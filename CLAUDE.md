@@ -396,6 +396,19 @@ reminder is drawn in its own box beside or below the tooltip, never inside the r
 restate a keyword's rule in an entity's text (`crates/ffh-play/tests/keywords.rs` fails on it);
 when the same sentence appears on many entities, make it a keyword.
 
+## No tile coordinates in the player's interface
+
+A plot's coordinates mean nothing to a player (the owner's rule, 2026-11-12): never show them in
+what the player sees -- a panel, a tooltip, a list, a button's label or title, a toast, a message
+in the turn log. Show the place on the map (a click that selects or centres it, a mark on the
+plot) and name it in words: by what is on it and whose it is (`Mine on Copper`, `Road to Vallus`,
+`Work crews of Prespur`), or by the nearest city the player knows (`in Prespur`, `near Prespur`:
+`view::place`). A log message about a plot carries the plot (`log.msg_at`), not its numbers.
+Coordinates stay on developer surfaces only: under debug reveal (the client's `debugCoords`), in
+the inspector and the bug flag (`tools.js`), in the text protocol for bots (`view/text.rs`), in
+asserts and in the API's errors. `crates/ffh-play/assets/test/no-coordinates.test.mjs` fails on a
+client string that prints a pair.
+
 ## Show UI changes in a screenshot
 
 Whenever a change adds to or alters what the player sees in support of a feature (a panel, a

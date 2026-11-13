@@ -116,11 +116,32 @@ turns) without a failure; the browser smoke test.
 - The AI's armies do not lay roads behind an advance (a captured city supplies them, and its
   crews link it up).
 
+## Interface
+
+What the player sees of the crews (they take no orders: "Open points"). A plot is shown on the map
+and named in words, never by its coordinates (CLAUDE.md, "No tile coordinates in the player's
+interface"; the owner's rule, 2026-11-12).
+
+- **On the map.** The plot a city's crews work carries a tag: the build's name and the turns left
+  (`Mine · 5`) over a progress bar, for the player's own cities (the view's `work_sites`;
+  `assets/app/marks.js`, drawn by every renderer). The plot's tooltip adds
+  `Work crews of Prespur: Mine. 5 turns.`
+- **City screen**, under Orders: the build, named by what is on its plot (`Mine on Copper`,
+  `Lumbermill on Forest`, `Farm on Grassland`; a road by where it leads, `Road to Vallus`:
+  `Game::crew_build_label`), then `Work crews · 5 turns · work rate 50`, a progress bar and Show
+  on map. Without a build: `next build chosen at end of turn` (the crews choose in the city's
+  turn), `nothing to build`, `stopped (disorder)`.
+- **Turn log.** `Prespur: Mine on Copper finished.`, with its plot (a click shows it on the map).
+
+Screenshots: `docs/shots/works/` (`node tools/works-shots.mjs`, on the staged game
+`ffh-play stage works`: two cities, the capital's crews on a resource, the second city's on the
+road between them).
+
 ## Open points for the owner
 
 - **No orders for the crews.** A player cannot tell a city what to improve next (a cottage rather
   than a farm, this forest left alone). The rule has the hook (`Game::city_set_crew_build`);
-  the interface has no control for it.
+  the interface shows the crews' build (above) and has no control for it.
 - **One crew a city**, at half a worker's rate, whatever its size (`CITY_WORK_RATE`: "Measures").
 - **Routes to anywhere.** A city lays roads toward its owner's cities within 8 plots; a road to a
   place of the player's choosing is an army's to lay.

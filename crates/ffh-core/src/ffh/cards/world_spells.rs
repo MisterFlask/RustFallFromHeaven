@@ -245,7 +245,7 @@ fn spell_astral_leap(g: &mut Game, caster: UnitId, _call: &PyCall) {
     }
     let owner = g.units.get(caster).map(|u| u.owner);
     let turn = g.game_turn();
-    g.log.msg(turn, owner, || format!("Astral Leap: {} units to ({x}, {y})", movers.len()));
+    g.log.msg_at(turn, owner, (x, y), || format!("Astral Leap: {} units moved.", movers.len()));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -528,13 +528,15 @@ fn targets_transmutation_charter(g: &Game, caster: UnitId, _call: &PyCall) -> Ve
     out
 }
 
-/// The label of a Transmutation Charter choice: `Copper (4, 5) into Iron`.
+/// The label of a Transmutation Charter choice: `Copper near Prespur into Iron` (the resource's
+/// plot by its owner's nearest city; the choices are picked from a list, never by coordinates).
 pub fn transmutation_charter_choice_label(g: &Game, choice: i32) -> String {
     let d = g.d;
     let Some((plot, new)) = transmutation_decode(g, choice) else { return String::new() };
     let (x, y) = g.map.xy(plot);
     let old = g.map.plots[plot].bonus_type.map_or("", |b| d.text.name(&d.bonuses[b].base.description));
-    format!("{old} ({x}, {y}) into {}", d.text.name(&d.bonuses[new].base.description))
+    let place = g.map.plots[plot].owner.and_then(|p| g.player_place_name(p, x, y)).map_or_else(String::new, |p| format!(" {p}"));
+    format!("{old}{place} into {}", d.text.name(&d.bonuses[new].base.description))
 }
 
 /// `spellTransmutationCharter(caster)`: the plot's resource becomes the chosen one.
@@ -548,7 +550,8 @@ fn spell_transmutation_charter(g: &mut Game, caster: UnitId, _call: &PyCall) {
     g.plot_set_bonus_type(plot, Some(new));
     let turn = g.game_turn();
     let owner = g.units[caster].owner;
-    g.log.msg(turn, Some(owner), || format!("Transmutation Charter: {label}"));
+    let (x, y) = g.map.xy(plot);
+    g.log.msg_at(turn, Some(owner), (x, y), || format!("Transmutation Charter: {label}."));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1033,7 +1036,7 @@ mod tests {
         let mut g = game();
         let d = g.d;
         let spell = learn(&mut g, US, "SPELL_TRANSMUTATION_CHARTER");
-        g.player_init_city(US, 2, 5, true, true);
+        let city = g.player_init_city(US, 2, 5, true, true);
         let caster = unit(&mut g, US, "UNIT_WARRIOR", 2, 5);
         let team = g.players[US].team;
         for tech in ["TECH_MINING", "TECH_SMELTING"] {
@@ -1054,7 +1057,7 @@ mod tests {
         assert!(targets.contains(&choice(sea, "BONUS_CLAM")));
         assert!(!targets.contains(&choice(sea, "BONUS_WHEAT")), "water stays water");
         let SpellTarget::Choice(iron) = choice(land, "BONUS_IRON") else { unreachable!() };
-        assert_eq!(transmutation_charter_choice_label(&g, iron), "Copper (3, 5) into Iron");
+        assert_eq!(transmutation_charter_choice_label(&g, iron), format!("Copper near {} into Iron", d.text.name(&g.cities[city].name)));
         g.unit_cast_at(caster, spell, choice(land, "BONUS_IRON"));
         assert_eq!(g.map.plots[land].bonus_type, Some(b("BONUS_IRON")));
         assert_eq!(g.map.plots[sea].bonus_type, Some(b("BONUS_FISH")), "one plot only");

@@ -280,6 +280,10 @@ const until2 = (expr, what, ms = 30000) => until(() => b.eval(expr), what, ms);
 
 /** Clicks the element `sel` (its centre) with the mouse. */
 async function click(sel, button = "left") {
+  // A toast may lie over the element for a moment (they stack at the right, over a wide dialog's
+  // buttons, and a click on one only dismisses it): wait for it to go, as a player would.
+  const covered = `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && !e.contains(t) && !!t.closest("#toasts .toast"); })()`;
+  for (const t0 = Date.now(); Date.now() - t0 < 8000 && (await b.eval(covered)); ) await new Promise((res) => setTimeout(res, 150));
   const r = await b.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; e.scrollIntoView({block: "nearest"}); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, disabled: !!e.disabled }; })()`);
   if (!r) throw new Error(`no element ${sel}`);
   if (r.disabled) throw new Error(`${sel} is disabled`);

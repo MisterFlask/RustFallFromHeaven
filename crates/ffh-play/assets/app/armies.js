@@ -24,7 +24,7 @@
 // coastal cities.
 
 import * as api from "./api.js";
-import { S, dname, turns, info, cityAt, me } from "./state.js";
+import { S, dname, turns, info, cityAt, me, placeWords } from "./state.js";
 import { plain } from "./markup.js";
 import { h, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
@@ -103,8 +103,9 @@ export function marchLine(m) {
   return `Marching to ${m.to} (${when})`;
 }
 
-/** A recruit marching (the Armies screen's `recruits`): "Axeman from Ithralia at (12, 5) · 3 turns
- *  away"; a click on the place selects it on the map. `to`: also say where it goes. */
+/** A recruit marching (the Armies screen's `recruits`): "Axeman from Ithralia near Prespur · 3
+ *  turns away" (`place`: the nearest known city; "on the map" without one); a click on the place
+ *  selects it on the map. `to`: also say where it goes. */
 function recruitLine(t, { to = false, go } = {}) {
   const st = marchState(t);
   return h(
@@ -114,7 +115,7 @@ function recruitLine(t, { to = false, go } = {}) {
     t.from ? h("span.dim", ` from ${t.from}`) : null,
     to ? h("span.dim", ` to ${t.to}`) : null,
     " ",
-    go ? h("button.link.small", { onclick: () => go(t), title: "Select it on the map (it takes no orders until it arrives)" }, `at (${t.x}, ${t.y})`) : h("span.dim", `at (${t.x}, ${t.y})`),
+    go ? h("button.link.small", { onclick: () => go(t), title: "Select it on the map (it takes no orders until it arrives)" }, placeWords(t, "on the map")) : t.place ? h("span.dim", t.place) : null,
     h(st.warn ? "span.warn" : "span.dim", { title: st.title }, ` · ${st.text}`),
     t.diverted ? h("span.dim", { title: "Sent to the nearest garrison instead of its first destination" }, " · diverted") : null,
   );
@@ -311,7 +312,7 @@ export async function openArmies({ select, centerOn } = {}) {
             },
           }),
           h("span", ` ${n} unit${n === 1 ? "" : "s"}`),
-          a.x !== null ? h("button.link.small", { onclick: go, title: "Select the army on the map" }, `at (${a.x}, ${a.y})`) : null,
+          a.x !== null ? h("button.link.small", { onclick: go, title: "Select the army on the map" }, placeWords(a, "on the map")) : null,
           a.disband_to ? h("span.dim", ` · disbanded: marching to ${a.disband_to}`) : null,
         ),
         h("div.dim", composition(a.units) || "—"),
@@ -391,7 +392,7 @@ export async function openArmies({ select, centerOn } = {}) {
             },
           }),
           h("span", ` ${n} ship${n === 1 ? "" : "s"}`),
-          f.x !== null ? h("button.link.small", { onclick: go, title: "Select the fleet on the map" }, `at (${f.x}, ${f.y})`) : null,
+          f.x !== null ? h("button.link.small", { onclick: go, title: "Select the fleet on the map" }, placeWords(f, "on the map")) : null,
           f.sea ? h("span.dim", ` · ${f.sea}`) : null,
           f.disband_to ? h("span.dim", ` · disbanded: sailing to ${f.disband_to}`) : null,
         ),

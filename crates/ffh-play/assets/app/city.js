@@ -18,8 +18,9 @@ import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
 import { YIELD_COLORS } from "./tiles.js";
 import { look, uiIcon, typeIcon, barEl, pix } from "./look.js";
-import { focusOn, isoSkin, isoIcon, queueIcon, refreshCityPanel } from "./isoui.js";
+import { focusOn, isoSkin, isoIcon, queueIcon, refreshCityPanel, unlockIcon } from "./isoui.js";
 import { plotState } from "./citywork.js";
+import { crewsRow } from "./marks.js";
 import { infoTip, moodTip, roomText } from "./infotips.js";
 import { cultureView } from "./culture.js";
 import { recruitControls, recruitView, requisitionNote, requisitionTag } from "./armies.js";
@@ -157,6 +158,14 @@ export async function openCity(id, { popup = false } = {}) {
     emit("center", S.cities.get(cityId).x, S.cities.get(cityId).y);
     load();
   };
+  /** Shows plot (x, y) on the map: centred and flashed. With the map behind the screen (the
+   *  isometric interface's overlay) the screen stays open; a dialog that covers the map is closed
+   *  first (as culture.js's links to a place do). */
+  const show = (x, y) => {
+    if (!overlay) m.close(null);
+    emit("center", x, y);
+    emit("flash", x, y);
+  };
   let loading = 0;
   const load = async () => {
     const n = ++loading;
@@ -170,11 +179,14 @@ export async function openCity(id, { popup = false } = {}) {
     if (m.closed || n !== loading) return;
     current = c;
     m.el.dataset.city = String(cityId);
-    m.setBody(popup ? promptView(c, { choose, remove, tap: [tapMode, setTapMode] }) : screen(c, { task, choose, remove, go, overlay, tap: [tapMode, setTapMode], reload: load }));
+    m.setBody(popup ? promptView(c, { choose, remove, tap: [tapMode, setTapMode] }) : screen(c, { task, choose, remove, go, overlay, tap: [tapMode, setTapMode], reload: load, show }));
     if (overlay) {
       const mine = me()?.player;
+      // The crews' build: citywork.js tags its plot (the map's work-site marks are off under the overlay).
+      const b = c.crews?.build;
+      const work = b && Number.isFinite(b.x) && Number.isFinite(b.y) ? { ...b, city: c.id, city_name: c.name } : null;
       // A click works the plot of the city these plots are of (Previous / Next may have moved on).
-      emit("city-overlay", { id: c.id, x: c.x, y: c.y, owner: c.owner, plots: c.plots, onPlot: (p) => cityId === c.id && workable(p, mine) && task("TASK_CHANGE_WORKING_PLOT", p.i), tipOf: (p) => plotTipNodes(p, mine, c) });
+      emit("city-overlay", { id: c.id, x: c.x, y: c.y, owner: c.owner, plots: c.plots, work, onPlot: (p) => cityId === c.id && workable(p, mine) && task("TASK_CHANGE_WORKING_PLOT", p.i), tipOf: (p) => plotTipNodes(p, mine, c) });
     }
   };
   m.setButtons(
@@ -708,7 +720,7 @@ function buildingsView(c, reload) {
   ];
 }
 
-function manageView(c, task) {
+function manageView(c, task, show) {
   // A ritual at the head of the queue (docs/CARDS.md): its gold hurry stays, disabled, with the
   // server's reason (`Cannot be hurried with gold (Ritual).`).
   const hurries = c.hurries.map((x) => {
@@ -743,18 +755,44 @@ function manageView(c, task) {
       ? null
       : h("label.toggle", h("input", { type: "checkbox", checked: c.production.automated, id: "city-auto-production", onchange: (ev) => task("TASK_SET_AUTOMATED_PRODUCTION", -1, -1, ev.target.checked) }), " Automate production (the governor chooses)"),
     emphasize.length ? h("details", h("summary", governed ? "Emphasis (the governor's)" : "Emphasis"), h("div.checks", emphasize)) : null,
-    crewsLine(c),
+    crewsView(c, show),
   );
 }
 
-/** This game's city works (docs/WORKS.md): what the city's work crews are building, where, and
- *  for how long; the crews choose it themselves. */
-function crewsLine(c) {
-  const crews = c.crews;
-  if (!crews) return null;
-  const b = crews.build;
-  const what = b ? `${dname("BuildType", b.build)} at (${b.x}, ${b.y})${b.turns !== null ? `, ${turns(b.turns)}` : ""}` : crews.rate > 0 ? "no build" : "stopped";
-  return h("div.row.dim", { id: "city-crews", title: `Work rate: ${crews.rate}` }, `Work crews: ${what}`);
+/** This game's city works (docs/WORKS.md): what the city's work crews are building, named by its
+ *  place ("Mine on Copper"), how long it takes and how far it is, and a button that shows the plot
+ *  on the map; the crews choose it themselves. The words are marks.js `crewsRow`'s. Coordinates are
+ *  never shown: the plot is shown on the map. `show(x, y)` centres and flashes a plot. */
+function crewsView(c, show) {
+  const row = crewsRow(c.crews);
+  if (!row) return null;
+  if (!row.build) return h("div.row.dim.crews-row", { id: "city-crews", "data-state": row.state }, row.label);
+  const b = row.build;
+  let icon = null;
+  if (isoSkin()) {
+    try {
+      icon = unlockIcon("builds", b.build);
+    } catch {
+      icon = null;
+    }
+  }
+  const canShow = !!show && Number.isFinite(b.x) && Number.isFinite(b.y);
+  return h(
+    "div.crews-row",
+    { id: "city-crews", "data-state": row.state },
+    icon ? h("span.crews-icon", icon) : null,
+    h(
+      "div.crews-text",
+      h("div.crews-label", row.label),
+      h("div.crews-sub.dim", row.sub),
+      // (The button under the words, beside the bar: the column is narrow.)
+      h(
+        "div.crews-foot",
+        row.frac !== null ? h("div.crews-bar", barEl(row.frac, "production", { w: 60, title: `${Math.round(row.frac * 100)}%` })) : null,
+        canShow ? h("button.small.crews-show", { title: "Centre the map on this plot", onclick: () => show(b.x, b.y) }, "Show on map") : null,
+      ),
+    ),
+  );
 }
 
 /** The production queue (`ol.queue`). `compact` (the build prompt): the orders' names, turns and
@@ -888,7 +926,7 @@ function promptView(c, { choose, remove, tap }) {
   ];
 }
 
-function screen(c, { task, choose, remove, overlay, tap, reload }) {
+function screen(c, { task, choose, remove, overlay, tap, reload, show }) {
   // On the map (the isometric interface) the plots are worked there: citywork.js draws the
   // citizens on them; the dialog shows them as a grid.
   const plots = overlay ? null : plotGrid(c, task);
@@ -897,9 +935,10 @@ function screen(c, { task, choose, remove, overlay, tap, reload }) {
   const left = h("div.city-col", plots, citizensView(c, task), moodView(c), growthView(c), cultureView(c, reload), buildingsView(c, reload));
   // What to build first; then the orders, where trained units go (armies.js) and the governance.
   // An outpost builds nothing and has no governor: its lane and Raise to city instead.
-  if (c.outpost) return [summaryView(c), h("div.city-cols", left, h("div.city-col", outpostView(c, reload)))];
+  // Its crews improve its land: their row under the lane.
+  if (c.outpost) return [summaryView(c), h("div.city-cols", left, h("div.city-col", outpostView(c, reload), c.crews ? h("div.section", h("h4", "Work crews"), crewsView(c, show)) : null))];
   const garrison = c.governance?.governed ? null : recruitView(c, reload);
-  const right = h("div.city-col", productionView(c, choose, remove, tap, reload), manageView(c, task), garrison ? h("div.section.recruit", garrison) : null, governanceView(c, reload));
+  const right = h("div.city-col", productionView(c, choose, remove, tap, reload), manageView(c, task, show), garrison ? h("div.section.recruit", garrison) : null, governanceView(c, reload));
   return [summaryView(c), h("div.city-cols", left, right)];
 }
 

@@ -38,6 +38,7 @@ fn recruit_json(v: &Viewer, u: UnitId) -> Json {
     j.set("unit", Json::idx(g.units[u].unit_type));
     j.set("x", g.units[u].x);
     j.set("y", g.units[u].y);
+    j.set("place", crate::view::place(v, g.units[u].x, g.units[u].y));
     j
 }
 
@@ -261,6 +262,8 @@ fn army_json(v: &Viewer, a: ArmyId, screen: bool) -> Json {
         "units" => units,
         "x" => plot.map(|p| g.map.xy(p).0),
         "y" => plot.map(|p| g.map.xy(p).1),
+        // Where it is for people ("near Prespur"; `view::place`), never its coordinates.
+        "place" => plot.and_then(|p| crate::view::place_of(v, p)),
         "in_supply" => g.army_in_supply(a),
         "supply" => supply_json(v, a),
         // Its battle tactic (docs/TACTICS.md) and the one it takes at the start of the next turn.
@@ -301,6 +304,8 @@ fn fleet_json(v: &Viewer, a: ArmyId, screen: bool) -> Json {
         "units" => units,
         "x" => plot.map(|p| g.map.xy(p).0),
         "y" => plot.map(|p| g.map.xy(p).1),
+        // Where it is for people ("near Prespur"; `view::place`), never its coordinates.
+        "place" => plot.and_then(|p| crate::view::place_of(v, p)),
         "in_supply" => true,
         "supply" => Json::Null,
         "tactic" => Json::Null,

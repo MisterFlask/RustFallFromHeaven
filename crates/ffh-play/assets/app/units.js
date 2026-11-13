@@ -3,7 +3,7 @@
 // modes (go-to, route-to, range attack: pick a plot), grouping, and cycling over the ready groups.
 
 import * as api from "./api.js";
-import { S, emit, on, dname, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind } from "./state.js";
+import { S, emit, on, dname, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind, debugCoords, plotHeading } from "./state.js";
 import * as K from "./hotkeys.js";
 import { h, fill, toast, toastNode, coarse, errorText } from "./dom.js";
 import { ask, openModal } from "./modals.js";
@@ -899,7 +899,7 @@ function showTip() {
   const m = S.map;
   const lines = [];
   if (m.vis[i] === 0) {
-    lines.push(h("div.tip-title", `(${x}, ${y}) unexplored`));
+    lines.push(h("div.tip-title", "Unexplored"));
     return mapView.showTip(lines);
   }
   // Sea Ice (the Illians' Frozen Passage): named for itself, its rule from the plot query.
@@ -910,7 +910,8 @@ function showTip() {
   const parts = [pt === "PLOT_PEAK" ? "Peak" : terrain];
   if (pt === "PLOT_HILLS") parts.push("Hills");
   if (m.feature[i] >= 0) parts.push(dname("FeatureType", m.feature[i]));
-  lines.push(h("div.tip-title", parts.join(", "), h("span.dim", ` (${x}, ${y})${m.vis[i] === 1 ? " fogged" : ""}`)));
+  const titleNote = `${debugCoords(x, y)}${m.vis[i] === 1 ? " fogged" : ""}`; // debug: coordinates
+  lines.push(h("div.tip-title", parts.join(", "), titleNote ? h("span.dim", titleNote) : null));
   const extra = [];
   // A unique improvement gets a block of its own below, with what it does.
   const imp = info("ImprovementType", m.improvement[i]);
@@ -1710,7 +1711,7 @@ export function renderPanel() {
     "div.panel-head",
     lead ? h("span.unit-head", { tip: infoTip("UnitType", lead.type) }, unitIcon(lead.type, ownerLook(lead.owner))) : null,
     h("h3", own.length === 1 ? dname("UnitType", own[0].type) : `${S.sel.units.length} of ${own.length} units`),
-    h("span.dim", ` (${x}, ${y})`),
+    debugCoords(x, y) ? h("span.dim", debugCoords(x, y)) : null, // debug: coordinates
     h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×"),
   );
   // Transports with their cargo under them (the units in a transport are listed after it).
@@ -1860,7 +1861,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
     h(
       "div.iso-card",
       lead ? portrait(lead.type, lead.owner) : null,
-      h("div.iso-card-mid", h("h3.iso-name", name, h("span.dim.coords", ` (${x}, ${y})`), h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×")), plate, seals, strip, others),
+      h("div.iso-card-mid", h("h3.iso-name", name, debugCoords(x, y) ? h("span.dim.coords", debugCoords(x, y)) : null, h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×")), plate, seals, strip, others),
       h("div.iso-card-right", h("div.iso-tools", tools), tiles.length ? h("div.iso-orders", tiles) : null, desc, listed.length ? h("div.iso-listed-all", listed) : null),
     ),
   );
@@ -1935,7 +1936,7 @@ function ownerText(u) {
 
 async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
   panel.dataset.plot = `${x},${y}`;
-  fill(panel, h("div.panel-head", h("h3", `Plot (${x}, ${y})`)), h("p.dim", "…"));
+  fill(panel, h("div.panel-head", h("h3", `Plot${debugCoords(x, y)}`)), h("p.dim", "…")); // debug: coordinates
   let p;
   try {
     p = await api.query("plot", selUnits?.length ? { x, y, units: selUnits } : { x, y });
@@ -1943,7 +1944,7 @@ async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
     return fill(panel, h("p.warn", errorText(e)));
   }
   if (panel.dataset.plot !== `${x},${y}`) return;
-  if (p.vis === 0) return fill(panel, h("div.panel-head", h("h3", `Plot (${x}, ${y})`)), h("p.dim", "Unexplored."));
+  if (p.vis === 0) return fill(panel, h("div.panel-head", h("h3", `${plotHeading(p)}${debugCoords(x, y)}`)), h("p.dim", "Unexplored.")); // debug: coordinates
   const rows = [
     ["Terrain", [p.sea_ice ? p.sea_ice.name : dname("TerrainType", p.terrain), p.hills ? "Hills" : null, p.feature !== null ? dname("FeatureType", p.feature) : null].filter(Boolean).join(", ")],
     ["Rule", p.sea_ice ? p.sea_ice.help : null],
@@ -1987,7 +1988,7 @@ async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
   const flag = S.spectating || observing() ? h("button#flag-plot", { onclick: () => emit("flag-plot", x, y), title: "Record this plot for a bug report: the turn, the units, the game's settings and the replay commands [F]" }, "⚑ Flag this plot…") : null;
   fill(
     panel,
-    h("div.panel-head", h("h3", `Plot (${x}, ${y})`), p.vis === 1 ? h("span.dim", " fogged") : null),
+    h("div.panel-head", h("h3", `${plotHeading(p)}${debugCoords(x, y)}`), p.vis === 1 ? h("span.dim", " fogged") : null), // debug: coordinates
     h("table.kv", rows.map(([k, v]) => h("tr", h("th", k), h("td", String(v))))),
     summary,
     units.length ? h("div.section", h("h4", "Units"), units) : null,

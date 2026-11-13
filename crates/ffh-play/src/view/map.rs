@@ -301,6 +301,8 @@ pub fn plot(v: &Viewer, x: i32, y: i32, units: &[UnitId]) -> Result<Json, QueryE
     let mut j = crate::jobj! {
         "x" => x,
         "y" => y,
+        // Where the plot is for people (the panel's heading: "near Prespur"; `view::place`).
+        "place" => crate::view::place(v, x, y),
         "vis" => if visible { VISIBLE } else { FOGGED },
         "plot_type" => Json::idx(pl.plot_type),
         "terrain" => Json::opt_idx(pl.terrain_type),

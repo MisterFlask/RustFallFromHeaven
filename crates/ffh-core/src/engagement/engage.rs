@@ -1031,11 +1031,16 @@ impl Game {
         let Some(r) = self.battle_report(id) else { return };
         let turn = self.game_turn();
         let at = (r.place.x, r.place.y);
-        let place = match &r.place.city {
-            Some(c) => c.name.clone(),
-            None => format!("({}, {})", r.place.x, r.place.y),
-        };
         let (att, def) = (&r.sides[0], &r.sides[1]);
+        // Where, never by coordinates: the city, else the nearest city of either side.
+        let (place, where_) = match &r.place.city {
+            Some(c) => (c.name.clone(), format!("at {}", c.name)),
+            None => {
+                let players: Vec<PlayerId> = att.players.iter().chain(def.players.iter()).copied().collect();
+                let near = self.place_near_cities_of(&players, r.place.x, r.place.y);
+                (String::new(), near.unwrap_or_else(|| "in the field".to_string()))
+            }
+        };
         let result = r.outcome.result;
         let walls = match (r.outcome.sentinels, r.outcome.sentinels_breached) {
             (0, _) => String::new(),
@@ -1055,7 +1060,7 @@ impl Game {
                 EngageResult::Held => "could not break their line".to_string(),
             };
             let them = self.player_get_civilization_adjective(def.shown_player);
-            msgs.push((p, format!("Battle at {place}: your {} attacked {} {them} and {verb}; {} fell, {} killed{walls} (report #{id})", att.committed, def.committed, att.fallen, def.fallen)));
+            msgs.push((p, format!("Battle {where_}: your {} attacked {} {them} and {verb}; {} fell, {} killed{walls} (report #{id})", att.committed, def.committed, att.fallen, def.fallen)));
         }
         for &p in &def.players {
             let verb = match result {
@@ -1065,7 +1070,7 @@ impl Game {
                 EngageResult::Held => "held",
             };
             let them = self.player_get_civilization_adjective(att.shown_player);
-            msgs.push((p, format!("Battle at {place}: {} {them} attacked your {}, which {verb}; {} fell, {} killed{walls} (report #{id})", att.committed, def.committed, def.fallen, att.fallen)));
+            msgs.push((p, format!("Battle {where_}: {} {them} attacked your {}, which {verb}; {} fell, {} killed{walls} (report #{id})", att.committed, def.committed, def.fallen, att.fallen)));
         }
         for (p, text) in msgs {
             self.log.msg_at(turn, Some(p), at, || text);

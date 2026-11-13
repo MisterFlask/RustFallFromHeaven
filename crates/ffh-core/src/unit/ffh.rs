@@ -788,7 +788,7 @@ impl Game {
     }
 
     /// This game's: target `target` of spell `spell` cast by `caster`, named for people: a plot's
-    /// terrain (and feature) with its coordinates, a city's name, a unit's name and level, a
+    /// terrain (and feature) with the caster's owner's nearest city, a city's name, a unit's name and level, a
     /// player's name, or a choice's name from the spell's `py_target_label` ("Option n" without
     /// one). For the other kinds, the label callback may add to the name (`Name: Price: 450 gold`).
     pub fn spell_target_label(&self, caster: UnitId, spell: SpellType, target: crate::structs::SpellTarget) -> String {
@@ -805,7 +805,11 @@ impl Game {
                     s.push_str(", ");
                     s.push_str(&text(&d.features[f].base.description));
                 }
-                format!("{s} ({x}, {y})")
+                // Where, by the caster's owner's nearest city ("near Prespur"), never by coordinates.
+                match self.units.get(caster).and_then(|c| self.player_place_name(c.owner, x, y)) {
+                    Some(place) => format!("{s} {place}"),
+                    None => s,
+                }
             }
             SpellTarget::City(c) => self.cities.get(c).map_or_else(|| format!("City {}", c.0), |city| text(&city.name)),
             SpellTarget::Unit(t) => match self.units.get(t) {

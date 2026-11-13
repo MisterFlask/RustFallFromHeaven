@@ -1486,6 +1486,27 @@ impl Game {
     }
 }
 
+/// Places named for people, by cities instead of coordinates (the owner's rule, 2026-11-12: tile
+/// coordinates are never shown to a player).
+impl Game {
+    /// Where plot (x, y) is, by the nearest city of `players` (by plot distance, then the lower
+    /// id): `in Prespur` on its plot, else `near Prespur`; `None` when they have no city.
+    pub fn place_near_cities_of(&self, players: &[PlayerId], x: i32, y: i32) -> Option<String> {
+        let c = players
+            .iter()
+            .flat_map(|&p| self.players[p].cities.iter().copied())
+            .filter(|&c| self.cities.contains(c))
+            .min_by_key(|&c| (self.plot_distance(x, y, self.cities[c].x, self.cities[c].y), c))?;
+        let here = self.cities[c].x == x && self.cities[c].y == y;
+        Some(format!("{} {}", if here { "in" } else { "near" }, self.d.text.name(&self.cities[c].name)))
+    }
+
+    /// [`Game::place_near_cities_of`] player `p`'s cities.
+    pub fn player_place_name(&self, p: PlayerId, x: i32, y: i32) -> Option<String> {
+        self.place_near_cities_of(&[p], x, y)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

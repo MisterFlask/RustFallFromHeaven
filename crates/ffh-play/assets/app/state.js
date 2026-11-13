@@ -107,6 +107,30 @@ export function plotKey(x, y) {
   return `${x},${y}`;
 }
 
+// A place in the player's words: tiles' coordinates are never shown to a player (the owner's
+// rule, 2026-11-12); a place is shown on the map and named by the nearest city the player knows
+// (the server's `place`: "in Prespur", "near Prespur", or null without a known city).
+
+/** ` (x, y)` while debug reveal is on (a developer's aid), "" otherwise. */
+export function debugCoords(x, y, status = S.status) {
+  return status?.reveal ? ` (${x}, ${y})` : ""; // debug: coordinates
+}
+
+/** Where `o` is, in words: its `place` ("near Prespur"), else `none`. */
+export function placeWords(o, none = "") {
+  return o?.place || none;
+}
+
+/** A list row's place part: ` · near Prespur`, or "" without a place. */
+export function placeSuffix(o) {
+  return o?.place ? ` · ${o.place}` : "";
+}
+
+/** The plot panel's heading: "Plot near Prespur", or "Plot" without a place. */
+export function plotHeading(p) {
+  return p?.place ? `Plot ${p.place}` : "Plot";
+}
+
 export function setView(view) {
   S.view = view;
   S.units = new Map();

@@ -35,6 +35,7 @@ pub fn crusades(v: &Viewer) -> Json {
                 "strength" => g.crusade_unit_strength(u),
                 "x" => unit.x,
                 "y" => unit.y,
+                "place" => crate::view::place(v, unit.x, unit.y),
             }
         })
         .collect();

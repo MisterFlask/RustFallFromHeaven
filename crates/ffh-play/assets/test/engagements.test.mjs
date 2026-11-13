@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { S } from "../app/state.js";
-import { outcomeFor, battleLine, battleMarkers, battleById, battleTerrain, engageNumbers, actionsLine, battlesToShow } from "../app/engagements.js";
+import { outcomeFor, battleLine, battleWhere, battleTitle, battleMarkers, battleById, battleTerrain, engageNumbers, actionsLine, battlesToShow } from "../app/engagements.js";
 
 const battle = (extra = {}) => ({
   id: 3,
@@ -31,9 +31,23 @@ test("a battle's outcome is the viewer's: the plot taken or not", () => {
 
 test("a battle's line names the place, the outcome and both sides' losses as the viewer sees them", () => {
   assert.equal(battleLine(battle()), "Prespur: won, the city taken; 0 lost, 3 of theirs");
-  assert.equal(battleLine(battle({ city_captured: null, place: null })), "(10, 5): won, the plot taken; 0 lost, 3 of theirs");
+  assert.equal(battleLine(battle({ city_captured: null, place: null })), "won, the plot taken; 0 lost, 3 of theirs");
   assert.equal(battleLine(battle({ plot_taken: false, city_captured: null })), "Prespur: they hold; 0 lost, 3 of theirs");
-  assert.equal(battleLine(battle({ viewer_side: 1, plot_taken: false, place: null })), "(10, 5): held; 3 lost, 0 of theirs");
+  assert.equal(battleLine(battle({ viewer_side: 1, plot_taken: false, place: null })), "held; 3 lost, 0 of theirs");
+});
+
+test("a battle is placed by a city's name, never by coordinates", () => {
+  assert.equal(battleLine(battle({ place: "near Vallus" })), "near Vallus: won, the city taken; 0 lost, 3 of theirs");
+  assert.equal(battleWhere(battle()), "at Prespur");
+  assert.equal(battleWhere(battle({ place: "near Vallus" })), "near Vallus");
+  assert.equal(battleWhere(battle({ place: null })), "");
+  assert.equal(battleTitle(battle(), 3), "The battle at Prespur");
+  assert.equal(battleTitle(battle({ place: "near Vallus" }), 3), "The battle near Vallus");
+  assert.equal(battleTitle(battle({ place: undefined }), 3), "The battle");
+  assert.equal(battleTitle(null, 7), "Battle #7");
+  for (const b of [battle({ place: null }), battle({ place: undefined })]) {
+    assert.doesNotMatch(`${battleLine(b)} ${battleTitle(b, 3)}`, /\(\d+, ?\d+\)/);
+  }
 });
 
 test("a unit's battle numbers: its stats, HP, speed, large, and its actions by row", () => {

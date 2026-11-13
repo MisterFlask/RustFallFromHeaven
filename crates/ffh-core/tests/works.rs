@@ -263,3 +263,96 @@ fn a_cards_build_takes_its_models_builders() {
     let causeway = by(&|i| i.land_bridge);
     assert!(causeway.city && !causeway.field, "the Fishing Boats': crews");
 }
+
+#[test]
+fn crew_builds_are_named_by_what_they_make() {
+    let g = world().g;
+    for (b, name) in [
+        ("BUILD_MINE", "Mine"),
+        ("BUILD_FARM", "Farm"),
+        ("BUILD_FISHING_BOATS", "Fishing Boats"),
+        ("BUILD_ROAD", "Road"),
+        ("BUILD_REMOVE_JUNGLE", "Remove Jungle"),
+        ("BUILD_REMOVE_FOREST", "Chop Down a Forest"),
+    ] {
+        assert_eq!(g.crew_build_name(build(b)), name, "{b}");
+    }
+}
+
+#[test]
+fn an_improvements_label_names_what_it_is_built_on() {
+    let mut w = world();
+    let (city, q) = (w.city, w.row[2]);
+    let g = &mut w.g;
+    let d = g.d;
+    let (farm, mine, mill, chop) = (build("BUILD_FARM"), build("BUILD_MINE"), build("BUILD_LUMBERMILL"), build("BUILD_REMOVE_FOREST"));
+    assert_eq!(g.crew_build_label(city, q, farm), "Farm on Grassland");
+    // A feature the build keeps names it; one it clears does not.
+    g.map.plots[q].feature_type = Some(d.t::<FeatureType>("FEATURE_FOREST"));
+    assert_eq!(g.crew_build_label(city, q, mill), "Lumbermill on Forest");
+    assert!(d.builds[farm].feature_remove[d.t::<FeatureType>("FEATURE_FOREST")]);
+    assert_eq!(g.crew_build_label(city, q, farm), "Farm on Grassland");
+    assert_eq!(g.crew_build_label(city, q, chop), "Chop Down a Forest", "a build that only clears is its name");
+    g.map.plots[q].feature_type = None;
+    g.map.plots[q].plot_type = PlotType::PLOT_HILLS;
+    assert_eq!(g.crew_build_label(city, q, mine), "Mine on Hills");
+    // A resource the owner's team sees names it; one it does not see does not.
+    let team = g.players[w.p0].team;
+    let seen = d.bonuses.keys().find(|&b| d.bonuses[b].tech_reveal.is_none()).expect("a resource always seen");
+    g.map.plots[q].bonus_type = Some(seen);
+    assert_eq!(g.crew_build_label(city, q, mine), format!("Mine on {}", d.text.name(&d.bonuses[seen].base.description)));
+    let hidden = d.bonuses.keys().find(|&b| d.bonuses[b].tech_reveal.is_some_and(|t| !g.team_is_has_tech(team, Some(t)))).expect("a hidden resource");
+    g.map.plots[q].bonus_type = Some(hidden);
+    assert_eq!(g.crew_build_label(city, q, mine), "Mine on Hills");
+}
+
+#[test]
+fn a_roads_label_names_where_it_goes() {
+    let mut w = world();
+    let (city, row, p0) = (w.city, w.row, w.p0);
+    let g = &mut w.g;
+    let d = g.d;
+    let road = build("BUILD_ROAD");
+    assert_eq!(g.crew_build_label(city, row[3], road), "Road", "no other city");
+    let (x, y) = g.map.xy(row[6]);
+    let other = g.player_init_city(p0, x, y, true, true);
+    let other_name = d.text.name(&g.cities[other].name).to_string();
+    assert!(!g.city_is_connected_to(city, other));
+    assert_eq!(g.crew_build_label(city, row[3], road), format!("Road to {other_name}"), "on the way to the other city");
+    assert_eq!(g.crew_build_label(city, row[0], road), "Road", "not on the way");
+    let seen = d.bonuses.keys().find(|&b| d.bonuses[b].tech_reveal.is_none()).expect("a resource always seen");
+    g.map.plots[row[3]].bonus_type = Some(seen);
+    assert_eq!(g.crew_build_label(city, row[3], road), format!("Road to {}", d.text.name(&d.bonuses[seen].base.description)), "a resource first");
+    g.map.plots[row[3]].bonus_type = None;
+    // Connected cities need no road to each other.
+    let route = d.builds[road].route;
+    for &q in &row[1..=6] {
+        g.plot_set_route_type(q, route, true);
+    }
+    assert!(g.city_is_connected_to(city, other));
+    assert_eq!(g.crew_build_label(city, row[3], road), "Road");
+}
+
+#[test]
+fn a_finished_build_is_logged_to_its_owner() {
+    let mut w = world();
+    for t in ["TECH_AGRICULTURE", "TECH_EXPLORATION"] {
+        w.tech(w.p0, t);
+    }
+    let (city, q, p0) = (w.city, w.row[2], w.p0);
+    let g = &mut w.g;
+    g.log.enabled = true;
+    let farm = build("BUILD_FARM");
+    assert!(g.city_set_crew_build(city, Some((q, farm))));
+    let turns = g.city_crew_turns_left(city, q, farm).expect("a work rate");
+    for _ in 0..turns {
+        g.city_do_crews(city);
+    }
+    assert!(g.map.plots[q].improvement_type.is_some());
+    let name = g.d.text.name(&g.cities[city].name).to_string();
+    let want = format!("{name}: Farm on Grassland finished.");
+    let e = g.log.entries.iter().find(|e| e.text == want).unwrap_or_else(|| panic!("no {want:?} in {:?}", g.log.entries));
+    assert_eq!(e.player, Some(p0.0));
+    assert_eq!(e.at, Some(g.map.xy(q)));
+    assert_eq!(g.log.entries.iter().filter(|e| e.text.ends_with("finished.")).count(), 1, "once, when it is done");
+}

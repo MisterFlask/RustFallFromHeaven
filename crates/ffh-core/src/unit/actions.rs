@@ -993,7 +993,8 @@ impl Game {
         // XXX some AI should declare war here...
 
         // UI: TXT_KEY_MISC_NUKE_LAUNCHED to every alive player.
-        self.log.msg(turn, None, || format!("Player {} launched a nuke at ({}, {})", owner, x, y));
+        let who = self.player_get_name(owner);
+        self.log.msg_at(turn, None, (x, y), || format!("{who} launched a nuke."));
 
         if self.unit_is_suicide(u) {
             self.unit_kill(u, true, None);

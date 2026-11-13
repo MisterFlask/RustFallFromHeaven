@@ -591,7 +591,7 @@ fn spell_weather(g: &mut Game, caster: UnitId, call: &PyCall) {
         _ => "Fog",
     };
     // Every player is told (big effects are visible to opponents).
-    g.log.msg_at(turn, None, (x, y), || format!("Weather Engine: {what} within {WEATHER_RADIUS} plots of ({x}, {y}) for {WEATHER_TURNS} turns"));
+    g.log.msg_at(turn, None, (x, y), || format!("Weather Engine: {what}, radius {WEATHER_RADIUS}, for {WEATHER_TURNS} turns."));
 }
 
 impl Game {
@@ -727,7 +727,7 @@ fn spell_tidecall(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let p = g.units.get(caster).map(|u| u.owner);
     let turn = g.game_turn();
     let (x, y) = g.map.xy(t);
-    g.log.msg_at(turn, p, (x, y), || format!("Tidecall of Danalin: ({x}, {y}) becomes Coast"));
+    g.log.msg_at(turn, p, (x, y), || "Tidecall of Danalin: a plot becomes Coast.".to_string());
 }
 
 // ---------------------------------------------------------------------------------------------

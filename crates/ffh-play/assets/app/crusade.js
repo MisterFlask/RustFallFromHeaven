@@ -14,7 +14,7 @@
 // healthy warrior is 2.
 
 import * as api from "./api.js";
-import { S, dname, teamName } from "./state.js";
+import { S, dname, teamName, placeSuffix } from "./state.js";
 import { h, toast, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { addHelp } from "./help.js";
@@ -249,7 +249,7 @@ export async function openLend(id) {
     units.length
       ? h(
           "div.checks.lend-units",
-          units.map((u, i) => h("label.check", { "data-unit": u.unit }, boxes[i], figure(u), ` ${dname("UnitType", u.type)} · strength ${strengthLabel(u.strength)} · at (${u.x}, ${u.y})`)),
+          units.map((u, i) => h("label.check", { "data-unit": u.unit }, boxes[i], figure(u), ` ${dname("UnitType", u.type)} · strength ${strengthLabel(u.strength)}${placeSuffix(u)}`)),
         )
       : h("p.dim", "None of your units can be lent now."),
     total,
@@ -302,8 +302,8 @@ export async function openCrusades() {
         );
       }
       if (c.can_lend === true) actions.push(h("button.small", { "data-lend": c.id, onclick: () => openLend(c.id).then(load) }, "Lend units…"));
-      if (c.host_at) actions.push(h("button.small", { "data-show-host": c.id, title: `The Host's largest stack in view, at (${c.host_at[0]}, ${c.host_at[1]})`, onclick: () => show(m, c.host_at) }, "Show the Host"));
-      if (c.target_at) actions.push(h("button.small", { "data-show-target": c.id, title: `The target's city nearest your capital, at (${c.target_at[0]}, ${c.target_at[1]})`, onclick: () => show(m, c.target_at) }, "Show the target"));
+      if (c.host_at) actions.push(h("button.small", { "data-show-host": c.id, title: "The Host's largest stack in view, shown on the map", onclick: () => show(m, c.host_at) }, "Show the Host"));
+      if (c.target_at) actions.push(h("button.small", { "data-show-target": c.id, title: "The target's city nearest your capital, shown on the map", onclick: () => show(m, c.target_at) }, "Show the target"));
       const enemy = teamLeader(c.target);
       return h(
         "tr",
@@ -385,7 +385,7 @@ export async function openTroops({ lend, other, way, maxTurns, current = null })
         ? units.length
           ? h(
               "div.checks.lend-units",
-              units.map((u, i) => h("label.check", { "data-unit": u.unit }, boxes[i], figure(u), ` ${dname("UnitType", u.type)} · strength ${strengthLabel(u.strength)} · at (${u.x}, ${u.y})`)),
+              units.map((u, i) => h("label.check", { "data-unit": u.unit }, boxes[i], figure(u), ` ${dname("UnitType", u.type)} · strength ${strengthLabel(u.strength)}${placeSuffix(u)}`)),
             )
           : h("p.dim", "None of your units can be lent now.")
         : null,

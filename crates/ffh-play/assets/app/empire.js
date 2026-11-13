@@ -104,7 +104,7 @@ export function cardsLine(t) {
   return h(
     "div.cards-known",
     known.length ? h("div", "Cards known: ", list(known.map((x) => card(x.tech)))) : h("div.dim", "Cards known: none."),
-    held.length ? h("div", "Cards held by your great people: ", list(held.map((u) => card(u.card, ` (${dname("UnitType", u.type)} at ${u.x}, ${u.y})`)))) : null,
+    held.length ? h("div", "Cards held by your great people: ", list(held.map((u) => card(u.card, ` (${dname("UnitType", u.type)})`)))) : null,
   );
 }
 

@@ -1,5 +1,5 @@
 //! Staged situations for testing the clients (`ffh-play stage
-//! capture|attack|automoves|load|trade|diplomacy|automate|armies|governors|engagement|supply|election|settlement|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice DIR`,
+//! capture|attack|automoves|load|trade|diplomacy|automate|armies|governors|engagement|supply|election|settlement|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|works DIR`,
 //! and the transports' tests): a saved game at a human control point arranged with rules calls,
 //! so that a client can be tried on a situation a fresh game reaches only by chance (a captured
 //! city's keep/raze decision, an attack, the AutoMoves rule between commands, the transport
@@ -1367,4 +1367,137 @@ pub fn ice(dir: &Path) -> Result<StagedIce, String> {
         return Ok(StagedIce { save: paths.save, capital, target: (tx, ty), walker, ship, turn: s.g.game_turn() });
     }
     Err("no seed with a coastal capital and a strait or bay to freeze".into())
+}
+
+/// A saved game at a human control point (a duel at turn 4) for the cities' work crews
+/// (docs/WORKS.md): the human's `capital` and a second city `city` 4 to 7 plots away on the same
+/// land, not linked by a road; the capital's crews part-way through an improvement on a resource
+/// plot (`capital_site`), the second city's crews part-way through a road on the way to the
+/// capital (`road_site`). The human's team knows the techs of the road, the farm, the mine, the
+/// pasture and the camp. Built by hand (a resource is put on a plot when the capital has none the
+/// crews can improve), so it does not depend on how the game goes.
+pub struct StagedWorks {
+    pub save: PathBuf,
+    pub capital: ffh_core::ids::CityId,
+    pub city: ffh_core::ids::CityId,
+    /// (x, y, build) of the capital's crews.
+    pub capital_site: (i32, i32, BuildType),
+    /// (x, y, build) of the second city's crews.
+    pub road_site: (i32, i32, BuildType),
+    pub turn: i32,
+}
+
+impl StagedWorks {
+    pub fn to_json(&self) -> Json {
+        let site = |(x, y, b): (i32, i32, BuildType)| crate::jobj! { "x" => x, "y" => y, "build" => Json::idx(b) };
+        crate::jobj! {
+            "stage" => "works", "save" => self.save.display().to_string(), "capital" => self.capital, "city" => self.city,
+            "capital_site" => site(self.capital_site), "road_site" => site(self.road_site), "turn" => self.turn,
+        }
+    }
+}
+
+/// Writes a [`StagedWorks`] into `dir` (a game directory).
+pub fn works(dir: &Path) -> Result<StagedWorks, String> {
+    use ffh_core::defs::CITY_HOME_PLOT;
+    use ffh_core::ids::PlotIdx;
+    let d = ffh_data::global();
+    let road = d.t::<BuildType>("BUILD_ROAD");
+    let mut last = String::new();
+    for seed in [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12] {
+        let mut s = duel_at(dir, seed, 4)?;
+        let h = s.human;
+        let g = &mut s.g;
+        let team = g.players[h].team;
+        for b in ["BUILD_ROAD", "BUILD_FARM", "BUILD_MINE", "BUILD_PASTURE", "BUILD_CAMP"] {
+            if let Some(t) = d.ty::<BuildType>(b).and_then(|b| d.builds[b].tech_prereq) {
+                if !g.team_is_has_tech(team, Some(t)) {
+                    g.team_set_has_tech(team, t, true, Some(h), false, false);
+                }
+            }
+        }
+        let capital = *g.players[h].cities.first().ok_or("no city")?;
+        let (cx, cy) = (g.cities[capital].x, g.cities[capital].y);
+        let area = g.map.plots[g.city_plot(capital)].area;
+        // The second city: 4 to 7 plots away on the capital's land, the nearest such site.
+        let mut site = None;
+        for q in g.map.plot_ids() {
+            let (x, y) = g.map.xy(q);
+            let dist = g.plot_distance(x, y, cx, cy);
+            if (4..=7).contains(&dist) && g.map.plots[q].area == area && g.player_can_found(h, x, y, false) && g.map.plots[q].units.is_empty() && site.is_none_or(|(b, _, _)| dist < b) {
+                site = Some((dist, x, y));
+            }
+        }
+        let Some((_, x, y)) = site else {
+            last = format!("seed {seed}: no city site 4 to 7 plots from the capital");
+            continue;
+        };
+        let city = g.player_init_city(h, x, y, true, true);
+        // (The trade network as the next turn would find it: a coast or a river may link them.)
+        g.update_plot_groups();
+        if g.city_is_connected_to(city, capital) {
+            last = format!("seed {seed}: the cities are connected");
+            continue;
+        }
+        // The capital's crews: an improvement on a resource plot its team sees.
+        let improvement_builds: Vec<BuildType> = d.builds.keys().filter(|&b| d.builds[b].city && d.builds[b].improvement.is_some()).collect();
+        let plots: Vec<PlotIdx> = (0..g.city_num_city_plots(capital).max(0) as usize).filter(|&i| i != CITY_HOME_PLOT).filter_map(|i| g.city_index_plot(capital, i)).collect();
+        let job = |g: &ffh_core::game::Game| -> Option<(PlotIdx, BuildType)> {
+            // (The build that connects the plot's resource: a Mine on Copper, not on Reagents.)
+            plots.iter().copied().filter(|&q| g.map.plots[q].improvement_type.is_none()).find_map(|q| {
+                let bonus = g.plot_get_bonus_type(q, Some(team))?;
+                let connects = |b: BuildType| d.builds[b].improvement.is_some_and(|i| d.improvements[i].improvement_bonus[bonus].bonus_trade);
+                improvement_builds.iter().copied().find(|&b| connects(b) && g.city_crews_can_build(capital, q, b)).map(|b| (q, b))
+            })
+        };
+        let mut found = job(g);
+        if found.is_none() {
+            // Put a resource the team sees on a plot of the capital without one.
+            'put: for &q in &plots {
+                if g.map.plots[q].bonus_type.is_some() || g.map.plots[q].improvement_type.is_some() {
+                    continue;
+                }
+                for b in d.bonuses.keys() {
+                    if d.bonuses[b].tech_reveal.is_some_and(|t| !g.team_is_has_tech(team, Some(t))) || !g.plot_can_have_bonus(q, Some(b), true) {
+                        continue;
+                    }
+                    g.plot_set_bonus_type(q, Some(b));
+                    if let Some(j) = job(g) {
+                        found = Some(j);
+                        break 'put;
+                    }
+                    g.plot_set_bonus_type(q, None);
+                }
+            }
+        }
+        let Some((cq, cb)) = found else {
+            last = format!("seed {seed}: no resource plot the capital's crews can improve");
+            continue;
+        };
+        // The second city's crews: a road next to it, one plot nearer the capital, without a
+        // resource.
+        let rq = (0..DirectionType::NUM)
+            .filter_map(|dir| g.plot_direction(x, y, DirectionType::from_usize(dir)))
+            .filter(|&q| {
+                let (qx, qy) = g.map.xy(q);
+                g.plot_distance(qx, qy, cx, cy) < g.plot_distance(x, y, cx, cy) && g.map.plots[q].route_type.is_none() && g.map.plots[q].bonus_type.is_none() && q != cq
+            })
+            .find(|&q| g.city_crews_can_build(city, q, road));
+        let Some(rq) = rq else {
+            last = format!("seed {seed}: no road plot next to the second city");
+            continue;
+        };
+        if !g.city_set_crew_build(capital, Some((cq, cb))) || !g.city_set_crew_build(city, Some((rq, road))) {
+            return Err(format!("seed {seed}: the crews refused their builds"));
+        }
+        for (q, b) in [(cq, cb), (rq, road)] {
+            let time = g.plot_get_build_time(q, b);
+            g.map.plots[q].build_progress[b] = (time / 2).max(1);
+        }
+        let (cqx, cqy) = g.map.xy(cq);
+        let (rqx, rqy) = g.map.xy(rq);
+        let paths = s.save("works").map_err(|e| format!("save: {e:?}"))?;
+        return Ok(StagedWorks { save: paths.save, capital, city, capital_site: (cqx, cqy, cb), road_site: (rqx, rqy, road), turn: s.g.game_turn() });
+    }
+    Err(format!("no seed gave the works stage: {last}"))
 }

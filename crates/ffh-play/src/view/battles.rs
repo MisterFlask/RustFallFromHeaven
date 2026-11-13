@@ -674,7 +674,9 @@ pub fn summary_json(v: &Viewer, r: &BattleReport) -> Json {
         "x" => r.place.x,
         "y" => r.place.y,
         "from" => plot_json(fx, fy),
-        "place" => r.place.city.as_ref().map(|c| names::resolve_keys(g.d, &c.name).into_owned()),
+        // Where: the city's bare name ("Prespur"), else "near Prespur" by the nearest city the
+        // viewer knows (`view::place`), else null; never coordinates.
+        "place" => battle_place(v, r),
         "city" => r.place.city.as_ref().map(|c| c.id),
         "viewer_side" => me.map(side_ix),
         "result" => result_name(r.outcome.result),
@@ -703,11 +705,25 @@ pub fn summaries_since(v: &Viewer, from: i32) -> Vec<Json> {
     reports_since(v, from).into_iter().map(|r| summary_json(v, r)).collect()
 }
 
+/// Where battle `r` was, for people: the defended city's bare name, else [`crate::view::place`]
+/// of its plot (`near Vallus`), else `None`.
+pub fn battle_place(v: &Viewer, r: &BattleReport) -> Option<String> {
+    match &r.place.city {
+        Some(c) => Some(names::resolve_keys(v.g.d, &c.name).into_owned()),
+        None => crate::view::place(v, r.place.x, r.place.y),
+    }
+}
+
 /// One line for people (the turn report's, `text`): "battle #12 at Strages: held; 2 fell, 5 of
 /// theirs fell".
 pub fn report_line(v: &Viewer, r: &BattleReport) -> String {
-    let g = v.g;
-    let place = r.place.city.as_ref().map_or_else(|| format!("({}, {})", r.place.x, r.place.y), |c| names::resolve_keys(g.d, &c.name).into_owned());
+    // " at Strages", " near Vallus", or nothing: the client's turn report recognises the line by
+    // its "battle #N" (hud.js).
+    let place = match (&r.place.city, battle_place(v, r)) {
+        (Some(_), Some(p)) => format!(" at {p}"),
+        (None, Some(p)) => format!(" {p}"),
+        (_, None) => String::new(),
+    };
     let me = viewer_side(v, r).unwrap_or(Side::Attacker);
     let outcome = match (me, r.outcome.result) {
         (Side::Attacker, EngageResult::Taken) if r.outcome.city_captured.is_some() => "the city taken",
@@ -721,7 +737,7 @@ pub fn report_line(v: &Viewer, r: &BattleReport) -> String {
         (Side::Defender, EngageResult::Held) => "held",
     };
     let (mine, theirs) = (&r.sides[side_ix(me)], &r.sides[side_ix(me.other())]);
-    format!("battle #{} at {place}: {outcome}; {} fell, {} of theirs fell", r.id, mine.fallen, theirs.fallen)
+    format!("battle #{}{place}: {outcome}; {} fell, {} of theirs fell", r.id, mine.fallen, theirs.fallen)
 }
 
 /// `battle_reports`: the viewer's kept reports, newest first.
@@ -776,7 +792,12 @@ pub fn battle_log(v: &Viewer, id: u32) -> Result<Json, QueryErr> {
         "id" => r.id,
         "turn" => r.turn,
         "viewer_side" => me.map(side_ix),
-        "plot" => plot_snap_json(g.d, &r.place),
+        "plot" => {
+            let mut j = plot_snap_json(g.d, &r.place);
+            // Away from a city: where, for the report's heading ("Battle near Vallus").
+            j.set("place", if r.place.city.is_some() { None } else { crate::view::place(v, r.place.x, r.place.y) });
+            j
+        },
         "from" => plot_now(v, r.from, false),
         "ground" => ground_json(&log.ground, &log.rules),
         "params" => params_json(g.d),

@@ -505,6 +505,17 @@ table.empire-cities tr.empire-city { cursor: pointer; }
 table.empire-cities tr.empire-city.picked { background: rgba(246, 198, 80, 0.15); }
 .civic-rule-change { margin-top: 2px; }
 .governed-note { margin: 4px 0; }
+/* The city screen's work crews row (city.js crewsView; docs/WORKS.md): icon, label, the dim line,
+   a thin bar, Show on map. */
+.crews-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.crews-row .crews-icon { flex: none; display: flex; align-items: center; }
+.crews-row .crews-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.crews-row .crews-label { font-weight: 600; }
+.crews-row .crews-sub { font-size: 12px; }
+.crews-row .crews-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
+.crews-row .crews-bar { display: flex; flex: 1 1 auto; min-width: 0; }
+.crews-row .crews-bar .bar { height: 4px; width: 100%; max-width: 160px; }
+.crews-row .crews-show { flex: none; }
 .newgame .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 14px; }
 label.field { display: flex; flex-direction: column; gap: 2px; }
 label.field > span { color: var(--dim); font-size: 13px; }

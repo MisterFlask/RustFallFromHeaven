@@ -59,6 +59,8 @@ pub struct Battle {
     pub y: i32,
     pub attacker_stack: i32,
     pub defender_stack: i32,
+    /// Where, for the defender (`view::place`: "near Prespur"; `None` when it knows no city).
+    pub place: Option<String>,
 }
 
 impl Battle {
@@ -76,6 +78,7 @@ impl Battle {
             y: g.map.plots[n.plot].y,
             attacker_stack: n.attacker_stack,
             defender_stack: n.defender_stack,
+            place: crate::view::place_of(&crate::view::Viewer::new(g, n.defender_owner, false), n.plot),
         })
     }
 
@@ -88,6 +91,7 @@ impl Battle {
             "y" => self.y,
             "attacker_stack" => self.attacker_stack,
             "defender_stack" => self.defender_stack,
+            "place" => self.place.as_deref(),
         }
     }
 }

@@ -19,6 +19,26 @@ use crate::game::Game;
 use crate::ids::*;
 use ffh_data::*;
 
+/// A text without its hyperlinks (`[LINK=X]` and `[\LINK]`): the builds' descriptions link what
+/// they name ("Remove [LINK=FEATURE_JUNGLE]Jungle[\LINK]").
+fn unlinked(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find('[') {
+        out.push_str(&rest[..i]);
+        let tag = &rest[i..];
+        match tag.find(']') {
+            Some(j) if tag.starts_with("[LINK=") || tag.starts_with("[\\LINK]") => rest = &tag[j + 1..],
+            _ => {
+                out.push('[');
+                rest = &tag[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 /// How far from a city its crews look for a plot of their owner that no city works (a resource
 /// inside the borders, outside every city's plots).
 const OUTLYING_RANGE: i32 = 8;
@@ -127,6 +147,74 @@ impl Game {
         Some(std::cmp::max(1, (left + rate - 1) / rate))
     }
 
+    /// A crew build's short name for people: the improvement it makes ("Mine", "Fishing Boats"),
+    /// else the route it lays ("Road"), else its own description without its links ("Remove
+    /// Jungle", "Chop Down a Forest").
+    pub fn crew_build_name(&self, build: BuildType) -> String {
+        let d = self.d;
+        let info = &d.builds[build];
+        if let Some(i) = info.improvement {
+            return d.text.name(&d.improvements[i].base.description).to_string();
+        }
+        if let Some(r) = info.route {
+            return d.text.name(&d.routes[r].base.description).to_string();
+        }
+        unlinked(d.text.name(&info.base.description))
+    }
+
+    /// City `c`'s crew build `build` at `plot` named for people by what is there, never by its
+    /// coordinates: a road by the revealed resource it reaches ("Road to Copper"), else by the
+    /// city of its owner it leads to (another city on the same land, not yet connected, that the
+    /// plot is nearer to than `c` is; the nearest to the plot, then the lower id: "Road to
+    /// Prespur"), else alone ("Road"); an improvement by what it is built on: the revealed resource
+    /// ("Mine on Copper"), the feature it keeps ("Lumbermill on Forest"), "Hills", else the terrain
+    /// ("Farm on Grassland"); a build that only clears a feature by its name ("Remove Jungle").
+    pub fn crew_build_label(&self, c: CityId, plot: PlotIdx, build: BuildType) -> String {
+        let d = self.d;
+        let info = &d.builds[build];
+        let name = self.crew_build_name(build);
+        let owner = self.cities[c].owner;
+        let team = self.players[owner].team;
+        let bonus = self.plot_get_bonus_type(plot, Some(team)).map(|b| d.text.name(&d.bonuses[b].base.description).to_string());
+        let pl = &self.map.plots[plot];
+        if info.improvement.is_none() && info.route.is_some() {
+            if let Some(b) = bonus {
+                return format!("{name} to {b}");
+            }
+            let (x, y) = self.map.xy(plot);
+            let (cx, cy) = (self.cities[c].x, self.cities[c].y);
+            let area = self.map.plots[self.city_plot(c)].area;
+            let dest = self.players[owner]
+                .cities
+                .iter()
+                .copied()
+                .filter(|&b| b != c && self.cities.contains(b))
+                .filter(|&b| self.map.plots[self.city_plot(b)].area == area && !self.city_is_connected_to(c, b))
+                .filter(|&b| {
+                    let (bx, by) = (self.cities[b].x, self.cities[b].y);
+                    self.plot_distance(x, y, bx, by) < self.plot_distance(cx, cy, bx, by)
+                })
+                .min_by_key(|&b| (self.plot_distance(x, y, self.cities[b].x, self.cities[b].y), b));
+            return match dest {
+                Some(b) => format!("{name} to {}", d.text.name(&self.cities[b].name)),
+                None => name,
+            };
+        }
+        if info.improvement.is_some() {
+            let what = if let Some(b) = bonus {
+                b
+            } else if let Some(f) = pl.feature_type.filter(|&f| !info.feature_remove[f]) {
+                d.text.name(&d.features[f].base.description).to_string()
+            } else if self.plot_is_hills(plot) {
+                "Hills".to_string()
+            } else {
+                pl.terrain_type.map_or_else(String::new, |t| d.text.name(&d.terrains[t].base.description).to_string())
+            };
+            return if what.is_empty() { name } else { format!("{name} on {what}") };
+        }
+        name
+    }
+
     /// City `c`'s turn of works: its crews go on with their build, or with the one its owner's
     /// controller chooses when they have none they can work on. The barbarians' cities have no
     /// crews (their cities had no workers).
@@ -150,7 +238,13 @@ impl Game {
         let cost = self.player_get_build_cost(owner, plot, build);
         self.players[owner].gold -= cost;
         let team = self.players[owner].team;
+        // Named before the work is done: the build may clear the feature it is named by.
+        let label = self.log.enabled.then(|| (self.d.text.name(&self.cities[c].name).to_string(), self.crew_build_label(c, plot, build)));
         if self.plot_change_build_progress(plot, build, rate, team) {
+            if let Some((city, label)) = label {
+                let turn = self.game_turn();
+                self.log.msg_at(turn, Some(owner), self.map.xy(plot), || format!("{city}: {label} finished."));
+            }
             if self.telemetry.on() {
                 self.tel_crew_build(owner, build);
             }

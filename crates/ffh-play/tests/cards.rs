@@ -134,7 +134,7 @@ fn a_plot_target_is_picked_from_the_listed_plots() {
     let t = s.g.map.plot_xy(x, y).unwrap();
     assert_eq!(s.g.map.plots[t].bonus_type, Some(d.t::<BonusType>("BONUS_MITHRIL")));
     // The message reached the human.
-    assert!(s.messages().iter().any(|m| m.text.starts_with("Starmetal Meteor: Mithril at")), "{:?}", s.messages());
+    assert!(s.messages().iter().any(|m| m.text.starts_with("Starmetal Meteor: Mithril")), "{:?}", s.messages());
 }
 
 #[test]

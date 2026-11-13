@@ -554,9 +554,9 @@ function reportView() {
   const r = S.report;
   if (!r) return h("p.dim", "The turn report appears at the start of each turn.");
   // Engagement combat: the battles you fought since your last turn began, each with its links
-  // (their text lines, "battle #12 at ...", are the list's).
+  // (their text lines, "battle #12 at Prespur: ...", "battle #12 near Vallus: ...", are the list's).
   const battles = r.engagements ?? [];
-  const lines = (r.lines ?? []).filter((l) => !(battles.length && /^battle #\d+ at /.test(l)));
+  const lines = (r.lines ?? []).filter((l) => !(battles.length && /^battle #\d+[ :]/.test(l)));
   const msgs = r.messages ?? [];
   return h(
     "div.report",
@@ -588,7 +588,7 @@ function messageLine(m) {
     // A battle's message (engagement combat): its watch and report screens.
     m.kind === "engagement" && m.report !== undefined && !watching ? battleLinks(m.report) : null,
     at ? " " : null,
-    at ? h("button.link.small", { title: `Show (${at[0]}, ${at[1]}) on the map`, onclick: () => (emit("center", at[0], at[1]), emit("flash", at[0], at[1])) }, "⌖") : null,
+    at ? h("button.link.small", { title: "Show on the map", "aria-label": "Show on the map", onclick: () => (emit("center", at[0], at[1]), emit("flash", at[0], at[1])) }, "⌖") : null,
     at && watching ? h("button.link.small", { title: "Flag this plot for a bug report", onclick: () => emit("flag-plot", at[0], at[1]) }, "⚑") : null,
   );
 }

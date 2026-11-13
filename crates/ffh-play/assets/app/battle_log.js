@@ -583,6 +583,13 @@ export function fates(log, st) {
   return out;
 }
 
+/** The battle report's heading from the log's `plot`: "Battle of Prespur" (its city), "Battle near
+ *  Prespur" (`place`: the nearest city the viewer knows), or "Battle" (never coordinates). */
+export function battleHeading(plot) {
+  if (plot?.city?.name) return `Battle of ${plot.city.name}`;
+  return plot?.place ? `Battle ${plot.place}` : "Battle";
+}
+
 /** The battle's result for the viewer: `{kind, ribbon, line, good}`: kind "taken" (the plot fell),
  *  "repulsed" (no attacker stands: worded from their fates, as all fallen are not all escaped),
  *  "held" (the defenders hold). */

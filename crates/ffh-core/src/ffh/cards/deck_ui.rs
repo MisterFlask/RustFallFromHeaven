@@ -90,7 +90,8 @@ fn spell_starmetal_meteor(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let owner = g.units[caster].owner;
     let (x, y) = g.map.xy(t);
     let turn = g.game_turn();
-    g.log.msg_at(turn, Some(owner), (x, y), || format!("Starmetal Meteor: Mithril at ({x}, {y})."));
+    let place = g.player_place_name(owner, x, y).map_or_else(String::new, |p| format!(" {p}"));
+    g.log.msg_at(turn, Some(owner), (x, y), || format!("Starmetal Meteor: Mithril{place}."));
 }
 
 // ---------------------------------------------------------------------------------------------

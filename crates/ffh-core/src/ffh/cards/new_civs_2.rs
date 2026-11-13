@@ -277,7 +277,7 @@ pub fn necropolis_rise(g: &mut Game, necropolis: PlayerId, to: PlotIdx, count: u
         }
     }
     let turn = g.game_turn();
-    g.log.msg(turn, Some(necropolis), || format!("{count} dead rise as Pyre Zombies at ({x}, {y})"));
+    g.log.msg_at(turn, Some(necropolis), (x, y), || format!("{count} dead rise as Pyre Zombies."));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -622,7 +622,7 @@ pub fn fire_brood(g: &mut Game, stage: usize) {
         for q in nest_sites(g) {
             g.plot_set_improvement_type(q, Some(nest));
             let (x, y) = g.map.xy(q);
-            g.log.msg(turn, None, || format!("The Brood: a Spider Nest appears at ({x}, {y})."));
+            g.log.msg_at(turn, None, (x, y), || "The Brood: a Spider Nest appears.".to_string());
         }
         return;
     }

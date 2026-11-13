@@ -198,8 +198,7 @@ export async function pumpBattles() {
       } catch (e) {
         console.warn(`battle #${id}: its log:`, e?.detail ?? e?.message ?? e);
         const b = summaryOf(id);
-        const place = b ? (b.place ?? `(${b.x}, ${b.y})`) : `#${id}`;
-        toast(`Battle at ${place} could not be loaded. It is listed in the turn report.`, "error");
+        toast(`${battleTitle(b, id)} could not be loaded. It is listed in the turn report.`, "error");
         continue;
       }
       // The player defended: Options → Battles (the summary may have been missing when it was queued).
@@ -237,14 +236,31 @@ export function outcomeFor(b) {
   return b.plot_taken ? "lost" : "held";
 }
 
-/** One line about battle `b` for people: "Prespur: won, the city taken; 0 lost, 3 of theirs". */
+/** Where battle `b` was, after "The battle": "at Prespur" (a city's name), "near Vallus" (`place`
+ *  as the server words it), or "" without a place (never coordinates). */
+export function battleWhere(b) {
+  const p = b?.place;
+  if (!p) return "";
+  return /^(in|near|at|on) /.test(p) ? p : `at ${p}`;
+}
+
+/** A battle in a sentence: "The battle at Prespur", "The battle near Vallus", "The battle" without a
+ *  place; "Battle #3" without its summary. */
+export function battleTitle(b, id) {
+  if (!b) return `Battle #${id}`;
+  const w = battleWhere(b);
+  return w ? `The battle ${w}` : "The battle";
+}
+
+/** One line about battle `b` for people: "Prespur: won, the city taken; 0 lost, 3 of theirs"
+ *  (without a place: "won, the city taken; ..."). */
 export function battleLine(b) {
   const me = b.viewer_side ?? 0;
-  const place = b.place ?? `(${b.x}, ${b.y})`;
+  const place = b.place || null;
   const out = { won: b.city_captured !== null && b.city_captured !== undefined ? "won, the city taken" : "won, the plot taken", repelled: "they hold", lost: "lost", held: "held" }[outcomeFor(b)];
   const mine = b.sides?.[me]?.lost ?? 0;
   const theirs = b.sides?.[1 - me]?.lost ?? 0;
-  return `${place}: ${out}; ${mine} lost, ${theirs} of theirs`;
+  return `${place ? `${place}: ` : ""}${out}; ${mine} lost, ${theirs} of theirs`;
 }
 
 /** The map's battle markers: one per plot of the view's battles (this game turn's and the last),

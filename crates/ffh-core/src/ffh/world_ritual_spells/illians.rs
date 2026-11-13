@@ -129,7 +129,7 @@ fn spell_frozen_passage(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let (x, y) = g.map.xy(t);
     let n = plots.len();
     // Every player is told (it reshapes the map).
-    g.log.msg_at(turn, None, (x, y), || format!("Frozen Passage: {n} water plots within {FROZEN_PASSAGE_RADIUS} plots of ({x}, {y}) become Sea Ice"));
+    g.log.msg_at(turn, None, (x, y), || format!("Frozen Passage: {n} water plots within {FROZEN_PASSAGE_RADIUS} plots become Sea Ice."));
 }
 
 /// The Icebreak targets of unit `u` standing on plot `at`: the adjacent Sea Ice plots with no
@@ -164,7 +164,7 @@ fn spell_icebreak(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let p = g.units.get(caster).map(|u| u.owner);
     let turn = g.game_turn();
     let (x, y) = g.map.xy(t);
-    g.log.msg_at(turn, p, (x, y), || format!("Icebreak: ({x}, {y}) is water again"));
+    g.log.msg_at(turn, p, (x, y), || "Icebreak: a Sea Ice plot is water again.".to_string());
 }
 
 impl Game {

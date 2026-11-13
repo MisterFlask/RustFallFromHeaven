@@ -360,3 +360,10 @@ test("the result when no attacker is left: worded from the fates (fallen, escape
   const d = L.resultWords({ ...log([kill(0), kill(2), flee(1)]), viewer_side: 1 });
   assert.deepEqual([d.ribbon, d.good, d.line], ["HELD", true, w.line]);
 });
+
+test("the report's heading names the city or the place, never coordinates", () => {
+  assert.equal(L.battleHeading({ x: 3, y: 4, city: { name: "Strages" } }), "Battle of Strages");
+  assert.equal(L.battleHeading({ x: 3, y: 4, city: null, place: "near Strages" }), "Battle near Strages");
+  assert.equal(L.battleHeading({ x: 3, y: 4, city: null }), "Battle");
+  assert.equal(L.battleHeading(undefined), "Battle");
+});

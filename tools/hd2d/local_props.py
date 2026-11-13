@@ -8,14 +8,17 @@ prop (then `index`), replacing the code-drawn cards of the same name (tools/hd2d
   python tools/hd2d/local_props.py --cards [--out ..] [--pick ..]   # carding only, from what is there
 
 W.json is a text-to-image workflow saved from ComfyUI in API format ("Save (API)"). The script
-writes the prompt into its positive text node (the CLIPTextEncode -- or any node with a `text`
-input -- whose text is not the negative; the first one when it cannot tell), the negative into the
-one wired to a sampler's `negative` input if there is one, the seed into every `seed` and
-`noise_seed` input, and 1024 x 1024 into the latent's `width` and `height`; everything else (the
-model, sampler, steps) stays as the workflow has it. Candidates go to OUT/NAME_SEEDINDEX.png and
-OUT/sheet.png shows them all, numbered; --pick chooses one by index (default 0) for each card.
-Std only, plus Pillow and numpy for the carding (ComfyUI's bundled Python has both):
-  C:/ComfyUI/python_embeded/python.exe tools/hd2d/local_props.py --workflow flux_klein_api.json
+follows a sampler's (or guider's) `positive` and `negative` links back to the node that holds
+their words -- through the previews, switches and prompt upsamplers of a flattened subgraph, to a
+CLIPTextEncode's text or a string primitive's value -- and writes the prompt and the negative
+there; the seed into every `seed` and `noise_seed` input, and 1024 x 1024 into the latent's `width`
+and `height` (replacing a resolution node's link); everything else (the model, sampler, steps)
+stays as the workflow has it. tools/hd2d/flux3_klein_t2i_api.json is ComfyUI 0.43's FLUX 3 Image
+Klein (distilled, int8) text-to-image template saved so, its prompt upsampler switched off.
+Candidates go to OUT/NAME_SEEDINDEX.png and OUT/sheet.png shows them all, numbered; --pick chooses
+one by index (default 0) for each card. Std only, plus Pillow and numpy for the carding
+(ComfyUI's bundled Python has both):
+  C:/ComfyUI/python_embeded/python.exe tools/hd2d/local_props.py --workflow tools/hd2d/flux3_klein_t2i_api.json
 """
 import argparse
 import json
@@ -41,25 +44,58 @@ def get(url, raw=False):
         return r.read() if raw else json.load(r)
 
 
+# The inputs that carry a prompt's words (CLIPTextEncode's text, a string primitive's value, ...).
+TEXT_KEYS = ("text", "value", "string", "prompt", "clip_l", "t5xxl")
+
+
+def text_source(wf, start):
+    """The node that holds the words feeding the conditioning node `start`: the nearest one, breadth
+    first along the links, with a literal TEXT_KEYS input. A ComfyUI export flattens subgraphs, so
+    an encoder's text can come through a preview, a switch or a prompt upsampler from a string
+    primitive (FLUX 3 Klein's template); the nearest literal is the user's prompt, not the
+    upsampler's instructions one link further."""
+    seen, queue = set(), [str(start)]
+    while queue:
+        k = queue.pop(0)
+        if k in seen or k not in wf:
+            continue
+        seen.add(k)
+        ins = wf[k].get("inputs", {})
+        if any(isinstance(ins.get(t), str) for t in TEXT_KEYS):
+            return k
+        queue += [str(v[0]) for v in ins.values() if isinstance(v, list) and v]
+    return None
+
+
 def fill(workflow, prompt, negative, seed):
     """The workflow with the prompt, negative, seed and size written in (a copy)."""
     wf = json.loads(json.dumps(workflow))
-    # The text nodes wired to a sampler's negative input.
-    neg_ids = set()
+    # The conditioning wired to a sampler's or guider's positive and negative inputs.
+    roots = {"positive": set(), "negative": set()}
     for node in wf.values():
-        neg = node.get("inputs", {}).get("negative")
-        if isinstance(neg, list) and neg:
-            neg_ids.add(str(neg[0]))
-    texts = [k for k, n in wf.items() if isinstance(n.get("inputs", {}).get("text"), str)]
-    pos = [k for k in texts if k not in neg_ids] or texts[:1]
-    for k in texts:
-        wf[k]["inputs"]["text"] = negative if k in neg_ids else (prompt if k in pos else wf[k]["inputs"]["text"])
+        for key, side in (("positive", "positive"), ("conditioning", "positive"), ("negative", "negative")):
+            v = node.get("inputs", {}).get(key)
+            if isinstance(v, list) and v:
+                roots[side].add(str(v[0]))
+    neg_ids = {text_source(wf, k) for k in roots["negative"]} - {None}
+    pos_ids = {text_source(wf, k) for k in roots["positive"]} - {None} - neg_ids
+    if not pos_ids:
+        # No sampler to trace from: the first text node that is not the negative.
+        texts = [k for k, n in wf.items() if isinstance(n.get("inputs", {}).get("text"), str)]
+        pos_ids = set([k for k in texts if k not in neg_ids][:1] or texts[:1])
+    for ids, words in ((pos_ids, prompt), (neg_ids, negative)):
+        for k in ids:
+            ins = wf[k]["inputs"]
+            for t in TEXT_KEYS:
+                if isinstance(ins.get(t), str):
+                    ins[t] = words
     for node in wf.values():
         ins = node.get("inputs", {})
         for key in ("seed", "noise_seed"):
             if key in ins and not isinstance(ins[key], list):
                 ins[key] = seed
-        if "width" in ins and "height" in ins and not isinstance(ins["width"], list):
+        # 1024 square: a latent's size even where a resolution node feeds it.
+        if "width" in ins and "height" in ins and (not isinstance(ins["width"], list) or "Latent" in node.get("class_type", "")):
             ins["width"] = ins["height"] = 1024
     return wf
 

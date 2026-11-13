@@ -184,7 +184,7 @@ fn spell_raging_seas(g: &mut Game, caster: UnitId, _call: &PyCall) {
     g.area_effects.push(AreaEffect { kind: AreaEffectKind::RagingSeas, owner: p, plot: t, radius: STORM_RADIUS, until: turn + STORM_TURNS, moved: -1 });
     let (x, y) = g.map.xy(t);
     // Every player is told (a world spell).
-    g.log.msg_at(turn, None, (x, y), || format!("Raging Seas: a storm within {STORM_RADIUS} plots of ({x}, {y}) for {STORM_TURNS} turns"));
+    g.log.msg_at(turn, None, (x, y), || format!("Raging Seas: a storm, radius {STORM_RADIUS}, for {STORM_TURNS} turns."));
 }
 
 /// May the owner of `caster` steer its storm to `t` (water its team has revealed, within
@@ -222,7 +222,7 @@ fn spell_steer_the_storm(g: &mut Game, caster: UnitId, _call: &PyCall) {
     g.area_effects[i].plot = t;
     g.area_effects[i].moved = turn;
     let (x, y) = g.map.xy(t);
-    g.log.msg_at(turn, Some(p), (x, y), || format!("Raging Seas: the storm moves to ({x}, {y})"));
+    g.log.msg_at(turn, Some(p), (x, y), || "Raging Seas: the storm moves.".to_string());
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -283,7 +283,9 @@ fn spell_the_delve(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let turn = g.game_turn();
     let (ax, ay) = g.map.xy(at);
     let (x, y) = g.map.xy(t);
-    g.log.msg_at(turn, Some(p), (ax, ay), || format!("The Delve: a tunnel from ({ax}, {ay}) to ({x}, {y})"));
+    // The far end by the caster's nearest city (the entry carries the near end's plot).
+    let to = g.player_place_name(p, x, y).map_or_else(String::new, |place| format!(" to a plot {place}"));
+    g.log.msg_at(turn, Some(p), (ax, ay), || format!("The Delve: a tunnel{to}."));
 }
 
 /// Where unit `u` would travel by Enter the Delve, if it may now: a land unit on a tunnel's end,

@@ -389,7 +389,11 @@ pub fn wellspring_place(g: &mut Game, p: PlayerId, choice: i32) -> bool {
         return false;
     }
     let (x, y) = g.map.xy(plot);
-    let label = format!("{} ({x}, {y})", wellspring_label(g, choice));
+    // The mana and where, by the placer's nearest city (the entry carries the plot).
+    let label = match g.player_place_name(p, x, y) {
+        Some(place) => format!("{} {place}", wellspring_label(g, choice)),
+        None => wellspring_label(g, choice),
+    };
     g.plot_set_bonus_type(plot, Some(bonus));
     g.plot_set_improvement_type(plot, Some(node));
     let turn = g.game_turn();

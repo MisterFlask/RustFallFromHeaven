@@ -42,6 +42,7 @@ pub mod seas;
 pub mod speech;
 pub mod text;
 pub mod units;
+pub mod works;
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -90,6 +91,22 @@ pub fn nearest_city(g: &Game, cities: impl IntoIterator<Item = CityId>, x: i32, 
 pub fn near_own_city(v: &Viewer, x: i32, y: i32) -> Option<String> {
     let (c, here) = nearest_city(v.g, v.g.players[v.h].cities.iter().copied(), x, y)?;
     Some(format!("{} {}", if here { "in" } else { "near" }, city_name(v.g, c)))
+}
+
+/// Where (x, y) is for the viewer, never by coordinates (the owner's rule, 2026-11-12): `in
+/// Prespur` on the plot of a city the viewer has revealed, else `near Prespur` by the nearest city
+/// (any owner) whose plot it has revealed; `None` when it knows no city.
+pub fn place(v: &Viewer, x: i32, y: i32) -> Option<String> {
+    let g = v.g;
+    let known = g.cities.ids().into_iter().filter(|&c| g.map.plot_idx(g.cities[c].x, g.cities[c].y).is_some_and(|q| v.plot_revealed(q)));
+    let (c, here) = nearest_city(g, known, x, y)?;
+    Some(format!("{} {}", if here { "in" } else { "near" }, city_name(g, c)))
+}
+
+/// [`place`] of a plot.
+pub fn place_of(v: &Viewer, q: PlotIdx) -> Option<String> {
+    let (x, y) = v.g.map.xy(q);
+    place(v, x, y)
 }
 
 /// A player's name as text (some leader names are text keys: `TXT_KEY_LEADER_BARBARIAN`).
@@ -515,6 +532,9 @@ pub fn view(v: &Viewer, ctx: &Ctx) -> Json {
         // Khazad's tunnels, as the human sees them (marks.js).
         "area_effects" => marks::area_effects(v),
         "delves" => marks::delves(v),
+        // City works (docs/WORKS.md): what the crews of the followed player's cities are building
+        // and where (the map's work-site marks; never shown as coordinates).
+        "work_sites" => works::work_sites(v),
         // Engagement combat (docs/ENGAGEMENTS.md): the human's battles of this turn and the last.
         "battles" => battles::recent(v),
         // World rituals (docs/CARDS.md, "World rituals"): every civilization's ritual as the human

@@ -338,3 +338,17 @@ test("located messages make one map marker per plot, the strongest kind there", 
     ],
   );
 });
+
+test("places are words, never coordinates; debug reveal adds them back", () => {
+  assert.equal(St.debugCoords(12, 5, { reveal: true }), " (12, 5)");
+  assert.equal(St.debugCoords(12, 5, { reveal: false }), "");
+  assert.equal(St.debugCoords(12, 5, null), "");
+  assert.equal(St.placeWords({ x: 12, y: 5, place: "near Prespur" }, "on the map"), "near Prespur");
+  assert.equal(St.placeWords({ x: 12, y: 5, place: null }, "on the map"), "on the map");
+  assert.equal(St.placeWords({ x: 12, y: 5 }), "");
+  assert.equal(St.placeSuffix({ place: "in Prespur" }), " · in Prespur");
+  assert.equal(St.placeSuffix({ place: null }), "");
+  assert.equal(St.plotHeading({ place: "near Prespur" }), "Plot near Prespur");
+  assert.equal(St.plotHeading({ place: null }), "Plot");
+  assert.equal(St.plotHeading(null), "Plot");
+});

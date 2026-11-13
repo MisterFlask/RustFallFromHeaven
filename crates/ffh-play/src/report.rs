@@ -462,12 +462,14 @@ impl Report {
         let unit_name = |t: UnitType| crate::names::display(d, t).into_owned();
         let own_unit = |u: UnitId| g.units.get(u).is_some_and(|unit| unit.owner == h);
         let own_city = |c: CityId| g.cities.get(c).is_some_and(|city| city.owner == h);
+        // Where, for people: " near Prespur" (`view::place`), or nothing; never coordinates.
+        let at = |x: i32, y: i32| crate::view::place(v, x, y).map_or_else(String::new, |p| format!(" {p}"));
 
         // Units.
         let mut lost = Vec::new();
         for u in &before.units {
             if !own_unit(u.id) {
-                lines.push(format!("lost {} at ({}, {})", unit_name(u.unit_type), u.x, u.y));
+                lines.push(format!("lost {}{}", unit_name(u.unit_type), at(u.x, u.y)));
                 lost.push(crate::jobj! { "unit" => u.id, "type" => Json::idx(u.unit_type), "x" => u.x, "y" => u.y });
             }
         }
@@ -477,7 +479,7 @@ impl Report {
             let unit = &g.units[u];
             let old = before.units.iter().find(|s| s.id == u);
             if old.is_none() {
-                lines.push(format!("new {} at ({}, {})", unit_name(unit.unit_type), unit.x, unit.y));
+                lines.push(format!("new {}{}", unit_name(unit.unit_type), at(unit.x, unit.y)));
                 gained.push(crate::jobj! { "unit" => u, "type" => Json::idx(unit.unit_type), "x" => unit.x, "y" => unit.y });
             }
             if unit.promotion_ready && !old.is_some_and(|s| s.promotion_ready) {

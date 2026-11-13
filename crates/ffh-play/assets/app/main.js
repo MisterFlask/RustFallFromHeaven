@@ -741,7 +741,7 @@ function wire() {
     const war = opts?.war;
     const b = war?.confirmed;
     startAt = b ? { x: b.x, y: b.y } : null;
-    if (b) toast(`You are ${war.player_name}. A stack of ${b.attacker_stack} units of ${war.attacker_name} is about to attack your ${b.defender_stack} units at (${b.x}, ${b.y}).`, "info", 15000);
+    if (b) toast(`You are ${war.player_name}. A stack of ${b.attacker_stack} units of ${war.attacker_name} is about to attack your ${b.defender_stack} units${b.place ? ` ${b.place}` : ""}.`, "info", 15000);
     if (opts?.spectate) tools.startSpectating({ newGame: true });
     else if (tools.spectating()) tools.dropSpectating();
     closeAll();

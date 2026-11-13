@@ -565,17 +565,19 @@ void main() {
     // Accents keep their colour: the emission, and gold (bright, saturated yellow-orange).
     float gold = smoothstep(0.62, 0.82, s) * smoothstep(0.55, 0.8, mx) * (1.0 - smoothstep(52.0, 64.0, hue)) * smoothstep(25.0, 35.0, hue);
     float keepC = max(hot, gold);
-    float drop = (earth * 0.32 + water * 0.38 + (1.0 - max(earth, water)) * 0.1) * (1.0 - keepC) * uLand;
+    // (Brown earth a little more than foliage.)
+    float drop = (earth * mix(0.37, 0.32, green) + water * 0.38 + (1.0 - max(earth, water)) * 0.1) * (1.0 - keepC) * uLand;
     float Lc = lum(col);
     col = mix(vec3(Lc), col, 1.0 - drop);
     // Greens toward olive (a little red), water toward teal (a little green, less blue).
     col.r += (col.g - col.r) * 0.14 * green * (1.0 - keepC) * uLand;
     col += vec3(0.0, 0.02, -0.03) * water * uLand;
-    // The land a little lighter in its middle values, and the shade lifted toward a dark olive
-    // floor (the target's darkest woods are a deep olive, not black).
-    col = mix(col, pow(max(col, vec3(0.0)), vec3(0.84)), uLand);
+    // The land a little lighter in its middle values, not in its deepest shade, which is only
+    // tinted toward a dark olive (the target's woods are a deep olive, but a tenth of it is under
+    // 0.12 in value: lifting the shade whole left the mode at half that; §6's GPU rows).
+    col = mix(col, pow(max(col, vec3(0.0)), vec3(0.84)), uLand * smoothstep(0.03, 0.2, lum(col)));
     float dark = 1.0 - smoothstep(0.02, 0.3, lum(col));
-    col = mix(col, max(col, vec3(0.0)) * 0.85 + vec3(0.075, 0.08, 0.05), dark * 0.4 * uLand);
+    col = mix(col, max(col, vec3(0.0)) * 0.85 + vec3(0.075, 0.08, 0.05), dark * 0.1 * uLand);
   }
   // A town takes about half the grade: it keeps its colours, its fires their heat.
   if (!figure && src.a > 0.93) col = mix(src.rgb, col, 0.45);

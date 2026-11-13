@@ -366,7 +366,7 @@ fn erupt(g: &mut Game, p: PlotIdx) {
         }
     }
     let turn = g.game_turn();
-    g.log.msg(turn, None, || format!("Volcanic Spring: a volcano erupts at ({x}, {y})."));
+    g.log.msg_at(turn, None, (x, y), || "Volcanic Spring: a volcano erupts.".to_string());
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -449,7 +449,7 @@ fn fire_blade_returns(g: &mut Game, _: usize) {
         g.player_init_unit(barbarian, greater, x, y, Some(UnitAIType::UNITAI_ATTACK), None);
     }
     let turn = g.game_turn();
-    g.log.msg(turn, None, || format!("The Blade Returns: the Godslayer lies at ({x}, {y})."));
+    g.log.msg_at(turn, None, (x, y), || "The Blade Returns: the Godslayer appears, with 4 Greater Werewolves.".to_string());
 }
 
 // ---------------------------------------------------------------------------------------------

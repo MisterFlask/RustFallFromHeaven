@@ -4,10 +4,12 @@
 // specialists in the screen's panel. Each plot's rim says what a click does: gilt for worked (and
 // the city's own plot), a dashed gilt rim for a plot free to work, blue and dashed for another
 // city's, none on a plot that is not the player's (veiled). Over each plot its yields as icons,
-// one per point (Civ4's), on a dark plate: full on the worked plots, faded on the others.
+// one per point (Civ4's), on a dark plate: full on the worked plots, faded on the others. The plot
+// the city's work crews build on carries the map's work-site tag (marks.js `drawWorkTag`).
 
 import { me } from "./state.js";
 import { SPRITES } from "./iso/sprites.js";
+import { drawWorkTag, workSites } from "./marks.js";
 
 const YIELD_KEYS = ["ui_food_s", "ui_production_s", "ui_commerce_s"];
 /** A plot's yield drawn as single icons up to this many points; past it, one icon and the number. */
@@ -128,7 +130,23 @@ export function drawCityWork(g, city, geo, { hover = null, redraw = null } = {})
     }
     g.globalAlpha = 1;
   }
+  // The city's work site (docs/WORKS.md): the map's marks (marks.js) are not drawn under this
+  // overlay, so its tag is drawn here, over everything, below the plot's yields.
+  const site = citySite(city);
+  if (site) {
+    const a = geo.anchor(site);
+    if (a) drawWorkTag(g, site, a.x, a.y + isz * 1.25, Math.max(9, Math.min(13, ts * 0.12)), "system-ui, sans-serif");
+  }
   g.restore();
+}
+
+/** City overlay `city`'s work site: the overlay's own `work` (the city query's crews build, with
+ *  the city's name), else the view's `work_sites` entry of the city; null when its crews build
+ *  nothing. */
+export function citySite(city, view) {
+  const w = city?.work;
+  if (w && Number.isFinite(w.x) && Number.isFinite(w.y)) return w;
+  return workSites(view).find((s) => s.city === city?.id) ?? null;
 }
 
 function path(g, pts) {
