@@ -651,6 +651,9 @@ land grade, hell crack or end-of-the-world red over it (the water's mark, the ob
 where the cloud reaches further over water). The minimap draws the unrevealed world as the same
 blue-grey, softly mottled (`map.js` `uncharted`). The isometric and flat maps keep their own fog.
 
+A played game at turn 44 (visible land, remembered land under the mist, the cloud over the rest):
+[hd2d/fog-cloud-sea.jpg](hd2d/fog-cloud-sea.jpg).
+
 ## 10. The lab, tests and tools
 
 * **Lab** (`crates/ffh-play/r3d-lab`, `tools/r3d-lab.mjs`): the real renderer on synthetic scenes

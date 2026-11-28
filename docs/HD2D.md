@@ -132,6 +132,7 @@ a tone darker or lighter; roads, fields, worn earth and river banks in the same 
 | a real game (the `stage corrupt` save at (46, 27)), 96 px a plot | [hd2d/game.jpg](hd2d/game.jpg) |
 | the same, close (168) and far (40) | [hd2d/game-close.jpg](hd2d/game-close.jpg), [hd2d/game-far.jpg](hd2d/game-far.jpg) |
 | the same spot in the isometric and 3D renderers | [hd2d/game-iso.jpg](hd2d/game-iso.jpg), [hd2d/game-3d.jpg](hd2d/game-3d.jpg) |
+| the game's screen at turn 0 (2026-11-28): the wood-and-gilt interface (§9) over the cloud sea (docs/R3D.md §9) | [hd2d/interface-wood.jpg](hd2d/interface-wood.jpg) |
 | unit groups, 2x | [hd2d/groups.jpg](hd2d/groups.jpg) |
 | hell land | [hd2d/hell.jpg](hd2d/hell.jpg) |
 | a settlement at four camera pitches | [hd2d/city-pitch.jpg](hd2d/city-pitch.jpg) |
