@@ -5,7 +5,8 @@ This game's own rules, not FFH2's. **A design, not built.** It records the owner
 stand, and what is open. TODO.md has one entry per part that can be built on its own. When a part
 is built, its area doc describes it and its section here shrinks to a pointer.
 
-Every statement about the rules "as built" was read on master at `143dd541` (2026-11-28).
+Every statement about the rules "as built" was read on master at `143dd541` (2026-11-28), in the
+code or in the area doc named.
 
 ## 1. The goal
 
@@ -25,17 +26,20 @@ Each rule below carries how firmly it stands. Dates are 2026-11-28 unless one is
 | Word | Meaning |
 |---|---|
 | **decided** | the owner said so plainly |
-| **leaning** | the owner's "I think" or "probably" |
+| **leaning** | the owner's "I think" or "probably", quoted where the wording matters; to be confirmed with the owner before it is built |
 | **considered** | the owner's "I was considering" or "was wanting": described, not adopted |
 | **floated** | raised by the owner, neither confirmed nor withdrawn |
 | **proposed** | suggested in the discussion by Claude; not the owner's, awaiting the owner's word |
 | **open** | a question nobody has answered |
 
+A sentence marked *Note* is Claude's reading of a rule or of its consequence, not a rule.
+
 ## 3. Summary
 
 | Part | Rule | Status | Section |
 |---|---|---|---|
-| Two ways to grow | City States and Aristocracy are "your own big empire"; the other governments grow through vassals | decided | 4 |
+| Two ways to grow | City States and Aristocracy are the big-empire civics | decided | 4 |
+| Two ways to grow | the other governments grow through vassals | leaning | 4 |
 | Workers | worker units return for every civilization | decided | 5 |
 | Workers | no work crews as a mechanic for some civics only | decided | 5 |
 | Workers | fields stay raided through the city, not pillaged | decided | 5 |
@@ -44,8 +48,8 @@ Each rule below carries how firmly it stands. Dates are 2026-11-28 unless one is
 | Automation | if the AI uses those civics badly, that is fixed later | decided | 6 |
 | Automation | the civic's text states what the automation builds on flat land | floated | 6.3 |
 | Automation | a map overlay of each governed city's priorities; a specialist type and a military type per city | floated | 6.4 |
-| Vassals | permanent, no break-away, no route to winning | decided | 7 |
-| Vassals | a player may make a vassal of its own cities, against maintenance | decided | 7 |
+| Vassals | permanent, no break-away, no route to winning | leaning | 7 |
+| Vassals | a player may make a vassal of its own cities, against maintenance | leaning | 7 |
 | Vassals | at least three cities for a vassal made of own cities | leaning | 7 |
 | Vassals | a separate team, or a member of the master's team | open | 7.5 |
 | Wars | a "war" is a war of conquest; a raid is a limited war of at most 2 squads, without war weariness | considered | 8 |
@@ -55,10 +59,16 @@ Each rule below carries how firmly it stands. Dates are 2026-11-28 unless one is
 
 ## 4. Two ways to grow
 
-**Decided.** City States and Aristocracy are how a player runs a big empire of its own: every
-city under a governor (as built, docs/GOVERNORS.md) and, with section 6, every worker automated.
-The other governments (Theocracy, Republic, the Magocracy card's civic) are how a player becomes a
-powerful empire through vassals (section 7).
+**Decided:** City States and Aristocracy are the big-empire civics ("those are the Big Empire
+civs"): every city under a governor (as built, docs/GOVERNORS.md) and, with section 6, every
+worker automated.
+
+**Leaning:** the other governments are how a player becomes a powerful empire through vassals
+(section 7). The owner's words: City States and Aristocracy "are how you do 'your own big
+empire', and the other civs -- theocracy, magocracy -- are how you do 'powerful empire via
+vassals.' yeah?" The owner named Theocracy and Magocracy. Republic is listed with them below as
+Claude's reading; Despotism and God King, which already pay more with size, were not discussed;
+the cards' other governments were not checked.
 
 As built, maintenance already leans this way (`data/json/civics.jsonc`):
 
@@ -164,8 +174,8 @@ this should be remedied later."
 - **Leaving the civic** changes no worker: each stays automated until the player gives it an
   order, as a city stays governed until it is taken back.
 
-A worker captured while the player was not allowed to move it is the loss most likely to be
-resented; guarding with armies is the player's answer.
+*Note:* a worker captured while the player was not allowed to move it is the loss most likely to
+be resented; guarding with armies is the player's answer.
 
 ### 6.2 Civics and improvements, as built
 
@@ -188,8 +198,9 @@ legal pair.
 and will bias toward towns vs farms on flat land" (City States; the reverse for Aristocracy). The
 owner's later statement of the rule (6, above) does not mention it.
 
-**Decided against:** a new yield or growth rule for towns under City States ("cottages are already
-the dominant commerce strat unless you're going agrarian aristocracy").
+**Leaning against:** a new yield or growth rule for towns under City States ("I don't think it
+makes sense to bias city states in that way; cottages are already the dominant commerce strat
+unless you're going agrarian aristocracy").
 
 **Proposed**, if the lean is kept:
 
@@ -257,16 +268,22 @@ were dropped for (docs/GOVERNORS.md, history).
   2026-11-28: "My main problem with houses-as-vassals is just that i want the player to have more
   control over their cities for the early game."
 
-### 7.2 Decided
+### 7.2 The owner's plan
 
-- **Vassals are permanent.** "Functionally part of the team in a permanent subservient role"; a
-  vassal cannot break away. There was never a real route to a vassal winning, and there is none.
-- **Vassals are an answer to the question of empire expansion.**
-- **A player may make a vassal of its own cities**, as the answer to spiralling maintenance.
-- **At least three cities** for such a vassal (**leaning**: "probably").
+**Leaning**, each in the owner's words:
 
-Early control is kept: releasing cities is the player's choice, and nothing caps the cities a
-player runs by hand.
+- **Vassals are permanent.** "I think basically the game plan here is to allow vassals, to have
+  them be functionally part of the team in a permanent subservient role, to not let them break
+  away; there was never a real route to vassals winning anyway".
+- **Vassals are an answer to empire expansion.** "I'm basically at peace with having them be an
+  answer to the question of empire expansion."
+- **A player may make a vassal of its own cities.** "I do think we want to allow vassalizing your
+  own cities as answer to spiraling maintenance costs".
+- **At least three cities** for such a vassal. "Probably yeah we have three cities be the minimum
+  for a vassal made of your own cities."
+
+*Note:* early control is kept: releasing cities is the player's choice, and nothing caps the
+cities a player runs by hand.
 
 ### 7.3 What changes
 
@@ -275,6 +292,8 @@ player runs by hand.
 - A vassal's AI needs no aims of its own.
 
 ### 7.4 Consequences
+
+*Notes*, not rules.
 
 - **Blocs.** AI masters keep their vassals forever too. docs/AI.md already measures that a leader
   with vassals reaches supremacy sooner. With no revolt a bloc never fractures, and a rival's
@@ -293,8 +312,8 @@ the mandatory answer again. The owner's nearest word on it is section 10 (no tec
 ### 7.6 What a vassal gives, and the player's hand on it
 
 **Open.** As built a vassal gives its master its wars, score and a conquest victory's count, and
-nothing else. Releasing cities sheds their maintenance and loses their output, which balances
-itself: a player releases what costs more than it yields.
+nothing else. *Note:* releasing cities sheds their maintenance and loses their output, which
+balances itself: a player releases what costs more than it yields.
 
 The governed path has levers (roles, the two priorities, orders); the vassal path has none, so
 the player's agency ends when the vassal is created. **Proposed:** one or two levers of the grain
@@ -329,8 +348,8 @@ the victim's escalation costs.
    - it causes no war weariness;
    - going over 2 squads turns it into an ordinary war.
 
-The cap binds only abroad: the defender masses at home without limit, so a raid cannot grow into
-a conquest. Two squads are up to ten places.
+*Note:* the cap binds only abroad: the defender masses at home without limit, so a raid cannot
+grow into a conquest. Two squads are up to ten places.
 
 ### 8.4 Its edges
 
@@ -374,8 +393,9 @@ suffer the large unhappiness.
   should let you choose"); they are not forced into the vassal already made from that
   civilization.
 
-The trade: annexing gives the full yield of a damaged, unhappy city that costs maintenance; the
-handover gives an intact city and a vassal's benefits only. It matches the two ways to grow.
+*Note:* the trade is that annexing gives the full yield of a damaged, unhappy city that costs
+maintenance, and the handover gives an intact city and a vassal's benefits only. It matches the
+two ways to grow.
 
 ### 9.3 Its edges
 
@@ -396,7 +416,7 @@ handover gives an intact city and a vassal's benefits only. It matches the two w
 The benefit rests on the city going to its own; **proposed**: such a gift is an ordinary capture
 with its penalties, or is not offered.
 
-Choosing freely has the cost of 7.4: nothing bounds the vassals a player creates.
+*Note:* choosing freely has the cost of 7.4: nothing bounds the vassals a player creates.
 
 ## 10. Tech trading
 

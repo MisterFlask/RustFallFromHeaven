@@ -59,10 +59,12 @@ line when it is merged.
   each thing that went with the workers comes back as it was.
 - **Workers automated under City States and Aristocracy**, run by the AI as an AI player's are
   (section 6). Decided. Open: who trains them, Automate under the other civics, a stated lean on
-  flat land, and how the player steers governed land (a map overlay of the cities' roles).
-- **Permanent vassals, and vassals made of a player's own cities** (section 7). Decided; three
-  cities at least, probably. Open: a separate team or the master's, and what a vassal gives its
-  master and what hand the player has on it.
+  flat land, and how the player steers governed land (the owner floated a map overlay of each
+  governed city's priorities).
+- **Permanent vassals, and vassals made of a player's own cities** (section 7). Leaning (the
+  owner's "I think basically the game plan here is"); three cities at least, probably. Confirm
+  with the owner before building. Open: a separate team or the master's, and what a vassal gives
+  its master and what hand the player has on it.
 - **A captured city held for a vassal** of its old owner's civilization, formed when the war ends,
   its buildings kept (section 9). Considered. Leaning: any number of cities, and the player
   chooses for each later capture. Needs the permanent vassals.
