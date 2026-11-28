@@ -298,6 +298,12 @@ html.iso.hd2d #empire .stat.research .warn { color: #86c8ea; font-style: italic;
 html.iso.hd2d #empire .stat.doctrine .warn { color: var(--iso-bad); font-style: italic; text-decoration: underline; text-decoration-color: rgba(240, 138, 92, 0.55); text-underline-offset: 3px; }
 html.iso.hd2d #empire :is(.stat.research, .stat.doctrine) { border: 0; border-radius: 6px; }
 html.iso.hd2d #empire :is(.num, .stat) { font-variant-numeric: lining-nums tabular-nums; }
+/* World rituals: gold rules between the chips, not iso.css's navy. */
+html.iso.hd2d #rituals .ritual-row, html.iso.hd2d .ritual-entry { border-left-color: var(--hd-faint); }
+html.iso.hd2d .ritual-entry.mine { border-left-color: var(--hd-gold-mid); }
+html.iso.hd2d #rituals .ritual-row { border-radius: 0; box-shadow: none; }
+html.iso.hd2d #rituals .ritual-row:hover:not([disabled]) { background: var(--hd-band); }
+html.iso.hd2d :is(.uc-td.none, .uc-sep) { color: var(--hd-off); }
 /* The report's tabs: a plaque hanging under the bar, the open tab marked in gold. */
 html.iso.hd2d #bottom-tabs button { border-radius: 5px; box-shadow: none; }
 html.iso.hd2d #bottom-tabs button:hover:not([disabled]) { background: var(--hd-band); box-shadow: none; }
@@ -424,7 +430,7 @@ html.iso.hd2d :is(button.cperson, button.slot) { box-shadow: none; }
   html.iso.hd2d :is(#top > .group, #side, #bottom, .modal, #iso-corner canvas.minimap, body.menu-open #menu) { border-radius: 8px; }
   /* A radius-3 city's 7x7 plots across a phone. */
   html.iso.hd2d .cplot { font: 400 12px/13px var(--iso-font); }
-  html.iso.hd2d #empire::after { background: linear-gradient(90deg, rgba(35, 22, 12, 0), var(--iso-navy-bot) 85%); }
+  html.iso.hd2d :is(#empire, #top > #rituals.has-rows)::after { background: linear-gradient(90deg, rgba(35, 22, 12, 0), var(--iso-navy-bot) 85%); }
 }
 /* Wellspring's menu (place.js): small chips. */
 html.iso.hd2d button:is(.place-spell, .place-chip) { background: rgba(42, 26, 14, 0.96); border: 1px solid var(--hd-faint); text-shadow: none; box-shadow: none; }
