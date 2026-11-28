@@ -90,7 +90,7 @@ account had no credit): designed props drawn by code -- huts, a well, ruins, gar
 land's obelisks and altars, hell's bones and vents, elven lanterns -- with towns spilling over their
 walls into houses and gardens (§5b); towns graded about half as the land is, their windows and fires
 lit (§5, §6); a raised bank where the land meets its water and waterfalls where a river drops toward
-the camera (§5b); the floating interface as dark glass, smaller on a desktop (§9); and the shade
+the camera (§5b); the floating interface as dark glass, smaller on a desktop (§9; since re-dressed as wood and gilt); and the shade
 pulled back toward the target's (§6). [hd2d/batch4.jpg](hd2d/batch4.jpg) shows it (software
 renders).
 
@@ -1242,17 +1242,28 @@ target does, and its figures take about the target's share of the screen.
 rail, the city panel over the map; main.js `syncSkin`), as the look target's, not the plain one's
 sidebar and bars round a boxed map. Its unit portraits and build icons take the sprite the
 isometric map would choose (`unitKeyOf`), as there is no isometric map behind it. Over the HD-2D
-map it wears its own dress (`hd2d.css`, `html.iso.hd2d`, set by `syncSkin`), after the menus of
-the HD-2D role-playing games (the owner's reference, 2026-11-02): a thin humanist sans in place of
-Herald (a font family whose regular weight is Candara Light, Gill Sans Light or Optima, whichever the
-system has, and whose bold is the book weight, with lining figures); panels of dark glass the map
-shows through, a little blurred, edged with a hairline instead of the gilt frames (iso.css's frame
-variables are redefined as hairlines); dialogs titled on a dark strip at the left, sections headed
-by dim lettering on darker strips; buttons and list rows lit by a pale band fading to the right; and
-the menus' entries (the title screen's, the advisors' rail) as banners with a pointed end, the one
-pointed at slid out of the column with a diamond past its point. The icons stay the M7 set's. The
-battle screens keep the isometric skin's pixel look. On a desktop the panels are drawn at 80%, so
-the map, not the panels, holds the screen.
+map it wears its own dress (`hd2d.css`, `html.iso.hd2d`, set by `syncSkin`), after the owner's
+mock-up of a storybook fantasy strategy game (2026-11-28; it replaced the dark-glass dress of
+2026-11-02, after the HD-2D role-playing games' menus, which the owner found utilitarian). Panels of
+carved dark wood (almost opaque, a faint grain drawn by an SVG noise tile) in gilt frames with
+rounded corners, lit from the upper left: a dark outline, a gold bevel, a dark inner line, and on
+the large panels a fine gold hairline a few pixels inside with a stud and two leaves at each
+corner. The frames are iso.css's frame variables redefined as vector border-images (inline SVG,
+crisp at any zoom; each box's `border-radius` matches its art): tiles and buttons take a thinner rim
+without ornaments, whose states differ by rim and fill (pointed at: brighter, with a warm glow;
+pressed: darker, inset; disabled: a dull rim and grey-brown fill; danger: red-orange; primary and
+chosen: the bright rim on a gold-tinted fill). Darker inset plates inside the panels (the card's
+numbers, the description, inputs); the advisors' rail a column of gold-rimmed icon tiles that open
+into their label when pointed at; End turn the corner's plaque in the primary frame; dialogs titled
+over a double gold rule with a diamond, a round gilt close button; section headings gold and
+letter-spaced over a fading gold rule; list rows lit by a warm gold band fading to the right. The
+lettering is Vollkorn (SIL Open Font License 1.1; embedded in the client, `app/fonts/`, its licence
+`app/fonts/OFL.txt` beside it, so nothing is fetched from the internet), warm cream with lining
+figures: the semibold face for ordinary bold, the bold for titles, the italic for the top bar's two
+prompts (choose research, in sky blue; no doctrine, in the warning colour). The icons stay the M7
+set's, the labels drawn on the map's canvas (city plates, unit badges) their own. The battle
+screens keep the isometric skin's pixel look. On a desktop the panels are drawn at 80%, so the map,
+not the panels, holds the screen.
 
 The figures are cards that face the camera: they look the same at any pitch. The settlements and
 buildings are cards too, but their art has its ground painted in, drawn for the isometric map's
