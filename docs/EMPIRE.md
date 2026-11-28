@@ -338,7 +338,9 @@ the victim's escalation costs.
 1. A "war" is a war of conquest.
 2. Raiding is a limited war:
    - at most 2 squads in enemy territory;
-   - the actions allowed are raiding, attacking caravans and attacking soldiers in the open field;
+   - the actions allowed are raiding, attacking caravans, attacking soldiers in the open field
+     and capturing civilians (the last **decided** on 2026-11-28: "raiding should allow capturing
+     civilians. That's fine, for sure");
    - it causes no war weariness;
    - going over 2 squads turns it into an ordinary war.
 
@@ -352,7 +354,6 @@ grow into a conquest. Two squads are up to ten places.
 - **Crossing the line asks first.** The move that puts a third squad over is a declaration of
   war, shown as one; the side that crosses is the side that declared.
 - **What counts.** Every squad that fights, the loose ones included (heroes, mages, recon units).
-- **Workers** are not taken in a raid war: capturing one is not among the three actions of 8.3.
 - **A master** may fight raiders on its vassal's land without that becoming a war.
 - **The AI** answers a raid as a raid. Otherwise a human is expected to wear down its field armies
   with two strong squads at no weariness (not measured).

@@ -29,8 +29,8 @@ build (docs/RAIDS.md, section 11):
   a raid's war no city changes hands, and it ends with a truce when the raiders leave or are
   paid. The defender can end a limited war by conceding its goal. Open: what a war of conquest
   costs beyond it (weariness, relations), and what the victim's escalation costs. The owner's
-  shape for it of 2026-11-28 (considered, not adopted: at most 2 squads abroad, three kinds of
-  action, no war weariness, a third squad makes it an ordinary war): docs/EMPIRE.md, section 8.
+  shape for it of 2026-11-28 (considered, not adopted: at most 2 squads abroad, four kinds of
+  action with the capture of civilians, no war weariness, a third squad makes it an ordinary war): docs/EMPIRE.md, section 8.
 - **Paying raiders off.** A refused demand as the war's goal; a raided AI pays when the raids
   cost more than the tribute (the demands of docs/PORTING.md, "Gifts and demands").
 - **A militia building.** The owner's idea: a building that strengthens the defence of the land
