@@ -551,15 +551,22 @@ float cloudNoise(vec2 m, float f, vec2 d) {
 // The cloud's drift (cells of its broadest noise): slow, still when the map does not animate (uTime
 // stands then).
 vec2 cloudDrift() { return vec2(uTime * 0.02, uTime * 0.007); }
-// Its billows (x: 0..1): broad masses with a finer billow over them; and (yzw) its three octaves,
-// which push the edge into lobes. The finer octaves are looked up through the broad one displaced
-// (up to about a plot): their lattice's rows and columns would show at the far zoom.
+// The billows' plan: the map's north-south drawn out. The camera looks along it from low down, which
+// foreshortens it: laid square on the map the billows would lie across the screen as ripples on water.
+vec2 cloudPlan(vec2 m) { return vec2(m.x, m.y * 0.6); }
+// Its billows (x: its height, 0..1): broad masses with finer ones over them; and (yzw) its three
+// octaves, which push the edge into lobes. The finer octaves are looked up through the broad one,
+// turned by it (a displacement of about a third of a plot whose direction winds with the noise, so
+// the masses round off and no direction is drawn out; their lattice's rows and columns would show at
+// the far zoom otherwise).
 vec4 cloudBillow(vec2 m) {
   vec2 d = cloudDrift();
-  float n1 = cloudNoise(m, 0.22, d);
-  vec2 q = m + vec2(n1 - 0.5, 0.5 - n1) * 2.2;
-  float n2 = cloudNoise(q + 5.3, 0.6, d * 1.6), n3 = cloudNoise(q - 9.1 + n2 * 0.8, 1.6, d * 2.4);
-  return vec4(n1 * 0.54 + n2 * 0.3 + n3 * 0.16, n1, n2, n3);
+  vec2 p = cloudPlan(m);
+  float n1 = cloudNoise(p, 0.26, d);
+  float a = n1 * 9.4;
+  vec2 q = p + vec2(cos(a), sin(a)) * 0.35;
+  float n2 = cloudNoise(q + 5.3, 0.62, d * 1.6), n3 = cloudNoise(q - 9.1 + n2 * 0.8, 1.5, d * 2.4);
+  return vec4(n1 * 0.52 + n2 * 0.32 + n3 * 0.16, n1, n2, n3);
 }
 // How much of point m the cloud covers (x), given the billows there (bw: cloudBillow) and how
 // explored the point is (k: cloudKnown), and how much of its pale rim shows (y). The edge is found
@@ -586,19 +593,23 @@ float cloudCoverAt(vec2 m, float wet) {
   if (k <= 0.03) return 1.0;
   return cloudCover(m, cloudBillow(m), k, wet).x;
 }
-// The cloud's colour (the scene's light) at m with billows bw: the body, darker in the hollows, its
-// puffs lit from the upper left (where the billows fall toward the light).
+// The cloud's colour (the scene's light) at m with billows bw: puffs standing out of a darker
+// floor -- the height drawn up into soft-edged masses, pale on top and on the side turned to the
+// light (the upper left of the view: where the billows fall toward it, by their two broad octaves a
+// step that way), shaded on the side turned from it.
 vec3 cloudColour(vec2 m, vec4 bw) {
   vec2 d = cloudDrift();
-  // (The light comes from the upper left of the view: west and north, +y on the map.)
-  vec2 lo = m + vec2(-0.45, 0.45);
-  float l1 = cloudNoise(lo, 0.22, d);
-  float bl = l1 * 0.54 + cloudNoise(lo + vec2(l1 - 0.5, 0.5 - l1) * 2.2 + 5.3, 0.6, d * 1.6) * 0.3;
+  // (West and north: +y on the map.)
+  vec2 p = cloudPlan(m + vec2(-0.5, 0.5));
+  float l1 = cloudNoise(p, 0.26, d);
+  float a = l1 * 9.4;
+  float bl = l1 * 0.52 + cloudNoise(p + vec2(cos(a), sin(a)) * 0.35 + 5.3, 0.62, d * 1.6) * 0.32;
   float b = bw.x;
-  float sh = (b - bw.w * 0.16 - bl) * 2.6;
-  vec3 c = mix(mix(uCloudLo, uCloudMid, 0.4), uCloudMid, smoothstep(0.2, 0.55, b));
-  c = mix(c, uCloudHi, clamp(sh, 0.0, 1.0) * smoothstep(0.3, 0.65, b) * 0.75);
-  return mix(c, uCloudLo, clamp(-sh, 0.0, 1.0) * 0.45);
+  float puff = smoothstep(0.4, 0.6, b);
+  float sh = (b - bw.w * 0.16 - bl) * 3.0;
+  vec3 c = mix(uCloudLo, uCloudMid, smoothstep(0.3, 0.52, b));
+  c = mix(c, uCloudHi, clamp(puff * 0.4 + clamp(sh, 0.0, 1.0) * 0.6, 0.0, 1.0));
+  return mix(c, uCloudLo, clamp(-sh, 0.0, 1.0) * 0.4 * (1.0 - puff * 0.5));
 }
 // Laid over a surface's colour c (the scene's light) at map point m: the cloud, thinning over the
 // last stretch toward the known, with its lit edge a soft pale line along the outline (cloudLay:
