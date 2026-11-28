@@ -148,6 +148,9 @@ automations (`AUTOMATE_BUILD`, `NETWORK`, `CITY`) and the human's use of them we
 the removal (`crates/ffh-ai/src/automation.rs` and `crates/ffh-play/tests/automation.rs` at
 `3d3922af^`).
 
+The return is written onto three weeks of later work (squads, raids, supply, trade, the sea), not
+reverted: `3d3922af` is a guide to what to restore.
+
 In Civ4 a human captures workers an AI guards poorly. The same is to be expected here and has not
 been measured.
 
@@ -209,8 +212,22 @@ priorities, and a specialist type and a military type per city.
   land it had when it became one, when its master has, or when its land and its population both
   pass set shares of its master's.
 - **Colonies** (`player_split_empire`): a player makes a new vassal civilization of its cities on
-  a landmass other than its capital's, one colony a landmass, while a leader is free. The colony
-  takes a new player slot.
+  a landmass other than its capital's where it holds at least two, one colony a landmass; no
+  technology is needed. The colony is the owner's own civilization under a minor leader where one
+  is free (`preferred_faction_leaders`: a minor leader flagged for it that leads no player, past
+  or present, and no House), else a civilization not in the game. With no leader free there is no
+  colony. It takes a new player slot.
+- **When.** A capitulation or a vassal agreement needs Feudalism for the master (`vassal_trading`;
+  cost 1400, after Code of Laws and Trade; Cartography costs 200, Code of Laws 320). The game
+  option No Vassal States, shown on the new-game screen, switches off vassals and colonies alike.
+- **Ending an agreement** (`deal_is_uncancelable_vassal_deal`): the master cannot cancel. A vassal
+  that asked to be one cancels its agreement as it would any deal; one that capitulated only when
+  it may revolt.
+- **Cities between master and vassal** (`TRADE_CITIES` in
+  `crates/ffh-core/src/player/diplomacy_trade.rs`): a vassal trades no city away, and a master
+  trades none to its own vassal. The exception is a city's liberation player
+  (`city_liberation_player`): first a colony of the owner whose capital is on the city's landmass,
+  else the player with the most culture in the city by a weighted count.
 - **The AI** (docs/AI.md, "Vassal states"): a civilization hopelessly behind a neighbour (3 times
   its power, 6 more technologies and 40% more, under half an average share of the world) offers to
   become its vassal when the two are aligned; one crushed in a war capitulates; a master refuses
@@ -241,9 +258,15 @@ cities a player runs by hand.
 
 ### 7.3 What changes
 
-- The vassal revolt is removed.
-- The colony rule loses its landmass limit, and the player picks the cities.
+- The vassal revolt is removed, and a vassal that asked to be one can no longer cancel its
+  agreement (7.1).
+- The colony rule loses its landmass limits, and the player picks the cities. As built its
+  minimum is two cities; 7.2 leans to three.
 - A vassal's AI needs no aims of its own.
+
+Not defined here (section 12): whether a master may release a vassal; what becomes of a master's
+vassals when the master itself becomes a vassal (as built a vassal takes no vassals; the rest was
+not read); whether vassals still wait for Feudalism; the No Vassal States option.
 
 ### 7.4 Consequences
 
@@ -253,8 +276,11 @@ cities a player runs by hand.
   with vassals reaches supremacy sooner. With no revolt a bloc never fractures, and a rival's
   vassal is taken only by conquering it.
 - **More players.** Each vassal a player creates is a player for the rest of the game: the cost
-  that docs/HOUSES.md names. **Proposed:** a later release may go to a vassal the player already
-  has, which grows one vassal where another would be added.
+  that docs/HOUSES.md names. Their number is bounded by the free leaders (7.1). A House's leader
+  counts as taken, so Houses hold leaders that vassals need: removing Houses (11) frees them.
+  **Proposed:** a later release may go to a vassal the player already has, which grows one vassal
+  where another would be added. As built the trade rule allows that only for a colony on the
+  city's own landmass (7.1).
 
 ### 7.5 A separate team, or the master's team
 
@@ -320,6 +346,11 @@ grow into a conquest. Two squads are up to ten places.
 
 Still **open** from 2026-11-21: what the victim's escalation costs.
 
+Not specified: which of a war's other consequences a raid war carries. `ffh-core` reads the war
+state in 128 places across 39 files (entering land, trade, pacts, what an AI remembers); 8.3
+settles the cities, the cap and war weariness. Also whether the limit holds for both sides,
+whether it reaches the sea, and whether a squad split in enemy land counts as two.
+
 ## 9. Captured cities
 
 ### 9.1 As built
@@ -330,7 +361,8 @@ recapture loses 1 population and keeps each building by that building's `conques
 it is occupied for turns that grow with its size and with how little of its culture is the
 conqueror's; the old owner's culture stays in it (`crates/ffh-core/src/player/cities.rs`,
 `player_acquire_city`). Two rules already spare a city this: a recapture, and the Hall of Judgment
-card (every capturable building kept, no population lost).
+card (every capturable building kept, no population lost). The choice is asked after the losses:
+the population is lost and the buildings are rolled before `conquered_city_choice` is called.
 
 ### 9.2 The owner's rule
 
@@ -357,7 +389,9 @@ two ways to grow.
 
 - **One decision at capture.** `conquered_city_choice` gains "hold for a vassal": a new one of
   the old owner's civilization, or one the player already has of that civilization. Held cities
-  pass to the vassal at the peace. No war score is needed: the state is the city's.
+  pass to the vassal at the peace. No war score is needed: the state is the city's. For the city
+  to keep its buildings the choice has to come before the losses (9.1), or the losses wait for it.
+  The handover is not a trade, which a master cannot make with its vassal (7.1).
 - **During the war** a held city is occupied: the player garrisons it and it makes nothing.
 - **Culture goes with the city.** The unhappiness and the flips come from the old owner's culture
   in the city and on its plots, so the vassal has to take that culture over.
@@ -370,7 +404,10 @@ two ways to grow.
 The benefit rests on the city going to its own; **proposed**: such a gift is an ordinary capture
 with its penalties, or is not offered.
 
-*Note:* choosing freely has the cost of 7.4: nothing bounds the vassals a player creates.
+*Note:* choosing freely has the cost of 7.4: only the free leaders bound the vassals a player
+creates.
+
+Not specified: what becomes of held cities when the war does not end.
 
 ## 10. Tech trading
 
@@ -436,6 +473,15 @@ reads in some 30 other source files, and a save format bump.
 7. Holding a city for a vassal: adopt 9.2, and its edges (9.3); a vassal of another civilization.
 8. The research discount for technologies known civilizations hold (10).
 9. Houses (11): removed? What becomes of their perks is TODO.md's entry on the timed offers.
+10. Permanent vassals (7.3): may a master release one? What becomes of a master's vassals when the
+    master itself becomes a vassal?
+11. When the vassal path opens (7.1): capitulation waits for Feudalism, colonies for nothing. And
+    the No Vassal States option: kept, or removed?
+12. Cities between a master and its vassal after the vassal is made (7.1): as built only by
+    liberation. May a released city come back?
+13. Held cities when the war does not end (9.3).
+14. The raid war (8.4): which of a war's consequences it carries; both sides; the sea; squads
+    split in enemy land.
 
 ## 13. Order of work
 
