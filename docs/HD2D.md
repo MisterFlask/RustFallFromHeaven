@@ -1263,7 +1263,10 @@ lettering is Vollkorn (SIL Open Font License 1.1; embedded in the client, `app/f
 `app/fonts/OFL.txt` beside it, so nothing is fetched from the internet), warm cream with lining
 figures: the semibold face for ordinary bold, the bold for titles, the italic for the top bar's two
 prompts (choose research, in sky blue; no doctrine, in the warning colour). The icons stay the M7
-set's, the labels drawn on the map's canvas (city plates, unit badges) their own. The battle
+set's, the labels drawn on the map's canvas (city plates, unit badges) their own. The title screen
+wears the dress from its first paint (`syncSkin` sets `.hd2d` while the map is being prepared too,
+not only once it draws): its menu as wood plaques, its logo the bold in a gold gradient in place of
+the isometric skin's pixel capitals, on a dark brown shade. The battle
 screens keep the isometric skin's pixel look. On a desktop the panels are drawn at 80%, so the map,
 not the panels, holds the screen.
 
