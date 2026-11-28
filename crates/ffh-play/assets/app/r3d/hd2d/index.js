@@ -455,6 +455,8 @@ export class MapHd2d extends Map3D {
       farDepth: cam.dist * 2.2,
       mood: this.scene.tex.mood,
       mood2: this.scene.tex.mood2,
+      // The visibility (the mood pass leaves the unexplored's cloud as drawn).
+      vis: this.scene.tex.vis,
       // The water's grade toward the end of the world (the mood pass's uDoom).
       doom: this.doom().land,
       dusk: this.doom().light,

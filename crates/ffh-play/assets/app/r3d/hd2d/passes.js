@@ -159,6 +159,7 @@ export class Hd2dPasses {
         uTime: fr.uniforms.uTime,
         uMapSize: fx.mapSize,
         uWrapX: fx.wrapX,
+        uVis: fx.vis,
         uFarDepth: fx.farDepth ?? 40,
       });
     });
