@@ -9,6 +9,9 @@
 //
 //   node tools/r3d-perf.mjs --save SAVE [--x X --y Y] [--w 1280 --h 800] [--json OUT] [--runs 3]
 //        [--configs hd2d,plain] [--zooms 40,96] [--layer sea] [--gpu]
+//        [--seed N] (a new small game at turn 0 instead of --save) [--no-reveal] (the player's own
+//        view, the unexplored under the fog of war) [--assets DIR] (another tree's client files:
+//        an A/B against `git archive` of a base)
 //
 // The configurations: hd2d, its passes off one at a time, all of them off, plain. (The 3D
 // renderer's own mode, everything modelled, is retired from the client: the r3d lab draws it.)
@@ -24,19 +27,23 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { ROOT, parseArgs, findBin, tempDir, startServer, chromiumLaunch, webglRenderer } from "./web-lib.mjs";
 
-const args = parseArgs(process.argv.slice(2), { gpu: "flag", save: "v", x: "v", y: "v", w: "v", h: "v", json: "v", bin: "v", runs: "v", configs: "v", zooms: "v", layer: "v" });
-if (!args.save) {
-  console.error("r3d-perf: --save SAVE is required");
+const args = parseArgs(process.argv.slice(2), { gpu: "flag", save: "v", x: "v", y: "v", w: "v", h: "v", json: "v", bin: "v", runs: "v", configs: "v", zooms: "v", layer: "v", seed: "v", "no-reveal": "flag", assets: "v" });
+if (!args.save && args.seed === undefined) {
+  console.error("r3d-perf: --save SAVE or --seed N is required");
   process.exit(2);
 }
 const saves = tempDir("r3d-perf");
-for (const ext of [".ffhsave", ".ffhsess"]) {
-  const src = args.save.replace(/\.ffhsave$/, ext);
-  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(saves, `perf${ext}`));
-}
-const server = await startServer({ bin: findBin(args.bin), saves, extra: ["--load", path.join(saves, "perf.ffhsave"), "--assets", path.join(ROOT, "crates", "ffh-play", "assets")] });
+let game;
+if (args.save) {
+  for (const ext of [".ffhsave", ".ffhsess"]) {
+    const src = args.save.replace(/\.ffhsave$/, ext);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(saves, `perf${ext}`));
+  }
+  game = ["--load", path.join(saves, "perf.ffhsave")];
+} else game = ["--new", "--seed", String(args.seed), "--world", "WORLDSIZE_SMALL", "--opponents", "3"];
+const server = await startServer({ bin: findBin(args.bin), saves, extra: [...game, "--assets", args.assets ? path.resolve(args.assets) : path.join(ROOT, "crates", "ffh-play", "assets")] });
 const post = (body) => fetch(`${server.url}/api`, { method: "POST", headers: { "X-FFH": "1", "Content-Type": "application/json" }, body: JSON.stringify({ id: 1, ...body }) }).then((r) => r.json());
-await post({ k: "session", op: "debug", reveal: true });
+if (!args["no-reveal"]) await post({ k: "session", op: "debug", reveal: true });
 
 const require = createRequire(import.meta.url);
 let pw;
