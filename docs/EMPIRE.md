@@ -406,9 +406,11 @@ A House never leaves, revolts, pays or withholds.
 What goes with them:
 
 - **The perks** (**open**). 42 traits in 14 families (`TRAIT_PERK_*`, docs/ROLLED_PERKS.md) arrive
-  only with Houses. Their first design was a pick offered to the player's own leader on turns 100,
-  200 and 300, to reopen a strategy fixed by then; that delivery was never built. They go with the
-  Houses, or are kept for it.
+  only with Houses. The first design of that brief was the timed offers: a pick offered to the
+  player's own leader on turns 100, 200 and 300, to reopen a strategy fixed by then; never built.
+  The owner, 2026-11-28: "I still quite like the timed offers system. It's a different thing from
+  perks, though." Whether the two are reconciled, and what becomes of the 42 traits, is TODO.md's
+  entry "Timed offers: reconcile with the Houses' perks".
 - **The minor leaders** stay as data: a colony or a vassal made of cities needs a ruler (9.3).
 - **Happiness.** The Houses' happiness goes, and with it the -3 of foreign cities under a leader
   of the owner's civilization. *Note:* a conquered city is then cheaper to hold, which narrows the
@@ -433,7 +435,7 @@ reads in some 30 other source files, and a save format bump.
 6. The raid war: adopt 8.3, and its edges (8.4); the victim's escalation cost.
 7. Holding a city for a vassal: adopt 9.2, and its edges (9.3); a vassal of another civilization.
 8. The research discount for technologies known civilizations hold (10).
-9. Houses (11): removed? And the perks: gone with them, or kept for the timed offers?
+9. Houses (11): removed? What becomes of their perks is TODO.md's entry on the timed offers.
 
 ## 13. Order of work
 
