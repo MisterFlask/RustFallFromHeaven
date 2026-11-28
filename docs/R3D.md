@@ -836,6 +836,27 @@ plot, 8.15 -> 7.99 with 13.26% -> 13.08% at 168, 3.49 -> 3.41 with 3.46% -> 3.61
 ground crawls no more under a pan than the painted one did (its texels' edges are a screen pixel
 wide while magnified, as the cards' are).
 
+**The cloud sea** (2026-11-28, §9; `r3d-perf --configs hd2d --no-reveal`, the player's own view,
+1280 x 800, the same binary with 143dd541's client files (an archive of that tree, `--assets`)
+against the new ones, two interleaved rounds, SwiftShader): a new game at turn 0 (`--seed 3`, most
+of the screen unexplored: the worst case) and a turn-44 save. Frame (median of 3), base -> new, each
+round:
+
+| | ts 40 | ts 96 |
+|---|---|---|
+| turn 0: frame | 1562, 1444 -> 1280, 1218 ms | 1822, 1824 -> 1651, 1670 ms |
+| turn 0: `scene` | 559, 538 -> 447, 446 ms | 833, 819 -> 712, 733 ms |
+| turn 0: `water` | 426, 405 -> 255, 253 ms | 447, 436 -> 344, 341 ms |
+| turn 0: `mood` | 61, 57 -> 78, 65 ms | 57, 61 -> 84, 77 ms |
+| turn 44: frame | 1554, 1526 -> 1274, 1287 ms | 2388, 1796 -> 1625, 1626 ms |
+
+The fog costs less than the parchment did: deep in the unknown the terrain and the water write the
+cloud and return before the ground's painting, the light and the water's work (the parchment was
+lit, shadowed and hazed like ground). The mood pass pays 10-25 ms for working the cloud's cover out
+again. No new pass. (A raised cloud bank -- the unknown's floor lifted 0.1 -- was tried as the
+cloud's body and dropped: its slopes drew dark bands where the bank met the low unknown beside
+water, and it read as relief, not as cloud.)
+
 GPU numbers: from the GPU bench (§10), whose runs on real cards land in its artifact's database;
 `r3d-perf --gpu` measures the same on a machine with a GPU.
 
