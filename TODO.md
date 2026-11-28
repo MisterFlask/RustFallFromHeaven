@@ -28,7 +28,9 @@ build (docs/RAIDS.md, section 11):
 - **A raid without a war of conquest.** A war declared for a stated goal (a raid, a demand); in
   a raid's war no city changes hands, and it ends with a truce when the raiders leave or are
   paid. The defender can end a limited war by conceding its goal. Open: what a war of conquest
-  costs beyond it (weariness, relations), and what the victim's escalation costs.
+  costs beyond it (weariness, relations), and what the victim's escalation costs. The owner's
+  shape for it of 2026-11-28 (considered, not adopted: at most 2 squads abroad, three kinds of
+  action, no war weariness, a third squad makes it an ordinary war): docs/EMPIRE.md, section 8.
 - **Paying raiders off.** A refused demand as the war's goal; a raided AI pays when the raids
   cost more than the tribute (the demands of docs/PORTING.md, "Gifts and demands").
 - **A militia building.** The owner's idea: a building that strengthens the defence of the land
@@ -42,6 +44,28 @@ build (docs/RAIDS.md, section 11):
   wars it fights anyway (docs/RAIDS.md, section 9).
 - **Measure a contest's length.** A contested raid should last two to four turns; count it in
   played games before the numbers are tuned.
+
+## Empire growth: delegation, vassals, the kinds of war
+
+The owner's discussion of 2026-11-28 (docs/EMPIRE.md: each rule with how firmly it stands, and the
+open points in its section 11). The goal: a large empire far less micromanaged than Civ4's, by
+delegation the rules force, with the player's agency kept. Each part is its own build; remove its
+line when it is merged.
+
+- **Tech trading off** in every game; the two game options go (section 10). Decided. Open: the
+  research discount for technologies known civilizations hold.
+- **Workers return** for every civilization, reversing docs/WORKS.md (section 5). Decided. Fields
+  stay raided through their city. Leaning: soldiers stop building roads and forts. Open: whether
+  each thing that went with the workers comes back as it was.
+- **Workers automated under City States and Aristocracy**, run by the AI as an AI player's are
+  (section 6). Decided. Open: who trains them, Automate under the other civics, a stated lean on
+  flat land, and how the player steers governed land (a map overlay of the cities' roles).
+- **Permanent vassals, and vassals made of a player's own cities** (section 7). Decided; three
+  cities at least, probably. Open: a separate team or the master's, and what a vassal gives its
+  master and what hand the player has on it.
+- **A captured city held for a vassal** of its old owner's civilization, formed when the war ends,
+  its buildings kept (section 9). Considered. Leaning: any number of cities, and the player
+  chooses for each later capture. Needs the permanent vassals.
 
 ## Calculated numbers: the other screens
 

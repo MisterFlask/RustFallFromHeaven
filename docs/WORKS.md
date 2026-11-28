@@ -5,6 +5,9 @@ unit improves the land. Each city has work crews that improve its land, lay its 
 its fishing boats; army units build roads, forts and the cards' field works where they stand;
 mages still build mana nodes. The Worker, the Mud Golem, the Work Boat and the Pioneer are gone.
 
+**To be reversed** (the owner's decision, 2026-11-28; docs/EMPIRE.md, sections 5 and 6): worker
+units return for every civilization. This file describes the rules as built until that is done.
+
 Why: with armies, governors and formation battles the player commands armies and provinces, and
 the worker was the last unit moved plot by plot for no decision. A governed city trained workers
 that the human then had to move by hand.
