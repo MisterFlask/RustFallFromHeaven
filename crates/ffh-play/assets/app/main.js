@@ -1046,7 +1046,9 @@ function endHd2dPending() {
 function syncSkin() {
   const on = !!mapView.iso || mapView.r3d?.mode === "hd2d" || hd2dPending;
   // The HD-2D map wears a variant of it (hd2d.css html.hd2d: wood panels in gilt frames, a serif).
-  document.documentElement.classList.toggle("hd2d", mapView.r3d?.mode === "hd2d");
+  // (Also while it is being prepared: the page opens in its dress, not in the isometric one for the
+  // seconds the shaders take.)
+  document.documentElement.classList.toggle("hd2d", mapView.r3d?.mode === "hd2d" || hd2dPending);
   // A city screen opened in one interface is not the other's (over the map or with its grid).
   if (on !== isoSkin() && openTags().includes("city")) closeTag("city");
   if (!setIsoSkin(on, mapView)) return;

@@ -249,6 +249,25 @@ html.iso.hd2d .unit-row.selected { box-shadow: inset 3px 0 0 var(--hd-gold-mid);
 
 /* --- the title screen's menu: wooden plaques, the first (Resume, Continue) the primary ------- */
 
+/* The logo: the skin's bold in gilt, in place of the pixel capitals (title.js keeps its own text in
+   the heading for a reader; it is only moved out of sight). */
+html.iso.hd2d .title-logo { position: relative; font: 700 68px/1.05 var(--iso-font); letter-spacing: 0.01em; filter: drop-shadow(0 3px 0 rgba(23, 13, 5, 0.9)) drop-shadow(0 0 22px rgba(255, 196, 96, 0.3)); }
+html.iso.hd2d .title-logo > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html.iso.hd2d .title-logo::before {
+  content: "Fall from Heaven"; text-shadow: none;
+  background: linear-gradient(180deg, #fff3c4 0%, var(--hd-gold-lt) 30%, var(--hd-gold-mid) 58%, #a8741f 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+/* (On one line beside the picture, as the pixel logo stood; wrapped in a phone's column.) */
+@media (min-width: 761px) { html.iso.hd2d .title-logo { white-space: nowrap; } }
+@media (max-width: 760px) { html.iso.hd2d .title-logo { font-size: 42px; } }
+/* The shade the menu stands on: the wood's dark brown, not the isometric skin's navy. */
+html.iso.hd2d .title-shade {
+  background:
+    linear-gradient(90deg, rgba(22, 13, 6, 0.94) 0%, rgba(22, 13, 6, 0.84) 24%, rgba(22, 13, 6, 0.34) 44%, rgba(22, 13, 6, 0) 58%),
+    radial-gradient(ellipse at 62% 55%, rgba(22, 13, 6, 0) 40%, rgba(22, 13, 6, 0.5) 100%);
+}
+@media (max-width: 760px) { html.iso.hd2d .title-shade { background: rgba(22, 13, 6, 0.8); } }
 html.iso.hd2d .title-menu { gap: 8px; width: min(380px, 100%); }
 html.iso.hd2d button.title-item {
   min-height: 52px; padding-left: 22px; font-size: 24px; line-height: 28px; border-radius: 10px;
