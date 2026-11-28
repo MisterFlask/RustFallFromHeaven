@@ -124,6 +124,8 @@
   },
   {
     "type": "IMPROVEMENT_CAMP",
+    // Fields (docs/RAIDS.md, 2): raided through its city, not pillaged; so is what it grows into.
+    "field": true,
     "description": "TXT_KEY_IMPROVEMENT_CAMP",
     "advanced_start_cost": 24,
     "pillage_gold": 5,
@@ -217,6 +219,8 @@
   },
   {
     "type": "IMPROVEMENT_COTTAGE",
+    // Fields (docs/RAIDS.md, 2): raided through its city, not pillaged; so is what it grows into.
+    "field": true,
     "description": "TXT_KEY_IMPROVEMENT_COTTAGE",
     "prereq_nature_yields": [1, 0, 0],
     "yield_changes": [0, 0, 1],
@@ -315,6 +319,8 @@
   },
   {
     "type": "IMPROVEMENT_FARM",
+    // Fields (docs/RAIDS.md, 2): raided through its city, not pillaged; so is what it grows into.
+    "field": true,
     "description": "TXT_KEY_IMPROVEMENT_FARM",
     "prereq_nature_yields": [1, 0, 0],
     "irrigated_yield_change": [1, 0, 0],
@@ -605,6 +611,8 @@
   },
   {
     "type": "IMPROVEMENT_LUMBERMILL",
+    // Fields (docs/RAIDS.md, 2): raided through its city, not pillaged; so is what it grows into.
+    "field": true,
     "description": "TXT_KEY_IMPROVEMENT_LUMBERMILL",
     "yield_changes": [0, 1, 0],
     "river_side_yield_change": [0, 0, 1],
@@ -887,6 +895,8 @@
   },
   {
     "type": "IMPROVEMENT_MINE",
+    // Fields (docs/RAIDS.md, 2): raided through its city, not pillaged; so is what it grows into.
+    "field": true,
     "description": "TXT_KEY_IMPROVEMENT_MINE",
     "yield_changes": [0, 2, 0],
     "hills_makes_valid": true,
@@ -1020,6 +1030,8 @@
   },
   {
     "type": "IMPROVEMENT_PASTURE",
+    // Fields (docs/RAIDS.md, 2): raided through its city, not pillaged; so is what it grows into.
+    "field": true,
     "description": "TXT_KEY_IMPROVEMENT_PASTURE",
     "advanced_start_cost": 24,
     "pillage_gold": 5,
@@ -1137,6 +1149,8 @@
   },
   {
     "type": "IMPROVEMENT_PLANTATION",
+    // Fields (docs/RAIDS.md, 2): raided through its city, not pillaged; so is what it grows into.
+    "field": true,
     "description": "TXT_KEY_IMPROVEMENT_PLANTATION",
     "advanced_start_cost": 30,
     "pillage_gold": 5,
@@ -1256,6 +1270,8 @@
   },
   {
     "type": "IMPROVEMENT_QUARRY",
+    // Fields (docs/RAIDS.md, 2): raided through its city, not pillaged; so is what it grows into.
+    "field": true,
     "description": "TXT_KEY_IMPROVEMENT_QUARRY",
     "advanced_start_cost": 36,
     "pillage_gold": 5,
@@ -1559,6 +1575,8 @@
   },
   {
     "type": "IMPROVEMENT_WINDMILL",
+    // Fields (docs/RAIDS.md, 2): raided through its city, not pillaged; so is what it grows into.
+    "field": true,
     "description": "TXT_KEY_IMPROVEMENT_WINDMILL",
     "yield_changes": [1, 1, 1],
     "hills_makes_valid": true,
@@ -1569,6 +1587,8 @@
   },
   {
     "type": "IMPROVEMENT_WINERY",
+    // Fields (docs/RAIDS.md, 2): raided through its city, not pillaged; so is what it grows into.
+    "field": true,
     "description": "TXT_KEY_IMPROVEMENT_WINERY",
     "advanced_start_cost": 30,
     "pillage_gold": 10,
@@ -1586,6 +1606,8 @@
   },
   {
     "type": "IMPROVEMENT_WORKSHOP",
+    // Fields (docs/RAIDS.md, 2): raided through its city, not pillaged; so is what it grows into.
+    "field": true,
     "description": "TXT_KEY_IMPROVEMENT_WORKSHOP",
     "prereq_nature_yields": [1, 0, 0],
     "yield_changes": [-1, 1, 1],

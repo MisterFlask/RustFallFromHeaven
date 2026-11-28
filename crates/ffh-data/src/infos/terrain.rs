@@ -523,6 +523,10 @@ pub struct ImprovementInfo {
     /// territory, whatever their culture (`claim_range`; 0: no claim). An improvement with a
     /// claim is built only outside every civilization's borders.
     pub claim_range: i32,
+    /// This game's (docs/RAIDS.md, section 2): fields, an improvement of the land a city works,
+    /// which raids take through its city and which is not pillaged; so is what it grows into
+    /// (`field`).
+    pub field: bool,
     /// The improvement is built only this many plots or more from every city
     /// (`min_city_distance`; 0: anywhere).
     pub min_city_distance: i32,
@@ -598,6 +602,7 @@ pub fn read_improvement(rd: &Rd) -> ImprovementInfo {
         improvement_bonus: improvement_bonuses(rd),
         engagement_attacker_first_round_percent: rd.int("engagement_attacker_first_round_percent"),
         claim_range: rd.int("claim_range"),
+        field: rd.bool("field"),
         min_city_distance: rd.int("min_city_distance"),
         battle_sentinels: rd.int("battle_sentinels"),
         engagement_defense: rd.int("engagement_defense"),

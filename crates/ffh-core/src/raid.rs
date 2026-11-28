@@ -7,8 +7,9 @@
 //!
 //! **Words** (section 2). The *countryside* of a city: the land plots whose `working_city` it is,
 //! worked by a citizen or not, its own plot left out ([`Game::city_countryside`]). *Fields*: an
-//! improvement a city's work crews build (a build with `city`) or one it grows into
-//! (`improvement_upgrade`), on a plot of some city's countryside ([`Game::plot_is_fields`]).
+//! improvement with `field` (`improvements.jsonc`: the farms, mines, cottages... a worker builds)
+//! or one it grows into (`improvement_upgrade`), on a plot of some city's countryside
+//! ([`Game::plot_is_fields`]).
 //! The *guard*: the city owner's squads on its plot that belong to its garrison or to one of its
 //! armies ([`Game::city_guard_squads`]). The *raiders*: the armies holding a valid Raid order on
 //! it ([`Game::city_raiders`]).
@@ -122,18 +123,17 @@ pub struct RaidCalc {
     pub shares: Vec<RaidShare>,
 }
 
-/// The improvements that are fields wherever they stand on a countryside: those a build with
-/// `city` makes, and every improvement they grow into (`improvement_upgrade`).
+/// The improvements that are fields wherever they stand on a countryside: those with `field`, and
+/// every improvement they grow into (`improvement_upgrade`).
 fn fields_improvements(d: &GameData) -> &'static [bool] {
     static FIELDS: OnceLock<Vec<bool>> = OnceLock::new();
     FIELDS.get_or_init(|| {
         let mut out = vec![false; d.improvements.len()];
-        for b in d.builds.keys() {
-            let info = &d.builds[b];
-            if !info.city {
+        for first in d.improvements.keys() {
+            if !d.improvements[first].field {
                 continue;
             }
-            let mut next = info.improvement;
+            let mut next = Some(first);
             // (A chain of upgrades never loops in the data; the bound keeps a bad one finite.)
             let mut steps = 0;
             while let Some(i) = next {
@@ -168,7 +168,7 @@ impl Game {
         (0..self.city_num_city_plots(c) as usize).filter_map(|i| self.city_index_plot(c, i)).filter(|&p| self.plot_in_countryside(p, c)).collect()
     }
 
-    /// Whether improvement `i` is a field improvement (crew-built, or grown from one).
+    /// Whether improvement `i` is a field improvement (`field`, or grown from one).
     pub fn improvement_is_fields(&self, i: ImprovementType) -> bool {
         fields_improvements(self.d).get(i.idx()).copied().unwrap_or(false)
     }
