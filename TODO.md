@@ -58,14 +58,15 @@ line when it is merged.
   stay raided through their city. Leaning: soldiers stop building roads and forts. Open: whether
   each thing that went with the workers comes back as it was.
 - **Workers automated under City States and Aristocracy**, run by the AI as an AI player's are
-  (section 6). Decided; the player does not steer what they build. Open: who trains them, and
-  Automate under the other civics.
+  (section 6). Decided; the player does not steer what they build. In a governed city Workers and
+  Settlers are the player's orders, as soldiers are. Open: Automate under the other civics.
 - **Permanent vassals, and vassals made of a player's own cities** (section 7). Leaning (the
-  owner's "I think basically the game plan here is"); three cities at least, probably. Confirm
+  owner's "I think basically the game plan here is"); three cities at least, probably; agreements
+  and capitulation at Code of Laws, not Feudalism. Confirm
   with the owner before building. Open: a separate team or the master's, and what a vassal gives
   its master and what hand the player has on it.
 - **A captured city held for a vassal** of its old owner's civilization, formed when the war ends,
-  its buildings kept (section 9). Considered. Leaning: any number of cities, and the player
+  its buildings kept (section 9). Considered; the choice is made at once at capture (decided). Leaning: any number of cities, and the player
   chooses for each later capture. Needs the permanent vassals.
 - **Houses removed** (section 11). Leaning ("thinking we remove houses": too fussy at low impact,
   annoying at high); confirm with the owner before building. What becomes of their perks: the

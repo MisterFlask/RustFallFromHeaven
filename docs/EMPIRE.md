@@ -45,12 +45,15 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Workers | soldiers stop building roads and forts | leaning | 5 |
 | Automation | under City States and Aristocracy the player's workers are automated, run by the AI as an AI player's are | decided | 6 |
 | Automation | if the AI uses those civics badly, that is fixed later | decided | 6 |
+| Automation | in a governed city Workers and Settlers are the player's orders, as soldiers are | decided | 6.1 |
 | Vassals | permanent, no break-away, no route to winning | leaning | 7 |
 | Vassals | a player may make a vassal of its own cities, against maintenance | leaning | 7 |
 | Vassals | at least three cities for a vassal made of own cities | leaning | 7 |
+| Vassals | vassal agreements and capitulation open at Code of Laws, not Feudalism | leaning | 7.2 |
 | Vassals | a separate team, or a member of the master's team | open | 7.5 |
 | Wars | a "war" is a war of conquest; a raid is a limited war of at most 2 squads, without war weariness | considered | 8 |
 | Captures | a captured city is taken, or held for a vassal of its old owner's civilization | considered | 9 |
+| Captures | the choice is made at once at capture | decided | 9.2 |
 | Captures | any number of cities may form such a vassal; for later captures the player chooses | leaning | 9 |
 | Tech trading | off in every game | decided | 10 |
 | Houses | Houses are removed | leaning | 11 |
@@ -98,8 +101,9 @@ workers the human then moved by hand. Section 6 answers the second half.
 ### 5.1 Kept from what was built since
 
 - **Fields are raided through their city, not pillaged** (docs/RAIDS.md, section 7). **Decided**:
-  "pillaging has always been annoying". RAIDS.md defines fields by the crews' builds; they become
-  the workers' builds, the same list.
+  "pillaging has always been annoying". The raid rules do not depend on who improves the land.
+  One definition is worded by the crews: a field is an improvement of a build with `city` in
+  `builds.jsonc`. The same improvements are fields when a worker builds them.
 
 ### 5.2 Soldiers stop building
 
@@ -166,13 +170,16 @@ this should be remedied later."
 
 ### 6.1 The rule's edges
 
+**Decided:** in a governed city Workers and Settlers are the player's orders, as soldiers are
+("Let's put workers and settlers as simply player calls, similar to soldiers"). A governor trains
+neither by itself. As built that is so for a Settler and for every unit for the field
+(docs/GOVERNORS.md, "Empire orders"); the Worker joins them. So the player decides how many
+workers there are, and the AI moves them.
+
 **Proposed**, none answered by the owner:
 
 - **One switch.** The civics' `governed` flag, which already hands every city to a governor,
   also automates every worker. The civic's text gains `Workers are automated.`
-- **Governors train the workers**, by the AI's own count. As built a governor never trains a unit
-  for the field (docs/GOVERNORS.md, "What a governor builds"), so without this the player would
-  place orders for units it cannot command.
 - **Automate exists under every civic** as the player's choice, as in the original game; the two
   civics lock it on.
 - **Leaving the civic** changes no worker: each stays automated until the player gives it an
@@ -255,6 +262,9 @@ priorities, and a specialist type and a military type per city.
   own cities as answer to spiraling maintenance costs".
 - **At least three cities** for such a vassal. "Probably yeah we have three cities be the minimum
   for a vassal made of your own cities."
+- **Vassal agreements and capitulation open at Code of Laws**, not Feudalism. "I think let's
+  allow vassalage/capitulation with code of laws, not feudalism". *Note:* Code of Laws also opens
+  Aristocracy, so both ways to grow open at one technology (City States at Cartography, earlier).
 
 *Note:* early control is kept: releasing cities is the player's choice, and nothing caps the
 cities a player runs by hand.
@@ -266,10 +276,11 @@ cities a player runs by hand.
 - The colony rule loses its landmass limits, and the player picks the cities. As built its
   minimum is two cities; 7.2 leans to three.
 - A vassal's AI needs no aims of its own.
+- `vassal_trading` moves from Feudalism to Code of Laws.
 
 Not defined here (section 12): whether a master may release a vassal; what becomes of a master's
 vassals when the master itself becomes a vassal (as built a vassal takes no vassals; the rest was
-not read); whether vassals still wait for Feudalism; the No Vassal States option.
+not read); the No Vassal States option.
 
 ### 7.4 Consequences
 
@@ -341,8 +352,7 @@ grow into a conquest. Two squads are up to ten places.
 - **Crossing the line asks first.** The move that puts a third squad over is a declaration of
   war, shown as one; the side that crosses is the side that declared.
 - **What counts.** Every squad that fights, the loose ones included (heroes, mages, recon units).
-- **Workers** cannot be captured in a raid war; otherwise it is worker theft without war
-  weariness.
+- **Workers** are not taken in a raid war: capturing one is not among the three actions of 8.3.
 - **A master** may fight raiders on its vassal's land without that becoming a war.
 - **The AI** answers a raid as a raid. Otherwise a human is expected to wear down its field armies
   with two strong squads at no weariness (not measured).
@@ -374,6 +384,10 @@ a city for itself, or designates a vassal of the old owner's civilization to giv
 when the war concludes. The benefit of the second: the city keeps its buildings and does not
 suffer the large unhappiness.
 
+**Decided:** the choice is made at once at capture ("that should have to be made immediately
+after capture"). As built it is asked after the city's losses (9.1), so the question moves before
+them.
+
 **Leaning:**
 
 - Any number of captured cities may form such a vassal ("it's I think better for a player to have
@@ -392,8 +406,8 @@ two ways to grow.
 
 - **One decision at capture.** `conquered_city_choice` gains "hold for a vassal": a new one of
   the old owner's civilization, or one the player already has of that civilization. Held cities
-  pass to the vassal at the peace. No war score is needed: the state is the city's. For the city
-  to keep its buildings the choice has to come before the losses (9.1), or the losses wait for it.
+  pass to the vassal at the peace. No war score is needed: the state is the city's. A held
+  city takes none of the losses of 9.1, since the choice comes before them (9.2).
   The handover is not a trade, which a master cannot make with its vassal (7.1).
 - **During the war** a held city is occupied: the player garrisons it and it makes nothing.
 - **Culture goes with the city.** The unhappiness and the flips come from the old owner's culture
@@ -466,8 +480,8 @@ reads in some 30 other source files, and a save format bump.
 ## 12. Open points for the owner
 
 1. The proposed defaults of 5.3: does each thing that went with the workers come back as it was?
-2. The proposed edges of forced automation (6.1): governors train the workers; Automate under
-   every civic; workers stay automated on leaving the civic.
+2. The proposed edges of forced automation (6.1): Automate under every civic; workers stay
+   automated on leaving the civic.
 3. A vassal as a separate team or a member of the master's (7.5).
 4. What a vassal gives its master, and the player's levers over it (7.6).
 5. Whether maintenance under Theocracy, Republic and Magocracy rises enough to make releasing
@@ -478,8 +492,7 @@ reads in some 30 other source files, and a save format bump.
 9. Houses (11): removed? What becomes of their perks is TODO.md's entry on the timed offers.
 10. Permanent vassals (7.3): may a master release one? What becomes of a master's vassals when the
     master itself becomes a vassal?
-11. When the vassal path opens (7.1): capitulation waits for Feudalism, colonies for nothing. And
-    the No Vassal States option: kept, or removed?
+11. The No Vassal States option (7.1): kept, or removed?
 12. Cities between a master and its vassal after the vassal is made (7.1): as built only by
     liberation. May a released city come back?
 13. Held cities when the war does not end (9.3).
