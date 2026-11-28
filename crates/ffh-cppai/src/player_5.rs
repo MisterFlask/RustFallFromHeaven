@@ -1279,7 +1279,7 @@ impl Cai {
         let mut best_tech: Option<TechType> = None;
         let mut best_value = 0;
         for tech in d.techs.keys() {
-            if g.player_can_research(p, tech, false) {
+            if g.player_can_research(p, tech) {
                 if other_player.map_or(true, |o| g.teams[g.players[o].team].has_tech[tech]) {
                     let mut tech_value = 0;
                     for (f, &v) in kev.tech_flavor_value.iter_enumerated() {

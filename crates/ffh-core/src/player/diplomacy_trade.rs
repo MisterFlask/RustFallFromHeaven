@@ -311,35 +311,10 @@ impl Game {
         let team = self.players[p].team;
         let to_team = self.players[who_to].team;
 
-        //FfH: Added by Kael 11/20/2007
-        let mut can_trade = true;
-        for vote_source in self.d.vote_sources.keys() {
-            if self.player_is_full_member(p, vote_source) && self.no_outside_tech_trades[vote_source] && !self.player_is_full_member(who_to, vote_source) {
-                can_trade = false;
-            }
-        }
-        //FfH: End Add
-
         match item.item_type {
-            TradeableItem::TRADE_TECHNOLOGIES => {
-                if !self.is_option(GameOptionType::GAMEOPTION_NO_TECH_TRADING) {
-                    let tech: TechType = data_index(item.data);
-                    if self.d.techs[tech].trade {
-                        if self.teams[team].has_tech[tech] && !self.teams[team].no_trade_tech[tech]
-                        //FfH: Added by Kael 11/20/2007
-                            && can_trade
-                        //FfH: End Add
-                        {
-                            if !self.teams[to_team].has_tech[tech] {
-                                // (BTS: `if (GET_PLAYER(eWhoTo).isHuman() || (GET_PLAYER(eWhoTo).getCurrentResearch() != item.m_iData))` commented out)
-                                if (self.team_is_tech_trading(team) || self.team_is_tech_trading(to_team)) && self.player_can_research(who_to, tech, true) {
-                                    return true;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            // This game's rule (the owner's decision of 2026-11-28; docs/PORTING.md "Changes from
+            // FFH2"): technology is in no deal. FFH2's GAMEOPTION_NO_TECH_TRADING, always on.
+            TradeableItem::TRADE_TECHNOLOGIES => return false,
 
             TradeableItem::TRADE_RESOURCES => {
                 debug_assert!(item.data > -1, "iData is expected to be non-negative");
@@ -537,13 +512,6 @@ impl Game {
         let to_team = self.players[who_to].team;
 
         match item.item_type {
-            TradeableItem::TRADE_TECHNOLOGIES => {
-                // AI: GET_TEAM(getTeam()).AI_techTrade(eTech, eToTeam) -- the receiving AI's gain under
-                // NO_TECH_BROKERING, worst enemy, attitude thresholds, tech whoring/monopoly, wonder
-                // races and victory techs (human teams: NO_DENIAL).
-                return None;
-            }
-
             TradeableItem::TRADE_RESOURCES => {
                 // AI: AI_bonusTrade(eBonus, eWhoTo) -- the receiver already has it (corporation value),
                 // worst enemy, strategic/happiness/health bonus attitude thresholds.

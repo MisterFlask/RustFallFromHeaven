@@ -114,11 +114,11 @@ pub fn great_person_card(g: &mut Game, u: UnitId) -> CardPlan {
     let young = g.game_turn() - g.units[u].game_turn_created <= WAIT_TURNS;
     let near = missing.len() <= WAIT_MISSING
         && missing.iter().all(|&t| {
-            g.player_can_research(p, t, false)
+            g.player_can_research(p, t)
                 || g.d.techs[t]
                     .prereq_and_techs
                     .iter()
-                    .all(|&q| g.player_can_research(p, q, false) || g.team_is_has_tech(team, Some(q)))
+                    .all(|&q| g.player_can_research(p, q) || g.team_is_has_tech(team, Some(q)))
         });
     if young && near {
         CardPlan::Wait

@@ -225,7 +225,7 @@ fn lazy_turn(s: &mut Session) {
     let h = s.human;
     let p = s.pending();
     if p.research_needed {
-        let tech = s.read(|g| g.d.techs.keys().find(|&t| g.player_can_research(h, t, false)));
+        let tech = s.read(|g| g.d.techs.keys().find(|&t| g.player_can_research(h, t)));
         applied(s, Command::Research { tech, shift: false });
     }
     for c in p.idle_cities {
@@ -589,7 +589,6 @@ fn trade_answer_is_the_answer_propose_deal_gets() {
     for team in [my, their] {
         let tm = &mut s.g.teams[team];
         tm.gold_trading_count += 1;
-        tm.tech_trading_count += 1;
         tm.map_trading_count += 1;
         tm.open_borders_trading_count += 1;
     }
@@ -598,13 +597,6 @@ fn trade_answer_is_the_answer_propose_deal_gets() {
     // On good terms (same alignment, the Trust spell), so trades come down to value.
     s.g.players[h].alignment = s.g.players[ai].alignment;
     s.g.players[h].feat_accomplished[FeatType::FEAT_TRUST] = true;
-    // A technology each side has and the other can research, for swaps.
-    for (team, p, other) in [(my, h, ai), (their, ai, h)] {
-        let tech = s.g.d.techs.keys().find(|&t| !s.g.team_is_has_tech(my, Some(t)) && !s.g.team_is_has_tech(their, Some(t)) && s.g.player_can_research(p, t, false) && s.g.player_can_research(other, t, false));
-        if let Some(t) = tech {
-            s.g.team_set_has_tech(team, t, true, Some(p), false, false);
-        }
-    }
     let t = s.query(&Query::Trade { with: ai }).unwrap();
     let side = |k: &str| -> Vec<(TradeData, Option<i64>)> {
         t.get(k)

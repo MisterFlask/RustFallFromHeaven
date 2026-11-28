@@ -162,6 +162,12 @@ impl Game {
             return;
         }
 
+        // This game's rule (the owner's decision of 2026-11-28; docs/PORTING.md "Changes from
+        // FFH2"): technology is in no deal, forced or not. A deal that holds one is not made.
+        if first.iter().chain(second).any(|t| t.item_type == TradeableItem::TRADE_TECHNOLOGIES) {
+            return;
+        }
+
         let (first_player, second_player) = (self.deals[d].first_player, self.deals[d].second_player);
 
         if check_allowed {
@@ -365,23 +371,6 @@ impl Game {
         let to_team = self.players[to_player].team;
 
         match trade.item_type {
-            TradeableItem::TRADE_TECHNOLOGIES => {
-                let tech = TechType::from_usize(trade.data as usize);
-                self.team_set_has_tech(to_team, tech, true, Some(to_player), true, true);
-                // setNoTradeTech
-                self.teams[to_team].no_trade_tech[tech] = true;
-
-                for p in self.player_ids() {
-                    if self.players[p].alive {
-                        if self.players[p].team == to_team {
-                            self.players[p].ai_memory_count[from_player][MemoryType::MEMORY_TRADED_TECH_TO_US] += 1;
-                        } else if self.teams[self.players[p].team].has_met[to_team] {
-                            self.players[p].ai_memory_count[to_player][MemoryType::MEMORY_RECEIVED_TECH_FROM_ANY] += 1;
-                        }
-                    }
-                }
-            }
-
             TradeableItem::TRADE_RESOURCES => {
                 let bonus = BonusType::from_usize(trade.data as usize);
                 self.player_change_bonus_export(from_player, bonus, 1);

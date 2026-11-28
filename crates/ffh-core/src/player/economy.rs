@@ -704,7 +704,7 @@ impl Game {
             let Some(tech) = self.controller(p).choose_free_tech(self, p) else {
                 return;
             };
-            if !self.player_can_research(p, tech, false) {
+            if !self.player_can_research(p, tech) {
                 return;
             }
 
@@ -863,8 +863,9 @@ impl Game {
         None
     }
 
-    /// C++ `CvPlayer::canResearch(eTech, bTrade = false)`.
-    pub fn player_can_research(&self, p: PlayerId, tech: TechType, trade: bool) -> bool {
+    /// C++ `CvPlayer::canResearch(eTech)` (its `bTrade`, for technology trading, is gone: technology
+    /// is in no deal, docs/PORTING.md "Changes from FFH2").
+    pub fn player_can_research(&self, p: PlayerId, tech: TechType) -> bool {
         // Python canResearch(ePlayer, eTech, bTrade) only with USE_CAN_RESEARCH_CALLBACK (0 in
         // FFH2); FFH2's CvGameUtils returns False anyway (= no override).
 
@@ -886,9 +887,7 @@ impl Game {
         for &prereq in &d.techs[tech].prereq_or_techs {
             found_possible = true;
 
-            if self.team_is_has_tech(team, Some(prereq))
-                && (!trade || self.is_option(GameOptionType::GAMEOPTION_NO_TECH_BROKERING) || !self.teams[team].no_trade_tech[prereq])
-            {
+            if self.team_is_has_tech(team, Some(prereq)) {
                 found_valid = true;
                 break;
             }
@@ -900,10 +899,6 @@ impl Game {
 
         for &prereq in &d.techs[tech].prereq_and_techs {
             if !self.team_is_has_tech(team, Some(prereq)) {
-                return false;
-            }
-
-            if trade && !self.is_option(GameOptionType::GAMEOPTION_NO_TECH_BROKERING) && self.teams[team].no_trade_tech[prereq] {
                 return false;
             }
         }
@@ -935,7 +930,7 @@ impl Game {
         }
 
         for tech in self.d.techs.keys() {
-            if self.player_can_research(p, tech, false) {
+            if self.player_can_research(p, tech) {
                 return false;
             }
         }
@@ -1864,22 +1859,15 @@ mod tests {
         let mining = tech(&g, "TECH_MINING");
 
         // no city
-        assert!(!g.player_can_research(p, crafting, false));
+        assert!(!g.player_can_research(p, crafting));
 
         g.players[p].founded_first_city = true;
-        assert!(g.player_can_research(p, crafting, false));
-        assert!(!g.player_can_research(p, mining, false), "OR prerequisite Crafting unknown");
+        assert!(g.player_can_research(p, crafting));
+        assert!(!g.player_can_research(p, mining), "OR prerequisite Crafting unknown");
 
         g.teams[t].has_tech[crafting] = true;
-        assert!(!g.player_can_research(p, crafting, false), "already known");
-        assert!(g.player_can_research(p, mining, false));
-
-        // traded techs cannot be used as prerequisites for trading unless brokering is off
-        g.teams[t].no_trade_tech[crafting] = true;
-        assert!(!g.player_can_research(p, mining, true));
-        assert!(g.player_can_research(p, mining, false));
-        g.setup.options[GameOptionType::GAMEOPTION_NO_TECH_BROKERING] = true;
-        assert!(g.player_can_research(p, mining, true));
+        assert!(!g.player_can_research(p, crafting), "already known");
+        assert!(g.player_can_research(p, mining));
 
         assert!(!g.player_can_ever_research(p, tech(&g, "TECH_NEVER")), "bDisable");
 

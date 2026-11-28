@@ -639,9 +639,6 @@ impl Game {
         if info.gambling_ring {
             self.gambling_ring[data.vote_source] = b_change;
         }
-        if info.no_outside_tech_trades {
-            self.no_outside_tech_trades[data.vote_source] = b_change;
-        }
         if info.slave_trade {
             self.slave_trade[data.vote_source] = b_change;
         }

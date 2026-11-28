@@ -21,7 +21,6 @@ import { S, dname, tname, teamName, tradeItemLabel, tradeRefusal, DUAL_ITEMS, me
 import { h, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { infoTip, partsList } from "./infotips.js";
-import { render as markup } from "./markup.js";
 import { run } from "./commands.js";
 import { openTroops, troopsLabel } from "./crusade.js";
 import { leaderPortrait, playerPortrait, PORTRAIT } from "./portraits.js";
@@ -247,15 +246,9 @@ async function runMoments() {
   }
 }
 
-/** The tooltip of a trade item: what a tech brings you, what a resource, civic or religion
- *  does; null for the others. */
-function itemTip(it, techHelp) {
+/** The tooltip of a trade item: what a resource, civic or religion does; null for the others. */
+function itemTip(it) {
   const type = tname("TradeableItem", it.item);
-  const head = h("div.tip-title", tradeItemLabel(it));
-  if (type === "TRADE_TECHNOLOGIES") {
-    const help = techHelp.get(it.data);
-    return help ? [head, h("div.tip-effects", markup(help))] : null;
-  }
   const kind = { TRADE_RESOURCES: "BonusType", TRADE_CIVIC: "CivicType", TRADE_RELIGION: "ReligionType" }[type];
   return kind ? infoTip(kind, it.data) : null;
 }
@@ -308,13 +301,6 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
     m.setBody(leader?.el, h("p.warn", leader && pl ? `${pl.name} refuses to talk.` : (t.why_not ?? "No contact.")));
     return m.done;
   }
-  // What a tech brings you (the techs query's help, in your context) for the techs on offer.
-  let techHelp = new Map();
-  try {
-    techHelp = new Map((await api.query("techs")).techs.map((x) => [x.tech, x.help]));
-  } catch {
-    /* the tips go without */
-  }
   // The deal: per side, the chosen items by key (gold: the amount typed); `troops`, a loan of
   // troops (crusades, docs/CRUSADE.md: `{lend, target, mission, duration, strength,
   // units}`, lent by you when `lend`), at most one.
@@ -343,8 +329,6 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
         return `${v} per gold per turn: ${v / turns} per gold × ${turns} turns. Lease: ${turns} turns at least, then either side may cancel it.`;
       case "TRADE_RESOURCES":
         return `${v}: ${v / turns} per turn × ${turns} turns. Lease: ${turns} turns at least, then either side may cancel it.`;
-      case "TRADE_TECHNOLOGIES":
-        return "Research cost for the receiving side.";
       case "TRADE_PEACE_TREATY":
         return "Value of ending the war for the receiving side.";
       case "TRADE_WAR":
@@ -437,7 +421,7 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
               const value = h("span.trade-value", { class: !hasValue(it) ? "none" : it.value > 0 ? "plus" : "minus", tip: valueTip(it) }, valueText(it, deal[mapKey].get(k)));
               const row = h(
                 "div.trade-item",
-                { class: on ? "on" : "", "data-item": tname("TradeableItem", it.item), "data-data": it.data, tip: itemTip(it, techHelp) },
+                { class: on ? "on" : "", "data-item": tname("TradeableItem", it.item), "data-data": it.data, tip: itemTip(it) },
                 h(
                   "button.small",
                   {

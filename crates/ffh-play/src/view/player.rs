@@ -53,7 +53,7 @@ pub fn techs(v: &Viewer) -> Json {
     let out = d.techs.keys().map(|t| {
         let info = &d.techs[t];
         let has = g.teams[v.team].has_tech[t];
-        let can = g.player_can_research(h, t, false);
+        let can = g.player_can_research(h, t);
         let un = crate::view::help::tech::unlocks(g, h, t);
         crate::jobj! {
             "tech" => Json::idx(t),

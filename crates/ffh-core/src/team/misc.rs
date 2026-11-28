@@ -336,12 +336,6 @@ impl Game {
                 let leader = self.team_get_leader_id(t).expect("CvTeam::shareCounters: team without members");
                 self.team_set_research_progress(t, tech, progress, leader);
             }
-
-            // UNOFFICIAL_PATCH 07/06/09 (jdog5000): clear "no trade" for techs the other team
-            // has and may trade (instead of copying its "no trade" flags).
-            if self.team_is_has_tech(other, Some(tech)) && !self.teams[other].no_trade_tech[tech] {
-                self.teams[t].no_trade_tech[tech] = false;
-            }
         }
     }
 
@@ -850,11 +844,6 @@ impl Game {
     /// C++ `CvTeam::isMapTrading`.
     pub fn team_is_map_trading(&self, t: TeamId) -> bool {
         self.teams[t].map_trading_count > 0
-    }
-
-    /// C++ `CvTeam::isTechTrading`.
-    pub fn team_is_tech_trading(&self, t: TeamId) -> bool {
-        self.teams[t].tech_trading_count > 0
     }
 
     /// C++ `CvTeam::isGoldTrading`.
@@ -1402,7 +1391,6 @@ mod tests {
         g.teams[t0].unit_class_count[unit_class] = 1;
         g.teams[t1].building_class_count[building_class] = 1;
         g.teams[t1].has_tech[tech] = true;
-        g.teams[t0].no_trade_tech[tech] = true;
 
         g.team_share_counters(t0, t1);
 
@@ -1419,8 +1407,6 @@ mod tests {
         assert_eq!(g.teams[t0].project_making[project], 3);
         assert_eq!(g.teams[t0].unit_class_count[unit_class], 4);
         assert_eq!(g.teams[t0].building_class_count[building_class], 1);
-        // UNOFFICIAL_PATCH: a tech the other team may trade is tradeable for us too
-        assert!(!g.teams[t0].no_trade_tech[tech]);
         // the other team's own counters are untouched
         assert_eq!(g.teams[t1].war_weariness[t2], 50);
         assert_eq!(g.teams[t1].unit_class_count[unit_class], 3);

@@ -1133,9 +1133,6 @@ impl Game {
             for tech in d.techs.keys() {
                 if self.team_is_has_tech(team, Some(tech)) {
                     self.team_set_has_tech(new_team, tech, true, Some(new_player), false, false);
-                    if self.teams[team].no_trade_tech[tech] || self.is_option(GameOptionType::GAMEOPTION_NO_TECH_BROKERING) {
-                        self.teams[new_team].no_trade_tech[tech] = true;
-                    }
                 }
             }
 

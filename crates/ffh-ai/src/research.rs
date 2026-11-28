@@ -263,7 +263,7 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
     if g.players[p].cities.is_empty() {
         // FfH: AI_chooseTech returns Agriculture before the first city.
         if let Some(t) = g.d.ty::<TechType>("TECH_AGRICULTURE") {
-            if !g.team_is_has_tech(team, Some(t)) && g.player_can_research(p, t, false) {
+            if !g.team_is_has_tech(team, Some(t)) && g.player_can_research(p, t) {
                 return Some(t);
             }
         }
@@ -282,7 +282,7 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
     // Telemetry: every candidate's score, for the runner-ups.
     let mut scored: Vec<(TechType, i64, bool)> = Vec::new();
     for t in g.d.techs.keys() {
-        if g.team_is_has_tech(team, Some(t)) || !g.player_can_research(p, t, false) {
+        if g.team_is_has_tech(team, Some(t)) || !g.player_can_research(p, t) {
             continue;
         }
         let mut value = tech_value(g, p, t, &ctx) as i64;
@@ -361,7 +361,7 @@ fn defense_goal(g: &Game, p: PlayerId, ctx: &Ctx) -> Option<TechType> {
     }
     let mut best: Option<(TechType, i32)> = None;
     for t in g.d.techs.keys() {
-        if g.team_is_has_tech(ctx.team, Some(t)) || !g.player_can_research(p, t, false) {
+        if g.team_is_has_tech(ctx.team, Some(t)) || !g.player_can_research(p, t) {
             continue;
         }
         if best_military(g, p, ctx, &[t]).0 < DEFENSE_MIN {
@@ -427,7 +427,7 @@ fn transport_step_tech(g: &Game, p: PlayerId, ctx: &Ctx) -> Option<TechType> {
             continue;
         }
         let left: i64 = techs.iter().map(|&t| crate::tech_plan::effective_left(g, p, t)).sum();
-        let Some(step) = techs.iter().copied().find(|&t| g.player_can_research(p, t, false)) else { continue };
+        let Some(step) = techs.iter().copied().find(|&t| g.player_can_research(p, t)) else { continue };
         if best.map_or(true, |(l, _)| left < l) {
             best = Some((left, step));
         }
@@ -449,7 +449,7 @@ fn siege_step_tech(g: &Game, p: PlayerId) -> Option<TechType> {
     if g.team_is_has_tech(g.players[p].team, Some(target)) {
         return None;
     }
-    crate::tech_plan::path(g, p, target)?.techs.into_iter().find(|&t| g.player_can_research(p, t, false))
+    crate::tech_plan::path(g, p, target)?.techs.into_iter().find(|&t| g.player_can_research(p, t))
 }
 
 /// Goal-directed research (`tech_plan`): the researchable techs on the path to the first two
@@ -495,7 +495,7 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, trace: bool) -> Vec<(TechType, i
     // A great person holds a card whose needs we lack (docs/DECKS.md): the card is worth a great
     // person, so its needs pull research, one researchable step at a time.
     for t in crate::cards::needed_techs(g, p) {
-        if g.player_can_research(p, t, false) {
+        if g.player_can_research(p, t) {
             let turns = crate::tech_plan::effective_left(g, p, t) / rate;
             out.push((t, CARD_SCORE * (turns + 4) / 1000));
             if trace {
@@ -514,7 +514,7 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, trace: bool) -> Vec<(TechType, i
         let turns: Vec<i64> = path.techs.iter().map(|&t| crate::tech_plan::effective_left(g, p, t) / rate).collect();
         let path_turns: i64 = turns.iter().sum();
         for (i, &t) in path.techs.iter().enumerate() {
-            if !g.player_can_research(p, t, false) {
+            if !g.player_can_research(p, t) {
                 continue;
             }
             // The goal itself already counts its own value.
@@ -687,11 +687,8 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
     // Land improvements and resources.
     value += builds_value(g, p, t, ctx);
 
-    // Trading with the civs we know: technologies above all.
+    // Open borders with the civs we know.
     let met = g.team_ids().into_iter().filter(|&o| o != ctx.team && o != g.barbarian_team() && g.team_is_alive(o) && g.teams[ctx.team].has_met[o]).count() as i32;
-    if d.techs[t].tech_trading {
-        value += 250 * met.min(5);
-    }
     if d.techs[t].open_borders_trading {
         value += 60 * met.min(5);
     }
@@ -829,7 +826,7 @@ mod tests {
                 g.team_set_has_tech(team, t, true, Some(p), false, false);
             }
         }
-        assert!(g.player_can_research(p, archery, false));
+        assert!(g.player_can_research(p, archery));
         let mut ctx = make_ctx(&g, p);
         ctx.pressure = DEFENSE_PRESSURE - 1;
         assert_eq!(defense_goal(&g, p, &ctx), None, "no defense goal at low pressure");

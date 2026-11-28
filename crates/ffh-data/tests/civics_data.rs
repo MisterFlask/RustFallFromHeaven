@@ -92,7 +92,7 @@ fn tech_sorcery() {
     assert_eq!(t.flavor_value[flavor("FLAVOR_GROWTH")], 10);
     assert_eq!(t.flavor_value[flavor("FLAVOR_MILITARY")], 0);
     assert_eq!((t.ai_trade_modifier, t.asset_value, t.power_value), (10, 40, 4));
-    assert!(t.trade && t.goody_tech && !t.repeat && !t.disable);
+    assert!(t.goody_tech && !t.repeat && !t.disable);
     assert_eq!(t.advisor_type, "ADVISOR_SCIENCE");
 }
 
@@ -340,7 +340,6 @@ fn votes_and_vote_sources() {
     assert_eq!(liberty.force_civic.iter().filter(|&&b| b).count(), 1);
 
     let codes = vote("VOTE_DEVELOP_SECRET_CODES");
-    assert!(codes.no_outside_tech_trades);
     assert_eq!((codes.cost, codes.free_units), (25, 1));
     assert_eq!(codes.free_unit_class, Some(unit_class("UNITCLASS_SCIENTIST")));
     assert!(codes.vote_source_type[under] && !codes.vote_source_type[over]);

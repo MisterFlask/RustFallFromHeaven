@@ -148,7 +148,7 @@ mod tests {
         let d = ffh_data::global();
         for (t, info) in d.techs.iter_enumerated() {
             let Some(card) = &info.card else { continue };
-            assert!(info.disable && !info.trade, "{}: a card is neither researched nor traded", info.base.type_);
+            assert!(info.disable, "{}: a card is not researched", info.base.type_);
             assert!(!info.prereq_and_techs.is_empty() || !info.prereq_or_techs.is_empty(), "{}: a card needs a tech", info.base.type_);
             assert!((1..=3).contains(&card.band), "{}: a card's band is 1, 2 or 3", info.base.type_);
             let _ = (t, card);

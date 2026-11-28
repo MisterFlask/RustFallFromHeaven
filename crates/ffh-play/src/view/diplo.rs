@@ -57,9 +57,6 @@ pub fn trade_table(g: &Game, from: PlayerId, to: PlayerId) -> Vec<TradeData> {
         add(item(TradeableItem::TRADE_PEACE_TREATY, 0), false);
         add(item(TradeableItem::TRADE_SURRENDER, 0), true);
     }
-    for t in d.techs.keys() {
-        add(item(TradeableItem::TRADE_TECHNOLOGIES, t.idx() as i32), true);
-    }
     for b in d.bonuses.keys() {
         add(item(TradeableItem::TRADE_RESOURCES, b.idx() as i32), true);
     }
@@ -362,14 +359,13 @@ fn troops(v: &Viewer, with: PlayerId) -> Json {
     }
 }
 
-/// A trade item for people: its kind, and what it names (`Technologies: Mysticism`).
+/// A trade item for people: its kind, and what it names (`Resources: Wine`).
 fn item_label(g: &Game, t: &TradeData) -> String {
     let d = g.d;
     let kind = crate::names::display(d, t.item_type);
     let n = t.data;
     let ok = |len: usize| n >= 0 && (n as usize) < len;
     let what = match t.item_type {
-        TradeableItem::TRADE_TECHNOLOGIES if ok(d.techs.len()) => Some(crate::names::display(d, TechType::from_usize(n as usize)).into_owned()),
         TradeableItem::TRADE_RESOURCES if ok(d.bonuses.len()) => Some(crate::names::display(d, BonusType::from_usize(n as usize)).into_owned()),
         TradeableItem::TRADE_CIVIC if ok(d.civics.len()) => Some(crate::names::display(d, CivicType::from_usize(n as usize)).into_owned()),
         TradeableItem::TRADE_RELIGION if ok(d.religions.len()) => Some(crate::names::display(d, ReligionType::from_usize(n as usize)).into_owned()),

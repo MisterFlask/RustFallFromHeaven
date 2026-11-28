@@ -41,7 +41,7 @@ mod tests {
         let us = PlayerId(0);
         g.player_found(us, 4, 5);
         let c = g.players[us].cities[0];
-        let tech = d.techs.keys().find(|&t| g.player_can_research(us, t, false)).unwrap();
+        let tech = d.techs.keys().find(|&t| g.player_can_research(us, t)).unwrap();
         g.player_push_research(us, tech, true);
         let team = g.players[us].team;
         let axeman = d.t::<UnitType>("UNIT_AXEMAN");

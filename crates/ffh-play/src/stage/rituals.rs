@@ -146,7 +146,7 @@ fn second_city(g: &mut ffh_core::game::Game, h: PlayerId, capital: CityId) -> Re
 
 /// Research chosen: no popup asks for it on load.
 fn choose_research(g: &mut ffh_core::game::Game, h: PlayerId) {
-    if let Some(t) = g.d.techs.keys().find(|&t| g.player_can_research(h, t, false)) {
+    if let Some(t) = g.d.techs.keys().find(|&t| g.player_can_research(h, t)) {
         g.player_push_research(h, t, true);
     }
 }

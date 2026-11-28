@@ -165,7 +165,7 @@ fn research_next_after_a_completed_tech_is_deferred() {
     to_turn(&mut s, 7);
     let h = s.human;
     let team = s.g.players[h].team;
-    let tech = s.g.d.techs.keys().find(|&t| s.g.player_can_research(h, t, false)).unwrap();
+    let tech = s.g.d.techs.keys().find(|&t| s.g.player_can_research(h, t)).unwrap();
     ok(&mut s, Command::Research { tech: Some(tech), shift: false });
     assert_eq!(s.g.player_get_current_research(h), Some(tech));
     let cost = s.g.team_get_research_cost(team, tech);

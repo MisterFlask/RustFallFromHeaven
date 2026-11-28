@@ -303,14 +303,6 @@ pub(crate) fn value(g: &Game, s: &Seen, data: &VoteSelectionSubData, vs: VoteSou
             v += if foe_has { 30 } else { 5 };
         }
     }
-    if info.no_outside_tech_trades {
-        // Technology swaps with the civs outside the council end.
-        let outside = g
-            .civ_team_ids()
-            .filter(|&t| t != team && g.team_is_alive(t) && g.teams[team].has_met[t] && !g.at_war(team, t) && !g.team_is_voting_member(t, vs) && g.teams[t].num_cities > 0)
-            .count() as i32;
-        v -= 5 * outside;
-    }
     if info.free_units > 0 && g.players[p].gold > info.cost + 10 + crate::civs::gold_floor(g, p) {
         // A great person (no hammer cost) is worth a technology; another unit, its upkeep less.
         let great = info.free_unit_class.and_then(|uc| d.unit_classes[uc].default_unit_index).is_some_and(|u| d.units[u].production_cost < 0);

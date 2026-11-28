@@ -1515,7 +1515,7 @@ pub fn siege(dir: &Path, kind: &str) -> Result<Json, String> {
     let away = (0..DirectionType::NUM).filter_map(|i| s.g.plot_direction(x, y, DirectionType::from_usize(i))).find(|&q| !s.g.plot_is_water(q) && s.g.map.plots[q].units.is_empty() && s.g.plot_distance(cx, cy, s.g.map.xy(q).0, s.g.map.xy(q).1) > 1).ok_or("no withdrawal plot")?;
     let (ax, ay) = s.g.map.xy(away);
     // Keep unrelated research/build prompts out of the siege walkthrough.
-    if let Some(t) = s.g.d.techs.keys().find(|&t| s.g.player_can_research(h, t, false)) {
+    if let Some(t) = s.g.d.techs.keys().find(|&t| s.g.player_can_research(h, t)) {
         s.g.player_push_research(h, t, true);
     }
     for city in s.g.players[h].cities.clone() {
@@ -1670,7 +1670,7 @@ pub fn raid(dir: &Path, kind: &str) -> Result<Json, String> {
         _ => return Err(format!("no stage {kind}")),
     }
     // Keep unrelated research/build prompts out of the walkthrough.
-    if let Some(t) = g.d.techs.keys().find(|&t| g.player_can_research(h, t, false)) {
+    if let Some(t) = g.d.techs.keys().find(|&t| g.player_can_research(h, t)) {
         g.player_push_research(h, t, true);
     }
     for city in g.players[h].cities.clone() {

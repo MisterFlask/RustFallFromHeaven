@@ -570,7 +570,7 @@ persist_struct!(Player {
 
 persist_struct!(Team {
     id, num_members, alive_count, ever_alive_count, num_cities, total_population, total_land,
-    nuke_interception, extra_water_see_from_count, map_trading_count, tech_trading_count,
+    nuke_interception, extra_water_see_from_count, map_trading_count,
     gold_trading_count, open_borders_trading_count, defensive_pact_trading_count,
     permanent_alliance_trading_count, vassal_trading_count, bridge_building_count,
     irrigation_count, ignore_irrigation_count, water_work_count, vassal_power, master_power,
@@ -581,7 +581,7 @@ persist_struct!(Team {
     can_launch, route_change, project_count, project_making, unit_class_count,
     building_class_count, obsolete_building_count, research_progress, tech_count,
     terrain_trade_count, victory_countdown, has_tech,
-    no_trade_tech, improvement_yield_change, revealed_bonuses, ai_worst_enemy,
+    improvement_yield_change, revealed_bonuses, ai_worst_enemy,
     ai_war_plan_state_counter, ai_at_war_counter, ai_at_peace_counter, ai_has_met_counter,
     ai_open_borders_counter, ai_defensive_pact_counter, ai_share_war_counter, ai_war_success,
     ai_enemy_peacetime_trade_value, ai_enemy_peacetime_grant_value, ai_war_plan, truce_until,

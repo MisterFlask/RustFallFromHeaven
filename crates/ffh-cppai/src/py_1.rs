@@ -231,7 +231,7 @@ impl Cai {
         let has = |n: &str| g.team_is_has_tech(team, Some(tn(n)));
         let has_t = |t: Option<TechType>| g.team_is_has_tech(team, t);
         // CvPlayer::canResearch(NO_TECH) is false (isHasTech(NO_TECH) is true).
-        let can_research = |t: Option<TechType>| t.map_or(false, |t| g.player_can_research(p, t, false));
+        let can_research = |t: Option<TechType>| t.map_or(false, |t| g.player_can_research(p, t));
         let city = g.player_get_capital_city(p);
         let civ = g.player_get_civilization_type(p);
         let is_civ = |n: &str| civ == Some(d.t::<CivilizationType>(n));

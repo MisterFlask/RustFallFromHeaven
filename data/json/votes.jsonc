@@ -137,7 +137,6 @@
     "civ_voting": true,
     "min_voters": 2,
     "diplo_votes": {"DIPLOVOTE_UNDERCOUNCIL": true},
-    "no_outside_tech_trades": true,
     "cost": 25,
     "free_units": 1,
     "free_unit_class": "UNITCLASS_SCIENTIST"

@@ -359,7 +359,7 @@ mod tests {
         m.seeds = vec![1, 1];
         m.sizes = vec![lenient(d, "WORLDSIZE_", "standard").unwrap()];
         m.civs = vec![lenient(d, "CIVILIZATION_", "kuriotates").unwrap()];
-        m.options = ["raging+double_animals+no_tech_trading", "raging+double_animals+no_tech_brokering"].iter().map(|o| parse_options(d, o).unwrap()).collect();
+        m.options = ["raging+double_animals+no_religion_0", "raging+double_animals+no_religion_1"].iter().map(|o| parse_options(d, o).unwrap()).collect();
         m.speeds = ["normal", "quick"].iter().map(|s| lenient(d, "GAMESPEED_", s).unwrap()).collect();
         m.turns = 1;
         let games = m.games(d);

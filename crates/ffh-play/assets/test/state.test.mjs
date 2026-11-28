@@ -187,7 +187,7 @@ test("trade items for people", () => {
     ...data,
     tables: {
       ...data.tables,
-      TradeableItem: ["TRADE_GOLD", "TRADE_GOLD_PER_TURN", "TRADE_MAPS", "TRADE_TECHNOLOGIES", "TRADE_CITIES", "TRADE_PEACE", "TRADE_OPEN_BORDERS"].map((type) => ({ type })),
+      TradeableItem: ["TRADE_GOLD", "TRADE_GOLD_PER_TURN", "TRADE_MAPS", "TRADE_CITIES", "TRADE_PEACE", "TRADE_OPEN_BORDERS"].map((type) => ({ type })),
     },
   });
   St.setView(view);
@@ -195,10 +195,9 @@ test("trade items for people", () => {
   assert.equal(St.tradeItemLabel({ item: 0, data: 0 }), "Gold");
   assert.equal(St.tradeItemLabel({ item: 1, data: 3 }), "3 gold per turn");
   assert.equal(St.tradeItemLabel({ item: 2, data: 0 }), "Maps");
-  assert.equal(St.tradeItemLabel({ item: 3, data: 0 }), "Ex");
-  assert.equal(St.tradeItemLabel({ item: 4, data: 4 }), "Home");
-  assert.equal(St.tradeItemLabel({ item: 4, data: 9, name: "Their city" }), "Their city");
-  assert.equal(St.tradeItemLabel({ item: 5, data: 1 }), "Make peace with Basium & Hyborem");
+  assert.equal(St.tradeItemLabel({ item: 3, data: 4 }), "Home");
+  assert.equal(St.tradeItemLabel({ item: 3, data: 9, name: "Their city" }), "Their city");
+  assert.equal(St.tradeItemLabel({ item: 4, data: 1 }), "Make peace with Basium & Hyborem");
   assert.ok(St.DUAL_ITEMS.includes("TRADE_OPEN_BORDERS"));
   St.setData(data);
 });

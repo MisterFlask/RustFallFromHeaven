@@ -286,12 +286,11 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     }
 
     // What the team gains once (each only while it does not have it yet).
-    let flags: [(bool, bool, &str); 10] = [
+    let flags: [(bool, bool, &str); 9] = [
         (info.extra_water_see_from, g.team_is_extra_water_see_from(team), "TXT_KEY_UNIT_EXTRA_SIGHT"),
         (info.map_centering, g.teams[team].map_centering, "TXT_KEY_MISC_CENTERS_MAP"),
         (info.map_visible, false, "TXT_KEY_MISC_REVEALS_MAP"),
         (info.map_trading, g.team_is_map_trading(team), "TXT_KEY_MISC_ENABLES_MAP_TRADING"),
-        (info.tech_trading, g.team_is_tech_trading(team), "TXT_KEY_MISC_ENABLES_TECH_TRADING"),
         (info.gold_trading, g.team_is_gold_trading(team), "TXT_KEY_MISC_ENABLES_GOLD_TRADING"),
         (info.open_borders_trading, g.team_is_open_borders_trading(team), "TXT_KEY_MISC_ENABLES_OPEN_BORDERS"),
         (info.defensive_pact_trading, g.team_is_defensive_pact_trading(team), "TXT_KEY_MISC_ENABLES_DEFENSIVE_PACTS"),
@@ -475,7 +474,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     // C++ `buildSingleLineTechTreeString`: the techs it leads to that the player cannot research yet.
     let mut first = true;
     for o in d.techs.keys() {
-        if g.teams[team].has_tech[o] || g.player_can_research(p, o, false) || d.techs[o].disable {
+        if g.teams[team].has_tech[o] || g.player_can_research(p, o) || d.techs[o].disable {
             continue;
         }
         if d.techs[o].prereq_or_techs.contains(&t) || d.techs[o].prereq_and_techs.contains(&t) {
@@ -491,7 +490,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         b.push_str(help);
     }
 
-    if g.player_can_research(p, t, false) {
+    if g.player_can_research(p, t) {
         // The great people who can discover it (the player's own).
         for u in d.units.keys() {
             let ui = &d.units[u];

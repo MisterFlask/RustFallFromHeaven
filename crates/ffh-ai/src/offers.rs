@@ -5,9 +5,9 @@
 //!
 //! * **Peace** (`CONTACT_PEACE_TREATY`): at war with a human team for more than 10 turns, when
 //!   the AI wants peace (`diplomacy::want_peace`: the war goes badly, or drags on).
-//! * **Technologies** (`CONTACT_TRADE_TECH`): at peace with a human it does not dislike, one of
-//!   the human's techs it can research for one of its own of similar cost, a deal the AI's own
-//!   `consider_offer` would accept.
+//! * **Resources** (`CONTACT_TRADE_BONUS`): at peace with a human it does not dislike, a resource
+//!   of the human's it wants, paid for with a surplus of its own or with gold, a deal the AI's own
+//!   `consider_offer` would accept. (Technology is in no deal: docs/PORTING.md "Changes from FFH2".)
 //!
 //! As in C++, only a team leader contacts, only a human team leader is contacted, and a human
 //! is contacted at most once per AI turn. C++ waits the leader's contact delay after each
@@ -21,10 +21,6 @@ use ffh_core::structs::TradeData;
 use ffh_data::*;
 
 use crate::view::View;
-
-fn tech_item(t: TechType) -> TradeData {
-    TradeData { item_type: TradeableItem::TRADE_TECHNOLOGIES, data: t.i(), offering: false, hidden: false }
-}
 
 fn peace_item() -> TradeData {
     TradeData { item_type: TradeableItem::TRADE_PEACE_TREATY, data: 0, offering: false, hidden: false }
@@ -61,10 +57,10 @@ pub fn to_humans(g: &mut Game, v: &View) {
         if !g.teams[team].has_met[their] || !crate::diplomacy::can_talk(g, p, human) {
             continue;
         }
-        // abContacted: one contact per human a turn, peace first, then a tech or a resource offer.
+        // abContacted: one contact per human a turn, peace first, then a resource offer.
         if g.at_war(team, their) {
             offer_peace(g, p, human);
-        } else if !offer_tech_trade(g, p, human) {
+        } else {
             offer_resource_trade(g, p, human);
         }
     }
@@ -114,50 +110,9 @@ fn offer_peace(g: &mut Game, p: PlayerId, human: PlayerId) {
     }
 }
 
-/// Returns whether the AI contacted the human with a tech offer this turn (so `to_humans` can fall
-/// back to a resource offer when it did not).
-fn offer_tech_trade(g: &mut Game, p: PlayerId, human: PlayerId) -> bool {
-    let (team, their) = (g.players[p].team, g.players[human].team);
-    if crate::diplomacy::relation(g, p, human) < 0 || crate::diplomacy::preparing_target(g, team) == Some(their) || !contact_due(g, p, human, "CONTACT_TRADE_TECH") {
-        return false;
-    }
-    let cost = |t: TechType| g.team_get_research_cost(team, t).max(1);
-    // The human's tech we value most (the costliest we can research).
-    let get = g
-        .d
-        .techs
-        .keys()
-        .filter(|&t| !g.team_is_has_tech(team, Some(t)) && g.player_can_research(p, t, false) && g.player_can_trade_item(human, p, &tech_item(t), true))
-        .max_by_key(|&t| (cost(t), std::cmp::Reverse(t)));
-    let Some(get) = get else { return false };
-    // Ours closest in cost, among those our discipline lets go (`diplomacy::tech_denial`).
-    let rules = crate::diplomacy::tech_ctx(g, p);
-    if !rules.partner_ok(g, human) {
-        return false;
-    }
-    let give = g
-        .d
-        .techs
-        .keys()
-        .filter(|&t| g.team_is_has_tech(team, Some(t)) && !g.team_is_has_tech(their, Some(t)) && g.player_can_trade_item(p, human, &tech_item(t), true))
-        .filter(|&t| crate::diplomacy::tech_denial(g, p, human, t, &rules).is_none())
-        .min_by_key(|&t| ((cost(t) - cost(get)).abs(), t));
-    let Some(give) = give else { return false };
-    let (ours, theirs) = (vec![tech_item(give)], vec![tech_item(get)]);
-    // Only a deal the AI would accept itself.
-    if !crate::diplomacy::consider_offer(g, p, human, &theirs, &ours) {
-        return false;
-    }
-    crate::trace!(g, p, "offers {} for {} to the human {:?}", g.d.techs[give].base.type_, g.d.techs[get].base.type_, human);
-    if g.controller(human).consider_offer(g, human, p, &ours, &theirs) {
-        g.implement_deal(p, human, &ours, &theirs, false);
-    }
-    true
-}
-
 /// Offer the human a resource of theirs we want, paid for with a surplus of ours or with gold
-/// (`trade::buy_resource_offer`). Gated like the tech offer and only when the AI would take the
-/// deal itself.
+/// (`trade::buy_resource_offer`), at peace with a human it does not dislike and is not about to
+/// attack, and only when the AI would take the deal itself.
 fn offer_resource_trade(g: &mut Game, p: PlayerId, human: PlayerId) {
     let (team, their) = (g.players[p].team, g.players[human].team);
     if crate::diplomacy::relation(g, p, human) < 0 || crate::diplomacy::preparing_target(g, team) == Some(their) || !contact_due(g, p, human, "CONTACT_TRADE_BONUS") {

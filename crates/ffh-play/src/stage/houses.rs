@@ -341,7 +341,7 @@ fn staged(dir: &Path, seed: u32, foreign: bool) -> Result<StagedHouses, String> 
 
     // Research chosen (the first tech the human can research), so no research question opens over
     // the screens; every city builds something.
-    if let Some(t) = d.techs.keys().find(|&t| g.player_can_research(h, t, false)) {
+    if let Some(t) = d.techs.keys().find(|&t| g.player_can_research(h, t)) {
         g.player_push_research(h, t, true);
     }
     for c in g.players[h].cities.clone() {

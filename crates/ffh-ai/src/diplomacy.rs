@@ -265,8 +265,8 @@ pub fn manage(g: &mut Game, v: &View) {
 
     let plan = crate::victory::plan(g, p); // victory-pursuit
     // Peace when the war goes badly or drags on without gains -- or, when we are clearly winning and
-    // the war has run its course (>10 turns), a peace that converts our edge into reparations (tech +
-    // gold) instead of a valueless white peace (C++ `AI_doDiplo` peace build). A winner pursuing
+    // the war has run its course (>10 turns), a peace that converts our edge into reparations (gold)
+    // instead of a valueless white peace (C++ `AI_doDiplo` peace build). A winner pursuing
     // conquest/domination against this enemy, or winning a total war (press_conquest), keeps fighting
     // to take cities rather than cashing out.
     for &enemy in &v.civ_enemies {
@@ -335,8 +335,7 @@ pub fn manage(g: &mut Game, v: &View) {
         return;
     }
 
-    // Trade with friendly neighbours every few turns (staggered): technologies swapped one for
-    // one at similar cost, open borders.
+    // Trade with friendly neighbours every few turns (staggered): open borders, resources.
     if (turn + p.0 as i32) % 5 == 0 {
         trade(g, p);
         // A weaker civ's check against a stronger, warlike neighbour (pacts need peace all round).
@@ -345,20 +344,7 @@ pub fn manage(g: &mut Game, v: &View) {
         }
     }
 
-    // Gift a free tech to a markedly weaker, well-liked ally (C++ give-help). The ~150-turn contact
-    // cadence keeps it rare, so run every turn rather than on the staggered trade schedule.
-    for other in g.player_ids() {
-        if other == p {
-            continue;
-        }
-        let op = &g.players[other];
-        if !op.alive || op.human || op.team == team || g.player_is_barbarian(other) || !is_team_leader(g, other) || !g.teams[team].has_met[op.team] {
-            continue;
-        }
-        give_help(g, p, other, &plan);
-    }
-
-    // While at war, pay a third AI (tech + gold) to pile onto one of our enemies (C++ war bribe).
+    // While at war, pay a third AI (gold) to pile onto one of our enemies (C++ war bribe).
     if !v.civ_enemies.is_empty() {
         for bribee in g.player_ids() {
             if bribee == p {
@@ -634,51 +620,10 @@ fn still_a_target(g: &Game, p: PlayerId, target: TeamId, plan: &crate::victory::
     Err(why)
 }
 
-fn tech_item(t: TechType) -> TradeData {
-    TradeData { item_type: TradeableItem::TRADE_TECHNOLOGIES, data: t.i(), offering: false, hidden: false }
-}
-
-/// C++ `AI_doDiplo` give-help (FfH "Better Diplomatics" block B, CvPlayerAI.cpp:13105): the team
-/// leader `p` gifts a free tech to a markedly weaker civ it likes, to keep an ally viable. The
-/// recipient's side of the deal is empty (a free gift), implemented directly -- the base game does
-/// not consult the recipient. Deliberate deviations from the C++, for ffh-ai's conventions and the
-/// project's "do not prop up a rival" rule: the gift tech is the CHEAPEST one we can give (determin-
-/// istic -- ffh-ai draws no RNG -- and this avoids handing over an expensive key enabler) rather than
-/// the C++ random pick; and we never gift a civ that is our victory rival. Giving does not raise
-/// attitude: this deal is ours (`implement_deal`), and ffh-core's `tribute` records only a proposed
-/// gift (`relation()` reads those; C++ `AI_getTradeAttitude` is unported), as with
-/// resource/open-borders trading. The per-turn contact-timer + 1/iContactRand roll is replaced by the
-/// deterministic `offers::contact_due` cadence (period = contact_delay + contact_rand, ~150 turns).
-fn give_help(g: &mut Game, p: PlayerId, other: PlayerId, plan: &crate::victory::Plan) {
-    let (team, ot) = (g.players[p].team, g.players[other].team);
-    // Markedly weaker (team assets < half ours), at peace, and not a civ contesting our victory.
-    if g.team_get_assets(ot) >= g.team_get_assets(team) / 2 || g.at_war(team, ot) || crate::victory::rival_team(g, plan) == Some(ot) || !can_talk(g, p, other) {
-        return;
-    }
-    // Attitude + FfH alignment / favourite-religion sweetener vs the TARGET leader's NoGiveHelp bar.
-    let i_mod = i32::from(g.players[other].alignment == g.players[p].alignment)
-        + i32::from(g.players[other].favorite_religion == g.players[p].favorite_religion);
-    let thr = g.players[other].personality_type.map_or(-1, |l| opt_to_i32(g.d.leader_heads[l].no_give_help_attitude_threshold));
-    if attitude(g, p, other).i() + i_mod <= thr || !crate::offers::contact_due(g, p, other, "CONTACT_GIVE_HELP") {
-        return;
-    }
-    // The cheapest tech they lack and we can give (deterministic; C++ picks one at random).
-    let give = g
-        .d
-        .techs
-        .keys()
-        .filter(|&t| g.player_can_trade_item(p, other, &tech_item(t), true))
-        .min_by_key(|&t| (g.team_get_research_cost(team, t), t));
-    let Some(t) = give else { return };
-    crate::trace!(g, p, "gifts {:?} to weaker ally {:?}", t, other);
-    let ours = vec![tech_item(t)];
-    g.implement_deal(p, other, &ours, &[], false);
-}
-
 /// C++ `AI_doDiplo` war-bribe (CvPlayerAI.cpp:13986): while at war, pay a third AI (`bribee`, at
-/// peace with us) tech + gold to declare war on one of our enemies. Deterministic (ffh-ai draws no
-/// RNG): the target is the enemy the bribee is most hostile to (`AI_getAttitudeWeight`), the payment
-/// is our costliest giveable tech(s) plus a gold top-up; the C++ random target/tech picks and the
+/// peace with us) gold to declare war on one of our enemies (C++ pays a tech first: technology is in
+/// no deal here). Deterministic (ffh-ai draws no RNG): the target is the enemy the bribee is most
+/// hostile to (`AI_getAttitudeWeight`), the payment gold; the C++ random target/tech picks and the
 /// 1/`DeclareWarTradeRand` roll are replaced by value-ranked picks and a deterministic staggered
 /// cadence. The bribee's `consider_offer` is the final judge (its `AI_declareWarTrade` gates + value
 /// test), so an underpriced or refused offer does nothing. We never pay our victory rival (project
@@ -714,32 +659,14 @@ fn hire_war_ally(g: &mut Game, p: PlayerId, bribee: PlayerId, plan: &crate::vict
     }
     let Some((target, _)) = best else { return };
     let our_val = declare_war_trade_val(g, team, target, bribee_team) as i64;
-    // Payment: the costliest tech(s) the bribee would value that we can give, then a gold top-up.
+    // Payment: gold worth our price to the bribee, as much as we hand over.
     let pct = crate::trade::gold_trade_value_percent(g, p).max(1) as i64;
     let mut ours: Vec<TradeData> = Vec::new();
-    let mut given: Vec<TechType> = Vec::new();
     let mut their_val: i64 = 0;
-    for _ in 0..2 {
-        if their_val >= our_val {
-            break;
-        }
-        let give = g
-            .d
-            .techs
-            .keys()
-            .filter(|&t| !given.contains(&t) && g.player_can_trade_item(p, bribee, &tech_item(t), true))
-            .max_by_key(|&t| (g.team_get_research_cost(bribee_team, t), std::cmp::Reverse(t)));
-        let Some(t) = give else { break };
-        their_val += g.team_get_research_cost(bribee_team, t) as i64;
-        given.push(t);
-        ours.push(tech_item(t));
-    }
-    if their_val < our_val {
-        let gold = (((our_val - their_val) * 100 / pct) as i32).min(crate::trade::max_gold_trade(g, p, bribee));
-        if gold > 0 {
-            their_val += gold as i64 * pct / 100;
-            ours.push(crate::trade::gold_item(gold));
-        }
+    let gold = ((our_val * 100 / pct) as i32).min(crate::trade::max_gold_trade(g, p, bribee));
+    if gold > 0 {
+        their_val += gold as i64 * pct / 100;
+        ours.push(crate::trade::gold_item(gold));
     }
     // Offer only if the payment is worth more than three quarters of our war-valuation (C++ 14177).
     if their_val <= our_val * 3 / 4 || ours.is_empty() {
@@ -774,119 +701,6 @@ pub(crate) fn clear_leader(g: &Game) -> Option<TeamId> {
         [(t, a), (_, b), ..] if a * 2 >= b * 3 => Some(*t),
         _ => None,
     }
-}
-
-/// What player `p` reads before giving away technologies (tech-trade discipline), once per round.
-pub(crate) struct TechCtx {
-    /// Our victory rival: it gets no technology from us.
-    rival: Option<TeamId>,
-    /// The world's clear leader (not us): it gets a swap only when we come out ahead.
-    leader: Option<TeamId>,
-    /// We prepare or fight a war with a civ: no military technology leaves us.
-    war: bool,
-}
-
-pub(crate) fn tech_ctx(g: &Game, p: PlayerId) -> TechCtx {
-    let team = g.players[p].team;
-    let plan = crate::victory::plan(g, p);
-    let rival = crate::victory::rival_team(g, &plan);
-    let leader = clear_leader(g).filter(|&t| t != team);
-    let war = preparing_target(g, team).is_some() || g.team_ids().into_iter().any(|t| t != team && g.team_is_alive(t) && !g.team_is_barbarian(t) && g.at_war(team, t));
-    TechCtx { rival, leader, war }
-}
-
-impl TechCtx {
-    /// Do we trade technologies with `to` at all (not with our victory rival)?
-    pub(crate) fn partner_ok(&self, g: &Game, to: PlayerId) -> bool {
-        self.rival != Some(g.players[to].team)
-    }
-
-    /// The least we take in a swap with `to`, in percent of what we give (by research cost):
-    /// four fifths, as `consider_offer` always did, but five fourths from the world's clear leader
-    /// -- we trade with the runaway only when we gain more than it does.
-    pub(crate) fn min_return_pct(&self, g: &Game, to: PlayerId) -> i64 {
-        if self.leader == Some(g.players[to].team) {
-            125
-        } else {
-            80
-        }
-    }
-}
-
-/// Does `tech` enable a unit of `to`'s civilization able to fight at 60% of the best land unit's
-/// strength in the world (a weapon worth keeping from someone we may fight)?
-fn is_military_tech(g: &Game, to: PlayerId, tech: TechType) -> bool {
-    let d = g.d;
-    let Some(civ) = g.player_get_civilization_type(to) else { return false };
-    let best = g.best_land_unit_rating().max(1);
-    d.unit_classes.keys().filter_map(|uc| d.civ_unit(civ, uc)).any(|u| {
-        let info = &d.units[u];
-        (info.prereq_and_tech == Some(tech) || info.prereq_and_techs.contains(&tech))
-            && info.attack_rating() > 0
-            && !info.found
-            && info.rating() * 100 >= best * 60
-            && matches!(info.domain_type, Some(DomainType::DOMAIN_LAND) | Some(DomainType::DOMAIN_SEA))
-    })
-}
-
-/// Is a city of team `team` building a world wonder, a world unit or a world project that needs
-/// `tech` (MNAI `AI_techTrade`'s DENIAL_MYSTERY: the race we are running)?
-fn racing_with(g: &Game, team: TeamId, tech: TechType) -> bool {
-    let d = g.d;
-    let needs = |and: Option<TechType>, ands: &[TechType]| and == Some(tech) || ands.contains(&tech);
-    g.player_ids().into_iter().filter(|&q| g.players[q].alive && g.players[q].team == team).any(|q| {
-        g.players[q].cities.iter().any(|&c| {
-            if let Some(b) = g.city_production_building(c) {
-                let info = &d.buildings[b];
-                let ands: Vec<TechType> = info.prereq_and_techs.iter().flatten().copied().collect();
-                if info.building_class_type.is_some_and(|bc| ffh_core::utils::is_world_wonder_class(d, bc)) && needs(info.prereq_and_tech, &ands) {
-                    return true;
-                }
-            }
-            if let Some(u) = g.city_production_unit(c) {
-                let info = &d.units[u];
-                if info.unit_class_type.is_some_and(|uc| ffh_core::utils::is_world_unit_class(d, uc)) && needs(info.prereq_and_tech, &info.prereq_and_techs) {
-                    return true;
-                }
-            }
-            g.city_production_project(c).is_some_and(|pj| d.projects[pj].tech_prereq == Some(tech) && ffh_core::utils::is_world_project(d, pj))
-        })
-    })
-}
-
-/// Why player `p` would not give `tech` to `to` (tech-trade discipline; MNAI `CvTeamAI::AI_techTrade`),
-/// or `None`: `to` is our victory rival; a military technology while we prepare or fight a war
-/// (any recipient could pass it on); and, to anyone we are not friendly with, a monopoly worth
-/// keeping -- the technology of a world wonder, world unit or project we are building, or a
-/// military technology a land neighbour we may fight would gain while most civs we know lack it. (A first version, keeping every valuable technology and refusing the leader outright, cost the civ using it: docs/AI_LOG.md, "Round 7c".)
-pub(crate) fn tech_denial(g: &Game, p: PlayerId, to: PlayerId, tech: TechType, ctx: &TechCtx) -> Option<&'static str> {
-    let (team, ot) = (g.players[p].team, g.players[to].team);
-    if ctx.rival == Some(ot) {
-        return Some("rival");
-    }
-    if ctx.war && is_military_tech(g, to, tech) {
-        return Some("military");
-    }
-    if attitude(g, p, to).i() < AttitudeType::ATTITUDE_FRIENDLY.i() {
-        if racing_with(g, team, tech) {
-            return Some("wonder");
-        }
-        if reach_distance(g, team, ot).is_some_and(|d| d <= 16) && is_military_tech(g, to, tech) {
-            let (mut known, mut possible) = (0i64, 0i64);
-            for t in g.team_ids() {
-                if t == team || t == ot || !g.team_is_alive(t) || g.team_is_barbarian(t) || !g.teams[team].has_met[t] {
-                    continue;
-                }
-                possible += 1;
-                known += i64::from(g.team_is_has_tech(t, Some(tech)));
-            }
-            // With no third civ met there is no edge to keep over the others.
-            if possible > 0 && known * 2 < possible {
-                return Some("monopoly");
-            }
-        }
-    }
-    None
 }
 
 /// `p` offers open borders to the AI player `other` when it is Pleased with it, or one attitude step
@@ -927,10 +741,9 @@ pub(crate) fn offer_open_borders(g: &mut Game, p: PlayerId, other: PlayerId) -> 
     false
 }
 
-/// Tech swaps and open borders with the AI leaders of teams we know and like well enough.
+/// Open borders and resource trades with the AI leaders of teams we know and like well enough.
 fn trade(g: &mut Game, p: PlayerId) {
     let team = g.players[p].team;
-    let tech_rules = tech_ctx(g, p);
     for other in g.player_ids() {
         let op = &g.players[other];
         if other == p || !op.alive || op.human || op.team == team || g.player_is_barbarian(other) || !is_team_leader(g, other) {
@@ -948,67 +761,6 @@ fn trade(g: &mut Game, p: PlayerId) {
         }
         // A resource of theirs we want, paid for with a surplus of ours or with gold.
         resource_trade(g, p, other);
-        // No technology swaps with our victory rival or a clear world leader.
-        if !tech_rules.partner_ok(g, other) {
-            g.tel_decision(p, "tech_trade", "partner_blocked", "rival", 0, String::new);
-            continue;
-        }
-        // What they would hand over (the trade screen shows a refusal): their own discipline.
-        let their_rules = tech_ctx(g, other);
-        if !their_rules.partner_ok(g, p) {
-            continue;
-        }
-        // The tech of theirs we value most, for the tech of ours closest in cost.
-        let cost = |t: TechType| g.team_get_research_cost(team, t).max(1);
-        let mut want: Option<(TechType, i32)> = None;
-        for t in g.d.techs.keys() {
-            if g.team_is_has_tech(team, Some(t)) || !g.player_can_research(p, t, false) || !g.player_can_trade_item(other, p, &tech_item(t), true) {
-                continue;
-            }
-            if tech_denial(g, other, p, t, &their_rules).is_some() {
-                continue;
-            }
-            let c = cost(t);
-            if want.map_or(true, |(_, b)| c > b) {
-                want = Some((t, c));
-            }
-        }
-        let Some((get, get_cost)) = want else { continue };
-        let mut give: Option<(TechType, i32)> = None;
-        // The swap we would have offered without the discipline (telemetry: what it withheld).
-        let mut free: Option<(TechType, i32)> = None;
-        for t in g.d.techs.keys() {
-            if !g.team_is_has_tech(team, Some(t)) || g.team_is_has_tech(ot, Some(t)) || !g.player_can_trade_item(p, other, &tech_item(t), true) {
-                continue;
-            }
-            let diff = (cost(t) - get_cost).abs();
-            if free.map_or(true, |(_, b)| diff < b) {
-                free = Some((t, diff));
-            }
-            if tech_denial(g, p, other, t, &tech_rules).is_some() {
-                continue;
-            }
-            if give.map_or(true, |(_, b)| diff < b) {
-                give = Some((t, diff));
-            }
-        }
-        if let Some((t, _)) = free.filter(|&(t, _)| give.map(|x| x.0) != Some(t)) {
-            if let Some(why) = tech_denial(g, p, other, t, &tech_rules) {
-                g.tel_decision(p, "tech_trade", "withheld", why, 0, String::new);
-            }
-        }
-        let Some((give, _)) = give else { continue };
-        // With the world's clear leader only a swap that favours us.
-        if (cost(give) as i64) * tech_rules.min_return_pct(g, other) > get_cost as i64 * 100 {
-            g.tel_decision(p, "tech_trade", "withheld", "leader", 0, String::new);
-            continue;
-        }
-        let ours = vec![tech_item(give)];
-        let theirs = vec![tech_item(get)];
-        if g.controller(other).consider_offer(g, other, p, &ours, &theirs) {
-            crate::trace!(g, p, "trades {} for {} with {:?}", g.d.techs[give].base.type_, g.d.techs[get].base.type_, other);
-            g.implement_deal(p, other, &ours, &theirs, false);
-        }
     }
 }
 
@@ -1582,8 +1334,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
     let priced = |t: &TradeData| {
         matches!(
             t.item_type,
-            TradeableItem::TRADE_TECHNOLOGIES
-                | TradeableItem::TRADE_RESOURCES
+            TradeableItem::TRADE_RESOURCES
                 | TradeableItem::TRADE_GOLD
                 | TradeableItem::TRADE_GOLD_PER_TURN
                 | TradeableItem::TRADE_PEACE_TREATY
@@ -1721,7 +1472,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
             })
         })
     };
-    // The friendly trades (technologies, resources, gold): only at peace with a civ we do not
+    // The friendly trades (resources, gold): only at peace with a civ we do not
     // dislike and are not about to attack.
     let unfriendly = || {
         if g.at_war(team, their_team) {
@@ -1735,7 +1486,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         }
     };
     // Peace, possibly with reparations: each list carries a peace treaty, and either may also carry
-    // tribute (tech / gold). Value both sides as the at-war `AI_endWarVal` baseline plus the tribute
+    // tribute (gold). Value both sides as the at-war `AI_endWarVal` baseline plus the tribute
     // (C++ `AI_dealVal`/`AI_considerOffer`, CvPlayerAI.cpp:6815, 7057) and accept when what we get is
     // worth at least what we give.
     let has_peace = |items: &[TradeData]| items.iter().any(|t| t.item_type == TradeableItem::TRADE_PEACE_TREATY);
@@ -1818,7 +1569,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         };
         return OfferVerdict { accept, margin: Some(margin as i32), why: Some(why.into()) };
     }
-    // War bribe: `from` pays us (tech / gold) to declare war on a third team. Judge as the bribee.
+    // War bribe: `from` pays us (gold) to declare war on a third team. Judge as the bribee.
     // The AI-judgement denial gates `ai_declare_war_trade` leaves to the AI (C++ `AI_declareWarTrade`,
     // CvTeamAI.cpp:2096-2155) run here; vassal/DP/can-declare are already enforced at construction by
     // `player_can_trade_item`. Then value both sides (`deal_val` scores the TRADE_WAR item via
@@ -1861,49 +1612,11 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         let ours = crate::trade::deal_val(g, from, p, we_give, false, 1) as i64 + extra;
         return on_value(theirs as i64 - ours);
     }
-    // Tech-trade discipline: no technology to our victory rival, no military
-    // technology while we prepare or fight a war, no monopoly worth keeping to a non-friend.
-    let gives_tech = we_give.iter().any(|t| t.item_type == TradeableItem::TRADE_TECHNOLOGIES);
-    let rules = if gives_tech { tech_ctx(g, p) } else { TechCtx { rival: None, leader: None, war: false } };
-    if gives_tech {
-        let denied = we_give
-            .iter()
-            .filter(|t| t.item_type == TradeableItem::TRADE_TECHNOLOGIES)
-            .find_map(|t| tech_denial(g, p, from, TechType::from_usize(t.data as usize), &rules));
-        if let Some(why) = denied {
-            if tel {
-                g.tel_decision(p, "tech_trade", "refused", why, 0, String::new);
-            }
-            return no(match why {
-                "rival" => "technology withheld from their victory rival",
-                "military" => "military technology withheld during war",
-                "wonder" => "technology leads to a wonder they are building",
-                "monopoly" => "military technology few others have",
-                _ => "technology withheld",
-            });
-        }
-    }
     if all(they_give, TradeableItem::TRADE_DEFENSIVE_PACT) && all(we_give, TradeableItem::TRADE_DEFENSIVE_PACT) {
         return rule(dp_holds(), DP_WHY);
     }
     if all(they_give, TradeableItem::TRADE_OPEN_BORDERS) && all(we_give, TradeableItem::TRADE_OPEN_BORDERS) {
         return rule(ob_holds(), OB_WHY);
-    }
-    // Technology for technology: worth at least four fifths of what we give, with a civ we do
-    // not dislike, and never to the one we are preparing a war against.
-    if all(they_give, TradeableItem::TRADE_TECHNOLOGIES) && all(we_give, TradeableItem::TRADE_TECHNOLOGIES) {
-        if let Some(why) = unfriendly() {
-            return no(why);
-        }
-        // (From the world's clear leader we want more than we give: `TechCtx::min_return_pct`.)
-        let value = |items: &[TradeData]| items.iter().map(|t| g.team_get_research_cost(team, TechType::from_usize(t.data as usize)) as i64).sum::<i64>();
-        let pct = rules.min_return_pct(g, from);
-        let surplus = value(they_give) * 100 - value(we_give) * pct;
-        return OfferVerdict {
-            accept: surplus >= 0,
-            margin: Some(surplus.div_euclid(100) as i32),
-            why: Some(format!("technology swap: needs {pct}% return, at their research costs")),
-        };
     }
     // Every other deal (resources, gold, maps, a city, a civic, ... and any mix): value both sides
     // in gold-equivalent (C++ `AI_dealVal`, our side plus the prices of what we give) and accept
@@ -2336,14 +2049,11 @@ mod tests {
         assert!(judge_offer(&g, us, them, &gold(20), &[], false).accept);
     }
 
-    /// The priced trades still go through: technology for technology, gold for a resource.
+    /// The priced trades still go through: gold for a resource.
     #[test]
     fn priced_trades_still_pass() {
         let (mut g, us, them) = neighbours(43);
         g.players[them].alignment = g.players[us].alignment;
-        let tech = |name: &str| td(TradeableItem::TRADE_TECHNOLOGIES, g.d.t::<TechType>(name).i());
-        let v = judge_offer(&g, us, them, &[tech("TECH_MYSTICISM")], &[tech("TECH_AGRICULTURE")], false);
-        assert!(v.accept, "{v:?}");
         let bonus = g.d.t::<BonusType>("BONUS_WINE").i();
         let v = judge_offer(&g, us, them, &gold(400), &[td(TradeableItem::TRADE_RESOURCES, bonus)], false);
         assert!(v.accept, "{v:?}");

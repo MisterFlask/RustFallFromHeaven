@@ -89,18 +89,6 @@
     "visible": true
   },
   {
-    "type": "GAMEOPTION_NO_TECH_TRADING",
-    "description": "TXT_KEY_GAME_OPTION_NO_TECH_TRADING",
-    "help": "TXT_KEY_GAME_OPTION_NO_TECH_TRADING_HELP",
-    "visible": true
-  },
-  {
-    "type": "GAMEOPTION_NO_TECH_BROKERING",
-    "description": "TXT_KEY_GAME_OPTION_NO_TECH_BROKERING",
-    "help": "TXT_KEY_GAME_OPTION_NO_TECH_BROKERING_HELP",
-    "visible": true
-  },
-  {
     "type": "GAMEOPTION_PERMANENT_ALLIANCES",
     "description": "TXT_KEY_GAME_OPTION_PERMANENT_ALLIANCES",
     "help": "TXT_KEY_GAME_OPTION_PERMANENT_ALLIANCES_HELP",

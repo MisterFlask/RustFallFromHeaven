@@ -446,7 +446,6 @@ pub struct VoteInfo {
     pub vote_source_type: IdxVec<VoteSourceType, bool>,
     // FfH
     pub gambling_ring: bool,
-    pub no_outside_tech_trades: bool,
     pub slave_trade: bool,
     pub smuggling_ring: bool,
     pub cost: i32,
@@ -481,7 +480,6 @@ pub fn read_vote(rd: &Rd) -> VoteInfo {
         force_civic: rd.pairs_bool("force_civics"),
         vote_source_type: rd.pairs_bool("diplo_votes"),
         gambling_ring: rd.bool("gambling_ring"),
-        no_outside_tech_trades: rd.bool("no_outside_tech_trades"),
         slave_trade: rd.bool("slave_trade"),
         smuggling_ring: rd.bool("smuggling_ring"),
         cost: rd.int("cost"),
@@ -732,7 +730,6 @@ pub struct TechInfo {
     /// `getPowerValue()` (XML `iPower`)
     pub power_value: i32,
     pub repeat: bool,
-    pub trade: bool,
     pub disable: bool,
     pub goody_tech: bool,
     pub extra_water_see_from: bool,
@@ -742,7 +739,6 @@ pub struct TechInfo {
     pub map_centering: bool,
     pub map_visible: bool,
     pub map_trading: bool,
-    pub tech_trading: bool,
     pub gold_trading: bool,
     pub open_borders_trading: bool,
     pub defensive_pact_trading: bool,
@@ -832,7 +828,6 @@ pub fn read_tech(rd: &Rd) -> TechInfo {
         asset_value: rd.int("asset"),
         power_value: rd.int("power"),
         repeat: rd.bool("repeat"),
-        trade: rd.bool("trade"),
         disable: rd.bool("disable"),
         goody_tech: rd.bool("goody_tech"),
         extra_water_see_from: rd.bool("extra_water_see_from"),
@@ -840,7 +835,6 @@ pub fn read_tech(rd: &Rd) -> TechInfo {
         map_centering: rd.bool("map_centering"),
         map_visible: rd.bool("map_visible"),
         map_trading: rd.bool("map_trading"),
-        tech_trading: rd.bool("tech_trading"),
         gold_trading: rd.bool("gold_trading"),
         open_borders_trading: rd.bool("open_borders_trading"),
         defensive_pact_trading: rd.bool("defensive_pact_trading"),
@@ -874,7 +868,6 @@ pub fn read_tech(rd: &Rd) -> TechInfo {
         }
         tech.card = Some(CardInfo { suit, alignment: rd.rf("card_alignment"), block_alignment: rd.rf("card_block_alignment"), religion: rd.rf("card_religion"), band: band.clamp(1, 3) });
         tech.disable = true;
-        tech.trade = false;
     }
     tech
 }

@@ -582,7 +582,7 @@ mod tests {
             Query::TradeAnswer {
                 with: PlayerId(1),
                 give: vec![TradeData { item_type: ffh_data::TradeableItem::TRADE_GOLD, data: 30, offering: false, hidden: false }],
-                get: vec![TradeData { item_type: ffh_data::TradeableItem::TRADE_TECHNOLOGIES, data: 4, offering: false, hidden: false }],
+                get: vec![TradeData { item_type: ffh_data::TradeableItem::TRADE_RESOURCES, data: 4, offering: false, hidden: false }],
             },
             Query::Log { since: 10 },
             Query::Speech { with: PlayerId(1), comment: None, salt: 0 },

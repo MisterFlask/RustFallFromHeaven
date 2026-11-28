@@ -342,12 +342,6 @@ impl Cai {
                 }
             }
 
-            if ti.tech_trading && !g.is_option(GameOptionType::GAMEOPTION_NO_TECH_TRADING) {
-                value += 500;
-
-                value += 500 * has_met_count;
-            }
-
             if ti.gold_trading {
                 value += 200;
 
@@ -1294,37 +1288,6 @@ impl Cai {
                 value = value.wrapping_mul(10000 / divisor.max(1));
             }
 
-            //Tech Whore
-            if !g.is_option(GameOptionType::GAMEOPTION_NO_TECH_TRADING) {
-                if ti.tech_trading || g.team_is_tech_trading(t) {
-                    let roll = if async_ { self.rand(100, "AI Tech Whore ASYNC") } else { self.rand(100, "AI Tech Whore") };
-                    if roll < (if g.is_option(GameOptionType::GAMEOPTION_NO_TECH_BROKERING) { 20 } else { 10 }) {
-                        let mut known_count = 0;
-                        let mut possible_known_count = 0;
-
-                        for team in g.civ_team_ids() {
-                            if g.team_is_alive(team) {
-                                if g.teams[t].has_met[team] {
-                                    if g.team_is_has_tech(team, Some(tech)) {
-                                        known_count += 1;
-                                    }
-                                }
-
-                                possible_known_count += 1;
-                            }
-                        }
-
-                        if known_count == 0 {
-                            if possible_known_count > 2 {
-                                let trade_modifier = 150.min(25 * (possible_known_count - 2));
-                                value = value.wrapping_mul(100 + trade_modifier);
-                                value /= 100;
-                            }
-                        }
-                    }
-                }
-            }
-
             if strat_culture3 {
                 let cv_value = self.player_ai_culture_victory_tech_value(g, p, tech);
                 value = value.wrapping_mul(cv_value + 10);
@@ -1395,7 +1358,7 @@ impl Cai {
             if g.players[other].alive {
                 if other != p && g.players[other].team == team {
                     if let Some(research) = g.player_get_current_research(other) {
-                        if g.player_can_research(p, research, false) {
+                        if g.player_can_research(p, research) {
                             return Some(research);
                         }
                     }
@@ -2265,16 +2228,6 @@ impl Cai {
         if vi.gambling_ring || vi.slave_trade {
             if g.players[p].alignment == Some(AlignmentType::ALIGNMENT_NEUTRAL) {
                 valid = false;
-            }
-        }
-        if vi.no_outside_tech_trades {
-            // getPlayerRank(getRankPlayer(countCivPlayersAlive() / 2)): that rank is held by an
-            // alive (scored) player, ranked as in C++.
-            let rank = (g.count_civ_players_alive() / 2).max(0) as usize;
-            if let Some(&rank_player) = g.rank_player.get(rank) {
-                if g.player_rank[p] < g.player_rank[rank_player] {
-                    valid = false;
-                }
             }
         }
         if vi.smuggling_ring {

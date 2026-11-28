@@ -2032,7 +2032,7 @@ impl Game {
             return false;
         }
 
-        if !self.player_can_research(p, tech, false) {
+        if !self.player_can_research(p, tech) {
             return false;
         }
 

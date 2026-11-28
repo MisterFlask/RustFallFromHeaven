@@ -54,8 +54,6 @@ pub struct Team {
     pub extra_water_see_from_count: i32,
     /// C++ `m_iMapTradingCount`.
     pub map_trading_count: i32,
-    /// C++ `m_iTechTradingCount`.
-    pub tech_trading_count: i32,
     /// C++ `m_iGoldTradingCount`.
     pub gold_trading_count: i32,
     /// C++ `m_iOpenBordersTradingCount`.
@@ -148,8 +146,6 @@ pub struct Team {
     /// C++ `m_pabHasTech`. Read through `team_is_has_tech` when the tech may be NO_TECH;
     /// write only through `team_set_has_tech`.
     pub has_tech: IdxVec<TechType, bool>,
-    /// C++ `m_pabNoTradeTech` (`isNoTradeTech` / `setNoTradeTech`).
-    pub no_trade_tech: IdxVec<TechType, bool>,
     /// C++ `m_ppaaiImprovementYieldChange`. Change through `team_change_improvement_yield_change`.
     pub improvement_yield_change: IdxVec<ImprovementType, [i32; YieldType::NUM]>,
     /// C++ `m_aeRevealedBonuses` (ordered, as in C++). See `team_set_force_revealed_bonus`.
@@ -201,7 +197,6 @@ impl Team {
             nuke_interception: 0,
             extra_water_see_from_count: 0,
             map_trading_count: 0,
-            tech_trading_count: 0,
             gold_trading_count: 0,
             open_borders_trading_count: 0,
             defensive_pact_trading_count: 0,
@@ -248,7 +243,6 @@ impl Team {
             victory_countdown: IdxVec::from_elem(-1, d.victories.len()),
 
             has_tech: IdxVec::from_elem(false, d.techs.len()),
-            no_trade_tech: IdxVec::from_elem(false, d.techs.len()),
             improvement_yield_change: IdxVec::from_elem([0; YieldType::NUM], d.improvements.len()),
             revealed_bonuses: Vec::new(),
 

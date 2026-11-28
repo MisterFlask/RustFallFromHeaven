@@ -1348,7 +1348,7 @@ impl Game {
             let mut tech_found = false;
 
             for tech in d.techs.keys() {
-                if d.techs[tech].goody_tech && self.player_can_research(p, tech, false) {
+                if d.techs[tech].goody_tech && self.player_can_research(p, tech) {
                     tech_found = true;
                     break;
                 }
@@ -1505,7 +1505,7 @@ impl Game {
             let mut best_tech = None;
 
             for tech in d.techs.keys() {
-                if d.techs[tech].goody_tech && self.player_can_research(p, tech, false) {
+                if d.techs[tech].goody_tech && self.player_can_research(p, tech) {
                     let value = 1 + self.soren_rand_num(10000, "Goody Tech");
 
                     if value > best_value {
@@ -1519,8 +1519,6 @@ impl Game {
             // skipped here (reachable through spells that skip `canReceiveGoody`).
             if let Some(best_tech) = best_tech {
                 self.team_set_has_tech(team, best_tech, true, Some(p), true, true);
-                // setNoTradeTech
-                self.teams[team].no_trade_tech[best_tech] = true;
             }
         }
 

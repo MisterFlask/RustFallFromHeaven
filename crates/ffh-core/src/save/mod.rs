@@ -215,7 +215,9 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 68: recruitment removed (docs/ARMIES.md): no `Unit::march`, `Army::requisition`,
 ///   `OrderData::dest`, `requisition`, `City::recruit_default`; waypoints: `City::waypoint`,
 ///   `Unit::waypoint`.
-pub const FORMAT_VERSION: u32 = 68;
+/// - 69: technology is in no deal (docs/PORTING.md "Changes from FFH2"): no `Team::no_trade_tech`,
+///   `Team::tech_trading_count`, `Game::no_outside_tech_trades`.
+pub const FORMAT_VERSION: u32 = 69;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -423,7 +425,6 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
         event_triggered,
         gambling_ring,
         no_bonus,
-        no_outside_tech_trades,
         slave_trade,
         smuggling_ring,
         rank_player,
@@ -548,7 +549,6 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
     event_triggered.grow(slots);
     gambling_ring.grow(slots);
     no_bonus.grow(slots);
-    no_outside_tech_trades.grow(slots);
     slave_trade.grow(slots);
     smuggling_ring.grow(slots);
     player_rank.grow(slots);
@@ -674,7 +674,6 @@ fn write_game(g: &Game, w: &mut Writer) {
         event_triggered,
         gambling_ring,
         no_bonus,
-        no_outside_tech_trades,
         slave_trade,
         smuggling_ring,
         rank_player,
@@ -798,7 +797,6 @@ fn write_game(g: &Game, w: &mut Writer) {
     event_triggered.write(w);
     gambling_ring.write(w);
     no_bonus.write(w);
-    no_outside_tech_trades.write(w);
     slave_trade.write(w);
     smuggling_ring.write(w);
     rank_player.write(w);
@@ -921,7 +919,6 @@ fn read_game(d: &'static GameData, r: &mut Reader<'_>) -> Result<Game, LoadError
         event_triggered: Persist::read(r)?,
         gambling_ring: Persist::read(r)?,
         no_bonus: Persist::read(r)?,
-        no_outside_tech_trades: Persist::read(r)?,
         slave_trade: Persist::read(r)?,
         smuggling_ring: Persist::read(r)?,
         rank_player: Persist::read(r)?,

@@ -282,7 +282,6 @@ impl Game {
         self.event_triggered = IdxVec::from_elem(false, d.event_triggers.len());
         self.gambling_ring = IdxVec::from_elem(false, d.vote_sources.len());
         self.no_bonus = IdxVec::from_elem(false, d.bonuses.len());
-        self.no_outside_tech_trades = IdxVec::from_elem(false, d.vote_sources.len());
         self.slave_trade = IdxVec::from_elem(false, d.vote_sources.len());
         self.smuggling_ring = IdxVec::from_elem(false, d.vote_sources.len());
         // FfH: End Add

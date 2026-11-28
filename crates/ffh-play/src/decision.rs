@@ -188,7 +188,7 @@ impl Decision {
 
 /// Free tech: the techs `canResearch(eTech, false)` accepts (`launchChooseTechPopup`).
 pub fn free_tech_options(g: &Game, p: PlayerId) -> Vec<TechType> {
-    g.d.techs.keys().filter(|&t| g.player_can_research(p, t, false)).collect()
+    g.d.techs.keys().filter(|&t| g.player_can_research(p, t)).collect()
 }
 
 pub fn free_tech(g: &Game, p: PlayerId, techs: &[TechType], advisor: Option<TechType>) -> Decision {
@@ -526,7 +526,6 @@ fn trade_item_text(g: &Game, t: &TradeData) -> String {
     let d = g.d;
     let data = t.data.max(0) as usize;
     match t.item_type {
-        TradeableItem::TRADE_TECHNOLOGIES if data < d.techs.len() => names::display(d, TechType::from_usize(data)).into_owned(),
         TradeableItem::TRADE_RESOURCES if data < d.bonuses.len() => names::display(d, BonusType::from_usize(data)).into_owned(),
         TradeableItem::TRADE_CITIES if g.cities.contains(CityId(data as u32)) => crate::view::city_name(g, CityId(data as u32)),
         TradeableItem::TRADE_GOLD => format!("{} gold", t.data),
@@ -979,7 +978,7 @@ pub fn pending_elections(g: &Game, p: PlayerId) -> Vec<PendingElection> {
 pub fn research_needed(g: &Game, p: PlayerId) -> bool {
     g.game_state != GameStateType::GAMESTATE_OVER
         && g.player_get_current_research(p).is_none()
-        && g.d.techs.keys().any(|t| g.player_can_research(p, t, false))
+        && g.d.techs.keys().any(|t| g.player_can_research(p, t))
 }
 
 /// A group the AI would move (automated, or holding an FfH AI-controlled unit).

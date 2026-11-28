@@ -336,7 +336,7 @@ fn trade_seed(dir: &Path, kind: &str, seed: u32) -> Result<Option<Json>, String>
         }
     }
     // Keep unrelated research/build prompts out of the walkthrough.
-    if let Some(t) = d.techs.keys().find(|&t| g.player_can_research(h, t, false)) {
+    if let Some(t) = d.techs.keys().find(|&t| g.player_can_research(h, t)) {
         g.player_push_research(h, t, true);
     }
     for city in g.players[h].cities.clone() {

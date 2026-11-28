@@ -851,16 +851,6 @@ impl Cai {
     pub fn team_ai_tech_trade(&self, g: &Game, t: TeamId, tech: TechType, team: TeamId) -> Option<DenialType> {
         let d = g.d;
 
-        if g.is_option(GameOptionType::GAMEOPTION_NO_TECH_BROKERING) {
-            if !g.team_is_has_tech(team, Some(tech)) {
-                if !g.team_is_human(team) {
-                    if 2 * g.team_get_research_progress(team, Some(tech)) > g.team_get_research_cost(team, tech) {
-                        return Some(DenialType::DENIAL_NO_GAIN);
-                    }
-                }
-            }
-        }
-
         if g.team_is_human(t) {
             return None;
         }

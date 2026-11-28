@@ -1239,7 +1239,7 @@ impl Game {
         let num_flavor_types = self.d.reg.count::<FlavorType>();
 
         for tech in self.d.techs.keys() {
-            if self.player_can_research(player, tech, false) {
+            if self.player_can_research(player, tech) {
                 let tech_info = &self.d.techs[tech];
                 let mut value = 0;
 

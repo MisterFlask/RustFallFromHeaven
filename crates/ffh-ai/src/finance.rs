@@ -211,7 +211,7 @@ pub fn civic_penalty(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     let team = g.players[p].team;
     let soon = match build.tech_prereq {
         None => true,
-        Some(t) => g.team_is_has_tech(team, Some(t)) || g.player_get_current_research(p) == Some(t) || g.player_can_research(p, t, false),
+        Some(t) => g.team_is_has_tech(team, Some(t)) || g.player_get_current_research(p) == Some(t) || g.player_can_research(p, t),
     };
     if !soon {
         return 0;

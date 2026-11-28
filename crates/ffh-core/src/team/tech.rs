@@ -108,12 +108,6 @@ impl Game {
             }
         }
 
-        if !self.is_option(GameOptionType::GAMEOPTION_NO_TECH_BROKERING) {
-            for tech in d.techs.keys() {
-                self.teams[t].no_trade_tech[tech] = false;
-            }
-        }
-
         self.team_do_war_weariness(t);
 
         self.team_test_circumnavigated(t);
@@ -323,10 +317,6 @@ impl Game {
                 // CvPlayer::changeOverflowResearch
                 self.players[player].overflow_research += overflow;
                 self.team_set_has_tech(t, tech, true, Some(player), true, true);
-                // !isMPOption(MPOPTION_SIMULTANEOUS_TURNS) always holds (no multiplayer).
-                if !self.is_option(GameOptionType::GAMEOPTION_NO_TECH_BROKERING) {
-                    self.teams[t].no_trade_tech[tech] = true;
-                }
             }
         }
     }
@@ -616,10 +606,6 @@ impl Game {
 
         if info.map_trading {
             self.teams[t].map_trading_count += change;
-        }
-
-        if info.tech_trading {
-            self.teams[t].tech_trading_count += change;
         }
 
         if info.gold_trading {

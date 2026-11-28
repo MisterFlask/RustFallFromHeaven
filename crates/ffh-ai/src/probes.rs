@@ -448,7 +448,7 @@ pub fn research(g: &Game, p: PlayerId) -> Option<TechType> {
         }
     }
     let (cost, u, techs) = best?;
-    let next = techs.iter().copied().filter(|&t| g.player_can_research(p, t, false)).min_by_key(|&t| (crate::tech_plan::effective_left(g, p, t), t))?;
+    let next = techs.iter().copied().filter(|&t| g.player_can_research(p, t)).min_by_key(|&t| (crate::tech_plan::effective_left(g, p, t), t))?;
     crate::trace!(g, p, "probe rush: research {} toward {} ({} beakers left)", d.techs[next].base.type_, d.units[u].base.type_, cost);
     g.tel_decision(p, "research", &d.techs[next].base.type_, "probe_rush_attacker", cost, String::new);
     Some(next)

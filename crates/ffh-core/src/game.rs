@@ -196,8 +196,6 @@ pub struct Game {
     pub gambling_ring: IdxVec<VoteSourceType, bool>,
     /// C++ `m_pabNoBonus` (vote effect).
     pub no_bonus: IdxVec<BonusType, bool>,
-    /// C++ `m_pabNoOutsideTechTrades` (vote effect).
-    pub no_outside_tech_trades: IdxVec<VoteSourceType, bool>,
     /// C++ `m_pabSlaveTrade` (vote effect).
     pub slave_trade: IdxVec<VoteSourceType, bool>,
     /// C++ `m_pabSmugglingRing` (vote effect).
@@ -437,7 +435,6 @@ impl Game {
             event_triggered: IdxVec::new(),
             gambling_ring: IdxVec::new(),
             no_bonus: IdxVec::new(),
-            no_outside_tech_trades: IdxVec::new(),
             slave_trade: IdxVec::new(),
             smuggling_ring: IdxVec::new(),
             rank_player: Vec::new(),

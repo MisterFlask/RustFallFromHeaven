@@ -424,7 +424,7 @@ export function loadUnitCommand(units, transport) {
 }
 
 /** A trade item for people (`{item, data, name?}` of the `trade` query, design §4.6): the
- *  tech, resource, city (by its name), team, civic or religion it names, or the item's own
+ *  resource, city (by its name), team, civic or religion it names, or the item's own
  *  name; gold with its amount. */
 export function tradeItemLabel(it) {
   const type = tname("TradeableItem", it.item) ?? "";
@@ -434,8 +434,6 @@ export function tradeItemLabel(it) {
       return n > 0 ? `${n} gold` : "Gold";
     case "TRADE_GOLD_PER_TURN":
       return n > 0 ? `${n} gold per turn` : "Gold per turn";
-    case "TRADE_TECHNOLOGIES":
-      return dname("TechType", n);
     case "TRADE_RESOURCES":
       return dname("BonusType", n);
     case "TRADE_CITIES":

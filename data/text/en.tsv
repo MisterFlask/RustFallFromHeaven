@@ -5655,7 +5655,7 @@ TXT_KEY_CONCEPT_TRADE	Trade
 TXT_KEY_CONCEPT_TRANSPORT	Transport
 TXT_KEY_CONCEPT_TREASURY	Treasury
 TXT_KEY_CONCEPT_UNDERCOUNCIL	Undercouncil
-TXT_KEY_CONCEPT_UNDERCOUNCIL_PEDIA	[H1]Undercouncil[\H1][PARAGRAPH:2]The Undercouncil serves a similar purpose to the Overcouncil. It is founded along with the Council of Esus. It can only be joined by Neutral or Evil players, and although they don't have to worship the Council of Esus to join, they can't be members of the Overcouncil.[PARAGRAPH:2]The Undercouncil is run by money, nearly all of its resolutions cost gold from its members. They can vote to declare war on a common enemy, and open borders to each other. There are no restrictive resolutions on the Undercouncil, they never vote to enforce a civic or outlaw anything. The Undercouncil also has several special resolutions:[NEWLINE][NEWLINE][TAB]Enlist the Nightwatch- all players to pay for the resolution gain a few Nightwatch units.[NEWLINE][TAB]Develop Secret Codes- Technologies can only be traded with other Undercouncil members.[NEWLINE][TAB]Fund Dissidents- Has a chance to create riots in non-Undercouncil cities.[NEWLINE][TAB]Gambling Ring- reduces the production cost of gambling houses in all your cities.[NEWLINE][TAB]Slave Trade- All Undercouncil members can buy and sell slaves.[NEWLINE][TAB]Smuggling Ring- Allows access to a new building in coastal cities.
+TXT_KEY_CONCEPT_UNDERCOUNCIL_PEDIA	[H1]Undercouncil[\H1][PARAGRAPH:2]The Undercouncil serves a similar purpose to the Overcouncil. It is founded along with the Council of Esus. It can only be joined by Neutral or Evil players, and although they don't have to worship the Council of Esus to join, they can't be members of the Overcouncil.[PARAGRAPH:2]The Undercouncil is run by money, nearly all of its resolutions cost gold from its members. They can vote to declare war on a common enemy, and open borders to each other. There are no restrictive resolutions on the Undercouncil, they never vote to enforce a civic or outlaw anything. The Undercouncil also has several special resolutions:[NEWLINE][NEWLINE][TAB]Enlist the Nightwatch- all players to pay for the resolution gain a few Nightwatch units.[NEWLINE][TAB]Develop Secret Codes- every member that can pay 25 gold receives a free Great Sage.[NEWLINE][TAB]Fund Dissidents- Has a chance to create riots in non-Undercouncil cities.[NEWLINE][TAB]Gambling Ring- reduces the production cost of gambling houses in all your cities.[NEWLINE][TAB]Slave Trade- All Undercouncil members can buy and sell slaves.[NEWLINE][TAB]Smuggling Ring- Allows access to a new building in coastal cities.
 TXT_KEY_CONCEPT_UNIQUE_FEATURES	Unique Features
 TXT_KEY_CONCEPT_UNIQUE_FEATURES_PEDIA	[H1]Unique Features[\H1][PARAGRAPH:2]Unique Features are randomly generated when the map is created. There can only be one of each on each map and the chance that each will appear is based on the map size. The potential Unique Features are:[NEWLINE][NEWLINE][LINK=IMPROVEMENT_AIFON_ISLE]Maenalus[\LINK][NEWLINE][LINK=IMPROVEMENT_BRADELINES_WELL]Bradeline's Well[\LINK][NEWLINE][LINK=IMPROVEMENT_BROKEN_SEPULCHER]Broken Sepulcher[\LINK][NEWLINE][LINK=IMPROVEMENT_DRAGON_BONES]Dragon Bones[\LINK][NEWLINE][LINK=IMPROVEMENT_GUARDIAN]Guardian of Pristin Pass[\LINK][NEWLINE][LINK=IMPROVEMENT_LETUM_FRIGUS]Letum Frigus[\LINK][NEWLINE][LINK=IMPROVEMENT_MAELSTROM]Maelstrom[\LINK][NEWLINE][LINK=IMPROVEMENT_MIRROR_OF_HEAVEN]Mirror of Heaven[\LINK][NEWLINE][LINK=IMPROVEMENT_ODIOS_PRISON]Odio's Prison[\LINK][NEWLINE][LINK=IMPROVEMENT_POOL_OF_TEARS]Pool of Tears[\LINK][NEWLINE][LINK=IMPROVEMENT_PYRE_OF_THE_SERAPHIC]Pyre of the Seraphic[\LINK][NEWLINE][LINK=IMPROVEMENT_REMNANTS_OF_PATRIA]Remnants of Patria[\LINK][NEWLINE][LINK=IMPROVEMENT_SEVEN_PINES]Seven Pines[\LINK][NEWLINE][LINK=IMPROVEMENT_TOMB_OF_SUCELLUS]Tomb of Sucellus[\LINK][NEWLINE][LINK=IMPROVEMENT_YGGDRASIL]Yggdrasil[\LINK][PARAGRAPH:2]Kael's Notes: Unique Features were added to make each map more interesting. Plus some of the wonders we have had in the mod since the beginning (like Yggdrasil and the Tomb of Sucellus) never really made much sense as buildable wonders, better to be things the player would find.
 TXT_KEY_CONCEPT_UNITED_NATIONS	United Nations
@@ -7796,7 +7796,6 @@ TXT_KEY_FOREIGN_ADVISOR_NOT_CONNECTED	Not Connected to Trade Network
 TXT_KEY_FOREIGN_ADVISOR_NOT_FOR_TRADE	Won't Trade:
 TXT_KEY_FOREIGN_ADVISOR_NOT_FOR_TRADE_2	Won't Trade
 TXT_KEY_FOREIGN_ADVISOR_NO_GOLD_TRADING	Gold Trading Not Allowed
-TXT_KEY_FOREIGN_ADVISOR_NO_TECH_TRADING	Technology Trading Not Allowed
 TXT_KEY_FOREIGN_ADVISOR_NUM_GOLD	[ICON_GOLD]: %d1_Num
 TXT_KEY_FOREIGN_ADVISOR_RECEIVES	Receives
 TXT_KEY_FOREIGN_ADVISOR_RELATIONS	Relations
@@ -7914,10 +7913,6 @@ TXT_KEY_GAME_OPTION_NO_RELIGION_6	Remove Religion- The Council of Esus
 TXT_KEY_GAME_OPTION_NO_RELIGION_6_HELP	Removes the Council of Esus religion from the game
 TXT_KEY_GAME_OPTION_NO_SETTLERS	Challenge- No Settlers
 TXT_KEY_GAME_OPTION_NO_SETTLERS_HELP	No one can build settlers
-TXT_KEY_GAME_OPTION_NO_TECH_BROKERING	No Technology Brokering
-TXT_KEY_GAME_OPTION_NO_TECH_BROKERING_HELP	Players cannot trade technologies that they have not researched themselves
-TXT_KEY_GAME_OPTION_NO_TECH_TRADING	No Technology Trading
-TXT_KEY_GAME_OPTION_NO_TECH_TRADING_HELP	Technologies cannot be traded via diplomacy
 TXT_KEY_GAME_OPTION_NO_UNIQUE_IMPROVEMENTS	No Unique Features
 TXT_KEY_GAME_OPTION_NO_UNIQUE_IMPROVEMENTS_HELP	No Unique Features will be generated on the map
 TXT_KEY_GAME_OPTION_NO_VASSAL_STATES	No Vassal States
@@ -9740,7 +9735,6 @@ TXT_KEY_MISC_ENABLES_MAP_TRADING	[ICON_BULLET]Enables [LINK=CONCEPT_TRADE]Map Tr
 TXT_KEY_MISC_ENABLES_ON_TERRAIN	[ICON_BULLET]Enables %F1_Icon on %s2_TerrainName
 TXT_KEY_MISC_ENABLES_OPEN_BORDERS	[ICON_BULLET]Enables [LINK=CONCEPT_BORDERS]Open Borders[\LINK]
 TXT_KEY_MISC_ENABLES_PERM_ALLIANCES	[ICON_BULLET]Enables Permanent Alliances
-TXT_KEY_MISC_ENABLES_TECH_TRADING	[ICON_BULLET]Enables [LINK=CONCEPT_TRADE]Technology Trading[\LINK]
 TXT_KEY_MISC_ENABLES_VASSAL_STATES	[ICON_BULLET]Enables Vassal States
 TXT_KEY_MISC_ENEMY_DEFENSES_REDUCED_TO	Your %s1_UnitName has reduced the defenses of %s2_CityName to %d3_Num%%!
 TXT_KEY_MISC_ENEMY_TROOPS_SPOTTED	%s2_CivDesc have been spotted near %s1_CityName!
@@ -14125,7 +14119,7 @@ TXT_KEY_VOTESOURCE_FULL_MEMBER	Full Member
 TXT_KEY_VOTESOURCE_VOTING_MEMBER	Voting Member
 TXT_KEY_VOTE_ASSIGN_CITY	Return a city to their rightful owner.
 TXT_KEY_VOTE_DEFENSIVE_PACT	Sign a Defensive Pact
-TXT_KEY_VOTE_DEVELOP_SECRET_CODES	Develop Secret Codes: Members can only trade technologies with other members, every member receives a free Great Sage if they can pay 25 gold
+TXT_KEY_VOTE_DEVELOP_SECRET_CODES	Develop Secret Codes: every member receives a free Great Sage if they can pay 25 gold
 TXT_KEY_VOTE_EMANCIPATION	U.N. Resolution #743 (Global Civic - Emancipation)
 TXT_KEY_VOTE_ENLIST_THE_NIGHTWATCH	Enlist the Nightwatch: A Nightwatch unit is provided to every member who pays 25 gold
 TXT_KEY_VOTE_ENVIRONMENTALISM	U.N. Resolution #1190 (Global Civic - Environmentalism)
