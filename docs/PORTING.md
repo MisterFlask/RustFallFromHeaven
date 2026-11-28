@@ -444,7 +444,7 @@ flag.
   vassals become the way most governments grow large, and should be there when an empire does.
 - **Vassals are permanent** (the owner's decision, 2026-11-28; docs/EMPIRE.md section 7,
   docs/VASSALS.md): FFH2's vassal revolt (`CvTeam::canVassalRevolt`, `Team::vassal_power`,
-  `Team::master_power`, four defines; save format 69) is removed, and a deal holding a vassal
+  `Team::master_power`, four defines; save format 71) is removed, and a deal holding a vassal
   agreement or a surrender is cancelled by neither party (`deal_is_uncancelable_vassal_deal`;
   FFH2 let a vassal that asked cancel it after 10 turns). No war starts between a vassal and its
   master, a forced one included, and a lapsed resource in a vassal deal ends alone. The bond ends

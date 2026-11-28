@@ -46,10 +46,10 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Automation | under City States and Aristocracy the player's workers are automated, run by the AI as an AI player's are | decided | 6 |
 | Automation | if the AI uses those civics badly, that is fixed later | decided | 6 |
 | Automation | in a governed city Workers and Settlers are the player's orders, as soldiers are | decided | 6.1 |
-| Vassals | permanent, no break-away, no route to winning | leaning | 7 |
-| Vassals | a player may make a vassal of its own cities, against maintenance | leaning | 7 |
-| Vassals | at least three cities for a vassal made of own cities | leaning | 7 |
-| Vassals | vassal agreements and capitulation open at Code of Laws, not Feudalism | leaning | 7.2 |
+| Vassals | permanent, no break-away, no route to winning | built 2026-11-28 | 7 |
+| Vassals | a player may make a vassal of its own cities, against maintenance | built 2026-11-28 | 7 |
+| Vassals | at least three cities for a vassal made of own cities | built 2026-11-28 | 7 |
+| Vassals | vassal agreements and capitulation open at Code of Laws, not Feudalism | built 2026-11-28 | 7.2 |
 | Vassals | a separate team, or a member of the master's team | open | 7.5 |
 | Wars | a "war" is a war of conquest; a raid is a limited war of at most 2 squads, without war weariness | considered | 8 |
 | Captures | a captured city is taken, or held for a vassal of its old owner's civilization | considered | 9 |
@@ -212,7 +212,31 @@ priorities, and a specialist type and a military type per city.
 
 ## 7. Vassals
 
-### 7.1 As built
+**Built** on 2026-11-28: vassal agreements and capitulation open at Code of Laws, a vassal is
+permanent, and a player forms a vassal of its own cities. docs/VASSALS.md has the rules as built
+and docs/PORTING.md the changes. 7.1 to 7.3 below describe the rules before that and the plan;
+7.4 to 7.6 stay open.
+
+Its games (64 seeds, 300 turns, against the commit before): the AI formed 53 vassals of 159 of
+its own cities. All 53 were alive at turn 300 and held 217 cities; they had lost 25 cities, 17 to
+civilizations and 8 to barbarians. Cities captured between civilizations rise from 759 to 797
+once the hand-overs are left out. Eliminations rise from 114 to 148, none of them a formed
+vassal: they are among the civilizations born from cards, and the cause is not traced. Wars not
+joined as a cascade go from 1004 to 1046; wars joined as a cascade, which vassals and pacts
+cause, from 157 to 349. Turn time does not change measurably.
+
+What the build found:
+
+- A master that itself becomes a vassal frees its own vassals. Unchanged; it cuts against
+  "permanent" (section 12).
+- A formed vassal is the liberation player of its master's other cities on its landmass, so the
+  master can give it more cities there (7.4's proposal, on one landmass).
+- On a master team of several members, one member's death frees the vassal while the team lives.
+  Not fixed.
+- The land units in the chosen cities pass to the vassal with them; heroes and ships stay.
+- The cards gated on Feudalism (Oath of Fealty, Client Kingdom) still need Feudalism.
+
+### 7.1 As built before 2026-11-28
 
 - **Plain FFH2 vassals** since 2026-11-21 (docs/PORTING.md): a vassal joins its master's wars and
   the master its vassal's; it pays no tribute and owes no levy; techs are not shared.
@@ -512,6 +536,6 @@ reasonable with it (CLAUDE.md, "How AI changes are checked").
 1. Tech trading off (10): built 2026-11-28.
 2. Houses removed (11): built 2026-11-28.
 3. Workers return, automated under the governed civics (5, 6): reverses docs/WORKS.md.
-4. Permanent vassals and vassals of own cities (7).
+4. Permanent vassals and vassals of own cities (7): built 2026-11-28.
 5. The raid war (8): TODO.md's entry since 2026-11-21.
 6. Holding a captured city for a vassal (9): needs 4.

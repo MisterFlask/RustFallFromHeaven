@@ -19,7 +19,7 @@ plain vassals"). Marked **(default)**: a rule chosen for a gap, open to change w
 ## 2. Vassals are permanent
 
 - **No revolt.** FFH2's `CvTeam::canVassalRevolt` is gone, with the land the agreement was
-  signed at (`Team::vassal_power`, `Team::master_power`; save format 69) and its defines
+  signed at (`Team::vassal_power`, `Team::master_power`; save format 71) and its defines
   (`VASSAL_REVOLT_OWN_LOSSES_FACTOR`, `VASSAL_REVOLT_MASTER_LOSSES_FACTOR`,
   `FREE_VASSAL_LAND_PERCENT`, `FREE_VASSAL_POPULATION_PERCENT`).
 - **No cancelling.** A deal holding a vassal agreement (`TRADE_VASSAL`) or a surrender
