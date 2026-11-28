@@ -301,7 +301,8 @@
       "UNITCOMBAT_RECON": true
     }
   },
-  // ---- This game's House perks (docs/HOUSES.md, rule 9): never a leader's trait, never selectable ----
+  // ---- The perk traits (docs/ROLLED_PERKS.md): applied by nothing since Houses were removed
+  //      (2026-11-28); never a leader's trait, never selectable ----
   {
     "type": "TRAIT_PERK_HORSEMASTERS_1",
     "description": "TXT_KEY_TRAIT_PERK_HORSEMASTERS_1",

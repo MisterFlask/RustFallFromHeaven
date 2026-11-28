@@ -1,5 +1,5 @@
 //! This game's own info classes for governors (not FFH2's; docs/GOVERNORS.md):
-//! `city_roles.jsonc`, `governor_names.jsonc`.
+//! `city_roles.jsonc`.
 
 use super::InfoBase;
 use crate::define_idx;
@@ -9,8 +9,6 @@ use crate::registry::Rd;
 
 define_idx!(/// A governed city's role (`ROLE_*`).
 CityRoleType);
-define_idx!(/// A list of governor names (`GOVERNORNAMES_*`).
-GovernorNameType);
 
 /// What a governed city is run for (this game's `CityRoleInfo`).
 #[derive(Debug, Clone, Default)]
@@ -35,16 +33,4 @@ pub fn read_city_role(rd: &Rd) -> CityRoleInfo {
         defenders: rd.int("defenders"),
         key_buildings: rd.ref_list("key_buildings"),
     }
-}
-
-/// Governor names of a civilization, or the generic list (no `Civilization`).
-#[derive(Debug, Clone, Default)]
-pub struct GovernorNameInfo {
-    pub base: InfoBase,
-    pub civilization: Option<CivilizationType>,
-    pub names: Vec<String>,
-}
-
-pub fn read_governor_names(rd: &Rd) -> GovernorNameInfo {
-    GovernorNameInfo { base: InfoBase::read(rd), civilization: rd.rf("civilization"), names: rd.string_list("names") }
 }

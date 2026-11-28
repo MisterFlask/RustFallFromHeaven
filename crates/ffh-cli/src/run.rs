@@ -93,9 +93,6 @@ impl Controller for Timed {
     fn choose_loan_units(&self, g: &Game, p: PlayerId, terms: &ffh_core::crusade::loan::LoanTerms) -> Vec<UnitId> {
         self.time(|| self.inner.choose_loan_units(g, p, terms))
     }
-    fn choose_house_leader(&self, g: &Game, p: PlayerId, offer: &ffh_core::houses::HouseOffer) -> usize {
-        self.time(|| self.inner.choose_house_leader(g, p, offer))
-    }
     fn govern_cities(&self, g: &mut Game, p: PlayerId) {
         self.time(|| self.inner.govern_cities(g, p))
     }
@@ -330,9 +327,6 @@ impl Controller for CppCitizens {
     }
     fn choose_loan_units(&self, g: &Game, p: PlayerId, terms: &ffh_core::crusade::loan::LoanTerms) -> Vec<UnitId> {
         self.inner.choose_loan_units(g, p, terms)
-    }
-    fn choose_house_leader(&self, g: &Game, p: PlayerId, offer: &ffh_core::houses::HouseOffer) -> usize {
-        self.inner.choose_house_leader(g, p, offer)
     }
     fn choose_free_promotion(&self, g: &Game, p: PlayerId, u: UnitId, options: &[PromotionType]) -> Option<PromotionType> {
         self.inner.choose_free_promotion(g, p, u, options)
@@ -1138,9 +1132,6 @@ impl Controller for FreeRider {
     }
     fn choose_loan_units(&self, g: &Game, p: PlayerId, terms: &ffh_core::crusade::loan::LoanTerms) -> Vec<UnitId> {
         self.inner.choose_loan_units(g, p, terms)
-    }
-    fn choose_house_leader(&self, g: &Game, p: PlayerId, offer: &ffh_core::houses::HouseOffer) -> usize {
-        self.inner.choose_house_leader(g, p, offer)
     }
     fn govern_cities(&self, g: &mut Game, p: PlayerId) {
         self.inner.govern_cities(g, p)

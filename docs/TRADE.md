@@ -434,7 +434,7 @@ recipient lacks, 8 at the ordinary one); cargo-turns delivered 482, 362 of them 
 +50%. Caravans lost 131 in 27,000 caravan-turns (4.8 per 1000): barbarians and animals 56, at war
 52, hidden 16, no killer 7. Route-turns closed: no open borders 1,241, war 578, no path 246 (no
 longer "not revealed"). Civilizations with two or more cities and no route at turn 200: 21 (22);
-19 of them Houses, 9 born at turn 180 or later.
+19 of them Houses (vassal players then), 9 born at turn 180 or later.
 
 With the first build: routes a civilization by turn; caravans killed, by the killer's kind
 (civilization at war, hidden nationality, barbarians, animals) and where (own land, foreign,
@@ -472,8 +472,8 @@ All three are built (2026-11-21).
   is the number to lower if that is too much.
 - **Open borders.** Foreign routes need them, and between AIs they are rare: the item needs
   Cartography, a rule outside trade, left as it is. (Measured while Houses were vassal players that
-  could not sign them; Houses are now records over their owner's cities, docs/HOUSES.md, with no
-  borders or routes of their own: their cities trade as their owner's.)
+  could not sign them; those were removed on 2026-11-21, and the Houses that followed, with no
+  borders or routes of their own, on 2026-11-28.)
 - **Art.** The Caravan has no sprite of its own: the Settler's figure on land, the Galley's on
   water; the unit card's portrait is the land figure.
 - **Strategic resources as quantities** (docs/DECKS.md, "Stockpiles"): caravans would carry the

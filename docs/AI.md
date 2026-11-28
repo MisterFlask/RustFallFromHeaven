@@ -1876,8 +1876,8 @@ The rules let the item be traded once either team has a tech with `open_borders_
 Cartography); telemetry counts the offers that stopped there (`no_tech`). What ended open borders
 between AIs in 12 games: only war declarations (18 deals, `team_declare_war`). The routes closed for
 "no open borders" were routes whose destination changed hands: 34 of 35 closures went to a
-civilization born in the game (a House breaking away, under the Houses as vassal players since
-replaced: docs/HOUSES.md).
+civilization born in the game (a House breaking away, under the Houses as vassal players removed
+on 2026-11-21).
 
 **Values**: `trade_routes`, `coastal_trade_routes` and `trade_route_modifier` (buildings, civics,
 techs, votes) are valued at what one of our open routes pays now (their mean, 300 hundredths with
@@ -1986,17 +1986,9 @@ between seeds).
 
 ## Houses
 
-Being built (2026-11-21). This game's own system (docs/HOUSES.md); rule 14 there is the AI's
-part, a rules change, so reasonable and not measured (CLAUDE.md, "How AI changes are checked"):
-
-- **The pick**: of a House's candidates, the one with the highest `P + 30 × h`, where `h` is the
-  happiness its opinion now would give (the outsider's -3 included) and `P` is 60, or 0 where it
-  would be Furious now; a tie to the first.
-- **War**: choosing whom to attack, a target loses value for each of the AI's Houses the war would
-  make Furious, and less for each it would make Annoyed (a small term beside the alignment flavor
-  in `diplomacy.rs`).
-- **Governors**: it hands every city to a governor unless its government is Despotism or God
-  King, which is what the rules made it do before.
+Removed with the Houses on 2026-11-28 (docs/EMPIRE.md, section 11; git history of
+docs/HOUSES.md): the leader pick and the war term (`house_war_cost`) went with them. What the AI
+governs is in docs/GOVERNORS.md.
 
 ## Random events (`events.rs`)
 

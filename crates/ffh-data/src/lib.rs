@@ -78,10 +78,6 @@ macro_rules! game_data {
             /// Derived at load (docs/CARDS.md, "New data keys"): the promotions with a battle kit
             /// (`PromotionInfo::kit`), in id order.
             pub kit_promotions: Vec<PromotionType>,
-            /// Derived at load (docs/HOUSES.md, rule 9): the House perks of each tier
-            /// (`TraitInfo::house_perk_tier`, index 1 to 3; index 0 is empty), in table order.
-            /// Read through [`GameData::house_perks`].
-            pub house_perks_by_tier: [Vec<TraitType>; 4],
         }
 
         /// (data file, registry class) for every info table, in load order.
@@ -108,7 +104,7 @@ macro_rules! game_data {
                 )*
                 let defines = Defines::from_map(&define_map);
                 // (derived tables are filled by `GameData::derive`)
-                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), sentinel_repair_buildings: Vec::new(), bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), kit_promotions: Vec::new(), house_perks_by_tier: Default::default() }
+                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), sentinel_repair_buildings: Vec::new(), bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), kit_promotions: Vec::new() }
             }
 
             /// Everything loaded, one `(name, Debug text)` line per table entry, in a fixed order
@@ -132,7 +128,6 @@ macro_rules! game_data {
                 )*
                 out.push(("combat_mod_promotions".to_string(), format!("{:?}", self.combat_mod_promotions)));
                 out.push(("unlocking_buildings".to_string(), format!("{:?}", self.unlocking_buildings)));
-                out.push(("house_perks_by_tier".to_string(), format!("{:?}", self.house_perks_by_tier)));
                 out.push(("tech_research_bonuses".to_string(), format!("{:?}", self.tech_research_bonuses)));
                 out.push(("warnings".to_string(), format!("{:?}", self.warnings)));
                 out
@@ -213,7 +208,6 @@ game_data! {
     event_triggers: EventTriggerType => EventTriggerInfo, event::read_event_trigger;
     // ---- This game's own rules (not FFH2's) ----
     city_roles: CityRoleType => CityRoleInfo, governor::read_city_role;
-    governor_names: GovernorNameType => GovernorNameInfo, governor::read_governor_names;
     building_tiers: BuildingTierType => BuildingTierInfo, building::read_building_tier;
     research_paths: ResearchPathType => ResearchPathInfo, research_path::read_research_path;
     sea_names: SeaNameType => SeaNameInfo, sea::read_sea_names;
@@ -470,7 +464,7 @@ impl GameData {
             self.promotions.keys().filter(|&p| self.promotions[p].promotion_combat_mod > 0).collect();
         self.magic_promotions = self.promotions.keys().filter(|&p| self.promotions[p].magic.any()).collect();
         self.kit_promotions = self.promotions.keys().filter(|&p| self.promotions[p].kit.any()).collect();
-        self.derive_house_perks();
+        self.check_perk_traits();
         self.derive_engagements();
         self.tech_research_bonuses = IdxVec::from_elem(Vec::new(), self.techs.len());
         for i in self.improvements.keys() {
@@ -483,18 +477,10 @@ impl GameData {
         self.check_keyword_marks();
     }
 
-    /// The House perks of `tier` (1 to 3; docs/HOUSES.md, rule 9), in table order; empty for any
-    /// other tier.
-    pub fn house_perks(&self, tier: i32) -> &[TraitType] {
-        match tier {
-            1..=3 => &self.house_perks_by_tier[tier as usize],
-            _ => &[],
-        }
-    }
-
-    /// The House perks by tier, and warnings for a perk that could be taken for a leader's trait.
-    fn derive_house_perks(&mut self) {
-        let mut by_tier: [Vec<TraitType>; 4] = Default::default();
+    /// Warnings for a perk trait (docs/ROLLED_PERKS.md) with a bad tier or family, selectable,
+    /// or held by a leader or a civilization as its own trait: nothing applies a perk since
+    /// Houses were removed (2026-11-28), so none may reach a player.
+    fn check_perk_traits(&mut self) {
         for t in self.traits.keys() {
             let info = &self.traits[t];
             if info.house_perk_tier == 0 {
@@ -506,9 +492,8 @@ impl GameData {
                 continue;
             }
             if info.selectable || info.house_perk_family.is_empty() {
-                self.warnings.push(format!("{name}: a House perk is not selectable and has a house_perk_family"));
+                self.warnings.push(format!("{name}: a perk trait is not selectable and has a house_perk_family"));
             }
-            by_tier[info.house_perk_tier as usize].push(t);
         }
         let mut held: Vec<(&str, TraitType)> = Vec::new();
         for l in self.leader_heads.iter() {
@@ -519,11 +504,10 @@ impl GameData {
         }
         let bad: Vec<String> = held
             .into_iter()
-            .filter(|&(_, t)| self.traits[t].is_house_perk())
-            .map(|(who, t)| format!("{who}: the House perk {} as its own trait", self.traits[t].base.type_))
+            .filter(|&(_, t)| self.traits[t].is_perk())
+            .map(|(who, t)| format!("{who}: the perk trait {} as its own trait", self.traits[t].base.type_))
             .collect();
         self.warnings.extend(bad);
-        self.house_perks_by_tier = by_tier;
     }
 
     /// Warns about a `[KW=X]` mark in the text that names no keyword (docs/DATA.md, "Keywords").

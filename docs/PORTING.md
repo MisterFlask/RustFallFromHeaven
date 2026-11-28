@@ -400,7 +400,7 @@ flag.
 - **Governors** (docs/GOVERNORS.md; every game has them, the AI-only ones too; the rules of
   2026-11-10, the owner's design "Governors and army requisition" (its requisition removed
   2026-11-23), which replaced the first rules of 2026-10-29: four directly ruled cities, a bench, profiles, numeric traits, a swap penalty and
-  cooldown). Who runs cities (the owner's decision of 2026-11-21, docs/HOUSES.md rule 13): under
+  cooldown). Who runs cities (the owner's decision of 2026-11-21): under
   City States and Aristocracy (the civics' `governed`, which replaced `direct_rule`) every city is
   governed, the capital included, and adopting one hands every city over; under any other civic a
   city is run by hand until its owner hands it to a governor, and the owner takes it back at will,
@@ -417,30 +417,27 @@ flag.
   cities. Hand-run civics cost more with size: Despotism city-count maintenance +25% -> +40%; God
   King distance maintenance +10% -> +25% and city-count maintenance +30% (new). A governed city's
   cultural channel is its owner's (2026-10-30). Save format 30.
-- **Houses** (docs/HOUSES.md; the owner's design of 2026-11-21; being built): a civilization's
-  cities are grouped into Houses, up to four cities each, by their origin (the civilization of
-  their original owner) and their distance to the House's seat; the first House forms at three
-  home cities. A House is a record of its owner, not a player: its cities stay their owner's in
-  every respect. When a House forms its owner picks its leader among three free minor leaders of
-  the origin civilization (a foreign House also offers an outsider of the owner's own
-  civilization), each rolled with a religion, a sympathy for another civilization (weighed by the
-  culture around the forming cities) and a perk. The leader's opinion of its ruler (alignment,
-  religion, the sympathy's civilization at war or allied, the owner's wars against its alignment)
-  is happiness in the House's cities, from +2 Friendly to -4 Furious; a Furious House's perk is off.
-  A perk is a trait of tier 1, 2 or 3 by the turn the House forms, applying in the House's cities
-  (14 families: units' promotions and experience, maintenance, culture, research, gold,
-  production, wonders, rituals, great people). Every civilization but the barbarians, minor
-  civilizations and crusade Hosts has Houses, a vassal included. Why: they replace Houses as
-  vassal civilizations (grants, the Crown's limit of three cities, tribute, the levy, splits,
-  requests, ultimatums, break-aways, courting) and cultural channels, removed on 2026-11-21 (git
-  history of docs/PERSONS.md and docs/CULTURE.md): vassalage and governors had become
-  functionally mandatory, and Houses as players cost more than they gave (the owner).
+- **Houses removed** (the owner, 2026-11-28; docs/EMPIRE.md, section 11): from 2026-11-21 a
+  civilization's cities were grouped into Houses of up to four under a minor leader its owner
+  picked among three (a foreign House also offered an outsider of the owner's own civilization),
+  each with a religion, a sympathy for another civilization and a perk; the leader's opinion of the
+  ruler was happiness in the House's cities (+2 Friendly to -4 Furious, and -3 more under an
+  outsider), and a perk (a trait of tier 1 to 3) applied in them while the House was not Furious.
+  All of it is gone in every game: the records, the pick, the happiness, the outsider's -3, the
+  perks' application, the `HOUSE_*` defines, the AI's war term, the screens. Why, in the owner's
+  words: "I don't like how those play out in practice. Too fussy and low impact, or annoying if
+  high impact." The 42 perk traits (`TRAIT_PERK_*`) stay in the data, applied by nothing
+  (docs/ROLLED_PERKS.md), and the minor leaders stay for colonies and breakaway factions; the
+  Houses' names list (`governor_names.jsonc`) went with them. Save format 70. (The Houses of
+  2026-11-21 had replaced Houses as vassal civilizations: grants, the Crown's limit of three
+  cities, tribute, the levy, splits, requests, ultimatums, break-aways, courting; and cultural
+  channels, both removed on 2026-11-21: git history of docs/PERSONS.md and docs/CULTURE.md.
+  Their history: git history of docs/HOUSES.md.)
 - **Culture** is the engine's own rules (FFH2's, with the changes listed here): borders, culture
   levels, foreign-culture anger, revolt and flip, the culture victory. There are no cultural
   channels: Court, Guard and Spread Religion were removed on 2026-11-21 (save format 62), Foment
   Revolt and the per-city channels on 2026-11-20, the cultural queue of timed actions on
-  2026-10-30. A House leader's sympathy is rolled from the culture around its cities when it forms
-  (docs/HOUSES.md, rule 6; being built), so a rival's culture there draws a House toward it.
+  2026-10-30.
 - **Vassals are plain vassals**, FFH2's (2026-11-21): no House, tribute, levy or record. FFH2's
   vassal revolt frees a vassal (`team_can_vassal_revolt`), vassal deals are cancelled as in FFH2
   (`deal_is_uncancelable_vassal_deal`), techs are not shared between master and vassal, the

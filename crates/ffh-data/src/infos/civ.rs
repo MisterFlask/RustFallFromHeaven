@@ -62,42 +62,43 @@ pub struct TraitInfo {
     /// units at this many gold per hammer left, whatever its civics (`unit_rush_gold`, also a
     /// civic's: Gold Standard; 0: no).
     pub unit_rush_gold: i32,
-    // ---- This game's House perks (docs/HOUSES.md, rule 9); read only for a perk ----
-    /// 1 to 3 for a House perk (`TRAIT_PERK_<FAMILY>_<tier>`), 0 for an ordinary trait. A perk
+    // ---- The perk traits (docs/ROLLED_PERKS.md): kept in the data, applied by nothing since
+    // Houses were removed (2026-11-28); read only for a perk ----
+    /// 1 to 3 for a perk trait (`TRAIT_PERK_<FAMILY>_<tier>`), 0 for an ordinary trait. A perk
     /// is never a leader's own trait and never selectable.
     pub house_perk_tier: i32,
     /// The perk's family (`"HORSEMASTERS"`); empty for an ordinary trait.
     pub house_perk_family: String,
-    /// The perk is rolled only for a House one of whose forming cities is coastal.
+    /// The perk needs a coastal city.
     pub house_requires_coastal: bool,
-    /// Percent, by yield, in the House's cities.
+    /// Percent, by yield, in a city.
     pub house_yield_modifier: [i32; YieldType::NUM],
-    /// Percent, by commerce, in the House's cities.
+    /// Percent, by commerce, in a city.
     pub house_commerce_modifier: [i32; CommerceType::NUM],
-    /// Percent of a House city's great people rate.
+    /// Percent of a city's great people rate.
     pub house_great_people_rate_modifier: i32,
-    /// Percent of a House city's distance maintenance (-100 removes it).
+    /// Percent of a city's distance maintenance (-100 removes it).
     pub house_distance_maintenance_modifier: i32,
-    /// Percent of a House city's city-count maintenance (-100 removes it).
+    /// Percent of a city's city-count maintenance (-100 removes it).
     pub house_num_cities_maintenance_modifier: i32,
-    /// Experience for every unit trained in a House city that takes experience.
+    /// Experience for every unit trained in a city that takes experience.
     pub house_free_experience: i32,
-    /// Experience for a unit of that combat trained in a House city.
+    /// Experience for a unit of that combat trained in a city.
     pub house_unit_combat_free_experience: IdxVec<UnitCombatType, i32>,
-    /// The promotions, in order, a unit of that combat trained in a House city is given (as a
+    /// The promotions, in order, a unit of that combat trained in a city is given (as a
     /// building's free promotions are).
     pub house_unit_combat_free_promotions: IdxVec<UnitCombatType, Vec<PromotionType>>,
-    /// Percent of the production of a unit of that combat in a House city.
+    /// Percent of the production of a unit of that combat in a city.
     pub house_unit_combat_production_modifier: IdxVec<UnitCombatType, i32>,
-    /// Percent of the production of world and national wonders in a House city.
+    /// Percent of the production of world and national wonders in a city.
     pub house_wonder_production_modifier: i32,
-    /// Percent of the production of rituals (projects) in a House city.
+    /// Percent of the production of rituals (projects) in a city.
     pub house_ritual_production_modifier: i32,
 }
 
 impl TraitInfo {
-    /// A House perk (docs/HOUSES.md, rule 9), not an ordinary trait.
-    pub fn is_house_perk(&self) -> bool {
+    /// A perk trait (docs/ROLLED_PERKS.md), not an ordinary trait.
+    pub fn is_perk(&self) -> bool {
         self.house_perk_tier > 0
     }
 }

@@ -18,7 +18,6 @@ import { stackWear, drawWearPip, drawHarbourMark } from "../sea.js";
 import { outpostTag } from "../lanes.js";
 import { drawMarksR3d } from "../marks.js";
 import { starHit } from "../plates.js";
-import { drawPlateShield, shieldHit, SHIELD } from "../houses_lines.js";
 
 const FONT = "system-ui, 'DejaVu Sans', 'Segoe UI', sans-serif";
 
@@ -129,7 +128,7 @@ function drawHudParts(r3d, cam) {
   r3d.plateHits = plateHits;
   for (const c of r3d.cities ?? []) {
     // The view's entry as it is now: the dressing keeps the entry its plot was dressed with, and
-    // what the plate shows (the House's shield and its state's mark, a siege) changes without a
+    // what the plate shows (a siege) changes without a
     // redress of the plot.
     const city = S.cities.get(c.city.id) ?? c.city;
     // The city screen's own city is named by its title; its plate would cover its plot's yields.
@@ -199,14 +198,6 @@ function drawHudParts(r3d, cam) {
     const ring = plateRing(city);
     // (The dashed ring stands off the plate, clear of the owner's border.)
     const off = ring ? (ring.dash.length ? 4 : 2) : 0;
-    // This game's Houses (docs/HOUSES.md, rule 15): an own city's House shield at the plate's
-    // right end, in the House's colour (houses_lines.js), clear of the ring.
-    if (city.house) {
-      const sh = h * 1.1;
-      const sx = x + w + 2 + off + (sh * SHIELD.w) / SHIELD.h / 2;
-      drawPlateShield(g, city, sx, p.y, sh);
-      plateHits.push(shieldHit(city, sx, p.y, sh));
-    }
     if (ring) {
       g.lineWidth = ring.dash.length ? 3 : 2.5;
       g.strokeStyle = ring.colour;

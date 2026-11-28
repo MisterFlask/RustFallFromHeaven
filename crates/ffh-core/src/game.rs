@@ -79,8 +79,6 @@ pub struct Game {
     pub armies: Slab<ArmyId, crate::army::Army>,
     /// This game's squads (docs/ENGAGEMENTS.md, "Squads"; `army/squad.rs`).
     pub squads: Slab<SquadId, crate::army::Squad>,
-    /// This game's Houses (docs/HOUSES.md; `houses/`). Owner lists: `Player::houses`.
-    pub houses: Slab<HouseId, crate::houses::House>,
     /// This game's trade routes (docs/TRADE.md; `trade.rs`).
     pub routes: Slab<RouteId, crate::trade::Route>,
     /// Engagement combat's battle reports, oldest first: those of the current and the previous
@@ -382,7 +380,6 @@ impl Game {
             armies: Slab::new(),
             squads: Slab::new(),
             routes: Slab::new(),
-            houses: Slab::new(),
             battle_reports: Vec::new(),
             battle_report_next: 0,
             map_rand: Rng::new(0),

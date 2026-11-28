@@ -66,9 +66,6 @@ line when it is merged.
 - **A captured city held for a vassal** of its old owner's civilization, formed when the war ends,
   its buildings kept (section 9). Considered; the choice is made at once at capture (decided). Leaning: any number of cities, and the player
   chooses for each later capture. Needs the permanent vassals.
-- **Houses removed** (section 11). Leaning ("thinking we remove houses": too fussy at low impact,
-  annoying at high); confirm with the owner before building. What becomes of their perks: the
-  next entry.
 
 ## Timed offers: reconcile with the Houses' perks
 
@@ -79,8 +76,9 @@ The timed offers are the first design of docs/ROLLED_PERKS.md ("The system"): on
 and 300 every player is offered three bundles and picks one; the pick's perk becomes a trait of
 the player's own leader; a hidden adjustment (techs, units, buildings) makes an offer the player
 would have to pivot for as attractive as one it is set up for. Not built. On 2026-11-21 perks were
-delivered through Houses instead (docs/HOUSES.md, rule 9): 42 traits in 14 families
-(`TRAIT_PERK_*`), each applying in one House's cities.
+delivered through Houses instead: 42 traits in 14 families (`TRAIT_PERK_*`), each applying in one
+House's cities. Houses were removed on 2026-11-28 (docs/EMPIRE.md, section 11); the traits stay
+in the data and nothing applies them.
 
 To reconcile:
 
@@ -88,8 +86,7 @@ To reconcile:
 - What their perks are: the Houses' 42 traits (written to apply in one House's cities; whether
   their numbers suit a whole empire is not checked), or a list of their own (docs/ROLLED_PERKS.md,
   "Candidate perks").
-- What happens to the Houses' perk traits if Houses are removed first (docs/EMPIRE.md,
-  section 11): deleted with them, or left in the data for this.
+- If the timed offers are not built: the 42 traits are deleted from the data.
 - docs/ROLLED_PERKS.md calls itself "superseded in its delivery"; its status line and its open
   questions are brought up to date with the answer.
 

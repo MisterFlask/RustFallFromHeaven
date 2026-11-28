@@ -56,7 +56,7 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Captures | the choice is made at once at capture | decided | 9.2 |
 | Captures | any number of cities may form such a vassal; for later captures the player chooses | leaning | 9 |
 | Tech trading | off in every game | built 2026-11-28 | 10 |
-| Houses | Houses are removed | leaning | 11 |
+| Houses | Houses are removed | built 2026-11-28 | 11 |
 
 ## 4. Two ways to grow
 
@@ -225,7 +225,7 @@ priorities, and a specialist type and a military type per city.
   a landmass other than its capital's where it holds at least two, one colony a landmass; no
   technology is needed. The colony is the owner's own civilization under a minor leader where one
   is free (`preferred_faction_leaders`: a minor leader flagged for it that leads no player, past
-  or present, and no House), else a civilization not in the game. With no leader free there is no
+  or present), else a civilization not in the game. With no leader free there is no
   colony. It takes a new player slot.
 - **When.** A capitulation or a vassal agreement needs Feudalism for the master (`vassal_trading`;
   cost 1400, after Code of Laws and Trade; Cartography costs 200, Code of Laws 320). The game
@@ -290,8 +290,8 @@ not read); the No Vassal States option.
   with vassals reaches supremacy sooner. With no revolt a bloc never fractures, and a rival's
   vassal is taken only by conquering it.
 - **More players.** Each vassal a player creates is a player for the rest of the game: the cost
-  that docs/HOUSES.md names. Their number is bounded by the free leaders (7.1). A House's leader
-  counts as taken, so Houses hold leaders that vassals need: removing Houses (11) frees them.
+  that the Houses' doc named. Their number is bounded by the free leaders (7.1). A House's leader
+  counted as taken; the Houses' removal (11) freed those leaders.
   **Proposed:** a later release may go to a vassal the player already has, which grows one vassal
   where another would be added. As built the trade rule allows that only for a colony on the
   city's own landmass (7.1).
@@ -413,8 +413,8 @@ two ways to grow.
 - **During the war** a held city is occupied: the player garrisons it and it makes nothing.
 - **Culture goes with the city.** The unhappiness and the flips come from the old owner's culture
   in the city and on its plots, so the vassal has to take that culture over.
-- **A ruler.** A free minor leader of the old owner's civilization (the leaders the Houses' picks
-  draw from today: docs/HOUSES.md, rule 5).
+- **A ruler.** A free minor leader of the old owner's civilization (the leaders a colony's ruler
+  is drawn from: 7.1).
 - **Two routes to a vassal from a war**: capitulation (the whole civilization, under its own
   leader, by the AI's rule) and the handover (the cities taken, under a new ruler).
 
@@ -446,10 +446,17 @@ civilizations the player knows already hold (`TECH_COST_TOTAL_KNOWN_TEAM_MODIFIE
 
 ## 11. Houses
 
-**Leaning.** The owner, 2026-11-28: "thinking we remove houses. I don't like how those play out in
-practice. Too fussy and low impact, or annoying if high impact."
+**Built** on 2026-11-28 (docs/PORTING.md; `docs/HOUSES.md` is deleted, its history is in git).
+The owner: "thinking we remove houses. I don't like how those play out in practice. Too fussy and
+low impact, or annoying if high impact."
 
-As built (docs/HOUSES.md, 2026-11-21): a civilization's cities are grouped into Houses of up to
+Its games (64 seeds, 300 turns, against the commit before): at turn 200 a civilization has 6.3
+cities and 34.9 population against 6.6 and 37.5; by turn 300 the two are level (5.3 and 32.7
+against 5.3 and 33.0). Wars declared fall from 1113 to 1044, cities captured from civilizations
+from 896 to 872, eliminations from 135 to 127. *Note:* the lower population at turn 200 suggests
+the Houses gave more happiness than they took; not verified.
+
+What they were (2026-11-21 to 2026-11-28): a civilization's cities were grouped into Houses of up to
 four, each under a minor leader its owner picks among three candidates. The leader's opinion of
 the ruler (from alignment, state religion, a sympathy for another civilization and the ruler's
 wars) is happiness in the House's cities, from +2 to -4; a leader of the owner's own civilization
@@ -458,8 +465,8 @@ A House never leaves, revolts, pays or withholds.
 
 What goes with them:
 
-- **The perks** (**open**). 42 traits in 14 families (`TRAIT_PERK_*`, docs/ROLLED_PERKS.md) arrive
-  only with Houses. The first design of that brief was the timed offers: a pick offered to the
+- **The perks** (**open**). 42 traits in 14 families (`TRAIT_PERK_*`, docs/ROLLED_PERKS.md) arrived
+  only with Houses; they stay in the data and nothing applies them. The first design of that brief was the timed offers: a pick offered to the
   player's own leader on turns 100, 200 and 300, to reopen a strategy fixed by then; never built.
   The owner, 2026-11-28: "I still quite like the timed offers system. It's a different thing from
   perks, though." Whether the two are reconciled, and what becomes of the 42 traits, is TODO.md's
@@ -472,9 +479,7 @@ What goes with them:
 *Note:* the removal fits the test of section 1. After the one pick, a House asks for attention
 (its opinion) and offers no decision. By the same test a vassal gets no opinion to tend (7.6).
 
-Scope: about 4,000 lines in the Houses' own modules and tests (`crates/ffh-core/src/houses/`,
-`crates/ffh-ai/src/houses.rs`, `crates/ffh-play/src/view/houses.rs`, `assets/app/houses*.js`),
-reads in some 30 other source files, and a save format bump.
+Kept: the minor leaders; the perk traits in the data; Cataclysm's own Houses, a separate ruleset.
 
 ## 12. Open points for the owner
 
@@ -488,7 +493,7 @@ reads in some 30 other source files, and a save format bump.
 6. The raid war: adopt 8.3, and its edges (8.4); the victim's escalation cost.
 7. Holding a city for a vassal: adopt 9.2, and its edges (9.3); a vassal of another civilization.
 8. The research discount for technologies known civilizations hold (10).
-9. Houses (11): removed? What becomes of their perks is TODO.md's entry on the timed offers.
+9. What becomes of the Houses' perk traits (11): TODO.md's entry on the timed offers.
 10. Permanent vassals (7.3): may a master release one? What becomes of a master's vassals when the
     master itself becomes a vassal?
 11. The No Vassal States option (7.1): kept, or removed?
@@ -505,8 +510,7 @@ FFH2"), with a save format bump where state changes, and with an AI that does so
 reasonable with it (CLAUDE.md, "How AI changes are checked").
 
 1. Tech trading off (10): built 2026-11-28.
-2. Houses removed (11), once confirmed: independent of the rest, and it shrinks what the later
-   parts have to fit.
+2. Houses removed (11): built 2026-11-28.
 3. Workers return, automated under the governed civics (5, 6): reverses docs/WORKS.md.
 4. Permanent vassals and vassals of own cities (7).
 5. The raid war (8): TODO.md's entry since 2026-11-21.

@@ -165,7 +165,7 @@ html.iso.hd2d .tip-unique {
   background: linear-gradient(90deg, var(--hd-line), rgba(230, 191, 104, 0)) no-repeat top / 100% 1px,
     linear-gradient(90deg, var(--hd-line), rgba(230, 191, 104, 0)) no-repeat bottom / 100% 1px;
 }
-html.iso.hd2d .tip-sep, html.iso.hd2d .tip-combat { background: linear-gradient(90deg, var(--hd-line), rgba(230, 191, 104, 0)) no-repeat top / 100% 1px; }
+html.iso.hd2d .tip-combat { background: linear-gradient(90deg, var(--hd-line), rgba(230, 191, 104, 0)) no-repeat top / 100% 1px; }
 
 /* --- dialogs: the title over a double gold rule with a diamond, a round gilt close button -- */
 

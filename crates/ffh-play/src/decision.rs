@@ -47,9 +47,6 @@ pub enum DecisionKind {
     FreeBonus { city: CityId },
     /// Two random results from the exploration's rolled tier.
     LairOutcome { unit: UnitId },
-    /// Not in C++ (docs/HOUSES.md, rule 5): the leader of a House forming at `city` (its seat);
-    /// the options are the candidates' cards, in the offer's order.
-    HouseLeader { city: CityId },
 }
 
 impl DecisionKind {
@@ -66,7 +63,6 @@ impl DecisionKind {
             DecisionKind::FreePromotion { .. } => "free_promotion",
             DecisionKind::FreeBonus { .. } => "free_bonus",
             DecisionKind::LairOutcome { .. } => "lair_outcome",
-            DecisionKind::HouseLeader { .. } => "house_leader",
         }
     }
 }
@@ -101,7 +97,7 @@ pub struct DecisionContext {
 }
 
 /// A blocking question (design §3).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Decision {
     /// Session-local id (answers name it; not stable across save/load).
     pub id: u32,
@@ -116,13 +112,7 @@ pub struct Decision {
     /// The keywords the decision names, whose reminder text the client shows as chips beside it
     /// (docs/PLAY_DESIGN.md, "Keywords and reminder text"; empty for most).
     pub keywords: Vec<KeywordType>,
-    /// What a designed dialog draws, structured (null for most): a House's pick
-    /// (`view::houses::offer_json`). The options stay the plain answer for every client.
-    pub offer: Json,
 }
-
-// (The offer holds no float: integers, strings and lists only.)
-impl Eq for Decision {}
 
 impl Decision {
     /// Is `i` an enabled option?
@@ -156,7 +146,7 @@ impl Decision {
 
     pub fn to_json(&self) -> Json {
         let c = &self.context;
-        let mut j = crate::jobj! {
+        crate::jobj! {
             "id" => self.id,
             "player" => self.player,
             "kind" => self.kind.name(),
@@ -173,12 +163,7 @@ impl Decision {
                 "unit" => c.unit,
                 "other_player" => c.other_player,
             },
-        };
-        // A designed dialog's structured contents (a House's pick), only where there are some.
-        if self.offer != Json::Null {
-            j.set("offer", self.offer.clone());
         }
-        j
     }
 }
 
@@ -210,7 +195,6 @@ pub fn free_tech(g: &Game, p: PlayerId, techs: &[TechType], advisor: Option<Tech
         advisor: advisor.and_then(|a| techs.iter().position(|&t| t == a)),
         context: DecisionContext::default(),
         keywords: Vec::new(),
-        offer: Json::Null,
     }
 }
 
@@ -264,7 +248,6 @@ pub fn keep_city(g: &Game, p: PlayerId, c: CityId, can_raze: bool, gift_to: Opti
         options,
         context: city_context(g, c, city.previous_owner),
         keywords: Vec::new(),
-        offer: Json::Null,
     }
 }
 
@@ -312,7 +295,6 @@ pub fn disband_city(g: &Game, p: PlayerId, c: CityId, advisor_disbands: bool) ->
         advisor: Some(advisor_disbands as usize),
         context: city_context(g, c, city.previous_owner),
         keywords: Vec::new(),
-        offer: Json::Null,
     }
 }
 
@@ -339,7 +321,6 @@ pub fn take_control(g: &Game, p: PlayerId, new: PlayerId, advisor_takes: bool) -
         advisor: Some(if advisor_takes { 0 } else { 1 }),
         context: DecisionContext { other_player: Some(new), ..Default::default() },
         keywords: Vec::new(),
-        offer: Json::Null,
     }
 }
 
@@ -356,7 +337,6 @@ pub fn offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData], we_
         advisor: Some(if advisor_accepts { 0 } else { 1 }),
         context: DecisionContext { other_player: Some(from), ..Default::default() },
         keywords: Vec::new(),
-        offer: Json::Null,
     }
 }
 
@@ -386,7 +366,6 @@ pub fn draft(g: &Game, p: PlayerId, crusade: u32, budget: i32, offered: &[(CityI
         options,
         context: DecisionContext::default(),
         keywords: Vec::new(),
-        offer: Json::Null,
     }
 }
 
@@ -421,7 +400,6 @@ pub fn loan(g: &Game, p: PlayerId, proposal: &ffh_core::crusade::loan::LoanPropo
         advisor: Some(if advisor_accepts { 0 } else { 1 }),
         context: DecisionContext { other_player: Some(proposal.from), ..Default::default() },
         keywords: Vec::new(),
-        offer: Json::Null,
     }
 }
 
@@ -447,7 +425,6 @@ pub fn free_promotion(g: &Game, p: PlayerId, u: UnitId, options: &[PromotionType
         advisor: advisor.and_then(|a| options.iter().position(|&x| x == a)),
         context: DecisionContext { plot: Some((unit.x, unit.y)), city: None, unit: Some(u), other_player: None },
         keywords: Vec::new(),
-        offer: Json::Null,
     }
 }
 
@@ -472,7 +449,6 @@ pub fn free_bonus(g: &Game, p: PlayerId, c: CityId, b: BuildingType, options: &[
         advisor: advisor.and_then(|a| options.iter().position(|&x| x == a)),
         context: city_context(g, c, None),
         keywords: Vec::new(),
-        offer: Json::Null,
     }
 }
 
@@ -517,7 +493,6 @@ pub fn lair_outcome(g: &Game, p: PlayerId, u: UnitId, tier: ffh_core::ffh::lairs
         advisor: Some(advisor).filter(|&i| i < options.len()),
         context: DecisionContext { plot: Some((unit.x, unit.y)), city: None, unit: Some(u), other_player: None },
         keywords: Vec::new(),
-        offer: Json::Null,
     }
 }
 
@@ -1036,37 +1011,3 @@ pub fn pending(g: &Game, p: PlayerId, events: &[TriggeredId]) -> Pending {
     }
 }
 
-/// A House forming (docs/HOUSES.md, rule 5): one option per candidate, its card's lines as the
-/// help (bare, `[NEWLINE]`-separated), the perk's effects as the tip; the head names the cities
-/// and the culture there.
-pub fn house_leader(g: &Game, p: PlayerId, offer: &ffh_core::houses::HouseOffer, advisor: usize) -> Decision {
-    let seat = offer.cities[0];
-    let options = offer
-        .cards
-        .iter()
-        .map(|card| {
-            let label = match &card.epithet {
-                Some(e) => format!("{}, {e}", card.name),
-                None => card.name.clone(),
-            };
-            let mut o = DecisionOption::new(g.d.type_name(card.candidate.leader).to_string(), label);
-            o.help = card.lines.join("[NEWLINE]");
-            o.tip = card.perk_lines.join("[NEWLINE]");
-            o
-        })
-        .collect();
-    let advisor = Some(advisor).filter(|&i| i < offer.cards.len());
-    Decision {
-        id: 0,
-        player: p,
-        kind: DecisionKind::HouseLeader { city: seat },
-        title: format!("House {} forms", offer.name),
-        text: offer.head(g).join("[NEWLINE]"),
-        options,
-        advisor,
-        context: city_context(g, seat, None),
-        keywords: crate::view::houses::keywords(g.d),
-        // The cards as the pick dialog draws them (docs/HOUSES.md, rule 15).
-        offer: crate::view::houses::offer_json(g, offer, advisor),
-    }
-}

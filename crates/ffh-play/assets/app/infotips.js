@@ -8,7 +8,6 @@ import { h } from "./dom.js";
 import { render as markup } from "./markup.js";
 import { S, info, dname } from "./state.js";
 import { remindersNode } from "./keywords.js";
-import { calcTip } from "./calc.js";
 
 /** The Unit Card of a unit type (unit_card.js `unitTypeCard`, which registers itself here when it
  *  loads: importing it would pull the art modules into every module that shows a tooltip, the
@@ -101,9 +100,6 @@ export function moodTip(c, happy, icon, notes = []) {
   return [
     h("div.tip-title", happy ? "Mood" : "Health"),
     partsList(groups) ?? h("div.dim", "Nothing either way."),
-    // This game's Houses (docs/HOUSES.md, rule 8): how the city's House's lines are worked out.
-    // Ruled off from the parts list above it (style.css `.tip-sep`).
-    happy && c.happiness?.house?.calc?.length ? h("div.tip-sep", calcTip(c.happiness.house.calc)) : null,
     h("div.tip-hint", roomText(c, happy)),
     notes.filter(Boolean).map((n) => h("div.tip-hint", n)),
   ];

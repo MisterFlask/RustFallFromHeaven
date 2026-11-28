@@ -199,7 +199,7 @@ export function unitCard(u, { chips = [], hint = null, figure = null } = {}) {
 }
 
 /** The card of unit type `i` (every unit type's tooltip: infotips.js `infoTip`): `title` in place
- *  of its name, `extra` nodes after its chips (the build list's House lines), `hint` what a click
+ *  of its name, `extra` nodes after its chips (a city's numbers), `hint` what a click
  *  does, `effects` the markup shown when the data has no `sections` (an older server). Returns
  *  `[card, reminder boxes]`; null for an unknown type. */
 export function unitTypeCard(i, { hint = null, extra = null, title = null, effects = "" } = {}) {

@@ -254,6 +254,9 @@ export function renderTop() {
   }
   // The menu's buttons in this game's mode (relabelled or hidden in Cataclysm, back otherwise).
   applyMenuMode(isCataclysm());
+  // Cataclysm's Houses (docs/CATACLYSM.md) have a menu button; a classic game has no Houses.
+  const housesBtn = document.getElementById("btn-houses");
+  if (housesBtn) housesBtn.hidden = !isCataclysm();
   if (isCataclysm()) {
     document.getElementById("btn-crusades")?.classList.remove("attention");
     const worldAct = document.getElementById("world-actions");
