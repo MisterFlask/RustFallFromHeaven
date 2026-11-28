@@ -82,7 +82,7 @@ html.iso.hd2d body > :not(#battle) {
   --iso-bar-w: 2px;
   --iso-inset: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23e6bf68' stroke-width='1' stroke-opacity='0.28'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='%230a0502' stroke-width='1' stroke-opacity='0.8'/></svg>") 8 / 8px / 0 stretch;
   --iso-inset-w: 2px;
-  --iso-grain: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='160'><filter id='w' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.008 0.09' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.98  0 0 0 0 0.78  0 0 0 0 0.5  0.4 0 0 0 -0.22'/></filter><filter id='d' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.004 0.06' numOctaves='3' seed='23' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.05  0 0 0 0 0.02  0 0 0 0 0  -0.9 0 0 0 0.45'/></filter><rect width='320' height='160' filter='url(%23w)'/><rect width='320' height='160' filter='url(%23d)'/></svg>");
+  --iso-grain: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='160'><filter id='w' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.008 0.09' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.98  0 0 0 0 0.78  0 0 0 0 0.5  0.4 0 0 0 -0.22'/></filter><filter id='d' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.004 0.06' numOctaves='3' seed='23' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.05  0 0 0 0 0.02  0 0 0 0 0  -0.75 0 0 0 0.34'/></filter><rect width='320' height='160' filter='url(%23w)'/><rect width='320' height='160' filter='url(%23d)'/></svg>");
   --iso-grain-size: 320px 160px;
 }
 
@@ -435,6 +435,13 @@ html.iso.hd2d :is(button.cperson, button.slot) { box-shadow: none; }
   html.iso.hd2d #iso-city,
   html.iso.hd2d #iso-corner,
   html.iso.hd2d #iso-rail { zoom: 0.8; }
+  /* A tooltip stands beside those panels: its lettering near theirs (20px at 0.8), not a quarter
+     larger. */
+  html.iso.hd2d .tooltip, html.iso.hd2d .tooltip :is(.tip-effects, .tip-strategy, .tip-hint, .odds, .mods) { font-size: 17px; line-height: 21px; }
+  html.iso.hd2d .tooltip { max-width: 400px; }
+  /* The card's numbers: the serif runs wider than the sans this column was measured for, and the
+     battle line broke in three. */
+  html.iso.hd2d .iso-card-mid { width: 312px; }
   /* At 0.8 the card's width runs up to the minimap's column (its lengths are scaled too). */
   html.iso.hd2d #side { max-width: calc(125vw - 2.5 * var(--iso-gap) - 352px); }
   html.iso.hd2d .iso-strip { max-width: calc(125vw - 2.5 * var(--iso-gap) - 352px); }

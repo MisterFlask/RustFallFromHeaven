@@ -607,7 +607,7 @@ vec3 cloudColour(vec2 m, vec4 bw) {
   float b = bw.x;
   float puff = smoothstep(0.4, 0.6, b);
   float sh = (b - bw.w * 0.16 - bl) * 3.0;
-  vec3 c = mix(uCloudLo, uCloudMid, smoothstep(0.3, 0.52, b));
+  vec3 c = mix(mix(uCloudLo, uCloudMid, 0.3), uCloudMid, smoothstep(0.3, 0.52, b));
   c = mix(c, uCloudHi, clamp(puff * 0.4 + clamp(sh, 0.0, 1.0) * 0.6, 0.0, 1.0));
   return mix(c, uCloudLo, clamp(-sh, 0.0, 1.0) * 0.4 * (1.0 - puff * 0.5));
 }
