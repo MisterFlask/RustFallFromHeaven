@@ -1,8 +1,8 @@
 # Empire growth: delegation, vassals and the kinds of war
 
-This game's own rules, not FFH2's. **A design, not built.** It records the owner's discussion of
-2026-11-28: what was decided and how firmly, what each decision changes in the rules as they
-stand, and what is open. TODO.md has one entry per part that can be built on its own. When a part
+This game's own rules, not FFH2's. **A design, built in parts** (the summary's Status column
+says which). It records the owner's discussion of 2026-11-28: what was decided and how firmly,
+what each decision changes in the rules as they stand, and what is open. TODO.md has one entry per part that can be built on its own. When a part
 is built, its area doc describes it and its section here shrinks to a pointer.
 
 Every statement about the rules "as built" was read on master at `143dd541` (2026-11-28), in the
@@ -55,7 +55,7 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Captures | a captured city is taken, or held for a vassal of its old owner's civilization | considered | 9 |
 | Captures | the choice is made at once at capture | decided | 9.2 |
 | Captures | any number of cities may form such a vassal; for later captures the player chooses | leaning | 9 |
-| Tech trading | off in every game | decided | 10 |
+| Tech trading | off in every game | built 2026-11-28 | 10 |
 | Houses | Houses are removed | leaning | 11 |
 
 ## 4. Two ways to grow
@@ -429,22 +429,20 @@ Not specified: what becomes of held cities when the war does not end.
 
 ## 10. Tech trading
 
-**Decided:** tech trading is off in every game. The owner: it "pushes toward everyone being able
-to do the same kinds of stuff". Other outlets for cooperative diplomacy are a later discussion.
+**Built** on 2026-11-28 (docs/PORTING.md, "Changes from FFH2": technology is in no deal). The
+owner's decision: tech trading is off in every game; it "pushes toward everyone being able to do
+the same kinds of stuff". Other outlets for cooperative diplomacy are a later discussion.
 
-As built it is on, behind FFH2's two game options (`GAMEOPTION_NO_TECH_TRADING`,
-`GAMEOPTION_NO_TECH_BROKERING`; `crates/ffh-core/src/player/diplomacy_trade.rs`). Under CLAUDE.md's
-"No switch without a reason to exist" the rule replaces both options. The AI's prices for
-technologies go with it (docs/AI_LOG.md records one late technology buying a civilization's best
-city).
+Its games (64 seeds, 300 turns, against the commit before): technologies known at turn 300 fall
+from 36.0 to 31.3 a civilization while the research rate does not fall; wars declared fall from
+1113 to 926 and eliminations from 135 to 110. Fewer civilizations are born during the games (717
+player slots over the 64 games against 756), which accounts for part of both. The AI's war bribes
+and peace tribute pay in gold only now, which may be why there are fewer wars; neither cause is
+verified.
 
 **Open** (**proposed** as the same argument): research is cheaper for a technology that
 civilizations the player knows already hold (`TECH_COST_TOTAL_KNOWN_TEAM_MODIFIER`,
 `player_calculate_research_modifier`).
-
-To expect, not measured: leads in technology last. Falling far behind in technology is one of the
-AI's tests for offering vassalage (7.1), so more offers. The great-person cards are already
-technologies that are never researched or traded (docs/CARDS.md).
 
 ## 11. Houses
 
@@ -506,7 +504,7 @@ reads in some 30 other source files, and a save format bump.
 FFH2"), with a save format bump where state changes, and with an AI that does something
 reasonable with it (CLAUDE.md, "How AI changes are checked").
 
-1. Tech trading off (10): the smallest, and independent of the rest.
+1. Tech trading off (10): built 2026-11-28.
 2. Houses removed (11), once confirmed: independent of the rest, and it shrinks what the later
    parts have to fit.
 3. Workers return, automated under the governed civics (5, 6): reverses docs/WORKS.md.

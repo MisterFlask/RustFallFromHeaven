@@ -52,8 +52,6 @@ open points in its section 12). The goal: a large empire far less micromanaged t
 delegation the rules force, with the player's agency kept. Each part is its own build; remove its
 line when it is merged.
 
-- **Tech trading off** in every game; the two game options go (section 10). Decided. Open: the
-  research discount for technologies known civilizations hold.
 - **Workers return** for every civilization, reversing docs/WORKS.md (section 5). Decided. Fields
   stay raided through their city. Leaning: soldiers stop building roads and forts. Open: whether
   each thing that went with the workers comes back as it was.
