@@ -608,14 +608,48 @@ stack shows its top unit with up to two of its company behind it (at a city, at 
 The 3D renderer sees only what the other renderers see: the server's map arrays (unrevealed plots
 are -1 everywhere; fogged plots carry what was seen) and the units in sight. Unrevealed plots are
 modelled as flat *void* (no hidden plot shapes the height of its neighbours, no river or road is
-traced through them, nothing is placed on them) and painted as dark parchment behind a brushy,
-burnt-paper frontier. A town builds only on revealed plots on the map: its shape follows the edge of the known, never
-what lies beyond (the plots' visibility is part of its layout's cache key). Remembered plots keep
-their remembered terrain, structures and cities, dimmed
-and cooled; no unit is drawn there (the view has none). Particles fade out of sight. The water
-reveals nothing either: it mirrors and is seen through only to what was already drawn (the grabbed
-scene), no water is drawn on an unrevealed plot (the parchment below shows, as on land), no surf
-marks the edge of the unexplored as a coast, and remembered water calms (§5.2).
+traced through them, nothing is placed on them). A town builds only on revealed plots on the map:
+its shape follows the edge of the known, never what lies beyond (the plots' visibility is part of
+its layout's cache key). No unit is drawn on a remembered plot (the view has none). Particles fade
+out of sight. The water reveals nothing either: it mirrors and is seen through only to what was
+already drawn (the grabbed scene), no surf marks the edge of the unexplored as a coast, and
+remembered water calms (§5.2).
+
+**The cloud sea** (2026-11-28; until then the unexplored was dark parchment behind a brushy,
+burnt-paper frontier). The known world lies in a sea of cloud. It is one field in `COMMON`
+(`shaders.js`), laid by every surface that can show the unknown -- the terrain, the sea floor's
+cheap shortcut and the water (sea and rivers) -- so where the water meets the unknown both paint
+the same cloud, and read back by the HD-2D mood pass, which leaves it as drawn:
+
+| part | how |
+|---|---|
+| explored-ness (`cloudKnown`) | the four nearest plots, each 1 when known (remembered or seen: `clamp(vis * 2, 0, 1)`) and 0 when not or off the map, blended between their centres (smoothed, or linearly). Unlike the filtered visibility it is 1 all over known land, remembered land included, so no noise can put cloud on it, and it runs from 1 to 0 over the whole step from a known plot's centre to an unknown one's |
+| billows (`cloudBillow`) | three octaves of value noise (0.22, 0.6 and 1.6 cells a plot), the finer two looked up through the broad one displaced (their lattice's rows showed at the far zoom), drifting with `uTime` (still when the map does not animate). The arithmetic noise in every program (`pnoiseA`, not the hash texture some have), so the mood pass finds the same cloud |
+| cover (`cloudCover`) | the edge is found in the explored-ness displaced by the broad octaves (about a third of a plot) and pushed by the finer ones, so it runs in lobes off the plot grid and thins over about half a plot; then held off a known plot's centre (none within about a sixth of a plot) and whole over an unknown one's. By water (the water itself; the ground with water among its four plots) it is whole further out, so the seam where the unknown's floor stands above the sea (world.js `BASE`) lies under it, with no rim there |
+| colour (`cloudColour`) | the body, darker in the hollows, its puffs lit from the upper left of the view (the billows' fall toward the light). The display colours are `map3d.js` `CLOUD` (hollow `#3f5565`, body `#5f7888`, lit `#93a7b3`, rim `#d2dce2`), put through the compose pass's filmic curve inverted and the exposure (`cloudUniforms`: `uCloudLo/Mid/Hi/Rim`), so the cloud comes out of the pipeline as chosen; it takes no haze and no fog of war |
+| laying it (`cloudOver`, `cloudLay`) | the surface's colour mixed toward the cloud by the cover, a soft pale rim (the cloud's lit edge) where the cover is about half. The terrain's alpha (the keep mask) and emission go with the cover |
+
+Deep in the unknown (explored-ness under 0.03, the cover whole whatever the noise) the terrain and
+the water write the cloud alone and return before any of the ground's painting, the light, the
+shadow taps or the water's work. Under the cloud's edge the ground is the nearest known ground's,
+as before (the pixel-art ground's weights renormalized over the known plots; a slate where none of
+the four is). Props and cards stand only on revealed plots, whose centres the cloud never covers.
+The water's surf is kept off the frontier by the same explored-ness. The overlays (borders, grid)
+still end where the visibility falls under 0.2.
+
+**Remembered land** lies under a thin mist (`fogVeil`, through `fogOfWar`): 62% of its colour kept,
+its value about 0.8 of the visible, slightly cool, then lifted 30% of the way toward the cloud's body
+(`uVeil`, in the scene's light). The props, the HD-2D cards and the Sea layer take the same veil in
+the scene's light (the cards and the Sea layer after their colour's curve is inverted); the Sea
+layer's marks drawn after the post passes veil toward the body as a display colour. So visible
+reads against remembered (the mist), and remembered against the unknown (its land, woods and towns
+under the mist, the cloud's own billows beside it).
+
+The HD-2D mood pass (`MOOD_FS`) works the cover out again from the depth's map point and the
+visibility (`cloudCoverAt`; `uVis`), and leaves the cloud as the scene drew it: no region mood,
+land grade, hell crack or end-of-the-world red over it (the water's mark, the object id -1, tells it
+where the cloud reaches further over water). The minimap draws the unrevealed world as the same
+blue-grey, softly mottled (`map.js` `uncharted`). The isometric and flat maps keep their own fog.
 
 ## 10. The lab, tests and tools
 
@@ -1122,10 +1156,10 @@ What is not there, or not good enough yet, as of this prototype:
   night or day/night cycle.
 * **Faces and hands** are blank at the closest zoom; crossbowmen and slingers use the bow and
   spear poses.
-* **Map edges.** Where the map does not wrap, north and south run into the dark-parchment border
+* **Map edges.** Where the map does not wrap, north and south run into the cloud-sea border
   (continuous, no gap); east and west simply end at the last plot.
 * **Fog of war** follows the plot grid on purpose (it says which plots are in sight); the
-  unexplored is dark parchment, not modelled.
+  unexplored is cloud, not modelled.
 * **Particles** draw after the paint passes and cannot be occluded behind tall props per pixel
   (a point sprite is depth-tested at its centre).
 * **Water** mirrors only what is on screen (a screen-space march; past the frame's edge it falls back

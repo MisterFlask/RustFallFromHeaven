@@ -240,8 +240,9 @@ with restrained bloom. The flat renderer keeps the sphere colours and two-letter
 * **Tinted, not re-lit**: the light painted into the sprite (from the upper left) is kept. A card
   is tinted by the light where it stands, relative to full sun on open ground: the sun if it
   reaches the base (four taps of the props' shadow map), the sky's ambient, a little of the local
-  light pools; then dimmed and cooled where only remembered (the fog of war). Its colour is written
-  through the inverse of the compose pass's filmic curve, so a card in the open comes out of the
+  light pools. Its colour is written
+  through the inverse of the compose pass's filmic curve, then veiled where only remembered (the fog
+  of war: the land's mist toward the cloud's body, docs/R3D.md §9), so a card in the open comes out of the
   pipeline as the art's own colour. The region moods grade buildings' cards as the land they stand
   on, but figures and banners only by a quarter of the change in value, never in hue (a red imp on
   hell's red must still read).
@@ -711,7 +712,7 @@ changed):
   `assets/test/r3d-steps.test.mjs`). A face's normal is level, which is how the shaders know a
   face (steep ground, a volcano's flank, is still ground), and 2 + its rim's height long. A Huge
   map's 56 chunks build in 0.8 s against the plain grid's 0.5. A reveal in the map's edge rows also
-  rebuilds the parchment's chunk past the edge (the unknown there turns low beside known water).
+  rebuilds the unknown's chunk past the edge (the unknown there turns low beside known water).
 * **The faces** (`shaders.js` `CLIFF_FACE`; `hd2d/art/gnd_face.png`, drawn by
   `tools/hd2d/cliffs.py`). A face is drawn from a strip of pixel-art rock laid down from its rim at
   the cards' density (124 art pixels a plot along it and down it; along a wrapping map's width a
@@ -788,8 +789,8 @@ soft, smooth surface under crisp cards -- two media. Now the ground is art in th
   plots' grounds wander off the grid by a noise of the map (up to 0.42 of a plot; a plot's centre
   keeps its own ground) and are broken into lobes a few art pixels across (the utility tile,
   `gnd_pix`). Grassland and prairie are two tiles, cut the same way. Over the water the ground is
-  the land's own right to its rim. The unknown's parchment fades in softly, as it did, over the
-  nearest known ground.
+  the land's own right to its rim. The unknown's cloud (docs/R3D.md §9) thins out over the nearest
+  known ground.
 * **Patches of tone.** A noise of the map at two sizes steps a pixel one tone darker or lighter, in
   each ground's cast (the snow's shade is blue). A tile's alpha pushes that cut, so a patch on
   grass ends in upright teeth, like blades, on straw in lying ones, on sand in an even curve. The
@@ -814,8 +815,8 @@ soft, smooth surface under crisp cards -- two media. Now the ground is art in th
   (`tools/r3d-huge.mjs`). A pan is as stable as it was (`r3d-lab --stability` at 40, 96 and 168
   px a plot: docs/R3D.md §11).
 
-Not done: the unexplored's parchment, the snow on a volcano and the sea floor are still the 3D
-renderer's painting; a tile's art is one seed's (a second tile a ground, chosen by a noise, would
+Not done: the snow on a volcano and the sea floor are still the 3D renderer's painting (the
+unexplored's parchment gave way to the cloud sea, 2026-11-28: docs/R3D.md §9); a tile's art is one seed's (a second tile a ground, chosen by a noise, would
 vary it further); and the water is now the largest surface not in the cards' medium (the review's
 note: texel-snapped waves and a pixel foam line at the faces would be the next step).
 
@@ -851,7 +852,8 @@ join now); the faces as paving (redrawn).
   holy, the Runes of Kilmorph arcane, the Ashen Veil corruption and ash, the Octopus Overlords and
   the Council of Esus gloom -- so a land's look changes when its faith does, and a faith's spread
   shows on the map. The sea takes half of its owner's mood; hell overrides the others where it holds
-  (all but its ash). Unrevealed plots carry none. Read LINEAR
+  (all but its ash). Unrevealed plots carry none, and the pass leaves the unknown's cloud as drawn
+  (it works the cloud's cover out again: docs/R3D.md §9). Read LINEAR
   with a noise-warped lookup, so a region's edge is organic, not the plot grid; off the map's
   edges there is none. The **mood pass** grades the display colour under each pixel (found from the
   depth): lush deepens the greens and warms the light; corruption darkens and cools the land toward
@@ -919,7 +921,7 @@ join now); the faces as paving (redrawn).
   pass (`uDusk` = x, `uDoom` = x^1.6; after the land palette, before the towns' and figures' share
   of the grade): a golden cast at the middle, given way to the red; the foliage withers toward
   olive-brown; the sea (by its keep mask, mostly 0 -- not by hue, which the grade's colour moves --
-  minus the unknown's light parchment) dulls to slate, then goes to a dark blood-red, the rivers
+  by the water's mark, the object id -1) dulls to slate, then goes to a dark blood-red, the rivers
   with it; the land darkens under a red cast, the shade to maroon, the distance to an ember haze,
   the corners close in; from about 60 the hell grounds' glowing cracks open on all land (the
   ground's keep mask only). What glows (the emission: lava, fire, mana, the towns' lights) keeps its
@@ -1377,7 +1379,7 @@ its defaults and do no harm.
   hides them.
 * **The terrain pass's loose ends** (§5f, §5g): a river's mouth over the land's face; a scarp only
   on the side a hill turns to the camera; contact shadows, rings and sea lanes ramping across a
-  step; the parchment, a volcano's snow and the sea floor still the 3D renderer's painting; one
+  step; a volcano's snow and the sea floor still the 3D renderer's painting; one
   tile of art a ground; the water not yet in the cards' medium.
 * Next, by value: new art per §10; the first frame's stall on Direct3D 11
   (§8: cheaper terrain, water and prop shaders); picking by card; idle frames for the
