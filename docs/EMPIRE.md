@@ -28,7 +28,6 @@ Each rule below carries how firmly it stands. Dates are 2026-11-28 unless one is
 | **decided** | the owner said so plainly |
 | **leaning** | the owner's "I think" or "probably", quoted where the wording matters; to be confirmed with the owner before it is built |
 | **considered** | the owner's "I was considering" or "was wanting": described, not adopted |
-| **floated** | raised by the owner, neither confirmed nor withdrawn |
 | **proposed** | suggested in the discussion by Claude; not the owner's, awaiting the owner's word |
 | **open** | a question nobody has answered |
 
@@ -46,8 +45,6 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Workers | soldiers stop building roads and forts | leaning | 5 |
 | Automation | under City States and Aristocracy the player's workers are automated, run by the AI as an AI player's are | decided | 6 |
 | Automation | if the AI uses those civics badly, that is fixed later | decided | 6 |
-| Automation | the civic's text states what the automation builds on flat land | floated | 6.3 |
-| Automation | a map overlay of each governed city's priorities; a specialist type and a military type per city | floated | 6.4 |
 | Vassals | permanent, no break-away, no route to winning | leaning | 7 |
 | Vassals | a player may make a vassal of its own cities, against maintenance | leaning | 7 |
 | Vassals | at least three cities for a vassal made of own cities | leaning | 7 |
@@ -56,6 +53,7 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Captures | a captured city is taken, or held for a vassal of its old owner's civilization | considered | 9 |
 | Captures | any number of cities may form such a vassal; for later captures the player chooses | leaning | 9 |
 | Tech trading | off in every game | decided | 10 |
+| Houses | Houses are removed | leaning | 11 |
 
 ## 4. Two ways to grow
 
@@ -177,10 +175,10 @@ this should be remedied later."
 *Note:* a worker captured while the player was not allowed to move it is the loss most likely to
 be resented; guarding with armies is the player's answer.
 
-### 6.2 Civics and improvements, as built
+### 6.2 What the automation has to value
 
-Four civics change an improvement's yield (food, production, commerce); none touches the Cottage
-line. The civics' `improvement_upgrade_rate_modifier` is read, and no data file sets it.
+As built, four civics change an improvement's yield (food, production, commerce); none touches the
+Cottage line. The civics' `improvement_upgrade_rate_modifier` is read, and no data file sets it.
 
 | Civic | Category | Improvement | Change |
 |---|---|---|---|
@@ -192,56 +190,12 @@ line. The civics' `improvement_upgrade_rate_modifier` is read, and no data file 
 Agrarianism is in another category than the governments, so City States with Agrarianism is a
 legal pair.
 
-### 6.3 A stated lean on flat land
+### 6.3 No steering
 
-**Floated.** The owner: write as a literal part of the civic's description "workers are automated,
-and will bias toward towns vs farms on flat land" (City States; the reverse for Aristocracy). The
-owner's later statement of the rule (6, above) does not mention it.
-
-**Leaning against:** a new yield or growth rule for towns under City States ("I don't think it
-makes sense to bias city states in that way; cottages are already the dominant commerce strat
-unless you're going agrarian aristocracy").
-
-**Proposed**, if the lean is kept:
-
-- Word it as a rule a player can predict: `On flat land without a resource, they build Cottages.`
-  (Aristocracy: `Farms`). Hills, resources and forests stay with the ordinary valuation; where the
-  plot cannot take the civic's build, the valuation decides.
-- The text is generated from a data field of the civic, so text and behaviour cannot drift apart.
-- A Hamlet or better is never ploughed for a Farm; a Farm may become a Cottage.
-- A city short of food gets Farms first, stated in the text. Under these civics the player can
-  neither move the workers nor run the cities, so a city cottaged into stagnation would have no
-  remedy.
-
-### 6.4 Steering governed land
-
-**Floated.** The owner: a map overlay over the empire (not a list) on which each governed city's
-general priorities (Production, Food, Commerce) are seen and changed; they affect the workers'
-decisions and the governor's builds. Separately, "probably", each city names the specialist type
-it wants and the military type it builds toward. The owner's stated aim: "the AI manages the
-player's empire, but the player still maintains broad-scope control".
-
-As built: a governed city's role already sets a citizen emphasis (`data/json/city_roles.jsonc`:
-Growth food, Production and Garrison production, Commerce commerce, Research research) and what
-the governor builds first. The crews' valuation does not read the role. A role's suitability
-counts building tiers only, not land. A great-person card is drawn by the great person's class
-(docs/CARDS.md), so the specialists a city runs steer which deck the player draws from.
-
-**Proposed:**
-
-- The role is the one choice per city. Extend it to the land (the workers' valuation reads it)
-  and let land count toward a role's suitability; do not add a second set of priorities beside it.
-- The overlay shows each city's role and its next improvements as ghosts on the plots; changing a
-  role redraws them at once.
-- Exceptions by pinning a plot (`farm here`, `leave this forest`), which the automation never
-  undoes. With one city a player pins everything; with thirty, nothing.
-- Specialists as one empire-wide aim (a great person class), which governors follow where they
-  can; not a setting per city.
-- Military type through orders: an order for a unit the city cannot train yet queues its building
-  first (as built, an order takes only what the city can train). Not a setting per city.
-
-The reason against settings per city: three a city is the micromanagement the governors' traits
-were dropped for (docs/GOVERNORS.md, history).
+The automation is the AI's as it stands: the player does not steer what automated workers build.
+The owner raised three ways to steer on 2026-11-28 and removed them from this design the same
+day: a lean on flat land stated in the civic's text, a map overlay of each governed city's
+priorities, and a specialist type and a military type per city.
 
 ## 7. Vassals
 
@@ -407,8 +361,8 @@ two ways to grow.
 - **During the war** a held city is occupied: the player garrisons it and it makes nothing.
 - **Culture goes with the city.** The unhappiness and the flips come from the old owner's culture
   in the city and on its plots, so the vassal has to take that culture over.
-- **A ruler.** The old owner's Houses give every group of up to four cities a named leader
-  (docs/HOUSES.md), the natural ruler of the new vassal.
+- **A ruler.** A free minor leader of the old owner's civilization (the leaders the Houses' picks
+  draw from today: docs/HOUSES.md, rule 5).
 - **Two routes to a vassal from a war**: capitulation (the whole civilization, under its own
   leader, by the AI's rule) and the handover (the cities taken, under a new ruler).
 
@@ -437,30 +391,60 @@ To expect, not measured: leads in technology last. Falling far behind in technol
 AI's tests for offering vassalage (7.1), so more offers. The great-person cards are already
 technologies that are never researched or traded (docs/CARDS.md).
 
-## 11. Open points for the owner
+## 11. Houses
+
+**Leaning.** The owner, 2026-11-28: "thinking we remove houses. I don't like how those play out in
+practice. Too fussy and low impact, or annoying if high impact."
+
+As built (docs/HOUSES.md, 2026-11-21): a civilization's cities are grouped into Houses of up to
+four, each under a minor leader its owner picks among three candidates. The leader's opinion of
+the ruler (from alignment, state religion, a sympathy for another civilization and the ruler's
+wars) is happiness in the House's cities, from +2 to -4; a leader of the owner's own civilization
+over foreign cities costs them 3 more. Each House carries a perk, off while the House is Furious.
+A House never leaves, revolts, pays or withholds.
+
+What goes with them:
+
+- **The perks** (**open**). 42 traits in 14 families (`TRAIT_PERK_*`, docs/ROLLED_PERKS.md) arrive
+  only with Houses. Their first design was a pick offered to the player's own leader on turns 100,
+  200 and 300, to reopen a strategy fixed by then; that delivery was never built. They go with the
+  Houses, or are kept for it.
+- **The minor leaders** stay as data: a colony or a vassal made of cities needs a ruler (9.3).
+- **Happiness.** The Houses' happiness goes, and with it the -3 of foreign cities under a leader
+  of the owner's civilization. *Note:* a conquered city is then cheaper to hold, which narrows the
+  handover's advantage over annexing (9.2); not measured.
+
+*Note:* the removal fits the test of section 1. After the one pick, a House asks for attention
+(its opinion) and offers no decision. By the same test a vassal gets no opinion to tend (7.6).
+
+Scope: about 4,000 lines in the Houses' own modules and tests (`crates/ffh-core/src/houses/`,
+`crates/ffh-ai/src/houses.rs`, `crates/ffh-play/src/view/houses.rs`, `assets/app/houses*.js`),
+reads in some 30 other source files, and a save format bump.
+
+## 12. Open points for the owner
 
 1. The proposed defaults of 5.3: does each thing that went with the workers come back as it was?
 2. The proposed edges of forced automation (6.1): governors train the workers; Automate under
    every civic; workers stay automated on leaving the civic.
-3. The flat-land lean (6.3): kept, and if so with the food exception?
-4. Steering governed land (6.4): the role extended to the land, the overlay, plot pins; or
-   priorities, a specialist type and a military type per city.
-5. A vassal as a separate team or a member of the master's (7.5).
-6. What a vassal gives its master, and the player's levers over it (7.6).
-7. Whether maintenance under Theocracy, Republic and Magocracy rises enough to make releasing
+3. A vassal as a separate team or a member of the master's (7.5).
+4. What a vassal gives its master, and the player's levers over it (7.6).
+5. Whether maintenance under Theocracy, Republic and Magocracy rises enough to make releasing
    cities worth it (4).
-8. The raid war: adopt 8.3, and its edges (8.4); the victim's escalation cost.
-9. Holding a city for a vassal: adopt 9.2, and its edges (9.3); a vassal of another civilization.
-10. The research discount for technologies known civilizations hold (10).
+6. The raid war: adopt 8.3, and its edges (8.4); the victim's escalation cost.
+7. Holding a city for a vassal: adopt 9.2, and its edges (9.3); a vassal of another civilization.
+8. The research discount for technologies known civilizations hold (10).
+9. Houses (11): removed? And the perks: gone with them, or kept for the timed offers?
 
-## 12. Order of work
+## 13. Order of work
 
 **Proposed.** Each part is a rules change of its own: recorded in docs/PORTING.md ("Changes from
 FFH2"), with a save format bump where state changes, and with an AI that does something
 reasonable with it (CLAUDE.md, "How AI changes are checked").
 
 1. Tech trading off (10): the smallest, and independent of the rest.
-2. Workers return, automated under the governed civics (5, 6): reverses docs/WORKS.md.
-3. Permanent vassals and vassals of own cities (7).
-4. The raid war (8): TODO.md's entry since 2026-11-21.
-5. Holding a captured city for a vassal (9): needs 3.
+2. Houses removed (11), once confirmed: independent of the rest, and it shrinks what the later
+   parts have to fit.
+3. Workers return, automated under the governed civics (5, 6): reverses docs/WORKS.md.
+4. Permanent vassals and vassals of own cities (7).
+5. The raid war (8): TODO.md's entry since 2026-11-21.
+6. Holding a captured city for a vassal (9): needs 4.

@@ -48,7 +48,7 @@ build (docs/RAIDS.md, section 11):
 ## Empire growth: delegation, vassals, the kinds of war
 
 The owner's discussion of 2026-11-28 (docs/EMPIRE.md: each rule with how firmly it stands, and the
-open points in its section 11). The goal: a large empire far less micromanaged than Civ4's, by
+open points in its section 12). The goal: a large empire far less micromanaged than Civ4's, by
 delegation the rules force, with the player's agency kept. Each part is its own build; remove its
 line when it is merged.
 
@@ -58,9 +58,8 @@ line when it is merged.
   stay raided through their city. Leaning: soldiers stop building roads and forts. Open: whether
   each thing that went with the workers comes back as it was.
 - **Workers automated under City States and Aristocracy**, run by the AI as an AI player's are
-  (section 6). Decided. Open: who trains them, Automate under the other civics, a stated lean on
-  flat land, and how the player steers governed land (the owner floated a map overlay of each
-  governed city's priorities).
+  (section 6). Decided; the player does not steer what they build. Open: who trains them, and
+  Automate under the other civics.
 - **Permanent vassals, and vassals made of a player's own cities** (section 7). Leaning (the
   owner's "I think basically the game plan here is"); three cities at least, probably. Confirm
   with the owner before building. Open: a separate team or the master's, and what a vassal gives
@@ -68,6 +67,9 @@ line when it is merged.
 - **A captured city held for a vassal** of its old owner's civilization, formed when the war ends,
   its buildings kept (section 9). Considered. Leaning: any number of cities, and the player
   chooses for each later capture. Needs the permanent vassals.
+- **Houses removed** (section 11). Leaning ("thinking we remove houses": too fussy at low impact,
+  annoying at high); confirm with the owner before building. Open: whether the perks go with them
+  or are kept for the timed offers of docs/ROLLED_PERKS.md.
 
 ## Calculated numbers: the other screens
 
