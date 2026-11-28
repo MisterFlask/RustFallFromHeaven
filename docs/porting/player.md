@@ -12,7 +12,7 @@ length of the C++ function bodies the file holds.
 | Rust file | Topic | C++ lines | methods | ported |
 |---|---|---:|---:|---:|
 | `player/mod.rs` | struct `Player`, `Player::new` (reset), `player_init`, score-history helpers | 763 | 2 | 2 |
-| `player/turn.rs` | turn flow and turn-loop unit checks, alive/turn-active state, identity and names, score/population, space launch, empire splitting (new colony player), CvPlayerAI hooks | 1526 | 49 | 49 |
+| `player/turn.rs` | turn flow and turn-loop unit checks, alive/turn-active state, identity and names, score/population, space launch, forming a vassal of own cities (a new player; FFH2 colonies), CvPlayerAI hooks | 1526 | 49 | 49 |
 | `player/start.rs` | initial state, free starting units, starting area/plot, advanced start | 2029 | 23 | 23 |
 | `player/cities.rs` | city/plot-group lists, found/acquire/raze/disband, city names, capital, counts over cities, goody huts | 1843 | 34 | 34 |
 | `player/units.rs` | unit/group lists and lifecycle, train/construct/create checks and production costs, class counts, building effects, hurry, worker builds/routes, free promotions, golden-age/great-people units, combat experience, group cycle | 2039 | 63 | 63 |
@@ -89,7 +89,7 @@ Struct `Player`, `Player::new` (reset), `player_init`, score-history helpers.
 
 ## `player/turn.rs` -- 1526 C++ lines
 
-Turn flow and turn-loop unit checks, alive/turn-active state, identity and names, score/population, space launch, empire splitting (new colony player), CvPlayerAI hooks.
+Turn flow and turn-loop unit checks, alive/turn-active state, identity and names, score/population, space launch, forming a vassal of own cities (a new player; FFH2 colonies), CvPlayerAI hooks.
 
 | Rust | C++ | C++ lines | count | status |
 |---|---|---|---:|---|
@@ -129,11 +129,11 @@ Turn flow and turn-loop unit checks, alive/turn-active state, identity and names
 | `player_get_leader_type` | `CvPlayer::getLeaderType` | 10901-10904 | 4 | **ported** |
 | `player_update_team_type` | `CvPlayer::updateTeamType` | 11092-11102 | 11 | **ported** |
 | `player_set_team` | `CvPlayer::setTeam` | 11104-11136 | 33 | **ported** |
-| `player_get_split_empire_player` | `CvPlayer::getSplitEmpirePlayer` | 20406-20451 | 46 | **ported** |
-| `player_can_split_empire` | `CvPlayer::canSplitEmpire` | 20453-20490 | 38 | **ported** |
-| `player_can_split_area` | `CvPlayer::canSplitArea` | 20492-20527 | 36 | **ported** |
+| - | `CvPlayer::getSplitEmpirePlayer` | 20406-20451 | 46 | removed (docs/VASSALS.md: no landmass condition) |
+| `player_form_vassal_refusal` | `CvPlayer::canSplitEmpire` | 20453-20490 | 38 | replaced (docs/VASSALS.md section 4) |
+| - | `CvPlayer::canSplitArea` | 20492-20527 | 36 | removed (docs/VASSALS.md section 4) |
 | `player_get_split_empire_leaders` | `CvPlayer::getSplitEmpireLeaders` | 20529-20611 | 83 | **ported** |
-| `player_split_empire` | `CvPlayer::splitEmpire` | 20613-20843 | 231 | **ported** |
+| `player_form_vassal` | `CvPlayer::splitEmpire` | 20613-20843 | 231 | replaced: the cities chosen (docs/VASSALS.md section 4) |
 | `player_launch` | `CvPlayer::launch` | 20957-21001 | 45 | **ported** |
 | `player_do_update_cache_on_turn` | `CvPlayer::doUpdateCacheOnTurn` | 21191-21195 | 5 | **ported** |
 | `player_is_pirate` | `CvPlayer::isPirate` | 23413-23420 | 8 | **ported** |

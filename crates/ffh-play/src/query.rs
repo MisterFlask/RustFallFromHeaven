@@ -114,6 +114,9 @@ pub enum Query {
     /// Trade (docs/TRADE.md, section 9): the Establish dialog of Caravan `unit` (each destination
     /// one path search: on demand, not in the view).
     RouteOffers { unit: UnitId },
+    /// Vassals (docs/VASSALS.md, section 4): the picker that forms a vassal of the human's own
+    /// cities, with `cities` chosen (`view::vassals::form_vassal`).
+    FormVassal { cities: Vec<CityId> },
 }
 
 /// The layers of the ASCII map.
@@ -148,6 +151,7 @@ pub const QUERY_NAMES: &[&str] = &[
     "battle_log", "battle_reports", "trade", "trade_answer", "log",
     "speech", "moments", "report", "inspect", "text", "ascii", "data", "setup", "saves", "crusades",
     "sea", "seas", "place_menu", "route_offers",
+    "form_vassal",
 ];
 
 /// The members of each query besides `q` (in the order of [`QUERY_NAMES`]). A request object may
@@ -192,6 +196,7 @@ pub const QUERY_FIELDS: &[(&str, &[&str])] = &[
     ("seas", &[]),
     ("place_menu", &["spell", "x", "y"]),
     ("route_offers", &["unit"]),
+    ("form_vassal", &["cities"]),
 ];
 
 /// Why a query was refused.
@@ -285,6 +290,7 @@ impl Query {
             Query::Seas => "seas",
             Query::PlaceMenu { .. } => "place_menu",
             Query::RouteOffers { .. } => "route_offers",
+            Query::FormVassal { .. } => "form_vassal",
         }
     }
 
@@ -358,6 +364,7 @@ impl Query {
             "sea" => Query::Sea { id: SeaId(j.req::<u32>("id")?), units: j.get_or("units", Vec::new())? },
             "seas" => Query::Seas,
             "route_offers" => Query::RouteOffers { unit: j.req("unit")? },
+            "form_vassal" => Query::FormVassal { cities: j.get_or("cities", Vec::new())? },
             "place_menu" => Query::PlaceMenu { spell: crate::names::field(ffh_data::global(), j, "spell")?, x: j.req("x")?, y: j.req("y")? },
             other => return Err(invalid(format!("unknown query {other:?}"))),
         })
@@ -394,6 +401,7 @@ impl Query {
             Query::Sea { id, units } => j.with("id", id.0 as i64).with("units", ids(units)),
             Query::PlaceMenu { spell, x, y } => j.with("spell", Json::idx(*spell)).with("x", *x).with("y", *y),
             Query::RouteOffers { unit } => j.with("unit", *unit),
+            Query::FormVassal { cities } => j.with("cities", Json::Arr(cities.iter().map(|&c| Json::from(c)).collect())),
             Query::Ascii { x, y, w, h, layer } => j.with("x", *x).with("y", *y).with("w", *w).with("h", *h).with("layer", layer.name()),
             _ => j,
         }
@@ -531,6 +539,7 @@ pub fn run(g: &Game, ctx: &Ctx, q: &Query) -> Result<Json, QueryErr> {
         Query::Seas => view::seas::seas_screen(&v),
         Query::PlaceMenu { spell, x, y } => view::place::menu(&v, *spell, *x, *y)?,
         Query::RouteOffers { unit } => view::trade::offers(&v, *unit)?,
+        Query::FormVassal { cities } => view::vassals::form_vassal(&v, cities)?,
     };
     Ok(out)
 }
@@ -593,6 +602,7 @@ mod tests {
             Query::Seas,
             Query::PlaceMenu { spell: ffh_data::SpellType::from_usize(4), x: 3, y: 2 },
             Query::RouteOffers { unit: UnitId(3) },
+            Query::FormVassal { cities: vec![CityId(2), CityId(5)] },
         ];
         let mut seen: Vec<&str> = Vec::new();
         for q in &qs {

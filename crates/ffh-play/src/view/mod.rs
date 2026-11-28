@@ -52,6 +52,7 @@ pub mod trade;
 pub mod text;
 pub mod unit_card;
 pub mod units;
+pub mod vassals;
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;

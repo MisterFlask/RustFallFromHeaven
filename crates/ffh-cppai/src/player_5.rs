@@ -1632,49 +1632,10 @@ impl Cai {
         best_event
     }
 
-    /// C++ `void CvPlayerAI::AI_doSplit()` (CvPlayerAI.cpp:14971-15024)
-    pub fn player_ai_do_split(&self, g: &mut Game, p: PlayerId) {
-        if !g.player_can_split_empire(p) {
-            return;
-        }
-
-        let mut area_values: BTreeMap<AreaId, i32> = BTreeMap::new();
-
-        for (a, _) in g.map.areas.iter() {
-            area_values.insert(a, 0);
-        }
-
-        for c in g.players[p].cities.clone() {
-            let a = g.city_area(c);
-            let v = self.city_ai_city_value(g, c);
-            *area_values.entry(a).or_insert(0) += v;
-        }
-
-        for (&area, &v) in area_values.iter() {
-            if v < 0 {
-                if g.player_can_split_area(p, area) {
-                    g.player_split_empire(p, area);
-
-                    for u in g.players[p].units.clone() {
-                        if !g.units.contains(u) {
-                            continue;
-                        }
-                        if g.unit_area(u) == area {
-                            let plot_team = g.plot_get_team(g.unit_plot(u));
-
-                            if let Some(plot_team) = plot_team {
-                                let our_team = g.players[p].team;
-                                if g.teams[plot_team].vassal[our_team] && g.team_is_parent(our_team, plot_team) {
-                                    g.unit_gift(u, true);
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-    }
+    /// C++ `void CvPlayerAI::AI_doSplit()` (CvPlayerAI.cpp:14971-15024): split off a colony of a
+    /// landmass worth less than nothing. The colony rule is gone from ffh-core (docs/VASSALS.md:
+    /// a vassal of chosen cities replaced it), so this benchmark AI no longer splits.
+    pub fn player_ai_do_split(&self, _g: &mut Game, _p: PlayerId) {}
 
     /// C++ `void CvPlayerAI::AI_launch(VictoryTypes eVictory)` (CvPlayerAI.cpp:15026-15084)
     pub fn player_ai_launch(&self, g: &mut Game, p: PlayerId, victory: VictoryType) {

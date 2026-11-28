@@ -116,6 +116,8 @@ pub enum Command {
     /// Cancel a standing deal with an AI (Civ4's "cancel deal" in the diplomacy screen): only
     /// once it may be cancelled (`deal_is_cancelable`: after `PEACE_TREATY_LENGTH` turns).
     CancelDeal { deal: DealId },
+    /// Vassals (docs/VASSALS.md, section 4): form a vassal of these cities of the human's.
+    FormVassal { cities: Vec<CityId> },
     Event { triggered: TriggeredId, event: EventType },
     Vote { vote: VoteId, choice: PlayerVote },
     /// The secretary general's election (BUTTONPOPUP_CHOOSEELECTION): `option` indexes the
@@ -467,6 +469,7 @@ pub const COMMAND_NAMES: &[&str] = &[
     "declare_war",
     "propose_deal",
     "cancel_deal",
+    "form_vassal",
     "event",
     "vote",
     "election",
@@ -526,6 +529,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("declare_war", &["team"]),
     ("propose_deal", &["to", "give", "get"]),
     ("cancel_deal", &["deal"]),
+    ("form_vassal", &["cities"]),
     ("event", &["triggered", "event"]),
     ("vote", &["vote", "choice"]),
     ("election", &["selection", "option"]),
@@ -751,6 +755,7 @@ impl Command {
             Command::DeclareWar { .. } => "declare_war",
             Command::ProposeDeal { .. } => "propose_deal",
             Command::CancelDeal { .. } => "cancel_deal",
+            Command::FormVassal { .. } => "form_vassal",
             Command::Event { .. } => "event",
             Command::Vote { .. } => "vote",
             Command::Election { .. } => "election",
@@ -872,6 +877,7 @@ impl Command {
             "convert" => Command::Convert { religion: names::opt_field(d, j, "religion")? },
             "declare_war" => Command::DeclareWar { team: j.req("team")? },
             "cancel_deal" => Command::CancelDeal { deal: j.req("deal")? },
+            "form_vassal" => Command::FormVassal { cities: j.req("cities")? },
             "event" => Command::Event { triggered: j.req("triggered")?, event: names::field(d, j, "event")? },
             "vote" => Command::Vote {
                 vote: j.req("vote")?,
@@ -990,6 +996,7 @@ impl Command {
             Command::Convert { religion } => j.with("religion", Json::opt_idx(*religion)),
             Command::DeclareWar { team } => j.with("team", *team),
             Command::CancelDeal { deal } => j.with("deal", *deal),
+            Command::FormVassal { cities } => j.with("cities", Json::Arr(cities.iter().map(|&c| Json::from(c)).collect())),
             Command::ProposeDeal { to, give, get } => {
                 let items = |v: &[TradeData]| Json::Arr(v.iter().map(crate::view::diplo::trade_item_json).collect());
                 j.with("to", *to).with("give", items(give)).with("get", items(get))
@@ -1159,6 +1166,8 @@ pub enum Action {
     ImplementDeal { to: PlayerId, give: Vec<TradeData>, get: Vec<TradeData> },
     /// `CvDeal::kill` of a deal the human cancelled.
     CancelDeal { deal: DealId },
+    /// `Game::player_form_vassal` of the human's cities.
+    FormVassal { cities: Vec<CityId> },
     Event { triggered: TriggeredId, event: EventType },
     Vote { vote: VoteId, choice: PlayerVote },
     /// CvNetChooseElection: `setVoteChosen(option, selection)`.
@@ -2089,6 +2098,14 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             Plan::Apply(Action::CancelDeal { deal: *deal })
         }
 
+        Command::FormVassal { cities } => {
+            crate::view::vassals::check_cities(g, h, cities).map_err(invalid)?;
+            if let Some(r) = g.player_form_vassal_refusal(h, cities) {
+                return Err(cannot(crate::view::vassals::refusal_text(g, r)));
+            }
+            Plan::Apply(Action::FormVassal { cities: cities.clone() })
+        }
+
         Command::Event { triggered, event } => {
             if !ctx.events.contains(triggered) {
                 return Err(CmdErr::Gone);
@@ -2572,6 +2589,9 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
         // = false); a gift or a demand is recorded first (ffh-core `tribute`).
         Action::ImplementDeal { to, give, get } => g.implement_proposal(h, *to, give, get),
         Action::CancelDeal { deal } => g.deal_kill(*deal, true),
+        Action::FormVassal { cities } => {
+            g.player_form_vassal(h, cities);
+        }
         Action::Event { triggered, event } => g.player_apply_event(h, *event, *triggered, true),
         Action::Vote { vote, choice } => g.cast_vote(h, *vote, *choice),
         // CvNetChooseElection::Execute: setVoteChosen(iSelection, iVoteId). The popup's "none"
@@ -2692,6 +2712,7 @@ mod tests {
                 ],
             },
             Command::CancelDeal { deal: DealId(4) },
+            Command::FormVassal { cities: vec![CityId(2), CityId(5), CityId(7)] },
             Command::Event { triggered: TriggeredId(4), event: EventType(10) },
             Command::Vote { vote: VoteId(1), choice: PlayerVote::PLAYER_VOTE_NEVER },
             Command::Vote { vote: VoteId(1), choice: PlayerVote(3) },

@@ -1456,6 +1456,10 @@ ported; the judgement is here. Only what a human could see is read.
   civ, a friend or a treaty partner. A capitulation is taken unless the loser has two cities or
   fewer and we can press the conquest; then we take the cities instead.
 - **Humans:** asked on the leader's contact cadence. A human can't be an AI's vassal (rules).
+- **A vassal of its own cities** (`form_own`, 2026-11-28; docs/VASSALS.md section 4): not under a
+  governed civic, in financial trouble (`production::financial_trouble`) and keeping at least 4
+  cities, it forms a vassal of its 3 costliest cities in maintenance, the capital left out. A
+  rules change's first AI (CLAUDE.md, "How AI changes are checked"): not measured as a behaviour.
 
 Measured with `FFH_AI_VASSAL_OFF` (the switch, removed 2026-11-10), full games of ffh-ai only:
 off, a player neither sought nor agreed to vassalage, and as the master took a vassal only when

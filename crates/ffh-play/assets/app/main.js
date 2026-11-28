@@ -46,6 +46,7 @@ import { music } from "./music.js";
 import * as cataclysm from "./cataclysm.js";
 import { openCataclysmNewGame, openMacroCity } from "./cataclysm_screens.js";
 import "./cataclysm_help.js";
+import { openFormVassal } from "./vassals.js";
 
 let mapView = null;
 let syncing = false;
@@ -429,7 +430,8 @@ function citiesList() {
           )
         : h("p.dim", "No cities yet."),
     ],
-    buttons: [{ label: "Close", value: null }],
+    // Vassals (docs/VASSALS.md): a vassal of your own cities, an empire-wide action.
+    buttons: [{ label: "Form a vassal…", onClick: () => (closeTag("cities"), openFormVassal()) }, { label: "Close", value: null }],
   });
 }
 

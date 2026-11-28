@@ -49,7 +49,64 @@ plain vassals"). Marked **(default)**: a rule chosen for a gap, open to change w
 - **Score and victory**: a master is credited half its vassals' people and land (docs/SCORE.md); a
   conquest victory counts vassals as conquered.
 - **The AI** (docs/AI.md, "Vassal states"): how it decides to offer vassalage or to capitulate is
-  unchanged; only the technology it needs moved. It no longer weighs the revolt: a card's born
+  unchanged; only the technology it needs moved. What it does with a vassal of its own cities:
+  section 4. It no longer weighs the revolt: a card's born
   vassal kept its vassalage until the revolt rule freed it; now no vassal deal can be cancelled.
-- Colonies (`player_split_empire`): a vassal made of a player's cities on another landmass, as in
-  FFH2.
+
+## 4. A vassal of your own cities
+
+Replaces FFH2's colonies (`CvPlayer::splitEmpire`: a vassal of a player's cities on a landmass
+other than its capital's, where it held at least two, one a landmass). The owner on 2026-11-28:
+"I do think we want to allow vassalizing your own cities as answer to spiraling maintenance
+costs", "three cities be the minimum".
+
+- **The rule** (`player_form_vassal_refusal`, `player_form_vassal`, `player/turn.rs`): a player
+  forms a vassal of the cities it picks. No technology, no landmass condition. Refused, checked in
+  this order, with these texts:
+  1. `Vassals are switched off in this game.` (the No Vassal States option)
+  2. `A vassal cannot form a vassal.`
+  3. `Needs at least 3 cities.` (`VASSAL_MIN_CITIES` = 3, `rules_defines.jsonc`)
+  4. `Needs a capital.` (as built: a colony needed its owner's capital) **(default: the text)**
+  5. `The capital cannot be given.`
+  6. `No leader is free to rule it.` (`player_get_split_empire_leaders` is empty)
+
+  A city that is gone, not the player's, or listed twice makes the command invalid, not refused.
+  A colony's cities had no other condition (outposts, disorder, occupation: none), so none is
+  added.
+- **What forming does** (as `splitEmpire` did for a landmass, for the cities chosen): a new player
+  slot (`Game::add_player`); its civilization and leader are picked as built
+  (`player_pick_vassal_leader`: a free preferred minor leader of the player's own civilization
+  first, else a civilization not in the game; +1000 for the player's own civilization, a
+  graphical-only leader and its derivative civilization, plus a draw of 1-100 each); `parent` the
+  player (the liberation rule, `city_liberation_player`, reads it, unchanged); every tech of the
+  player's team; the player's vassal (`team_assign_vassal`, `TRADE_VASSAL`: permanent, section 2);
+  each city passes as a trade does with its culture, and `COLONY_NUM_FREE_DEFENDERS` conscripts;
+  the map the player has revealed. No gold (as built).
+- **What differs from the colony** (each a **(default)**, chosen where the brief was silent):
+  - the plots' culture that goes is the chosen cities' own plots and the plots each works or would
+    work (`working_city`); FFH2 moved the whole landmass's and its coast's, which on the capital's
+    own landmass would strip the capital;
+  - the land units of the player in a chosen city pass with it (`unit_convert`), heroes excepted;
+    ships in port stay the player's. A colony's units stayed the player's (and were pushed out of
+    the cities), which would make the effect text false;
+  - a human's vassal is played by the game's AI; an AI's by its own controller (as built).
+- **The screen** (`crates/ffh-play`): the Cities list (`F1`) has `Form a vassal…`, which opens the
+  picker (`assets/app/vassals.js`, the `form_vassal` query, `view/vassals.rs`): the player's cities
+  with a checkbox each, the capital disabled with `The capital cannot be given.`;
+  `Cities chosen: 2. Needs at least 3.` while short, `Cities chosen: 3.` when enough;
+  `Ruler: <leader>, <civilization>.` (previewed on a copy of the game's generator: forming then
+  draws the same ruler); `Effect: these cities and the units in them pass to a new civilization.
+  It is your vassal for the rest of the game.`; the button `Form vassal`, disabled with the first
+  failing reason in red above it. It asks first: `Form a vassal of 3 cities? This cannot be
+  undone.` with `Form vassal` and `Cancel`, then sends the `form_vassal` command.
+  Not shown: the maintenance of the cities chosen. The rules have no maintenance calculation to
+  show (no `*_calc` read, docs/PLAY_DESIGN.md 4.9), so the line is left out.
+  Screenshots: `docs/shots/vassals/` (`tools/vassals-shots.mjs`, `ffh-play stage vassals`).
+- **The AI** (`ffh-ai/src/vassals.rs`, `form_own`; a rule, not yet measured as a behaviour): a
+  civilization not under a governed civic (`player_civics_govern`), in financial trouble
+  (`production::financial_trouble`: its research slider pushed under 40% to pay its costs) and
+  that would keep at least 4 cities forms a vassal of its 3 cities of the highest maintenance
+  (`City::maintenance`, ties to the lower id), the capital left out; once a turn, after its
+  diplomacy. Never a human's cities. Trace line: `forms vassal ... of 3 cities (maintenance N
+  gold a turn), keeps K`; telemetry counts it as `vassal` `formed`. The FFH2 C++ AI's colony
+  split (`AI_doSplit`, in the benchmark crate) does nothing now.

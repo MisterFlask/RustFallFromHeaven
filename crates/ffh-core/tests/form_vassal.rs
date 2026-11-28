@@ -1,0 +1,138 @@
+//! A vassal of a player's own cities (docs/VASSALS.md, section 4): the refusals in their order,
+//! forming one of three cities on the capital's own landmass, the new civilization's ruler, and the
+//! bond's permanence; on situations built by hand.
+
+use ffh_core::game::Game;
+use ffh_core::ids::*;
+use ffh_core::map::{Map, MapInitData};
+use ffh_core::player::turn::FormVassalRefusal;
+use ffh_core::setup::GameSetup;
+use ffh_data::*;
+
+/// Two players on one grassland landmass, met, at peace: player 0 with five cities in a row (the
+/// first its capital), player 1 with one far east.
+fn world() -> (Game, Vec<CityId>) {
+    let d = ffh_data::global();
+    let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_SMALL", 5);
+    setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
+    let mut g = Game::new(d, setup);
+    g.game_init();
+    for u in g.players.iter().flat_map(|pl| pl.units.clone()).collect::<Vec<_>>() {
+        if g.units.contains(u) {
+            g.unit_kill(u, false, None);
+        }
+    }
+    let (np, nt) = (g.num_players(), g.num_teams());
+    g.map = Map::new(d, &MapInitData { grid_w: 48, grid_h: 16, ..Default::default() }, np, nt);
+    let grass = d.t::<TerrainType>("TERRAIN_GRASS");
+    for q in g.map.plot_ids() {
+        g.plot_set_plot_type(q, PlotType::PLOT_LAND, false);
+        g.plot_set_terrain_type(q, grass, false);
+    }
+    g.map_recalculate_areas();
+    let (p0, p1) = (PlayerId(0), PlayerId(1));
+    g.team_meet(g.players[p0].team, g.players[p1].team, false);
+    let cities: Vec<CityId> = [3, 8, 13, 18, 23].iter().map(|&x| g.player_init_city(p0, x, 7, true, true)).collect();
+    g.player_init_city(p1, 40, 7, true, true);
+    (g, cities)
+}
+
+#[test]
+fn the_refusals_come_in_their_order() {
+    let (mut g, cities) = world();
+    let p0 = PlayerId(0);
+    let capital = g.player_get_capital_city(p0).unwrap();
+    assert_eq!(capital, cities[0]);
+    let three = [cities[1], cities[2], cities[3]];
+    assert_eq!(g.player_form_vassal_refusal(p0, &three), None);
+    assert_eq!(g.player_form_vassal_refusal(p0, &three[..2]), Some(FormVassalRefusal::TooFew));
+    assert_eq!(g.player_form_vassal_refusal(p0, &[cities[0], cities[1], cities[2]]), Some(FormVassalRefusal::Capital));
+
+    g.setup.options[GameOptionType::GAMEOPTION_NO_VASSAL_STATES] = true;
+    assert_eq!(g.player_form_vassal_refusal(p0, &three[..2]), Some(FormVassalRefusal::Off), "the option comes first");
+    g.setup.options[GameOptionType::GAMEOPTION_NO_VASSAL_STATES] = false;
+
+    // No leader free: vassals formed one after another, each of three cities founded anew on the
+    // same plots (the last vassal's cities removed), until every candidate leader has led one
+    // (a leader or a civilization ever in play leads nothing else).
+    let (mut h, hc) = world();
+    let spots: Vec<(i32, i32)> = hc[1..4].iter().map(|&c| (h.cities[c].x, h.cities[c].y)).collect();
+    let mut formed = 0;
+    loop {
+        let mine: Vec<CityId> = spots.iter().map(|&(x, y)| h.map.plots[h.map.plot_xy(x, y).unwrap()].plot_city.unwrap()).collect();
+        match h.player_form_vassal_refusal(p0, &mine) {
+            Some(FormVassalRefusal::NoLeader) => break,
+            Some(r) => panic!("refused {r:?} after {formed} vassals"),
+            None => {}
+        }
+        let v = h.player_form_vassal(p0, &mine).expect("formed");
+        formed += 1;
+        assert!(formed < 120, "the candidates never run out");
+        h.player_kill_cities(v);
+        for &(x, y) in &spots {
+            h.player_init_city(p0, x, y, true, true);
+        }
+    }
+    assert!(formed > 0 && h.player_get_split_empire_leaders(p0).is_empty());
+
+    // A vassal forms no vassal (before the count of cities).
+    let (t0, t1) = (g.players[p0].team, g.players[PlayerId(1)].team);
+    g.team_assign_vassal(t1, t0, false);
+    assert_eq!(g.player_form_vassal_refusal(p0, &three[..2]), Some(FormVassalRefusal::AVassal));
+    assert_eq!(g.player_form_vassal(p0, &three), None);
+}
+
+#[test]
+fn three_cities_on_the_capitals_landmass_become_a_permanent_vassal() {
+    let (mut g, cities) = world();
+    let d = g.d;
+    let p0 = PlayerId(0);
+    let t0 = g.players[p0].team;
+    let capital_plot = g.city_plot(cities[0]);
+    let plots: Vec<PlotIdx> = cities[1..4].iter().map(|&c| g.city_plot(c)).collect();
+    let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+    let (x, y) = g.map.xy(plots[0]);
+    let guard = g.player_init_unit(p0, warrior, x, y, None, None);
+    let tech = d.t::<TechType>("TECH_MINING");
+    g.team_set_has_tech(t0, tech, true, Some(p0), false, false);
+    let preview = g.player_preview_vassal_leader(p0).expect("a ruler is free");
+    let rng = g.soren_rand.clone();
+    assert_eq!(g.player_preview_vassal_leader(p0), Some(preview));
+    assert_eq!(g.soren_rand, rng, "the preview draws from a copy");
+
+    let before = g.num_players();
+    let v = g.player_form_vassal(p0, &cities[1..4]).expect("formed");
+    assert_eq!(g.num_players(), before + 1, "a new player slot");
+    let vt = g.players[v].team;
+    // Its ruler is the one previewed: the civilization and the leader.
+    assert_eq!((g.player_get_civilization_type(v).unwrap(), g.player_get_leader_type(v).unwrap()), preview);
+    assert_eq!(g.players[v].parent, Some(p0));
+    assert!(g.players[v].alive && !g.players[v].human);
+    assert!(g.team_is_has_tech(vt, Some(tech)), "it knows its parent's techs");
+    for &plot in &plots {
+        let c = g.map.plots[plot].plot_city.expect("still a city");
+        assert_eq!(g.cities[c].owner, v);
+    }
+    assert_eq!(g.players[v].cities.len(), 3);
+    // The capital, its plot and the fifth city stay the parent's.
+    assert_eq!(g.map.plots[capital_plot].plot_city.map(|c| g.cities[c].owner), Some(p0));
+    assert_eq!(g.map.plots[capital_plot].owner, Some(p0));
+    assert_eq!(g.cities[cities[4]].owner, p0);
+    assert_eq!(g.players[p0].cities.len(), 2);
+    // The unit in a city passes with it (the old one is killed with delay, `unit_convert`).
+    assert!(!g.units.contains(guard) || g.units[guard].death_delay);
+    assert!(g.map.plots[plots[0]].units.iter().any(|&u| g.units[u].owner == v && g.units[u].unit_type == warrior));
+
+    // A vassal for the rest of the game.
+    assert!(g.teams[vt].vassal[t0]);
+    let deal = g.deals.ids().into_iter().find(|&dl| g.deal_is_vassal_deal(dl)).expect("the vassal deal");
+    g.deals[deal].initial_game_turn -= 10 * d.defines.peace_treaty_length;
+    for by in [Some(p0), Some(v), None] {
+        assert!(!g.deal_is_cancelable(deal, by));
+    }
+    g.team_declare_war(t0, vt, false, None);
+    assert!(!g.teams[t0].at_war[vt] && g.teams[vt].vassal[t0]);
+    // It forms no vassal of its own.
+    let own = g.players[v].cities.clone();
+    assert_eq!(g.player_form_vassal_refusal(v, &own), Some(FormVassalRefusal::AVassal));
+}

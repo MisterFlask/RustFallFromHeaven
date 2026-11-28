@@ -4,6 +4,9 @@
   //     its values: docs/GOVERNORS.md for the
   //     GOVERNOR_* ones; the ENGAGEMENT_* ones are engagement combat's (phase 6). Percentages are integers
   //     (100 = 1.0).
+  // ==== Vassals (docs/VASSALS.md) ====
+  // the fewest cities a player may form a vassal of (its own cities, the capital never among them)
+  "VASSAL_MIN_CITIES": 3,
   // ==== Supply lines (docs/SUPPLY.md) ====
   // the most a supply line may cost: an army is supplied when the cheapest path from it to a
   //      source (a city of its owner's team not in occupation, a ship of its owner) costs at most this

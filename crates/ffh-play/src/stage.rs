@@ -1580,6 +1580,38 @@ pub fn heroes(dir: &Path) -> Result<Json, String> {
     Ok(crate::jobj! { "stage" => "heroes", "save" => paths.save.display().to_string(), "capital" => capital, "wounded" => wounded, "caster" => caster, "x" => cx, "y" => cy })
 }
 
+/// Vassals (docs/VASSALS.md, section 4): a duel (seed 11, turn 4) where the human holds five
+/// cities (its capital and four more on the best free sites), for the Form a vassal picker.
+pub fn vassals(dir: &Path) -> Result<Json, String> {
+    use ffh_core::ffh::cards::world;
+
+    let mut s = duel_with(dir, 11, 4, None, &[])?;
+    let human = s.human;
+    let g = &mut s.g;
+    while g.players[human].cities.len() < 5 {
+        let taken: Vec<_> = g.cities.ids().into_iter().map(|c| g.city_plot(c)).collect();
+        let land: Vec<_> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q) && g.map.plots[q].owner.is_none_or(|p| p == human)).collect();
+        let site = world::best_sites(g, &land, 1, None, &taken).first().copied().ok_or("no site for the vassals stage")?;
+        let (x, y) = g.map.xy(site);
+        g.player_init_city(human, x, y, true, true);
+    }
+    // Keep unrelated research/build prompts out of the walkthrough.
+    if let Some(t) = g.d.techs.keys().find(|&t| g.player_can_research(human, t)) {
+        g.player_push_research(human, t, true);
+    }
+    for city in g.players[human].cities.clone() {
+        if !g.city_is_production(city) {
+            if let Some(u) = g.d.units.keys().find(|&u| g.city_can_train(city, u, false, false, false, false)) {
+                g.city_push_order(city, OrderType::ORDER_TRAIN, u.idx() as i32, -1, false, false, false, false);
+            }
+        }
+    }
+    let cities = g.players[human].cities.clone();
+    let capital = g.player_get_capital_city(human);
+    let paths = s.save("vassals").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "vassals", "save" => paths.save.display().to_string(), "cities" => cities, "capital" => capital })
+}
+
 /// Raids (docs/RAIDS.md, section 8): a duel (seed 11, turn 4) at war, the land within 2 of a city
 /// cleared to grassland (two hills with mines and cottages on its first ring, size 5, so the take
 /// is worth reading), a three-Axeman army on a cottage of its countryside next to it.

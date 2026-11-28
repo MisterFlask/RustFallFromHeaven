@@ -543,6 +543,10 @@ details.waypoint-pick { display: inline; }
 .waypoint-pick summary { cursor: pointer; display: inline; text-decoration: underline dotted; }
 .waypoint-cities { display: grid; gap: 2px; margin: 2px 0 4px 12px; }
 label.waypoint-city { display: block; }
+/* Vassals (docs/VASSALS.md): the Form a vassal picker. */
+label.vassal-city { display: block; padding: 2px 0; }
+.vassal-cities { margin-bottom: 8px; }
+.vassal-refusal { font-weight: 600; }
 ul.waypoint-unit-list { margin: 2px 0; padding-left: 20px; }
 .waypoint-line { margin: 4px 0; }
 .badge.waypoint { color: var(--c-vellum); border-color: var(--c-ochre); border-style: dashed; }

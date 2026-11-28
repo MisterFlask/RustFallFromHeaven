@@ -451,9 +451,18 @@ flag.
   when either is eliminated, or, as in FFH2, when the master becomes a vassal itself. Why (the
   owner): vassals are "functionally part of the team in a permanent subservient role"; there was
   never a real route to a vassal winning.
+- **A vassal of your own cities replaces colonies** (the owner's decision, 2026-11-28; docs/EMPIRE.md
+  section 7, docs/VASSALS.md section 4): FFH2's `splitEmpire` made a vassal of a player's cities on
+  another landmass (two or more, one colony a landmass, never the capital's). Now a player forms a
+  vassal of any cities it picks, at least `VASSAL_MIN_CITIES` (3), never its capital, with no
+  technology and no landmass condition (`player_form_vassal`; `canSplitEmpire`, `canSplitArea` and
+  `getSplitEmpirePlayer` are gone). The cities' land units pass with them (heroes excepted), and
+  only the cities' own plots' culture moves, not the landmass's. Why (the owner): an answer to
+  spiraling maintenance costs, and the way most governments grow large.
 - **Vassals are plain vassals**, FFH2's (2026-11-21): no House, tribute, levy or record. A vassal
   is permanent (above), techs are not shared between master and vassal, the
-  maintenance is FFH2's distance, city-count and colony maintenance, and a colony and a card's
+  maintenance is FFH2's distance, city-count and colony maintenance, and a vassal of one's own
+  cities (FFH2's colony) and a card's
   vassal birth are ordinary vassals. Save format 62.
 - **Kuriotates settlements are cities of radius 1** (the owner's decisions of 2026-11-20):
   - *A settlement* is a city of radius 1 (9 plots) under every other rule: FFH2's -75% on every

@@ -214,7 +214,9 @@ impl Controller for Ai {
             // Crusades and loans (docs/CRUSADE.md): pledged units leave before ours move.
             crusade::deliver(g, p);
             crusade::ask_for_loans(g, p);
-            // War declarations change the picture.
+            // A vassal of our own costliest cities when we cannot pay for them (docs/VASSALS.md).
+            vassals::form_own(g, p);
+            // War declarations (and cities given to a vassal) change the picture.
             // (`View::new`, the forecast cache carried over.)
             let forecasts = std::mem::take(&mut v.forecasts);
             v = view::View::header(g, p);
