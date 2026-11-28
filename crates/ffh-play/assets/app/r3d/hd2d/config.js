@@ -6,8 +6,9 @@ import { hexLinear } from "../math.js";
 import { DEFAULTS, PRESETS } from "../config.js";
 
 // Renamed when the look changes enough that a panel tuning saved for the old one would mislead
-// (batch 3: the muted land palette, the wider default view; 4: the brighter map).
-export const STORE = "ffh.hd2d.config.4";
+// (batch 3: the muted land palette, the wider default view; 4: the brighter map; 5: the higher
+// camera, the corner marks and the borders' tint).
+export const STORE = "ffh.hd2d.config.5";
 
 /** The light: the sprites are painted lit from the upper left, so the sun stands there -- to the
  *  west and a little north of the view (the camera looks north and never turns), about 45 degrees
@@ -74,8 +75,9 @@ export function doomOf(counter) {
   return { light: x, land: Math.pow(x, 1.6) };
 }
 
-/** The HD-2D look over the 3D renderer's painterly switches: a lower camera with a wider lens
- *  (tilted toward the horizon), no grid, the painted grade a little richer, more haze in the
+/** The HD-2D look over the 3D renderer's painterly switches: a camera tilted toward the horizon
+ *  with a wider lens, the grid as quiet marks at the plot corners (whole lines on the Yields layer:
+ *  map3d.js gridOpts), borders that wash their owner's side, the painted grade a little richer, more haze in the
  *  distance, and the mode's own passes: tilt-shift, region moods, wide bloom, the
  *  light beams over mana, contact shadows; `lean` stands the sprite cards up (0) or turns them to
  *  face the camera (1). */
@@ -98,10 +100,12 @@ export const HD2D = {
   mist: 0.08,
   // Cast shadows less floored than the painterly look's (lightAt: uStylize lifts their floor).
   stylize: 0.7,
-  grid: 0,
+  grid: 0.2,
+  gridTicks: 1,
   borders: 1,
   borderGlow: 1,
-  pitch: 32,
+  borderTint: 1,
+  pitch: 42,
   fov: 30,
   tiltShift: 0.3,
   mood: 1,
@@ -122,7 +126,7 @@ export const HD2D = {
 };
 
 export const DEFAULTS_HD2D = { ...DEFAULTS, ...HD2D, preset: "hd2d" };
-export const PRESETS_HD2D = { hd2d: HD2D, plain: { ...PRESETS.plain, tiltShift: 0, mood: 0, landGrade: 0, bloom: 0, beams: 0, borderGlow: 0, townScale: 1, townLight: 0, townClearing: 0, townBanners: 0 } };
+export const PRESETS_HD2D = { hd2d: HD2D, plain: { ...PRESETS.plain, tiltShift: 0, mood: 0, landGrade: 0, bloom: 0, beams: 0, borderGlow: 0, borderTint: 0, townScale: 1, townLight: 0, townClearing: 0, townBanners: 0 } };
 
 /** The panel rows of the mode's own switches (after the 3D renderer's). */
 export const PANEL_HD2D = [
@@ -132,6 +136,7 @@ export const PANEL_HD2D = [
   ["bloom", "Wide bloom", "range", 0, 1.5, 0.05],
   ["beams", "Light beams (mana, towers)", "range", 0, 1.5, 0.05],
   ["borderGlow", "Glowing borders", "range", 0, 1.5, 0.05],
+  ["borderTint", "Borders: tint inside", "range", 0, 1.5, 0.05],
   ["contact", "Contact shadows", "range", 0, 1, 0.05],
   ["townScale", "Towns: size", "range", 1, 1.6, 0.05],
   ["townLight", "Towns: lit and outlined", "range", 0, 1, 0.05],

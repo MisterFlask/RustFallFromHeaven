@@ -202,14 +202,15 @@ const TRIBAL_HUTS = [[-0.23, -0.16, 0.46], [0.03, -0.21, 0.52], [0.25, -0.10, 0.
  *  six fit on a plot). Rows behind the front one are drawn at `rear` of the front's scale; the front
  *  row stands `front` nearer the eye (depth bias), and a row behind it `lift` of its distance behind
  *  the front (so a house or a tree beside the squad that hides none of its front row hides little
- *  of the rows behind: they stay behind the front row, cos(pitch) being above `lift`). On a city's plot all of it is times `city`. */
+ *  of the rows behind: they stay behind the front row, cos(pitch) being above `lift`: cos 50°, the
+ *  farthest zoom's pitch, is 0.64). On a city's plot all of it is times `city`. */
 export const SQUAD = {
   cells: 3,
   small: { dx: 0.21, dz: 0.17, scale: 1 },
   big: { dx: 0.18, dz: 0.18, scale: 0.9 },
   rear: 0.94,
   front: 0.02,
-  lift: 0.7,
+  lift: 0.6,
   city: 0.8,
 };
 
@@ -956,7 +957,7 @@ function dressShores(world, map, atlas, list) {
 
 /** Keep a little sky/ground around a resource's silhouette. A tree's crown can hide a resource
  *  on the next plot, so test the cards' opaque bounds across plots, at the gameplay camera's
- *  full 30–42 degree range. Removing props after dressing keeps every other prop's RNG unchanged.
+ *  full 30–50 degree range (hd2d/index.js pitchAt: 50° far out, 32° closest). Removing props after dressing keeps every other prop's RNG unchanged.
  *  Buckets make this local work even on a fully revealed Huge map. */
 function resourceClearings(world, atlas, props, resources) {
   if (!resources.size) return props;
@@ -993,8 +994,9 @@ function resourceClearings(world, atlas, props, resources) {
       const dh = it.y - r.y;
       // Conservative bounds over the camera's pitch, including intermediate angles. The cards
       // face the camera; only their bases move in screen height as the pitch changes.
-      const lo = Math.min(dy * 0.5, dy * 0.7071) + Math.min(dh * 0.7071, dh * 0.8661);
-      const hi = Math.max(dy * 0.5, dy * 0.7071) + Math.max(dh * 0.7071, dh * 0.8661);
+      // (sin and cos of 30° and 50°.)
+      const lo = Math.min(dy * 0.5, dy * 0.766) + Math.min(dh * 0.6428, dh * 0.8661);
+      const hi = Math.max(dy * 0.5, dy * 0.766) + Math.max(dh * 0.6428, dh * 0.8661);
       return hi + b.top > r.bottom - pad && lo + b.bottom < r.top + pad;
     });
   });

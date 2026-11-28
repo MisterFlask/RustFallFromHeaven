@@ -2985,11 +2985,14 @@ in vec3 vWorld;
 in vec3 vNormal;
 uniform sampler2D uOwner;
 uniform sampler2D uMarks;
+uniform sampler2D uTerrain; // (the plot's ground: the corner marks are weaker on water)
 uniform vec3 uOwnerColors[64];
 uniform float uBorders;
 uniform float uBorderGlow; // the HD-2D mode's glowing borders (0: the painted ink line)
+uniform float uBorderTint; // with them, a wash of the owner's colour on the owner's side
 uniform float uPolitical;
 uniform float uGrid;
+uniform float uGridTicks; // 0: the grid's whole lines; 1: marks at the plot corners
 uniform float uGhost;
 uniform vec4 uHover;
 uniform vec4 uSel;
@@ -3072,6 +3075,12 @@ void main() {
       float core = 1.0 - smoothstep(0.01, 0.026, dl);
       float halo = exp(-max(dmin - inset, 0.0) * 12.0) * smoothstep(0.0, inset, dmin) * 0.7;
       vec3 hot = mix(oc * 1.25, vec3(1.0, 0.98, 0.94), 0.3);
+      // A wash of the owner's colour over its own side of the edge, under the line: which side of a
+      // border is whose.
+      if (uBorderTint > 0.0) {
+        float wash = (1.0 - smoothstep(0.0, 0.42, dmin)) * 0.30;
+        acc = overA(acc, oc, clamp(wash * uBorderTint, 0.0, 1.0) * uBorders);
+      }
       acc = mix(acc, vec4(min(oc * 1.2, vec3(1.0)), 1.0), clamp(halo * uBorderGlow, 0.0, 1.0) * uBorders);
       acc = mix(acc, vec4(hot, 1.0), clamp(core * uBorderGlow, 0.0, 1.0) * uBorders);
     } else {
@@ -3084,7 +3093,22 @@ void main() {
   if (uPolitical > 0.0 && me > 0) acc = mix(acc, vec4(uOwnerColors[me], 1.0), 0.42 * uPolitical);
   // The grid: faint lines on the plot edges (the logical board under the painted world), a dark
   // core in a light halo so it reads over the busy painted ground, light or dark.
-  if (uGrid > 0.0) {
+  if (uGrid > 0.0 && uGridTicks > 0.5) {
+    // Or only its corners: each plot edge drawn within 0.13 of a plot of a corner, so each corner
+    // shows a small cross -- a pale core in a thin dark halo, laid over (straight alpha). At half
+    // strength on water (the plot's ground: world.js GROUND, shallows to ocean).
+    vec2 d = min(f, 1.0 - f);
+    float dm = min(d.x, d.y);
+    float tick = 1.0 - smoothstep(0.11, 0.15, max(d.x, d.y));
+    if (tick > 0.0 && dm < 0.04) {
+      int g = int(texelFetch(uTerrain, ci, 0).r * 255.0 + 0.5);
+      float k = (g >= 10 && g <= 12) ? 0.5 : 1.0;
+      float core = (1.0 - smoothstep(0.006, 0.016, dm)) * tick;
+      float halo = (1.0 - smoothstep(0.016, 0.036, dm)) * (1.0 - core) * tick;
+      acc = overA(acc, vec3(0.05, 0.04, 0.03), halo * min(1.0, uGrid * 1.5) * k);
+      acc = overA(acc, vec3(1.0, 0.97, 0.88), core * min(1.0, uGrid * 2.5) * k);
+    }
+  } else if (uGrid > 0.0) {
     vec2 d = min(f, 1.0 - f);
     float dm = min(d.x, d.y);
     float core = 1.0 - smoothstep(0.004, 0.014, dm);

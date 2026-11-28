@@ -617,3 +617,50 @@ test("the moods' and the civilizations' props stand on their lands", () => {
   assert.ok(b.shipwreck + b.anchor >= 1, "the Lanun's coast has its wrecks");
   assert.equal(b.ice_shard, 0, "no frost without its mood");
 });
+
+test("the HD-2D camera: 50° far out, about 42° at the gameplay zoom, 32° closest; the board's defaults", async () => {
+  const { MapHd2d, DEFAULT_ZOOM } = await import("../app/r3d/hd2d/index.js");
+  const { DEFAULTS_HD2D, PRESETS_HD2D, PANEL_HD2D, STORE } = await import("../app/r3d/hd2d/config.js");
+  const { DEFAULTS } = await import("../app/r3d/config.js");
+  // (map3d.js camera: zt from the zoom steps, 28 to 220 px a plot.)
+  const zt = (ts) => Math.log(ts / 28) / Math.log(220 / 28);
+  const at = (ts, cfg = DEFAULTS_HD2D) => MapHd2d.prototype.pitchAt.call({ cfg }, zt(ts));
+  assert.ok(Math.abs(at(28) - 50) < 1e-9, `${at(28)}`);
+  assert.ok(Math.abs(at(DEFAULT_ZOOM) - 42) < 0.5, `${at(DEFAULT_ZOOM)}`);
+  assert.ok(Math.abs(at(220) - 32) < 1e-9, `${at(220)}`);
+  for (let ts = 28; ts < 220; ts += 4) assert.ok(at(ts + 4) <= at(ts), `falls toward the closest zoom at ${ts}`);
+  // The panel's pitch shifts the whole curve.
+  assert.ok(Math.abs(at(DEFAULT_ZOOM, { ...DEFAULTS_HD2D, pitch: 38 }) - (at(DEFAULT_ZOOM) - 4)) < 1e-9);
+  // The grid as quiet corner marks, borders that tint their owner's side; the 3D renderer's own
+  // defaults keep whole lines and no tint, as does the plain preset.
+  assert.equal(DEFAULTS_HD2D.grid, 0.2);
+  assert.equal(DEFAULTS_HD2D.gridTicks, 1);
+  assert.equal(DEFAULTS_HD2D.borderTint, 1);
+  assert.equal(DEFAULTS.gridTicks, 0);
+  assert.equal(DEFAULTS.borderTint, 0);
+  assert.equal(PRESETS_HD2D.plain.borderTint, 0);
+  assert.ok(PANEL_HD2D.some(([k]) => k === "borderTint"));
+  assert.equal(STORE, "ffh.hd2d.config.5");
+  const rows = MapHd2d.prototype.panelRows.call({}).map(([k]) => k);
+  assert.ok(rows.includes("grid") && !rows.includes("dabs"));
+  // The resources keep their chips at every zoom (the HUD fades them out close in).
+  assert.equal(MapHd2d.prototype.resourceChips.call({ ts: 40 }), true);
+  assert.equal(MapHd2d.prototype.resourceChips.call({ ts: 168 }), true);
+});
+
+test("the grid's marks by zoom and layer (map3d.js gridOpts)", async () => {
+  const { Map3D } = await import("../app/r3d/map3d.js");
+  const { DEFAULTS_HD2D } = await import("../app/r3d/hd2d/config.js");
+  const { DEFAULTS } = await import("../app/r3d/config.js");
+  const opts = (ts, layer = null, cfg = DEFAULTS_HD2D) => Map3D.prototype.gridOpts.call({ cfg, ts, view: { layer } });
+  assert.deepEqual(opts(96), { grid: 0.2, gridTicks: 1 });
+  assert.deepEqual(opts(72), { grid: 0.2, gridTicks: 1 });
+  assert.equal(opts(52).grid, 0);
+  assert.equal(opts(44).grid, 0);
+  assert.ok(opts(62).grid > 0 && opts(62).grid < 0.2);
+  // The Yields layer: whole lines, at least half strength, from 40 px a plot.
+  assert.deepEqual(opts(96, "yield"), { grid: 0.5, gridTicks: 0 });
+  assert.deepEqual(opts(40, "yield"), { grid: 0.5, gridTicks: 0 });
+  // The 3D renderer: whole lines at every zoom.
+  assert.deepEqual(opts(44, null, DEFAULTS), { grid: DEFAULTS.grid, gridTicks: 0 });
+});

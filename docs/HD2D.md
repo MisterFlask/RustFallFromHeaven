@@ -15,7 +15,7 @@ Phase 1 answers one question: **do today's sprites hold up in a lit 3D world?** 
 and no image model was used. The answer is in §2; the gaps that new art would close are in §10.
 
 Contents: 1 running it · 2 the answer · 3 architecture · 4 what is reused · 5 the sprites ·
-5b the mode's own art · 5c towns from a kit of cards · 5d towns that stand out · 6 light, moods and the post passes · 7 the lab and tools · 8 on a real GPU · 9 cities and the camera ·
+5b the mode's own art · 5c towns from a kit of cards · 5d towns that stand out · 6 light, moods and the post passes · 7 the lab and tools · 8 on a real GPU · 9 cities and the camera · 9b the board under the picture ·
 10 the gaps to the reference · 11 configuration · 12 removing it · 13 limitations and next steps ·
 14 provenance.
 
@@ -160,7 +160,7 @@ assets/app/
     config.js    loadConfig/saveConfig/withPreset take the store and presets
     hd2d/
       index.js    MapHd2d: the 3D renderer's Map3D with the hooks set (the module map.js imports)
-      config.js   the HD-2D preset, its light, its panel rows (stored apart: ffh.hd2d.config.4)
+      config.js   the HD-2D preset, its light, its panel rows (stored apart: ffh.hd2d.config.5)
       dress.js    which card stands where: unit groups and banners, cities, buildings, resources,
                   light beams, the Sea layer's buoys (docs/R3D.md §5.3); the claims
       mood.js     the per-plot mood channel and its particles
@@ -1231,9 +1231,9 @@ beside an Intel UHD integrated GPU, headless Chrome 156 (`FFH_CHROMIUM_CHANNEL=c
 
 ## 9. Cities and the camera
 
-The camera is the 3D renderer's with a lower pitch, a narrower swing and a wider lens (`pitch` 32,
-`fov` 30 against 50 and 24; `pitchAt`): 38° from the horizon at the farthest zoom, about 32° at the
-default zoom and 26° at the closest, so the top of the view runs out toward the horizon. The default
+The camera is the 3D renderer's with a lower pitch and a wider lens (`pitch` 42, `fov` 30 against
+50 and 24; `pitchAt`): 50° from the horizon at the farthest zoom, about 42° at the default zoom and
+32° at the closest (2026-11-28, §9b; until then 38°, 32° and 26°, with `pitch` 32). The default
 zoom is the 3D renderer's 96 px a plot (128 in batches 1-2): with the map full bleed under the
 isometric interface's floating panels (below) it shows about fifteen plots across, as the look
 target does, and its figures take about the target's share of the screen.
@@ -1260,14 +1260,45 @@ buildings are cards too, but their art has its ground painted in, drawn for the 
 Rendered at 30, 40, 50 and 60° ([hd2d/city-pitch.jpg](hd2d/city-pitch.jpg)): at 30-40° the city
 sits in the land; at 50° it starts to read as a card standing on the ground (its painted ground no
 longer matches the terrain's foreshortening); at 60° it plainly is one. **The steepest camera the
-settlement sprites tolerate is about 45°**, so the mode's camera keeps between 30 and 42° at every
-zoom.
+settlement sprites tolerate is about 45°**, so the mode's camera kept between 30 and 42° at every
+zoom until 2026-11-28. That limit was measured on the isometric city sprites; the towns are since
+composed of the kit's cards, which have no painted ground (§5c), and the works that still have one
+are draped on the land (§5). The camera now passes 45° only below about 70 px a plot, where a
+work's card is under 50 px wide.
 
 The one exception is the city screen (2026-11-21, the owner's request): while it is open the camera
 turns to look straight down (`Map3D.top` eases it to 90° and back, map3d.js `camera`), so the
 city's plots read as a square grid and each citizen's plot is plain to see. The cards then lie flat,
 facing up; the tilt-shift is off and the ground's art pixels square again north-south
 (`beforeFrame`). The isometric fallback keeps its view: its art is drawn for that angle.
+
+## 9b. The board under the picture (2026-11-28)
+
+The owner asked how easily a screen of the map tells what is going on. Measured on a turn-170 game
+taken over with its fog of war, at the default zoom, against the plots' data: the map read as a
+picture and not as a board. A row of plots was about 50 px tall under a 31° camera while a town or
+a stack with its banner is one and a half to two rows tall (a gold mine behind the capital could
+not be seen); no plot edge was drawn anywhere, so distances could not be counted; a border's glow
+reached about 8 px into its owner's side, and a strip of unclaimed land between three cities read
+as owned. What was built for it:
+
+* **A higher camera** (`pitchAt`, §9): 50° far out, about 42° at the default zoom, 32° at the
+  closest, where the figures and towns are looked at rather than the board. A row of plots is
+  about 64 px tall at the default zoom; about a quarter fewer rows fit on the screen. The squads'
+  `lift` (0.7 to 0.6) and the resources' clearing follow the new range (hd2d/dress.js), and the
+  ground's art pixels are squared for 42° (`PIX_TILES`: 0.67 of the east-west count north-south,
+  0.55 before).
+* **Corner marks** (shaders.js `OVERLAY_FS`, `uGridTicks`; map3d.js `gridOpts`): the grid drawn only
+  within 0.13 of a plot of each plot corner, a small pale cross in a thin dark halo, at half
+  strength on water. At `grid` 0.2 the cross's core has alpha 0.5. They fade out between 72 and
+  52 px a plot (far out they are noise) and are tuned by the panel's Grid row. The Yields layer
+  draws whole lines instead.
+* **Borders with a side** (`uBorderTint`, the panel's "Borders: tint inside"): a wash of the
+  owner's colour over its own side of a border edge, alpha 0.3 at the edge falling to nothing 0.42
+  of a plot inside, under the glowing line.
+
+Checked with `tools/r3d-huge.mjs` (a Huge map fully revealed: 10.7 s of the 30 s limit under
+SwiftShader).
 
 ## 10. The gaps to the reference
 
@@ -1299,15 +1330,15 @@ distance each closes:
 ## 11. Configuration
 
 `r3d/hd2d/config.js`: the `hd2d` preset (the 3D renderer's painterly switches with: a lower camera,
-`pitch` 32 and `fov` 30; `grid` 0; the towns' switches, §5d: `townScale` 1.25, `townLight` 0.5,
+`pitch` 42 and `fov` 30; `grid` 0.2 drawn as corner marks, `gridTicks` 1, §9b; the towns' switches, §5d: `townScale` 1.25, `townLight` 0.5,
 `townClearing` 0.5, `townBanners` 0.6; deeper shade, `stylize` 0.7, `ssao` 0.85; `brightness` 1.3,
 `saturation` 1.3 and `contrast` 1.1 (the brighter map, §6), `vignette` 0.18, `haze`
 0.1, `mist` 0.08, `clouds` 0.3, `glow` 1.0) and the mode's own switches: `tiltShift` (0.3), `mood` (1), `landGrade` (1, the land's palette, §6), `bloom` (0.8, from a lower threshold),
-`beams` (1), `borderGlow` (1), `contact` (1), `lean` (1). `LIGHT` gives little sky and ground fill
+`beams` (1), `borderGlow` (1), `borderTint` (1, §9b), `contact` (1), `lean` (1). `LIGHT` gives little sky and ground fill
 (0.5 and 0.15). The `plain` preset turns the stylisation and the mode's passes off (the cards stay).
-Its `LIGHT` is the one light. Stored apart from the 3D renderer's look (`ffh.hd2d.config.4`, renamed
+Its `LIGHT` is the one light. Stored apart from the 3D renderer's look (`ffh.hd2d.config.5`, renamed
 when the look changes enough that a saved panel tuning would mislead); the panel offers the 3D
-switches that apply (not the grid or brush dabs, which the mode's terrain is compiled without, §8)
+switches that apply (not the brush dabs, which the mode's terrain is compiled without, §8; the grid row tunes the corner marks)
 and the mode's rows. The mode always compiles its terrain, water and props with the value noise
 from a hash texture (docs/R3D.md §11.1, `NOISE_TEX`; about half their compile on Direct3D), the
 lean terrain (§8), the stand-in's ground (§5b) and the smaller props' and water programs (§8), and

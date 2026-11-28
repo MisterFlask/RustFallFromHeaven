@@ -11,7 +11,7 @@
 
 import { S, me, tname } from "../state.js";
 import * as T from "../tiles.js";
-import { mul, perspective, lookAt, invert, xform4, ortho, vnorm, clamp, lerp } from "./math.js";
+import { mul, perspective, lookAt, invert, xform4, ortho, vnorm, clamp, lerp, smoothstep } from "./math.js";
 import { World, SEA } from "./world.js";
 import { Pipeline } from "./pipeline.js";
 import { whenCompiled, COMPILE_TIMEOUT_MS } from "./gl.js";
@@ -429,6 +429,18 @@ export class Map3D {
     };
   }
 
+  /** The grid in the overlay at the current zoom and layer (scene.js overlayOpts): `grid` its
+   *  strength, `gridTicks` 1 for marks at the plot corners (config.js gridTicks), 0 for whole lines.
+   *  The corner marks fade out as the view zooms out (full at 72 px a plot, none at 52: far out they
+   *  are noise); the Yields layer draws whole lines, at least half strength, from 40 px a plot (its
+   *  numbers need the plots' edges). */
+  gridOpts() {
+    const grid = this.cfg.grid ?? 0, ticks = this.cfg.gridTicks ?? 0;
+    if (this.view.layer === "yield" && this.ts >= 40) return { grid: Math.max(grid, 0.5), gridTicks: 0 };
+    if (ticks > 0) return { grid: grid * smoothstep(52, 72, this.ts), gridTicks: ticks };
+    return { grid, gridTicks: 0 };
+  }
+
   /** Whether the HUD marks each resource with a chip (hud.js). */
   resourceChips() {
     return true;
@@ -693,7 +705,9 @@ export class Map3D {
       this.scene.overlayOpts = {
         borders: this.cfg.borders,
         political: this.view.layer === "political" ? 1 : 0,
-        grid: this.cfg.grid,
+        borderTint: this.cfg.borderTint ?? 0,
+        // (The grid's strength and kind follow the zoom: set each frame, gridOpts.)
+        ...this.gridOpts(),
       };
     }
     return true;
@@ -958,6 +972,7 @@ export class Map3D {
     this.scene.setView(rect, copies, this.ts < 48, this.ts, cam.viewProj);
     // The Sea layer's frame: on or off, the zoom, the sea outlined (hovered, or its panel open).
     this.sea.frame = { layer: v.layer === "sea" && !v.overlay.city, ts: this.ts, focus: v.seaHover ?? v.seaPanel ?? null, pitch: cam.pitch, rect };
+    Object.assign(this.scene.overlayOpts, this.gridOpts());
     this.beforeFrame(cam, fr);
     this.pipeline.measure = !!this.measuring;
     this.pipeline.render(fr, this.scene, qc, cw, ch);

@@ -60,9 +60,9 @@ const GROUND_LAYER = {
 
 /** The ground's tiles a plot (shaders.js uPix): east-west an art pixel is the small cards' (dress.js
  *  PX.prop * FINE: 124 a plot, about a screen pixel at the gameplay zoom); north-south fewer, by
- *  about the sine of the camera's pitch -- the view foreshortens the ground, and the art's pixels
- *  should come out square on the screen, as the cards' do. */
-const PIX_TILES = [124 / 256, (124 / 256) * 0.55];
+ *  about the sine of the camera's pitch at the gameplay zoom (42°: 0.67) -- the view foreshortens
+ *  the ground, and the art's pixels should come out square on the screen, as the cards' do. */
+const PIX_TILES = [124 / 256, (124 / 256) * 0.67];
 
 export class MapHd2d extends Map3D {
   constructor(view) {
@@ -333,8 +333,8 @@ export class MapHd2d extends Map3D {
   }
 
   panelRows() {
-    // (Brush dabs: compiled out, terrainDefines.)
-    return [...PANEL.filter(([k]) => !["grid", "dabs"].includes(k)), ...PANEL_HD2D];
+    // (Brush dabs: compiled out, terrainDefines. The grid row tunes the corner marks.)
+    return [...PANEL.filter(([k]) => k !== "dabs"), ...PANEL_HD2D];
   }
 
   panelLabel() {
@@ -345,12 +345,14 @@ export class MapHd2d extends Map3D {
     return false;
   }
 
-  /** A narrower swing than the 3D renderer's: 42° far out, 36° at the gameplay zoom, 30° close
-   *  (with `pitch` 36) -- the settlement sprites, drawn for about 30°, tolerate up to about 45°. */
+  /** High enough that the plots read as a board: 50° far out, about 42° at the gameplay zoom (96 px
+   *  a plot), 32° at the closest (with `pitch` 42; the panel's pitch shifts the whole curve). It
+   *  stays near the top through the middle zooms and drops toward the closest, where the figures
+   *  and towns are looked at rather than the board. */
   pitchAt(zt) {
     // Never so low that the top of the view reaches the horizon (the visible rect would run off
     // to infinity), whatever the panel's pitch and lens.
-    return Math.max(this.cfg.fov / 2 + 8, this.cfg.pitch + 6 - zt * 12);
+    return Math.max(this.cfg.fov / 2 + 8, this.cfg.pitch + 8 - 18 * Math.pow(zt, 1.6));
   }
 
   /** The cards claim the cities, standing improvements and resources from the 3D dressing; the
@@ -403,9 +405,10 @@ export class MapHd2d extends Map3D {
     };
   }
 
-  /** The resources are sprites that read from about 72 px a plot; further out, the HUD's chips. */
+  /** The resources are sprites, and the HUD marks each with a chip at every zoom as well (it fades
+   *  them out above 120 px a plot: hud.js). */
   resourceChips() {
-    return this.ts < 72;
+    return true;
   }
 
   dressUnitsOf(world, map) {
