@@ -1405,10 +1405,10 @@ rest, seeds 1-6 (114 pairs) wins 22.8% -> 22.8%, share@end +22, fresh seeds 9601
 pairs) wins 14.5% -> 14.0% (8 / 9), share@end +15 (t 0.4). Not selling a war for tribute before
 it has taken a city or lasted 30 turns cost wins (docs/AI_LOG.md, "Wars").
 Peace is sought when the war goes badly (war success and power), or drags on without gains;
-it is offered as a real peace-treaty deal the other AI must accept. Every 5 turns an AI swaps
-technologies one for one at similar cost (once `TECH_TRADE` allows it) and signs open borders
-with civs it likes; `consider_offer` accepts tech swaps worth at least 80% of what it gives,
-never with the civ it prepares a war against, and both obey the tech-trade discipline below.
+it is offered as a real peace-treaty deal the other AI must accept. Every 5 turns an AI signs open
+borders and buys resources with civs it likes. Technology is in no deal (the owner's decision of
+2026-11-28, docs/PORTING.md "Changes from FFH2"): the tech swaps, the tech gifts and the
+tech-trade discipline that judged them are gone.
 Peace weighs the forces at the front, quiet wars end, a target's other wars count toward our
 edge, and a prepared war is re-checked before it is declared (the paragraphs after "Hire a war
 ally").
@@ -1571,7 +1571,8 @@ value (large when weak/losing, cut to a fifth once we dominate at >120% power --
 divide-by-our-power variant, plus the land-ratio cut and the war-plan ×2/×1.5 multiplier; the
 DAGGER/financial/warRand warmonger sub-factors are omitted as unported). The gap between the two
 sides' `end_war_val` funds reparations: when clearly winning, an AI now *initiates* peace and demands
-tribute (the costliest tech the loser can give, then gold) instead of a valueless white peace, and a
+tribute (gold; the costliest tech the loser could give came first before technology left deals)
+instead of a valueless white peace, and a
 losing AI *sweetens* its peace offer with tribute of its own so the winner will accept -- converting
 military success into economy. A civ pursuing conquest/domination against that enemy presses on
 rather than cashing out (victory-pursuit override in both the offer and `consider_offer`), and so does
@@ -1601,39 +1602,27 @@ An adversarial trace audit of the first (un-guarded) cut caught strong civs trib
 victims for whole games instead of conquering them (primary traded for a secondary tech); the
 `press_conquest` guard fixed it (worst seed: peace events 31 -> 6).
 
-**Gift tech to a weaker ally (`give_help`).** A port of C++ `AI_doDiplo`'s give-help (FfH "Better
-Diplomatics" block B): a team leader gifts a free technology to a civ markedly weaker than itself
-(team assets below half ours) that it likes (attitude over the target leader's `NoGiveHelp`
-threshold, eased one step by shared alignment or favourite religion), at peace, on the deterministic
-`contact_due` cadence (~150 turns). Deliberate deviations from the C++: the gift is the *cheapest*
-tech we can give (deterministic -- ffh-ai draws no RNG -- and so it never hands over an expensive key
-enabler) rather than a random one; and we never gift a civ that is our victory rival (the project's
-"do not prop up a rival" rule). The gift does not raise attitude (`relation()` reads the gifts
-ffh-core `tribute` records, and an AI's own one-sided deal records none; C++ `AI_getTradeAttitude`
-is unported), matching how resource/open-borders trading was integrated.
-Like the base game it is rare (the gating plus the ~150-turn cadence fire it only a handful of times
-across a 16-game set), so it is a faithful, low-impact "keep an ally alive" gesture rather than a
-force on the outcome. No new saved state; no RNG. (Measured 16-seed/690-turn A/B vs the
-peace-with-reparations tip: flat within noise -- research at turn 300 +1.2%, leader world-share at
-turn 690 42.5% -> 42.8%, war/peace/elimination counts unchanged -- with research at turn 690 +11% and
-one domination win, i.e. harmless-to-slightly-helpful, as expected from a feature that fires only a
-handful of times.)
+**Gift tech to a weaker ally (`give_help`): removed 2026-11-28.** A port of C++ `AI_doDiplo`'s
+give-help: a team leader gifted its cheapest technology to a markedly weaker civ it liked, on a
+~150-turn cadence. It gave only technology, so it went when technology left deals (docs/PORTING.md
+"Changes from FFH2"); nothing replaces it.
 
 **Hire a war ally (`hire_war_ally`, `declare_war_trade_val`).** A port of C++ `AI_doDiplo`'s paid
-war-bribe (`TRADE_WAR`): a civ already at war pays a third AI, at peace with it, tech + gold to
+war-bribe (`TRADE_WAR`): a civ already at war pays a third AI, at peace with it, gold to
 declare war on one of its enemies -- turning gold into a second front. The price is a faithful port
 of `CvTeamAI::AI_declareWarTradeVal` (the target's size, the bribee's attitude to the target and to
 us, the relative powers, a dogpile bonus when the target has no other wars, scaled up as the game
 ages); `consider_offer` values an incoming bribe with the same function and runs the AI half of
 `AI_declareWarTrade` that ffh-core leaves open (one war at a time, the target not too strong even
 with our help, and the bribee's attitude to briber and target). Deterministic deviations from the
-C++: the target is the enemy the bribee most dislikes (`AI_getAttitudeWeight`) and the payment is the
-costliest tech(s) the bribee would value plus a gold top-up, rather than the C++ random picks; a
+C++: the target is the enemy the bribee most dislikes (`AI_getAttitudeWeight`) and the payment is
+gold (technology is in no deal since 2026-11-28; before, the costliest tech(s) came first), rather
+than the C++ random picks; a
 staggered period from the leader's `DeclareWarTradeRand` replaces the 1-in-N roll; and we never pay a
 civ that is our victory rival (do not strengthen a would-be winner). `AI_isAllyLandTarget` is unported
 (assumed false); nukes are 0 in FfH 0.41. No new saved state; no RNG.
 
-Measured (16-seed/690-turn A/B vs the gift tip, and an adversarial audit of briber bankruptcy and
+Measured when the payment was tech first (16-seed/690-turn A/B vs the gift tip, and an adversarial audit of briber bankruptcy and
 bribee prop-up): research at turn 300 flat (-0.9%, hard guard PASS -- it moves on only 2 seeds); war
 declarations flat (285 -> 286, so bribes organise dogpiles onto existing wars rather than spawning new
 ones); and more games resolve with a genuine victory before the turn cap (8/16 -> 11/16, domination
@@ -1681,23 +1670,11 @@ re-judge them). A target with new pacts behind it, a friend since, or cities our
 longer matches is dropped, the army kept for the next choice (`war_drop` decisions: power,
 not_takeable, unreachable).
 
-**Tech-trade discipline (`tech_denial`, `TechCtx`; once switch `TECH_DISCIPLINE`).** More Naval AI's
-`CvTeamAI::AI_techTrade`, in the form an expert would keep: no technology to our victory rival; a
-swap with the world's clear leader (a share 1.5x the runner-up's) only when we get at least 125% of
-what we give (by research cost; 80% for anyone else, as before); no military technology (one
-opening a unit of the recipient's civilization at 60% of the world's best land unit) to anyone
-while we prepare or fight a war (it can be passed on); and, to anyone we are not friendly with,
-no monopoly worth keeping: the technology of a world wonder, world unit or world project one of
-our cities is building (More Naval AI's DENIAL_MYSTERY), or a military technology a land
-neighbour (within 16 plots) would gain while most civs we have met lack it. `trade()` asks only for
-a technology the partner's own discipline lets go (the trade screen shows a refusal) and offers
-the closest-in-cost one ours lets go; `consider_offer` and the offers to humans apply the same
-rules. A first version kept every technology worth More Naval AI's monopoly value of 50 (an
-unbuilt wonder, strong units) while most civs lacked it, and refused the clear leader outright:
-1,000 swaps withheld in 24 full games, the world 4.5% behind in technologies at turn 300, and one
-civilization with it against the rest won 18.4% of its games against 21.1% (seeds 1-4, 76 pairs):
-a civ that refuses a swap forgoes the technology it would have received while the others trade
-on.
+**Tech-trade discipline (`tech_denial`, `TechCtx`; once switch `TECH_DISCIPLINE`): removed
+2026-11-28.** More Naval AI's `CvTeamAI::AI_techTrade` in an expert's form (no technology to the
+victory rival, a premium from the clear leader, no military technology during a war, no monopoly
+to a non-friend). It judged only technology trades, so it went when technology left deals
+(docs/PORTING.md "Changes from FFH2"). Its measurements are in docs/AI_LOG.md, "Round 7c".
 
 **Councils (`council.rs`; once switch `COUNCIL`).** The Overcouncil (the Overcouncil civic, good and
 neutral civs) and Undercouncil (evil and neutral) meet every 10 and 15 turns once two civs run

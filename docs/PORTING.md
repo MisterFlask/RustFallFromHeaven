@@ -91,6 +91,26 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **Technology is in no deal** (the owner's decision, 2026-11-28; docs/EMPIRE.md section 10: tech
+  trading "pushes toward everyone being able to do the same kinds of stuff"). `TRADE_TECHNOLOGIES`
+  is never a trade item: no player, human or AI, vassal or master, offers, asks for, gives or
+  demands a technology, nor puts one in a peace treaty (`player_can_trade_item` refuses it, and a
+  deal holding one is not made, forced or not: `deal_add_trades`). FFH2's
+  `GAMEOPTION_NO_TECH_TRADING` is the rule, and both it and `GAMEOPTION_NO_TECH_BROKERING` are gone
+  from the data, the generated enum (`tools/gen_enums.py` `REMOVED_MEMBERS`; the options after them
+  move down two), the new-game screen and the text. Gone with them: the brokering state
+  (`Team::no_trade_tech`, `canResearch`'s `bTrade`), the techs' `bTrade` and `bTechTrading`
+  (Trade's "Enables Technology Trading" line, `Team::tech_trading_count`, `isTechTrading`), the
+  Develop Secret Codes resolution's trade limit (`bNoOutsideTechTrades`, `Game::no_outside_tech_trades`;
+  the resolution keeps its free Great Sage), the memories a tech trade wrote
+  (`MEMORY_TRADED_TECH_TO_US`, `MEMORY_RECEIVED_TECH_FROM_ANY`: their types stay, nothing records
+  them), the trade screen's technology rows, and the AI's tech swaps, tech offers to humans, tech
+  gifts to weaker allies (`give_help`), tech-trade discipline and technology prices; a war bribe
+  and peace reparations are paid in gold. Kept: the research discount for technologies known
+  civilizations hold (`TECH_COST_TOTAL_KNOWN_TEAM_MODIFIER`), technologies from events, goody huts,
+  great people and cards, and every vassal rule. Left in the data, read only by the C++ AI
+  benchmark: the leaders' and handicaps' tech-trade values, the techs' `iAITradeModifier` and
+  `CONTACT_TRADE_TECH`. Save format 69.
 - **Trade routes are established by hand and carried by caravans** (the owner's design,
   2026-11-21; docs/TRADE.md, `crates/ffh-core/src/trade/`). Civ4's trade routes are gone: no city
   fills slots with the best-paying partners (`updateTradeRoutes`, `City::trade_route`,

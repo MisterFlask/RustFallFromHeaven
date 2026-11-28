@@ -1109,7 +1109,7 @@ Each phase is independently testable and committable. `cargo build --release && 
 **P7 — coordinated follow-ups.** Each one needs its owner's agreement and is its own commit.
 * **ffh-ai owners** (also the "improve the AI" fallback task):
   * `Controller::update_automated_group` for AUTOMATE_BUILD, NETWORK, CITY, EXPLORE and RELIGION, and for FfH AI-control groups (no automate type, so it falls back to the military/army logic). It must always leave the group a mission (SKIP as fallback). Place it in a new `src/automation.rs` plus a one-method impl in `lib.rs` to keep the conflict surface small. Then un-hide the automate buttons.
-  * Optional AI→human offers (peace when losing, tech trades) through `g.controller(h).consider_offer(..)`, which `HumanController` already turns into a modal.
+  * Optional AI→human offers (peace when losing, resource trades; technology is in no deal) through `g.controller(h).consider_offer(..)`, which `HumanController` already turns into a modal.
 * **ffh-core hooks**, each a defaulted Controller method plus one call site and a policy entry:
   1. `ai_choose_research` for the economy.rs:1262 site (default: `choose_research`). Removes the research-mark rule.
   2. `disband_acquired_city` for `disband_city_popup` (default: `raze_conquered_city`).

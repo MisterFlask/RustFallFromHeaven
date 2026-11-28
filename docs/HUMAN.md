@@ -746,7 +746,7 @@ borders, pacts, vassals, attitude with its reasons as its tooltip, alignment and
 score, your deals with them; your own alignment and state religion above the list) with "Trade…" and "Declare war"
 (it asks first). Each playable leader has a portrait, a half-length HD pixel-art painting
 (`tools/m7/leaders.py`), also shown at the top of the trade screen, on a deal offered to you, on
-the question to take over a civilization that appeared and by each candidate of a vote. The trade screen lists what each side can give (refusals greyed with Civ4's reason); click items into the deal
+the question to take over a civilization that appeared and by each candidate of a vote. The trade screen lists what each side can give (refusals greyed with Civ4's reason; technology is in no deal); click items into the deal
 (gold with an amount; peace, open borders and pacts go both ways, so they are greyed on both
 sides when either side refuses them), "Propose": the AI accepts or declines at once. Each item
 shows the points the AI puts on it (+ for what it gets, - for what it gives; gold per piece;
@@ -1403,8 +1403,8 @@ slider steps of ±`COMMERCE_PERCENT_CHANGE_INCREMENTS` (10), `TASK_LIBERATE` wit
 `propose_deal {"to": 2, "give": [{"item": "TRADE_PEACE_TREATY"}], "get": [{"item":
 "TRADE_PEACE_TREATY"}]}` offers a deal to an AI, as the diplomacy screen does. The `trade {with}`
 query lists what each side can give (Civ4's trade table: gold and gold per turn up to a maximum,
-maps, open borders, pacts, a peace treaty while at war, techs, resources, cities, ...) with
-Civ4's refusals. A deal must use those items (gold as an amount), not twice, and put a peace
+maps, open borders, pacts, a peace treaty while at war, resources, cities, ...; never a
+technology: docs/PORTING.md "Changes from FFH2") with Civ4's refusals. A deal must use those items (gold as an amount), not twice, and put a peace
 treaty, open borders, a defensive pact or a permanent alliance on both sides. At war an AI
 refuses to talk at all until the war has lasted its leader's refuse-to-talk threshold (5 to 20
 turns, doubled for a war it chose, shorter when you are clearly winning; Civ4's

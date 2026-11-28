@@ -132,7 +132,7 @@ unit changes.
 | `score_history` | a history of world share. |
 | Saves | `save::FORMAT_VERSION` 2: same fields, new meaning. |
 
-The C++ AI's uses (attitude, votes, tech trade, surrender, FINAL_WAR at 90%) read ranks and ratios;
+The C++ AI's uses (attitude, votes, tech trade -- gone with technology from deals -- surrender, FINAL_WAR at 90%) read ranks and ratios;
 they are not ported and would work unchanged. Hall of Fame and replay final scores are not ported;
 the final/victory branches of `getScoreComponent` were deleted.
 

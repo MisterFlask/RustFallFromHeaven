@@ -286,7 +286,7 @@ C++ lines: **1519** total; 63 functions, all ported.
 | `CvTeam::getTotalLand` | CvTeam.cpp:2831-2856 | 26 | `team_get_total_land` | ported |
 | `CvTeam::isForceTeamVoteEligible` | CvTeam.cpp:2885-2888 | 4 | `team_is_force_team_vote_eligible` | ported |
 | `CvTeam::isMapTrading` | CvTeam.cpp:2930-2933 | 4 | `team_is_map_trading` | ported |
-| `CvTeam::isTechTrading` | CvTeam.cpp:2949-2952 | 4 | `team_is_tech_trading` | ported |
+| `CvTeam::isTechTrading` | CvTeam.cpp:2949-2952 | 4 | -- | removed: technology is in no deal (PORTING.md "Changes from FFH2") |
 | `CvTeam::isGoldTrading` | CvTeam.cpp:2968-2971 | 4 | `team_is_gold_trading` | ported |
 | `CvTeam::isOpenBordersTrading` | CvTeam.cpp:2987-2990 | 4 | `team_is_open_borders_trading` | ported |
 | `CvTeam::isDefensivePactTrading` | CvTeam.cpp:3006-3009 | 4 | `team_is_defensive_pact_trading` | ported |
@@ -508,8 +508,8 @@ have no Rust method. Where the C++ setter also refreshes the UI or graphics the 
 | `getExtraWaterSeeFromCount` (CvTeam.cpp:2898) | `extra_water_see_from_count` |
 | `getMapTradingCount` (CvTeam.cpp:2924) | `map_trading_count` |
 | `changeMapTradingCount` (CvTeam.cpp:2936) | `map_trading_count += n` |
-| `getTechTradingCount` (CvTeam.cpp:2943) | `tech_trading_count` |
-| `changeTechTradingCount` (CvTeam.cpp:2955) | `tech_trading_count += n` |
+| `getTechTradingCount` (CvTeam.cpp:2943) | removed (technology is in no deal) |
+| `changeTechTradingCount` (CvTeam.cpp:2955) | removed (technology is in no deal) |
 | `getGoldTradingCount` (CvTeam.cpp:2962) | `gold_trading_count` |
 | `changeGoldTradingCount` (CvTeam.cpp:2974) | `gold_trading_count += n` |
 | `getOpenBordersTradingCount` (CvTeam.cpp:2981) | `open_borders_trading_count` |
@@ -569,8 +569,8 @@ have no Rust method. Where the C++ setter also refreshes the UI or graphics the 
 | `changeVictoryCountdown` (CvTeam.cpp:4607) | `victory_countdown[v] += n` |
 | `setCanLaunch` (CvTeam.cpp:4642) | `can_launch[v] = b` |
 | `canLaunch` (CvTeam.cpp:4647) | `can_launch[v]` |
-| `isNoTradeTech` (CvTeam.cpp:5252) | `no_trade_tech[t]` |
-| `setNoTradeTech` (CvTeam.cpp:5260) | `no_trade_tech[t] = v` |
+| `isNoTradeTech` (CvTeam.cpp:5252) | removed (technology is in no deal) |
+| `setNoTradeTech` (CvTeam.cpp:5260) | removed (technology is in no deal) |
 | `getImprovementYieldChange` (CvTeam.cpp:5268) | `improvement_yield_change[i][y.idx()]` |
 | `getEspionagePointsAgainstTeam` (CvTeam.cpp:5739) | `espionage_points_against_team[o]` |
 | `getEspionagePointsEver` (CvTeam.cpp:5768) | `espionage_points_ever` |
