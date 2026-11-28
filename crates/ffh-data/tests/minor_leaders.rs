@@ -46,8 +46,9 @@ fn all_approved_leaders_load_with_exact_traits_alignment_and_backstory_but_are_n
 }
 
 /// The owner's rule (2026-11-21): a minor leader's alignment is at most one step
-/// (Good - Neutral - Evil) from that of at least one major leader of its civilization, since it
-/// heads a House inside that civilization's realm. Major leaders are those the civilization lists
+/// (Good - Neutral - Evil) from that of at least one major leader of its civilization (made when a
+/// minor leader headed a House inside that civilization's realm; Houses were removed on
+/// 2026-11-28, and the minor leaders lead colonies and breakaway factions). Major leaders are those the civilization lists
 /// that are not minor leaders; Decius, listed under three civilizations, does not count.
 #[test]
 fn every_minor_leader_is_within_one_alignment_step_of_a_major_leader() {

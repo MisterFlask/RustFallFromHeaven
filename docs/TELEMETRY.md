@@ -153,8 +153,6 @@ and **whys** (`whys.<kind>.<rule> = count`) record which rule made it.
 - `tech`, `civics`, `religion` and `project`;
 - `vassal` and `vote` (a council result: the vote type, its text and whether it passed);
 - `waypoint` (`how` sent / arrived / ended; docs/ARMIES.md, "Waypoints");
-- `house` (the Houses, docs/HOUSES.md: `how` formed / state / ended and `what`: home, foreign or
-  outsider; the new state; `no_city`);
 - `raid_order` (an army took the Raid order: `vs` the city's owner, `x`, `y`) and `raid_take` (a
   raid's take, the city owner's event: `state` overrun / contested, `pct`, `lost`, `raiders`,
   `gold`, `x`, `y`; docs/RAIDS.md);

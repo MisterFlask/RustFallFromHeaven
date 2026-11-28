@@ -322,9 +322,6 @@ pub struct City {
     pub raid_turns: i32,
     /// Turns left until a stripped countryside recovers (0: not stripped; section 6).
     pub raid_stripped: i32,
-    /// This game's Houses (docs/HOUSES.md): the House the city is in (`Game::houses`); `None`
-    /// for an outpost and a city in no House yet.
-    pub house: Option<HouseId>,
 }
 
 impl City {
@@ -549,7 +546,6 @@ impl City {
             raid_percent: 0,
             raid_turns: 0,
             raid_stripped: 0,
-            house: None,
         }
     }
 

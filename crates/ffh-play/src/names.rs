@@ -320,7 +320,6 @@ kinds! {
         EventTriggerType => event_triggers,
         // ---- This game's own rules ----
         CityRoleType => city_roles,
-        GovernorNameType => governor_names,
         BuildingTierType => building_tiers,
         ResearchPathType => research_paths,
         SeaNameType => sea_names,

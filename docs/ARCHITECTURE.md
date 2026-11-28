@@ -112,7 +112,6 @@ asks its decisions through `Controller` methods, and is described in its own doc
 | The Armageddon deck | `deck/` | `Game::doom` | DECKS.md |
 | The cards' content | `ffh/cards/`, `ffh/world_rituals*`, `ffh/world_ritual_spells/` | `Game::area_effects`, `delves`, fields on the objects | CARDS.md |
 | Governors | `governors.rs` | fields on `City`, `Player` | GOVERNORS.md |
-| Houses: a record over its owner's own cities (being built, 2026-11-21: the module, state and hooks are HOUSES.md's contract, not yet in the tree) | `houses/` | `Game::houses`, `City::house`, `Player::houses` | HOUSES.md |
 | City works | `works.rs` | fields on `City` | WORKS.md |
 | The sea: range, boats, wear, seas, lanes, outposts | `naval.rs`, `seas.rs`, `outposts.rs` | `Map::seas`, fields on `Unit`, `City` | NAVAL.md |
 | City specialties | `city/specialties.rs` | fields on `City` | SPECIALTIES.md |

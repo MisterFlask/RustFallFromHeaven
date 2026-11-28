@@ -1,12 +1,14 @@
 # Rolled perks: design brief
 
-Status: superseded in its delivery (2026-11-21): perks arrive with Houses (docs/HOUSES.md, rule
-9). The timed offers and the hidden adjustment below are not built. This file records the purpose,
-the decisions made, what was considered and dropped, and what is still open.
+Status: perks have had no delivery since Houses were removed on 2026-11-28 (docs/EMPIRE.md,
+section 11); the 42 perk traits (`TRAIT_PERK_<FAMILY>_<tier>` in `data/json/traits.jsonc`) remain
+in the data, applied by nothing, never selectable and no leader's own. The timed offers and the
+hidden adjustment below are not built. This file records the purpose, the decisions made, what was
+considered and dropped, and what is still open.
 
-## Perks with Houses (2026-11-21)
+## Perks with Houses (2026-11-21 to 2026-11-28)
 
-On 2026-11-21 the owner made perks arrive with Houses (docs/HOUSES.md, rule 9): each House's
+On 2026-11-21 the owner made perks arrive with Houses (git history of docs/HOUSES.md, rule 9); the Houses were removed on 2026-11-28. Each House's
 formation offers a pick of three leaders, each with a perk of a different family; the perk is the
 House leader's trait and applies in the House's cities (off while the House is Furious); its tier
 is set by the turn the House forms (tier 1 before turn 100, tier 2 from turn 100, tier 3 from turn

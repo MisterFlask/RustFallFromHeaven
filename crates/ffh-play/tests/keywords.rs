@@ -22,11 +22,6 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     // The Armageddon counter (docs/CARDS.md, section 4).
     ("KEYWORD_ARMAGEDDON_COUNTER", &["100 over 300 turns", "raise or lower it"]),
     ("KEYWORD_ARMAGEDDON_CARD", &["one card or none at each slot", "within 5 of its slot", "reaches its slot"]),
-    // This game's Houses (docs/HOUSES.md, rule 15; the cards' lines are checked in
-    // tests/houses_screens.rs).
-    ("KEYWORD_HOUSE", &["up to 4 of a civilization's cities", "whose seat is nearest"]),
-    ("KEYWORD_SYMPATHY", &["the civilization a house's leader favours", "kept for good"]),
-    ("KEYWORD_OUTSIDER", &["offered for a foreign house", "counts alignment and religion only"]),
     // Trade (docs/TRADE.md, section 9).
     ("KEYWORD_ROUTE", &["two caravans travel it", "each pays while it lives", "the destination of any number", "re-forms in the origin"]),
     // Engagement combat (docs/ENGAGEMENTS.md, "The rules"): the unit card's action kinds, attack

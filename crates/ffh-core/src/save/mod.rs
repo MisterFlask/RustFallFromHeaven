@@ -207,7 +207,7 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   (`EscortTarget::Caravan`); `Route::closed_since`.
 /// - 62 to 64 (branch claude/modest-sagan-8ynr46): cultural channels and the House players
 ///   removed (no `Player::culture_memory`, `culture_channel`, `culture_inflow`, `house`,
-///   `house_tribute`); Houses as records over their owner's cities (docs/HOUSES.md):
+///   `house_tribute`); Houses as records over their owner's cities (git history of docs/HOUSES.md):
 ///   `Game::houses`, `City::house`, `Player::houses`, `house_names`, `house_turn`,
 ///   `House::perk_on`; `LogMark::House`, `LogTag::House`.
 /// - 65: the merge of raids and Houses.
@@ -217,7 +217,10 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   `Unit::waypoint`.
 /// - 69: technology is in no deal (docs/PORTING.md "Changes from FFH2"): no `Team::no_trade_tech`,
 ///   `Team::tech_trading_count`, `Game::no_outside_tech_trades`.
-pub const FORMAT_VERSION: u32 = 69;
+/// - 70: Houses removed (docs/EMPIRE.md section 11; git history of docs/HOUSES.md): no
+///   `Game::houses`, `City::house`, `Player::houses`, `house_names`, `house_turn`, `HouseId`;
+///   `LogMark` and `LogTag` without `House`.
+pub const FORMAT_VERSION: u32 = 70;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -372,7 +375,6 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
         deals,
         armies,
         squads,
-        houses,
         routes,
         battle_reports,
         battle_report_next,
@@ -497,7 +499,6 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
     deals.grow(slots);
     armies.grow(slots);
     squads.grow(slots);
-    houses.grow(slots);
     routes.grow(slots);
     battle_reports.grow(slots);
     battle_report_next.grow(slots);
@@ -621,7 +622,6 @@ fn write_game(g: &Game, w: &mut Writer) {
         deals,
         armies,
         squads,
-        houses,
         routes,
         battle_reports,
         battle_report_next,
@@ -745,7 +745,6 @@ fn write_game(g: &Game, w: &mut Writer) {
     deals.write(w);
     armies.write(w);
     squads.write(w);
-    houses.write(w);
     routes.write(w);
     battle_reports.write(w);
     battle_report_next.write(w);
@@ -866,7 +865,6 @@ fn read_game(d: &'static GameData, r: &mut Reader<'_>) -> Result<Game, LoadError
         deals: Persist::read(r)?,
         armies: Persist::read(r)?,
         squads: Persist::read(r)?,
-        houses: Persist::read(r)?,
         routes: Persist::read(r)?,
         battle_reports: Persist::read(r)?,
         battle_report_next: Persist::read(r)?,

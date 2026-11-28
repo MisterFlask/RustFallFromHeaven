@@ -674,8 +674,7 @@ arithmetic of its own. A calculation's lines are rules text: they name a keyword
 do not restate its rule (4.8).
 
 Built for the Armageddon counter's change a turn (the top bar), a hero's Wounds (the unit panel)
-and a battle's verdict (the battle report and the watched battle). Houses' numbers follow it
-(docs/HOUSES.md, rule 12). The rest of the game's calculated numbers are on the work list
+and a battle's verdict (the battle report and the watched battle). The rest of the game's calculated numbers are on the work list
 (TODO.md, "Calculated numbers: the other screens").
 
 ---

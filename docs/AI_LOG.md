@@ -32,6 +32,19 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The Houses' AI removed with the Houses (2026-11-28; the owner's decision, a rules change)
+
+The Houses went (docs/EMPIRE.md, section 11), and with them the AI's part: the leader pick and the
+war target's term (`house_war_cost`, 9 a city for a House the war turned Furious, 3 for one it
+turned Annoyed); the civic maintenance estimate (`finance.rs`) is back to the empire's percents.
+Nothing else was changed or tuned. One run each, 64 seeds, 300 turns, the binary before the
+removal against the one after (`ai_metrics.py`; per civilization, the mean): the games are the
+same to turn 50 (no House had formed). Cities at turns 100 / 200 / 300: 3.1 / 6.6 / 5.3 before,
+3.1 / 6.3 / 5.3 after; population 10.7 / 37.5 / 33.0 before, 10.5 / 34.9 / 32.7 after; military
+11.9 / 29.5 / 30.2 before, 11.9 / 27.7 / 30.2 after. Over the 64 games: wars 1113 before, 1044
+after; cities captured from civilizations 896 and 872, from the barbarians 321 and 279;
+eliminations 135 and 127. A guardrail reading, not a verdict: no broad break.
+
 ## Prices for what the AI gives in a deal (2026-11-24; the owner's decision, not from games)
 
 Item 1 of "Five wrong uses of this game's own rules" (below) made the AI refuse outright to give a
@@ -329,7 +342,7 @@ turns, governed cities first) and sent its directly ruled cities' attackers to i
 
 ## Houses over a civilization's own cities (2026-11-21; a rules change, not measured)
 
-docs/HOUSES.md. Cultural channels and Houses as vassal players were removed, and a House became a
+docs/HOUSES.md (removed with the Houses on 2026-11-28: its git history). Cultural channels and Houses as vassal players were removed, and a House became a
 record over its owner's own cities; governors are mandatory under City States and Aristocracy
 only. The AI got what rule 14 says and nothing was tuned: it picks a House's leader by the
 happiness the candidate's opinion gives now, a war target loses value for each House the war
