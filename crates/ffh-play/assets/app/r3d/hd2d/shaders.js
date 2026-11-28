@@ -421,7 +421,8 @@ void main() {
   if (uWrapX > 0.5) m.x = mod(m.x, uMapSize.x);
   // The unexplored's cloud (COMMON cloudCoverAt: the field the scene drew it by) is left as drawn:
   // no mood, land grade, hell crack or end of the world over it.
-  float cloud = cloudCoverAt(m);
+  // (By water the cloud reaches further: the water's mark, WATER_FS's object id -1.)
+  float cloud = cloudCoverAt(m, step(texelFetch(uEmit, ivec2(gl_FragCoord.xy), 0).a, -0.99));
   if (cloud >= 1.0) { o = src; return; }
   vec2 warp = vec2(mnoise(m, 0.8), mnoise(m + 7.3, 0.8)) - 0.5;
   vec4 md = texture(uMood, (m + warp * 0.7) / uMapSize);

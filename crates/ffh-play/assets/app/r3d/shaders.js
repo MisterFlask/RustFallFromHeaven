@@ -520,14 +520,15 @@ vec3 fogOfWar(vec3 c, float v) { return fogVeil(c, v, uVeil); }
 // unknown both paint the same cloud.
 //
 // How explored a map point is: each of the four nearest plots 1 when known (remembered or seen),
-// 0 when not or off the map, blended between their centres (smoothly: flat at a centre). Unlike the
+// 0 when not or off the map, blended between their centres (smoothed: flat at a centre; else
+// linearly). Unlike the
 // filtered visibility itself, it is 1 all over known land (no noise can put cloud on it) and runs
 // from 1 to 0 over the whole step from a known plot's centre to an unknown one's.
-float cloudKnown(vec2 m) {
+float cloudKnown(vec2 m, bool smoothed) {
   vec2 g = m - 0.5;
   vec2 c = floor(g);
   vec2 f = g - c;
-  f = f * f * (3.0 - 2.0 * f);
+  if (smoothed) f = f * f * (3.0 - 2.0 * f);
   vec2 inv = 1.0 / uMapSize;
   vec4 e = vec4(texture(uVis, (c + 0.5) * inv).r, texture(uVis, (c + vec2(1.5, 0.5)) * inv).r,
                 texture(uVis, (c + vec2(0.5, 1.5)) * inv).r, texture(uVis, (c + 1.5) * inv).r);
@@ -558,27 +559,32 @@ vec4 cloudBillow(vec2 m) {
   float n1 = cloudNoise(m, 0.22, d);
   vec2 q = m + vec2(n1 - 0.5, 0.5 - n1) * 2.2;
   float n2 = cloudNoise(q + 5.3, 0.6, d * 1.6), n3 = cloudNoise(q - 9.1 + n2 * 0.8, 1.6, d * 2.4);
-  return vec4(n1 * 0.58 + n2 * 0.32 + n3 * 0.1, n1, n2, n3);
+  return vec4(n1 * 0.54 + n2 * 0.3 + n3 * 0.16, n1, n2, n3);
 }
-// How much of point m the cloud covers, given the billows there (bw: cloudBillow) and how explored
-// the point is (k: cloudKnown). The edge is found in a field displaced by the broad octaves (up to
-// about a third of a plot), so its outline runs in lobes off the plot grid, and pushed by the finer
-// ones; then held off a known plot's centre (nothing within about a sixth of a plot of it) and full
-// over an unknown one's (the same).
-float cloudCover(vec2 m, vec4 bw, float k) {
+// How much of point m the cloud covers (x), given the billows there (bw: cloudBillow) and how
+// explored the point is (k: cloudKnown), and how much of its pale rim shows (y). The edge is found
+// in a field displaced by the broad octaves (up to about a third of a plot), so its outline runs in
+// lobes off the plot grid, and pushed by the finer ones; then held off a known plot's centre
+// (nothing within about a sixth of a plot of it) and full over an unknown one's (the same).
+// By water ('wet': the water itself, the ground with water among its plots) the cloud is whole
+// further out, past where the unknown's floor stands above the sea (world.js BASE), so the seam
+// between them lies under it; there it shows no rim.
+vec2 cloudCover(vec2 m, vec4 bw, float k, float wet) {
   vec2 wv = (bw.zy - 0.5) * 0.7;
-  float kw = cloudKnown(m + wv);
-  float cov = smoothstep(0.3, 0.7, 1.0 - kw + (bw.z - 0.5) * 0.25 + (bw.w - 0.5) * 0.35);
+  float kw = cloudKnown(m + wv, false);
+  float edge = smoothstep(0.22, 0.78, 1.0 - kw + (bw.z - 0.5) * 0.25 + (bw.w - 0.5) * 0.35);
+  float cov = max(edge, wet * (1.0 - smoothstep(0.5, 0.8, k + (bw.z - 0.5) * 0.2)));
   cov = min(cov, 1.0 - smoothstep(0.86, 0.97, k));
-  return max(cov, 1.0 - smoothstep(0.03, 0.14, k));
+  cov = max(cov, 1.0 - smoothstep(0.03, 0.14, k));
+  return vec2(cov, 1.0 - smoothstep(0.0, 0.15, cov - edge));
 }
 // The cover at a map point: 0 where every plot round is known, 1 deep in the unknown (neither with
 // the billows' noises).
-float cloudCoverAt(vec2 m) {
-  float k = cloudKnown(m);
+float cloudCoverAt(vec2 m, float wet) {
+  float k = cloudKnown(m, true);
   if (k >= 0.97) return 0.0;
   if (k <= 0.03) return 1.0;
-  return cloudCover(m, cloudBillow(m), k);
+  return cloudCover(m, cloudBillow(m), k, wet).x;
 }
 // The cloud's colour (the scene's light) at m with billows bw: the body, darker in the hollows, its
 // puffs lit from the upper left (where the billows fall toward the light).
@@ -587,26 +593,32 @@ vec3 cloudColour(vec2 m, vec4 bw) {
   // (The light comes from the upper left of the view: west and north, +y on the map.)
   vec2 lo = m + vec2(-0.45, 0.45);
   float l1 = cloudNoise(lo, 0.22, d);
-  float bl = l1 * 0.58 + cloudNoise(lo + vec2(l1 - 0.5, 0.5 - l1) * 2.2 + 5.3, 0.6, d * 1.6) * 0.32;
+  float bl = l1 * 0.54 + cloudNoise(lo + vec2(l1 - 0.5, 0.5 - l1) * 2.2 + 5.3, 0.6, d * 1.6) * 0.3;
   float b = bw.x;
-  float sh = (b - bw.w * 0.1 - bl) * 2.6;
+  float sh = (b - bw.w * 0.16 - bl) * 2.6;
   vec3 c = mix(mix(uCloudLo, uCloudMid, 0.4), uCloudMid, smoothstep(0.2, 0.55, b));
   c = mix(c, uCloudHi, clamp(sh, 0.0, 1.0) * smoothstep(0.3, 0.65, b) * 0.75);
   return mix(c, uCloudLo, clamp(-sh, 0.0, 1.0) * 0.45);
 }
 // Laid over a surface's colour c (the scene's light) at map point m: the cloud, thinning over the
-// last stretch toward the known, with its lit edge a soft pale line along the outline. 'cov'
-// returns the cover.
-vec3 cloudOver(vec3 c, vec2 m, out float cov) {
-  float k = cloudKnown(m);
+// last stretch toward the known, with its lit edge a soft pale line along the outline (cloudLay:
+// with its billows bw and cover cov already found; cloudOver: finding them, 'cov' returning the
+// cover).
+vec3 cloudLay(vec3 c, vec2 m, vec4 bw, vec2 cr) {
+  float cov = cr.x;
+  if (cov <= 0.0) return c;
+  vec3 cc = cloudColour(m, bw);
+  float rim = smoothstep(0.15, 0.5, cov) * (1.0 - smoothstep(0.5, 0.88, cov)) * mix(0.2, 0.38, smoothstep(0.25, 0.75, bw.z)) * cr.y;
+  return mix(mix(c, cc, cov), uCloudRim, rim);
+}
+vec3 cloudOver(vec3 c, vec2 m, float wet, out float cov) {
+  float k = cloudKnown(m, true);
   cov = 0.0;
   if (k >= 0.97) return c;
   vec4 bw = cloudBillow(m);
-  cov = cloudCover(m, bw, k);
-  if (cov <= 0.0) return c;
-  vec3 cc = cloudColour(m, bw);
-  float rim = smoothstep(0.15, 0.45, cov) * (1.0 - smoothstep(0.5, 0.85, cov)) * mix(0.35, 0.65, smoothstep(0.25, 0.75, bw.z));
-  return mix(mix(c, cc, cov), uCloudRim, rim);
+  vec2 cr = cloudCover(m, bw, k, wet);
+  cov = cr.x;
+  return cloudLay(c, m, bw, cr);
 }
 
 // Aerial perspective: haze with distance from the eye (the far edge of the view reads as far)
@@ -1462,7 +1474,7 @@ void main() {
   // parchment below must show.
   // Deep in the unexplored, the cloud sea alone (COMMON cloudOver): nothing of the ground under it
   // is worked out (most of the screen early in a game).
-  float k0 = cloudKnown(m);
+  float k0 = cloudKnown(m, true);
   float v0 = h < -0.3 ? visAt(vWorld) : 0.0;
   // Where that return splits a quad, the pixels left have lost the neighbours their bumps'
   // derivatives need: they go unbumped (a line of pixels under 0.3 of water).
@@ -1476,7 +1488,7 @@ void main() {
   if (v0 >= 0.05) {
     vec3 c0 = srgb(vec3(0.22, 0.26, 0.28)) * (uSunColor * max(dot(n, uSunDir), 0.0) * 0.6 + uSkyColor);
     float cov0;
-    oColor = vec4(cloudOver(atmosphere(fogOfWar(c0, v0), vWorld), m, cov0), 0.0);
+    oColor = vec4(cloudOver(atmosphere(fogOfWar(c0, v0), vWorld), m, 1.0, cov0), 0.0);
     oND = vec4(normalize((uView * vec4(n, 0.0)).xyz), -(uView * vec4(vWorld, 1.0)).z);
     oEmit = vec4(0.0);
     return;
@@ -1988,7 +2000,7 @@ void main() {
   col = atmosphere(col, vWorld);
   // The unexplored: the cloud sea over it, its edge thinning over the frontier (COMMON cloudOver).
   float cov;
-  col = cloudOver(col, m, cov);
+  col = cloudOver(col, m, smoothstep(0.0, 0.08, wetSoft), cov);
   emit *= 1.0 - cov;
   // Alpha: the paint filter's keep mask -- open ground spares part of its own marks, not the cloud.
 #ifdef PIXEL_GROUND
@@ -2541,6 +2553,22 @@ void main() {
   bool river = uRiver > 0.5;
 #endif
   if (!river && v < 0.02) discard;
+  // The unexplored's cloud here (laid over the water at the end; COMMON cloudLay).
+  float kC = cloudKnown(m, true);
+  vec4 bwC = vec4(0.5);
+  vec2 crC = vec2(0.0, 1.0);
+  if (kC < 0.97) {
+    bwC = cloudBillow(m);
+    crC = cloudCover(m, bwC, kC, river ? 0.0 : 1.0);
+  }
+  // Under the whole cloud, the cloud alone (none of the water's work: the unknown beside known
+  // water draws it, its floor not yet above the surface).
+  if (crC.x >= 0.999) {
+    oColor = vec4(cloudColour(m, bwC), 0.0);
+    oND = vec4(normalize((uView * vec4(0.0, 1.0, 0.0, 0.0)).xyz), -(uView * vec4(vWorld, 1.0)).z);
+    oEmit = vec4(0.0, 0.0, 0.0, -1.0);
+    return;
+  }
   float t = uTime;
   // Water in sight moves; remembered water calms: its surface lies flat, without glitter or the
   // surf's breathing (only the slow drift of what it mirrors goes on, as cloud shadows drift over
@@ -2797,15 +2825,10 @@ void main() {
   vec2 up = normalize(vec2(gt[1] - gt[3], gt[0] - gt[2]) + vec2(1e-6, 0.0));
   float hA = GROUND_H(mapUV(m + up * 0.15)), hB = GROUND_H(mapUV(m - up * 0.15));
   roll *= smoothstep(0.0, 0.006, hA - near) * smoothstep(0.0, 0.006, near - hB);
-  // The edge of the unexplored is no coast: the blank's floor stands above the sea (world.js BASE),
-  // so the water shallows against it, but surf there would say land. The height's lookup is warped
-  // up to ~0.45 plot, so the blank is looked for half a plot round.
-  float vk = v;
-  for (int k = 0; k < 4; k++) {
-    vec2 o = vec2(k == 1 ? 0.5 : k == 3 ? -0.5 : 0.0, k == 0 ? 0.5 : k == 2 ? -0.5 : 0.0);
-    vk = min(vk, texture(uVis, mapUV(m + o)).r);
-  }
-  float knownC = smoothstep(0.15, 0.4, vk);
+  // The edge of the unexplored is no coast: the unknown's floor stands above the sea (world.js
+  // BASE), so the water shallows against it, but surf there would say land. None under the cloud,
+  // nor where it is near (the floor's lookup is warped up to ~0.45 plot).
+  float knownC = smoothstep(0.88, 0.97, kC);
   float foam = clamp(shore * mix(0.6, 1.0, lace) + roll * mix(0.35, 0.8, lace) * 0.6, 0.0, 1.0) * knownC;
   // Where something breaks the surface out on the water (a hull, a pier, a rock offshore): a collar
   // of foam lapping at its waterline. Read from the grabbed scene in a small ring round the pixel
@@ -2902,10 +2925,9 @@ void main() {
   // drawn shows instead, its colours and its surf, along a broken edge.
   float overSea = vExtra.z + 0.3 * (mnoise(m, 6.0) - 0.5);
   if (river) col *= mix(0.62, 1.0, clamp(smoothstep(0.0, 0.07, inEdge) + foam * 0.6, 0.0, 1.0));
-  // The unexplored's cloud over the water as over the land (COMMON cloudOver: the same field), so
-  // the sea dissolves into it at the frontier. (The scene under a river's edge has it already.)
-  float cov;
-  col = cloudOver(col, m, cov);
+  // The unexplored's cloud over the water as over the land (the same field), so the sea dissolves
+  // into it at the frontier. (The scene under a river's edge has it already.)
+  col = cloudLay(col, m, bwC, crC);
   if (river) col = mix(texture(uSceneColor, uv).rgb, col, inWater);
   if (river && overSea > 0.5) discard;
   // The paint filter spares the glitter (it would erase so small a mark); it blooms a little.
