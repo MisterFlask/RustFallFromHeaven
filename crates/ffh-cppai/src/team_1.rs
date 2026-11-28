@@ -1169,9 +1169,7 @@ impl Cai {
                 }
             }
 
-            if !g.teams[t].vassal[team] && g.team_can_vassal_revolt(t, team) {
-                return Some(DenialType::DENIAL_POWER_US);
-            }
+            // (C++ denied when `canVassalRevolt`: the revolt is gone from ffh-core, docs/VASSALS.md.)
 
             if vassal_power > average_power || 3 * (vassal_power as i64) > 2 * (master_power as i64) {
                 return Some(DenialType::DENIAL_POWER_US);

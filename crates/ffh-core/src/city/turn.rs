@@ -1643,13 +1643,6 @@ impl Game {
 
         let old_owner_culture = self.cities[c].culture[owner];
         let player_team = self.players[player].team;
-        let owner_team = self.players[owner].team;
-        let mut old_master_land = 0;
-        let mut old_vassal_land = 0;
-        if self.teams[player_team].vassal[owner_team] {
-            old_master_land = self.team_get_total_land(owner_team, true);
-            old_vassal_land = self.team_get_total_land(player_team, false);
-        }
 
         // TXT_KEY_MISC_CITY_LIBERATED to every alive player that has revealed the city, and a
         // replay message.
@@ -1660,14 +1653,6 @@ impl Game {
         self.player_acquire_city(player, c, false, true, true);
         // `c` dangles from here on.
         self.players[player].ai_memory_count[owner][MemoryType::MEMORY_LIBERATED_CITIES] += 1;
-
-        if self.teams[player_team].vassal[owner_team] {
-            let new_master_land = self.team_get_total_land(owner_team, true);
-            let new_vassal_land = self.team_get_total_land(player_team, false);
-
-            self.teams[player_team].master_power += new_master_land - old_master_land;
-            self.teams[player_team].vassal_power += new_vassal_land - old_vassal_land;
-        }
 
         // C++ `if (NULL != pPlot)`: the city's own plot, always there.
         let new_city = self.map.plots[plot].plot_city.filter(|&city| self.cities.contains(city));

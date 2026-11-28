@@ -72,10 +72,6 @@ pub struct Team {
     pub ignore_irrigation_count: i32,
     /// C++ `m_iWaterWorkCount`. Change through `team_change_water_work_count`.
     pub water_work_count: i32,
-    /// C++ `m_iVassalPower` (land when the vassal agreement was signed).
-    pub vassal_power: i32,
-    /// C++ `m_iMasterPower` (master's land when the vassal agreement was signed).
-    pub master_power: i32,
     /// C++ `m_iEnemyWarWearinessModifier`.
     pub enemy_war_weariness_modifier: i32,
     /// C++ `m_iRiverTradeCount`. Change through `team_change_river_trade_count`.
@@ -206,8 +202,6 @@ impl Team {
             irrigation_count: 0,
             ignore_irrigation_count: 0,
             water_work_count: 0,
-            vassal_power: 0,
-            master_power: 0,
             enemy_war_weariness_modifier: 0,
             river_trade_count: 0,
             map_centering: false,

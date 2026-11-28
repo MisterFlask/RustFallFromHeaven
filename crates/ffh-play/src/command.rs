@@ -419,6 +419,9 @@ fn invalid(s: impl Into<String>) -> CmdErr {
     CmdErr::Invalid(s.into())
 }
 
+/// The refusal to cancel a vassal deal, and the note on its row (docs/VASSALS.md).
+pub const VASSAL_PERMANENT: &str = "A vassal agreement is permanent.";
+
 fn cannot(s: impl Into<String>) -> CmdErr {
     CmdErr::Cannot(s.into())
 }
@@ -2075,6 +2078,9 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             let dl = &g.deals[*deal];
             if dl.first_player != h && dl.second_player != h {
                 return Err(CmdErr::NotOwner);
+            }
+            if g.deal_is_uncancelable_vassal_deal(*deal, Some(h)) {
+                return Err(cannot(VASSAL_PERMANENT));
             }
             if !g.deal_is_cancelable(*deal, Some(h)) {
                 let turns = g.deal_turns_to_cancel(*deal, Some(h));

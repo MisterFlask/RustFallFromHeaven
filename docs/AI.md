@@ -1434,7 +1434,8 @@ threatened civs from signing. Levers if it should bite: research Honor when thre
 rules change to the trading prerequisite.
 
 **Vassal states (`vassals.rs`).** The owner's decision, 2026-10-21 (CLAUDE.md, "AI changes"):
-what an expert does once the game has gone against it. The rules (Feudalism for the master; a
+what an expert does once the game has gone against it. The rules (Code of Laws for the master
+since 2026-11-28, Feudalism before; permanent, docs/VASSALS.md; a
 vassal joins its master's wars and the master its vassal's, a capitulation makes peace) were
 ported; the judgement is here. Only what a human could see is read.
 

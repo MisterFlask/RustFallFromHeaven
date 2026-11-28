@@ -575,7 +575,8 @@ you cannot see (`Their defensive pact partners may join them.`), then what the w
 them, when it moves an AI's attitude: `They remember it: attitude toward you -1 (fades).` (the
 memory of a declared war, docs/PORTING.md "The memory of wrongs"; the view's `war_memory`), with
 ` So do ...` naming the parties the vassal rules bring in whose attitude it moves. A vassal deal
-the rules hold (a capitulation) shows no `cancel in` count.
+(an agreement or a capitulation) is permanent: its row says `A vassal agreement is permanent.`
+instead of a `cancel in` count, and `cancel_deal` answers the same (docs/VASSALS.md).
 
 **Cities.** Double-click your city, use the button in the selection panel when your units
 stand in it, or the Cities list (`F1`). The city screen: the plots of the city's radius with

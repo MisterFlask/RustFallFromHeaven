@@ -257,7 +257,7 @@ mod tests {
     use super::*;
     use crate::testkit::one_landmass_game;
 
-    /// Player 0 strong (Feudalism, 30 techs, six times the power, most of the world), player 1 a
+    /// Player 0 strong (Code of Laws, 30 techs, six times the power, most of the world), player 1 a
     /// one-city neighbour with 5 techs; both good.
     fn hopeless_pair() -> (Game, PlayerId, PlayerId) {
         let d = ffh_data::global();
@@ -268,7 +268,7 @@ mod tests {
         g.player_found(weak, 14, 5);
         let (ts, tw) = (g.players[strong].team, g.players[weak].team);
         g.team_meet(ts, tw, false);
-        g.team_set_has_tech(ts, d.t::<TechType>("TECH_FEUDALISM"), true, Some(strong), false, false);
+        g.team_set_has_tech(ts, d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(strong), false, false);
         for (i, t) in d.techs.keys().enumerate() {
             if i < 30 {
                 g.teams[ts].has_tech[t] = true;

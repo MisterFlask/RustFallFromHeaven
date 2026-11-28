@@ -31,7 +31,12 @@ FILES = ["global_defines.jsonc", "global_defines_alt.jsonc", "python_callback_de
 ABSENT_NOTE = "  // not in the data: C++ reads 0"
 
 # Defines the C++ reads that this game dropped with the rule that read them (no field is made).
-DROPPED = {"STANDARD_ERA"}
+DROPPED = {
+    "STANDARD_ERA",
+    # the vassal revolt (CvTeam::canVassalRevolt): vassals are permanent (docs/VASSALS.md)
+    "VASSAL_REVOLT_OWN_LOSSES_FACTOR", "VASSAL_REVOLT_MASTER_LOSSES_FACTOR",
+    "FREE_VASSAL_LAND_PERCENT", "FREE_VASSAL_POPULATION_PERCENT",
+}
 
 RUST_KW = {"type", "move", "loop", "match", "fn", "impl", "mod", "use", "ref", "self", "super", "static", "const"}
 

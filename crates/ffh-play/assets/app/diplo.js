@@ -48,9 +48,11 @@ export async function openDiplomacy() {
           const peace = [...d.we_give, ...d.they_give].some((it) => tname("TradeableItem", it.item) === "TRADE_PEACE_TREATY");
           const action = d.cancelable
             ? h("button.link.small", { "data-cancel-deal": d.deal, onclick: () => cancelDeal(text, d.deal).then(load) }, "Cancel")
-            : d.cancel_in > 0
-              ? h("span", peace ? ` (ends in ${d.cancel_in} turns)` : ` (cancel in ${d.cancel_in} turns)`)
-              : null;
+            : d.permanent
+              ? h("span", { "data-permanent": d.deal }, ` ${d.permanent}`)
+              : d.cancel_in > 0
+                ? h("span", peace ? ` (ends in ${d.cancel_in} turns)` : ` (cancel in ${d.cancel_in} turns)`)
+                : null;
           return h("div", { "data-deal": d.deal }, text, " ", action);
         });
         return h(
