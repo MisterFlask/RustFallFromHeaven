@@ -8,7 +8,8 @@
 // the battle screens' key poses and impact cards (`assets/app/pose/*.png`, `assets/app/fx/*.png`)
 // and the HD-2D mode's own art (`assets/app/r3d/hd2d/art/*.png`, its ground and prop cards,
 // docs/HD2D.md):
-// `$OUT_DIR/iso_assets.rs`, every PNG there by `include_bytes!`.
+// and the interface's lettering (`assets/app/fonts/*.woff2`, Vollkorn, docs/HD2D.md §9):
+// `$OUT_DIR/iso_assets.rs`, every PNG (WebP, JPEG, WOFF2) there by `include_bytes!`.
 // And sets `FFH_BUILD_COMMIT` (`crate::BUILD_COMMIT`): the commit being built, for bug reports.
 
 use std::path::{Path, PathBuf};
@@ -39,14 +40,15 @@ fn main() {
 
     let mut rs = String::from("/// The isometric renderer's sprites (`assets/app/iso/*.png`, docs/ISO.md), the battle screens' unit\n/// animations, key poses and impact cards (`assets/app/{anim,pose,fx}/*.png`, anim-sprint) and the HD-2D mode's art (`assets/app/r3d/hd2d/art/*.png`,\n/// docs/HD2D.md): `(path, content type, bytes)`.\n");
     rs.push_str("pub const ASSET_BYTES: &[(&str, &str, &[u8])] = &[\n");
-    // (`title`: the title screen's backdrop, a rendered HD-2D scene, `assets/app/title/*.webp`.)
-    for sub in ["iso", "anim", "pose", "fx", "r3d/hd2d/art", "title"] {
+    // (`title`: the title screen's backdrop, a rendered HD-2D scene, `assets/app/title/*.webp`;
+    // `fonts`: the HD-2D interface's lettering, whose licence, `fonts/OFL.txt`, is a text asset.)
+    for sub in ["iso", "anim", "pose", "fx", "r3d/hd2d/art", "title", "fonts"] {
         let dir = sub.split('/').fold(manifest.join("assets").join("app"), |d, s| d.join(s));
         println!("cargo:rerun-if-changed=assets/app/{sub}");
         let mut pngs: Vec<String> = std::fs::read_dir(&dir)
             .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .filter(|n| [".png", ".webp", ".jpg"].iter().any(|e| n.ends_with(e)))
+            .filter(|n| [".png", ".webp", ".jpg", ".woff2"].iter().any(|e| n.ends_with(e)))
             .collect();
         pngs.sort();
         for n in &pngs {
@@ -54,6 +56,8 @@ fn main() {
                 "\"image/webp\""
             } else if n.ends_with(".jpg") {
                 "\"image/jpeg\""
+            } else if n.ends_with(".woff2") {
+                "\"font/woff2\""
             } else {
                 "PNG"
             };

@@ -56,6 +56,8 @@ pub const ASSETS: &[(&str, &str, &str)] = &[
     ("app/style.css", CSS, include_str!("../../assets/app/style.css")),
     ("app/iso.css", CSS, include_str!("../../assets/app/iso.css")),
     ("app/hd2d.css", CSS, include_str!("../../assets/app/hd2d.css")),
+    // The licence of the HD-2D interface's lettering (the fonts themselves are in `ASSET_BYTES`).
+    ("app/fonts/OFL.txt", TEXT, include_str!("../../assets/app/fonts/OFL.txt")),
     ("app/main.js", JS, include_str!("../../assets/app/main.js")),
     ("app/api.js", JS, include_str!("../../assets/app/api.js")),
     ("app/state.js", JS, include_str!("../../assets/app/state.js")),
@@ -691,6 +693,7 @@ fn content_type(path: &str) -> &'static str {
         Some("png") => "image/png",
         Some("webp") => "image/webp",
         Some("jpg" | "jpeg") => "image/jpeg",
+        Some("woff2") => "font/woff2",
         Some("txt" | "md") => "text/plain; charset=utf-8",
         _ => "application/octet-stream",
     }
