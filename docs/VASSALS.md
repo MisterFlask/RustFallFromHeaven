@@ -30,6 +30,7 @@ plain vassals"). Marked **(default)**: a rule chosen for a gap, open to change w
 - **No war between them.** Nothing starts a war between a vassal and its master
   (`team_declare_war` returns): the ordinary gate already refused it, and now a forced
   declaration (an event, a card, a vote, a cascade) does too. A war would have ended the deal.
+  **(default)**
 - **A traded resource that lapses** in a vassal deal ends on its own; the agreement stays
   (`deal_verify`; FFH2 cancelled the whole deal). **(default)**
 - **The bond ends only** when the vassal or the master is eliminated (`team_change_alive_count`
@@ -46,6 +47,11 @@ plain vassals"). Marked **(default)**: a rule chosen for a gap, open to change w
 - **Cities between master and vassal** (`TRADE_CITIES`, `player/diplomacy_trade.rs`): a vassal
   trades no city away, and a master trades none to its own vassal, but for the city's liberation
   player (`city_liberation_player`).
+  *Consequence* (the rule unchanged): the liberation player of a city is first a living civilization
+  whose `parent` is its owner and whose capital is on the city's landmass, the first such in player
+  order. A vassal formed of one's own cities has its parent set, so on the capital's own landmass it
+  becomes the liberation player of the master's other cities there: the master may then trade
+  those cities to it. With two such vassals on one landmass, the first in player order is named.
 - **Score and victory**: a master is credited half its vassals' people and land (docs/SCORE.md); a
   conquest victory counts vassals as conquered.
 - **The AI** (docs/AI.md, "Vassal states"): how it decides to offer vassalage or to capitulate is
@@ -101,12 +107,19 @@ costs", "three cities be the minimum".
   undone.` with `Form vassal` and `Cancel`, then sends the `form_vassal` command.
   Not shown: the maintenance of the cities chosen. The rules have no maintenance calculation to
   show (no `*_calc` read, docs/PLAY_DESIGN.md 4.9), so the line is left out.
-  Screenshots: `docs/shots/vassals/` (`tools/vassals-shots.mjs`, `ffh-play stage vassals`).
+  Screenshots: `docs/shots/vassals/` (`tools/vassals-shots.mjs`, `ffh-play stage vassals`): the
+  picker short of cities and with enough, the confirmation, and Foreign affairs' row of the vassal
+  formed with its permanent deal.
 - **The AI** (`ffh-ai/src/vassals.rs`, `form_own`; a rule, not yet measured as a behaviour): a
   civilization not under a governed civic (`player_civics_govern`), in financial trouble
   (`production::financial_trouble`: its research slider pushed under 40% to pay its costs) and
   that would keep at least 4 cities forms a vassal of its 3 cities of the highest maintenance
   (`City::maintenance`, ties to the lower id), the capital left out; once a turn, after its
   diplomacy. Never a human's cities. Trace line: `forms vassal ... of 3 cities (maintenance N
-  gold a turn), keeps K`; telemetry counts it as `vassal` `formed`. The FFH2 C++ AI's colony
+  gold a turn), keeps K`; telemetry counts it as `vassal` `formed`. It is also counted on the new player as `vassal`
+  `formed_at` (value: the turn). Count (seeds 1-64, 300 turns, on master `0fa12935`): 53 vassals
+  formed (159 cities); all 53 alive at turn 300 and still vassals, with 217 cities (25 lost: 17 to
+  civilizations, 8 to barbarians; 41 founded, 42 taken); median age 60 turns. Not yet judged as a
+  behaviour (docs/AI.md, "The improvement scheme"). The stats' `captured civ<-civ` counts each
+  city handed over (a plot changing owner between civilizations). The FFH2 C++ AI's colony
   split (`AI_doSplit`, in the benchmark crate) does nothing now.

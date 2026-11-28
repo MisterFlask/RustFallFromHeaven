@@ -108,6 +108,12 @@ fn the_command_refuses_in_the_rules_words_and_forms_the_vassal() {
     let d = s.g.d;
     let (civ, leader) = (s.g.player_get_civilization_type(v).unwrap(), s.g.player_get_leader_type(v).unwrap());
     assert_eq!(ruler, format!("Ruler: {}, {}.", d.text.name(&d.leader_heads[leader].base.description), d.text.name(&d.civilizations[civ].short_description_key)));
+    // Foreign affairs lists it as the human's vassal, its deal permanent.
+    let players = s.query(&Query::Players).unwrap();
+    let row = players.get("players").unwrap().as_arr().unwrap().iter().find(|p| p.get("id") == Some(&Json::from(v))).expect("the vassal is listed").clone();
+    assert_eq!(row.get("vassal_of_us"), Some(&Json::Bool(true)));
+    let deals = row.get("deals").unwrap().as_arr().unwrap();
+    assert!(deals.iter().any(|dl| text(dl, "permanent") == Some("A vassal agreement is permanent.")), "{row}");
     // Two cities left: the next vassal is short of cities.
     let left = s.g.players[h].cities.clone();
     assert_eq!(text(&picker(&s, &left[1..]), "chosen_line"), Some("Cities chosen: 1. Needs at least 3."));

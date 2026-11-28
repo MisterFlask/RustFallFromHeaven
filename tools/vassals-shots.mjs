@@ -9,7 +9,8 @@
 // On `stage vassals` (the human with five cities), opened from the Cities list's Form a vassal…:
 // vassal-too-few.png (two cities chosen: the limit, the refusal in red, the button disabled),
 // vassal-enough.png (three chosen: the count, the ruler, the effect, the button enabled) and
-// vassal-confirm.png (the question asked before it is done).
+// vassal-confirm.png (the question asked before it is done); then formed, vassal-deal-row.png
+// (Foreign affairs: the new civilization, `your vassal`, its deal `A vassal agreement is permanent.`).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -79,6 +80,10 @@ async function main() {
       const page = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 2 });
       page.on("pageerror", (e) => console.error(`page error: ${e.message}`));
       page.on("console", (m) => m.type() === "error" && console.error(`console: ${m.text()}`));
+      page.on("dialog", (dlg) => (console.error(`dialog: ${dlg.message()}`), dlg.dismiss()));
+      // Music off: a click is a user gesture that starts it, and headless Chrome's failing audio
+      // device then stalls the page.
+      await page.addInitScript(() => localStorage.setItem("ffh.music", JSON.stringify({ on: false })));
       await page.goto(`${server.url}/?renderer=hd2d&force3d=1`);
       await until(() => page.evaluate(() => !!(window.ffh?.ready && window.ffh.S.view && window.ffh.S.map && window.ffh.S.status?.phase === "human")), "the staged game", 240000, 250);
       await sleep(args.gpu ? 2500 : 20000);
@@ -87,7 +92,7 @@ async function main() {
         await sleep(250);
       }
       await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
-      await page.evaluate(() => window.ffh.openScreen("cities"));
+      await page.evaluate(() => void window.ffh.openScreen("cities"));
       await until(() => page.evaluate(() => [...document.querySelectorAll('.modal[data-tag="cities"] button')].some((b) => b.textContent === "Form a vassal…")), "the Cities list's button", 20000);
       await page.evaluate(() => [...document.querySelectorAll('.modal[data-tag="cities"] button')].find((b) => b.textContent === "Form a vassal…").click());
       await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="form-vassal"] .vassal-chosen')), "the picker", 20000);
@@ -101,6 +106,21 @@ async function main() {
       await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="form-vassal-confirm"]')), "the confirmation", 20000);
       await sleep(300);
       await crop(page, '.modal[data-tag="form-vassal-confirm"]', "vassal-confirm.png");
+      // Formed: Foreign affairs lists the new civilization as your vassal, its deal permanent.
+      await page.click('.modal[data-tag="form-vassal-confirm"] .modal-buttons button.primary');
+      await until(() => page.evaluate(() => !document.querySelector('.modal[data-tag="form-vassal"]')), "the picker closed", 30000);
+      // The new leader greets you (first contact): close it.
+      await sleep(3000);
+      for (let i = 0; i < 4; i++) {
+        await page.keyboard.press("Escape");
+        await sleep(300);
+      }
+      await page.evaluate(() => void window.ffh.openScreen("diplomacy"));
+      await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="diplomacy"] [data-permanent]')), "the permanent deal's row", 30000);
+      await sleep(500);
+      await page.evaluate(() => document.querySelector('.modal[data-tag="diplomacy"] [data-permanent]').closest("tr").scrollIntoView({ block: "center" }));
+      await sleep(300);
+      await crop(page, '.modal[data-tag="diplomacy"] tr:has([data-permanent])', "vassal-deal-row.png");
       await page.close();
     } finally {
       await server.stop();

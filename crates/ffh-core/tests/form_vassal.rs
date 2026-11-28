@@ -96,6 +96,13 @@ fn three_cities_on_the_capitals_landmass_become_a_permanent_vassal() {
     let tech = d.t::<TechType>("TECH_MINING");
     g.team_set_has_tech(t0, tech, true, Some(p0), false, false);
     let preview = g.player_preview_vassal_leader(p0).expect("a ruler is free");
+    // The parent's own civilization under a free preferred minor leader when there is one.
+    let own = g.player_get_civilization_type(p0).unwrap();
+    let candidates = g.player_get_split_empire_leaders(p0);
+    if candidates.iter().any(|&(c, l)| c == own && d.leader_heads[l].preferred_breakaway) {
+        assert_eq!(preview.0, own);
+        assert!(d.leader_heads[preview.1].preferred_breakaway);
+    }
     let rng = g.soren_rand.clone();
     assert_eq!(g.player_preview_vassal_leader(p0), Some(preview));
     assert_eq!(g.soren_rand, rng, "the preview draws from a copy");
@@ -123,6 +130,11 @@ fn three_cities_on_the_capitals_landmass_become_a_permanent_vassal() {
     assert!(!g.units.contains(guard) || g.units[guard].death_delay);
     assert!(g.map.plots[plots[0]].units.iter().any(|&u| g.units[u].owner == v && g.units[u].unit_type == warrior));
 
+    // It has met its parent, and is at war with the barbarians on both sides, as every
+    // civilization is.
+    assert!(g.teams[vt].has_met[t0] && g.teams[t0].has_met[vt]);
+    let bt = g.players[g.barbarian_player()].team;
+    assert!(g.teams[vt].at_war[bt] && g.teams[bt].at_war[vt]);
     // A vassal for the rest of the game.
     assert!(g.teams[vt].vassal[t0]);
     let deal = g.deals.ids().into_iter().find(|&dl| g.deal_is_vassal_deal(dl)).expect("the vassal deal");

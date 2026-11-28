@@ -91,3 +91,39 @@ pub fn form_vassal(v: &Viewer, chosen: &[CityId]) -> Result<Json, crate::query::
         "button" => BUTTON,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every refusal's text, bare, the number from the define.
+    #[test]
+    fn each_refusal_has_its_text() {
+        let d = ffh_data::global();
+        let g = Game::new(d, ffh_core::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 1));
+        assert_eq!(d.defines.vassal_min_cities, 3);
+        let texts: Vec<String> = [
+            FormVassalRefusal::Off,
+            FormVassalRefusal::AVassal,
+            FormVassalRefusal::TooFew,
+            FormVassalRefusal::NoCapital,
+            FormVassalRefusal::Capital,
+            FormVassalRefusal::NoLeader,
+        ]
+        .into_iter()
+        .map(|r| refusal_text(&g, r))
+        .collect();
+        assert_eq!(
+            texts,
+            [
+                "Vassals are switched off in this game.",
+                "A vassal cannot form a vassal.",
+                "Needs at least 3 cities.",
+                "Needs a capital.",
+                "The capital cannot be given.",
+                "No leader is free to rule it.",
+            ]
+        );
+        assert_eq!(confirm_text(3), "Form a vassal of 3 cities? This cannot be undone.");
+    }
+}
