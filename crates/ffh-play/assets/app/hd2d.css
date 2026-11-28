@@ -428,9 +428,15 @@ html.iso.hd2d :is(button.cperson, button.slot) { box-shadow: none; }
   /* Thinner frames on a phone: the tooltips' rim on the panels too, no corner ornaments. */
   html.iso.hd2d body > :not(#battle) { --iso-panel: var(--iso-tip); --iso-panel-w: var(--iso-tip-w); }
   html.iso.hd2d :is(#top > .group, #side, #bottom, .modal, #iso-corner canvas.minimap, body.menu-open #menu) { border-radius: 8px; }
+  /* End turn shares the bottom bar with the layers: the skin's own size, not the desktop plaque's. */
+  html.iso.hd2d #iso-corner #end-turn { font-size: 20px; line-height: 20px; padding: 0 10px; }
   /* A radius-3 city's 7x7 plots across a phone. */
   html.iso.hd2d .cplot { font: 400 12px/13px var(--iso-font); }
   html.iso.hd2d :is(#empire, #top > #rituals.has-rows)::after { background: linear-gradient(90deg, rgba(35, 22, 12, 0), var(--iso-navy-bot) 85%); }
+}
+@media (max-width: 760px) {
+  /* The card's name line as tall as the fold button in its corner, so the numbers start under it. */
+  html.iso.hd2d .iso-name { min-height: 42px; }
 }
 /* Wellspring's menu (place.js): small chips. */
 html.iso.hd2d button:is(.place-spell, .place-chip) { background: rgba(42, 26, 14, 0.96); border: 1px solid var(--hd-faint); text-shadow: none; box-shadow: none; }
