@@ -637,3 +637,19 @@ fn seas_and_their_state_survive_a_save() {
     assert_eq!(h.save(), bytes);
     let _ = (w.south, w.column);
 }
+
+/// A sea plot a ship patrols turned to land (sea ice frozen under it: Frozen Passage) leaves its
+/// sea, and the sea's control is refreshed at once: the ship no longer holds it.
+#[test]
+fn a_patrol_plot_turned_to_land_refreshes_its_sea() {
+    let mut w = world();
+    let t1 = w.t1();
+    w.war();
+    let tri = w.patrol(w.p0, "UNIT_TRIREME", 8, 1);
+    assert!(w.g.sea_is_closed_to(w.west, t1));
+    let q = w.at(8, 1);
+    w.g.plot_freeze_sea_ice(&[q]);
+    assert!(w.g.units.contains(tri) && w.g.units[tri].blockading, "the ship stays, on the ice");
+    w.fresh();
+    assert!(!w.g.sea_is_closed_to(w.west, t1), "no patrol left in the sea");
+}

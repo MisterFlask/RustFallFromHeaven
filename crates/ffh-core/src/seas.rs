@@ -288,7 +288,8 @@ impl Game {
     /// `plot` changed between water and land (`plot_set_plot_type`): water joins the sea of a
     /// neighbouring water plot (the lowest sea index) or none; land leaves its sea.
     pub(crate) fn plot_update_sea_on_type_change(&mut self, p: PlotIdx) {
-        if let Some(s) = self.map.plots[p].sea.take() {
+        let old = self.map.plots[p].sea.take();
+        if let Some(s) = old {
             self.map.seas[s.idx()].plots.retain(|&q| q != p);
         }
         if self.plot_is_water(p) {
@@ -304,6 +305,12 @@ impl Game {
                 let at = plots.partition_point(|&q| q < p);
                 plots.insert(at, p);
             }
+        }
+        // The seas it left and joined, refreshed: a ship on Patrol on the plot (frozen into sea ice
+        // under it, say) no longer counts for the one, and counts for the other.
+        let new = self.map.plots[p].sea;
+        for s in [old, new].into_iter().flatten() {
+            self.sea_refresh(s);
         }
         // The plot's blockade follows its sea (none on land).
         let closed: Vec<TeamId> = self.map.plots[p].sea.map(|s| self.map.seas[s.idx()].closed_to.clone()).unwrap_or_default();
