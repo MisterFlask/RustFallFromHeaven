@@ -29,7 +29,7 @@ fn duel_as(seed: u32, civ: &str) -> Session {
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     let h = s.human;
     let settler = s.g.players[h].units.iter().copied().find(|&u| s.g.d.units[s.g.units[u].unit_type].found).unwrap();
-    let r = s.execute(&Command::Mission { units: vec![settler], mission: MissionType::MISSION_FOUND, data1: -1, data2: -1, flags: 0, append: false, confirm_end_siege: false });
+    let r = s.execute(&Command::Mission { units: vec![settler], mission: MissionType::MISSION_FOUND, data1: -1, data2: -1, flags: 0, append: false, declare_war: None, confirm_end_siege: false });
     assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
     let team = s.g.players[h].team;
     for t in ["TECH_EXPLORATION", "TECH_AGRICULTURE", "TECH_MINING"] {
@@ -193,7 +193,7 @@ fn a_locked_worker_refuses_orders_and_takes_disband_and_spells() {
     assert_eq!(cannot(s.execute(&Command::Move { units: vec![w], x: cx, y: cy, append: false, declare_war: None, confirm_end_siege: false })), LOCKED);
     let road = s.g.d.t::<BuildType>("BUILD_ROAD").idx() as i32;
     for (m, d1, d2) in [(MissionType::MISSION_BUILD, road, -1), (MissionType::MISSION_SLEEP, -1, -1), (MissionType::MISSION_SKIP, -1, -1), (MissionType::MISSION_ROUTE_TO, cx, cy)] {
-        let r = s.execute(&Command::Mission { units: vec![w], mission: m, data1: d1, data2: d2, flags: 0, append: false, confirm_end_siege: false });
+        let r = s.execute(&Command::Mission { units: vec![w], mission: m, data1: d1, data2: d2, flags: 0, append: false, declare_war: None, confirm_end_siege: false });
         assert_eq!(cannot(r), LOCKED, "{m:?}");
     }
     assert_eq!(cannot(s.execute(&do_command(&[w], CommandType::COMMAND_STOP_AUTOMATION, -1))), LOCKED);

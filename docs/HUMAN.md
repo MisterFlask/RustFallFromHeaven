@@ -1126,10 +1126,20 @@ button's tooltip says the same lines while the count is over (`pending.raid_cap`
 of turn exists: the AutoMoves rule never ends a human's turn. **A move, a go-to or an attack onto a
 city of the other side** asks (`confirm raid_city`): `Attacking Prespur declares war on the
 Calabim. A raid attacks no city.`; **Declare war** resends the order with `declare_war: true`: the
-raid war becomes a war (`team_declare_war`), then the order goes on. A pillage on their land is
-shown disabled with `A raid pillages nothing.` (on fields, whose road alone may be pillaged, the
-fields' reason comes first), a bombard or a strike whose only target is such a city with `A raid
-attacks no city.`. **Messages**: the rules' lines reach both sides' logs as a war declaration's do
+raid war becomes a war (`team_declare_war`), then the order goes on; a go-to `mission` that carries
+`declare_war` is taken as that `move`. **Pillage** on their land and **Bombard** whose only city in
+reach is theirs are offered enabled when the raid war alone refuses them, with the line `Declares
+war on the Calabim.` as a warning in the tooltip (the action's `help`, and `war`: the team);
+disabled with the reason when the declaration itself is refused. The `mission` asks (`mission`
+takes `declare_war` as `move` does: absent asks, `true` declares war then gives the order, `false`
+does nothing): a Pillage `confirm raid_pillage {team, text}` (`Pillaging here declares war on the
+Calabim. A raid pillages nothing.`), a Bombard `confirm raid_city {team, city, text}` (`Bombarding
+Prespur declares war on the Calabim. A raid attacks no city.`); the client resends the command with
+`declare_war: true` on **Declare war**. Where anything else refuses too (no moves left, fields
+without a road, whose reason `Fields are raided, not pillaged.` stands as in a war), no question
+is asked: the order is refused, shown disabled with `Axeman has no moves left.` when no moves are
+left (with moves it asks). A strike whose only target is such a city is shown disabled with
+`A raid attacks no city.`. **Messages**: the rules' lines reach both sides' logs as a war declaration's do
 (the declaration, the escalation, the cap's, the quiet end's with its truce, the treaty's); a raid
 war an AI declares on you opens its leader's declaration with `Raid war declared on you.` (the chip
 first); the turn report names a raid war (`raid war: team 1 and we`, `war: we and team 1 (was a raid

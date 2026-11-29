@@ -12,6 +12,12 @@
 //! - it ends by peace, or by itself after `RAID_WAR_QUIET_TURNS` quiet turns, with a truce of
 //!   `RAID_WAR_TRUCE_TURNS`.
 //!
+//! The rules keep refusing these orders while it is a raid war (the AI reads the refusals). For a
+//! player's order the client asks instead (docs/RAIDS.md, 13.14): `unit_pillage_asks_war` and
+//! `unit_bombard_asks_war` say when the raid war alone refuses a pillage or a bombard, and on
+//! whom a declaration of war would let it go through; the move or attack onto a city asks the
+//! same way (`plot_raid_war_city`).
+//!
 //! The state is `Team::raid_war` (which side) and `Team::raid_quiet` (the quiet turns), both
 //! kept the same on the two teams. Declaring is `team_declare_raid` (the cascade keeps the kind);
 //! `team_declare_war` on a raid war escalates it (`team_diplomacy.rs`).

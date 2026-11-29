@@ -382,6 +382,9 @@ below describes the rules before it, 8.2 and 8.3 the shape as it was agreed and 
 - **Its actions:** raiding (the Raid order), attacking caravans, attacking soldiers in the open
   field, and capturing civilians.
 - **No war weariness.**
+- **An order a raid war does not allow is not refused: the player is told that it declares
+  war** (2026-11-29, in answer to Pillage being shown refused: "Don't refuse to pillage or
+  whatever, just say that doing this would declare war").
 
 Built on defaults the owner has not confirmed (docs/RAIDS.md, section 13, has each rule in
 full):
@@ -389,15 +392,23 @@ full):
 - **Declared** in Foreign affairs beside a war (`Declare a raid`).
 - **The cap is counted at the end of a side's turn,** and the side over it is the side that
   declared the war. The player is asked before ending such a turn (`Declare war`, `Cancel`).
-- **No city of the other side is attacked or entered.** An order onto one asks whether to
-  declare war.
+- **The orders a raid war does not allow** are attacking, entering or bombarding a city of the
+  other side, and pillaging its land. Each is offered and says that it declares war; giving it
+  asks (`Declare war`, `Cancel`), and on yes the raid war becomes a war and the order is carried
+  out. The question is asked only when the raid war is all that stands in the order's way.
+  Fields are refused as in a war. With no moves left a Pillage or a Bombard is shown disabled
+  with `has no moves left.`, where a war takes the order and carries it out next turn: here a
+  yes would declare the war a turn before the pillage. An order queued behind others asks at
+  once and is carried out when its turn comes.
 - **A squad at the cap** is up to 5 units of one player on one plot, whatever armies they are
   in: 6 units on a plot are 2 squads, a hero or a scout alone on a plot is one. Civilians,
   Caravans, ships and their cargo, and units of hidden nationality are not counted.
 - **The cap binds both sides** and is counted for each pair of teams: a master and its vassal
   may each have 2 squads on a third team's land.
-- **Pillage is refused** on the other side's land, and no city is bombarded, struck from range
-  or besieged.
+- **Where nobody gives an order, nothing is asked and nothing happens:** no city is besieged, a
+  unit that razes what it enters razes nothing on the other side's land, and an attack forced on
+  a unit does not reach a city. Strikes from range and from the air are still refused (no unit
+  of the data makes one).
 - **It ends** by a peace treaty (paying raiders off is that treaty in a deal), or by itself
   after 8 turns with no squad of either side on the other's land, followed by a truce of 10
   turns.
@@ -412,7 +423,9 @@ full):
   from an earlier war still angers the cities.
 - **The AI** declares a raid war only under a leader with Raiders or Aggressive, at peace with
   everyone, with a small army at home, on the neighbour it likes least. A raided AI defends as
-  in a war. Either AI turns the raid war into a war when the other passes its bar for a war.
+  in a war. Either AI turns the raid war into a war when the other passes its bar for a war. It
+  gives none of the orders above while the raid war lasts: the rules refuse them to it, and it
+  declares war when it wants one.
 
 Its games (64 seeds, 6 civilizations, standard maps, 300 turns, against master before it): the AI
 declared 258 raid wars in 49 of the 64 games, 177 under a leader with Raiders and 81 under an
@@ -658,7 +671,8 @@ Kept: the minor leaders; the perk traits in the data; Cataclysm's own Houses, a 
 5. Whether maintenance under Theocracy, Republic and Magocracy rises enough to make releasing
    cities worth it (4).
 6. The raid war (8) was built on defaults: open only where one should change. Among them, the
-   victim's escalation costs nothing beyond a declared war's memory.
+   victim's escalation costs nothing beyond a declared war's memory, and the orders that ask to
+   declare war are pillage and bombardment beside those onto a city.
 7. Forming a vassal at a capture and the puppet's capitulation (9) were built on defaults: open
    only where one should change. A vassal of another civilization is not offered.
 8. The research discount for technologies known civilizations hold (10).
