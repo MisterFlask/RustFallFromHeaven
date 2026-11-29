@@ -847,7 +847,8 @@ the squad round robin below):
 **Squads by tech level** (2026-11-06, before the unit roles of docs/UNIT_ROLES.md, whose section
 9 has the round robins after them; `battles_squads.py` and `battles_meta.py`). Each level's
 generic units (each class's default unit): early (Axeman, Archer, Horseman, Hunter, Adept,
-Disciple, Catapult, Chariot, War Elephant, at most 2 Skirmishers; Warrior and Scout as leftovers),
+Disciple, Catapult, Chariot, War Elephant, at most 2 Skirmishers; Warrior and Scout as leftovers;
+the tier-1 Slinger, Apprentice and Novice came after these runs, docs/EARLY_UNITS.md "Tier-1 roots"),
 mid (Champion, Longbowman, Horse Archer, Mage with the bolt or Fire II, Priest, Assassin, Ranger,
 Catapult, Archer, Chariot, Crusader, War Elephant), late (at most 4 of each of Phalanx, Immortal,
 Knight, Paladin, Berserker, Beastmaster, Crossbowman, Marksman, Archmage with the bolt or Fire II,

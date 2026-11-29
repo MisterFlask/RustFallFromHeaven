@@ -1614,7 +1614,11 @@ pub fn army_choice(g: &Game, c: CityId, attackers: i32, siege: i32, afford: bool
     }
     if choice.is_none() && attackers + siege < f.attackers + f.siege {
         let role = if war || f.defense > 0 { Role::CityAttack } else { Role::Attack };
-        choice = best_unit(g, c, role).filter(|&u| useful_attacker(g, u, f.defense)).map(|u| Choice::Train(u, UnitAIType::UNITAI_ATTACK));
+        // (A tier-1 back-row unit for a squad's back places: `attacker_unit`.)
+        choice = crate::production::attacker_unit(g, c, role, attackers + siege)
+            .filter(|&u| useful_attacker(g, u, f.defense))
+            .or_else(|| best_unit(g, c, role).filter(|&u| useful_attacker(g, u, f.defense)))
+            .map(|u| Choice::Train(u, UnitAIType::UNITAI_ATTACK));
     }
     if let Some(ch) = choice {
         crate::trace!(g, p, "{}: the campaign wants {:?} (have {} + {} siege): {}", g.cities[c].name, f, attackers, siege, crate::production::choice_name(g, ch));

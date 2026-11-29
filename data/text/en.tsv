@@ -12876,6 +12876,9 @@ TXT_KEY_UNIT_ANGEL_PEDIA	I died as inanimate matter and arose a plant,[PARAGRAPH
 TXT_KEY_UNIT_ANGEL_STRATEGY	Angels are awarded to the Mercurians when good people die. This could be from a good* unit being killed, in which case they are made into an angel and maintain their experience to spend on new skills, or when a good city is razed. Angels are the only units that can be upgraded into the Mercurians' most powerful units, so a healthy supply is crucial to their conquest of Erebus.[NEWLINE][NEWLINE]*Good units are those who follow the Empyrean, the Order or the Runes of Kilmorph religion. It also includes any living unit from the Mercurian civilization except for animal units.
 TXT_KEY_UNIT_ANIMAL_COMBAT_MOD	[ICON_BULLET]%D1_Change%% vs. Animals
 TXT_KEY_UNIT_ANIMAL_STRATEGY	[COLOR_UNIT_TEXT]Animals[COLOR_REVERT] hunt unprotected settlers! Beware!!
+TXT_KEY_UNIT_APPRENTICE	Apprentice
+TXT_KEY_UNIT_APPRENTICE_PEDIA	A village's one apprentice knows a single working, learned by rote from a teacher who knew two. It is enough to kill a man. It is not yet enough to be called an adept.
+TXT_KEY_UNIT_APPRENTICE_STRATEGY	Caster role: casts the magic bolt from the middle and rear rows. Knows no sphere. Gains experience only in battles.
 TXT_KEY_UNIT_ARABIA_CAMELARCHER	Camel Archer
 TXT_KEY_UNIT_ARABIA_CAMELARCHER_STRATEGY	This powerful mounted combat unit (the Arabian replacement for the [COLOR_UNIT_TEXT]Knight[COLOR_REVERT]) is very powerful until the introduction of gunpowder units.
 TXT_KEY_UNIT_ARCANE_BARGE	Arcane Barge
@@ -13330,7 +13333,7 @@ TXT_KEY_UNIT_GILDEN_STRATEGY	The Ljosalfar hero is one of the earliest, allowing
 TXT_KEY_UNIT_GOBLIN	Goblin
 TXT_KEY_UNIT_GOBLIN_CHARIOT	Goblin Chariot
 TXT_KEY_UNIT_GOBLIN_PEDIA	It was originally thought that goblins were merely the runts of the Orc populations, but later it was confirmed that they are indeed a distinct species. What has been obvious from the first notice of these sad creatures is their dismal fate. They are kicked around by anyone above them in the Orc hierarchy, which is to say everyone. They get no respect from Orcs, Ogres, or Lizardmen, and even their Wolf mounts have been known to turn on goblins if they get a bit hungry. Some Goblins accept this fate, and they can be found doing the most menial tasks in the Barbarian villages. Most however channel this abuse into hatred for the outside world, and they are sent out ahead of Orc war bands to cause mayhem where ever they can. Woe to the worker or scout that is ambushed by a group of these goblins.
-TXT_KEY_UNIT_GOBLIN_STRATEGY	Goblins that defeat wolves in combat are automatically upgraded to Wolf Riders.
+TXT_KEY_UNIT_GOBLIN_STRATEGY	Goblins that defeat wolves in combat are automatically upgraded to Wolf Riders. +75% damage to adepts and disciples. Attacks them first.
 TXT_KEY_UNIT_GOBLIN_WORKER	Goblin Worker
 TXT_KEY_UNIT_GOLDEN_AGE	[ICON_BULLET]Can Start a Golden Age
 TXT_KEY_UNIT_GOLD_FROM_COMBAT	[ICON_BULLET]Combat victories produce %D1 gold
@@ -13498,7 +13501,7 @@ TXT_KEY_UNIT_LICH	Lich
 TXT_KEY_UNIT_LICH_PEDIA	Liches are created from Archmages using the Lichdom spell. There are a few advantages to casting Lichdom on an Archmage, the most noticeable of which is that it frees up another Archmage slot (since civilizations are limited to four). They will become undead, making them more vulnerable to certain spells such as Destroy Undead, but immune to effects like Charm Person and Disease.
 TXT_KEY_UNIT_LIGHTBRINGER	Lightbringer
 TXT_KEY_UNIT_LIGHTBRINGER_PEDIA	Well before the founding of any of the great polarizing religions in the Age of Rebirth Varn Gosam of the Malakim had already consolidated the multiplicity of prophets in his land into one faith, though before the Revelation of the Mirror there was no formal creed or name for this nascent religion. It would come to be called the Empyrean, and it would change and grow from the tribal faith it was in those days as it spread across Erebus. The Lightbringer was widely used in Malakim lands due to their divine scrying powers in those early days, and retained a ceremonial position well after the ecclesiastics superseded them in importance.
-TXT_KEY_UNIT_LIGHTBRINGER_STRATEGY	Lightbringers have extra visibility, making them useful for scouting or to prevent barbarian spawning.
+TXT_KEY_UNIT_LIGHTBRINGER_STRATEGY	The Malakim's Novice. Healer role: heals a row of its side from the middle and rear rows. Extra visibility (Sentry). Upgrades to the Disciple of a religion its owner can train.
 TXT_KEY_UNIT_LIGHTNING_ELEMENTAL	Lightning Elemental
 TXT_KEY_UNIT_LIGHTNING_ELEMENTAL_STRATEGY	Lightning Elementals are spawned when Air Elementals win a combat. They are weak, but fast and since they start with the Blitz promotion they can attack until they are dead.
 TXT_KEY_UNIT_LION	Lion
@@ -13654,6 +13657,9 @@ TXT_KEY_UNIT_NOT_ALIVE	Not Alive
 TXT_KEY_UNIT_NO_BAD_GOODIES	[ICON_BULLET]Better Results from Tribal Villages
 TXT_KEY_UNIT_NO_DEFENSE_BONUSES	[ICON_BULLET]Doesn't Receive Defensive Bonuses
 TXT_KEY_UNIT_NO_NUKES	[COLOR_WARNING_TEXT]Nuclear Weapons are Banned[COLOR_REVERT]
+TXT_KEY_UNIT_NOVICE	Novice
+TXT_KEY_UNIT_NOVICE_PEDIA	Novices tend the wounded and the shrines of whichever powers their people still remember. They serve no god by name yet; when one is chosen, they are the first to take its vows.
+TXT_KEY_UNIT_NOVICE_STRATEGY	Healer role: heals a row of its side from the middle and rear rows. Upgrades to the Disciple of a religion its owner can train.
 TXT_KEY_UNIT_NO_WAR_WEARINESS	[ICON_BULLET]Death won't cause War Weariness
 TXT_KEY_UNIT_NULLSTONE_GOLEM	Nullstone Golem
 TXT_KEY_UNIT_NULLSTONE_GOLEM_PEDIA	It was upon watching an armorer from a friendly neighboring civilization produce armor for their Knights that a Luchuirp enchanter had an epiphany. In the same manor that the forged armor deflected arrows, a properly shaped and sufficiently polished stone body might deflect spells sent its way. The experiment was more successful than the enchanter was prepared for. The Nullstone Golem deflects magical energy completely, often keeping spells intact and sending them in unpredictable directions. The first time a Nullstone Golem advanced on a group of well-prepared enemy mages, a nearby iron golem was rusted instead, three fireballs were returned towards their senders, and four passing cows were charmed.
@@ -13838,7 +13844,7 @@ TXT_KEY_UNIT_SCIENTIST_9	Luciaqua
 TXT_KEY_UNIT_SCORPION	Scorpion
 TXT_KEY_UNIT_SCOUT	Scout
 TXT_KEY_UNIT_SCOUT_PEDIA	There are many reasons young men chose to risk their life exploring unknown lands. Some do it to prove their loyalty or prowess. Some are outlaws, serving penance for crimes. Many do it simply to satisfy a craving for adventure. It is a dangerous life, and few return from the wilderness, but the rewards are rich for the few who come back alive. Scouts who do return carry tales and bounty from the lost ruins of ancient cities, or the souvenirs of slain beasts, or knowledge of new land ripe for colonization. In exchange, they are lavished with gifts; women, land, titles, money, pardon for crimes committed. Some of the greatest noble families of the Fourth Age are the descendants of these early explorers.
-TXT_KEY_UNIT_SCOUT_STRATEGY	The earliest Recon unit. He can be upgraded to a hunter or a horseman and is best used to explore the early map.
+TXT_KEY_UNIT_SCOUT_STRATEGY	The earliest Recon unit. He can be upgraded to a hunter or a horseman and is best used to explore the early map. +75% damage to adepts and disciples. Attacks them first.
 TXT_KEY_UNIT_SEA_SERPENT	Sea Serpent
 TXT_KEY_UNIT_SEE_INVISIBLE	[ICON_BULLET]Can See %s1_Name
 TXT_KEY_UNIT_SERAPH	Seraph
@@ -13882,6 +13888,9 @@ TXT_KEY_UNIT_SLAVE_DWARF	Dwarven Slave
 TXT_KEY_UNIT_SLAVE_ELF	Elven Slave
 TXT_KEY_UNIT_SLAVE_ORC	Orcish Slave
 TXT_KEY_UNIT_SLAVE_STRATEGY	A civilization with the Slavery civic will capture 25% of the units it defeats in combat and convert them into slave units. A slave acts like a worker, but builds at half the normal speed. Slaves can also be sacrificed to add a small amount of production to a city's current production.
+TXT_KEY_UNIT_SLINGER	Slinger
+TXT_KEY_UNIT_SLINGER_PEDIA	Before a tribe has bowyers it has herders, and every herder can put a stone through a wolf's skull at forty paces. Slingers stand behind the warriors and are paid in whatever the dead were carrying.
+TXT_KEY_UNIT_SLINGER_STRATEGY	Archer role: shoots from the middle and rear rows. +30% damage to melee units.
 TXT_KEY_UNIT_SOLDIER_OF_KILMORPH	Soldier of Kilmorph
 TXT_KEY_UNIT_SOLDIER_OF_KILMORPH_PEDIA	The Runes of Kilmorph special unit; they cost more than Axeman but don't require any resources, and can be sacrificed to add production to a city. They also start with the Giant Slaying and Guerilla II promotions.
 TXT_KEY_UNIT_SOLDIER_OF_KILMORPH_STRATEGY	Soldiers of Kilmorph are useful for rushing production in new cities and for early defense if a player has rushed for the Runes of Kilmorph religion before being able to produce second tier units.
