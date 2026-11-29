@@ -352,14 +352,21 @@ async function newGame() {
 
 /** The classic interface on the flat map (the sprite-less debug renderer that wears it): the art
  *  loaded (its bundle, relative to the page), the interface uses its bitmap type and frames, the
- *  middle of the map is not blank. */
+ *  map around the player's units is not blank. */
 async function classicInterface() {
   await until2("!!(window.ffh.look.art || window.ffh.look.error)", "the art to load", 60000);
   const err = await ev("window.ffh.look.error ? String(window.ffh.look.error.message || window.ffh.look.error) : null");
   if (err) throw new Error(`the art did not load: ${err}`);
   if ((await ev("window.ffh.mapView.renderer()")) !== "flat") throw new Error("the map is not the flat one");
   if (!(await ev(`document.documentElement.classList.contains("art") && !!document.querySelector("#btn-techs .ui-ptext")`))) throw new Error("the interface has no bitmap type");
-  await ev("window.ffh.mapView.draw()");
+  // The view on the player's units first: after the in-page switch of renderer the camera is where
+  // the other map left it, and a start on the coast leaves only sea and unexplored plots mid-view.
+  await ev(`(() => {
+    const { S, mapView: mv } = window.ffh;
+    const u = S.view?.units.find((x) => x.owner === S.status?.player) ?? S.view?.units[0];
+    if (u) mv.centerOn(u.x, u.y, { animate: false });
+    mv.draw();
+  })()`);
   const colours = await ev(`(() => {
     const c = window.ffh.mapView.canvas;
     const g = c.getContext("2d", { willReadFrequently: true });
