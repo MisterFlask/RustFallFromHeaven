@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use ffh_core::mana::is_mana;
 use ffh_core::mapscript::marches::layout::{Biome, Kind};
-use ffh_core::mapscript::marches::MarchesMapScript;
+use ffh_core::mapscript::marches::{MarchesMapScript, StartStop};
 use ffh_core::setup::{GameSetup, SetupOptions};
 use ffh_core::{Game, PlayerId, PlotIdx};
 use ffh_data::*;
@@ -66,6 +66,8 @@ fn generated_maps_hold_the_plan() {
             assert!(habitable(&g, s), "{ctx}: start on water or a peak");
             assert_eq!(w.region[s.idx()], w.homes[k], "{ctx}: start outside its homeland");
             assert_eq!(w.regions[w.homes[k] as usize].kind, Kind::Homeland, "{ctx}");
+            let cap = PlotIdx(w.regions[w.homes[k] as usize].capital.expect("a homeland has a capital"));
+            assert!(cheb(&g, s, cap) <= 3, "{ctx}: start {} steps from the planned capital", cheb(&g, s, cap));
             let land = fat_cross(&g, s).into_iter().filter(|&q| !g.plot_is_water(q)).count();
             assert!(land >= 12 || g.plot_is_coastal_land(s, d.defines.min_water_size_for_ocean), "{ctx}: start with {land} land plots, not coastal");
             assert!(!starts.contains(&s), "{ctx}: two civs share a start");
@@ -143,6 +145,54 @@ fn fingerprint(g: &Game) -> Vec<String> {
     v.extend(g.map.seas.iter().map(|s| s.name.clone()));
     v.extend(g.civ_player_ids().map(|p| format!("{:?}", g.player_get_starting_plot(p))));
     v
+}
+
+fn found(g: &Game, p: PlayerId) -> i32 {
+    let s = g.player_get_starting_plot(p).unwrap();
+    let (x, y) = g.map.xy(s);
+    g.player_ai_found_value(p, x, y, -1, true, &[])
+}
+
+fn median(v: &[i32]) -> i32 {
+    let mut v = v.to_vec();
+    v.sort();
+    v[v.len() / 2]
+}
+
+/// Every start not on another scale (more than 4x the median: the Kuriotates) is worth at least
+/// 80% of the map's median start by the engine's own site value. Exempt: a start whose
+/// equalizer ran out of single changes that raise its value (no change in the list raises it,
+/// or it took all 12 steps) -- the found value of an unowned plot ignores resource yields and
+/// is dominated by the distance to the other starts, so some starts cannot be lifted.
+#[test]
+fn starts_are_brought_to_a_floor_of_the_median() {
+    let mut exempt = 0;
+    let mut total = 0;
+    for (world, civs, seed) in CASES.iter().copied().chain([("WORLDSIZE_STANDARD", 7, 11), ("WORLDSIZE_LARGE", 9, 12), ("WORLDSIZE_HUGE", 11, 13)]) {
+        let (g, ms) = game(world, civs, seed, &[]);
+        let all: Vec<i32> = g.civ_player_ids().map(|p| found(&g, p)).collect();
+        let m0 = {
+            let mut v = all.clone();
+            v.sort();
+            v[(v.len() - 1) / 2]
+        };
+        let usual: Vec<i32> = all.iter().copied().filter(|&v| v <= m0 * 4).collect();
+        let m = median(&usual);
+        let rep = ms.start_report().expect("a start report");
+        for (i, p) in g.civ_player_ids().enumerate() {
+            let v = all[i];
+            if v > m0 * 4 {
+                continue;
+            }
+            total += 1;
+            if v * 100 < m * 80 {
+                let e = rep.civs.iter().find(|e| e.player == p).unwrap();
+                assert!(matches!(e.stopped, StartStop::NoGain | StartStop::Steps), "{world} seed {seed}: {p:?} at {v} of median {m}, stopped {:?}", e.stopped);
+                exempt += 1;
+            }
+        }
+    }
+    eprintln!("floor: {exempt} of {total} starts exempt");
 }
 
 #[test]
