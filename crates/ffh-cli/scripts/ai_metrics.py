@@ -74,6 +74,8 @@ def stats_cmd(args, seed):
         cmd += ['--until-supremacy']
     if args.every:
         cmd += ['--every', str(args.every)]
+    if getattr(args, 'map', None):
+        cmd += ['--map', args.map]
     return cmd
 
 
@@ -256,6 +258,7 @@ def build_parser():
     ap.add_argument('--civ', action='append', default=[],
                     help='CIVILIZATION_X forced into the next civ slot (repeatable; leader picked by the seed)')
     ap.add_argument('--detail', action='store_true', help='per-player unit/building/project type counts')
+    ap.add_argument('--map', default=None, help='the map type (ffh --map: Fractal, Erebus, ErebusTerra, ...); default Fractal')
     ap.add_argument('--until-supremacy', action='store_true',
                     help="stop each game at victory, last civ standing, or clear supremacy (1.5x the runner-up's score, "
                          "i.e. share of the world, held 30 turns, counted from turn 200)")

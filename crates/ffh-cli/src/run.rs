@@ -181,6 +181,9 @@ pub struct RunConfig {
     pub crusade_calls: Vec<i32>,
     /// Free-rider probe: this player always pledges the minimum (strength 1).
     pub free_rider: Option<u8>,
+    /// The map type (`--map`): a name `ffh_core::mapscript::map_script_named` accepts; `None`:
+    /// Fractal.
+    pub map: Option<String>,
 }
 
 impl Default for RunConfig {
@@ -205,6 +208,7 @@ impl Default for RunConfig {
             leader: None,
             crusade_calls: Vec::new(),
             free_rider: None,
+            map: None,
         }
     }
 }
@@ -388,7 +392,15 @@ pub fn new_game(cfg: &RunConfig) -> (Game, Arc<Timed>) {
     }
     let mut g = Game::new(d, setup);
     g.handicap = o.handicap;
-    g.map_script = Arc::new(FractalMapScript::default());
+    match &cfg.map {
+        // As `ffh-play` builds a game: the setup's name (saved, it restores the script on load)
+        // and the script.
+        Some(name) => {
+            g.setup.map_script = name.clone();
+            g.map_script = ffh_core::mapscript::map_script_named(name).unwrap_or_else(|| panic!("unknown map type {name}"));
+        }
+        None => g.map_script = Arc::new(FractalMapScript::default()),
+    }
     let timed = Arc::new(Timed::new(ffh_ai::ai_controller()));
     let mut ai: ControllerRef = timed.clone();
     if std::env::var_os("FFH_CPPAI_CITIZENS").is_some() {
@@ -959,6 +971,18 @@ mod tests {
     }
 
     /// Different seeds should give different games.
+    /// `--map` sets the script and the setup's name, and a save keeps the map type.
+    #[test]
+    fn the_map_type_is_set_and_saved() {
+        let cfg = RunConfig { seed: 3, civs: 2, world: "WORLDSIZE_TINY".into(), turns: 1, map: Some("Erebus".into()), ..RunConfig::default() };
+        let (g, _) = new_game(&cfg);
+        assert_eq!((g.map_script.name(), g.setup.map_script.as_str()), ("Erebus", "Erebus"));
+        let h = Game::load(g.d, &g.save()).expect("load");
+        assert_eq!(h.map_script.name(), "Erebus");
+        let (f, _) = new_game(&RunConfig { map: None, ..cfg });
+        assert_eq!((f.map_script.name(), f.setup.map_script.as_str()), ("Fractal", "Fractal"));
+    }
+
     #[test]
     fn forced_civ_takes_the_first_slot() {
         let d = ffh_data::global();

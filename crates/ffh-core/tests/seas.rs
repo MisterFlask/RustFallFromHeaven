@@ -244,6 +244,54 @@ fn water_made_later_joins_a_sea_and_land_leaves_it() {
     w.fresh();
 }
 
+/// A map script that cuts the seas itself (`MapScript::generate_seas`): its groups as given.
+struct CutsSeas(Vec<(Vec<PlotIdx>, bool)>);
+impl ffh_core::mapgen::MapScript for CutsSeas {
+    fn generate_seas(&self, g: &mut Game) -> bool {
+        g.map_cut_seas_named(&self.0);
+        true
+    }
+}
+
+#[test]
+fn a_map_script_cuts_and_names_the_seas() {
+    let mut w = world();
+    let south = w.g.map.seas[w.south.idx()].plots.clone();
+    let column = w.g.map.seas[w.column.idx()].plots.clone();
+    let land = w.at(5, 5);
+    // Column given backwards, twice, with a land plot; an empty group; South again (taken).
+    let mut column_messy: Vec<PlotIdx> = column.iter().rev().copied().collect();
+    column_messy.extend(column.iter().copied());
+    column_messy.push(land);
+    let groups = vec![(south.clone(), false), (column_messy, true), (Vec::new(), false), (south.clone(), false)];
+    w.g.map_script = std::sync::Arc::new(CutsSeas(groups));
+    w.g.map_generate_seas();
+    let seas = &w.g.map.seas;
+    assert_eq!(seas.len(), 2, "a group with no free water plot makes no sea");
+    assert_eq!(seas[0].plots, south);
+    assert_eq!(seas[1].plots, column);
+    let d = w.g.d;
+    let named = |lake: bool, name: &str| d.sea_names.iter().any(|l| l.lake == lake && l.names.iter().any(|n| n == name));
+    assert!(named(false, &seas[0].name), "{} is a sea name", seas[0].name);
+    assert!(named(true, &seas[1].name), "{} is a lake name", seas[1].name);
+    for q in w.g.map.plot_ids() {
+        let want = if south.contains(&q) {
+            Some(SeaId(0))
+        } else if column.contains(&q) {
+            Some(SeaId(1))
+        } else {
+            None
+        };
+        assert_eq!(w.g.plot_sea(q), want);
+        assert!(w.g.map.plots[q].blockaded_count.iter().all(|&v| v == 0));
+    }
+    // The same cut draws the same names.
+    let mut v = world();
+    v.g.map_script = w.g.map_script.clone();
+    v.g.map_generate_seas();
+    assert_eq!(v.g.map.seas, w.g.map.seas);
+}
+
 // ---- Patrol, strength and control (4.2, 4.3) ----
 
 #[test]

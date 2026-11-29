@@ -727,27 +727,44 @@ impl Game {
             if self.is_option(GameOptionType::GAMEOPTION_ALL_UNIQUE_IMPROVEMENTS)
                 || self.soren_rand_num(100, "Unique Improvements") < chance
             {
-                for plot in self.map.plot_ids() {
-                    if self.map.plots[plot].bonus_type.is_none() && self.map.plots[plot].improvement_type.is_none() {
-                        valid = true;
-                        let (x, y) = self.map.xy(plot);
-                        for j in 0..DirectionType::NUM {
-                            if let Some(adjacent) = self.plot_direction(x, y, DirectionType::from_usize(j)) {
-                                if self.map.plots[adjacent].improvement_type.is_some() {
-                                    valid = false;
-                                }
+                // The script's preferred plots first (`MapScript::unique_improvement_plots`),
+                // validity checked plainly; with no preference, or none of them valid, every plot.
+                if let Some(mut preferred) = ms.unique_improvement_plots(self, imp) {
+                    preferred.sort();
+                    preferred.dedup();
+                    for plot in preferred {
+                        if self.unique_improvement_plot_valid(plot, imp) {
+                            let value = self.soren_rand_num(10000, "Unique Improvements");
+                            if value > best_value {
+                                best_value = value;
+                                best_plot = Some(plot);
                             }
                         }
                     }
-                    if valid
-                        && self.map.plots[plot].improvement_type.is_none()
-                        && self.plot_can_have_improvement(plot, imp, None, false)
-                        && self.map.plots[plot].bonus_type.is_none()
-                    {
-                        let value = self.soren_rand_num(10000, "Unique Improvements");
-                        if value > best_value {
-                            best_value = value;
-                            best_plot = Some(plot);
+                }
+                if best_plot.is_none() {
+                    for plot in self.map.plot_ids() {
+                        if self.map.plots[plot].bonus_type.is_none() && self.map.plots[plot].improvement_type.is_none() {
+                            valid = true;
+                            let (x, y) = self.map.xy(plot);
+                            for j in 0..DirectionType::NUM {
+                                if let Some(adjacent) = self.plot_direction(x, y, DirectionType::from_usize(j)) {
+                                    if self.map.plots[adjacent].improvement_type.is_some() {
+                                        valid = false;
+                                    }
+                                }
+                            }
+                        }
+                        if valid
+                            && self.map.plots[plot].improvement_type.is_none()
+                            && self.plot_can_have_improvement(plot, imp, None, false)
+                            && self.map.plots[plot].bonus_type.is_none()
+                        {
+                            let value = self.soren_rand_num(10000, "Unique Improvements");
+                            if value > best_value {
+                                best_value = value;
+                                best_plot = Some(plot);
+                            }
                         }
                     }
                 }
@@ -757,6 +774,24 @@ impl Game {
                 }
             }
         }
+    }
+
+    /// Whether `plot` can take the unique improvement `imp`, the rule of
+    /// [`Game::mapgen_add_unique_improvements`] without its C++ quirk: no bonus, no improvement,
+    /// no improvement on any of the 8 neighbours, and `plot_can_have_improvement`.
+    pub fn unique_improvement_plot_valid(&self, plot: PlotIdx, imp: ImprovementType) -> bool {
+        if self.map.plots[plot].bonus_type.is_some() || self.map.plots[plot].improvement_type.is_some() {
+            return false;
+        }
+        let (x, y) = self.map.xy(plot);
+        for j in 0..DirectionType::NUM {
+            if let Some(adjacent) = self.plot_direction(x, y, DirectionType::from_usize(j)) {
+                if self.map.plots[adjacent].improvement_type.is_some() {
+                    return false;
+                }
+            }
+        }
+        self.plot_can_have_improvement(plot, imp, None, false)
     }
 
     /// C++ `CvMapGenerator::generateRandomMap`.
@@ -971,5 +1006,59 @@ mod tests {
         // canPlaceBonusAt indexes the bonus class unconditionally in C++.
         let d = ffh_data::global();
         assert!(d.bonuses.iter().all(|b| b.bonus_class_type.is_some()));
+    }
+
+    /// A script that would rather have every unique improvement on `plots`.
+    struct Prefers(Vec<PlotIdx>);
+    impl MapScript for Prefers {
+        fn unique_improvement_plots(&self, _g: &Game, _improvement: ImprovementType) -> Option<Vec<PlotIdx>> {
+            Some(self.0.clone())
+        }
+    }
+
+    /// A generated tiny map with no improvements left and every unique improvement to place.
+    fn bare_map() -> Game {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_TINY", 4));
+        g.map_script = std::sync::Arc::new(crate::mapscript::FractalMapScript::default());
+        g.game_init();
+        for q in g.map.plot_ids() {
+            g.map.plots[q].improvement_type = None;
+        }
+        g.setup.options[GameOptionType::GAMEOPTION_ALL_UNIQUE_IMPROVEMENTS] = true;
+        g
+    }
+
+    fn improvements(g: &Game) -> Vec<Option<ImprovementType>> {
+        g.map.plot_ids().map(|q| g.map.plots[q].improvement_type).collect()
+    }
+
+    #[test]
+    fn unique_improvements_with_no_valid_preferred_plot_go_where_the_dll_puts_them() {
+        let mut a = bare_map();
+        a.map_script = default_map_script();
+        a.mapgen_add_unique_improvements();
+        let mut b = bare_map();
+        let water: Vec<PlotIdx> = b.map.plot_ids().filter(|&q| b.plot_is_water(q)).take(3).collect();
+        b.map_script = std::sync::Arc::new(Prefers(water));
+        b.mapgen_add_unique_improvements();
+        assert!(improvements(&a).iter().any(|i| i.is_some()), "some unique improvement placed");
+        assert_eq!(improvements(&a), improvements(&b));
+    }
+
+    #[test]
+    fn a_unique_improvement_goes_on_a_valid_preferred_plot() {
+        let mut g = bare_map();
+        let d = g.d;
+        // The first unique improvement that has a valid plot (those before it place nothing).
+        let (first, plot) = d
+            .improvements
+            .keys()
+            .filter(|&i| d.improvements[i].unique)
+            .find_map(|i| g.map.plot_ids().find(|&q| g.unique_improvement_plot_valid(q, i)).map(|q| (i, q)))
+            .expect("a unique improvement with a valid plot");
+        g.map_script = std::sync::Arc::new(Prefers(vec![plot, plot]));
+        g.mapgen_add_unique_improvements();
+        assert_eq!(g.map.plots[plot].improvement_type, Some(first));
     }
 }

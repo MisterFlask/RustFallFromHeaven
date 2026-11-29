@@ -853,9 +853,11 @@ fn write_game(g: &Game, w: &mut Writer) {
 /// in the order written).
 fn read_game(d: &'static GameData, r: &mut Reader<'_>) -> Result<Game, LoadError> {
     let setup: crate::setup::GameSetup = Persist::read(r)?;
-    let map_script = if matches!(setup.map_script.as_str(), "Erebus" | "ErebusTerra") {
-        crate::mapscript::map_script_named(&setup.map_script).unwrap()
-    } else { default_map_script() };
+    // Every named script but Fractal (whose loaded games keep the default hooks, as before).
+    let map_script = match setup.map_script.as_str() {
+        "Fractal" => default_map_script(),
+        name => crate::mapscript::map_script_named(name).unwrap_or_else(default_map_script),
+    };
     let mut g = Game {
         d,
         setup,

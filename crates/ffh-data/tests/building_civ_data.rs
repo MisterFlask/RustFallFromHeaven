@@ -579,3 +579,21 @@ fn tier_variants_inherit_the_standard_building_and_change_what_they_say() {
     assert_eq!(d().building_tiers.iter().map(|t| t.weight).sum::<i32>(), 100);
     assert_eq!(d().building_variant(d().t::<BuildingType>("BUILDING_LIBRARY"), BuildingTierType::STANDARD), d().t::<BuildingType>("BUILDING_LIBRARY"));
 }
+
+#[test]
+fn civilization_homelands() {
+    // This game's data (docs/MAPGEN.md), not FFH2's: where a civilization is at home.
+    assert_eq!(civ("CIVILIZATION_MALAKIM").home_biome, "DESERT");
+    assert!(!civ("CIVILIZATION_MALAKIM").home_coast);
+    assert_eq!(civ("CIVILIZATION_LANUN").home_biome, "");
+    assert!(civ("CIVILIZATION_LANUN").home_coast);
+    assert_eq!(civ("CIVILIZATION_KHAZAD").home_biome, "HIGHLAND");
+    assert_eq!(civ("CIVILIZATION_BANNOR").home_biome, "");
+    assert!(!civ("CIVILIZATION_BANNOR").home_coast);
+    const BIOMES: [&str; 10] = ["", "GRASSLAND", "PLAINS", "WOODLAND", "JUNGLE", "DESERT", "TUNDRA", "SNOW", "HIGHLAND", "MARSH"];
+    for info in d().civilizations.iter() {
+        assert!(BIOMES.contains(&info.home_biome.as_str()), "home_biome {:?}", info.home_biome);
+    }
+    assert_eq!(d().civilizations.iter().filter(|i| !i.home_biome.is_empty()).count(), 10);
+    assert_eq!(d().civilizations.iter().filter(|i| i.home_coast).count(), 1);
+}

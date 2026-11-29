@@ -220,6 +220,12 @@ pub struct CivilizationInfo {
     /// This game's (docs/NAVAL.md, 3.2): water plots a turn its units in boats enter beyond
     /// `EMBARKED_MOVES` (`embarked_moves_change`; the Lanun +1).
     pub embarked_moves_change: i32,
+    /// This game's (docs/MAPGEN.md): the biome the civilization is at home in on the Marches map
+    /// (`home_biome`: `GRASSLAND`, `PLAINS`, `WOODLAND`, `JUNGLE`, `DESERT`, `TUNDRA`, `SNOW`,
+    /// `HIGHLAND` or `MARSH`; "" = no preference).
+    pub home_biome: String,
+    /// This game's (docs/MAPGEN.md): the civilization wants its homeland on the sea (`home_coast`).
+    pub home_coast: bool,
     // ---- Better AI ----
     /// C++ `getBestDefender1()`; `UNITCLASS_ARCHER` when the tag is absent.
     pub best_defender1: Option<UnitClassType>,
@@ -283,6 +289,8 @@ pub fn read_civilization(rd: &Rd) -> CivilizationInfo {
         hills_yield_change: rd.yields("hills_yield_change"),
         maintain_features: rd.pairs_bool("maintain_features"),
         embarked_moves_change: rd.int("embarked_moves_change"),
+        home_biome: rd.string("home_biome"),
+        home_coast: rd.bool("home_coast"),
         best_defender1: rf_or(rd, "e_best_defender1", "UNITCLASS_ARCHER"),
         best_defender2: rf_or(rd, "e_best_defender2", "UNITCLASS_LONGBOWMAN"),
         best_defender3: rf_or(rd, "e_best_defender3", "UNITCLASS_ARQUEBUS"),

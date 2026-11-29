@@ -8,7 +8,8 @@
 //! area) from the seeds so far (ties: the lower plot index); each plot goes to the seed nearest
 //! over water (ties: the lower sea index). Names are drawn without repeats from
 //! `sea_names.jsonc` (the `lake` lists for an area that is one sea and touches no map edge), then
-//! "Sea N". `Plot::sea` and `Map::seas` are saved. A plot that becomes water later joins the sea of
+//! "Sea N". A map script may cut them itself (`MapScript::generate_seas`, with
+//! [`Game::map_cut_seas_named`], which names them the same way). `Plot::sea` and `Map::seas` are saved. A plot that becomes water later joins the sea of
 //! a neighbouring water plot (the lowest sea index), or none; one that becomes land leaves its sea.
 //!
 //! **Patrol** (4.2): Civ4's plunder mission and blockading state (`Unit::blockading`), renamed:
@@ -124,20 +125,18 @@ impl Game {
             self.map.plots[q].sea = None;
         }
         self.map.seas.clear();
+        let ms = self.map_script.clone();
+        if ms.generate_seas(self) {
+            // The script cut them (`map_cut_seas_named` refreshes the blockade); refresh again in
+            // case it built them by other means.
+            self.seas_refresh_all();
+            return;
+        }
         let min = d.defines.sea_min_plots.max(1) as usize;
         let target = d.defines.sea_target_plots.max(1) as usize;
         let (w, h) = (self.map.grid_width, self.map.grid_height);
         let (wrap_x, wrap_y) = (self.map.wrap_x, self.map.wrap_y);
-        // The names, in data order: the seas' and the lakes'.
-        let mut sea_names: Vec<String> = Vec::new();
-        let mut lake_names: Vec<String> = Vec::new();
-        for info in d.sea_names.iter() {
-            if info.lake {
-                lake_names.extend(info.names.iter().cloned());
-            } else {
-                sea_names.extend(info.names.iter().cloned());
-            }
-        }
+        let (mut sea_names, mut lake_names) = self.sea_name_pools();
         // The water areas, in id order, with their plots in index order.
         let mut areas: Vec<(AreaId, Vec<PlotIdx>)> = self.map.areas.iter().filter(|(_, a)| a.water).map(|(id, _)| (id, Vec::new())).collect();
         for q in self.map.plot_ids() {
@@ -245,16 +244,7 @@ impl Game {
             };
             let lake = seeds.len() == 1 && !plots.iter().any(|&q| edge(q));
             for k in 0..seeds.len() {
-                let index = self.map.seas.len();
-                let name = {
-                    let pool = if lake && !lake_names.is_empty() { &mut lake_names } else { &mut sea_names };
-                    if pool.is_empty() {
-                        format!("Sea {}", index + 1)
-                    } else {
-                        let i = self.map_rand_num(pool.len() as i32, "Sea names") as usize;
-                        pool.remove(i)
-                    }
-                };
+                let name = self.draw_sea_name(lake, &mut lake_names, &mut sea_names);
                 let sea_plots: Vec<PlotIdx> = plots.iter().copied().filter(|q| label[q.idx()] == base + k as u32).collect();
                 self.map.seas.push(Sea { name, plots: sea_plots, closed_to: Vec::new() });
             }
@@ -283,6 +273,59 @@ impl Game {
         self.map.seas.push(Sea { name: name.to_string(), plots, closed_to: Vec::new() });
         self.sea_refresh(id);
         id
+    }
+
+    /// Cuts the seas a map script chose (`MapScript::generate_seas`): for each group in order,
+    /// `(plots, lake)`, one sea of its plots that are water and on no sea yet (sorted,
+    /// deduplicated; a group left with none makes no sea), named as [`Game::map_generate_seas`]
+    /// names them: a lake from the lake names while some are left, else from the sea names; a
+    /// name drawn by the map RNG and taken out of its pool; "Sea N" once the pool is empty. Then
+    /// every sea refreshed.
+    pub fn map_cut_seas_named(&mut self, groups: &[(Vec<PlotIdx>, bool)]) {
+        let (mut sea_names, mut lake_names) = self.sea_name_pools();
+        for (plots, lake) in groups {
+            let mut plots: Vec<PlotIdx> = plots.iter().copied().filter(|&q| self.plot_is_water(q) && self.map.plots[q].sea.is_none()).collect();
+            plots.sort();
+            plots.dedup();
+            if plots.is_empty() {
+                continue;
+            }
+            let name = self.draw_sea_name(*lake, &mut lake_names, &mut sea_names);
+            let id = SeaId(self.map.seas.len() as u32);
+            for &q in &plots {
+                self.map.plots[q].sea = Some(id);
+            }
+            self.map.seas.push(Sea { name, plots, closed_to: Vec::new() });
+        }
+        self.seas_refresh_all();
+    }
+
+    /// The sea names in data order (`sea_names.jsonc`): the seas' and the lakes'.
+    fn sea_name_pools(&self) -> (Vec<String>, Vec<String>) {
+        let mut sea_names: Vec<String> = Vec::new();
+        let mut lake_names: Vec<String> = Vec::new();
+        for info in self.d.sea_names.iter() {
+            if info.lake {
+                lake_names.extend(info.names.iter().cloned());
+            } else {
+                sea_names.extend(info.names.iter().cloned());
+            }
+        }
+        (sea_names, lake_names)
+    }
+
+    /// The name of the next sea (index `map.seas.len()`): from the lake names for a lake while
+    /// some are left, else from the sea names, drawn by the map RNG and taken out of the pool;
+    /// "Sea N" when the pool is empty (no draw).
+    fn draw_sea_name(&mut self, lake: bool, lake_names: &mut Vec<String>, sea_names: &mut Vec<String>) -> String {
+        let index = self.map.seas.len();
+        let pool = if lake && !lake_names.is_empty() { lake_names } else { sea_names };
+        if pool.is_empty() {
+            format!("Sea {}", index + 1)
+        } else {
+            let i = self.map_rand_num(pool.len() as i32, "Sea names") as usize;
+            pool.remove(i)
+        }
     }
 
     /// `plot` changed between water and land (`plot_set_plot_type`): water joins the sea of a

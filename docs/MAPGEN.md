@@ -88,3 +88,15 @@ checks cover the two land areas, relative usable size, ocean gap and repeatabili
 checks cover human/observer starts, resource exclusivity after normalization, biome validity,
 climate/sea levels and save/load. `tools/web-site-smoke.mjs --map ErebusTerra` exercises the
 WebAssembly version through the real new-game form, turns, saving and reloading.
+
+## Script hooks and data for the Marches
+
+- `MapScript::generate_seas`: the script cuts the named seas itself, with
+  `Game::map_cut_seas_named(&[(plots, lake)])`, named as the default cut names them (docs/NAVAL.md, 4.1).
+- `MapScript::unique_improvement_plots`: the plots a unique feature should rather go on; when none
+  of them is valid, any valid plot (a feature is never lost to the preference).
+- `civilizations.jsonc`: `home_biome` (`GRASSLAND`, `PLAINS`, `WOODLAND`, `JUNGLE`, `DESERT`,
+  `TUNDRA`, `SNOW`, `HIGHLAND`, `MARSH`; absent = no preference) and `home_coast` (the homeland on
+  the sea): this game's data, read into `CivilizationInfo::home_biome` / `home_coast`.
+- `ffh <autoplay|bench|stats|save|far-shores|map-probe> --map NAME`: any name
+  `mapscript::map_script_named` accepts (Fractal by default); `ffh save` + `ffh resume` keep it.

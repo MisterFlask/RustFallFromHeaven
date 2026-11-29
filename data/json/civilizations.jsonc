@@ -97,6 +97,10 @@
     "civilopedia": "TXT_KEY_CIV_MALAKIM_PEDIA",
     "playable": true,
     "ai_playable": true,
+    // This game's (docs/MAPGEN.md): where the civilization is at home on the Marches map:
+    // home_biome (GRASSLAND, PLAINS, WOODLAND, JUNGLE, DESERT, TUNDRA, SNOW, HIGHLAND, MARSH) and
+    // home_coast (its homeland on the sea).
+    "home_biome": "DESERT",
     "cities": [
       "TXT_KEY_CITY_MALAKIM_1",
       "TXT_KEY_CITY_MALAKIM_2",
@@ -358,6 +362,7 @@
     "civilopedia": "TXT_KEY_CIV_LUCHUIRP_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "HIGHLAND",
     "cities": [
       "TXT_KEY_CITY_LUCHUIRP_1",
       "TXT_KEY_CITY_LUCHUIRP_2",
@@ -464,6 +469,7 @@
     "civilopedia": "TXT_KEY_CIV_KURIOTATES_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "GRASSLAND",
     "cities": [
       "TXT_KEY_CITY_KURIOTATES_1",
       "TXT_KEY_CITY_KURIOTATES_2",
@@ -563,6 +569,7 @@
     "civilopedia": "TXT_KEY_CIV_LJOSALFAR_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "WOODLAND",
     "cities": [
       "TXT_KEY_CITY_LJOSALFAR_1",
       "TXT_KEY_CITY_LJOSALFAR_2",
@@ -666,6 +673,7 @@
     "civilopedia": "TXT_KEY_CIV_KHAZAD_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "HIGHLAND",
     "cities": [
       "TXT_KEY_CITY_KHAZAD_1",
       "TXT_KEY_CITY_KHAZAD_2",
@@ -859,6 +867,7 @@
     "civilopedia": "TXT_KEY_CIV_LANUN_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_coast": true,
     "embarked_moves_change": 1,
     "cities": [
       "TXT_KEY_CITY_LANUN_1",
@@ -1049,6 +1058,7 @@
     "civilopedia": "TXT_KEY_CIV_HIPPUS_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "PLAINS",
     "cities": [
       "TXT_KEY_CITY_HIPPUS_1",
       "TXT_KEY_CITY_HIPPUS_2",
@@ -1229,6 +1239,7 @@
     "civilopedia": "TXT_KEY_CIV_DOVIELLO_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "TUNDRA",
     "cities": [
       "TXT_KEY_CITY_DOVIELLO_1",
       "TXT_KEY_CITY_DOVIELLO_2",
@@ -1540,6 +1551,7 @@
     "civilopedia": "TXT_KEY_CIV_SVARTALFAR_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "WOODLAND",
     "cities": [
       "TXT_KEY_CITY_SVARTALFAR_1",
       "TXT_KEY_CITY_SVARTALFAR_2",
@@ -1645,6 +1657,7 @@
     "civilopedia": "TXT_KEY_CIV_CALABIM_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "GRASSLAND",
     "cities": [
       "TXT_KEY_CITY_CALABIM_1",
       "TXT_KEY_CITY_CALABIM_2",
@@ -1941,6 +1954,7 @@
     "civilopedia": "TXT_KEY_CIV_ILLIANS_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "SNOW",
     "cities": [
       "TXT_KEY_CITY_ILLIANS_1",
       "TXT_KEY_CITY_ILLIANS_2",

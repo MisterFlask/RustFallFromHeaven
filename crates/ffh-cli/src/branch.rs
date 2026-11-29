@@ -346,7 +346,11 @@ pub fn cmd_resume(args: &[String]) {
     let d = ffh_data::global();
     let bytes = std::fs::read(file).unwrap_or_else(|e| fail(format!("ffh resume {file}: {e}")));
     let mut g = Game::load(d, &bytes).unwrap_or_else(|e| fail(format!("ffh resume {file}: cannot load: {e} (a save loads only with builds of its save::FORMAT_VERSION)")));
-    g.map_script = Arc::new(FractalMapScript::default());
+    // The load restored the script of the save's map type (`--map`); a Fractal game (the
+    // default script on load) plays on with Fractal's hooks, as `ffh save` made it.
+    if g.map_script.name() == "default" {
+        g.map_script = Arc::new(FractalMapScript::default());
+    }
     let ai = ffh_ai::ai_controller();
     for p in g.player_ids() {
         g.controllers[p] = ai.clone();
