@@ -951,6 +951,8 @@ function showTip() {
   if (m.route[i] >= 0) extra.push(dname("RouteType", m.route[i]));
   if (m.river[i] > 0 && (m.river[i] & 3)) extra.push("River");
   if (extra.length) lines.push(h("div", extra.join(" · ")));
+  // What a non-unique improvement with generated effects does (a den: its spawn, its clear gold).
+  if (imp && !unique && imp.effects) lines.push(h("div.tip-effects", markup(imp.effects)));
   if (bonusHelp) lines.push(h("div.tip-effects.tip-bonus", markup(bonusHelp)));
   if (iced && pq0?.sea_ice?.help) lines.push(h("div.tip-effects.tip-sea-ice", pq0.sea_ice.help));
   // A resource none of your landmasses holds (docs/NAVAL.md, 10; the plot query's `bonus_note`).

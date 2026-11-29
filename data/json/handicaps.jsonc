@@ -74,7 +74,9 @@
       "GOODY_TECH"
     ],
     "free_techs": {"TECH_EXPLORATION": true, "TECH_AGRICULTURE": true, "TECH_CRAFTING": true},
-    "lair_spawn_rate": 2
+    "lair_spawn_rate": 2,
+    // docs/MAPGEN.md, "Start dens": the pack on this player's start den.
+    "start_den_guards": 2
   },
   {
     "type": "HANDICAP_CHIEFTAIN",
@@ -146,7 +148,9 @@
       "GOODY_BARBARIANS_WEAK"
     ],
     "free_techs": {"TECH_EXPLORATION": true, "TECH_AGRICULTURE": true},
-    "lair_spawn_rate": 2
+    "lair_spawn_rate": 2,
+    // docs/MAPGEN.md, "Start dens": the pack on this player's start den.
+    "start_den_guards": 2
   },
   {
     "type": "HANDICAP_WARLORD",
@@ -217,7 +221,9 @@
       "GOODY_BARBARIANS_STRONG"
     ],
     "free_techs": {"TECH_EXPLORATION": true},
-    "lair_spawn_rate": 3
+    "lair_spawn_rate": 3,
+    // docs/MAPGEN.md, "Start dens": the pack on this player's start den.
+    "start_den_guards": 2
   },
   {
     "type": "HANDICAP_NOBLE",
@@ -286,7 +292,9 @@
       "GOODY_BARBARIANS_WEAK",
       "GOODY_BARBARIANS_STRONG"
     ],
-    "lair_spawn_rate": 3
+    "lair_spawn_rate": 3,
+    // docs/MAPGEN.md, "Start dens": the pack on this player's start den.
+    "start_den_guards": 2
   },
   {
     "type": "HANDICAP_PRINCE",
@@ -357,7 +365,9 @@
       "GOODY_BARBARIANS_STRONG"
     ],
     "ai_free_xp": 1,
-    "lair_spawn_rate": 4
+    "lair_spawn_rate": 4,
+    // docs/MAPGEN.md, "Start dens": the pack on this player's start den.
+    "start_den_guards": 3
   },
   {
     "type": "HANDICAP_MONARCH",
@@ -430,7 +440,9 @@
     ],
     "ai_free_techs": {"TECH_ANCIENT_CHANTS": true},
     "ai_free_xp": 2,
-    "lair_spawn_rate": 4
+    "lair_spawn_rate": 4,
+    // docs/MAPGEN.md, "Start dens": the pack on this player's start den.
+    "start_den_guards": 3
   },
   {
     "type": "HANDICAP_EMPEROR",
@@ -504,7 +516,9 @@
     ],
     "ai_free_techs": {"TECH_CRAFTING": true, "TECH_ANCIENT_CHANTS": true},
     "ai_free_xp": 4,
-    "lair_spawn_rate": 5
+    "lair_spawn_rate": 5,
+    // docs/MAPGEN.md, "Start dens": the pack on this player's start den.
+    "start_den_guards": 3
   },
   {
     "type": "HANDICAP_IMMORTAL",
@@ -579,7 +593,9 @@
     ],
     "ai_free_techs": {"TECH_AGRICULTURE": true, "TECH_CRAFTING": true, "TECH_ANCIENT_CHANTS": true},
     "ai_free_xp": 6,
-    "lair_spawn_rate": 5
+    "lair_spawn_rate": 5,
+    // docs/MAPGEN.md, "Start dens": the pack on this player's start den.
+    "start_den_guards": 3
   },
   {
     "type": "HANDICAP_DEITY",
@@ -660,6 +676,8 @@
       "TECH_ANCIENT_CHANTS": true
     },
     "ai_free_xp": 8,
-    "lair_spawn_rate": 6
+    "lair_spawn_rate": 6,
+    // docs/MAPGEN.md, "Start dens": the pack on this player's start den.
+    "start_den_guards": 3
   }
 ]
