@@ -98,10 +98,15 @@ went wrong", below.)
   (hot or wide by `SUPPLY_LINE_BUDGET / SUPPLY_COST_LAND`), wilds, planned seas, far shores at the
   ship-range tiers, ridges with passes, rivers through the passes. The civilizations have home data
   of this game's own: `home_biome` and `home_coast` in `civilizations.jsonc` (a civilization with
-  one starts in that terrain, or on the coast). On this map type the starts are chosen and evened by
-  found value (`player_ai_found_value`) around the planned capitals; until that code lands, each
-  civilization starts on its planned capital, and the engine's start normalizers that would undo
-  the plan (move starts, add rivers or lakes, remove peaks or bad terrain) are skipped. Other map
+  one starts in that terrain, or on the coast). On this map type each civilization starts on the best
+  city site (`player_ai_found_value` with `starting_loc` false) within 2 steps of its planned
+  capital that keeps the capital's river and coast; after the engine's normalizers, the starts
+  below 80% of the median site value are lifted by single changes on their fat cross (a food
+  resource, a mana sphere, barren land to Plains, Plains to Grass, Forest, Hills; docs/MAPGEN.md,
+  "Marches"). The engine's start normalizers that would undo the plan (move starts, add rivers or
+  lakes, remove peaks or bad terrain) are skipped, goody huts and lairs are kept 3 steps from the
+  starts, and a far-shore resource the start normalizer leaves on a starting landmass outside a
+  start's fat cross is replaced by a luxury. Other map
   types are unchanged.
 - **Technology is in no deal** (the owner's decision, 2026-11-28; docs/EMPIRE.md section 10: tech
   trading "pushes toward everyone being able to do the same kinds of stuff"). `TRADE_TECHNOLOGIES`

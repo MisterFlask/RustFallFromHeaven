@@ -163,15 +163,9 @@ fn found(g: &Game, p: PlayerId) -> i32 {
     g.player_ai_found_value(p, x, y, -1, false, &[])
 }
 
-fn median(v: &[i32]) -> i32 {
-    let mut v = v.to_vec();
-    v.sort();
-    v[v.len() / 2]
-}
-
 /// Every start not on another scale (a sprawling civ, the Kuriotates, or more than 4x the lower
 /// median) is worth at least 80% of the map's median start by the city-site value
-/// (`player_ai_found_value` with `starting_loc` false). Exempt: a start whose equalizer ran out of single changes that raise
+/// (`player_ai_found_value` with `starting_loc` false), the median as the equalizer measured it. Exempt: a start whose equalizer ran out of single changes that raise
 /// its value (no change in the list raises it, or it took all 12 steps).
 #[test]
 fn starts_are_brought_to_a_floor_of_the_median() {
@@ -187,18 +181,19 @@ fn starts_are_brought_to_a_floor_of_the_median() {
         };
         let civs: Vec<PlayerId> = g.civ_player_ids().collect();
         let other = |i: usize| g.players[civs[i]].sprawling || all[i] > m0 * 4;
-        let usual: Vec<i32> = (0..all.len()).filter(|&i| !other(i)).map(|i| all[i]).collect();
-        let m = median(&usual);
         let rep = ms.start_report().expect("a start report");
+        assert_eq!(rep.floor, rep.median * 80 / 100);
         for (i, p) in g.civ_player_ids().enumerate() {
             let v = all[i];
             if other(i) {
                 continue;
             }
             total += 1;
-            if v * 100 < m * 80 {
+            // The floor is 80% of the median the equalizer measured before its changes (lifting
+            // the low starts moves the median up a little).
+            if v < rep.floor {
                 let e = rep.civs.iter().find(|e| e.player == p).unwrap();
-                assert!(matches!(e.stopped, StartStop::NoGain | StartStop::Steps), "{world} seed {seed}: {p:?} at {v} of median {m}, stopped {:?}", e.stopped);
+                assert!(matches!(e.stopped, StartStop::NoGain | StartStop::Steps), "{world} seed {seed}: {p:?} at {v} below the floor {}, stopped {:?}", rep.floor, e.stopped);
                 exempt += 1;
             }
         }

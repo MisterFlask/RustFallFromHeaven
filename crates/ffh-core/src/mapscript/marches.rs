@@ -89,6 +89,8 @@ pub enum StartChange {
     Sphere(BonusType),
     /// Desert, Snow or Tundra turned to Plains.
     Plains,
+    /// Plains turned to Grass.
+    Grass,
     /// Forest planted.
     Forest,
     /// Flat land raised to Hills.
@@ -675,6 +677,11 @@ fn apply_change(g: &mut Game, q: PlotIdx, c: StartChange) -> Undo {
             g.plot_set_terrain_type(q, d.t("TERRAIN_PLAINS"), true);
             Undo::Terrain(old)
         }
+        StartChange::Grass => {
+            let old = g.map.plots[q].terrain_type.expect("land has a terrain");
+            g.plot_set_terrain_type(q, d.t("TERRAIN_GRASS"), true);
+            Undo::Terrain(old)
+        }
         StartChange::Forest => {
             g.plot_set_feature_type(q, d.ty("FEATURE_FOREST"));
             Undo::Feature
@@ -739,6 +746,12 @@ fn change_options(g: &Game, team: TeamId, q: PlotIdx, hills_left: bool) -> Vec<S
     if barren && pl.bonus_type.is_none() && pl.feature_type.map_or(true, |f| d.features[f].terrain[plains]) {
         out.push(StartChange::Plains);
     }
+    // Plains to Grass, flat or hills: a resource, or a feature that would not stay on Grass,
+    // rules it out.
+    let grass = d.t::<TerrainType>("TERRAIN_GRASS");
+    if tname == "TERRAIN_PLAINS" && pl.bonus_type.is_none() && pl.feature_type.map_or(true, |f| d.features[f].terrain[grass]) {
+        out.push(StartChange::Grass);
+    }
     let flat = pl.plot_type == PlotType::PLOT_LAND;
     if flat && pl.feature_type.is_none() && pl.bonus_type.is_none() && matches!(tname, "TERRAIN_GRASS" | "TERRAIN_PLAINS" | "TERRAIN_TUNDRA") {
         if let Some(forest) = d.ty::<FeatureType>("FEATURE_FOREST") {
@@ -754,8 +767,8 @@ fn change_options(g: &Game, team: TeamId, q: PlotIdx, hills_left: bool) -> Vec<S
     out
 }
 
-/// The start equalizer (`after_starting_resources`): the median start value `m` (civs above
-/// 4x the median left out), and every other civ below 80% of `m` gets, up to 12 times, the one
+/// The start equalizer (`after_starting_resources`): the median start value `m` (sprawling
+/// civs and those above 4x the lower median left out), and every other civ below 80% of `m` gets, up to 12 times, the one
 /// change on its fat cross that raises its value most, until it reaches the floor.
 fn equalize_starts(g: &mut Game, report: &mut StartReport) {
     for e in report.civs.iter_mut() {
