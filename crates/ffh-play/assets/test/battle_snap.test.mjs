@@ -1,8 +1,9 @@
 // node --test: the watch screen's presentation (app/battle_snap.js, the snap with the shade on
 // crits and kills): each action's timing plan by kind (the dash-in, the hit-stop, the held beat),
 // its phases and its shake, which actions get the shade, the roles an event stages and where they
-// stand (a melee blow across the screen on its target's lane), and the pose each unit snaps to
-// (its strip's frame, or its sprite leaning), over hand-made events and the dev fixture's battles.
+// stand (a melee blow across the screen on its target's lane), the pose each unit snaps to (its
+// strip's frame, or its sprite leaning), and the close-up of melee crits and kills (which actions,
+// about where, moved how far to fit), over hand-made events and the dev fixture's battles.
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as S from "../app/battle_snap.js";
@@ -339,6 +340,91 @@ test("a lean follows the way the figure faces as drawn: a dodge and a shooter's 
     }
   }
   assert.equal(figOf({ side: 0, unit_type: "UNIT_CHAMPION" }, null).left, true, "the Champion's art faces left");
+});
+
+test("the close-up: melee crits and kills only, never under reduced motion", () => {
+  const up = (e, card = null, reduced = false) => S.closeUp(S.planOf(e, card), reduced);
+  assert.equal(up(ev("Strike", [hit({ crit: true })])), true);
+  assert.equal(up(ev("Charge", [hit({ killed: true })])), true);
+  assert.equal(up(ev("Stab", [hit({ crit: true, killed: true })])), true);
+  assert.equal(up(ev("Strike", [hit()])), false, "a plain strike");
+  assert.equal(up(ev("Strike", [hit({ dmg: 0, miss: true })])), false, "a miss");
+  assert.equal(up(ev("Shoot", [hit({ crit: true, killed: true })])), false, "a shot");
+  assert.equal(up(ev("Spell", [hit(), hit({ target: 2, killed: true })])), false, "a spell");
+  assert.equal(up(ev("Bombard", [hit({ killed: true })])), false, "an impact card");
+  assert.equal(up(ev("Strike", [hit({ crit: true })]), "hawk"), false, "a unit's own card");
+  assert.equal(up(HEAL), false);
+  assert.equal(up(ev("Strike", [hit({ crit: true })]), null, true), false, "reduced motion");
+  // over the fixtures: exactly the melee actions with the shade
+  let n = 0;
+  for (const e of events) {
+    const P = S.planOf(e);
+    assert.equal(S.closeUp(P), !!(P.snap && P.melee && P.shade));
+    n += S.closeUp(P);
+  }
+  assert.ok(n > 5, `the fixtures have ${n} close-ups`);
+});
+
+test("the close-up's fit: about the midpoint of the pair's feet, moved only to keep it clear of the panels and the sides", () => {
+  const stage = (feet, e = ev("Strike", [hit({ crit: true })])) => S.stageOf(e, (b) => feet[b] ?? null, 1);
+  const held = (r) => [r.home[0] + r.off[0], r.home[1] + r.off[1]];
+  // where the hold leaves a figure: its creep and its knock
+  const last = (st, r) => {
+    const kn = S.recoilOf(st.P, r, S.phaseOf(st.P, st.P.hold - 1));
+    return [held(r)[0] + r.creep[0] + st.dir[0] * kn, held(r)[1] + r.creep[1] + st.dir[1] * kn];
+  };
+  // the pair's feet under Z, held and at the hold's end (the actor `a`, the struck `t`)
+  const figs = (st, Z, a = 0, t = 1) => [a, t].flatMap((b) => {
+    const r = st.roles.get(b);
+    return [held(r), last(st, r)].map((p) => ({ r, p: S.zmap(Z, p) }));
+  });
+  const top = (st, Z, a, t) => Math.min(...figs(st, Z, a, t).map(({ r, p }) => p[1] - 2 * (r.large ? S.ZOOM.HL : S.ZOOM.H)));
+  // in the middle of the field: in place, about the midpoint of the held feet
+  const mid = stage({ 0: { x: 400, y: 380 }, 1: { x: 640, y: 380 } });
+  const Z = S.zoomOf(mid);
+  assert.deepEqual(Z, { ax: 599, ay: 381, ox: 0, oy: 0 });
+  assert.deepEqual(S.zmap(Z, [599, 381]), [599, 381], "the anchor stays put");
+  assert.deepEqual(S.zmap(Z, [630, 380]), [661, 379], "the rest doubles its distance from it");
+  assert.equal(S.zoomOf(mid, true), null, "none under reduced motion");
+  assert.equal(S.zoomOf(stage({ 0: { x: 400, y: 380 }, 1: { x: 640, y: 380 } }, ev("Strike", [hit()]))), null, "none on a plain blow");
+  // the top lane: down until the taller head is at TOP
+  const hi = stage({ 0: { x: 400, y: 220 }, 1: { x: 640, y: 220 } });
+  const Zh = S.zoomOf(hi);
+  assert.ok(Zh.oy > 0 && Zh.ox === 0);
+  assert.ok(top(hi, Zh) >= S.ZOOM.TOP && top(hi, Zh) < S.ZOOM.TOP + 1);
+  // a large attacker reaches higher: further down
+  const big = stage({ 0: { x: 400, y: 220, large: true }, 1: { x: 640, y: 220 } });
+  const Zb = S.zoomOf(big);
+  assert.ok(top(big, Zb) >= S.ZOOM.TOP && top(big, Zb) < S.ZOOM.TOP + 1);
+  assert.ok(Zb.oy > Zh.oy);
+  // a target by the right edge: in from the side, the knock included
+  const edge = stage({ 0: { x: 900, y: 380 }, 1: { x: 1180, y: 380 } });
+  const Ze = S.zoomOf(edge);
+  const right = Math.max(...figs(edge, Ze).map(({ p }) => p[0] + 2 * S.ZOOM.HW));
+  assert.ok(Ze.ox < 0 && right <= S.ZOOM.X1 && right > S.ZOOM.X1 - 1, `right edge ${right}`);
+  const ledge = stage({ 0: { x: 380, y: 380 }, 1: { x: 90, y: 380 } });
+  const Zl = S.zoomOf(ledge);
+  const left = Math.min(...figs(ledge, Zl).map(({ p }) => p[0] - 2 * S.ZOOM.HW));
+  assert.ok(Zl.ox > 0 && left >= S.ZOOM.X0 && left < S.ZOOM.X0 + 1, `left edge ${left}`);
+  // the bottom lane over a bottom panel: up until the bars clear it; between the panels, in place
+  const low = stage({ 0: { x: 140, y: 482 }, 1: { x: 300, y: 482 } });
+  const Zd = S.zoomOf(low);
+  const bottom = Math.max(...figs(low, Zd).map(({ p }) => p[1] + S.ZOOM.BAR));
+  assert.ok(Zd.oy < 0 && bottom <= S.ZOOM.LOW - 4, `bars down to ${bottom}`);
+  assert.equal(S.zoomOf(stage({ 0: { x: 520, y: 482 }, 1: { x: 700, y: 482 } })).oy, 0);
+  // the fixtures' close-ups, their units set about the field: inside the sides, the heads at TOP or lower
+  const hw = (r) => 2 * (r.large ? S.ZOOM.HWL : S.ZOOM.HW);
+  for (const e of events) {
+    const P = S.planOf(e);
+    if (!S.closeUp(P)) continue;
+    const feet = {};
+    for (const b of [e.actor, ...e.hits.map((h) => h.target)]) feet[b] = { x: 300 + ((b * 97) % 700), y: 220 + ((b * 53) % 260) };
+    const st = S.stageOf(e, (b) => feet[b], 1);
+    const Zf = S.zoomOf(st);
+    const [a, t] = [e.actor, e.hits[0].target];
+    assert.ok(figs(st, Zf, a, t).every(({ r, p }) => p[0] - hw(r) >= S.ZOOM.X0 && p[0] + hw(r) <= S.ZOOM.X1));
+    assert.ok(top(st, Zf, a, t) >= S.ZOOM.TOP);
+  }
 });
 
 test("the breathing: a slow squash of 2% at most, out of step between units", () => {
