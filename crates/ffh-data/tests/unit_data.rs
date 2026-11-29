@@ -63,7 +63,8 @@ fn table_sizes() {
     // Wellspring: docs/PORTING.md, "Changes from FFH2".)
     // (Stasis became Frozen Passage, and SPELL_ICEBREAK is this game's.)
     assert_eq!(own(d.spells.len(), "spells"), 320);
-    assert_eq!(own(d.builds.len(), "builds"), 35);
+    // 35 less the 17 mana node builds (docs/PORTING.md, "Changes from FFH2").
+    assert_eq!(own(d.builds.len(), "builds"), 18);
     assert_eq!(d.special_units.len(), 3);
     assert_eq!(d.missions.len(), MissionType::NUM);
     assert_eq!(d.commands.len(), CommandType::NUM);

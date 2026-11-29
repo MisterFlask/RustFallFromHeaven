@@ -24,7 +24,7 @@ import { SEA, DRAFT, FEAT, KIND, GROUND, RIVER_BANK, RIVER_HALF } from "../world
 import { CARDS, IMPROVEMENTS, RESOURCES } from "./art/index.js";
 import { standHeight, hexRgb } from "../dress.js";
 import { MANA } from "../assets/palette.js";
-import { improvementContainsMana } from "../../mana-art.js";
+import { drawnImprovement, improvementContainsMana } from "../../mana-art.js";
 import { CATALOG } from "../assets/catalog.js";
 import { clamp } from "../math.js";
 import { M } from "./mood.js";
@@ -237,15 +237,16 @@ const TRIBAL_HUTS = [[-0.23, -0.16, 0.46], [0.03, -0.21, 0.52], [0.25, -0.10, 0.
  *  isometric sprite on its diamond of ground), wonder (a world improvement, drawn larger: WONDER),
  *  tribal, hill }`; null where none stands (no improvement, a flat work, a city's plot). */
 function siteArt(world, map, atlas, i) {
-  if (!(map.improvement[i] >= 0) || map.city[i] >= 0) return null;
-  const type = info("ImprovementType", map.improvement[i]);
-  const imp = type?.type;
+  if (map.city[i] >= 0) return null;
+  const type = map.improvement[i] >= 0 ? info("ImprovementType", map.improvement[i]) : null;
+  // A deposit whose mana counts for its owner (the `mana_on` layer) stands as its sphere's shrine.
+  const imp = drawnImprovement(type?.type ?? null, map.bonus[i] >= 0 ? tname("BonusType", map.bonus[i]) : null, map.mana_on?.[i] === 1);
   if (!imp) return null;
   const key = first(atlas, improvementSpriteKeys(imp).filter((k) => k.startsWith("bld_") || k.startsWith("feat_")));
   if (!key) return null;
   const art = atlas.info(key);
   const hill = world.kind[i] === KIND.HILLS;
-  const wonder = !!type.unique;
+  const wonder = !!type?.unique;
   // Coarser authored pixels keep a small burial mound's doorway legible at play zoom, while its
   // world footprint stays the same as the full card.
   let px = PX.building * (art.pixelScale ?? 1) * (imp === "IMPROVEMENT_MINE" && hill ? 0.82 : 1);
@@ -867,8 +868,9 @@ function dressProps(world, map, atlas, env, moods, civs, list, sites) {
     const x = i % w, y = (i - x) / w;
     const feat = world.feat[i];
     const r = rng(i * 7919 + 101);
-    const held = env.unitAt.has(i) || map.improvement[i] >= 0;
     const site = sites.get(i);
+    // (A site with no improvement: the shrine of a deposit whose mana counts.)
+    const held = env.unitAt.has(i) || map.improvement[i] >= 0 || !!site;
     const tribal = tname("ImprovementType", map.improvement[i]) === "IMPROVEMENT_GOODY_HUT";
     const villageFoot = tribal && kind === KIND.HILLS ? hilltopFoot(world, x, y, 0.18) : [0, 0];
     const road = map.route[i] >= 0;
@@ -1102,7 +1104,7 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
   const claims = { city: new Set(), improvement: new Set(), bonus: new Set() };
   const sites = new Map();
   for (let i = 0; i < map.improvement.length; i++) {
-    const site = map.improvement[i] >= 0 && world.kind[i] !== KIND.VOID ? standingSite(world, map, atlas, i) : null;
+    const site = (map.improvement[i] >= 0 || map.mana_on?.[i] === 1) && world.kind[i] !== KIND.VOID ? standingSite(world, map, atlas, i) : null;
     if (site) sites.set(i, site);
   }
   if (env && Object.keys(CARDS).length) {
@@ -1141,7 +1143,8 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
         claims.city.add(i);
       }
     }
-    const imp = map.improvement[i] >= 0 ? tname("ImprovementType", map.improvement[i]) : null;
+    // A deposit whose mana counts for its owner (the `mana_on` layer) stands as its sphere's shrine.
+    const imp = drawnImprovement(map.improvement[i] >= 0 ? tname("ImprovementType", map.improvement[i]) : null, map.bonus[i] >= 0 ? tname("BonusType", map.bonus[i]) : null, map.mana_on?.[i] === 1);
     // The standing improvement's card, when one stands here (`site`: its foot, its width).
     const site = sites.get(i) ?? null;
     if (site) {

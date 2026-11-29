@@ -1129,7 +1129,8 @@ impl Cai {
                         let mut best_mana_value = 0;
                         for i in 0..MANA_NAMES.len() {
                             if values[i] > best_mana_value {
-                                let build = d.t::<BuildType>(&format!("BUILD_MANA_{}", MANA_NAMES[i]));
+                                // The node builds are gone from the data (2026-11-29): skip when absent.
+                                let Some(build) = d.ty::<BuildType>(&format!("BUILD_MANA_{}", MANA_NAMES[i])) else { continue };
                                 if g.unit_can_build(u, plot, build, false) {
                                     best_mana_value = values[i];
                                     best_mana = Some(build);

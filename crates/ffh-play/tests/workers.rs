@@ -307,3 +307,36 @@ fn a_governed_city_offers_the_worker_as_an_empire_order() {
     let r = s.execute(&Command::EmpireOrder { city: c, order: OrderType::ORDER_TRAIN, data: worker.idx() as i32 });
     assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
 }
+
+/// A plot with mana takes no improvement (docs/PORTING.md, "Mana needs no node"): on an owned
+/// plot of Fire Mana a worker's improvements are shown disabled with `No improvement on Fire
+/// Mana.`, an improvement order is refused with it, and its road stays enabled.
+#[test]
+fn a_mana_plot_takes_no_improvement_but_a_road() {
+    let mut s = duel_as(59, "CIVILIZATION_BANNOR");
+    let w = worker(&mut s);
+    let d = s.g.d;
+    let fire = d.t::<BonusType>("BONUS_MANA_FIRE");
+    let plot = s.g.unit_plot(w);
+    s.g.plot_set_route_type(plot, None, true);
+    s.g.plot_set_feature_type(plot, None);
+    s.g.plot_set_bonus_type(plot, Some(fire));
+    let all = actions(&s, &[w]);
+    let builds: Vec<&Json> = all.iter().filter(|a| kind(a) == "mission" && int(a, "mission") == Some(MissionType::MISSION_BUILD.idx() as i64)).collect();
+    let road = d.t::<BuildType>("BUILD_ROAD");
+    let listed = |b: BuildType| builds.iter().find(|a| int(a, "data1") == Some(b.idx() as i64)).copied();
+    assert!(listed(road).is_some_and(enabled), "the road: {builds:?}");
+    // (Those of a tech the human knows: another is refused for the tech first.)
+    let team = s.g.players[s.human].team;
+    let unit_builds: Vec<BuildType> = d.builds.keys().filter(|&b| d.units[s.g.units[w].unit_type].builds[b] && d.builds[b].improvement.is_some() && s.g.team_is_has_tech(team, d.builds[b].tech_prereq)).collect();
+    assert!(!unit_builds.is_empty());
+    // None is offered, as on any plot that cannot take an improvement (the plot's tooltip says
+    // the rule: the Mana keyword's reminder); an order for one is refused with the rule.
+    for &b in &unit_builds {
+        assert!(listed(b).is_none(), "{} offered on Fire Mana: {builds:?}", d.type_name(b));
+    }
+    let farm = d.t::<BuildType>("BUILD_FARM");
+    assert!(unit_builds.contains(&farm));
+    let r = s.execute(&Command::Mission { units: vec![w], mission: MissionType::MISSION_BUILD, data1: farm.idx() as i32, data2: -1, flags: 0, append: false, declare_war: None, confirm_end_siege: false });
+    assert_eq!(cannot(r), "No improvement on Fire Mana.");
+}

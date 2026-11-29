@@ -1065,8 +1065,8 @@ or a Ljosalfar, Luchuirp, Malakim or Mercurian palace it is out of reach.
 
 **AI: Valued.** The generic value reads all three numbers (local, area and heal rate) and adds +300 for
 the two Bannor leaders who favour it, so a healthy-capped city with Life mana builds it.
-The AI never builds mana nodes now (only the Tower goal, which the AI no longer pursues, did: `victory::mana_node`), so it
-gets the wonder only when its palace, a shrine or a pre-placed node supplies Life mana.
+No unit builds a mana node (2026-11-29; docs/PORTING.md, "Mana needs no node"): the AI gets the wonder when its
+palace, a shrine or a Life deposit in its borders (from Divination) supplies Life mana.
 
 ### Bone Palace (`BUILDING_BONE_PALACE`)
 *World wonder · 700 hammers (double speed with Marble) · Philosophy · every civilization ·

@@ -160,5 +160,12 @@
     "type": "KEYWORD_BAND",
     "description": "TXT_KEY_KEYWORD_BAND",
     "reminder": "TXT_KEY_KEYWORD_BAND_REMINDER"
+  },
+  // Mana (docs/PORTING.md, "Mana needs no node"): a mana sphere's resource tooltip and the help of
+  //     the technologies it counts from name it (crates/ffh-play/src/view/help/bonus.rs, tech.rs).
+  {
+    "type": "KEYWORD_MANA",
+    "description": "TXT_KEY_KEYWORD_MANA",
+    "reminder": "TXT_KEY_KEYWORD_MANA_REMINDER"
   }
 ]

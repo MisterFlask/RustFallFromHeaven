@@ -145,7 +145,7 @@ function chunksAround(map, x, y, out) {
 }
 
 /** The map arrays of a `map` reply (design §4.4), in the server's order. */
-export const MAP_LAYERS = ["vis", "plot_type", "terrain", "feature", "bonus", "improvement", "route", "owner", "river", "city", "yield", "sea", "sea_id", "sea_ice"];
+export const MAP_LAYERS = ["vis", "plot_type", "terrain", "feature", "bonus", "improvement", "route", "owner", "river", "city", "yield", "sea", "sea_id", "sea_ice", "mana_on"];
 
 /** The map arrays the terrain cache draws from (every layer but `sea`, which the Sea layer draws
  *  over the cached terrain each frame: sea.js; the yield layer draws `yield`). */

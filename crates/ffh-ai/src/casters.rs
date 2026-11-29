@@ -1,21 +1,19 @@
 //! The caster corps (round 7a; More Naval AI's adept roles, `CvUnitAI::AI_update` and
-//! `CvCityAI::AI_chooseProduction`), its mana-node builder (`mana.rs`), and
-//! Govannon's Teach Spellcasting.
+//! `CvCityAI::AI_chooseProduction`) and Govannon's Teach Spellcasting.
 //!
 //! **Roles.** Each caster of ours (an adept or better, not a hero: `mana::is_caster`) has a role,
 //! kept in its unit AI type, so it survives saves and needs no state of its own:
-//! - `UNITAI_MANA_UPGRADE`: the node builder, one while our raw mana has nodes worth building
-//!   (`mana::build_node`);
 //! - `UNITAI_TERRAFORMER`: one, while a caster knows a terraforming spell (Spring, Scorch,
 //!   Vitalize) and our worked land has plots it would improve (`magic::terraform_target`);
 //! - `UNITAI_MAGE`: city mages, one for every four cities, each in a city of its own (the most
 //!   threatened first, then the capital, then the largest), where its city spells, blessings on the
 //!   garrison and damage on attackers are cast at the end of the turn;
 //! - `UNITAI_WARWIZARD`: the rest, with the stacks of our operation (`magic::caster_target`).
-//! A caster keeps a role while it has work; a vacant builder or terraformer role takes the first
-//! caster that can do it. More Naval AI keeps a mage in every city; an expert's corps is smaller
-//! and goes where the spells pay: the economy first (nodes, terraforming, city spells), the army
-//! when there is a war to fight.
+//! A caster keeps a role while it has work; a vacant terraformer role takes the first caster that
+//! can do it. More Naval AI keeps a mage in every city; an expert's corps is smaller and goes where
+//! the spells pay: the economy first (terraforming, city spells), the army when there is a war to
+//! fight. The node builder (`UNITAI_MANA_UPGRADE`) went with the node builds (2026-11-29: no unit
+//! builds a node); a caster that still carries that AI type is given a role as any other.
 //!
 //! **Training** ([`production`]): while our mana gives a fresh caster a spell worth having
 //! (`magic::sphere_value`), the corps is a city mage for every four cities, and at war or
@@ -45,7 +43,7 @@ pub fn caster_building(g: &Game, c: CityId) -> Option<BuildingType> {
     for cl in d.unit_classes.keys() {
         let Some(t) = d.civ_unit(civ, cl) else { continue };
         let info = &d.units[t];
-        if !crate::mana::can_build_nodes(d, t) || info.production_cost <= 0 || info.min_level > 0 || info.default_unit_ai_type != Some(UnitAIType::UNITAI_MAGE) {
+        if !crate::mana::is_arcane(d, t) || info.production_cost <= 0 || info.min_level > 0 || info.default_unit_ai_type != Some(UnitAIType::UNITAI_MAGE) {
             continue;
         }
         if !g.player_can_train(p, t, false, false, false) {
@@ -75,33 +73,21 @@ fn mage_quota(g: &Game, p: PlayerId) -> i32 {
     g.players[p].cities.len() as i32 / 4
 }
 
-/// The corps' size at most (city mages and war wizards; the node builder and the terraformer are
-/// casters with work of their own).
+/// The corps' size at most (city mages and war wizards; the terraformer is a caster with work of
+/// its own).
 const MAX_CORPS: i32 = 5;
 
 fn count_role(g: &Game, p: PlayerId, role: UnitAIType, except: UnitId) -> i32 {
     g.players[p].units.iter().filter(|&&o| o != except && g.units[o].ai_type == Some(role) && crate::mana::is_caster(g, o)).count() as i32
 }
 
-/// Is there node work for a builder (a node worth a trip)?
-fn node_work(g: &Game, p: PlayerId) -> bool {
-    crate::mana::jobs(g, p).iter().any(|&(_, _, v)| v >= crate::mana::MIN_NODE_VALUE)
-}
-
 /// The role caster `u` takes this turn (see the module doc).
 fn role_for(g: &Game, p: PlayerId, u: UnitId) -> UnitAIType {
-    const NODES: UnitAIType = UnitAIType::UNITAI_MANA_UPGRADE;
     const TERRAFORM: UnitAIType = UnitAIType::UNITAI_TERRAFORMER;
     let cur = g.units[u].ai_type;
     let terraform = || !crate::magic::terraform_work(g, p, u).is_empty();
-    if cur == Some(NODES) && node_work(g, p) {
-        return NODES;
-    }
     if cur == Some(TERRAFORM) && terraform() {
         return TERRAFORM;
-    }
-    if count_role(g, p, NODES, u) == 0 && node_work(g, p) {
-        return NODES;
     }
     if count_role(g, p, TERRAFORM, u) == 0 && terraform() {
         return TERRAFORM;
@@ -125,7 +111,6 @@ pub fn play(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         g.unit_ai_set_unit_ai_type(u, role);
     }
     match role {
-        UnitAIType::UNITAI_MANA_UPGRADE => crate::mana::build_node(g, v, grp, u),
         UnitAIType::UNITAI_TERRAFORMER => {
             let Some(q) = crate::magic::terraform_target(g, v, u) else { return false };
             go(g, grp, u, q, "terraform");
@@ -210,7 +195,7 @@ pub fn production(g: &Game, c: CityId, at_war: bool, attackers: i32) -> Option<c
     let quota = mage_quota(g, p);
     let war = if at_war { 1 + attackers / 10 } else { 0 };
     let pl = &g.players[p];
-    let training: i32 = [UnitAIType::UNITAI_MAGE, UnitAIType::UNITAI_WARWIZARD, UnitAIType::UNITAI_MANA_UPGRADE, UnitAIType::UNITAI_TERRAFORMER]
+    let training: i32 = [UnitAIType::UNITAI_MAGE, UnitAIType::UNITAI_WARWIZARD, UnitAIType::UNITAI_TERRAFORMER]
         .iter()
         .map(|&a| pl.ai_num_train_ai_units[a])
         .sum();
@@ -218,7 +203,7 @@ pub fn production(g: &Game, c: CityId, at_war: bool, attackers: i32) -> Option<c
     if have >= (quota + war).min(MAX_CORPS) || best_sphere(g, p) < MIN_SPHERE_VALUE {
         return None;
     }
-    if let Some(u) = crate::production::best_unit(g, c, crate::production::Role::Mage).filter(|&u| crate::mana::can_build_nodes(g.d, u)) {
+    if let Some(u) = crate::production::best_unit(g, c, crate::production::Role::Mage).filter(|&u| crate::mana::is_arcane(g.d, u)) {
         let mages = pl.units.iter().filter(|&&o| g.units[o].ai_type == Some(UnitAIType::UNITAI_MAGE) && crate::mana::is_caster(g, o)).count() as i32
             + pl.ai_num_train_ai_units[UnitAIType::UNITAI_MAGE];
         let role = if mages < quota { UnitAIType::UNITAI_MAGE } else { UnitAIType::UNITAI_WARWIZARD };

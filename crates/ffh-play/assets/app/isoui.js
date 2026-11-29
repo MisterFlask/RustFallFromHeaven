@@ -25,6 +25,7 @@ import { ISO_TABLES, unitSpriteKeys, civShortName } from "./iso.js";
 import * as api from "./api.js";
 import { infoTip, moodTip } from "./infotips.js";
 import { raidTone } from "./raids.js";
+import { manaSpriteKey } from "./mana-art.js";
 
 /** Whether the skin is on, and the MapView it dresses. */
 export const skin = { on: false, view: null };
@@ -225,8 +226,8 @@ export function actionIcon(a, px = 40) {
 }
 
 /** The icon of something a tech unlocks (the `techs` query's `unlocks`: `kind` "units",
- *  "builds", "buildings", "religions" or "civics", `type` its index), 32 CSS px: a unit's map
- *  figure, a build's map sprite, a building's or a religion's icon of the 2D art (as the city screen
+ *  "builds", "buildings", "religions", "civics" or "mana", `type` its index), 32 CSS px: a unit's
+ *  map figure, a build's map sprite, a mana sphere's deposit sprite, a building's or a religion's icon of the 2D art (as the city screen
  *  lists them), else the interface icon of its kind. */
 export function unlockIcon(kind, type) {
   if (kind === "units") {
@@ -243,6 +244,11 @@ export function unlockIcon(kind, type) {
     return isoIcon(b.icon, { px: 32 });
   } else if (kind === "buildings" || kind === "religions") {
     const art = typeIconOf(kind === "buildings" ? "building" : "religion", type, 16);
+    if (art) return art;
+  } else if (kind === "mana") {
+    // A mana sphere that counts from the tech: its deposit's map sprite.
+    const key = manaSpriteKey(tname("BonusType", type));
+    const art = key ? spriteIcon(key, 32) : null;
     if (art) return art;
   }
   return isoIcon({ units: "strength", buildings: "cities", religions: "religion", civics: "civics" }[kind] ?? "research", { px: 32 });

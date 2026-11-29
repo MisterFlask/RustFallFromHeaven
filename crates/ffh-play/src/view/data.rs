@@ -87,6 +87,9 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("class", Json::opt_idx(b.bonus_class_type));
             j.set("tech_reveal", Json::opt_idx(b.tech_reveal));
             j.set("tech_trade", Json::opt_idx(b.tech_city_trade));
+            // A mana sphere's technology, from which it counts for the owner of its plot
+            // (docs/PORTING.md, "Mana needs no node").
+            j.set("tech_free", Json::opt_idx(b.tech_free));
             j.set("health", b.health);
             j.set("happiness", b.happiness);
         }
@@ -102,7 +105,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             let card = m.land_bridge || m.canal || m.enemy_city_adjacent || m.requires_route || m.city_heal_tech.is_some();
             // What a lair spawns (a Band: docs/BARBARIANS.md); what clearing a den pays
             // (docs/MAPGEN.md, "Start dens").
-            if m.unique || card || m.clear_gold > 0 || m.spawn_unit_type.is_some() {
+            // A mana node (the Wellspring's; docs/PORTING.md, "Mana needs no node"): its mana counts
+            // without the sphere's technology.
+            let node = crate::view::improvement_help::connects_mana(d, ImprovementType::from_usize(i));
+            if m.unique || card || node || m.clear_gold > 0 || m.spawn_unit_type.is_some() {
                 j.set("effects", crate::view::improvement_help::effects(d, ImprovementType::from_usize(i)));
             }
         }

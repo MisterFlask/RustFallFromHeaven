@@ -196,7 +196,9 @@ pub fn road_plan(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
                 continue;
             }
             let (Some(bonus), Some(imp)) = (plot.bonus_type, plot.improvement_type) else { continue };
-            if !d.improvements[imp].improvement_bonus[bonus].bonus_trade || g.plot_is_connected_to(q, a) {
+            // Mana counts with no route (`ffh_core::mana`): a Wellspring's node or a unique site
+            // on it needs no road.
+            if d.bonuses[bonus].tech_free.is_some() || !d.improvements[imp].improvement_bonus[bonus].bonus_trade || g.plot_is_connected_to(q, a) {
                 continue;
             }
             if plot.route_type.is_none() && !g.plot_is_water(q) {

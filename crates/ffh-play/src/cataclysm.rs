@@ -199,7 +199,7 @@ impl CataclysmSession {
             } else {
                 -1
             };
-            rows.push([vis, pl.kind.art_plot_type(), terrain, feature, bonus, imp, route, owner, pl.river_bits, city, packed_yield, -1, -1, 0]);
+            rows.push([vis, pl.kind.art_plot_type(), terrain, feature, bonus, imp, route, owner, pl.river_bits, city, packed_yield, -1, -1, 0, 0]);
         }
         MapRows { w, h, wrap_x: self.g.world.wrap_x, wrap_y: false, reveal: self.reveal.get(), rows }
     }

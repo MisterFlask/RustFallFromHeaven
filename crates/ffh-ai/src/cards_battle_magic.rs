@@ -42,6 +42,13 @@ fn types(d: &GameData) -> &'static Types {
     })
 }
 
+/// A unit type this module trains for its own purpose (the army's Whisperer, Lutist and Host
+/// Illusionist, the Homunculus): not one of the caster corps (`mana::is_arcane`).
+pub fn trains_for_itself(d: &GameData, t: UnitType) -> bool {
+    let tt = types(d);
+    tt.homunculus == Some(t) || tt.army_units.contains(&t)
+}
+
 /// Once a turn (`cards::TURNS`): the familiars, then one training order.
 pub fn turn(g: &mut Game, v: &crate::view::View) {
     let p = v.p;

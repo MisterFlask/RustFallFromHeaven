@@ -1689,3 +1689,36 @@ pub fn raid(dir: &Path, kind: &str) -> Result<Json, String> {
     let paths = s.save(kind).map_err(|e| format!("save: {e:?}"))?;
     Ok(crate::jobj! { "stage" => kind, "save" => paths.save.display().to_string(), "turn" => turn, "city" => c, "army" => army, "units" => units, "guard" => guard, "x" => x, "y" => y, "cx" => cx, "cy" => cy })
 }
+
+/// `stage mana` (docs/PORTING.md, "Mana needs no node"): a duel (seed 11, turn 4, the Amurites)
+/// where the human knows Elementalism but not Knowledge of the Ether, two plots of its own next to
+/// the capital hold Air Mana (`air`: it counts, drawn as the shrine) and Fire Mana (`fire`: it
+/// waits for Knowledge of the Ether, drawn as the deposit), with no improvement or route, and a
+/// new worker `worker` stands on the Fire Mana: its improvement builds are refused.
+pub fn mana(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_AMURITES"))?;
+    let h = s.human;
+    let g = &mut s.g;
+    let team = g.players[h].team;
+    for t in ["TECH_EXPLORATION", "TECH_AGRICULTURE", "TECH_MINING", "TECH_ELEMENTALISM"] {
+        g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(h), false, false);
+    }
+    let plots: Vec<(i32, i32)> = free_plots_near_capital(g, h)?.into_iter().filter(|&(x, y)| g.map.plot_xy(x, y).is_some_and(|p| g.map.plots[p].owner == Some(h) && g.map.plots[p].bonus_type.is_none())).collect();
+    let (&(ax, ay), &(fx, fy)) = (plots.first().ok_or("no free plot")?, plots.get(1).ok_or("no second free plot")?);
+    for (x, y, bonus) in [(ax, ay, "BONUS_MANA_AIR"), (fx, fy, "BONUS_MANA_FIRE")] {
+        let p = g.map.plot_xy(x, y).ok_or("off the map")?;
+        g.plot_set_improvement_type(p, None);
+        g.plot_set_route_type(p, None, true);
+        g.plot_set_feature_type(p, None);
+        g.plot_set_bonus_type(p, Some(d.t::<BonusType>(bonus)));
+    }
+    let air = g.map.plot_xy(ax, ay).ok_or("off the map")?;
+    let fire = g.map.plot_xy(fx, fy).ok_or("off the map")?;
+    if g.plot_land_mana(air).is_none() || g.plot_land_mana(fire).is_some() {
+        return Err("the staged mana does not count as staged".into());
+    }
+    let worker = g.player_init_unit(h, d.t::<UnitType>("UNIT_WORKER"), fx, fy, None, None);
+    let paths = s.save("mana").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "mana", "save" => paths.save.display().to_string(), "air" => crate::jarr![ax, ay], "fire" => crate::jarr![fx, fy], "worker" => worker, "turn" => s.g.game_turn() })
+}

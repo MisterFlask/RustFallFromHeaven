@@ -456,6 +456,49 @@ pub fn check(g: &Game) {
         }
     }
 
+    // Land mana (ffh_core::mana): each player's tally equals a recount of its plots whose mana
+    // counts now, and no entry is negative.
+    let mut land_mana: Vec<Vec<i32>> = vec![vec![0; g.d.bonuses.len()]; n];
+    for q in g.map.plot_ids() {
+        if let (Some(owner), Some(bonus)) = (g.map.plots[q].owner, g.plot_land_mana(q)) {
+            land_mana[owner.idx()][bonus.idx()] += 1;
+        }
+    }
+    for p in g.player_ids() {
+        for b in g.d.bonuses.keys() {
+            let (have, want) = (g.players[p].land_mana[b], land_mana[p.idx()][b.idx()]);
+            if have < 0 || have != want {
+                fail(format!("player {}'s land mana of {} is {have}, its plots count {want}", p.0, g.d.bonuses[b].base.type_));
+            }
+        }
+    }
+    // The tally is in the capital's plot group exactly when the capital's plot has one, and a
+    // sphere's mana reaches that plot group from nowhere else but imports, exports and the free
+    // mana of its cities (the palaces): never from a plot.
+    for p in g.player_ids() {
+        let pl = &g.players[p];
+        let group = g.player_get_capital_city(p).and_then(|c| g.plot_get_plot_group(g.city_plot(c), p));
+        if pl.land_mana_attached != group.is_some() {
+            fail(format!("player {}'s land mana is {} its capital's plot group, which {}", p.0, if pl.land_mana_attached { "in" } else { "not in" }, if group.is_some() { "exists" } else { "does not exist" }));
+        }
+        let Some(group) = group else { continue };
+        for b in g.d.bonuses.keys() {
+            if g.d.bonuses[b].tech_free.is_none() {
+                continue;
+            }
+            let free: i32 = if g.team_is_bonus_obsolete(pl.team, b) {
+                0
+            } else {
+                pl.cities.iter().filter(|&&c| g.plot_get_plot_group(g.city_plot(c), p) == Some(group)).map(|&c| g.cities[c].free_bonus[b]).sum()
+            };
+            let want = pl.land_mana[b] + pl.bonus_import[b] - pl.bonus_export[b] + free;
+            let have = g.plot_groups[group].num_bonuses[b];
+            if have != want {
+                fail(format!("player {}'s capital plot group has {have} {}, its land mana, trade and cities give {want}", p.0, g.d.bonuses[b].base.type_));
+            }
+        }
+    }
+
     // Captured cities and puppets (docs/VASSALS.md, section 5): a vassal formed at a capture is
     // the conqueror's and of the old owner's civilization, and an absorbed civilization is gone
     // (both asserted where the rules do them, `player/capture.rs`); here, no living civilization

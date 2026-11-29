@@ -18,6 +18,7 @@ import { tname } from "../state.js";
 import { FEAT, KIND, isHell, RIVER_HALF, RIVER_WANDER, RIVER_BANK } from "./world.js";
 import { hashf } from "./noise.js";
 import { MANA } from "./assets/palette.js";
+import { drawnImprovement } from "../mana-art.js";
 import { fieldLayout, riversAround, roadLinks, ROAD_CLEAR, CROP, CROP_LEVEL } from "./fields.js";
 
 export const DRES = 16;
@@ -338,7 +339,8 @@ export function rasterLight(world, map, cities, strength = 1, city = 1) {
       if (f === FEAT.FLAMES || f === FEAT.VOLCANO) pool(x + 0.5, y + 0.5, 0.8, "#ff6a20", 0.16);
       if (f === FEAT.ANCIENT) pool(x + 0.5, y + 0.5, 0.6, "#9affc0", 0.06);
       const b = map.bonus[i] >= 0 ? tname("BonusType", map.bonus[i]) ?? "" : "";
-      const im = map.improvement[i] >= 0 ? tname("ImprovementType", map.improvement[i]) ?? "" : "";
+      // A deposit whose mana counts (the `mana_on` layer) glows as its sphere's shrine.
+      const im = drawnImprovement(map.improvement[i] >= 0 ? tname("ImprovementType", map.improvement[i]) ?? "" : "", b, map.mana_on?.[i] === 1) ?? "";
       // A built mana node glows where it stands (by the plot's centre); raw mana at its marker.
       const node = /MANA_?(\w*)/.exec(im)?.[1];
       const school = node ?? /MANA_?(\w*)/.exec(b)?.[1];

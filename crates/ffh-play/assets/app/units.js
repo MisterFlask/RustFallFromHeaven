@@ -946,7 +946,13 @@ function showTip() {
   // A unique improvement gets a block of its own below, with what it does.
   const imp = info("ImprovementType", m.improvement[i]);
   const unique = imp?.unique ? imp : null;
-  if (m.bonus[i] >= 0) extra.push(dname("BonusType", m.bonus[i]));
+  // A sphere's mana on a plot of yours (docs/PORTING.md, "Mana needs no node"): whether it counts,
+  // else the tech it waits for (the plot query's `mana_state`; the map's `mana_on` until it comes).
+  if (m.bonus[i] >= 0) {
+    const mine = m.owner[i] >= 0 && m.owner[i] === me()?.player && (info("BonusType", m.bonus[i])?.tech_free ?? null) !== null;
+    const state = !mine ? null : pq0?.mana_state ?? (m.mana_on?.[i] === 1 ? "counts" : null);
+    extra.push(state ? `${dname("BonusType", m.bonus[i])} (${state})` : dname("BonusType", m.bonus[i]));
+  }
   // What the resource gives (its help: yields, happiness or health, what improves it).
   const bonusHelp = m.bonus[i] >= 0 ? effectsOf("BonusType", m.bonus[i]) : "";
   if (m.improvement[i] >= 0 && !unique) extra.push(dname("ImprovementType", m.improvement[i]));
@@ -955,9 +961,10 @@ function showTip() {
   if (extra.length) lines.push(h("div", extra.join(" · ")));
   // What a non-unique improvement with generated effects does (a den: its spawn, its clear gold).
   if (imp && !unique && imp.effects) lines.push(h("div.tip-effects", markup(imp.effects)));
-  // Its keywords' reminders in the side boxes (a lair's Band).
-  if (imp?.reminders?.length) lines.push(remindersNode(imp.reminders));
   if (bonusHelp) lines.push(h("div.tip-effects.tip-bonus", markup(bonusHelp)));
+  // Their keywords' reminders in the side boxes (a lair's Band, a sphere's Mana).
+  const reminders = [...(imp?.reminders ?? []), ...(bonusHelp ? info("BonusType", m.bonus[i])?.reminders ?? [] : [])];
+  if (reminders.length) lines.push(remindersNode(reminders));
   if (iced && pq0?.sea_ice?.help) lines.push(h("div.tip-effects.tip-sea-ice", pq0.sea_ice.help));
   // A resource none of your landmasses holds (docs/NAVAL.md, 10; the plot query's `bonus_note`).
   const pq = preview.plot;
@@ -2296,7 +2303,7 @@ async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
   const rows = [
     ["Terrain", [p.sea_ice ? p.sea_ice.name : dname("TerrainType", p.terrain), p.hills ? "Hills" : null, p.feature !== null ? dname("FeatureType", p.feature) : null].filter(Boolean).join(", ")],
     ["Rule", p.sea_ice ? p.sea_ice.help : null],
-    ["Bonus", p.bonus !== null ? `${dname("BonusType", p.bonus)}${p.bonus_note ? ` (${p.bonus_note})` : ""}` : null],
+    ["Bonus", p.bonus !== null ? `${dname("BonusType", p.bonus)}${p.mana_state ? ` (${p.mana_state})` : ""}${p.bonus_note ? ` (${p.bonus_note})` : ""}` : null],
     ["Improvement", p.improvement !== null ? dname("ImprovementType", p.improvement) : null],
     ["Route", p.route !== null ? dname("RouteType", p.route) : null],
     ["Owner", p.owner !== null ? playerName(p.owner) : null],

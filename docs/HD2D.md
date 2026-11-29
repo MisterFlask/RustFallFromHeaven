@@ -205,7 +205,11 @@ Connected shrines retain the mineral formation inside a carved stone ring with s
 standing stones. The cards use the existing art pipeline's palette, hard alpha, upper-left light
 and shaded rim; there are no floating pictograms. School-coloured light stays close to the object
 with restrained bloom. The flat renderer keeps the sphere colours and two-letter labels.
-`scene=mana&renderer=hd2d` in the lab compares deposits beside connected nodes.
+`scene=mana&renderer=hd2d` in the lab compares deposits beside connected nodes. No unit builds a
+node (docs/PORTING.md, "Mana needs no node"): a deposit whose mana counts for its owner (the map's
+`mana_on` layer) is drawn as its sphere's shrine with no improvement on the plot (default), and one
+that does not as the deposit, on every renderer (`mana-art.js` `drawnImprovement`; the lab's third
+column of each sphere).
 
 * **Atlas** (`sprites.js`): the isometric renderer's PNGs (`assets/app/iso/*.png`, indexed by
   `iso/sprites.js`) loaded on first use into a `TEXTURE_2D_ARRAY` of 256 × 256 layers, one sprite a

@@ -132,9 +132,11 @@ six tier-3 priests only as garrisons.
 
 **Victory goals the AI no longer pursues.** The Tower of Mastery and the Altar of the Luonnotar are
 never the AI's own goal (`victory::plan_ours`, `3041631`, the owner's decision): the five towers
-and the altar stages are Unused, and nothing builds mana nodes any more (only the Tower goal did),
-which also keeps the AI out of mana-gated wonders and spheres unless the land or a palace gives
-the mana.
+and the altar stages are Unused. No unit builds a mana node (the owner's decision, 2026-11-29): a
+sphere's resource on our land counts once its sphere's technology is known (the owner's decision;
+no route needed, the default), and a node the Wellspring places or a unique site counts at once
+(default), so the mana-gated wonders and spheres come with the land, a palace, a trade or the
+Wellspring.
 
 **Unique content.** Under the owner's rule that civilizations use their own mechanics, the gaps
 that remain are mostly unique buildings and rituals: of 22 unique city buildings only the Warrens
@@ -289,7 +291,7 @@ from the unit's AI type, set by production when it trains the unit, or its defau
 | Explorer | `EXPLORE` | reveal the land and goody huts one safe turn at a time, then join the army |
 | Great person | `PROPHET`, `ARTIST`, `SCIENTIST`, `GENERAL`, `MERCHANT`, `ENGINEER` | a great work for a culture victory; a shrine in a holy city of ours; an Engineer rushes a wonder; else lightbulb (`MISSION_DISCOVER`), join as a specialist, start a golden age |
 | Missionary | `MISSIONARY` | spreads its religion in our cities that lack it (never abroad) |
-| Caster | `MAGE`, `WARWIZARD`, `TERRAFORMER`, `MANA_UPGRADE`, `MEDIC`; heroes that cannot attack | `magic::caster_target`: with the stack nearest the operation's target, to the units its lasting blessings are for, to the cities its city spells are for, to land to terraform; else the most threatened city (`victory::mana_node`, mana nodes for the Tower goal, never runs: that goal is never the AI's) |
+| Caster | `MAGE`, `WARWIZARD`, `TERRAFORMER`, `MANA_UPGRADE`, `MEDIC`; heroes that cannot attack | `magic::caster_target`: with the stack nearest the operation's target, to the units its lasting blessings are for, to the cities its city spells are for, to land to terraform; else the most threatened city (`MANA_UPGRADE`, the node builder's type until no unit built nodes, 2026-11-29, takes a caster role as any other: `casters::play`) |
 | Animal | `ANIMAL` | attacks what it can beat, else roams (barbarian and animal players) |
 | Transport, sea explorer | ships | `naval::transport` (settlers overseas, amphibious assaults), `naval::sea_explore` |
 | Naval, other | other ships (barbarian ones and sea summons included), units with nothing to do | hold (there is no naval combat logic) |
@@ -342,7 +344,7 @@ A building is built through these paths:
 3. **Victory pursuit** (`victory::production`): for a cultural victory, culture buildings and
    wonders in the cities nearest legendary (by `building_culture`: flat culture and culture %
    only), else the culture process. The code also has branches for the Tower of Mastery (the five
-   towers, mana nodes) and the Altar of the Luonnotar (the final altar), but neither is ever the
+   towers) and the Altar of the Luonnotar (the final altar), but neither is ever the
    AI's own goal: `victory::plan_ours` drops them (`3041631`, the owner's decision, 2026-10-21:
    solitaire victories); a rival close to one is still a war target (`victory::plan`,
    `rival_city_bonus`). So no AI builds the towers or the altar.
@@ -405,8 +407,9 @@ players, plus the AI-only conditions some `req*` functions keep (docs/AI_ONLY_RU
 - **Casters**: promoted toward the spheres whose spells they can cast (`magic::promotion_value`,
   `magic::spell_worth`); moved by `magic::caster_target`. The AI trains casters only through the
   caster step of production and `civs::unique_casters`; no AI builds a Mage Guild for its own sake
-  (its value is 0; the Infernals get one free in every city), and no AI builds a mana node (only
-  the Tower goal did).
+  (its value is 0; the Infernals get one free in every city). No unit builds a mana node (the
+  owner's decision, 2026-11-29); research values a sphere's technology by the deposits of its
+  spheres we own (`mana::tech_value`).
 
 ### Projects
 

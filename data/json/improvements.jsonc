@@ -649,6 +649,7 @@
   {
     "type": "IMPROVEMENT_MANA_AIR",
     "description": "TXT_KEY_IMPROVEMENT_MANA_AIR",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -664,6 +665,7 @@
   {
     "type": "IMPROVEMENT_MANA_BODY",
     "description": "TXT_KEY_IMPROVEMENT_MANA_BODY",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -679,6 +681,7 @@
   {
     "type": "IMPROVEMENT_MANA_CHAOS",
     "description": "TXT_KEY_IMPROVEMENT_MANA_CHAOS",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -694,6 +697,7 @@
   {
     "type": "IMPROVEMENT_MANA_DEATH",
     "description": "TXT_KEY_IMPROVEMENT_MANA_DEATH",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -709,6 +713,7 @@
   {
     "type": "IMPROVEMENT_MANA_EARTH",
     "description": "TXT_KEY_IMPROVEMENT_MANA_EARTH",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -724,6 +729,7 @@
   {
     "type": "IMPROVEMENT_MANA_ENCHANTMENT",
     "description": "TXT_KEY_IMPROVEMENT_MANA_ENCHANTMENT",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -739,6 +745,7 @@
   {
     "type": "IMPROVEMENT_MANA_ENTROPY",
     "description": "TXT_KEY_IMPROVEMENT_MANA_ENTROPY",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -754,6 +761,7 @@
   {
     "type": "IMPROVEMENT_MANA_FIRE",
     "description": "TXT_KEY_IMPROVEMENT_MANA_FIRE",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -769,6 +777,7 @@
   {
     "type": "IMPROVEMENT_MANA_LAW",
     "description": "TXT_KEY_IMPROVEMENT_MANA_LAW",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -784,6 +793,7 @@
   {
     "type": "IMPROVEMENT_MANA_LIFE",
     "description": "TXT_KEY_IMPROVEMENT_MANA_LIFE",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -799,6 +809,7 @@
   {
     "type": "IMPROVEMENT_MANA_METAMAGIC",
     "description": "TXT_KEY_IMPROVEMENT_MANA_METAMAGIC",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -814,6 +825,7 @@
   {
     "type": "IMPROVEMENT_MANA_MIND",
     "description": "TXT_KEY_IMPROVEMENT_MANA_MIND",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -829,6 +841,7 @@
   {
     "type": "IMPROVEMENT_MANA_NATURE",
     "description": "TXT_KEY_IMPROVEMENT_MANA_NATURE",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -844,6 +857,7 @@
   {
     "type": "IMPROVEMENT_MANA_SHADOW",
     "description": "TXT_KEY_IMPROVEMENT_MANA_SHADOW",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -859,6 +873,7 @@
   {
     "type": "IMPROVEMENT_MANA_SPIRIT",
     "description": "TXT_KEY_IMPROVEMENT_MANA_SPIRIT",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -874,6 +889,7 @@
   {
     "type": "IMPROVEMENT_MANA_SUN",
     "description": "TXT_KEY_IMPROVEMENT_MANA_SUN",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {
@@ -889,6 +905,7 @@
   {
     "type": "IMPROVEMENT_MANA_WATER",
     "description": "TXT_KEY_IMPROVEMENT_MANA_WATER",
+    "permanent": true,
     "advanced_start_cost": -1,
     "bonus_type_structs": [
       {

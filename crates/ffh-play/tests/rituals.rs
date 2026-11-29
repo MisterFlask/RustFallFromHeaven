@@ -488,15 +488,15 @@ fn wellspring_menu_lists_each_mana_type_compactly() {
     // Not a valid plot: refused.
     assert!(s.query(&Query::PlaceMenu { spell, x: st_capital_x(&s, st.capital), y: s.g.cities[st.capital].y }).is_err(), "the capital's plot");
 
-    // A plot off the trade network (no road, no river): the node would not count.
+    // A plot off the trade network (no road, no river): the node counts all the same (land mana
+    // needs no route, docs/PORTING.md "Mana needs no node").
     let q = s.g.map.plot_idx(x, y).unwrap();
     if !s.g.plot_is_river(q) {
         s.g.plot_set_route_type(q, None, true);
         let off = s.query(&Query::PlaceMenu { spell, x, y }).unwrap();
         let fire = menu_row(&off, "Fire Mana");
-        assert_eq!(i_of(fire, "after"), i_of(fire, "owned"));
-        assert_eq!(fire.get("now").and_then(|n| s_of(n, "text")), Some("No effect: the plot is not connected to your capital."));
-        assert_eq!(fire.get("now").and_then(|n| n.get("warn")).and_then(Json::as_bool), Some(true));
+        assert_eq!(i_of(fire, "after"), i_of(fire, "owned").map(|n| n + 1));
+        assert!(fire.get("now").is_none_or(|n| n.get("warn").and_then(Json::as_bool) == Some(false)), "{fire:?}");
         s.g.plot_set_route_type(q, Some(d.t::<RouteType>("ROUTE_ROAD")), true);
     }
 

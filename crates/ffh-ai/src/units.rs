@@ -1254,8 +1254,7 @@ pub(crate) fn missionary(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
 fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     let here = g.unit_plot(u);
-    if crate::victory::mana_node(g, v, grp, u) { return; } // victory-pursuit
-    // Caster roles (casters.rs) and mana nodes (mana.rs).
+    // Caster roles (casters.rs).
     if crate::casters::play(g, v, grp, u) {
         return;
     }

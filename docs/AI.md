@@ -318,8 +318,8 @@ fights on its own: a wash), buildings that only open a spell (Arena, Demon's Alt
 own logic, "Spells FfH kept from its AI" below), the Dwarven Vaults (set by the rules; the Khazad's
 finance keeps their gold, "Civilization-specific"). Buildings that need a mana resource are also worth that much to the mana node
 that opens them (`mana::node_value`, once switch `MANA_BUILDINGS`): the Luchuirp's Blasting Workshop
-(Fire), Pallens Engine (Sun) and Adularia Chamber (Shadow), never built before, come once a caster
-makes the node.
+(Fire), Pallens Engine (Sun) and Adularia Chamber (Shadow), never built before, come once the mana
+counts (since 2026-11-29 a deposit of ours with its sphere's technology known: "Mana nodes" below).
 
 **Spells FfH kept from its AI** (`unflagged.rs`). 57 of the 267 spells lack `bAllowAI`, and C++
 refused them to every AI player: the old AI could not value them. The rules no longer do
@@ -1949,7 +1949,7 @@ marching recruits").
   (their roles move them), an explorer overseas is no army a ship comes for
   (`stranded::may_wait_overseas`, `stranded::stranded_at`), and a lone caster's work
   (`units::caster`: blessings, city spells, terraforming) goes where the work is (until
-  2026-11-29 only to plots with a supply line or in our land). City mages, node builders and terraformers keep to our territory
+  2026-11-29 only to plots with a supply line or in our land). City mages and terraformers keep to our territory
   (`MOVE_SAFE_TERRITORY`). City mages stay in their cities' garrisons, which the garrison quotas
   count by AI role as before (`production::garrison`).
 
@@ -2280,8 +2280,8 @@ turn, to move casters and to promote them:
   spells or terraforming are worth most for the turns it takes. A city spell's building goes when no
   unit in the city can cast it (`bRequiresCaster`, C++ `CvCity::doTurn`): the caster that keeps one
   stays unless twice as much waits elsewhere (without this rule casters recast Inspiration a hundred
-  times a game). Adepts and better move by their role in the corps (below): the node builder,
-  the terraformer and the city mages to their work, the war wizards as above.
+  times a game). Adepts and better move by their role in the corps (below): the terraformer and
+  the city mages to their work, the war wizards as above.
 - **The caster school** (2026-10-27): how the rules raise an arcane caster decides how to use it.
   An Adept gains experience by itself, each turn with chance (spellcaster XP - experience)%
   (bFreeXP: 20 with Channeling I, more with Channeling II and III and with Potency), not by casting
@@ -2360,24 +2360,30 @@ turn, to move casters and to promote them:
   worth 40, else walks alone to the stack or city of ours worth most for the turns it takes (within
   10, on our land, no enemy in sight there). FfH's own value for the spell is 0 (its effect is all
   Python), and no AI ever cast it.
-- **Mana nodes** (`mana.rs`, `MANA_NODES`; More Naval AI's `AI_upgrademanaMove` and its mana
-  valuation): mana resources have fixed, randomly generated spheres. A caster connects the
-  matching node in our cities' radius, or rebuilds it after pillaging. A node type is worth, on
-  `building_value`'s scale for the whole empire, the bonus's own effects in every city, read from
-  the bonus data (Mind +3% research, Law -5% maintenance, Spirit +5% great people, Enchantment +1
-  happiness and Life +1 health -- again for every node, `bModifierPerBonus` --, Body healing, Earth
-  discoveries), plus, for the first node of a type, three times the spells its sphere opens: half
-  its first promotion's worth to each caster of ours that lacks it, in full to one we could train
-  (`magic::sphere_value`), plus the affinities of our units. A caster with no strike to join and
-  no city spell to keep goes to build the node worth most for the turns it takes (within 12, on a
-  plot no enemy can reach next turn); production trains one caster for nodes when none of ours can
-  build them and the jobs are worth 300 (the Mage Guild first, in a city with half our best city's
-  production or more, when no city of ours can train an adept); research values the techs that
-  connect node types by the resources of those types we own (`research::builds_value`). The
-  older round 7a measurements used player-chosen spheres and no longer describe generation.
+- **Mana nodes** (`mana.rs`; since 2026-11-29 nothing to build): mana resources have fixed,
+  randomly generated spheres, and no unit builds a node (the owner's decision, 2026-11-29). A
+  sphere's resource on a plot we own counts for us once our team knows the sphere's technology
+  (`BonusInfo::tech_free`: Elementalism, Alteration, Necromancy, Divination, Sorcery; the owner's
+  decision), with no route (default), or at once where a node (the Wellspring's) or a unique site
+  stands on it (default); a plot with mana takes no other improvement (the owner's decision), so
+  workers neither improve nor road it, nor count it as work. A node type is worth
+  (`mana::node_value`), on `building_value`'s scale for the whole empire, the bonus's own effects
+  in every city, read from the bonus data (Mind +3% research, Law -5% maintenance, Spirit +5% great
+  people, Enchantment +1 happiness and Life +1 health -- again for every node,
+  `bModifierPerBonus` --, Body healing, Earth discoveries), plus, for the first node of a type,
+  three times the spells its sphere opens: half its first promotion's worth to each caster of ours
+  that lacks it, in full to one we could train (`magic::sphere_value`), plus the affinities of our
+  units. Research values a sphere technology by the deposits it makes count (`mana::tech_value`,
+  in `research::builds_value`): the plots of ours, anywhere in our borders, with a resource of its
+  spheres whose mana does not count yet (`mana::waiting_deposits`), each sphere's first deposit at
+  its node value, further ones as further nodes, half of the sum. The Wellspring and Agares's Well
+  choose their mana as before (`civs::amurites`, `cards_economy`). Until 2026-11-29 a caster built
+  the node worth most in our cities' radius, and production trained one for it; the measurements
+  below describe that.
 - **The caster corps** (`casters.rs`, round 7a; More Naval AI's adept roles): each caster
-  (an adept or better, not a hero) has a role kept in its unit AI type, so it is saved with the
-  unit: the node builder (`UNITAI_MANA_UPGRADE`, one while there are node jobs), the terraformer
+  (an adept or better, not a hero: an arcane unit, `mana::is_arcane`, the Adept unit combat but
+  the barbarians' own, with a caster's AI type) has a role kept in its unit AI type, so it is saved
+  with the unit: the terraformer
   (`UNITAI_TERRAFORMER`, one while a caster knows Spring, Scorch or Vitalize and our worked land
   has plots it would improve), city mages (`UNITAI_MAGE`, one for every four cities, each in a city
   of its own, the most threatened first, then the capital, then the largest, where they keep their
@@ -3465,7 +3471,8 @@ seeds 1-48 (300 turns) and 1-24 (full games, `--until-supremacy`), then fresh se
 of the per-civilization mean (dead civilizations as 0), t the paired t over seeds; a checkpoint
 counts the games still running. The development runs used the build before the last world-spell
 change (`WS_LOSING_WAR` then on, which changes only games with the Elohim or the Ljosalfar); the
-fresh runs, the final build.
+fresh runs, the final build. (Since 2026-11-29 no unit builds a node and `MANA_NODES` is gone:
+"Mana nodes" under "Spellcasting".)
 
 **What fired** (24 development full games, final build, `FFH_TELEMETRY=1`; four of them traced):
 182 mana nodes built (Enchantment 122, Entropy 31, Mind 11, Life 5, Fire 5, Earth 3, Law 2, Death,
@@ -3819,8 +3826,10 @@ turns each civ needs for each condition of `CvGame::testVictory` (`victories.jso
   research (prerequisites included, the lesser towers built meanwhile in the four best cities),
   then the Tower of Mastery in the best city. FfH makes a building's `PrereqBonuses` AND
   requirements (`CvCity::canConstruct`): each lesser tower needs all four of its manas, 16 in
-  all. The estimate is out of reach while the raw mana nodes in our cities' radius cannot supply
-  the manas we lack (the AI does not trade for mana).
+  all. A mana we lack comes from a deposit of ours anywhere in our borders whose mana does not
+  count yet (`mana::waiting_deposits`): its sphere's technology joins the research (a node on it
+  counts at once). The estimate is out of reach while a lacking mana has no such deposit (the AI
+  does not trade for mana).
 - *Domination*: land at 78% - 2 per civ team ever alive (66% with 6 civs) and people 25 points
   above the runner-up's share; once we hold half the land needed, the cities still to take at
   30 turns each. *Conquest*: when our power is twice all the rivals' together, their cities at
@@ -3846,8 +3855,8 @@ another civ whose own best estimate is within 60 turns and shorter than ours.
   are charged at most 15 turns of research (a beeline);
 - production (`victory::production`, after the garrison, the first army and the workers; before
   expansion when the goal is 30 turns away): the towers in the best cities (the Tower of Mastery
-  in the best one; the rules let one city build each) and a caster when the towers' mana nodes
-  need one; for a cultural victory, in the three cities nearest legendary, culture buildings and
+  in the best one; the rules let one city build each); for a cultural victory, in the three
+  cities nearest legendary, culture buildings and
   wonders by culture per turn of production, else `PROCESS_CULTURE`; the final altar where the
   Exalted altar stands;
 - culture slider (`empire::sliders`): the lowest of 40/60/80/100% that brings the cities to
@@ -3856,7 +3865,7 @@ another civ whose own best estimate is within 60 turns and shorter than ours.
   (`economy::spend_pct`): counting research alone, a civ going for culture took itself for
   bankrupt and disbanded its army;
 - a Great Bard (great work, 4000 culture) goes to the one of those cities furthest from
-  legendary; casters build the mana nodes the towers lack;
+  legendary;
 - defense (`victory::guard`): once the goal is within 90 turns (the others will come for it), the
   cities that carry it keep two more defenders;
 - wars (`diplomacy::victory_war`): against a rival about to win (defensive power below 1.5x ours,
@@ -4319,7 +4328,8 @@ leave cities' defenders that heal before we strike).
 Where MNAI does something this AI does not, ranked by expected worth (each untried unless noted):
 1. **Mana nodes as an economy** (done, round 7a: `mana.rs`). One adept per civ builds nodes on
    our raw mana (`CvUnitAI::AI_upgrademanaMove`), the type chosen by the bonus's effects and the
-   spells its sphere opens; research values node techs by the raw mana we own.
+   spells its sphere opens; research values node techs by the raw mana we own. (Since 2026-11-29
+   no unit builds a node; research values the sphere technologies by the deposits we own.)
 2. **Defense weighed by rival civilizations.** `CvCityAI::AI_cityThreat` scores each rival's
    closeness to the city times war/war plan/attitude times its power over ours, and spreads a
    pool of floating defenders by it; sorties need 175% of the enemy's local strength

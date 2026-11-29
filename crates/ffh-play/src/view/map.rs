@@ -55,8 +55,10 @@ fn opt<I: Idx>(v: Option<I>) -> i32 {
 /// section 10: the Sea layer) is [`crate::view::sea::SeaCtx::value`]: -1 on land or without a
 /// range rule, 0 on water out of the human team's range, else the steps from its nearest port.
 /// `sea_id` (phase 2): the plot's named sea on revealed water (its index in the view's `seas`
-/// ids), else -1. `sea_ice`: 1 on Sea Ice (the Illians' Frozen Passage), else 0.
-pub const LAYERS: [&str; 14] = ["vis", "plot_type", "terrain", "feature", "bonus", "improvement", "route", "owner", "river", "city", "yield", "sea", "sea_id", "sea_ice"];
+/// ids), else -1. `sea_ice`: 1 on Sea Ice (the Illians' Frozen Passage), else 0. `mana_on`: 1
+/// where the plot's mana counts for its owner now ([`mana_on`]: a deposit the renderers draw as
+/// its sphere's shrine), else 0.
+pub const LAYERS: [&str; 15] = ["vis", "plot_type", "terrain", "feature", "bonus", "improvement", "route", "owner", "river", "city", "yield", "sea", "sea_id", "sea_ice", "mana_on"];
 
 /// The number of [`LAYERS`].
 pub const NUM_LAYERS: usize = LAYERS.len();
@@ -138,6 +140,7 @@ pub fn rows(v: &Viewer) -> MapRows {
                 sea.value(v, p),
                 crate::view::seas::sea_id_value(g, p),
                 pl.sea_ice as i32,
+                mana_on(v, p) as i32,
             ]
         });
     }
@@ -287,6 +290,41 @@ fn base_move_cost(v: &Viewer, p: PlotIdx) -> i32 {
     cost
 }
 
+/// Whether the mana of plot `p` counts for its owner now (`Game::plot_land_mana`; docs/PORTING.md,
+/// "Mana needs no node"), for the `mana_on` layer: on a plot the human has revealed, its resource
+/// seen, and owned now by the owner it knows.
+pub fn mana_on(v: &Viewer, p: PlotIdx) -> bool {
+    let g = v.g;
+    v.plot_revealed(p) && v.plot_bonus(p).is_some() && v.plot_owner(p) == g.map.plots[p].owner && g.plot_land_mana(p).is_some()
+}
+
+/// The state of a sphere's mana on a plot of the human's (the plot query's `mana_state`):
+/// `counts`, else `requires <tech>` (the sphere's technology, unless a node waives it; then its
+/// trade tech, Fire's and Death's Knowledge of the Ether); `None` on another plot or resource.
+pub fn mana_state(v: &Viewer, p: PlotIdx) -> Option<String> {
+    let g = v.g;
+    let d = g.d;
+    let b = v.plot_bonus(p)?;
+    let info = &d.bonuses[b];
+    let free = info.tech_free?;
+    if g.map.plots[p].owner != Some(v.h) {
+        return None;
+    }
+    if g.plot_land_mana(p) == Some(b) {
+        return Some("counts".to_string());
+    }
+    let node = g.map.plots[p].improvement_type.is_some_and(|i| d.improvements[i].improvement_bonus[b].bonus_trade);
+    let mut missing: Vec<String> = Vec::new();
+    if !node && !g.team_is_has_tech(v.team, Some(free)) {
+        missing.push(crate::names::display(d, free).into_owned());
+    }
+    if let Some(t) = info.tech_city_trade.filter(|&t| !g.team_is_has_tech(v.team, Some(t))) {
+        missing.push(crate::names::display(d, t).into_owned());
+    }
+    // (Else obsolete, or banned: nothing to wait for that a tech gives.)
+    (!missing.is_empty()).then(|| format!("requires {}", missing.join(" and ")))
+}
+
 /// `plot {x,y}`: the plot as the human knows it; units and live values only while visible. With
 /// `squads`, every owner's squads there too (`view::squads::owner_squads`).
 pub fn plot(v: &Viewer, x: i32, y: i32, units: &[UnitId], squads: bool) -> Result<Json, QueryErr> {
@@ -322,6 +360,11 @@ pub fn plot(v: &Viewer, x: i32, y: i32, units: &[UnitId], squads: bool) -> Resul
     // This game's far shores (docs/NAVAL.md, 10): a resource none of the human's landmasses holds.
     if let Some(note) = v.plot_bonus(p).and_then(|b| crate::view::outposts::bonus_line(v, b)) {
         j.set("bonus_note", note);
+    }
+    // This game's land mana (docs/PORTING.md, "Mana needs no node"): on a plot of the human's
+    // with a sphere's mana, whether it counts, else the tech it waits for.
+    if let Some(m) = mana_state(v, p) {
+        j.set("mana_state", m);
     }
     // C++ plot help: "Must be level N to enter" (the Ring of Carcer's 15; -1 once it is gone).
     if pl.min_level > 0 {

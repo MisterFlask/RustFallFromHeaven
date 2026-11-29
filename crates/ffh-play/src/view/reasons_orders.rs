@@ -95,6 +95,7 @@ pub fn improvement_refusal_text(g: &Game, plot: PlotIdx, imp: ImprovementType, r
         ImprovementRefusal::RiverSide => format!("{i} requires a river side."),
         ImprovementRefusal::NatureYield(y, n) => format!("{i} requires {n} {} on the plot.", display(d, y)),
         ImprovementRefusal::Irrigation => format!("{i} requires irrigation."),
+        ImprovementRefusal::Mana(b) => format!("No improvement on {}.", display(d, b)),
     }
 }
 
@@ -445,6 +446,7 @@ mod tests {
             ImprovementRefusal::RiverSide,
             ImprovementRefusal::NatureYield(yield_, 2),
             ImprovementRefusal::Irrigation,
+            ImprovementRefusal::Mana(bonus),
         ];
         for i in d.improvements.keys() {
             for r in improvements {

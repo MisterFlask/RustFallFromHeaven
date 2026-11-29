@@ -8,7 +8,7 @@
 //!
 //! Policy: research the cheapest tech; production rotation warrior, settler, worker, building
 //! (a city with fewer than two defenders first trains its strongest land unit); settlers found
-//! cities (or walk to a site); workers take the first build (casters too: a mana node), else a
+//! cities (or walk to a site); workers take the first build, else a
 //! worker walks to a plot of ours without improvement; military units attack adjacent
 //! enemies at odds of 60% or more, fortify in cities or explore; sometimes cast a spell; take
 //! promotions; revolt when a civic unlocks; declare war on a met AI around turn 80 and propose
@@ -664,7 +664,7 @@ impl Bot {
                     return Some(move_to(sites[pick % sites.len()], None));
                 }
             }
-            // Workers (and casters: a mana node): the first build here; a worker without one goes
+            // Workers: the first build here; a worker without one goes
             // to a plot of ours without improvement.
             if info.builds.iter().any(|&b| b) {
                 if let Some(c) = mission(MissionType::MISSION_BUILD) {

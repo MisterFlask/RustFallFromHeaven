@@ -514,7 +514,9 @@ pub fn unimproved_worked_plots(g: &Game, p: PlayerId) -> i32 {
             }
             if let Some(q) = g.city_index_plot(c, i) {
                 let plot = &g.map.plots[q];
-                if plot.improvement_type.is_none() && plot.plot_type != PlotType::PLOT_OCEAN {
+                // A plot with mana takes no improvement (`ffh_core::mana`).
+                let mana = plot.bonus_type.is_some_and(|b| crate::mana::is_mana(g.d, b));
+                if plot.improvement_type.is_none() && plot.plot_type != PlotType::PLOT_OCEAN && !mana {
                     n += 1;
                 }
             }
@@ -864,12 +866,8 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         if let Some(choice) = crate::victory::production(g, c, false).filter(|ch| !governor_builds(ch)) { return Some((choice, "victory")); } // victory-pursuit
     }
 
-    // Mana nodes and the caster corps (casters.rs): a caster to convert our raw mana
-    // when none of ours can, and the corps' casters (mana.rs, casters.rs).
+    // The caster corps (casters.rs).
     if safe && ctx.afford && !ctx.broke {
-        if let Some(choice) = crate::mana::production(g, c).filter(|ch| !governor_builds(ch)) {
-            return Some((choice, "mana_builder"));
-        }
         if let Some(choice) = crate::casters::production(g, c, ctx.at_war, attackers).filter(|ch| !governor_builds(ch)) {
             return Some((choice, "caster_corps"));
         }

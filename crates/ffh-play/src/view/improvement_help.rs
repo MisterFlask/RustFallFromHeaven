@@ -1,5 +1,5 @@
 //! What a unique improvement does, as Civ4 markup for the page (`effects` on the unique
-//! `ImprovementType` entries of `data`; the map tooltip shows it).
+//! `ImprovementType` entries of `data`, and on the mana nodes; the map tooltip shows it).
 //!
 //! First the lines of C++ `CvGameTextMgr::setImprovementHelp` that describe a placed improvement
 //! (its yields, defence, happiness, heal rate, the strength it gives around it, visibility, the
@@ -40,6 +40,12 @@ fn python_effect(name: &str) -> Option<&'static str> {
 /// The name of a Python call (`onMoveMaelstrom(pCaster, pPlot)` -> `onMoveMaelstrom`).
 fn call_name(src: &str) -> &str {
     src.split('(').next().unwrap_or("").trim()
+}
+
+/// Whether improvement `i` connects a mana sphere's resource (a node, or a unique site holding
+/// mana): the mana on its plot counts without the sphere's technology (`plot_land_mana`).
+pub fn connects_mana(d: &GameData, i: ImprovementType) -> bool {
+    d.bonuses.keys().any(|b| d.bonuses[b].tech_free.is_some() && d.improvements[i].improvement_bonus[b].bonus_trade)
 }
 
 /// The effects of improvement `i` (Civ4 markup, lines joined by `[NEWLINE]`; empty when there are
@@ -154,6 +160,10 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     if let Some(b) = info.bonus_convert {
         lines.push(format!("[ICON_BULLET]Provides {}", names::display(d, b)));
     }
+    // This game's (docs/PORTING.md, "Mana needs no node"; `Game::plot_land_mana`).
+    if connects_mana(d, i) {
+        lines.push("[ICON_BULLET]The mana on its plot counts without the sphere's technology".to_string());
+    }
     for s in d.spells.keys().filter(|&s| d.spells[s].improvement_prereq == Some(i)) {
         let spell = &d.spells[s];
         let mut line = format!("[ICON_BULLET]{}", names::display(d, s));
@@ -240,6 +250,22 @@ mod tests {
         assert!(pyre.contains("Explore Lair: a unit here may explore it") && pyre.contains("Fire Elemental"), "{pyre}");
         assert!(effects_of("IMPROVEMENT_SEVEN_PINES").contains("Halves the Armageddon Counter"));
         assert!(effects_of("IMPROVEMENT_RING_OF_CARCER").contains("Brigit"));
+    }
+
+    /// A mana node (the Wellspring places one; no unit builds it) says that its mana counts
+    /// without the sphere's technology, and nothing of building it.
+    #[test]
+    fn mana_nodes_say_their_mana_counts() {
+        let d = data();
+        let nodes: Vec<ImprovementType> = d.improvements.keys().filter(|&i| names::name(d, i).starts_with("IMPROVEMENT_MANA_") && connects_mana(d, i)).collect();
+        assert_eq!(nodes.len(), 17, "the 17 spheres' nodes");
+        for i in nodes {
+            let e = effects(d, i);
+            assert!(e.contains("[ICON_BULLET]The mana on its plot counts without the sphere's technology"), "{}: {e}", names::name(d, i));
+            assert!(!e.to_lowercase().contains("build"), "{}: {e}", names::name(d, i));
+        }
+        assert!(effects_of("IMPROVEMENT_PYRE_OF_THE_SERAPHIC").contains("counts without the sphere's technology"));
+        assert!(!effects_of("IMPROVEMENT_MINE").contains("mana"));
     }
 
     /// A start den (docs/MAPGEN.md, "Start dens") says what it spawns and what clearing it pays,

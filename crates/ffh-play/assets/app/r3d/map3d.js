@@ -1164,7 +1164,7 @@ export class Map3D {
 function changedPlots(a, b) {
   const out = [];
   for (let i = 0; i < a.vis.length; i++) {
-    if (a.vis[i] !== b.vis[i] || a.plot_type[i] !== b.plot_type[i] || a.terrain[i] !== b.terrain[i] || a.feature[i] !== b.feature[i] || a.river[i] !== b.river[i] || a.improvement[i] !== b.improvement[i] || a.route[i] !== b.route[i] || a.owner[i] !== b.owner[i] || a.city[i] !== b.city[i] || a.bonus[i] !== b.bonus[i]) out.push(i);
+    if (a.vis[i] !== b.vis[i] || a.plot_type[i] !== b.plot_type[i] || a.terrain[i] !== b.terrain[i] || a.feature[i] !== b.feature[i] || a.river[i] !== b.river[i] || a.improvement[i] !== b.improvement[i] || a.route[i] !== b.route[i] || a.owner[i] !== b.owner[i] || a.city[i] !== b.city[i] || a.bonus[i] !== b.bonus[i] || a.mana_on?.[i] !== b.mana_on?.[i]) out.push(i);
   }
   return out;
 }

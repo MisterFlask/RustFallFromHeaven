@@ -72,9 +72,8 @@ pub struct Statics {
     pub altar_stages: Vec<BuildingClassType>,
     pub legendary: Option<CultureLevelType>,
     pub culture_process: Option<ProcessType>,
-    /// The legacy placement template, and builds connecting each fixed mana resource.
+    /// The legacy placement template.
     pub raw_mana: Option<BonusType>,
-    pub mana_builds: Vec<(BuildType, BonusType)>,
 }
 
 fn build_statics(d: &GameData) -> Statics {
@@ -95,7 +94,6 @@ fn build_statics(d: &GameData) -> Statics {
     .iter()
     .filter_map(|n| d.ty::<BuildingClassType>(n))
     .collect();
-    let nodes = ffh_core::mana::mana_nodes(d);
     Statics {
         tower,
         culture: d.ty::<VictoryType>("VICTORY_CULTURAL"),
@@ -108,11 +106,6 @@ fn build_statics(d: &GameData) -> Statics {
         legendary: d.ty::<CultureLevelType>("CULTURELEVEL_LEGENDARY"),
         culture_process: d.ty::<ProcessType>("PROCESS_CULTURE"),
         raw_mana: d.ty::<BonusType>("BONUS_MANA"),
-        mana_builds: d
-            .builds
-            .iter_enumerated()
-            .filter_map(|(b, info)| info.improvement.and_then(|i| nodes.iter().find(|&&(_, imp)| imp == i).map(|&(bonus, _)| (b, bonus))))
-            .collect(),
     }
 }
 
@@ -196,7 +189,7 @@ fn hammers_per_turn(g: &Game, p: PlayerId, n: usize) -> (i64, i64) {
 pub struct TowerState {
     /// Towers the team still lacks (this civ's buildings), the Tower of Mastery last.
     pub missing: Vec<BuildingType>,
-    /// Techs still to research for them (prerequisites included).
+    /// Techs still to research for them (prerequisites included), and for the mana below.
     pub techs: Vec<TechType>,
     pub beakers: i64,
     /// Hammers still to put into the lesser towers and into the Tower of Mastery.
@@ -206,8 +199,9 @@ pub struct TowerState {
     /// `PrereqBonuses` AND requirements (`CvCity::canConstruct`): the Tower of the Elements
     /// needs Air, Earth, Fire and Water mana, and so on, 16 manas for the four towers.
     pub mana: Vec<BonusType>,
-    /// Fixed mana resources in our cities' radius whose nodes are not connected.
-    pub unconnected_nodes: Vec<PlotIdx>,
+    /// Plots of ours with a sphere's resource whose mana does not count yet
+    /// (`mana::waiting_deposits`): each counts once we know its sphere's technology.
+    pub deposits: Vec<(PlotIdx, BonusType)>,
 }
 
 /// Raw mana nodes (`BONUS_MANA`) on our plots in our cities' radius, in plot order.
@@ -268,31 +262,37 @@ pub fn tower_state(g: &Game, p: PlayerId) -> Option<TowerState> {
         }
     }
     st.missing.extend(mastery);
+    // A lacking mana comes from a deposit of ours once we know its sphere's technology (and the
+    // technology that lets the sphere be traded: Fire and Death need Knowledge of the Ether).
+    if !st.mana.is_empty() {
+        st.deposits = crate::mana::waiting_deposits(g, p);
+        for &bn in &st.mana {
+            if st.deposits.iter().any(|&(_, b)| b == bn) {
+                needed.extend(d.bonuses[bn].tech_free);
+                needed.extend(d.bonuses[bn].tech_city_trade);
+            }
+        }
+    }
     st.techs = tech_path(g, team, &needed);
     st.beakers = beakers(g, team, &st.techs);
-    if !st.mana.is_empty() {
-        st.unconnected_nodes = crate::mana::node_plots(g, p);
-    }
     Some(st)
 }
 
-/// Turns a caster takes to reach and build a mana node, roughly.
-const MANA_NODE_TURNS: i64 = 15;
-
-/// Turns until `p` could have the Tower of Mastery: research of the missing techs (the lesser
-/// towers are built meanwhile, in our best cities), then the Tower of Mastery in the best city.
+/// Turns until `p` could have the Tower of Mastery: research of the missing techs, those that
+/// make our mana deposits count included (the lesser towers are built meanwhile, in our best
+/// cities), then the Tower of Mastery in the best city.
 pub fn tower_eta(g: &Game, p: PlayerId) -> Option<i32> {
     let st = tower_state(g, p)?;
     if st.missing.is_empty() {
         return Some(0);
     }
-    // Every missing sphere needs an actual resource of that type (the AI does not trade for mana).
-    if g.players[p].cities.is_empty() || st.mana.iter().any(|&b| !st.unconnected_nodes.iter().any(|&q| g.map.plots[q].bonus_type == Some(b))) {
+    // Every missing sphere needs a deposit of ours (the AI does not trade for mana).
+    if g.players[p].cities.is_empty() || st.mana.iter().any(|&bn| !st.deposits.iter().any(|&(_, b)| b == bn)) {
         return None;
     }
     let (best, top4) = hammers_per_turn(g, p, 4);
     let research = st.beakers / research_rate(g, p);
-    let lesser = st.lesser_hammers / top4 + if st.mana.is_empty() { 0 } else { MANA_NODE_TURNS };
+    let lesser = st.lesser_hammers / top4;
     let mastery = st.mastery_hammers / best;
     Some((research.max(lesser) + mastery).min(FAR as i64) as i32)
 }
@@ -600,15 +600,14 @@ pub fn describe(g: &Game, p: PlayerId, plan: &Plan) -> String {
     let rival = plan.rival.map_or(String::new(), |(q, r)| format!(", rival p{} {:?} in {}", q.0, r.goal, r.eta));
     let detail = match (plan.goal(), tower_state(g, p)) {
         (Some(Goal::Tower), Some(st)) => format!(
-            "; towers missing {}, techs {:?}, {} beakers, hammers {}+{}, without mana {}, unconnected nodes {}, mana jobs {}",
+            "; towers missing {}, techs {:?}, {} beakers, hammers {}+{}, without mana {}, mana deposits waiting {}",
             st.missing.len(),
             st.techs.iter().map(|&t| g.d.techs[t].base.type_.as_str()).collect::<Vec<_>>(),
             st.beakers,
             st.lesser_hammers,
             st.mastery_hammers,
             st.mana.len(),
-            st.unconnected_nodes.len(),
-            mana_jobs(g, p).len()
+            st.deposits.len()
         ),
         _ => String::new(),
     };
@@ -682,13 +681,6 @@ pub fn production(g: &Game, c: CityId, urgent_only: bool) -> Option<crate::produ
     match plan.goal()? {
         Goal::Tower => {
             let st = tower_state(g, p)?;
-            // A caster to build the mana nodes the towers need, when we have none.
-            let casters = crate::production::count_ai(g, p, UnitAIType::UNITAI_MAGE) + crate::production::count_ai(g, p, UnitAIType::UNITAI_WARWIZARD);
-            if casters == 0 && !mana_jobs(g, p).is_empty() {
-                if let Some(u) = crate::production::best_unit(g, c, crate::production::Role::Mage) {
-                    return Some(Choice::Train(u, UnitAIType::UNITAI_MAGE));
-                }
-            }
             let ranked = ranked_by_production(g, p);
             let rank = ranked.iter().position(|&o| o == c)?;
             // The last entry is the Tower of Mastery: the best city (it needs the other four,
@@ -867,64 +859,4 @@ pub fn rival_city_bonus(g: &Game, plan: &Plan, c: CityId) -> i32 {
         // Their land and people: every city counts, the big ones most (city_value already).
         Goal::Domination | Goal::Conquest => 500,
     }
-}
-
-// ----------------------------------------------------------------------------
-// Mana nodes for the towers
-// ----------------------------------------------------------------------------
-
-/// Connect the fixed resource of each sphere the towers lack. A partial set cannot finish
-/// the towers, so no jobs are offered unless all missing spheres are present.
-pub fn mana_jobs(g: &Game, p: PlayerId) -> Vec<(PlotIdx, BuildType)> {
-    let d = g.d;
-    let Some(st) = tower_state(g, p) else { return Vec::new() };
-    if st.mana.iter().any(|&b| !st.unconnected_nodes.iter().any(|&q| g.map.plots[q].bonus_type == Some(b))) {
-        return Vec::new();
-    }
-    let mut out = Vec::new();
-    for &mana in &st.mana {
-        for &q in &st.unconnected_nodes {
-            if g.map.plots[q].bonus_type != Some(mana) {
-                continue;
-            }
-            if let Some(&(build, _)) = statics(d).mana_builds.iter().find(|&&(b, bonus)| bonus == mana && g.player_can_build(p, q, b, false)) {
-                out.push((q, build));
-                break;
-            }
-        }
-    }
-    out
-}
-
-/// A caster of a civ pursuing the Tower of Mastery builds the mana node a tower needs (the
-/// nearest one it can reach within 12 turns and build). Returns whether it got orders.
-pub fn mana_node(g: &mut Game, v: &mut crate::view::View, grp: GroupId, u: UnitId) -> bool {
-    use crate::units::{alive, move_to, push, skip};
-    let p = v.p;
-    if plan_ours(g, p).goal() != Some(Goal::Tower) {
-        return false;
-    }
-    let jobs: Vec<(PlotIdx, BuildType)> = mana_jobs(g, p).into_iter().filter(|&(q, b)| !v.is_claimed(q) && g.unit_can_build(u, q, b, false)).collect();
-    if jobs.is_empty() {
-        return false;
-    }
-    let reach = v.flood.run(g, u, 12, false);
-    let Some((q, b, _)) = jobs.iter().filter_map(|&(q, b)| reach.iter().find(|r| r.plot == q).map(|r| (q, b, r.turns))).min_by_key(|&(q, _, t)| (t, q)) else {
-        return false;
-    };
-    v.claimed.push(q);
-    crate::trace!(g, p, "caster {:?}: {} at {:?} for the Tower of Mastery", u, g.d.builds[b].base.type_, g.map.xy(q));
-    if q != g.unit_plot(u) {
-        move_to(g, grp, q, ffh_core::defs::MOVE_SAFE_TERRITORY);
-        if !alive(g, grp) {
-            return true;
-        }
-        push(g, grp, MissionType::MISSION_BUILD, b.i(), -1, 0, true);
-    } else {
-        push(g, grp, MissionType::MISSION_BUILD, b.i(), -1, 0, false);
-    }
-    if alive(g, grp) && g.group_ready_to_move(grp, false) {
-        skip(g, grp);
-    }
-    true
 }

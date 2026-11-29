@@ -43,8 +43,9 @@ fn ids<I: Idx + Copy>(v: &[I]) -> Json {
 
 /// `techs`: every tech with the human's state (has, can research, progress, cost, turns),
 /// its prerequisites, its depth, its help (what it brings the human) and, unless the human has it,
-/// what it unlocks as type indices (`unlocks`: the help's units, buildings, builds, civics and
-/// religions; the screens draw them as icons).
+/// what it unlocks as type indices (`unlocks`: the help's units, buildings, builds, civics,
+/// religions and the mana that counts from it; the screens draw them as icons), and `reminders`
+/// when its help marks a keyword.
 pub fn techs(v: &Viewer) -> Json {
     let g = v.g;
     let d = g.d;
@@ -56,7 +57,10 @@ pub fn techs(v: &Viewer) -> Json {
         let has = g.teams[v.team].has_tech[t];
         let can = g.player_can_research(h, t);
         let un = crate::view::help::tech::unlocks(g, h, t);
-        crate::jobj! {
+        let help = crate::view::help::tech::tech_help_with(g, h, t, &un);
+        // The reminders of the keywords its help marks (the Mana of a sphere's technology).
+        let keys = crate::view::keywords::in_text(d, &help);
+        let mut j = crate::jobj! {
             "tech" => Json::idx(t),
             "has" => has,
             "can_research" => can,
@@ -77,7 +81,7 @@ pub fn techs(v: &Viewer) -> Json {
             },
             "disabled" => info.disable,
             // What it brings the human (C++ `setTechHelp`), for the research screens' tooltips.
-            "help" => crate::view::help::tech::tech_help_with(g, h, t, &un),
+            "help" => help,
             "unlocks" => if has {
                 Json::Null
             } else {
@@ -87,9 +91,14 @@ pub fn techs(v: &Viewer) -> Json {
                     "builds" => ids(&un.builds),
                     "civics" => ids(&un.civics),
                     "religions" => ids(&un.religions),
+                    "mana" => ids(&un.mana),
                 }
             },
+        };
+        if !keys.is_empty() {
+            j.set("reminders", crate::view::keywords::reminders(d, keys));
         }
+        j
     });
     crate::jobj! {
         "current" => Json::opt_idx(current),

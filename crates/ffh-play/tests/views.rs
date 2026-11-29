@@ -528,8 +528,8 @@ fn target_actions_follow_the_interface_modes() {
     assert!(asks(s.execute(&Command::from_json(d, &cmd).unwrap())));
     assert!(before == s.g.save(), "the questions changed the game");
 
-    // ROUTE_TO: a worker that can build a route, not an adept (its builds are not routes and
-    // its AI type is not a worker's), nor a warrior (soldiers build nothing, docs/EMPIRE.md 5.2).
+    // ROUTE_TO: a worker that can build a route, not an adept (it builds nothing and its AI
+    // type is not a worker's), nor a warrior (soldiers build nothing, docs/EMPIRE.md 5.2).
     let (x, y) = s.read(|g| {
         let c = g.players[h].cities[0];
         (g.cities[c].x, g.cities[c].y)
@@ -546,7 +546,7 @@ fn target_actions_follow_the_interface_modes() {
     assert_eq!(s.g.units[worker].ai_type, Some(UnitAIType::UNITAI_WORKER));
     assert!(s.read(|g| g.unit_can_build_route(worker)), "the human has the road tech, so a worker can build a route");
     assert_eq!(modes(&s, worker), ["INTERFACEMODE_GO_TO", "INTERFACEMODE_ROUTE_TO"]);
-    assert!(s.g.d.units[s.g.units[adept].unit_type].builds.iter().any(|&b| b), "adepts have builds (mana nodes)");
+    assert!(!s.g.d.units[s.g.units[adept].unit_type].builds.iter().any(|&b| b), "no unit builds a mana node");
     assert_eq!(modes(&s, adept), ["INTERFACEMODE_GO_TO"]);
     assert_eq!(modes(&s, warrior), ["INTERFACEMODE_GO_TO"]);
     // A stack offers route-to when one of its units can.
@@ -772,4 +772,63 @@ fn a_vassal_deal_is_permanent_through_the_protocol() {
     let r = s.execute(&Command::CancelDeal { deal });
     assert!(matches!(&r, Err(CmdErr::Cannot(e)) if e == "A vassal agreement is permanent."), "{r:?}");
     assert!(s.g.deals.contains(deal) && s.g.teams[their].vassal[my]);
+}
+
+/// Land mana (docs/PORTING.md, "Mana needs no node"), built by hand next to the capital: the
+/// `mana_on` layer and the plot query's `mana_state` follow `plot_land_mana` (Air without and with
+/// Elementalism; Fire with Elementalism waits for Knowledge of the Ether; a rival's plot has no
+/// state), and the `techs` entry of Elementalism lists its mana with the Mana keyword's reminder.
+#[test]
+fn land_mana_shows_whether_it_counts() {
+    let mut s = duel(5);
+    let h = s.human;
+    let d = s.g.d;
+    let team = s.g.players[h].team;
+    let c = s.g.players[h].cities[0];
+    let (cx, cy) = (s.g.cities[c].x, s.g.cities[c].y);
+    let mine: Vec<PlotIdx> = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]
+        .into_iter()
+        .filter_map(|(dx, dy)| s.g.plot_xy(cx, cy, dx, dy))
+        .filter(|&p| !s.g.plot_is_water(p) && !s.g.plot_is_impassable(p) && s.g.map.plots[p].owner == Some(h) && s.g.map.plots[p].plot_city.is_none())
+        .collect();
+    assert!(mine.len() >= 2, "two plots of the human's next to its capital");
+    let (air, fire) = (mine[0], mine[1]);
+    let elementalism = d.t::<TechType>("TECH_ELEMENTALISM");
+    s.g.team_set_has_tech(team, elementalism, false, Some(h), false, false);
+    for (q, b) in [(air, "BONUS_MANA_AIR"), (fire, "BONUS_MANA_FIRE")] {
+        s.g.plot_set_improvement_type(q, None);
+        s.g.plot_set_bonus_type(q, Some(d.t::<BonusType>(b)));
+    }
+    let layer = |s: &Session, q: PlotIdx| {
+        let m = s.query(&Query::Map { since: None, epoch: None }).unwrap();
+        m.get("mana_on").and_then(Json::as_arr).unwrap()[q.0 as usize].as_i64()
+    };
+    let state = |s: &Session, q: PlotIdx| {
+        let (x, y) = s.g.map.xy(q);
+        s.query(&Query::Plot { x, y, units: vec![], squads: false }).unwrap().get("mana_state").and_then(Json::as_str).map(str::to_string)
+    };
+    // The techs entry of Elementalism while unknown: its help line, its reminder, its unlocks.
+    let techs = s.query(&Query::Techs).unwrap();
+    let e = techs.get("techs").and_then(Json::as_arr).unwrap().iter().find(|t| t.get("tech").and_then(Json::as_i64) == Some(elementalism.idx() as i64)).unwrap().clone();
+    let help = e.get("help").and_then(Json::as_str).unwrap();
+    let names: Vec<String> = ["Air", "Earth", "Fire", "Water"].iter().map(|n| format!("[COLOR_HIGHLIGHT_TEXT]{n} Mana[COLOR_REVERT]")).collect();
+    assert!(help.contains(&format!("[ICON_BULLET][KW=KEYWORD_MANA]Mana[\\KW] that counts: {}", names.join(", "))), "{help}");
+    let keys: Vec<&str> = e.get("reminders").and_then(Json::as_arr).unwrap().iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
+    assert_eq!(keys, ["KEYWORD_MANA"]);
+    assert_eq!(e.get("unlocks").and_then(|u| u.get("mana")).and_then(Json::as_arr).map(|a| a.len()), Some(4));
+
+    assert_eq!(layer(&s, air), Some(0));
+    assert_eq!(state(&s, air).as_deref(), Some("requires Elementalism"));
+    s.g.team_set_has_tech(team, elementalism, true, Some(h), false, false);
+    assert_eq!(layer(&s, air), Some(1));
+    assert_eq!(state(&s, air).as_deref(), Some("counts"));
+    let ether = d.t::<TechType>("TECH_KNOWLEDGE_OF_THE_ETHER");
+    if !s.g.team_is_has_tech(team, Some(ether)) {
+        assert_eq!(layer(&s, fire), Some(0));
+        assert_eq!(state(&s, fire).as_deref(), Some("requires Knowledge of the Ether"));
+    }
+    // A rival's plot: no state.
+    let rival = s.g.player_ids().find(|&p| p != h && s.g.players[p].alive).unwrap();
+    s.g.plot_set_owner(fire, Some(rival), true, true);
+    assert_eq!(state(&s, fire), None);
 }

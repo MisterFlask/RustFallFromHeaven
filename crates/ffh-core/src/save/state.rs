@@ -594,7 +594,7 @@ persist_struct!(Player {
     commerce_percent, commerce_rate, commerce_rate_modifier, capital_commerce_rate_modifier,
     state_religion_building_commerce, specialist_extra_commerce, commerce_flexible_count,
     gold_per_turn_by_player, feat_accomplished, options,
-    script_data, bonus_export, bonus_import, improvement_count, free_building_count,
+    script_data, bonus_export, bonus_import, land_mana, land_mana_attached, improvement_count, free_building_count,
     extra_building_happiness, extra_building_health, feature_happiness, unit_class_count,
     unit_class_making, building_class_count, building_class_making, hurry_count,
     special_building_not_required_count, has_civic_option_count, no_civic_upkeep_count,

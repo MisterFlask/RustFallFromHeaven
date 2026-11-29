@@ -115,7 +115,7 @@ pub fn menu(v: &Viewer, spell: SpellType, x: i32, y: i32) -> Result<Json, QueryE
         if let Some(b) = bonus {
             let name = display(d, b).into_owned();
             let owned = g.player_get_num_available_bonuses(v.h, b);
-            let counts = nodes.iter().find(|&&(m, _)| m == b).is_some_and(|&(_, node)| node_counts(g, v.h, q, b, node));
+            let counts = nodes.iter().any(|&(m, _)| m == b) && node_counts(g, v.h, q, b);
             let after = owned + i32::from(counts);
             row.set("bonus", Json::idx(b));
             row.set("name", name.clone());
@@ -150,27 +150,25 @@ pub fn menu(v: &Viewer, spell: SpellType, x: i32, y: i32) -> Result<Json, QueryE
     })
 }
 
-/// Whether a node of mana `b` (improvement `node`) placed on `plot` would count among player
-/// `p`'s available `b` (`player_get_num_available_bonuses`: its capital's plot group), by the
-/// rule that counts a plot's resource (`plot_update_plot_group_bonus`): the plot in the capital's
-/// plot group, the resource not obsolete, its trade tech known, the node trading it, the plot on
-/// the bonus network; and no resolution banning it.
-pub fn node_counts(g: &Game, p: PlayerId, plot: PlotIdx, b: BonusType, node: ImprovementType) -> bool {
+/// Whether a node of mana `b` placed on `plot` would count among player `p`'s available `b`
+/// (`player_get_num_available_bonuses`), by the rule of land mana (`Game::plot_land_mana`;
+/// docs/PORTING.md, "Mana needs no node"): a node counts whatever the sphere's technology and
+/// with no route, so it takes a capital, the plot the player's, the resource not obsolete, its
+/// trade tech known (Fire and Death: Knowledge of the Ether) and no resolution banning it.
+pub fn node_counts(g: &Game, p: PlayerId, plot: PlotIdx, b: BonusType) -> bool {
     let d = g.d;
     let team = g.players[p].team;
-    let Some(capital) = g.player_get_capital_city(p) else { return false };
-    let group = g.plot_get_owner_plot_group(g.city_plot(capital));
-    if group.is_none() || g.map.plots[plot].owner != Some(p) || g.plot_get_plot_group(plot, p) != group {
+    if g.player_get_capital_city(p).is_none() || g.map.plots[plot].owner != Some(p) {
         return false;
     }
     if g.player_is_full_member(p, VoteSourceType(0)) && g.no_bonus[b] {
         return false;
     }
-    !g.team_is_bonus_obsolete(team, b) && g.team_is_has_tech(team, d.bonuses[b].tech_city_trade) && d.improvements[node].improvement_bonus[b].bonus_trade && g.plot_is_bonus_network(plot, team)
+    !g.team_is_bonus_obsolete(team, b) && g.team_is_has_tech(team, d.bonuses[b].tech_city_trade)
 }
 
 /// The one line on what placing mana `b` changes (`owned` now, `after` placing), by priority:
-/// no effect (the node would not count; the reason when it is the plot's connection), the first
+/// no effect (the node would not count because a resolution bans the resource), the first
 /// node (tier I learnable), a free-promotion threshold crossed ([`ADEPT_MANA_FREE`]). `{text,
 /// warn}`; `None`: nothing to say.
 pub fn now_line(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Option<Json> {
@@ -183,12 +181,12 @@ pub fn now_line(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Option<Json
         if !g.team_is_has_tech(v.team, d.bonuses[b].tech_city_trade) {
             return None;
         }
-        let text = if g.player_is_full_member(v.h, VoteSourceType(0)) && g.no_bonus[b] {
-            format!("No effect: a resolution bans {}.", display(d, b))
-        } else {
-            "No effect: the plot is not connected to your capital.".to_string()
-        };
-        return Some(crate::jobj! { "text" => text, "warn" => true });
+        // A node counts with no route (docs/PORTING.md, "Mana needs no node"): only a resolution
+        // that bans the resource leaves it without effect.
+        if !(g.player_is_full_member(v.h, VoteSourceType(0)) && g.no_bonus[b]) {
+            return None;
+        }
+        return Some(crate::jobj! { "text" => format!("No effect: a resolution bans {}.", display(d, b)), "warn" => true });
     }
     if owned == 0 {
         let p1 = &d.promotions[promos[0]];

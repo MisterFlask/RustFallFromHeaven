@@ -14,7 +14,7 @@
 import { S, tname, dname, info, me, isBarbarian, ORDER_KINDS, observing } from "./state.js";
 import * as T from "./tiles.js";
 import { stackHead, stackReady } from "./stacks.js";
-import { manaSchool, manaColour, manaInk, MANA_SPHERES } from "./mana-art.js";
+import { drawnImprovement, manaSchool, manaColour, manaInk, MANA_SPHERES } from "./mana-art.js";
 import { IsoMap, ISO_DEFAULT_ZOOM, drawRitualMark, RITUAL_CORE, RITUAL_RING } from "./iso.js";
 import { starHit, plateHitAt, plateTip } from "./plates.js";
 import { drawTradeFlat } from "./trade.js";
@@ -1335,11 +1335,13 @@ export class MapView {
       }
       g.stroke();
     }
-    // Improvements (lairs and mana nodes marked), bonuses.
+    // Improvements (lairs and mana nodes marked), bonuses. A deposit whose mana counts (the
+    // `mana_on` layer) is marked as its sphere's node.
     const imp = m.improvement[k];
-    if (imp >= 0 && ts >= 12) {
-      const type = tname("ImprovementType", imp) ?? "";
-      const lair = T.isLair(type, info("ImprovementType", imp));
+    const shrine = imp < 0 ? drawnImprovement(null, m.bonus[k] >= 0 ? tname("BonusType", m.bonus[k]) : null, m.mana_on?.[k] === 1) : null;
+    if ((imp >= 0 || shrine) && ts >= 12) {
+      const type = shrine ?? tname("ImprovementType", imp) ?? "";
+      const lair = !shrine && T.isLair(type, info("ImprovementType", imp));
       const goody = type === "IMPROVEMENT_GOODY_HUT";
       const mana = type.startsWith("IMPROVEMENT_MANA_");
       const label = goody ? "?" : lair ? "☠" : mana ? MANA_SPHERES[manaSchool(type)] ?? "✦" : T.abbrev(dname("ImprovementType", imp));

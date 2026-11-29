@@ -14,7 +14,7 @@
 // W A S D are ffh-play's map scroll keys (`scrollKey`) and Q E its zoom keys (`zoomKey`), not
 // Civ4's: the actions Civ4 binds to the plain letters (W cycle, A automate, S sentry, sabotage and
 // scrub fallout, D destroy, Q quarry, E explore) keep their buttons, not the keys; shifted letters
-// (Shift+W windmill, Shift+S the mana nodes) stay.
+// (Shift+W windmill) stay.
 
 /** The map's scroll keys, by their place on the keyboard (`KeyboardEvent.code`, any layout): held,
  *  they glide the view up, left, down, right (map.js `scrollHold`). */

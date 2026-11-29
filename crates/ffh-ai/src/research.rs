@@ -541,20 +541,16 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, trace: bool) -> Vec<(TechType, i
     out
 }
 
-/// Improvements unlocked by `t`: value of building them on our land. Mana nodes are valued by
-/// the fixed resources they connect (`mana::tech_value`).
+/// Improvements unlocked by `t`: value of building them on our land. The mana deposits `t` makes
+/// count are valued apart (`mana::tech_value`; no improvement can stand on them).
 fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
     let d = g.d;
     let mut total = 0;
     total += crate::mana::tech_value(g, p, t);
-    for (b, binfo) in d.builds.iter_enumerated() {
+    for binfo in d.builds.iter() {
         if binfo.tech_prereq != Some(t) {
             continue;
         }
-        if crate::victory::statics(d).mana_builds.iter().any(|&(build, _)| build == b) {
-            continue;
-        }
-        let _ = b;
         if binfo.route.is_some() {
             // Roads connect cities (trade, resources) and speed up movement.
             total += 40 * ctx.num_cities.clamp(1, 8);

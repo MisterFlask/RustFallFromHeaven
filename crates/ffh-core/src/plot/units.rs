@@ -1228,6 +1228,12 @@ impl Game {
             if !found_valid {
                 return false;
             }
+
+            // This game's (`crate::mana`): a mana sphere required on the player's own plot is
+            // one that counts for it (the mana flares; they came from built nodes before).
+            if k_trigger.own_plot && bonus.is_some_and(|b| self.d.bonuses[b].tech_free.is_some()) && self.plot_land_mana(p) != bonus {
+                return false;
+            }
         }
 
         if !k_trigger.routes_required.is_empty() {

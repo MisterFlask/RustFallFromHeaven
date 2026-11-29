@@ -1,6 +1,7 @@
 //! What a resource does, for its tooltip: only what a player acts on. How it is had (the tech
 //! that lets it be connected, the improvements a worker can build on it; the buildings that
-//! provide it when no improvement does), what it gives (C++ `CvGameTextMgr::setBonusHelp`: health,
+//! provide it when no improvement does; for a mana sphere, only the technology from which it
+//! counts, with the Mana keyword), what it gives (C++ `CvGameTextMgr::setBonusHelp`: health,
 //! happiness, FfH's modifiers), what it does to units (a free promotion, weapons, mutation,
 //! affinity in one line) and to buildings (their yields with it, by building and not by tier;
 //! what it builds faster).
@@ -41,6 +42,7 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
         tech_reveal: _,
         tech_city_trade,
         tech_obsolete,
+        tech_free,
         // AI weights.
         ai_trade_modifier: _,
         ai_objective: _,
@@ -96,11 +98,22 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
     };
     let tech = |t: TechType| color("COLOR_TECH_TEXT", &display(d, t));
 
+    // A mana sphere (docs/PORTING.md, "Mana needs no node"): it counts from its technology, with
+    // no improvement and no route (the Mana keyword's reminder says how), so the lines on
+    // connecting it would be wrong. Fire and Death also need their trade tech (Knowledge of the
+    // Ether), named with it.
+    if let Some(t) = tech_free {
+        let mut known = tech(*t);
+        if let Some(trade) = tech_city_trade.filter(|trade| trade != t) {
+            known = format!("{known} and {}", tech(trade));
+        }
+        line(&mut b, format!("[ICON_BULLET][KW=KEYWORD_MANA]Mana[\\KW]: counts once you know {known}"));
+    }
     // The tech without which a team gets nothing from its plots (C++
     // `CvPlot::updatePlotGroupBonus`; a disabled tech, as raw mana's, is never known), and the one
     // that obsoletes it (`CvTeam::isBonusObsolete`).
-    if let Some(t) = tech_city_trade {
-        line(&mut b, if d.techs[*t].disable { "[ICON_BULLET]Cannot be connected as it is".to_string() } else { format!("[ICON_BULLET]Can be connected once you know {}", tech(*t)) });
+    if let Some(t) = tech_city_trade.filter(|_| tech_free.is_none()) {
+        line(&mut b, if d.techs[t].disable { "[ICON_BULLET]Cannot be connected as it is".to_string() } else { format!("[ICON_BULLET]Can be connected once you know {}", tech(t)) });
     }
     if let Some(t) = tech_obsolete {
         line(&mut b, txt(d, "TXT_KEY_BUILDING_OBSOLETE_WITH", &[Arg::S(&display(d, *t))]));
@@ -134,17 +147,22 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
     if connect.is_empty() {
         connect = connect_unique;
     }
+    // A mana sphere needs nothing built: what connects it is not said.
+    if tech_free.is_some() {
+        connect.clear();
+        convert_away.clear();
+    }
     if !connect.is_empty() {
         line(&mut b, format!("[ICON_BULLET]Connected by {}", connect.join(", ")));
     }
     if convert_away.len() > LIST_MAX {
-        line(&mut b, "[ICON_BULLET]A node built on it turns it into the node's mana".to_string());
+        line(&mut b, format!("[ICON_BULLET]Turned into another resource by {} improvements", convert_away.len()));
     } else if !convert_away.is_empty() {
         line(&mut b, format!("[ICON_BULLET]Turned into another resource by {}", convert_away.join(", ")));
     }
     // A resource no improvement connects: the buildings that provide it (C++ `getFreeBonus`, FfH
     // `getFreeBonus2/3`), a building's tiers once.
-    if connect.is_empty() {
+    if connect.is_empty() && tech_free.is_none() {
         let mut providers = Vec::new();
         for bl in d.buildings.keys() {
             let bi = &d.buildings[bl];
@@ -176,7 +194,8 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
             txt(d, "TXT_KEY_BONUS_UNHAPPY", &[Arg::N(-n)])
         }
     };
-    let with_improvement = improvement.map(|i| with(&display(d, i))).unwrap_or_default();
+    // (A mana sphere needs no improvement: nothing is named.)
+    let with_improvement = improvement.filter(|_| tech_free.is_none()).map(|i| with(&display(d, i))).unwrap_or_default();
     if *health != 0 {
         line(&mut b, format!("[ICON_BULLET]{}{with_improvement}", healthy(*health)));
     }
@@ -331,6 +350,7 @@ mod tests {
 
     #[test]
     fn known_resources_say_what_they_give() {
+        let d = ffh_data::global();
         let wine = bonus("BONUS_WINE");
         for part in [
             "[ICON_BULLET]Can be connected once you know [COLOR_TECH_TEXT]Crafting[COLOR_REVERT]",
@@ -358,10 +378,22 @@ mod tests {
         // Raw mana is only the placement template; it offers no sphere conversions.
         let mana = bonus("BONUS_MANA");
         assert!(mana.contains("[ICON_BULLET]Cannot be connected as it is") && !mana.contains("turns it into"), "{mana}");
+        // A mana sphere counts from its technology (Fire and Death with Knowledge of the Ether
+        // too): nothing is said of connecting it.
         let fire = bonus("BONUS_MANA_FIRE");
-        for part in ["[ICON_BULLET]Units with an affinity for it: +10 Fire attack for each one you have", "[ICON_BULLET]Connected by [COLOR_HIGHLIGHT_TEXT]Fire Node[COLOR_REVERT]"] {
+        for part in [
+            "[ICON_BULLET]Units with an affinity for it: +10 Fire attack for each one you have",
+            "[ICON_BULLET][KW=KEYWORD_MANA]Mana[\\KW]: counts once you know [COLOR_TECH_TEXT]Elementalism[COLOR_REVERT] and [COLOR_TECH_TEXT]Knowledge of the Ether[COLOR_REVERT]",
+        ] {
             assert!(fire.contains(part), "{part}: {fire}");
         }
+        let air = bonus("BONUS_MANA_AIR");
+        assert!(air.starts_with("[ICON_BULLET][KW=KEYWORD_MANA]Mana[\\KW]: counts once you know [COLOR_TECH_TEXT]Elementalism[COLOR_REVERT]") && !air.contains(" and [COLOR_TECH_TEXT]"), "{air}");
+        for bn in d.bonuses.keys().filter(|&bn| d.bonuses[bn].tech_free.is_some()) {
+            let t = effects(d, bn);
+            assert!(t.contains("[KW=KEYWORD_MANA]") && !t.contains("Connected by") && !t.contains("Can be connected") && !t.contains("node") && !t.contains("Node"), "{}: {t}", names::name(d, bn));
+        }
+        assert!(!wine.contains("KEYWORD_MANA"), "{wine}");
         assert!(bonus("BONUS_MANA_SUN").contains("Units with an affinity for it: +10 to +20 Fire attack for each one you have"));
         assert!(bonus("BONUS_MANA_NATURE").contains("Double Production Speed of [COLOR_PROJECT_TEXT]Genesis[COLOR_REVERT]"));
         let body = bonus("BONUS_MANA_BODY");
@@ -369,7 +401,6 @@ mod tests {
         assert!(bonus("BONUS_MANA_CHAOS").contains("+2% chance that living units built in a city with it start mutated"));
         assert!(bonus("BONUS_NIGHTMARE").contains("[ICON_BULLET]Free [COLOR_HIGHLIGHT_TEXT]"));
         // Only a resource the map does not hold names the buildings that provide it.
-        let d = ffh_data::global();
         let brewery = display(d, d.t::<BuildingType>("BUILDING_BREWERY")).into_owned();
         assert!(bonus("BONUS_ALE").contains(&format!("Provided by [COLOR_BUILDING_TEXT]{brewery}[COLOR_REVERT]")));
         // What the tooltip leaves out: who else provides it, the units by name, what requires it,

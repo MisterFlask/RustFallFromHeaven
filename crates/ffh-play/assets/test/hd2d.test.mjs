@@ -122,7 +122,24 @@ test("mana deposits and connected nodes retain distinct sphere cards", async () 
   assert.equal(new Set(deposits.map((c) => c.key)).size, 18);
   const nodes = dressed.list.filter((c) => c.key.startsWith("feat_mana_"));
   assert.equal(new Set(nodes.map((c) => c.key)).size, 17, "every ordinary connected node has its own art");
-  assert.equal(dressed.claims.bonus.size, 36, "the renderer replaces every generic marker");
+  assert.equal(nodes.length, 34, "a deposit whose mana counts stands as its node");
+  assert.equal(dressed.claims.bonus.size, 53, "the renderer replaces every generic marker");
+});
+
+test("a deposit whose mana counts (mana_on) is drawn as its sphere's shrine, one that does not as a deposit", async () => {
+  const { drawnImprovement } = await import("../app/mana-art.js");
+  assert.equal(drawnImprovement(null, "BONUS_MANA_FIRE", true), "IMPROVEMENT_MANA_FIRE");
+  assert.equal(drawnImprovement(null, "BONUS_MANA_FIRE", false), null);
+  assert.equal(drawnImprovement("IMPROVEMENT_MINE", "BONUS_MANA_FIRE", true), "IMPROVEMENT_MINE");
+  assert.equal(drawnImprovement(null, "BONUS_GOLD", true), null);
+  const { dressStatic } = await import("../app/r3d/dress.js");
+  for (const on of [false, true]) {
+    const map = buildMap(data, Array(5).fill("....."), { bonuses: [[2, 2, "BONUS_MANA_FIRE"]], mana_on: on ? [[2, 2]] : [] });
+    const world = scene({ map, view: buildView(data, {}) });
+    const keys = dressSpriteStatic(world, map, atlas).list.map((c) => c.key);
+    assert.deepEqual(keys, [on ? "feat_mana_fire" : "res_mana_fire"], `mana_on ${on}`);
+    if (on) assert.equal(dressStatic(world, map).list.some((r) => r.asset.startsWith("res.")), false, "no 3D resource under the shrine");
+  }
 });
 
 /** The pixels of an 8-bit RGBA, non-interlaced PNG (the app's sprites and strips all are):

@@ -7,7 +7,7 @@
 // what was seen there (the map reply's remembered improvements and cities), unrevealed plots show
 // nothing, and units come from the view (only those in sight).
 
-import { improvementContainsMana } from "../mana-art.js";
+import { drawnImprovement, improvementContainsMana } from "../mana-art.js";
 import { S, tname, me, isBarbarian } from "../state.js";
 import * as T from "../tiles.js";
 import { stackState, unitRating } from "../stacks.js";
@@ -171,8 +171,9 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
       const feat = world.feat[i];
       const ground = world.ground[i];
       const city = cityAt.get(i);
-      const imp = map.improvement[i] >= 0 ? tname("ImprovementType", map.improvement[i]) : null;
       const bonus = map.bonus[i] >= 0 ? tname("BonusType", map.bonus[i]) : null;
+      // A deposit whose mana counts (the `mana_on` layer) is its sphere's shrine.
+      const imp = drawnImprovement(map.improvement[i] >= 0 ? tname("ImprovementType", map.improvement[i]) : null, bonus, map.mana_on?.[i] === 1);
       const held = !!city || unitAt.has(i) || !!imp;
       const r = rng(i * 31 + 7);
       // The plot owner's civilization and architectural family (a cottage in elven land is elven).

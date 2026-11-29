@@ -284,6 +284,10 @@ pub struct BonusInfo {
     pub tech_reveal: Option<TechType>,
     pub tech_city_trade: Option<TechType>,
     pub tech_obsolete: Option<TechType>,
+    /// This game's (docs/PORTING.md, "Mana needs no node"): the technology from which the
+    /// resource counts for the owner of its plot with no improvement and no route. The 17 mana
+    /// spheres have one; no other resource does.
+    pub tech_free: Option<TechType>,
     pub ai_trade_modifier: i32,
     pub ai_objective: i32,
     pub health: i32,
@@ -352,6 +356,7 @@ pub fn read_bonus(rd: &Rd) -> BonusInfo {
         tech_reveal: rd.rf("tech_reveal"),
         tech_city_trade: rd.rf("tech_city_trade"),
         tech_obsolete: rd.rf("tech_obsolete"),
+        tech_free: rd.rf("tech_free"),
         ai_trade_modifier: rd.int("ai_trade_modifier"),
         ai_objective: rd.int("ai_objective"),
         health: rd.int("health"),

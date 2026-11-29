@@ -24,7 +24,7 @@ import { S, me, tname, isBarbarian } from "./state.js";
 import * as T from "./tiles.js";
 import { stackHead, stackReady, unitMoves } from "./stacks.js";
 import { SPRITES } from "./iso/sprites.js";
-import { MANA_SPRITES, improvementContainsMana, manaSpriteKey } from "./mana-art.js";
+import { MANA_SPRITES, drawnImprovement, improvementContainsMana, manaSpriteKey } from "./mana-art.js";
 import { drawCityWork } from "./citywork.js";
 import { starHit } from "./plates.js";
 import { drawTradeIso } from "./trade.js";
@@ -939,15 +939,18 @@ export class IsoMap {
         if (keys && !keys[0].startsWith("ovl_")) up = this.pick(keys);
       }
       if (up) stand(up, 0);
+      const bonus = map.bonus[c.k];
+      const bonusName = bonus !== null && bonus !== undefined && bonus >= 0 ? tname("BonusType", bonus) : null;
+      // A deposit whose mana counts (the `mana_on` layer) stands as its sphere's shrine.
       const imp = map.improvement[c.k];
-      if (imp !== null && imp !== undefined && imp >= 0) {
-        const keys = improvementSprites(tname("ImprovementType", imp) ?? "");
+      const impName = drawnImprovement(imp !== null && imp !== undefined && imp >= 0 ? tname("ImprovementType", imp) : null, bonusName, map.mana_on?.[c.k] === 1);
+      if (impName) {
+        const keys = improvementSprites(impName);
         const key = keys[0]?.startsWith("ovl_") ? null : this.pick(keys);
         if (key) stand(key, 1);
       }
-      const bonus = map.bonus[c.k];
-      if (bonus !== null && bonus !== undefined && bonus >= 0) {
-        if (improvementContainsMana(tname("ImprovementType", imp), tname("BonusType", bonus))) continue;
+      if (bonusName) {
+        if (improvementContainsMana(impName, bonusName)) continue;
         // A prop on the plot's front-right quarter, in front of what stands on the plot.
         const key = this.pick([resourceSprite(tname("BonusType", bonus) ?? "")]);
         if (key) {

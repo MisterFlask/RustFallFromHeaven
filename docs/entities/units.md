@@ -1012,9 +1012,9 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 
 **What it does.** The entry-level caster: weak in combat, but Channeling I lets it take the first promotion of every sphere whose mana its owner holds, and each sphere opens that sphere's spells. Like every caster with `bFreeXP` it gains experience on its own: each turn a chance of (20 - its experience)% to gain one point, the 20 coming from Channeling I, so it creeps up to level 4 even without fighting (about 70 turns on average from nothing) and can then become a Mage once Sorcery is known. It can also build any of the seventeen mana nodes on a raw mana resource, which is how a civilization makes its own mana. Like every arcane unit it is born with the first promotion of each sphere whose mana its owner has two or more of (three or more with Channeling II: the second; four with Channeling III: the third; `ev_unit_created`). A Balseraph Adept (any arcane unit of theirs with Channeling: not the Apprentice) can also cast Create Puppet, a summon with an `iAIWeight` of 1000.
 
-**Playing it well.** The point of an Adept is the Mage it becomes and the nodes it builds. Build one or two early in a Mage Guild city, have them turn raw mana into the spheres your plan needs (Fire for Fireball later, Body for Haste, Earth, Death for skeletons), and keep them safe behind the army while they level. Pick spheres for what the army lacks: a summon or a damage spell for sieges, a lasting blessing for the stack. Never send one to attack; its 3 strength dies to anything.
+**Playing it well.** The point of an Adept is the Mage it becomes. Build one or two early in a Mage Guild city, research the technologies of the spheres whose mana lies in your borders (Fire for Fireball later, Body for Haste, Earth, Death for skeletons; no node is built: docs/PORTING.md, "Mana needs no node"), and keep them safe behind the army while they level. Pick spheres for what the army lacks: a summon or a damage spell for sieges, a lasting blessing for the stack. Never send one to attack; its 3 strength dies to anything.
 
-**AI: Partial.** How it is obtained decides everything. The Amurites and the Svartalfar train it on purpose: `civs::unique_casters` (it names `UNITCLASS_ADEPT`) has their most productive unthreatened city build the Mage Guild and then train casters up to (cities + 2) / 2, through the Mage role (`production::best_unit`), as `UNITAI_MAGE`. Every other civilization that has the Adept never gets one in practice: the Mage Guild has no field the generic building value reads (value 0), `production::enabler_building` only considers defenders and attackers, and the generic caster step (`production::decide` step 10, (cities + 2) / 4 casters) comes after every building worth building, so it fires only in a city that already has a guild (a captured one). Once it has one, the AI uses it fully: Caster role (`magic::caster_target`: with the stack nearest an operation's target, else where its blessings or city spells are worth most), promotions toward the spheres by the spells they open (`magic::promotion_value`, a quarter of the next tier's worth since Channeling II only comes as a Mage), spells cast by `magic.rs` before attacks and at the end of the turn, and the upgrade to the Mage when gold allows (`units::upkeep`). It never builds a mana node: the only code that would (`victory::mana_node`) serves a Tower of Mastery goal, which no AI pursues (`victory::plan_ours` drops it).
+**AI: Partial.** How it is obtained decides everything. The Amurites and the Svartalfar train it on purpose: `civs::unique_casters` (it names `UNITCLASS_ADEPT`) has their most productive unthreatened city build the Mage Guild and then train casters up to (cities + 2) / 2, through the Mage role (`production::best_unit`), as `UNITAI_MAGE`. Every other civilization that has the Adept never gets one in practice: the Mage Guild has no field the generic building value reads (value 0), `production::enabler_building` only considers defenders and attackers, and the generic caster step (`production::decide` step 10, (cities + 2) / 4 casters) comes after every building worth building, so it fires only in a city that already has a guild (a captured one). Once it has one, the AI uses it fully: Caster role (`magic::caster_target`: with the stack nearest an operation's target, else where its blessings or city spells are worth most), promotions toward the spheres by the spells they open (`magic::promotion_value`, a quarter of the next tier's worth since Channeling II only comes as a Mage), spells cast by `magic.rs` before attacks and at the end of the turn, and the upgrade to the Mage when gold allows (`units::upkeep`). No unit builds a mana node (2026-11-29; docs/PORTING.md, "Mana needs no node"): its owner's mana counts from the sphere's technology.
 
 ### Apprentice (`UNIT_APPRENTICE`)
 *Arcane, tier 1 · 30 hammers · 1 move · no tech or building · this game's, not FFH2's · every civilization but the Mercurians and the barbarians · upgrades to the Adept (the Shaman, the Imp)*
@@ -1057,7 +1057,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 
 **What it does.** The Infernal Adept: the same caster with a demon's body (Demon: immune to death, poison and unholy damage, fearless, +10% on hell terrain, but weak to holy damage), an extra point of unholy damage and fire resistance. The Infernals also start with one (with Mobility I) among the units their pact gives them (`ffh/events.rs`).
 
-**Playing it well.** As the Adept: build nodes and level toward Mage. The Infernals spread hell terrain, which their demons fight better on, so Imps are sturdier at home than Adepts.
+**Playing it well.** As the Adept: level toward Mage. The Infernals spread hell terrain, which their demons fight better on, so Imps are sturdier at home than Adepts.
 
 **AI: Valued.** The Infernals have no caster logic of their own (`civs/infernal.rs` handles Manes only), but the rules give every Infernal city a Mage Guild when it is founded or taken (`INFERNAL_CITY_BUILDINGS` in `crates/ffh-core/src/ffh/events.rs`), so the generic caster step of `production::decide` trains Imps there (role Mage, up to (cities + 2) / 4 casters while a unit is affordable). They move as casters (`units::role_of`, `magic::caster_target`) and cast by `magic.rs`; the starting Imp is created with its default `UNITAI_MAGE` and plays the same way. The Infernals are the one civilization outside `civs::unique_casters` whose casters are not blocked by the Mage Guild.
 
@@ -1075,7 +1075,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 
 **What it does.** The barbarian civilizations' Adept, identical in strength and abilities but needing no Mage Guild: any city can train it once Knowledge of the Ether is known.
 
-**Playing it well.** Cheap mana-node builders and future Mages for civilizations whose armies are otherwise all melee: a couple of Shamans that grow into Mages with Fire or Death give a Doviello or Clan army the ranged softening it lacks.
+**Playing it well.** Cheap future Mages for civilizations whose armies are otherwise all melee: a couple of Shamans that grow into Mages with Fire or Death give a Doviello or Clan army the ranged softening it lacks.
 
 **AI: Directed.** The Doviello and the Clan of Embers keep casters (`civs::unique_casters`): their most productive unthreatened city trains Shamans as casters up to (cities + 2) / 2 while a unit is affordable (no guild to build first). They move and cast as casters (`magic::caster_target`, `magic.rs`), take spheres by the spells they open, and are upgraded to Mages at level 4 when Sorcery and gold allow (`units::upkeep`). Docs/AI.md measured Shamans in 20% -> 80% (Doviello) and 10% -> 70% (Clan) of games once this was in.
 
@@ -1642,7 +1642,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 
 **What it does.** A rebellious apprentice who joins through the Circle of Gaelan event chain (a city with a Mage Guild): a mage-level caster with Chaos I (Dance of Blades: +1 first strike for his stack's units until our next turn), the Hero's free experience and the casters' passive experience (to 50), and an upgrade to the Archmage at level 6.
 
-**Playing it well.** Take him when the event offers him: a free Mage that grows into an Archmage. Build nodes with him and keep him in a stack.
+**Playing it well.** Take him when the event offers him: a free Mage that grows into an Archmage. Keep him in a stack.
 
 **AI: Not an AI choice.** The event hands him over when the AI picks that answer (`events::choose` values a free unit of cost -1 like a great person, 600). His default `UNITAI_RESERVE` makes him an army unit (`units::role_of`), not a caster: he merges into stacks and may attack with his 6 strength. His spheres are chosen by the spells they open (`magic::promotion_value`) and he casts by `magic.rs` (Dance of Blades as a short blessing, by the defense it adds through the enemies' turn), and `units::upkeep` makes him an Archmage at level 6 when gold allows.
 
@@ -2755,11 +2755,11 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 **AI: Not an AI choice.** Like every barbarian sea unit it is Naval for `units::role_of` and holds (`units::hold`): it never moves or attacks. The AI has no naval combat to hunt it.
 
 ### Lich (`UNIT_LICH`)
-*Arcane, tier 4 · not trainable, national limit 4 · 5/5, 1 move, +2 death, work rate 400 (builds mana nodes) · Undead · made by Lichdom*
+*Arcane, tier 4 · not trainable, national limit 4 · 5/5, 1 move, +2 death · Undead · made by Lichdom*
 
 **What it does.** A caster that has become undead. Lichdom (a Death III spell; not for Flesh Golems, puppets or world units, at most four Liches) turns its caster into a Lich, keeping its promotions and experience and adding Undead (immune to death and poison, resistant to unholy, vulnerable to holy). Mokka's Cauldron turns a tier-4 adept who dies in its owner's city into a demon Lich; lair exploration can call a barbarian one. A Lich can build mana nodes.
 
-**Playing it well.** Make your Death III archmage a Lich once it is valuable enough to protect: the extra strength and death damage make it a combat caster, and undead immunity shrugs off Death and poison spells. Use its work rate to turn raw mana into nodes in the field.
+**Playing it well.** Make your Death III archmage a Lich once it is valuable enough to protect: the extra strength and death damage make it a combat caster, and undead immunity shrugs off Death and poison spells.
 
 **AI: Valued.** The AI casts Lichdom when `magic::turn_value` finds it worth casting (the Undead promotion on the caster, and the Lich's strength over the caster's type through `casting::ffh_misc_value`). The Lich keeps the caster's `UNITAI_MAGE` and goes on as a caster (`magic::caster_target`). It never builds mana nodes (no AI does; the Tower goal that did is never the AI's, `victory::plan_ours`). Death III casters are rare, because the AI trains few casters (`production::decide` caster step).
 
@@ -2827,7 +2827,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 **AI: Unused.** No AI builds a Planar Gate (see Chaos Marauder).
 
 ### Mobius Witch (`UNIT_MOBIUS_WITCH`)
-*Arcane, tier 3 · not trainable · 4/4, 1 move, work rate 300 (builds mana nodes) · Channeling I-II, level 4 with random sphere I promotions · from a Sheaim Planar Gate in a city with a Mage Guild · upgrades to Archmage*
+*Arcane, tier 3 · not trainable · 4/4, 1 move · Channeling I-II, level 4 with random sphere I promotions · from a Sheaim Planar Gate in a city with a Mage Guild · upgrades to Archmage*
 
 **What it does.** The Planar Gate's caster (see Chaos Marauder), called in a city with a Mage Guild: it arrives at level 4 with 14 experience, and each of the sixteen sphere I promotions with a 1-in-10 chance (`ffh/events.rs`, `ev_planar_gate`). It can build mana nodes and upgrades to the Archmage.
 

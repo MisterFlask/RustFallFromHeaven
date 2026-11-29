@@ -3,7 +3,7 @@
 //! mage keeps its Fireball or Maelstrom, battle spells, for the battle), an adept that knows
 //! Enchanted Blade and Haste blesses its stack rather than hasting it at the end of a quiet turn,
 //! a fresh summon attacks only a fight it has a chance in unless it is about to expire and covers
-//! no one, Donal recruits once in a big city, a caster connects our fixed mana resource and
+//! no one, Donal recruits once in a big city, a sphere's technology is valued by our deposits and
 //! Govannon teaches his spheres; a Fireball missile does nothing to a Fire Elemental, and the
 //! barrage softens the stack at our gates before our units move, the force estimate counts a
 //! Mage's damage spells, and a besieged city gets its Wall of Stone.
@@ -301,47 +301,53 @@ fn a_summon_on_its_last_turn_spends_itself_unless_it_is_cover() {
     assert!(fought, "the Puppet spends itself on the Champion");
 }
 
-/// A caster connects the fixed mana sphere in our city's radius.
+/// A sphere's technology is worth what our deposits of its spheres would give once they count: an
+/// owned deposit (outside every city's radius too) makes it worth something, until its mana
+/// counts (the technology known, or a node on it); a technology of spheres we own none of is worth
+/// nothing for mana.
 #[test]
-fn a_caster_builds_the_matching_node_on_typed_mana() {
-    let d = ffh_data::global();
-    let mut g = one_landmass_game(17);
-    let us = PlayerId(0);
-    g.player_found(us, 5, 5);
-    let team = g.players[us].team;
-    for name in ["TECH_MYSTICISM", "TECH_KNOWLEDGE_OF_THE_ETHER", "TECH_DIVINATION"] {
-        let t = d.t::<TechType>(name);
-        g.team_set_has_tech(team, t, true, Some(us), false, false);
-    }
-    let raw = g.map.plot_xy(6, 6).unwrap();
-    g.plot_set_bonus_type(raw, Some(d.t::<BonusType>("BONUS_MANA_LIFE")));
-    assert_eq!(g.map.plots[raw].owner, Some(us));
-    let jobs = ffh_ai::mana::jobs(&g, us);
-    assert_eq!(jobs.len(), 1, "one typed resource");
-    assert_eq!(jobs[0].0, raw);
-    assert_eq!(jobs[0].1, d.t::<BuildType>("BUILD_MANA_LIFE"));
-    assert!(jobs[0].2 > 0, "worth something");
-    let adept = g.player_init_unit(us, d.t::<UnitType>("UNIT_ADEPT"), 5, 5, Some(UnitAIType::UNITAI_MANA_UPGRADE), None);
-    let grp = g.units[adept].group.unwrap();
-    let mut v = View::new(&g, us);
-    assert!(ffh_ai::mana::build_node(&mut g, &mut v, grp, adept), "the adept goes to build it");
-    let build = g.groups[grp].mission_queue.iter().find(|m| m.mission_type == MissionType::MISSION_BUILD).map(|m| m.data1);
-    assert_eq!(build, Some(jobs[0].1.i()), "the node's build is queued");
-}
-
-#[test]
-fn node_technology_is_valued_for_the_resources_we_own() {
+fn sphere_technology_is_valued_for_the_deposits_we_own() {
     let mut g = one_landmass_game(17);
     let d = g.d;
     let us = PlayerId(0);
     g.player_found(us, 5, 5);
+    let team = g.players[us].team;
     let q = g.map.plot_xy(6, 6).unwrap();
     let elementalism = d.t::<TechType>("TECH_ELEMENTALISM");
     let divination = d.t::<TechType>("TECH_DIVINATION");
-    g.plot_set_bonus_type(q, Some(d.t::<BonusType>("BONUS_MANA_EARTH")));
+    let earth = d.t::<BonusType>("BONUS_MANA_EARTH");
+    let life = d.t::<BonusType>("BONUS_MANA_LIFE");
+    assert_eq!(d.bonuses[earth].tech_free, Some(elementalism));
+    assert_eq!(d.bonuses[life].tech_free, Some(divination));
+    assert_eq!(ffh_ai::mana::tech_value(&g, us, elementalism), 0, "no deposit");
+    g.plot_set_bonus_type(q, Some(earth));
+    assert_eq!(g.map.plots[q].owner, Some(us));
+    assert!(g.plot_land_mana(q).is_none(), "it waits for Elementalism");
+    assert_eq!(ffh_ai::mana::waiting_deposits(&g, us), vec![(q, earth)]);
+    let one = ffh_ai::mana::tech_value(&g, us, elementalism);
+    assert!(one > 0);
+    assert_eq!(ffh_ai::mana::tech_value(&g, us, divination), 0, "none of its spheres");
+    // A second Earth deposit, on a plot of ours outside the city's radius: worth no less.
+    let far = g.map.plot_xy(9, 5).unwrap();
+    g.plot_set_owner(far, Some(us), true, true);
+    g.plot_set_bonus_type(far, Some(earth));
+    assert_eq!(g.map.plots[far].owner, Some(us));
+    assert!(ffh_ai::mana::tech_value(&g, us, elementalism) >= one);
+    g.plot_set_bonus_type(far, None);
+    // The mana counts: the technology is worth nothing more for it.
+    let node = ffh_core::mana::mana_nodes(d).into_iter().find(|&(b, _)| b == earth).unwrap().1;
+    g.plot_set_improvement_type(q, Some(node));
+    assert_eq!(g.plot_land_mana(q), Some(earth), "a node counts without the technology");
+    assert_eq!(ffh_ai::mana::tech_value(&g, us, elementalism), 0);
+    g.plot_set_improvement_type(q, None);
     assert!(ffh_ai::mana::tech_value(&g, us, elementalism) > 0);
-    assert_eq!(ffh_ai::mana::tech_value(&g, us, divination), 0);
-    g.plot_set_bonus_type(q, Some(d.t::<BonusType>("BONUS_MANA_LIFE")));
+    g.team_set_has_tech(team, d.t::<TechType>("TECH_KNOWLEDGE_OF_THE_ETHER"), true, Some(us), false, false);
+    g.team_set_has_tech(team, elementalism, true, Some(us), false, false);
+    assert_eq!(g.plot_land_mana(q), Some(earth));
+    assert!(g.player_has_bonus(us, earth));
+    assert!(ffh_ai::mana::waiting_deposits(&g, us).is_empty());
+    // The Life deposit waits for Divination, and only it.
+    g.plot_set_bonus_type(q, Some(life));
     assert_eq!(ffh_ai::mana::tech_value(&g, us, elementalism), 0);
     assert!(ffh_ai::mana::tech_value(&g, us, divination) > 0);
 }

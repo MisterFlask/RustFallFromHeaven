@@ -317,11 +317,12 @@ pub fn convert_reinforced(g: &mut Game, u: UnitId, from: UnitId) {
 // ---------------------------------------------------------------------------------------------
 // Amurites: Wellspring. Placed by the player, no unit casting it (`place_on_charge`,
 // [`Game::player_place`]): a land plot of the player with no resource, city or improvement, not a
-// peak, gains a typed mana resource and its matching node (`mana::mana_nodes`).
+// peak, gains a typed mana resource and its matching node (`mana::mana_nodes`). The node makes
+// the mana count whatever the sphere's technology (`Game::plot_land_mana`); no unit builds one.
 // The target is a choice: the plot and the mana,
 // `wellspring_choice`.
 
-/// The typed mana resources and their nodes, in the data's build order.
+/// The typed mana resources and their nodes, in the improvements' data order.
 pub fn wellspring_manas(d: &GameData) -> Vec<(BonusType, ImprovementType)> {
     crate::mana::mana_nodes(d)
 }

@@ -918,6 +918,11 @@ impl Game {
             if info.improvement_bonus[bonus].bonus_makes_valid {
                 return None;
             }
+            // This game's (`crate::mana`): a plot with mana takes no improvement but the
+            // mana's own (a node, which no unit builds).
+            if crate::mana::is_mana(d, bonus) {
+                return Some(ImprovementRefusal::Mana(bonus));
+            }
         }
 
         if info.no_fresh_water && self.plot_is_fresh_water(p) {

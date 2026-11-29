@@ -463,7 +463,7 @@ mod tests {
         assert_eq!(join_main_army(&g, p0, g.units[army[0]].group.unwrap()), None, "the army itself");
         // An explorer and a lone adept are one-unit armies (2026-11-29): not sent to it.
         let scout = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_SCOUT"), 3, 5, Some(UnitAIType::UNITAI_EXPLORE), None);
-        let adept = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_ADEPT"), 6, 5, Some(UnitAIType::UNITAI_MANA_UPGRADE), None);
+        let adept = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_ADEPT"), 6, 5, Some(UnitAIType::UNITAI_MAGE), None);
         g.player_army_sync(p0);
         assert!(g.units[adept].army.is_some(), "the lone adept is a one-unit army");
         assert_eq!(join_main_army(&g, p0, g.units[scout].group.unwrap()), None);

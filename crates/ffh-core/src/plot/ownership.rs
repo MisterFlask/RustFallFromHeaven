@@ -1026,17 +1026,25 @@ impl Game {
 
     /// C++ `CvPlot::updatePlotGroupBonus`: adds/removes this plot's bonuses (city free bonuses,
     /// capital imports/exports, the plot bonus) to/from the owner's plot group.
+    ///
+    /// This game's (`crate::mana`): the plot's land mana goes to the owner's tally instead, plot
+    /// group or not, and the capital's plot carries the tally into its plot group.
     pub fn plot_update_plot_group_bonus(&mut self, p: PlotIdx, add: bool) {
         let Some(owner) = self.map.plots[p].owner else {
             return;
         };
+        let sign = if add { 1 } else { -1 };
+
+        if let Some(bonus) = self.plot_land_mana(p) {
+            self.player_change_land_mana(owner, bonus, sign);
+        }
+
         let Some(plot_group) = self.plot_get_plot_group(p, owner) else {
             return;
         };
 
         let d = self.d;
         let team = self.players[owner].team;
-        let sign = if add { 1 } else { -1 };
 
         if let Some(city) = live_city(self, self.map.plots[p].plot_city) {
             for b in d.bonuses.keys() {
@@ -1052,12 +1060,17 @@ impl Game {
                     self.plot_group_change_num_bonuses(plot_group, b, export_change);
                     let import_change = self.players[owner].bonus_import[b] * sign;
                     self.plot_group_change_num_bonuses(plot_group, b, import_change);
+                    let land_mana_change = self.players[owner].land_mana[b] * sign;
+                    self.plot_group_change_num_bonuses(plot_group, b, land_mana_change);
                 }
+                // From here `player_change_land_mana` keeps this plot group in step, or not.
+                self.players[owner].land_mana_attached = add;
             }
         }
 
         if let Some(bonus) = self.plot_get_non_obsolete_bonus_type(p, team) {
-            if self.team_is_has_tech(team, d.bonuses[bonus].tech_city_trade) {
+            // A resource with `tech_free` (the mana spheres) counts through the tally only.
+            if d.bonuses[bonus].tech_free.is_none() && self.team_is_has_tech(team, d.bonuses[bonus].tech_city_trade) {
                 if self.plot_is_city(p, true, Some(team))
                     || self.map.plots[p].improvement_type.map_or(false, |i| d.improvements[i].improvement_bonus[bonus].bonus_trade)
                 {
@@ -1877,9 +1890,11 @@ mod tests {
         let theology = d.t::<TechType>("TECH_THEOLOGY");
         let other = d.t::<TechType>("TECH_ASTRONOMY");
         assert_eq!(d.improvements[mirror].tech_research_bonus, Some(theology));
-        // (`game` leaves the players' per-improvement counts unsized and the plots without terrain.)
+        // (`game` leaves the players' per-improvement counts and land mana unsized and the plots
+        // without terrain. The Mirror puts Sun mana on its plot, which counts for the owner.)
         for p in [P0, P1] {
             g.players[p].improvement_count = IdxVec::from_elem(0, d.improvements.len());
+            g.players[p].land_mana = IdxVec::from_elem(0, d.bonuses.len());
         }
         let desert = d.t::<TerrainType>("TERRAIN_DESERT");
         for q in g.map.plot_ids() {

@@ -39,7 +39,8 @@ fn ai_choose_free_tech(g: &mut Game, p: PlayerId) {
 }
 
 /// `CvTeam::setHasTech`: `updatePlotGroupBonus(bAdd)` for every plot of team `t` whose bonus
-/// is revealed, traded or obsoleted by `tech` (run before and after the tech flag changes).
+/// is revealed, traded, obsoleted or made to count unimproved (`tech_free`: the mana spheres)
+/// by `tech` (run before and after the tech flag changes).
 fn update_tech_bonus_plot_groups(g: &mut Game, t: TeamId, tech: TechType, add: bool) {
     let d = g.d;
 
@@ -47,7 +48,7 @@ fn update_tech_bonus_plot_groups(g: &mut Game, t: TeamId, tech: TechType, add: b
         if let Some(bonus) = g.map.plots[p].bonus_type {
             if g.plot_get_team(p) == Some(t) {
                 let info = &d.bonuses[bonus];
-                if (info.tech_reveal == Some(tech)) || (info.tech_city_trade == Some(tech)) || (info.tech_obsolete == Some(tech)) {
+                if (info.tech_reveal == Some(tech)) || (info.tech_city_trade == Some(tech)) || (info.tech_obsolete == Some(tech)) || (info.tech_free == Some(tech)) {
                     g.plot_update_plot_group_bonus(p, add);
                 }
             }

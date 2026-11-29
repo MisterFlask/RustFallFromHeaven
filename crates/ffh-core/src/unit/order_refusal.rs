@@ -40,6 +40,8 @@ pub enum ImprovementRefusal {
     NatureYield(YieldType, i32),
     /// The improvement requires irrigation.
     Irrigation,
+    /// The plot has this mana resource: it takes no improvement (`crate::mana`).
+    Mana(BonusType),
 }
 
 /// Why a build cannot be done on a plot: a check of `plot_can_build` (C++ `CvPlot::canBuild`).

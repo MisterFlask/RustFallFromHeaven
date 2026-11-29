@@ -33,8 +33,10 @@ FFH2.
 governed civics' rule below: it takes its owner's orders under every civic. It is still sold, shown
 in the Freak Show, sent to the arena, or made a Beastman by the Doviello.
 
-**Others.** Mages, Adepts and their like build the mana nodes. Soldiers build nothing: no roads, no
-forts, none of the cards' works.
+**Others.** No unit builds a mana node (the owner, 2026-11-29): a mana resource counts for its
+plot's owner from its sphere's technology, with no improvement (docs/PORTING.md, "Changes from
+FFH2"). A plot with mana takes no worker improvement (the owner, 2026-11-29), only a route
+(default). Soldiers build nothing: no roads, no forts, none of the cards' works.
 
 **Captures**, as in FFH2: a Worker is captured as a Worker, a Slave as a Slave; a Mud Golem and a
 Work Boat have no capture class and are destroyed. A captured Settler becomes a Worker; a captured

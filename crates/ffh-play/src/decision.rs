@@ -181,23 +181,26 @@ pub fn free_tech_options(g: &Game, p: PlayerId) -> Vec<TechType> {
 
 pub fn free_tech(g: &Game, p: PlayerId, techs: &[TechType], advisor: Option<TechType>) -> Decision {
     let d = g.d;
+    let options: Vec<DecisionOption> = techs
+        .iter()
+        .map(|&t| {
+            let mut o = DecisionOption::new(names::name(d, t), names::display(d, t));
+            o.help = free_tech_help(g, p, t);
+            o
+        })
+        .collect();
+    // The keywords the options' help marks (a sphere's Mana), their reminders beside it.
+    let keywords = crate::view::keywords::expand(d, options.iter().flat_map(|o| crate::view::keywords::in_text(d, &o.help)));
     Decision {
         id: 0,
         player: p,
         kind: DecisionKind::FreeTech,
         title: "Free technology".into(),
         text: "Choose a technology to receive for free.".into(),
-        options: techs
-            .iter()
-            .map(|&t| {
-                let mut o = DecisionOption::new(names::name(d, t), names::display(d, t));
-                o.help = free_tech_help(g, p, t);
-                o
-            })
-            .collect(),
+        options,
         advisor: advisor.and_then(|a| techs.iter().position(|&t| t == a)),
         context: DecisionContext::default(),
-        keywords: Vec::new(),
+        keywords,
     }
 }
 

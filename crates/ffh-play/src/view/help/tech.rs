@@ -13,14 +13,24 @@ use crate::names;
 
 /// What tech `t` gives player `p` that it cannot have yet, as the help lists it: the player's own
 /// units and buildings ("Can Train", "Can Construct"), the worker's builds ("Can ..."), the civics
-/// ("Enables") and the religions the first to discover it founds (which the help leaves unnamed
-/// with "pick religion"). The research screens draw them as icons.
+/// ("Enables"), the religions the first to discover it founds (which the help leaves unnamed
+/// with "pick religion") and the mana spheres that count from it (`BonusInfo::tech_free`: "Mana
+/// that counts"). The research screens draw them as icons.
 pub struct Unlocks {
     pub units: Vec<UnitType>,
     pub buildings: Vec<BuildingType>,
     pub builds: Vec<BuildType>,
     pub civics: Vec<CivicType>,
     pub religions: Vec<ReligionType>,
+    pub mana: Vec<BonusType>,
+}
+
+/// The mana spheres that count for the owner of their plot from tech `t` (`tech_free`; docs/PORTING.md,
+/// "Mana needs no node"), by name.
+pub fn mana_of(d: &GameData, t: TechType) -> Vec<BonusType> {
+    let mut out: Vec<BonusType> = d.bonuses.keys().filter(|&b| d.bonuses[b].tech_free == Some(t)).collect();
+    out.sort_by_key(|&b| names::display(d, b).into_owned());
+    out
 }
 
 /// The player's unit of a class (C++ `getCivilizationUnits` of the active civ).
@@ -84,7 +94,7 @@ pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
     } else {
         Vec::new()
     };
-    Unlocks { units, buildings, builds, civics, religions }
+    Unlocks { units, buildings, builds, civics, religions, mana: mana_of(d, t) }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -133,6 +143,17 @@ fn card_lines(d: &GameData, t: TechType, b: &mut String, known: Option<&dyn Fn(T
     }
 }
 
+/// The line of the mana spheres `mana` that count from a tech: "Mana that counts: Air Mana, ..."
+/// (the Mana keyword marked); nothing for none.
+fn mana_line(d: &GameData, mana: &[BonusType], b: &mut String) {
+    if mana.is_empty() {
+        return;
+    }
+    let names: Vec<String> = mana.iter().map(|&m| color("COLOR_HIGHLIGHT_TEXT", &names::display(d, m))).collect();
+    b.push_str(NEWLINE);
+    b.push_str(&format!("[ICON_BULLET][KW=KEYWORD_MANA]Mana[\\KW] that counts: {}", names.join(", ")));
+}
+
 /// What card `t` unlocks, by the content that names it as its tech (units, buildings, builds,
 /// civics, projects, processes, promotions, spells), whoever plays it.
 fn card_unlocks(d: &GameData, t: TechType, b: &mut String) {
@@ -159,6 +180,7 @@ fn card_unlocks(d: &GameData, t: TechType, b: &mut String) {
         b.push_str(NEWLINE);
         b.push_str(&txt(d, "TXT_KEY_MISC_CAN_BUILD_IMPROVEMENT", &[Arg::S(&names::display(d, build))]));
     }
+    mana_line(d, &mana_of(d, t), b);
     let mut list = |what: &str, items: Vec<String>| {
         for (i, item) in items.iter().enumerate() {
             if i == 0 {
@@ -399,6 +421,8 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         list_help(&mut b, &txt(d, "TXT_KEY_MISC_REVEALS", &[]), &color("COLOR_HIGHLIGHT_TEXT", &names::display(d, bonus)), ", ", first);
         first = false;
     }
+    // This game's (docs/PORTING.md, "Mana needs no node"): the mana spheres that count from it.
+    mana_line(d, &un.mana, &mut b);
     let ours = |c: Option<CivilizationType>| c.is_none() || c == g.player_get_civilization_type(p);
     let mut first = true;
     for &civic in &un.civics {

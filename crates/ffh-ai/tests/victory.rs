@@ -172,11 +172,14 @@ fn usable(g: &Game, p: PlayerId, q: PlotIdx) -> bool {
     plot.owner == Some(p) && plot.bonus_type.is_none() && plot.improvement_type.is_none() && !g.plot_is_water(q) && plot.plot_type != PlotType::PLOT_PEAK
 }
 
+/// The towers' mana comes from deposits of ours: one of each sphere they lack, counting once we
+/// know its sphere's technology (whose research the estimate then includes), or at once with a
+/// node on it. No deposit of a lacking sphere: the towers are out of reach.
 #[test]
-fn mana_nodes_are_planned_for_towers_without_mana() {
+fn tower_mana_comes_from_our_deposits() {
     let mut g = founded(11, 80);
-    // The civ with the most land plots of its own to put typed mana on. A plot's forest or jungle is
-    // cleared for the node, as a worker would.
+    // The civ with the most land plots of its own to put typed mana on (a forest or jungle on one
+    // is cleared).
     let free = |g: &Game, p: PlayerId| {
         let mut n = 0;
         for &c in &g.players[p].cities {
@@ -192,21 +195,25 @@ fn mana_nodes_are_planned_for_towers_without_mana() {
     let p = g.civ_player_ids().filter(|&p| g.players[p].alive && !g.player_is_barbarian(p)).max_by_key(|&p| (free(&g, p), std::cmp::Reverse(p))).unwrap();
     late(&mut g, 400);
     let d = g.d;
-    // The techs for all five towers, no tower built, no mana of any kind.
+    let team = g.players[p].team;
+    // The techs for all five towers but Elementalism (a sphere technology), no tower built, no
+    // mana of any kind.
+    let elementalism = d.t::<TechType>("TECH_ELEMENTALISM");
     let mut techs: Vec<TechType> = LESSER.iter().map(|&bc| d.buildings[tower_building(&g, p, bc)].prereq_and_tech.unwrap()).collect();
     techs.push(d.t::<TechType>("TECH_STRENGTH_OF_WILL"));
     give_techs(&mut g, p, &techs);
+    g.team_set_has_tech(team, elementalism, false, Some(p), false, false);
     let st = victory::tower_state(&g, p).unwrap();
-    let lacking = st.mana.len();
-    assert!(lacking > 0, "a tower lacks its mana");
+    let lacking = st.mana.clone();
+    assert!(!lacking.is_empty(), "a tower lacks its mana");
+    assert!(st.deposits.is_empty());
     assert!(victory::tower_eta(&g, p).is_none(), "missing mana spheres: the towers are out of reach");
-    assert!(victory::mana_jobs(&g, p).is_empty());
-    // Give it one actual resource of each missing sphere. Extra copies of one sphere do
-    // not stand in for another: there is no conversion.
-    let mut placed = 0;
+    // One deposit of each lacking sphere on our land. Extra copies of one sphere do not stand in
+    // for another: there is no conversion.
+    let mut placed: Vec<(PlotIdx, BonusType)> = Vec::new();
     for c in g.players[p].cities.clone() {
         for i in 1..ffh_core::defs::NUM_CITY_PLOTS {
-            if placed >= lacking {
+            if placed.len() >= lacking.len() {
                 break;
             }
             let Some(q) = g.city_index_plot(c, i) else { continue };
@@ -214,27 +221,31 @@ fn mana_nodes_are_planned_for_towers_without_mana() {
                 continue;
             }
             g.plot_set_feature_type(q, None);
-            g.plot_set_bonus_type(q, Some(st.mana[placed]));
-            placed += 1;
+            let b = lacking[placed.len()];
+            g.plot_set_bonus_type(q, Some(b));
+            placed.push((q, b));
         }
     }
-    assert!(placed >= lacking, "{placed} free plots for {lacking} manas");
+    assert_eq!(placed.len(), lacking.len(), "free plots for {} manas", lacking.len());
+    // The spheres whose technology we know count at once; the four of Elementalism wait for it.
     let st = victory::tower_state(&g, p).unwrap();
-    assert!(st.unconnected_nodes.len() >= lacking);
-    assert!(victory::tower_eta(&g, p).is_some(), "all required resources are present");
-    let jobs = victory::mana_jobs(&g, p);
-    assert_eq!(jobs.len(), lacking);
-    for (mana, (q, b)) in st.mana.iter().zip(&jobs) {
-        let improvement = d.builds[*b].improvement.unwrap();
-        assert!(d.improvements[improvement].improvement_bonus[*mana].bonus_trade);
-        assert_eq!(d.improvements[improvement].bonus_convert, None);
-        assert_eq!(g.map.plots[*q].bonus_type, Some(*mana));
-        assert!(g.player_can_build(p, *q, *b, false));
-    }
-    let (q, _) = jobs[0];
-    g.plot_set_bonus_type(q, Some(st.mana[1]));
+    let waiting: Vec<BonusType> = lacking.iter().copied().filter(|&b| d.bonuses[b].tech_free == Some(elementalism)).collect();
+    assert_eq!(waiting.len(), 4, "Air, Earth, Fire and Water");
+    assert_eq!(st.mana, waiting);
+    assert!(waiting.iter().all(|&b| st.deposits.iter().any(|&(_, o)| o == b)));
+    assert!(st.techs.contains(&elementalism), "the estimate researches Elementalism: {:?}", st.techs);
+    assert!(victory::tower_eta(&g, p).is_some(), "all required deposits are ours");
+    // A node on a waiting deposit counts at once.
+    let &(q, b) = placed.iter().find(|&&(_, b)| b == waiting[0]).unwrap();
+    let node = ffh_core::mana::mana_nodes(d).into_iter().find(|&(o, _)| o == b).unwrap().1;
+    g.plot_set_improvement_type(q, Some(node));
+    let st = victory::tower_state(&g, p).unwrap();
+    assert!(!st.mana.contains(&b), "the node's mana counts");
+    assert_eq!(st.mana.len(), 3);
+    g.plot_set_improvement_type(q, None);
+    // The deposit of a waiting sphere becomes another sphere's: out of reach again.
+    g.plot_set_bonus_type(q, Some(waiting[1]));
     assert!(victory::tower_eta(&g, p).is_none(), "a duplicate sphere cannot replace the missing one");
-    assert!(victory::mana_jobs(&g, p).is_empty());
 }
 
 #[test]

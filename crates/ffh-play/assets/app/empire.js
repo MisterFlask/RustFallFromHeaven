@@ -11,6 +11,7 @@ import { run } from "./commands.js";
 import { render as markup } from "./markup.js";
 import { isoSkin, isoIcon, unlockIcon } from "./isoui.js";
 import { infoTip } from "./infotips.js";
+import { remindersNode } from "./keywords.js";
 
 /** A multiplier in percent (200) as the screens write it: "x2", "x2.7", "x1.35". */
 export function times(pct) {
@@ -58,13 +59,16 @@ export function techTip(x, hint) {
       : null,
     e?.strategy ? h("div.tip-strategy", markup(e.strategy)) : null,
     hint ? h("div.tip-hint", hint) : null,
+    // The reminders of the keywords its help marks (a sphere's Mana): side boxes (tips.js).
+    remindersNode(x.reminders),
   ];
 }
 
 /** The `techs` query's `unlocks` kinds, in the order a tech's card shows them, with their tables. */
-const UNLOCKS = [["units", "UnitType"], ["builds", "BuildType"], ["buildings", "BuildingType"], ["religions", "ReligionType"], ["civics", "CivicType"]];
+const UNLOCKS = [["units", "UnitType"], ["builds", "BuildType"], ["buildings", "BuildingType"], ["religions", "ReligionType"], ["civics", "CivicType"], ["mana", "BonusType"]];
 
-/** What entry `x` of the `techs` query unlocks (its units, builds, buildings, religions, civics),
+/** What entry `x` of the `techs` query unlocks (its units, builds, buildings, religions, civics,
+ *  the mana that counts from it),
  *  for a tech's card: in the isometric interface a row of their icons, each with its own tooltip,
  *  the first `max` and a count of the rest; else their names on a line. Null when it unlocks none of
  *  them. */

@@ -723,12 +723,12 @@ fn build(d: &GameData, u: UnitType) -> Built {
     } else if !my_builds.is_empty() {
         let at = b.len();
         list(&mut b, &format!("{} ", start("TXT_KEY_UNIT_CAN")), &my_builds, ", ");
-        // The card's form: "Can build: Air Node, Body Node" (each without its "Build").
+        // The card's form: "Can build: Fishing Boats, ..." (each without its "Build").
         let short: Vec<&str> = my_builds.iter().map(|x| ["Build an ", "Build a ", "Build "].iter().find_map(|p| x.strip_prefix(p)).unwrap_or(x)).collect();
         builds_line = card_line(b[at..].trim_start_matches(NEWLINE)).map(|l| (l, format!("Can build: {}", short.join(", "))));
     }
-    // This game's (docs/WORKS.md): a worker's work rate, what it adds to a build a turn (not the
-    // casters', whose builds are the mana nodes).
+    // This game's (docs/WORKS.md): a worker's work rate, what it adds to a build a turn (a worker
+    // or a unit that builds routes).
     if *work_rate > 0 && (*worker || builds.iter_enumerated().any(|(x, &on)| on && d.builds[x].route.is_some())) {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]Work rate: {work_rate} a turn"));
@@ -1214,10 +1214,11 @@ mod tests {
         // A Slave builds as a Worker does (docs/EMPIRE.md, section 5).
         let w = help("UNIT_SLAVE");
         assert!(w.starts_with("2[ICON_MOVES]"), "{w}");
-        has(&w, &["Build a [LINK=IMPROVEMENT_FARM]Farm[\\LINK]", "[ICON_BULLET]Unit doesn't provide military happiness"]);
+        // (With no mana node among the builds, a worker's builds are most of them: one line.)
+        has(&w, &["[ICON_BULLET]Can Improve Tiles", "[ICON_BULLET]Unit doesn't provide military happiness"]);
         let worker = help("UNIT_WORKER");
-        assert!(worker.contains("Build a [LINK=IMPROVEMENT_FARM]Farm[\\LINK]"), "{worker}");
-        // Their work rates (docs/WORKS.md); a mage's mana nodes say none.
+        assert!(worker.contains("[ICON_BULLET]Can Improve Tiles"), "{worker}");
+        // Their work rates (docs/WORKS.md).
         for (u, rate) in [("UNIT_WORKER", 100), ("UNIT_MUD_GOLEM", 150), ("UNIT_WORKBOAT", 100), ("UNIT_SLAVE", 50), ("UNIT_PIONEER", 300)] {
             let t = help(u);
             assert!(t.contains(&format!("[ICON_BULLET]Work rate: {rate} a turn")), "{u}: {t}");
@@ -1381,8 +1382,12 @@ mod tests {
         let catapult = card(d, d.t::<UnitType>("UNIT_CATAPULT"));
         assert!(section_of(&catapult, Section::Battle).iter().any(|l| l == "+100% damage to large units"), "{:?}", catapult.sections);
         assert!(!section_of(&catapult, Section::Battle).iter().any(|l| l.contains("Collateral damage splashes")), "{:?}", catapult.sections);
+        // No unit builds a mana node: a caster has no builds line.
         let mage = card(d, d.t::<UnitType>("UNIT_MAGE"));
-        assert!(section_of(&mage, Section::Traits).iter().any(|l| l.starts_with("Can build: Air Node, Body Node")), "{:?}", mage.sections);
+        assert!(!mage.sections.iter().any(|(_, ls)| ls.iter().any(|l| l.starts_with("Can build"))), "{:?}", mage.sections);
+        let boat = card(d, d.t::<UnitType>("UNIT_WORKBOAT"));
+        let builds: Vec<&String> = boat.sections.iter().flat_map(|(_, ls)| ls.iter()).filter(|l| l.starts_with("Can build: ")).collect();
+        assert!(builds.len() == 1 && builds[0].contains("Fishing Boats") && builds[0].contains("Whaling Boats") && !builds[0].contains("Build "), "{:?}", boat.sections);
         // Each ability once, though a spell may be listed both by unit and by class.
         for u in d.units.keys() {
             let a = card(d, u).abilities;

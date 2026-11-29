@@ -213,17 +213,15 @@ a strike and at the end of the turn when undead enemies are next to the caster. 
 undead out for it. `spell_worth` 30.
 
 ### Dispel Magic (`SPELL_DISPEL_MAGIC`)
-*Sphere spell, Metamagic II · range 2 · strips enemy blessings and our curses · also returns a mana node to raw mana · mages with Metamagic II*
+*Sphere spell, Metamagic II · range 2 · strips enemy blessings and our curses · mages with Metamagic II*
 
 **What it does.** Within two tiles, enemy units lose their dispellable promotions with a positive
 weight (Haste, Enchanted Blade, Stoneskin, Bless, Courage...) and every other unit loses its
-dispellable curses (Charmed, Withered...). Python (`spellDispelMagic`): if the caster stands on a
-mana resource whose improvement is not permanent, the node is removed and the resource becomes raw
-mana. It can be cast when either effect has a target.
+dispellable curses (Charmed, Withered...). It can be cast when either effect has a target. (It does nothing to mana: docs/PORTING.md,
+"Fixed mana resources" and "Mana needs no node".)
 
 **Playing it well.** Cast it before a big fight to strip an enemy stack's buffs (Enchanted Blade,
-Stoneskin, Shield of Faith) and cure your own units of Charm and Wither; it is also the way to take
-a rival's mana node from him: stand on it, dispel it, then build your own node there.
+Stoneskin, Shield of Faith) and cure your own units of Charm and Wither.
 
 **AI: Partial.** `magic::understood` (`bDispel`), Soften phase: an enemy's dispelled blessing is
 worth its strength share of the unit's health (plus 5), a curse lifted from ours its share as

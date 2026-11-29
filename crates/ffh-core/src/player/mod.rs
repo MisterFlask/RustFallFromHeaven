@@ -262,6 +262,13 @@ pub struct Player {
     // ---------------------------------------------------------------- per-type arrays
     pub bonus_export: IdxVec<BonusType, i32>,
     pub bonus_import: IdxVec<BonusType, i32>,
+    /// This game's (`crate::mana`): per mana resource, the plots of this player whose mana
+    /// counts with no improvement and no route ([`Game::plot_land_mana`]). Changed only through
+    /// [`Game::player_change_land_mana`].
+    pub land_mana: IdxVec<BonusType, i32>,
+    /// Whether [`Player::land_mana`] is in the capital's plot group now: set by the capital
+    /// plot's `plot_update_plot_group_bonus`, as it adds or removes the tally.
+    pub land_mana_attached: bool,
     pub improvement_count: IdxVec<ImprovementType, i32>,
     pub free_building_count: IdxVec<BuildingType, i32>,
     pub extra_building_happiness: IdxVec<BuildingType, i32>,
@@ -600,6 +607,8 @@ impl Player {
 
             bonus_export: IdxVec::from_elem(0, d.bonuses.len()),
             bonus_import: IdxVec::from_elem(0, d.bonuses.len()),
+            land_mana: IdxVec::from_elem(0, d.bonuses.len()),
+            land_mana_attached: false,
             improvement_count: IdxVec::from_elem(0, n_impr),
             free_building_count: IdxVec::from_elem(0, n_bldg),
             extra_building_happiness: IdxVec::from_elem(0, n_bldg),

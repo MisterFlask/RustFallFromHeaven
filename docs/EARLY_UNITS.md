@@ -153,7 +153,8 @@ All three: tier 1, 1 move, no tech, no building, no resource, no instance limit.
   (`ENGAGEMENT_BOLT_PERCENT`, 60, a PIERCE from its rows); the Patrians' rule that makes their
   casters level-3 channelers skips it; the Balseraphs' Create Puppet now needs Channeling I
   (`promotion_prereq1`; every trainable arcane unit of FFH2's has it), so it cannot cast that
-  either. No `free_xp` (no experience each turn), no free promotion pick, no mana nodes (`builds`).
+  either. No `free_xp` (no experience each turn), no free promotion pick. (It had no mana node builds either; since 2026-11-29 no unit has
+  them: docs/PORTING.md, "Mana needs no node".)
   What it can take when it levels: Combat I-V, Mobility I (Horseback Riding), Magic Resistance
   (from Combat III) and the four elemental resistances after it, and the race and hero lines its
   unit combat opens to every arcane unit (Cannibalize and Fear for the undead, Stigmata and

@@ -47,23 +47,27 @@ const LEGEND = {
   J: ["TERRAIN_GRASS", "PLOT_HILLS", "FEATURE_JUNGLE"],
 };
 
-/** Each sphere before and after connection, on open ground for comparing its silhouette. */
+/** Each sphere before and after connection, on open ground for comparing its silhouette: the
+ *  deposit, its node, and (but Ice) the deposit whose mana counts with no node (`mana_on`). */
 export function mana(data) {
   const spheres = ["AIR", "BODY", "CHAOS", "DEATH", "EARTH", "ENCHANTMENT", "ENTROPY", "FIRE", "ICE", "LAW", "LIFE", "METAMAGIC", "MIND", "NATURE", "SHADOW", "SPIRIT", "SUN", "WATER"];
-  const bonuses = [], improvements = [];
+  const bonuses = [], improvements = [], manaOn = [];
   spheres.forEach((s, i) => {
     const x = 2 + (i % 6) * 3, y = 2 + Math.floor(i / 6) * 4;
     bonuses.push([x, y, `BONUS_MANA_${s}`], [x + 1, y, `BONUS_MANA_${s}`]);
-    if (s !== "ICE") improvements.push([x + 1, y, `IMPROVEMENT_MANA_${s}`]);
-    else improvements.push([x + 1, y, "IMPROVEMENT_LETUM_FRIGUS"]);
+    if (s !== "ICE") {
+      improvements.push([x + 1, y, `IMPROVEMENT_MANA_${s}`]);
+      bonuses.push([x + 2, y, `BONUS_MANA_${s}`]);
+      manaOn.push([x + 2, y]);
+    } else improvements.push([x + 1, y, "IMPROVEMENT_LETUM_FRIGUS"]);
   });
-  return { map: buildMap(data, Array(14).fill(".".repeat(22)), { bonuses, improvements }), view: buildView(data, {}), focus: [11, 6] };
+  return { map: buildMap(data, Array(14).fill(".".repeat(22)), { bonuses, improvements, mana_on: manaOn }), view: buildView(data, {}), focus: [11, 6] };
 }
 
 /** A `map` reply from rows of legend chars (north first) and overlays:
  *  rivers [[x, y, bits]], routes [[x, y]], improvements [[x, y, "IMPROVEMENT_X"]], bonuses
- *  [[x, y, "BONUS_X"]], owners [[x0, y0, x1, y1, player]], fog [[x, y]] (fogged), hidden
- *  [[x, y]] (unrevealed). */
+ *  [[x, y, "BONUS_X"]], mana_on [[x, y]] (the plot's mana counts), owners [[x0, y0, x1, y1,
+ *  player]], fog [[x, y]] (fogged), hidden [[x, y]] (unrevealed). */
 export function buildMap(data, rows, o = {}) {
   const idx = (kind, type) => (type ? data.tables[kind].findIndex((e) => e.type === type) : -1);
   const h = rows.length;
@@ -89,6 +93,8 @@ export function buildMap(data, rows, o = {}) {
   for (const [x, y] of o.routes ?? []) map.route[y * w + x] = 0;
   for (const [x, y, t] of o.improvements ?? []) map.improvement[y * w + x] = idx("ImprovementType", t);
   for (const [x, y, t] of o.bonuses ?? []) map.bonus[y * w + x] = idx("BonusType", t);
+  map.mana_on = new Array(n).fill(0);
+  for (const [x, y] of o.mana_on ?? []) map.mana_on[y * w + x] = 1;
   for (const [x0, y0, x1, y1, p] of o.owners ?? []) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) map.owner[y * w + x] = p;
   for (const [x, y] of o.fog ?? []) map.vis[y * w + x] = 1;
   for (const [x, y] of o.hidden ?? []) {

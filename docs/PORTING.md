@@ -177,7 +177,7 @@ went wrong", below.)
   25 hammers: 80 HP, attack 25, defence 20; shoots 1 / 2 / 2; +30% damage to melee units; upgrades
   to the Archer), the **Apprentice** (`UNIT_APPRENTICE`, arcane, 30: the Adept's sheet and rows
   without Channeling I, so no sphere and only the magic bolt in a battle, no experience over time,
-  no free promotion pick, no mana nodes; upgrades to the Adept, its experience kept) and the
+  no free promotion pick; upgrades to the Adept, its experience kept) and the
   **Novice** (`UNIT_NOVICE`, disciple, 30: 70 HP, attack 20, defence 10; the Disciples' rows at heal
   45%; no religion and none spread; upgrades to the Disciple of a religion its owner can train). The
   Lightbringer is the Malakim's unit of the Novice's class (`UNITCLASS_LIGHTBRINGER` is gone): the
@@ -355,6 +355,44 @@ went wrong", below.)
   Wellspring keep their existing sphere or creation choice. The AI connects the resources it
   owns and values their technology, rather than choosing a sphere to turn raw mana into.
   Saves using the removed card's data tables are rejected by the existing data fingerprint.
+- **Mana needs no node** (the owner, 2026-11-29: building a node "just feels like busywork";
+  "Don't require the mana node to have stuff built on it, just block off other improvements and
+  have the mana node grant whatever its thing is at the relevant magic tech"; "we can remove the
+  ability to build mana nodes anywhere, ever"). This replaces the "a caster builds only the
+  matching node" part of the entry above. Code: `crates/ffh-core/src/mana.rs`.
+  - A mana sphere's resource on a plot a player owns counts for that player once its team knows
+    the sphere's technology, with no improvement: Elementalism (Air, Earth, Fire, Water),
+    Alteration (Body, Enchantment, Nature), Necromancy (Chaos, Death, Entropy, Shadow), Divination
+    (Law, Life, Mind, Spirit, Sun), Sorcery (Metamagic). These are the technologies the node
+    builds needed; `tech_free` in bonuses.jsonc.
+  - No unit builds a node: the 17 `BUILD_MANA_*` builds are gone, from the data and from the
+    casters' units.
+  - A plot with a mana resource takes no improvement (`ImprovementRefusal::Mana`). A route can
+    still be built on it.
+
+  What the owner's words left open, settled as the build's defaults **(default)**:
+  - No route either. The mana counts anywhere in the owner's borders. Its plot is usually on no
+    trade network, so the mana is tallied per player (`Player::land_mana`) and counted at the
+    capital, as imports are: a city not connected to the capital does not have it, and a player
+    with no capital has none.
+  - A node or a unique site waives the technology. Where an improvement that connects the mana
+    stands on the plot (the node a Wellspring places; the Pyre of the Seraphic, the Broken
+    Sepulcher, the Mirror of Heaven, the Standing Stones, the Tomb of Sucellus), the mana counts
+    whatever the sphere's technology, as it did before, and now with no route. So a Wellspring
+    still gives its mana at once.
+  - Fire and Death still need Knowledge of the Ether in every case (`tech_city_trade`, as in
+    FFH2); Elementalism and Necromancy come after it.
+  - The 17 node improvements stay in the data for the Wellspring and are permanent: a node is
+    not pillaged (there is no build to put it back).
+  - An improvement already on a plot that gains mana (a discovery) stays.
+  - A city on a mana plot has that mana from the sphere's technology, like any plot of its
+    owner (before: at once, as a city has any resource under it).
+  - The five mana flare events (`EVENTTRIGGER_FLARE_*_NODE`) happen at a plot of the player
+    whose mana counts (`plot_can_trigger`), not at a node. Nature's flare can now put New Forest
+    on the mana's own plot, and Fire's can burn it: no node build has cleared it.
+  - Ice (Letum Frigus) is not a sphere with a technology and works as before, through its site.
+
+  Save format 80.
 
 Every way the port's rules differ from FFH2 0.41, so the starting point can be reconstructed.
 Matching FFH2 is not a requirement (CLAUDE.md, "FFH2 is the starting point"): this list records

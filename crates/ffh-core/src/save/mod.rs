@@ -233,7 +233,9 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 77: casus belli (`crate::casus_belli`): `Team::casus_belli`, `Team::war_standing`.
 /// - 78: assaults (docs/ENGAGEMENTS.md): `Unit::assault`; a battle report's `Outcome::press_on`.
 /// - 79: supply lines removed: `Army::unsupplied_turns` gone.
-pub const FORMAT_VERSION: u32 = 79;
+/// - 80: land mana (docs/PORTING.md, "Mana needs no node"): `Player::land_mana`,
+///   `Player::land_mana_attached`.
+pub const FORMAT_VERSION: u32 = 80;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

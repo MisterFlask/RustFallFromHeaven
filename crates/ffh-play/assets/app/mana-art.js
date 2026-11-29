@@ -44,6 +44,16 @@ export const SITE_MANA = {
   IMPROVEMENT_TOMB_OF_SUCELLUS: "LIFE",
 };
 
+/** The improvement a plot is drawn with (`improvement` and `bonus` type names, `manaOn` the map's
+ *  `mana_on` layer): its own; else, on a sphere's deposit that counts for its owner with no
+ *  improvement (docs/PORTING.md, "Mana needs no node"), the sphere's shrine
+ *  (`IMPROVEMENT_MANA_<SPHERE>`); else null. A deposit that does not count stays a deposit. */
+export function drawnImprovement(improvement, bonus, manaOn) {
+  if (improvement) return improvement;
+  const school = manaOn ? manaSchool(bonus) : null;
+  return school ? `IMPROVEMENT_MANA_${school}` : null;
+}
+
 export function improvementContainsMana(improvement, bonus) {
   const school = manaSchool(improvement) ?? SITE_MANA[improvement];
   return !!school && (bonus === "BONUS_MANA" || manaSchool(bonus) === school);
