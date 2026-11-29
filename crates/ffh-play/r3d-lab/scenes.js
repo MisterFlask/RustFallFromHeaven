@@ -517,3 +517,37 @@ export function sites(data) {
   return { map: buildMap(data, rows.map((r) => r.join("")), { improvements, bonuses }),
     view: buildView(data, {}), focus: [7, 4] };
 }
+
+/** The world improvements (the rules' `unique`) beside ordinary sites, for their size and where
+ *  they stand on their plots (hd2d/dress.js WONDER, standingSite): Odio's Prison in a wood on a
+ *  coast, a row on open ground with a stack before one of them and before a bear den, two with a
+ *  resource at their foot, Letum Frigus and a tower on hills, the sea's sites. Framed with
+ *  `renderer=hd2d&ts=150`; the wood at `cx=2.5&cy=5&ts=230`. */
+export function wonders(data) {
+  const rows = [
+    "~~~~~~~~~~~~",
+    "-ffff.....h-",
+    "-ffff.....h-",
+    "-ffff......-",
+    "-..........-",
+    "-..........-",
+    "------------",
+    "~~~~~~~~~~~~",
+  ];
+  const improvements = [
+    [1, 5, "IMPROVEMENT_ODIOS_PRISON"], [3, 5, "IMPROVEMENT_BEAR_DEN"], [4, 6, "IMPROVEMENT_LUMBERMILL"],
+    [6, 5, "IMPROVEMENT_YGGDRASIL"], [8, 5, "IMPROVEMENT_DRAGON_BONES"], [10, 5, "IMPROVEMENT_LETUM_FRIGUS"], [10, 6, "IMPROVEMENT_TOWER"],
+    [1, 2, "IMPROVEMENT_POOL_OF_TEARS"], [3, 2, "IMPROVEMENT_BEAR_DEN"], [5, 2, "IMPROVEMENT_MIRROR_OF_HEAVEN"],
+    [7, 2, "IMPROVEMENT_COTTAGE"], [9, 2, "IMPROVEMENT_MINE"],
+    [3, 0, "IMPROVEMENT_MAELSTROM"], [6, 0, "IMPROVEMENT_AIFON_ISLE"], [9, 0, "IMPROVEMENT_FISHING_BOATS"],
+  ];
+  const bonuses = [[6, 5, "BONUS_FRUIT_OF_YGGDRASIL"], [8, 5, "BONUS_IVORY"], [9, 2, "BONUS_COPPER"]];
+  const units = [
+    { owner: 0, type: "UNIT_SWORDSMAN", x: 1, y: 2 },
+    { owner: 0, type: "UNIT_SWORDSMAN", x: 3, y: 2 },
+    { owner: 0, type: "UNIT_WARRIOR", x: 5, y: 3 },
+    { owner: 0, type: "UNIT_WARRIOR", x: 4, y: 2 },
+  ];
+  return { map: buildMap(data, rows, { improvements, bonuses }),
+    view: buildView(data, { players: [{ civ: "CIVILIZATION_BANNOR" }], units }), focus: [6, 3.6] };
+}

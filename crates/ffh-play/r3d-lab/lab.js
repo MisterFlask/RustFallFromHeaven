@@ -7,6 +7,8 @@
 //   lab.html?scene=rivertown&ts=150             a great town by a river among farms, a unit
 //                                               behind it, a small walled town; their garrisons
 //   lab.html?scene=sites&renderer=hd2d          villages, hilltop sites, peaks and mana landmarks
+//   lab.html?scene=wonders&renderer=hd2d&ts=150  the world improvements beside ordinary sites: in a
+//                                               wood, with stacks, with resources, on hills, at sea
 //   lab.html?scene=fields                       farms, pastures and the like along a river
 //   lab.html?scene=squads&renderer=hd2d&ts=64   stacks as squads of one to six figures, two
 //                                               squads on a plot, a large unit, garrisons
@@ -45,7 +47,7 @@ import { S, setData, setView, setMap } from "/app/state.js";
 import { Map3D } from "/app/r3d/map3d.js";
 import { MapHd2d } from "/app/r3d/hd2d/index.js";
 import { RITUAL_LOOK_OF } from "/app/r3d/ritual.js";
-import { showcase, reference, riverTown, fields, grid, settlements, fromRows, hd2d, mana, sites, moods, squads } from "./scenes.js";
+import { showcase, reference, riverTown, fields, grid, settlements, fromRows, hd2d, mana, sites, wonders, moods, squads } from "./scenes.js";
 
 const q = new URLSearchParams(location.search);
 
@@ -79,6 +81,8 @@ async function main() {
     scene = moods(data, list("civs"), list("religions") ?? []);
   } else if (q.get("scene") === "sites") {
     scene = sites(data);
+  } else if (q.get("scene") === "wonders") {
+    scene = wonders(data);
   } else if (q.get("scene") === "mana") {
     scene = mana(data);
   } else if (q.get("scene") === "squads") {

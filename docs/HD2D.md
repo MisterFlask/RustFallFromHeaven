@@ -285,7 +285,9 @@ with restrained bloom. The flat renderer keeps the sphere colours and two-letter
   cottages, forts, towers, mines, mills, camps, lairs, ruins, mana nodes, boats) is a card likewise,
   smaller than a city, its painted ground thinned out over its foot by a dither fixed to the art's
   texels (it melts into the 3D land instead of ending in the isometric diamond's edge). Its foot
-  stands on the ground at the plot's front edge on level land, stepped back off a river.
+  stands on the ground at the plot's front edge on level land, stepped back off a river. (That is
+  an isometric sprite's card. Every standing improvement now has the mode's own art, an object
+  with no ground painted round it, which stands inside its plot and is not dithered: §5e.)
   On hills (`hillWorkFoot`, 2026-11-21) the foot goes where the ground under the card's whole
   painted diamond is flattest -- the diamond an upright card shows as ground reaching back from its
   foot, as deep as the card is wide -- on one level (a crown or the shelf, never across a scarp),
@@ -299,7 +301,7 @@ with restrained bloom. The flat renderer keeps the sphere colours and two-letter
   corners is a grid on the land (7 columns, 5 rows, each vertex at `heightAt` there, as the
   terrain's mesh), and above them it stands from the corners' row. The painted ground follows the
   dome; seen from the camera's pitch rather than the art's 30°, it foreshortens as the ground does.
-  The HD-2D sites' own art has no painted ground and stands as before. Checked at 56, 96, 128, 168
+  The HD-2D sites' own art has no painted ground and is not draped. Checked at 56, 96, 128, 168
   and 220 px a plot. Tribal villages are
   five separate smaller hut cards about a clearing; each hut samples its own ground contact.
   Flat works (farms, pastures, plantations, wineries, quarries) stay the 3D renderer's fields.
@@ -670,6 +672,41 @@ prefers these exact type mappings, and unit placement uses the same standing-sit
 lookup. Worker build buttons use the matching art while the HD-2D map is active.
 The coverage test checks all unique landmarks, each new type's actual drawn card,
 PNG dimensions and atlas fit, alongside the existing visibility checks.
+
+**Where a site's card stands, and how large a world improvement is (2026-11-29).** `dress.js`
+`standingSite` gives a plot's standing improvement as its card (art, size, foot); the card and the
+clearing round it come from it, and the spot of a stack before it from the card's size alone
+(`siteArt`: the units are dressed far more often than the map).
+
+* **Inside its plot.** The sites' cards stood with their foot on the plot's front edge, as an
+  isometric sprite does so that its painted ground lies over the plot. The mode's own art has no
+  painted ground: the object stood on the boundary and read as belonging to the plot in front (the
+  owner's report: Odio's Prison "starts in the tile below"). Its foot now stands before the plot's
+  middle by `siteFootZ`: 0.14 plus 0.3 of the card's width, at most 0.42 (a wide object's base is
+  deep, so its foot is nearer the front and the whole of it is on the plot), stepped back off a
+  river and off the water (`siteFoot`). At sea the same, on the water. Hills keep `hillWorkFoot`.
+  An isometric sprite (none is left among the improvements; the fallback) keeps the front edge.
+* **Not dithered.** The foot's dither (the lowest fifth of the card) is for a sprite's painted
+  ground; on these cards it ate the object's base. Only an isometric sprite's card has it now.
+* **World improvements are large.** Every site's art was drawn to one height (114 px, 0.43 of a
+  plot), so Odio's Prison was the size of a bear den. A world improvement (the rules' `unique`, in
+  the page's type tables and the lab's `data.json`) is drawn `WONDER.scale` = 1.5 times that, and no
+  wider than `WONDER.wide` = 1.25 plots (Yggdrasil's art is half again as wide as the others'): the
+  usual one is 0.8 to 0.95 of a plot wide and 0.65 tall, as large as one plot holds. Larger than
+  that it would stand on its neighbours' plots.
+* **The wood opens before it.** On a site's plot no tree or prop stands within the card's width
+  from a little behind its foot (its base) to the plot's front; the wood behind it stays. On the
+  plots round it a tree or prop before the card stands only if it is short enough to leave the
+  card's foot in view (`SITE_VIEW`: its height against its distance before the foot times sin 37
+  degrees, between the play zoom's pitch and the closest zoom's), so the back row of the plot in
+  front goes, the tall trees of its next row, and the rest stay. (Before, a site in a wood showed
+  only its top. At the closest zoom's 32 degrees a world improvement cleared two rows.)
+* **A stack** on a site's plot on level ground stands a little before the card's foot
+  (`builtSpot`; on a hill where it stood before); a resource at the card's front-left, further out
+  under a wide card.
+
+`scene=wonders&renderer=hd2d&ts=150` in the lab shows them beside ordinary sites: in a wood on a
+coast, with stacks, with resources, on hills and at sea.
 
 ## 5f. The land in steps: the slab and the hills' scarps (2026-11-16)
 

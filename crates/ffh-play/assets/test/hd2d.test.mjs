@@ -10,14 +10,14 @@ import * as St from "../app/state.js";
 
 const data = JSON.parse(fs.readFileSync(fileURLToPath(new URL("../../r3d-lab/data.json", import.meta.url)), "utf8"));
 St.setData(data);
-const { buildMap, buildView, hd2d, settlements, riverBits, moods: moodScene, squads } = await import("../../r3d-lab/scenes.js");
+const { buildMap, buildView, hd2d, settlements, riverBits, moods: moodScene, squads, wonders } = await import("../../r3d-lab/scenes.js");
 const { World, KIND, RIVER_BANK } = await import("../app/r3d/world.js");
 await import("../app/r3d/assets/index.js");
 const { SPRITES } = await import("../app/iso/sprites.js");
 const { CARDS, GROUNDS, IMPROVEMENTS, RESOURCES } = await import("../app/r3d/hd2d/art/index.js");
 const { unitSpriteKeys, civShortName } = await import("../app/iso.js");
 const { stackFigures } = await import("../app/stacks.js");
-const { dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots } = await import("../app/r3d/hd2d/dress.js");
+const { dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
 const { IDLE, IDLE_FRAME, idleCard } = await import("../app/r3d/hd2d/sprites.js");
 const { plotMoods, moodEmitters, M, CIV_MOOD, RELIGION_MOOD, combine } = await import("../app/r3d/hd2d/mood.js");
 const { CLIFF } = await import("../app/r3d/hd2d/config.js");
@@ -357,6 +357,73 @@ test("landmarks, lairs and formerly shared resource markers use their own HD-2D 
   const barrow = list.find((r) => r.key === IMPROVEMENTS.IMPROVEMENT_BARROW);
   assert.ok(Math.abs(barrow.w - 120 * PX.building) <= 2 * PX.building + 1e-9, "Barrows keeps its footprint within one coarse pixel");
   assert.equal(barrow.h, 80 * PX.building);
+});
+
+test("a site's own card stands inside its plot; a world improvement's is larger", () => {
+  const types = Object.keys(IMPROVEMENTS).filter((t) => t !== "IMPROVEMENT_GOODY_HUT");
+  const improvements = types.map((type, i) => [1 + (i % 6) * 2, 1 + Math.floor(i / 6) * 2, type]);
+  const n = Math.ceil(types.length / 6) * 2 + 2;
+  const map = buildMap(data, Array.from({ length: n }, () => ".".repeat(14)), { improvements });
+  const world = scene({ map, view: buildView(data, { players: [{ civ: "CIVILIZATION_BANNOR" }] }) });
+  const { list } = dressSpriteStatic(world, map, atlas);
+  // (The page's data reply carries the rules' flag; the lab's tables, read here, are a copy of it:
+  // the same set as the rules data's.)
+  const unique = new Set(data.tables.ImprovementType.filter((t) => t.unique).map((t) => t.type));
+  const rules = JSON.parse(fs.readFileSync(new URL("../../../../data/json/improvements.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
+  assert.deepEqual([...unique].sort(), rules.filter((t) => t.unique).map((t) => t.type).sort(), "the lab's tables carry the rules' unique flag");
+  assert.ok(unique.size > 0);
+  for (const [x, y, type] of improvements) {
+    const c = list.find((r) => r.key === IMPROVEMENTS[type]);
+    const art = CARDS[c.key];
+    // Its foot: before the plot's middle and behind its front edge (the card's z is the foot's).
+    const lz = y + 0.5 + c.z;
+    assert.ok(Math.abs(c.x - x - 0.5) < 1e-9 && lz > 0.1 && lz < 0.45, `${type}: its foot stands inside its plot (${lz.toFixed(2)} before the middle)`);
+    assert.ok(!c.fade, `${type}: an object down to its foot, not dithered into the ground`);
+    const ordinary = art.w * PX.building * (art.pixelScale ?? 1);
+    if (unique.has(type)) {
+      assert.ok(c.w > ordinary * 1.2, `${type}: a world improvement is drawn larger than an ordinary site`);
+      assert.ok(c.w <= WONDER.wide + 1e-9, `${type}: no wider than a world improvement may be`);
+      assert.ok(Math.abs(c.h / c.w - art.h / art.w) < 1e-9, `${type}: its art's proportions`);
+    } else {
+      assert.ok(Math.abs(c.w - ordinary) < 1e-9, `${type}: an ordinary site keeps its size`);
+      assert.ok(c.w < 1, `${type}: within its plot's width`);
+    }
+  }
+});
+
+test("a wood opens before a site's card, and a stack stands before it", () => {
+  const s = wonders(data);
+  const w = scene(s);
+  const env = { unitAt: new Set(s.view.units.map((u) => u.y * w.w + u.x)), cityAt: new Map() };
+  const { list } = dressSpriteStatic(w, s.map, atlas, env, null);
+  const imp = (x, y) => data.tables.ImprovementType[s.map.improvement[y * w.w + x]]?.type;
+  // Odio's Prison and a bear den, each on a wooded plot with a wood south of it.
+  for (const [x, y, type] of [[1, 5, "IMPROVEMENT_ODIOS_PRISON"], [3, 5, "IMPROVEMENT_BEAR_DEN"]]) {
+    assert.equal(imp(x, y), type);
+    const site = standingSite(w, s.map, atlas, y * w.w + x);
+    // (The scene has two bear dens: the one of this plot.)
+    const c = list.find((r) => r.key === IMPROVEMENTS[type] && Math.floor(-r.z) === y);
+    assert.ok(site && Math.abs(c.w - site.w) < 1e-9 && Math.abs(c.x - (x + 0.5 + site.lx)) < 1e-9 && Math.abs(-c.z - (y + 0.5 - site.lz)) < 1e-9, `${type}: the card is the site's`);
+    const trees = list.filter((r) => r.key.startsWith("tree_"));
+    assert.ok(trees.some((r) => Math.floor(r.x) === x && Math.floor(-r.z) === y), `${type}: its plot is still a wood`);
+    // No tree of its own plot within the card's width from its base to the plot's front edge; a
+    // tree of the plots before it only if too short to reach over the card's foot (SITE_VIEW).
+    const within = trees.filter((r) => Math.abs(r.x - c.x) < c.w / 2 && r.z > c.z - Math.max(0.2, c.w * 0.3));
+    const edge = c.z + (0.5 - site.lz);
+    assert.deepEqual(within.filter((r) => r.z <= edge).map((r) => [r.key, r.x.toFixed(2), r.z.toFixed(2)]), [], `${type}: no tree of its plot stands before its card`);
+    assert.ok(within.some((r) => r.z > edge), `${type}: the wood before its plot is still there`);
+    for (const r of within.filter((t) => t.z > edge && t.z < edge + 1)) {
+      assert.ok(r.h <= (r.z - c.z) * SITE_VIEW.sin + SITE_VIEW.slack + 1e-9, `${type}: ${r.key} before it leaves its foot in view`);
+    }
+  }
+  // A stack on a site's plot stands before the card's foot, on the plot.
+  const { stacks } = dressSpriteUnits(w, s.map, atlas);
+  for (const [x, y, type] of [[1, 2, "IMPROVEMENT_POOL_OF_TEARS"], [3, 2, "IMPROVEMENT_BEAR_DEN"]]) {
+    assert.equal(imp(x, y), type);
+    const site = standingSite(w, s.map, atlas, y * w.w + x);
+    const stack = stacks.find((k) => k.x === x && k.y === y);
+    assert.ok(stack.spot[1] > site.lz && stack.spot[1] < 0.5, `${type}: the stack stands before the card (${stack.spot[1].toFixed(2)} against ${site.lz.toFixed(2)})`);
+  }
 });
 
 test("towns grow with their size, walled cities have walls, a gate and towers, deterministic", () => {

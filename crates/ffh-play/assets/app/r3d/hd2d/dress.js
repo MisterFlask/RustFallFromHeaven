@@ -14,7 +14,7 @@
 // figure: casts into the sun's map, has a contact shadow), team [r, g, b], bias (depth toward the
 // eye), id (object id), glow, phase, uid (walking: hd2d/index.js) }.
 
-import { S, tname } from "../../state.js";
+import { S, tname, info } from "../../state.js";
 import * as T from "../../tiles.js";
 import { stackState, stackFigures } from "../../stacks.js";
 import { isBarbarian } from "../../state.js";
@@ -41,13 +41,31 @@ export function improvementSpriteKeys(type) {
   const fallback = ISO_TABLES.improvementSprites(type);
   return key ? [key, ...fallback] : fallback;
 }
+/** A world improvement (the rules' `unique`: Odio's Prison, Yggdrasil, one of each in a world) is
+ *  drawn `scale` times an ordinary site's card, and no wider than `wide` plots (Yggdrasil's art is
+ *  half again as wide as the others': its crown may hang over its neighbours, its roots not). At
+ *  1.5 the usual landmark is 0.9 of a plot wide: as large as one plot holds. */
+export const WONDER = { scale: 1.5, wide: 1.25 };
 /** Depth toward the eye (world units): a figure before the card of the building it stands at, a
  *  resource on a standing improvement's plot (its ore before the mine) before that card. */
 const BIAS = { unit: 0.26, garrison: 0.4, building: 0, resource: 0.08, builtResource: 0.18 };
 /** Where a stack stands (plot-local x east, z south); on a city's plot, its front-left corner; on a
- *  standing improvement's, in front of it. */
+ *  standing improvement's, in front of it (`builtSpot`). */
 const SPOT = [0, 0.06];
 const BUILT_SPOT = [0.05, 0.3];
+/** A prop of another plot may stand before a site's card only if it is short enough to leave the
+ *  card's foot in view: its height against its distance before the foot times `sin`, with `slack`
+ *  of overlap. `sin` is of 37 degrees, between the play zoom's pitch (42) and the closest zoom's
+ *  (32: hd2d/index.js pitchAt): at the closest a tree may reach a little over the foot. (At sin 32
+ *  degrees a world improvement cleared two rows of the plot before it: a bald patch in the wood.) */
+export const SITE_VIEW = { sin: 0.6, slack: 0.03 };
+/** In front of a site's own card on level ground (`site`: siteArt): a little before where its foot
+ *  stands (`siteFootZ`), inside the plot. On a hill, before a village's huts and before an
+ *  isometric sprite, BUILT_SPOT. (From the card's art alone: the units are dressed far more often
+ *  than the map, and the search for a card's foot on a hill is not cheap.) */
+function builtSpot(site, level) {
+  return site.own && !site.tribal && level ? [BUILT_SPOT[0], clamp(siteFootZ(site.w) + 0.08, BUILT_SPOT[1], 0.45)] : BUILT_SPOT;
+}
 const VOLCANO_SPOT = [-0.14, 0.38];
 const BONUS_SPOT = [-0.26, 0.2];
 /** Where a resource lies on a standing improvement's plot: at the card's front-left, a little behind
@@ -192,9 +210,64 @@ function builtFoot(world, x, y) {
   return [0, lz, world.heightAt(x + 0.5, y + 0.5 - lz, false)];
 }
 
+/** How far before its plot's middle a site's own card stands (plot-local z of its foot). Its art is
+ *  an object with no ground painted round it, so the foot is the front of its base: the wider the
+ *  object the deeper its base, and the nearer the plot's front the foot, so the whole of it stands
+ *  on its own plot. (At the plot's front edge, where an isometric sprite's painted ground wants its
+ *  foot, such a card read as standing on the plot in front.) */
+function siteFootZ(w) {
+  return Math.min(0.42, 0.14 + 0.3 * w);
+}
+
+/** A site's own card on level land: `siteFootZ`, stepped back off a river and off the water (the
+ *  ends of its base too: `onLand`'s reach). */
+function siteFoot(world, x, y, w) {
+  let lz = siteFootZ(w);
+  for (let k = 0; k < 6 && world.riverCells.size && world.riverDist(x + 0.5, y + 0.5 - lz) < RIVER_BANK; k++) lz -= 0.05;
+  lz = onLand(world, x, y, 0, lz, Math.min(0.3, w * 0.35))[1];
+  return [0, lz, world.heightAt(x + 0.5, y + 0.5 - lz, false)];
+}
+
 /** Five separate households around a small open centre, rather than one oversized tribal hut.
  *  Each card has its own ground contact, including on a hill's crown. */
 const TRIBAL_HUTS = [[-0.23, -0.16, 0.46], [0.03, -0.21, 0.52], [0.25, -0.10, 0.44], [-0.19, 0.17, 0.49], [0.16, 0.21, 0.47]];
+
+/** The card of plot `i`'s standing improvement, before where it stands: `{ imp, key, art, px
+ *  (world units an art pixel), w (the card's width), own (the mode's own art: an object, not an
+ *  isometric sprite on its diamond of ground), wonder (a world improvement, drawn larger: WONDER),
+ *  tribal, hill }`; null where none stands (no improvement, a flat work, a city's plot). */
+function siteArt(world, map, atlas, i) {
+  if (!(map.improvement[i] >= 0) || map.city[i] >= 0) return null;
+  const type = info("ImprovementType", map.improvement[i]);
+  const imp = type?.type;
+  if (!imp) return null;
+  const key = first(atlas, improvementSpriteKeys(imp).filter((k) => k.startsWith("bld_") || k.startsWith("feat_")));
+  if (!key) return null;
+  const art = atlas.info(key);
+  const hill = world.kind[i] === KIND.HILLS;
+  const wonder = !!type.unique;
+  // Coarser authored pixels keep a small burial mound's doorway legible at play zoom, while its
+  // world footprint stays the same as the full card.
+  let px = PX.building * (art.pixelScale ?? 1) * (imp === "IMPROVEMENT_MINE" && hill ? 0.82 : 1);
+  if (wonder) px *= Math.min(WONDER.scale, WONDER.wide / (art.w * px));
+  return { imp, key, art, px, w: art.w * px, own: key === IMPROVEMENTS[imp], wonder, tribal: imp === "IMPROVEMENT_GOODY_HUT", hill };
+}
+
+/** The standing improvement of plot `i` as its card where it stands: `siteArt` and `{ lx, lz (its
+ *  foot, plot-local), base (the ground's height there), water }`; null where none stands. One place
+ *  for the card and the clearing kept round it. */
+export function standingSite(world, map, atlas, i) {
+  const site = siteArt(world, map, atlas, i);
+  if (!site) return null;
+  const { w, own, tribal, hill } = site;
+  const x = i % world.w, y = (i - x) / world.w;
+  const water = world.isWater(i);
+  const [lx, lz, base] = water ? [0, own ? siteFootZ(w) : 0.5, SEA - DRAFT]
+    : hill ? (tribal ? hilltopFoot(world, x, y, 0.18) : hillWorkFoot(world, x, y, w * 0.5))
+    : tribal ? [0, 0, world.heightAt(x + 0.5, y + 0.5)]
+    : own ? siteFoot(world, x, y, w) : builtFoot(world, x, y);
+  return { ...site, lx, lz, base, water };
+}
 
 /** How a stack's squad stands about its spot (`squadSpots`; plot-local, x east, z toward the
  *  camera): one formation cell is `dx` wide and a row `dz` deep, figures at `scale`. A squad of up to
@@ -753,9 +826,10 @@ const FARMED = /FARM|PASTURE|COTTAGE|HAMLET|VILLAGE|PLANTATION|WINERY/;
 
 /** The prop cards of the land: stands of single trees on wooded plots (a jittered three by three,
  *  thinned where something stands on the plot), bushes, flowers, rocks, crystals and lava rocks
- *  scattered on open ground -- off rivers, roads, towns and the spot where a stack stands. A pure
- *  function of the state and the plot index. */
-function dressProps(world, map, atlas, env, moods, civs, list) {
+ *  scattered on open ground -- off rivers, roads, towns, the standing improvements' cards (`sites`:
+ *  standingSite by plot) and the spot where a stack stands. A pure function of the state and the
+ *  plot index. */
+function dressProps(world, map, atlas, env, moods, civs, list, sites) {
   const w = world.w;
   const H = (mx, my) => world.heightAt(mx, my);
   /** A town of the kit's shape (townShape), by its plot: worked out once a dressing. */
@@ -794,6 +868,7 @@ function dressProps(world, map, atlas, env, moods, civs, list) {
     const feat = world.feat[i];
     const r = rng(i * 7919 + 101);
     const held = env.unitAt.has(i) || map.improvement[i] >= 0;
+    const site = sites.get(i);
     const tribal = tname("ImprovementType", map.improvement[i]) === "IMPROVEMENT_GOODY_HUT";
     const villageFoot = tribal && kind === KIND.HILLS ? hilltopFoot(world, x, y, 0.18) : [0, 0];
     const road = map.route[i] >= 0;
@@ -801,11 +876,24 @@ function dressProps(world, map, atlas, env, moods, civs, list) {
     // camera, so its back row goes and its middle row keeps low.
     const n = world.index(x, y + 1);
     const northHeld = n >= 0 && (env.unitAt.has(n) || map.city[n] >= 0);
+    // The sites' cards on the plots round this one, their feet in this plot's frame: what stands
+    // here before one of them keeps low enough to leave its foot in view (SITE_VIEW).
+    const sitesNear = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const near = dx || dy ? sites.get(world.index(x + dx, y + dy)) : null;
+        if (near && !near.tribal) sitesNear.push([dx + near.lx, near.lz - dy, near.w]);
+      }
+    }
     const ok = (lx, lz, m = 0) => {
       const mx = x + 0.5 + lx, my = y + 0.5 - lz;
       if (world.riverCells.size && world.riverDist(mx, my) < RIVER_HALF + 0.1) return false;
       if (road && (Math.abs(lx) < 0.12 || Math.abs(lz) < 0.12)) return false;
-      if (held && Math.hypot(lx - (tribal ? villageFoot[0] : 0), lz - (tribal ? villageFoot[1] : 0.08)) < (tribal ? 0.46 : 0.3)) return false;
+      // A site's card: nothing of the plot before it (it would hide it) or on its base, which
+      // reaches back from its foot; the wood behind it stays.
+      if (site && !tribal) {
+        if (Math.abs(lx - site.lx) < site.w / 2 + 0.05 && lz > site.lz - Math.max(0.2, site.w * 0.3)) return false;
+      } else if (held && Math.hypot(lx - (tribal ? villageFoot[0] : 0), lz - (tribal ? villageFoot[1] : 0.08)) < (tribal ? 0.46 : 0.3)) return false;
       return !cityNear(x, y, lx, lz, m);
     };
     const put = (kindKey, lx, lz, scale) => {
@@ -814,6 +902,9 @@ function dressProps(world, map, atlas, env, moods, civs, list) {
       if (!vs.length || !ok(lx, lz, margin(kindKey))) return;
       const key = vs[r.int(0, vs.length - 1)];
       const art = atlas.info(key);
+      for (const [sx, sz, sw] of sitesNear) {
+        if (lz > sz && Math.abs(lx - sx) < sw / 2 + 0.05 && art.h * PX.prop * scale > (lz - sz) * SITE_VIEW.sin + SITE_VIEW.slack) return;
+      }
       const mx = x + 0.5 + lx, my = y + 0.5 - lz;
       const glow = GLOWS[kindKey] ?? (kindKey.startsWith("hut") ? GLOWS.hut : 0);
       const flip = r() < 0.5;
@@ -1009,8 +1100,13 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
   const list = [];
   const beams = [];
   const claims = { city: new Set(), improvement: new Set(), bonus: new Set() };
+  const sites = new Map();
+  for (let i = 0; i < map.improvement.length; i++) {
+    const site = map.improvement[i] >= 0 && world.kind[i] !== KIND.VOID ? standingSite(world, map, atlas, i) : null;
+    if (site) sites.set(i, site);
+  }
   if (env && Object.keys(CARDS).length) {
-    dressProps(world, map, atlas, env, moods, civs, list);
+    dressProps(world, map, atlas, env, moods, civs, list, sites);
     dressShores(world, map, atlas, list);
     claims.trees = claims.flora = claims.rocks = true;
   }
@@ -1046,42 +1142,29 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
       }
     }
     const imp = map.improvement[i] >= 0 ? tname("ImprovementType", map.improvement[i]) : null;
-    // The plot-local z of a standing improvement card's foot, when one stands here.
-    let footZ = null, footX = 0;
-    if (imp && !city) {
-      const key = first(atlas, improvementSpriteKeys(imp).filter((k) => k.startsWith("bld_") || k.startsWith("feat_")));
-      if (key) {
-        const art = atlas.info(key);
-        const water = world.isWater(i);
-        const mine = imp === "IMPROVEMENT_MINE" && world.kind[i] === KIND.HILLS;
-        const px = PX.building * (art.pixelScale ?? 1) * (mine ? 0.82 : 1);
-        const tribal = imp === "IMPROVEMENT_GOODY_HUT";
-        const hill = world.kind[i] === KIND.HILLS;
-        const [lx, lz, base] = water ? [0, 0.5, SEA - DRAFT]
-          : hill ? (tribal ? hilltopFoot(world, x, y, 0.18) : hillWorkFoot(world, x, y, art.w * px * 0.5))
-          : tribal ? [0, 0, H(x + 0.5, y + 0.5)] : builtFoot(world, x, y);
-        footZ = lz;
-        footX = lx;
-        const [mx, my] = at(lx, lz);
-        const mana = manaColour(imp);
-        // Coarser authored pixels keep a small burial mound's doorway legible at
-        // play zoom, while its world footprint stays the same as the full card.
-        const huts = tribal ? TRIBAL_HUTS : [[0, 0, 1]];
-        for (const [ox, oz, scale] of huts) {
-          const hx = mx + ox, hy = my - oz;
-          const c = card(key, art, px * scale, hx, tribal ? H(hx, hy) : base, -hy, { id: idOf(`i${i}`), glow: mana ? 0.4 : 0, fade: !water, vis: [x + 0.5, y + 0.5] });
-          // A hill work drawn from an isometric sprite lays its painted ground on the hill (not the
-          // HD-2D sites' own art, which has none).
-          if (hill && !tribal && !key.startsWith("bld_site_") && art.box) c.drape = drapeGrid(world, c, art);
-          list.push(c);
-        }
-        claims.improvement.add(i);
-        const tower = /TOWER/.test(imp) && !/WATCH|WARNING/.test(imp);
-        if (mana || tower) {
-          const col = hexRgb(mana ?? "#ffe6a8");
-          const [cx, cy] = at(0, 0.02);
-          beams.push({ key: null, x: cx, y: H(cx, cy), z: -cy, w: mana ? 0.22 : 0.4, h: mana ? 0.6 : 1.5, anchor: 0.5, team: col, glow: mana ? 0.12 : 0.3, id: 0, phase: hashf(i, 9) });
-        }
+    // The standing improvement's card, when one stands here (`site`: its foot, its width).
+    const site = sites.get(i) ?? null;
+    if (site) {
+      const { key, art, px, lx, lz, base, tribal, water, hill } = site;
+      const [mx, my] = at(lx, lz);
+      const mana = manaColour(imp);
+      const huts = tribal ? TRIBAL_HUTS : [[0, 0, 1]];
+      for (const [ox, oz, scale] of huts) {
+        const hx = mx + ox, hy = my - oz;
+        // (The foot's dither is for an isometric sprite's painted ground; a site's own art is an
+        // object down to its foot.)
+        const c = card(key, art, px * scale, hx, tribal ? H(hx, hy) : base, -hy, { id: idOf(`i${i}`), glow: mana ? 0.4 : 0, fade: !water && !site.own, vis: [x + 0.5, y + 0.5] });
+        // A hill work drawn from an isometric sprite lays its painted ground on the hill (not the
+        // HD-2D sites' own art, which has none).
+        if (hill && !tribal && !key.startsWith("bld_site_") && art.box) c.drape = drapeGrid(world, c, art);
+        list.push(c);
+      }
+      claims.improvement.add(i);
+      const tower = /TOWER/.test(imp) && !/WATCH|WARNING/.test(imp);
+      if (mana || tower) {
+        const col = hexRgb(mana ?? "#ffe6a8");
+        const [cx, cy] = at(0, 0.02);
+        beams.push({ key: null, x: cx, y: H(cx, cy), z: -cy, w: mana ? 0.22 : 0.4, h: mana ? 0.6 : 1.5, anchor: 0.5, team: col, glow: mana ? 0.12 : 0.3, id: 0, phase: hashf(i, 9) });
       }
     }
     const bonus = map.bonus[i] >= 0 ? tname("BonusType", map.bonus[i]) : null;
@@ -1094,8 +1177,10 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
         const art = atlas.info(key);
         const water = world.isWater(i);
         // Before what stands on the plot (the mine's card would hide its ore), else at the front-left.
-        const built = footZ !== null;
-        const [mx, my] = at(...(water ? (built ? [footX + BUILT_BONUS_SPOT[0], footZ - BUILT_BONUS_SPOT[1]] : BONUS_SPOT) : onLand(world, x, y, ...(built ? [footX + BUILT_BONUS_SPOT[0], footZ - BUILT_BONUS_SPOT[1]] : BONUS_SPOT))));
+        // (At a wide card's front-left: a world improvement's reaches further from its middle.)
+        const built = site !== null;
+        const bonusSpot = built ? [Math.max(-0.4, site.lx + Math.min(BUILT_BONUS_SPOT[0], 0.14 - site.w / 2)), site.lz - BUILT_BONUS_SPOT[1]] : BONUS_SPOT;
+        const [mx, my] = at(...(water ? bonusSpot : onLand(world, x, y, ...bonusSpot)));
         const base = water ? SEA : H(mx, my);
         const glow = /MANA/.test(bonus) ? 0.3 : /GEMS|JEWELS|MITHRIL/.test(bonus) ? 1.2 : 0;
         const resource = card(key, art, PX.resource, mx, base, -my, { id: idOf(`b${i}`), glow, bias: built ? BIAS.builtResource : BIAS.resource, vis: [x + 0.5, y + 0.5] });
@@ -1134,12 +1219,6 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       return !!grp && grp.automated !== null && grp.automated !== undefined;
     },
   };
-  const standing = new Set();
-  for (let i = 0; i < map.improvement.length; i++) {
-    if (map.improvement[i] < 0) continue;
-    const imp = tname("ImprovementType", map.improvement[i]);
-    if (improvementSpriteKeys(imp).some((k) => (k.startsWith("bld_") || k.startsWith("feat_")) && atlas.has(k))) standing.add(i);
-  }
   for (const units of S.unitsAt.values()) {
     const u0 = units[0];
     const i = u0.y * w + u0.x;
@@ -1166,7 +1245,8 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     const k = onCity ? SQUAD.city : 1;
     const reach = figs.length > 1 ? Math.max(...spots.map((p) => Math.abs(p.ox))) * k : 0;
     const dom = domOf(top);
-    let spot = onCity ? garrisonSpot(world, u0.x, u0.y) : world.feat[i] === FEAT.VOLCANO ? VOLCANO_SPOT : standing.has(i) ? BUILT_SPOT : SPOT;
+    const site = onCity ? null : siteArt(world, map, atlas, i);
+    let spot = onCity ? garrisonSpot(world, u0.x, u0.y) : world.feat[i] === FEAT.VOLCANO ? VOLCANO_SPOT : site ? builtSpot(site, !site.hill) : SPOT;
     // (A group on a land plot stands on its land, not past the rim of the land's face.)
     if (!world.isWater(i) && world.kind[i] !== KIND.ICE && dom !== "DOMAIN_SEA" && dom !== "DOMAIN_AIR") spot = onLand(world, u0.x, u0.y, spot[0], spot[1], Math.max(0.13, reach));
     // (A garrison at the town's front-left stands mirrored: its rows behind step out to the left,
