@@ -52,12 +52,10 @@ open points in its section 12). The goal: a large empire far less micromanaged t
 delegation the rules force, with the player's agency kept. Each part is its own build; remove its
 line when it is merged.
 
-- **Workers return** for every civilization, reversing docs/WORKS.md (section 5). Decided. Fields
-  stay raided through their city. Leaning: soldiers stop building roads and forts. Open: whether
-  each thing that went with the workers comes back as it was.
-- **Workers automated under City States and Aristocracy**, run by the AI as an AI player's are
-  (section 6). Decided; the player does not steer what they build. In a governed city Workers and
-  Settlers are the player's orders, as soldiers are. Open: Automate under the other civics.
+- **The AI pays for its workers out of its soldiers** (section 5; docs/WORKS.md, "Measures"). The
+  workers' return and their automation under City States and Aristocracy are built. Over 64
+  games cities taken by barbarians rise from 173 to 334, mostly cities whose army was away or
+  thin. For the AI's work list (CLAUDE.md, "AI changes"): count it, then fix it there.
 - **What a vassal gives its master, and the player's hand on it** (sections 7.5 and 7.6). The
   permanent vassals and the vassals of own cities are built (docs/VASSALS.md). Open: a separate
   team or the master's; a payoff; levers; a master that becomes a vassal frees its own.

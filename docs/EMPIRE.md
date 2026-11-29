@@ -39,13 +39,13 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 |---|---|---|---|
 | Two ways to grow | City States and Aristocracy are the big-empire civics | decided | 4 |
 | Two ways to grow | the other governments grow through vassals | leaning | 4 |
-| Workers | worker units return for every civilization | decided | 5 |
-| Workers | no work crews as a mechanic for some civics only | decided | 5 |
-| Workers | fields stay raided through the city, not pillaged | decided | 5 |
-| Workers | soldiers stop building roads and forts | leaning | 5 |
-| Automation | under City States and Aristocracy the player's workers are automated, run by the AI as an AI player's are | decided | 6 |
+| Workers | worker units return for every civilization | built 2026-11-28 | 5 |
+| Workers | no work crews as a mechanic for some civics only | built 2026-11-28 | 5 |
+| Workers | fields stay raided through the city, not pillaged | built 2026-11-28 | 5 |
+| Workers | soldiers stop building roads and forts | built 2026-11-28 | 5 |
+| Automation | under City States and Aristocracy the player's workers are automated, run by the AI as an AI player's are | built 2026-11-28 | 6 |
 | Automation | if the AI uses those civics badly, that is fixed later | decided | 6 |
-| Automation | in a governed city Workers and Settlers are the player's orders, as soldiers are | decided | 6.1 |
+| Automation | in a governed city Workers and Settlers are the player's orders, as soldiers are | built 2026-11-28 | 6.1 |
 | Vassals | permanent, no break-away, no route to winning | built 2026-11-28 | 7 |
 | Vassals | a player may make a vassal of its own cities, against maintenance | built 2026-11-28 | 7 |
 | Vassals | at least three cities for a vassal made of own cities | built 2026-11-28 | 7 |
@@ -86,6 +86,27 @@ be the answer to size under them, maintenance has to rise enough with size, and 
 be worth having (7.6). Neither is measured.
 
 ## 5. Workers return
+
+**Built** on 2026-11-28 (docs/WORKS.md has the rules as built and the measures; docs/PORTING.md
+the changes; save format 72). 5.1 to 5.3 were built as written below: the defaults of 5.3 were
+taken, the eras' free workers excepted.
+
+Its games (64 seeds, 300 turns, against master at `0fa12935`): at turn 200 a civilization works
+25.6 improvements against 34.2, with 5.7 workers; it has 20.7 military units against 28.5 and
+28.1 population against 36.1. Wars declared fall from 785 to 556 and eliminations from 118 to 63.
+Cities taken by barbarians rise from 173 to 334; an autopsy of 32 seeds puts the rise in cities
+whose army was away or thin, not in empty ones. Turn time rises from about 35 to 38 ms.
+*Note:* the AI pays for its workers out of its soldiers. That is a candidate for the AI's work
+list (CLAUDE.md, "AI changes"), not fixed here.
+
+What the build found:
+
+- An outpost had crews and has none now: its land is improved only by workers from elsewhere.
+- Siege Lines, Canal Locks, Wayside Shrines and the Trench had counted as fields by accident;
+  they can be pillaged again, as docs/RAIDS.md always said.
+- The Pioneer has no sprite of its own and is drawn as a Worker.
+- A sea bug the changed games brought out, fixed on its own: ice freezing under a patrolling
+  ship left the seas' records stale.
 
 **Decided** (first said as "probably", and every later decision assumes it): worker units return
 for every civilization. The owner's reason: under the crews the player has little control over,
@@ -162,6 +183,14 @@ In Civ4 a human captures workers an AI guards poorly. The same is to be expected
 been measured.
 
 ## 6. Automated workers under the governed civics
+
+**Built** on 2026-11-28 with section 5 (docs/WORKS.md). As built: adopting the civic automates
+every worker at once, with the message `City States: workers are automated.`; an order to one is
+refused with the same text; its owner may still disband it, cast with it, promote, upgrade and
+give it away; a worker gained under the civic is automated when gained; leaving the civic changes
+no worker; a worker that passes to a vassal follows the vassal's civics. In a governed city a
+Worker is the player's order and the governor trains none. The edges proposed in 6.1 were built
+as proposed.
 
 **Decided.** Under City States and Aristocracy the player's workers are automated, and the player
 cannot take them back: worker automation in the original game's sense (the Automate order), run by
@@ -507,9 +536,10 @@ Kept: the minor leaders; the perk traits in the data; Cataclysm's own Houses, a 
 
 ## 12. Open points for the owner
 
-1. The proposed defaults of 5.3: does each thing that went with the workers come back as it was?
-2. The proposed edges of forced automation (6.1): Automate under every civic; workers stay
-   automated on leaving the civic.
+1. The defaults of 5.3 were built as proposed: each thing that went with the workers came back as
+   it was, the eras' free workers excepted. Open only if one of them should not have.
+2. The edges of forced automation (6.1) were built as proposed: Automate under every civic;
+   workers stay automated on leaving the civic. Open only if one should change.
 3. A vassal as a separate team or a member of the master's (7.5).
 4. What a vassal gives its master, and the player's levers over it (7.6).
 5. Whether maintenance under Theocracy, Republic and Magocracy rises enough to make releasing
@@ -535,7 +565,7 @@ reasonable with it (CLAUDE.md, "How AI changes are checked").
 
 1. Tech trading off (10): built 2026-11-28.
 2. Houses removed (11): built 2026-11-28.
-3. Workers return, automated under the governed civics (5, 6): reverses docs/WORKS.md.
+3. Workers return, automated under the governed civics (5, 6): built 2026-11-28.
 4. Permanent vassals and vassals of own cities (7): built 2026-11-28.
 5. The raid war (8): TODO.md's entry since 2026-11-21.
 6. Holding a captured city for a vassal (9): needs 4.
