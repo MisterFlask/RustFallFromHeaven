@@ -655,6 +655,9 @@ pub(crate) fn attack_adjacent(g: &mut Game, v: &View, grp: GroupId, u: UnitId, m
     let (x, y) = g.map.xy(here);
     let p = g.units[u].owner;
     let forecast = crate::military::forecast_on(g, p);
+    // A barbarian band (docs/BARBARIANS.md) fights as one squad: its attack is judged on the
+    // rules' battle forecast of its squad against the plot's, not on its head's duel odds.
+    let band = !forecast && is_band(g, grp);
     let mut best: Option<(PlotIdx, i32)> = None;
     for dir in 0..DirectionType::NUM {
         let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(dir)) else { continue };
@@ -667,6 +670,13 @@ pub(crate) fn attack_adjacent(g: &mut Game, v: &View, grp: GroupId, u: UnitId, m
         let Some(def) = g.plot_get_best_defender(q, None, Some(g.units[u].owner), Some(u), false, false, false) else { continue };
         let odds = g.get_combat_odds(u, def);
         let city_bonus = if g.map.plots[q].plot_city.is_some() { 100 } else { 0 };
+        if band && g.engage_applies(u, q) {
+            let Some(won) = band_wins(g, v, here, q, here, ffh_core::engagement::ForecastTurn::Now) else { continue };
+            if won >= min_odds && best.map_or(true, |(_, s)| won + city_bonus > s) {
+                best = Some((q, won + city_bonus));
+            }
+            continue;
+        }
         if forecast && g.engage_applies(u, q) {
             let attacks = crate::military::pool_attack(g, p, here, q);
             if attacks.is_empty() {
@@ -726,6 +736,31 @@ fn best_hunt_target(g: &Game, v: &View, u: UnitId, reach: &[Reached]) -> Option<
         }
     }
     best.map(|(r, _)| r)
+}
+
+/// Forecasts a band's hunt plays at most, the best-placed targets first.
+const BAND_HUNT_FORECASTS: usize = 3;
+
+/// A barbarian band's hunt target ([`best_hunt_target`]'s targets and order: a reachable plot
+/// with a visible enemy, not a city, the nearest first): the first of the best
+/// [`BAND_HUNT_FORECASTS`] that the band's squad beats at 50% in the rules' forecast of its attack
+/// on its next turn ([`band_wins`]), instead of the head's power against the strongest unit there.
+fn band_hunt_target(g: &Game, v: &View, u: UnitId, reach: &[Reached]) -> Option<Reached> {
+    let here = g.unit_plot(u);
+    let mut cands: Vec<(i32, Reached)> = Vec::new();
+    for r in reach {
+        if r.turns == 0 || !g.plot_is_visible_enemy_unit_for_unit(r.plot, u) {
+            continue;
+        }
+        let owner = g.map.plots[r.plot].owner;
+        if owner.is_some_and(|o| o != v.p) && g.map.plots[r.plot].plot_city.is_some() {
+            continue; // cities are war targets, not hunting targets
+        }
+        cands.push((1000 - r.turns * 100 + if owner == Some(v.p) { 300 } else { 0 }, *r));
+    }
+    // Best score first; ties: the reach order (stable sort).
+    cands.sort_by_key(|&(s, _)| std::cmp::Reverse(s));
+    cands.into_iter().take(BAND_HUNT_FORECASTS).find(|(_, r)| band_wins(g, v, here, r.plot, here, ffh_core::engagement::ForecastTurn::Next).is_some_and(|w| w >= 500)).map(|(_, r)| r)
 }
 
 fn explore(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
@@ -850,6 +885,113 @@ pub(crate) fn explore_target(g: &Game, v: &mut View, u: UnitId) -> Option<PlotId
     best.map(|(plot, _)| plot)
 }
 
+/// The barbarian land fighters of group `grp` (not animals: those never group), when it is a
+/// band (docs/BARBARIANS.md): two or more of them.
+fn band_units(g: &Game, grp: GroupId) -> Vec<UnitId> {
+    let owner = g.groups[grp].owner;
+    if !g.player_is_barbarian(owner) {
+        return Vec::new();
+    }
+    let us: Vec<UnitId> = g.groups[grp]
+        .units
+        .iter()
+        .copied()
+        .filter(|&o| g.units.contains(o) && g.unit_get_domain_type(o) == DomainType::DOMAIN_LAND && !g.unit_is_animal(o) && g.d.units[g.units[o].unit_type].fights())
+        .collect();
+    if us.len() >= 2 {
+        us
+    } else {
+        Vec::new()
+    }
+}
+
+/// Is `grp` a barbarian band ([`band_units`])?
+pub(crate) fn is_band(g: &Game, grp: GroupId) -> bool {
+    !band_units(g, grp).is_empty()
+}
+
+/// The chance (per mille) that the barbarians' units on `here` win an attack on `q` in the rules'
+/// battle forecast (`forecast::forecast`, [`crate::forecast::FAST_RUNS`] battles: one squad
+/// against the squad that defends): the plot falls or the defending line is wiped out, whichever
+/// is likelier. `from` is where the attack comes from, `when` whether it is now or on the next
+/// turn (a hunt target). `None`: the rules refuse the battle, or the attack is hopeless (our
+/// attack power under [`crate::military::HOPELESS_PCT`] of the defenders'), and no forecast is
+/// played.
+fn band_wins(g: &Game, v: &View, here: PlotIdx, q: PlotIdx, from: PlotIdx, when: ffh_core::engagement::ForecastTurn) -> Option<i32> {
+    let p = v.p;
+    let units: Vec<UnitId> = g.map.plots[here].units.iter().copied().filter(|&o| g.units[o].owner == p && crate::view::attack_power(g, o) > 0).collect();
+    if units.is_empty() {
+        return None;
+    }
+    let ours: i64 = units.iter().map(|&o| attack_power(g, o) as i64).sum();
+    let theirs: i64 = crate::combat_sim::visible_defenders(g, v.team, q).iter().map(|&d| crate::view::defense_power(g, d) as i64).sum();
+    if ours * 100 < theirs * crate::military::HOPELESS_PCT as i64 {
+        return None;
+    }
+    let f = crate::forecast::forecast(g, Some(&v.forecasts), &units, from, q, &[], crate::forecast::FAST_RUNS, when)?;
+    Some(f.falls_permille.max(f.wiped_permille))
+}
+
+/// Is `grp` the barbarians' raiders: an army-role group of land units that fight (not animals,
+/// not garrisons)?
+fn is_raiders(g: &Game, grp: GroupId) -> bool {
+    let Some(h) = g.group_get_head_unit(grp) else { return false };
+    g.player_is_barbarian(g.groups[grp].owner) && role_of(g, h) == Role::Army && g.unit_get_domain_type(h) == DomainType::DOMAIN_LAND && !g.unit_is_animal(h) && g.d.units[g.units[h].unit_type].fights()
+}
+
+/// The places `units` fill in a squad (a large unit counts two).
+fn places(g: &Game, units: &[UnitId]) -> i32 {
+    units.iter().map(|&o| 1 + g.d.units[g.units[o].unit_type].large as i32).sum()
+}
+
+/// The muster (docs/BARBARIANS.md, "Barbarian cities"): the barbarians' raiders ([`is_raiders`])
+/// on one plot join `grp` while they fit in a squad's places (`ENGAGEMENT_SQUAD_PLACES`), lone
+/// units and bands alike; groups too big to share a squad stay apart.
+fn muster(g: &mut Game, grp: GroupId, here: PlotIdx) {
+    if !is_raiders(g, grp) {
+        return;
+    }
+    let p = g.groups[grp].owner;
+    let cap = g.d.defines.engagement_squad_places;
+    let mut have = places(g, &g.groups[grp].units);
+    let mut others: Vec<GroupId> = g.map.plots[here]
+        .units
+        .iter()
+        .filter(|&&o| g.units[o].owner == p)
+        .filter_map(|&o| g.units[o].group)
+        .filter(|&o| o != grp && g.groups.contains(o))
+        .collect();
+    others.sort();
+    others.dedup();
+    for o in others {
+        if !is_raiders(g, o) {
+            continue;
+        }
+        let us = g.groups[o].units.clone();
+        let n = places(g, &us);
+        // (Only fresh units join: a group whose members have different moves left would keep
+        // the turn from ending.)
+        if have + n > cap || !us.iter().all(|&m| g.unit_moves_left(m) == g.unit_max_moves(m) && g.unit_can_join_group(m, here, grp)) {
+            continue;
+        }
+        for m in us {
+            g.unit_join_group(m, Some(grp), true);
+        }
+        have += n;
+    }
+}
+
+/// Does the barbarians' raider group `grp` wait in their city on `here` for more raiders: fewer
+/// units than the turn's band size, with room left in its squad?
+pub(crate) fn musters_in_city(g: &Game, grp: GroupId, here: PlotIdx) -> bool {
+    let p = g.groups[grp].owner;
+    if !is_raiders(g, grp) || !g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p) {
+        return false;
+    }
+    let units = &g.groups[grp].units;
+    (units.len() as i32) < g.barbarian_band_size() && places(g, units) < g.d.defines.engagement_squad_places
+}
+
 pub(crate) fn barbarian(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     // Guards stay with the item they stand on (the Godslayer of the Armageddon card The Blade
     // Returns and its four Greater Werewolves, docs/CARDS.md).
@@ -857,6 +999,16 @@ pub(crate) fn barbarian(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let owner = g.units[u].owner;
     if g.map.plots[here].units.iter().any(|&o| o != u && g.units[o].owner == owner && g.d.units[g.units[o].unit_type].equipment_promotion.is_some()) {
         hold(g, grp);
+        return;
+    }
+    // Raiders on one plot muster into one band, within a squad's places; in a barbarian city a
+    // band short of the turn's size waits there for more (it defends the city if attacked).
+    muster(g, grp, here);
+    if !alive(g, grp) {
+        return;
+    }
+    if musters_in_city(g, grp, here) {
+        skip(g, grp);
         return;
     }
     // Barbarians and animals are aggressive: attack anything they can beat.
@@ -867,7 +1019,8 @@ pub(crate) fn barbarian(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         return;
     }
     let reach = v.flood.run(g, u, 4, true);
-    if let Some(r) = best_hunt_target(g, v, u, &reach) {
+    let target = if is_band(g, grp) { band_hunt_target(g, v, u, &reach) } else { best_hunt_target(g, v, u, &reach) };
+    if let Some(r) = target {
         move_to(g, grp, r.plot, 0);
         if alive(g, grp) && g.group_ready_to_move(grp, false) {
             skip(g, grp);
@@ -1216,6 +1369,129 @@ mod tests {
         assert_eq!(g.units[beastman].ai_type, d.units[g.units[beastman].unit_type].default_unit_ai_type);
         assert_eq!(g.units[worker].ai_type, Some(worker_ai));
         assert_eq!(g.players[us].ai_num_ai_units[worker_ai], 1, "production counts the one real worker");
+    }
+
+    /// A barbarian band of `types` on (x, y): one group, as `create_barbarian_band` makes it.
+    fn band_at(g: &mut Game, x: i32, y: i32, types: &[&str]) -> Vec<UnitId> {
+        let b = g.barbarian_player();
+        let us: Vec<UnitId> = types.iter().map(|t| g.player_init_unit(b, g.d.t::<UnitType>(t), x, y, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        let grp = g.units[us[0]].group.unwrap();
+        for &u in &us[1..] {
+            g.unit_join_group(u, Some(grp), false);
+        }
+        g.player_army_sync(b);
+        us
+    }
+
+    /// The groups the living units of `band` are in.
+    fn groups_of(g: &Game, band: &[UnitId]) -> Vec<GroupId> {
+        let mut gs: Vec<GroupId> = band.iter().filter(|&&u| g.units.contains(u)).filter_map(|&u| g.units[u].group).collect();
+        gs.sort();
+        gs.dedup();
+        gs
+    }
+
+    /// The barbarians' units start a new turn (their moves back) and decide again (a wander's
+    /// move order would otherwise go on: the rules carry it out between the AI's calls).
+    fn new_turn(g: &mut Game) {
+        let b = g.barbarian_player();
+        for grp in g.players[b].groups.clone() {
+            if g.groups.contains(grp) {
+                g.group_do_turn(grp);
+            }
+            if g.groups.contains(grp) {
+                g.group_clear_mission_queue(grp);
+            }
+        }
+    }
+
+    fn barbarian_turn(g: &mut Game) {
+        let b = g.barbarian_player();
+        g.players[b].turn_active = true;
+        let ai = crate::Ai::new();
+        let mut v = View::new(g, b);
+        v.analyze(g);
+        crate::squads::turn(g, b);
+        crate::units::play(&ai, g, &mut v);
+        crate::squads::turn(g, b);
+    }
+
+    /// A band stays one group through its turns, alone, next to an enemy it fights and after
+    /// the battle (docs/BARBARIANS.md); two small bands that meet become one, two that would not
+    /// fit in one squad stay apart.
+    #[test]
+    fn a_barbarian_band_is_not_split() {
+        let mut g = one_landmass_game(21);
+        g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+        // Alone: it wanders, for a few turns.
+        let band = band_at(&mut g, 4, 5, &["UNIT_WARRIOR", "UNIT_WARRIOR", "UNIT_ARCHER"]);
+        for _ in 0..4 {
+            barbarian_turn(&mut g);
+            assert_eq!(groups_of(&g, &band).len(), 1, "one group");
+            let plot = g.unit_plot(band[0]);
+            assert!(band.iter().all(|&u| g.unit_plot(u) == plot), "one plot");
+            new_turn(&mut g);
+        }
+        // Next to a lone enemy Warrior: it attacks as one squad and stays one group.
+        let p0 = PlayerId(0);
+        let (bx, by) = g.map.xy(g.unit_plot(band[0]));
+        let ex = if bx > 3 { bx - 1 } else { bx + 1 };
+        let enemy = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_WARRIOR"), ex, by, Some(UnitAIType::UNITAI_ATTACK), None);
+        g.player_army_sync(p0);
+        barbarian_turn(&mut g);
+        assert!(!g.units.contains(enemy) || g.units[enemy].damage > 0, "the band attacked the lone Warrior");
+        assert_eq!(groups_of(&g, &band).len(), 1, "one group after the battle");
+        new_turn(&mut g);
+        // Two bands of two on one plot: one band of four.
+        let a = band_at(&mut g, 14, 4, &["UNIT_WARRIOR", "UNIT_WARRIOR"]);
+        let b = band_at(&mut g, 14, 4, &["UNIT_WARRIOR", "UNIT_WARRIOR"]);
+        new_turn(&mut g);
+        barbarian_turn(&mut g);
+        let both: Vec<UnitId> = a.iter().chain(&b).copied().collect();
+        assert_eq!(groups_of(&g, &both).len(), 1, "merged");
+        // Two of three: six would not fit a squad, so they stay two bands.
+        let c = band_at(&mut g, 14, 7, &["UNIT_WARRIOR", "UNIT_WARRIOR", "UNIT_ARCHER"]);
+        let e = band_at(&mut g, 14, 7, &["UNIT_WARRIOR", "UNIT_WARRIOR", "UNIT_ARCHER"]);
+        new_turn(&mut g);
+        barbarian_turn(&mut g);
+        assert_eq!(groups_of(&g, &c).len(), 1);
+        assert_eq!(groups_of(&g, &e).len(), 1);
+        assert_ne!(groups_of(&g, &c), groups_of(&g, &e), "not merged");
+    }
+
+    /// Raiders muster in a barbarian city (docs/BARBARIANS.md): with bands of three, two raiders
+    /// there become one group that waits; a third joins them and the band of three no longer
+    /// waits; a lone raider in the field does not wait.
+    #[test]
+    fn raiders_muster_in_a_barbarian_city() {
+        let mut g = one_landmass_game(23);
+        g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+        let b = g.barbarian_player();
+        g.elapsed_game_turns = g.barbarian_first_turn() + g.d.defines.barbarian_band_turns;
+        assert_eq!(g.barbarian_band_size(), 3);
+        let c = g.player_init_city(b, 6, 5, true, true);
+        let cp = g.city_plot(c);
+        let raider = |g: &mut Game, x: i32, y: i32| g.player_init_unit(b, g.d.t::<UnitType>("UNIT_WARRIOR"), x, y, Some(UnitAIType::UNITAI_ATTACK), None);
+        let r1 = raider(&mut g, 6, 5);
+        let r2 = raider(&mut g, 6, 5);
+        g.player_army_sync(b);
+        assert_ne!(g.units[r1].group, g.units[r2].group);
+        barbarian_turn(&mut g);
+        assert_eq!(groups_of(&g, &[r1, r2]).len(), 1, "one group");
+        assert!(g.unit_plot(r1) == cp && g.unit_plot(r2) == cp, "it waits in the city");
+        assert!(musters_in_city(&g, g.units[r1].group.unwrap(), cp));
+        new_turn(&mut g);
+        let r3 = raider(&mut g, 6, 5);
+        g.player_army_sync(b);
+        // The newcomer's group, or the waiting one, takes the others in: one band of three.
+        let grp = g.units[r3].group.unwrap();
+        super::muster(&mut g, grp, cp);
+        assert_eq!(groups_of(&g, &[r1, r2, r3]).len(), 1, "one band of three");
+        assert!(!musters_in_city(&g, g.units[r1].group.unwrap(), cp), "a full band does not wait");
+        // A lone raider in the field does not wait.
+        let lone = raider(&mut g, 14, 6);
+        g.player_army_sync(b);
+        assert!(!musters_in_city(&g, g.units[lone].group.unwrap(), g.unit_plot(lone)));
     }
 
     /// The first capital keeps the five garrison units of its home squad (docs/START.md) while a

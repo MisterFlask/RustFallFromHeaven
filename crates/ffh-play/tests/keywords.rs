@@ -47,6 +47,8 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_FORCE", &["higher of its base atk and def", "sum of its units' forces"]),
     ("KEYWORD_THREAT", &["a city of yours with no unit counts as 0", "at least twice yours"]),
     // The raid war (docs/RAIDS.md, section 13).
+    // Barbarian bands (docs/BARBARIANS.md).
+    ("KEYWORD_BAND", &["arrive together and fight as one squad", "from the first barbarian turn"]),
     ("KEYWORD_RAID_WAR", &["a limited war", "a city of the other side", "or pillaging its land", "more makes it a war", "no war weariness", "with a truce of"]),
     // Casus belli (docs/RAIDS.md, section 14).
     ("KEYWORD_CASUS_BELLI", &["a reason for war", "your defensive pacts stay", "their pact partners do not join", "the side a war is declared on"]),
@@ -126,4 +128,35 @@ fn every_keyword_mark_names_a_keyword() {
         }
     }
     assert!(marks >= 2, "the World Spells concept marks its keywords: {marks}");
+}
+
+/// The Band reminder's numbers are the BARBARIAN_BAND_* defines (at Normal speed, whose
+/// `barb_percent` is 100), and a lair of non-animals names the keyword where an animal den does not.
+#[test]
+fn the_band_reminder_holds_the_defines_numbers() {
+    let d = ffh_data::global();
+    let k = d.t::<KeywordType>("KEYWORD_BAND");
+    let r = ffh_play::view::keywords::reminder(d, k);
+    let df = &d.defines;
+    assert_eq!(d.game_speeds[d.t::<GameSpeedType>("GAMESPEED_NORMAL")].barb_percent, 100);
+    assert!(r.contains(&format!("{} units from the first barbarian turn", df.barbarian_band_size)), "{r}");
+    assert!(r.contains(&format!("+1 every {} turns (Normal speed)", df.barbarian_band_turns)), "{r}");
+    assert!(r.contains(&format!("at most {}.", df.barbarian_band_max.min(df.engagement_squad_places))), "{r}");
+    assert_eq!(ffh_play::view::keywords::name(d, k), "Band");
+    let data = ffh_play::view::data::data(d);
+    let imps = table(data, "ImprovementType");
+    let mut lairs = 0;
+    for (i, e) in imps.iter().enumerate() {
+        let Some(u) = d.improvements[ImprovementType::from_usize(i)].spawn_unit_type else { continue };
+        let effects = e.get("effects").and_then(Json::as_str).unwrap_or("");
+        let keys: Vec<&str> = e.get("reminders").and_then(Json::as_arr).unwrap_or(&[]).iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
+        let ty = e.get("type").and_then(Json::as_str).unwrap_or("?");
+        if d.units[u].animal {
+            assert!(!keys.contains(&"KEYWORD_BAND") && effects.contains("barbarian units until eliminated"), "{ty}: {effects}");
+        } else {
+            lairs += 1;
+            assert!(keys.contains(&"KEYWORD_BAND") && effects.contains("Band[\\KW] of "), "{ty}: {effects} {keys:?}");
+        }
+    }
+    assert!(lairs > 0);
 }

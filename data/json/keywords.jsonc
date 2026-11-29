@@ -152,5 +152,13 @@
     "type": "KEYWORD_CASUS_BELLI",
     "description": "TXT_KEY_KEYWORD_CASUS_BELLI",
     "reminder": "TXT_KEY_KEYWORD_CASUS_BELLI_REMINDER"
+  },
+  // Barbarian bands (docs/BARBARIANS.md): a lair's tooltip line names it
+  //     (crates/ffh-play/src/view/improvement_help.rs); the numbers in the reminder are the
+  //     BARBARIAN_BAND_* defines at Normal speed (a test checks them).
+  {
+    "type": "KEYWORD_BAND",
+    "description": "TXT_KEY_KEYWORD_BAND",
+    "reminder": "TXT_KEY_KEYWORD_BAND_REMINDER"
   }
 ]

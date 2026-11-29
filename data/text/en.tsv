@@ -8637,6 +8637,7 @@ TXT_KEY_IMPROVEMENT_SMOKE	Smoke
 TXT_KEY_IMPROVEMENT_SMOKE_PEDIA	Smoke is an early indication that a tile could burst into flames.
 TXT_KEY_IMPROVEMENT_SNAKE_PILLAR	Snake Pillar
 TXT_KEY_IMPROVEMENT_SPAWN_UNIT_TYPE	[ICON_BULLET]Spawns %s1_unit barbarian units until eliminated
+TXT_KEY_IMPROVEMENT_SPAWN_BAND	[ICON_BULLET]Spawns a [KW=KEYWORD_BAND]Band[\KW] of %s1_unit units until eliminated
 TXT_KEY_IMPROVEMENT_STANDING_STONES	Standing Stones
 TXT_KEY_IMPROVEMENT_STANDING_STONES_PEDIA	Built long ago by the gentle Calculpech the stones remain, though its creators have long since withdrawn into Kilmorph's vault.
 TXT_KEY_IMPROVEMENT_TOMB_OF_SUCELLUS	Tomb of Sucellus
@@ -15053,3 +15054,5 @@ TXT_KEY_KEYWORD_RAID_WAR	Raid war
 TXT_KEY_KEYWORD_RAID_WAR_REMINDER	A limited war. Attacking, entering or bombarding a city of the other side, or pillaging its land, declares war on it. At most 2 squads of a side on the other side's land at the end of its turn; more makes it a war that side declared. No war weariness. Ends by peace, or after 8 turns with no squad of either side on the other's land, with a truce of 10 turns. Declared without a casus belli, it gives the side it is declared on one, until 20 turns after it ends.
 TXT_KEY_KEYWORD_CASUS_BELLI	Casus belli
 TXT_KEY_KEYWORD_CASUS_BELLI_REMINDER	A reason for war held against a civilization. A war declared with one: 50% war weariness, your defensive pacts stay, their pact partners do not join. Without one: full war weariness, your defensive pacts end, their pact partners join. The side a war is declared on has 50% war weariness.
+TXT_KEY_KEYWORD_BAND	Band
+TXT_KEY_KEYWORD_BAND_REMINDER	Barbarian units that arrive together and fight as one squad. 2 units from the first barbarian turn, +1 every 40 turns (Normal speed), at most 5.

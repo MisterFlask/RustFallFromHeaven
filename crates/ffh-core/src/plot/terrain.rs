@@ -73,8 +73,18 @@ impl Game {
                                     let mut chance = d.handicaps[self.handicap].lair_spawn_rate;
                                     chance *= 10000;
                                     chance /= d.game_speeds[self.game_speed_type()].train_percent;
+                                    // This game's bands (docs/BARBARIANS.md): a lair of
+                                    // non-animals spawns a band of its unit, at the chance
+                                    // divided by the band's size (the same mass in expectation);
+                                    // an animal lair one animal, as in FFH2.
+                                    let size = if d.units[unit].animal { 1 } else { self.barbarian_band_size() };
+                                    chance /= size;
                                     if self.soren_rand_num(10000, "Spawn Unit") < chance && !self.plot_is_visible_other_unit(p, barbarian) {
-                                        self.plot_spawn_lair_unit(p, unit);
+                                        if size > 1 {
+                                            self.plot_spawn_lair_band(p, unit, size);
+                                        } else {
+                                            self.plot_spawn_lair_unit(p, unit);
+                                        }
                                     }
                                 }
                             }

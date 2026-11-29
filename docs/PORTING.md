@@ -126,6 +126,27 @@ went wrong", below.)
   AI; FFH2 paid nothing): that also pays for the dens barbarian Lions and Bears make. In the lab one
   starting squad takes two Lions every time and loses 0.07 to 0.24 units, three Lions in 90-99% of
   attacks for 0.17 to 0.62 units.
+- **Barbarians set out in bands sized by the turn** (the owner's decision, 2026-11-29: "have barbs
+  start arriving in groups tuned to the turn number"; docs/BARBARIANS.md). A band is barbarian land
+  units on one plot, one group and one squad. Its size is `BARBARIAN_BAND_SIZE` (2) up to the first
+  barbarian turn, one more every `BARBARIAN_BAND_TURNS` (40, scaled by the speed's `barb_percent`)
+  turns after it, at most `BARBARIAN_BAND_MAX` (5) and a squad's places: at Noble and Normal speed 2
+  from turn 35, 3 from 75, 4 from 115, 5 from 155. FFH2 made every barbarian unit singly. Three
+  sources, each making FFH2's number of units in expectation:
+  the wilderness spawn (`create_barbarian_units`) makes whole bands only, of `min(size, the area's
+  quota)` units, when the area lacks that many (`max(1, (needed / 6 + 1) / n)` bands a turn; FFH2
+  made `needed / 6 + 1` single units), one front type and one back type drawn per band;
+  a lair whose unit is not an animal spawns a band of its unit at its chance divided by the size
+  (FFH2: one unit at the full chance; animal dens are unchanged);
+  a barbarian city's raiders wait in the city until they are a band, then leave together (ffh-ai:
+  the barbarian player is always the AI's). Ships and animals still come singly, as do the units
+  other rules make (werewolves, Explore Lair's results, the Armageddon's). A band judges an attack
+  on the rules' forecast of its squad against the defenders' and attacks at 50%, as lone barbarians
+  do on their duel odds. Over 16 games of 200 turns against the rules before: civilization cities
+  barbarians took or razed 35 against 37; non-animal barbarian units alive at turn 200, 42 a game
+  against 32.5 (about 6 of them waiting in their cities; bands live longer than single raiders);
+  bands of 4 attacked a civilization city 20 times, took it 4 times and wiped its defending squad
+  14 times.
 - **A unit that changes hands leaves a ship that does not** (a fix, 2026-11-29; `unit_convert`).
   FFH2's `CvUnit::convert` puts the new unit aboard the old unit's transport, whoever owns it.
   Here it boards that transport only when the transport is its own team's, as boarding asks of

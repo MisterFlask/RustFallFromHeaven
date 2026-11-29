@@ -197,8 +197,11 @@ capital, the rush does not pay. A human rushing is not measured.
 - **A human's rush.** Measured in the lab: a city held by a full squad was never taken in a turn
   by two squads; held by 2 or 3 units it fell 97-100% of the time. The AI's capital keeps five;
   its other cities start with an escort. Nothing here measures a human taking those.
-- **Barbarians still come one at a time**, and one unit is no fight for a squad (five Warriors
-  beat a lone Wolf every time with no loss). Bands are TODO.md's "Raids: the second build".
+- **Barbarians arrive in bands** since 2026-11-29 (docs/BARBARIANS.md): several units on one
+  plot, one group and one squad, 2 at first and one more every 40 turns (Normal speed) up to 5,
+  from all three sources: the wilderness spawns whole bands, a lair of non-animals spawns a band
+  at its chance divided by the band's size, and a barbarian city's raiders muster in the city
+  until they are a band. Animal dens and ships still give single units.
 - **The defender's squad pick** (docs/ENGAGEMENTS.md, "Squads") compares losses in sum, so a
   stack with a lone straggler squad fields the straggler, loses, and the whole stack is pushed
   off the plot. Auto-sorted stacks rarely have one; a hand-set stack can.

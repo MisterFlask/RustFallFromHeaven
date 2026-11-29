@@ -4,6 +4,15 @@
   //     its values: docs/GOVERNORS.md for the
   //     GOVERNOR_* ones; the ENGAGEMENT_* ones are engagement combat's (phase 6). Percentages are integers
   //     (100 = 1.0).
+  // ==== Barbarian bands (docs/BARBARIANS.md) ====
+  // a band's size (land units spawned together on one plot, one group, one squad) on the first
+  //      turn barbarians may appear (the handicap's barbarian_creation_turns_elapsed, scaled by
+  //      the game speed's barb_percent)
+  "BARBARIAN_BAND_SIZE": 2,
+  // the turns (at Normal speed; scaled by the game speed's barb_percent) for each unit more
+  "BARBARIAN_BAND_TURNS": 40,
+  // the largest band (never more than ENGAGEMENT_SQUAD_PLACES)
+  "BARBARIAN_BAND_MAX": 5,
   // ==== Vassals (docs/VASSALS.md) ====
   // the fewest cities a player may form a vassal of (its own cities, the capital never among them)
   "VASSAL_MIN_CITIES": 3,
