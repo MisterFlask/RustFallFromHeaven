@@ -152,7 +152,7 @@ per owner, entries joined by ` · ` (`Settler · Warrior ×6 · Slinger ×2`), w
 above level 1 and `(H% health)` only when wounded, the owner named only when the plot's units are
 not all yours, and a unit with a line of its own (Wounds, a card, a caravan) on its own row; their
 stats and promotions are on the unit cards of the squad board), then the stack's force, the total
-only (`Force: 280.`; docs/HD2D.md §9b) and, for an enemy stack with something of yours within 3 plots, `Your strongest force within 3 plots: 30.` and `Threat: 3 of 3 (144 ÷ 30 = 4.8).`, with the Force and Threat keywords' reminders in the boxes beside the tooltip; on another player's stack, `Click: Squads… in the plot panel`: the plot panel's **Squads…** opens every stack's squads there read-only (`openPlotSquads`, the plot query with `squads`), each owner's under its name, each unit's card as its tooltip; with the art, the yields, defence and move cost by their icons; over a unique improvement
+only (`Force: 280.`; docs/HD2D.md §9b) and, for an enemy stack with something of yours within 3 plots, `Your strongest force within 3 plots: 30.` and `Threat: 3 of 3 (144 ÷ 30 = 4.8).`, with the Force and Threat keywords' reminders in the boxes beside the tooltip; on another player's stack, `Click: Squads… in the tile panel`: the plot panel's **Squads…** opens every stack's squads there read-only (`openPlotSquads`, the plot query with `squads`), each owner's under its name, each unit's card as its tooltip; with the art, the yields, defence and move cost by their icons; over a unique improvement
 such as Yggdrasil or the Maelstrom, what it does: its yields, defence, happiness and healing, the
 resource and spells it offers, what happens to units that enter or come near), and with units selected
 the path: dots from plot to plot that march, a roundel with the
@@ -394,7 +394,7 @@ repeating while held. The hover is redone when the selection changes, since what
 says and what A does there depend on it. The legend at the bottom of the map says what A does, so
 the move's line in the tooltip is the move alone, `Move: 2 turns` (a mouse gets
 `· right-click to go`, a finger `· tap again to go`), and another player's stack offers
-`A: Squads… in the plot panel`.
+`A: Squads… in the tile panel`.
 
 **The screen follows what the player is doing** (a phone on its side: the isometric and HD-2D
 interface; `pad.js` `activity`, the body's classes `pad-command` and `pad-target`, the rules in
@@ -415,7 +415,7 @@ While the cursor is on the map the selection's card is folded to its name row an
 of numbers (moves, health, level), as the ▾ fold does, without the name row's deselect cross and
 the plot's coordinates: its orders cannot be pressed from the map. Y unfolds it with the focus on
 the first order, B folds it again. In a plot pick the card shows the units' name and the pick's
-prompt (`Go To: choose the destination.`, or `<action>: choose a target.` or `a plot.`), without
+prompt (`Go To: choose the destination.`, or `<action>: choose a target.` or `a tile.`), without
 a Cancel button (B cancels).
 
 The plot's tooltip is docked in the right-hand column, under the card and above End turn, at the
