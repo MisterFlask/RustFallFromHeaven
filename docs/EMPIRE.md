@@ -52,6 +52,8 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Vassals | vassal agreements and capitulation open at Code of Laws, not Feudalism | built 2026-11-28 | 7.2 |
 | Vassals | a separate team, or a member of the master's team | open | 7.5 |
 | Wars | a "war" is a war of conquest; a raid is a limited war of at most 2 squads, without war weariness | built 2026-11-29 | 8 |
+| Wars | war weariness in full only for a war of conquest declared without a casus belli; being raided gives one | built 2026-11-29 | 8.5 |
+| Wars | defensive pacts answer only an attacker without a casus belli, and a war no longer ends them | built 2026-11-29 | 8.5 |
 | Captures | a captured city is taken, or forms a vassal of its old owner's civilization at once (none is held) | built 2026-11-29 | 9 |
 | Captures | a civilization that capitulates passes whole to the master's vassal of its civilization (a puppet state) | built 2026-11-29 | 9 |
 | Captures | the choice is made at once at capture, before the city's losses | built 2026-11-28 | 9.2 |
@@ -417,7 +419,8 @@ full):
 - **Those a declaration draws in** (defensive-pact partners, vassals and masters) enter as raid
   wars.
 - **The victim's escalation** costs what any declared war costs (the memory of it), nothing
-  more.
+  more. Since 8.5 it holds a casus belli: the reduced war weariness, its defensive pacts kept,
+  and no pact partner of the raider answering.
 - **Left as in a war** (docs/RAIDS.md, 13.12): spells and cards against units in a city of the
   other side, and the acts that hand a city over without a move into it. War weariness left
   from an earlier war still angers the cities.
@@ -489,12 +492,85 @@ grow into a conquest. Two squads are up to ten places.
 - **The AI** answers a raid as a raid. Otherwise a human is expected to wear down its field armies
   with two strong squads at no weariness (not measured).
 
-Still **open** from 2026-11-21: what the victim's escalation costs.
+Still **open** from 2026-11-21: what the victim's escalation costs. (Answered on 2026-11-29:
+the reduced war weariness of a side with a casus belli, 8.5.)
 
 Not specified: which of a war's other consequences a raid war carries. `ffh-core` reads the war
 state in 128 places across 39 files (entering land, trade, pacts, what an AI remembers); 8.3
 settles the cities, the cap and war weariness. Also whether the limit holds for both sides,
 whether it reaches the sea, and whether a squad split in enemy land counts as two.
+
+### 8.5 Casus belli, war weariness and defensive pacts
+
+**Built** on 2026-11-29. docs/RAIDS.md, section 14, has the rules as built and docs/PORTING.md
+the changes. Before it, war weariness came from fighting, weighted by whose land the fight was
+on, whoever had declared the war; nothing recorded who had. A declaration brought in the
+target's defensive-pact partners and then ended the pacts of both sides (Civ4's rule, ported
+with the rest).
+
+**As the owner said it** (2026-11-29, in this order):
+
+- **War weariness is for wars of conquest fought unprovoked:** "if a raided civ declares a war
+  of conquest on the raiders, both civs are considered 'defending' for the sake of war
+  weariness; it's wars of conquest fought unprovoked that trigger war weariness specifically".
+- **A raider that turns its own raid into a war of conquest is unprovoked:** "Yes, this should
+  count as unprovoked".
+- **Casus belli, shown to the player:** "it might be good to have some concept of casus belli
+  exposed in the UI? We are basically saying that conquest wars with no casus belli get you war
+  weariness, with casus belli get you less (the defenders version). Other things we could have
+  grant casus belli also, so this abstraction probably pays. Raiding is obviously a thing that
+  grants casus belli to the defender".
+- **Defensive pacts:** "Defensive pacts only trigger if the attacker lacks casus belli".
+- **Wars and pacts.** The owner asked why wars end defensive pacts. It was Civ4's rule, kept
+  there to stop chains of pacts, to deny an aggressor its partners' shield, and because a pact
+  that triggered had done its work. Proposed in answer and agreed ("Works for me"): a war no
+  longer ends the target's pacts; a team that declares without a casus belli still loses its
+  own; signing a pact while at war stays forbidden.
+
+Built on defaults the owner has not confirmed:
+
+- **The reduced rate is 50%** of today's war weariness, for a side that declared with a casus
+  belli and for the side a war was declared on, wherever it fights. The owner said "less", and
+  before that that unprovoked wars are what trigger it: whether it should be none is open.
+- **A side that declared without one accrues today's numbers,** and the weighting by whose land
+  the fight is on stays for everyone.
+- **A raid's casus belli** is held by the raided side against the raider for the raid war's
+  length and 20 turns after it ends. A war of conquest between the two uses it up.
+- **A raid declared with a casus belli is a reprisal:** it gives its target none, and its
+  declarer's holds while that raid war lasts and 20 turns after.
+- **Sides.** Those a declaration draws in take the standing of the side they join: the
+  declarer's vassals and master the declarer's, the target's partners, vassals and master
+  that of a defender. A team that joins another's wars later (a new vassal) takes its standing.
+- **Every declaration with a named declarer is that team's own,** a vote's, an event's, a
+  deal's and a crusade lender's included. A war nobody chose (the barbarians', the always-war
+  option's) has no standing and today's numbers.
+- **Only the pact partners of the team actually declared on join,** so pacts do not chain:
+  a partner that joins, and a vassal or master drawn in, bring in nobody's partners.
+- **A raid war follows the same pact rules:** declared without a casus belli it costs the
+  raider its own pacts and brings in the target's partners as raid wars; declared with one,
+  neither.
+- **Being raided is the only cause so far.** The next candidate is having been attacked
+  without a casus belli, which would make a war to retake lost cities justified.
+- **The AI** leaves a target's pact partners out of its count when it holds a casus belli
+  against it. It changes nothing else for this.
+
+Proposed and rejected: that the raider be the weary side whoever turns the raid into a war. The
+owner: "That would imply there is never any reason for the raidee to not declare a war of
+conquest".
+
+What the games say about baiting (raid, wait for the raided side to declare, then conquer at the
+reduced rate): in the 64 games measured for the raid war (8), 66 raid wars became wars, the
+pairs drawn in counted. The raided side made 47 of them wars: they lasted a median of 9 turns,
+the raided side took a city in 8 and the raider in 2. The raider's side made the other 19: a
+median of 6 turns, no city for the raider, one for the raided side. With the AI as it is, a
+raider gains little from being declared on, and these wars are short.
+
+Its games (64 seeds, 6 civilizations, standard maps, 300 turns, against master before it): 32
+of the 64 play out the same. Over all 64, cities captured between civilizations: 851 (864
+before); by barbarians: 241 (231); destroyed: 400 (403); wars declared: 1300 (1333); raid wars:
+323 (333); eliminations: 149 (149). Military at turn 100 is unchanged (17.7 units a
+civilization). With the invariants checked every turn, twelve games play through 300 turns
+without a failure.
 
 ## 9. Captured cities
 
@@ -687,6 +763,8 @@ Kept: the minor leaders; the perk traits in the data; Cataclysm's own Houses, a 
     cards against units in a city, cities handed over without a move into them. The cap binds
     both sides, does not reach the sea, and counts units by plot, so a split stack counts by
     plot: built as defaults (8).
+15. Casus belli (8.5): whether the reduced war weariness is 50% or none; what else grants a
+    casus belli; and the defaults listed there.
 
 ## 13. Order of work
 
@@ -701,3 +779,5 @@ reasonable with it (CLAUDE.md, "How AI changes are checked").
 5. The raid war (8): built 2026-11-29.
 6. A captured city forms a vassal, and a capitulation passes to the puppet (9): built
    2026-11-29 (first built with holding, 2026-11-28).
+7. Casus belli, war weariness by who declared, and defensive pacts that survive wars (8.5):
+   built 2026-11-29.
