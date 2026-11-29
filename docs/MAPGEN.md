@@ -198,8 +198,10 @@ script by name with no plan; every hook then falls back to the engine's default.
 | `add_features` | Forest, jungle, scrub, flood plains and oases as planned, where the plot can have them. |
 | `add_bonuses`, `can_place_bonus_at` | The resource pass (below). `is_bonus_ignore_latitude`: true. |
 | `after_generation` | No lair, goody hut or unique feature on a planned site, no lair or hut next to a capital. |
+| `can_place_goody_at` | No goody hut on a planned site or within 3 steps of a planned capital. |
 | `generate_seas` | The planned seas, cut and named with `Game::map_cut_seas_named(&[(plots, lake)])` as the default cut names them (docs/NAVAL.md, 4.1). |
-| `assign_starting_plots` | Each civilization on its homeland's capital (below). |
+| `assign_starting_plots` | Each civilization on the best city site near its planned capital (below). |
+| `after_starting_resources` | Stray far-shore resources replaced, mana spheres fixed, the starts evened out (below). |
 | `normalize_starting_plot_locations`, `normalize_add_river`, `normalize_remove_peaks`, `normalize_add_lakes`, `normalize_remove_bad_terrain` | Skipped: starts are matched on purpose, peaks are ridges, a harsh homeland is meant. The feature, food, terrain and extras normalizers still run. |
 | `unique_improvement_plots` | The plots a unique feature should rather go on (below); when none of them is valid, any valid plot (a feature is never lost to the preference). |
 
@@ -229,12 +231,70 @@ the Ring of Carcer in a Snow or Tundra region, the Mirror of Heaven in a Desert 
 homeland when another fits); every other one in a March, Wilds or far shore, 4+ plots from every
 capital.
 
-**Starts** (`assign_starting_plots`): each civilization starts on the capital planned for its
-homeland, or, when that plot is taken or not habitable, on the nearest free habitable plot of its
-homeland; a player the plan has no homeland for (none in a generated game) uses the engine's
-search. *Not confirmed:* a start chosen as the best site by `player_ai_found_value` near the
-planned capital, and an equalizer of the starts' found values, were being written when this was
-written; neither is in `marches.rs` at commit time.
+**The measure.** Starts are judged by the city-site value,
+`player_ai_found_value(p, x, y, -1, false, &[])` (`starting_loc` false: what the AI thinks of
+settling the plot). The start-location value (`starting_loc` true) is not used: with every start
+placed, a start's own `min_original_start_dist` is 0, the value is divided by
+`1 + 2 * max_step_distance` (137 on Standard) and scaled by the distance to the other starts, so
+it measures distance between starts more than land. The city-site value counts resources through
+the civilization's team: a resource whose `tech_reveal` the team lacks scores nothing, and on an
+unowned plot the cached yields leave resources out.
+
+**Starts** (`assign_starting_plots`): each civilization is first put on the capital planned for its
+homeland (when that plot is taken or not habitable, the nearest free habitable plot of its
+homeland; a player the plan has no homeland for, none in a generated game, uses the engine's
+search). Then, in civilization order, it moves to the best candidate: the planned capital and the
+habitable plots of its homeland within 2 steps of it that keep what the plan gave the capital (on a
+river when the capital is, `plot_is_river`; coastal when the capital is,
+`plot_is_coastal_land(q, MIN_WATER_SIZE_FOR_OCEAN)`) and where it can found
+(`player_can_found`). A `home_coast` civilization takes only coastal candidates when there is one.
+The highest city-site value wins; ties go to the plot nearer the planned capital, then the lower
+plot index. The chosen plot loses its improvement, and lairs and goody huts within 3 steps of it
+are cleared (unique features stay).
+
+**Lairs and huts.** The goody-hut pass (`mapgen_add_goodies`) asks `can_place_goody_at`, which
+refuses planned sites and plots within 3 steps of a planned capital. The lair pass
+(`mapgen_add_improvements`) does not ask it, and the starts are not known when it runs: its lairs
+within 3 steps of a start are cleared by `assign_starting_plots`.
+
+**After the starts** (`after_starting_resources`, after the engine's normalizers, the far-shore pass
+and `mapgen_type_mana_nodes`), in this order:
+
+1. Stray far-shore resources. `normalize_add_extras` adds resources up to 3 steps from a start
+   (`NUM_CITY_PLOTS` is 37) and silk has `normalize` set; its second pass uses `plot_can_have_bonus`
+   and does not ask `can_place_bonus_at`. The far-shore pass keeps those in a start's fat cross and
+   moves the rest to a far shore, but leaves one where no far-shore plot can hold it. Such a
+   resource (on a starting landmass, outside every start's fat cross) is replaced by the luxury
+   with the fewest copies the plot can hold, of the types the normalizer uses (`normalize`, not
+   `far_shore`), else removed.
+2. Mana spheres. The engine types the planned raw mana at random; a sphere the civilization's AI
+   dislikes (Entropy for a good civilization) sent a start's site value to 1 (the function returns
+   1 for a value at or below 0). A node in a start's fat cross whose sphere gives a lower value
+   than no node there takes, among the spheres that do not, the one with the fewest copies on the
+   map.
+3. The equalizer (`equalize_starts`). Let `m` be the median city-site value of the starts, leaving
+   out the civilizations on another scale: `Player::sprawling` (the Kuriotates, whose value counts
+   37 plots) and any above 4x the lower median. The floor is `m * 80 / 100`. Every other start
+   below it gets, up to 12 times, the one change on its fat cross (the 21 plots, the start left
+   out) that raises its value most, each tried, measured and undone:
+   - a food resource on a plot with no resource and no improvement: `placement_order >= 0`, food
+     `yield_change` above 0, not `far_shore`, its `tech_reveal` known to the team,
+     `plot_can_have_bonus(.., true)`; the type with the fewest copies;
+   - a mana node changed to another sphere (fewest copies first on ties);
+   - Desert (not under flood plains or an oasis), Snow or Tundra to Plains, where the plot has no
+     resource and its feature can stay;
+   - Plains to Grass (flat or hills), where the plot has no resource and its feature can stay;
+   - Forest on a flat Grass, Plains or Tundra plot with no feature and no resource;
+   - Flat to Hills on a plot with no resource and no flatlands feature, at most 3 per start.
+
+   It stops at the floor (`StartStop::Floor`), when no change raises the value (`NoGain`), or
+   after 12 changes (`Steps`); civilizations on another scale are `Skipped`.
+
+**Reports** (for tools and tests): `MarchesMapScript::bonus_report()` (`BonusReport`: each
+homeland's resources by kind after the engine's pass, the floors and the balance) and
+`start_report()` (`StartReport`: per civilization the planned capital, the chosen start, the
+values before and after the equalizer, the other-scale flag, the changes and why it stopped; the
+median and the floor; the far-shore resources replaced).
 
 ### The civilizations' home data
 
