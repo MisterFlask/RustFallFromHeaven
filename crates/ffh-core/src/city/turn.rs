@@ -516,7 +516,7 @@ impl Game {
             }
 
             // This game's (docs/VASSALS.md, section 5): a held city is neither disbanded nor given.
-            TaskType::TASK_DISBAND | TaskType::TASK_GIFT if self.cities[c].held => {}
+            TaskType::TASK_DISBAND | TaskType::TASK_GIFT | TaskType::TASK_LIBERATE if self.cities[c].held => {}
 
             TaskType::TASK_DISBAND => {
                 let owner = self.cities[c].owner;

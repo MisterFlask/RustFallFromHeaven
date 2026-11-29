@@ -200,6 +200,8 @@ export function showDecision(d, answer) {
         { disabled: !o.enabled, tip: optionTip(o), "data-option": i, onclick: () => send(i) },
         h("span", o.label),
         d.advisor === i ? h("span.badge", "advisor") : null,
+        // Why a disabled option is refused (a held city's Hold): first, in red.
+        o.reason ? h("small.warn.option-reason", o.reason) : null,
         o.help ? h("small", markup(o.help.split("[NEWLINE]")[0])) : null,
       ),
     ),

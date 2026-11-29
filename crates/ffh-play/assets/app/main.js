@@ -420,10 +420,10 @@ function citiesList() {
               h(
                 "tr.clickable",
                 { onclick: () => (closeTag("cities"), mapView.centerOn(c.x, c.y), openCity(c.id)) },
-                h("td", `${c.capital ? "★ " : ""}${c.name}`, c.outpost ? h("span.dim", " outpost") : null),
+                h("td", `${c.capital ? "★ " : ""}${c.name}`, c.outpost ? h("span.dim", " outpost") : null, c.held ? h("span.warn.held-mark", { title: `${c.held.text}. ${c.held.passes}` }, ` ${c.held.label}`) : null),
                 h("td", c.perk ? perkView(c.perk) : (c.specialty ?? "—")),
                 h("td", String(c.size)),
-                h("td", c.production ? `${dname(["UnitType", "BuildingType", "ProjectType", "ProcessType"][c.production.order], c.production.type)} (${turns(c.production.turns)})` : c.outpost ? h("span", { class: c.outpost.lane === "open" ? "" : "warn" }, c.outpost.text ?? "") : h("span.warn", "nothing")),
+                h("td", c.production ? `${dname(["UnitType", "BuildingType", "ProjectType", "ProcessType"][c.production.order], c.production.type)} (${turns(c.production.turns)})` : c.outpost ? h("span", { class: c.outpost.lane === "open" ? "" : "warn" }, c.outpost.text ?? "") : c.held ? h("span.dim", c.held.passes) : h("span.warn", "nothing")),
                 h("td", c.food_turns > 0 ? turns(c.food_turns) : "-"),
               ),
             ),

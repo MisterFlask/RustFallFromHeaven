@@ -85,7 +85,7 @@ impl Game {
             return Err("An outpost has no governor.".into());
         }
         if self.cities[c].held {
-            return Err("A held city has no governor.".into());
+            return Err(crate::player::held::HELD_NO_GOVERNOR.into());
         }
         if !governed {
             if let Some(civic) = self.player_governing_civic(p) {

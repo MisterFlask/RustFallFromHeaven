@@ -998,6 +998,8 @@ function showTip() {
     if (city.siege) lines.push(h(`div.tip-siege${city.siege.state === "starvation" ? ".bad" : ".warn"}`, `Siege turn ${city.siege.turn}. ${city.siege.text}`));
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped (its text names the state).
     if (city.raid) lines.push(h(`div.tip-raid.${raidTone(city.raid)}`, city.raid.text));
+    // A held city (docs/VASSALS.md, 5.9): what it is held for and when it passes.
+    if (city.held) lines.push(h("div.tip-held", `${city.held.text}. ${city.held.passes}`));
     // A ritual under way (the view's `ritual`): its plot is seen by every player.
     if (city.ritual) lines.push(h("div.tip-ritual", `Ritual under way: ${city.ritual}. This plot is visible to every player.`));
     // The Sea layer (docs/NAVAL.md section 10): a port of yours names the range it gives.

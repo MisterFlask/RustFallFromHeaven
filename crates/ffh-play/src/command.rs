@@ -1642,6 +1642,9 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
         Command::PushOrder { city, order, data, alt, shift, ctrl } => {
             city_of(g, h, *city)?;
             let c = *city;
+            if let Some(why) = g.city_held_refusal(c) {
+                return Err(cannot(why));
+            }
             if g.city_is_governed(c) {
                 // A governed city takes empire orders only (docs/GOVERNORS.md): the governor builds
                 // the rest.
@@ -2016,6 +2019,12 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                     if !owned {
                         return Err(cannot("not a plot of ours"));
                     }
+                }
+                TaskType::TASK_LIBERATE if g.cities[c].held => {
+                    return Err(cannot(ffh_core::player::held::HELD_CANNOT_BE_GIVEN));
+                }
+                TaskType::TASK_SET_AUTOMATED_PRODUCTION if g.cities[c].held => {
+                    return Err(cannot(ffh_core::player::held::HELD_MAKES_NOTHING));
                 }
                 TaskType::TASK_LIBERATE => {
                     // The liberate button and the FREE_COLONY popup send iData1 = 0

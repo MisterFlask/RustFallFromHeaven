@@ -703,7 +703,7 @@ export async function renderCityPanel() {
     return;
   }
   // Not every command's view (the server counts each): the turn and what the view says of the city.
-  const key = `${city.id}|${S.view.turn}|${city.size}|${city.production?.order}|${city.production?.type}|${city.production?.turns}|${city.food_turns}|${city.disorder}|${city.siege?.turn}|${city.siege?.counting}|${city.siege?.relief_turns}|${city.raid?.label}|${city.raid?.percent}`;
+  const key = `${city.id}|${S.view.turn}|${city.size}|${city.production?.order}|${city.production?.type}|${city.production?.turns}|${city.food_turns}|${city.disorder}|${city.siege?.turn}|${city.siege?.counting}|${city.siege?.relief_turns}|${city.raid?.label}|${city.raid?.percent}|${city.held?.passes}`;
   if (key === cityKey && el.childElementCount) return;
   cityKey = key;
   const n = ++cityToken;
@@ -730,6 +730,8 @@ export async function renderCityPanel() {
     city.siege ? h(`p.siege-status${city.siege.state === "starvation" ? ".bad" : ".warn"}`, { tip: city.siege.text }, city.siege.label) : null,
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped, its rule as the tip.
     city.raid ? h(`p.raid-status.${raidTone(city.raid)}`, { tip: city.raid.text }, city.raid.label) : null,
+    // A held city (docs/VASSALS.md, 5.9): what it is held for and when it passes.
+    city.held ? h("p.held-status.warn", `${city.held.text}. ${city.held.passes}`) : null,
     cityPicture(city),
     h(
       "div.iso-stat",

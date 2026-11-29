@@ -78,12 +78,14 @@ pub struct DecisionOption {
     /// The rules behind the choice, shown only as the button's tooltip (screens keep rules
     /// reminders out of their text).
     pub tip: String,
+    /// Why a disabled option is refused, shown first, in red (empty when it is not refused).
+    pub reason: String,
     pub enabled: bool,
 }
 
 impl DecisionOption {
     fn new(key: impl Into<String>, label: impl Into<String>) -> DecisionOption {
-        DecisionOption { key: key.into(), label: label.into(), help: String::new(), tip: String::new(), enabled: true }
+        DecisionOption { key: key.into(), label: label.into(), help: String::new(), tip: String::new(), reason: String::new(), enabled: true }
     }
 }
 
@@ -141,6 +143,7 @@ impl Decision {
             resolve(&mut o.label);
             resolve(&mut o.help);
             resolve(&mut o.tip);
+            resolve(&mut o.reason);
         }
     }
 
@@ -153,7 +156,7 @@ impl Decision {
             "title" => self.title.as_str(),
             "text" => self.text.as_str(),
             "options" => Json::Arr(self.options.iter().map(|o| crate::jobj! {
-                "key" => o.key.as_str(), "label" => o.label.as_str(), "help" => o.help.as_str(), "tip" => o.tip.as_str(), "enabled" => o.enabled,
+                "key" => o.key.as_str(), "label" => o.label.as_str(), "help" => o.help.as_str(), "tip" => o.tip.as_str(), "reason" => o.reason.as_str(), "enabled" => o.enabled,
             }).collect()),
             "advisor" => self.advisor,
             "reminders" => crate::view::keywords::reminders(ffh_data::global(), self.keywords.clone()),
@@ -217,12 +220,15 @@ fn city_context(g: &Game, c: CityId, other: Option<PlayerId>) -> DecisionContext
     DecisionContext { plot: Some((city.x, city.y)), city: Some(c), unit: None, other_player: other }
 }
 
-/// The conqueror's question (docs/VASSALS.md, section 5; BUTTONPOPUP_RAZECITY,
+/// The title of the conqueror's question, for every option set.
+pub const KEEP_CITY_TITLE: &str = "Captured city";
+
+/// The conqueror's question (docs/VASSALS.md, sections 5.1 and 5.9; BUTTONPOPUP_RAZECITY,
 /// `launchRazeCityPopup`), asked about city `c` as it stands, before the conquest's losses: keep
 /// (option 0), raze (when offered), return the city to its liberation player (when offered),
-/// hold it for a vassal (when shown: greyed with its reason when refused), and give it to each
-/// vassal of `q.give_to`. The options are those offered, in that order ([`keep_city_choice`]
-/// maps an answer back).
+/// hold it for a vassal (when shown: disabled with its reason when refused), and give it to each
+/// vassal of `q.give_to`. Each option's effect is its `help`, shown under its label. The options
+/// are those offered, in that order ([`keep_city_choice`] maps an answer back).
 pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, advisor: ConqueredCityChoice) -> Decision {
     let d = g.d;
     let city = &g.cities[c];
@@ -231,7 +237,7 @@ pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, ad
     let mut options = vec![keep];
     if q.can_raze {
         let mut o = DecisionOption::new("raze", "Raze");
-        o.tip = "The city is destroyed.".into();
+        o.help = "The city is destroyed.".into();
         options.push(o);
     }
     if let Some(to) = q.gift_to {
@@ -242,21 +248,25 @@ pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, ad
     }
     let civ = g.player_get_civilization_type(city.owner);
     let adjective = civ.map(|civ| d.text.name(&d.civilizations[civ].adjective_key).to_string()).unwrap_or_default();
+    let short = civ.map(|civ| d.text.name(&d.civilizations[civ].short_description_key).to_string()).unwrap_or_default();
+    let mut keywords = Vec::new();
     match q.hold {
         HoldOffer::Hidden => {}
         HoldOffer::Offered | HoldOffer::Refused(_) => {
-            let mut o = DecisionOption::new("hold", "Hold for a vassal");
-            o.help = format!("Nothing is lost. The city makes nothing until the war ends, then passes to a new {adjective} vassal.");
+            let mut o = DecisionOption::new("hold", format!("Hold for a {adjective} vassal"));
+            o.help = format!("{} Makes nothing while held. Passes to a new {adjective} vassal when the war with the {short} ends.", intact_text(g, &q.keep_losses));
             if let HoldOffer::Refused(r) = q.hold {
                 o.enabled = false;
-                o.help = r.text(d);
+                o.reason = r.text(d);
             }
             options.push(o);
+            keywords.extend(d.ty::<KeywordType>("KEYWORD_HELD"));
         }
     }
     for &v in &q.give_to {
-        let mut o = DecisionOption::new(format!("give:{}", v.0), format!("Give to {}", crate::view::player_name(g, v)));
-        o.help = "Nothing is lost. The city passes to this vassal now.".into();
+        let vciv = g.player_get_civilization_type(v).map(|x| d.text.name(&d.civilizations[x].short_description_key).to_string()).unwrap_or_default();
+        let mut o = DecisionOption::new(format!("give:{}", v.0), format!("Give to {} of the {vciv}", g.player_get_name(v)));
+        o.help = format!("{} Passes to this vassal now.", intact_text(g, &q.keep_losses));
         options.push(o);
     }
     let key = match advisor {
@@ -270,12 +280,23 @@ pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, ad
         id: 0,
         player: p,
         kind: DecisionKind::KeepCity { city: c, can_raze: q.can_raze, gift_to: q.gift_to },
-        title: if q.can_raze { "Raze or keep?".into() } else { "Keep the city?".into() },
+        title: KEEP_CITY_TITLE.into(),
         text: format!("You have captured {} (size {}).{}", city.name, city.population, city_contents(g, c)),
         advisor: options.iter().position(|o| o.key == key && o.enabled),
         options,
         context: city_context(g, c, Some(city.owner)),
-        keywords: Vec::new(),
+        keywords,
+    }
+}
+
+/// What Hold and Give lose: `Nothing is lost.`, or the buildings no capture keeps
+/// (`Lost in any capture: Palace.`).
+fn intact_text(g: &Game, l: &KeepLosses) -> String {
+    if l.never_capture.is_empty() {
+        "Nothing is lost.".to_string()
+    } else {
+        let names: Vec<String> = l.never_capture.iter().map(|&b| names::display(g.d, b).into_owned()).collect();
+        format!("Lost in any capture: {}.", names.join(", "))
     }
 }
 

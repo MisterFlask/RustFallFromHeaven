@@ -23,7 +23,7 @@ pub fn refusal_text(g: &Game, r: FormVassalRefusal) -> String {
         FormVassalRefusal::TooFew => format!("Needs at least {} cities.", g.d.defines.vassal_min_cities),
         FormVassalRefusal::NoCapital => "Needs a capital.".to_string(),
         FormVassalRefusal::Capital => "The capital cannot be given.".to_string(),
-        FormVassalRefusal::Held => "A held city cannot be given.".to_string(),
+        FormVassalRefusal::Held => ffh_core::player::held::HELD_CANNOT_BE_GIVEN.to_string(),
         FormVassalRefusal::NoLeader => "No leader is free to rule it.".to_string(),
     }
 }

@@ -17,6 +17,15 @@ use crate::game::Game;
 use crate::ids::*;
 use ffh_data::*;
 
+/// Why a held city does not produce, build, hurry or draft (docs/VASSALS.md, section 5.3).
+pub const HELD_MAKES_NOTHING: &str = "A held city makes nothing.";
+/// Why a held city has no governor (`player_check_city_governed`).
+pub const HELD_NO_GOVERNOR: &str = "A held city has no governor.";
+/// Why a held city is not traded, given or made a vassal of.
+pub const HELD_CANNOT_BE_GIVEN: &str = "A held city cannot be given.";
+/// Why a held city is not razed or disbanded.
+pub const HELD_CANNOT_BE_RAZED: &str = "A held city cannot be razed.";
+
 /// The names of `cities`, joined: `A`, `A and B`, `A, B and C`.
 fn join_names(g: &Game, cities: &[CityId]) -> String {
     let names: Vec<String> = cities.iter().map(|&c| g.d.text.name(&g.cities[c].name).to_string()).collect();
@@ -166,6 +175,12 @@ impl Game {
 
     // ------------------------------------------------------------------ the held state
 
+    /// Why held city `c` produces, builds, hurries and drafts nothing ([`HELD_MAKES_NOTHING`]);
+    /// `None` when it is not held.
+    pub fn city_held_refusal(&self, c: CityId) -> Option<&'static str> {
+        self.city_is_held(c).then_some(HELD_MAKES_NOTHING)
+    }
+
     /// Is city `c` held for a vassal?
     pub fn city_is_held(&self, c: CityId) -> bool {
         self.cities.get(c).is_some_and(|city| city.held)
@@ -267,7 +282,8 @@ impl Game {
         if self.log.enabled {
             let turn = self.game_turn();
             let (name, leader, civ) = (join_names(self, &[c]), self.player_get_name(v), self.player_get_civilization_short_description(v));
-            self.log.msg(turn, Some(p), || format!("{name} passes to {leader} of the {civ}, your vassal."));
+            let at = (self.cities[c].x, self.cities[c].y);
+            self.log.msg_marked(turn, Some(p), at, crate::log::LogMark::City, crate::log::LogTag::None, || format!("{name} passes to {leader} of the {civ}, your vassal."));
         }
         self.tel_held(p, "given", 1, 0);
         self.city_pass_intact(p, v, c, old_owner);
@@ -310,7 +326,8 @@ impl Game {
         if self.team_is_a_vassal(team) {
             let names = join_names(self, &held);
             let verb = if held.len() == 1 { "stays" } else { "stay" };
-            self.log.msg(turn, Some(p), || format!("You are a vassal: {names} {verb} yours."));
+            let at = (self.cities[held[0]].x, self.cities[held[0]].y);
+            self.log.msg_marked(turn, Some(p), at, crate::log::LogMark::City, crate::log::LogTag::None, || format!("You are a vassal: {names} {verb} yours."));
             for &c in &held {
                 self.player_release_held_city(p, c, "released_vassal");
             }
@@ -335,9 +352,11 @@ impl Game {
             let civ_name = civ.map(|civ| civ_short(d, civ)).unwrap_or_default();
             let names = join_names(self, &cities);
             let plural = cities.len() > 1;
+            let at = (self.cities[cities[0]].x, self.cities[cities[0]].y);
+            let (mark, tag) = (crate::log::LogMark::City, crate::log::LogTag::None);
             if self.players[o].alive && self.teams[o_team].vassal[team] {
                 let verb = if plural { "pass" } else { "passes" };
-                self.log.msg(turn, Some(p), || format!("The {civ_name} are your vassal: {names} {verb} back to them."));
+                self.log.msg_marked(turn, Some(p), at, mark, tag, || format!("The {civ_name} are your vassal: {names} {verb} back to them."));
                 for &c in &cities {
                     let turns = turn - self.cities[c].game_turn_acquired;
                     self.tel_held(p, "passed_back", 1, turns);
@@ -347,7 +366,7 @@ impl Game {
                 let leader = civ.and_then(|civ| sundering::choose_faction_leader(self, civ, &taken));
                 let (Some(civ), Some(leader)) = (civ, leader) else {
                     let verb = if plural { "stay" } else { "stays" };
-                    self.log.msg(turn, Some(p), || format!("No leader of the {civ_name} is free: {names} {verb} yours."));
+                    self.log.msg_marked(turn, Some(p), at, mark, tag, || format!("No leader of the {civ_name} is free: {names} {verb} yours."));
                     for &c in &cities {
                         self.player_release_held_city(p, c, "released_no_leader");
                     }
@@ -356,7 +375,7 @@ impl Game {
                 taken.push(leader);
                 let verb = if plural { "pass" } else { "passes" };
                 let leader_name = d.text.name(&d.leader_heads[leader].base.description).to_string();
-                self.log.msg(turn, Some(p), || format!("The war with the {civ_name} is over: {names} {verb} to {leader_name} of the {civ_name}, your vassal."));
+                self.log.msg_marked(turn, Some(p), at, mark, tag, || format!("The war with the {civ_name} is over: {names} {verb} to {leader_name} of the {civ_name}, your vassal."));
                 for &c in &cities {
                     let turns = turn - self.cities[c].game_turn_acquired;
                     self.tel_held(p, "passed_new", 1, turns);
