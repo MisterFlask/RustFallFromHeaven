@@ -261,8 +261,8 @@ colours, owned land in its owner's colour, cities as light dots.
 **The flat renderer** of P5 (colours, glyphs and labels: lettered dots for resources, boxes for
 improvements, units and cities; no sprites) is kept for debugging, in the classic interface of
 docs/ART.md: open the page as `http://127.0.0.1:8642/?renderer=flat`, or choose it under Options →
-**Map** (which also offers the HD-2D map, the default, and the isometric 2.5D map, its
-fallback). The choice is remembered by this browser. The 2D pixel-art map that drew the
+**Map** (which also offers the HD-2D map, the default; the isometric 2.5D map, its fallback, is
+deprecated and not a choice, docs/ISO.md). The choice is remembered by this browser. The 2D pixel-art map that drew the
 map of docs/ART.md, and the 3D renderer's fully modelled map, were retired on 2026-10-31.
 
 **Motion.** The interface moves quietly, in keeping with the manuscript look (docs/ART.md 4.5):
@@ -829,7 +829,8 @@ of its turn and the one before again.
 a refused change puts the box back and says why; without a game, a note), **Battles** (remembered
 by this browser: "Battles fought against you": Watch, the default, Report, or Turn report only, see
 "Engagement combat"; "Your attacks": Watch or Report, the battle plan's switch), **Map** (the
-renderer: HD-2D, the default, isometric 2.5D or flat), **Screen** (on a phone only; below) and
+renderer: HD-2D, the default, or flat; where the HD-2D map cannot run, a line says that the
+isometric map is drawn in its place, and why), **Screen** (on a phone only; below) and
 **Sound** (remembered by this browser: Music on or off, the Piece played (a select of the pieces by title, Vigil the default), its Volume; disabled, with a line that says so, in a
 browser without Web Audio; docs/MUSIC.md). It ends with **Debug tools…**, the only way to the Tools dialog.
 
@@ -2034,9 +2035,11 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   Starmetal Meteor at a plot picked on the map, each confirmed); and the classic interface on
   the flat map, which those steps drive: the art loads, the interface has its bitmap type and
   icons, the map is not blank, a frame takes under 60 ms (median of 15), the zoom goes through
-  the flat map's steps with `+` and `-`, Options (the gear) switches to the isometric map and back,
+  the flat map's steps with `+` and `-`, Options (the gear) offers the HD-2D map and the flat one
+  (not the isometric map: deprecated),
   and `?renderer=flat` keeps the flat one; then the isometric and HD-2D maps (their steps), and
-  the plain URL's default (the HD-2D map, or its isometric fallback). Any console error, page
+  the plain URL's default (the HD-2D map, or its isometric fallback), which a browser that
+  remembers the isometric map gets too. Any console error, page
   error, failed request or HTTP error fails it. The screenshots (`target/web-smoke/*.png`: the
   flat map and every screen above, the isometric and HD-2D maps) are for review, not committed.
 

@@ -409,6 +409,18 @@ async function newGame(url, saves) {
   const [dflt, why] = await b.eval("[window.ffh.mapView.renderer(), window.ffh.mapView.r3dError?.code ?? null]");
   if (dflt === "iso" && why !== "software-webgl") throw new Error(`the default HD-2D map fell back to the isometric one (${why ?? "no reason given"})`);
   steps.push(dflt === "hd2d" ? "the default renderer is the HD-2D map" : "the default renderer is the HD-2D map, here (software WebGL2) its isometric fallback");
+  // The isometric map is deprecated (docs/ISO.md): a choice of it remembered from when Options
+  // offered it asks for the HD-2D map (look.js). Where that cannot run the isometric map still
+  // draws, as its fallback: the HD-2D map's refusal shows it was the one asked for.
+  await b.eval(`localStorage.setItem("ffh.renderer", "iso")`);
+  await b.goto(`${url}/`);
+  await until2("window.ffh && window.ffh.ready", "the client to boot (a remembered isometric map)");
+  await until2(`!window.ffh.mapView.r3dLoading && ["hd2d", "iso"].includes(window.ffh.mapView.renderer())`, "the HD-2D map (or its fallback) for a remembered isometric map", 180000);
+  const [old, oldWhy] = await b.eval("[window.ffh.mapView.renderer(), window.ffh.mapView.r3dError?.code ?? null]");
+  if (old === "iso" && oldWhy !== "software-webgl") throw new Error(`a remembered isometric map was drawn, not the HD-2D map (${oldWhy ?? "the HD-2D map was not tried"})`);
+  steps.push("a remembered isometric map asks for the HD-2D map");
+  // (The steps below drive the flat map: remembered, as Options remembers it.)
+  await b.eval(`localStorage.setItem("ffh.renderer", "flat")`);
   await b.goto(`${url}/?renderer=flat`);
   await until2("window.ffh && window.ffh.ready", "the client to boot (flat)");
 }
@@ -416,8 +428,8 @@ async function newGame(url, saves) {
 /** The classic interface (docs/ART.md, look.js) on the flat map, the sprite-less debug renderer
  *  that wears it (the HD-2D and isometric maps wear the isometric one): the art loaded, the
  *  interface uses the bitmap type and frames, the map is not blank, a frame takes little time, the
- *  zoom goes through the flat map's steps, and Options switches to the isometric map and
- *  back (the flat map stays remembered for the steps that follow, which drive this interface). */
+ *  zoom goes through the flat map's steps, and Options offers the HD-2D map and the flat one
+ *  (not the isometric map: deprecated, docs/ISO.md). */
 async function classicClient() {
   await until2("!!(window.ffh.look.art || window.ffh.look.error)", "the art to load");
   const err = await b.eval("window.ffh.look.error ? String(window.ffh.look.error.message || window.ffh.look.error) : null");
@@ -455,16 +467,14 @@ async function classicClient() {
   }
   if (JSON.stringify(zooms) !== JSON.stringify(want)) throw new Error(`the flat map's zoom steps: ${zooms}, not ${want}`);
   steps.push(`zoom steps ${zooms.join(" ")}`);
-  // Options (the gear): the isometric map and back.
+  // Options (the gear): the map's choices are the HD-2D map and the flat one, the one drawing
+  // checked. The isometric map is deprecated (docs/ISO.md) and no longer among them.
   await click("#btn-tools");
   await dialog("Options");
-  await click("#option-iso-renderer");
-  await until2(`window.ffh.mapView.renderer() === "iso"`, "the isometric map (Options)");
-  await until2(`!!document.querySelector("#option-flat-renderer")`, "the Options dialog after the switch");
-  await click("#option-flat-renderer");
-  await until2(`window.ffh.mapView.renderer() === "flat" && document.documentElement.classList.contains("art")`, "the flat map and its interface again (Options)");
+  const offered = await b.eval(`[...document.querySelectorAll('input[name="option-renderer"]')].map((i) => (i.checked ? "*" : "") + i.value)`);
+  if (JSON.stringify(offered) !== JSON.stringify(["hd2d", "*flat"])) throw new Error(`Options offers the maps ${offered}, not hd2d and flat (checked)`);
   await closeDialog("Options");
-  steps.push("Options: the isometric map and back to the flat one");
+  steps.push("Options: the HD-2D map and the flat one (the isometric map is not a choice)");
 }
 
 /** `?renderer=flat`: the P5 renderer, kept for debugging, on the same game. */

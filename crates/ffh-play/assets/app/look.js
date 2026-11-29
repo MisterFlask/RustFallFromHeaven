@@ -6,10 +6,11 @@
 // every screen works without it. While the isometric map's interface is on (isoui.js), the same
 // helpers answer in its look: plain text (in Herald, by CSS), the M7 interface icons, its bars.
 //
-// The map renderer is chosen here too: the HD-2D map (`r3d/hd2d/`, docs/HD2D.md) by default, the
-// isometric 2.5D one (`iso.js`, docs/ISO.md) where it cannot run (main.js useHd2d), unless the page
-// was opened with `?renderer=iso` / `?renderer=flat` or the Options choice says otherwise
-// ("flat" is the sprite-less debug renderer, which wears this art's interface).
+// The map renderer is chosen here too: the HD-2D map (`r3d/hd2d/`, docs/HD2D.md), unless the page
+// was opened with `?renderer=flat` or the Options choice says so ("flat" is the sprite-less debug
+// renderer, which wears this art's interface). The isometric 2.5D map (`iso.js`, docs/ISO.md) is
+// deprecated (2026-11-29): not a choice any more, it draws only where the HD-2D map cannot run
+// (main.js useHd2d) and on a page opened with `?renderer=iso` (the tests, debugging).
 
 import { loadArt } from "../art/art.js";
 import * as UI from "../art/ui/ui.js";
@@ -26,9 +27,10 @@ export const look = { art: null, error: null, u: 2, dpr: 1, ms: 0, data: null, b
 
 const RENDERER_KEY = "ffh.renderer";
 
-/** The map renderers a player can choose. Retired ones -- the 3D renderer's own mode, everything
- *  modelled (docs/R3D.md: the HD-2D map is built on it), and the 2D pixel-art map (docs/ART.md) --
- *  ask for the HD-2D map when an old `?renderer=3d` / `art` or a remembered choice names them. */
+/** The map renderers a page can be opened with (`?renderer=`). Retired ones -- the 3D renderer's
+ *  own mode, everything modelled (docs/R3D.md: the HD-2D map is built on it), and the 2D pixel-art
+ *  map (docs/ART.md) -- ask for the HD-2D map when an old `?renderer=3d` / `art` or a remembered
+ *  choice names them. */
 function known(r) {
   return r === "hd2d" || r === "iso" || r === "flat";
 }
@@ -37,9 +39,17 @@ function chosen(r) {
   return r === "3d" || r === "art" ? "hd2d" : known(r) ? r : null;
 }
 
-/** The map renderer asked for: an explicit `?renderer=hd2d` / `iso` / `flat`, else the
- *  remembered Options choice, else "hd2d" (the HD-2D map, docs/HD2D.md; main.js falls back
- *  to the isometric 2.5D map where it cannot run). */
+/** A remembered Options choice: the HD-2D map or the flat one. The isometric map was a choice
+ *  until it was deprecated (2026-11-29, docs/ISO.md): a browser that remembers it gets the HD-2D
+ *  map. */
+function remembered(r) {
+  const c = chosen(r);
+  return c === "iso" ? "hd2d" : c;
+}
+
+/** The map renderer asked for: an explicit `?renderer=hd2d` / `flat` (or `iso`, the deprecated
+ *  isometric map, for the tests and debugging), else the remembered Options choice, else "hd2d"
+ *  (the HD-2D map, docs/HD2D.md; main.js falls back to the isometric map where it cannot run). */
 export function rendererChoice() {
   let q = null;
   try {
@@ -50,7 +60,7 @@ export function rendererChoice() {
   if (chosen(q)) return chosen(q);
   try {
     const v = globalThis.localStorage?.getItem(RENDERER_KEY);
-    if (chosen(v)) return chosen(v);
+    if (remembered(v)) return remembered(v);
   } catch {
     /* no storage */
   }

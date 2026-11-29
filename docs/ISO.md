@@ -1,8 +1,22 @@
 # ISO.md: the isometric 2.5D map ("M7", HD pixel art)
 
-**Status: playable; the HD-2D map's fallback.** One of the browser client's map renderers
-(`crates/ffh-play`): the default HD-2D map (docs/HD2D.md) falls back to it where it cannot run, beside
-the flat, sprite-less debug renderer (the 2D pixel-art map, docs/ART.md, is retired). It draws the game as a bright, saturated "HD pixel art" diorama on a 2:1 isometric
+**Status: deprecated in favor of the HD-2D map (the owner's decision, 2026-11-29); still the HD-2D
+map's fallback.** A player can no longer choose it: Options offers the HD-2D map (docs/HD2D.md) and
+the flat, sprite-less debug renderer, and a browser that remembers "Isometric 2.5D" from before
+gets the HD-2D map. It draws in two cases only: where the HD-2D map cannot run (no WebGL2, a
+software one, shaders too slow, a lost context), and on a page opened with `?renderer=iso`, which
+the smoke tests use (a headless browser renders WebGL in software, where the HD-2D map takes
+seconds a frame).
+
+What the deprecation covers is Claude's reading of that one sentence, not the owner's words: the
+map is hidden from players and its code is kept, because the fallback and the tests need it.
+Whether to remove the renderer is open (the owner's call). Two things stand in the way: something
+has to draw where the HD-2D map cannot run, and the touch, pad, orientation and site smoke tests
+run on `?renderer=iso`. Not deprecated, whatever is decided: the sprites (`assets/app/iso/`), the
+tables that choose them (`iso.js`: `ISO_TABLES`, `unitSpriteKeys`, `civShortName`, `ownerBand`) and
+the interface (`isoui.js`, `iso.css`, section 9), which the HD-2D map draws with and wears.
+
+It draws the game as a bright, saturated "HD pixel art" diorama on a 2:1 isometric
 board, close to the owner's reference screenshot (`tools/m7/ref/reference_full.png`). Units, cities,
 features and terrain are sprites drawn by an image model (OpenAI `gpt-image-2.5-sunburst`) and
 brought to one contract by code: the **M7 art package** in `tools/m7/`. Everything around the
@@ -28,8 +42,8 @@ cargo build --release
 ```
 
 The plain URL shows the HD-2D map, and this one where that cannot run (no WebGL2, a software one,
-shaders too slow, a lost context); `?renderer=iso` shows it for one page, and **Tools → Options →
-"Isometric 2.5D"** is remembered by the browser.
+shaders too slow, a lost context); `?renderer=iso` shows it for one page. It is not in **Options**
+(deprecated, above): while it stands in for the HD-2D map, Options → Map says so and why.
 Zoom (`+` `-`, `Q` `E`, the wheel): 48, 64, 96 (the default), 128, 192 (the art's own size, 1x) and 384 CSS px
 a tile. `--assets crates/ffh-play/assets` serves the client and its sprites from disk, so a new
 export (section 6) shows on reload without a rebuild.

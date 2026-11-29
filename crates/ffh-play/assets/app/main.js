@@ -942,9 +942,9 @@ async function boot() {
   initGamepad(mapView);
   renderTop();
   renderBottom();
-  // The isometric renderer (docs/ISO.md), the M7 "HD pixel" sprites on a 2:1 board: the HD-2D
-  // map's fallback, or chosen with `?renderer=iso` or the remembered Options choice.
-  // It owns its own projection, so the art/flat switches leave it be.
+  // The isometric renderer (docs/ISO.md), the M7 "HD pixel" sprites on a 2:1 board, deprecated:
+  // the HD-2D map's fallback, or asked for with `?renderer=iso` (the tests, debugging); not a
+  // choice in Options any more. It owns its own projection, so the art/flat switches leave it be.
   if (rendererChoice() === "iso") mapView.useIso(true);
   // (A page whose renderer is the HD-2D map boots in that map's interface, the isometric skin, not
   // in the 2D art's, which it would drop when the HD-2D map was ready -- after building it for a
@@ -1006,8 +1006,9 @@ function lookLoaded() {
   else units.renderPanel();
 }
 
-/** Switches the map's renderer ("hd2d", "iso" or "flat"; Options). The isometric
- *  renderer owns the map on its own; leaving it turns it off and falls back to the flat one. */
+/** Switches the map's renderer: "hd2d" or "flat" (Options), or "iso", the HD-2D map's fallback
+ *  (useHd2d, a lost context). The isometric renderer owns the map on its own; leaving it turns it
+ *  off and falls back to the flat one. */
 function setRenderer(r) {
   // (A 3D map still starting gives way to it, MapView.useR3d.)
   mapView.ask(r);
@@ -1113,7 +1114,7 @@ window.addEventListener("ffh:r3d-slow", (ev) => {
   const name = ev.detail?.gpu ?? "";
   const device = /^ANGLE \([^,]*,\s*([^,]*?)(?:\s*\(0x[0-9A-Fa-f]+\).*)?,[^,]*\)$/.exec(name)?.[1] ?? name;
   const gpu = device ? ` (${device})` : "";
-  toast(`The HD-2D map draws slowly on this GPU${gpu}, so it is drawn at half resolution. If this computer has a faster graphics card, set your browser to use it (Windows: Settings → System → Display → Graphics → your browser → High performance), or pick the isometric map in Options.`, "info", 20000);
+  toast(`The HD-2D map draws slowly on this GPU${gpu}, so it is drawn at half resolution. If this computer has a faster graphics card, set your browser to use it (Windows: Settings → System → Display → Graphics → your browser → High performance).`, "info", 20000);
 });
 
 window.ffh = { S, get mapView() { return mapView; }, orient: orientState, units, screens, empire, tools, api, cataclysm, openCataclysmNewGame, emit, ready: false, tab: currentTab, setLayer, openScreen, look, setRenderer, battlesPending };

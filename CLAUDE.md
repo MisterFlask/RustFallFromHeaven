@@ -447,7 +447,10 @@ Tiers (pick by the change):
 
 Screenshots for the owner are taken on the HD-2D map (the owner's rule, 2026-11-11: `?force3d=1`
 where this machine falls back without a GPU). The flat and isometric maps are for debugging and as a
-backup for older PCs: judge and show a look on HD-2D, and design for it first.
+backup for older PCs: judge and show a look on HD-2D, and design for it first. The isometric map is
+deprecated in favor of HD-2D (the owner's decision, 2026-11-29). How far that goes is not settled:
+for now (Claude's default, docs/ISO.md) a player cannot choose it, and its code stays as the HD-2D
+map's fallback and for the tests (`?renderer=iso`); whether to remove it is the owner's call.
 
 Rendering (SwiftShader here: 10-30 s a frame on 4 shared cores; workflows run 2 agents at a time):
 - Iterate on small renders (`--w 512 --h 320`) or crops of the changed region. Full 1024x640 sets
