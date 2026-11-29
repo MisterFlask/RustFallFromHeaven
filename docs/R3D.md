@@ -660,7 +660,9 @@ unexplored's cloud the two run together, without the pale rim of the cloud's edg
 sea is then the cloud sea's thin edge: the exact line between explored and unexplored open water
 is a gradient on the map (the minimap still draws it exactly). The mood pass leaves about the
 mist's mean share of remembered water as drawn (by the visibility alone; it does not work the
-billows or the shore out again).
+billows or the shore out again). In `WATER_FS` the mist shares the billows and the cloud's colour
+with the unexplored's cloud laid there (`cloudLayOf`): no further copy of either function in the
+compiled shader (§11.1).
 
 The HD-2D mood pass (`MOOD_FS`) works the cover out again from the depth's map point and the
 visibility (`cloudCoverAt`; `uVis`), and leaves the cloud as the scene drew it: no region mood,

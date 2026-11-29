@@ -627,12 +627,15 @@ const vec2 MIST_SHORE = vec2(0.03, 0.3);
 // last stretch toward the known, with its lit edge a soft pale line along the outline (cloudLay:
 // with its billows bw and cover cov already found; cloudOver: finding them, 'cov' returning the
 // cover).
-vec3 cloudLay(vec3 c, vec2 m, vec4 bw, vec2 cr) {
+// (cloudLayOf: with the cloud's colour cc there already found, for a caller that uses it twice.)
+vec3 cloudLayOf(vec3 c, vec3 cc, vec4 bw, vec2 cr) {
   float cov = cr.x;
-  if (cov <= 0.0) return c;
-  vec3 cc = cloudColour(m, bw);
   float rim = smoothstep(0.15, 0.5, cov) * (1.0 - smoothstep(0.5, 0.88, cov)) * mix(0.2, 0.38, smoothstep(0.25, 0.75, bw.z)) * cr.y;
   return mix(mix(c, cc, cov), uCloudRim, rim);
+}
+vec3 cloudLay(vec3 c, vec2 m, vec4 bw, vec2 cr) {
+  if (cr.x <= 0.0) return c;
+  return cloudLayOf(c, cloudColour(m, bw), bw, cr);
 }
 vec3 cloudOver(vec3 c, vec2 m, float wet, out float cov) {
   float k = cloudKnown(m, true);
@@ -2580,10 +2583,11 @@ void main() {
   float kC = cloudKnown(m, true);
   vec4 bwC = vec4(0.5);
   vec2 crC = vec2(0.0, 1.0);
-  if (kC < 0.97) {
-    bwC = cloudBillow(m);
-    crC = cloudCover(m, bwC, kC, river ? 0.0 : 1.0);
-  }
+  // (The billows once, for the unexplored's cloud here and for the mist over remembered water at
+  // the end: each call is a copy of the function in the compiled shader, docs/R3D.md §11.1.)
+  bool misty = !river && v < 0.97 && uFogWar > 0.0;
+  if (kC < 0.97 || misty) bwC = cloudBillow(m);
+  if (kC < 0.97) crC = cloudCover(m, bwC, kC, river ? 0.0 : 1.0);
   // Under the whole cloud, the cloud alone (none of the water's work: the unknown beside known
   // water draws it, its floor not yet above the surface).
   if (crC.x >= 0.999) {
@@ -2954,15 +2958,16 @@ void main() {
   // sea's thin edge and not a slab beside it. None over the shallows (the coast, its surf and what
   // lies off it stay drawn) nor on a river. Where it meets the unexplored's cloud the two run
   // together: no pale rim there.
-  float mist = river ? 0.0 : (1.0 - live) * uFogWar * smoothstep(MIST_SHORE.x, MIST_SHORE.y, depth);
-  if (mist > 0.0) {
-    if (kC >= 0.97) bwC = cloudBillow(m);
-    col = mix(col, cloudColour(m, bwC), mist * mix(MIST_COVER.x, MIST_COVER.y, smoothstep(0.36, 0.62, bwC.x)));
-    crC.y *= 1.0 - mist;
-  }
+  float mist = misty ? (1.0 - live) * uFogWar * smoothstep(MIST_SHORE.x, MIST_SHORE.y, depth) : 0.0;
   // The unexplored's cloud over the water as over the land (the same field), so the sea dissolves
-  // into it at the frontier. (The scene under a river's edge has it already.)
-  col = cloudLay(col, m, bwC, crC);
+  // into it at the frontier. (The scene under a river's edge has it already.) One cloud colour for
+  // the mist and for it.
+  if (mist > 0.0 || crC.x > 0.0) {
+    vec3 cc = cloudColour(m, bwC);
+    col = mix(col, cc, mist * mix(MIST_COVER.x, MIST_COVER.y, smoothstep(0.36, 0.62, bwC.x)));
+    crC.y *= 1.0 - mist;
+    col = cloudLayOf(col, cc, bwC, crC);
+  }
   if (river) col = mix(texture(uSceneColor, uv).rgb, col, inWater);
   if (river && overSea > 0.5) discard;
   // The paint filter spares the glitter (it would erase so small a mark); it blooms a little.
