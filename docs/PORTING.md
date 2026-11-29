@@ -289,7 +289,7 @@ went wrong", below.)
     declarer holds no casus belli. The target's pacts survive the war. Only a declarer without a
     casus belli loses its own pacts. In FFH2 every war ended the target's pacts and the
     declarer's, and every declaration of the cascade brought in pact partners.
-  - Save format 76.
+  - Save format 77.
 - **Heroes return after they die; Resurrection brings back other units** (the owner's decision,
   2026-11-21; `crates/ffh-core/src/unit/fallen.rs`). A hero (a unit with the Hero promotion)
   killed by harm (its HP to 0: a battle, a spell's damage) returns to its owner's capital (its

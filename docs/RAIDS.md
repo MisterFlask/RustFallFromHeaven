@@ -898,7 +898,7 @@ would answer:
 - `team_declare_war_unattributed(t, other, new_diplo, war_plan)`.
 - Defines `WAR_WEARINESS_JUSTIFIED_PERCENT` and `CASUS_BELLI_RAID_TURNS`
   (`data/json/rules_defines.jsonc`).
-- Save format 76.
+- Save format 77.
 
 ### 14.7 Invariants and telemetry
 
