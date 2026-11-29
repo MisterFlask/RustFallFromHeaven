@@ -950,15 +950,16 @@ lanes. In the browser:
     strength too); a unit's `Level N · M/M moves · unit combat` over its battle HP and XP bars.
   - *Nine tiles*, always in this order: HP, ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, SPD (one the
     unit does not use greyed with "—"); five and four under 600 px.
-  - *The attack table*, `Attacks by row · N rounds a battle · a crit deals 150%`: a line for the
+  - *The attack table*, `Attacks by row · a crit deals 150%` (with `N rounds a battle` after
+    `Attacks by row` when a battle has more than one round): a line for the
     front, middle and rear row with the attack (the action, a caster's spell or `Magic bolt`, then its pattern and
-    `Splash` as keyword words), how many per round, the chance to hit a target with no evasion
+    `Splash` as keyword words), how many per battle (per round when a battle has more than one), the chance to hit a target with no evasion
     (`always` for a spell), the crit chance, and the damage of one hit against three reference
     defences (`Damage vs DEF 20 · 40 · 80`, `vs DEF / MDEF` when a row casts; `heals N` for a
     heal; `varies` for Wonder). The row with the most actions is gilt and marked `best`; a unit in
     a squad has its row outlined and marked `stands here`, with a red line when it does less
-    there than in its best row. Under it: the charms and hexes a caster casts first, its heal
-    spell.
+    there than in its best row. Under it: the charms and hexes a caster knows of its damage spell's tier
+    or above (`Opens with:` the first of them, which it casts as the battle opens), its heal spell.
   - *Sections*, a label and its lines each, in two columns on a wide window: `In battle` (its
     damage against kinds of unit, target preference, first strikes, withdrawal chance, combat
     limit, collateral damage), `Bonuses`, `Traits`, `Availability`, `Requirements`, `Production`,
@@ -1042,15 +1043,20 @@ death playing after the return (a unit without a death strip flashes white for 9
 up into 3 x 3 px blocks from the top down, blown away from the enemy, by 700 ms, and leaves its
 remains, a dark flat silhouette on the ground under its dimmed ring, in the watch screen and the
 report); on crits and kills only the rest of the field drops into a shade round the pair (after
-the impact frame), the camera never zooms; an HP bar shows the part a blow took in cream for
+the impact frame), and on a melee crit or kill the pair is drawn at 2x for the held beat (the
+close-up, the owner's pick of 2026-11-29: crits and kills only, on every strike it read as busy
+in a 9 v 9; a cut to 2x on the contact frame and a cut back when the return starts, the pair, its
+marks and the impact frame scaled about the middle of the pair, moved down or in as far as its
+heads and the number need to clear the panels, its HP bars under its feet at 2x; splash targets,
+ranged blows and reduced motion stay at 1x); the camera never zooms; an HP bar shows the part a blow took in cream for
 380 ms, then it shrinks away over 240 ms; CRITICAL and SLAIN under the numbers; a miss is a dodge with a whiff, a heal glows, a shot or a spell arrives
 as a streak while its shooter stays on its cell, a bombard lunges and its blow lands as one held
 image (the impact card, `app/fx`: the rubble arrives fast over the target, brakes hard, holds and
 fades, larger over a splash's group; anim-sprint/ANIMATING_UNITS.md, "Impact cards and key poses"), a
 ranger stays on his cell and his hawk strikes for him (his card), splash targets snap together, a knock-back eases
-back a row on the return, an escape leaves after it; no shake and no impact frame under reduced
-motion; each side's
-standing units; the log beside it under round and pass headers, a unit's speed before its line,
+back a row on the return, an escape leaves after it; no shake, no impact frame and no close-up
+under reduced motion; each side's
+standing units; the log beside it under pass headers ("Pass N": a battle is one round; round and pass headers in a battle of more rounds, Cataclysm's), a unit's speed before its line,
 an action's line on its contact frame (a starving side's line before the battle, "Starving: Axeman,
 Archer: -25% damage dealt.", with "starving" over each of them; each side's tactic under its
 name); play/pause `Space` (the action freezes where it is), step

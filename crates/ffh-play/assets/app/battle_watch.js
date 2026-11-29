@@ -430,13 +430,13 @@ function syncTop() {
   }
 }
 
-/** The round and pass of the action under way. */
+/** The round and pass of the action under way (a one-round battle's: its pass). */
 function syncHead() {
   const el = document.getElementById("bt-head");
   if (!el) return;
   const e = W.cur?.e ?? W.log.events[Math.max(0, W.i - 1)];
   // over: the banner takes the plaque's place
-  const t = W.done ? "" : e ? headOf(e) : "";
+  const t = W.done ? "" : e ? headOf(e, W.log.params) : "";
   if (el.textContent !== t) el.textContent = t;
 }
 

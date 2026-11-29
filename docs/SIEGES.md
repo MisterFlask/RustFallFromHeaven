@@ -6,7 +6,7 @@ owner's addition while it was built: Sentinels intercept the arrows and spells a
 Marked **(default)**: a value or rule chosen for a gap, open to change when it plays badly.
 
 Why: under formation battles a well-held city hardly fell. The plot falls only when no defender is
-left, a battle of three rounds kills a few units a side, and between battles the defenders healed
+left, a battle (of three rounds then) kills a few units a side, and between battles the defenders healed
 20% a turn in the city while the besiegers healed 5%. City defence only cost the attacker slots, in
 steps of 25 points that a bombard rarely crossed. Now the walls are something on the field that a
 siege wears down, and a siege stops the city's healing.
@@ -31,13 +31,13 @@ Garrison promotions).
   the most any of its buildings gives, not the sum. Palisade, Walls and Wall of Stone: 2
   **(default)**. An occupied city (`city_is_occupation`) has none fighting.
 - **Their values** are `UNIT_SENTINEL`'s (`units.jsonc`; never trained or placed, so its
-  name, role and rows reach the battle screens like any unit type's): its stat sheet (HP 100,
-  attack 10, defence 30, magic 0, magic defence 30, accuracy 90, evasion 0, crit 10, speed 0: they
+  name, role and rows reach the battle screens like any unit type's): its stat sheet (HP 50, 100 until the HP was halved on
+  2026-11-29, attack 10, defence 30, magic 0, magic defence 30, accuracy 90, evasion 0, crit 10, speed 0: they
   act last; docs/UNIT_STATS.md), one STRIKE from the front row and nothing from the others
   **(default)**.
 - **They grow with the city's defence** (the owner's rule): max HP, defence and magic defence times
   (100 + its total defence) / 100, `city_total_defense` (buildings, culture level, the player's
-  modifier, FfH's range defence). A Developing city with Walls (45): 145 HP, defence 43.5.
+  modifier, FfH's range defence). A Developing city with Walls (45): 72 HP (50 x 145%, rounded down), defence 43.5.
 - **Fixed** (`Fighter::fixed`): always in their front-row cells, the lanes nearest the centre; never
   knocked back, never withdraw, never healed in the battle; Fear, defensive strikes and every
   per-kill effect pass them by. Collateral splash and spells hurt them as anyone.

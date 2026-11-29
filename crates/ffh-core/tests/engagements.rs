@@ -393,7 +393,7 @@ fn the_ordered_squad_is_the_one_fought() {
         assert_eq!(lf.place, Some((lane, row)), "{u:?}");
     }
     let g = log.fighters.iter().find(|lf| lf.unit == giant).unwrap();
-    assert!(g.large && g.max_hp == 150, "a large unit: two cells and 150% of its role's HP ({})", g.max_hp);
+    assert!(g.large && g.max_hp == 75, "a large unit: two cells and its own HP, 150% of a frontline unit's ({})", g.max_hp);
     assert_eq!((r.sides[0].committed, r.sides[0].used), (4, 5));
     check_reach(log);
 
@@ -561,6 +561,8 @@ fn an_attacker_withdraws_and_stays_in_its_army() {
     let wall = w.unit(p1, "UNIT_AXEMAN", to);
     w.g.units[wall].stat_pct[StatType::Defense.idx()] = 900;
     w.g.unit_change_extra_combat_percent(wall, 900);
+    // A sure hit: in a battle of one round its two strikes must not both miss.
+    w.g.units[wall].stat_pct[StatType::Accuracy.idx()] = 200;
     let rider = w.unit(p0, "UNIT_HORSEMAN", from);
     w.g.unit_change_extra_withdrawal(rider, 100);
     w.g.units[rider].damage = 80;
@@ -666,6 +668,8 @@ fn a_werewolf_converts_once_after_its_last_kill() {
     let victims = w.units(p1, "UNIT_WARRIOR", to, 2);
     for &v in &victims {
         w.g.units[v].damage = 97;
+        // Weak hits: the wolf (60 HP) outlives the round whatever its rolls.
+        w.g.units[v].stat_pct[StatType::Attack.idx()] = -90;
     }
     // One squad: both stand in the battle.
     w.army(p1, &victims);
@@ -1182,12 +1186,12 @@ fn the_battle_log_lists_the_grounds_rules_and_a_large_unit_deals_them() {
     assert!(compared > 0, "no hit of the giant to compare");
 }
 
-/// Across a river (docs/ENGAGEMENTS.md, "The ground"): the log lists Wading, and in round 1 the
-/// attacker's units that do not cross rivers freely deal `ENGAGEMENT_WADING_PERCENT` (50) % of
-/// what they deal without the river, the same pair, while a unit with `bRiver` (the Lizardman)
-/// and every hit of round 2 and of the defender deal the same. Every battle.
+/// Across a river (docs/ENGAGEMENTS.md, "The ground"): the log lists Wading, and the attacker's
+/// units that do not cross rivers freely act at `ENGAGEMENT_WADING_SPEED_PENALTY` (6) less speed
+/// for the battle (never below 0), while a unit with `bRiver` (the Lizardman) and the defender's
+/// keep theirs; no hit's expected damage changes. Every battle.
 #[test]
-fn wading_cuts_the_first_round_of_units_that_do_not_cross_rivers() {
+fn wading_slows_the_units_that_do_not_cross_rivers() {
     let mut w = world();
     let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
     let params = ffh_core::engagement::formation::params_from_defines(&w.g.d.defines);
@@ -1205,9 +1209,9 @@ fn wading_cuts_the_first_round_of_units_that_do_not_cross_rivers() {
     assert!(lizards.iter().all(|&u| w.g.units[u].squad == w.g.units[axemen[0]].squad), "one squad");
     let mut wet = w.fork(0);
     wet.g.map.plots[from].river_crossing[DirectionType::DIRECTION_EAST.idx()] = true;
-    let wading = GroundRule::Wading { pct: params.wading_pct };
-    assert_eq!(params.wading_pct, 50);
-    let (mut cut, mut spared, mut same) = (0, 0, 0);
+    assert_eq!(params.wading_speed, 6);
+    let wading = GroundRule::Wading { speed: params.wading_speed };
+    let (mut slowed, mut kept, mut compared) = (0, 0, 0);
     for seed in 0..4 {
         let (mut a, mut b) = (w.fork(seed), wet.fork(seed));
         let (_, dry) = a.attack(axemen[0]);
@@ -1215,23 +1219,25 @@ fn wading_cuts_the_first_round_of_units_that_do_not_cross_rivers() {
         let (dry, waded) = (dry[0].log.clone().expect("logged"), waded[0].log.clone().expect("logged"));
         assert!(waded.ground.crossing && waded.rules.contains(&wading), "{:?}", waded.rules);
         assert!(!dry.ground.crossing && !dry.rules.contains(&wading));
+        for f in waded.fighters.iter().filter(|f| !f.sentinel) {
+            let Some(o) = dry.fighters.iter().find(|o| !o.sentinel && o.unit == f.unit) else { continue };
+            let u = f.unit;
+            if axemen.contains(&u) {
+                assert_eq!(f.speed, (o.speed - 6).max(0), "seed {seed}: an axeman wades");
+                slowed += 1;
+            } else {
+                assert_eq!(f.speed, o.speed, "seed {seed}: {u:?} keeps its speed");
+                kept += 1;
+            }
+        }
         let dry_hits = target_hits(&dry);
         for (actor, target, round, kind, e, pair) in target_hits(&waded) {
             let Some(o) = dry_hits.iter().find(|h| (h.0, h.1, h.2, h.3, h.5) == (actor, target, round, kind, pair)) else { continue };
-            if round == 1 && axemen.contains(&actor) {
-                assert!((0..=1).contains(&(o.4 - 2 * e)), "seed {seed}: an axeman wades: {e} of {}", o.4);
-                cut += 1;
-            } else {
-                assert_eq!(e, o.4, "seed {seed}: {actor:?} round {round}");
-                if round == 1 && lizards.contains(&actor) {
-                    spared += 1;
-                } else {
-                    same += 1;
-                }
-            }
+            assert_eq!(e, o.4, "seed {seed}: {actor:?} round {round}: no damage rule");
+            compared += 1;
         }
     }
-    assert!(cut > 0 && spared > 0 && same > 0, "compared: {cut} cut, {spared} spared, {same} the same");
+    assert!(slowed > 0 && kept > 0 && compared > 0, "{slowed} slowed, {kept} kept, {compared} hits compared");
 }
 
 /// Who lost (docs/ENGAGEMENTS.md, "The result"): the first rule that tells the sides apart, (1)

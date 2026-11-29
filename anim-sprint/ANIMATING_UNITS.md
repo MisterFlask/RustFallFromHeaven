@@ -428,7 +428,8 @@ be replicated for other siege engines, ranged units and spells. Here is how.
 4. The release, then the hold: the struck are knocked along the blow (5 to 19 px by the blow), the sparks start and the
    shake runs along the blow's line (at most 10 px). Nothing changes frame. The card settles 4 px a second; its dust
    layer keeps billowing (90% to 110%); the pair creep a few pixels. A bombard holds 0.76 s plus its stop (a crit or a
-   kill longer, as for every action).
+   kill longer, as for every action). On a melee crit or kill the pair is drawn at 2x from the contact frame to the
+   end of the hold (a cut in, a cut out): a key pose is seen at twice its size there, so it has to hold up.
 5. A quarter-second return: the card fades and the pair ease back to their idles. On a dodge the card lands where the
    target stood, and the target leans aside.
 

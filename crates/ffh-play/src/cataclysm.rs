@@ -1629,7 +1629,7 @@ impl CataclysmSession {
                 "flanking" => b.ground.flanking(),
                 "rules" => Json::Arr(rules_j),
             },
-            "params" => crate::jobj! { "bolt_pct" => 60, "splash_pct" => 50, "first_strike_speed" => 2, "extra_action_tier" => 4, "extra_actions" => 1 },
+            "params" => crate::jobj! { "rounds" => ffh_battle::Params::default().rounds, "bolt_pct" => 60, "splash_pct" => 50, "first_strike_speed" => 2, "extra_action_tier" => 4, "extra_actions" => 1 },
             "slots" => Json::Arr(vec![slot_j(), slot_j()]),
             "lanes" => vec![3, 3],
             "sides" => Json::Arr(vec![
@@ -2931,7 +2931,7 @@ fn actions_with_patterns_json(rows: &[RowActions; ROWS], patterns: &[AttackPatte
 
 fn ground_rule_json(r: &GroundRule) -> Option<Json> {
     let reach = r.reach();
-    let j = |kind: &str, pct: i32| {
+    let j = |kind: &str, pct: Option<i32>| {
         Some(crate::jobj! {
             "kind" => kind,
             "pct" => pct,
@@ -2946,16 +2946,17 @@ fn ground_rule_json(r: &GroundRule) -> Option<Json> {
         })
     };
     match *r {
-        GroundRule::CityShots { pct } => j("CityShots", pct),
-        GroundRule::ForestRanged { pct } => j("ForestRanged", pct),
-        GroundRule::HillsAttacker { pct } => j("HillsAttacker", pct),
-        GroundRule::HillsDefenderRanged { pct } => j("HillsDefenderRanged", pct),
-        GroundRule::Charge { pct } if pct != 100 => j("ChargeFirstRound", pct),
-        GroundRule::ForestStab { pct } => j("ForestStab", pct),
-        GroundRule::LargeDealt { pct } => j("LargeDealt", pct),
-        GroundRule::Wading { pct } => j("Wading", pct),
-        GroundRule::Trench { pct } => j("Trench", pct),
-        GroundRule::Uphill { pct } if pct != 100 => j("Uphill", pct),
+        GroundRule::CityShots { pct } => j("CityShots", Some(pct)),
+        GroundRule::ForestRanged { pct } => j("ForestRanged", Some(pct)),
+        GroundRule::HillsAttacker { pct } => j("HillsAttacker", Some(pct)),
+        GroundRule::HillsDefenderRanged { pct } => j("HillsDefenderRanged", Some(pct)),
+        GroundRule::Charge { pct } if pct != 100 => j("ChargeFirstRound", Some(pct)),
+        GroundRule::ForestStab { pct } => j("ForestStab", Some(pct)),
+        GroundRule::LargeDealt { pct } => j("LargeDealt", Some(pct)),
+        // Wading slows, it changes no hit: its speed (negative), no percentage.
+        GroundRule::Wading { speed } => j("Wading", None).map(|o| o.with("speed", -speed)),
+        GroundRule::Trench { pct } => j("Trench", Some(pct)),
+        GroundRule::Uphill { pct } if pct != 100 => j("Uphill", Some(pct)),
         GroundRule::Charge { .. } | GroundRule::Uphill { .. } | GroundRule::NoFlanking => None,
     }
 }

@@ -106,12 +106,12 @@ fn kinds_and_hit_points() {
     let mut w = world();
     let (p0, from) = (w.p0, w.from);
     for (name, expect, hp) in [
-        ("UNIT_AXEMAN", ActionKind::Strike, 120),
-        ("UNIT_ARCHER", ActionKind::Shoot, 80),
-        ("UNIT_KNIGHT", ActionKind::Charge, 100),
-        ("UNIT_ASSASSIN", ActionKind::Stab, 60),
-        ("UNIT_ADEPT", ActionKind::Spell, 70),
-        ("UNIT_FIRE_ELEMENTAL", ActionKind::Strike, 120),
+        ("UNIT_AXEMAN", ActionKind::Strike, 60),
+        ("UNIT_ARCHER", ActionKind::Shoot, 40),
+        ("UNIT_KNIGHT", ActionKind::Charge, 50),
+        ("UNIT_ASSASSIN", ActionKind::Stab, 30),
+        ("UNIT_ADEPT", ActionKind::Spell, 35),
+        ("UNIT_FIRE_ELEMENTAL", ActionKind::Strike, 60),
     ] {
         let u = w.unit(p0, name, from);
         assert_eq!(w.g.unit_engage_kind(u), expect, "{name}");
@@ -125,7 +125,7 @@ fn kinds_and_hit_points() {
     w.promote(axeman, "PROMOTION_FORMATION");
     w.promote(archer, "PROMOTION_FORMATION");
     assert!(w.g.unit_engage_anti_flank(axeman));
-    assert_eq!(w.g.unit_engage_max_hp(axeman), 120);
+    assert_eq!(w.g.unit_engage_max_hp(axeman), 60);
     assert!(!w.g.unit_engage_anti_flank(archer));
 }
 

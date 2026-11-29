@@ -30,7 +30,7 @@
   "units": [
     {
       "type": "UNIT_RUNEGUARD",
-      "stats": {"hp": 140, "attack": 55, "defense": 70, "magic": 0, "magic_defense": 50, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+      "stats": {"hp": 70, "attack": 55, "defense": 70, "magic": 0, "magic_defense": 50, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
       "engage_rows": [
         {"action": "STRIKE", "count": 2},
         {"action": "STRIKE", "count": 1},
@@ -68,7 +68,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_RUNEGUARD": "Runeguard",
-    "TXT_KEY_TECH_CARD_RUNEGUARD_HELP": "[ICON_BULLET]Can train the Runeguard (national unit, 4): tier 3, HP 140, attack 55, defence 70.[NEWLINE][ICON_BULLET]In battle it is immune to spell damage, charms and hexes.",
+    "TXT_KEY_TECH_CARD_RUNEGUARD_HELP": "[ICON_BULLET]Can train the Runeguard (national unit, 4): tier 3, HP 70, attack 55, defence 70.[NEWLINE][ICON_BULLET]In battle it is immune to spell damage, charms and hexes.",
     "TXT_KEY_TECH_CARD_RUNEGUARD_PEDIA": "Shields cut with runes of unmaking: the fire splits around them.",
     "TXT_KEY_UNIT_RUNEGUARD": "Runeguard",
     "TXT_KEY_UNIT_RUNEGUARD_PEDIA": "Soldiers sworn to the runes, on whom no spell takes hold.",

@@ -7,15 +7,15 @@
 //! | `pre_battle_damage` | building | at the start of every battle at its city, each attacking unit in a row loses a percent of its max HP |
 //! | `sentinel_ranged_resist` | building | its city's Sentinels take less damage from bombards, BOMBARD and SHOOT |
 //! | `sentinel_unit` | building | its city's Sentinels fight with another unit type's attack and HP |
-//! | `hold_melee_rounds` | building | in the first battle at its city each turn, the attacker's STRIKE, CHARGE and STAB are spent for some rounds |
+//! | `hold_melee_passes` | building | in the first battle at its city each turn, the attacker's STRIKE, CHARGE and STAB are spent in the first passes of round 1 |
 //! | `last_stand_damage` | building | once half the city's committed defenders have fallen, the rest deal more damage |
 //! | `never_lost_damage` | building | while the city has never changed hands, its defenders deal more damage |
 //! | `exclusive_with` | building | a city with a building of one of these classes cannot build it |
-//! | `engagement_attacker_first_round_percent` | improvement | the attacker's hits in round 1 of battles on its plot, percent |
+//! | `engagement_attacker_first_round_percent` | improvement | the attacker's hits in round 1 (with one round: the battle) of battles on its plot, percent |
 //! | `bombard_range`, `bombard_besieges` | unit | it bombards a city this many plots away; a city it bombards counts as besieged until its next turn |
-//! | `engage_first_round` | unit | what it does in a battle's first round, in place of its row's action |
+//! | `engage_first_pass` | unit | what it does in a battle's first pass, in place of its row's action |
 //! | `first_melee_pattern` | promotion | the attack pattern of the unit's first STRIKE or CHARGE each round |
-//! | `heal_behind` | promotion | at the end of each round the unit heals the ally behind it |
+//! | `heal_behind` | promotion | after each round's first pass, when the battle goes on, the unit heals the ally behind it |
 //! | `unit_classes` | promotion | only units of these classes may take it |
 //! | `attack_damage_type` | promotion | the unit's physical attack deals this damage type |
 
@@ -45,8 +45,8 @@ pub struct BuildingBattle {
     /// city's defence as before).
     pub sentinel_unit: Option<UnitType>,
     /// In the first battle at its city each game turn, the attacker's STRIKE, CHARGE and STAB
-    /// actions are spent in this many first rounds.
-    pub hold_melee_rounds: i32,
+    /// actions are spent in this many first passes of round 1.
+    pub hold_melee_passes: i32,
     /// In a battle at its city, once half of the defender's committed units (not Sentinels) have
     /// fallen, the rest deal this percent more damage.
     pub last_stand_damage: i32,
@@ -68,7 +68,7 @@ pub fn read_building_battle(rd: &Rd, building: &str) -> BuildingBattle {
         pre_battle_damage: read_pre_battle_damage(rd, building),
         sentinel_ranged_resist: rd.int("sentinel_ranged_resist"),
         sentinel_unit: rd.rf::<UnitType>("sentinel_unit"),
-        hold_melee_rounds: rd.int("hold_melee_rounds"),
+        hold_melee_passes: rd.int("hold_melee_passes"),
         last_stand_damage: rd.int("last_stand_damage"),
         never_lost_damage: rd.int("never_lost_damage"),
     }
@@ -86,16 +86,16 @@ fn read_pre_battle_damage(rd: &Rd, building: &str) -> Option<PreBattleDamage> {
     Some(PreBattleDamage { row: row.min(ROWS - 1), percent: c.int("percent"), damage_type: c.rf::<DamageType>("damage_type") })
 }
 
-/// A unit type's `engage_first_round`: `{"action", "pattern"}`, what it does in a battle's first
-/// round from any row in place of its row's action (with the row's count), and its pattern then
+/// A unit type's `engage_first_pass`: `{"action", "pattern"}`, what it does in a battle's first
+/// pass (round 1, pass 1) from any row in place of its row's action, and its pattern then
 /// (`SINGLE` without one). An unknown action or pattern, or NONE, warns and reads as none.
-pub fn read_engage_first_round(rd: &Rd, unit_type: &str) -> Option<(ActionKind, AttackPattern)> {
-    let c = rd.child("engage_first_round")?;
+pub fn read_engage_first_pass(rd: &Rd, unit_type: &str) -> Option<(ActionKind, AttackPattern)> {
+    let c = rd.child("engage_first_pass")?;
     let token = c.string("action");
     let kind = match ActionKind::parse(&token) {
         Some(k) if k != ActionKind::None => k,
         _ => {
-            rd.cx.warn(format!("{unit_type}: engage_first_round action {token:?} is not an action"));
+            rd.cx.warn(format!("{unit_type}: engage_first_pass action {token:?} is not an action"));
             return None;
         }
     };
@@ -104,7 +104,7 @@ pub fn read_engage_first_round(rd: &Rd, unit_type: &str) -> Option<(ActionKind, 
         match AttackPattern::parse(&p) {
             Some(p) => p,
             None => {
-                rd.cx.warn(format!("{unit_type}: engage_first_round pattern {p:?} is not a pattern"));
+                rd.cx.warn(format!("{unit_type}: engage_first_pass pattern {p:?} is not a pattern"));
                 AttackPattern::Single
             }
         }

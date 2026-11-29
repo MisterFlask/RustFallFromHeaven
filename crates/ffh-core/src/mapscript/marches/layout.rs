@@ -8,8 +8,12 @@
 //! or open country; relief, rivers, biomes and city sites are derived from that plan. Noise is only
 //! texture. One attempt runs every stage; [`generate`] retries until the hard floors hold.
 //!
-//! Plot index `i = y * w + x`, `y = 0` the south row (hot), no wrapping. Corner grid
-//! `(w + 1) x (h + 1)`; plot `(x, y)` has corners `(x, y)` (SW) to `(x + 1, y + 1)` (NE).
+//! Plot index `i = y * w + x`, `y = 0` the south row (hot). The map wraps east-west: column 0
+//! and column `w - 1` are neighbours. No land crosses the seam (the main continent keeps 2 plots
+//! from every edge, far shores and islets keep to columns `1..=w - 2`), so the land stages walk
+//! the grid without wrapping; every pass that walks or measures water wraps x (`n8w`, `d2w`,
+//! `chebw`). Corner grid `(w + 1) x (h + 1)`; plot `(x, y)` has corners `(x, y)` (SW) to
+//! `(x + 1, y + 1)` (NE).
 
 use crate::rng::Rng;
 use std::cmp::Reverse;
@@ -337,7 +341,7 @@ pub struct Border {
 pub struct SeaPlan {
     /// Its plots, sorted.
     pub plots: Vec<u32>,
-    /// The only sea of a water body that touches no map edge.
+    /// The only sea of a water body that touches neither the north nor the south edge.
     pub lake: bool,
     /// The basin region it was planned as, if any.
     pub basin: Option<u16>,
@@ -358,7 +362,8 @@ pub struct Report {
     pub sea_edges: u32,
     /// Tier of each far shore.
     pub far_tiers: Vec<u8>,
-    /// Each far shore's bounding box (width, height) and its distance from the map edge.
+    /// Each far shore's bounding box (width, height) and its distance from the north or the
+    /// south edge, whichever is nearer (the map wraps east-west).
     pub far_boxes: Vec<(i32, i32)>,
     pub far_edge: Vec<i32>,
     pub islets: u32,
@@ -661,6 +666,42 @@ fn nb(w: i32, h: i32, i: usize, dirs: &[(i32, i32)]) -> Nb {
     r
 }
 
+/// Neighbours of a plot with x wrapping (column 0 next to column `w - 1`); y does not wrap.
+/// A map under 3 columns wide has no distinct wrapped neighbours and falls back to [`nb`].
+fn nbw(w: i32, h: i32, i: usize, dirs: &[(i32, i32)]) -> Nb {
+    if w < 3 {
+        return nb(w, h, i, dirs);
+    }
+    let (x, y) = ((i as i32) % w, (i as i32) / w);
+    let mut r = Nb { a: [0; 8], n: 0, k: 0 };
+    for &(dx, dy) in dirs {
+        let (nx, ny) = ((x + dx).rem_euclid(w), y + dy);
+        if ny >= 0 && ny < h {
+            r.a[r.n as usize] = (ny * w + nx) as u32;
+            r.n += 1;
+        }
+    }
+    r
+}
+
+/// Column distance with x wrapping on a map `w` wide.
+fn dxw(w: i32, a: i32, b: i32) -> i32 {
+    let d = (a - b).abs();
+    d.min(w - d)
+}
+
+/// Squared distance with x wrapping.
+fn d2w(w: i32, a: (i32, i32), b: (i32, i32)) -> i64 {
+    let dx = dxw(w, a.0, b.0) as i64;
+    let dy = (a.1 - b.1) as i64;
+    dx * dx + dy * dy
+}
+
+/// Chebyshev distance with x wrapping.
+fn chebw(w: i32, a: (i32, i32), b: (i32, i32)) -> i32 {
+    dxw(w, a.0, b.0).max((a.1 - b.1).abs())
+}
+
 /// 0..1024 smoothstep of `f / c`.
 fn smooth(f: i32, c: i32) -> i64 {
     let t = (f as i64) * 1024 / c.max(1) as i64;
@@ -863,15 +904,38 @@ impl<'a> Gen<'a> {
             None
         }
     }
+    /// Distance from the nearest of the four map edges (the main continent's limit).
     fn edge_dist(&self, i: usize) -> i32 {
         let (x, y) = self.xy(i);
         x.min(y).min(self.w - 1 - x).min(self.h - 1 - y)
+    }
+    /// Distance from the north or the south edge, whichever is nearer (the map wraps east-west).
+    fn ns_dist(&self, i: usize) -> i32 {
+        let y = (i as i32) / self.w;
+        y.min(self.h - 1 - y)
+    }
+    /// Off the two seam columns (0 and `w - 1`), where far shores and islets may lie.
+    fn off_seam(&self, i: usize) -> bool {
+        let x = (i as i32) % self.w;
+        x >= 1 && x <= self.w - 2
     }
     fn n4(&self, i: usize) -> Nb {
         nb(self.w, self.h, i, &D4)
     }
     fn n8(&self, i: usize) -> Nb {
         nb(self.w, self.h, i, &D8)
+    }
+    /// 8 neighbours with x wrapping: for the passes over water.
+    fn n8w(&self, i: usize) -> Nb {
+        nbw(self.w, self.h, i, &D8)
+    }
+    /// The plot at `(x, y)` with x wrapping (`None` off the north or south edge).
+    fn at_w(&self, x: i32, y: i32) -> Option<usize> {
+        if y >= 0 && y < self.h {
+            Some((y * self.w + x.rem_euclid(self.w)) as usize)
+        } else {
+            None
+        }
     }
     fn is_land(&self, i: usize) -> bool {
         self.land[i] != Land::Ocean
@@ -1826,18 +1890,19 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// The rules' range field: steps over water from the homelands' coasts (1 next to one).
+    /// The rules' range field: steps over water from the homelands' coasts (1 next to one), x
+    /// wrapping.
     fn range_field(&self) -> Vec<i32> {
         let mut d = vec![i32::MAX; self.np];
         let mut q = VecDeque::new();
         for i in 0..self.np {
-            if !self.is_land(i) && self.n8(i).any(|j| self.is_land(j) && self.kind_of(j) == Some(Kind::Homeland)) {
+            if !self.is_land(i) && self.n8w(i).any(|j| self.is_land(j) && self.kind_of(j) == Some(Kind::Homeland)) {
                 d[i] = 1;
                 q.push_back(i);
             }
         }
         while let Some(i) = q.pop_front() {
-            for j in self.n8(i) {
+            for j in self.n8w(i) {
                 if !self.is_land(j) && d[j] == i32::MAX {
                     d[j] = d[i] + 1;
                     q.push_back(j);
@@ -1847,7 +1912,7 @@ impl<'a> Gen<'a> {
         d
     }
 
-    /// Chebyshev distance to the nearest land plot.
+    /// Chebyshev distance to the nearest land plot, x wrapping.
     fn land_dist(&self) -> Vec<i32> {
         let mut d = vec![i32::MAX; self.np];
         let mut q = VecDeque::new();
@@ -1858,7 +1923,7 @@ impl<'a> Gen<'a> {
             }
         }
         while let Some(i) = q.pop_front() {
-            for j in self.n8(i) {
+            for j in self.n8w(i) {
                 if d[j] == i32::MAX {
                     d[j] = d[i] + 1;
                     q.push_back(j);
@@ -1868,20 +1933,21 @@ impl<'a> Gen<'a> {
         d
     }
 
-    /// Grows an island over open ocean from `site`, keeping 2 plots of water from other land and
-    /// from the map edge.
-    /// Grows an island over open ocean from `site`: 2 plots of water from other land, 3 from the
-    /// map edge, compact (nearest plots first, the noise as texture; bounding box at most 5 : 2).
+    /// Grows an island over open ocean from `site`: 2 plots of water from other land (across the
+    /// seam too), 3 from the north and south edges, off the two seam columns, compact (nearest
+    /// plots first, the noise as texture; bounding box at most 5 : 2). Off the seam columns and
+    /// grown 4-adjacently, an island never crosses the seam, so its box is measured unwrapped.
     fn grow_island(&self, site: usize, budget: usize, ld: &[i32], dmin: &dyn Fn(usize) -> bool) -> Vec<usize> {
         let reach = Self::radius_of(budget as i32) + 2;
         let sxy = self.xy(site);
         let ok = |i: usize| {
             self.region[i] == NO_REGION
                 && !self.is_land(i)
-                && self.edge_dist(i) >= 3
+                && self.ns_dist(i) >= 3
+                && self.off_seam(i)
                 && ld[i] >= 3
                 && dmin(i)
-                && cheb(self.xy(i), sxy) <= reach
+                && chebw(self.w, self.xy(i), sxy) <= reach
         };
         let mut got = Vec::new();
         if !ok(site) {
@@ -1983,7 +2049,7 @@ impl<'a> Gen<'a> {
                         if self.region[i] != NO_REGION || self.is_land(i) || bad[i] || d[i] == i32::MAX {
                             continue;
                         }
-                        if self.edge_dist(i) < 5 || ld[i] < 3 {
+                        if self.ns_dist(i) < 5 || !self.off_seam(i) || ld[i] < 3 {
                             continue;
                         }
                         // The site's own coast lands at d - 1 at most; the island keeps
@@ -1992,7 +2058,7 @@ impl<'a> Gen<'a> {
                             continue;
                         }
                         let xy = self.xy(i);
-                        let far = fsites.iter().map(|&s| isqrt(d2(s, xy)) as i32).min().unwrap_or(30).min(30);
+                        let far = fsites.iter().map(|&s| isqrt(d2w(self.w, s, xy)) as i32).min().unwrap_or(30).min(30);
                         let score = far * 8 + ld[i].min(8) * 4 + rnd(rng, 8);
                         if best.map_or(true, |(b, _)| score > b) {
                             best = Some((score, i));
@@ -2015,7 +2081,7 @@ impl<'a> Gen<'a> {
                     let (sx, sy) = self.xy(site);
                     for dy in -2..=2 {
                         for dx in -2..=2 {
-                            if let Some(j) = self.at(sx + dx, sy + dy) {
+                            if let Some(j) = self.at_w(sx + dx, sy + dy) {
                                 bad[j] = true;
                             }
                         }
@@ -2057,10 +2123,10 @@ impl<'a> Gen<'a> {
             if !(tier >= 2 || (tier == 1 && chance(rng, 40))) {
                 continue;
             }
-            // The shortest water path from the far shore back to a homeland coast.
+            // The shortest water path from the far shore back to a homeland coast (x wrapping).
             let mut start: Option<usize> = None;
             for &i in &plots[r] {
-                for j in self.n8(i) {
+                for j in self.n8w(i) {
                     if !self.is_land(j) && d[j] != i32::MAX && start.map_or(true, |s| d[j] < d[s]) {
                         start = Some(j);
                     }
@@ -2069,7 +2135,7 @@ impl<'a> Gen<'a> {
             let Some(mut cur) = start else { continue };
             let mut path = vec![cur];
             while d[cur] > 1 && path.len() < 200 {
-                let Some(nx) = self.n8(cur).find(|&j| !self.is_land(j) && d[j] == d[cur] - 1) else { break };
+                let Some(nx) = self.n8w(cur).find(|&j| !self.is_land(j) && d[j] == d[cur] - 1) else { break };
                 cur = nx;
                 path.push(cur);
             }
@@ -2120,7 +2186,7 @@ impl<'a> Gen<'a> {
     fn near_range(&self, plots: &[usize], d: &[i32]) -> i32 {
         let mut near = i32::MAX;
         for &i in plots {
-            for j in self.n8(i) {
+            for j in self.n8w(i) {
                 if !self.is_land(j) {
                     near = near.min(d[j]);
                 }
@@ -2129,7 +2195,8 @@ impl<'a> Gen<'a> {
         near
     }
 
-    /// Water bodies (8-connected): a label per water plot (`u32::MAX` on land) and their sizes.
+    /// Water bodies (8-connected, x wrapping): a label per water plot (`u32::MAX` on land) and
+    /// their sizes.
     fn water_bodies(&self) -> (Vec<u32>, Vec<usize>) {
         let mut label = vec![u32::MAX; self.np];
         let mut sizes = Vec::new();
@@ -2144,7 +2211,7 @@ impl<'a> Gen<'a> {
             while k < q.len() {
                 let i = q[k];
                 k += 1;
-                for j in self.n8(i) {
+                for j in self.n8w(i) {
                     if !self.is_land(j) && label[j] == u32::MAX {
                         label[j] = id;
                         q.push(j);
@@ -2768,7 +2835,8 @@ impl<'a> Gen<'a> {
                 all.push(c as usize);
             }
         }
-        let spaced = |all: &[usize], i: usize, me: &Gen| all.iter().all(|&o| cheb(me.xy(o), me.xy(i)) >= 4);
+        // Across the seam too (a far shore by it is near one by the other edge).
+        let spaced = |all: &[usize], i: usize, me: &Gen| all.iter().all(|&o| chebw(me.w, me.xy(o), me.xy(i)) >= 4);
         // Secondary sites.
         let mut order: Vec<usize> = self.homelands.iter().map(|&r| r as usize).collect();
         for r in 0..self.regions.len() {
@@ -3691,7 +3759,7 @@ impl<'a> Gen<'a> {
     // ---- stage 11: seas ----
 
     /// Splits `plots` (one connected water area, sorted) into `k` seas by farthest-point seeds
-    /// and nearest-seed labelling (steps over these plots, 8 directions).
+    /// and nearest-seed labelling (steps over these plots, 8 directions, x wrapping).
     fn split_water(&self, plots: &[usize], k: usize) -> Vec<Vec<usize>> {
         if k <= 1 || plots.len() < 2 {
             return vec![plots.to_vec()];
@@ -3708,7 +3776,7 @@ impl<'a> Gen<'a> {
                 q.push_back(s);
             }
             while let Some(i) = q.pop_front() {
-                for j in self.n8(i) {
+                for j in self.n8w(i) {
                     if inset[j] && d[j] == i32::MAX {
                         d[j] = d[i] + 1;
                         q.push_back(j);
@@ -3746,7 +3814,7 @@ impl<'a> Gen<'a> {
             q.push_back(i);
         }
         while let Some(i) = q.pop_front() {
-            for j in self.n8(i) {
+            for j in self.n8w(i) {
                 if inset[j] && lab[j] == u32::MAX {
                     lab[j] = lab[i];
                     q.push_back(j);
@@ -3757,7 +3825,7 @@ impl<'a> Gen<'a> {
         for &i in plots {
             let l = if lab[i] == u32::MAX {
                 let xy = self.xy(i);
-                (0..seeds.len()).min_by_key(|&s| (d2(self.xy(seeds[s]), xy), s)).unwrap_or(0) as u32
+                (0..seeds.len()).min_by_key(|&s| (d2w(self.w, self.xy(seeds[s]), xy), s)).unwrap_or(0) as u32
             } else {
                 lab[i]
             };
@@ -3790,7 +3858,7 @@ impl<'a> Gen<'a> {
                 self.sea[i as usize] = s as u16;
             }
         }
-        // Other water, per 8-connected component of what is left.
+        // Other water, per 8-connected component of what is left (x wrapping).
         let mut seen = vec![false; self.np];
         for s0 in 0..self.np {
             if seen[s0] || self.is_land(s0) || self.sea[s0] != NO_SEA {
@@ -3802,7 +3870,7 @@ impl<'a> Gen<'a> {
             while k < comp.len() {
                 let i = comp[k];
                 k += 1;
-                for j in self.n8(i) {
+                for j in self.n8w(i) {
                     if !seen[j] && !self.is_land(j) && self.sea[j] == NO_SEA {
                         seen[j] = true;
                         comp.push(j);
@@ -3814,7 +3882,7 @@ impl<'a> Gen<'a> {
                 // Joins a neighbouring sea when it touches one.
                 let mut join = NO_SEA;
                 'f: for &i in &comp {
-                    for j in self.n8(i) {
+                    for j in self.n8w(i) {
                         if self.sea[j] != NO_SEA {
                             join = self.sea[j];
                             break 'f;
@@ -3838,7 +3906,8 @@ impl<'a> Gen<'a> {
                 seas.push(SeaPlan { plots: part.iter().map(|&i| i as u32).collect(), lake: false, basin: None });
             }
         }
-        // Lakes.
+        // Lakes: the only sea of a body that touches neither the north nor the south edge (the
+        // west and east columns are not edges: the map wraps there).
         let (label, _) = self.water_bodies();
         let mut body_seas: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
         let mut body_edge: BTreeMap<u32, bool> = BTreeMap::new();
@@ -3846,7 +3915,7 @@ impl<'a> Gen<'a> {
             if label[i] == u32::MAX {
                 continue;
             }
-            if self.edge_dist(i) == 0 {
+            if self.ns_dist(i) == 0 {
                 body_edge.insert(label[i], true);
             }
         }
@@ -4063,7 +4132,7 @@ impl<'a> Gen<'a> {
                     x1 = x1.max(x);
                     y0 = y0.min(y);
                     y1 = y1.max(y);
-                    e = e.min(self.edge_dist(i));
+                    e = e.min(self.ns_dist(i));
                 }
             }
             if e != i32::MAX {
@@ -4164,6 +4233,7 @@ impl<'a> Gen<'a> {
         room
     }
 
+    /// Landmasses (8-connected, x wrapping, so that F6 sees land touching across the seam).
     fn landmasses(&self) -> (Vec<u32>, usize) {
         let mut lm = vec![u32::MAX; self.np];
         let mut k = 0u32;
@@ -4174,7 +4244,7 @@ impl<'a> Gen<'a> {
             lm[s] = k;
             let mut q = vec![s];
             while let Some(i) = q.pop() {
-                for j in self.n8(i) {
+                for j in self.n8w(i) {
                     if self.is_land(j) && lm[j] == u32::MAX {
                         lm[j] = k;
                         q.push(j);
@@ -4515,7 +4585,8 @@ mod tests {
                 }
             }
         }
-        // Land regions 4-connected, land never within 2 of the edge.
+        // Land regions 4-connected; main-continent land never within 2 of an edge; far shores and
+        // islets off the two seam columns and 3+ from the north and south edges.
         for (id, reg) in wd.regions.iter().enumerate() {
             if !reg.kind.is_land() {
                 continue;
@@ -4545,8 +4616,14 @@ mod tests {
         for i in 0..np {
             let (x, y) = ((i as i32) % w, (i as i32) / w);
             if wd.land[i] != Land::Ocean {
-                if x < 2 || y < 2 || x >= w - 2 || y >= h - 2 {
-                    bad.push("land within 2 of the map edge".to_string());
+                let shore = wd.region[i] != NO_REGION
+                    && matches!(wd.regions[wd.region[i] as usize].kind, Kind::FarShore | Kind::Islet);
+                if shore {
+                    if x < 1 || x > w - 2 || y < 3 || y > h - 4 {
+                        bad.push("far shore or islet on a seam column or within 3 of the north or south edge".to_string());
+                    }
+                } else if x < 2 || y < 2 || x >= w - 2 || y >= h - 2 {
+                    bad.push("main-continent land within 2 of the map edge".to_string());
                 }
                 if wd.region[i] == NO_REGION || !wd.regions[wd.region[i] as usize].kind.is_land() {
                     bad.push("a land plot without a land region".to_string());
@@ -4588,7 +4665,7 @@ mod tests {
             while k < v.len() {
                 let i = v[k];
                 k += 1;
-                for j in nb(w, h, i, &D8) {
+                for j in nbw(w, h, i, &D8) {
                     if wd.land[j] == Land::Ocean && body[j] == u32::MAX {
                         body[j] = nbody;
                         v.push(j);
@@ -4600,7 +4677,7 @@ mod tests {
             }
             nbody += 1;
         }
-        // Far shores and islets are their own landmasses.
+        // Far shores and islets are their own landmasses (8-adjacency with x wrapping).
         let mut lm = vec![u32::MAX; np];
         let mut k = 0;
         for s in 0..np {
@@ -4614,7 +4691,7 @@ mod tests {
                 if !regs.contains(&wd.region[i]) {
                     regs.push(wd.region[i]);
                 }
-                for j in nb(w, h, i, &D8) {
+                for j in nbw(w, h, i, &D8) {
                     if wd.land[j] != Land::Ocean && lm[j] == u32::MAX {
                         lm[j] = k;
                         q.push(j);
@@ -4803,6 +4880,239 @@ mod tests {
         }
         assert_eq!(Biome::from_name("DESERT"), Some(Biome::Desert));
         assert_eq!(Biome::from_name("desert"), None);
+    }
+
+    /// Steps over water from the homelands' coasts (1 next to one), written apart from the
+    /// layout's own field: `wrap` says whether column 0 and column `w - 1` are neighbours.
+    fn coast_steps(wd: &World, wrap: bool) -> Vec<i32> {
+        let (w, h) = (wd.w, wd.h);
+        let np = (w * h) as usize;
+        let nbs = |i: usize| -> Vec<usize> {
+            let (x, y) = ((i as i32) % w, (i as i32) / w);
+            let mut v = Vec::new();
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    if (dx, dy) == (0, 0) {
+                        continue;
+                    }
+                    let (mut nx, ny) = (x + dx, y + dy);
+                    if wrap {
+                        nx = (nx + w) % w;
+                    }
+                    if nx >= 0 && nx < w && ny >= 0 && ny < h {
+                        v.push((ny * w + nx) as usize);
+                    }
+                }
+            }
+            v
+        };
+        let home = |i: usize| {
+            wd.land[i] != Land::Ocean && wd.region[i] != NO_REGION && wd.regions[wd.region[i] as usize].kind == Kind::Homeland
+        };
+        let mut d = vec![i32::MAX; np];
+        let mut q = VecDeque::new();
+        for i in 0..np {
+            if wd.land[i] == Land::Ocean && nbs(i).into_iter().any(home) {
+                d[i] = 1;
+                q.push_back(i);
+            }
+        }
+        while let Some(i) = q.pop_front() {
+            for j in nbs(i) {
+                if wd.land[j] == Land::Ocean && d[j] == i32::MAX {
+                    d[j] = d[i] + 1;
+                    q.push_back(j);
+                }
+            }
+        }
+        d
+    }
+
+    /// The tier of region `r` (a far shore or islet) by the steps `d`: the first range its
+    /// nearest shore water is within (`ranges.len()` when none).
+    fn tier_by(wd: &World, p: &Params, r: usize, d: &[i32], wrap: bool) -> u8 {
+        let (w, h) = (wd.w, wd.h);
+        let mut near = i32::MAX;
+        for i in 0..wd.land.len() {
+            if wd.region[i] != r as u16 || wd.land[i] == Land::Ocean {
+                continue;
+            }
+            let (x, y) = ((i as i32) % w, (i as i32) / w);
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    let (mut nx, ny) = (x + dx, y + dy);
+                    if wrap {
+                        nx = (nx + w) % w;
+                    }
+                    if nx >= 0 && nx < w && ny >= 0 && ny < h {
+                        let j = (ny * w + nx) as usize;
+                        if wd.land[j] == Land::Ocean {
+                            near = near.min(d[j]);
+                        }
+                    }
+                }
+            }
+        }
+        p.sea_ranges.iter().position(|&x| near <= x).unwrap_or(p.sea_ranges.len()) as u8
+    }
+
+    /// The ocean wraps east-west and the land does not cross the seam: the two seam columns are
+    /// water, the seas and water bodies connect across the seam, and each far shore's tier is
+    /// its range measured across it.
+    #[test]
+    fn marches_wraps_east_west() {
+        let mut fails = Vec::new();
+        let mut lower = 0;
+        for size in 0..6 {
+            let p = params(size, default_civs(size));
+            for seed in 1..=12 {
+                let wd = gen(&p, seed);
+                let (w, h) = (wd.w, wd.h);
+                let np = (w * h) as usize;
+                let at = |x: i32, y: i32| (y * w + x) as usize;
+                let mut f = |m: String| fails.push(format!("size {} seed {}: {}", size, seed, m));
+                for y in 0..h {
+                    if wd.land[at(0, y)] != Land::Ocean || wd.land[at(w - 1, y)] != Land::Ocean {
+                        f(format!("land on a seam column in row {}", y));
+                    }
+                }
+                // Every sea is 8-connected with x wrapping.
+                for (k, sp) in wd.seas.iter().enumerate() {
+                    let mut ins = vec![false; np];
+                    for &i in &sp.plots {
+                        ins[i as usize] = true;
+                    }
+                    let mut seen = vec![false; np];
+                    let s0 = sp.plots[0] as usize;
+                    seen[s0] = true;
+                    let mut q = vec![s0];
+                    let mut c = 0;
+                    while let Some(i) = q.pop() {
+                        c += 1;
+                        for j in nbw(w, h, i, &D8) {
+                            if ins[j] && !seen[j] {
+                                seen[j] = true;
+                                q.push(j);
+                            }
+                        }
+                    }
+                    if c != sp.plots.len() {
+                        f(format!("sea {} is not 8-connected across the seam", k));
+                    }
+                }
+                // Water bodies with x wrapping: one across the seam; a lake is a body's only sea,
+                // away from the north and south edges.
+                let mut body = vec![u32::MAX; np];
+                let mut bodies: Vec<Vec<usize>> = Vec::new();
+                for s0 in 0..np {
+                    if wd.land[s0] != Land::Ocean || body[s0] != u32::MAX {
+                        continue;
+                    }
+                    let id = bodies.len() as u32;
+                    body[s0] = id;
+                    let mut v = vec![s0];
+                    let mut k = 0;
+                    while k < v.len() {
+                        let i = v[k];
+                        k += 1;
+                        for j in nbw(w, h, i, &D8) {
+                            if wd.land[j] == Land::Ocean && body[j] == u32::MAX {
+                                body[j] = id;
+                                v.push(j);
+                            }
+                        }
+                    }
+                    bodies.push(v);
+                }
+                for y in 0..h {
+                    if body[at(0, y)] != body[at(w - 1, y)] {
+                        f(format!("the water on both sides of the seam in row {} is two bodies", y));
+                    }
+                }
+                for (k, sp) in wd.seas.iter().enumerate() {
+                    let b = body[sp.plots[0] as usize] as usize;
+                    let only = wd.seas.iter().filter(|o| body[o.plots[0] as usize] as usize == b).count() == 1;
+                    let edge = bodies[b].iter().any(|&i| {
+                        let y = i as i32 / w;
+                        y == 0 || y == h - 1
+                    });
+                    if sp.lake != (only && !edge) {
+                        f(format!("sea {}: lake {} but only sea {} and on the north or south edge {}", k, sp.lake, only, edge));
+                    }
+                }
+                // Tiers by an independent wrapping BFS.
+                let dw = coast_steps(&wd, true);
+                let dn = coast_steps(&wd, false);
+                let mut k = 0;
+                for (r, reg) in wd.regions.iter().enumerate() {
+                    if !matches!(reg.kind, Kind::FarShore | Kind::Islet) {
+                        continue;
+                    }
+                    let t = tier_by(&wd, &p, r, &dw, true);
+                    if reg.tier != Some(t) {
+                        f(format!("region {} ({:?}): tier {:?}, the wrapping BFS gives {}", r, reg.kind, reg.tier, t));
+                    }
+                    if reg.kind == Kind::FarShore {
+                        if wd.report.far_tiers.get(k) != Some(&t) {
+                            f(format!("far shore {}: reported tier {:?}, the wrapping BFS gives {}", k, wd.report.far_tiers.get(k), t));
+                        }
+                        k += 1;
+                        if size == 3 && t < tier_by(&wd, &p, r, &dn, false) {
+                            lower += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(fails.is_empty(), "{}", fails.join("\n"));
+        // The wrap is real: some far shore at Standard is nearer across the seam than without it.
+        assert!(lower > 0, "no far shore at Standard is in a lower tier for the wrap");
+    }
+
+    /// Prints, per size over seeds 1-30 (the size's civilizations): attempts (mean, max), the
+    /// share passing the floors, the time per world (mean, max), far shores by tier and those
+    /// with a plot in the 3 columns on either side of the east-west seam (x <= 2 or x >= w - 3),
+    /// and those in a lower tier than a BFS that does not wrap gives them.
+    #[test]
+    #[ignore]
+    fn marches_layout_stats() {
+        for size in 0..6 {
+            let p = params(size, default_civs(size));
+            let (mut att, mut amax, mut pass, mut ms, mut msmax) = (0u32, 0u32, 0u32, 0u128, 0u128);
+            let mut tiers = [0u32; 4];
+            let (mut seam, mut lower) = (0u32, 0u32);
+            for seed in 1..=30 {
+                let t = std::time::Instant::now();
+                let wd = gen(&p, seed);
+                let e = t.elapsed().as_millis();
+                ms += e;
+                msmax = msmax.max(e);
+                att += wd.attempts;
+                amax = amax.max(wd.attempts);
+                pass += wd.report.violations.is_empty() as u32;
+                for &t in &wd.report.far_tiers {
+                    tiers[(t as usize).min(3)] += 1;
+                }
+                let dn = coast_steps(&wd, false);
+                for (id, reg) in wd.regions.iter().enumerate() {
+                    if reg.kind == Kind::FarShore && reg.tier.map_or(false, |t| t < tier_by(&wd, &p, id, &dn, false)) {
+                        lower += 1;
+                    }
+                    if reg.kind == Kind::FarShore
+                        && (0..wd.land.len()).any(|i| {
+                            let x = i as i32 % wd.w;
+                            wd.region[i] == id as u16 && wd.land[i] != Land::Ocean && (x <= 2 || x >= wd.w - 3)
+                        })
+                    {
+                        seam += 1;
+                    }
+                }
+            }
+            eprintln!(
+                "size {} ({}x{}, {} civs): attempts {:.2} max {}  floors {}/30  ms {:.0} max {}  far tiers {:?}  near seam {}  lower for the wrap {}",
+                size, p.w, p.h, p.homes.len(), att as f64 / 30.0, amax, pass, ms as f64 / 30.0, msmax, tiers, seam, lower
+            );
+        }
     }
 
     /// Prints a map: `MARCHES_SIZE` (0-5), `MARCHES_SEED`, `MARCHES_CIVS` (default: the size's).

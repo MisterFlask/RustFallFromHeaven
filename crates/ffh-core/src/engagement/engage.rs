@@ -45,7 +45,8 @@
 //! **Missiles** (Q11): a missile (`bSuicide`: Fireball, Meteor) ordered into an enemy plot does
 //! not start an engagement: [`Game::engage_missile_strike`] hits one unit of the defender's
 //! formation (`formation::missile_hit`: a strike's reach and choice, from outside the field, at
-//! the strength it had before formation battles: `ENGAGEMENT_MISSILE_PERCENT` of a hit, the
+//! `ENGAGEMENT_MISSILE_PERCENT` (25) of a hit: against one-round battles' halved HP, the share of
+//! a unit's HP it took before formation battles; the
 //! plot's own defence in the target's Dv, no ground rules), then its collateral (today's), and
 //! the missile dies.
 //!
@@ -592,7 +593,7 @@ impl Game {
         f.pursuit = self.unit_engage_pursuit(u);
         f.heal_pct = ty.heal_percent;
         f.healing_blocked = self.unit_plot_opt(u).is_some_and(|p| self.plot_siege_turns(p) > 0);
-        f.round_pct = ty.round_percent;
+        f.pass_pct = ty.pass_percent;
         f.class_bit = self.unit_get_unit_combat_type(u).map_or(0, |c| 1u64 << (c.idx() % 64));
         f.prefer = ty.target_preference.iter().fold(0u64, |m, c| m | 1u64 << (c.idx() % 64));
         // Card: its battle magic (battle_magic.rs).
@@ -1621,16 +1622,16 @@ mod tests {
         assert_eq!((att.collateral_extra, def.collateral_protection), (100, 20));
     }
 
-    /// A missile strikes at the strength it had before formation battles (Q11): half a hit
-    /// (`ENGAGEMENT_MISSILE_PERCENT`), the plot's own defence (here the hills) in its target's Dv,
-    /// and no ground rule (on hills a formation battle's attacker deals 75%).
+    /// A missile strikes at a quarter of a hit (Q11; `ENGAGEMENT_MISSILE_PERCENT`, halved with
+    /// one-round battles' halved HP), the plot's own defence (here the hills) in its target's Dv,
+    /// and no ground rule (on hills a formation battle's attacker deals 85%).
     #[test]
-    fn a_missile_strikes_at_its_old_strength() {
+    fn a_missile_strikes_at_a_quarter_of_a_hit() {
         let (mut g, from, to) = world(&["UNIT_FIREBALL"], &["UNIT_WARRIOR"]);
         let d = g.d;
         g.map.plots[to].plot_type = PlotType::PLOT_HILLS;
         let (fireball, warrior) = (g.map.plots[from].units[0], g.map.plots[to].units[0]);
-        assert_eq!(d.defines.engagement_missile_percent, 50);
+        assert_eq!(d.defines.engagement_missile_percent, 25);
         let setup = g.engage_missile_setup(fireball, to).expect("a defender");
         assert_eq!(setup.units, [fireball, warrior]);
         let field = g.engage_hit(fireball, warrior, Side::Attacker, &HitCtx::new(from, to));
@@ -1644,9 +1645,9 @@ mod tests {
         let hp: Vec<i32> = setup.fighters.iter().map(|f| f.hp).collect();
         let (f, _) = setup.battle(&[false, false], &hp);
         let (a, dv) = (pair.a as i64, pair.dv as i64);
-        let expected = (d.defines.engagement_base_damage as i64 * 100 * a / (a + dv) / 2) as i32;
+        let expected = (d.defines.engagement_base_damage as i64 * 100 * a / (a + dv) * 25 / 100) as i32;
         assert_eq!(f.missile_expected(0, 1), expected);
-        assert!(f.expected(0, 1, ActionKind::Strike, 1, false) < 2 * expected, "a field strike takes the hills' 75%");
+        assert!(f.expected(0, 1, ActionKind::Strike, 1, false) < 4 * expected, "a field strike takes the hills' 85%");
         let hit = missile_hit(&f, 0, &mut crate::rng::Rng::new(7)).expect("a hit");
         assert_eq!((hit.target, hit.expected), (1, expected));
         assert!(hit.dmg >= expected * 80 / 100 && hit.dmg <= expected * 120 / 100, "{hit:?}");

@@ -298,7 +298,7 @@ fn the_fey_court_needs_a_forest_and_fights_well_in_it() {
     }
     let erlking = w.hero(np, "UNIT_ERLKING");
     let sheet = d.units[w.g.units[erlking].unit_type].stats.unwrap();
-    assert_eq!((sheet[StatType::Hp.idx()], sheet[StatType::Attack.idx()]), (160, 110));
+    assert_eq!((sheet[StatType::Hp.idx()], sheet[StatType::Attack.idx()]), (80, 110));
     assert!(d.units[w.g.units[erlking].unit_type].large && d.units[w.g.units[erlking].unit_type].tier == 4);
     assert!(w.vassal(np));
 

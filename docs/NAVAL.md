@@ -274,8 +274,10 @@ When an engagement (docs/ENGAGEMENTS.md) is fought on a land plot, each side's w
 bombard rate (`bombard_rate > 0`) that stand on a water plot next to the battle's plot, belong to
 a player of that side and have not fired this turn (`Unit::shore_fired`, cleared at their owner's
 turn start) fire once before round 1: at most `SHORE_FIRE_SHIPS` (3) a side, the strongest first.
-Each shot is one SHOOT hit by the resolver's own damage rule, the ship's attack being its strength
-on the units' stat scale, at a target chosen as an archer's first shot is. Ships take no damage and
+Each shot is half a SHOOT hit by the resolver's own damage rule (a whole one until battles became
+one round and the HP was halved, 2026-11-29: docs/ENGAGEMENTS.md, "One round, half the HP"), the
+ship's attack being its strength on the units' stat scale, at a target chosen as an archer's first
+shot is. Ships take no damage and
 are not fighters. The preview, the forecast and the battle report show the shots.
 
 ### 4.8 As built (2026-11-11)

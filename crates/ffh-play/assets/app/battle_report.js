@@ -4,7 +4,7 @@
 
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
-import { finalState, fates, resultWords, logLines, viewerSide, uname, hpOf, xpBy, shoreShots, shoreText } from "./battle_log.js";
+import { finalState, fates, resultWords, logLines, viewerSide, uname, hpOf, xpBy, shoreShots, shoreText, oneRound } from "./battle_log.js";
 import { loadArt, unitXY, pic, deadPic, faceFlip, animated, headChip, uiIcon, btn, add, partsEl, hpBar, groundLine } from "./battle_stage.js";
 
 export const NAME = "report";
@@ -72,14 +72,14 @@ function render(ctx) {
   const rounds = L.outcome?.rounds ?? Math.max(0, ...L.events.map((e) => e.round ?? 0));
   // ---- centre top: the result
   add(ui, h("div.bt-pnl.bt-banner.bt-ribbon", h(`span.bt-ribbonword.${rw.good ? "goldlt" : "bad"}#bt-result`, { "data-kind": rw.kind }, rw.ribbon), withCalc(h("div.small", rw.line), rw.calc)));
-  // ---- top left: the battle, its rounds, the ground
+  // ---- top left: the battle, its rounds (none for a one-round battle), the ground
   add(
     ui,
     pnl(
       "tl",
       h("div.bt-h3.bt-title", uiIcon("attack", 16), where ? ` Battle of ${where}` : ` Battle at (${L.plot?.x ?? "?"}, ${L.plot?.y ?? "?"})`),
-      h("div.small.dim", `${rounds} round${rounds === 1 ? "" : "s"}`),
-      groundLine(L.ground, L.plot),
+      oneRound(L.params) ? null : h("div.small.dim", `${rounds} round${rounds === 1 ? "" : "s"}`),
+      groundLine(L.ground, L.plot, L.params),
     ),
   );
   // ---- top right: the way on

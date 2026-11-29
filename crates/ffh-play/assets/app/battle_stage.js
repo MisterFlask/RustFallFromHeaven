@@ -1149,11 +1149,11 @@ export function add(el, ...children) {
 
 /** A button of the battle screens: its label as plain text (no text hook), `on` lit. */
 /** The battle's ground as one gold line of names ("Hills · Forest"), each name's rules as its
- *  tooltip (the screens keep rules out of their text). */
-export function groundLine(ground, plot) {
+ *  tooltip (the screens keep rules out of their text); `params`: the battle's rule values. */
+export function groundLine(ground, plot, params = null) {
   const line = document.createElement("div");
   line.className = "small gold bt-ground";
-  groundTags(ground, plot).forEach((g, i) => {
+  groundTags(ground, plot, params).forEach((g, i) => {
     if (i) line.append(" · ");
     const s = document.createElement("span");
     s.textContent = g.label;

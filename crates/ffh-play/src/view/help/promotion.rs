@@ -71,11 +71,11 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say("while it is on the field, enemy hexes have no effect on its side".to_string());
     }
     if *end_charms {
-        say("while it is on the field, the enemy side's charms end at the start of each round after the first".to_string());
+        say("while it is on the field, the enemy side's charms end as the second pass starts".to_string());
     }
     match presence {
-        Some(Presence::Grounding) => say("while it is in the line at the start, enemy charges are strikes for the battle (front of a lane, no first-round bonus)".to_string()),
-        Some(Presence::Madness) => say("while it is in the line at the start, the enemy unit with the highest attack (not a Sentinel) hits its own side in round 1".to_string()),
+        Some(Presence::Grounding) => say("while it is in the line at the start, enemy charges are strikes for the battle (front of a lane, no charge bonus)".to_string()),
+        Some(Presence::Madness) => say("while it is in the line at the start, the enemy unit with the highest attack (not a Sentinel) hits its own side in the first pass".to_string()),
         None => {}
     }
     if *revive > 0 {
@@ -91,10 +91,10 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say(format!("knows the battle spell {}", display(d, *s)));
     }
     if let Some(s) = strike_spell {
-        say(format!("casts {} in place of its first strike each round, with half its attack as its magic", display(d, *s)));
+        say(format!("casts {} in place of its first strike, with half its attack as its magic", display(d, *s)));
     }
     if *opening_cast {
-        say("when its plot is attacked, it casts its damage spell before the first round; the promotion is then lost".to_string());
+        say("when its plot is attacked, it casts its damage spell before the first pass; the promotion is then lost".to_string());
     }
     if *death_recall {
         say("when a hit would kill it, it leaves the battle and returns to the capital with 1 HP; the promotion is then lost".to_string());
@@ -121,10 +121,10 @@ pub(super) fn kit_lines(b: &mut String, k: &BattleKit) {
         say("its shots hit the enemy's standing Sentinels first, as stones do (no city penalty on a Sentinel)".to_string());
     }
     if *drums > 0 {
-        say(format!("while it fights, its side is immune to fear and has +{drums} speed in round 1"));
+        say(format!("while it fights, its side is immune to fear and has +{drums} speed in the first pass"));
     }
     if *charge_anywhere {
-        say("its charge reaches any enemy on any ground, with the first round's bonus".to_string());
+        say("its charge reaches any enemy on any ground, with the charge bonus".to_string());
     }
     let immune: Vec<&str> = [(*immune_spells, "spell damage"), (*immune_charms, "charms"), (*immune_hexes, "hexes")].into_iter().filter(|x| x.0).map(|x| x.1).collect();
     if !immune.is_empty() {
@@ -473,11 +473,11 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     // The great-person cards' keys (docs/CARDS.md, section 2).
     if let Some(pattern) = first_melee_pattern {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: its first Strike or Charge each round has the {} pattern", pattern.token().to_lowercase()));
+        b.push_str(&format!("[ICON_BULLET]In battle: its Strike or Charge in the first pass has the {} pattern", pattern.token().to_lowercase()));
     }
     if *heal_behind > 0 {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: at the end of each round it heals the nearest ally behind it in its lane {heal_behind} HP"));
+        b.push_str(&format!("[ICON_BULLET]In battle: after the first pass it heals the nearest ally behind it in its lane {heal_behind} HP"));
     }
     if let Some(dt) = attack_damage_type {
         b.push_str(NEWLINE);

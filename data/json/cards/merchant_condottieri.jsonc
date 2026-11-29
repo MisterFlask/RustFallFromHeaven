@@ -44,7 +44,7 @@
     {
       "type": "UNIT_CAPTAIN_GENERAL",
       "stats": {
-        "hp": 120,
+        "hp": 60,
         "attack": 130,
         "defense": 60,
         "magic": 0,

@@ -238,7 +238,7 @@ fn a_walled_citys_sentinels_cost_no_place() {
 }
 
 /// A river crossing costs the attacker no place (frontage's river slots are gone): the ground
-/// lists Wading instead, whose round-1 cut spares the units that cross rivers freely (`bRiver`);
+/// lists Wading instead, whose speed penalty spares the units that cross rivers freely (`bRiver`);
 /// the auto formation takes six whatever their river.
 #[test]
 fn a_river_crossing_costs_no_place_and_wades() {
@@ -249,7 +249,7 @@ fn a_river_crossing_costs_no_place_and_wades() {
     assert_squad_slots(&w, &w.slots(), "across a river");
     let ground = w.g.engage_ground(&w.ctx());
     assert!(ground.crossing);
-    let wading = GroundRule::Wading { pct: w.g.d.defines.engagement_wading_percent };
+    let wading = GroundRule::Wading { speed: w.g.d.defines.engagement_wading_speed_penalty };
     assert!(ground.rules(&params).contains(&wading), "{:?}", ground.rules(&params));
     let reach = wading.reach();
     assert_eq!((reach.side, reach.units), (Some(Side::Attacker), RuleUnits::NotRiver));

@@ -25,9 +25,18 @@
 // snap together; a knock-back eases its target back a row during the return; one that escapes a
 // killing blow leaves the field after it. On crits and kills only, the rest of the field drops
 // into a shade round a pool of light on the pair. The blow's hard-edged marks are drawn at 1x and
-// scaled up unsmoothed, on the sprites' pixel grid. The camera never zooms; under reduced motion
-// nothing shakes and no impact frame flashes. No narrator's line (the owner's call; the spike had
-// one on crits and kills).
+// scaled up unsmoothed, on the sprites' pixel grid.
+//
+// A melee crit or kill is also a close-up (the owner's pick of 2026-11-29: crits and kills only;
+// a close-up on every strike was tried and read as busy in a 9 v 9): on the contact frame the
+// attacker and the struck cut to twice their size, the only clean enlargement of art drawn one art
+// pixel a frame pixel, with their shadows, afterimages and marks (the impact frame's cut-outs and
+// wedges too), about the midpoint of their feet, moved only as far as keeps them, their HP bars
+// (under their feet through it) and the number clear of the panels; the return cuts them back to
+// 1x. Splash targets stay at 1x on their cells. The camera never zooms: the field stays as it is,
+// only the pair is drawn larger. Under reduced motion nothing shakes, no impact frame flashes and
+// nothing is drawn larger. No narrator's line (the owner's call; the spike had one on crits and
+// kills).
 //
 // Key frames, not motion (the owner's call, 2026-11-05, on the catapult's rubble): each fighter of a
 // snap holds one frame for the whole beat (the strike strip's blow and the flinch's recoil, or a
@@ -43,9 +52,9 @@
 // at 1x; it stops while the replay is paused): `begin` as an action starts, its event folded in at
 // the plan's `impact` (the contact frame), its fates (the deaths, the escapes) shown at `fates`.
 //
-// The pure parts (an action's timing plan, its phases, which actions get the shade, the roles,
-// their places and their poses, the shake) are tested in node (assets/test/battle_snap.test.mjs);
-// the drawing needs a canvas.
+// The pure parts (an action's timing plan, its phases, which actions get the shade and the
+// close-up, the roles, their places and their poses, the shake, the close-up's fit) are tested in
+// node (assets/test/battle_snap.test.mjs); the drawing needs a canvas.
 
 import { kindOf, kindKey, dmgText } from "./battle_log.js";
 import { drawPicX, leanTurn, silhouette, impactPic, STRIKE_HIT, FRAME_W, FRAME_H } from "./battle_stage.js";
@@ -314,7 +323,7 @@ export function stageOf(e, at, seed, card = null) {
     for (let s = 0; s < k; s++) {
       const a = Math.atan2(dy, dx) + (R() - 0.5) * 2.4;
       const v = 260 + R() * 320;
-      sparks.push({ x: c[0], y: c[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 60, gold: R() < 0.5, blood: P.kill && r.kind === "kill" && R() < 0.35 });
+      sparks.push({ x: c[0], y: c[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 60, gold: R() < 0.5, blood: P.kill && r.kind === "kill" && R() < 0.35, primary: r.primary });
     }
   }
   const tone = toneOf(e, P);
@@ -331,6 +340,55 @@ export function stageOf(e, at, seed, card = null) {
     for (let s = 0; s < 18; s++) burst.push({ a: ((s + 0.2 + 0.6 * B()) / 18) * Math.PI * 2, w: 0.012 + 0.04 * B(), r0: 14 + 30 * B() });
   }
   return { P, roles, dir: [dx, dy], A: [A.x, A.y], T: [tAt.x, tAt.y], contact, sparks, motes, tone, dodgeSign, tilt, path: ar ? ar.off : [0, 0], burst };
+}
+
+/** The close-up's fit (frame px, at 1x): a figure taken as H px tall (HL a large one) and HW px
+ *  either side of its feet (HWL); the highest a scaled head may reach (TOP: the damage number goes
+ *  above it, under the top panels), the sides the pair stays within (X0..X1), how far below its
+ *  feet a scaled figure's HP bar reaches (BAR), the bottom panels (from LOW down, left of LX0 and
+ *  right of LX1), and the top panels' lower edge, which the damage number stays under (NUM). */
+export const ZOOM = { H: 100, HL: 135, HW: 22, HWL: 35, TOP: 135, X0: 40, X1: 1240, BAR: 22, LOW: 502, LX0: 428, LX1: 852, NUM: 84 };
+
+/** Whether plan `P` is a close-up: a melee crit or kill, never under reduced motion (`reduced`). */
+export const closeUp = (P, reduced = false) => !reduced && !!(P?.snap && P.melee && P.shade);
+
+/** Point `p` (frame px) drawn under close-up `Z`. */
+export const zmap = (Z, p) => [Z.ax + Z.ox + 2 * (p[0] - Z.ax), Z.ay + Z.oy + 2 * (p[1] - Z.ay)];
+
+/** The close-up of staging `S` (stageOf), or null when its plan has none: the attacker and the
+ *  primary target drawn 2x about `[ax, ay]` (the midpoint of their feet at their held places),
+ *  shifted by `[ox, oy]` (whole frame px) only as far as keeps them, at their held places and where
+ *  the hold leaves them (the creep, the knock), inside x X0..X1, their heads no higher than TOP,
+ *  and their bars, under their feet, off the bottom panels (which win over TOP). */
+export function zoomOf(S, reduced = false) {
+  if (!S || !closeUp(S.P, reduced)) return null;
+  const rs = [...S.roles.values()];
+  const a = rs.find((r) => r.actor);
+  const t = rs.find((r) => !r.actor && r.primary);
+  if (!a || !t) return null;
+  const held = (r) => [r.home[0] + r.off[0], r.home[1] + r.off[1]];
+  const Z = { ax: Math.round((held(a)[0] + held(t)[0]) / 2), ay: Math.round((held(a)[1] + held(t)[1]) / 2), ox: 0, oy: 0 };
+  const last = phaseOf(S.P, S.P.hold - 1);
+  const [dx, dy] = S.dir;
+  const box = [];
+  for (const r of [a, t]) {
+    const p = held(r);
+    const kn = recoilOf(S.P, r, last);
+    const hw = 2 * (r.large ? ZOOM.HWL : ZOOM.HW);
+    const hh = 2 * (r.large ? ZOOM.HL : ZOOM.H);
+    for (const f of [p, [p[0] + r.creep[0] + dx * kn, p[1] + r.creep[1] + dy * kn]]) {
+      const [x, y] = zmap(Z, f);
+      box.push({ x0: x - hw, x1: x + hw, top: y - hh, bot: y + ZOOM.BAR });
+    }
+  }
+  const x0 = Math.min(...box.map((b) => b.x0));
+  const x1 = Math.max(...box.map((b) => b.x1));
+  // whole frame px, rounded inward
+  const ox = x0 < ZOOM.X0 ? Math.ceil(ZOOM.X0 - x0) : x1 > ZOOM.X1 ? Math.floor(ZOOM.X1 - x1) : 0;
+  let oy = Math.max(0, Math.ceil(ZOOM.TOP - Math.min(...box.map((b) => b.top))));
+  const low = box.filter((b) => b.x0 + ox < ZOOM.LX0 || b.x1 + ox > ZOOM.LX1);
+  if (low.length) oy = Math.min(oy, Math.floor(ZOOM.LOW - 4 - Math.max(...low.map((b) => b.bot))));
+  return { ...Z, ox, oy };
 }
 
 /** The colours of an action: a heal's green, a damage spell's cyan and the magic bolt's lilac,
@@ -426,6 +484,13 @@ function clean(p) {
 
 const FONT = "Herald, Georgia, serif";
 
+/** How role `r` is drawn on the impact frame (`flat`): the attacker an ink cut-out, the struck
+ *  white ones edged in `col`, the rest as they are (null). */
+function solidOf(r, flat, col) {
+  if (!flat) return null;
+  return r.actor ? { fill: "#0b0816", line: "#ffffff" } : r.kind === "hit" || r.kind === "kill" ? { fill: "#ffffff", line: col } : null;
+}
+
 export class Snap {
   /** `env`, the watch screen's battle: `feet(b)` -> [x, y] (its cell now, the knock-backs so far
    *  included), `onField(b)`, `large(b)`, `side(b)`, `pic(b, anim, ms, loop)` -> a picture (its
@@ -456,8 +521,13 @@ export class Snap {
       return { x, y, large: env.large(b), field: env.onField(b), max: maxOf(b) };
     };
     const S = stageOf(e, at, (seq + 1) * 7919 + (e.actor ?? 0) * 131 + 17, card);
-    if (S) this.cur = { e, t0: now + P.impact, ...S };
+    if (S) this.cur = { e, t0: now + P.impact, ...S, Z: zoomOf(S, env.reduced()) };
     return P;
+  }
+
+  /** The close-up the staged action is drawn under at phase `ph` (through the held beat), or null. */
+  zoom(ph) {
+    return ph?.hold ? this.cur?.Z ?? null : null;
   }
 
   /** The phase of the staged action at replay time `now` (`phaseOf`), or null. */
@@ -480,12 +550,12 @@ export class Snap {
   }
 
   /** What is staged at `now`, for the dev hooks: `{kind, shade, crit, kill, roles: {b: role's
-   *  kind}, t (ms after the contact frame), hold}`, or null. */
+   *  kind}, t (ms after the contact frame), hold, zoom (the close-up on)}`, or null. */
   info(now) {
     const ph = this.phase(now);
     if (!ph) return null;
     const C = this.cur;
-    return { kind: C.P.kind, shade: C.P.shade, crit: C.P.crit, kill: C.P.kill, roles: Object.fromEntries([...C.roles].map(([b, r]) => [b, r.kind])), t: ph.t, hold: ph.hold };
+    return { kind: C.P.kind, shade: C.P.shade, crit: C.P.crit, kill: C.P.kill, roles: Object.fromEntries([...C.roles].map(([b, r]) => [b, r.kind])), t: ph.t, hold: ph.hold, zoom: !!this.zoom(ph) };
   }
 
   /** Draws the staged action over the stage `stage` (after its `draw`): the shade, the lifted pair,
@@ -499,6 +569,8 @@ export class Snap {
     const [sx, sy] = (this.shake(now) ?? [0, 0]).map(Math.round);
     // the impact frame: the opening of a crit's or a kill's hit-stop
     const flat = C.P.shade && ph.t < Math.min(C.P.stop, 80) && !this.env.reduced();
+    const Z = this.zoom(ph);
+    if (Z) return this.drawClose(stage, ph, wall, sx, sy, flat, Z);
     g.save();
     stage.base();
     if (flat) this.drawBurst(stage, g, sx, sy);
@@ -508,15 +580,42 @@ export class Snap {
     const order = [...C.roles.values()].sort((a, b) => a.home[1] + a.off[1] - (b.home[1] + b.off[1]));
     this.drawImpact(g, ph, "back");
     const col = C.P.crit ? "#ffd36a" : "#ff5a48";
-    for (const r of order) {
-      const solid = !flat ? null : r.actor ? { fill: "#0b0816", line: "#ffffff" } : r.kind === "hit" || r.kind === "kill" ? { fill: "#ffffff", line: col } : null;
-      this.drawRole(stage, g, r, ph, wall, solid);
-    }
+    for (const r of order) this.drawRole(stage, g, r, ph, wall, solidOf(r, flat, col));
     this.drawImpact(g, ph, "front");
     // the hard-edged marks on the pixel grid, the soft light on the stage
     this.drawMarks(pixLayer(sx, sy), ph, g);
     blit(stage);
     this.drawTexts(g, ph);
+    g.restore();
+  }
+
+  /** The held beat of a close-up (`Z`, zoomOf): the shade (or the impact frame's ground), the
+   *  splash at 1x on its cells with its marks, then the pair, its afterimages and its marks under
+   *  the 2x transform (the hard marks' 1x layer blitted through it unsmoothed, as coarse as the
+   *  sprites), its bars under its feet; the numbers at their usual size over the scaled heads. */
+  drawClose(stage, ph, wall, sx, sy, flat, Z) {
+    const C = this.cur;
+    const g = stage.g;
+    const pair = (r) => r.actor || r.primary;
+    const col = C.P.crit ? "#ffd36a" : "#ff5a48";
+    const order = [...C.roles.values()].sort((a, b) => a.home[1] + a.off[1] - (b.home[1] + b.off[1]));
+    g.save();
+    stage.base();
+    if (flat) this.drawBurst(stage, g, sx, sy, Z);
+    else this.drawShade(g, ph, sx, sy, Z);
+    stage.base(sx, sy);
+    for (const r of order) if (!pair(r)) this.drawRole(stage, g, r, ph, wall, solidOf(r, flat, col));
+    this.drawMarks(pixLayer(sx, sy), ph, g, "rest");
+    blit(stage);
+    stage.base(sx, sy);
+    zoomT(g, Z);
+    g.imageSmoothingEnabled = false;
+    this.drawTrail(g, ph, wall);
+    for (const r of order) if (pair(r)) this.drawRole(stage, g, r, ph, wall, solidOf(r, flat, col), true);
+    this.drawMarks(pixLayer(0, 0), ph, g, "pair");
+    blit(stage, Z, sx, sy);
+    stage.base(sx, sy);
+    this.drawTexts(g, ph, Z);
     g.restore();
   }
 
@@ -567,12 +666,13 @@ export class Snap {
   }
 
   /** The impact frame's ground: the field under a flat dark, wedges of light bursting from the
-   *  contact out past the frame (gold on a crit, red on a kill). */
-  drawBurst(stage, g, sx, sy) {
+   *  contact out past the frame (gold on a crit, red on a kill); under close-up `Z`, 2x from the
+   *  scaled contact. */
+  drawBurst(stage, g, sx, sy, Z = null) {
     const C = this.cur;
     g.fillStyle = "rgba(5, 4, 14, 0.86)";
     g.fillRect(0, 0, FRAME_W, FRAME_H);
-    const h = pixLayer(sx, sy);
+    const h = Z ? pixLayer(0, 0) : pixLayer(sx, sy);
     const [cx, cy] = C.contact;
     const far = Math.hypot(FRAME_W, FRAME_H);
     h.fillStyle = C.P.crit ? "#ffd36a" : "#ff5a48";
@@ -585,7 +685,8 @@ export class Snap {
       h.closePath();
       h.fill();
     }
-    blit(stage);
+    if (Z) blit(stage, Z, sx, sy);
+    else blit(stage);
   }
 
   /** Layer `layer` ("back": behind the fighters; "front") of the action's impact card over its
@@ -638,14 +739,19 @@ export class Snap {
     g.restore();
   }
 
-  /** A soft pool of light on the pair, the rest of the field dropped into the dark. */
-  drawShade(g, ph, sx, sy) {
-    const pts = [...this.cur.roles.values()].map((r) => [r.home[0] + r.off[0], r.home[1] + r.off[1] - 50]);
+  /** A soft pool of light on the pair, the rest of the field dropped into the dark; under close-up
+   *  `Z`, on the scaled pair and sized to it. */
+  drawShade(g, ph, sx, sy, Z = null) {
+    const roles = [...this.cur.roles.values()].filter((r) => !Z || r.actor || r.primary);
+    const pts = roles.map((r) => {
+      const [x, y] = Z ? zmap(Z, [r.home[0] + r.off[0], r.home[1] + r.off[1]]) : [r.home[0] + r.off[0], r.home[1] + r.off[1]];
+      return [x, y - (Z ? 100 : 50)];
+    });
     if (!pts.length) return;
     const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
     const cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
     const spread = Math.max(...pts.map((p) => Math.hypot(p[0] - cx, (p[1] - cy) * 1.6)));
-    const r0 = spread + 50;
+    const r0 = spread + (Z ? 100 : 50);
     const gr = g.createRadialGradient(cx + sx, cy + sy, r0 * 0.5, cx + sx, cy + sy, r0 + 260);
     gr.addColorStop(0, `rgba(5, 4, 14, ${0.3 * ph.k})`);
     gr.addColorStop(0.45, `rgba(5, 4, 14, ${0.52 * ph.k})`);
@@ -655,8 +761,8 @@ export class Snap {
   }
 
   /** Role `r`'s figure at phase `ph`; `solid`: `{fill, line}`, drawn as a flat cut-out (the
-   *  impact frame). */
-  drawRole(stage, g, r, ph, wall, solid = null) {
+   *  impact frame); `under`: its HP bar under its feet (the close-up). */
+  drawRole(stage, g, r, ph, wall, solid = null, under = false) {
     const env = this.env;
     const b = r.b;
     const [fx, fy] = env.feet(b);
@@ -671,12 +777,13 @@ export class Snap {
     if (!pic) return;
     // the hit-stop holds the breathing too
     const sy = ph.stop ? 1 : breath(b, env.side(b), wall);
-    this.drawFig(stage, g, r, pic, pos, po, sy, Math.min(1, 0.35 + ph.k), solid);
+    this.drawFig(stage, g, r, pic, pos, po, sy, Math.min(1, 0.35 + ph.k), solid, under);
   }
 
   /** Picture `pic` of role `r` with its feet at `pos` in pose `po`: its contact shadow, its ink
-   *  outline (or, `solid`, as a flat cut-out), its HP bar. */
-  drawFig(stage, g, r, pic, pos, po, sy, alpha, solid) {
+   *  outline (or, `solid`, as a flat cut-out), its HP bar (over its head, or `under` its feet, its
+   *  top 4 px below them). */
+  drawFig(stage, g, r, pic, pos, po, sy, alpha, solid, under = false) {
     const env = this.env;
     const b = r.b;
     const [fx, fy] = env.feet(b);
@@ -699,7 +806,8 @@ export class Snap {
       drawPicX(g, pic, pos[0], pos[1], { flip, left, scale: po.scale, sy, lean: po.lean, tint: po.tint, tintA: po.tintA, glow: po.glow });
     }
     const bar = env.bar(b);
-    if (bar) stage.bar({ x: pos[0], y: pos[1], large: r.large, side: env.side(b), bar });
+    // Stage.bar puts the bar's top 108 px (124 large) above the feet
+    if (bar) stage.bar({ x: pos[0], y: pos[1], dy: under ? (r.large ? 124 : 108) + 4 : 0, large: r.large, side: env.side(b), bar });
   }
 
   /** A figure as a flat cut-out: `fill` inside a 2 px `line` (drawPicX's transform). */
@@ -739,9 +847,12 @@ export class Snap {
   /** The blow's marks: speed lines behind a lunge, the shot's streak, the slash, flare or whiff on
    *  each target, the star on the contact, the sparks and the drifting motes. The hard-edged ones
    *  go on `g`, the soft light (the flares and a heal's glow) on `soft`. They run on the release's
-   *  clock: they hold through the hit-stop. */
-  drawMarks(g, ph, soft) {
+   *  clock: they hold through the hit-stop. `sel`: only the pair's ("pair": the attacker's and the
+   *  primary target's, the star, the motes) or only the splash's ("rest"), for a close-up. */
+  drawMarks(g, ph, soft, sel = null) {
     const C = this.cur;
+    const mine = sel !== "rest";
+    const own = (primary) => (sel === "pair" ? primary : sel === "rest" ? !primary : true);
     const P = C.P;
     const t = ph.t;
     const tm = ph.te;
@@ -750,7 +861,7 @@ export class Snap {
     const fade = ph.hold ? 1 : ph.k;
     const ar = C.e.actor !== null && C.e.actor !== undefined ? C.roles.get(C.e.actor) : null;
     // speed lines behind a lunging attacker, along the way it came, for 190 ms from the release
-    if (P.melee && ar && tm < 190) {
+    if (P.melee && ar && tm < 190 && mine) {
       const ax = ar.home[0] + ar.off[0];
       const ay = ar.home[1] + ar.off[1] - 50;
       const pl = Math.hypot(...C.path);
@@ -775,7 +886,7 @@ export class Snap {
     // the shot, already arriving as a streak (on the trajectory the flight had: arrows arc low,
     // stones high, spells flat)
     const card = impactOf(P);
-    if (P.ranged && !card) {
+    if (P.ranged && !card && mine) {
       const kind = P.kind;
       const arc = kind === "Bombard" ? 150 : kind === "Shoot" ? 60 : 30;
       const [x0, y0] = [C.A[0], C.A[1] - 64];
@@ -832,7 +943,7 @@ export class Snap {
     }
     // on each target: a slash, a flare or a glow; a miss gets a faint whiff beside it
     for (const r of C.roles.values()) {
-      if (r.actor) continue;
+      if (r.actor || !own(r.primary)) continue;
       const [px, py] = this.heldAt(r, ph);
       const big = P.crit && r.primary;
       // the slash is gone 160 ms after the release, a flare 300 ms
@@ -906,7 +1017,7 @@ export class Snap {
       }
     }
     // the star on the contact through the hit-stop
-    if (ph.stop) star(g, C.contact[0], C.contact[1], Math.atan2(dy, dx), P.crit ? 30 : 14 + 10 * P.hurt);
+    if (ph.stop && mine) star(g, C.contact[0], C.contact[1], Math.atan2(dy, dx), P.crit ? 30 : 14 + 10 * P.hurt);
     // sparks: out fast from the release, then coasting (drag), so the hold keeps moving
     if (C.sparks.length && !ph.stop) {
       const tau = 0.09;
@@ -918,6 +1029,7 @@ export class Snap {
       g.lineCap = "round";
       g.globalAlpha = fade * (1 - 0.6 * ph.c);
       for (const s of C.sparks) {
+        if (!own(s.primary)) continue;
         const [x1, y1] = at(s, ts);
         const [x0, y0] = at(s, Math.max(0, ts - 0.035));
         g.strokeStyle = s.blood ? "#a3121c" : s.gold ? "#ffd36a" : "#ffffff";
@@ -931,7 +1043,7 @@ export class Snap {
     }
     // embers, dust or motes drifting through the held beat
     g.save();
-    for (const m of C.motes) {
+    if (mine) for (const m of C.motes) {
       g.globalAlpha = Math.min(1, tm / 140) * fade * m.fade;
       g.fillStyle = m.col;
       g.fillRect(Math.round(m.x + m.vx * ts + Math.sin(ts * 2.2 + m.ph) * m.sw), Math.round(m.y + m.vy * ts), m.sz, m.sz);
@@ -939,8 +1051,10 @@ export class Snap {
     g.restore();
   }
 
-  /** The numbers over the targets: the damage (CRITICAL, SLAIN under it), miss, escapes, a heal. */
-  drawTexts(g, ph) {
+  /** The numbers over the targets: the damage (CRITICAL, SLAIN under it), miss, escapes, a heal;
+   *  under close-up `Z`, the primary's at its usual size over its scaled head, kept under the top
+   *  panels. */
+  drawTexts(g, ph, Z = null) {
     const C = this.cur;
     const P = C.P;
     // the pop holds through the hit-stop, from 1.45x (a larger one, held that long, covers a
@@ -973,9 +1087,16 @@ export class Snap {
       }
       // and drifts along it through the hold
       const dr = 6 * ph.c;
+      // the usual gap over the head, which the close-up raises by one more figure's height
+      const z = Z && r.primary;
+      const [qx, qy] = z ? zmap(Z, [px, py]) : [px, py];
+      const lift = (r.large ? 136 : 120) + (z ? (r.large ? ZOOM.HL : ZOOM.H) : 0);
+      let ty = qy - lift - 10 * ph.c + C.dir[1] * dr;
+      // the popped number's top no higher than the top panels' edge
+      if (z) ty = Math.max(ty, ZOOM.NUM + size);
       g.save();
       g.globalAlpha = alpha;
-      g.translate(Math.round(px + C.dir[0] * dr), Math.round(py - (r.large ? 136 : 120) - 10 * ph.c + C.dir[1] * dr));
+      g.translate(Math.round(qx + C.dir[0] * dr), Math.round(ty));
       g.scale(pop, pop);
       g.font = `700 ${size}px ${FONT}`;
       g.lineWidth = 6;
@@ -1056,10 +1177,13 @@ function pixLayer(sx, sy) {
   return PIX;
 }
 
-function blit(stage) {
+/** Puts the marks' layer on the stage; under close-up `Z`, at 2x through its transform, offset by
+ *  the shake (sx, sy) (the layer was drawn without it). */
+function blit(stage, Z = null, sx = 0, sy = 0) {
   const g = stage.g;
   g.save();
-  stage.base();
+  stage.base(sx, sy);
+  if (Z) zoomT(g, Z);
   g.imageSmoothingEnabled = false;
   g.globalAlpha = 1;
   g.drawImage(PIX.canvas, 0, 0);
@@ -1084,4 +1208,12 @@ function crescent(g, x, y, ang, R, w, fill, alpha) {
   g.fillStyle = fill;
   g.fill();
   g.restore();
+}
+
+/** Applies close-up `Z`'s 2x transform to `g` (over the stage's base): frame point p lands on
+ *  zmap(Z, p). */
+function zoomT(g, Z) {
+  g.translate(Z.ax + Z.ox, Z.ay + Z.oy);
+  g.scale(2, 2);
+  g.translate(-Z.ax, -Z.ay);
 }

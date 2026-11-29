@@ -7,12 +7,70 @@ applies only to units in an army). Every game fights engagements, the AI-only ga
 `ffh autoplay`, `ffh-stress` and `ai_metrics.py` too (AI measurements from before 2026-11-03 are of
 the duel); saves made before do not load (the game options changed). When units attack a land plot, they fight a **formation battle** (revision 4, the
 owner's Ogre Battle-style engagements, 2026-10-31, designed in a browser prototype): each side's
-units stand on a grid of three rows by its lanes and act by row and speed for two rounds (three until 2026-11-21);
-a side loses when all its units in the battle fall, else when more of them fall, else when they
+units stand on a grid of three rows by its lanes and act by row and speed in one round of passes
+(three rounds until 2026-11-21, two until 2026-11-29); a side loses when all its units in the battle fall, else when more of them fall, else when they
 lose more HP; losing defenders outside a city are pushed back, and the plot falls when they lost
 and none of them is left on it. The owner's answers on every FfH combat
 ability (Q1-Q13) and the ground rules G1-G5 are in docs/COMBAT_INVENTORY.md (its answers about
 rounds, stances and targeting are superseded by revision 4: this document).
+
+**One round, half the HP** (the owner's decision, 2026-11-29). A battle is one round (it was two),
+and every unit's battle HP is half what it was: the `hp` of every stat sheet in the data is halved,
+rounded half up (120 -> 60, 180 -> 90, 150 -> 75, 100 -> 50, 90 -> 45, 80 -> 40, 70 -> 35, 60 ->
+30, 105 -> 53, 45 -> 23; the cards' units 240 -> 120, 200 -> 100, 160 -> 80, 140 -> 70, 40 ->
+20). Why: a battle is half as long to watch; the same share of an army falls, because a battle's
+hits are halved with the HP (an even hit still takes 20 HP: three kill a frontline unit, six did);
+speed counts for more, since a unit killed before it acts has lost all of its battle. What
+happened once a round still happens once a round (once a battle now); what was tied to round 1 or
+to a round's boundary was re-cut:
+`ENGAGEMENT_ROUNDS` 2 -> 1 (the resolver still loops over rounds: Cataclysm, docs/CATACLYSM.md,
+keeps two through `Params::default()`, with its own HP); `ENGAGEMENT_CHARGE_BONUS` 100 -> 50, for
+the whole battle; wading is a speed penalty for the whole battle (`ENGAGEMENT_WADING_SPEED_PENALTY`,
+6; `ENGAGEMENT_WADING_PERCENT` is gone; Cataclysm's river crossings take it too: the ground's rule
+is the resolver's); `ENGAGEMENT_HILLS_ATTACKER_PERCENT` 85 -> 75 (an edge compounds less in one
+round: the measurement below); the Trench's attacker hits 80% for the whole battle (60% in
+round 1); the Moat and the Fog hold melee and shots in the first pass (`hold_melee_passes`,
+`hold_shot_passes`), the Siege Colossus bombards in the first pass (`engage_first_pass`), war
+drums' speed and the Whisperer's madness last the first pass (each was round 1); every fighter
+casts one charm or hex as the battle opens, for no action, the Lullaby's too (one a SPELL action
+from its first, never in the last round, before); the Abjurer ends the enemy's charms at the start of the second
+pass (round 2); `round_percent` is `pass_percent` (the same values, by pass); the Templar heals 10
+HP after the first pass (20 at each round's end); `ENGAGEMENT_MISSILE_PERCENT` 50 -> 25 and a
+ship's shore fire half a SHOOT hit (the once-a-battle hits that scale with base damage; those that
+are a percent of max HP are unchanged: the defensive strike, the Thunderhead Tower's 30%, the
+Halo). Unchanged: base damage (40), heals, armor, first strikes, Wardance, the Spellsword, the
+Sentinels' rule (their HP is `UNIT_SENTINEL`'s sheet, 50 now, grown by the city's defence).
+
+The measurement behind it (2026-11-29, `ffh battles`, 57 squad matchups of 5 places a side x 400
+battles: early Axemen, Archers, Horsemen, Warriors; mid Champions, Longbowmen, Horse Archers,
+Assassins, Fire II Mages; late Phalanxes, Crossbowmen, Knights, Arquebuses; open ground, plus
+hills, forest and walls; one round at double base damage, the same battle as half HP but for
+armor): actions a battle 29.8 -> 14.5; units that fall 40.4% -> 40.1%; mirrors and equal-speed
+matchups unchanged within noise (3 Axemen + 2 Archers against themselves: net HP share -0.1 ->
+-0.3). With the charge bonus left at 100 the mounted squads' mean margin over 14 matchups went
+from +31.4 points of net HP share to +47.1, and 3 Knights + 2 Arquebuses against 3 Phalanxes + 2
+Crossbowmen flipped (-21.1 -> +14.1); at a bonus of 50 the margin is +35.4, at 25 +23.8, at 0
++10.3, so on that stand-in 40 put it where it was. The defender's edge on hills shrank (Axemen +
+Archers attacking the same: -28.9 -> -20.3).
+
+The rules as built (the same day and matchups, half HP in the data; `river` matchups added):
+actions a battle 15.0, units that fall 37.8%. The mounted squads' margin is +23.6 at a charge
+bonus of 30, +28.4 at 40 and +32.3 at 50 (+31.4 under two rounds), so the bonus is 50. An edge
+compounds less in one round than over two, where the second round was fought by the survivors: on
+hills, with the attacker's hits at 85%, 3 Axemen + 2 Archers attacking the same came to -20.5
+(-28.9 under two rounds) and 3 Champions + 2 Longbowmen attacking the same to -33.5 (-42.0); at
+80% -23.7 and -37.4; at 75% -27.4 and -41.2, with 5 Horsemen on the Axemen's squad at +4.0 (+4.0)
+and the Horse Archers' squad on the Champions' at -6.0 (-6.0), so the hills' percent is 75. Walls
+moved less and are left (-33.9 -> -28.7, -38.1 -> -36.3, -48.4 -> -41.1). What moved most with
+the final numbers: the Assassins' squad (speed 7, stabs reaching the rear) against the Horse
+Archers' (-13.9 -> -0.6 attacking, +15.7 -> +5.4 defending) and against the two Fire II Mages'
+(+23.0 -> +36.0): the fast reach the casters and archers before they act; 3 Knights + 2 Arquebuses
+attacking 3 Phalanxes + 2 Crossbowmen (-21.1 -> -13.2); 5 Horsemen on 3 Axemen + 2 Archers
+(+44.4 -> +52.2). A river (speed - 6), against the same matchup in the open: the Axemen's squad on
+itself -1.0 -> -17.8 (the attackers lose 52% of their units and kill 26%, and win 16% of battles
+against 47%); the Champions' on itself -1.9 -> -25.9; 5 Horsemen on the Axemen's +52.2 -> +16.7;
+the Horse Archers' on the Champions' +39.2 -> -11.9. Not measured: squads of charm casters (the
+`casters` and `spells` labs), healers, summons, sides of two squads.
 
 Naval and air combat stay the duel.
 
@@ -112,7 +170,7 @@ The battle levers (docs/UNIT_ROLES.md, built 2026-11-06), each optional:
 | `pursuit` | unit, promotion | a hit of it cannot be withdrawn from | no |
 | `heal_percent` | unit | its heal, in percent of a hit | `ENGAGEMENT_HEAL_PERCENT` |
 | `target_preference` | unit | unit combats it goes for first | none |
-| `round_percent` | unit | its hits' damage in rounds 1, 2 and 3 (and later), percent | 100 each |
+| `pass_percent` | unit | its hits' damage in passes 1, 2 and 3 (and later), percent (`round_percent`, by round, until 2026-11-29) | 100 each |
 
 A unit's `damage_vs`, `resist_vs` and `armor` are its type's plus its promotions'.
 
@@ -147,7 +205,8 @@ stab strike twice from the front and shoot once from the middle and the rear, an
 middle row, then the front, then the rear (2026-11-06).
 
 A unit's numbers (HP, attack, defence, magic, magic defence, accuracy, evasion, crit, speed) are its
-own stat sheet's (docs/UNIT_STATS.md; below). The sheets began as the roles' old values: HP 120
+own stat sheet's (docs/UNIT_STATS.md; below). The sheets began as the roles' old values (HP as it
+was before the halving of 2026-11-29, above, which made them 60, 50, 40, 35 and 30): HP 120
 frontline, 100 flanker, 80 archer and siege, 70 arcane and divine, 60 assassin; attack and defence
 the unit's strength times the role's percent (flanker 110/80, assassin 120/60, archer and siege
 100/60, arcane and divine 100/50, screen defence 110); speed 4, screen 3, flanker 6, assassin 7,
@@ -181,9 +240,9 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
 - STRIKE: the front unit of each enemy lane; physical; a crit knocks the target back.
 - CHARGE: where flanking works (the defended plot has no city and no forest or jungle), every
   enemy on the field, the target the one with the highest threat for its HP left (threat: its A
-  times its actions from its current row; compared `threat_x x hp_y`), and in the first round
-  `ENGAGEMENT_CHARGE_BONUS` (100) % more damage (the cavalry's first-round charge in the field, the
-  owner's request). Elsewhere it is a STRIKE (front reach, no bonus, the normal choice; the log says
+  times its actions from its current row; compared `threat_x x hp_y`), and
+  `ENGAGEMENT_CHARGE_BONUS` (50) % more damage (the cavalry's charge in the field, the owner's
+  request; 100 in the first of two rounds until 2026-11-29). Elsewhere it is a STRIKE (front reach, no bonus, the normal choice; the log says
   strike). Physical; a crit knocks back.
 - STAB: any enemy. Physical.
 - (Sieges, docs/SIEGES.md: a standing Sentinel of the defended city takes the SHOOT and SPELL aimed
@@ -207,23 +266,24 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
     strongest: cast with a SPELL action in place of the damage spell when an ally on the field is
     missing at least half of the heal (the most hurt ally, as HEAL);
   * its **charms and hexes** (`battle_charm`: `{"side": "OWN"|"ENEMY", "rows": "FRONT"|"ALL",
-    "damage", "taken", "accuracy", "evasion", "crit", "speed"}`), every one it knows but those of
-    a lower sphere tier than its damage spell (`GameData::spell_tier`: Fire III's Firestorm is 3,
-    Law I's Hold the Line 1, so an archmage with both does not spend its opening action on Hold the
-    Line; the bolt is 0), cast with its first SPELL actions, one an action, the highest tier first
-    (Earth III's before Earth II's before Earth I's), then by id, and none in the battle's last
-    round (there it casts its damage spell or heal: a charm then would last a pass or two); each draws
-    nothing and lasts the battle, on the units of that side on the field as it is cast (the front
-    row: row 0 then). `damage` and `taken` are percent more damage dealt and taken (each hit times
-    `(100 + dealt)(100 + taken)` before armor); accuracy, evasion, crit and speed are points
-    (speed orders the passes).
+    "damage", "taken", "accuracy", "evasion", "crit", "speed"}`) of a sphere tier no lower than
+    its damage spell's (`GameData::spell_tier`: Fire III's Firestorm is 3, Law I's Hold the Line 1;
+    the bolt is 0). As the battle opens (round 0, with the opening casts, the casters in their order
+    of speed) every fighter that knows one casts ONE charm or hex, for no action: the first of
+    those by the highest tier (Earth III's before Earth II's before Earth I's), then by id (the
+    owner's decision, 2026-11-29; before, it cast every one it knew with its first SPELL actions,
+    one an action, none in the battle's last round). It draws nothing and lasts the battle, on the
+    units of that side on the field as it is cast (the front row: row 0 then); the caster's SPELL
+    actions are its damage spell or its heal. `damage` and `taken` are percent more damage dealt
+    and taken (each hit times `(100 + dealt)(100 + taken)` before armor); accuracy, evasion, crit
+    and speed are points (speed orders the passes).
 
-  So a caster of several spheres casts its charms and hexes of its damage spell's tier or above,
-  then one damage spell, the same at every target (its damage type is not chosen against each
-  target's resistances), or its heal when an ally is hurt enough: a mage with Fire I and
-  Enchantment I casts Keen Edge, then Firebolt; an archmage with Fire III and Law I casts only
-  Firestorm; one with Fire III and Law III casts Aegis, then Firestorm; one with Earth I to III
-  casts Quake, Stone Ward and Tremor, then the bolt.
+  So a caster of several spheres casts its first charm or hex of its damage spell's tier or above
+  as the battle opens, then its damage spell with every SPELL action, the same at every target (its
+  damage type is not chosen against each target's resistances), or its heal when an ally is hurt
+  enough: a mage with Fire I and Enchantment I opens with Keen Edge, then casts Firebolt; an
+  archmage with Fire III and Law I casts only Firestorm; one with Fire III and Law III opens with
+  Aegis, then casts Firestorm; one with Earth I to III opens with Quake, then casts the bolt.
 
   **Wonder** (Chaos III; the owner's request, 2026-11-06): a `battle_wonder` (`{"SPELL_X":
   weight, ..}`) is a damage spell whose every cast rolls one of its outcomes by weight ("Engagement
@@ -315,13 +375,15 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
 - Anti-flank: whatever a flanker can reach (with any of its actions), anti-flanking units
   in that reach are taken first.
 
-**Order.** `ENGAGEMENT_ROUNDS` (2) rounds (3 until 2026-11-21, the owner's decision); in each, pass k (k from 1 to the most actions any unit
+**Order.** `ENGAGEMENT_ROUNDS` (1) round (3 until 2026-11-21, 2 until 2026-11-29, the owner's
+decisions; the resolver loops over rounds, and Cataclysm's battles have two); in it, after the
+opening casts (round 0: the charms and hexes, above), pass k (k from 1 to the most actions any unit
 on the field has from its row at the round's start) lets every unit on the field with at least k
 actions from its current row act once. Within a pass the faster act first, equal speeds by a coin
 each mover draws at the pass's start (`0..65535`: the prototype's `2^20` does not fit the game's
 CvRandom; equal coins keep fighter order). One unit acts at a time and each hit lands at once; a
 unit killed, withdrawn or knocked to a row with fewer actions before its turn in a pass does not
-act in it. The battle ends after the last round, or at once when a side has no unit left on the
+act in it. The battle ends after its last pass, or at once when a side has no unit left on the
 field.
 
 **Targeting** (everyone, the player does not choose; `Formation::choose`):
@@ -340,12 +402,12 @@ field.
    A (the unit's A against nobody in particular), then lane, then row, never by list order.
 
 **Hits.** Expected damage, centi-HP: `ENGAGEMENT_BASE_DAMAGE (40) x 100 x A / (A + Dv)` (an even
-hit 20 HP; six kill a frontline unit); a SPELL's A and Dv are the caster's magic and the target's
+hit 20 HP; three kill a frontline unit of 60 HP); a SPELL's A and Dv are the caster's magic and the target's
 magic defence, and its damage is times `100 -` the target's resistance to the spell's damage type
 (none for the magic bolt). Then times the hit's percentages (a spell's power, the ground's, the
-first round's charge, the pair's type percentage: `100 +` the hitter's `damage_vs` against the
+charge's bonus, the pair's type percentage: `100 +` the hitter's `damage_vs` against the
 target's unit combat (and `damage_vs_large`, `damage_vs_walls`), times `100 -` the target's
-`resist_vs` against the hitter's; the hitter's `round_percent`; a splash's or pattern's) over one
+`resist_vs` against the hitter's; the hitter's `pass_percent` for the pass; a splash's or pattern's) over one
 division. A hit: `max(1, expected x r)`, r in
 `ENGAGEMENT_DAMAGE_RAND_MIN..=MAX` (80..120) %. A physical action hits with the hitter's accuracy
 less the target's evasion and the kind's (`ENGAGEMENT_SHOOT_MISS_PERCENT` 10, `_BOMBARD_` 15),
@@ -368,30 +430,36 @@ apply, several multiply):
 |---|---|
 | A city | the attacker's SHOOT deals `ENGAGEMENT_CITY_ATTACKER_SHOT_PERCENT` (50) %; no flanking |
 | A forest or jungle (`engagement_forest`: Forest, New Forest, Ancient Forest, Jungle) | SHOOT and BOMBARD deal `ENGAGEMENT_FOREST_RANGED_PERCENT` (50) % on both sides; STAB deals `ENGAGEMENT_FOREST_STAB_PERCENT` (150) %; large units deal `ENGAGEMENT_ROUGH_LARGE_PERCENT` (75) %; no flanking |
-| Hills | every attacker hit (spells too) deals `ENGAGEMENT_HILLS_ATTACKER_PERCENT` (85) %, the defender's SHOOT and BOMBARD `ENGAGEMENT_HILLS_DEFENDER_RANGED_PERCENT` (125) %; the attacker's charges get no first-round bonus (uphill) |
+| Hills | every attacker hit (spells too) deals `ENGAGEMENT_HILLS_ATTACKER_PERCENT` (75) %, the defender's SHOOT and BOMBARD `ENGAGEMENT_HILLS_DEFENDER_RANGED_PERCENT` (125) %; the attacker's charges get no charge bonus (uphill) |
 | Open ground (a flat plot of an `engagement_open` terrain without a forest or jungle: Grass, Plains, Desert, Tundra, Snow, Burning Sands, Fields of Perdition) | large units deal `ENGAGEMENT_OPEN_LARGE_PERCENT` (120) % |
 | A marsh (`engagement_mire`) | no flanking; large units deal 75 % |
-| Across a river (the attacker crosses one) | in round 1 the attacker's units that do not cross rivers freely (`bRiver`) deal `ENGAGEMENT_WADING_PERCENT` (50) % |
-| The Trench (card, docs/CARDS.md) | in round 1 the attacker's hits deal its `engagement_attacker_first_round_percent` (60) % |
+| Across a river (the attacker crosses one) | the attacker's units that do not cross rivers freely (`bRiver`) act at their speed less `ENGAGEMENT_WADING_SPEED_PENALTY` (6), never below 0, the whole battle (wading; the owner's rule, 2026-11-29: they dealt `ENGAGEMENT_WADING_PERCENT` (50) % in round 1 before) |
+| The Trench (card, docs/CARDS.md) | the attacker's hits deal its `engagement_attacker_first_round_percent` (80) % the whole battle (60 % in round 1 until 2026-11-29) |
 
-Where flanking works a charge reaches anyone and deals `100 + ENGAGEMENT_CHARGE_BONUS` % in round 1
-(not the attacker's on hills). Each rule's reach (`GroundRule::reach`: side, action kinds, round 1
-only, and which units: all, large, or those without `bRiver`) is served to the screens with it.
+Where flanking works a charge reaches anyone and deals `100 + ENGAGEMENT_CHARGE_BONUS` % (not the
+attacker's on hills). Each rule's reach (`GroundRule::reach`: side, action kinds, whether it holds in
+round 1 only (in a one-round battle, the whole battle), and which units: all, large, or those
+without `bRiver`) is served to the screens with it; wading changes speed, not damage (the log's
+`{kind: "Wading", speed, pct: null, side: 0, units: "not_river", first_round: false}`, `speed` the
+penalty as a negative number; a report saved before 2026-11-29 keeps the old `{pct, first_round:
+true}`).
 
 **The great-person cards' battle effects** (docs/CARDS.md, section 2, "New data keys"; the set-up's
 `engagement/arms.rs`, the resolver's `formation/arms_cards.rs`): a defended city's buildings strike
-the attacker's rear row before the battle (`pre_battle_damage`), hold its melee in round 1 of the
-first battle there each turn (`hold_melee_rounds`, a `Held` note), give the defenders a last stand
-(`last_stand_damage`) or more damage while the city has never changed hands (`never_lost_damage`),
-change its Sentinels (`sentinel_unit`, `sentinel_ranged_resist`); an improvement slows the
-attacker's first round (`engagement_attacker_first_round_percent`, the Trench); a unit acts otherwise in round 1
-(`engage_first_round`); promotions give the first STRIKE or CHARGE of each round a pattern
-(`first_melee_pattern`), a heal of the ally behind at each round's end (`heal_behind`, an event with
-pass 0) or an attack of a damage type (`attack_damage_type`). None of them draws a random number.
+the attacker's rear row before the battle (`pre_battle_damage`), hold its melee in the first pass
+of the first battle there each turn (`hold_melee_passes`, a `Held` note), give the defenders a last
+stand (`last_stand_damage`) or more damage while the city has never changed hands
+(`never_lost_damage`), change its Sentinels (`sentinel_unit`, `sentinel_ranged_resist`); an
+improvement slows the attacker's hits for the battle (`engagement_attacker_first_round_percent`, the
+Trench); a unit acts otherwise in the battle's first pass (`engage_first_pass`); promotions give the
+first STRIKE or CHARGE of each round a pattern (`first_melee_pattern`), a heal of the ally behind
+after the first pass when the battle goes on (`heal_behind`, an event with pass 0) or an attack of a
+damage type (`attack_damage_type`). Each of these was tied to round 1 or to a round's end until
+2026-11-29 (above, "One round, half the HP"). None of them draws a random number.
 The battle kit of a unit type or promotion (`ffh_data::BattleKit`; `engagement/more_cards.rs`,
 `formation/more_cards.rs`): a shield bearer in the front row takes the SHOOT, BOMBARD and SPELL
 aimed down its lanes at less damage (`battle_shield`); arrows take the standing Sentinels first, as
-stones (`shots_at_walls`); drums keep fear off their side and quicken it in round 1 (`battle_drums`);
+stones (`shots_at_walls`); drums keep fear off their side and quicken it in the first pass (`battle_drums`);
 a charge reaches anywhere, whatever the ground (`charge_anywhere`); a unit immune to spell damage
 (expected 0: casters aim elsewhere), charms or hexes (`battle_immune`); and Sentinels from the field
 for the defender (a unit's `battle_sentinels`, an improvement's: whole each battle, at no slot,
@@ -605,7 +673,7 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
    their army. The result (`report::EngageResult`): `Taken` (the plot fell), `Cleared` (the
    defender's line is gone but the plot did not fall: defenders are left, or the attackers did
    not win), `Repulsed` (the attacker's line is gone), `Held` (both lines stand after the last
-   round). No Fear rout. The armies of everyone involved are settled.
+   pass). No Fear rout. The armies of everyone involved are settled.
 7. **The report** (`report.rs`): every engagement's summary (sides with their real and shown
    owners, slots, lanes, the slots used, committed, sat out, fallen by type, escaped, standing; the
    result, the rounds, whether the plot was taken and the city captured, the defenders left) is
@@ -623,10 +691,11 @@ spell summons since Fire II's Fireball became a battle spell) ordered into an en
 `formation::missile_hit` on the defender's auto formation (a strike's reach and choice from outside
 the field: no nearby first, no miss, no crit, no splash, no withdrawal; r drawn; never past the
 missile's combat limit), then its collateral (today's formula); it dies, with the kill if it killed
-(counted as an engagement's kill is). It strikes at the strength it had before formation battles
-(spec 1.9: missiles unchanged): `ENGAGEMENT_MISSILE_PERCENT` (50) of a hit
-(`Formation::missile_expected`: `ENGAGEMENT_BASE_DAMAGE` doubled to 40 for the battles, so half of
-it is the round model's 20), the defended plot's own defence in its target's Dv
+(counted as an engagement's kill is). It strikes at the share of its target's HP it took before
+formation battles (spec 1.9: missiles unchanged): `ENGAGEMENT_MISSILE_PERCENT` (25) of a hit
+(`Formation::missile_expected`: `ENGAGEMENT_BASE_DAMAGE` was doubled to 40 for the battles, so 50%
+was the round model's 20; since 2026-11-29 the HP is halved and the percent with it), the defended
+plot's own defence in its target's Dv
 (`HitCtx::missile`), and none of the ground's rules (it does not fight on the field). Its target's
 choice reads that hit.
 
@@ -685,9 +754,12 @@ either side, or a human team sees the plot), `report::BattleLog`:
 
 The view (`ffh-play`'s `view/battles.rs`) shapes it as JSON for the battle screens (the contract is
 `crates/ffh-play/assets/app/battle_log.js`'s header; docs/HUMAN.md, `battle_log`): `events` are what
-the battle shows (the opening's units that sat out and defensive strikes at round 0, then the
-actions), `after` the post-battle steps; the stages, the morale rolls that passed and the end are
-left out (the outcome says how it ended). Writing it draws no random number and
+the battle shows (the opening's units that sat out, defensive strikes and charms and hexes at round
+0, then the actions), `after` the post-battle steps; the stages, the morale rolls that passed and the
+end are left out (the outcome says how it ended). `params` (the log's and the preview's) carries the
+rule values the screens word, among them `rounds`, the rules' rounds a battle (1; 2 in Cataclysm's):
+a one-round battle is worded in passes, without rounds (the plaque and the log read "Pass N"); the
+ground's rules carry their reach, wading's as its speed ("The ground"). Writing it draws no random number and
 changes no state: the same engagement with and without it leaves the same RNG and the same game
 (test `the_sink_changes_nothing`). Saved: a report keeps its log for the current and previous turn
 and the last `ENGAGEMENT_REPORT_LOGS_KEPT` logged reports, its summary for the last
@@ -742,7 +814,7 @@ them.
 `ffh battles FILE [--runs N] [--seed S]` (`crates/ffh-cli/src/battles.rs`) fights staged
 engagements through the rules' own entry: each line of FILE is a matchup (`name | ATTACKERS |
 DEFENDERS | GROUND`, units as `[N*]UNIT[+PROMOTION]..[@row]`, ground words `open`, `forest`,
-`hills`, `city`, `walls`, `fort:N`, `dmg:N`, `waves:N`, `bombard:N` (turns of siege before the
+`hills`, `river` (the attackers cross a river onto the plot), `city`, `walls`, `fort:N`, `dmg:N`, `waves:N`, `bombard:N` (turns of siege before the
 assault; an AI stack with siege units goes on bombarding until the Sentinels are breached, up to 10
 turns); the module comment has the details), fought
 `--runs` times from a save of the staged world with the RNG reseeded, both sides in the auto
@@ -766,6 +838,9 @@ attacked yet, against a defending squad that has not fought yet while there is o
 stands in, `used` the places filled; `slots` and `lanes` are now 5 and 3 a battle. Lab results
 between 2026-11-21 and 2026-11-29 were one unit against one: every unit was its own army and its
 own squad, so only one fought on each side.
+
+*Results under one-round battles* (2026-11-29): in "One round, half the HP" above, "The rules as
+built". Every result below was fought under two rounds (three before 2026-11-21) and the old HP.
 
 `crates/ffh-cli/scripts/battles_battery.py OUT` writes the first battery below as spec files and
 `battles_report.py` makes its tables (`rows`, `matrix`, `hpmatrix`, `types`);
@@ -791,7 +866,9 @@ levers and the units to pull them on). Units past a national class's
 limit are a deliberate, inefficient sink for production (the over-limit price): squads are not
 balanced for them, and the battery's squads hold at most the limit of each class.
 
-**What the first battery showed** (2026-11-06, before the unit roles; about 1,100 matchups of 200 to 400 battles; each
+**What the first battery showed** (measured before one-round battles, 2026-11-29: three rounds, twice
+the HP; the change is known to move the charge's share (+100% in round 1 then, +50% over the battle
+now) and what is said of what a unit does a round (a heal a round); 2026-11-06, before the unit roles; about 1,100 matchups of 200 to 400 battles; each
 line is one turn, so healing between turns and bombarding on the map are not in it; its late
 armies of 5 to 8 of one national class are past the limit, so its late results are superseded by
 the squad round robin below):
@@ -847,7 +924,10 @@ the squad round robin below):
 - **Chariots** (120) are the worst early army: a Horseman's role at twice its cost, with less
   defence and no first strike.
 
-**Squads by tech level** (2026-11-06, before the unit roles of docs/UNIT_ROLES.md, whose section
+**Squads by tech level** (measured before one-round battles, 2026-11-29: three rounds, twice the
+HP; the change is known to move the mounted squads' edge, which came from the first-round charge,
+and the ground's: the defender's edge on hills shrank in the measurement above; 2026-11-06, before
+the unit roles of docs/UNIT_ROLES.md, whose section
 9 has the round robins after them; `battles_squads.py` and `battles_meta.py`). Each level's
 generic units (each class's default unit): early (Axeman, Archer, Horseman, Hunter, Adept,
 Disciple, Catapult, Chariot, War Elephant, at most 2 Skirmishers; Warrior and Scout as leftovers;
@@ -928,7 +1008,8 @@ The spec (the owner's, revision 4) holds; these were left open and are decided s
 - A missile's hit is a strike's choice without nearby first (it comes from outside the field), with
   no withdrawal (as the round model's missile hit had none). Its target is the formation's choice,
   not the round model's random pick by role order. Its strength is the round model's: half a
-  battle's hit, the plot's own defence in Dv, no ground rules.
+  battle's hit (a quarter since the HP was halved, 2026-11-29), the plot's own defence in Dv, no
+  ground rules.
 - The plan of an AI attacker is not frozen into the log (the moment estimator that made it is gone).
 - Per-kill game-log messages are replaced by one message per side and engagement, naming the report.
 - A medic's heal goes only to a hurt unit, and only then uses its once a turn; the patient's own

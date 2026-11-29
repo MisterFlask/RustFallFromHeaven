@@ -101,7 +101,7 @@ addHelp({
       h("h4", "Shore fire"),
       h(
         "ul",
-        h("li", `In a battle on a land plot, each side's warships that can bombard and stand on water next to it fire once before round 1: ${q("shore_fire_ships", (v) => `at most ${v} a side, `, "a limited number a side, ")}the strongest first, once a turn each. A shot never takes a unit below 1 HP. The battle preview and report list them.`),
+        h("li", `In a battle on a land plot, each side's warships that can bombard and stand on water next to it fire once before ${d.engagement_rounds === 1 ? "the battle" : "round 1"}: ${q("shore_fire_ships", (v) => `at most ${v} a side, `, "a limited number a side, ")}the strongest first, once a turn each. A shot never takes a unit below 1 HP. The battle preview and report list them.`),
       ),
     ];
   },

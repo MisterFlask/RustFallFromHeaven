@@ -46,7 +46,7 @@
     {
       "type": "UNIT_LICH_PRINCE",
       "stats": {
-        "hp": 70,
+        "hp": 35,
         "attack": 50,
         "defense": 25,
         "magic": 70,

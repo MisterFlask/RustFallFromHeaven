@@ -90,7 +90,8 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     }
     // A great-person card's key (docs/CARDS.md): the Trench.
     if info.engagement_attacker_first_round_percent != 0 {
-        lines.push(format!("[ICON_BULLET]In battles on this plot: the attacker's hits in round 1 deal {}%", info.engagement_attacker_first_round_percent));
+        let when = if d.defines.engagement_rounds > 1 { " in round 1" } else { "" };
+        lines.push(format!("[ICON_BULLET]In battles on this plot: the attacker's hits{when} deal {}%", info.engagement_attacker_first_round_percent));
     }
     // A great-person card's keys (docs/CARDS.md): the Cairn.
     if info.engagement_defense != 0 {

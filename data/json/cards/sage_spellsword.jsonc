@@ -95,7 +95,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_SPELLSWORD": "Spellsword",
-    "TXT_KEY_TECH_CARD_SPELLSWORD_HELP": "[ICON_BULLET]Promotion Spellsword, for melee units of level 3 or more, one of six: Shock, Grave Touch, Firebolt, Thornlash, Flare or Wave. A unit takes one of them.[NEWLINE][ICON_BULLET]In battle, in place of its first strike each round, the unit casts that spell, with half its attack as its magic.",
+    "TXT_KEY_TECH_CARD_SPELLSWORD_HELP": "[ICON_BULLET]Promotion Spellsword, for melee units of level 3 or more, one of six: Shock, Grave Touch, Firebolt, Thornlash, Flare or Wave. A unit takes one of them.[NEWLINE][ICON_BULLET]In battle, in place of its first strike, the unit casts that spell, with half its attack as its magic.",
     "TXT_KEY_TECH_CARD_SPELLSWORD_PEDIA": "A blade that speaks a word of power as it falls.",
     "TXT_KEY_PROMOTION_SPELLSWORD_SHOCK": "Spellsword: Shock",
     "TXT_KEY_PROMOTION_SPELLSWORD_GRAVE_TOUCH": "Spellsword: Grave Touch",

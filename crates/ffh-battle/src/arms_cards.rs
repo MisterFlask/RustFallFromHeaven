@@ -2,21 +2,24 @@
 //! arms"), on the pure resolver. A fighter carries what its cards give it in [`Arms`] (none by
 //! default); the resolver asks these functions at a few points of a battle:
 //!
-//! - **The action's kind** ([`Formation::arms_kind`]): a fighter with a first-round action (the
-//!   Siege Colossus's BOMBARD) takes it in round 1 in place of its row's, with the row's count.
+//! - **The action's kind** ([`Formation::arms_kind`]): a fighter with a first-pass action (the
+//!   Siege Colossus's BOMBARD) takes it in the battle's first pass (round 1, pass 1) in place of
+//!   its row's.
 //! - **Held** ([`Formation::arms_held`]): a fighter whose melee is held (the Moat: the attacker in
 //!   the first battle at the city each turn) spends its STRIKE, CHARGE and STAB actions in the
-//!   first rounds: the action does nothing and draws nothing ([`super::Note::Held`]).
-//! - **The pattern** ([`Formation::arms_pattern`]): a first-round action's own pattern; else the
+//!   first passes of round 1, one whose shots are held (the Fog) its SHOOT actions: the action
+//!   does nothing and draws nothing ([`super::Note::Held`]).
+//! - **The pattern** ([`Formation::arms_pattern`]): a first-pass action's own pattern; else the
 //!   pattern of a fighter's first STRIKE or CHARGE each round (Wardance: CLEAVE, in pass 1, the
 //!   pass where every unit acts first); else its row's.
 //! - **Damage taken** ([`Formation::arms_taken_pct`]): a fighter that resists shots and bombards
 //!   (the Arcane Fortress's Sentinels) takes that much less from SHOOT and BOMBARD.
 //! - **Damage dealt** ([`Run::arms_dealt_pct`]): a fighter of a last stand (the Last Stand Hymn's
 //!   defenders) deals more once half of its side's committed fighters (not Sentinels) have fallen.
-//! - **The end of a round** ([`Run::arms_round_end`]): a fighter that heals behind it (Templar)
-//!   heals the nearest ally behind it in its lanes, in fighter order, after the round's last pass;
-//!   a heal event with pass 0. Nothing is drawn.
+//! - **After a round's first pass** ([`Run::arms_pass_end`]): a fighter that heals behind it
+//!   (Templar) heals the nearest ally behind it in its lanes, in fighter order, when the battle
+//!   goes on (another pass or round follows); a heal event with pass 1, the pass it follows.
+//!   Nothing is drawn.
 //!
 //! None of these draws a random number: the RNG order of docs/ENGAGEMENTS.md is unchanged (a held
 //! action draws nothing, as an action with no target).
@@ -28,17 +31,19 @@ use super::{Event, FighterIdx, Formation, Heal, Pcts, Run, State};
 /// A fighter's card effects (module comment). The default does nothing.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Arms {
-    /// Its STRIKE, CHARGE and STAB actions in rounds `1..=hold_melee_rounds` are spent (a Moat).
-    pub hold_melee_rounds: i32,
-    /// Its SHOOT actions in rounds `1..=hold_shot_rounds` are spent (the Weather Engine's Fog).
-    pub hold_shot_rounds: i32,
-    /// What it does in round 1 in place of its row's action (the row's count), and its pattern
-    /// then (the Siege Colossus).
-    pub first_round: Option<(ActionKind, AttackPattern)>,
+    /// Its STRIKE, CHARGE and STAB actions in passes `1..=hold_melee_passes` of round 1 are spent
+    /// (a Moat).
+    pub hold_melee_passes: i32,
+    /// Its SHOOT actions in passes `1..=hold_shot_passes` of round 1 are spent (the Weather
+    /// Engine's Fog).
+    pub hold_shot_passes: i32,
+    /// What it does in the battle's first pass (round 1, pass 1) in place of its row's action, and
+    /// its pattern then (the Siege Colossus).
+    pub first_pass: Option<(ActionKind, AttackPattern)>,
     /// The pattern of its first STRIKE or CHARGE each round (Wardance).
     pub first_melee_pattern: Option<AttackPattern>,
-    /// At the end of each round it heals the nearest ally behind it in its lanes this many
-    /// centi-HP (Templar).
+    /// After each round's first pass (when the battle goes on) it heals the nearest ally behind it
+    /// in its lanes this many centi-HP (Templar).
     pub heal_behind: i32,
     /// Once half of its side's committed fighters (not Sentinels) have fallen, its hits deal this
     /// percent more (the Last Stand Hymn).
@@ -48,29 +53,33 @@ pub struct Arms {
 }
 
 impl Formation {
-    /// The kind `h` acts with in round `round` from a row whose action is `row_kind`: its
-    /// first-round action in round 1 (when the row acts at all), else the row's.
-    pub fn arms_kind(&self, h: usize, row_kind: ActionKind, round: i32) -> ActionKind {
-        match self.fighters[h].arms.first_round {
-            Some((k, _)) if round == 1 && row_kind != ActionKind::None => k,
+    /// The kind `h` acts with in round `round`, pass `pass` from a row whose action is
+    /// `row_kind`: its first-pass action in the battle's first pass (when the row acts at all),
+    /// else the row's.
+    pub fn arms_kind(&self, h: usize, row_kind: ActionKind, round: i32, pass: u8) -> ActionKind {
+        match self.fighters[h].arms.first_pass {
+            Some((k, _)) if round == 1 && pass == 1 && row_kind != ActionKind::None => k,
             _ => row_kind,
         }
     }
 
-    /// Whether `h`'s action of `kind` (as fought) in round `round` is spent: a STRIKE, CHARGE or
-    /// STAB while its melee is held, a SHOOT while its shots are.
-    pub fn arms_held(&self, h: usize, kind: ActionKind, round: i32) -> bool {
+    /// Whether `h`'s action of `kind` (as fought) in round `round`, pass `pass` is spent: a
+    /// STRIKE, CHARGE or STAB while its melee is held, a SHOOT while its shots are (round 1,
+    /// passes `1..=` the hold).
+    pub fn arms_held(&self, h: usize, kind: ActionKind, round: i32, pass: u8) -> bool {
         let a = &self.fighters[h].arms;
-        (round <= a.hold_melee_rounds && matches!(kind, ActionKind::Strike | ActionKind::Charge | ActionKind::Stab))
-            || (round <= a.hold_shot_rounds && kind == ActionKind::Shoot)
+        let pass = pass as i32;
+        round == 1
+            && ((pass <= a.hold_melee_passes && matches!(kind, ActionKind::Strike | ActionKind::Charge | ActionKind::Stab))
+                || (pass <= a.hold_shot_passes && kind == ActionKind::Shoot))
     }
 
     /// The attack pattern of `h`'s action of `kind` (as fought) from row `row` in round `round`,
     /// pass `pass` (module comment).
     pub fn arms_pattern(&self, h: usize, row: u8, kind: ActionKind, round: i32, pass: u8) -> AttackPattern {
         let x = &self.fighters[h];
-        match (x.arms.first_round, x.arms.first_melee_pattern) {
-            (Some((_, p)), _) if round == 1 => p,
+        match (x.arms.first_pass, x.arms.first_melee_pattern) {
+            (Some((_, p)), _) if round == 1 && pass == 1 => p,
             (_, Some(p)) if pass == 1 && kind.melee() => p,
             _ => x.patterns[(row as usize).min(x.patterns.len() - 1)],
         }
@@ -95,7 +104,7 @@ impl Formation {
         }
     }
 
-    /// The ally `h` heals at the end of a round: the nearest unit of its side behind it in its
+    /// The ally `h` heals after a round's first pass: the nearest unit of its side behind it in its
     /// lanes, on the field, not a Sentinel (ties by fighter order).
     pub fn arms_behind(&self, s: &State, h: usize) -> Option<usize> {
         let fh = &self.fighters[h];
@@ -132,9 +141,9 @@ impl Run<'_> {
         }
     }
 
-    /// The end of a round (module comment): each fighter on the field that heals behind it heals
-    /// the nearest ally behind it, in fighter order.
-    pub(super) fn arms_round_end(&mut self) {
+    /// After a round's first pass (module comment): each fighter on the field that heals behind
+    /// it heals the nearest ally behind it, in fighter order.
+    pub(super) fn arms_pass_end(&mut self) {
         let f = self.f;
         for h in 0..f.len() {
             let amount = f.fighters[h].arms.heal_behind;
@@ -151,7 +160,7 @@ impl Run<'_> {
             self.was_healed[t] += got;
             let ev = Event {
                 round: self.round,
-                pass: 0,
+                pass: 1,
                 actor: h as FighterIdx,
                 kind: ActionKind::Heal,
                 spell: None,
@@ -206,28 +215,38 @@ mod tests {
         }
     }
 
-    /// Moat: a held attacker's strikes in round 1 do nothing and draw nothing; its shots fly.
+    /// Moat: a held attacker's strikes in round 1's first pass do nothing and draw nothing; its
+    /// second strike lands, and its shots fly. Fog: a held archer's shots in the first pass.
     #[test]
-    fn a_held_attacker_spends_its_melee_in_round_one() {
+    fn a_held_attacker_spends_its_melee_in_the_first_pass() {
         let mut striker = at(Side::Attacker, 0, 0);
-        striker.arms.hold_melee_rounds = 1;
+        striker.arms.hold_melee_passes = 1;
         let mut archer = at(Side::Attacker, 1, 1);
         archer.actions = [row(K::Shoot, 1), row(K::Shoot, 1), row(K::Shoot, 1)];
-        archer.arms.hold_melee_rounds = 1;
+        archer.arms.hold_melee_passes = 1;
         let def = at(Side::Defender, 0, 0);
-        let b = battle(CITY, vec![striker, archer, def]);
+        let mut b = battle(CITY, vec![striker, archer, def]);
+        b.params.rounds = 1;
         let out = resolve(&b, &mut Mid);
-        let r1: Vec<&Event> = out.events.iter().filter(|e| e.round == 1 && e.actor == 0).collect();
-        assert!(!r1.is_empty() && r1.iter().all(|e| e.note == Some(Note::Held) && e.hits.is_empty()), "{r1:?}");
-        assert!(out.events.iter().any(|e| e.round == 1 && e.actor == 1 && !e.hits.is_empty()), "the archer shoots in round 1");
-        assert!(out.events.iter().any(|e| e.round == 2 && e.actor == 0 && !e.hits.is_empty()), "the striker strikes from round 2");
-        // Nothing is drawn for a held action: in round 1 only the archer's shot and the
-        // defender's two strikes roll to hit.
-        let mut one = b.clone();
-        one.params.rounds = 1;
+        let by = |actor: u16| out.events.iter().filter(|e| e.actor == actor).map(|e| (e.pass, e.note, e.hits.len())).collect::<Vec<_>>();
+        assert_eq!(by(0), [(1, Some(Note::Held), 0), (2, None, 1)]);
+        assert_eq!(by(1), [(1, None, 1)], "the archer shoots in the first pass");
+        // Nothing is drawn for a held action: the archer's shot, the striker's second strike and
+        // the defender's two strikes roll to hit.
         let mut n = Counting(0);
-        resolve(&one, &mut n);
-        assert_eq!(n.0, 3);
+        resolve(&b, &mut n);
+        assert_eq!(n.0, 4);
+        // The Fog: an archer of two shots spends the first.
+        let mut fogged = at(Side::Attacker, 1, 1);
+        fogged.actions = [row(K::Shoot, 2), row(K::Shoot, 2), row(K::Shoot, 2)];
+        fogged.arms.hold_shot_passes = 1;
+        let mut b = battle(OPEN, vec![fogged, at(Side::Defender, 0, 0)]);
+        b.params.rounds = 1;
+        let out = resolve(&b, &mut Mid);
+        let shots: Vec<(u8, Option<Note>)> = out.events.iter().filter(|e| e.actor == 0).map(|e| (e.pass, e.note)).collect();
+        assert_eq!(shots, [(1, Some(Note::Held)), (2, None)]);
+        // Held passes count in round 1 only (Cataclysm's second round acts in full).
+        assert!(!b.arms_held(0, K::Shoot, 2, 1));
     }
 
     /// Counts the miss rolls.
@@ -242,22 +261,25 @@ mod tests {
         }
     }
 
-    /// The Siege Colossus: a first-round BOMBARD in place of its row's STRIKE, then strikes with
-    /// its row's TRAMPLE.
+    /// The Siege Colossus: a BOMBARD in the battle's first pass in place of its row's STRIKE, then
+    /// strikes with its row's TRAMPLE (from pass 2, and in every pass of a later round).
     #[test]
-    fn a_first_round_action_replaces_the_rows_in_round_one() {
+    fn a_first_pass_action_replaces_the_rows_in_the_first_pass() {
         let mut colossus = at(Side::Attacker, 0, 0);
         colossus.patterns = [AttackPattern::Trample; ROWS];
-        colossus.arms.first_round = Some((K::Bombard, AttackPattern::Single));
+        colossus.arms.first_pass = Some((K::Bombard, AttackPattern::Single));
         let front = at(Side::Defender, 0, 0);
         let back = at(Side::Defender, 0, 1);
         let b = battle(OPEN, vec![colossus, front, back]);
         let out = resolve(&b, &mut Mid);
-        let by = |round: u8| out.events.iter().filter(|e| e.actor == 0 && e.round == round).collect::<Vec<_>>();
-        assert!(by(1).iter().all(|e| e.kind == K::Bombard && e.hits.len() == 1), "{:?}", by(1));
+        let by = |round: u8, pass: u8| out.events.iter().filter(|e| e.actor == 0 && e.round == round && e.pass == pass).collect::<Vec<_>>();
         // The bombard falls on the backmost unit of the lane.
-        assert!(by(1).iter().all(|e| e.target == Some(2)));
-        assert!(by(2).iter().any(|e| e.kind == K::Strike && e.hits.len() == 2), "{:?}", by(2));
+        assert!(by(1, 1).len() == 1 && by(1, 1).iter().all(|e| e.kind == K::Bombard && e.hits.len() == 1 && e.target == Some(2)), "{:?}", by(1, 1));
+        assert!(by(1, 2).iter().all(|e| e.kind == K::Strike && e.hits.len() == 2) && !by(1, 2).is_empty(), "{:?}", by(1, 2));
+        assert!(by(2, 1).iter().all(|e| e.kind == K::Strike && e.hits.len() == 2) && !by(2, 1).is_empty(), "{:?}", by(2, 1));
+        assert_eq!(b.arms_kind(0, K::Strike, 1, 1), K::Bombard);
+        assert_eq!(b.arms_kind(0, K::Strike, 1, 2), K::Strike);
+        assert_eq!(b.arms_kind(0, K::None, 1, 1), K::None, "no action from its row: none");
     }
 
     /// Wardance: only the first strike each round cleaves.
@@ -320,29 +342,41 @@ mod tests {
         assert_eq!(run.arms_dealt_pct(1), 100, "a breached Sentinel does not count");
     }
 
-    /// Templar: at the end of each round it heals the nearest ally behind it 20 HP.
+    /// Templar: after each round's first pass, when the battle goes on, it heals the nearest ally
+    /// behind it 10 HP (an event with pass 1); none after a battle's last pass.
     #[test]
-    fn a_templar_heals_the_unit_behind_it_at_the_end_of_each_round() {
-        let mut templar = at(Side::Defender, 0, 0);
-        templar.arms.heal_behind = 2000;
-        templar.actions = [row(K::None, 0), row(K::None, 0), row(K::None, 0)];
-        let mut behind = at(Side::Defender, 0, 1);
-        behind.hp = 5000;
-        behind.actions = [row(K::None, 0), row(K::None, 0), row(K::None, 0)];
-        let mut beside = at(Side::Defender, 1, 1);
-        beside.hp = 5000;
-        beside.actions = [row(K::None, 0), row(K::None, 0), row(K::None, 0)];
-        let mut idle = at(Side::Attacker, 0, 2);
-        idle.actions = [row(K::None, 0), row(K::None, 0), row(K::Heal, 1)];
-        let b = battle(OPEN, vec![idle, templar, behind, beside]);
-        let out = resolve(&b, &mut Mid);
-        let rounds = b.params.rounds;
-        assert!(rounds >= 2);
-        let heals: Vec<&Event> = out.events.iter().filter(|e| e.actor == 1).collect();
-        assert_eq!(heals.len() as i32, rounds, "one heal a round: {heals:?}");
-        assert!(heals.iter().all(|e| e.pass == 0 && e.heal.map(|h| (h.target, h.amount)) == Some((2, 2000))));
-        assert_eq!(out.fighters[2].hp, 5000 + rounds * 2000);
-        assert_eq!(out.fighters[3].hp, 5000, "the unit beside it is not behind it");
-        assert_eq!(out.fighters[1].healed, rounds * 2000);
+    fn a_templar_heals_the_unit_behind_it_after_the_first_pass() {
+        let still = |mut f: Fighter| {
+            f.actions = [row(K::None, 0), row(K::None, 0), row(K::None, 0)];
+            f
+        };
+        let mut templar = still(at(Side::Defender, 0, 0));
+        templar.arms.heal_behind = 1000;
+        let behind = still(at(Side::Defender, 0, 1));
+        let beside = still(at(Side::Defender, 1, 1));
+        let (behind, beside) = ({ let mut f = behind; f.hp = 5000; f }, { let mut f = beside; f.hp = 5000; f });
+        // The idle attacker heals no one: its heals set how many passes a round has.
+        let idle = |heals: i32| {
+            let mut f = still(at(Side::Attacker, 0, 2));
+            f.actions[2] = row(K::Heal, heals);
+            f
+        };
+        let heals_of = |b: &Formation| {
+            let out = resolve(b, &mut Mid);
+            let heals: Vec<(u8, u8, Option<(FighterIdx, i32)>)> = out.events.iter().filter(|e| e.actor == 1).map(|e| (e.round, e.pass, e.heal.map(|h| (h.target, h.amount)))).collect();
+            (heals, out.fighters[2].hp, out.fighters[3].hp, out.fighters[1].healed)
+        };
+        // One round of two passes: one heal, after pass 1.
+        let mut b = battle(OPEN, vec![idle(2), templar.clone(), behind.clone(), beside.clone()]);
+        b.params.rounds = 1;
+        assert_eq!(heals_of(&b), (vec![(1, 1, Some((2, 1000)))], 6000, 5000, 1000), "the unit beside it is not behind it");
+        // One round of one pass: the battle is over after it, no heal.
+        let mut b = battle(OPEN, vec![idle(1), templar.clone(), behind.clone(), beside.clone()]);
+        b.params.rounds = 1;
+        assert_eq!(heals_of(&b).0, vec![]);
+        // Two rounds of one pass (the default params): after round 1's only, not round 2's.
+        let b = battle(OPEN, vec![idle(1), templar, behind, beside]);
+        assert_eq!(b.params.rounds, 2);
+        assert_eq!(heals_of(&b).0, vec![(1, 1, Some((2, 1000)))]);
     }
 }

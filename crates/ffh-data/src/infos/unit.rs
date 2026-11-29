@@ -18,7 +18,7 @@
 use crate::enums::*;
 use crate::idx::IdxVec;
 use crate::infos::{
-    read_battle_charm, read_battle_illusions, read_battle_kit, read_battle_magic, BattleIllusions, BattleKit, BattleMagic, read_engage_patterns, read_engage_row_order, read_engage_rows, read_round_percent, read_stat_changes, read_stats, AttackPattern, BattleCharm,
+    read_battle_charm, read_battle_illusions, read_battle_kit, read_battle_magic, BattleIllusions, BattleKit, BattleMagic, read_engage_patterns, read_engage_row_order, read_engage_rows, read_pass_percent, read_stat_changes, read_stats, AttackPattern, BattleCharm,
     ActionKind, InfoBase, RowActions, StatChange,
     StatSheet, StatType, ROWS,
 };
@@ -290,8 +290,8 @@ pub struct PromotionInfo {
     /// `first_melee_pattern`: the attack pattern of its unit's first STRIKE or CHARGE each round of
     /// a battle.
     pub first_melee_pattern: Option<AttackPattern>,
-    /// `heal_behind`: at the end of each round of a battle its unit heals the nearest ally behind
-    /// it in its lanes this many HP.
+    /// `heal_behind`: after each round's first pass of a battle (when the battle goes on) its unit
+    /// heals the nearest ally behind it in its lanes this many HP.
     pub heal_behind: i32,
     /// `unit_classes`: only units of these classes may take it (empty: any).
     pub unit_classes: Vec<UnitClassType>,
@@ -888,12 +888,13 @@ pub struct UnitInfo {
     pub heal_percent: Option<i32>,
     /// `target_preference`: unit combats it goes for first, wherever they stand in its reach.
     pub target_preference: Vec<UnitCombatType>,
-    /// `round_percent`: its hits' damage in each round, in percent.
-    pub round_percent: [i32; ROWS],
+    /// `pass_percent`: its hits' damage in a round's pass 1, pass 2 and pass 3 and later, in
+    /// percent.
+    pub pass_percent: [i32; ROWS],
     // ---- this game's own: the great-person cards' keys (docs/CARDS.md, section 2) ----
-    /// `engage_first_round`: what it does in a battle's first round from any row, in place of its
-    /// row's action (with the row's count), and its attack pattern then.
-    pub engage_first_round: Option<(ActionKind, AttackPattern)>,
+    /// `engage_first_pass`: what it does in a battle's first pass (round 1, pass 1) from any row,
+    /// in place of its row's action, and its attack pattern then.
+    pub engage_first_pass: Option<(ActionKind, AttackPattern)>,
     /// `bombard_range`: it bombards a city this many plots away (0 or absent: the adjacent ones).
     pub bombard_range: i32,
     /// `bombard_besieges`: a city it bombards counts as besieged until the city's next turn.
@@ -1154,8 +1155,8 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         pursuit: rd.bool("pursuit"),
         heal_percent: rd.has("heal_percent").then(|| rd.int("heal_percent")),
         target_preference: rd.ref_list::<UnitCombatType>("target_preference"),
-        round_percent: read_round_percent(rd, &rd.string("type")),
-        engage_first_round: crate::infos::read_engage_first_round(rd, &rd.string("type")),
+        pass_percent: read_pass_percent(rd, &rd.string("type")),
+        engage_first_pass: crate::infos::read_engage_first_pass(rd, &rd.string("type")),
         bombard_range: rd.int("bombard_range"),
         bombard_besieges: rd.bool("bombard_besieges"),
         magic: read_battle_magic(rd, &rd.string("type")),

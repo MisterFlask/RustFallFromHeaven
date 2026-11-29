@@ -35,7 +35,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_GRAVITY_WELL": "Gravity Well",
-    "TXT_KEY_TECH_CARD_GRAVITY_WELL_HELP": "[ICON_BULLET]Promotion Gravity Well, for casters with Earth I: a pre-battle hex. When the caster is in the battle's line at the start, enemy charges are strikes for the whole battle: they reach only the front unit of a lane and get no first-round bonus.",
+    "TXT_KEY_TECH_CARD_GRAVITY_WELL_HELP": "[ICON_BULLET]Promotion Gravity Well, for casters with Earth I: a pre-battle hex. When the caster is in the battle's line at the start, enemy charges are strikes for the whole battle: they reach only the front unit of a lane and get no charge bonus.",
     "TXT_KEY_TECH_CARD_GRAVITY_WELL_PEDIA": "The ground itself holds the horse fast.",
     "TXT_KEY_PROMOTION_GRAVITY_WELL": "Gravity Well"
   }

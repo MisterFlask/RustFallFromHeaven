@@ -18,8 +18,8 @@
 //! - **Charms and hexes** ([`Formation::kit_unaffected`]): a fighter immune to charms or hexes (the
 //!   Runeguard, the Witch-Hunter, the Automatons) is left out of those that land on its side; a
 //!   fighter immune to hexes is not maddened nor grounded.
-//! - **Rounds** ([`Run::kit_round`]): a side with drums on the field at a round's start (War Drums)
-//!   has their speed more in round 1, taken off at round 2's start.
+//! - **Passes** ([`Run::kit_pass`]): a side with drums on the field as the battle's first pass
+//!   starts (War Drums) has their speed more in that pass, taken off when the second starts.
 //!
 //! Nothing here draws a random number: the RNG order of docs/ENGAGEMENTS.md is unchanged.
 
@@ -35,7 +35,8 @@ pub struct Kit {
     pub shield: i32,
     /// Its SHOOT takes the enemy's standing Sentinels first, at a stone's damage (no city penalty).
     pub shots_at_walls: bool,
-    /// While it is on the field at round 1's start, its side has this much more speed in round 1.
+    /// While it is on the field as the battle's first pass starts, its side has this much more
+    /// speed in that pass.
     pub drums: i32,
     /// Its CHARGE is a charge where flanking works, whatever the ground.
     pub charge_anywhere: bool,
@@ -96,8 +97,8 @@ impl Formation {
         }
     }
 
-    /// The speed side `side`'s drums on the field give it in round 1: the most any of its fighters
-    /// on the field gives.
+    /// The speed side `side`'s drums on the field give it in the battle's first pass: the most any
+    /// of its fighters on the field gives.
     pub fn kit_drums(&self, s: &State, side: Side) -> i32 {
         (0..self.len()).filter(|&i| self.fighters[i].side == side && s.on_field(i)).map(|i| self.fighters[i].kit.drums).max().unwrap_or(0).max(0)
     }
@@ -114,11 +115,12 @@ impl Run<'_> {
         }
     }
 
-    /// Round `round`'s start (module comment): the drums' speed for round 1, taken off at round 2's
-    /// start (by the amount given, whoever is still on the field).
-    pub(super) fn kit_round(&mut self, round: i32) {
+    /// The start of the battle's pass number `begun` (from 1; module comment): the drums' speed for
+    /// the first pass, taken off as the second starts (by the amount given, whoever is still on
+    /// the field).
+    pub(super) fn kit_pass(&mut self, begun: u32) {
         let f = self.f;
-        if round == 1 {
+        if begun == 1 {
             for side in [Side::Attacker, Side::Defender] {
                 let drums = f.kit_drums(&self.s, side);
                 self.drummed[side.index()] = drums;
@@ -128,7 +130,7 @@ impl Run<'_> {
                     }
                 }
             }
-        } else if round == 2 {
+        } else if begun == 2 {
             for side in [Side::Attacker, Side::Defender] {
                 let drums = std::mem::take(&mut self.drummed[side.index()]);
                 if drums > 0 {
@@ -284,22 +286,24 @@ mod tests {
         assert_eq!(run.magic_charm_targets(2, &charm), vec![2], "a charm of its own side does not land on it");
     }
 
-    /// War Drums: the drummer's side is one faster in round 1 only.
+    /// War Drums: the drummer's side is one faster in the battle's first pass only.
     #[test]
-    fn drums_quicken_their_side_in_round_one() {
+    fn drums_quicken_their_side_in_the_first_pass() {
         let mut drummer = still(at(Side::Attacker, 0, 2));
         drummer.kit.drums = 1;
         let a = at(Side::Attacker, 1, 0);
+        // The defender first in fighter order: at equal speeds it acts first.
         let d = at(Side::Defender, 1, 0);
-        let b = battle(OPEN, vec![drummer, a, d]);
+        let mut b = battle(OPEN, vec![d, drummer, a]);
+        b.params.rounds = 1;
         let mut run = Run::new(&b, false);
-        run.kit_round(1);
-        assert_eq!((run.s.speed[0], run.s.speed[1], run.s.speed[2]), (5, 5, 4));
-        run.kit_round(2);
+        run.kit_pass(1);
+        assert_eq!((run.s.speed[0], run.s.speed[1], run.s.speed[2]), (4, 5, 5));
+        run.kit_pass(2);
         assert_eq!((run.s.speed[0], run.s.speed[1], run.s.speed[2]), (4, 4, 4));
-        // Equal speeds: in round 1 the drummed attacker always strikes first.
+        // In the first pass the drummed attacker strikes first; in the second the defender.
         let out = resolve(&b, &mut Mid);
-        let r1: Vec<&Event> = out.events.iter().filter(|e| e.round == 1 && e.pass == 1).collect();
-        assert_eq!(r1.first().map(|e| e.actor), Some(1), "{r1:?}");
+        let first = |pass: u8| out.events.iter().find(|e| e.round == 1 && e.pass == pass).map(|e| e.actor);
+        assert_eq!((first(1), first(2)), (Some(2), Some(0)), "{:?}", out.events);
     }
 }

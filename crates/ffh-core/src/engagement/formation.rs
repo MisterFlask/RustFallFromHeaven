@@ -32,6 +32,7 @@ pub fn params_from_defines(d: &Defines) -> Params {
         cleave_pct: d.engagement_cleave_percent,
         trample_pct: d.engagement_trample_percent,
         missile_pct: d.engagement_missile_percent,
+        shore_pct: d.engagement_shore_fire_percent,
         city_attacker_shot_pct: d.engagement_city_attacker_shot_percent,
         forest_ranged_pct: d.engagement_forest_ranged_percent,
         hills_attacker_pct: d.engagement_hills_attacker_percent,
@@ -39,6 +40,6 @@ pub fn params_from_defines(d: &Defines) -> Params {
         forest_stab_pct: d.engagement_forest_stab_percent,
         open_large_pct: d.engagement_open_large_percent,
         rough_large_pct: d.engagement_rough_large_percent,
-        wading_pct: d.engagement_wading_percent,
+        wading_speed: d.engagement_wading_speed_penalty,
     }
 }

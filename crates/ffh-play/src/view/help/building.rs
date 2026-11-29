@@ -1420,9 +1420,9 @@ fn battle_lines(h: &mut String, d: &GameData, b: &BuildingBattle) {
         let sheet = d.units[u].stats.unwrap_or([0; StatType::NUM]);
         line(format!("The city's Sentinels fight with the {}'s attack ({}) and HP ({}), one cell each", display(d, u), sheet[StatType::Attack.idx()], sheet[StatType::Hp.idx()]));
     }
-    if b.hold_melee_rounds > 0 {
-        let rounds = if b.hold_melee_rounds == 1 { "round 1".to_string() } else { format!("rounds 1 to {}", b.hold_melee_rounds) };
-        line(format!("In the first battle at the city each turn, the attacker's Strike, Charge and Stab actions in {rounds} are spent"));
+    if b.hold_melee_passes > 0 {
+        let passes = if b.hold_melee_passes == 1 { "the first pass".to_string() } else { format!("the first {} passes", b.hold_melee_passes) };
+        line(format!("In the first battle at the city each turn, the attacker's Strike, Charge and Stab actions in {passes} are spent"));
     }
     if b.last_stand_damage != 0 {
         line(format!("In a battle at the city, once half of the defender's committed units (not Sentinels) have fallen, the rest deal {:+}% damage", b.last_stand_damage));

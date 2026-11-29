@@ -49,6 +49,11 @@ test("the ground's squad-era rules in words", () => {
     "Hills: the attackers deal 15% less damage; the defenders' arrows and stones deal 25% more; cavalry flanks; no charge bonus for the attacker; the defenders' first-round charges deal double damage.",
     "Trench: the attackers deal 60% in round 1.",
   ]);
+  // In a one-round battle the first round is the whole battle.
+  assert.deepEqual(L.groundRules(hills, null, { rounds: 1 }), [
+    "Hills: the attackers deal 15% less damage; the defenders' arrows and stones deal 25% more; cavalry flanks; no charge bonus for the attacker; the defenders' charges deal double damage.",
+    "Trench: the attackers deal 60%.",
+  ]);
   const marsh = { city: false, forest: false, hills: false, open: false, marsh: true, crossing: false, flanking: false, rules: [rule("LargeDealt", 75, null, null, false, "large")] };
   assert.deepEqual(L.groundRules(marsh, null), ["Marsh: large units deal 75%; no flanking."]);
   // Whose hits a rule changes: a large unit's, a unit's that does not cross rivers.

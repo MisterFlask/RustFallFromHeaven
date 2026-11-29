@@ -1,5 +1,6 @@
 //! Marches is a real new-game choice: the selection is validated, persisted in the setup and
-//! used by human and observed games; its maps have the planned size, no wrap and valid starts;
+//! used by human and observed games; its maps have the planned size, wrap east-west (not
+//! north-south) and have valid starts;
 //! a saved game keeps the map type and plays on. Nothing here depends on how a seed's map
 //! comes out (CLAUDE.md, Workflow).
 
@@ -35,14 +36,14 @@ fn marches_selection_round_trips_and_reaches_both_game_builders() {
 }
 
 #[test]
-fn marches_maps_have_the_planned_size_no_wrap_and_distinct_land_starts() {
+fn marches_maps_have_the_planned_size_wrap_east_west_and_distinct_land_starts() {
     let d = ffh_data::global();
     // (world size, its index in `layout::dims`, players, seed)
     for (world, size, players, seed) in [("WORLDSIZE_DUEL", 0, 2, 1), ("WORLDSIZE_SMALL", 2, 4, 7), ("WORLDSIZE_STANDARD", 3, 6, 19)] {
         let ng = marches(seed, world, players);
         let mut g = build_game(d, &ng).unwrap();
         g.game_init();
-        assert!(!g.map.wrap_x && !g.map.wrap_y, "{world}: the map does not wrap");
+        assert!(g.map.wrap_x && !g.map.wrap_y, "{world}: the map wraps east-west only");
         assert_eq!((g.map.grid_width, g.map.grid_height), layout::dims(size), "{world}: the planned size");
         let mut starts = Vec::new();
         for p in g.player_ids().filter(|&p| p != g.setup.barbarian && g.players[p].alive) {

@@ -96,7 +96,7 @@ function attackTable(m) {
     h("div.uc-th.uc-th-dmg", { style: { gridColumn: `span ${refs.length}` } }, `Damage ${m.dmgHead}`),
     head("Row"),
     head("Attack"),
-    head("Per round", ".uc-n"),
+    head(m.perHead ?? "Per round", ".uc-n"),
     head("Hit", ".uc-n"),
     head("Crit", ".uc-n"),
     refs.map((r) => head(r, ".uc-n.uc-ref")),

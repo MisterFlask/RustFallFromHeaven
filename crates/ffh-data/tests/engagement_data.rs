@@ -96,7 +96,7 @@ fn the_unit_roles() {
     assert!(u("UNIT_CROSSBOWMAN").armor_piercing && !u("UNIT_ARCHER").armor_piercing);
     assert_eq!((u("UNIT_DISCIPLE_THE_ORDER").heal_percent, u("UNIT_AXEMAN").heal_percent), (Some(60), None));
     assert_eq!(u("UNIT_ASSASSIN").target_preference, [c("UNITCOMBAT_ADEPT"), c("UNITCOMBAT_DISCIPLE")]);
-    assert_eq!((u("UNIT_BERSERKER").round_percent, u("UNIT_AXEMAN").round_percent), ([110, 130, 150], [100; 3]));
+    assert_eq!((u("UNIT_BERSERKER").pass_percent, u("UNIT_AXEMAN").pass_percent), ([110, 130, 150], [100; 3]));
     assert_eq!((u("UNIT_CATAPULT").damage_vs_walls, u("UNIT_CATAPULT").damage_vs_large), (100, 100));
     let formation = &d.promotions[d.t::<PromotionType>("PROMOTION_FORMATION")];
     assert_eq!((formation.damage_vs[c("UNITCOMBAT_MOUNTED")], formation.resist_vs[c("UNITCOMBAT_MOUNTED")]), (50, 50));
@@ -119,8 +119,8 @@ fn the_tier_1_roots_rows() {
     assert_eq!(d.engage_rows(t("UNIT_SLINGER")), [row(Shoot, 1), row(Shoot, 2), row(Shoot, 2)]);
     assert_eq!(d.engage_row_order(t("UNIT_SLINGER")), [1, 2, 0]);
     assert_eq!(u("UNIT_SLINGER").damage_vs[c("UNITCOMBAT_MELEE")], 30);
-    assert_eq!(u("UNIT_SLINGER").round_percent, [100; 3]);
-    assert_eq!(u("UNIT_ARCHER").round_percent, [130, 100, 100]);
+    assert_eq!(u("UNIT_SLINGER").pass_percent, [100; 3]);
+    assert_eq!(u("UNIT_ARCHER").pass_percent, [130, 100, 100]);
     // The Apprentice: the Adept's rows, rank order and resistance.
     assert_eq!(d.engage_rows(t("UNIT_APPRENTICE")), d.engage_rows(t("UNIT_ADEPT")));
     assert_eq!(d.engage_rows(t("UNIT_APPRENTICE")), [row(Strike, 1), row(Spell, 1), row(Spell, 2)]);
@@ -492,22 +492,26 @@ fn withered_and_puppet_lower_defence_too() {
 fn engagement_defines() {
     let x = &d().defines;
     assert_eq!((x.engagement_squad_places, x.engagement_defense_pick_runs), (5, 6));
-    assert_eq!((x.engagement_forest_stab_percent, x.engagement_open_large_percent, x.engagement_rough_large_percent, x.engagement_wading_percent), (150, 120, 75, 50));
+    assert_eq!((x.engagement_forest_stab_percent, x.engagement_open_large_percent, x.engagement_rough_large_percent, x.engagement_wading_speed_penalty), (150, 120, 75, 6));
     assert_eq!(x.engagement_summon_extra_slots, 2);
     // Sieges (docs/SIEGES.md).
     assert_eq!((x.sentinel_repair_percent, x.siege_bombard_floor_percent), (10, 50));
-    // The owner's choice: an even-strength hit takes 20 HP (six kill a frontline unit).
+    // The owner's choice: an even-strength hit takes 20 HP (three kill a frontline unit: one round
+    // and every unit's HP halved since 2026-11-29).
     assert_eq!((x.engagement_base_damage, x.engagement_damage_rand_min, x.engagement_damage_rand_max), (40, 80, 120));
-    assert_eq!((x.engagement_rounds, x.engagement_first_strike_speed), (2, 2));
+    assert_eq!((x.engagement_rounds, x.engagement_first_strike_speed), (1, 2));
     assert_eq!((x.engagement_extra_action_tier, x.engagement_extra_actions), (4, 1));
     assert_eq!((x.engagement_shoot_miss_percent, x.engagement_bombard_miss_percent), (10, 15));
-    assert_eq!((x.engagement_crit_damage_percent, x.engagement_charge_bonus), (150, 100));
+    assert_eq!((x.engagement_crit_damage_percent, x.engagement_charge_bonus), (150, 50));
+    // Once-a-battle hits weigh twice against halved HP: a missile 25% of a hit, a ship's shot 50% of
+    // a SHOOT hit.
+    assert_eq!((x.engagement_missile_percent, x.engagement_shore_fire_percent), (25, 50));
     assert_eq!((x.engagement_splash_percent, x.engagement_bolt_percent, x.engagement_heal_percent), (50, 60, 50));
     // The attack patterns (docs/UNIT_ROLES.md).
     let patterns = (x.engagement_volley_percent, x.engagement_pierce_percent, x.engagement_sweep_percent, x.engagement_cleave_percent, x.engagement_trample_percent);
     assert_eq!(patterns, (50, 50, 50, 60, 60));
     assert_eq!((x.engagement_city_attacker_shot_percent, x.engagement_forest_ranged_percent), (50, 50));
-    assert_eq!((x.engagement_hills_attacker_percent, x.engagement_hills_defender_ranged_percent), (85, 125));
+    assert_eq!((x.engagement_hills_attacker_percent, x.engagement_hills_defender_ranged_percent), (75, 125));
     assert_eq!(x.engagement_auto_min_hp_percent, 50);
     assert_eq!((x.engagement_recon_reveal_range, x.engagement_reports_kept, x.engagement_report_logs_kept), (2, 128, 32));
     // The round model's own constants are no longer defines.

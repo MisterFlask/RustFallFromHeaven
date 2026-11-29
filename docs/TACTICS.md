@@ -4,7 +4,9 @@
 arranges by hand (docs/ENGAGEMENTS.md, "Squads"): squad membership and cells do a tactic's two
 jobs (who fights, where each stands), for the defence as for the attack. Line's auto formation
 stays, as the arrangement of Auto squads. This file is kept as the record of what was built and
-measured.
+measured. Its measurements were made before one-round battles (2026-11-29: three rounds then,
+twice today's HP, a +100% first-round charge; docs/ENGAGEMENTS.md, "One round, half the HP"): the
+change is known to move what the Charge tactic gained from the charge.
 
 **Status: built (2026-11-10): the rules, data and lab; the AI's rule (section 6, "AI as built");
 the human client (docs/HUMAN.md: the Armies and city screens' selectors, the read-only battle

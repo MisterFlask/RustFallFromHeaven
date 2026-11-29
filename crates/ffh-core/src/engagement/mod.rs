@@ -4,7 +4,7 @@
 //!
 //! **Formation battles** (revision 4, the owner's Ogre Battle-style engagements; docs/ENGAGEMENTS.md):
 //! when an army attacks a land plot, each side's units stand on a grid of three rows by its lanes
-//! and act by row, role and speed for `ENGAGEMENT_ROUNDS` (2) rounds; a side loses when all its
+//! and act by row, role and speed for `ENGAGEMENT_ROUNDS` (1) rounds; a side loses when all its
 //! units fell, else when more of them fell, else when they lost more HP, and the plot falls only
 //! when its defenders lost and none is left on it. Their pure resolver is [`formation`] ([`formation::resolve`]: the fighters on their
 //! grids, the ground, the rounds and passes, the events and the end state; the rules' auto

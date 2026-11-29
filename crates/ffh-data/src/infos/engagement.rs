@@ -224,16 +224,16 @@ pub fn read_engage_row_order(rd: &Rd, unit_type: &str) -> Option<[usize; ROWS]> 
 }
 
 
-/// A unit type's `round_percent` (`units.jsonc`): its hits' damage in each round, in percent (the
-/// last value for later rounds); 100 each without the key. A list that is not three numbers of 0
+/// A unit type's `pass_percent` (`units.jsonc`): its hits' damage in a round's pass 1, pass 2 and
+/// pass 3 (and later), in percent; 100 each without the key. A list that is not three numbers of 0
 /// or more warns and reads as 100 each.
-pub fn read_round_percent(rd: &Rd, unit_type: &str) -> [i32; ROWS] {
-    if !rd.has("round_percent") {
+pub fn read_pass_percent(rd: &Rd, unit_type: &str) -> [i32; ROWS] {
+    if !rd.has("pass_percent") {
         return [100; ROWS];
     }
-    let v: Vec<i32> = rd.child("round_percent").map(|l| l.children().map(|c| c.scalar_text().parse::<i32>().unwrap_or(-1)).collect()).unwrap_or_default();
+    let v: Vec<i32> = rd.child("pass_percent").map(|l| l.children().map(|c| c.scalar_text().parse::<i32>().unwrap_or(-1)).collect()).unwrap_or_default();
     if v.len() != ROWS || v.iter().any(|&x| x < 0) {
-        rd.cx.warn(format!("{unit_type}: round_percent {v:?} is not three percentages"));
+        rd.cx.warn(format!("{unit_type}: pass_percent {v:?} is not three percentages"));
         return [100; ROWS];
     }
     [v[0], v[1], v[2]]

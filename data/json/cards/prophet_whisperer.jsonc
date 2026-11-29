@@ -34,7 +34,7 @@
     {
       "type": "UNIT_WHISPERER",
       "stats": {
-        "hp": 70,
+        "hp": 35,
         "attack": 30,
         "defense": 15,
         "magic": 0,
@@ -108,7 +108,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_WHISPERER": "The Whisperer",
-    "TXT_KEY_TECH_CARD_WHISPERER_HELP": "[ICON_BULLET]Can train the Whisperer (national unit, 2), a disciple of the Octopus Overlords.[NEWLINE][ICON_BULLET]Madness, a pre-battle hex: when a Whisperer is in the battle's line at the start, the enemy unit with the highest attack (not a Sentinel) hits its own side in round 1.",
+    "TXT_KEY_TECH_CARD_WHISPERER_HELP": "[ICON_BULLET]Can train the Whisperer (national unit, 2), a disciple of the Octopus Overlords.[NEWLINE][ICON_BULLET]Madness, a pre-battle hex: when a Whisperer is in the battle's line at the start, the enemy unit with the highest attack (not a Sentinel) hits its own side in the first pass.",
     "TXT_KEY_TECH_CARD_WHISPERER_PEDIA": "It speaks the words the deep ones dream, and the strongest of the enemy hears them first.",
     "TXT_KEY_UNIT_WHISPERER": "Whisperer",
     "TXT_KEY_UNIT_WHISPERER_PEDIA": "A disciple of the Octopus Overlords whose whispers madden.",

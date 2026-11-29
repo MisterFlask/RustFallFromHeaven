@@ -3,7 +3,11 @@
 **Status: built** (2026-11-06; the owner: "implement this; tune numbers as needed"). The levers
 of section 2 that are marked engine are built but L7 (reach), L9 (interception), crit immunity,
 L17 (knock-back) and L16 (charms, docs/EARLY_UNITS.md); section 9 has the values as built and what
-the balance lab measured. Sections 0 to 8 are the proposal as written. It follows the owner's
+the balance lab measured. Sections 0 to 8 are the proposal as written (2026-11-06: battles of
+three rounds, twice today's HP and a +100% first-round charge; since 2026-11-29 a battle is one
+round, every unit has half the HP and the charge deals +50% over the battle, docs/ENGAGEMENTS.md,
+"One round, half the HP", so their numbers by round, their HP and the charge's weight are the
+rules of then). It follows the owner's
 balance target (docs/ENGAGEMENTS.md, "Balance lab"): every unit of every tier has a
 valuable place in some lineup, and every formation has a formation that beats it. Units past a
 national class's limit are a deliberate sink and are not balanced for. **The auto formation is out
@@ -249,7 +253,7 @@ the siege is in the lab.
 **Engine** (docs/ENGAGEMENTS.md has the rules): attack patterns (VOLLEY, PIERCE, SWEEP, CLEAVE,
 TRAMPLE; a heal's SWEEP heals the row), `damage_vs` and `resist_vs` by unit combat as damage
 multipliers (and `damage_vs_large`, `damage_vs_walls`), `armor` and `armor_piercing`, `pursuit`,
-`heal_percent`, `target_preference`, `round_percent`; the auto formation places two large units side
+`heal_percent`, `target_preference`, `pass_percent` (`round_percent`, by round, until 2026-11-29); the auto formation places two large units side
 by side in a row of 4 lanes. Promotions take `damage_vs`, `resist_vs`, `armor`, `armor_piercing`,
 `pursuit`. The unit and promotion help lists them.
 
@@ -258,7 +262,7 @@ default unit's, a stat change to the default unit only):
 
 | Unit (class) | Change |
 |---|---|
-| Archer (class) | damage +30% Melee; round damage 130%/100%/100% |
+| Archer (class) | damage +30% Melee; damage by pass (`pass_percent`) 130%/100%/100% |
 | Horseman (class) | damage +50% Adept, +50% Disciple, +50% Siege, +25% Archer |
 | Hunter (class) | damage +75% Mounted, +50% Beast, +50% Animal, -25% Melee |
 | Chariot (class) | cost 100; rows charge 2 trample / strike 1 / strike 1; resistance +50% Archer; armor 2 |
@@ -273,7 +277,7 @@ default unit's, a stat change to the default unit only):
 | Ranger (class) | cost 120; resistance +30% Archer; damage +75% Mounted, +50% Beast, +50% Animal, -25% Melee |
 | Phalanx (class) | free Formation; armor 3; attack 90, defense 130 |
 | Immortal (class) | resistance +50% Adept; attack 110; armor 4 |
-| Berserker (class) | rows strike 2 cleave / strike 1 / strike 1; round damage 110%/130%/150%; damage +25% Melee |
+| Berserker (class) | rows strike 2 cleave / strike 1 / strike 1; damage by pass (`pass_percent`) 110%/130%/150%; damage +25% Melee |
 | Knight (class) | rows charge 2 trample / strike 1 / strike 1; damage +50% Adept, +50% Disciple, +50% Siege, +25% Archer |
 | Paladin (class) | armor 2 |
 | Beastmaster (class) | damage +75% Beast, +75% Animal |
@@ -299,7 +303,9 @@ before acting; healers heal more (Disciple 60%, Priest 75%, High Priest 70% with
 in sweeps; the Arquebus keeps its accuracy; the bolt was 80% (from 60) until the sphere spells
 below took its place, and is 60% again; costs below.
 
-**What the lab measured** (compact squad round robins per tech level, 57-70 squads at an equal
+**What the lab measured** (measured before one-round battles, 2026-11-29: three rounds, twice the
+HP; the change is known to move the mounted squads' weight, which the first-round charge carried,
+and the defender's edge on hills; compact squad round robins per tech level, 57-70 squads at an equal
 budget on open land, the best 16 and the best squad with each unit type on forest, hills and a
 walled, fortified city after 3 turns of siege; 20 battles a matchup, both roles; the attacker's
 mounted units in front, the defender in the auto formation). Squads that nothing beats by 2 standard
@@ -333,7 +339,9 @@ damage before the assault (the lab counted neither before: healers looked worse 
 and siege engines got no credit for their bombards). The auto formation still places a second
 charger behind the strikers (out of scope); the lab puts the attacker's mounted units in front.
 
-**Casters' sphere spells** (the owner's requests, 2026-11-06: adepts that matter in a battle,
+**Casters' sphere spells** (measured before one-round battles, 2026-11-29: three rounds, twice the
+HP, every charm and hex cast with a SPELL action, so "the charm costs a Fire action" and the opening
+action no longer hold: a caster now opens with one charm or hex for no action; the owner's requests, 2026-11-06: adepts that matter in a battle,
 battle spells beyond Fire II, sphere III and Wonder's roll; the spells are in docs/ENGAGEMENTS.md,
 "Battle spells"). Every sphere I gives an adept a battle spell: six damage spells (Fire, Air,
 Water, Nature, Sun, Death), a heal (Life) and eleven charms and hexes (lever L11, built with them);
@@ -364,7 +372,9 @@ battles a matchup, both roles (`battles_squads.py casters OUT`, then `ffh battle
   action (Fire III with Law I was 18 points below Fire III alone), hence the rule that a caster
   skips charms below its damage spell's tier.
 
-**Does a caster do better knowing the spell?** (the owner's question, 2026-11-06: a buff that a
+**Does a caster do better knowing the spell?** (measured before one-round battles, 2026-11-29:
+three rounds, twice the HP, each charm cast with a SPELL action, which it no longer costs; the
+owner's question, 2026-11-06: a buff that a
 caster does better without needs improving.) The spells lab (`battles_squads.py spells OUT`, then
 `ffh battles --runs 40` and `battles_meta.py pairs OUT/pairs.json`) pairs, for every charm, hex
 and heal of the spheres, casters that know it with the same casters that do not, at its tier

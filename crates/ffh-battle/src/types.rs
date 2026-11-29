@@ -10,7 +10,8 @@ pub enum ActionKind {
     /// `STRIKE`: melee on the front unit of an enemy lane; a crit knocks back.
     Strike,
     /// `CHARGE`: the flanker's charge: where flanking works, anyone on the field (the highest
-    /// threat for its HP left), harder in the first round; elsewhere a strike.
+    /// threat for its HP left), harder in the first round (with one round: the battle); elsewhere a
+    /// strike.
     Charge,
     /// `STAB`: any enemy.
     Stab,
@@ -196,8 +197,8 @@ pub enum Presence {
     /// `GROUNDING`: for the battle, the enemy's charges are strikes (front reach, no first-round
     /// bonus).
     Grounding,
-    /// `MADNESS`: in round 1 the enemy's unit with the highest attack (not a Sentinel) hits its
-    /// own side.
+    /// `MADNESS`: in the battle's first pass the enemy's unit with the highest attack (not a
+    /// Sentinel) hits its own side.
     Madness,
 }
 

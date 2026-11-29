@@ -101,6 +101,13 @@ test("the attack table: a striker's rows, its pattern as a keyword, the best row
     // Rounds and references not served: the label and the head without them.
     const bare = cardRows(u, {});
     assert.deepEqual([bare.label, bare.dmgLabel, bare.notes], ["Attacks by row", "vs DEF", []]);
+    assert.equal(m.perHead, "Per round");
+    assert.equal(bare.perHead, "Per round");
+    // One round a battle: no rounds in the label, the actions' column per battle.
+    const one = cardRows(u, { ...d, engagement_rounds: 1 });
+    assert.equal(one.label, "Attacks by row · a crit deals 150%");
+    assert.equal(one.perHead, "Per battle");
+    assert.equal(cardRows(u, { ...d, engagement_rounds: 2 }).label, "Attacks by row · 2 rounds a battle · a crit deals 150%");
   } finally {
     setData(saved);
   }
@@ -134,7 +141,7 @@ test("the attack table: a caster's spell and magic bolt, its charms and its heal
     assert.equal(m.dmgLabel, "vs DEF / MDEF 20 · 40 · 80");
     assert.deepEqual(m.rows.map((r) => [r.kind, r.attack, r.hit]), [["Strike", "Strike", "90%"], ["Spell", "Magic bolt", "always"], ["Spell", "Fireball", "always"]]);
     assert.equal(m.best, 2);
-    assert.deepEqual(m.notes, ["Casts first: Haste, Bless.", "Heals with: Heal."]);
+    assert.deepEqual(m.notes, ["Opens with: Haste.", "Heals with: Heal."]);
     // A type's battle sheet reads like a unit.
     assert.deepEqual(cardRows({ type: 4, ...caster }, d).rows[2].attack, "Fireball");
     const healer = cardRows({ engage_rows: [none, none, { kind: "Heal", n: 1, heal: 12 }] }, d);

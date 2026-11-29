@@ -6,11 +6,13 @@
 //! ([`lanes_for`] its slots). A [`Fighter`] holds one cell, a large one two cells side by side in
 //! one row (lanes `l` and `l + 1`), and is the front or back unit of both its lanes.
 //!
-//! **Order.** A battle is `rounds` rounds. In each, pass k (from 1 to the most actions any unit
-//! has from its row at the round's start) lets every unit on the field with at least k actions
-//! from its current row act once. Within a pass the faster act first (speed: the unit's, plus
-//! `first_strike_speed` per first strike and per chance first strike rolled at the battle's
-//! start); equal speeds by a coin each mover draws at the pass's start. One unit acts at a time
+//! **Order.** A battle is `rounds` rounds (the game's one, Cataclysm's two). In each, pass k
+//! (from 1 to the most actions any unit has from its row at the round's start) lets every unit on
+//! the field with at least k actions from its current row act once. Within a pass the faster act
+//! first (speed: the unit's, plus `first_strike_speed` per first strike and per chance first
+//! strike rolled at the battle's start, less `wading_speed` for an attacker's unit wading a river);
+//! equal speeds by a coin each mover draws at the pass's start. Before the first round (round 0)
+//! every caster that knows a charm or hex casts its first, at no action. One unit acts at a time
 //! and each hit lands at once: a unit killed (or withdrawn, or knocked back to a row with fewer
 //! actions) before its turn in a pass does not act in it. The battle ends after the last round,
 //! or at once when a side has no unit left on the field.
@@ -25,8 +27,8 @@
 //! splash, and a knock-back for a melee crit. A heal restores
 //! `base_damage x heal_pct x r` to the most hurt ally. The expected damage of a hit
 //! ([`Formation::expected`]) is `base_damage x 100 x A / (A + Dv)` centi-HP, then times its
-//! percentages (a spell's power, the ground's, the first round's charge, a splash's) over one
-//! division.
+//! percentages (a spell's power, the ground's, the first round's charge, the hitter's for the
+//! round and the pass, a splash's) over one division.
 //!
 //! **Withdrawal** replaces a killing hit: a unit with a withdrawal chance that a hit would kill
 //! rolls it, and on a success the hit does nothing and the unit leaves the battle alive (never a
@@ -169,8 +171,8 @@ pub struct Ground {
     pub open: bool,
     /// A marsh: no flanking; large units hit softer.
     pub marsh: bool,
-    /// The attacker crosses a river: its units that do not cross rivers freely hit softer in
-    /// round 1 (wading).
+    /// The attacker crosses a river: its units that do not cross rivers freely act slower for the
+    /// battle (wading).
     pub crossing: bool,
     /// Card: the Trench (`engagement_attacker_first_round_percent`): the attacker's hits in round
     /// 1 deal this percent (0: no trench).
@@ -207,7 +209,7 @@ impl Ground {
             out.push(GroundRule::LargeDealt { pct: p.rough_large_pct });
         }
         if self.crossing {
-            out.push(GroundRule::Wading { pct: p.wading_pct });
+            out.push(GroundRule::Wading { speed: p.wading_speed });
         }
         if self.trench_pct != 0 {
             out.push(GroundRule::Trench { pct: self.trench_pct });
@@ -242,8 +244,9 @@ pub enum GroundRule {
     ForestStab { pct: i32 },
     /// A large unit's hits deal `pct` (open ground more, a forest, jungle or marsh less).
     LargeDealt { pct: i32 },
-    /// Across a river: the attacker's units that do not cross rivers freely deal `pct` in round 1.
-    Wading { pct: i32 },
+    /// Across a river: the attacker's units that do not cross rivers freely act at `speed` less for
+    /// the battle (never below 0). It changes no hit's damage.
+    Wading { speed: i32 },
     /// The Trench: the attacker's hits deal `pct` in round 1.
     Trench { pct: i32 },
     /// Hills: flanking works, but only the defender's charges get the first-round bonus (`pct`):
@@ -284,8 +287,8 @@ impl RuleReach {
 }
 
 impl GroundRule {
-    /// The rule's percentage of a hit it changes (`None`: no flanking, which changes no hit's
-    /// damage).
+    /// The rule's percentage of a hit it changes (`None`: no flanking and wading, which change no
+    /// hit's damage).
     pub fn pct(&self) -> Option<i32> {
         match *self {
             GroundRule::CityShots { pct }
@@ -295,14 +298,14 @@ impl GroundRule {
             | GroundRule::Charge { pct }
             | GroundRule::ForestStab { pct }
             | GroundRule::LargeDealt { pct }
-            | GroundRule::Wading { pct }
             | GroundRule::Trench { pct }
             | GroundRule::Uphill { pct } => Some(pct),
-            GroundRule::NoFlanking => None,
+            GroundRule::NoFlanking | GroundRule::Wading { .. } => None,
         }
     }
 
-    /// Which hits the rule changes: the side, the action kinds, the first round only. The
+    /// Which hits (for wading: which units' speed) the rule changes: the side, the action kinds,
+    /// the first round only. The
     /// resolver applies the rules in `Formation::ground_pcts` and `Formation::expected_power` (a
     /// test checks the two agree for every rule); the host serves it with each rule, so the
     /// screens do not hold their own table.
@@ -318,7 +321,8 @@ impl GroundRule {
             GroundRule::NoFlanking => (None, Some(&[]), false),
             GroundRule::ForestStab { .. } => (None, Some(&[K::Stab]), false),
             GroundRule::LargeDealt { .. } => (None, None, false),
-            GroundRule::Wading { .. } | GroundRule::Trench { .. } => (Some(Side::Attacker), None, true),
+            GroundRule::Wading { .. } => (Some(Side::Attacker), None, false),
+            GroundRule::Trench { .. } => (Some(Side::Attacker), None, true),
             GroundRule::Uphill { .. } => (Some(Side::Defender), Some(&[K::Charge]), true),
         };
         let units = match self {
@@ -362,20 +366,25 @@ pub struct Params {
     pub trample_pct: i32,
     /// A missile's strike ([`missile_hit`]), in percent of a hit.
     pub missile_pct: i32,
+    /// A ship's shot into a battle on the coast ([`shore_shot`]), in percent of a SHOOT hit.
+    pub shore_pct: i32,
     pub city_attacker_shot_pct: i32,
     pub forest_ranged_pct: i32,
     pub hills_attacker_pct: i32,
     pub hills_defender_ranged_pct: i32,
     /// The ground's lines (docs/ENGAGEMENTS.md, "The ground"): STAB in a forest or jungle; a
-    /// large unit's hits on open ground and in a forest, jungle or marsh; wading.
+    /// large unit's hits on open ground and in a forest, jungle or marsh.
     pub forest_stab_pct: i32,
     pub open_large_pct: i32,
     pub rough_large_pct: i32,
-    pub wading_pct: i32,
+    /// Wading: the speed the attacker's units that do not cross rivers freely lose when it
+    /// crosses a river (never below 0).
+    pub wading_speed: i32,
 }
 
 impl Default for Params {
-    /// The spec's values (revision 4; two rounds since 2026-11-21, as `ENGAGEMENT_ROUNDS`).
+    /// The spec's values (revision 4; two rounds, as `ENGAGEMENT_ROUNDS` was from 2026-11-21 to
+    /// 2026-11-29: Cataclysm's battles). The game reads its own from the defines.
     fn default() -> Params {
         Params {
             base_damage: 40,
@@ -396,6 +405,7 @@ impl Default for Params {
             cleave_pct: 60,
             trample_pct: 60,
             missile_pct: 50,
+            shore_pct: 100,
             city_attacker_shot_pct: 50,
             forest_ranged_pct: 50,
             hills_attacker_pct: 75,
@@ -403,7 +413,7 @@ impl Default for Params {
             forest_stab_pct: 150,
             open_large_pct: 120,
             rough_large_pct: 75,
-            wading_pct: 50,
+            wading_speed: 6,
         }
     }
 }
@@ -530,8 +540,9 @@ pub struct Fighter {
     pub spell: Spell,
     /// Its heal spell, cast in place of `spell` when an ally is hurt enough.
     pub heal_spell: Option<HealSpell>,
-    /// Its charms and hexes (the spell id and the effect), cast one each with its first SPELL
-    /// actions but in the last round, lasting the battle (docs/ENGAGEMENTS.md, "Battle spells").
+    /// Its charms and hexes (the spell id and the effect), the highest tier first: it casts the
+    /// first as the battle opens (round 0, at no action), lasting the battle (docs/ENGAGEMENTS.md,
+    /// "Battle spells").
     pub charms: Vec<(u32, BattleCharm)>,
     /// A Wonder in place of its damage spell: each cast rolls one of these outcomes by weight.
     pub wonder: Vec<(i32, WonderOutcome)>,
@@ -550,8 +561,12 @@ pub struct Fighter {
     pub heal_pct: Option<i32>,
     /// Siege Hunger: this fighter cannot receive healing of any kind.
     pub healing_blocked: bool,
-    /// Its hits' damage in rounds 1, 2 and 3 and later, in percent.
+    /// Its hits' damage in rounds 1, 2 and 3 and later, in percent (Cataclysm's; the game sets
+    /// `pass_pct`).
     pub round_pct: [i32; ROWS],
+    /// Its hits' damage in a round's pass 1, pass 2 and pass 3 and later, in percent
+    /// (`pass_percent`).
+    pub pass_pct: [i32; ROWS],
     /// Its unit combat as a bit (0: none), and the unit combats it goes for first (a mask).
     pub class_bit: u64,
     pub prefer: u64,
@@ -611,6 +626,7 @@ impl Fighter {
             heal_pct: None,
             healing_blocked: false,
             round_pct: [100; ROWS],
+            pass_pct: [100; ROWS],
             class_bit: 0,
             prefer: 0,
             arms: arms_cards::Arms::default(),
@@ -760,14 +776,11 @@ impl Formation {
         }
     }
 
-    /// The ground's first-round percentages on a hit by `h` in round `round` (wading, the
-    /// Trench), multiplied into `x`.
+    /// The ground's first-round percentage on a hit by `h` in round `round` (the Trench),
+    /// multiplied into `x`.
     fn ground_round_pcts(&self, h: usize, round: i32, x: &mut Pcts) {
         if round != 1 || self.fighters[h].side != Side::Attacker {
             return;
-        }
-        if self.ground.crossing && !self.fighters[h].river {
-            x.mul(self.params.wading_pct);
         }
         if self.ground.trench_pct != 0 {
             x.mul(self.ground.trench_pct);
@@ -775,7 +788,7 @@ impl Formation {
     }
 
     /// The expected damage of a hit of `kind` (as it is fought: a charge where flanking does not
-    /// work is a strike) by `h` on `t` in round `round`, in centi-HP: `base_damage x 100 x A /
+    /// work is a strike) by `h` on `t` in round `round` (its first pass), in centi-HP: `base_damage x 100 x A /
     /// (A + Dv)`, then times the spell's power, the ground's percentages, the first round's
     /// charge bonus and (`splash`) the splash percentage, for a collateral splash also times
     /// `100 + h`'s collateral extra and `100 - t`'s collateral protection, divided once.
@@ -792,6 +805,13 @@ impl Formation {
 
     /// [`Formation::expected_with`] for a spell of `power` (a Wonder's outcome).
     pub fn expected_power(&self, h: usize, t: usize, kind: ActionKind, round: i32, extra: Extra, power: i32) -> i32 {
+        self.expected_at(h, t, kind, round, 1, extra, power)
+    }
+
+    /// [`Formation::expected_power`] in pass `pass` of round `round` (pass 0, before the passes:
+    /// the opening casts, as pass 1): also times `h`'s percentage for the pass ([`Fighter::pass_pct`]).
+    #[allow(clippy::too_many_arguments)]
+    pub fn expected_at(&self, h: usize, t: usize, kind: ActionKind, round: i32, pass: i32, extra: Extra, power: i32) -> i32 {
         let splash = extra == Extra::Splash;
         let p = self.pair(h, t);
         // A spell is the caster's magic against the target's magic defence (docs/UNIT_STATS.md).
@@ -813,6 +833,7 @@ impl Formation {
         // Card: a shield bearer (more_cards.rs).
         self.kit_taken(t, kind, &mut x);
         x.mul(self.fighters[h].round_pct[(round.max(1) as usize - 1).min(ROWS - 1)]);
+        x.mul(self.fighters[h].pass_pct[(pass.max(1) as usize - 1).min(ROWS - 1)]);
         if let Extra::Pattern(pct) = extra {
             x.mul(pct);
         }
@@ -962,8 +983,6 @@ pub struct State {
     pub acc_mod: Vec<i32>,
     pub eva_mod: Vec<i32>,
     pub crit_mod: Vec<i32>,
-    /// The charms each fighter has cast.
-    pub charms_cast: Vec<usize>,
     /// Card: the battle magic's state (`magic.rs`).
     pub mx: MagicState,
 }
@@ -983,7 +1002,6 @@ impl State {
             acc_mod: vec![0; f.len()],
             eva_mod: vec![0; f.len()],
             crit_mod: vec![0; f.len()],
-            charms_cast: vec![0; f.len()],
             mx: MagicState::new(f),
         }
     }
@@ -1177,14 +1195,15 @@ pub fn missile_hit(f: &Formation, h: usize, rng: &mut impl BattleRng) -> Option<
 /// A ship's shot into a battle on the coast (docs/NAVAL.md, 4.7): fighter `h` (alone on its side,
 /// off the field) hits one enemy once, as a SHOOT from outside the field: SHOOT's reach, the
 /// normal choice without nearby first, the damage of a SHOOT hit ([`Formation::expected`], the
-/// ground's rules included); no miss, no crit, no splash, no withdrawal; r drawn ("Engagement
-/// hit"). It never takes the target below 1 HP. `None` (nothing drawn): no target in reach.
+/// ground's rules included) times `shore_pct`; no miss, no crit, no splash, no withdrawal; r drawn
+/// ("Engagement hit"). It never takes the target below 1 HP. `None` (nothing drawn): no target in
+/// reach.
 pub fn shore_shot(f: &Formation, h: usize, rng: &mut impl BattleRng) -> Option<Hit> {
     let s = State::new(f);
     let list = f.reach(&s, h, ActionKind::Shoot);
     let t = f.choose_with(&s, h, ActionKind::Shoot, 1, &list, true)?;
     let p = &f.params;
-    let expected = f.expected(h, t, ActionKind::Shoot, 1, false);
+    let expected = (f.expected(h, t, ActionKind::Shoot, 1, false) as i64 * p.shore_pct.max(0) as i64 / 100) as i32;
     let r = p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement hit");
     let raw = (expected as i64 * r as i64 / 100).clamp(1, i32::MAX as i64) as i32;
     let dmg = raw.min((s.hp[t] - 100).max(0)).min((s.hp[t] - f.floor(h, t)).max(0));
@@ -1206,8 +1225,11 @@ struct Run<'a> {
     pass: u8,
     /// The damage spell of the action being fought, when a Wonder rolled one.
     spell_now: Option<Spell>,
-    /// Card: the speed each side's drums gave it in round 1 (more_cards.rs).
+    /// Card: the speed each side's drums gave it for the battle's first pass (more_cards.rs).
     drummed: [i32; 2],
+    /// The passes begun in the battle (the first pass is the battle's first: drums, madness; the
+    /// second ends them, and an Abjurer ends the enemy's charms then).
+    begun: u32,
     /// The kills that created a unit, and the fighters that entered the field since the last
     /// event (`spawn.rs`).
     spawned: Vec<spawn::Spawned>,
@@ -1304,6 +1326,13 @@ impl Formation {
     /// comes from outside the field: no nearby first, its own expected damage
     /// ([`Formation::missile_expected`]).
     pub fn choose_with(&self, s: &State, h: usize, kind: ActionKind, round: i32, list: &[usize], missile: bool) -> Option<usize> {
+        self.choose_at(s, h, kind, round, 1, list, missile)
+    }
+
+    /// [`Formation::choose_with`] in pass `pass` of round `round` (the hit's expected damage with
+    /// `h`'s percentage for the pass).
+    #[allow(clippy::too_many_arguments)]
+    pub fn choose_at(&self, s: &State, h: usize, kind: ActionKind, round: i32, pass: i32, list: &[usize], missile: bool) -> Option<usize> {
         use std::cmp::Ordering;
         let mut pool: Vec<usize> = list.to_vec();
         if self.fighters[h].flanker && pool.iter().any(|&t| self.fighters[t].anti_flank) {
@@ -1332,7 +1361,7 @@ impl Formation {
             .iter()
             .map(|&t| {
                 let floor = self.floor(h, t);
-                let e = if missile { self.missile_expected(h, t) } else { self.expected(h, t, kind, round, false) };
+                let e = if missile { self.missile_expected(h, t) } else { self.expected_at(h, t, kind, round, pass, Extra::Target, self.fighters[h].spell.power) };
                 let e = (e as i64).min((s.hp[t] - floor).max(0) as i64);
                 (t, e, floor == 0 && e >= s.hp[t] as i64)
             })
@@ -1449,6 +1478,7 @@ impl<'a> Run<'a> {
             pass: 0,
             spell_now: None,
             drummed: [0; 2],
+            begun: 0,
             spawned: Vec::new(),
             entered_now: Vec::new(),
         }
@@ -1465,16 +1495,19 @@ impl<'a> Run<'a> {
                 self.rolled[i] = rng.rand(x.chance_first_strikes + 1, "Engagement first strikes");
             }
             self.s.speed[i] = x.speed + p.first_strike_speed * (x.first_strikes.max(0) + self.rolled[i]);
+            // Wading: the attacker's units that do not cross rivers freely act slower for the
+            // battle, never below 0.
+            if f.ground.crossing && x.side == Side::Attacker && !x.river {
+                let sp = self.s.speed[i];
+                self.s.speed[i] = (sp - p.wading_speed.max(0)).max(sp.min(0));
+            }
         }
-        // Card: the pre-battle hexes and the opening casts.
+        // Card: the pre-battle hexes, the charms and hexes and the opening casts.
         self.magic_start(rng);
         let mut ended = f.side_down(&self.s, Side::Attacker) || f.side_down(&self.s, Side::Defender);
         let mut round = 1;
         while round <= p.rounds && !ended {
             self.round = round as u8;
-            self.magic_round(round);
-            // Card: the drums (more_cards.rs).
-            self.kit_round(round);
             let passes = (0..f.len())
                 .filter(|&i| self.s.on_field(i))
                 .map(|i| f.actions_at(i, self.s.row[i]))
@@ -1484,6 +1517,10 @@ impl<'a> Run<'a> {
                 .unwrap_or(0);
             for k in 1..=passes {
                 self.pass = k as u8;
+                self.begun += 1;
+                // The battle's first pass and its second (the drums, the madness, the Abjurer).
+                self.kit_pass(self.begun);
+                self.magic_pass(self.begun);
                 let acts = |s: &State, i: usize| {
                     let a = f.actions_at(i, s.row[i]);
                     s.on_field(i) && a.kind != ActionKind::None && a.count >= k
@@ -1508,9 +1545,10 @@ impl<'a> Run<'a> {
                 if ended {
                     break;
                 }
-            }
-            if !ended {
-                self.arms_round_end();
+                // Card: after a round's first pass, when the battle goes on (Templar).
+                if k == 1 && (passes > 1 || round < p.rounds) {
+                    self.arms_pass_end();
+                }
             }
             round += 1;
         }
@@ -1557,7 +1595,7 @@ impl<'a> Run<'a> {
         if forced.is_none() && self.magic_skip(h) {
             return;
         }
-        let row_kind = forced.unwrap_or_else(|| f.arms_kind(h, f.actions_at(h, self.s.row[h]).kind, round));
+        let row_kind = forced.unwrap_or_else(|| f.arms_kind(h, f.actions_at(h, self.s.row[h]).kind, round, self.pass));
         // Card: a charge that reaches anywhere (more_cards.rs).
         let kind = if row_kind == ActionKind::Charge && !f.flanks(h) { ActionKind::Strike } else { row_kind };
         // Card: grounded charges, a Spellsword's first strike.
@@ -1576,21 +1614,13 @@ impl<'a> Run<'a> {
             entered: Vec::new(),
         };
         self.spell_now = None;
-        if f.arms_held(h, kind, round) {
+        if f.arms_held(h, kind, round, self.pass) {
             ev.note = Some(Note::Held);
             self.push(ev);
             return;
         }
         // Card: a caster's illusions with its first spell action.
         if kind == ActionKind::Spell && forced.is_none() && self.magic_summon(h, ev.clone()) {
-            return;
-        }
-        // A caster's charms and hexes first, one an action, but not in the last round (they draw
-        // nothing).
-        if kind == ActionKind::Spell && forced.is_none() && self.s.charms_cast[h] < f.fighters[h].charms.len() && round < f.params.rounds {
-            let (id, c) = f.fighters[h].charms[self.s.charms_cast[h]];
-            self.s.charms_cast[h] += 1;
-            self.charm(h, id, c, ev);
             return;
         }
         // A heal spell in place of the damage spell when an ally is hurt by at least half its heal.
@@ -1654,7 +1684,7 @@ impl<'a> Run<'a> {
             return;
         }
         let list = f.reach(&self.s, h, kind);
-        let Some(c) = f.choose(&self.s, h, kind, round, &list) else {
+        let Some(c) = f.choose_at(&self.s, h, kind, round, self.pass as i32, &list, false) else {
             ev.note = Some(Note::NoTarget);
             self.push(ev);
             return;
@@ -1707,7 +1737,7 @@ impl<'a> Run<'a> {
 
     /// A charm or hex `c` (spell `id`) cast by `h`: on the units of its side on the field (the
     /// front row as it stands, or all), for the rest of the battle; the event names the first.
-    fn charm(&mut self, h: usize, id: u32, c: BattleCharm, mut ev: Event) {
+    pub(crate) fn charm(&mut self, h: usize, id: u32, c: BattleCharm, mut ev: Event) {
         // Card: its rows (front, rear, all), a warded side, the skips it makes and its record.
         let on: Vec<usize> = self.magic_charm_targets(h, &c);
         for &t in &on {
@@ -1768,7 +1798,7 @@ impl<'a> Run<'a> {
         let f = self.f;
         let p = &f.params;
         let power = self.spell_now.map_or(f.fighters[h].spell.power, |sp| sp.power);
-        let expected = f.expected_power(h, t, kind, self.round as i32, extra, power);
+        let expected = f.expected_at(h, t, kind, self.round as i32, self.pass as i32, extra, power);
         let r = p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement hit");
         let pct = if crit { p.crit_damage_pct.max(0) as i64 } else { 100 };
         // The charms and hexes: percent more damage dealt by the hitter and taken by the target.

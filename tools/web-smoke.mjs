@@ -2233,11 +2233,12 @@ async function stagedLoad(bin, saves) {
   steps.push(`loaded the warrior into trireme ${pick} through the transport picker`);
 }
 
-/** The Duel map of each procedural map type, as the new-game form makes it (width, height, wrap). */
+/** The Duel map of each procedural map type, as the new-game form makes it (width, height, and
+ *  whether it wraps east-west and north-south). */
 const DUEL_MAPS = {
-  Erebus: { w: 32, h: 32, wrap: false },
-  ErebusTerra: { w: 68, h: 32, wrap: false },
-  Marches: { w: 40, h: 28, wrap: false },
+  Erebus: { w: 32, h: 32, wrap_x: false, wrap_y: false },
+  ErebusTerra: { w: 68, h: 32, wrap_x: false, wrap_y: false },
+  Marches: { w: 40, h: 28, wrap_x: true, wrap_y: false },
 };
 
 /** A map type (Erebus, ErebusTerra, Marches) is selected through the actual new-game form;
@@ -2264,8 +2265,9 @@ async function erebusMap(bin, mapType = "Erebus") {
     await waitHuman(`the first ${mapType} turn`, 120000);
     const map = await S("S.map");
     const want = DUEL_MAPS[mapType];
-    if (map.w !== want.w || map.h !== want.h || map.wrap_x !== want.wrap || map.wrap_y) throw new Error(`${mapType} geography: ${map.w}x${map.h}, wrap ${map.wrap_x}/${map.wrap_y}`);
-    steps.push(`${mapType} selected in New game: a ${want.w}x${want.h} nonwrapping world; Fractal remains the default`);
+    if (map.w !== want.w || map.h !== want.h || !!map.wrap_x !== want.wrap_x || !!map.wrap_y !== want.wrap_y) throw new Error(`${mapType} geography: ${map.w}x${map.h}, wrap ${map.wrap_x}/${map.wrap_y}`);
+    const wraps = want.wrap_x ? (want.wrap_y ? "wrapping both ways" : "east-west wrapping") : (want.wrap_y ? "north-south wrapping" : "nonwrapping");
+    steps.push(`${mapType} selected in New game: a ${want.w}x${want.h} ${wraps} world; Fractal remains the default`);
   } finally {
     await b.goto("about:blank");
     await server.stop();

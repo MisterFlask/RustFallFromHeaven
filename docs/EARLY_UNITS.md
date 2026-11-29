@@ -34,7 +34,7 @@ Adept's spheres do not reach battles:
   +2 battle speed), Rust (-10%) and Courage (immune to Fear's morale check). The others do
   nothing in a battle.
 
-**Large units** (2 slots, 180 HP) exist, but early ones are rare: the Luchuirp's Wood Golem and Mud
+**Large units** (2 slots, 90 HP; 180 until the HP was halved, 2026-11-29) exist, but early ones are rare: the Luchuirp's Wood Golem and Mud
 Golem, and the War Elephant.
 
 **Production.** Early cities have no spare production: in 8 AI games on master, no city was on
@@ -63,8 +63,9 @@ hex, heal or damage spell without the summon and denial pieces (E3, E5): Earth's
 accuracy on the enemy side, Ice's Chill a hex only; charms are stat changes of their own (damage
 dealt and taken, accuracy, evasion, crit, speed), not the promotions' `stat_changes`; Law's Hold
 the Line is -15% damage taken (no knock-back immunity), Spirit's Battle Hymn +5% damage and +10
-accuracy (no Fear immunity); a caster casts its charms (the highest sphere first, none below its
-damage spell's tier, none in the last round), then its damage spell (the most output) or its heal,
+accuracy (no Fear immunity); a caster casts one charm or hex as the battle opens, for no action (the highest sphere first,
+none below its damage spell's tier; the owner's decision, 2026-11-29: before, it cast each it knew
+with a SPELL action, none in the last round), then its damage spell (the most output) or its heal,
 when an ally is hurt enough. Several spheres II have a stronger spell (Tidal
 Surge, Sunburst, Death Grip, Frost Lance, Stone Ward, Bramble Snare, Healing Light), and the map
 spells that only dealt damage became battle spells (Wither, Contagion, Crown of Brilliance, as
@@ -128,19 +129,20 @@ weigh the battle effects (to check: how `ffh-ai` values sphere promotions today)
 Archer, the Adept and the Disciples start at tier 2, each behind a tech and a building. So an early
 squad (3 by 3, 5 places) could only be Warriors and Scouts. The archer, arcane and disciple lines
 got a tier-1 root, and the Scout a job. The numbers were measured in the battle lab against a
-fourth and fifth Warrior; they are first values, to be tuned.
+fourth and fifth Warrior (under two-round battles, before the HP was halved on 2026-11-29); they
+are first values, to be tuned. The table's HP is the halved one.
 
 | Unit | Class | Combat | Cost | HP / ATK / DEF / MAG / MDEF / ACC / EVA / CRIT / SPD | Rows (front / middle / rear), rank order | Levers | Upgrades to |
 |---|---|---|---|---|---|---|---|
-| Slinger | `UNITCLASS_SLINGER` | Archer | 25 | 80 / 25 / 20 / 0 / 18 / 95 / 5 / 10 / 4 | 1 shoot / 2 shoot / 2 shoot; middle, rear, front | +30% damage to melee | Archer |
-| Apprentice | `UNITCLASS_APPRENTICE` | Adept | 30 | 70 / 30 / 15 / 33 / 37 / 90 / 5 / 5 / 5 (the Adept's) | 1 strike / 1 spell PIERCE / 2 spell PIERCE; rear, middle, front | 50% less damage from archers | Adept |
-| Novice | `UNITCLASS_NOVICE` | Disciple | 30 | 70 / 20 / 10 / 0 / 25 / 90 / 5 / 5 / 3 (the Lightbringer's) | 1 strike / 2 heal SWEEP / 2 heal SWEEP; middle, rear, front | heal 45% (the Disciples' 60) | the six Disciples |
+| Slinger | `UNITCLASS_SLINGER` | Archer | 25 | 40 / 25 / 20 / 0 / 18 / 95 / 5 / 10 / 4 | 1 shoot / 2 shoot / 2 shoot; middle, rear, front | +30% damage to melee | Archer |
+| Apprentice | `UNITCLASS_APPRENTICE` | Adept | 30 | 35 / 30 / 15 / 33 / 37 / 90 / 5 / 5 / 5 (the Adept's) | 1 strike / 1 spell PIERCE / 2 spell PIERCE; rear, middle, front | 50% less damage from archers | Adept |
+| Novice | `UNITCLASS_NOVICE` | Disciple | 30 | 35 / 20 / 10 / 0 / 25 / 90 / 5 / 5 / 3 (the Lightbringer's) | 1 strike / 2 heal SWEEP / 2 heal SWEEP; middle, rear, front | heal 45% (the Disciples' 60) | the six Disciples |
 | Scout (changed) | `UNITCLASS_SCOUT` | Recon | 25 | as before | as before | +75% damage to adepts and disciples, which it targets first | as before |
 
 All three: tier 1, 1 move, no tech, no building, no resource, no instance limit.
 
 - **Slinger.** None of the Archer's extras: no first strike, no city or hills defence, no defensive
-  strike, no first-round bonus (`round_percent`). The Warrior keeps both its upgrades (Archer,
+  strike, no first-pass bonus (`pass_percent`). The Warrior keeps both its upgrades (Archer,
   Axeman). The Khazad's and the Luchuirp's Archer is the Dwarven Slinger, so their Slinger upgrades
   to it (two "Slinger" names on one line: the unit card names the Dwarven Slinger as the upgrade).
 - **Apprentice: an Adept without what makes an Adept.** No Channeling I, so no sphere: it is not

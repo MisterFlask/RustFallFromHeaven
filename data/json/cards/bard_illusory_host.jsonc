@@ -33,7 +33,7 @@
     {
       "type": "UNIT_HOST_ILLUSIONIST",
       "stats": {
-        "hp": 70,
+        "hp": 35,
         "attack": 40,
         "defense": 20,
         "magic": 44,
@@ -116,14 +116,14 @@
       "battle_only": true,
       "battle_illusions": {
         "count": 4,
-        "hp": 60
+        "hp": 30
       },
       "button": "Art/Interface/Buttons/Promotions/Mind2.dds"
     }
   ],
   "text": {
     "TXT_KEY_TECH_CARD_ILLUSORY_HOST": "Illusory Host",
-    "TXT_KEY_TECH_CARD_ILLUSORY_HOST_HELP": "[ICON_BULLET]Can train the Host Illusionist (national unit, 2).[NEWLINE][ICON_BULLET]Illusory Host, its battle spell, cast with its first spell action: 4 illusory soldiers of 60 HP each take free cells of its side, the front row first. They do not act, vanish when a spell hits them and exist only in the battle.",
+    "TXT_KEY_TECH_CARD_ILLUSORY_HOST_HELP": "[ICON_BULLET]Can train the Host Illusionist (national unit, 2).[NEWLINE][ICON_BULLET]Illusory Host, its battle spell, cast with its first spell action: 4 illusory soldiers of 30 HP each take free cells of its side, the front row first. They do not act, vanish when a spell hits them and exist only in the battle.",
     "TXT_KEY_TECH_CARD_ILLUSORY_HOST_PEDIA": "An army of mirrors: the enemy's first volleys find nothing but air.",
     "TXT_KEY_UNIT_HOST_ILLUSIONIST": "Host Illusionist",
     "TXT_KEY_UNIT_HOST_ILLUSIONIST_PEDIA": "A caster of the Illusory Host, who fills the field with soldiers that are not there.",

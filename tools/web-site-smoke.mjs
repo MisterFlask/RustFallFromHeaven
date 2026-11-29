@@ -35,11 +35,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT, parseArgs, until } from "./web-lib.mjs";
 
-/** The Tiny map of each procedural map type other than Fractal (width, height; none wraps). */
+/** The Tiny map of each procedural map type other than Fractal (width, height, and whether it
+ *  wraps east-west and north-south). */
 const TINY_MAPS = {
-  Erebus: { w: 36, h: 36 },
-  ErebusTerra: { w: 76, h: 36 },
-  Marches: { w: 48, h: 32 },
+  Erebus: { w: 36, h: 36, wrap_x: false, wrap_y: false },
+  ErebusTerra: { w: 76, h: 36, wrap_x: false, wrap_y: false },
+  Marches: { w: 48, h: 32, wrap_x: true, wrap_y: false },
 };
 
 let args;
@@ -344,7 +345,7 @@ async function newGame() {
   const want = TINY_MAPS[args.map];
   if (want) {
     const map = await S("S.map");
-    if (map.w !== want.w || map.h !== want.h || map.wrap_x || map.wrap_y) throw new Error(`expected a nonwrapping ${want.w}x${want.h} ${args.map} map, got ${map.w}x${map.h}, wrap ${map.wrap_x}/${map.wrap_y}`);
+    if (map.w !== want.w || map.h !== want.h || !!map.wrap_x !== want.wrap_x || !!map.wrap_y !== want.wrap_y) throw new Error(`expected a ${want.w}x${want.h} ${args.map} map with wrap ${want.wrap_x}/${want.wrap_y}, got ${map.w}x${map.h}, wrap ${map.wrap_x}/${map.wrap_y}`);
   }
   steps.push(`new game (${args.map ?? "Fractal"}, tiny, seed ${SEED}, 2 opponents): turn ${await S("S.status.turn")} in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await answerPopups();

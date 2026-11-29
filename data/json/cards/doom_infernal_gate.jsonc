@@ -18,7 +18,7 @@
   "units": [
     {
       "type": "UNIT_AURIVANE",
-      "stats": {"hp": 120, "attack": 70, "defense": 60, "magic": 0, "magic_defense": 52, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+      "stats": {"hp": 60, "attack": 70, "defense": 60, "magic": 0, "magic_defense": 52, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
       "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "class": "UNITCLASS_AURIVANE",

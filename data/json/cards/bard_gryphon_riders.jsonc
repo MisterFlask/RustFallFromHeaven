@@ -1,5 +1,5 @@
 // Gryphon Riders (docs/DECKS.md, section 12, batch 1, card 3; DECKS_ROUND8.md C.4: Wings of Faith cut
-// for it): national unit, 4, trained in a city with a Stable. Tier 3 mounted flanker: HP 100,
+// for it): national unit, 4, trained in a city with a Stable. Tier 3 mounted flanker: HP 50,
 // attack 65, defence 45, magic defence 34, accuracy 90, evasion 15, crit 10, speed 7; 3 moves.
 // Flies (the Flying promotion: peaks and water at 1 move a plot, terrain costs ignored); it cannot
 // end a turn over water (`no_rest_on_water`). In battle its charge reaches any enemy unit, the rear
@@ -33,7 +33,7 @@
   "units": [
     {
       "type": "UNIT_GRYPHON_RIDER",
-      "stats": {"hp": 100, "attack": 65, "defense": 45, "magic": 0, "magic_defense": 34, "accuracy": 90, "evasion": 15, "crit": 10, "speed": 7},
+      "stats": {"hp": 50, "attack": 65, "defense": 45, "magic": 0, "magic_defense": 34, "accuracy": 90, "evasion": 15, "crit": 10, "speed": 7},
       "engage_rows": [
         {"action": "CHARGE", "count": 2},
         {"action": "STRIKE", "count": 1},
@@ -76,7 +76,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_GRYPHON_RIDERS": "Gryphon Riders",
-    "TXT_KEY_TECH_CARD_GRYPHON_RIDERS_HELP": "[ICON_BULLET]Can train the Gryphon Riders (national unit, 4) in a city with a Stable: tier 3, mounted, HP 100, attack 65, defence 45, speed 7, 3 moves.[NEWLINE][ICON_BULLET]Flies: crosses peaks and water at 1 move a plot, terrain costs ignored. It cannot end a turn over water.[NEWLINE][ICON_BULLET]In battle its charge reaches any enemy, the rear row included, on any ground, with the first round's bonus.",
+    "TXT_KEY_TECH_CARD_GRYPHON_RIDERS_HELP": "[ICON_BULLET]Can train the Gryphon Riders (national unit, 4) in a city with a Stable: tier 3, mounted, HP 50, attack 65, defence 45, speed 7, 3 moves.[NEWLINE][ICON_BULLET]Flies: crosses peaks and water at 1 move a plot, terrain costs ignored. It cannot end a turn over water.[NEWLINE][ICON_BULLET]In battle its charge reaches any enemy, the rear row included, on any ground, with the first round's bonus.",
     "TXT_KEY_TECH_CARD_GRYPHON_RIDERS_PEDIA": "Riders who took their mounts from the eyries as chicks, and raised them on horse meat.",
     "TXT_KEY_UNIT_GRYPHON_RIDER": "Gryphon Riders",
     "TXT_KEY_UNIT_GRYPHON_RIDER_PEDIA": "They come over the walls and the trees, and find the archers and the mages first.",

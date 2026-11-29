@@ -32,14 +32,14 @@
   "units": [
     {
       "type": "UNIT_DAWNBRINGER",
-      "stats": {"hp": 80, "attack": 36, "defense": 30, "magic": 0, "magic_defense": 40, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 4},
+      "stats": {"hp": 40, "attack": 36, "defense": 30, "magic": 0, "magic_defense": 40, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 4},
       "engage_rows": [
         {"action": "SHOOT", "count": 1},
         {"action": "SHOOT", "count": 2},
         {"action": "SHOOT", "count": 2}
       ],
       "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
-      "round_percent": [130, 100, 100],
+      "pass_percent": [130, 100, 100],
       "damage_vs": {"UNITCOMBAT_MELEE": 30},
       "attack_damage_type": "DAMAGE_HOLY",
       "see_invisible": ["INVISIBLE_LAND", "INVISIBLE_ANIMAL", "INVISIBLE_ALL"],

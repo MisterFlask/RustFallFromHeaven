@@ -5,12 +5,13 @@
 //! - **The battle's start** ([`Run::magic_start`]): the pre-battle hexes of a fighter's presence
 //!   (Gravity Well's grounding: the enemy's charges are strikes for the battle; the Whisperer's
 //!   madness: the enemy fighter with the highest A, not a Sentinel nor an illusion, hits its own
-//!   side in round 1), unless the enemy side has a hex ward on the field (the Abjurer); then the
-//!   opening casts (Contingency): each fighter with one casts its damage spell once, round 0, in
-//!   fighter order.
-//! - **Each round's start** ([`Run::magic_round`]): a side with an Abjurer on the field ends the
-//!   enemy side's charms (they are not cast again: a caster casts each charm once); the madness
-//!   ends after round 1.
+//!   side in the battle's first pass), unless the enemy side has a hex ward on the field (the
+//!   Abjurer); then the charms and hexes: each fighter on the field that knows one casts its first
+//!   (the highest tier, then the lower id), round 0, the faster first (ties: fighter order), at no
+//!   action, lasting the battle; then the opening casts (Contingency): each fighter with one casts
+//!   its damage spell once, round 0, in fighter order.
+//! - **The battle's second pass** ([`Run::magic_pass`]): as it starts, a side with an Abjurer on
+//!   the field ends the enemy side's charms (they are not cast again), and the madness ends.
 //! - **An action** ([`Run::magic_skip`], [`Run::magic_kind`], [`Run::magic_summon`],
 //!   [`Run::magic_intercept`]): a fighter under the Lullaby skips its next actions; a grounded
 //!   charge is a strike; a Spellsword's first strike each round is its spell; a caster with
@@ -49,8 +50,7 @@ pub struct Bare {
 pub struct FighterMagic {
     /// While it is on the field, the enemy's hexes have no effect on its side.
     pub hex_ward: bool,
-    /// While it is on the field, the enemy side's charms end at the start of each round after the
-    /// first.
+    /// While it is on the field as the battle's second pass starts, the enemy side's charms end.
     pub end_charms: bool,
     /// Its pre-battle hex.
     pub presence: Option<Presence>,
@@ -137,11 +137,12 @@ pub struct MagicState {
     pub skip: Vec<i32>,
     /// Per side (attacker, defender): its charges are strikes (grounded).
     pub grounded: [bool; 2],
-    /// Per side (attacker, defender): its fighter that hits its own side (madness), in round 1.
+    /// Per side (attacker, defender): its fighter that hits its own side (madness), in the battle's
+    /// first pass.
     pub mad: [Option<usize>; 2],
     /// Dispelled fighters.
     pub dispelled: Vec<bool>,
-    /// The round in which a Spellsword last cast in place of a strike.
+    /// The round in which a Spellsword last cast in place of a strike (once a round).
     pub struck: Vec<u8>,
     /// Halo holders that have revived, familiars that have intercepted, summoners that have cast
     /// their illusions.
@@ -187,7 +188,8 @@ impl Formation {
 }
 
 impl<'a> Run<'a> {
-    /// The battle's start (module comment): the pre-battle hexes, then the opening casts.
+    /// The battle's start (module comment): the pre-battle hexes, the charms and hexes, then the
+    /// opening casts.
     pub(super) fn magic_start(&mut self, rng: &mut impl BattleRng) {
         let f = self.f;
         let present = |side: Side, p: Presence, s: &State| (0..f.len()).any(|i| f.fighters[i].side == side && f.fighters[i].magic.presence == Some(p) && s.on_field(i));
@@ -208,6 +210,29 @@ impl<'a> Run<'a> {
                 self.s.mx.mad[foe.index()] = top;
             }
         }
+        // The charms and hexes, round 0: one a caster, the faster first, none in a battle that
+        // does not begin.
+        if !f.side_down(&self.s, Side::Attacker) && !f.side_down(&self.s, Side::Defender) {
+            let mut casters: Vec<usize> = (0..f.len()).filter(|&i| self.s.on_field(i) && !f.fighters[i].charms.is_empty()).collect();
+            casters.sort_by(|&x, &y| self.s.speed[y].cmp(&self.s.speed[x]).then(x.cmp(&y)));
+            for h in casters {
+                let (id, c) = f.fighters[h].charms[0];
+                let ev = Event {
+                    round: 0,
+                    pass: 0,
+                    actor: h as FighterIdx,
+                    kind: ActionKind::Spell,
+                    spell: Some(id),
+                    target: None,
+                    hits: Vec::new(),
+                    heal: None,
+                    knocked: None,
+                    note: None,
+                    entered: Vec::new(),
+                };
+                self.charm(h, id, c, ev);
+            }
+        }
         // The opening casts, round 0.
         for i in 0..f.len() {
             if f.fighters[i].magic.opening_cast && self.s.on_field(i) && !f.side_down(&self.s, f.fighters[i].side.other()) {
@@ -216,11 +241,11 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// Round `round`'s start (module comment): an Abjurer ends the enemy side's charms; the
-    /// madness ends after round 1.
-    pub(super) fn magic_round(&mut self, round: i32) {
+    /// The start of the battle's pass number `begun` (from 1; module comment): as the second
+    /// starts, an Abjurer ends the enemy side's charms and the madness ends.
+    pub(super) fn magic_pass(&mut self, begun: u32) {
         let f = self.f;
-        if round >= 2 {
+        if begun == 2 {
             self.s.mx.mad = [None; 2];
             for side in [Side::Attacker, Side::Defender] {
                 let breaker = (0..f.len()).any(|i| f.fighters[i].side == side && f.fighters[i].magic.end_charms && self.s.on_field(i));
