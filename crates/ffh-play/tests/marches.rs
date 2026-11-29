@@ -80,7 +80,7 @@ fn an_observed_marches_game_plays_ten_turns() {
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     assert_eq!(s.g.map_script.name(), "Marches");
     // The first end_turn ends at the first boundary (docs/HUMAN.md, "Watching the AI").
-    assert!(s.execute(&Command::EndTurn { force: false }).is_ok());
+    assert!(s.execute(&Command::EndTurn { force: false, declare_war: false }).is_ok());
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     let t0 = s.g.game_turn();
     assert!(matches!(s.execute(&Command::AutoPlay { turns: 10 }), Ok(CmdOk::Applied { .. })));
