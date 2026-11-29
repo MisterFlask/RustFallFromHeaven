@@ -877,6 +877,12 @@ again. No new pass. (A raised cloud bank -- the unknown's floor lifted 0.1 -- wa
 cloud's body and dropped: its slopes drew dark bands where the bank met the low unknown beside
 water, and it read as relief, not as cloud.)
 
+**The mist over remembered sea** (2026-11-29, §9; the same measure on a turn-70 save, the client
+files of 97c0d1b5 against the new ones, two runs each one after the other, SwiftShader): frame
+1325, 1356 -> 1436, 1369 ms at ts 40 and 1768, 1772 -> 1778, 1892 ms at ts 96; `water` 297, 294 ->
+330, 312 ms and 376, 376 -> 408, 422 ms; `mood` unchanged within the runs' scatter. About a tenth
+of the water pass and 3-5% of a frame, for the cloud's five noise lookups on remembered water.
+
 GPU numbers: from the GPU bench (§10), whose runs on real cards land in its artifact's database;
 `r3d-perf --gpu` measures the same on a machine with a GPU.
 
