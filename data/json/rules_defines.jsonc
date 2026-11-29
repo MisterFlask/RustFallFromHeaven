@@ -108,6 +108,10 @@
   // ROUNDS: rounds of a formation battle; in each, every unit acts once per action it has from
   //      its row, one pass per action (one round since 2026-11-29, with every unit's HP halved)
   "ENGAGEMENT_ROUNDS": 1,
+  // ASSAULT_BATTLES: an assault (docs/ENGAGEMENTS.md): a unit that attacked a city and lives may
+  //      attack it again the same turn, at no movement and no attack, up to this many battles
+  //      against that city a turn (the first one counted)
+  "ENGAGEMENT_ASSAULT_BATTLES": 3,
   // FIRST_STRIKE_SPEED: speed a first strike adds (a chance first strike, when rolled at the
   //      battle's start)
   "ENGAGEMENT_FIRST_STRIKE_SPEED": 2,

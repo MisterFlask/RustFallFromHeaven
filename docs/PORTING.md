@@ -376,6 +376,13 @@ Army Combat", 2026-10-29). They were game options until 2026-11-05 (engagement c
 no longer playable side by side. Save format 16 removed the last three options and the crusade
 flag.
 
+- **Assaults: pressing on at a city** (the owner's decision, 2026-11-29; docs/ENGAGEMENTS.md,
+  "Pressing on at a city"). A unit that attacked a city, and lives, may attack it again the same
+  turn at no movement: `ENGAGEMENT_ASSAULT_BATTLES` (3) battles against it a turn, each an ordinary
+  battle (the player: Press on after a battle; the AI: its attack test again). Only the first costs
+  the attack; Blitz keeps its extra attack for another plot. The Thunderhead Tower strikes an
+  assault's first battle only. One battle never took a defended city (0 in 400); pressing on, a
+  squad with an edge takes an unwalled one in 48 to 76% of turns, a walled one in 4.5%.
 - **One-round battles, half the HP** (the owner's decision, 2026-11-29; docs/ENGAGEMENTS.md, "One
   round, half the HP"). A formation battle is one round (`ENGAGEMENT_ROUNDS` 2 -> 1; Cataclysm's
   battles keep two), and every unit's stat sheet HP is halved, rounded half up (a frontline unit

@@ -24,7 +24,6 @@
 
 use ffh_core::crusade::loan::{LoanAnswer, LoanMission, LoanProposal, LoanTerms};
 use ffh_core::crusade::{CrusadeId, CrusadeKind, HostAi, HostState, Objective, Pledge};
-use ffh_core::defs::*;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::structs::TradeData;
@@ -942,7 +941,7 @@ fn host_assault(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
         }
         let before = g.groups[grp].units.len();
         g.groups[grp].ai_group_attack = false;
-        move_to(g, grp, q, MOVE_DIRECT_ATTACK);
+        crate::units::attack_move(g, grp, q);
         fought = true;
         if !alive(g, grp) || g.groups[grp].units.len() == before && crate::military::assess(g, grp, q).is_some_and(|b| b.n_att == a.n_att) {
             break;

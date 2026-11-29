@@ -5,7 +5,7 @@
 // preview), none is worked out by the client.
 
 import { h, toast } from "./dom.js";
-import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, rowsLine, placeOf, slotsUsed, stat, hpOf, tyLabel } from "./battle_log.js";
+import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, rowsLine, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine } from "./battle_log.js";
 import { loadArt, unitXY, figBox, pic, faceFlip, headChip, uiIcon, btn, add, groundLine, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
 
@@ -19,8 +19,10 @@ const P = { ctx: null, pv: null, F: null, place: null, def: null, hover: null, f
 
 const me = 0;
 
-export async function enter(ctx) {
-  P.squad = null;
+/** `squad`: the attacking squad to plan with (Press on: the one that attacked; null: the engine's
+ *  choice). */
+export async function enter(ctx, { squad = null } = {}) {
+  P.squad = squad;
   return plan(ctx);
 }
 
@@ -75,8 +77,9 @@ async function attack(ctx) {
   P.busy = true;
   render(ctx);
   let r = null;
+  const squad = planSquad()?.squad ?? null;
   try {
-    r = await ctx.source.attack({ declare_war: P.declare !== null, squad: planSquad()?.squad ?? null });
+    r = await ctx.source.attack({ declare_war: P.declare !== null, squad });
   } catch (e) {
     console.warn("battle plan: the attack:", e);
   } finally {
@@ -86,6 +89,8 @@ async function attack(ctx) {
   if (visit !== P.visit) return;
   // Not made (refused, a war not declared): the plan stays.
   if (!r?.log) return render(ctx);
+  // The battle's screens offer Press on when the reply says the squad may attack again.
+  ctx.fought?.(r, squad);
   if (ctx.prefs.get("watch", "watch") === "report") ctx.toReport(r.log);
   else ctx.toWatch(r.log);
 }
@@ -137,6 +142,12 @@ function squadLines(ctx) {
     );
   }
   return out;
+}
+
+/** "Assault: battle 2 of 3." (on a city; the rule in its tooltip), or null. */
+function assaultEl(pv) {
+  const a = assaultLine(pv.assault);
+  return a ? h("div.small.bt-assault", { title: a.title }, a.text) : null;
 }
 
 /** "Defending: their Squad N" (the squad that answers the attack, as the real fight picks it). */
@@ -325,6 +336,7 @@ function render(ctx) {
       h("div.small.dim", `${used} of ${pv.slots[me].total}${pv.slots[me].river_only ? ` (+${pv.slots[me].river_only} river)` : ""} slots · ${pv.lanes[me]} lanes`),
       // A squad's places do not change (frontage is gone); an old plan's changes still read.
       (pv.slots[me].changes ?? []).some((c) => c.delta) ? h("div.small.dim", { title: "Why this many slots" }, slotSum(pv.slots[me])) : null,
+      assaultEl(pv),
       squadLines(ctx),
     ),
   );
@@ -514,6 +526,10 @@ export const dev = {
   },
   get preview() {
     return P.pv;
+  },
+  /** The assault line shown (`Assault: battle n of m.`), or null. */
+  get assault() {
+    return document.querySelector("#battle .bt-assault")?.textContent ?? null;
   },
   /** The clicks the board took (it moves nobody). */
   get clicks() {

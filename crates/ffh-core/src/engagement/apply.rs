@@ -39,7 +39,9 @@
 //!    members that do not defend; a group with no plot for all goes unit by unit; a unit with
 //!    nowhere to go stays (and the plot does not fall). In a city nobody is pushed.
 //! 8. **Attack cost**: every committed attacker (sat-out ones included) has made its attack
-//!    (`made_attack`, `attacks_made`) and pays today's attack move cost unless it moves in.
+//!    (`made_attack`, `attacks_made`) and pays today's attack move cost unless it moves in; in a
+//!    later battle of its assault on a city it pays neither, and each battle of an assault is
+//!    counted on the unit (`Unit::assault`, `assault.rs`).
 //!    Withdrawn attackers stay in their group and army; the survivors stay on their plot.
 //! 9. **The result** (spec 1.7; the owner's rules, 2026-11-21): who lost
 //!    ([`super::engage::engage_verdict`]), by the first rule that tells the sides apart: (1) a
@@ -85,6 +87,8 @@ pub(crate) struct Post {
     pub hp_lost: [i64; 2],
     pub loser: Option<Side>,
     pub decided_by: DecidedBy,
+    /// Units of the attacking squad may attack the city again this turn (assault.rs).
+    pub press_on: bool,
 }
 
 impl Game {
@@ -103,7 +107,7 @@ impl Game {
         let (loser, decided_by) = engage_verdict(tally);
         let defenders_lost = loser == Some(Side::Defender);
         let hp_lost = tally.map(|t| t.hp_lost);
-        let mut post = Post { result: EngageResult::Held, plot_taken: false, city_captured: None, moved_in: 0, defenders_left: 0, xp: vec![0; n], kills: vec![0; n], fled: 0, pushed: 0, hp_lost, loser, decided_by };
+        let mut post = Post { result: EngageResult::Held, plot_taken: false, city_captured: None, moved_in: 0, defenders_left: 0, xp: vec![0; n], kills: vec![0; n], fled: 0, pushed: 0, hp_lost, loser, decided_by, press_on: false };
         if let Some(s) = sink.as_mut() {
             s.stage(Stage::Post);
         }
@@ -506,9 +510,19 @@ impl Game {
         let mover = launcher.and_then(|g| self.groups[g].units.iter().copied().find(|&u| self.engage_alive(u)));
         let advance = defenders_lost && walls_left == 0 && mover.is_some_and(|m| self.plot_get_num_visible_enemy_defenders(to, m) == 0);
         // (A sally's guard pays neither its attack nor its moves: docs/RAIDS.md, section 5.1.)
+        // An assault (assault.rs): only its first battle costs the attack and its moves; each
+        // battle against the city is counted.
         for i in e.of(Side::Attacker) {
             let u = e.units[i];
             if !self.engage_alive(u) || e.ctx().fields {
+                continue;
+            }
+            let later = e.assault && self.unit_assault_left(u, to);
+            if e.assault {
+                let n = self.unit_assault_count(u, to);
+                self.units[u].assault = Some((to, n + 1));
+            }
+            if later {
                 continue;
             }
             self.units[u].made_attack = true;
@@ -571,6 +585,19 @@ impl Game {
         // 10. Armies.
         for p in players {
             self.player_army_sync(p);
+        }
+        // The assault: it ends when the city falls (assault.rs); else may the squad press on?
+        if e.assault {
+            let att: Vec<UnitId> = e.of(Side::Attacker).map(|i| e.units[i]).filter(|&u| self.engage_alive(u)).collect();
+            if post.result == EngageResult::Taken {
+                for &u in &att {
+                    if self.units[u].assault.is_some_and(|(at, _)| at == to) {
+                        self.units[u].assault = None;
+                    }
+                }
+            } else {
+                post.press_on = self.engage_press_on(e.p, &att, to);
+            }
         }
         post
     }

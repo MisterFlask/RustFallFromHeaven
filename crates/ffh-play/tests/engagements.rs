@@ -70,7 +70,7 @@ const SUMMARY: &[&str] = &["id", "turn", "x", "y", "from", "place", "city", "vie
 const SUMMARY_SIDE: &[&str] = &["player", "civ", "label", "slots", "lanes", "used", "committed", "sat_out", "lost", "lost_types", "escaped", "standing", "shore"];
 const PLAN: &[&str] = &[
     "plot", "from", "ground", "params", "slots", "lanes", "sides", "fighters", "formation", "auto_formation", "squads", "squad", "def_squad", "reserve", "def_formation", "def_reserve", "summons",
-    "starving", "shore", "shore_unseen", "forecast", "declare_war", "plunder", "errors",
+    "starving", "shore", "shore_unseen", "forecast", "assault", "declare_war", "plunder", "errors",
 ];
 const FORECAST: &[&str] = &["runs", "line_wiped_permille", "plot_falls_permille", "attackers_wiped_permille", "attackers_win_permille", "lost_x100", "escaped_x100", "per"];
 /// The members of a row of the unit card's `engage_rows`.
@@ -164,6 +164,10 @@ fn the_staged_engagement_is_fought_through_engage_and_its_log_has_the_screens_fi
     }
     let fc = pv.get("forecast").unwrap();
     assert_eq!(keys(fc), sorted(FORECAST));
+    // An attack on a city is the first battle of an assault (docs/ENGAGEMENTS.md).
+    let assault = pv.get("assault").expect("the assault");
+    assert_eq!((int(assault, "battle"), int(assault, "of")), (1, 3), "{assault:?}");
+    assert!(assault.get("text").and_then(Json::as_str).is_some_and(|t| t.contains("3 battles a turn at most")), "{assault:?}");
     assert!(int(fc, "runs") > 0 && arr(fc, "per").len() == formation.len() + arr(&pv, "def_formation").len());
     // A squad that cannot attack there (the defenders', else an id no squad has): the plan of
     // the strongest squad, no forecast, and why.
@@ -301,6 +305,20 @@ fn the_staged_engagement_is_fought_through_engage_and_its_log_has_the_screens_fi
     }
     // A report that is not kept, or not the viewer's, is gone.
     assert!(matches!(s.query_json(&Json::parse(r#"{"q":"battle_log","report":4321}"#).unwrap()), Err(ffh_play::query::QueryErr::Gone)));
+
+    // Pressing on (docs/ENGAGEMENTS.md, assaults), whichever way the battle went: when the report
+    // says the squad may press on, the plan of the squad that attacked, named by its id, is the
+    // second battle of its assault, and `engage` with that squad fights it; else that squad's plan
+    // is refused or is no later battle.
+    let press = s.g.battle_report(id).unwrap().outcome.press_on;
+    let sq = st.units.iter().filter(|&&u| s.g.units.contains(u) && s.g.units[u].assault.is_some()).find_map(|&u| s.g.units[u].squad);
+    if let (true, Some(sq)) = (press, sq) {
+        let pv = q(&s, &format!(r#"{{"q":"engage_preview","army":{army},"to":{{"x":{x},"y":{y}}},"squad":{}}}"#, sq.0));
+        assert!(arr(&pv, "errors").is_empty(), "{pv:?}");
+        assert_eq!(int(pv.get("assault").unwrap(), "battle"), 2, "{pv:?}");
+        let r = cmd(&mut s, &format!(r#"{{"c":"engage","army":{army},"to":{{"x":{x},"y":{y}}},"squad":{}}}"#, sq.0)).unwrap();
+        assert!(matches!(r, CmdOk::Applied { battle: Some(_), .. }), "{r:?}");
+    }
 }
 
 /// The `combat` query on a battle the selection cannot launch now keeps the duel's answer (the

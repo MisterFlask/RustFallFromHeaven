@@ -63,7 +63,9 @@ impl Game {
         if self.step_distance(fx, fy, tx, ty) != 1 {
             return false;
         }
-        if self.unit_is_suicide(u) || !self.unit_can_attack(u) || !self.unit_can_move(u) {
+        // A later battle of an assault needs no movement left (assault.rs).
+        let moves = self.unit_can_move(u) || (self.unit_assault_left(u, to) && self.unit_get_immobile_timer(u) <= 0);
+        if self.unit_is_suicide(u) || !self.unit_can_attack(u) || !moves {
             return false;
         }
         let declare_war = matches!(war, WarTest::DeclareWar(_));

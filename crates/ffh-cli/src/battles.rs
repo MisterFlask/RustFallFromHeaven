@@ -18,7 +18,12 @@
 //! damage, percent), `waves:N` (up to N attack orders in the turn, until the plot falls; below),
 //! `bombard:N` (N turns of siege first: each attacker that can bombard does, then the attackers'
 //! attacks and moves are reset; the defenders do not heal, as in a besieged city), `imp:NAME` (the
-//! defended plot's improvement, `IMPROVEMENT_` prefix optional: a card's Cairn).
+//! defended plot's improvement, `IMPROVEMENT_` prefix optional: a card's Cairn), `press:N` (an
+//! assault, docs/ENGAGEMENTS.md: after a battle at a city that did not take it, the squad that
+//! fought presses on, attacking again while the rule allows it and the plot has not fallen, up to
+//! N battles in the run; with `waves:M` too, a wave order follows once the squad cannot press on,
+//! up to M of them, and the run ends at the larger of N and M battles). The JSON's `waves` counts
+//! every battle of the runs, `pressed` those that pressed on.
 //!
 //! **Squads** (docs/ENGAGEMENTS.md, "Squads"; since 2026-11-21 a battle is one squad against one
 //! squad). Each side stands as a player's army would: its army units (whatever
@@ -83,6 +88,7 @@ struct Spec {
     fort: i32,
     dmg: i32,
     waves: usize,
+    press: usize,
     bombard: usize,
     improvement: Option<ImprovementType>,
 }
@@ -160,6 +166,7 @@ fn parse_line(d: &GameData, line: &str) -> Result<Option<Spec>, String> {
         fort: 0,
         dmg: 0,
         waves: 1,
+        press: 0,
         bombard: 0,
         improvement: None,
     };
@@ -179,6 +186,8 @@ fn parse_line(d: &GameData, line: &str) -> Result<Option<Spec>, String> {
                     s.fort = n.parse().map_err(|_| format!("bad {w}"))?;
                 } else if let Some(n) = w.strip_prefix("bombard:") {
                     s.bombard = n.parse().map_err(|_| format!("bad {w}"))?;
+                } else if let Some(n) = w.strip_prefix("press:") {
+                    s.press = n.parse().map_err(|_| format!("bad {w}"))?;
                 } else if let Some(n) = w.strip_prefix("waves:") {
                     s.waves = n.parse().map_err(|_| format!("bad {w}"))?;
                 } else if let Some(n) = w.strip_prefix("dmg:") {
@@ -412,6 +421,8 @@ struct SideAgg {
 struct Agg {
     runs: i64,
     waves: i64,
+    /// Battles that pressed on (`press:N`): a later battle of the attacking squad's assault.
+    pressed: i64,
     /// Turns of siege before the assault (`bombard:N` and the AI's bombards).
     siege_turns: i64,
     /// Per run, from the attacker's side: the defender's share of HP lost less its own (percent),
@@ -458,22 +469,35 @@ fn fight(spec: &Spec, runs: i64, seed: u32) -> Agg {
         }
         let mut siege_turns = spec.bombard as i64;
         let mut reports: Vec<BattleReport> = Vec::new();
-        while reports.len() < spec.waves {
+        let (mut wave_orders, mut pressed) = (0usize, 0i64);
+        let cap = spec.waves.max(spec.press);
+        while reports.len() < cap {
+            let pool = g.engage_attackers(PlayerId(0), from, to, WarTest::AtWar);
+            // `press:N`: the squad that just fought presses on while the rule allows it (the
+            // last report's `press_on`), named by the order.
+            let press = spec.press > 0 && reports.last().is_some_and(|r| r.outcome.press_on);
+            let press_lead = if press { pool.iter().copied().find(|&u| g.unit_assault_left(u, to) && g.units[u].squad.is_some()) } else { None };
+            if press_lead.is_none() && wave_orders >= spec.waves {
+                break;
+            }
             // The order is given to the army's group (its bombard-first reads that group), else
             // to the group of the first unit that can still attack; the rules commit the
             // strongest squad of the units that can still attack (module comment, "Squads").
-            let pool = g.engage_attackers(PlayerId(0), from, to, WarTest::AtWar);
             let ready = pool.iter().copied().find(|&u| g.units[u].army.is_some()).or(pool.first().copied());
-            let Some(lead) = ready.or(if reports.is_empty() {
+            let Some(lead) = press_lead.or(ready).or(if reports.is_empty() {
                 Some(first)
             } else {
                 None
             }) else {
                 break;
             };
+            let squad = press_lead.and_then(|u| g.units[u].squad);
+            if press_lead.is_none() {
+                wave_orders += 1;
+            }
             let before = g.battle_report_next;
             let grp = g.units[lead].group.expect("a group");
-            let made = match g.group_attack_force(grp, tx, ty, MOVE_DIRECT_ATTACK, None) {
+            let made = match g.group_attack_force(grp, tx, ty, MOVE_DIRECT_ATTACK, squad) {
                 Ok((made, _)) => made,
                 Err(e) => {
                     eprintln!("{}: refused: {e}", spec.name);
@@ -492,6 +516,7 @@ fn fight(spec: &Spec, runs: i64, seed: u32) -> Agg {
             };
             let taken = r.outcome.result == ffh_core::engagement::EngageResult::Taken;
             reports.push(r.clone());
+            pressed += press_lead.is_some() as i64;
             if taken {
                 break;
             }
@@ -501,6 +526,7 @@ fn fight(spec: &Spec, runs: i64, seed: u32) -> Agg {
             continue;
         }
         a.waves += reports.len() as i64;
+        a.pressed += pressed;
         a.siege_turns += siege_turns;
         a.runs += 1;
         let last = reports.last().unwrap();
@@ -672,8 +698,8 @@ fn json(spec: &Spec, a: &Agg) -> String {
     let mut s = String::new();
     let _ = write!(
         s,
-        "{{\"name\":{:?},\"runs\":{},\"waves\":{},\"results\":{:?},\"rounds\":{},\"siege_turns\":{},\"net_hp\":[{:.3},{:.3}],\"net_cw\":[{:.3},{:.3}]",
-        spec.name, a.runs, a.waves, a.results, a.rounds, a.siege_turns, a.net_hp[0], a.net_hp[1], a.net_cw[0], a.net_cw[1]
+        "{{\"name\":{:?},\"runs\":{},\"waves\":{},\"pressed\":{},\"results\":{:?},\"rounds\":{},\"siege_turns\":{},\"net_hp\":[{:.3},{:.3}],\"net_cw\":[{:.3},{:.3}]",
+        spec.name, a.runs, a.waves, a.pressed, a.results, a.rounds, a.siege_turns, a.net_hp[0], a.net_hp[1], a.net_cw[0], a.net_cw[1]
     );
     let _ = write!(
         s,
@@ -775,5 +801,26 @@ pub fn cmd_battles(args: &[String]) {
     for s in &specs {
         let a = fight(s, runs, seed);
         println!("{}", json(s, &a));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `press:N`: after the first order, the squad presses on while the rule allows (each run's
+    /// battles are its first order and the ones that pressed on, at most N); without it one order.
+    #[test]
+    fn press_fights_the_assaults_later_battles() {
+        let d = ffh_data::global();
+        let spec = parse_line(d, "t | 3*CHAMPION,2*LONGBOWMAN | 3*AXEMAN,2*ARCHER | city fort:5 press:3").unwrap().unwrap();
+        assert_eq!((spec.press, spec.waves), (3, 1));
+        let a = fight(&spec, 3, 11);
+        assert_eq!(a.runs, 3);
+        assert!(a.waves >= a.runs && a.waves <= 3 * a.runs, "{} battles", a.waves);
+        assert_eq!(a.pressed, a.waves - a.runs, "every battle after the first pressed on");
+        let plain = parse_line(d, "t | 3*CHAMPION,2*LONGBOWMAN | 3*AXEMAN,2*ARCHER | city fort:5").unwrap().unwrap();
+        let b = fight(&plain, 3, 11);
+        assert_eq!((b.waves, b.pressed), (b.runs, 0));
     }
 }

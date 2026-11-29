@@ -438,7 +438,7 @@ persist_struct!(Unit {
     extra_terrain_defense_percent, extra_feature_attack_percent, extra_feature_defense_percent,
     extra_unit_combat_modifier, ai_birthmark, ai_type, ai_groupflag, ai_origin_x, ai_origin_y,
     ai_suicide_summon, ai_allowed_perm_defense, ai_allowed_patrol, ai_allowed_explore, army, waypoint,
-    squad, squad_cell, stat_flat, stat_pct, attacks_made, battle_heal_turn, xp_carry, lent, card, packed_city,
+    squad, squad_cell, stat_flat, stat_pct, attacks_made, assault, battle_heal_turn, xp_carry, lent, card, packed_city,
     battle_summon, sea_turns, sea_out_of_range, intercepted, shore_fired, reinforced, wounds, route,
 });
 

@@ -319,6 +319,8 @@ fn build(d: &GameData) -> Json {
             // The unit card (`view::unit_card`): a battle's rounds, a crit's damage, and the
             // reference defences of each row's `dmg` (the stat sheet's scale).
             "engagement_rounds" => d.defines.engagement_rounds,
+            // An assault's battles against one city a turn (docs/ENGAGEMENTS.md).
+            "engagement_assault_battles" => d.defines.engagement_assault_battles,
             "engagement_crit_damage_percent" => d.defines.engagement_crit_damage_percent,
             "card_ref_defenses" => Json::Arr(crate::view::unit_card::CARD_REF_DEFENSES.iter().map(|&r| Json::from(r)).collect()),
         },

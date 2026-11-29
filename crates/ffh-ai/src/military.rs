@@ -9,7 +9,6 @@
 //! attackers remain for how many defenders, make the assault worth it (C++
 //! `AI_groupAttack`/`AI_attackCityMove` follow-through).
 
-use ffh_core::defs::*;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
@@ -455,7 +454,9 @@ fn assault_forecast(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
             }
         }
         g.groups[lg].ai_group_attack = false;
-        move_to(g, lg, q, MOVE_DIRECT_ATTACK);
+        let battles = g.battle_report_next;
+        // (A later battle of an assault on a city needs no moves: `units::attack_move`.)
+        crate::units::attack_move(g, lg, q);
         fought = true;
         if alive(g, lg) {
             g.groups[lg].ai_group_attack = false;
@@ -463,8 +464,9 @@ fn assault_forecast(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
         if !alive(g, grp) {
             break;
         }
-        // Nothing happened (no attack possible): stop.
-        if g.engage_attackers(p, from, q, ffh_core::engagement::WarTest::AtWar) == pool {
+        // Nothing happened (no attack possible): stop. (An assault's units may be the same pool
+        // after a battle: they press on, decided on the next forecast.)
+        if g.battle_report_next == battles && g.engage_attackers(p, from, q, ffh_core::engagement::WarTest::AtWar) == pool {
             break;
         }
     }
@@ -533,13 +535,14 @@ pub fn assault(g: &mut Game, v: &View, grp: GroupId, q: PlotIdx) -> bool {
         }
         g.groups[grp].ai_group_attack = false;
         let before = g.groups[grp].units.len();
-        move_to(g, grp, q, MOVE_DIRECT_ATTACK);
+        let battles = g.battle_report_next;
+        crate::units::attack_move(g, grp, q);
         fought = true;
         if !alive(g, grp) {
             break;
         }
         // Nothing happened (no attack possible): stop.
-        if g.groups[grp].units.len() == before && attackers(g, grp).len() as i32 == n_att {
+        if g.battle_report_next == battles || g.groups[grp].units.len() == before && attackers(g, grp).len() as i32 == n_att && !g.groups[grp].units.iter().any(|&u| g.unit_assault_left(u, q)) {
             break;
         }
     }

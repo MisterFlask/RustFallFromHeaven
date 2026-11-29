@@ -127,6 +127,9 @@ pub struct EngageOutcome {
     pub plot_taken: bool,
     /// The side that lost ([`engage_verdict`]; `None`: neither).
     pub loser: Option<Side>,
+    /// Units of the attacking squad may attack the city again this turn in their assault
+    /// ([`Game::engage_press_on`]).
+    pub press_on: bool,
 }
 
 /// A phase 7 effect on a battle (plan 14), returned by the hooks; fighters are set-up indices.
@@ -501,6 +504,9 @@ pub(crate) struct Eng {
     pub owners: Vec<PlayerId>,
     /// The ships' shots from the coast (docs/NAVAL.md, 4.7).
     pub shore_shots: Vec<super::shore::ShoreShot>,
+    /// The battle is part of its attackers' assaults (assault.rs): an ordered attack (not a
+    /// sally, not forced) on a plot with a city.
+    pub assault: bool,
 }
 
 impl Eng {
@@ -870,6 +876,8 @@ impl Game {
         // 1. Set-up.
         let slots = self.engage_slots(&ctx);
         let forced = if is_sally { None } else { forced };
+        // An assault's battle (assault.rs): ordered, not a sally, against a city.
+        let assault = !is_sally && forced.is_none() && self.map.plots[to].plot_city.is_some_and(|c| self.cities.contains(c));
         let (pool, att, ordered, att_squad) = match (sally, forced) {
             (Some(s), _) => {
                 let pool: Vec<UnitId> = s.places.iter().map(|q| q.unit).collect();
@@ -948,6 +956,7 @@ impl Game {
             owners: setup.units.iter().map(|&u| self.units[u].owner).collect(),
             setup,
             shore_shots: Vec::new(),
+            assault,
         };
         // The engagement noted for tools (`Game::combat_notes`, off by default; reads only): its
         // stacks are the units committed on each side.
@@ -1052,7 +1061,7 @@ impl Game {
             self.tel_engagement(r, &e, &fought);
         }
         self.engage_messages(id);
-        Ok(EngageOutcome { report: id, result: post.result, plot_taken: post.plot_taken, loser: post.loser })
+        Ok(EngageOutcome { report: id, result: post.result, plot_taken: post.plot_taken, loser: post.loser, press_on: post.press_on })
     }
 
     /// The defended plot as it is now (the report's `place`).
@@ -1161,6 +1170,7 @@ impl Game {
                 loser: post.loser,
                 decided_by: post.decided_by,
                 pushed: post.pushed,
+                press_on: post.press_on,
             },
             log: log.map(Box::new),
         }

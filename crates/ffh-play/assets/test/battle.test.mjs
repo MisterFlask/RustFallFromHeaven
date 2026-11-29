@@ -3,7 +3,8 @@
 // the owner's prototype): the log folded into states (the fold's fates are the outcome's counts,
 // nobody acts or is hit off the field, no two units share a cell after a knock-back), the log's
 // lines, the opening's events, a formation's cells (large units, the slots), a starving side's
-// line, the ground's rules in words, and damage in words (the replay's pace is battle_snap.test.mjs's).
+// line, the ground's rules in words, damage in words, and the assault on a city (its line in the plan,
+// when Press on is offered) (the replay's pace is battle_snap.test.mjs's).
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as L from "../app/battle_log.js";
@@ -435,4 +436,28 @@ test("the result follows the verdict (outcome.loser, decided_by): all fell, more
   const draw = L.resultWords(log({ plot_taken: false, defenders_left: 1, pushed: 0, hp_lost: [500, 500], loser: null, decided_by: "Even", sides: sides(0, 0) }));
   assert.equal(draw.ribbon, "DRAW");
   assert.equal(draw.line, "The defenders hold the plot: 1 still stands there. Neither side lost more units or HP: the plot holds.");
+});
+
+test("the assault on a city: the plan's line, its rule, and Press on only after a plan's attack that may go on", () => {
+  assert.deepEqual(L.assaultLine({ battle: 1, of: 3 }), {
+    text: "Assault: battle 1 of 3.",
+    title: "A squad that attacks a city may attack it again the same turn, at no movement, while units of it live: 3 battles a turn at most.",
+  });
+  assert.equal(L.assaultLine({ battle: 2, of: 3 }).text, "Assault: battle 2 of 3.");
+  assert.match(L.assaultLine({ battle: 1, of: 1 }).title, /: 1 battle a turn at most\.$/);
+  // the engine's own sentence, when the preview carries it
+  assert.equal(L.assaultLine({ battle: 2, of: 3, text: "The rule as the engine words it." }).title, "The rule as the engine words it.");
+  assert.equal(L.assaultLine(null), null);
+  assert.equal(L.assaultLine(undefined), null);
+  assert.equal(L.assaultLine({}), null);
+  assert.equal(L.PRESS_ON.label, "Press on");
+  assert.equal(L.PRESS_ON.title, "Attack the city again this turn with the same squad: the plan opens first. [P]");
+  const log = structuredClone(field);
+  assert.equal(L.pressOnOffered({ log, press_on: true }, log), true);
+  // the reply said no, or said nothing (an older engine)
+  assert.equal(L.pressOnOffered({ log, press_on: false }, log), false);
+  assert.equal(L.pressOnOffered({ log }, log), false);
+  // a battle not fought from the plan just now: opened from a report, a marker, the turn's queue
+  assert.equal(L.pressOnOffered(null, log), false);
+  assert.equal(L.pressOnOffered({ log: structuredClone(field), press_on: true }, log), false);
 });

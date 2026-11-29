@@ -12,7 +12,7 @@
 
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
-import { initialState, applyEvent, logLines, viewerSide, resultWords, fates, headOf, uname } from "./battle_log.js";
+import { initialState, applyEvent, logLines, viewerSide, resultWords, fates, headOf, uname, PRESS_ON } from "./battle_log.js";
 import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, figOf, pixGlyph, GLYPH, btn, add, partsEl, CHUNK } from "./battle_stage.js";
 import { Snap, breath, LEAD } from "./battle_snap.js";
 
@@ -367,10 +367,22 @@ function renderControls() {
       SPEEDS.map((s, k) => btn(`${s}×`, { cls: "sm", on: W.speed === s, key: `speed${s}`, title: `[${k + 1}]`, onclick: () => setSpeed(s) })),
     ),
     // With the queue's row the panel has no room for this line (the banner says it).
-    W.done && !W.ctx?.queueRow?.() ? h("div.small.dim", { style: { marginTop: "6px" } }, "The battle is over.") : null,
+    // Over, and the squad may attack the city again: Press on beside it.
+    W.done && !W.ctx?.queueRow?.()
+      ? h(
+          "div.bt-row",
+          { style: { marginTop: "6px" } },
+          h("span.small.dim", "The battle is over."),
+          pressOn() ? btn(PRESS_ON.label, { cls: "sm", key: "press-on", title: PRESS_ON.title, onclick: () => control("press") }) : null,
+        )
+      : null,
     W.ctx?.queueRow?.(),
   );
 }
+
+/** Whether the controls offer Press on: the battle is over, and it was fought from the plan with
+ *  a reply that said the squad may attack again. */
+const pressOn = () => W.done && !!W.ctx?.pressOn?.(W.log);
 
 function setSpeed(s) {
   W.speed = s;
@@ -390,6 +402,9 @@ function control(c) {
   } else if (c === "skip") {
     W.ctx.toReport(W.log);
     return;
+  } else if (c === "press") {
+    if (pressOn()) W.ctx.pressOnward();
+    return;
   }
   renderControls();
 }
@@ -400,6 +415,7 @@ export function key(ctx, ev) {
   else if (ev.key === "ArrowRight") control("step");
   else if (ev.key === "Escape" || ev.key === "Enter") control("skip");
   else if ("1234".includes(ev.key) && ev.key.length === 1) setSpeed(SPEEDS[Number(ev.key) - 1]);
+  else if (ev.key.toUpperCase() === PRESS_ON.key && !ev.ctrlKey && !ev.metaKey && !ev.altKey && pressOn()) control("press");
   else return false;
   return true;
 }

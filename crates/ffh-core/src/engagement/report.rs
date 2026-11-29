@@ -147,6 +147,9 @@ pub struct Outcome {
     pub decided_by: DecidedBy,
     /// The defender's units pushed back off the plot (a lost battle outside a city).
     pub pushed: i32,
+    /// Units of the attacking squad may attack the city again this turn in their assault
+    /// (docs/ENGAGEMENTS.md; `Game::engage_press_on`).
+    pub press_on: bool,
 }
 
 /// The rule that found an engagement's loser (`engagement::engage_verdict`), in the order they

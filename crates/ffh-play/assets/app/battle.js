@@ -4,12 +4,13 @@
 // dimmed map. This module owns the overlay, the frame loop, the keys while it is open, the
 // viewer's preferences, and the sources the plan asks for its preview and the attack.
 //
-// A source: `{preview() -> EngagePreview, attack({declare_war}) -> {log} | null}` (battle_log.js
-// lists the shapes; null: the attack was not made). Each side fights in the rules' auto formation:
-// the plan shows it, nobody arranges it. `apiSource` is the protocol's (`engage_preview`, the
-// `engage` command, `battle_log`): the plan opens when the player orders an army or a stack onto an
-// enemy plot (units.js), a battle's log from its message, the turn report or its marker on the map
-// (`openBattleReport`). The dev entry, `?battle=<fixture>` (main.js), opens a fixture of
+// A source: `{preview() -> EngagePreview, attack({declare_war}) -> {log, press_on} | null}`
+// (battle_log.js lists the shapes; null: the attack was not made; `press_on`: the squad may attack
+// the city again this turn, and the battle's screens offer Press on, back to the plan). Each side
+// fights in the rules' auto formation: the plan shows it, nobody arranges it. `apiSource` is the
+// protocol's (`engage_preview`, the `engage` command, `battle_log`): the plan opens when the player
+// orders an army or a stack onto an enemy plot (units.js), a battle's log from its message, the turn
+// report or its marker on the map (`openBattleReport`). The dev entry, `?battle=<fixture>` (main.js), opens a fixture of
 // battle_fixture.js instead (made by test/make_battle_fixtures.mjs from the prototype).
 
 import * as api from "./api.js";
@@ -23,8 +24,11 @@ import { Stage, btn, FRAME_W, FRAME_H } from "./battle_stage.js";
 import * as planScreen from "./battle_plan.js";
 import * as watchScreen from "./battle_watch.js";
 import * as reportScreen from "./battle_report.js";
+import { pressOnOffered } from "./battle_log.js";
 
-const B = { root: null, frame: null, ov: null, ui: null, stage: null, screen: null, raf: 0, last: 0, source: null, onClose: null, queue: null };
+// `fought`: the attack made from the plan in this overlay (`{log, press_on, squad}`), or null: the battle
+// whose screens may offer Press on.
+const B = { root: null, frame: null, ov: null, ui: null, stage: null, screen: null, raf: 0, last: 0, source: null, onClose: null, queue: null, fought: null };
 
 /** Whether the battle overlay is open. */
 export function battleOpen() {
@@ -56,10 +60,21 @@ const ctx = {
   },
   prefs,
   reduced: () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
-  toPlan: () => show(planScreen),
+  toPlan: (opts) => show(planScreen, opts),
   toWatch: (log) => show(watchScreen, log),
   toReport: (log) => show(reportScreen, log),
   close: () => closeBattle(),
+  /** The plan's attack made: its reply (`{log, press_on}`) and the squad it attacked with (an id;
+   *  null: the engine's choice), for the battle's screens. */
+  fought(r, squad = null) {
+    B.fought = r?.log ? { log: r.log, press_on: r.press_on === true, squad } : null;
+  },
+  /** Whether the screens of battle log `log` offer Press on (fought from the plan just now, and
+   *  its reply said `press_on`). */
+  pressOn: (log) => pressOnOffered(B.fought, log),
+  /** Press on: back to the plan, with the squad that attacked (the plan asks for a fresh preview:
+   *  the next battle's). */
+  pressOnward: () => show(planScreen, { squad: B.fought?.squad ?? null }),
   /** The battles queued at turn start, when more than one: "Battle 2 of 5" and "Skip the rest"
    *  (this one closes, the rest count as shown and stay in the turn report), or null. */
   queueRow() {
@@ -140,6 +155,7 @@ export function closeBattle() {
   B.root.remove();
   B.root = null;
   B.queue = null;
+  B.fought = null;
   document.body.classList.remove("battle-open");
   const done = B.onClose;
   B.onClose = null;
@@ -184,6 +200,7 @@ function onKey(ev) {
 export async function openBattlePlan(source, { onClose } = {}) {
   B.source = source;
   B.onClose = onClose ?? null;
+  B.fought = null;
   mount();
   try {
     await show(planScreen);
@@ -198,6 +215,7 @@ export async function openBattlePlan(source, { onClose } = {}) {
 export function openBattleLog(log, { report = false, onClose, queue = null } = {}) {
   B.onClose = onClose ?? null;
   B.queue = queue;
+  B.fought = null;
   mount();
   return report ? show(reportScreen, log) : show(watchScreen, log);
 }
@@ -229,7 +247,7 @@ export function apiSource({ army, units, from, to }) {
         return null;
       }
       try {
-        return { log: await api.query("battle_log", { report: id }) };
+        return { log: await api.query("battle_log", { report: id }), press_on: reply.r.press_on === true };
       } catch (e) {
         // Fought, but its log cannot be read: back to the map, with the battle's message (and its
         // links) that the screens were to show (commands.js left it to them).
@@ -257,30 +275,36 @@ export async function openBattleReport(id, { report = false } = {}) {
 
 /** A source over a fixture (battle_fixture.js): its preview (the rules' auto formation and its
  *  forecast) and the auto formation's battle log. Plays the engine's part: it is not the
- *  client's. */
-export function fixtureSource(fx) {
+ *  client's. `press`: the dev fixture's assault on a city, to show Press on (`?press=1`): the
+ *  previews say battle 1, then 2, of 3; the first attack answers `press_on: true`, the next false. */
+export function fixtureSource(fx, { press = false } = {}) {
   const base = fx.preview;
+  let fought = 0;
   return {
     fixture: fx,
     async preview() {
       // The engine answers in a moment: so does the fixture.
       await new Promise((r) => setTimeout(r, 40));
-      return structuredClone(base);
+      const pv = structuredClone(base);
+      if (press) pv.assault = { battle: fought + 1, of: 3 };
+      return pv;
     },
     async attack() {
-      return { log: structuredClone(fx.logs[0].log) };
+      fought++;
+      return { log: structuredClone(fx.logs[0].log), press_on: press && fought === 1 };
     },
   };
 }
 
 /** The dev entry (`?battle=<name>`, main.js): the plan over fixture `name` of battle_fixture.js
- *  (loaded only then). */
+ *  (loaded only then); `&press=1` adds the dev fixture's assault (`fixtureSource`'s `press`). */
 export async function openDevBattle(name) {
   const { FIXTURES } = await import("./battle_fixture.js");
   const first = Object.keys(FIXTURES)[0];
   const fx = FIXTURES[name] ?? FIXTURES[first];
   if (!FIXTURES[name]) toast(`No battle fixture "${name}": showing "${first}" (${Object.keys(FIXTURES).join(", ")}).`, "info", 6000);
-  await openBattlePlan(fixtureSource(fx));
+  const press = new URLSearchParams(globalThis.location?.search ?? "").get("press") === "1";
+  await openBattlePlan(fixtureSource(fx, { press }));
 }
 
 /** Hooks for the screenshot and smoke scripts (`window.ffh.battle`). */

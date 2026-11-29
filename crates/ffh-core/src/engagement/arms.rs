@@ -148,13 +148,18 @@ impl Game {
     }
 
     /// The defended city's pre-battle damage (`pre_battle_damage`, the Thunderhead Tower) on a
-    /// set-up's battle, after the opening: each building's row of the attacker's committed units
+    /// set-up's battle, after the opening (not in a later battle of an assault: assault.rs): each building's row of the attacker's committed units
     /// that did not sit out loses its percent of max HP, less its resistance to the damage type,
     /// never below 1 HP. Lowers `hp` (centi-HP, by set-up index) and logs one event a building.
     /// Draws nothing.
     pub(crate) fn engage_arms_opening(&self, setup: &Setup, sat_out: &[bool], hp: &mut [i32], mut sink: Option<&mut Sink>) {
         let d = self.d;
         let Some(c) = self.engage_arms_city(setup.ctx.to) else { return };
+        // An assault (assault.rs): the city's buildings strike its first battle only, so a squad
+        // with a unit in a later battle of its assault there is not struck again.
+        if setup.of(Side::Attacker).any(|i| self.unit_assault_left(setup.units[i], setup.ctx.to)) {
+            return;
+        }
         for b in d.buildings.keys() {
             let Some(pd) = d.buildings[b].battle.pre_battle_damage else { continue };
             if self.city_num_building(c, b) == 0 {
