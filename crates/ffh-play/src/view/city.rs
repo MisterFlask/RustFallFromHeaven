@@ -524,6 +524,10 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
         "routes" => crate::view::trade::city(v, c),
         "disorder" => g.city_is_disorder(c),
         "occupation" => city.occupation_timer,
+        // A held city (docs/VASSALS.md, 5.9): its line and keyword, and why it makes nothing
+        // (production, hurry, draft, automation).
+        "held" => crate::view::held::city(v, c),
+        "held_refusal" => g.city_held_refusal(c),
         "food" => crate::jobj! {
             "stored" => city.food,
             "threshold" => g.city_growth_threshold(c),
@@ -559,6 +563,8 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
         "queue" => queue(v, c),
         "hurries" => Json::Arr(hurries),
         "can_conscript" => g.city_can_conscript(c),
+        // Why the city cannot draft now (null when it can).
+        "conscript_why" => crate::view::reasons::draft_refusal(g, c),
         "buildable" => buildable(v, c),
         // This game's armies (docs/ARMIES.md): the units of the city's garrison (unit ids).
         "army_garrison" => crate::view::armies::garrison(v, c),

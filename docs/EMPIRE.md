@@ -52,9 +52,9 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Vassals | vassal agreements and capitulation open at Code of Laws, not Feudalism | built 2026-11-28 | 7.2 |
 | Vassals | a separate team, or a member of the master's team | open | 7.5 |
 | Wars | a "war" is a war of conquest; a raid is a limited war of at most 2 squads, without war weariness | considered | 8 |
-| Captures | a captured city is taken, or held for a vassal of its old owner's civilization | considered | 9 |
-| Captures | the choice is made at once at capture | decided | 9.2 |
-| Captures | any number of cities may form such a vassal; for later captures the player chooses | leaning | 9 |
+| Captures | a captured city is taken, or held for a vassal of its old owner's civilization | built 2026-11-28 | 9 |
+| Captures | the choice is made at once at capture, before the city's losses | built 2026-11-28 | 9.2 |
+| Captures | any number of cities may form such a vassal; for later captures the player chooses | built 2026-11-28 | 9 |
 | Tech trading | off in every game | built 2026-11-28 | 10 |
 | Houses | Houses are removed | built 2026-11-28 | 11 |
 
@@ -420,7 +420,46 @@ whether it reaches the sea, and whether a squad split in enemy land counts as tw
 
 ## 9. Captured cities
 
-### 9.1 As built
+**Built** on 2026-11-28: at a capture the conqueror is asked once, before anything is lost, and
+may hold the city for a vassal of its old owner's civilization, or give it to a vassal of that
+civilization it already has. docs/VASSALS.md, section 5, has the rules as built and
+docs/PORTING.md the changes. 9.1 below describes the rules before that, 9.2 is the owner's rule
+and 9.3 the edges as they were proposed.
+
+The owner's rule left the edges open. They were built on defaults the owner has not confirmed,
+each marked **(default)** in docs/VASSALS.md, section 5:
+
+- **A held city makes nothing.** It is in disorder: no production, commerce, growth or culture,
+  no maintenance, no governor. It keeps its defense and counts as the holder's city for
+  everything else.
+- **It waits for the war with its old owner to end**, however long. The holder cannot change its
+  mind meanwhile.
+- **At the war's end** all the cities held from one owner form one new vassal, under a free
+  leader of that civilization, with the old owner's technologies; the old owner's culture in the
+  cities and on their land becomes the vassal's. The holder's units stay the holder's.
+- **An old owner that capitulated** to the holder gets its cities back instead.
+- **No leader free:** Hold is refused at capture; at the hand-over the cities stay the holder's,
+  intact. A holder that has become a vassal keeps them too.
+- **Give to an existing vassal** of that civilization passes the city at once, intact.
+- **A held city cannot be** traded, given, razed, or put in a vassal of own cities. Any other
+  way it changes hands (a recapture, a flip by a spell or an event) ends the hold.
+- **The AI** holds or gives when it is in financial trouble or has many cities, and is not under
+  a governed civic.
+
+Its games (64 seeds, 300 turns, against the commit before): 54 games play out exactly as before,
+and the 10 that differ are the ones where the AI's rule fired. The AI held 16 cities (12 for
+financial trouble, 4 for its many cities) and gave 2 to a vassal it had. Of the 16, 8 passed to 5
+new vassals (four of one city, one of four), 7 went back to an owner that had capitulated, and 1
+was still held at turn 300. A city was held for a median of 20 turns, 60 at the longest. Four of
+the five vassals were alive at turn 300, with 11 cities. No Hold ended for lack of a leader or
+because the holder became a vassal. Cities captured between civilizations: 701, with 135
+hand-overs to a vassal counted apart (the build before counted its own hand-overs among its 822
+captures). Wars declared go from 788 to 855 and eliminations from 97 to 100, all of it in those
+10 games. Turn time is unchanged: 29.0 ms a turn against 29.4 over eight of the unchanged games,
+timed back to back at low load. With the invariants checked every turn, the 10 games play
+through without a failure.
+
+### 9.1 As built before 2026-11-28
 
 At a conquest the conqueror's controller answers `conquered_city_choice`: keep the city, raze it,
 or give it to its liberation player (`city_liberation_player`). A conquered city that is no
@@ -456,7 +495,8 @@ two ways to grow.
 
 ### 9.3 Its edges
 
-**Proposed**, none answered by the owner:
+**Proposed**, none answered by the owner; built as proposed, with the defaults listed at the
+top of this section:
 
 - **One decision at capture.** `conquered_city_choice` gains "hold for a vassal": a new one of
   the old owner's civilization, or one the player already has of that civilization. Held cities
@@ -473,12 +513,13 @@ two ways to grow.
 
 **Open:** whether a held city may go to a vassal of another civilization than its old owner's.
 The benefit rests on the city going to its own; **proposed**: such a gift is an ordinary capture
-with its penalties, or is not offered.
+with its penalties, or is not offered. As built it is not offered.
 
 *Note:* choosing freely has the cost of 7.4: only the free leaders bound the vassals a player
 creates.
 
-Not specified: what becomes of held cities when the war does not end.
+Not specified by the owner: what becomes of held cities when the war does not end. As built
+they wait (default).
 
 ## 10. Tech trading
 
@@ -545,7 +586,8 @@ Kept: the minor leaders; the perk traits in the data; Cataclysm's own Houses, a 
 5. Whether maintenance under Theocracy, Republic and Magocracy rises enough to make releasing
    cities worth it (4).
 6. The raid war: adopt 8.3, and its edges (8.4); the victim's escalation cost.
-7. Holding a city for a vassal: adopt 9.2, and its edges (9.3); a vassal of another civilization.
+7. Holding a city for a vassal (9) was built on defaults: open only where one should change. A
+   vassal of another civilization is not offered.
 8. The research discount for technologies known civilizations hold (10).
 9. What becomes of the Houses' perk traits (11): TODO.md's entry on the timed offers.
 10. Permanent vassals (7.3): may a master release one? What becomes of a master's vassals when the
@@ -553,7 +595,8 @@ Kept: the minor leaders; the perk traits in the data; Cataclysm's own Houses, a 
 11. The No Vassal States option (7.1): kept, or removed?
 12. Cities between a master and its vassal after the vassal is made (7.1): as built only by
     liberation. May a released city come back?
-13. Held cities when the war does not end (9.3).
+13. Held cities when the war does not end: as built they wait, and the holder cannot change its
+    mind (9). Open if a limit or a release is wanted.
 14. The raid war (8.4): which of a war's consequences it carries; both sides; the sea; squads
     split in enemy land.
 
@@ -568,4 +611,4 @@ reasonable with it (CLAUDE.md, "How AI changes are checked").
 3. Workers return, automated under the governed civics (5, 6): built 2026-11-28.
 4. Permanent vassals and vassals of own cities (7): built 2026-11-28.
 5. The raid war (8): TODO.md's entry since 2026-11-21.
-6. Holding a captured city for a vassal (9): needs 4.
+6. Holding a captured city for a vassal (9): built 2026-11-28.

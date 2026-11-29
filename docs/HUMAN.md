@@ -701,6 +701,22 @@ would have (`Ruler: <leader>, <civilization>.`), the effect, and `Form vassal`, 
 rule's first failing reason in red above it (the `form_vassal` query, asked again at each tick).
 It asks `Form a vassal of 3 cities? This cannot be undone.` before sending `form_vassal`.
 Screenshots: `docs/shots/vassals/`.
+**Held cities** (docs/VASSALS.md, sections 5 and 5.9): taking a city asks `Captured city` before
+anything is lost: `Keep` (its losses under it: `Lost: 1 population. May be lost: Library (kept
+25%). Occupation: 5 turns.`), `Raze` (`The city is destroyed.`), `Return it to <player>`, `Hold for
+a Bannor vassal` (`Nothing is lost. Makes nothing while held. Passes to a new Bannor vassal when the
+war with the Bannor ends.`; disabled, its reason first in red, when refused: `No leader of the
+Bannor is free to rule it.`) and `Give to <leader> of the <civilization>` for a vassal of yours of
+that civilization (`Nothing is lost. Passes to this vassal now.`), with the `Held` keyword's
+reminder. A held city's banner reads `<name> · Held`; its hover and the city panel say `Held for a
+Bannor vassal. Passes when the war with the Bannor ends.`; its screen puts that line and the
+keyword first in its column, `A held city makes nothing.` where production is chosen, Draft and
+automation disabled with that reason and `A held city has no governor.`; the Cities list marks it
+`Held` (its production column the line `Passes ...`); Foreign affairs lists `Held for a Bannor
+vassal: Vallus, Thariss. Pass when the war with the Bannor ends.` per old owner. The hand-over's
+message is in the messages with a jump to the city. Screenshots: `docs/shots/held-cities/`
+(`tools/held-cities-shots.mjs`; stages `held-city`, `held-city-give`, `held-city-noleader`,
+`held-city-held`, `held-city-peace`).
 **Finances** (`F2`, or click the
 commerce split in the top bar): each commerce's share with `−`/`+` by Civ4's step (only the ones
 you may change; gold takes the rest), and the gold per turn by its parts, as in the gold's tooltip.

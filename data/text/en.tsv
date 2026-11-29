@@ -15047,5 +15047,7 @@ TXT_KEY_KEYWORD_COMBAT_LIMIT	Combat limit
 TXT_KEY_KEYWORD_COMBAT_LIMIT_REMINDER	Attacking, its hits never take a target below the rest of its HP (a 75% limit leaves 25%), and it does not aim at a target already there.
 TXT_KEY_KEYWORD_FORCE	Force
 TXT_KEY_KEYWORD_FORCE_REMINDER	A unit's force: the higher of its base ATK and DEF, times its combat bonus, times its health. A stack's force is the sum of its units' forces.
+TXT_KEY_KEYWORD_HELD	Held
+TXT_KEY_KEYWORD_HELD_REMINDER	Makes nothing. Cannot be traded, given or razed. Passes to a new vassal of its old owner's civilization when the war with that owner ends.
 TXT_KEY_KEYWORD_THREAT	Threat
 TXT_KEY_KEYWORD_THREAT_REMINDER	An enemy stack's force against your strongest force within 3 plots; a city of yours with no unit counts as 0. 3: at least twice yours. 2: at least equal. 1: at least half. Walls, terrain and formations are not counted.
