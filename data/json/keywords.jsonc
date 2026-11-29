@@ -136,5 +136,13 @@
     "description": "TXT_KEY_KEYWORD_THREAT",
     "reminder": "TXT_KEY_KEYWORD_THREAT_REMINDER",
     "implies": ["KEYWORD_FORCE"]
+  },
+  // The raid war (docs/RAIDS.md, section 13): Foreign affairs' relation and row, the trade
+  //     screen, the end-turn question (crates/ffh-play/src/view/raid_war.rs); the numbers in the
+  //     reminder are the RAID_WAR_* defines (a test checks them).
+  {
+    "type": "KEYWORD_RAID_WAR",
+    "description": "TXT_KEY_KEYWORD_RAID_WAR",
+    "reminder": "TXT_KEY_KEYWORD_RAID_WAR_REMINDER"
   }
 ]

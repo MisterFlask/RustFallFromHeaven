@@ -130,6 +130,10 @@ fn item_json(g: &Game, judge: PlayerId, from: PlayerId, to: PlayerId, t: &TradeD
     if matches!(t.item_type, TradeableItem::TRADE_RESOURCES | TradeableItem::TRADE_GOLD_PER_TURN) {
         j.set("value_turns", g.d.defines.peace_treaty_length);
     }
+    // The raid war (docs/RAIDS.md, 13.14): its peace is an ordinary treaty, named for it.
+    if t.item_type == TradeableItem::TRADE_PEACE_TREATY && g.team_in_raid_war(g.players[from].team, g.players[to].team) {
+        j.set("label", "Peace (ends the raid war)");
+    }
     match t.item_type {
         TradeableItem::TRADE_GOLD => {
             j.set("max", max_gold(g, from, to));
@@ -258,6 +262,8 @@ pub fn trade(v: &Viewer, with: PlayerId) -> Result<Json, QueryErr> {
         "contact" => can.is_ok(),
         "why_not" => can.err(),
         "war" => g.at_war(v.team, g.players[with].team),
+        // A raid war (docs/RAIDS.md, 13.14): `war` is true in it too.
+        "raid_war" => if g.team_in_raid_war(v.team, g.players[with].team) { crate::view::raid_war::relation(g, v.team, g.players[with].team) } else { Json::Null },
         "we_give" => Json::Arr(we_give),
         "they_give" => Json::Arr(they_give),
         "troops" => troops,

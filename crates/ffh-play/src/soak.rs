@@ -585,12 +585,13 @@ impl Driver {
         // mandatory even on quiet turns, unlike the older deferred popups being tested.
         self.answer_specialties(s)?;
         // End the turn; the gate's confirmation (popups left open, ready units) is forced.
-        if let CmdOk::NeedsConfirm(c) = self.exec(s, Command::EndTurn { force: false })? {
-            if !matches!(c, Confirm::EndTurn { .. }) {
+        if let CmdOk::NeedsConfirm(c) = self.exec(s, Command::EndTurn { force: false, declare_war: false })? {
+            // (A raid war's cap, docs/RAIDS.md 13.14, is answered as the gate is: the turn ends.)
+            if !matches!(c, Confirm::EndTurn { .. } | Confirm::RaidCap { .. }) {
                 return Err(format!("turn {}: end_turn asks {c:?}", s.g.game_turn()));
             }
             self.stats.gate_confirms += 1;
-            self.applied(s, Command::EndTurn { force: true })?;
+            self.applied(s, Command::EndTurn { force: true, declare_war: true })?;
         }
         self.stats.turns_played += 1;
         Ok(())

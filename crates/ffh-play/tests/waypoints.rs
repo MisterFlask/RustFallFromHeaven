@@ -219,7 +219,7 @@ fn end_turn(s: &mut Session) {
     if s.phase() != Phase::Human(s.human) {
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     }
-    ok(s, Command::EndTurn { force: true });
+    ok(s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human, "turn {}", s.g.game_turn());
 }
 

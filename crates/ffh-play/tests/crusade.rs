@@ -89,7 +89,7 @@ fn a_call_waits_in_pending_and_the_human_answers_and_lends() {
     assert!(p.crusade_calls[0].lendable >= 3 * s.g.crusade_unit_force(mine[0]));
     assert!(s.g.crusade(id).unwrap().calls.iter().any(|c| c.player == ALLY && c.answer.is_some()));
     // The end-turn gate counts it.
-    match s.execute(&Command::EndTurn { force: false }) {
+    match s.execute(&Command::EndTurn { force: false, declare_war: false }) {
         Ok(CmdOk::NeedsConfirm(Confirm::EndTurn { crusade_calls, .. })) => assert_eq!(crusade_calls, 1),
         other => panic!("{other:?}"),
     }
@@ -138,7 +138,7 @@ fn refusing_a_council_call_defies_the_council_at_the_deadline() {
     applied(&mut s, Command::CrusadeAnswer { crusade: id.0, strength: None });
     let deadline = s.g.crusade(id).unwrap().deadline_turn;
     while s.g.game_turn() <= deadline {
-        applied(&mut s, Command::EndTurn { force: true });
+        applied(&mut s, Command::EndTurn { force: true, declare_war: false });
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     }
     assert!(!s.g.players[h].loyal_member[vs], "the refusal defied the council");

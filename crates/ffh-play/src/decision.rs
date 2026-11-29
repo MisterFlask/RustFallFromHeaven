@@ -783,6 +783,9 @@ pub struct Pending {
     /// Not in C++ (docs/CARDS.md, "World rituals"): the world spell whose cast is due before the
     /// turn may end, with the reason the end of the turn is refused ([`cast_due`]).
     pub cast_due: Option<CastDue>,
+    /// Not in C++ (docs/RAIDS.md, 13.14): the raid wars that ending the turn now makes wars, as
+    /// the end-turn question says them (`view::raid_war::over_cap_lines`).
+    pub raid_cap: Vec<String>,
 }
 
 /// A pending world spell with a valid target: the turn does not end before it is cast.
@@ -899,6 +902,7 @@ impl Pending {
                 "end" => c.end,
             }).collect()),
             "cast_due" => self.cast_due.as_ref().map(|c| crate::jobj! { "spell" => Json::idx(c.spell), "reason" => c.reason.as_str(), "label" => c.label.as_str() }),
+            "raid_cap" => Json::Arr(self.raid_cap.iter().map(|l| Json::from(l.as_str())).collect()),
         }
     }
 }
@@ -1090,6 +1094,7 @@ pub fn pending(g: &Game, p: PlayerId, events: &[TriggeredId]) -> Pending {
         ai_groups_idle: ai_groups_waiting(g, p),
         crusade_calls: pending_crusade_calls(g, p),
         cast_due: cast_due(g, p),
+        raid_cap: crate::view::raid_war::over_cap_lines(g, p),
     }
 }
 

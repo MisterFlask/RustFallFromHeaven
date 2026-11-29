@@ -35,6 +35,7 @@ pub mod marks;
 pub mod player;
 pub mod perks;
 pub mod raids;
+pub mod raid_war;
 pub mod sieges;
 pub mod outposts;
 pub mod place;
@@ -311,6 +312,8 @@ pub fn players_brief(v: &Viewer) -> Json {
             "barbarian" => g.player_is_barbarian(p),
             "alive" => pl.alive,
             "war" => g.at_war(v.team, t),
+            // A raid war (docs/RAIDS.md, section 13): `war` is true in it too.
+            "raid_war" => g.team_in_raid_war(v.team, t),
             "attitude" => if pl.alive { Json::idx(g.player_ai_get_attitude(p, v.h, true)) } else { Json::Null },
             "open_borders" => g.teams[v.team].open_borders[t],
             "defensive_pact" => g.teams[v.team].defensive_pact[t],

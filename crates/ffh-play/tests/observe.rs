@@ -65,7 +65,7 @@ fn observed_games_stop_at_boundaries_take_only_turns_and_follow_any_civ() {
     assert!(matches!(s.execute(&research), Err(CmdErr::Cannot(_))));
     assert!(matches!(s.execute(&Command::AutoPlay { turns: 0 }), Err(CmdErr::Invalid(_))));
     // end_turn plays one turn: the first ends at the first boundary.
-    assert!(s.execute(&Command::EndTurn { force: false }).is_ok());
+    assert!(s.execute(&Command::EndTurn { force: false, declare_war: false }).is_ok());
     assert_eq!(s.query_json(&ffh_play::jobj! { "q" => "status" }).unwrap().get("phase").and_then(Json::as_str), Some("running"));
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     assert!(s.g.at_turn_boundary());
@@ -194,7 +194,7 @@ fn flags_of_a_human_game_quote_its_journal() {
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     let first = s.flag(0, 0, "").unwrap();
     assert!(first.get("moved_turn").unwrap().is_null(), "before any turn, nothing moved");
-    assert!(s.execute(&Command::EndTurn { force: true }).is_ok());
+    assert!(s.execute(&Command::EndTurn { force: true, declare_war: false }).is_ok());
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     let rec = s.flag(0, 0, "").unwrap();
     assert_eq!(rec.get("observed").and_then(Json::as_bool), Some(false));
