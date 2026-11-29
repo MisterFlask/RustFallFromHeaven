@@ -4,13 +4,24 @@ generic units (each class's default unit), squads at an equal budget (early 480,
 1920 hammers) within 10 slots (a large unit 2) and at most a national class's limit at the
 normal price (the over-limit price is a deliberate sink, not balanced for): every unit alone,
 front-line pairs, a front type with each support type (3:1, and 1:1 for the main ones), triples.
+Since 2026-11-21 a squad holds at most 5 places and a battle is one squad against one squad, so
+the early, mid and late "squads" of up to 10 slots are sides of two squads (`ffh battles` sorts
+them into two and fights one order: one squad of each).
 
-    battles_squads.py LEVEL [--compact]          the squads, `name|spec` (compact: without the 1:1
+The `opening` level: one squad a side, exactly 5 places (OPENING_PLACES), every multiset of the
+tier-1 unit types in OPENING_UNITS (126 squads for 5 types; edit the list, or `--units A,B,..`),
+and the reference squads of OPENING_REFS (names `ref-..`: battles_meta.py shows them and leaves
+them out of the field, the equilibrium and the dominance). Unit types are not held to their
+national limits here.
+
+    battles_squads.py LEVEL [--compact] [--units A,B,..]
+                                                 the squads, `name|spec` (compact: without the 1:1
                                                  front-and-support pairs)
-    battles_squads.py specs OUT LEVELS GROUNDS [ONLY.json] [--chunks N]
+    battles_squads.py specs OUT LEVELS [GROUNDS] [ONLY.json] [--chunks N] [--units A,B,..]
                                                  round-robin spec files for `ffh battles`
-                                                 (GROUNDS from open,forest,hills,walls; ONLY: a
-                                                 {level: [squad names]} file to restrict to)
+                                                 (GROUNDS from open,forest,hills,walls, default
+                                                 open; ONLY: a {level: [squad names]} file to
+                                                 restrict to; --units: the opening level's types)
     battles_squads.py spells OUT [--chunks N]   the casters' spells lab (docs/UNIT_ROLES.md,
                                                  section 9): for each charm, hex or heal of the
                                                  spheres, casters that know it and the same casters
@@ -28,6 +39,8 @@ front-line pairs, a front type with each support type (3:1, and 1:1 for the main
     python3 crates/ffh-cli/scripts/battles_squads.py specs OUT early,mid,late open
     for f in OUT/part*.txt; do tools/agents/slot.sh $B/ffh battles $f --runs 40 > ${f%.txt}.jsonl & done; wait
     python3 crates/ffh-cli/scripts/battles_meta.py meta mid OUT/*.jsonl
+
+    python3 crates/ffh-cli/scripts/battles_squads.py specs OUT opening     # 128 squads, 16384 matchups
 """
 import itertools, json, os, random, re, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
@@ -116,7 +129,43 @@ LEVELS = {
 }
 
 
+# The opening level (module comment): its tier-1 unit types, the places of its squads, and the
+# reference squads shown beside it.
+OPENING_UNITS = ['WARRIOR', 'SCOUT', 'SLINGER', 'APPRENTICE', 'ACOLYTE']
+OPENING_PLACES = 5
+OPENING_REFS = {'ref-3axe+2arch': '3*AXEMAN, 2*ARCHER', 'ref-3war+2skirm': '3*WARRIOR, 2*SKIRMISHER'}
+
+
+def short(s):
+    return SHORT.get(s, s.lower().replace('+', '_'))
+
+
+def opening_squads(units):
+    """Every multiset of `units` filling exactly OPENING_PLACES places, then the references."""
+    missing = [u for u in units if base(u) not in U]
+    if missing:
+        sys.exit(f"opening: unknown unit types {missing}: edit OPENING_UNITS or pass --units A,B,..")
+    out = {}
+
+    def rec(i, left, n):
+        if i == len(units):
+            if left == 0:
+                c = {s: k for s, k in n.items() if k}
+                name = '+'.join(f"{k}{short(s)}" for s, k in c.items())
+                out[name] = spec_of(c)
+            return
+        s = units[i]
+        for k in range(left // size(s), -1, -1):
+            rec(i + 1, left - k * size(s), {**n, s: k})
+
+    rec(0, OPENING_PLACES, {})
+    out.update(OPENING_REFS)
+    return out
+
+
 def squads(level):
+    if level == 'opening':
+        return opening_squads(OPENING)
     L = LEVELS[level]
     B = L['budget']
     out = {}
@@ -161,6 +210,11 @@ def squads(level):
 COMPACT = '--compact' in sys.argv
 if COMPACT:
     sys.argv.remove('--compact')
+OPENING = OPENING_UNITS
+if '--units' in sys.argv:
+    i = sys.argv.index('--units')
+    OPENING = [u.strip().upper().removeprefix('UNIT_') for u in sys.argv[i + 1].split(',') if u.strip()]
+    del sys.argv[i:i + 2]
 
 GROUNDS = {'open': 'open', 'forest': 'forest', 'hills': 'hills', 'walls': 'walls fort:5 bombard:3'}
 
@@ -180,7 +234,6 @@ def specs(levels, grounds, only=None):
 SPHERES1 = ['AIR', 'BODY', 'CHAOS', 'DEATH', 'EARTH', 'ENCHANTMENT', 'ENTROPY', 'FIRE', 'ICE', 'LAW', 'LIFE',
             'METAMAGIC', 'MIND', 'NATURE', 'SHADOW', 'SPIRIT', 'SUN', 'WATER']
 SPHERES2 = ['AIR', 'DEATH', 'EARTH', 'FIRE', 'ICE', 'LIFE', 'NATURE', 'SUN', 'WATER']
-LEVELS = ['early', 'mid', 'late']
 
 
 def caster_squads(level):
@@ -273,13 +326,17 @@ def write_chunks(out, lines, chunks):
 
 if __name__ == '__main__':
     if len(sys.argv) >= 2 and sys.argv[1] == 'specs':
-        # specs OUT LEVELS GROUNDS [ONLY.json] [--chunks N]
-        out, levels, grounds = sys.argv[2], sys.argv[3].split(','), sys.argv[4].split(',')
-        rest = sys.argv[5:]
+        # specs OUT LEVELS [GROUNDS] [ONLY.json] [--chunks N]
+        rest = sys.argv[2:]
         chunks = 4
         if '--chunks' in rest:
-            chunks = int(rest[rest.index('--chunks') + 1])
-            rest = rest[:rest.index('--chunks')]
+            i = rest.index('--chunks')
+            chunks = int(rest[i + 1])
+            del rest[i:i + 2]
+        out, levels, rest = rest[0], rest[1].split(','), rest[2:]
+        grounds = ['open']
+        if rest and not rest[0].endswith('.json'):
+            grounds, rest = rest[0].split(','), rest[1:]
         only = json.load(open(rest[0])) if rest else None
         write_chunks(out, specs(levels, grounds, only), chunks)
     elif len(sys.argv) >= 2 and sys.argv[1] == 'spells':

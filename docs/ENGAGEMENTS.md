@@ -745,13 +745,40 @@ formation, units without races, traits or weapons; one JSON line of totals per m
 units and HP lost, cost, damage by action kind, per unit type: fate, damage dealt, taken and
 healed, actions, misses, crits, kills, rows; per run, the net share of HP and the net hammers of
 HP destroyed, summed and squared for standard errors). About 5 to 7 ms a battle.
+
+*How the sides stand* (since 2026-11-29). Each side stands as a player's army would: its army
+units form one army (the defenders of `city` and `walls` stay their city's garrison instead), its
+squads are auto-sorted (as few as hold the units, each with a front), and the units of no body
+(heroes, summons, animals; mages and recon units while they are no army units) that were left in
+a squad of their own are moved into the army's or garrison's squads with room, then the squads
+sorted again. So a side of up to 5 places is one squad, a side of 6 to 10 two. An attacker's `@row`
+suffix moves its unit within its own squad, by hand (the squad becomes hand-set). One
+order commits one squad a side (the attacker's strongest; the defender's by the rules' choice);
+`waves:N` gives up to N orders, each committing the strongest squad of the attackers that have not
+attacked yet, against a defending squad that has not fought yet while there is one. In the JSON,
+`committed` counts a side's own units in its squads (a walled city's Sentinels are in
+`sentinels`), `reserve` the units of a battle in none of its squads, `squads` the squads each side
+stands in, `used` the places filled; `slots` and `lanes` are now 5 and 3 a battle. Lab results
+between 2026-11-21 and 2026-11-29 were one unit against one: every unit was its own army and its
+own squad, so only one fought on each side.
+
 `crates/ffh-cli/scripts/battles_battery.py OUT` writes the first battery below as spec files and
 `battles_report.py` makes its tables (`rows`, `matrix`, `hpmatrix`, `types`);
 `battles_squads.py` writes the squad round robins per tech level (and the casters' labs:
 `casters`, a core squad with two of each sphere's casters; `spells`, casters with and without each
 charm, hex and heal) and `battles_meta.py` analyses them (`meta`: payoffs, the equilibrium and
-dominance; `swaps`: unit against unit; `h2h`; `pairs`: with and without a spell, cell by cell;
-docs/UNIT_ROLES.md, section 9).
+dominance, and per unit type the best squad holding it; `swaps`: unit against unit; `h2h`;
+`pairs`: with and without a spell, cell by cell; docs/UNIT_ROLES.md, section 9). The early, mid
+and late levels' squads of up to 10 slots predate the 5-place squad: they are now sides of two
+squads, of which one order fights one each.
+
+**The opening level** (`battles_squads.py specs OUT opening [GROUNDS]`, open land by default):
+one squad a side of exactly 5 places, every multiset of the tier-1 unit types listed at the top of
+the level (`OPENING_UNITS`, default Warrior, Scout, Slinger, Apprentice, Acolyte: 126 squads; or
+`--units A,B,..`), in a full round robin in both roles, plus the reference squads `ref-3axe+2arch`
+(3 Axemen, 2 Archers) and `ref-3war+2skirm` (3 Warriors, 2 Skirmishers), which `battles_meta.py
+meta opening` shows, marked, but leaves out of the field, the equilibrium and the dominance.
+128 squads are 16,384 matchups.
 
 **The balance target** (the owner's, 2026-11-06): every unit of every tier has a valuable place
 in some lineup, and every formation has a formation that beats it (docs/UNIT_ROLES.md proposes the
