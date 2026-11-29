@@ -206,7 +206,8 @@ impl Game {
                 continue;
             }
             for &u in &self.players[p].units {
-                if !self.units.contains(u) || self.unit_is_hidden_nationality(u) || !self.unit_in_squads(u) {
+                // (A Caravan is a civilian here, though it may fight: docs/TRADE.md.)
+                if !self.units.contains(u) || self.unit_is_hidden_nationality(u) || !self.unit_in_squads(u) || self.unit_is_caravan(u) {
                     continue;
                 }
                 let Some(plot) = self.unit_plot_opt(u) else { continue };

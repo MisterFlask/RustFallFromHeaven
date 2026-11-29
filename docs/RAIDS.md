@@ -526,7 +526,8 @@ count includes:
 
 It leaves out:
 
-- civilians (workers, settlers, caravans, missionaries), which stand in no squad;
+- civilians: workers, settlers and missionaries stand in no squad, and a Caravan, which may fight,
+  is left out too;
 - units of hidden nationality, which fight under no flag;
 - ships and their cargo, since only land plots count; cargo counts once it lands.
 

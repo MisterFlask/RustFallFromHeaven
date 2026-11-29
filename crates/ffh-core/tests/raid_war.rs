@@ -460,6 +460,7 @@ fn hidden_nationality_civilians_and_ships_do_not_count() {
     w.g.units[h].hidden_nationality = 1;
     w.unit(w.p[0], "UNIT_WORKER", 14, 6);
     w.unit(w.p[0], "UNIT_SETTLER", 13, 6);
+    w.unit(w.p[0], "UNIT_CARAVAN", 13, 5);
     assert_eq!(w.g.map.plots[w.at(10, 1)].owner, Some(w.p[1]));
     let ship = w.unit(w.p[0], "UNIT_TRIREME", 10, 1);
     let cargo = w.unit(w.p[0], "UNIT_WARRIOR", 10, 1);

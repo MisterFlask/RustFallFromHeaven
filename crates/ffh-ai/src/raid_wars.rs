@@ -28,7 +28,7 @@ pub(crate) fn raid_land(g: &Game, team: TeamId, q: PlotIdx) -> bool {
 /// Whether group `grp` holds a unit the cap counts: one that stands in squads, not of hidden
 /// nationality.
 fn counts(g: &Game, grp: GroupId) -> bool {
-    g.groups[grp].units.iter().any(|&u| g.units.contains(u) && !g.unit_is_hidden_nationality(u) && g.unit_in_squads(u))
+    g.groups[grp].units.iter().any(|&u| g.units.contains(u) && !g.unit_is_hidden_nationality(u) && g.unit_in_squads(u) && !g.unit_is_caravan(u))
 }
 
 /// The squads land army `a` forms where it stands.
