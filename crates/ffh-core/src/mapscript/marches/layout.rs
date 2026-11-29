@@ -596,8 +596,21 @@ fn argmax(m: &BTreeMap<u16, u32>) -> Option<u16> {
 /// island grows.
 const ISLAND_D2_WEIGHT: u32 = 24;
 
-/// Drainage cost of entering the sea at a wet corner that is not a river mouth (about 8 edges).
-const MOUTH_ENTRY_COST: i64 = 110;
+/// Drainage cost of entering the sea at a wet corner that is not a river mouth (about 8 edges
+/// of average cost).
+const MOUTH_ENTRY_COST: i64 = 8 * (10 + RIVER_NOISE as i64 / 2);
+
+/// Drainage: per-edge noise (0..RIVER_NOISE, drawn once per corner edge) on a base cost of 10,
+/// so that the cheapest way down wanders and rivers meander.
+const RIVER_NOISE: i32 = 61;
+
+/// Drainage: extra cost per edge of straight run already behind an edge that continues it.
+const RIVER_STRAIGHT_COST: i64 = 6;
+/// The longest straight run of river edges the drainage makes where anything else drains.
+const RIVER_MAX_RUN: i64 = 6;
+
+/// The longest straight run of river edges on any map (guaranteed: longer runs are cut).
+pub const RIVER_RUN_LIMIT: usize = 7;
 
 /// A pass's width: 1 for a quarter, 2 for half, 3 for a quarter.
 fn pass_width(rng: &mut Rng) -> i32 {
@@ -3139,8 +3152,8 @@ impl<'a> Gen<'a> {
                 _ => false,
             }
         };
-        let noise_e: Vec<u8> = (0..nc).map(|_| rnd(rng, 8) as u8).collect();
-        let noise_n: Vec<u8> = (0..nc).map(|_| rnd(rng, 8) as u8).collect();
+        let noise_e: Vec<u8> = (0..nc).map(|_| rnd(rng, RIVER_NOISE) as u8).collect();
+        let noise_n: Vec<u8> = (0..nc).map(|_| rnd(rng, RIVER_NOISE) as u8).collect();
         let edge_cost = |c: usize, d: usize, o: usize, a: usize, b: usize, g: &Gen| -> Option<i64> {
             if !g.is_land(a) || !g.is_land(b) {
                 return None;
@@ -3194,20 +3207,34 @@ impl<'a> Gen<'a> {
                 heap.push(Reverse((dist[c], c as u32)));
             }
         }
+        // Rivers meander: an edge that continues its downstream edge's direction costs more the
+        // longer the straight run, and a run past RIVER_MAX_RUN edges only where nothing else
+        // drains. A corner's way down is fixed when it is settled, so the penalty is the one its
+        // river will have.
+        let mut run = vec![0i64; nc];
+        let mut settled = vec![false; nc];
         while let Some(Reverse((dc, c))) = heap.pop() {
             let c = c as usize;
-            if dc > dist[c] {
+            if dc > dist[c] || settled[c] {
                 continue;
             }
+            settled[c] = true;
+            let down = if parent[c] == u32::MAX { 0 } else { parent[c] as i64 - c as i64 };
             for d in 0..4 {
                 let Some((o, a, b)) = flanks(c, d) else { continue };
-                if wet[o] {
+                if wet[o] || settled[o] {
                     continue;
                 }
-                let Some(k) = edge_cost(c, d, o, a, b, self) else { continue };
+                let Some(mut k) = edge_cost(c, d, o, a, b, self) else { continue };
+                let r = if c as i64 - o as i64 == down { run[c] + 1 } else { 1 };
+                k += RIVER_STRAIGHT_COST * (r - 1);
+                if r > RIVER_MAX_RUN {
+                    k += 100_000;
+                }
                 if dc + k < dist[o] {
                     dist[o] = dc + k;
                     parent[o] = c as u32;
+                    run[o] = r;
                     heap.push(Reverse((dc + k, o as u32)));
                 }
             }
@@ -3332,6 +3359,49 @@ impl<'a> Gen<'a> {
                     }
                 }
             }
+        }
+        // No straight run past RIVER_RUN_LIMIT edges, whatever forced it (a capital's river, the
+        // fallback where nothing else drains): the run's upstream part is cut, with all the river
+        // above it, so that every river still ends at water.
+        for _ in 0..nc {
+            let mut cut: Option<usize> = None;
+            for c in 0..nc {
+                if !river[c] || wet[c] || parent[c] == u32::MAX {
+                    continue;
+                }
+                let dd = parent[c] as i64 - c as i64;
+                let up = c as i64 - dd;
+                if up >= 0 && (up as usize) < nc && river[up as usize] && parent[up as usize] == c as u32 {
+                    continue; // not the start of a run
+                }
+                let mut chain = vec![c];
+                let mut z = c;
+                while chain.len() <= nc && river[z] && !wet[z] && parent[z] != u32::MAX && parent[z] as i64 - z as i64 == dd {
+                    z = parent[z] as usize;
+                    chain.push(z);
+                }
+                let len = chain.len() - 1; // edges in the run
+                if len > RIVER_RUN_LIMIT {
+                    cut = Some(chain[len - RIVER_RUN_LIMIT - 1]);
+                    break;
+                }
+            }
+            let Some(x) = cut else { break };
+            for c in 0..nc {
+                if !river[c] {
+                    continue;
+                }
+                let mut z = c;
+                let mut steps = 0;
+                while z != x && !wet[z] && parent[z] != u32::MAX && steps < nc {
+                    z = parent[z] as usize;
+                    steps += 1;
+                }
+                if z == x {
+                    river[c] = false;
+                }
+            }
+            river[x] = false;
         }
         // Emit.
         let mut count = 0;
@@ -4215,6 +4285,50 @@ impl World {
         (y * self.w + x) as usize
     }
 
+    /// The longest straight run of river edges: consecutive edges of one river in one direction
+    /// (at most [`RIVER_RUN_LIMIT`]).
+    pub fn longest_straight_run(&self) -> usize {
+        let (w, h) = (self.w as usize, self.h as usize);
+        let cw = w + 1;
+        let nc = cw * (h + 1);
+        let mut next = vec![usize::MAX; nc];
+        for y in 0..h {
+            for x in 0..w {
+                let i = y * w + x;
+                let (lo, hi) = (y * cw + x + 1, (y + 1) * cw + x + 1);
+                match self.river_east[i] {
+                    1 => next[lo] = hi,
+                    2 => next[hi] = lo,
+                    _ => {}
+                }
+                let (l, r) = (y * cw + x, y * cw + x + 1);
+                match self.river_south[i] {
+                    1 => next[l] = r,
+                    2 => next[r] = l,
+                    _ => {}
+                }
+            }
+        }
+        let mut best = 0;
+        for c in 0..nc {
+            if next[c] == usize::MAX {
+                continue;
+            }
+            let d = next[c] as i64 - c as i64;
+            let prev = c as i64 - d;
+            if prev >= 0 && (prev as usize) < nc && next[prev as usize] == c {
+                continue;
+            }
+            let (mut z, mut len) = (c, 0);
+            while next[z] != usize::MAX && next[z] as i64 - z as i64 == d && len <= nc {
+                z = next[z];
+                len += 1;
+            }
+            best = best.max(len);
+        }
+        best
+    }
+
     /// Every river edge has land on both sides and, followed downstream, ends at water.
     pub fn rivers_ok(&self) -> bool {
         rivers_ok(self.w, self.h, &self.land, &self.river_east, &self.river_south)
@@ -4545,6 +4659,9 @@ mod tests {
                 for v in invariants(&wd, &p) {
                     fails.push(format!("size {} seed {}: {}", size, seed, v));
                 }
+                if wd.longest_straight_run() > RIVER_RUN_LIMIT {
+                    fails.push(format!("size {} seed {}: a straight river run of {}", size, seed, wd.longest_straight_run()));
+                }
             }
         }
         assert!(fails.is_empty(), "{}", fails.join("\n"));
@@ -4559,6 +4676,7 @@ mod tests {
                 assert_eq!(wd.homes.len(), n, "size {} n {}", size, n);
                 let bad = invariants(&wd, &p);
                 assert!(bad.is_empty(), "size {} n {} seed {}: {}", size, n, seed, bad.join("; "));
+                assert!(wd.longest_straight_run() <= RIVER_RUN_LIMIT, "size {} n {} seed {}: straight river", size, n, seed);
             }
         }
     }
