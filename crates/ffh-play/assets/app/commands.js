@@ -198,8 +198,10 @@ async function answerConfirm(c, confirm) {
       ]);
       return v ? answerYes(c, confirm) : null;
     }
-    case "raid_city": {
-      // An order onto a city of the raid war's other side (docs/RAIDS.md, 13.14).
+    case "raid_city":
+    case "raid_pillage": {
+      // An order the raid war refuses (docs/RAIDS.md, 13.14): onto a city of its other side, a
+      // Bombard of one, a Pillage of its land.
       const chips = keywordChips(keywordReminders(["KEYWORD_RAID_WAR"]));
       const body = [h("p.raid-city", confirm.text), chips ? h("div.decision-keywords", chips) : null].filter(Boolean);
       const v = await ask("Declare war?", body, [

@@ -28,7 +28,7 @@ fn a_withdrawal_previews_and_confirms_starvation_without_changing_the_game() {
     let move_cmd = |confirmed| Command::Move { units: vec![unit], x, y, append: false, declare_war: None, confirm_end_siege: confirmed };
     let reply = s.execute(&move_cmd(false)).unwrap();
     assert!(matches!(reply, CmdOk::NeedsConfirm(Confirm::EndSiege { .. })));
-    let mission = Command::Mission { units: vec![unit], mission: MissionType::MISSION_MOVE_TO, data1: x, data2: y, flags: 0, append: false, confirm_end_siege: false };
+    let mission = Command::Mission { units: vec![unit], mission: MissionType::MISSION_MOVE_TO, data1: x, data2: y, flags: 0, append: false, declare_war: None, confirm_end_siege: false };
     assert!(matches!(s.execute(&mission).unwrap(), CmdOk::NeedsConfirm(Confirm::EndSiege { .. })));
     assert_eq!(s.g.save(), before, "neither preview nor unanswered confirmation changes state or RNG");
     s.g.cities[city].siege_turns = 2;

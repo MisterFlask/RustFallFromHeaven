@@ -62,7 +62,7 @@ fn a_trained_unit_joins_its_city_garrison_and_takes_orders() {
     let grp = view::units::group(&Viewer::new(&g, H, false), &[u]).unwrap();
     assert!(!arr(&grp, "actions").is_empty(), "{grp}");
     assert!(grp.get("marching").is_none(), "{grp}");
-    run(&mut g, &Command::Mission { units: vec![u], mission: MissionType::MISSION_SKIP, data1: -1, data2: -1, flags: 0, append: false, confirm_end_siege: false }).unwrap();
+    run(&mut g, &Command::Mission { units: vec![u], mission: MissionType::MISSION_SKIP, data1: -1, data2: -1, flags: 0, append: false, declare_war: None, confirm_end_siege: false }).unwrap();
 }
 
 #[test]

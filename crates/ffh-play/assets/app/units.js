@@ -1334,12 +1334,17 @@ function sectionActions(actions, test) {
 
 /** An action's help text (markup): a spell's, a promotion's, a build's or a mission's; first, for
  *  a disabled action of any kind that says why (`why`: a card's missing needs, no valid target, a
- *  refused Raid order, a pillage on fields), the reason. */
+ *  refused Raid order, a pillage on fields), the reason; then, for an order that declares war
+ *  (`war`: a Pillage or a Bombard in a raid war, docs/RAIDS.md 13.14), its line (`help`) as a
+ *  warning. */
 function helpOf(a) {
   const why = !a.enabled && a.why ? `[COLOR_NEGATIVE_TEXT]${a.why}[COLOR_REVERT]` : "";
-  const help = ownHelp(a);
-  return why && help ? `${why}[NEWLINE]${help}` : why || help;
+  const war = declaresWar(a) ? `[COLOR_WARNING_TEXT]${a.help}[COLOR_REVERT]` : "";
+  return [why, war, ownHelp(a)].filter(Boolean).join("[NEWLINE]");
 }
+
+/** Whether order `a` declares war (`war`: the team; `help`: `Declares war on the Bannor.`). */
+const declaresWar = (a) => a.war !== undefined && a.war !== null && !!a.help;
 
 /** An action's own help text (markup), without its reason. */
 function ownHelp(a) {
@@ -1355,7 +1360,7 @@ function ownHelp(a) {
   if (a.kind === "upgrade") return effectsOf("UnitType", a.unit);
   if (a.kind === "army" || a.kind === "trade") return a.help ?? "";
   if (a.kind === "mission" && tname("MissionType", a.mission) === "MISSION_BUILD") return info("BuildType", a.data1)?.help ?? "";
-  if (a.kind === "mission") return a.help ?? info("MissionType", a.mission)?.help ?? "";
+  if (a.kind === "mission") return (declaresWar(a) ? null : a.help) ?? info("MissionType", a.mission)?.help ?? "";
   if (a.kind === "command") return info("CommandType", a.command)?.help ?? "";
   return "";
 }
@@ -1376,8 +1381,9 @@ const listedAction = (a) => LISTED.includes(a.kind) || coarse();
 
 function actionButton(a) {
   const key = hotkeyOf(a);
-  // (A disabled order that says why shows the reason as its tooltip, whatever its kind.)
-  const help = LISTED.includes(a.kind) || (!a.enabled && a.why) ? helpOf(a) : "";
+  // (A disabled order that says why shows the reason as its tooltip, whatever its kind; so does
+  // an order that declares war, its line.)
+  const help = LISTED.includes(a.kind) || (!a.enabled && a.why) || declaresWar(a) ? helpOf(a) : "";
   // A build's turns, and its gold cost when it has one.
   const extra = a.turns !== undefined ? ` (${turns(a.turns)}${a.cost > 0 ? `, ${a.cost} gold` : ""})` : "";
   if (isoSkin()) return isoAction(a, key, extra);

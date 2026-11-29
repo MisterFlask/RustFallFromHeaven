@@ -106,7 +106,7 @@ fn duel_with(dir: &Path, seed: u32, turn: i32, civ: Option<&str>, options: &[Gam
         other => Err(format!("{c:?} -> {other:?}")),
     };
     let settler = s.g.players[h].units.iter().copied().find(|&u| d.units[s.g.units[u].unit_type].found).ok_or("no settler")?;
-    ok(&mut s, Command::Mission { units: vec![settler], mission: MissionType::MISSION_FOUND, data1: -1, data2: -1, flags: 0, append: false, confirm_end_siege: false })?;
+    ok(&mut s, Command::Mission { units: vec![settler], mission: MissionType::MISSION_FOUND, data1: -1, data2: -1, flags: 0, append: false, declare_war: None, confirm_end_siege: false })?;
     while s.g.game_turn() < turn {
         ok(&mut s, Command::EndTurn { force: true, declare_war: false })?;
         advance(&mut s)?;
@@ -461,7 +461,7 @@ pub fn crusade(dir: &Path) -> Result<StagedCrusade, String> {
     advance(&mut s)?;
     let h = s.human;
     let settler = s.g.players[h].units.iter().copied().find(|&u| d.units[s.g.units[u].unit_type].found).ok_or("no settler")?;
-    match s.execute(&Command::Mission { units: vec![settler], mission: MissionType::MISSION_FOUND, data1: -1, data2: -1, flags: 0, append: false, confirm_end_siege: false }) {
+    match s.execute(&Command::Mission { units: vec![settler], mission: MissionType::MISSION_FOUND, data1: -1, data2: -1, flags: 0, append: false, declare_war: None, confirm_end_siege: false }) {
         Ok(CmdOk::Applied { .. }) => {}
         other => return Err(format!("found -> {other:?}")),
     }

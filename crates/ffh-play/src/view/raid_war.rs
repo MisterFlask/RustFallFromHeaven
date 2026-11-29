@@ -118,6 +118,40 @@ pub fn city_attack_text(g: &Game, c: CityId, t: TeamId) -> String {
     format!("Attacking {} declares war on {}. {}", crate::view::city_name(g, c), the(g, t), ffh_core::raid_war::RAID_NO_CITY)
 }
 
+/// The question of a Pillage on the land of team `t`, in a raid war with the human: `Pillaging
+/// here declares war on the Bannor. A raid pillages nothing.`
+pub fn pillage_text(g: &Game, t: TeamId) -> String {
+    format!("Pillaging here declares war on {}. {}", the(g, t), ffh_core::raid_war::RAID_NO_PILLAGE)
+}
+
+/// The question of a Bombard of city `c` of team `t`, in a raid war with the human: `Bombarding
+/// Vallus declares war on the Bannor. A raid attacks no city.`
+pub fn bombard_text(g: &Game, c: CityId, t: TeamId) -> String {
+    format!("Bombarding {} declares war on {}. {}", crate::view::city_name(g, c), the(g, t), ffh_core::raid_war::RAID_NO_CITY)
+}
+
+/// The unit action's line when the order declares war on team `t`: `Declares war on the Bannor.`
+pub fn declares_war_line(g: &Game, t: TeamId) -> String {
+    format!("Declares war on {}.", the(g, t))
+}
+
+/// Whether the raid war alone refuses `mission` (a Pillage or a Bombard) to one of `units` from
+/// `plot`, so that a declaration of war would let it through: `(the team to declare war on, the
+/// bombard's city)`. The units the mission check skips (in boats) are skipped, and a busy
+/// selection asks nothing (it takes no order). Units of hidden nationality ask like any other.
+pub fn mission_asks_war(g: &Game, units: &[UnitId], mission: MissionType, plot: PlotIdx) -> Option<(TeamId, Option<CityId>)> {
+    if !matches!(mission, MissionType::MISSION_PILLAGE | MissionType::MISSION_BOMBARD) || crate::selection::is_busy(g, units) {
+        return None;
+    }
+    units.iter().filter(|&&u| g.units.contains(u) && !(g.unit_in_boats_at(u, plot) && !ffh_core::naval::mission_allowed_in_boats(mission))).find_map(|&u| {
+        if mission == MissionType::MISSION_PILLAGE {
+            g.unit_pillage_asks_war(u, plot).map(|t| (t, None))
+        } else {
+            g.unit_bombard_asks_war(u, plot).map(|c| (g.city_team(c), Some(c)))
+        }
+    })
+}
+
 /// The city on `plot` that `units` of human `h` would attack or enter, owned by a team in a raid
 /// war with `h`'s, if `h` has revealed it: `(its team, the city)`. Units of hidden nationality and
 /// air units are left out (the first fight under no flag; the second never enter).

@@ -3,7 +3,8 @@
 //! and its state line, `Declare war` in a raid war, the trade screen's peace, the end-turn
 //! question when the cap would be crossed (on every path: the command forced or not, as the
 //! button and the keys send it), the question of an order onto a city of the other side and the
-//! war it declares, the refused orders, the messages; on the staged saves (`stage raid-war|
+//! war it declares, Pillage and Bombard offered with the war they declare and their question,
+//! the orders still refused, the messages; on the staged saves (`stage raid-war|
 //! raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet`). Each text exactly as the player
 //! reads it, and none restating the keyword's reminder.
 
@@ -68,7 +69,7 @@ fn restates(g: &ffh_core::game::Game, t: &str) -> bool {
     let reminder = view::keywords::reminder(g.d, k).to_lowercase();
     let lower = t.to_lowercase();
     let sentences = reminder.split(". ").map(|s| s.trim_end_matches('.').to_string()).filter(|s| s.len() > 20);
-    let fragments = ["a limited war", "is attacked or entered", "nothing on its land is pillaged", "more makes it a war", "no war weariness", "with a truce of"].map(String::from);
+    let fragments = ["a limited war", "a city of the other side", "or pillaging its land", "more makes it a war", "no war weariness", "with a truce of"].map(String::from);
     sentences.chain(fragments).any(|f| lower.contains(&f))
 }
 
@@ -217,7 +218,7 @@ fn an_order_onto_a_city_of_the_raid_war_asks_then_declares_war_and_goes_on() {
         other => panic!("{cmd:?} -> {other:?}"),
     };
     asks(&mut s, Command::Move { units: units.clone(), x: cx, y: cy, append: false, declare_war: None, confirm_end_siege: false });
-    asks(&mut s, Command::Mission { units: units.clone(), mission: MissionType::MISSION_MOVE_TO, data1: cx, data2: cy, flags: 0, append: false, confirm_end_siege: false });
+    asks(&mut s, Command::Mission { units: units.clone(), mission: MissionType::MISSION_MOVE_TO, data1: cx, data2: cy, flags: 0, append: false, declare_war: None, confirm_end_siege: false });
     asks(&mut s, Command::Engage { by: EngageBy::Army(armies[1]), to: (cx, cy), squad: None, declare_war: None });
     // No: nothing.
     match s.execute(&Command::Move { units: units.clone(), x: cx, y: cy, append: false, declare_war: Some(false), confirm_end_siege: false }) {
@@ -252,19 +253,176 @@ fn a_move_onto_the_city_declares_war_and_the_units_go() {
     assert!(after.iter().zip(&before).any(|(a, b)| *a != Some(*b)) || !s.g.units.contains(guard) || s.g.units[guard].damage > 0, "nothing happened");
 }
 
+/// The `mission` command of `m` (no data) for `units`, answering the raid war's question with
+/// `declare_war`.
+fn mission(units: &[UnitId], m: MissionType, declare_war: Option<bool>) -> Command {
+    Command::Mission { units: units.to_vec(), mission: m, data1: -1, data2: -1, flags: 0, append: false, declare_war, confirm_end_siege: false }
+}
+
+/// The group action of mission `m` for `units`.
+fn mission_action(s: &Session, units: &[UnitId], m: MissionType) -> Option<Json> {
+    let j = view::units::group(&Viewer::new(&s.g, s.human, false), units).unwrap();
+    j.get("actions").and_then(Json::as_arr).unwrap().iter().find(|a| a.get("mission") == Some(&Json::idx(m))).cloned()
+}
+
+/// The stage's plot of army `i`.
+fn army_plot(s: &Session, st: &Json, i: usize) -> PlotIdx {
+    let at = st.get("at").and_then(Json::as_arr).unwrap()[i].as_arr().unwrap().clone();
+    s.g.map.plot_xy(at[0].as_i64().unwrap() as i32, at[1].as_i64().unwrap() as i32).unwrap()
+}
+
 #[test]
-fn pillage_and_bombard_are_shown_refused_with_the_raid_reason() {
+fn pillage_and_bombard_are_offered_saying_they_declare_war() {
     let (s, st) = staged("raid-war-on");
+    let (_, them, _) = teams(&s, &st);
     let units: Vec<UnitId> = army_units(&st, 0);
-    let j = view::units::group(&Viewer::new(&s.g, s.human, false), &units).unwrap();
-    let actions = j.get("actions").and_then(Json::as_arr).unwrap();
-    let mission = |m: MissionType| actions.iter().find(|a| a.get("mission") == Some(&Json::idx(m))).cloned();
-    let pillage = mission(MissionType::MISSION_PILLAGE).unwrap_or_else(|| panic!("the pillage action: {actions:?}"));
+    let line = format!("Declares war on {}.", the(&s, them));
+    assert!(!restates(&s.g, &line));
+    for m in [MissionType::MISSION_PILLAGE, MissionType::MISSION_BOMBARD] {
+        let a = mission_action(&s, &units, m).unwrap_or_else(|| panic!("the {m:?} action"));
+        assert_eq!(a.get("enabled").and_then(Json::as_bool), Some(true), "{a}");
+        assert_eq!(text(&a, "help"), line);
+        assert_eq!(a.get("war"), Some(&Json::from(them)));
+        assert_eq!(a.get("why"), None, "{a}");
+    }
+    // On fields without a road (the second army, on a cottage): the fields' reason, as in a war.
+    let pillage = mission_action(&s, &army_units(&st, 1), MissionType::MISSION_PILLAGE).expect("the pillage action on fields");
     assert_eq!(pillage.get("enabled").and_then(Json::as_bool), Some(false));
-    assert_eq!(text(&pillage, "why"), "A raid pillages nothing.");
-    let bombard = mission(MissionType::MISSION_BOMBARD).expect("the bombard action");
-    assert_eq!(bombard.get("enabled").and_then(Json::as_bool), Some(false));
-    assert_eq!(text(&bombard, "why"), "A raid attacks no city.");
+    assert_eq!(text(&pillage, "why"), "Fields are raided, not pillaged.");
+}
+
+#[test]
+fn a_pillage_asks_then_declares_war_and_pillages() {
+    let (mut s, st) = staged("raid-war-on");
+    let (us, them, _) = teams(&s, &st);
+    let units: Vec<UnitId> = army_units(&st, 0);
+    let plot = army_plot(&s, &st, 0);
+    assert!(s.g.map.plots[plot].route_type.is_some(), "the stage's road");
+    let want = format!("Pillaging here declares war on {}. A raid pillages nothing.", the(&s, them));
+    assert!(!restates(&s.g, &want));
+    match s.execute(&mission(&units, MissionType::MISSION_PILLAGE, None)) {
+        Ok(CmdOk::NeedsConfirm(Confirm::RaidPillage { team, text: t })) => {
+            assert_eq!(team, them);
+            assert_eq!(t, want);
+            let j = Confirm::RaidPillage { team, text: t }.to_json();
+            assert_eq!(text(&j, "kind"), "raid_pillage");
+        }
+        other => panic!("pillage -> {other:?}"),
+    }
+    // The protocol form of the answer.
+    let ids = units.iter().map(|u| u.0.to_string()).collect::<Vec<_>>().join(",");
+    let j = Json::parse(&format!(r#"{{"c":"mission","units":[{ids}],"mission":"MISSION_PILLAGE","declare_war":true}}"#)).unwrap();
+    assert_eq!(Command::from_json(s.g.d, &j), Ok(mission(&units, MissionType::MISSION_PILLAGE, Some(true))));
+    // No: nothing.
+    match s.execute(&mission(&units, MissionType::MISSION_PILLAGE, Some(false))) {
+        Ok(CmdOk::Applied { .. }) => {}
+        other => panic!("{other:?}"),
+    }
+    assert!(s.g.team_in_raid_war(us, them));
+    assert!(s.g.map.plots[plot].route_type.is_some());
+    // Yes: a war, and the road is pillaged (the mine is fields).
+    match s.execute(&mission(&units, MissionType::MISSION_PILLAGE, Some(true))) {
+        Ok(CmdOk::Applied { .. }) => {}
+        other => panic!("{other:?}"),
+    }
+    assert!(s.g.team_at_full_war(us, them));
+    assert_eq!(s.g.map.plots[plot].route_type, None);
+}
+
+#[test]
+fn no_question_where_the_raid_war_is_not_all_that_refuses() {
+    let (mut s, st) = staged("raid-war-on");
+    let (us, them, _) = teams(&s, &st);
+    // Fields without a road: the ordinary refusal, no question, no war.
+    match s.execute(&mission(&army_units(&st, 1), MissionType::MISSION_PILLAGE, Some(true))) {
+        Err(CmdErr::Cannot(why)) => assert_eq!(why, "Fields are raided, not pillaged."),
+        other => panic!("{other:?}"),
+    }
+    assert!(s.g.team_in_raid_war(us, them));
+    // No moves left: no question either.
+    let units: Vec<UnitId> = army_units(&st, 0);
+    for &u in &units {
+        let full = s.g.unit_max_moves(u);
+        s.g.units[u].moves = full;
+    }
+    for m in [MissionType::MISSION_PILLAGE, MissionType::MISSION_BOMBARD] {
+        match s.execute(&mission(&units, m, Some(true))) {
+            Err(CmdErr::Cannot(_)) => {}
+            other => panic!("{m:?} -> {other:?}"),
+        }
+        assert!(s.g.team_in_raid_war(us, them), "{m:?}");
+    }
+}
+
+#[test]
+fn a_refused_declaration_is_the_refusal() {
+    let (mut s, st) = staged("raid-war-on");
+    let (us, them, _) = teams(&s, &st);
+    s.g.teams[us].force_peace[them] = true;
+    let r = s.g.team_declare_war_refusal(us, them).expect("refused");
+    let why = view::reasons::war_refusal_text(&s.g, us, them, r);
+    let units: Vec<UnitId> = army_units(&st, 0);
+    for m in [MissionType::MISSION_PILLAGE, MissionType::MISSION_BOMBARD] {
+        let a = mission_action(&s, &units, m).unwrap_or_else(|| panic!("the {m:?} action"));
+        assert_eq!(a.get("enabled").and_then(Json::as_bool), Some(false));
+        assert_eq!(text(&a, "why"), why);
+        for answer in [None, Some(true)] {
+            match s.execute(&mission(&units, m, answer)) {
+                Err(CmdErr::Cannot(w)) => assert_eq!(w, why),
+                other => panic!("{m:?} -> {other:?}"),
+            }
+        }
+        assert!(s.g.team_in_raid_war(us, them));
+    }
+}
+
+#[test]
+fn a_bombard_asks_then_declares_war_and_bombards() {
+    let (mut s, st) = staged("raid-war-on");
+    let (us, them, _) = teams(&s, &st);
+    let city: CityId = st.req("city").unwrap();
+    let units: Vec<UnitId> = army_units(&st, 0);
+    let cat = units[2];
+    let want = format!("Bombarding {} declares war on {}. A raid attacks no city.", view::city_name(&s.g, city), the(&s, them));
+    assert!(!restates(&s.g, &want));
+    match s.execute(&mission(&units, MissionType::MISSION_BOMBARD, None)) {
+        Ok(CmdOk::NeedsConfirm(Confirm::RaidCity { team, city: c, text: t })) => {
+            assert_eq!((team, c), (them, city));
+            assert_eq!(t, want);
+        }
+        other => panic!("bombard -> {other:?}"),
+    }
+    match s.execute(&mission(&units, MissionType::MISSION_BOMBARD, Some(false))) {
+        Ok(CmdOk::Applied { .. }) => {}
+        other => panic!("{other:?}"),
+    }
+    assert!(s.g.team_in_raid_war(us, them));
+    assert_eq!(s.g.units[cat].attacks_made, 0);
+    match s.execute(&mission(&units, MissionType::MISSION_BOMBARD, Some(true))) {
+        Ok(CmdOk::Applied { .. }) => {}
+        other => panic!("{other:?}"),
+    }
+    assert!(s.g.team_at_full_war(us, them));
+    assert!(s.g.units[cat].made_attack && s.g.units[cat].attacks_made == 1, "the catapult bombarded");
+}
+
+#[test]
+fn a_go_to_with_the_answer_is_the_move() {
+    let (mut s, st) = staged("raid-war-on");
+    let (us, them, _) = teams(&s, &st);
+    let (cx, cy): (i32, i32) = (st.req("cx").unwrap(), st.req("cy").unwrap());
+    let units: Vec<UnitId> = army_units(&st, 1);
+    let go = |declare_war| Command::Mission { units: units.clone(), mission: MissionType::MISSION_MOVE_TO, data1: cx, data2: cy, flags: 0, append: false, declare_war, confirm_end_siege: false };
+    match s.execute(&go(Some(false))) {
+        Ok(CmdOk::Applied { .. }) => {}
+        other => panic!("{other:?}"),
+    }
+    assert!(s.g.team_in_raid_war(us, them));
+    match s.execute(&go(Some(true))) {
+        Ok(CmdOk::Applied { .. }) => {}
+        other => panic!("{other:?}"),
+    }
+    assert!(s.g.team_at_full_war(us, them));
 }
 
 #[test]
