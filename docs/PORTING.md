@@ -37,7 +37,7 @@ re-read against the original in the audit wave (see "Audit and stress testing" b
 | CvPlayerAI::AI_foundValue (+ bonus values) | found_value.rs | ported + audited (rules need it: start plots, barbarian cities); `AI_baseBonusVal` cached and reset as in C++ |
 | CvCityAI::AI_assignWorkingPlots | governor.rs | new code: C++ rules-visible steps kept, choice by the governor |
 | CvFractal | mapgen/fractal.rs | done (bit-exact, parity-tested) |
-| Map scripts (BTS Fractal.py, FFH2 Erebus/Creation) | mapscript.rs, mapscript/erebus.rs | Fractal, native Erebus and Erebus Terra (Old World starts, smaller resource-rich New World); geography and coverage in MAPGEN.md |
+| Map scripts (BTS Fractal.py, FFH2 Erebus/Creation; Marches, new) | mapscript.rs, mapscript/erebus.rs, mapscript/marches.rs, mapscript/marches/layout.rs | Fractal, native Erebus and Erebus Terra (Old World starts, smaller resource-rich New World), and Marches (this game's own: homelands, marches, wilds, far shores planned in the rules' units); geography and coverage in MAPGEN.md |
 
 ## Python (ffh-core/src/ffh)
 
@@ -91,6 +91,18 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **A map type of this game's own: Marches** (docs/MAPGEN.md, "Marches";
+  `crates/ffh-core/src/mapscript/marches.rs`, `marches/layout.rs`). Offered next to Fractal, Erebus
+  and Erebus Terra (`setup.map_script: "Marches"`; Fractal stays the default). The map is planned
+  in the rules' units before it is drawn: a homeland per civilization, marches between neighbours
+  (hot or wide by `SUPPLY_LINE_BUDGET / SUPPLY_COST_LAND`), wilds, planned seas, far shores at the
+  ship-range tiers, ridges with passes, rivers through the passes. The civilizations have home data
+  of this game's own: `home_biome` and `home_coast` in `civilizations.jsonc` (a civilization with
+  one starts in that terrain, or on the coast). On this map type the starts are chosen and evened by
+  found value (`player_ai_found_value`) around the planned capitals; until that code lands, each
+  civilization starts on its planned capital, and the engine's start normalizers that would undo
+  the plan (move starts, add rivers or lakes, remove peaks or bad terrain) are skipped. Other map
+  types are unchanged.
 - **Technology is in no deal** (the owner's decision, 2026-11-28; docs/EMPIRE.md section 10: tech
   trading "pushes toward everyone being able to do the same kinds of stuff"). `TRADE_TECHNOLOGIES`
   is never a trade item: no player, human or AI, vassal or master, offers, asks for, gives or

@@ -1306,7 +1306,9 @@ All run with `cargo test --release -p ffh-play`. None needs node or the network.
     * **Resolution:** `ffh-play`, because it hosts both the browser and the agent transports.
 
 
-Map selection: the new-game World settings include **Map type: Fractal / Erebus / Erebus Terra**. Fractal stays
-selected by default. Erebus is the original FFH2 valley-based map family, adapted natively;
+Map selection: the new-game World settings include **Map type: Fractal / Erebus / Erebus Terra / Marches**.
+Fractal stays selected by default. Erebus is the original FFH2 valley-based map family, adapted natively;
 its regions, rivers, climate and differences from the Python script are documented in
-[MAPGEN.md](MAPGEN.md). The session setup member is `map_script`, recorded in the journal and save.
+[MAPGEN.md](MAPGEN.md). Marches is this game's own map type (MAPGEN.md, "Marches"): a homeland per
+civilization, marches between neighbours, wilds and far shores, planned in the rules' units. The
+selector's tooltip shows each type's help. The session setup member is `map_script`, recorded in the journal and save.

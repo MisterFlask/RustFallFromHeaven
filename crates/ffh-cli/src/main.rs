@@ -30,7 +30,7 @@
 //! --climate CLIMATE_X --sea-level SEALEVEL_X (or --sea) --max-turns N --no-victory VICTORY_X (repeatable)
 //! --leader LEADER_X (the first slot's leader; alone, it forces its civilization): the rest of
 //! a custom game, so that a game `ffh-play` builds for an observer plays here too
-//! --map NAME (the map type: Fractal, the default, Erebus, ErebusTerra, ...; `save`/`resume` keep it)
+//! --map NAME (the map type: Fractal, the default, Erebus, ErebusTerra, Marches; `save`/`resume` keep it)
 //! --crusade-call T1,T2,.. (a council crusade against the leading civ at these turns, every
 //! other civ called; docs/CRUSADE.md)  --free-rider P (player P always pledges the minimum)
 
@@ -79,7 +79,7 @@ fn parse_run_config_at(args: &[String]) -> (run::RunConfig, Vec<i32>) {
             "--map" => {
                 let name = val(i);
                 if ffh_core::mapscript::map_script_named(&name).is_none() {
-                    eprintln!("ffh: unknown map type {name} (--map: Fractal, Erebus, ErebusTerra, ...)");
+                    eprintln!("ffh: unknown map type {name} (--map: {})", ffh_core::mapscript::MAP_SCRIPT_NAMES.join(", "));
                     usage();
                 }
                 cfg.map = Some(name);

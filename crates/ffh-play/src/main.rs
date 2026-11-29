@@ -64,10 +64,11 @@
 //!                                      the art (art/) and the game data pack (web/data.pak, from
 //!                                      DIR or the default data directory)
 //!   GAME: [--saves DIR | --no-saves] [--autosaves N] [--setup JSON] [--seed N] [--opponents N]
-//!         [--world W] [--civ C] [--leader L] [--handicap H] [--speed S] [--new] [--no-game]
+//!         [--world W] [--map NAME] [--civ C] [--leader L] [--handicap H] [--speed S] [--new] [--no-game]
 //!         [--load SAVE] [--take-over SAVE --player P] [--panic-at T]
 //!                                      saves: a directory per game in DIR (default ./saves);
-//!                                      the new-game flags set members of --setup; --panic-at T
+//!                                      the new-game flags set members of --setup (--map NAME:
+//!                                      `map_script`, Fractal, Erebus, ErebusTerra or Marches); --panic-at T
 //!                                      panics at turn T (a self-test of the crash report)
 
 use ffh_play::jobj;
@@ -94,8 +95,8 @@ fn usage() -> ! {
          \x20      | serve [GAME] [--port N] [--bind ADDR] [--assets DIR] | stage capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|waypoints|governors|governors-mixed|engagement|supply|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|rituals-hurry|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ritual-notarget:CIVILIZATION_X|ice|heroes|raid-order|raid-overrun|raid-contested|trade-ready|trade-routes|trade-closed|trade-raid|vassals|held-city|held-city-give|held-city-noleader|held-city-held|held-city-peace DIR\n\
          \x20      | bench [--quick] [--seed N] [--turns T] [--runs R] [--world W] [--opponents N] [--ffh PATH] [--json]\n\
          \x20      | export-site OUT [--data DIR]\n\
-         \x20  GAME: [--saves DIR | --no-saves] [--autosaves N] [--setup JSON] [--seed N] [--opponents N] [--world W] [--civ C]\n\
-         \x20        [--leader L] [--handicap H] [--speed S] [--new] [--no-game] [--load SAVE] [--take-over SAVE --player P]\n\
+         \x20  GAME: [--saves DIR | --no-saves] [--autosaves N] [--setup JSON] [--seed N] [--opponents N] [--world W] [--map NAME]\n\
+         \x20        [--civ C] [--leader L] [--handicap H] [--speed S] [--new] [--no-game] [--load SAVE] [--take-over SAVE --player P]\n\
          \x20        [--panic-at T]   (see the source header)"
     );
     std::process::exit(2)
@@ -551,6 +552,14 @@ impl GameArgs {
             "--world" | "--civ" | "--leader" | "--handicap" | "--speed" => {
                 let v = flag_value(args, i).to_string();
                 self.setup.set(&flag[2..], v);
+                self.new = true;
+            }
+            "--map" => {
+                let v = flag_value(args, i).to_string();
+                if ffh_core::mapscript::map_script_named(&v).is_none() {
+                    fail(format!("--map: expected {}", ffh_play::setup::map_script_choices()));
+                }
+                self.setup.set("map_script", v);
                 self.new = true;
             }
             "--new" => self.new = true,

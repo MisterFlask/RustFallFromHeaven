@@ -33,8 +33,8 @@ what the leader and the civilization bring: alignment, hero, world spell, each t
 starting techs, unique and blocked units and buildings, special abilities (the dialog takes the
 window's height: the list of civilizations is as tall as the column beside it, whose description
 keeps at least 8 lines and scrolls beyond; Start stays in view); then the world
-(opponents, world size, speed, difficulty, climate, sea level, seed, the game's name), game
-options, victory conditions and a closed "Debug" fold (Start at war, below), each choice's
+(opponents, map type: Fractal, Erebus, Erebus Terra or Marches, world size, speed, difficulty,
+climate, sea level, seed, the game's name), game options, victory conditions and a closed "Debug" fold (Start at war, below), each choice's
 description as its tooltip, and "Vanilla experience"
 (leaders speak only FFH2's own lines; unticked, each civilization also has its own lines for
 every other civilization, `data/text/barks.md`). The load screen has a
