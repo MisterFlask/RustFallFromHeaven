@@ -153,7 +153,10 @@ and **whys** (`whys.<kind>.<rule> = count`) record which rule made it.
 - `engagement` (the attacker's: `vs`, the report `id`, `res` (`taken`, `cleared`, `repulsed`,
   `held`), `loser` (`att`, `def`, `none`), `by` (the rule that found it: `Wiped`, `Deaths`, `Damage`, `Even`), `att` / `def` committed, `att_lost` / `def_lost`, `rounds`, `city`, `taken` (the
   launcher moved in), `x`, `y`);
-- `war`, `peace` and `war_plan` (wars of conquest; the `wars` list of the summary holds them only);
+- `war`, `peace` and `war_plan` (wars of conquest; the `wars` list of the summary holds them only;
+  `war` carries `standing`, the declaring team's: `unprovoked`, `justified` (it held a casus
+  belli), `defending` (a team drawn in on the target's side) or `none` (a war nobody chose, a
+  barbarian war; crates/ffh-core/src/casus_belli.rs));
 - `raid_war` (a raid war declared: `team` the raider, `vs`, `players`, `vs_players`) and
   `raid_war_end` (`team` the raider, `vs`, `started`, `cause` as in `raid_war_end` above);
 - `deal`;

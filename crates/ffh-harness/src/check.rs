@@ -45,6 +45,25 @@ pub fn check(g: &Game) {
             }
         }
     }
+    // Casus belli (ffh_core::casus_belli): a standing only in a war of conquest, a `Defending`
+    // facing a declarer's standing (or another `Defending`), and no casus belli held in a war of
+    // conquest.
+    for t in g.team_ids() {
+        for o in g.team_ids() {
+            use ffh_core::casus_belli::WarStanding;
+            let (a, b) = (g.teams[t].war_standing[o], g.teams[o].war_standing[t]);
+            let full = g.team_war_kind(t, o) == ffh_core::raid_war::WarKind::War;
+            if a != WarStanding::None && !full {
+                fail(format!("team {} has standing {a:?} with team {} without a war of conquest", t.0, o.0));
+            }
+            if a == WarStanding::Defending && b == WarStanding::None {
+                fail(format!("team {} is defending against team {}, which has no standing", t.0, o.0));
+            }
+            if full && g.teams[t].casus_belli[o].is_some() {
+                fail(format!("team {} holds a casus belli against team {} in a war of conquest", t.0, o.0));
+            }
+        }
+    }
     for v in g.team_ids() {
         if !g.team_is_alive(v) {
             continue;
