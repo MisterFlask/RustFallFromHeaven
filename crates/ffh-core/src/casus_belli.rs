@@ -8,7 +8,10 @@
 //!   One cause now: `Raided`, held by each team of the side a raid war was declared on against
 //!   each team of the declaring side. It holds while the raid war lasts, and
 //!   `CASUS_BELLI_RAID_TURNS` turns after it ends without becoming a war (default). A war of
-//!   conquest starting between the two uses it up (both sides' are cleared).
+//!   conquest starting between the two uses it up (both sides' are cleared). A raid war declared
+//!   by a team that holds a casus belli against its target is a reprisal (default): the
+//!   declaring side holds that casus belli while the raid war lasts (and the same turns after),
+//!   and the target's side gains none and keeps what it holds.
 //! - A war of conquest's **standing** (`Team::war_standing`) is set when it starts, for every pair
 //!   the declaration puts at war: the declarer's side takes `Unprovoked`, or `Justified(cause)`
 //!   when the declarer held a casus belli against its target; the target's side takes
@@ -92,6 +95,12 @@ pub(crate) struct WarCtx {
     pub ours_cb: Option<CasusBelli>,
     /// The casus belli the other side holds.
     pub theirs_cb: Option<CasusBelli>,
+    /// Whether a raid war leaves what the first argument's side holds as it is (`ours_cb` unused).
+    pub keep_ours_cb: bool,
+    /// Whether a raid war leaves what the other side holds as it is (`theirs_cb` unused): a
+    /// reprisal, a raid war declared with a casus belli, gives its target's side none and takes
+    /// nothing from it (default).
+    pub keep_theirs_cb: bool,
     /// Whether this declaration brings in the target's defensive-pact partners: only the root
     /// declaration (its target's partners, no one else's), and only when the root declarer held no
     /// live casus belli against its target (the owner, 2026-11-29: "Defensive pacts only trigger
@@ -106,11 +115,21 @@ pub(crate) struct WarCtx {
 
 impl WarCtx {
     /// A war nobody chose: no standing, no casus belli.
-    pub const UNATTRIBUTED: WarCtx = WarCtx { ours: WarStanding::None, theirs: WarStanding::None, ours_cb: None, theirs_cb: None, pacts: true, cancel_own: false };
+    pub const UNATTRIBUTED: WarCtx =
+        WarCtx { ours: WarStanding::None, theirs: WarStanding::None, ours_cb: None, theirs_cb: None, keep_ours_cb: false, keep_theirs_cb: false, pacts: true, cancel_own: false };
 
     /// The other side's view (the cascade's pact partners declaring on the declarer).
     pub fn flipped(self) -> WarCtx {
-        WarCtx { ours: self.theirs, theirs: self.ours, ours_cb: self.theirs_cb, theirs_cb: self.ours_cb, pacts: self.pacts, cancel_own: self.cancel_own }
+        WarCtx {
+            ours: self.theirs,
+            theirs: self.ours,
+            ours_cb: self.theirs_cb,
+            theirs_cb: self.ours_cb,
+            keep_ours_cb: self.keep_theirs_cb,
+            keep_theirs_cb: self.keep_ours_cb,
+            pacts: self.pacts,
+            cancel_own: self.cancel_own,
+        }
     }
 
     /// The context of a declaration of the cascade: the root's sides, no pact partner brought in,
@@ -168,17 +187,16 @@ impl Game {
             return WarCtx::UNATTRIBUTED;
         }
         let pacts = self.team_pacts_answer(t, other);
-        match kind {
-            WarKind::Raid => WarCtx {
-                ours: WarStanding::None,
-                theirs: WarStanding::None,
-                // (default: the declarer's side holds none; one it held is dropped)
-                ours_cb: None,
-                theirs_cb: Some(CasusBelli { cause: CasusBelliCause::Raided, until: None }),
-                pacts,
-                cancel_own: pacts,
-            },
-            _ => WarCtx { ours: self.team_declare_war_standing(t, other), theirs: WarStanding::Defending, ours_cb: None, theirs_cb: None, pacts, cancel_own: pacts },
+        let none = WarCtx { pacts, cancel_own: pacts, ..WarCtx::UNATTRIBUTED };
+        match (kind, self.team_casus_belli(t, other)) {
+            // A reprisal (default): a raid war declared with a casus belli. The declarer's side
+            // holds it while the raid war lasts (its cause kept); the target's side gains none and
+            // keeps what it holds.
+            (WarKind::Raid, Some(cb)) => WarCtx { ours_cb: Some(CasusBelli { cause: cb.cause, until: None }), keep_theirs_cb: true, ..none },
+            // Without one: the target's side holds `Raided`; the declarer's side holds none (one
+            // it held is dropped, default).
+            (WarKind::Raid, None) => WarCtx { theirs_cb: Some(CasusBelli { cause: CasusBelliCause::Raided, until: None }), ..none },
+            _ => WarCtx { ours: self.team_declare_war_standing(t, other), theirs: WarStanding::Defending, ..none },
         }
     }
 
@@ -188,7 +206,15 @@ impl Game {
     pub(crate) fn war_ctx_joined(&self, principal: TeamId, enemy: TeamId) -> WarCtx {
         let (p, e) = (&self.teams[principal], &self.teams[enemy]);
         // (a joined war brings in no pact partner and cancels no pact, default)
-        WarCtx { ours: p.war_standing[enemy], theirs: e.war_standing[principal], ours_cb: p.casus_belli[enemy], theirs_cb: e.casus_belli[principal], pacts: false, cancel_own: false }
+        WarCtx {
+            ours: p.war_standing[enemy],
+            theirs: e.war_standing[principal],
+            ours_cb: p.casus_belli[enemy],
+            theirs_cb: e.casus_belli[principal],
+            pacts: false,
+            cancel_own: false,
+            ..WarCtx::UNATTRIBUTED
+        }
     }
 
     /// Whether a declaration by team `t` on `other` brings in `other`'s defensive-pact partners
@@ -241,8 +267,12 @@ impl Game {
     pub(crate) fn team_set_raid_war_casus_belli(&mut self, t: TeamId, other: TeamId, ctx: WarCtx) {
         let unattributed = self.team_is_barbarian(t) || self.team_is_barbarian(other);
         let (a, b) = if unattributed { (None, None) } else { (ctx.ours_cb, ctx.theirs_cb) };
-        self.teams[t].casus_belli[other] = a;
-        self.teams[other].casus_belli[t] = b;
+        if unattributed || !ctx.keep_ours_cb {
+            self.teams[t].casus_belli[other] = a;
+        }
+        if unattributed || !ctx.keep_theirs_cb {
+            self.teams[other].casus_belli[t] = b;
+        }
         self.teams[t].war_standing[other] = WarStanding::None;
         self.teams[other].war_standing[t] = WarStanding::None;
     }

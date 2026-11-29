@@ -512,3 +512,62 @@ fn a_pact_between_the_two_does_not_survive_their_war() {
         assert!(!w.g.teams[w.t[0]].defensive_pact[w.t[1]] && !w.g.teams[w.t[1]].defensive_pact[w.t[0]], "with a casus belli {with_cb}");
     }
 }
+
+/// T = 1 raids D = 0; the raid war ends quietly; after the truce, within the 20 turns, D declares
+/// a raid on T: a reprisal. T's pact partner is team 2 (signed after T's raid).
+fn reprisal() -> World {
+    let mut w = world();
+    w.raid(1, 0);
+    for _ in 0..w.g.d.defines.raid_war_quiet_turns {
+        w.g.team_raid_war_quiet_step(w.t[1]);
+    }
+    assert_eq!(w.kind(0, 1), WarKind::Peace);
+    let end = w.g.game_turn();
+    pact_deal(&mut w, 1, 2);
+    w.g.set_game_turn(end + w.g.d.defines.raid_war_truce_turns + 1);
+    assert!(w.cb(0, 1).is_some());
+    w.raid(0, 1);
+    w
+}
+
+#[test]
+fn a_raid_declared_with_a_casus_belli_is_a_reprisal() {
+    let w = reprisal();
+    assert_eq!(w.kind(0, 1), WarKind::Raid);
+    assert_eq!(w.cb(0, 1), Some(CasusBelli { cause: CasusBelliCause::Raided, until: None }), "D still holds it");
+    assert_eq!(w.cb(1, 0), None, "T gains none");
+    assert_eq!(w.kind(2, 0), WarKind::Peace, "no pact partner of T joined");
+    assert!(has_pact(&w, 1, 2));
+
+    // T declares war: unprovoked, D defending.
+    let mut a = reprisal();
+    a.war(1, 0);
+    assert_eq!((a.standing(1, 0), a.standing(0, 1)), (WarStanding::Unprovoked, WarStanding::Defending));
+    // D declares war: justified.
+    let mut b = reprisal();
+    b.war(0, 1);
+    assert_eq!((b.standing(0, 1), b.standing(1, 0)), (RAIDED, WarStanding::Defending));
+
+    // The reprisal's own quiet end: D's holds 20 more turns.
+    let mut c = reprisal();
+    for _ in 0..c.g.d.defines.raid_war_quiet_turns {
+        c.g.team_raid_war_quiet_step(c.t[0]);
+    }
+    assert_eq!(c.kind(0, 1), WarKind::Peace);
+    let end = c.g.game_turn();
+    assert_eq!(c.cb(0, 1), Some(CasusBelli { cause: CasusBelliCause::Raided, until: Some(end + 20) }));
+    assert_eq!(c.cb(1, 0), None);
+}
+
+#[test]
+fn a_reprisal_leaves_what_the_target_holds() {
+    let mut w = world();
+    let (t0, t1) = (w.t[0], w.t[1]);
+    // Each holds one against the other (by hand); team 0 raids.
+    let held = Some(CasusBelli { cause: CasusBelliCause::Raided, until: Some(w.g.game_turn() + 5) });
+    w.g.teams[t0].casus_belli[t1] = held;
+    w.g.teams[t1].casus_belli[t0] = held;
+    w.raid(0, 1);
+    assert_eq!(w.g.teams[t1].casus_belli[t0], held, "left as it is");
+    assert_eq!(w.cb(0, 1), Some(CasusBelli { cause: CasusBelliCause::Raided, until: None }));
+}
