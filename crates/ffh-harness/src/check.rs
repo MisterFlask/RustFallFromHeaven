@@ -397,6 +397,36 @@ pub fn check(g: &Game) {
             }
         }
     }
+
+    // Held cities (docs/VASSALS.md, section 5): a previous owner that is a civilization, in
+    // disorder, and an owner that is not a vassal after its turn step. The check runs between
+    // turns: an owner that became a vassal in the round just played (its vassal deal is of the
+    // last turn) may have done so after its own step, and is passed over.
+    for (c, city) in g.cities.iter() {
+        if !city.held {
+            continue;
+        }
+        let name = &city.name;
+        match city.previous_owner {
+            Some(o) if !g.player_is_barbarian(o) && g.player_get_civilization_type(o).is_some() => {}
+            other => fail(format!("held city {} ({name}) has previous owner {other:?}, not a civilization", c.0)),
+        }
+        if !g.city_is_disorder(c) {
+            fail(format!("held city {} ({name}) is not in disorder", c.0));
+        }
+        let team = g.players[city.owner].team;
+        if g.team_is_a_vassal(team) {
+            let recent = g.deals.ids().into_iter().any(|dl| {
+                let deal = &g.deals[dl];
+                g.deal_is_vassal_deal(dl)
+                    && (g.players[deal.first_player].team == team || g.players[deal.second_player].team == team)
+                    && deal.initial_game_turn >= g.game_turn() - 1
+            });
+            if !recent {
+                fail(format!("held city {} ({name}) of player {} is held by a vassal after its turn step", c.0, city.owner.0));
+            }
+        }
+    }
 }
 
 /// A waypoint of player `p`'s (`what`: whose, for the message): an army or fleet names an

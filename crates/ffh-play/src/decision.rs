@@ -16,7 +16,7 @@ use ffh_data::*;
 
 use crate::json::Json;
 use crate::names;
-use ffh_core::controller::ConqueredCityChoice;
+use ffh_core::controller::{ConqueredCityChoice, ConqueredCityQuestion, HoldOffer, KeepLosses};
 
 /// What a blocking decision is about.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -217,37 +217,91 @@ fn city_context(g: &Game, c: CityId, other: Option<PlayerId>) -> DecisionContext
     DecisionContext { plot: Some((city.x, city.y)), city: Some(c), unit: None, other_player: other }
 }
 
-/// BUTTONPOPUP_RAZECITY (`launchRazeCityPopup`): keep (button 0), raze (button 1, when
-/// `canRaze`), return the city to its liberation player (button 2, when offered). The options
-/// are the buttons offered, in that order ([`keep_city_choice`] maps an answer back).
-pub fn keep_city(g: &Game, p: PlayerId, c: CityId, can_raze: bool, gift_to: Option<PlayerId>, advisor: ConqueredCityChoice) -> Decision {
+/// The conqueror's question (docs/VASSALS.md, section 5; BUTTONPOPUP_RAZECITY,
+/// `launchRazeCityPopup`), asked about city `c` as it stands, before the conquest's losses: keep
+/// (option 0), raze (when offered), return the city to its liberation player (when offered),
+/// hold it for a vassal (when shown: greyed with its reason when refused), and give it to each
+/// vassal of `q.give_to`. The options are those offered, in that order ([`keep_city_choice`]
+/// maps an answer back).
+pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, advisor: ConqueredCityChoice) -> Decision {
+    let d = g.d;
     let city = &g.cities[c];
-    let mut options = vec![DecisionOption::new("keep", "Keep")];
-    if can_raze {
+    let mut keep = DecisionOption::new("keep", "Keep");
+    keep.help = keep_losses_text(g, &q.keep_losses);
+    let mut options = vec![keep];
+    if q.can_raze {
         let mut o = DecisionOption::new("raze", "Raze");
         o.tip = "The city is destroyed.".into();
         options.push(o);
     }
-    if let Some(to) = gift_to {
+    if let Some(to) = q.gift_to {
         let mut o = DecisionOption::new("gift", format!("Return it to {}", crate::view::player_name(g, to)));
+        o.help = keep_losses_text(g, &q.keep_losses);
         o.tip = "The city goes back to the civilization with the most culture in it, a teammate, vassal or open-borders partner of yours.".into();
         options.push(o);
     }
+    let civ = g.player_get_civilization_type(city.owner);
+    let adjective = civ.map(|civ| d.text.name(&d.civilizations[civ].adjective_key).to_string()).unwrap_or_default();
+    match q.hold {
+        HoldOffer::Hidden => {}
+        HoldOffer::Offered | HoldOffer::Refused(_) => {
+            let mut o = DecisionOption::new("hold", "Hold for a vassal");
+            o.help = format!("Nothing is lost. The city makes nothing until the war ends, then passes to a new {adjective} vassal.");
+            if let HoldOffer::Refused(r) = q.hold {
+                o.enabled = false;
+                o.help = r.text(d);
+            }
+            options.push(o);
+        }
+    }
+    for &v in &q.give_to {
+        let mut o = DecisionOption::new(format!("give:{}", v.0), format!("Give to {}", crate::view::player_name(g, v)));
+        o.help = "Nothing is lost. The city passes to this vassal now.".into();
+        options.push(o);
+    }
     let key = match advisor {
-        ConqueredCityChoice::Keep => "keep",
-        ConqueredCityChoice::Raze => "raze",
-        ConqueredCityChoice::Gift => "gift",
+        ConqueredCityChoice::Keep => "keep".to_string(),
+        ConqueredCityChoice::Raze => "raze".to_string(),
+        ConqueredCityChoice::Gift => "gift".to_string(),
+        ConqueredCityChoice::Hold => "hold".to_string(),
+        ConqueredCityChoice::GiveTo(v) => format!("give:{}", v.0),
     };
     Decision {
         id: 0,
         player: p,
-        kind: DecisionKind::KeepCity { city: c, can_raze, gift_to },
-        title: if can_raze { "Raze or keep?".into() } else { "Keep the city?".into() },
+        kind: DecisionKind::KeepCity { city: c, can_raze: q.can_raze, gift_to: q.gift_to },
+        title: if q.can_raze { "Raze or keep?".into() } else { "Keep the city?".into() },
         text: format!("You have captured {} (size {}).{}", city.name, city.population, city_contents(g, c)),
-        advisor: options.iter().position(|o| o.key == key),
+        advisor: options.iter().position(|o| o.key == key && o.enabled),
         options,
-        context: city_context(g, c, city.previous_owner),
+        context: city_context(g, c, Some(city.owner)),
         keywords: Vec::new(),
+    }
+}
+
+/// What Keep costs a conquered city, bare: `Lost: 1 population. May be lost: Library (kept 50%).
+/// Lost in any capture: Palace. Occupation: 4 turns.` (the parts that apply; `Nothing is lost.`).
+pub fn keep_losses_text(g: &Game, l: &KeepLosses) -> String {
+    let d = g.d;
+    let mut parts: Vec<String> = Vec::new();
+    if l.population > 0 {
+        parts.push(format!("Lost: {} population.", l.population));
+    }
+    if !l.at_risk.is_empty() {
+        let names: Vec<String> = l.at_risk.iter().map(|&(b, kept)| format!("{} (kept {kept}%)", names::display(d, b))).collect();
+        parts.push(format!("May be lost: {}.", names.join(", ")));
+    }
+    if !l.never_capture.is_empty() {
+        let names: Vec<String> = l.never_capture.iter().map(|&b| names::display(d, b).into_owned()).collect();
+        parts.push(format!("Lost in any capture: {}.", names.join(", ")));
+    }
+    if l.occupation_turns > 0 {
+        parts.push(format!("Occupation: {} turns.", l.occupation_turns));
+    }
+    if parts.is_empty() {
+        "Nothing is lost.".to_string()
+    } else {
+        parts.join(" ")
     }
 }
 
@@ -276,6 +330,11 @@ pub fn keep_city_choice(d: &Decision, option: usize) -> ConqueredCityChoice {
     match d.options.get(option).map(|o| o.key.as_str()) {
         Some("raze") => ConqueredCityChoice::Raze,
         Some("gift") => ConqueredCityChoice::Gift,
+        Some("hold") => ConqueredCityChoice::Hold,
+        Some(k) if k.starts_with("give:") => match k[5..].parse::<u8>() {
+            Ok(v) => ConqueredCityChoice::GiveTo(PlayerId(v)),
+            Err(_) => ConqueredCityChoice::Keep,
+        },
         _ => ConqueredCityChoice::Keep,
     }
 }

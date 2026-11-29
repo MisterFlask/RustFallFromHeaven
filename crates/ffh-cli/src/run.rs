@@ -105,8 +105,8 @@ impl Controller for Timed {
     fn ai_choose_research(&self, g: &Game, p: PlayerId) -> Option<TechType> {
         self.time(|| self.inner.ai_choose_research(g, p))
     }
-    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, can_raze: bool, gift_to: Option<PlayerId>) -> ffh_core::controller::ConqueredCityChoice {
-        self.time(|| self.inner.conquered_city_choice(g, p, c, can_raze, gift_to))
+    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, q: &ffh_core::controller::ConqueredCityQuestion) -> ffh_core::controller::ConqueredCityChoice {
+        self.time(|| self.inner.conquered_city_choice(g, p, c, q))
     }
     fn disband_acquired_city(&self, g: &Game, p: PlayerId, c: CityId) -> bool {
         self.time(|| self.inner.disband_acquired_city(g, p, c))
@@ -283,8 +283,8 @@ impl Controller for CppCitizens {
     fn choose_free_tech(&self, g: &Game, p: PlayerId) -> Option<TechType> {
         self.inner.choose_free_tech(g, p)
     }
-    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, can_raze: bool, gift_to: Option<PlayerId>) -> ffh_core::controller::ConqueredCityChoice {
-        self.inner.conquered_city_choice(g, p, c, can_raze, gift_to)
+    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, q: &ffh_core::controller::ConqueredCityQuestion) -> ffh_core::controller::ConqueredCityChoice {
+        self.inner.conquered_city_choice(g, p, c, q)
     }
     fn disband_acquired_city(&self, g: &Game, p: PlayerId, c: CityId) -> bool {
         self.inner.disband_acquired_city(g, p, c)
@@ -1139,8 +1139,8 @@ impl Controller for FreeRider {
     fn ai_choose_research(&self, g: &Game, p: PlayerId) -> Option<TechType> {
         self.inner.ai_choose_research(g, p)
     }
-    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, can_raze: bool, gift_to: Option<PlayerId>) -> ffh_core::controller::ConqueredCityChoice {
-        self.inner.conquered_city_choice(g, p, c, can_raze, gift_to)
+    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, q: &ffh_core::controller::ConqueredCityQuestion) -> ffh_core::controller::ConqueredCityChoice {
+        self.inner.conquered_city_choice(g, p, c, q)
     }
     fn disband_acquired_city(&self, g: &Game, p: PlayerId, c: CityId) -> bool {
         self.inner.disband_acquired_city(g, p, c)

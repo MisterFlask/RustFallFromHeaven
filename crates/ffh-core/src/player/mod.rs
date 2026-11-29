@@ -27,6 +27,7 @@ pub mod cities;
 pub mod diplomacy_trade;
 pub mod economy;
 pub mod events;
+pub mod held;
 pub mod memory;
 pub mod research_path;
 pub mod start;

@@ -72,15 +72,17 @@ pub trait Controller: Send + Sync {
         false
     }
 
-    /// The human conqueror's BUTTONPOPUP_RAZECITY (`CvDLLButtonPopup::launchRazeCityPopup` /
-    /// `OnOkClicked`; only humans are asked, AI conquerors go through `AI_conquerCity`): keep
-    /// city `c` (button 0), raze it (button 1, offered when `can_raze`), or give it to its
-    /// liberation player `gift_to` (button 2, offered when `Some`: the player has the city's
-    /// highest culture and is a teammate, has open borders with us, or is our vassal). An answer
-    /// whose button is not offered keeps the city. Default: raze when `can_raze` and
-    /// [`Controller::raze_conquered_city`] says so, else keep (never a gift).
-    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, can_raze: bool, _gift_to: Option<PlayerId>) -> ConqueredCityChoice {
-        if can_raze && self.raze_conquered_city(g, p, c) {
+    /// What player `p` does with city `c`, which it is conquering (docs/VASSALS.md, section 5;
+    /// FFH2's BUTTONPOPUP_RAZECITY, `CvDLLButtonPopup::launchRazeCityPopup` / `OnOkClicked`).
+    /// Asked once, before anything is lost: `c` is still its old owner's, with its full
+    /// population and buildings; `q` holds the options offered and what Keep would cost. A
+    /// human is asked whenever more than Keep is offered; an AI only when Hold is offered or a
+    /// vassal could be given the city, and of its answer only Hold and Give are taken (its raze
+    /// decision stays [`Controller::raze_conquered_city`], after the losses). An answer that is
+    /// not offered keeps the city. Default: raze when `q.can_raze` and
+    /// [`Controller::raze_conquered_city`] says so, else keep.
+    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion) -> ConqueredCityChoice {
+        if q.can_raze && self.raze_conquered_city(g, p, c) {
             ConqueredCityChoice::Raze
         } else {
             ConqueredCityChoice::Keep
@@ -289,15 +291,118 @@ pub enum AiHook {
     UnitBuilt(UnitId),
 }
 
-/// The human's answer to BUTTONPOPUP_RAZECITY ([`Controller::conquered_city_choice`]).
+/// The answer to [`Controller::conquered_city_choice`].
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum ConqueredCityChoice {
-    /// Button 0: `chooseProduction`, `cityAcquiredAndKept`.
+    /// Button 0: `chooseProduction`, `cityAcquiredAndKept`; the conquest's losses.
     Keep,
     /// Button 1: TASK_RAZE.
     Raze,
-    /// Button 2: `cityAcquiredAndKept`, then TASK_GIFT to the liberation player.
+    /// Button 2: `cityAcquiredAndKept`, then TASK_GIFT to the liberation player; the conquest's
+    /// losses.
     Gift,
+    /// Not in FFH2 (docs/VASSALS.md, section 5): hold the city for a vassal of the old owner's
+    /// civilization; nothing is lost.
+    Hold,
+    /// Not in FFH2: give the city at once to this vassal of ours, of the old owner's
+    /// civilization; nothing is lost.
+    GiveTo(PlayerId),
+}
+
+/// Whether Hold is offered for a conquered city ([`Game::player_hold_city_offer`]).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum HoldOffer {
+    /// Not offered, and not shown.
+    Hidden,
+    /// Offered.
+    Offered,
+    /// Shown, refused for this reason.
+    Refused(HoldRefusal),
+}
+
+/// Why Hold is not offered ([`Game::player_hold_city_refusal`]), in the order the rule checks.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum HoldRefusal {
+    /// The game option No Vassal States (hidden).
+    Off,
+    /// The old owner is the barbarians or has no civilization (hidden).
+    NoCivilization,
+    /// The conqueror is a crusade Host (hidden).
+    CrusadeHost,
+    /// The conqueror's team has the most culture in the city: nothing is lost anyway (hidden).
+    Recapture,
+    /// The conqueror's team is a vassal (shown, refused).
+    AVassal,
+    /// No leader would be free for a new civilization of this civilization (shown, refused).
+    NoLeader(CivilizationType),
+}
+
+impl HoldRefusal {
+    /// Is the option shown (refused, with [`HoldRefusal::text`])? The others hide it.
+    pub fn shown(&self) -> bool {
+        matches!(self, HoldRefusal::AVassal | HoldRefusal::NoLeader(_))
+    }
+
+    /// The refusal as the game prints it (the hidden ones are not printed by the game).
+    pub fn text(&self, d: &GameData) -> String {
+        match *self {
+            HoldRefusal::Off => "Vassals are switched off in this game.".to_string(),
+            HoldRefusal::NoCivilization => "The city has no civilization to be a vassal of.".to_string(),
+            HoldRefusal::CrusadeHost => "A crusade Host holds no city for a vassal.".to_string(),
+            HoldRefusal::Recapture => "The city is retaken: nothing is lost.".to_string(),
+            HoldRefusal::AVassal => "A vassal cannot hold a city for a vassal.".to_string(),
+            HoldRefusal::NoLeader(civ) => format!("No leader of the {} is free to rule it.", d.text.name(&d.civilizations[civ].short_description_key)),
+        }
+    }
+}
+
+/// What Keep (or Return) would cost a conquered city ([`ConqueredCityQuestion::keep_losses`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KeepLosses {
+    /// Population lost (0 or 1).
+    pub population: i32,
+    /// Buildings that may be lost, each with the percent chance it is kept
+    /// (`conquest_probability`).
+    pub at_risk: Vec<(BuildingType, i32)>,
+    /// Buildings lost in any capture (`never_capture`; Hold loses them too).
+    pub never_capture: Vec<BuildingType>,
+    /// The occupation turns the city would start with.
+    pub occupation_turns: i32,
+}
+
+/// The question [`Controller::conquered_city_choice`] is asked, about a city as it stands before
+/// the conquest's losses ([`Game::player_conquered_city_question`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConqueredCityQuestion {
+    /// Raze is offered.
+    pub can_raze: bool,
+    /// Return is offered, to this player (the liberation player: the city's highest culture, a
+    /// teammate, open-borders partner or vassal of ours).
+    pub gift_to: Option<PlayerId>,
+    /// Hold for a vassal: offered, refused with a reason, or hidden.
+    pub hold: HoldOffer,
+    /// The vassals of ours of the old owner's civilization the city may be given to.
+    pub give_to: Vec<PlayerId>,
+    /// What Keep would cost.
+    pub keep_losses: KeepLosses,
+}
+
+impl ConqueredCityQuestion {
+    /// Is `choice` one of the options offered?
+    pub fn offers(&self, choice: ConqueredCityChoice) -> bool {
+        match choice {
+            ConqueredCityChoice::Keep => true,
+            ConqueredCityChoice::Raze => self.can_raze,
+            ConqueredCityChoice::Gift => self.gift_to.is_some(),
+            ConqueredCityChoice::Hold => self.hold == HoldOffer::Offered,
+            ConqueredCityChoice::GiveTo(v) => self.give_to.contains(&v),
+        }
+    }
+
+    /// More than Keep is shown.
+    pub fn has_choice(&self) -> bool {
+        self.can_raze || self.gift_to.is_some() || self.hold != HoldOffer::Hidden || !self.give_to.is_empty()
+    }
 }
 
 /// What a player makes of an offer ([`Controller::judge_offer`]).
@@ -387,12 +492,13 @@ mod tests {
         let r = Razes;
         assert_eq!(r.ai_choose_research(&g, p), Some(TechType(3)));
         assert!(r.disband_acquired_city(&g, p, c));
-        assert_eq!(r.conquered_city_choice(&g, p, c, true, Some(PlayerId(1))), ConqueredCityChoice::Raze);
-        assert_eq!(r.conquered_city_choice(&g, p, c, false, Some(PlayerId(1))), ConqueredCityChoice::Keep, "no raze button");
+        let q = |can_raze: bool, gift_to: Option<PlayerId>| ConqueredCityQuestion { can_raze, gift_to, hold: HoldOffer::Hidden, give_to: Vec::new(), keep_losses: KeepLosses::default() };
+        assert_eq!(r.conquered_city_choice(&g, p, c, &q(true, Some(PlayerId(1)))), ConqueredCityChoice::Raze);
+        assert_eq!(r.conquered_city_choice(&g, p, c, &q(false, Some(PlayerId(1)))), ConqueredCityChoice::Keep, "no raze button");
         assert!(!r.take_control(&g, p, PlayerId(1)));
         let n = NullController;
         assert_eq!(n.ai_choose_research(&g, p), None);
         assert!(!n.disband_acquired_city(&g, p, c));
-        assert_eq!(n.conquered_city_choice(&g, p, c, true, None), ConqueredCityChoice::Keep);
+        assert_eq!(n.conquered_city_choice(&g, p, c, &q(true, None)), ConqueredCityChoice::Keep);
     }
 }

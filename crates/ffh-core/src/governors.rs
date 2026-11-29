@@ -52,8 +52,9 @@ const SLOW_ORDER_TURNS: i32 = 30;
 impl Game {
     /// Whether city `c` is governed (not directly ruled). Barbarian cities are never governed.
     pub fn city_is_governed(&self, c: CityId) -> bool {
-        // This game's outposts (docs/NAVAL.md, 9.2) have no governor.
-        !self.cities[c].direct_rule && !self.player_is_barbarian(self.cities[c].owner) && !self.cities[c].outpost
+        // This game's outposts (docs/NAVAL.md, 9.2) and held cities (docs/VASSALS.md, section 5)
+        // have no governor.
+        !self.cities[c].direct_rule && !self.player_is_barbarian(self.cities[c].owner) && !self.cities[c].outpost && !self.cities[c].held
     }
 
     /// Player `p`'s civic that governs every city of it (`governed`: City States, Aristocracy), if
@@ -82,6 +83,9 @@ impl Game {
         }
         if self.cities[c].outpost {
             return Err("An outpost has no governor.".into());
+        }
+        if self.cities[c].held {
+            return Err("A held city has no governor.".into());
         }
         if !governed {
             if let Some(civic) = self.player_governing_civic(p) {

@@ -189,7 +189,8 @@ fn conquest_offers_the_gift_to_a_friendly_liberation_player() {
     assert_eq!(asked.len(), 1, "{asked:?}");
     let d = &asked[0];
     assert!(matches!(d.kind, DecisionKind::KeepCity { can_raze: true, gift_to: Some(p), .. } if p == friend), "{:?}", d.kind);
-    assert_eq!(d.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["keep", "raze", "gift"]);
+    // Hold for a vassal (docs/VASSALS.md, section 5) follows the FFH2 buttons.
+    assert_eq!(d.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["keep", "raze", "gift", "hold"]);
     let now = s.g.map.plots[plot].plot_city.expect("the city stands");
     assert_eq!(s.g.cities[now].owner, friend, "given to the liberation player");
     assert_eq!(s.stats().decisions_of("keep_city"), 1);
@@ -213,7 +214,7 @@ fn conquest_without_a_friend_offers_keep_or_raze() {
     let asked = asked(&script);
     assert_eq!(asked.len(), 1);
     assert!(matches!(asked[0].kind, DecisionKind::KeepCity { gift_to: None, .. }));
-    assert_eq!(asked[0].options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["keep", "raze"]);
+    assert_eq!(asked[0].options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["keep", "raze", "hold"]);
     assert!(s.g.map.plots[plot].plot_city.is_none(), "razed");
 }
 
