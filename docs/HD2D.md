@@ -1328,7 +1328,8 @@ as owned. What was built for it:
   F is at least 2R, two when at least R, one when at least R/2, none below that or with nothing of
   yours in range); on your own, its state at the right end (ready a green disc, spent a hollow
   ring, resting its letter, a promotion the gold arrow). Below 60 px the shield pin carries the
-  force, its outline the relation, the triangles above it. The threat compares forces only: no
+  force, its outline the relation, the triangles above it, and a green dot at its corner on a
+  stack of yours that waits for orders. The threat compares forces only: no
   walls, ground or formation (the battle forecast is the estimate of a fight). The plot tooltip
   gives the numbers: `Force: 144.` with a line a row of units (`Warrior ×4: 36 each.`) and, for a
   unit whose force has a factor, its calculation (`Base 40 × 110% combat bonus × 82% health = 36.`:

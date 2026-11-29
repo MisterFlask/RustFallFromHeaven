@@ -327,6 +327,18 @@ function drawHudParts(r3d, cam) {
       g.fillStyle = "#f8f2e4";
       g.strokeText(ab, x, y + 1);
       g.fillText(ab, x, y + 1);
+      // An own stack that waits for orders: a green dot at the shield's corner (the tag's ready
+      // disc, at this zoom; a resting or spent stack has none).
+      const resting = s.mark === "fortify" || s.mark === "sleep" || s.mark === "sentry" || s.mark === "heal";
+      if (rel === "own" && s.top.owner === mine && !resting && (s.moves ?? s.top.moves > 0)) {
+        g.beginPath();
+        g.arc(x + rw, y - r, 3.5, 0, Math.PI * 2);
+        g.fillStyle = "#4fe06a";
+        g.fill();
+        g.strokeStyle = "rgba(10,8,6,0.8)";
+        g.lineWidth = 1;
+        g.stroke();
+      }
       g.globalAlpha = 1;
     }
   }
