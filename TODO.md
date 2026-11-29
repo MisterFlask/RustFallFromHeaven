@@ -49,7 +49,7 @@ build (docs/RAIDS.md, section 11):
 
 - **The raid war: the defaults await the owner's word.** Built 2026-11-29 in the owner's shape
   of 2026-11-28 (docs/RAIDS.md, section 13; docs/EMPIRE.md, section 8, lists the defaults: what
-  counts as a squad, the cap on both sides, pillage refused (a player's Pillage or Bombard asks
+  counts as a squad, the cap on both sides, pillage refused (a player's Pillage, and Bombard **(default)**, asks
   to declare war instead since 2026-11-29: docs/RAIDS.md 13.14), the quiet end and its truce,
   escalation by either side at no extra cost). Not built from the outline of 2026-11-21: a war
   declared for a stated goal that the defender ends by conceding it.

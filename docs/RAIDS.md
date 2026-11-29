@@ -758,7 +758,7 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   attacks no city.` and asks nothing **(default)**: no unit in the data can strike (the units with
   an air range, the Eye and the Hawk, have no strength; none has an air bomb rate). Nobody gives
   an order in the passive cases (a unit's auto-raze on entering a plot, a forced attack, a unit set
-  on a city by a spell, besieging), so they ask nothing and stay refused. A Raid order, a field
+  on a city by a spell, besieging), so they ask nothing and stay refused **(default)**. A Raid order, a field
   attack and capturing a civilian look as in a war.
 - **Peace**: the trade screen offers the peace treaty in a raid war as in a war (a leader at war
   refuses to talk for some turns, as in a war); its item reads `Peace (ends the raid war)`; the

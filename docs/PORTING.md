@@ -263,8 +263,8 @@ went wrong", below.)
   (`team_declare_raid`): a war with a flag, in which no city of the other side is attacked,
   engaged, bombarded, struck from range, besieged or entered (no city changes hands), nothing is
   pillaged on the other side's land, and no war weariness accrues. A player's order the raid war
-  alone refuses (an attack, a move or a bombard onto such a city, a pillage of the other side's
-  land) asks to declare war instead, then goes on (2026-11-29). More than `RAID_WAR_SQUADS` (2)
+  alone refuses (an attack or a move onto such a city, a pillage of the other side's land; a
+  bombard of such a city **(default)**) asks to declare war instead, then goes on (2026-11-29). More than `RAID_WAR_SQUADS` (2)
   squads of a side on the other's land at the end of its turn make it a war declared by that
   side; a war declared on it does too. It ends with a peace treaty, or after
   `RAID_WAR_QUIET_TURNS` (8) turns with no squad of either side on the other's land, followed by
