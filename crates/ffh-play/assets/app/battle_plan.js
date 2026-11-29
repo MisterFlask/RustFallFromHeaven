@@ -263,7 +263,7 @@ export function unitInfo(pv, f, { pos, fc } = {}) {
       specials(f, pv.ground, pv.params).map((n) => h("li", n)),
     ),
     per ? h("div.small", "In the forecast it falls in ", h("b", `${per.fall_pct}%`), " of battles", per.escape_pct ? ` and escapes a killing blow in ${per.escape_pct}%` : "", ".") : null,
-    pos ? null : h("div.small.dim", f.side === me ? "Not in the line: no slot left for it." : "Not in their line: it waits on the plot."),
+    pos ? null : h("div.small.dim", f.side === me ? "Not in the line: no slot left for it." : "Not in their line: waiting on the tile."),
     (pv.starving ?? []).some((x) => x.b === f.b) ? h("div.small.warn", `Starving: ${pv.starving.find((x) => x.b === f.b).pct}% damage dealt.`) : null,
   ];
 }
@@ -320,7 +320,7 @@ function render(ctx) {
   const F = P.F;
   // the pointer's layer over the board (under the panels): tooltips only
   add(ov, h("div.bt-board", { onmousemove: onMove, onmouseleave: () => ((P.hover = null), hideTip()), onclick: onClick }));
-  const where = pv.plot?.city?.name ?? (pv.sides?.[1 - me]?.label ? `the ${pv.sides[1 - me].label}` : "the plot");
+  const where = pv.plot?.city?.name ?? (pv.sides?.[1 - me]?.label ? `the ${pv.sides[1 - me].label}` : "the tile");
   const used = slotsUsed(P.place, F);
   const mineIn = F.filter((f) => f.side === me && P.place.has(f.b));
   const mineOut = F.filter((f) => f.side === me && !P.place.has(f.b));
@@ -349,7 +349,7 @@ function render(ctx) {
       h("div.small.dim", `${slotsUsed(P.def, F)} of ${pv.slots[1 - me].total} slots · ${pv.lanes[1 - me]} lanes`),
       defSquadLine(),
       theirsOut.length
-        ? h("div.bt-row.wrap.small", { title: pv.plot?.city ? "In a city the defenders stay until none is left" : "A lost battle pushes them back with the line" }, h("span.dim", `${theirsOut.length} more wait${theirsOut.length > 1 ? "" : "s"} on the plot`), theirsOut.slice(0, 8).map((f) => tipped(f, headChip(f, pv.sides, { w: 22, h: 22, flip: true }))))
+        ? h("div.bt-row.wrap.small", { title: pv.plot?.city ? "In a city, defenders hold out until none are left" : "Losing the battle pushes them back with the line" }, h("span.dim", `${theirsOut.length} more waiting on the tile`), theirsOut.slice(0, 8).map((f) => tipped(f, headChip(f, pv.sides, { w: 22, h: 22, flip: true }))))
         : null,
       groundLine(pv.ground, pv.plot, pv.params),
     ),

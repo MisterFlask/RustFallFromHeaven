@@ -391,6 +391,22 @@ narration or mood. Write `Total offered: 240`, `This proposal will be refused.`,
 "they would welcome it" or "the forest thanks you". Flavor belongs to what characters say (the
 leaders' speech) and to the names and descriptions of the game's data.
 
+"Bare and without flavor" means *no lore fluff*, not stilted or overly literal phrasing. Write
+in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the Breach):
+- **Standard UI labels and triggers:** Use `Click:` / `Tap:` (never `A click:` / `A tap:`),
+  `On completion:` / `When completed:` (never `At completion:` or `Acts at completion`),
+  `All players are notified...` (never `Every player is told...`), `most injured` (never
+  `most hurt`), `Wasted if...` (never `the action is spent`), `Cost doubles after each completion`
+  (never `doubles its next cost`), and `per turn` for rates rather than `a turn`.
+- **Player vocabulary, never engine internals:** Write `tile` (or `this city`) in player-facing
+  text — never internal C++/engine terms like `plot`.
+- **Scannable lines over legal paragraphs:** When a reminder box or tooltip states 3+ independent
+  rules, put each rule on its own short line (`\n`-separated, rendered as bullets in
+  `.reminder-text`) instead of chaining clauses with semicolons.
+- **Consistent voice and parallel phrasing:** Prefer active voice, keep verb forms parallel in
+  lists (`started, canceled, or completed`, not `begins, is abandoned or completes`), and use the
+  Oxford comma.
+
 Rules text and reminder text are kept apart (the owner's rule, 2026-11-12; docs/PLAY_DESIGN.md
 4.8). Rules text is what is unique to the entity shown. A concept that applies to many entities
 (what a Ritual is) is a keyword (`data/json/keywords.jsonc`): the entity's text names it, and its
@@ -400,7 +416,7 @@ when the same sentence appears on many entities, make it a keyword.
 
 A number the rules calculate shows its calculation in a tooltip (the owner's rule, 2026-11-20;
 docs/PLAY_DESIGN.md 4.9): the screen shows the result, the tooltip its parts and how they combine
-with the values in play (`Gain: 5.5 × 39% = 2.1 a turn.`). The rules write those lines next to
+with the values in play (`Gain: 5.5 × 39% = 2.1/turn.`). The rules write those lines next to
 the formula (`ffh-core`'s `*_calc` reads), the view sends them as `calc`, `app/calc.js` draws them.
 
 ## Show UI changes in a screenshot
@@ -409,7 +425,7 @@ Whenever a change adds to or alters what the player sees in support of a feature
 button's states, a dialog, an alert, a tooltip's text), show the owner the result in a screenshot
 when it is done (the owner's rule, 2026-11-11): a PNG readable on a phone (a crop of what changed,
 at `deviceScaleFactor: 2`, not a full desktop frame), sent with the turn's report. For a feature
-with rules, the screenshots cover how its limits are told to the player, where its state is seen
+with rules, the screenshots cover how its limits are shown to the player, where its state is seen
 at a glance, and the exact text of each new effect.
 
 ## Verifying renderer and visual work (r3d, lab, client look)

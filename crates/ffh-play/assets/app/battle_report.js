@@ -145,7 +145,7 @@ function fatesPanel(L, me) {
     sideBlock(me),
     sideBlock(1 - me),
     h("div.bt-rule"),
-    h("div.small", o.plot_taken ? h("b.goldlt", L.plot?.city ? `${L.plot.city.name} is taken.` : "The plot is taken.") : h("span", { title: "Defenders stay until annihilated: the plot falls when none is left." }, h("b", `${left} defender${left === 1 ? "" : "s"}`), " still on the plot.")),
+    h("div.small", o.plot_taken ? h("b.goldlt", L.plot?.city ? `${L.plot.city.name} captured.` : "Tile captured.") : h("span", { title: "Defenders hold out until eliminated; the tile falls when none remain." }, h("b", `${left} defender${left === 1 ? "" : "s"}`), " remaining on the tile.")),
   );
 }
 

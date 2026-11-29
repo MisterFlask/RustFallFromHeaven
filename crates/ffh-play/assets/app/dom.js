@@ -97,8 +97,8 @@ export function compactScreen() {
 export function tapModes(current, options, set) {
   return h(
     "div.tap-mode",
-    { role: "group", "aria-label": "What a tap does" },
-    h("span.dim", "A tap:"),
+    { role: "group", "aria-label": "Click or tap action" },
+    h("span.dim", "Tap:"),
     options.map(([v, label, title]) => h("button.small", { class: v === current ? "on" : "", "aria-pressed": String(v === current), "data-tap": v, title, onclick: () => set(v) }, label)),
   );
 }

@@ -243,7 +243,7 @@ export function reachText(kind, ground, params = null) {
     case "Spell":
       return `the back unit of any enemy lane ${NEAR}; never misses`;
     case "Heal":
-      return "the most hurt ally";
+      return "the most injured ally";
     default:
       return "";
   }

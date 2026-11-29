@@ -17,41 +17,41 @@ use ffh_play::{Json, Session, SessionOptions};
 /// What each keyword's reminder says, as distinctive fragments a rules text must not hold
 /// (lowercase; matched without case).
 const FRAGMENTS: &[(&str, &[&str])] = &[
-    ("KEYWORD_RITUAL", &["progress is lost if the city switches", "switches to building something else", "hurried with gold", "cannot be hurried", "production is lost", "first build", "off the head of the queue", "visible to every player"]),
-    ("KEYWORD_WORLD_RITUAL", &["one in progress per player", "doubles the next cost", "doubles its next cost", "every player is told"]),
+    ("KEYWORD_RITUAL", &["switching production loses all progress", "progress is lost if the city switches", "switches to building something else", "hurried with gold", "cannot be hurried", "production is lost", "first build", "off the head of the queue", "reveals this city's tile", "visible to every player"]),
+    ("KEYWORD_WORLD_RITUAL", &["limit 1 in progress per player", "one in progress per player", "cost doubles after each completion", "doubles the next cost", "doubles its next cost", "all players are notified", "every player is told"]),
     // The Armageddon counter (docs/CARDS.md, section 4).
-    ("KEYWORD_ARMAGEDDON_COUNTER", &["100 over 300 turns", "raise or lower it"]),
-    ("KEYWORD_ARMAGEDDON_CARD", &["one card or none at each slot", "within 5 of its slot", "reaches its slot"]),
+    ("KEYWORD_ARMAGEDDON_COUNTER", &["100 over 300 turns", "raised or lowered by"]),
+    ("KEYWORD_ARMAGEDDON_CARD", &["each 10-point threshold", "within 5 of its threshold", "reaches its threshold"]),
     // Trade (docs/TRADE.md, section 9).
-    ("KEYWORD_ROUTE", &["two caravans travel it", "each pays while it lives", "the destination of any number", "re-forms in the origin"]),
+    ("KEYWORD_ROUTE", &["two caravans travel the route", "generating gold each turn while alive", "originate 1 route and receive any number", "respawn at the origin city"]),
     // Engagement combat (docs/ENGAGEMENTS.md, "The rules"): the unit card's action kinds, attack
     // patterns, splash and large units.
-    ("KEYWORD_STRIKE", &["front unit of an enemy lane", "pushes the target back"]),
-    ("KEYWORD_CHARGE", &["where flanking works", "highest threat for its hp left"]),
-    ("KEYWORD_STAB", &["hits any enemy"]),
-    ("KEYWORD_SHOOT", &["back unit of an enemy lane", "lanes within one of its own first"]),
-    ("KEYWORD_SPELL", &["never misses or crits", "against the target's magic defense"]),
-    ("KEYWORD_BOMBARD", &["a city's sentinels first", "never crits"]),
-    ("KEYWORD_HEAL", &["the most hurt ally", "the action is spent"]),
-    ("KEYWORD_VOLLEY", &["in each lane beside the target's"]),
+    ("KEYWORD_STRIKE", &["front unit of an enemy lane", "knock the target back"]),
+    ("KEYWORD_CHARGE", &["on open ground", "highest-threat enemy for its remaining hp"]),
+    ("KEYWORD_STAB", &["hits any enemy unit"]),
+    ("KEYWORD_SHOOT", &["back unit of an enemy lane", "preferring adjacent lanes"]),
+    ("KEYWORD_SPELL", &["never misses or crits", "magic vs. magic defense"]),
+    ("KEYWORD_BOMBARD", &["targeting city sentinels first", "never crits"]),
+    ("KEYWORD_HEAL", &["the most injured ally", "wasted if no ally is injured"]),
+    ("KEYWORD_VOLLEY", &["corresponding target in each adjacent lane"]),
     ("KEYWORD_PIERCE", &["every other unit in the target's lane"]),
     ("KEYWORD_SWEEP", &["every other unit in the target's row"]),
-    ("KEYWORD_CLEAVE", &["front unit of each lane beside"]),
+    ("KEYWORD_CLEAVE", &["front unit in each adjacent lane"]),
     ("KEYWORD_TRAMPLE", &["nearest unit behind the target"]),
-    ("KEYWORD_SPLASH", &["beside, in front of and behind"]),
-    ("KEYWORD_LARGE", &["fills two cells", "counts 2 places"]),
-    ("KEYWORD_FIRST_STRIKE", &["speed in a battle", "rolled at the battle's start"]),
-    ("KEYWORD_WITHDRAWAL", &["rolls its withdrawal chance", "leaves the battle alive"]),
-    ("KEYWORD_COMBAT_LIMIT", &["never take a target below", "does not aim at a target already there"]),
+    ("KEYWORD_SPLASH", &["directly in front of, behind, and beside"]),
+    ("KEYWORD_LARGE", &["occupies two adjacent cells", "takes 2 squad slots"]),
+    ("KEYWORD_FIRST_STRIKE", &["+2 speed per first strike", "rolled at the start of battle"]),
+    ("KEYWORD_WITHDRAWAL", &["rolls its withdrawal chance", "retreat alive"]),
+    ("KEYWORD_COMBAT_LIMIT", &["cannot damage a target past the limit", "will not target enemies already at or below"]),
     // The map's stack tags (docs/HD2D.md, section 9b).
-    ("KEYWORD_FORCE", &["higher of its base atk and def", "sum of its units' forces"]),
-    ("KEYWORD_THREAT", &["a city of yours with no unit counts as 0", "at least twice yours"]),
+    ("KEYWORD_FORCE", &["max(base atk, base def)", "sum of its units"]),
+    ("KEYWORD_THREAT", &["undefended city counts as 0", "at least 2× yours"]),
     // The raid war (docs/RAIDS.md, section 13).
     // Barbarian bands (docs/BARBARIANS.md).
-    ("KEYWORD_BAND", &["arrive together and fight as one squad", "from the first barbarian turn"]),
-    ("KEYWORD_RAID_WAR", &["a limited war", "a city of the other side", "or pillaging its land", "more makes it a war", "no war weariness", "with a truce of"]),
+    ("KEYWORD_BAND", &["spawn together and fight as one squad", "every 40 turns (normal speed)"]),
+    ("KEYWORD_RAID_WAR", &["a limited border conflict", "escalates to full war", "pillages its land", "no war weariness", "10-turn truce"]),
     // Casus belli (docs/RAIDS.md, section 14).
-    ("KEYWORD_CASUS_BELLI", &["a reason for war", "your defensive pacts stay", "their pact partners do not join", "the side a war is declared on"]),
+    ("KEYWORD_CASUS_BELLI", &["a justified cause for war", "your defensive pacts stay intact", "pact partners do not join", "defending side always has"]),
 ];
 
 /// The forbidden pieces of every keyword: its fragments and each sentence of its reminder text.
@@ -60,8 +60,10 @@ fn forbidden(d: &GameData) -> Vec<(String, String)> {
     for k in d.keywords.keys() {
         let ty = d.keywords[k].base.type_.clone();
         let reminder = ffh_play::view::keywords::reminder(d, k);
-        for s in reminder.split(". ").map(|s| s.trim_end_matches('.').to_lowercase()).filter(|s| s.len() > 20) {
-            out.push((ty.clone(), s));
+        for line in reminder.lines() {
+            for s in line.split(". ").map(|s| s.trim_end_matches('.').to_lowercase()).filter(|s| s.len() > 20) {
+                out.push((ty.clone(), s));
+            }
         }
         let listed = FRAGMENTS.iter().find(|(t, _)| *t == ty).unwrap_or_else(|| panic!("{ty}: list its fragments in FRAGMENTS"));
         out.extend(listed.1.iter().map(|f| (ty.clone(), f.to_string())));
@@ -139,9 +141,9 @@ fn the_band_reminder_holds_the_defines_numbers() {
     let r = ffh_play::view::keywords::reminder(d, k);
     let df = &d.defines;
     assert_eq!(d.game_speeds[d.t::<GameSpeedType>("GAMESPEED_NORMAL")].barb_percent, 100);
-    assert!(r.contains(&format!("{} units from the first barbarian turn", df.barbarian_band_size)), "{r}");
+    assert!(r.contains(&format!("Starts at {} units", df.barbarian_band_size)), "{r}");
     assert!(r.contains(&format!("+1 every {} turns (Normal speed)", df.barbarian_band_turns)), "{r}");
-    assert!(r.contains(&format!("at most {}.", df.barbarian_band_max.min(df.engagement_squad_places))), "{r}");
+    assert!(r.contains(&format!("up to {}.", df.barbarian_band_max.min(df.engagement_squad_places))), "{r}");
     assert_eq!(ffh_play::view::keywords::name(d, k), "Band");
     let data = ffh_play::view::data::data(d);
     let imps = table(data, "ImprovementType");

@@ -510,7 +510,7 @@ function specialtyView(c, reload) {
   }, "Choose perk") : null;
   return h("section.section.specialty", { "aria-label": "City perk" },
     h("h4", "City perk"),
-    c.perk ? perkView(c.perk) : h("p", c.specialty ?? (pending ? "Choose one of three permanent effects before ending this turn." : "At Developing culture (level 3), choose one of three permanent city perks.")),
+    c.perk ? perkView(c.perk) : h("p", c.specialty ?? (pending ? "Choose 1 of 3 permanent city perks before ending this turn." : "Unlocks at Culture level 3 (Developing): choose 1 of 3 permanent city perks.")),
     choose,
   );
 }
@@ -523,7 +523,7 @@ function siegeView(c) {
     h("h4", "Siege"),
     h(`p${color}`, `Siege turn ${s.turn}`),
     h("p", s.text),
-    s.required !== null ? h("p.small.dim", `${s.besiegers} investing soldiers; ${s.required} required against ${s.garrison} defenders. Requires at least 3 and half the land combat units in the city, rounded up. Animals do not count. An open harbour prevents siege turns.`) : null,
+    s.required !== null ? h("p.small.dim", `${s.besiegers} besieging soldiers; ${s.required} required against ${s.garrison} defenders. Requires at least 3 and half the land combat units in the city, rounded up. Animals do not count. An open harbor prevents siege turns.`) : null,
   );
 }
 
@@ -541,7 +541,7 @@ function raidView(c) {
     h(`p${tone ? `.${tone}` : ""}`, r.label),
     h("p", r.text),
     by.length ? h("p.raid-raiders", `Raiders: ${by.join(", ")}.`) : null,
-    r.state === "stripped" ? null : withCalc(h("p.raid-take", `Lost: ${r.lost} production and commerce a turn. Raiders' gold: ${r.gold} a turn.`), r.calc),
+    r.state === "stripped" ? null : withCalc(h("p.raid-take", `Lost: ${r.lost} production and commerce per turn. Raiders' gold: ${r.gold} per turn.`), r.calc),
   );
 }
 
@@ -715,7 +715,7 @@ function commerceView(c) {
   });
   return h(
     "div.cs-row.cs-commerce",
-    h("span.cs-raw", { tip: `Commerce: ${raw} from the city's plots and trade routes, split by the empire's rates` }, ic("commerce", true), h("b.cs-big.com", String(raw))),
+    h("span.cs-raw", { tip: `Commerce: ${raw} from worked tiles and trade routes, split by the empire's rates` }, ic("commerce", true), h("b.cs-big.com", String(raw))),
     h("span.cs-arrow", "→"),
     total || raw ? bar : h("span.dim", "no commerce"),
     h("span.cs-arrow", "→"),
@@ -879,25 +879,25 @@ function queueView(c, remove, { compact = false } = {}) {
   );
 }
 
-/** What a click on a build does besides building it now: add it to the queue (Shift) or put it
- *  first (Ctrl). Touch screens always have the row (style.css); `always` shows it to a mouse too
- *  (the build prompt), as "A click:". */
+/** What clicking a build does besides building it now: add to queue (Shift) or put first (Ctrl).
+ *  Touch screens always show the row (style.css); `always` shows it to a mouse too (the build
+ *  prompt), as "Click:". */
 function chooseModes([tapMode, setTapMode], always = false) {
   const touch = !always || (globalThis.matchMedia?.("(pointer: coarse)").matches ?? false);
-  const a = touch ? "A tap" : "A click";
+  const labelText = touch ? "Tap:" : "Click:";
   const el = tapModes(
     tapMode,
     [
-      ["now", "Build now", `${a} replaces what is being built`],
-      ["queue", "Add to queue", `${a} adds to the end of the queue (Shift-click)`],
-      ["first", "Put first", `${a} puts it first in the queue (Ctrl-click)`],
+      ["now", "Build now", "Replace current production"],
+      ["queue", "Add to queue", "Add to the end of the queue (Shift-click)"],
+      ["first", "Put first", "Place at the front of the queue (Ctrl-click)"],
     ],
     setTapMode,
   );
   if (always) {
     el.classList.add("always");
     const label = el.querySelector("span.dim");
-    if (label) label.textContent = `${a}:`;
+    if (label) label.textContent = labelText;
   }
   return el;
 }

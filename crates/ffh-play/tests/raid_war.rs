@@ -68,8 +68,8 @@ fn restates(g: &ffh_core::game::Game, t: &str) -> bool {
     let k = g.d.t::<KeywordType>("KEYWORD_RAID_WAR");
     let reminder = view::keywords::reminder(g.d, k).to_lowercase();
     let lower = t.to_lowercase();
-    let sentences = reminder.split(". ").map(|s| s.trim_end_matches('.').to_string()).filter(|s| s.len() > 20);
-    let fragments = ["a limited war", "a city of the other side", "or pillaging its land", "more makes it a war", "no war weariness", "with a truce of"].map(String::from);
+    let sentences = reminder.lines().flat_map(|l| l.split(". ")).map(|s| s.trim_end_matches('.').to_string()).filter(|s| s.len() > 20);
+    let fragments = ["a limited border conflict", "escalates to full war", "pillages its land", "no war weariness", "10-turn truce"].map(String::from);
     sentences.chain(fragments).any(|f| lower.contains(&f))
 }
 
@@ -78,11 +78,11 @@ fn the_reminder_holds_the_defines_numbers() {
     let d = ffh_data::global();
     let r = view::keywords::reminder(d, d.t::<KeywordType>("KEYWORD_RAID_WAR"));
     let df = &d.defines;
-    assert!(r.contains(&format!("At most {} squads of a side", df.raid_war_squads)), "{r}");
-    assert!(r.contains("more makes it a war that side declared."), "{r}");
-    assert!(r.contains(&format!("after {} turns with no squad", df.raid_war_quiet_turns)), "{r}");
-    assert!(r.contains(&format!("a truce of {} turns", df.raid_war_truce_turns)), "{r}");
-    assert!(r.ends_with(&format!("Declared without a casus belli, it gives the side it is declared on one, until {} turns after it ends.", df.casus_belli_raid_turns)), "{r}");
+    assert!(r.contains(&format!("more than {} squads in its territory", df.raid_war_squads)), "{r}");
+    assert!(r.contains("Escalates to full war"), "{r}");
+    assert!(r.contains(&format!("after {} turns with no squads", df.raid_war_quiet_turns)), "{r}");
+    assert!(r.contains(&format!("{}-turn truce", df.raid_war_truce_turns)), "{r}");
+    assert!(r.ends_with(&format!("Declaring without a Casus Belli grants the defender one until {} turns after the raid war ends.", df.casus_belli_raid_turns)), "{r}");
     assert_eq!(view::keywords::name(d, d.t::<KeywordType>("KEYWORD_RAID_WAR")), "Raid war");
 }
 

@@ -5676,7 +5676,7 @@ TXT_KEY_CONCEPT_WHAT_IS_FALL_FROM_HEAVEN	What is Fall from Heaven?
 TXT_KEY_CONCEPT_WHAT_IS_FALL_FROM_HEAVEN_PEDIA	[H1]What is Fall from Heaven?[\H1][PARAGRAPH:2]Based on a long running Dungeons and Dragons campaign Fall from Heaven is set in the dark fantasy world of Erebus. This is a world where the themes of corruption and redemption are repeated and all the characters, including the gods themselves, are imperfect.[PARAGRAPH:2]Although the mod isn't a direct translation of any of the following inspiration comes from Celtic and Norse mythology, Judeo-Christian mysticism and the works of Edgar Allen Poe and H.P. Lovecraft.[PARAGRAPH:2]Kael's Notes: The goal of this mod is to provide a turn based strategy game with a focus on replayability. I am a huge fan of the Civilization series but after playing a dozen or so games they began to feel the same. That's actually a pretty amazing feat, what other game can you beat a dozen times before it starts to feel the same?[PARAGRAPH:2]We pursued our replayability goal by making a few key decisions:[NEWLINE][NEWLINE]1.[TAB]Each civilization should be fundamentally different than any other. Much more than just a different Unique Unit and Unique Building we want the player to have to adapt to different strategies and play styles to play each civ. We understood that not all players would like all civs, but each would find some that appealed to their play style and players in for a new experience could try something that played differently than they were used to.[NEWLINE]2.[TAB]A players state religion should have a dramatic effect on his civilization. As such there are really 7 versions of each civilization, that civilization with each religion.[NEWLINE]3.[TAB]A general dislike for patterns. Although easy to design and balance patterns are generally uncreative. Instead we craft each option individually and try to balance overall rather than on the specific option being created.[PARAGRAPH:2]Overall this means that FfH has a higher learning curve than most games, all of these options come at a cost. But once learned our hope is that there is game deep enough for players to enjoy for months or years.
 TXT_KEY_CONCEPT_WONDERS	Wonders
 TXT_KEY_CONCEPT_WORLD_SPELLS	World Spells
-TXT_KEY_CONCEPT_WORLD_SPELLS_PEDIA	[H1]World Spells[\H1][PARAGRAPH:2]Each civilization has one world spell. It comes with each completion of the civilization's [KW=KEYWORD_WORLD_RITUAL]world ritual[\KW], a project built in one city. A world spell with no target takes effect at the completion; one with a target is cast by its owner before the turn ends (while it has no valid target, the turn may end and the cast stays pending). Some rituals act at their completion and bring no spell. A player has one world ritual in progress at most and does not start it again while its cast is pending. Every project is a [KW=KEYWORD_RITUAL]ritual[\KW]: its progress is lost if the city switches to building something else, and it cannot be hurried with gold. Each completion doubles a world ritual's next cost. Every player is told when a world ritual begins, is abandoned or completes.[NEWLINE][NEWLINE]Amurites- [LINK=SPELL_WELLSPRING]Wellspring[\LINK][NEWLINE]Balseraphs- [LINK=SPELL_REVELRY]Revelry[\LINK][NEWLINE]Bannor- [LINK=SPELL_RALLY]Rally[\LINK][NEWLINE]Calabim- [LINK=PROJECT_RITUAL_THE_TITHE]The Tithe[\LINK][NEWLINE]Clan of Embers- [LINK=SPELL_FOR_THE_HORDE]For the Horde[\LINK][NEWLINE]Doviello- [LINK=SPELL_THE_CULL]The Cull[\LINK][NEWLINE]Elohim- [LINK=SPELL_SANCTUARY]Sanctuary[\LINK][NEWLINE]Grigori- [LINK=SPELL_ARDOR]Ardor[\LINK][NEWLINE]Hippus- [LINK=SPELL_WARCRY]Warcry[\LINK][NEWLINE]Illians- [LINK=SPELL_FROZEN_PASSAGE]Frozen Passage[\LINK][NEWLINE]Infernal- [LINK=SPELL_HYBOREMS_WHISPER]Hyborem's Whisper[\LINK][NEWLINE]Khazad- [LINK=SPELL_THE_DELVE]The Delve[\LINK][NEWLINE]Kuriotates- [LINK=SPELL_LEGENDS]Legends[\LINK][NEWLINE]Lanun- [LINK=SPELL_RAGING_SEAS]Raging Seas[\LINK][NEWLINE]Ljosalfar- [LINK=SPELL_MARCH_OF_THE_TREES]March of the Trees[\LINK][NEWLINE]Luchuirp- [LINK=PROJECT_RITUAL_UPGRADE]Upgrade[\LINK][NEWLINE]Malakim- [LINK=SPELL_RELIGIOUS_FERVOR]Religious Fervor[\LINK][NEWLINE]Mercurians- [LINK=SPELL_DIVINE_RETRIBUTION]Divine Retribution[\LINK][NEWLINE]Sheaim- [LINK=SPELL_WORLDBREAK]Worldbreak[\LINK][NEWLINE]Sidar- [LINK=SPELL_INTO_THE_MIST]Into the Mist[\LINK][NEWLINE]Svartalfar- [LINK=SPELL_VEIL_OF_NIGHT]Veil of Night[\LINK]
+TXT_KEY_CONCEPT_WORLD_SPELLS_PEDIA	[H1]World Spells[\H1][PARAGRAPH:2]Each civilization has a unique world spell, unlocked by completing its [KW=KEYWORD_WORLD_RITUAL]world ritual[\KW] in a city. Untargeted world spells trigger automatically on completion; targeted ones must be cast before ending the turn (if no valid target exists, the cast stays pending). Some rituals apply their effect directly without a spell. Each player can have at most one world ritual in progress at a time, and cannot start another while a cast is pending. Every project is a [KW=KEYWORD_RITUAL]ritual[\KW]: switching production loses all progress, and it cannot be hurried with gold. Cost doubles after each completion. All players are notified when a world ritual is started, canceled, or completed.[NEWLINE][NEWLINE]Amurites- [LINK=SPELL_WELLSPRING]Wellspring[\LINK][NEWLINE]Balseraphs- [LINK=SPELL_REVELRY]Revelry[\LINK][NEWLINE]Bannor- [LINK=SPELL_RALLY]Rally[\LINK][NEWLINE]Calabim- [LINK=PROJECT_RITUAL_THE_TITHE]The Tithe[\LINK][NEWLINE]Clan of Embers- [LINK=SPELL_FOR_THE_HORDE]For the Horde[\LINK][NEWLINE]Doviello- [LINK=SPELL_THE_CULL]The Cull[\LINK][NEWLINE]Elohim- [LINK=SPELL_SANCTUARY]Sanctuary[\LINK][NEWLINE]Grigori- [LINK=SPELL_ARDOR]Ardor[\LINK][NEWLINE]Hippus- [LINK=SPELL_WARCRY]Warcry[\LINK][NEWLINE]Illians- [LINK=SPELL_FROZEN_PASSAGE]Frozen Passage[\LINK][NEWLINE]Infernal- [LINK=SPELL_HYBOREMS_WHISPER]Hyborem's Whisper[\LINK][NEWLINE]Khazad- [LINK=SPELL_THE_DELVE]The Delve[\LINK][NEWLINE]Kuriotates- [LINK=SPELL_LEGENDS]Legends[\LINK][NEWLINE]Lanun- [LINK=SPELL_RAGING_SEAS]Raging Seas[\LINK][NEWLINE]Ljosalfar- [LINK=SPELL_MARCH_OF_THE_TREES]March of the Trees[\LINK][NEWLINE]Luchuirp- [LINK=PROJECT_RITUAL_UPGRADE]Upgrade[\LINK][NEWLINE]Malakim- [LINK=SPELL_RELIGIOUS_FERVOR]Religious Fervor[\LINK][NEWLINE]Mercurians- [LINK=SPELL_DIVINE_RETRIBUTION]Divine Retribution[\LINK][NEWLINE]Sheaim- [LINK=SPELL_WORLDBREAK]Worldbreak[\LINK][NEWLINE]Sidar- [LINK=SPELL_INTO_THE_MIST]Into the Mist[\LINK][NEWLINE]Svartalfar- [LINK=SPELL_VEIL_OF_NIGHT]Veil of Night[\LINK]
 TXT_KEY_CONNECT_ALREADY_CONNECTED_DESC	We are already connected to this host.
 TXT_KEY_CONNECT_ALREADY_CONNECTED_TITLE	Already connected
 TXT_KEY_CONNECT_INVALID_ADDRESS_DESC	The address attempted was invalid.
@@ -14962,98 +14962,98 @@ TXT_KEY_SPELL_WONDER_TIME_WARP	Wonder: Time Warp
 TXT_KEY_SPELL_WONDER_BACKFIRE	Wonder: Backfire
 TXT_KEY_SPELL_WONDER_BUTTERFLIES	Wonder: Butterflies
 TXT_KEY_PROJECT_RITUAL_WELLSPRING	Ritual: Wellspring
-TXT_KEY_PROJECT_RITUAL_WELLSPRING_HELP	At completion: place Wellspring.
+TXT_KEY_PROJECT_RITUAL_WELLSPRING_HELP	On completion: Place Wellspring.
 TXT_KEY_PROJECT_RITUAL_ARDOR	Ritual: Ardor
-TXT_KEY_PROJECT_RITUAL_ARDOR_HELP	At completion: Ardor takes effect.
+TXT_KEY_PROJECT_RITUAL_ARDOR_HELP	On completion: Triggers Ardor.
 TXT_KEY_PROJECT_RITUAL_DIVINE_RETRIBUTION	Ritual: Divine Retribution
-TXT_KEY_PROJECT_RITUAL_DIVINE_RETRIBUTION_HELP	At completion: Divine Retribution takes effect.
+TXT_KEY_PROJECT_RITUAL_DIVINE_RETRIBUTION_HELP	On completion: Triggers Divine Retribution.
 TXT_KEY_PROJECT_RITUAL_FOR_THE_HORDE	Ritual: For the Horde
-TXT_KEY_PROJECT_RITUAL_FOR_THE_HORDE_HELP	At completion: For the Horde takes effect.
+TXT_KEY_PROJECT_RITUAL_FOR_THE_HORDE_HELP	On completion: Triggers For the Horde.
 TXT_KEY_PROJECT_RITUAL_UPGRADE	Ritual: Upgrade
-TXT_KEY_PROJECT_RITUAL_UPGRADE_HELP	At completion: each golem you own gains Reinforced (+10% hit points). Stacks. Golems built later do not have it.
+TXT_KEY_PROJECT_RITUAL_UPGRADE_HELP	On completion: All of your existing golems gain Reinforced (+10% max HP; stacks).
 TXT_KEY_PROJECT_RITUAL_HYBOREMS_WHISPER	Ritual: Hyborem's Whisper
-TXT_KEY_PROJECT_RITUAL_HYBOREMS_WHISPER_HELP	At completion: Hyborem's Whisper takes effect.
+TXT_KEY_PROJECT_RITUAL_HYBOREMS_WHISPER_HELP	On completion: Triggers Hyborem's Whisper.
 TXT_KEY_PROJECT_RITUAL_INTO_THE_MIST	Ritual: Into the Mist
-TXT_KEY_PROJECT_RITUAL_INTO_THE_MIST_HELP	At completion: Into the Mist takes effect.
+TXT_KEY_PROJECT_RITUAL_INTO_THE_MIST_HELP	On completion: Triggers Into the Mist.
 TXT_KEY_PROJECT_RITUAL_LEGENDS	Ritual: Legends
-TXT_KEY_PROJECT_RITUAL_LEGENDS_HELP	At completion: Legends takes effect.
+TXT_KEY_PROJECT_RITUAL_LEGENDS_HELP	On completion: Triggers Legends.
 TXT_KEY_PROJECT_RITUAL_MARCH_OF_THE_TREES	Ritual: March of the Trees
-TXT_KEY_PROJECT_RITUAL_MARCH_OF_THE_TREES_HELP	At completion: March of the Trees takes effect.
+TXT_KEY_PROJECT_RITUAL_MARCH_OF_THE_TREES_HELP	On completion: Triggers March of the Trees.
 TXT_KEY_PROJECT_RITUAL_THE_DELVE	Ritual: The Delve
-TXT_KEY_PROJECT_RITUAL_THE_DELVE_HELP	At completion: cast The Delve.
+TXT_KEY_PROJECT_RITUAL_THE_DELVE_HELP	On completion: Cast The Delve.
 TXT_KEY_PROJECT_RITUAL_RAGING_SEAS	Ritual: Raging Seas
-TXT_KEY_PROJECT_RITUAL_RAGING_SEAS_HELP	At completion: cast Raging Seas.
+TXT_KEY_PROJECT_RITUAL_RAGING_SEAS_HELP	On completion: Cast Raging Seas.
 TXT_KEY_PROJECT_RITUAL_RALLY	Ritual: Rally
-TXT_KEY_PROJECT_RITUAL_RALLY_HELP	At completion: Rally takes effect.
+TXT_KEY_PROJECT_RITUAL_RALLY_HELP	On completion: Triggers Rally.
 TXT_KEY_PROJECT_RITUAL_RELIGIOUS_FERVOR	Ritual: Religious Fervor
-TXT_KEY_PROJECT_RITUAL_RELIGIOUS_FERVOR_HELP	At completion: Religious Fervor takes effect.
+TXT_KEY_PROJECT_RITUAL_RELIGIOUS_FERVOR_HELP	On completion: Triggers Religious Fervor.
 TXT_KEY_PROJECT_RITUAL_REVELRY	Ritual: Revelry
-TXT_KEY_PROJECT_RITUAL_REVELRY_HELP	At completion: Revelry takes effect.
+TXT_KEY_PROJECT_RITUAL_REVELRY_HELP	On completion: Triggers Revelry.
 TXT_KEY_PROJECT_RITUAL_THE_TITHE	Ritual: The Tithe
-TXT_KEY_PROJECT_RITUAL_THE_TITHE_HELP	At completion: each city of the named rival larger than 2 loses 2 population. Each of your Vampire units gains 1 experience per 2 population lost. Cancelled, with its progress, if the rival is destroyed or the war ends.
+TXT_KEY_PROJECT_RITUAL_THE_TITHE_HELP	On completion: Each city of the named rival above size 2 loses 2 population, and each of your Vampires gains 1 XP per 2 population lost. Canceled (losing all progress) if the rival is destroyed or the war ends.
 TXT_KEY_PROJECT_RITUAL_SANCTUARY	Ritual: Sanctuary
-TXT_KEY_PROJECT_RITUAL_SANCTUARY_HELP	At completion: Sanctuary takes effect.
+TXT_KEY_PROJECT_RITUAL_SANCTUARY_HELP	On completion: Triggers Sanctuary.
 TXT_KEY_PROJECT_RITUAL_FROZEN_PASSAGE	Ritual: Frozen Passage
-TXT_KEY_PROJECT_RITUAL_FROZEN_PASSAGE_HELP	At completion: cast Frozen Passage.
+TXT_KEY_PROJECT_RITUAL_FROZEN_PASSAGE_HELP	On completion: Cast Frozen Passage.
 TXT_KEY_PROJECT_RITUAL_VEIL_OF_NIGHT	Ritual: Veil of Night
-TXT_KEY_PROJECT_RITUAL_VEIL_OF_NIGHT_HELP	At completion: Veil of Night takes effect.
+TXT_KEY_PROJECT_RITUAL_VEIL_OF_NIGHT_HELP	On completion: Triggers Veil of Night.
 TXT_KEY_PROJECT_RITUAL_WARCRY	Ritual: Warcry
-TXT_KEY_PROJECT_RITUAL_WARCRY_HELP	At completion: Warcry takes effect.
+TXT_KEY_PROJECT_RITUAL_WARCRY_HELP	On completion: Triggers Warcry.
 TXT_KEY_PROJECT_RITUAL_THE_CULL	Ritual: The Cull
-TXT_KEY_PROJECT_RITUAL_THE_CULL_HELP	At completion: cast The Cull.
+TXT_KEY_PROJECT_RITUAL_THE_CULL_HELP	On completion: Cast The Cull.
 TXT_KEY_PROJECT_RITUAL_WORLDBREAK	Ritual: Worldbreak
-TXT_KEY_PROJECT_RITUAL_WORLDBREAK_HELP	At completion: Worldbreak takes effect.
+TXT_KEY_PROJECT_RITUAL_WORLDBREAK_HELP	On completion: Triggers Worldbreak.
 TXT_KEY_KEYWORD_RITUAL	Ritual
-TXT_KEY_KEYWORD_RITUAL_REMINDER	Progress is lost if the city switches to building something else. Cannot be hurried with gold. While this is in production, the city's plot is visible to every player.
+TXT_KEY_KEYWORD_RITUAL_REMINDER	Switching production loses all progress.\nCannot be hurried with gold.\nReveals this city's tile to all players while in production.
 TXT_KEY_KEYWORD_WORLD_RITUAL	World Ritual
-TXT_KEY_KEYWORD_WORLD_RITUAL_REMINDER	One in progress per player. Each completion doubles its next cost. Every player is told when it begins, is abandoned or completes. At completion its world spell takes effect; a spell with a target must be cast before the turn ends.
+TXT_KEY_KEYWORD_WORLD_RITUAL_REMINDER	Limit 1 in progress per player.\nCost doubles after each completion.\nAll players are notified when started, canceled, or completed.\nTriggers its world spell on completion; targeted spells must be cast before ending the turn.
 TXT_KEY_KEYWORD_ARMAGEDDON_COUNTER	Armageddon counter
-TXT_KEY_KEYWORD_ARMAGEDDON_COUNTER_REMINDER	0 to 100. Rises by 100 over 300 turns at Normal speed (201 at Quick, 450 at Epic, 900 at Marathon). Razed cities, the Ashen Veil, the Octopus Overlords, demon units and some rituals and spells raise or lower it.
+TXT_KEY_KEYWORD_ARMAGEDDON_COUNTER_REMINDER	Ranges from 0 to 100.\nRises from 0 to 100 over 300 turns at Normal speed (201 Quick, 450 Epic, 900 Marathon).\nRaised or lowered by razed cities, the Ashen Veil, the Octopus Overlords, demon units, and certain rituals and spells.
 TXT_KEY_KEYWORD_ARMAGEDDON_CARD	Armageddon card
-TXT_KEY_KEYWORD_ARMAGEDDON_CARD_REMINDER	Dealt face down at the end of turn 1: one card or none at each slot (10, 20, ... 100). Revealed to every player when the counter is within 5 of its slot. Plays when the counter reaches its slot.
+TXT_KEY_KEYWORD_ARMAGEDDON_CARD_REMINDER	Dealt face down at the end of turn 1 (up to one card at each 10-point threshold: 10, 20, ..., 100).\nRevealed to all players when the counter is within 5 of its threshold.\nTriggers when the counter reaches its threshold.
 TXT_KEY_KEYWORD_ROUTE	Route
-TXT_KEY_KEYWORD_ROUTE_REMINDER	A standing link from one of your cities to another city, established by a Caravan. Two caravans travel it by themselves; each pays while it lives. Pay grows with the path's length and the two cities' population; a foreign route pays more. A city is the origin of 1 route and the destination of any number. A killed caravan gives plunder to its killer and re-forms in the origin.
+TXT_KEY_KEYWORD_ROUTE_REMINDER	A permanent trade link from one of your cities to another, established by a Caravan.\nTwo caravans travel the route automatically, generating gold each turn while alive.\nIncome scales with route length and both cities' populations; foreign routes pay more.\nEach city can originate 1 route and receive any number.\nDestroyed caravans grant plunder to their killer and respawn at the origin city.
 TXT_KEY_KEYWORD_STRIKE	Strike
-TXT_KEY_KEYWORD_STRIKE_REMINDER	Hits the front unit of an enemy lane; lanes within one of its own first. A crit pushes the target back one row when the cell behind it is free.
+TXT_KEY_KEYWORD_STRIKE_REMINDER	Hits the front unit of an enemy lane, preferring adjacent lanes. Crits knock the target back one row if the space behind it is empty.
 TXT_KEY_KEYWORD_CHARGE	Charge
-TXT_KEY_KEYWORD_CHARGE_REMINDER	Where flanking works (no city, forest, jungle or marsh on the defended plot): hits any enemy, the one with the highest threat for its HP left, and deals +50% damage (not an attacker charging uphill). Elsewhere it is a Strike. A crit pushes the target back as a Strike's does.
+TXT_KEY_KEYWORD_CHARGE_REMINDER	On open ground (not a city, forest, jungle, or marsh): targets the highest-threat enemy for its remaining HP and deals +50% damage (no bonus when charging uphill).\nElsewhere, acts as a Strike. Crits knock the target back like Strike.
 TXT_KEY_KEYWORD_STAB	Stab
-TXT_KEY_KEYWORD_STAB_REMINDER	Hits any enemy; lanes within one of its own first.
+TXT_KEY_KEYWORD_STAB_REMINDER	Hits any enemy unit, preferring adjacent lanes.
 TXT_KEY_KEYWORD_SHOOT	Shoot
-TXT_KEY_KEYWORD_SHOOT_REMINDER	Hits the back unit of an enemy lane; lanes within one of its own first. 10 less accuracy.
+TXT_KEY_KEYWORD_SHOOT_REMINDER	Hits the back unit of an enemy lane, preferring adjacent lanes. -10 accuracy.
 TXT_KEY_KEYWORD_SPELL	Spell
-TXT_KEY_KEYWORD_SPELL_REMINDER	Hits the back unit of an enemy lane; lanes within one of its own first. Never misses or crits. Uses Magic against the target's Magic Defense, less the target's resistance to the spell's damage type.
+TXT_KEY_KEYWORD_SPELL_REMINDER	Hits the back unit of an enemy lane, preferring adjacent lanes. Never misses or crits. Uses Magic vs. Magic Defense, reduced by resistance to the spell's damage type.
 TXT_KEY_KEYWORD_BOMBARD	Bombard
-TXT_KEY_KEYWORD_BOMBARD_REMINDER	Hits the back unit of an enemy lane, a city's Sentinels first. 15 less accuracy. Never crits.
+TXT_KEY_KEYWORD_BOMBARD_REMINDER	Hits the back unit of an enemy lane (targeting city Sentinels first). -15 accuracy. Never crits.
 TXT_KEY_KEYWORD_HEAL	Heal
-TXT_KEY_KEYWORD_HEAL_REMINDER	Heals the most hurt ally on the field, itself included. With no one hurt the action is spent.
+TXT_KEY_KEYWORD_HEAL_REMINDER	Heals the most injured ally (including itself). Wasted if no ally is injured.
 TXT_KEY_KEYWORD_VOLLEY	Volley
-TXT_KEY_KEYWORD_VOLLEY_REMINDER	Also hits the unit it would target in each lane beside the target's, for 50% damage.
+TXT_KEY_KEYWORD_VOLLEY_REMINDER	Also hits the corresponding target in each adjacent lane for 50% damage.
 TXT_KEY_KEYWORD_PIERCE	Pierce
-TXT_KEY_KEYWORD_PIERCE_REMINDER	Also hits every other unit in the target's lane, for 50% damage.
+TXT_KEY_KEYWORD_PIERCE_REMINDER	Also hits every other unit in the target's lane for 50% damage.
 TXT_KEY_KEYWORD_SWEEP	Sweep
-TXT_KEY_KEYWORD_SWEEP_REMINDER	Also hits every other unit in the target's row, for 50% damage. A heal with Sweep heals them for 50%.
+TXT_KEY_KEYWORD_SWEEP_REMINDER	Also hits every other unit in the target's row for 50% damage (or heals them for 50% with Heal).
 TXT_KEY_KEYWORD_CLEAVE	Cleave
-TXT_KEY_KEYWORD_CLEAVE_REMINDER	Also hits the front unit of each lane beside the target's, for 60% damage.
+TXT_KEY_KEYWORD_CLEAVE_REMINDER	Also hits the front unit in each adjacent lane for 60% damage.
 TXT_KEY_KEYWORD_TRAMPLE	Trample
-TXT_KEY_KEYWORD_TRAMPLE_REMINDER	Also hits the nearest unit behind the target, for 60% damage.
+TXT_KEY_KEYWORD_TRAMPLE_REMINDER	Also hits the nearest unit behind the target for 60% damage.
 TXT_KEY_KEYWORD_SPLASH	Splash
-TXT_KEY_KEYWORD_SPLASH_REMINDER	Also hits the units beside, in front of and behind the target, for 50% damage.
+TXT_KEY_KEYWORD_SPLASH_REMINDER	Also hits units directly in front of, behind, and beside the target for 50% damage.
 TXT_KEY_KEYWORD_LARGE	Large
-TXT_KEY_KEYWORD_LARGE_REMINDER	Fills two cells side by side in a row and counts 2 places in a squad. It is the front or back unit of both its lanes.
+TXT_KEY_KEYWORD_LARGE_REMINDER	Occupies two adjacent cells in a row and takes 2 squad slots. Counts as the front or back unit in both lanes.
 TXT_KEY_KEYWORD_FIRST_STRIKE	First strike
-TXT_KEY_KEYWORD_FIRST_STRIKE_REMINDER	Each first strike adds 2 speed in a battle. A chance first strike is rolled at the battle's start.
+TXT_KEY_KEYWORD_FIRST_STRIKE_REMINDER	Adds +2 Speed per first strike in battle. First strike chances are rolled at the start of battle.
 TXT_KEY_KEYWORD_WITHDRAWAL	Withdrawal
-TXT_KEY_KEYWORD_WITHDRAWAL_REMINDER	When a hit would kill it, it rolls its withdrawal chance: on a success the hit does nothing and it leaves the battle alive. Attackers, and defenders outside a city.
+TXT_KEY_KEYWORD_WITHDRAWAL_REMINDER	Before a fatal hit, rolls its withdrawal chance to negate the hit and retreat alive. Applies to attackers and defenders outside cities.
 TXT_KEY_KEYWORD_COMBAT_LIMIT	Combat limit
-TXT_KEY_KEYWORD_COMBAT_LIMIT_REMINDER	Attacking, its hits never take a target below the rest of its HP (a 75% limit leaves 25%), and it does not aim at a target already there.
+TXT_KEY_KEYWORD_COMBAT_LIMIT_REMINDER	When attacking, cannot damage a target past the limit (e.g., a 75% limit leaves 25% HP) and will not target enemies already at or below that threshold.
 TXT_KEY_KEYWORD_FORCE	Force
-TXT_KEY_KEYWORD_FORCE_REMINDER	A unit's force: the higher of its base ATK and DEF, times its combat bonus, times its health. A stack's force is the sum of its units' forces.
+TXT_KEY_KEYWORD_FORCE_REMINDER	A unit's Force equals max(base ATK, base DEF) × combat bonus × health. A stack's Force is the sum of its units.
 TXT_KEY_KEYWORD_THREAT	Threat
-TXT_KEY_KEYWORD_THREAT_REMINDER	An enemy stack's force against your strongest force within 3 plots; a city of yours with no unit counts as 0. 3: at least twice yours. 2: at least equal. 1: at least half. Walls, terrain and formations are not counted.
+TXT_KEY_KEYWORD_THREAT_REMINDER	Compares an enemy stack's Force to your strongest stack within 3 tiles (an undefended city counts as 0).\n3: at least 2× yours. 2: at least equal. 1: at least half.\nIgnores walls, terrain, and formations.
 TXT_KEY_KEYWORD_RAID_WAR	Raid war
-TXT_KEY_KEYWORD_RAID_WAR_REMINDER	A limited war. Attacking, entering or bombarding a city of the other side, or pillaging its land, declares war on it. At most 2 squads of a side on the other side's land at the end of its turn; more makes it a war that side declared. No war weariness. Ends by peace, or after 8 turns with no squad of either side on the other's land, with a truce of 10 turns. Declared without a casus belli, it gives the side it is declared on one, until 20 turns after it ends.
+TXT_KEY_KEYWORD_RAID_WAR_REMINDER	A limited border conflict with no war weariness.\nEscalates to full war if either side attacks, enters, or bombards the other's city, pillages its land, or ends a turn with more than 2 squads in its territory.\nEnds via peace treaty, or automatically after 8 turns with no squads in each other's territory (followed by a 10-turn truce).\nDeclaring without a Casus Belli grants the defender one until 20 turns after the raid war ends.
 TXT_KEY_KEYWORD_CASUS_BELLI	Casus belli
-TXT_KEY_KEYWORD_CASUS_BELLI_REMINDER	A reason for war held against a civilization. A war declared with one: 50% war weariness, your defensive pacts stay, their pact partners do not join. Without one: full war weariness, your defensive pacts end, their pact partners join. The side a war is declared on has 50% war weariness.
+TXT_KEY_KEYWORD_CASUS_BELLI_REMINDER	A justified cause for war against a civilization.\nWith Casus Belli: 50% war weariness, your defensive pacts stay intact, and the target's pact partners do not join.\nWithout Casus Belli: full war weariness, your defensive pacts break, and the target's pact partners join.\nThe defending side always has 50% war weariness.
 TXT_KEY_KEYWORD_BAND	Band
-TXT_KEY_KEYWORD_BAND_REMINDER	Barbarian units that arrive together and fight as one squad. 2 units from the first barbarian turn, +1 every 40 turns (Normal speed), at most 5.
+TXT_KEY_KEYWORD_BAND_REMINDER	Barbarian units that spawn together and fight as one squad. Starts at 2 units, +1 every 40 turns (Normal speed), up to 5.

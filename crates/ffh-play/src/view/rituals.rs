@@ -123,17 +123,17 @@ pub fn rituals(v: &Viewer) -> Json {
 
 /// The production dialog's rules line of world ritual `project` in city `c`: what it leaves or
 /// does and its next cost, the entity's own facts only (its keywords' rules are its reminders,
-/// [`crate::view::keywords`]): `At completion: Warcry takes effect. Next cost: 400.`, `At
-/// completion: cast The Cull. Next cost: 400.` for a targeted spell (`place Wellspring`), `Acts at
-/// completion. Next cost: 400.` for a ritual no spell names.
+/// [`crate::view::keywords`]): `On completion: Triggers Warcry. Next cost: 400.`, `On
+/// completion: Cast The Cull. Next cost: 400.` for a targeted spell (`Place Wellspring`),
+/// `Triggers on completion. Next cost: 400.` for a ritual no spell names.
 pub fn rules_line(g: &Game, c: CityId, project: ProjectType) -> String {
     let p = g.cities[c].owner;
     let next = g.player_project_production_needed_at(p, project, 1);
     let does = match g.world_ritual_spell(project) {
-        Some(s) if g.d.spells[s].place_on_charge => format!("At completion: place {}.", crate::names::display(g.d, s)),
-        Some(s) if g.world_spell_targeted(s) => format!("At completion: cast {}.", crate::names::display(g.d, s)),
-        Some(s) => format!("At completion: {} takes effect.", crate::names::display(g.d, s)),
-        None => "Acts at completion.".to_string(),
+        Some(s) if g.d.spells[s].place_on_charge => format!("On completion: Place {}.", crate::names::display(g.d, s)),
+        Some(s) if g.world_spell_targeted(s) => format!("On completion: Cast {}.", crate::names::display(g.d, s)),
+        Some(s) => format!("On completion: Triggers {}.", crate::names::display(g.d, s)),
+        None => "Triggers on completion.".to_string(),
     };
     if g.d.projects[project].repeat_cost_percent > 0 {
         format!("{does} Next cost: {next}.")

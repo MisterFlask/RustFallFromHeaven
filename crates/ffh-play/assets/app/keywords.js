@@ -18,6 +18,14 @@ import { h } from "./dom.js";
 import { showTip } from "./tips.js";
 import { chipsOf, remindersFor } from "./keyword_view.js";
 
+/** Formats reminder text: a single line as plain text, or multiple `\n`-separated lines as a
+ *  compact scannable bullet list. */
+function reminderBody(text) {
+  const lines = String(text ?? "").split("\n").map((s) => s.trim()).filter(Boolean);
+  if (lines.length <= 1) return h("div.reminder-text", lines[0] ?? "");
+  return h("div.reminder-text", h("ul.reminder-list", lines.map((line) => h("li", line))));
+}
+
 /** The reminder boxes of `reminders` (null for none): the tooltip's side boxes (tips.js). */
 export function remindersNode(reminders) {
   const list = reminders ?? [];
@@ -25,7 +33,7 @@ export function remindersNode(reminders) {
   return h(
     "div.tip-reminders",
     { role: "note", "aria-label": "Reminder text" },
-    list.map((r) => h("div.reminder", { "data-keyword": r.key }, h("div.reminder-name", r.name), h("div.reminder-text", r.text))),
+    list.map((r) => h("div.reminder", { "data-keyword": r.key }, h("div.reminder-name", r.name), reminderBody(r.text))),
   );
 }
 
@@ -41,7 +49,7 @@ export function keywordChips(reminders) {
         role: "button",
         tabIndex: 0,
         "data-keyword": c.key,
-        "aria-label": `${c.name}: ${remindersFor(reminders, c.key).map((r) => `${r.name}. ${r.text}`).join(" ")}`,
+        "aria-label": `${c.name}: ${remindersFor(reminders, c.key).map((r) => `${r.name}. ${String(r.text ?? "").replace(/\n+/g, " ")}`).join(" ")}`,
         tip: () => remindersNode(remindersFor(reminders, c.key)),
       });
       el.textContent = c.name;
