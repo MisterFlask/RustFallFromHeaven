@@ -47,22 +47,22 @@ addHelp({
     h("h4", "Supply lines"),
     h(
       "ul",
-      h("li", "Within your borders an army needs no supply line. Outside them, each army needs one: the cheapest path over land to one of your cities, or to one of your ships that can carry land units, within its budget. A road plot costs least, then your own territory; other land costs more. Enemy units, enemy cities, land next to a manned enemy fort and closed borders block it."),
-      h("li", "An invested city is not counted as your territory: an army in it needs a supply line, and it moves out of the city only to attack until the siege lifts."),
-      h("li", "The map draws your armies' lines, and the lines of other armies you see over the plots you have revealed. With an army selected, the plot under the pointer says whether it would be supplied there."),
-      h("li", "Cut at the start of your turn: Hunger (no healing), after a few turns Starvation (units lose HP each turn down to a floor, and deal less damage in battles). A restored line ends both at your next turn."),
+      h("li", "Within your borders, an army does not need a supply line. Outside them, each army traces the cheapest land path to one of your cities (or a transport ship) within its supply budget. Road tiles cost least, then friendly territory, then neutral land. Enemy units, enemy cities, tiles adjacent to occupied enemy forts, and closed borders block supply."),
+      h("li", "A besieged city does not count as supplied territory: an army inside needs a supply line and can only leave to attack until the siege is lifted."),
+      h("li", "The map shows supply lines for your armies and for visible rival armies over revealed tiles. With an army selected, hovering a tile shows whether it would be supplied there."),
+      h("li", "Cut off at the start of your turn: Hungry (no healing), then after a few turns Starving (units lose HP each turn down to a floor and deal less damage in battle). Restoring supply clears both on the next turn."),
     ),
     h("h4", "Fleets"),
     h(
       "ul",
-      h("li", "Warships and ships with cargo room serve in fleets, which move as one. A ship at sea forms a fleet of its own; a ship in port in no fleet is simply a ship. A fleet has no supply line: range and wear instead."),
-      h("li", "Standing order (the Armies screen): Patrol of a sea in your range: the fleet sails to the nearest plot of the sea and its warships take the Patrol order there. Escort of an army or a fleet: when it ends a move on water, the fleet moves to its plot if it can reach it this turn. A move order ends the standing order."),
-      h("li", "A disbanded fleet sails to the nearest of your ports; there its ships are in no fleet."),
+      h("li", "Warships and transport ships serve in fleets that move together. A ship at sea forms its own fleet; a ship in port outside a fleet acts alone. Fleets use naval range and wear instead of supply lines."),
+      h("li", "Standing orders (Armies screen): Patrol a sea within range sends the fleet to the nearest tile of that sea to begin patrolling. Escort an army or fleet follows it onto water tiles whenever within reach that turn. Any manual move cancels the standing order."),
+      h("li", "Disbanding a fleet sends its ships to your nearest port as individual vessels."),
     ),
     h("h4", "Waypoints"),
     h(
       "ul",
-      h("li", "A city's waypoint is one of your armies, a fleet (a coastal city only) or a plot. Set it on the city screen, or with Cities… on an army's card [F5]."),
+      h("li", "A city's waypoint can target one of your armies, a fleet (for coastal cities), or a tile. Set it on the city screen or via Cities… on an army card [F5]."),
       ...WAYPOINT_RULES.map((t) => h("li", t)),
     ),
   ],
@@ -90,10 +90,10 @@ function squadsView(a, reload) {
 
 /** The waypoint rules, bare, for the help and the city screen's tooltip. */
 export const WAYPOINT_RULES = [
-  "A unit the city trains walks to the waypoint under a go-to order. To an army or a fleet: the units that can serve in it. To a plot: units with an attack strength, land units to land and ships to water.",
-  "On its way a unit is in no army and no garrison. Any order you give it ends its waypoint.",
-  "On arrival it joins the army; on a plot, your oldest army there, or the garrison in your city, else it stands alone. No way there: it stays and waits for orders.",
-  "A governed city: only the units of your empire orders follow the waypoint.",
+  "Units trained in the city automatically move toward the waypoint. Army/fleet waypoints send eligible units; tile waypoints send combat units (land units to land, ships to water).",
+  "While en route, a unit does not belong to an army or garrison. Giving it any manual order cancels its waypoint.",
+  "On arrival, it joins the target army (or, on a tile, your oldest army or city garrison there); otherwise it stands alone. If no path exists, it waits for orders.",
+  "In a governed city, only units from your empire orders follow the waypoint.",
 ];
 
 /** The city screen's line for waypoint `wp` (the city query's `waypoint`): "Waypoint: none",
@@ -124,8 +124,8 @@ export function waypointOfText(a) {
 }
 
 /** The city screen's waypoint line (`c.waypoint`; null for another's city): the waypoint, a
- *  selector (None, each army, each fleet for a coastal city, the plot if it is one) and Plot…,
- *  which closes the screen (`close`) into a pick of a plot on the map (Esc cancels). `reload`
+ *  selector (None, each army, each fleet for a coastal city, the tile if it is one) and Tile…,
+ *  which closes the screen (`close`) into a pick of a tile on the map (Esc cancels). `reload`
  *  re-reads the screen. */
 export function waypointView(c, reload, close) {
   const wp = c.waypoint;
@@ -144,13 +144,13 @@ export function waypointView(c, reload, close) {
     close?.();
     emit("center", c.x, c.y);
     emit("map-pick", {
-      label: `the waypoint of ${c.name}`,
+      label: `the waypoint for ${c.name}`,
       plots: [],
       pick: async (x, y) => {
-        if (await run({ c: "city_waypoint", city: c.id, to: { plot: [x, y] } })) toast(`${c.name}: waypoint plot ${x}, ${y}.`);
+        if (await run({ c: "city_waypoint", city: c.id, to: { plot: [x, y] } })) toast(`${c.name}: waypoint set to (${x}, ${y}).`);
       },
     });
-    toast(`Waypoint of ${c.name}: click a plot. Esc cancels.`, "info", 6000);
+    toast(`Waypoint for ${c.name}: click a tile (Esc cancels).`, "info", 6000);
   };
   return h(
     "div.city-waypoint",
@@ -159,8 +159,8 @@ export function waypointView(c, reload, close) {
     " ",
     h("select.city-waypoint-pick", { "aria-label": "Waypoint", onchange: (ev) => set(waypointTo(ev.target.value)) }, opts),
     " ",
-    h("button.small.waypoint-plot", { onclick: pickPlot, title: "Pick a plot on the map" }, "Plot…"),
-    wp.governed ? h("div.dim.waypoint-governed", "Governed city: only the units of your empire orders follow the waypoint.") : null,
+    h("button.small.waypoint-plot", { onclick: pickPlot, title: "Pick a tile on the map" }, "Tile…"),
+    wp.governed ? h("div.dim.waypoint-governed", "Governed city: only units from your empire orders follow the waypoint.") : null,
   );
 }
 

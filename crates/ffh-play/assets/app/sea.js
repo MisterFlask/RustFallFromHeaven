@@ -444,7 +444,7 @@ export function harbourMark(city) {
   const hb = city?.harbour;
   if (!hb || hb.state !== "blockaded") return null;
   if (hb.besieged) return { level: 2, fill: "#c0241c", rim: "#ffe58c", title: "Besieged and blockaded: no healing from the city, no repair" };
-  return { level: 1, fill: "#1d3550", rim: "#ffb07a", title: "Blockaded: sea plots not worked, no sea trade" };
+  return { level: 1, fill: "#1d3550", rim: "#ffb07a", title: "Blockaded: water tiles cannot be worked, no sea trade" };
 }
 
 /** Draws city `city`'s harbour mark (harbourMark), if any, as a disc of radius `r` centred at

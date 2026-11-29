@@ -31,12 +31,12 @@ addHelp({
   order: 6,
   title: "Trade",
   body: () => [
-    h("p", "A route links one of your cities (its origin) to another city, yours or another civilization's. A Caravan trained in the origin establishes it; it then runs by itself."),
-    h("p", "Each route has two caravans. They travel between the two cities along the route's path and take no orders. Each pays while it lives; the route pays from the first caravan's arrival."),
-    h("p", "Pay: the path's length (in full to 8 plots, at half to 24) times the two cities' population, then the percent terms: foreign, over water, the origin's buildings, growth. The destination city gets half of it as well."),
-    h("p", "Growth rises each turn both caravans live and the route is open, to its maximum. A killed caravan halves it, gives its killer plunder and re-forms in the origin after 10 turns."),
-    h("p", "A foreign route needs open borders and peace with the other civilization. Without them it closes: it pays nothing and its caravans wait in the origin. It opens again by itself."),
-    h("p", "Routes: 2, plus 1 for some technologies, civics and votes. A city is the origin of 1 route, more with some buildings; the destination of any number."),
+    h("p", "A route links one of your cities (the origin) to another city, yours or another civilization's. A Caravan trained in the origin city establishes the route; after that, it runs automatically."),
+    h("p", "Each route has two caravans that travel between the two cities automatically without taking orders. Each generates gold per turn while alive, starting once the first caravan arrives."),
+    h("p", "Income scales with path length (full value up to 8 tiles, half value up to 24) and both cities' populations, multiplied by bonuses for foreign routes, sea routes, origin buildings, and route growth. The destination city also receives half as much."),
+    h("p", "Growth increases each turn while both caravans are alive and the route is open, up to its maximum. A destroyed caravan halves growth, grants plunder to its killer, and respawns at the origin city after 10 turns."),
+    h("p", "Foreign routes require peace and open borders. Without them, the route closes (earning nothing while its caravans wait at the origin) and reopens automatically once restored."),
+    h("p", "Route cap: 2, plus 1 from certain technologies, civics, and votes. Each city can originate 1 route (more with certain buildings) and receive any number."),
   ],
 });
 
@@ -145,7 +145,7 @@ function cargoPicker(cargo, { label = "Pay with these cargos" } = {}) {
     const pay = cargoPay(cargo.halves, choicePremiums(options, choice));
     notes.replaceChildren(
       ...choiceWarnings(options, choice).map((w) => h("div.warn.cargo-warn", w)),
-      refusal ? h("div.warn.cargo-refusal", refusal) : h("div.cargo-pay", `${label}: ${payText(pay)} a turn.`),
+      refusal ? h("div.warn.cargo-refusal", refusal) : h("div.cargo-pay", `${label}: ${payText(pay)}/turn.`),
     );
   };
   const select = (i) => {
@@ -174,7 +174,7 @@ function cargoPicker(cargo, { label = "Pay with these cargos" } = {}) {
   draw();
   const el = h(
     "div.cargo-picker",
-    options.length ? [select(0), select(1)] : h("p.dim.small", "No resource to send: no free copy of any."),
+    options.length ? [select(0), select(1)] : h("p.dim.small", "No resource available to ship (no spare copies)."),
     notes,
   );
   return { el, choice: () => (choiceRefusal(choice) ? null : [...choice]) };
@@ -207,7 +207,7 @@ export async function openEstablish(unit) {
       "button.trade-offer",
       {
         type: "button",
-        title: o.cargo ? `Choose the cargos of the route to ${o.name}` : `Establish the route to ${o.name}`,
+        title: o.cargo ? `Choose cargos for the route to ${o.name}` : `Establish route to ${o.name}`,
         "aria-expanded": o.cargo ? "false" : undefined,
         onclick: () => {
           if (!o.cargo) return send(o.cmd);
@@ -247,7 +247,7 @@ export async function openEstablish(unit) {
       h("p.trade-limits", r.limits),
       r.why ? h("p.warn", r.why) : null,
       offers.length ? h("div.trade-offers", { role: "list" }, offers.map(row)) : h("p.dim", r.empty ?? "No destination."),
-      offers.length ? h("p.dim.small", "Pay a turn to you at growth 0. Point at a row: its path on the map. A foreign route: choose each caravan's cargo.") : null,
+      offers.length ? h("p.dim.small", "Income per turn at growth 0. Hover a row to preview its path on the map. For foreign routes, choose each caravan's cargo.") : null,
     ],
     buttons: [{ label: "Cancel", value: null }],
   });

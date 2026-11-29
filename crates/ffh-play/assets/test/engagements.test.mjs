@@ -30,8 +30,8 @@ test("a battle's outcome is the viewer's: the plot taken or not", () => {
 });
 
 test("a battle's line names the place, the outcome and both sides' losses as the viewer sees them", () => {
-  assert.equal(battleLine(battle()), "Prespur: won, the city taken; 0 lost, 3 of theirs");
-  assert.equal(battleLine(battle({ city_captured: null, place: null })), "(10, 5): won, the plot taken; 0 lost, 3 of theirs");
+  assert.equal(battleLine(battle()), "Prespur: won, city captured; 0 lost, 3 of theirs");
+  assert.equal(battleLine(battle({ city_captured: null, place: null })), "(10, 5): won, tile captured; 0 lost, 3 of theirs");
   assert.equal(battleLine(battle({ plot_taken: false, city_captured: null })), "Prespur: they hold; 0 lost, 3 of theirs");
   assert.equal(battleLine(battle({ viewer_side: 1, plot_taken: false, place: null })), "(10, 5): held; 3 lost, 0 of theirs");
 });

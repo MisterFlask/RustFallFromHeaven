@@ -241,7 +241,7 @@ export function outcomeFor(b) {
 export function battleLine(b) {
   const me = b.viewer_side ?? 0;
   const place = b.place ?? `(${b.x}, ${b.y})`;
-  const out = { won: b.city_captured !== null && b.city_captured !== undefined ? "won, the city taken" : "won, the plot taken", repelled: "they hold", lost: "lost", held: "held" }[outcomeFor(b)];
+  const out = { won: b.city_captured !== null && b.city_captured !== undefined ? "won, city captured" : "won, tile captured", repelled: "they hold", lost: "lost", held: "held" }[outcomeFor(b)];
   const mine = b.sides?.[me]?.lost ?? 0;
   const theirs = b.sides?.[1 - me]?.lost ?? 0;
   return `${place}: ${out}; ${mine} lost, ${theirs} of theirs`;

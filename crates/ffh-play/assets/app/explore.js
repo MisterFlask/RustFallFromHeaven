@@ -60,7 +60,7 @@ export function exploreFull(e, dname) {
   }
   const lines = [exploreShort(e, dname)];
   if (!e.outcomes) {
-    if (e.unit !== null && e.unit !== undefined && e.in_view === false) lines.push("[COLOR_LIGHT_GREY]The outcomes show while the plot is in view.[COLOR_REVERT]");
+    if (e.unit !== null && e.unit !== undefined && e.in_view === false) lines.push("[COLOR_LIGHT_GREY]Outcomes are shown while this tile is in view.[COLOR_REVERT]");
     return lines.join("[NEWLINE]");
   }
   lines.push(e.epic ? "Roll: 0-99 + unit level; big bad below 54, big good from 54." : "Roll: 0-99 + unit level; big bad below 14, bad below 44, neutral below 74, good below 94, big good from 94.");

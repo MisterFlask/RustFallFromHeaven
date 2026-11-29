@@ -54,7 +54,7 @@ test("a fogged lair or no unit: the tiers alone", () => {
   const fogged = { kind: "lair", epic: true, in_view: false, unit: 7, unit_type: 3, level: 1, tiers: [{ tier: "big_bad", ppm: 530000 }, { tier: "big_good", ppm: 470000 }] };
   const t = plain(exploreFull(fogged, dname));
   assert.match(t, /Explore Lair \(epic\)/);
-  assert.match(t, /The outcomes show while the plot is in view/);
+  assert.match(t, /Outcomes are shown while this tile is in view/);
   const none = plain(exploreShort({ ...fogged, unit: null }, dname));
   assert.match(none, /level 1; select a unit/);
 });

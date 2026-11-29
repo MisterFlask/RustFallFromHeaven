@@ -80,8 +80,8 @@ export function partsList(groups, { unit = "", sign = true } = {}) {
 export function roomText(c, happy) {
   const room = happy ? c.happiness.happy - c.happiness.unhappy : c.health.good - c.health.bad;
   const s = Math.abs(room) > 1 ? "s" : "";
-  if (happy) return room > 0 ? `Room for ${room} more citizen${s} before unrest` : room === 0 ? "At the limit: the next citizen will be unhappy and angry" : `${-room} angry citizen${s}: they do not work`;
-  return room > 0 ? `Room for ${room} more citizen${s} before sickness costs food` : room === 0 ? "At the limit: the next citizen costs a food a turn" : `Sickness: −${-room} food a turn`;
+  if (happy) return room > 0 ? `Room for ${room} more citizen${s} before unrest` : room === 0 ? "At happiness limit: the next citizen will cause unrest" : `${-room} angry citizen${s} (not working)`;
+  return room > 0 ? `Room for ${room} more citizen${s} before unhealthiness costs food` : room === 0 ? "At health limit: the next citizen costs 1 food/turn" : `Unhealthy: −${-room} food/turn`;
 }
 
 /** The tooltip of city `c`'s mood (`happy`) or health (the `city` query): its happy and unhappy

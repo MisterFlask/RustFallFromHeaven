@@ -741,7 +741,7 @@ export async function renderCityPanel() {
     h("div.iso-rule"),
     h(
       "div.iso-stat",
-      { title: prod ? `${prod.stored}/${prod.needed} production, +${prod.rate} a turn` : null },
+      { title: prod ? `${prod.stored}/${prod.needed} production, +${prod.rate}/turn` : null },
       isoIcon("production", { px: 32 }),
       h(
         "div.iso-stack",
@@ -753,7 +753,7 @@ export async function renderCityPanel() {
     c
       ? h(
           "div.iso-yields",
-          row("food", "Food", signed(food?.difference ?? 0), "Food left over a turn"),
+          row("food", "Food", signed(food?.difference ?? 0), "Food surplus per turn"),
           row("production", "Production", signed(yields[1] ?? 0)),
           row("gold", "Gold", signed(rates[0] ?? 0)),
           row("research", "Research", signed(rates[1] ?? 0)),

@@ -1003,7 +1003,7 @@ function showTip() {
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped (its text names the state).
     if (city.raid) lines.push(h(`div.tip-raid.${raidTone(city.raid)}`, city.raid.text));
     // A ritual under way (the view's `ritual`): its plot is seen by every player.
-    if (city.ritual) lines.push(h("div.tip-ritual", `Ritual under way: ${city.ritual}. This plot is visible to every player.`));
+    if (city.ritual) lines.push(h("div.tip-ritual", `Ritual in progress: ${city.ritual}. This tile is revealed to all players.`));
     // The Sea layer (docs/NAVAL.md section 10): a port of yours names the range it gives.
     const port = mapView?.layer === "sea" ? portLine(city, me()?.sea_range) : null;
     if (port) lines.push(h("div.tip-sea", port));
@@ -1049,8 +1049,8 @@ function showTip() {
     const rest = rows.slice(8).reduce((t, r) => t + r.n, 0);
     if (rest) lines.push(h("div.dim", `and ${rest} more`));
     lines.push(...forceLines(rows, x, y));
-    // Another player's stack: a click opens the plot panel, whose Squads… shows its squads.
-    if (units.some((u) => u.owner !== me()?.player) && !ownUnitsAt(x, y).length) lines.push(h("div.dim.tip-squads-hint", `${mapView?.touch ? "Tap" : "Click"}: Squads… in the plot panel`));
+    // Another player's stack: a click opens the tile panel, whose Squads… shows its squads.
+    if (units.some((u) => u.owner !== me()?.player) && !ownUnitsAt(x, y).length) lines.push(h("div.dim.tip-squads-hint", `${mapView?.touch ? "Tap" : "Click"}: Squads… in the tile panel`));
   }
   // The located messages of the latest turn here (combats, cities taken): what happened on
   // this plot while the AIs moved.
@@ -1932,19 +1932,19 @@ export function renderPanel() {
   if (!S.sel && mode?.world) {
     delete panel.dataset.plot;
     const say = mode.place ? placePrompt(mode.action, { completed: mode.completed, touch: touchy() }) : `Pick a target: ${actionLabel(mode.action)} (Esc cancels).`;
-    fill(panel, h("div.mode-hint", h("span", say), mode.place ? null : h("button.small", { onclick: () => setMode(null), title: "Leave the pick [Esc]" }, "Cancel")));
+    fill(panel, h("div.mode-hint", h("span", say), mode.place ? null : h("button.small", { onclick: () => setMode(null), title: "Cancel targeting [Esc]" }, "Cancel")));
     return;
   }
   if (!S.sel) {
-    // The isometric map's card shows only with a selection or a plot (the map stays clear).
+    // The isometric map's card shows only with a selection or a tile (the map stays clear).
     if (!panel.dataset.plot) {
       const hint = observing()
-        ? `${touchy() ? "Tap" : "Click"} a plot to see its stack (the AI's role and orders of each unit) and this turn's fights there; ⚑ flags it for a bug report.`
+        ? `${touchy() ? "Tap" : "Click"} a tile to inspect its stack (AI roles and unit orders) and this turn's battles there; ⚑ flags it for a bug report.`
         : mapView?.pad
-          ? "A: select the unit or open the city under the cursor. With units selected, the cursor shows the way; A goes. Y: the orders."
+          ? "A: select the unit or open the city under the cursor. With units selected, move the cursor to preview the path and press A to move. Y: unit orders."
           : touchy()
-          ? "Tap a unit or a city. With units selected, tap a plot to see the way there; tap it again to go."
-          : "Select a unit or a city. Right-click moves the selected units.";
+          ? "Tap a unit or city. With units selected, tap a tile to preview the path; tap again to move."
+          : "Select a unit or city. Right-click a tile to move selected units.";
       fill(panel, isoSkin() ? [] : h("p.dim", hint));
     }
     return;
@@ -1977,10 +1977,10 @@ export function renderPanel() {
   const list = h("div.unit-list", ordered.map((u) => unitRow({ ...u, ...(details.get(u.id) ?? {}) }, S.sel.units.includes(u.id))));
   const tools = h(
     "div.row",
-    h("button", { onclick: () => select(own.map((u) => u.id)), disabled: own.length < 2, title: "Select every unit here" }, "All"),
-    h("button", { onclick: groupAll, disabled: own.length < 2, title: "Join the units here into one group" }, "Group"),
-    h("button", { onclick: splitAll, disabled: S.sel.units.length < 2, title: "Each selected unit its own group" }, "Split"),
-    h("button", { onclick: () => selectNext(), title: "Next unit waiting for orders [Tab]" }, "Next"),
+    h("button", { onclick: () => select(own.map((u) => u.id)), disabled: own.length < 2, title: "Select all units here" }, "All"),
+    h("button", { onclick: groupAll, disabled: own.length < 2, title: "Combine units here into one group" }, "Group"),
+    h("button", { onclick: splitAll, disabled: S.sel.units.length < 2, title: "Split selected units into separate groups" }, "Split"),
+    h("button", { onclick: () => selectNext(), title: "Next unit awaiting orders [Tab]" }, "Next"),
   );
   if (r?.actions?.some((a) => a.kind === "promotion" && a.enabled)) {
     tools.append(h("button.promote", { onclick: () => openPromotions(), title: "Choose a promotion" }, "Promote…"));
@@ -1988,11 +1988,11 @@ export function renderPanel() {
   // Squads (docs/ENGAGEMENTS.md, "Squads"): the board of your squads here.
   if (r?.squads?.length && !observing()) {
     const n = r.squads.length;
-    tools.append(h("button.squads-open", { onclick: () => openSquads(), title: `Your ${n === 1 ? "squad" : `${n} squads`} here: move units between cells and squads` }, "Squads…"));
+    tools.append(h("button.squads-open", { onclick: () => openSquads(), title: `Manage your ${n === 1 ? "squad" : `${n} squads`} here` }, "Squads…"));
   }
   const city = cityAt(x, y);
   if (city && city.owner === me()?.player) {
-    tools.append(h("button", { onclick: () => emit("open-city", city.id), title: "Open the city (or double-click it)" }, `Open ${city.name}`));
+    tools.append(h("button", { onclick: () => emit("open-city", city.id), title: "Open city screen (or double-click)" }, `Open ${city.name}`));
   }
   const status = [];
   // Engagement combat: the lead unit's role, A, Dv and battle HP.
@@ -2002,7 +2002,7 @@ export function renderPanel() {
   if (army) status.push(army);
   // Waypoints (docs/ARMIES.md): a selected unit on its way ("Waypoint: the 2nd Army (3 turns)").
   const wpLine = S.sel.units.map((id) => details.get(id)?.waypoint_line).find(Boolean);
-  if (wpLine) status.push(h("div.waypoint-line", { title: "Any order to the unit ends its waypoint." }, wpLine.text));
+  if (wpLine) status.push(h("div.waypoint-line", { title: "Giving any manual order cancels the waypoint." }, wpLine.text));
   // A hero's Wounds: the line, its calculation in the tooltip.
   const wounded = lead ? (details.get(lead.id) ?? lead).wounds ?? lead.wounds : null;
   if (wounded) status.push(withCalc(h("div.warn.wounds-line", wounded.text), wounded.calc));
@@ -2030,13 +2030,13 @@ export function renderPanel() {
     }
   }
   const others = foreign.length ? h("div.section", h("h4", "Others here"), foreign.map((u) => h("div.dim", `${dname("UnitType", u.type)} (${ownerText(u)})`))) : null;
-  const what = mode?.cast ? "a target" : "a plot";
-  const pick = mode?.place ? placePrompt(mode.action, { completed: mode.completed, touch: touchy() }) : mapView?.pad ? (isGoTo(mode?.action) ? "Move the cursor to the destination and press A (B cancels)." : `Move the cursor to ${what} and press A: ${mode && actionLabel(mode.action)} (B cancels).`) : touchy() ? (isGoTo(mode?.action) ? "Tap a plot to go there." : `Tap ${what}: ${mode && actionLabel(mode.action)}.`) : isGoTo(mode?.action) ? "Click a plot to go there (Shift: add waypoints; Esc cancels)." : `Pick ${what}: ${mode && actionLabel(mode.action)} (Esc cancels).`;
+  const what = mode?.cast ? "a target" : "a tile";
+  const pick = mode?.place ? placePrompt(mode.action, { completed: mode.completed, touch: touchy() }) : mapView?.pad ? (isGoTo(mode?.action) ? "Move the cursor to the destination and press A (B cancels)." : `Move the cursor to ${what} and press A: ${mode && actionLabel(mode.action)} (B cancels).`) : touchy() ? (isGoTo(mode?.action) ? "Tap a tile to move there." : `Tap ${what}: ${mode && actionLabel(mode.action)}.`) : isGoTo(mode?.action) ? "Click a tile to move there (Shift: add waypoints; Esc cancels)." : `Choose ${what}: ${mode && actionLabel(mode.action)} (Esc cancels).`;
   // One hint at a time: waypoints being laid say more than the go-to mode they are laid in.
   const way = waypoints && unitsKey(waypoints.units) === unitsKey(S.sel.units)
-    ? h("p.mode-hint", `${waypoints.points.length === 1 ? "1 waypoint" : `${waypoints.points.length} waypoints`}: release Shift to send (Esc drops them).`)
+    ? h("p.mode-hint", `${waypoints.points.length === 1 ? "1 waypoint" : `${waypoints.points.length} waypoints`}: release Shift to confirm (Esc cancels).`)
     : null;
-  const hint = mode && !way ? h("div.mode-hint", h("span", pick), h("button.small", { onclick: () => setMode(null), title: "Leave the plot pick [Esc]" }, "Cancel")) : null;
+  const hint = mode && !way ? h("div.mode-hint", h("span", pick), h("button.small", { onclick: () => setMode(null), title: "Cancel targeting [Esc]" }, "Cancel")) : null;
   // The lead unit's promotions as their seals (docs/ART.md 11.5), with the level as pips.
   const leadDetails = details.get(S.sel.units[0]);
   const seals = look.art && leadDetails?.promotions?.length
@@ -2126,7 +2126,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
   let state = [hint, way, ...[status].flat()].filter(Boolean);
   // On a touch screen the box holds only the selection's state (a plot pick, done for the turn).
   const touch = coarse();
-  if (!state.length && !touch) state = [h("div.iso-desc-text.dim", "Point at an order to read it. Right-click a plot to move there.")];
+  if (!state.length && !touch) state = [h("div.iso-desc-text.dim", "Hover an order to inspect it. Right-click a tile to move.")];
   const desc = state.length ? h("div.iso-desc", h("div.iso-desc-one.shown", state), [...descs.values()]) : null;
   const name = own.length === 1 ? dname("UnitType", own[0].type) : `${S.sel.units.length} of ${own.length} units`;
   fill(
@@ -2166,7 +2166,7 @@ export function openPromotions() {
               ),
             ),
           )
-        : h("p.dim", "No promotion now."),
+        : h("p.dim", "No promotions available."),
     ],
     buttons: [{ label: "Close", value: null }],
   });
@@ -2191,7 +2191,7 @@ export function openSpells() {
           return h(
             "button.option",
             { disabled: !a.enabled, "data-spell": a.spell, onclick: async () => (m.close("cast"), await doAction(a)) },
-            h("span", dname("SpellType", a.spell), notes ? h("span.dim", ` (${notes})`) : null, a.enabled ? null : h("span.dim", " — not now")),
+            h("span", dname("SpellType", a.spell), notes ? h("span.dim", ` (${notes})`) : null, a.enabled ? null : h("span.dim", " — unavailable")),
             helpOf(a) ? h("small", markup(helpOf(a))) : null,
           );
         }),
@@ -2202,7 +2202,7 @@ export function openSpells() {
   return m;
 }
 
-/** The side panel for a plot without units of ours. */
+/** The side panel for a tile without units of ours. */
 /** A unit's owner for people; a crusade Host's unit also names who lent it (docs/CRUSADE.md). */
 function ownerText(u) {
   const lent = u.lent_by !== null && u.lent_by !== undefined ? `, lent by ${u.lent_by === me()?.player ? "you" : playerName(u.lent_by)}` : "";
@@ -2211,7 +2211,7 @@ function ownerText(u) {
 
 async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
   panel.dataset.plot = `${x},${y}`;
-  fill(panel, h("div.panel-head", h("h3", `Plot (${x}, ${y})`)), h("p.dim", "…"));
+  fill(panel, h("div.panel-head", h("h3", `Tile (${x}, ${y})`)), h("p.dim", "…"));
   let p;
   try {
     p = await api.query("plot", selUnits?.length ? { x, y, units: selUnits } : { x, y });
@@ -2219,7 +2219,7 @@ async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
     return fill(panel, h("p.warn", errorText(e)));
   }
   if (panel.dataset.plot !== `${x},${y}`) return;
-  if (p.vis === 0) return fill(panel, h("div.panel-head", h("h3", `Plot (${x}, ${y})`)), h("p.dim", "Unexplored."));
+  if (p.vis === 0) return fill(panel, h("div.panel-head", h("h3", `Tile (${x}, ${y})`)), h("p.dim", "Unexplored."));
   const rows = [
     ["Terrain", [p.sea_ice ? p.sea_ice.name : dname("TerrainType", p.terrain), p.hills ? "Hills" : null, p.feature !== null ? dname("FeatureType", p.feature) : null].filter(Boolean).join(", ")],
     ["Rule", p.sea_ice ? p.sea_ice.help : null],
@@ -2229,7 +2229,7 @@ async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
     ["Owner", p.owner !== null ? playerName(p.owner) : null],
     ["City", p.city ? `${p.city.name} (${playerName(p.city.owner)})` : null],
     ["Yields", p.yields ? `${p.yields[0]} / ${p.yields[1]} / ${p.yields[2]}` : null],
-    ["Defence", p.defense !== undefined ? `${p.defense}%` : null],
+    ["Defense", p.defense !== undefined ? `${p.defense}%` : null],
     ["Move cost", p.move_cost],
   ].filter(([, v]) => v !== null && v !== undefined);
   const list = p.units ?? [];
@@ -2258,12 +2258,12 @@ async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
     : null;
   const recent = (S.messages ?? []).filter((m) => Array.isArray(m.at) && m.at[0] === x && m.at[1] === y && m.t >= latestEventTurn());
   const events = recent.length
-    ? h("div.section", h("h4", "This turn here"), recent.map((m) => h(`div.small.ev-${eventKind(m)}`, `${m.player !== null && m.player !== undefined ? `${playerName(m.player)}: ` : ""}${m.text}`)))
+    ? h("div.section", h("h4", "Events here this turn"), recent.map((m) => h(`div.small.ev-${eventKind(m)}`, `${m.player !== null && m.player !== undefined ? `${playerName(m.player)}: ` : ""}${m.text}`)))
     : null;
-  const flag = S.spectating || observing() ? h("button#flag-plot", { onclick: () => emit("flag-plot", x, y), title: "Record this plot for a bug report: the turn, the units, the game's settings and the replay commands [F]" }, "⚑ Flag this plot…") : null;
+  const flag = S.spectating || observing() ? h("button#flag-plot", { onclick: () => emit("flag-plot", x, y), title: "Record this tile for a bug report: turn, units, game settings, and replay commands [F]" }, "⚑ Flag this tile…") : null;
   fill(
     panel,
-    h("div.panel-head", h("h3", `Plot (${x}, ${y})`), p.vis === 1 ? h("span.dim", " fogged") : null),
+    h("div.panel-head", h("h3", `Tile (${x}, ${y})`), p.vis === 1 ? h("span.dim", " fogged") : null),
     h("table.kv", rows.map(([k, v]) => h("tr", h("th", k), h("td", String(v))))),
     summary,
     units.length

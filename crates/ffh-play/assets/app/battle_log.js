@@ -528,12 +528,12 @@ export function assaultLine(assault) {
   if (!assault || !Number.isFinite(assault.battle) || !Number.isFinite(assault.of)) return null;
   return {
     text: `Assault: battle ${assault.battle} of ${assault.of}.`,
-    title: assault.text || `A squad that attacks a city may attack it again the same turn, at no movement, while units of it live: ${assault.of} battle${assault.of === 1 ? "" : "s"} a turn at most.`,
+    title: assault.text || `A squad attacking a city can attack it again this turn at no movement cost while it has surviving units (up to ${assault.of} battle${assault.of === 1 ? "" : "s"} per turn).`,
   };
 }
 
 /** Press on: the button after a battle that may be followed by another on the same city. */
-export const PRESS_ON = { label: "Press on", key: "P", title: "Attack the city again this turn with the same squad: the plan opens first. [P]" };
+export const PRESS_ON = { label: "Press on", key: "P", title: "Attack the city again this turn with the same squad (opens the battle plan). [P]" };
 
 /** Whether the screens of battle log `log` offer Press on: `fought` is the attack made from the plan
  *  in this overlay (`{log, press_on}`, or null), and its reply said `press_on`. */
@@ -655,39 +655,41 @@ export function fates(log, st) {
   return out;
 }
 
-/** The battle's result for the viewer: `{kind, ribbon, line, good, calc}`: kind "taken" (the plot
+/** The battle's result for the viewer: `{kind, ribbon, line, good, calc}`: kind "taken" (the tile
  *  fell), "repulsed" (no attacker stands: worded from their fates, as all fallen are not all
- *  escaped), "held" (the plot holds). The outcome's `loser` and the rule that found it,
+ *  escaped), "held" (the tile holds). The outcome's `loser` and the rule that found it,
  *  `decided_by` (docs/ENGAGEMENTS.md, "The result": "Wiped" all of a side's units fell, "Deaths"
  *  more of them fell, "Damage" more HP lost, "Even" none): the ribbon and `good` follow it, the
  *  line names the rule's numbers, `calc` is how the loser was found (its tooltip). A log without a
- *  `loser` (saved before the rule) is worded from the plot alone. */
+ *  `loser` (saved before the rule) is worded from the tile alone. */
 export function resultWords(log) {
   const me = viewerSide(log);
   const o = log.outcome ?? {};
   const fs = fates(log, finalState(log));
   const city = log.plot?.city?.name;
-  const where = city ?? "the plot";
+  const where = city ?? "the tile";
   const judged = o.loser !== undefined;
   const hp = (c) => (c / 100).toFixed(1);
   const [ha, hd] = (o.hp_lost ?? [0, 0]).map(hp);
   const calc = judged ? (o.calc ?? null) : null;
-  const pushedLine = o.pushed ? ` ${o.pushed} defender${o.pushed === 1 ? " is" : "s are"} pushed back.` : "";
+  const pushedLine = o.pushed ? ` ${o.pushed} defender${o.pushed === 1 ? "" : "s"} pushed back.` : "";
   // Why side `l` lost, by the rule that found it.
   const fell = (l) => o.sides?.[l]?.fallen ?? fs[l].fallen.length;
   const who = (l) => (l === 1 ? "defenders" : "attackers");
   const why = (l) => {
     const by = o.decided_by ?? "Damage";
-    if (by === "Wiped") return `every one of the ${who(l)} in the line fell`;
-    if (by === "Deaths") return `more ${who(l)} fell (${fell(l)} to ${fell(1 - l)})`;
-    return `the ${who(l)} lost more HP (${l === 1 ? hd : ha} to ${l === 1 ? ha : hd})`;
+    if (by === "Wiped") return `all ${who(l)} in the line fell`;
+    if (by === "Deaths") return `${who(l)} lost more units (${fell(l)} to ${fell(1 - l)})`;
+    return `${who(l)} lost more HP (${l === 1 ? hd : ha} to ${l === 1 ? ha : hd})`;
   };
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   if (o.plot_taken) {
-    const head = city ? `${city} falls` : "The plot falls";
-    const line = judged
-      ? `${head}: ${why(1)} and none is left; the attackers move in.${pushedLine}`
-      : `${head}: no defender is left, and the attackers move in.`;
+    const head = city ? `${city} captured` : "Tile captured";
+    const line = !judged
+      ? `${head} — no defenders remain.`
+      : o.decided_by === "Wiped"
+        ? `${head} — all defenders eliminated.${pushedLine}`
+        : `${head} — ${why(1)} and no defenders remain.${pushedLine}`;
     return { kind: "taken", good: me === 0, ribbon: me === 0 ? "VICTORY" : "DEFEAT", line, calc };
   }
   // Not taken: the ribbon is the battle's winner (the defenders when the old rule judged).
@@ -695,38 +697,57 @@ export function resultWords(log) {
   const ribbonOf = (heldWord) => (!judged ? (me === 0 ? heldWord[0] : heldWord[1]) : winner === null ? "DRAW" : winner === me ? "VICTORY" : "DEFEAT");
   const goodOf = () => (winner === null ? me === 1 : winner === me);
   const left = o.defenders_left ?? fs[1].standing.length;
-  const stand = `${left} still stand${left === 1 ? "s" : ""}`;
-  const verdict = !judged
-    ? ""
-    : o.loser === 0
-      ? ` ${cap(why(0))}: they stay where they are.`
-      : o.loser === 1
-        ? ` ${cap(why(1))}, but ${stand} on ${where}${city ? " (nobody is pushed back from a city)" : ""}: it holds.${pushedLine}`
-        : ` Neither side lost more units or HP: the plot holds.`;
+  const rem = `${left} remaining`;
+  const holdsWhere = city ? `${city} holds` : "Defenders hold the tile";
+  const holdsShort = city ? `${city} holds.` : "Defenders hold.";
   if (!fs[0].standing.length) {
     // Withdrawn attackers stay with their army, afraid ones sat out: only all fallen is wiped out.
     const a = fs[0];
-    const counts = [a.fallen.length ? `${a.fallen.length} fell` : null, a.escaped.length ? `${a.escaped.length} escaped` : null, a.afraid.length ? `${a.afraid.length} sat out afraid` : null].filter(Boolean);
-    const what = a.escaped.length || a.afraid.length ? `No attacker is left on the field (${counts.join(", ")}).` : "The attackers are wiped out.";
-    return { kind: "repulsed", good: goodOf(), ribbon: ribbonOf(["REPULSED", "HELD"]), line: judged ? `${what}${verdict}` : `${what} The defenders hold.`, calc };
+    const counts = [
+      a.fallen.length ? `${a.fallen.length} fell` : null,
+      a.escaped.length ? `${a.escaped.length} escaped` : null,
+      a.afraid.length ? `${a.afraid.length} sat out (afraid)` : null,
+    ].filter(Boolean);
+    const allFell = !a.escaped.length && !a.afraid.length;
+    const what = allFell ? "Attackers wiped out." : `No attackers left on the field (${counts.join(", ")}).`;
+    let tail = ` ${holdsShort}`;
+    if (judged) {
+      if (o.loser === 0) {
+        const detail = o.decided_by === "Wiped" && allFell ? "" : ` ${cap(why(0))}.`;
+        tail = `${detail} ${holdsShort}`;
+      } else if (o.loser === 1) {
+        tail = ` ${cap(why(1))}, but ${city ? `${city} holds` : "the tile holds"} (${rem}${city ? "; city defenders cannot be pushed back" : ""}).${pushedLine}`;
+      } else {
+        tail = ` Stalemate — neither side lost more units or HP. ${holdsShort}`;
+      }
+    }
+    return { kind: "repulsed", good: goodOf(), ribbon: ribbonOf(["REPULSED", "HELD"]), line: `${what}${tail}`, calc };
   }
   if (judged) {
+    const lostAttack = o.decided_by === "Wiped" ? "All attackers in the line fell." : `${cap(why(0))} and fail to advance.`;
     // A won battle with no defender left that nobody moved in after (the launcher could not).
+    if (left === 0) {
+      const line =
+        o.loser === 1
+          ? `No defenders remain on ${where} — ${why(1)}.${pushedLine}`
+          : o.loser === 0
+            ? `No defenders remain on ${where}. ${lostAttack}`
+            : `No defenders remain on ${where}. Stalemate — neither side lost more units or HP.`;
+      return { kind: "held", good: goodOf(), ribbon: ribbonOf(["THEY HOLD", "HELD"]), line, calc };
+    }
     const line =
-      left === 0
-        ? o.loser === 1
-          ? `No defender is left on ${where}; ${why(1)}.${pushedLine}`
-          : `No defender is left on ${where}.${verdict}`
-        : o.loser === 1
-          ? verdict.trim()
-          : `The defenders hold ${where}: ${stand} there.${verdict}`;
+      o.loser === 1
+        ? `${cap(why(1))}, but ${city ? `${city} holds` : "the tile holds"} (${rem}${city ? "; city defenders cannot be pushed back" : ""}).${pushedLine}`
+        : o.loser === 0
+          ? `${holdsWhere} (${rem}). ${lostAttack}`
+          : `${holdsWhere} (${rem}). Stalemate — neither side lost more units or HP.`;
     return { kind: "held", good: goodOf(), ribbon: ribbonOf(["THEY HOLD", "HELD"]), line, calc };
   }
   return {
     kind: "held",
     good: me === 1,
     ribbon: me === 0 ? "THEY HOLD" : "HELD",
-    line: `The defenders hold ${where}: ${stand} there.`,
+    line: `${holdsWhere} (${rem}).`,
     calc,
   };
 }

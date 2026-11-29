@@ -374,7 +374,7 @@ test("the fixtures hold together: formations fit their grids, forecasts and logs
   }
   assert.ok(Object.values(FIXTURES).some((fx) => fx.logs.some((l) => l.log.outcome.plot_taken)), "a fixture battle takes its plot");
   assert.equal(L.resultWords(FIXTURES.raid.logs[0].log).ribbon, "VICTORY");
-  assert.match(L.resultWords(FIXTURES.city.logs[0].log).line, /^The defenders hold Strages: \d+ still stand/);
+  assert.match(L.resultWords(FIXTURES.city.logs[0].log).line, /^Strages holds \(\d+ remaining\)\./);
 });
 
 test("the result and the names are the viewer's: a battle seen by its defender", () => {
@@ -394,18 +394,19 @@ test("the result when no attacker is left: worded from the fates (fallen, escape
   const kill = (t) => ({ round: 1, pass: 1, actor: 3, kind: "Strike", target: t, hits: [{ target: t, dmg: 10000, killed: true }] });
   const flee = (t) => ({ round: 1, pass: 2, actor: 3, kind: "Strike", target: t, hits: [{ target: t, dmg: 0, withdrew: true }] });
   const afraid = (t) => ({ round: 0, pass: 0, kind: "Afraid", actor: null, target: t });
-  const log = (events) => ({ viewer_side: 0, plot: { x: 1, y: 1, city: null }, fighters, events, outcome: { plot_taken: false, rounds: 1, defenders_left: 1 } });
+  const log = (events, extraOutcome = {}) => ({ viewer_side: 0, plot: { x: 1, y: 1, city: null }, fighters, events, outcome: { plot_taken: false, rounds: 1, defenders_left: 1, ...extraOutcome } });
   // the last attacker withdraws: escaped, not wiped out
   const w = L.resultWords(log([kill(0), kill(2), flee(1)]));
   assert.equal(w.kind, "repulsed");
-  assert.equal(w.line, "No attacker is left on the field (2 fell, 1 escaped). The defenders hold.");
-  assert.doesNotMatch(w.line, /wiped out/);
+  assert.equal(w.line, "No attackers left on the field (2 fell, 1 escaped). Defenders hold.");
+  assert.doesNotMatch(w.line, /wiped out/i);
   const fs = L.fates(log([kill(0), kill(2), flee(1)]), L.finalState(log([kill(0), kill(2), flee(1)])));
   assert.deepEqual([fs[0].fallen.length, fs[0].escaped.length], [2, 1]);
-  // everyone fell: wiped out
-  assert.equal(L.resultWords(log([kill(0), kill(1), kill(2)])).line, "The attackers are wiped out. The defenders hold.");
+  // everyone fell: wiped out (unjudged and judged: never repeats itself or says dead attackers stay put)
+  assert.equal(L.resultWords(log([kill(0), kill(1), kill(2)])).line, "Attackers wiped out. Defenders hold.");
+  assert.equal(L.resultWords(log([kill(0), kill(1), kill(2)], { loser: 0, decided_by: "Wiped" })).line, "Attackers wiped out. Defenders hold.");
   // one sat out afraid, the others fled
-  assert.equal(L.resultWords(log([afraid(2), flee(0), flee(1)])).line, "No attacker is left on the field (2 escaped, 1 sat out afraid). The defenders hold.");
+  assert.equal(L.resultWords(log([afraid(2), flee(0), flee(1)])).line, "No attackers left on the field (2 escaped, 1 sat out (afraid)). Defenders hold.");
   // seen by the defender: the same words, its ribbon
   const d = L.resultWords({ ...log([kill(0), kill(2), flee(1)]), viewer_side: 1 });
   assert.deepEqual([d.ribbon, d.good, d.line], ["HELD", true, w.line]);
@@ -417,41 +418,41 @@ test("the result follows the verdict (outcome.loser, decided_by): all fell, more
   const kill = { round: 1, pass: 1, actor: 0, kind: "Strike", target: 2, hits: [{ target: 2, dmg: 10000, killed: true }] };
   const sides = (fa, fd) => [{ committed: 2, sat_out: 0, fallen: fa, escaped: 0, standing: 2 - fa }, { committed: 1, sat_out: 0, fallen: fd, escaped: 0, standing: 1 - fd }];
   const log = (outcome, viewer_side = 0) => ({ viewer_side, plot: { x: 1, y: 1, city: null }, fighters, events: [kill], outcome: { rounds: 1, calc: ["1. ..."], sides: sides(0, 1), ...outcome } });
-  // the defenders' line all fell: won by rule 1, the reserve pushed back, the plot taken
+  // the defenders' line all fell: won by rule 1, the reserve pushed back, the tile taken
   const won = L.resultWords(log({ plot_taken: true, defenders_left: 0, pushed: 2, hp_lost: [12500, 1000], loser: 1, decided_by: "Wiped" }));
   assert.deepEqual([won.kind, won.ribbon, won.good], ["taken", "VICTORY", true]);
-  assert.equal(won.line, "The plot falls: every one of the defenders in the line fell and none is left; the attackers move in. 2 defenders are pushed back.");
+  assert.equal(won.line, "Tile captured — all defenders eliminated. 2 defenders pushed back.");
   assert.deepEqual(won.calc, ["1. ..."]);
   // more attackers fell: lost by rule 2, however the HP stood
   const lost = L.resultWords(log({ plot_taken: false, defenders_left: 1, pushed: 0, hp_lost: [15000, 30000], loser: 0, decided_by: "Deaths", sides: [{ committed: 2, sat_out: 0, fallen: 1, escaped: 0, standing: 1 }, { committed: 3, sat_out: 0, fallen: 0, escaped: 0, standing: 3 }] }));
   assert.deepEqual([lost.kind, lost.ribbon, lost.good], ["held", "DEFEAT", false]);
-  assert.equal(lost.line, "The defenders hold the plot: 1 still stands there. More attackers fell (1 to 0): they stay where they are.");
+  assert.equal(lost.line, "Defenders hold the tile (1 remaining). Attackers lost more units (1 to 0) and fail to advance.");
   const seen = L.resultWords(log({ plot_taken: false, defenders_left: 1, pushed: 0, hp_lost: [15000, 30000], loser: 0, decided_by: "Deaths" }, 1));
   assert.deepEqual([seen.ribbon, seen.good], ["VICTORY", true]);
   // the defenders lost more HP in a city: nobody is pushed back, the city holds
   const city = L.resultWords({ ...log({ plot_taken: false, defenders_left: 3, pushed: 0, hp_lost: [1000, 10000], loser: 1, decided_by: "Damage", sides: sides(0, 0) }), plot: { x: 1, y: 1, city: { name: "Strages" } } });
   assert.deepEqual([city.ribbon, city.good], ["VICTORY", true]);
-  assert.equal(city.line, "The defenders lost more HP (100.0 to 10.0), but 3 still stand on Strages (nobody is pushed back from a city): it holds.");
+  assert.equal(city.line, "Defenders lost more HP (100.0 to 10.0), but Strages holds (3 remaining; city defenders cannot be pushed back).");
   // even
   const draw = L.resultWords(log({ plot_taken: false, defenders_left: 1, pushed: 0, hp_lost: [500, 500], loser: null, decided_by: "Even", sides: sides(0, 0) }));
   assert.equal(draw.ribbon, "DRAW");
-  assert.equal(draw.line, "The defenders hold the plot: 1 still stands there. Neither side lost more units or HP: the plot holds.");
+  assert.equal(draw.line, "Defenders hold the tile (1 remaining). Stalemate — neither side lost more units or HP.");
 });
 
 test("the assault on a city: the plan's line, its rule, and Press on only after a plan's attack that may go on", () => {
   assert.deepEqual(L.assaultLine({ battle: 1, of: 3 }), {
     text: "Assault: battle 1 of 3.",
-    title: "A squad that attacks a city may attack it again the same turn, at no movement, while units of it live: 3 battles a turn at most.",
+    title: "A squad attacking a city can attack it again this turn at no movement cost while it has surviving units (up to 3 battles per turn).",
   });
   assert.equal(L.assaultLine({ battle: 2, of: 3 }).text, "Assault: battle 2 of 3.");
-  assert.match(L.assaultLine({ battle: 1, of: 1 }).title, /: 1 battle a turn at most\.$/);
+  assert.match(L.assaultLine({ battle: 1, of: 1 }).title, /\(up to 1 battle per turn\)\.$/);
   // the engine's own sentence, when the preview carries it
   assert.equal(L.assaultLine({ battle: 2, of: 3, text: "The rule as the engine words it." }).title, "The rule as the engine words it.");
   assert.equal(L.assaultLine(null), null);
   assert.equal(L.assaultLine(undefined), null);
   assert.equal(L.assaultLine({}), null);
   assert.equal(L.PRESS_ON.label, "Press on");
-  assert.equal(L.PRESS_ON.title, "Attack the city again this turn with the same squad: the plan opens first. [P]");
+  assert.equal(L.PRESS_ON.title, "Attack the city again this turn with the same squad (opens the battle plan). [P]");
   const log = structuredClone(field);
   assert.equal(L.pressOnOffered({ log, press_on: true }, log), true);
   // the reply said no, or said nothing (an older engine)
