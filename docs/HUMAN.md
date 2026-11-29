@@ -144,17 +144,26 @@ region and glowing borders. Where the browser cannot run it (no WebGL2 on a GPU,
 slow, a lost graphics context) the page says so and draws the **isometric 2.5D map**
 (docs/ISO.md) instead. Zoom (`+` `-`, `Q` `E`, the wheel) goes through each map's steps.
 Hovering a plot shows a tooltip
-(terrain, resource, improvement, owner, yields and defence while you see it, the city and units
-there, each unit by name, owner and level (alike units on one line with a count, `Warrior ×2`; their stats and promotions are on the unit cards of the squad board), then the stack's force with its calculation (`Force: 144.`; docs/HD2D.md §9b) and, for an enemy stack with something of yours within 3 plots, `Your strongest force within 3 plots: 30.` and `Threat: 3 of 3 (144 ÷ 30 = 4.8).`, with the Force and Threat keywords' reminders in the boxes beside the tooltip; on another player's stack, `Click: Squads… in the plot panel`: the plot panel's **Squads…** opens every stack's squads there read-only (`openPlotSquads`, the plot query with `squads`), each owner's under its name, each unit's card as its tooltip; with the art, the yields, defence and move cost by their icons; over a unique improvement
+(with units selected and the pointer on another plot, first what happens if they go there: the
+move's line, the combat lines, the sieges it ends, the supply line and the sea lines, below; then
+the terrain, resource, improvement, the owner of another player's land (`Owner: X`; your own is
+not said), yields and defence while you see it, the city and units there, listed once: one line
+per owner, entries joined by ` · ` (`Settler · Warrior ×6 · Slinger ×2`), with `(level L)` only
+above level 1 and `(H% health)` only when wounded, the owner named only when the plot's units are
+not all yours, and a unit with a line of its own (Wounds, a card, a caravan) on its own row; their
+stats and promotions are on the unit cards of the squad board), then the stack's force, the total
+only (`Force: 280.`; docs/HD2D.md §9b) and, for an enemy stack with something of yours within 3 plots, `Your strongest force within 3 plots: 30.` and `Threat: 3 of 3 (144 ÷ 30 = 4.8).`, with the Force and Threat keywords' reminders in the boxes beside the tooltip; on another player's stack, `Click: Squads… in the plot panel`: the plot panel's **Squads…** opens every stack's squads there read-only (`openPlotSquads`, the plot query with `squads`), each owner's under its name, each unit's card as its tooltip; with the art, the yields, defence and move cost by their icons; over a unique improvement
 such as Yggdrasil or the Maelstrom, what it does: its yields, defence, happiness and healing, the
 resource and spells it offers, what happens to units that enter or come near), and with units selected
 the path: dots from plot to plot that march, a roundel with the
 turn of arrival at each turn's end, the part beyond this turn's moves dimmer, ochre for a route
-to build; an attack ends in crimson brackets with the odds of winning on a chip, and the tooltip
-gives the odds of winning and retreating with both strengths and their modifiers; with an army
-selected it also says whether the army would be supplied there, "Supplied (your territory)",
-"Supplied (cost 14 of 24)" or
-"No supply line" (docs/SUPPLY.md), worked out from what you see: an enemy unit you do not see does
+to build; the tooltip's first line is the move, `Move: 2 turns · right-click to go` (or why there
+is no path; `Move: …` holds its place until the path answers); an attack ends in crimson brackets
+with the odds of winning on a chip, and the tooltip gives the odds of winning and retreating with
+both strengths and their modifiers; with an army selected it also says whether the army would be
+supplied there where that is not the normal case: "Supplied (cost 14 of 24)", "Supplied (recon
+units only)", at sea "Supplied: at sea, in range of" a port, or "No supply line" (docs/SUPPLY.md;
+in your own territory, or before any city is founded, nothing is said), worked out from what you see: an enemy unit you do not see does
 not cut it, so it can be wrong. **Supply lines** (`app/supply.js`): each of your armies' line
 runs from the army to its source (a city, or a ship that can carry land units) as dashes in
 vellum over a dark casing, and the lines of other players' armies you see in their owner's
@@ -371,18 +380,50 @@ read (its buttons are in the same places on every brand; the labels below are th
 A is Cross and B is Circle on a PlayStation pad). Only a device whose main pointer is a finger
 (`pointer: coarse`) has the controller's mode: on a computer a pad does nothing, and a phone
 without one runs nothing of it. A browser shows a pad to the page only after one of its buttons is
-pressed, so the pad's first press starts the mode and does nothing else (a note points at the
-menu's Controls, which lists the buttons on a touch screen). A finger on the screen or a key on a keyboard ends the mode (the last input wins: the
-touch controls above work as before), and the pad's next press starts it again. A controller in
+pressed, so the pad's first press starts the mode and does nothing else. A finger on the screen
+or a key on a keyboard ends the mode (the last input wins: the touch controls above work as before), and the pad's next press starts it again. A controller in
 use makes the screen landscape, whatever Options' Screen says (a phone upright gets the page
 turned on its side, as a Landscape lock does): from the mode's start until no pad is connected, so
 a finger ending the mode does not turn the page back under it; when the pad goes, the Screen
 choice applies again.
 
 On the map the mode has a cursor, a ring on a plot. The cursor hovers its plot as the mouse does:
-the outline, the tooltip above the plot, and with units selected the way there with its turns
-and attack odds. The stick and the D-pad move it plot by plot by screen direction, in every
-renderer, repeating while held.
+the outline, the plot's tooltip, and with units selected the way there with its turns and attack
+odds. The stick and the D-pad move it plot by plot by screen direction, in every renderer,
+repeating while held. The hover is redone when the selection changes, since what the tooltip
+says and what A does there depend on it. The legend at the bottom of the map says what A does, so
+the move's line in the tooltip is the move alone, `Move: 2 turns` (a mouse gets
+`· right-click to go`, a finger `· tap again to go`), and another player's stack offers
+`A: Squads… in the plot panel`.
+
+**The screen follows what the player is doing** (a phone on its side: the isometric and HD-2D
+interface; `pad.js` `activity`, the body's classes `pad-command` and `pad-target`, the rules in
+`iso.css`). With a controller nothing on screen is a button to tap, so what shows is what the
+current activity needs:
+
+* *Looking around* (the map, or the interface after Y, with nothing selected): the empire's bar,
+  the turn report's tab, the minimap, the layer buttons, End turn, and the plot under the cursor.
+* *Commanding units* (units selected: on the map, or choosing an order after Y) and *picking a
+  plot*: the empire's bar (with the rituals row), the minimap, the layer buttons and the
+  renderer's button leave the screen; the turn report's tab stays only while a report waits
+  unread or the report is unfolded, and End turn only when no unit waits for orders. The map's
+  clear part (`isoui.js` `updateInsets`) grows by what left.
+* A dialog keeps what was showing under it. The open menu shows everything (the menu is in the
+  empire's bar).
+
+While the cursor is on the map the selection's card is folded to its name row and its first row
+of numbers (moves, health, level), as the ▾ fold does, without the name row's deselect cross and
+the plot's coordinates: its orders cannot be pressed from the map. Y unfolds it with the focus on
+the first order, B folds it again. In a plot pick the card shows the units' name and the pick's
+prompt (`Go To: choose the destination.`, or `<action>: choose a target.` or `a plot.`), without
+a Cancel button (B cancels).
+
+The plot's tooltip is docked in the right-hand column, under the card and above End turn, at the
+column's width, instead of floating over the map by the cursor (`gamepad.js` `tipDock`, `map.js`
+`placeDockedTip`). A tooltip longer than the room under the card reaches up over the card, and
+past the whole column its end fades. Its keyword reminder boxes show under it only while looking
+around, and only when there is room. On a larger touch screen (a tablet) the tooltip floats by the
+cursor, beside the plot when it would cover it.
 
 | | |
 |---|---|
@@ -390,22 +431,50 @@ renderer, repeating while held.
 | right stick | pan the view (the cursor comes to its centre when the pan leaves it out of view) |
 | A | a plot pick: pick the cursor's plot. Units selected, none of ours there: go there or attack (the right-click's move, its preview was the cursor's hover). Else the click: select the units there (again: the next group), open our city, show the plot |
 | B | back: as Esc (leave a plot pick, close the dialog, clear the selection) |
-| X | as Space: skip the unit, or end the turn when nothing waits |
-| Y | the interface: the focus goes to the selection's orders (else End turn) |
+| X | on the map as Space: skip the unit, or end the turn when nothing waits; in a dialog, the menu or around the map: show or hide the focused button's details (its tooltip) |
+| Y | the interface: the card unfolds with the focus on the selection's first order, scrolled into view (else End turn) |
 | LB, RB | the previous and next unit (Shift+Tab, Tab); the cursor goes to it |
 | LT, RT | zoom out and in, about the cursor |
 | Start | End turn (its checks as the button's) |
 | Back | the menu (☰), with the focus on its buttons |
 | a stick's click | centre on the selection (C) |
 
+In the mode a legend at the bottom of the map says what the buttons do now (`pad.js` `prompts`,
+tested in `assets/test/pad.test.mjs`): on the map `A Go` (units selected, none of ours on the
+cursor's plot) or `A Select`, with a selection `B Deselect` and `X Skip`, `Y Orders` (`Y Interface`
+with nothing selected) and `LB RB Units`; in a plot pick `A Pick` and `B Cancel`; around the map
+(after Y) `A Press` and `B Map`; in the menu `A Open` and `B Close`; in a dialog `A Select` and
+`B Back`, at the dialog's bottom left. Where the focused button has a tooltip that is not showing
+the legend adds `X Details`, and `X Hide` while it shows. The battle screens and the title screen
+have no legend. End turn shows a small `Start` label and ☰ a `Back` label in the mode.
+
+A tooltip shown for an element without a pointer (the keyboard's or the controller's focus, a
+tap) is placed beside the element without covering it: below, else above, else to its right, else
+to its left (`tips.js`, `keyword_view.js` `anchoredLayout`). With a controller, a tooltip too large
+to fit anywhere beside its element (a unit's card in the build prompt) is not shown until X asks
+for it (`X Details`), and X hides it again, so the list being chosen from stays in view.
+
 Every other layer has a focus, an outlined button: the battle screens, the top dialog, the title
-screen, the open menu and, after Y, the interface around the map (only what is on screen). The
-D-pad or the left stick moves the focus to the nearest button that way, the right stick scrolls
-the list it is in, A presses it (a drop-down opens its list where the browser lets a script; a
-text field takes the focus, which brings the keyboard up), and B is Esc (around the map: back to
-the map's cursor; in a text field: leave it). A layer opening takes the focus (a dialog on its
-primary button), and a re-render keeps it at the same place. An order or a unit pressed on the
-selection's card gives the focus back to the map, for the next unit or the plot pick. What the
+screen, the open menu and, after Y, the interface around the map (what is on screen, and what the
+selection's card holds below its fold). The D-pad or the left stick moves the focus that way:
+inside the scrolling list it is in (the selection's card, a dialog's body, the tech tree),
+scrolling it, up to the list's edge, and only then to the nearest button outside it, so a fixed
+button (End turn, a dialog's "Later") does not take the place of the list's next row and a large
+stack's orders below the card's fold are reached. The right stick scrolls the list it is in, A
+presses it (a drop-down opens its list where the browser lets a script; a text field takes the
+focus, which brings the keyboard up), and B is Esc (around the map: back to the map's cursor; in a
+text field: leave it). A layer opening puts the focus on its first content choice, not on a button
+that dismisses: after Y the selection's first order; in the tech tree the first tech that can be
+researched now; in the build prompt and the city screen the first build; else what the dialog
+focused itself, unless that is its close button, then its primary button (a screen marks its
+starting element with `data-pad-first`). A dialog whose choices are drawn after it opens (the
+tech tree waits for its query) gives the focus to the first of them, unless the player has moved
+it meanwhile. A re-render keeps the focus at the same place. Where a
+screen says what a tap does (the "Tap:" rows of the tech tree, the build prompt and the city
+screen; the tech tree's hint), in the mode it says what A does ("A:"). In the tech tree the focus
+on a tech lights its path, as the mouse's hover does, so A researches it at once (or queues it, by
+the "A:" row). An order or a unit pressed on the selection's card gives the focus back to the map,
+for the next unit or the plot pick. What the
 controller does not reach: the battle plan's board (it only shows the lines; its buttons are
 reached), Shift waypoints, and Ctrl-click on a unit row.
 
@@ -519,9 +588,11 @@ in `docs/shots/world-rituals/`, regenerated by `node tools/world-rituals-shots.m
   `37%` and `13 turns`, or `Cast pending`. A civilization not met is `Unknown civilization`; its
   city shows (the start is announced to everyone). A click on a chip centres the map on the city;
   each chip's accessible name says it all ("Hippus: Ritual: Warcry in Lycus, 37%, 13 turns"). With
-  chips it takes a row of its own under the bar (scrolling sideways when they do not fit; on a
-  phone always its own row); with none it is one muted line, `No rituals in progress`, beside the
-  world spell. **All** opens the full list: every civilization, idle ones too, each with where it
+  chips it takes a row of its own under the bar (scrolling sideways when they do not fit); with
+  none there is no row. The full list (`openRitualsPanel`) is opened by **All** on the row while
+  it shows, and at any time by the menu's **Rituals** button (with the isometric interface on a
+  large screen, on the advisors' rail at the left; on a phone, in the ☰ sheet), shown when the
+  game has rituals (not in a Cataclysm game). The full list: every civilization, idle ones too, each with where it
   stands (`In progress in Lycus: 37/100 (37%, 13 turns).`, `Cast pending.`, `Idle.`), a ⌖
   to show the city, and `Completed: N. Cost: C. Next cost: N2.`
 - *Alerts*: each `<Civ> began|abandoned|completed <ritual> in <city>.` message (the log marks them
@@ -1866,7 +1937,7 @@ tools/web-check.sh --smoke --browser     # also the smoke tests below
 node tools/web-api-smoke.mjs             # 20 turns through the client's api.js against `ffh-play serve`
 node tools/web-smoke.mjs                 # headless Chromium plays through the page; screenshots in target/web-smoke
 node tools/web-touch-smoke.mjs           # the same on an emulated phone, with touch only; target/web-touch-smoke
-node tools/web-pad-smoke.mjs             # an emulated phone with an emulated controller; target/web-pad-smoke
+node tools/web-pad-smoke.mjs             # an emulated phone with an emulated controller, turn 0 by presses; target/web-pad-smoke
 node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; target/web-orient-smoke
 ```
 
@@ -1902,9 +1973,17 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   emulated standard gamepad (the page's `navigator.getGamepads` answers a pad the test presses),
   against one `ffh-play serve --new`. On a computer (a fine pointer) the pad changes nothing. On
   an emulated phone (touch, a coarse pointer, the isometric map, on its side): the first press
-  starts the controller's mode and does nothing else, RB selects a unit and the cursor goes to it,
-  the D-pad walks the cursor to a free plot ("A to go" in its tooltip) and A moves the unit there,
-  Y gives the focus to the interface and B gives it back to the map, Back opens the menu with the
+  starts the controller's mode and does nothing else; B with nothing selected shows the empire's
+  bar, End turn and the minimap, and the prompts offer no Orders; turn 0 is played with presses
+  only: RB to the settler's stack (the empire's bar, the minimap and the layer buttons gone, the
+  card folded, the tooltip docked off the cursor, each unit type named once with no level 1, the
+  prompts offering Y Orders), Y unfolds the card with the focus on its first order, the D-pad
+  reaches Build City below the card's fold and A founds the city, then the research chooser's
+  focus starts on a tech that can be researched and A chooses it, and the build prompt's focus
+  starts on a build and A chooses it; RB selects a unit and the cursor goes to it, the D-pad walks
+  the cursor to a free plot (the move's line the tooltip's first, the prompts offering A Go, nothing
+  over the cursor) and A moves the unit there, Y gives the focus to the interface and B gives it back to the map, Back
+  opens the menu with the
   focus on its buttons, the D-pad moves it and B closes the menu, Start ends the turn (the end-turn
   check's dialog takes the focus; the D-pad reaches "End turn anyway" and A answers it), and a tap
   ends the mode. Any console error, page error, failed request or HTTP error fails it.

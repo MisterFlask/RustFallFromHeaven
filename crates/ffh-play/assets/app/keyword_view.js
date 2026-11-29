@@ -47,3 +47,42 @@ export function tipLayout({ x, y, vw, vh, main, side = null, pad = 14, gap = 6, 
     stacked,
   };
 }
+
+/** Where a tooltip (`main`) and its reminder boxes (`side`) go beside element box `rect`
+ *  ({left, top, right, bottom}) without covering it, kept inside the window: below it, else above
+ *  it, else to its right, else to its left (the first that fits). Returns `tipLayout`'s shape plus
+ *  `fits`; when none fits, `fits` is false and the place is `tipLayout`'s at the element's
+ *  bottom-left corner. The block is the one `tipLayout` places: the reminder boxes beside the
+ *  tooltip, or under it on a narrow window. */
+export function anchoredLayout({ rect, vw, vh, main, side = null, gap = 6, margin = 4 }) {
+  const mw = main?.w ?? 0;
+  const mh = main?.h ?? 0;
+  const has = !!side && side.w > 0 && side.h > 0;
+  const stacked = has && stackedLayout(vw);
+  const sw = has ? side.w : 0;
+  const sh = has ? side.h : 0;
+  const g = mw && mh && has ? gap : 0;
+  const W = stacked ? Math.max(mw, sw) : mw + g + sw;
+  const H = stacked ? mh + g + sh : Math.max(mh, sh);
+  // A coordinate moved so that a block of size `size` from it stays inside [margin, end - margin].
+  const clamp = (v, size, end) => Math.max(margin, Math.min(v, end - margin - size));
+  const wide = W <= vw - 2 * margin;
+  const tall = H <= vh - 2 * margin;
+  const tries = [
+    // Below, then above: the block's left at the element's, moved to stay inside the window.
+    { left: clamp(rect.left, W, vw), top: rect.bottom + gap, ok: (p) => wide && p.top + H <= vh - margin },
+    { left: clamp(rect.left, W, vw), top: rect.top - gap - H, ok: (p) => wide && p.top >= margin },
+    // Right, then left: the block's top at the element's, moved likewise.
+    { left: rect.right + gap, top: clamp(rect.top, H, vh), ok: (p) => tall && p.left + W <= vw - margin },
+    { left: rect.left - gap - W, top: clamp(rect.top, H, vh), ok: (p) => tall && p.left >= margin },
+  ];
+  const at = tries.find((p) => p.ok(p));
+  if (!at) return { ...tipLayout({ x: rect.left, y: rect.bottom, vw, vh, main, side, gap, margin }), fits: false };
+  const { left, top } = at;
+  return {
+    main: { left, top },
+    side: has ? (stacked ? { left, top: top + mh + g } : { left: left + mw + g, top }) : null,
+    stacked,
+    fits: true,
+  };
+}

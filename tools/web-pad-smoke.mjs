@@ -3,8 +3,15 @@
 // starts `ffh-play serve` with a new game and drives it with an emulated standard gamepad (the
 // page's `navigator.getGamepads` answers a pad the test presses). On a computer (a fine pointer)
 // the pad changes nothing. On an emulated phone (touch, a coarse pointer, the isometric map): the
-// pad's first press starts the controller's mode and does nothing else; RB selects a unit; the
-// D-pad moves the map's cursor (the plot's hover: its tooltip says "A to go"), A moves the unit
+// pad's first press starts the controller's mode and does nothing else; B leaves nothing selected,
+// and the empire's bar, the minimap and End turn show; turn 0 is played with
+// presses only: RB to the settler's stack (on the map the card is folded, the plot's tooltip is
+// docked and neither covers the cursor, the bar, the minimap and the layer buttons are gone, each
+// unit type is named once, the prompts offer Y Orders), Y unfolds the card with the
+// focus on its first order, the D-pad reaches Build City below the card's fold and A founds the
+// city; the research chooser's focus starts on a tech that can be researched and the build
+// prompt's on a build, A answering each; then RB selects a unit; the
+// D-pad moves the map's cursor (the plot's hover: its tooltip starts with the move, the prompts offer A Go), A moves the unit
 // there; Y gives the focus to the selection's card and B gives it back to the map; Back opens the
 // menu with the focus on its buttons, the D-pad moves it and B closes the menu; Start ends the
 // turn, the end-turn check's dialog taking the focus and A on "End turn anyway" answering it; a
@@ -169,6 +176,117 @@ async function run(pw, bin) {
     await wait(() => { const c = document.querySelector(".pad-cursor"); return c && !c.hidden; }, null, "the map's cursor");
     step("the first press starts the mode");
 
+    /** What lies over the centre of the map's cursor: the plot's tooltip, its reminder boxes, the
+     *  selection's card (each false when it does not, or is not shown). */
+    const overCursor = () =>
+      ev(() => {
+        const c = document.querySelector(".pad-cursor").getBoundingClientRect();
+        const cx = c.left + c.width / 2;
+        const cy = c.top + c.height / 2;
+        const over = (el) => {
+          if (!el || el.hidden || !el.getClientRects().length) return false;
+          const r = el.getBoundingClientRect();
+          return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+        };
+        return { tip: over(document.querySelector("#mapwrap .tooltip")), reminders: over(document.querySelector("#mapwrap .tip-side")), card: over(document.getElementById("side")) };
+      });
+    const tipShown = () => { const tip = document.querySelector("#mapwrap .tooltip"); return !!tip && !tip.hidden; };
+    /** Whether the page shows element `#id` (it has a box). */
+    const showing = (id) => ev((i) => document.getElementById(i).getClientRects().length > 0, id);
+
+    // The screen follows what the player does. B: nothing is selected, and the empire's bar, the
+    // minimap and End turn show; the prompts offer no Orders.
+    await press(B.b);
+    await wait(() => !window.ffh.S.sel && document.getElementById("top").getClientRects().length > 0, null, "B: nothing selected, the empire's bar showing");
+    check(await showing("end-turn"), "End turn does not show with nothing selected");
+    check(await ev(() => document.querySelector("#iso-corner canvas.minimap").getClientRects().length > 0), "the minimap does not show with nothing selected");
+    check(await ev(() => { const l = document.querySelector(".pad-legend"); return !!l && !l.hidden && /Select/.test(l.textContent) && !/Orders/.test(l.textContent); }), "the prompts with nothing selected");
+    await shot("01-survey");
+    step("B: nothing selected, the empire's bar and End turn show");
+
+    // Turn 0 with presses only. RB: the settler's stack.
+    let settler = false;
+    for (let i = 0; i < 12 && !settler; i++) {
+      await press(B.rb);
+      settler = await ev(() => {
+        const S = window.ffh.S;
+        return (S.sel?.units ?? []).some((id) => /SETTLER/.test(S.data.tables.UnitType[S.units.get(id)?.type]?.type ?? ""));
+      });
+    }
+    check(settler, "RB does not reach the settler");
+    // On the map the card is folded and the plot's tooltip is docked: neither covers the cursor.
+    await wait(tipShown, null, "the tooltip of the cursor's plot");
+    await page.waitForTimeout(400);
+    const over0 = await overCursor();
+    check(!over0.tip && !over0.reminders, "the plot's tooltip covers the cursor");
+    check(!over0.card, "the selection's card covers the cursor");
+    const folded = await ev(() => document.getElementById("side").getBoundingClientRect().height);
+    check(folded <= 110, `the card is not folded while the cursor is on the map (${Math.round(folded)} px high)`);
+    check(await ev(() => { const l = document.querySelector(".pad-legend"); return !!l && !l.hidden && /Orders/.test(l.textContent); }), "the prompts do not offer Y Orders");
+    // Units selected: the empire's bar, the minimap and the layer buttons leave the screen.
+    check(!(await showing("top")), "the empire's bar shows while units are selected");
+    check(await ev(() => !document.querySelector("#iso-corner canvas.minimap").getClientRects().length && !document.querySelector("#iso-corner .layers").getClientRects().length), "the minimap or the layer buttons show while units are selected");
+    // Each unit type is named once, with no owner (the units are ours) and no level 1.
+    const stack = await ev(() => document.querySelector("#mapwrap .tooltip").textContent);
+    check(/Settler/.test(stack) && !/level 1\b/.test(stack) && !/ each\./.test(stack), `the stack's tooltip repeats itself: ${stack}`);
+    await shot("02-settler");
+    step("RB to the settler: the card folded, the tooltip docked, the bar gone, the prompts");
+
+    // Y: the card unfolds, the focus on its first order; the D-pad reaches Build City, below the
+    // card's fold; A founds the city.
+    await press(B.y);
+    await wait(() => !!document.querySelector("#unit-panel button.action.pad-focus"), null, "Y: the focus on the card's first order");
+    check(await ev(() => document.getElementById("side").getBoundingClientRect().height > 100), "Y does not unfold the card");
+    let there = false;
+    for (let i = 0; i < 16 && !there; i++) {
+      const dir = await ev(() => {
+        const f = document.querySelector(".pad-focus");
+        if (f && /Build City/.test(f.textContent)) return "there";
+        const to = [...document.querySelectorAll("#unit-panel button.action")].find((b) => /Build City/.test(b.textContent));
+        if (!f || !to) return null;
+        const a = f.getBoundingClientRect();
+        const b = to.getBoundingClientRect();
+        const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+        const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+        // Its row first, then along the row.
+        return Math.abs(dy) > 16 ? (dy > 0 ? "down" : "up") : dx > 0 ? "right" : "left";
+      });
+      check(dir, "the settler's card has no Build City order");
+      if (dir === "there") there = true;
+      else await press(B[dir]);
+    }
+    check(there, "the D-pad does not reach Build City");
+    check(await ev(() => { const f = document.querySelector(".pad-focus").getBoundingClientRect(); const s = document.getElementById("side").getBoundingClientRect(); return f.top >= s.top - 1 && f.bottom <= s.bottom + 1; }), "the focused order is not scrolled into the card's view");
+    await shot("03-build-city");
+    const cities0 = await ev(() => window.ffh.S.cities.size);
+    await press(B.a);
+    await wait((n) => window.ffh.S.cities.size > n, cities0, "the city after A on Build City", 15000);
+    step("Y, the D-pad to Build City, A: the city is founded");
+
+    // The prompts that follow take the focus on their first choice (not on a button that
+    // dismisses): a tech that can be researched, a build. A answers each.
+    const topKind = () => {
+      const m = [...document.querySelectorAll("#modals > .backdrop:not(.under) > .modal")].at(-1);
+      return !m ? null : m.classList.contains("techtree") ? "research" : m.classList.contains("build-prompt") ? "build" : "other";
+    };
+    const answered = [];
+    for (let i = 0; i < 5; i++) {
+      await page.waitForTimeout(700);
+      const kind = await ev(topKind);
+      if (!kind) break;
+      if (kind === "research") await wait(() => !!document.querySelector("#modals button.tech.can-now.pad-focus"), null, "the research chooser's focus on a tech that can be researched");
+      if (kind === "build") await wait(() => !!document.querySelector("#modals button.build.pad-focus"), null, "the build prompt's focus on a build");
+      if (!answered.includes(kind)) await shot(`04-${kind}`);
+      answered.push(kind);
+      await press(kind === "other" ? B.b : B.a);
+      await wait((k) => { const m = [...document.querySelectorAll("#modals > .backdrop:not(.under) > .modal")].at(-1); const now = !m ? null : m.classList.contains("techtree") ? "research" : m.classList.contains("build-prompt") ? "build" : "other"; return now !== k; }, kind, `the ${kind} prompt answered`);
+    }
+    check(answered.includes("research"), "no research chooser after the first city");
+    check(answered.includes("build"), "no build prompt after the first city");
+    check(!(await ev(topKind)), "a dialog is left open after the prompts");
+    check(!/choose research/.test(await ev(() => document.getElementById("empire")?.textContent ?? "")), "A on a tech chose no research");
+    step("the research chooser and the build prompt, answered with A");
+
     // RB: a unit that can move (the cycle's next); its plot gets the cursor.
     let unit = null;
     for (let i = 0; i < 6 && !unit; i++) {
@@ -222,8 +340,13 @@ async function run(pw, bin) {
       await press(B[d]);
     }
     check(await ev((tg) => { const h = window.ffh.mapView.overlay.hover; return h?.x === tg.x && h?.y === tg.y; }, target), "the D-pad does not bring the cursor to the plot");
-    await wait(() => { const tip = document.querySelector("#mapwrap .tooltip"); return !tip.hidden && /A to go/.test(tip.textContent); }, null, "the move's preview at the cursor");
-    await shot("01-preview");
+    await wait(() => { const tip = document.querySelector("#mapwrap .tooltip"); return !tip.hidden && /^Move: /.test(tip.querySelector(".tip-path:not(.pending)")?.textContent ?? ""); }, null, "the move's preview at the cursor");
+    const over1 = await overCursor();
+    check(!over1.tip && !over1.reminders && !over1.card, "the move's preview covers the cursor");
+    check(await ev(() => /Go/.test(document.querySelector(".pad-legend")?.textContent ?? "")), "the prompts do not offer A Go");
+    // What happens if the unit goes there is the tooltip's first line.
+    check(await ev(() => document.querySelector("#mapwrap .tooltip").firstElementChild?.matches(".tip-path")), "the move's line is not the tooltip's first");
+    await shot("05-preview");
     await press(B.a);
     await wait(([id, x, y]) => { const u = window.ffh.S.units.get(id); return u && (u.x !== x || u.y !== y); }, [unit.id, unit.x, unit.y], "the move after A");
     step("D-pad to the plot, A: moved");
@@ -233,7 +356,7 @@ async function run(pw, bin) {
     await press(B.y);
     await wait(() => { const f = document.querySelector(".pad-focus"); return !!f && !f.closest("#modals, #title-screen"); }, null, "Y: the interface's focus");
     check(await ev(() => document.querySelector(".pad-cursor")?.hidden), "the cursor shows while the interface has the focus");
-    await shot("02-interface");
+    await shot("06-interface");
     await press(B.b);
     await wait(() => !document.querySelector(".pad-focus") && !document.querySelector(".pad-cursor").hidden, null, "B: the map's cursor again");
     step("Y, B");
@@ -247,7 +370,7 @@ async function run(pw, bin) {
       if ((await ev(() => document.querySelector(".pad-focus")?.id)) !== f0) break;
     }
     check((await ev(() => document.querySelector(".pad-focus")?.id)) !== f0, "the D-pad does not move the menu's focus");
-    await shot("03-menu");
+    await shot("07-menu");
     await press(B.b);
     await wait(() => !document.body.classList.contains("menu-open"), null, "B closes the menu");
     step("Back, D-pad, B");
@@ -258,7 +381,7 @@ async function run(pw, bin) {
     await page.waitForTimeout(500);
     if (await ev(() => !!document.querySelector('#modals .modal-buttons button[data-value="force"]'))) {
       await wait(() => !!document.querySelector("#modals .modal .pad-focus"), null, "the end-turn dialog's focus");
-      await shot("04-dialog");
+      await shot("08-dialog");
       for (let i = 0; i < 6 && !(await ev(() => document.querySelector(".pad-focus")?.dataset.value === "force")); i++) {
         const dir = await ev(() => {
           const a = document.querySelector(".pad-focus").getBoundingClientRect();
@@ -274,7 +397,7 @@ async function run(pw, bin) {
       step("the end-turn dialog");
     }
     await wait((n) => { const s = window.ffh.S.status; return s.turn > n && s.phase === "human"; }, turn, `turn ${turn + 1}`, 60000);
-    await shot("05-next-turn");
+    await shot("09-next-turn");
     step(`Start ended turn ${turn}`);
 
     // A finger ends the mode.

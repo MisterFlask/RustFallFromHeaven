@@ -166,9 +166,16 @@ export class MapView {
     this.flashRaf = 0;
     /** Whether the last pointer on the map was a finger (taps instead of hover and right-click). */
     this.touch = false;
-    /** Whether a game controller drives the map (gamepad.js: its cursor hovers plots, the
-     *  tooltip stands above the plot as for a finger). */
+    /** Whether a game controller drives the map (gamepad.js: its cursor hovers plots; the
+     *  tooltip is docked in `padDock`'s column, or kept off the cursor's plot without one). */
     this.pad = false;
+    /** The controller's column for the tooltip (gamepad.js sets it; null when the mode is off):
+     *  a function giving null or `{ left, width, top, under, bottom }` in `this.wrap`'s CSS px,
+     *  the column at the right of a phone on its side: `top` under the top bar, `under` under
+     *  the selection's card (`top` with nothing selected), `bottom` above End turn; `reminders`
+     *  false keeps the keyword reminder boxes out. The tooltip
+     *  is docked there rather than laid over the map by the cursor (`placeTip`). */
+    this.padDock = null;
     this.listen();
     new ResizeObserver(() => this.resize()).observe(wrap);
     this.resize();
@@ -386,8 +393,9 @@ export class MapView {
   }
 
   /** The controller's cursor is on plot (x, y) (gamepad.js): the hover a mouse there gives (the
-   *  outline, the tooltip, the selection's path and odds), the tooltip placed by the plot. */
-  hoverPlot(x, y) {
+   *  outline, the tooltip, the selection's path and odds), the tooltip placed by the plot. With
+   *  `force` the hover is redone on the same plot (the selection changed: what A does there). */
+  hoverPlot(x, y, { force = false } = {}) {
     const s = this.screenOf(x, y);
     if (!s) return;
     const c = this.canvas.getBoundingClientRect();
@@ -396,7 +404,7 @@ export class MapView {
     // The cursor on a sea's buoy (the HD-2D map's Sea layer): the sea's tooltip and outline.
     if (this.seaHoverAt(this.seaAtPlot(x, y))) return;
     const old = this.overlay.hover;
-    if (x === old?.x && y === old?.y) {
+    if (!force && x === old?.x && y === old?.y) {
       this.placeTip();
       return;
     }
@@ -1923,6 +1931,16 @@ export class MapView {
 
   placeTip() {
     if ((this.tip.hidden && this.tipSide.hidden) || !this.tipAt) return;
+    // A tooltip docked a moment ago measures at its natural size again.
+    this.tip.classList.remove("docked", "cut");
+    this.tip.style.width = "";
+    this.tip.style.maxHeight = "";
+    this.tipSide.classList.remove("no-room");
+    const dock = this.pad && !this.overlay.city ? this.padDock?.() : null;
+    if (dock) {
+      this.placeDockedTip(dock);
+      return;
+    }
     const r = this.wrap.getBoundingClientRect();
     const s = this.tipSide && !this.tipSide.hidden ? this.tipSide : null;
     const vw = r.width;
@@ -1949,6 +1967,14 @@ export class MapView {
       if (y < topLo) y = Math.min(this.tipAt.y + 36, Math.max(topLo, r.height - H - 4));
       x = Math.max(lo, x);
       y = Math.max(topLo, y);
+      // The controller's cursor stays in view: a tooltip over its plot (when there was no room
+      // above or below) moves beside it, right or else left, if it fits there.
+      const at = this.tipAt;
+      const m = 28;
+      if (this.pad && x < at.x + m && x + W > at.x - m && y < at.y + m && y + H > at.y - m) {
+        if (at.x + 36 + W <= hi) x = at.x + 36;
+        else if (at.x - 36 - W >= lo) x = at.x - 36 - W;
+      }
       this.tip.style.left = `${x}px`;
       this.tip.style.top = `${y}px`;
       if (s) {
@@ -1971,6 +1997,39 @@ export class MapView {
     if (s && at.side) {
       s.style.left = `${Math.max(lo, at.side.left + lo)}px`;
       s.style.top = `${Math.max(topLo, at.side.top + topLo)}px`;
+    }
+  }
+
+  /** The tooltip docked in the controller's column `d` (`padDock`): the column's width, under
+   *  the selection's card when it fits above End turn, else as low as it fits (up over the card
+   *  rather than down over End turn); the reminder boxes under it when they fit too, else not
+   *  shown (`no-room`). */
+  placeDockedTip(d) {
+    const s = this.tipSide.hidden ? null : this.tipSide;
+    let y = d.under;
+    let th = 0;
+    if (!this.tip.hidden) {
+      this.tip.classList.add("docked");
+      this.tip.style.width = `${d.width}px`;
+      this.tip.style.maxHeight = `${Math.max(0, d.bottom - d.top)}px`;
+      th = this.tip.offsetHeight;
+      // Longer than the column: its end fades out (iso.css).
+      this.tip.classList.toggle("cut", this.tip.scrollHeight > this.tip.clientHeight + 1);
+      y = d.under + th <= d.bottom ? d.under : Math.max(d.top, d.bottom - th);
+      this.tip.style.left = `${d.left}px`;
+      this.tip.style.top = `${y}px`;
+    }
+    if (s) {
+      s.classList.add("stacked");
+      s.style.width = `${d.width}px`;
+      const sy = th ? y + th + 6 : y;
+      // (`reminders: false`: the column is not showing them now, whatever the room.)
+      const room = d.reminders !== false && sy + s.offsetHeight <= d.bottom;
+      s.classList.toggle("no-room", !room);
+      if (room) {
+        s.style.left = `${d.left}px`;
+        s.style.top = `${sy}px`;
+      }
     }
   }
 

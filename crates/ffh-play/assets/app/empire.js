@@ -5,7 +5,7 @@
 
 import * as api from "./api.js";
 import { S, dname, info, turns, me, goldBreakdown } from "./state.js";
-import { h, toast, typeIconOf, tapModes, coarse, errorText } from "./dom.js";
+import { h, toast, typeIconOf, tapModes, coarse, padMode, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
 import { render as markup } from "./markup.js";
@@ -413,7 +413,7 @@ export async function openTechTree({ popup = false } = {}) {
         }
       }
     }
-    const hint = coarse() ? "Tap: show its path. Tap again: research it (with what it needs)." : "Click: research it (with what it needs). Shift-click: add it to the queue.";
+    const hint = padMode() ? "A: research it (with what it needs)." : coarse() ? "Tap: show its path. Tap again: research it (with what it needs)." : "Click: research it (with what it needs). Shift-click: add it to the queue.";
     const boxes = techs.map((x) => {
       const p = pos(x);
       const state = x.has ? "has" : x.researching ? "researching" : x.queued !== null ? "queued" : x.can_research ? "can" : "later";
@@ -568,7 +568,7 @@ export async function openTechTree({ popup = false } = {}) {
         researchPathLine(t, load, [", outlined ", h("span.path-mark")]),
         cardsLine(t),
         t.queue.length > 1 ? h("div.dim", `Queue: ${t.queue.map((q) => dname("TechType", q)).join(" → ")}`) : null,
-        h("div.dim", coarse() ? "Tap: show its path. Tap again: research (with what it needs)." : "Click: research (with what it needs). Shift-click: queue."),
+        h("div.dim", padMode() ? "A: research (with what it needs)." : coarse() ? "Tap: show its path. Tap again: research (with what it needs)." : "Click: research (with what it needs). Shift-click: queue."),
         h("div.tree-controls", modes, zoomRow),
       ),
       wrap,

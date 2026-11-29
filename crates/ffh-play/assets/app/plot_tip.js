@@ -1,0 +1,57 @@
+// The units of the plot tooltip as text (units.js showTip): alike units together, grouped by owner,
+// each owner named only on a plot that is not all yours, and only what is not the normal case (a
+// level above 1, health below 100%) in parentheses. Pure: no DOM, no state.
+
+/** The units of a plot as rows of alike units, in order of first appearance: `{key, u, health, n,
+ *  force}`. Alike: same owner, type, name, level and health. A unit with a line of its own (Wounds,
+ *  a card, a caravan) is a row of its own (`key` null). `known` maps a unit id to the plot query's
+ *  fields for it, merged over the view's. */
+export function unitRows(units, known = new Map()) {
+  const rows = [];
+  for (const u0 of units) {
+    const u = { ...u0, ...(known.get(u0.id) ?? {}) };
+    const health = u.hp < u.max_hp ? Math.round((100 * u.hp) / u.max_hp) : 100;
+    const own = Boolean(u.wounds || (u.card !== null && u.card !== undefined) || u.caravan);
+    const key = own ? null : `${u.owner}|${u.type}|${u.name ?? ""}|${u.level}|${health}`;
+    const same = key && rows.find((r) => r.key === key);
+    const f = u.force ?? 0;
+    if (same) {
+      same.n += 1;
+      same.force += f;
+    } else rows.push({ key, u, health, n: 1, force: f });
+  }
+  return rows;
+}
+
+/** The parenthesis of a row, without the parentheses: `level L` when L > 1, `H% health` below
+ *  100; "" for the normal case. */
+export function rowMeta(row) {
+  const bits = [];
+  if (row.u.level > 1) bits.push(`level ${row.u.level}`);
+  if (row.health < 100) bits.push(`${row.health}% health`);
+  return bits.join(", ");
+}
+
+/** One entry's text: `Warrior ×2 (level 3)`. */
+export function entryText(e) {
+  return `${e.name}${e.n > 1 ? ` ×${e.n}` : ""}${e.meta ? ` (${e.meta})` : ""}`;
+}
+
+/** The rows by owner, in order of first appearance, at most `cap` rows in all:
+ *  `{groups: [{owner, label, entries: [{name, n, meta}], own: [{row, name, n, meta}]}], rest}`.
+ *  `label` is the owner's name when the plot holds units that are not `me`'s, else null; `own` are
+ *  the rows with a line of their own, shown after their owner's line; `rest` counts the units of
+ *  the rows past the cap. `nameOf(u)` and `ownerName(player)` give the names. */
+export function stackGroups(rows, { me, nameOf, ownerName, cap = 8 }) {
+  const mixed = rows.some((r) => r.u.owner !== me);
+  const groups = [];
+  for (const row of rows.slice(0, cap)) {
+    let g = groups.find((x) => x.owner === row.u.owner);
+    if (!g) groups.push((g = { owner: row.u.owner, label: mixed ? ownerName(row.u.owner) : null, entries: [], own: [] }));
+    const entry = { name: nameOf(row.u), n: row.n, meta: rowMeta(row) };
+    if (row.key === null) g.own.push({ row, ...entry });
+    else g.entries.push(entry);
+  }
+  const rest = rows.slice(cap).reduce((t, r) => t + r.n, 0);
+  return { groups, rest };
+}

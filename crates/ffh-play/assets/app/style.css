@@ -186,11 +186,9 @@ body[data-phase="running"] #phase { animation: breathe 2.8s ease-in-out infinite
 #rituals.has-rows { order: 10; flex: 1 1 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
 #rituals[hidden] { display: none; }
 #rituals .ritual-head { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; flex: none; }
-#rituals:not(.has-rows) .ritual-head { flex-direction: row; align-items: baseline; gap: 8px; }
 #rituals .ritual-title { font-size: 12px; color: var(--dim); }
 #rituals .ritual-all { font-size: 12px; padding: 0; }
 #rituals .ritual-rows { display: flex; flex-wrap: nowrap; gap: calc(var(--u) * 2); min-width: 0; }
-#rituals .ritual-none { font-size: 12px; white-space: nowrap; }
 .ritual-row { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 1px 6px; font-size: 12px; line-height: 1.25; white-space: nowrap; text-align: left; flex: none; }
 .ritual-row .ritual-l1, .ritual-row .ritual-l2 { display: inline-flex; align-items: center; gap: 5px; }
 .ritual-row .ritual-name { color: var(--em); }
@@ -1362,6 +1360,55 @@ body.pad-mode .pad-focus { outline: 3px solid var(--c-amber, #ffb63b) !important
 body:not(.pad-mode) .pad-cursor { display: none; }
 @keyframes pad-cursor { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .pad-cursor { animation: none; } }
+/* Inside the selection's card the ring is drawn within the button: the card's overflow clips it. */
+body.pad-mode #side .pad-focus { outline-offset: -3px; }
+/* A tooltip's key label means nothing to a controller (the Build City order's B is not its B button). */
+body.pad-mode .tooltip kbd, body.pad-mode .iso-desc-title kbd { display: none; }
+/* A plot pick's Cancel: the legend's B cancels. */
+body.pad-mode .mode-hint button { display: none; }
+/* The button legend: what A, B, X and Y do now, at the bottom of the screen. Above the map and its
+   panels (the map's tooltip is 8, the folded menu 7), below the title screen (17), the dialogs (20),
+   the battle screens (25) and the toasts (30). Set in the serif, not the pixel face: 13px is not one
+   of its sizes. */
+.pad-legend {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--pad-inset-bottom, 0px) + 8px); z-index: 15;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; pointer-events: none;
+  max-width: calc(100vw - 16px);
+}
+body:not(.pad-mode) .pad-legend, .pad-legend[hidden] { display: none; }
+/* In a dialog (gamepad.js `pad-over`): above the dialogs, at their bottom-left corner (their own
+   buttons are at the bottom right). The second selector outweighs iso.css's places for a phone on
+   its side. */
+body.pad-mode.pad-over .pad-legend, html.iso body.pad-mode.pad-over div.pad-legend {
+  z-index: 22; left: 12px; right: auto; bottom: 8px; transform: none; justify-content: flex-start;
+}
+.pad-prompt, body.pad-mode #end-turn::after, body.pad-mode #btn-menu::after {
+  background: rgba(2, 12, 40, 0.84); border: 1px solid #b08a3a; color: #fbf2d6;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); white-space: nowrap;
+}
+.pad-prompt {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; box-sizing: border-box; padding: 0 9px 0 1px; border-radius: 11px;
+  font: 600 13px/16px var(--serif); letter-spacing: 0;
+}
+.pad-legend kbd.pad-key {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 18px; height: 18px; margin: 0; padding: 0;
+  border: 2px solid #9aa3b5; border-radius: 50%; background: #0a1430; color: #fff;
+  font: 700 10px/1 var(--serif); letter-spacing: 0;
+}
+.pad-legend kbd.pad-key + kbd.pad-key { margin-left: -2px; }
+.pad-legend kbd.pad-key-a { border-color: #6cc04a; }
+.pad-legend kbd.pad-key-b { border-color: #e0503c; }
+.pad-legend kbd.pad-key-x { border-color: #4f8fe0; }
+.pad-legend kbd.pad-key-y { border-color: #e0b040; }
+.pad-legend kbd.pad-key-lb, .pad-legend kbd.pad-key-rb { width: auto; min-width: 22px; padding: 0 3px; border-radius: 5px; border-color: #9aa3b5; font-size: 9px; }
+/* Start and Back on the buttons they press. */
+body.pad-mode #end-turn, body.pad-mode #btn-menu { position: relative; overflow: visible; }
+body.pad-mode #end-turn::after, body.pad-mode #btn-menu::after {
+  position: absolute; z-index: 1; pointer-events: none; padding: 0 5px; border-radius: 7px;
+  font: 600 10px/13px var(--serif); letter-spacing: 0; text-transform: none;
+}
+body.pad-mode #end-turn::after { content: "Start"; top: -8px; right: -4px; }
+body.pad-mode #btn-menu::after { content: "Back"; bottom: -7px; right: -6px; }
 
 /* Named seas (docs/NAVAL.md 10; seas.js): the sea's panel and the Seas screen. */
 .sea-chip { display: inline-block; padding: 1px 9px; border: 1px solid; border-radius: 10px; font: 700 12px system-ui, "DejaVu Sans", sans-serif; letter-spacing: 0.02em; white-space: nowrap; }

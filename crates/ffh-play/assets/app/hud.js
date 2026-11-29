@@ -381,6 +381,7 @@ const CATACLYSM_MENU = {
   "btn-diplo": ["Diplomacy", "Diplomacy [F4]"],
   "btn-crusades": null,
   "btn-seas": null,
+  "btn-rituals": null,
   "btn-trade": null,
 };
 

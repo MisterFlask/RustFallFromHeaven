@@ -91,14 +91,21 @@ export function compactScreen() {
   return globalThis.matchMedia?.(COMPACT).matches ?? false;
 }
 
-/** A row of toggle buttons choosing what a tap does, for touch screens (shown only there, by
- *  style.css: `.tap-mode`): `options` are `[value, label, title]`; `set(value)` is called with the
- *  one picked. */
+/** Whether a game controller drives the page (gamepad.js sets the body's `pad-mode` class; read
+ *  from the class so that screens need not import gamepad.js): the screens then say what A does
+ *  where they say what a tap does. */
+export function padMode() {
+  return globalThis.document?.body?.classList.contains("pad-mode") ?? false;
+}
+
+/** A row of toggle buttons choosing what a tap (A, with a controller) does, for touch screens
+ *  (shown only there, by style.css: `.tap-mode`): `options` are `[value, label, title]`;
+ *  `set(value)` is called with the one picked. */
 export function tapModes(current, options, set) {
   return h(
     "div.tap-mode",
     { role: "group", "aria-label": "Click or tap action" },
-    h("span.dim", "Tap:"),
+    h("span.dim", padMode() ? "A:" : "Tap:"),
     options.map(([v, label, title]) => h("button.small", { class: v === current ? "on" : "", "aria-pressed": String(v === current), "data-tap": v, title, onclick: () => set(v) }, label)),
   );
 }

@@ -1,7 +1,9 @@
 // A game controller on a phone (docs/HUMAN.md, "A controller on a phone"), without the DOM (tested
 // by assets/test/pad.test.mjs): the W3C Gamepad API's standard mapping read into named buttons,
 // presses with a held direction's repeat, and the direction picks of the map's cursor (the next plot
-// on screen) and of the interface's focus (the next button on screen). gamepad.js applies them.
+// on screen) and of the interface's focus (the next button on screen), whether a button is shown
+// inside a scrolling list, what the player is doing (which decides what the screen shows), and the
+// prompts of what the buttons do. gamepad.js applies them.
 
 /** The standard mapping's buttons (https://w3c.github.io/gamepad/#remapping), by name. */
 export const BTN = {
@@ -189,4 +191,64 @@ export function focusStep(from, dir, rects) {
     }
   });
   return best;
+}
+
+/** Whether rect `r` is shown inside `clip` (both {left, top, right, bottom}, CSS px): at least half
+ *  of its area lies inside, or at least 12 px of it in both axes (a wide row cut by a narrow
+ *  list's edge still counts). */
+export function shownIn(r, clip) {
+  const w = Math.min(r.right, clip.right) - Math.max(r.left, clip.left);
+  const h = Math.min(r.bottom, clip.bottom) - Math.max(r.top, clip.top);
+  if (w <= 0 || h <= 0) return false;
+  if (w >= 12 && h >= 12) return true;
+  const area = (r.right - r.left) * (r.bottom - r.top);
+  return area > 0 && w * h >= area / 2;
+}
+
+/** What the player is doing with the controller, which decides what the screen shows: "survey"
+ *  (the map, or the interface after Y, with nothing selected), "command" (units selected: on the
+ *  map, or choosing an order after Y), "target" (a plot pick). A dialog, the battle screens and
+ *  the title screen keep what was showing under them (`last`); the open menu shows everything
+ *  (null). `kind` is the layer's kind (gamepad.js `scopeNow`), `sel` whether units are selected,
+ *  `pick` whether a plot pick is on. */
+export function activity({ kind, sel = false, pick = false, last = null } = {}) {
+  switch (kind) {
+    case "map":
+      return pick ? "target" : sel ? "command" : "survey";
+    case "hud":
+      return sel ? "command" : "survey";
+    case "modal":
+    case "battle":
+    case "title":
+      return last;
+    default:
+      return null;
+  }
+}
+
+/** The button prompts shown in the controller's mode, as [key, label] pairs ("A", "B", "X", "Y",
+ *  "LB RB"), for `state` = {kind: the layer's kind (gamepad.js `scopeNow`), pick: a plot pick is on,
+ *  sel: units are selected, own: units of ours stand on the cursor's plot, human: it is our turn,
+ *  details: in a layer, "show" when the focused element has a tooltip not showing, "hide" when it
+ *  is showing, null when it has none (X shows or hides it)}. On the map they say what gamepad.js
+ *  `act` and the map's buttons do there; keep them in step. */
+export function prompts({ kind, pick = false, sel = false, own = false, human = false, details = null } = {}) {
+  const x = details === "show" ? [["X", "Details"]] : details === "hide" ? [["X", "Hide"]] : [];
+  switch (kind) {
+    case "map": {
+      if (pick) return [["A", "Pick"], ["B", "Cancel"]];
+      const out = [["A", sel && human && !own ? "Go" : "Select"]];
+      if (sel) out.push(["B", "Deselect"], ["X", "Skip"]);
+      out.push(["Y", sel ? "Orders" : "Interface"], ["LB RB", "Units"]);
+      return out;
+    }
+    case "hud":
+      return [["A", "Press"], ["B", "Map"], ...x];
+    case "menu":
+      return [["A", "Open"], ["B", "Close"], ...x];
+    case "modal":
+      return [["A", "Select"], ["B", "Back"], ...x];
+    default:
+      return [];
+  }
 }

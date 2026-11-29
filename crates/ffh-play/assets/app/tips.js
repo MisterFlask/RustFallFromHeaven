@@ -1,8 +1,9 @@
 // Rich tooltips: a help text in Civ4 markup (what a tech, a building, a unit, ... does) in a
 // floating box while the pointer is over an element or it has the keyboard focus, in place of the
 // browser's plain `title` tooltip, so that the help keeps its icons, colours and line breaks. One
-// box serves the page; it follows the pointer and stays inside the window. `h(tag, {tip}, ..)`
-// (dom.js) attaches one.
+// box serves the page; it follows the pointer and stays inside the window. A tip shown without a
+// pointer (the focus, a tap) goes beside its element, not over it. `h(tag, {tip}, ..)` (dom.js)
+// attaches one.
 //
 // A tip's reminder text (keywords.js `remindersNode`: its keywords' rules, docs/PLAY_DESIGN.md
 // "Keywords and reminder text") is never drawn in the box: it goes to a second box of its own
@@ -10,7 +11,7 @@
 // (keyword_view.js `tipLayout`).
 
 import { render as markup, plain } from "./markup.js";
-import { tipLayout, stackedLayout } from "./keyword_view.js";
+import { tipLayout, anchoredLayout, stackedLayout } from "./keyword_view.js";
 
 let box = null;
 let side = null;
@@ -48,8 +49,8 @@ function content(c) {
   return frag;
 }
 
-/** Places the box (and its reminder boxes) near (x, y) (a pointer position), inside the window. */
-function placeAt(x, y) {
+/** The sizes of the box and of its reminder boxes as shown now, for the layouts of keyword_view.js. */
+function measure() {
   const b = ensureBox();
   const s = side && !side.hidden ? side : null;
   const vw = window.innerWidth;
@@ -59,7 +60,10 @@ function placeAt(x, y) {
     s.style.width = stackedLayout(vw) && !b.hidden ? `${b.offsetWidth}px` : "";
   }
   const main = b.hidden ? { w: 0, h: 0 } : { w: b.offsetWidth, h: b.offsetHeight };
-  const at = tipLayout({ x, y, vw, vh: window.innerHeight, main, side: s ? { w: s.offsetWidth, h: s.offsetHeight } : null });
+  return { b, s, vw, vh: window.innerHeight, main, side: s ? { w: s.offsetWidth, h: s.offsetHeight } : null };
+}
+
+function apply({ b, s }, at) {
   b.style.left = `${at.main.left}px`;
   b.style.top = `${at.main.top}px`;
   if (s && at.side) {
@@ -68,7 +72,35 @@ function placeAt(x, y) {
   }
 }
 
-function show(el, x, y) {
+/** Places the box (and its reminder boxes) near (x, y) (a pointer position), inside the window. */
+function placeAt(x, y) {
+  const m = measure();
+  apply(m, tipLayout({ x, y, vw: m.vw, vh: m.vh, main: m.main, side: m.side }));
+}
+
+/** Places the box (and its reminder boxes) beside element `el` without covering it
+ *  (keyword_view.js `anchoredLayout`). Where there is no room for that, the controller's mode
+ *  leaves the tip hidden unless `force` (X shows it: the detail of one choice does not hide the
+ *  choices around it); a forced tip, and any tip outside the mode, goes where `tipLayout` puts it
+ *  at the element's corner. Returns whether the tip is placed. */
+function placeBy(el, force) {
+  const b = ensureBox();
+  // Measured at the window's corner: a box near the right edge would be measured squeezed.
+  b.style.left = "0px";
+  b.style.top = "0px";
+  if (side) {
+    side.style.left = "0px";
+    side.style.top = "0px";
+  }
+  const m = measure();
+  const r = el.getBoundingClientRect();
+  const at = anchoredLayout({ rect: r, vw: m.vw, vh: m.vh, main: m.main, side: m.side });
+  if (!at.fits && !force && document.body.classList.contains("pad-mode")) return false;
+  apply(m, at);
+  return true;
+}
+
+function show(el, x, y, force = false) {
   const make = tips.get(el);
   if (!make) return;
   const b = ensureBox();
@@ -84,14 +116,24 @@ function show(el, x, y) {
   b.hidden = !b.firstChild;
   if (b.hidden && s.hidden) return hide();
   if (x === undefined) {
-    const r = el.getBoundingClientRect();
-    placeAt(r.left, r.bottom);
+    if (!placeBy(el, force)) hide();
   } else placeAt(x, y);
 }
 
-/** Shows `el`'s tip under it (a tap on a touch screen, where no pointer hovers). */
-export function showTip(el) {
-  show(el);
+/** Shows `el`'s tip beside it (a tap on a touch screen, where no pointer hovers). `force` shows it
+ *  even where it cannot go without covering `el` (the controller's X). */
+export function showTip(el, { force = false } = {}) {
+  show(el, undefined, undefined, force);
+}
+
+/** Whether `el` has a tip attached. */
+export function hasTip(el) {
+  return !!el && tips.has(el);
+}
+
+/** The element whose tip is showing, or null. */
+export function tipOwner() {
+  return owner && ((box && !box.hidden) || (side && !side.hidden)) ? owner : null;
 }
 
 /** Hides the tip (of `el` only, when given). */

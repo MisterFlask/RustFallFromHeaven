@@ -202,7 +202,6 @@ html.iso #rituals .ritual-head { flex-direction: row; align-items: baseline; gap
 html.iso #rituals.has-rows .ritual-head { flex-direction: column; gap: 0; }
 html.iso #rituals .ritual-title { font: 400 20px/20px var(--iso-font); color: var(--iso-gold); }
 html.iso #rituals .ritual-all { font: 400 20px/20px var(--iso-font); }
-html.iso #rituals .ritual-none { font: 400 20px/20px var(--iso-font); color: var(--iso-dim); }
 html.iso #rituals .ritual-row { border: 0; border-left: 2px solid #3a4a74; border-image: none; background: none; padding: 0 12px; font: 400 20px/20px var(--iso-font); gap: 0; }
 html.iso #rituals .ritual-row:first-child { border-left: 0; }
 html.iso #rituals .ritual-row:hover:not([disabled]) { border-image: none; background: rgba(255, 248, 228, 0.08); }
@@ -456,6 +455,12 @@ html.iso .tooltip { padding: 4px 10px; font-size: 20px; line-height: 24px; color
 /* The map's tooltip covers the whole window's map: above the panels laid over it (the unit card,
    the corner), which would hide its lower lines; below the dialogs. */
 html.iso #mapwrap .tooltip { z-index: 8; }
+/* Docked in the controller's column (map.js `placeDockedTip`): the column's width and height, set
+   inline. Its z-index (8) already draws it over the selection's card (#side, 5): both are in
+   #main's stacking context, #mapwrap forming none. */
+html.iso #mapwrap .tooltip.docked { box-sizing: border-box; max-width: none; overflow: hidden; }
+#mapwrap .tip-side.no-room { display: none; }
+html.iso #mapwrap .tooltip.docked.cut { -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
 html.iso .tip-title { color: #fff8e4; }
 html.iso .tip-city { color: var(--iso-gold); }
 /* A unique improvement's block (what it does), between gilt rules; Herald stays at 20px (its
@@ -970,6 +975,36 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   html.iso body.menu-open #menu button { min-height: 42px; font-size: 17px; gap: 6px; }
   html.iso body.menu-open #menu button .iso-icon { width: 28px; height: 28px; }
   html.iso body.menu-open #menu #btn-keys::after { font-size: 17px; }
+  /* A controller (gamepad.js): while its cursor is on the map the card folds to its name and first
+     row (the orders are reached with Y), and the button legend sits in the bottom bar's free middle,
+     between the layers and End turn, in at most two rows. */
+  html.iso body.pad-mode.pad-map #side { bottom: auto; max-height: none; overflow: hidden; }
+  html.iso body.pad-mode.pad-map #side :is(.iso-card-mid > :not(.iso-name, .iso-plate), .iso-card-right, .iso-plate .engage-stat) { display: none; }
+  /* The name row's deselect cross is a finger's (B deselects), and the plot's coordinates say
+     nothing the cursor does not. */
+  html.iso body.pad-mode #side .iso-name :is(.deselect, .coords) { display: none; }
+  html.iso .pad-legend { left: 228px; right: 168px; transform: none; bottom: 6px; max-width: none; max-height: 48px; gap: 3px 8px; align-content: center; }
+  /* A controller commanding units (gamepad.js `pad-command`): the player is moving units and giving
+     them orders, so what says nothing about that leaves and the map takes its room. The empire's
+     bar goes, with the rituals and the menu in it (Back brings the menu, and the bar with it); the
+     turn report's tab, unless a report waits unread or it is open; the minimap and the layers;
+     End turn while a unit still waits for orders. The legend takes the bottom left, beside the
+     card's column. */
+  html.iso body.pad-mode.pad-command #top { display: none; }
+  html.iso body.pad-mode.pad-command.bottom-closed #bottom:not(:has(#bottom-tabs button.unread)) { display: none; }
+  html.iso body.pad-mode.pad-command #iso-corner canvas.minimap, html.iso body.pad-mode.pad-command #iso-corner .layers { display: none; }
+  html.iso body.pad-mode.pad-command #iso-corner #end-turn:not(.end-turn-message) { display: none; }
+  html.iso body.pad-mode.pad-command .pad-legend { left: 8px; right: 352px; }
+  /* (The renderer's button sits under the bar; it must not show when the bar goes.) */
+  html.iso body.pad-mode.pad-command #mapwrap .r3d-btn { display: none; }
+  /* A plot pick on the map (`pad-target`): the card shows the units' name and the pick's prompt,
+     not their numbers or orders, at the height those two take. */
+  html.iso body.pad-mode.pad-map.pad-target #side .iso-card-right { display: flex; }
+  html.iso body.pad-mode.pad-map.pad-target #side .iso-card-mid > :not(.iso-name),
+  html.iso body.pad-mode.pad-map.pad-target #side .iso-card-right > :not(.iso-desc),
+  html.iso body.pad-mode.pad-map.pad-target #side .iso-desc > .iso-desc-one:not(:has(> .mode-hint)),
+  html.iso body.pad-mode.pad-map.pad-target #side .iso-desc-one > :not(.mode-hint) { display: none; }
+  html.iso body.pad-mode.pad-map.pad-target #side .iso-desc-one:has(> .mode-hint) { visibility: visible; }
 }
 
 /* Fingers pinch to zoom: the zoom buttons give their room to End turn. */

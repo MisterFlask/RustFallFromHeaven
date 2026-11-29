@@ -2015,9 +2015,10 @@ async function supplyHd2d(url, bin, saves) {
   const e = await plotPos(near.x, near.y);
   await hoverUntil(e, `/^Supplied \\(cost \\d+ of \\d+\\)$/.test(document.querySelector("#mapwrap .tooltip .tip-supply")?.textContent ?? "")`, "the supply readout in the path's tooltip", near);
   const readout = await b.eval(`document.querySelector("#mapwrap .tooltip .tip-supply").textContent`);
-  // Within the borders (the home army's plot, in the capital's territory): no line needed.
+  // Within the borders (the home army's plot, in the capital's territory): no line is needed, and
+  // the tooltip says nothing of supply (the normal case): the move's line, no supply line.
   const eh = await plotPos(st.ox, st.oy);
-  await hoverUntil(eh, `document.querySelector("#mapwrap .tooltip .tip-supply")?.textContent === "Supplied (your territory)"`, "the supply readout in your territory", { x: st.ox, y: st.oy });
+  await hoverUntil(eh, `(() => { const t = document.querySelector("#mapwrap .tooltip"); return !!t && !t.hidden && !!t.querySelector(".tip-path:not(.pending)") && !t.querySelector(".tip-supply"); })()`, "the move's tooltip in your territory, without a supply line", { x: st.ox, y: st.oy });
   await shot("hd2d-supply-home-readout");
   await b.eval(`window.ffh.units.clearSelection()`);
   // The hungry army's marker.

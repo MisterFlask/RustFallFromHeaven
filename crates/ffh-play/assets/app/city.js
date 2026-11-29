@@ -12,7 +12,7 @@
 
 import * as api from "./api.js";
 import { S, dname, orderName, info, turns, me, emit, tidx, ORDER_KINDS } from "./state.js";
-import { h, signed, setText, tapModes, compactScreen, errorText, toast } from "./dom.js";
+import { h, signed, setText, tapModes, compactScreen, padMode, errorText, toast } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
 import { YIELD_COLORS } from "./tiles.js";
@@ -884,7 +884,7 @@ function queueView(c, remove, { compact = false } = {}) {
  *  prompt), as "Click:". */
 function chooseModes([tapMode, setTapMode], always = false) {
   const touch = !always || (globalThis.matchMedia?.("(pointer: coarse)").matches ?? false);
-  const labelText = touch ? "Tap:" : "Click:";
+  const labelText = padMode() ? "A:" : touch ? "Tap:" : "Click:";
   const el = tapModes(
     tapMode,
     [

@@ -1331,9 +1331,7 @@ as owned. What was built for it:
   force, its outline the relation, the triangles above it, and a green dot at its corner on a
   stack of yours that waits for orders. The threat compares forces only: no
   walls, ground or formation (the battle forecast is the estimate of a fight). The plot tooltip
-  gives the numbers: `Force: 144.` with a line a row of units (`Warrior ×4: 36 each.`) and, for a
-  unit whose force has a factor, its calculation (`Base 40 × 110% combat bonus × 82% health = 36.`:
-  `Game::unit_force_calc`, from the plot query), then `Your strongest force within 3 plots: 30.`
+  gives the numbers: `Force: 144.` (the stack's total only), then `Your strongest force within 3 plots: 30.`
   and `Threat: 3 of 3 (144 ÷ 30 = 4.8).` What a force and a threat are is said once, in the
   reminder boxes beside the tooltip (the keywords Force and Threat, keywords.jsonc). Every unit
   with an ATK or a DEF has a force, so a caravan counts in its stack's. Cataclysm games keep their

@@ -447,6 +447,7 @@ const RAIL = [
   ["btn-diplo", "diplomacy"],
   ["btn-crusades", "attack"],
   ["btn-seas", "promo_navigation"],
+  ["btn-rituals", "spell"],
   ["btn-trade", "commerce"],
 ];
 const SYSTEM = [
@@ -485,7 +486,9 @@ function dress(el, icon, px) {
 
 /** The panels' reach into the map (MapView.insets): the top bar, the rail, the right-hand
  *  column, and the selection's card with the strip of the plot's units over it (at least its usual
- *  height, so a unit selected under where the card is about to appear is brought clear of it). */
+ *  height, so a unit selected under where the card is about to appear is brought clear of it).
+ *  On a phone on its side with a controller commanding units, the bottom bar's buttons are hidden
+ *  (iso.css, gamepad.js `pad-command`) and the map reaches down to the button legend. */
 export function updateInsets() {
   const v = skin.view;
   if (!v) return;
@@ -509,9 +512,13 @@ export function updateInsets() {
     const below = Math.max(top, shown(document.getElementById("bottom"))?.bottom ?? 0);
     const bar = vh - (shown(document.getElementById("iso-corner"))?.top ?? vh);
     const upright = globalThis.matchMedia?.("(max-width: 760px)").matches ?? true;
+    // On its side with a controller commanding units, only the button legend is at the bottom.
+    const command = document.body.classList.contains("pad-command");
+    const legend = command ? shown(document.querySelector(".pad-legend")) : null;
+    const sideBottom = !command ? Math.ceil(bar) + 8 : legend ? Math.ceil(vh - legend.top) + 6 : 8;
     v.insets = upright
       ? { top: Math.ceil(below) + 4, left: 0, right: 0, bottom: Math.ceil(bar + Math.max(card, Math.min(0.4 * vh, 320))) + 8 }
-      : { top: Math.ceil(below) + 4, left: 0, right: 352, bottom: Math.ceil(bar) + 8 };
+      : { top: Math.ceil(below) + 4, left: 0, right: 352, bottom: sideBottom };
   } else {
     v.insets = { top: Math.ceil(top) + 8, left: 70, right: 332, bottom: Math.ceil(Math.max(card, 200)) + 20 };
   }

@@ -44,6 +44,47 @@ test("the reminder boxes go beside the tooltip on a wide window, below it on a n
   assert.deepEqual(K.tipLayout({ x: 50, y: 50, vw: 800, vh: 600, main: { w: 0, h: 0 }, side: { w: 240, h: 90 } }).side, { left: 64, top: 64 });
 });
 
+test("a tooltip anchored to its element goes below, above, right or left of it, never over it", () => {
+  const main = { w: 300, h: 200 };
+  const side = { w: 240, h: 150 };
+  const covers = (at, r, w, h) => at.main.left < r.right && at.main.left + w > r.left && at.main.top < r.bottom && at.main.top + h > r.top;
+  // Room below: under it, at its left.
+  const r = { left: 100, top: 100, right: 260, bottom: 130 };
+  const below = K.anchoredLayout({ rect: r, vw: 1280, vh: 800, main, side });
+  assert.equal(below.fits, true);
+  assert.deepEqual(below.main, { left: 100, top: 136 });
+  assert.deepEqual(below.side, { left: 100 + 300 + 6, top: 136 });
+  // Near the window's right edge the block moves left to stay inside.
+  const edge = K.anchoredLayout({ rect: { left: 1100, top: 100, right: 1200, bottom: 130 }, vw: 1280, vh: 800, main, side });
+  assert.equal(edge.main.left, 1280 - 4 - 546);
+  // No room below: above it.
+  const low = { left: 100, top: 700, right: 260, bottom: 730 };
+  const above = K.anchoredLayout({ rect: low, vw: 1280, vh: 800, main, side });
+  assert.equal(above.fits, true);
+  assert.equal(above.main.top, 700 - 6 - 200);
+  // A tall element (a list's row on a phone on its side): to its right, else to its left.
+  const tall = { left: 10, top: 20, right: 200, bottom: 370 };
+  const right = K.anchoredLayout({ rect: tall, vw: 844, vh: 390, main, side });
+  assert.equal(right.fits, true);
+  assert.deepEqual(right.main, { left: 206, top: 20 });
+  assert.ok(!covers(right, tall, 546, 200));
+  const farRight = { left: 600, top: 20, right: 840, bottom: 370 };
+  const left = K.anchoredLayout({ rect: farRight, vw: 844, vh: 390, main, side });
+  assert.equal(left.fits, true);
+  assert.equal(left.main.left, 600 - 6 - 546);
+  // Nowhere: not fitting, at tipLayout's place by the element's corner.
+  const big = { w: 640, h: 380 };
+  const none = K.anchoredLayout({ rect: { left: 300, top: 150, right: 500, bottom: 200 }, vw: 844, vh: 390, main: big });
+  assert.equal(none.fits, false);
+  const t = K.tipLayout({ x: 300, y: 200, vw: 844, vh: 390, main: big });
+  assert.deepEqual(none.main, t.main);
+  // A narrow window: the reminders under the tooltip, the block below the element.
+  const narrow = K.anchoredLayout({ rect: { left: 20, top: 50, right: 120, bottom: 80 }, vw: 420, vh: 844, main: { w: 380, h: 200 }, side: { w: 380, h: 150 } });
+  assert.equal(narrow.stacked, true);
+  assert.deepEqual(narrow.main, { left: 20, top: 86 });
+  assert.deepEqual(narrow.side, { left: 20, top: 86 + 200 + 6 });
+});
+
 test("a keyword mark is a token of its own; its plain text is the word", () => {
   const t = tokenize("Every project is a [KW=KEYWORD_RITUAL]ritual[\\KW] here.");
   assert.deepEqual(t, [

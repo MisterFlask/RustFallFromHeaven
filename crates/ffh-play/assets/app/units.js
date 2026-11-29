@@ -24,6 +24,7 @@ import { choosePlacement } from "./place.js";
 import { withCalc, calcTip } from "./calc.js";
 import { remindersNode } from "./keywords.js";
 import { forceLabel, stackForce, viewForces, THREAT_RANGE } from "./stacks.js";
+import { unitRows, stackGroups } from "./plot_tip.js";
 import { raidTone } from "./raids.js";
 import { openEstablish, openRefit } from "./trade.js";
 import { caravanTipLines } from "./trade_view.js";
@@ -826,8 +827,9 @@ export async function splitAll() {
 // ---------------------------------------------------------------------------------------------
 // Previews: the path and the attack odds under the mouse.
 
+// `loaded`: the queries for the hovered plot have settled (answered or failed).
 function clearPreview() {
-  preview = { path: null, combat: null, plot: null };
+  preview = { path: null, combat: null, plot: null, loaded: false };
   mapView?.setOverlay({ path: null, odds: null });
 }
 
@@ -842,7 +844,7 @@ export function hoverAt(x, y) {
   // The preview is gone (the finger panned, tapped elsewhere): so is the move it offered.
   if (x === null) armed = null;
   clearTimeout(hoverTimer);
-  preview = { path: null, combat: null, plot: null };
+  preview = { path: null, combat: null, plot: null, loaded: false };
   mapView.setOverlay({ path: null, odds: null });
   if (!hover) return;
   showTip();
@@ -881,27 +883,27 @@ async function loadPreview(x, y) {
     }
   }
   await Promise.all(jobs);
-  if (still()) showTip();
+  if (!still()) return;
+  preview.loaded = true;
+  showTip();
+}
+
+/** A path preview is asked for (x, y): units selected, the human's phase, another plot (the
+ *  condition under which loadPreview queries the path). */
+function pathExpected(x, y) {
+  return Boolean(S.sel && S.status?.phase === "human" && !(S.sel.x === x && S.sel.y === y));
 }
 
 /** The force lines of the plot tooltip (stacks.js; the HD-2D stack tag's number and triangles):
- *  `Force: N.` with a calc line a row of alike units (`rows`: showTip's, `{u, n, force, alike}`;
- *  each unit's `force_calc` from the plot query beneath its row), and for an enemy stack the
- *  strongest force of yours within range and the threat. What a force and a threat are is the
- *  keywords' reminder text, in the tooltip's side boxes (keywords.jsonc KEYWORD_FORCE,
- *  KEYWORD_THREAT; the Threat reminder's range and steps are stacks.js THREAT_RANGE and threatOf).
- *  [] for a stack without force. */
+ *  `Force: N.`, the total of the stack (`rows`: plot_tip.js unitRows, `{u, n, force}`), and for an
+ *  enemy stack the strongest force of yours within range and the threat. What a force and a
+ *  threat are is the keywords' reminder text, in the tooltip's side boxes (keywords.jsonc
+ *  KEYWORD_FORCE, KEYWORD_THREAT; the Threat reminder's range and steps are stacks.js THREAT_RANGE
+ *  and threatOf). [] for a stack without force. */
 function forceLines(rows, x, y) {
   const total = rows.reduce((t, r) => t + r.force, 0);
   if (total <= 0) return [];
-  const calc = [];
-  for (const r of rows) {
-    if (r.force <= 0) continue;
-    const name = r.u.name ? r.u.name : dname("UnitType", r.u.type);
-    calc.push(r.n > 1 ? (r.alike ? `${name} ×${r.n}: ${forceLabel(r.u.force)} each.` : `${name} ×${r.n}: ${forceLabel(r.force)} in all.`) : `${name}: ${forceLabel(r.force)}.`);
-    for (const l of Array.isArray(r.u.force_calc) ? r.u.force_calc : []) if (l) calc.push(l);
-  }
-  const out = [h("div.tip-force", `Force: ${forceLabel(total)}.`), calcTip(calc)];
+  const out = [h("div.tip-force", `Force: ${forceLabel(total)}.`)];
   const keys = ["KEYWORD_FORCE"];
   const forces = viewForces(S);
   const enemy = forces ? rows.filter((r) => forces.relation(r.u.owner) === "enemy").reduce((t, r) => t + r.force, 0) : 0;
@@ -918,15 +920,16 @@ function forceLines(rows, x, y) {
   return out.filter(Boolean);
 }
 
-/** The tooltip of the hovered plot: what the map arrays and the view say, then the plot query,
- *  the path and the attack odds once they arrive. */
+/** The tooltip of the hovered plot: with units selected, first what happens if they go there (the
+ *  path and the attack odds, once they arrive); then what the map arrays and the view say, and the
+ *  plot query. */
 function showTip() {
   if (!hover || !S.map) return mapView.hideTip();
   const { x, y } = hover;
   const i = plotIndex(S.map, x, y);
   if (i < 0) return mapView.hideTip();
   const m = S.map;
-  const lines = [];
+  const lines = actionLines(x, y);
   if (m.vis[i] === 0) {
     lines.push(h("div.tip-title", `(${x}, ${y}) unexplored`));
     return mapView.showTip(lines);
@@ -963,7 +966,8 @@ function showTip() {
   // What the terrain's own rules do (the cards' terrains: the Sky Falls' Crater).
   const terrainHelp = m.terrain[i] >= 0 ? effectsOf("TerrainType", m.terrain[i]) : "";
   if (terrainHelp) lines.push(h("div.tip-effects", markup(terrainHelp)));
-  if (m.owner[i] >= 0) lines.push(h("div.dim", `Owner: ${playerName(m.owner[i])}`));
+  // Another player's land is named; yours is the normal case (the borders show it).
+  if (m.owner[i] >= 0 && m.owner[i] !== me()?.player) lines.push(h("div.dim", `Owner: ${playerName(m.owner[i])}`));
   // Area effects over the plot and its tunnel (marks.js).
   for (const note of plotNotes(x, y)) lines.push(h("div", note));
   const p = preview.plot;
@@ -1012,74 +1016,83 @@ function showTip() {
   }
   const units = unitsAt(x, y);
   if (units.length) {
-    // Each unit by name and level, alike units (owner, type, level, health) on one line with a
-    // count; their stats and promotions are on the unit cards of the squad board (a click on a
-    // plot of another player's: the plot panel's Squads…).
+    // The units once (plot_tip.js): each owner's on one wrapped line, alike units (owner, type,
+    // name, level, health) as one entry with a count, the owner named only on a plot that is not
+    // all yours, a level above 1 and health below 100% in parentheses. Their stats and promotions
+    // are on the unit cards of the squad board (a click on a plot of another player's: the plot
+    // panel's Squads…).
     const known = new Map((p && p.x === x && p.y === y ? (p.units ?? []) : []).map((u) => [u.id, u]));
-    const rows = [];
-    for (const u0 of units) {
-      const u = { ...u0, ...(known.get(u0.id) ?? {}) };
-      const health = u.hp < u.max_hp ? Math.round((100 * u.hp) / u.max_hp) : 100;
-      // A line that is the unit's own (Wounds, a card) keeps it apart.
-      const own = u.wounds || (u.card !== null && u.card !== undefined) || u.caravan;
-      const key = own ? null : `${u.owner}|${u.type}|${u.name ?? ""}|${u.level}|${health}`;
-      const same = key && rows.find((r) => r.key === key);
-      const f = u.force ?? 0;
-      if (same) {
-        same.n += 1;
-        same.force += f;
-        same.alike &&= f === same.u.force;
-      } else rows.push({ key, u, health, n: 1, force: f, alike: true });
+    const rows = unitRows(units, known);
+    const { groups, rest } = stackGroups(rows, { me: me()?.player, nameOf: (u) => (u.name ? u.name : dname("UnitType", u.type)), ownerName: playerName });
+    const named = (e) => [e.name, e.n > 1 ? ` ×${e.n}` : "", e.meta ? h("span.dim", ` (${e.meta})`) : null];
+    for (const g of groups) {
+      const label = g.label !== null ? h("span.dim", `${g.label}: `) : null;
+      if (g.entries.length) lines.push(h("div.tip-units", label, g.entries.flatMap((e, j) => [j ? " · " : null, ...named(e)])));
+      g.own.forEach(({ row: { u }, ...e }, j) =>
+        lines.push(
+          h(
+            "div.tip-unit",
+            // An owner with only units of their own lines: the label opens the first.
+            !g.entries.length && j === 0 ? label : null,
+            ...named(e),
+            // A hero's Wounds (one for each time it died and returned).
+            u.wounds ? h("div.warn", u.wounds.text) : null,
+            // A great person of ours holding a card (docs/CARDS.md).
+            u.card !== null && u.card !== undefined ? h("div.tip-card", `Card: ${dname("TechType", u.card)}`) : null,
+            // Trade (docs/TRADE.md 9): a caravan's route and what killing it brings.
+            u.caravan ? h("div.tip-caravan", caravanTipLines(u).join(" ")) : null,
+          ),
+        ),
+      );
     }
-    const shown = rows.slice(0, 8).map(({ u, health, n }) =>
-      h(
-        "div.tip-unit",
-        u.name ? `${u.name}` : dname("UnitType", u.type),
-        n > 1 ? ` ×${n}` : "",
-        h("span.dim", ` ${playerName(u.owner)}${u.level !== undefined ? `, level ${u.level}` : ""}${health < 100 ? `, ${health}% health` : ""}`),
-        // A hero's Wounds (one for each time it died and returned).
-        u.wounds ? h("div.warn", u.wounds.text) : null,
-        // A great person of ours holding a card (docs/CARDS.md).
-        u.card !== null && u.card !== undefined ? h("div.tip-card", `Card: ${dname("TechType", u.card)}`) : null,
-        // Trade (docs/TRADE.md 9): a caravan's route and what killing it brings.
-        u.caravan ? h("div.tip-caravan", caravanTipLines(u).join(" ")) : null,
-      ),
-    );
-    lines.push(...shown);
-    const rest = rows.slice(8).reduce((t, r) => t + r.n, 0);
     if (rest) lines.push(h("div.dim", `and ${rest} more`));
     lines.push(...forceLines(rows, x, y));
-    // Another player's stack: a click opens the tile panel, whose Squads… shows its squads.
-    if (units.some((u) => u.owner !== me()?.player) && !ownUnitsAt(x, y).length) lines.push(h("div.dim.tip-squads-hint", `${mapView?.touch ? "Tap" : "Click"}: Squads… in the tile panel`));
+    // Another player's stack: a click (A, with a controller) opens the tile panel, whose Squads…
+    // shows its squads.
+    if (units.some((u) => u.owner !== me()?.player) && !ownUnitsAt(x, y).length) lines.push(h("div.dim.tip-squads-hint", `${mapView?.pad ? "A" : mapView?.touch ? "Tap" : "Click"}: Squads… in the tile panel`));
   }
   // The located messages of the latest turn here (combats, cities taken): what happened on
   // this plot while the AIs moved.
   const recent = (S.messages ?? []).filter((m) => Array.isArray(m.at) && m.at[0] === x && m.at[1] === y && m.t >= latestEventTurn());
   for (const m of recent.slice(-4)) lines.push(h(`div.tip-event.ev-${eventKind(m)}`, `${m.player !== null && m.player !== undefined ? `${playerName(m.player)}: ` : ""}${m.text}`));
-  const c = preview.combat;
-  if (c?.valid) lines.push(combatLines(c, { x, y }));
+  mapView.showTip(lines);
+}
+
+/** The first lines of the plot tooltip with units selected: what happens if they go to (x, y).
+ *  The path (or why there is none), the attack odds, the sieges it ends, the supply there and the
+ *  sea legs. Until the path query answers, a placeholder line holds the place, so the box does not
+ *  jump when it arrives. */
+function actionLines(x, y) {
+  const out = [];
   const path = preview.path;
+  if (!path && !preview.loaded && pathExpected(x, y)) out.push(h("div.tip-path.pending", "Move: …"));
   if (path && S.sel) {
     // An army held in an invested city (docs/SUPPLY.md 3.2): it moves only to attack.
-    if (!path.ok) lines.push(h("div.warn.tip-held", path.held ?? "No path"));
+    if (!path.ok) out.push(h("div.warn.tip-held", path.held ?? "No path"));
     else {
       const bits = [`${turns(path.turns)}`];
       if (path.attack) bits.push("attack");
       if (path.declare_war_team !== null) bits.push("declares war");
       if (path.approximate) bits.push("approximate");
-      lines.push(h("div.tip-path", `Move: ${bits.join(", ")} · ${mapView.pad ? "A" : mapView.touch ? "tap again" : "right-click"} to go`));
+      // (With a controller the legend says what A does: the line is the move alone.)
+      out.push(h("div.tip-path", `Move: ${bits.join(", ")}${mapView.pad ? "" : ` · ${mapView.touch ? "tap again" : "right-click"} to go`}`));
     }
+  }
+  const c = preview.combat;
+  if (c?.valid) out.push(combatLines(c, { x, y }));
+  if (path && S.sel) {
     // Supply lines (docs/SUPPLY.md): an army selected, whether it would be supplied there.
-    for (const siege of path.ends_sieges ?? []) lines.push(h(`div.tip-siege${siege.starving ? ".bad" : ".warn"}`, siege.text));
+    for (const siege of path.ends_sieges ?? []) out.push(h(`div.tip-siege${siege.starving ? ".bad" : ".warn"}`, siege.text));
     if (path.supply) {
       const s = path.supply;
       // At sea (docs/NAVAL.md 3.3): in range of a port.
-      lines.push(h(`div.tip-supply${s.ok ? "" : ".warn"}`, !s.ok ? (s.sea_why ? `No supply line: ${s.sea_why}` : "No supply line") : s.no_city ? "Supplied (no city founded)" : s.recon ? "Supplied (recon units only)" : s.home ? "Supplied (your territory)" : s.sea_port ? `Supplied: at sea, in range of ${s.sea_port}` : `Supplied (cost ${s.cost} of ${s.budget})`));
+      // Supplied in your own territory, or before any city is founded, is the normal case: not said.
+      if (!s.ok || !(s.no_city || s.home)) out.push(h(`div.tip-supply${s.ok ? "" : ".warn"}`, !s.ok ? (s.sea_why ? `No supply line: ${s.sea_why}` : "No supply line") : s.recon ? "Supplied (recon units only)" : s.sea_port ? `Supplied: at sea, in range of ${s.sea_port}` : `Supplied (cost ${s.cost} of ${s.budget})`));
     }
     // The sea (docs/NAVAL.md section 10): where the path goes in boats, and out of range.
-    for (const t of path.sea?.lines ?? []) lines.push(h(`div.tip-sea${seaLineWarns(t) ? ".warn" : ""}`, t));
+    for (const t of path.sea?.lines ?? []) out.push(h(`div.tip-sea${seaLineWarns(t) ? ".warn" : ""}`, t));
   }
-  mapView.showTip(lines);
+  return out;
 }
 
 /** The first turn whose located messages are this turn's events: observed, the turn that just
@@ -2032,7 +2045,7 @@ export function renderPanel() {
   }
   const others = foreign.length ? h("div.section", h("h4", "Others here"), foreign.map((u) => h("div.dim", `${dname("UnitType", u.type)} (${ownerText(u)})`))) : null;
   const what = mode?.cast ? "a target" : "a tile";
-  const pick = mode?.place ? placePrompt(mode.action, { completed: mode.completed, touch: touchy() }) : mapView?.pad ? (isGoTo(mode?.action) ? "Move the cursor to the destination and press A (B cancels)." : `Move the cursor to ${what} and press A: ${mode && actionLabel(mode.action)} (B cancels).`) : touchy() ? (isGoTo(mode?.action) ? "Tap a tile to move there." : `Tap ${what}: ${mode && actionLabel(mode.action)}.`) : isGoTo(mode?.action) ? "Click a tile to move there (Shift: add waypoints; Esc cancels)." : `Choose ${what}: ${mode && actionLabel(mode.action)} (Esc cancels).`;
+  const pick = mode?.place ? placePrompt(mode.action, { completed: mode.completed, touch: touchy() }) : mapView?.pad ? (isGoTo(mode?.action) ? "Go To: choose the destination." : `${mode && actionLabel(mode.action)}: choose ${what}.`) : touchy() ? (isGoTo(mode?.action) ? "Tap a tile to move there." : `Tap ${what}: ${mode && actionLabel(mode.action)}.`) : isGoTo(mode?.action) ? "Click a tile to move there (Shift: add waypoints; Esc cancels)." : `Choose ${what}: ${mode && actionLabel(mode.action)} (Esc cancels).`;
   // One hint at a time: waypoints being laid say more than the go-to mode they are laid in.
   const way = waypoints && unitsKey(waypoints.units) === unitsKey(S.sel.units)
     ? h("p.mode-hint", `${waypoints.points.length === 1 ? "1 waypoint" : `${waypoints.points.length} waypoints`}: release Shift to confirm (Esc cancels).`)

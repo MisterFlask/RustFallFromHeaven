@@ -4,8 +4,9 @@
 // - The rituals element (`#rituals`, `renderRituals`): one row per ritual in progress (or queued by
 //   you) and per cast pending, anywhere: the civilization's colour, the ritual, the city, a
 //   progress bar with `37%` and `6 turns`, or `Cast pending`. A click on a row centres the map on
-//   the city; "All" opens the full list. With nothing in progress and no cast pending it shows
-//   one muted line, `No rituals in progress`.
+//   the city; "All" opens the full list. With nothing in progress and no cast pending it is not
+//   shown: an empty row takes no room. The menu's Rituals button (`#btn-rituals`) opens the full
+//   list at any time.
 // - The full list (`openRitualsPanel`): every civilization, idle ones too, with the times
 //   completed, the cost now and the next cost (and your ritual's own state: The Tithe's named
 //   rival).
@@ -45,7 +46,7 @@ addHelp({
         "Cost doubles after each completion.",
         "All players are notified when any world ritual is started, canceled, or completed.",
         "Some world rituals apply their effect directly on completion without a spell.",
-        "The Rituals bar under the top bar tracks active world rituals and pending casts; click All to see every civilization's ritual.",
+        "The Rituals bar under the top bar shows while a world ritual is in progress or a cast is pending; click All on it, or the menu's Rituals button at any time, to see every civilization's ritual.",
       ].map((t) => h("li", markup(t))),
     ),
   ],
@@ -93,22 +94,24 @@ function rowEl(r) {
 /** Redraws the rituals element from the view. */
 export function renderRituals() {
   const box = document.getElementById("rituals");
+  // The menu's Rituals button opens the full list whether or not the row shows; it is there in
+  // every game that has rituals.
+  const btn = document.getElementById("btn-rituals");
   if (!box) return;
   const v = S.view;
   if (!v || observing()) {
     box.hidden = true;
+    if (btn) btn.hidden = true;
     return;
   }
   const rows = activeRows(v.rituals);
-  box.hidden = !(v.rituals ?? []).length;
+  if (btn) btn.hidden = !(v.rituals ?? []).length;
+  // The row is shown only while it has something to show.
+  box.hidden = !rows.length;
   box.classList.toggle("has-rows", rows.length > 0);
+  if (!rows.length) return void fill(box);
   const all = h("button.link.small.ritual-all", { title: "Every civilization's ritual: in progress, casts pending, times completed, costs", "aria-label": "All rituals", onclick: () => openRitualsPanel() }, "All");
-  fill(
-    box,
-    rows.length
-      ? [h("div.ritual-head", h("span.ritual-title", "Rituals"), all), h("div.ritual-rows", rows.map(rowEl))]
-      : h("div.ritual-head", h("span.ritual-none.dim", "No rituals in progress"), all),
-  );
+  fill(box, [h("div.ritual-head", h("span.ritual-title", "Rituals"), all), h("div.ritual-rows", rows.map(rowEl))]);
 }
 
 /** The full list: every civilization's ritual, idle ones too. */

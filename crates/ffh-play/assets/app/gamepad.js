@@ -15,11 +15,25 @@
 // around the map (Y) -- has a focus moved between its buttons by direction. The buttons go through
 // the client's own paths: the map's click and right-click handlers, the page's key handler (synthetic
 // Escape, Tab, Space, C), and clicks on the interface's buttons. pad.js holds the pure parts.
+//
+// The focused button's tooltip shows beside it; one with no room beside it waits for X, which
+// shows or hides it (tips.js), so the detail of one choice does not cover the choices.
+//
+// A legend at the bottom of the screen says what A, B, X and Y do now (in a dialog, at the
+// dialog's bottom-left corner: the body's class `pad-over`). While the cursor is on the
+// map the selection's card folds to its name (its orders are reached with Y), and on a phone on its
+// side the map's tooltip docks in the card's column (`tipDock`, read by map.js as `padDock`).
+//
+// What the player is doing (pad.js `activity`: surveying the map, commanding units, picking a
+// plot) is the body's classes `pad-command` and `pad-target`: on a phone on its side the parts of
+// the screen that say nothing about moving a unit leave while units are selected (iso.css).
 
-import { readPad, anyInput, standard, Edges, BTN, cursorStep, focusStep } from "./pad.js";
+import { readPad, anyInput, standard, Edges, BTN, cursorStep, focusStep, shownIn, activity, prompts } from "./pad.js";
 import { S, on, ownUnitsAt } from "./state.js";
 import * as units from "./units.js";
-import { coarse, toast } from "./dom.js";
+import { coarse } from "./dom.js";
+import { hasTip, tipOwner, showTip, hide as hideTip } from "./tips.js";
+import { updateInsets } from "./isoui.js";
 import { titleShown } from "./title.js";
 import { setControllerLandscape } from "./orient.js";
 
@@ -47,15 +61,29 @@ const P = {
   /** The right stick panned in the last frame. */
   panning: false,
   cursorEl: null,
-  told: false,
   /** The element a layer entered next takes the focus on (the menu's first button, `openMenu`). */
   want: null,
+  /** A dialog's focus was put on a fallback (no content choice was there yet) and the player has
+   *  not moved it: a content choice drawn later takes it (`runLayer`). */
+  auto: false,
+  /** The button legend (`div.pad-legend`), and what it shows now (a key string: it is rebuilt only
+   *  when that changes). */
+  legendEl: null,
+  legendKey: "",
+  /** What the player is doing (pad.js `activity`), shown by the body's classes. */
+  act: null,
 };
 
 /** The focusable elements of a layer. */
 const FOCUSABLE = "button:not([disabled]), a[href], input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 /** What a layer around the map leaves out: the layers above it, and the map itself. */
 const NOT_HUD = "#modals, #title-screen, #battle, #toasts, canvas";
+/** A layer's content choices, where its focus starts before its own focus or its dismissals: the
+ *  first researchable tech of the tech tree, the first build of the build prompt and the city
+ *  screen. `[data-pad-first]` marks the start on other screens. */
+const CHOICE = "[data-pad-first], button.tech.can-now, button.build";
+/** A phone on its side (iso.css): the card is a column at the right, above End turn. */
+const SIDEWAYS = "(max-height: 520px) and (min-width: 761px)";
 
 /** Whether the controller's mode is on. */
 export function padActive() {
@@ -73,8 +101,12 @@ export function initGamepad(view) {
   const leave = (ev) => P.active && ev.isTrusted && performance.now() - P.lastInput > 400 && stop();
   window.addEventListener("pointerdown", leave, { capture: true });
   window.addEventListener("keydown", leave, { capture: true });
+  // The selection changed: the cursor goes to the new selection's plot, or stays where it is; the
+  // hover runs again either way, since its tooltip and path depend on what is selected.
   on("selection", () => {
-    if (P.active && S.sel && P.scope?.kind === "map") setCursor({ x: S.sel.x, y: S.sel.y }, { reveal: false });
+    if (!P.active || P.scope?.kind !== "map") return;
+    const at = S.sel ? { x: S.sel.x, y: S.sel.y } : P.cursor;
+    if (at) setCursor(at, { reveal: false, force: true });
   });
   // A pad already known to the page (its button was pressed before this script ran).
   poll();
@@ -117,6 +149,7 @@ function frame(now) {
     const e = P.edges.step(s, now);
     try {
       run(s, e, dt);
+      updateLegend();
     } catch (err) {
       console.warn("gamepad:", err);
     }
@@ -128,23 +161,50 @@ function start() {
   P.active = true;
   P.view.pad = true;
   P.scope = null;
+  P.view.padDock = tipDock;
   document.body.classList.add("pad-mode");
   setControllerLandscape(true);
-  if (!P.told) {
-    P.told = true;
-    toast("Controller on. Its buttons: Menu (Back), Controls.", "info", 4000);
-  }
 }
 
 function stop() {
   P.active = false;
   P.view.pad = false;
   P.hud = false;
-  document.body.classList.remove("pad-mode");
+  P.view.padDock = null;
+  document.body.classList.remove("pad-mode", "pad-map", "pad-command", "pad-target", "pad-over");
+  P.act = null;
+  updateInsets();
   setFocus(null);
   if (P.scope?.kind === "map") P.view.clearHover();
   P.scope = null;
   showCursor(false);
+  updateLegend();
+}
+
+/** Where the map's tooltip docks while the controller drives the map, or null (it floats by the
+ *  cursor): on a phone on its side, in the right-hand column under the folded card and above End
+ *  turn. In `P.view.wrap`'s coordinates (CSS px from its top-left): `left` and `width` the column,
+ *  `top` under the top bar, `under` under the card, `bottom` above End turn. `reminders`: the
+ *  tooltip's keyword reminder boxes show while the player looks around the map, not while units
+ *  are moved or a plot is picked. */
+function tipDock() {
+  if (!P.active || P.scope?.kind !== "map") return null;
+  if (!document.documentElement.classList.contains("iso") || !matchMedia(SIDEWAYS).matches) return null;
+  const w = P.view.wrap.getBoundingClientRect();
+  // getClientRects: a fixed element has no offsetParent even when shown.
+  const shown = (el) => (el && el.getClientRects().length ? el.getBoundingClientRect() : null);
+  const side = shown(document.getElementById("side"));
+  const bar = shown(document.getElementById("top"));
+  const end = shown(document.getElementById("end-turn"));
+  const top = (bar ? bar.bottom - w.top : 0) + 4;
+  return {
+    left: side ? side.left - w.left : w.width - 4 - 340,
+    width: side ? side.width : 340,
+    top,
+    under: side ? side.bottom - w.top + 6 : top,
+    bottom: end ? end.top - w.top - 6 : w.height - 4,
+    reminders: P.act === "survey",
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -166,39 +226,86 @@ function scopeNow() {
 function run(s, e, dt) {
   const sc = scopeNow();
   if (sc.kind !== P.scope?.kind || sc.root !== P.scope?.root) enterScope(sc);
+  else setActivity(sc.kind);
   if (sc.kind === "map") return runMap(s, e, dt);
   runLayer(sc, s, e, dt);
+}
+
+/** What the player is doing in a layer of kind `kind` (pad.js `activity`) to the body's classes:
+ *  `pad-command` while units are commanded or a plot is picked, `pad-target` in the pick. A change
+ *  moves the panels, so the map's clear part, the cursor's ring and the docked tooltip are placed
+ *  again, now and once more on the next frame (the top bar's height reaches the panels under it
+ *  through isoui.js's ResizeObserver, after this frame's layout). */
+function setActivity(kind) {
+  const act = activity({ kind, sel: !!S.sel, pick: !!units.currentMode(), last: P.act });
+  if (act === P.act) return;
+  P.act = act;
+  const cl = document.body.classList;
+  cl.toggle("pad-command", act === "command" || act === "target");
+  cl.toggle("pad-target", act === "target");
+  relayout();
+  requestAnimationFrame(() => P.active && relayout());
+}
+
+function relayout() {
+  updateInsets();
+  placeCursor();
+  if (P.scope?.kind === "map") P.view.placeTip();
 }
 
 function enterScope(sc) {
   const was = P.scope;
   P.scope = sc;
+  // The screen shows what the player is doing before a layer looks for its first button (the
+  // menu's buttons are in the top bar, which commanding units hides).
+  setActivity(sc.kind);
+  // The card folds while the cursor is on the map (its orders need Y), and unfolds before a layer
+  // looks for its first button.
+  const map = sc.kind === "map";
+  document.body.classList.toggle("pad-map", map);
+  // In a dialog the legend sits at its bottom-left corner, above it (style.css).
+  document.body.classList.toggle("pad-over", sc.kind === "modal");
+  if (map) {
+    const side = document.getElementById("side");
+    if (side) side.scrollTop = 0;
+  }
   if (was?.kind === "map") {
     P.view.clearHover();
     showCursor(false);
   }
-  if (sc.kind === "map") {
+  if (map) {
     setFocus(null);
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
     const sel = S.sel ? { x: S.sel.x, y: S.sel.y } : null;
-    setCursor(P.cursor ?? sel ?? P.view.center(), { reveal: false });
+    const at = P.cursor ?? sel;
+    // A cursor left out of view (the map was panned by a finger meanwhile) comes to its centre.
+    setCursor(at && cursorInView(at) ? at : P.view.center(), { reveal: false });
+    P.auto = false;
     return;
   }
-  // A layer: what it focused itself (a dialog its primary button), else its first button.
+  // A layer: the button asked for; on the interface, the card's first order; a content choice;
+  // what the layer focused itself; its primary button; else its first button. Not a dismissal
+  // (a close cross) while there is anything else: B already dismisses.
   const els = focusables(sc);
   const act = document.activeElement;
   const want = P.want;
   P.want = null;
+  const dismissal = (el) => el.matches(".close");
+  const hud = sc.kind === "hud";
   const first =
     (want && els.includes(want) && want) ||
-    (act && els.includes(act) && act) ||
-    (sc.kind === "hud" && els.find((el) => el.matches("#unit-panel button.action"))) ||
-    (sc.kind === "hud" && els.find((el) => el.closest("#unit-panel"))) ||
-    (sc.kind === "hud" && els.find((el) => el.id === "end-turn")) ||
+    (hud && els.find((el) => el.matches("#unit-panel button.action"))) ||
+    (hud && els.find((el) => el.closest("#unit-panel") && !dismissal(el))) ||
+    (hud && els.find((el) => el.id === "end-turn")) ||
+    els.find((el) => el.matches(CHOICE)) ||
+    (act && els.includes(act) && !dismissal(act) && act) ||
     els.find((el) => el.matches(".primary")) ||
+    els.find((el) => !dismissal(el) && !el.closest(".tap-mode")) ||
     els[0] ||
     null;
   setFocus(first);
+  // A dialog drawn in two steps (the tech tree waits for its query) has no content choice yet.
+  P.auto = sc.kind === "modal" && !(want && first === want) && !first?.matches(CHOICE);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -219,9 +326,7 @@ function runMap(s, e, dt) {
   } else if (P.panning) {
     // The view panned away from the cursor: the cursor comes to the view's centre.
     P.panning = false;
-    const at = P.cursor && v.screenOf(P.cursor.x, P.cursor.y);
-    const r = v.clearRect();
-    if (!at || at.x < r.x0 || at.y < r.y0 || at.x > r.x1 || at.y > r.y1) {
+    if (!P.cursor || !cursorInView(P.cursor)) {
       const c = v.center();
       if (c) setCursor(c, { reveal: false });
     }
@@ -286,11 +391,20 @@ function act(x, y) {
   h.click?.(x, y, ev);
 }
 
-function setCursor(p, { reveal = true } = {}) {
+/** The cursor to plot `p`: `reveal` brings it into view, `force` runs the hover again even on the
+ *  plot it is on (the selection changed what the hover shows). */
+/** Whether plot `p` shows in the part of the view the panels leave clear. */
+function cursorInView(p) {
+  const at = P.view.screenOf(p.x, p.y);
+  const r = P.view.clearRect();
+  return !!at && at.x >= r.x0 && at.y >= r.y0 && at.x <= r.x1 && at.y <= r.y1;
+}
+
+function setCursor(p, { reveal = true, force = false } = {}) {
   if (!p) return;
   P.cursor = { x: p.x, y: p.y };
   if (reveal) P.view.reveal(p.x, p.y);
-  P.view.hoverPlot(p.x, p.y);
+  P.view.hoverPlot(p.x, p.y, { force });
   placeCursor();
 }
 
@@ -329,6 +443,16 @@ function runLayer(sc, s, e, dt) {
     const els = focusables(sc);
     setFocus(P.focusRect ? nearest(els, P.focusRect) : (els.find((el) => el.matches(".primary")) ?? els[0] ?? null));
   }
+  // The dialog's choices arrived after it opened: the first takes the focus, unless the player
+  // has moved it since.
+  if (e.dir || e.down.length) P.auto = false;
+  if (P.auto) {
+    const choice = sc.root.querySelector(CHOICE) && focusables(sc).find((el) => el.matches(CHOICE));
+    if (choice) {
+      P.auto = false;
+      setFocus(choice);
+    }
+  }
   if (e.dir) moveFocus(sc, e.dir);
   if (s.pan) scrollBy(sc, s.pan, dt);
   for (const b of e.down) {
@@ -345,6 +469,9 @@ function runLayer(sc, s, e, dt) {
         if (sc.kind === "menu") key("Escape");
         else if (sc.kind === "hud") openMenu();
         break;
+      case BTN.x:
+        toggleTip(P.focus);
+        break;
       case BTN.start:
         if (sc.kind === "hud") endTurn();
         break;
@@ -352,17 +479,33 @@ function runLayer(sc, s, e, dt) {
   }
 }
 
-/** The layer's focusable elements that can be seen. */
+/** X on a focused element with a tooltip: hides it while it shows, else shows it even where it
+ *  covers the element (a tooltip that would cover it waits for X: tips.js `placeBy`). */
+function toggleTip(el) {
+  if (!el || !hasTip(el)) return;
+  if (tipOwner() === el) hideTip(el);
+  else showTip(el, { force: true });
+}
+
+/** What X does to the focused element's tooltip, for the legend: "show", "hide", or null (none). */
+function details() {
+  if (!P.focus || !hasTip(P.focus)) return null;
+  return tipOwner() === P.focus ? "hide" : "show";
+}
+
+/** The layer's focusable elements that can be seen, or scrolled to. */
 function focusables(sc) {
   const all = [...sc.root.querySelectorAll(FOCUSABLE)];
+  const off = (r) => r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight;
   return all.filter((el) => {
     if (sc.kind === "hud" && el.closest(NOT_HUD)) return false;
     if (el.closest("[hidden], [inert]")) return false;
     if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return false;
-    // The interface around the map: only what is on screen (the layers scroll inside themselves).
-    if (sc.kind === "hud" && (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight)) return false;
+    // The interface around the map: what is on screen, and what a list on screen scrolls to (the
+    // card's orders below its fold).
+    if (sc.kind === "hud" && off(r) && !scrollers(el, null).some((n) => !off(n.getBoundingClientRect()))) return false;
     return true;
   });
 }
@@ -384,14 +527,22 @@ function nearest(els, at) {
 }
 
 function setFocus(el) {
-  if (P.focus && P.focus !== el) P.focus.classList.remove("pad-focus");
+  if (P.focus && P.focus !== el) {
+    P.focus.classList.remove("pad-focus");
+    // Its tooltip goes with the focus (its blur hides it too, but a text field taking the focus
+    // here is not focused, so nothing blurs).
+    hideTip(P.focus);
+  }
   P.focus = el;
   if (!el) return;
   el.classList.add("pad-focus");
+  // Scrolled only when part of it is hidden in a list, and then to the list's middle, so the
+  // buttons around it show too. Before the focus: the focus places its tooltip by where it is.
+  const r = rectOf(el);
+  if (!scrollers(el, null).every((n) => within(r, clipOf(n)))) el.scrollIntoView?.({ block: "center", inline: "center" });
   // (A text field takes the focus only on A: on a phone the focus brings the keyboard up.)
   const text = (el instanceof HTMLInputElement && !["button", "submit", "checkbox", "radio", "range", "color", "file"].includes(el.type)) || el instanceof HTMLTextAreaElement;
   if (!text) el.focus({ preventScroll: true });
-  el.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   P.focusRect = rectOf(el);
 }
 
@@ -400,29 +551,138 @@ function rectOf(el) {
   return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
 }
 
+function within(r, c) {
+  return r.left >= c.left - 0.5 && r.top >= c.top - 0.5 && r.right <= c.right + 0.5 && r.bottom <= c.bottom + 0.5;
+}
+
+/** A scroll container's visible box (inside its borders: the panels' frames are wide). */
+function clipOf(n) {
+  const r = n.getBoundingClientRect();
+  const left = r.left + n.clientLeft;
+  const top = r.top + n.clientTop;
+  return { left, top, right: left + n.clientWidth, bottom: top + n.clientHeight };
+}
+
+/** A direction moves the focus inside the list the focused element is in first: the nearest
+ *  button that way in that list, else the list scrolls on if it can, else the same one level out
+ *  (an outer list, then the whole layer). So a button fixed outside a list (End turn, a dialog's
+ *  own buttons) is reached only past the list's end. A candidate in another list counts only where
+ *  that list shows it; in the whole interface, only on screen. */
 function moveFocus(sc, dir) {
   const els = focusables(sc).filter((el) => el !== P.focus);
   if (!P.focus) return setFocus(els[0] ?? null);
-  const i = focusStep(rectOf(P.focus), dir, els.map(rectOf));
-  if (i >= 0) return setFocus(els[i]);
-  // Nothing that way on screen: the list scrolls, if it can.
-  const box = scroller(P.focus);
-  if (box) box.scrollBy({ left: dir.x * box.clientWidth * 0.6, top: dir.y * box.clientHeight * 0.6 });
+  const root = sc.root === document.body ? null : sc.root;
+  const levels = [...scrollers(P.focus, root), root];
+  const from = rectOf(P.focus);
+  const screen = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  const chains = new Map(els.map((el) => [el, scrollers(el, root)]));
+  for (const box of levels) {
+    const last = box === root;
+    const cands = [];
+    const rects = [];
+    for (const el of els) {
+      if (box && !box.contains(el)) continue;
+      const r = rectOf(el);
+      // Shown by every list between it and this level (this level's own clip is scrolled away).
+      const chain = chains.get(el);
+      const k = box ? chain.indexOf(box) : chain.length;
+      if (!chain.slice(0, k < 0 ? chain.length : k).every((n) => shownIn(r, clipOf(n)))) continue;
+      if (last && sc.kind === "hud" && !shownIn(r, screen)) continue;
+      cands.push(el);
+      rects.push(r);
+    }
+    const i = focusStep(from, dir, rects);
+    if (i >= 0) return setFocus(cands[i]);
+    // Nothing that way in this list: it scrolls on, if it can (the focused element's tooltip,
+    // placed by where it was, goes).
+    if (box && scrollOn(box, dir)) return hideTip(P.focus);
+  }
 }
 
-function scroller(el) {
-  for (let n = el?.parentElement; n && n !== document.body; n = n.parentElement) {
-    const st = getComputedStyle(n);
-    if ((/(auto|scroll)/.test(st.overflowY) && n.scrollHeight > n.clientHeight + 1) || (/(auto|scroll)/.test(st.overflowX) && n.scrollWidth > n.clientWidth + 1)) return n;
+/** Scrolls `box` 60% of its size in direction `dir` along the axes it can still scroll that way;
+ *  false when it cannot. */
+function scrollOn(box, dir) {
+  const st = getComputedStyle(box);
+  const room = (over, pos, max, d) => d !== 0 && /(auto|scroll)/.test(over) && (d > 0 ? pos < max - 1 : pos > 0);
+  const x = room(st.overflowX, box.scrollLeft, box.scrollWidth - box.clientWidth, dir.x);
+  const y = room(st.overflowY, box.scrollTop, box.scrollHeight - box.clientHeight, dir.y);
+  if (!x && !y) return false;
+  box.scrollBy({ left: x ? dir.x * box.clientWidth * 0.6 : 0, top: y ? dir.y * box.clientHeight * 0.6 : 0 });
+  return true;
+}
+
+/** Whether `n` scrolls: its overflow is auto or scroll on an axis its content overflows. */
+function scrolls(n) {
+  const st = getComputedStyle(n);
+  return (/(auto|scroll)/.test(st.overflowY) && n.scrollHeight > n.clientHeight + 1) || (/(auto|scroll)/.test(st.overflowX) && n.scrollWidth > n.clientWidth + 1);
+}
+
+/** The scroll containers holding `el`, innermost first, inside `root` (null: the page). */
+function scrollers(el, root) {
+  const out = [];
+  for (let n = el?.parentElement; n && n !== root && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+    if (scrolls(n)) out.push(n);
   }
-  return null;
+  return out;
 }
 
 function scrollBy(sc, pan, dt) {
-  const box = scroller(P.focus) ?? (sc.root !== document.body ? sc.root : null);
+  const root = sc.root !== document.body ? sc.root : null;
+  const box = scrollers(P.focus, root)[0] ?? root;
   if (!box) return;
   const speed = 900;
   box.scrollBy(pan.x * speed * dt, pan.y * speed * dt);
+  // The focused element's tooltip was placed by where it was.
+  if (P.focus) hideTip(P.focus);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The button legend
+
+/** Shows what the buttons do now (pad.js `prompts`), rebuilt only when that changes. */
+function updateLegend() {
+  const kind = P.active ? P.scope?.kind : null;
+  let list = [];
+  if (kind) {
+    const map = kind === "map";
+    const pick = map && !!units.currentMode();
+    const sel = !!S.sel;
+    const own = map && sel && !pick && !!P.cursor && ownUnitsAt(P.cursor.x, P.cursor.y).length > 0;
+    list = prompts({ kind, pick, sel, own, human: S.status?.phase === "human", details: map ? null : details() });
+  }
+  const inset = P.view?.insets?.bottom ?? 0;
+  const k = list.length ? `${inset}|${list.map((p) => p.join(":")).join("|")}` : "";
+  if (k === P.legendKey && P.legendEl) return;
+  P.legendKey = k;
+  if (!P.legendEl) {
+    if (!list.length) return;
+    P.legendEl = document.createElement("div");
+    P.legendEl.className = "pad-legend";
+    P.legendEl.setAttribute("aria-hidden", "true");
+    document.body.appendChild(P.legendEl);
+  }
+  const el = P.legendEl;
+  el.hidden = !list.length;
+  // While units are commanded the map's clear part ends at the legend (isoui.js `updateInsets`).
+  if (document.body.classList.contains("pad-command")) queueMicrotask(updateInsets);
+  if (!list.length) return;
+  el.style.setProperty("--pad-inset-bottom", `${inset}px`);
+  el.replaceChildren(
+    ...list.map(([keys, label]) => {
+      const p = document.createElement("span");
+      p.className = "pad-prompt";
+      for (const key of keys.split(" ")) {
+        const kbd = document.createElement("kbd");
+        kbd.className = `pad-key pad-key-${key.toLowerCase()}`;
+        kbd.textContent = key;
+        p.appendChild(kbd);
+      }
+      const t = document.createElement("span");
+      t.textContent = label;
+      p.appendChild(t);
+      return p;
+    }),
+  );
 }
 
 function press(sc) {
@@ -461,10 +721,12 @@ function endTurn() {
   if (b && !b.disabled) b.click();
 }
 
-/** The menu: the folded menu's ☰ (a phone), else the interface's focus on the menu's buttons. */
+/** The menu: the folded menu's ☰ (a phone), else the interface's focus on the menu's buttons. The
+ *  ☰ is told by its own computed display, not by its box: while units are commanded the top bar
+ *  holding it is hidden (iso.css), and opening the menu shows the bar again. */
 function openMenu() {
   const b = document.getElementById("btn-menu");
-  if (b && b.getBoundingClientRect().width > 0 && getComputedStyle(b).display !== "none") {
+  if (b && getComputedStyle(b).display !== "none") {
     P.hud = false;
     b.click();
     return;

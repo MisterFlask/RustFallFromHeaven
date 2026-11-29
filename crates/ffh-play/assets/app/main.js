@@ -36,7 +36,7 @@ import * as screens from "./screens.js";
 import * as title from "./title.js";
 import { showDecision, modalOpen, closeTag, closeAll, onEscape, openTags, openModal } from "./modals.js";
 import { renderTop, renderBottom, setTab, currentTab } from "./hud.js";
-import { ritualAlerts } from "./rituals.js";
+import { ritualAlerts, openRitualsPanel } from "./rituals.js";
 import { endTurn, sending } from "./commands.js";
 import { h, $, toast, compactScreen, setErrorHook, errorText } from "./dom.js";
 import { dname, turns, me, tname, info } from "./state.js";
@@ -755,6 +755,7 @@ function wire() {
   click("btn-crusades", () => openScreen("crusades"));
   crusade.init({ centerOn: (x, y) => mapView.centerOn(x, y) });
   click("btn-seas", () => openScreen("seas"));
+  click("btn-rituals", () => openRitualsPanel());
   click("btn-trade", () => openScreen("trade"));
   trade.init({
     centerOn: (x, y) => mapView.centerOn(x, y),

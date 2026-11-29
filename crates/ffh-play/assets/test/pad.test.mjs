@@ -1,9 +1,10 @@
 // node --test: a game controller on a phone (app/pad.js): the standard mapping read into buttons,
 // sticks and directions, presses and a held direction's repeat, and the direction picks of the
-// map's cursor and of the interface's focus.
+// map's cursor and of the interface's focus, a button shown in a list, the activity and the button
+// prompts.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BTN, readPad, anyInput, standard, Edges, REPEAT_DELAY, REPEAT_EVERY, cursorStep, focusStep } from "../app/pad.js";
+import { BTN, readPad, anyInput, standard, Edges, REPEAT_DELAY, REPEAT_EVERY, cursorStep, focusStep, shownIn, activity, prompts } from "../app/pad.js";
 
 const pad = ({ down = [], axes = [0, 0, 0, 0], mapping = "standard" } = {}) => ({
   mapping,
@@ -131,4 +132,66 @@ test("a button straight ahead beats a nearer one off to the side", () => {
   const ahead = R(0, 200);
   const side = R(300, 40);
   assert.equal(focusStep(from, { x: 0, y: 1 }, [side, ahead]), 1);
+});
+
+test("a button is shown in a list when half of it, or 12 px both ways, lies inside", () => {
+  const clip = { left: 0, top: 0, right: 200, bottom: 100 };
+  assert.equal(shownIn(R(10, 10), clip), true);
+  // Below the fold, or just touching its edge: not shown.
+  assert.equal(shownIn(R(10, 120), clip), false);
+  assert.equal(shownIn(R(10, 100), clip), false);
+  // 12 px of it inside, both ways: shown.
+  assert.equal(shownIn(R(10, 88), clip), true);
+  assert.equal(shownIn(R(10, 89), clip), false);
+  // A small one: by half its area.
+  assert.equal(shownIn(R(10, 97, 8, 8), clip), false);
+  assert.equal(shownIn(R(10, 96, 8, 8), clip), true);
+  // Cut at the side as well as the bottom.
+  assert.equal(shownIn(R(190, 50), clip), false);
+  assert.equal(shownIn(R(180, 50), clip), true);
+});
+
+test("the prompts say what the buttons do in each layer", () => {
+  const keys = (list) => list.map(([k]) => k);
+  // The map in a plot pick.
+  assert.deepEqual(prompts({ kind: "map", pick: true, sel: true, human: true }), [["A", "Pick"], ["B", "Cancel"]]);
+  // Nothing selected: no Deselect, no Skip.
+  assert.deepEqual(prompts({ kind: "map" }), [["A", "Select"], ["Y", "Interface"], ["LB RB", "Units"]]);
+  // Units selected, our turn, none of ours under the cursor: A moves.
+  const go = prompts({ kind: "map", sel: true, human: true });
+  assert.deepEqual(go, [["A", "Go"], ["B", "Deselect"], ["X", "Skip"], ["Y", "Orders"], ["LB RB", "Units"]]);
+  // Ours under the cursor, or not our turn: A selects.
+  assert.equal(prompts({ kind: "map", sel: true, human: true, own: true })[0][1], "Select");
+  assert.equal(prompts({ kind: "map", sel: true, human: false })[0][1], "Select");
+  assert.deepEqual(keys(prompts({ kind: "map", sel: true })), ["A", "B", "X", "Y", "LB RB"]);
+  assert.deepEqual(prompts({ kind: "hud" }), [["A", "Press"], ["B", "Map"]]);
+  assert.deepEqual(prompts({ kind: "menu" }), [["A", "Open"], ["B", "Close"]]);
+  assert.deepEqual(prompts({ kind: "modal" }), [["A", "Select"], ["B", "Back"]]);
+  // A focused element with a tooltip: X shows it, or hides it while it shows.
+  assert.deepEqual(prompts({ kind: "hud", details: "show" }), [["A", "Press"], ["B", "Map"], ["X", "Details"]]);
+  assert.deepEqual(prompts({ kind: "modal", details: "show" }), [["A", "Select"], ["B", "Back"], ["X", "Details"]]);
+  assert.deepEqual(prompts({ kind: "modal", details: "hide" }), [["A", "Select"], ["B", "Back"], ["X", "Hide"]]);
+  assert.deepEqual(prompts({ kind: "menu", details: "hide" }), [["A", "Open"], ["B", "Close"], ["X", "Hide"]]);
+  // The map's X is Skip, whatever has a tooltip.
+  assert.deepEqual(prompts({ kind: "map", sel: true, human: true, details: "show" }), go);
+  for (const kind of ["battle", "title", undefined]) assert.deepEqual(prompts({ kind, details: "show" }), []);
+});
+
+test("the activity follows the layer, the selection and a plot pick", () => {
+  // The map: a pick first, then the selection.
+  assert.equal(activity({ kind: "map", sel: false, pick: false }), "survey");
+  assert.equal(activity({ kind: "map", sel: true, pick: false }), "command");
+  assert.equal(activity({ kind: "map", sel: true, pick: true }), "target");
+  // A world spell's pick, with nothing selected.
+  assert.equal(activity({ kind: "map", sel: false, pick: true }), "target");
+  // The interface after Y: the selection's orders, or the interface itself.
+  assert.equal(activity({ kind: "hud", sel: false, pick: false }), "survey");
+  assert.equal(activity({ kind: "hud", sel: true, pick: false }), "command");
+  // The open menu shows everything, whatever was showing before.
+  assert.equal(activity({ kind: "menu", sel: true, pick: false, last: "command" }), null);
+  // A dialog, the battle screens and the title screen keep what was showing under them.
+  for (const kind of ["modal", "battle", "title"]) {
+    for (const last of ["survey", "command", "target", null]) assert.equal(activity({ kind, sel: true, pick: false, last }), last);
+    assert.equal(activity({ kind, sel: true }), null);
+  }
 });

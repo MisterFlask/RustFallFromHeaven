@@ -53,7 +53,7 @@ city of its own or of a team that supplies its team) is false, so none of its ar
 (`Game::army_needs_supply`), recon or not; their counters are set to 0 at each turn start, they
 heal as supplied armies, never starve, and no line is drawn for them. The Armies screen and the
 unit panel say `Supplied: no city founded, no supply line needed.` (for every such army: the more
-basic reason wins over the recon one), a move's tooltip `Supplied (no city founded)`. From the turn
+basic reason wins over the recon one); a move's tooltip says nothing of supply. From the turn
 its first city stands the rule applies as to any army, the counter counted from 0.
 
 Every unit in an invested city is subject to the city counter below, including
@@ -220,14 +220,16 @@ the same words (`held`), shown in the path's tooltip in place of `No path`.
 
 - **Within the borders**: no line is drawn for an army in its owner's territory (the player's or
   another's), and its state reads `Supplied: in your territory, no supply line needed.`; the move
-  preview says `Supplied (your territory)`.
+  preview says nothing of supply there.
 - **The line on the map**: for each of the player's armies outside its borders, an animated line along its supply
   path from the army to its source (a slow flow toward the army). Hunger: the line is gone and
   the army carries a Hunger marker with the turns left before Starvation; Starvation: its marker.
   The lines of other players' armies the player sees are drawn over the plots the player has
   revealed, in their owner's colour: that is what makes cutting one a plan.
 - **Before a move**: with an army selected, the plot under the pointer says whether the army would
-  be supplied there (the path preview's line: "Supplied (cost 14 of 24)" or "No supply line").
+  be supplied there (the path preview's line: "Supplied (cost 14 of 24)", "Supplied (recon units
+  only)", "Supplied: at sea, in range of" a port, or "No supply line"); in its own territory, or
+  before any city is founded, the line is left out.
 - **The Armies screen and the unit panel**: the army's state in bare words: `Supplied: 14 of 24,
   from Ithralia.` / `Hunger: turn 1 of 2. No healing.` / `Starvation: -10% HP a turn
   (to 25%), -25% damage dealt.`
