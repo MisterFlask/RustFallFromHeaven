@@ -441,7 +441,8 @@ impl Game {
                     if t != j {
                         // FfH: Modified by Kael 08/02/2007
                         if !self.teams[j].barbarian_ally {
-                            self.team_declare_war(t, j, false, None);
+                            // (a war nobody chose: no standing, `crate::casus_belli`)
+                            self.team_declare_war_unattributed(t, j, false, None);
                         }
                         // FfH: End Add
                     }

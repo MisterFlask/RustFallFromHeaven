@@ -91,6 +91,8 @@ impl Game {
         }
         self.teams[host].at_war[enemy] = true;
         self.teams[enemy].at_war[host] = true;
+        // (`crate::casus_belli`: no declaration, no standing; a casus belli between them is used)
+        self.team_set_war_of_conquest(host, enemy, crate::casus_belli::WarCtx::UNATTRIBUTED);
         // This game's trade (docs/TRADE.md, 3.4).
         self.routes_on_war(host, enemy);
         for &p in &both {

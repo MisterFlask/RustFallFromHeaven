@@ -6,6 +6,7 @@
 
 pub mod area;
 pub mod army;
+pub mod casus_belli;
 pub mod governors;
 pub mod city;
 pub mod controller;

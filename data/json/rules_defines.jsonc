@@ -219,6 +219,13 @@
   "RAID_WAR_QUIET_TURNS": 8,
   // RAID_WAR_TRUCE_TURNS: the truce that follows a raid war's quiet end
   "RAID_WAR_TRUCE_TURNS": 10,
+  // ==== Casus belli (crates/ffh-core/src/casus_belli.rs) ====
+  // WAR_WEARINESS_JUSTIFIED_PERCENT: the percent of war weariness a team accrues in a war of
+  //      conquest it declared with a casus belli, or one declared on it (default)
+  "WAR_WEARINESS_JUSTIFIED_PERCENT": 50,
+  // CASUS_BELLI_RAID_TURNS: the turns a raided team's casus belli holds after its raid war ends
+  //      without becoming a war (default)
+  "CASUS_BELLI_RAID_TURNS": 20,
   // ==== Trade (docs/TRADE.md) ====
   // CARAVAN_MOVE: the path cost a caravan travels at the end of each of its owner's turns
   "CARAVAN_MOVE": 12,

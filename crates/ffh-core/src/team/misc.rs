@@ -7,6 +7,7 @@ use super::{civ_team_ids, is_option};
 use crate::controller::AiHook;
 use crate::game::Game;
 use crate::ids::*;
+use crate::raid_war::{RaidWarEnd, WarKind};
 use crate::utils::{is_team_project, is_team_unit_class, is_team_wonder_class};
 use ffh_data::*;
 
@@ -89,12 +90,15 @@ impl Game {
 
         for i in self.team_ids() {
             if i != t && i != other && self.team_is_alive(i) {
+                // (`crate::casus_belli`: a joined war, the joiner on its principal's side, default)
                 if self.teams[other].at_war[i] {
                     let war_plan = self.teams[other].ai_war_plan[i];
-                    self.team_declare_war(t, i, false, war_plan);
+                    let ctx = self.war_ctx_joined(other, i);
+                    self.team_declare_war_with(t, i, false, war_plan, WarKind::War, RaidWarEnd::Declared, ctx);
                 } else if self.teams[t].at_war[i] {
                     let war_plan = self.teams[t].ai_war_plan[i];
-                    self.team_declare_war(other, i, false, war_plan);
+                    let ctx = self.war_ctx_joined(t, i);
+                    self.team_declare_war_with(other, i, false, war_plan, WarKind::War, RaidWarEnd::Declared, ctx);
                 }
             }
         }

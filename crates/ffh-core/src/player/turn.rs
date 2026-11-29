@@ -477,6 +477,8 @@ impl Game {
             // docs/RAIDS.md, 13.8: a team gone leaves no raid war behind.
             if !new_value && !self.team_is_alive(team) {
                 self.team_end_raid_wars(team);
+                // (`crate::casus_belli`: no standing or casus belli is left with a team gone)
+                self.team_clear_casus_belli(team);
             }
 
             // Report event to Python

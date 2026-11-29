@@ -524,6 +524,36 @@ impl crate::save::Persist for RaidSide {
     }
 }
 
+use crate::casus_belli::{CasusBelli, CasusBelliCause, WarStanding};
+persist_enum!(CasusBelliCause { 0 => Raided });
+persist_struct!(CasusBelli { cause, until });
+// (Per-team, so grown with a new player slot: a fresh entry is no standing.)
+impl crate::save::Persist for WarStanding {
+    fn write(&self, w: &mut crate::save::Writer) {
+        match self {
+            WarStanding::None => w.u8(0),
+            WarStanding::Unprovoked => w.u8(1),
+            WarStanding::Justified(c) => {
+                w.u8(2);
+                crate::save::Persist::write(c, w);
+            }
+            WarStanding::Defending => w.u8(3),
+        }
+    }
+    fn read(r: &mut crate::save::Reader<'_>) -> Result<Self, crate::save::LoadError> {
+        match r.u8()? {
+            0 => Ok(WarStanding::None),
+            1 => Ok(WarStanding::Unprovoked),
+            2 => Ok(WarStanding::Justified(crate::save::Persist::read(r)?)),
+            3 => Ok(WarStanding::Defending),
+            b => Err(crate::save::LoadError::Corrupt(format!("WarStanding tag {b}"))),
+        }
+    }
+    fn fresh(_: Option<&Self>) -> Option<Self> {
+        Some(WarStanding::None)
+    }
+}
+
 persist_struct!(Player {
     id, personality_type, last_state_religion, parent, team, starting_x, starting_y,
     total_population, total_land, total_land_scored, gold, gold_per_turn,
@@ -600,6 +630,7 @@ persist_struct!(Team {
     ai_war_plan_state_counter, ai_at_war_counter, ai_at_peace_counter, ai_has_met_counter,
     ai_open_borders_counter, ai_defensive_pact_counter, ai_share_war_counter, ai_war_success,
     ai_enemy_peacetime_trade_value, ai_enemy_peacetime_grant_value, ai_war_plan, truce_until, raid_war, raid_quiet,
+    casus_belli, war_standing,
 });
 
 persist_struct!(Plot {

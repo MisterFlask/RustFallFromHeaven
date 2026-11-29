@@ -323,7 +323,8 @@ impl Game {
                             debug_assert!(t1 != t2);
 
                             if self.teams[t1].has_met[t2] && !self.teams[t1].at_war[t2] {
-                                self.team_declare_war(t1, t2, false, None);
+                                // (a war nobody chose: no standing, `crate::casus_belli`)
+                                self.team_declare_war_unattributed(t1, t2, false, None);
                             }
                         }
                     }

@@ -605,8 +605,9 @@ fn declaring_war_on_a_raid_war_escalates_it() {
     assert_eq!((w.g.team_raid_side(t0, t1), w.g.team_raid_side(t1, t0)), (RaidSide::None, RaidSide::None));
     assert_eq!(w.g.team_raid_quiet_turns_left(t0, t1), None);
     assert_eq!(w.g.players[w.p[0]].ai_memory_count[w.p[1]][MemoryType::MEMORY_DECLARED_WAR], 1);
+    // (Team 0 defends a war team 1 declared with a casus belli: half of it, ffh_core::casus_belli.)
     w.g.team_change_war_weariness(t0, t1, 300);
-    assert_eq!(w.g.teams[t0].war_weariness[t1], 300);
+    assert_eq!(w.g.teams[t0].war_weariness[t1], 300 * w.g.d.defines.war_weariness_justified_percent / 100);
     assert!(w.g.unit_can_move_into(axe, w.at(10, 5), true, false, false), "a city can be attacked");
     // The preview of a declaration sees the war it would bring.
     assert!(w.g.team_wars_after_declaring(t0, t1)[t1]);

@@ -284,6 +284,7 @@ impl Game {
                     self.tel_raid_war_end(t, o, RaidWarEnd::Eliminated);
                 }
                 self.team_set_raid_side(t, o, RaidSide::None);
+                self.team_set_raid_war_casus_belli(t, o, crate::casus_belli::WarCtx::UNATTRIBUTED);
                 continue;
             }
             if self.teams[t].raid_war[o] != RaidSide::Raider {
@@ -294,6 +295,7 @@ impl Game {
                     self.tel_raid_war_end(t, o, RaidWarEnd::Eliminated);
                 }
                 self.team_set_raid_side(t, o, RaidSide::None);
+                self.team_set_raid_war_casus_belli(t, o, crate::casus_belli::WarCtx::UNATTRIBUTED);
                 continue;
             }
             if self.team_is_a_vassal(t) || self.team_is_a_vassal(o) {

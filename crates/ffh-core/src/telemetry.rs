@@ -481,7 +481,7 @@ impl Game {
         format!("[{}]", v.join(","))
     }
 
-    pub(crate) fn tel_declare_war(&self, t: TeamId, other: TeamId, plan: Option<WarPlanType>) {
+    pub(crate) fn tel_declare_war(&self, t: TeamId, other: TeamId, plan: Option<WarPlanType>, standing: crate::casus_belli::WarStanding) {
         let turn = self.game_turn();
         let plan = plan.or(self.teams[t].ai_war_plan[other]);
         let plan = plan.map_or("NONE", |w| enum_name(WarPlanType::NAMES, w.idx()));
@@ -505,7 +505,8 @@ impl Game {
                     .raw("players", &players.0)
                     .raw("vs_players", &players.1)
                     .b("share_land", share_land)
-                    .s("plan", plan);
+                    .s("plan", plan)
+                    .s("standing", standing.name());
                 match &reason {
                     Some(r) => o.s("reason", r),
                     None => o,

@@ -184,6 +184,12 @@ pub struct Team {
     /// squad of either side on the other's land (the quiet end at `RAID_WAR_QUIET_TURNS`). The
     /// same on both teams; 0 without a raid war.
     pub raid_quiet: IdxVec<TeamId, i32>,
+    /// Not in C++ (`crate::casus_belli`): the casus belli this team holds against each team.
+    /// Write through the `casus_belli` helpers.
+    pub casus_belli: IdxVec<TeamId, Option<crate::casus_belli::CasusBelli>>,
+    /// Not in C++ (`crate::casus_belli`): this team's standing in its war of conquest with each
+    /// team (`WarStanding::None` without one). Write through the `casus_belli` helpers.
+    pub war_standing: IdxVec<TeamId, crate::casus_belli::WarStanding>,
 }
 
 impl Team {
@@ -263,6 +269,8 @@ impl Team {
             truce_until: IdxVec::from_elem(0, num_teams),
             raid_war: IdxVec::from_elem(crate::raid_war::RaidSide::None, num_teams),
             raid_quiet: IdxVec::from_elem(0, num_teams),
+            casus_belli: IdxVec::from_elem(None, num_teams),
+            war_standing: IdxVec::from_elem(crate::casus_belli::WarStanding::None, num_teams),
         }
     }
 }
@@ -317,6 +325,8 @@ impl Game {
             k.truce_until[t] = 0;
             k.raid_war[t] = crate::raid_war::RaidSide::None;
             k.raid_quiet[t] = 0;
+            k.casus_belli[t] = None;
+            k.war_standing[t] = crate::casus_belli::WarStanding::None;
         }
     }
 }
