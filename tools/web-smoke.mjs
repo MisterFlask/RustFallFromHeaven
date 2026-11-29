@@ -22,7 +22,8 @@
 // worker automated with a click, a scout exploring), waypoints (`stage waypoints`: a city's waypoint set to an army
 // on the city screen, its line, the army's card on the Armies screen, cleared there; a unit on its
 // way in the unit panel), supply lines (`stage supply` on the HD-2D map: a line drawn, a Hunger marker, the readout under
-// the pointer, the words on the Armies screen), the secretary general's election
+// the pointer, the words on the Armies screen; the army's portraits in the selection's card, one opening
+// the unit's card in a dialog), the secretary general's election
 // popup (`stage election`);
 // crusades (`stage crusade`: the call popup, lending with the war confirmation, the Crusades
 // screen, a loan proposed); the decks (`stage cards`: the Armageddon deck's slots in the counter's
@@ -1984,7 +1985,8 @@ async function proposeLoan(st, name) {
 /** Supply lines (docs/SUPPLY.md), `stage supply` on the HD-2D map (the default renderer): the
  *  supplied army's line drawn to its city, the hungry army's marker; with the army selected, the
  *  plot under the pointer says whether it would be supplied there; the Armies screen states each
- *  army's supply in words. */
+ *  army's supply in words; the selected army's portraits in the card, a click on one opening its
+ *  unit's card in a dialog that Escape closes. */
 async function supplyHd2d(url, bin, saves) {
   const cfg = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5 }));
   await b.goto(`${url}/?renderer=hd2d&r3d=${cfg}&force3d=1`);
@@ -2011,6 +2013,15 @@ async function supplyHd2d(url, bin, saves) {
   await b.eval(`window.ffh.units.select(${JSON.stringify(units)})`);
   await until2(`window.ffh.S.sel && window.ffh.S.sel.units.length === ${units.length}`, "the army selected");
   await until2(`/Supplied: \\d+ of \\d+, from /.test(document.querySelector("#unit-panel .army-supply")?.textContent ?? "")`, "the army's supply in the unit panel");
+  // The selection's card: a portrait per selected unit; a click on one opens its card in a dialog,
+  // Escape closes it and the selection stays.
+  // (One unit: its big portrait.)
+  const face = units.length > 1 ? `#unit-panel .iso-gallery .unit-chip.portrait[data-unit="${units[0]}"]` : "#unit-panel .iso-portrait.opens";
+  await until2(units.length > 1 ? `document.querySelectorAll("#unit-panel .iso-gallery .unit-chip.portrait").length === ${units.length}` : `!!document.querySelector(${q(face)})`, "a portrait per selected unit in the card");
+  await click(face);
+  await until2(`!!document.querySelector('#modals .modal[data-tag="unit-card"] .unit-card .uc-stats')`, "the unit's card in its dialog");
+  await b.key("Escape");
+  await until2(`!document.querySelector('#modals .modal[data-tag="unit-card"]') && window.ffh.S.sel?.units.length === ${units.length}`, "the dialog closed by Escape, the selection kept");
   // A plot next to the army, outside your borders, where it would have a line (in your territory
   // the readout says none is needed): the path query says which.
   const near = await b.eval(`(async () => {
@@ -2044,7 +2055,7 @@ async function supplyHd2d(url, bin, saves) {
   await b.eval(`document.querySelector('#modals .army-card[data-army="${st.home}"]')?.scrollIntoView({ block: "center" })`);
   await shot("hd2d-supply-armies");
   await closeDialog("Armies");
-  steps.push(`supply lines (stage supply, HD-2D): the line drawn, the Hunger marker, "${readout}" under the pointer, the Armies screen's words`);
+  steps.push(`supply lines (stage supply, HD-2D): the line drawn, the Hunger marker, "${readout}" under the pointer, the Armies screen's words; the selection's card: ${units.length} portraits, a click opens the unit's card, Escape closes it`);
 }
 
 /** An army held in an invested city (docs/SUPPLY.md 3.2), `stage siege-hunger` on the HD-2D map:

@@ -273,7 +273,14 @@ html.iso .iso-portrait {
   background: url(iso/ui_backdrop.png) -146px -116px / 384px 256px no-repeat; background-clip: padding-box; image-rendering: pixelated;
 }
 html.iso .iso-portrait .figure { margin-bottom: 4px; image-rendering: auto; }
+/* One unit selected: the portrait opens its card (units.js openUnitCard). */
+html.iso .iso-portrait.opens { cursor: pointer; }
+html.iso .iso-portrait.opens:is(:hover, :focus-visible) { outline: 2px solid var(--iso-gold-lt); outline-offset: 0; }
 html.iso .iso-card-mid { display: flex; flex-direction: column; gap: 4px; flex: none; width: 252px; }
+/* Several selected: the gallery of their portraits takes the numbers' place, six tiles and a
+   squad's gap a row. */
+html.iso .iso-card-mid.has-gallery { width: 380px; }
+html.iso .iso-name .unit-details { display: none; margin-left: 6px; }
 html.iso .iso-name { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.iso .iso-name .coords { font-weight: 400; }
 html.iso .iso-plate { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 0 12px; padding: 0 8px; }
@@ -322,9 +329,15 @@ html.iso .iso-desc .mode-hint { background: none; border: 0; padding: 0; color: 
 html.iso .iso-listed h4 { margin: 0 0 4px; }
 
 /* The plot's units (units.js unitChip; Civ4's unit buttons): each its figure on a dark tile, its
-   health under it, a pip for its moves, a mark for its state; the selected ones lit, the one the
-   card describes brightest. On a small screen the strip stays in the card, under the numbers. */
+   health under it, a pip for its moves, a mark for its state. The selected ones are the card's
+   gallery (portraits on the painted meadow); the others the strip, over the card on a wide screen
+   and in it, under the gallery, on a small one (its label then says what it holds). */
 html.iso .iso-strip { display: flex; flex-wrap: wrap; gap: 4px; }
+html.iso .iso-strip > .strip-label { display: none; }
+html.iso .iso-gallery { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; }
+html.iso .iso-gallery:has(.strip-squad) { gap: 10px 8px; padding-top: 10px; }
+/* A squad keeps its tiles side by side; one wider than the column wraps inside itself. */
+html.iso .iso-gallery > .strip-squad { flex: 0 0 auto; max-width: 100%; }
 html.iso button.unit-chip {
   position: relative; flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; gap: 0;
   display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
@@ -333,14 +346,30 @@ html.iso button.unit-chip {
 html.iso button.unit-chip:hover:not([disabled]), html.iso.hd2d button.unit-chip:hover:not([disabled]) {
   border-image: none; border-color: var(--iso-gold-lt); background: rgba(42, 90, 190, 0.86); background-clip: padding-box;
 }
-html.iso button.unit-chip.selected { border-color: var(--iso-gold); background: linear-gradient(180deg, rgba(42, 98, 196, 0.92), rgba(18, 52, 126, 0.92)); background-clip: padding-box; }
-html.iso.hd2d button.unit-chip.selected { background: linear-gradient(180deg, rgba(110, 90, 40, 0.92), rgba(48, 38, 16, 0.92)); background-clip: padding-box; }
 html.iso.hd2d button.unit-chip:hover:not([disabled]) { background: linear-gradient(180deg, rgba(74, 66, 50, 0.92), rgba(34, 30, 22, 0.92)); background-clip: padding-box; }
-html.iso button.unit-chip.lead { border-color: #ffe58c; box-shadow: 0 0 0 2px #0c0703, 0 0 8px rgba(255, 229, 140, 0.75); }
+/* A tile of the gallery: the figure on the big portrait's meadow (iso/ui_backdrop.png, at 0.61 of
+   its scale), 56 x 68; with more than 12 selected (`.dense`) the chip's 48 x 48. Its hover lights
+   the frame, never the meadow. */
+html.iso .iso-gallery button.unit-chip.portrait,
+html.iso.hd2d .iso-gallery button.unit-chip.portrait,
+html.iso .iso-gallery button.unit-chip.portrait:hover:not([disabled]),
+html.iso.hd2d .iso-gallery button.unit-chip.portrait:hover:not([disabled]) {
+  width: 56px; height: 68px;
+  background: url(iso/ui_backdrop.png) -89px -71px / 234px 156px no-repeat; background-clip: padding-box; image-rendering: pixelated;
+}
+html.iso .iso-gallery.dense button.unit-chip.portrait,
+html.iso.hd2d .iso-gallery.dense button.unit-chip.portrait,
+html.iso .iso-gallery.dense button.unit-chip.portrait:hover:not([disabled]),
+html.iso.hd2d .iso-gallery.dense button.unit-chip.portrait:hover:not([disabled]) {
+  width: 48px; height: 48px; background-position: -76px -78px; background-size: 200px 133px;
+}
+html.iso .iso-gallery button.unit-chip.portrait:hover:not([disabled]) { border-color: var(--iso-gold-lt); box-shadow: 0 0 0 2px #0c0703, 0 0 6px rgba(255, 229, 140, 0.7); }
 html.iso button.unit-chip.cargo { border-style: dashed; }
 html.iso .unit-chip .figure { margin-bottom: 6px; image-rendering: auto; }
 html.iso .unit-chip .chip-abbr { margin: auto; color: #fff8e4; }
 html.iso .unit-chip .chip-hp { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 4px; background: #0c0703; }
+/* On a portrait's meadow the bar has a dark rim (green on green otherwise). */
+html.iso .unit-chip.portrait .chip-hp { box-shadow: 0 0 0 1px #0c0703; }
 html.iso .unit-chip .chip-hp > span { display: block; height: 100%; background: #56d256; }
 html.iso .unit-chip .chip-hp > span.hurt { background: #e8c23c; }
 html.iso .unit-chip .chip-hp > span.low { background: #e2442e; }
@@ -358,6 +387,9 @@ html.iso .unit-chip .chip-count { position: absolute; right: 3px; bottom: 7px; c
   html.iso #side:has(.iso-card) { overflow: visible; max-height: none; }
   html.iso .iso-card { max-height: min(34vh, 232px); }
   html.iso .iso-card-right { align-self: stretch; min-height: 0; overflow-y: auto; }
+  /* The gallery scrolls by itself when its tiles do not fit the card's height. */
+  html.iso .iso-card-mid.has-gallery { align-self: stretch; min-height: 0; }
+  html.iso .iso-card-mid.has-gallery > .iso-gallery { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
   /* The orders scroll by themselves when they do not fit; the description box stays below them. */
   html.iso .iso-card-right > .iso-scroll { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   html.iso .iso-strip {
@@ -476,6 +508,8 @@ html.iso .ng-about { font-size: 20px; line-height: 24px; max-height: 440px; }
 html.iso .tip-strategy, html.iso .tip-hint { font-size: 20px; line-height: 24px; font-style: normal; }
 /* The unit card (unit_card.js) in the skin's lettering: the name at 20px, the rest at 16px. */
 html.iso .richtip:has(> .unit-card) { max-width: calc(100vw - 8px); }
+/* The card in its dialog (style.css): the dialog as wide as the card and its reminders. */
+html.iso .modal.unit-card-modal { width: fit-content; max-width: 100%; }
 html.iso .unit-card { --uc-gold: var(--iso-gold); --uc-rule: #8a6420; --uc-tile: var(--iso-deep); width: 620px; max-width: calc(100vw - 40px); font: 400 16px/20px var(--iso-font); color: var(--iso-ink); }
 html.iso .uc-portrait { width: 72px; height: 72px; }
 html.iso .uc-name { font: 700 20px/24px var(--iso-font); color: #fff8e4; }
@@ -932,8 +966,20 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   html.iso body.side-folded #side { max-height: 64px; overflow: hidden; }
   html.iso #side-toggle { width: 40px; height: 40px; padding: 0; }
   html.iso .iso-portrait { display: none; }
+  /* Where the portrait is hidden, the name line's link opens the unit's card. */
+  html.iso .iso-name .unit-details { display: inline; }
   html.iso .iso-card { flex-wrap: wrap; gap: 4px 12px; }
-  html.iso .iso-card-mid { flex: 1 1 100%; width: auto; min-width: 0; gap: 4px; }
+  html.iso .iso-card-mid, html.iso .iso-card-mid.has-gallery { flex: 1 1 100%; width: auto; min-width: 0; gap: 4px; }
+  /* The gallery's tiles at the chip's size; the strip under it, labelled. */
+  html.iso .iso-gallery button.unit-chip.portrait,
+  html.iso.hd2d .iso-gallery button.unit-chip.portrait,
+  html.iso .iso-gallery button.unit-chip.portrait:hover:not([disabled]),
+  html.iso.hd2d .iso-gallery button.unit-chip.portrait:hover:not([disabled]) {
+    width: 48px; height: 48px; background-position: -76px -78px; background-size: 200px 133px;
+  }
+  html.iso .iso-gallery:not(.dense) .unit-chip.portrait .figure { zoom: 0.71; }
+  html.iso .iso-strip { margin-top: 4px; }
+  html.iso .iso-strip > .strip-label { display: block; flex: 1 1 100%; font-size: 14px; line-height: 16px; color: var(--iso-dim); }
   html.iso .iso-card-right { flex: 1 1 100%; min-width: 0; max-width: none; gap: 6px; }
   html.iso .iso-name { display: flex; align-items: center; gap: 6px; }
   html.iso .iso-name .deselect { margin-left: auto; }

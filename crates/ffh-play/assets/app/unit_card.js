@@ -1,7 +1,7 @@
 // The Unit Card (the owner's requests, 2026-11-21 and 2026-11-24: a unit's tooltip as a miniature
 // character screen, and one standard card for every unit and unit type, easier to read than a wall
-// of text). One renderer for both: a unit on the map (unit strip, unit list, the panel's battle
-// line: units.js) and a unit type (every `infoTip("UnitType", ..)`: the build list, the tech tree,
+// of text). One renderer for both: a unit on the map (the dialog a portrait of the selection's
+// card opens, the classic unit list and battle line, the squad boards: units.js) and a unit type (every `infoTip("UnitType", ..)`: the build list, the tech tree,
 // the portraits, an upgrade order). Top to bottom: the header (portrait, name, one line; a unit's
 // HP and XP bars), the nine battle numbers as tiles, the attack table (what it does from each row
 // of a battle, how often, how sure, how hard), the type's sections (the server's lines, two
@@ -20,7 +20,7 @@ import { promotionIcon } from "./look.js";
 import { unitFigure } from "./isoui.js";
 import { remindersNode } from "./keywords.js";
 import { engageStats, battleHp, rowPlan, cardRows, squadLine, keywordReminders } from "./engagements.js";
-import { setUnitTypeCard } from "./infotips.js";
+import { setUnitTypeCard, infoTip } from "./infotips.js";
 
 /** A bar with its numbers: `label`, the fill (`num` of `den`), "num/den" after it. */
 function bar(kind, label, num, den, text = `${num}/${den}`) {
@@ -42,8 +42,9 @@ function strengthOf(e) {
 }
 
 /** The card's header: the portrait, the name and its line; a unit's HP and XP bars. `unit`: a unit
- *  on the map (else a type: `t` its `UnitType` entry). */
-function header({ unit, type, t, name, figure, owner }) {
+ *  on the map (else a type: `t` its `UnitType` entry); `showName` false leaves the name out (a
+ *  dialog whose title has it). */
+function header({ unit, type, t, name, figure, owner, showName = true }) {
   const combat = has(t?.unit_combat) && t.unit_combat >= 0 ? dname("UnitCombatType", t.unit_combat) : null;
   let sub;
   let bars = [];
@@ -71,7 +72,7 @@ function header({ unit, type, t, name, figure, owner }) {
   return h(
     "div.uc-head",
     h("div.uc-portrait", figure ?? unitFigure(type, owner, 56) ?? h("span.uc-abbr", name.slice(0, 2))),
-    h("div.uc-id", h("div.uc-name", name), sub.length ? h("div.uc-sub", sub.join(" · ")) : null, bars),
+    h("div.uc-id", showName ? h("div.uc-name", name) : null, sub.length ? h("div.uc-sub", sub.join(" · ")) : null, bars),
   );
 }
 
@@ -170,22 +171,25 @@ function namedChips(key, label, names) {
 }
 
 /** A labelled block of promotions (a unit's own under "Promotions", a type's free ones under
- *  "Starts with"): each its seal and its name. */
-function promotionBlock(key, label, list) {
+ *  "Starts with"): each its seal and its name; with `tips`, each its help as a tooltip (the card
+ *  in a dialog: a tooltip cannot hold tooltips). */
+function promotionBlock(key, label, list, tips = false) {
   if (!list?.length) return null;
-  return h(
-    "div.uc-sec.uc-list",
-    { "data-section": key },
-    h("div.uc-label", label),
-    h("div.uc-chips-line", list.map((p) => h("span.uc-chip.uc-promo-tag", promotionIcon(p, { u: 1, title: dname("PromotionType", p) }), dname("PromotionType", p)))),
-  );
+  const tag = (p) =>
+    tips
+      ? h("span.uc-chip.uc-promo-tag", { "data-promotion": p, tip: infoTip("PromotionType", p) }, promotionIcon(p, { u: 1 }), dname("PromotionType", p))
+      : h("span.uc-chip.uc-promo-tag", promotionIcon(p, { u: 1, title: dname("PromotionType", p) }), dname("PromotionType", p));
+  return h("div.uc-sec.uc-list", { "data-section": key }, h("div.uc-label", label), h("div.uc-chips-line", list.map(tag)));
 }
 
 /** The card of unit `u` (a unit of the view, with the `group` query's details when it has them):
  *  `chips` its state (army, status, ... as badges from units.js), `hint` what a click does,
- *  `figure` its portrait (else its map figure). Returns `[card, reminder boxes]` (tips.js moves the
- *  boxes beside the card): its battle keywords (`engage_keywords`) and its own `reminders`. */
-export function unitCard(u, { chips = [], hint = null, figure = null } = {}) {
+ *  `figure` its portrait (else its map figure); `inDialog` the card in a dialog (units.js
+ *  `openUnitCard`): no name line (the dialog's title has it), and each promotion's help as its
+ *  tooltip. Returns `[card, reminder boxes]` (tips.js moves the boxes beside a tooltip; the dialog
+ *  sets them in a column of their own): its battle keywords (`engage_keywords`) and its own
+ *  `reminders`. */
+export function unitCard(u, { chips = [], hint = null, figure = null, inDialog = false } = {}) {
   const t = info("UnitType", u.type);
   const reminders = Array.isArray(u.engage_keywords) ? keywordReminders(u.engage_keywords, u.reminders) : (u.reminders ?? []);
   const kwLarge = reminders.some((r) => /LARGE$/.test(r.key ?? ""));
@@ -194,12 +198,12 @@ export function unitCard(u, { chips = [], hint = null, figure = null } = {}) {
   return [
     h(
       "div.unit-card",
-      header({ unit: u, type: u.type, t, name: u.name ?? dname("UnitType", u.type), figure, owner: u.owner }),
+      header({ unit: u, type: u.type, t, name: u.name ?? dname("UnitType", u.type), figure, owner: u.owner, showName: !inDialog }),
       statTiles(u),
       battlePart(u),
       // The battle lines are its type's (the tiles and the table above are the unit's own, its
       // promotions counted): the label says so, and its promotions stand beside them.
-      sectionsPart(t?.sections, ["battle"], [promotionBlock("promotions", "Promotions", u.promotions)], { battle: "Its type in battle" }),
+      sectionsPart(t?.sections, ["battle"], [promotionBlock("promotions", "Promotions", u.promotions, inDialog)], { battle: "Its type in battle" }),
       allChips.length ? h("div.uc-chips", allChips) : null,
       hint ? h("div.uc-hint", hint) : null,
     ),

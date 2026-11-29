@@ -289,6 +289,15 @@ button.calc .target-line { text-decoration: underline dotted color-mix(in srgb, 
    abilities, upgrades and promotions, its state as chips, the strategy and the click's hint. A
    tooltip holding the card is as wide as the card (never wider than the window). */
 .richtip:has(> .unit-card) { max-width: calc(100vw - 8px); }
+/* The card in a dialog (units.js openUnitCard): as wide as the card, its reminder boxes in a
+   column beside it while the window has room, under it (as wide) when it has not. */
+.modal.unit-card-modal { width: fit-content; max-width: 100%; }
+.uc-dialog { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.uc-dialog > .unit-card { max-width: 100%; }
+.uc-dialog > .tip-reminders { flex: 1 1 250px; max-width: 320px; display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 899px) {
+  .uc-dialog > .tip-reminders { max-width: none; }
+}
 .unit-card {
   --uc-gold: var(--c-gold); --uc-rule: var(--c-ochre); --uc-tile: var(--c-coal); --uc-edge: var(--c-iron);
   width: 30rem; max-width: calc(100vw - 28px); display: flex; flex-direction: column; gap: 6px;

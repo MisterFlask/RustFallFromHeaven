@@ -703,10 +703,13 @@ function press(sc) {
     el.focus();
     return;
   }
-  // An order or a unit on the selection's card goes back to the map (its next unit, its plot pick).
+  // An order or a unit on the selection's card goes back to the map (its next unit, its plot pick);
+  // a portrait opens that unit's card in a dialog (the dialog takes the focus), and closing it
+  // comes back to the selection's card.
   const card = sc.kind === "hud" && !!el.closest("#unit-panel");
+  const portrait = card && el.matches(".unit-chip.portrait, .iso-portrait");
   el.click();
-  if (card) P.hud = false;
+  if (card && !(portrait && document.querySelector("#modals .backdrop"))) P.hud = false;
 }
 
 // ---------------------------------------------------------------------------------------------

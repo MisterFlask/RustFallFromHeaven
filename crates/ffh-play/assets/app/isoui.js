@@ -248,10 +248,27 @@ export function unlockIcon(kind, type) {
   return isoIcon({ units: "strength", buildings: "cities", religions: "religion", civics: "civics" }[kind] ?? "research", { px: 32 });
 }
 
-/** The selection's portrait: the lead unit's map figure on the painted meadow (`ui_backdrop`), in
- *  a gold frame; `flip` faces it left. */
-export function portrait(type, owner) {
-  return h("div.iso-portrait", { tip: infoTip("UnitType", type) }, unitFigure(type, owner, 84));
+/** The selection's portrait (one unit selected): its map figure on the painted meadow
+ *  (`ui_backdrop`), in a gold frame; `tip` its tooltip (else its type's card); with `onOpen`, a
+ *  button (a click, Enter or Space calls it). */
+export function portrait(type, owner, { tip = null, onOpen = null } = {}) {
+  const attrs = { tip: tip ?? infoTip("UnitType", type) };
+  if (onOpen) {
+    Object.assign(attrs, {
+      class: "opens",
+      role: "button",
+      tabIndex: 0,
+      "aria-label": "Its unit card",
+      onclick: (ev) => onOpen(ev),
+      onkeydown: (ev) => {
+        if (ev.key !== "Enter" && ev.key !== " ") return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        onOpen(ev);
+      },
+    });
+  }
+  return h("div.iso-portrait", attrs, unitFigure(type, owner, 84));
 }
 
 /** Unit type `type`'s map figure for `owner`, fitted into `px` CSS px; null without a sprite. */
@@ -485,7 +502,7 @@ function dress(el, icon, px) {
 }
 
 /** The panels' reach into the map (MapView.insets): the top bar, the rail, the right-hand
- *  column, and the selection's card with the strip of the plot's units over it (at least its usual
+ *  column, and the selection's card with the strip of the units not selected over it (at least its usual
  *  height, so a unit selected under where the card is about to appear is brought clear of it).
  *  On a phone on its side with a controller commanding units, the bottom bar's buttons are hidden
  *  (iso.css, gamepad.js `pad-command`) and the map reaches down to the button legend. */
@@ -499,7 +516,7 @@ export function updateInsets() {
   const side = document.getElementById("side");
   // getClientRects: a fixed element has no offsetParent even when shown.
   const shown = (el) => (el && el.getClientRects().length ? el.getBoundingClientRect() : null);
-  // The card, and the strip of the plot's units standing over it on a wide screen (units.js).
+  // The card, and the strip of the units not selected standing over it on a wide screen (units.js).
   const sideBox = shown(side);
   const stripBox = shown(side?.querySelector(".iso-strip"));
   const card = sideBox ? Math.max(sideBox.height, stripBox ? sideBox.bottom - stripBox.top : 0) : 0;

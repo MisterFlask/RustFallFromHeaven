@@ -474,15 +474,13 @@ screen says what a tap does (the "Tap:" rows of the tech tree, the build prompt 
 screen; the tech tree's hint), in the mode it says what A does ("A:"). In the tech tree the focus
 on a tech lights its path, as the mouse's hover does, so A researches it at once (or queues it, by
 the "A:" row). An order or a unit pressed on the selection's card gives the focus back to the map,
-for the next unit or the plot pick. What the
+for the next unit or the plot pick; a portrait pressed opens its unit's card in a dialog (the focus
+on its Close), and closing it gives the focus back to the selection's card. What the
 controller does not reach: the battle plan's board (it only shows the lines; its buttons are
 reached), Shift waypoints, and Ctrl-click on a unit row.
 
 **Units.** The selection panel lists your units on the plot (click a row: its group;
-Ctrl-click: add or remove that unit; on the isometric and HD-2D maps they are a strip of icons
-standing over the card, as Civ4's unit buttons: the selected ones lit, each with its health,
-a pip for its moves and a mark for a promotion waiting or what it is doing, the rest in its
-tooltip; inside the card on a phone), "All", "Group" (one group), "Split" (each unit its own
+Ctrl-click: add or remove that unit; on the isometric and HD-2D maps see below), "All", "Group" (one group), "Split" (each unit its own
 group), "Next", the group's orders, and the actions the server says the selection can take now
 (greyed when not now): orders such as skip, sleep, fortify, sentry, heal, pillage, found, join,
 spread, the great-person missions; go-to and route-to and the other modes that need a plot (click
@@ -495,6 +493,27 @@ spell with its help and whether it can be cast now. A great person shows the car
 can be discovered now (its help in the tooltip; a "card" badge on the unit's row and tooltip); its
 Discover action names the card ("Discover: Abjurer") and, while it cannot be cast, says what is
 missing ("Needs Astronomy."). Units in a transport are listed under it.
+On the isometric and HD-2D maps the selection's card has a portrait for every selected unit, and
+a click on one opens that unit's card (the owner's request, 2026-11-29: "give portraits for all
+the units in the description widget and allow the user to click on one to see all its
+characteristics"; `units.js` `renderCard`). Every unit of the plot is drawn once: the selected
+ones in the card, the others in the strip. Several units selected:
+in place of one unit's portrait and numbers, a gallery of the selected units' portraits (each its
+figure on the painted meadow, with its health, a pip for its moves, a mark for a promotion
+waiting or what it is doing; a unit aboard dashed), grouped by squad under the squads' numerals,
+56 x 68 px while 12 or fewer are selected and the chip's 48 x 48 beyond (and always on a phone);
+the gallery scrolls by itself when it does not fit the card. One unit selected: its name as the
+title, its portrait, its numbers and its promotions' seals. A click on a portrait (Enter or Space
+on the focused one; on a phone, where the big portrait is hidden, the name line's `details`)
+opens that unit's Unit Card in a dialog (`openUnitCard`, below); Ctrl-click on a gallery tile
+takes the unit out of the selection, and dragging it onto another squad's group moves it there.
+The plot's other units of yours (not selected) are a strip of icons standing over the card, as
+Civ4's unit buttons (click: its group; Ctrl-click: add it; drag onto another squad), inside the
+card under the gallery on a phone, labelled `Not selected`; no strip when every unit is selected.
+A portrait's or a chip's tooltip is short: the unit's name, `Level L · m/M moves` (with
+`· H% health` when it is hurt), and what a click does (`Click: its card. Ctrl-click: take it out
+of the selection.`, `Click: select its group. Ctrl-click: add it to the selection.`; `Tap: ...`
+on a touch screen). The full card is never a hover on the selection's card.
 With the art, the panel's head shows the lead unit's figure in its owner's colours, each row its
 combat class, strength, health bar, moves and level, the lead unit's promotions are seals under
 the list (and each promotion button carries its seal). With armies on (this game's own system,
@@ -1014,8 +1033,12 @@ lanes. In the browser:
   mean in a battle. The Stack attack player option is ignored (Options does not list it).
 - **The Unit Card** (`app/unit_card.js`; the owner's requests, 2026-11-21 and 2026-11-24: one
   standard card for every unit, laid out to be read at a glance instead of a list of bullets). It
-  is the tooltip of a unit on the map (the unit strip, the unit list, the panel's battle line, the
-  squad boards) and of every unit type (`infoTip("UnitType", ..)`: the production list, the tech
+  is the dialog a portrait on the isometric and HD-2D maps' selection card opens (`openUnitCard`:
+  the unit's name as the dialog's title and not again in the card, each promotion's help as its
+  tooltip, the reminder boxes in a column beside the card on a wide window and under it on a
+  narrow one, the body scrolling with Close in reach; Close, Escape or × close it), the tooltip of
+  a unit on the classic interface (the unit list, the panel's battle line) and on the squad boards,
+  and the tooltip of every unit type (`infoTip("UnitType", ..)`: the production list, the tech
   tree's unlocks, the portraits, an upgrade order). One layout for both, top to bottom, a part
   with nothing to show left out:
   - *Header*: portrait, name, and a line: a type's `Tier N · unit combat · M moves` (a ship's

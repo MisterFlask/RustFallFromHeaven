@@ -76,8 +76,8 @@ export function offRowText(u, row) {
   return `${ROWS[row]}: ${rowWords(acts[row])}. Best: ${ROWS[best]}, ${rowWords(acts[best])}.`;
 }
 
-/** The tooltip of a unit on the board, `(u, hint)`: units.js sets the unit card (unit_card.js)
- *  the strip shows, with `hint` what a drag or a tap does. */
+/** The tooltip of a unit on the board, `(u, hint)`: units.js sets the unit card (unit_card.js),
+ *  with `hint` what a drag or a tap does. */
 let unitTip = (u, hint) => [dname("UnitType", u.type), h("div.tip-hint", hint)];
 
 export function setSquadUnitTip(f) {
@@ -380,7 +380,7 @@ function wire(root, { list, move, toNew, redraw }) {
   });
 }
 
-/** The units of the strip grouped by squad: `[{squad, units}]` in the order of `squads` (the
+/** The units of the selection card's strip or gallery (units.js) grouped by squad: `[{squad, units}]` in the order of `squads` (the
  *  `group` query's listing), then a group of the units in no listed squad (`squad` null). */
 export function stripGroups(units, squads) {
   const out = [];

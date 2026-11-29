@@ -162,7 +162,7 @@ function reply() {
 export function initUnits(view, panelEl) {
   mapView = view;
   panel = panelEl;
-  // The squad board's units show the unit card, as the strip's do.
+  // The squad board's units show the unit card as their tooltip.
   setSquadUnitTip((u, hint) => cardOf({ ...(reply()?.units?.find((d) => d.id === u.id) ?? {}), ...u }, hint));
   on("applied", (c, reply) => {
     if (c?.units && S.sel && c.units.some((u) => S.sel.units.includes(u))) advance = { x: S.sel.x, y: S.sel.y };
@@ -1615,9 +1615,9 @@ export async function openPlotSquads(x, y) {
   return m;
 }
 
-/** Squads: dragging a unit of the strip onto another squad's group moves it there
+/** Squads: dragging a unit of the strip or the gallery onto another squad's group moves it there
  *  (`squad_move`, the first free cell of its best row); a press that moves less than 6 px stays a
- *  click. */
+ *  click (the click after a drag is swallowed: it neither selects nor opens a card). */
 function wireStripDrag(strip) {
   let drag = null;
   let swallow = false;
@@ -1837,11 +1837,14 @@ function automated(u) {
   return !!grp && ((grp.automated !== null && grp.automated !== undefined) || !!grp.ai_control);
 }
 
-/** One unit of the isometric card's strip (Civ4's unit buttons over its bottom panel): the unit's
- *  figure, its health under it, a pip for its moves (green: all left, amber: some, dark red: none)
- *  and a corner mark (a promotion waiting, else automated or what it is doing); lit when
- *  selected, brightest for the unit the card describes. The rest is in its tooltip. */
-function unitChip(u, selected, lead) {
+/** One unit of the isometric card (Civ4's unit buttons over its bottom panel): the unit's figure,
+ *  its health under it, a pip for its moves (green: all left, amber: some, dark red: none) and a
+ *  corner mark (a promotion waiting, else automated or what it is doing); a unit aboard a
+ *  transport dashed. `portrait`: a tile of the card's gallery (the selected units: the figure on
+ *  the painted meadow; a click opens its card, Ctrl-click takes it out of the selection), else a
+ *  chip of the strip (the units not selected: a click selects its group, Ctrl-click adds it). Its
+ *  tooltip is short (`shortTip`); the whole card is the gallery's dialog. */
+function unitChip(u, { portrait = false, px = portrait ? 48 : 34 } = {}) {
   const name = u.name ?? dname("UnitType", u.type);
   const act = activityOf(u);
   const mark = u.promo_ready
@@ -1854,16 +1857,15 @@ function unitChip(u, selected, lead) {
   const mv = u.moves === undefined ? null : u.moves <= 0 ? "spent" : u.moves < u.max_moves ? "part" : "full";
   const frac = u.hp / Math.max(1, u.max_hp);
   return h(
-    "button.unit-chip",
+    `button.unit-chip${portrait ? ".portrait" : ""}`,
     {
       "data-unit": u.id,
-      class: [selected ? "selected" : "", lead ? "lead" : "", u.transport !== null && u.transport !== undefined ? "cargo" : ""].filter(Boolean).join(" "),
-      "aria-label": name,
-      "aria-pressed": selected ? "true" : "false",
-      tip: () => chipTip(u),
-      onclick: (ev) => pickUnit(u, ev),
+      class: u.transport !== null && u.transport !== undefined ? "cargo" : undefined,
+      "aria-label": portrait ? `${name}: its unit card` : name,
+      tip: () => shortTip(u, portrait ? (touchy() ? "Tap: its card." : TILE_HINT) : touchy() ? "Tap: select its group." : CHIP_HINT),
+      onclick: portrait ? (ev) => pickTile(u, ev) : (ev) => pickUnit(u, ev),
     },
-    unitFigure(u.type, u.owner, 34) ?? h("span.chip-abbr", name.slice(0, 2)),
+    unitFigure(u.type, u.owner, px) ?? h("span.chip-abbr", name.slice(0, 2)),
     mv ? h(`span.chip-moves.${mv}`) : null,
     mark,
     u.cargo?.length ? h("span.chip-count", { title: "Units on board" }, String(u.cargo.length)) : null,
@@ -1881,9 +1883,53 @@ export function ratingShort(u) {
   return "";
 }
 
-/** A strip unit's tooltip: its card, with what a click does. */
-function chipTip(u) {
-  return cardOf(u, touchy() ? "Tap: select its group." : CLICK_HINT);
+/** What a click on a chip of the strip does (the units not selected), and on a tile of the gallery
+ *  (the selected ones). */
+const CHIP_HINT = "Click: select its group. Ctrl-click: add it to the selection.";
+const TILE_HINT = "Click: its card. Ctrl-click: take it out of the selection.";
+
+/** The short tooltip of a unit on the selection's card (a tile, a chip, the portrait): its name;
+ *  its level, its moves and, when it is hurt, its health; `hint` what a click does. The whole card
+ *  is the dialog a tile or the portrait opens (`openUnitCard`). */
+function shortTip(u, hint) {
+  const hurt = u.max_hp && u.hp < u.max_hp ? `${Math.round((100 * u.hp) / u.max_hp)}% health` : null;
+  const line = [u.level !== undefined ? `Level ${u.level}` : null, u.moves !== undefined ? `${moves(u.moves)}/${moves(u.max_moves)} moves` : null, hurt].filter(Boolean).join(" · ");
+  return [h("div.tip-title", h("b", u.name ?? dname("UnitType", u.type))), line ? h("div.dim.tip-unit-line", line) : null, h("div.tip-hint", hint)];
+}
+
+/** A click on a tile of the gallery: its card in a dialog; with Ctrl (Cmd), the unit taken out of
+ *  the selection. */
+function pickTile(u, ev) {
+  if (ev.ctrlKey || ev.metaKey) {
+    select((S.sel?.units ?? []).filter((id) => id !== u.id));
+    return;
+  }
+  openUnitCard(u.id);
+}
+
+/** Unit `id`'s card (unit_card.js) in a dialog, closed by Close, Escape or ×: its state's chips,
+ *  its figure, each promotion's help as a tooltip, its keywords' reminders in a column of their
+ *  own (beside the card on a wide window, under it on a narrow one). The details are the `group`
+ *  reply's when it has the unit, else a `group` query's for it alone. */
+export function openUnitCard(id) {
+  const base = S.units.get(id);
+  const nameOf = (u) => u.name ?? dname("UnitType", u.type);
+  const m = openModal({ title: base ? nameOf(base) : "Unit", tag: "unit-card", className: "unit-card-modal", body: [h("p.dim", "…")], buttons: [{ label: "Close", primary: true, value: null }] });
+  const show = (d) => {
+    if (m.closed) return;
+    const u = { ...(S.units.get(id) ?? {}), ...(d ?? {}) };
+    if (u.type === undefined) return m.setBody(h("p.dim", "The unit is gone."));
+    const [card, reminders] = unitCard(u, { chips: stateChips(u), figure: unitFigure(u.type, u.owner, 56) ?? unitIcon(u.type, ownerLook(u.owner)), inDialog: true });
+    m.setBody(h("div.uc-dialog", card, reminders));
+  };
+  const have = reply()?.units?.find((d) => d.id === id);
+  if (have) show(have);
+  else
+    api.query("group", { units: [id] }).then(
+      (r) => show((r?.units ?? []).find((d) => d.id === id)),
+      (e) => m.closed || m.setBody(h("p.warn", errorText(e))),
+    );
+  return m;
 }
 
 function unitRow(u, selected) {
@@ -2065,15 +2111,18 @@ export function renderPanel() {
 }
 
 /** The selection as the isometric map's card (the reference's unit panel), kept low so the map
- *  keeps the screen: the lead unit's portrait; its name and its numbers two by two with its
- *  promotions' seals under them; the stack's buttons over its orders as icon tiles, over a
- *  description of the one pointed at (spells, promotions and upgrades as labelled buttons under
- *  them). The units of the plot are a strip of icons over the card (Civ4's), the selected ones
- *  lit; on a small screen the strip stays in the card, under the numbers (iso.css). */
+ *  keeps the screen. One unit selected: its portrait (a click opens its card in a dialog,
+ *  `openUnitCard`), its name and its numbers two by two with its promotions' seals under them.
+ *  Several selected: a gallery of their portraits, grouped by squad (a click on one opens its
+ *  card). Then the stack's buttons over its orders as icon tiles, over a description of the one
+ *  pointed at (spells, promotions and upgrades as labelled buttons under them). The plot's other
+ *  units of ours (not selected) are a strip of icons over the card (Civ4's); on a small screen the
+ *  strip stays in the card, under the gallery (iso.css). */
 function renderCard({ own, ordered, r, details, lead, promotions, tools, status, hint, way, others, x, y }) {
   const city = cityAt(x, y);
   if (city && city.owner === me()?.player) focusOn(city.id);
-  const d = lead ? { ...lead, ...(details.get(lead.id) ?? {}) } : null;
+  const one = S.sel.units.length === 1;
+  const d = lead && one ? { ...lead, ...(details.get(lead.id) ?? {}) } : null;
   // Each number by its icon; the label (shown on a wide screen only where there is room) is the
   // line's tooltip as well.
   const stat = (icon, label, value, title, cls = "", tip = null) =>
@@ -2087,39 +2136,42 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
         d.max_hp ? stat("hp", "Health", isoBar(d.hp / Math.max(1, d.max_hp), { w: 64, kind: d.hp * 4 < d.max_hp ? "low" : "hp" }), `Health: ${Math.round((100 * d.hp) / d.max_hp)}%`) : null,
         d.level !== undefined ? stat("xp", "Level", h("span.value", `${d.level}${d.xp !== undefined && d.xp_needed ? ` (${d.xp}/${d.xp_needed})` : ""}`), d.xp !== undefined && d.xp_needed ? `Level ${d.level}: ${d.xp} of the ${d.xp_needed} experience the next promotion needs` : null) : null,
         // Engagement combat: the row it prefers and what it does there, ATK, DEF and battle HP
-        // (the rest on the unit card, its tooltip).
-        preferredRow(d)
-          ? stat("strength", "Battle", h("span.value.engage", `${preferredRow(d)} · ${engageBrief(d)}`), null, ".engage-stat", () => cardOf(d))
-          : null,
+        // (the rest on the unit card: the portrait opens it).
+        preferredRow(d) ? stat("strength", "Battle", h("span.value.engage", `${preferredRow(d)} · ${engageBrief(d)}`), null, ".engage-stat") : null,
         d.siege?.turn > 0 ? h(`div.siege-status${d.siege.state === "starvation" ? ".bad" : ".warn"}`, { tip: d.siege.text }, `${d.siege.label} · no healing`) : null,
       )
     : null;
-  // The lead unit's promotions as their seals (docs/ART.md 11.5).
-  const lead2 = lead ? { ...lead, ...(details.get(lead.id) ?? {}) } : null;
-  const seals = look.art && promotions?.length ? h("div.seals", woundsFirst(promotions).map((p) => sealEl(p, lead2, 2))) : null;
-  // The plot's units, transports with their cargo after them.
-  // Squads (docs/ENGAGEMENTS.md, "Squads"): grouped by squad, each group under its numeral.
-  const chip = (u) => unitChip({ ...u, ...(details.get(u.id) ?? {}) }, S.sel.units.includes(u.id), u.id === S.sel.units[0]);
-  const groups = r?.squads?.length ? stripGroups(ordered, r.squads) : null;
+  // The unit's promotions as their seals (docs/ART.md 11.5).
+  const seals = d && look.art && promotions?.length ? h("div.seals", woundsFirst(promotions).map((p) => sealEl(p, d, 2))) : null;
+  // The plot's units, transports with their cargo after them: the selected ones in the card's
+  // gallery (several) or its portrait (one), the others in the strip.
+  // Squads (docs/ENGAGEMENTS.md, "Squads"): both grouped by squad, each group under its numeral;
+  // a unit dragged onto another squad's group (in either) moves there.
   const several = new Set((r?.squads ?? []).map((s) => s.body)).size > 1;
-  const strip =
-    own.length > 1
-      ? h(
-          "div.iso-strip",
-          { role: "group", "aria-label": "The units here" },
-          groups
-            ? groups.map((g) =>
-                h(
-                  "div.strip-squad",
-                  { "data-squad": g.squad?.id ?? undefined, class: g.squad ? "" : "none" },
-                  g.squad ? h("span.strip-num", { title: `${squadName(g.squad)}${several ? ` (${g.squad.body})` : ""}: ${g.squad.auto ? "Auto" : "Hand-set"}. Drag a unit onto another squad to move it there.` }, roman(g.squad.num)) : null,
-                  h("div.strip-units", g.units.map(chip)),
-                ),
-              )
-            : ordered.map(chip),
-        )
-      : null;
-  if (strip && groups) wireStripDrag(strip);
+  const withDetails = (u) => ({ ...u, ...(details.get(u.id) ?? {}) });
+  const grouped = (units, chip) => {
+    const groups = r?.squads?.length ? stripGroups(units, r.squads) : null;
+    if (!groups) return { nodes: units.map(chip), squads: false };
+    const nodes = groups.map((g) =>
+      h(
+        "div.strip-squad",
+        { "data-squad": g.squad?.id ?? undefined, class: g.squad ? "" : "none" },
+        g.squad ? h("span.strip-num", { title: `${squadName(g.squad)}${several ? ` (${g.squad.body})` : ""}: ${g.squad.auto ? "Auto" : "Hand-set"}. Drag a unit onto another squad to move it there.` }, roman(g.squad.num)) : null,
+        h("div.strip-units", g.units.map(chip)),
+      ),
+    );
+    return { nodes, squads: true };
+  };
+  const selected = ordered.filter((u) => S.sel.units.includes(u.id));
+  const rest = ordered.filter((u) => !S.sel.units.includes(u.id));
+  // A gallery of more than 12 takes the chip's size (iso.css `.dense`).
+  const dense = selected.length > 12;
+  const portraits = !one && selected.length ? grouped(selected, (u) => unitChip(withDetails(u), { portrait: true, px: dense ? 34 : 48 })) : null;
+  const gallery = portraits ? h(`div.iso-gallery${dense ? ".dense" : ""}`, { role: "group", "aria-label": "The selected units" }, portraits.nodes) : null;
+  if (gallery && portraits.squads) wireStripDrag(gallery);
+  const chips = rest.length ? grouped(rest, (u) => unitChip(withDetails(u))) : null;
+  const strip = chips ? h("div.iso-strip", { role: "group", "aria-label": "The units here not selected" }, h("span.strip-label", "Not selected"), chips.nodes) : null;
+  if (strip && chips.squads) wireStripDrag(strip);
   const tiles = [];
   const listed = [];
   descs.clear();
@@ -2146,13 +2198,26 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
   const touch = coarse();
   if (!state.length && !touch) state = [h("div.iso-desc-text.dim", "Hover an order to inspect it. Right-click a tile to move.")];
   const desc = state.length ? h("div.iso-desc", h("div.iso-desc-one.shown", state), [...descs.values()]) : null;
-  const name = own.length === 1 ? dname("UnitType", own[0].type) : `${S.sel.units.length} of ${own.length} units`;
+  // One unit: its name (and where the portrait is hidden, a link to its card); several: how many.
+  const name = d ? (d.name ?? dname("UnitType", d.type)) : `${S.sel.units.length} of ${own.length} units`;
+  const open = d ? () => openUnitCard(d.id) : null;
+  const detailsLink = d ? h("button.link.small.unit-details", { title: "Its unit card", onclick: open }, "details") : null;
+  const face = d ? portrait(d.type, d.owner, { tip: () => shortTip(d, touchy() ? "Tap: its card." : "Click: its card."), onOpen: open }) : null;
   fill(
     panel,
     h(
       "div.iso-card",
-      lead ? portrait(lead.type, lead.owner) : null,
-      h("div.iso-card-mid", h("h3.iso-name", name, h("span.dim.coords", ` (${x}, ${y})`), h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×")), plate, seals, strip, others),
+      face,
+      h(
+        "div.iso-card-mid",
+        { class: gallery ? "has-gallery" : undefined },
+        h("h3.iso-name", name, h("span.dim.coords", ` (${x}, ${y})`), detailsLink, h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×")),
+        plate,
+        seals,
+        gallery,
+        strip,
+        others,
+      ),
       // The orders (tiles, then the listed ones) in an area of their own above the description
       // box: on a wide screen it scrolls by itself, and the box below it never covers an order.
       h("div.iso-card-right", h("div.iso-tools", tools), h("div.iso-scroll", tiles.length ? h("div.iso-orders", tiles) : null, listed.length ? h("div.iso-listed-all", listed) : null), desc),

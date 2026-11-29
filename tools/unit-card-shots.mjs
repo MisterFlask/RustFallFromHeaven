@@ -18,8 +18,10 @@
 //   HD-2D map's dress: the card is the same over any map, and the check is a thousand calls to
 //   the page): every unit type's card is measured; the five tallest are listed, and any that does
 //   not fit the window fails the run.
-// - `unit` (`stage engagement`): unit-<name>.png, the card of an army's units standing in a squad.
-// - `caster` (`stage heroes`): unit-caster.png and unit-hero.png, a caster's and a hero's card.
+// - `unit` (`stage engagement`): unit-<name>.png, the card of an army's units standing in a squad,
+//   in the dialog a click on the unit's portrait in the selection's card opens.
+// - `caster` (`stage heroes`): unit-caster.png and unit-hero.png, a caster's and a hero's card in
+//   the same dialog (opened from the portrait of the one unit selected).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -282,13 +284,24 @@ async function checkFit(browser, bin, saves) {
   return bad;
 }
 
-/** Selects `ids` and returns the selector of unit `id`'s chip in the unit strip. */
-async function chipOf(page, ids, id) {
+const DIALOG = ['.modal[data-tag="unit-card"]'];
+
+/** Selects `ids`, opens unit `id`'s card from the selection's card (its tile in the gallery, or
+ *  the portrait when it is the one unit selected) and waits for the dialog. */
+async function openCardOf(page, ids, id) {
   await page.evaluate((ids) => window.ffh.units.select(ids, { center: true }), ids);
-  const sel = `.unit-chip[data-unit="${id}"]`;
-  await until(() => page.evaluate((s) => !!document.querySelector(s), sel), `unit ${id}'s chip`, 20000);
+  const sel = ids.length > 1 ? `#unit-panel .iso-gallery .unit-chip.portrait[data-unit="${id}"]` : "#unit-panel .iso-portrait.opens";
+  await until(() => page.evaluate((s) => !!document.querySelector(s) && !!document.querySelector("#unit-panel button.action"), sel), `unit ${id}'s portrait`, 20000);
   await sleep(1200);
-  return sel;
+  await page.click(sel);
+  await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="unit-card"] .unit-card')), `unit ${id}'s dialog`, 20000);
+  await sleep(600);
+}
+
+async function closeCard(page) {
+  await page.keyboard.press("Escape");
+  await until(() => page.evaluate(() => !document.querySelector('.modal[data-tag="unit-card"]')), "the dialog closed", 10000);
+  await page.mouse.move(4, 4);
 }
 
 const unitTypeName = (page, id) =>
@@ -305,10 +318,9 @@ async function shotsUnit(browser, bin, saves) {
       const name = await unitTypeName(page, id);
       if (seen.has(name)) continue;
       seen.add(name);
-      const sel = await chipOf(page, st.units, id);
-      await hover(page, sel, { dy: 4 });
-      await crop(page, TIP, `unit-${name}.png`);
-      await unhover(page, sel);
+      await openCardOf(page, st.units, id);
+      await crop(page, DIALOG, `unit-${name}.png`, { pad: 2 });
+      await closeCard(page);
     }
   });
 }
@@ -320,10 +332,9 @@ async function shotsCaster(browser, bin, saves) {
       [st.caster, "unit-caster.png"],
       [st.wounded, "unit-hero.png"],
     ]) {
-      const sel = await chipOf(page, [id], id);
-      await hover(page, sel, { dy: 4 });
-      await crop(page, TIP, name);
-      await unhover(page, sel);
+      await openCardOf(page, [id], id);
+      await crop(page, DIALOG, name, { pad: 2 });
+      await closeCard(page);
     }
   });
 }

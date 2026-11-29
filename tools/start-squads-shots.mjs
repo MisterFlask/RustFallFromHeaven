@@ -8,6 +8,7 @@
 //
 // - start-plot.png: the starting plot with the Settler and both armies selected (the map and the
 //   unit panel).
+// - unit-panel.png: the unit panel: the 11 units' portraits in its gallery, grouped by squad.
 // - squads.png: the Squads dialog of that plot (each army one squad, its 3 by 3 grid).
 // - armies.png: the Armies screen listing the 1st and the 2nd Army.
 
@@ -117,7 +118,7 @@ async function main() {
     if (!pt) throw new Error("the start is off screen");
     const top = Math.max(0, pt.y - 190);
     await shoot(page, { x: pt.x - 230, y: top, w: 460, h: Math.min(panel.y + 120, VIEW.height) - top }, "start-plot.png");
-    await shoot(page, { x: panel.x, y: panel.y - 40, w: Math.min(panel.w, 700), h: 200 }, "unit-panel.png");
+    await shoot(page, { x: panel.x, y: panel.y - 40, w: Math.min(panel.w, 700), h: Math.min(panel.h + 40, 340) }, "unit-panel.png");
     // The Squads dialog of the plot.
     await page.evaluate(() => {
       window.ffh.units.openSquads();

@@ -160,6 +160,9 @@ html.iso.hd2d :is(input, select, textarea):focus-visible { outline: 1px solid va
 html.iso.hd2d select option { background: #2a1a0e; color: var(--hd-ink); }
 /* The portrait and the city's picture: in a gilt rim. */
 html.iso.hd2d :is(.iso-portrait, .iso-picture) { border-width: var(--iso-tile-w); border-image: var(--iso-tile-hover); border-radius: 7px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+/* The portrait that opens the unit's card, and the gallery's tiles: a glow on hover. */
+html.iso.hd2d .iso-portrait.opens:is(:hover, :focus-visible) { outline: 0; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), var(--hd-glow); }
+html.iso.hd2d .iso-gallery button.unit-chip.portrait:hover:not([disabled]) { border-color: var(--hd-gold-lt); box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow); }
 html.iso.hd2d img.leader-portrait { border-radius: 7px; }
 html.iso.hd2d img.leader-portrait[data-size="small"] { border: 1px solid var(--hd-line); border-radius: 5px; }
 
@@ -374,8 +377,6 @@ html.iso.hd2d button.action.tile:hover:not([disabled]) { box-shadow: 0 2px 4px r
 /* The plot's units: small rounded tiles. */
 html.iso.hd2d button.unit-chip { border: 2px solid #8a5f1e; border-radius: 7px; background: linear-gradient(180deg, rgba(75, 51, 30, 0.94), rgba(42, 26, 14, 0.94)); background-clip: padding-box; box-shadow: 0 0 0 1px var(--hd-outline); }
 html.iso.hd2d button.unit-chip:hover:not([disabled]) { border-color: var(--hd-gold-lt); background: linear-gradient(180deg, rgba(100, 69, 41, 0.95), rgba(58, 37, 19, 0.95)); background-clip: padding-box; box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow); }
-html.iso.hd2d button.unit-chip.selected { border-color: var(--hd-gold-mid); background: var(--hd-fill-gold); background-clip: padding-box; }
-html.iso.hd2d button.unit-chip.lead { border-color: var(--hd-gold-lt); box-shadow: 0 0 0 1px var(--hd-outline), 0 0 8px rgba(251, 230, 166, 0.6); }
 html.iso.hd2d .iso-seal { box-shadow: 0 0 0 1px var(--hd-outline); }
 html.iso.hd2d .iso-seal:not(.bad) { background: radial-gradient(circle at 35% 30%, #3f6fae, #173563); }
 html.iso.hd2d .strip-num { background: rgba(35, 22, 12, 0.95); border-radius: 3px; }
@@ -459,6 +460,8 @@ html.iso.hd2d :is(button.cperson, button.slot) { box-shadow: none; }
   /* The card's numbers: the serif runs wider than the sans this column was measured for, and the
      battle line broke in three. */
   html.iso.hd2d .iso-card-mid { width: 312px; }
+  /* The gallery (iso.css): six tiles and a squad's gap a row. */
+  html.iso.hd2d .iso-card-mid.has-gallery { width: 380px; }
   /* At 0.8 the card's width runs up to the minimap's column (its lengths are scaled too). */
   html.iso.hd2d #side { max-width: calc(125vw - 2.5 * var(--iso-gap) - 352px); }
   html.iso.hd2d .iso-strip { max-width: calc(125vw - 2.5 * var(--iso-gap) - 352px); }
