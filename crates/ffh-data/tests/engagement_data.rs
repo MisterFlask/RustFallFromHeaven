@@ -439,7 +439,7 @@ fn every_land_type_has_rows() {
         (Some(ActionKind::Strike), 172), // (with the Worker and the Mud Golem; the Colonist, docs/NAVAL.md 9.2; the Caravan, docs/TRADE.md)
         (Some(ActionKind::Charge), 38),
         (Some(ActionKind::Stab), 11),
-        (Some(ActionKind::Shoot), 38), // 16, this game's Skirmisher and Slinger and the 20 recon units that do not stab
+        (Some(ActionKind::Shoot), 37), // 16, this game's Slinger and the 20 recon units that do not stab
         (Some(ActionKind::Bombard), 5),
         (Some(ActionKind::Spell), 19), // (with this game's Apprentice)
         (Some(ActionKind::Heal), 30), // (with this game's Novice)

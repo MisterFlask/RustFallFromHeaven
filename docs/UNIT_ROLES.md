@@ -164,7 +164,6 @@ that needs code.
 | Apprentice | Caster (tier 1) | the Adept's rows and sheet, the magic bolt only (no sphere; built 2026-11-29) | |
 | Novice | Support (tier 1) | the Disciples' rows (L15 heal a row), heal 45% (built 2026-11-29); the Malakim's is the Lightbringer | |
 | Archer | Missile | L1 +50% against melee; L12 a round-1 volley (+50%, engine) | today it only trades with the enemy's archers |
-| Skirmisher | Missile (national, 2 a player) | none (above the opening's curve by design) | |
 | Horseman | Raider | L1 +50% against archers, adepts, disciples and siege (today +40% against archers); nothing more | stays the answer to back lines; the Guard answers it |
 | Hunter | Anti-cavalry skirmisher | L1 +75% against mounted, beasts and animals; L3 two shots from the middle | the early answer to P1 without a promotion; distinct from the Axeman |
 | Chariot | Shock cavalry | L4 trample (engine); L2 +100% against archers (armour); L3 three charges from the front | P5: a Horseman at twice the cost today; this makes it the front-breaker the Horseman is not |

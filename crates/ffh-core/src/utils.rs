@@ -1780,7 +1780,6 @@ mod tests {
         }
         // (+208 pairs and +326 in all: this game's PROMOTION_SPIRIT_GUIDE2, docs/SUITABILITY.md;
         // +326 in all and no pair: PROMOTION_SUMMONERS_BOND, which no unit combat allows;
-        // +263 in all: this game's UNIT_SKIRMISHER, with the Archer's promotions, below;
         // +1 pair: Formation, free on the Phalanx's class (docs/UNIT_ROLES.md), on the Nullstone
         // Golem, which has no unit combat; -37 pairs and -654 in all: Extension I and II gone,
         // docs/ENGAGEMENTS.md, "Summons"; -1 pair and -783 in all: the Worker, the Mud Golem (its
@@ -1790,12 +1789,7 @@ mod tests {
         // guard promotions, docs/TRADE.md; +1 pair and +795 in all: the Worker, the Mud Golem and
         // the Work Boat back, docs/EMPIRE.md section 5; +314 pairs and +795 in all: the Slinger, the
         // Apprentice and the Novice, docs/EARLY_UNITS.md "Tier-1 roots".)
-        assert_eq!((n, own_promotions * own_units), (26906, 87980));
-        let archer = d.t::<UnitType>("UNIT_ARCHER");
-        let skirmisher = d.t::<UnitType>("UNIT_SKIRMISHER");
-        let takes = |u: UnitType| d.promotions.keys().filter(|&p| p.idx() < own_promotions && is_promotion_valid(d, p, u, false)).collect::<Vec<_>>();
-        assert_eq!(takes(skirmisher), takes(archer));
-        assert_eq!(takes(skirmisher).len(), 108);
+        assert_eq!((n, own_promotions * own_units), (26798, 87715));
     }
 
     #[test]

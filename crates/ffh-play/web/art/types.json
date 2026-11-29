@@ -547,7 +547,6 @@
 {"type":"UNIT_ANGEL_OF_DEATH","cls":"UNITCLASS_ANGEL_OF_DEATH","combat":"RECON","domain":"LAND","tier":4,"special":"NONE","race":["ANGEL"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"UNIT_ARCANE_BARGE","cls":"UNITCLASS_ARCANE_BARGE","combat":"NAVAL","domain":"SEA","tier":3,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"UNIT_ARCHER","cls":"UNITCLASS_ARCHER","combat":"ARCHER","domain":"LAND","tier":2,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
-{"type":"UNIT_SKIRMISHER","cls":"UNITCLASS_SKIRMISHER","combat":"ARCHER","domain":"LAND","tier":1,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"UNIT_SLINGER","cls":"UNITCLASS_SLINGER","combat":"ARCHER","domain":"LAND","tier":1,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"UNIT_ARCHER_SCORPION_CLAN","cls":"UNITCLASS_ARCHER","combat":"ARCHER","domain":"LAND","tier":2,"special":"NONE","race":["ORC"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"UNIT_ARCHER"},
 {"type":"UNIT_DWARVEN_SLINGER","cls":"UNITCLASS_ARCHER","combat":"ARCHER","domain":"LAND","tier":2,"special":"NONE","race":["DWARF"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"UNIT_ARCHER"},

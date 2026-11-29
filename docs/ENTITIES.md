@@ -36,10 +36,10 @@ summary.
 
 | File | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [units](entities/units.md) | 329 | 26 | 110 | 62 | 35 | 19 | 77 |
+| [units](entities/units.md) | 328 | 26 | 109 | 62 | 35 | 19 | 77 |
 | [buildings and projects](entities/buildings.md) | 187 | 13 | 49 | 37 | 18 | 40 | 30 |
 | [spells](entities/spells.md) | 267 | 30 | 61 | 57 | 37 | 82 | 0 |
-| all | 783 | 69 | 220 | 156 | 90 | 141 | 107 |
+| all | 782 | 69 | 219 | 156 | 90 | 141 | 107 |
 
 Each file opens with the same table by section. Read the grades as how much of an entity the code
 can use, not as how often it shows up in games: a Valued unit behind a tech the AI rarely

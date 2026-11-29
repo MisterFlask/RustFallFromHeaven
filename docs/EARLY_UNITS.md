@@ -9,9 +9,10 @@ are Claude's proposals for points the owner has not decided.
 
 ## 0. Why
 
-**The lineup.** Before tier 3, the units most civilizations train are the Warrior, the Scout and
-the Skirmisher (tier 1; the Skirmisher, an early national archer, since 2026-11-06; the Slinger,
-the Apprentice and the Novice since 2026-11-29, "Tier-1 roots" below), and the tier-2
+**The lineup.** Before tier 3, the units most civilizations train are the Warrior, the Scout,
+the Slinger, the Apprentice and the Novice (tier 1; the Slinger, the Apprentice and the Novice
+since 2026-11-29, "Tier-1 roots" below; the Skirmisher, an early national archer added 2026-11-06,
+was removed 2026-11-29), and the tier-2
 melee unit (Axeman, or the Swordsman that replaces it for seven civilizations), the Archer, the
 Horseman, the Chariot, the Hunter, the Adept, the six disciples and the Catapult (tier 2). In a
 battle (docs/ENGAGEMENTS.md) the melee, recon and beast units all fought the same way: 2

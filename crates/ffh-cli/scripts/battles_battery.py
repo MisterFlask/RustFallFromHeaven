@@ -35,7 +35,7 @@ early_core = "5*AXEMAN"
 early_x = {
     "axe": "2*AXEMAN", "warrior": "2*WARRIOR", "archer": "2*ARCHER", "horse": "2*HORSEMAN",
     "hunter": "2*HUNTER", "chariot": "2*CHARIOT", "adept": "2*ADEPT", "disciple": "2*DISCIPLE_THE_ORDER",
-    "catapult": "2*CATAPULT", "skirm": "2*SKIRMISHER", "scout": "2*SCOUT",
+    "catapult": "2*CATAPULT", "scout": "2*SCOUT",
 }
 mid_core = "5*CHAMPION"
 mid_x = {

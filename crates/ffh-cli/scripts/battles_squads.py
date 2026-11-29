@@ -57,7 +57,7 @@ SLOTS = 10
 SHORT = {
     'AXEMAN': 'axe', 'ARCHER': 'arch', 'HORSEMAN': 'horse', 'HUNTER': 'hunt', 'ADEPT': 'adept',
     'DISCIPLE_THE_ORDER': 'disc', 'CATAPULT': 'cat', 'CHARIOT': 'chariot', 'WAR_ELEPHANT': 'eleph',
-    'SKIRMISHER': 'skirm', 'WARRIOR': 'war', 'SCOUT': 'scout', 'CHAMPION': 'champ', 'LONGBOWMAN': 'lb',
+    'WARRIOR': 'war', 'SCOUT': 'scout', 'CHAMPION': 'champ', 'LONGBOWMAN': 'lb',
     'HORSE_ARCHER': 'ha', 'MAGE': 'mage', 'MAGE+FIRE1+FIRE2': 'fmage', 'PRIEST_OF_THE_ORDER': 'priest',
     'ASSASSIN': 'assn', 'RANGER': 'ranger', 'CRUSADER': 'crus', 'PHALANX': 'phal', 'IMMORTAL': 'imm',
     'KNIGHT': 'knight', 'CROSSBOWMAN': 'xbow', 'MARKSMAN': 'mksm', 'ARQUEBUS': 'arq',
@@ -108,10 +108,10 @@ def spec_of(n):
 LEVELS = {
     'early': dict(budget=480,
                   front=['AXEMAN', 'HORSEMAN', 'HUNTER', 'WAR_ELEPHANT', 'CHARIOT'],
-                  support=['ARCHER', 'ADEPT', 'DISCIPLE_THE_ORDER', 'CATAPULT', 'SKIRMISHER'],
+                  support=['ARCHER', 'ADEPT', 'DISCIPLE_THE_ORDER', 'CATAPULT'],
                   pure_only=['WARRIOR', 'SCOUT'],
-                  triples=[('AXEMAN', 'ARCHER', x) for x in ['HORSEMAN', 'ADEPT', 'DISCIPLE_THE_ORDER', 'CATAPULT', 'SKIRMISHER', 'WAR_ELEPHANT']]
-                  + [('HORSEMAN', 'ARCHER', x) for x in ['ADEPT', 'SKIRMISHER', 'WAR_ELEPHANT']],
+                  triples=[('AXEMAN', 'ARCHER', x) for x in ['HORSEMAN', 'ADEPT', 'DISCIPLE_THE_ORDER', 'CATAPULT', 'WAR_ELEPHANT']]
+                  + [('HORSEMAN', 'ARCHER', x) for x in ['ADEPT', 'WAR_ELEPHANT']],
                   half=['AXEMAN', 'HORSEMAN']),
     'mid': dict(budget=960,
                 front=['CHAMPION', 'HORSE_ARCHER', 'RANGER', 'WAR_ELEPHANT', 'CRUSADER'],
@@ -133,7 +133,7 @@ LEVELS = {
 # reference squads shown beside it.
 OPENING_UNITS = ['WARRIOR', 'SCOUT', 'SLINGER', 'APPRENTICE', 'ACOLYTE']
 OPENING_PLACES = 5
-OPENING_REFS = {'ref-3axe+2arch': '3*AXEMAN, 2*ARCHER', 'ref-3war+2skirm': '3*WARRIOR, 2*SKIRMISHER'}
+OPENING_REFS = {'ref-3axe+2arch': '3*AXEMAN, 2*ARCHER'}
 
 
 def short(s):
