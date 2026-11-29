@@ -20,6 +20,7 @@ import { installFrames } from "./isoui.js";
 import { installIsoFont } from "./isofont.js";
 import { battleToast, prefs } from "./engagements.js";
 import { Stage, btn, FRAME_W, FRAME_H } from "./battle_stage.js";
+import { LOOK, setLook } from "./battle_look.js";
 import * as planScreen from "./battle_plan.js";
 import * as watchScreen from "./battle_watch.js";
 import * as reportScreen from "./battle_report.js";
@@ -98,7 +99,10 @@ function mount() {
   B.ov = h("div.bt-ov");
   B.ui = h("div.bt-ui");
   B.frame = h("div.bt-frame", canvas, B.ov, B.ui);
+  // The look under trial (battle_look.js): from the page's address, before the stage is made.
+  setLook(globalThis.location?.search);
   B.root = h("div#battle", { role: "dialog", "aria-modal": "true", "aria-label": "Battle" }, B.frame);
+  B.root.dataset.layout = LOOK.layout;
   document.body.append(B.root);
   document.body.classList.add("battle-open");
   B.stage = new Stage(canvas);
