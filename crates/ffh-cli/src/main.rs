@@ -33,6 +33,7 @@
 //! other civ called; docs/CRUSADE.md)  --free-rider P (player P always pledges the minimum)
 
 mod battles;
+mod mapprobe;
 mod branch;
 mod run;
 mod stats;
@@ -206,6 +207,13 @@ fn main() {
         Some("stats") => {
             let (cfg, at) = parse_run_config_at(&args[1..]);
             stats::cmd_stats(&cfg, &at);
+        }
+        Some("map-probe") => {
+            // ffh map-probe [run options]: make the map, print its structure measures as one JSON
+            // line (docs/MAPGEN.md, "Measures").
+            let cfg = parse_run_config(&args[1..]);
+            let (g, _) = run::new_game(&cfg);
+            println!("{}", mapprobe::map_probe_json(&g));
         }
         Some("far-shores") => {
             // ffh far-shores [run options]: make the map, print what the far-shore pass did

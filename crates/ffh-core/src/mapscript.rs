@@ -432,6 +432,7 @@ impl MapScript for FractalMapScript {
 
 
 pub mod erebus;
+pub mod marches;
 
 /// The procedural map types offered by the new-game screen. Unknown names are rejected.
 pub fn map_script_named(name: &str) -> Option<crate::mapgen::MapScriptRef> {
