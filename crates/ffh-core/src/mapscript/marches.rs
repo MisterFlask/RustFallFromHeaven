@@ -2,6 +2,799 @@
 //!
 //! The layout stage ([`layout`]) decides who is next to whom, in the units the rules use (how far
 //! supply reaches past a border, how far ships range from a port, how large a named sea is), and
-//! only then draws the terrain to fit. The map script (this file) carries a layout into the game.
+//! only then draws the terrain to fit. The map script (this file) carries a layout into the game:
+//! plot types, terrain, rivers, features and seas as planned; each civilization on the capital of
+//! the homeland planned for it; resources by the engine's own per-type placement with a veto
+//! (far-shore resources on far shores, iron and mithril off the homelands), mana by plan, then
+//! floors and a balance for the homelands and a strategic prize in every march; unique features
+//! where they are objectives (passes, basins, far shores, the land between homelands).
+//!
+//! A saved game restores the script by name with no plan: every hook then falls back to the
+//! engine's default (none of them runs again after the map is generated).
 
 pub mod layout;
+
+use std::sync::{Arc, Mutex};
+
+use crate::game::Game;
+use crate::ids::*;
+use crate::mapgen::MapScript;
+use crate::utils::NUM_CITY_PLOTS_RADIUS_2;
+use ffh_data::*;
+use layout::{Biome, Climate, Cover, Ground, HomePref, Kind, Land, Params, World, NO_REGION};
+
+/// The plan of the map being generated: the layout's world and the civ players in the order
+/// given to the layout (`Params::homes`, `World::homes`).
+#[derive(Clone, Debug)]
+pub struct Plan {
+    pub world: World,
+    pub civs: Vec<PlayerId>,
+    /// Per plot: a planned city site of some region.
+    site: Vec<bool>,
+}
+
+impl Plan {
+    fn new(world: World, civs: Vec<PlayerId>) -> Plan {
+        let mut site = vec![false; world.land.len()];
+        for r in &world.regions {
+            for &s in &r.sites {
+                if let Some(v) = site.get_mut(s as usize) {
+                    *v = true;
+                }
+            }
+        }
+        Plan { world, civs, site }
+    }
+
+    /// Whether plot `i` is a planned city site.
+    pub fn is_site(&self, i: usize) -> bool {
+        self.site.get(i).copied().unwrap_or(false)
+    }
+}
+
+/// One homeland's resources (mana left out) by kind: food, luxury, strategic, other.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BonusCounts {
+    pub food: u32,
+    pub luxury: u32,
+    pub strategic: u32,
+    pub other: u32,
+}
+
+impl BonusCounts {
+    pub fn total(&self) -> u32 {
+        self.food + self.luxury + self.strategic + self.other
+    }
+}
+
+/// What the resource pass did to each homeland (civ order of the plan), for tools: the counts
+/// after the engine's pass and the planned mana, after the floors, and after the balance.
+#[derive(Clone, Debug, Default)]
+pub struct BonusReport {
+    pub engine: Vec<BonusCounts>,
+    pub floors: Vec<BonusCounts>,
+    pub balanced: Vec<BonusCounts>,
+    /// The median homeland total the balance aimed at.
+    pub median: u32,
+    pub removed: u32,
+    pub added: u32,
+}
+
+#[derive(Default)]
+pub struct MarchesMapScript {
+    plan: Mutex<Option<Arc<Plan>>>,
+    /// The bonus type the engine's pass is placing (read by `can_place_bonus_at`).
+    placing: Mutex<Option<BonusType>>,
+    report: Mutex<Option<BonusReport>>,
+}
+
+impl MarchesMapScript {
+    /// The plan of the map generated last (`None` before generation and after a load).
+    pub fn plan(&self) -> Option<Arc<Plan>> {
+        self.plan.lock().unwrap().clone()
+    }
+
+    /// What the resource pass did (`None` before it ran and after a load).
+    pub fn bonus_report(&self) -> Option<BonusReport> {
+        self.report.lock().unwrap().clone()
+    }
+
+    /// The plan, if it is for this map (same dimensions).
+    fn plan_for(&self, g: &Game) -> Option<Arc<Plan>> {
+        let p = self.plan.lock().unwrap().clone()?;
+        (p.world.w == g.map.grid_width && p.world.h == g.map.grid_height && p.world.land.len() == g.map.num_plots()).then_some(p)
+    }
+}
+
+/// World size index 0..5 of a world type (`WORLDSIZE_DUEL` .. `WORLDSIZE_HUGE`).
+fn size_index(g: &Game, world: WorldSizeType) -> Option<usize> {
+    Some(match g.d.type_name(world) {
+        "WORLDSIZE_DUEL" => 0,
+        "WORLDSIZE_TINY" => 1,
+        "WORLDSIZE_SMALL" => 2,
+        "WORLDSIZE_STANDARD" => 3,
+        "WORLDSIZE_LARGE" => 4,
+        "WORLDSIZE_HUGE" => 5,
+        _ => return None,
+    })
+}
+
+fn pidx(i: usize) -> PlotIdx {
+    PlotIdx(i as u32)
+}
+
+fn cheb(w: &World, a: usize, b: usize) -> i32 {
+    let (ax, ay) = (a as i32 % w.w, a as i32 / w.w);
+    let (bx, by) = (b as i32 % w.w, b as i32 / w.w);
+    (ax - bx).abs().max((ay - by).abs())
+}
+
+/// The kind of the region of plot `i` (`None` for open ocean).
+fn kind_at(w: &World, i: usize) -> Option<Kind> {
+    let r = w.region[i];
+    (r != NO_REGION).then(|| w.regions[r as usize].kind)
+}
+
+/// The bonus types the resource pass works with.
+struct Kinds {
+    raw_mana: Option<BonusType>,
+    rush: Option<BonusClassType>,
+    food: Vec<BonusType>,
+    luxury: Vec<BonusType>,
+}
+
+impl Kinds {
+    fn new(d: &GameData) -> Kinds {
+        let addable = |b: BonusType| d.bonuses[b].placement_order >= 0;
+        Kinds {
+            raw_mana: d.ty("BONUS_MANA"),
+            rush: d.ty("BONUSCLASS_RUSH"),
+            food: d.bonuses.keys().filter(|&b| addable(b) && d.bonuses[b].yield_change[YieldType::YIELD_FOOD.0 as usize] > 0).collect(),
+            luxury: d.bonuses.keys().filter(|&b| addable(b) && d.bonuses[b].happiness > 0 && !d.bonuses[b].far_shore).collect(),
+        }
+    }
+    fn is_mana(&self, d: &GameData, b: BonusType) -> bool {
+        Some(b) == self.raw_mana || crate::mana::is_mana(d, b)
+    }
+    fn is_food(&self, d: &GameData, b: BonusType) -> bool {
+        d.bonuses[b].yield_change[YieldType::YIELD_FOOD.0 as usize] > 0
+    }
+    fn is_luxury(&self, d: &GameData, b: BonusType) -> bool {
+        d.bonuses[b].happiness > 0 && !d.bonuses[b].far_shore && !self.is_mana(d, b)
+    }
+    fn is_strategic(&self, d: &GameData, b: BonusType) -> bool {
+        self.rush.is_some() && d.bonuses[b].bonus_class_type == self.rush
+    }
+}
+
+/// The resource pass's view of the plan: per-plot lookups it needs often.
+struct Sites {
+    /// Per plot: a planned city site.
+    site: Vec<bool>,
+    /// Every site with the food floor of its fat cross (2 for a capital, else 1).
+    floors: Vec<(usize, u32)>,
+    /// Per plot: in the fat cross of some site.
+    in_cross: Vec<bool>,
+}
+
+fn fat_cross(g: &Game, i: usize) -> Vec<PlotIdx> {
+    let (x, y) = g.map.xy(pidx(i));
+    (0..NUM_CITY_PLOTS_RADIUS_2 as usize).filter_map(|k| g.plot_city(x, y, k)).collect()
+}
+
+impl Sites {
+    fn new(g: &Game, w: &World) -> Sites {
+        let n = w.land.len();
+        let mut site = vec![false; n];
+        let mut floors = Vec::new();
+        let mut in_cross = vec![false; n];
+        for r in &w.regions {
+            for &s in &r.sites {
+                let s = s as usize;
+                if s >= n {
+                    continue;
+                }
+                site[s] = true;
+                floors.push((s, if r.capital == Some(s as u32) { 2 } else { 1 }));
+                for q in fat_cross(g, s) {
+                    in_cross[q.idx()] = true;
+                }
+            }
+        }
+        Sites { site, floors, in_cross }
+    }
+}
+
+impl MarchesMapScript {
+    /// The resource pass (module comment; `add_bonuses`).
+    fn place_bonuses(&self, g: &mut Game, plan: &Plan) {
+        let d = g.d;
+        let w = &plan.world;
+        let k = Kinds::new(d);
+        // 1. The engine's pass, with the veto of `can_place_bonus_at`.
+        for order in 0..d.bonuses.len() as i32 {
+            for b in d.bonuses.keys() {
+                if d.bonuses[b].placement_order != order || Some(b) == k.raw_mana {
+                    continue;
+                }
+                *self.placing.lock().unwrap() = Some(b);
+                if d.bonuses[b].one_area {
+                    g.mapgen_add_unique_bonus_type(b);
+                } else {
+                    g.mapgen_add_non_unique_bonus_type(b);
+                }
+            }
+        }
+        *self.placing.lock().unwrap() = None;
+        let sites = Sites::new(g, w);
+        // 2. Mana by plan.
+        if let Some(mana) = k.raw_mana {
+            place_mana(g, w, &sites, mana);
+        }
+        let mut report = BonusReport { engine: home_counts(g, w, &k), ..Default::default() };
+        // 3. Floors for the homelands.
+        let mut added = 0;
+        for &(s, need) in &sites.floors {
+            while food_in_cross(g, &k, s) < need {
+                let cands: Vec<PlotIdx> = fat_cross(g, s).into_iter().filter(|&q| free_plot(g, &sites, q)).collect();
+                if !add_fewest(g, &k.food, &cands, "Marches site food") {
+                    break;
+                }
+                added += 1;
+            }
+        }
+        let copper = d.ty::<BonusType>("BONUS_COPPER");
+        let horse = d.ty::<BonusType>("BONUS_HORSE");
+        for &r in &w.homes {
+            let region = region_plots(w, r);
+            let has = |g: &Game, b: Option<BonusType>| b.is_some() && region.iter().any(|&q| g.map.plots[q].bonus_type == b);
+            if !has(g, copper) && !has(g, horse) {
+                let cap = w.regions[r as usize].capital.map(|c| c as usize);
+                let cands: Vec<PlotIdx> = region.iter().copied().filter(|&q| free_plot(g, &sites, q) && cap.map_or(true, |c| cheb(w, q.idx(), c) >= 2)).collect();
+                for b in [copper, horse].into_iter().flatten() {
+                    if add_fewest(g, &[b], &cands, "Marches home strategic") {
+                        added += 1;
+                        break;
+                    }
+                }
+            }
+            if !region.iter().any(|&q| g.map.plots[q].bonus_type.is_some_and(|b| k.is_luxury(d, b))) {
+                let cands: Vec<PlotIdx> = region.iter().copied().filter(|&q| free_plot(g, &sites, q)).collect();
+                if add_fewest(g, &k.luxury, &cands, "Marches home luxury") {
+                    added += 1;
+                }
+            }
+        }
+        report.floors = home_counts(g, w, &k);
+        // 3b. Balance.
+        let mut totals: Vec<u32> = report.floors.iter().map(|c| c.total()).collect();
+        totals.sort();
+        let median = totals.get(totals.len() / 2).copied().unwrap_or(0);
+        report.median = median;
+        let mut removed = 0;
+        for &r in &w.homes {
+            let region = region_plots(w, r);
+            let count = |g: &Game| home_count(g, w, &k, r).total();
+            if count(g) > median + 3 {
+                loop {
+                    if count(g) <= median + 3 {
+                        break;
+                    }
+                    let held: Vec<PlotIdx> = region.iter().copied().filter(|&q| g.map.plots[q].bonus_type.is_some_and(|b| !k.is_mana(d, b))).collect();
+                    let safe: Vec<PlotIdx> = held.into_iter().filter(|&q| removal_keeps_floors(g, w, &k, &sites, r, q)).collect();
+                    let outside: Vec<PlotIdx> = safe.iter().copied().filter(|q| !sites.in_cross[q.idx()]).collect();
+                    let pool = if outside.is_empty() { safe } else { outside };
+                    if pool.is_empty() {
+                        break;
+                    }
+                    let q = pool[g.map_rand_num(pool.len() as i32, "Marches balance remove") as usize];
+                    g.plot_set_bonus_type(q, None);
+                    removed += 1;
+                }
+            } else if count(g) + 2 < median {
+                let home_sites: Vec<usize> = w.regions[r as usize].sites.iter().map(|&s| s as usize).collect();
+                while count(g) + 2 < median {
+                    let near: Vec<PlotIdx> = region
+                        .iter()
+                        .copied()
+                        .filter(|&q| free_plot(g, &sites, q) && home_sites.iter().any(|&s| fat_cross(g, s).contains(&q)))
+                        .collect();
+                    if add_fewest(g, &k.food, &near, "Marches balance add") {
+                        added += 1;
+                        continue;
+                    }
+                    let rest: Vec<PlotIdx> = region.iter().copied().filter(|&q| free_plot(g, &sites, q)).collect();
+                    if add_fewest(g, &k.food, &rest, "Marches balance add") {
+                        added += 1;
+                        continue;
+                    }
+                    break;
+                }
+            }
+        }
+        report.balanced = home_counts(g, w, &k);
+        // 4. A prize in every march.
+        let prizes: Vec<BonusType> = ["BONUS_IRON", "BONUS_MITHRIL", "BONUS_REAGENTS"].iter().filter_map(|n| d.ty::<BonusType>(n)).collect();
+        for (r, reg) in w.regions.iter().enumerate() {
+            if reg.kind != Kind::March || reg.sites.is_empty() {
+                continue;
+            }
+            let region = region_plots(w, r as u16);
+            if region.iter().any(|&q| g.map.plots[q].bonus_type.is_some_and(|b| k.is_strategic(d, b))) {
+                continue;
+            }
+            let site = reg.sites[0] as usize;
+            let cross = fat_cross(g, site);
+            let near: Vec<PlotIdx> = region.iter().copied().filter(|&q| free_plot(g, &sites, q) && cross.contains(&q)).collect();
+            if add_fewest(g, &prizes, &near, "Marches march prize") {
+                added += 1;
+                continue;
+            }
+            let rest: Vec<PlotIdx> = region.iter().copied().filter(|&q| free_plot(g, &sites, q)).collect();
+            if add_fewest(g, &prizes, &rest, "Marches march prize") {
+                added += 1;
+            }
+        }
+        report.removed = removed;
+        report.added = added;
+        *self.report.lock().unwrap() = Some(report);
+    }
+}
+
+/// The plots of region `r`, in index order.
+fn region_plots(w: &World, r: u16) -> Vec<PlotIdx> {
+    (0..w.region.len()).filter(|&i| w.region[i] == r).map(pidx).collect()
+}
+
+/// A plot a resource may be added on: no bonus, no improvement, not a planned site.
+fn free_plot(g: &Game, sites: &Sites, q: PlotIdx) -> bool {
+    !sites.site[q.idx()] && g.map.plots[q].bonus_type.is_none() && g.map.plots[q].improvement_type.is_none()
+}
+
+fn food_in_cross(g: &Game, k: &Kinds, s: usize) -> u32 {
+    fat_cross(g, s).into_iter().filter(|&q| g.map.plots[q].bonus_type.is_some_and(|b| k.is_food(g.d, b))).count() as u32
+}
+
+/// Adds, among `types`, the one with the fewest copies on the map (ties: data order) that some
+/// plot of `cands` can hold, on one of those plots by the map RNG. False when none fits.
+fn add_fewest(g: &mut Game, types: &[BonusType], cands: &[PlotIdx], log: &str) -> bool {
+    let mut best: Option<(i32, BonusType, Vec<PlotIdx>)> = None;
+    for &b in types {
+        let fits: Vec<PlotIdx> = cands.iter().copied().filter(|&q| g.plot_can_have_bonus(q, Some(b), true)).collect();
+        if fits.is_empty() {
+            continue;
+        }
+        let n = g.map.num_bonus[b];
+        if best.as_ref().map_or(true, |(m, _, _)| n < *m) {
+            best = Some((n, b, fits));
+        }
+    }
+    let Some((_, b, fits)) = best else { return false };
+    let q = fits[g.map_rand_num(fits.len() as i32, log) as usize];
+    g.plot_set_bonus_type(q, Some(b));
+    true
+}
+
+fn home_count(g: &Game, w: &World, k: &Kinds, r: u16) -> BonusCounts {
+    let d = g.d;
+    let mut c = BonusCounts::default();
+    for i in 0..w.region.len() {
+        if w.region[i] != r {
+            continue;
+        }
+        let Some(b) = g.map.plots[pidx(i)].bonus_type else { continue };
+        if k.is_mana(d, b) {
+            continue;
+        }
+        if k.is_food(d, b) {
+            c.food += 1;
+        } else if k.is_luxury(d, b) {
+            c.luxury += 1;
+        } else if k.is_strategic(d, b) {
+            c.strategic += 1;
+        } else {
+            c.other += 1;
+        }
+    }
+    c
+}
+
+fn home_counts(g: &Game, w: &World, k: &Kinds) -> Vec<BonusCounts> {
+    w.homes.iter().map(|&r| home_count(g, w, k, r)).collect()
+}
+
+/// Whether taking the bonus off `q` (in homeland `r`) keeps the homeland floors: copper or
+/// horse, a luxury, and every site's fat-cross food floor.
+fn removal_keeps_floors(g: &Game, w: &World, k: &Kinds, sites: &Sites, r: u16, q: PlotIdx) -> bool {
+    let d = g.d;
+    let Some(b) = g.map.plots[q].bonus_type else { return true };
+    let others = |pred: &dyn Fn(BonusType) -> bool| (0..w.region.len()).any(|i| w.region[i] == r && pidx(i) != q && g.map.plots[pidx(i)].bonus_type.is_some_and(|o| pred(o)));
+    let name = |o: BonusType| d.type_name(o);
+    if matches!(name(b), "BONUS_COPPER" | "BONUS_HORSE") && !others(&|o| matches!(name(o), "BONUS_COPPER" | "BONUS_HORSE")) {
+        return false;
+    }
+    if k.is_luxury(d, b) && !others(&|o| k.is_luxury(d, o)) {
+        return false;
+    }
+    if k.is_food(d, b) {
+        for &(s, need) in &sites.floors {
+            if fat_cross(g, s).contains(&q) && food_in_cross(g, k, s) <= need {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// Step 2: raw mana by plan (module comment).
+fn place_mana(g: &mut Game, w: &World, sites: &Sites, mana: BonusType) {
+    let n = w.land.len();
+    let ok = |g: &Game, i: usize| {
+        let q = pidx(i);
+        w.land[i].habitable() && !g.plot_is_water(q) && !g.plot_is_peak(q) && free_plot(g, sites, q) && g.plot_can_have_bonus(q, Some(mana), true)
+    };
+    for (r, reg) in w.regions.iter().enumerate() {
+        let r = r as u16;
+        let mut cands: Vec<usize> = Vec::new();
+        let mut count = 0;
+        match reg.kind {
+            Kind::Homeland => {
+                if let Some(cap) = reg.capital {
+                    cands = (0..n).filter(|&i| w.region[i] == r && (2..=4).contains(&cheb(w, i, cap as usize)) && ok(g, i)).collect();
+                    count = 1;
+                }
+            }
+            Kind::March => {
+                if let Some(&s) = reg.sites.first() {
+                    cands = (0..n).filter(|&i| w.region[i] == r && i != s as usize && cheb(w, i, s as usize) <= 2 && ok(g, i)).collect();
+                    count = 1;
+                }
+            }
+            Kind::Wilds => {
+                count = reg.habitable / 35;
+                if count == 0 && reg.habitable >= 14 {
+                    count = 1;
+                }
+            }
+            _ => {}
+        }
+        for _ in 0..count {
+            if reg.kind == Kind::Wilds {
+                // Wilds nodes are spread: none within 2 of another mana.
+                cands = (0..n)
+                    .filter(|&i| w.region[i] == r && ok(g, i))
+                    .filter(|&i| !(0..n).any(|j| g.map.plots[pidx(j)].bonus_type == Some(mana) && cheb(w, i, j) <= 2))
+                    .collect();
+            }
+            cands.retain(|&i| ok(g, i));
+            if cands.is_empty() {
+                break;
+            }
+            let i = cands[g.map_rand_num(cands.len() as i32, "Marches mana") as usize];
+            g.plot_set_bonus_type(pidx(i), Some(mana));
+        }
+    }
+}
+
+impl MapScript for MarchesMapScript {
+    fn name(&self) -> &str {
+        "Marches"
+    }
+
+    fn get_wrap_x(&self, _: &Game) -> Option<bool> {
+        Some(false)
+    }
+
+    fn get_wrap_y(&self, _: &Game) -> Option<bool> {
+        Some(false)
+    }
+
+    fn get_grid_size(&self, g: &Game, world: WorldSizeType) -> Option<(i32, i32)> {
+        let (w, h) = layout::dims(size_index(g, world)?);
+        Some((w / 4, h / 4))
+    }
+
+    fn get_top_latitude(&self, _: &Game) -> Option<i32> {
+        Some(85)
+    }
+
+    fn get_bottom_latitude(&self, _: &Game) -> Option<i32> {
+        Some(5)
+    }
+
+    fn generate_plot_types(&self, g: &mut Game) -> Option<Vec<PlotType>> {
+        let d = g.d;
+        let civs: Vec<PlayerId> = g.civ_player_ids().filter(|&p| g.players[p].alive).collect();
+        let mut homes: Vec<HomePref> = civs
+            .iter()
+            .map(|&p| match g.player_get_civilization_type(p) {
+                Some(c) => HomePref { biome: Biome::from_name(&d.civilizations[c].home_biome), coast: d.civilizations[c].home_coast },
+                None => HomePref::default(),
+            })
+            .collect();
+        if homes.is_empty() {
+            homes.push(HomePref::default());
+        }
+        let mut p = Params::new(g.map.grid_width, g.map.grid_height, homes);
+        p.sea_level = match d.type_name(g.setup.sea_level) {
+            "SEALEVEL_LOW" => -1,
+            "SEALEVEL_HIGH" => 1,
+            _ => 0,
+        };
+        p.climate = match d.type_name(g.setup.climate) {
+            "CLIMATE_TROPICAL" => Climate::Tropical,
+            "CLIMATE_ARID" => Climate::Arid,
+            "CLIMATE_ROCKY" => Climate::Rocky,
+            "CLIMATE_COLD" => Climate::Cold,
+            _ => Climate::Temperate,
+        };
+        let df = &d.defines;
+        if df.supply_cost_land > 0 {
+            p.supply_reach = df.supply_line_budget / df.supply_cost_land;
+        }
+        let mut changes: Vec<i32> = d.techs.iter().map(|t| t.sea_range_change).filter(|&c| c > 0).collect();
+        changes.sort();
+        let mut range = df.sea_range;
+        p.sea_ranges = vec![range];
+        for c in changes {
+            range += c;
+            p.sea_ranges.push(range);
+        }
+        p.sea_target = df.sea_target_plots;
+        p.sea_min = df.sea_min_plots;
+        p.far_shore_min = df.far_shore_min_plots;
+        p.ocean_min = df.min_water_size_for_ocean;
+        let world = layout::generate(&p, &mut g.map_rand);
+        let plots = world
+            .land
+            .iter()
+            .map(|l| match l {
+                Land::Ocean => PlotType::PLOT_OCEAN,
+                Land::Flat => PlotType::PLOT_LAND,
+                Land::Hills => PlotType::PLOT_HILLS,
+                Land::Peak => PlotType::PLOT_PEAK,
+            })
+            .collect();
+        *self.plan.lock().unwrap() = Some(Arc::new(Plan::new(world, civs)));
+        *self.report.lock().unwrap() = None;
+        Some(plots)
+    }
+
+    fn generate_terrain_types(&self, g: &mut Game) -> Option<Vec<TerrainType>> {
+        let plan = self.plan_for(g)?;
+        let w = &plan.world;
+        let d = g.d;
+        let t = |n: &str| d.t::<TerrainType>(n);
+        let (grass, plains, desert, tundra, snow, marsh) =
+            (t("TERRAIN_GRASS"), t("TERRAIN_PLAINS"), t("TERRAIN_DESERT"), t("TERRAIN_TUNDRA"), t("TERRAIN_SNOW"), t("TERRAIN_MARSH"));
+        Some(
+            (0..w.land.len())
+                .map(|i| {
+                    if w.land[i].is_water() {
+                        return g.map.plots[pidx(i)].terrain_type.unwrap_or_else(|| t("TERRAIN_OCEAN"));
+                    }
+                    match w.ground[i] {
+                        Ground::Grass => grass,
+                        Ground::Plains => plains,
+                        Ground::Desert => desert,
+                        Ground::Tundra => tundra,
+                        Ground::Snow => snow,
+                        Ground::Marsh => marsh,
+                    }
+                })
+                .collect(),
+        )
+    }
+
+    fn add_rivers(&self, g: &mut Game) -> bool {
+        let Some(plan) = self.plan_for(g) else { return false };
+        let w = &plan.world;
+        for i in 0..w.land.len() {
+            let p = pidx(i);
+            match w.river_east[i] {
+                1 => g.plot_set_w_of_river(p, true, Some(CardinalDirectionType::CARDINALDIRECTION_NORTH)),
+                2 => g.plot_set_w_of_river(p, true, Some(CardinalDirectionType::CARDINALDIRECTION_SOUTH)),
+                _ => {}
+            }
+            match w.river_south[i] {
+                1 => g.plot_set_n_of_river(p, true, Some(CardinalDirectionType::CARDINALDIRECTION_EAST)),
+                2 => g.plot_set_n_of_river(p, true, Some(CardinalDirectionType::CARDINALDIRECTION_WEST)),
+                _ => {}
+            }
+        }
+        true
+    }
+
+    fn add_lakes(&self, g: &mut Game) -> bool {
+        // No random lakes: they would be unplanned water bodies.
+        self.plan_for(g).is_some()
+    }
+
+    fn add_features(&self, g: &mut Game) -> bool {
+        let Some(plan) = self.plan_for(g) else { return false };
+        let w = &plan.world;
+        let d = g.d;
+        let f = |n: &str| d.ty::<FeatureType>(n);
+        let (forest, jungle, scrub, flood, oasis) = (f("FEATURE_FOREST"), f("FEATURE_JUNGLE"), f("FEATURE_SCRUB"), f("FEATURE_FLOOD_PLAINS"), f("FEATURE_OASIS"));
+        for i in 0..w.land.len() {
+            let feature = match w.cover[i] {
+                Cover::None => None,
+                Cover::Forest => forest,
+                Cover::Jungle => jungle,
+                Cover::Scrub => scrub,
+                Cover::FloodPlains => flood,
+                Cover::Oasis => oasis,
+            };
+            if let Some(ft) = feature {
+                let p = pidx(i);
+                if g.plot_can_have_feature(p, Some(ft)) {
+                    g.plot_set_feature_type(p, Some(ft));
+                }
+            }
+        }
+        true
+    }
+
+    fn add_bonuses(&self, g: &mut Game) -> bool {
+        let Some(plan) = self.plan_for(g) else { return false };
+        self.place_bonuses(g, &plan);
+        true
+    }
+
+    fn can_place_bonus_at(&self, g: &Game, plot: PlotIdx) -> Option<bool> {
+        let b = (*self.placing.lock().unwrap())?;
+        let plan = self.plan_for(g)?;
+        let w = &plan.world;
+        // The sites stay free: a city on a resource is one the AI would not found.
+        if plan.is_site(plot.idx()) {
+            return Some(false);
+        }
+        let kind = kind_at(w, plot.idx());
+        let info = &g.d.bonuses[b];
+        if info.far_shore && !matches!(kind, Some(Kind::FarShore | Kind::Islet)) {
+            return Some(false);
+        }
+        if kind == Some(Kind::Homeland) && matches!(g.d.type_name(b), "BONUS_IRON" | "BONUS_MITHRIL") {
+            return Some(false);
+        }
+        None
+    }
+
+    /// The planned sites are cities to be: no lair, goody hut or unique feature on one, and no
+    /// lair or hut next to a capital (the engine's lairs and huts are placed before the starts).
+    fn after_generation(&self, g: &mut Game) {
+        let Some(plan) = self.plan_for(g) else { return };
+        let w = &plan.world;
+        for r in &w.regions {
+            for &s in &r.sites {
+                let q = PlotIdx(s);
+                if g.map.plots[q].improvement_type.is_some() {
+                    g.plot_set_improvement_type(q, None);
+                }
+            }
+            let Some(cap) = r.capital else { continue };
+            let (x, y) = g.map.xy(PlotIdx(cap));
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    let Some(q) = g.map.plot_xy(x + dx, y + dy) else { continue };
+                    if g.map.plots[q].improvement_type.is_some_and(|i| !g.d.improvements[i].unique) {
+                        g.plot_set_improvement_type(q, None);
+                    }
+                }
+            }
+        }
+    }
+
+    fn is_bonus_ignore_latitude(&self, _: &Game) -> Option<bool> {
+        Some(true)
+    }
+
+    fn generate_seas(&self, g: &mut Game) -> bool {
+        let Some(plan) = self.plan_for(g) else { return false };
+        let groups: Vec<(Vec<PlotIdx>, bool)> = plan.world.seas.iter().map(|s| (s.plots.iter().map(|&i| PlotIdx(i)).collect(), s.lake)).collect();
+        g.map_cut_seas_named(&groups);
+        true
+    }
+
+    fn assign_starting_plots(&self, g: &mut Game) -> bool {
+        let Some(plan) = self.plan_for(g) else { return false };
+        let w = &plan.world;
+        let habitable = |g: &Game, q: PlotIdx| !g.plot_is_water(q) && !g.plot_is_peak(q);
+        for (k, &p) in plan.civs.iter().enumerate() {
+            if !g.players[p].alive || g.player_get_starting_plot(p).is_some() {
+                continue;
+            }
+            let Some(&r) = w.homes.get(k) else { continue };
+            let reg = &w.regions[r as usize];
+            let taken: Vec<PlotIdx> = g.civ_player_ids().filter_map(|o| g.player_get_starting_plot(o)).collect();
+            let free = |g: &Game, q: PlotIdx| habitable(g, q) && !taken.contains(&q);
+            let mut plot = reg.capital.map(PlotIdx).filter(|&q| free(g, q));
+            if plot.is_none() {
+                let from = reg.capital.map(|c| c as usize).unwrap_or_else(|| w.idx(reg.seed.0, reg.seed.1));
+                plot = (0..w.region.len()).filter(|&i| w.region[i] == r && free(g, pidx(i))).min_by_key(|&i| (cheb(w, i, from), i)).map(pidx);
+            }
+            if plot.is_some() {
+                g.player_set_starting_plot(p, plot, true);
+            }
+        }
+        // A player the plan has no homeland for (none in a generated game): the engine's search.
+        for p in g.civ_player_ids().collect::<Vec<_>>() {
+            if g.players[p].alive && g.player_get_starting_plot(p).is_none() {
+                let plot = g.player_find_starting_plot(p, false);
+                g.player_set_starting_plot(p, plot, true);
+            }
+        }
+        true
+    }
+
+    // Starts are matched to civilizations on purpose; peaks are ridges; a harsh homeland is
+    // meant. The engine's feature, food, terrain and extras normalizers still run.
+    fn normalize_starting_plot_locations(&self, _: &mut Game) -> bool {
+        true
+    }
+    fn normalize_add_river(&self, _: &mut Game) -> bool {
+        true
+    }
+    fn normalize_remove_peaks(&self, _: &mut Game) -> bool {
+        true
+    }
+    fn normalize_add_lakes(&self, _: &mut Game) -> bool {
+        true
+    }
+    fn normalize_remove_bad_terrain(&self, _: &mut Game) -> bool {
+        true
+    }
+
+    fn unique_improvement_plots(&self, g: &Game, improvement: ImprovementType) -> Option<Vec<PlotIdx>> {
+        let plan = self.plan_for(g)?;
+        let w = &plan.world;
+        let n = w.land.len();
+        let region_of = |i: usize| (w.region[i] != NO_REGION).then(|| &w.regions[w.region[i] as usize]);
+        let near = |i: usize, r: i32, pred: &dyn Fn(usize) -> bool| {
+            let (x, y) = (i as i32 % w.w, i as i32 / w.w);
+            for dy in -r..=r {
+                for dx in -r..=r {
+                    let (nx, ny) = (x + dx, y + dy);
+                    if nx >= 0 && ny >= 0 && nx < w.w && ny < w.h && pred(w.idx(nx, ny)) {
+                        return true;
+                    }
+                }
+            }
+            false
+        };
+        let by_biome = |biomes: &[Biome]| {
+            let pick = |home: bool| -> Vec<usize> {
+                (0..n).filter(|&i| region_of(i).is_some_and(|r| r.kind.is_land() && (r.kind == Kind::Homeland) == home && biomes.contains(&r.biome))).collect()
+            };
+            let v = pick(false);
+            if v.is_empty() { pick(true) } else { v }
+        };
+        let plots: Vec<usize> = match g.d.type_name(improvement) {
+            "IMPROVEMENT_GUARDIAN" => {
+                let mut pass = vec![false; n];
+                for b in &w.borders {
+                    for &q in &b.passes {
+                        pass[q as usize] = true;
+                    }
+                }
+                (0..n).filter(|&i| w.land[i] == Land::Peak && near(i, 1, &|j| pass[j])).collect()
+            }
+            "IMPROVEMENT_MAELSTROM" => (0..n)
+                .filter(|&i| w.land[i].is_water() && kind_at(w, i) == Some(Kind::Basin) && !near(i, 1, &|j| !w.land[j].is_water()))
+                .collect(),
+            "IMPROVEMENT_AIFON_ISLE" => (0..n)
+                .filter(|&i| w.land[i].is_water() && near(i, 2, &|j| !w.land[j].is_water() && matches!(kind_at(w, j), Some(Kind::FarShore | Kind::Islet))))
+                .collect(),
+            "IMPROVEMENT_LETUM_FRIGUS" | "IMPROVEMENT_RING_OF_CARCER" => by_biome(&[Biome::Snow, Biome::Tundra]),
+            "IMPROVEMENT_MIRROR_OF_HEAVEN" => by_biome(&[Biome::Desert]),
+            _ => {
+                let caps: Vec<usize> = w.regions.iter().filter_map(|r| r.capital.map(|c| c as usize)).collect();
+                (0..n)
+                    .filter(|&i| matches!(kind_at(w, i), Some(Kind::March | Kind::Wilds | Kind::FarShore)))
+                    .filter(|&i| caps.iter().all(|&c| cheb(w, i, c) > 3))
+                    .collect()
+            }
+        };
+        Some(plots.into_iter().map(pidx).collect())
+    }
+}
