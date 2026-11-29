@@ -748,3 +748,27 @@ fn gifts_and_cancelled_deals_through_the_protocol() {
     assert!(!s.g.deals.contains(deal) && !s.g.team_is_open_borders(my, their));
     assert!(matches!(s.execute(&Command::CancelDeal { deal }), Err(CmdErr::Gone)));
 }
+
+/// A vassal agreement is permanent (docs/VASSALS.md): its row on the `players` query says so, with
+/// no count, and `cancel_deal` is refused with the same words, by the master as by the vassal.
+#[test]
+fn a_vassal_deal_is_permanent_through_the_protocol() {
+    let mut s = duel(21);
+    let h = s.human;
+    let ai = s.g.civ_player_ids().find(|&p| p != h).unwrap();
+    let (my, their) = (s.g.players[h].team, s.g.players[ai].team);
+    s.g.team_meet(my, their, false);
+    s.g.team_assign_vassal(my, their, false);
+    assert!(s.g.teams[their].vassal[my]);
+    let players = s.query(&Query::Players).unwrap();
+    let them = players.get("players").unwrap().as_arr().unwrap().iter().find(|p| p.get("id") == Some(&Json::from(ai))).unwrap().clone();
+    let d = them.get("deals").unwrap().as_arr().unwrap()[0].clone();
+    assert_eq!(d.get("cancelable"), Some(&Json::Bool(false)));
+    assert_eq!(d.get("cancel_in").and_then(Json::as_i64), Some(0));
+    assert_eq!(d.get("permanent").and_then(Json::as_str), Some("A vassal agreement is permanent."));
+    let deal = DealId(d.get("deal").and_then(Json::as_i64).unwrap() as u32);
+    s.g.setup.game_turn += 10 * s.g.d.defines.peace_treaty_length;
+    let r = s.execute(&Command::CancelDeal { deal });
+    assert!(matches!(&r, Err(CmdErr::Cannot(e)) if e == "A vassal agreement is permanent."), "{r:?}");
+    assert!(s.g.deals.contains(deal) && s.g.teams[their].vassal[my]);
+}

@@ -704,9 +704,8 @@ too) use it, and later cards can.
 - **Its relation to the founder:** it has met it (and its parent). As a vassal (`vassal`) it is the founder's, by
   the ordinary vassal rules (it joins its master's wars). Like every civilization it is at war
   with the barbarians on both sides (`add_player_advanced` sets only its own side; the other left
-  at peace made `ai_vassal_trade` deny the vassal trade). Its AI keeps the vassalage until the
-  ordinary revolt rule would free it (`team_can_vassal_revolt`; `diplomacy::reconsider_deals`),
-  where a vassal that is not hopeless would otherwise leave after 20 turns. **Where vassals cannot be** (No Vassal
+  at peace made `ai_vassal_trade` deny the vassal trade). Its vassalage is permanent, as every
+  vassal's is (docs/VASSALS.md; until 2026-11-28 its AI kept it until the revolt rule freed it). **Where vassals cannot be** (No Vassal
   States, or a founder that is a vassal itself) it signs open borders and a defensive pact with the
   founder instead, each held in a standing deal like any other, so that a war or a cancellation
   ends it (a pact no deal recorded outlived every war, and once had the civilization declare war

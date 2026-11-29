@@ -90,7 +90,7 @@ account had no credit): designed props drawn by code -- huts, a well, ruins, gar
 land's obelisks and altars, hell's bones and vents, elven lanterns -- with towns spilling over their
 walls into houses and gardens (§5b); towns graded about half as the land is, their windows and fires
 lit (§5, §6); a raised bank where the land meets its water and waterfalls where a river drops toward
-the camera (§5b); the floating interface as dark glass, smaller on a desktop (§9); and the shade
+the camera (§5b); the floating interface as dark glass, smaller on a desktop (§9; since re-dressed as wood and gilt); and the shade
 pulled back toward the target's (§6). [hd2d/batch4.jpg](hd2d/batch4.jpg) shows it (software
 renders).
 
@@ -132,6 +132,7 @@ a tone darker or lighter; roads, fields, worn earth and river banks in the same 
 | a real game (the `stage corrupt` save at (46, 27)), 96 px a plot | [hd2d/game.jpg](hd2d/game.jpg) |
 | the same, close (168) and far (40) | [hd2d/game-close.jpg](hd2d/game-close.jpg), [hd2d/game-far.jpg](hd2d/game-far.jpg) |
 | the same spot in the isometric and 3D renderers | [hd2d/game-iso.jpg](hd2d/game-iso.jpg), [hd2d/game-3d.jpg](hd2d/game-3d.jpg) |
+| the game's screen at turn 0 (2026-11-28): the wood-and-gilt interface (§9) over the cloud sea (docs/R3D.md §9) | [hd2d/interface-wood.jpg](hd2d/interface-wood.jpg) |
 | unit groups, 2x | [hd2d/groups.jpg](hd2d/groups.jpg) |
 | hell land | [hd2d/hell.jpg](hd2d/hell.jpg) |
 | a settlement at four camera pitches | [hd2d/city-pitch.jpg](hd2d/city-pitch.jpg) |
@@ -240,8 +241,9 @@ with restrained bloom. The flat renderer keeps the sphere colours and two-letter
 * **Tinted, not re-lit**: the light painted into the sprite (from the upper left) is kept. A card
   is tinted by the light where it stands, relative to full sun on open ground: the sun if it
   reaches the base (four taps of the props' shadow map), the sky's ambient, a little of the local
-  light pools; then dimmed and cooled where only remembered (the fog of war). Its colour is written
-  through the inverse of the compose pass's filmic curve, so a card in the open comes out of the
+  light pools. Its colour is written
+  through the inverse of the compose pass's filmic curve, then veiled where only remembered (the fog
+  of war: the land's mist toward the cloud's body, docs/R3D.md §9), so a card in the open comes out of the
   pipeline as the art's own colour. The region moods grade buildings' cards as the land they stand
   on, but figures and banners only by a quarter of the change in value, never in hue (a red imp on
   hell's red must still read).
@@ -711,7 +713,7 @@ changed):
   `assets/test/r3d-steps.test.mjs`). A face's normal is level, which is how the shaders know a
   face (steep ground, a volcano's flank, is still ground), and 2 + its rim's height long. A Huge
   map's 56 chunks build in 0.8 s against the plain grid's 0.5. A reveal in the map's edge rows also
-  rebuilds the parchment's chunk past the edge (the unknown there turns low beside known water).
+  rebuilds the unknown's chunk past the edge (the unknown there turns low beside known water).
 * **The faces** (`shaders.js` `CLIFF_FACE`; `hd2d/art/gnd_face.png`, drawn by
   `tools/hd2d/cliffs.py`). A face is drawn from a strip of pixel-art rock laid down from its rim at
   the cards' density (124 art pixels a plot along it and down it; along a wrapping map's width a
@@ -788,8 +790,8 @@ soft, smooth surface under crisp cards -- two media. Now the ground is art in th
   plots' grounds wander off the grid by a noise of the map (up to 0.42 of a plot; a plot's centre
   keeps its own ground) and are broken into lobes a few art pixels across (the utility tile,
   `gnd_pix`). Grassland and prairie are two tiles, cut the same way. Over the water the ground is
-  the land's own right to its rim. The unknown's parchment fades in softly, as it did, over the
-  nearest known ground.
+  the land's own right to its rim. The unknown's cloud (docs/R3D.md §9) thins out over the nearest
+  known ground.
 * **Patches of tone.** A noise of the map at two sizes steps a pixel one tone darker or lighter, in
   each ground's cast (the snow's shade is blue). A tile's alpha pushes that cut, so a patch on
   grass ends in upright teeth, like blades, on straw in lying ones, on sand in an even curve. The
@@ -814,8 +816,8 @@ soft, smooth surface under crisp cards -- two media. Now the ground is art in th
   (`tools/r3d-huge.mjs`). A pan is as stable as it was (`r3d-lab --stability` at 40, 96 and 168
   px a plot: docs/R3D.md §11).
 
-Not done: the unexplored's parchment, the snow on a volcano and the sea floor are still the 3D
-renderer's painting; a tile's art is one seed's (a second tile a ground, chosen by a noise, would
+Not done: the snow on a volcano and the sea floor are still the 3D renderer's painting (the
+unexplored's parchment gave way to the cloud sea, 2026-11-28: docs/R3D.md §9); a tile's art is one seed's (a second tile a ground, chosen by a noise, would
 vary it further); and the water is now the largest surface not in the cards' medium (the review's
 note: texel-snapped waves and a pixel foam line at the faces would be the next step).
 
@@ -851,7 +853,8 @@ join now); the faces as paving (redrawn).
   holy, the Runes of Kilmorph arcane, the Ashen Veil corruption and ash, the Octopus Overlords and
   the Council of Esus gloom -- so a land's look changes when its faith does, and a faith's spread
   shows on the map. The sea takes half of its owner's mood; hell overrides the others where it holds
-  (all but its ash). Unrevealed plots carry none. Read LINEAR
+  (all but its ash). Unrevealed plots carry none, and the pass leaves the unknown's cloud as drawn
+  (it works the cloud's cover out again: docs/R3D.md §9). Read LINEAR
   with a noise-warped lookup, so a region's edge is organic, not the plot grid; off the map's
   edges there is none. The **mood pass** grades the display colour under each pixel (found from the
   depth): lush deepens the greens and warms the light; corruption darkens and cools the land toward
@@ -919,7 +922,7 @@ join now); the faces as paving (redrawn).
   pass (`uDusk` = x, `uDoom` = x^1.6; after the land palette, before the towns' and figures' share
   of the grade): a golden cast at the middle, given way to the red; the foliage withers toward
   olive-brown; the sea (by its keep mask, mostly 0 -- not by hue, which the grade's colour moves --
-  minus the unknown's light parchment) dulls to slate, then goes to a dark blood-red, the rivers
+  by the water's mark, the object id -1) dulls to slate, then goes to a dark blood-red, the rivers
   with it; the land darkens under a red cast, the shade to maroon, the distance to an ember haze,
   the corners close in; from about 60 the hell grounds' glowing cracks open on all land (the
   ground's keep mask only). What glows (the emission: lava, fire, mana, the towns' lights) keeps its
@@ -1242,17 +1245,31 @@ target does, and its figures take about the target's share of the screen.
 rail, the city panel over the map; main.js `syncSkin`), as the look target's, not the plain one's
 sidebar and bars round a boxed map. Its unit portraits and build icons take the sprite the
 isometric map would choose (`unitKeyOf`), as there is no isometric map behind it. Over the HD-2D
-map it wears its own dress (`hd2d.css`, `html.iso.hd2d`, set by `syncSkin`), after the menus of
-the HD-2D role-playing games (the owner's reference, 2026-11-02): a thin humanist sans in place of
-Herald (a font family whose regular weight is Candara Light, Gill Sans Light or Optima, whichever the
-system has, and whose bold is the book weight, with lining figures); panels of dark glass the map
-shows through, a little blurred, edged with a hairline instead of the gilt frames (iso.css's frame
-variables are redefined as hairlines); dialogs titled on a dark strip at the left, sections headed
-by dim lettering on darker strips; buttons and list rows lit by a pale band fading to the right; and
-the menus' entries (the title screen's, the advisors' rail) as banners with a pointed end, the one
-pointed at slid out of the column with a diamond past its point. The icons stay the M7 set's. The
-battle screens keep the isometric skin's pixel look. On a desktop the panels are drawn at 80%, so
-the map, not the panels, holds the screen.
+map it wears its own dress (`hd2d.css`, `html.iso.hd2d`, set by `syncSkin`), after the owner's
+mock-up of a storybook fantasy strategy game (2026-11-28; it replaced the dark-glass dress of
+2026-11-02, after the HD-2D role-playing games' menus, which the owner found utilitarian). Panels of
+carved dark wood (almost opaque, a faint grain drawn by an SVG noise tile) in gilt frames with
+rounded corners, lit from the upper left: a dark outline, a gold bevel, a dark inner line, and on
+the large panels a fine gold hairline a few pixels inside with a stud and two leaves at each
+corner. The frames are iso.css's frame variables redefined as vector border-images (inline SVG,
+crisp at any zoom; each box's `border-radius` matches its art): tiles and buttons take a thinner rim
+without ornaments, whose states differ by rim and fill (pointed at: brighter, with a warm glow;
+pressed: darker, inset; disabled: a dull rim and grey-brown fill; danger: red-orange; primary and
+chosen: the bright rim on a gold-tinted fill). Darker inset plates inside the panels (the card's
+numbers, the description, inputs); the advisors' rail a column of gold-rimmed icon tiles that open
+into their label when pointed at; End turn the corner's plaque in the primary frame; dialogs titled
+over a double gold rule with a diamond, a round gilt close button; section headings gold and
+letter-spaced over a fading gold rule; list rows lit by a warm gold band fading to the right. The
+lettering is Vollkorn (SIL Open Font License 1.1; embedded in the client, `app/fonts/`, its licence
+`app/fonts/OFL.txt` beside it, so nothing is fetched from the internet), warm cream with lining
+figures: the semibold face for ordinary bold, the bold for titles, the italic for the top bar's two
+prompts (choose research, in sky blue; no doctrine, in the warning colour). The icons stay the M7
+set's, the labels drawn on the map's canvas (city plates, unit badges) their own. The title screen
+wears the dress from its first paint (`syncSkin` sets `.hd2d` while the map is being prepared too,
+not only once it draws): its menu as wood plaques, its logo the bold in a gold gradient in place of
+the isometric skin's pixel capitals, on a dark brown shade. The battle
+screens keep the isometric skin's pixel look. On a desktop the panels are drawn at 80%, so the map,
+not the panels, holds the screen.
 
 The figures are cards that face the camera: they look the same at any pitch. The settlements and
 buildings are cards too, but their art has its ground painted in, drawn for the isometric map's
@@ -1440,7 +1457,7 @@ its defaults and do no harm.
   hides them.
 * **The terrain pass's loose ends** (§5f, §5g): a river's mouth over the land's face; a scarp only
   on the side a hill turns to the camera; contact shadows, rings and sea lanes ramping across a
-  step; the parchment, a volcano's snow and the sea floor still the 3D renderer's painting; one
+  step; a volcano's snow and the sea floor still the 3D renderer's painting; one
   tile of art a ground; the water not yet in the cards' medium.
 * Next, by value: new art per §10; the first frame's stall on Direct3D 11
   (§8: cheaper terrain, water and prop shaders); picking by card; idle frames for the

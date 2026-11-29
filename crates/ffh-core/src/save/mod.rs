@@ -220,7 +220,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 70: Houses removed (docs/EMPIRE.md section 11; git history of docs/HOUSES.md): no
 ///   `Game::houses`, `City::house`, `Player::houses`, `house_names`, `house_turn`, `HouseId`;
 ///   `LogMark` and `LogTag` without `House`.
-pub const FORMAT_VERSION: u32 = 70;
+/// - 71: vassals are permanent (docs/VASSALS.md): no `Team::vassal_power`, `Team::master_power`.
+pub const FORMAT_VERSION: u32 = 71;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

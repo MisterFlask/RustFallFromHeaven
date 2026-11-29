@@ -82,6 +82,9 @@ const TYPES = {
   ".wasm": "application/wasm",
   ".gz": "application/gzip",
   ".png": "image/png",
+  ".webp": "image/webp",
+  ".jpg": "image/jpeg",
+  ".woff2": "font/woff2",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
 };

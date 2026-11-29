@@ -10,6 +10,11 @@
 //! - **Crushed in a war** -- the enemy far stronger, the war going its way city after city, and
 //!   no peace on offer -- capitulate to the one doing the damage, whatever we think of it.
 //!
+//! - **A vassal of its own cities** (docs/VASSALS.md, section 4; a rule, not yet measured): a
+//!   civilization not under a governed civic, in financial trouble (`production::financial_trouble`),
+//!   that would keep at least [`FORM_KEEP`] cities forms a vassal of the `VASSAL_MIN_CITIES` cities
+//!   that cost it the most maintenance, the capital left out ([`form_own`]).
+//!
 //! The same judgement answers a request (a human, or another AI, asking us to become its
 //! vassal). As the master: a vassal is taken unless its wars would drag us into one we would lose
 //! or against a friend (the rules make the master join its vassal's wars); a capitulation is taken
@@ -252,12 +257,43 @@ pub fn accept_master(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeDa
     Some(yes)
 }
 
+/// A vassal of its own cities leaves `p` with at least this many cities.
+pub const FORM_KEEP: usize = 4;
+
+/// The cities `p` would form a vassal of ([`form_own`]): `VASSAL_MIN_CITIES` of them, those of the
+/// highest maintenance (`City::maintenance`, ties to the lower id), the capital never; `None` when
+/// the rule does not fire for `p` (a human, a governed civic, no financial trouble, too few cities
+/// to keep [`FORM_KEEP`]) or the rules refuse.
+pub fn form_own_pick(g: &Game, p: PlayerId) -> Option<Vec<CityId>> {
+    if g.players[p].human || g.player_is_barbarian(p) || g.player_civics_govern(p) || !crate::production::financial_trouble(g, p) {
+        return None;
+    }
+    let n = g.d.defines.vassal_min_cities.max(1) as usize;
+    if g.players[p].cities.len() < n + FORM_KEEP {
+        return None;
+    }
+    let capital = g.player_get_capital_city(p);
+    let mut by_cost: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&c| Some(c) != capital).collect();
+    by_cost.sort_by_key(|&c| (std::cmp::Reverse(g.cities[c].maintenance), c));
+    by_cost.truncate(n);
+    (by_cost.len() == n && g.player_form_vassal_refusal(p, &by_cost).is_none()).then_some(by_cost)
+}
+
+/// Forms a vassal of `p`'s own cities when [`form_own_pick`] picks them. Whether it did.
+pub fn form_own(g: &mut Game, p: PlayerId) -> bool {
+    let Some(cities) = form_own_pick(g, p) else { return false };
+    let cost: i32 = cities.iter().map(|&c| g.city_maintenance(c)).sum();
+    let Some(v) = g.player_form_vassal(p, &cities) else { return false };
+    crate::trace!(g, p, "forms vassal {:?} of {} cities (maintenance {} gold a turn), keeps {}", v, cities.len(), cost, g.players[p].cities.len());
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::testkit::one_landmass_game;
 
-    /// Player 0 strong (Feudalism, 30 techs, six times the power, most of the world), player 1 a
+    /// Player 0 strong (Code of Laws, 30 techs, six times the power, most of the world), player 1 a
     /// one-city neighbour with 5 techs; both good.
     fn hopeless_pair() -> (Game, PlayerId, PlayerId) {
         let d = ffh_data::global();
@@ -268,7 +304,7 @@ mod tests {
         g.player_found(weak, 14, 5);
         let (ts, tw) = (g.players[strong].team, g.players[weak].team);
         g.team_meet(ts, tw, false);
-        g.team_set_has_tech(ts, d.t::<TechType>("TECH_FEUDALISM"), true, Some(strong), false, false);
+        g.team_set_has_tech(ts, d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(strong), false, false);
         for (i, t) in d.techs.keys().enumerate() {
             if i < 30 {
                 g.teams[ts].has_tech[t] = true;
@@ -340,5 +376,39 @@ mod tests {
         assert!(crate::diplomacy::consider_offer(&g, strong, weak, &surrender, &[]));
         assert!(offer(&mut g, weak, ts, true, "crushed"));
         assert!(g.teams[tw].vassal[ts] && g.teams[tw].capitulated && !g.at_war(ts, tw));
+    }
+
+    /// Player 0 with seven cities, broke (research at 10%): it forms a vassal of its three
+    /// costliest cities, the capital left out; with six cities, or with money, it does not.
+    #[test]
+    fn a_broke_civ_forms_a_vassal_of_its_three_costliest_cities() {
+        let mut g = one_landmass_game(31);
+        let p = PlayerId(0);
+        let spots = [(3, 4), (6, 4), (9, 4), (12, 4), (15, 4), (4, 7), (8, 7)];
+        let cities: Vec<CityId> = spots.iter().map(|&(x, y)| g.player_init_city(p, x, y, true, true)).collect();
+        let capital = g.player_get_capital_city(p).unwrap();
+        // Maintenance by hand (hundredths): the capital the costliest, then cities 4, 2, 6.
+        for (i, &c) in cities.iter().enumerate() {
+            g.cities[c].maintenance = [900, 100, 500, 100, 700, 100, 300][i];
+        }
+        g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 10;
+        g.players[p].commerce_percent[CommerceType::COMMERCE_CULTURE.idx()] = 0;
+        assert!(crate::production::financial_trouble(&g, p));
+        assert_eq!(capital, cities[0]);
+        assert_eq!(form_own_pick(&g, p), Some(vec![cities[4], cities[2], cities[6]]));
+
+        g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 60;
+        assert_eq!(form_own_pick(&g, p), None, "not in financial trouble");
+        g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 10;
+        g.players[p].human = true;
+        assert_eq!(form_own_pick(&g, p), None, "never a human's cities");
+        g.players[p].human = false;
+
+        assert!(form_own(&mut g, p));
+        assert_eq!(g.players[p].cities.len(), 4);
+        let v = g.player_ids().find(|&q| g.players[q].parent == Some(p)).expect("the new civilization");
+        assert!(g.teams[g.players[v].team].vassal[g.players[p].team]);
+        // Four cities left: no second vassal.
+        assert_eq!(form_own_pick(&g, p), None);
     }
 }

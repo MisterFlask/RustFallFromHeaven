@@ -46,6 +46,7 @@ import { music } from "./music.js";
 import * as cataclysm from "./cataclysm.js";
 import { openCataclysmNewGame, openMacroCity } from "./cataclysm_screens.js";
 import "./cataclysm_help.js";
+import { openFormVassal } from "./vassals.js";
 
 let mapView = null;
 let syncing = false;
@@ -429,7 +430,8 @@ function citiesList() {
           )
         : h("p.dim", "No cities yet."),
     ],
-    buttons: [{ label: "Close", value: null }],
+    // Vassals (docs/VASSALS.md): a vassal of your own cities, an empire-wide action.
+    buttons: [{ label: "Form a vassal…", onClick: () => (closeTag("cities"), openFormVassal()) }, { label: "Close", value: null }],
   });
 }
 
@@ -1038,8 +1040,10 @@ function endHd2dPending() {
  *  else the 2D art's (or the plain one). Redraws what the two draw differently. */
 function syncSkin() {
   const on = !!mapView.iso || mapView.r3d?.mode === "hd2d" || hd2dPending;
-  // The HD-2D map wears a variant of it (hd2d.css html.hd2d: glass panels and banners, a thin sans).
-  document.documentElement.classList.toggle("hd2d", mapView.r3d?.mode === "hd2d");
+  // The HD-2D map wears a variant of it (hd2d.css html.hd2d: wood panels in gilt frames, a serif).
+  // (Also while it is being prepared: the page opens in its dress, not in the isometric one for the
+  // seconds the shaders take.)
+  document.documentElement.classList.toggle("hd2d", mapView.r3d?.mode === "hd2d" || hd2dPending);
   // A city screen opened in one interface is not the other's (over the map or with its grid).
   if (on !== isoSkin() && openTags().includes("city")) closeTag("city");
   if (!setIsoSkin(on, mapView)) return;

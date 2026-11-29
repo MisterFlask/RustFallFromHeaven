@@ -277,9 +277,30 @@ impl Game {
             cancel_deal = true;
         }
 
-        if cancel_deal {
+        if cancel_deal && self.deal_is_vassal_deal(d) {
+            // Not in C++: a vassal deal is never cancelled (docs/VASSALS.md). A resource it also
+            // carries that can no longer be traded ends on its own; the vassal agreement stays.
+            self.deal_end_resource_trades(d);
+        } else if cancel_deal {
             self.deal_kill(d, true);
         }
+    }
+
+    /// Ends the resource trades of deal `d` (both sides), keeping the deal and its other items.
+    fn deal_end_resource_trades(&mut self, d: DealId) {
+        let (first, second) = (self.deals[d].first_player, self.deals[d].second_player);
+        let is_resource = |t: &TradeData| t.item_type == TradeableItem::TRADE_RESOURCES;
+        let firsts: Vec<TradeData> = self.deals[d].first_trades.iter().filter(|t| is_resource(t)).cloned().collect();
+        let seconds: Vec<TradeData> = self.deals[d].second_trades.iter().filter(|t| is_resource(t)).cloned().collect();
+        for trade in firsts {
+            self.deal_end_trade(d, trade, first, second, true);
+        }
+        for trade in seconds {
+            self.deal_end_trade(d, trade, second, first, true);
+        }
+        self.deals[d].first_trades.retain(|t| !is_resource(t));
+        self.deals[d].second_trades.retain(|t| !is_resource(t));
+        self.trade_refresh_pay();
     }
 
     // ------------------------------------------------------------------
@@ -306,38 +327,13 @@ impl Game {
         Deal::is_vassal_trade(&deal.first_trades) || Deal::is_vassal_trade(&deal.second_trades)
     }
 
-    /// C++ `CvDeal::isUncancelableVassalDeal` (`by_player = None` is NO_PLAYER).
-    pub fn deal_is_uncancelable_vassal_deal(&self, d: DealId, by_player: Option<PlayerId>) -> bool {
-        let deal = &self.deals[d];
-        let (first, second) = (deal.first_player, deal.second_player);
-
-        for trade in &deal.first_trades {
-            if Deal::is_vassal(trade.item_type) && by_player == Some(second) {
-                return true;
-            }
-            if trade.item_type == TradeableItem::TRADE_SURRENDER {
-                let vassal = self.players[first].team;
-                let master = self.players[second].team;
-                if !self.team_can_vassal_revolt(vassal, master) {
-                    return true;
-                }
-            }
-        }
-
-        for trade in &deal.second_trades {
-            if Deal::is_vassal(trade.item_type) && by_player == Some(first) {
-                return true;
-            }
-            if trade.item_type == TradeableItem::TRADE_SURRENDER {
-                let vassal = self.players[second].team;
-                let master = self.players[first].team;
-                if !self.team_can_vassal_revolt(vassal, master) {
-                    return true;
-                }
-            }
-        }
-
-        false
+    /// C++ `CvDeal::isUncancelableVassalDeal`. Not as in C++: a deal holding a vassal agreement
+    /// or a surrender is cancelled by neither party, ever (docs/VASSALS.md: vassals are
+    /// permanent; C++ let the vassal cancel an agreement it had asked for, and a capitulated one
+    /// cancel once `canVassalRevolt`). The bond ends only when the vassal or the master dies.
+    /// `by_player` no longer matters; it stays for the callers' C++ shape.
+    pub fn deal_is_uncancelable_vassal_deal(&self, d: DealId, _by_player: Option<PlayerId>) -> bool {
+        self.deal_is_vassal_deal(d)
     }
 
     /// C++ `CvDeal::isCancelable` (C++ default `eByPlayer = NO_PLAYER`; non-const in C++,

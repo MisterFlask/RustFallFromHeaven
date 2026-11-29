@@ -300,10 +300,16 @@ pub fn players(v: &Viewer) -> Json {
                     return None;
                 };
                 // When the human may cancel it (Civ4: after `PEACE_TREATY_LENGTH` turns); never for
-                // a vassal deal the rules hold (a capitulation), so no count runs for it.
+                // a vassal deal (vassals are permanent, docs/VASSALS.md), so no count runs for it
+                // and its row says why (`permanent`).
                 let cancelable = g.deal_is_cancelable(id, Some(v.h));
-                let cancel_in = if cancelable || g.deal_is_uncancelable_vassal_deal(id, Some(v.h)) { 0 } else { g.deal_turns_to_cancel(id, Some(v.h)).max(0) };
-                Some(crate::jobj! { "deal" => id, "we_give" => trades_json(ours), "they_give" => trades_json(theirs), "turn" => deal.initial_game_turn, "cancelable" => cancelable, "cancel_in" => cancel_in })
+                let permanent = g.deal_is_uncancelable_vassal_deal(id, Some(v.h));
+                let cancel_in = if cancelable || permanent { 0 } else { g.deal_turns_to_cancel(id, Some(v.h)).max(0) };
+                let mut dj = crate::jobj! { "deal" => id, "we_give" => trades_json(ours), "they_give" => trades_json(theirs), "turn" => deal.initial_game_turn, "cancelable" => cancelable, "cancel_in" => cancel_in };
+                if permanent {
+                    dj.set("permanent", crate::command::VASSAL_PERMANENT);
+                }
+                Some(dj)
             })
             .collect();
         j.set("deals", Json::Arr(deals));

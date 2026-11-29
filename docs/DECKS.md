@@ -877,7 +877,7 @@ the far city with the foreign culture.
 ### 3.6 Capabilities and civics (28)
 
 These cards work the way existing techs do: Construction gives bridges and irrigation,
-Cartography map trading and open borders, Honor defensive pacts, Feudalism vassals, Drama the
+Cartography map trading and open borders, Honor defensive pacts, Code of Laws vassals (Feudalism until 2026-11-28), Drama the
 commerce slider, and techs unlock civics. Each card here unlocks a capability or a civic. A
 civic behind a card is held by one civ in the world, since the card leaves the deck: this game,
 only one empire has a Satrapy.

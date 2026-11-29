@@ -141,7 +141,8 @@ fn tech_misc_fields() {
     assert_eq!(honor.preferred_alignment, Some(alignment("ALIGNMENT_GOOD")));
     assert_eq!(honor.ai_weight, 4);
 
-    assert!(d().techs[tech("TECH_FEUDALISM")].vassal_state_trading);
+    assert!(d().techs[tech("TECH_CODE_OF_LAWS")].vassal_state_trading);
+    assert!(!d().techs[tech("TECH_FEUDALISM")].vassal_state_trading);
     assert!(d().techs[tech("TECH_NEVER")].disable);
     assert_eq!(d().techs[tech("TECH_TRADE")].trade_routes, 1);
     let construction = &d().techs[tech("TECH_CONSTRUCTION")];

@@ -247,6 +247,14 @@ impl Game {
             return;
         }
 
+        // Not in C++: vassals are permanent (docs/VASSALS.md), so nothing starts a war between a
+        // vassal and its master (a war would end the vassal deal), a forced declaration (an
+        // event, a card, a vote) included. The ordinary gate already refuses it
+        // (`team_war_peace_refusal`).
+        if self.teams[t].vassal[other] || self.teams[other].vassal[t] {
+            return;
+        }
+
         if !self.teams[t].at_war[other] {
             if self.telemetry.on() {
                 self.tel_declare_war(t, other, war_plan);
@@ -1005,36 +1013,6 @@ impl Game {
         false
     }
 
-    /// C++ `CvTeam::canVassalRevolt`.
-    pub fn team_can_vassal_revolt(&self, t: TeamId, master: TeamId) -> bool {
-        let defs = &self.d.defines;
-
-        if self.teams[t].vassal[master] {
-            if 100 * self.team_get_total_land(t, false) < defs.vassal_revolt_own_losses_factor * self.teams[t].vassal_power {
-                return true;
-            }
-
-            if 100 * self.team_get_total_land(master, true) < defs.vassal_revolt_master_losses_factor * self.teams[t].master_power {
-                return true;
-            }
-        }
-
-        if defs.free_vassal_land_percent < 0
-            || 100 * self.team_get_total_land(t, false) < self.team_get_total_land(master, false) * defs.free_vassal_land_percent
-        {
-            return false;
-        }
-
-        if defs.free_vassal_population_percent < 0
-            || 100 * self.team_get_total_population(t, false)
-                < self.team_get_total_population(master, false) * defs.free_vassal_population_percent
-        {
-            return false;
-        }
-
-        true
-    }
-
     /// C++ `CvTeam::setVassal(eIndex, bNewValue, bCapitulated)`: make `t` a vassal of
     /// `master` (or free it).
     pub fn team_set_vassal(&mut self, t: TeamId, master: TeamId, value: bool, capitulated: bool) {
@@ -1149,9 +1127,6 @@ impl Game {
                     }
                 }
 
-                self.teams[t].master_power = self.team_get_total_land(master, true);
-                self.teams[t].vassal_power = self.team_get_total_land(t, false);
-
                 // C++ `isFinalInitialized() && !GetWorldBuilderMode()` (no world builder here).
                 if self.final_initialized {
                     // TXT_KEY_MISC_CAPITULATE_AGREEMENT / TXT_KEY_MISC_VASSAL_AGREEMENT replay message,
@@ -1162,16 +1137,13 @@ impl Game {
                     self.log.msg_to(turn, to, || format!("Team {} {} team {}", t, kind, master));
                 }
             } else {
-                self.teams[t].master_power = 0;
-                self.teams[t].vassal_power = 0;
-
+                // No vassal revolts in this game (docs/VASSALS.md): a living vassal is freed only
+                // when its master itself becomes a vassal (above, "All our vassals now become
+                // free"). C++ sent TXT_KEY_MISC_SURRENDER_REVOLT / TXT_KEY_MISC_VASSAL_REVOLT here.
                 if self.final_initialized && self.team_is_alive(t) && self.team_is_alive(master) {
-                    // TXT_KEY_MISC_SURRENDER_REVOLT / TXT_KEY_MISC_VASSAL_REVOLT (by the old
-                    // m_bCapitulated) replay message and messages.
-                    let kind = if self.teams[t].capitulated { "revolted against its surrender to" } else { "revolted against its master" };
                     let turn = self.game_turn();
                     let to = self.audience_met_both(t, master);
-                    self.log.msg_to(turn, to, || format!("Team {} {} team {}", t, kind, master));
+                    self.log.msg_to(turn, to, || format!("Team {} is no longer a vassal of team {}", t, master));
                 }
 
                 self.teams[t].capitulated = false;

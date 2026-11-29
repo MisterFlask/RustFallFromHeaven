@@ -367,6 +367,23 @@ impl Game {
         });
     }
 
+    /// Player `p` formed vassal `new` of `cities` of its own cities (docs/VASSALS.md, section 4):
+    /// counted as `vassal` `formed` for `p` (value: the cities) and `vassal` `formed_at` for
+    /// `new` (value: the turn); the vassalage itself is also counted, as `became`, by
+    /// `tel_vassal`.
+    pub(crate) fn tel_vassal_formed(&self, p: PlayerId, new: PlayerId, cities: usize) {
+        if !self.telemetry.on() {
+            return;
+        }
+        let turn = self.game_turn();
+        self.telemetry.with(|t| {
+            t.count(p, "vassal", "formed", cities as i64);
+            // On the new player: it was formed of its parent's cities, on this turn (the value).
+            t.count(new, "vassal", "formed_at", turn as i64);
+            t.event(|| ev(turn, "vassal_formed", p).i("new", new.0 as i64).i("cities", cities as i64).end());
+        });
+    }
+
     /// A waypoint (`army/waypoint.rs`): `sent` (a unit set out), `arrived`, `ended` (by its
     /// owner's order, no way there, its army gone); counted as `waypoint` by kind.
     pub(crate) fn tel_waypoint(&self, p: PlayerId, kind: &'static str) {

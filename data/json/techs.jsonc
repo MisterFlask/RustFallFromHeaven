@@ -234,6 +234,7 @@
     "advanced_start_cost": 100,
     "asset": 24,
     "goody_tech": true,
+    "vassal_trading": true,
     "flavors": {"FLAVOR_GOLD": 20, "FLAVOR_GROWTH": 40, "FLAVOR_PRODUCTION": 30, "FLAVOR_RELIGION": 10},
     "or_pre_reqs": ["TECH_EDUCATION"],
     "button": ",Art/Interface/Buttons/TechTree/Code of Laws.dds,Art/Interface/Buttons/TechTree_Atlas.dds,2,2"
@@ -488,7 +489,6 @@
     "asset": 40,
     "goody_tech": true,
     "permanent_alliance_trading": true,
-    "vassal_trading": true,
     "flavors": {"FLAVOR_CULTURE": 20, "FLAVOR_GROWTH": 20, "FLAVOR_MILITARY": 40, "FLAVOR_PRODUCTION": 40},
     "or_pre_reqs": ["TECH_CODE_OF_LAWS"],
     "and_pre_reqs": ["TECH_TRADE"],

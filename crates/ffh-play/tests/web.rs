@@ -62,6 +62,7 @@ fn every_client_file_is_embedded_as_it_is_on_disk() {
             Some("html") => "text/html",
             Some("js") => "text/javascript",
             Some("css") => "text/css",
+            Some("txt") => "text/plain",
             other => panic!("unexpected client file type {other:?} ({path})"),
         };
         assert!(ctype.starts_with(want), "{path}: {ctype}");

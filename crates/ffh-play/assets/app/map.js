@@ -1813,8 +1813,8 @@ export class MapView {
     const c = this.mini;
     const g = c.getContext("2d");
     g.setTransform(1, 0, 0, 1, 0, 0);
-    // The uncharted world: a dark chart with a faint hatch, so an early-game minimap reads as a
-    // map still to be explored rather than as a black box.
+    // The uncharted world: the cloud sea, as on the HD-2D map, so an early-game minimap reads as a
+    // world still to be explored rather than as a black box.
     g.fillStyle = uncharted(g);
     g.fillRect(0, 0, c.width, c.height);
     const map = this.map;
@@ -2033,19 +2033,46 @@ function drawMiniRitual(g, cx, cy, r, dpr) {
   g.restore();
 }
 
-/** The minimap's background (the unrevealed world): void with a faint diagonal hatch. */
+/** The minimap's background (the unrevealed world): the HD-2D map's cloud sea (r3d/map3d.js
+ *  CLOUD), its blue-grey body softly mottled toward its puffs and hollows -- a tile of value noise
+ *  on a lattice that wraps, so the pattern repeats without a seam. */
 let unchartedPattern = null;
 function uncharted(g) {
   if (unchartedPattern) return unchartedPattern;
+  // (Broad and low in contrast: at 8 px a cell the tile's repeat read as a pattern of dots.)
+  const N = 160, L = 5;
   const t = document.createElement("canvas");
-  t.width = 6;
-  t.height = 6;
+  t.width = N;
+  t.height = N;
   const tg = t.getContext("2d");
-  tg.fillStyle = "#0e1424";
-  tg.fillRect(0, 0, 6, 6);
-  tg.fillStyle = "#1a2440";
-  for (let i = 0; i < 6; i++) tg.fillRect(i, 5 - i, 1, 1);
-  unchartedPattern = g.createPattern(t, "repeat") ?? "#0e1424";
+  const img = tg.createImageData(N, N);
+  const hash = (x, y, P = L) => {
+    let h = (((x % P) + P) % P) * 374761393 + (((y % P) + P) % P) * 668265263 + P * 97;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const sm = (f) => f * f * (3 - 2 * f);
+  const noise = (u, v, P = L) => {
+    const x = Math.floor(u), y = Math.floor(v), fx = sm(u - x), fy = sm(v - y);
+    const a = hash(x, y, P) + (hash(x + 1, y, P) - hash(x, y, P)) * fx;
+    const b = hash(x, y + 1, P) + (hash(x + 1, y + 1, P) - hash(x, y + 1, P)) * fx;
+    return a + (b - a) * fy;
+  };
+  const lo = [0x4c, 0x63, 0x73], mid = [0x5f, 0x78, 0x88], hi = [0x7c, 0x93, 0xa1];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const u = (x / N) * L, v = (y / N) * L;
+      // (The finer octave on a lattice of its own period: the tile still wraps.)
+      const n = noise(u, v) * 0.65 + noise(u * 2, v * 2, L * 2) * 0.35;
+      const k = Math.max(-1, Math.min(1, (n - 0.5) * 1.9));
+      const to = k > 0 ? hi : lo;
+      const o = (y * N + x) * 4;
+      for (let c = 0; c < 3; c++) img.data[o + c] = Math.round(mid[c] + (to[c] - mid[c]) * Math.abs(k));
+      img.data[o + 3] = 255;
+    }
+  }
+  tg.putImageData(img, 0, 0);
+  unchartedPattern = g.createPattern(t, "repeat") ?? "#5f7888";
   return unchartedPattern;
 }
 

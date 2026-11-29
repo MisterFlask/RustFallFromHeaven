@@ -566,7 +566,7 @@ persist_struct!(Team {
     nuke_interception, extra_water_see_from_count, map_trading_count,
     gold_trading_count, open_borders_trading_count, defensive_pact_trading_count,
     permanent_alliance_trading_count, vassal_trading_count, bridge_building_count,
-    irrigation_count, ignore_irrigation_count, water_work_count, vassal_power, master_power,
+    irrigation_count, ignore_irrigation_count, water_work_count,
     enemy_war_weariness_modifier, river_trade_count, map_centering,
     capitulated, barbarian_ally, no_civic_anger, stolen_visibility_timer, war_weariness,
     tech_share_count, commerce_flexible_count, extra_moves, force_team_vote_eligibility_count,

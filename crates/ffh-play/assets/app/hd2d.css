@@ -1,84 +1,99 @@
 /* The HD-2D map's interface (docs/HD2D.md §9): the isometric interface (iso.css, isoui.js) dressed
-   as the menus of the HD-2D role-playing games the mode takes its look from (the owner's reference,
-   2026-11-02). In place of the pixel serif and the gilt frames: a thin humanist sans, light on dark;
-   panels of dark glass the map shows through, edged with a hairline; headings on darker strips in a
-   dimmer, smaller hand; lists lit by a pale band that fades to the right; the menus' entries as
-   banners with a pointed end, the one pointed at slid out of the column with a diamond at its tip.
+   as a storybook strategy game's (the owner's reference, 2026-11-28): panels of carved dark wood in
+   gilt frames with rounded corners, lit from the upper left, a stud and leaves at the large panels'
+   corners; warm cream lettering in a book serif (Vollkorn, embedded: fonts/, its licence
+   fonts/OFL.txt); rounded gold-rimmed tiles for the buttons and icons; darker inset plates inside
+   the panels; lists lit by a warm gold band that fades to the right. The frames are vector
+   (inline SVG border-images), so they stay crisp at the panels' 80% and on a 2x screen.
    On a desktop the panels are drawn at 80%, so the map, not the panels, holds the screen.
 
    Everything here is under html.iso.hd2d (main.js syncSkin sets .hd2d over the HD-2D map; isoui.js
    .iso). The battle screens keep the isometric skin's pixel look (iso.css #battle). */
 
-/* The lettering: one family whose regular weight is a light face and whose bold is the regular one,
-   so the skin's two weights (400 and 700 throughout iso.css) read as light and book. Candara on
-   Windows, Gill Sans or Optima on a Mac, else the system's sans. */
-@font-face {
-  font-family: "HD2D Sans";
-  font-weight: 400;
-  src: local("Candara Light"), local("Candara-Light"), local("Gill Sans Light"), local("GillSans-Light"),
-    local("Optima Regular"), local("Optima-Regular"), local("Segoe UI Light"), local("SegoeUI-Light"),
-    local("Noto Sans Light"), local("NotoSans-Light");
-}
-@font-face {
-  font-family: "HD2D Sans";
-  font-weight: 700;
-  src: local("Candara"), local("Candara-Regular"), local("Gill Sans"), local("GillSans"), local("Optima Bold"),
-    local("Optima-Bold"), local("Segoe UI"), local("SegoeUI"), local("Noto Sans"), local("NotoSans-Regular");
-}
+/* The lettering: Vollkorn (SIL OFL 1.1), regular, italic, semibold (the skin's ordinary bold) and
+   bold (titles). */
+@font-face { font-family: "Vollkorn"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/vollkorn-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Vollkorn"; font-style: italic; font-weight: 400; font-display: swap; src: url("fonts/vollkorn-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Vollkorn"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/vollkorn-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Vollkorn"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/vollkorn-latin-700-normal.woff2") format("woff2"); }
 
 html.iso.hd2d {
-  --iso-font: "HD2D Sans", Candara, "Gill Sans", "Gill Sans MT", Optima, "Segoe UI", sans-serif;
-  --hd-ink: #efebe2;
-  --hd-dim: #a9a499;
-  --hd-off: #6f6b64;
-  --hd-line: rgba(236, 230, 214, 0.42);
-  --hd-faint: rgba(236, 230, 214, 0.16);
-  --hd-strip: rgba(0, 0, 0, 0.46);
-  /* a banner (a button, a menu entry) and the band that lights the one pointed at */
-  --hd-fill: linear-gradient(90deg, rgba(22, 21, 24, 0.94), rgba(32, 31, 35, 0.9));
-  --hd-band: linear-gradient(90deg, rgba(240, 236, 224, 0.34), rgba(240, 236, 224, 0.13) 55%, rgba(240, 236, 224, 0.04));
-  --iso-navy-top: rgba(20, 19, 22, 0.8);
-  --iso-navy-bot: rgba(9, 9, 11, 0.84);
-  --iso-deep: rgba(6, 6, 8, 0.86);
-  --iso-tile-top: rgba(34, 33, 37, 0.92);
-  --iso-tile-bot: rgba(20, 19, 23, 0.92);
-  --iso-tile-lit: #5d574a;
+  --iso-font: "Vollkorn", "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", Georgia, serif;
+  /* gold, light to dark, and the near-black brown that outlines it */
+  --hd-gold-lt: #fbe6a6;
+  --hd-gold-mid: #e6bf68;
+  --hd-gold: #c9973a;
+  --hd-gold-dk: #8a5f1e;
+  --hd-outline: #170d05;
+  --hd-ink: #f3e6c8;
+  --hd-dim: #bfae8c;
+  --hd-off: #7d6f58;
+  /* gold rules: a line, and a fainter one */
+  --hd-line: rgba(230, 191, 104, 0.55);
+  --hd-faint: rgba(230, 191, 104, 0.22);
+  /* an inset plate's fill */
+  --hd-strip: rgba(15, 8, 3, 0.55);
+  /* a tile (a button) in its states, and the band that lights a row pointed at */
+  --hd-fill: linear-gradient(180deg, #4b331e, #2a1a0e);
+  --hd-fill-hover: linear-gradient(180deg, #644529, #3a2513);
+  --hd-fill-down: linear-gradient(180deg, #1f1309, #382413);
+  --hd-fill-off: linear-gradient(180deg, #3a332b, #28221b);
+  --hd-fill-gold: linear-gradient(180deg, #7a5524, #45300f);
+  --hd-band: linear-gradient(90deg, rgba(240, 200, 120, 0.22), rgba(240, 200, 120, 0.09) 55%, rgba(240, 200, 120, 0.01));
+  --hd-glow: 0 0 8px rgba(255, 200, 110, 0.42);
+  /* the wood */
+  --iso-navy-top: rgba(61, 41, 23, 0.96);
+  --iso-navy-bot: rgba(35, 22, 12, 0.96);
+  --iso-deep: rgba(18, 10, 4, 0.9);
+  --iso-tile-top: #4b331e;
+  --iso-tile-bot: #2a1a0e;
+  --iso-tile-lit: #7a5524;
   --iso-ink: var(--hd-ink);
   --iso-dim: var(--hd-dim);
-  --iso-gold: #dccb9e;
-  --iso-gold-lt: #f3e7c4;
-  /* style.css's neutrals, which the screens draw their own boxes with: charcoal, not navy */
-  --c-void: #0c0b0d; --c-soot: #18171b; --c-coal: #2c2a2f; --c-iron: #45423d; --c-slate: #625e57; --c-ash: #8b867c;
+  --iso-gold: var(--hd-gold-mid);
+  --iso-gold-lt: var(--hd-gold-lt);
+  --iso-good: #a6d47a;
+  --iso-bad: #f08a5c;
+  --iso-warn: #f2c14e;
+  /* style.css's neutrals, which the screens draw their own boxes with: browns, not navy */
+  --c-void: #120a04; --c-soot: #22160c; --c-coal: #36251a; --c-iron: #5a4430; --c-slate: #7a6448; --c-ash: #9c8a6c;
+  --kw-ground: #2a1a0e;
 }
-/* The frames become hairlines (the boxes keep their rules from iso.css, with these widths): set on
-   the page's parts rather than the root, so the battle screens keep the gilt. */
+/* The frames, gilt (iso.css draws every box with these): set on the page's parts rather than the
+   root, so the battle screens keep their pixel frames. Each is a vector border-image (slice /
+   image width / outset) whose corner slice holds the rounded corner, and `-w` its band, the box's
+   border width; the boxes' border-radius matches the art, so the background and the shadow follow
+   the curve. panel: R 12, a hairline 9 px in, a stud and two leaves at each corner; tip: R 8, for
+   tooltips; tile and its states: R 7; primary: R 10; bar: R 4; inset: a plate's edge. */
 html.iso.hd2d body > :not(#battle) {
-  --iso-grain: none;
-  --iso-panel: linear-gradient(180deg, rgba(236, 230, 214, 0.26), rgba(236, 230, 214, 0.1)) 1;
-  --iso-panel-w: 1px;
-  --iso-inset: linear-gradient(180deg, rgba(0, 0, 0, 0.6), rgba(236, 230, 214, 0.12)) 1;
-  --iso-inset-w: 1px;
-  --iso-tile: linear-gradient(180deg, rgba(236, 230, 214, 0.16), rgba(236, 230, 214, 0.07)) 1;
-  --iso-tile-w: 1px;
-  --iso-tile-hover: linear-gradient(180deg, rgba(236, 230, 214, 0.55), rgba(236, 230, 214, 0.3)) 1;
-  --iso-tile-down: linear-gradient(180deg, rgba(236, 230, 214, 0.3), rgba(236, 230, 214, 0.2)) 1;
-  --iso-tile-off: linear-gradient(180deg, rgba(236, 230, 214, 0.08), rgba(236, 230, 214, 0.04)) 1;
-  --iso-tile-danger: linear-gradient(180deg, rgba(255, 141, 110, 0.6), rgba(255, 141, 110, 0.3)) 1;
-  --iso-primary: linear-gradient(180deg, rgba(232, 214, 162, 0.75), rgba(232, 214, 162, 0.4)) 1;
-  --iso-primary-w: 1px;
-  --iso-bar: linear-gradient(180deg, rgba(0, 0, 0, 0.7), rgba(236, 230, 214, 0.2)) 1;
-  --iso-bar-w: 1px;
+  --iso-panel: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbe6a6'/><stop offset='0.32' stop-color='%23e6bf68'/><stop offset='0.62' stop-color='%23c9973a'/><stop offset='1' stop-color='%238a5f1e'/></linearGradient></defs><rect x='0.5' y='0.5' width='47' height='47' rx='11.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='3' y='3' width='42' height='42' rx='9' fill='none' stroke='url(%23g)' stroke-width='4'/><rect x='1.3' y='1.3' width='45.4' height='45.4' rx='10.7' fill='none' stroke='%23fff4cf' stroke-width='0.6' stroke-opacity='0.55'/><rect x='5.5' y='5.5' width='37' height='37' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/><rect x='9.45' y='9.45' width='29.1' height='29.1' rx='2.55' fill='none' stroke='%23e6bf68' stroke-width='0.9' stroke-opacity='0.6'/><g id='o'><path d='M12.5 9.4 Q16.5 6.6 21.5 9.4 Q16.5 12 12.5 9.4Z M9.4 12.5 Q6.6 16.5 9.4 21.5 Q12 16.5 9.4 12.5Z' fill='%23e6bf68' stroke='%23170d05' stroke-width='0.5'/><path d='M10 5 L15 10 L10 15 L5 10Z' fill='url(%23g)' stroke='%23170d05' stroke-width='0.8'/><circle cx='10' cy='10' r='1.3' fill='%23fff4cf'/></g><use href='%23o' transform='translate(48 0) scale(-1 1)'/><use href='%23o' transform='translate(0 48) scale(1 -1)'/><use href='%23o' transform='translate(48 48) scale(-1 -1)'/></svg>") 22 / 22px / 0 stretch;
+  --iso-panel-w: 6px;
+  --iso-tip: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbe6a6'/><stop offset='0.32' stop-color='%23e6bf68'/><stop offset='0.62' stop-color='%23c9973a'/><stop offset='1' stop-color='%238a5f1e'/></linearGradient></defs><rect x='0.5' y='0.5' width='23' height='23' rx='7.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='21' height='21' rx='6.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='19' height='19' rx='5.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/><rect x='5.3' y='5.3' width='13.4' height='13.4' rx='2.7' fill='none' stroke='%23e6bf68' stroke-width='0.6' stroke-opacity='0.35'/></svg>") 10 / 10px / 0 stretch;
+  --iso-tip-w: 3px;
+  --iso-tile: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23efcf82'/><stop offset='0.4' stop-color='%23c9973a'/><stop offset='1' stop-color='%236e4a16'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='15' height='15' rx='4.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/></svg>") 8 / 8px / 0 stretch;
+  --iso-tile-w: 3px;
+  --iso-tile-hover: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fff6d6'/><stop offset='0.35' stop-color='%23fbe6a6'/><stop offset='0.7' stop-color='%23e6bf68'/><stop offset='1' stop-color='%23b0802c'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='15' height='15' rx='4.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/></svg>") 8 / 8px / 0 stretch;
+  --iso-tile-down: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%237a5418'/><stop offset='0.5' stop-color='%23a87a2e'/><stop offset='1' stop-color='%23d6a74c'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='15' height='15' rx='4.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/></svg>") 8 / 8px / 0 stretch;
+  --iso-tile-off: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%238f826a'/><stop offset='0.5' stop-color='%236d604c'/><stop offset='1' stop-color='%23463c2e'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='15' height='15' rx='4.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/></svg>") 8 / 8px / 0 stretch;
+  --iso-tile-danger: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ffc6a2'/><stop offset='0.4' stop-color='%23f08a5c'/><stop offset='1' stop-color='%239a3a1c'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='15' height='15' rx='4.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/></svg>") 8 / 8px / 0 stretch;
+  --iso-primary: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fff6d6'/><stop offset='0.3' stop-color='%23fbe6a6'/><stop offset='0.6' stop-color='%23e6bf68'/><stop offset='1' stop-color='%23a8762a'/></linearGradient></defs><rect x='0.5' y='0.5' width='29' height='29' rx='9.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='2' y='2' width='26' height='26' rx='8' fill='none' stroke='url(%23g)' stroke-width='2'/><rect x='1.3' y='1.3' width='27.4' height='27.4' rx='8.7' fill='none' stroke='%23fff4cf' stroke-width='0.6' stroke-opacity='0.55'/><rect x='3.5' y='3.5' width='23' height='23' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/><rect x='6.85' y='6.85' width='16.3' height='16.3' rx='3.15' fill='none' stroke='%23fbe6a6' stroke-width='0.7' stroke-opacity='0.55'/></svg>") 12 / 12px / 0 stretch;
+  --iso-primary-w: 4px;
+  --iso-bar: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23e6bf68'/><stop offset='1' stop-color='%238a5f1e'/></linearGradient></defs><rect x='0.4' y='0.4' width='13.2' height='13.2' rx='3.6' fill='none' stroke='%23170d05' stroke-width='0.8'/><rect x='1.4' y='1.4' width='11.2' height='11.2' rx='2.6' fill='none' stroke='url(%23g)' stroke-width='1.2'/></svg>") 5 / 5px / 0 stretch;
+  --iso-bar-w: 2px;
+  --iso-inset: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23e6bf68' stroke-width='1' stroke-opacity='0.28'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='%230a0502' stroke-width='1' stroke-opacity='0.8'/></svg>") 8 / 8px / 0 stretch;
+  --iso-inset-w: 2px;
+  --iso-grain: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='160'><filter id='w' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.008 0.09' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.98  0 0 0 0 0.78  0 0 0 0 0.5  0.4 0 0 0 -0.22'/></filter><filter id='d' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.004 0.06' numOctaves='3' seed='23' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.05  0 0 0 0 0.02  0 0 0 0 0  -0.75 0 0 0 0.34'/></filter><rect width='320' height='160' filter='url(%23w)'/><rect width='320' height='160' filter='url(%23d)'/></svg>");
+  --iso-grain-size: 320px 160px;
 }
 
-html.iso.hd2d body { -webkit-font-smoothing: auto; font-smooth: auto; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
-/* Lining figures: Candara's default old-style ones make a 0 read as an o. On every element, as
-   iso.css's `font` shorthands reset it. */
+html.iso.hd2d body { -webkit-font-smoothing: auto; font-smooth: auto; text-shadow: 0 1px 1px rgba(10, 5, 2, 0.85); }
+/* Lining figures, on every element (iso.css's `font` shorthands reset it). */
 html.iso.hd2d body, html.iso.hd2d body * { font-variant-numeric: lining-nums; }
-html.iso.hd2d ::selection { background: #6d6656; color: #fff; }
-html.iso.hd2d * { scrollbar-color: rgba(236, 230, 214, 0.38) transparent; scrollbar-width: thin; }
-html.iso.hd2d ::-webkit-scrollbar-track { background: transparent; }
-html.iso.hd2d ::-webkit-scrollbar-thumb { background: rgba(236, 230, 214, 0.32); border: 0; }
-html.iso.hd2d ::-webkit-scrollbar-thumb:hover { background: rgba(236, 230, 214, 0.55); }
+html.iso.hd2d ::selection { background: #7a5524; color: #fff; }
+html.iso.hd2d * { scrollbar-color: #8a5f1e rgba(15, 8, 3, 0.35); scrollbar-width: thin; }
+html.iso.hd2d ::-webkit-scrollbar-track { background: rgba(15, 8, 3, 0.35); }
+html.iso.hd2d ::-webkit-scrollbar-thumb { background: #8a5f1e; border: 0; border-radius: 4px; }
+html.iso.hd2d ::-webkit-scrollbar-thumb:hover { background: var(--hd-gold); }
 html.iso.hd2d code, html.iso.hd2d pre, html.iso.hd2d textarea.raw { text-shadow: none; }
 
 /* Under the map's canvas until its first frame (r3d/map3d.js): the dark of the backdrop MapView
@@ -87,15 +102,22 @@ html.iso.hd2d #mapwrap { background: #07080a; }
 
 /* --- type -------------------------------------------------------------------------------- */
 
-html.iso.hd2d h2, html.iso.hd2d h3 { color: #fbf8f0; letter-spacing: 0.01em; }
-/* A section's heading: the reference's category strip, dim lettering on a darker band. */
+/* The ordinary bold is the semibold face; titles take the bold. */
+html.iso.hd2d :is(b, strong, th, .kw, .iso-desc-title) { font-weight: 600; }
+html.iso.hd2d h2 { color: #fff4dc; letter-spacing: 0.01em; font-weight: 700; }
+html.iso.hd2d h3 { color: #fff4dc; letter-spacing: 0.01em; font-weight: 600; }
+html.iso.hd2d :is(.iso-title, .iso-name, .modal-head h2, #iso-corner #end-turn) { font-weight: 700; }
+html.iso.hd2d .iso-name .coords { font-weight: 400; color: var(--hd-dim); }
+/* A section's heading: gold, letter-spaced, over a gold rule that fades out to the right. */
 html.iso.hd2d h4 {
-  color: var(--hd-dim); padding: 1px 10px; margin: 10px 0 6px;
-  background: linear-gradient(90deg, var(--hd-strip), rgba(0, 0, 0, 0.3) 70%, rgba(0, 0, 0, 0));
+  color: var(--hd-gold-mid); letter-spacing: 0.06em; padding: 0 2px 3px; margin: 10px 0 6px;
+  background: linear-gradient(90deg, rgba(230, 191, 104, 0.75), rgba(230, 191, 104, 0.25) 60%, rgba(230, 191, 104, 0)) no-repeat bottom / 100% 1px;
 }
 html.iso.hd2d kbd { color: var(--hd-dim); }
-html.iso.hd2d .badge { border: 1px solid var(--hd-faint); background: rgba(0, 0, 0, 0.45); color: var(--iso-gold); }
-html.iso.hd2d .chip { border: 1px solid var(--hd-faint); background: rgba(0, 0, 0, 0.45); }
+html.iso.hd2d button.link { color: var(--hd-gold-mid); text-decoration: underline; text-decoration-color: rgba(230, 191, 104, 0.6); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+html.iso.hd2d button.link:hover:not([disabled]) { color: var(--hd-gold-lt); text-decoration-color: var(--hd-gold-lt); }
+html.iso.hd2d .badge { border: 1px solid var(--hd-line); border-radius: 6px; background: rgba(15, 8, 3, 0.6); color: var(--hd-gold-mid); }
+html.iso.hd2d .chip { border: 1px solid var(--hd-faint); border-radius: 6px; background: rgba(15, 8, 3, 0.55); }
 
 /* --- panels ------------------------------------------------------------------------------ */
 
@@ -103,215 +125,309 @@ html.iso.hd2d #top > .group,
 html.iso.hd2d #side,
 html.iso.hd2d #bottom,
 html.iso.hd2d #iso-city,
-html.iso.hd2d .tooltip,
 html.iso.hd2d .modal,
-html.iso.hd2d .toast,
 html.iso.hd2d .modal.city-overlay :is(.modal-head, .city-summary, .city-col, .modal-buttons) {
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.32);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.6);
 }
-html.iso.hd2d .modal.city-overlay { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-/* A tooltip lies over the panels' text as often as over the map: nearly opaque, so what is under
-   it does not read through its lines. */
-html.iso.hd2d .tooltip { --iso-navy-top: rgba(20, 19, 22, 0.95); --iso-navy-bot: rgba(9, 9, 11, 0.97); }
-/* A number by its parts (infotips.js `partsList`): a group's head as a hairline-ruled caption. */
-html.iso.hd2d .parts-list .pl-head { border-bottom: 1px solid var(--hd-faint); color: var(--hd-dim); }
+html.iso.hd2d .modal.city-overlay { box-shadow: none; border-radius: 0; }
+/* A dialog is opaque: at the panels' 0.96 the lettering of a panel under it showed through as a
+   ghost. */
+html.iso.hd2d .modal { --iso-navy-top: rgb(61, 41, 23); --iso-navy-bot: rgb(35, 22, 12); }
+/* A tooltip lies over the panels' text as often as over the map: nearly opaque, in a thinner frame
+   (and the toasts with it). */
+html.iso.hd2d .tooltip,
+html.iso.hd2d .toast {
+  --iso-navy-top: rgba(61, 41, 23, 0.98); --iso-navy-bot: rgba(35, 22, 12, 0.98);
+  border-width: var(--iso-tip-w); border-image: var(--iso-tip); border-radius: 8px;
+  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, var(--iso-navy-top), var(--iso-navy-bot));
+  background-clip: padding-box;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+/* A number by its parts (infotips.js `partsList`): a group's head over a gold rule. */
+html.iso.hd2d .parts-list .pl-head { border-bottom: 1px solid var(--hd-faint); color: var(--hd-gold-mid); }
 html.iso.hd2d .parts-list .pl-n { font-variant-numeric: lining-nums tabular-nums; }
-html.iso.hd2d #iso-corner canvas.minimap { background: rgba(6, 6, 8, 0.82); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-html.iso.hd2d .iso-plate, html.iso.hd2d .iso-desc, html.iso.hd2d input, html.iso.hd2d select, html.iso.hd2d textarea, html.iso.hd2d pre.report {
-  background: rgba(0, 0, 0, 0.36); background-clip: padding-box;
+html.iso.hd2d #iso-corner canvas.minimap { border-radius: 12px; background: #120a04; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+/* The plates inside a panel: darker, rounded, a dark inner edge under a faint gold hairline. */
+html.iso.hd2d :is(.iso-plate, .iso-desc, input, select, textarea, pre.report) {
+  border-radius: 7px; background: var(--hd-strip); background-clip: padding-box;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
 }
-html.iso.hd2d select option { background: #18171a; color: var(--hd-ink); }
+html.iso.hd2d :is(input, select, textarea):focus-visible { outline: 1px solid var(--hd-gold-mid); outline-offset: 1px; }
+html.iso.hd2d select option { background: #2a1a0e; color: var(--hd-ink); }
+/* The portrait and the city's picture: in a gilt rim. */
+html.iso.hd2d :is(.iso-portrait, .iso-picture) { border-width: var(--iso-tile-w); border-image: var(--iso-tile-hover); border-radius: 7px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+html.iso.hd2d img.leader-portrait { border-radius: 7px; }
+html.iso.hd2d img.leader-portrait[data-size="small"] { border: 1px solid var(--hd-line); border-radius: 5px; }
 
-/* A divider: a hairline fading out to the right, a small diamond where it starts. */
-html.iso.hd2d .iso-rule { height: 1px; margin: 7px 4px 7px 10px; background: linear-gradient(90deg, var(--hd-line), rgba(236, 230, 214, 0.18) 70%, rgba(236, 230, 214, 0)); }
+/* A divider: a gold rule fading out to the right, a small diamond where it starts. */
+html.iso.hd2d .iso-rule { height: 1px; margin: 7px 4px 7px 12px; background: linear-gradient(90deg, rgba(230, 191, 104, 0.8), rgba(230, 191, 104, 0.3) 70%, rgba(230, 191, 104, 0)); }
 html.iso.hd2d .iso-rule::after { display: none; }
-html.iso.hd2d .iso-rule::before { left: -8px; top: -3px; width: 5px; height: 5px; background: none; border: 1px solid var(--hd-line); box-shadow: none; transform: rotate(45deg); }
+html.iso.hd2d .iso-rule::before { left: -10px; top: -3px; width: 6px; height: 6px; background: var(--hd-gold-mid); border: 0; box-shadow: 0 0 0 1px var(--hd-outline); transform: rotate(45deg); }
 html.iso.hd2d .tip-unique {
-  background: linear-gradient(90deg, var(--hd-line), rgba(236, 230, 214, 0)) no-repeat top / 100% 1px,
-    linear-gradient(90deg, var(--hd-line), rgba(236, 230, 214, 0)) no-repeat bottom / 100% 1px;
+  background: linear-gradient(90deg, var(--hd-line), rgba(230, 191, 104, 0)) no-repeat top / 100% 1px,
+    linear-gradient(90deg, var(--hd-line), rgba(230, 191, 104, 0)) no-repeat bottom / 100% 1px;
 }
-html.iso.hd2d .tip-combat { background: linear-gradient(90deg, var(--hd-line), rgba(236, 230, 214, 0)) no-repeat top / 100% 1px; }
+html.iso.hd2d .tip-combat { background: linear-gradient(90deg, var(--hd-line), rgba(230, 191, 104, 0)) no-repeat top / 100% 1px; }
 
-/* --- dialogs: the title on a dark strip at the left, a hairline under it ------------------ */
+/* --- dialogs: the title over a double gold rule with a diamond, a round gilt close button -- */
 
-html.iso.hd2d #modals .backdrop { background: rgba(4, 4, 6, 0.5); }
-@keyframes hd2d-backdrop-in { from { background-color: rgba(4, 4, 6, 0); } }
+html.iso.hd2d #modals .backdrop { background: rgba(20, 12, 6, 0.55); }
+@keyframes hd2d-backdrop-in { from { background-color: rgba(20, 12, 6, 0); } }
 html.iso.hd2d #modals .backdrop { animation-name: hd2d-backdrop-in; }
 @media (min-width: 761px) and (min-height: 521px) {
-  html.iso.hd2d #modals .backdrop:has(> .modal.build-prompt) { background: rgba(4, 4, 6, 0.16); }
+  html.iso.hd2d #modals .backdrop:has(> .modal.build-prompt) { background: rgba(20, 12, 6, 0.18); }
 }
 html.iso.hd2d .modal-head {
-  justify-content: flex-start; padding: 8px 64px 8px 18px; margin: 0 0 4px;
-  background: linear-gradient(90deg, var(--hd-strip), rgba(0, 0, 0, 0.32)) no-repeat, linear-gradient(90deg, var(--hd-line), rgba(236, 230, 214, 0.06)) no-repeat bottom / 100% 1px;
+  justify-content: center; padding: 8px 64px 16px; margin: 0 0 4px;
+  background:
+    no-repeat center bottom 1px / 12px 12px url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M6 0.8L11.2 6 6 11.2 0.8 6z' fill='%23e6bf68' stroke='%23170d05' stroke-width='1'/><path d='M6 3.2L8.8 6 6 8.8 3.2 6z' fill='%23fbe6a6'/></svg>"),
+    linear-gradient(90deg, rgba(230, 191, 104, 0), rgba(230, 191, 104, 0.85) 18%, rgba(230, 191, 104, 0.85) 82%, rgba(230, 191, 104, 0)) no-repeat center bottom 8px / calc(100% - 24px) 1px,
+    linear-gradient(90deg, rgba(230, 191, 104, 0), rgba(230, 191, 104, 0.45) 18%, rgba(230, 191, 104, 0.45) 82%, rgba(230, 191, 104, 0)) no-repeat center bottom 5px / calc(100% - 24px) 1px;
 }
-html.iso.hd2d .modal-head h2 { text-align: left; font-size: 26px; line-height: 30px; font-weight: 400; letter-spacing: 0.02em; }
-html.iso.hd2d .modal-head .close { right: 12px; top: 10px; color: var(--hd-dim); font: 400 26px/26px var(--iso-font); }
-html.iso.hd2d .modal-head .close:hover { color: #fff; }
-html.iso.hd2d .modal-head .info { right: 46px; top: 13px; border: 1px solid var(--hd-line); border-radius: 50%; color: var(--hd-dim); background: none; font: 700 15px/20px var(--iso-font); }
-html.iso.hd2d .modal-head .info:hover { color: #fff; border-color: #fff; }
-html.iso.hd2d .modal.city-overlay .modal-head { justify-content: center; padding: 4px 44px; }
-html.iso.hd2d .modal.city-overlay .modal-head h2 { text-align: center; }
+html.iso.hd2d .modal-head h2 { text-align: center; font-size: 26px; line-height: 30px; letter-spacing: 0.02em; }
+/* The close cross and the help mark: small round buttons with a gilt rim. */
+html.iso.hd2d .modal-head :is(.close, .info) {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; margin: 0;
+  border: 2px solid transparent; border-image: none; border-radius: 50%;
+  background: var(--hd-fill) padding-box, linear-gradient(135deg, var(--hd-gold-lt), var(--hd-gold) 50%, var(--hd-gold-dk)) border-box;
+  box-shadow: 0 0 0 1px var(--hd-outline), 0 2px 4px rgba(0, 0, 0, 0.5);
+  color: var(--hd-gold-lt); font: 600 20px/1 var(--iso-font);
+}
+html.iso.hd2d .modal-head .close { right: 12px; top: 9px; }
+html.iso.hd2d .modal-head .info { right: 50px; top: 9px; font-size: 17px; }
+html.iso.hd2d .modal-head :is(.close, .info):hover {
+  color: #fff; border-color: transparent;
+  background: var(--hd-fill-hover) padding-box, linear-gradient(135deg, #fff6d6, var(--hd-gold-lt) 50%, var(--hd-gold)) border-box;
+  box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow);
+}
+html.iso.hd2d .modal.city-overlay .modal-head { padding: 4px 48px 14px; }
+html.iso.hd2d .modal.city-overlay .modal-head .close { top: 6px; right: 8px; }
 html.iso.hd2d .modal-buttons { padding: 10px 14px 10px; }
 html.iso.hd2d table.scores th, html.iso.hd2d table.scores td { border-bottom: 1px solid var(--hd-faint); }
-html.iso.hd2d .modal thead th { background: var(--hd-strip); color: var(--hd-dim); font-weight: 400; }
+html.iso.hd2d .modal thead th { background: var(--hd-strip); color: var(--hd-gold-mid); font-weight: 600; }
 /* The new game's civilizations. */
-html.iso.hd2d .civ-list { background: rgba(0, 0, 0, 0.36); border: 1px solid var(--hd-faint); }
-html.iso.hd2d #modals button.civ-item { background: none; }
-html.iso.hd2d #modals button.civ-item:hover:not([disabled]) { background: var(--hd-band); }
-html.iso.hd2d #modals button.civ-item.chosen { background: var(--hd-band); box-shadow: inset 2px 0 0 var(--hd-ink); color: #fff; }
-html.iso.hd2d #modals button.leader-card.chosen { background: var(--hd-band), var(--hd-fill); box-shadow: 0 0 0 1px var(--hd-line); }
-html.iso.hd2d .civ-summary { background: rgba(0, 0, 0, 0.3); border-left: 2px solid var(--hd-line); }
+html.iso.hd2d .civ-list { background: var(--hd-strip); border: 1px solid var(--hd-faint); border-radius: 7px; }
+html.iso.hd2d #modals button.civ-item { background: none; border-radius: 0; }
+html.iso.hd2d #modals button.civ-item:hover:not([disabled]) { background: var(--hd-band); box-shadow: none; }
+html.iso.hd2d #modals button.civ-item.chosen { background: var(--hd-band); box-shadow: inset 3px 0 0 var(--hd-gold-mid); color: #fff; }
+html.iso.hd2d #modals button.leader-card.chosen { border-image: var(--iso-tile-hover); background: var(--hd-band), var(--hd-fill-gold); background-clip: padding-box; }
+html.iso.hd2d .civ-summary { background: var(--hd-strip); border-left: 2px solid var(--hd-line); border-radius: 0 7px 7px 0; }
 html.iso.hd2d .help-topics { border-right: 1px solid var(--hd-faint); }
-html.iso.hd2d .help-group-name { color: var(--hd-dim); }
-html.iso.hd2d .help-topic { border: 0; }
+html.iso.hd2d .help-group-name { color: var(--hd-gold-mid); letter-spacing: 0.04em; }
+html.iso.hd2d .help-topic { border: 0; border-radius: 0; }
 html.iso.hd2d .help-topic:hover { background: var(--hd-band); }
-html.iso.hd2d .help-topic.on { color: #fff; background: var(--hd-band); box-shadow: inset 2px 0 0 var(--hd-ink); }
-html.iso.hd2d .help-article h3 { color: var(--hd-ink); }
-html.iso.hd2d .tree-scroll { background: rgba(6, 6, 8, 0.7); border: 1px solid var(--hd-faint); }
-html.iso.hd2d .mode-hint { background: rgba(0, 0, 0, 0.5); border: 1px solid var(--hd-line); }
-html.iso.hd2d .toast.error { background: linear-gradient(180deg, rgba(110, 30, 22, 0.9), rgba(70, 16, 12, 0.9)); background-clip: padding-box; }
+html.iso.hd2d .help-topic.on { color: #fff; background: var(--hd-band); box-shadow: inset 3px 0 0 var(--hd-gold-mid); }
+html.iso.hd2d .help-article h3 { color: var(--hd-gold-lt); }
+html.iso.hd2d .tree-scroll { background: rgba(18, 10, 4, 0.78); border: 1px solid var(--hd-faint); border-radius: 7px; }
+html.iso.hd2d .mode-hint { background: var(--hd-strip); border: 1px solid var(--hd-line); border-radius: 7px; }
+html.iso.hd2d .toast.error { --iso-navy-top: rgba(122, 38, 20, 0.97); --iso-navy-bot: rgba(78, 20, 10, 0.97); border-image: var(--iso-tile-danger); }
 
-/* --- buttons: dark bands, lit from the left when pointed at -------------------------------- */
+/* --- buttons: rounded tiles with a gilt rim ------------------------------------------------ */
 
-html.iso.hd2d button { background: var(--hd-fill); background-clip: padding-box; color: var(--hd-ink); }
-html.iso.hd2d button:hover:not([disabled]) { background: var(--hd-band), var(--hd-fill); background-clip: padding-box; color: #fff; }
-html.iso.hd2d button:active:not([disabled]) { background: linear-gradient(90deg, rgba(240, 236, 224, 0.18), rgba(240, 236, 224, 0.06)), rgba(12, 12, 14, 0.94); background-clip: padding-box; }
-html.iso.hd2d button[disabled] { background: rgba(18, 18, 20, 0.7); background-clip: padding-box; color: var(--hd-off); }
-html.iso.hd2d button:focus-visible { outline: 1px solid var(--hd-line); outline-offset: 1px; }
-html.iso.hd2d button.primary:not([disabled]) { background: linear-gradient(90deg, rgba(220, 203, 158, 0.16), rgba(220, 203, 158, 0.04)), var(--hd-fill); background-clip: padding-box; }
-html.iso.hd2d button.primary:hover:not([disabled]) { background: var(--hd-band), linear-gradient(90deg, rgba(220, 203, 158, 0.16), rgba(220, 203, 158, 0.04)), var(--hd-fill); background-clip: padding-box; }
-html.iso.hd2d button.link, html.iso.hd2d button.close, html.iso.hd2d button.stat { background: none; }
-html.iso.hd2d button.link { color: var(--iso-gold); }
+html.iso.hd2d button { border-radius: 7px; background: var(--hd-fill); background-clip: padding-box; color: var(--hd-ink); }
+html.iso.hd2d button:hover:not([disabled]) { background: var(--hd-fill-hover); background-clip: padding-box; color: #fff; box-shadow: var(--hd-glow); }
+html.iso.hd2d button:active:not([disabled]) { background: var(--hd-fill-down); background-clip: padding-box; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6); color: var(--hd-dim); }
+html.iso.hd2d button[disabled] { background: var(--hd-fill-off); background-clip: padding-box; color: var(--hd-off); text-shadow: none; }
+html.iso.hd2d button[disabled] :is(.iso-icon, .iso-sprite) { filter: grayscale(0.9) brightness(0.55) sepia(0.25); }
+html.iso.hd2d button:focus-visible { outline: 2px solid rgba(251, 230, 166, 0.75); outline-offset: 2px; }
+html.iso.hd2d button.primary:not([disabled]) { background: var(--hd-fill-gold); background-clip: padding-box; color: #fff8e6; }
+html.iso.hd2d button.primary:hover:not([disabled]) { background: linear-gradient(180deg, #92682e, #523913); background-clip: padding-box; box-shadow: var(--hd-glow); }
+html.iso.hd2d button.danger:not([disabled]) { color: #ffd9c8; }
+html.iso.hd2d button.danger:hover:not([disabled]) { box-shadow: 0 0 8px rgba(240, 120, 80, 0.5); }
+html.iso.hd2d :is(button.link, button.close, button.stat) { background: none; box-shadow: none; }
+html.iso.hd2d button.stat { border-radius: 6px; }
 html.iso.hd2d button.stat:hover:not([disabled]) { background: var(--hd-band); }
-/* What is chosen: the band, a brighter hairline and a mark at the left. */
-html.iso.hd2d button.option.chosen, html.iso.hd2d button.build.current, html.iso.hd2d button.civic.chosen, html.iso.hd2d .trade-item.on,
-html.iso.hd2d .tap-mode button.on, html.iso.hd2d #iso-corner .layers button.active {
-  border-image: var(--iso-tile-hover); background: var(--hd-band), var(--hd-fill); background-clip: padding-box; color: #fff;
-  box-shadow: inset 3px 0 0 var(--hd-ink);
+/* What is chosen: the bright rim and a gold-tinted fill. */
+html.iso.hd2d :is(button.option.chosen, button.build.current, button.civic.chosen, .trade-item.on, .tap-mode button.on, #iso-corner .layers button.active) {
+  border-image: var(--iso-tile-hover); background: var(--hd-fill-gold); background-clip: padding-box; color: #fff8e6;
+  box-shadow: 0 0 6px rgba(255, 200, 110, 0.3);
 }
-html.iso.hd2d #iso-corner .layers button.active { box-shadow: none; }
-html.iso.hd2d button.civic.current { box-shadow: inset 3px 0 0 #a8d48e; }
-html.iso.hd2d button.civic.chosen.current { box-shadow: inset 3px 0 0 #a8d48e; }
+html.iso.hd2d button.civic.current { box-shadow: inset 4px 0 0 var(--iso-good); }
+html.iso.hd2d button.civic.chosen.current { box-shadow: inset 4px 0 0 var(--iso-good), 0 0 6px rgba(255, 200, 110, 0.3); }
 
-/* Lists: a row pointed at or picked is lit by the band. */
-html.iso.hd2d .unit-row:hover, html.iso.hd2d .unit-row.selected, html.iso.hd2d tr.clickable:hover td { background: var(--hd-band); }
-html.iso.hd2d .unit-row.selected { box-shadow: inset 2px 0 0 var(--hd-ink); }
+/* Lists: a row pointed at or picked is lit by the band; the picked one has a gold mark. */
+html.iso.hd2d :is(.unit-row:hover, .unit-row.selected, tr.clickable:hover td) { background: var(--hd-band); }
+html.iso.hd2d .unit-row.selected { box-shadow: inset 3px 0 0 var(--hd-gold-mid); }
 
-/* --- the menus' entries as banners ------------------------------------------------------- */
-/* A banner: a dark band ending in a point at the right, edged with a hairline (::before, the edge,
-   under ::after, the band); pointed at, it slides out of the column, lit, with a diamond past its
-   point. The point is `--tip` long; the diamond needs 16px more room at the right. */
+/* --- the title screen's menu: wooden plaques, the first (Resume, Continue) the primary ------- */
 
-html.iso.hd2d :is(button.title-item, #iso-rail button) {
-  --tip: 16px;
-  position: relative; isolation: isolate; overflow: visible;
-  border: 0; border-image: none; background: none; box-shadow: none;
-  padding-right: calc(var(--tip) + 16px);
-  transition: transform 140ms ease-out;
+/* The logo: the skin's bold in gilt, in place of the pixel capitals (title.js keeps its own text in
+   the heading for a reader; it is only moved out of sight). */
+html.iso.hd2d .title-logo { position: relative; font: 700 68px/1.05 var(--iso-font); letter-spacing: 0.01em; filter: drop-shadow(0 3px 0 rgba(23, 13, 5, 0.9)) drop-shadow(0 0 22px rgba(255, 196, 96, 0.3)); }
+html.iso.hd2d .title-logo > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html.iso.hd2d .title-logo::before {
+  content: "Fall from Heaven"; text-shadow: none;
+  background: linear-gradient(180deg, #fff3c4 0%, var(--hd-gold-lt) 30%, var(--hd-gold-mid) 58%, #a8741f 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
 }
-html.iso.hd2d :is(button.title-item, #iso-rail button)::before,
-html.iso.hd2d button.title-item::after {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-  clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
+/* (On one line beside the picture, as the pixel logo stood; wrapped in a phone's column.) */
+@media (min-width: 761px) { html.iso.hd2d .title-logo { white-space: nowrap; } }
+@media (max-width: 760px) { html.iso.hd2d .title-logo { font-size: 42px; } }
+/* The shade the menu stands on: the wood's dark brown, not the isometric skin's navy. */
+html.iso.hd2d .title-shade {
+  background:
+    linear-gradient(90deg, rgba(22, 13, 6, 0.94) 0%, rgba(22, 13, 6, 0.84) 24%, rgba(22, 13, 6, 0.34) 44%, rgba(22, 13, 6, 0) 58%),
+    radial-gradient(ellipse at 62% 55%, rgba(22, 13, 6, 0) 40%, rgba(22, 13, 6, 0.5) 100%);
 }
-html.iso.hd2d :is(button.title-item, #iso-rail button)::before { inset: 0 16px 0 0; background: linear-gradient(90deg, rgba(236, 230, 214, 0.08), rgba(236, 230, 214, 0.3)); }
-html.iso.hd2d button.title-item::after { inset: 1px 17px 1px 0; background: var(--hd-fill); }
-html.iso.hd2d :is(button.title-item, #iso-rail button):hover:not([disabled]),
-html.iso.hd2d :is(button.title-item, #iso-rail button):focus-visible { transform: translateX(10px); background: none; outline: 0; }
-html.iso.hd2d :is(button.title-item, #iso-rail button):hover:not([disabled])::before,
-html.iso.hd2d :is(button.title-item, #iso-rail button):focus-visible::before { background: linear-gradient(90deg, rgba(240, 236, 224, 0.5), rgba(240, 236, 224, 0.9)); }
-html.iso.hd2d button.title-item:hover:not([disabled])::after,
-html.iso.hd2d button.title-item:focus-visible::after { background: var(--hd-band), rgba(30, 29, 33, 0.94); }
-/* The diamond past the point. */
-html.iso.hd2d :is(button.title-item, #iso-rail button):is(:hover:not([disabled]), :focus-visible) {
-  background: no-repeat right 1px center / 11px 11px
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M5.5 1L10 5.5 5.5 10 1 5.5z' fill='none' stroke='%23efebe2' stroke-width='1.2'/%3E%3C/svg%3E");
+@media (max-width: 760px) { html.iso.hd2d .title-shade { background: rgba(22, 13, 6, 0.8); } }
+html.iso.hd2d .title-menu { gap: 8px; width: min(380px, 100%); }
+html.iso.hd2d button.title-item {
+  min-height: 52px; padding-left: 22px; font-size: 24px; line-height: 28px; border-radius: 10px;
+  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, var(--iso-navy-top), var(--iso-navy-bot)); background-clip: padding-box;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
-html.iso.hd2d button.title-item[disabled] { color: var(--hd-off); }
-html.iso.hd2d button.title-item[disabled]::before { background: rgba(236, 230, 214, 0.06); }
-html.iso.hd2d button.title-item[disabled]::after { background: rgba(18, 18, 20, 0.7); }
-html.iso.hd2d button.title-item:active:not([disabled])::after { background: linear-gradient(90deg, rgba(240, 236, 224, 0.18), rgba(240, 236, 224, 0.06)), rgba(12, 12, 14, 0.94); }
-
-/* The title screen's menu: a column of banners, the first (Resume, Continue) faintly gilt. */
-html.iso.hd2d .title-menu { gap: 6px; width: min(380px, 100%); }
-html.iso.hd2d button.title-item { min-height: 50px; padding-left: 22px; font-size: 24px; line-height: 28px; }
+html.iso.hd2d button.title-item:hover:not([disabled]) {
+  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(92, 62, 34, 0.97), rgba(50, 32, 16, 0.97)); background-clip: padding-box;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), var(--hd-glow);
+}
+html.iso.hd2d button.title-item.primary:not([disabled]) {
+  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(110, 76, 32, 0.97), rgba(58, 38, 14, 0.97)); background-clip: padding-box;
+}
+html.iso.hd2d button.title-item.primary:hover:not([disabled]) {
+  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(140, 98, 42, 0.97), rgba(72, 48, 18, 0.97)); background-clip: padding-box;
+}
+html.iso.hd2d button.title-item[disabled] { background: var(--hd-fill-off); background-clip: padding-box; box-shadow: none; }
 html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 17px; line-height: 20px; }
-html.iso.hd2d button.title-item.primary:not([disabled])::after { background: linear-gradient(90deg, rgba(220, 203, 158, 0.2), rgba(220, 203, 158, 0.05)), var(--hd-fill); }
-html.iso.hd2d button.title-item.primary:not([disabled]):hover::after { background: var(--hd-band), linear-gradient(90deg, rgba(220, 203, 158, 0.2), rgba(220, 203, 158, 0.05)), rgba(30, 29, 33, 0.94); }
-html.iso.hd2d .title-tagline { color: var(--hd-dim); font-size: 19px; line-height: 24px; }
+html.iso.hd2d .title-tagline { color: var(--hd-dim); font-size: 19px; line-height: 24px; font-style: italic; }
 
-/* The advisors' rail: banners out of the left edge, the icon at their wide end. The band is the
-   banner's own background (clipped to its shape; the rail's attention stud keeps ::after). */
-html.iso.hd2d #iso-rail { left: 0; gap: 3px; }
-html.iso.hd2d #iso-rail button { width: 86px; height: 48px; --tip: 14px; padding: 0 30px 0 18px; justify-content: flex-start; }
-html.iso.hd2d #iso-rail button::before { inset: 0 16px 0 0; background: linear-gradient(90deg, rgba(14, 14, 16, 0.92), rgba(34, 33, 37, 0.9) 70%, rgba(236, 230, 214, 0.32)); }
-html.iso.hd2d #iso-rail button:is(:hover:not([disabled]), :focus-visible)::before {
-  background: linear-gradient(90deg, rgba(240, 236, 224, 0.36), rgba(240, 236, 224, 0.16) 60%, rgba(240, 236, 224, 0.75)), rgba(30, 29, 33, 0.94);
+/* --- the advisors' rail: a column of gold-rimmed tiles a few px in from the left edge; the one
+   pointed at opens into its label (iso.css) --------------------------------------------------- */
+
+html.iso.hd2d #iso-rail { left: 6px; gap: 4px; }
+html.iso.hd2d #iso-rail button { width: 48px; height: 48px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45); }
+html.iso.hd2d #iso-rail button:is(:hover:not([disabled]), :focus-visible) {
+  width: auto; min-width: 48px; padding: 0 16px 0 9px; gap: 8px; font-size: 19px; line-height: 22px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45), var(--hd-glow);
 }
-html.iso.hd2d #iso-rail button:is(:hover:not([disabled]), :focus-visible) { width: auto; min-width: 86px; padding: 0 34px 0 18px; }
-html.iso.hd2d #iso-rail button.attention::after { top: 6px; right: 34px; border: 1px solid var(--hd-ink); outline: 0; }
-html.iso.hd2d #bottom { left: calc(var(--iso-gap) + 92px); }
+html.iso.hd2d #iso-rail button.attention::after, html.iso.hd2d #menu button.attention::after {
+  top: 3px; right: 3px; width: 9px; height: 9px; border: 1.5px solid var(--hd-gold-lt); border-radius: 50%; outline: 1px solid var(--hd-outline);
+}
+html.iso.hd2d #bottom { left: calc(var(--iso-gap) + 50px); }
 @media (max-height: 880px) {
-  html.iso.hd2d #iso-rail button { width: 78px; height: 42px; }
-  html.iso.hd2d #bottom { left: calc(var(--iso-gap) + 84px); }
+  html.iso.hd2d #iso-rail button { width: 44px; height: 44px; }
+  html.iso.hd2d #bottom { left: calc(var(--iso-gap) + 46px); }
 }
 
 /* --- the top bar, the report, the card, the corner --------------------------------------- */
 
-html.iso.hd2d #bottom-tabs button.active { box-shadow: inset 0 -1px 0 var(--hd-ink); }
-html.iso.hd2d #empire :is(.stat.research, .stat.doctrine) { border: 0; }
-html.iso.hd2d .iso-bar { height: 14px; background: rgba(0, 0, 0, 0.6); background-clip: padding-box; }
-html.iso.hd2d .iso-bar .fill { background: linear-gradient(180deg, #a9dcff, #4f9ae0); }
+html.iso.hd2d #top { column-gap: 5px; }
+html.iso.hd2d #phase { margin-right: 0; }
+html.iso.hd2d #phase .turn { font-weight: 700; color: #fff4dc; }
+html.iso.hd2d #phase .turn .dim { color: #fff4dc; }
+/* The two prompts of the bar: italic and underlined, research in sky blue, the doctrine warm. */
+html.iso.hd2d #empire .stat.research .warn { color: #86c8ea; font-style: italic; text-decoration: underline; text-decoration-color: rgba(134, 200, 234, 0.55); text-underline-offset: 3px; }
+html.iso.hd2d #empire .stat.doctrine .warn { color: var(--iso-bad); font-style: italic; text-decoration: underline; text-decoration-color: rgba(240, 138, 92, 0.55); text-underline-offset: 3px; }
+html.iso.hd2d #empire :is(.stat.research, .stat.doctrine) { border: 0; border-radius: 6px; }
+html.iso.hd2d #empire :is(.num, .stat) { font-variant-numeric: lining-nums tabular-nums; }
+/* World rituals: gold rules between the chips, not iso.css's navy. */
+html.iso.hd2d #rituals .ritual-row, html.iso.hd2d .ritual-entry { border-left-color: var(--hd-faint); }
+html.iso.hd2d .ritual-entry.mine { border-left-color: var(--hd-gold-mid); }
+html.iso.hd2d #rituals .ritual-row { border-radius: 0; box-shadow: none; }
+html.iso.hd2d #rituals .ritual-row:hover:not([disabled]) { background: var(--hd-band); }
+html.iso.hd2d :is(.uc-td.none, .uc-sep) { color: var(--hd-off); }
+/* The report's tabs: a plaque hanging under the bar, the open tab marked in gold. */
+html.iso.hd2d #bottom-tabs button { border-radius: 5px; box-shadow: none; }
+html.iso.hd2d #bottom-tabs button:hover:not([disabled]) { background: var(--hd-band); box-shadow: none; }
+html.iso.hd2d #bottom-tabs button.active { color: var(--hd-gold-lt); box-shadow: inset 0 -2px 0 var(--hd-gold-mid); }
+/* The system buttons (top right): rounded tiles. */
+html.iso.hd2d #menu { gap: 5px; }
+html.iso.hd2d #menu button { border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45); }
+html.iso.hd2d #menu button:hover:not([disabled]) { box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45), var(--hd-glow); }
+
+html.iso.hd2d .iso-bar { height: 14px; border-radius: 4px; background: #120a04; background-clip: padding-box; }
+html.iso.hd2d .iso-bar .fill { border-radius: 2px; background: linear-gradient(180deg, #a9dcff, #4f9ae0); }
 html.iso.hd2d .iso-bar.food .fill { background: linear-gradient(180deg, #cdeba0, #74b04a); }
 html.iso.hd2d .iso-bar.hp .fill { background: linear-gradient(180deg, #cdeba0, #63b04a); }
 html.iso.hd2d .iso-bar.low .fill, html.iso.hd2d .iso-bar.hp_low .fill { background: linear-gradient(180deg, #ffb7a3, #d65a42); }
 html.iso.hd2d .iso-bar.production .fill { background: linear-gradient(180deg, #ffd9a6, #d98a3a); }
 html.iso.hd2d .iso-bar .next { background: repeating-linear-gradient(90deg, rgba(120, 180, 240, 0.45) 0 2px, transparent 2px 4px); }
 
-html.iso.hd2d button.unit-chip { border: 1px solid var(--hd-faint); background: rgba(10, 10, 12, 0.82); background-clip: padding-box; }
-html.iso.hd2d button.unit-chip:hover:not([disabled]) { border-color: var(--hd-line); background: var(--hd-band), rgba(22, 21, 24, 0.9); background-clip: padding-box; }
-html.iso.hd2d button.unit-chip.selected { border-color: var(--iso-gold); background: linear-gradient(180deg, rgba(220, 203, 158, 0.26), rgba(220, 203, 158, 0.08)), rgba(22, 21, 24, 0.9); background-clip: padding-box; }
-html.iso.hd2d button.unit-chip.lead { border-color: var(--iso-gold-lt); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 0 8px rgba(243, 231, 196, 0.55); }
-html.iso.hd2d img.leader-portrait[data-size="small"] { border: 1px solid var(--hd-faint); }
-
-/* End turn: the corner's widest banner, gilt when the turn can end, glowing when it waits. */
-html.iso.hd2d #iso-corner #end-turn { font-size: 24px; font-weight: 400; letter-spacing: 0.03em; }
-html.iso.hd2d #iso-corner #end-turn:not([disabled]) { background: linear-gradient(90deg, rgba(220, 203, 158, 0.22), rgba(220, 203, 158, 0.06)), var(--hd-fill); background-clip: padding-box; }
-html.iso.hd2d #iso-corner #end-turn:hover:not([disabled]) { background: var(--hd-band), linear-gradient(90deg, rgba(220, 203, 158, 0.22), rgba(220, 203, 158, 0.06)), var(--hd-fill); background-clip: padding-box; }
-html.iso.hd2d #iso-corner #end-turn.end-turn-message:not([disabled]) {
-  background: linear-gradient(90deg, rgba(240, 220, 160, 0.42), rgba(240, 220, 160, 0.12)), var(--hd-fill); background-clip: padding-box; color: #fff;
+/* The card's stack buttons (All, Group, Split, Next, ...): pills with a gilt rim (drawn in CSS: a
+   border-image's corner cannot follow a pill's radius), Next the emphasized one. */
+html.iso.hd2d .iso-card .iso-tools button:not(.link):not(.close) {
+  border: 2px solid transparent; border-image: none; border-radius: 999px; padding: 0 12px; line-height: 24px;
+  background: var(--hd-fill) padding-box, linear-gradient(135deg, var(--hd-gold-mid), var(--hd-gold) 45%, #6e4a16) border-box;
+  box-shadow: 0 0 0 1px var(--hd-outline);
 }
+html.iso.hd2d .iso-card .iso-tools button:not(.link):not(.close):hover:not([disabled]) {
+  background: var(--hd-fill-hover) padding-box, linear-gradient(135deg, #fff6d6, var(--hd-gold-lt) 45%, #b0802c) border-box;
+  box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow);
+}
+html.iso.hd2d .iso-card .iso-tools button:not(.link):not(.close):active:not([disabled]) {
+  background: var(--hd-fill-down) padding-box, linear-gradient(135deg, #7a5418, #a87a2e 50%, #d6a74c) border-box;
+  box-shadow: 0 0 0 1px var(--hd-outline), inset 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+html.iso.hd2d .iso-card .iso-tools button:not(.link):not(.close)[disabled] {
+  background: var(--hd-fill-off) padding-box, linear-gradient(135deg, #8f826a, #6d604c 50%, #463c2e) border-box;
+}
+html.iso.hd2d .iso-card .iso-tools button[title^="Next unit"]:not([disabled]) {
+  background: var(--hd-fill-gold) padding-box, linear-gradient(135deg, #fff6d6, var(--hd-gold-lt) 40%, #b0802c) border-box;
+  font-weight: 700; color: #fff8e6;
+}
+html.iso.hd2d button.action.tile { border-radius: 8px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4); }
+html.iso.hd2d button.action.tile:hover:not([disabled]) { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4), var(--hd-glow); }
+
+/* The plot's units: small rounded tiles. */
+html.iso.hd2d button.unit-chip { border: 2px solid #8a5f1e; border-radius: 7px; background: linear-gradient(180deg, rgba(75, 51, 30, 0.94), rgba(42, 26, 14, 0.94)); background-clip: padding-box; box-shadow: 0 0 0 1px var(--hd-outline); }
+html.iso.hd2d button.unit-chip:hover:not([disabled]) { border-color: var(--hd-gold-lt); background: linear-gradient(180deg, rgba(100, 69, 41, 0.95), rgba(58, 37, 19, 0.95)); background-clip: padding-box; box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow); }
+html.iso.hd2d button.unit-chip.selected { border-color: var(--hd-gold-mid); background: var(--hd-fill-gold); background-clip: padding-box; }
+html.iso.hd2d button.unit-chip.lead { border-color: var(--hd-gold-lt); box-shadow: 0 0 0 1px var(--hd-outline), 0 0 8px rgba(251, 230, 166, 0.6); }
+html.iso.hd2d .iso-seal { box-shadow: 0 0 0 1px var(--hd-outline); }
+html.iso.hd2d .iso-seal:not(.bad) { background: radial-gradient(circle at 35% 30%, #3f6fae, #173563); }
+html.iso.hd2d .strip-num { background: rgba(35, 22, 12, 0.95); border-radius: 3px; }
+
+/* End turn: the corner's plaque in the primary frame; brighter when the turn waits on a word. */
+html.iso.hd2d #iso-corner #end-turn { font-size: 26px; letter-spacing: 0.02em; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
+html.iso.hd2d #iso-corner #end-turn:not([disabled]) {
+  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(92, 64, 30, 0.97), rgba(46, 30, 12, 0.97)); background-clip: padding-box;
+}
+html.iso.hd2d #iso-corner #end-turn:hover:not([disabled]) {
+  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(120, 84, 38, 0.97), rgba(60, 40, 16, 0.97)); background-clip: padding-box;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), var(--hd-glow);
+}
+html.iso.hd2d #iso-corner #end-turn.end-turn-message:not([disabled]) {
+  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(160, 112, 44, 0.97), rgba(88, 58, 20, 0.97)); background-clip: padding-box; color: #fff;
+}
+html.iso.hd2d #iso-corner #end-turn[disabled] { border-image: var(--iso-tile-off); border-width: var(--iso-tile-w); }
+html.iso.hd2d #end-turn .end-turn-why { font: italic 400 16px/18px var(--iso-font); color: var(--iso-bad); letter-spacing: 0; }
+/* The map's layers and zoom: rounded tiles; the shown layer chosen. */
+/* Seven tiles across the corner's 312 px (48 px ones ran past the screen's edge). */
+html.iso.hd2d #iso-corner :is(.layers, .zoom) { gap: 4px; }
+html.iso.hd2d #iso-corner :is(.layers, .zoom) button { width: 40px; height: 40px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45); }
+html.iso.hd2d #iso-corner :is(.layers, .zoom) button .iso-icon { width: 28px; height: 28px; }
 
 /* --- the screens' own boxes --------------------------------------------------------------- */
 
 /* The techs keep their measured boxes, lettered small. */
-html.iso.hd2d button.tech { border: 1px solid var(--hd-faint); background: rgba(24, 23, 27, 0.95); font: 400 12px/12px var(--iso-font); text-shadow: none; }
+html.iso.hd2d button.tech { border: 1px solid var(--hd-faint); border-radius: 5px; background: rgba(42, 26, 14, 0.96); font: 400 12px/12px var(--iso-font); text-shadow: none; box-shadow: none; }
 html.iso.hd2d button.tech .tech-sub, html.iso.hd2d button.tech .tech-pct { font-size: 12px; line-height: 14px; }
-html.iso.hd2d button.tech.has { background: rgba(38, 52, 32, 0.95); border-color: #8fbf78; }
-html.iso.hd2d button.tech.researching { background: rgba(78, 70, 50, 0.95); border-color: var(--iso-gold-lt); }
-html.iso.hd2d button.tech.can { border-color: var(--iso-gold); }
-html.iso.hd2d button.tech.can-now:not(.researching) { background: rgba(92, 72, 24, 0.95); border: 2px solid var(--iso-gold-lt); }
+html.iso.hd2d button.tech .tech-name { font-weight: 600; }
+html.iso.hd2d button.tech.has { background: rgba(48, 58, 26, 0.96); border-color: #93b866; }
+html.iso.hd2d button.tech.researching { background: rgba(112, 80, 30, 0.96); border-color: var(--hd-gold-lt); }
+html.iso.hd2d button.tech.can { border-color: var(--hd-gold); }
+html.iso.hd2d button.tech.can-now:not(.researching) { background: rgba(92, 64, 22, 0.96); border: 2px solid var(--hd-gold-mid); }
 html.iso.hd2d button.tech.can-now.queued { border-style: dashed; }
-html.iso.hd2d button.tech.can-now:not(.researching) .tech-name { color: var(--iso-gold-lt); }
-html.iso.hd2d button.tech.queued { border: 1px dashed var(--iso-gold-lt); }
-html.iso.hd2d .tap-mode.tree-modes button.on { background: var(--hd-band), var(--hd-fill); box-shadow: inset 2px 0 0 var(--hd-ink); color: #fff; }
-html.iso.hd2d button.tech.later { background: rgba(18, 17, 20, 0.95); }
-html.iso.hd2d .tree-lines path { stroke: rgba(236, 230, 214, 0.7); }
-html.iso.hd2d .tree-lines path.have { stroke: rgba(143, 191, 120, 0.9); }
-html.iso.hd2d .tree.focus .tree-lines path.lit { stroke: var(--iso-gold-lt); }
-html.iso.hd2d .tree.focus .tree-lines path.lit.next { stroke: #9fc6e4; }
-html.iso.hd2d .tree-lane { border-top-color: rgba(236, 230, 214, 0.07); }
-html.iso.hd2d .tree-lane.odd { background: rgba(236, 230, 214, 0.035); }
-html.iso.hd2d .tree-lane.doctrine { background: rgba(220, 203, 158, 0.08); border-top-color: rgba(220, 203, 158, 0.35); }
-html.iso.hd2d .tree-lane-name { font: 400 12px/16px var(--iso-font); color: var(--hd-dim); background: rgba(6, 6, 8, 0.75); }
-html.iso.hd2d .tree-lane.doctrine .tree-lane-name { color: var(--iso-gold); box-shadow: inset 2px 0 0 var(--iso-gold); }
-html.iso.hd2d button.tech:hover:not([disabled]) { background: var(--hd-band), rgba(24, 23, 27, 0.95); }
-html.iso.hd2d .cplot { border: 1px solid var(--hd-faint); background: rgba(20, 20, 23, 0.9); }
-html.iso.hd2d .cplot.worked { background: rgba(38, 56, 30, 0.92); border-color: #8fbf78; }
-html.iso.hd2d .cplot.centre { background: rgba(70, 56, 34, 0.92); border-color: var(--iso-gold); }
-html.iso.hd2d .unlock { background: rgba(0, 0, 0, 0.36); }
+html.iso.hd2d button.tech.can-now:not(.researching) .tech-name { color: var(--hd-gold-lt); }
+html.iso.hd2d button.tech.queued { border: 1px dashed var(--hd-gold-lt); }
+html.iso.hd2d button.tech.later { background: rgba(28, 18, 10, 0.96); }
+html.iso.hd2d button.tech:hover:not([disabled]) { background: var(--hd-band), rgba(58, 38, 20, 0.96); box-shadow: var(--hd-glow); }
+html.iso.hd2d .tap-mode.tree-modes button.on { border-image: var(--iso-tile-hover); background: var(--hd-fill-gold); background-clip: padding-box; color: #fff; }
+html.iso.hd2d .tree-lines path { stroke: rgba(230, 210, 170, 0.7); }
+html.iso.hd2d .tree-lines path.have { stroke: rgba(166, 212, 122, 0.9); }
+html.iso.hd2d .tree.focus .tree-lines path.lit { stroke: var(--hd-gold-lt); }
+html.iso.hd2d .tree.focus .tree-lines path.lit.next { stroke: #86c8ea; }
+html.iso.hd2d .tree-lane { border-top-color: rgba(230, 191, 104, 0.1); }
+html.iso.hd2d .tree-lane.odd { background: rgba(230, 191, 104, 0.04); }
+html.iso.hd2d .tree-lane.doctrine { background: rgba(230, 191, 104, 0.09); border-top-color: rgba(230, 191, 104, 0.4); }
+html.iso.hd2d .tree-lane-name { font: 400 12px/16px var(--iso-font); color: var(--hd-dim); background: rgba(24, 14, 6, 0.85); }
+html.iso.hd2d .tree-lane.doctrine .tree-lane-name { color: var(--hd-gold-mid); box-shadow: inset 2px 0 0 var(--hd-gold-mid); }
+html.iso.hd2d .cplot { border: 1px solid var(--hd-faint); border-radius: 5px; background: rgba(36, 22, 12, 0.92); box-shadow: none; }
+html.iso.hd2d .cplot.worked { background: rgba(48, 62, 26, 0.94); border-color: #93b866; }
+html.iso.hd2d .cplot.centre { background: rgba(92, 64, 26, 0.94); border-color: var(--hd-gold-mid); }
+html.iso.hd2d .unlock { background: var(--hd-strip); border-radius: 5px; }
+/* The city screen's tokens keep their own shapes. */
+html.iso.hd2d :is(button.cperson, button.slot) { box-shadow: none; }
 
 /* --- sizes --------------------------------------------------------------------------------- */
 
@@ -322,28 +438,48 @@ html.iso.hd2d .unlock { background: rgba(0, 0, 0, 0.36); }
   html.iso.hd2d #iso-city,
   html.iso.hd2d #iso-corner,
   html.iso.hd2d #iso-rail { zoom: 0.8; }
+  /* A tooltip stands beside those panels: its lettering near theirs (20px at 0.8), not a quarter
+     larger. */
+  html.iso.hd2d .tooltip, html.iso.hd2d .tooltip :is(.tip-effects, .tip-strategy, .tip-hint, .odds, .mods) { font-size: 17px; line-height: 21px; }
+  html.iso.hd2d .tooltip { max-width: 400px; }
+  /* The card's numbers: the serif runs wider than the sans this column was measured for, and the
+     battle line broke in three. */
+  html.iso.hd2d .iso-card-mid { width: 312px; }
   /* At 0.8 the card's width runs up to the minimap's column (its lengths are scaled too). */
   html.iso.hd2d #side { max-width: calc(125vw - 2.5 * var(--iso-gap) - 352px); }
   html.iso.hd2d .iso-strip { max-width: calc(125vw - 2.5 * var(--iso-gap) - 352px); }
 }
 /* The toasts between the report's panel and the city panel's column, both at 0.8 (iso.css). */
 @media (min-width: 1100px) and (min-height: 521px) {
-  html.iso.hd2d #toasts { left: calc((var(--iso-gap) + 92px + min(480px, 40vw)) * 0.8 + 12px); right: calc((var(--iso-gap) + 324px) * 0.8); }
+  html.iso.hd2d #toasts { left: calc((var(--iso-gap) + 50px + min(480px, 40vw)) * 0.8 + 12px); right: calc((var(--iso-gap) + 324px) * 0.8); }
 }
 @media (max-width: 760px), (max-height: 520px) {
+  /* Thinner frames on a phone: the tooltips' rim on the panels too, no corner ornaments. */
+  html.iso.hd2d body > :not(#battle) { --iso-panel: var(--iso-tip); --iso-panel-w: var(--iso-tip-w); }
+  html.iso.hd2d :is(#top > .group, #side, #bottom, .modal, #iso-corner canvas.minimap, body.menu-open #menu) { border-radius: 8px; }
+  /* End turn shares the bottom bar with the layers: the skin's own size, not the desktop plaque's. */
+  html.iso.hd2d #iso-corner #end-turn { font-size: 20px; line-height: 20px; padding: 0 10px; }
   /* A radius-3 city's 7x7 plots across a phone. */
   html.iso.hd2d .cplot { font: 400 12px/13px var(--iso-font); }
-  html.iso.hd2d #empire::after { background: linear-gradient(90deg, rgba(9, 9, 11, 0), var(--iso-navy-bot) 85%); }
+  html.iso.hd2d :is(#empire, #top > #rituals.has-rows)::after { background: linear-gradient(90deg, rgba(35, 22, 12, 0), var(--iso-navy-bot) 85%); }
 }
-/* Wellspring's menu (place.js): flat chips. */
-html.iso.hd2d button:is(.place-spell, .place-chip) { background: rgba(24, 23, 27, 0.95); border: 1px solid var(--hd-faint); text-shadow: none; }
-html.iso.hd2d button.place-tier { background: none; color: var(--hd-dim); }
+@media (max-width: 760px) {
+  /* The card's name line as tall as the fold button in its corner, so the numbers start under it. */
+  html.iso.hd2d .iso-name { min-height: 42px; }
+}
+/* Wellspring's menu (place.js): small chips. */
+html.iso.hd2d button:is(.place-spell, .place-chip) { background: rgba(42, 26, 14, 0.96); border: 1px solid var(--hd-faint); text-shadow: none; box-shadow: none; }
+html.iso.hd2d button:is(.place-spell, .place-chip):hover:not([disabled]) { border-color: var(--hd-gold-mid); background: var(--hd-band), rgba(58, 38, 20, 0.96); }
+html.iso.hd2d button.place-tier { background: none; color: var(--hd-gold-mid); box-shadow: none; }
 
-/* Keywords and reminder text (style.css): the boxes as small dark-glass cards with the amber edge. */
+/* Keywords and reminder text (style.css): the boxes as small wooden cards with a gilt rim. */
 html.iso.hd2d .tip-side { width: 290px; }
 html.iso.hd2d .reminder {
-  font: 400 15px/19px var(--iso-font); background: rgba(24, 30, 38, 0.96); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  font: 400 16px/20px var(--iso-font); color: var(--hd-ink);
+  border: var(--iso-tip-w) solid transparent; border-image: var(--iso-tip); border-radius: 8px;
+  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(61, 41, 23, 0.98), rgba(35, 22, 12, 0.98)); background-clip: padding-box;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
-html.iso.hd2d .reminder-name { font: 700 12px/16px var(--iso-font); letter-spacing: 0.1em; }
-html.iso.hd2d .kw-chip { font: 700 14px/18px var(--iso-font); background: rgba(24, 30, 38, 0.9); }
-html.iso.hd2d #end-turn .end-turn-why { font: 400 15px/17px var(--iso-font); color: #f0a08a; letter-spacing: 0; }
+html.iso.hd2d .reminder-name { font: 600 13px/17px var(--iso-font); letter-spacing: 0.1em; color: var(--hd-gold-mid); }
+html.iso.hd2d .kw-chip { font: 600 14px/18px var(--iso-font); background: rgba(15, 8, 3, 0.6); border-color: var(--hd-line); color: var(--hd-gold-mid); }
+html.iso.hd2d .kw-chip:hover { border-color: var(--hd-gold-lt); }

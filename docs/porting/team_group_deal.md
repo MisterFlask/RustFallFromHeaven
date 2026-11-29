@@ -167,7 +167,7 @@ C++ lines: **1895** total; 43 functions, all ported.
 | `CvTeam::getDefensivePactCount` | CvTeam.cpp:2058-2083 | 26 | `team_get_defensive_pact_count` | ported |
 | `CvTeam::getVassalCount` | CvTeam.cpp:2085-2108 | 24 | `team_get_vassal_count` | ported |
 | `CvTeam::isAVassal` | CvTeam.cpp:2110-2130 | 21 | `team_is_a_vassal` | ported |
-| `CvTeam::canVassalRevolt` | CvTeam.cpp:2132-2164 | 33 | `team_can_vassal_revolt` | ported |
+| `CvTeam::canVassalRevolt` | CvTeam.cpp:2132-2164 | 33 | - | removed (vassals are permanent, docs/VASSALS.md) |
 | `CvTeam::setWarWeariness` | CvTeam.cpp:3280-3285 | 6 | `team_set_war_weariness` | ported |
 | `CvTeam::changeWarWeariness` | CvTeam.cpp:3288-3292 | 5 | `team_change_war_weariness` | ported |
 | `CvTeam::changeWarWeariness` | CvTeam.cpp:3294-3306 | 13 | `team_change_war_weariness_at_plot` | ported |

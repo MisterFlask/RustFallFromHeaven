@@ -575,7 +575,8 @@ you cannot see (`Their defensive pact partners may join them.`), then what the w
 them, when it moves an AI's attitude: `They remember it: attitude toward you -1 (fades).` (the
 memory of a declared war, docs/PORTING.md "The memory of wrongs"; the view's `war_memory`), with
 ` So do ...` naming the parties the vassal rules bring in whose attitude it moves. A vassal deal
-the rules hold (a capitulation) shows no `cancel in` count.
+(an agreement or a capitulation) is permanent: its row says `A vassal agreement is permanent.`
+instead of a `cancel in` count, and `cancel_deal` answers the same (docs/VASSALS.md).
 
 **Cities.** Double-click your city, use the button in the selection panel when your units
 stand in it, or the Cities list (`F1`). The city screen: the plots of the city's radius with
@@ -693,6 +694,13 @@ role marked proposed or overruled, the role's key buildings with the city's
 tier of each (in the tier's colour), the other roles with their suitability as buttons (disabled,
 with the reason, under 75%), the governor's plan ("Plan: Forge, Granary, Market"), its empire
 orders with their turns (an empire order with a ✕) and what the governor builds.
+**Vassals** (docs/VASSALS.md, section 4): the Cities list's `Form a vassal…` opens a picker of
+your cities, a checkbox each (the capital disabled: `The capital cannot be given.`), with
+`Cities chosen: 2. Needs at least 3.` (or `Cities chosen: 3.`), the ruler the new civilization
+would have (`Ruler: <leader>, <civilization>.`), the effect, and `Form vassal`, disabled with the
+rule's first failing reason in red above it (the `form_vassal` query, asked again at each tick).
+It asks `Form a vassal of 3 cities? This cannot be undone.` before sending `form_vassal`.
+Screenshots: `docs/shots/vassals/`.
 **Finances** (`F2`, or click the
 commerce split in the top bar): each commerce's share with `−`/`+` by Civ4's step (only the ones
 you may change; gold takes the rest), and the gold per turn by its parts, as in the gold's tooltip.
@@ -1386,7 +1394,12 @@ rest of the deal is judged on its own. A gift or a demand it accepts is recorded
 (ffh-core `tribute`; see the screen above); the `trade` query's `tribute` gives what it recorded
 of yours: `gifts {value, relations, steps}` (`steps`: `[threshold, relations]` pairs, increasing: the relations a total value at or above the threshold gives), `demands {value, relations, pause,
 pause_turns}` and `turns`. `cancel_deal {"deal": 3}` cancels a standing deal of yours (the
-`players` query lists your deals with `deal`, `cancelable` and `cancel_in`, the turns left).
+`players` query lists your deals with `deal`, `cancelable` and `cancel_in`, the turns left, and
+`permanent` on a vassal deal, the text that says it cannot be cancelled).
+`form_vassal {"cities": [2, 5, 7]}` forms a vassal of those cities of yours (docs/VASSALS.md,
+section 4; refused in the rule's words, invalid for a city not yours or listed twice); the
+`form_vassal {cities}` query is its picker: `cities` (each of yours: `id`, `name`, `capital`,
+`chosen`, `disabled`), `chosen_line`, `ruler`, `effect`, `refusal`, `confirm`, `title`, `button`.
 Each item of the `trade` tables carries `value`, the points the AI puts on it (positive for what
 it gets, negative for what it gives, per piece for gold and gold per turn, null for no price;
 `Controller::trade_value`) and, for a lease (resources, gold per turn), `value_turns`, the turns

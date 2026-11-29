@@ -229,13 +229,12 @@ void main() {
   // (Lit towns, uTownLight: each piece outlined too, so the town's roofs read against a wood.)
   float town = vTown * uTownLight;
   c = mix(c, c * vec3(0.22, 0.2, 0.24), edge * max(vRim, town * 0.8));
-  // The art's colours, in the light where it stands, then dimmed and cooled where only remembered.
+  // The art's colours, in the light where it stands, then veiled where only remembered (fogOfWar).
   // A lit town is brighter and never in deep shade.
   vec3 lin = srgb(c) * mix(vTint, max(vTint, vec3(0.95)), town) * (1.0 + 0.24 * town);
-  lin = fogOfWar(lin, vVis);
   // The keep mask: 1 for figures and banners (the moods leave them their colours), 0.95 for towns
   // (about half graded), 0.9 for other buildings and props (graded as the land).
-  oColor = vec4(invFilmic(lin) / uExposure, vRim > 0.0 ? 1.0 : vTown > 0.5 ? 0.95 : 0.9);
+  oColor = vec4(fogOfWar(invFilmic(lin) / uExposure, vVis), vRim > 0.0 ? 1.0 : vTown > 0.5 ? 0.95 : 0.9);
   oND = vec4(0.0, 0.0, 1.0, vDepth);
   // Glowing sprites (mana, gems, crystals): their bright, saturated pixels feed the bloom. A town's
   // only where they are a warm light (windows, fires, braziers: orange to yellow), not its red roofs
@@ -411,13 +410,6 @@ uniform float uDusk;
 uniform float uFarDepth;
 out vec4 o;
 vec3 sat(vec3 c, float s) { float l = lum(c); return mix(vec3(l), c, s); }
-// The hue in degrees (0 red, 60 yellow, 120 green, 240 blue) and the chroma's share of the value.
-vec2 hueSat(vec3 c) {
-  float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
-  float ch = mx - mn;
-  float hue = ch < 1e-4 ? 0.0 : mx == c.r ? 60.0 * mod((c.g - c.b) / ch, 6.0) : mx == c.g ? 60.0 * ((c.b - c.r) / ch + 2.0) : 60.0 * ((c.r - c.g) / ch + 4.0);
-  return vec2(hue, ch / max(mx, 1e-4));
-}
 void main() {
   vec4 src = texture(uSrc, vUv);
   vec3 col = src.rgb;
@@ -427,6 +419,11 @@ void main() {
   vec3 wp = (uInvView * vec4(vp, 1.0)).xyz;
   vec2 m = vec2(wp.x, -wp.z);
   if (uWrapX > 0.5) m.x = mod(m.x, uMapSize.x);
+  // The unexplored's cloud (COMMON cloudCoverAt: the field the scene drew it by) is left as drawn:
+  // no mood, land grade, hell crack or end of the world over it.
+  // (By water the cloud reaches further: the water's mark, WATER_FS's object id -1.)
+  float cloud = cloudCoverAt(m, step(texelFetch(uEmit, ivec2(gl_FragCoord.xy), 0).a, -0.99));
+  if (cloud >= 1.0) { o = src; return; }
   vec2 warp = vec2(mnoise(m, 0.8), mnoise(m + 7.3, 0.8)) - 0.5;
   vec4 md = texture(uMood, (m + warp * 0.7) / uMapSize);
   vec4 md2 = texture(uMood2, (m + warp * 0.7) / uMapSize) * uMood2On;
@@ -573,11 +570,8 @@ void main() {
     vec3 land = col;
     // The water: by the mark its shader leaves (the object id -1 in the emission's alpha,
     // shaders.js WATER_FS), not by its keep mask (its glints', mostly 0, as a model's is: the
-    // mountains went red) nor by hue (which the grade's colour moves); less the unknown's light
-    // parchment over it.
-    vec2 hs0 = hueSat(src.rgb);
-    float parch = smoothstep(0.45, 0.65, lum(src.rgb)) * (1.0 - smoothstep(60.0, 80.0, hs0.x)) * smoothstep(0.08, 0.2, hs0.y);
-    float sea = step(texelFetch(uEmit, ivec2(gl_FragCoord.xy), 0).a, -0.99) * (1.0 - parch);
+    // mountains went red) nor by hue (which the grade's colour moves).
+    float sea = step(texelFetch(uEmit, ivec2(gl_FragCoord.xy), 0).a, -0.99);
     // (Readability, the owner's report, 2026-11-23: a grey slate sea at the land's value washed the
     // middle of the counter out, and a red sea at the land's value the end. The sea keeps most of
     // its colour and deepens instead, and ends clearly darker than the land.)
@@ -602,6 +596,7 @@ void main() {
   if (!figure && src.a > 0.93) col = mix(src.rgb, col, 0.45);
   // A figure keeps its own colours: of the grade, it takes a quarter of the change in value only.
   if (figure) col = src.rgb * mix(1.0, lum(col) / max(lum(src.rgb), 1e-3), 0.25);
+  col = mix(col, src.rgb, cloud);
   o = vec4(col, src.a);
 }`;
 

@@ -1,7 +1,8 @@
 //! CvPlayer: turn flow (`doTurn`, `doTurnUnits`, `setTurnActive`, the ready/busy/auto unit
 //! checks of the turn loop), alive state, identity (civilization/leader/handicap/team/
-//! human), names, score and population bookkeeping, space launch, empire splitting
-//! (creating a colony player), and the CvPlayerAI hooks rules code calls on players.
+//! human), names, score and population bookkeeping, space launch, forming a vassal of a
+//! player's own cities (a new player; FFH2's colonies), and the CvPlayerAI hooks rules code calls
+//! on players.
 //!
 //! Turn order (sequential turns, the only mode without networking): a player's turn starts
 //! with `player_set_turn_active(p, true)` (units' `doTurn`), the driver lets the player's
@@ -16,6 +17,25 @@ use crate::game::Game;
 use crate::ids::*;
 use crate::utils::{get_land_plots_asset, get_land_plots_score, get_population_asset, get_population_power, get_population_score};
 use ffh_data::*;
+use crate::rng::Rng;
+
+/// Why a player cannot form a vassal of the cities it chose (`Game::player_form_vassal_refusal`,
+/// docs/VASSALS.md section 4), in the order the rule checks them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormVassalRefusal {
+    /// The game option No Vassal States.
+    Off,
+    /// The player is a vassal itself.
+    AVassal,
+    /// Fewer cities chosen than `VASSAL_MIN_CITIES`.
+    TooFew,
+    /// The player has no capital (as built: a colony needed one).
+    NoCapital,
+    /// The capital is among the cities chosen.
+    Capital,
+    /// No leader is free (`player_get_split_empire_leaders` is empty).
+    NoLeader,
+}
 
 impl Game {
     // ------------------------------------------------------------------ identity
@@ -903,80 +923,200 @@ impl Game {
         }
     }
 
-    // ------------------------------------------------------------------ split empire (colonies): creating a new player
+    // ------------------------------------------------------------------ a vassal of one's own cities
 
-    /// C++ `CvPlayer::getSplitEmpirePlayer(iAreaId) != NO_PLAYER`: may a new colony of `p` be
-    /// made on `area` (no colony of `p` has its capital there)? C++ then takes a never-alive slot,
-    /// or recycles a dead player; here a colony always gets a new slot (`Game::add_player`), so
-    /// the slot it takes is never alive.
-    pub fn player_split_empire_area_free(&self, p: PlayerId, area: AreaId) -> bool {
-        // can't create different derivative civs on the same continent
-        for other in self.civ_player_ids() {
-            if self.players[other].alive && self.players[other].parent == Some(p) {
-                if let Some(capital) = self.player_get_capital_city(other) {
-                    if self.city_area(capital) == area {
-                        return false;
-                    }
+    /// Why player `p` cannot form a vassal of `cities` (docs/VASSALS.md, section 4), the first
+    /// check that fails, in this order; `None` when it can. `cities` are `p`'s, each once (the
+    /// command checks that: anything else is an invalid command, not a refusal). This replaces
+    /// FFH2's colonies (`CvPlayer::canSplitEmpire` / `canSplitArea`): no landmass condition, no
+    /// technology.
+    pub fn player_form_vassal_refusal(&self, p: PlayerId, cities: &[CityId]) -> Option<FormVassalRefusal> {
+        if self.is_option(GameOptionType::GAMEOPTION_NO_VASSAL_STATES) {
+            return Some(FormVassalRefusal::Off);
+        }
+        if self.team_is_a_vassal(self.players[p].team) {
+            return Some(FormVassalRefusal::AVassal);
+        }
+        if (cities.len() as i32) < self.d.defines.vassal_min_cities {
+            return Some(FormVassalRefusal::TooFew);
+        }
+        // As built (`canSplitArea`): a colony needed its owner to have a capital.
+        let Some(capital) = self.player_get_capital_city(p) else { return Some(FormVassalRefusal::NoCapital) };
+        if cities.contains(&capital) {
+            return Some(FormVassalRefusal::Capital);
+        }
+        if self.player_get_split_empire_leaders(p).is_empty() {
+            return Some(FormVassalRefusal::NoLeader);
+        }
+        None
+    }
+
+    /// The civilization and leader a vassal formed by `p` would have (`CvPlayer::splitEmpire`'s
+    /// pick: our own civilization, a graphical-only leader and our derivative civilization score
+    /// 1000 each, plus a draw of 1-100 per candidate), drawing from `rng`. `None` without a free
+    /// leader. The view previews it on a copy of the game's generator; forming draws from it.
+    pub fn player_pick_vassal_leader(&self, p: PlayerId, rng: &mut Rng) -> Option<(CivilizationType, LeaderHeadType)> {
+        let d = self.d;
+        let our_civ = self.player_get_civilization_type(p);
+        let mut best_value = -1;
+        let mut best = None;
+        for (civ, leader) in self.player_get_split_empire_leaders(p) {
+            let mut value = 1 + rng.get_i(100, "Choosing Split Personality");
+            // FfH: Added by Kael 01/16/2008
+            if our_civ == Some(civ) {
+                value += 1000;
+            }
+            if d.leader_heads[leader].base.graphical_only {
+                value += 1000;
+            }
+            // FfH: End Add
+            if our_civ.and_then(|c| d.civilizations[c].derivative_civ) == Some(civ) {
+                value += 1000;
+            }
+            if value > best_value {
+                best_value = value;
+                best = Some((civ, leader));
+            }
+        }
+        best
+    }
+
+    /// The ruler a vassal formed by `p` now would have, without drawing from the game's
+    /// generator (a copy is drawn from).
+    pub fn player_preview_vassal_leader(&self, p: PlayerId) -> Option<(CivilizationType, LeaderHeadType)> {
+        let mut rng = self.soren_rand.clone();
+        self.player_pick_vassal_leader(p, &mut rng)
+    }
+
+    /// Player `p` forms a vassal of its `cities` (docs/VASSALS.md, section 4): what FFH2's
+    /// `CvPlayer::splitEmpire` did for a landmass, for the cities chosen. A new player slot
+    /// (`Game::add_player`) under the picked leader ([`Self::player_pick_vassal_leader`]), played by
+    /// `p`'s controller (an AI's) or the game's AI (a human's); `p`'s techs; `p`'s vassal for
+    /// the rest of the game; `parent` `p`. Each city passes as a trade does, with its culture, its
+    /// plots' culture, the land units of `p` in it but heroes, and `COLONY_NUM_FREE_DEFENDERS`
+    /// conscripts. The new player, or `None` when the rule refuses (or a city is not `p`'s).
+    pub fn player_form_vassal(&mut self, p: PlayerId, cities: &[CityId]) -> Option<PlayerId> {
+        if self.player_form_vassal_refusal(p, cities).is_some() {
+            return None;
+        }
+        let mut chosen: Vec<CityId> = cities.to_vec();
+        chosen.sort();
+        chosen.dedup();
+        if chosen.len() != cities.len() || chosen.iter().any(|&c| !self.cities.contains(c) || self.cities[c].owner != p) {
+            return None;
+        }
+        let d = self.d;
+        let mut rng = self.soren_rand.clone();
+        let picked = self.player_pick_vassal_leader(p, &mut rng);
+        self.soren_rand = rng;
+        let (civ, leader) = picked?;
+
+        // TXT_KEY_MISC_EMPIRE_SPLIT message to this player, the new one and the teams that met
+        // us, + replay message.
+        if self.log.enabled {
+            let turn = self.game_turn();
+            let name = self.player_get_name(p);
+            let civ_name = d.text.name(&d.civilizations[civ].short_description_key).to_string();
+            let leader_name = d.text.name(&d.leader_heads[leader].base.description).to_string();
+            let n = cities.len();
+            self.log.msg(turn, Some(p), || format!("{name} forms a vassal of {n} cities: {leader_name} of the {civ_name} rules it"));
+        }
+
+        let new_player = self.add_player(leader, civ);
+        // Played by its creator's controller (one AI per side in head-to-head games), or by the
+        // game's AI (the slot's default) when its creator is human.
+        if !self.players[p].human {
+            self.controllers[new_player] = self.controllers[p].clone();
+        }
+        self.players[new_player].parent = Some(p);
+        // GC.getInitCore().setLeaderName(eNewPlayer, leader text key): the setup stores the
+        // resolved name (what CvInitCore::getLeaderName returns for the key).
+        self.setup.players[new_player.idx()].leader_name = d.text.name(&d.leader_heads[leader].base.description).to_string();
+
+        let team = self.players[p].team;
+        let new_team = self.players[new_player].team;
+        for tech in d.techs.keys() {
+            if self.team_is_has_tech(team, Some(tech)) {
+                self.team_set_has_tech(new_team, tech, true, Some(new_player), false, false);
+            }
+        }
+        self.team_assign_vassal(team, new_team, false);
+        self.tel_vassal_formed(p, new_player, chosen.len());
+
+        // The plots' culture that goes: the cities' own plots and the plots each works or would
+        // work (`working_city`). Not as built: FFH2 moved the whole landmass's (and its coast's),
+        // which on the capital's own landmass would strip the capital. (default)
+        let city_plots: Vec<PlotIdx> = chosen.iter().map(|&c| self.city_plot(c)).collect();
+        let mut cultures: Vec<(PlotIdx, i32)> = Vec::new();
+        for plot in self.map.plot_ids() {
+            let transfer = city_plots.contains(&plot) || self.map.plots[plot].working_city.is_some_and(|w| chosen.contains(&w));
+            if transfer {
+                cultures.push((plot, self.map.plots[plot].culture[p]));
+            }
+            if self.map.plots[plot].revealed[team] {
+                self.plot_set_revealed(plot, new_team, true, false, Some(team), false);
+            }
+        }
+
+        for &c in &chosen {
+            if !self.cities.contains(c) {
+                continue;
+            }
+            let culture = self.cities[c].culture[p];
+            let plot = self.city_plot(c);
+            // Not as built: the land units of `p` in the city pass with it (a colony's stayed
+            // `p`'s and were pushed out), heroes excepted, which stay `p`'s; a ship in port stays
+            // `p`'s. (default)
+            for u in self.map.plots[plot].units.clone() {
+                if !self.units.contains(u) || self.units[u].owner != p || self.unit_get_domain_type(u) != DomainType::DOMAIN_LAND || self.unit_is_hero(u) {
+                    continue;
+                }
+                let (t, x, y, ai) = (self.units[u].unit_type, self.units[u].x, self.units[u].y, self.units[u].ai_type);
+                let nu = self.player_init_unit(new_player, t, x, y, ai, None);
+                self.unit_convert(nu, u);
+            }
+
+            self.player_acquire_city(new_player, c, false, true, false);
+
+            let city = self.map.plots[plot].plot_city;
+            if let Some(city) = city {
+                self.city_set_culture_times100(city, new_player, culture, false, false);
+            }
+
+            // FfH: Added by Kael 01/16/2009 (to prevent CtD's when colony free units are dropped
+            // on top of hidden nationality units)
+            for u in self.map.plots[plot].units.clone() {
+                if self.units.contains(u) && self.unit_is_hidden_nationality(u) {
+                    self.unit_jump_to_nearest_valid_plot(u);
+                }
+            }
+            // FfH: End Add
+
+            if let Some(city) = city {
+                for _ in 0..self.d.defines.colony_num_free_defenders {
+                    self.city_init_conscripted_unit(city);
                 }
             }
         }
-        true
-    }
 
-    /// C++ `CvPlayer::canSplitEmpire`.
-    pub fn player_can_split_empire(&self, p: PlayerId) -> bool {
-        if self.is_option(GameOptionType::GAMEOPTION_NO_VASSAL_STATES) {
-            return false;
-        }
+        for &(plot, culture) in &cultures {
+            self.plot_set_culture(plot, new_player, culture, true, false);
+            self.plot_set_culture(plot, p, 0, true, false);
 
-        if self.team_is_a_vassal(self.players[p].team) {
-            return false;
-        }
-
-        if self.player_get_split_empire_leaders(p).is_empty() {
-            return false;
-        }
-
-        let mut found_area = false;
-
-        for area in self.map.areas.ids() {
-            if self.player_can_split_area(p, area) {
-                found_area = true;
-                break;
+            for t in self.team_ids() {
+                // getRevealedOwner / setRevealedOwner (the setter's other effects are UI)
+                if self.map.plots[plot].revealed_owner[t] == Some(p) {
+                    self.map.plots[plot].revealed_owner[t] = Some(new_player);
+                }
             }
         }
 
-        found_area
+        self.update_plot_groups();
+        Some(new_player)
     }
 
-    /// C++ `CvPlayer::canSplitArea(iAreaId)`.
-    pub fn player_can_split_area(&self, p: PlayerId, area: AreaId) -> bool {
-        let Some(capital) = self.player_get_capital_city(p) else { return false };
-
-        let Some(area_info) = self.map.areas.get(area) else { return false };
-        if area == self.city_area(capital) {
-            return false;
-        }
-
-        if 0 == area_info.cities_per_player[p] {
-            return false;
-        }
-
-        if !self.player_split_empire_area_free(p, area) {
-            return false;
-        }
-
-        // (C++: `!GET_PLAYER(eNewPlayer).isAlive() &&`; the colony's slot is a new one, never
-        // alive.)
-        if area_info.cities_per_player[p] <= 1 {
-            return false;
-        }
-
-        true
-    }
-
-    /// Candidate (civilization, leader) pairs for a colony: free preferred minor leaders of
-    /// our civilization first, else the original `CvPlayer::getSplitEmpireLeaders` candidates.
+    /// Candidate (civilization, leader) pairs for a vassal formed by `p` (FFH2: a colony): free
+    /// preferred minor leaders of our civilization first, else the original `CvPlayer::getSplitEmpireLeaders` candidates.
     pub fn player_get_split_empire_leaders(&self, p: PlayerId) -> Vec<(CivilizationType, LeaderHeadType)> {
         let d = self.d;
         let mut leaders = Vec::new();
@@ -1050,170 +1190,6 @@ impl Game {
         }
 
         leaders
-    }
-
-    /// C++ `CvPlayer::splitEmpire(iAreaId)`: creates a vassal colony from the cities on `area`.
-    pub fn player_split_empire(&mut self, p: PlayerId, area: AreaId) -> bool {
-        if !self.player_can_split_empire(p) {
-            return false;
-        }
-
-        if !self.player_can_split_area(p, area) {
-            return false;
-        }
-
-        if self.map.areas.get(area).is_none() {
-            return false;
-        }
-
-        if !self.player_split_empire_area_free(p, area) {
-            return false;
-        }
-
-        // C++ `bPlayerExists` (a recycled slot whose team is alive) is never true here: the
-        // colony gets a new slot.
-        let new_player = {
-            let d = self.d;
-            let our_civ = self.player_get_civilization_type(p);
-            let mut best_value = -1;
-            let mut best: Option<(CivilizationType, LeaderHeadType)> = None;
-
-            for (civ, leader) in self.player_get_split_empire_leaders(p) {
-                let mut value = 1 + self.soren_rand_num(100, "Choosing Split Personality");
-
-                // FfH: Added by Kael 01/16/2008
-                if our_civ == Some(civ) {
-                    value += 1000;
-                }
-                if d.leader_heads[leader].base.graphical_only {
-                    value += 1000;
-                }
-                // FfH: End Add
-
-                if our_civ.and_then(|c| d.civilizations[c].derivative_civ) == Some(civ) {
-                    value += 1000;
-                }
-
-                if value > best_value {
-                    best_value = value;
-                    best = Some((civ, leader));
-                }
-            }
-
-            let Some((best_civ, best_leader)) = best else { return false };
-
-            // TXT_KEY_MISC_EMPIRE_SPLIT message to this player, the new one and the teams that
-            // met us, + replay message.
-            if self.log.enabled {
-                let turn = self.game_turn();
-                let name = self.player_get_name(p);
-                let civ_name = d.text.name(&d.civilizations[best_civ].short_description_key).to_string();
-                let leader_name = d.text.name(&d.leader_heads[best_leader].base.description).to_string();
-                self.log.msg(turn, Some(p), || format!("{} splits the empire: {} of the {} takes control of the colony", name, leader_name, civ_name));
-            }
-
-            // (C++ removes the leftover culture of a recycled player here: a new slot has none.)
-            let new_player = self.add_player(best_leader, best_civ);
-            // The new civilization is played by its creator's controller (one AI per side in head-to-head games; the same controller otherwise).
-            self.controllers[new_player] = self.controllers[p].clone();
-            self.players[new_player].parent = Some(p);
-            // GC.getInitCore().setLeaderName(eNewPlayer, leader text key): the setup stores
-            // the resolved name (what CvInitCore::getLeaderName returns for the key).
-            self.setup.players[new_player.idx()].leader_name = d.text.name(&d.leader_heads[best_leader].base.description).to_string();
-
-            let team = self.players[p].team;
-            let new_team = self.players[new_player].team;
-            for tech in d.techs.keys() {
-                if self.team_is_has_tech(team, Some(tech)) {
-                    self.team_set_has_tech(new_team, tech, true, Some(new_player), false, false);
-                }
-            }
-
-            self.team_assign_vassal(team, new_team, false);
-            new_player
-        };
-
-        let team = self.players[p].team;
-        let new_team = self.players[new_player].team;
-        let mut cultures: Vec<(PlotIdx, i32)> = Vec::new();
-        for plot in self.map.plot_ids() {
-            let mut transfer_plot = false;
-
-            if !transfer_plot && self.map.plots[plot].area == Some(area) {
-                transfer_plot = true;
-            }
-
-            if !transfer_plot {
-                if let Some(working_city) = self.map.plots[plot].working_city {
-                    if self.cities[working_city].owner == p && self.city_area(working_city) == area {
-                        transfer_plot = true;
-                    }
-                }
-            }
-
-            if !transfer_plot && self.plot_is_water(plot) && self.plot_is_adjacent_to_area(plot, area) {
-                transfer_plot = true;
-            }
-
-            if transfer_plot {
-                let culture = self.map.plots[plot].culture[p];
-                cultures.push((plot, culture));
-            }
-
-            if self.map.plots[plot].revealed[team] {
-                self.plot_set_revealed(plot, new_team, true, false, Some(team), false);
-            }
-        }
-
-        for c in self.players[p].cities.clone() {
-            if !self.cities.contains(c) || self.city_area(c) != area {
-                continue;
-            }
-
-            // getCultureTimes100(getID())
-            let culture = self.cities[c].culture[p];
-            let plot = self.city_plot(c);
-
-            self.player_acquire_city(new_player, c, false, true, false);
-
-            let city = self.map.plots[plot].plot_city;
-            if let Some(city) = city {
-                self.city_set_culture_times100(city, new_player, culture, false, false);
-            }
-
-            // FfH: Added by Kael 01/16/2009 (to prevent CtD's when colony free units are dropped
-            // on top of hidden nationality units)
-            for u in self.map.plots[plot].units.clone() {
-                if self.units.contains(u) && self.unit_is_hidden_nationality(u) {
-                    self.unit_jump_to_nearest_valid_plot(u);
-                }
-            }
-            // FfH: End Add
-
-            // C++ quirk: the conscription loop dereferences pCity without the NULL check above
-            // (a trade acquisition always keeps the city, so it is never NULL in practice).
-            if let Some(city) = city {
-                for _ in 0..self.d.defines.colony_num_free_defenders {
-                    self.city_init_conscripted_unit(city);
-                }
-            }
-        }
-
-        for &(plot, culture) in &cultures {
-            self.plot_set_culture(plot, new_player, culture, true, false);
-            self.plot_set_culture(plot, p, 0, true, false);
-
-            for t in self.team_ids() {
-                // getRevealedOwner / setRevealedOwner (the setter's other effects are UI)
-                if self.map.plots[plot].revealed_owner[t] == Some(p) {
-                    self.map.plots[plot].revealed_owner[t] = Some(new_player);
-                }
-            }
-        }
-
-        self.update_plot_groups();
-
-        true
     }
 }
 
@@ -1579,10 +1555,8 @@ mod tests {
             assert!(d.leader_heads[leader].preferred_breakaway || d.leader_heads[leader].favorite_wonder.is_some());
             assert!(d.civilizations[civ].playable && d.civilizations[civ].ai_playable);
         }
-        // no colony slot without a capital
-        assert!(!g.player_can_split_area(PlayerId(0), AreaId(0)));
-        // no colony of ours on the area yet: one may be made there (in a new slot)
-        assert!(g.player_split_empire_area_free(PlayerId(0), AreaId(0)));
+        // no vassal of our own cities without a capital (and without cities)
+        assert!(g.player_form_vassal_refusal(PlayerId(0), &[]).is_some());
     }
 
     #[test]
