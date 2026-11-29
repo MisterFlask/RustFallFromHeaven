@@ -1,4 +1,4 @@
-//! Casus belli and a war's standing (the owner's design, 2026-11-29: "if a raided civ declares a
+//! Casus belli and a war's standing (the owner, 2026-11-29: "if a raided civ declares a
 //! war of conquest on the raiders, both civs are considered 'defending' for the sake of war
 //! weariness; it's wars of conquest fought unprovoked that trigger war weariness specifically";
 //! "We are basically saying that conquest wars with no casus belli get you war weariness, with
