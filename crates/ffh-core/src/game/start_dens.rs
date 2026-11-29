@@ -18,6 +18,9 @@ const MIN_OTHER_START_DISTANCE: i32 = 3;
 /// distance plus this.
 const MAX_WALK_DETOUR: i32 = 2;
 
+/// ... and at least this many steps (two steps is the corner of the capital's own land).
+const MIN_WALK: i32 = 3;
+
 /// How far the walk from the start is flooded: the farthest ring plus the detour.
 const MAX_WALK: i32 = 7;
 
@@ -100,7 +103,7 @@ impl Game {
                     continue;
                 }
                 let steps = walk[q.idx()];
-                if steps < 0 || steps > dist + MAX_WALK_DETOUR {
+                if steps < MIN_WALK || steps > dist + MAX_WALK_DETOUR {
                     continue;
                 }
                 let others_ok = starts.iter().filter(|&&(o, _)| o != p).all(|&(_, os)| {

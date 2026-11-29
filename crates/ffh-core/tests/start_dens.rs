@@ -89,7 +89,7 @@ fn every_den_keeps_the_placement_rules() {
             let dd = dist(&g, den, start);
             assert!((3..=5).contains(&dd), "seed {seed}: den at distance {dd}");
             let steps = walk(&g, start, den, dd + 2);
-            assert!(steps.is_some_and(|s| s <= dd + 2), "seed {seed}: den at distance {dd} is no walk of {} steps or fewer", dd + 2);
+            assert!(steps.is_some_and(|s| (3..=dd + 2).contains(&s)), "seed {seed}: den at distance {dd} walks {steps:?} steps, not 3 to {}", dd + 2);
             for &(o, os) in &starts {
                 if o != p {
                     assert!(dist(&g, den, os) >= 3.max(dd), "seed {seed}: den too near {o:?}'s start");
