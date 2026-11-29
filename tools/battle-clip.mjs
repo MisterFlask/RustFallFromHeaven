@@ -6,12 +6,12 @@
 // which a still cannot show.
 //
 //   node tools/battle-clip.mjs --bin <built>/ffh-play --out FILE.mp4 [--gif FILE.gif]
-//        [--fixture field] [--query "&layout=side&punch=1"] [--from 0] [--to 12] [--fps 30]
+//        [--fixture field] [--query "&name=value"] [--from 0] [--to 12] [--fps 30]
 //        [--speed 1] [--scale 1] [--crop x,y,w,h] [--gif-fps 20] [--gif-width 640]
 //        [--assets crates/ffh-play/assets] [--keep DIR]
 //
 // `--from`/`--to`: the events played, [from, to) of the fixture's log; `--query`: more of the
-// page's address (the looks under trial, battle_look.js); `--crop`: a part of the 1280 x 800 frame;
+// page's address (a prototype's switch); `--crop`: a part of the 1280 x 800 frame;
 // `--scale`: the device's pixel ratio (the canvas is supersampled to it); `--keep`: where the
 // frames stay (else a temporary directory, removed).
 

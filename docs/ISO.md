@@ -352,31 +352,54 @@ darkened almost to black (the interface steps aside meanwhile), the anim-sprint 
 motion for the rest; the panels, buttons and Herald of this section (iso.css, "the battle
 screens"). Phones are not laid out yet (the frame is scaled down to fit them).
 
-The look (the aesthetic pass of 2026-11-21; shots in `docs/shots/battle/`, made by
-`node tools/battle-shots.mjs --bin <built>/ffh-play` over the dev fixtures):
+The look (the aesthetic pass of 2026-11-21, and the pass of 2026-11-29, the owner's pick from a
+spike with before/after clips: the side-by-side battlefield and the snap's punch pack, docs/HUMAN.md,
+"The battle screens"; shots in `docs/shots/battle/`, made by
+`node tools/battle-shots.mjs --bin <built>/ffh-play` over the dev fixtures; clips of the replay,
+MP4 or GIF, by `node tools/battle-clip.mjs --bin <built>/ffh-play --out FILE.mp4`, the watch screen
+stepped frame by frame on its manual clock (battle_watch.js `dev.manual`, `dev.advance`) and joined
+by ffmpeg, for how a battle moves, which stills cannot show; its flags in its header):
 
 * **The frame fits the screen.** Its coordinates stay 1280 x 800; `battle.js` `fit` scales it to
   the viewport (0.4 to 2.5) and supersamples the canvas a whole number of times (`Stage.setScale`:
   the scale times the device's pixel ratio, rounded up, at most 3), so the pixel art is drawn
   sharp and the browser only ever scales it down smoothly. Everything on the canvas is drawn in
   frame coordinates under `Stage.base`.
+* **The lines stand side by side** (2026-11-29; `battle_stage.js` `geom`, `SIDE`): the attacker's
+  on the left facing right, the defender's on the right facing left; ranks are columns (Rear,
+  Middle, Front | Front, Middle, Rear), lanes are rows (lane 0 at the top, the same lane at the
+  same height on both sides), a no-man's-land between the two fronts with the gold contact line
+  down its middle. Each side's block is a parallelogram leaning outward toward the viewer (a lane
+  lower down stands 18 px further from the centre). The fronts are 72 px apart at lane 0, the
+  columns 112 px wide, the lanes 88 px apart with up to 3 lanes, 74 with 4, 58 with more. The
+  M7 sprites face only the two lower diagonals: on the isometric diamond this replaced, the
+  defender's strike frames pointed away from its target and a blow across lanes crossed the
+  crowded centre.
 * **The battlefield is a lit diorama** (`battle_stage.js` `buildBoard`, the `LIGHT` table): M7
-  tiles over the whole frame (the attacker's plot's terrain on its half, the defender's on the
-  other), their colour pulled a third of the way to grey so the units are the most saturated thing
-  on it; the ground off the grid a little darker and falling off into the dark; a warm pool of
-  light on the grid; the canvas masked to an ellipse (iso.css), so no edge of it shows on any
+  tiles on their isometric lattice over the whole frame (the attacker's plot's terrain on the left
+  half, the defender's on the right, blended over a soft seam), their colour pulled a third of the
+  way to grey so the units are the most saturated thing on it; the ground off the field a little
+  darker and falling off into the dark; a warm pool of light on the field (the two blocks and the
+  no-man's-land); the canvas masked to a wide ellipse (iso.css), so no edge of it shows on any
   screen. A side's cells are told by their outline (Azure yours, Gules theirs) and the units'
-  rings, not by a wash over the ground; the contact line is gold. A wood's trees stand on the
-  plot's half beyond the grid too, each darkened as the ground under it. A unit stands on a soft
-  shadow in a thin ring; its HP bar has a dark frame, and the plan's chance to fall sits beside it
-  on a dark pill (not drawn at 0%). The ranks' names (Rear, Middle, Front) run along the near
-  edge.
+  rings, not by a wash over the ground. A wood's trees stand round the field on its plot's half,
+  thinning out toward the seam, each darkened as the ground under it; the city stands behind the
+  defender's rear column, at the right. A unit stands on a soft shadow in a thin ring; its HP bar
+  has a dark frame (the part a blow took shows in cream for 380 ms, then shrinks away over
+  240 ms), and the plan's chance to fall sits beside it on a dark pill (not drawn at 0%). The
+  ranks' names are written inside the bottom lane's cells, just above the grid's bottom edge, at
+  15 px. A unit without a death strip leaves its remains where it fell: a dark flat silhouette on
+  the ground under its dimmed ring.
 * **The panels are on one grid**: four corners, each 420 px wide and 8 px from the frame's edges
-  (`.bt-tl`, `.bt-tr`, `.bt-bl`, `.bt-br`), as tall as their content (the log's 288 px, the others
-  at most 312); between the top two, the round's plaque during the battle and the result's banner
-  at its end and on the report.
+  (`.bt-tl`, `.bt-tr`, `.bt-bl`, `.bt-br`), as tall as their content (the log's 288 px, the bottom
+  ones at most 290); between the top two, the round's plaque during
+  the battle and the result's banner at its end and on the report.
 * **Two text sizes**: 20 px for titles, names, values and buttons, 15 px for everything else. No
   text is at Herald's 10 px but the chance to fall on the canvas.
+
+Open: on phones the frame is still only scaled down; no fixture has five lanes or more, so the
+58 px spacing has not been seen; a unit with a death strip leaves a body where it fell and one
+without leaves remains, two different looks for the fallen.
 
 ### Phones
 

@@ -414,16 +414,26 @@ The catapult's rubble was the first: the owner approved it from a GIF prototype 
 be replicated for other siege engines, ranged units and spells. Here is how.
 
 **What plays** (`crates/ffh-play/assets/app/battle_snap.js`; the watch screen's snap, docs/HUMAN.md):
-1. Idle, then a cut with no wind-up. The attacker snaps to its attack frame. A melee striker slides in; a siege engine
-   lunges 10 px toward the target and creeps 5 px on; a shooter or a caster stays on its cell.
-2. On the same frame the target snaps to its hit frame, under a white flash and a small shake.
+1. Idle, then a cut with no wind-up. The attacker snaps to its attack frame. A melee striker dashes in over 70 ms, with
+   afterimages, to stand in front of its target on the target's own lane; a siege engine lunges 10 px toward the target
+   and creeps 5 px on; a shooter or a caster stays on its cell (ranged actions and heals keep a 20 ms still lead).
+2. On the contact frame the target snaps to its hit frame and everything staged freezes for a hit-stop (130 ms on a
+   crit, 110 on a kill, else 60 to 110 by the share of the target's HP the blow took, x0.8 for a plain ranged hit; none
+   on a miss or a heal), under a four-point star at the contact, the struck in a full white flash. On crits and kills
+   its first 80 ms are an impact frame (the field under a flat dark, a burst of wedges, the attacker a solid ink
+   silhouette, the struck solid white ones).
 3. The **impact card** arrives over the target: it starts 150 px back along the line of the blow, 70 px up and 30%
    larger, with three fading ghosts behind it. Its approach decays as `exp(-t / 55 ms)`: it covers most of the way in
    two frames, then all but stops ("arrives very suddenly and then slows down to show itself").
-4. The hold: nothing changes frame. The card settles 4 px a second; its dust layer keeps billowing (90% to 110%); the
-   pair creep a few pixels. A bombard holds 0.76 s (a crit or a kill longer, as for every action).
+4. The release, then the hold: the struck are knocked along the blow (5 to 19 px by the blow), the sparks start and the
+   shake runs along the blow's line (at most 10 px). Nothing changes frame. The card settles 4 px a second; its dust
+   layer keeps billowing (90% to 110%); the pair creep a few pixels. A bombard holds 0.76 s plus its stop (a crit or a
+   kill longer, as for every action).
 5. A quarter-second return: the card fades and the pair ease back to their idles. On a dodge the card lands where the
    target stood, and the target leans aside.
+
+The battle screen sets the attacker's line on the left facing right and the defender's on the right facing left, so
+rule 1 holds for both sides there: every unit strikes toward the side it looks, and that is where its target stands.
 
 **A splash is bigger** (the owner's call, on the first in-game catapult): when the blow strikes several units, the card
 is drawn at 2× (or 3× when the group spreads wider than 150 px), in the middle of the units it strikes, and none of them

@@ -1001,10 +1001,15 @@ battlefield). They open from the game as above (the plan from an attack, the bat
 from a battle's links and marker), through the engine's `engage_preview`, `engage` and `battle_log`
 (`apiSource` in `battle.js`); a dev entry opens them over a fixture, `?battle=field` (or `forest`,
 `hills`, `city`, `raid`: a city that falls). In an overlay over the darkened map, scaled to fit
-the screen, on one isometric battlefield of M7 tiles (six ranks deep, the attacker's rear to the
-defender's rear, by the lanes; the ground runs out into the dark round it, with its scenery: the
-trees of a forest or jungle, the city behind its defenders, hills on a hill; how it looks:
-docs/ISO.md, "The battle screens"): **the plan** (both lines as each side's battle tactic arranges them, theirs as you
+the screen, on one battlefield of M7 tiles with the two lines side by side (the owner's pick of
+the battle-look spike, 2026-11-29, from before/after clips: the attacker's line on the left facing
+right, the defender's on the right facing left; ranks are columns, Rear, Middle, Front | Front,
+Middle, Rear, and lanes are rows, lane 0 at the top, a lane at the same height on both sides; a
+no-man's-land between the two fronts with the gold contact line down its middle; the M7 sprites
+face only the two lower diagonals, so on the isometric diamond before it the defender could not
+face its enemy and a blow across lanes crossed the crowded centre; the ground runs out into the
+dark round it, with its scenery: the trees of a forest or jungle, the city behind the defender's
+rear column, hills on a hill; how it looks: docs/ISO.md, "The battle screens"): **the plan** (both lines as each side's battle tactic arranges them, theirs as you
 know it, and both tactics named ("Tactic: Charge", its rules as the tooltip; docs/TACTICS.md);
 the board is never edited by hand: it takes no drags, a click on it moves nobody, and there is
 no Auto-arrange; each unit's HP bar and its chance to fall; a tooltip over a unit says what it
@@ -1016,20 +1021,36 @@ forecast: each side's expected losses, their line wiped out, the plot falls, you
 and the units of starving armies on either side ("Starving: 2 of yours, 0 of theirs: -25% damage
 dealt."); Watch or Report after the attack; Attack or `Enter`), **the battle** (the log played
 one action at a time as a snap, the owner's pick of the battle-feel spike, 2026-10-31: every
-unit breathes; on an action's contact frame the pair cuts to its impact poses (the strike strip's
-contact frame and the target's flinch frame where the unit has anim-sprint frames, else its key
-poses (`app/pose`: one attack and one hit frame, every unit without strips), else the sprite leaning in, a
-little larger, and the target leaning back under a white flash) and slides
-together, lifted above the field with an ink outline, and the slash or the sparks, the number and
-a small shake land; a held beat of 0.5-1.1 s with embers drifting, then a quarter-second ease
-back. Crits hold longer and kills hold, the death playing after the return; on crits and kills only
-the rest of the field drops into a shade round the pair, the camera never zooms; CRITICAL and
-SLAIN under the numbers; a miss is a dodge with a whiff, a heal glows, a shot or a spell arrives
+unit breathes; with the punch pack of 2026-11-29 (the same pick: all key frames, no narrator's
+line) a melee attacker dashes in over 70 ms, afterimages behind it, to stand in front of its
+target on the target's own lane, so every melee blow reads across the screen (a shot, a spell or
+a heal keeps a 20 ms still lead); on the contact frame the pair cuts to its impact poses (the
+strike strip's contact frame and the target's flinch frame where the unit has anim-sprint frames,
+else its key poses (`app/pose`: one attack and one hit frame, every unit without strips), else the
+sprite leaning in, a little larger, and the target leaning back), lifted above the field with an
+ink outline, and everything staged freezes for a hit-stop (130 ms on a crit, 110 on a kill, else
+60 to 110 by the share of the target's HP the blow took, x0.8 for a plain ranged hit; none on a
+miss or a heal) under a four-point star at the contact, the struck in a full white flash; on crits
+and kills its first 80 ms are an impact frame (the field under a flat dark, a burst of wedges from
+the contact point, gold on a crit, red on a kill, the attacker a solid ink silhouette, the struck
+solid white ones); at the release the struck are knocked along the blow (5 to 19 px by the blow,
+more on a crit or a kill), the sparks start and the shake runs along the blow's line (its size by
+the blow, at most 10 px, 260 ms); the slash is gone 160 ms after the release, the number's size
+goes by the blow (24 to 40 px), the blow's hard-edged marks are drawn on the sprites' pixel grid
+(an offscreen layer at 1x) and soft light stays smooth; a held beat of 0.5-1.1 s (the stop added
+to it) with embers drifting, then a quarter-second ease back. Crits hold longer and kills hold, the
+death playing after the return (a unit without a death strip flashes white for 90 ms, then breaks
+up into 3 x 3 px blocks from the top down, blown away from the enemy, by 700 ms, and leaves its
+remains, a dark flat silhouette on the ground under its dimmed ring, in the watch screen and the
+report); on crits and kills only the rest of the field drops into a shade round the pair (after
+the impact frame), the camera never zooms; an HP bar shows the part a blow took in cream for
+380 ms, then it shrinks away over 240 ms; CRITICAL and SLAIN under the numbers; a miss is a dodge with a whiff, a heal glows, a shot or a spell arrives
 as a streak while its shooter stays on its cell, a bombard lunges and its blow lands as one held
 image (the impact card, `app/fx`: the rubble arrives fast over the target, brakes hard, holds and
 fades, larger over a splash's group; anim-sprint/ANIMATING_UNITS.md, "Impact cards and key poses"), a
 ranger stays on his cell and his hawk strikes for him (his card), splash targets snap together, a knock-back eases
-back a row on the return, an escape leaves after it; no shake under reduced motion; each side's
+back a row on the return, an escape leaves after it; no shake and no impact frame under reduced
+motion; each side's
 standing units; the log beside it under round and pass headers, a unit's speed before its line,
 an action's line on its contact frame (a starving side's line before the battle, "Starving: Axeman,
 Archer: -25% damage dealt.", with "starving" over each of them; each side's tactic under its
