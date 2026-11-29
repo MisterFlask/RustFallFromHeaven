@@ -223,7 +223,7 @@ fn confirm(save: &[u8], p: PlayerId, o: &WarStartOptions) -> Result<(Battle, [St
     s.g.combat_notes = Some(Vec::new());
     let team = s.g.players[p].team;
     loop {
-        match s.execute(&Command::EndTurn { force: true }) {
+        match s.execute(&Command::EndTurn { force: true, declare_war: false }) {
             Ok(CmdOk::Applied { .. }) => {}
             other => return Err(format!("end turn: {other:?}")),
         }

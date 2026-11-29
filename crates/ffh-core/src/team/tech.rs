@@ -110,6 +110,9 @@ impl Game {
 
         self.team_do_war_weariness(t);
 
+        // docs/RAIDS.md, section 13: the quiet end of the raid wars this team is the raider of.
+        self.team_raid_war_quiet_step(t);
+
         self.team_test_circumnavigated(t);
 
         // AI_doTurnPost():

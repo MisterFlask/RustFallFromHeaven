@@ -25,10 +25,6 @@ impl Game {
         // hints only; the owner's answer (an order pushed through `city_push_order`) is the
         // controller's decision.
         let _ = (train_unit, construct_building, create_project, finish, front);
-        // This game's (docs/VASSALS.md, section 5): a held city makes nothing; nobody is asked.
-        if self.cities[c].held {
-            return;
-        }
         let owner = self.cities[c].owner;
         self.controller(owner).choose_production(self, c);
     }

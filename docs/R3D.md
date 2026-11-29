@@ -647,6 +647,23 @@ layer's marks drawn after the post passes veil toward the body as a display colo
 reads against remembered (the mist), and remembered against the unknown (its land, woods and towns
 under the mist, the cloud's own billows beside it).
 
+**Remembered sea** (2026-11-29) is not veiled as the land is. Under the land's veil it came out as
+a darker, flat copy of the cloud beside it (the sea's blue is already near the cloud's, and the
+veil took the rest): a grey slab with the plot grid's outline. The sea and the lakes take a veil of
+their own (`fogSea`: 90% of the colour kept, a step down, 8% toward the cloud; a river keeps the
+land's, `fogVeilBy` is the veil with its measures as arguments), so remembered water is a still,
+dimmer sea; and out of sight the cloud drifts back over it: `WATER_FS` lays the cloud's own billows
+over remembered water at part strength (`MIST_COVER`: 22% in their hollows, 64% on their puffs),
+coming in over the water's depth from a shore (`MIST_SHORE`: none over the surf and the shallows,
+so the coast and what lies off it stay drawn) and never on a river. Where the mist meets the
+unexplored's cloud the two run together, without the pale rim of the cloud's edge. The remembered
+sea is then the cloud sea's thin edge: the exact line between explored and unexplored open water
+is a gradient on the map (the minimap still draws it exactly). The mood pass leaves about the
+mist's mean share of remembered water as drawn (by the visibility alone; it does not work the
+billows or the shore out again). In `WATER_FS` the mist shares the billows and the cloud's colour
+with the unexplored's cloud laid there (`cloudLayOf`): no further copy of either function in the
+compiled shader (§11.1).
+
 The HD-2D mood pass (`MOOD_FS`) works the cover out again from the depth's map point and the
 visibility (`cloudCoverAt`; `uVis`), and leaves the cloud as the scene drew it: no region mood,
 land grade, hell crack or end-of-the-world red over it (the water's mark, the object id -1, tells it
@@ -861,6 +878,12 @@ lit, shadowed and hazed like ground). The mood pass pays 10-25 ms for working th
 again. No new pass. (A raised cloud bank -- the unknown's floor lifted 0.1 -- was tried as the
 cloud's body and dropped: its slopes drew dark bands where the bank met the low unknown beside
 water, and it read as relief, not as cloud.)
+
+**The mist over remembered sea** (2026-11-29, §9; the same measure on a turn-70 save, the client
+files of 97c0d1b5 against the new ones, two runs each one after the other, SwiftShader): frame
+1325, 1356 -> 1436, 1369 ms at ts 40 and 1768, 1772 -> 1778, 1892 ms at ts 96; `water` 297, 294 ->
+330, 312 ms and 376, 376 -> 408, 422 ms; `mood` unchanged within the runs' scatter. About a tenth
+of the water pass and 3-5% of a frame, for the cloud's five noise lookups on remembered water.
 
 GPU numbers: from the GPU bench (§10), whose runs on real cards land in its artifact's database;
 `r3d-perf --gpu` measures the same on a machine with a GPU.

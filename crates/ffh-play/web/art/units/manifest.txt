@@ -31,6 +31,9 @@ source composed.spr
 ; Faiths (disciple_*, priest_of_*, high_priest_of_*), golems (*_golem), dragons (abashi, acheron,
 ; drifa, eurabatres), elementals and the demon and angel variants are bespoke sprites: no remaps.
 map unit UNIT_LIGHTBRINGER -> unit/disciple_empyrean
+; the Novice (docs/EARLY_UNITS.md, "Tier-1 roots") is the Lightbringer's figure; the Slinger and
+; the Apprentice take their combat's tier-1/2 figure (the archer, the adept) by the rules below
+map unit UNIT_NOVICE -> unit/disciple_empyrean
 map unit UNIT_PARAMANDER -> unit/priest_of_the_empyrean
 map unit UNIT_EINHERJAR -> unit/einherjar ghost
 ; the Colonist (docs/NAVAL.md, 9.2) is the Settler's figure

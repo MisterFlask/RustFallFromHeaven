@@ -46,8 +46,8 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     // The map's stack tags (docs/HD2D.md, section 9b).
     ("KEYWORD_FORCE", &["higher of its base atk and def", "sum of its units' forces"]),
     ("KEYWORD_THREAT", &["a city of yours with no unit counts as 0", "at least twice yours"]),
-    // A captured city held for a vassal (docs/VASSALS.md, section 5).
-    ("KEYWORD_HELD", &["cannot be traded, given or razed", "when the war with that owner ends"]),
+    // The raid war (docs/RAIDS.md, section 13).
+    ("KEYWORD_RAID_WAR", &["a limited war", "is attacked or entered", "nothing on its land is pillaged", "more makes it a war", "no war weariness", "with a truce of"]),
 ];
 
 /// The forbidden pieces of every keyword: its fragments and each sentence of its reminder text.

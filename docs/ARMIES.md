@@ -55,13 +55,27 @@ new-game screen); the owner removed it, with those of the cultural actions and t
 commits (docs/ENGAGEMENTS.md, "Squads"); the army commands keep whole squads together where they
 can (a squad split off or merged whole keeps its cells).
 
-**Army units.** Land units with a strength, except mages (`UNITCOMBAT_ADEPT`), recon units
-(`UNITCOMBAT_RECON`), heroes (`PROMOTION_HERO`: a unit that has it, and so a unit type that gives
-it for free), summons (a duration), animals (`UnitInfo::animal`: a civilization's Wolf Pack or
-Bear, since 2026-11-10, docs/SUPPLY.md "Second pass" B; it fights beside an army as heroes and
-mages do) and the barbarians' units. Ships, air units, settlers and missionaries are not army
-units either. The others move on their own, or along with an army's group (a hero travelling with
-an army is not in it: the commander slot is phase 6).
+**Army units.** Land units with a strength and a unit combat, except heroes (`PROMOTION_HERO`: a
+unit that has it, and so a unit type that gives it for free), summons (a duration), animals
+(`UnitInfo::animal`: a civilization's Wolf Pack or Bear, since 2026-11-10, docs/SUPPLY.md "Second
+pass" B; it fights beside an army as heroes do), the Caravan and the barbarians' units. Ships, air
+units, settlers, workers and missionaries are not army units either. The others move on their own,
+or along with an army's group (a hero travelling with an army is not in it: the commander slot is
+phase 6).
+
+**Mages and recon units are army units** (the owner's decision, 2026-11-29). Until then mages
+(`UNITCOMBAT_ADEPT`) and recon units (`UNITCOMBAT_RECON`) were apart, as heroes are: they moved on
+their own and stood in an army's squad only while on its plot. Now they serve in armies and
+garrisons like any soldier: they stand in their body's squads, follow a waypoint to an army, are
+counted by Upgrade all, are held in an invested city with their army (docs/SUPPLY.md 3.2), and a
+lone scout or caster is a one-unit army ("Nth Army", as any). The one difference is supply: a land
+army whose every unit is a recon unit needs no supply line (docs/SUPPLY.md, section 2,
+`Game::army_needs_supply`). One consequence of the rule as written: a Caravan's guard tier (the
+highest tier of an army unit its origin can train, docs/TRADE.md 4.2) counts the city's mages and
+recon units too.
+
+*Planned, not built* (the owner's stated direction, 2026-11-29): mages and recon units will each
+get their functions in and out of combat from specific promotions.
 
 **Armies.** An army is a persistent, named container (`Army`, `Unit::army`): "1st Army", "2nd
 Army", ... (the lowest free number), renamed at will. Its units are kept in one selection group, so
@@ -110,10 +124,10 @@ army or fleet of its owner.
   then on. A plot must be on the map and revealed to its owner's team; an army must be its own and
   not disbanding; a fleet is a waypoint only for a coastal city. Nothing checks that the plot can
   be reached or suits the city's units: a unit that cannot follow it stays (below).
-- *Who follows*: to an army or fleet, a unit that can serve in it (an army unit for an army; a
-  warship or a ship with cargo room for a fleet); to a plot, a unit with a strength whose domain
-  matches the plot (land units to land, ships to water; a hero or a mage follows a plot, never an
-  army). Settlers, workers, missionaries, caravans and air units follow none (a worker under a
+- *Who follows*: to an army or fleet, a unit that can serve in it (an army unit for an army, a
+  mage or a scout included; a warship or a ship with cargo room for a fleet); to a plot, a unit
+  with a strength whose domain matches the plot (land units to land, ships to water; a hero
+  follows a plot, never an army). Settlers, workers, missionaries, caravans and air units follow none (a worker under a
   governed civic goes where its automation takes it, docs/WORKS.md). In a governed city
   only the units of empire orders follow (docs/GOVERNORS.md); the governor's own units stay in the
   garrison.
@@ -157,7 +171,7 @@ army or fleet of its owner.
 **Supply** (docs/SUPPLY.md, which replaces the rule of `ARMY_SUPPLY_RANGE` plots of the trade
 network). Every army needs a supply line, the cheapest path over land back to a city or a ship of
 its owner within a budget; cut, it is hungry for two turns (no healing), then starving (HP lost
-each turn, less damage dealt).
+each turn, less damage dealt). An army of recon units only needs none.
 
 ## Edge cases decided (beyond the spec's text)
 
@@ -197,6 +211,11 @@ each turn, less damage dealt).
   together (grouping them, which ends their waypoints) is the player's to do. A waypoint that
   gathers units before they set out would be a next step if lone units are picked off too often.
 
+**The start** (2026-11-29, docs/START.md): every player that starts the game begins with two
+armies on its starting plot, the 1st Army (its home squad, five city-defense units) and the 2nd
+Army (its field squad, five attack units), each one Auto squad. They are the only armies formed
+during setup.
+
 ## AI (summary; docs/AI.md "Armies")
 
 The AI's groups become armies through the sync, so its movement logic drives each army unchanged.
@@ -211,7 +230,20 @@ a ritual under way or an empire order already queued. The unit is siege up to a 
 then the best city attacker (`armies::reinforcement_unit`). New attackers are gathered by the
 campaign's own movement; an idle field stack on the main army's landmass walks to it
 (`armies::join_main_army`, `military::army`'s last resort). The AI sets no waypoints. A city
-defender that walked to another of its cities joins that city's garrison.
+defender that walked to another of its cities joins that city's garrison; so does the starting
+home squad in the capital, on the turn after the city is founded (docs/START.md), while the field
+squad plays as one field stack.
+
+Mages and recon units in its armies (2026-11-29): a caster that marches with a stack is in its
+army, but the main army's size and shortfall count its fighters only (`armies::army_fighters`, all
+but the arcane casters), so the war's target size asks for as many soldiers as before. An explorer
+or a lone caster is a one-unit army: never the main army (two fighters at least), never sent to it
+(`join_main_army` skips explorers and casters). An explorer's army needs no line, so the supply
+gate (`supply::may_move`) does not hold it back and an explorer overseas is no army waiting for a
+ship (`supply::stranded_at`). A lone caster's does: its work (blessings, city spells,
+terraforming: `units::caster`) takes it only to plots with a line or in our land; on its way to an
+operation's stack it goes on (the stack stands within its own line, and a caster hungry on the way
+brings its counter into the stack's army when it joins: the merge rule). City mages, node builders and terraformers move in our own territory (`MOVE_SAFE_TERRITORY`).
 
 A sanity run (2026-11-23; `ffh-stress`, 4 seeds, 150 turns; not compared against the base, not a
 verdict): no panic or check failure; main armies of 4.8 to 6.7 units on average at war (max 8, the

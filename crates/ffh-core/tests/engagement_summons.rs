@@ -7,7 +7,7 @@
 
 use ffh_core::defs::MOVE_DIRECT_ATTACK;
 use ffh_core::engagement::report::BattleReport;
-use ffh_core::engagement::{PreviewInput, Side};
+use ffh_core::engagement::{ForecastSight, ForecastTurn, PreviewInput, Side};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::setup::GameSetup;
@@ -27,6 +27,13 @@ fn world() -> World {
     let d = ffh_data::global();
     let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
     g.game_init();
+    // The starting units (the squads, docs/START.md) gone: the battles are the test's units only.
+    for p in g.player_ids() {
+        for u in g.players[p].units.clone() {
+            g.unit_kill(u, false, None);
+        }
+        g.player_army_sync(p);
+    }
     let flat = |g: &Game, p: PlotIdx| {
         let plot = &g.map.plots[p];
         !g.plot_is_water(p) && !g.plot_is_peak(p) && !g.plot_is_hills(p) && plot.units.is_empty() && plot.owner.is_none() && plot.feature_type.is_none() && plot.improvement_type.is_none()
@@ -123,11 +130,12 @@ fn a_summon_spell_is_never_cast_on_the_map() {
 fn an_attacking_caster_calls_its_summon_and_it_is_gone_after() {
     let mut w = world();
     let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
-    // The axeman's army first: the mage (no army unit) arrives in its squad (docs/ENGAGEMENTS.md,
-    // "Squads"), so both fight.
+    // One army of the axeman and the mage (an army unit since 2026-11-29), one squad
+    // (docs/ENGAGEMENTS.md, "Squads"), so both fight.
     let axeman = w.unit(p0, "UNIT_AXEMAN", from);
     let mage = w.unit(p0, "UNIT_MAGE", from);
     w.promote(mage, &["PROMOTION_AIR1", "PROMOTION_AIR2", "PROMOTION_AIR3"]);
+    w.army(p0, &[axeman, mage]);
     assert_eq!(w.g.units[mage].squad, w.g.units[axeman].squad, "one squad");
     w.unit(p1, "UNIT_WARRIOR", to);
     w.unit(p1, "UNIT_WARRIOR", to);
@@ -174,6 +182,8 @@ fn twincast_calls_two_within_the_extra_slots() {
     // A second summoner on the side finds the two extra slots taken.
     let mage = w.unit(p0, "UNIT_MAGE", from);
     w.promote(mage, &["PROMOTION_WATER1", "PROMOTION_WATER2", "PROMOTION_WATER3"]);
+    // (One army, one squad: both casters are army units since 2026-11-29.)
+    w.army(p0, &[archmage, mage]);
     w.unit(p1, "UNIT_WARRIOR", to);
     let reports = w.attack(archmage);
     let r = &reports[0];
@@ -192,7 +202,10 @@ fn the_preview_shows_the_summons_and_changes_nothing() {
     w.promote(mage, &["PROMOTION_LAW1", "PROMOTION_LAW2"]);
     let defender = w.unit(p1, "UNIT_MAGE", to);
     w.promote(defender, &["PROMOTION_DEATH1", "PROMOTION_DEATH2"]);
-    w.unit(p1, "UNIT_WARRIOR", to);
+    let guard = w.unit(p1, "UNIT_WARRIOR", to);
+    // One squad: the defender's pick between two squads of one rolls its trial battles from the
+    // units' ids, and either may defend.
+    w.army(p1, &[defender, guard]);
     let before = w.g.save();
     let next = w.g.units.next_id();
     let inp = PreviewInput::new(p0, from, to);
@@ -256,4 +269,40 @@ fn a_unit_a_summon_creates_is_the_battle_s_only() {
     assert_eq!(w.count("UNIT_AIR_ELEMENTAL"), 0);
     assert_eq!(w.count("UNIT_LIGHTNING_ELEMENTAL"), 0, "the Air Elemental's Lightning Elementals leave with it");
     assert!(w.g.units.iter().all(|(_, u)| !u.battle_summon));
+}
+
+/// A unit a battle calls arrives on its caster's plot without a move's effects there. A barbarian
+/// Giant Spider, invisible to the city's owner, stands in that player's city; a Scout (it sees
+/// animals) attacks the plot, and the spider brings its Baby Spiders (units its kills may create).
+/// Made like a unit walking in, a Baby Spider (not invisible) took the city: the plan's copy of
+/// the game lost the city its Sentinels were read from (a dangling `CityId`), and the real fight
+/// would hand the city to the barbarians.
+#[test]
+fn a_summon_made_in_an_enemy_city_does_not_take_it() {
+    let mut w = world();
+    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+    let (x, y) = w.g.map.xy(to);
+    let city = w.g.player_init_city(p1, x, y, false, true);
+    let palisade = w.g.d.t::<BuildingType>("BUILDING_PALISADE");
+    w.g.city_set_num_real_building(city, palisade, 1);
+    let barbarian = w.g.barbarian_player();
+    let spider = w.unit(barbarian, "UNIT_GIANT_SPIDER", to);
+    assert_eq!(w.g.map.plots[to].plot_city, Some(city), "the spider coexists with the city it is invisible to");
+    let scout = w.unit(p0, "UNIT_SCOUT", from);
+    assert!(w.g.engage_defenders(to, p0, &[scout], ffh_core::engagement::WarTest::AtWar).contains(&spider), "the scout meets the spider");
+    assert!(w.g.engage_city_sentinels(to).is_some(), "the city's Sentinels fight");
+
+    // The forecast makes the Baby Spiders in its copy of the game, and changes nothing here.
+    let before = w.g.save();
+    let f = w.g.engage_forecast_if(&[scout], from, to, &[], 8, ForecastSight::Defender, ForecastTurn::Now);
+    assert!(f.is_ok(), "a forecast: {f:?}");
+    assert_eq!(w.g.save(), before, "the forecast changes nothing");
+    let pv = w.g.engage_preview(&PreviewInput::new(p0, from, to)).expect("a preview");
+    assert!(pv.summons.iter().any(|s| w.g.d.units[s.unit_type].base.type_ == "UNIT_BABY_SPIDER" && s.side == Side::Defender), "the Baby Spiders are called");
+
+    // The real fight: the city is never the barbarians'.
+    w.attack(scout);
+    let now = w.g.map.plots[to].plot_city.expect("the city stands");
+    assert_ne!(w.g.cities[now].owner, barbarian, "no summon took the city");
+    assert!(w.g.units.iter().all(|(_, u)| !u.battle_summon), "no summon outlives its battle");
 }

@@ -76,8 +76,8 @@ pub trait Controller: Send + Sync {
     /// FFH2's BUTTONPOPUP_RAZECITY, `CvDLLButtonPopup::launchRazeCityPopup` / `OnOkClicked`).
     /// Asked once, before anything is lost: `c` is still its old owner's, with its full
     /// population and buildings; `q` holds the options offered and what Keep would cost. A
-    /// human is asked whenever more than Keep is offered; an AI only when Hold is offered or a
-    /// vassal could be given the city, and of its answer only Hold and Give are taken (its raze
+    /// human is asked whenever more than Keep is offered; an AI only when Form a vassal is offered or a
+    /// vassal could be given the city, and of its answer only Form and Give are taken (its raze
     /// decision stays [`Controller::raze_conquered_city`], after the losses). An answer that is
     /// not offered keeps the city. Default: raze when `q.can_raze` and
     /// [`Controller::raze_conquered_city`] says so, else keep.
@@ -301,28 +301,29 @@ pub enum ConqueredCityChoice {
     /// Button 2: `cityAcquiredAndKept`, then TASK_GIFT to the liberation player; the conquest's
     /// losses.
     Gift,
-    /// Not in FFH2 (docs/VASSALS.md, section 5): hold the city for a vassal of the old owner's
-    /// civilization; nothing is lost.
-    Hold,
+    /// Not in FFH2 (docs/VASSALS.md, section 5): the city passes at once, intact, to a new
+    /// vassal of the old owner's civilization.
+    FormVassal,
     /// Not in FFH2: give the city at once to this vassal of ours, of the old owner's
     /// civilization; nothing is lost.
     GiveTo(PlayerId),
 }
 
-/// Whether Hold is offered for a conquered city ([`Game::player_hold_city_offer`]).
+/// Whether Form a vassal is offered for a conquered city ([`Game::player_capture_vassal_offer`]).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum HoldOffer {
+pub enum CaptureVassalOffer {
     /// Not offered, and not shown.
     Hidden,
     /// Offered.
     Offered,
     /// Shown, refused for this reason.
-    Refused(HoldRefusal),
+    Refused(CaptureVassalRefusal),
 }
 
-/// Why Hold is not offered ([`Game::player_hold_city_refusal`]), in the order the rule checks.
+/// Why Form a vassal is not offered for a conquered city ([`Game::player_capture_vassal_refusal`]),
+/// in the order the rule checks.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum HoldRefusal {
+pub enum CaptureVassalRefusal {
     /// The game option No Vassal States (hidden).
     Off,
     /// The old owner is the barbarians or has no civilization (hidden).
@@ -331,27 +332,31 @@ pub enum HoldRefusal {
     CrusadeHost,
     /// The conqueror's team has the most culture in the city: nothing is lost anyway (hidden).
     Recapture,
+    /// The conqueror's team has a living vassal of that civilization: Give is the option
+    /// (hidden).
+    HasVassal,
     /// The conqueror's team is a vassal (shown, refused).
     AVassal,
     /// No leader would be free for a new civilization of this civilization (shown, refused).
     NoLeader(CivilizationType),
 }
 
-impl HoldRefusal {
-    /// Is the option shown (refused, with [`HoldRefusal::text`])? The others hide it.
+impl CaptureVassalRefusal {
+    /// Is the option shown (refused, with [`CaptureVassalRefusal::text`])? The others hide it.
     pub fn shown(&self) -> bool {
-        matches!(self, HoldRefusal::AVassal | HoldRefusal::NoLeader(_))
+        matches!(self, CaptureVassalRefusal::AVassal | CaptureVassalRefusal::NoLeader(_))
     }
 
     /// The refusal as the game prints it (the hidden ones are not printed by the game).
     pub fn text(&self, d: &GameData) -> String {
         match *self {
-            HoldRefusal::Off => "Vassals are switched off in this game.".to_string(),
-            HoldRefusal::NoCivilization => "The city has no civilization to be a vassal of.".to_string(),
-            HoldRefusal::CrusadeHost => "A crusade Host holds no city for a vassal.".to_string(),
-            HoldRefusal::Recapture => "The city is retaken: nothing is lost.".to_string(),
-            HoldRefusal::AVassal => "A vassal cannot hold a city for a vassal.".to_string(),
-            HoldRefusal::NoLeader(civ) => format!("No leader of the {} is free to rule it.", d.text.name(&d.civilizations[civ].short_description_key)),
+            CaptureVassalRefusal::Off => "Vassals are switched off in this game.".to_string(),
+            CaptureVassalRefusal::NoCivilization => "The city has no civilization to be a vassal of.".to_string(),
+            CaptureVassalRefusal::CrusadeHost => "A crusade Host forms no vassal.".to_string(),
+            CaptureVassalRefusal::Recapture => "The city is retaken: nothing is lost.".to_string(),
+            CaptureVassalRefusal::HasVassal => "A vassal of that civilization can be given the city.".to_string(),
+            CaptureVassalRefusal::AVassal => "A vassal cannot form a vassal.".to_string(),
+            CaptureVassalRefusal::NoLeader(civ) => format!("No leader of the {} is free to rule it.", d.text.name(&d.civilizations[civ].short_description_key)),
         }
     }
 }
@@ -364,7 +369,7 @@ pub struct KeepLosses {
     /// Buildings that may be lost, each with the percent chance it is kept
     /// (`conquest_probability`).
     pub at_risk: Vec<(BuildingType, i32)>,
-    /// Buildings lost in any capture (`never_capture`; Hold loses them too).
+    /// Buildings lost in any capture (`never_capture`; Form and Give lose them too).
     pub never_capture: Vec<BuildingType>,
     /// The occupation turns the city would start with.
     pub occupation_turns: i32,
@@ -379,8 +384,8 @@ pub struct ConqueredCityQuestion {
     /// Return is offered, to this player (the liberation player: the city's highest culture, a
     /// teammate, open-borders partner or vassal of ours).
     pub gift_to: Option<PlayerId>,
-    /// Hold for a vassal: offered, refused with a reason, or hidden.
-    pub hold: HoldOffer,
+    /// Form a vassal: offered, refused with a reason, or hidden.
+    pub form_vassal: CaptureVassalOffer,
     /// The vassals of ours of the old owner's civilization the city may be given to.
     pub give_to: Vec<PlayerId>,
     /// What Keep would cost.
@@ -394,14 +399,14 @@ impl ConqueredCityQuestion {
             ConqueredCityChoice::Keep => true,
             ConqueredCityChoice::Raze => self.can_raze,
             ConqueredCityChoice::Gift => self.gift_to.is_some(),
-            ConqueredCityChoice::Hold => self.hold == HoldOffer::Offered,
+            ConqueredCityChoice::FormVassal => self.form_vassal == CaptureVassalOffer::Offered,
             ConqueredCityChoice::GiveTo(v) => self.give_to.contains(&v),
         }
     }
 
     /// More than Keep is shown.
     pub fn has_choice(&self) -> bool {
-        self.can_raze || self.gift_to.is_some() || self.hold != HoldOffer::Hidden || !self.give_to.is_empty()
+        self.can_raze || self.gift_to.is_some() || self.form_vassal != CaptureVassalOffer::Hidden || !self.give_to.is_empty()
     }
 }
 
@@ -492,7 +497,7 @@ mod tests {
         let r = Razes;
         assert_eq!(r.ai_choose_research(&g, p), Some(TechType(3)));
         assert!(r.disband_acquired_city(&g, p, c));
-        let q = |can_raze: bool, gift_to: Option<PlayerId>| ConqueredCityQuestion { can_raze, gift_to, hold: HoldOffer::Hidden, give_to: Vec::new(), keep_losses: KeepLosses::default() };
+        let q = |can_raze: bool, gift_to: Option<PlayerId>| ConqueredCityQuestion { can_raze, gift_to, form_vassal: CaptureVassalOffer::Hidden, give_to: Vec::new(), keep_losses: KeepLosses::default() };
         assert_eq!(r.conquered_city_choice(&g, p, c, &q(true, Some(PlayerId(1)))), ConqueredCityChoice::Raze);
         assert_eq!(r.conquered_city_choice(&g, p, c, &q(false, Some(PlayerId(1)))), ConqueredCityChoice::Keep, "no raze button");
         assert!(!r.take_control(&g, p, PlayerId(1)));

@@ -192,6 +192,12 @@ pub struct CivilizationInfo {
     pub civilization_unit_overrides: IdxVec<UnitClassType, Option<Option<UnitType>>>,
     /// C++ `getCivilizationFreeUnitsClass(i)`: starting units per class (`<FreeUnitClasses>`).
     pub civilization_free_units_class: IdxVec<UnitClassType, i32>,
+    /// The squads every player of this civilization starts with (`start_squads`; not in FFH2,
+    /// docs/START.md): each a list of unit classes (up to `ENGAGEMENT_SQUAD_PLACES` places), the
+    /// first the home squad (created with the city-defense AI), the second the field squad (the
+    /// attack AI). A class resolves to the civilization's own unit (`civ_unit`); one it lacks is
+    /// skipped.
+    pub start_squads: Vec<Vec<UnitClassType>>,
     /// C++ `isCivilizationFreeBuildingClass(i)` (`<FreeBuildingClasses>`).
     pub civilization_free_building_class: IdxVec<BuildingClassType, bool>,
     /// C++ `isCivilizationFreeTechs(i)` (`<FreeTechs>`).
@@ -220,6 +226,12 @@ pub struct CivilizationInfo {
     /// This game's (docs/NAVAL.md, 3.2): water plots a turn its units in boats enter beyond
     /// `EMBARKED_MOVES` (`embarked_moves_change`; the Lanun +1).
     pub embarked_moves_change: i32,
+    /// This game's (docs/MAPGEN.md): the biome the civilization is at home in on the Marches map
+    /// (`home_biome`: `GRASSLAND`, `PLAINS`, `WOODLAND`, `JUNGLE`, `DESERT`, `TUNDRA`, `SNOW`,
+    /// `HIGHLAND` or `MARSH`; "" = no preference).
+    pub home_biome: String,
+    /// This game's (docs/MAPGEN.md): the civilization wants its homeland on the sea (`home_coast`).
+    pub home_coast: bool,
     // ---- Better AI ----
     /// C++ `getBestDefender1()`; `UNITCLASS_ARCHER` when the tag is absent.
     pub best_defender1: Option<UnitClassType>,
@@ -271,6 +283,7 @@ pub fn read_civilization(rd: &Rd) -> CivilizationInfo {
         civilization_building_overrides: class_overrides(rd, "buildings"),
         civilization_unit_overrides: class_overrides(rd, "units"),
         civilization_free_units_class: rd.pairs_int("free_unit_classes", 0),
+        start_squads: start_squads(rd),
         civilization_free_building_class: rd.pairs_bool("free_building_classes"),
         civilization_free_techs: rd.pairs_bool("free_techs"),
         civilization_disable_techs: rd.pairs_bool("disable_techs"),
@@ -283,6 +296,8 @@ pub fn read_civilization(rd: &Rd) -> CivilizationInfo {
         hills_yield_change: rd.yields("hills_yield_change"),
         maintain_features: rd.pairs_bool("maintain_features"),
         embarked_moves_change: rd.int("embarked_moves_change"),
+        home_biome: rd.string("home_biome"),
+        home_coast: rd.bool("home_coast"),
         best_defender1: rf_or(rd, "e_best_defender1", "UNITCLASS_ARCHER"),
         best_defender2: rf_or(rd, "e_best_defender2", "UNITCLASS_LONGBOWMAN"),
         best_defender3: rf_or(rd, "e_best_defender3", "UNITCLASS_ARQUEBUS"),
@@ -320,6 +335,14 @@ fn class_overrides<K: InfoId, V: InfoId>(rd: &Rd, tag: &str) -> IdxVec<K, Option
         }
     }
     out
+}
+
+/// `start_squads`: a list of squads, each a list of unit class names (an unknown name warns).
+fn start_squads(rd: &Rd) -> Vec<Vec<UnitClassType>> {
+    let Some(list) = rd.child("start_squads") else {
+        return Vec::new();
+    };
+    list.children().map(|squad| squad.children().filter_map(|c| squad.resolve::<UnitClassType>(c.text())).collect()).collect()
 }
 
 /// The `<InitialCivics>` read of `CvCivilizationInfo::read`: positional, one civic per

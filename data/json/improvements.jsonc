@@ -54,7 +54,11 @@
     "terrain_makes_valids": {"TERRAIN_TUNDRA": true},
     "tech_yield_changes": "",
     "route_yield_changes": "",
-    "spawn_unit_type": "UNIT_BEAR"
+    "spawn_unit_type": "UNIT_BEAR",
+    // docs/MAPGEN.md, "Start dens": the pack on a start den (the handicap's start_den_guards
+    // takes the first N), and the gold for clearing the den.
+    "den_guards": ["UNIT_BEAR", "UNIT_WOLF", "UNIT_WOLF"],
+    "clear_gold": 40
   },
   {
     "type": "IMPROVEMENT_BRADELINES_WELL",
@@ -607,7 +611,11 @@
     "terrain_makes_valids": {"TERRAIN_PLAINS": true},
     "tech_yield_changes": "",
     "route_yield_changes": "",
-    "spawn_unit_type": "UNIT_LION"
+    "spawn_unit_type": "UNIT_LION",
+    // docs/MAPGEN.md, "Start dens": the pack on a start den (the handicap's start_den_guards
+    // takes the first N), and the gold for clearing the den.
+    "den_guards": ["UNIT_LION", "UNIT_LION", "UNIT_LION"],
+    "clear_gold": 40
   },
   {
     "type": "IMPROVEMENT_LUMBERMILL",

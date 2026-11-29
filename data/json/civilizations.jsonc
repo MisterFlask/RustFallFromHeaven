@@ -46,7 +46,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -74,7 +73,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_EXPLORATION": true},
     "initial_civics": [
@@ -97,6 +101,10 @@
     "civilopedia": "TXT_KEY_CIV_MALAKIM_PEDIA",
     "playable": true,
     "ai_playable": true,
+    // This game's (docs/MAPGEN.md): where the civilization is at home on the Marches map:
+    // home_biome (GRASSLAND, PLAINS, WOODLAND, JUNGLE, DESERT, TUNDRA, SNOW, HIGHLAND, MARSH) and
+    // home_coast (its homeland on the sea).
+    "home_biome": "DESERT",
     "cities": [
       "TXT_KEY_CITY_MALAKIM_1",
       "TXT_KEY_CITY_MALAKIM_2",
@@ -134,7 +142,7 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "UNIT_LIGHTBRINGER"],
+      ["UNITCLASS_NOVICE", "UNIT_LIGHTBRINGER"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -162,7 +170,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_LIGHTBRINGER": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_NOVICE": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_ANCIENT_CHANTS": true},
     "initial_civics": [
@@ -224,7 +237,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "UNIT_MONK"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -252,7 +264,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_NOVICE", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_ANCIENT_CHANTS": true},
     "initial_civics": [
@@ -295,6 +312,10 @@
     "units": [
       ["UNITCLASS_WARRIOR", "NONE"],
       ["UNITCLASS_SCOUT", "NONE"],
+      // This game's tier-1 roots (docs/EARLY_UNITS.md): none, as no Warrior and no Scout.
+      ["UNITCLASS_SLINGER", "NONE"],
+      ["UNITCLASS_APPRENTICE", "NONE"],
+      ["UNITCLASS_NOVICE", "NONE"],
       ["UNITCLASS_DEMAGOG", "NONE"],
       ["UNITCLASS_FLAGBEARER", "NONE"],
       ["UNITCLASS_CROSSBOWMAN", "NONE"],
@@ -308,7 +329,6 @@
       ["UNITCLASS_PHALANX", "NONE"],
       ["UNITCLASS_ADVENTURER", "NONE"],
       ["UNITCLASS_FREAK", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_SKIRMISHER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
@@ -358,6 +378,7 @@
     "civilopedia": "TXT_KEY_CIV_LUCHUIRP_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "HIGHLAND",
     "cities": [
       "TXT_KEY_CITY_LUCHUIRP_1",
       "TXT_KEY_CITY_LUCHUIRP_2",
@@ -414,7 +435,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -442,7 +462,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_CRAFTING": true},
     "initial_civics": [
@@ -464,6 +489,7 @@
     "civilopedia": "TXT_KEY_CIV_KURIOTATES_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "GRASSLAND",
     "cities": [
       "TXT_KEY_CITY_KURIOTATES_1",
       "TXT_KEY_CITY_KURIOTATES_2",
@@ -512,7 +538,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_QUEEN_OF_THE_LINE", "UNIT_AIRSHIP"],
@@ -540,7 +565,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_AGRICULTURE": true},
     "initial_civics": [
@@ -563,6 +593,7 @@
     "civilopedia": "TXT_KEY_CIV_LJOSALFAR_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "WOODLAND",
     "cities": [
       "TXT_KEY_CITY_LJOSALFAR_1",
       "TXT_KEY_CITY_LJOSALFAR_2",
@@ -613,7 +644,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -642,6 +672,11 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 2},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_SLINGER"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_EXPLORATION": true},
     "initial_civics": [
@@ -666,6 +701,7 @@
     "civilopedia": "TXT_KEY_CIV_KHAZAD_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "HIGHLAND",
     "cities": [
       "TXT_KEY_CITY_KHAZAD_1",
       "TXT_KEY_CITY_KHAZAD_2",
@@ -721,7 +757,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -749,7 +784,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 2},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_CRAFTING": true},
     "initial_civics": [
@@ -809,7 +849,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -837,7 +876,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_ANCIENT_CHANTS": true},
     "initial_civics": [
@@ -859,6 +903,7 @@
     "civilopedia": "TXT_KEY_CIV_LANUN_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_coast": true,
     "embarked_moves_change": 1,
     "cities": [
       "TXT_KEY_CITY_LANUN_1",
@@ -898,7 +943,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -925,7 +969,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_SEAFARING": true},
     "initial_civics": [
@@ -987,6 +1036,8 @@
       ["BUILDINGCLASS_CIV_BUILDING1", "BUILDING_ADVENTURERS_GUILD"]
     ],
     "units": [
+      // Agnostic: no Novice (docs/EARLY_UNITS.md, "Tier-1 roots"), as no Disciple.
+      ["UNITCLASS_NOVICE", "NONE"],
       ["UNITCLASS_DEMAGOG", "NONE"],
       ["UNITCLASS_FLAGBEARER", "NONE"],
       ["UNITCLASS_CHAMPION", "UNIT_DRAGON_SLAYER"],
@@ -999,7 +1050,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "UNIT_GRIGORI_MEDIC"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -1028,7 +1078,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_SLINGER"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_CRAFTING": true},
     "initial_civics": [
@@ -1049,6 +1104,7 @@
     "civilopedia": "TXT_KEY_CIV_HIPPUS_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "PLAINS",
     "cities": [
       "TXT_KEY_CITY_HIPPUS_1",
       "TXT_KEY_CITY_HIPPUS_2",
@@ -1090,7 +1146,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -1118,7 +1173,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SCOUT", "UNITCLASS_SCOUT"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_AGRICULTURE": true},
     "initial_civics": [
@@ -1180,7 +1240,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -1208,7 +1267,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_APPRENTICE", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_ANCIENT_CHANTS": true},
     "initial_civics": [
@@ -1229,6 +1293,7 @@
     "civilopedia": "TXT_KEY_CIV_DOVIELLO_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "TUNDRA",
     "cities": [
       "TXT_KEY_CITY_DOVIELLO_1",
       "TXT_KEY_CITY_DOVIELLO_2",
@@ -1286,7 +1351,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -1313,7 +1377,12 @@
       ["UNITCLASS_TUMTUM", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1, "UNITCLASS_LUCIAN": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1, "UNITCLASS_LUCIAN": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "initial_civics": [
       "CIVIC_DESPOTISM",
@@ -1378,7 +1447,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -1406,7 +1474,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_AGRICULTURE": true},
     "initial_civics": [
@@ -1491,7 +1564,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -1519,7 +1591,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SCOUT"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "initial_civics": [
       "CIVIC_DESPOTISM",
@@ -1540,6 +1617,7 @@
     "civilopedia": "TXT_KEY_CIV_SVARTALFAR_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "WOODLAND",
     "cities": [
       "TXT_KEY_CITY_SVARTALFAR_1",
       "TXT_KEY_CITY_SVARTALFAR_2",
@@ -1592,7 +1670,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -1620,7 +1697,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SCOUT", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_AGRICULTURE": true},
     "initial_civics": [
@@ -1645,6 +1727,7 @@
     "civilopedia": "TXT_KEY_CIV_CALABIM_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "GRASSLAND",
     "cities": [
       "TXT_KEY_CITY_CALABIM_1",
       "TXT_KEY_CITY_CALABIM_2",
@@ -1689,7 +1772,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -1717,7 +1799,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_EXPLORATION": true},
     "initial_civics": [
@@ -1783,7 +1870,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ACHERON", "NONE"],
@@ -1811,7 +1897,12 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_APPRENTICE", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_ANCIENT_CHANTS": true},
     "initial_civics": [
@@ -1889,7 +1980,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -1941,6 +2031,7 @@
     "civilopedia": "TXT_KEY_CIV_ILLIANS_PEDIA",
     "playable": true,
     "ai_playable": true,
+    "home_biome": "SNOW",
     "cities": [
       "TXT_KEY_CITY_ILLIANS_1",
       "TXT_KEY_CITY_ILLIANS_2",
@@ -1979,7 +2070,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -2007,7 +2097,12 @@
       ["UNITCLASS_TUMTUM", "NONE"],
       ["UNITCLASS_WAR_MACHINE", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
+    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    "start_squads": [
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
+      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+    ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_EXPLORATION": true},
     "initial_civics": [
@@ -2060,6 +2155,10 @@
       ["UNITCLASS_CARAVAN", "NONE"],
       ["UNITCLASS_SCOUT", "UNIT_GOBLIN"],
       ["UNITCLASS_ADEPT", "NONE"],
+      // This game's tier-1 roots (docs/EARLY_UNITS.md): no caster and no healer, as no Adept
+      // and no Disciple; the Slinger stays.
+      ["UNITCLASS_APPRENTICE", "NONE"],
+      ["UNITCLASS_NOVICE", "NONE"],
       ["UNITCLASS_DEMAGOG", "NONE"],
       ["UNITCLASS_DISCIPLE_EMPYREAN", "NONE"],
       ["UNITCLASS_DISCIPLE_THE_ORDER", "NONE"],
@@ -2096,7 +2195,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_SKIRMISHER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
@@ -2156,7 +2254,6 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_LIGHTBRINGER", "NONE"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_QUEEN_OF_THE_LINE", "NONE"],

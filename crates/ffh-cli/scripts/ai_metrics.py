@@ -74,6 +74,8 @@ def stats_cmd(args, seed):
         cmd += ['--until-supremacy']
     if args.every:
         cmd += ['--every', str(args.every)]
+    if getattr(args, 'map', None):
+        cmd += ['--map', args.map]
     return cmd
 
 
@@ -179,7 +181,7 @@ def summarize(results, at):
 
 def totals(results):
     ok = [r for r in results if 'error' not in r]
-    keys = ['captured_civ', 'captured_from_barb', 'captured_by_barb', 'handed_over', 'destroyed', 'founded', 'wars_declared', 'peace_made', 'eliminated']
+    keys = ['captured_civ', 'captured_from_barb', 'captured_by_barb', 'handed_over', 'destroyed', 'founded', 'wars_declared', 'peace_made', 'raids_declared', 'raids_ended', 'eliminated']
     # `handed_over` (cities passed to a vassal, kept out of `captured_civ`) is absent from older runs.
     tot = {k: sum(r.get(k, 0) for r in ok) for k in keys}
     tot['ms_per_turn'] = sum(r['ms_per_turn'] for r in ok) / max(1, len(ok))
@@ -208,7 +210,7 @@ def print_report(results, at, label='', cached=()):
                 row['goals'], row['towers'], row['legend3'], row['culture_pct']))
     tot = totals(results)
     print('events: captured civ<-civ %(captured_civ)d, civ<-barb %(captured_from_barb)d, barb<-civ %(captured_by_barb)d, '
-          'handed to a vassal %(handed_over)d, destroyed %(destroyed)d, founded %(founded)d, wars %(wars_declared)d, peace %(peace_made)d, eliminated %(eliminated)d' % tot)
+          'handed to a vassal %(handed_over)d, destroyed %(destroyed)d, founded %(founded)d, wars %(wars_declared)d, peace %(peace_made)d, raid wars %(raids_declared)d, eliminated %(eliminated)d' % tot)
     n_cached = sum(1 for r in results if 'error' not in r and r['seed'] in cached)
     print('time: %.2f ms/turn avg, slowest turn %.1f ms%s' % (
         tot['ms_per_turn'], tot['slowest_ms'],
@@ -256,6 +258,7 @@ def build_parser():
     ap.add_argument('--civ', action='append', default=[],
                     help='CIVILIZATION_X forced into the next civ slot (repeatable; leader picked by the seed)')
     ap.add_argument('--detail', action='store_true', help='per-player unit/building/project type counts')
+    ap.add_argument('--map', default=None, help='the map type (ffh --map: Fractal, Erebus, ErebusTerra, Marches); default Fractal')
     ap.add_argument('--until-supremacy', action='store_true',
                     help="stop each game at victory, last civ standing, or clear supremacy (1.5x the runner-up's score, "
                          "i.e. share of the world, held 30 turns, counted from turn 200)")

@@ -1,33 +1,61 @@
 //! `ffh battles FILE [--runs N] [--seed S]`: staged engagements for balance work
-//! (docs/ENGAGEMENTS.md). Each line of FILE is one matchup; each is fought `--runs` times through
-//! the rules' own entry (`group_attack`, the auto formation on both sides), from a save of the
-//! staged world with the sync RNG reseeded per run, and printed as one JSON line of totals.
+//! (docs/ENGAGEMENTS.md, "Balance lab"). Each line of FILE is one matchup; each is fought `--runs`
+//! times through the rules' own entry (`group_attack_force`, no squad named: the strongest), from
+//! a save of the staged world with the sync RNG reseeded per run, and printed as one JSON line of
+//! totals.
 //!
 //! A line: `name | ATTACKERS | DEFENDERS | GROUND`, `#` starts a comment. ATTACKERS and DEFENDERS
 //! are comma-separated `[N*]UNIT[+PROMOTION]..[:LEVEL][@ROW]` (the `UNIT_` and `PROMOTION_`
 //! prefixes may be left out; `:LEVEL` sets the units' level, without the promotions it would have
-//! earned: name those); an attacker's `@front`,
-//! `@middle` or `@rear` suffix moves it to that row of the auto formation (to a free cell, else
-//! swapping with a unit there; not for large units). GROUND is
-//! space-separated words: `open` (the default: flat grassland, no feature), `forest`, `hills`,
-//! `city` (the defender's city, size 6), `walls` (a city with Walls), `fort:N` (the defenders'
-//! fortify turns), `dmg:N` (every unit's damage, percent), `waves:N` (up to N attack orders in
-//! the turn, each committing the attackers that have not attacked yet, until the plot falls),
+//! earned: name those); an attacker's `@front`, `@middle` or `@rear` suffix moves it to that row
+//! of its squad, as its owner would by hand (`squad_move`: the squad becomes hand-set): to a free
+//! cell of the row, the centre lane first, else swapping with a unit there that is not large and
+//! that no earlier suffix put in that row; not for large units (a defender's suffix is ignored:
+//! the defenders stand in the auto formation). GROUND is space-separated words: `open`
+//! (the default: flat grassland, no feature), `forest`, `hills`, `city` (the defender's city, size
+//! 6), `walls` (a city with Walls), `fort:N` (the defenders' fortify turns), `dmg:N` (every unit's
+//! damage, percent), `waves:N` (up to N attack orders in the turn, until the plot falls; below),
 //! `bombard:N` (N turns of siege first: each attacker that can bombard does, then the attackers'
 //! attacks and moves are reset; the defenders do not heal, as in a besieged city), `imp:NAME` (the
 //! defended plot's improvement, `IMPROVEMENT_` prefix optional: a card's Cairn).
+//!
+//! **Squads** (docs/ENGAGEMENTS.md, "Squads"; since 2026-11-21 a battle is one squad against one
+//! squad). Each side stands as a player's army would: its army units (whatever
+//! `unit_is_army_unit` accepts) form one army, or, for the defenders of `city` and `walls`, stay
+//! their city's garrison (an army unit in its owner's city in no army is in the garrison); every
+//! squad on the plot is auto-sorted (`squad_auto_sort`: as few squads as hold the units, each body
+//! apart, guards dealt first so each squad has a front); then the units of no body (heroes,
+//! summons, animals; mages and recon units while they are not army units) that the arrival rule
+//! left in a squad of their own are moved into the army's or garrison's squads with room and the
+//! squads sorted again. So a side of up to 5 places is one squad, a side of 6 to 10 two, and so
+//! on, whichever of its units are army units. One order commits one squad: the attacker's
+//! strongest among the units that can still attack, against the defending squad the rules pick
+//! (of those that fought the fewest battles this turn, the best). With `waves:N` each order after
+//! the first commits the strongest squad of the attackers that have not attacked yet (a whole
+//! squad attacked in each earlier order), and the defenders field a squad that has not fought yet
+//! while they have one; the run ends when the plot falls, no attacker can attack, or after N
+//! orders. With one squad a side (5 places or fewer), `waves` changes nothing.
 //!
 //! The world is a duel map, players 0 (attacker) and 1 (defender) at war, no controllers. Every
 //! unit keeps only its unit type's free promotions and the ones the line names (the civs' races and
 //! the leaders' traits are stripped), and no weapons, so a line is the same battle whatever civs
 //! the map drew.
+//!
+//! The JSON's counts are fighter-battles summed over the runs and their orders: a side's
+//! `committed` counts its own units in its squad (a walled city's Sentinels apart, in
+//! `sentinels`); `reserve` the units of the battle in none of its squads (the side's other
+//! squads, the defenders' candidates not fielded, units a kill created that did not enter the
+//! field); `squads` the squads each side stands in as staged; `used` the places its squads filled;
+//! `slots` and `lanes` are the squad's cap and lanes (5 and 3 a battle); a type's `rows` the rows
+//! it fought in.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use ffh_core::defs::MOVE_DIRECT_ATTACK;
 use ffh_core::engagement::report::{BattleReport, LogEvent, LogFate};
-use ffh_core::engagement::{HitCtx, Place, Side, WarTest};
+use ffh_core::army::{SquadBody, SquadDest, SQUAD_LANES};
+use ffh_core::engagement::WarTest;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::rng::Rng;
@@ -163,9 +191,9 @@ fn parse_line(d: &GameData, line: &str) -> Result<Option<Spec>, String> {
     Ok(Some(s))
 }
 
-/// The staged world of `s`: the game, the attacking and defended plots, an attacker, the
-/// attackers' row overrides.
-fn stage(s: &Spec) -> (Game, PlotIdx, PlotIdx, UnitId, Vec<(UnitId, u8)>) {
+/// The staged world of `s` (module comment, "Squads"): the game, the attacking and defended
+/// plots, an attacker.
+fn stage(s: &Spec) -> (Game, PlotIdx, PlotIdx, UnitId) {
     let d = ffh_data::global();
     let setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5);
     let mut g = Game::new(d, setup);
@@ -220,9 +248,10 @@ fn stage(s: &Spec) -> (Game, PlotIdx, PlotIdx, UnitId, Vec<(UnitId, u8)>) {
         }
     }
     let mut first = None;
-    let mut rows = Vec::new();
     for (owner, at, stacks) in [(p0, from, &s.att), (p1, to, &s.def)] {
         let (x, y) = g.map.xy(at);
+        let mut made = Vec::new();
+        let mut rows = Vec::new();
         for st in stacks {
             for _ in 0..st.n {
                 let u = g.player_init_unit(owner, st.ty, x, y, None, None);
@@ -235,84 +264,103 @@ fn stage(s: &Spec) -> (Game, PlotIdx, PlotIdx, UnitId, Vec<(UnitId, u8)>) {
                 for &p in &st.promos {
                     g.unit_set_has_promotion(u, p, true);
                 }
-                if owner == p1 && s.fort > 0 {
-                    g.unit_set_fortify_turns(u, s.fort);
-                }
                 g.units[u].damage = s.dmg;
                 if let Some(l) = st.level {
                     g.units[u].level = l;
                 }
-                if owner == p0 && first.is_none() {
-                    first = Some(u);
-                }
+                made.push(u);
+                // (The defenders' suffixes are ignored: theirs is the auto formation.)
                 if let (true, Some(r)) = (owner == p0, st.row) {
                     rows.push((u, r));
                 }
             }
         }
-        g.player_army_sync(owner);
+        form_side(&mut g, owner, at, &made);
+        set_rows(&mut g, owner, at, &rows);
+        // After the forming, whatever groups the units joined: the defenders' fortification.
+        if owner == p1 && s.fort > 0 {
+            for &u in &made {
+                g.unit_set_fortify_turns(u, s.fort);
+            }
+        }
+        if owner == p0 {
+            first = made.first().copied();
+        }
     }
-    (g, from, to, first.expect("an attacker"), rows)
+    (g, from, to, first.expect("an attacker"))
 }
 
-/// A hand-set squad of the attacker's auto formation with `rows` applied (module comment): the
-/// squad of its first unit, holding exactly those units in those cells.
-fn squad_with(g: &mut Game, from: PlotIdx, to: PlotIdx, rows: &[(UnitId, u8)]) -> Option<SquadId> {
-    let f = formation_with(g, from, to, rows);
-    g.player_army_sync(PlayerId(0));
-    let s = g.units[f.first()?.unit].squad?;
-    for u in g.map.plots[from].units.clone() {
-        if g.units[u].squad == Some(s) && !f.iter().any(|p| p.unit == u) {
-            g.units[u].squad = None;
+/// Forms one side's units on `at` into squads as a player's stand (module comment, "Squads"):
+/// outside a city of its owner, its army units (whatever `unit_is_army_unit` accepts) are one
+/// army; in its own city they stay the city's garrison. The units that are no army units (heroes,
+/// summons, animals) arrive in those squads by the layout rule (a squad of their own where none
+/// has room). Then every squad on the plot is auto-sorted, each body apart: as few squads as hold
+/// the units, each with a front.
+fn form_side(g: &mut Game, owner: PlayerId, at: PlotIdx, made: &[UnitId]) {
+    let own_city = g.map.plots[at].plot_city.is_some_and(|c| g.cities[c].owner == owner);
+    let army: Vec<UnitId> = made.iter().copied().filter(|&u| g.unit_is_army_unit(u)).collect();
+    if !own_city && army.len() > 1 {
+        g.army_form(owner, &army).expect("an army");
+    }
+    g.player_army_sync(owner);
+    sort_all(g, owner, at);
+    // The units of no body that stand in squads of their own (a squad's best row was full when
+    // they arrived) are moved by hand into the army's or garrison's squads with room, as a player
+    // puts a hero into his army's squad; those with no room stay a squad of their own. So the side
+    // stands in as few squads as hold it whatever units are army units, and a second sort deals
+    // the army's units evenly again.
+    let loose: Vec<UnitId> = made.iter().copied().filter(|&u| g.units.contains(u) && g.unit_squad_body(u) == SquadBody::Loose).collect();
+    let mut moved = false;
+    for u in loose {
+        let layouts = g.squad_layouts_at(owner, at);
+        if layouts.iter().any(|l| l.body != SquadBody::Loose && l.cell_of(u).is_some()) {
+            continue;
+        }
+        for s in layouts.iter().filter(|l| l.body != SquadBody::Loose).filter_map(|l| l.squad) {
+            if g.squad_move(owner, u, SquadDest::Squad(s), None).is_ok() {
+                moved = true;
+                break;
+            }
         }
     }
-    for p in &f {
-        g.units[p.unit].squad = Some(s);
-        g.units[p.unit].squad_cell = p.row * 3 + p.lane;
+    if moved {
+        sort_all(g, owner, at);
     }
-    g.squads[s].hand_set = true;
-    g.player_army_sync(PlayerId(0));
-    Some(s)
 }
 
-/// The attacker's auto formation with `rows` applied (module comment).
-fn formation_with(g: &Game, from: PlotIdx, to: PlotIdx, rows: &[(UnitId, u8)]) -> Vec<Place> {
-    let ctx = HitCtx::new(from, to);
-    let slots = g.engage_slots(&ctx);
-    let pool = g.engage_attackers(PlayerId(0), from, to, WarTest::AtWar);
-    let mut f = g.engage_auto_formation(&pool, Side::Attacker, &slots, &ctx);
-    let lanes = g.engage_lanes(&slots)[0];
-    let centre = |l: u8| (2 * l as i32 - (lanes as i32 - 1)).abs();
-    for &(u, r) in rows {
-        let Some(i) = f.iter().position(|p| p.unit == u) else {
-            continue;
-        };
-        if f[i].row == r || g.unit_engage_large(u) {
+/// Auto-sorts every squad of `owner` on `at` (each body apart).
+fn sort_all(g: &mut Game, owner: PlayerId, at: PlotIdx) {
+    let ids: Vec<SquadId> = g.squad_layouts_at(owner, at).iter().filter_map(|l| l.squad).collect();
+    if !ids.is_empty() {
+        g.squad_auto_sort(owner, &ids).expect("sorted");
+    }
+}
+
+/// The attackers' `@front|@middle|@rear` suffixes (module comment), applied as its owner would move
+/// the units by hand (`squad_move`, which makes the squad hand-set): each unit, in the line's
+/// order, to the first free cell of that row in its own squad (the centre lane first), else
+/// swapping with a unit there that is not large and that no earlier suffix put in that row. A
+/// large unit, or a row with neither, stays as it is.
+fn set_rows(g: &mut Game, owner: PlayerId, at: PlotIdx, rows: &[(UnitId, u8)]) {
+    for (k, &(u, r)) in rows.iter().enumerate() {
+        if !g.units.contains(u) || g.unit_engage_large(u) {
             continue;
         }
-        let taken = |f: &[Place], l: u8| {
-            f.iter().any(|p| {
-                p.row == r && (p.lane == l || (g.unit_engage_large(p.unit) && p.lane + 1 == l))
-            })
-        };
-        let mut ls: Vec<u8> = (0..lanes).collect();
-        ls.sort_by_key(|&l| (centre(l), l));
-        if let Some(&l) = ls.iter().find(|&&l| !taken(&f, l)) {
-            f[i].lane = l;
-            f[i].row = r;
-        } else if let Some(j) = f.iter().position(|p| {
-            p.row == r
-                && !g.unit_engage_large(p.unit)
-                && !rows.iter().any(|&(v, rr)| v == p.unit && rr == r)
-        }) {
-            let (l0, r0) = (f[i].lane, f[i].row);
-            f[i].lane = f[j].lane;
-            f[i].row = r;
-            f[j].lane = l0;
-            f[j].row = r0;
+        let layouts = g.squad_layouts_at(owner, at);
+        let Some(l) = layouts.iter().find(|l| l.cell_of(u).is_some()) else { continue };
+        let (Some(s), Some(cell)) = (l.squad, l.cell_of(u)) else { continue };
+        if cell / SQUAD_LANES == r {
+            continue;
+        }
+        let cells = [1u8, 0, 2].map(|lane| r * SQUAD_LANES + lane);
+        let free = cells.iter().copied().find(|&c| l.cells[c as usize].is_none());
+        let swap = cells.iter().copied().find(|&c| {
+            l.cells[c as usize].is_some_and(|o| !g.unit_engage_large(o) && !rows[..k].iter().any(|&(v, rr)| v == o && rr == r))
+        });
+        if let Some(c) = free.or(swap) {
+            let _ = g.squad_move(owner, u, SquadDest::Squad(s), Some(c));
         }
     }
-    f
 }
 
 #[derive(Default, Clone)]
@@ -338,7 +386,10 @@ struct TypeAgg {
 
 #[derive(Default)]
 struct SideAgg {
+    /// Fighter-battles of the side's own units in its squad (a walled city's Sentinels apart, in
+    /// `sentinels`), and of those: fell, withdrew; their HP and cost (centi-HP, hammers).
     committed: i64,
+    sentinels: i64,
     fallen: i64,
     escaped: i64,
     max_hp: i64,
@@ -363,18 +414,28 @@ struct Agg {
     sides: [SideAgg; 2],
     types: [BTreeMap<UnitType, TypeAgg>; 2],
     by_kind: [BTreeMap<String, i64>; 2],
+    /// Per side, summed over the battles: the units of the battle in none of its squads (the
+    /// side's other squads, the defenders' candidates not fielded, units a kill created that did
+    /// not enter the field); the places a squad may fill (`ENGAGEMENT_SQUAD_PLACES`) and the lanes
+    /// (constants since squads: 5 and 3 a battle); the places its squad filled (a large unit 2).
     reserve: [i64; 2],
     slots: [i64; 2],
     lanes: [i64; 2],
+    used: [i64; 2],
     /// Per side, the runs it won.
     won: [i64; 2],
+    /// Per side, its squads on its plot as staged.
+    squads: [i64; 2],
 }
 
 fn fight(spec: &Spec, runs: i64, seed: u32) -> Agg {
     let d = ffh_data::global();
-    let (g0, from, to, first, rows) = stage(spec);
+    let (g0, from, to, first) = stage(spec);
     let bytes = g0.save();
     let mut a = Agg::default();
+    for (k, (p, at)) in [(PlayerId(0), from), (PlayerId(1), to)].into_iter().enumerate() {
+        a.squads[k] = g0.squad_layouts_at(p, at).len() as i64;
+    }
     let (tx, ty) = g0.map.xy(to);
     for k in 0..runs {
         let mut g = Game::load(d, &bytes).expect("a save of this build");
@@ -389,11 +450,11 @@ fn fight(spec: &Spec, runs: i64, seed: u32) -> Agg {
         let mut siege_turns = spec.bombard as i64;
         let mut reports: Vec<BattleReport> = Vec::new();
         while reports.len() < spec.waves {
-            let ready = g.map.plots[from]
-                .units
-                .iter()
-                .copied()
-                .find(|&u| g.units[u].owner == PlayerId(0) && !g.units[u].made_attack);
+            // The order is given to the army's group (its bombard-first reads that group), else
+            // to the group of the first unit that can still attack; the rules commit the
+            // strongest squad of the units that can still attack (module comment, "Squads").
+            let pool = g.engage_attackers(PlayerId(0), from, to, WarTest::AtWar);
+            let ready = pool.iter().copied().find(|&u| g.units[u].army.is_some()).or(pool.first().copied());
             let Some(lead) = ready.or(if reports.is_empty() {
                 Some(first)
             } else {
@@ -403,19 +464,17 @@ fn fight(spec: &Spec, runs: i64, seed: u32) -> Agg {
             };
             let before = g.battle_report_next;
             let grp = g.units[lead].group.expect("a group");
-            let squad = if rows.is_empty() {
-                None
-            } else {
-                squad_with(&mut g, from, to, &rows)
+            let made = match g.group_attack_force(grp, tx, ty, MOVE_DIRECT_ATTACK, None) {
+                Ok((made, _)) => made,
+                Err(e) => {
+                    eprintln!("{}: refused: {e}", spec.name);
+                    break;
+                }
             };
-            if let Err(e) = g.group_attack_force(grp, tx, ty, MOVE_DIRECT_ATTACK, squad) {
-                eprintln!("{}: refused: {e}", spec.name);
-                break;
-            }
             let Some(r) = g.battle_reports.iter().find(|r| r.id >= before) else {
                 // An AI stack with siege units bombards instead while a Sentinel stands
                 // (`group_attack_force`'s bombard-first): another siege turn, up to 10 in all.
-                if spec.bombard > 0 && siege_turns < 10 && g.units[lead].made_attack {
+                if spec.bombard > 0 && siege_turns < 10 && made {
                     siege_turn(&mut g, from, false);
                     siege_turns += 1;
                     continue;
@@ -512,6 +571,7 @@ fn add_report(a: &mut Agg, r: &BattleReport, name: &str) {
     for s in 0..2 {
         a.slots[s] += r.sides[s].slots as i64;
         a.lanes[s] += r.sides[s].lanes as i64;
+        a.used[s] += r.sides[s].used as i64;
     }
     for f in &log.fighters {
         let s = f.side.index();
@@ -534,19 +594,26 @@ fn add_report(a: &mut Agg, r: &BattleReport, name: &str) {
             t.rows[(row as usize).min(2)] += 1;
         }
         let side = &mut a.sides[s];
-        side.committed += 1;
-        side.max_hp += f.max_hp as i64;
-        side.taken += f.taken as i64;
-        side.cost += cost;
+        let own = !f.sentinel;
+        if own {
+            side.committed += 1;
+            side.max_hp += f.max_hp as i64;
+            side.taken += f.taken as i64;
+            side.cost += cost;
+        } else {
+            side.sentinels += 1;
+        }
         match f.fate {
             Some(LogFate::Fell { .. }) => {
                 t.fell += 1;
-                side.fallen += 1;
-                side.cost_lost += cost;
+                if own {
+                    side.fallen += 1;
+                    side.cost_lost += cost;
+                }
             }
             Some(LogFate::Withdrew { .. }) => {
                 t.withdrew += 1;
-                side.escaped += 1;
+                side.escaped += own as i64;
             }
             Some(LogFate::SatOut) => t.sat += 1,
             _ => {}
@@ -601,10 +668,10 @@ fn json(spec: &Spec, a: &Agg) -> String {
     );
     let _ = write!(
         s,
-        ",\"slots\":{:?},\"lanes\":{:?},\"reserve\":{:?}",
-        a.slots, a.lanes, a.reserve
+        ",\"slots\":{:?},\"lanes\":{:?},\"used\":{:?},\"reserve\":{:?}",
+        a.slots, a.lanes, a.used, a.reserve
     );
-    let _ = write!(s, ",\"won\":{:?}", a.won);
+    let _ = write!(s, ",\"won\":{:?},\"squads\":{:?}", a.won, a.squads);
     s.push_str(",\"sides\":[");
     for k in 0..2 {
         let x = &a.sides[k];
@@ -613,8 +680,8 @@ fn json(spec: &Spec, a: &Agg) -> String {
         }
         let _ = write!(
             s,
-            "{{\"committed\":{},\"fallen\":{},\"escaped\":{},\"max_hp\":{},\"taken\":{},\"cost\":{},\"cost_lost\":{},\"def_strike_dmg\":{},\"by_kind\":{{",
-            x.committed, x.fallen, x.escaped, x.max_hp, x.taken, x.cost, x.cost_lost, x.def_strike_dmg
+            "{{\"committed\":{},\"sentinels\":{},\"fallen\":{},\"escaped\":{},\"max_hp\":{},\"taken\":{},\"cost\":{},\"cost_lost\":{},\"def_strike_dmg\":{},\"by_kind\":{{",
+            x.committed, x.sentinels, x.fallen, x.escaped, x.max_hp, x.taken, x.cost, x.cost_lost, x.def_strike_dmg
         );
         for (i, (kind, v)) in a.by_kind[k].iter().enumerate() {
             let _ = write!(s, "{}{:?}:{}", if i > 0 { "," } else { "" }, kind, v);

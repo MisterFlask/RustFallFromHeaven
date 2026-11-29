@@ -356,14 +356,18 @@ fn khazad_unique_units_buildings_and_start() {
     // Not overridden: the class default (UNITCLASS_WARRIOR's DefaultUnit is UNIT_WARRIOR).
     assert_eq!(c.civilization_unit_overrides[uct("UNITCLASS_WARRIOR")], None);
     assert_eq!(c.civilization_units(uct("UNITCLASS_WARRIOR"), Some(ut("UNIT_WARRIOR"))), Some(ut("UNIT_WARRIOR")));
-    assert_eq!(c.civilization_unit_overrides.iter().filter(|o| o.is_some()).count(), 52);
+    // (Less UNITCLASS_LIGHTBRINGER's override, the class gone: docs/EARLY_UNITS.md, "Tier-1 roots".)
+    assert_eq!(c.civilization_unit_overrides.iter().filter(|o| o.is_some()).count(), 51);
     assert_eq!(c.civilization_buildings(bct("BUILDINGCLASS_FORGE"), classes), Some(bt("BUILDING_DWARVEN_SMITHY")));
     assert_eq!(c.civilization_buildings(bct("BUILDINGCLASS_PALACE"), classes), Some(bt("BUILDING_PALACE_KHAZAD")));
     assert_eq!(c.civilization_buildings(bct("BUILDINGCLASS_LIBRARY"), classes), Some(bt("BUILDING_LIBRARY")));
     // Starting units, techs, buildings, civics.
     assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_SETTLER")], 1);
-    assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_WARRIOR")], 2);
+    // (FFH2's two free Warriors stand in the starting squads: docs/START.md.)
+    assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_WARRIOR")], 0);
     assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_SCOUT")], 0);
+    assert_eq!(c.start_squads.len(), 2);
+    assert_eq!(c.start_squads[1].iter().filter(|&&k| k == uct("UNITCLASS_WARRIOR")).count(), 4);
     assert!(c.civilization_free_techs[tech("TECH_CRAFTING")]);
     assert!(!c.civilization_free_techs[tech("TECH_EXPLORATION")]);
     assert!(c.civilization_free_building_class[bct("BUILDINGCLASS_PALACE")]);
@@ -578,4 +582,22 @@ fn tier_variants_inherit_the_standard_building_and_change_what_they_say() {
     // The tier weights add up to 100 and the Standard tier is the FFH2 building.
     assert_eq!(d().building_tiers.iter().map(|t| t.weight).sum::<i32>(), 100);
     assert_eq!(d().building_variant(d().t::<BuildingType>("BUILDING_LIBRARY"), BuildingTierType::STANDARD), d().t::<BuildingType>("BUILDING_LIBRARY"));
+}
+
+#[test]
+fn civilization_homelands() {
+    // This game's data (docs/MAPGEN.md), not FFH2's: where a civilization is at home.
+    assert_eq!(civ("CIVILIZATION_MALAKIM").home_biome, "DESERT");
+    assert!(!civ("CIVILIZATION_MALAKIM").home_coast);
+    assert_eq!(civ("CIVILIZATION_LANUN").home_biome, "");
+    assert!(civ("CIVILIZATION_LANUN").home_coast);
+    assert_eq!(civ("CIVILIZATION_KHAZAD").home_biome, "HIGHLAND");
+    assert_eq!(civ("CIVILIZATION_BANNOR").home_biome, "");
+    assert!(!civ("CIVILIZATION_BANNOR").home_coast);
+    const BIOMES: [&str; 10] = ["", "GRASSLAND", "PLAINS", "WOODLAND", "JUNGLE", "DESERT", "TUNDRA", "SNOW", "HIGHLAND", "MARSH"];
+    for info in d().civilizations.iter() {
+        assert!(BIOMES.contains(&info.home_biome.as_str()), "home_biome {:?}", info.home_biome);
+    }
+    assert_eq!(d().civilizations.iter().filter(|i| !i.home_biome.is_empty()).count(), 10);
+    assert_eq!(d().civilizations.iter().filter(|i| i.home_coast).count(), 1);
 }

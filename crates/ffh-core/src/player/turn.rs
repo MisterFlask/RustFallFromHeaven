@@ -33,8 +33,6 @@ pub enum FormVassalRefusal {
     NoCapital,
     /// The capital is among the cities chosen.
     Capital,
-    /// A held city is among the cities chosen (docs/VASSALS.md, section 5).
-    Held,
     /// No leader is free (`player_get_split_empire_leaders` is empty).
     NoLeader,
 }
@@ -215,8 +213,6 @@ impl Game {
         }
 
         self.verify_deals();
-        // This game's held cities (docs/VASSALS.md, section 5): those whose war is over pass on.
-        self.player_do_held_cities(p);
         // The memories fade (the memory part of C++ `CvPlayerAI::AI_doCounter`, a rule here, for
         // every player: docs/PORTING.md, "Changes from FFH2"). Game RNG.
         self.player_do_memory_decay(p);
@@ -246,6 +242,9 @@ impl Game {
         // This game's raids (docs/RAIDS.md, section 5): its cities' guards sally against the
         // raiders, and the raiders take their share (before its gold, research and cities).
         self.player_do_raids(p);
+        // The raid war's cap (docs/RAIDS.md, section 13): counted here only, at the end of the
+        // turn (a group moves unit by unit; a count mid-move is wrong).
+        self.player_raid_war_cap(p);
         // This game's governors (docs/GOVERNORS.md): the cities in the mode the civics give.
         self.player_governance_turn(p);
 
@@ -475,6 +474,10 @@ impl Game {
 
             let team = self.players[p].team;
             self.team_change_alive_count(team, if self.players[p].alive { 1 } else { -1 });
+            // docs/RAIDS.md, 13.8: a team gone leaves no raid war behind.
+            if !new_value && !self.team_is_alive(team) {
+                self.team_end_raid_wars(team);
+            }
 
             // Report event to Python
             self.ev_set_player_alive(p, new_value);
@@ -949,9 +952,6 @@ impl Game {
         if cities.contains(&capital) {
             return Some(FormVassalRefusal::Capital);
         }
-        if cities.iter().any(|&c| self.cities.get(c).is_some_and(|city| city.held)) {
-            return Some(FormVassalRefusal::Held);
-        }
         if self.player_get_split_empire_leaders(p).is_empty() {
             return Some(FormVassalRefusal::NoLeader);
         }
@@ -1034,7 +1034,7 @@ impl Game {
     }
 
     /// The new vassal of `holder` made of `cities` (its own, each once), under `leader` of `civ`:
-    /// what [`Self::player_form_vassal`] and the hand-over of held cities (docs/VASSALS.md,
+    /// what [`Self::player_form_vassal`] and a vassal formed at a capture (docs/VASSALS.md,
     /// sections 4 and 5) share. A new player slot (`Game::add_player`) played by `holder`'s
     /// controller (an AI's) or the game's AI (a human's); `parent` `holder`; the techs of team
     /// `techs_from`; `holder`'s vassal for the rest of the game; `holder`'s revealed map. Each city
@@ -1073,8 +1073,8 @@ impl Game {
         // work (`working_city`). Not as built: FFH2 moved the whole landmass's (and its coast's),
         // which on the capital's own landmass would strip the capital. (default)
         let city_plots: Vec<PlotIdx> = chosen.iter().map(|&c| self.city_plot(c)).collect();
-        // A held city has no culture level, so it works no plot: for another's culture
-        // (docs/VASSALS.md, section 5.6) the plots of its radius that no other city works.
+        // For another's culture (a vassal formed at a capture, docs/VASSALS.md section 5) also the
+        // plots of its radius that no other city works: a city just taken may work none yet.
         // (default)
         let radius: Vec<PlotIdx> = if culture_from != p { chosen.iter().flat_map(|&c| self.city_free_radius_plots(c)).collect() } else { Vec::new() };
         let mut cultures: Vec<(PlotIdx, i32)> = Vec::new();

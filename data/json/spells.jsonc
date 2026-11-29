@@ -628,6 +628,9 @@
     "type": "SPELL_CREATE_PUPPET",
     "description": "TXT_KEY_SPELL_CREATE_PUPPET",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
+    // This game's: a caster with Channeling, so not the Apprentice, which knows no sphere
+    // (docs/EARLY_UNITS.md, "Tier-1 roots"). FFH2's arcane units that train all have it.
+    "promotion_prereq1": "PROMOTION_CHANNELING1",
     "unit_combat_prereq": "UNITCOMBAT_ADEPT",
     "civilization_prereq": "CIVILIZATION_BALSERAPHS",
     "allow_ai": true,

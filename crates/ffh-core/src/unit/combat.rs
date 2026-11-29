@@ -1096,6 +1096,10 @@ impl Game {
     /// 1) a land unit with a defender to fight fights a one-unit engagement and a missile strikes
     /// (`Game::engage_unit_attack`); with only non-combatants there, today's attack captures them.
     pub fn unit_attack(&mut self, u: UnitId, plot: PlotIdx) {
+        // docs/RAIDS.md, section 13: a raid attacks no city (a forced attack, Taunt's, included).
+        if self.unit_raid_war_city_at(u, plot) {
+            return;
+        }
         if self.engage_applies(u, plot) && self.engage_unit_attack(u, plot) {
             return;
         }
@@ -2663,7 +2667,11 @@ impl Game {
     }
 
     /// C++ `CvUnit::airStrikeTarget` (CvUnit.cpp:17493-17511).
+    /// Not in C++ (docs/RAIDS.md, section 13): none in a city of the other side of a raid war.
     pub fn unit_air_strike_target(&self, u: UnitId, plot: PlotIdx) -> Option<UnitId> {
+        if self.unit_raid_war_city_at(u, plot) {
+            return None;
+        }
         let owner = self.units[u].owner;
         let defender = self.plot_get_best_defender(plot, None, Some(owner), Some(u), true, false, false)?;
 
@@ -2818,6 +2826,10 @@ impl Game {
         let air_range = self.unit_air_range(u);
         if self.plot_distance(from_x, from_y, target_x, target_y) > air_range {
             return Some(MissionRefusal::OutOfRange(air_range));
+        }
+
+        if self.unit_raid_war_city_at(u, target_plot) {
+            return Some(MissionRefusal::RaidWarCity);
         }
 
         if self.unit_air_strike_target(u, target_plot).is_none() {

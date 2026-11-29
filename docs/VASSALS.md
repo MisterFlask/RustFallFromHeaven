@@ -121,17 +121,19 @@ costs", "three cities be the minimum".
   formed (159 cities); all 53 alive at turn 300 and still vassals, with 217 cities (25 lost: 17 to
   civilizations, 8 to barbarians; 41 founded, 42 taken); median age 60 turns. Not yet judged as a
   behaviour (docs/AI.md, "The improvement scheme"). The stats counted each city handed over as
-  `captured civ<-civ` then; they now count it as `handed_over` (section 5.8). The FFH2 C++ AI's colony
+  `captured civ<-civ` then; they now count it as `handed_over` (section 5.4). The FFH2 C++ AI's colony
   split (`AI_doSplit`, in the benchmark crate) does nothing now.
 
-## 5. A captured city held for a vassal
+## 5. A captured city and the puppets
 
-The owner's rule (2026-11-28): in a war a player either takes a captured city for itself, or
-holds it for a vassal of the old owner's civilization, to which it passes when the war concludes.
-The city keeps its buildings and does not suffer the losses of a conquest. The choice is made at
-once, at capture. Any number of held cities may form such a vassal; for a later capture the player
-chooses again where the city goes. Code: `player/held.rs`, `player_acquire_city`
-(`player/cities.rs`), `player_found_vassal` (`player/turn.rs`).
+The owner's rules (2026-11-28). A conqueror keeps, razes or returns a city it takes, gives it to
+a vassal of its own of the old owner's civilization, or forms such a vassal of it at once; and a
+civilization that capitulates to a master with such a vassal passes whole to it. "Puppet states
+are thematic." (A first version held the captured city, dead, until the war ended and then formed
+the vassal; it was built and dropped the same day: a held city made nothing for a median of 20
+turns and needed a pile of edge rules, and Give already passed a city mid-war.) Code:
+`player/capture.rs`, `player_acquire_city` (`player/cities.rs`), `player_found_vassal`
+(`player/turn.rs`), `implement_deal` (`game/turn.rs`).
 
 ### 5.1 One question, before anything is lost
 
@@ -145,192 +147,139 @@ moves FFH2's question, asked after the citizen was taken and the buildings rolle
 - **Keep** (option 0), **Raze** (offered when the city could be razed once taken:
   `player_could_raze_conquest`) and **Return it to X** (the liberation player once the conqueror
   owns it, a teammate, open-borders partner or vassal of the conqueror:
-  `player_conquered_city_gift_to`, `city_liberation_player_as`) behave as before, with the
+  `player_conquered_city_gift_to`, `city_liberation_player_as`) behave as in FFH2, with the
   conquest's losses (Keep: a citizen, each building kept at its `conquest_probability`, the
   occupation turns).
-- **Hold for a vassal** and **Give to <vassal>** are new and lose nothing.
-- Who is asked: a human whenever more than Keep is shown; an AI only when Hold is offered or a
-  vassal could be given the city, and of an AI's answer only Hold and Give are taken: its raze
+- **Form a vassal** (5.2) and **Give to <vassal>** (5.3) lose nothing.
+- Who is asked: a human whenever more than Keep is shown; an AI only when Form is offered or a
+  vassal could be given the city, and of an AI's answer only Form and Give are taken: its raze
   decision stays where it was (`raze_conquered_city`, after the losses). An answer not offered keeps
   the city. An auto-razed city (`player_conquest_is_auto_raze`: size 1 at its largest, a city
   elimination limit, One City Challenge for a human conqueror) asks nothing.
-- What the question carries for a screen: `can_raze`, `gift_to`, `hold` (`HoldOffer`: offered,
-  refused with its `HoldRefusal`, or hidden), `give_to` (the vassals), `keep_losses` (`KeepLosses`:
-  the population lost, the buildings at risk with their percent kept, the buildings no capture
-  keeps, the occupation turns).
-- ffh-play's `keep_city` decision lists, in this order, `keep`, `raze`, `gift`, `hold`, then
+- What the question carries for a screen: `can_raze`, `gift_to`, `form_vassal`
+  (`CaptureVassalOffer`: offered, refused with its `CaptureVassalRefusal`, or hidden), `give_to`
+  (the vassals), `keep_losses` (`KeepLosses`: the population lost, the buildings at risk with their
+  percent kept, the buildings no capture keeps, the occupation turns).
+- ffh-play's `keep_city` decision lists, in this order, `keep`, `raze`, `gift`, `form`, then
   `give:<player>` per vassal; the new options follow FFH2's, so a journal's option index for keep,
-  raze and gift is unchanged. Its labels and texts: 5.9.
+  raze and gift is unchanged. Its labels and texts: 5.6.
 
-### 5.2 When Hold is offered
+### 5.2 Form a vassal
 
-`Game::player_hold_city_refusal(p, city)`: the first failing check, in this order; `None` when
-offered.
+`Game::player_capture_vassal_refusal(p, city)`: the first failing check, in this order; `None`
+when offered.
 
 - Not offered, and not shown: the game option No Vassal States (`Off`); the old owner is the
   barbarians or has no civilization (`NoCivilization`); the conqueror is a crusade Host
   (`CrusadeHost`); a recapture: the conqueror's team has the most culture in the city
-  (`Recapture`; nothing is lost anyway).
-- Shown, refused:
-  1. `A vassal cannot hold a city for a vassal.` (the conqueror's team is a vassal)
-  2. `No leader of the Bannor is free to rule it.` (no leader would be free for a new
-     civilization of the old owner's civilization, by the Sundering's order:
-     `sundering::faction_leader`, a preferred minor leader, then a major, then a legacy minor,
-     none ever in play)
+  (`Recapture`); the conqueror's team has a living vassal of that civilization (`HasVassal`:
+  Give is the option, fewer and larger vassals) **(default)**.
+- Shown, refused: `A vassal cannot form a vassal.` (the conqueror's team is a vassal); `No leader
+  of the Bannor is free to rule it.` (no leader would be free for a new civilization of the old
+  owner's civilization, by the Sundering's order: `sundering::faction_leader`, a preferred minor
+  leader, then a major, then a legacy minor, none ever in play).
 
-**Give to an existing vassal**: an option for each living vassal of the conqueror's team whose
-civilization is the old owner's (`player_hold_city_vassals`; the old owner itself, at war, is not
-one), in player order; none for a crusade Host or a barbarian old owner. It is offered whatever
-Hold's answer, a lack of a leader included, and on a recapture too **(default)**. The city passes
-at once and intact (`city_pass_intact`: as a trade passes a city, no citizen lost, no building
-rolled, no occupation turns), with the old owner's culture in it (5.6).
+Taken (`player_form_capture_vassal`): the conqueror acquires the city intact (no citizen lost,
+every building that can be captured kept, a `never_capture` building lost as in any capture, no
+occupation turns; the capture's gold as in any conquest **(default)**), and at the end of the
+acquisition it passes to a new vassal (`player_found_vassal`, shared with section 4):
 
-### 5.3 A held city
-
-`City::held` (save format 73).
-
-- **Taken intact**: no population lost, every building that can be captured kept (the Hall of
-  Judgment's path, without the card); a `never_capture` building is lost as in any capture. No
-  occupation turns from the conquest. The capture's gold is taken as in any conquest **(default)**.
-- **Makes nothing while held**: it is in disorder (`city_is_disorder`), so no production,
-  commerce, food or culture and no maintenance, as an occupied city. Like an occupied city it has
-  no culture level (no borders of its own) and does not revolt (`plot_do_culture`) **(default)**;
-  unlike one, its defense is not zeroed: it is defended as any city of its holder **(default)**.
-  Its owner is never asked for its production (`city_choose_production` returns; the AI's
-  production choice skips it; ffh-play never lists it among the idle cities) and it has no
-  governor, under a governed civic too (`city_is_governed` is false;
-  `A held city has no governor.` from `player_check_city_governed`) **(default: the text)**.
-- It counts as a city of the holder for everything else: score, victory, the number of cities,
-  supply (it is a supply home as any city of the holder) **(default)**.
-- It cannot be traded (`player_can_trade_item`, `TRADE_CITIES`), given (`TASK_GIFT`), razed
-  (`player_can_raze`), disbanded (`TASK_DISBAND`) or chosen for a vassal of one's own cities
-  (`FormVassalRefusal::Held`, `A held city cannot be given.`; the picker greys it with the same
-  text). The AI's `form_own` never picks one.
-- A held city captured again is an ordinary capture for its new owner: the flag never carries to
-  the new city. The same holds for every other way a city changes hands that the list above does
-  not block (a culture flip, a spell, an event, a vote, a crusade's return, the Sundering, the
-  Usurper's Crown): the city passes, and is no longer held **(default)**.
-- The holder cannot change its mind while the city is held **(default)**.
-- Queries: `Game::city_is_held(c)`, `Game::city_held_for(c)` (the previous owner it waits for and
-  its civilization), `Game::city_held_war_on(c)` (the old owner alive, at war with the holder's
-  team, and not its vassal).
-
-### 5.4 The hand-over
-
-Polled at the holder's turn step (`player_do_held_cities`, in `player_do_turn` after the deals are
-verified, before the cities' turn), never inside `team_make_peace` or `player_acquire_city`. For
-the held cities of player `p`, grouped by previous owner `o`, in player order:
-
-- `p`'s team is a vassal now: every held city stops being held and stays `p`'s, intact
-  **(default)**. Message: `You are a vassal: Vallus stays yours.` **(default: the text)**.
-- `o` is alive and its team is the vassal of `p`'s team (it capitulated): the cities pass back to
-  `o`, intact, as a trade passes a city. Message: `The Bannor are your vassal: Vallus passes back
-  to them.`
-- `o` is dead, or `p`'s team is not at war with `o`'s: the war is over. All of `p`'s held cities
-  taken from `o` pass to one new vassal (5.5). Message: `The war with the Bannor is over: Vallus
-  and Thariss pass to Sabathiel of the Bannor, your vassal.` With no leader free, the cities stop
-  being held and stay `p`'s, intact: `No leader of the Bannor is free: Vallus stays yours.`
-  **(default)**.
-- Otherwise the war goes on and the cities wait, however long **(default)**.
-
-Since a player's turn step comes at the end of its turn, a city whose capture ends the war (the
-old owner's last city, a peace signed that turn) passes in the same round.
-
-### 5.5 The new vassal
-
-Shared with section 4 (`player_found_vassal`, factored out of `player_form_vassal`): a new player
-slot (`add_player`), played by the holder's controller (an AI's) or the game's AI (a human's);
-`parent` the holder; the holder's permanent vassal (`team_assign_vassal`); the holder's revealed
-map; each city passed as a trade passes it, with `COLONY_NUM_FREE_DEFENDERS` conscripts. Its first
-city takes the new civilization's palace. What differs:
-
-- **Its ruler**: the old owner's civilization, the leader by the Sundering's chooser
+- a new player slot (`add_player`), played by the conqueror's controller (an AI's) or the game's AI
+  (a human's); `parent` the conqueror; the conqueror's permanent vassal (`team_assign_vassal`); the
+  conqueror's revealed map; `COLONY_NUM_FREE_DEFENDERS` conscripts in the city; its first city takes
+  its civilization's palace;
+- its ruler: the old owner's civilization, the leader by the Sundering's chooser
   (`sundering::choose_faction_leader`: a random free preferred minor leader, then the first free
-  major, then the first legacy minor). Two vassals formed in one hand-over never share a leader.
-- **Techs: the old owner's team's**, not the holder's **(default)**: they are the old owner's
-  people, and techs are not traded in this game.
-- **Culture** (5.6), and **units: the holder's units stay the holder's** (an army stands in a held
-  city); what the rules do with a master's units in its vassal's city is unchanged.
+  major, then the first legacy minor). If none is free any more at that moment, the city stays the
+  conqueror's, intact **(default)**;
+- **techs: the old owner's team's**, not the conqueror's **(default)**;
+- **culture**: the old owner's culture in the city, on its plot and on the plots of its radius it
+  works or that no other city works becomes the vassal's, and the old owner's there becomes 0 (no
+  foreign-culture unhappiness, no flip back); the conqueror's own culture on those plots and the 8
+  around the city stays the conqueror's **(default)**;
+- **units: the conqueror's units stay its own**;
+- one city is enough. As any vassal, it joins its master's wars, the war with the old owner
+  included.
 
-Telemetry counts the vassal as `vassal` `formed_held` (value: the cities) and `formed_at`.
+Message to the conqueror, at the city: `Vallus passes to Sabathiel of the Bannor, your new vassal.`
+Telemetry: `vassal` `formed_capture` (value: the cities) and `formed_at` on the new player.
 
-### 5.6 Culture
+### 5.3 Give to an existing vassal
 
-The old owner's culture in each city, on its plot and on the plots it works (`working_city`)
-becomes the receiver's, and the old owner's there becomes 0, so the city is its own people's: no
-foreign-culture unhappiness, no flip back. A held city has no culture level and so works no plot:
-the plots of its radius that no other city works (`city_free_radius_plots`) count as the plots it
-works **(default)**. The holder's own culture on those plots and on the 8
-around the city stays the holder's (a trade would clear it) **(default)**. The same transfer is
-made when a city is given to an existing vassal and when it passes back to a capitulated owner
-(then it is already its own).
+For each living vassal of the conqueror's team whose civilization is the old owner's (the old
+owner itself, at war, is not one), in player order: an option (`player_conquered_city_vassals`;
+none for a crusade Host or a barbarian old owner). Offered whatever Form's answer, a recapture
+included **(default)**. The city passes at once and intact (`city_pass_intact`: as a trade passes
+a city, no citizen lost, no building rolled, no occupation turns), with the old owner's culture
+in it as in 5.2. Message: `Vallus passes to Sabathiel of the Bannor, your vassal.` Telemetry:
+`vassal` `given`.
 
-### 5.7 Messages
+### 5.4 A capitulation into the puppet
 
-Bare, to the holder (the capture's own message goes, as before, to the conqueror and to whoever
-revealed the city):
+When a civilization capitulates (a deal holding `TRADE_SURRENDER`) to a master whose team has a
+living vassal of the capitulator's civilization (the puppet: `team_puppet_of`, the one with the
+most cities, ties to the lower id; any vassal of that civilization, formed at a capture or not
+**(default)**), it does not stay a vassal (`team_absorb_capitulation`):
 
-- `Vallus is held for a Bannor vassal.` (to the holder and to the players who revealed the city)
-- `Vallus passes to Sabathiel of the Bannor, your vassal.` (a gift at capture)
-- `The war with the Bannor is over: Vallus and Thariss pass to Sabathiel of the Bannor, your
-  vassal.`
-- `The Bannor are your vassal: Vallus passes back to them.`
-- `No leader of the Bannor is free: Vallus stays yours.`
-- `You are a vassal: Vallus stays yours.`
+- every city of it passes, intact, to the puppet, with its culture (`city_pass_intact`);
+- the puppet gets the techs the capitulator's team has and it lacks **(default)**;
+- the capitulator's land units standing in those cities pass with them; the rest are lost with it
+  **(default)**;
+- it is then eliminated (no city and no unit left: `player_verify_alive`), which ends its vassal
+  deal and its wars; `Player::absorbed_by` names the puppet (save format 74).
+- A capitulating team of several players: each player by its own civilization **(default)**. A
+  player without a puppet stays a vassal, as before; so does a capitulation to a master with none.
 
-### 5.8 Checks, telemetry, the AI
+**Where and why there**: at the end of `implement_deal`, once the deal's trades are done (its
+peace made, the vassalage set), not inside them; a city already changes hands inside a deal
+(`TRADE_CITIES` through `TASK_GIFT`), so passing cities after it is as safe, and it leaves no window
+in which the capitulator, cityless, still fights. The AI that capitulated stops its turn there
+(ffh-ai `play_turn`).
 
-- Harness invariants (`ffh-harness/src/check.rs`): a held city has a previous owner that is a
-  civilization; it is in disorder; its owner is not a vassal after its turn step (the check runs
-  between turns, so an owner whose vassal deal dates from the turn just played is passed over).
-- Telemetry (docs/TELEMETRY.md): `held` `held`, `given`, `passed_new`, `vassals_formed`,
-  `passed_back`, `released_no_leader`, `released_vassal`, `turns`. `ffh stats` counts a city
-  passed to the old owner's own vassal (here, and a vassal of one's own cities) as `handed_over`,
-  not as a capture (`captured_civ`).
-- The AI (docs/AI.md, "Vassal states"): `vassals::hold_choice`.
+**Told before it agrees**: the capitulation item's text, where a human sees it (the trade screen's
+item, the AI's offer dialog): for the master `Capitulation: their cities pass to Sabathiel of the
+Bannor, your vassal.`; for a human who would capitulate `Capitulation: your cities pass to
+Sabathiel of the Bannor. Your game ends.` A human may still choose it **(default)**.
 
-### 5.9 Screens
+**Messages**: to the master `The Bannor capitulate: their cities pass to Sabathiel of the Bannor,
+your vassal.`; to the others who have met both `The Bannor capitulate to the Calabim: their cities
+pass to Sabathiel of the Bannor.` Telemetry: `vassal` `absorbed` on the master and `absorbed_into`
+on the puppet (value: the cities), so eliminations can be read with and without it; `ffh stats`
+counts those cities as `handed_over`, not as captures (`captured_civ`).
 
-The texts as the game prints them (`crates/ffh-play/src/decision.rs` `keep_city`,
-`src/view/held.rs`; the page: `assets/app/held_view.js`, `city.js`, `units.js`, `isoui.js`,
-`main.js`, `diplo.js`). Bannor, Vallus, Thariss and Sabathiel stand for the names of the game.
-Screenshots: `docs/shots/held-cities/` (`tools/held-cities-shots.mjs`).
+The AI's choice to capitulate and a master's to accept are unchanged: they do not look at the
+puppet.
 
-- **The question**, title `Captured city` for every option set; the text `You have captured Vallus
-  (size 5).` with its buildings; each option's effect under its label:
+### 5.5 Checks, telemetry, the AI
+
+- The rules check their own result (`player/capture.rs`): a vassal formed at a capture is a vassal
+  of the conqueror's team and of the old owner's civilization; an absorbed civilization is dead with
+  no city. The harness (`ffh-harness/src/check.rs`) checks that no player is alive in a dead team
+  and no living team is the vassal of a dead one.
+- Telemetry (docs/TELEMETRY.md): `vassal` `formed_capture`, `given`, `absorbed`, `absorbed_into`.
+- The AI (docs/AI.md, "Vassal states"): `vassals::capture_choice`.
+
+### 5.6 Screens
+
+The texts as the game prints them (`crates/ffh-play/src/decision.rs` `keep_city` and `offer`,
+`src/view/vassals.rs` `capitulation_text`, `src/view/diplo.rs`; the page: `assets/app/modals.js`,
+`decision_view.js`, `state.js` `tradeItemLabel`). Bannor, Vallus and Sabathiel stand for the
+names of the game. Screenshots: `docs/shots/capture-vassal/` (`tools/capture-vassal-shots.mjs`;
+stages `capture-vassal`, `capture-vassal-give`, `capture-vassal-noleader`, `capitulate-puppet`).
+
+- **The question**, title `Captured city`; the text `You have captured Vallus (size 5).` with its
+  buildings; each option's effect under its label:
   - `Keep`: `Lost: 1 population. May be lost: Library (kept 25%), Market (kept 25%). Lost in any
     capture: Palace. Occupation: 5 turns.` (the parts that apply; `Nothing is lost.` when none);
   - `Raze`: `The city is destroyed.`;
   - `Return it to <player>`: the same losses as Keep;
-  - `Hold for a Bannor vassal`: `Nothing is lost. Makes nothing while held. Passes to a new Bannor
-    vassal when the war with the Bannor ends.` (`Lost in any capture: Palace.` in place of `Nothing
-    is lost.` when a `never_capture` building is there); refused, it is disabled and its reason
-    comes first, in red: `A vassal cannot hold a city for a vassal.` or `No leader of the Bannor
-    is free to rule it.` (`DecisionOption::reason`);
+  - `Form a Bannor vassal`: `Nothing is lost. Passes now to a new Bannor vassal of yours.`
+    (`Lost in any capture: Palace.` in place of `Nothing is lost.` when a `never_capture` building
+    is there); refused, it is disabled and its reason comes first, in red (`DecisionOption::reason`);
   - `Give to Sabathiel of the Bannor`: `Nothing is lost. Passes to this vassal now.` (or the
     `never_capture` line first);
-  - the advisor's pick is marked as for any decision; the `Held` keyword's reminder is beside it.
-- **The keyword** `Held` (`KEYWORD_HELD`): `Makes nothing. Cannot be traded, given or razed. Passes
-  to a new vassal of its old owner's civilization when the war with that owner ends.`
-- **A held city** (the view's `held`: `label`, `text`, `passes`, `reminders`):
-  - its banner on every map: `Vallus · Held` (`plateTag`: text on the existing plate, no new
-    mesh, texture or shader);
-  - its hover tooltip and the city panel: `Held for a Bannor vassal. Passes when the war with the
-    Bannor ends.`; once the war is over (it passes at the holder's turn step): `Passes at the end
-    of your turn.`;
-  - its screen: that line and the keyword first in its column of orders; `Production` reads `A
-    held city makes nothing.`; `Draft` and `Automate production` disabled with `A held city makes
-    nothing.` (a hurry, when offered, the same); `Governance`: `A held city has no governor.`; the
-    garrison as for any city. The size row reads `held`. The citizens and specialists stay as in
-    any city in disorder **(default)**;
-  - the Cities list: `Held` beside its name, its production column `Passes when the war with the
-    Bannor ends.`, no growth turns; it is never an idle city;
-  - Foreign affairs: one line per old owner, above the list: `Held for a Bannor vassal: Vallus,
-    Thariss. Pass when the war with the Bannor ends.`;
-  - the trade screen does not offer it (`player_can_trade_item`); the vassal picker greys it with
-    `A held city cannot be given.`
-- **Refused commands**, with the rules' reason (`Game::city_held_refusal`, the constants of
-  `player/held.rs`): an order (`push_order`) and automation: `A held city makes nothing.`; a hurry
-  and a draft: the same, first among their reasons; governing it: `A held city has no governor.`;
-  liberating it: `A held city cannot be given.`
-- **Messages** (5.7) are marked at the city: they are in the messages with a jump to it.
+  - the advisor's pick is marked as for any decision.
+- **The capitulation item** (5.4): its text in place of the item's name, on the trade screen and
+  in the AI's offer dialog (`They give: Capitulation: their cities pass to ..., your vassal. You
+  give: nothing.`).
+- **Messages** (5.2, 5.3, 5.4) are marked at the city: they are in the messages with a jump to it.

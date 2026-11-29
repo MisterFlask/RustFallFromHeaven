@@ -352,6 +352,9 @@ pub struct HandicapInfo {
     pub ai_free_xp: i32,
     /// FfH: C++ `getLairSpawnRate()`
     pub lair_spawn_rate: i32,
+    /// This game's own (docs/MAPGEN.md, "Start dens"): how many of a start den's `den_guards`
+    /// are placed on the den of a player with this handicap (`start_den_guards`).
+    pub start_den_guards: i32,
     /// C++ `getGoodies(i)` for `i < getNumGoodies()`, in XML order. Duplicates are kept: they
     /// weight the random pick in `CvPlayer::doGoody`.
     pub goodies: Vec<GoodyType>,
@@ -435,6 +438,7 @@ pub fn read_handicap(rd: &Rd) -> HandicapInfo {
         ai_free_techs: rd.pairs_bool::<TechType>("ai_free_techs"),
         ai_free_xp: rd.int("ai_free_xp"),
         lair_spawn_rate: rd.int("lair_spawn_rate"),
+        start_den_guards: rd.int("start_den_guards"),
     }
 }
 

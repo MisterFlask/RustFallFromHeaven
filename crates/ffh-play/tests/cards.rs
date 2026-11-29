@@ -234,7 +234,7 @@ fn the_armageddon_deck_shows_revealed_fired_and_hidden_slots() {
     // 20 fire), and the human is told.
     s.g.global_counter_limit = 100;
     s.g.global_counter = 26;
-    let r = s.execute(&Command::EndTurn { force: true });
+    let r = s.execute(&Command::EndTurn { force: true, declare_war: false });
     assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     let view = s.query(&Query::View).unwrap();

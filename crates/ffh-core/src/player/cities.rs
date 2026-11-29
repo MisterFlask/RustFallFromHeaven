@@ -15,7 +15,7 @@
 
 use crate::log::{LogMark, LogTag};
 use crate::city::City;
-use crate::controller::{ConqueredCityChoice, HoldOffer};
+use crate::controller::{CaptureVassalOffer, ConqueredCityChoice};
 use crate::defs::NUM_CITY_PLOTS;
 use crate::game::Game;
 use crate::ids::*;
@@ -65,7 +65,7 @@ fn ai_conquer_city(g: &mut Game, p: PlayerId, c: CityId) {
 /// The conqueror's question (docs/VASSALS.md, section 5; FFH2's BUTTONPOPUP_RAZECITY,
 /// `launchRazeCityPopup`), asked once about city `c` as it stands, before the conquest's losses:
 /// the answer, with the player a Return gives the city to. `None`: not asked (an auto-razed
-/// city; a human offered nothing but Keep; an AI offered neither Hold nor a vassal to give the
+/// city; a human offered nothing but Keep; an AI offered neither Form a vassal nor a vassal to give the
 /// city to, or answering anything else: it decides as before, `ai_conquer_city`). An answer that
 /// is not offered keeps the city.
 fn ask_conquered_city(g: &mut Game, p: PlayerId, c: CityId) -> Option<(ConqueredCityChoice, Option<PlayerId>)> {
@@ -77,13 +77,13 @@ fn ask_conquered_city(g: &mut Game, p: PlayerId, c: CityId) -> Option<(Conquered
     if human && !q.has_choice() {
         return None;
     }
-    if !human && q.hold != HoldOffer::Offered && q.give_to.is_empty() {
+    if !human && q.form_vassal != CaptureVassalOffer::Offered && q.give_to.is_empty() {
         return None;
     }
     let controller = g.controller(p);
     let answer = controller.conquered_city_choice(g, p, c, &q);
     let answer = if q.offers(answer) { answer } else { ConqueredCityChoice::Keep };
-    if !human && !matches!(answer, ConqueredCityChoice::Hold | ConqueredCityChoice::GiveTo(_)) {
+    if !human && !matches!(answer, ConqueredCityChoice::FormVassal | ConqueredCityChoice::GiveTo(_)) {
         return None;
     }
     Some((answer, q.gift_to))
@@ -93,7 +93,7 @@ fn ask_conquered_city(g: &mut Game, p: PlayerId, c: CityId) -> Option<(Conquered
 /// `OnOkClicked`): keep (button 0: choose production, `cityAcquiredAndKept`), raze (button 1:
 /// TASK_RAZE) or give the city to its liberation player `gift_to` (button 2:
 /// `cityAcquiredAndKept`, then TASK_GIFT). Button 3 ("let me see the city first") shows the city
-/// and asks again: interface only. Hold and Give are applied by `player_acquire_city`.
+/// and asks again: interface only. Form and Give are applied by `player_acquire_city`.
 fn apply_conquered_city_answer(g: &mut Game, p: PlayerId, c: CityId, answer: Option<(ConqueredCityChoice, Option<PlayerId>)>) {
     // launchRazeCityPopup: PLAYER_ALWAYS_RAZES_CITIES (0 in FFH2) razes without asking.
     if answer.is_some() && g.d.defines.player_always_razes_cities != 0 {
@@ -321,7 +321,7 @@ impl Game {
         // This game's (docs/VASSALS.md, section 5; not in C++): the conqueror is asked once, about
         // the city as it stands, before anything is lost; the answer drives the acquisition.
         let answer = if conquest { ask_conquered_city(self, p, old_city) } else { None };
-        let hold = matches!(answer, Some((ConqueredCityChoice::Hold, _)));
+        let form = matches!(answer, Some((ConqueredCityChoice::FormVassal, _)));
         let give_to = match answer {
             Some((ConqueredCityChoice::GiveTo(v), _)) => Some(v),
             _ => None,
@@ -503,8 +503,8 @@ impl Game {
         // Card: Hall of Judgment (docs/CARDS.md): the holder's conquests keep every building that
         // can be captured, and lose no population.
         let judged = conquest && self.player_conquest_keeps_all(p);
-        // Held for a vassal or given to one (docs/VASSALS.md, section 5): nothing is lost either.
-        let judged = judged || hold || give_to.is_some();
+        // Given to a vassal or forming one (docs/VASSALS.md, section 5): nothing is lost either.
+        let judged = judged || form || give_to.is_some();
 
         //FfH: Added by Kael 09/21/2008
         if self.players[old_owner].num_cities() == 1 {
@@ -657,8 +657,8 @@ impl Game {
         if conquest {
             let team_culture_percent = self.city_calculate_team_culture_percent(new_city, team);
 
-            // A city held for a vassal or given to one takes no occupation turns.
-            if team_culture_percent < d.defines.occupation_culture_percent_threshold && !hold && give_to.is_none() {
+            // A city given to a vassal or forming one takes no occupation turns.
+            if team_culture_percent < d.defines.occupation_culture_percent_threshold && !form && give_to.is_none() {
                 let new_city_population = self.cities[new_city].population;
                 let change = ((d.defines.base_occupation_turns
                     + ((new_city_population * d.defines.occupation_turns_population_percent) / 100))
@@ -702,10 +702,7 @@ impl Game {
                     }
 
                     self.city_do_task(new_city, TaskType::TASK_RAZE, -1, -1, false, false, false, false);
-                } else if hold {
-                    self.player_hold_conquered_city(p, new_city);
-                    self.ev_city_acquired_and_kept(p, new_city);
-                } else if give_to.is_some() {
+                } else if form || give_to.is_some() {
                     // It passes once the acquisition is done (below).
                     self.ev_city_acquired_and_kept(p, new_city);
                 } else if !self.players[p].human {
@@ -747,10 +744,13 @@ impl Game {
             self.crusade_after_city_acquired(old_owner, p, city_plot, conquest);
         }
 
-        // Given to an existing vassal (docs/VASSALS.md, section 5): it passes at once, intact.
-        if let Some(v) = give_to {
-            if self.cities.contains(new_city) && self.cities[new_city].owner == p && self.players[v].alive {
+        // Given to an existing vassal, or forming a new one (docs/VASSALS.md, section 5): it
+        // passes at once, intact.
+        if self.cities.contains(new_city) && self.cities[new_city].owner == p {
+            if let Some(v) = give_to.filter(|&v| self.players[v].alive) {
                 self.player_give_conquered_city(p, v, new_city, old_owner);
+            } else if form {
+                self.player_form_capture_vassal(p, new_city, old_owner);
             }
         }
     }
@@ -915,10 +915,6 @@ impl Game {
 
     /// C++ `CvPlayer::canRaze(pCity)` (also Python `canRazeCity`).
     pub fn player_can_raze(&self, p: PlayerId, city: CityId) -> bool {
-        // This game's (docs/VASSALS.md, section 5): a held city is never razed.
-        if self.cities[city].held {
-            return false;
-        }
         if !self.city_is_auto_raze(city) {
             if self.is_option(GameOptionType::GAMEOPTION_NO_CITY_RAZING) {
                 return false;

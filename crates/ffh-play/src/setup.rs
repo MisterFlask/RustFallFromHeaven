@@ -6,12 +6,18 @@ use ffh_core::controller::ControllerRef;
 use ffh_core::defs::MAX_CIV_PLAYERS;
 use ffh_core::game::Game;
 use ffh_core::ids::PlayerId;
-use ffh_core::mapscript::map_script_named;
+use ffh_core::mapscript::{map_script_named, MAP_SCRIPT_NAMES};
 use ffh_core::setup::{GameSetup, SetupOptions, SlotStatus};
 use ffh_data::*;
 
 use crate::json::{FieldError, Json};
 use crate::names;
+
+/// The map types a setup accepts, for error messages: `Fractal, Erebus, ErebusTerra or Marches`.
+pub fn map_script_choices() -> String {
+    let (last, rest) = MAP_SCRIPT_NAMES.split_last().expect("map types");
+    format!("{} or {last}", rest.join(", "))
+}
 
 /// The new-game screen's settings (design §3). The human plays slot 0 against `opponents` AI
 /// civs; `civ`/`leader` `None` means random (FfH's RANDOM_CIVILIZATION pick in `CvGame::init`).
@@ -84,7 +90,7 @@ impl NewGame {
         ng.opponents = j.get_or("opponents", ng.opponents)?;
         ng.map_script = j.get_or("map_script", ng.map_script)?;
         if map_script_named(&ng.map_script).is_none() {
-            return Err(FieldError::new("map_script", "expected Fractal, Erebus or ErebusTerra"));
+            return Err(FieldError::new("map_script", format!("expected {}", map_script_choices())));
         }
         if let Some(v) = names::opt_field(d, j, "world")? {
             ng.world = v;
@@ -187,7 +193,7 @@ impl NewGame {
     /// Checks the settings (also done by [`build_game`]).
     pub fn validate(&self, d: &GameData) -> Result<(), String> {
         if map_script_named(&self.map_script).is_none() {
-            return Err("map_script must be Fractal, Erebus or ErebusTerra".into());
+            return Err(format!("map_script must be {}", map_script_choices()));
         }
         if self.opponents < 1 || self.opponents >= MAX_CIV_PLAYERS {
             return Err(format!("opponents must be in 1..={}", MAX_CIV_PLAYERS - 1));
@@ -363,6 +369,7 @@ pub fn setup_lists(d: &GameData) -> Json {
             crate::jobj! { "id" => "Fractal", "type" => "Fractal", "name" => "Fractal", "help" => "Continents and islands, with latitude-based climates. Wraps east–west." },
             crate::jobj! { "id" => "Erebus", "type" => "Erebus", "name" => "Erebus", "help" => "Mountain-enclosed valleys, river passes and connected seas. Regional climates follow elevation and rainfall. The map does not wrap." },
             crate::jobj! { "id" => "ErebusTerra", "type" => "ErebusTerra", "name" => "Erebus Terra", "help" => "Two continents of mountain-enclosed valleys, separated by deep ocean. Everyone starts on the larger continent; the unpopulated New World has about one-third as much habitable land and exclusive Gems, Silk, Incense and Mithril." },
+            crate::jobj! { "id" => "Marches", "type" => "Marches", "name" => "The Marches", "help" => "A homeland for each civilization, contested land between neighbours, wilderness, and islands nobody starts on. Mountain ridges with passes; rivers through the passes. A civilization with a home terrain starts in it. The map does not wrap." },
         ]),
         "sea_levels" => list_help::<SeaLevelType>(d, |_| true, |s| xml(&d.sea_levels[s].base.help)),
         "options" => list_help::<GameOptionType>(d, |o| d.game_options[o].visible, |o| xml(&d.game_options[o].base.help)),

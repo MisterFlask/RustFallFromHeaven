@@ -101,7 +101,7 @@ fn new_game_as(dir: &Path, civ: &str) -> Result<Session, String> {
     }
     // A few turns: every AI founds its capital.
     while others(&s.g, h).iter().any(|&p| s.g.player_get_capital_city(p).is_none()) && s.g.game_turn() < 8 {
-        match s.execute(&Command::EndTurn { force: true }) {
+        match s.execute(&Command::EndTurn { force: true, declare_war: false }) {
             Ok(CmdOk::Applied { .. }) => advance(&mut s)?,
             other => return Err(format!("end turn -> {other:?}")),
         }

@@ -37,7 +37,7 @@ re-read against the original in the audit wave (see "Audit and stress testing" b
 | CvPlayerAI::AI_foundValue (+ bonus values) | found_value.rs | ported + audited (rules need it: start plots, barbarian cities); `AI_baseBonusVal` cached and reset as in C++ |
 | CvCityAI::AI_assignWorkingPlots | governor.rs | new code: C++ rules-visible steps kept, choice by the governor |
 | CvFractal | mapgen/fractal.rs | done (bit-exact, parity-tested) |
-| Map scripts (BTS Fractal.py, FFH2 Erebus/Creation) | mapscript.rs, mapscript/erebus.rs | Fractal, native Erebus and Erebus Terra (Old World starts, smaller resource-rich New World); geography and coverage in MAPGEN.md |
+| Map scripts (BTS Fractal.py, FFH2 Erebus/Creation; Marches, new) | mapscript.rs, mapscript/erebus.rs, mapscript/marches.rs, mapscript/marches/layout.rs | Fractal, native Erebus and Erebus Terra (Old World starts, smaller resource-rich New World), and Marches (this game's own: homelands, marches, wilds, far shores planned in the rules' units); geography and coverage in MAPGEN.md |
 
 ## Python (ffh-core/src/ffh)
 
@@ -91,6 +91,111 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **Every starting player begins with two squads of five tier-1 units** (the owner's idea,
+  2026-11-29: an immediate experience of combat; the details delegated; docs/START.md). A
+  civilization's kit is `start_squads` in data/json/civilizations.jsonc: by default 3 Warriors, a
+  Slinger and a Novice (the home squad) and 3 Warriors, a Slinger and an Apprentice (the field
+  squad); ten civilizations have their own (two Novices for the Elohim, two Apprentices for the
+  Amurites and Sheaim, three Slingers for the Ljosalfar, seven Warriors and no Apprentice for the
+  Khazad and the Doviello, no Novice for the Grigori, Scouts for the Hippus, the Clan of Embers and
+  the Svartalfar). The units are created on the starting plot, for a human as for an AI, as the 1st
+  and the 2nd Army (`player_init_start_squads`; the home squad's with unit AI city defence, the
+  field squad's attack), only at game setup: players that enter later get none. FFH2's free Warrior
+  (the Khazad's two) is gone; the Settler, the Scout and the other free units stay.
+  `INITIAL_BASE_FREE_UNITS` is 14 (FFH2: 4), so the ten cost no upkeep at any handicap (a Deity
+  player would have paid about 7 gold a turn from turn 1). A player with no city has no supply rule,
+  as before, and its armies now read so (`player_has_supply_home`: "Supplied: no city founded, no
+  supply line needed."). Armies whose units were all killed are dropped before a new army is named.
+  AI: the first capital keeps its five (`units::capital_keep`), the field squad hunts and gives the
+  settlers' escorts, and the army a war needs counts a squad more
+  (`diplomacy::army_needed_for_war`). Measured, 16 AI games to turn 200 against master before the
+  squads, the tier-1 units and the dens (docs/START.md, "The whole package"): military units 12.2
+  against 4.2 at turn 25 and 27.2 against 20.6 at turn 200; cities and technologies about the same;
+  civilization cities taken by barbarians 19 against 40; cities civilizations took from each other
+  78 against 51, and 4 of the 96 starting civilizations eliminated against none.
+- **A guarded den near every start; clearing a den pays gold** (2026-11-29, with the starting
+  squads, so that they have something to fight: a lone animal is no fight for a squad, and a
+  neighbour's squad at parity is one the attacker loses; docs/MAPGEN.md, "Start dens"). At setup
+  every starting player gets a Lion Den (a Bear Den on tundra and snow) at plot distance 3 from its
+  starting plot (4, then 5, when none fits) and a walk of at least 3 steps, on the same landmass,
+  off resources, revealed to it (`place_start_dens`); none under No Barbarians or No Lairs. Its pack
+  never leaves it (the improvement's `den_guards`: Lions; a Bear and Wolves; the handicap's
+  `start_den_guards` places 2 of them up to Noble, 3 from Prince; unit AI city defence, and ffh-ai
+  holds a barbarian garrison unit on a lair, the Goblin Forts' archers too). A unit that destroys a
+  lair by entering it gains its owner the improvement's `clear_gold` (40 for the two dens, human or
+  AI; FFH2 paid nothing): that also pays for the dens barbarian Lions and Bears make. In the lab one
+  starting squad takes two Lions every time and loses 0.07 to 0.24 units, three Lions in 90-99% of
+  attacks for 0.17 to 0.62 units.
+- **A unit that changes hands leaves a ship that does not** (a fix, 2026-11-29; `unit_convert`).
+  FFH2's `CvUnit::convert` puts the new unit aboard the old unit's transport, whoever owns it.
+  Here it boards that transport only when the transport is its own team's, as boarding asks of
+  every unit; otherwise it stands on the plot (in boats at sea). Units pass to another player
+  where they stand: a seceding city's garrison (The Sundering), the units of a city passed to a
+  vassal or formed into one. One aboard a ship in port stayed aboard its old owner's ship, went
+  where the ship went, and entered each plot as an arriving unit of its own team. Once the two
+  were at war, the ship's move into a city killed the ship (it cannot defend in a city) in the
+  middle of its own move: a crash, found in an AI game. Left as in FFH2: a unit that could not
+  stand on its plot without the ship (at sea, a unit that uses no boats: one turned barbarian)
+  stays aboard, and a converted transport keeps its cargo, whoever owns it (TODO.md, "Units
+  aboard another team's ship").
+- **Mages and recon units are army units; an army of recon units only needs no supply line** (the
+  owner's decision, 2026-11-29; docs/ARMIES.md "Army units", docs/SUPPLY.md section 2).
+  `unit_type_is_army_unit` accepts every land unit with an attack and a unit combat but animals,
+  heroes and the Caravan (it refused `UNITCOMBAT_ADEPT` and `UNITCOMBAT_RECON`): adepts, mages and
+  recon units serve in armies and garrisons, stand in their body's squads, follow a waypoint to an
+  army and are counted by Upgrade all; a lone scout is a one-unit army. A land army whose units are
+  all recon units (`Game::army_is_recon_only`) needs no line (`army_needs_supply`): its counter
+  reads 0 (`army_supply_turns`), it is never hungry or starving and heals as a supplied army. The
+  exemption ends when a unit of another kind joins (the counter by the merge rule: 0 from a garrison
+  or a recon army) and returns when that unit leaves. It is the army's, not its units': a recon
+  squad in a mixed army has none, and a recon army in an invested city is held and starves with the
+  city. A consequence: a caravan's guard tier (`route_guard_tier`: the highest tier of army unit its
+  origin can train) counts mages and recon units. The owner's direction, not built: mages and recon
+  units get their functions in and out of combat from specific promotions. AI: explorers and lone
+  mages play as before (`join_main_army` skips them, supply never gates or cuts an explorer, a lone
+  mage keeps its support casting within supply); the main army's size counts fighters, not arcane
+  casters. No saved state.
+- **Tier-1 roots of the archer, mage and priest lines; the Scout hunts casters and healers**
+  (2026-11-29: the owner's idea of primitive versions of those lines, so that early squads are not
+  all Warriors; the details delegated; docs/EARLY_UNITS.md "Tier-1 roots"). Three unit types
+  trainable from the start, with no technology or building: the **Slinger** (`UNIT_SLINGER`, archer,
+  25 hammers: 80 HP, attack 25, defence 20; shoots 1 / 2 / 2; +30% damage to melee units; upgrades
+  to the Archer), the **Apprentice** (`UNIT_APPRENTICE`, arcane, 30: the Adept's sheet and rows
+  without Channeling I, so no sphere and only the magic bolt in a battle, no experience over time,
+  no free promotion pick, no mana nodes; upgrades to the Adept, its experience kept) and the
+  **Novice** (`UNIT_NOVICE`, disciple, 30: 70 HP, attack 20, defence 10; the Disciples' rows at heal
+  45%; no religion and none spread; upgrades to the Disciple of a religion its owner can train). The
+  Lightbringer is the Malakim's unit of the Novice's class (`UNITCLASS_LIGHTBRINGER` is gone): the
+  Novice's rows, heal and cost (30, was 60), its Sentry kept. The Grigori have no Novice, the
+  barbarians only the Slinger, the Mercurians none of the three. Create Puppet needs Channeling I.
+  The tier-1 units of the Scout's class (Scout, Goblin, Scorpion Clan Goblin) deal +75% damage to
+  adepts and disciples and attack them first. The Warrior keeps both its upgrades. Why these
+  numbers: a squad has 5 places on 3 lanes, so five Warriors stand 3 in front and 2 behind, and a
+  back-row unit has to beat that fourth and fifth Warrior. Versions scaled down from tier 2 did not
+  (the lab, 3 Warriors and 2 of the unit against 5 Warriors, 200 battles a matchup, net share of HP:
+  a Slinger at attack 20 -6.1, the old Lightbringer for everyone -10.6, an Adept at two thirds
+  -6.0). As built, the round robin of all 126 squads of five (`battles_squads.py specs OUT opening`,
+  10 battles a matchup, open land) has no dominant squad: its equilibrium mixes five squads that
+  hold all five unit types, and 3 Axemen with 2 Archers beat it by 29 points. AI: Warriors as
+  before; while its best attacker is tier 1, the fourth and fifth of every five attackers it trains
+  are back-row units (`production::back_row_unit`).
+- **A map type of this game's own: Marches** (docs/MAPGEN.md, "Marches";
+  `crates/ffh-core/src/mapscript/marches.rs`, `marches/layout.rs`). Offered next to Fractal, Erebus
+  and Erebus Terra (`setup.map_script: "Marches"`; Fractal stays the default). The map is planned
+  in the rules' units before it is drawn: a homeland per civilization, marches between neighbours
+  (hot or wide by `SUPPLY_LINE_BUDGET / SUPPLY_COST_LAND`), wilds, planned seas, far shores at the
+  ship-range tiers, ridges with passes, rivers through the passes. The civilizations have home data
+  of this game's own: `home_biome` and `home_coast` in `civilizations.jsonc` (a civilization with
+  one starts in that terrain, or on the coast). On this map type each civilization starts on the best
+  city site (`player_ai_found_value` with `starting_loc` false) within 2 steps of its planned
+  capital that keeps the capital's river and coast; after the engine's normalizers, the starts
+  below 80% of the median site value are lifted by single changes on their fat cross (a food
+  resource, a mana sphere, barren land to Plains, Plains to Grass, Forest, Hills; docs/MAPGEN.md,
+  "Marches"). The engine's start normalizers that would undo the plan (move starts, add rivers or
+  lakes, remove peaks or bad terrain) are skipped, goody huts and lairs are kept 3 steps from the
+  starts, and a far-shore resource the start normalizer leaves on a starting landmass outside a
+  start's fat cross is replaced by a luxury. Other map
+  types are unchanged.
 - **Technology is in no deal** (the owner's decision, 2026-11-28; docs/EMPIRE.md section 10: tech
   trading "pushes toward everyone being able to do the same kinds of stuff"). `TRADE_TECHNOLOGIES`
   is never a trade item: no player, human or AI, vassal or master, offers, asks for, gives or
@@ -153,6 +258,16 @@ went wrong", below.)
   gold, split between the armies, raised by the pillage gold modifier; 5 overrun turns strip the
   countryside for 15 turns. A field (an improvement marked `field` in `improvements.jsonc`, or
   what it grows into) on a city's countryside can no longer be pillaged (its road still can).
+- **The raid war: a limited war** (the owner's design, 2026-11-28; docs/RAIDS.md, section 13,
+  `crates/ffh-core/src/raid_war.rs`). Besides a war (of conquest) a team may declare a raid war
+  (`team_declare_raid`): a war with a flag, in which no city of the other side is attacked,
+  engaged, bombarded, struck from range, besieged or entered (no city changes hands), nothing is
+  pillaged on the other side's land, and no war weariness accrues. More than `RAID_WAR_SQUADS` (2)
+  squads of a side on the other's land at the end of its turn make it a war declared by that
+  side; a war declared on it does too. It ends with a peace treaty, or after
+  `RAID_WAR_QUIET_TURNS` (8) turns with no squad of either side on the other's land, followed by
+  a truce of `RAID_WAR_TRUCE_TURNS` (10). Powder Charge and Siege Lines need a war of conquest.
+  Save format 75.
 - **Heroes return after they die; Resurrection brings back other units** (the owner's decision,
   2026-11-21; `crates/ffh-core/src/unit/fallen.rs`). A hero (a unit with the Hero promotion)
   killed by harm (its HP to 0: a battle, a spell's damage) returns to its owner's capital (its
@@ -459,23 +574,25 @@ flag.
   `getSplitEmpirePlayer` are gone). The cities' land units pass with them (heroes excepted), and
   only the cities' own plots' culture moves, not the landmass's. Why (the owner): an answer to
   spiraling maintenance costs, and the way most governments grow large.
-- **The conqueror is asked before the conquest's losses** (2026-11-28, with the held cities
-  below; docs/VASSALS.md section 5): FFH2's `acquireCity` took the citizen and rolled the
-  buildings first, then asked a human to keep, raze or return the city (`BUTTONPOPUP_RAZECITY`).
-  Now the conqueror's controller is asked once, about the city as it stands (still the old
-  owner's), with what Keep would cost (`ConqueredCityQuestion`), and the answer drives the
-  acquisition. Keep, Raze and Return lose what they lost. An AI's raze decision is still taken
-  after the losses (`raze_conquered_city`). Why: Hold must be chosen before anything is lost,
-  and a player choosing should see the city it is choosing about.
-- **A captured city held for a vassal** (the owner's rule, 2026-11-28; docs/VASSALS.md section
-  5): a conqueror may hold a captured city for a vassal of the old owner's civilization instead
-  of taking it (no citizen and no capturable building lost, no occupation turns; held, the city
-  is in disorder and makes nothing), or give it at once to an existing vassal of that
-  civilization. When the war is over (peace, or the old owner eliminated) the held cities taken
-  from one owner pass at the holder's turn step to one new vassal of that civilization, with the
-  old owner's techs and culture; to the old owner itself when it capitulated. `City::held`, save
-  format 73. Why (the owner): a conquest can keep what it takes, at the price of an empire it
-  does not own.
+- **The conqueror is asked before the conquest's losses** (2026-11-28; docs/VASSALS.md section
+  5): FFH2's `acquireCity` took the citizen and rolled the buildings first, then asked a human to
+  keep, raze or return the city (`BUTTONPOPUP_RAZECITY`). Now the conqueror's controller is asked
+  once, about the city as it stands (still the old owner's), with what Keep would cost
+  (`ConqueredCityQuestion`), and the answer drives the acquisition. Keep, Raze and Return lose what
+  they lost. An AI's raze decision is still taken after the losses (`raze_conquered_city`). Why:
+  Form and Give must be chosen before anything is lost, and a player choosing should see the city
+  it is choosing about.
+- **A captured city forms a vassal** (the owner's rule, 2026-11-28; docs/VASSALS.md 5.2-5.3): a
+  conqueror may pass a captured city at once, intact (no citizen and no capturable building lost,
+  no occupation turns), to a new vassal of the old owner's civilization (with the old owner's techs
+  and culture), or give it to an existing vassal of that civilization. Why (the owner): puppet
+  states are thematic. (A first version held the city until the war ended; built and dropped the
+  same day.)
+- **A capitulation passes to the puppet** (the owner's decision, 2026-11-28; docs/VASSALS.md 5.4):
+  a civilization that capitulates to a master with a vassal of its civilization does not become a
+  vassal: its cities pass whole to that vassal, with its techs and the land units in its cities,
+  and it is eliminated. `Player::absorbed_by`, save format 74. Why (the owner): "if the old civ
+  capitulates the whole civ ends up with the new vassal instead of the old owner."
 - **Vassals are plain vassals**, FFH2's (2026-11-21): no House, tribute, levy or record. A vassal
   is permanent (above), techs are not shared between master and vassal, the
   maintenance is FFH2's distance, city-count and colony maintenance, and a vassal of one's own

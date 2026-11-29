@@ -6,10 +6,11 @@
 //!   ffh autoplay [opts]              play an AI-only game, print per-turn stats and a summary
 //!   ffh bench [opts]                 like autoplay, print only timings
 //!   ffh stats [opts] [--at T1,T2,..] [--every N]
-//!   ffh far-shores [opts]            the map's far shores and what moved there (docs/NAVAL.md 9.1)
 //!                                    play a game, print one JSON line of AI metrics
 //!                                    (per-civ snapshots after T1, T2, .. turns, or every N
 //!                                    turns, plus the final state; events)
+//!   ffh far-shores [opts]            the map's far shores and what moved there (docs/NAVAL.md 9.1)
+//!   ffh map-probe [opts]             the map's structure measures, one JSON line (docs/MAPGEN.md)
 //!   ffh battles FILE [--runs N]      staged engagements, one JSON line of totals per matchup
 //!                                    (battles.rs)
 //!   ffh save FILE --to-turn T [opts]  play to the start of turn T and save the game (branch.rs)
@@ -29,10 +30,12 @@
 //! --climate CLIMATE_X --sea-level SEALEVEL_X (or --sea) --max-turns N --no-victory VICTORY_X (repeatable)
 //! --leader LEADER_X (the first slot's leader; alone, it forces its civilization): the rest of
 //! a custom game, so that a game `ffh-play` builds for an observer plays here too
+//! --map NAME (the map type: Fractal, the default, Erebus, ErebusTerra, Marches; `save`/`resume` keep it)
 //! --crusade-call T1,T2,.. (a council crusade against the leading civ at these turns, every
 //! other civ called; docs/CRUSADE.md)  --free-rider P (player P always pledges the minimum)
 
 mod battles;
+mod mapprobe;
 mod branch;
 mod run;
 mod stats;
@@ -40,8 +43,8 @@ mod stats;
 use std::time::Instant;
 
 fn usage() -> ! {
-    eprintln!("usage: ffh <data|lookup TYPE|autoplay|bench|stats|save FILE --to-turn T|resume FILE --turns N --watch SPEC> [--seed N] [--civs N] [--size WORLDSIZE_X] [--turns N] [--report N] [--option GAMEOPTION_X] [--until-supremacy] [--civ CIVILIZATION_X] [--detail] [--crusade-call T1,T2,..] [--free-rider P] [--at T1,T2,..] [--every N]");
-    eprintln!("       [--speed GAMESPEED_X] [--handicap HANDICAP_X] [--climate CLIMATE_X] [--sea-level SEALEVEL_X] [--max-turns N] [--no-victory VICTORY_X] [--leader LEADER_X]");
+    eprintln!("usage: ffh <data|lookup TYPE|autoplay|bench|stats|far-shores|map-probe|save FILE --to-turn T|resume FILE --turns N --watch SPEC> [--seed N] [--civs N] [--size WORLDSIZE_X] [--turns N] [--report N] [--option GAMEOPTION_X] [--until-supremacy] [--civ CIVILIZATION_X] [--detail] [--crusade-call T1,T2,..] [--free-rider P] [--at T1,T2,..] [--every N]");
+    eprintln!("       [--speed GAMESPEED_X] [--handicap HANDICAP_X] [--climate CLIMATE_X] [--sea-level SEALEVEL_X] [--max-turns N] [--no-victory VICTORY_X] [--leader LEADER_X] [--map NAME]");
     std::process::exit(2)
 }
 
@@ -73,6 +76,14 @@ fn parse_run_config_at(args: &[String]) -> (run::RunConfig, Vec<i32>) {
             "--max-turns" => cfg.max_turns = val(i).parse().unwrap_or_else(|_| usage()),
             "--no-victory" => cfg.disabled_victories.push(val(i)),
             "--leader" => cfg.leader = Some(val(i)),
+            "--map" => {
+                let name = val(i);
+                if ffh_core::mapscript::map_script_named(&name).is_none() {
+                    eprintln!("ffh: unknown map type {name} (--map: {})", ffh_core::mapscript::MAP_SCRIPT_NAMES.join(", "));
+                    usage();
+                }
+                cfg.map = Some(name);
+            }
             "--detail" => {
                 cfg.detail = true;
                 i += 1;
@@ -206,6 +217,13 @@ fn main() {
         Some("stats") => {
             let (cfg, at) = parse_run_config_at(&args[1..]);
             stats::cmd_stats(&cfg, &at);
+        }
+        Some("map-probe") => {
+            // ffh map-probe [run options]: make the map, print its structure measures as one JSON
+            // line (docs/MAPGEN.md, "Measures").
+            let cfg = parse_run_config(&args[1..]);
+            let (g, _) = run::new_game(&cfg);
+            println!("{}", mapprobe::map_probe_json(&g));
         }
         Some("far-shores") => {
             // ffh far-shores [run options]: make the map, print what the far-shore pass did

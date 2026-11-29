@@ -20,7 +20,6 @@ pub mod armies;
 pub mod battles;
 pub mod cards;
 pub mod governors;
-pub mod held;
 pub mod city;
 pub mod crusade;
 pub mod data;
@@ -36,6 +35,7 @@ pub mod marks;
 pub mod player;
 pub mod perks;
 pub mod raids;
+pub mod raid_war;
 pub mod sieges;
 pub mod outposts;
 pub mod place;
@@ -312,6 +312,8 @@ pub fn players_brief(v: &Viewer) -> Json {
             "barbarian" => g.player_is_barbarian(p),
             "alive" => pl.alive,
             "war" => g.at_war(v.team, t),
+            // A raid war (docs/RAIDS.md, section 13): `war` is true in it too.
+            "raid_war" => g.team_in_raid_war(v.team, t),
             "attitude" => if pl.alive { Json::idx(g.player_ai_get_attitude(p, v.h, true)) } else { Json::Null },
             "open_borders" => g.teams[v.team].open_borders[t],
             "defensive_pact" => g.teams[v.team].defensive_pact[t],
@@ -379,11 +381,6 @@ pub fn cities(v: &Viewer) -> Json {
         };
         // This game's outposts (docs/NAVAL.md, 9.2 and 10): the banner's mark, the list's row.
         crate::view::outposts::city_fields(v, c, &mut j);
-        // A held city (docs/VASSALS.md, 5.9): the banner's label `Held`, the hover's and the
-        // panel's lines, the list's mark.
-        if visible || own {
-            j.set("held", crate::view::held::city(v, c));
-        }
         // A ritual under way (its first build a project): its name, the map's and the minimap's
         // mark, and its type (which look the 3D map's beam and storm take: r3d/ritual.js). Its
         // plot is visible to every team while it lasts (ffh-core `ffh::rituals`).
@@ -395,7 +392,7 @@ pub fn cities(v: &Viewer) -> Json {
         }
         if own {
             j.set("production", production(g, c));
-            j.set("idle", !g.city_is_production(c) && !city.production_automated && !city.outpost && !city.held);
+            j.set("idle", !g.city_is_production(c) && !city.production_automated && !city.outpost);
             j.set("automated_production", city.production_automated);
             j.set("food_turns", g.city_food_turns_left(c));
             j.set("disorder", g.city_is_disorder(c));

@@ -79,6 +79,17 @@ pub const ADEPT_MANA_FREE: [(i32, Option<&str>); 3] = [(2, None), (3, Some("PROM
 /// The unit combat whose new units get [`ADEPT_MANA_FREE`].
 pub const ADEPT_MANA_UNIT_COMBAT: &str = "UNITCOMBAT_ADEPT";
 
+/// This game's Apprentice (docs/EARLY_UNITS.md, "Tier-1 roots"): of the Adept unit combat, but it
+/// knows no sphere, so it gets none of [`ADEPT_MANA_FREE`] and nothing that makes a unit a
+/// sphere caster (Channeling).
+pub const APPRENTICE_UNIT_CLASS: &str = "UNITCLASS_APPRENTICE";
+
+/// Is unit type `t` of the Apprentice's class ([`APPRENTICE_UNIT_CLASS`]).
+pub fn is_apprentice_type(d: &GameData, t: UnitType) -> bool {
+    let class = d.units[t].unit_class_type;
+    class.is_some() && class == d.ty::<UnitClassType>(APPRENTICE_UNIT_CLASS)
+}
+
 /// The sphere promotions of mana `bonus`, tier 1 to 3, that new Adept units get free with enough
 /// of it ([`ADEPT_MANA_FREE`]); `None` for a resource without a sphere.
 pub fn adept_mana_promotions(d: &GameData, bonus: BonusType) -> Option<[PromotionType; 3]> {
@@ -652,7 +663,8 @@ impl Game {
             }
         }
 
-        if self.unit_get_unit_combat_type(u) == Some(d.t::<UnitCombatType>(ADEPT_MANA_UNIT_COMBAT)) {
+        // (Not an Apprentice: it knows no sphere, `is_apprentice_type`.)
+        if self.unit_get_unit_combat_type(u) == Some(d.t::<UnitCombatType>(ADEPT_MANA_UNIT_COMBAT)) && !is_apprentice_type(d, self.units[u].unit_type) {
             let [(n1, _), (n2, _), (n3, _)] = ADEPT_MANA_FREE;
             for (bonus, tier1, tier2, tier3) in ADEPT_MANA_PROMOTIONS {
                 let num = self.player_get_num_available_bonuses(p, d.t::<BonusType>(bonus));

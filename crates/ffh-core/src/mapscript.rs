@@ -432,6 +432,11 @@ impl MapScript for FractalMapScript {
 
 
 pub mod erebus;
+pub mod marches;
+
+/// The names of the procedural map types, in the order the new-game screen lists them.
+/// Each one resolves through [`map_script_named`].
+pub const MAP_SCRIPT_NAMES: [&str; 4] = ["Fractal", "Erebus", "ErebusTerra", "Marches"];
 
 /// The procedural map types offered by the new-game screen. Unknown names are rejected.
 pub fn map_script_named(name: &str) -> Option<crate::mapgen::MapScriptRef> {
@@ -439,6 +444,21 @@ pub fn map_script_named(name: &str) -> Option<crate::mapgen::MapScriptRef> {
         "Fractal" => Some(std::sync::Arc::new(FractalMapScript::default())),
         "Erebus" => Some(std::sync::Arc::new(erebus::ErebusMapScript::default())),
         "ErebusTerra" => Some(std::sync::Arc::new(erebus::ErebusMapScript::terra())),
+        "Marches" => Some(std::sync::Arc::new(marches::MarchesMapScript::default())),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod names_tests {
+    use super::*;
+
+    #[test]
+    fn every_listed_name_resolves_to_its_script() {
+        for name in MAP_SCRIPT_NAMES {
+            let script = map_script_named(name).unwrap_or_else(|| panic!("{name} does not resolve"));
+            assert_eq!(script.name(), name);
+        }
+        assert!(map_script_named("Nowhere").is_none());
     }
 }

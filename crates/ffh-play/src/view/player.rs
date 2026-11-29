@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
+use ffh_core::raid_war::WarKind;
 use ffh_data::*;
 
 use crate::json::Json;
@@ -319,17 +320,26 @@ pub fn players(v: &Viewer) -> Json {
         // you as well: ..` and `Your vassals join: ..`): its vassals (a vassal's: its master and
         // the master's other vassals) and the human's, labels in player order; empty when it
         // cannot be declared.
-        let (against, join) = if can_war { war_parties(g, v.team, t, None) } else { (Vec::new(), Vec::new()) };
+        let (against, join) = if can_war { war_parties(g, v.team, t, None, WarKind::War) } else { (Vec::new(), Vec::new()) };
         j.set("war_against", party_labels(g, &against));
         j.set("war_join", party_labels(g, &join));
         // What the declaration costs with them (the owner's decision, 2026-11-18): the war dialog's
         // `They remember it: attitude toward you -1 (fades).` (null when nothing).
         j.set("war_memory", if can_war { war_memory(g, v.h, t, &against) } else { None });
+        // The raid war (docs/RAIDS.md, 13.14): in one, declaring war turns it into a war (the
+        // war dialog's line); its relation and state (`view::raid_war::relation`, null in none);
+        // `Declare a raid` and its question, offered while not at war (`view::raid_war::declare`).
+        let raid = t != v.team && g.team_in_raid_war(v.team, t);
+        j.set("war_escalates", if raid && can_war { Json::from(format!("The raid war on {} becomes a war.", crate::view::raid_war::the(g, t))) } else { Json::Null });
+        j.set("raid_war", crate::view::raid_war::relation(g, v.team, t));
+        // A truce (a raid war's quiet end, a card): the turn it holds until; null for none.
+        j.set("truce_until", if t != v.team && g.team_has_truce(v.team, t) { Json::from(g.teams[v.team].truce_until[t]) } else { Json::Null });
+        let at_war = t != v.team && g.teams[v.team].at_war[t];
+        j.set("raid_declare", if t != v.team && !at_war && g.players[p].alive && !g.player_is_barbarian(p) && !g.player_is_crusade_host(p) { crate::view::raid_war::declare(g, v.h, t) } else { Json::Null });
         // A crusade's Host (docs/CRUSADE.md): an army, not a civilization to talk to.
         j.set("crusade_host", g.player_is_crusade_host(p));
     }
-    // Held cities (docs/VASSALS.md, 5.9): a line per old owner, under the list.
-    crate::jobj! { "me" => v.h, "players" => Json::Arr(list), "held" => crate::view::held::lines(v) }
+    crate::jobj! { "me" => v.h, "players" => Json::Arr(list) }
 }
 
 /// The teams a war between teams `t` and `other` brings in, as `team_declare_war` propagates it
@@ -340,13 +350,17 @@ pub fn players(v: &Viewer) -> Json {
 /// Host nor crosses a truce. `gone`: a vassal team that has left its master before the war (it
 /// is in neither list). Defensive pacts are left out:
 /// the human does not see the others' pacts (the war dialog says they may bring others in).
-pub fn war_parties(g: &Game, t: TeamId, other: TeamId, gone: Option<TeamId>) -> (Vec<TeamId>, Vec<TeamId>) {
+/// `kind`: the declaration's (docs/RAIDS.md, 13.3-13.4): a war (`WarKind::War`) also reaches the
+/// pairs in a raid war, which it escalates; a raid war (`WarKind::Raid`) reaches pairs at peace
+/// only.
+pub fn war_parties(g: &Game, t: TeamId, other: TeamId, gone: Option<TeamId>, kind: WarKind) -> (Vec<TeamId>, Vec<TeamId>) {
     let is_vassal = |v: TeamId, m: TeamId| Some(v) != gone && g.teams[v].vassal[m];
     let pair = |a: TeamId, b: TeamId| (a.min(b), a.max(b));
+    let at_war = |a: TeamId, b: TeamId| if kind == WarKind::Raid { g.teams[a].at_war[b] } else { g.team_at_full_war(a, b) };
     let mut new: BTreeSet<(TeamId, TeamId)> = BTreeSet::new();
     let mut todo = vec![(t, other)];
     while let Some((a, b)) = todo.pop() {
-        if a == b || g.team_is_crusade_host(a) || g.team_is_crusade_host(b) || g.team_has_truce(a, b) || g.teams[a].at_war[b] || !new.insert(pair(a, b)) {
+        if a == b || g.team_is_crusade_host(a) || g.team_is_crusade_host(b) || g.team_has_truce(a, b) || at_war(a, b) || !new.insert(pair(a, b)) {
             continue;
         }
         for o in g.team_ids() {

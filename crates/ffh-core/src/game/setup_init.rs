@@ -358,6 +358,9 @@ impl Game {
         }
         // FfH: End Add
 
+        // This game's start dens (docs/MAPGEN.md, "Start dens"): the starting plots are final.
+        self.place_start_dens();
+
         self.init_free_units();
 
         // AI: CvPlayerAI::AI_updateFoundValues() for every alive player (refreshes the AI
@@ -377,6 +380,9 @@ impl Game {
 
         for p in self.player_ids() {
             self.player_kill_units(p);
+            // The starting squads' armies and squads (docs/START.md) go with their units.
+            self.player_army_sync(p);
+            self.player_squad_sync(p);
         }
 
         // FfH: Added by Kael 10/14/2009

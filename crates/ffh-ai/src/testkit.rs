@@ -47,6 +47,11 @@ fn landmass_game(seed: u32, players: usize, civs: &[&str]) -> Game {
             g.unit_kill(u, false, None);
         }
     }
+    // The starting squads' armies and squads go with them (docs/START.md).
+    for p in g.player_ids() {
+        g.player_army_sync(p);
+        g.player_squad_sync(p);
+    }
     let (np, nt) = (g.num_players(), g.num_teams());
     g.map = Map::new(d, &MapInitData { grid_w: 20, grid_h: 12, ..Default::default() }, np, nt);
     let (grass, coast) = (d.t::<TerrainType>("TERRAIN_GRASS"), d.t::<TerrainType>("TERRAIN_COAST"));

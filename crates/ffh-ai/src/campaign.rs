@@ -192,7 +192,8 @@ fn city_value(g: &Game, p: PlayerId, c: CityId, dist: i32, plan: &crate::victory
 fn candidates(g: &Game, p: PlayerId) -> (Vec<Cand>, bool) {
     let team = g.players[p].team;
     let barb = g.barbarian_team();
-    let war: Vec<TeamId> = g.teams.keys().filter(|&t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t)).collect();
+    // (A raid war's enemy is no target: no city of it is attacked, docs/RAIDS.md, section 13.)
+    let war: Vec<TeamId> = g.teams.keys().filter(|&t| t != team && t != barb && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)).collect();
     let preparing = if war.is_empty() { crate::diplomacy::preparing_target(g, team) } else { None };
     let civ = !war.is_empty() || preparing.is_some();
     let plan = if civ { crate::victory::plan(g, p) } else { crate::victory::Plan::default() }; // victory-pursuit
@@ -834,6 +835,14 @@ fn order(g: &mut Game, grp: GroupId, mission: MissionType, x: i32, y: i32, flags
     if mission == MissionType::MISSION_MOVE_TO {
         if let Some(to) = g.map.plot_xy(x, y) {
             if !crate::supply::may_leave_investment(g, grp, to) {
+                hold_for(g, grp, tp);
+                return;
+            }
+            // A raid war's enemy's land is closed to the stack (raid_wars.rs).
+            let p = g.groups[grp].owner;
+            if matches!(crate::raid_wars::step(g, p, grp, to, flags), crate::raid_wars::Step::Closed) {
+                crate::trace!(g, p, "raid war: stack {:?} does not march to {:?} (its turn would end on a raid enemy's land)", grp, g.map.xy(to));
+                g.tel_decision(p, "raid_war", "kept_out", "off_limits", 1, String::new);
                 hold_for(g, grp, tp);
                 return;
             }
@@ -1614,7 +1623,11 @@ pub fn army_choice(g: &Game, c: CityId, attackers: i32, siege: i32, afford: bool
     }
     if choice.is_none() && attackers + siege < f.attackers + f.siege {
         let role = if war || f.defense > 0 { Role::CityAttack } else { Role::Attack };
-        choice = best_unit(g, c, role).filter(|&u| useful_attacker(g, u, f.defense)).map(|u| Choice::Train(u, UnitAIType::UNITAI_ATTACK));
+        // (A tier-1 back-row unit for a squad's back places: `attacker_unit`.)
+        choice = crate::production::attacker_unit(g, c, role, attackers + siege)
+            .filter(|&u| useful_attacker(g, u, f.defense))
+            .or_else(|| best_unit(g, c, role).filter(|&u| useful_attacker(g, u, f.defense)))
+            .map(|u| Choice::Train(u, UnitAIType::UNITAI_ATTACK));
     }
     if let Some(ch) = choice {
         crate::trace!(g, p, "{}: the campaign wants {:?} (have {} + {} siege): {}", g.cities[c].name, f, attackers, siege, crate::production::choice_name(g, ch));
@@ -1626,7 +1639,7 @@ pub fn army_choice(g: &Game, c: CityId, attackers: i32, siege: i32, afford: bool
 pub(crate) fn candidates_war(g: &Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
     let barb = g.barbarian_team();
-    g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t)) || crate::diplomacy::preparing_target(g, team).is_some()
+    g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)) || crate::diplomacy::preparing_target(g, team).is_some()
 }
 
 /// The building that lets city `c` train our best siege engine (FfH Siege Workshop), when no

@@ -112,6 +112,21 @@ pub trait MapScript: Send + Sync {
     /// and mana typing, before free units. Default maps preserve the standard placement.
     fn after_starting_resources(&self, _g: &mut Game) {}
 
+    /// The plots the script would rather have this unique improvement on
+    /// (`Game::mapgen_add_unique_improvements`). `None` = any valid plot (the DLL rule). With
+    /// `Some(plots)`, only those are candidates; when none of them is valid, every plot is a
+    /// candidate again, so a feature is never lost to the preference.
+    fn unique_improvement_plots(&self, _g: &Game, _improvement: ImprovementType) -> Option<Vec<PlotIdx>> {
+        None
+    }
+
+    /// This game's named seas (docs/NAVAL.md, 4.1): true = the script cut them itself (with
+    /// `Game::map_cut_seas_named`). Called by `Game::map_generate_seas` after the old seas are
+    /// cleared.
+    fn generate_seas(&self, _g: &mut Game) -> bool {
+        false
+    }
+
     /// `canPlaceBonusAt(plot)`: `None` = DLL rules.
     fn can_place_bonus_at(&self, _g: &Game, _plot: PlotIdx) -> Option<bool> {
         None

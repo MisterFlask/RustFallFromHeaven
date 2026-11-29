@@ -144,9 +144,14 @@ impl Game {
     /// The lair on `p` spawns a barbarian `unit` (the spawn of C++ `CvPlot::doTurn`): an animal
     /// gets the hidden nationality promotion.
     pub fn plot_spawn_lair_unit(&mut self, p: PlotIdx, unit: UnitType) -> UnitId {
+        self.plot_spawn_lair_unit_ai(p, unit, UnitAIType::UNITAI_ATTACK)
+    }
+
+    /// `plot_spawn_lair_unit` with unit AI `ai` (a start den's guards hold: `UNITAI_CITY_DEFENSE`).
+    pub fn plot_spawn_lair_unit_ai(&mut self, p: PlotIdx, unit: UnitType, ai: UnitAIType) -> UnitId {
         let barbarian = self.barbarian_player();
         let (x, y) = self.map.xy(p);
-        let new_unit = self.player_init_unit(barbarian, unit, x, y, Some(UnitAIType::UNITAI_ATTACK), None);
+        let new_unit = self.player_init_unit(barbarian, unit, x, y, Some(ai), None);
         if self.units.contains(new_unit) && self.unit_is_animal(new_unit) {
             if let Some(promotion) = opt_from_i32(self.d.defines.hidden_nationality_promotion) {
                 self.unit_set_has_promotion(new_unit, promotion, true);
@@ -1420,7 +1425,8 @@ impl Game {
             }
 
             // Card: Siege Lines (docs/CARDS.md): also in the land of the civ at war it besieges.
-            let siege_land = card.enemy_city_adjacent && plot_team.is_some_and(|t| self.teams[player_team].at_war[t]);
+            // (docs/RAIDS.md, section 13: not in a raid war.)
+            let siege_land = card.enemy_city_adjacent && plot_team.is_some_and(|t| self.team_at_full_war(player_team, t));
             if !test_visible && Some(player_team) != plot_team && !siege_land {
                 if d.improvements[improvement].outside_borders {
                     //outside borders can't be built in other's culture

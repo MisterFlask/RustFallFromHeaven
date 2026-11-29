@@ -497,10 +497,32 @@ persist_struct!(City {
     ai_emphasize_avoid_unhealthy_citizens_count, waypoint, direct_rule, role, role_overridden,
     specialty, specialty_class, specialty_mana, specialty_options, specialty_draft_turn,
     building_tiers, free_bonus_choices, muster_production, ritual_charges,
-    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped, held,
+    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped,
 });
 use crate::raid::Sally;
 persist_enum!(Sally { 0 => Never, 1 => Favoured, 2 => Always });
+use crate::raid_war::RaidSide;
+// (Per-team, so grown with a new player slot: a fresh entry is no raid war.)
+impl crate::save::Persist for RaidSide {
+    fn write(&self, w: &mut crate::save::Writer) {
+        w.u8(match self {
+            RaidSide::None => 0,
+            RaidSide::Raider => 1,
+            RaidSide::Raided => 2,
+        });
+    }
+    fn read(r: &mut crate::save::Reader<'_>) -> Result<Self, crate::save::LoadError> {
+        match r.u8()? {
+            0 => Ok(RaidSide::None),
+            1 => Ok(RaidSide::Raider),
+            2 => Ok(RaidSide::Raided),
+            b => Err(crate::save::LoadError::Corrupt(format!("RaidSide tag {b}"))),
+        }
+    }
+    fn fresh(_: Option<&Self>) -> Option<Self> {
+        Some(RaidSide::None)
+    }
+}
 
 persist_struct!(Player {
     id, personality_type, last_state_religion, parent, team, starting_x, starting_y,
@@ -558,7 +580,7 @@ persist_struct!(Player {
     tributes, armies, army_count,
     governor_priorities, once_spells, card_traits, alignment_attitude, research_path,
     world_ritual_completions, world_ritual_refunds, world_spell_casts, tithe_target,
-    world_ritual_pending, recovering, fallen,
+    world_ritual_pending, recovering, fallen, absorbed_by,
 });
 
 persist_struct!(Team {
@@ -577,7 +599,7 @@ persist_struct!(Team {
     improvement_yield_change, revealed_bonuses, ai_worst_enemy,
     ai_war_plan_state_counter, ai_at_war_counter, ai_at_peace_counter, ai_has_met_counter,
     ai_open_borders_counter, ai_defensive_pact_counter, ai_share_war_counter, ai_war_success,
-    ai_enemy_peacetime_trade_value, ai_enemy_peacetime_grant_value, ai_war_plan, truce_until,
+    ai_enemy_peacetime_trade_value, ai_enemy_peacetime_grant_value, ai_war_plan, truce_until, raid_war, raid_quiet,
 });
 
 persist_struct!(Plot {

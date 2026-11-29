@@ -69,7 +69,7 @@ fn every_disabled_entry_says_why() {
         }
         seen += check_reasons(&s);
         for _ in 0..8 {
-            let r = s.execute(&Command::EndTurn { force: true });
+            let r = s.execute(&Command::EndTurn { force: true, declare_war: false });
             assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
             assert_eq!(s.advance(&mut |_| {}), Stop::Human);
         }

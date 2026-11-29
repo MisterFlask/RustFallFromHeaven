@@ -233,6 +233,12 @@ impl Game {
             return false;
         }
 
+        // docs/RAIDS.md, section 13: no city of the other side of a raid war is attacked or
+        // entered (so no city changes hands), whatever the unit and the declare-war flag.
+        if self.unit_raid_war_city_at(u, plot) {
+            return false;
+        }
+
         if self.plot_is_impassable(plot) {
             // Card: Mountaineering (docs/CARDS.md): its holder's land units climb peaks.
             if !self.unit_can_move_impassable(u) && !self.unit_can_climb(u, plot) {
