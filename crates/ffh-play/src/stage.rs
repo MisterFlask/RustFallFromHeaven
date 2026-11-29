@@ -1,5 +1,5 @@
 //! Staged situations for testing the clients (`ffh-play stage
-//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|armies|governors|governors-mixed|engagement|supply|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid|held-city|held-city-give|held-city-noleader|held-city-held|held-city-peace DIR`,
+//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|armies|governors|governors-mixed|engagement|supply|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet DIR`,
 //! and the transports' tests): a saved game at a human control point arranged with rules calls,
 //! so that a client can be tried on a situation a fresh game reaches only by chance (a captured
 //! city's keep/raze decision, an attack, the AutoMoves rule between commands, the transport
@@ -10,10 +10,12 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-mod held;
+mod capture;
+mod raid_war;
 mod rituals;
 mod trade;
-pub use held::held_city;
+pub use capture::capture_vassal;
+pub use raid_war::raid_war;
 pub use trade::trade as trade_scene;
 pub use rituals::{ritual_civ, ritual_due, ritual_notarget, ritual_notech, rituals, rituals_pending, rituals_hurry, tithe, StagedRitualCiv, StagedRituals, StagedTithe};
 
@@ -42,7 +44,7 @@ pub struct StagedCapture {
 }
 
 /// A saved game at a human control point (turn 3 of a duel, seed 20) where one group (`ready`,
-/// a new warrior in the capital) is ready and another (`mover`, a land unit) has a MOVE_TO order
+/// a new warrior alone on a free plot near the capital) is ready and another (`mover`, a land unit) has a MOVE_TO order
 /// two or more turns long queued with its moves left (an "auto unit"); every other group sleeps
 /// and no barbarian or animal is left (a human group in danger drops its orders). Skipping
 /// `ready` leaves nothing ready while `mover` has orders: the exe's next frame sends AutoMoves
@@ -106,7 +108,7 @@ fn duel_with(dir: &Path, seed: u32, turn: i32, civ: Option<&str>, options: &[Gam
     let settler = s.g.players[h].units.iter().copied().find(|&u| d.units[s.g.units[u].unit_type].found).ok_or("no settler")?;
     ok(&mut s, Command::Mission { units: vec![settler], mission: MissionType::MISSION_FOUND, data1: -1, data2: -1, flags: 0, append: false, confirm_end_siege: false })?;
     while s.g.game_turn() < turn {
-        ok(&mut s, Command::EndTurn { force: true })?;
+        ok(&mut s, Command::EndTurn { force: true, declare_war: false })?;
         advance(&mut s)?;
     }
     Ok(s)
@@ -250,8 +252,9 @@ pub fn auto_moves(dir: &Path) -> Result<StagedAutoMoves, String> {
             g.group_set_activity_type(other, ActivityType::ACTIVITY_SLEEP);
         }
     }
-    let capital = *g.players[h].cities.first().ok_or("no city")?;
-    let (cx, cy) = (g.cities[capital].x, g.cities[capital].y);
+    // On a free plot near the capital, alone: the capital holds the starting squads (docs/START.md),
+    // and a click on their plot selects them.
+    let &(cx, cy) = free_plots_near_capital(g, h)?.first().ok_or("no free plot near the capital")?;
     let ready = g.player_init_unit(h, d.t::<UnitType>("UNIT_WARRIOR"), cx, cy, None, None);
     let turn = g.game_turn();
     g.group_insert_at_end_mission_queue(grp, MissionData { mission_type: MissionType::MISSION_MOVE_TO, data1: tx, data2: ty, flags: 0, push_turn: turn }, false);
@@ -463,7 +466,7 @@ pub fn crusade(dir: &Path) -> Result<StagedCrusade, String> {
         other => return Err(format!("found -> {other:?}")),
     }
     for _ in 0..2 {
-        match s.execute(&Command::EndTurn { force: true }) {
+        match s.execute(&Command::EndTurn { force: true, declare_war: false }) {
             Ok(CmdOk::Applied { .. }) => advance(&mut s)?,
             other => return Err(format!("end turn -> {other:?}")),
         }
@@ -869,6 +872,9 @@ pub fn engagement(dir: &Path) -> Result<StagedEngagement, String> {
         if g.engage_attackers(h, p, city_plot, WarTest::AtWar).len() == units.len() && !g.engage_defenders(city_plot, h, &units, WarTest::AtWar).is_empty() {
             let army = g.army_form(h, &units)?;
             g.player_army_sync(h);
+            // The scene's battle is the first of the save: the reports of the battles the starting
+            // squads fought on the way here (docs/START.md) are not part of it.
+            g.battle_reports.clear();
             let paths = s.save("engagement").map_err(|e| format!("save: {e:?}"))?;
             return Ok(StagedEngagement { save: paths.save, army, units, city, x: cx, y: cy, defenders, capital, turn: s.g.game_turn() });
         }
@@ -978,6 +984,42 @@ pub fn supply(dir: &Path) -> Result<StagedSupply, String> {
     let ((x, y), (hx, hy), (ox, oy)) = (g.map.xy(sp), g.map.xy(hp), g.map.xy(op));
     let paths = s.save("supply").map_err(|e| format!("save: {e:?}"))?;
     Ok(StagedSupply { save: paths.save, supplied: a, hungry: b, home: o, capital, x, y, hx, hy, ox, oy, turn: s.g.game_turn() })
+}
+
+/// A saved game at a human control point (turn 4 of a duel, seed 11) with the human's army of two
+/// Scouts (`army`, `units`) on (`x`, `y`), the nearest land plot to its capital with no supply
+/// line: an army of recon units only, which needs none (docs/SUPPLY.md, section 2).
+pub fn supply_recon(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_with(dir, 11, 4, None, &[])?;
+    let h = s.human;
+    let g = &mut s.g;
+    let capital = *g.players[h].cities.first().ok_or("no city of the human's")?;
+    let (cx, cy) = (g.cities[capital].x, g.cities[capital].y);
+    let area = g.map.plots[g.city_plot(capital)].area;
+    let mut best = None;
+    for q in g.map.plot_ids() {
+        if g.plot_is_water(q) || g.plot_is_impassable(q) || !g.map.plots[q].units.is_empty() || g.map.plots[q].plot_city.is_some() || g.plot_supply_home(h, q) || g.plot_supply_line(h, q).is_some() {
+            continue;
+        }
+        let (x, y) = g.map.xy(q);
+        let key = (g.map.plots[q].area != area, g.plot_distance(x, y, cx, cy), q);
+        if best.is_none_or(|b| key < b) {
+            best = Some(key);
+        }
+    }
+    let (_, _, q) = best.ok_or("no land plot without a supply line")?;
+    let (x, y) = g.map.xy(q);
+    let scout = d.t::<UnitType>("UNIT_SCOUT");
+    let units: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(h, scout, x, y, None, None)).collect();
+    let army = g.army_form(h, &units)?;
+    g.player_army_sync(h);
+    if g.army_needs_supply(army) || g.army_supply_line(army).is_some() {
+        return Err("the scouts' army is not as staged".into());
+    }
+    let turn = s.g.game_turn();
+    let paths = s.save("supply-recon").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "supply-recon", "save" => paths.save.display().to_string(), "army" => army, "units" => units, "x" => x, "y" => y, "turn" => turn })
 }
 
 /// A saved game at a human control point (turn 3 of a duel, seed 15) where both players run a

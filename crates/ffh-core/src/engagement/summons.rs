@@ -17,7 +17,8 @@
 //! - **The units** ([`Game::engage_call_summons`]): each summon is a real unit made on its
 //!   caster's plot as the spell would make it (`Game::unit_init_summon`: its summoner, its
 //!   duration, the caster's summon perks or promotions, the spell's promotion, the Summoner's
-//!   Bond), marked [`crate::unit::Unit::battle_summon`] (no pool or defence picks it), and
+//!   Bond), without a move's effects on what is there (no city or unit captured or pushed out),
+//!   marked [`crate::unit::Unit::battle_summon`] (no pool or defence picks it), and
 //!   committed to the battle like any unit (the morale check, the opening, XP for none: it shares
 //!   no XP).
 //! - **After the battle** ([`Game::engage_dismiss_summons`]): the summons that did not fall leave
@@ -172,8 +173,21 @@ impl Game {
 
     /// The units of `calls` made (module comment), each in its cell of its side: a summon as its
     /// spell makes it, a unit a kill may create as the kill would (its creator's duration and
-    /// hidden nationality), each marked a battle summon until the battle is over.
+    /// hidden nationality), each marked a battle summon until the battle is over. Each is made on
+    /// its caster's plot without a move's effects there (`Game::calling_summons`): it captures no
+    /// city or unit, pushes no unit out and pops no goody, so the plot the battle was planned on,
+    /// its city among them, is the plot it is fought on (and a plan's copy of the game keeps the
+    /// ids the plan read from the game).
     pub(crate) fn engage_call_summons(&mut self, calls: &[SummonCall]) -> Vec<CalledUnit> {
+        let was = self.calling_summons;
+        self.calling_summons = true;
+        let out = self.engage_make_summons(calls);
+        self.calling_summons = was;
+        out
+    }
+
+    /// [`Game::engage_call_summons`] while `calling_summons` is set.
+    fn engage_make_summons(&mut self, calls: &[SummonCall]) -> Vec<CalledUnit> {
         let d = self.d;
         let mut out: Vec<CalledUnit> = Vec::with_capacity(calls.len());
         let mut made: Vec<Option<UnitId>> = vec![None; calls.len()];

@@ -28,8 +28,35 @@ is supplied whatever its line, even when enemy units close every way to a source
 read). The exception is an invested city (section 3.1): its plot is not home, so an army standing
 in it needs a line like any other (and is held there: section 3.2).
 Garrisons,
-units in no army (heroes, mages, recon units, settlers, summons) and the barbarians need no
-individual line. Every unit in an invested city is subject to the city counter below, including
+units in no army (heroes, settlers, summons, animals) and the barbarians need no
+individual line.
+
+**An army of recon units only needs no line** (the owner's decision, 2026-11-29, when mages and
+recon units became army units, docs/ARMIES.md "Army units"): a land army whose every unit is a
+recon unit (`UNITCOMBAT_RECON`) is never out of supply (`Game::army_needs_supply`,
+`Game::army_is_recon_only`). Its counter stays 0: it is not hungry, does not starve and heals as a
+supplied army, wherever it stands. The exemption is the army's, not its units': a recon squad in a
+mixed army has none. The moment a unit of another kind joins, the army needs a line like any other;
+its counter is the highest of the armies its units came from (the rule for merges, section 3), a
+recon-only army's counting 0, so a warrior joining scouts from a garrison starts the army at 0 and
+the line is traced from its owner's next turn start. When the last such unit leaves (a split, a
+garrison, its death), the army needs no line again at once: the rules read its counter as 0
+(`Game::army_supply_turns`) and the next army sync or turn start sets it to 0. An invested city's
+counter (section 3.1) still applies to every unit standing in it, a recon army's included, and a
+recon army in an invested city is held there as any army (section 3.2). The Armies screen and the
+unit panel say `Supplied: recon units only, no supply line needed.`; a move's tooltip says
+`Supplied (recon units only)`. No state is added: the army is recon-only by its units.
+
+**A player with no city has no supply rule at all** (the starting squads before the first city,
+docs/START.md; a crusade Host without its lenders' cities): `Game::player_has_supply_home` (a
+city of its own or of a team that supplies its team) is false, so none of its armies needs a line
+(`Game::army_needs_supply`), recon or not; their counters are set to 0 at each turn start, they
+heal as supplied armies, never starve, and no line is drawn for them. The Armies screen and the
+unit panel say `Supplied: no city founded, no supply line needed.` (for every such army: the more
+basic reason wins over the recon one), a move's tooltip `Supplied (no city founded)`. From the turn
+its first city stands the rule applies as to any army, the counter counted from 0.
+
+Every unit in an invested city is subject to the city counter below, including
 units outside armies and barbarians.
 
 **Sources.** A line ends at a source of the army's owner:
@@ -246,6 +273,12 @@ A rules change: the AI does something reasonable with it, ad hoc (CLAUDE.md, "AI
 - Telemetry: `supply_state`
   (each army-turn: `supplied`, or `cut_NN` for its counter), `supply` (`move_refused`,
   `fall_back`, `hungry_goes_on`).
+- Mages and recon units as army units (2026-11-29): an army that needs no line (recon units only:
+  an explorer, a scout) passes the gate, is never cut and is no stranded army a ship comes for
+  (`supply::stranded_at`). A lone caster is an army that needs one; its own moves (`units::caster`)
+  are not gated, but its work takes it only to plots with a line or in our land (its way to an
+  operation's stack excepted). The counts read `Game::army_supply_turns`, the counter as the rules
+  read it.
 
 ## 7. Measures the implementation reports
 
@@ -451,8 +484,8 @@ The fixes, decided:
   owner's cities on its area through the plots the bump calls valid, and takes the nearest of
   those (else the nearest city); tests in `crates/ffh-core/tests/bump.rs`.
 - **Rules: animals are not army units.** A unit whose type is an animal (`UnitInfo::animal`) is
-  in no army and no garrison, so it needs no supply line: it fights beside an army as heroes and
-  mages do. (docs/ARMIES.md; docs/PORTING.md.)
+  in no army and no garrison, so it needs no supply line: it fights beside an army as heroes do
+  (and as mages did until they became army units, 2026-11-29). (docs/ARMIES.md; docs/PORTING.md.)
   *Built (2026-11-10):* `Game::unit_type_is_army_unit` refuses an animal type; the army sync takes
   an animal out of its army; test `a_wolf_pack_is_in_no_army` (`crates/ffh-core/tests/armies.rs`).
 - **AI: stranded overseas.** An army cut on a landmass without a city of its owner goes to the

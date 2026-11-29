@@ -1023,7 +1023,7 @@ mod tests {
         ng.world = d.t("WORLDSIZE_DUEL");
         let mut s = Session::new_game(&ng, Arc::new(AdvisorAnswerer), SessionOptions::default()).unwrap();
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
-        s.execute(&Command::EndTurn { force: true }).unwrap();
+        s.execute(&Command::EndTurn { force: true, declare_war: false }).unwrap();
         let mut seen = Vec::new();
         s.advance(&mut |s| {
             if seen.is_empty() {

@@ -151,8 +151,6 @@ impl Game {
         // FfH: Modified by Kael 10/03/2008
         self.city_is_occupation(c) || self.player_is_anarchy(owner) || self.players[owner].disable_production > 0
         // FfH: End Modify
-        // This game's (docs/VASSALS.md, section 5): a city held for a vassal.
-            || self.cities[c].held
     }
 
     /// C++ `CvCity::isHolyCity(ReligionTypes)` (CvCity.cpp:4356-4359).
@@ -446,8 +444,7 @@ impl Game {
 
         let mut culture_level = CultureLevelType::from_usize(0);
 
-        // A held city (docs/VASSALS.md, section 5) has no culture level, as an occupied one.
-        if !self.city_is_occupation(c) && !self.cities[c].held {
+        if !self.city_is_occupation(c) {
             let owner = self.cities[c].owner;
             for i in (1..self.d.culture_levels.len()).rev() {
                 let level = CultureLevelType::from_usize(i);

@@ -12,6 +12,7 @@ import { renderSpectatorBar, renderAutoplayBar, flagsView } from "./tools.js";
 import { isoSkin, isoIcon, spellIconName } from "./isoui.js";
 import { effectsOf, partsList } from "./infotips.js";
 import { remindersNode } from "./keywords.js";
+import { endTurnTitle } from "./raid_war_view.js";
 import { calcTip } from "./calc.js";
 import { battleLine, battleLinks } from "./engagements.js";
 import { castTargeted, openPlacement, currentMode } from "./units.js";
@@ -247,7 +248,10 @@ export function renderTop() {
     // selects the next group.
     const msg = endTurnMessage();
     end.classList.toggle("end-turn-message", msg);
-    end.title = msg ? "End the turn [Enter, Space]; Shift: without the checks" : "End the turn [Shift+Enter: without the checks]; Enter selects the next unit waiting";
+    // The raid war's cap (docs/RAIDS.md, 13.14): ending the turn now makes it a war.
+    const base = msg ? "End the turn [Enter, Space]; Shift: without the checks" : "End the turn [Shift+Enter: without the checks]; Enter selects the next unit waiting";
+    end.title = endTurnTitle(observing() ? null : v?.pending, base);
+    end.classList.toggle("raid-cap", !observing() && !!v?.pending?.raid_cap?.length);
     end.classList.toggle("blocked", !!due || !!specialty);
     if (specialty) end.title = why;
     if (due) end.title = due.reason;

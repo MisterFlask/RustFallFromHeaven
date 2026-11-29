@@ -22,6 +22,11 @@
 //!   cities get no such orders: they choose by `production.rs`.
 //! - **Defenders in the garrison.** A city defender that walked to another of our cities (an
 //!   army of its own on the way) joins that city's garrison when it arrives.
+//! - **Casters and scouts in armies** (the rules made mages and recon units army units,
+//!   2026-11-29): an arcane caster that marches with a stack is in its army, but the AI's sizes
+//!   count the army's fighters only ([`army_fighters`]: the casters do not fill the war's target
+//!   size, as before, when they stood beside the army); a lone explorer or caster is a one-unit
+//!   army, never the main army (two units at least) and never sent to it ([`join_main_army`]).
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -66,6 +71,7 @@ pub fn turn(g: &mut Game, p: PlayerId) {
         let units = g.army_units(a);
         let in_city = g.army_plot(a).and_then(|plot| g.map.plots[plot].plot_city).is_some_and(|c| g.cities.contains(c) && g.cities[c].owner == p);
         if in_city && g.armies[a].disband_to.is_none() && !units.is_empty() && units.iter().all(|&u| g.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)) {
+            crate::trace!(g, p, "{} ({} units) joins the garrison of its city", g.armies[a].name, units.len());
             for u in units {
                 g.units[u].army = None;
             }
@@ -95,7 +101,7 @@ pub fn turn(g: &mut Game, p: PlayerId) {
     if crate::trace_on(p) {
         let (units, orders) = coming(g, p, a);
         let home = units.iter().filter(|&&u| g.map.plots[g.unit_plot(u)].plot_city.is_some_and(|c| g.cities[c].owner == p)).count();
-        crate::trace!(g, p, "armies: the {} (size {} of {}, short {}): {} field units outside it ({} in our cities), {} orders", g.armies[a].name, g.army_units(a).len(), g.armies[a].target_size, short, units.len(), home, orders.len());
+        crate::trace!(g, p, "armies: the {} (size {} of {}, short {}): {} field units outside it ({} in our cities), {} orders", g.armies[a].name, army_fighters(g, a).len(), g.armies[a].target_size, short, units.len(), home, orders.len());
     }
     if short <= 0 {
         return;
@@ -147,7 +153,14 @@ fn coming(g: &Game, p: PlayerId, a: ArmyId) -> (Vec<UnitId>, Vec<(CityId, usize)
 /// ours outside it on its landmass, and the field orders in our queues ([`coming`]).
 pub(crate) fn shortfall(g: &Game, p: PlayerId, a: ArmyId) -> i32 {
     let (units, orders) = coming(g, p, a);
-    g.armies[a].target_size - g.army_units(a).len() as i32 - units.len() as i32 - orders.len() as i32
+    g.armies[a].target_size - army_fighters(g, a).len() as i32 - units.len() as i32 - orders.len() as i32
+}
+
+/// The units of army `a` that count toward its size: all but its arcane casters
+/// (`magic::arcane`: a caster marching with the army is in it, but is no soldier the war's
+/// target size asks for).
+pub(crate) fn army_fighters(g: &Game, a: ArmyId) -> Vec<UnitId> {
+    g.army_units(a).into_iter().filter(|&u| !crate::magic::arcane(g, u)).collect()
 }
 
 /// Whether city `c` can spare its production for an army: it holds against what threatens its
@@ -209,8 +222,7 @@ pub fn order_cities(g: &Game, p: PlayerId, a: ArmyId, slots: usize) -> Vec<(City
 
 /// The unit city `c` trains for main army `a` of its owner: siege while it is less than a third
 /// of the army ([`wants_siege`]), else the best attacker against cities, else any attacker; only
-/// units that serve in armies (a Ranger or an Assassin would stay in the city, and the army would
-/// never fill).
+/// units that serve in armies (a hero would stay in the city, and the army would never fill).
 pub fn reinforcement_unit(g: &Game, c: CityId, a: ArmyId) -> Option<(UnitType, UnitAIType)> {
     unit_for(g, c, wants_siege(g, g.cities[c].owner, a))
 }
@@ -223,7 +235,7 @@ fn wants_siege(g: &Game, p: PlayerId, a: ArmyId) -> bool {
     let (units, orders) = coming(g, p, a);
     let mut siege = 0;
     let mut total = 0;
-    for u in g.army_units(a).into_iter().chain(units) {
+    for u in army_fighters(g, a).into_iter().chain(units) {
         total += 1;
         siege += i32::from(siege_role(g.units[u].ai_type));
     }
@@ -252,6 +264,10 @@ fn unit_for(g: &Game, c: CityId, siege: bool) -> Option<(UnitType, UnitAIType)> 
 /// war's target; this takes the ones it leaves, such as a unit just trained in a city far from it.)
 pub(crate) fn join_main_army(g: &Game, p: PlayerId, grp: GroupId) -> Option<PlotIdx> {
     let head = g.group_get_head_unit(grp)?;
+    // (Not an explorer or a caster: their own roles move them, `units::role_of`.)
+    if g.units[head].ai_type == Some(UnitAIType::UNITAI_EXPLORE) || crate::magic::arcane(g, head) {
+        return None;
+    }
     let a = main_army(g, p, war_team(g, p)?)?;
     let at = g.army_plot(a)?;
     let here = g.unit_plot(head);
@@ -277,7 +293,7 @@ pub(crate) fn main_army(g: &Game, p: PlayerId, target: TeamId) -> Option<ArmyId>
         if !g.armies.contains(a) || g.armies[a].disband_to.is_some() || g.army_is_fleet(a) {
             continue;
         }
-        let size = g.army_units(a).len() as i32;
+        let size = army_fighters(g, a).len() as i32;
         if size < 2 {
             continue;
         }
@@ -455,6 +471,19 @@ mod tests {
         assert_eq!(main_army(&g, p0, t1), Some(a));
         assert_eq!(join_main_army(&g, p0, g.units[recruit].group.unwrap()), g.army_plot(a));
         assert_eq!(join_main_army(&g, p0, g.units[army[0]].group.unwrap()), None, "the army itself");
+        // An explorer and a lone adept are one-unit armies (2026-11-29): not sent to it.
+        let scout = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_SCOUT"), 3, 5, Some(UnitAIType::UNITAI_EXPLORE), None);
+        let adept = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_ADEPT"), 6, 5, Some(UnitAIType::UNITAI_MANA_UPGRADE), None);
+        g.player_army_sync(p0);
+        assert!(g.units[adept].army.is_some(), "the lone adept is a one-unit army");
+        assert_eq!(join_main_army(&g, p0, g.units[scout].group.unwrap()), None);
+        assert_eq!(join_main_army(&g, p0, g.units[adept].group.unwrap()), None);
+        // A caster in the main army is in it, but no fighter: the army's size stays 2.
+        let mage = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_ADEPT"), 11, 5, Some(UnitAIType::UNITAI_WARWIZARD), None);
+        g.army_join(p0, &[mage], a).unwrap();
+        assert_eq!(g.army_units(a).len(), 3);
+        assert_eq!(army_fighters(&g, a).len(), 2);
+        assert_eq!(main_army(&g, p0, t1), Some(a));
         let defender = g.map.plots[g.city_plot(home)].units.iter().copied().find(|&u| g.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)).unwrap();
         let ai = crate::Ai::new();
         let mut v = crate::view::View::new(&g, p0);

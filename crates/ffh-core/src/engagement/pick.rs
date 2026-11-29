@@ -8,7 +8,7 @@
 //! unit with a combat limit some defender below the limit and no amphibious attack:
 //! `unit_engage_limit_ok`). The
 //! attacker's pool ([`Game::engage_attackers`]) is every such unit of the player on the plot it
-//! attacks from: its armies, its garrison, its heroes, mages and recon units.
+//! attacks from: its armies, its garrison, its heroes and the other units in neither.
 //!
 //! **Who defends** ([`Game::engage_defenders`]): every unit on the plot that can defend there,
 //! is an enemy of the attacking side as `plot_get_best_defender` tests it (both ways, so hidden

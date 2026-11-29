@@ -181,6 +181,12 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
                     if let Some(why) = units.iter().find_map(|&u| g.unit_pillage_refusal(u, plot)) {
                         push("mission", false, mission_cmd(units, m, -1, -1), crate::jobj! { "mission" => Json::idx(m), "why" => why });
                     }
+                } else if m == MissionType::MISSION_BOMBARD {
+                    // The raid war (docs/RAIDS.md, 13.14): a bombard refused because the only city in
+                    // reach is a raid war's is shown disabled, with its reason.
+                    if units.iter().any(|&u| g.unit_bombard_refusal(u, plot) == Some(ffh_core::unit::order_refusal::MissionRefusal::RaidWarCity)) {
+                        push("mission", false, mission_cmd(units, m, -1, -1), crate::jobj! { "mission" => Json::idx(m), "why" => ffh_core::raid_war::RAID_NO_CITY });
+                    }
                 }
             }
         }
@@ -230,6 +236,14 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
                 Some(out)
             }
         };
+        // The raid war (docs/RAIDS.md, 13.14): a strike with no target but a raid war's city in
+        // reach is shown disabled, with its reason.
+        let raid_only = matches!(mode, InterfaceMode::RangeAttack | InterfaceMode::AirStrike | InterfaceMode::AirBomb)
+            && targets.as_ref().is_some_and(|t| t.is_empty())
+            && {
+                let range = units.iter().map(|&u| g.unit_air_range(u).max(1)).max().unwrap_or(1);
+                (-range..=range).flat_map(|dy| (-range..=range).map(move |dx| (dx, dy))).filter_map(|(dx, dy)| g.plot_xy(px, py, dx, dy)).any(|t| v.plot_revealed(t) && units.iter().any(|&u| g.unit_raid_war_city_at(u, t)))
+            };
         let (tx, ty) = targets.as_ref().and_then(|t| t.first().copied()).unwrap_or((px, py));
         let cmd = if mode == InterfaceMode::GoTo {
             Command::Move { units: units.to_vec(), x: tx, y: ty, append: false, declare_war: None, confirm_end_siege: false }.to_json()
@@ -245,7 +259,10 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
                 extra.set("targets", Json::Arr(t.into_iter().map(|(x, y)| crate::jarr![x, y]).collect()));
             }
         }
-        push("target", true, cmd, extra);
+        if raid_only {
+            extra.set("why", ffh_core::raid_war::RAID_NO_CITY);
+        }
+        push("target", !raid_only, cmd, extra);
     }
 
     // Commands without data.
@@ -394,8 +411,8 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
     }
 
     // This game's armies (docs/ARMIES.md): form, split, join or merge, garrison, disband,
-    // upgrade all. Only for a selection of army units (heroes, mages, recon units and summons
-    // move on their own), or of ships that serve in fleets (docs/NAVAL.md, section 7).
+    // upgrade all. Only for a selection of army units (heroes, summons and animals move on their
+    // own), or of ships that serve in fleets (docs/NAVAL.md, section 7).
     if g.army_units_plot(v.h, units).is_ok() {
         for (enabled, cmd, extra) in army_actions(v, units, plot) {
             push("army", enabled, cmd, extra);
@@ -836,11 +853,21 @@ pub fn path(v: &Viewer, finder: &mut PathFinder, units: &[UnitId], x: i32, y: i3
     }
     // Supply lines (docs/SUPPLY.md, section 5): with the units of one army of the human's
     // selected, whether the army would be supplied on the plot (a revealed one): `ok`, the line's
-    // `cost` and the `budget`; null otherwise. It answers from what the human knows (the known
-    // search, the human's team as viewer; "Second pass", A): an enemy unit the human does not see
-    // does not cut it, so it can be wrong.
+    // `cost` and the `budget`, `recon` when the units are recon units only, `no_city` when the
+    // human has no city (no supply rule); null otherwise. It
+    // answers from what the human knows (the known search, the human's team as viewer; "Second
+    // pass", A): an enemy unit the human does not see does not cut it, so it can be wrong.
     let army = g.units[units[0]].army.filter(|&a| g.armies.contains(a) && g.armies[a].owner == v.h && units.iter().all(|&u| g.units[u].army == Some(a)));
     let supply = match army {
+        // No city founded (docs/SUPPLY.md, section 2): no supply rule at all, wherever they go.
+        Some(_) if !g.player_has_supply_home(v.h) => {
+            crate::jobj! { "ok" => true, "home" => false, "recon" => false, "no_city" => true, "cost" => Json::Null, "budget" => g.d.defines.supply_line_budget, "sea_port" => Json::Null, "sea_why" => Json::Null }
+        }
+        // Recon units only (docs/SUPPLY.md, section 2): the units that move are an army that
+        // needs no line, wherever they go (`recon`).
+        Some(_) if units.iter().all(|&u| g.unit_is_recon(u)) => {
+            crate::jobj! { "ok" => true, "home" => false, "recon" => true, "cost" => Json::Null, "budget" => g.d.defines.supply_line_budget, "sea_port" => Json::Null, "sea_why" => Json::Null }
+        }
         Some(_) if v.plot_revealed(to) => {
             // Within the human's borders an army needs no line (docs/SUPPLY.md, section 2).
             let home = g.plot_supply_home(v.h, to);

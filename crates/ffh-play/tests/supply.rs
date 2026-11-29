@@ -132,8 +132,12 @@ fn the_lines_of_other_players_armies_the_human_sees_are_on_its_map() {
     let g = &mut s.g;
     let w = g.d.t::<UnitType>("UNIT_WARRIOR");
     let (ai, ai_army, (ax, ay)) = ai_army(g, h);
-    // A human warrior next to the AI army: it sees it.
-    let wq = DIRS.iter().filter_map(|&(dx, dy)| free(g, ax + dx, ay + dy)).next().expect("land next to the AI army");
+    // A human warrior next to the AI army: it sees it (and, next to the AI's city as well where
+    // a plot is next to both, the line's end).
+    let city = g.players[ai].cities[0];
+    let (cx, cy) = (g.cities[city].x, g.cities[city].y);
+    let near: Vec<PlotIdx> = DIRS.iter().filter_map(|&(dx, dy)| free(g, ax + dx, ay + dy)).collect();
+    let wq = near.iter().copied().find(|&q| { let (x, y) = g.map.xy(q); g.plot_distance(x, y, cx, cy) <= 1 }).or(near.first().copied()).expect("land next to the AI army");
     let (wx, wy) = g.map.xy(wq);
     g.player_init_unit(h, w, wx, wy, None, None);
     let team = g.players[h].team;
@@ -146,7 +150,10 @@ fn the_lines_of_other_players_armies_the_human_sees_are_on_its_map() {
 
     let view = q(&s, r#"{"q":"view"}"#);
     let lines = arr(&view, "supply_lines");
-    let mine = lines.iter().find(|l| (int(l, "x"), int(l, "y")) == (ax as i64, ay as i64)).expect("the AI army's line");
+    let mine = lines.iter().find(|l| (int(l, "x"), int(l, "y")) == (ax as i64, ay as i64)).unwrap_or_else(|| {
+        let known = s.g.plot_supply_line_known(ai, plot, team).map(|l| l.path.iter().map(|&q| s.g.map.xy(q)).collect::<Vec<_>>());
+        panic!("the AI army's line: {lines:?}; known from ({ax}, {ay}): {known:?}; home {}", s.g.plot_supply_home(ai, plot))
+    });
     assert_eq!(int(mine, "owner"), ai.0 as i64);
     let mut keys: Vec<&str> = mine.as_obj().unwrap().iter().map(|(k, _)| k.as_str()).collect();
     keys.sort();
@@ -315,6 +322,11 @@ fn an_army_held_in_an_invested_city_says_so_in_the_panel_and_the_path() {
     let city = g.city_plot(st.capital);
     let (cx, cy) = g.map.xy(city);
     let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+    // The capital's starting squads (docs/START.md) gone: a small garrison, which the ring below
+    // invests (it takes half the garrison, at least 3).
+    for u in g.map.plots[city].units.clone() {
+        g.unit_kill(u, false, None);
+    }
     let units: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(h, w, cx, cy, None, None)).collect();
     let a = g.army_form(h, &units).expect("an army");
     let ring = ring_of_barbarians(g, city);
@@ -331,4 +343,34 @@ fn an_army_held_in_an_invested_city_says_so_in_the_panel_and_the_path() {
     assert_eq!(path.get("held").and_then(Json::as_str), Some(want.as_str()));
     // The army standing outside is not held.
     assert!(view_army(&s, st.supplied).get("held").is_some_and(Json::is_null));
+}
+
+/// Before the first city (docs/START.md): the starting armies need no line, and say why in the
+/// Armies screen's words; no line is drawn; the move readout says so too.
+#[test]
+fn before_the_first_city_the_starting_armies_need_no_supply_line() {
+    let ng = common::steady_duel(7);
+    let mut s = Session::new_game(&ng, Arc::new(ffh_play::human::AdvisorAnswerer), SessionOptions::default()).unwrap();
+    assert_eq!(s.advance(&mut |_| {}), ffh_play::Stop::Human);
+    let h = s.human;
+    assert!(s.g.players[h].cities.is_empty());
+    let armies = s.g.players[h].armies.clone();
+    assert!(armies.len() >= 2, "the starting squads");
+    for &a in &armies[..2] {
+        assert!(!s.g.army_needs_supply(a));
+        let sup = view_army(&s, a).get("supply").expect("supply").clone();
+        assert_eq!(text(&sup, "state"), "supplied");
+        assert_eq!(text(&sup, "text"), "Supplied: no city founded, no supply line needed.");
+        assert!(sup.get("line").is_some_and(Json::is_null) && sup.get("no_city").and_then(Json::as_bool) == Some(true));
+    }
+    // The move readout of the 2nd Army toward the next plot.
+    let units = s.g.army_units(armies[1]);
+    let (x, y) = s.g.map.xy(s.g.army_plot(armies[1]).unwrap());
+    let ids: Vec<String> = units.iter().map(|u| u.0.to_string()).collect();
+    let path = q(&s, &format!(r#"{{"q":"path","units":[{}],"x":{},"y":{y}}}"#, ids.join(","), (x + 1) % s.g.map.grid_width));
+    let sup = path.get("supply").expect("supply");
+    if !sup.is_null() {
+        assert_eq!(sup.get("no_city").and_then(Json::as_bool), Some(true), "{path:?}");
+        assert_eq!(sup.get("ok").and_then(Json::as_bool), Some(true));
+    }
 }

@@ -25,7 +25,7 @@ fn next_turn(s: &mut Session) {
     while let Some(city) = s.pending().specialties.first().map(|p| p.city) {
         applied(s, Command::ChooseSpecialty { city, option: 0 });
     }
-    applied(s, Command::EndTurn { force: true });
+    applied(s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
 }
 

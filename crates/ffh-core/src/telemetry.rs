@@ -146,6 +146,9 @@ struct Tel {
     /// (lower team, higher team) -> index in `wars`.
     open_wars: BTreeMap<(TeamId, TeamId), usize>,
     war_reasons: BTreeMap<(TeamId, TeamId), String>,
+    /// Raid wars open: (lower team, higher team) -> (the raider, the turn declared)
+    /// (docs/RAIDS.md, section 13).
+    open_raid_wars: BTreeMap<(TeamId, TeamId), (TeamId, i32)>,
     /// Units summoned by a spell, for their later kills.
     summons: BTreeMap<UnitId, SpellType>,
     /// (player, kind) -> [(turn, value)] (plans as they change).
@@ -368,7 +371,7 @@ impl Game {
     }
 
     /// Player `p` formed vassal `new` of `cities` of its own cities (docs/VASSALS.md, section 4;
-    /// `kind` `formed`) or of the cities it held (section 5; `kind` `formed_held`): counted as
+    /// `kind` `formed`) or of a city it captured (section 5; `kind` `formed_capture`): counted as
     /// `vassal` `kind` for `p` (value: the cities) and `vassal` `formed_at` for
     /// `new` (value: the turn); the vassalage itself is also counted, as `became`, by
     /// `tel_vassal`.
@@ -385,22 +388,17 @@ impl Game {
         });
     }
 
-    /// A held city (docs/VASSALS.md, section 5): `held` (at its capture), `given` (to an existing
-    /// vassal at its capture), `passed_new` (to a new vassal at the war's end), `vassals_formed`,
-    /// `passed_back` (to its capitulated old owner), `released_no_leader`, `released_vassal`
-    /// (its holder became a vassal); counted as `held` `kind` for the holder (value: `n`), with
-    /// the turns a city was held (`turns`) counted as `held` `turns`.
-    pub(crate) fn tel_held(&self, p: PlayerId, kind: &'static str, n: i64, turns: i32) {
+    /// Vassals and captured cities (docs/VASSALS.md, section 5): `given` (a city given to a vassal
+    /// at its capture), `absorbed` (on the master: a capitulated civilization passed whole to its
+    /// puppet; value: the cities), `absorbed_into` (on the puppet); counted as `vassal` `key`.
+    pub(crate) fn tel_vassal_count(&self, p: PlayerId, key: &'static str, n: i64) {
         if !self.telemetry.on() {
             return;
         }
         let turn = self.game_turn();
         self.telemetry.with(|t| {
-            t.count(p, "held", kind, n);
-            if turns > 0 {
-                t.count(p, "held", "turns", turns as i64);
-            }
-            t.event(|| ev(turn, "held", p).s("how", kind).i("n", n).i("turns", turns as i64).end());
+            t.count(p, "vassal", key, n);
+            t.event(|| ev(turn, "vassal_count", p).s("key", key).i("n", n).end());
         });
     }
 
@@ -515,6 +513,57 @@ impl Game {
                 .end()
             });
             tl.wars.push(War { start: turn, end: None, teams: [t, other], plan, reason, cities: [0; 2], pop: [0; 2], kills: [0; 2] });
+        });
+    }
+
+    /// Team `t` declared a raid war on `other` (docs/RAIDS.md, section 13): counted apart from
+    /// wars (`raid_war` / `declared`), with an event `raid_war`.
+    pub(crate) fn tel_declare_raid_war(&self, t: TeamId, other: TeamId) {
+        let turn = self.game_turn();
+        let leader = self.team_get_leader_id(t);
+        let players = (self.tel_team_players(t), self.tel_team_players(other));
+        self.telemetry.with(|tl| {
+            let key = (t.min(other), t.max(other));
+            if tl.open_raid_wars.contains_key(&key) {
+                return;
+            }
+            tl.open_raid_wars.insert(key, (t, turn));
+            if let Some(p) = leader {
+                tl.count(p, "raid_war", "declared", 0);
+            }
+            tl.event(|| {
+                ev(turn, "raid_war", leader.unwrap_or(PlayerId(0)))
+                    .i("team", t.0 as i64)
+                    .i("vs", other.0 as i64)
+                    .raw("players", &players.0)
+                    .raw("vs_players", &players.1)
+                    .end()
+            });
+        });
+    }
+
+    /// The raid war between `t` and `other` ended by `cause` (`raid_war_end` / the cause, counted
+    /// for the raider's leader, its sum the turns it lasted), with an event `raid_war_end`.
+    pub(crate) fn tel_raid_war_end(&self, t: TeamId, other: TeamId, cause: crate::raid_war::RaidWarEnd) {
+        let turn = self.game_turn();
+        let leaders: Vec<(TeamId, Option<PlayerId>)> = [t, other].iter().map(|&k| (k, self.team_get_leader_id(k))).collect();
+        self.telemetry.with(|tl| {
+            let Some((raider, start)) = tl.open_raid_wars.remove(&(t.min(other), t.max(other))) else {
+                return;
+            };
+            let leader = leaders.iter().find(|(k, _)| *k == raider).and_then(|(_, p)| *p);
+            let vs = if raider == t { other } else { t };
+            if let Some(p) = leader {
+                tl.count(p, "raid_war_end", cause.name(), (turn - start) as i64);
+            }
+            tl.event(|| {
+                ev(turn, "raid_war_end", leader.unwrap_or(PlayerId(0)))
+                    .i("team", raider.0 as i64)
+                    .i("vs", vs.0 as i64)
+                    .i("started", start as i64)
+                    .s("cause", cause.name())
+                    .end()
+            });
         });
     }
 
@@ -925,10 +974,16 @@ impl Game {
         let turn = self.game_turn();
         let key = if contested { "contested" } else { "overrun" };
         let (x, y) = self.map.xy(self.city_plot(c));
+        // The raiders in a raid war with the city's owner (docs/RAIDS.md, section 13).
+        let city_team = self.players[owner].team;
+        let raid_war: Vec<PlayerId> = calc.shares.iter().map(|s| s.owner).filter(|&o| self.team_in_raid_war(self.players[o].team, city_team)).collect();
         self.telemetry.with(|t| {
             t.count(owner, "raid_lost", key, calc.total as i64);
             for s in &calc.shares {
                 t.count(s.owner, "raid_take", key, s.gold as i64);
+                if raid_war.contains(&s.owner) {
+                    t.count(s.owner, "raid_war", "gold", s.gold as i64);
+                }
             }
             t.event(|| {
                 ev(turn, "raid_take", owner)

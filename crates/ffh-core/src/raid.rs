@@ -182,7 +182,7 @@ impl Game {
 
     /// City `c`'s guard (section 2): its owner's squads on its plot that belong to its garrison or
     /// to one of its owner's armies, each with its units that stand in squads, in the plot's squad
-    /// order. Loose squads (heroes, mages, recon units on their own) are not in it.
+    /// order. Loose squads (heroes, summons, animals on their own) are not in it.
     pub fn city_guard_squads(&self, c: CityId) -> Vec<FieldSquad> {
         if !self.cities.contains(c) {
             return Vec::new();

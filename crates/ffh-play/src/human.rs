@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ffh_ai::Ai;
-use ffh_core::controller::{ConqueredCityChoice, ConqueredCityQuestion, Controller, HoldOffer, KeepLosses, OfferVerdict};
+use ffh_core::controller::{ConqueredCityChoice, ConqueredCityQuestion, Controller, CaptureVassalOffer, KeepLosses, OfferVerdict};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::structs::*;
@@ -376,7 +376,7 @@ impl Controller for HumanController {
         if !g.players[p].human {
             return self.advisor.raze_conquered_city(g, p, c);
         }
-        let q = ConqueredCityQuestion { can_raze: g.player_can_raze(p, c), gift_to: None, hold: HoldOffer::Hidden, give_to: Vec::new(), keep_losses: KeepLosses::default() };
+        let q = ConqueredCityQuestion { can_raze: g.player_can_raze(p, c), gift_to: None, form_vassal: CaptureVassalOffer::Hidden, give_to: Vec::new(), keep_losses: KeepLosses::default() };
         let advice = self.suggest(g, |g| self.advisor.conquered_city_choice(g, p, c, &q));
         let d = decision::keep_city(g, p, c, &q, advice);
         let i = self.block(g, d.clone());

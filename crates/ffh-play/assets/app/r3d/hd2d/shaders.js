@@ -422,8 +422,12 @@ void main() {
   // The unexplored's cloud (COMMON cloudCoverAt: the field the scene drew it by) is left as drawn:
   // no mood, land grade, hell crack or end of the world over it.
   // (By water the cloud reaches further: the water's mark, WATER_FS's object id -1.)
-  float cloud = cloudCoverAt(m, step(texelFetch(uEmit, ivec2(gl_FragCoord.xy), 0).a, -0.99));
+  float seaMark = step(texelFetch(uEmit, ivec2(gl_FragCoord.xy), 0).a, -0.99);
+  float cloud = cloudCoverAt(m, seaMark);
   if (cloud >= 1.0) { o = src; return; }
+  // (And the mist that drifts over remembered sea, WATER_FS: about its mean cover, by the
+  // visibility alone -- the billows and the shore are not worked out again for it.)
+  if (seaMark > 0.5) cloud = max(cloud, (1.0 - smoothstep(0.62, 0.97, texture(uVis, mapUV(m)).r)) * uFogWar * 0.5 * (MIST_COVER.x + MIST_COVER.y));
   vec2 warp = vec2(mnoise(m, 0.8), mnoise(m + 7.3, 0.8)) - 0.5;
   vec4 md = texture(uMood, (m + warp * 0.7) / uMapSize);
   vec4 md2 = texture(uMood2, (m + warp * 0.7) / uMapSize) * uMood2On;

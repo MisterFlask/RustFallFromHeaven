@@ -340,17 +340,27 @@ fn a_player_without_a_city_has_no_supply_rule() {
     // The starting units of a player who has not founded its capital yet, far from any city.
     let a = w.army(p1, 30, 5, 2);
     assert!(w.g.army_supply_line(a).is_none(), "no line: there is no source");
-    w.g.player_update_supply(p1);
-    w.g.player_update_supply(p1);
-    w.g.player_update_supply(p1);
-    assert_eq!(w.g.armies[a].unsupplied_turns, 0, "no Hunger before the first city");
-    assert_eq!(w.g.army_supply_state(a), SupplyState::Supplied);
-    assert!(!w.logged("has no supply line"));
+    assert!(!w.g.player_has_supply_home(p1) && !w.g.army_needs_supply(a), "it needs none");
+    let hurt = w.g.army_units(a)[0];
+    w.g.unit_set_damage(hurt, 30, None);
+    // Five turns of its turn processing (the lines traced, then the units heal).
+    for _ in 0..5 {
+        let before = w.g.units[hurt].damage;
+        w.g.player_do_turn_units(p1);
+        assert_eq!(w.g.armies[a].unsupplied_turns, 0, "no Hunger before the first city");
+        assert_eq!(w.g.army_supply_state(a), SupplyState::Supplied);
+        assert!(!w.g.unit_is_unsupplied(hurt) && !w.g.unit_is_starving(hurt));
+        assert!(w.g.units[hurt].damage < before || before == 0, "it heals as a supplied army");
+        assert!(w.g.unit_heal_rate(hurt, w.at(30, 5)) > 0 || w.g.units[hurt].damage == 0);
+    }
+    assert!(!w.logged("has no supply line") && !w.logged("is starving"));
     // Its first city brings the rule: the army out of reach of it is cut from then on.
     w.g.player_init_city(p1, 36, 8, true, true);
     w.g.player_update_supply(p1);
     assert_eq!(w.g.armies[a].unsupplied_turns, 0, "within reach of the new city");
     let b = w.army(p1, 15, 5, 2);
+    assert!(w.g.player_has_supply_home(p1) && w.g.army_needs_supply(b));
+    assert_eq!(w.g.armies[b].unsupplied_turns, 0, "counted from 0 like any army");
     w.g.player_update_supply(p1);
     assert_eq!(w.g.armies[b].unsupplied_turns, 1, "out of reach of it");
 }
@@ -460,6 +470,84 @@ fn split_merge_and_form_from_a_garrison() {
     w.g.unit_set_xy(one, 5, 5, false);
     w.g.army_to_garrison(p0, &[one]).unwrap();
     assert!(!w.g.unit_is_unsupplied(one), "in the garrison");
+}
+
+/// An army of recon units only needs no supply line (the owner's decision, 2026-11-29): far
+/// outside the budget it stays supplied and heals; a warrior that joins makes it an ordinary army
+/// (its counter the highest of the armies its units came from: 0 here, from no army), and once
+/// the warrior leaves it needs no line again, at once. A save keeps all of it.
+#[test]
+fn a_recon_army_needs_no_supply_line_until_a_warrior_joins() {
+    let mut w = world();
+    let p0 = w.p0;
+    let scouts: Vec<UnitId> = (0..2).map(|_| w.unit(p0, "UNIT_SCOUT", 20, 5)).collect();
+    let a = w.g.army_form(p0, &scouts).unwrap();
+    assert!(w.g.army_is_recon_only(a) && !w.g.army_needs_supply(a));
+    assert!(w.g.army_supply_line(a).is_none() && !w.g.army_supply_home(a), "15 plots of open country: beyond the budget");
+    w.g.unit_set_damage(scouts[0], 30, None);
+    for _ in 0..4 {
+        w.g.player_update_supply(p0);
+        assert_eq!(w.g.armies[a].unsupplied_turns, 0);
+        assert_eq!(w.g.army_supply_state(a), SupplyState::Supplied);
+    }
+    assert!(!w.g.unit_is_unsupplied(scouts[0]));
+    assert!(w.g.unit_heal_rate(scouts[0], w.at(20, 5)) > 0, "it heals as a supplied army");
+    // A warrior joins: an ordinary army, its counter 0 (from no army), cut from the next turn start.
+    let warrior = w.unit(p0, "UNIT_WARRIOR", 20, 5);
+    w.g.army_join(p0, &[warrior], a).unwrap();
+    assert!(w.g.army_needs_supply(a));
+    assert_eq!(w.g.armies[a].unsupplied_turns, 0);
+    for _ in 0..3 {
+        w.g.player_update_supply(p0);
+    }
+    assert_eq!(w.g.army_supply_state(a), SupplyState::Starvation);
+    assert!(w.g.unit_is_starving(scouts[1]), "the scouts starve with it: the army's exemption, not theirs");
+    assert_eq!(w.g.unit_heal_rate(scouts[0], w.at(20, 5)), 0);
+    // A save keeps the counter and the rule.
+    let bytes = w.g.save();
+    let h = Game::load(w.g.d, &bytes).unwrap();
+    assert_eq!(h.armies[a].unsupplied_turns, 3);
+    assert!(h.army_needs_supply(a));
+    assert_eq!(h.save(), bytes);
+    // The warrior leaves for an army of its own: the scouts' army needs no line again, at once.
+    let b = w.g.army_split(p0, &[warrior]).unwrap();
+    assert_eq!(w.g.armies[b].unsupplied_turns, 3, "the warrior takes the counter");
+    assert!(!w.g.army_needs_supply(a));
+    assert_eq!(w.g.army_supply_state(a), SupplyState::Supplied);
+    assert!(!w.g.unit_is_starving(scouts[1]));
+    assert_eq!(w.g.armies[a].unsupplied_turns, 0, "the army sync clears it");
+    // A warrior that joins and dies before the next sync: the reads answer 0 all the same.
+    let c = w.unit(p0, "UNIT_WARRIOR", 20, 5);
+    w.g.army_join(p0, &[c], a).unwrap();
+    w.g.armies[a].unsupplied_turns = 3;
+    w.g.unit_kill(c, false, None);
+    assert_eq!(w.g.army_supply_turns(a), 0);
+    assert!(w.g.army_in_supply(a));
+    let h = Game::load(w.g.d, &w.g.save()).unwrap();
+    assert_eq!(h.army_supply_state(a), SupplyState::Supplied);
+    // A merge into an ordinary army reads the recon army's counter as 0.
+    let d = w.army(p0, 20, 5, 1);
+    w.g.army_merge(p0, a, d).unwrap();
+    assert_eq!(w.g.armies[d].unsupplied_turns, 0);
+}
+
+/// A recon army in an invested city is subject to the city's counter as every unit there is
+/// (docs/SUPPLY.md, 3.1): the exemption is from the army's line only.
+#[test]
+fn a_recon_army_in_an_invested_city_starves_with_the_city() {
+    let mut w = world();
+    w.war();
+    let p0 = w.p0;
+    let scouts: Vec<UnitId> = (0..2).map(|_| w.unit(p0, "UNIT_SCOUT", 5, 5)).collect();
+    let a = w.g.army_form(p0, &scouts).unwrap();
+    for _ in 0..3 {
+        w.unit(w.p1, "UNIT_WARRIOR", 6, 5);
+    }
+    for _ in 0..3 {
+        w.g.player_update_supply(p0);
+    }
+    assert_eq!(w.g.armies[a].unsupplied_turns, 0);
+    assert!(w.g.unit_is_starving(scouts[0]));
 }
 
 #[test]

@@ -832,7 +832,12 @@ impl Game {
     /// would still hurt.
     pub fn city_is_bombardable(&self, c: CityId, unit: Option<UnitId>) -> bool {
         match unit {
-            Some(unit) => self.unit_is_enemy(unit, Some(self.city_team(c)), None) && self.city_bombard_hurts(c, unit),
+            // docs/RAIDS.md, section 13: a raid bombards no city.
+            Some(unit) => {
+                self.unit_is_enemy(unit, Some(self.city_team(c)), None)
+                    && !self.team_in_raid_war(self.players[self.units[unit].owner].team, self.city_team(c))
+                    && self.city_bombard_hurts(c, unit)
+            }
             None => !self.city_sentinels_standing(c).is_empty(),
         }
     }

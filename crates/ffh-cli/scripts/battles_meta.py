@@ -9,7 +9,10 @@ destroyed less lost) attacking j and defending against j.
         and against the equilibrium (the symmetric zero-sum game's, by fictitious play: a squad
         at 100% beats or ties every other one), its worst matchup; and dominance: i dominates k
         when against every opponent, on every ground, in both roles, i does at least as well as k
-        less 2 standard errors of the difference, and better on average
+        less 2 standard errors of the difference, and better on average; then per unit type, the
+        best squad holding it (by its result against the field) and that squad's results.
+        Reference squads (names `ref-..`, the opening level's: battles_squads.py) are shown, marked,
+        but are not part of the field, the equilibrium or the dominance (they may be dominated)
     battles_meta.py swaps FILES..
         unit against unit: squads that differ only by one unit type (X in one, Y in the other,
         the rest equal), compared cell by cell (opponent, ground, role): the mean change and the
@@ -102,6 +105,9 @@ def meta(args):
         for j in range(N):
             v = [res(i, j, c, r)[0] for c in ctx_list for r in ('att', 'def')]
             P[i, j] = sum(v) / len(v)
+    # The field: every squad but the references.
+    is_ref = [n.startswith('ref-') for n in names]
+    field = [k for k in range(N) if not is_ref[k]]
 
     # fictitious play
     def equilibrium(P, iters=200000):
@@ -115,25 +121,30 @@ def meta(args):
         x = counts / counts.sum()
         return x, float((P @ x).max())
 
-    x, exploit = equilibrium(P, 100000)
-    avg = P.mean(axis=1)
+    xf, exploit = equilibrium(P[np.ix_(field, field)], 100000)
+    x = np.zeros(N)
+    x[field] = xf
+    avg = P[:, field].mean(axis=1)
     vs_eq = P @ x
     order = sorted(range(N), key=lambda i: -avg[i])
-    print(f"== {level} [{metric}] grounds {','.join(ctx_list)}: {N} squads; equilibrium exploitability {exploit:.2f}")
+    nref = N - len(field)
+    refs = f" and {nref} references" if nref else ""
+    print(f"== {level} [{metric}] grounds {','.join(ctx_list)}: {len(field)} squads{refs}; equilibrium exploitability {exploit:.2f}")
     print(f"{'squad':<34}{'cost':>6}{'vs field':>9}{'vs eq':>8}{'eq%':>6}  worst matchup")
     for i in order:
-        w = int(np.argmin(P[i]))
-        print(f"{names[i]:<34}{costs.get(names[i],0):6.0f}{avg[i]:9.1f}{vs_eq[i]:8.1f}{100*x[i]:6.1f}  {P[i,w]:6.1f} vs {names[w]}")
+        w = field[int(np.argmin(P[i, field]))]
+        eq = '   ref' if is_ref[i] else f"{100*x[i]:6.1f}"
+        print(f"{names[i]:<34}{costs.get(names[i],0):6.0f}{avg[i]:9.1f}{vs_eq[i]:8.1f}{eq}  {P[i,w]:6.1f} vs {names[w]}")
 
     # dominance
     dom = {k: [] for k in range(N)}
-    for i in range(N):
+    for i in field:
         for k in range(N):
             if i == k:
                 continue
             ok = True
             diffs = []
-            for j in range(N):
+            for j in field:
                 for c in ctx_list:
                     for r in ('att', 'def'):
                         mi, si = res(i, j, c, r)
@@ -147,7 +158,7 @@ def meta(args):
                 if not ok: break
             if ok and sum(diffs) / len(diffs) > 0:
                 dom[k].append(i)
-    undominated = [k for k in range(N) if not dom[k]]
+    undominated = [k for k in field if not dom[k]]
     print(f"\nundominated ({len(undominated)}): " + ', '.join(names[k] for k in sorted(undominated, key=lambda k: -avg[k])))
     print("dominated squads, by the best squad that dominates them:")
     for k in order:
@@ -155,8 +166,30 @@ def meta(args):
             best = max(dom[k], key=lambda i: avg[i])
             print(f"   {names[k]:<34} by {len(dom[k]):2d}, e.g. {names[best]}")
     # who dominates the most
-    top = sorted(range(N), key=lambda i: -sum(i in dom[k] for k in range(N)))[:8]
+    top = sorted(field, key=lambda i: -sum(i in dom[k] for k in range(N)))[:8]
     print("squads dominating the most others: " + ', '.join(f"{names[i]} ({sum(i in dom[k] for k in range(N))})" for i in top))
+
+    # Per unit type: the best squad holding it.
+    units = {k: squad_units(names[k]) for k in field}
+    if all(units.values()):
+        print("\nper unit: the best squad holding it (by vs field), its results; the equilibrium's share of the squads holding it")
+        print(f"{'unit':<14}{'best squad':<34}{'vs field':>9}{'vs eq':>8}{'eq%':>6}{'eq% with it':>12}")
+        for u in sorted({u for v in units.values() for u in v}):
+            holders = [k for k in field if u in units[k]]
+            b = max(holders, key=lambda k: avg[k])
+            print(f"{u:<14}{names[b]:<34}{avg[b]:9.1f}{vs_eq[b]:8.1f}{100*x[b]:6.1f}{100*sum(x[k] for k in holders):12.1f}")
+
+
+def squad_units(name):
+    """The units of a squad name `2war+3scout` as {'war': 2, 'scout': 3}, or None if the name is
+    not of that form."""
+    out = {}
+    for p in name.split('+'):
+        m = re.fullmatch(r'(\d+)(\S+)', p)
+        if not m:
+            return None
+        out[m.group(2)] = int(m.group(1))
+    return out
 
 
 def swaps(files):
@@ -167,10 +200,11 @@ def swaps(files):
             if r == 0: continue
             s, ss = j['net_hp']; m = s / r
             cells[(lv, c, a, d)] = (m, math.sqrt(max(0, ss / r - m * m) / r))
-    def parse(n):
-        return {re.sub(r'^\d+', '', p): int(re.match(r'\d+', p).group()) for p in n.split('+')}
+    parse = squad_units
     by_lvl = collections.defaultdict(set)
-    for (lv, c, a, d) in cells: by_lvl[lv].add(a)
+    for (lv, c, a, d) in cells:
+        if parse(a) is not None:
+            by_lvl[lv].add(a)
     out = collections.defaultdict(list)
     for lv, names in by_lvl.items():
         P = {n: parse(n) for n in names}

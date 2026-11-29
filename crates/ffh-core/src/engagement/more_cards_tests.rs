@@ -218,6 +218,14 @@ fn the_kit_reaches_the_fighters() {
     let rune = w.unit(p1, "UNIT_RUNEGUARD", to);
     let hunter = w.unit(p1, "UNIT_WITCH_HUNTER", to);
     let auto = w.unit(p1, "UNIT_AUTOMATON", to);
+    // (The Witch-Hunter, a recon unit, is an army unit since 2026-11-29: one defending squad of
+    // the three, as when it stood loose in the Runeguard's.)
+    let ra = w.g.units[rune].army.expect("the Runeguard's army");
+    for u in [hunter, auto] {
+        if w.g.units[u].army.is_some_and(|a| a != ra) {
+            w.g.army_join(p1, &[u], ra).expect("joined");
+        }
+    }
     let s = w.setup();
     let f = |u: UnitId| &s.fighters[s.units.iter().position(|&x| x == u).expect("committed")].kit;
     assert_eq!(f(champion).shield, 50);

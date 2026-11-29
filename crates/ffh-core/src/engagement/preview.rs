@@ -339,6 +339,10 @@ impl Game {
     /// committed it (a frozen forecast), in place of the input's squad.
     fn engage_preview_plan_with(&self, inp: &PreviewInput, places: Option<&[Place]>) -> Result<Plan, &'static str> {
         let (p, from, to) = (inp.player, inp.from, inp.to);
+        // docs/RAIDS.md, section 13: a raid attacks no city.
+        if self.plot_raid_war_city(to, self.players[p].team).is_some() {
+            return Err(crate::raid_war::RAID_NO_CITY);
+        }
         let ctx = HitCtx::new(from, to);
         let slots = self.engage_slots(&ctx);
         let pool = self.engage_attackers(p, from, to, inp.war);
@@ -437,9 +441,10 @@ impl Game {
         // The HP when the engagement begins (who lost counts from it).
         let start = hp_now(ov);
         self.engage_morale_rolls(&setup.units, n_att, &mut sat, rng);
-        // The units seen on the plot that this game still holds: a plan's scratch copy (a save
-        // and load, then the battle's summons) may have lost one the view read from the game (a
-        // settler alone on the plot, gone once a summon was made there).
+        // The units seen on the plot that this game still holds. A plan's scratch copy (a save
+        // and load, then the battle's summons) keeps every unit the view read from the game: the
+        // summons capture nothing where they are made (`Game::calling_summons`; they once took a
+        // settler alone on the plot, and a city: a dangling `CityId` in the copy). Kept as a check.
         let on_plot: Vec<UnitId> = view.on_plot.iter().copied().filter(|&u| self.units.contains(u)).collect();
         self.engage_opening_rolls(&setup.units, n_att, &sat, &on_plot, ov, rng);
         let mut hp = hp_now(ov);

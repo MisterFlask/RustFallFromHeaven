@@ -81,6 +81,9 @@ impl Game {
             }
         }
 
+        // This game's starting squads (docs/START.md): after the civilization's free units.
+        self.player_init_start_squads(p);
+
         let mut free_count = d.handicaps[handicap].starting_defense_units;
 
         if !self.players[p].human {
@@ -109,6 +112,57 @@ impl Game {
 
         if free_count > 0 {
             self.player_add_free_unit_ai(p, UnitAIType::UNITAI_EXPLORE, free_count);
+        }
+    }
+
+    /// The civilization's starting squads (`start_squads`, docs/START.md; not in FFH2): each squad's
+    /// units are created on the starting plot (for a human too: no scatter, no random draw), with
+    /// the city-defense AI for the first squad (the home squad) and the attack AI for the others
+    /// (the field squad), formed into one army each and auto-sorted into one Auto squad. A class
+    /// the civilization lacks is skipped. Not multiplied by the handicap's AI unit multiplier.
+    pub fn player_init_start_squads(&mut self, p: PlayerId) {
+        let d = self.d;
+        let civ = civ_of(self, p);
+        let Some(plot) = self.player_get_starting_plot(p) else {
+            return;
+        };
+        let (x, y) = self.map.xy(plot);
+        let mut formed = Vec::new();
+        for (i, squad) in d.civilizations[civ].start_squads.iter().enumerate() {
+            let unit_ai = if i == 0 { UnitAIType::UNITAI_CITY_DEFENSE } else { UnitAIType::UNITAI_ATTACK };
+            let mut units = Vec::new();
+            for &class in squad {
+                let Some(unit) = d.civ_unit(civ, class) else {
+                    continue;
+                };
+                let u = self.player_init_unit(p, unit, x, y, Some(unit_ai), None);
+                // (A creation hook could kill it.)
+                if self.units.contains(u) && self.unit_is_army_unit(u) {
+                    units.push(u);
+                }
+            }
+            if units.len() >= 2 {
+                let old_groups: Vec<GroupId> = units.iter().filter_map(|&u| self.units[u].group).collect();
+                match self.army_form_unsynced(p, &units) {
+                    Ok(a) => formed.push(a),
+                    Err(e) => debug_assert!(false, "starting squad: {e}"),
+                }
+                // The groups each unit was created in, left empty.
+                for gr in old_groups {
+                    if self.groups.contains(gr) && self.groups[gr].units.is_empty() {
+                        self.group_kill(gr);
+                    }
+                }
+            }
+        }
+        if formed.is_empty() {
+            return;
+        }
+        self.player_army_sync(p);
+        for a in formed {
+            if self.armies.contains(a) {
+                let _ = self.squad_auto_sort_body(p, plot, crate::army::SquadBody::Army(a));
+            }
         }
     }
 

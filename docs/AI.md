@@ -192,7 +192,12 @@ counters, war success, war plans) that the diplomacy below reads.
      their city spells are for or the land they terraform (`magic::caster_target`), else to
      the most threatened city; barbarians and animals attack what they can beat,
      else roam (a barbarian standing on an item of its own holds it: the Godslayer and its
-     four Greater Werewolves of the Armageddon card The Blade Returns, docs/CARDS.md);
+     four Greater Werewolves of the Armageddon card The Blade Returns, docs/CARDS.md); a
+     barbarian garrison (`UNITAI_CITY_DEFENSE`) standing on a lair holds it and never leaves it,
+     neither for a barbarian city that wants a defender nor to attack a neighbour: a start den's
+     pack (docs/MAPGEN.md, "Start dens") and a Goblin Fort's archer, which therefore stays at its
+     fort once barbarian cities exist (before, it marched to one); other barbarian garrisons go
+     to the barbarian city that needs a defender, else hold;
      **ships** see Naval. Units aboard a ship get no orders (the ship lands them).
      Any group still idle is skipped so the turn always ends.
 6. **End-of-turn spells** (`casting.rs`): FfH's own AI casts spells at the end of every turn
@@ -269,6 +274,12 @@ dearer. A national unit whose class's units alive and in production in other cit
 its limit is weighed at the over-limit price (`production::national_turns`): the rules price it
 by the units alive only, so before this several cities each started one at the normal cost and
 paid 500% when the others finished (early Skirmishers by fives, at 250 hammers each).
+The tier-1 back-row units (the Slinger, the Apprentice, the Novice, the Lightbringer:
+docs/EARLY_UNITS.md, "Tier-1 roots") never win that weighing against the Warrior, so the attacker
+steps (the barbarian force, the army interleave, `campaign::army_choice`) go through
+`production::attacker_unit`: while the best attacker is tier 1, the fourth and fifth of every
+five attackers (alive and in training) are the back-row unit the player has fewest of, trained
+with the attack AI so they march with the Warriors. Ad hoc, not measured as a decision.
 
 **Effects in the rules' code** (`code_effects.rs`, once switch `CODE_EFFECTS`). FfH 0.41 gives a
 building's plain effects in the XML, which the value above reads, and its special ones in Python,
@@ -381,7 +392,9 @@ many defenders beyond the barbarian and capital quotas our cities hold, and wher
   times its hostility (at war 3, our war in preparation 1.8) times its power over ours when it is
   the stronger (up to 3). The front holds two or three, the interior none, at the old cost.
 - Production, the defenders' placement (`units::garrison_quota`: spare defenders walk from the
-  interior to the border) and the upkeep scrapping read the same number. Sorties
+  interior to the border) and the upkeep scrapping read the same number. The placement has one
+  floor of its own: the first capital keeps the five garrison units of its starting home squad
+  (`units::capital_keep`, docs/START.md), and the settlers take no escort from them. Sorties
   (`defense::sortie_ok`, More Naval AI's `AI_leaveAttack(1, 70, 175)`): a defender beyond its
   city's quota attacks out at 80% odds only while our strength in the city is 175% of the enemy's
   within two plots.
@@ -1482,14 +1495,15 @@ ported; the judgement is here. Only what a human could see is read.
   governed civic, in financial trouble (`production::financial_trouble`) and keeping at least 4
   cities, it forms a vassal of its 3 costliest cities in maintenance, the capital left out. A
   rules change's first AI (CLAUDE.md, "How AI changes are checked"): not measured as a behaviour.
-- **A conquered city held for a vassal** (`hold_choice`, 2026-11-28; docs/VASSALS.md section 5):
-  a conqueror not under a governed civic, in financial trouble or with at least 7 cities
-  (`VASSAL_MIN_CITIES` + `FORM_KEEP`, where `form_own` fires) gives the city to its vassal of the
-  old owner's civilization with the most cities (fewer, larger vassals), else holds it when Hold
-  is offered; otherwise it decides as before. The human's advisor suggests the same. Trace
-  `give|hold conquered city ...`, telemetry decision `held_city` (`give` / `hold`, why
-  `financial_trouble` / `many_cities`). A held city is defended as any city of ours: nothing in
-  the AI tells it apart. A rules change's first AI: not measured as a behaviour.
+- **A conquered city and the vassals of its civilization** (`capture_choice`, 2026-11-28;
+  docs/VASSALS.md section 5): a conqueror not under a governed civic, in financial trouble or with
+  at least 7 cities (`VASSAL_MIN_CITIES` + `FORM_KEEP`, where `form_own` fires) gives the city to
+  its vassal of the old owner's civilization with the most cities (fewer, larger vassals), else
+  forms a new vassal of it when Form a vassal is offered; otherwise it decides as before. The
+  human's advisor suggests the same. Trace `give|form conquered city ...`, telemetry decision
+  `capture_vassal` (`give` / `form`, why `financial_trouble` / `many_cities`). Its choice to
+  capitulate and a master's to accept are unchanged: they do not look at the puppet a capitulation
+  would pass to (5.4). A rules change's first AI: not measured as a behaviour.
 
 Measured with `FFH_AI_VASSAL_OFF` (the switch, removed 2026-11-10), full games of ffh-ai only:
 off, a player neither sought nor agreed to vassalage, and as the master took a vassal only when
@@ -1743,6 +1757,132 @@ the way) against the best building, while such a city lies within 15 plots on th
 almost never fires: the shrine comes late (after turn 300, a Great Prophet's work), open borders
 are rare by then, and a building nearly always outscores a gold a turn.
 
+## Raid wars (`raid_wars.rs`)
+
+A raid war (docs/RAIDS.md, section 13) is a rules change, so it is not gated on the AI. What
+the AI does with it (2026-11-28):
+
+**Nothing forbidden is ordered.** A raid war's enemy has no city target. Every place that picks a
+city to attack counts wars of conquest only (`team_at_full_war`):
+- the campaign's candidates and its war test (`campaign::candidates`, `candidates_war`);
+- the march target (`military::war_target`);
+- the opportune captures;
+- the hunt's targets (`military::find_targets`: nothing on a raid enemy's land);
+- the Raiders' raidable cities (`raids::raidable`).
+
+**No stack crosses the cap by accident.** A raid enemy's land is closed to every group of ours
+that stands in squads, except the raiding party (`raid_wars::off_limits`). Civilians and units
+of hidden nationality may enter: the cap does not count them.
+- While its team is in a raid war, such a group moves one turn at a time (`raid_wars::step`,
+  read by `units::move_to` and the campaign's `order`). The rules carry a move of many turns on
+  at the start of each turn, before the AI sees it, and the cap counts where the turn ends. The
+  move is not made at all when the destination, or the plot this turn's part ends on, is a raid
+  enemy's land (telemetry `raid_war` / `kept_out`).
+- The adjacent attacks (`best_adjacent`) skip such a plot, since the winner would advance onto
+  it, and so does the Raiders' walk (a countryside plot can be owned by another team than its
+  city's).
+- A group found there at the start of its turn walks to our nearest city (`raid_wars::leave`,
+  `leave`). It was there when the raid war was declared, or was pushed over.
+Both sides follow these rules. The hunt and the defence fight a raid enemy's units on our own
+land and do not follow them over the border.
+
+**The raided side defends as today.** Its cities' guards sally by rule.
+
+**Either side may escalate.** On the turns the war of expansion is considered (every 5 turns
+from turn 50, with 2 or more cities) and with no war of conquest under way, a raid war's enemy
+that passes the same bar as any target (`territory_target`) is declared war on. This escalates
+the raid war (`diplomacy::escalate_raid`, `raid_war` / `escalates`). The treaty test does not
+apply to a team we are at war with. The peace logic (`want_peace`, `quiet_war`, the cash-out)
+already ran over every civilization at war with us, raid wars included. "One war at a time"
+counts a raid war, so neither side prepares a third war while it lasts.
+
+**The raider's rule** (`diplomacy::declare_raid`). It is the smallest rule, in its own commit so
+that it can be dropped. It runs on the turns the war of expansion is considered, when no target
+passes the war bar. A team leader may declare a raid war (`raid_war` / `declares`, why `raiders`
+or `aggressive`) when:
+- it is at peace with every civilization and prepares no war;
+- its leader has `TRAIT_RAIDERS` or `TRAIT_AGGRESSIVE`;
+- it has a land army at home of at most `RAID_WAR_SQUADS` squads.
+
+The target is the reachable neighbour (a shared landmass, within 16 plots) it has met and likes
+least, provided:
+- its attitude to the target is below Pleased;
+- the target is not its vassal or master;
+- no treaty holds with it;
+- the raid war can be declared on it;
+- the party's raid walk finds a countryside plot of it now (`traits::raid_spot`: the walk's own
+  choice of city and plot, a pure function, within 8 turns). The least liked such neighbour is
+  chosen, and the party sets out the same turn (`raid_set_out`, `party` / `sets_out`).
+
+One army is the raiding party (`raid_wars::party`): the first small army on the enemy's land or
+on its way there (tagged by the walk, below), else the first at home. Only the leader of the
+raider team has one. It plays first in `military::army`, before the adjacent targets and the
+hunt (`party_turn`):
+- Units of no army in its group (a scout, a hero) leave it at home: each would be a squad more.
+- It walks to the countryside of the enemy city whose forecast take is largest
+  (`traits::raid_walk`, the Raiders' walk generalised), a turn at a time. The plot it set out for
+  is kept while it passes: the group's mission AI (`MISSIONAI_GUARD_BONUS`, which no other AI code
+  uses) holds it, saved with the game.
+- On the enemy's land it counts `party` / `abroad` a turn.
+- It takes the Raid order where the guard's forecast is under `RAID_SALLY_ODDS`, and keeps it as
+  section 9 says.
+- With nothing it may raid it walks home (`party` / `goes_home`). With everyone home, the raid
+  war lapses by the quiet rule.
+
+Why the rule reads so (counted 2026-11-28, a throwaway trace over the 64 games below): of 316
+raid wars the first rule declared that ended quiet, 189 had a party that set out and never
+arrived, 41 a party another rule took first (an adjacent attack, the hunt), 22 no party, 22
+every plot refused for danger, 15 no countryside within reach. The walk chose again each turn
+and walked back and forth as the danger map changed. Moving a turn at a time, the party stood
+short of the land with a mission that did not reach it, so the next turn another army or none
+was the party.
+
+Measured 2026-11-29 on 64 games (seeds 1-64, 6 civs, standard maps, 300 turns;
+`FFH_TELEMETRY=1`), the rule as above, on master `649fa029` (mages and recon units are army units
+there; a recon-only army is no party):
+
+| | count |
+|---|---|
+| raid wars declared by the raider's rule | 258, in 49 games (why `raiders` 177, `aggressive` 81) |
+| the party stood on the enemy's land within 8 turns of the declaration | 109 (42%) |
+| took the Raid order / took gold at least once | 59 / 54 (21%) |
+| raid takes in those raid wars, gold | 196 takes, 3159 gold |
+| raid wars in all, cascades included, ended: quiet / peace / declared on / cap | 121 / 89 / 66 / 0 |
+| escalations decided by `escalate_raid` (raided side / raider) | 41 / 14 |
+| groups that left the land (`leave`) / moves refused (`kept_out`) | 36 / 895 |
+
+The aim (2 in 3 parties on the land within 8 turns, more than half taking gold) is not met: 2 in 5
+arrive, 1 in 5 takes gold. No raid war became a war through the cap. The same rule measured
+2026-11-28 on the base with held cities: 244 declared, 41% arrived, 24% took gold.
+
+Tried and dropped (docs/AI_LOG.md, "A raid declared only from the border"): staging the party and
+declaring only when it is within 2 turns of its plot left 6 raid wars in 64 games.
+
+Against the base (master `649fa029`, the same 64 games):
+
+| | base | raid wars |
+|---|---|---|
+| cities at turn 100 / 200 / 300 | 2.7 / 5.6 / 5.1 | 2.7 / 5.5 / 4.6 |
+| population at turn 100 / 200 / 300 | 8.7 / 26.7 / 26.2 | 8.7 / 26.3 / 23.6 |
+| military at turn 100 / 200 / 300 | 9.7 / 20.3 / 22.4 | 9.7 / 20.6 / 21.1 |
+| research at turn 100 / 200 / 300 | 16.7 / 59.7 / 131.4 | 16.7 / 59.0 / 119.1 |
+| players at turn 300 (alive) | 717 (615) | 780 (660) |
+| wars declared on a plan (telemetry `war`) / raid wars declared | 787 / 0 | 870 / 258 |
+| pairs of teams newly at war / in a raid war (`ffh stats`) | 920 / 0 | 1132 / 285 |
+| cities captured civ from civ (hand-overs to a vassal apart) | 694 (134) | 675 (153) |
+| cities taken by barbarians / destroyed | 353 / 257 | 354 / 303 |
+| eliminations | 102 | 120 |
+
+49 of the 64 games play out differently. The averages at turn 300 are over 63 more players: the
+cities of all players together fall by 3%, the population by 3%. 66 of the wars are raid wars that
+became wars; the rest of the rise in wars, eliminations and destroyed cities is not traced.
+
+Turn time, the 64 games timed back to back twice, 4 games at a time: the 15 games that play out the
+same take the same time (31.2 and 31.1 ms a turn); the 49 that differ take 6% more on average (30.7
+and 32.5 ms) with a median change per game of 1%, and a game's change does not rise with the turns
+it spends in raid wars (correlation -0.26). The slowest single turn is 3.8 s (1.7 s in the base, on
+the same seed).
+
 ## Armies (`armies.rs`)
 
 This game's own system (docs/ARMIES.md). The rules' army sync gives every group of army units an
@@ -1789,6 +1929,24 @@ marching recruits").
   of one there (the rules keep an army that enters a city an army); it joins that city's garrison,
   so the garrison shows what holds the city and the Armies screen only the field armies (a taken-over
   turn-180 game had 10 armies of one unit, most of them defenders in cities).
+- **Casters and explorers in armies** (2026-11-29: the rules made mages and recon units army
+  units, docs/ARMIES.md). A rules change, so the AI was made to go on as before, not measured
+  for it. A caster that marches with a stack (a war wizard, `magic::join_stack`) is now in the
+  stack's army, as docs/AI.md "the caster school" means by "marches with the army"; the sizes the
+  AI reads count the army's fighters only (`armies::army_fighters`: all but the arcane casters,
+  `magic::arcane`), so the main army's choice (two fighters at least), its shortfall and its siege
+  share are what they were, and the campaign's force estimates already left casters out
+  (`campaign::fights`). `army_needed_for_war` and `army_size` count units by AI role, so neither
+  changed. Recon units in a field role (a Hunter, a Ranger, an Assassin as `UNITAI_ATTACK`) are
+  soldiers and count; `reinforcement_unit` may now pick one (they serve in armies now). An
+  explorer (`UNITAI_EXPLORE`) or a lone caster is a one-unit army: `join_main_army` skips both
+  (their roles move them), an explorer's army needs no supply line (`supply::may_move` passes it,
+  `supply::cut` is never true for it, and overseas it is no army a ship comes for:
+  `supply::stranded_at`), and a lone caster's work (`units::caster`: blessings, city spells,
+  terraforming) goes only to plots with a supply line or in our land; on its way to an
+  operation's stack it goes on. City mages, node builders and terraformers keep to our territory
+  (`MOVE_SAFE_TERRITORY`). City mages stay in their cities' garrisons, which the garrison quotas
+  count by AI role as before (`production::garrison`).
 
 A sanity run (2026-11-23; `ffh-stress`, 4 seeds, 150 turns; not compared against the base, not a
 verdict): no panic or check failure; main armies of 4.8 to 6.7 units on average at war (max 8, the

@@ -51,7 +51,7 @@ fn run(seed: u32, end: i32, swap: Option<&TempDir>) -> (Vec<(i32, i32)>, Vec<u8>
     let answerer = bot.answerer();
     let mut checkpoints = Vec::new();
     let mut log = Vec::new();
-    let (mut event_done, mut boundary_done, mut captured) = (false, false, false);
+    let (mut event_done, mut boundary_done, mut captured, mut event_raised) = (false, false, false, false);
     loop {
         let stop = s.advance(&mut |_| {});
         if stop != Stop::Human || s.g.game_turn() >= end {
@@ -69,10 +69,15 @@ fn run(seed: u32, end: i32, swap: Option<&TempDir>) -> (Vec<(i32, i32)>, Vec<u8>
         // For the "deferred event pending" reload: random events are gone (docs/CARDS.md), so the
         // human gets the Adaptive trait's choice of a new trait at a known control point, as the
         // rules raise it for an Adaptive leader, identically in both runs.
-        if turn == 20 {
+        // The session shows a queued popup at its next control point, so the loop goes round once
+        // more without playing: otherwise the bot's forced end turn could drop the popup before
+        // any control point saw it pending (whether it did hung on the bot's moves that turn).
+        if turn == 20 && !event_raised {
+            event_raised = true;
             let h = s.human;
             let trigger = s.g.d.t::<ffh_data::EventTriggerType>("EVENTTRIGGER_TRAIT_ADAPTIVE");
             s.g.player_init_triggered_data(h, trigger, true, None, -1, -1, Some(h), None, None, None, None, None);
+            continue;
         }
         if !captured && turn >= 30 {
             captured = true;

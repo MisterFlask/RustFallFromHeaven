@@ -26,9 +26,10 @@ use crate::run::{self, RunConfig};
 struct Events {
     /// Cities taken by a civ from another civ (a hand-over to a vassal left out).
     captured_civ: i32,
-    /// Cities passed by a civilization to its own vassal (docs/VASSALS.md, sections 4 and 5: a
-    /// vassal formed of its cities or of the cities it held, a held city passed back): a plot
-    /// changing owner to a player whose team is the vassal of the old owner's team.
+    /// Cities passed to a vassal without a capture (docs/VASSALS.md, sections 4 and 5): a plot
+    /// changing owner to a player whose team is the vassal of the old owner's team (a vassal of
+    /// one's own cities), or to the puppet the old owner was absorbed by
+    /// (`Player::absorbed_by`, a capitulation into a puppet).
     handed_over: i32,
     /// Cities taken by a civ from the barbarians.
     captured_from_barb: i32,
@@ -37,8 +38,12 @@ struct Events {
     /// Cities that disappeared (razed or destroyed).
     destroyed: i32,
     founded: i32,
+    /// Wars of conquest begun (a raid war that became a war counts here).
     wars_declared: i32,
     peace_made: i32,
+    /// Raid wars begun and ended (docs/RAIDS.md, section 13): apart from wars.
+    raids_declared: i32,
+    raids_ended: i32,
 }
 
 /// Per-player cumulative city events, compared turn by turn (a city captured and recaptured
@@ -86,6 +91,9 @@ struct CivEvents {
     arcane_ready_turns: i32,
     arcane_mage_turns: i32,
     arcane_archmage_turns: i32,
+    /// Military units (that fight, no summons) gone at the end of a turn while their owner lives:
+    /// killed, disbanded or upgraded.
+    mil_gone: i32,
 }
 
 /// An arcane caster at the end of a turn: owner, type, plot, experience, level, and whether another
@@ -98,6 +106,23 @@ struct Arcane {
     xp: i32,
     level: i32,
     guarded: bool,
+}
+
+/// The military units (that fight, no summons) of the civilizations, with their owners.
+fn mil_units(g: &Game) -> BTreeMap<UnitId, PlayerId> {
+    let mut out = BTreeMap::new();
+    for p in g.player_ids() {
+        if g.player_is_barbarian(p) {
+            continue;
+        }
+        for &u in &g.players[p].units {
+            let unit = &g.units[u];
+            if g.d.units[unit.unit_type].attack_rating() > 0 && !g.d.units[unit.unit_type].found && unit.duration == 0 && unit.summoner.is_none() {
+                out.insert(u, p);
+            }
+        }
+    }
+    out
 }
 
 /// The arcane casters (unit combat Adept) of the civilizations (barbarians left out).
@@ -152,11 +177,16 @@ fn civ_team_pairs(g: &Game) -> (i64, i64) {
 }
 
 fn civ_war_pairs(g: &Game) -> Vec<(TeamId, TeamId)> {
+    civ_pairs_of(g, ffh_core::raid_war::WarKind::War)
+}
+
+/// The pairs of alive civilization teams at war of kind `kind` (a war of conquest or a raid war).
+fn civ_pairs_of(g: &Game, kind: ffh_core::raid_war::WarKind) -> Vec<(TeamId, TeamId)> {
     let barb = g.barbarian_team();
     let mut out = Vec::new();
     for a in g.teams.keys() {
         for b in g.teams.keys() {
-            if a < b && a != barb && b != barb && g.teams[a].alive_count > 0 && g.teams[b].alive_count > 0 && g.at_war(a, b) {
+            if a < b && a != barb && b != barb && g.teams[a].alive_count > 0 && g.teams[b].alive_count > 0 && g.team_war_kind(a, b) == kind {
                 out.push((a, b));
             }
         }
@@ -277,6 +307,31 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
         let mut mil_best: f64 = 0.0;
         let mut naval_str = 0.0;
         let mut ucombat: BTreeMap<&str, i32> = BTreeMap::new();
+        // The starting units (created on turn 0, that fight; docs/START.md): in the capital, in
+        // another city, in the field; and the capital's garrison (city-defense AI or defensive
+        // only, as ffh-ai counts it).
+        let capital = pl.capital_city.filter(|&c| g.cities.contains(c)).map(|c| g.city_plot(c));
+        let (mut start_cap, mut start_city, mut start_field, mut cap_garrison) = (0, 0, 0, 0);
+        for &u in &pl.units {
+            let unit = &g.units[u];
+            let info = &d.units[unit.unit_type];
+            let Some(plot) = g.unit_plot_opt(u) else { continue };
+            if !info.fights() || info.found {
+                continue;
+            }
+            if Some(plot) == capital && (matches!(unit.ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER) | Some(UnitAIType::UNITAI_CITY_SPECIAL)) || info.only_defensive) {
+                cap_garrison += 1;
+            }
+            if unit.game_turn_created == 0 && unit.duration == 0 {
+                if Some(plot) == capital {
+                    start_cap += 1;
+                } else if g.map.plots[plot].plot_city.is_some_and(|c| g.cities[c].owner == p) {
+                    start_city += 1;
+                } else {
+                    start_field += 1;
+                }
+            }
+        }
         for &u in &pl.units {
             let unit = &g.units[u];
             let info = &d.units[unit.unit_type];
@@ -418,13 +473,16 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
 
         // Diplomacy.
         let mut wars = 0;
+        let mut raid_wars = 0;
         let mut met = 0;
         for o in g.teams.keys() {
             if o == team || o == barb_team || g.teams[o].alive_count == 0 {
                 continue;
             }
             met += g.teams[team].has_met[o] as i32;
-            wars += g.at_war(team, o) as i32;
+            // (A raid war is counted apart: `raid_wars`.)
+            wars += g.team_at_full_war(team, o) as i32;
+            raid_wars += g.team_in_raid_war(team, o) as i32;
         }
         let ev = civ_events.get(&p).cloned().unwrap_or_default();
 
@@ -546,6 +604,7 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
             // Diplomacy and conquest.
             .int("met", met)
             .int("wars", wars)
+            .int("raid_wars", raid_wars)
             .boolean("vassal", !barbarian && g.team_is_a_vassal(team))
             // Its master team (-1: none).
             .int("master", if barbarian { -1 } else { g.team_ids().find(|&m| m != team && g.teams[team].vassal[m]).map_or(-1, |m| m.idx() as i64) })
@@ -561,6 +620,11 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
             // (Channeling III) among them, their levels; cumulative events (see `CivEvents`).
             // Units with a promotion they have not taken.
             .int("promo_ready", promo_ready)
+            .int("cap_garrison", cap_garrison)
+            .int("start_cap", start_cap)
+            .int("start_city", start_city)
+            .int("start_field", start_field)
+            .int("mil_gone", ev.mil_gone)
             .int("arcane", arcane_now)
             .int("arcane_mages", arcane_mages)
             .int("arcane_archmages", arcane_archmages)
@@ -662,7 +726,9 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
     let mut civ_ev: BTreeMap<PlayerId, CivEvents> = BTreeMap::new();
     let mut owners = city_owners(&g);
     let mut wars = civ_war_pairs(&g);
+    let mut raids = civ_pairs_of(&g, ffh_core::raid_war::WarKind::Raid);
     let mut arcane = arcane_units(&g);
+    let mut mil = mil_units(&g);
     let channeling2 = g.d.ty::<PromotionType>("PROMOTION_CHANNELING2");
     let channeling3 = g.d.ty::<PromotionType>("PROMOTION_CHANNELING3");
     let hero = g.d.ty::<PromotionType>("PROMOTION_HERO");
@@ -701,8 +767,11 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
                     } else if old == barb {
                         ev.captured_from_barb += 1;
                         civ_ev.entry(new).or_default().taken_barb += 1;
-                    } else if g.teams[g.players[new].team].vassal[g.players[old].team] {
-                        // A hand-over to a vassal, not a capture.
+                    } else if g.teams[g.players[new].team].vassal[g.players[old].team]
+                        || g.players[old].absorbed_by == Some(new)
+                    {
+                        // A hand-over to a vassal, not a capture: a vassal of one's own cities, or
+                        // a capitulation into a puppet (docs/VASSALS.md, 5.4).
                         ev.handed_over += 1;
                     } else {
                         ev.captured_civ += 1;
@@ -769,10 +838,21 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
             }
         }
         arcane = now_arcane;
+        let now_mil = mil_units(g);
+        for (u, &o) in &mil {
+            if !now_mil.contains_key(u) && g.players[o].alive {
+                civ_ev.entry(o).or_default().mil_gone += 1;
+            }
+        }
+        mil = now_mil;
         let w = civ_war_pairs(g);
         ev.wars_declared += w.iter().filter(|x| !wars.contains(x)).count() as i32;
         ev.peace_made += wars.iter().filter(|x| !w.contains(x)).count() as i32;
         wars = w;
+        let r = civ_pairs_of(g, ffh_core::raid_war::WarKind::Raid);
+        ev.raids_declared += r.iter().filter(|x| !raids.contains(x)).count() as i32;
+        ev.raids_ended += raids.iter().filter(|x| !r.contains(x)).count() as i32;
+        raids = r;
         if at.contains(&played) {
             snaps.push((played, snapshot(g, &civ_ev, cfg.detail), world_snapshot(g)));
         }
@@ -803,7 +883,7 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
     let world_json: Vec<String> = snaps.iter().map(|(t, _, w)| format!("\"{t}\":{w}")).collect();
     let elim_json: Vec<String> = civ_ev.iter().filter_map(|(p, e)| e.elim_turn.map(|t| format!("\"{}\":{t}", p.0))).collect();
     println!(
-        "{{\"score_version\":2,\"seed\":{},\"civs\":{},\"world\":\"{}\",\"turns\":{},\"setup_ms\":{:.1},\"ms_per_turn\":{:.2},\"slowest_ms\":{:.1},\"checksum\":\"{:08x}\",\"captured_civ\":{},\"captured_from_barb\":{},\"captured_by_barb\":{},\"handed_over\":{},\"destroyed\":{},\"founded\":{},\"wars_declared\":{},\"peace_made\":{},\"eliminated\":{},\"outcome\":{},\"final_turn\":{},\"eliminated_at\":{{{}}},\"snapshots\":{{{}}},\"world_at\":{{{}}}{}}}",
+        "{{\"score_version\":2,\"seed\":{},\"civs\":{},\"world\":\"{}\",\"turns\":{},\"setup_ms\":{:.1},\"ms_per_turn\":{:.2},\"slowest_ms\":{:.1},\"checksum\":\"{:08x}\",\"captured_civ\":{},\"captured_from_barb\":{},\"captured_by_barb\":{},\"handed_over\":{},\"destroyed\":{},\"founded\":{},\"wars_declared\":{},\"peace_made\":{},\"raids_declared\":{},\"raids_ended\":{},\"eliminated\":{},\"outcome\":{},\"final_turn\":{},\"eliminated_at\":{{{}}},\"snapshots\":{{{}}},\"world_at\":{{{}}}{}}}",
         cfg.seed,
         cfg.civs,
         cfg.world,
@@ -820,6 +900,8 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
         ev.founded,
         ev.wars_declared,
         ev.peace_made,
+        ev.raids_declared,
+        ev.raids_ended,
         eliminated,
         outcome_json,
         final_turn,

@@ -701,22 +701,21 @@ would have (`Ruler: <leader>, <civilization>.`), the effect, and `Form vassal`, 
 rule's first failing reason in red above it (the `form_vassal` query, asked again at each tick).
 It asks `Form a vassal of 3 cities? This cannot be undone.` before sending `form_vassal`.
 Screenshots: `docs/shots/vassals/`.
-**Held cities** (docs/VASSALS.md, sections 5 and 5.9): taking a city asks `Captured city` before
+**Captured cities** (docs/VASSALS.md, section 5): taking a city asks `Captured city` before
 anything is lost: `Keep` (its losses under it: `Lost: 1 population. May be lost: Library (kept
-25%). Occupation: 5 turns.`), `Raze` (`The city is destroyed.`), `Return it to <player>`, `Hold for
-a Bannor vassal` (`Nothing is lost. Makes nothing while held. Passes to a new Bannor vassal when the
-war with the Bannor ends.`; disabled, its reason first in red, when refused: `No leader of the
-Bannor is free to rule it.`) and `Give to <leader> of the <civilization>` for a vassal of yours of
-that civilization (`Nothing is lost. Passes to this vassal now.`), with the `Held` keyword's
-reminder. A held city's banner reads `<name> · Held`; its hover and the city panel say `Held for a
-Bannor vassal. Passes when the war with the Bannor ends.`; its screen puts that line and the
-keyword first in its column, `A held city makes nothing.` where production is chosen, Draft and
-automation disabled with that reason and `A held city has no governor.`; the Cities list marks it
-`Held` (its production column the line `Passes ...`); Foreign affairs lists `Held for a Bannor
-vassal: Vallus, Thariss. Pass when the war with the Bannor ends.` per old owner. The hand-over's
-message is in the messages with a jump to the city. Screenshots: `docs/shots/held-cities/`
-(`tools/held-cities-shots.mjs`; stages `held-city`, `held-city-give`, `held-city-noleader`,
-`held-city-held`, `held-city-peace`).
+25%). Occupation: 5 turns.`), `Raze` (`The city is destroyed.`), `Return it to <player>`, `Form a
+Bannor vassal` (`Nothing is lost. Passes now to a new Bannor vassal of yours.`; disabled, its
+reason first in red, when refused: `No leader of the Bannor is free to rule it.` or `A vassal
+cannot form a vassal.`) or, with a vassal of yours of that civilization already, `Give to <leader>
+of the <civilization>` (`Nothing is lost. Passes to this vassal now.`). Formed, the city is the new
+vassal's at once: `Vallus passes to Sabathiel of the Bannor, your new vassal.` in the messages,
+with its jump to the city. A civilization's capitulation to you, when you have a vassal of its
+civilization, says so on the trade screen and in its offer (`Capitulation: their cities pass to
+Sabathiel of the Bannor, your vassal.`; asked of you: `Capitulation: your cities pass to Sabathiel
+of the Bannor. Your game ends.`); agreed, its cities pass to that vassal and it is gone (`The Bannor
+capitulate: their cities pass to Sabathiel of the Bannor, your vassal.`). Screenshots:
+`docs/shots/capture-vassal/` (`tools/capture-vassal-shots.mjs`; stages `capture-vassal`,
+`capture-vassal-give`, `capture-vassal-noleader`, `capitulate-puppet`).
 **Finances** (`F2`, or click the
 commerce split in the top bar): each commerce's share with `−`/`+` by Civ4's step (only the ones
 you may change; gold takes the rest), and the gold per turn by its parts, as in the gold's tooltip.
@@ -1079,6 +1078,38 @@ in the compact city panel and the plot tooltip; your city's screen has a chip, a
 tooltip) and in every city of yours a **Sally** section: the posture (Never, When favoured,
 Always; `city_sally`) with its rule. Staged saves: `raid-order`, `raid-overrun`,
 `raid-contested`.
+
+Raid wars (docs/RAIDS.md, 13.14; `src/view/raid_war.rs`, `app/raid_war_view.js`; shots in
+`docs/shots/raid-war/`, `tools/raid-war-shots.mjs`): **Foreign affairs** offers **Declare a raid**
+beside **Declare war** while there is no war, disabled with the rules' reason first in its tooltip
+(`A truce with Sabathiel holds until turn 14.`), beside it the keyword's reminder. Its question
+reads `Raid war on the Calabim.`, who is drawn in (`Drawn in, as raid wars: the Svartalfar.`),
+`Their defensive pact partners may join them, as raid wars.` and the memory line of a war, then the
+keyword's reminder in a box of its own, shown open: the rule with the defines' numbers is the
+reminder's, not restated in the lines (`declare_raid {team}`). In a raid war the row's relation is the keyword's chip **Raid
+war** with its state (`· squads on their land 1 of 2 · theirs on yours 0 of 2 · quiet turns 3 of
+8`); **Declare war** stays offered, its question adding `The raid war on the Calabim becomes a
+war.` and its preview counting the pairs it escalates. After a quiet end the row says `truce until
+turn 14`. The trade screen shows the chip and the state line, and its peace reads `Peace (ends the
+raid war)` (an ordinary treaty). **Ending the turn** with more of your squads on a raid war's other
+side than it allows asks first, on every path (the End turn button, Enter, Space, Shift+Enter: the
+forced end does not skip it; the server asks, `confirm raid_cap`): `Ending the turn declares war on
+the Calabim: 3 squads on their land (a raid allows 2).`, **Declare war** (resends `end_turn` with
+`declare_war: true`; the rules make it a war at the turn's end) or **Cancel**; the End turn
+button's tooltip says the same lines while the count is over (`pending.raid_cap`). No automatic end
+of turn exists: the AutoMoves rule never ends a human's turn. **A move, a go-to or an attack onto a
+city of the other side** asks (`confirm raid_city`): `Attacking Prespur declares war on the
+Calabim. A raid attacks no city.`; **Declare war** resends the order with `declare_war: true`: the
+raid war becomes a war (`team_declare_war`), then the order goes on. A pillage on their land is
+shown disabled with `A raid pillages nothing.` (on fields, whose road alone may be pillaged, the
+fields' reason comes first), a bombard or a strike whose only target is such a city with `A raid
+attacks no city.`. **Messages**: the rules' lines reach both sides' logs as a war declaration's do
+(the declaration, the escalation, the cap's, the quiet end's with its truce, the treaty's); a raid
+war an AI declares on you opens its leader's declaration with `Raid war declared on you.` (the chip
+first); the turn report names a raid war (`raid war: team 1 and we`, `war: we and team 1 (was a raid
+war)`, `raid war ended: ...`). The relation in the text view: `At war with: Decius (1, raid war:
+squads on their land 0 of 2 · ...)`. Staged saves: `raid-war`, `raid-war-on`, `raid-war-over`,
+`raid-war-raided`, `raid-war-quiet`.
 
 Workers (docs/WORKS.md; `src/view/units.rs`, `app/units.js`; shots in `docs/shots/workers/`,
 `tools/workers-shots.mjs`): a selected Worker, Mud Golem, Pioneer, Slave or Work Boat lists its

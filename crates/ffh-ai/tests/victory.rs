@@ -31,6 +31,16 @@ fn founded(seed: u32, turn: i32) -> Game {
     attach_ai(&mut g);
     g.autorun = true;
     g.game_init();
+    // The start dens (docs/MAPGEN.md, "Start dens") and their packs go: the cities below are
+    // placed by hand, and a den takes a plot the mana test counts on.
+    for q in g.map.plot_ids() {
+        if g.map.plots[q].improvement_type.is_some_and(|i| !g.d.improvements[i].den_guards.is_empty()) {
+            for u in g.map.plots[q].units.clone() {
+                g.unit_kill(u, false, None);
+            }
+            g.plot_set_improvement_type(q, None);
+        }
+    }
     let civs: Vec<PlayerId> = g.civ_player_ids().filter(|&p| g.players[p].alive && !g.player_is_barbarian(p)).collect();
     let land: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].plot_type != PlotType::PLOT_PEAK).collect();
     for (i, &p) in civs.iter().enumerate() {

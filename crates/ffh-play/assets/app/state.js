@@ -427,6 +427,9 @@ export function loadUnitCommand(units, transport) {
  *  resource, city (by its name), team, civic or religion it names, or the item's own
  *  name; gold with its amount. */
 export function tradeItemLabel(it) {
+  // The view's own text for an item (a capitulation into a puppet, docs/VASSALS.md 5.4; a raid
+  // war's peace).
+  if (it.label) return it.label;
   const type = tname("TradeableItem", it.item) ?? "";
   const n = it.data ?? 0;
   switch (type) {

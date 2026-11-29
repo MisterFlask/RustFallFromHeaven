@@ -305,19 +305,30 @@ async function plotPos(x, y) {
  *  middle of the map), or a turn-start popup that came after `answerPopups` returned (on a busy
  *  machine). Either made the supply step time out in about half the runs. So, while `expr` does
  *  not hold and the point is covered, the toasts are dismissed or the popups answered, and the
- *  mouse is pointed again. */
-async function hoverUntil(e, expr, what) {
-  const covered = `(() => { const el = document.elementFromPoint(${e.x}, ${e.y}); if (el?.closest("#toasts")) { for (const t of document.querySelectorAll("#toasts .toast")) t.remove(); return "toast"; } return el?.closest("#modals") ? "modal" : ""; })()`;
-  await b.move(e.x - 3, e.y - 3);
-  await b.move(e.x, e.y);
+ *  mouse is pointed again.
+ *  `plot` ({x, y}): the map plot `e` is the position of. The camera can move under a resting
+ *  pointer (a popup answered late starts the turn on its first unit and brings it into view): the
+ *  pointer then stood on another plot with nothing over it, and the step waited out its time. With
+ *  `plot`, its position is found again each time round and the mouse follows it. */
+async function hoverUntil(e, expr, what, plot = null) {
+  let at = e;
+  const covered = () => `(() => { const el = document.elementFromPoint(${at.x}, ${at.y}); if (el?.closest("#toasts")) { for (const t of document.querySelectorAll("#toasts .toast")) t.remove(); return "toast"; } return el?.closest("#modals") ? "modal" : ""; })()`;
+  const point = async () => {
+    await b.move(at.x - 3, at.y - 3);
+    await b.move(at.x, at.y);
+  };
+  await point();
   await until(async () => {
     if (await b.eval(expr)) return true;
-    const what = await b.eval(covered);
-    if (what === "modal") await answerPopups(false);
-    if (what) {
-      await b.move(e.x - 3, e.y - 3);
-      await b.move(e.x, e.y);
+    const over = await b.eval(covered());
+    if (over === "modal") await answerPopups(false);
+    let moved = false;
+    if (plot) {
+      const p = await plotPos(plot.x, plot.y);
+      moved = Math.hypot(p.x - at.x, p.y - at.y) > 2;
+      if (moved) at = p;
     }
+    if (over || moved) await point();
     return false;
   }, what);
 }
@@ -1972,6 +1983,10 @@ async function supplyHd2d(url, bin, saves) {
   await answerPopups(false);
   const st = await stage(bin, "supply", path.join(saves, "staged-supply"));
   await loadSave("staged-supply/supply", st.turn);
+  // The staged turn's research popup comes seconds after the view on the software-rendered HD-2D
+  // map, long after `answerPopups` has seen two calm rounds: it is waited for here, so it is
+  // answered now and does not open over the steps below.
+  await until2(`!window.ffh.S.view?.pending?.research_needed || !!document.querySelector("#modals .modal")`, "the staged turn's research popup", 60000);
   await answerPopups(false);
   await until2(`window.ffh.mapView.renderer() === "hd2d" && !!window.ffh.mapView.r3d.cam`, "the HD-2D map", 180000);
   const army = (id) => `window.ffh.S.view.armies.find((a) => a.id === ${id})`;
@@ -1998,11 +2013,11 @@ async function supplyHd2d(url, bin, saves) {
   })()`);
   if (!near) throw new Error("no plot next to the supplied army with a supply line");
   const e = await plotPos(near.x, near.y);
-  await hoverUntil(e, `/^Supplied \\(cost \\d+ of \\d+\\)$/.test(document.querySelector("#mapwrap .tooltip .tip-supply")?.textContent ?? "")`, "the supply readout in the path's tooltip");
+  await hoverUntil(e, `/^Supplied \\(cost \\d+ of \\d+\\)$/.test(document.querySelector("#mapwrap .tooltip .tip-supply")?.textContent ?? "")`, "the supply readout in the path's tooltip", near);
   const readout = await b.eval(`document.querySelector("#mapwrap .tooltip .tip-supply").textContent`);
   // Within the borders (the home army's plot, in the capital's territory): no line needed.
   const eh = await plotPos(st.ox, st.oy);
-  await hoverUntil(eh, `document.querySelector("#mapwrap .tooltip .tip-supply")?.textContent === "Supplied (your territory)"`, "the supply readout in your territory");
+  await hoverUntil(eh, `document.querySelector("#mapwrap .tooltip .tip-supply")?.textContent === "Supplied (your territory)"`, "the supply readout in your territory", { x: st.ox, y: st.oy });
   await shot("hd2d-supply-home-readout");
   await b.eval(`window.ffh.units.clearSelection()`);
   // The hungry army's marker.
@@ -2036,7 +2051,7 @@ async function siegeHeldHd2d(bin, saves) {
   await until2(`(document.querySelector("#unit-panel .army-held")?.textContent ?? "").endsWith(${JSON.stringify(held)})`, "the held line in the unit panel");
   const [wx, wy] = st.withdraw;
   const e = await plotPos(wx, wy);
-  await hoverUntil(e, `(document.querySelector("#mapwrap .tooltip .tip-held")?.textContent ?? "").endsWith(${JSON.stringify(held)})`, "the held reason in the path's tooltip");
+  await hoverUntil(e, `(document.querySelector("#mapwrap .tooltip .tip-held")?.textContent ?? "").endsWith(${JSON.stringify(held)})`, "the held reason in the path's tooltip", { x: wx, y: wy });
   await shot("hd2d-siege-held");
   await b.eval(`window.ffh.units.clearSelection()`);
   steps.push(`an army held in an invested city (stage siege-hunger, HD-2D): the unit panel's line and the path's refusal`);

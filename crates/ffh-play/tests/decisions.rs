@@ -58,7 +58,7 @@ fn to_turn(s: &mut Session, turn: i32) {
         found_capital(s);
     }
     while s.g.game_turn() < turn {
-        ok(s, Command::EndTurn { force: true });
+        ok(s, Command::EndTurn { force: true, declare_war: false });
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     }
 }
@@ -154,7 +154,7 @@ fn research_empty_after_turn_four_takes_the_ai_pick_once() {
     let team = s.g.players[h].team;
     let (before, picks) = (research_progress(&s.g, team), s.stats().research_ai_picks);
     let techs_before = s.g.teams[team].has_tech.iter().filter(|&&t| t).count();
-    ok(&mut s, Command::EndTurn { force: true });
+    ok(&mut s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     assert_eq!(s.stats().research_ai_picks, picks + 1, "exactly the AI_chooseResearch call answers");
     let techs_after = s.g.teams[team].has_tech.iter().filter(|&&t| t).count();
@@ -177,7 +177,7 @@ fn research_next_after_a_completed_tech_is_deferred() {
     let cost = s.g.team_get_research_cost(team, tech);
     s.g.teams[team].research_progress[tech] = cost - 1;
     let picks = s.stats().research_ai_picks;
-    ok(&mut s, Command::EndTurn { force: true });
+    ok(&mut s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     assert!(s.g.team_is_has_tech(team, Some(tech)));
     assert_eq!(s.stats().research_ai_picks, picks, "no silent pick");
@@ -228,7 +228,7 @@ fn events_are_deferred_until_answered() {
     let opts = j.req_arr("events").unwrap()[0].req_arr("options").unwrap();
     assert!(opts.iter().all(|o| o.req_arr("effects").is_ok() && o.req::<bool>("enabled").is_ok()));
     // The end-turn gate counts it.
-    match s.execute(&Command::EndTurn { force: false }) {
+    match s.execute(&Command::EndTurn { force: false, declare_war: false }) {
         Ok(CmdOk::NeedsConfirm(Confirm::EndTurn { events, .. })) => assert!(events >= 1),
         other => panic!("{other:?}"),
     }
@@ -243,7 +243,7 @@ fn events_are_deferred_until_answered() {
     // A second one, dropped by a forced end turn (C++ closing the popup does nothing).
     let id2 = fire_event(&mut s);
     assert!(s.pending().events.iter().any(|e| e.triggered == id2));
-    ok(&mut s, Command::EndTurn { force: true });
+    ok(&mut s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     assert!(!events_of(&s.g, h).contains(&id2));
 
@@ -294,7 +294,7 @@ fn event_popups_are_checked_once_when_shown() {
     assert!(pe.options.iter().all(|o| !o.enabled));
     let event = pe.options[0].event;
     assert!(matches!(s.execute(&Command::Event { triggered: id, event }), Err(CmdErr::Cannot(_))));
-    match s.execute(&Command::EndTurn { force: false }) {
+    match s.execute(&Command::EndTurn { force: false, declare_war: false }) {
         Ok(CmdOk::NeedsConfirm(Confirm::EndTurn { events, .. })) => assert!(events >= 1),
         other => panic!("{other:?}"),
     }
@@ -360,7 +360,7 @@ fn the_log_keeps_the_fog() {
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     let h = s.human;
     while s.g.cities.iter().all(|(_, c)| c.owner == h) {
-        ok(&mut s, Command::EndTurn { force: true });
+        ok(&mut s, Command::EndTurn { force: true, declare_war: false });
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     }
     let my = s.g.players[h].team;
@@ -461,12 +461,12 @@ fn votes_wait_an_extra_turn_then_abstain() {
     assert!(pv.choices.contains(&PlayerVote::PLAYER_VOTE_YES) && pv.choices.contains(&PlayerVote::PLAYER_VOTE_ABSTAIN));
     assert!(matches!(s.execute(&Command::Vote { vote: id, choice: PlayerVote(0) }), Err(CmdErr::Cannot(_))), "a team id in a yes/no vote");
     // Unanswered: one turn later the vote is checked (extra turn), the next turn it is decided.
-    ok(&mut s, Command::EndTurn { force: true });
+    ok(&mut s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     assert!(s.g.vote_triggered(id).is_some(), "the vote waits for the human");
     assert_eq!(s.g.player_vote(h, id), PlayerVote::NO_PLAYER_VOTE_CHECKED);
     assert!(s.pending().votes.iter().any(|v| v.vote == id && v.last_turn));
-    ok(&mut s, Command::EndTurn { force: true });
+    ok(&mut s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     assert!(s.g.vote_triggered(id).is_none(), "decided with the human abstaining");
     // Answered.
@@ -591,7 +591,7 @@ fn take_over_an_ai_save() {
     assert!(s.journal_lines().unwrap()[0].contains("\"k\":\"take_over\""));
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     assert_eq!(s.phase(), Phase::Human(p));
-    ok(&mut s, Command::EndTurn { force: true });
+    ok(&mut s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     // A save with a human (here also mid-turn) is refused.
     let (human_save, _) = s.save_bytes().unwrap();
@@ -636,7 +636,7 @@ fn commands_are_checked_like_the_exe() {
     assert_eq!(s.execute(&delete), Ok(CmdOk::NeedsConfirm(Confirm::Command { command: CommandType::COMMAND_DELETE })));
     assert!(s.g.save() == before, "a refused or unconfirmed command changed the game");
     // Not the human's turn.
-    ok(&mut s, Command::EndTurn { force: true });
+    ok(&mut s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.phase(), Phase::Running);
     assert_eq!(s.execute(&mission(vec![my_unit], MissionType::MISSION_SKIP)), Err(CmdErr::NotYourTurn));
     // The advisor answerer exists for soak runs.
@@ -828,7 +828,7 @@ fn the_session_follows_the_human_to_another_slot() {
     // Turns as the AI civilization, until the timer brings the human back.
     let mut turns = 0;
     while s.human == ai {
-        ok(&mut s, Command::EndTurn { force: true });
+        ok(&mut s, Command::EndTurn { force: true, declare_war: false });
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
         turns += 1;
         assert!(turns <= 15, "still impersonating after {turns} turns");
@@ -850,7 +850,7 @@ fn specialty_choices_are_pending_validated_and_block_even_forced_end_turn() {
     assert_eq!(pending.specialties[0].options.len(), 3);
     let expected = pending.specialties[0].options[1].to_json();
     let before = s.g.save();
-    assert!(s.execute(&Command::EndTurn { force: true }).is_err());
+    assert!(s.execute(&Command::EndTurn { force: true, declare_war: false }).is_err());
     assert!(s.execute(&Command::ChooseSpecialty { city: c, option: 3 }).is_err());
     assert_eq!(before, s.g.save());
     let chosen = s.g.cities[c].specialty_options[1].0;

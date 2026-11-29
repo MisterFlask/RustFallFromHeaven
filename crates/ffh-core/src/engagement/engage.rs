@@ -859,6 +859,10 @@ impl Game {
     fn engage_inner(&mut self, ord: EngageOrder, sally: Option<SallyForce>) -> Result<EngageOutcome, &'static str> {
         let EngageOrder { p, from, to, launcher, squad, forced, log, surprise } = ord;
         let is_sally = sally.is_some();
+        // docs/RAIDS.md, section 13: a raid attacks no city.
+        if !is_sally && self.plot_raid_war_city(to, self.players[p].team).is_some() {
+            return Err(crate::raid_war::RAID_NO_CITY);
+        }
         let launcher = if is_sally { None } else { launcher };
         let ctx = if is_sally { HitCtx::sally(from, to) } else { HitCtx::new(from, to) };
 
@@ -1487,6 +1491,10 @@ impl Game {
     /// this turn, as today's `attack`). Returns false when the duel should go on: no defender
     /// there (non-combatants are captured by today's attack).
     pub(crate) fn engage_unit_attack(&mut self, u: UnitId, to: PlotIdx) -> bool {
+        // docs/RAIDS.md, section 13: a raid attacks no city.
+        if self.unit_raid_war_city_at(u, to) {
+            return true;
+        }
         let p = self.units[u].owner;
         let nobody = self.engage_defenders(to, p, &[u], WarTest::AtWar).is_empty();
         if nobody && (self.unit_is_suicide(u) || !self.plot_has_enemy_sentinels(to, self.players[p].team)) {

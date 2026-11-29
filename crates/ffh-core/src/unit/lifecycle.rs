@@ -364,9 +364,22 @@ impl Game {
             self.unit_set_transport_unit(u, None);
         }
 
+        // This game's (docs/PORTING.md, "Changes from FFH2"): the new unit boards the old one's
+        // transport only when that transport is its own team's, as boarding asks of every unit
+        // (`unit_can_load_unit`). A unit that changes hands aboard a ship that does not (a
+        // seceding city's garrison aboard its old owner's ship in port: The Sundering; a city
+        // passed to a vassal) leaves the ship. Aboard, it entered every plot with the ship as an
+        // arriving unit of its own team: once the two were at war, the ship's move into a city
+        // killed the ship, which cannot defend there, in the middle of its own move.
+        // Left as in FFH2 (TODO.md, "Units aboard another team's ship"): a unit that could not
+        // stand on its plot without the ship stays aboard (at sea, a unit that uses no boats: one
+        // turned barbarian).
         if let Some(transport) = self.unit_transport(from) {
             self.unit_set_transport_unit(from, None);
-            self.unit_set_transport_unit(u, Some(transport));
+            let adrift = self.unit_plot_opt(u).is_some_and(|q| self.unit_needs_boats(u, q) && !self.unit_can_use_boats(u));
+            if self.unit_get_team(transport) == self.unit_get_team(u) || adrift {
+                self.unit_set_transport_unit(u, Some(transport));
+            }
         }
 
         for cargo in self.unit_get_cargo_units(from) {
@@ -965,6 +978,12 @@ impl Game {
         }
 
         let new_plot = self.map.plot_xy(x, y);
+        // This game's: a unit a battle calls (`Game::calling_summons`) arrives where it is made
+        // (its caster's plot, which may hold an enemy city or units its caster coexists with: an
+        // invisible Giant Spider's Baby Spider in a city) without a move's effects there: it
+        // captures no city or unit, pushes no unit out, pops no goody, destroys no lair, razes
+        // nothing and sets off no improvement's or feature's effect.
+        let arrives = !self.calling_summons;
 
         if let Some(np) = new_plot {
             if let Some(transport) = self.unit_transport(u) {
@@ -976,7 +995,7 @@ impl Game {
                 }
             }
 
-            if self.unit_can_fight(u) {
+            if arrives && self.unit_can_fight(u) {
                 let old_units = self.map.plots[np].units.clone();
 
                 for loop_unit in old_units {
@@ -1015,7 +1034,7 @@ impl Game {
                 }
             }
 
-            if self.plot_is_goody(np, Some(team)) {
+            if arrives && self.plot_is_goody(np, Some(team)) {
                 self.player_do_goody(owner, np, Some(u));
                 // C++ keeps using `this`; a goody that deleted the unit would be a use-after-free.
                 if !self.units.contains(u) {
@@ -1097,11 +1116,14 @@ impl Game {
         }
 
         if let Some(np) = new_plot {
-            if let Some(new_city) = self.map.plots[np].plot_city {
+            if let Some(new_city) = self.map.plots[np].plot_city.filter(|_| arrives) {
                 let city_team = self.city_team(new_city);
+                // docs/RAIDS.md, section 13: no city changes hands in a raid war (a unit set on
+                // its plot by a spell or a forced move takes nothing).
                 if self.unit_is_enemy(u, Some(city_team), None)
                     && !self.unit_can_coexist_with_enemy_unit(u, Some(city_team))
                     && self.unit_can_fight(u)
+                    && !self.team_in_raid_war(self.players[owner].team, city_team)
                 {
                     self.team_change_war_weariness_at_plot(team, city_team, np, d.defines.ww_captured_city);
                     // `AI_changeWarSuccess`
@@ -1213,13 +1235,21 @@ impl Game {
         // `bUpdate && hasCargo()`: center unit / flag updates (graphics).
 
         // FfH Units: Added by Kael 11/10/2008
-        if let Some(np) = new_plot {
+        // (Not for a unit a battle calls: `arrives`.)
+        if let Some(np) = new_plot.filter(|_| arrives) {
             if let Some(improvement) = self.map.plots[np].improvement_type {
                 let improvement_info = &d.improvements[improvement];
                 if improvement_info.spawn_unit_type.is_some() && (!self.unit_is_human(u) || !improvement_info.permanent) {
                     let barbarian_team = self.players[self.barbarian_player()].team;
                     if self.at_war(team, barbarian_team) {
-                        if self.unit_is_human(u) {
+                        // This game's (docs/MAPGEN.md, "Start dens"): clearing a lair pays its
+                        // `clear_gold` to the unit's owner, human or AI.
+                        let clear_gold = improvement_info.clear_gold;
+                        if clear_gold > 0 {
+                            self.players[owner].gold += clear_gold;
+                            let turn = self.game_turn();
+                            self.log.msg(turn, Some(owner), || format!("{} cleared: +{} gold.", d.text.name(&improvement_info.base.description), clear_gold));
+                        } else if self.unit_is_human(u) {
                             // UI: TXT_KEY_MESSAGE_LAIR_DESTROYED.
                             let turn = self.game_turn();
                             self.log.msg(turn, Some(owner), || format!("{} destroyed", d.text.name(&improvement_info.base.description)));
@@ -1258,15 +1288,19 @@ impl Game {
                     }
                 }
             }
+        }
+        if let Some(np) = new_plot {
             if self.plot_is_city(np, false, None) && info.weapon_tier > 0 && Some(self.units[u].owner) == self.map.plots[np].owner {
                 self.unit_set_weapons(u);
             }
-            if info.auto_raze {
+            if arrives && info.auto_raze {
                 if self.plot_is_owned(np) {
                     if let Some(improvement) = self.map.plots[np].improvement_type {
                         if !d.improvements[improvement].permanent {
                             let plot_owner = self.map.plots[np].owner.expect("owned plot without owner");
-                            if self.at_war(team, self.players[plot_owner].team) {
+                            // docs/RAIDS.md, section 13: a raid pillages nothing (default: the
+                            // auto-raze is a pillage).
+                            if self.at_war(team, self.players[plot_owner].team) && !self.team_in_raid_war(self.players[owner].team, self.players[plot_owner].team) {
                                 self.plot_set_improvement_type(np, None);
                             }
                         }

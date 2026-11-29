@@ -102,6 +102,10 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     if let Some(u) = info.spawn_unit_type {
         lines.push(txt(d, "TXT_KEY_IMPROVEMENT_SPAWN_UNIT_TYPE", &[Arg::S(&names::display(d, u))]));
     }
+    // This game's (docs/MAPGEN.md, "Start dens"): `unit_set_xy` pays it.
+    if info.clear_gold > 0 {
+        lines.push(format!("[ICON_BULLET]Clearing it: +{} [ICON_GOLD]", info.clear_gold));
+    }
     if !info.base.help.is_empty() {
         let help = names::text(d, &info.base.help);
         if help != info.base.help && !help.trim().is_empty() {
@@ -232,5 +236,18 @@ mod tests {
         assert!(pyre.contains("Explore Lair: a unit here may explore it") && pyre.contains("Fire Elemental"), "{pyre}");
         assert!(effects_of("IMPROVEMENT_SEVEN_PINES").contains("Halves the Armageddon Counter"));
         assert!(effects_of("IMPROVEMENT_RING_OF_CARCER").contains("Brigit"));
+    }
+
+    /// A start den (docs/MAPGEN.md, "Start dens") says what it spawns and what clearing it pays,
+    /// from the data.
+    #[test]
+    fn dens_say_what_clearing_pays() {
+        let d = data();
+        for name in ["IMPROVEMENT_LION_DEN", "IMPROVEMENT_BEAR_DEN"] {
+            let info = &d.improvements[d.t::<ImprovementType>(name)];
+            let e = effects_of(name);
+            assert!(e.contains(&format!("Clearing it: +{} [ICON_GOLD]", info.clear_gold)) && info.clear_gold > 0, "{name}: {e}");
+            assert!(e.contains("Spawns "), "{name}: {e}");
+        }
     }
 }

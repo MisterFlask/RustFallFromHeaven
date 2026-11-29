@@ -21,6 +21,28 @@ pub fn push(g: &mut Game, grp: GroupId, mission: MissionType, d1: i32, d2: i32, 
 }
 
 pub fn move_to(g: &mut Game, grp: GroupId, plot: PlotIdx, flags: i32) {
+    // A raid enemy's land is closed (raid_wars.rs): a stack there at a turn's end may turn the
+    // raid war into a war.
+    if let Some(p) = g.group_get_head_unit(grp).map(|u| g.units[u].owner) {
+        match crate::raid_wars::step(g, p, grp, plot, flags) {
+            crate::raid_wars::Step::Closed => {
+                crate::trace!(g, p, "raid war: group {:?} does not go to {:?} (its turn would end on a raid enemy's land)", grp, g.map.xy(plot));
+                g.tel_decision(p, "raid_war", "kept_out", "off_limits", 1, String::new);
+                hold(g, grp);
+                return;
+            }
+            crate::raid_wars::Step::Part(q) => {
+                move_to_unchecked(g, grp, q, flags);
+                return;
+            }
+            crate::raid_wars::Step::Go => {}
+        }
+    }
+    move_to_unchecked(g, grp, plot, flags);
+}
+
+/// [`move_to`] without the raid war's closed land (a group leaving it, the raiding party).
+pub(crate) fn move_to_unchecked(g: &mut Game, grp: GroupId, plot: PlotIdx, flags: i32) {
     if !crate::supply::may_leave_investment(g, grp, plot) {
         if let Some(u) = g.group_get_head_unit(grp) {
             g.tel_decision(g.units[u].owner, "siege", "hold_investment", "hold", 1, String::new);
@@ -231,7 +253,11 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             && (!g.groups[grp].mission_queue.is_empty() || g.groups[grp].activity_type != ActivityType::ACTIVITY_AWAKE)
             && g.groups[grp].units.iter().all(|&o| !g.unit_has_moved(o))
             && g.groups[grp].units.iter().any(|&o| g.unit_is_out_of_sea_range(o));
-        if g.groups[grp].force_update || replan || sleeping_settler || cut || adrift {
+        // A group of ours on a raid enemy's land decides again: it leaves (raid_wars.rs).
+        let raid_land = !v.barbarian
+            && g.groups[grp].units.iter().all(|&o| !g.unit_has_moved(o))
+            && g.group_get_head_unit(grp).is_some_and(|h| crate::raid_wars::off_limits(g, p, grp, g.unit_plot(h)));
+        if g.groups[grp].force_update || replan || sleeping_settler || cut || adrift || raid_land {
             // Settlers re-plan every turn (danger and sites change).
             g.groups[grp].force_update = false;
             g.group_clear_mission_queue(grp);
@@ -247,6 +273,15 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         }
         upkeep(g, head);
         if !alive(g, grp) || !g.units.contains(head) {
+            continue;
+        }
+        // A barbarian garrison on a lair holds it and never leaves: a start den's pack
+        // (docs/MAPGEN.md, "Start dens"), a Goblin Fort's archer.
+        if v.barbarian && role == Role::Garrison && g.plot_lair_spawn_unit(g.unit_plot(head)).is_some() {
+            hold(g, grp);
+            continue;
+        }
+        if crate::raid_wars::leave(g, v, grp, head) {
             continue;
         }
         // A stack whose fighters a strike took out is no army: its casters take their own
@@ -500,13 +535,35 @@ pub(crate) fn garrison_quota(g: &Game, v: &View, c: CityId) -> i32 {
     probe_q.min(5)
 }
 
+/// How far from the starting plot the first city may stand ([`capital_keep`]).
+const FIRST_CITY_RANGE: i32 = 3;
+
+/// The garrison units the first capital keeps whatever its quota (docs/START.md): the home squad
+/// it was given at the start (`ENGAGEMENT_SQUAD_PLACES`, 5), while it is the capital: a city we
+/// founded within [`FIRST_CITY_RANGE`] of the starting plot (the first settler founds there or a
+/// step or two away). A moved or lost capital has the ordinary quota. Placement only: spare units
+/// do not leave it, none is trained or called in for it.
+pub(crate) fn capital_keep(g: &Game, p: PlayerId, c: CityId) -> i32 {
+    let city = &g.cities[c];
+    let near_start = g.player_get_starting_plot(p).is_some_and(|s| {
+        let (sx, sy) = g.map.xy(s);
+        g.plot_distance(sx, sy, city.x, city.y) <= FIRST_CITY_RANGE
+    });
+    if g.city_is_capital(c) && city.original_owner == p && near_start {
+        g.squad_places()
+    } else {
+        0
+    }
+}
+
 fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     let here = g.unit_plot(u);
     if let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) {
         let have = v.garrison.get(&c).copied().unwrap_or(0);
         let invested = g.city_supply_cut_by_siege(c);
-        let quota = garrison_quota(g, v, c);
+        // (The capital's home squad stays: `capital_keep`.)
+        let quota = garrison_quota(g, v, c).max(capital_keep(g, p, c));
         if ((have >= quota || invested) && crate::defense::sortie_ok(g, p, here, u) && attack_adjacent(g, v, grp, u, 800, "sortie")) || have < quota || invested {
             *v.garrison.entry(c).or_insert(0) += 1;
             if alive(g, grp) && g.group_ready_to_move(grp, false) {
@@ -1041,6 +1098,11 @@ fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     if crate::magic::enabled(g, p) {
         crate::campaign::plan(g, v);
         let target = crate::magic::caster_target(g, v, u);
+        // A caster on its own is a one-unit army (docs/ARMIES.md, "Army units"): it goes to work
+        // only where it has a supply line (or our land), else it would go hungry, then starve. On
+        // its way to a stack of our operation it goes on: the stack stands within its own line
+        // (`supply::may_move`), and the caster joins its army there.
+        let target = target.filter(|&(q, why)| matches!(why, "strike" | "rally") || g.plot_is_supplied(p, q));
         if let Some((q, why)) = target {
             crate::trace!(g, p, "caster {} at {:?} -> {:?} ({})", g.d.units[g.units[u].unit_type].base.type_, g.map.xy(here), g.map.xy(q), why);
             // A caster on its way to an operation joins a stack of it where it stands, before or
@@ -1154,5 +1216,30 @@ mod tests {
         assert_eq!(g.units[beastman].ai_type, d.units[g.units[beastman].unit_type].default_unit_ai_type);
         assert_eq!(g.units[worker].ai_type, Some(worker_ai));
         assert_eq!(g.players[us].ai_num_ai_units[worker_ai], 1, "production counts the one real worker");
+    }
+
+    /// The first capital keeps the five garrison units of its home squad (docs/START.md) while a
+    /// second city has none; a sixth is a spare and leaves for that city.
+    #[test]
+    fn the_capital_keeps_its_home_squad() {
+        let mut g = one_landmass_game(17);
+        let p0 = PlayerId(0);
+        let home = g.player_init_city(p0, 3, 5, true, true);
+        // (The testkit's map replaced the one the start was found on: set its coordinates.)
+        g.players[p0].starting_x = 3;
+        g.players[p0].starting_y = 5;
+        let other = g.player_init_city(p0, 12, 5, true, true);
+        let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+        let six: Vec<UnitId> = (0..6).map(|_| g.player_init_unit(p0, w, 3, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None)).collect();
+        assert!(g.city_is_capital(home));
+        assert_eq!(capital_keep(&g, p0, home), 5);
+        assert_eq!(capital_keep(&g, p0, other), 0);
+        let ai = crate::Ai::new();
+        let mut v = View::new(&g, p0);
+        v.analyze(&g);
+        assert!(garrison_quota(&g, &v, home) < 5 && garrison_quota(&g, &v, other) > 0, "the ordinary quotas");
+        crate::units::play(&ai, &mut g, &mut v);
+        let at_home = six.iter().filter(|&&u| g.unit_plot(u) == g.city_plot(home)).count();
+        assert_eq!(at_home, 5, "the home squad stays, the spare leaves");
     }
 }

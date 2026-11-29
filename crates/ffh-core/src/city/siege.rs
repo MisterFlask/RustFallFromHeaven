@@ -91,7 +91,8 @@ impl Game {
             if !self.unit_investment_soldier(u) { continue; }
             let ut = self.unit_get_team(u);
             if to == city_plot && ut == team { defenders += 1; }
-            if adjacent && self.teams[team].at_war[ut] && !self.unit_is_invisible_in_plot(u, team, Some(to), false) {
+            // (docs/RAIDS.md, section 13: no besieger in a raid war.)
+            if adjacent && self.teams[team].at_war[ut] && !self.team_in_raid_war(team, ut) && !self.unit_is_invisible_in_plot(u, team, Some(to), false) {
                 // The city sees its adjacent plots; a moving unit brings no hidden information.
                 besiegers += 1;
             }

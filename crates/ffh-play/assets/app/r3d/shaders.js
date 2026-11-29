@@ -507,12 +507,18 @@ uniform vec3 uVeil;
 // Remembered, not seen: land under a thin mist -- most of its colour kept, its value a step down,
 // slightly cool, and lifted a third of the way toward the cloud's body ('veil', in the same space
 // as c: the scene's light, or a display colour where the caller is past the compose pass).
-vec3 fogVeil(vec3 c, float v, vec3 veil) {
+// (fogVeilBy: the share of the colour kept, the step down and how far it is lifted, by the caller.)
+vec3 fogVeilBy(vec3 c, float v, vec3 veil, float keep, vec3 dim, float lift) {
   float fog = (1.0 - smoothstep(0.62, 0.97, v)) * uFogWar;
-  vec3 mem = mix(vec3(lum(c)), c, 0.62) * vec3(0.8, 0.83, 0.88);
-  mem = mix(mem, veil, 0.3);
+  vec3 mem = mix(vec3(lum(c)), c, keep) * dim;
+  mem = mix(mem, veil, lift);
   return mix(c, mem, fog);
 }
+vec3 fogVeil(vec3 c, float v, vec3 veil) { return fogVeilBy(c, v, veil, 0.62, vec3(0.8, 0.83, 0.88), 0.3); }
+// Remembered sea: a sea yet -- nearly all of its blue kept, a step down, barely lifted. (Under the
+// land's veil it came out as a darker, flat copy of the cloud beside it: the sea's blue is already
+// near the cloud's, and the veil took the rest.)
+vec3 fogSea(vec3 c, float v) { return fogVeilBy(c, v, uVeil, 0.9, vec3(0.78, 0.83, 0.92), 0.08); }
 vec3 fogOfWar(vec3 c, float v) { return fogVeil(c, v, uVeil); }
 
 // --- The cloud sea over the unexplored (docs/R3D.md §9). One field for every surface (the ground,
@@ -611,16 +617,25 @@ vec3 cloudColour(vec2 m, vec4 bw) {
   c = mix(c, uCloudHi, clamp(puff * 0.4 + clamp(sh, 0.0, 1.0) * 0.6, 0.0, 1.0));
   return mix(c, uCloudLo, clamp(-sh, 0.0, 1.0) * 0.4 * (1.0 - puff * 0.5));
 }
+// The mist over remembered sea (WATER_FS): its cover in the billows' hollows and on their puffs,
+// and the water's depth over which it comes in from a shore (world units: the surf runs to about
+// 0.05, the shelf to about 0.12; the ramp runs on well past the shelf, or the mist began along the
+// one contour where the coast's plots meet the ocean's, a ruled line).
+const vec2 MIST_COVER = vec2(0.22, 0.64);
+const vec2 MIST_SHORE = vec2(0.03, 0.3);
 // Laid over a surface's colour c (the scene's light) at map point m: the cloud, thinning over the
 // last stretch toward the known, with its lit edge a soft pale line along the outline (cloudLay:
 // with its billows bw and cover cov already found; cloudOver: finding them, 'cov' returning the
 // cover).
-vec3 cloudLay(vec3 c, vec2 m, vec4 bw, vec2 cr) {
+// (cloudLayOf: with the cloud's colour cc there already found, for a caller that uses it twice.)
+vec3 cloudLayOf(vec3 c, vec3 cc, vec4 bw, vec2 cr) {
   float cov = cr.x;
-  if (cov <= 0.0) return c;
-  vec3 cc = cloudColour(m, bw);
   float rim = smoothstep(0.15, 0.5, cov) * (1.0 - smoothstep(0.5, 0.88, cov)) * mix(0.2, 0.38, smoothstep(0.25, 0.75, bw.z)) * cr.y;
   return mix(mix(c, cc, cov), uCloudRim, rim);
+}
+vec3 cloudLay(vec3 c, vec2 m, vec4 bw, vec2 cr) {
+  if (cr.x <= 0.0) return c;
+  return cloudLayOf(c, cloudColour(m, bw), bw, cr);
 }
 vec3 cloudOver(vec3 c, vec2 m, float wet, out float cov) {
   float k = cloudKnown(m, true);
@@ -2568,10 +2583,11 @@ void main() {
   float kC = cloudKnown(m, true);
   vec4 bwC = vec4(0.5);
   vec2 crC = vec2(0.0, 1.0);
-  if (kC < 0.97) {
-    bwC = cloudBillow(m);
-    crC = cloudCover(m, bwC, kC, river ? 0.0 : 1.0);
-  }
+  // (The billows once, for the unexplored's cloud here and for the mist over remembered water at
+  // the end: each call is a copy of the function in the compiled shader, docs/R3D.md §11.1.)
+  bool misty = !river && v < 0.97 && uFogWar > 0.0;
+  if (kC < 0.97 || misty) bwC = cloudBillow(m);
+  if (kC < 0.97) crC = cloudCover(m, bwC, kC, river ? 0.0 : 1.0);
   // Under the whole cloud, the cloud alone (none of the water's work: the unknown beside known
   // water draws it, its floor not yet above the surface).
   if (crC.x >= 0.999) {
@@ -2929,16 +2945,29 @@ void main() {
   vec3 seen = floorCol * T * (1.0 - rw) + hitCol * hit * rw;
   own = mix(own, foamCol, foam) + uSunColor * glit * 0.7;
   seen *= 1.0 - foam;
-  vec3 col = atmosphere(fogOfWar(own, v), vWorld) + seen;
+  // (A river runs through the land and takes the land's veil; the sea and the lakes their own.)
+  vec3 col = atmosphere(river ? fogOfWar(own, v) : fogSea(own, v), vWorld) + seen;
   // A river's edge: a dark, wet line where the bank's grass hangs over the water, then the bank
   // (the scene under the ribbon) past the wandering edge, antialiased.
   // vExtra.z is 1 where the ribbon runs out over the sea (Scene.buildRivers): there the sea already
   // drawn shows instead, its colours and its surf, along a broken edge.
   float overSea = vExtra.z + 0.3 * (mnoise(m, 6.0) - 0.5);
   if (river) col *= mix(0.62, 1.0, clamp(smoothstep(0.0, 0.07, inEdge) + foam * 0.6, 0.0, 1.0));
+  // Out of sight the cloud drifts back over the sea: its billows at part strength over remembered
+  // water (thin in their hollows, about half on their puffs), so the remembered sea is the cloud
+  // sea's thin edge and not a slab beside it. None over the shallows (the coast, its surf and what
+  // lies off it stay drawn) nor on a river. Where it meets the unexplored's cloud the two run
+  // together: no pale rim there.
+  float mist = misty ? (1.0 - live) * uFogWar * smoothstep(MIST_SHORE.x, MIST_SHORE.y, depth) : 0.0;
   // The unexplored's cloud over the water as over the land (the same field), so the sea dissolves
-  // into it at the frontier. (The scene under a river's edge has it already.)
-  col = cloudLay(col, m, bwC, crC);
+  // into it at the frontier. (The scene under a river's edge has it already.) One cloud colour for
+  // the mist and for it.
+  if (mist > 0.0 || crC.x > 0.0) {
+    vec3 cc = cloudColour(m, bwC);
+    col = mix(col, cc, mist * mix(MIST_COVER.x, MIST_COVER.y, smoothstep(0.36, 0.62, bwC.x)));
+    crC.y *= 1.0 - mist;
+    col = cloudLayOf(col, cc, bwC, crC);
+  }
   if (river) col = mix(texture(uSceneColor, uv).rgb, col, inWater);
   if (river && overSea > 0.5) discard;
   // The paint filter spares the glitter (it would erase so small a mark); it blooms a little.

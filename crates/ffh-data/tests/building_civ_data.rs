@@ -356,14 +356,18 @@ fn khazad_unique_units_buildings_and_start() {
     // Not overridden: the class default (UNITCLASS_WARRIOR's DefaultUnit is UNIT_WARRIOR).
     assert_eq!(c.civilization_unit_overrides[uct("UNITCLASS_WARRIOR")], None);
     assert_eq!(c.civilization_units(uct("UNITCLASS_WARRIOR"), Some(ut("UNIT_WARRIOR"))), Some(ut("UNIT_WARRIOR")));
-    assert_eq!(c.civilization_unit_overrides.iter().filter(|o| o.is_some()).count(), 52);
+    // (Less UNITCLASS_LIGHTBRINGER's override, the class gone: docs/EARLY_UNITS.md, "Tier-1 roots".)
+    assert_eq!(c.civilization_unit_overrides.iter().filter(|o| o.is_some()).count(), 51);
     assert_eq!(c.civilization_buildings(bct("BUILDINGCLASS_FORGE"), classes), Some(bt("BUILDING_DWARVEN_SMITHY")));
     assert_eq!(c.civilization_buildings(bct("BUILDINGCLASS_PALACE"), classes), Some(bt("BUILDING_PALACE_KHAZAD")));
     assert_eq!(c.civilization_buildings(bct("BUILDINGCLASS_LIBRARY"), classes), Some(bt("BUILDING_LIBRARY")));
     // Starting units, techs, buildings, civics.
     assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_SETTLER")], 1);
-    assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_WARRIOR")], 2);
+    // (FFH2's two free Warriors stand in the starting squads: docs/START.md.)
+    assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_WARRIOR")], 0);
     assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_SCOUT")], 0);
+    assert_eq!(c.start_squads.len(), 2);
+    assert_eq!(c.start_squads[1].iter().filter(|&&k| k == uct("UNITCLASS_WARRIOR")).count(), 4);
     assert!(c.civilization_free_techs[tech("TECH_CRAFTING")]);
     assert!(!c.civilization_free_techs[tech("TECH_EXPLORATION")]);
     assert!(c.civilization_free_building_class[bct("BUILDINGCLASS_PALACE")]);

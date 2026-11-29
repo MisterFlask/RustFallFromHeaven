@@ -77,12 +77,20 @@ fn generated_maps_hold_the_plan() {
             starts.push(s);
         }
 
-        // No lair or goody hut within 3 steps of a start (unique features are not lairs).
+        // No lair or goody hut within 3 steps of a start (unique features are not lairs), but the
+        // start dens: `place_start_dens` puts one near every start after the script's hooks
+        // (docs/MAPGEN.md, "Start dens"), a Lion Den or a Bear Den.
+        let dens = [d.t::<ImprovementType>("IMPROVEMENT_LION_DEN"), d.t::<ImprovementType>("IMPROVEMENT_BEAR_DEN")];
+        let mut near_dens = 0;
         for q in g.map.plot_ids() {
             if let Some(i) = g.map.plots[q].improvement_type.filter(|&i| !d.improvements[i].unique) {
-                assert!(starts.iter().all(|&s| cheb(&g, s, q) > 3), "{ctx}: {} within 3 of a start", d.type_name(i));
+                if starts.iter().any(|&s| cheb(&g, s, q) <= 3) {
+                    assert!(dens.contains(&i), "{ctx}: {} within 3 of a start", d.type_name(i));
+                    near_dens += 1;
+                }
             }
         }
+        assert!(near_dens <= starts.len(), "{ctx}: {near_dens} dens within 3 of {} starts", starts.len());
 
         // Seas: every water body of SEA_MIN_PLOTS+ is cut into named seas.
         for q in g.map.plot_ids() {

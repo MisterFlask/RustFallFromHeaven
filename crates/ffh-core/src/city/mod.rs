@@ -319,10 +319,6 @@ pub struct City {
     pub raid_turns: i32,
     /// Turns left until a stripped countryside recovers (0: not stripped; section 6).
     pub raid_stripped: i32,
-    /// This game's held cities (docs/VASSALS.md, section 5): the city was conquered and is held
-    /// for a vassal of its previous owner's civilization (`previous_owner`), to which it passes
-    /// when the war concludes. In disorder while held. Never carried to a new city.
-    pub held: bool,
 }
 
 impl City {
@@ -546,7 +542,6 @@ impl City {
             raid_percent: 0,
             raid_turns: 0,
             raid_stripped: 0,
-            held: false,
         }
     }
 
@@ -610,10 +605,6 @@ fn unit_domain_of(d: &GameData, unit: UnitType) -> DomainType {
 fn ai_choose_production(g: &mut Game, c: CityId) {
     g.cities[c].ai_choose_production_dirty = false;
     if g.city_lead_orders(c) > 0 && g.city_is_governed(c) {
-        return;
-    }
-    // A held city makes nothing (docs/VASSALS.md, section 5): its owner is not asked.
-    if g.cities[c].held {
         return;
     }
     let owner = g.cities[c].owner;
