@@ -136,12 +136,5 @@
     "description": "TXT_KEY_KEYWORD_THREAT",
     "reminder": "TXT_KEY_KEYWORD_THREAT_REMINDER",
     "implies": ["KEYWORD_FORCE"]
-  },
-  // A captured city held for a vassal (docs/VASSALS.md, section 5): the capture's question, the
-  //     held city's lines (crates/ffh-play/src/view/held.rs).
-  {
-    "type": "KEYWORD_HELD",
-    "description": "TXT_KEY_KEYWORD_HELD",
-    "reminder": "TXT_KEY_KEYWORD_HELD_REMINDER"
   }
 ]

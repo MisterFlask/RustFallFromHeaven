@@ -25,7 +25,6 @@ import { withCalc, calcTip } from "./calc.js";
 import { remindersNode } from "./keywords.js";
 import { forceLabel, stackForce, viewForces, THREAT_RANGE } from "./stacks.js";
 import { raidTone } from "./raids.js";
-import { heldLine } from "./held_view.js";
 import { openEstablish, openRefit } from "./trade.js";
 import { caravanTipLines } from "./trade_view.js";
 import { squadBoard, squadName, roman, stripGroups, setSquadUnitTip } from "./squads.js";
@@ -999,8 +998,6 @@ function showTip() {
     if (city.siege) lines.push(h(`div.tip-siege${city.siege.state === "starvation" ? ".bad" : ".warn"}`, `Siege turn ${city.siege.turn}. ${city.siege.text}`));
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped (its text names the state).
     if (city.raid) lines.push(h(`div.tip-raid.${raidTone(city.raid)}`, city.raid.text));
-    // A held city (docs/VASSALS.md, 5.9): what it is held for and when it passes.
-    if (city.held) lines.push(h("div.tip-held", heldLine(city.held)));
     // A ritual under way (the view's `ritual`): its plot is seen by every player.
     if (city.ritual) lines.push(h("div.tip-ritual", `Ritual under way: ${city.ritual}. This plot is visible to every player.`));
     // The Sea layer (docs/NAVAL.md section 10): a port of yours names the range it gives.

@@ -82,11 +82,8 @@ export async function openDiplomacy() {
           `You: ${my.alignment !== null && my.alignment !== undefined ? dname("AlignmentType", my.alignment) : "no alignment"}, ${my.state_religion !== null && my.state_religion !== undefined ? `${dname("ReligionType", my.state_religion)} as state religion` : "no state religion"}; score ${scoreText(my.score)}${my.civs_alive ? ` (a fair share is ${fairShareText(my.civs_alive)})` : ""}. Point at an attitude to see its reasons.`,
         )
       : null;
-    // Held cities (docs/VASSALS.md, 5.9): a line per old owner.
-    const held = r.held?.length ? h("div.held-lines", r.held.map((t) => h("p.held-line", t))) : null;
     m.setBody(
       you,
-      held,
       rows.length
         ? h("table.scores.diplo", h("tr", h("th", "Leader"), h("th", "Relations"), h("th", "Attitude"), h("th", "Alignment"), h("th", "Score"), h("th", ""), h("th", "Deals")), rows)
         : h("p.dim", "You have not met anyone yet."),

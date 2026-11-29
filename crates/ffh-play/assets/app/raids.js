@@ -13,8 +13,7 @@ export const RAID_RING = "#ffb63b";
 /** The banner's suffix of `city` (a view city tile): its siege's label, then its raid's, each
  *  after ` · ` (` · Hunger 2/3 · Overrun`); "" for none. */
 export function plateTag(city) {
-  // A held city (docs/VASSALS.md, 5.9): `Held`.
-  return [city?.held?.label, city?.siege?.label, city?.raid?.label]
+  return [city?.siege?.label, city?.raid?.label]
     .filter(Boolean)
     .map((l) => ` · ${l}`)
     .join("");

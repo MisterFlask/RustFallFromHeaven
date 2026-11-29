@@ -16,7 +16,7 @@ use ffh_data::*;
 
 use crate::json::Json;
 use crate::names;
-use ffh_core::controller::{ConqueredCityChoice, ConqueredCityQuestion, HoldOffer, KeepLosses};
+use ffh_core::controller::{CaptureVassalOffer, ConqueredCityChoice, ConqueredCityQuestion, KeepLosses};
 
 /// What a blocking decision is about.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -226,7 +226,7 @@ pub const KEEP_CITY_TITLE: &str = "Captured city";
 /// The conqueror's question (docs/VASSALS.md, sections 5.1 and 5.9; BUTTONPOPUP_RAZECITY,
 /// `launchRazeCityPopup`), asked about city `c` as it stands, before the conquest's losses: keep
 /// (option 0), raze (when offered), return the city to its liberation player (when offered),
-/// hold it for a vassal (when shown: disabled with its reason when refused), and give it to each
+/// form a new vassal of it (when shown: disabled with its reason when refused), and give it to each
 /// vassal of `q.give_to`. Each option's effect is its `help`, shown under its label. The options
 /// are those offered, in that order ([`keep_city_choice`] maps an answer back).
 pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, advisor: ConqueredCityChoice) -> Decision {
@@ -248,19 +248,16 @@ pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, ad
     }
     let civ = g.player_get_civilization_type(city.owner);
     let adjective = civ.map(|civ| d.text.name(&d.civilizations[civ].adjective_key).to_string()).unwrap_or_default();
-    let short = civ.map(|civ| d.text.name(&d.civilizations[civ].short_description_key).to_string()).unwrap_or_default();
-    let mut keywords = Vec::new();
-    match q.hold {
-        HoldOffer::Hidden => {}
-        HoldOffer::Offered | HoldOffer::Refused(_) => {
-            let mut o = DecisionOption::new("hold", format!("Hold for a {adjective} vassal"));
-            o.help = format!("{} Makes nothing while held. Passes to a new {adjective} vassal when the war with the {short} ends.", intact_text(g, &q.keep_losses));
-            if let HoldOffer::Refused(r) = q.hold {
+    match q.form_vassal {
+        CaptureVassalOffer::Hidden => {}
+        CaptureVassalOffer::Offered | CaptureVassalOffer::Refused(_) => {
+            let mut o = DecisionOption::new("form", format!("Form a {adjective} vassal"));
+            o.help = format!("{} Passes now to a new {adjective} vassal of yours.", intact_text(g, &q.keep_losses));
+            if let CaptureVassalOffer::Refused(r) = q.form_vassal {
                 o.enabled = false;
                 o.reason = r.text(d);
             }
             options.push(o);
-            keywords.extend(d.ty::<KeywordType>("KEYWORD_HELD"));
         }
     }
     for &v in &q.give_to {
@@ -273,7 +270,7 @@ pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, ad
         ConqueredCityChoice::Keep => "keep".to_string(),
         ConqueredCityChoice::Raze => "raze".to_string(),
         ConqueredCityChoice::Gift => "gift".to_string(),
-        ConqueredCityChoice::Hold => "hold".to_string(),
+        ConqueredCityChoice::FormVassal => "form".to_string(),
         ConqueredCityChoice::GiveTo(v) => format!("give:{}", v.0),
     };
     Decision {
@@ -285,11 +282,11 @@ pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, ad
         advisor: options.iter().position(|o| o.key == key && o.enabled),
         options,
         context: city_context(g, c, Some(city.owner)),
-        keywords,
+        keywords: Vec::new(),
     }
 }
 
-/// What Hold and Give lose: `Nothing is lost.`, or the buildings no capture keeps
+/// What Form and Give lose: `Nothing is lost.`, or the buildings no capture keeps
 /// (`Lost in any capture: Palace.`).
 fn intact_text(g: &Game, l: &KeepLosses) -> String {
     if l.never_capture.is_empty() {
@@ -351,7 +348,7 @@ pub fn keep_city_choice(d: &Decision, option: usize) -> ConqueredCityChoice {
     match d.options.get(option).map(|o| o.key.as_str()) {
         Some("raze") => ConqueredCityChoice::Raze,
         Some("gift") => ConqueredCityChoice::Gift,
-        Some("hold") => ConqueredCityChoice::Hold,
+        Some("form") => ConqueredCityChoice::FormVassal,
         Some(k) if k.starts_with("give:") => match k[5..].parse::<u8>() {
             Ok(v) => ConqueredCityChoice::GiveTo(PlayerId(v)),
             Err(_) => ConqueredCityChoice::Keep,
@@ -406,13 +403,18 @@ pub fn take_control(g: &Game, p: PlayerId, new: PlayerId, advisor_takes: bool) -
 
 /// A deal offered to the human.
 pub fn offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData], we_give: &[TradeData], advisor_accepts: bool) -> Decision {
-    let items = |v: &[TradeData]| if v.is_empty() { "nothing".to_string() } else { v.iter().map(|t| trade_item_text(g, t)).collect::<Vec<_>>().join(", ") };
+    // A capitulation that passes the capitulator to a puppet says so (docs/VASSALS.md, 5.4).
+    let text = |t: &TradeData, giver: PlayerId, to: PlayerId| match t.item_type {
+        TradeableItem::TRADE_SURRENDER => crate::view::vassals::capitulation_text(g, giver, to, p).map(|x| x.trim_end_matches('.').to_string()).unwrap_or_else(|| trade_item_text(g, t)),
+        _ => trade_item_text(g, t),
+    };
+    let items = |v: &[TradeData], giver: PlayerId, to: PlayerId| if v.is_empty() { "nothing".to_string() } else { v.iter().map(|t| text(t, giver, to)).collect::<Vec<_>>().join(", ") };
     Decision {
         id: 0,
         player: p,
         kind: DecisionKind::Offer { from },
         title: format!("Offer from {}", crate::view::player_name(g, from)),
-        text: format!("They give: {}. You give: {}.", items(they_give), items(we_give)),
+        text: format!("They give: {}. You give: {}.", items(they_give, from, p), items(we_give, p, from)),
         options: vec![DecisionOption::new("accept", "Accept"), DecisionOption::new("refuse", "Refuse")],
         advisor: Some(if advisor_accepts { 0 } else { 1 }),
         context: DecisionContext { other_player: Some(from), ..Default::default() },
@@ -1082,8 +1084,7 @@ pub fn pending(g: &Game, p: PlayerId, events: &[TriggeredId]) -> Pending {
         elections: pending_elections(g, p),
         research_needed: research_needed(g, p),
         // An outpost builds nothing (docs/NAVAL.md, 9.2): never idle.
-        // A held city makes nothing (docs/VASSALS.md, section 5): never idle.
-        idle_cities: pl.cities.iter().copied().filter(|&c| !g.city_is_production(c) && !g.cities[c].production_automated && !g.cities[c].outpost && !g.cities[c].held).collect(),
+        idle_cities: pl.cities.iter().copied().filter(|&c| !g.city_is_production(c) && !g.cities[c].production_automated && !g.cities[c].outpost).collect(),
         promotions_ready: pl.units.iter().copied().filter(|&u| g.units[u].promotion_ready).collect(),
         ready_groups: ready_groups(g, p),
         ai_groups_idle: ai_groups_waiting(g, p),

@@ -20,7 +20,6 @@ pub mod armies;
 pub mod battles;
 pub mod cards;
 pub mod governors;
-pub mod held;
 pub mod city;
 pub mod crusade;
 pub mod data;
@@ -379,11 +378,6 @@ pub fn cities(v: &Viewer) -> Json {
         };
         // This game's outposts (docs/NAVAL.md, 9.2 and 10): the banner's mark, the list's row.
         crate::view::outposts::city_fields(v, c, &mut j);
-        // A held city (docs/VASSALS.md, 5.9): the banner's label `Held`, the hover's and the
-        // panel's lines, the list's mark.
-        if visible || own {
-            j.set("held", crate::view::held::city(v, c));
-        }
         // A ritual under way (its first build a project): its name, the map's and the minimap's
         // mark, and its type (which look the 3D map's beam and storm take: r3d/ritual.js). Its
         // plot is visible to every team while it lasts (ffh-core `ffh::rituals`).
@@ -395,7 +389,7 @@ pub fn cities(v: &Viewer) -> Json {
         }
         if own {
             j.set("production", production(g, c));
-            j.set("idle", !g.city_is_production(c) && !city.production_automated && !city.outpost && !city.held);
+            j.set("idle", !g.city_is_production(c) && !city.production_automated && !city.outpost);
             j.set("automated_production", city.production_automated);
             j.set("food_turns", g.city_food_turns_left(c));
             j.set("disorder", g.city_is_disorder(c));

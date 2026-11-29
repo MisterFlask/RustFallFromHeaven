@@ -368,7 +368,7 @@ impl Game {
     }
 
     /// Player `p` formed vassal `new` of `cities` of its own cities (docs/VASSALS.md, section 4;
-    /// `kind` `formed`) or of the cities it held (section 5; `kind` `formed_held`): counted as
+    /// `kind` `formed`) or of a city it captured (section 5; `kind` `formed_capture`): counted as
     /// `vassal` `kind` for `p` (value: the cities) and `vassal` `formed_at` for
     /// `new` (value: the turn); the vassalage itself is also counted, as `became`, by
     /// `tel_vassal`.
@@ -385,22 +385,17 @@ impl Game {
         });
     }
 
-    /// A held city (docs/VASSALS.md, section 5): `held` (at its capture), `given` (to an existing
-    /// vassal at its capture), `passed_new` (to a new vassal at the war's end), `vassals_formed`,
-    /// `passed_back` (to its capitulated old owner), `released_no_leader`, `released_vassal`
-    /// (its holder became a vassal); counted as `held` `kind` for the holder (value: `n`), with
-    /// the turns a city was held (`turns`) counted as `held` `turns`.
-    pub(crate) fn tel_held(&self, p: PlayerId, kind: &'static str, n: i64, turns: i32) {
+    /// Vassals and captured cities (docs/VASSALS.md, section 5): `given` (a city given to a vassal
+    /// at its capture), `absorbed` (on the master: a capitulated civilization passed whole to its
+    /// puppet; value: the cities), `absorbed_into` (on the puppet); counted as `vassal` `key`.
+    pub(crate) fn tel_vassal_count(&self, p: PlayerId, key: &'static str, n: i64) {
         if !self.telemetry.on() {
             return;
         }
         let turn = self.game_turn();
         self.telemetry.with(|t| {
-            t.count(p, "held", kind, n);
-            if turns > 0 {
-                t.count(p, "held", "turns", turns as i64);
-            }
-            t.event(|| ev(turn, "held", p).s("how", kind).i("n", n).i("turns", turns as i64).end());
+            t.count(p, "vassal", key, n);
+            t.event(|| ev(turn, "vassal_count", p).s("key", key).i("n", n).end());
         });
     }
 
