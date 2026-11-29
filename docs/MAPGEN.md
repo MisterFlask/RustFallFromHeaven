@@ -340,7 +340,7 @@ not FFH2's.
 ### Measures
 
 `ffh map-probe`, 40 seeds each (1-40), Standard size, 7 civilizations, default settings; measured
-on the generated map before the first turn (2026-11-29).
+on the generated map before the first turn (2026-11-29, with the start dens placed).
 
 | | Fractal | Erebus | Marches |
 |---|---|---|---|
@@ -362,8 +362,8 @@ on the generated map before the first turn (2026-11-29).
 | Seas touching two civilizations' home coasts; touching none | 8%; 64% | 15%; 38% | 13%; 40% |
 | Starts on a river / on the coast / on hills | 61 / 52 / 30% | 64 / 24 / 42% | 100 / 51 / 20% |
 | City-site value of the start (median; the Kuriotates left out) | 9304 | 8541 | 10921 |
-| Worst start / the map's median start, median map | 0.53 | 0.49 | 0.73 |
-| Maps where that is under 0.65 | 29 | 34 | 14 |
+| Worst start / the map's median start, median map | 0.52 | 0.49 | 0.72 |
+| Maps where that is under 0.65 | 29 | 34 | 15 |
 | Maps passing four floors together | 3 | 1 | 29 |
 
 Words: *own land* is the passable land nearer to this start over land than to any other; a *home
@@ -375,7 +375,7 @@ What the numbers say:
 
 - Room is the layout's floor F7 (at most 2 between the planned capitals). The start then moves up
   to 2 steps to a better site, which is why 28% of maps end above 2 (90th percentile 2.4).
-- The worst start's aim was 0.80 of the map's median; it is 0.73 at Standard (0.81-0.88 on Duel to
+- The worst start's aim was 0.80 of the map's median; it is 0.72 at Standard (0.81-0.88 on Duel to
   Small, 0.67-0.73 on Large and Huge). The starts the equalizer cannot lift are ringed by coast and
   ocean: it adds only food a civilization can see, and a start keeps its coast.
 - Shared seas are no better than Erebus's. Only the planned Basins are seas by plan; the open
