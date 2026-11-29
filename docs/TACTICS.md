@@ -204,7 +204,7 @@ corrected by section 8's matrices:
   from the pending tactic (`army_set_tactic`, `city_set_garrison_tactic`), so the rules apply it
   at the next turn start. Cost: one pass over each army's and garrison's units a turn.
 
-*Measured* (2026-11-10; the 8 games of docs/SUPPLY.md, "Measures": seeds 1-8, 6 civs, standard
+*Measured* (2026-11-10; the 8 games of docs/SUPPLY.md, "Measures", as of `b7dade1d`: seeds 1-8, 6 civs, standard
 map, 250 turns; telemetry `tactic_army`, `tactic_garrison`, `tactic_battle`). Army-turns (one per
 army per turn of its owner, the tactic in force): Line 29,351 (94.4%), Charge 1,078 (3.5%), Volley
 642 (2.1%). Garrison-turns (cities with a garrison): Line 49,733 (99.6%), Volley 223 (0.4%).

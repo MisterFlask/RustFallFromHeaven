@@ -873,38 +873,6 @@ pub fn path(v: &Viewer, finder: &mut PathFinder, units: &[UnitId], x: i32, y: i3
         lines.extend(more.into_iter().map(Json::from));
         sea.set("lines", Json::Arr(lines));
     }
-    // Supply lines (docs/SUPPLY.md, section 5): with the units of one army of the human's
-    // selected, whether the army would be supplied on the plot (a revealed one): `ok`, the line's
-    // `cost` and the `budget`, `recon` when the units are recon units only, `no_city` when the
-    // human has no city (no supply rule); null otherwise. It
-    // answers from what the human knows (the known search, the human's team as viewer; "Second
-    // pass", A): an enemy unit the human does not see does not cut it, so it can be wrong.
-    let army = g.units[units[0]].army.filter(|&a| g.armies.contains(a) && g.armies[a].owner == v.h && units.iter().all(|&u| g.units[u].army == Some(a)));
-    let supply = match army {
-        // No city founded (docs/SUPPLY.md, section 2): no supply rule at all, wherever they go.
-        Some(_) if !g.player_has_supply_home(v.h) => {
-            crate::jobj! { "ok" => true, "home" => false, "recon" => false, "no_city" => true, "cost" => Json::Null, "budget" => g.d.defines.supply_line_budget, "sea_port" => Json::Null, "sea_why" => Json::Null }
-        }
-        // Recon units only (docs/SUPPLY.md, section 2): the units that move are an army that
-        // needs no line, wherever they go (`recon`).
-        Some(_) if units.iter().all(|&u| g.unit_is_recon(u)) => {
-            crate::jobj! { "ok" => true, "home" => false, "recon" => true, "cost" => Json::Null, "budget" => g.d.defines.supply_line_budget, "sea_port" => Json::Null, "sea_why" => Json::Null }
-        }
-        Some(_) if v.plot_revealed(to) => {
-            // Within the human's borders an army needs no line (docs/SUPPLY.md, section 2).
-            let home = g.plot_supply_home(v.h, to);
-            let line = if home { None } else { g.plot_supply_line_known(v.h, to, v.team) };
-            // At sea (docs/NAVAL.md, 3.3): the port it would be in range of.
-            let port = line.as_ref().and_then(|l| match l.source {
-                ffh_core::army::SupplySource::Sea(c) => Some(crate::view::sea::port_name(v, c)),
-                _ => None,
-            });
-            // No line: why a supply ship of the human's there is no source (docs/NAVAL.md, 4.6).
-            let why = if line.is_none() && !home { crate::view::seas::transport_refusal(v, to) } else { None };
-            crate::jobj! { "ok" => home || line.is_some(), "home" => home, "cost" => line.as_ref().map(|l| l.cost), "budget" => g.d.defines.supply_line_budget, "sea_port" => port, "sea_why" => why }
-        }
-        _ => Json::Null,
-    };
     Ok(crate::jobj! {
         "ok" => ok,
         "turns" => if ok { finder.path_turns().map(Json::from).unwrap_or(Json::Null) } else { Json::Null },
@@ -912,9 +880,8 @@ pub fn path(v: &Viewer, finder: &mut PathFinder, units: &[UnitId], x: i32, y: i3
         "declare_war_team" => war,
         "attack" => attack,
         "approximate" => mirrored.is_none(),
-        // An army held in an invested city (docs/SUPPLY.md, 3.2): moves only to attack.
+        // An army held in an invested city (docs/SIEGES.md): moves only to attack.
         "held" => if attack { None } else { g.units[units[0]].army.filter(|&a| g.armies.contains(a)).and_then(|a| crate::view::armies::siege_hold_text(g, a)) },
-        "supply" => supply,
         "ends_sieges" => Json::Arr(if ok { crate::view::sieges::ended_by_move(g, v.h, units, to).iter().map(|s| s.to_json()).collect() } else { Vec::new() }),
         "sea" => sea,
     })

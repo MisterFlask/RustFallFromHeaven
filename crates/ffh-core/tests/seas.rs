@@ -1,11 +1,10 @@
 //! The sea, phase 2 (docs/NAVAL.md, sections 4 and 5): seas cut when the map is made (their
 //! invariants on generated maps), Patrol, strength and each control state, hidden nationality,
 //! the blockade of plots and trade and its refresh, harbours, interception, a port under siege,
-//! supply ships, lanes, shore fire and a save; on situations built by hand.
+//! lanes, shore fire and a save; on situations built by hand.
 
 use std::collections::BTreeSet;
 
-use ffh_core::army::{SupplyShipRefusal, SupplySource};
 use ffh_core::engagement::PreviewInput;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -546,7 +545,7 @@ fn a_port_under_siege_heals_and_repairs_by_its_harbour() {
     assert_eq!(w.g.cities[c].sentinel_damage[0], 60);
 }
 
-// ---- Supply ships (4.6) and lanes (section 5) ----
+// ---- Lanes (section 5) ----
 
 /// Team 0 with Optics and Astronomy (range 16).
 fn far_world() -> World {
@@ -587,44 +586,6 @@ fn a_lane_is_cut_in_the_first_closed_sea() {
     let lane = w.g.sea_lane(t0, w.at(20, 1)).expect("a lane");
     assert_eq!(lane.cut_in, Some((w.west, t1)));
     assert!(lane.is_cut());
-}
-
-#[test]
-fn a_supply_ship_needs_open_water_and_an_open_lane() {
-    let mut w = far_world();
-    let (t0, t1) = (w.t0(), w.t1());
-    w.war();
-    let galley = w.unit(w.p0, "UNIT_GALLEON", 20, 1);
-    let shore = w.at(20, 2);
-    let source = |w: &World| w.g.plot_supply_line(w.p0, shore).map(|l| l.source);
-    // Open.
-    assert_eq!(w.g.supply_ship_refused(t0, w.at(20, 1)), None);
-    assert_eq!(source(&w), Some(SupplySource::Ship(galley)));
-    // Contested: still a source.
-    w.patrol(w.p0, "UNIT_TRIREME", 25, 0);
-    w.patrol(w.p1, "UNIT_FRIGATE", 26, 0);
-    assert!(matches!(w.g.sea_state(w.east, t0).control, SeaControl::Contested(_)));
-    assert_eq!(source(&w), Some(SupplySource::Ship(galley)));
-    // Closed: no source.
-    w.patrol(w.p1, "UNIT_FRIGATE", 27, 0);
-    assert!(w.g.sea_is_closed_to(w.east, t0));
-    assert_eq!(w.g.supply_ship_refused(t0, w.at(20, 1)), Some(SupplyShipRefusal::SeaClosed(w.east, t1)));
-    assert_eq!(source(&w), None);
-    // Known: only what the viewer sees counts.
-    assert_eq!(w.g.plot_supply_line_known(w.p0, shore, t0).map(|l| l.source), None);
-}
-
-#[test]
-fn a_supply_ship_with_a_cut_lane_is_no_source() {
-    let mut w = far_world();
-    let t1 = w.t1();
-    w.war();
-    let galley = w.unit(w.p0, "UNIT_GALLEON", 20, 1);
-    let shore = w.at(20, 2);
-    assert_eq!(w.g.plot_supply_line(w.p0, shore).map(|l| l.source), Some(SupplySource::Ship(galley)));
-    w.patrol(w.p1, "UNIT_FRIGATE", 10, 0);
-    assert_eq!(w.g.supply_ship_refused(w.t0(), w.at(20, 1)), Some(SupplyShipRefusal::LaneCut(w.west, t1)));
-    assert_eq!(w.g.plot_supply_line(w.p0, shore).map(|l| l.source), None);
 }
 
 // ---- Shore fire (4.7) ----

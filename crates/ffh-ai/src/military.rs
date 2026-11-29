@@ -725,9 +725,8 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
     if !alive(g, grp) {
         return;
     }
-    // Its supply line cut (docs/SUPPLY.md): back toward home, unless hungry with the city it
-    // attacks within two plots (supply.rs).
-    if crate::supply::fall_back(g, v, grp, u) {
+    // Stranded overseas with nothing to fight there: home (stranded.rs).
+    if crate::stranded::go_home(g, v, grp, u) {
         return;
     }
 
@@ -779,10 +778,10 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
 
     // A city of ours in peril within a few turns: defend it (unless the stack is on its way to
     // a siege: campaign.rs).
-    let urgent_siege = v.peril.iter().any(|&(q, _)| g.map.plots[q].plot_city.is_some_and(|c| g.city_supply_cut_by_siege(c)));
+    let urgent_siege = v.peril.iter().any(|&(q, _)| g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c)));
     if !v.peril.is_empty() && (!crate::campaign::on_the_move(v, grp) || urgent_siege) {
         let reach = v.flood.run(g, u, 5, false);
-        if let Some(r) = v.peril.iter().filter(|&&(q, _)| !urgent_siege || g.map.plots[q].plot_city.is_some_and(|c| g.city_supply_cut_by_siege(c))).filter_map(|&(q, _)| reach.iter().find(|r| r.plot == q).copied()).min_by_key(|r| (r.turns, r.plot)) {
+        if let Some(r) = v.peril.iter().filter(|&&(q, _)| !urgent_siege || g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c))).filter_map(|&(q, _)| reach.iter().find(|r| r.plot == q).copied()).min_by_key(|r| (r.turns, r.plot)) {
             crate::trace!(g, p, "stack {:?} defends city at {:?}", grp, g.map.xy(r.plot));
             if r.plot == here {
                 hold(g, grp);
@@ -864,16 +863,15 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
                 best = Some((r.plot, score));
             }
         }
-        // (Not beyond our supply line: supply.rs.)
-        if let Some((q, _)) = best.filter(|&(q, _)| crate::supply::may_move(g, grp, q, None)) {
+        if let Some((q, _)) = best {
             move_to(g, grp, q, 0);
             finish(g, grp);
             return;
         }
     }
     // At war (or preparing one), a stack with nothing else to do joins the main army (a unit
-    // trained in a home city the campaign leaves out: armies.rs), not beyond our supply line.
-    if let Some(q) = crate::armies::join_main_army(g, p, grp).filter(|&q| crate::supply::may_move(g, grp, q, None)) {
+    // trained in a home city the campaign leaves out: armies.rs).
+    if let Some(q) = crate::armies::join_main_army(g, p, grp) {
         crate::trace!(g, p, "stack {:?} ({} units) at {:?} joins the main army at {:?}", grp, g.groups[grp].units.len(), g.map.xy(here), g.map.xy(q));
         move_to(g, grp, q, 0);
         finish(g, grp);
@@ -930,9 +928,9 @@ fn heal(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> Healed {
     }
     let here = g.unit_plot(u);
     let max_hp = g.d.defines.max_hit_points.max(1);
-    // Neither army nor city Hunger permits healing. Do not split wounded troops off to wait
+    // A besieged city's Hunger permits no healing. Do not split wounded troops off to wait
     // for a heal that cannot happen; keep them available for a sortie or relief operation.
-    if g.unit_is_unsupplied(u) { return Healed::Continue(grp, u); }
+    if g.unit_is_siege_hungry(u) { return Healed::Continue(grp, u); }
     let pct = |g: &Game, o: UnitId| g.units[o].damage * 100 / max_hp;
     let units = g.groups[grp].units.clone();
     let safe = |g: &Game, v: &View| v.danger_at(here) * 2 < g.groups[grp].units.iter().map(|&o| defense_power(g, o)).sum::<i32>().max(1) * 3;
@@ -974,10 +972,7 @@ fn heal(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> Healed {
         }
         return Healed::Done;
     }
-    // In the field. An army whose line is cut does not heal (docs/SUPPLY.md): no stop for it.
-    if crate::supply::cut(g, grp) {
-        return Healed::Continue(grp, u);
-    }
+    // In the field.
     let n = units.len();
     let badly = units.iter().any(|&o| pct(g, o) > ALONE_PCT);
     let most = units.iter().filter(|&&o| pct(g, o) >= HURT_PCT).count() * 2 > n;
@@ -1268,8 +1263,7 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
             }
         }
         // Where it goes: the target (an empty one), or next to it on the best defensive ground
-        // we reach first; not beyond our supply line unless the city it marches on is near
-        // (supply.rs).
+        // we reach first.
         let (tx, ty) = g.map.xy(t.plot);
         let (x, y) = g.map.xy(here);
         let adjacent = g.plot_distance(x, y, tx, ty) <= 1 && t.units > 0;
@@ -1287,10 +1281,6 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
                 .copied()
         };
         let dest = if adjacent { None } else if t.units == 0 { Some(t.plot) } else { staging.map(|r| r.plot).filter(|&q| q != here) };
-        let city = t.city.then_some(t.plot);
-        if dest.is_some_and(|q| !crate::supply::may_move(g, grp, q, city)) {
-            continue;
-        }
         v.target_claims.push((t.plot, grp));
         crate::trace!(g, v.p, "stack {:?} ({} units) hunts {:?} (value {}, units {}, lair {}, city {})", grp, g.groups[grp].units.len(), g.map.xy(t.plot), t.value, t.units, t.lair, t.city);
         if adjacent {

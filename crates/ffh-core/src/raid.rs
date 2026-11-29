@@ -15,7 +15,7 @@
 //! it ([`Game::city_raiders`]).
 //!
 //! **The order** (section 3): refused by [`Game::army_raid_refusal`]; taken, the army's moves end
-//! and its units sleep, and its supply counter is 0 (it lives off the land). It holds while
+//! and its units sleep. It holds while
 //! [`Game::army_raid_end_reason`] finds nothing: it ends with a move order or an attack
 //! (`group_order_ends_station`, `group_attack_ends_raid`), when the army leaves the countryside,
 //! the war ends, the city changes hands or is gone, or the countryside is stripped; and when the
@@ -372,10 +372,9 @@ impl Game {
     }
 
     /// Army `a` takes the Raid order on city `c` (checked by `army_set_station`): its moves end,
-    /// its units sleep, its supply counter is 0; the messages to both sides.
+    /// its units sleep; the messages to both sides.
     pub(crate) fn army_take_raid(&mut self, a: ArmyId, c: CityId) {
         self.armies[a].station = Station::Raid(c);
-        self.armies[a].unsupplied_turns = 0;
         for u in self.army_units(a) {
             if self.units.contains(u) {
                 self.unit_finish_moves(u);

@@ -21,9 +21,9 @@
 // frame, the cards, picking, selection, zoom, pan, layers, a lost context's fallback). Phase 7: the automate buttons (`stage automate`: a
 // worker automated with a click, a scout exploring), waypoints (`stage waypoints`: a city's waypoint set to an army
 // on the city screen, its line, the army's card on the Armies screen, cleared there; a unit on its
-// way in the unit panel), supply lines (`stage supply` on the HD-2D map: a line drawn, a Hunger marker, the readout under
-// the pointer, the words on the Armies screen; the army's portraits in the selection's card, one opening
-// the unit's card in a dialog), the secretary general's election
+// way in the unit panel), an army held in an invested city (`stage siege-hunger` on the HD-2D map:
+// the unit panel's line, the path's refusal; the army's portraits in the selection's card, one
+// opening the unit's card in a dialog), the secretary general's election
 // popup (`stage election`);
 // crusades (`stage crusade`: the call popup, lending with the war confirmation, the Crusades
 // screen, a loan proposed); the decks (`stage cards`: the Armageddon deck's slots in the counter's
@@ -304,7 +304,7 @@ async function plotPos(x, y) {
  *  Something over that point takes the pointer from the map (no hover, no tooltip): a toast (the
  *  HD-2D map's slow-GPU note comes up whenever its frame timing says so, for 20 s, over the
  *  middle of the map), or a turn-start popup that came after `answerPopups` returned (on a busy
- *  machine). Either made the supply step time out in about half the runs. So, while `expr` does
+ *  machine). Either made a hover step time out in about half the runs. So, while `expr` does
  *  not hold and the point is covered, the toasts are dismissed or the popups answered, and the
  *  mouse is pointed again.
  *  `plot` ({x, y}): the map plot `e` is the position of. The camera can move under a resting
@@ -1977,108 +1977,50 @@ async function proposeLoan(st, name) {
   await closeDialog("Foreign affairs");
 }
 
-/** Crusades in the HD-2D map (the default; docs/CRUSADE.md, "Human play"), on a fresh `stage
- *  crusade`: the rail's Crusades advisor marked while the call waits, the call popup over the
- *  map, the units lent from the call's lend dialog (after the war confirmation), the Crusades
- *  advisor with its Show button bringing the camera to the Host, troops lent to the ally from
- *  the trade screen; then back to the flat map. */
-/** Supply lines (docs/SUPPLY.md), `stage supply` on the HD-2D map (the default renderer): the
- *  supplied army's line drawn to its city, the hungry army's marker; with the army selected, the
- *  plot under the pointer says whether it would be supplied there; the Armies screen states each
- *  army's supply in words; the selected army's portraits in the card, a click on one opening its
- *  unit's card in a dialog that Escape closes. */
-async function supplyHd2d(url, bin, saves) {
+/** An army held in an invested city (docs/SIEGES.md), `stage siege-hunger` on the HD-2D map (the
+ *  default renderer): the unit panel says it is held, and a move out of the city that is no attack
+ *  is refused with the same words in the path's tooltip. */
+async function siegeHeldHd2d(url, bin, saves) {
   const cfg = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5 }));
   await b.goto(`${url}/?renderer=hd2d&r3d=${cfg}&force3d=1`);
   await until2("window.ffh && window.ffh.ready", "the client to boot (hd2d)");
   await waitHuman("the game in the HD-2D map");
   await answerPopups(false);
-  const st = await stage(bin, "supply", path.join(saves, "staged-supply"));
-  await loadSave("staged-supply/supply", st.turn);
+  const st = await stage(bin, "siege-hunger", path.join(saves, "staged-siege-held"));
+  await loadSave("staged-siege-held/siege-hunger", st.turn);
   // The staged turn's research popup comes seconds after the view on the software-rendered HD-2D
   // map, long after `answerPopups` has seen two calm rounds: it is waited for here, so it is
   // answered now and does not open over the steps below.
   await until2(`!window.ffh.S.view?.pending?.research_needed || !!document.querySelector("#modals .modal")`, "the staged turn's research popup", 60000);
   await answerPopups(false);
   await until2(`window.ffh.mapView.renderer() === "hd2d" && !!window.ffh.mapView.r3d.cam`, "the HD-2D map", 180000);
-  const army = (id) => `window.ffh.S.view.armies.find((a) => a.id === ${id})`;
-  await until2(`${army(st.supplied)}?.supply?.state === "supplied" && ${army(st.supplied)}.supply.line.path.length >= 3 && ${army(st.hungry)}?.supply?.state === "hunger"`, "both armies' supply in the view");
-  // The supplied army's line on the map.
-  await plotPos(st.x, st.y);
-  await b.eval("window.ffh.mapView.r3d.render(1)");
-  await until2(`(window.ffh.mapView.r3d.supplyDrawn?.lines ?? 0) >= 1`, "the supply line drawn on the HD-2D map");
-  await shot("hd2d-supply-line");
-  // With the army selected, the plot under the pointer: supplied there or not.
-  const units = await S(`${army(st.supplied).replace("window.ffh.S", "S")}.units`);
-  await b.eval(`window.ffh.units.select(${JSON.stringify(units)})`);
-  await until2(`window.ffh.S.sel && window.ffh.S.sel.units.length === ${units.length}`, "the army selected");
-  await until2(`/Supplied: \\d+ of \\d+, from /.test(document.querySelector("#unit-panel .army-supply")?.textContent ?? "")`, "the army's supply in the unit panel");
+  const held = "moves only to attack until the siege lifts.";
+  await until2(`(window.ffh.S.view.armies.find((a) => a.id === ${st.army})?.held ?? "").endsWith(${JSON.stringify(held)})`, "the held army in the view");
+  await b.eval(`window.ffh.units.select(${JSON.stringify(st.defenders)})`);
+  await until2(`window.ffh.S.sel && window.ffh.S.sel.units.length === ${st.defenders.length}`, "the held army selected");
   // The selection's card: a portrait per selected unit; a click on one opens its card in a dialog,
-  // Escape closes it and the selection stays.
-  // (One unit: its big portrait.)
+  // Escape closes it and the selection stays. (One unit: its big portrait.)
+  const units = st.defenders;
   const face = units.length > 1 ? `#unit-panel .iso-gallery .unit-chip.portrait[data-unit="${units[0]}"]` : "#unit-panel .iso-portrait.opens";
   await until2(units.length > 1 ? `document.querySelectorAll("#unit-panel .iso-gallery .unit-chip.portrait").length === ${units.length}` : `!!document.querySelector(${q(face)})`, "a portrait per selected unit in the card");
   await click(face);
   await until2(`!!document.querySelector('#modals .modal[data-tag="unit-card"] .unit-card .uc-stats')`, "the unit's card in its dialog");
   await b.key("Escape");
   await until2(`!document.querySelector('#modals .modal[data-tag="unit-card"]') && window.ffh.S.sel?.units.length === ${units.length}`, "the dialog closed by Escape, the selection kept");
-  // A plot next to the army, outside your borders, where it would have a line (in your territory
-  // the readout says none is needed): the path query says which.
-  const near = await b.eval(`(async () => {
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      const x = ${st.x} + dx, y = ${st.y} + dy;
-      const r = await window.ffh.api.query("path", { units: ${JSON.stringify(units)}, x, y });
-      if (r.ok && r.supply?.ok && !r.supply.home && !r.supply.sea_port) return { x, y };
-    }
-    return null;
-  })()`);
-  if (!near) throw new Error("no plot next to the supplied army with a supply line");
-  const e = await plotPos(near.x, near.y);
-  await hoverUntil(e, `/^Supplied \\(cost \\d+ of \\d+\\)$/.test(document.querySelector("#mapwrap .tooltip .tip-supply")?.textContent ?? "")`, "the supply readout in the path's tooltip", near);
-  const readout = await b.eval(`document.querySelector("#mapwrap .tooltip .tip-supply").textContent`);
-  // Within the borders (the home army's plot, in the capital's territory): no line is needed, and
-  // the tooltip says nothing of supply (the normal case): the move's line, no supply line.
-  const eh = await plotPos(st.ox, st.oy);
-  await hoverUntil(eh, `(() => { const t = document.querySelector("#mapwrap .tooltip"); return !!t && !t.hidden && !!t.querySelector(".tip-path:not(.pending)") && !t.querySelector(".tip-supply"); })()`, "the move's tooltip in your territory, without a supply line", { x: st.ox, y: st.oy });
-  await shot("hd2d-supply-home-readout");
-  await b.eval(`window.ffh.units.clearSelection()`);
-  // The hungry army's marker.
-  await plotPos(st.hx, st.hy);
-  await b.eval("window.ffh.mapView.r3d.render(1)");
-  await until2(`(window.ffh.mapView.r3d.supplyDrawn?.marks ?? 0) >= 1`, "the Hunger marker on the HD-2D map");
-  await shot("hd2d-supply-hunger");
-  // The Armies screen: each army's supply in words.
-  await b.key("F5");
-  await until(async () => (await modalTitles()).includes("Armies"), "the Armies screen");
-  const words = (id) => `document.querySelector('#modals .army-card[data-army="${id}"] .army-supply')?.textContent ?? ""`;
-  await until2(`/^Supplied: \\d+ of \\d+, from .+\\.$/.test(${words(st.supplied)}) && /^Hunger: turn 1 of \\d+\\. No healing\\.$/.test(${words(st.hungry)}) && (${words(st.home)}) === "Supplied: in your territory, no supply line needed."`, "the armies' supply in words on the Armies screen");
-  await b.eval(`document.querySelector('#modals .army-card[data-army="${st.home}"]')?.scrollIntoView({ block: "center" })`);
-  await shot("hd2d-supply-armies");
-  await closeDialog("Armies");
-  steps.push(`supply lines (stage supply, HD-2D): the line drawn, the Hunger marker, "${readout}" under the pointer, the Armies screen's words; the selection's card: ${units.length} portraits, a click opens the unit's card, Escape closes it`);
-}
-
-/** An army held in an invested city (docs/SUPPLY.md 3.2), `stage siege-hunger` on the HD-2D map:
- *  the unit panel says it is held, and a move out of the city that is no attack is refused with the
- *  same words in the path's tooltip. (The client is already on the HD-2D map: `supplyHd2d`.) */
-async function siegeHeldHd2d(bin, saves) {
-  const st = await stage(bin, "siege-hunger", path.join(saves, "staged-siege-held"));
-  await loadSave("staged-siege-held/siege-hunger", st.turn);
-  await answerPopups(false);
-  await until2(`window.ffh.mapView.renderer() === "hd2d" && !!window.ffh.mapView.r3d.cam`, "the HD-2D map", 180000);
-  const held = "moves only to attack until the siege lifts.";
-  await until2(`(window.ffh.S.view.armies.find((a) => a.id === ${st.army})?.held ?? "").endsWith(${JSON.stringify(held)})`, "the held army in the view");
-  await b.eval(`window.ffh.units.select(${JSON.stringify(st.defenders)})`);
-  await until2(`window.ffh.S.sel && window.ffh.S.sel.units.length === ${st.defenders.length}`, "the held army selected");
   await until2(`(document.querySelector("#unit-panel .army-held")?.textContent ?? "").endsWith(${JSON.stringify(held)})`, "the held line in the unit panel");
   const [wx, wy] = st.withdraw;
   const e = await plotPos(wx, wy);
   await hoverUntil(e, `(document.querySelector("#mapwrap .tooltip .tip-held")?.textContent ?? "").endsWith(${JSON.stringify(held)})`, "the held reason in the path's tooltip", { x: wx, y: wy });
   await shot("hd2d-siege-held");
   await b.eval(`window.ffh.units.clearSelection()`);
-  steps.push(`an army held in an invested city (stage siege-hunger, HD-2D): the unit panel's line and the path's refusal`);
+  steps.push(`an army held in an invested city (stage siege-hunger, HD-2D): the unit panel's line and the path's refusal; the selection's card: ${st.defenders.length} portraits, a click opens the unit's card`);
 }
 
+/** Crusades in the HD-2D map (the default; docs/CRUSADE.md, "Human play"), on a fresh `stage
+ *  crusade`: the rail's Crusades advisor marked while the call waits, the call popup over the
+ *  map, the units lent from the call's lend dialog (after the war confirmation), the Crusades
+ *  advisor with its Show button bringing the camera to the Host, troops lent to the ally from
+ *  the trade screen; then back to the flat map. */
 async function crusadeHd2d(url, bin, saves) {
   const cfg = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5 }));
   await b.goto(`${url}/?renderer=hd2d&r3d=${cfg}&force3d=1`);
@@ -2435,8 +2377,7 @@ async function main() {
     await rendererHd2d(server.url);
     await stagedLairs(bin, saves);
     await crusadeHd2d(server.url, bin, saves);
-    await supplyHd2d(server.url, bin, saves);
-    await siegeHeldHd2d(bin, saves);
+    await siegeHeldHd2d(server.url, bin, saves);
     await erebusMap(bin);
     await erebusMap(bin, "ErebusTerra");
     await erebusMap(bin, "Marches");

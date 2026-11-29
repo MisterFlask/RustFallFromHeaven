@@ -32,6 +32,28 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Supply lines removed with the rule (2026-11-29; the owner's decision, a rules change)
+
+Supply lines (docs/SUPPLY.md; the rule and its measures are in that file as of `b7dade1d`) were
+removed from the rules on 2026-11-29: the owner found them complicated, and their lines drawn
+across the map rarely relevant. Not measured: a rules change is not gated on the AI (CLAUDE.md).
+`crates/ffh-ai/src/supply.rs` became `stranded.rs`.
+
+1. **What the AI lost**: the move gate (`supply::may_move`: no move whose end-of-turn plot had no
+   line, unless the target was within two turns); falling back when hungry (unless next to the
+   city it attacked) and always when starving (`supply::fall_back`); the re-planning of cut armies
+   at every turn start; the last resort (an army starved for `STRANDED_TURNS`, 10, turns with no
+   way home was scrapped unit by unit); lone casters kept to plots with a line or in our land; the
+   main army chosen only among armies in supply; the telemetry `supply_state`.
+2. **How often it had fired** (8 games, seeds 1-8, 250 turns, at the committed budget of 24,
+   2026-11-10): 31 fall-backs, 8 hungry armies going on, 7 moves refused; overseas pickups and the
+   last resort 0. Hungry and starving army-turns were 0.15% of all army-turns. (Before the
+   2026-11-23 rule that an army in its own borders needs no line; not measured since.)
+3. **Kept (default)**: the rescue of armies stranded overseas (`stranded::go_home`, docs/AI.md
+   "Armies stranded overseas"), now for an army on a landmass without a city or settler of ours
+   with nothing to fight there, where before it needed a cut line; and the investing force's hold
+   (`stranded::may_leave_investment`), a siege rule's AI.
+
 ## A raid declared only from the border (2026-11-29; built on a branch, dropped before the merge)
 
 1. **Why it made sense.** Under the raider's rule (docs/AI.md, "Raid wars") the AI declared 244
@@ -531,7 +553,8 @@ for was declared and landing at peace; a fleet switching targets at sea (now the
 
 ### The AI cuts an invader's line (`SUPPLY_CUT`, removed; the last commit with the code: `f5558d91`)
 
-1. An expert facing an invading army puts a unit on its road (docs/SUPPLY.md, "Second pass", C):
+1. An expert facing an invading army puts a unit on its road (docs/SUPPLY.md as of `b7dade1d`,
+   "Second pass", C; supply lines were removed on 2026-11-29):
    each turn, for at most two enemy armies we see within 6 plots of our cities, a plot of their
    known line whose closing leaves them none (a local search over the 7x7 plots around it); a
    spare of a garrison that reaches it within two turns goes there and fortifies.

@@ -6,12 +6,10 @@
 // and the garrisons; the buttons send `army_rename`, `army_upgrade` and `army_disband`, which the
 // server checks.
 //
-// Each army's supply (docs/SUPPLY.md) is stated in the view's bare words (`supply.text`).
-//
 // Fleets (docs/NAVAL.md, section 7): warships and ships with cargo room serve in fleets, the
-// armies' container at sea (the query's `fleets`). A fleet has no supply line; it has
-// a standing order (`station`: none, Patrol of a sea of `seas`, Escort of one of
-// `escort_targets`), sent by `army_station`, and its ships' wear.
+// armies' container at sea (the query's `fleets`). A fleet has a standing order (`station`: none,
+// Patrol of a sea of `seas`, Escort of one of `escort_targets`), sent by `army_station`, and its
+// ships' wear.
 //
 // Raids (docs/RAIDS.md, section 8): a land army holding the Raid order says so (`station`:
 // `kind: "raid"`, `text`), with Stop raiding (`army_station` with no station).
@@ -44,18 +42,12 @@ addHelp({
       h("li", "Units outside your cities form armies: select some and choose Form a new army. An army can merge into another."),
       h("li", "In a city, an army's units can join its garrison; a garrison unit that leaves the city forms an army again. A disbanded army marches to the nearest of your cities and joins its garrison there."),
     ),
-    h("h4", "Supply lines"),
-    h(
-      "ul",
-      h("li", "Within your borders, an army does not need a supply line. Outside them, each army traces the cheapest land path to one of your cities (or a transport ship) within its supply budget. Road tiles cost least, then friendly territory, then neutral land. Enemy units, enemy cities, tiles adjacent to occupied enemy forts, and closed borders block supply."),
-      h("li", "A besieged city does not count as supplied territory: an army inside needs a supply line and can only leave to attack until the siege is lifted."),
-      h("li", "The map shows supply lines for your armies and for visible rival armies over revealed tiles. With an army selected, hovering a tile shows whether it would be supplied there."),
-      h("li", "Cut off at the start of your turn: Hungry (no healing), then after a few turns Starving (units lose HP each turn down to a floor and deal less damage in battle). Restoring supply clears both on the next turn."),
-    ),
+    h("h4", "Besieged cities"),
+    h("ul", h("li", "An army in a besieged city can only leave to attack until the siege is lifted.")),
     h("h4", "Fleets"),
     h(
       "ul",
-      h("li", "Warships and transport ships serve in fleets that move together. A ship at sea forms its own fleet; a ship in port outside a fleet acts alone. Fleets use naval range and wear instead of supply lines."),
+      h("li", "Warships and transport ships serve in fleets that move together. A ship at sea forms its own fleet; a ship in port outside a fleet acts alone. Fleets use naval range and wear."),
       h("li", "Standing orders (Armies screen): Patrol a sea within range sends the fleet to the nearest tile of that sea to begin patrolling. Escort an army or fleet follows it onto water tiles whenever within reach that turn. Any manual move cancels the standing order."),
       h("li", "Disbanding a fleet sends its ships to your nearest port as individual vessels."),
     ),
@@ -282,8 +274,8 @@ export function escortControl(a, set) {
   );
 }
 
-/** The Armies screen (F5): every army (name, units, place, supply), every fleet (its standing
- *  order and wear in place of supply) and every garrison. */
+/** The Armies screen (F5): every army (name, units, place), every fleet (its standing order and
+ *  wear) and every garrison. */
 export async function openArmies({ select, centerOn } = {}) {
   const m = openModal({ title: "Armies", body: [h("p.dim", "…")], tag: "armies", wide: true, buttons: [{ label: "Close", value: null }], help: "armies" });
   const load = async () => {
@@ -348,8 +340,6 @@ export async function openArmies({ select, centerOn } = {}) {
           a.disband_to ? h("span.dim", ` · disbanded: marching to ${a.disband_to}`) : null,
         ),
         h("div.dim", composition(a.units) || "—"),
-        // Supply (docs/SUPPLY.md, section 5): the state in bare words.
-        h(`div.army-supply${a.supply?.state === "supplied" && (a.supply?.line || a.supply?.raiding || a.supply?.home || a.supply?.recon || a.supply?.no_city) ? "" : ".warn"}`, { title: `Supply line (outside your borders): the cheapest path over land to one of your cities or ships, of cost ${r.supply_budget} at most. Cut: Hunger, then Starvation.` }, a.supply?.text ?? ""),
         // Raids (docs/RAIDS.md, section 8): its Raid order, and Stop raiding.
         a.station?.kind === "raid"
           ? h("div.row.raid-station", h("span.warn", a.station.text), " ", h("button.small.stop-raid", { onclick: () => act({ c: "army_station", army: a.id, station: null }), title: "End the Raid order. A move order also ends it." }, "Stop raiding"))

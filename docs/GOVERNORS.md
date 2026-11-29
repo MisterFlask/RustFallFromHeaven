@@ -201,7 +201,6 @@ history of docs/HOUSES.md and docs/CULTURE.md).
 - **The AI's wonders.** With empire orders the AIs build about 60% more world wonders by turn 300
   than before the change (8 seeds; docs/AI.md, "Governors"); founding, captures and army sizes are
   level. The bar of the AI's wonder step can be raised if that is too many.
-- **Supply** (docs/SUPPLY.md) is not shown when a city is picked for an empire unit order.
 
 ## The production audit (history: the rules before 2026-11-10)
 

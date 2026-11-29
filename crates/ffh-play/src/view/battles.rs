@@ -595,7 +595,7 @@ fn log_events(g: &Game, log: &[LogEvent]) -> (Vec<Json>, Vec<Json>) {
                 let hits: Vec<Json> = hits.iter().map(|&(b, dmg)| crate::jobj! { "target" => b, "dmg" => dmg }).collect();
                 events.push(opening_json("Building").with("building", Json::idx(*building)).with("hits", Json::Arr(hits)));
             }
-            // Supply (docs/SUPPLY.md): the side's units of starving armies deal `dealt_pct` damage,
+            // Sieges (docs/SIEGES.md): the side's units starving in an invested city deal `dealt_pct` damage,
             // before the battle (round 0).
             LogEvent::Starvation { units, dealt_pct } => events.push(opening_json("Starvation").with("units", idxs(units)).with("dealt_pct", *dealt_pct)),
             // The sea (docs/NAVAL.md, 4.7): a ship's shot from the coast before the battle, at
@@ -1020,7 +1020,7 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
         "def_formation" => formation_json(&pv.def_formation),
         "def_reserve" => bs(&pv.def_reserve, Side::Defender),
         "summons" => summons,
-        // Supply (docs/SUPPLY.md): the fighters (`b`) of starving armies and the percent change
+        // Sieges (docs/SIEGES.md): the fighters (`b`) starving in an invested city and the percent change
         // of the damage they deal (the forecast counts it).
         "starving" => Json::Arr(pv.starving.iter().filter_map(|&(u, pct)| {
             let b = b_of(u, Side::Attacker).or_else(|| b_of(u, Side::Defender))?;
@@ -1258,7 +1258,7 @@ mod tests {
         assert_eq!(after[1].get("from").and_then(Json::as_arr).map(<[Json]>::len), Some(2));
     }
 
-    /// Supply (docs/SUPPLY.md): a starving side's line is an event of the opening, at round 0,
+    /// Sieges (docs/SIEGES.md): a starving side's line is an event of the opening, at round 0,
     /// with its fighters and the damage they deal.
     #[test]
     fn a_starvation_line_is_an_event_of_the_opening() {

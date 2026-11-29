@@ -2,7 +2,7 @@
 
 **Status: spec (2026-11-10). Built in four phases; each phase's status is in its heading. Phase 1
 (section 3) built in the rules (`crates/ffh-core/src/naval.rs`, the boats rules in the unit code,
-supply at sea in `crates/ffh-core/src/army/supply.rs`, tests in `crates/ffh-core/tests/naval.rs`)
+tests in `crates/ffh-core/tests/naval.rs`)
 with the AI minimum of section 8's first two bullets (`crates/ffh-ai/src/naval.rs`); the client's
 phase 1 parts of section 10 in `crates/ffh-play` (`view/sea.rs`, `app/sea.js`; docs/HUMAN.md);
 phase 2 (sections 4 and 5) built in the rules (`crates/ffh-core/src/seas.rs`, lanes in `naval.rs`,
@@ -14,7 +14,7 @@ standing orders) and the client (the Armies screen's Fleets section), tests in
 `crates/ffh-core/tests/fleets.rs`.** This
 game's own rules, not FFH2's (the owner's direction, 2026-11-10: the naval game inherited from
 Civ4 is irrelevant and there are no colonial adventures). This file is the spec for the
-implementation, as docs/SUPPLY.md is for supply lines. Marked **(default)**: a value or rule chosen
+implementation. Marked **(default)**: a value or rule chosen
 for a point the owner left open, open to change when it plays badly.
 
 Not built, on purpose: boarding and capture, and a formation battle at sea (the owner, 2026-11-10:
@@ -92,12 +92,10 @@ transport is built, no tech is needed **(default)**. Settlers and heroes too **(
   so a ship on the same plot is the escort.
 - **Barbarians and animals** never use boats.
 
-### 3.3 Supply at sea
+### 3.3 Supply at sea (removed)
 
-An army whose plot is water (in boats): supplied while its plot is in range (its line is that one
-plot; the source is the nearest port by the range field, ties to the lower city id); out of range
-it is cut (Hunger, then Starvation, on top of the attrition). An army carried by a source ship is
-supplied as before. Landed, it needs a line like any army: a city, or a source ship (section 6).
+Supply lines were removed on 2026-11-29 (docs/SUPPLY.md). An army in boats out of range keeps the
+attrition and the no-heal of 3.1 and 3.2 and nothing more: no Hunger, no Starvation.
 
 ### 3.4 Wear
 
@@ -116,8 +114,8 @@ Where the code is:
   `city_is_port`), boats (`unit_can_use_boats`, `unit_needs_boats`, `unit_in_boats_at`,
   `unit_is_in_boats`, `unit_embarked_moves`, `unit_embarked_step_cost`), attrition and wear
   (`unit_sea_range_applies`, `unit_is_out_of_sea_range`, `unit_sea_no_heal_at`, `unit_is_warship`,
-  `unit_sea_wear_percent`, `plot_is_home_port`, `player_update_sea`, called next to
-  `player_update_supply` at the owner's turn start, before healing).
+  `unit_sea_wear_percent`, `plot_is_home_port`, `player_update_sea`, called at the owner's turn
+  start, before healing).
 - The boats rules where the unit code decides: `unit_can_move_into` (entering water, no attack,
   no enemy plot or city), `plot_movement_cost` (the embarked step), `unit_can_defend` and the
   duel's strength terms (`duel_combat_terms`: strength 1, no modifier; the wear term
@@ -127,10 +125,9 @@ Where the code is:
   `group_can_start_mission` and `unit_can_do_command` (the actions left), `unit_visibility_range`
   (sight 1), the captures in `unit_update_combat` and `unit_set_xy` (none in boats),
   `plot_verify_unit_valid_plot` (a unit in boats is not bumped off the water).
-- Supply at sea: `SupplySource::Sea(city)`, the army's own plot as the line.
 - The AI: `Game::path_ai_sea_blocked` (path.rs; the AI-side restriction of the path finder, with
   the flag `MOVE_BOATS`), `ffh-ai` `naval::sea_blocked`, `warships::to_port`, `naval::in_boats`,
-  `walk_home_in_boats` (called from `supply::stranded_overseas`).
+  `walk_home_in_boats` (called from `stranded::go_home`).
 - Save format 33: `Unit::sea_turns`, `Unit::sea_out_of_range` (the first-turn message).
 
 Choices made where this spec was silent (each open to change):
@@ -162,8 +159,6 @@ Choices made where this spec was silent (each open to change):
   goes up at each of its owner's turn starts outside a port city of its team (a city of a team
   whose ports are its team's) and goes to 0 at one inside. Wear is a term of the duel's strength;
   engagements never include ships.
-- **Supply at sea, the known line** (`plot_supply_line_known`): at sea it reads the range field as
-  it is (the ports are cities of the army's own side).
 - **The AI** (section 8): the rules' path finder keeps an AI-controlled ship in range from leaving
   its range (one already out of range may cross any water to come back) and an AI land group off
   water it would be at sea on, unless the search carries `MOVE_BOATS` (then only water in range);
@@ -230,7 +225,6 @@ In a sea closed to team A:
    when every sea it touches is closed to A (`Game::city_harbour(c)`: Open / Blockaded, with the
    holders / None for a city on no sea).
 2. **Lanes** of A through it are cut (section 5).
-3. **Supply ships** of A standing in it are no source (4.6).
 
 And in any sea, held or not:
 
@@ -245,6 +239,9 @@ And in any sea, held or not:
    there (ties: the lower team) gains `LANE_RAID_GOLD_CONTESTED` (4) gold; the lane stays
    open **(default)**.
 
+(Until 2026-11-29 a closed sea also made A's supply ships standing in it no source; supply lines
+are removed, docs/SUPPLY.md. The points keep their numbers.)
+
 ### 4.5 A port under siege
 
 A besieged city (docs/SIEGES.md) whose harbour is open is relieved by sea: its units heal at
@@ -252,21 +249,17 @@ A besieged city (docs/SIEGES.md) whose harbour is open is relieved by sea: its u
 percent of their repair **(default)**. Besieged and blockaded, or on no sea: as docs/SIEGES.md
 (no healing from the city, no repair).
 
-Investment and garrison starvation (built): an open harbour also prevents siege turns from
-accumulating and keeps the city an army supply source. A blockaded invested city uses the normal
+Investment and garrison starvation (built; docs/SIEGES.md): an open harbour also stops siege
+turns from accumulating (`Game::city_siege_counts`). A blockaded invested city uses the normal
 Hunger/Starvation counter. Opening the harbour pauses that counter; two consecutive relieved
-city-owner turns clear it (docs/SUPPLY.md 3.1, docs/SIEGES.md). The older half-rate city heal and
-Sentinel repair rules still use the one-enemy siege test; Hunger blocks unit healing entirely
-until the counter clears. Armies in boats cannot use an invested, blockaded port as their
-automatic supply source; another eligible port within range can supply them. This does not
-change ships' operating range.
+city-owner turns clear it. The older half-rate city heal and Sentinel repair rules still use the
+one-enemy siege test; Hunger blocks unit healing entirely until the counter clears. Investment does
+not change ships' operating range.
 
-### 4.6 Supply ships need open water
+### 4.6 Supply ships need open water (removed)
 
-A ship is a supply source (docs/SUPPLY.md, section 2) only while the sea it stands in is not
-closed to its owner's team and it has an open lane (section 5) to a port of its team. The known
-line (`plot_supply_line_known`) uses the control the viewer can work out: only ships it sees
-count for strength.
+Removed with supply lines on 2026-11-29 (docs/SUPPLY.md): a ship was an army's supply source only
+in a sea not closed to its team and with an open lane (section 5) to a port of its team.
 
 ### 4.7 Ships fire into battles on the coast
 
@@ -305,8 +298,6 @@ Where the code is:
 - Lanes: `SeaLane`, `Game::sea_lane`, `Game::sea_lane_known` in `naval.rs`.
 - A port under siege: `unit_heal_rate` (`unit/actions.rs`), `city_repair_sentinels`
   (`engagement/siege.rs`).
-- Supply ships: `supply_ship_open`, `Game::supply_ship_refused` -> `SupplyShipRefusal`
-  (`army/supply.rs`).
 - Shore fire: `engagement/shore.rs` (`ShoreShip`, `ShoreShot`, `engage_shore_ships`,
   `engage_shore_fire`), `formation::shore_shot` (the resolver's side, pure), `Setup::shore`,
   `EngagePreview::shore`, `ReportSide::shore`, `LogEvent::ShoreFire`.
@@ -367,11 +358,6 @@ Choices made where this spec was silent (each open to change):
   the mover's mission goes on if it lives. It stops once no unit of the moving group is on the
   plot. Barbarian movers are intercepted too (every team is at war with them); barbarian ships do
   not patrol. Every step a group completes counts, the advance after a won attack included.
-- **Supply ships.** The lane's home ports are the range field's ports (the team's, its vassals' and
-  master's, open borders'). A crusade Host with no city has no range field, so no ship of it is a
-  source (before, its lenders' coastal cities counted). An army aboard a ship that is no source is
-  still supplied at sea while in range (3.3 reads range only). The known line uses
-  `sea_closed_known` and `sea_lane_known`.
 - **Lanes** run down the range field: from each start plot the path steps to the lowest-index
   neighbour one step nearer a port, which is the lowest path among the shortest; from land, the
   shortest of its water plots' paths, ties by the lower path.
@@ -400,23 +386,23 @@ Choices made where this spec was silent (each open to change):
   lane (as we see it) is not cut (`way_in_range`), which fixes phase 1's targets beyond range. Not
   built: the war-target and settler crossings in boats.
 
-## 5. Lanes -- status: built (`Game::sea_lane`; used by 4.6 with any port of the team; 9.3 is phase 4's)
+## 5. Lanes -- status: built (`Game::sea_lane`; used by 9.3, the outposts' lanes)
 
 `Game::sea_lane(team, from: PlotIdx) -> Option<SeaLane>`: the shortest path over water (8
 directions, passable water, one water area) from `from` (a water plot, or the water plots next to
 a land plot) to a water plot next to a home port, where every plot is in the team's range. Ties:
-fewer plots, then the lower plot index at the first difference (as supply lines). `SeaLane` has
+fewer plots, then the lower plot index at the first difference. `SeaLane` has
 the path, the port, and `cut_in: Option<(SeaId, TeamId)>`: the first sea along the path, counted
 from `from`, that is closed to the team, and who holds it. A lane with `cut_in` is cut; no path
-is no lane. Which ports are home ports is said where a lane is used: 4.6 (any port of the team),
-9.3 (the owner's cities that are not outposts).
+is no lane. Which ports are home ports is said where a lane is used: 9.3 (the owner's cities that
+are not outposts). (Until 2026-11-29 the supply ships of 4.6 used lanes too, with any port of the
+team.)
 
 ## 6. Summary of what a navy now does to the land war
 
 | | Without ships | With the sea held |
 |---|---|---|
 | Take a walled port | the city heals and repairs at half rate through the siege | blockaded: no healing, no repair |
-| Feed an army overseas | a city must be taken | a transport in a sea not closed to you, with an open lane, is a source |
 | Cross water | boats: 1 plot a turn, strength 1 | escorted, or carried at the ships' speed |
 | Fight on the coast | | up to 3 ships fire before round 1 |
 | Enemy crossing | lands where it likes | a patrol in the sea intercepts it |
@@ -431,8 +417,8 @@ Warships and ships with cargo room serve in named **fleets**: the armies' contai
 fleet ("1st Fleet", numbered apart from the armies). It has what an army has that makes sense at
 sea: one group that moves as one, the sync with the groups, form / split / join / merge / rename /
 disband, upgrade all, and being a city's waypoint (a coastal city's only: the ships it trains
-sail to the fleet under an ordinary go-to, docs/ARMIES.md "Waypoints"). It has no supply line
-(range and wear instead), no tactic, no garrison (a ship in no fleet is simply a ship), and it
+sail to the fleet under an ordinary go-to, docs/ARMIES.md "Waypoints"). It has range and wear, no
+tactic, no garrison (a ship in no fleet is simply a ship), and it
 fights the duel. A lone warship outside a city is a one-ship fleet, as a lone army unit is a
 one-unit army. Barbarian ships are in no fleet.
 
@@ -465,7 +451,7 @@ Where the code is:
   commands take the domain (`player_army_sync`, `army_create`, `army_units_plot`, `army_form`,
   `army_join`, `army_to_garrison`, `army_set_tactic`, `army_disband`, `march_turns` over water for
   a ship, `city_check_waypoint`: a fleet only for a coastal city); the landing
-  (`player_army_regroup_landed`); no supply for fleets (`player_update_supply`).
+  (`player_army_regroup_landed`).
   `MOVE_SEA_RANGE` (`defs.rs`, honoured in `path.rs` for any ship group whose search carries it).
 - The AI (`crates/ffh-ai/src/warships.rs`): its ships' groups become fleets through the sync; a
   Patrol it decides (guard, siege blockade, blockade, guard post: `go_patrol`) is also the fleet's
@@ -474,7 +460,7 @@ Where the code is:
   the Escort standing order of it (`escort_at_sea`, rule 3); an escort's order ends, and its fleet
   wakes, when the target carries no army or is gone, or the fleet is worn, out of range or hurt
   (`escort_ends`); a ship group of ours that decides again leaves its standing order first
-  (`clear_station`, from `units::play`). `armies.rs`, `tactics.rs` and `supply.rs` leave fleets out.
+  (`clear_station`, from `units::play`). `armies.rs` and `tactics.rs` leave fleets out.
   The AI places no ship orders for a fleet and sets no waypoints.
 - The client: `crates/ffh-play/src/view/armies.rs` (`fleet_json`, `station_view`, the screen's
   `fleets`, `seas`, `escort_targets`), the unit panel's fleet actions (`view/units.rs`,
@@ -693,7 +679,7 @@ the two strengths (`HELD: YOU 24 to 0`, `CONTESTED 14 to 17`, `HELD: LANUN 0 to 
 `OUT OF RANGE`); enemy strength counts only ships the player sees, except that a sea closed to the
 player that is cutting a lane or blockading a port of its now is shown held by its holder
 (`HELD: LANUN 4 to ?`, the seen part as `7+`, an unknown holder `UNKNOWN`; the panel: `Held by
-Lanun. Its ships on patrol are not all in sight.`); lanes (phase 4; a supply ship's, phase 2) in
+Lanun. Its ships on patrol are not all in sight.`); the outposts' lanes (phase 4) in
 their owner's colour, flowing to the home port, a cut lane broken where it enters the closed sea,
 with the turns left before the outpost starves; lanes of others the player has revealed too; a
 wear pip on a ship that has wear. How it is drawn depends on the map.
@@ -732,19 +718,19 @@ by what stands in front of it like the rest of the scene, never a sticker on the
 drawn on their 2D canvas under the cities and units: water out of range darkened and hatched, the
 range's edge drawn; each sea's border dotted, its water tinted by state (pattern and lightness, not
 hue alone), its name in italic serif over a badge with the state and the strengths; the lanes as
-supply lines are.
+trade lines are.
 
 **Clicking a sea's name, buoy or badge** opens its panel: plots; control and what holding takes
 (`Held at twice the enemy's strength on patrol. You need 34.`); each side's strength with its
 ships on Patrol (`Ships you do not see are not counted.`); `Effect now` (lanes, ports,
 interception); `If X holds it` (each lane of yours that would be cut, each port of yours that
-would be blockaded, supply ships); `If you hold it`; and, with a fleet or ship able to go there,
+would be blockaded); `If you hold it`; and, with a fleet or ship able to go there,
 `Send ... to patrol here (3 turns)` with the result it would give (`38 to 17. Held by you.`).
 
 **Always on**: a harbour mark on a coastal city's banner when it is blockaded (and a second state
 when besieged and blockaded).
 
-**The path preview** (it already shows turns, odds and supply) adds, for the path under the
+**The path preview** (it already shows turns and odds) adds, for the path under the
 pointer:
 
 - `In boats from plot 3: strength 1, 1 plot a turn. 9 turns.`
@@ -765,8 +751,6 @@ pointer:
   is held by Lanun. Sea plots not worked, no sea trade.`; an outpost: `Lane: open, to Ithralia
   (14 plots).` / `Lane: cut in Sirens' Water, turn 2 of 5.` / `Starved: -1 population a turn, not
   a port.`;
-- the army's supply line: `Supplied: at sea, in range of Ithralia.` / `No supply line: the
-  transport is in Sirens' Water, held by Lanun.`;
 - the battle preview and report: each side's ships that fire, with their shots;
 - a **Seas** screen: one row per sea the player has seen: name, control, your strength, the
   enemy's, your ports on it, your lanes through it; a click shows the sea on the map;

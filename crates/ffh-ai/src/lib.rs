@@ -69,7 +69,7 @@ pub mod research_path;
 pub mod sea_ice;
 pub mod sites;
 pub mod squads;
-pub mod supply;
+pub mod stranded;
 pub mod switches;
 pub mod tech_plan;
 pub mod threat;
@@ -165,7 +165,6 @@ impl Controller for Ai {
         // A crusade Host (docs/CRUSADE.md) plays only its war.
         if g.player_is_crusade_host(p) {
             crusade::host_turn(g, p);
-            supply::turn(g, p);
             squads::turn(g, p);
             return;
         }
@@ -231,7 +230,6 @@ impl Controller for Ai {
             traits::turn(g, &v); // trait-play
             governor::turn(self, g, p); // governed cities: priorities, empire orders (docs/GOVERNORS.md)
             armies::turn(g, p); // armies' reinforcements (docs/ARMIES.md)
-            supply::turn(g, p); // telemetry only: the armies' supply counters (docs/SUPPLY.md)
             cards::turn(g, &v); // the great-person cards' content: world spells, rituals (docs/CARDS.md)
             world_rituals::turn(g, &v); // the civilization's world ritual (docs/CARDS.md)
             lanun_khazad::turn(g, &v); // the Lanun's storm, the Khazad's tunnels (docs/CARDS.md)

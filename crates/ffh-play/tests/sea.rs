@@ -1,7 +1,7 @@
 //! The sea, phase 1, as the human sees it (docs/NAVAL.md, section 10; `view/sea.rs`): the map's
 //! `sea` array (clipped to revealed plots), `me.sea_range`, a port's mark, the unit panel's lines,
 //! the path preview's lines, the actions a unit in boats is offered, the combat preview's wear and
-//! boats, and an army's supply at sea; on situations built by hand.
+//! boats; on situations built by hand.
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -189,22 +189,6 @@ fn in_boats_only_moving_waiting_and_deleting_are_offered() {
     assert!(view::units::actions(&v, &[on_land]).iter().any(|a| int(a, "mission") == Some(fortify)), "on land it fortifies");
     let modes: Vec<&str> = actions.iter().filter_map(|a| a.get("mode").and_then(Json::as_str)).collect();
     assert!(modes.iter().all(|&m| m == "INTERFACEMODE_GO_TO"), "{modes:?}");
-}
-
-#[test]
-fn an_army_at_sea_reads_supplied_at_sea() {
-    let mut w = world();
-    w.port();
-    let units: Vec<UnitId> = (0..2).map(|_| w.unit(w.p0, "UNIT_WARRIOR", 10, 2)).collect();
-    let a = w.g.army_form(w.p0, &units).expect("an army");
-    for &u in &units {
-        w.g.unit_move(u, w.at(10, 1));
-    }
-    let v = w.v();
-    let s = view::armies::supply_json(&v, a);
-    let name = view::city_name(&w.g, w.g.players[w.p0].cities[0]);
-    assert_eq!(s.get("text").and_then(Json::as_str), Some(format!("Supplied: at sea, in range of {name}.").as_str()));
-    assert_eq!(s.get("line").and_then(|l| l.get("source_kind")).and_then(Json::as_str), Some("sea"));
 }
 
 #[test]

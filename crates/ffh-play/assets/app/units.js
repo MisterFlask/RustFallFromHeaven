@@ -85,9 +85,8 @@ addHelp({
       h("h4", "Blockade"),
       h(
         "ul",
-        h("li", "In a sea held by an enemy: your cities cannot work its plots and no trade of yours passes over it; your supply ships' lanes through it are cut; your supply ships in it are no source of supply."),
+        h("li", "In a sea held by an enemy: your cities cannot work its plots and no trade of yours passes over it; your outposts' lanes through it are cut."),
         h("li", "A coastal city is blockaded when every sea it touches is held by an enemy: an anchor mark on its banner (red when it is also besieged), and the city panel says who holds the water."),
-        h("li", "A supply ship is a source of supply only while its sea is not held by an enemy and its lane (the shortest way over water in range to a port of yours) is open."),
       ),
       h("h4", "Interception"),
       h(
@@ -1059,15 +1058,14 @@ function showTip() {
 }
 
 /** The first lines of the plot tooltip with units selected: what happens if they go to (x, y).
- *  The path (or why there is none), the attack odds, the sieges it ends, the supply there and the
- *  sea legs. Until the path query answers, a placeholder line holds the place, so the box does not
+ *  The path (or why there is none), the attack odds, the sieges it ends and the sea legs. Until the path query answers, a placeholder line holds the place, so the box does not
  *  jump when it arrives. */
 function actionLines(x, y) {
   const out = [];
   const path = preview.path;
   if (!path && !preview.loaded && pathExpected(x, y)) out.push(h("div.tip-path.pending", "Move: …"));
   if (path && S.sel) {
-    // An army held in an invested city (docs/SUPPLY.md 3.2): it moves only to attack.
+    // An army held in an invested city (docs/SIEGES.md): it moves only to attack.
     if (!path.ok) out.push(h("div.warn.tip-held", path.held ?? "No path"));
     else {
       const bits = [`${turns(path.turns)}`];
@@ -1081,14 +1079,8 @@ function actionLines(x, y) {
   const c = preview.combat;
   if (c?.valid) out.push(combatLines(c, { x, y }));
   if (path && S.sel) {
-    // Supply lines (docs/SUPPLY.md): an army selected, whether it would be supplied there.
+    // The sieges the move would end (docs/SIEGES.md).
     for (const siege of path.ends_sieges ?? []) out.push(h(`div.tip-siege${siege.starving ? ".bad" : ".warn"}`, siege.text));
-    if (path.supply) {
-      const s = path.supply;
-      // At sea (docs/NAVAL.md 3.3): in range of a port.
-      // Supplied in your own territory, or before any city is founded, is the normal case: not said.
-      if (!s.ok || !(s.no_city || s.home)) out.push(h(`div.tip-supply${s.ok ? "" : ".warn"}`, !s.ok ? (s.sea_why ? `No supply line: ${s.sea_why}` : "No supply line") : s.recon ? "Supplied (recon units only)" : s.sea_port ? `Supplied: at sea, in range of ${s.sea_port}` : `Supplied (cost ${s.cost} of ${s.budget})`));
-    }
     // The sea (docs/NAVAL.md section 10): where the path goes in boats, and out of range.
     for (const t of path.sea?.lines ?? []) out.push(h(`div.tip-sea${seaLineWarns(t) ? ".warn" : ""}`, t));
   }
@@ -1551,13 +1543,13 @@ export function armyById(id) {
   return id === null || id === undefined ? null : (S.view?.armies ?? []).find((a) => a.id === id) ?? null;
 }
 
-/** The unit's army (its name; out of supply in warning colours), "garrison", or "waypoint" (on
+/** The unit's army (its name), "garrison", or "waypoint" (on
  *  its way to a city's waypoint: in no army and no garrison); null without armies or for a unit
  *  outside them (heroes, summons, animals, ships, workers). */
 function armyBadge(u) {
   if (u.waypoint) return h("span.badge.waypoint", { title: `Waypoint: ${u.waypoint}` }, "waypoint");
   const a = armyById(u.army);
-  if (a) return h(`span.badge.army${a.in_supply ? "" : ".warn"}`, { title: `${a.name}${a.supply?.text ? `. ${a.supply.text}` : ""}` }, a.name);
+  if (a) return h("span.badge.army", { title: a.name }, a.name);
   if (u.garrison !== null && u.garrison !== undefined) return h("span.badge.garrison", { title: `In the garrison of ${S.cities.get(u.garrison)?.name ?? "the city"}` }, "garrison");
   return null;
 }
@@ -1715,7 +1707,7 @@ function cardOf(u, hint = null) {
 
 const CLICK_HINT = "Click: select its group. Ctrl-click: add or remove this unit.";
 
-/** The selection's army in one line: its size, its standing order, its supply; the Armies
+/** The selection's army in one line: its size, its standing order, whether it is held; the Armies
  *  screen [F5] has the rest. Null unless every selected unit is in one army. */
 function armyLine() {
   const ids = (S.sel?.units ?? []).map((id) => S.units.get(id)?.army);
@@ -1737,9 +1729,7 @@ function armyLine() {
     a.waypoint_units?.length ? h("span.dim", ` · on the way: ${a.waypoint_units.length}`) : null,
     " ",
     h("button.link.small", { onclick: () => emit("open-screen", "armies"), title: "The Armies screen [F5]" }, "armies"),
-    // Supply (docs/SUPPLY.md, section 5): its state in bare words.
-    a.supply?.text ? h(`div.army-supply${a.supply.state === "supplied" && (a.supply.line || a.supply.raiding || a.supply.home || a.supply.recon || a.supply.no_city) ? ".dim" : ".warn"}`, a.supply.text) : null,
-    // Held in an invested city (docs/SUPPLY.md 3.2).
+    // Held in an invested city (docs/SIEGES.md).
     a.held ? h("div.warn.army-held", a.held) : null,
   );
 }

@@ -173,7 +173,7 @@ exists. **(new)** marks a lever the engine does not have yet.
   whose only goal is one war: the machinery to create one for any purpose exists.
 - Governors: the bench, profiles, traits, the four direct-rule slots, the replacement cost.
 - Armies: requisition, target size, supply (within 3 plots of the trade network), marching
-  recruits.
+  recruits (all four since removed: docs/ARMIES.md, docs/SUPPLY.md).
 - National units' over-limit price.
 - The score: a share of people, land and knowledge.
 - **Information (new)**: see rivals' gold, deals, cards held, great-people progress; fake what
@@ -326,8 +326,8 @@ would open up. Some partial versions exist, and the entry says so.
 
 **War**
 - **Supply and attrition.** Units beyond supply lose HP each turn, more in winter, desert and
-  enemy land. Supply exists only for marching recruits. It makes the Caravanserai, Automatons,
-  winter and logistics real.
+  enemy land. It makes the Caravanserai, Automatons, winter and logistics real. (Supply lines were
+  built on 2026-11-10 and removed on 2026-11-29, the owner's decision: docs/SUPPLY.md.)
 - **Zones of control.** Units slow or stop enemy movement next to them; there is none now.
   Borders and chokepoints get a military shape.
 - **War goals and war score.** A war declared for a stated goal (a city, a plot, tribute,
@@ -723,6 +723,7 @@ Immune to fear, charms and hexes. Never out of supply (armies' supply rule ignor
 gain no XP and heal only in a city with a Forge.
 *Expert:* the core of a long campaign beyond the supply line; never the garrison of a forgeless
 city.
+(Built without the supply part; there is no supply rule since 2026-11-29.)
 
 **Free City Charter** · II · needs Construction · building · [new: release]
 Release the city as a Free City: a one-city civ at peace with everyone. Attacking it costs the
@@ -2261,7 +2262,7 @@ end. Band: I Ancient, II Classical, III Medieval.
 - *Weather Engine* (III): storm, fog or blizzard over an area.
 - *Bastion* (III): a walking fortress; its stack fights with two Sentinels.
 - *Wheeled City* (III): pack a city up and refound it.
-- *Automatons* (III): never out of supply; immune to fear, charms and hexes.
+- *Automatons* (III): immune to fear, charms and hexes.
 - *Golem Labor* (III, civic): golems work plots as citizens.
 
 **Merchant (18)**
@@ -2451,8 +2452,9 @@ end. Band: I Ancient, II Classical, III Medieval.
   and the Black Tide stay. The Fireship stays out: its effect was empty (see section 15).
 - **Short lists are enumerated.** A card that offers "one of a short list" names every item on
   the list.
-- **Supply:** not stable, not being built now. Cards that use it are out (the Caravanserai,
-  Scorched Earth, Forced March, the supply part of Automatons).
+- **Supply:** not stable, not being built now (and removed from the rules on 2026-11-29,
+  docs/SUPPLY.md). Cards that use it are out (the Caravanserai, Scorched Earth, Forced March, the
+  supply part of Automatons).
 - **Engagement combat** (the Ogre Battle formation battles) is stable ground: the specific
   numbers may change, the concept will not.
 

@@ -26,10 +26,9 @@ import { stackHead, stackReady, unitMoves } from "./stacks.js";
 import { SPRITES } from "./iso/sprites.js";
 import { MANA_SPRITES, improvementContainsMana, manaSpriteKey } from "./mana-art.js";
 import { drawCityWork } from "./citywork.js";
-import { supplyLines, supplyMarks, unwrapSegment, drawLine, drawMark, OWN_COLOR } from "./supply.js";
 import { starHit } from "./plates.js";
 import { drawTradeIso } from "./trade.js";
-import { seaPlot, sideToward, stackWear, drawDark, drawEdges, drawWearPip, seasById, seaPlotNamed, drawSeaTint, drawSeaBorders, seaLabelSizes, drawSeaLabel, laneParts, drawLaneCut, drawHarbourMark } from "./sea.js";
+import { seaPlot, sideToward, stackWear, drawDark, drawEdges, drawWearPip, seasById, seaPlotNamed, drawSeaTint, drawSeaBorders, seaLabelSizes, drawSeaLabel, drawHarbourMark } from "./sea.js";
 import { drawLanesIso, outpostTag } from "./lanes.js";
 import { drawMarksIso } from "./marks.js";
 import { plateTag } from "./raids.js";
@@ -860,7 +859,6 @@ export class IsoMap {
     if (sea && !city) this.drawSeaLabels(g, f);
     if (city) this.drawCityWork(g, f, cells, city);
     else {
-      this.drawSupply(g, f);
       drawTradeIso(this, g, f); // trade routes on the Trade layer, the Establish preview (trade.js)
       drawMarksIso(this, g, f, HERALD); // area effects and tunnels (marks.js)
       this.drawPath(g, f);
@@ -1434,28 +1432,6 @@ export class IsoMap {
     drawEdges(g, segs, Math.max(1.5, 3 * f.s));
     this.seaDrawn = n;
     drawLanesIso(this, g, f, HERALD); // outposts' lanes (lanes.js)
-    this.drawSeaLanes(g, f);
-  }
-
-  /** Your supply ships' lanes on the Sea layer (sea.js `laneParts`), as supply lines are drawn;
-   *  a cut lane breaks with a mark where it enters the closed sea, dotted beyond. */
-  drawSeaLanes(g, f) {
-    const v = this.view;
-    const width = Math.max(2, 4 * f.s);
-    for (const lane of S.view?.sea_lanes ?? []) {
-      const parts = laneParts(lane);
-      const path = lane.path ?? [];
-      if (path.length < 1) continue;
-      const c0 = this.center(path[0][0], path[0][1]);
-      const pts = unwrapSegment(path, path[0][0], v.map).map(([ux, y]) => {
-        const st = this.step(ux - path[0][0], y - path[0][1]);
-        const x = T.wrapCoord(ux, v.map.w, v.map.wrap_x) ?? ux;
-        return { x: c0.sx + st.x, y: c0.sy + st.y + this.dropAt(x, y) };
-      });
-      const k = parts.open.length;
-      if (k > 1) drawLine(g, pts.slice(0, k), OWN_COLOR, width, 0);
-      if (parts.cut) drawLaneCut(g, pts.slice(k - 1), Math.max(6, 11 * f.s * 2));
-    }
   }
 
   /** The seas' names and badges (sea.js `drawSeaLabel`), each at its label plot; the boxes are
@@ -1468,32 +1444,6 @@ export class IsoMap {
       const y = c.sy + this.dropAt(sea.x, sea.y);
       if (c.sx < -200 || c.sx > v.vw + 200 || y < -40 || y > v.vh + 40) continue;
       this.seaHits.push(drawSeaLabel(g, sea, c.sx, y, sizes));
-    }
-  }
-
-  /** The supply lines and the cut-off armies' markers (supply.js; docs/SUPPLY.md). This map is
-   *  drawn on demand, so its lines stand still (no flow). */
-  drawSupply(g, f) {
-    const v = this.view;
-    const drawn = { lines: 0, marks: 0 };
-    this.supplyDrawn = drawn;
-    const width = Math.max(2, 4 * f.s);
-    for (const L of supplyLines()) {
-      for (const seg of L.segments) {
-        const c0 = this.center(seg[0][0], seg[0][1]);
-        const pts = unwrapSegment(seg, seg[0][0], v.map).map(([ux, y]) => {
-          const st = this.step(ux - seg[0][0], y - seg[0][1]);
-          const x = T.wrapCoord(ux, v.map.w, v.map.wrap_x) ?? ux;
-          return { x: c0.sx + st.x, y: c0.sy + st.y + this.dropAt(x, y) };
-        });
-        drawLine(g, pts, L.color, width, 0);
-        drawn.lines++;
-      }
-    }
-    for (const m of supplyMarks()) {
-      const c = this.center(m.x, m.y);
-      drawMark(g, m, c.sx, c.sy + this.dropAt(m.x, m.y) + 14 * f.s, Math.max(9, 12 * f.s), HERALD);
-      drawn.marks++;
     }
   }
 

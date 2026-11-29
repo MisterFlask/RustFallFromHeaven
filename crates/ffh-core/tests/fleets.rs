@@ -1,7 +1,7 @@
 //! The sea, phase 3 (docs/NAVAL.md, section 7): fleets. The sync (a lone warship at sea is a
 //! fleet, in port it is not; a transport and the army it carries are two containers; the army
 //! lands as one), names numbered apart from the armies, split and merge, disband to port,
-//! no supply rule, the Patrol standing order across turns, Escort, a move order ending a standing
+//! the Patrol standing order across turns, Escort, a move order ending a standing
 //! order, and a save; on situations built by hand.
 
 use ffh_core::army::{ArmyDomain, EscortTarget, Station};
@@ -226,19 +226,6 @@ fn a_disbanded_fleet_sails_to_port_and_its_ships_are_then_simply_ships() {
     assert!(!w.g.armies.contains(f), "gone in port");
     assert_eq!(w.g.unit_plot(ship), w.g.city_plot(w.port));
     assert_eq!(w.army(ship), None);
-}
-
-#[test]
-fn a_fleet_has_no_supply_rule() {
-    let mut w = world();
-    let ship = w.unit("UNIT_TRIREME", 36, 11);
-    w.sync();
-    let f = w.army(ship).unwrap();
-    for _ in 0..4 {
-        w.g.player_update_supply(w.p0);
-    }
-    assert_eq!(w.g.armies[f].unsupplied_turns, 0, "never hungry");
-    assert!(w.g.army_in_supply(f));
 }
 
 #[test]

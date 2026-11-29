@@ -3,7 +3,7 @@
 // - The Trade layer (the map layers' fifth, Ctrl+5; on by itself while a Caravan is selected or
 //   the Trade screen or the Establish dialog is open): each open route's line along its path, yours
 //   in the interface's vellum, the others' (over the plots you have revealed) in their owner's
-//   colour, drawn by the 2D line code of supply lines (supply.js) on all three maps: the flat map
+//   colour, drawn by the shared 2D line code (linedraw.js) on all three maps: the flat map
 //   (map.js), the isometric map (iso.js) and the HD-2D map's overlay (r3d/hud.js). No shader, mesh
 //   or texture of the 3D maps changes.
 // - The Establish dialog (`openEstablish`, the unit panel's Establish route on a Caravan in a city
@@ -22,7 +22,7 @@ import { openModal, ask } from "./modals.js";
 import { addHelp } from "./help.js";
 import { run } from "./commands.js";
 import * as T from "./tiles.js";
-import { OWN_COLOR, unwrapSegment, drawLine } from "./supply.js";
+import { OWN_COLOR, unwrapSegment, drawLine } from "./linedraw.js";
 import { tradeLines as linesOf, caravanLine, routeTone, cargoPay, payText, choicePremiums, choiceRefusal, choiceWarnings } from "./trade_view.js";
 
 addHelp({
@@ -78,7 +78,7 @@ export function isCaravan(u) {
   return info("UnitType", u?.type)?.type === "UNIT_CARAVAN";
 }
 
-/** The lines to draw (trade_view.js `tradeLines`), yours in the vellum of supply lines. */
+/** The lines to draw (trade_view.js `tradeLines`), yours in the interface's vellum. */
 export function tradeLines(view = S.view) {
   const mine = me()?.player ?? null;
   return linesOf(view?.trade, (owner, own) => (own || owner === mine ? OWN_COLOR : T.playerColor(owner, isBarbarian(owner))), preview);

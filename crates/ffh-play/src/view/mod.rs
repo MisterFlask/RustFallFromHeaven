@@ -557,13 +557,9 @@ pub fn view(v: &Viewer, ctx: &Ctx) -> Json {
         "groups" => groups(v),
         // This game's armies: the human's armies.
         "armies" => armies::armies(v),
-        // Supply lines (docs/SUPPLY.md): the lines of the other players' armies the human sees,
-        // clipped to the plots it has revealed (its own armies' are each army's `supply.line`).
-        "supply_lines" => armies::foreign_supply_lines(v),
         // Named seas (docs/NAVAL.md, 10): the seas the human has revealed a plot of, with their
-        // state as it can work it out, and its supply ships' lanes (the Sea layer).
+        // state as it can work it out.
         "seas" => seas::seas_json(v),
-        "sea_lanes" => seas::lanes_json(v),
         // Outposts' lanes (docs/NAVAL.md, 9.3 and 10): the Sea layer's lines (lanes.js).
         "outpost_lanes" => outposts::lanes(v),
         // Trade (docs/TRADE.md, section 9): the human's routes, the others' into its cities, its

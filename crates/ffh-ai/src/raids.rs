@@ -4,8 +4,7 @@
 //!
 //! - **Taking the order** ([`at_hold`]): at the hold points of `military::army` (the idle hold,
 //!   where a stack with nothing to do would hold or walk home) and of `campaign::act` (a stack
-//!   waiting two plots or more from its operation's target: March and Gather waiting, a move the
-//!   supply gate refused), a land army at war takes the order on the city whose countryside it
+//!   waiting two plots or more from its operation's target: March and Gather waiting), a land army at war takes the order on the city whose countryside it
 //!   stands on when the rules allow it (`army_raid_refusal`), it is not the besieger next to its
 //!   operation's target in a Strike, StepIn or March phase, taking it would not end that city's
 //!   investment, its share of the forecast take is at least 1 gold, and the guard's sally
@@ -14,7 +13,7 @@
 //!   hold points): a raiding stack holds, unless the guard's forecast is now at or above
 //!   `RAID_SALLY_ODDS` (the order ends and the stack decides as any other; asked before the stack
 //!   may stop to heal in place too, [`still_raiding`]: healing is no move). The branches above
-//!   the hunt (an assault, a city of ours in peril, a cut supply line, the campaign's strike or
+//!   the hunt (an assault, a city of ours in peril, the campaign's strike or
 //!   step) move it, and a move ends the order by rule; the branches below (hunt, the Raiders'
 //!   walk, gathering, the walk home) never see a stack whose raid holds and pays. Next to its
 //!   operation's target, a stack raiding that city stops ([`stop_raiding`]): it is the besieger.
@@ -40,7 +39,7 @@ fn dist(g: &Game, a: PlotIdx, b: PlotIdx) -> i32 {
 
 /// The land army whose group `grp` is (its head's army, the army's group being `grp`).
 pub(crate) fn stack_army(g: &Game, grp: GroupId) -> Option<ArmyId> {
-    let a = crate::supply::army_of(g, grp)?;
+    let a = crate::stranded::army_of(g, grp)?;
     let army = &g.armies[a];
     (army.domain == ffh_core::army::ArmyDomain::Land && army.group == Some(grp)).then_some(a)
 }
@@ -73,7 +72,7 @@ fn besieging(g: &Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
 /// neither as besiegers, not being adjacent, nor as defenders, not being of its team.)
 fn breaks_investment(g: &Game, grp: GroupId, here: PlotIdx, c: CityId) -> bool {
     let cp = g.city_plot(c);
-    dist(g, here, cp) == 1 && g.city_supply_cut_by_siege(c) && !g.city_invested_after_move(c, &g.groups[grp].units, cp)
+    dist(g, here, cp) == 1 && g.city_siege_counts(c) && !g.city_invested_after_move(c, &g.groups[grp].units, cp)
 }
 
 /// The gold army `a`'s share of a raid on `c` would bring each turn (overrun).
@@ -283,7 +282,7 @@ mod tests {
         let (mut g, theirs) = raid_game();
         // Three Warriors next to the (unguarded) city cut it by siege: they are its investment.
         let (a, grp, u) = army(&mut g, "UNIT_WARRIOR", 11, 5, 3);
-        assert!(g.city_supply_cut_by_siege(theirs));
+        assert!(g.city_siege_counts(theirs));
         let mut v = view(&g);
         assert!(!at_hold(&mut g, &mut v, grp, u), "the raid would end the investment");
         assert_eq!(g.armies[a].station, Station::None);
@@ -293,7 +292,7 @@ mod tests {
         // One Warrior next to the city (no investment): it raids, unless the city is its
         // operation's target and it marches on it.
         let (b, solo, w) = army(&mut g, "UNIT_WARRIOR", 13, 6, 1);
-        assert!(!g.city_supply_cut_by_siege(theirs));
+        assert!(!g.city_siege_counts(theirs));
         let mut v = view(&g);
         let tp = g.city_plot(theirs);
         v.campaign.ops.push(crate::campaign::Op { city: theirs, plot: tp, civ: true, phase: Phase::March, groups: vec![solo], rally: None, assembly: None, staging: None, struck: false, at_war: true, need: 3, have: 1, probe: false });

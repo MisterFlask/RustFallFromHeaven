@@ -1,10 +1,9 @@
 //! The sea, phase 1 (docs/NAVAL.md, section 3): the range field (ports, ties, techs, lakes, open
 //! borders), attrition and its exemptions, boats (moves, the Lanun's two plots, strength 1, no
 //! attack, loading, landing, no healing), a ship sinking a unit in boats by the duel, a warship
-//! defending first, supply at sea, wear and its reset, and a save of the new fields; on
+//! defending first, wear and its reset, and a save of the new fields; on
 //! situations built by hand.
 
-use ffh_core::army::SupplySource;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::map::{Map, MapInitData};
@@ -361,24 +360,6 @@ fn a_warship_on_the_plot_defends_first() {
     let ship = w.unit(w.p1, "UNIT_FRIGATE", 11, 0);
     let def = w.g.plot_get_best_defender(w.at(10, 1), None, Some(w.p1), Some(ship), false, false, false);
     assert_eq!(def, Some(escort));
-}
-
-// ---- Supply at sea (3.3) ----
-
-#[test]
-fn an_army_at_sea_is_supplied_in_range() {
-    let mut w = world();
-    let units: Vec<UnitId> = (0..2).map(|_| w.unit(w.p0, "UNIT_WARRIOR", 10, 2)).collect();
-    let a = w.g.army_form(w.p0, &units).expect("an army");
-    for &u in &units {
-        w.g.unit_move(u, w.at(10, 1));
-    }
-    let line = w.g.army_supply_line(a).expect("supplied at sea");
-    assert_eq!(line.source, SupplySource::Sea(w.port));
-    assert_eq!(line.path, vec![w.at(10, 1)]);
-    let known = w.g.plot_supply_line_known(w.p0, w.at(10, 1), w.t0()).expect("known");
-    assert_eq!(known.source, SupplySource::Sea(w.port));
-    assert_eq!(w.g.plot_supply_line(w.p0, w.at(20, 1)), None, "out of range: cut");
 }
 
 // ---- Wear (3.4) ----

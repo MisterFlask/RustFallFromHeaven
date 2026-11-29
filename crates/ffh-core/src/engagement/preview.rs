@@ -148,7 +148,7 @@ pub struct EngagePreview {
     pub forecast: Forecast,
     /// The team an attack would declare war on.
     pub declare_war: Option<TeamId>,
-    /// The committed units (either side) that belong to a starving army (docs/SUPPLY.md), each
+    /// The committed units (either side) starving in an invested city (docs/SIEGES.md), each
     /// with the percent change of the damage it deals (`STARVATION_DAMAGE_DEALT_PERCENT`); the
     /// forecast counts it.
     pub starving: Vec<(UnitId, i32)>,

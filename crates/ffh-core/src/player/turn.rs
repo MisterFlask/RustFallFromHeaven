@@ -348,9 +348,10 @@ impl Game {
     /// C++ `CvPlayer::doTurnUnits`: kills FFH spell units (SPECIALUNIT_SPELL) of all players,
     /// delayed deaths, then group `doTurn` by domain pass (immobile, air, sea, land).
     pub fn player_do_turn_units(&mut self, p: PlayerId) {
-        // This game's supply lines (docs/SUPPLY.md): each army's line is traced before its units
-        // heal; a cut line brings Hunger, then Starvation.
-        self.player_update_supply(p);
+        // Sieges (docs/SIEGES.md): each invested city counts Hunger, then Starvation, before its
+        // units heal.
+        self.player_update_city_sieges(p);
+        self.player_siege_starve_units(p);
         // The sea (docs/NAVAL.md, 3.1 and 3.4): wear, and attrition out of range, before healing.
         self.player_update_sea(p);
         // The seas (docs/NAVAL.md, section 4): interception and shore fire ready; control after wear.

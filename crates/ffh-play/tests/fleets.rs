@@ -111,7 +111,6 @@ fn the_fleets_section_and_the_standing_order() {
     let e = &fleets[0];
     assert_eq!(text(e, "name"), "1st Fleet");
     assert_eq!(text(e, "domain"), "sea");
-    assert_eq!(e.get("supply"), Some(&Json::Null), "no supply line");
     assert_eq!(text(e.get("station").unwrap(), "text"), "Standing order: none.");
     assert_eq!(text(e, "wear_text"), "Wear: none.");
     assert!(arr(&s, "seas").iter().any(|j| text(j, "name") == "West"), "{s}");

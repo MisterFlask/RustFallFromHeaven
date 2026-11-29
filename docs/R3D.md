@@ -412,7 +412,8 @@ The Sea layer (docs/NAVAL.md 10) is part of the world on this renderer and so on
 not a drawing on the interface canvas over the frame (until 2026-11-11 it was: hatched darkening,
 striped tints and pill badges lay over ships, coasts and the light like a sticker; the flat and
 isometric maps keep that drawing). It reads only the map's revealed plots (`sea`, `sea_id`) and the
-view's `seas`, `outpost_lanes` and `sea_lanes`, as the other renderers do; no field was added.
+view's `seas` and `outpost_lanes`, as the other renderers do; no field was added. (Until
+2026-11-29 also `sea_lanes`, the supply ships' lanes, removed with supply lines: docs/SUPPLY.md.)
 
 | part | where | how |
 |---|---|---|

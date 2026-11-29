@@ -5,7 +5,7 @@
 // carries a tag at its centre ("Raging Seas: 12", the turns left); a tunnel end carries a "Delve"
 // tag. The plot tooltip's lines are `plotNotes`.
 //
-// Each renderer calls its one function after its supply lines (map.js: the flat camera; iso.js: the
+// Each renderer calls its one function after its trade routes (map.js: the flat camera; iso.js: the
 // diamond grid; r3d/hud.js: the 3D camera). Pure apart from the drawing: no DOM, no state of its own.
 
 import { S, playerName } from "./state.js";

@@ -15,18 +15,18 @@ measurements showed no benefit for what they cost the player in control of units
 
 | Phase (spec) | What | Status |
 |---|---|---|
-| 4 Armies and recruitment | armies, garrisons, supply, form / split / join / merge / garrison / rename / disband / upgrade all, AI, UI | done |
+| 4 Armies and recruitment | armies, garrisons, form / split / join / merge / garrison / rename / disband / upgrade all, AI, UI | done |
 | 5 Governors | (the "Feed army" mode, replaced by requisition on 2026-10-31, itself removed on 2026-11-23) | done |
 | Waypoints (2026-11-23) | rules, saves, telemetry, UI (city screen, Armies screen, unit panel) | done |
 | 6 Engagement combat | formation battles (revision 4: no stances), commander | in progress: formation battles in the rules (docs/ENGAGEMENTS.md, 2026-10-31) |
 | 7 FfH layer | Incite Mutiny (a cultural action against an army: there are no cultural actions since 2026-11-21), commander auras | later |
 
 Code: rules `crates/ffh-core/src/army/` (`mod.rs`: armies, garrisons, the sync, the commands, the
-march estimate `march_turns`; `waypoint.rs`; `fleet.rs`; `squad.rs`; `supply.rs`; hooks: the
+march estimate `march_turns`; `waypoint.rs`; `fleet.rs`; `squad.rs`; hooks: the
 production queue's train order in `city_pop_order` (`city/turn.rs`), the player's turn processing
 in `player/turn.rs`, the orders that end a waypoint in `group/missions.rs`, `group/movement.rs`
 and `unit/actions.rs`, `unit_convert` in `unit/lifecycle.rs`, `city_kill`); tuning
-`data/json/rules_defines.jsonc` (the `SUPPLY_*` and `STARVATION_*` defines, docs/SUPPLY.md); AI
+`data/json/rules_defines.jsonc`; AI
 `crates/ffh-ai/src/armies.rs` (the main army's empire orders) and `military.rs`
 (`armies::join_main_army`); UI `crates/ffh-play/src/view/armies.rs`, the unit panel's army actions
 (`view/units.rs`), the `city_waypoint` command, `assets/app/armies.js`. Tests:
@@ -38,7 +38,7 @@ lead their queue (`ffh_harness::check`).
 **Fleets** (docs/NAVAL.md, section 7, 2026-11-11): the container has a domain (`Army::domain`,
 `ArmyDomain::Land` or `Sea`). A sea army is a fleet ("1st Fleet", numbered apart from the armies)
 of a player's warships and ships with cargo room; it shares the sync, the commands and Upgrade
-all, can be a coastal city's waypoint, and has no supply line, no squads and no garrison; it holds
+all, can be a coastal city's waypoint, and has no squads and no garrison; it holds
 a standing order (`Army::station`: Patrol of a sea, Escort). A land army's standing orders: Raid
 (docs/RAIDS.md) and the Escort of a caravan (docs/TRADE.md, 4.4). Everything below about armies is
 about land armies unless it says otherwise; the code that only means land armies skips fleets
@@ -57,8 +57,8 @@ can (a squad split off or merged whole keeps its cells).
 
 **Army units.** Land units with a strength and a unit combat, except heroes (`PROMOTION_HERO`: a
 unit that has it, and so a unit type that gives it for free), summons (a duration), animals
-(`UnitInfo::animal`: a civilization's Wolf Pack or Bear, since 2026-11-10, docs/SUPPLY.md "Second
-pass" B; it fights beside an army as heroes do), the Caravan and the barbarians' units. Ships, air
+(`UnitInfo::animal`: a civilization's Wolf Pack or Bear, since 2026-11-10; it fights beside an army
+as heroes do), the Caravan and the barbarians' units. Ships, air
 units, settlers, workers and missionaries are not army units either. The others move on their own,
 or along with an army's group (a hero travelling with an army is not in it: the commander slot is
 phase 6).
@@ -67,10 +67,10 @@ phase 6).
 (`UNITCOMBAT_ADEPT`) and recon units (`UNITCOMBAT_RECON`) were apart, as heroes are: they moved on
 their own and stood in an army's squad only while on its plot. Now they serve in armies and
 garrisons like any soldier: they stand in their body's squads, follow a waypoint to an army, are
-counted by Upgrade all, are held in an invested city with their army (docs/SUPPLY.md 3.2), and a
-lone scout or caster is a one-unit army ("Nth Army", as any). The one difference is supply: a land
-army whose every unit is a recon unit needs no supply line (docs/SUPPLY.md, section 2,
-`Game::army_needs_supply`). One consequence of the rule as written: a Caravan's guard tier (the
+counted by Upgrade all, are held in an invested city with their army (docs/SIEGES.md, "Armies held
+in an invested city"), and a lone scout or caster is a one-unit army ("Nth Army", as any). (Until
+supply lines were removed the same day, an army of recon units only needed no supply line.) One
+consequence of the rule as written: a Caravan's guard tier (the
 highest tier of an army unit its origin can train, docs/TRADE.md 4.2) counts the city's mages and
 recon units too.
 
@@ -140,7 +140,7 @@ army or fleet of its owner.
 - *On the way*: an ordinary unit in every respect. Its go-to moves it as any go-to does; it attacks
   and is attacked, defends a plot it stands on, and can be promoted, upgraded and cast with. It is
   in no army and no garrison while on its way (the army sync leaves it out; its squad body is
-  loose), so it has no supply line (docs/SUPPLY.md).
+  loose).
 - *Any order from its owner ends the waypoint* for that unit (no message, the order is its
   owner's): a mission (move, fortify, sleep, sentry, ...), joining a group that holds other units
   (for every unit of that group), wake, cancel, automate, load or unload, a direct attack (an
@@ -154,7 +154,7 @@ army or fleet of its owner.
   whose go-to the rules dropped, the waypoint ends: its missions are cleared and its owner is told
   ("Warrior: no way to the 2nd Army. It waits for orders.").
 - *Arrival* (once a turn, and in every army sync): its waypoint is cleared. To an army or fleet it
-  joins that army (the explicit join: the army keeps its name, group, orders and supply counter;
+  joins that army (the explicit join: the army keeps its name, group and orders;
   "Warrior joined the 1st Army."). To a plot outside its owner's cities it joins the oldest army of
   its owner and its domain standing there (by the turn it was formed), else it stays alone (a
   one-unit army by the sync). On a plot of one of its owner's cities it is in the garrison.
@@ -168,10 +168,10 @@ army or fleet of its owner.
   was counted `sent` and is counted neither `arrived` nor `ended`, so `sent` can exceed the other
   two.
 
-**Supply** (docs/SUPPLY.md, which replaces the rule of `ARMY_SUPPLY_RANGE` plots of the trade
-network). Every army needs a supply line, the cheapest path over land back to a city or a ship of
-its owner within a budget; cut, it is hungry for two turns (no healing), then starving (HP lost
-each turn, less damage dealt). An army of recon units only needs none.
+**Supply**: none. Supply lines (docs/SUPPLY.md; they had replaced a first rule of
+`ARMY_SUPPLY_RANGE` plots of the trade network) were removed on 2026-11-29 (the owner's decision).
+An army in the field heals as any unit does. An army in an invested city of its own is held there
+and hungers with the city (docs/SIEGES.md).
 
 ## Edge cases decided (beyond the spec's text)
 
@@ -186,11 +186,11 @@ each turn, less damage dealt). An army of recon units only needs none.
   keeps its name and takes the other's waypoints), splitting a group splits its army. So no unit is
   ever in two places, and nothing a Civ4 player is used to stops working.
 - **A unit on its way is in no army and no garrison.** It walks alone under its go-to, so it is not
-  a one-unit army with a supply line of its own, and it does not swell the garrison of a city it
+  a one-unit army, and it does not swell the garrison of a city it
   passes through.
 - **Arrival is the explicit join.** The unit joins its army as *Join* does, never by the group
   merge (which would let the older group take the army over): the army keeps its name, its group
-  and its orders, and its supply counter (the joining unit, from no army, brings none).
+  and its orders.
 - **An army in the producing city takes the unit only when it is the city's waypoint.** Otherwise a
   trained army unit is in the garrison, as without armies: the player chooses where a city's units
   go, and an army passing through does not take them.
@@ -206,7 +206,6 @@ each turn, less damage dealt). An army of recon units only needs none.
 
 ## Open points for the owner
 
-- **Supply** is decided in docs/SUPPLY.md.
 - **A unit on its way walks alone.** Units bound for one army each follow their own go-to; going
   together (grouping them, which ends their waypoints) is the player's to do. A waypoint that
   gathers units before they set out would be a next step if lone units are picked off too often.
@@ -219,7 +218,7 @@ during setup.
 ## AI (summary; docs/AI.md "Armies")
 
 The AI's groups become armies through the sync, so its movement logic drives each army unchanged.
-At war or preparing one, its main field army is the largest army of two or more units in supply;
+At war or preparing one, its main field army is the largest army of two or more units;
 it stays the main one while it is at least two thirds the size of the largest. Its target size
 (`Army::target_size`, the AI's bookkeeping) is the army the war needs
 (`diplomacy::army_needed_for_war`). While the main army is short of that, counting the field
@@ -238,12 +237,10 @@ Mages and recon units in its armies (2026-11-29): a caster that marches with a s
 army, but the main army's size and shortfall count its fighters only (`armies::army_fighters`, all
 but the arcane casters), so the war's target size asks for as many soldiers as before. An explorer
 or a lone caster is a one-unit army: never the main army (two fighters at least), never sent to it
-(`join_main_army` skips explorers and casters). An explorer's army needs no line, so the supply
-gate (`supply::may_move`) does not hold it back and an explorer overseas is no army waiting for a
-ship (`supply::stranded_at`). A lone caster's does: its work (blessings, city spells,
-terraforming: `units::caster`) takes it only to plots with a line or in our land; on its way to an
-operation's stack it goes on (the stack stands within its own line, and a caster hungry on the way
-brings its counter into the stack's army when it joins: the merge rule). City mages, node builders and terraformers move in our own territory (`MOVE_SAFE_TERRITORY`).
+(`join_main_army` skips explorers and casters). An explorer overseas is no army waiting for a ship
+(`stranded::may_wait_overseas`, `stranded::stranded_at`). A lone caster's work (blessings, city
+spells, terraforming: `units::caster`) goes where the work is (until 2026-11-29 only to plots with
+a supply line or in our land). City mages, node builders and terraformers move in our own territory (`MOVE_SAFE_TERRITORY`).
 
 A sanity run (2026-11-23; `ffh-stress`, 4 seeds, 150 turns; not compared against the base, not a
 verdict): no panic or check failure; main armies of 4.8 to 6.7 units on average at war (max 8, the
@@ -253,14 +250,14 @@ turn 150. The measurements of the removed requisition are in docs/AI_LOG.md.
 ## UI (ffh-play)
 
 - **Armies screen** (F5, the menu's Armies): each army has its name (editable), units, place (a
-  click selects it on the map), supply, Upgrade all and Disband. Its card says which cities have it
+  click selects it on the map), Upgrade all and Disband. Its card says which cities have it
   as their waypoint ("Waypoint of") and which units are on their way to it ("On the way").
 - **City screen.** A waypoint line with a selector: none, one of the player's armies (fleets for a
   coastal city), or a plot picked on the map (a pick-a-plot mode). It sends `city_waypoint`
   (`city`, `to`: null, `{"army": id}` or `{"plot": [x, y]}`), docs/HUMAN.md. Under the queue: the
   city's garrison.
-- **Unit panel.** Each unit's row shows its army (amber; red when out of supply) or "garrison". A
+- **Unit panel.** Each unit's row shows its army (amber) or "garrison". A
   unit on its way says so: "Waypoint: the 2nd Army (3 turns)". With a whole army selected, a line
-  gives its size and its supply, with a link to the Armies screen.
+  gives its size, with a link to the Armies screen.
 - **Messages**: a unit with no way to its city's waypoint, a unit joining its army on arrival, a
   waypoint ended (no way there, its army gone) and a city's waypoint cleared.

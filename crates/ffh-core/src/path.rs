@@ -365,7 +365,7 @@ impl PathFinder {
                 let sea = g.group_get_domain_type(group) == Some(DomainType::DOMAIN_SEA);
                 let mut memo = std::mem::take(&mut self.defense_memo);
                 memo.begin(self.nodes.len());
-                // An army held in an invested city (docs/SUPPLY.md, 3.2): its steps are tested too.
+                // An army held in an invested city (docs/SIEGES.md): its steps are tested too.
                 let held = g.group_siege_hold(group).is_some();
                 let cb = PathCallbacks { g, group, sea, held, from_memo: Cell::new(None), defense_memo: RefCell::new(memo) };
                 let found = self.search(&cb, start_x, start_y, dest_x, dest_y, cardinal_only, info);
@@ -1170,7 +1170,7 @@ impl Game {
         let from_plot = self.map.plot_soren(parent.x, parent.y).expect("pathValid: FromPlot");
         let to_plot = self.map.plot_soren(node.x, node.y).expect("pathValid: ToPlot");
 
-        // This game's (docs/SUPPLY.md, 3.2): an army held in an invested city of its team leaves
+        // This game's (docs/SIEGES.md): an army held in an invested city of its team leaves
         // it only to attack (a sally) until the investment ends.
         if self.map.plots[from_plot].plot_city.is_some() && self.group_at_plot(group, Some(from_plot)) && self.group_siege_hold(group).is_some() {
             let head = self.group_get_head_unit(group);

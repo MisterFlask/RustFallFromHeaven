@@ -1,12 +1,10 @@
 //! The sea, phase 2 (docs/NAVAL.md, sections 4, 5 and 10), as the human sees it: named seas and
 //! who holds them (the map's `sea_id` array, the view's `seas`, the `sea` query's panel and the
-//! `seas` query's screen), the harbours (each city's `harbour`), the supply ships' lanes (the
-//! view's `sea_lanes`), interception and the Patrol order (the path preview's and the unit
+//! `seas` query's screen), the harbours (each city's `harbour`), interception and the Patrol order (the path preview's and the unit
 //! panel's lines). Everything is what the human can work out (the rules' *known* forms: only the
 //! ships it sees count), apart from its own cities' harbours. Text is bare (CLAUDE.md, "Rules
 //! text and tooltips").
 
-use ffh_core::army::SupplyShipRefusal;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::path::PathFinder;
@@ -383,7 +381,7 @@ pub fn patrol_rule(g: &Game) -> String {
     [
         "A warship on Patrol counts its strength in the sea it stands in. It ends when the ship moves.".to_string(),
         format!("A sea is held by a side with {} its enemies' strength there.", hold_times(g)),
-        "Held by an enemy: your lanes through it are cut, your ports on it are blockaded, your supply ships in it are no source.".to_string(),
+        "Held by an enemy: your lanes through it are cut, your ports on it are blockaded.".to_string(),
         format!("A warship on Patrol intercepts enemies that enter its sea, once a turn, at odds of {}% or more.", d.intercept_min_odds),
     ]
     .join("[NEWLINE]")
@@ -413,85 +411,6 @@ pub fn patrol_preview(v: &Viewer, ships: &[UnitId], plot: PlotIdx) -> Vec<String
         out.push(format!("{}: {}", sea_name(g, o), result_text(v, &st)));
     }
     out
-}
-
-// ---------------------------------------------------------------------------------------------
-// Supply ships and their lanes
-
-/// The supply ships of the human's team at sea (sea units with room for land units), in id order.
-fn supply_ships(v: &Viewer) -> Vec<UnitId> {
-    let g = v.g;
-    let mut out: Vec<UnitId> = g
-        .player_ids()
-        .filter(|&q| g.players[q].team == v.team)
-        .flat_map(|q| g.players[q].units.clone())
-        .filter(|&u| g.units.contains(u) && g.units[u].cargo_capacity > 0 && g.unit_get_domain_type(u) == DomainType::DOMAIN_SEA && g.unit_domain_cargo(u) == Some(DomainType::DOMAIN_LAND))
-        .filter(|&u| g.unit_plot_opt(u).is_some_and(|q| g.plot_is_water(q)))
-        .collect();
-    out.sort();
-    out
-}
-
-/// The view's `sea_lanes` (docs/NAVAL.md, 4.6 and 10): the lane of each supply ship of the
-/// human's team at sea, as the human can work it out ([`Game::sea_lane_known`]): `{ship, owner,
-/// path: [[x, y], ...] (from the ship to the water by the port), port, cut: null | {at (the
-/// path's index where it enters the closed sea), sea, holder}}`.
-pub fn lanes_json(v: &Viewer) -> Json {
-    let g = v.g;
-    let mut out = Vec::new();
-    for u in supply_ships(v) {
-        let Some(lane) = g.sea_lane_known(v.team, g.unit_plot(u), v.team) else { continue };
-        let path: Vec<Json> = lane
-            .path
-            .iter()
-            .map(|&q| {
-                let (x, y) = g.map.xy(q);
-                crate::jarr![x, y]
-            })
-            .collect();
-        let cut = lane.cut_in.map(|(s, t)| {
-            let i = lane.path.iter().position(|&q| g.plot_sea(q) == Some(s)).unwrap_or(0);
-            crate::jobj! { "at" => i as i64, "sea" => sea_name(g, s), "holder" => team_name(v, t) }
-        });
-        out.push(crate::jobj! { "ship" => u, "owner" => g.units[u].owner, "path" => Json::Arr(path), "port" => port_name(v, lane.port), "cut" => cut });
-    }
-    Json::Arr(out)
-}
-
-/// The words of a supply ship's refusal: `the transport is in Sirens' Water, held by Lanun.` /
-/// `the transport's lane is cut in Sirens' Water.` / `the transport has no lane to a port in
-/// range.`
-pub fn refusal_text(v: &Viewer, r: &SupplyShipRefusal) -> String {
-    let g = v.g;
-    match *r {
-        SupplyShipRefusal::SeaClosed(s, t) => format!("the transport is in {}, held by {}.", sea_name(g, s), team_name(v, t)),
-        SupplyShipRefusal::LaneCut(s, _) => format!("the transport's lane is cut in {}.", sea_name(g, s)),
-        SupplyShipRefusal::NoLane => "the transport has no lane to a port in range.".to_string(),
-    }
-}
-
-/// Why no supply ship of the human's team serves `plot` (docs/NAVAL.md, 4.6): its supply ships
-/// on `plot` (water) or next to it (land), as the human can work it out: the first one's refusal,
-/// or None when there is none or one of them is a source.
-pub fn transport_refusal(v: &Viewer, plot: PlotIdx) -> Option<String> {
-    let g = v.g;
-    let (x, y) = g.map.xy(plot);
-    let water = g.plot_is_water(plot);
-    let mut first = None;
-    for u in supply_ships(v) {
-        let (ux, uy) = (g.units[u].x, g.units[u].y);
-        let near = if water { (ux, uy) == (x, y) } else { g.plot_distance(ux, uy, x, y) == 1 };
-        if !near {
-            continue;
-        }
-        match g.supply_ship_refused_known(v.team, g.unit_plot(u), v.team) {
-            None => return None,
-            Some(r) => {
-                first.get_or_insert(r);
-            }
-        }
-    }
-    first.map(|r| refusal_text(v, &r))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -619,12 +538,10 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
         })
         .collect();
     // Effect now.
-    let lanes = g.sea_lanes_through(s, v.team, v.team);
-    // Outposts' lanes (docs/NAVAL.md, 9.3) count as the supply ships' do.
+    // Outposts' lanes (docs/NAVAL.md, 9.3).
     let outpost_lanes = g.sea_outpost_lanes_through(s, v.team, v.team);
-    let all_lanes: Vec<&ffh_core::naval::SeaLane> = lanes.iter().map(|e| &e.1).chain(outpost_lanes.iter().map(|e| &e.1)).collect();
+    let all_lanes: Vec<&ffh_core::naval::SeaLane> = outpost_lanes.iter().map(|e| &e.1).collect();
     let ports = g.sea_ports(s, v.team);
-    let ships_in = supply_ships(v).into_iter().filter(|&u| g.plot_sea(g.unit_plot(u)) == Some(s)).count();
     let mut now = Vec::new();
     // This sea's own effect: a lane is cut here only while this sea is closed to the human; a
     // lane through it cut in another sea is said apart, naming that sea.
@@ -651,9 +568,6 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
         (false, true) => format!("Interception: by {}.", enemy_parties.iter().map(|&p| party_name(v, p)).collect::<Vec<_>>().join(", ")),
         (false, false) => "Interception: none.".to_string(),
     });
-    if st.closed() {
-        now.push(if ships_in > 0 { "Your supply ships in it: not a source.".to_string() } else { "Your supply ships in it: none.".to_string() });
-    }
     // If an enemy holds it (while it is not closed to the human).
     let if_they = if st.closed() {
         Json::Null
@@ -664,10 +578,6 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
         };
         let title = holder.map_or("If an enemy holds it".to_string(), |p| format!("If {} holds it", party_name(v, p)));
         let mut lines: Vec<String> = Vec::new();
-        for (u, lane) in lanes.iter().filter(|(_, l)| !l.is_cut()) {
-            let here = lane.path.iter().filter(|&&q| g.plot_sea(q) == Some(s)).count();
-            lines.push(format!("Lane cut: {} to {} ({here} of its {} plots are here).", unit_name(g, *u), port_name(v, lane.port), lane.path.len()));
-        }
         for (c, lane) in outpost_lanes.iter().filter(|(_, l)| !l.is_cut()) {
             let here = lane.path.iter().filter(|&&q| g.plot_sea(q) == Some(s)).count();
             lines.push(format!("Lane cut: outpost {} to {} ({here} of its {} plots are here).", crate::view::city_name(g, *c), port_name(v, lane.port), lane.path.len()));
@@ -678,7 +588,6 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
             (true, false) => "Your ports on it: not blockaded (they touch another open sea).".to_string(),
             (false, false) => format!("Blockaded: {}.", shut.iter().map(|&c| crate::view::city_name(g, c)).collect::<Vec<_>>().join(", ")),
         });
-        lines.push(if ships_in > 0 { "Your supply ships in it: not a source.".to_string() } else { "Your supply ships in it: none.".to_string() });
         crate::jobj! { "title" => title, "lines" => lines }
     };
     // If the human holds it.
@@ -804,8 +713,7 @@ fn send_json(v: &Viewer, finder: &mut PathFinder, s: SeaId, plots: &[PlotIdx], u
 /// revealed a plot of, `{id, name, x, y, state, badge, control, ours, theirs, enemy, ports, lanes,
 /// lanes_cut}` (`enemy`: the strength of the party the control names, with its name; "0"; or "not
 /// seen" while no plot of the sea is visible and nothing is known there; `ports`: the human's
-/// ports on it, a blockaded one marked; `lanes`: its supply ships' lanes through it, open and
-/// cut).
+/// ports on it, a blockaded one marked; `lanes`: its outposts' lanes through it, open and cut).
 pub fn seas_screen(v: &Viewer) -> Json {
     let g = v.g;
     let mut rows = Vec::new();
@@ -830,9 +738,9 @@ pub fn seas_screen(v: &Viewer) -> Json {
                 }
             })
             .collect();
-        // The supply ships' lanes and the outposts' (docs/NAVAL.md, 9.3).
+        // The outposts' lanes (docs/NAVAL.md, 9.3).
         let outpost_lanes = g.sea_outpost_lanes_through(s, v.team, v.team);
-        let lanes: Vec<ffh_core::naval::SeaLane> = g.sea_lanes_through(s, v.team, v.team).into_iter().map(|e| e.1).chain(outpost_lanes.into_iter().map(|e| e.1)).collect();
+        let lanes: Vec<ffh_core::naval::SeaLane> = outpost_lanes.into_iter().map(|e| e.1).collect();
         // Cut here only while this sea is closed to the human; lanes cut in another sea apart.
         let closed = sm.st.closed();
         let elsewhere: usize = if closed { 0 } else { cut_elsewhere(s, lanes.iter()).iter().map(|e| e.1).sum() };

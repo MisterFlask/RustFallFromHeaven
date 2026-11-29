@@ -38,7 +38,7 @@ Open ocean has no region (`NO_REGION`).
 
 | Rule constant | Value | What it sets |
 |---|---|---|
-| `SUPPLY_LINE_BUDGET / SUPPLY_COST_LAND` | 24 / 3 = 8 | `supply_reach`: how far an army is supplied past a border in open country. A march whose gap between the two homelands is within it is **hot** (`Region::hot`: the land can be fought across at once); a wider one is **wide** (it must be settled or roaded first). |
+| (none: fixed in `layout::Params::new`) | 8 | `march_reach`: the widest gap (plots) between two homelands that makes a hot frontier. A march whose gap is within it is **hot** (`Region::hot`: the land can be fought across at once); a wider one is **wide** (it must be settled first). Until 2026-11-29 it was `SUPPLY_LINE_BUDGET / SUPPLY_COST_LAND` (24 / 3, `supply_reach`: how far an army was supplied past a border in open country); supply lines are removed (docs/SUPPLY.md) and the value kept, so the maps are the same. |
 | `SEA_RANGE` and each tech's `sea_range_change` | 8, then +4, +4 | `sea_ranges` = `[8, 12, 16]`: the range tiers far shores are placed at (tier 0 reachable at start, tier 1 and 2 with the range techs). |
 | `SEA_TARGET_PLOTS` | 40 | `sea_target`: plots of a named sea; basin budgets. |
 | `SEA_MIN_PLOTS` | 6 | `sea_min`: the smallest water body that is a sea of its own. |
@@ -71,7 +71,7 @@ in the order `attempt` runs them (`Gen::<stage>`):
    n/2 or 3n/4 of them by sea level (InnerSea n/4 fewer), wide central gaps first, never
    disconnecting the land graph or leaving a homeland with fewer than 2 land edges (1 when it has
    fewer than 3 edges). A land edge gets a March at its midpoint (budget `6 * gap`, 14..60;
-   `hot` when `gap <= supply_reach`); a sea edge a Basin (budget `7 * gap`, 3/4 to 2 times
+   `hot` when `gap <= march_reach`); a sea edge a Basin (budget `7 * gap`, 3/4 to 2 times
    `SEA_TARGET_PLOTS`). Wilds fill the rest up to the land target, each where the clearance from
    every region is largest (at least 5; budget `2 * clearance²`, 20..70).
 4. **Growth** (`make_noise`, `grow`, `cleanup`). Regions grow from their sites over a noise cost

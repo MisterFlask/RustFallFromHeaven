@@ -1,4 +1,4 @@
-//! The bump (`Game::unit_jump_to_nearest_valid_plot`, docs/SUPPLY.md "Second pass" B): a land
+//! The bump (`Game::unit_jump_to_nearest_valid_plot`, docs/PORTING.md "Changes from FFH2"): a land
 //! unit of a player with a city on its landmass goes only to a plot connected over land to a city
 //! of its owner, else to that city; a player without a city there is bumped as before. Situations
 //! built by hand on a flat map.

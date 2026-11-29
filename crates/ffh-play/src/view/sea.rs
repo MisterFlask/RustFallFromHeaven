@@ -1,7 +1,7 @@
 //! The sea, phase 1 (docs/NAVAL.md, sections 3 and 10), as the human sees it: the range per plot
 //! for the Sea layer (the map's `sea` array), the team's range (`me.sea_range`), a port's mark on
 //! the cities, the path preview's lines (in boats, out of range), the unit panel's lines (range,
-//! wear, in boats) and an army's supply at sea. Text is bare (CLAUDE.md, "Rules text and
+//! wear, in boats). Text is bare (CLAUDE.md, "Rules text and
 //! tooltips").
 
 use ffh_core::game::Game;

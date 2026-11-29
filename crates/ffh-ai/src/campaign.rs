@@ -834,7 +834,7 @@ fn finish(g: &mut Game, grp: GroupId) {
 fn order(g: &mut Game, grp: GroupId, mission: MissionType, x: i32, y: i32, flags: i32, tp: PlotIdx) {
     if mission == MissionType::MISSION_MOVE_TO {
         if let Some(to) = g.map.plot_xy(x, y) {
-            if !crate::supply::may_leave_investment(g, grp, to) {
+            if !crate::stranded::may_leave_investment(g, grp, to) {
                 hold_for(g, grp, tp);
                 return;
             }
@@ -851,19 +851,11 @@ fn order(g: &mut Game, grp: GroupId, mission: MissionType, x: i32, y: i32, flags
     g.group_push_mission(grp, mission, x, y, flags, false, false, Some(MissionAIType::MISSIONAI_ASSAULT), Some(tp), None);
 }
 
-/// [`order`] a move to `dest`, one turn of it (when the plot it reaches has a supply line or the
-/// target is near: [`crate::supply::may_move`]; else it holds): the rest of the path is dropped,
+/// [`order`] a move to `dest`, one turn of it: the rest of the path is dropped,
 /// so the stack decides again next turn (an AI group on a multi-turn mission gets no orders until it ends,
 /// C++ `CvSelectionGroup::doTurn`: stacks walked on to plots chosen for an earlier phase while
 /// the force they were part of dwindled, or past cities of ours in peril while gathering).
-fn march(g: &mut Game, v: &mut View, grp: GroupId, dest: PlotIdx, tp: PlotIdx) {
-    // Not to a plot without a supply line, unless the target is within two turns of it
-    // (docs/SUPPLY.md, supply.rs): the stack holds where it is (or raids there: a raiding army
-    // is supplied).
-    if !crate::supply::may_move(g, grp, dest, Some(tp)) {
-        hold_or_raid(g, v, grp, tp);
-        return;
-    }
+fn march(g: &mut Game, grp: GroupId, dest: PlotIdx, tp: PlotIdx) {
     let (x, y) = g.map.xy(dest);
     order(g, grp, MissionType::MISSION_MOVE_TO, x, y, 0, tp);
     if alive(g, grp) && !g.groups[grp].mission_queue.is_empty() && !g.group_ready_to_move(grp, false) {
@@ -918,7 +910,7 @@ fn go(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, dest: PlotIdx, tp: Pl
     if g.plot_distance(hx, hy, dx, dy) > pace {
         crate::magic::haste_march(g, v, grp);
     }
-    march(g, v, grp, dest, tp);
+    march(g, grp, dest, tp);
     if alive(g, grp) && g.group_ready_to_move(grp, false) && g.units.contains(u) && g.unit_moves_left(u) > 0 {
         // No path: the reached plot nearest the destination.
         let (dx, dy) = g.map.xy(dest);
@@ -938,7 +930,7 @@ fn go(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, dest: PlotIdx, tp: Pl
             })
             .copied()
         {
-            march(g, v, grp, r.plot, tp);
+            march(g, grp, r.plot, tp);
         }
     }
     finish(g, grp);
@@ -971,7 +963,7 @@ fn approach(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, op: &Op, ring: 
             if r.turns >= 1 {
                 crate::magic::haste_march(g, v, grp);
             }
-            march(g, v, grp, r.plot, op.plot);
+            march(g, grp, r.plot, op.plot);
             finish(g, grp);
         }
         None => match preferred.or(op.assembly).or(op.staging) {
@@ -1551,7 +1543,7 @@ pub(crate) fn strike(g: &mut Game, v: &mut View, op: &Op) {
                 g.unit_join_group(u, None, true);
             }
             if let Some(grp) = g.units[u].group {
-                march(g, v, grp, tp, tp);
+                march(g, grp, tp, tp);
                 n += 1;
             }
         }
@@ -1714,7 +1706,7 @@ mod tests {
         let from = g.map.plot_xy(11, 5).unwrap();
         let tp = g.city_plot(city);
         g.cities[city].siege_turns = 3;
-        assert!(g.city_supply_cut_by_siege(city));
+        assert!(g.city_siege_counts(city));
         order(&mut g, grp, MissionType::MISSION_MOVE_TO, 10, 5, 0, tp);
         assert_eq!(g.group_plot(grp), Some(from), "the campaign's direct mission path must not bypass investment");
         assert!(g.city_is_invested(city));

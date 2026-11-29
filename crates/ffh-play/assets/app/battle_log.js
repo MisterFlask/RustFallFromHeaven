@@ -78,8 +78,8 @@
 //       {round: 0, pass: 0, kind: "ShoreFire", unit_type (UnitType), owner, side ("attacker" | "defender"),
 //        hits: [{target, dmg}]}: a warship's shot from the coast before the battle (docs/NAVAL.md 4.7); no
 //        actor (ships are not fighters)
-//       {round: 0, pass: 0, kind: "Starvation", units: [b], dealt_pct}: the units of starving armies deal dealt_pct
-//        damage (docs/SUPPLY.md); no actor
+//       {round: 0, pass: 0, kind: "Starvation", units: [b], dealt_pct}: the units starving in an invested city deal dealt_pct
+//        damage (docs/SIEGES.md); no actor
 //     then the actions, one unit at a time (round 1.., pass 1..):
 //       {round, pass, actor, kind (ActionKind), spell? (SpellType; null: the magic bolt), target (null: none),
 //        hits: [{target, dmg, crit?, miss?, killed?, withdrew?}] (the first on `target`, the rest its splash; `dmg`
@@ -110,8 +110,8 @@
 // EngagePreview (`engage_preview {army | units | from, to}`): plot, from, ground, params, slots, lanes, sides,
 //   fighters (the attacker's pool in the auto formation; the defenders it sees in their formation as it
 //   knows it), formation and auto_formation ([{unit, lane, row}]: the attacker's in `fighters`, the one the
-//   forecast is for), starving: [{b, pct}] (fighters of
-//   starving armies and the percent change of the damage they deal; docs/SUPPLY.md),
+//   forecast is for), starving: [{b, pct}] (fighters
+//   starving in an invested city and the percent change of the damage they deal; docs/SIEGES.md),
 //   summons: [{caster (b), unit_type, spell (null: on_kill), on_kill (a unit a kill may create), side, lane, row, hp,
 //   max_hp, a_x100, fall_pct}] (the units the battle calls, made for it: no fighter of the plan, not in `per`;
 //   docs/ENGAGEMENTS.md, "Summons"),

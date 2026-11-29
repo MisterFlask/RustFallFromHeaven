@@ -103,9 +103,7 @@ went wrong", below.)
   field squad's attack), only at game setup: players that enter later get none. FFH2's free Warrior
   (the Khazad's two) is gone; the Settler, the Scout and the other free units stay.
   `INITIAL_BASE_FREE_UNITS` is 14 (FFH2: 4), so the ten cost no upkeep at any handicap (a Deity
-  player would have paid about 7 gold a turn from turn 1). A player with no city has no supply rule,
-  as before, and its armies now read so (`player_has_supply_home`: "Supplied: no city founded, no
-  supply line needed."). Armies whose units were all killed are dropped before a new army is named.
+  player would have paid about 7 gold a turn from turn 1). Armies whose units were all killed are dropped before a new army is named.
   AI: the first capital keeps its five (`units::capital_keep`), the field squad hunts and gives the
   settlers' escorts, and the army a war needs counts a squad more
   (`diplomacy::army_needed_for_war`). Measured, 16 AI games to turn 200 against master before the
@@ -159,22 +157,18 @@ went wrong", below.)
   stand on its plot without the ship (at sea, a unit that uses no boats: one turned barbarian)
   stays aboard, and a converted transport keeps its cargo, whoever owns it (TODO.md, "Units
   aboard another team's ship").
-- **Mages and recon units are army units; an army of recon units only needs no supply line** (the
-  owner's decision, 2026-11-29; docs/ARMIES.md "Army units", docs/SUPPLY.md section 2).
+- **Mages and recon units are army units** (the owner's decision, 2026-11-29; docs/ARMIES.md
+  "Army units").
   `unit_type_is_army_unit` accepts every land unit with an attack and a unit combat but animals,
   heroes and the Caravan (it refused `UNITCOMBAT_ADEPT` and `UNITCOMBAT_RECON`): adepts, mages and
   recon units serve in armies and garrisons, stand in their body's squads, follow a waypoint to an
-  army and are counted by Upgrade all; a lone scout is a one-unit army. A land army whose units are
-  all recon units (`Game::army_is_recon_only`) needs no line (`army_needs_supply`): its counter
-  reads 0 (`army_supply_turns`), it is never hungry or starving and heals as a supplied army. The
-  exemption ends when a unit of another kind joins (the counter by the merge rule: 0 from a garrison
-  or a recon army) and returns when that unit leaves. It is the army's, not its units': a recon
-  squad in a mixed army has none, and a recon army in an invested city is held and starves with the
-  city. A consequence: a caravan's guard tier (`route_guard_tier`: the highest tier of army unit its
+  army and are counted by Upgrade all; a lone scout is a one-unit army. A recon army in an invested
+  city is held and starves with the city (docs/SIEGES.md). (Until supply lines were removed the same
+  day, an army of recon units only needed no supply line.) A consequence: a caravan's guard tier (`route_guard_tier`: the highest tier of army unit its
   origin can train) counts mages and recon units. The owner's direction, not built: mages and recon
   units get their functions in and out of combat from specific promotions. AI: explorers and lone
-  mages play as before (`join_main_army` skips them, supply never gates or cuts an explorer, a lone
-  mage keeps its support casting within supply); the main army's size counts fighters, not arcane
+  mages play as before (`join_main_army` skips them; an explorer overseas is no army waiting for a
+  ship, `stranded::may_wait_overseas`); the main army's size counts fighters, not arcane
   casters. No saved state.
 - **Tier-1 roots of the archer, mage and priest lines; the Scout hunts casters and healers**
   (2026-11-29: the owner's idea of primitive versions of those lines, so that early squads are not
@@ -204,7 +198,7 @@ went wrong", below.)
   `crates/ffh-core/src/mapscript/marches.rs`, `marches/layout.rs`). Offered next to Fractal, Erebus
   and Erebus Terra (`setup.map_script: "Marches"`; Fractal stays the default). The map is planned
   in the rules' units before it is drawn: a homeland per civilization, marches between neighbours
-  (hot or wide by `SUPPLY_LINE_BUDGET / SUPPLY_COST_LAND`), wilds, planned seas, far shores at the
+  (hot or wide by `march_reach`, 8 plots), wilds, planned seas, far shores at the
   ship-range tiers, ridges with passes, rivers through the passes. The civilizations have home data
   of this game's own: `home_biome` and `home_coast` in `civilizations.jsonc` (a civilization with
   one starts in that terrain, or on the coast). On this map type each civilization starts on the best
@@ -272,7 +266,7 @@ went wrong", below.)
   distance, growth 0) in place of the old profit, so its gold stays about where FFH2's was.
 - **Raids; fields are not pillaged** (the owner's design, 2026-11-21; docs/RAIDS.md,
   `crates/ffh-core/src/raid.rs`). A land army at war on an enemy city's countryside may take the
-  standing Raid order (`Station::Raid`): its moves end, it is supplied whatever its line, and its
+  standing Raid order (`Station::Raid`): its moves end and its
   units do not besiege the city. At the end of the city owner's turn its guard (garrison and army
   squads) sallies against each raiding plot by its posture (`City::sally`: Never, Favoured: the
   forecast wins at least 600 per mille, Always), one battle per enemy squad there, fought from the
@@ -574,7 +568,7 @@ flag.
   becomes a permanent change to the map.
 
 - **Armies** (docs/ARMIES.md; not an option since 2026-11-05, the owner's decision: every game has it, the AI-only ones too; older saves do not load): land combat units (not mages, recon units,
-  heroes, summons or animals: animals since 2026-11-10, docs/SUPPLY.md "Second pass" B) serve in named armies, kept one selection group each, or in a city's
+  heroes, summons or animals: animals since 2026-11-10) serve in named armies, kept one selection group each, or in a city's
   garrison. A trained unit appears in the city that trained it (an army unit in its garrison).
   A city may have a waypoint (2026-11-23, the owner's decision): a plot, or one of its owner's
   armies (a fleet for a coastal city's ships); a unit it trains that can follow it gets an ordinary
@@ -707,35 +701,37 @@ flag.
   armies in Line play as before. A change takes effect at the start of the owner's next turn; a new
   army takes the tactic of the body most of its units came from, a city that changes hands goes back
   to Line. Save format 28.
-- **Supply lines** (docs/SUPPLY.md; 2026-11-10, the owner's design): every army needs a supply line,
-  the cheapest path over land from its plot to a city of its owner's team not in occupation or a
-  ship of its owner in a home water area, costing at most 24 (1 a plot with a road or in its own
-  territory, 3 elsewhere; enemy units, enemy cities, manned forts' neighbours, water and closed
-  borders cannot be crossed). Cut, the army is hungry for 2 of its owner's turns (its units do not
-  heal), then starving (each unit loses 10% of its full HP a turn, down to 25%,
-  never killed; it deals 25% less damage in battles). It replaces the old supply rule (within
-  `ARMY_SUPPLY_RANGE` of the trade network, which only paused recruits). Save format 29.
-  Since 2026-11-23 (the owner's decision) an army within its owner's borders needs no line: on a
-  land plot of its team's territory it is supplied even when encircled, except in an invested
-  city, where it needs a line and is held: it leaves the city only to attack until the
-  investment ends (docs/SUPPLY.md 3.2).
-- **Starving invested garrisons** (docs/SUPPLY.md 3.1, docs/SIEGES.md): a saved city counter
-  advances under at least 3 visible non-animal adjacent enemy land soldiers and half its
-  physical defending force, rounded up. An open harbour prevents it. Two turns of Hunger block
-  all healing; later turns take 10% HP down to 25% and reduce battle damage by 25%. Applies to
-  every physical unit in the city, with no stacking of army and city starvation; Sentinels are
-  exempt. One relieved turn pauses the counter; two consecutive ones reset it. Invested cities
-  supply no army unless their harbour is open. Counter and relief progress survive capture.
-  Previews name a withdrawal's effect; commands ask before ending an investment past Hunger.
-  AI investing forces hold, garrisons can sortie, and local armies respond to invested cities.
-  Save format 42; older saves are not converted.
-- **A bump keeps a land unit connected to home** (docs/SUPPLY.md, "Second pass" B; 2026-11-10):
+- **Supply lines: added, then removed** (docs/SUPPLY.md). Added 2026-11-10 (the owner's design):
+  every army outside its owner's borders needed a supply line over land to a city or a ship of its
+  team within a budget; cut, it was hungry (no healing), then starving (HP lost, less damage
+  dealt). It replaced the armies' first supply rule (within `ARMY_SUPPLY_RANGE` of the trade network, which
+  only paused recruits). Save format 29. **Removed 2026-11-29** (the owner's decision: complicated,
+  and lines drawn across the map that rarely mattered): there is no army supply rule of any kind,
+  an army in the field heals as FFH2's units do, and nothing gives a reason to build roads behind a
+  campaign. The `ARMY_SUPPLY_RANGE` rule does not come back. Save format 79
+  (`Army::unsupplied_turns` gone).
+- **Armies held in an invested city** (the owner's decision, 2026-11-23; docs/SIEGES.md, "Armies
+  held in an invested city"): a land unit of a land army standing in an invested city of its team
+  leaves the city only to attack until the investment ends. Kept when supply lines were removed
+  **(default)**.
+- **Starving invested garrisons** (docs/SIEGES.md, "Investment and garrison starvation"): a saved
+  city counter advances under at least 3 visible non-animal adjacent enemy land soldiers and half
+  its physical defending force, rounded up. An open harbour prevents it. Two turns of Hunger
+  (`SIEGE_HUNGER_TURNS`) block all healing; later turns take 10% HP down to 25% and reduce battle
+  damage by 25%. Applies to every physical unit in the city; Sentinels are exempt. One relieved
+  turn pauses the counter; two consecutive ones reset it. Counter and relief progress survive
+  capture. Previews name a withdrawal's effect; commands ask before ending an investment past
+  Hunger. AI investing forces hold, garrisons can sortie, and local armies respond to invested
+  cities. Save format 42; older saves are not converted. Kept as a siege rule when supply lines
+  were removed (2026-11-29) **(default)**; `SUPPLY_HUNGER_TURNS` became `SIEGE_HUNGER_TURNS`.
+- **A bump keeps a land unit connected to home** (2026-11-10; kept as a rule of its own when supply
+  lines were removed, 2026-11-29 **(default)**):
   `jumpToNearestValidPlot` (the bump of a unit standing where it may no longer be: a peace, a
   border change, a stack it may not share) moves a land unit whose owner has a city on its
   landmass only to a plot connected over land to a city of its owner (flooded from those cities
   through the plots the bump may use), and to its owner's nearest city there when there is none.
-  FFH2 took the nearest valid plot, which could be a pocket closed by other players' borders, where
-  an army traced no supply line and starved. Other units are bumped as in FFH2.
+  FFH2 took the nearest valid plot, which could be a pocket closed by other players' borders, from
+  which an army could reach no other plot (under supply lines it also starved there). Other units are bumped as in FFH2.
 - **The sea, phase 1: range, boats, wear** (docs/NAVAL.md, section 3; 2026-11-10, the owner's
   direction). *Range*: a team's ports are the cities next to water of its players, its vassals and
   master and the teams it has open borders with (none at war); a water plot is in range within 8
@@ -748,7 +744,7 @@ flag.
   strike), cannot attack or enter a plot with an enemy unit or city, cannot attack onto water from
   land, does not heal, fortify, cast, build, pillage or found, sees 1 plot (a land unit at sea,
   carried or not), and is never captured. FFH2 let only a human's land unit step onto its ship at
-  sea. An army in boats in range is supplied from the nearest port. *Wear*: a player's warship
+  sea. *Wear*: a player's warship
   outside a port city of its team for more than 10 of its owner's turn starts loses 5% strength a
   turn (at most 50%) until a turn start in port. Save format 33.
 - **The sea, phase 2: named seas, Patrol, who holds a sea** (docs/NAVAL.md, sections 4 and 5;
@@ -765,16 +761,14 @@ flag.
   *Interception*: a group that steps onto a plot of a sea where an enemy patrols is attacked once
   by that enemy's strongest ship on Patrol there with at least 50% odds (a duel, the ship does not
   move; each ship once a turn). *A port under siege* with an open harbour heals its units and repairs
-  its Sentinels at half the city's rate (FFH2 and docs/SIEGES.md before: none). *Supply ships*
-  (docs/SUPPLY.md) are sources only in a sea not closed to their team and with an open lane (a path
-  over water in range) to a port of the team. *Shore fire*: before round 1 of a battle on land, up
+  its Sentinels at half the city's rate (FFH2 and docs/SIEGES.md before: none). *Shore fire*: before round 1 of a battle on land, up
   to 3 warships with a bombard rate per side on the water next to it fire once each (once a turn),
   a SHOOT hit each that never takes a unit below 1 HP. Save format 34.
 - **The sea, phase 3: fleets** (docs/NAVAL.md, section 7; 2026-11-11, the owner's direction). A
   player's warships and ships with cargo room serve in named fleets ("1st Fleet"), the armies'
   container at sea (`Army::domain`): kept in one group, formed, split, joined, merged, renamed,
   disbanded (the ships sail to the nearest port, then belong to no fleet), a coastal city's
-  waypoint (its ships sail to the fleet), upgrade all; no supply line,
+  waypoint (its ships sail to the fleet), upgrade all;
   no battle tactic, no garrison (a ship in port in no fleet is simply a ship; a lone ship at sea is a
   one-ship fleet). A fleet holds a standing order the rules carry out: Patrol of a sea (it sails
   there and patrols) or Escort of an army or group (it moves onto its target's water plot after each
@@ -926,8 +920,7 @@ flag.
   their new owner's draws. The revised pool has 16 entries. The owner removed the seven plot-yield,
   Mobility I, free-upkeep, reliable missionary and coastal trade entries, and added typed mana
   (type rolled and disclosed with the offer) and double growth capped by happiness. Drafting grants
-  one extra draft every 10 turns without unhappiness; gold rushing needs no civic. Full healing
-  still requires supply. Offers and trained-unit provenance are saved (format 41); older saves
+  one extra draft every 10 turns without unhappiness; gold rushing needs no civic. Offers and trained-unit provenance are saved (format 41); older saves
   are not converted. Tier data and family APIs remain as dormant implementation scaffolding;
   new cities roll no tiers and receive none of the Grand or Legendary bonuses.
 

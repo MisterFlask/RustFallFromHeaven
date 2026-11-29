@@ -64,7 +64,7 @@ pub fn attack_move(g: &mut Game, grp: GroupId, plot: PlotIdx) {
 }
 
 pub(crate) fn move_to_unchecked(g: &mut Game, grp: GroupId, plot: PlotIdx, flags: i32) {
-    if !crate::supply::may_leave_investment(g, grp, plot) {
+    if !crate::stranded::may_leave_investment(g, grp, plot) {
         if let Some(u) = g.group_get_head_unit(grp) {
             g.tel_decision(g.units[u].owner, "siege", "hold_investment", "hold", 1, String::new);
         }
@@ -250,12 +250,6 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             g.groups[grp].force_update = false;
             continue;
         }
-        // An army whose supply line is cut decides again at the start of every turn (docs/SUPPLY.md:
-        // it may have to fall back), whatever it was ordered or set to do before (not again in a
-        // later call of the same turn, once it has moved).
-        let cut = (!g.groups[grp].mission_queue.is_empty() || g.groups[grp].activity_type != ActivityType::ACTIVITY_AWAKE)
-            && crate::supply::cut(g, grp)
-            && g.groups[grp].units.iter().all(|&o| !g.unit_has_moved(o));
         // A ship on Patrol keeps its station without new orders while nothing changes
         // (`warships::keeps_station`); otherwise it decides again, as every awake AI group does.
         // A fleet escorting an invasion (docs/NAVAL.md, 7.2) sleeps under its order until the order
@@ -278,7 +272,7 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         let raid_land = !v.barbarian
             && g.groups[grp].units.iter().all(|&o| !g.unit_has_moved(o))
             && g.group_get_head_unit(grp).is_some_and(|h| crate::raid_wars::off_limits(g, p, grp, g.unit_plot(h)));
-        if g.groups[grp].force_update || replan || sleeping_settler || cut || adrift || raid_land {
+        if g.groups[grp].force_update || replan || sleeping_settler || adrift || raid_land {
             // Settlers re-plan every turn (danger and sites change).
             g.groups[grp].force_update = false;
             g.group_clear_mission_queue(grp);
@@ -578,7 +572,7 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let here = g.unit_plot(u);
     if let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) {
         let have = v.garrison.get(&c).copied().unwrap_or(0);
-        let invested = g.city_supply_cut_by_siege(c);
+        let invested = g.city_siege_counts(c);
         // (The capital's home squad stays: `capital_keep`.)
         let quota = garrison_quota(g, v, c).max(capital_keep(g, p, c));
         if ((have >= quota || invested) && crate::defense::sortie_ok(g, p, here, u) && attack_adjacent(g, v, grp, u, 800, "sortie")) || have < quota || invested {
@@ -1268,11 +1262,6 @@ fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     if crate::magic::enabled(g, p) {
         crate::campaign::plan(g, v);
         let target = crate::magic::caster_target(g, v, u);
-        // A caster on its own is a one-unit army (docs/ARMIES.md, "Army units"): it goes to work
-        // only where it has a supply line (or our land), else it would go hungry, then starve. On
-        // its way to a stack of our operation it goes on: the stack stands within its own line
-        // (`supply::may_move`), and the caster joins its army there.
-        let target = target.filter(|&(q, why)| matches!(why, "strike" | "rally") || g.plot_is_supplied(p, q));
         if let Some((q, why)) = target {
             crate::trace!(g, p, "caster {} at {:?} -> {:?} ({})", g.d.units[g.units[u].unit_type].base.type_, g.map.xy(here), g.map.xy(q), why);
             // A caster on its way to an operation joins a stack of it where it stands, before or

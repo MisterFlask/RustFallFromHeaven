@@ -749,28 +749,6 @@ impl Game {
         out
     }
 
-    /// The supply ships of `team` (sea units with room for land units, not the barbarians') at sea
-    /// whose lane (as `viewer` can work it out, [`Game::sea_lane_known`]) starts in or passes
-    /// through sea `s`, with the lane: the sea panel's lanes that would be cut "if X holds it". In
-    /// unit id order.
-    pub fn sea_lanes_through(&self, s: SeaId, team: TeamId, viewer: TeamId) -> Vec<(UnitId, crate::naval::SeaLane)> {
-        let mut out = Vec::new();
-        for q in self.player_ids().filter(|&q| self.players[q].team == team) {
-            for &u in &self.players[q].units {
-                if !self.units.contains(u) || self.units[u].cargo_capacity <= 0 || self.unit_get_domain_type(u) != DomainType::DOMAIN_SEA {
-                    continue;
-                }
-                let Some(at) = self.unit_plot_opt(u).filter(|&w| self.plot_is_water(w)) else { continue };
-                let Some(lane) = self.sea_lane_known(team, at, viewer) else { continue };
-                if lane.path.iter().any(|&w| self.map.plots[w].sea == Some(s)) {
-                    out.push((u, lane));
-                }
-            }
-        }
-        out.sort_by_key(|e| e.0);
-        out
-    }
-
     /// The ports of `team` on sea `s` (its cities that touch it), in id order.
     pub fn sea_ports(&self, s: SeaId, team: TeamId) -> Vec<CityId> {
         let mut out: Vec<CityId> = self
@@ -961,29 +939,11 @@ impl Game {
         self.sea_state_from(ours / 100, &hostile, &friendly)
     }
 
-    /// Why a supply ship of `team` on water plot `plot` is no source by the sea, as team `viewer`
-    /// can work it out ([`Game::supply_ship_refused`] from [`Game::sea_closed_known`] and
-    /// [`Game::sea_lane_known`]): the client's "No supply line: the transport is in X, held by Y".
-    /// A holder the viewer cannot name is the barbarian team.
-    pub fn supply_ship_refused_known(&self, team: TeamId, plot: PlotIdx, viewer: TeamId) -> Option<crate::army::SupplyShipRefusal> {
-        use crate::army::SupplyShipRefusal;
-        if let Some(s) = self.map.plots[plot].sea {
-            if let Some(p) = self.sea_closed_known(s, team, viewer) {
-                return Some(SupplyShipRefusal::SeaClosed(s, p.unwrap_or_else(|| self.barbarian_team())));
-            }
-        }
-        match self.sea_lane_known(team, plot, viewer) {
-            None => Some(SupplyShipRefusal::NoLane),
-            Some(crate::naval::SeaLane { cut_in: Some((s, t)), .. }) => Some(SupplyShipRefusal::LaneCut(s, t)),
-            Some(_) => None,
-        }
-    }
 }
 
 impl Game {
-    /// The seas closed to `team` that are at this moment cutting one of its lanes (an outpost's,
-    /// [`Game::outpost_lane`], or a supply ship's at sea, [`Game::sea_lane`]: the sea the lane is
-    /// cut in) or blockading one of its ports ([`Game::city_harbour`]), each with its holder as
+    /// The seas closed to `team` that are at this moment cutting one of its outposts' lanes
+    /// ([`Game::outpost_lane`]: the sea the lane is cut in) or blockading one of its ports ([`Game::city_harbour`]), each with its holder as
     /// the team can name it (`None`: ships of hidden nationality), in sea order. The truth, read
     /// for the client (docs/NAVAL.md 10: a sea that bites a player is known to it as held).
     pub fn seas_felt_by(&self, team: TeamId) -> Vec<(SeaId, SeaParty)> {
@@ -998,15 +958,6 @@ impl Game {
                 }
                 if let Harbour::Blockaded(held) = self.city_harbour(c) {
                     seas.extend(held.into_iter().map(|e| e.0));
-                }
-            }
-            for &u in &self.players[q].units {
-                if !self.units.contains(u) || self.units[u].cargo_capacity <= 0 || self.unit_get_domain_type(u) != DomainType::DOMAIN_SEA || self.unit_domain_cargo(u) != Some(DomainType::DOMAIN_LAND) {
-                    continue;
-                }
-                let Some(at) = self.unit_plot_opt(u).filter(|&w| self.plot_is_water(w)) else { continue };
-                if let Some((s, _)) = self.sea_lane(team, at).and_then(|l| l.cut_in) {
-                    seas.push(s);
                 }
             }
         }

@@ -3,7 +3,7 @@
 //! stripped and recovered, raiders that neither besiege nor invest and are supplied, fields that
 //! are not pillaged, saves; on situations built by hand on a flat map.
 
-use ffh_core::army::{Station, SupplyState};
+use ffh_core::army::Station;
 use ffh_core::engagement::{HitCtx, Side};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -431,18 +431,8 @@ fn raiders_neither_besiege_nor_invest_and_are_supplied() {
     assert!(!w.g.city_is_besieged(c), "raiders are dispersed");
     assert!(w.g.city_besiegers(c).is_empty());
     assert!(!w.g.city_is_invested(c));
-    // Far from its own city, the line is cut: raiders are supplied all the same.
-    assert!(w.g.army_supply_line(a).is_none());
-    for _ in 0..4 {
-        w.g.player_update_supply(w.p0);
-    }
-    assert_eq!(w.g.armies[a].unsupplied_turns, 0);
-    assert_eq!(w.g.army_supply_state(a), SupplyState::Supplied);
-    assert!(w.g.army_in_supply(a));
-    // Without the order it goes hungry.
+    // Without the order it besieges again.
     w.g.army_set_station(w.p0, a, Station::None).unwrap();
-    w.g.player_update_supply(w.p0);
-    assert_eq!(w.g.armies[a].unsupplied_turns, 1);
     assert!(w.g.city_is_besieged(c));
 }
 

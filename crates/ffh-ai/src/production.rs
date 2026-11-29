@@ -775,7 +775,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
                 return Some((Choice::Train(u, UnitAIType::UNITAI_SETTLER_SEA), "settler_ship"));
             }
         }
-        // And for an army of ours waiting on a coast overseas (docs/SUPPLY.md, "Second pass", B).
+        // And for an army of ours waiting on a coast overseas (stranded.rs).
         if crate::naval::num_transports(g, p) == 0 && !crate::naval::armies_waiting(g, p).is_empty() {
             if let Some(u) = best_unit(g, c, Role::Transport) {
                 return Some((Choice::Train(u, UnitAIType::UNITAI_SETTLER_SEA), "army_ship"));

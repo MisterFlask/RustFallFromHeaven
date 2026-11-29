@@ -1,6 +1,23 @@
 //! Investment and garrison hunger (docs/SIEGES.md; the owner's siege design).
+//!
+//! An invested city (no open harbour) counts `City::siege_turns` at its owner's turn start:
+//! from 1 to `SIEGE_HUNGER_TURNS` every unit in it is hungry (no healing); above, it starves:
+//! each unit loses `STARVATION_DAMAGE_PERCENT` of its full HP a turn, never below
+//! `STARVATION_FLOOR_PERCENT`, and deals `STARVATION_DAMAGE_DEALT_PERCENT` damage in battles
+//! (the engagement's pre-battle hook).
 use ffh_data::*;
-use crate::{army::SupplyState, game::Game, ids::*};
+use crate::{game::Game, ids::*};
+
+/// An invested city's hunger state ([`Game::city_siege_state`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SiegeState {
+    /// Its counter is 0.
+    Fed,
+    /// Turn `turn` of the `of` (`SIEGE_HUNGER_TURNS`) turns of Hunger: no healing.
+    Hunger { turn: i32, of: i32 },
+    /// Counted for more turns than Hunger lasts.
+    Starvation,
+}
 
 impl Game {
     fn unit_investment_soldier(&self, u: UnitId) -> bool {
@@ -32,16 +49,40 @@ impl Game {
         self.city_investment_besiegers(c).len() >= self.city_investment_required(c)
     }
 
-    /// An open harbour relieves investment, both for the counter and as an army supply source.
-    pub fn city_supply_cut_by_siege(&self, c: CityId) -> bool {
+    /// Whether the investment counts a turn of Hunger: invested, and the harbour not open.
+    pub fn city_siege_counts(&self, c: CityId) -> bool {
         self.city_is_invested(c) && self.city_harbour(c) != crate::seas::Harbour::Open
     }
 
-    pub fn city_siege_state(&self, c: CityId) -> SupplyState {
-        self.supply_state(self.cities[c].siege_turns)
+    pub fn city_siege_state(&self, c: CityId) -> SiegeState {
+        self.siege_state(self.cities[c].siege_turns)
     }
 
-    /// The invested city holding unit `u` (docs/SUPPLY.md, 3.2): a land unit of a land army,
+    /// The Hunger/Starvation thresholds for a siege counter of `n`.
+    pub fn siege_state(&self, n: i32) -> SiegeState {
+        let of = self.d.defines.siege_hunger_turns;
+        if n <= 0 {
+            SiegeState::Fed
+        } else if n <= of {
+            SiegeState::Hunger { turn: n, of }
+        } else {
+            SiegeState::Starvation
+        }
+    }
+
+    /// Whether unit `u` stands in a city whose siege counter runs (hungry or starving): it does
+    /// not heal.
+    pub fn unit_is_siege_hungry(&self, u: UnitId) -> bool {
+        self.units.contains(u) && self.unit_plot_opt(u).is_some_and(|p| self.plot_siege_turns(p) > 0)
+    }
+
+    /// Whether unit `u` is starving in an invested city: it deals `STARVATION_DAMAGE_DEALT_PERCENT`
+    /// damage in battles.
+    pub fn unit_is_starving(&self, u: UnitId) -> bool {
+        self.units.contains(u) && self.unit_plot_opt(u).is_some_and(|p| self.siege_state(self.plot_siege_turns(p)) == SiegeState::Starvation)
+    }
+
+    /// The invested city holding unit `u` (docs/SIEGES.md, "Armies held in an invested city"): a land unit of a land army,
     /// not cargo, standing in an invested city of its team. Until the investment ends it moves
     /// out of the city only to attack (a sally); rules effects (routs, bumps, spells) still
     /// move it.
@@ -104,7 +145,7 @@ impl Game {
     pub fn player_update_city_sieges(&mut self, p: PlayerId) {
         for c in self.players[p].cities.clone() {
             let before = self.cities[c].siege_turns;
-            if self.city_supply_cut_by_siege(c) {
+            if self.city_siege_counts(c) {
                 self.cities[c].siege_turns = before.saturating_add(1);
                 self.cities[c].siege_relief_turns = 0;
             } else if before > 0 {
@@ -117,7 +158,7 @@ impl Game {
                 self.cities[c].siege_relief_turns = 0;
             }
             let after = self.cities[c].siege_turns;
-            let hunger = self.d.defines.supply_hunger_turns;
+            let hunger = self.d.defines.siege_hunger_turns;
             let text = if before == 0 && after > 0 {
                 Some(format!("Hunger: turn 1 of {hunger}. No healing."))
             } else if after == hunger + 1 && after > before {
@@ -129,6 +170,24 @@ impl Game {
                 let name = self.d.text.name(&self.cities[c].name).to_owned();
                 let at = self.map.xy(self.city_plot(c));
                 self.log.msg_at(self.game_turn(), Some(p), at, || format!("{name}: {text}"));
+            }
+        }
+    }
+
+    /// Starvation's HP loss for `p`'s units in its starving cities: `STARVATION_DAMAGE_PERCENT`
+    /// of full HP, never below `STARVATION_FLOOR_PERCENT` of it (a unit below loses nothing).
+    /// Never kills.
+    pub fn player_siege_starve_units(&mut self, p: PlayerId) {
+        let d = &self.d.defines;
+        let (loss_pct, floor_pct) = (d.starvation_damage_percent.max(0), d.starvation_floor_percent.clamp(1, 100));
+        for u in self.players[p].units.clone() {
+            if !self.unit_is_starving(u) { continue; }
+            let max = self.unit_max_hit_points(u);
+            let limit = max - (max * floor_pct + 99) / 100;
+            let damage = self.units[u].damage;
+            let loss = (max * loss_pct / 100).min(limit - damage);
+            if loss > 0 {
+                self.unit_change_damage(u, loss, None);
             }
         }
     }

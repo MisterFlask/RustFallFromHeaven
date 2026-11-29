@@ -1,8 +1,7 @@
 //! The sea, phase 2, as the human sees it (docs/NAVAL.md, section 10; `view/seas.rs`): the map's
 //! `sea_id` array and the view's `seas` (revealed only), the states and badges (only ships the
 //! human sees count), the harbours, the path preview's interception lines, the Patrol action and
-//! the unit panel, the sea's panel and its send, the Seas screen, the supply ships' lanes and the
-//! transport's refusal; on situations built by hand (seas cut by hand).
+//! the unit panel, the sea's panel and its send and the Seas screen; on situations built by hand (seas cut by hand).
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -293,59 +292,18 @@ fn the_sea_panel_gives_sides_effects_and_the_send() {
 }
 
 #[test]
-fn the_seas_screen_lists_ports_and_lanes() {
+fn the_seas_screen_lists_ports() {
     let mut w = world();
     w.patrol(w.p1, 6, 1);
     w.patrol(w.p1, 6, 1);
-    // A supply ship in the narrows: its lane to the port runs into the bay, held by them.
-    let galleon = w.unit(w.p0, "UNIT_GALLEON", 13, 1);
     let v = w.v();
     let rows = view::seas::seas_screen(&v);
     let rows = rows.get("seas").and_then(Json::as_arr).unwrap();
     let row = |id: SeaId| rows.iter().find(|j| j.get("id").and_then(Json::as_i64) == Some(id.0 as i64)).unwrap();
     let port = view::city_name(&w.g, w.port);
     assert_eq!(s(row(w.bay), "ports"), format!("{port}: blockaded"));
-    assert_eq!(s(row(w.bay), "lanes"), "1 cut");
-    assert_eq!(s(row(w.narrows), "lanes"), "1 cut elsewhere", "cut in the bay, not here");
     assert_eq!(s(row(w.narrows), "ports"), "none");
     assert!(s(row(w.bay), "enemy").ends_with(&w.them()), "{}", row(w.bay));
-    // The lane on the Sea layer: cut where it enters the bay.
-    let lanes = view::seas::lanes_json(&v);
-    let lane = lanes.as_arr().unwrap().iter().find(|j| j.get("ship").and_then(Json::as_i64) == Some(galleon.0 as i64)).expect("its lane").clone();
-    let cut = lane.get("cut").expect("cut");
-    assert_eq!(s(cut, "sea"), "Bay of Lorda");
-    let at = cut.get("at").and_then(Json::as_i64).unwrap() as usize;
-    let path = lane.get("path").and_then(Json::as_arr).unwrap();
-    assert!(path[at].as_arr().unwrap()[0].as_i64().unwrap() <= 12, "the break is the bay's first plot: {lane}");
-    assert!(at > 0 && path[at - 1].as_arr().unwrap()[0].as_i64().unwrap() >= 13);
-    // Next to it on land, an army would read why the transport is no source.
-    assert_eq!(view::seas::transport_refusal(&v, w.at(13, 2)).as_deref(), Some("the transport's lane is cut in Bay of Lorda."));
-    // In the bay itself: the sea is closed.
-    w.g.unit_kill(galleon, false, None);
-    w.unit(w.p0, "UNIT_GALLEON", 10, 1);
-    let v = w.v();
-    assert_eq!(view::seas::transport_refusal(&v, w.at(10, 2)), Some(format!("the transport is in Bay of Lorda, held by {}.", w.them())));
-}
-
-#[test]
-fn a_contested_sea_cuts_no_lane_and_a_lane_cut_elsewhere_names_that_sea() {
-    let mut w = world();
-    // The bay held by them; the narrows contested (both patrols out of range: no lanes of their own).
-    w.patrol(w.p1, 6, 1);
-    w.patrol(w.p1, 6, 1);
-    w.patrol(w.p0, 20, 1);
-    w.patrol(w.p1, 21, 1);
-    // A supply ship in the narrows: its lane runs through the bay to the port.
-    w.unit(w.p0, "UNIT_GALLEON", 13, 1);
-    let mut finder = PathFinder::new(FinderKind::Path);
-    let v = w.v();
-    let p = view::seas::sea_panel(&v, &mut finder, w.narrows, &[]).expect("a panel");
-    assert_eq!(s(&p, "control"), "Contested");
-    let now = strs(p.get("now"));
-    assert_eq!(now[0], "Lanes through it: open.", "a contested sea cuts nothing: {now:?}");
-    assert_eq!(now[1], "1 lane through it is cut in Bay of Lorda.");
-    let p = view::seas::sea_panel(&v, &mut finder, w.bay, &[]).expect("a panel");
-    assert_eq!(strs(p.get("now"))[0], "Lanes through it: cut here.");
 }
 
 #[test]
@@ -370,22 +328,6 @@ fn an_unseen_holder_blockading_a_port_is_known_as_held() {
     let row = rows.get("seas").and_then(Json::as_arr).unwrap().iter().find(|j| j.get("id").and_then(Json::as_i64) == Some(w.bay.0 as i64)).unwrap().clone();
     assert_eq!(s(&row, "enemy"), format!("? {}", w.them()));
     assert_eq!(s(&row, "control"), format!("Held by {}", w.them()));
-}
-
-#[test]
-fn an_unseen_holder_cutting_a_lane_is_known_as_held() {
-    let mut w = world();
-    // The narrows held by a patrol nobody of ours sees; our supply ship there has its lane cut.
-    w.patrol(w.p1, 24, 0);
-    w.unit(w.p0, "UNIT_GALLEON", 13, 1);
-    let v = w.v();
-    let e = sea_entry(&v, w.narrows).unwrap();
-    assert_eq!(s(&e, "badge"), format!("HELD: {} 0 to ?", w.them().to_uppercase()));
-    let mut finder = PathFinder::new(FinderKind::Path);
-    let p = view::seas::sea_panel(&v, &mut finder, w.narrows, &[]).unwrap();
-    assert_eq!(strs(p.get("now"))[0], "Lanes through it: cut here.");
-    // The bay, open, stays open.
-    assert_eq!(s(&sea_entry(&v, w.bay).unwrap(), "badge"), "OPEN");
 }
 
 #[test]

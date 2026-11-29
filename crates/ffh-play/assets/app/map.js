@@ -16,12 +16,11 @@ import * as T from "./tiles.js";
 import { stackHead, stackReady } from "./stacks.js";
 import { manaSchool, manaColour, manaInk, MANA_SPHERES } from "./mana-art.js";
 import { IsoMap, ISO_DEFAULT_ZOOM, drawRitualMark, RITUAL_CORE, RITUAL_RING } from "./iso.js";
-import { supplyLines, supplyMarks, unwrapSegment, drawLine, drawMark, OWN_COLOR } from "./supply.js";
 import { starHit, plateHitAt, plateTip } from "./plates.js";
 import { drawTradeFlat } from "./trade.js";
 import { remindersNode } from "./keywords.js";
 import { tipLayout, stackedLayout } from "./keyword_view.js";
-import { seaPlot, stackWear, drawDark, drawEdges, drawWearPip, seasById, seaPlotNamed, drawSeaTint, drawSeaBorders, seaLabelSizes, drawSeaLabel, seaHitAt, laneParts, drawLaneCut, drawHarbourMark, seaTipLines } from "./sea.js";
+import { seaPlot, stackWear, drawDark, drawEdges, drawWearPip, seasById, seaPlotNamed, drawSeaTint, drawSeaBorders, seaLabelSizes, drawSeaLabel, seaHitAt, drawHarbourMark, seaTipLines } from "./sea.js";
 import { drawLanesFlat, outpostTag } from "./lanes.js";
 import { drawMarksFlat } from "./marks.js";
 import { plateTag } from "./raids.js";
@@ -1101,25 +1100,6 @@ export class MapView {
     drawSeaBorders(g, borders, Math.max(1.5, ts / 14));
     drawEdges(g, segs, Math.max(1.5, ts / 16));
     drawLanesFlat(this, g, FONT); // outposts' lanes (lanes.js)
-    this.drawSeaLanes(g);
-  }
-
-  /** Your supply ships' lanes on the Sea layer (sea.js `laneParts`; docs/NAVAL.md 4.6): drawn as
-   *  supply lines are, from the ship to its port; a cut lane breaks with a mark where it enters
-   *  the closed sea, dotted beyond. */
-  drawSeaLanes(g) {
-    const ts = this.cam.ts;
-    for (const lane of S.view?.sea_lanes ?? []) {
-      const path = lane.path ?? [];
-      if (!path.length) continue;
-      const parts = laneParts(lane);
-      // One copy, from the ship's copy nearest the centre (as the supply lines).
-      const s0 = T.mapToScreen(this.cam, this.map, this.vw, this.vh, path[0][0], path[0][1]);
-      const pts = unwrapSegment(path, 0, this.map).map(([dx, y]) => ({ x: s0.sx + dx * ts + ts / 2, y: T.columnToScreen(this.cam, this.vw, this.vh, 0, y).sy + ts / 2 }));
-      const k = parts.open.length;
-      if (k > 1) drawLine(g, pts.slice(0, k), OWN_COLOR, 2.5, 0);
-      if (parts.cut) drawLaneCut(g, pts.slice(k - 1), Math.max(6, Math.min(11, ts * 0.22)));
-    }
   }
 
   /** The seas' names and badges on the Sea layer (sea.js `drawSeaLabel`), over the units so they
@@ -1623,19 +1603,6 @@ export class MapView {
           g.fillText(String(i + 1), sx + ts / 2, sy + ts / 2 + 0.5);
         });
       });
-    }
-    // Supply lines (docs/SUPPLY.md; supply.js): one copy each, from the army's copy nearest the
-    // centre. This map is drawn on demand: the lines stand still.
-    for (const L of supplyLines()) {
-      for (const seg of L.segments) {
-        const s0 = T.mapToScreen(this.cam, this.map, this.vw, this.vh, seg[0][0], seg[0][1]);
-        const pts = unwrapSegment(seg, 0, this.map).map(([dx, y]) => ({ x: s0.sx + dx * ts + ts / 2, y: T.columnToScreen(this.cam, this.vw, this.vh, 0, y).sy + ts / 2 }));
-        drawLine(g, pts, L.color, 2.5, 0);
-      }
-    }
-    for (const m of supplyMarks()) {
-      const p = T.mapToScreen(this.cam, this.map, this.vw, this.vh, m.x, m.y);
-      drawMark(g, m, p.sx + ts / 2, p.sy + ts * 0.85, Math.max(9, Math.min(12, ts * 0.2)), FONT);
     }
     // Trade routes on the Trade layer, and the Establish dialog's preview (trade.js).
     drawTradeFlat(this, g);

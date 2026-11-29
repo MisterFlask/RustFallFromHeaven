@@ -214,8 +214,8 @@ pub struct Params {
     /// -1 low, 0 medium, 1 high.
     pub sea_level: i8,
     pub climate: Climate,
-    /// Plots an army is supplied past a border in open country.
-    pub supply_reach: i32,
+    /// The widest gap (plots) between two homelands that makes a hot frontier.
+    pub march_reach: i32,
     /// Ascending ship ranges from a port: at start, then with each range tech.
     pub sea_ranges: Vec<i32>,
     /// Plots of a named sea.
@@ -237,7 +237,7 @@ impl Params {
             homes,
             sea_level: 0,
             climate: Climate::Temperate,
-            supply_reach: 8,
+            march_reach: 8,
             sea_ranges: vec![8, 12, 16],
             sea_target: 40,
             sea_min: 6,
@@ -292,7 +292,7 @@ pub struct Region {
     pub side: i8,
     /// Marches and bays: the two homeland regions it lies between.
     pub between: Option<(u16, u16)>,
-    /// Marches: the gap between the two homelands is within `supply_reach`.
+    /// Marches: the gap between the two homelands is within `march_reach`.
     pub hot: bool,
     /// Mean latitude (0 hot south .. 100 cold north) and moisture (0..100) of its plots.
     pub lat: i32,
@@ -1295,7 +1295,7 @@ impl<'a> Gen<'a> {
             match e.t {
                 EdgeType::Touch => self.report.touching += 1,
                 EdgeType::Land => {
-                    if e.gap <= self.p.supply_reach {
+                    if e.gap <= self.p.march_reach {
                         self.report.hot += 1;
                     } else {
                         self.report.wide += 1;
@@ -1311,7 +1311,7 @@ impl<'a> Gen<'a> {
                     let id = self.add_region(Kind::March, m, (e.gap * 6).clamp(14, 60));
                     let r = &mut self.regions[id as usize];
                     r.between = Some((self.homelands[e.a], self.homelands[e.b]));
-                    r.hot = e.gap <= self.p.supply_reach;
+                    r.hot = e.gap <= self.p.march_reach;
                 }
                 EdgeType::Sea => {
                     self.report.sea_edges += 1;

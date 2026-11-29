@@ -177,8 +177,6 @@ fn a_unit_trained_with_an_army_waypoint_walks_there_and_joins_it() {
         turns += 1;
         assert!(turns <= eta + 1, "arrived within its estimate ({eta})");
         w.start();
-        // The army's counter as the turn starts (it is traced then).
-        w.g.armies[army].unsupplied_turns = 2;
         w.end();
         if w.g.units[u].waypoint.is_some() {
             assert_eq!(w.g.units[u].army, None, "in no army on the way");
@@ -189,7 +187,6 @@ fn a_unit_trained_with_an_army_waypoint_walks_there_and_joins_it() {
     assert_eq!(w.g.armies[army].name, name);
     assert_eq!(w.g.armies[army].group, grp, "the army keeps its group");
     assert_eq!(w.g.units[u].group, grp);
-    assert_eq!(w.g.armies[army].unsupplied_turns, 2, "the army keeps its counter");
     assert_eq!(w.g.army_units(army).len(), 3);
     assert!(w.told("Warrior joined the 1st Army."));
     assert!(w.g.army_waypoint_units(army).is_empty());

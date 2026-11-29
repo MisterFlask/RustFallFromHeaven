@@ -7,7 +7,7 @@
 //   warships selected, `Send ... to patrol here (N turns)` with the state it would give (a go-to
 //   to the nearest plot of the sea they reach, with Patrol queued after it);
 // - the Seas screen (`openSeasScreen`, the menu's Seas): one row per sea you have seen, its
-//   control, your strength, the enemy's, your ports on it and your supply ships' lanes through it;
+//   control, your strength, the enemy's, your ports on it and your outposts' lanes through it;
 //   a row shows the sea on the map, its button opens the panel.
 //
 // The words come from the server (the `sea` and `seas` queries: what you can work out; only ships

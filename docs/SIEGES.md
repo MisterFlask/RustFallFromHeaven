@@ -104,32 +104,88 @@ SHOOT (`sentinel_ranged_resist`).
 
 ## Investment and garrison starvation
 
-**Built** (owner's design from TODO.md). The original one-adjacent-enemy test above still controls
-city healing and Sentinel repair. Hunger requires investment: at least 3 visible non-animal
-land combat units at war on adjacent land plots, and at least half the city's defending land
-combat units, rounded up. The defenders include its team's armies, heroes and casters physically
-in the city. Cargo, dead units, civilians and animals do not increase the force threshold.
+**Built** (owner's design from TODO.md; until 2026-11-29 specified in docs/SUPPLY.md 3.1, as of
+`b7dade1d`; kept when supply lines were removed, 2026-11-29 **(default)**). The one-adjacent-enemy test above still controls city healing and Sentinel repair;
+Hunger and Starvation need investment. Code: `crates/ffh-core/src/city/siege.rs`. Tests:
+`crates/ffh-core/tests/sieges.rs` and the siege tests of `crates/ffh-play`.
 
-An open harbour prevents investment turns and keeps the city an army supply source. Otherwise,
-investment cuts that source immediately and increments a saved city counter at its owner's turn
-start. Turns 1–2 give Hunger (no healing of any kind); later turns give Starvation (-10% full HP
-per unit-owner turn down to 25%, -25% battle damage). Every physical unit in the city is affected;
-Sentinels are exempt. Army and city starvation do not stack. A unit attacking out of the city
-carries the normal Starvation penalty; bombard's 50% floor and starvation's 25% floor coexist.
+**Investment.** The city saves `siege_turns` and `siege_relief_turns` (save format 42). At the
+start of its owner's turn, before units heal (`Game::player_update_city_sieges`), it counts one
+turn when it is invested and its harbour is not open (`Game::city_siege_counts`):
 
-One relieved city-owner turn pauses the counter; two consecutive relieved turns clear it.
-Renewed investment cancels that streak. Capture keeps the counters. A moved unit retains its HP
-loss; its city-based effect applies while it stands there. Details: docs/SUPPLY.md 3.1.
+- adjacent land plots hold visible, non-animal land combat units at war with the city's team
+  (`Game::city_investment_besiegers`);
+- their number is at least 3 and at least half the city's defending land combat units, rounded up
+  (`Game::city_investment_required`, `Game::city_is_invested`);
+- the harbour is not open (docs/NAVAL.md 4.5).
 
-The city banner, city screen, compact city panel and unit details show the turn and effect.
-Movement previews name an investment that the move ends; past Hunger the command asks before
-moving, with Cancel leaving the game untouched. Both sides see a visible city's state.
+Defenders are the city's team's land combat units physically on its plot, including armies,
+heroes and casters (`Game::city_investment_garrison`). Assignment to an army or garrison changes
+neither count. Dead units, cargo, noncombatants and animals do not add to either force.
+Bombard-only siege does not invest a city.
 
-AI: a supplied investing force holds enough soldiers in place, but may assault, retreat when
-its own supply fails, or relieve an invested home city. Invested home cities request nearby
-relief even during a campaign. Garrisons may attempt locally winning sorties at their normal
-attack-odds threshold even while below their ordinary quota. Staged tests cover these choices;
-this rules change has no AI win-rate gate (CLAUDE.md).
+**The counter** (`Game::siege_state`, `Game::city_siege_state`: `SiegeState::Fed`,
+`Hunger { turn, of }`, `Starvation`):
+
+| Counter | State | Effects on every unit standing in the city |
+|---|---|---|
+| 0 | Fed | none |
+| 1 to `SIEGE_HUNGER_TURNS` (2) | **Hunger** | no healing of any kind (`Game::unit_is_siege_hungry`) |
+| above | **Starvation** | as Hunger; at the start of each of its owner's turns the unit loses `STARVATION_DAMAGE_PERCENT` (10) % of its full HP, never going below `STARVATION_FLOOR_PERCENT` (25) % of it (a unit already below is not healed up to it; `Game::player_siege_starve_units`); it deals `STARVATION_DAMAGE_DEALT_PERCENT` (-25) % damage in a battle (`Game::unit_is_starving`) |
+
+Every physical unit standing in the city is affected, including units in no army, civilians,
+heroes, casters, ships and barbarians. Hunger blocks all healing there, including spells, promotion
+healing and battle healing. Starvation never kills. Sentinels are exempt; their repair still uses
+the one-enemy siege test.
+
+The battle effect goes through the engagement's pre-battle hook (`engage_pre_battle`:
+`BattleEffect::Dealt`, every hit of the fighter); the attack preview lists the units
+(`EngagePreview::starving`) and the battle log has a `LogEvent::Starvation` line before the morale
+check.
+
+**Relief.** A turn without investment, or with an open harbour, pauses the counter. The second
+consecutive such city-owner turn resets it. Renewed investment increments the paused counter and
+clears the relief streak. Healing and the battle modifier persist through the first relieved
+turn. Capture transfers both counters with the city.
+
+**Leaving.** A unit leaving the city loses its city-based effect and keeps the HP it lost. An
+attack launched from the city carries its Starvation penalty into that battle; there is no
+separate sally rule. Bombarding stops at its 50% HP floor; starvation can continue to 25%, and
+neither effect heals a unit already below its floor.
+
+**What the player sees.** The city banner, city screen, compact city panel, unit panel and hover
+show the counter and state for both sides while the city is visible. A movement preview states
+`Ends the siege of Vallus (turn 7, Starvation).` Moving or routing away asks for confirmation only
+past Hunger; Cancel leaves the game untouched. The counter still needs two relieved turns to clear
+after an approved withdrawal. Messages to the city's owner, at the city: `Vallus: Hunger: turn 1 of
+2. No healing.`, `Vallus: Starvation: -10% HP a turn (to 25%), -25% damage dealt.`, `Vallus: Siege
+hunger cleared after two relieved turns.` Stages: `siege-hunger`, `siege-starvation`,
+`siege-relief` and `siege-attacker`.
+
+**AI.** An investing force holds enough soldiers in place (`stranded::may_leave_investment`), but
+may assault the city or relieve an invested home city. Invested home cities request nearby relief
+even during a campaign. Garrisons may attempt locally winning sorties at their normal attack-odds
+threshold even while below their ordinary quota. Staged tests cover these choices; this rules
+change has no AI win-rate gate (CLAUDE.md).
+
+## Armies held in an invested city
+
+**Built** (the owner's decision, 2026-11-23; until 2026-11-29 in docs/SUPPLY.md 3.2, as of `b7dade1d`; kept when supply
+lines were removed, 2026-11-29 **(default)**). A land unit
+of a land army, not cargo, standing in an invested city of its team (`city_is_invested`, the test
+above, open harbour or not) is **held** (`Game::unit_siege_hold`, `Game::group_siege_hold`): until
+the investment ends, its group's path out of the city must be an attack, a step onto a plot
+holding a visible enemy defender (a sally). Entering the city is allowed, so a relief army that
+goes in is held too. A unit that is not in an army (a garrison, a hero) is not held. Rules effects
+that move a unit (routs, bumps, spells, teleports) are not voluntary moves and still move it. The
+test is in the path finder's step (`path_valid_step`, run for a held group), so the human's moves,
+the AI's and the client's path preview agree.
+
+The army's panel and the Armies screen say `Besieged in Vallus: moves only to attack until the
+siege lifts.` (the army's `held`); a path query out of the city that is no attack is refused with
+the same words (`held`), shown in the path's tooltip in place of `No path`. The AI gives a held
+army no special handling: the path finder refuses every move out but an attack, so its moves are
+attacks on the besiegers or none.
 
 ## Bombarding
 

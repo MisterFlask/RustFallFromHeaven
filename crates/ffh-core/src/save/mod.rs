@@ -232,7 +232,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   speed its units lose (`speed`), not a percentage.
 /// - 77: casus belli (`crate::casus_belli`): `Team::casus_belli`, `Team::war_standing`.
 /// - 78: assaults (docs/ENGAGEMENTS.md): `Unit::assault`; a battle report's `Outcome::press_on`.
-pub const FORMAT_VERSION: u32 = 78;
+/// - 79: supply lines removed: `Army::unsupplied_turns` gone.
+pub const FORMAT_VERSION: u32 = 79;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

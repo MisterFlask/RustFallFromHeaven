@@ -16,15 +16,14 @@ wants done next into this file.
 - Open points or questions for the owner: docs/ARMIES.md, docs/WORKS.md, docs/GOVERNORS.md,
   docs/EARLY_UNITS.md, docs/UNIT_ROLES.md, docs/STATS_CONTENT.md, docs/ART.md 16.4,
   docs/DECKS.md 8.4
-- Other: "Next steps" in docs/PORTING.md, "Not in this change" in docs/SUPPLY.md, the "Not built"
+- Other: "Next steps" in docs/PORTING.md, the "Not built"
   notes in docs/NAVAL.md
 
 ## Mages and recon units: functions from promotions
 
 The owner's direction (2026-11-29): "game plan is to give them both in or out of combat
 functionality based on specific promotion, same with recon units". Decided and built with it:
-mages and recon units are army units, and an army of recon units only needs no supply line
-(docs/ARMIES.md, "Army units"; docs/SUPPLY.md, section 2). Not designed yet: which promotions,
+mages and recon units are army units (docs/ARMIES.md, "Army units"). Not designed yet: which promotions,
 what each gives in a battle and what on the map, and what a unit without them does (the
 Apprentice, docs/EARLY_UNITS.md "Tier-1 roots", is the mage with none: the magic bolt only). The
 Scout's bonus against adepts and disciples is on the unit type today; it may become one of those
@@ -143,16 +142,15 @@ client (2026-11-20) found these without one, most looked at first (file:function
   tier and national percentages only as words); plot yields; work crews; outpost cost. The iso
   city panel's rows (isoui.js `renderCityPanel`) and the plates' production turns (map.js
   `drawCities`, iso.js `drawCityLabels`).
-- **Units and combat** (units.js): a plot's yields, defence and move cost; path turns and supply
-  cost; the retreat chance and how the odds come from the two strengths (`combatLines` explains
+- **Units and combat** (units.js): a plot's yields, defence and move cost; path turns; the
+  retreat chance and how the odds come from the two strengths (`combatLines` explains
   the modifiers only); XP needed; upgrade price; action and build turns.
 - **Research** (empire.js): research a turn; turns per tech; tech cost (the multipliers are
   explained, not the cost); doctrine research left; finances' research.
 - **Civics and religion** (empire.js): each civic's upkeep, the total, anarchy turns.
 - **Diplomacy and trade** (diplo.js): the AI's value of techs, peace and war (`valueTip`, words
   only); total offered and requested.
-- **Armies, governors, crusades, naval, rituals, battles**: an army's supply cost against its
-  budget (armies.js); fleet wear; march, training and requisition turns; a role's suitability
+- **Armies, governors, crusades, naval, rituals, battles**: fleet wear; march, training and requisition turns; a role's suitability
   (governors.js) and the empire-order picker's turns and cost; a crusade's obligation, lendable
   strength, credit and spoils (crusade.js); a sea's side strength and port range (seas.js, sea.js); a ritual's cost
   and next cost (ritual_rows.js); a battle's ATK and DEF and damage per hit (battle_plan.js,

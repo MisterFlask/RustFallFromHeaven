@@ -737,7 +737,7 @@ function keysTable() {
     ["Del / Backspace", "delete the units (asks first) / cancel the orders"],
     ["Screens", ""],
     ["F1 / F2 / F3 / F4", "cities / finances (the sliders) / civics / diplomacy and trade"],
-    ["F5", "armies: your armies, their supply and the units on their way"],
+    ["F5", "armies: your armies and the units on their way"],
     ["Shift+F5", "trade: your routes, their pay and caravans, the routes into your cities"],
     ["F6 / F7", "the tech tree / religion"],
     ["F9", "governors: who runs your cities, their roles, priorities and empire orders"],

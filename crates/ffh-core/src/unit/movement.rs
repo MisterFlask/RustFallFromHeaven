@@ -553,7 +553,7 @@ impl Game {
     }
 
     /// C++ `CvUnit::jumpToNearestValidPlot` (CvUnit.cpp:3648-3727), with one rule of this game
-    /// (docs/SUPPLY.md, "Second pass" B; docs/PORTING.md, "Changes from FFH2"): a land unit whose
+    /// (docs/PORTING.md, "Changes from FFH2"): a land unit whose
     /// owner has a city on the unit's landmass is moved only to a plot connected over land to a
     /// city of its owner (see [`Game::unit_bump_connected_plots`]); when there is none, to its
     /// owner's nearest city on that landmass. Other units are bumped as in FFH2.

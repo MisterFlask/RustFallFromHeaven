@@ -127,7 +127,7 @@ Brainstormed, not decided:
 - Diplomacy and culture: each civilization following the player's state religion pays gold per
   city; a culture flip also takes the garrison.
 - Perks that bend this game's own systems (governors, armies, cultural actions, crusades,
-  supply, works, cards) are the ones no other game has.
+  works, cards) are the ones no other game has.
 
 Design notes on perks:
 

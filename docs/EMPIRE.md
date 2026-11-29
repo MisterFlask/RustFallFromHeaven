@@ -138,8 +138,8 @@ that has these consequences:
 - The cards' builds go back to workers: Siege Lines, Canal Locks, Wayside Shrines and Trench (the
   Road's builders), the Trading Post (the Fort's builders). A siege that wants Siege Lines brings a
   worker.
-- An army no longer lays a road behind its advance to carry its supply (docs/SUPPLY.md); workers
-  follow it.
+- An army no longer lays a road behind its advance; workers follow it. (Since 2026-11-29 there is
+  no supply line for a road to carry either: docs/SUPPLY.md.)
 - The AI's jobs that use soldiers for these (the Trading Post, Siege Lines) need workers.
 
 ### 5.3 What returns with the workers

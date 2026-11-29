@@ -620,9 +620,9 @@ impl Game {
         let unit_type = self.units[u].unit_type;
         let info = &d.units[unit_type];
 
-        // Supply (docs/SUPPLY.md): a hungry or starving army or city prevents healing; nor does a
-        // unit in boats or at sea out of range (docs/NAVAL.md, 3.1 and 3.2).
-        let unsupplied = self.unit_is_unsupplied(u) || self.unit_plot_opt(u).is_some_and(|p| self.unit_sea_no_heal_at(u, p));
+        // A hungry or starving invested city prevents healing (docs/SIEGES.md); nor does a unit in
+        // boats or at sea out of range (docs/NAVAL.md, 3.1 and 3.2).
+        let unsupplied = self.unit_is_siege_hungry(u) || self.unit_plot_opt(u).is_some_and(|p| self.unit_sea_no_heal_at(u, p));
 
         // Card: Pillar of Dawn (docs/CARDS.md): under its owner's Pillar a unit heals fully.
         if !unsupplied && self.units[u].damage > 0 && (self.unit_in_pillar_of_dawn(u) || self.unit_plot_opt(u).and_then(|p| self.map.plots[p].plot_city).is_some_and(|c| self.city_team(c) == self.unit_get_team(u) && self.city_has_specialty(c, HEALING))) {

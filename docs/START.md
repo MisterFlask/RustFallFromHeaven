@@ -81,12 +81,9 @@ one-unit army. Screenshots (`node tools/start-squads-shots.mjs --bin <built>/ffh
 small game, seed 3, HD-2D): docs/shots/start-squads/start-plot.png, unit-panel.png, squads.png,
 armies.png. No text or tutorial named the starting Warrior.
 
-**Supply before the first city.** A player with no city has no supply rule at all
-(docs/SUPPLY.md, section 2; `Game::player_has_supply_home`): the starting armies need no line
-however long the Settler walks, heal as supplied armies and never starve, and no line is drawn
-for them. The Armies screen and the unit panel say `Supplied: no city founded, no supply line
-needed.` for every army (the recon text gives way to it), a move's tooltip `Supplied (no city
-founded)`. From the turn the first city stands the rule applies as to any army, counted from 0.
+**Supply before the first city.** Until supply lines were removed (2026-11-29, docs/SUPPLY.md) a
+player with no city had no supply rule, so the starting armies needed no line however long the
+Settler walked. There is no supply rule now, before the first city or after.
 
 ## Upkeep
 

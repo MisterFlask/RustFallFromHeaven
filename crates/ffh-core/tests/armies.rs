@@ -274,7 +274,7 @@ fn garrison_units_join_an_army_and_a_whole_army_merges() {
     assert_eq!(g.army_units(army).len(), 5);
 }
 
-/// An animal type is no army unit type (docs/SUPPLY.md, "Second pass" B): a civilization's Wolf
+/// An animal type is no army unit type: a civilization's Wolf
 /// Pack outside a city is in no army, alone or grouped with a warrior that is.
 #[test]
 fn a_wolf_pack_is_in_no_army() {

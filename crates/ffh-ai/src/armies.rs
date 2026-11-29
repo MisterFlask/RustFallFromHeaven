@@ -7,7 +7,7 @@
 //! stack near the war's target and gathers them; `military::army` sends an idle one to the main
 //! army, [`join_main_army`]). What an expert adds is the army's reinforcements:
 //!
-//! - **Target size.** At war, or preparing one, the main field army (the largest army in supply,
+//! - **Target size.** At war, or preparing one, the main field army (the largest army,
 //!   nearest the enemy on ties) is to be the army the war needs (`diplomacy::army_needed_for_war`):
 //!   `Army::target_size`, the AI's bookkeeping (the rules do not read it).
 //! - **Orders for the army** ([`order_cities`]). While the main army is short of that
@@ -87,8 +87,8 @@ pub fn turn(g: &mut Game, p: PlayerId) {
         g.armies[a].target_size = crate::diplomacy::army_needed_for_war(g, p, t);
     }
     // Only the main army has a target size (at peace, none). Through a turn without a main army
-    // while the war lasts (out of supply, at sea), the last one keeps its target: it is the main
-    // one again when it is back in supply (`main_army` reads it).
+    // while the war lasts (at sea), the last one keeps its target: it is the main
+    // one again when it lands (`main_army` reads it).
     if main.is_some() || target.is_none() {
         for a in g.players[p].armies.clone() {
             if Some(a) != main && g.armies[a].disband_to.is_none() && !g.army_is_fleet(a) {
@@ -277,18 +277,16 @@ pub(crate) fn join_main_army(g: &Game, p: PlayerId, grp: GroupId) -> Option<Plot
     Some(at)
 }
 
-/// Our main field army against `target`: the largest army (at least two units) in supply and not
-/// disbanding, the nearest to `target`'s cities on ties -- but the main army so far (the one with
-/// a target size: [`turn`] gives it to the main army alone) stays the main one while it is at
-/// least two thirds the size of the largest; out of supply, there is no main army this turn
-/// (its reinforcements wait for it) unless an army in supply is as good a choice by that measure.
-/// An expert keeps reinforcing the stack he fights with: switching whenever another stack was a
-/// unit larger for a turn (the AI's stacks split for strikes and merge again) or the field army
-/// crossed out of supply (a pair of units at home became the main army) withdrew a third of the
-/// requisition orders placed in the first games (the rules' requisition, removed 2026-11).
+/// Our main field army against `target`: the largest army (at least two units) not disbanding,
+/// the nearest to `target`'s cities on ties -- but the main army so far (the one with a target
+/// size: [`turn`] gives it to the main army alone) stays the main one while it is at least two
+/// thirds the size of the largest. An expert keeps reinforcing the stack he fights with:
+/// switching whenever another stack was a unit larger for a turn (the AI's stacks split for
+/// strikes and merge again) withdrew a third of the requisition orders placed in the first games
+/// (the rules' requisition, removed 2026-11).
 pub(crate) fn main_army(g: &Game, p: PlayerId, target: TeamId) -> Option<ArmyId> {
     let mut best: Option<(i32, i32, ArmyId)> = None;
-    let mut current: Option<(i32, bool, ArmyId)> = None;
+    let mut current: Option<(i32, ArmyId)> = None;
     for &a in &g.players[p].armies {
         if !g.armies.contains(a) || g.armies[a].disband_to.is_some() || g.army_is_fleet(a) {
             continue;
@@ -297,12 +295,8 @@ pub(crate) fn main_army(g: &Game, p: PlayerId, target: TeamId) -> Option<ArmyId>
         if size < 2 {
             continue;
         }
-        let supply = g.army_in_supply(a);
         if g.armies[a].target_size > 0 && current.is_none() {
-            current = Some((size, supply, a));
-        }
-        if !supply {
-            continue;
+            current = Some((size, a));
         }
         let Some(plot) = g.army_plot(a) else { continue };
         let (x, y) = g.map.xy(plot);
@@ -319,9 +313,7 @@ pub(crate) fn main_army(g: &Game, p: PlayerId, target: TeamId) -> Option<ArmyId>
     }
     let best = best.map(|(s, _, a)| (s, a));
     match (current, best) {
-        (Some((n, true, c)), Some((size, _))) if n * 3 >= size * 2 => Some(c),
-        (Some((n, false, _)), Some((size, a))) => (size * 3 >= n * 2).then_some(a),
-        (Some((_, false, _)), None) => None,
+        (Some((n, c)), Some((size, _))) if n * 3 >= size * 2 => Some(c),
         (_, best) => best.map(|(_, a)| a),
     }
 }
@@ -341,7 +333,6 @@ mod tests {
         let (t0, t1) = (g.players[p0].team, g.players[p1].team);
         g.team_meet(t0, t1, false);
         let w = g.d.t::<UnitType>("UNIT_WARRIOR");
-        // Three plots out of the city (no roads: its plot is the network), so in supply.
         let army: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(p0, w, 7, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
         let a = g.army_form(p0, &army).unwrap();
         turn(&mut g, p0);
@@ -394,7 +385,6 @@ mod tests {
         }
         let army: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(p0, w, 13, 6, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
         let a = g.army_form(p0, &army).unwrap();
-        assert!(g.army_in_supply(a), "two plots from the nearest city");
         for &c in &cities {
             let (u, _) = reinforcement_unit(&g, c, a).expect("a unit to train");
             g.cities[c].unit_production[u] = g.city_production_needed_unit(c, u) - 1;

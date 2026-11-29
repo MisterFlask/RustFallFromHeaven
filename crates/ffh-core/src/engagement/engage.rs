@@ -142,7 +142,7 @@ pub enum BattleEffect {
     /// it never kills.
     Damage { fighter: usize, pct: i32 },
     /// A percent change of the damage the fighter deals (every hit of it: its pairs' `pct`); a
-    /// starving army's units (docs/SUPPLY.md).
+    /// unit starving in an invested city (docs/SIEGES.md).
     Dealt { fighter: usize, pct: i32 },
     /// A spell cast in the battle (its `SpellType`), for the deferred writes and the report.
     Cast { caster: usize, spell: SpellType },
@@ -798,8 +798,8 @@ impl Game {
     }
 
     /// Phase 7 hook (plan 6.2, 14): the effects on the battle of `setup` before it (its units
-    /// committed, before the morale check and the opening). Supply (docs/SUPPLY.md): each
-    /// committed unit starving in its army or city deals `STARVATION_DAMAGE_DEALT_PERCENT` damage. No
+    /// committed, before the morale check and the opening). Sieges (docs/SIEGES.md): each
+    /// committed unit starving in an invested city deals `STARVATION_DAMAGE_DEALT_PERCENT` damage. No
     /// pre-battle spells yet.
     pub(crate) fn engage_pre_battle(&self, setup: &Setup) -> Vec<BattleEffect> {
         let pct = self.d.defines.starvation_damage_dealt_percent;
@@ -810,7 +810,7 @@ impl Game {
     }
 
     /// The committed units of `setup` the pre-battle hook makes deal less (or more) damage, each
-    /// with its percent change (a starving army's units: docs/SUPPLY.md); the preview's
+    /// with its percent change (units starving in an invested city: docs/SIEGES.md); the preview's
     /// `starving`.
     pub(crate) fn engage_dealt_mods(&self, setup: &Setup) -> Vec<(UnitId, i32)> {
         self.engage_pre_battle(setup)
@@ -990,7 +990,8 @@ impl Game {
             None
         };
 
-        // Phase 7's pre-battle effects: a starving army's units deal less damage (docs/SUPPLY.md),
+        // Phase 7's pre-battle effects: units starving in an invested city deal less damage
+        // (docs/SIEGES.md),
         // a line of the log.
         let mut effects = self.engage_pre_battle(&e.setup);
         if let Some(s) = sink.as_mut() {

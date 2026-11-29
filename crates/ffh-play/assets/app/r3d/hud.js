@@ -13,7 +13,7 @@ import { CATALOG } from "./assets/catalog.js";
 import { SEA } from "./world.js";
 import { drawCityWork } from "../citywork.js";
 import { plateTag, plateRing } from "../raids.js";
-import { supplyLines, supplyMarks, unwrapSegment, flowOffset, drawLine, drawMark } from "../supply.js";
+import { unwrapSegment, flowOffset, drawLine, drawMark } from "../linedraw.js";
 import { tradeLines, tradeShown } from "../trade.js";
 import { stackWear, drawWearPip, drawHarbourMark } from "../sea.js";
 import { outpostTag } from "../lanes.js";
@@ -488,8 +488,6 @@ function drawHudParts(r3d, cam) {
     }, { hover: v.overlay.hover, redraw: () => v.request() });
   }
 
-  // Supply lines (docs/SUPPLY.md): under the stack badges, over the ground; not on the city screen.
-  if (!screenCity) drawSupply(r3d, cam, g, inView);
   // Trade routes (docs/TRADE.md, section 9): on the Trade layer, and the Establish preview.
   if (!screenCity) drawTrade(r3d, cam, g, inView);
   // Area effects and tunnels (marks.js): not on the city screen.
@@ -702,8 +700,8 @@ function seaHitBoxes(r3d, cam) {
   return out;
 }
 
-/** The trade routes of the Trade layer and the Establish dialog's preview (trade.js), as the supply
- *  lines are drawn (each plot's centre on the ground, a 2D overlay: no mesh, no texture);
+/** The trade routes of the Trade layer and the Establish dialog's preview (trade.js): each plot's
+ *  centre on the ground, a 2D overlay (no mesh, no texture);
  *  `r3d.tradeDrawn` counts what the frame drew. */
 function drawTrade(r3d, cam, g, inView) {
   const v = r3d.view;
@@ -727,41 +725,5 @@ function drawTrade(r3d, cam, g, inView) {
       drawLine(g, pts, L.color, width * L.width, -offset);
       drawn.lines++;
     }
-  }
-}
-
-/** The supply lines and the cut-off armies' markers (supply.js), each plot's centre on the ground;
- *  `r3d.supplyDrawn` counts what the frame drew (the smoke test reads it). The flow moves when the
- *  map animates (the frame is redrawn then); under reduced motion it stands still. */
-function drawSupply(r3d, cam, g, inView) {
-  const v = r3d.view;
-  const world = r3d.world;
-  const ts = r3d.ts;
-  const lines = supplyLines();
-  const marks = supplyMarks();
-  const drawn = { lines: 0, marks: 0 };
-  r3d.supplyDrawn = drawn;
-  if (!lines.length && !marks.length) return;
-  const still = v.reduceMotion?.() ?? false;
-  const offset = flowOffset(performance.now(), Math.max(6, ts * 0.12), still);
-  const width = Math.max(2, Math.min(4, ts * 0.035));
-  for (const L of lines) {
-    for (const seg of L.segments) {
-      const pts = [];
-      for (const [ux, y] of unwrapSegment(seg, r3d.nearX(seg[0][0]), v.map)) {
-        const x = T.wrapCoord(ux, v.map.w, v.map.wrap_x) ?? ux;
-        const p = r3d.project(cam, [ux + 0.5, world.plotHeight(x, y) + 0.03, -(y + 0.5)]);
-        if (p) pts.push(p);
-      }
-      if (pts.length < 2 || !pts.some((p) => inView(p))) continue;
-      drawLine(g, pts, L.color, width, offset);
-      drawn.lines++;
-    }
-  }
-  for (const m of marks) {
-    const p = r3d.project(cam, [r3d.nearX(m.x) + 0.5, world.plotHeight(m.x, m.y) + 0.02, -(m.y + 0.5)]);
-    if (!inView(p)) continue;
-    drawMark(g, m, p.x, p.y + Math.max(10, ts * 0.18), Math.max(9, Math.min(13, ts * 0.12)), FONT);
-    drawn.marks++;
   }
 }

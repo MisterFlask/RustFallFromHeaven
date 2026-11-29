@@ -1061,8 +1061,7 @@ on ...").
 
 **Raids** (`raids.rs`; the rules and the AI's conditions in docs/RAIDS.md, sections 9 and 12). A
 land army at war that would only hold where it stands -- the idle hold of step 12, or an
-operation's stack waiting two plots or more from its target (March and Gather waiting, a move the
-supply gate refused) -- takes the Raid order on the enemy city whose countryside it stands on
+operation's stack waiting two plots or more from its target (March and Gather waiting) -- takes the Raid order on the enemy city whose countryside it stands on
 when the rules allow it, it is not the besieger next to its operation's target, the raid would not
 end that city's investment, its forecast share is at least 1 gold, and the guard's sally forecast
 against its plot is below `RAID_SALLY_ODDS` (asked last, once per stack and plot a turn). A raiding
@@ -1099,8 +1098,8 @@ plot falls or the odds turn bad, and moves in.
   sync (a ship at sea is a fleet of its own). `warships.rs` gives a fleet the Patrol standing order
   of the sea it decides to patrol, and an Escort order of a loaded assault transport at sea that
   has none (ended when the cargo is gone or the escort worn, out of range or hurt); a fleet that
-  decides again leaves its order first. Its armies' logistics (`armies.rs`), tactics and supply
-  telemetry leave fleets out. It places no ship orders for a fleet and sets no waypoints.
+  decides again leaves its order first. Its armies' logistics (`armies.rs`) and tactics leave
+  fleets out. It places no ship orders for a fleet and sets no waypoints.
 
 - **Overseas sites**: when no site is left on a landmass where we have cities, `sites.rs` also
   scores the coastal plots of other landmasses within 14 plots of our coastal cities.
@@ -1901,12 +1900,12 @@ section described until 2026-11-23, were removed with the rules (docs/AI_LOG.md,
 marching recruits").
 
 - **The main army and its target size.** At war, or preparing one, the main field army is the
-  largest army of at least two units in supply and not disbanding (the nearest to the enemy's
+  largest army of at least two units not disbanding (the nearest to the enemy's
   cities on ties); its target size (`Army::target_size`, the AI's bookkeeping: the rules do not
   read it) is the army the war needs (`diplomacy::army_needed_for_war`), and no other army has one
   (at peace, none). The main army so far stays the main one while it is at least two thirds the
-  size of the largest; out of supply it is no main army for the turn (rather than a pair of units
-  at home), unless an army in supply is as large by that measure. (Switching whenever another
+  size of the largest. (Until supply lines were removed, 2026-11-29, an army out of supply was no
+  main army for the turn.) (Switching whenever another
   stack was a unit larger, as the AI's stacks split for strikes and merge again, withdrew a third
   of the requisition orders placed in the first games.)
 - **Orders for the army** (`order_cities`). While the main army is short of its target size
@@ -1926,7 +1925,7 @@ marching recruits").
 - **Gathering.** The new attackers stand in their cities as any unit; the campaign's movement
   (`campaign.rs`) commits the stacks near the war's target and gathers them, and an idle field
   stack with nothing else to do this turn on the main army's landmass walks to it
-  (`armies::join_main_army`, `military::army`'s last resort, not beyond our supply line).
+  (`armies::join_main_army`, `military::army`'s last resort).
 - **Empire orders are the player's.** Where the AI clears a city's own orders (the emergency switch
   to a defender, the rebuild in financial trouble, a process giving way) it keeps the empire orders
   at the front (`production::clear_own_orders`); the one case that drops them is a governed city
@@ -1947,11 +1946,10 @@ marching recruits").
   changed. Recon units in a field role (a Hunter, a Ranger, an Assassin as `UNITAI_ATTACK`) are
   soldiers and count; `reinforcement_unit` may now pick one (they serve in armies now). An
   explorer (`UNITAI_EXPLORE`) or a lone caster is a one-unit army: `join_main_army` skips both
-  (their roles move them), an explorer's army needs no supply line (`supply::may_move` passes it,
-  `supply::cut` is never true for it, and overseas it is no army a ship comes for:
-  `supply::stranded_at`), and a lone caster's work (`units::caster`: blessings, city spells,
-  terraforming) goes only to plots with a supply line or in our land; on its way to an
-  operation's stack it goes on. City mages, node builders and terraformers keep to our territory
+  (their roles move them), an explorer overseas is no army a ship comes for
+  (`stranded::may_wait_overseas`, `stranded::stranded_at`), and a lone caster's work
+  (`units::caster`: blessings, city spells, terraforming) goes where the work is (until
+  2026-11-29 only to plots with a supply line or in our land). City mages, node builders and terraformers keep to our territory
   (`MOVE_SAFE_TERRITORY`). City mages stay in their cities' garrisons, which the garrison quotas
   count by AI role as before (`production::garrison`).
 
@@ -1967,44 +1965,49 @@ Battle tactics (docs/TACTICS.md) were retired on 2026-11-21 (the owner's decisio
 squads Auto, auto-sorted (`squads.rs`; docs/ENGAGEMENTS.md, "Squads"). The rule it played
 (Charge, Volley or Line by the body's kinds of units) and its measurements are in docs/TACTICS.md.
 
-## Supply lines (`supply.rs`)
+## Armies stranded overseas (`stranded.rs`)
 
-The AI's side of docs/SUPPLY.md (section 6). **The move gate** (`supply::may_move`): an army does
-not take a move whose plot at the end of this turn (the rules' path) has no supply line, unless
-the enemy city it marches on is within two turns of that plot (twice its slowest unit's moves, in
-plots); a move into a city of ours, or staying, is always allowed. It gates the hunt's target or
-staging plot (a refused candidate gives way to the next), joining a bigger stack, and every
-operation move (`campaign::march`: refused, the stack holds where it is). **Falling back**
-(`supply::fall_back`, once a stack has merged, before captures and attacks): a hungry army
-goes on only while the city it attacks (its operation's target, else an enemy city at war) is
-within two plots; otherwise, and always when starving, it goes toward the nearest city of ours on
-its landmass it has a path to (of the three nearest; else a plot of ours, or nearest that city,
-within three turns; the AI keeps no memory of its last line, so not along it) until it stands
-where it has a line. A plot of our own territory is supplied (the rules: an army within its borders needs no line). A cut army does not stop to heal in the field (it cannot), and it is re-planned at
-the start of each turn (`units::play` clears its multi-turn order). Cost: at most one path search
-and one line search per gated move, one line search and up to three path searches per cut army a
-turn; the line is never searched per candidate plot. Not gated: crusade Hosts (`crusade.rs`), amphibious landings (`naval.rs`), the
-Raiders' raids (`traits.rs`), escorts and moves to defend our cities. **Stranded overseas**
-(docs/SUPPLY.md, "Second pass", B): an army cut on a landmass without a city or settler of ours
-walks to the coastal city it may enter (another team's: open borders, a vassal or its master)
-nearest our nearest city and waits there for a ship (`MISSIONAI_PICKUP` on its plot; not on a coast
-plot, because until docs/NAVAL.md the rules let only a human's land unit step onto a ship at sea;
-since then, before asking, it walks home in boats when the way is in range and no enemy warship it
-sees is within 3 plots: `naval::walk_home_in_boats`); `naval::pickup`
-sends the empty transport that reaches it soonest (one per army, before the assault's staging port
-and settlers), which waits there while the army boards and carries it home; a port builds a
-transport when we have none (`army_ship`). With nothing left to fight on that landmass, an army
-boards a ship of ours on its plot even while the ship supplies it. **The last resort**: an army
-starving for `STRANDED_TURNS` (10) turns in a row with no path over land to a city of ours, or
-overseas with no transport on its way, is scrapped unit by unit (heroes, limited classes and units
-that cannot be scrapped stay). Telemetry: `supply_state`
-(army-turns `supplied` or `cut_NN`, the counter, not capped), `supply` (`move_refused`,
-`fall_back` (why `hungry`, `starving`, `overseas`), `hungry_goes_on`, `pickup_request`,
-`pickup_sail`, `pickup_board` (`cut`, `idle`), `stranded` (`no_port`), `disband_unit`,
-`disband_army` (`land`, `overseas`)). Measures: docs/SUPPLY.md, "Measures".
+Supply lines were removed on 2026-11-29 (the owner's decision; docs/SUPPLY.md), and with them the
+AI's supply rules: the move gate (no move refused beyond the line), falling back when hungry or
+starving, the re-planning of cut armies every turn, the last-resort disbanding of an army starved
+with no way home, casters kept to plots with a line, and the main army chosen only among armies in
+supply. What is kept **(default)** is the rescue of armies left overseas, now triggered by where
+the army stands rather than by a cut line.
 
-Cutting an invader's line was built and measured, and not kept (2026-11-10; docs/SUPPLY.md,
-"Second pass", C; docs/AI_LOG.md; the last commit with the code: `f5558d91`).
+**Going home** (`stranded::go_home`, from `military::army` once a stack has merged, before its
+captures and attacks): an army (`stranded::army_of`: an army of a player that is no barbarian;
+not of recon units only) on a landmass without a city or settler of ours, with nothing to fight
+there (`war_target_on`: no city of a team at war with us, barbarians included, and not our
+amphibious assault's target), goes home:
+
+- it boards a transport of ours on its plot (a city), or steps onto one on a water plot beside it
+  (units the ship has no room for are left in boats there and go home in boats);
+- else it walks home in boats when the way over water is in our range and no enemy warship it sees
+  is within 3 plots (`naval::walk_home_in_boats`, docs/NAVAL.md, section 8);
+- else it walks to the port nearest our nearest city that it may enter (a coastal city of another
+  team, on a sea one of our ports is on: open borders, a vassal or its master; not a coast plot)
+  and waits there for a ship (the group's mission AI `MISSIONAI_PICKUP` on its plot, as a settler
+  waiting in port asks for one); with no such port in reach (10 turns of the flood) it asks for
+  nothing.
+
+The transport's side is `naval::pickup`: the empty transport that reaches the waiting army soonest
+(one per army; before the assault's staging port and a waiting settler) sails for it, waits in
+that port while the army boards (`stranded::may_wait_overseas` keeps the request alive), then
+carries it home; a ship beside an army of ours stranded on a land plot (`stranded::stranded_at`)
+takes it aboard; a port of ours builds a transport when we have none (`production::decide`,
+`army_ship`). An explorer overseas is no army waiting to go home.
+
+**Investment** (`stranded::may_leave_investment`, docs/SIEGES.md): a force investing an enemy city
+keeps enough units next to it that the move does not end the investment; capturing the target city
+and relieving an invested home city come first.
+
+Telemetry: the decision `stranded` (`pickup_board` (`idle`), `pickup_request`, `to_port`,
+`no_port`, and from `naval.rs` the transport's `pickup_sail` and the walk home `boats_home`). Cost: one flood of 10 turns for an army overseas with no ship and no
+way home in boats.
+
+Cutting an invader's line was built and measured, and not kept (2026-11-10; docs/AI_LOG.md; the
+last commit with the code: `f5558d91`). The measures of the AI's supply rules are in docs/SUPPLY.md
+as of `b7dade1d`.
 
 ## Caravans (`caravans.rs`)
 

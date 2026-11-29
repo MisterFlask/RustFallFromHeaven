@@ -10,7 +10,7 @@
 //   between seas, and the outline of the sea hovered or whose panel is open;
 // - a fog bank over the water out of your range, thinning over about a plot at the range's edge,
 //   drifting while the map animates;
-// - the outposts' and supply ships' lanes as ribbons on the water, dashes flowing to the home port,
+// - the outposts' lanes as ribbons on the water, dashes flowing to the home port,
 //   a cut lane ending at a ring-and-cross with the rest of it dotted.
 //
 // Each sea's buoy and banner is a card of the HD-2D mode (hd2d/dress.js `dressSeaBuoys`) at the spot
@@ -23,9 +23,9 @@ import { SEA } from "./world.js";
 import { S, me, isBarbarian } from "../state.js";
 import * as T from "../tiles.js";
 import { plotIndex } from "../tiles.js";
-import { OWN_COLOR, unwrapSegment } from "../supply.js";
+import { unwrapSegment } from "../linedraw.js";
 import { outpostLanes, laneMark } from "../lanes.js";
-import { SEA_LOOK, seaLabelLayout, fitNameHeight, placeNames, seaBuoySpot, seaBand, teamColorOf, seaNameAlpha, seaFogRamp, laneCurve, laneParts, LANE_STYLE, BAND } from "../sea.js";
+import { SEA_LOOK, seaLabelLayout, fitNameHeight, placeNames, seaBuoySpot, seaBand, teamColorOf, seaNameAlpha, seaFogRamp, laneCurve, LANE_STYLE, BAND } from "../sea.js";
 
 /** The marks' vertex: position, colour + alpha, (u, v, kind, w) (shaders.js SEA_MARK_VS). */
 const MARK_LAYOUT = { aPos: 3, aExtra: 4, aFlow: 4 };
@@ -104,7 +104,7 @@ export class SeaLayer {
       this.key = key;
       this.syncNames(map, seas);
     }
-    const laneKey = JSON.stringify([view?.outpost_lanes ?? [], view?.sea_lanes ?? [], view?.me?.player]);
+    const laneKey = JSON.stringify([view?.outpost_lanes ?? [], view?.me?.player]);
     if (laneKey !== this.laneKey || this.worldSeen !== world) {
       this.laneKey = laneKey;
       this.worldSeen = world;
@@ -370,19 +370,6 @@ export class SeaLayer {
       if (L.cut) {
         cutMark(L.cut.x + 0.5, L.cut.y + 0.5, LANE_STYLE.cutColor);
         this.cuts.push({ x: L.cut.x, y: L.cut.y, mark: laneMark(L.cut) });
-      }
-    }
-    // Your supply ships' lanes: from the ship to the port (the dashes flow toward its last point).
-    for (const lane of view?.sea_lanes ?? []) {
-      const path = lane.path ?? [];
-      if (!path.length) continue;
-      const parts = laneParts(lane);
-      const un = unwrapSegment(path, path[0][0], map);
-      const k = parts.open.length;
-      if (k > 1) ribbon(un.slice(0, k), OWN_COLOR, 1, 1, -1);
-      if (parts.cut) {
-        ribbon(un.slice(k - 1), OWN_COLOR, 0.75, 2, 0);
-        cutMark(un[k - 1][0] + 0.5, un[k - 1][1] + 0.5, LANE_STYLE.cutColor);
       }
     }
     if (verts.length) this.lanes = new Mesh(gl, new Float32Array(verts), MARK_LAYOUT);

@@ -1,7 +1,7 @@
 // Outposts' lanes on the Sea layer (this game's own rules, docs/NAVAL.md sections 9.3 and 10): the
-// view's `outpost_lanes`, drawn as supply lines are (supply.js) in their owner's colour (yours in the
+// view's `outpost_lanes`, drawn with the shared line code (linedraw.js) in their owner's colour (yours in the
 // interface's vellum), the dashes flowing to the home port; a cut lane breaks over the sea that cuts
-// it: the rest of it to the port dotted, as a supply ship's cut lane (sea.js `drawLaneCut`), with a
+// it: the rest of it to the port dotted (sea.js `drawLaneCut`), with a
 // mark where it enters that sea (yours: the turns left before the outpost starves).
 // Others' lanes come over the plots you have revealed only. Also the banner's tag of an outpost.
 //
@@ -12,7 +12,7 @@
 
 import { S, me, isBarbarian } from "./state.js";
 import * as T from "./tiles.js";
-import { OWN_COLOR, unwrapSegment, drawLine, drawMark } from "./supply.js";
+import { OWN_COLOR, unwrapSegment, drawLine, drawMark } from "./linedraw.js";
 import { drawLaneCut } from "./sea.js";
 
 /** The lanes to draw: `[{owner, mine, color, segments: [[[x, y], ...]], cut: {x, y, sea, turns} | null}]`
@@ -31,7 +31,7 @@ export function outpostLanes(view = S.view) {
     .filter((l) => l.segments.length || l.cutSegments.length || l.cut);
 }
 
-/** The mark of a cut lane (supply.js's `drawMark`): "Cut: 3" (the turns before the outpost starves),
+/** The mark of a cut lane (linedraw.js `drawMark`): "Cut: 3" (the turns before the outpost starves),
  *  or "Cut" on another's lane. */
 export function laneMark(cut) {
   const n = cut.turns;

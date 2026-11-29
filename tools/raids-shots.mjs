@@ -10,7 +10,7 @@
 //   raid-order.png (the unit panel's `Raid <city>` with its tooltip: the take and its
 //   calculation), pillage-refused.png (the pillage order disabled on the fields, its reason in the
 //   card's description), then the order taken: raid-army-line.png (the panel's army line,
-//   `Raiding <city>.`, and the raider's supply), raid-stop.png (Stop raiding with its tooltip) and
+//   `Raiding <city>.`), raid-stop.png (Stop raiding with its tooltip) and
 //   armies-raiding.png (the Armies screen's row).
 // - `overrun` (`stage raid-overrun`, the human's city raided, its raid step run): raid-plate.png
 //   (the HD-2D plate `<city> · Overrun` ringed in amber), city-raid.png (the city screen's Raid
@@ -194,7 +194,7 @@ async function shotsOrder(browser, bin, saves) {
       return !!c;
     });
     if (!card) throw new Error("no army card");
-    await crop(page, ["#raid-card .army-title", "#raid-card .raid-station", "#raid-card .army-supply"], "armies-raiding.png", { maxW: 760 });
+    await crop(page, ["#raid-card .army-title", "#raid-card .raid-station"], "armies-raiding.png", { maxW: 760 });
   });
 }
 

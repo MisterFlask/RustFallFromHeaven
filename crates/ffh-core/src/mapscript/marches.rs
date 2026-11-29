@@ -1,7 +1,7 @@
 //! Marches: a map planned before it is drawn (docs/MAPGEN.md, "Marches").
 //!
-//! The layout stage ([`layout`]) decides who is next to whom, in the units the rules use (how far
-//! supply reaches past a border, how far ships range from a port, how large a named sea is), and
+//! The layout stage ([`layout`]) decides who is next to whom, in the units the rules use (how wide
+//! a hot frontier is, how far ships range from a port, how large a named sea is), and
 //! only then draws the terrain to fit. The map script (this file) carries a layout into the game:
 //! plot types, terrain, rivers, features and seas as planned; each civilization on the capital of
 //! the homeland planned for it; resources by the engine's own per-type placement with a veto
@@ -924,9 +924,6 @@ impl MapScript for MarchesMapScript {
             _ => Climate::Temperate,
         };
         let df = &d.defines;
-        if df.supply_cost_land > 0 {
-            p.supply_reach = df.supply_line_budget / df.supply_cost_land;
-        }
         let mut changes: Vec<i32> = d.techs.iter().map(|t| t.sea_range_change).filter(|&c| c > 0).collect();
         changes.sort();
         let mut range = df.sea_range;

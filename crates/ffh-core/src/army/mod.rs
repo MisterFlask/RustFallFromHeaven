@@ -1,4 +1,4 @@
-//! Armies, garrisons and supply (this game's own rules, not FFH2's; docs/ARMIES.md).
+//! Armies and garrisons (this game's own rules, not FFH2's; docs/ARMIES.md).
 //!
 //! **Armies.** An army is a persistent, named container of land combat units (`Army`,
 //! `Unit::army`): it moves as one, as a selection group does (its units are kept in one group by
@@ -25,10 +25,6 @@
 //! garrison when it is an army unit). A city's waypoint (`waypoint.rs`) sends the units it trains
 //! to a plot or an army under an ordinary go-to order; on their way they are in no army and no
 //! garrison (the sync leaves them out).
-//!
-//! **Supply** (`supply.rs`, docs/SUPPLY.md). Every army needs a supply line back to a city or a
-//! ship of its owner; cut, it is hungry (no healing), then starving (HP lost each turn, less
-//! damage dealt). A land army of recon units only needs none ([`Game::army_needs_supply`]).
 
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 use std::cmp::Reverse;
@@ -41,12 +37,10 @@ use crate::ids::*;
 
 mod fleet;
 mod squad;
-mod supply;
 mod waypoint;
 
 pub use fleet::{ArmyDomain, EscortTarget, Station};
 pub use squad::{Squad, SquadBody, SquadDest, SquadLayout, SQUAD_CELLS, SQUAD_LANES};
-pub use supply::{SupplyLine, SupplyShipRefusal, SupplySource, SupplyState};
 pub use waypoint::Waypoint;
 
 /// A persistent army (`Game::armies`).
@@ -63,9 +57,6 @@ pub struct Army {
     pub disband_to: Option<CityId>,
     /// The game turn it was formed.
     pub formed_turn: i32,
-    /// Its owner's turn starts in a row its supply line was cut at (docs/SUPPLY.md): 0 supplied,
-    /// 1 to `SUPPLY_HUNGER_TURNS` hungry, above starving ([`Game::army_supply_state`]).
-    pub unsupplied_turns: i32,
     /// Land (an army) or sea (a fleet: an army of ships, docs/NAVAL.md section 7).
     pub domain: ArmyDomain,
     /// A fleet's standing order (docs/NAVAL.md, 7.2; always `None` for an army).
@@ -79,7 +70,7 @@ pub struct Army {
 /// Why an army command is refused.
 pub type ArmyResult = Result<(), &'static str>;
 
-/// `UNITCOMBAT_RECON` (looked up once: the supply reads ask it of every unit of an army).
+/// `UNITCOMBAT_RECON` (looked up once).
 pub fn recon_unit_combat(d: &GameData) -> Option<UnitCombatType> {
     static RECON: OnceLock<Option<UnitCombatType>> = OnceLock::new();
     *RECON.get_or_init(|| d.ty::<UnitCombatType>("UNITCOMBAT_RECON"))
@@ -111,7 +102,7 @@ pub(crate) fn with_article(name: &str) -> String {
 
 impl Game {
     /// Whether a unit of type `unit_type` is an army unit: a land combat unit with a unit combat
-    /// that is not an animal (`UnitInfo::animal`, docs/SUPPLY.md "Second pass" B) or a hero (a type
+    /// that is not an animal (`UnitInfo::animal`) or a hero (a type
     /// with `PROMOTION_HERO` for free, which no unit of it could lose: [`Game::unit_is_army_unit`]
     /// refuses every hero). Mages (`UNITCOMBAT_ADEPT`) and recon units (`UNITCOMBAT_RECON`) are
     /// army units since 2026-11-29 (docs/ARMIES.md, "Army units").
@@ -130,6 +121,24 @@ impl Game {
     /// Whether unit `u` is a recon unit (`UNITCOMBAT_RECON`).
     pub fn unit_is_recon(&self, u: UnitId) -> bool {
         recon_unit_combat(self.d).is_some_and(|r| self.unit_get_unit_combat_type(u) == Some(r))
+    }
+
+    /// Whether army `a` is a land army whose units are all recon units (at least one).
+    pub fn army_is_recon_only(&self, a: ArmyId) -> bool {
+        let army = &self.armies[a];
+        if army.domain != ArmyDomain::Land {
+            return false;
+        }
+        let mut any = false;
+        for &u in &self.players[army.owner].units {
+            if self.units[u].army == Some(a) {
+                if !self.unit_is_recon(u) {
+                    return false;
+                }
+                any = true;
+            }
+        }
+        any
     }
 
     /// Whether unit `u` belongs in armies and garrisons: an army unit type, not a hero, not a
@@ -188,7 +197,7 @@ impl Game {
         };
         let name = (1..).map(|n| format!("{} {kind}", ordinal(n))).find(|n| !taken.contains(n)).expect("a free name");
         let turn = self.game_turn();
-        let a = self.armies.insert_with(|id| Army { id, owner: p, name, group: None, target_size: 0, disband_to: None, formed_turn: turn, unsupplied_turns: 0, domain, station: Station::None, carried: false });
+        let a = self.armies.insert_with(|id| Army { id, owner: p, name, group: None, target_size: 0, disband_to: None, formed_turn: turn, domain, station: Station::None, carried: false });
         self.players[p].armies.push(a);
         a
     }
@@ -255,9 +264,6 @@ impl Game {
                 }
             }
         }
-        // A recon-only army needs no supply line (supply.rs): its counter is 0, before the merges
-        // below take the highest counter of the armies a group's units came from.
-        self.player_army_zero_unneeded_supply(p);
         // An army that was carried and has landed: its units on one plot back into one group.
         self.player_army_regroup_landed(p);
         let mut claimed: BTreeSet<ArmyId> = BTreeSet::new();
@@ -286,12 +292,6 @@ impl Game {
                 None => self.army_create(p, domain),
             };
             claimed.insert(a);
-            // Supply (docs/SUPPLY.md): a part split off takes its army's counter, armies grouped
-            // together the higher one.
-            let unsupplied = self.units_unsupplied_turns(&members);
-            if unsupplied > self.army_supply_turns(a) {
-                self.armies[a].unsupplied_turns = unsupplied;
-            }
             for &u in &members {
                 if let Some(b) = self.units[u].army.filter(|&b| b != a) {
                     absorbed.entry(b).or_insert(a);
@@ -333,8 +333,6 @@ impl Game {
                 self.armies[a].carried = carried.contains(&a);
             }
         }
-        // (A warrior that left a recon army leaves it with no need of a line again.)
-        self.player_army_zero_unneeded_supply(p);
     }
 
     /// Land units of `p` that landed from ships (their army was carried at the last sync, and each
@@ -417,11 +415,8 @@ impl Game {
         for &u in units {
             self.unit_clear_waypoint(u);
         }
-        // Its supply counter: the highest of the armies its units came from (0 from a garrison).
-        let unsupplied = self.units_unsupplied_turns(units);
         let domain = self.unit_army_domain(units[0]).expect("army units");
         let a = self.army_create(p, domain);
-        self.armies[a].unsupplied_turns = unsupplied;
         let first = units[0];
         // Units that are exactly one group already keep it (a ship or an army leaving port).
         let whole = self.units[first].group.filter(|&gr| self.groups.contains(gr)).filter(|&gr| {
@@ -495,9 +490,6 @@ impl Game {
             return Err("ships serve in fleets, land units in armies");
         }
         let grp = self.armies[into].group.ok_or("the army has no group")?;
-        // Supply: the army takes the higher counter of its own and the joining units' armies'.
-        let unsupplied = self.units_unsupplied_turns(units).max(self.army_supply_turns(into));
-        self.armies[into].unsupplied_turns = unsupplied;
         let mut left: Vec<ArmyId> = Vec::new();
         for &u in units {
             if let Some(a) = self.units[u].army.filter(|&a| a != into) {
@@ -564,12 +556,6 @@ impl Game {
         }
         self.armies[a].name = name.to_string();
         Ok(())
-    }
-
-    /// The highest supply counter (`Army::unsupplied_turns`) of the armies `units` are in (0: none
-    /// is in an army).
-    fn units_unsupplied_turns(&self, units: &[UnitId]) -> i32 {
-        units.iter().filter_map(|&u| self.units[u].army).filter(|&a| self.armies.contains(a)).map(|a| self.army_supply_turns(a)).max().unwrap_or(0)
     }
 
     /// Disbands army `a`: its units join the garrison of their city, or go to the nearest city of

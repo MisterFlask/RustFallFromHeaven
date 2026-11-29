@@ -51,8 +51,9 @@ and Escort; `Game::army_set_station`).
   healing or its Sentinels' repair, and do not count toward investment (docs/SIEGES.md). (Another
   city they stand next to is besieged by them as by any unit.) One army holds one
   order, so an attacker who wants the siege and the raid brings two armies.
-- **Raiders live off the land.** An army holding a Raid order is supplied (docs/SUPPLY.md): its
-  counter is set to 0 when it takes the order and stays 0 whatever its line **(default)**.
+
+(Until 2026-11-29 raiders also lived off the land: an army holding a Raid order was supplied
+whatever its line. Supply lines are removed, docs/SUPPLY.md.)
 
 ## 4. The posture
 
@@ -126,8 +127,8 @@ not farmed.
 ## 7. Fields are not pillaged
 
 `unit_can_pillage` refuses fields (section 2): a farm, a mine, a cottage or a town on a plot a
-city works is raided through its city, by civilizations and barbarians alike. Unchanged: roads
-(they carry supply, docs/SUPPLY.md), forts, the cards' works (Siege Lines, Canal Locks, Wayside
+city works is raided through its city, by civilizations and barbarians alike. Unchanged: roads,
+forts, the cards' works (Siege Lines, Canal Locks, Wayside
 Shrines, Trench, the Trading Post), mana nodes, sea improvements
 (docs/NAVAL.md), and any improvement on a plot no city works (a plantation on a far resource).
 The pillage gold of what can still be pillaged is unchanged.
@@ -152,8 +153,7 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
 - **The army's line.** A land army's `station` (`{kind: none}` or `{kind: raid, city, text,
   holds}`): `Raiding Prespur.` on the unit panel's army line and on the Armies screen's row, with a
   `Stop raiding` button there; an order that no longer holds says `Raiding Prespur: ends at the
-  end of your turn (the war ended).` Its supply reads `Supplied: raiding, no supply line needed.`
-  (section 3; `supply.raiding`).
+  end of your turn (the war ended).`
 - **The pillage order** on fields is shown disabled with `Fields are raided, not pillaged.`
   (`unit_pillage_refusal`, as the action's `why`; a pillage refused for any other reason is not
   shown, as before, but for the raid war's, 13.14). A disabled action of any kind that carries a `why` shows it in its tooltip
@@ -200,12 +200,12 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does (`
   (the end of `military::army`, where a stack with nothing to do on an enemy countryside used to
   walk to the nearest city of ours), and the campaign's holds two plots or more from the
   operation's target (`campaign::hold_or_raid`: March waiting on the assembly ring, Gather waiting
-  in sight of the city, a stack already at its destination, a move the supply gate refused). The
+  in sight of the city, a stack already at its destination). The
   stack's army (its group's army, a land army of a civilization) takes `Station::Raid(c)` on the
   city `c` whose countryside it stands on (`Plot::working_city`) when all hold, in this order:
   `army_raid_refusal(a, c)` is `None`; it is not next to the target of its own operation in a
-  Strike, StepIn or March phase (there it is the besieger); `c` is not next to it and cut by siege
-  with an investment that would not hold without its units (`city_invested_after_move` with the
+  Strike, StepIn or March phase (there it is the besieger); `c` is not next to it with an investment
+  that counts (`city_siege_counts`) and would not hold without its units (`city_invested_after_move` with the
   units counted on the city's own plot: neither besiegers nor defenders; only `c` is tested, since
   raiders still besiege every other city); its share of `army_raid_forecast(a, c)` is at least 1
   gold; the guard's `raid_sally_forecast(c, plot)` is `None` or below `RAID_SALLY_ODDS`. The sally
@@ -216,7 +216,7 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does (`
   (`army_raid_city`) holds, unless the guard's forecast against its plot is now at or above
   `RAID_SALLY_ODDS`: then the AI ends the order (`Station::None`) and the stack decides as any
   other. The branches above it (a queued group attack, an opportune capture or adjacent assault,
-  a city of ours in peril, a cut supply line, an escort, the campaign's strike, step or approach)
+  a city of ours in peril, an escort, the campaign's strike, step or approach)
   move or attack, which ends the order by rule (a stack that stops to heal where it stands keeps
   the order, healing being no move; the guard's forecast is asked before it does,
   `raids::still_raiding`, and the order ends there if the guard would sally); the branches below (the hunt, the
@@ -303,7 +303,6 @@ The rules, the data, the saves and their tests (2026-11-21). The AI (section 9) 
 - `engagement/siege.rs`: `unit_is_besieger` refuses a unit whose army raids that city (investment
   and `city_invested_after_move` follow from `city_besiegers`; a moving selection's order ends, so
   counting it there is right).
-- `army/supply.rs`: `player_update_supply` keeps a raiding army's counter at 0.
 - `city/yields_culture.rs`: `city_base_yield_rate_modifier` subtracts `City::raid_percent` for
   production and commerce.
 - `unit/actions.rs`: `unit_can_pillage` refuses fields; `unit_pillage_refusal`.

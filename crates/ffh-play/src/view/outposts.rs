@@ -138,7 +138,7 @@ pub fn lanes(v: &Viewer) -> Json {
         let Some(lane) = g.outpost_lane_known(c, v.team) else { continue };
         // The parts: before the closed sea and after it (from the outpost).
         // The open part (from the outpost to where it enters the closed sea) and the cut part
-        // (from there to the port, drawn dotted as a supply ship's cut lane is).
+        // (from there to the port, drawn dotted).
         let (parts, cut_part, cut) = match lane.cut_in {
             None => (vec![lane.path.clone()], Vec::new(), Json::Null),
             Some((s, _)) => {

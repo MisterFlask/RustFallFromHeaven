@@ -425,7 +425,7 @@ function forecastPanel(ctx, { mineIn, theirsIn, theirsOut }) {
     const each = P.summons.map((x) => `${tyLabel("UnitType", x.unit_type)} (${x.side === me ? "yours" : "theirs"}, falls ${x.fall_pct}%)`);
     body.push(h("div.small", { title: "Called into this battle by a caster in the line; not in the counts above." }, h("span.dim", "Summons: "), each.join(", ")));
   }
-  // Supply (docs/SUPPLY.md): the units of starving armies on either side.
+  // Starvation (docs/SIEGES.md): the units starving in an invested city, on either side.
   const starving = pv.starving ?? [];
   if (starving.length) {
     const n = [me, 1 - me].map((side) => starving.filter((x) => P.F[x.b]?.side === side).length);

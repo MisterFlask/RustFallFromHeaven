@@ -5,8 +5,8 @@ section 5 (section 15) and escorts, 4.4 (section 16). The client (section 9) is 
 refit and escorts included (docs/HUMAN.md, "Trade"). The AI is built, cargo included (section 8,
 "As built").** This game's own rules, replacing the trade routes
 inherited from Civ4 (each city's slots filled by the rules with the best-paying partner cities:
-`city_update_trade_routes`). This file is the spec for the implementation, as docs/SUPPLY.md is for
-supply lines and docs/NAVAL.md for the sea. Marked **(default)**: a value or rule chosen for a
+`city_update_trade_routes`). This file is the spec for the implementation, as docs/NAVAL.md is for the
+sea. Marked **(default)**: a value or rule chosen for a
 point the owner left open, open to change when it plays badly. Unmarked rules of sections 3 to 7
 are the owner's decisions (2026-11-21).
 
@@ -96,8 +96,8 @@ declared.
 
 ### 3.5 The path
 
-`Game::route_path(owner, origin, destination)` is a pure search of the route's own (as
-`plot_supply_line` is supply's), not the units' path finder: the cheapest path from the origin's
+`Game::route_path(owner, origin, destination)` is a pure search of the route's own, not the units'
+path finder: the cheapest path from the origin's
 plot to the destination's, 8 directions, by plot entered:
 
 | Plot | Cost |
@@ -491,8 +491,7 @@ Where the code is:
   `city_routes_from`, `city_routes_into`; establishing: `unit_can_establish_route`,
   `unit_establish_origin_refusal`, `unit_establish_refusal`, `unit_establish_route`; the guard:
   `route_guard_tier`), `path.rs` (`plot_route_cost`, `route_path`, `route_path_seas`,
-  `route_destination_refusal`, `route_offers`: one Dijkstra with the tie rule of 3.5, as
-  `plot_supply_line`), `pay.rs` (`route_effective_length`, `route_pay_percent`,
+  `route_destination_refusal`, `route_offers`: one Dijkstra with the tie rule of 3.5), `pay.rs` (`route_effective_length`, `route_pay_percent`,
   `route_pay_total_x100`, `route_pay`, `city_route_trade_x100`, `city_route_trade_yield`,
   `trade_refresh_pay`, `trade_stale`, `trade_mission_profit`), `caravans.rs` (`route_caravan_lost`,
   `route_dissolve`, `routes_on_war`, `player_update_routes`, `player_move_caravans`, and the hooks

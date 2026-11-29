@@ -5,7 +5,7 @@
 //! ("1st Fleet", numbered apart from the armies), kept in one group by the same army sync. A lone
 //! such ship outside a city is a one-ship fleet; a ship in a city in no fleet is simply a ship.
 //! What a fleet shares with an army: the sync, form / split / join / merge / rename / disband,
-//! upgrade all. What it has not: a supply line, a garrison.
+//! upgrade all. What it has not: a garrison.
 //!
 //! **Standing orders** (`Army::station`, 7.2), carried out by the rules:
 //!

@@ -11,11 +11,11 @@
 // Phase 2 (named seas): each sea you have revealed a plot of has its border as a dotted line
 // (`seaBorders`), its water tinted by its state (`drawSeaTint`: pattern and lightness, not hue
 // alone), its name on the water and a badge with the state and the two strengths
-// (`drawSeaLabel`, whose box a click opens the sea's panel by), and your supply ships' lanes are
-// drawn as supply lines are, breaking with a mark where they enter a closed sea (`laneParts`,
-// `drawLaneCut`). A coastal city's banner carries a harbour mark when blockaded, on every layer
-// (`harbourMark`, `drawHarbourMark`). Data: the map's `sea_id` array (revealed water only), the
-// view's `seas` (`{id, name, x, y, state, badge, ...}`) and `sea_lanes`, each city's `harbour`.
+// (`drawSeaLabel`, whose box a click opens the sea's panel by); the cut part of an outpost's lane
+// is drawn dotted from a mark where it enters the sea that cuts it (`drawLaneCut`, lanes.js). A
+// coastal city's banner carries a harbour mark when blockaded, on every layer (`harbourMark`,
+// `drawHarbourMark`). Data: the map's `sea_id` array (revealed water only), the view's `seas`
+// (`{id, name, x, y, state, badge, ...}`), each city's `harbour`.
 //
 // Later phases add the fleets here.
 //
@@ -391,17 +391,7 @@ export function seaHitAt(hits, px, py) {
   return null;
 }
 
-/** A supply ship's lane (`view.sea_lanes` entry) in the parts the renderers draw: `open` (the
- *  path's points from the ship up to where it enters the closed sea, or all of it), `cut` (from
- *  there on to the port, null when open) and `at` (the point of the break, null when open). */
-export function laneParts(lane) {
-  const path = lane?.path ?? [];
-  const at = lane?.cut ? Math.max(0, Math.min(path.length - 1, lane.cut.at ?? 0)) : -1;
-  if (at < 0) return { open: path, cut: null, at: null };
-  return { open: path.slice(0, at + 1), cut: path.slice(at), at: path[at] };
-}
-
-/** The lanes' colour: your own lines' (supply.js OWN_COLOR); the part beyond a cut is `cutColor`. */
+/** The lanes' cut style: the part beyond a cut in `cutColor`, the break's mark filled `markFill`. */
 export const LANE_STYLE = { cutColor: "#ffb07a", markFill: "#0f1a2e" };
 
 /** Draws the cut part of a lane (`pts` `[{x, y}]` on the canvas) dotted, and the break's mark (a

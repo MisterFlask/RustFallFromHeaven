@@ -670,7 +670,7 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | Gryphon Riders (`bard_gryphon_riders`) | Bard | built (withdrawal 25%, as the other riders: not in the spec's sheet) |
 | The Gilded Legion (`merchant_gilded_legion`) | Merchant | built (the choice is a spell of a unit in the city) |
 | Cairn Golem (`engineer_cairn_golem`: Raise the Cairn) | Engineer | built |
-| Automatons (`engineer_automatons`) | Engineer | built (no supply) |
+| Automatons (`engineer_automatons`) | Engineer | built (without the spec's supply part: the game has no supply rule) |
 | Bastion (`engineer_bastion`) | Engineer | built (its Sentinels fight when its plot is attacked, not in its stack's attacks) |
 | Lantern of Lugus (`prophet_lantern_of_lugus`: the Dawnbringer) | Prophet | built (no Glare; an archer's rows and levers, its shots holy) |
 ## 6. New civilizations

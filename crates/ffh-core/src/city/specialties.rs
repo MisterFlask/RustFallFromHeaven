@@ -48,7 +48,7 @@ impl Game {
             CULTURE => "1.5x culture in this city.",
             RELIGIONS => "Each religion in this city gives +2 culture and +1 gold.",
             NAVAL => "Naval units trained here get +1 movement.",
-            HEALING => "Friendly units in this city heal fully each turn while supplied.",
+            HEALING => "Friendly units in this city heal fully each turn.",
             MOVEMENT => "Friendly units move at double speed in this city's cultural radius.",
             FOOD => "This city gains +5 food each turn.",
             POP_RUSH => "This city can always rush production with population, and rushing here causes no unhappiness.",

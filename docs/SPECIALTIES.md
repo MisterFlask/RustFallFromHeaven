@@ -86,7 +86,9 @@ against them before it is added.
   extra drafts, using the civic's normal cost and unhappiness. At most one draft per city/turn.
 - Gold rushing requires no civic and costs half; ritual restrictions still apply. Population
   rushing always has access and causes no unhappiness. Existing population limits still apply.
-- Full healing requires supply. Movement doubles valid movement inside the friendly city's
+- Full healing (Sanctuary: `Friendly units in this city heal fully each turn.`) is blocked by an
+  invested city's Hunger (docs/SIEGES.md), as any healing is; until supply lines were removed
+  (2026-11-29) it also needed supply. Movement doubles valid movement inside the friendly city's
   owned cultural radius; forced stops (such as an enemy border effect) still apply.
 - AI cities choose from the same offers, using a simple preference for food, specialists and
   military training. Rules are not gated on AI tuning.
@@ -132,7 +134,7 @@ Numbers are first guesses. Entries marked *owner* are the owner's own examples.
 | City of Arts | Culture notes | More culture |
 | Sacred Crossroads | Religion | Culture and gold from religions |
 | Fleet Academy | Sea patrol | Faster naval units |
-| Sanctuary | Healing | Full healing while supplied |
+| Sanctuary | Healing | Full healing |
 | Swift Roads | Road | Double local movement |
 | Abundance | Food sheaf | +5 food |
 | Willing Hands | Hurry | Population rushing without unhappiness |

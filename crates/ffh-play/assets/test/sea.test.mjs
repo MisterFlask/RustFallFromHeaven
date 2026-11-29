@@ -132,12 +132,6 @@ test("a label's box answers a click", () => {
   assert.ok(s.name >= 11 && s.badge >= 10, "legible zoomed out");
 });
 
-test("a lane's parts: open, then cut from the closed sea's first plot", () => {
-  const lane = { path: [[5, 1], [4, 1], [3, 1], [2, 1]], cut: { at: 2, sea: "Bay", holder: "Lanun" } };
-  assert.deepEqual(Sea.laneParts(lane), { open: [[5, 1], [4, 1], [3, 1]], cut: [[3, 1], [2, 1]], at: [3, 1] });
-  assert.deepEqual(Sea.laneParts({ path: [[1, 1], [2, 1]], cut: null }), { open: [[1, 1], [2, 1]], cut: null, at: null });
-});
-
 test("the harbour mark: none when open, two states when blockaded", () => {
   assert.equal(Sea.harbourMark({ harbour: null }), null);
   assert.equal(Sea.harbourMark({ harbour: { state: "open" } }), null);
