@@ -9,7 +9,9 @@ sets the new game's map type.
 
 ## Marches
 
-This game's own map type. The map is planned in the units the rules use, then drawn. The plan is
+This game's own map type, shown on the new-game screen as **The Marches** (the id and script
+name are `Marches`). A march is the contested land between two homelands, the region kind this
+map is built around. The map is planned in the units the rules use, then drawn. The plan is
 `crates/ffh-core/src/mapscript/marches/layout.rs` (pure, no `Game`, integer math, the map RNG);
 the map script that carries it into the game is `crates/ffh-core/src/mapscript/marches.rs`
 (`MarchesMapScript`). The map does not wrap. Plot `(x, y)` is index `y * w + x`, `y = 0` the
@@ -336,7 +338,54 @@ not FFH2's.
 
 ### Measures
 
-(table: added when the tuning is finished)
+`ffh map-probe`, 40 seeds each (1-40), Standard size, 7 civilizations, default settings; measured
+on the generated map before the first turn (2026-11-29).
+
+| | Fractal | Erebus | Marches |
+|---|---|---|---|
+| Map (plots) | 84x52 | 52x52 | 68x44 |
+| Land plots (median); water share | 891; 76% | 1947; 28% | 1292; 58% |
+| Peaks, share of land | 1% | 34% | 7% |
+| Civilizations with no land path to another start | 12% | 9% | 0% |
+| Nearest start over land, steps (median) | 12 | 15 | 15 |
+| Own land within 10 steps: best civilization / worst, median map | 3.0 | 2.7 | 1.8 |
+| Maps where that ratio is at most 2 | 12% | 18% | 72% |
+| Nearest land neighbours parted by closing 3 plots or fewer | 12% | 80% | 43% |
+| ... by closing 1 plot | 3% | 37% | 3% |
+| Starts with no sea within 8 land steps | 0% | 30% | 1% |
+| Starts with a rival's home coast within 8 steps by sea | 96% | 60% | 93% |
+| Maps with no far shore | 25% | 45% | 0% |
+| Far shores a map (median); their plots (10th / median / 90th percentile) | 1; 9 / 27 / 62 | 1; 45 / 80 / 138 | 4; 13 / 23 / 45 |
+| Nearest far shore from a home coast: within 8 / 9-12 / 13-16 / farther or none | 30 / 17 / 14 / 39% | 32 / 5 / 7 / 56% | 57 / 15 / 8 / 20% |
+| Named seas a map (median) | 87 | 19 | 43 |
+| Seas touching two civilizations' home coasts; touching none | 8%; 64% | 15%; 38% | 13%; 40% |
+| Starts on a river / on the coast / on hills | 61 / 52 / 30% | 64 / 24 / 42% | 100 / 51 / 20% |
+| City-site value of the start (median; the Kuriotates left out) | 9304 | 8541 | 10921 |
+| Worst start / the map's median start, median map | 0.53 | 0.49 | 0.73 |
+| Maps where that is under 0.65 | 29 | 34 | 14 |
+| Maps passing four floors together | 3 | 1 | 29 |
+
+Words: *own land* is the passable land nearer to this start over land than to any other; a *home
+coast* is the water of 20+ plots next to own land within 8 land steps of the start; the *four
+floors* are: every civilization has another start within 24 land steps, at least 60 plots of own
+land within 10 steps, the best / worst ratio of that at most 2, and the map has a far shore.
+
+What the numbers say:
+
+- Room is the layout's floor F7 (at most 2 between the planned capitals). The start then moves up
+  to 2 steps to a better site, which is why 28% of maps end above 2 (90th percentile 2.4).
+- The worst start's aim was 0.80 of the map's median; it is 0.73 at Standard (0.81-0.88 on Duel to
+  Small, 0.67-0.73 on Large and Huge). The starts the equalizer cannot lift are ringed by coast and
+  ocean: it adds only food a civilization can see, and a start keeps its coast.
+- Shared seas are no better than Erebus's. Only the planned Basins are seas by plan; the open
+  ocean is cut by distance, as on every map.
+- Far shores of the third range (13-16) are rare below Large: the open ocean that far from every
+  homeland coast, 5 plots from the map edge and 3 from land, is not there on the smaller maps.
+- Sidar's start is valued at about 19 000 against 10 000 to 13 000 for the others; the cause is
+  not known (the city-site value is the AI's, and counts what a leader's traits favour).
+
+Not measured: how games go. Whether a start's numbers predict its score (the test of fairness
+this generator was designed for) needs many AI games with one leader in every slot.
 
 ## Erebus
 
