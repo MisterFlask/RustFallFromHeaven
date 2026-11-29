@@ -965,6 +965,12 @@ impl Game {
         }
 
         let new_plot = self.map.plot_xy(x, y);
+        // This game's: a unit a battle calls (`Game::calling_summons`) arrives where it is made
+        // (its caster's plot, which may hold an enemy city or units its caster coexists with: an
+        // invisible Giant Spider's Baby Spider in a city) without a move's effects there: it
+        // captures no city or unit, pushes no unit out, pops no goody, destroys no lair, razes
+        // nothing and sets off no improvement's or feature's effect.
+        let arrives = !self.calling_summons;
 
         if let Some(np) = new_plot {
             if let Some(transport) = self.unit_transport(u) {
@@ -976,7 +982,7 @@ impl Game {
                 }
             }
 
-            if self.unit_can_fight(u) {
+            if arrives && self.unit_can_fight(u) {
                 let old_units = self.map.plots[np].units.clone();
 
                 for loop_unit in old_units {
@@ -1015,7 +1021,7 @@ impl Game {
                 }
             }
 
-            if self.plot_is_goody(np, Some(team)) {
+            if arrives && self.plot_is_goody(np, Some(team)) {
                 self.player_do_goody(owner, np, Some(u));
                 // C++ keeps using `this`; a goody that deleted the unit would be a use-after-free.
                 if !self.units.contains(u) {
@@ -1097,7 +1103,7 @@ impl Game {
         }
 
         if let Some(np) = new_plot {
-            if let Some(new_city) = self.map.plots[np].plot_city {
+            if let Some(new_city) = self.map.plots[np].plot_city.filter(|_| arrives) {
                 let city_team = self.city_team(new_city);
                 if self.unit_is_enemy(u, Some(city_team), None)
                     && !self.unit_can_coexist_with_enemy_unit(u, Some(city_team))
@@ -1213,7 +1219,8 @@ impl Game {
         // `bUpdate && hasCargo()`: center unit / flag updates (graphics).
 
         // FfH Units: Added by Kael 11/10/2008
-        if let Some(np) = new_plot {
+        // (Not for a unit a battle calls: `arrives`.)
+        if let Some(np) = new_plot.filter(|_| arrives) {
             if let Some(improvement) = self.map.plots[np].improvement_type {
                 let improvement_info = &d.improvements[improvement];
                 if improvement_info.spawn_unit_type.is_some() && (!self.unit_is_human(u) || !improvement_info.permanent) {
@@ -1265,10 +1272,12 @@ impl Game {
                     }
                 }
             }
+        }
+        if let Some(np) = new_plot {
             if self.plot_is_city(np, false, None) && info.weapon_tier > 0 && Some(self.units[u].owner) == self.map.plots[np].owner {
                 self.unit_set_weapons(u);
             }
-            if info.auto_raze {
+            if arrives && info.auto_raze {
                 if self.plot_is_owned(np) {
                     if let Some(improvement) = self.map.plots[np].improvement_type {
                         if !d.improvements[improvement].permanent {

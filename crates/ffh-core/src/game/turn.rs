@@ -608,6 +608,17 @@ impl Game {
         if self.deals.contains(deal) && self.deals[deal].first_trades.is_empty() && self.deals[deal].second_trades.is_empty() {
             self.deal_kill(deal, true);
         }
+        // This game's puppets (docs/VASSALS.md, 5.4): a capitulation to a master with a vassal of
+        // the capitulator's civilization passes the capitulator whole to it. Here, once the deal is
+        // done (its peace made, the vassalage set), not inside its trades: no window in which the
+        // capitulator, cityless, still fights.
+        let surrender = |list: &[TradeData]| list.iter().any(|t| t.item_type == TradeableItem::TRADE_SURRENDER);
+        for (from, to, list) in [(who, other_who, our_list), (other_who, who, their_list)] {
+            if surrender(list) {
+                let (ft, tt) = (self.players[from].team, self.players[to].team);
+                self.team_absorb_capitulation(ft, tt);
+            }
+        }
         // This game's trade (docs/TRADE.md, 5): a resource traded changes what caravans deliver.
         self.trade_refresh_pay();
     }

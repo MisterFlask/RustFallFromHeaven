@@ -317,9 +317,6 @@ pub fn hurry_refusal(g: &Game, c: CityId, hurry: HurryType) -> Option<String> {
         let civics: Vec<String> = d.civics.keys().filter(|&k| d.civics[k].hurry[hurry]).map(|k| display(d, k).into_owned()).collect();
         return Some(if civics.is_empty() { format!("No civic allows {}.", display(d, hurry)) } else { format!("Requires {}.", or_list(&civics)) });
     }
-    if let Some(why) = g.city_held_refusal(c) {
-        return Some(why.to_string());
-    }
     if g.city_is_disorder(c) {
         return Some("The city is in disorder.".to_string());
     }
@@ -353,9 +350,6 @@ pub fn draft_refusal(g: &Game, c: CityId) -> Option<String> {
     let d = g.d;
     let city = &g.cities[c];
     let pl = &g.players[city.owner];
-    if let Some(why) = g.city_held_refusal(c) {
-        return Some(why.to_string());
-    }
     if g.city_is_disorder(c) {
         return Some("The city is in disorder.".to_string());
     }

@@ -313,6 +313,10 @@ pub struct Game {
     /// Not in C++: a fleet is moving to its escort target (docs/NAVAL.md, 7.2); its steps start
     /// no further escort. False between rules calls; not saved.
     pub escorting: bool,
+    /// Not in C++: a battle is making the units it calls (`engagement/summons.rs`): each arrives
+    /// on its caster's plot without a move's effects on what is there (no city or unit captured,
+    /// no unit pushed out, no goody). False between rules calls; not saved.
+    pub calling_summons: bool,
     /// Not in C++: what the players did and why, for analysis (`telemetry.rs`); off unless the
     /// runner turns it on, never read by the rules, not saved.
     pub telemetry: crate::telemetry::Telemetry,
@@ -484,6 +488,7 @@ impl Game {
             map_script: default_map_script(),
             dying: Vec::new(),
             escorting: false,
+            calling_summons: false,
             telemetry: crate::telemetry::Telemetry::off(),
             combat_notes: None,
             path_finder: RefCell::new(PathFinder::new(FinderKind::Path)),

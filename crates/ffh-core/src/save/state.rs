@@ -497,7 +497,7 @@ persist_struct!(City {
     ai_emphasize_avoid_unhealthy_citizens_count, waypoint, direct_rule, role, role_overridden,
     specialty, specialty_class, specialty_mana, specialty_options, specialty_draft_turn,
     building_tiers, free_bonus_choices, muster_production, ritual_charges,
-    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped, held,
+    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped,
 });
 use crate::raid::Sally;
 persist_enum!(Sally { 0 => Never, 1 => Favoured, 2 => Always });
@@ -558,7 +558,7 @@ persist_struct!(Player {
     tributes, armies, army_count,
     governor_priorities, once_spells, card_traits, alignment_attitude, research_path,
     world_ritual_completions, world_ritual_refunds, world_spell_casts, tithe_target,
-    world_ritual_pending, recovering, fallen,
+    world_ritual_pending, recovering, fallen, absorbed_by,
 });
 
 persist_struct!(Team {

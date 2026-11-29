@@ -59,10 +59,11 @@ line when it is merged.
 - **What a vassal gives its master, and the player's hand on it** (sections 7.5 and 7.6). The
   permanent vassals and the vassals of own cities are built (docs/VASSALS.md). Open: a separate
   team or the master's; a payoff; levers; a master that becomes a vassal frees its own.
-- **Held cities: the defaults await the owner's word** (section 9; docs/VASSALS.md, section 5).
-  A captured city held for a vassal is built. Its edges were built on defaults: it makes
-  nothing while held, waits for the war's end however long, and the AI's rule for holding is
-  not measured.
+- **Captured cities and puppets: the defaults await the owner's word** (section 9;
+  docs/VASSALS.md, section 5). A captured city forms a vassal at once and a capitulation passes
+  to the puppet: built. On defaults: one puppet per civilization, a human may capitulate into
+  one, and the AI forms a vassal only in financial trouble or with many cities and does not
+  weigh the puppet when it capitulates.
 
 ## Timed offers: reconcile with the Houses' perks
 

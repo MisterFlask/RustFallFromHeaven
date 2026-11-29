@@ -335,11 +335,6 @@ impl Game {
             TradeableItem::TRADE_CITIES => {
                 let city_traded = player_city(self, p, item.data);
 
-                // This game's (docs/VASSALS.md, section 5): a held city is in no deal.
-                if city_traded.is_some_and(|c| self.cities[c].held) {
-                    return false;
-                }
-
                 if let Some(c) = city_traded {
                     if self.city_liberation_player(c, false) == Some(who_to) {
                         return true;

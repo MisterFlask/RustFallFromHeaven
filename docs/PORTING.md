@@ -500,23 +500,25 @@ flag.
   `getSplitEmpirePlayer` are gone). The cities' land units pass with them (heroes excepted), and
   only the cities' own plots' culture moves, not the landmass's. Why (the owner): an answer to
   spiraling maintenance costs, and the way most governments grow large.
-- **The conqueror is asked before the conquest's losses** (2026-11-28, with the held cities
-  below; docs/VASSALS.md section 5): FFH2's `acquireCity` took the citizen and rolled the
-  buildings first, then asked a human to keep, raze or return the city (`BUTTONPOPUP_RAZECITY`).
-  Now the conqueror's controller is asked once, about the city as it stands (still the old
-  owner's), with what Keep would cost (`ConqueredCityQuestion`), and the answer drives the
-  acquisition. Keep, Raze and Return lose what they lost. An AI's raze decision is still taken
-  after the losses (`raze_conquered_city`). Why: Hold must be chosen before anything is lost,
-  and a player choosing should see the city it is choosing about.
-- **A captured city held for a vassal** (the owner's rule, 2026-11-28; docs/VASSALS.md section
-  5): a conqueror may hold a captured city for a vassal of the old owner's civilization instead
-  of taking it (no citizen and no capturable building lost, no occupation turns; held, the city
-  is in disorder and makes nothing), or give it at once to an existing vassal of that
-  civilization. When the war is over (peace, or the old owner eliminated) the held cities taken
-  from one owner pass at the holder's turn step to one new vassal of that civilization, with the
-  old owner's techs and culture; to the old owner itself when it capitulated. `City::held`, save
-  format 73. Why (the owner): a conquest can keep what it takes, at the price of an empire it
-  does not own.
+- **The conqueror is asked before the conquest's losses** (2026-11-28; docs/VASSALS.md section
+  5): FFH2's `acquireCity` took the citizen and rolled the buildings first, then asked a human to
+  keep, raze or return the city (`BUTTONPOPUP_RAZECITY`). Now the conqueror's controller is asked
+  once, about the city as it stands (still the old owner's), with what Keep would cost
+  (`ConqueredCityQuestion`), and the answer drives the acquisition. Keep, Raze and Return lose what
+  they lost. An AI's raze decision is still taken after the losses (`raze_conquered_city`). Why:
+  Form and Give must be chosen before anything is lost, and a player choosing should see the city
+  it is choosing about.
+- **A captured city forms a vassal** (the owner's rule, 2026-11-28; docs/VASSALS.md 5.2-5.3): a
+  conqueror may pass a captured city at once, intact (no citizen and no capturable building lost,
+  no occupation turns), to a new vassal of the old owner's civilization (with the old owner's techs
+  and culture), or give it to an existing vassal of that civilization. Why (the owner): puppet
+  states are thematic. (A first version held the city until the war ended; built and dropped the
+  same day.)
+- **A capitulation passes to the puppet** (the owner's decision, 2026-11-28; docs/VASSALS.md 5.4):
+  a civilization that capitulates to a master with a vassal of its civilization does not become a
+  vassal: its cities pass whole to that vassal, with its techs and the land units in its cities,
+  and it is eliminated. `Player::absorbed_by`, save format 74. Why (the owner): "if the old civ
+  capitulates the whole civ ends up with the new vassal instead of the old owner."
 - **Vassals are plain vassals**, FFH2's (2026-11-21): no House, tribute, levy or record. A vassal
   is permanent (above), techs are not shared between master and vassal, the
   maintenance is FFH2's distance, city-count and colony maintenance, and a vassal of one's own

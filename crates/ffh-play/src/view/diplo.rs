@@ -137,6 +137,14 @@ fn item_json(g: &Game, judge: PlayerId, from: PlayerId, to: PlayerId, t: &TradeD
         TradeableItem::TRADE_GOLD_PER_TURN => {
             j.set("max", max_gold_per_turn(g, from, to));
         }
+        // A capitulation that passes the capitulator to a puppet of its civilization
+        // (docs/VASSALS.md, 5.4): its text, as the human reads it.
+        TradeableItem::TRADE_SURRENDER => {
+            let human = if judge == from { to } else { from };
+            if let Some(text) = crate::view::vassals::capitulation_text(g, from, to, human) {
+                j.set("label", text);
+            }
+        }
         // The diplomacy screen names the cities either side offers.
         TradeableItem::TRADE_CITIES if t.data >= 0 && g.cities.contains(CityId(t.data as u32)) => {
             j.set("name", crate::view::city_name(g, CityId(t.data as u32)));
