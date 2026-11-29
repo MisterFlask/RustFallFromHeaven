@@ -192,7 +192,12 @@ counters, war success, war plans) that the diplomacy below reads.
      their city spells are for or the land they terraform (`magic::caster_target`), else to
      the most threatened city; barbarians and animals attack what they can beat,
      else roam (a barbarian standing on an item of its own holds it: the Godslayer and its
-     four Greater Werewolves of the Armageddon card The Blade Returns, docs/CARDS.md);
+     four Greater Werewolves of the Armageddon card The Blade Returns, docs/CARDS.md); a
+     barbarian garrison (`UNITAI_CITY_DEFENSE`) standing on a lair holds it and never leaves it,
+     neither for a barbarian city that wants a defender nor to attack a neighbour: a start den's
+     pack (docs/MAPGEN.md, "Start dens") and a Goblin Fort's archer, which therefore stays at its
+     fort once barbarian cities exist (before, it marched to one); other barbarian garrisons go
+     to the barbarian city that needs a defender, else hold;
      **ships** see Naval. Units aboard a ship get no orders (the ship lands them).
      Any group still idle is skipped so the turn always ends.
 6. **End-of-turn spells** (`casting.rs`): FfH's own AI casts spells at the end of every turn

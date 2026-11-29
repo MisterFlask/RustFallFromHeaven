@@ -69,6 +69,7 @@ is the only thing that stops a wasteful cast: moving them needs the same conditi
   enters any lair destroys it; a human unit destroys only non-permanent ones and explores the
   permanent ones (Barrow, Goblin Fort, Ruins) with the Explore Lair spells, which the AI cannot cast
   (`bAllowAI` 0). `ffh-ai` targets lairs this way (`military.rs`). Needs a design decision.
+  (A lair's `clear_gold`, the start dens' 40, is paid to either: docs/MAPGEN.md, "Start dens".)
 - **Information** (`unit/movement.rs:415-458`, `plot/units.rs:475`, the path finder's revealed
   checks; `canMoveInto`, `movementCost`): the AI moves with full information (enemy checks on
   unseen plots, the real owner rather than the revealed one, real terrain costs on unrevealed

@@ -47,6 +47,7 @@ use crate::unit::Unit;
 use ffh_data::*;
 
 mod setup_init;
+mod start_dens;
 mod turn;
 mod votes;
 mod world;

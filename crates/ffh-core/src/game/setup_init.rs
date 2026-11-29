@@ -358,6 +358,9 @@ impl Game {
         }
         // FfH: End Add
 
+        // This game's start dens (docs/MAPGEN.md, "Start dens"): the starting plots are final.
+        self.place_start_dens();
+
         self.init_free_units();
 
         // AI: CvPlayerAI::AI_updateFoundValues() for every alive player (refreshes the AI

@@ -537,6 +537,13 @@ pub struct ImprovementInfo {
     /// `engagement_defense`: percent more defence (Dv) for the defender's units in battles on its
     /// plot (and for its Sentinels' HP and Dv).
     pub engagement_defense: i32,
+    /// This game's own (docs/MAPGEN.md, "Start dens"): `den_guards`, the pack placed on this den
+    /// when it is a player's start den, in order (the handicap's `start_den_guards` takes the
+    /// first N).
+    pub den_guards: Vec<UnitType>,
+    /// `clear_gold`: the gold a unit's owner gains when the unit destroys this lair by entering
+    /// it (0: none).
+    pub clear_gold: i32,
 }
 
 /// C++ `CvImprovementInfo::read`, plus `readPass2` (`ImprovementPillage`,
@@ -606,6 +613,8 @@ pub fn read_improvement(rd: &Rd) -> ImprovementInfo {
         min_city_distance: rd.int("min_city_distance"),
         battle_sentinels: rd.int("battle_sentinels"),
         engagement_defense: rd.int("engagement_defense"),
+        den_guards: rd.ref_list::<UnitType>("den_guards"),
+        clear_gold: rd.int("clear_gold"),
     }
 }
 

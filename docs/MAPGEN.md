@@ -50,6 +50,68 @@ landmark relocation are not ported. Its additional-lake/river and climate-flatte
 steps remain disabled; existing food normalization is retained. No Python runtime is needed,
 including in the browser's WebAssembly engine.
 
+## Start dens
+
+This game's (the owner's decision, 2026-11-29; not in FFH2). Every player starts with an animal
+den a few plots from its starting plot, held by a small pack that stays put and worth gold to
+whoever clears it: something for the starting squads to fight in the first turns.
+(`Game::place_start_dens`, `crates/ffh-core/src/game/start_dens.rs`; tests in
+`crates/ffh-core/tests/start_dens.rs`.)
+
+- **When.** In `set_initial_items`, once the starting plots are final (after
+  `normalize_starting_plots`, the far shores, the mana nodes, the script hook and the Barbarian
+  World cities) and before the free units. None under No Barbarians or No Lairs.
+- **Where.** For every alive non-barbarian player with a starting plot, in player order: the land
+  plots of the start's area, flat or hills (no peak, nothing impassable), at plot distance 3 or 4
+  from the start (`plot_distance`), with no improvement, resource, unit or city, at least 3 plots
+  from every other player's start and no nearer to another start than to this one, and not next
+  to (step distance 1) a den placed before it, and a short walk from the start: a shortest path of
+  at least 3 steps (two steps is the corner of the capital's own land: a diagonal (2, 2) plot is at
+  plot distance 3) and at most its plot distance + 2 steps over passable land plots of the area (8 directions; no water, peak
+  or impassable plot; units, borders and improvements ignored; a breadth-first flood from the
+  start out to 7 steps, once per player), so a den across a lake or a bay does not count. Ranked
+  by that walk first (3 steps first), then plot distance (3 before 4), then flat without a feature, flat with one,
+  hills; one draw of the game RNG ("Start den") among the equal best. With none at 3 or 4,
+  distance 5 is tried; with none there, the player has no den.
+- **Which.** A Bear Den on tundra or snow, else a Lion Den, set directly (the dens' terrain
+  validity is for building them, not for this). The den's plot is revealed to its player's team:
+  the den shows from turn 0, its pack only with vision.
+- **The pack.** The den's `den_guards` (Lion Den: three Lions; Bear Den: a Bear and two Wolves),
+  the first `start_den_guards` of them by the den player's handicap (Settler to Noble 2, Prince
+  and above 3): barbarian units made as a lair's spawn is (an animal gets the hidden nationality
+  promotion), with unit AI `UNITAI_CITY_DEFENSE`. Made one after another on one plot, they arrive
+  in one loose squad (three Lions: the three front cells). In `ffh-ai` a barbarian garrison on a
+  lair holds it and never leaves (docs/AI.md, "A turn"). Nothing in the rules moves them: barbarian
+  animals cannot enter owned land, but borders that grow over the den do not bump units (except
+  the borders of a team whose Great Wall makes its land a border obstacle to barbarians: then the
+  pack is moved off and plays as any barbarian garrison), and no rule culls animals.
+- **The den** is an ordinary lair besides: it spawns its animal (`UNITAI_ATTACK`, roaming) at the
+  handicap's `lair_spawn_rate`, and a unit at war with the barbarians that enters it destroys it
+  (`unit_set_xy`).
+- **The reward.** An improvement's `clear_gold` (both dens 40) goes to the owner of the unit that
+  destroys it by entering it, human or AI, with the log line `Lion Den cleared: +40 gold.` No RNG.
+  The den's tooltip and help entry say it (`Clearing it: +40 ¤`, from the data:
+  `view/improvement_help.rs`).
+- **A pack that loses a battle** on its den without dying is pushed back with the line's
+  survivors (docs/ENGAGEMENTS.md, "Squads"): a survivor off the den plays as any barbarian
+  garrison and does not walk back.
+- **Where they fall** (seeds 1-6, standard map, 6 civs): all 36 players got a den, every one at
+  plot distance 3 and a walk of 3 steps.
+- **In AI games** (6 seeds, standard map, 6 civs, Noble, 100 turns; 2026-11-29, measured before
+  the walk condition, when dens could stand across water): of 36 dens, 30
+  stood at turn 25, 19 at turn 50 and 15 at turn 100 (the rest cleared by their own player or a
+  neighbour, 40 gold each); no capital was lost by turn 100; the packs of the dens still standing
+  were all on them at turn 100.
+- **Barbarian-trait leaders** are at peace with the barbarians and cannot attack their den until
+  that peace ends (accepted).
+
+Why packs of two or three (the battle lab, 400 battles each, one starting squad of five tier-1
+soldiers attacking the den): a lone animal is no fight (five Warriors beat a lone Wolf every time
+with no loss) and a neighbour's squad at parity is a fight the attacker loses. Two Lions fall every
+time and cost the squad 0.07 to 0.24 units; three Lions fall 90-99% of the time and cost 0.17 to
+0.62 units; a Bear with two Wolves 98-100% and about 0.6 units. Animals get nothing from
+fortifying, forest or hills in these battles, so the den's ground hardly changes the fight.
+
 ## Checks
 
 Erebus geometry tests cover all normal map scales and multiple seeds: repeatability, valid

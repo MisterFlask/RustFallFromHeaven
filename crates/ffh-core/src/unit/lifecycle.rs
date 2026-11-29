@@ -1219,7 +1219,14 @@ impl Game {
                 if improvement_info.spawn_unit_type.is_some() && (!self.unit_is_human(u) || !improvement_info.permanent) {
                     let barbarian_team = self.players[self.barbarian_player()].team;
                     if self.at_war(team, barbarian_team) {
-                        if self.unit_is_human(u) {
+                        // This game's (docs/MAPGEN.md, "Start dens"): clearing a lair pays its
+                        // `clear_gold` to the unit's owner, human or AI.
+                        let clear_gold = improvement_info.clear_gold;
+                        if clear_gold > 0 {
+                            self.players[owner].gold += clear_gold;
+                            let turn = self.game_turn();
+                            self.log.msg(turn, Some(owner), || format!("{} cleared: +{} gold.", d.text.name(&improvement_info.base.description), clear_gold));
+                        } else if self.unit_is_human(u) {
                             // UI: TXT_KEY_MESSAGE_LAIR_DESTROYED.
                             let turn = self.game_turn();
                             self.log.msg(turn, Some(owner), || format!("{} destroyed", d.text.name(&improvement_info.base.description)));

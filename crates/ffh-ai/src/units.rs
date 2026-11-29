@@ -249,6 +249,12 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         if !alive(g, grp) || !g.units.contains(head) {
             continue;
         }
+        // A barbarian garrison on a lair holds it and never leaves: a start den's pack
+        // (docs/MAPGEN.md, "Start dens"), a Goblin Fort's archer.
+        if v.barbarian && role == Role::Garrison && g.plot_lair_spawn_unit(g.unit_plot(head)).is_some() {
+            hold(g, grp);
+            continue;
+        }
         // A stack whose fighters a strike took out is no army: its casters take their own
         // orders.
         if role == Role::Army && !v.barbarian && crate::magic::spared_caster(g, head) {
