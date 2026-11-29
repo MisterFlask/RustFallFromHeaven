@@ -109,9 +109,10 @@ async function run(pw, bin, phone) {
     await shot("01-start");
     step(`fits: map ${Math.round(fit.map * 100)}% of the height`);
 
-    // The menu: open, every screen's button in view; a tap on the map only closes it.
+    // The menu: open, every screen's button in view (the ones this game has: Houses, Crusades,
+    // Seas and Rituals are hidden where there are none); a tap on the map only closes it.
     await page.tap("#btn-menu");
-    check(await ev(() => [...document.querySelectorAll("#menu button")].every((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.bottom <= innerHeight; })), "a menu button is hidden");
+    check(await ev(() => [...document.querySelectorAll("#menu button:not([hidden])")].every((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.bottom <= innerHeight; })), "a menu button is hidden");
     await shot("02-menu");
     const sel0 = await ev(() => JSON.stringify(window.ffh.S.sel));
     // A point of the map no panel and not the sheet covers.
