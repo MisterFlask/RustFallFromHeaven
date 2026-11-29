@@ -80,18 +80,75 @@ pub struct BonusReport {
     pub added: u32,
 }
 
+/// One change the start equalizer made on a plot of a start's fat cross.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StartChange {
+    /// A food resource added.
+    Food(BonusType),
+    /// Desert, Snow or Tundra turned to Plains.
+    Plains,
+    /// Forest planted.
+    Forest,
+    /// Flat land raised to Hills.
+    Hills,
+}
+
+/// One civ's start: where the plan put its capital, where it starts, and what the equalizer did.
+#[derive(Clone, Debug)]
+pub struct StartEntry {
+    pub player: PlayerId,
+    pub planned: PlotIdx,
+    pub chosen: PlotIdx,
+    /// `player_ai_found_value` at the start before and after the equalizer.
+    pub before: i32,
+    pub after: i32,
+    /// Left out of the median and the floor: a value more than 4x the median (the Kuriotates).
+    pub other_scale: bool,
+    pub changes: Vec<(PlotIdx, StartChange)>,
+    pub stopped: StartStop,
+}
+
+/// Why the equalizer stopped on a start.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum StartStop {
+    /// Not run (other scale, or before `after_starting_resources`).
+    #[default]
+    Skipped,
+    /// The value is at the floor.
+    Floor,
+    /// No single change raises the value.
+    NoGain,
+    /// 12 changes made.
+    Steps,
+}
+
+/// What the start pass did (civ order of the plan), for tests and tools.
+#[derive(Clone, Debug, Default)]
+pub struct StartReport {
+    pub civs: Vec<StartEntry>,
+    /// The median start value (other-scale civs left out) and the floor it sets (85%).
+    pub median: i32,
+    pub floor: i32,
+}
+
 #[derive(Default)]
 pub struct MarchesMapScript {
     plan: Mutex<Option<Arc<Plan>>>,
     /// The bonus type the engine's pass is placing (read by `can_place_bonus_at`).
     placing: Mutex<Option<BonusType>>,
     report: Mutex<Option<BonusReport>>,
+    starts: Mutex<Option<StartReport>>,
 }
 
 impl MarchesMapScript {
     /// The plan of the map generated last (`None` before generation and after a load).
     pub fn plan(&self) -> Option<Arc<Plan>> {
         self.plan.lock().unwrap().clone()
+    }
+
+    /// What the start pass did (`None` before it ran and after a load).
+    pub fn start_report(&self) -> Option<StartReport> {
+        self.starts.lock().unwrap().clone()
     }
 
     /// What the resource pass did (`None` before it ran and after a load).
@@ -476,6 +533,230 @@ fn place_mana(g: &mut Game, w: &World, sites: &Sites, mana: BonusType) {
     }
 }
 
+/// `player_ai_found_value` at `p`'s start (0 without one).
+fn start_value(g: &Game, p: PlayerId) -> i32 {
+    let Some(s) = g.player_get_starting_plot(p) else { return 0 };
+    let (x, y) = g.map.xy(s);
+    g.player_ai_found_value(p, x, y, -1, true, &[])
+}
+
+/// The best start for civ `p` (homeland `r`) within 3 steps of the planned capital `cap`: plots
+/// of the homeland it can found on, by `player_ai_found_value` with its start moved there (ties:
+/// nearer the capital, then the lower index); a civ that wants the coast takes a coastal plot
+/// when there is one. Leaves `p`'s start on `current`.
+fn best_start(g: &mut Game, w: &World, p: PlayerId, r: u16, cap: usize, current: PlotIdx) -> PlotIdx {
+    let d = g.d;
+    let taken: Vec<PlotIdx> = g.civ_player_ids().filter(|&o| o != p).filter_map(|o| g.player_get_starting_plot(o)).collect();
+    let mut cands: Vec<PlotIdx> = (0..w.region.len())
+        .filter(|&i| w.region[i] == r && cheb(w, i, cap) <= 3)
+        .map(pidx)
+        .filter(|&q| !g.plot_is_water(q) && !g.plot_is_peak(q) && !taken.contains(&q))
+        .filter(|&q| {
+            let (x, y) = g.map.xy(q);
+            g.player_can_found(p, x, y, false)
+        })
+        .collect();
+    if g.player_get_civilization_type(p).is_some_and(|c| d.civilizations[c].home_coast) {
+        let ocean = d.defines.min_water_size_for_ocean;
+        let coastal: Vec<PlotIdx> = cands.iter().copied().filter(|&q| g.plot_is_coastal_land(q, ocean)).collect();
+        if !coastal.is_empty() {
+            cands = coastal;
+        }
+    }
+    let mut best: Option<((i32, i32, i32), PlotIdx)> = None;
+    for q in cands {
+        g.player_set_starting_plot(p, Some(q), true);
+        let (x, y) = g.map.xy(q);
+        let v = g.player_ai_found_value(p, x, y, -1, true, &[]);
+        let key = (v, -cheb(w, q.idx(), cap), -(q.idx() as i32));
+        if best.map_or(true, |(b, _)| key > b) {
+            best = Some((key, q));
+        }
+    }
+    g.player_set_starting_plot(p, Some(current), true);
+    best.map_or(current, |(_, q)| q)
+}
+
+/// What `after_generation` clears for a planned capital, for a chosen start: any improvement on
+/// it, lairs and huts next to it.
+fn clear_around_start(g: &mut Game, s: PlotIdx) {
+    if g.map.plots[s].improvement_type.is_some() {
+        g.plot_set_improvement_type(s, None);
+    }
+    let (x, y) = g.map.xy(s);
+    for dy in -1..=1 {
+        for dx in -1..=1 {
+            let Some(q) = g.map.plot_xy(x + dx, y + dy) else { continue };
+            if q != s && g.map.plots[q].improvement_type.is_some_and(|i| !g.d.improvements[i].unique) {
+                g.plot_set_improvement_type(q, None);
+            }
+        }
+    }
+}
+
+fn median(v: &[i32]) -> i32 {
+    let mut v = v.to_vec();
+    v.sort();
+    v.get(v.len() / 2).copied().unwrap_or(0)
+}
+
+/// What undoes a [`StartChange`].
+enum Undo {
+    Bonus,
+    Terrain(TerrainType),
+    Feature,
+    Flat,
+}
+
+fn apply_change(g: &mut Game, q: PlotIdx, c: StartChange) -> Undo {
+    let d = g.d;
+    match c {
+        StartChange::Food(b) => {
+            g.plot_set_bonus_type(q, Some(b));
+            Undo::Bonus
+        }
+        StartChange::Plains => {
+            let old = g.map.plots[q].terrain_type.expect("land has a terrain");
+            g.plot_set_terrain_type(q, d.t("TERRAIN_PLAINS"), true);
+            Undo::Terrain(old)
+        }
+        StartChange::Forest => {
+            g.plot_set_feature_type(q, d.ty("FEATURE_FOREST"));
+            Undo::Feature
+        }
+        StartChange::Hills => {
+            g.plot_set_plot_type(q, PlotType::PLOT_HILLS, true);
+            Undo::Flat
+        }
+    }
+}
+
+fn undo_change(g: &mut Game, q: PlotIdx, u: Undo) {
+    match u {
+        Undo::Bonus => g.plot_set_bonus_type(q, None),
+        Undo::Terrain(t) => g.plot_set_terrain_type(q, t, true),
+        Undo::Feature => g.plot_set_feature_type(q, None),
+        Undo::Flat => g.plot_set_plot_type(q, PlotType::PLOT_LAND, true),
+    }
+}
+
+/// The single changes the equalizer may try on plot `q` of a start's fat cross.
+fn change_options(g: &Game, q: PlotIdx, hills_left: bool) -> Vec<StartChange> {
+    let d = g.d;
+    let pl = &g.map.plots[q];
+    let mut out = Vec::new();
+    if !g.plot_is_peak(q) && pl.bonus_type.is_none() && pl.improvement_type.is_none() {
+        let food = d
+            .bonuses
+            .keys()
+            .filter(|&b| {
+                let i = &d.bonuses[b];
+                i.placement_order >= 0 && i.yield_change[YieldType::YIELD_FOOD.0 as usize] > 0 && !i.far_shore && g.plot_can_have_bonus(q, Some(b), true)
+            })
+            .min_by_key(|&b| (g.map.num_bonus[b], b.idx()));
+        if let Some(b) = food {
+            out.push(StartChange::Food(b));
+        }
+    }
+    if g.plot_is_water(q) || g.plot_is_peak(q) {
+        return out;
+    }
+    let tname = pl.terrain_type.map(|t| d.type_name(t)).unwrap_or("");
+    let fname = pl.feature_type.map(|f| d.type_name(f)).unwrap_or("");
+    let plains = d.t::<TerrainType>("TERRAIN_PLAINS");
+    let barren = match tname {
+        "TERRAIN_DESERT" => !matches!(fname, "FEATURE_FLOOD_PLAINS" | "FEATURE_OASIS"),
+        "TERRAIN_SNOW" | "TERRAIN_TUNDRA" => true,
+        _ => false,
+    };
+    // A resource, or a feature that would not stay on Plains, rules the change out.
+    if barren && pl.bonus_type.is_none() && pl.feature_type.map_or(true, |f| d.features[f].terrain[plains]) {
+        out.push(StartChange::Plains);
+    }
+    let flat = pl.plot_type == PlotType::PLOT_LAND;
+    if flat && pl.feature_type.is_none() && pl.bonus_type.is_none() && matches!(tname, "TERRAIN_GRASS" | "TERRAIN_PLAINS" | "TERRAIN_TUNDRA") {
+        if let Some(forest) = d.ty::<FeatureType>("FEATURE_FOREST") {
+            if g.plot_can_have_feature(q, Some(forest)) {
+                out.push(StartChange::Forest);
+            }
+        }
+    }
+    // Hills: never under a flood plain or another flatlands feature (it would not stay).
+    if hills_left && flat && pl.bonus_type.is_none() && pl.feature_type.map_or(true, |f| !d.features[f].requires_flatlands && fname != "FEATURE_FLOOD_PLAINS") {
+        out.push(StartChange::Hills);
+    }
+    out
+}
+
+/// The start equalizer (`after_starting_resources`): the median start value `m` (civs above
+/// 4x the median left out), and every other civ below 85% of `m` gets, up to 12 times, the one
+/// change on its fat cross that raises its value most, until it reaches the floor.
+fn equalize_starts(g: &mut Game, report: &mut StartReport) {
+    for e in report.civs.iter_mut() {
+        e.before = start_value(g, e.player);
+    }
+    let all: Vec<i32> = report.civs.iter().map(|e| e.before).collect();
+    // The lower median: with two civs the upper one would be the outlier itself.
+    let m0 = {
+        let mut v = all.clone();
+        v.sort();
+        v.get(v.len().saturating_sub(1) / 2).copied().unwrap_or(0)
+    };
+    for e in report.civs.iter_mut() {
+        e.other_scale = m0 > 0 && e.before > m0.saturating_mul(4);
+    }
+    let usual: Vec<i32> = report.civs.iter().filter(|e| !e.other_scale).map(|e| e.before).collect();
+    report.median = median(&usual);
+    report.floor = report.median * 85 / 100;
+    let floor = report.floor;
+    for e in report.civs.iter_mut() {
+        if e.other_scale {
+            continue;
+        }
+        let p = e.player;
+        let Some(s) = g.player_get_starting_plot(p) else { continue };
+        let cross: Vec<PlotIdx> = fat_cross(g, s.idx()).into_iter().filter(|&q| q != s).collect();
+        let mut value = start_value(g, p);
+        let mut hills = 0;
+        e.stopped = StartStop::Steps;
+        for _ in 0..12 {
+            if value >= floor {
+                e.stopped = StartStop::Floor;
+                break;
+            }
+            let mut best: Option<(i32, PlotIdx, StartChange)> = None;
+            for &q in &cross {
+                for c in change_options(g, q, hills < 3) {
+                    let undo = apply_change(g, q, c);
+                    let v = start_value(g, p);
+                    undo_change(g, q, undo);
+                    if v > value && best.map_or(true, |(b, _, _)| v > b) {
+                        best = Some((v, q, c));
+                    }
+                }
+            }
+            let Some((v, q, c)) = best else {
+                e.stopped = StartStop::NoGain;
+                break;
+            };
+            apply_change(g, q, c);
+            if c == StartChange::Hills {
+                hills += 1;
+            }
+            e.changes.push((q, c));
+            value = v;
+        }
+        // Reaching the floor on the 12th change counts as the floor.
+        if e.stopped == StartStop::Steps && value >= floor {
+            e.stopped = StartStop::Floor;
+        }
+    }
+    // A change on one start's fat cross can move a neighbour's value: read them all again.
+    for e in report.civs.iter_mut() {
+        e.after = start_value(g, e.player);
+    }
+}
+
 impl MapScript for MarchesMapScript {
     fn name(&self) -> &str {
         "Marches"
@@ -557,6 +838,7 @@ impl MapScript for MarchesMapScript {
             .collect();
         *self.plan.lock().unwrap() = Some(Arc::new(Plan::new(world, civs)));
         *self.report.lock().unwrap() = None;
+        *self.starts.lock().unwrap() = None;
         Some(plots)
     }
 
@@ -724,7 +1006,33 @@ impl MapScript for MarchesMapScript {
                 g.player_set_starting_plot(p, plot, true);
             }
         }
+        // The start is the best site near the planned capital, by the engine's own measure
+        // (`player_ai_found_value` with every other start in place, as the probe reads it).
+        let mut report = StartReport::default();
+        for (k, &p) in plan.civs.iter().enumerate() {
+            let Some(&r) = w.homes.get(k) else { continue };
+            let Some(planned) = g.player_get_starting_plot(p) else { continue };
+            let cap = w.regions[r as usize].capital.map(|c| c as usize).unwrap_or(planned.idx());
+            let chosen = best_start(g, w, p, r, cap, planned);
+            if chosen != planned {
+                g.player_set_starting_plot(p, Some(chosen), true);
+            }
+            clear_around_start(g, chosen);
+            report.civs.push(StartEntry { player: p, planned: PlotIdx(cap as u32), chosen, before: 0, after: 0, other_scale: false, changes: Vec::new(), stopped: StartStop::Skipped });
+        }
+        *self.starts.lock().unwrap() = Some(report);
         true
+    }
+
+    /// Every start brought to a floor of the median start value, with the same function
+    /// (`equalize_starts`).
+    fn after_starting_resources(&self, g: &mut Game) {
+        if self.plan_for(g).is_none() {
+            return;
+        }
+        let Some(mut report) = self.starts.lock().unwrap().clone() else { return };
+        equalize_starts(g, &mut report);
+        *self.starts.lock().unwrap() = Some(report);
     }
 
     // Starts are matched to civilizations on purpose; peaks are ridges; a harsh homeland is
