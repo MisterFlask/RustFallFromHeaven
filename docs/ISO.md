@@ -394,6 +394,10 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   (`.bt-tl`, `.bt-tr`, `.bt-bl`, `.bt-br`), as tall as their content (the bottom ones at most 290 px,
   which the log's panel fills); between the top two, the round's plaque during the battle and the
   result's banner at its end and on the report.
+* **The close-up** (2026-11-29, the owner's pick: crits and kills only): on a melee crit or kill
+  the fighting pair is drawn at 2x for the held beat, the only clean enlargement of the pixel art
+  (`battle_snap.js`); the field stays at 1x under its shade, the pair's HP bars stand under its
+  feet at 2x, the damage number above the struck's head at its usual size.
 * **Two text sizes**: 20 px for titles, names, values and buttons, 15 px for everything else. No
   text is at Herald's 10 px but the chance to fall on the canvas.
 

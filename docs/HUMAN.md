@@ -1042,14 +1042,19 @@ death playing after the return (a unit without a death strip flashes white for 9
 up into 3 x 3 px blocks from the top down, blown away from the enemy, by 700 ms, and leaves its
 remains, a dark flat silhouette on the ground under its dimmed ring, in the watch screen and the
 report); on crits and kills only the rest of the field drops into a shade round the pair (after
-the impact frame), the camera never zooms; an HP bar shows the part a blow took in cream for
+the impact frame), and on a melee crit or kill the pair is drawn at 2x for the held beat (the
+close-up, the owner's pick of 2026-11-29: crits and kills only, on every strike it read as busy
+in a 9 v 9; a cut to 2x on the contact frame and a cut back when the return starts, the pair, its
+marks and the impact frame scaled about the middle of the pair, moved down or in as far as its
+heads and the number need to clear the panels, its HP bars under its feet at 2x; splash targets,
+ranged blows and reduced motion stay at 1x); the camera never zooms; an HP bar shows the part a blow took in cream for
 380 ms, then it shrinks away over 240 ms; CRITICAL and SLAIN under the numbers; a miss is a dodge with a whiff, a heal glows, a shot or a spell arrives
 as a streak while its shooter stays on its cell, a bombard lunges and its blow lands as one held
 image (the impact card, `app/fx`: the rubble arrives fast over the target, brakes hard, holds and
 fades, larger over a splash's group; anim-sprint/ANIMATING_UNITS.md, "Impact cards and key poses"), a
 ranger stays on his cell and his hawk strikes for him (his card), splash targets snap together, a knock-back eases
-back a row on the return, an escape leaves after it; no shake and no impact frame under reduced
-motion; each side's
+back a row on the return, an escape leaves after it; no shake, no impact frame and no close-up
+under reduced motion; each side's
 standing units; the log beside it under round and pass headers, a unit's speed before its line,
 an action's line on its contact frame (a starving side's line before the battle, "Starving: Axeman,
 Archer: -25% damage dealt.", with "starving" over each of them; each side's tactic under its
