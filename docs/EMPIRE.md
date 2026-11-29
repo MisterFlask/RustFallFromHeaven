@@ -377,17 +377,20 @@ below describes the rules before it, 8.2 and 8.3 the shape as it was agreed and 
 
 **As the owner shaped it:**
 
-- **A raid war** is declared beside a war (`Declare a raid` in Foreign affairs). No city of
-  the other side is attacked or entered, and none changes hands.
-- **At most 2 squads** of a side stand on the other side's land at the end of its turn. More
-  makes it a war that side declared; the player is asked before ending such a turn.
-- **Allowed:** the Raid order, attacks on caravans, attacks on soldiers outside cities, and
-  capturing civilians.
-- **No war weariness** accrues.
+- **A raid war** is a limited war beside a war of conquest. No city changes hands in it.
+- **At most 2 squads** in the other side's territory. Going over 2 turns it into a war.
+- **Its actions:** raiding (the Raid order), attacking caravans, attacking soldiers in the open
+  field, and capturing civilians.
+- **No war weariness.**
 
 Built on defaults the owner has not confirmed (docs/RAIDS.md, section 13, has each rule in
 full):
 
+- **Declared** in Foreign affairs beside a war (`Declare a raid`).
+- **The cap is counted at the end of a side's turn,** and the side over it is the side that
+  declared the war. The player is asked before ending such a turn (`Declare war`, `Cancel`).
+- **No city of the other side is attacked or entered.** An order onto one asks whether to
+  declare war.
 - **A squad at the cap** is up to 5 units of one player on one plot, whatever armies they are
   in: 6 units on a plot are 2 squads, a hero or a scout alone on a plot is one. Civilians,
   Caravans, ships and their cargo, and units of hidden nationality are not counted.
