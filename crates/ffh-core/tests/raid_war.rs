@@ -285,6 +285,79 @@ fn a_raid_pillages_nothing() {
 }
 
 #[test]
+fn a_pillage_the_raid_alone_refuses_asks_for_the_war() {
+    let mut w = world();
+    let d = w.g.d;
+    let (fort, farm) = (d.t::<ImprovementType>("IMPROVEMENT_FORT"), d.t::<ImprovementType>("IMPROVEMENT_FARM"));
+    let road = d.t::<RouteType>("ROUTE_ROAD");
+    let (a, b, field, own, third) = (w.at(15, 5), w.at(14, 6), w.at(12, 5), w.at(32, 5), w.at(22, 5));
+    for q in [a, own, third] {
+        w.g.plot_set_improvement_type(q, Some(fort));
+    }
+    w.g.plot_set_route_type(b, Some(road), false);
+    w.g.plot_set_improvement_type(field, Some(farm));
+    assert!(w.g.plot_is_fields(field));
+    w.raid();
+    let u = w.unit(w.p[0], "UNIT_AXEMAN", 15, 5);
+    let v = w.unit(w.p[0], "UNIT_AXEMAN", 14, 6);
+    let f = w.unit(w.p[0], "UNIT_AXEMAN", 12, 5);
+    let o = w.unit(w.p[0], "UNIT_AXEMAN", 32, 5);
+    let x = w.unit(w.p[0], "UNIT_AXEMAN", 22, 5);
+    // The other side's improvement and road: the raid war alone refuses; the rules still refuse.
+    assert_eq!(w.g.unit_pillage_asks_war(u, a), Some(w.t[1]));
+    assert_eq!(w.g.unit_pillage_asks_war(v, b), Some(w.t[1]));
+    assert!(!w.g.unit_can_pillage(u, a) && !w.g.unit_can_pillage(v, b));
+    assert_eq!(w.g.unit_pillage_refusal(u, a), Some(RAID_NO_PILLAGE));
+    assert_eq!(w.g.unit_pillage_reason(u, a), Some(MissionRefusal::RaidWarPillage));
+    // No moves left: no question (the pillage would do nothing).
+    let full = w.g.unit_max_moves(u);
+    w.g.units[u].moves = full;
+    assert_eq!(w.g.unit_pillage_asks_war(u, a), None);
+    w.g.units[u].moves = 0;
+    // Fields without a road: the fields' reason, as in a war; no question.
+    assert_eq!(w.g.unit_pillage_asks_war(f, field), None);
+    assert_eq!(w.g.unit_pillage_refusal(f, field), Some("Fields are raided, not pillaged."));
+    assert_eq!(w.g.unit_pillage_reason(f, field), Some(MissionRefusal::Fields));
+    // Our own land, and a land at peace: no question.
+    assert_eq!(w.g.unit_pillage_asks_war(o, own), None);
+    assert_eq!(w.g.unit_pillage_asks_war(x, third), None);
+    assert!(!w.g.unit_can_pillage(x, third));
+    // At war: no question, the pillage goes.
+    w.g.team_declare_war(w.t[0], w.t[1], false, None);
+    assert_eq!(w.g.unit_pillage_asks_war(u, a), None);
+    assert_eq!(w.g.unit_pillage_refusal(f, field), Some("Fields are raided, not pillaged."));
+    assert!(w.g.unit_can_pillage(u, a));
+    assert!(w.g.unit_pillage(u));
+    assert_ne!(w.g.map.plots[a].improvement_type, Some(fort));
+}
+
+#[test]
+fn a_bombard_the_raid_alone_refuses_asks_for_the_war_at_its_city() {
+    let mut w = world();
+    w.unit(w.p[1], "UNIT_WARRIOR", 10, 5);
+    w.raid();
+    let cat = w.unit(w.p[0], "UNIT_CATAPULT", 11, 4);
+    let at = w.at(11, 4);
+    assert_eq!(w.g.unit_bombard_refusal(cat, at), Some(MissionRefusal::RaidWarCity));
+    assert!(!w.g.unit_can_bombard(cat, at));
+    assert_eq!(w.g.unit_bombard_target(cat, at), None);
+    assert_eq!(w.g.unit_bombard_asks_war(cat, at), Some(w.city));
+    // No moves left: no question.
+    let full = w.g.unit_max_moves(cat);
+    w.g.units[cat].moves = full;
+    assert_eq!(w.g.unit_bombard_asks_war(cat, at), None);
+    w.g.units[cat].moves = 0;
+    // Out of reach: the ordinary refusal, no question.
+    let far = w.unit(w.p[0], "UNIT_CATAPULT", 15, 5);
+    assert_eq!(w.g.unit_bombard_asks_war(far, w.at(15, 5)), None);
+    // The war: the bombard goes through, at that city.
+    w.g.team_declare_war(w.t[0], w.t[1], false, None);
+    assert_eq!(w.g.unit_bombard_asks_war(cat, at), None);
+    assert!(w.g.unit_can_bombard(cat, at));
+    assert_eq!(w.g.unit_bombard_target(cat, at), Some(w.city));
+}
+
+#[test]
 fn a_field_battle_adds_no_war_weariness() {
     let mut w = world();
     let (t0, t1) = (w.t[0], w.t[1]);

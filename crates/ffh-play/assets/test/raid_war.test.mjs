@@ -47,5 +47,11 @@ test("a yes resends the end of the turn or the order with the war", () => {
   assert.deepEqual(R.answerYes({ c: "end_turn" }, { kind: "raid_cap" }), { c: "end_turn", declare_war: true });
   assert.deepEqual(R.answerYes({ c: "move", units: [3], x: 4, y: 5, append: false }, { kind: "raid_city" }), { c: "move", units: [3], x: 4, y: 5, append: false, declare_war: true });
   assert.deepEqual(R.answerYes({ c: "engage", army: 2, to: [4, 5] }, { kind: "raid_city" }), { c: "engage", army: 2, to: [4, 5], declare_war: true });
-  assert.deepEqual(R.answerYes({ c: "mission", units: [3], mission: 0, data1: 4, data2: 5 }, { kind: "raid_city" }), { c: "move", units: [3], x: 4, y: 5, append: false, declare_war: true });
+  // A go-to mission is resent as it is (the server takes it as the move it is).
+  assert.deepEqual(R.answerYes({ c: "mission", units: [3], mission: 0, data1: 4, data2: 5 }, { kind: "raid_city" }), { c: "mission", units: [3], mission: 0, data1: 4, data2: 5, declare_war: true });
+  // A Pillage and a Bombard keep their mission and data (no move to (-1, -1)).
+  const pillage = { c: "mission", units: [3], mission: 17, data1: -1, data2: -1, flags: 0, append: false, declare_war: null };
+  assert.deepEqual(R.answerYes(pillage, { kind: "raid_pillage" }), { ...pillage, declare_war: true });
+  const bombard = { c: "mission", units: [3], mission: 14, data1: -1, data2: -1, flags: 0, append: false };
+  assert.deepEqual(R.answerYes(bombard, { kind: "raid_city" }), { ...bombard, declare_war: true });
 });

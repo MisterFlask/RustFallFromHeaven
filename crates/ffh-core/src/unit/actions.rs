@@ -1370,6 +1370,12 @@ impl Game {
 
     /// C++ `CvUnit::bombardTarget` (CvUnit.cpp:5434-5470).
     pub fn unit_bombard_target(&self, u: UnitId, plot: PlotIdx) -> Option<CityId> {
+        self.unit_bombard_target_as(u, plot, true)
+    }
+
+    /// [`Game::unit_bombard_target`]; `raid_rule`: no city of the other side of a raid war is
+    /// bombarded (off: the target were the unit's raid wars wars).
+    fn unit_bombard_target_as(&self, u: UnitId, plot: PlotIdx, raid_rule: bool) -> Option<CityId> {
         let mut best_value = MAX_INT;
         let mut best_city = None;
 
@@ -1377,7 +1383,13 @@ impl Game {
         // Card: Siege Colossus (docs/CARDS.md): a unit with a bombard range reaches further.
         for loop_plot in self.unit_bombard_plots(u, px, py) {
             if let Some(loop_city) = self.map.plots[loop_plot].plot_city {
-                if self.city_is_bombardable(loop_city, Some(u)) {
+                let bombardable = if raid_rule {
+                    self.city_is_bombardable(loop_city, Some(u))
+                } else {
+                    // `city_is_bombardable` without its raid war test.
+                    self.unit_is_enemy(u, Some(self.city_team(loop_city)), None) && self.city_bombard_hurts(loop_city, u)
+                };
+                if bombardable {
                     let mut value = self.cities[loop_city].defense_damage;
 
                     // always prefer cities we are at war with
@@ -1448,6 +1460,17 @@ impl Game {
         None
     }
 
+    /// The city unit `u` would bombard from `plot` were its raid wars wars, when the raid war is
+    /// all that refuses the bombard (`unit_bombard_refusal` is `RaidWarCity`): a declaration of
+    /// war on that city's team lets the bombard go through, at that city (docs/RAIDS.md, 13.14).
+    /// `None` otherwise, and when the unit cannot move (the bombard, given, would do nothing).
+    pub fn unit_bombard_asks_war(&self, u: UnitId, plot: PlotIdx) -> Option<CityId> {
+        if !self.unit_can_move(u) || self.unit_bombard_refusal(u, plot) != Some(MissionRefusal::RaidWarCity) {
+            return None;
+        }
+        self.unit_bombard_target_as(u, plot, false)
+    }
+
     /// C++ `CvUnit::bombard` (CvUnit.cpp:5499-5560).
     pub fn unit_bombard(&mut self, u: UnitId) -> bool {
         let plot = self.unit_plot(u);
@@ -1515,18 +1538,37 @@ impl Game {
     /// C++ `CvUnit::canPillage` (CvUnit.cpp:5563-5620). Not in C++ (docs/RAIDS.md, section 7):
     /// fields are raided, not pillaged: on a plot with fields only its road can be pillaged.
     pub fn unit_can_pillage(&self, u: UnitId, plot: PlotIdx) -> bool {
-        self.unit_can_pillage_as(u, plot, true)
+        self.unit_pillage_refusal_as(u, plot, true, true).is_none()
     }
 
     /// Why unit `u` cannot pillage `plot` when the reason is the fields rule (docs/RAIDS.md,
-    /// section 7): `Some` only when it could were the plot's fields not fields.
+    /// section 7): `Some` only when it could were the plot's fields not fields (a raid war left
+    /// out: the fields' reason is the same in a raid war and in a war).
     /// Also the raid war's (docs/RAIDS.md, section 13): `A raid pillages nothing.` when that is
     /// what refuses it.
     pub fn unit_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static str> {
-        if self.unit_pillage_refusal_as(u, plot, true) == Some(MissionRefusal::RaidWarPillage) {
-            return Some(crate::raid_war::RAID_NO_PILLAGE);
+        if self.unit_pillage_fields_only(u, plot) {
+            return Some("Fields are raided, not pillaged.");
         }
-        (!self.unit_can_pillage_as(u, plot, true) && self.unit_can_pillage_as(u, plot, false)).then_some("Fields are raided, not pillaged.")
+        (self.unit_pillage_refusal_as(u, plot, true, true) == Some(MissionRefusal::RaidWarPillage)).then_some(crate::raid_war::RAID_NO_PILLAGE)
+    }
+
+    /// Whether the fields rule is what refuses unit `u`'s pillage of `plot`, the raid war left
+    /// out: refused with it, allowed without it.
+    fn unit_pillage_fields_only(&self, u: UnitId, plot: PlotIdx) -> bool {
+        self.unit_pillage_refusal_as(u, plot, true, false).is_some() && self.unit_pillage_refusal_as(u, plot, false, false).is_none()
+    }
+
+    /// The team a declaration of war on would let unit `u`'s pillage of `plot` go through: the
+    /// plot owner's, when the raid war (docs/RAIDS.md, section 13) is all that refuses it (every
+    /// other check passes, the fields rule on) and the unit can move (else the pillage, given,
+    /// would do nothing). `None` otherwise.
+    pub fn unit_pillage_asks_war(&self, u: UnitId, plot: PlotIdx) -> Option<TeamId> {
+        self.unit_raid_war_pillage_refusal(u, plot)?;
+        if !self.unit_can_move(u) || self.unit_pillage_refusal_as(u, plot, true, false).is_some() {
+            return None;
+        }
+        self.plot_get_team(plot)
     }
 
     /// The improvement unit `u` would pillage on `plot`: none on fields (the road goes instead).
@@ -1543,17 +1585,13 @@ impl Game {
     /// `Fields`, when the unit could pillage were the plot's fields not fields), `None` when it
     /// does not.
     pub fn unit_pillage_reason(&self, u: UnitId, plot: PlotIdx) -> Option<MissionRefusal> {
-        let r = self.unit_pillage_refusal_as(u, plot, true)?;
-        Some(if self.unit_pillage_refusal_as(u, plot, false).is_none() { MissionRefusal::Fields } else { r })
+        let r = self.unit_pillage_refusal_as(u, plot, true, true)?;
+        Some(if self.unit_pillage_fields_only(u, plot) { MissionRefusal::Fields } else { r })
     }
 
-    /// [`Game::unit_can_pillage`]; `fields_rule`: fields cannot be pillaged.
-    fn unit_can_pillage_as(&self, u: UnitId, plot: PlotIdx, fields_rule: bool) -> bool {
-        self.unit_pillage_refusal_as(u, plot, fields_rule).is_none()
-    }
-
-    /// Why [`Game::unit_can_pillage_as`] refuses: its first failing check.
-    fn unit_pillage_refusal_as(&self, u: UnitId, plot: PlotIdx, fields_rule: bool) -> Option<MissionRefusal> {
+    /// Why unit `u` cannot pillage `plot`: its first failing check. `fields_rule`: fields cannot
+    /// be pillaged; `raid_rule`: nothing on the land of the other side of a raid war is pillaged.
+    fn unit_pillage_refusal_as(&self, u: UnitId, plot: PlotIdx, fields_rule: bool, raid_rule: bool) -> Option<MissionRefusal> {
         let d = self.d;
 
         if !d.units[self.units[u].unit_type].pillage {
@@ -1590,7 +1628,7 @@ impl Game {
         }
 
         // docs/RAIDS.md, section 13: a raid pillages nothing on the other side's land.
-        if self.unit_raid_war_pillage_refusal(u, plot).is_some() {
+        if raid_rule && self.unit_raid_war_pillage_refusal(u, plot).is_some() {
             return Some(MissionRefusal::RaidWarPillage);
         }
 

@@ -12,8 +12,9 @@
 //   relation.png        raid-war-on: the row with the relation and its counts
 //   trade.png           raid-war-on: the trade screen's line and its peace
 //   city-attack.png     raid-war-on: the question of a move onto the city
-//   refused.png         raid-war-on: Pillage disabled with its reason
-//   bombard.png         raid-war-on: Bombard disabled with its reason
+//   pillage-button.png  raid-war-on: Pillage offered, its line `Declares war on the ...`
+//   pillage-ask.png     raid-war-on: the Pillage's question
+//   bombard-ask.png     raid-war-on: the Bombard's question
 //   over-cap.png        raid-war-over: the end-turn question
 //   raided.png          raid-war-raided: the leader's declaration with its line
 //   raided-row.png      raid-war-raided: the row from the raided side
@@ -177,19 +178,31 @@ async function shotsOn(browser, bin, saves) {
       await page.keyboard.press("Escape");
       await sleep(600);
     }
-    if (want("refused")) {
+    if (want("pillage")) {
       await selectUnits(page, st.units.slice(0, 3));
-      const pillage = '#unit-panel button.action[data-kind="mission"][data-type="MISSION_PILLAGE"]';
-      await until(() => page.evaluate((s) => !!document.querySelector(s), pillage), "the pillage order", 20000);
+      const pillage = '#unit-panel button.action[data-kind="mission"][data-type="MISSION_PILLAGE"]:not([disabled])';
+      await until(() => page.evaluate((s) => !!document.querySelector(s), pillage), "the pillage order, enabled", 20000);
       await hover(page, pillage, { tip: false });
-      await crop(page, [pillage, "#unit-panel .iso-desc-one.shown"], "refused.png", { maxW: 700 });
+      await crop(page, [pillage, "#unit-panel .iso-desc-one.shown"], "pillage-button.png", { maxW: 700 });
       await unhover(page, pillage);
-      const bombard = '#unit-panel button.action[data-kind="mission"][data-type="MISSION_BOMBARD"]';
-      if (await page.evaluate((s) => !!document.querySelector(s), bombard)) {
-        await hover(page, bombard, { tip: false });
-        await crop(page, [bombard, "#unit-panel .iso-desc-one.shown"], "bombard.png", { maxW: 700 });
-        await unhover(page, bombard);
-      } else console.log("bombard.png: no Bombard button on the panel");
+      // Each order's question (the order is not given: Cancel).
+      const ask = async (sel, re, name) => {
+        await page.click(sel);
+        await until(() => page.evaluate((src) => [...document.querySelectorAll("#modals .modal")].some((m) => new RegExp(src).test(m.textContent)), re.source), `the question of ${name}`, 30000);
+        await sleep(600);
+        await page.evaluate((src) => {
+          const m = [...document.querySelectorAll("#modals .modal")].find((m) => new RegExp(src).test(m.textContent));
+          m.id = "shot-modal";
+        }, re.source);
+        await crop(page, ["#shot-modal"], name, { maxW: 760 });
+        await page.keyboard.press("Escape");
+        await sleep(600);
+        await page.evaluate(() => document.getElementById("shot-modal")?.removeAttribute("id"));
+      };
+      await ask(pillage, /Pillaging here declares war on/, "pillage-ask.png");
+      const bombard = '#unit-panel button.action[data-kind="mission"][data-type="MISSION_BOMBARD"]:not([disabled])';
+      await until(() => page.evaluate((s) => !!document.querySelector(s), bombard), "the bombard order, enabled", 20000);
+      await ask(bombard, /Bombarding .* declares war on/, "bombard-ask.png");
     }
     if (want("city")) {
       await selectUnits(page, st.units.slice(3, 6));
@@ -289,7 +302,7 @@ async function main() {
   const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
   try {
     if (want("declare")) await shotsDeclare(browser, bin, saves);
-    if (want("relation") || want("refused") || want("city") || want("trade")) await shotsOn(browser, bin, saves);
+    if (want("relation") || want("pillage") || want("city") || want("trade")) await shotsOn(browser, bin, saves);
     if (want("over")) await shotsOver(browser, bin, saves);
     if (want("raided")) await shotsRaided(browser, bin, saves);
     if (want("ended")) await shotsEnded(browser, bin, saves);

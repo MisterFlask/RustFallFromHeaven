@@ -338,6 +338,9 @@ impl Bot {
                     },
                     (Confirm::DeclareWar { .. }, Command::Move { units, x, y, append, .. }) => Some(Command::Move { units, x, y, append, declare_war: Some(false), confirm_end_siege: false }),
                     (Confirm::LoadUnit { .. }, _) => None,
+                    // A raid war's question on an order (onto a city, a Pillage, a Bombard): the
+                    // bot declares no war it did not plan; the group then skips (no loop).
+                    (Confirm::RaidCity { .. } | Confirm::RaidPillage { .. }, _) => None,
                     // (The bot ends the turn whatever is open, a raid war's cap included.)
                     (Confirm::EndTurn { .. } | Confirm::RaidCap { .. }, _) => Some(Command::EndTurn { force: true, declare_war: true }),
                     (_, Command::DoCommand { units, command, data1, data2, alt, .. }) => Some(Command::DoCommand { units, command, data1, data2, alt, confirmed: true }),
@@ -415,7 +418,7 @@ impl Bot {
                     handled.extend(stack.iter().copied());
                 }
                 if !self.ok(s, order) {
-                    self.ok(s, Command::Mission { units: units.clone(), mission: MissionType::MISSION_SKIP, data1: -1, data2: -1, flags: 0, append: false, confirm_end_siege: false });
+                    self.ok(s, Command::Mission { units: units.clone(), mission: MissionType::MISSION_SKIP, data1: -1, data2: -1, flags: 0, append: false, declare_war: None, confirm_end_siege: false });
                 }
             }
         }
@@ -760,7 +763,7 @@ impl Bot {
                 }
                 c
             }
-            None => Command::Mission { units: units.to_vec(), mission: MissionType::MISSION_SKIP, data1: -1, data2: -1, flags: 0, append: false, confirm_end_siege: false },
+            None => Command::Mission { units: units.to_vec(), mission: MissionType::MISSION_SKIP, data1: -1, data2: -1, flags: 0, append: false, declare_war: None, confirm_end_siege: false },
         }
     }
 }

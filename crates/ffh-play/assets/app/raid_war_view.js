@@ -1,7 +1,7 @@
 // The raid war (docs/RAIDS.md, 13.14; docs/HUMAN.md, "Raid wars"): the pure helpers of its
 // screens, tested in test/raid_war.test.mjs. The server writes every text (Foreign affairs' row:
 // `raid_war`, `raid_declare`, `war_escalates`, `truce_until`; the view's `pending.raid_cap`; the
-// confirms `raid_cap` and `raid_city`); this module only puts them in order.
+// confirms `raid_cap`, `raid_city` and `raid_pillage`); this module only puts them in order.
 
 /** Whether Foreign affairs offers `Declare war` on row `p`: when it may be declared and there is
  *  no war, or the war is a raid war (declaring war turns it into a war). */
@@ -42,10 +42,9 @@ export function endTurnTitle(pending, base) {
   return lines.length ? [...lines, base].join("\n") : base;
 }
 
-/** The command to resend after a raid war's question was answered yes: the end turn (`raid_cap`)
- *  or the order onto a city (`raid_city`; a go-to mission is resent as the move it is). */
-export function answerYes(c, confirm) {
-  if (confirm.kind === "raid_cap") return { ...c, declare_war: true };
-  if (c.c === "engage" || c.c === "move") return { ...c, declare_war: true };
-  return { c: "move", units: c.units, x: c.data1, y: c.data2, append: c.append ?? false, declare_war: true };
+/** The command to resend after a raid war's question was answered yes (`raid_cap`, `raid_city`,
+ *  `raid_pillage`): the same command with `declare_war: true` (the server takes a go-to mission
+ *  that carries it as the move it is). */
+export function answerYes(c, _confirm) {
+  return { ...c, declare_war: true };
 }

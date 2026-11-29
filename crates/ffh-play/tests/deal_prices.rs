@@ -40,7 +40,7 @@ fn a_city_bought_from_the_ai_changes_hands() {
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     let h = s.human;
     let settler = s.g.players[h].units.iter().copied().find(|&u| s.g.d.units[s.g.units[u].unit_type].found).unwrap();
-    applied(&mut s, Command::Mission { units: vec![settler], mission: MissionType::MISSION_FOUND, data1: -1, data2: -1, flags: 0, append: false, confirm_end_siege: false });
+    applied(&mut s, Command::Mission { units: vec![settler], mission: MissionType::MISSION_FOUND, data1: -1, data2: -1, flags: 0, append: false, declare_war: None, confirm_end_siege: false });
     let ai = s.g.civ_player_ids().find(|&p| p != h).unwrap();
     let (my, their) = (s.g.players[h].team, s.g.players[ai].team);
     s.g.team_meet(my, their, false);

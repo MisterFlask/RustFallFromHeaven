@@ -57,7 +57,7 @@ pub const TARGET_MISSIONS: [MissionType; 8] = [
 ];
 
 fn mission_cmd(units: &[UnitId], m: MissionType, data1: i32, data2: i32) -> Json {
-    Command::Mission { units: units.to_vec(), mission: m, data1, data2, flags: 0, append: false, confirm_end_siege: false }.to_json()
+    Command::Mission { units: units.to_vec(), mission: m, data1, data2, flags: 0, append: false, declare_war: None, confirm_end_siege: false }.to_json()
 }
 
 fn command_cmd(units: &[UnitId], c: CommandType, data1: i32, data2: i32) -> Json {
@@ -175,17 +175,39 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
                         extra.set("why", crate::view::reasons::mission_refusal(g, units, m, -1, -1, plot));
                     }
                     push("mission", enabled, mission_cmd(units, m, -1, -1), extra);
+                } else if let Some((t, _)) = crate::view::raid_war::mission_asks_war(g, units, m, plot) {
+                    // The raid war (docs/RAIDS.md, 13.14): a Pillage or a Bombard it alone refuses
+                    // is offered, saying that it declares war (the order asks first); disabled,
+                    // with the reason, when the declaration itself is refused.
+                    let us = g.players[v.h].team;
+                    let mut extra = crate::jobj! { "mission" => Json::idx(m), "help" => crate::view::raid_war::declares_war_line(g, t), "war" => t };
+                    let refusal = g.team_declare_war_refusal(us, t);
+                    if let Some(r) = refusal {
+                        extra.set("why", crate::view::reasons::war_refusal_text(g, us, t, r));
+                    }
+                    push("mission", refusal.is_none(), mission_cmd(units, m, -1, -1), extra);
                 } else if m == MissionType::MISSION_PILLAGE {
                     // Raids (docs/RAIDS.md, section 7): a pillage the fields rule refuses is shown
                     // disabled, with its reason (refused for any other reason, it is not shown).
-                    if let Some(why) = units.iter().find_map(|&u| g.unit_pillage_refusal(u, plot)) {
+                    // So is one the raid war refuses when no question can be asked (13.14): with
+                    // no moves left, that is its reason.
+                    use ffh_core::unit::order_refusal::MissionRefusal;
+                    let why = units.iter().find_map(|&u| match g.unit_pillage_reason(u, plot) {
+                        Some(r @ (MissionRefusal::Fields | MissionRefusal::RaidWarPillage)) => Some((u, r)),
+                        _ => None,
+                    });
+                    if let Some((u, r)) = why {
+                        let why = crate::view::reasons_orders::mission_refusal_text(g, u, plot, None, crate::view::raid_war::refusal_shown(g, u, r));
                         push("mission", false, mission_cmd(units, m, -1, -1), crate::jobj! { "mission" => Json::idx(m), "why" => why });
                     }
                 } else if m == MissionType::MISSION_BOMBARD {
                     // The raid war (docs/RAIDS.md, 13.14): a bombard refused because the only city in
-                    // reach is a raid war's is shown disabled, with its reason.
-                    if units.iter().any(|&u| g.unit_bombard_refusal(u, plot) == Some(ffh_core::unit::order_refusal::MissionRefusal::RaidWarCity)) {
-                        push("mission", false, mission_cmd(units, m, -1, -1), crate::jobj! { "mission" => Json::idx(m), "why" => ffh_core::raid_war::RAID_NO_CITY });
+                    // reach is a raid war's, when no question can be asked, is shown disabled: with
+                    // no moves left, that is its reason.
+                    use ffh_core::unit::order_refusal::MissionRefusal;
+                    if let Some(&u) = units.iter().find(|&&u| g.unit_bombard_refusal(u, plot) == Some(MissionRefusal::RaidWarCity)) {
+                        let why = crate::view::reasons_orders::mission_refusal_text(g, u, plot, None, crate::view::raid_war::refusal_shown(g, u, MissionRefusal::RaidWarCity));
+                        push("mission", false, mission_cmd(units, m, -1, -1), crate::jobj! { "mission" => Json::idx(m), "why" => why });
                     }
                 }
             }

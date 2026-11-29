@@ -33,7 +33,11 @@ pub enum Command {
     /// Right-click move (`selectionListMove`). `declare_war`: `None` asks (DECLAREWARMOVE),
     /// `Some(true)` declares and moves, `Some(false)` is the popup's "no".
     Move { units: Vec<UnitId>, x: i32, y: i32, append: bool, declare_war: Option<bool>, confirm_end_siege: bool },
-    Mission { units: Vec<UnitId>, mission: MissionType, data1: i32, data2: i32, flags: i32, append: bool, confirm_end_siege: bool },
+    /// `declare_war` answers the raid war's question (docs/RAIDS.md, 13.14: a Pillage or a Bombard
+    /// the raid war alone refuses, or a go-to onto its city): `None` asks, `Some(true)` declares
+    /// war then gives the order, `Some(false)` does nothing. A go-to that carries an answer is the
+    /// `move` it is.
+    Mission { units: Vec<UnitId>, mission: MissionType, data1: i32, data2: i32, flags: i32, append: bool, declare_war: Option<bool>, confirm_end_siege: bool },
     DoCommand { units: Vec<UnitId>, command: CommandType, data1: i32, data2: i32, alt: bool, confirmed: bool },
     JoinGroup { unit: UnitId, head: Option<UnitId> },
     AutoMission { unit: UnitId },
@@ -333,6 +337,11 @@ pub enum Confirm {
     /// becomes a war, then the order goes on). `text`: `Attacking Vallus declares war on the
     /// Bannor. A raid attacks no city.`
     RaidCity { team: TeamId, city: CityId, text: String },
+    /// Not in C++ (docs/RAIDS.md, 13.14): the Pillage goes on the land of `team`, in a raid war
+    /// with the human, which no raid pillages: resend the `mission` with `declare_war: true` (the
+    /// raid war becomes a war, then the pillage goes on). `text`: `Pillaging here declares war on
+    /// the Bannor. A raid pillages nothing.`
+    RaidPillage { team: TeamId, text: String },
 }
 
 impl Confirm {
@@ -369,6 +378,7 @@ impl Confirm {
                 "lines" => Json::Arr(lines.iter().map(|l| Json::from(l.as_str())).collect()),
             },
             Confirm::RaidCity { team, city, text } => crate::jobj! { "kind" => "raid_city", "team" => *team, "city" => *city, "text" => text.as_str() },
+            Confirm::RaidPillage { team, text } => crate::jobj! { "kind" => "raid_pillage", "team" => *team, "text" => text.as_str() },
         }
     }
 }
@@ -512,7 +522,7 @@ pub const COMMAND_NAMES: &[&str] = &[
 /// misspelt flag is an error instead of its default.
 pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("move", &["units", "x", "y", "append", "declare_war", "confirm_end_siege"]),
-    ("mission", &["units", "mission", "data1", "data2", "flags", "append", "confirm_end_siege"]),
+    ("mission", &["units", "mission", "data1", "data2", "flags", "append", "declare_war", "confirm_end_siege"]),
     ("do_command", &["units", "command", "data1", "data2", "alt", "confirmed"]),
     ("join_group", &["unit", "head"]),
     ("auto_mission", &["unit"]),
@@ -823,6 +833,7 @@ impl Command {
                     data2: j.get_or("data2", -1)?,
                     flags: j.get_or("flags", 0)?,
                     append: flag("append")?,
+                    declare_war: j.opt("declare_war")?,
                     confirm_end_siege: flag("confirm_end_siege")?,
                 }
             }
@@ -959,14 +970,15 @@ impl Command {
             Command::Move { units, x, y, append, declare_war, confirm_end_siege } => {
                 j.with("units", ids(units)).with("x", *x).with("y", *y).with("append", *append).with("declare_war", *declare_war).with("confirm_end_siege", *confirm_end_siege)
             }
-            Command::Mission { units, mission, data1, data2, flags, append, confirm_end_siege } => j
+            Command::Mission { units, mission, data1, data2, flags, append, declare_war, confirm_end_siege } => j
                 .with("units", ids(units))
                 .with("mission", Json::idx(*mission))
                 .with("data1", *data1)
                 .with("data2", *data2)
                 .with("flags", *flags)
                 .with("confirm_end_siege", *confirm_end_siege)
-                .with("append", *append),
+                .with("append", *append)
+                .with("declare_war", *declare_war),
             Command::DoCommand { units, command, data1, data2, alt, confirmed } => j
                 .with("units", ids(units))
                 .with("command", Json::idx(*command))
@@ -1165,7 +1177,9 @@ pub enum Plan {
 pub enum Action {
     /// `selectionListMove` after the DECLAREWARMOVE popup: declare war on `war` first.
     Move { units: Vec<UnitId>, x: i32, y: i32, append: bool, war: Option<TeamId> },
-    Mission { units: Vec<UnitId>, mission: MissionType, data1: i32, data2: i32, flags: i32, append: bool },
+    /// `CvNetPushMission`; `war`: declare war on that team first (the raid war's question answered
+    /// yes, docs/RAIDS.md 13.14), then the mission only if it can still start.
+    Mission { units: Vec<UnitId>, mission: MissionType, data1: i32, data2: i32, flags: i32, append: bool, war: Option<TeamId> },
     /// `CvNetDoCommand` per selected unit (`alt` already checked against `bAll`).
     DoCommand { units: Vec<UnitId>, command: CommandType, data1: i32, data2: i32, alt: bool },
     JoinGroup { unit: UnitId, head: Option<UnitId> },
@@ -1509,10 +1523,10 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             // The raid war (docs/RAIDS.md, 13.14): a move onto a city of its other side, which no
             // raid enters or attacks, asks to turn it into a war; with the war it goes on.
             match raid_city_order(g, h, units, plot, *declare_war, colours)? {
-                RaidCityOrder::No => {}
-                RaidCityOrder::Ask(c) => return Ok(Plan::Confirm(c)),
-                RaidCityOrder::Declare(t) => return Ok(Plan::Apply(Action::Move { units: units.clone(), x: *x, y: *y, append: *append, war: Some(t) })),
-                RaidCityOrder::Cancel => return Ok(Plan::Noop),
+                RaidOrder::No => {}
+                RaidOrder::Ask(c) => return Ok(Plan::Confirm(c)),
+                RaidOrder::Declare(t) => return Ok(Plan::Apply(Action::Move { units: units.clone(), x: *x, y: *y, append: *append, war: Some(t) })),
+                RaidOrder::Cancel => return Ok(Plan::Noop),
             }
             let rival = units.iter().find_map(|&u| g.unit_get_declare_war_move(u, plot)).filter(|_| colours.is_none());
             let mut war = None;
@@ -1535,7 +1549,13 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             Plan::Apply(Action::Move { units: units.clone(), x: *x, y: *y, append: *append, war })
         }
 
-        Command::Mission { units, mission, data1, data2, flags, append, confirm_end_siege } => {
+        Command::Mission { units, mission, data1, data2, flags, append, declare_war, confirm_end_siege } => {
+            // A go-to that answers a question (the client resends any asked command with
+            // `declare_war`) is the move it is.
+            if *mission == MissionType::MISSION_MOVE_TO && declare_war.is_some() {
+                let mv = Command::Move { units: units.clone(), x: *data1, y: *data2, append: *append, declare_war: *declare_war, confirm_end_siege: *confirm_end_siege };
+                return validate(g, h, &mv, ctx);
+            }
             selection_of(g, h, units)?;
             not_worker_locked(g, units)?;
             if !selection::is_player_mission(*mission) {
@@ -1555,32 +1575,31 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 // asking).
                 let plot = on_map(g, *data1, *data2)?;
                 let colours = g.player_false_colours_team(h, selection::plot(g, units), plot);
-                if let RaidCityOrder::Ask(c) = raid_city_order(g, h, units, plot, None, colours)? {
+                if let RaidOrder::Ask(c) = raid_city_order(g, h, units, plot, None, colours)? {
                     return Ok(Plan::Confirm(c));
                 }
                 if let Some(rival) = units.iter().find_map(|&u| g.unit_get_declare_war_move(u, plot)) {
                     return Ok(Plan::Confirm(Confirm::DeclareWar { team: rival, move_anyway: g.plot_get_team(plot) != Some(rival) }));
                 }
             }
-            // canHandleAction's mission plot: with shift (append) the group's last mission plot
-            // if visible, else where the selection stands.
-            let mut plot = selection::plot(g, units);
-            if let (true, Some(grp)) = (*append, selection::mirrors_group(g, units)) {
-                if let Some(last) = g.group_last_mission_plot(grp) {
-                    if g.plot_is_visible(last, team) {
-                        plot = last;
-                    }
-                }
-            }
+            let plot = mission_plot(g, team, units, *append);
+            let mut war = None;
             if !selection::can_start_mission(g, units, *mission, *data1, *data2, plot, false) {
-                return Err(cannot(crate::view::reasons::mission_refusal(g, units, *mission, *data1, *data2, plot)));
+                // The raid war (docs/RAIDS.md, 13.14): a Pillage or a Bombard it alone refuses
+                // asks to turn it into a war; with the war it goes on.
+                match raid_mission_order(g, h, units, *mission, plot, *declare_war)? {
+                    RaidOrder::No => return Err(cannot(crate::view::reasons::mission_refusal(g, units, *mission, *data1, *data2, plot))),
+                    RaidOrder::Ask(c) => return Ok(Plan::Confirm(c)),
+                    RaidOrder::Declare(t) => war = Some(t),
+                    RaidOrder::Cancel => return Ok(Plan::Noop),
+                }
             }
             if !confirm_end_siege && matches!(*mission, MissionType::MISSION_MOVE_TO | MissionType::MISSION_ROUTE_TO) {
                 let to = on_map(g, *data1, *data2)?;
                 let cities: Vec<_> = crate::view::sieges::ended_by_move(g, h, units, to).into_iter().filter(|c| c.starving).collect();
                 if !cities.is_empty() { return Ok(Plan::Confirm(Confirm::EndSiege { cities })); }
             }
-            Plan::Apply(Action::Mission { units: units.clone(), mission: *mission, data1: *data1, data2: *data2, flags: *flags, append: *append })
+            Plan::Apply(Action::Mission { units: units.clone(), mission: *mission, data1: *data1, data2: *data2, flags: *flags, append: *append, war })
         }
 
         Command::DoCommand { units, command, data1, data2, alt, confirmed } => {
@@ -1977,10 +1996,10 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 _ => g.map.plots[from].units.iter().copied().filter(|&u| g.units[u].owner == h).collect(),
             };
             match raid_city_order(g, h, &mine, dest, *declare_war, colours)? {
-                RaidCityOrder::No => {}
-                RaidCityOrder::Ask(c) => return Ok(Plan::Confirm(c)),
-                RaidCityOrder::Cancel => return Ok(Plan::Noop),
-                RaidCityOrder::Declare(t) => {
+                RaidOrder::No => {}
+                RaidOrder::Ask(c) => return Ok(Plan::Confirm(c)),
+                RaidOrder::Cancel => return Ok(Plan::Noop),
+                RaidOrder::Declare(t) => {
                     if !mine.iter().any(|&u| g.unit_can_attack(u) && g.unit_can_move(u) && !g.unit_is_suicide(u)) {
                         return Err(cannot("no unit there can attack that plot now"));
                     }
@@ -2606,9 +2625,9 @@ fn engage(g: &mut Game, h: PlayerId, by: &EngageBy, from: PlotIdx, to: PlotIdx, 
     let _ = g.group_attack_force(grp, x, y, ffh_core::defs::MOVE_DIRECT_ATTACK, squad);
 }
 
-/// What an order onto a raid war's city becomes ([`raid_city_order`]).
-enum RaidCityOrder {
-    /// The plot holds no such city.
+/// What an order the raid war refuses becomes ([`raid_city_order`], [`raid_mission_order`]).
+enum RaidOrder {
+    /// The raid war is not what is in the way: the order as it is.
     No,
     /// The question (`declare_war` unanswered).
     Ask(Confirm),
@@ -2621,17 +2640,49 @@ enum RaidCityOrder {
 /// An order of `units` of human `h` onto `plot`, when it holds a city of a raid war's other side
 /// (docs/RAIDS.md, 13.14; not under false colours), as `declare_war` answers its question. A
 /// refused declaration is the refusal.
-fn raid_city_order(g: &Game, h: PlayerId, units: &[UnitId], plot: PlotIdx, declare_war: Option<bool>, colours: Option<TeamId>) -> Result<RaidCityOrder, CmdErr> {
-    let Some((team, city)) = crate::view::raid_war::city_target(g, h, units, plot).filter(|_| colours.is_none()) else { return Ok(RaidCityOrder::No) };
+fn raid_city_order(g: &Game, h: PlayerId, units: &[UnitId], plot: PlotIdx, declare_war: Option<bool>, colours: Option<TeamId>) -> Result<RaidOrder, CmdErr> {
+    let Some((team, city)) = crate::view::raid_war::city_target(g, h, units, plot).filter(|_| colours.is_none()) else { return Ok(RaidOrder::No) };
+    raid_answer(g, h, team, declare_war, || Confirm::RaidCity { team, city, text: crate::view::raid_war::city_attack_text(g, city, team) })
+}
+
+/// A Pillage or a Bombard (`mission`) of `units` of human `h` from `plot` that the rules refuse
+/// (docs/RAIDS.md, 13.14), as `declare_war` answers the raid war's question when the raid war
+/// alone refuses it for one of the units ([`crate::view::raid_war::mission_asks_war`]). A refused
+/// declaration is the refusal.
+fn raid_mission_order(g: &Game, h: PlayerId, units: &[UnitId], mission: MissionType, plot: PlotIdx, declare_war: Option<bool>) -> Result<RaidOrder, CmdErr> {
+    let Some((team, city)) = crate::view::raid_war::mission_asks_war(g, units, mission, plot) else { return Ok(RaidOrder::No) };
+    raid_answer(g, h, team, declare_war, || match city {
+        Some(c) => Confirm::RaidCity { team, city: c, text: crate::view::raid_war::bombard_text(g, c, team) },
+        None => Confirm::RaidPillage { team, text: crate::view::raid_war::pillage_text(g, team) },
+    })
+}
+
+/// The raid war's question on `team` for human `h`, as `declare_war` answers it (`ask`: the
+/// question); a refused declaration of war is the refusal.
+fn raid_answer(g: &Game, h: PlayerId, team: TeamId, declare_war: Option<bool>, ask: impl FnOnce() -> Confirm) -> Result<RaidOrder, CmdErr> {
     let us = g.players[h].team;
     if let Some(r) = g.team_declare_war_refusal(us, team) {
         return Err(cannot(crate::view::reasons::war_refusal_text(g, us, team, r)));
     }
     Ok(match declare_war {
-        None => RaidCityOrder::Ask(Confirm::RaidCity { team, city, text: crate::view::raid_war::city_attack_text(g, city, team) }),
-        Some(true) => RaidCityOrder::Declare(team),
-        Some(false) => RaidCityOrder::Cancel,
+        None => RaidOrder::Ask(ask()),
+        Some(true) => RaidOrder::Declare(team),
+        Some(false) => RaidOrder::Cancel,
     })
+}
+
+/// canHandleAction's mission plot for `units` of team `team`: with shift (`append`) the group's
+/// last mission plot if visible, else where the selection stands.
+fn mission_plot(g: &Game, team: TeamId, units: &[UnitId], append: bool) -> PlotIdx {
+    let plot = selection::plot(g, units);
+    if let (true, Some(grp)) = (append, selection::mirrors_group(g, units)) {
+        if let Some(last) = g.group_last_mission_plot(grp) {
+            if g.plot_is_visible(last, team) {
+                return last;
+            }
+        }
+    }
+    plot
 }
 
 /// Applies a validated action for `h`.
@@ -2648,9 +2699,20 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
                 g.group_push_mission(grp, MissionType::MISSION_MOVE_TO, *x, *y, 0, *append, true, None, None, None);
             }
         }
-        Action::Mission { units, mission, data1, data2, flags, append } => {
-            // CvNetPushMission: pushMission(eMission, iData1, iData2, iFlags, bShift, true).
-            if let Some(grp) = join_selection(g, units) {
+        Action::Mission { units, mission, data1, data2, flags, append, war } => {
+            if let Some(t) = war {
+                // The raid war's question answered yes (docs/RAIDS.md, 13.14): the war first, then
+                // the order, if it can start now (validation checked that it would).
+                let team = g.players[h].team;
+                g.team_declare_war(team, *t, false, None);
+                let units: Vec<UnitId> = units.iter().copied().filter(|&u| g.units.get(u).is_some_and(|x| x.owner == h)).collect();
+                if !units.is_empty() && selection::can_start_mission(g, &units, *mission, *data1, *data2, mission_plot(g, team, &units, *append), false) {
+                    if let Some(grp) = join_selection(g, &units) {
+                        g.group_push_mission(grp, *mission, *data1, *data2, *flags, *append, true, None, None, None);
+                    }
+                }
+            } else if let Some(grp) = join_selection(g, units) {
+                // CvNetPushMission: pushMission(eMission, iData1, iData2, iFlags, bShift, true).
                 g.group_push_mission(grp, *mission, *data1, *data2, *flags, *append, true, None, None, None);
             }
         }
@@ -2788,7 +2850,7 @@ mod tests {
         let cmds = vec![
             Command::Move { units: vec![UnitId(3), UnitId(9)], x: 4, y: 5, append: true, declare_war: Some(false), confirm_end_siege: false },
             Command::Move { units: vec![UnitId(3)], x: 4, y: 5, append: false, declare_war: None, confirm_end_siege: false },
-            Command::Mission { units: vec![UnitId(1)], mission: MissionType::MISSION_BUILD, data1: 2, data2: -1, flags: 0, append: false, confirm_end_siege: false },
+            Command::Mission { units: vec![UnitId(1)], mission: MissionType::MISSION_BUILD, data1: 2, data2: -1, flags: 0, append: false, declare_war: None, confirm_end_siege: false },
             Command::DoCommand { units: vec![UnitId(1)], command: CommandType::COMMAND_CAST, data1: 7, data2: -1, alt: true, confirmed: false },
             Command::JoinGroup { unit: UnitId(1), head: None },
             Command::AutoMission { unit: UnitId(2) },
