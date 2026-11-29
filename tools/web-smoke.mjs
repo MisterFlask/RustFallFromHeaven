@@ -2218,7 +2218,15 @@ async function stagedLoad(bin, saves) {
   steps.push(`loaded the warrior into trireme ${pick} through the transport picker`);
 }
 
-/** Erebus is selected through the actual new-game form; Fractal remains the default. */
+/** The Duel map of each procedural map type, as the new-game form makes it (width, height, wrap). */
+const DUEL_MAPS = {
+  Erebus: { w: 32, h: 32, wrap: false },
+  ErebusTerra: { w: 68, h: 32, wrap: false },
+  Marches: { w: 40, h: 28, wrap: false },
+};
+
+/** A map type (Erebus, ErebusTerra, Marches) is selected through the actual new-game form;
+ *  Fractal remains the default. */
 async function erebusMap(bin, mapType = "Erebus") {
   const saves = tempDir("smoke-erebus");
   const server = await startServer({ bin, saves, extra: ASSETS });
@@ -2229,20 +2237,20 @@ async function erebusMap(bin, mapType = "Erebus") {
     await click("#title-new");
     await until2('!!document.getElementById("ng-map_script")', "the map-type selector");
     const choices = await b.eval('Array.from(document.getElementById("ng-map_script").options, o => o.value)');
-    if (JSON.stringify(choices) !== JSON.stringify(["Fractal", "Erebus", "ErebusTerra"])) throw new Error(`map types: ${choices}`);
+    if (JSON.stringify(choices) !== JSON.stringify(["Fractal", "Erebus", "ErebusTerra", "Marches"])) throw new Error(`map types: ${choices}`);
     if (await b.eval('document.getElementById("ng-map_script").value') !== "Fractal") throw new Error("Fractal is no longer the default");
     await b.eval(`(() => {
       for (const [id, value] of [["ng-map_script", "${mapType}"], ["ng-world", "WORLDSIZE_DUEL"], ["ng-seed", "19"], ["ng-opponents", "1"]]) {
         const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event("change"));
       }
     })()`);
-    await shot("erebus-selection");
+    await shot(mapType === "Erebus" ? "erebus-selection" : `${mapType.toLowerCase()}-selection`);
     await click("#modals .modal-buttons button.primary");
-    await waitHuman("the first Erebus turn", 120000);
+    await waitHuman(`the first ${mapType} turn`, 120000);
     const map = await S("S.map");
-    const width = mapType === "ErebusTerra" ? 68 : 32;
-    if (map.w !== width || map.h !== 32 || map.wrap_x || map.wrap_y) throw new Error(`${mapType} geography: ${map.w}x${map.h}, wrap ${map.wrap_x}/${map.wrap_y}`);
-    steps.push(`${mapType} selected in New game: a ${width}x32 nonwrapping world; Fractal remains the default`);
+    const want = DUEL_MAPS[mapType];
+    if (map.w !== want.w || map.h !== want.h || map.wrap_x !== want.wrap || map.wrap_y) throw new Error(`${mapType} geography: ${map.w}x${map.h}, wrap ${map.wrap_x}/${map.wrap_y}`);
+    steps.push(`${mapType} selected in New game: a ${want.w}x${want.h} nonwrapping world; Fractal remains the default`);
   } finally {
     await b.goto("about:blank");
     await server.stop();
@@ -2392,6 +2400,7 @@ async function main() {
     await siegeHeldHd2d(bin, saves);
     await erebusMap(bin);
     await erebusMap(bin, "ErebusTerra");
+    await erebusMap(bin, "Marches");
     await warStart(bin);
     await newGameElsewhere(bin);
     await crashScreen(bin);

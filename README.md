@@ -93,7 +93,8 @@ order (the C++ `CvRandom` and `CvFractal` are verified bit-exact against the ori
 The rules Python is ported the same way. This is where the game starts, not something it must
 keep: rules changes are made deliberately and listed in `docs/PORTING.md`. The changes so far are
 the AI (new), the exe's closed-source A* (re-implemented over the DLL's own callbacks), the
-Python map scripts (a Fractal generator ships instead) and the game score (a share of the
+Python map scripts (native map types ship instead: Fractal, Erebus, Erebus Terra and this game's
+own Marches, `docs/MAPGEN.md`) and the game score (a share of the
 world, `docs/SCORE.md`).
 
 ## Status

@@ -1,10 +1,282 @@
 # Procedural maps
 
-The new-game screen's **Map type** selects **Fractal** (the default), **Erebus** or **Erebus Terra**. The session
-API uses `setup.map_script: "Fractal" | "Erebus" | "ErebusTerra"`; omitted values retain Fractal, and unknown
-names are errors. Human and observed games use the same selection. The selected name is recorded
+The new-game screen's **Map type** selects **Fractal** (the default), **Erebus**, **Erebus Terra** or
+**Marches**. The session API uses `setup.map_script: "Fractal" | "Erebus" | "ErebusTerra" | "Marches"`
+(`ffh_core::mapscript::MAP_SCRIPT_NAMES`); omitted values retain Fractal, and unknown names are errors. Human and observed games use the same selection. The selected name is recorded
 in journals and the existing saved `GameSetup.map_script` field; no binary save-format change.
-Loading Erebus restores its script hooks, including for subsequent regeneration.
+Loading Erebus restores its script hooks, including for subsequent regeneration. `ffh-play serve|agent --map NAME`
+sets the new game's map type.
+
+## Marches
+
+This game's own map type. The map is planned in the units the rules use, then drawn. The plan is
+`crates/ffh-core/src/mapscript/marches/layout.rs` (pure, no `Game`, integer math, the map RNG);
+the map script that carries it into the game is `crates/ffh-core/src/mapscript/marches.rs`
+(`MarchesMapScript`). The map does not wrap. Plot `(x, y)` is index `y * w + x`, `y = 0` the
+south (hot) row.
+
+### Regions
+
+Every land plot, and the planned water, belongs to a region (`layout::Kind`):
+
+| Kind | What it is |
+|---|---|
+| `Homeland` | One per civilization: its start and first cities. |
+| `March` | Contested land between two neighbouring homelands. |
+| `Wilds` | Unclaimed land: later expansion. |
+| `Basin` | A planned sea: a bay between two homelands, an inner sea or a channel. |
+| `FarShore` | An island nobody starts on, placed at a ship range. |
+| `Islet` | A 2-4 plot island, a stepping stone toward a far shore. |
+
+Open ocean has no region (`NO_REGION`).
+
+### The rules it reads
+
+`MarchesMapScript::generate_plot_types` fills `layout::Params` from the data:
+
+| Rule constant | Value | What it sets |
+|---|---|---|
+| `SUPPLY_LINE_BUDGET / SUPPLY_COST_LAND` | 24 / 3 = 8 | `supply_reach`: how far an army is supplied past a border in open country. A march whose gap between the two homelands is within it is **hot** (`Region::hot`: the land can be fought across at once); a wider one is **wide** (it must be settled or roaded first). |
+| `SEA_RANGE` and each tech's `sea_range_change` | 8, then +4, +4 | `sea_ranges` = `[8, 12, 16]`: the range tiers far shores are placed at (tier 0 reachable at start, tier 1 and 2 with the range techs). |
+| `SEA_TARGET_PLOTS` | 40 | `sea_target`: plots of a named sea; basin budgets. |
+| `SEA_MIN_PLOTS` | 6 | `sea_min`: the smallest water body that is a sea of its own. |
+| `FAR_SHORE_MIN_PLOTS` | 8 | `far_shore_min`: the smallest island with no start that counts as a far shore. |
+| `MIN_WATER_SIZE_FOR_OCEAN` | 10 | `ocean_min`: the smallest water body that counts as ocean for ports and coastal homelands. |
+
+Sea level (low, medium, high: -1, 0, 1) and climate (Temperate, Tropical, Arid, Rocky, Cold) come
+from the setup. Each civilization's `home_biome` and `home_coast` become a `HomePref`.
+
+### Stages
+
+`layout::generate` runs `attempt` until the floors hold, at most `MAX_ATTEMPTS` (30) times, and
+else keeps the attempt with the fewest violations; the RNG runs on between attempts. The stages,
+in the order `attempt` runs them (`Gen::<stage>`):
+
+1. **Sizes** (`sizes`). The zone is the map less 6 plots at each edge. Its area per civilization
+   is the cell; a cell under 110 plots is crowded. The homeland budget `hb` (habitable plots) is
+   45% of the cell (at least 10) when crowded, else 30% (36..90). The land target is 68%, 58% or
+   48% of the zone (low, medium, high sea level). Sites go in an ellipse of the zone's proportions
+   whose area is the land target at 80% fill.
+2. **Theme** (`choose_theme`, `pre_basins`). Heartland (weight 30); InnerSea (25, 3+ civs): 2-3
+   basins around the middle; Spine (20, 4+ civs): a line across the map, ridges where it crosses
+   a border; TwinLands (25, 4+ civs): a channel of basins along the line, half the civilizations
+   on each side.
+3. **Sites and the neighbour graph** (`homeland_sites`, `edges_and_sites`, `wilds_sites`).
+   Homeland sites are spread by farthest-point sampling (best of 8 runs); while two are closer
+   than `2 * radius(hb) + 1`, `hb` shrinks by 10% (up to 14 times). The Gabriel graph of the sites
+   says who is next to whom. An edge's gap is the distance less two homeland radii: 2 or less is
+   **touching** (a shared ridge); otherwise a land edge. Some land edges become sea edges: n/4,
+   n/2 or 3n/4 of them by sea level (InnerSea n/4 fewer), wide central gaps first, never
+   disconnecting the land graph or leaving a homeland with fewer than 2 land edges (1 when it has
+   fewer than 3 edges). A land edge gets a March at its midpoint (budget `6 * gap`, 14..60;
+   `hot` when `gap <= supply_reach`); a sea edge a Basin (budget `7 * gap`, 3/4 to 2 times
+   `SEA_TARGET_PLOTS`). Wilds fill the rest up to the land target, each where the clearance from
+   every region is largest (at least 5; budget `2 * clearance²`, 20..70).
+4. **Growth** (`make_noise`, `grow`, `cleanup`). Regions grow from their sites over a noise cost
+   (40..359 a plot) until they reach their budgets, at a speed proportional to the square root of
+   the budget, homelands 5/4 faster, so that a crowded map squeezes marches and wilds rather than
+   homelands. Land keeps 2 plots from the map edge. Cleanup closes channels narrower than 2 plots
+   (the plots go to a March or Wilds), caps a March at max(90, 3/2 of its budget), and makes
+   every land region 4-connected. What a full March would take beyond its cap goes to a Wilds,
+   never to a homeland. Unclaimed plots connected to the map edge are open ocean; an enclosed
+   pocket joins the planned sea around it, or, among land, a neighbouring region (12 plots or
+   fewer, a Wilds first) or a new Wilds.
+5. **Far shores and islets** (`far_shores`, `coastal`). F = (n + 1) / 2 clamped to 2..6 (1 for
+   one civilization); the count is drawn from F - 1 ..= F + 1, at least what floor F4 needs. Their
+   land is a tenth of the main land: with three or more, split by random weights so that the
+   largest is at least twice the smallest (each `FAR_SHORE_MIN_PLOTS + 4` .. 60 plots); with
+   fewer, evenly (`FAR_SHORE_MIN_PLOTS + 4` .. 40). Their tiers cycle 1, 0, 2 over the sea ranges (the last one at tier 1 or beyond if none is yet); a
+   site is 5+ plots from the map edge and 3+ from land, and the island keeps 2 plots of water from
+   other land, 3 from the edge, its bounding box at most 5 : 2. An island under
+   `FAR_SHORE_MIN_PLOTS + 2` plots is dropped. When no far shore lies past the first range, only
+   the ones the floor needs are kept. A tier-2 far shore (a tier-1 one at 40%) gets an islet
+   (2-4 plots) halfway along the shortest water path back to a homeland coast. A land region is
+   coastal when 4+ of its plots touch water of `MIN_WATER_SIZE_FOR_OCEAN`+ plots.
+6. **Borders** (`borders`). Each region draws a frontier character: Homeland walled 25%, open
+   47%, mixed 28%; March open 75%, mixed 25%; Wilds walled 25%, open 42%, mixed 33%. A border is a
+   ridge between two homelands, across the Spine line, or when either side asks for one (walled
+   always, mixed half the time); else open, and an open border of 4+ plot pairs is a river border
+   1 time in 4. A pass is 1 plot (25%), 2 (50%) or 3 (25%) wide; a walled region keeps at most two
+   passes, 4 pass plots in all, and its other ridges are closed; a Spine ridge between two
+   non-walled regions is closed half the time. Closed ridges that would cut a landmass in two
+   reopen with a 1-plot pass, longest first. The ridge's peaks go on the lower-ranked side
+   (Homeland > March > Wilds; on equal rank the side with more spare land), unless that side
+   would lose more than 45% of its habitable plots. A pass opens onto habitable plots of both
+   regions.
+7. **Climate and civilizations** (`climate`, `match_civs`). Latitude runs 0..100 over the main
+   continent's rows (Tropical -15, Cold +20). Moisture is noise, +15 within 2 plots of water, -20
+   in a peak's rain shadow (a peak 1-3 plots west), -20 Arid. A region's natural biome: Snow at
+   latitude 90+, Tundra 76+, Jungle at 25 or less if wet (moisture 60+), Desert at 38 or less if
+   dry (45 or less), else Woodland if wet, Plains if dry, Grassland; below 76, 1 in 10 is Highland
+   (1 in 5 Rocky) and 1 in 15 wet ones Marsh. **A homeland is Grassland, Plains, Woodland or
+   Highland** (1 in 8 Highland, else by moisture) **unless its civilization prefers otherwise.**
+   Civilizations are matched to homelands by pairwise swaps that lower the total cost (0 for the
+   homeland's natural biome being the wanted one, 10 a near one, 20 Plains/Desert or Highland, 40
+   else; a Snow, Tundra, Desert or Jungle wish also pays for the wrong latitude; a coast wish on
+   an inland homeland 30); then each civilization that wants coast gets a coastal homeland while
+   there are enough. A civilization's `home_biome` becomes its homeland's biome.
+8. **Capitals and city sites** (`capitals_sites`). The capital is the habitable non-pass plot
+   with the best score: own habitable plots in its fat cross × 10, ocean plots × 5, less 5 × the
+   distance to the homeland's middle, +90 on the coast for a coast civilization (+30 for the
+   others); plots within 2 of foreign land are tried last. In a coastal homeland the capital is
+   on the coast for a coast civilization and for 45% of the others (`CAPITAL_COAST_PCT`), with 9+
+   own plots in its fat cross. Other sites, 4+ plots from every site: a homeland
+   (habitable - 21) / 22 of them (0..3), a March 1 with 14+ habitable plots, a Wilds or far shore
+   (habitable + 15) / 30 (at least 1 with 12+). Sites are kept clear of peaks and resources.
+   Before the other sites, the capitals even out the civilizations' room (`balance_room`; floor
+   F7): a civilization's room is the passable land plots whose nearest capital over land is its
+   own, at most 10 steps away (ties to the lower civilization). While the largest room is above
+   1.8 times the smallest, the poorest or the richest civilization's capital moves to the plot of
+   its homeland, under the same capital rules, that brings the spread down most; leaving the
+   coast costs.
+9. **Relief** (`relief`, `repair_reach`). Ridges are already peaks. Wilds and Highland regions get
+   scattered peaks (4% of interior flat plots, none within 2 of a capital). Hills: 45% of flat
+   plots next to a peak, 20% at 2, then the highest-noise 10% of each region's remaining flats
+   (35% Highland; 15% and 45% Rocky). Every habitable plot of a landmass stays reachable over
+   habitable land: blocking peaks become hills.
+10. **Drainage and rivers** (`rivers`). Rivers run on plot corners. Each corner drains to the sea
+    by the cheapest path: an edge costs 10..17, ×4 beside a peak, blocked between two peaks,
+    1/3 along a river border; so rivers leave a ridge through its passes. River mouths are wet
+    corners at random, 6+ apart, entered at cost 0; any other wet corner costs `MOUTH_ENTRY_COST`
+    (110, about 8 edges), so the land drains through few mouths in large basins. Flow is summed
+    downstream from moisture; a river is drawn where the flow is in the top 7% of the land plot
+    count (at least 8), along every river border, and on one edge of every capital; downstream of
+    a river is river. Every river ends in water (floor F6).
+11. **Ground and cover** (`ground_cover`). Each plot takes its region's biome, mixed at borders
+    (35% within 1 plot, 15% within 2). Ground by biome and moisture (Grassland 25% Plains,
+    Woodland 40% Plains, Jungle 12% Marsh, ...); a homeland's harsh biome is softened (Desert and
+    Tundra homelands: 15% Grass, 35% Plains). Forest on 55% of Woodland, 30% Tundra, 22%
+    Grassland, 20% Highland, 14% Plains; Jungle on 40% (homeland) or 55% of Jungle. Desert flats
+    by a river get flood plains, 15% of the rest scrub, 3% oases. In a capital's fat cross at most
+    a third of the land is barren (desert without flood plains or oasis, or snow).
+12. **Seas** (`make_seas`). Each basin is split into round(plots / `SEA_TARGET_PLOTS`) seas (at
+    least 1); the remaining water, per 8-connected component, likewise; a component under
+    `SEA_MIN_PLOTS` joins a neighbouring sea. A water body that touches no map edge and holds one
+    sea is a lake.
+13. **Floors** (`floors`, `Report`). Hard floors, one violation line each:
+    F1 the smallest homeland has 85%+ of `hb` habitable plots and the largest at most 135% of the
+    smallest; F2 every homeland has a capital, and each capital reaches another over land within
+    30 steps (TwinLands: on its side); F3 60%+ of homelands coastal, and every coast civilization
+    on the coast when there are enough; F4 at least `far_need` far shores (2; 1 with two
+    civilizations; 0 on a Duel-sized map with more than 4), none out of the last range, one past
+    the first range when there are 2+; F5 a capital's fat cross holds 9+ own habitable plots on
+    the coast, 12+ inland; F6 every river ends in water, no far shore or islet touches other land,
+    TwinLands' two sides do not touch; F7 (2+ civilizations) the largest room (stage 8) at most
+    twice the smallest. `Report` also measures (soft): the edges by type, far-shore tiers and
+    boxes, islets, seas, lakes, land, peaks, river edges, each homeland's habitable plots, each
+    civilization's room (`room`), the cut between each capital and its nearest neighbour (plots whose loss parts them,
+    capped at 16) and the share of homelands with a cut of 3 or fewer (`choke_pct`).
+
+### Map sizes
+
+`layout::dims`, in plots (no wrap), against the other map types at medium sea level:
+
+| World size | Marches | Fractal | Erebus |
+|---|---|---|---|
+| Duel | 40 × 28 | 40 × 24 | 32 × 32 |
+| Tiny | 48 × 32 | 52 × 32 | 36 × 36 |
+| Small | 56 × 40 | 64 × 40 | 40 × 40 |
+| Standard | 68 × 44 | 84 × 52 | 52 × 52 |
+| Large | 80 × 52 | 104 × 64 | 60 × 60 |
+| Huge | 96 × 60 | 128 × 80 | 88 × 88 |
+
+Marches sizes do not change with sea level (Erebus's do; Erebus Terra adds the New World's width).
+
+### The script
+
+`MarchesMapScript` keeps the plan (`Plan`: the layout's `World`, the civilization players in
+layout order, the planned sites) for the hooks of one generation. A loaded game restores the
+script by name with no plan; every hook then falls back to the engine's default.
+
+| Hook | What it does |
+|---|---|
+| `get_grid_size`, `get_wrap_x/y`, `get_top/bottom_latitude` | `dims` of the world size; no wrap; latitudes 85 to 5. |
+| `generate_plot_types` | Builds `Params` from the rules and the civilizations, runs `layout::generate`, keeps the plan; ocean, flat, hills and peaks as planned. |
+| `generate_terrain_types` | Ground as planned (Grass, Plains, Desert, Tundra, Snow, Marsh); the engine's water. |
+| `add_rivers` | The planned river edges. |
+| `add_lakes` | None (no unplanned water). |
+| `add_features` | Forest, jungle, scrub, flood plains and oases as planned, where the plot can have them. |
+| `add_bonuses`, `can_place_bonus_at` | The resource pass (below). `is_bonus_ignore_latitude`: true. |
+| `after_generation` | No lair, goody hut or unique feature on a planned site, no lair or hut next to a capital. |
+| `generate_seas` | The planned seas, cut and named with `Game::map_cut_seas_named(&[(plots, lake)])` as the default cut names them (docs/NAVAL.md, 4.1). |
+| `assign_starting_plots` | Each civilization on its homeland's capital (below). |
+| `normalize_starting_plot_locations`, `normalize_add_river`, `normalize_remove_peaks`, `normalize_add_lakes`, `normalize_remove_bad_terrain` | Skipped: starts are matched on purpose, peaks are ridges, a harsh homeland is meant. The feature, food, terrain and extras normalizers still run. |
+| `unique_improvement_plots` | The plots a unique feature should rather go on (below); when none of them is valid, any valid plot (a feature is never lost to the preference). |
+
+**Resources** (`place_bonuses`):
+
+1. The engine's per-type pass (`mapgen_add_unique_bonus_type` / `mapgen_add_non_unique_bonus_type`,
+   by `placement_order`), raw mana left out, with a veto (`can_place_bonus_at`): nothing on a
+   planned site; far-shore resources (`far_shore`) only on far shores and islets; iron and mithril
+   never in a homeland.
+2. Raw mana by plan: one in each homeland 2-4 plots from the capital, one in each March within 2
+   of its first site, and `habitable / 35` in each Wilds (1 from 14 habitable plots), none within
+   2 of another.
+3. Homeland floors: every site's fat cross holds a food resource (2 for a capital); each homeland
+   has copper or horse (2+ plots from the capital) and a luxury. Added resources are the type
+   with the fewest copies on the map that the plot can hold.
+4. Balance: against the median homeland total (mana left out), a homeland more than 3 above it
+   loses resources (outside the fat crosses first, never below a floor); one more than 2 below
+   it gains food resources (in its sites' fat crosses first).
+5. A prize in every March with a site: iron, mithril or reagents (fewest copies first), in the
+   site's fat cross if one fits, when the March has no strategic resource (`BONUSCLASS_RUSH`).
+
+`bonus_report()` returns the homeland counts after each step (for tools).
+
+**Unique features** (`unique_improvement_plots`): the Guardian on a peak next to a pass; the
+Maelstrom in a basin away from land; Aifon Isle within 2 of a far shore or islet; Letum Frigus and
+the Ring of Carcer in a Snow or Tundra region, the Mirror of Heaven in a Desert one (not a
+homeland when another fits); every other one in a March, Wilds or far shore, 4+ plots from every
+capital.
+
+**Starts** (`assign_starting_plots`): each civilization starts on the capital planned for its
+homeland, or, when that plot is taken or not habitable, on the nearest free habitable plot of its
+homeland; a player the plan has no homeland for (none in a generated game) uses the engine's
+search. *Not confirmed:* a start chosen as the best site by `player_ai_found_value` near the
+planned capital, and an equalizer of the starts' found values, were being written when this was
+written; neither is in `marches.rs` at commit time.
+
+### The civilizations' home data
+
+`data/json/civilizations.jsonc`: `home_biome` (`GRASSLAND`, `PLAINS`, `WOODLAND`, `JUNGLE`,
+`DESERT`, `TUNDRA`, `SNOW`, `HIGHLAND`, `MARSH`; absent: no preference) and `home_coast` (the
+homeland on the sea), read into `CivilizationInfo::home_biome` / `home_coast`. This game's data,
+not FFH2's.
+
+| Civilization | `home_biome` | `home_coast` |
+|---|---|---|
+| Calabim, Kuriotates | `GRASSLAND` | |
+| Hippus | `PLAINS` | |
+| Ljosalfar, Svartalfar | `WOODLAND` | |
+| Khazad, Luchuirp | `HIGHLAND` | |
+| Malakim | `DESERT` | |
+| Doviello | `TUNDRA` | |
+| Illians | `SNOW` | |
+| Lanun | | yes |
+| Amurites, Balseraphs, Bannor, Clan of Embers, Elohim, Grigori, Sheaim, Sidar | | |
+
+### Tools
+
+- `ffh map-probe --map Marches [--seed N --size WORLDSIZE_X --civs N]`: the map's structure
+  measures as one JSON line (`crates/ffh-cli/src/mapprobe.rs`): per civilization its land
+  neighbours, the cut to the nearest one, its own land and its reach by sea; the named seas and
+  the far shores.
+- `--map NAME` on `ffh autoplay|bench|stats|save|far-shores|map-probe` (any name
+  `mapscript::map_script_named` accepts; Fractal by default; `ffh save` + `ffh resume` keep it),
+  on `ffh-play serve|agent` (sets the new game's `map_script`), on `tools/r3d-huge.mjs` and on
+  `tools/web-site-smoke.mjs`; `ai_metrics.py --map`.
+- `MARCHES_SIZE=3 MARCHES_SEED=1 [MARCHES_CIVS=n] cargo test --release -p ffh-core marches_dump --
+  --ignored --nocapture`: one layout as ASCII (`World::ascii`), with its attempt count.
+- `node tools/marches-shots.mjs --bin FFH_PLAY --out DIR [--seed N] [--world WORLDSIZE_X]
+  [--opponents N]`: the new-game selector with its help, the HD-2D map revealed (overview, the
+  human's homeland, the Sea layer).
+- Tests: `crates/ffh-core/tests/marches.rs` (the plan on generated maps, repeatability, forced
+  civilizations' homes, save and load, turns), `crates/ffh-play/tests/marches.rs` (the selection,
+  sizes, starts, save and load, an observed game).
+
+### Measures
+
+(table: added when the tuning is finished)
 
 ## Erebus
 
@@ -56,7 +328,9 @@ Erebus geometry tests cover all normal map scales and multiple seeds: repeatabil
 outflow gates, connected seas, nonwrapping boundaries, usable land and terminating river paths.
 `crates/ffh-play/tests/erebus.rs` exercises setup validation and round trips, human/observed
 selection, full game creation, starting plots, rivers, sea-level sizing, cold climate and saving
-and loading. Browser checks exercise the new-game selector and both native and WebAssembly hosts.
+and loading; `crates/ffh-play/tests/marches.rs` does the same for Marches (sizes from `layout::dims`,
+starts, save and load, an observed game). Browser checks exercise the new-game selector (every map
+type) and both native and WebAssembly hosts.
 
 
 ## Erebus Terra
@@ -88,15 +362,3 @@ checks cover the two land areas, relative usable size, ocean gap and repeatabili
 checks cover human/observer starts, resource exclusivity after normalization, biome validity,
 climate/sea levels and save/load. `tools/web-site-smoke.mjs --map ErebusTerra` exercises the
 WebAssembly version through the real new-game form, turns, saving and reloading.
-
-## Script hooks and data for the Marches
-
-- `MapScript::generate_seas`: the script cuts the named seas itself, with
-  `Game::map_cut_seas_named(&[(plots, lake)])`, named as the default cut names them (docs/NAVAL.md, 4.1).
-- `MapScript::unique_improvement_plots`: the plots a unique feature should rather go on; when none
-  of them is valid, any valid plot (a feature is never lost to the preference).
-- `civilizations.jsonc`: `home_biome` (`GRASSLAND`, `PLAINS`, `WOODLAND`, `JUNGLE`, `DESERT`,
-  `TUNDRA`, `SNOW`, `HIGHLAND`, `MARSH`; absent = no preference) and `home_coast` (the homeland on
-  the sea): this game's data, read into `CivilizationInfo::home_biome` / `home_coast`.
-- `ffh <autoplay|bench|stats|save|far-shores|map-probe> --map NAME`: any name
-  `mapscript::map_script_named` accepts (Fractal by default); `ffh save` + `ffh resume` keep it.
