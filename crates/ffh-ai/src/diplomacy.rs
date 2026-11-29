@@ -657,7 +657,7 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
     if bar.spare_friends && rel > 1 {
         return Err("friend");
     }
-    let theirs = g.team_get_defensive_power(ot).max(1) as i64;
+    let theirs = g.team_defensive_power_against(ot, team).max(1) as i64;
     let allies = dogpile_power(g, team, ot);
     let ratio = (bar.ours + allies) * 100 / theirs;
     let need = bar.need_ratio;
@@ -1029,7 +1029,7 @@ fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64) -> Opt
     if g.teams[team].ai_at_peace_counter[ot] < 10 && g.teams[team].ai_has_met_counter[ot] > 10 {
         return None;
     }
-    let theirs = g.team_get_defensive_power(ot).max(1) as i64;
+    let theirs = g.team_defensive_power_against(ot, team).max(1) as i64;
     if theirs * 100 > ours * ratio_pct {
         return None;
     }
@@ -1159,7 +1159,8 @@ pub(crate) fn declare_war_trade_val(g: &Game, this_team: TeamId, war_team: TeamI
     if g.team_get_at_war_count(war_team, false) == 0 {
         v *= 2;
         for i in g.team_ids() {
-            if g.team_is_alive(i) && i != this_team && i != war_team && i != other_team && g.teams[war_team].defensive_pact[i] {
+            // (ffh_core::casus_belli: no pact partner answers a declarer holding a casus belli)
+            if g.team_is_alive(i) && i != this_team && i != war_team && i != other_team && g.teams[war_team].defensive_pact[i] && g.team_pacts_answer(this_team, war_team) {
                 v += g.teams[i].num_cities as i64 * 30;
                 v += g.team_get_total_population(i, true) as i64 * 20;
             }
@@ -1688,7 +1689,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         // Too strong even with the briber's help, when the briber is already at war with the target
         // (DENIAL_NO_GAIN; AI_isAllyLandTarget unported -> no /2).
         let briber_help = if g.at_war(their_team, target) { g.team_get_power(their_team, true) as i64 } else { 0 };
-        if g.team_get_defensive_power(target) as i64 > g.team_get_power(team, true) as i64 + briber_help {
+        if g.team_defensive_power_against(target, team) as i64 > g.team_get_power(team, true) as i64 + briber_help {
             return no("target stronger than them");
         }
         // Won't declare war for a civ we dislike, nor against one we like too much.
