@@ -1797,53 +1797,70 @@ or `aggressive`) when:
 - its leader has `TRAIT_RAIDERS` or `TRAIT_AGGRESSIVE`;
 - it has a land army at home of at most `RAID_WAR_SQUADS` squads.
 
-The target is the reachable neighbour (a shared landmass, within 16 plots, with a city within 10
-plots of the party) it has met and likes least, provided:
+The target is the reachable neighbour (a shared landmass, within 16 plots) it has met and likes
+least, provided:
 - its attitude to the target is below Pleased;
 - the target is not its vassal or master;
 - no treaty holds with it;
-- the raid war can be declared on it.
+- the raid war can be declared on it;
+- the party's raid walk finds a countryside plot of it now (`traits::raid_spot`: the walk's own
+  choice of city and plot, a pure function, within 8 turns). The least liked such neighbour is
+  chosen, and the party sets out the same turn (`raid_set_out`, `party` / `sets_out`).
 
 One army is the raiding party (`raid_wars::party`): the first small army on the enemy's land or
-on its way there, else the first at home. Only the leader of the raider team has one. It plays
-before the campaign in `military::army` (`party_turn`):
+on its way there (tagged by the walk, below), else the first at home. Only the leader of the
+raider team has one. It plays first in `military::army`, before the adjacent targets and the
+hunt (`party_turn`):
 - Units of no army in its group (a scout, a hero) leave it at home: each would be a squad more.
-- It walks, within 8 turns, to the countryside of the enemy city whose forecast take is largest
-  (`traits::raid_walk`, the Raiders' walk generalised), a turn at a time.
+- It walks to the countryside of the enemy city whose forecast take is largest
+  (`traits::raid_walk`, the Raiders' walk generalised), a turn at a time. The plot it set out for
+  is kept while it passes: the group's mission AI (`MISSIONAI_GUARD_BONUS`, which no other AI code
+  uses) holds it, saved with the game.
+- On the enemy's land it counts `party` / `abroad` a turn.
 - It takes the Raid order where the guard's forecast is under `RAID_SALLY_ODDS`, and keeps it as
   section 9 says.
 - With nothing it may raid it walks home (`party` / `goes_home`). With everyone home, the raid
   war lapses by the quiet rule.
 
+Why the rule reads so (counted 2026-11-28, a throwaway trace over the 64 games below): of 316
+raid wars the first rule declared that ended quiet, 189 had a party that set out and never
+arrived, 41 a party another rule took first (an adjacent attack, the hunt), 22 no party, 22
+every plot refused for danger, 15 no countryside within reach. The walk chose again each turn
+and walked back and forth as the danger map changed. Moving a turn at a time, the party stood
+short of the land with a mission that did not reach it, so the next turn another army or none
+was the party.
+
 Measured 2026-11-28 on 64 games (seeds 1-64, 6 civs, standard maps, 300 turns;
-`FFH_TELEMETRY=1`):
+`FFH_TELEMETRY=1`), the rule as above:
 
 | | count |
 |---|---|
-| raid wars declared by the raider's rule | 463 (Lanun 63, Hippus 54, Clan of Embers 49, Ljosalfar 45, Calabim 55, Doviello 63, Malakim 36, Khazad 26, others 72) |
-| raid wars in all, cascades included | 532 ended by turn 300 |
-| ended: quiet / declared on (escalated) / peace / cap / a side eliminated | 333 / 119 / 76 / 2 / 2 |
-| escalations decided by `escalate_raid` (raided side / raider) | 65 / 20 (the rest of the 119: cascades, events, votes) |
-| raid takes in raid wars, gold | 137 takes, 2316 gold |
-| groups that left the land (`leave`) / moves refused (`kept_out`) | 60 / 2102 |
+| raid wars declared by the raider's rule | 244 (the first rule: 463) |
+| of them ended by turn 300: quiet / peace / declared on (escalated) | 111 / 91 / 40 (242) |
+| the party stood on the enemy's land / within 8 turns of the declaration | 100 / 98 (41%) |
+| took gold at least once | 59 (24%) |
+| raid wars in all, cascades included, ended: quiet / peace / declared on / cap | 116 / 95 / 54 / 0 |
+| escalations decided by `escalate_raid` (raided side / raider) | 28 / 9 |
+| raid takes in raid wars, gold | 206 takes, 2959 gold |
+| groups that left the land (`leave`) / moves refused (`kept_out`) | 51 / 928 |
 
-Most raid wars lapse by the quiet rule after about 8 turns with little or nothing taken. The
-party reaches a countryside it may raid in a minority of them. 2 raid wars became wars
-through the cap; the first version had 28. In both, extra one- and two-unit armies stood
-beside the party on the enemy's land at the turn's end: a stack split by the rules' group move,
-and a group that reached the party's plot after the merge at the end of the orders.
+The aim (2 in 3 parties on the land within 8 turns, more than half taking gold) is not met: 2 in 5
+arrive, 1 in 4 takes gold. No raid war became a war through the cap.
 
-Against the base (the same 64 games, back to back):
+Against the base (master with held cities, the same 64 games):
 
 | | base | raid wars |
 |---|---|---|
-| cities at turn 100 / 200 / 300 | 2.7 / 5.6 / 5.0 | 2.6 / 5.6 / 4.8 |
-| population at turn 100 / 200 / 300 | 8.7 / 27.1 / 26.1 | 8.6 / 26.9 / 24.8 |
-| military at turn 100 / 200 / 300 | 9.6 / 20.1 / 23.1 | 9.6 / 20.9 / 22.6 |
-| wars declared (of conquest) / raid wars | 788 / 0 | 921 / 542 |
-| cities captured civ from civ | 822 | 792 |
-| eliminations | 97 | 106 |
-| turn time | 47.1 ms | 51.7 ms |
+| cities at turn 100 / 200 / 300 | 2.7 / 5.6 / 4.9 | 2.6 / 5.6 / 4.7 |
+| population at turn 100 / 200 / 300 | 8.7 / 27.1 / 25.8 | 8.6 / 27.0 / 24.2 |
+| military at turn 100 / 200 / 300 | 9.6 / 20.1 / 23.0 | 9.7 / 20.4 / 22.5 |
+| wars declared (of conquest) / raid wars | 855 / 0 | 881 / 264 |
+| cities captured civ from civ (hand-overs to a vassal apart) | 701 (135) | 666 (156) |
+| eliminations | 100 | 99 |
+
+Turn time, 8 seeds at `--jobs 4`, twice, back to back: base 43.7 / 43.3 ms, raid wars
+34.2 / 33.8 ms. The games diverge (a base game has a 4.4 s turn), so this bounds the raid war's
+cost from above only: no cost shows.
 
 There are more wars because a raid war that escalates is counted as a war.
 
