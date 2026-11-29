@@ -101,7 +101,10 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
         lines.push(format!("[ICON_BULLET]In battles on this plot: the defender fights with {} Sentinels (grown by the plot's defense; whole each battle; they hold no plot)", info.battle_sentinels));
     }
     if let Some(u) = info.spawn_unit_type {
-        lines.push(txt(d, "TXT_KEY_IMPROVEMENT_SPAWN_UNIT_TYPE", &[Arg::S(&names::display(d, u))]));
+        // This game's bands (docs/BARBARIANS.md): a lair of non-animals spawns a Band; an animal
+        // lair one animal at a time, as in FFH2.
+        let key = if d.units[u].animal { "TXT_KEY_IMPROVEMENT_SPAWN_UNIT_TYPE" } else { "TXT_KEY_IMPROVEMENT_SPAWN_BAND" };
+        lines.push(txt(d, key, &[Arg::S(&names::display(d, u))]));
     }
     // This game's (docs/MAPGEN.md, "Start dens"): `unit_set_xy` pays it.
     if info.clear_gold > 0 {

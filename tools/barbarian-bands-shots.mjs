@@ -7,7 +7,8 @@
 //                                        [--assets crates/ffh-play/assets] [--gpu]
 //
 // `stage barbarian-band`: band-map.png (the capital and the band two plots from it, one stack
-// with its force tag) and band-tooltip.png (the band's plot tooltip: its unit list).
+// with its force tag), band-tooltip.png (the band's plot tooltip: its unit list) and
+// lair-tooltip.png (a Barrow's tooltip: "Spawns a Band of ..." and the Band reminder box).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -97,6 +98,39 @@ async function shots(browser, bin, saves) {
       await page.screenshot({ path: path.join(OUT, "band-tooltip.png"), clip: { x: tx0, y: ty0, width: tx1 - tx0, height: ty1 - ty0 }, timeout: 300000 });
       console.log(`band-tooltip.png: ${tx1 - tx0} x ${ty1 - ty0} CSS px`);
       console.log(`tooltip text: ${await page.evaluate(() => (document.querySelector(".tooltip:not([hidden])") ?? window.ffh.mapView.tip).textContent)}`);
+      // The lair's tooltip: its Band line and the Band reminder box.
+      await page.mouse.move(5, 5);
+      await sleep(500);
+      await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y, { animate: false }), [st.lx, st.ly]);
+      await sleep(frame());
+      const lp = await page.evaluate(([x, y]) => {
+        const mv = window.ffh.mapView;
+        const r = mv.wrap.getBoundingClientRect();
+        const p = mv.screenOf(x, y);
+        return p ? { x: r.left + p.x, y: r.top + p.y } : null;
+      }, [st.lx, st.ly]);
+      if (!lp) throw new Error("the lair is off screen");
+      await page.mouse.move(lp.x, lp.y);
+      await until(() => page.evaluate(() => /Band/.test(document.querySelector(".tooltip:not([hidden])")?.textContent ?? window.ffh.mapView.tip?.textContent ?? "")), "the lair's tooltip", 180000, 500);
+      await sleep(frame());
+      const box2 = await page.evaluate(() => {
+        const t = document.querySelector(".tooltip:not([hidden])") ?? window.ffh.mapView.tip;
+        let r = t.getBoundingClientRect();
+        let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
+        for (const e of document.querySelectorAll(".tip-side, .tip-reminders")) {
+          const b = e.getBoundingClientRect();
+          if (!b.width) continue;
+          x0 = Math.min(x0, b.left), y0 = Math.min(y0, b.top), x1 = Math.max(x1, b.right), y1 = Math.max(y1, b.bottom);
+        }
+        return { x0, y0, x1, y1 };
+      });
+      const lx0 = Math.max(0, Math.round(Math.min(lp.x - 60, box2.x0 - 8)));
+      const ly0 = Math.max(0, Math.round(Math.min(lp.y - 60, box2.y0 - 8)));
+      const lx1 = Math.min(VIEW.width, Math.round(Math.max(lp.x + 60, box2.x1 + 8)));
+      const ly1 = Math.min(VIEW.height, Math.round(Math.max(lp.y + 40, box2.y1 + 8)));
+      await page.screenshot({ path: path.join(OUT, "lair-tooltip.png"), clip: { x: lx0, y: ly0, width: lx1 - lx0, height: ly1 - ly0 }, timeout: 300000 });
+      console.log(`lair-tooltip.png: ${lx1 - lx0} x ${ly1 - ly0} CSS px`);
+      console.log(`lair tooltip text: ${await page.evaluate(() => (document.querySelector(".tooltip:not([hidden])") ?? window.ffh.mapView.tip).textContent)}`);
     } finally {
       await page.close();
     }

@@ -100,8 +100,9 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("unique", m.unique);
             // (This game's cards' improvements too: what their rules do, docs/CARDS.md.)
             let card = m.land_bridge || m.canal || m.enemy_city_adjacent || m.requires_route || m.city_heal_tech.is_some();
-            // A den's (docs/MAPGEN.md, "Start dens"): what it spawns and what clearing it pays.
-            if m.unique || card || m.clear_gold > 0 {
+            // What a lair spawns (a Band: docs/BARBARIANS.md); what clearing a den pays
+            // (docs/MAPGEN.md, "Start dens").
+            if m.unique || card || m.clear_gold > 0 || m.spawn_unit_type.is_some() {
                 j.set("effects", crate::view::improvement_help::effects(d, ImprovementType::from_usize(i)));
             }
         }

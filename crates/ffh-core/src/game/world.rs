@@ -1032,15 +1032,12 @@ impl Game {
                                 self.create_barbarian_single(area, water, barb_unit_ai);
                             }
                         } else {
-                            // This game's bands (docs/BARBARIANS.md): the same `needed / 6 + 1`,
-                            // at least one band and never more than `needed`, in bands of the
-                            // turn's size (the last takes what is left).
-                            let size = self.barbarian_band_size();
-                            let mut left = super::barbarian_bands::barbarian_units_this_turn(needed_barbs, size);
-                            while left > 0 {
-                                let n = left.min(size);
+                            // This game's bands (docs/BARBARIANS.md): whole bands of the turn's
+                            // size (of the quota when it is smaller), when a band is needed.
+                            let quota = self.area_get_num_unowned_tiles(area) / divisor;
+                            let (bands, n) = super::barbarian_bands::barbarian_bands_this_turn(needed_barbs, quota, self.barbarian_band_size());
+                            for _ in 0..bands {
                                 self.create_barbarian_band(area, n);
-                                left -= n;
                             }
                         }
                         // FfH: End Modify

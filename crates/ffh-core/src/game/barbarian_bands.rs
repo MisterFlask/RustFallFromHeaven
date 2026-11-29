@@ -1,31 +1,39 @@
 //! Barbarian bands (docs/BARBARIANS.md; this game's rule, the owner's decision, 2026-11-29: "have
-//! barbs start arriving in groups tuned to the turn number"). Once animals give way to barbarians
-//! (`Game::create_barbarian_units`), a land area's barbarians arrive as bands: several units
-//! spawned together on one plot, as one selection group and one loose squad, the band's size
-//! growing with the turn. Ships still arrive one at a time.
+//! barbs start arriving in groups tuned to the turn number"; the details the lead's). Barbarians
+//! set out in bands, whatever raised them: several units on one plot, as one selection group and
+//! one loose squad, the band's size growing with the turn. The mass is FFH2's: no more barbarian
+//! units are made than FFH2's rules make, in expectation; they arrive together.
 //!
 //! - **Size** ([`Game::barbarian_band_size`]): `BARBARIAN_BAND_SIZE` on the first turn barbarians
-//!   may appear, one more every `BARBARIAN_BAND_TURNS` turns (both turn counts scaled by the game
-//!   speed's `barb_percent`), at most `BARBARIAN_BAND_MAX` and the squad's places.
-//! - **How many** ([`barbarian_units_this_turn`]): the density rule decides `needed` as before;
-//!   this turn's units are `max(needed / 6 + 1, size)`, never more than `needed`, in bands of
-//!   `size` (the last band takes what is left).
-//! - **What** ([`barbarian_band_rows`], [`Game::create_barbarian_band`]): a band of `n` has
-//!   `(n - 1) / 2` back units when `n >= 3`, the rest front units; one front type and one back
-//!   type are drawn per band with the barbarians' usual draw.
+//!   may appear (and before it), one more every `BARBARIAN_BAND_TURNS` turns (both turn counts
+//!   scaled by the game speed's `barb_percent`), at most `BARBARIAN_BAND_MAX` and the squad's
+//!   places.
+//! - **The wilderness** ([`barbarian_bands_this_turn`], `Game::create_barbarian_units`): whole
+//!   bands only, when an area lacks at least a band's worth of its quota.
+//! - **Lairs** ([`Game::plot_spawn_lair_band`], `plot_do_turn`): a lair of non-animals spawns a
+//!   band of its unit at the chance divided by the band's size.
+//! - **Barbarian cities**: their raiders muster in the city until they are a band (ffh-ai).
+//! - **What** ([`barbarian_band_rows`], [`Game::create_barbarian_band`]): a wilderness band of `n`
+//!   has `(n - 1) / 2` back units when `n >= 3`, the rest front units; one front type and one
+//!   back type are drawn per band with the barbarians' usual draw.
 
 use crate::defs::{RANDPLOT_ADJACENT_LAND, RANDPLOT_NOT_VISIBLE_TO_CIV, RANDPLOT_PASSIBLE};
 use crate::game::Game;
 use crate::ids::*;
 use ffh_data::*;
 
-/// The units a land area gets this turn when the density rule finds `needed` (> 0) missing and
-/// bands are `size` strong: FFH2's `needed / 6 + 1`, at least one band, never more than `needed`.
-pub fn barbarian_units_this_turn(needed: i32, size: i32) -> i32 {
-    if needed <= 0 {
-        return 0;
+/// The wilderness bands a land area gets this turn, `(bands, n)`: the area's `quota`
+/// (unowned plots / the handicap's plots per barbarian unit), `needed` (the quota less the
+/// barbarians' non-animal units there) and the turn's band `size`. A band is `n = min(size,
+/// quota)` units; when `needed >= n` (and `n >= 1`) the area gets `max(1, (needed / 6 + 1) / n)`
+/// bands, FFH2's `needed / 6 + 1` units a turn in whole bands, else none. No partial band, and no
+/// band of one unless the whole quota is one.
+pub fn barbarian_bands_this_turn(needed: i32, quota: i32, size: i32) -> (i32, i32) {
+    let n = size.min(quota);
+    if n < 1 || needed < n {
+        return (0, n.max(0));
     }
-    (needed / 6 + 1).max(size.max(1)).min(needed)
+    (((needed / 6 + 1) / n).max(1), n)
 }
 
 /// [`Game::barbarian_band_size`]'s rule: `base` + `past` turns (since the first barbarian turn;
@@ -213,11 +221,25 @@ impl Game {
             (None, Some(b)) => vec![b; n as usize],
             (None, None) => return Vec::new(),
         };
+        self.barbarian_band_of(plot, &types)
+    }
+
+    /// A lair's band: `size` units of the lair on `p`'s `unit` (not an animal), `UNITAI_ATTACK`,
+    /// one group and one squad ([`Game::barbarian_band_of`]). `plot_do_turn` calls it at the
+    /// lair's chance divided by the size.
+    pub fn plot_spawn_lair_band(&mut self, p: PlotIdx, unit: UnitType, size: i32) -> Vec<UnitId> {
+        self.barbarian_band_of(p, &vec![unit; size.max(1) as usize])
+    }
+
+    /// The barbarians' units of `types` made on `plot` in that order with `UNITAI_ATTACK`, joined
+    /// into the first one's group, which the first unit made heads; then the barbarians' squads
+    /// are synced, so they stand as one loose squad. The units made.
+    pub fn barbarian_band_of(&mut self, plot: PlotIdx, types: &[UnitType]) -> Vec<UnitId> {
         let barbarian = self.barbarian_player();
         let (x, y) = self.map.xy(plot);
         let mut units: Vec<UnitId> = Vec::new();
-        for t in types {
-            let u = self.player_init_unit(barbarian, t, x, y, Some(unit_ai), None);
+        for &t in types {
+            let u = self.player_init_unit(barbarian, t, x, y, Some(UnitAIType::UNITAI_ATTACK), None);
             // (A creation hook could kill it.)
             if self.units.contains(u) {
                 units.push(u);
@@ -244,6 +266,11 @@ impl Game {
         }
         // The squads follow (the barbarians have no armies: this is the squad sync).
         self.player_army_sync(barbarian);
+        // Units arrive in their best row, so a band of four or five of one front type would
+        // stand in two squads: dealt into as few as hold them (one, within the squad's places).
+        if units.len() > 1 {
+            let _ = self.squad_auto_sort_body(barbarian, plot, crate::army::SquadBody::Loose);
+        }
         units
     }
 }

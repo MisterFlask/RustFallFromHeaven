@@ -193,7 +193,8 @@ counters, war success, war plans) that the diplomacy below reads.
      the most threatened city; barbarians and animals attack what they can beat,
      else roam (a barbarian band, two or more barbarian land fighters in one group, judges its
      attacks and its hunt targets on the rules' battle forecast of its squad, not on its head's
-     duel odds, and merges with another band on its plot when both fit in one squad:
+     duel odds; barbarian raiders on one plot muster into one band while they fit in a squad,
+     and in a barbarian city a band short of the turn's band size waits there for more:
      docs/BARBARIANS.md; a barbarian standing on an item of its own holds it: the Godslayer and its
      four Greater Werewolves of the Armageddon card The Blade Returns, docs/CARDS.md); a
      barbarian garrison (`UNITAI_CITY_DEFENSE`) standing on a lair holds it and never leaves it,

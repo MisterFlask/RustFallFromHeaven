@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use ffh_core::game::barbarian_bands::{barbarian_band_rows, barbarian_band_size_of, barbarian_units_this_turn};
+use ffh_core::game::barbarian_bands::{barbarian_band_rows, barbarian_band_size_of, barbarian_bands_this_turn};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::setup::{GameSetup, SetupOptions};
@@ -67,15 +67,21 @@ fn the_size_is_clamped_to_the_squad() {
 }
 
 #[test]
-fn units_a_turn_and_rows() {
-    // max(needed / 6 + 1, size), never more than needed.
-    assert_eq!(barbarian_units_this_turn(0, 3), 0);
-    assert_eq!(barbarian_units_this_turn(1, 3), 1);
-    assert_eq!(barbarian_units_this_turn(2, 3), 2);
-    assert_eq!(barbarian_units_this_turn(5, 3), 3);
-    assert_eq!(barbarian_units_this_turn(12, 2), 3);
-    assert_eq!(barbarian_units_this_turn(30, 5), 6);
-    assert_eq!(barbarian_units_this_turn(40, 2), 7);
+fn bands_a_turn_and_rows() {
+    // (needed, quota, size) -> (bands, n): whole bands of min(size, quota) when one is needed,
+    // max(1, (needed / 6 + 1) / n) of them.
+    assert_eq!(barbarian_bands_this_turn(0, 20, 3), (0, 3));
+    assert_eq!(barbarian_bands_this_turn(2, 20, 3), (0, 3), "short by less than a band: nothing");
+    assert_eq!(barbarian_bands_this_turn(3, 20, 3), (1, 3));
+    assert_eq!(barbarian_bands_this_turn(17, 20, 3), (1, 3));
+    assert_eq!(barbarian_bands_this_turn(29, 40, 3), (1, 3));
+    assert_eq!(barbarian_bands_this_turn(30, 40, 3), (2, 3));
+    assert_eq!(barbarian_bands_this_turn(40, 50, 2), (3, 2));
+    assert_eq!(barbarian_bands_this_turn(30, 50, 5), (1, 5));
+    assert_eq!(barbarian_bands_this_turn(1, 1, 4), (1, 1), "a quota of one: a band of one");
+    assert_eq!(barbarian_bands_this_turn(2, 2, 4), (1, 2), "a quota below the size: a band of the quota");
+    assert_eq!(barbarian_bands_this_turn(1, 2, 4), (0, 2));
+    assert_eq!(barbarian_bands_this_turn(5, 0, 4), (0, 0));
     // (front, back): (n - 1) / 2 back units from 3.
     assert_eq!(barbarian_band_rows(1), (1, 0));
     assert_eq!(barbarian_band_rows(2), (2, 0));
@@ -218,56 +224,89 @@ fn a_turn_creates_the_needed_units_in_bands() {
             ships += units.len();
             continue;
         }
-        let total = barbarian_units_this_turn(need, size);
-        assert!(units.len() as i32 <= total, "area {a:?}: {} made, {total} allowed", units.len());
-        // Bands of `size`, the last with what is left.
+        let quota = g.area_get_num_unowned_tiles(*a) / (handicap.unowned_tiles_per_barbarian_unit / 2);
+        let (n_bands, n) = barbarian_bands_this_turn(need, quota, size);
+        assert!(units.len() as i32 <= n_bands * n, "area {a:?}: {} made, {n_bands} bands of {n} allowed", units.len());
+        // Whole bands of `n`.
         let mut by_group: BTreeMap<GroupId, Vec<UnitId>> = BTreeMap::new();
         for &u in units {
             by_group.entry(g.units[u].group.expect("a group")).or_default().push(u);
         }
-        let mut lens: Vec<i32> = by_group.values().map(|v| v.len() as i32).collect();
-        lens.sort();
-        assert!(lens.iter().filter(|&&n| n < size).count() <= 1, "one short band at most: {lens:?}");
         for us in by_group.values() {
-            check_band(&g, us, us.len() as i32);
+            assert_eq!(us.len() as i32, n, "a whole band");
+            check_band(&g, us, n);
             bands += 1;
         }
         if a == &land(&g) {
-            assert_eq!(units.len() as i32, total, "the main land area gets all it needs");
-            if need >= size {
-                assert!(lens.contains(&size), "a full band: {lens:?}");
-            }
+            assert_eq!(units.len() as i32, n_bands * n, "the main land area gets all its bands");
+            assert_eq!(n, size);
         }
     }
     assert!(bands > 0, "bands made");
     assert!(ships > 0, "ships made");
 }
 
-#[test]
-fn a_small_need_gets_a_small_band() {
-    // An area that needs fewer than a band gets a band of what it needs.
-    let mut g = spawning(4);
+/// The land area's quota and need.
+fn need(g: &Game, a: AreaId) -> (i32, i32) {
     let barbarian = g.barbarian_player();
+    let divisor = g.d.handicaps[g.handicap].unowned_tiles_per_barbarian_unit;
+    let area = &g.map.areas[a];
+    let quota = g.area_get_num_unowned_tiles(a) / divisor;
+    (quota, quota - (area.units_per_player[barbarian] - area.animals_per_player[barbarian]))
+}
+
+#[test]
+fn an_area_short_by_less_than_a_band_gets_nothing() {
+    let mut g = spawning(4);
     let a = land(&g);
-    let d = g.d;
-    let divisor = d.handicaps[g.handicap].unowned_tiles_per_barbarian_unit;
-    // Fill the area up to two short of its need with bands of the right size.
+    let size = g.barbarian_band_size();
+    // Fill the area to one short of its quota.
     loop {
-        let area = &g.map.areas[a];
-        let need = g.area_get_num_unowned_tiles(a) / divisor - (area.units_per_player[barbarian] - area.animals_per_player[barbarian]);
-        if need <= 2 {
-            assert!(need > 0, "two or one left: {need}");
+        let (_, need) = need(&g, a);
+        if need <= 1 {
+            assert_eq!(need, 1);
             break;
         }
-        let n = (need - 2).min(5);
-        assert!(!g.create_barbarian_band(a, n).is_empty());
+        assert!(!g.create_barbarian_band(a, (need - 1).min(5)).is_empty());
     }
-    let area = &g.map.areas[a];
-    let need = g.area_get_num_unowned_tiles(a) / divisor - (area.units_per_player[barbarian] - area.animals_per_player[barbarian]);
+    assert!(size > 1);
     let made = spawn(&mut g);
-    let units = &made[&a];
-    assert_eq!(units.len() as i32, need);
-    check_band(&g, units, need);
+    assert!(made.get(&a).is_none_or(|u| u.is_empty()), "no partial band: {made:?}");
+}
+
+#[test]
+fn a_lair_spawns_a_band_of_its_unit() {
+    let mut g = spawning(6);
+    let d = g.d;
+    let barbarian = g.barbarian_player();
+    let size = g.barbarian_band_size();
+    let lair = d.improvements.keys().find(|&i| d.improvements[i].spawn_unit_type.is_some_and(|u| !d.units[u].animal)).expect("a lair of non-animals");
+    let unit = d.improvements[lair].spawn_unit_type.unwrap();
+    let plot = g.map.plot_ids().find(|&q| g.map.plots[q].area == Some(land(&g)) && g.map.plots[q].units.is_empty() && g.map.plots[q].owner.is_none() && !g.plot_is_peak(q) && !g.plot_is_water(q)).unwrap();
+    g.plot_set_improvement_type(plot, Some(lair));
+    let band = g.plot_spawn_lair_band(plot, unit, size);
+    assert_eq!(band.len() as i32, size);
+    assert!(band.iter().all(|&u| g.units[u].unit_type == unit && g.unit_plot(u) == plot && g.units[u].ai_type == Some(UnitAIType::UNITAI_ATTACK)));
+    let grp = g.units[band[0]].group.unwrap();
+    assert!(band.iter().all(|&u| g.units[u].group == Some(grp)));
+    assert_eq!(g.groups[grp].units.len(), band.len());
+    assert_eq!(g.squad_layouts_at(barbarian, plot).len(), 1, "one squad");
+    // An animal lair still gives one animal.
+    let den = d.improvements.keys().find(|&i| d.improvements[i].spawn_unit_type.is_some_and(|u| d.units[u].animal)).expect("an animal den");
+    let animal = d.improvements[den].spawn_unit_type.unwrap();
+    let q = g.map.plot_ids().find(|&q| q != plot && g.map.plots[q].area == Some(land(&g)) && g.map.plots[q].units.is_empty() && g.map.plots[q].owner.is_none() && !g.plot_is_peak(q) && !g.plot_is_water(q)).unwrap();
+    g.plot_set_improvement_type(q, Some(den));
+    let before = g.players[barbarian].units.len();
+    // plot_do_turn's roll: run the den's turns until it spawns (its chance is the handicap's).
+    for _ in 0..2000 {
+        g.plot_do_turn(q);
+        if g.players[barbarian].units.len() > before {
+            break;
+        }
+    }
+    let new: Vec<UnitId> = g.map.plots[q].units.iter().copied().filter(|&u| g.units[u].owner == barbarian).collect();
+    assert_eq!(new.len(), 1, "one animal");
+    assert_eq!(g.units[new[0]].unit_type, animal);
 }
 
 #[test]
