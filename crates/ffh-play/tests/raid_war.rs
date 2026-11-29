@@ -82,6 +82,7 @@ fn the_reminder_holds_the_defines_numbers() {
     assert!(r.contains("more makes it a war that side declared."), "{r}");
     assert!(r.contains(&format!("after {} turns with no squad", df.raid_war_quiet_turns)), "{r}");
     assert!(r.contains(&format!("a truce of {} turns", df.raid_war_truce_turns)), "{r}");
+    assert!(r.ends_with(&format!("Declared without a casus belli, it gives the side it is declared on one, until {} turns after it ends.", df.casus_belli_raid_turns)), "{r}");
     assert_eq!(view::keywords::name(d, d.t::<KeywordType>("KEYWORD_RAID_WAR")), "Raid war");
 }
 
@@ -102,7 +103,8 @@ fn a_raid_is_declared_from_foreign_affairs_with_its_rules_and_cascade() {
     }
     // A duel: nobody else is drawn in.
     assert_eq!(raid.get("drawn"), Some(&Json::Null));
-    assert_eq!(text(raid, "pacts"), "Their defensive pact partners may join them, as raid wars.");
+    // No pact on their side: no pacts line (docs/RAIDS.md, section 14).
+    assert_eq!(raid.get("pacts"), Some(&Json::Null));
     let keys: Vec<&str> = raid.get("reminders").and_then(Json::as_arr).unwrap().iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
     assert_eq!(keys, ["KEYWORD_RAID_WAR"]);
     // Declared: a raid war, the human the raider, the message to both.
@@ -174,10 +176,12 @@ fn ending_the_turn_over_the_cap_asks_first_on_every_path() {
     for j in [r#"{"c":"end_turn","force":true}"#, r#"{"c":"end_turn","force":true,"declare_war":false}"#] {
         let cmd = Command::from_json(s.g.d, &Json::parse(j).unwrap()).unwrap();
         match s.execute(&cmd) {
-            Ok(CmdOk::NeedsConfirm(Confirm::RaidCap { wars, lines })) => {
+            Ok(CmdOk::NeedsConfirm(Confirm::RaidCap { wars, lines, standing })) => {
                 assert_eq!(wars, vec![(them, 3)]);
                 assert_eq!(lines, vec![line.clone()]);
-                let c = Confirm::RaidCap { wars, lines }.to_json();
+                // The raider holds no casus belli (docs/RAIDS.md, section 14).
+                assert_eq!(standing, vec!["No casus belli: war weariness 100%.".to_string()]);
+                let c = Confirm::RaidCap { wars, lines, standing }.to_json();
                 assert_eq!(text(&c, "kind"), "raid_cap");
             }
             other => panic!("{j} -> {other:?}"),
@@ -209,10 +213,11 @@ fn an_order_onto_a_city_of_the_raid_war_asks_then_declares_war_and_goes_on() {
     let units: Vec<UnitId> = army_units(&st, 1);
     // A move, a go-to mission and an attack each ask.
     let asks = |s: &mut Session, cmd: Command| match s.execute(&cmd) {
-        Ok(CmdOk::NeedsConfirm(Confirm::RaidCity { team, city: c, text: t })) => {
+        Ok(CmdOk::NeedsConfirm(Confirm::RaidCity { team, city: c, text: t, standing })) => {
             assert_eq!((team, c), (them, city));
             assert_eq!(t, want);
-            let j = Confirm::RaidCity { team, city: c, text: t }.to_json();
+            assert_eq!(standing, vec!["No casus belli: war weariness 100%.".to_string()]);
+            let j = Confirm::RaidCity { team, city: c, text: t, standing }.to_json();
             assert_eq!(text(&j, "kind"), "raid_city");
         }
         other => panic!("{cmd:?} -> {other:?}"),
@@ -300,10 +305,11 @@ fn a_pillage_asks_then_declares_war_and_pillages() {
     let want = format!("Pillaging here declares war on {}. A raid pillages nothing.", the(&s, them));
     assert!(!restates(&s.g, &want));
     match s.execute(&mission(&units, MissionType::MISSION_PILLAGE, None)) {
-        Ok(CmdOk::NeedsConfirm(Confirm::RaidPillage { team, text: t })) => {
+        Ok(CmdOk::NeedsConfirm(Confirm::RaidPillage { team, text: t, standing })) => {
             assert_eq!(team, them);
             assert_eq!(t, want);
-            let j = Confirm::RaidPillage { team, text: t }.to_json();
+            assert_eq!(standing, vec!["No casus belli: war weariness 100%.".to_string()]);
+            let j = Confirm::RaidPillage { team, text: t, standing }.to_json();
             assert_eq!(text(&j, "kind"), "raid_pillage");
         }
         other => panic!("pillage -> {other:?}"),
@@ -392,7 +398,7 @@ fn a_bombard_asks_then_declares_war_and_bombards() {
     let want = format!("Bombarding {} declares war on {}. A raid attacks no city.", view::city_name(&s.g, city), the(&s, them));
     assert!(!restates(&s.g, &want));
     match s.execute(&mission(&units, MissionType::MISSION_BOMBARD, None)) {
-        Ok(CmdOk::NeedsConfirm(Confirm::RaidCity { team, city: c, text: t })) => {
+        Ok(CmdOk::NeedsConfirm(Confirm::RaidCity { team, city: c, text: t, .. })) => {
             assert_eq!((team, c), (them, city));
             assert_eq!(t, want);
         }

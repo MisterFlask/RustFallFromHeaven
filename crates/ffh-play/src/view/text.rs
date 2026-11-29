@@ -149,11 +149,32 @@ pub fn text(v: &Viewer, ctx: &Ctx) -> Json {
         .map(|q| {
             // A raid war (docs/RAIDS.md, 13.14) with its state line.
             let raid = crate::view::raid_war::state_line(g, v.team, g.players[q].team).map_or(String::new(), |s| format!(", raid war: {s}"));
-            format!("{} ({}{raid})", crate::view::player_name(g, q), q.0)
+            // Casus belli (docs/RAIDS.md, section 14): the standing in a war of conquest.
+            let standing = crate::view::casus_belli::text_word(g, v.team, g.players[q].team).map_or(String::new(), |w| format!(", {w}"));
+            format!("{} ({}{raid}{standing})", crate::view::player_name(g, q), q.0)
         })
         .collect();
     if !wars.is_empty() {
         let _ = writeln!(s, "At war with: {}", wars.join(", "));
+    }
+    // The casus belli held either way: `Casus belli: Decius (1, raided, until turn 140)`,
+    // `Casus belli against you: Kael (2, raided, while the raid war lasts)`.
+    let held = |ours: bool| -> Vec<String> {
+        g.player_ids()
+            .filter(|&q| q != h && v.player_met(q) && g.players[q].alive && g.players[q].team != v.team)
+            .filter_map(|q| {
+                let t = g.players[q].team;
+                let cb = if ours { g.team_casus_belli(v.team, t) } else { g.team_casus_belli(t, v.team) }?;
+                let holds = cb.until.map_or_else(|| "while the raid war lasts".to_string(), |u| format!("until turn {u}"));
+                Some(format!("{} ({}, {}, {holds})", crate::view::player_name(g, q), q.0, cb.cause.name()))
+            })
+            .collect()
+    };
+    for (ours, head) in [(true, "Casus belli"), (false, "Casus belli against you")] {
+        let list = held(ours);
+        if !list.is_empty() {
+            let _ = writeln!(s, "{head}: {}", list.join(", "));
+        }
     }
     if let Some(r) = ctx.report {
         let _ = writeln!(s, "Report (turn {} -> {}):", r.from_turn, r.turn);

@@ -310,7 +310,7 @@ pub enum Confirm {
     EndSiege { cities: Vec<crate::view::sieges::EndSiege> },
     /// DECLAREWARMOVE: resend `move` with `declare_war: true` (or `false`; then the units still
     /// move when `move_anyway`, the popup's `getOption2`: the target plot is not that team's).
-    DeclareWar { team: TeamId, move_anyway: bool },
+    DeclareWar { team: TeamId, move_anyway: bool, standing: Vec<String> },
     /// CONFIRMCOMMAND (`bConfirmCommand`: delete): resend with `confirmed: true`.
     Command { command: CommandType },
     /// CONFIRMCASTGLOBAL: resend with `confirmed: true`.
@@ -331,24 +331,29 @@ pub enum Confirm {
     /// Not in C++ (docs/RAIDS.md, 13.14): ending the turn turns these raid wars (`(team, squads
     /// on its land)`) into wars; `lines`: the question's (`view::raid_war::over_cap_lines`).
     /// Resend `end_turn` with `declare_war: true`.
-    RaidCap { wars: Vec<(TeamId, i32)>, lines: Vec<String> },
+    RaidCap { wars: Vec<(TeamId, i32)>, lines: Vec<String>, standing: Vec<String> },
     /// Not in C++ (docs/RAIDS.md, 13.14): the move or attack goes onto `city` of `team`, in a raid
     /// war with the human, which no raid attacks: resend with `declare_war: true` (the raid war
     /// becomes a war, then the order goes on). `text`: `Attacking Vallus declares war on the
     /// Bannor. A raid attacks no city.`
-    RaidCity { team: TeamId, city: CityId, text: String },
+    RaidCity { team: TeamId, city: CityId, text: String, standing: Vec<String> },
     /// Not in C++ (docs/RAIDS.md, 13.14): the Pillage goes on the land of `team`, in a raid war
     /// with the human, which no raid pillages: resend the `mission` with `declare_war: true` (the
     /// raid war becomes a war, then the pillage goes on). `text`: `Pillaging here declares war on
     /// the Bannor. A raid pillages nothing.`
-    RaidPillage { team: TeamId, text: String },
+    RaidPillage { team: TeamId, text: String, standing: Vec<String> },
+}
+
+/// Lines as a JSON array.
+fn lines_json(lines: &[String]) -> Json {
+    Json::Arr(lines.iter().map(|l| Json::from(l.as_str())).collect())
 }
 
 impl Confirm {
     pub fn to_json(&self) -> Json {
         match self {
             Confirm::EndSiege { cities } => crate::jobj! { "kind" => "end_siege", "cities" => Json::Arr(cities.iter().map(|c| c.to_json()).collect()) },
-            Confirm::DeclareWar { team, move_anyway } => crate::jobj! { "kind" => "declare_war", "team" => *team, "move_anyway" => *move_anyway },
+            Confirm::DeclareWar { team, move_anyway, standing } => crate::jobj! { "kind" => "declare_war", "team" => *team, "move_anyway" => *move_anyway, "standing" => lines_json(standing) },
             Confirm::Command { command } => crate::jobj! { "kind" => "command", "command" => Json::idx(*command) },
             Confirm::CastGlobal { spell } => crate::jobj! { "kind" => "cast_global", "spell" => Json::idx(*spell) },
             Confirm::CastWar { spell, team } => crate::jobj! { "kind" => "cast_war", "spell" => Json::idx(*spell), "team" => *team },
@@ -372,13 +377,14 @@ impl Confirm {
                 };
                 crate::jobj! { "kind" => "loan_counter", "cmd" => cmd.to_json() }
             }
-            Confirm::RaidCap { wars, lines } => crate::jobj! {
+            Confirm::RaidCap { wars, lines, standing } => crate::jobj! {
                 "kind" => "raid_cap",
                 "wars" => Json::Arr(wars.iter().map(|&(t, n)| crate::jobj! { "team" => t, "squads" => n }).collect()),
-                "lines" => Json::Arr(lines.iter().map(|l| Json::from(l.as_str())).collect()),
+                "lines" => lines_json(lines),
+                "standing" => lines_json(standing),
             },
-            Confirm::RaidCity { team, city, text } => crate::jobj! { "kind" => "raid_city", "team" => *team, "city" => *city, "text" => text.as_str() },
-            Confirm::RaidPillage { team, text } => crate::jobj! { "kind" => "raid_pillage", "team" => *team, "text" => text.as_str() },
+            Confirm::RaidCity { team, city, text, standing } => crate::jobj! { "kind" => "raid_city", "team" => *team, "city" => *city, "text" => text.as_str(), "standing" => lines_json(standing) },
+            Confirm::RaidPillage { team, text, standing } => crate::jobj! { "kind" => "raid_pillage", "team" => *team, "text" => text.as_str(), "standing" => lines_json(standing) },
         }
     }
 }
@@ -1533,7 +1539,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             if let Some(rival) = rival {
                 let move_anyway = g.plot_get_team(plot) != Some(rival);
                 match declare_war {
-                    None => return Ok(Plan::Confirm(Confirm::DeclareWar { team: rival, move_anyway })),
+                    None => return Ok(Plan::Confirm(Confirm::DeclareWar { team: rival, move_anyway, standing: crate::view::casus_belli::declare_lines(g, h, rival) })),
                     Some(true) => war = Some(rival),
                     Some(false) if move_anyway => {}
                     Some(false) => return Ok(Plan::Noop),
@@ -1579,7 +1585,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                     return Ok(Plan::Confirm(c));
                 }
                 if let Some(rival) = units.iter().find_map(|&u| g.unit_get_declare_war_move(u, plot)) {
-                    return Ok(Plan::Confirm(Confirm::DeclareWar { team: rival, move_anyway: g.plot_get_team(plot) != Some(rival) }));
+                    return Ok(Plan::Confirm(Confirm::DeclareWar { team: rival, move_anyway: g.plot_get_team(plot) != Some(rival), standing: crate::view::casus_belli::declare_lines(g, h, rival) }));
                 }
             }
             let plot = mission_plot(g, team, units, *append);
@@ -2011,7 +2017,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             let mut war = None;
             if let Some(rival) = rival {
                 match declare_war {
-                    None => return Ok(Plan::Confirm(Confirm::DeclareWar { team: rival, move_anyway: false })),
+                    None => return Ok(Plan::Confirm(Confirm::DeclareWar { team: rival, move_anyway: false, standing: crate::view::casus_belli::declare_lines(g, h, rival) })),
                     Some(true) => war = Some(rival),
                     Some(false) => return Ok(Plan::Noop),
                 }
@@ -2299,7 +2305,8 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             // The raid war's cap (docs/RAIDS.md, 13.14): asked even when forced.
             let over = g.player_raid_wars_over_cap(h);
             if !over.is_empty() && !declare_war {
-                return Ok(Plan::Confirm(Confirm::RaidCap { wars: over, lines: crate::view::raid_war::over_cap_lines(g, h) }));
+                let standing = crate::view::raid_war::cap_standing_lines(g, h, &over);
+                return Ok(Plan::Confirm(Confirm::RaidCap { wars: over, lines: crate::view::raid_war::over_cap_lines(g, h), standing }));
             }
             Plan::Apply(Action::EndTurn { drop_events: !p.events.is_empty(), close_elections: p.elections.iter().map(|e| e.selection).collect() })
         }
@@ -2642,7 +2649,7 @@ enum RaidOrder {
 /// refused declaration is the refusal.
 fn raid_city_order(g: &Game, h: PlayerId, units: &[UnitId], plot: PlotIdx, declare_war: Option<bool>, colours: Option<TeamId>) -> Result<RaidOrder, CmdErr> {
     let Some((team, city)) = crate::view::raid_war::city_target(g, h, units, plot).filter(|_| colours.is_none()) else { return Ok(RaidOrder::No) };
-    raid_answer(g, h, team, declare_war, || Confirm::RaidCity { team, city, text: crate::view::raid_war::city_attack_text(g, city, team) })
+    raid_answer(g, h, team, declare_war, || Confirm::RaidCity { team, city, text: crate::view::raid_war::city_attack_text(g, city, team), standing: crate::view::casus_belli::declare_lines(g, h, team) })
 }
 
 /// A Pillage or a Bombard (`mission`) of `units` of human `h` from `plot` that the rules refuse
@@ -2652,8 +2659,8 @@ fn raid_city_order(g: &Game, h: PlayerId, units: &[UnitId], plot: PlotIdx, decla
 fn raid_mission_order(g: &Game, h: PlayerId, units: &[UnitId], mission: MissionType, plot: PlotIdx, declare_war: Option<bool>) -> Result<RaidOrder, CmdErr> {
     let Some((team, city)) = crate::view::raid_war::mission_asks_war(g, units, mission, plot) else { return Ok(RaidOrder::No) };
     raid_answer(g, h, team, declare_war, || match city {
-        Some(c) => Confirm::RaidCity { team, city: c, text: crate::view::raid_war::bombard_text(g, c, team) },
-        None => Confirm::RaidPillage { team, text: crate::view::raid_war::pillage_text(g, team) },
+        Some(c) => Confirm::RaidCity { team, city: c, text: crate::view::raid_war::bombard_text(g, c, team), standing: crate::view::casus_belli::declare_lines(g, h, team) },
+        None => Confirm::RaidPillage { team, text: crate::view::raid_war::pillage_text(g, team), standing: crate::view::casus_belli::declare_lines(g, h, team) },
     })
 }
 

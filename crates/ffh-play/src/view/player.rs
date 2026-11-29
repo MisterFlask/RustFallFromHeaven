@@ -326,6 +326,12 @@ pub fn players(v: &Viewer) -> Json {
         // What the declaration costs with them (the owner's decision, 2026-11-18): the war dialog's
         // `They remember it: attitude toward you -1 (fades).` (null when nothing).
         j.set("war_memory", if can_war { war_memory(g, v.h, t, &against) } else { None });
+        // Casus belli (docs/RAIDS.md, section 14): the war question's lines on it and the pacts
+        // (`view::casus_belli::declare_lines`, empty when it cannot be declared); the casus belli
+        // held either way (null for none); the standing in a war of conquest (null for none).
+        j.set("declare_standing", if can_war { crate::view::casus_belli::declare_json(g, v.h, t) } else { Json::Arr(Vec::new()) });
+        j.set("casus_belli", crate::view::casus_belli::relation(g, v.team, t));
+        j.set("standing", crate::view::casus_belli::standing(g, v.team, t));
         // The raid war (docs/RAIDS.md, 13.14): in one, declaring war turns it into a war (the
         // war dialog's line); its relation and state (`view::raid_war::relation`, null in none);
         // `Declare a raid` and its question, offered while not at war (`view::raid_war::declare`).
@@ -348,8 +354,9 @@ pub fn players(v: &Viewer) -> Json {
 /// newly at war with `t` other than `other` (the target's vassals), and those newly at war with
 /// `other` other than `t` (`t`'s own vassals), by team id. As the rules: no war reaches a crusade's
 /// Host nor crosses a truce. `gone`: a vassal team that has left its master before the war (it
-/// is in neither list). Defensive pacts are left out:
-/// the human does not see the others' pacts (the war dialog says they may bring others in).
+/// is in neither list). The target's defensive-pact partners (and their vassals) are in `against`
+/// when they answer, as the rules bring them in (docs/RAIDS.md, section 14: only `other`'s, and
+/// only when `t` holds no casus belli against it, `team_pacts_answer`).
 /// `kind`: the declaration's (docs/RAIDS.md, 13.3-13.4): a war (`WarKind::War`) also reaches the
 /// pairs in a raid war, which it escalates; a raid war (`WarKind::Raid`) reaches pairs at peace
 /// only.
@@ -359,6 +366,14 @@ pub fn war_parties(g: &Game, t: TeamId, other: TeamId, gone: Option<TeamId>, kin
     let at_war = |a: TeamId, b: TeamId| if kind == WarKind::Raid { g.teams[a].at_war[b] } else { g.team_at_full_war(a, b) };
     let mut new: BTreeSet<(TeamId, TeamId)> = BTreeSet::new();
     let mut todo = vec![(t, other)];
+    // The target's pact partners declare on `t` (popped after the pair itself).
+    if g.team_is_barbarian(t) || g.team_is_barbarian(other) || g.team_pacts_answer(t, other) {
+        for o in g.team_ids() {
+            if o != t && o != other && g.team_is_alive(o) && g.teams[o].defensive_pact[other] {
+                todo.insert(0, (o, t));
+            }
+        }
+    }
     while let Some((a, b)) = todo.pop() {
         if a == b || g.team_is_crusade_host(a) || g.team_is_crusade_host(b) || g.team_has_truce(a, b) || at_war(a, b) || !new.insert(pair(a, b)) {
             continue;

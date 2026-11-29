@@ -10,6 +10,14 @@ import { h, toast, busy, errorText } from "./dom.js";
 import { showBattles, battleShown, battlesMuted, battlesPending, keywordReminders } from "./engagements.js";
 import { keywordChips } from "./keywords.js";
 import { answerYes } from "./raid_war_view.js";
+import { KEYWORD as CB_KEYWORD, confirmLines } from "./casus_belli_view.js";
+
+/** A war question's casus belli lines (docs/RAIDS.md, section 14) and the keywords' chips. */
+function warLines(confirm, keys) {
+  const lines = confirmLines(confirm).map((l) => h("p.casus-belli-line", l));
+  const chips = keywordChips(keywordReminders(lines.length ? [...keys, CB_KEYWORD] : keys));
+  return [...lines, chips ? h("div.decision-keywords", chips) : null].filter(Boolean);
+}
 
 /** The messages of a command that fought a battle (the plan's attack, or a move that attacked:
  *  the battle screens open for it): shown when the screens close. The battle's own message is the
@@ -120,7 +128,7 @@ async function answerConfirm(c, confirm) {
       const choices = [{ label: "Declare war", value: "war", primary: true, danger: true }];
       if (confirm.move_anyway) choices.push({ label: "Move without declaring", value: "move" });
       choices.push({ label: "Cancel", value: null });
-      const v = await ask("Declare war?", `This move means war with ${teamName(confirm.team)}.`, choices);
+      const v = await ask("Declare war?", [h("p", `This move means war with ${teamName(confirm.team)}.`), ...warLines(confirm, [])], choices);
       if (!v) return null;
       // An attack (`engage`, engagement combat) is resent with the answer.
       if (c.c === "engage") return v === "war" ? { ...c, declare_war: true } : null;
@@ -190,8 +198,7 @@ async function answerConfirm(c, confirm) {
     }
     case "raid_cap": {
       // The raid war's cap (docs/RAIDS.md, 13.14): ending the turn makes it a war.
-      const chips = keywordChips(keywordReminders(["KEYWORD_RAID_WAR"]));
-      const body = [...confirm.lines.map((l) => h("p.raid-cap", l)), chips ? h("div.decision-keywords", chips) : null].filter(Boolean);
+      const body = [...confirm.lines.map((l) => h("p.raid-cap", l)), ...warLines(confirm, ["KEYWORD_RAID_WAR"])];
       const v = await ask("End the turn?", body, [
         { label: "Declare war", value: true, primary: true, danger: true },
         { label: "Cancel", value: null },
@@ -202,8 +209,7 @@ async function answerConfirm(c, confirm) {
     case "raid_pillage": {
       // An order the raid war refuses (docs/RAIDS.md, 13.14): onto a city of its other side, a
       // Bombard of one, a Pillage of its land.
-      const chips = keywordChips(keywordReminders(["KEYWORD_RAID_WAR"]));
-      const body = [h("p.raid-city", confirm.text), chips ? h("div.decision-keywords", chips) : null].filter(Boolean);
+      const body = [h("p.raid-city", confirm.text), ...warLines(confirm, ["KEYWORD_RAID_WAR"])];
       const v = await ask("Declare war?", body, [
         { label: "Declare war", value: true, primary: true, danger: true },
         { label: "Cancel", value: null },

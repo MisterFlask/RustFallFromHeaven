@@ -1,5 +1,5 @@
 //! Staged situations for testing the clients (`ffh-play stage
-//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|armies|governors|governors-mixed|engagement|supply|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet DIR`,
+//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|armies|governors|governors-mixed|engagement|supply|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet|casus-belli-raided|casus-belli-raider|casus-belli-war|casus-belli-defending DIR`,
 //! and the transports' tests): a saved game at a human control point arranged with rules calls,
 //! so that a client can be tried on a situation a fresh game reaches only by chance (a captured
 //! city's keep/raze decision, an attack, the AutoMoves rule between commands, the transport
@@ -11,10 +11,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod capture;
+mod casus_belli;
 mod raid_war;
 mod rituals;
 mod trade;
 pub use capture::capture_vassal;
+pub use casus_belli::casus_belli;
 pub use raid_war::raid_war;
 pub use trade::trade as trade_scene;
 pub use rituals::{ritual_civ, ritual_due, ritual_notarget, ritual_notech, rituals, rituals_pending, rituals_hurry, tithe, StagedRitualCiv, StagedRituals, StagedTithe};
@@ -85,10 +87,15 @@ fn duel_as(dir: &Path, seed: u32, turn: i32, civ: Option<&str>) -> Result<Sessio
 
 /// [`duel_as`] with game options on.
 fn duel_with(dir: &Path, seed: u32, turn: i32, civ: Option<&str>, options: &[GameOptionType]) -> Result<Session, String> {
+    game_with(dir, seed, turn, 1, "WORLDSIZE_DUEL", civ, options)
+}
+
+/// [`duel_with`] with `opponents` AI civilizations on a world of size `world` (a type name).
+fn game_with(dir: &Path, seed: u32, turn: i32, opponents: usize, world: &str, civ: Option<&str>, options: &[GameOptionType]) -> Result<Session, String> {
     let d = ffh_data::global();
     let mut ng = NewGame::new(d, seed);
-    ng.opponents = 1;
-    ng.world = d.t("WORLDSIZE_DUEL");
+    ng.opponents = opponents;
+    ng.world = d.t(world);
     ng.civ = civ.map(|c| d.t::<CivilizationType>(c));
     ng.options.extend_from_slice(options);
     // Only the staged save goes to `dir`: no journal, no autosave ring (which would overwrite and

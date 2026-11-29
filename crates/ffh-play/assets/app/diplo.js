@@ -27,6 +27,7 @@ import { leaderPortrait, playerPortrait, PORTRAIT } from "./portraits.js";
 import { keywordChips, remindersNode } from "./keywords.js";
 import { keywordReminders } from "./engagements.js";
 import { offersWar, offersRaid, relation as raidRelation, raidQuestion, warEscalates } from "./raid_war_view.js";
+import { KEYWORD as CB_KEYWORD, rowLines as cbRowLines, splitKeyword, questionLines as cbQuestionLines, declaredOnYou } from "./casus_belli_view.js";
 
 /** The players screen. */
 export async function openDiplomacy() {
@@ -65,7 +66,7 @@ export async function openDiplomacy() {
           "tr",
           { class: p.alive ? "" : "dead", "data-player": p.id },
           h("td", { tip: infoTip("LeaderHeadType", p.leader, { title: p.name }) }, h("div.leader-cell", leaderPortrait(p.leader, { size: PORTRAIT.medium }), h("div", h("b", p.name), h("div.dim", who)))),
-          h("td", relation.flatMap((x, i) => (i ? [", ", x] : [x]))),
+          h("td", relation.flatMap((x, i) => (i ? [", ", x] : [x])), cbRowNodes(p)),
           attitude,
           h("td", p.alignment !== null && p.alignment !== undefined ? dname("AlignmentType", p.alignment) : h("span.dim", "-"), h("div.dim", p.state_religion !== null && p.state_religion !== undefined ? dname("ReligionType", p.state_religion) : "no state religion")),
           h("td.num", scoreText(p.score)),
@@ -244,7 +245,12 @@ async function runMoments() {
       if (comment === "AI_DIPLOCOMMENT_DECLARE_WAR") {
         // A raid war declared on you (docs/RAIDS.md, 13.14): the leader's words, and what it is.
         const note = S.players.get(e.player)?.raid_war ? h("p.warn.raid-note", keywordChips(keywordReminders(["KEYWORD_RAID_WAR"])), " declared on you.") : null;
-        await openLeader(e.player, e.text, [{ label: SAY.warResponse, value: "ok" }], { comment, note });
+        // A war of conquest declared on you (docs/RAIDS.md, section 14): whether it had a casus
+        // belli, and your war weariness as the side defending.
+        const declared = declaredOnYou(S.players.get(e.player));
+        const cbNote = declared ? h("p.casus-belli-note", chippedLine(declared, keywordReminders([CB_KEYWORD]))) : null;
+        const notes = [note, cbNote].filter(Boolean);
+        await openLeader(e.player, e.text, [{ label: SAY.warResponse, value: "ok" }], { comment, note: notes.length > 1 ? h("div", notes) : notes[0] ?? null });
       } else {
         const v = await openLeader(e.player, e.text, [{ label: SAY.trade, value: "trade" }, { label: SAY.exit, value: "exit" }], { comment });
         if (v === "trade") await openTrade(e.player, null, { opening: e.text });
@@ -270,12 +276,31 @@ async function declareWar(p) {
   const parties = warPartyLines(p.war_against, p.war_join).map((t) => h("p.war-parties", t));
   const memory = p.war_memory ? h("p.caution.war-memory", p.war_memory) : null;
   const escalates = warEscalates(p);
-  const body = [h("p", `Declare war on ${teamName(p.team)}?`), escalates ? h("p.war-escalates", escalates) : null, ...parties, h("p", "Their defensive pact partners may join them."), memory].filter(Boolean);
+  // Casus belli (docs/RAIDS.md, section 14): its line, what the pacts do, and the keyword's chip.
+  const standing = cbQuestionLines(p).map((t) => h("p.casus-belli-line", t));
+  const chips = standing.length ? keywordChips(keywordReminders([CB_KEYWORD])) : null;
+  const body = [h("p", `Declare war on ${teamName(p.team)}?`), escalates ? h("p.war-escalates", escalates) : null, ...parties, ...standing, memory, chips ? h("div.decision-keywords", chips) : null].filter(Boolean);
   const v = await ask("Declare war?", body, [
     { label: "Declare war", value: true, primary: true, danger: true },
     { label: "Cancel", value: null },
   ]);
   if (v) await run({ c: "declare_war", team: p.team });
+}
+
+/** A line that names the keyword `Casus belli`, its name drawn as the keyword's chip (the line
+ *  as it is, the chip after it, when the name is not in it). */
+function chippedLine(text, reminders) {
+  const chips = keywordChips(reminders);
+  if (!chips) return text;
+  const parts = splitKeyword(text, reminders?.[0]?.name ?? "Casus belli");
+  return parts ? [parts[0], chips, parts[2]] : [text, " ", chips];
+}
+
+/** The row's casus belli and standing lines (docs/RAIDS.md, section 14), under the relation. */
+function cbRowNodes(p) {
+  return cbRowLines(p).map((l) =>
+    l.keyword ? h("div.casus-belli-line", { "data-casus-belli": p.team }, chippedLine(l.text, p.casus_belli?.reminders)) : h("div.war-standing", { "data-standing": p.team }, l.text),
+  );
 }
 
 /** Foreign affairs' `Declare a raid` (docs/RAIDS.md, 13.14): disabled with the refusal's reason

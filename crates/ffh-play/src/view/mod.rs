@@ -19,6 +19,7 @@
 pub mod armies;
 pub mod battles;
 pub mod cards;
+pub mod casus_belli;
 pub mod governors;
 pub mod city;
 pub mod crusade;
@@ -314,6 +315,9 @@ pub fn players_brief(v: &Viewer) -> Json {
             "war" => g.at_war(v.team, t),
             // A raid war (docs/RAIDS.md, section 13): `war` is true in it too.
             "raid_war" => g.team_in_raid_war(v.team, t),
+            // Casus belli (docs/RAIDS.md, section 14): the line under the leader's words when it
+            // declared a war of conquest on the human, null otherwise.
+            "declared_on_us" => crate::view::casus_belli::declared_on_us(g, v.team, t),
             "attitude" => if pl.alive { Json::idx(g.player_ai_get_attitude(p, v.h, true)) } else { Json::Null },
             "open_borders" => g.teams[v.team].open_borders[t],
             "defensive_pact" => g.teams[v.team].defensive_pact[t],

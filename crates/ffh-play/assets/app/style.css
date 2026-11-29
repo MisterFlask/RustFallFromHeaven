@@ -1421,6 +1421,9 @@ button.place-spell { padding: 0 6px; height: 20px; font-size: 12px; border-radiu
 .kw-chip:hover, .kw-chip:focus-visible { border-color: var(--kw); outline: none; }
 /* The raid war (docs/RAIDS.md, 13.14): its chip inline with the line it begins or ends. */
 .raid-war .kw-chips, .raid-note .kw-chips, .raid-head .kw-chips { display: inline-flex; vertical-align: baseline; margin-top: 0; }
+/* Casus belli (docs/RAIDS.md, section 14): the row's lines under the relation, the declaration's note. */
+.casus-belli-line .kw-chips, .casus-belli-note .kw-chips { display: inline-flex; vertical-align: baseline; margin-top: 0; }
+td > .casus-belli-line, td > .war-standing { font-size: 0.92em; margin-top: 2px; }
 
 .decision-keywords { margin: 4px 0 8px; }
 

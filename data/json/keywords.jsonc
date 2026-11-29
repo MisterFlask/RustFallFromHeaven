@@ -144,5 +144,13 @@
     "type": "KEYWORD_RAID_WAR",
     "description": "TXT_KEY_KEYWORD_RAID_WAR",
     "reminder": "TXT_KEY_KEYWORD_RAID_WAR_REMINDER"
+  },
+  // Casus belli (docs/RAIDS.md, section 14): Foreign affairs' row, the questions that declare a
+  //     war, the war declared on the human (crates/ffh-play/src/view/casus_belli.rs); the
+  //     numbers in the reminder are WAR_WEARINESS_JUSTIFIED_PERCENT (a test checks them).
+  {
+    "type": "KEYWORD_CASUS_BELLI",
+    "description": "TXT_KEY_KEYWORD_CASUS_BELLI",
+    "reminder": "TXT_KEY_KEYWORD_CASUS_BELLI_REMINDER"
   }
 ]

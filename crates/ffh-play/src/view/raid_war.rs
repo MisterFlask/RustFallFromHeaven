@@ -78,18 +78,24 @@ pub fn over_cap_lines(g: &Game, h: PlayerId) -> Vec<String> {
     g.player_raid_wars_over_cap(h).into_iter().map(|(t, n)| format!("Ending the turn declares war on {}: {n} squads on their land (a raid allows {cap}).", the(g, t))).collect()
 }
 
-/// The head line of the declaration's question on team `t`: `Raid war on the Bannor.` The rule
-/// itself is the keyword's reminder, shown in its own box (docs/PLAY_DESIGN.md 4.8).
-pub fn declare_lines(g: &Game, t: TeamId) -> Vec<String> {
-    vec![format!("Raid war on {}.", the(g, t))]
+/// The lines of human `h`'s declaration's question on team `t`: the head line `Raid war on the
+/// Bannor.`, then its casus belli and pacts lines (`view::casus_belli::raid_lines`: `Casus belli:
+/// raided.` for a reprisal). The rule itself is the keyword's reminder, shown in its own box
+/// (docs/PLAY_DESIGN.md 4.8).
+pub fn declare_lines(g: &Game, h: PlayerId, t: TeamId) -> Vec<String> {
+    let mut v = vec![format!("Raid war on {}.", the(g, t))];
+    v.extend(crate::view::casus_belli::raid_lines(g, h, t));
+    v
 }
 
 /// The declaration of a raid war on team `t` by the human `h` (Foreign affairs' `Declare a raid`):
 /// `{enabled, why, lines, drawn, pacts, memory, reminders}`. `why`: the refusal as a sentence
 /// (`team_declare_raid_refusal`); `lines`: [`declare_lines`]; `drawn`: `Drawn in, as raid wars:
 /// the Svartalfar, Malakim.` (the teams the vassal rules bring in on both sides, as the war's
-/// question names them), null for none; `pacts`: the defensive pacts' line; `memory`: the war's
-/// memory line ([`crate::view::player::war_memory`]).
+/// question names them), null for none; `pacts`: `Their defensive pact partners may join them, as
+/// raid wars.` when they answer (`view::casus_belli::raid_pacts_line`), null otherwise; `memory`:
+/// the war's memory line ([`crate::view::player::war_memory`]); `reminders`: the Raid war
+/// keyword's, then the Casus belli keyword's when a line names it.
 pub fn declare(g: &Game, h: PlayerId, t: TeamId) -> Json {
     let us = g.players[h].team;
     let refusal = if t == us { Some(ffh_core::team::diplomacy::WarRefusal::Own) } else { g.team_declare_raid_refusal(us, t) };
@@ -102,14 +108,21 @@ pub fn declare(g: &Game, h: PlayerId, t: TeamId) -> Json {
         Some(a) if !a.is_empty() => Json::from(format!("Drawn in, as raid wars: {}.", a.iter().filter_map(Json::as_str).collect::<Vec<_>>().join(", "))),
         _ => Json::Null,
     };
+    let lines = declare_lines(g, h, t);
+    let mut keys = reminders(g);
+    if g.team_casus_belli(us, t).is_some() {
+        if let (Json::Arr(a), Json::Arr(b)) = (&mut keys, crate::view::casus_belli::reminders(g)) {
+            a.extend(b);
+        }
+    }
     crate::jobj! {
         "enabled" => refusal.is_none(),
         "why" => why,
-        "lines" => Json::Arr(declare_lines(g, t).into_iter().map(Json::from).collect()),
+        "lines" => Json::Arr(lines.into_iter().map(Json::from).collect()),
         "drawn" => drawn,
-        "pacts" => "Their defensive pact partners may join them, as raid wars.",
+        "pacts" => crate::view::casus_belli::raid_pacts_line(g, h, t),
         "memory" => if refusal.is_none() { crate::view::player::war_memory(g, h, t, &against) } else { None },
-        "reminders" => reminders(g),
+        "reminders" => keys,
     }
 }
 
@@ -177,26 +190,40 @@ pub fn city_target(g: &Game, h: PlayerId, units: &[UnitId], plot: PlotIdx) -> Op
     moves.then(|| (g.city_team(c), c))
 }
 
-/// The confirm of an order onto a raid war's city: `{kind: "raid_city", team, city, name, text,
-/// reminders}` (resent with `declare_war: true`: the raid war becomes a war and the order goes on).
-pub fn city_confirm_json(g: &Game, team: TeamId, city: CityId) -> Json {
+/// The confirm of an order of human `h` onto a raid war's city: `{kind: "raid_city", team, city,
+/// name, text, standing, reminders}` (`standing`: `view::casus_belli::declare_lines`; resent with
+/// `declare_war: true`: the raid war becomes a war and the order goes on).
+pub fn city_confirm_json(g: &Game, h: PlayerId, team: TeamId, city: CityId) -> Json {
     crate::jobj! {
         "kind" => "raid_city",
         "team" => team,
         "city" => city,
         "name" => crate::view::city_name(g, city),
         "text" => city_attack_text(g, city, team),
+        "standing" => crate::view::casus_belli::declare_json(g, h, team),
         "reminders" => reminders(g),
     }
 }
 
-/// The end-turn question's JSON: `{kind: "raid_cap", wars: [{team, squads}], lines, reminders}`
-/// (resent with `declare_war: true`: the turn ends and the rules make each of them a war).
+/// The casus belli lines of the cap's question for human `h` on `wars`
+/// (`view::casus_belli::declare_lines` of each), each prefixed with the team (`the Bannor: ..`)
+/// when there are several.
+pub fn cap_standing_lines(g: &Game, h: PlayerId, wars: &[(TeamId, i32)]) -> Vec<String> {
+    let many = wars.len() > 1;
+    wars.iter()
+        .flat_map(|&(t, _)| crate::view::casus_belli::declare_lines(g, h, t).into_iter().map(move |l| if many { format!("{}: {l}", the(g, t)) } else { l }))
+        .collect()
+}
+
+/// The end-turn question's JSON: `{kind: "raid_cap", wars: [{team, squads}], lines, standing,
+/// reminders}` (resent with `declare_war: true`: the turn ends and the rules make each of them a
+/// war).
 pub fn cap_confirm_json(g: &Game, h: PlayerId, wars: &[(TeamId, i32)]) -> Json {
     crate::jobj! {
         "kind" => "raid_cap",
         "wars" => Json::Arr(wars.iter().map(|&(t, n)| crate::jobj! { "team" => t, "squads" => n }).collect()),
         "lines" => Json::Arr(over_cap_lines(g, h).into_iter().map(Json::from).collect()),
+        "standing" => Json::Arr(cap_standing_lines(g, h, wars).into_iter().map(Json::from).collect()),
         "reminders" => reminders(g),
     }
 }

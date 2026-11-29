@@ -48,6 +48,8 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_THREAT", &["a city of yours with no unit counts as 0", "at least twice yours"]),
     // The raid war (docs/RAIDS.md, section 13).
     ("KEYWORD_RAID_WAR", &["a limited war", "a city of the other side", "or pillaging its land", "more makes it a war", "no war weariness", "with a truce of"]),
+    // Casus belli (docs/RAIDS.md, section 14).
+    ("KEYWORD_CASUS_BELLI", &["a reason for war", "your defensive pacts stay", "their pact partners do not join", "the side a war is declared on"]),
 ];
 
 /// The forbidden pieces of every keyword: its fragments and each sentence of its reminder text.
