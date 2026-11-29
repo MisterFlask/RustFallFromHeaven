@@ -391,9 +391,9 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   15 px. A unit without a death strip leaves its remains where it fell: a dark flat silhouette on
   the ground under its dimmed ring.
 * **The panels are on one grid**: four corners, each 420 px wide and 8 px from the frame's edges
-  (`.bt-tl`, `.bt-tr`, `.bt-bl`, `.bt-br`), as tall as their content (the log's 288 px, the bottom
-  ones at most 290); between the top two, the round's plaque during
-  the battle and the result's banner at its end and on the report.
+  (`.bt-tl`, `.bt-tr`, `.bt-bl`, `.bt-br`), as tall as their content (the bottom ones at most 290 px,
+  which the log's panel fills); between the top two, the round's plaque during the battle and the
+  result's banner at its end and on the report.
 * **Two text sizes**: 20 px for titles, names, values and buttons, 15 px for everything else. No
   text is at Herald's 10 px but the chance to fall on the canvas.
 

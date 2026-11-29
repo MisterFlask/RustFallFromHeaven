@@ -13,9 +13,8 @@
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
 import { initialState, applyEvent, logLines, viewerSide, resultWords, fates, headOf, uname } from "./battle_log.js";
-import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, figOf, pixGlyph, GLYPH, btn, add, partsEl } from "./battle_stage.js";
+import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, figOf, pixGlyph, GLYPH, btn, add, partsEl, CHUNK } from "./battle_stage.js";
 import { Snap, breath, LEAD } from "./battle_snap.js";
-import { punch } from "./battle_look.js";
 
 export const NAME = "watch";
 
@@ -93,9 +92,9 @@ function reset(n) {
   W.shown = 0;
 }
 
-/** Fighter `b`'s HP bar at replay time `now`: under the punch pack (battle_look.js) with the HP it
- *  showed before its last blow (`was`) and the ms since that blow landed at the display's pace
- *  (`since`), for the stage's delayed chunk. */
+/** Fighter `b`'s HP bar at replay time `now`: with the HP it showed before its last blow (`was`)
+ *  and the ms since that blow landed at the display's pace (`since`), for the stage's delayed
+ *  chunk. */
 function barOf(b, now) {
   const bar = { hp: W.disp.hp[b], max: W.F[b].max_hp * 100 };
   const c = W.vis[b].chunk;
@@ -122,8 +121,7 @@ function feet(b) {
   return cellXY(G, f.side, (lanes - 1) / 2, 2.6);
 }
 
-/** The fall of a unit with no death strip under the punch pack: ms of the white flash, ms when its
- *  dissolve ends. */
+/** The fall of a unit with no death strip: ms of the white flash, ms when its dissolve ends. */
 const DISSOLVE = { flash: 90, end: 700 };
 
 /** Starts the next action at replay time `now`. */
@@ -158,7 +156,7 @@ function applyImpact(now) {
       W.pend.push({ b: x.target, status: "gone", at: W.cur.fates });
       continue;
     }
-    if (punch() && W.st.hp[x.target] < W.disp.hp[x.target]) W.vis[x.target].chunk = { was: chunkTop(x.target, now), at: now };
+    if (W.st.hp[x.target] < W.disp.hp[x.target]) W.vis[x.target].chunk = { was: chunkTop(x.target, now), at: now };
     W.disp.hp[x.target] = W.st.hp[x.target];
     if (x.killed) W.pend.push({ b: x.target, status: "dead", at: W.cur.fates });
   }
@@ -182,9 +180,6 @@ function chunkTop(b, now) {
   const k = Math.max(0, Math.min(1, (shown(now - c.at) - CHUNK.hold) / CHUNK.shrink));
   return Math.max(hp, c.was + (hp - c.was) * k);
 }
-
-/** The delayed chunk (battle_stage.js `Stage.bar`): ms held, ms shrinking. */
-const CHUNK = { hold: 380, shrink: 240 };
 
 /** Shows the deaths and escapes that are due at `now`. */
 function settle(now) {
@@ -274,9 +269,8 @@ function draw(ctx, now, wall) {
     if (status === "gone") {
       const t = Math.min(1, shown(now - (v.goneAt ?? -1e9)) / 600);
       fig.alpha = 1 - t;
-      // away from the enemy: up the diagonal, or straight out to its side's edge
+      // away from the enemy, straight out to its side's edge
       fig.dx = (f.side === 0 ? -1 : 1) * 60 * t;
-      fig.dy = G.side ? 0 : (f.side === 0 ? -1 : 1) * 30 * t;
       fig.ring = false;
       if (fig.alpha <= 0) continue;
       fig.pic = pic(f, sides, animd ? "idle" : null, wall + f.b * 137, true);
@@ -289,21 +283,13 @@ function draw(ctx, now, wall) {
       if (animd) {
         fig.pic = pic(f, sides, "death", since, false) ?? deadPic(f, sides);
         fig.alpha = since > 1140 ? 0.85 : 1;
-      } else if (punch()) {
+      } else {
         // a white flash, then the figure breaks up into blocks blown away from the enemy, then
         // its remains (battle_stage.js)
         fig.pic = pic(f, sides);
         if (since < DISSOLVE.flash) Object.assign(fig, { tint: "#ffffff", tintA: 1 });
         else if (since < DISSOLVE.end) fig.dissolve = (since - DISSOLVE.flash) / (DISSOLVE.end - DISSOLVE.flash);
-        else Object.assign(fig, { fallen: true, alpha: 0.85 });
-      } else if (since < 220) {
-        fig.pic = pic(f, sides);
-        fig.tint = "#ff4030";
-        fig.tintA = 0.6;
-      } else {
-        fig.pic = pic(f, sides);
-        fig.fallen = true;
-        fig.alpha = 0.85;
+        else fig.fallen = true;
       }
       figs.push(fig);
       continue;

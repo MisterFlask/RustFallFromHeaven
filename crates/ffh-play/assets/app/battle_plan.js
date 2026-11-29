@@ -178,7 +178,7 @@ function scene(now) {
       box: figBox(f, x, y),
     });
   }
-  return { figs, cells: [] };
+  return { figs };
 }
 
 export function frame(ctx, _dt, now) {

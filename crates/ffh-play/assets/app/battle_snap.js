@@ -1,27 +1,41 @@
 // The watch screen's presentation of a battle (docs/HUMAN.md, "The battle screens"): the owner's
 // pick from the battle-feel spike (2026-10-31), "Snap, shade on crits and kills (no zoom)".
 //
-// Every standing unit breathes (a slow vertical squash). An action is a snap with no wind-up: on
-// its contact frame both fighters cut to their impact poses (the strike strip's contact frame for a
-// unit with an anim-sprint set, else its sprite leaning forward and a little larger; the target's
-// flinch frame, else a lean back under a white flash) and slide toward each other, and the slash
-// or the sparks, the damage number and a small shake land on that same frame. A held beat follows
-// (0.5 to 1.1 s by kind) with embers or dust drifting and the breathing going on, then a quarter
-// second's ease back to the cells. A crit holds longer; a kill holds on the contact frame and its
-// death plays after the return; a miss is a dodge with a whiff; a heal glows with motes; a shot or
-// a spell snaps the shooter on its own cell with the shot arriving as a streak, or, for a kind with
-// an impact card (a bombard: the rubble), with one still image of the blow arriving fast over the
-// target, braking hard, held and fading on the return (a unit with a card of its own, the ranger's
-// hawk, strikes that way from its cell); splash targets snap
-// together; a knock-back eases its target back a row during the return; one that escapes a killing
-// blow leaves the field after it. On crits and kills only, the rest of the field drops into a shade
-// round a pool of light on the pair. The camera never zooms; under reduced motion nothing shakes.
-// No narrator's line (the owner's call; the spike had one on crits and kills).
+// Every standing unit breathes (a slow vertical squash). An action is a snap, every beat of it
+// scaled by how hard the blow is ("hurt": the primary hit's damage over the target's maximum HP).
+// A melee attacker dashes in over PRE ms (an ease-out with afterimages behind it; only it is
+// lifted, nothing else is drawn yet) to its place in front of its target on the target's own lane,
+// so every blow reads across the screen, whichever lane it came from; a shot, a spell or a heal
+// waits LEAD ms, still, on its own cell. On the contact frame both fighters cut to their impact
+// poses (the strike strip's blow for a unit with an anim-sprint set, else its sprite leaning
+// forward and a little larger; the target's flinch frame, else a lean back) and everything stops
+// for a hit-stop (60 to 130 ms by the blow): the struck under a full white flash, a four-point star
+// on the contact, the slash a thin line before its crescent. On a crit or a kill the stop opens on
+// an impact frame: the field under a flat dark, a burst of wedges from the contact, the attacker a
+// solid ink cut-out and the struck solid white ones. The release knocks the struck along the line
+// of the blow and lets the sparks fly; the shake runs along that line, scaled by the blow; the
+// slash is gone within a sixth of a second and a flare within a third; the damage number pops in,
+// sized by the blow. A held beat follows (0.5 to 1.3 s by kind, the stop included) with embers or
+// dust drifting and the breathing going on, then a quarter second's ease back to the cells (the
+// return). A crit holds longer; a kill holds on the contact frame and its death plays after the return; a miss is a dodge with a
+// whiff; a heal glows with motes; a shot or a spell snaps the shooter on its own cell with the shot
+// arriving as a streak, or, for a kind with an impact card (a bombard: the rubble), with one still
+// image of the blow arriving fast over the target, braking hard, held and fading on the return (a
+// unit with a card of its own, the ranger's hawk, strikes that way from its cell); splash targets
+// snap together; a knock-back eases its target back a row during the return; one that escapes a
+// killing blow leaves the field after it. On crits and kills only, the rest of the field drops
+// into a shade round a pool of light on the pair. The blow's hard-edged marks are drawn at 1x and
+// scaled up unsmoothed, on the sprites' pixel grid. The camera never zooms; under reduced motion
+// nothing shakes and no impact frame flashes. No narrator's line (the owner's call; the spike had
+// one on crits and kills).
 //
 // Key frames, not motion (the owner's call, 2026-11-05, on the catapult's rubble): each fighter of a
 // snap holds one frame for the whole beat (the strike strip's blow and the flinch's recoil, or a
 // unit's key poses: `attack` and `hit`, app/pose), and the blow itself is one held image (the impact
 // card, app/fx). anim-sprint/ANIMATING_UNITS.md, "Impact cards and key poses", says how to add them.
+// The blow staged across the screen on its target's lane, and the dash-in, the hit-stop, the
+// recoil and the scaled shake with it, are the owner's pick of 2026-11-29 from the battle screens'
+// aesthetic spike (the side-by-side layout and the punch pack).
 //
 // While it acts, the pair is lifted out of the board: the stage draws its rings but not its
 // figures (`lifts`), and `drawOver` draws them above everything, the shade included, with an ink
@@ -29,43 +43,26 @@
 // at 1x; it stops while the replay is paused): `begin` as an action starts, its event folded in at
 // the plan's `impact` (the contact frame), its fates (the deaths, the escapes) shown at `fates`.
 //
-// The punch pack (`?punch=1`, battle_look.js) is a second mode of the same staging, every beat
-// scaled by how hard the blow is ("hurt": the primary hit's damage over the target's maximum HP).
-// A melee actor dashes in over PRE ms (an ease-out with afterimages behind it; only it is lifted,
-// nothing else is drawn yet) instead of the still LEAD. On the contact frame everything freezes
-// for a hit-stop (60 to 130 ms by the blow; the held beat grows by it, the rest of the timing
-// does not change): the struck under a full white flash, a four-point star on the contact, the
-// slash a thin line before its crescent. On a crit or a kill the stop opens on an impact frame:
-// the field under a flat dark, a burst of wedges from the contact, the attacker a solid ink
-// cut-out and the struck solid white ones. The release knocks the struck along the line of the
-// blow and lets the sparks fly; the shake runs along that line, not at random; the slash and the
-// flares fade within a third of a second; the damage number grows with the blow. The blow's
-// hard-edged marks are drawn at 1x and scaled up unsmoothed, on the sprites' pixel grid.
-//
-// In the side layout (`?layout=side`) a melee attacker stands in front of its target on the
-// target's own lane, so every blow reads across the screen, whichever lane it came from.
-//
-// The pure parts (an action's timing plan, which actions get the shade, the roles, their places
-// and their poses, the punch's shake) are tested in node (assets/test/battle_snap.test.mjs); the
-// drawing needs a canvas.
+// The pure parts (an action's timing plan, its phases, which actions get the shade, the roles,
+// their places and their poses, the shake) are tested in node (assets/test/battle_snap.test.mjs);
+// the drawing needs a canvas.
 
 import { kindOf, kindKey, dmgText } from "./battle_log.js";
 import { drawPicX, leanTurn, silhouette, impactPic, STRIKE_HIT, FRAME_W, FRAME_H } from "./battle_stage.js";
-import { side, punch } from "./battle_look.js";
 
-/** ms of stillness before the cut (the snap needs a still frame to contrast with). */
+/** ms of stillness before a ranged action's or a heal's contact frame (the snap needs a still
+ *  frame to contrast with). */
 export const LEAD = 20;
-/** The punch pack's dash-in: ms from a melee action's start to its contact frame. */
+/** ms of a melee action's dash-in, from its start to its contact frame. */
 export const PRE = 70;
-/** The punch pack's shake (ms): how long it lasts after the release, its decay, its periods
- *  along the blow and across it. */
-const PSHAKE = { MS: 260, TAU: 80, ALONG: 90, ACROSS: 70 };
+/** The shake (ms): how long it lasts after the release, its decay, its periods along the blow and
+ *  across it. */
+const SHAKE = { MS: 260, TAU: 80, ALONG: 90, ACROSS: 70 };
 const BREATH_MS = 3000;
 const BREATH_AMP = 0.02;
-/** How long the shake on the contact frame lasts (ms). */
-const SHAKE_MS = 220;
-/** The strike strip's frames the snap holds (ms into the strip, ANIMS.strike): the cut (frame 3,
- *  the swing's last smear), the hold (frame 4, the blow, STRIKE_HIT) and the way back (frame 6). */
+/** The strike strip's frames the snap holds (ms into the strip, ANIMS.strike): the dash-in's
+ *  (frame 3, the swing's last smear), the hold (frame 4, the blow, STRIKE_HIT) and the way back
+ *  (frame 6). */
 const STRIKE_MS = { cut: STRIKE_HIT - 30, hold: STRIKE_HIT + 10, back: 700 };
 /** The flinch strip's (ANIMS.flinch): the hold and a slain unit's whole stay (frame 1, the
  *  recoil), then the recovery on the way back (frames 2 and 3). */
@@ -125,15 +122,15 @@ export function breath(b, side, wall) {
 export const stagedKind = (e) => (e.kind === "DefStrike" ? "Shoot" : kindKey(e.kind));
 
 /** How event `e` plays at 1x (ms); `card`: the actor's own impact card (its blows land as it,
- *  from its cell: staged as ranged, timed as its kind). `snap: false` for an event with no blow (a unit afraid, an
+ *  from its cell: staged as ranged, timed as its kind); `max`: the primary target's maximum HP
+ *  (centi-HP), which weighs the blow. `snap: false` for an event with no blow (a unit afraid, an
  *  action with no one in reach): `impact` when it is folded in, `end` when the next may start.
- *  Else the snap's: `impact` (= LEAD, the contact frame), `hold` (the held beat), `ret` (the ease
- *  back), `rest` (stillness before the next cut), `fates` (when its deaths and escapes show: the
- *  return's end), `end`, `shake` (px), `shade` (a crit or a kill), and what it is (`kind`,
- *  `melee`, `ranged`, `heal`, `crit`, `kill`, `miss`, `escape`). Under the punch pack it also
- *  carries `punch`, `hurt` (needs `max`, the primary target's maximum HP in centi-HP), `pre` (the
- *  dash-in's ms), `stop` (the hit-stop's), `amp` (the shake's px) and `kn` (the knock's px);
- *  `impact` is then the dash-in's end for melee, and `hold` includes the stop. */
+ *  Else the snap's: `pre` (a melee dash-in's ms, else 0), `impact` (the contact frame: PRE for
+ *  melee, else LEAD), `stop` (the hit-stop's ms), `hold` (the held beat, the stop included), `ret`
+ *  (the ease back), `rest` (stillness before the next cut), `fates` (when its deaths and escapes
+ *  show: the return's end), `end`, `hurt` (the blow's weight, 0..1), `shake` (the shake's px),
+ *  `kn` (the knock's px), `shade` (a crit or a kill), and what it is (`kind`, `melee`, `ranged`,
+ *  `heal`, `crit`, `kill`, `miss`, `escape`). */
 export function planOf(e, card = null, max = null) {
   if (e.kind === "Afraid" || e.kind === "Building" || e.kind === "ShoreFire" || e.kind === "Starvation") return { snap: false, impact: 300, end: 800 };
   const hits = e.hits ?? [];
@@ -143,6 +140,7 @@ export function planOf(e, card = null, max = null) {
   const heal = !!e.heal && !hits.length;
   const meleeKind = !heal && !!K.melee;
   const melee = meleeKind && !card;
+  const ranged = !melee && !heal;
   const crit = hits.some((h) => h.crit && !h.miss);
   const kill = hits.some((h) => h.killed);
   const miss = hits.length > 0 && hits.every((h) => h.miss);
@@ -150,39 +148,33 @@ export function planOf(e, card = null, max = null) {
   let hold;
   let ret = 240;
   let rest = 160;
-  let shake;
-  if (heal) [hold, shake] = [560, 0];
-  else if (miss) [hold, ret, rest, shake] = [480, 220, 140, 0];
-  else if (crit) [hold, ret, shake] = [kill ? 1150 : 1050, 280, 7];
-  else if (kill) [hold, ret, shake] = [900, 260, 5];
-  else if (escape) [hold, shake] = [720, 3];
-  else if (meleeKind) [hold, shake] = [680, 3];
+  if (heal) hold = 560;
+  else if (miss) [hold, ret, rest] = [480, 220, 140];
+  else if (crit) [hold, ret] = [kill ? 1150 : 1050, 280];
+  else if (kill) [hold, ret] = [900, 260];
+  else if (escape) hold = 720;
+  else if (meleeKind) hold = 680;
   // a bombard's card needs a beat longer to read
-  else [hold, shake] = kind === "Bombard" ? [760, 5] : [620, 3];
+  else hold = kind === "Bombard" ? 760 : 620;
   // a kill leaves room for the fall to read before the next cut
   if (kill) rest = 440;
-  const P = { snap: true, kind, card: heal ? null : card, melee, ranged: !melee && !heal, heal, crit, kill, miss, escape, shade: crit || kill, hold, ret, rest, shake, impact: LEAD, fates: LEAD + hold + ret, end: LEAD + hold + ret + rest };
-  return punch() ? punchPlan(P, hits[0], max) : P;
+  // the blow's weight sets the stop, the shake and the knock
+  const hurt = hurtOf(hits[0], max);
+  const blow = !miss && !heal;
+  const stop = !blow ? 0 : crit ? 130 : kill ? 110 : Math.round((60 + 50 * hurt) * (ranged ? 0.8 : 1));
+  hold += stop;
+  const shake = !blow ? 0 : Math.min(10, 2 + 6 * hurt + (crit ? 3 : 0) + (kill ? 2 : 0));
+  const kn = 5 + 14 * hurt + (crit ? 5 : 0) + (kill ? 4 : 0);
+  const pre = melee ? PRE : 0;
+  const impact = melee ? PRE : LEAD;
+  return { snap: true, kind, card: heal ? null : card, melee, ranged, heal, crit, kill, miss, escape, shade: crit || kill, hurt, pre, stop, hold, ret, rest, shake, kn, impact, fates: impact + hold + ret, end: impact + hold + ret + rest };
 }
 
-/** How hard the blow of plan `P` is, 0..1: the primary hit `h`'s damage over the target's maximum
- *  HP `max` (0.3 when it is unknown; 0 for a miss or a heal). */
-export function hurtOf(P, h, max) {
-  if (P.heal || !h || h.miss) return 0;
+/** How hard hit `h` is, 0..1: its damage over the target's maximum HP `max` (0.3 when that is
+ *  unknown; 0 for a miss or no hit, a heal). */
+export function hurtOf(h, max) {
+  if (!h || h.miss) return 0;
   return max > 0 && Number.isFinite(h.dmg) ? clamp(h.dmg / max, 0, 1) : 0.3;
-}
-
-/** Plan `P` under the punch pack: the dash-in, the hit-stop (the held beat grows by it), the
- *  shake's amplitude and the knock, by the blow. */
-function punchPlan(P, h, max) {
-  const hurt = hurtOf(P, h, max);
-  const stop = P.miss || P.heal ? 0 : P.crit ? 130 : P.kill ? 110 : Math.round((60 + 50 * hurt) * (P.ranged ? 0.8 : 1));
-  const pre = P.melee ? PRE : 0;
-  const impact = P.melee ? PRE : LEAD;
-  const hold = P.hold + stop;
-  const amp = P.miss || P.heal ? 0 : Math.min(10, 2 + 6 * hurt + (P.crit ? 3 : 0) + (P.kill ? 2 : 0));
-  const kn = 5 + 14 * hurt + (P.crit ? 5 : 0) + (P.kill ? 4 : 0);
-  return { ...P, punch: true, hurt, pre, stop, amp, kn, hold, impact, fates: impact + hold + P.ret, end: impact + hold + P.ret + P.rest };
 }
 
 /** The target whose hit sets an event's weight: the first struck, or the one healed. */
@@ -191,22 +183,13 @@ export const primaryOf = (e) => (e.hits?.length ? e.hits[0].target : e.heal?.tar
 /** Whether event `e` drops the rest of the field into the shade: a crit or a kill. */
 export const shaded = (e) => !!planOf(e).shade;
 
-/** The snap's phase `t` ms after the contact frame of plan `P`: `{t, k, q, c, hold}` (`k` 1
- *  through the hold, easing to 0 over the return; `q` = 1 - k; `c` the hold's progress), or null
- *  before the cut and after the return. Under the punch pack also `te` (ms since the hit-stop's
- *  release; `c` counts from it) and `stop` (inside the hit-stop), and, through a melee dash-in
- *  (`P.pre` ms before the contact frame), `{t, pre: true, u}` with `u` 0..1 along it. */
+/** The snap's phase `t` ms after the contact frame of plan `P`: `{t, k, q, c, hold, te, stop}`
+ *  (`k` 1 through the hold, easing to 0 over the return; `q` = 1 - k; `te` ms since the hit-stop's
+ *  release, 0 inside it; `c` the hold's progress from the release; `stop` inside the hit-stop),
+ *  through a melee dash-in (`P.pre` ms before the contact frame) `{..., pre: true, u}` with `u`
+ *  0..1 along it, or null before that and after the return. */
 export function phaseOf(P, t) {
-  if (!P?.snap) return null;
-  if (P.punch) return punchPhase(P, t);
-  if (t < 0 || t >= P.hold + P.ret) return null;
-  if (t < P.hold) return { t, k: 1, q: 0, c: t / P.hold, hold: true };
-  const q = ease.inOut((t - P.hold) / P.ret);
-  return { t, k: 1 - q, q, c: 1, hold: false };
-}
-
-function punchPhase(P, t) {
-  if (t < -P.pre || t >= P.hold + P.ret || (t < 0 && !P.pre)) return null;
+  if (!P?.snap || t < -P.pre || t >= P.hold + P.ret || (t < 0 && !P.pre)) return null;
   if (t < 0) return { t, k: 0, q: 0, c: 0, hold: false, pre: true, u: (t + P.pre) / P.pre, te: 0, stop: false };
   const te = Math.max(0, t - P.stop);
   if (t < P.hold) return { t, k: 1, q: 0, c: te / (P.hold - P.stop), hold: true, te, stop: t < P.stop };
@@ -214,22 +197,23 @@ function punchPhase(P, t) {
   return { t, k: 1 - q, q, c: 1, hold: false, te, stop: false };
 }
 
-/** The punch pack's shake `t` ms after the contact frame of plan `P`, for a blow along `dir`:
- *  `[dx, dy]` px, or null (none in the hit-stop; it runs along the blow, a third as much across). */
-export function punchShakeAt(P, t, dir) {
-  if (!P?.snap || !P.amp || t < P.stop) return null;
+/** The camera's shake `t` ms after the contact frame of plan `P`, for a blow along `dir`:
+ *  `[dx, dy]` px, or null (none in the hit-stop; from the release it kicks along the blow by
+ *  `P.shake` px and dies away, a third as much across). */
+export function shakeAt(P, t, dir) {
+  if (!P?.snap || !P.shake || t < P.stop) return null;
   const te = t - P.stop;
-  if (te >= PSHAKE.MS) return null;
-  const d = P.amp * Math.exp(-te / PSHAKE.TAU);
-  const along = d * Math.cos((2 * Math.PI * te) / PSHAKE.ALONG);
-  const across = 0.3 * d * Math.sin((2 * Math.PI * te) / PSHAKE.ACROSS);
+  if (te >= SHAKE.MS) return null;
+  const d = P.shake * Math.exp(-te / SHAKE.TAU);
+  const along = d * Math.cos((2 * Math.PI * te) / SHAKE.ALONG);
+  const across = 0.3 * d * Math.sin((2 * Math.PI * te) / SHAKE.ACROSS);
   return [dir[0] * along - dir[1] * across, dir[1] * along + dir[0] * across];
 }
 
 /** How far the hit-stop's release has carried fighter `r` along the blow at phase `ph` (px):
  *  the struck knocked by `P.kn`, a melee attacker following through 3 px. */
 export function recoilOf(P, r, ph) {
-  if (!P.punch || ph.te === undefined || ph.pre) return 0;
+  if (ph.pre) return 0;
   const k = 1 - Math.exp(-ph.te / 60);
   if (r.actor) return P.melee ? 3 * k : 0;
   return r.kind === "hit" || r.kind === "kill" ? P.kn * k : 0;
@@ -259,10 +243,10 @@ export function rolesOf(e, card = null) {
  *  dodge), the line of the blow `dir`, the `contact` point, and the sparks and motes; null when
  *  it has no blow or nobody to stage. `at(b)`: fighter b's feet `{x, y, large, field}` (`field`
  *  false: off the field, a striker in the reserve: its shot starts there, but it is not staged;
- *  `max`: its maximum HP, for the punch pack's weight); `seed`: the action's. In the side layout a
- *  melee attacker is set in front of its target on the target's lane and the blow runs straight
- *  across (`dir` horizontal); `path` is the attacker's way from its cell to its place (its `off`),
- *  `burst` the impact frame's wedges (the punch pack's crits and kills). */
+ *  `max`: its maximum HP, for the blow's weight); `seed`: the action's. A melee attacker is set in
+ *  front of its target on the target's lane and its blow runs straight across (`dir` horizontal);
+ *  a shot keeps the true line between the cells. `path` is the attacker's way from its cell to its
+ *  place (its `off`), `burst` the impact frame's wedges (crits and kills). */
 export function stageOf(e, at, seed, card = null) {
   const pt = primaryOf(e);
   const P = planOf(e, card, pt !== null && pt !== undefined ? at(pt)?.max ?? null : null);
@@ -286,15 +270,13 @@ export function stageOf(e, at, seed, card = null) {
   dx /= L;
   dy /= L;
   const sep = 62 + (A.large ? 30 : 0) + (tAt.large ? 30 : 0);
-  const gap = Math.max(0, L - sep);
   const dodgeSign = R() < 0.5 ? 1 : -1;
   const ar = e.actor !== null && e.actor !== undefined ? roles.get(e.actor) : null;
-  // the side layout: the blow straight across, the attacker before the target on its lane
-  const across = P.melee && side() && !!ar?.actor;
+  // a melee blow straight across, the attacker before the target on its lane
+  const across = P.melee && !!ar?.actor;
   if (across) [dx, dy] = [tAt.x > A.x ? 1 : -1, 0];
   if (ar && ar.actor) {
     if (across) [ar.off, ar.creep] = [[tAt.x - dx * 10 - dx * sep - A.x, tAt.y + 1 - A.y], [dx * 6, 0]];
-    else if (P.melee) [ar.off, ar.creep] = [[dx * gap * 0.78, dy * gap * 0.78], [dx * 6, dy * 6]];
     else if (P.heal) [ar.off, ar.creep] = [[0, -4], [0, -2]];
     else if (P.kind === "Bombard") [ar.off, ar.creep] = [[dx * 10, dy * 10], [dx * 5, dy * 5]];
     // one whose own card strikes (the ranger loosing his hawk) steps into it
@@ -312,9 +294,7 @@ export function stageOf(e, at, seed, card = null) {
       r.off = [nx * side + dx * back, ny * side + dy * back];
       r.creep = [dx * 3, dy * 3];
       r.ease = 70;
-      if (P.melee && r.primary && !across) [r.off[0], r.off[1]] = [r.off[0] - dx * gap * 0.1, r.off[1] - dy * gap * 0.1];
     } else if (across && r.primary) [r.off, r.creep] = [[-dx * 10, 0], [dx * 7, 0]];
-    else if (P.melee && r.primary) [r.off, r.creep] = [[-dx * gap * 0.22, -dy * gap * 0.22], [dx * 7, dy * 7]];
     else [r.off, r.creep] = [[dx * 5, dy * 5], [dx * 4, dy * 4]];
   }
   const held = (r) => [r.home[0] + r.off[0], r.home[1] + r.off[1]];
@@ -325,7 +305,7 @@ export function stageOf(e, at, seed, card = null) {
   const contact = P.melee ? [lerp(tx, ax, 0.22), lerp(ty, ay, 0.22) - 50] : [tx, ty - 46];
   // sparks off the contact; embers, dust or motes drifting through the hold
   const sparks = [];
-  const nS = P.miss || P.heal ? 0 : P.punch ? Math.round(6 + 10 * P.hurt) + (P.crit ? 6 : 0) : P.crit ? 16 : P.kill ? 12 : 9;
+  const nS = P.miss || P.heal ? 0 : Math.round(6 + 10 * P.hurt) + (P.crit ? 6 : 0);
   for (const r of roles.values()) {
     if (r.actor || r.kind === "miss" || r.kind === "healed" || r.kind === "escape") continue;
     const c = r.primary ? contact : [held(r)[0], held(r)[1] - 46];
@@ -344,9 +324,9 @@ export function stageOf(e, at, seed, card = null) {
     motes.push({ x: mc[0] + (R() - 0.5) * 200, y: mc[1] + (R() - 0.5) * 110, vy: -(10 + R() * 22), vx: (R() - 0.5) * 10, sw: 3 + R() * 6, ph: R() * 6.28, sz: R() < 0.3 ? 3 : 2, col: tone.motes[Math.floor(R() * tone.motes.length)], fade: 0.5 + R() * 0.5 });
   }
   const tilt = (R() - 0.5) * 1.2;
-  // the impact frame's wedges, from a generator of their own (the rest draws as without them)
+  // the impact frame's wedges, from a generator of their own
   const burst = [];
-  if (P.punch && P.shade) {
+  if (P.shade) {
     const B = rng(seed ^ 0x5bd1e995);
     for (let s = 0; s < 18; s++) burst.push({ a: ((s + 0.2 + 0.6 * B()) / 18) * Math.PI * 2, w: 0.012 + 0.04 * B(), r0: 14 + 30 * B() });
   }
@@ -371,12 +351,11 @@ export function toneOf(e, P = planOf(e)) {
  *  sprite under `lean` (radians, + forward) and `scale`; and `tint`/`tintA`, `glow`. */
 export function poseOf(r, ph, animated, tone = null, keys = null) {
   const p = { anim: null, ms: 0, clean: false, lean: 0, scale: 1, tint: null, tintA: 0, glow: null };
-  // the punch pack's dash-in shows the cut's pose (its contact frame then cuts to the blow)
+  // the dash-in shows the swing's last smear (the contact frame then cuts to the blow)
   const { t, k, q, c } = ph.pre ? { t: 0, k: 1, q: 0, c: 0 } : ph;
-  const punched = ph.te !== undefined;
   switch (r.kind) {
     case "melee":
-      if (animated) Object.assign(p, { anim: "strike", clean: true, ms: ph.pre || (!punched && t < 50) ? STRIKE_MS.cut : q > 0.5 ? STRIKE_MS.back : STRIKE_MS.hold });
+      if (animated) Object.assign(p, { anim: "strike", clean: true, ms: ph.pre ? STRIKE_MS.cut : q > 0.5 ? STRIKE_MS.back : STRIKE_MS.hold });
       else Object.assign(p, { lean: 0.24 * k, scale: 1 + 0.08 * k });
       break;
     case "shoot":
@@ -397,10 +376,8 @@ export function poseOf(r, ph, animated, tone = null, keys = null) {
       // recoil and fall after the return
       if (animated) Object.assign(p, { anim: "flinch", ms: ph.hold || r.kind === "kill" ? FLINCH_MS.hold : q < 0.5 ? FLINCH_MS.back1 : FLINCH_MS.back2 });
       else p.lean = -(r.kind === "kill" ? 0.26 : 0.2) * k;
-      const flash = r.primary ? 150 : 100;
-      // the punch pack's: full white through the hit-stop, gone 110 ms after the release
-      if (punched && (ph.stop || ph.te < 110)) Object.assign(p, { tint: "#ffffff", tintA: ph.stop ? 1 : 1 - ph.te / 110 });
-      else if (!punched && t < flash) Object.assign(p, { tint: "#ffffff", tintA: 0.9 * (1 - t / flash) });
+      // full white through the hit-stop, gone 110 ms after the release
+      if (ph.stop || ph.te < 110) Object.assign(p, { tint: "#ffffff", tintA: ph.stop ? 1 : 1 - ph.te / 110 });
       else if (r.kind === "kill") Object.assign(p, { tint: "#ff3a2a", tintA: (0.28 + 0.1 * Math.sin(t / 90)) * k });
       break;
     }
@@ -420,13 +397,6 @@ export function poseOf(r, ph, animated, tone = null, keys = null) {
 }
 
 const ACTOR_KINDS = new Set(["melee", "shoot", "bombard", "spell", "healer"]);
-
-/** The camera's shake `t` ms after the contact frame of plan `P`: `[dx, dy]` px, or null. */
-export function shakeAt(P, t) {
-  if (!P?.snap || !P.shake || t < 0 || t >= SHAKE_MS) return null;
-  const a = P.shake * Math.pow(1 - t / SHAKE_MS, 2);
-  return [a * Math.sin(t * 0.13 + 1.1), a * 0.7 * Math.cos(t * 0.17 + 0.4)];
-}
 
 // ---------------------------------------------------------------------------------------------
 // The snap on the stage
@@ -506,8 +476,7 @@ export class Snap {
   /** The stage's shake at `now`, or null. */
   shake(now) {
     if (!this.cur || this.env.reduced()) return null;
-    const C = this.cur;
-    return C.P.punch ? punchShakeAt(C.P, now - C.t0, C.dir) : shakeAt(C.P, now - C.t0);
+    return shakeAt(this.cur.P, now - this.cur.t0, this.cur.dir);
   }
 
   /** What is staged at `now`, for the dev hooks: `{kind, shade, crit, kill, roles: {b: role's
@@ -528,14 +497,14 @@ export class Snap {
     const C = this.cur;
     const g = stage.g;
     const [sx, sy] = (this.shake(now) ?? [0, 0]).map(Math.round);
-    // the punch pack's impact frame: the opening of a crit's or a kill's hit-stop
-    const flat = C.P.punch && C.P.shade && ph.t < Math.min(C.P.stop, 80) && !this.env.reduced();
+    // the impact frame: the opening of a crit's or a kill's hit-stop
+    const flat = C.P.shade && ph.t < Math.min(C.P.stop, 80) && !this.env.reduced();
     g.save();
     stage.base();
     if (flat) this.drawBurst(stage, g, sx, sy);
     else if (C.P.shade) this.drawShade(g, ph, sx, sy);
     stage.base(sx, sy);
-    if (C.P.punch) this.drawTrail(g, ph, wall);
+    this.drawTrail(g, ph, wall);
     const order = [...C.roles.values()].sort((a, b) => a.home[1] + a.off[1] - (b.home[1] + b.off[1]));
     this.drawImpact(g, ph, "back");
     const col = C.P.crit ? "#ffd36a" : "#ff5a48";
@@ -544,16 +513,14 @@ export class Snap {
       this.drawRole(stage, g, r, ph, wall, solid);
     }
     this.drawImpact(g, ph, "front");
-    if (C.P.punch) {
-      // the hard-edged marks on the pixel grid, the soft light on the stage
-      this.drawMarks(pixLayer(sx, sy), ph, g);
-      blit(stage);
-    } else this.drawMarks(g, ph, g);
+    // the hard-edged marks on the pixel grid, the soft light on the stage
+    this.drawMarks(pixLayer(sx, sy), ph, g);
+    blit(stage);
     this.drawTexts(g, ph);
     g.restore();
   }
 
-  /** The punch pack's dash-in: the actor alone, in its cut pose, from its cell to its place along
+  /** The dash-in: the actor alone, in its cut pose, from its cell to its place along
    *  an ease-out, three afterimages behind it. */
   drawDash(stage, ph, wall) {
     const C = this.cur;
@@ -761,33 +728,33 @@ export class Snap {
   }
 
   /** Where role `r` stands in the hold at phase `ph` (its slide, `eased`: as far as a dodge has
-   *  got, and its creep; under the punch pack its recoil from the release). */
+   *  got from the release, and its creep; its recoil from the release). */
   heldAt(r, ph, eased = false) {
-    const sk = eased && r.ease ? ease.out(Math.min(1, (ph.te ?? ph.t) / r.ease)) : 1;
+    const sk = eased && r.ease ? ease.out(Math.min(1, ph.te / r.ease)) : 1;
     const kn = recoilOf(this.cur.P, r, ph);
     const [dx, dy] = this.cur.dir;
     return [r.home[0] + r.off[0] * sk + r.creep[0] * ph.c + dx * kn, r.home[1] + r.off[1] * sk + r.creep[1] * ph.c + dy * kn];
   }
 
   /** The blow's marks: speed lines behind a lunge, the shot's streak, the slash, flare or whiff on
-   *  each target, the punch pack's star, the sparks and the drifting motes. The hard-edged ones go
-   *  on `g`, the soft light (the flares and a heal's glow) on `soft`. */
+   *  each target, the star on the contact, the sparks and the drifting motes. The hard-edged ones
+   *  go on `g`, the soft light (the flares and a heal's glow) on `soft`. They run on the release's
+   *  clock: they hold through the hit-stop. */
   drawMarks(g, ph, soft) {
     const C = this.cur;
     const P = C.P;
     const t = ph.t;
-    // the punch pack's marks run on the release's clock: they hold through the hit-stop
-    const tm = P.punch ? ph.te : t;
+    const tm = ph.te;
     const ts = tm / 1000;
     const [dx, dy] = C.dir;
     const fade = ph.hold ? 1 : ph.k;
     const ar = C.e.actor !== null && C.e.actor !== undefined ? C.roles.get(C.e.actor) : null;
-    // speed lines behind a lunging attacker, on the cut only (the punch pack's along the way it came)
+    // speed lines behind a lunging attacker, along the way it came, for 190 ms from the release
     if (P.melee && ar && tm < 190) {
       const ax = ar.home[0] + ar.off[0];
       const ay = ar.home[1] + ar.off[1] - 50;
       const pl = Math.hypot(...C.path);
-      const [lx, ly] = P.punch && pl > 1 ? [C.path[0] / pl, C.path[1] / pl] : [dx, dy];
+      const [lx, ly] = pl > 1 ? [C.path[0] / pl, C.path[1] / pl] : [dx, dy];
       const a = 1 - tm / 190;
       g.save();
       g.strokeStyle = "rgba(255, 248, 225, 0.8)";
@@ -868,8 +835,8 @@ export class Snap {
       if (r.actor) continue;
       const [px, py] = this.heldAt(r, ph);
       const big = P.crit && r.primary;
-      // the punch pack's slash is gone 160 ms after the release, a flare 300 ms
-      const aFade = P.punch ? Math.max(0, 1 - ph.te / (P.melee ? 160 : 300)) : ph.hold ? (ph.c < 0.45 ? 1 : 1 - ((ph.c - 0.45) / 0.55) * 0.75) : 0.25 * ph.k;
+      // the slash is gone 160 ms after the release, a flare 300 ms
+      const aFade = Math.max(0, 1 - ph.te / (P.melee ? 160 : 300));
       if (r.kind === "healed") {
         soft.save();
         soft.globalAlpha = 0.5 * fade;
@@ -892,8 +859,8 @@ export class Snap {
           crescent(g, c[0] + ox + dx * drift, c[1] + oy + dy * drift, ang, 34, 9, "rgba(255,255,255,0.55)", 0.7 * aFade);
         } else {
           const R0 = (big ? 48 : r.primary ? 38 : 28) * (1 + 0.06 * ph.c);
-          // the punch pack's cut opens as a thin line across the crescent's sweep
-          if (P.punch && t < 35) cutLine(g, c[0], c[1], ang, R0, big ? "#ffe9a8" : "#ffffff");
+          // the cut opens as a thin line across the crescent's sweep
+          if (t < 35) cutLine(g, c[0], c[1], ang, R0, big ? "#ffe9a8" : "#ffffff");
           else {
             crescent(g, c[0] + dx * drift, c[1] + dy * drift, ang, R0 + 4, big ? 14 : 11, big ? "rgba(255, 200, 70, 0.9)" : "rgba(170, 200, 255, 0.6)", aFade);
             crescent(g, c[0] + dx * drift, c[1] + dy * drift, ang, R0, big ? 10 : 8, "#ffffff", aFade);
@@ -938,10 +905,9 @@ export class Snap {
         }
       }
     }
-    // the punch pack's star on the contact through the hit-stop
-    if (P.punch && ph.stop) star(g, C.contact[0], C.contact[1], Math.atan2(dy, dx), P.crit ? 30 : 14 + 10 * P.hurt);
-    // sparks: out fast on the cut, then coasting (drag), so the hold keeps moving (the punch
-    // pack's fly from the release)
+    // the star on the contact through the hit-stop
+    if (ph.stop) star(g, C.contact[0], C.contact[1], Math.atan2(dy, dx), P.crit ? 30 : 14 + 10 * P.hurt);
+    // sparks: out fast from the release, then coasting (drag), so the hold keeps moving
     if (C.sparks.length && !ph.stop) {
       const tau = 0.09;
       const at = (s, tt) => {
@@ -977,10 +943,11 @@ export class Snap {
   drawTexts(g, ph) {
     const C = this.cur;
     const P = C.P;
-    // the punch pack's pop holds through the hit-stop
-    const t = P.punch ? ph.te : ph.t;
+    // the pop holds through the hit-stop, from 1.45x (a larger one, held that long, covers a
+    // neighbour)
+    const t = ph.te;
     const alpha = ph.hold ? 1 : ph.k;
-    const pop = t < 120 ? 1.7 - 0.7 * ease.outBack(t / 120) : 1;
+    const pop = t < 120 ? 1.45 - 0.45 * ease.outBack(t / 120) : 1;
     g.save();
     g.textAlign = "center";
     g.lineJoin = "round";
@@ -1001,11 +968,11 @@ export class Snap {
         col = h.crit ? "#ffe58c" : h.killed ? "#ff8a78" : "#ffffff";
         if (h.crit) [size, tag, tagCol] = [r.primary ? 40 : 30, "CRITICAL", "#f6c650"];
         else if (h.killed) [tag, tagCol] = ["SLAIN", "#ff9a88"];
-        // the punch pack's grows with the blow
-        if (P.punch && r.primary && !h.crit) size = Math.round(24 + 16 * P.hurt);
+        // the primary's grows with the blow
+        if (r.primary && !h.crit) size = Math.round(24 + 16 * P.hurt);
       }
       // and drifts along it through the hold
-      const dr = P.punch ? 6 * ph.c : 0;
+      const dr = 6 * ph.c;
       g.save();
       g.globalAlpha = alpha;
       g.translate(Math.round(px + C.dir[0] * dr), Math.round(py - (r.large ? 136 : 120) - 10 * ph.c + C.dir[1] * dr));
@@ -1030,7 +997,7 @@ export class Snap {
   }
 }
 
-/** The punch pack's cut on its first frames: a thin bright line across where crescent `R` at
+/** The slash on its first frames: a thin bright line across where crescent `R` at
  *  (x, y) along `ang` sweeps, 1.5 R long. */
 function cutLine(g, x, y, ang, R, col) {
   g.save();
@@ -1047,7 +1014,7 @@ function cutLine(g, x, y, ang, R, col) {
   g.restore();
 }
 
-/** The punch pack's star on the contact: two thin diamonds crossed, one along `ang`, white with
+/** The star on the contact: two thin diamonds crossed, one along `ang`, white with
  *  an ink edge (it lands on the struck's white flash), radius `R`. */
 function star(g, x, y, ang, R) {
   const w = Math.max(2, R * 0.14);
@@ -1071,7 +1038,7 @@ function star(g, x, y, ang, R) {
   g.restore();
 }
 
-/** The punch pack's layer for the hard-edged marks: a canvas the frame's size at 1x, cleared, in
+/** The layer for the hard-edged marks: a canvas the frame's size at 1x, cleared, in
  *  frame coordinates offset by the shake (sx, sy); `blit` puts it on the stage unsmoothed, so its
  *  marks sit on the sprites' pixel grid however far the stage is supersampled. */
 let PIX = null;

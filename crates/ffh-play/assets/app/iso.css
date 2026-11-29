@@ -734,17 +734,9 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
    the canvas's edges */
 #battle canvas.bt-stage {
   position: absolute; left: 0; top: 0; width: 1280px; height: 800px; image-rendering: pixelated;
-  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 74%, transparent 100%);
-  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 74%, transparent 100%);
-}
-/* the side-by-side layout (battle_look.js): the lines stand wide and high in the frame, so the
-   picture stays opaque further out, and the bottom panels are shorter to clear the ranks' names */
-#battle[data-layout="side"] canvas.bt-stage {
   -webkit-mask-image: radial-gradient(ellipse 56% 60% at 50% 48%, #000 76%, transparent 100%);
   mask-image: radial-gradient(ellipse 56% 60% at 50% 48%, #000 76%, transparent 100%);
 }
-#battle[data-layout="side"] :is(.bt-bl, .bt-br) { max-height: 266px; }
-#battle[data-layout="side"] .bt-col { height: 242px; }
 #battle .bt-ov, #battle .bt-ui { position: absolute; inset: 0; pointer-events: none; }
 #battle .bt-ui > *, #battle .click, #battle .bt-ui button { pointer-events: auto; }
 /* the plan's pointer layer over the battlefield, under the panels */
@@ -778,14 +770,15 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 }
 #battle .bt-ribbon { background: linear-gradient(180deg, #7a1d1f, #561417); background-clip: padding-box; }
 /* One grid: four corner panels 420 px wide, 8 px from the frame's edges; heights follow the
-   content, the bottom ones grow upward to at most 288 px (the logs are 288 tall, scrolling inside). */
+   content, the bottom ones grow upward to at most 290 px, their top under the field's bottom edge
+   (y 501 with four lanes); a log's panel is that tall, its lines scrolling inside. */
 #battle .bt-tl, #battle .bt-tr, #battle .bt-bl, #battle .bt-br { width: 420px; }
 #battle .bt-tl { left: 8px; top: 8px; } #battle .bt-tr { right: 8px; top: 8px; }
 #battle .bt-bl { left: 8px; bottom: 8px; } #battle .bt-br { right: 8px; bottom: 8px; }
-#battle .bt-bl, #battle .bt-br { max-height: 312px; display: flex; flex-direction: column; }
+#battle .bt-bl, #battle .bt-br { max-height: 290px; display: flex; flex-direction: column; }
 #battle .bt-br { overflow-y: auto; }
 #battle .bt-fcbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-#battle .bt-col { height: 288px; }
+#battle .bt-col { height: 290px; }
 #battle .bt-mid { left: 640px; top: 8px; transform: translateX(-50%); text-align: center; }
 #battle .bt-sub { font-size: 15px; line-height: 18px; color: var(--b-dim); }
 #battle .bt-end { justify-content: flex-end; }

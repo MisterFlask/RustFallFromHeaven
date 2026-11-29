@@ -50,7 +50,7 @@ export function frame(ctx, _dt, now) {
     const fig = { b: f.b, x, y, side: f.side, large: f.large, flip: faceFlip(f, sides) };
     if (status === "dead") {
       const dp = deadPic(f, sides);
-      Object.assign(fig, dp ? { pic: dp, alpha: 0.85, ringAlpha: 0.25 } : { fallen: true, pic: pic(f, sides), alpha: 0.85, ringAlpha: 0.25 });
+      Object.assign(fig, dp ? { pic: dp, alpha: 0.85, ringAlpha: 0.25 } : { fallen: true, pic: pic(f, sides), ringAlpha: 0.25 });
     } else if (status === "afraid") Object.assign(fig, { pic: pic(f, sides, "idle", now + f.b * 137, true), alpha: 0.45, ringAlpha: 0.3 });
     else Object.assign(fig, { pic: pic(f, sides, anim(f) ? "idle" : null, now + f.b * 137, true), bar: { hp: R.st.hp[f.b], max: f.max_hp * 100 } });
     figs.push(fig);
