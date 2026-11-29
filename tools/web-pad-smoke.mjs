@@ -267,20 +267,22 @@ async function run(pw, bin) {
     // dismisses): a tech that can be researched, a build. A answers each.
     const topKind = () => {
       const m = [...document.querySelectorAll("#modals > .backdrop:not(.under) > .modal")].at(-1);
+      window.__padPrompt = m ?? null;
       return !m ? null : m.classList.contains("techtree") ? "research" : m.classList.contains("build-prompt") ? "build" : "other";
     };
     const answered = [];
-    for (let i = 0; i < 5; i++) {
-      await page.waitForTimeout(700);
-      const kind = await ev(topKind);
-      if (!kind) break;
+    // (Each opens some time after the last closed: waited for, not looked at once.)
+    for (let i = 0; i < 6 && !(answered.includes("research") && answered.includes("build")); i++) {
+      const kind = await wait(topKind, null, `a prompt after the first city (answered so far: ${answered.join(", ") || "none"})`, 20000);
       if (kind === "research") await wait(() => !!document.querySelector("#modals button.tech.can-now.pad-focus"), null, "the research chooser's focus on a tech that can be researched");
-      if (kind === "build") await wait(() => !!document.querySelector("#modals button.build.pad-focus"), null, "the build prompt's focus on a build");
+      if (kind === "build") await wait(() => !!document.querySelector("#modals .build-prompt button.build.pad-focus"), null, "the build prompt's focus on a build");
       if (!answered.includes(kind)) await shot(`04-${kind}`);
       answered.push(kind);
       await press(kind === "other" ? B.b : B.a);
-      await wait((k) => { const m = [...document.querySelectorAll("#modals > .backdrop:not(.under) > .modal")].at(-1); const now = !m ? null : m.classList.contains("techtree") ? "research" : m.classList.contains("build-prompt") ? "build" : "other"; return now !== k; }, kind, `the ${kind} prompt answered`);
+      // This dialog closed (another may open in its place: it is not the same element).
+      await wait(() => { const m = [...document.querySelectorAll("#modals > .backdrop:not(.under) > .modal")].at(-1); if (m === window.__padPrompt) return false; window.__padPrompt = null; return true; }, null, `the ${kind} prompt answered`);
     }
+    await page.waitForTimeout(800);
     check(answered.includes("research"), "no research chooser after the first city");
     check(answered.includes("build"), "no build prompt after the first city");
     check(!(await ev(topKind)), "a dialog is left open after the prompts");

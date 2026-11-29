@@ -74,14 +74,16 @@ const P = {
   act: null,
 };
 
-/** The focusable elements of a layer. */
-const FOCUSABLE = "button:not([disabled]), a[href], input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+/** The focusable elements of a layer (a list's row that a click opens counts: the cities', the
+ *  seas'). */
+const FOCUSABLE = "button:not([disabled]), a[href], input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1']), tr.clickable";
 /** What a layer around the map leaves out: the layers above it, and the map itself. */
 const NOT_HUD = "#modals, #title-screen, #battle, #toasts, canvas";
 /** A layer's content choices, where its focus starts before its own focus or its dismissals: the
- *  first researchable tech of the tech tree, the first build of the build prompt and the city
- *  screen. `[data-pad-first]` marks the start on other screens. */
-const CHOICE = "[data-pad-first], button.tech.can-now, button.build";
+ *  first researchable tech of the tech tree, the first build of the build prompt (not of the city
+ *  screen: a city opened to be looked at must not change its production on the first A), a list's
+ *  first row. `[data-pad-first]` marks the start on other screens. */
+const CHOICE = "[data-pad-first], button.tech.can-now, .build-prompt button.build, tr.clickable";
 /** A phone on its side (iso.css): the card is a column at the right, above End turn. */
 const SIDEWAYS = "(max-height: 520px) and (min-width: 761px)";
 
