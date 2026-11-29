@@ -46,6 +46,7 @@ version = "0.1.0"
 dependencies = [
  "ffh-battle",
  "ffh-data",
+ "ffh-harness",
 ]
 
 [[package]]
@@ -69,6 +70,7 @@ name = "ffh-harness"
 version = "0.1.0"
 dependencies = [
  "ffh-core",
+ "ffh-data",
 ]
 
 [[package]]

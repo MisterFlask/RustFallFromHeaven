@@ -243,6 +243,8 @@ pub struct Snapshot {
     pub met: Vec<TeamId>,
     /// Pairs of teams at war (`a < b`), among `met`.
     pub wars: Vec<(TeamId, TeamId)>,
+    /// The pairs of `wars` in a raid war (docs/RAIDS.md, section 13).
+    pub raids: Vec<(TeamId, TeamId)>,
     pub armageddon: i32,
     /// Plots the human owns.
     pub plots: Vec<PlotIdx>,
@@ -335,6 +337,7 @@ impl Snapshot {
             techs: d.techs.keys().filter(|&t| g.teams[v.team].has_tech[t]).collect(),
             met: met_teams(v),
             wars: wars(v),
+            raids: wars(v).into_iter().filter(|&(a, b)| g.team_in_raid_war(a, b)).collect(),
             armageddon: g.get_global_counter(),
             plots: g.map.plot_ids().filter(|&p| g.map.plots[p].owner == Some(v.h)).collect(),
             enemies: enemies_near(v).into_iter().map(|(u, _)| u).collect(),
@@ -353,6 +356,7 @@ impl Snapshot {
             "techs" => Json::Arr(self.techs.iter().map(|&t| Json::idx(t)).collect()),
             "met" => self.met.clone(),
             "wars" => Json::Arr(self.wars.iter().map(|&(a, b)| crate::jarr![a, b]).collect()),
+            "raids" => Json::Arr(self.raids.iter().map(|&(a, b)| crate::jarr![a, b]).collect()),
             "armageddon" => self.armageddon,
             "plots" => Json::Arr(self.plots.iter().map(|p| Json::from(p.0)).collect()),
             "enemies" => self.enemies.clone(),
@@ -367,6 +371,7 @@ impl Snapshot {
         self.foreign.iter().all(|c| c.owner.idx() < g.num_players())
             && self.met.iter().all(team)
             && self.wars.iter().all(|(a, b)| team(a) && team(b))
+            && self.raids.iter().all(|(a, b)| team(a) && team(b))
             && self.plots.iter().all(|p| (p.0 as usize) < g.map.plots.len())
     }
 
@@ -431,6 +436,17 @@ impl Snapshot {
                 .map(|w| {
                     let a = tuple("wars", w, 2)?;
                     Ok((get("wars", &a[0])?, get("wars", &a[1])?))
+                })
+                .collect::<Result<_, FieldError>>()?,
+            // (Absent from a sidecar written before raid wars: none.)
+            raids: j
+                .get("raids")
+                .and_then(Json::as_arr)
+                .unwrap_or(&[])
+                .iter()
+                .map(|w| {
+                    let a = tuple("raids", w, 2)?;
+                    Ok((get("raids", &a[0])?, get("raids", &a[1])?))
                 })
                 .collect::<Result<_, FieldError>>()?,
             armageddon: j.req("armageddon")?,
@@ -610,11 +626,18 @@ impl Report {
             let players: Vec<String> = g.player_ids().filter(|&p| g.players[p].team == t && g.players[p].alive).map(|p| crate::view::player_name(g, p)).collect();
             lines.push(format!("met {} ({})", team_name(t), players.join(", ")));
         }
+        // A raid war (docs/RAIDS.md, 13.14) is named as one: declared, turned into a war, ended.
         for &(a, b) in &new_wars {
-            lines.push(format!("war: {} and {}", team_name(a), team_name(b)));
+            let kind = if g.team_in_raid_war(a, b) { "raid war" } else { "war" };
+            lines.push(format!("{kind}: {} and {}", team_name(a), team_name(b)));
+        }
+        let escalated: Vec<(TeamId, TeamId)> = before.raids.iter().copied().filter(|&(a, b)| now_wars.contains(&(a, b)) && !g.team_in_raid_war(a, b)).collect();
+        for &(a, b) in &escalated {
+            lines.push(format!("war: {} and {} (was a raid war)", team_name(a), team_name(b)));
         }
         for &(a, b) in &peace {
-            lines.push(format!("peace: {} and {}", team_name(a), team_name(b)));
+            let kind = if before.raids.contains(&(a, b)) { "raid war ended" } else { "peace" };
+            lines.push(format!("{kind}: {} and {}", team_name(a), team_name(b)));
         }
 
         // Enemies sighted near our cities.
@@ -678,6 +701,10 @@ impl Report {
             "contacts" => contacts,
             "wars" => Json::Arr(new_wars.iter().map(|&(a, b)| crate::jarr![a, b]).collect()),
             "peace" => Json::Arr(peace.iter().map(|&(a, b)| crate::jarr![a, b]).collect()),
+            // Raid wars (docs/RAIDS.md, 13.14): the new wars of `wars` that are raid wars, and
+            // the raid wars that became wars.
+            "raid_wars" => Json::Arr(new_wars.iter().filter(|&&(a, b)| g.team_in_raid_war(a, b)).map(|&(a, b)| crate::jarr![a, b]).collect()),
+            "raid_wars_escalated" => Json::Arr(escalated.iter().map(|&(a, b)| crate::jarr![a, b]).collect()),
             "enemies_near" => Json::Arr(enemies),
             "armageddon" => crate::jobj! {
                 "from" => before.armageddon, "to" => counter, "thresholds" => crossed.clone(),

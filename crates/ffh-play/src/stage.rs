@@ -1,5 +1,5 @@
 //! Staged situations for testing the clients (`ffh-play stage
-//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|armies|governors|governors-mixed|engagement|supply|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet DIR`,
+//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|armies|governors|governors-mixed|engagement|supply|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet DIR`,
 //! and the transports' tests): a saved game at a human control point arranged with rules calls,
 //! so that a client can be tried on a situation a fresh game reaches only by chance (a captured
 //! city's keep/raze decision, an attack, the AutoMoves rule between commands, the transport
@@ -11,9 +11,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod capture;
+mod raid_war;
 mod rituals;
 mod trade;
 pub use capture::capture_vassal;
+pub use raid_war::raid_war;
 pub use trade::trade as trade_scene;
 pub use rituals::{ritual_civ, ritual_due, ritual_notarget, ritual_notech, rituals, rituals_pending, rituals_hurry, tithe, StagedRitualCiv, StagedRituals, StagedTithe};
 
@@ -106,7 +108,7 @@ fn duel_with(dir: &Path, seed: u32, turn: i32, civ: Option<&str>, options: &[Gam
     let settler = s.g.players[h].units.iter().copied().find(|&u| d.units[s.g.units[u].unit_type].found).ok_or("no settler")?;
     ok(&mut s, Command::Mission { units: vec![settler], mission: MissionType::MISSION_FOUND, data1: -1, data2: -1, flags: 0, append: false, confirm_end_siege: false })?;
     while s.g.game_turn() < turn {
-        ok(&mut s, Command::EndTurn { force: true })?;
+        ok(&mut s, Command::EndTurn { force: true, declare_war: false })?;
         advance(&mut s)?;
     }
     Ok(s)
@@ -464,7 +466,7 @@ pub fn crusade(dir: &Path) -> Result<StagedCrusade, String> {
         other => return Err(format!("found -> {other:?}")),
     }
     for _ in 0..2 {
-        match s.execute(&Command::EndTurn { force: true }) {
+        match s.execute(&Command::EndTurn { force: true, declare_war: false }) {
             Ok(CmdOk::Applied { .. }) => advance(&mut s)?,
             other => return Err(format!("end turn -> {other:?}")),
         }

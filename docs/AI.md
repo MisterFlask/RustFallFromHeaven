@@ -1757,6 +1757,132 @@ the way) against the best building, while such a city lies within 15 plots on th
 almost never fires: the shrine comes late (after turn 300, a Great Prophet's work), open borders
 are rare by then, and a building nearly always outscores a gold a turn.
 
+## Raid wars (`raid_wars.rs`)
+
+A raid war (docs/RAIDS.md, section 13) is a rules change, so it is not gated on the AI. What
+the AI does with it (2026-11-28):
+
+**Nothing forbidden is ordered.** A raid war's enemy has no city target. Every place that picks a
+city to attack counts wars of conquest only (`team_at_full_war`):
+- the campaign's candidates and its war test (`campaign::candidates`, `candidates_war`);
+- the march target (`military::war_target`);
+- the opportune captures;
+- the hunt's targets (`military::find_targets`: nothing on a raid enemy's land);
+- the Raiders' raidable cities (`raids::raidable`).
+
+**No stack crosses the cap by accident.** A raid enemy's land is closed to every group of ours
+that stands in squads, except the raiding party (`raid_wars::off_limits`). Civilians and units
+of hidden nationality may enter: the cap does not count them.
+- While its team is in a raid war, such a group moves one turn at a time (`raid_wars::step`,
+  read by `units::move_to` and the campaign's `order`). The rules carry a move of many turns on
+  at the start of each turn, before the AI sees it, and the cap counts where the turn ends. The
+  move is not made at all when the destination, or the plot this turn's part ends on, is a raid
+  enemy's land (telemetry `raid_war` / `kept_out`).
+- The adjacent attacks (`best_adjacent`) skip such a plot, since the winner would advance onto
+  it, and so does the Raiders' walk (a countryside plot can be owned by another team than its
+  city's).
+- A group found there at the start of its turn walks to our nearest city (`raid_wars::leave`,
+  `leave`). It was there when the raid war was declared, or was pushed over.
+Both sides follow these rules. The hunt and the defence fight a raid enemy's units on our own
+land and do not follow them over the border.
+
+**The raided side defends as today.** Its cities' guards sally by rule.
+
+**Either side may escalate.** On the turns the war of expansion is considered (every 5 turns
+from turn 50, with 2 or more cities) and with no war of conquest under way, a raid war's enemy
+that passes the same bar as any target (`territory_target`) is declared war on. This escalates
+the raid war (`diplomacy::escalate_raid`, `raid_war` / `escalates`). The treaty test does not
+apply to a team we are at war with. The peace logic (`want_peace`, `quiet_war`, the cash-out)
+already ran over every civilization at war with us, raid wars included. "One war at a time"
+counts a raid war, so neither side prepares a third war while it lasts.
+
+**The raider's rule** (`diplomacy::declare_raid`). It is the smallest rule, in its own commit so
+that it can be dropped. It runs on the turns the war of expansion is considered, when no target
+passes the war bar. A team leader may declare a raid war (`raid_war` / `declares`, why `raiders`
+or `aggressive`) when:
+- it is at peace with every civilization and prepares no war;
+- its leader has `TRAIT_RAIDERS` or `TRAIT_AGGRESSIVE`;
+- it has a land army at home of at most `RAID_WAR_SQUADS` squads.
+
+The target is the reachable neighbour (a shared landmass, within 16 plots) it has met and likes
+least, provided:
+- its attitude to the target is below Pleased;
+- the target is not its vassal or master;
+- no treaty holds with it;
+- the raid war can be declared on it;
+- the party's raid walk finds a countryside plot of it now (`traits::raid_spot`: the walk's own
+  choice of city and plot, a pure function, within 8 turns). The least liked such neighbour is
+  chosen, and the party sets out the same turn (`raid_set_out`, `party` / `sets_out`).
+
+One army is the raiding party (`raid_wars::party`): the first small army on the enemy's land or
+on its way there (tagged by the walk, below), else the first at home. Only the leader of the
+raider team has one. It plays first in `military::army`, before the adjacent targets and the
+hunt (`party_turn`):
+- Units of no army in its group (a scout, a hero) leave it at home: each would be a squad more.
+- It walks to the countryside of the enemy city whose forecast take is largest
+  (`traits::raid_walk`, the Raiders' walk generalised), a turn at a time. The plot it set out for
+  is kept while it passes: the group's mission AI (`MISSIONAI_GUARD_BONUS`, which no other AI code
+  uses) holds it, saved with the game.
+- On the enemy's land it counts `party` / `abroad` a turn.
+- It takes the Raid order where the guard's forecast is under `RAID_SALLY_ODDS`, and keeps it as
+  section 9 says.
+- With nothing it may raid it walks home (`party` / `goes_home`). With everyone home, the raid
+  war lapses by the quiet rule.
+
+Why the rule reads so (counted 2026-11-28, a throwaway trace over the 64 games below): of 316
+raid wars the first rule declared that ended quiet, 189 had a party that set out and never
+arrived, 41 a party another rule took first (an adjacent attack, the hunt), 22 no party, 22
+every plot refused for danger, 15 no countryside within reach. The walk chose again each turn
+and walked back and forth as the danger map changed. Moving a turn at a time, the party stood
+short of the land with a mission that did not reach it, so the next turn another army or none
+was the party.
+
+Measured 2026-11-29 on 64 games (seeds 1-64, 6 civs, standard maps, 300 turns;
+`FFH_TELEMETRY=1`), the rule as above, on master `649fa029` (mages and recon units are army units
+there; a recon-only army is no party):
+
+| | count |
+|---|---|
+| raid wars declared by the raider's rule | 258, in 49 games (why `raiders` 177, `aggressive` 81) |
+| the party stood on the enemy's land within 8 turns of the declaration | 109 (42%) |
+| took the Raid order / took gold at least once | 59 / 54 (21%) |
+| raid takes in those raid wars, gold | 196 takes, 3159 gold |
+| raid wars in all, cascades included, ended: quiet / peace / declared on / cap | 121 / 89 / 66 / 0 |
+| escalations decided by `escalate_raid` (raided side / raider) | 41 / 14 |
+| groups that left the land (`leave`) / moves refused (`kept_out`) | 36 / 895 |
+
+The aim (2 in 3 parties on the land within 8 turns, more than half taking gold) is not met: 2 in 5
+arrive, 1 in 5 takes gold. No raid war became a war through the cap. The same rule measured
+2026-11-28 on the base with held cities: 244 declared, 41% arrived, 24% took gold.
+
+Tried and dropped (docs/AI_LOG.md, "A raid declared only from the border"): staging the party and
+declaring only when it is within 2 turns of its plot left 6 raid wars in 64 games.
+
+Against the base (master `649fa029`, the same 64 games):
+
+| | base | raid wars |
+|---|---|---|
+| cities at turn 100 / 200 / 300 | 2.7 / 5.6 / 5.1 | 2.7 / 5.5 / 4.6 |
+| population at turn 100 / 200 / 300 | 8.7 / 26.7 / 26.2 | 8.7 / 26.3 / 23.6 |
+| military at turn 100 / 200 / 300 | 9.7 / 20.3 / 22.4 | 9.7 / 20.6 / 21.1 |
+| research at turn 100 / 200 / 300 | 16.7 / 59.7 / 131.4 | 16.7 / 59.0 / 119.1 |
+| players at turn 300 (alive) | 717 (615) | 780 (660) |
+| wars declared on a plan (telemetry `war`) / raid wars declared | 787 / 0 | 870 / 258 |
+| pairs of teams newly at war / in a raid war (`ffh stats`) | 920 / 0 | 1132 / 285 |
+| cities captured civ from civ (hand-overs to a vassal apart) | 694 (134) | 675 (153) |
+| cities taken by barbarians / destroyed | 353 / 257 | 354 / 303 |
+| eliminations | 102 | 120 |
+
+49 of the 64 games play out differently. The averages at turn 300 are over 63 more players: the
+cities of all players together fall by 3%, the population by 3%. 66 of the wars are raid wars that
+became wars; the rest of the rise in wars, eliminations and destroyed cities is not traced.
+
+Turn time, the 64 games timed back to back twice, 4 games at a time: the 15 games that play out the
+same take the same time (31.2 and 31.1 ms a turn); the 49 that differ take 6% more on average (30.7
+and 32.5 ms) with a median change per game of 1%, and a game's change does not rise with the turns
+it spends in raid wars (correlation -0.26). The slowest single turn is 3.8 s (1.7 s in the base, on
+the same seed).
+
 ## Armies (`armies.rs`)
 
 This game's own system (docs/ARMIES.md). The rules' army sync gives every group of army units an

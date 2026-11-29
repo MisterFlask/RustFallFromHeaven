@@ -338,7 +338,8 @@ impl Bot {
                     },
                     (Confirm::DeclareWar { .. }, Command::Move { units, x, y, append, .. }) => Some(Command::Move { units, x, y, append, declare_war: Some(false), confirm_end_siege: false }),
                     (Confirm::LoadUnit { .. }, _) => None,
-                    (Confirm::EndTurn { .. }, _) => Some(Command::EndTurn { force: true }),
+                    // (The bot ends the turn whatever is open, a raid war's cap included.)
+                    (Confirm::EndTurn { .. } | Confirm::RaidCap { .. }, _) => Some(Command::EndTurn { force: true, declare_war: true }),
                     (_, Command::DoCommand { units, command, data1, data2, alt, .. }) => Some(Command::DoCommand { units, command, data1, data2, alt, confirmed: true }),
                     _ => None,
                 };
@@ -438,7 +439,7 @@ impl Bot {
         }
         // End the turn.
         let force = self.rand(5) == 0;
-        if self.ok(s, Command::EndTurn { force }) {
+        if self.ok(s, Command::EndTurn { force, declare_war: false }) {
             self.stats.end_turns += 1;
             if force {
                 self.stats.forced_end_turns += 1;

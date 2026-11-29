@@ -98,7 +98,7 @@ fn task(city: CityId, task: TaskType, data1: i32, data2: i32, option: bool) -> C
 }
 
 fn next_turn(s: &mut Session) {
-    applied(s, Command::EndTurn { force: true });
+    applied(s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
 }
 

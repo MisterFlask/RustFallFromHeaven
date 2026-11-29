@@ -339,6 +339,10 @@ impl Game {
     /// committed it (a frozen forecast), in place of the input's squad.
     fn engage_preview_plan_with(&self, inp: &PreviewInput, places: Option<&[Place]>) -> Result<Plan, &'static str> {
         let (p, from, to) = (inp.player, inp.from, inp.to);
+        // docs/RAIDS.md, section 13: a raid attacks no city.
+        if self.plot_raid_war_city(to, self.players[p].team).is_some() {
+            return Err(crate::raid_war::RAID_NO_CITY);
+        }
         let ctx = HitCtx::new(from, to);
         let slots = self.engage_slots(&ctx);
         let pool = self.engage_attackers(p, from, to, inp.war);

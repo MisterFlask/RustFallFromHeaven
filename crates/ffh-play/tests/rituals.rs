@@ -212,7 +212,7 @@ fn a_pending_targeted_spell_blocks_the_end_of_the_turn() {
     assert_eq!(s_of(due, "reason"), Some("Before ending the turn: cast The Cull."));
     assert_eq!(s_of(due, "label"), Some("Cast The Cull first."));
     for force in [false, true] {
-        let r = s.execute(&Command::EndTurn { force });
+        let r = s.execute(&Command::EndTurn { force, declare_war: false });
         assert!(matches!(&r, Err(e) if e.to_string().contains("Before ending the turn: cast The Cull.")), "{r:?}");
     }
     let a = world_action(&s, spell).expect("the button while pending");
@@ -227,7 +227,7 @@ fn a_pending_targeted_spell_blocks_the_end_of_the_turn() {
     assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
     assert!(world_action(&s, spell).is_none(), "cast: no button");
     assert_eq!(s.query(&Query::Pending).unwrap().get("cast_due"), Some(&Json::Null));
-    let r = s.execute(&Command::EndTurn { force: true });
+    let r = s.execute(&Command::EndTurn { force: true, declare_war: false });
     assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
 
     let dir = common::TempDir::new("stage-ritual-notarget-doviello");
@@ -238,7 +238,7 @@ fn a_pending_targeted_spell_blocks_the_end_of_the_turn() {
     assert_eq!(a.get("enabled").and_then(Json::as_bool), Some(false));
     assert_eq!(s_of(&a, "why"), Some("No valid target now. It stays pending."));
     let h = s.human;
-    let r = s.execute(&Command::EndTurn { force: true });
+    let r = s.execute(&Command::EndTurn { force: true, declare_war: false });
     assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
     assert!(s.g.player_world_ritual_pending(h, d.t::<ProjectType>("PROJECT_RITUAL_THE_CULL")), "still pending");
 }
@@ -555,7 +555,7 @@ fn wellspring_placement_comes_with_the_completed_ritual() {
     while let Some(city) = s.pending().specialties.first().map(|p| p.city) {
         assert!(s.execute(&Command::ChooseSpecialty { city, option: 0 }).is_ok());
     }
-    let r = s.execute(&Command::EndTurn { force: true });
+    let r = s.execute(&Command::EndTurn { force: true, declare_war: false });
     assert!(r.is_ok(), "{r:?}");
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     let a = world_action(&s, spell).unwrap();

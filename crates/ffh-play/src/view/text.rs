@@ -145,7 +145,13 @@ pub fn text(v: &Viewer, ctx: &Ctx) -> Json {
             if g.city_is_disorder(c) { " DISORDER" } else { "" }
         );
     }
-    let wars: Vec<String> = g.player_ids().filter(|&q| q != h && v.player_met(q) && g.players[q].alive && g.at_war(v.team, g.players[q].team)).map(|q| format!("{} ({})", crate::view::player_name(g, q), q.0)).collect();
+    let wars: Vec<String> = g.player_ids().filter(|&q| q != h && v.player_met(q) && g.players[q].alive && g.at_war(v.team, g.players[q].team))
+        .map(|q| {
+            // A raid war (docs/RAIDS.md, 13.14) with its state line.
+            let raid = crate::view::raid_war::state_line(g, v.team, g.players[q].team).map_or(String::new(), |s| format!(", raid war: {s}"));
+            format!("{} ({}{raid})", crate::view::player_name(g, q), q.0)
+        })
+        .collect();
     if !wars.is_empty() {
         let _ = writeln!(s, "At war with: {}", wars.join(", "));
     }

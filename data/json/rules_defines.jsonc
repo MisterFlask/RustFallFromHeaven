@@ -206,6 +206,15 @@
   "RAID_SALLY_ODDS": 600,
   // RAID_SALLY_FORECAST_RUNS: sampled battles of a sally forecast
   "RAID_SALLY_FORECAST_RUNS": 12,
+  // ==== The raid war (docs/RAIDS.md, section 13) ====
+  // RAID_WAR_SQUADS: squads of each side a raid war allows on the other side's land at the end
+  //      of a turn; more makes it a war
+  "RAID_WAR_SQUADS": 2,
+  // RAID_WAR_QUIET_TURNS: turns with no squad of either side on the other's land that end a raid
+  //      war by itself
+  "RAID_WAR_QUIET_TURNS": 8,
+  // RAID_WAR_TRUCE_TURNS: the truce that follows a raid war's quiet end
+  "RAID_WAR_TRUCE_TURNS": 10,
   // ==== Trade (docs/TRADE.md) ====
   // CARAVAN_MOVE: the path cost a caravan travels at the end of each of its owner's turns
   "CARAVAN_MOVE": 12,

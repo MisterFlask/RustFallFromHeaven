@@ -181,6 +181,12 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
                     if let Some(why) = units.iter().find_map(|&u| g.unit_pillage_refusal(u, plot)) {
                         push("mission", false, mission_cmd(units, m, -1, -1), crate::jobj! { "mission" => Json::idx(m), "why" => why });
                     }
+                } else if m == MissionType::MISSION_BOMBARD {
+                    // The raid war (docs/RAIDS.md, 13.14): a bombard refused because the only city in
+                    // reach is a raid war's is shown disabled, with its reason.
+                    if units.iter().any(|&u| g.unit_bombard_refusal(u, plot) == Some(ffh_core::unit::order_refusal::MissionRefusal::RaidWarCity)) {
+                        push("mission", false, mission_cmd(units, m, -1, -1), crate::jobj! { "mission" => Json::idx(m), "why" => ffh_core::raid_war::RAID_NO_CITY });
+                    }
                 }
             }
         }
@@ -230,6 +236,14 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
                 Some(out)
             }
         };
+        // The raid war (docs/RAIDS.md, 13.14): a strike with no target but a raid war's city in
+        // reach is shown disabled, with its reason.
+        let raid_only = matches!(mode, InterfaceMode::RangeAttack | InterfaceMode::AirStrike | InterfaceMode::AirBomb)
+            && targets.as_ref().is_some_and(|t| t.is_empty())
+            && {
+                let range = units.iter().map(|&u| g.unit_air_range(u).max(1)).max().unwrap_or(1);
+                (-range..=range).flat_map(|dy| (-range..=range).map(move |dx| (dx, dy))).filter_map(|(dx, dy)| g.plot_xy(px, py, dx, dy)).any(|t| v.plot_revealed(t) && units.iter().any(|&u| g.unit_raid_war_city_at(u, t)))
+            };
         let (tx, ty) = targets.as_ref().and_then(|t| t.first().copied()).unwrap_or((px, py));
         let cmd = if mode == InterfaceMode::GoTo {
             Command::Move { units: units.to_vec(), x: tx, y: ty, append: false, declare_war: None, confirm_end_siege: false }.to_json()
@@ -245,7 +259,10 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
                 extra.set("targets", Json::Arr(t.into_iter().map(|(x, y)| crate::jarr![x, y]).collect()));
             }
         }
-        push("target", true, cmd, extra);
+        if raid_only {
+            extra.set("why", ffh_core::raid_war::RAID_NO_CITY);
+        }
+        push("target", !raid_only, cmd, extra);
     }
 
     // Commands without data.

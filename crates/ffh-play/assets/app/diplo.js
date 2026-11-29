@@ -24,6 +24,9 @@ import { infoTip, partsList } from "./infotips.js";
 import { run } from "./commands.js";
 import { openTroops, troopsLabel } from "./crusade.js";
 import { leaderPortrait, playerPortrait, PORTRAIT } from "./portraits.js";
+import { keywordChips, remindersNode } from "./keywords.js";
+import { keywordReminders } from "./engagements.js";
+import { offersWar, offersRaid, relation as raidRelation, raidQuestion, warEscalates } from "./raid_war_view.js";
 
 /** The players screen. */
 export async function openDiplomacy() {
@@ -39,7 +42,10 @@ export async function openDiplomacy() {
     const rows = r.players
       .filter((p) => !p.barbarian)
       .map((p) => {
-        const relation = [p.crusade_host ? h("b", "a crusade's Host") : null, p.war ? h("span.warn", "war") : "peace", p.open_borders ? "open borders" : null, p.defensive_pact ? "defensive pact" : null, p.vassal_of_us ? "your vassal" : null, p.our_master ? "your master" : null].filter(Boolean);
+        // A raid war (docs/RAIDS.md, 13.14): the keyword's chip and its state line.
+        const rel = raidRelation(p);
+        const war = rel.kind === "raid" ? h("span.warn.raid-war", { "data-raid-war": p.team }, keywordChips(p.raid_war.reminders), h("span.raid-state", ` · ${rel.state}`)) : rel.kind === "war" ? h("span.warn", "war") : "peace";
+        const relation = [p.crusade_host ? h("b", "a crusade's Host") : null, war, rel.truce ? h("span.dim.truce", rel.truce) : null, p.open_borders ? "open borders" : null, p.defensive_pact ? "defensive pact" : null, p.vassal_of_us ? "your vassal" : null, p.our_master ? "your master" : null].filter(Boolean);
         const who = `${dname("CivilizationType", p.civ)} · team ${p.team}`;
         const attitude = h("td", { tip: p.attitude !== null ? () => attitudeTip(p) : null }, p.attitude !== null ? dname("AttitudeType", p.attitude) : "-");
         // Your deals with them; one may be cancelled after its first turns (a peace treaty ends then).
@@ -70,7 +76,8 @@ export async function openDiplomacy() {
               : p.crusade_host && p.alive
                 ? h("span.dim", { title: "A crusade's Host fights its crusade only: see the Crusades advisor" }, "crusade")
                 : h("span.dim", !p.alive ? "dead" : "no contact"),
-            p.can_declare_war && !p.war ? h("button.small.danger", { "data-war": p.team, onclick: () => declareWar(p).then(load) }, "Declare war") : null,
+            offersWar(p) ? h("button.small.danger", { "data-war": p.team, onclick: () => declareWar(p).then(load) }, "Declare war") : null,
+            offersRaid(p) ? raidButton(p, load) : null,
           ),
           deals.length ? h("td.dim", deals) : h("td"),
         );
@@ -156,11 +163,11 @@ export function leaderHead(p, text) {
 
 /** The leader screen: player `p`'s leader says `text` and you answer with one of `replies`
  *  (`[{label, value}]`, Civ4's list of answers). Resolves with the chosen value (null: closed). */
-export function openLeader(p, text, replies, { comment = null } = {}) {
+export function openLeader(p, text, replies, { comment = null, note = null } = {}) {
   const head = leaderHead(p, text);
   const m = openModal({
     title: S.players.get(p)?.name ?? `Player ${p}`,
-    body: [head.el, h("div.options.replies", replies.map((r) => h("button.option.reply", { "data-reply": r.value, onclick: () => m.close(r.value) }, r.label)))],
+    body: [head.el, note, h("div.options.replies", replies.map((r) => h("button.option.reply", { "data-reply": r.value, onclick: () => m.close(r.value) }, r.label)))].filter(Boolean),
     tag: "leader",
     className: "leader",
     buttons: [],
@@ -235,7 +242,9 @@ async function runMoments() {
       const e = momentQueue.shift();
       const comment = tname("DiploCommentType", e.comment);
       if (comment === "AI_DIPLOCOMMENT_DECLARE_WAR") {
-        await openLeader(e.player, e.text, [{ label: SAY.warResponse, value: "ok" }], { comment });
+        // A raid war declared on you (docs/RAIDS.md, 13.14): the leader's words, and what it is.
+        const note = S.players.get(e.player)?.raid_war ? h("p.warn.raid-note", keywordChips(keywordReminders(["KEYWORD_RAID_WAR"])), " declared on you.") : null;
+        await openLeader(e.player, e.text, [{ label: SAY.warResponse, value: "ok" }], { comment, note });
       } else {
         const v = await openLeader(e.player, e.text, [{ label: SAY.trade, value: "trade" }, { label: SAY.exit, value: "exit" }], { comment });
         if (v === "trade") await openTrade(e.player, null, { opening: e.text });
@@ -257,15 +266,51 @@ async function declareWar(p) {
   // Who the war brings in for certain (the vassal rules: their vassals and yours), then what is
   // not certain (defensive pacts, which you do not see); what it costs with them (the memory of a
   // declared war, which fades: `They remember it: attitude toward you -1 (fades).`, and the
-  // vassals that remember it too).
+  // vassals that remember it too). In a raid war, that it becomes a war.
   const parties = warPartyLines(p.war_against, p.war_join).map((t) => h("p.war-parties", t));
   const memory = p.war_memory ? h("p.caution.war-memory", p.war_memory) : null;
-  const body = [h("p", `Declare war on ${teamName(p.team)}?`), ...parties, h("p", "Their defensive pact partners may join them."), memory].filter(Boolean);
+  const escalates = warEscalates(p);
+  const body = [h("p", `Declare war on ${teamName(p.team)}?`), escalates ? h("p.war-escalates", escalates) : null, ...parties, h("p", "Their defensive pact partners may join them."), memory].filter(Boolean);
   const v = await ask("Declare war?", body, [
     { label: "Declare war", value: true, primary: true, danger: true },
     { label: "Cancel", value: null },
   ]);
   if (v) await run({ c: "declare_war", team: p.team });
+}
+
+/** Foreign affairs' `Declare a raid` (docs/RAIDS.md, 13.14): disabled with the refusal's reason
+ *  (red, first in its tooltip) when the rules refuse it. */
+function raidButton(p, load) {
+  const r = p.raid_declare;
+  const why = r.enabled ? null : r.why;
+  return h(
+    "button.small.danger.raid",
+    {
+      "data-raid": p.team,
+      disabled: !r.enabled,
+      tip: () => [why ? h("div.warn.why", why) : h("div.tip-title", "Declare a raid"), remindersNode(r.reminders)].filter(Boolean),
+      onclick: () => declareRaid(p).then(load),
+    },
+    "Declare a raid",
+  );
+}
+
+/** The question of `Declare a raid`: the head line, the lines of this declaration (who is
+ *  drawn in, the pacts, what it costs with them), then the keyword's reminder in its own box,
+ *  shown open (docs/PLAY_DESIGN.md 4.8: the rule is not restated in the lines). */
+async function declareRaid(p) {
+  const r = p.raid_declare;
+  const [head, ...rest] = raidQuestion(r);
+  const body = [
+    h("p.raid-head", head),
+    ...rest.map((t) => h(t === r.memory ? "p.caution.war-memory" : t === r.drawn ? "p.war-parties" : "p", t)),
+    remindersNode(r.reminders),
+  ].filter(Boolean);
+  const v = await ask("Declare a raid?", body, [
+    { label: "Declare a raid", value: true, primary: true, danger: true },
+    { label: "Cancel", value: null },
+  ]);
+  if (v) await run({ c: "declare_raid", team: p.team });
 }
 
 /** Cancels a standing deal (`cancel_deal`), after asking. */
@@ -493,9 +538,11 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
       );
     };
     const atWar = h("p.warn", { title: "A deal makes peace, so it must hold the peace treaty (or a capitulation)." }, "You are at war.");
+    // A raid war (docs/RAIDS.md, 13.14): its chip and state line; its peace is an ordinary treaty.
+    const raid = t.raid_war ? h("p.warn.raid-war", { title: "A deal makes peace, so it must hold the peace treaty (or a capitulation)." }, keywordChips(t.raid_war.reminders), ` · ${t.raid_war.state}`) : null;
     m.setBody(
       leader.el,
-      t.war ? atWar : null,
+      t.war ? (raid ?? atWar) : null,
       h("div.trade", side(t.we_give, "give", t.they_give, "You give"), side(t.they_give, "get", t.we_give, "They give")),
       summary,
       status,

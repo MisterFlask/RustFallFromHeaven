@@ -82,7 +82,7 @@ fn to_turn(s: &mut Session, turn: i32) {
         found_capital(s);
     }
     while s.g.game_turn() < turn {
-        ok(s, Command::EndTurn { force: true });
+        ok(s, Command::EndTurn { force: true, declare_war: false });
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     }
 }
@@ -240,7 +240,7 @@ fn conquest_forms_a_vassal_of_the_city() {
     assert!(s.g.teams[s.g.players[v].team].vassal[s.g.players[h].team]);
     assert_eq!(s.g.player_get_civilization_type(v), s.g.player_get_civilization_type(enemy));
     assert_eq!(s.g.cities[now].population, size, "nothing lost");
-    ok(&mut s, Command::EndTurn { force: true });
+    ok(&mut s, Command::EndTurn { force: true, declare_war: false });
 }
 
 /// A city that joins the human without conquest or trade (a culture flip, a spell) asks the
@@ -348,7 +348,7 @@ fn elections_wait_for_the_human_secretary_general() {
     let e = p.elections.iter().find(|e| e.selection == sel).expect("pending election");
     assert!(!e.options.is_empty());
     let triggered_before = s.g.votes_triggered.len();
-    match s.execute(&Command::EndTurn { force: false }) {
+    match s.execute(&Command::EndTurn { force: false, declare_war: false }) {
         Ok(CmdOk::NeedsConfirm(Confirm::EndTurn { elections, .. })) => assert_eq!(elections, 1),
         other => panic!("{other:?}"),
     }
@@ -369,7 +369,7 @@ fn elections_wait_for_the_human_secretary_general() {
     // A forced end turn closes it the same way.
     let sel = elect(&mut s).expect("a third election");
     let n = s.g.votes_triggered.len();
-    ok(&mut s, Command::EndTurn { force: true });
+    ok(&mut s, Command::EndTurn { force: true, declare_war: false });
     assert!(s.g.vote_selection(sel).is_none());
     assert_eq!(s.g.votes_triggered.len(), n);
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
@@ -450,7 +450,7 @@ fn the_ai_research_pick_goes_through_its_own_hook() {
     s.g.player_choose_tech(h, 0);
     assert!(s.g.player_get_current_research(h).is_none());
     assert_eq!(s.stats().research_ai_picks, picks);
-    ok(&mut s, Command::EndTurn { force: true });
+    ok(&mut s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     assert_eq!(s.stats().research_ai_picks, picks + 1);
     assert!(asked(&script).is_empty(), "no blocking decision");
@@ -489,7 +489,7 @@ fn a_losing_ai_offers_peace_to_the_human() {
         s.g.teams[my].ai_war_success[theirs] = 500;
         // Refuse the first offer, accept the second.
         answer(&script, "offer", if offers.is_empty() { "refuse" } else { "accept" });
-        ok(&mut s, Command::EndTurn { force: true });
+        ok(&mut s, Command::EndTurn { force: true, declare_war: false });
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
         offers.extend(asked(&script).into_iter().filter(|d| matches!(d.kind, DecisionKind::Offer { from } if from == ai)));
         if offers.len() >= 2 || !s.g.at_war(my, theirs) {

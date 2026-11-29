@@ -122,7 +122,7 @@ fn the_command_refuses_in_the_rules_words_and_forms_the_vassal() {
     while let Some(city) = s.pending().specialties.first().map(|p| p.city) {
         let _ = s.execute(&Command::ChooseSpecialty { city, option: 0 });
     }
-    assert!(matches!(s.execute(&Command::EndTurn { force: true }), Ok(_)));
+    assert!(matches!(s.execute(&Command::EndTurn { force: true, declare_war: false }), Ok(_)));
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     assert!(s.g.players[v].alive && s.g.teams[s.g.players[v].team].vassal[s.g.players[h].team]);
 }

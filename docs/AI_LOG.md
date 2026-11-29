@@ -32,6 +32,34 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## A raid declared only from the border (2026-11-29; built on a branch, dropped before the merge)
+
+1. **Why it made sense.** Under the raider's rule (docs/AI.md, "Raid wars") the AI declared 244
+   raid wars in 64 games and in 3 of 5 the raiding party never stood on the enemy's land: the
+   raid war ended by itself after 8 quiet turns, having cost a declaration's memory and a truce
+   of 10 turns for nothing. The idea: walk the party to the border at peace and declare only
+   when it is within 2 turns of the plot it would raid, so a declared raid means raiders
+   arrive.
+2. **What the games showed.** The rules' path finder returns no path into a team's land at
+   peace, even with `MOVE_DECLARE_WAR` (669 stagings gave 7 declarations), so the 2-turn test
+   read the raid walk's own reach (`traits::raid_spot`). As built: the diplomacy step only
+   staged the party toward the least-liked target's nearest city; the staged army's own turn
+   tested the rule's gates again on the rule's turns and declared when within 2 turns; between
+   them it walked at peace over its own land, no one's land and land open to it. Over 64 games
+   (master `46d4fd18`): 1369 stagings, 810 stood down, 6 raid wars declared. Of the 6, 5 parties
+   stood on the land within 8 turns and 3 took gold. The staging moved an army in most games
+   for those 6: cities and population at turn 300 were about 6% under the base (not traced).
+3. **What it implies.** A declared raid arrived, but the rule almost never passed: a party
+   that walks for several turns rarely still meets every gate (at peace with everyone, no war
+   prepared, a small army at home) when it gets there. The fault is in the walk after the
+   declaration, not in the declaration's moment. The trace of 2026-11-28 (docs/AI.md) counted
+   where declared parties stop: most set out and never arrived, some were taken by another
+   rule. A next attempt counts that again on the current rule and fixes the walk. Declaring
+   from the border needs a party posted there as a standing order with its own cheap test, not
+   the declaration's gates tested again. Dropped for the rule that declares first (258 raid
+   wars, 42% arrive, 21% take gold): an AI that raids badly uses the system, one that declares
+   6 raid wars in 64 games does not.
+
 ## The Houses' AI removed with the Houses (2026-11-28; the owner's decision, a rules change)
 
 The Houses went (docs/EMPIRE.md, section 11), and with them the AI's part: the leader pick and the

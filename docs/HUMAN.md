@@ -1079,6 +1079,38 @@ tooltip) and in every city of yours a **Sally** section: the posture (Never, Whe
 Always; `city_sally`) with its rule. Staged saves: `raid-order`, `raid-overrun`,
 `raid-contested`.
 
+Raid wars (docs/RAIDS.md, 13.14; `src/view/raid_war.rs`, `app/raid_war_view.js`; shots in
+`docs/shots/raid-war/`, `tools/raid-war-shots.mjs`): **Foreign affairs** offers **Declare a raid**
+beside **Declare war** while there is no war, disabled with the rules' reason first in its tooltip
+(`A truce with Sabathiel holds until turn 14.`), beside it the keyword's reminder. Its question
+reads `Raid war on the Calabim.`, who is drawn in (`Drawn in, as raid wars: the Svartalfar.`),
+`Their defensive pact partners may join them, as raid wars.` and the memory line of a war, then the
+keyword's reminder in a box of its own, shown open: the rule with the defines' numbers is the
+reminder's, not restated in the lines (`declare_raid {team}`). In a raid war the row's relation is the keyword's chip **Raid
+war** with its state (`· squads on their land 1 of 2 · theirs on yours 0 of 2 · quiet turns 3 of
+8`); **Declare war** stays offered, its question adding `The raid war on the Calabim becomes a
+war.` and its preview counting the pairs it escalates. After a quiet end the row says `truce until
+turn 14`. The trade screen shows the chip and the state line, and its peace reads `Peace (ends the
+raid war)` (an ordinary treaty). **Ending the turn** with more of your squads on a raid war's other
+side than it allows asks first, on every path (the End turn button, Enter, Space, Shift+Enter: the
+forced end does not skip it; the server asks, `confirm raid_cap`): `Ending the turn declares war on
+the Calabim: 3 squads on their land (a raid allows 2).`, **Declare war** (resends `end_turn` with
+`declare_war: true`; the rules make it a war at the turn's end) or **Cancel**; the End turn
+button's tooltip says the same lines while the count is over (`pending.raid_cap`). No automatic end
+of turn exists: the AutoMoves rule never ends a human's turn. **A move, a go-to or an attack onto a
+city of the other side** asks (`confirm raid_city`): `Attacking Prespur declares war on the
+Calabim. A raid attacks no city.`; **Declare war** resends the order with `declare_war: true`: the
+raid war becomes a war (`team_declare_war`), then the order goes on. A pillage on their land is
+shown disabled with `A raid pillages nothing.` (on fields, whose road alone may be pillaged, the
+fields' reason comes first), a bombard or a strike whose only target is such a city with `A raid
+attacks no city.`. **Messages**: the rules' lines reach both sides' logs as a war declaration's do
+(the declaration, the escalation, the cap's, the quiet end's with its truce, the treaty's); a raid
+war an AI declares on you opens its leader's declaration with `Raid war declared on you.` (the chip
+first); the turn report names a raid war (`raid war: team 1 and we`, `war: we and team 1 (was a raid
+war)`, `raid war ended: ...`). The relation in the text view: `At war with: Decius (1, raid war:
+squads on their land 0 of 2 · ...)`. Staged saves: `raid-war`, `raid-war-on`, `raid-war-over`,
+`raid-war-raided`, `raid-war-quiet`.
+
 Workers (docs/WORKS.md; `src/view/units.rs`, `app/units.js`; shots in `docs/shots/workers/`,
 `tools/workers-shots.mjs`): a selected Worker, Mud Golem, Pioneer, Slave or Work Boat lists its
 builds in the unit panel's Build section, each with its turns and its gold cost when it has one

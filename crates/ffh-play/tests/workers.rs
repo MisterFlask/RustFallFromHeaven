@@ -242,7 +242,7 @@ fn a_locked_worker_never_waits_for_orders() {
         assert!(!s.pending().ready_groups.contains(&grp), "turn {turn}: the locked worker waits for orders");
         assert!(!ffh_play::decision::is_selectable_group(&s.g, grp), "turn {turn}: the cycle selects it");
         assert!(s.g.group_is_automated(grp), "turn {turn}: no longer automated");
-        let r = s.execute(&Command::EndTurn { force: true });
+        let r = s.execute(&Command::EndTurn { force: true, declare_war: false });
         assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
         assert_eq!(s.g.player_workers_automated(h), Some(s.g.d.t::<CivicType>("CIVIC_CITY_STATES")));

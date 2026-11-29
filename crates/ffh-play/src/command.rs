@@ -110,6 +110,8 @@ pub enum Command {
     PercentChange { commerce: CommerceType, change: i32 },
     Convert { religion: Option<ReligionType> },
     DeclareWar { team: TeamId },
+    /// Not in C++ (docs/RAIDS.md, 13.14): declare a raid war on `team` (`team_declare_raid`).
+    DeclareRaid { team: TeamId },
     /// A deal offered to an AI from the diplomacy screen: `give` is what the human gives,
     /// `get` what it asks (items of the two trade tables, `view::diplo`).
     ProposeDeal { to: PlayerId, give: Vec<TradeData>, get: Vec<TradeData> },
@@ -125,7 +127,10 @@ pub enum Command {
     Election { selection: VoteId, option: Option<usize> },
     SetOption { option: PlayerOptionType, value: bool },
     AutoMoves,
-    EndTurn { force: bool },
+    /// `force` skips the end-turn gate (§2.3); `declare_war` answers the raid war's question
+    /// (docs/RAIDS.md, 13.14: ending the turn with more squads on a raid war's other side than
+    /// it allows makes it a war), which `force` does not skip.
+    EndTurn { force: bool, declare_war: bool },
     /// FfH `setAIAutoPlay` (a testing aid).
     AutoPlay { turns: i32 },
     /// Not in C++ (a testing aid, Tools → Armageddon counter): sets the Armageddon counter to
@@ -319,6 +324,15 @@ pub enum Confirm {
     /// Not in C++: the other side's counter-offer to a `propose_loan`: resend the `propose_loan`
     /// with these terms ([`Confirm::to_json`] gives the command as `cmd`) to accept it.
     LoanCounter { to: PlayerId, lend: bool, target: TeamId, defend: bool, strength: i32, duration: i32, give: Vec<TradeData>, get: Vec<TradeData>, units: Vec<UnitId> },
+    /// Not in C++ (docs/RAIDS.md, 13.14): ending the turn turns these raid wars (`(team, squads
+    /// on its land)`) into wars; `lines`: the question's (`view::raid_war::over_cap_lines`).
+    /// Resend `end_turn` with `declare_war: true`.
+    RaidCap { wars: Vec<(TeamId, i32)>, lines: Vec<String> },
+    /// Not in C++ (docs/RAIDS.md, 13.14): the move or attack goes onto `city` of `team`, in a raid
+    /// war with the human, which no raid attacks: resend with `declare_war: true` (the raid war
+    /// becomes a war, then the order goes on). `text`: `Attacking Vallus declares war on the
+    /// Bannor. A raid attacks no city.`
+    RaidCity { team: TeamId, city: CityId, text: String },
 }
 
 impl Confirm {
@@ -349,6 +363,12 @@ impl Confirm {
                 };
                 crate::jobj! { "kind" => "loan_counter", "cmd" => cmd.to_json() }
             }
+            Confirm::RaidCap { wars, lines } => crate::jobj! {
+                "kind" => "raid_cap",
+                "wars" => Json::Arr(wars.iter().map(|&(t, n)| crate::jobj! { "team" => t, "squads" => n }).collect()),
+                "lines" => Json::Arr(lines.iter().map(|l| Json::from(l.as_str())).collect()),
+            },
+            Confirm::RaidCity { team, city, text } => crate::jobj! { "kind" => "raid_city", "team" => *team, "city" => *city, "text" => text.as_str() },
         }
     }
 }
@@ -467,6 +487,7 @@ pub const COMMAND_NAMES: &[&str] = &[
     "percent_change",
     "convert",
     "declare_war",
+    "declare_raid",
     "propose_deal",
     "cancel_deal",
     "form_vassal",
@@ -527,6 +548,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("percent_change", &["commerce", "change"]),
     ("convert", &["religion"]),
     ("declare_war", &["team"]),
+    ("declare_raid", &["team"]),
     ("propose_deal", &["to", "give", "get"]),
     ("cancel_deal", &["deal"]),
     ("form_vassal", &["cities"]),
@@ -535,7 +557,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("election", &["selection", "option"]),
     ("set_option", &["option", "value"]),
     ("auto_moves", &[]),
-    ("end_turn", &["force"]),
+    ("end_turn", &["force", "declare_war"]),
     ("autoplay", &["turns"]),
     ("set_armageddon", &["value"]),
     ("choose_specialty", &["city", "option"]),
@@ -753,6 +775,7 @@ impl Command {
             Command::PercentChange { .. } => "percent_change",
             Command::Convert { .. } => "convert",
             Command::DeclareWar { .. } => "declare_war",
+            Command::DeclareRaid { .. } => "declare_raid",
             Command::ProposeDeal { .. } => "propose_deal",
             Command::CancelDeal { .. } => "cancel_deal",
             Command::FormVassal { .. } => "form_vassal",
@@ -876,6 +899,7 @@ impl Command {
             "percent_change" => Command::PercentChange { commerce: names::field(d, j, "commerce")?, change: j.req("change")? },
             "convert" => Command::Convert { religion: names::opt_field(d, j, "religion")? },
             "declare_war" => Command::DeclareWar { team: j.req("team")? },
+            "declare_raid" => Command::DeclareRaid { team: j.req("team")? },
             "cancel_deal" => Command::CancelDeal { deal: j.req("deal")? },
             "form_vassal" => Command::FormVassal { cities: j.req("cities")? },
             "event" => Command::Event { triggered: j.req("triggered")?, event: names::field(d, j, "event")? },
@@ -886,7 +910,7 @@ impl Command {
             "election" => Command::Election { selection: j.req("selection")?, option: j.opt("option")? },
             "set_option" => Command::SetOption { option: names::field(d, j, "option")?, value: j.req("value")? },
             "auto_moves" => Command::AutoMoves,
-            "end_turn" => Command::EndTurn { force: flag("force")? },
+            "end_turn" => Command::EndTurn { force: flag("force")?, declare_war: flag("declare_war")? },
             "autoplay" => Command::AutoPlay { turns: j.req("turns")? },
             "set_armageddon" => Command::SetArmageddon { value: j.req("value")? },
             "propose_deal" => Command::ProposeDeal { to: j.req("to")?, give: trade_items(d, j, "give")?, get: trade_items(d, j, "get")? },
@@ -994,7 +1018,7 @@ impl Command {
             Command::UpdateCivics { civics } => j.with("civics", Json::Arr(civics.iter().map(|&c| Json::idx(c)).collect())),
             Command::PercentChange { commerce, change } => j.with("commerce", Json::idx(*commerce)).with("change", *change),
             Command::Convert { religion } => j.with("religion", Json::opt_idx(*religion)),
-            Command::DeclareWar { team } => j.with("team", *team),
+            Command::DeclareWar { team } | Command::DeclareRaid { team } => j.with("team", *team),
             Command::CancelDeal { deal } => j.with("deal", *deal),
             Command::FormVassal { cities } => j.with("cities", Json::Arr(cities.iter().map(|&c| Json::from(c)).collect())),
             Command::ProposeDeal { to, give, get } => {
@@ -1006,7 +1030,7 @@ impl Command {
             Command::Election { selection, option } => j.with("selection", *selection).with("option", *option),
             Command::SetOption { option, value } => j.with("option", Json::idx(*option)).with("value", *value),
             Command::AutoMoves => j,
-            Command::EndTurn { force } => j.with("force", *force),
+            Command::EndTurn { force, declare_war } => j.with("force", *force).with("declare_war", *declare_war),
             Command::AutoPlay { turns } => j.with("turns", *turns),
             Command::SetArmageddon { value } => j.with("value", *value),
             Command::ChooseSpecialty { city, option } => j.with("city", *city).with("option", *option),
@@ -1162,6 +1186,8 @@ pub enum Action {
     PercentChange { commerce: CommerceType, change: i32 },
     Convert { religion: Option<ReligionType> },
     DeclareWar { team: TeamId },
+    /// `team_declare_raid(.., new_diplo = false)` (docs/RAIDS.md, 13.14).
+    DeclareRaid { team: TeamId },
     /// The AI accepted: `implementDeal(h, to, give, get)`.
     ImplementDeal { to: PlayerId, give: Vec<TradeData>, get: Vec<TradeData> },
     /// `CvDeal::kill` of a deal the human cancelled.
@@ -1480,6 +1506,14 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             // selectionListMove: the first selected unit whose move needs a war asks (not a move
             // under false colours: its war is declared at the battle, Card: False Colours).
             let colours = g.player_false_colours_team(h, selection::plot(g, units), plot);
+            // The raid war (docs/RAIDS.md, 13.14): a move onto a city of its other side, which no
+            // raid enters or attacks, asks to turn it into a war; with the war it goes on.
+            match raid_city_order(g, h, units, plot, *declare_war, colours)? {
+                RaidCityOrder::No => {}
+                RaidCityOrder::Ask(c) => return Ok(Plan::Confirm(c)),
+                RaidCityOrder::Declare(t) => return Ok(Plan::Apply(Action::Move { units: units.clone(), x: *x, y: *y, append: *append, war: Some(t) })),
+                RaidCityOrder::Cancel => return Ok(Plan::Noop),
+            }
             let rival = units.iter().find_map(|&u| g.unit_get_declare_war_move(u, plot)).filter(|_| colours.is_none());
             let mut war = None;
             if let Some(rival) = rival {
@@ -1520,6 +1554,10 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 // the `move` command with `declare_war` (P3 review: the mission moved without
                 // asking).
                 let plot = on_map(g, *data1, *data2)?;
+                let colours = g.player_false_colours_team(h, selection::plot(g, units), plot);
+                if let RaidCityOrder::Ask(c) = raid_city_order(g, h, units, plot, None, colours)? {
+                    return Ok(Plan::Confirm(c));
+                }
                 if let Some(rival) = units.iter().find_map(|&u| g.unit_get_declare_war_move(u, plot)) {
                     return Ok(Plan::Confirm(Confirm::DeclareWar { team: rival, move_anyway: g.plot_get_team(plot) != Some(rival) }));
                 }
@@ -1930,6 +1968,25 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             // there without the question; their battle's defenders are its units (the war is
             // declared at the battle).
             let colours = g.player_false_colours_team(h, from, dest);
+            // The raid war (docs/RAIDS.md, 13.14): an attack on a city of its other side asks to
+            // turn it into a war. The rules refuse the attack until then, so its attackers are
+            // picked after the declaration (`engage`); here, some unit of the plot must be able to
+            // attack at all.
+            let mine: Vec<UnitId> = match by {
+                EngageBy::Units(units) => units.clone(),
+                _ => g.map.plots[from].units.iter().copied().filter(|&u| g.units[u].owner == h).collect(),
+            };
+            match raid_city_order(g, h, &mine, dest, *declare_war, colours)? {
+                RaidCityOrder::No => {}
+                RaidCityOrder::Ask(c) => return Ok(Plan::Confirm(c)),
+                RaidCityOrder::Cancel => return Ok(Plan::Noop),
+                RaidCityOrder::Declare(t) => {
+                    if !mine.iter().any(|&u| g.unit_can_attack(u) && g.unit_can_move(u) && !g.unit_is_suicide(u)) {
+                        return Err(cannot("no unit there can attack that plot now"));
+                    }
+                    return Ok(Plan::Apply(Action::Engage { by: by.clone(), from, to: dest, squad: *squad, war: Some(t) }));
+                }
+            }
             // selectionListMove's DECLAREWARMOVE: the first unit there whose attack needs a war asks.
             let rival = g.map.plots[from].units.iter().filter(|&&u| g.units[u].owner == h).find_map(|&u| g.unit_get_declare_war_move(u, dest)).filter(|_| colours.is_none());
             let mut war = None;
@@ -2103,6 +2160,14 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             Plan::Apply(Action::DeclareWar { team: *t })
         }
 
+        Command::DeclareRaid { team: t } => {
+            in_range("team", t.0 as i32, g.num_teams())?;
+            if let Some(r) = g.team_declare_raid_refusal(team, *t) {
+                return Err(cannot(crate::view::reasons::war_refusal_text(g, team, *t, r)));
+            }
+            Plan::Apply(Action::DeclareRaid { team: *t })
+        }
+
         Command::ProposeDeal { to, give, get } => {
             // The diplomacy screen offers only the trade tables' items (`view::diplo`); the AI
             // answers with `AI_considerOffer(eHuman, pTheirList = give, pOurList = get)`, which
@@ -2193,7 +2258,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
 
         Command::AutoMoves => Plan::Apply(Action::AutoMoves),
 
-        Command::EndTurn { force } => {
+        Command::EndTurn { force, declare_war } => {
             let p = decision::pending(g, h, ctx.events);
             // A pending world spell with a valid target is cast before the turn ends (docs/CARDS.md,
             // "World rituals"): refused even when forced.
@@ -2211,6 +2276,11 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                     ready_units: ready,
                     crusade_calls: p.crusade_calls.len(),
                 }));
+            }
+            // The raid war's cap (docs/RAIDS.md, 13.14): asked even when forced.
+            let over = g.player_raid_wars_over_cap(h);
+            if !over.is_empty() && !declare_war {
+                return Ok(Plan::Confirm(Confirm::RaidCap { wars: over, lines: crate::view::raid_war::over_cap_lines(g, h) }));
             }
             Plan::Apply(Action::EndTurn { drop_events: !p.events.is_empty(), close_elections: p.elections.iter().map(|e| e.selection).collect() })
         }
@@ -2536,6 +2606,34 @@ fn engage(g: &mut Game, h: PlayerId, by: &EngageBy, from: PlotIdx, to: PlotIdx, 
     let _ = g.group_attack_force(grp, x, y, ffh_core::defs::MOVE_DIRECT_ATTACK, squad);
 }
 
+/// What an order onto a raid war's city becomes ([`raid_city_order`]).
+enum RaidCityOrder {
+    /// The plot holds no such city.
+    No,
+    /// The question (`declare_war` unanswered).
+    Ask(Confirm),
+    /// Yes: declare war on this team (the raid war becomes a war), then the order.
+    Declare(TeamId),
+    /// No: nothing.
+    Cancel,
+}
+
+/// An order of `units` of human `h` onto `plot`, when it holds a city of a raid war's other side
+/// (docs/RAIDS.md, 13.14; not under false colours), as `declare_war` answers its question. A
+/// refused declaration is the refusal.
+fn raid_city_order(g: &Game, h: PlayerId, units: &[UnitId], plot: PlotIdx, declare_war: Option<bool>, colours: Option<TeamId>) -> Result<RaidCityOrder, CmdErr> {
+    let Some((team, city)) = crate::view::raid_war::city_target(g, h, units, plot).filter(|_| colours.is_none()) else { return Ok(RaidCityOrder::No) };
+    let us = g.players[h].team;
+    if let Some(r) = g.team_declare_war_refusal(us, team) {
+        return Err(cannot(crate::view::reasons::war_refusal_text(g, us, team, r)));
+    }
+    Ok(match declare_war {
+        None => RaidCityOrder::Ask(Confirm::RaidCity { team, city, text: crate::view::raid_war::city_attack_text(g, city, team) }),
+        Some(true) => RaidCityOrder::Declare(team),
+        Some(false) => RaidCityOrder::Cancel,
+    })
+}
+
 /// Applies a validated action for `h`.
 pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
     match action {
@@ -2619,6 +2717,10 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
         Action::DeclareWar { team } => {
             let my = g.players[h].team;
             g.team_declare_war(my, *team, false, None);
+        }
+        Action::DeclareRaid { team } => {
+            let my = g.players[h].team;
+            g.team_declare_raid(my, *team, false);
         }
         // gDLL->sendImplementDealMessage -> CvGame::implementDeal(eWho, eOtherWho, .., bForce
         // = false); a gift or a demand is recorded first (ffh-core `tribute`).
@@ -2738,6 +2840,7 @@ mod tests {
             Command::PercentChange { commerce: CommerceType::COMMERCE_GOLD, change: -10 },
             Command::Convert { religion: Some(ReligionType(2)) },
             Command::DeclareWar { team: TeamId(2) },
+            Command::DeclareRaid { team: TeamId(2) },
             Command::ProposeDeal {
                 to: PlayerId(1),
                 give: vec![TradeData { item_type: TradeableItem::TRADE_PEACE_TREATY, data: 0, offering: false, hidden: false }],
@@ -2755,7 +2858,7 @@ mod tests {
             Command::Election { selection: VoteId(2), option: None },
             Command::SetOption { option: PlayerOptionType::PLAYEROPTION_QUICK_MOVES, value: false },
             Command::AutoMoves,
-            Command::EndTurn { force: true },
+            Command::EndTurn { force: true, declare_war: false },
             Command::AutoPlay { turns: 3 },
             Command::SetArmageddon { value: 75 },
             Command::ChooseSpecialty { city: CityId(3), option: 1 },
@@ -2831,7 +2934,7 @@ mod tests {
         let j = Json::parse(r#"{"c":"end_turn","forse":true}"#).unwrap();
         assert!(matches!(Command::from_json(d, &j), Err(CmdErr::Invalid(s)) if s.contains("field `forse`: unknown field")));
         let j = Json::parse(r#"{"id":"x","k":"cmd","c":"end_turn","force":true}"#).unwrap();
-        assert_eq!(Command::from_json(d, &j), Ok(Command::EndTurn { force: true }));
+        assert_eq!(Command::from_json(d, &j), Ok(Command::EndTurn { force: true, declare_war: false }));
         // A crusade answer names its strength, or null to refuse; leaving it out is an error.
         let j = Json::parse(r#"{"c":"crusade_answer","crusade":1}"#).unwrap();
         assert!(matches!(Command::from_json(d, &j), Err(CmdErr::Invalid(s)) if s.contains("field `strength`")));

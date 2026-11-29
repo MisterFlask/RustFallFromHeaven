@@ -183,6 +183,11 @@ pub enum MissionRefusal {
     Lair(ImprovementType),
     /// Fields are raided, not pillaged.
     Fields,
+    /// A raid pillages nothing (on the land of the other side of a raid war).
+    RaidWarPillage,
+    /// A raid attacks no city (a bombardment or ranged strike at a city of the other side of a
+    /// raid war).
+    RaidWarCity,
     /// Not a warship (Patrol).
     NotWarship,
     /// Barbarians do not patrol.

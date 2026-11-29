@@ -118,7 +118,7 @@ fn next_turn(s: &mut Session) {
     while let Some(city) = s.pending().specialties.first().map(|p| p.city) {
         applied(s, Command::ChooseSpecialty { city, option: 0 });
     }
-    applied(s, Command::EndTurn { force: true });
+    applied(s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
 }
 
@@ -333,7 +333,7 @@ fn a_team_met_during_the_ai_turns_is_a_contact_not_a_war() {
     assert!(s.g.at_war(a, c) && !s.g.teams[my].has_met[c]);
     // The human ends its turn (the snapshot: teams met, wars among them), then meets the other
     // team before its next control point, as during the AI turns.
-    applied(&mut s, Command::EndTurn { force: true });
+    applied(&mut s, Command::EndTurn { force: true, declare_war: false });
     s.g.team_meet(my, c, false);
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     let r = s.query(&Query::Report).unwrap();
@@ -396,7 +396,7 @@ fn the_report_covers_the_turn_that_ends_the_game() {
     let mut s = duel(65);
     let h = s.human;
     // The human ends its turn with its single city: the report's snapshot captures that city.
-    applied(&mut s, Command::EndTurn { force: true });
+    applied(&mut s, Command::EndTurn { force: true, declare_war: false });
     let from_turn = s.g.game_turn();
     // As if during the AI turns of this same game turn, an AI conquers the human's last city and
     // the human is eliminated. Built directly (no AI RNG, no turn roll-over): the AI takes the

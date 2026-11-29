@@ -364,9 +364,22 @@ impl Game {
             self.unit_set_transport_unit(u, None);
         }
 
+        // This game's (docs/PORTING.md, "Changes from FFH2"): the new unit boards the old one's
+        // transport only when that transport is its own team's, as boarding asks of every unit
+        // (`unit_can_load_unit`). A unit that changes hands aboard a ship that does not (a
+        // seceding city's garrison aboard its old owner's ship in port: The Sundering; a city
+        // passed to a vassal) leaves the ship. Aboard, it entered every plot with the ship as an
+        // arriving unit of its own team: once the two were at war, the ship's move into a city
+        // killed the ship, which cannot defend there, in the middle of its own move.
+        // Left as in FFH2 (TODO.md, "Units aboard another team's ship"): a unit that could not
+        // stand on its plot without the ship stays aboard (at sea, a unit that uses no boats: one
+        // turned barbarian).
         if let Some(transport) = self.unit_transport(from) {
             self.unit_set_transport_unit(from, None);
-            self.unit_set_transport_unit(u, Some(transport));
+            let adrift = self.unit_plot_opt(u).is_some_and(|q| self.unit_needs_boats(u, q) && !self.unit_can_use_boats(u));
+            if self.unit_get_team(transport) == self.unit_get_team(u) || adrift {
+                self.unit_set_transport_unit(u, Some(transport));
+            }
         }
 
         for cargo in self.unit_get_cargo_units(from) {
@@ -1105,9 +1118,12 @@ impl Game {
         if let Some(np) = new_plot {
             if let Some(new_city) = self.map.plots[np].plot_city.filter(|_| arrives) {
                 let city_team = self.city_team(new_city);
+                // docs/RAIDS.md, section 13: no city changes hands in a raid war (a unit set on
+                // its plot by a spell or a forced move takes nothing).
                 if self.unit_is_enemy(u, Some(city_team), None)
                     && !self.unit_can_coexist_with_enemy_unit(u, Some(city_team))
                     && self.unit_can_fight(u)
+                    && !self.team_in_raid_war(self.players[owner].team, city_team)
                 {
                     self.team_change_war_weariness_at_plot(team, city_team, np, d.defines.ww_captured_city);
                     // `AI_changeWarSuccess`
@@ -1282,7 +1298,9 @@ impl Game {
                     if let Some(improvement) = self.map.plots[np].improvement_type {
                         if !d.improvements[improvement].permanent {
                             let plot_owner = self.map.plots[np].owner.expect("owned plot without owner");
-                            if self.at_war(team, self.players[plot_owner].team) {
+                            // docs/RAIDS.md, section 13: a raid pillages nothing (default: the
+                            // auto-raze is a pillage).
+                            if self.at_war(team, self.players[plot_owner].team) && !self.team_in_raid_war(self.players[owner].team, self.players[plot_owner].team) {
                                 self.plot_set_improvement_type(np, None);
                             }
                         }
