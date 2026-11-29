@@ -158,13 +158,9 @@ moves FFH2's question, asked after the citizen was taken and the buildings rolle
   refused with its `HoldRefusal`, or hidden), `give_to` (the vassals), `keep_losses` (`KeepLosses`:
   the population lost, the buildings at risk with their percent kept, the buildings no capture
   keeps, the occupation turns).
-- ffh-play's `keep_city` decision lists, in this order: `keep` (`Keep`, its help the losses:
-  `Lost: 1 population. May be lost: Library (kept 25%). Lost in any capture: Palace. Occupation:
-  4 turns.`), `raze`, `gift`, `hold` (`Hold for a vassal`, help `Nothing is lost. The city makes
-  nothing until the war ends, then passes to a new Bannor vassal.`; greyed with the refusal's
-  text when refused), then `give:<player>` per vassal (`Give to <leader>`, help `Nothing is lost.
-  The city passes to this vassal now.`). The new options follow FFH2's, so a journal's option
-  index for keep, raze and gift is unchanged. Plain labels; the screen of its own is a later phase.
+- ffh-play's `keep_city` decision lists, in this order, `keep`, `raze`, `gift`, `hold`, then
+  `give:<player>` per vassal; the new options follow FFH2's, so a journal's option index for keep,
+  raze and gift is unchanged. Its labels and texts: 5.9.
 
 ### 5.2 When Hold is offered
 
@@ -292,3 +288,49 @@ revealed the city):
   passed to the old owner's own vassal (here, and a vassal of one's own cities) as `handed_over`,
   not as a capture (`captured_civ`).
 - The AI (docs/AI.md, "Vassal states"): `vassals::hold_choice`.
+
+### 5.9 Screens
+
+The texts as the game prints them (`crates/ffh-play/src/decision.rs` `keep_city`,
+`src/view/held.rs`; the page: `assets/app/held_view.js`, `city.js`, `units.js`, `isoui.js`,
+`main.js`, `diplo.js`). Bannor, Vallus, Thariss and Sabathiel stand for the names of the game.
+Screenshots: `docs/shots/held-cities/` (`tools/held-cities-shots.mjs`).
+
+- **The question**, title `Captured city` for every option set; the text `You have captured Vallus
+  (size 5).` with its buildings; each option's effect under its label:
+  - `Keep`: `Lost: 1 population. May be lost: Library (kept 25%), Market (kept 25%). Lost in any
+    capture: Palace. Occupation: 5 turns.` (the parts that apply; `Nothing is lost.` when none);
+  - `Raze`: `The city is destroyed.`;
+  - `Return it to <player>`: the same losses as Keep;
+  - `Hold for a Bannor vassal`: `Nothing is lost. Makes nothing while held. Passes to a new Bannor
+    vassal when the war with the Bannor ends.` (`Lost in any capture: Palace.` in place of `Nothing
+    is lost.` when a `never_capture` building is there); refused, it is disabled and its reason
+    comes first, in red: `A vassal cannot hold a city for a vassal.` or `No leader of the Bannor
+    is free to rule it.` (`DecisionOption::reason`);
+  - `Give to Sabathiel of the Bannor`: `Nothing is lost. Passes to this vassal now.` (or the
+    `never_capture` line first);
+  - the advisor's pick is marked as for any decision; the `Held` keyword's reminder is beside it.
+- **The keyword** `Held` (`KEYWORD_HELD`): `Makes nothing. Cannot be traded, given or razed. Passes
+  to a new vassal of its old owner's civilization when the war with that owner ends.`
+- **A held city** (the view's `held`: `label`, `text`, `passes`, `reminders`):
+  - its banner on every map: `Vallus · Held` (`plateTag`: text on the existing plate, no new
+    mesh, texture or shader);
+  - its hover tooltip and the city panel: `Held for a Bannor vassal. Passes when the war with the
+    Bannor ends.`; once the war is over (it passes at the holder's turn step): `Passes at the end
+    of your turn.`;
+  - its screen: that line and the keyword first in its column of orders; `Production` reads `A
+    held city makes nothing.`; `Draft` and `Automate production` disabled with `A held city makes
+    nothing.` (a hurry, when offered, the same); `Governance`: `A held city has no governor.`; the
+    garrison as for any city. The size row reads `held`. The citizens and specialists stay as in
+    any city in disorder **(default)**;
+  - the Cities list: `Held` beside its name, its production column `Passes when the war with the
+    Bannor ends.`, no growth turns; it is never an idle city;
+  - Foreign affairs: one line per old owner, above the list: `Held for a Bannor vassal: Vallus,
+    Thariss. Pass when the war with the Bannor ends.`;
+  - the trade screen does not offer it (`player_can_trade_item`); the vassal picker greys it with
+    `A held city cannot be given.`
+- **Refused commands**, with the rules' reason (`Game::city_held_refusal`, the constants of
+  `player/held.rs`): an order (`push_order`) and automation: `A held city makes nothing.`; a hurry
+  and a draft: the same, first among their reasons; governing it: `A held city has no governor.`;
+  liberating it: `A held city cannot be given.`
+- **Messages** (5.7) are marked at the city: they are in the messages with a jump to it.
