@@ -77,17 +77,10 @@ pub fn over_cap_lines(g: &Game, h: PlayerId) -> Vec<String> {
     g.player_raid_wars_over_cap(h).into_iter().map(|(t, n)| format!("Ending the turn declares war on {}: {n} squads on their land (a raid allows {cap}).", the(g, t))).collect()
 }
 
-/// The rules lines of the declaration's question on team `t` (the one place that spells the
-/// rule out, with the defines' numbers).
+/// The head line of the declaration's question on team `t`: `Raid war on the Bannor.` The rule
+/// itself is the keyword's reminder, shown in its own box (docs/PLAY_DESIGN.md 4.8).
 pub fn declare_lines(g: &Game, t: TeamId) -> Vec<String> {
-    let d = &g.d.defines;
-    vec![
-        format!("Raid war on {}.", the(g, t)),
-        "No city is attacked or entered. Nothing is pillaged.".to_string(),
-        format!("At most {} squads on their land at the end of your turn. More makes it a war that you declared.", d.raid_war_squads),
-        "No war weariness.".to_string(),
-        format!("Ends by peace, or after {} turns with no squad on either side's land. Then a truce of {} turns.", d.raid_war_quiet_turns, d.raid_war_truce_turns),
-    ]
+    vec![format!("Raid war on {}.", the(g, t))]
 }
 
 /// The declaration of a raid war on team `t` by the human `h` (Foreign affairs' `Declare a raid`):

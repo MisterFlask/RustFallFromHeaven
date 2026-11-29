@@ -15050,4 +15050,4 @@ TXT_KEY_KEYWORD_FORCE_REMINDER	A unit's force: the higher of its base ATK and DE
 TXT_KEY_KEYWORD_THREAT	Threat
 TXT_KEY_KEYWORD_THREAT_REMINDER	An enemy stack's force against your strongest force within 3 plots; a city of yours with no unit counts as 0. 3: at least twice yours. 2: at least equal. 1: at least half. Walls, terrain and formations are not counted.
 TXT_KEY_KEYWORD_RAID_WAR	Raid war
-TXT_KEY_KEYWORD_RAID_WAR_REMINDER	A limited war. No city of the other side is attacked or entered, and nothing on its land is pillaged. At most 2 squads of a side on the other side's land at the end of its turn; more makes it a war. No war weariness. Ends by peace, or after 8 turns with no squad of either side on the other's land, with a truce of 10 turns.
+TXT_KEY_KEYWORD_RAID_WAR_REMINDER	A limited war. No city of the other side is attacked or entered, and nothing on its land is pillaged. At most 2 squads of a side on the other side's land at the end of its turn; more makes it a war that side declared. No war weariness. Ends by peace, or after 8 turns with no squad of either side on the other's land, with a truce of 10 turns.

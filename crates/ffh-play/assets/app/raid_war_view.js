@@ -23,8 +23,9 @@ export function relation(p) {
   return { kind: p?.war ? "war" : "peace", state: null, truce };
 }
 
-/** The lines of `Declare a raid`'s question (`raid_declare`): the rules (the first names the
- *  target), then who is drawn in, the pacts, and what it costs with them. */
+/** The lines of `Declare a raid`'s question (`raid_declare`): the head line (it names the
+ *  target), then who is drawn in, the pacts, and what it costs with them. The rule is the
+ *  keyword's reminder, in its own box. */
 export function raidQuestion(raid) {
   return [...(raid?.lines ?? []), raid?.drawn, raid?.pacts, raid?.memory].filter(Boolean);
 }

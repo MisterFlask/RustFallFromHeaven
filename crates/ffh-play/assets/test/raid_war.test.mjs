@@ -22,9 +22,9 @@ test("the relation: a raid war with its state line, a war, peace and a truce", (
   assert.deepEqual(R.relation({ war: false, raid_war: null, truce_until: 14 }), { kind: "peace", state: null, truce: "truce until turn 14" });
 });
 
-test("the raid's question: the rules, who is drawn in, the pacts, the memory", () => {
+test("the raid's question: the head line, who is drawn in, the pacts, the memory", () => {
   const raid = {
-    lines: ["Raid war on the Bannor.", "No city is attacked or entered. Nothing is pillaged."],
+    lines: ["Raid war on the Bannor."],
     drawn: "Drawn in, as raid wars: the Svartalfar.",
     pacts: "Their defensive pact partners may join them, as raid wars.",
     memory: "They remember it: attitude toward you -1 (fades).",

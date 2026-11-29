@@ -295,15 +295,17 @@ function raidButton(p, load) {
   );
 }
 
-/** The question of `Declare a raid`: the rules as they apply (the server's lines, with the
- *  defines' numbers), the keyword's chip, who is drawn in, what it costs with them. */
+/** The question of `Declare a raid`: the head line, the lines of this declaration (who is
+ *  drawn in, the pacts, what it costs with them), then the keyword's reminder in its own box,
+ *  shown open (docs/PLAY_DESIGN.md 4.8: the rule is not restated in the lines). */
 async function declareRaid(p) {
   const r = p.raid_declare;
   const [head, ...rest] = raidQuestion(r);
   const body = [
-    h("p.raid-head", head, " ", keywordChips(r.reminders)),
+    h("p.raid-head", head),
     ...rest.map((t) => h(t === r.memory ? "p.caution.war-memory" : t === r.drawn ? "p.war-parties" : "p", t)),
-  ];
+    remindersNode(r.reminders),
+  ].filter(Boolean);
   const v = await ask("Declare a raid?", body, [
     { label: "Declare a raid", value: true, primary: true, danger: true },
     { label: "Cancel", value: null },

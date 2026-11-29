@@ -1083,12 +1083,10 @@ Raid wars (docs/RAIDS.md, 13.14; `src/view/raid_war.rs`, `app/raid_war_view.js`;
 `docs/shots/raid-war/`, `tools/raid-war-shots.mjs`): **Foreign affairs** offers **Declare a raid**
 beside **Declare war** while there is no war, disabled with the rules' reason first in its tooltip
 (`A truce with Sabathiel holds until turn 14.`), beside it the keyword's reminder. Its question
-spells the rule out with the defines' numbers (`Raid war on the Calabim.`, `No city is attacked or
-entered. Nothing is pillaged.`, `At most 2 squads on their land at the end of your turn. More makes
-it a war that you declared.`, `No war weariness.`, `Ends by peace, or after 8 turns with no squad on
-either side's land. Then a truce of 10 turns.`), who is drawn in (`Drawn in, as raid wars: the
-Svartalfar.`), `Their defensive pact partners may join them, as raid wars.` and the memory line
-of a war (`declare_raid {team}`). In a raid war the row's relation is the keyword's chip **Raid
+reads `Raid war on the Calabim.`, who is drawn in (`Drawn in, as raid wars: the Svartalfar.`),
+`Their defensive pact partners may join them, as raid wars.` and the memory line of a war, then the
+keyword's reminder in a box of its own, shown open: the rule with the defines' numbers is the
+reminder's, not restated in the lines (`declare_raid {team}`). In a raid war the row's relation is the keyword's chip **Raid
 war** with its state (`· squads on their land 1 of 2 · theirs on yours 0 of 2 · quiet turns 3 of
 8`); **Declare war** stays offered, its question adding `The raid war on the Calabim becomes a
 war.` and its preview counting the pairs it escalates. After a quiet end the row says `truce until

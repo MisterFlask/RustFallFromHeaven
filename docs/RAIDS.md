@@ -465,7 +465,7 @@ On `Team`, for each other team:
 - `raid_quiet: i32`: the turns in a row with no squad of either side on the other's land. Both
   teams hold the same value, and it is 0 when there is no raid war.
 
-Both fields are saved (`save/state.rs`, `FORMAT_VERSION` 73). A per-team entry made when a player
+Both fields are saved (`save/state.rs`, `FORMAT_VERSION` 75). A per-team entry made when a player
 is added mid-game is `None` and 0. `team_init` clears them.
 
 ### 13.3 Declaring
@@ -511,7 +511,7 @@ mid-move is wrong.
 land plots owned by a player of `other`. It does not follow the armies' bookkeeping: on each such
 plot, each player's units that stand in squads count `ENGAGEMENT_SQUAD_PLACES` (5) to a squad,
 `ceil(n / 5)`, whatever army, garrison or group they are in, and the counts are summed over the
-plots and the team's players (the owner's decision, 2026-11-28). The reason: a guard's sally that
+plots and the team's players **(default)**. The reason: a guard's sally that
 pushes a stack back unit by unit, or a move whose step is blocked, splits a stack into one-unit
 armies, and the raider would then be the one who declared war through no choice of its own. The
 count includes:
@@ -583,15 +583,17 @@ it lasts, as it does after a peace (`player_update_war_weariness_percent_anger` 
 
 - **Peace.** `team_make_peace` clears the raid state of the pair, and of the pairs its vassal
   cascade ends. Paying raiders off is an ordinary peace treaty in a deal. Those who have met both
-  teams are told `The Doviello and the Bannor ended their raid war.` (also at the quiet end).
+  teams are told `The Doviello and the Bannor ended their raid war.` (not at the quiet end, which
+  has its own line).
 - **The quiet end.** Once a game turn, at the raider team's turn step (`team_do_turn`, after its
   war weariness, `team_raid_war_quiet_step`), the counter is updated for each raid war the team
   is the raider of. If neither side has a squad on the other's land, the counter rises; otherwise
   it returns to 0. At `RAID_WAR_QUIET_TURNS` the two make peace and a truce holds for
   `RAID_WAR_TRUCE_TURNS` (`Team::truce_until`, the Judgment of Junil card's truce). Under the
-  truce neither a war nor a raid war can be declared (`WarRefusal::Truce`). The message to both
-  is `The raid war between the Doviello and the Bannor ends: no squad on the other's land for 8
-  turns. Truce for 10 turns.` The counter starts at 0 when the raid war is declared, so raiders
+  truce neither a war nor a raid war can be declared (`WarRefusal::Truce`). The one message, to
+  those who have met both teams, is `The raid war between the Doviello and the Bannor ends: no
+  squad on the other's land for 8 turns. Truce for 10 turns.` (the treaty's line is not logged
+  too). The counter starts at 0 when the raid war is declared, so raiders
   have 8 turns to arrive.
 - **Vassals** **(default)**. A pair with a vassal in it runs no counter of its own and ends with
   its master's peace. The masters' pair counts each side's whole bloc (the team and its vassals):
@@ -686,19 +688,18 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
 
 - **The keyword** `Raid war` (`KEYWORD_RAID_WAR`): `A limited war. No city of the other side is
   attacked or entered, and nothing on its land is pillaged. At most 2 squads of a side on the other
-  side's land at the end of its turn; more makes it a war. No war weariness. Ends by peace, or after
-  8 turns with no squad of either side on the other's land, with a truce of 10 turns.` A test checks
-  its numbers against the defines. Every place that names a raid war shows the chip; only the
-  declaration's question spells the rule out.
+  side's land at the end of its turn; more makes it a war that side declared. No war weariness. Ends
+  by peace, or after 8 turns with no squad of either side on the other's land, with a truce of 10
+  turns.` A test checks its numbers against the defines. Every place that names a raid war shows
+  the chip; no text restates the rule (docs/PLAY_DESIGN.md 4.8): the declaration's question shows
+  the reminder in its own box.
 - **Declaring** (Foreign affairs, `declare_raid {team}`, refused with `war_refusal_text` of
   `team_declare_raid_refusal`): `Declare a raid`, offered while there is no war of either kind,
   disabled with the reason (`A truce with Sabathiel holds until turn 14.`). The question `Declare a
-  raid?`: `Raid war on the Calabim.`, `No city is attacked or entered. Nothing is pillaged.`, `At
-  most 2 squads on their land at the end of your turn. More makes it a war that you declared.`, `No
-  war weariness.`, `Ends by peace, or after 8 turns with no squad on either side's land. Then a
-  truce of 10 turns.`, `Drawn in, as raid wars: the Svartalfar.` (the teams the vassal rules bring
-  in, both sides; absent for none), `Their defensive pact partners may join them, as raid wars.`, and
-  the war's memory line (`They remember it: attitude toward you -2 (fades).`). Buttons `Declare a
+  raid?`: `Raid war on the Calabim.`, `Drawn in, as raid wars: the Svartalfar.` (the teams the
+  vassal rules bring in, both sides; absent for none), `Their defensive pact partners may join
+  them, as raid wars.`, the war's memory line (`They remember it: attitude toward you -2
+  (fades).`), then the keyword's reminder in a box of its own, shown open. Buttons `Declare a
   raid`, `Cancel`. The human's declaration passes `new_diplo` false, as its war does.
 - **Declaring war in a raid war**: `Declare war` stays offered; its question adds `The raid war on
   the Calabim becomes a war.`, and its preview (`war_parties` with the declaration's kind) counts
@@ -734,8 +735,8 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   do: `The Doviello declared a raid war on the Bannor.`, `The Doviello turned their raid war on the
   Bannor into a war.`, `The Doviello have 3 squads on the land of the Bannor (a raid allows 2). The
   raid war is now a war.`, `The raid war between the Doviello and the Bannor ends: no squad on the
-  other's land for 8 turns. Truce for 10 turns.`, `The Doviello and the Bannor ended their raid
-  war.` None has a place, so none has a jump. An AI's raid war on the human opens its leader's
+  other's land for 8 turns. Truce for 10 turns.` (the quiet end: its one line), `The Doviello and
+  the Bannor ended their raid war.` (a treaty). None has a place, so none has a jump. An AI's raid war on the human opens its leader's
   declaration (the war's moment) with `Raid war declared on you.` (the chip, then the words); the
   turn report says `raid war: team 1 and we`, `war: we and team 1 (was a raid war)`, `raid war
   ended: we and team 1`.

@@ -78,6 +78,7 @@ fn the_reminder_holds_the_defines_numbers() {
     let r = view::keywords::reminder(d, d.t::<KeywordType>("KEYWORD_RAID_WAR"));
     let df = &d.defines;
     assert!(r.contains(&format!("At most {} squads of a side", df.raid_war_squads)), "{r}");
+    assert!(r.contains("more makes it a war that side declared."), "{r}");
     assert!(r.contains(&format!("after {} turns with no squad", df.raid_war_quiet_turns)), "{r}");
     assert!(r.contains(&format!("a truce of {} turns", df.raid_war_truce_turns)), "{r}");
     assert_eq!(view::keywords::name(d, d.t::<KeywordType>("KEYWORD_RAID_WAR")), "Raid war");
@@ -93,17 +94,11 @@ fn a_raid_is_declared_from_foreign_affairs_with_its_rules_and_cascade() {
     let raid = r.get("raid_declare").unwrap();
     assert_eq!(raid.get("enabled").and_then(Json::as_bool), Some(true), "{raid}");
     assert_eq!(raid.get("why"), Some(&Json::Null));
-    let d = &s.g.d.defines;
-    assert_eq!(
-        strs(raid, "lines"),
-        vec![
-            format!("Raid war on {}.", the(&s, them)),
-            "No city is attacked or entered. Nothing is pillaged.".to_string(),
-            format!("At most {} squads on their land at the end of your turn. More makes it a war that you declared.", d.raid_war_squads),
-            "No war weariness.".to_string(),
-            format!("Ends by peace, or after {} turns with no squad on either side's land. Then a truce of {} turns.", d.raid_war_quiet_turns, d.raid_war_truce_turns),
-        ]
-    );
+    // The head line only: the rule is the keyword's reminder, in its own box.
+    assert_eq!(strs(raid, "lines"), vec![format!("Raid war on {}.", the(&s, them))]);
+    for t in strs(raid, "lines") {
+        assert!(!restates(&s.g, &t), "{t}");
+    }
     // A duel: nobody else is drawn in.
     assert_eq!(raid.get("drawn"), Some(&Json::Null));
     assert_eq!(text(raid, "pacts"), "Their defensive pact partners may join them, as raid wars.");
@@ -123,7 +118,7 @@ fn a_raid_is_declared_from_foreign_affairs_with_its_rules_and_cascade() {
     let rel = r.get("raid_war").unwrap();
     assert_eq!(text(rel, "side"), "raider");
     assert_eq!(text(rel, "label"), "Raid war");
-    assert_eq!(text(rel, "text"), format!("Raid war · squads on their land 0 of {0} · theirs on yours 0 of {0} · quiet turns 0 of {1}", d.raid_war_squads, d.raid_war_quiet_turns));
+    assert_eq!(text(rel, "text"), format!("Raid war · squads on their land 0 of {0} · theirs on yours 0 of {0} · quiet turns 0 of {1}", s.g.d.defines.raid_war_squads, s.g.d.defines.raid_war_quiet_turns));
     // Declare war stays offered: it turns the raid war into a war.
     assert_eq!(r.get("can_declare_war").and_then(Json::as_bool), Some(true));
     assert_eq!(text(&r, "war_escalates"), format!("The raid war on {} becomes a war.", the(&s, them)));
@@ -299,7 +294,8 @@ fn the_quiet_end_says_the_truce_and_the_row_reads_peace() {
     let end = format!("The raid war between the {a} and the {b} ends: no squad on the other's land for {} turns. Truce for {} turns.", d.raid_war_quiet_turns, d.raid_war_truce_turns);
     let ms = messages(&s);
     assert!(ms.contains(&end), "{ms:?}");
-    assert!(ms.contains(&format!("The {a} and the {b} ended their raid war.")), "{ms:?}");
+    // Told once: the quiet end's line alone, not the treaty's too.
+    assert_eq!(ms.iter().filter(|m| **m == end || **m == format!("The {a} and the {b} ended their raid war.")).count(), 1, "{ms:?}");
     let r = row(&s, rival);
     assert_eq!(r.get("war").and_then(Json::as_bool), Some(false));
     assert_eq!(r.get("raid_war"), Some(&Json::Null));

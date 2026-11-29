@@ -717,10 +717,11 @@ impl Game {
             // TXT_KEY_MISC_YOU_MADE_PEACE_WITH / SOMEONE_MADE_PEACE messages and the replay message.
             let turn = self.game_turn();
             let to = self.audience_met_both(t, other);
-            if was_raid {
+            // (A raid war's quiet end has its own line, with the truce: `team_raid_war_quiet_step`.)
+            if was_raid && cause != RaidWarEnd::Quiet {
                 let (a, b) = (self.raid_war_team_name(t), self.raid_war_team_name(other));
                 self.log.msg_to(turn, to, || format!("The {a} and the {b} ended their raid war."));
-            } else {
+            } else if !was_raid {
                 self.log.msg_to(turn, to, || format!("Team {} made peace with team {}", t, other));
             }
 

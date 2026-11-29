@@ -315,7 +315,7 @@ impl Game {
                 let (us, them) = (self.raid_war_team_name(t), self.raid_war_team_name(o));
                 let truce = self.d.defines.raid_war_truce_turns;
                 let turn = self.game_turn();
-                let to = self.raid_war_audience(t, o);
+                let to = self.audience_met_both(t, o);
                 self.log.msg_to(turn, to, || format!("The raid war between the {us} and the {them} ends: no squad on the other's land for {quiet} turns. Truce for {truce} turns."));
                 self.team_make_peace_as(t, o, true, RaidWarEnd::Quiet);
                 let until = self.game_turn() + truce;
