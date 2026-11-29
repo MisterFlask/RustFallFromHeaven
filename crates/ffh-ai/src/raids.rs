@@ -182,7 +182,11 @@ pub(crate) fn raidable(g: &Game, v: &View, c: CityId) -> bool {
         return false;
     }
     let owner = g.cities[c].owner;
-    !g.player_is_barbarian(owner) && v.civ_enemies.contains(&g.players[owner].team) && !matches!(g.city_raid_state(c), ffh_core::raid::RaidState::Stripped(_))
+    // (A raid war's enemy's land is closed to our stacks, raid_wars.rs.)
+    !g.player_is_barbarian(owner)
+        && v.civ_enemies.contains(&g.players[owner].team)
+        && !g.team_in_raid_war(v.team, g.players[owner].team)
+        && !matches!(g.city_raid_state(c), ffh_core::raid::RaidState::Stripped(_))
 }
 
 #[cfg(test)]

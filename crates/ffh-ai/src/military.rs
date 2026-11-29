@@ -590,6 +590,10 @@ pub fn war_target(g: &Game, v: &View) -> Option<CityId> {
         if !pl.alive || !(v.civ_enemies.contains(&pl.team) || v.civ_enemies.is_empty() && preparing == Some(pl.team)) {
             continue;
         }
+        // (No city of a raid war's enemy is marched on.)
+        if g.team_in_raid_war(v.team, pl.team) {
+            continue;
+        }
         for &c in &pl.cities {
             let cp = g.city_plot(c);
             if !g.map.plots[cp].revealed[v.team] {
@@ -1041,7 +1045,7 @@ fn opportune(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
             let Some(q) = g.plot_xy(x, y, dx, dy) else { continue };
             let Some(c) = g.map.plots[q].plot_city else { continue };
             let owner_team = g.players[g.cities[c].owner].team;
-            if owner_team == team || !g.at_war(team, owner_team) || !crate::view::sees_units(g, team, q) || v.campaign.ops.iter().any(|o| o.plot == q) {
+            if owner_team == team || !g.team_at_full_war(team, owner_team) || !crate::view::sees_units(g, team, q) || v.campaign.ops.iter().any(|o| o.plot == q) {
                 continue;
             }
             let (qx, qy) = g.map.xy(q);
@@ -1126,6 +1130,10 @@ fn best_adjacent(g: &Game, v: &View, grp: GroupId, here: PlotIdx, hurt: bool, sk
     for dir in 0..DirectionType::NUM {
         let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(dir)) else { continue };
         if !g.plot_is_visible_enemy_unit_for_unit(q, head) || skip == Some(q) {
+            continue;
+        }
+        // (A raid enemy's land is closed: the winner would advance onto it, raid_wars.rs.)
+        if crate::raid_wars::off_limits(g, g.groups[grp].owner, grp, q) {
             continue;
         }
         // Do not attack into civ cities unless that is the plan (campaign.rs does).
@@ -1319,6 +1327,10 @@ pub fn find_targets(g: &Game, v: &View) -> Vec<Target> {
             if out.iter().any(|t| t.plot == q) {
                 continue;
             }
+            // (A raid enemy's land is closed to our stacks: raid_wars.rs.)
+            if crate::raid_wars::raid_land(g, v.team, q) {
+                continue;
+            }
             let city = g.map.plots[q].plot_city;
             if city.is_some_and(|c| !g.player_is_barbarian(g.cities[c].owner)) {
                 continue; // civ cities: war logic
@@ -1355,7 +1367,7 @@ pub fn find_targets(g: &Game, v: &View) -> Vec<Target> {
         for &c in &opl.cities {
             let q = g.city_plot(c);
             let (x, y) = (g.cities[c].x, g.cities[c].y);
-            if !crate::view::sees_units(g, v.team, q) || out.iter().any(|t| t.plot == q) || !near(x, y, 10) {
+            if !crate::view::sees_units(g, v.team, q) || out.iter().any(|t| t.plot == q) || !near(x, y, 10) || g.team_in_raid_war(v.team, opl.team) {
                 continue;
             }
             if !crate::combat_sim::visible_defenders(g, v.team, q).is_empty() {

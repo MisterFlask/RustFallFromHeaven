@@ -358,7 +358,13 @@ pub fn manage(g: &mut Game, v: &View) {
         }
     }
 
-    // One war at a time.
+    // A raid war's enemy is a war target like any other: the raid war becomes a war when the
+    // enemy passes the war of expansion's bar (docs/RAIDS.md, section 13).
+    if escalate_raid(g, p) {
+        return;
+    }
+
+    // One war at a time (a raid war counts).
     if !v.civ_enemies.is_empty() {
         return;
     }
@@ -458,6 +464,43 @@ pub fn manage(g: &mut Game, v: &View) {
     }
 }
 
+/// A raid war (docs/RAIDS.md, section 13) becomes a war: on the turns the war of expansion is
+/// considered, with no war of conquest under way, the raid war's enemy that passes its gate
+/// (`territory_target`, the same bar as any target) with the best score is declared war on (the
+/// rules escalate the raid war). True if it declared.
+fn escalate_raid(g: &mut Game, p: PlayerId) -> bool {
+    let team = g.players[p].team;
+    let turn = g.game_turn();
+    if turn < 50 || (turn + p.0 as i32 * 3) % 5 != 0 || g.players[p].cities.len() < 2 {
+        return false;
+    }
+    let civ = |g: &Game, o: TeamId| o != team && g.team_is_alive(o) && !g.team_is_barbarian(o);
+    if !g.team_ids().any(|o| civ(g, o) && g.team_in_raid_war(team, o)) || g.team_ids().any(|o| civ(g, o) && g.team_at_full_war(team, o)) {
+        return false;
+    }
+    let bar = war_bar(g, p);
+    let mut best: Option<(TeamId, Target)> = None;
+    for other in g.player_ids() {
+        let ot = g.players[other].team;
+        if !g.team_in_raid_war(team, ot) || g.team_is_a_vassal(ot) {
+            continue;
+        }
+        let Some(t) = territory_target(g, p, &bar, other, false) else { continue };
+        if best.as_ref().map_or(true, |(_, b)| t.score > b.score) {
+            best = Some((ot, t));
+        }
+    }
+    let Some((target, t)) = best else { return false };
+    let side = if g.team_raid_side(team, target) == ffh_core::raid_war::RaidSide::Raider { "raider" } else { "raided" };
+    crate::trace!(g, p, "raid war: declares war on team {:?}, which passes the war bar (power ratio {}, needed {})", target, t.ratio, bar.need_ratio);
+    g.tel_decision(p, "raid_war", "escalates", side, t.score, String::new);
+    let (ratio, need) = (t.ratio, bar.need_ratio);
+    g.tel_war_reason(team, target, || format!("raid war escalated (power ratio {ratio}, needed {need})"));
+    let plan = if t.ratio >= TOTAL_WAR_RATIO { WarPlanType::WARPLAN_TOTAL } else { WarPlanType::WARPLAN_LIMITED };
+    g.team_declare_war(team, target, true, Some(plan));
+    true
+}
+
 /// The power edge player `p`'s leader needs to start a war of expansion, and whether it spares
 /// civs it likes. iMaxWarRand is the leader's propensity to start total war -- LOW = eager. It maps
 /// to the power edge we require over the target's defence: eager leaders accept near parity (even a
@@ -526,8 +569,8 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
     if !g.teams[team].has_met[ot] || !g.team_can_declare_war(team, ot) {
         return Err("cannot_declare");
     }
-    // Peace treaties hold for a while.
-    if g.teams[team].ai_at_peace_counter[ot] < 10 && g.teams[team].ai_has_met_counter[ot] > 10 {
+    // Peace treaties hold for a while (a raid war's enemy is at war with us).
+    if !g.team_in_raid_war(team, ot) && g.teams[team].ai_at_peace_counter[ot] < 10 && g.teams[team].ai_has_met_counter[ot] > 10 {
         return Err("treaty");
     }
     let rel = relation(g, p, other);

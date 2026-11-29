@@ -62,6 +62,7 @@ pub mod prices;
 pub mod probes;
 pub mod production;
 pub mod raids;
+pub mod raid_wars;
 pub mod reach;
 pub mod research;
 pub mod research_path;

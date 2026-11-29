@@ -21,6 +21,21 @@ pub fn push(g: &mut Game, grp: GroupId, mission: MissionType, d1: i32, d2: i32, 
 }
 
 pub fn move_to(g: &mut Game, grp: GroupId, plot: PlotIdx, flags: i32) {
+    // A raid enemy's land is closed (raid_wars.rs): a stack there at a turn's end may turn the
+    // raid war into a war.
+    if let Some(p) = g.group_get_head_unit(grp).map(|u| g.units[u].owner) {
+        if crate::raid_wars::off_limits(g, p, grp, plot) {
+            crate::trace!(g, p, "raid war: group {:?} does not go to {:?} (a raid enemy's land)", grp, g.map.xy(plot));
+            g.tel_decision(p, "raid_war", "kept_out", "off_limits", 1, String::new);
+            hold(g, grp);
+            return;
+        }
+    }
+    move_to_unchecked(g, grp, plot, flags);
+}
+
+/// [`move_to`] without the raid war's closed land (a group leaving it, the raiding party).
+pub(crate) fn move_to_unchecked(g: &mut Game, grp: GroupId, plot: PlotIdx, flags: i32) {
     if !crate::supply::may_leave_investment(g, grp, plot) {
         if let Some(u) = g.group_get_head_unit(grp) {
             g.tel_decision(g.units[u].owner, "siege", "hold_investment", "hold", 1, String::new);
@@ -231,7 +246,11 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             && (!g.groups[grp].mission_queue.is_empty() || g.groups[grp].activity_type != ActivityType::ACTIVITY_AWAKE)
             && g.groups[grp].units.iter().all(|&o| !g.unit_has_moved(o))
             && g.groups[grp].units.iter().any(|&o| g.unit_is_out_of_sea_range(o));
-        if g.groups[grp].force_update || replan || sleeping_settler || cut || adrift {
+        // A group of ours on a raid enemy's land decides again: it leaves (raid_wars.rs).
+        let raid_land = !v.barbarian
+            && g.group_get_head_unit(grp).is_some_and(|h| crate::raid_wars::off_limits(g, p, grp, g.unit_plot(h)))
+            && g.groups[grp].units.iter().all(|&o| !g.unit_has_moved(o));
+        if g.groups[grp].force_update || replan || sleeping_settler || cut || adrift || raid_land {
             // Settlers re-plan every turn (danger and sites change).
             g.groups[grp].force_update = false;
             g.group_clear_mission_queue(grp);
@@ -247,6 +266,9 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         }
         upkeep(g, head);
         if !alive(g, grp) || !g.units.contains(head) {
+            continue;
+        }
+        if crate::raid_wars::leave(g, v, grp, head) {
             continue;
         }
         // A stack whose fighters a strike took out is no army: its casters take their own

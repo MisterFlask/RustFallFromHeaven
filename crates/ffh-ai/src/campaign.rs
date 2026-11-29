@@ -192,7 +192,8 @@ fn city_value(g: &Game, p: PlayerId, c: CityId, dist: i32, plan: &crate::victory
 fn candidates(g: &Game, p: PlayerId) -> (Vec<Cand>, bool) {
     let team = g.players[p].team;
     let barb = g.barbarian_team();
-    let war: Vec<TeamId> = g.teams.keys().filter(|&t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t)).collect();
+    // (A raid war's enemy is no target: no city of it is attacked, docs/RAIDS.md, section 13.)
+    let war: Vec<TeamId> = g.teams.keys().filter(|&t| t != team && t != barb && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)).collect();
     let preparing = if war.is_empty() { crate::diplomacy::preparing_target(g, team) } else { None };
     let civ = !war.is_empty() || preparing.is_some();
     let plan = if civ { crate::victory::plan(g, p) } else { crate::victory::Plan::default() }; // victory-pursuit
@@ -1630,7 +1631,7 @@ pub fn army_choice(g: &Game, c: CityId, attackers: i32, siege: i32, afford: bool
 pub(crate) fn candidates_war(g: &Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
     let barb = g.barbarian_team();
-    g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t)) || crate::diplomacy::preparing_target(g, team).is_some()
+    g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)) || crate::diplomacy::preparing_target(g, team).is_some()
 }
 
 /// The building that lets city `c` train our best siege engine (FfH Siege Workshop), when no
