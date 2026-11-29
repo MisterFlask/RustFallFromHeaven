@@ -155,6 +155,55 @@ idle in the capital most of the time (no target in reach) and two to three are i
 turn 100 two have gone to garrison new cities. Expansion is about where it was (the first second
 city still comes after turn 50 on this map).
 
+## The whole package (16 games, 200 turns)
+
+`ai_metrics.py --seeds 1-16 --turns 200`, six civilizations, standard map: master before the
+starting squads, the tier-1 units and the start dens (97c0d1b5) against the three together, with
+the AI's readiness below. Reported; the readiness is the one thing changed on it.
+
+| Measure | Before | With the package |
+|---|---|---|
+| military units per civilization, turn 25 / 100 / 200 | 4.2 / 9.3 / 20.6 | 12.2 / 15.2 / 27.2 |
+| cities per civilization, turn 100 / 200 | 2.7 / 5.4 | 2.8 / 5.6 |
+| technologies per civilization, turn 200 | 14.6 | 15.8 |
+| civilization cities taken by barbarians | 40 | 19 |
+| barbarian cities taken by civilizations | 48 | 34 |
+| cities civilizations took from each other | 51 | 78 |
+| wars declared / peace made | 55 / 33 | 90 / 73 |
+| wars in progress at turn 100 / 150 / 200 (all games) | 2 / 4 / 22 | 7 / 13 / 17 |
+| players eliminated (of them starting civilizations, of 96) | 0 (0) | 10 (4) |
+| players in the games by turn 200 (vassals formed) | 115 | 130 |
+| milliseconds a turn | 29.9 | 35.0 |
+
+Read: the world is more warlike and wars come earlier (none before turn 50 either way: the AI's
+war gate); barbarians take half the cities they took. More vassal players exist, and each joins
+its master's wars, so the count of wars overstates the change; the cities taken do not.
+
+**The AI's war readiness** (`diplomacy::army_needed_for_war`). The field squad's five are attack
+units and `army_size` counts them, so the need of FFH2's days (4 + half the cities of each side,
+at most 14) was met almost from the start: on the same games the AI declared 100 wars for 62
+cities taken, 0.62 a war against 0.93 before. The need counts a squad more (4 + 5 + half the
+cities of each side, still at most 14): 90 wars for 78 cities, 0.87 a war.
+
+**An all-in rush from the start** (docs/PROBES.md: the Rush probe with its two-city gate lowered
+to one in a scratch build, slot 0, 8 seeds each as the Hippus and the Ljosalfar, against the
+standard AI in the same seat). It first declares at turn 74 and 80 (standard: 153 and 112), takes
+1.1 and 1.5 cities, eliminates a player in about half its games, and at turn 200 has 2.0 and 2.5
+cities against 7.0 and about half the share: against the standard AI, which keeps its five in the
+capital, the rush does not pay. A human rushing is not measured.
+
+## Open points for the owner
+
+- **A human's rush.** Measured in the lab: a city held by a full squad was never taken in a turn
+  by two squads; held by 2 or 3 units it fell 97-100% of the time. The AI's capital keeps five;
+  its other cities start with an escort. Nothing here measures a human taking those.
+- **Barbarians still come one at a time**, and one unit is no fight for a squad (five Warriors
+  beat a lone Wolf every time with no loss). Bands are TODO.md's "Raids: the second build".
+- **The defender's squad pick** (docs/ENGAGEMENTS.md, "Squads") compares losses in sum, so a
+  stack with a lone straggler squad fields the straggler, loses, and the whole stack is pushed
+  off the plot. Auto-sorted stacks rarely have one; a hand-set stack can.
+- **The three new units borrow sprites** (the Skirmisher's, the Adept's, the Lightbringer's).
+
 ## Tests
 
 `crates/ffh-data/tests/start_squads.rs` (the kits, who has none, no Warrior left among the free

@@ -221,7 +221,7 @@ pub(crate) fn staged_army(g: &Game, p: PlayerId, target: TeamId) -> i32 {
 /// (docs/START.md). Every player starts with a field squad of attack units, which [`army_size`]
 /// counts, and every capital with a home squad, so the five a player was given are not most of a
 /// war's army: counted without it, the AI declared nearly twice the wars for a fifth more cities
-/// taken (docs/START.md, "Measured").
+/// taken (docs/START.md, "The whole package").
 pub fn army_needed_for_war(g: &Game, p: PlayerId, target: TeamId) -> i32 {
     let their_cities = g.teams[target].num_cities;
     (4 + g.squad_places() + g.players[p].cities.len() as i32 / 2 + their_cities / 2).min(14)

@@ -19,6 +19,17 @@ wants done next into this file.
 - Other: "Next steps" in docs/PORTING.md, "Not in this change" in docs/SUPPLY.md, the "Not built"
   notes in docs/NAVAL.md
 
+## Mages and recon units: functions from promotions
+
+The owner's direction (2026-11-29): "game plan is to give them both in or out of combat
+functionality based on specific promotion, same with recon units". Decided and built with it:
+mages and recon units are army units, and an army of recon units only needs no supply line
+(docs/ARMIES.md, "Army units"; docs/SUPPLY.md, section 2). Not designed yet: which promotions,
+what each gives in a battle and what on the map, and what a unit without them does (the
+Apprentice, docs/EARLY_UNITS.md "Tier-1 roots", is the mage with none: the magic bolt only). The
+Scout's bonus against adepts and disciples is on the unit type today; it may become one of those
+promotions.
+
 ## Raids: the second build
 
 The first build (docs/RAIDS.md, 2026-11-21) is the Raid order, the guard's sallies, the take and

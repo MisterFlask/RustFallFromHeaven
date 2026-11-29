@@ -91,6 +91,41 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **Every starting player begins with two squads of five tier-1 units** (the owner's idea,
+  2026-11-29: an immediate experience of combat; the details delegated; docs/START.md). A
+  civilization's kit is `start_squads` in data/json/civilizations.jsonc: by default 3 Warriors, a
+  Slinger and a Novice (the home squad) and 3 Warriors, a Slinger and an Apprentice (the field
+  squad); ten civilizations have their own (two Novices for the Elohim, two Apprentices for the
+  Amurites and Sheaim, three Slingers for the Ljosalfar, seven Warriors and no Apprentice for the
+  Khazad and the Doviello, no Novice for the Grigori, Scouts for the Hippus, the Clan of Embers and
+  the Svartalfar). The units are created on the starting plot, for a human as for an AI, as the 1st
+  and the 2nd Army (`player_init_start_squads`; the home squad's with unit AI city defence, the
+  field squad's attack), only at game setup: players that enter later get none. FFH2's free Warrior
+  (the Khazad's two) is gone; the Settler, the Scout and the other free units stay.
+  `INITIAL_BASE_FREE_UNITS` is 14 (FFH2: 4), so the ten cost no upkeep at any handicap (a Deity
+  player would have paid about 7 gold a turn from turn 1). A player with no city has no supply rule,
+  as before, and its armies now read so (`player_has_supply_home`: "Supplied: no city founded, no
+  supply line needed."). Armies whose units were all killed are dropped before a new army is named.
+  AI: the first capital keeps its five (`units::capital_keep`), the field squad hunts and gives the
+  settlers' escorts, and the army a war needs counts a squad more
+  (`diplomacy::army_needed_for_war`). Measured, 16 AI games to turn 200 against master before the
+  squads, the tier-1 units and the dens (docs/START.md, "The whole package"): military units 12.2
+  against 4.2 at turn 25 and 27.2 against 20.6 at turn 200; cities and technologies about the same;
+  civilization cities taken by barbarians 19 against 40; cities civilizations took from each other
+  78 against 51, and 4 of the 96 starting civilizations eliminated against none.
+- **A guarded den near every start; clearing a den pays gold** (2026-11-29, with the starting
+  squads, so that they have something to fight: a lone animal is no fight for a squad, and a
+  neighbour's squad at parity is one the attacker loses; docs/MAPGEN.md, "Start dens"). At setup
+  every starting player gets a Lion Den (a Bear Den on tundra and snow) at plot distance 3 from its
+  starting plot (4, then 5, when none fits) and a walk of at least 3 steps, on the same landmass,
+  off resources, revealed to it (`place_start_dens`); none under No Barbarians or No Lairs. Its pack
+  never leaves it (the improvement's `den_guards`: Lions; a Bear and Wolves; the handicap's
+  `start_den_guards` places 2 of them up to Noble, 3 from Prince; unit AI city defence, and ffh-ai
+  holds a barbarian garrison unit on a lair, the Goblin Forts' archers too). A unit that destroys a
+  lair by entering it gains its owner the improvement's `clear_gold` (40 for the two dens, human or
+  AI; FFH2 paid nothing): that also pays for the dens barbarian Lions and Bears make. In the lab one
+  starting squad takes two Lions every time and loses 0.07 to 0.24 units, three Lions in 90-99% of
+  attacks for 0.17 to 0.62 units.
 - **Mages and recon units are army units; an army of recon units only needs no supply line** (the
   owner's decision, 2026-11-29; docs/ARMIES.md "Army units", docs/SUPPLY.md section 2).
   `unit_type_is_army_unit` accepts every land unit with an attack and a unit combat but animals,
