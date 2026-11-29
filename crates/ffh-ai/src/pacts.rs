@@ -4,7 +4,8 @@
 //! partners into the war (`team_declare_war`, `WARPLAN_DOGPILE`), and a team's defensive power
 //! (`team_get_defensive_power`) counts its pact partners, which is the number every war gate
 //! (this AI's `diplomacy::manage`, `victory_war`) divides by -- so a pact deters before it ever
-//! fires. A civ that declares a war loses its own pacts. Pacts need Honor on either side
+//! fires. A civ that declares a war without a casus belli loses its own pacts, and none answer
+//! a declarer that holds one (ffh_core::casus_belli); a war leaves the target's. Pacts need Honor on either side
 //! (`bDefensivePactTrading`) and both teams at peace with everyone.
 //!
 //! The AI only reads what a human could see: power, distance, and wars fought in the open. It

@@ -19,6 +19,12 @@
 //!   the enemy, and the enemy takes against it its standing against the principal (default).
 //! - **War weariness**: a team accrues `WAR_WEARINESS_JUSTIFIED_PERCENT` (default) of it in a war
 //!   it is `Justified` or `Defending` in, all of it otherwise (`team_change_war_weariness`).
+//! - **Defensive pacts** (the owner, 2026-11-29: "Defensive pacts only trigger if the attacker
+//!   lacks casus belli"): the root target's pact partners join a declaration only when the root
+//!   declarer holds no live casus belli against it; with one, the declarer also keeps its own
+//!   pacts, which it loses without one. A war no longer ends the target's pacts; no declaration
+//!   of the cascade brings in anyone's partners or cancels anyone's pacts; raid wars follow the
+//!   same rule (all of these details: default).
 
 use crate::game::Game;
 use crate::ids::*;
@@ -86,20 +92,31 @@ pub(crate) struct WarCtx {
     pub ours_cb: Option<CasusBelli>,
     /// The casus belli the other side holds.
     pub theirs_cb: Option<CasusBelli>,
-    /// Whether the cascade brings in the target's defensive-pact partners: the root declarer held
-    /// no live casus belli against its target (the owner, 2026-11-29: "Defensive pacts only
-    /// trigger if the attacker lacks casus belli"). Decided once, at the root; for raid wars too
+    /// Whether this declaration brings in the target's defensive-pact partners: only the root
+    /// declaration (its target's partners, no one else's), and only when the root declarer held no
+    /// live casus belli against its target (the owner, 2026-11-29: "Defensive pacts only trigger
+    /// if the attacker lacks casus belli"). For raid wars too, and for a war nobody chose
     /// (default).
     pub pacts: bool,
+    /// Whether the first argument loses its own defensive pacts by this declaration: only the root
+    /// declarer, and only without a casus belli (both kinds of war); a war nobody chose and a
+    /// joined war cancel none (default). A war no longer ends the target's pacts.
+    pub cancel_own: bool,
 }
 
 impl WarCtx {
     /// A war nobody chose: no standing, no casus belli.
-    pub const UNATTRIBUTED: WarCtx = WarCtx { ours: WarStanding::None, theirs: WarStanding::None, ours_cb: None, theirs_cb: None, pacts: true };
+    pub const UNATTRIBUTED: WarCtx = WarCtx { ours: WarStanding::None, theirs: WarStanding::None, ours_cb: None, theirs_cb: None, pacts: true, cancel_own: false };
 
     /// The other side's view (the cascade's pact partners declaring on the declarer).
     pub fn flipped(self) -> WarCtx {
-        WarCtx { ours: self.theirs, theirs: self.ours, ours_cb: self.theirs_cb, theirs_cb: self.ours_cb, pacts: self.pacts }
+        WarCtx { ours: self.theirs, theirs: self.ours, ours_cb: self.theirs_cb, theirs_cb: self.ours_cb, pacts: self.pacts, cancel_own: self.cancel_own }
+    }
+
+    /// The context of a declaration of the cascade: the root's sides, no pact partner brought in,
+    /// no pact cancelled.
+    pub fn nested(self) -> WarCtx {
+        WarCtx { pacts: false, cancel_own: false, ..self }
     }
 }
 
@@ -159,8 +176,9 @@ impl Game {
                 ours_cb: None,
                 theirs_cb: Some(CasusBelli { cause: CasusBelliCause::Raided, until: None }),
                 pacts,
+                cancel_own: pacts,
             },
-            _ => WarCtx { ours: self.team_declare_war_standing(t, other), theirs: WarStanding::Defending, ours_cb: None, theirs_cb: None, pacts },
+            _ => WarCtx { ours: self.team_declare_war_standing(t, other), theirs: WarStanding::Defending, ours_cb: None, theirs_cb: None, pacts, cancel_own: pacts },
         }
     }
 
@@ -169,13 +187,14 @@ impl Game {
     /// and casus belli against the enemy and the enemy's against the principal (default).
     pub(crate) fn war_ctx_joined(&self, principal: TeamId, enemy: TeamId) -> WarCtx {
         let (p, e) = (&self.teams[principal], &self.teams[enemy]);
-        // (a joined war brings in pact partners as before, default)
-        WarCtx { ours: p.war_standing[enemy], theirs: e.war_standing[principal], ours_cb: p.casus_belli[enemy], theirs_cb: e.casus_belli[principal], pacts: true }
+        // (a joined war brings in no pact partner and cancels no pact, default)
+        WarCtx { ours: p.war_standing[enemy], theirs: e.war_standing[principal], ours_cb: p.casus_belli[enemy], theirs_cb: e.casus_belli[principal], pacts: false, cancel_own: false }
     }
 
-    /// Whether a declaration by team `t` on `other` (of either kind) brings in `other`'s
-    /// defensive-pact partners: only when `t` holds no live casus belli against `other` (the
-    /// owner, 2026-11-29: "Defensive pacts only trigger if the attacker lacks casus belli").
+    /// Whether a declaration by team `t` on `other` brings in `other`'s defensive-pact partners
+    /// (and costs `t` its own pacts): only when `t` holds no live casus belli against `other` (the
+    /// owner, 2026-11-29: "Defensive pacts only trigger if the attacker lacks casus belli"; for a
+    /// raid war too, and the cost of `t`'s own pacts with it: default).
     pub fn team_pacts_answer(&self, t: TeamId, other: TeamId) -> bool {
         self.team_casus_belli(t, other).is_none()
     }

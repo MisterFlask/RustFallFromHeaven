@@ -449,7 +449,10 @@ impl Game {
                 }
             }
 
-            self.team_declare_war_kill_pact_deals(t, other);
+            // (`crate::casus_belli`: the root declarer's only, without a casus belli)
+            if ctx.cancel_own {
+                self.team_declare_war_kill_pact_deals(t, other);
+            }
 
             self.ev_change_war(true, t, other);
 
@@ -523,34 +526,38 @@ impl Game {
         }
     }
 
-    /// `CvTeam::declareWar`'s cascade, in the declaration's kind: the declarer's pacts cancelled,
-    /// the target's pact partners declaring on the declarer, the target's pacts cancelled, the
-    /// target's vassals and masters declared on, the declarer's vassals and masters declaring on
-    /// the target. A war reaching a pair in a raid war escalates it; a raid reaching a pair at
-    /// war does nothing. `ctx` is from `t`'s side; the pact partners of `other` declare on `t`
-    /// from the other side (`WarCtx::flipped`), so each team keeps its side of the root
-    /// declaration (`crate::casus_belli`).
+    /// `CvTeam::declareWar`'s cascade, in the declaration's kind, changed by casus belli
+    /// (`crate::casus_belli`): the root declarer's pacts cancelled and the root target's pact
+    /// partners declaring on the declarer, both only without a casus belli (`ctx.cancel_own`,
+    /// `ctx.pacts`); then the target's vassals and masters declared on and the declarer's vassals
+    /// and masters declaring on the target, in declarations that bring in no pact partner and
+    /// cancel no pact (`WarCtx::nested`). A war no longer ends the target's pacts. A war reaching
+    /// a pair in a raid war escalates it; a raid reaching a pair at war does nothing. `ctx` is
+    /// from `t`'s side; the pact partners of `other` declare on `t` from the other side
+    /// (`WarCtx::flipped`), so each team keeps its side of the root declaration.
     fn team_declare_war_cascade(&mut self, t: TeamId, other: TeamId, new_diplo: bool, kind: WarKind, cause: RaidWarEnd, ctx: WarCtx) {
-        self.team_cancel_defensive_pacts(t);
+        if ctx.cancel_own {
+            self.team_cancel_defensive_pacts(t);
+        }
+        let nested = ctx.nested();
 
-        for o in self.team_ids() {
-            // (`o != t`: `t`'s pacts were cancelled above; a pact flag no deal records would
-            // survive that and have `t` declare war on itself)
-            // (`crate::casus_belli`: not when the root declarer held a casus belli, `ctx.pacts`)
-            if ctx.pacts && o != t && self.team_is_alive(o) && self.teams[o].defensive_pact[other] {
-                self.team_declare_war_with(o, t, new_diplo, Some(WarPlanType::WARPLAN_DOGPILE), kind, cause, ctx.flipped());
+        if ctx.pacts {
+            for o in self.team_ids() {
+                // (`o != t`: a pact flag no deal records survives the cancelling above and would
+                // have `t` declare war on itself)
+                if o != t && self.team_is_alive(o) && self.teams[o].defensive_pact[other] {
+                    self.team_declare_war_with(o, t, new_diplo, Some(WarPlanType::WARPLAN_DOGPILE), kind, cause, nested.flipped());
+                }
             }
         }
-
-        self.team_cancel_defensive_pacts(other);
 
         for o in self.team_ids() {
             if o != t && o != other && self.team_is_alive(o) {
                 if self.teams[o].vassal[other] || self.teams[other].vassal[o] {
                     let plan = self.teams[t].ai_war_plan[other];
-                    self.team_declare_war_with(t, o, new_diplo, plan, kind, cause, ctx);
+                    self.team_declare_war_with(t, o, new_diplo, plan, kind, cause, nested);
                 } else if self.teams[o].vassal[t] || self.teams[t].vassal[o] {
-                    self.team_declare_war_with(o, other, new_diplo, Some(WarPlanType::WARPLAN_DOGPILE), kind, cause, ctx);
+                    self.team_declare_war_with(o, other, new_diplo, Some(WarPlanType::WARPLAN_DOGPILE), kind, cause, nested);
                 }
             }
         }
@@ -601,7 +608,9 @@ impl Game {
             self.log.msg_to(turn, to, || format!("The {a} turned their raid war on the {b} into a war."));
         }
 
-        self.team_declare_war_kill_pact_deals(t, other);
+        if ctx.cancel_own {
+            self.team_declare_war_kill_pact_deals(t, other);
+        }
 
         self.team_declare_war_cascade(t, other, new_diplo, WarKind::War, cause, ctx);
 
@@ -615,24 +624,16 @@ impl Game {
 
     /// The teams `t` would be at war with after `team_declare_war(t, other)`, without declaring:
     /// its wars now and every team the declaration brings in, followed through the cascade as
-    /// [`Game::team_declare_war`] runs it (the declarer's pacts cancelled first, then the
-    /// target's defensive-pact partners declaring on it, the target's pacts cancelled, the
-    /// target's masters and vassals declared on, the declarer's masters and vassals declaring on
-    /// the target, each recursively). So `other`'s vassals and master, its pact partners and
-    /// their vassals and master, and its vassals' pact partners all count. A pair in a raid war
-    /// escalates and its cascade runs on (docs/RAIDS.md, section 13). The pact partners are left
-    /// out, all through the cascade, when `t` holds a live casus belli against `other`
-    /// ([`Game::team_pacts_answer`]; for a raid war too). A declare-war preview's enemies
-    /// (engagements: `WarTest::DeclareWar`).
+    /// [`Game::team_declare_war`] runs it: `other`'s defensive-pact partners declaring on `t`
+    /// (only when `t` holds no live casus belli against `other`, [`Game::team_pacts_answer`], for
+    /// a raid war too; no other team's partners: `crate::casus_belli`), the target's masters and
+    /// vassals declared on, the declarer's masters and vassals declaring on the target, each
+    /// recursively. So `other`'s vassals and master, its pact partners and their vassals and
+    /// master count. A pair in a raid war escalates and its cascade runs on (docs/RAIDS.md,
+    /// section 13). A declare-war preview's enemies (engagements: `WarTest::DeclareWar`).
     pub fn team_wars_after_declaring(&self, t: TeamId, other: TeamId) -> IdxVec<TeamId, bool> {
         type Matrix = IdxVec<TeamId, IdxVec<TeamId, bool>>;
-        fn cancel_pacts(pact: &mut Matrix, t: TeamId) {
-            for o in pact.keys() {
-                pact[t][o] = false;
-                pact[o][t] = false;
-            }
-        }
-        fn declare(g: &Game, war: &mut Matrix, raid: &mut Matrix, pact: &mut Matrix, t: TeamId, other: TeamId, pacts: bool) {
+        fn declare(g: &Game, war: &mut Matrix, raid: &mut Matrix, pact: &Matrix, t: TeamId, other: TeamId, pacts: bool) {
             // Card: Judgment of Junil (docs/CARDS.md): a truce stops the declaration.
             if t == other || (war[t][other] && !raid[t][other]) || g.team_has_truce(t, other) {
                 return;
@@ -641,20 +642,20 @@ impl Game {
             war[other][t] = true;
             raid[t][other] = false;
             raid[other][t] = false;
-            cancel_pacts(pact, t);
-            for o in g.team_ids() {
-                if pacts && g.team_is_alive(o) && pact[o][other] {
-                    declare(g, war, raid, pact, o, t, pacts);
+            if pacts {
+                for o in g.team_ids() {
+                    if o != t && g.team_is_alive(o) && pact[o][other] {
+                        declare(g, war, raid, pact, o, t, false);
+                    }
                 }
             }
-            cancel_pacts(pact, other);
             for o in g.team_ids() {
                 if o != t && o != other && g.team_is_alive(o) {
                     let (ko, kt, kother) = (&g.teams[o], &g.teams[t], &g.teams[other]);
                     if ko.vassal[other] || kother.vassal[o] {
-                        declare(g, war, raid, pact, t, o, pacts);
+                        declare(g, war, raid, pact, t, o, false);
                     } else if ko.vassal[t] || kt.vassal[o] {
-                        declare(g, war, raid, pact, o, other, pacts);
+                        declare(g, war, raid, pact, o, other, false);
                     }
                 }
             }
@@ -662,9 +663,9 @@ impl Game {
         let n = self.teams.len();
         let mut war: Matrix = IdxVec::from_fn(n, |k| self.teams[k].at_war.clone());
         let mut raid: Matrix = IdxVec::from_fn(n, |k| IdxVec::from_fn(n, |o| self.team_in_raid_war(k, o)));
-        let mut pact: Matrix = IdxVec::from_fn(n, |k| self.teams[k].defensive_pact.clone());
+        let pact: Matrix = IdxVec::from_fn(n, |k| self.teams[k].defensive_pact.clone());
         let pacts = self.team_is_barbarian(t) || self.team_is_barbarian(other) || self.team_pacts_answer(t, other);
-        declare(self, &mut war, &mut raid, &mut pact, t, other, pacts);
+        declare(self, &mut war, &mut raid, &pact, t, other, pacts);
         war[t].clone()
     }
 

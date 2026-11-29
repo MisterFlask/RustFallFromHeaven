@@ -451,11 +451,12 @@ fn a_born_civilizations_pact_ends_with_its_wars_and_never_turns_it_on_itself() {
     assert!(pact_deal(&w.g), "a deal records the pact");
     w.g.team_meet(nt, t1, false);
 
-    // Player 1 declares war on the founder: the pact brings the clans in, and their war ends it.
+    // Player 1 declares war on the founder: the pact brings the clans in, and stays in force (a
+    // war ends only the declarer's pacts, ffh_core::casus_belli).
     w.g.team_declare_war(t1, t0, false, None);
     assert!(w.g.at_war(nt, t1), "the pact brings the clans in");
-    assert!(!w.g.teams[nt].defensive_pact[t0] && !w.g.teams[t0].defensive_pact[nt], "the war ends the pact");
-    assert!(!pact_deal(&w.g));
+    assert!(w.g.teams[nt].defensive_pact[t0] && w.g.teams[t0].defensive_pact[nt], "the pact holds");
+    assert!(pact_deal(&w.g));
 
     // The Oath of Fealty: the clans become player 1's vassal and join its war on their founder.
     w.card(w.p1, "OATH_OF_FEALTY");

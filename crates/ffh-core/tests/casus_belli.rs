@@ -15,15 +15,19 @@ const RAIDED: WarStanding = WarStanding::Justified(CasusBelliCause::Raided);
 
 /// Four players (no barbarians) on one flat block of grassland (x 1..=38, y 2..=9) in an ocean,
 /// revealed to all, all met and at peace, the starting units gone; each has a city: player 0 on
-/// (5, 5), 1 on (14, 5), 2 on (24, 5), 3 on (34, 5).
+/// (5, 5), 1 on (14, 5), 2 on (24, 5), 3 on (34, 5); with more players, the others on y = 8.
 struct World {
     g: Game,
-    t: [TeamId; 4],
+    t: Vec<TeamId>,
 }
 
 fn world() -> World {
+    world_n(4)
+}
+
+fn world_n(n: usize) -> World {
     let d = ffh_data::global();
-    let mut setup = GameSetup::standard(d, 4, "WORLDSIZE_SMALL", 5);
+    let mut setup = GameSetup::standard(d, n, "WORLDSIZE_SMALL", 5);
     setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
     let mut g = Game::new(d, setup);
     g.game_init();
@@ -48,16 +52,16 @@ fn world() -> World {
         }
     }
     g.update_plot_groups();
-    let p = [PlayerId(0), PlayerId(1), PlayerId(2), PlayerId(3)];
-    let t = p.map(|p| g.players[p].team);
-    for a in 0..4 {
-        for b in a + 1..4 {
+    let p: Vec<PlayerId> = (0..n as u8).map(PlayerId).collect();
+    let t: Vec<TeamId> = p.iter().map(|&p| g.players[p].team).collect();
+    for a in 0..n {
+        for b in a + 1..n {
             g.team_meet(t[a], t[b], false);
         }
     }
     g.players[p[0]].turn_active = true;
-    for (i, x) in [5, 14, 24, 34].into_iter().enumerate() {
-        g.player_init_city(p[i], x, 5, true, true);
+    for (i, (x, y)) in [(5, 5), (14, 5), (24, 5), (34, 5), (9, 8), (29, 8)].into_iter().take(n).enumerate() {
+        g.player_init_city(p[i], x, y, true, true);
     }
     World { g, t }
 }
@@ -90,7 +94,7 @@ impl World {
     /// The four-team case: team 1 is team 0's vassal, team 3 team 2's defensive-pact partner.
     fn blocs() -> World {
         let mut w = world();
-        let t = w.t;
+        let t = w.t.clone();
         w.g.team_set_vassal(t[1], t[0], true, false);
         w.g.team_set_defensive_pact(t[2], t[3], true);
         w.g.team_set_defensive_pact(t[3], t[2], true);
@@ -428,4 +432,83 @@ fn a_raid_declared_with_a_casus_belli_brings_in_no_pact_partner() {
     w.raid(0, 1);
     assert_eq!(w.kind(0, 1), WarKind::Raid);
     assert_eq!(w.kind(3, 0), WarKind::Peace);
+}
+
+/// A defensive pact between players `a` and `b`: the flags and the deal that records them (as a
+/// signed pact leaves them; no tech is needed here).
+fn pact_deal(w: &mut World, a: u8, b: u8) {
+    let d = w.g.deals.insert_with(|id| ffh_core::deal::Deal::new(id, PlayerId(a), PlayerId(b)));
+    let dp = vec![ffh_core::utils::set_trade_item(TradeableItem::TRADE_DEFENSIVE_PACT, 1)];
+    w.g.deals[d].first_trades = dp.clone();
+    w.g.deals[d].second_trades = dp;
+    pact(w, a as usize, b as usize);
+}
+
+fn has_pact(w: &World, a: usize, b: usize) -> bool {
+    w.g.teams[w.t[a]].defensive_pact[w.t[b]] && w.g.teams[w.t[b]].defensive_pact[w.t[a]]
+}
+
+// D = 0, T = 1, P = 2 (T's partner), Q = 3 (D's partner), S = 4 (P's partner), C = 5.
+
+#[test]
+fn without_a_casus_belli_the_declarer_loses_its_pacts_and_the_target_keeps_its_own() {
+    let mut w = world_n(6);
+    pact_deal(&mut w, 0, 3);
+    pact_deal(&mut w, 1, 2);
+    pact_deal(&mut w, 2, 4);
+    let preview = w.g.team_wars_after_declaring(w.t[0], w.t[1]);
+    w.war(0, 1);
+    assert!(!has_pact(&w, 0, 3), "D's pact with Q is gone");
+    assert!(has_pact(&w, 1, 2), "T's pact with P holds");
+    assert!(has_pact(&w, 2, 4), "P's pact with S holds");
+    assert_eq!(w.kind(2, 0), WarKind::War, "P joins against D");
+    for o in 0..6 {
+        if o != 4 {
+            assert_eq!(w.kind(4, o), WarKind::Peace, "S is at peace with {o}: no chain");
+        }
+    }
+    assert_eq!(w.kind(3, 1), WarKind::Peace, "Q is not brought in");
+    let after: Vec<bool> = (0..6).map(|i| w.g.teams[w.t[0]].at_war[w.t[i]]).collect();
+    assert_eq!((0..6).map(|i| preview[w.t[i]]).collect::<Vec<_>>(), after, "the preview agrees");
+}
+
+#[test]
+fn with_a_casus_belli_the_declarer_keeps_its_pacts_and_no_partner_joins() {
+    let mut w = world_n(6);
+    // T raided D; the raid war ended; the pacts are signed after.
+    w.raid(1, 0);
+    w.g.team_make_peace(w.t[1], w.t[0], false);
+    assert!(w.cb(0, 1).is_some());
+    pact_deal(&mut w, 0, 3);
+    pact_deal(&mut w, 1, 2);
+    pact_deal(&mut w, 2, 4);
+    let preview = w.g.team_wars_after_declaring(w.t[0], w.t[1]);
+    w.war(0, 1);
+    assert_eq!(w.standing(0, 1), RAIDED);
+    assert!(has_pact(&w, 0, 3), "D's pact with Q holds");
+    assert!(has_pact(&w, 1, 2), "T's pact with P holds");
+    assert_eq!(w.kind(2, 0), WarKind::Peace, "P stays at peace with D");
+    let after: Vec<bool> = (0..6).map(|i| w.g.teams[w.t[0]].at_war[w.t[i]]).collect();
+    assert_eq!((0..6).map(|i| preview[w.t[i]]).collect::<Vec<_>>(), after, "the preview agrees");
+
+    // C declares on T without one: the surviving pact brings P in against C.
+    assert!(w.g.team_wars_after_declaring(w.t[5], w.t[1])[w.t[2]]);
+    w.war(5, 1);
+    assert_eq!(w.kind(2, 5), WarKind::War, "P joins against C");
+    assert!(has_pact(&w, 1, 2), "and the pact still holds");
+    assert_eq!(w.kind(2, 0), WarKind::Peace);
+}
+
+#[test]
+fn a_pact_between_the_two_does_not_survive_their_war() {
+    for with_cb in [false, true] {
+        let mut w = world();
+        if with_cb {
+            w.raid(1, 0);
+            w.g.team_make_peace(w.t[1], w.t[0], false);
+        }
+        pact_deal(&mut w, 0, 1);
+        w.war(0, 1);
+        assert!(!w.g.teams[w.t[0]].defensive_pact[w.t[1]] && !w.g.teams[w.t[1]].defensive_pact[w.t[0]], "with a casus belli {with_cb}");
+    }
 }
