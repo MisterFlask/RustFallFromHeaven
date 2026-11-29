@@ -189,15 +189,25 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
                 } else if m == MissionType::MISSION_PILLAGE {
                     // Raids (docs/RAIDS.md, section 7): a pillage the fields rule refuses is shown
                     // disabled, with its reason (refused for any other reason, it is not shown).
-                    if let Some(why) = units.iter().find_map(|&u| g.unit_pillage_refusal(u, plot)) {
+                    // So is one the raid war refuses when no question can be asked (13.14): with
+                    // no moves left, that is its reason.
+                    use ffh_core::unit::order_refusal::MissionRefusal;
+                    let why = units.iter().find_map(|&u| match g.unit_pillage_reason(u, plot) {
+                        Some(r @ (MissionRefusal::Fields | MissionRefusal::RaidWarPillage)) => Some((u, r)),
+                        _ => None,
+                    });
+                    if let Some((u, r)) = why {
+                        let why = crate::view::reasons_orders::mission_refusal_text(g, u, plot, None, crate::view::raid_war::refusal_shown(g, u, r));
                         push("mission", false, mission_cmd(units, m, -1, -1), crate::jobj! { "mission" => Json::idx(m), "why" => why });
                     }
                 } else if m == MissionType::MISSION_BOMBARD {
                     // The raid war (docs/RAIDS.md, 13.14): a bombard refused because the only city in
-                    // reach is a raid war's, when no question can be asked (no moves left, a busy
-                    // selection), is shown disabled, with its reason.
-                    if units.iter().any(|&u| g.unit_bombard_refusal(u, plot) == Some(ffh_core::unit::order_refusal::MissionRefusal::RaidWarCity)) {
-                        push("mission", false, mission_cmd(units, m, -1, -1), crate::jobj! { "mission" => Json::idx(m), "why" => ffh_core::raid_war::RAID_NO_CITY });
+                    // reach is a raid war's, when no question can be asked, is shown disabled: with
+                    // no moves left, that is its reason.
+                    use ffh_core::unit::order_refusal::MissionRefusal;
+                    if let Some(&u) = units.iter().find(|&&u| g.unit_bombard_refusal(u, plot) == Some(MissionRefusal::RaidWarCity)) {
+                        let why = crate::view::reasons_orders::mission_refusal_text(g, u, plot, None, crate::view::raid_war::refusal_shown(g, u, MissionRefusal::RaidWarCity));
+                        push("mission", false, mission_cmd(units, m, -1, -1), crate::jobj! { "mission" => Json::idx(m), "why" => why });
                     }
                 }
             }

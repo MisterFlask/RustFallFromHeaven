@@ -752,8 +752,10 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   as cargo the ordinary refusal stands, and no war is declared, so a yes never declares war and then
   fails to give the order.
 - **Refused orders**: a Pillage or a Bombard the raid war refuses where no question can be asked
-  (no moves left) is shown disabled with `A raid pillages nothing.` or `A raid attacks no city.`; on
-  fields the fields rule's reason (`Fields are raided, not pillaged.`; only their road is pillaged).
+  because the unit has no moves left is shown disabled with `Axeman has no moves left.`
+  (`view::raid_war::refusal_shown`: with moves the order asks, so the moves are the reason told
+  **(default)**); on fields the fields rule's reason (`Fields are raided, not pillaged.`; only their
+  road is pillaged).
   A ranged or air strike with no target but such a city in reach is shown disabled with `A raid
   attacks no city.` and asks nothing **(default)**: no unit in the data can strike (the units with
   an air range, the Eye and the Hawk, have no strength; none has an air bomb rate). Nobody gives

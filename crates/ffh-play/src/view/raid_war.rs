@@ -8,6 +8,7 @@
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::raid_war::RaidSide;
+use ffh_core::unit::order_refusal::MissionRefusal;
 use ffh_data::*;
 
 use crate::json::Json;
@@ -150,6 +151,17 @@ pub fn mission_asks_war(g: &Game, units: &[UnitId], mission: MissionType, plot: 
             g.unit_bombard_asks_war(u, plot).map(|c| (g.city_team(c), Some(c)))
         }
     })
+}
+
+/// The reason shown for refusal `r` of a Pillage or a Bombard of unit `u`: where the raid war
+/// refuses it and no question is asked because the unit has no moves left, the moves (`has no
+/// moves left.`), which is what stands between the player and the question; `r` otherwise.
+pub fn refusal_shown(g: &Game, u: UnitId, r: MissionRefusal) -> MissionRefusal {
+    if matches!(r, MissionRefusal::RaidWarPillage | MissionRefusal::RaidWarCity) && !g.unit_can_move(u) {
+        MissionRefusal::NoMoves
+    } else {
+        r
+    }
 }
 
 /// The city on `plot` that `units` of human `h` would attack or enter, owned by a team in a raid

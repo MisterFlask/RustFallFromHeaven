@@ -1132,8 +1132,8 @@ Calabim. A raid pillages nothing.`), a Bombard `confirm raid_city {team, city, t
 Prespur declares war on the Calabim. A raid attacks no city.`); the client resends the command with
 `declare_war: true` on **Declare war**. Where anything else refuses too (no moves left, fields
 without a road, whose reason `Fields are raided, not pillaged.` stands as in a war), no question
-is asked: the order is refused, shown disabled with `A raid pillages nothing.` or `A raid attacks
-no city.` when no moves are left. A strike whose only target is such a city is shown disabled with
+is asked: the order is refused, shown disabled with `Axeman has no moves left.` when no moves are
+left (with moves it asks). A strike whose only target is such a city is shown disabled with
 `A raid attacks no city.`. **Messages**: the rules' lines reach both sides' logs as a war declaration's do
 (the declaration, the escalation, the cap's, the quiet end's with its truce, the treaty's); a raid
 war an AI declares on you opens its leader's declaration with `Raid war declared on you.` (the chip

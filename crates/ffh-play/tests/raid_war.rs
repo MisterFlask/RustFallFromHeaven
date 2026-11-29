@@ -239,7 +239,6 @@ fn a_move_onto_the_city_declares_war_and_the_units_go() {
     let (mut s, st) = staged("raid-war-on");
     let (us, them, _) = teams(&s, &st);
     let (cx, cy): (i32, i32) = (st.req("cx").unwrap(), st.req("cy").unwrap());
-    let armies: Vec<ArmyId> = st.req("armies").unwrap();
     let units: Vec<UnitId> = army_units(&st, 1);
     let before: Vec<(i32, i32, i32)> = units.iter().map(|&u| (s.g.units[u].x, s.g.units[u].y, s.g.units[u].damage)).collect();
     match s.execute(&Command::Move { units: units.clone(), x: cx, y: cy, append: false, declare_war: Some(true), confirm_end_siege: false }) {
@@ -346,11 +345,18 @@ fn no_question_where_the_raid_war_is_not_all_that_refuses() {
         s.g.units[u].moves = full;
     }
     for m in [MissionType::MISSION_PILLAGE, MissionType::MISSION_BOMBARD] {
+        // The reason told is the moves, not the raid war: with moves the order asks. (The
+        // command's refusal explains the selection's first unit, which for the Bombard is an
+        // Axeman that does not bombard; the action's reason below is the Catapult's.)
         match s.execute(&mission(&units, m, Some(true))) {
-            Err(CmdErr::Cannot(_)) => {}
+            Err(CmdErr::Cannot(why)) => assert!(m == MissionType::MISSION_BOMBARD || why.ends_with("has no moves left."), "{m:?}: {why}"),
             other => panic!("{m:?} -> {other:?}"),
         }
         assert!(s.g.team_in_raid_war(us, them), "{m:?}");
+        let a = mission_action(&s, &units, m).unwrap_or_else(|| panic!("the {m:?} action"));
+        assert_eq!(a.get("enabled").and_then(Json::as_bool), Some(false), "{a}");
+        assert!(text(&a, "why").ends_with("has no moves left."), "{a}");
+        assert_eq!(a.get("war"), None, "{a}");
     }
 }
 
