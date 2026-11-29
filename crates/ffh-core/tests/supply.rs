@@ -340,17 +340,27 @@ fn a_player_without_a_city_has_no_supply_rule() {
     // The starting units of a player who has not founded its capital yet, far from any city.
     let a = w.army(p1, 30, 5, 2);
     assert!(w.g.army_supply_line(a).is_none(), "no line: there is no source");
-    w.g.player_update_supply(p1);
-    w.g.player_update_supply(p1);
-    w.g.player_update_supply(p1);
-    assert_eq!(w.g.armies[a].unsupplied_turns, 0, "no Hunger before the first city");
-    assert_eq!(w.g.army_supply_state(a), SupplyState::Supplied);
-    assert!(!w.logged("has no supply line"));
+    assert!(!w.g.player_has_supply_home(p1) && !w.g.army_needs_supply(a), "it needs none");
+    let hurt = w.g.army_units(a)[0];
+    w.g.unit_set_damage(hurt, 30, None);
+    // Five turns of its turn processing (the lines traced, then the units heal).
+    for _ in 0..5 {
+        let before = w.g.units[hurt].damage;
+        w.g.player_do_turn_units(p1);
+        assert_eq!(w.g.armies[a].unsupplied_turns, 0, "no Hunger before the first city");
+        assert_eq!(w.g.army_supply_state(a), SupplyState::Supplied);
+        assert!(!w.g.unit_is_unsupplied(hurt) && !w.g.unit_is_starving(hurt));
+        assert!(w.g.units[hurt].damage < before || before == 0, "it heals as a supplied army");
+        assert!(w.g.unit_heal_rate(hurt, w.at(30, 5)) > 0 || w.g.units[hurt].damage == 0);
+    }
+    assert!(!w.logged("has no supply line") && !w.logged("is starving"));
     // Its first city brings the rule: the army out of reach of it is cut from then on.
     w.g.player_init_city(p1, 36, 8, true, true);
     w.g.player_update_supply(p1);
     assert_eq!(w.g.armies[a].unsupplied_turns, 0, "within reach of the new city");
     let b = w.army(p1, 15, 5, 2);
+    assert!(w.g.player_has_supply_home(p1) && w.g.army_needs_supply(b));
+    assert_eq!(w.g.armies[b].unsupplied_turns, 0, "counted from 0 like any army");
     w.g.player_update_supply(p1);
     assert_eq!(w.g.armies[b].unsupplied_turns, 1, "out of reach of it");
 }

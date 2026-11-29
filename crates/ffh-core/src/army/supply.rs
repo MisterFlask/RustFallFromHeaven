@@ -489,10 +489,20 @@ impl Game {
     }
 
     /// Whether army `a` needs a supply line: a land army with a unit that is not a recon unit
-    /// (module comment, "Recon armies"). A fleet has none (docs/NAVAL.md, 7.1); an army of recon
-    /// units only needs none.
+    /// (module comment, "Recon armies"), of a player with a city to be supplied from
+    /// ([`Game::player_has_supply_home`]). A fleet has none (docs/NAVAL.md, 7.1); an army of recon
+    /// units only needs none, nor does an army of a player without a city.
     pub fn army_needs_supply(&self, a: ArmyId) -> bool {
-        self.armies[a].domain == super::ArmyDomain::Land && !self.army_is_recon_only(a)
+        self.armies[a].domain == super::ArmyDomain::Land && self.player_has_supply_home(self.armies[a].owner) && !self.army_is_recon_only(a)
+    }
+
+    /// Whether player `p` has a city its armies could be supplied from: a city of its own or of a
+    /// team that supplies its team (`supply_home`). A player without one (the starting units before
+    /// the first city, a crusade Host without its lenders' cities) has no supply rule at all: its
+    /// armies need no line (docs/SUPPLY.md, section 2; docs/START.md).
+    pub fn player_has_supply_home(&self, p: PlayerId) -> bool {
+        let team = self.players[p].team;
+        self.player_ids().any(|q| self.players[q].alive && !self.players[q].cities.is_empty() && self.supply_home(team, self.players[q].team))
     }
 
     /// Whether army `a` is a land army whose units are all recon units (at least one).
@@ -583,9 +593,7 @@ impl Game {
         }
         // A player with no city (the starting units before the capital, a crusade Host without
         // lenders' cities) has no supply rule at all: its armies' counters stay 0.
-        let team = self.players[p].team;
-        let has_city = self.player_ids().any(|q| self.players[q].alive && !self.players[q].cities.is_empty() && self.supply_home(team, self.players[q].team));
-        if !has_city {
+        if !self.player_has_supply_home(p) {
             for a in self.players[p].armies.clone() {
                 if self.armies.contains(a) {
                     self.armies[a].unsupplied_turns = 0;

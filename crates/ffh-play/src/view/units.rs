@@ -836,11 +836,16 @@ pub fn path(v: &Viewer, finder: &mut PathFinder, units: &[UnitId], x: i32, y: i3
     }
     // Supply lines (docs/SUPPLY.md, section 5): with the units of one army of the human's
     // selected, whether the army would be supplied on the plot (a revealed one): `ok`, the line's
-    // `cost` and the `budget`, `recon` when the units are recon units only; null otherwise. It
+    // `cost` and the `budget`, `recon` when the units are recon units only, `no_city` when the
+    // human has no city (no supply rule); null otherwise. It
     // answers from what the human knows (the known search, the human's team as viewer; "Second
     // pass", A): an enemy unit the human does not see does not cut it, so it can be wrong.
     let army = g.units[units[0]].army.filter(|&a| g.armies.contains(a) && g.armies[a].owner == v.h && units.iter().all(|&u| g.units[u].army == Some(a)));
     let supply = match army {
+        // No city founded (docs/SUPPLY.md, section 2): no supply rule at all, wherever they go.
+        Some(_) if !g.player_has_supply_home(v.h) => {
+            crate::jobj! { "ok" => true, "home" => false, "recon" => false, "no_city" => true, "cost" => Json::Null, "budget" => g.d.defines.supply_line_budget, "sea_port" => Json::Null, "sea_why" => Json::Null }
+        }
         // Recon units only (docs/SUPPLY.md, section 2): the units that move are an army that
         // needs no line, wherever they go (`recon`).
         Some(_) if units.iter().all(|&u| g.unit_is_recon(u)) => {

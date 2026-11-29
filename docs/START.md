@@ -81,13 +81,12 @@ one-unit army. Screenshots (`node tools/start-squads-shots.mjs --bin <built>/ffh
 small game, seed 3, HD-2D): docs/shots/start-squads/start-plot.png, unit-panel.png, squads.png,
 armies.png. No text or tutorial named the starting Warrior.
 
-**Supply before the first city.** Until the first city is founded the player has no territory and
-no supply source, so both armies read "No supply line: Hunger from your next turn." on turn 0
-(armies.png). Founding on the starting plot on turn 0 ends it (the armies stand in their own
-territory); an AI that founds a step away on turn 1 has its armies hungry (no healing) for a turn;
-a human who walks the Settler for several turns before founding would see them go hungry and then
-starve. Not changed here: an open point for the owner (one answer: armies need no line while
-their owner has never founded a city).
+**Supply before the first city.** A player with no city has no supply rule at all
+(docs/SUPPLY.md, section 2; `Game::player_has_supply_home`): the starting armies need no line
+however long the Settler walks, heal as supplied armies and never starve, and no line is drawn
+for them. The Armies screen and the unit panel say `Supplied: no city founded, no supply line
+needed.` for every army (the recon text gives way to it), a move's tooltip `Supplied (no city
+founded)`. From the turn the first city stands the rule applies as to any army, counted from 0.
 
 ## Upkeep
 

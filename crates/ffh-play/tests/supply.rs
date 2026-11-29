@@ -344,3 +344,33 @@ fn an_army_held_in_an_invested_city_says_so_in_the_panel_and_the_path() {
     // The army standing outside is not held.
     assert!(view_army(&s, st.supplied).get("held").is_some_and(Json::is_null));
 }
+
+/// Before the first city (docs/START.md): the starting armies need no line, and say why in the
+/// Armies screen's words; no line is drawn; the move readout says so too.
+#[test]
+fn before_the_first_city_the_starting_armies_need_no_supply_line() {
+    let ng = common::steady_duel(7);
+    let mut s = Session::new_game(&ng, Arc::new(ffh_play::human::AdvisorAnswerer), SessionOptions::default()).unwrap();
+    assert_eq!(s.advance(&mut |_| {}), ffh_play::Stop::Human);
+    let h = s.human;
+    assert!(s.g.players[h].cities.is_empty());
+    let armies = s.g.players[h].armies.clone();
+    assert!(armies.len() >= 2, "the starting squads");
+    for &a in &armies[..2] {
+        assert!(!s.g.army_needs_supply(a));
+        let sup = view_army(&s, a).get("supply").expect("supply").clone();
+        assert_eq!(text(&sup, "state"), "supplied");
+        assert_eq!(text(&sup, "text"), "Supplied: no city founded, no supply line needed.");
+        assert!(sup.get("line").is_some_and(Json::is_null) && sup.get("no_city").and_then(Json::as_bool) == Some(true));
+    }
+    // The move readout of the 2nd Army toward the next plot.
+    let units = s.g.army_units(armies[1]);
+    let (x, y) = s.g.map.xy(s.g.army_plot(armies[1]).unwrap());
+    let ids: Vec<String> = units.iter().map(|u| u.0.to_string()).collect();
+    let path = q(&s, &format!(r#"{{"q":"path","units":[{}],"x":{},"y":{y}}}"#, ids.join(","), (x + 1) % s.g.map.grid_width));
+    let sup = path.get("supply").expect("supply");
+    if !sup.is_null() {
+        assert_eq!(sup.get("no_city").and_then(Json::as_bool), Some(true), "{path:?}");
+        assert_eq!(sup.get("ok").and_then(Json::as_bool), Some(true));
+    }
+}
