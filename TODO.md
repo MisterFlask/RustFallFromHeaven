@@ -59,9 +59,10 @@ line when it is merged.
 - **What a vassal gives its master, and the player's hand on it** (sections 7.5 and 7.6). The
   permanent vassals and the vassals of own cities are built (docs/VASSALS.md). Open: a separate
   team or the master's; a payoff; levers; a master that becomes a vassal frees its own.
-- **A captured city held for a vassal** of its old owner's civilization, formed when the war ends,
-  its buildings kept (section 9). Considered; the choice is made at once at capture (decided). Leaning: any number of cities, and the player
-  chooses for each later capture. The permanent vassals it needs are built.
+- **Held cities: the defaults await the owner's word** (section 9; docs/VASSALS.md, section 5).
+  A captured city held for a vassal is built. Its edges were built on defaults: it makes
+  nothing while held, waits for the war's end however long, and the AI's rule for holding is
+  not measured.
 
 ## Timed offers: reconcile with the Houses' perks
 
