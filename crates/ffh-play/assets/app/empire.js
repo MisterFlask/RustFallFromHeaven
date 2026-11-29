@@ -707,6 +707,12 @@ export function ruleChangeLine(p) {
   return "Your cities stay governed until you take them back.";
 }
 
+/** The civics preview's line of the workers' automation (docs/WORKS.md): a governed civic
+ *  automates every worker, and its owner cannot take one off; leaving one changes no worker. */
+export function workersChangeLine(p) {
+  return p.rule_change === "governed" ? "Your workers will be automated." : "Your workers stay automated until you give them orders.";
+}
+
 export async function openCivics() {
   const m = openModal({ title: "Civics", body: [h("p.dim", "…")], tag: "civics", wide: true, buttons: [{ label: "Close", value: null }] });
   let picked = [];
@@ -753,6 +759,7 @@ export async function openCivics() {
           p.valid ? h("span", `Revolution: ${p.anarchy ? `${turns(p.anarchy)} of anarchy` : "no anarchy"}, upkeep ${p.upkeep} gold per turn.`) : (p.changed ? h("span.warn", p.why ?? "") : h("span.warn", "No change.")),
           // This game's governors: a governed civic governs every city; leaving one changes none.
           p.rule_change ? h("div.civic-rule-change", ruleChangeLine(p)) : null,
+          p.rule_change ? h("div.civic-rule-change.workers", workersChangeLine(p)) : null,
         )
       : h("div.civic-summary.dim", `Upkeep ${c.upkeep} gold per turn.${c.anarchy ? ` Anarchy: ${turns(c.anarchy)}.` : ""}${c.revolution_timer ? ` Next revolution in ${turns(c.revolution_timer)}.` : ""} Pick civics to see the change.`);
     m.setBody(h("div.civics", columns), summary);

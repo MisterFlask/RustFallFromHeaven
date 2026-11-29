@@ -1,98 +1,151 @@
-# City works: no worker units
+# Workers
 
-This game's own rules, not FFH2's (the owner's direction, 2026-11-09: "eliminate workers"). No
-unit improves the land. Each city has work crews that improve its land, lay its roads and launch
-its fishing boats; army units build roads, forts and the cards' field works where they stand;
-mages still build mana nodes. The Worker, the Mud Golem, the Work Boat and the Pioneer are gone.
+Worker units improve the land and the sea, for every civilization, as in FFH2; soldiers build
+nothing. This game's own rule on top (the owner's decision, 2026-11-28; docs/EMPIRE.md, sections 5
+and 6): under a governed civic (City States, Aristocracy) every worker is automated and its owner
+cannot take it off. From 2026-11-09 to 2026-11-28 the cities' work crews improved the land instead
+("History", below).
 
-**To be reversed** (the owner's decision, 2026-11-28; docs/EMPIRE.md, sections 5 and 6): worker
-units return for every civilization. This file describes the rules as built until that is done.
+Code: rules `crates/ffh-core/src/workers.rs` (the lock), `unit/actions.rs`
+(`unit_automate_refusal`, Stop automation), `group/missions.rs` (an owner's mission refused),
+`unit/missions.rs` (`unit_can_build`, `unit_work_rate`); data `units.jsonc` (`worker`, `builds`,
+`work_rate`), `builds.jsonc`, `improvements.jsonc` (`field`); client `crates/ffh-play/src/command.rs`
+(`worker_order_refusal`), `view/units.rs` (the unit panel's actions); AI `crates/ffh-ai/src/workers.rs`
+and `automation.rs` (docs/AI.md). Tests: `crates/ffh-core/tests/workers.rs`,
+`crates/ffh-play/tests/workers.rs`, `crates/ffh-play/tests/automation.rs`.
 
-Why: with armies, governors and formation battles the player commands armies and provinces, and
-the worker was the last unit moved plot by plot for no decision. A governed city trained workers
-that the human then had to move by hand.
+## The units
 
-Code: rules `crates/ffh-core/src/works.rs` (the crews), `unit/missions.rs` (`unit_can_build`,
-`unit_work_rate`: the field works), `plot/terrain.rs` and `player/units.rs` (the Pirate Cove's
-rule, a build's civilization); data `builds.jsonc` (`city`, `field`, `prereq_civ`),
-`rules_defines.jsonc` (`CITY_WORK_*`, `FIELD_WORK_RATE`), `units.jsonc` (`crew_work`),
-`civilizations.jsonc` (`work_rate_modifier`); AI `crates/ffh-ai/src/workers.rs`
-(`choose_crew_build`). Tests: `crates/ffh-core/tests/works.rs`.
+A *worker* (`UnitInfo::worker`) is a unit whose own builds improve the land or the sea:
 
-## Rules
+| Unit | Who | Cost | Work rate | Builds |
+|---|---|---|---|---|
+| Worker | every civilization but the Luchuirp | 75 | 100 | roads, the land improvements (Farm, Mine, Workshop, Lumbermill, Windmill, Plantation, Quarry, Pasture, Camp, Winery, Cottage), Fort, Remove Jungle, Remove Forest |
+| Mud Golem | the Luchuirp (their Worker) | 100 | 150 | as the Worker; strength 0/2 |
+| Pioneer | the Pioneers card (national: 4) | 90 | 300 | as the Worker; captured, it becomes a Worker |
+| Work Boat | every civilization (sea) | 30 | 100 | Fishing Boats and Whaling Boats (the boat is used up), the Causeway; the Lanun's Pirate Cove is its cast |
 
-**Crews.** Every turn a city adds its work rate to one build on one plot (`City::crew_build`);
-the progress is the plot's, as it was under workers. It keeps that build until it is done or the
-crews cannot go on with it, then its owner's controller chooses the next
-(`Controller::choose_crew_build`): for the AI's cities and a human's alike, the build worth the
-most for the turns it takes, by the valuation the AI's workers had (docs/AI.md, "Workers"). The
-player does not order the crews. The barbarians' cities have none (they had no workers).
+A work rate is what a unit adds to a build each turn; several units on a plot add up; the progress
+stays on the plot. The owner's work rate modifiers (civics, techs, buildings, traits) apply as in
+FFH2.
 
-**Work rate.** `CITY_WORK_RATE` (50, half of FFH2's Worker: "Measures" below), plus `crew_work`
-for each unit of the owner in the city that has it (the Slave: 25, half a crew as it was half a
-Worker), times the owner's work rate modifiers
-(what sped workers up: civics, techs, buildings, traits) and its civilization's
-`work_rate_modifier` (the Luchuirp: +50%, as their Mud Golems had); the AI handicap's modifier as
-for workers. A city in disorder does no work. A build's gold cost is paid when it starts.
+**Slaves** build what a Worker builds, at half its rate (50). A Slave is not a worker for the
+governed civics' rule below: it takes its owner's orders under every civic. It is still sold, shown
+in the Freak Show, sent to the arena, or made a Beastman by the Doviello.
 
-**Where.** A city's crews work the plots of its owner that it is the work city of: the city that
-works the plot, else the owner's nearest city (a resource inside the borders that no city works).
-Beyond the borders they build only roads: on unowned land next to the owner's land or to a road,
-at most `CITY_WORK_ROAD_RANGE` (8) plots from the city. So a road between two cities advances plot
-by plot from each end, through land nobody owns. Never in another civilization's land.
+**Others.** Mages, Adepts and their like build the mana nodes. Soldiers build nothing: no roads, no
+forts, none of the cards' works.
 
-**Enemies.** The crews stay off a plot an enemy unit their owner sees stands on; beyond the
-borders also off a plot next to one. The progress made stays on the plot.
+**Captures**, as in FFH2: a Worker is captured as a Worker, a Slave as a Slave; a Mud Golem and a
+Work Boat have no capture class and are destroyed. A captured Settler becomes a Worker; a captured
+Pioneer becomes a Worker.
 
-**Builds** (`builds.jsonc`):
+**Grants**, as in FFH2: the goody hut's Worker, the handicaps' free workers for the AI, the
+Mercurian Gate's two, the Infernals' one, a barbarian-freed city's, the Court of Mammon's and the
+Patrians' (cards); Maponos's Cradle makes a Worker when no city site is free. The Doviello turn a
+Worker into a Beastman (a cast); the barbarian world spell turns workers into wolves; the Crusade
+civic forbids Workers and Work Boats.
 
-| | builds |
+## Builds the cards add
+
+A card's build takes the builders of its `same_builders_as` build (docs/CARDS.md):
+
+| Build | Builders |
 |---|---|
-| `city` (the crews) | Road, Farm, Mine, Workshop, Lumbermill, Windmill, Plantation, Quarry, Pasture, Camp, Winery, Cottage, Remove Jungle, Remove Forest; Fishing Boats and Whaling Boats (400 work; FFH2: a Work Boat, used up); the Lanun's Pirate Cove (below) |
-| `field` (army units) | Road, Fort |
-| a unit's own (`units.jsonc` `builds`) | the mana nodes (Adepts, Mages, Archmages and their like), unchanged |
+| Siege Lines, Canal Locks, Wayside Shrines, Trench | the Road's: Workers, Mud Golems, Pioneers, Slaves |
+| Trading Post | the Fort's: Workers, Mud Golems, Pioneers, Slaves |
+| Causeway | the Work Boat |
 
-A card's build takes the builders of its `same_builders_as` build: the Road's (crews and army
-units: Siege Lines, Canal Locks, Wayside Shrines, Trench), the Fort's (army units: the Trading
-Post), the Fishing Boats' (crews: the Causeway).
+Earthshaper's Decree (a world spell) builds the Workers' builds that keep the plot's feature and
+resource.
 
-**Field works.** An army unit (`Game::unit_is_army_unit`: a land combat unit that is not a mage, a
-recon unit, a hero, a summon or a barbarian) does the `field` builds on the plot it stands on, at
-`FIELD_WORK_RATE` (50, a crew's) a turn each, under the rules a worker's build had (the unit's moves end;
-several units on a plot add up). The Route To order works for them. So an army lays a road behind
-its advance, which carries its supply (docs/ARMIES.md), at the price of its march.
+## Automation
 
-**The Pirate Cove** is a build of the Lanun's crews (`BUILD_PIRATE_COVE`, Fishing; FFH2: a Work
-Boat's spell): on an empty coast plot of theirs without a resource, with no cove within 2 plots
-(`Game::plot_is_pirate_cove_valid`).
+The workers' automations are any player's choice, as in FFH2 (the unit panel's Automation
+section; the AI moves the unit until its owner gives it an order or Stop automation):
 
-**Fields are not pillaged** (docs/RAIDS.md, section 7): an improvement the crews build, or one it
-grows into, on a plot of a city's countryside is raided through its city; on such a plot only the
-road can be pillaged. Forts, the cards' field works, mana nodes and sea improvements are pillaged
-as before.
+| Automation | Label | For |
+|---|---|---|
+| `AUTOMATE_BUILD` | Automate: improve the land | a land or sea worker |
+| `AUTOMATE_NETWORK` | Automate: build the trade network | a land worker that builds a route |
+| `AUTOMATE_CITY` | Automate: improve this city | a land worker |
 
-**Slaves** build nothing. A Slave in a city of its owner adds 25 to the crews' work rate; it is
-still sold, shown in the Freak Show, sent to the arena, or made a Beastman by the Doviello.
+A worker the player commands lists its builds in the unit panel, each with its turns and its gold
+cost when it has one, and Route To (`Alt+R`, then a plot).
 
-## What went with the workers
+## The governed civics' lock
 
-- Units: `UNIT_WORKER`, `UNIT_MUD_GOLEM`, `UNIT_WORKBOAT`, the card unit `UNIT_PIONEER`; their
-  classes. A captured Settler is destroyed (it became a Worker).
-- Grants of workers: the goody hut's (`GOODY_WORKER`), the eras' and handicaps' free starting
-  workers, the Mercurian Gate's two, the Infernals' one, a barbarian-freed city's
-  (`formEmpire`), the Court of Mammon's and the Patrians' (cards).
-- The Doviello's Worker -> Beastman cast (`SPELL_UPGRADE_DOVIELLO_WARRIOR`; the Slave's stays).
-  The barbarian world spell that turned workers into wolves turns none.
-- The Crusade civic forbids only Settlers (it also forbade Workers and Work Boats).
-- The workers' automations (`AUTOMATE_BUILD`, `NETWORK`, `CITY`): the rules refuse them.
-- Cards: **Pioneers** is now +100% work rate for every city's crews (it was a national worker
-  with three times the work rate). **Maponos's Cradle** makes a Settler every 20 turns while a
-  site is free, and nothing otherwise (it made a Worker).
+Under a civic with `governed` (City States, Aristocracy) every worker of its player is automated
+(`AUTOMATE_BUILD`) and its owner cannot take it off (`Game::player_workers_automated`):
 
-## Measures
+- **Adopting** such a civic automates every worker at once, with one message:
+  `City States: workers are automated.` (the civic's own name: `Aristocracy: workers are
+  automated.`). A worker in a group with other units leaves it first.
+- **A worker gained** while the civic lasts (trained, granted, captured) is automated when gained.
+- **Refused** to its owner, with that text (`Game::unit_worker_order_refusal`): every mission
+  (move, build, route, sleep, fortify, skip, and the rest), Go To and Route To, joining a group,
+  loading and unloading, Wake and Cancel, any automation, Stop automation. The unit panel shows
+  these disabled, the text first in each tooltip, in red; the automated badge's title gives it.
+- **The owner's still**: Disband, its spells (the Doviello's Beastman), promotions, upgrades and
+  gifts. The player decides how many workers there are; the AI moves them.
+- **No waiting**: a locked worker is never among the groups waiting for orders, so the group cycle
+  passes it by and the end-turn gate does not ask for it. A promotion ready keeps it automated.
+- **Leaving** the civic changes no worker: each stays automated until its owner gives it an order.
+- **Passing to a vassal** (docs/VASSALS.md, a vassal of the owner's cities, which takes their land
+  units): the worker follows the vassal's civics, locked under a governed one, else not, and
+  keeps the automation it had (`unit_convert`). A worker the rules put in a group of its own (a
+  promotion, a plot it is bumped from) stays automated too.
 
-8 games (6 civs, seeds 1-8, 250 turns; `tools/agents/ab.sh`), the commit before against the crews
-at `CITY_WORK_RATE` 100 and 50; averages per civilization:
+The civics' help says `Workers are automated.` under City States and Aristocracy; the civics
+preview, adopting one, `Your workers will be automated.`, and leaving one, `Your workers stay
+automated until you give them orders.`
+
+**A governed city.** Its governor never trains a Worker or a Work Boat (nor a Settler): they are
+the player's empire orders, as soldiers are (docs/GOVERNORS.md, "Empire orders"). The empire-order
+picker offers them like any unit the city can train.
+
+The automation is the AI's as it stands; the player does not steer what the automated workers
+build (docs/EMPIRE.md, 6.3).
+
+## Fields
+
+Fields are raided through their city, not pillaged (docs/RAIDS.md, section 7): an improvement
+marked `field` in `improvements.jsonc` (Farm, Mine, Workshop, Lumbermill, Windmill, Plantation,
+Quarry, Pasture, Camp, Winery, Cottage, and what a Cottage grows into: Hamlet, Village, Town) on a
+plot of a city's countryside. On such a plot only the road can be pillaged. It does not matter who
+built it.
+
+## Outposts
+
+An outpost (docs/NAVAL.md, section 9) builds nothing, so it trains no worker: its land is improved
+only by workers that come from the player's other cities.
+
+## History: the work crews (2026-11-09 to 2026-11-28)
+
+From 2026-11-09 (commit `3d3922af`, "City works: no worker units") no unit improved the land.
+Each city had work crews that added a work rate (50, half a Worker's) each turn to one build on its
+land, chosen by the AI's worker valuation for the human's cities as for the AI's; army units built
+roads, forts and the cards' works where they stood; a Slave added 25 to its city's crews. The
+Worker, the Mud Golem, the Work Boat and the Pioneer were gone, with every grant of a worker and
+the workers' automations; a captured Settler was destroyed; the Lanun's Pirate Cove was a build of
+their crews; Pioneers was +100% to every city's crews.
+
+Why they came: with armies, governors and formation battles the player commands armies and
+provinces, and the worker was the last unit moved plot by plot for no decision; a governed city
+trained workers that the human then had to move by hand.
+
+Why they went (the owner, 2026-11-28): under the crews the player had little control over, and
+little sight of, tile improvements in the early game. Work crews do not stay as a mechanic for
+some civics only: there is one mechanic, the worker unit. The governed civics' lock answers the
+second reason for the crews.
+
+Kept from the crews' time: fields are raided through their city (above); the raid rule now reads
+the improvements' `field` mark instead of the crews' builds.
+
+### Measures (2026-11-09)
+
+8 games (6 civs, seeds 1-8, 250 turns; `tools/agents/ab.sh`), workers against the crews at
+`CITY_WORK_RATE` 100 and 50; averages per civilization:
 
 | | workers (before) | crews at 100 | crews at 50 |
 |---|---|---|---|
@@ -104,31 +157,38 @@ at `CITY_WORK_RATE` 100 and 50; averages per civilization:
 | wars declared / cities captured from civs / civs eliminated | 25 / 29 / 0 | 60 / 74 / 6 | 48 / 70 / 3 |
 
 At a Worker's rate a city the game ran some 40 turns ahead by turn 200 (the AI had trained fewer
-workers than cities could use, and the crews cost no hammers), so the rate is 50: the land is
-improved about as fast as before. What stays different at 50: the hammers that went into workers
-go into settlers and soldiers (a third more military units at turn 200), and with them come about
-twice the wars and captures. That is a consequence of free crews, not of their rate.
+workers than cities could use, and the crews cost no hammers), so the crews' rate was 50. What
+stayed different at 50: the hammers that went into workers went into settlers and soldiers (a
+third more military units at turn 200), and with them came about twice the wars and captures.
 
-Checks: `ffh-stress batch` (117 games: eras, world sizes, civ counts, options, 20 random, 300
-turns) without a failure; the browser smoke test.
+## Measures (2026-11-28)
 
-## AI
+Taken against master at `0fa12935` (the crews; before the permanent vassals and the interface's
+new dress), with the workers' return on top of it: `ai_metrics.py`, 64 games (seeds 1-64, 6 civs,
+standard map, 300 turns), the same settings for both. Per civilization:
 
-- `workers::choose_crew_build` is the old worker valuation over `Game::city_crew_plots`, with the
-  rules' road plan (`Game::player_road_plan`, the AI's old `road_plan`).
-- Production and the governors train no workers or work boats; idle workers
-  are no longer disbanded.
-- Slaves go to the nearest city and stay (`units::laborer`).
-- Trading Post: a spare soldier of a garrison of four or more walks to the site and builds it,
-  then the road home. Siege Lines: the weakest unit of the besieging stack that can dig.
-- The AI's armies do not lay roads behind an advance (a captured city supplies them, and its
-  crews link it up).
+| | turn 100: crews / workers | turn 200: crews / workers | turn 300: crews / workers |
+|---|---|---|---|
+| cities | 3.1 / 2.7 | 6.5 / 5.8 | 5.9 / 5.3 |
+| population | 10.5 / 8.7 | 36.1 / 28.1 | 35.9 / 26.8 |
+| military units | 11.9 / 9.6 | 28.5 / 20.7 | 31.6 / 25.3 |
+| improvements worked | 7.3 / 6.1 | 34.2 / 25.6 | 45.6 / 34.9 |
+| workers | 0 / 2.5 | 0 / 5.7 | 0 / 4.0 |
 
-## Open points for the owner
+Over the 64 games, crews / workers: wars declared 785 / 556; civilizations' cities captured by
+civilizations 875 / 700; civilizations' cities taken by barbarians 173 / 334; civilizations
+eliminated 118 / 63.
 
-- **No orders for the crews.** A player cannot tell a city what to improve next (a cottage rather
-  than a farm, this forest left alone). The rule has the hook (`Game::city_set_crew_build`);
-  the interface has no control for it.
-- **One crew a city**, at half a worker's rate, whatever its size (`CITY_WORK_RATE`: "Measures").
-- **Routes to anywhere.** A city lays roads toward its owner's cities within 8 plots; a road to a
-  place of the player's choosing is an army's to lay.
+With workers, at turn 200, the 384 civilizations under a governed civic (of 434) work 27.3
+improvements with 5.9 workers; the 50 that run their cities by hand work 12.6 with 3.9. At turn
+300: governed 33.0 (476 civilizations), by hand 45.6 (84).
+
+What it shows: the land is improved less than under the crews (a quarter less at turns 200 and
+300), as workers cost hammers the crews did not; population is lower with it. Military is lower
+(a quarter at turn 200), and with it come fewer wars, fewer captures between civilizations and
+fewer eliminations. Cities taken by barbarians nearly double. Military units at turn 150: 19.8
+with the crews, 14.4 with workers. In an autopsy of 32 of the games (`autopsy.py`, seeds 1-32)
+the barbarians took 137 cities with the crews and 208 with workers; 117 and 162 of them had one
+defender or none at the day's first battle; by class (docs/AUTOPSY.md), empty 54 / 55, the army
+away 51 / 91, thin 32 / 62: the rise is in cities whose army was elsewhere or too small, not in
+empty ones.

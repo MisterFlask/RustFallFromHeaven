@@ -578,7 +578,8 @@ An **outpost** is a city with `City::outpost` set.
 - **What it is.** Population at most `OUTPOST_MAX_POP` (2). Its borders and the plots it works are
   the 8 plots around it and do not grow. It builds nothing (no queue, no hurry, no buildings of
   its own), has no governor, pays no maintenance and does not count as a city
-  for any maintenance, civic or victory count. Its crews improve its land (docs/WORKS.md). It is a
+  for any maintenance, civic or victory count. It trains no worker: its land is improved only by
+  workers from its owner's other cities (docs/WORKS.md; it had work crews until 2026-11-28). It is a
   port. Its resources reach its owner while its lane is open (9.3).
 - **Raising it.** For `OUTPOST_RAISE_COST` (150, scaled by game speed) gold its owner makes it a
   city: `outpost` is cleared and every rule of cities applies from then.

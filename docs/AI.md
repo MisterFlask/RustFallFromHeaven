@@ -790,14 +790,36 @@ number of civ cities, so faster expansion brings more barbarian cities sooner.
 
 ## Workers (`workers.rs`)
 
-**Since 2026-11-09 there are no worker units** (docs/WORKS.md): each city's work crews do the
-workers' builds, and `workers::choose_crew_build` answers `Controller::choose_crew_build` for a city
-with the valuation below, over the plots the crews may work (`Game::city_crew_plots`) and the
-rules' road plan (`Game::player_road_plan`, the old `road_plan`): value x 100 / (turns left + 3).
-What follows about travel, reach, fleeing, the workers' number and their disbanding describes the
-units that are gone; the valuation of a build (yields by the city's needs, resources, chops, the
-build bans, the trait and card hooks) is the crews'. Slaves go to the nearest city
-(`units::laborer`: they add to its crews' work rate).
+**Workers are units again** (2026-11-28, docs/EMPIRE.md sections 5 and 6; from 2026-11-09 to
+then the cities' work crews did their builds, docs/WORKS.md). The AI's routine is the one it had
+before the crews, restored:
+
+- **Training** (`production.rs`): the first worker once a build is possible (a city of size 2, or
+  one that grows slowly, the garrison held); work boats for the sea resources of our cities that
+  nobody improves (at most one a city); more workers up to `worker_target` (one a city up to
+  three, one more for every three worked plots without an improvement, at most two a city);
+  workers before soldiers when nothing is left to build (`fallback`). In a city run by hand the
+  ladder trains them. **In a governed city** the governor never trains one (docs/GOVERNORS.md,
+  "Empire orders"): the same ladder, asked by `governor::turn` in the capital and the three most
+  productive governed cities, places the worker as an empire order (`place_empire_orders`,
+  `empire_order`). Slaves work as workers (half a Worker's rate) and are not trained.
+- **Moving** (`workers::worker`, below), for the AI's workers and Slaves; work boats improve
+  their resources and are used up; the Lanun's boats cast the Pirate Cove (`civs/lanun.rs`); the
+  Doviello turn into Beastmen only the workers beyond `worker_target` (`civs/doviello.rs`); a
+  Trading Post is a worker's job (`cards_economy.rs`), and Siege Lines the job of the nearest
+  worker of ours within 6 turns of a stack of four besieging an enemy city (`cards_map_rules.rs`;
+  no soldier builds). Idle workers beyond twice the need are disbanded while unit support keeps
+  research down (`finance::disband_workers`).
+- **Automation** (`automation.rs`): a human's worker automated by choice (`AUTOMATE_BUILD`, `NETWORK`:
+  routes and resource connections only, `CITY`: its city's plots), and every worker a governed
+  civic automates (a human's or the AI's), run the same routine. The AI moves its own workers
+  whether or not the rules call them automated (its pushes are not the owner's orders).
+
+Measured at the return (docs/WORKS.md, "Measures (2026-11-28)": 64 games against the crews):
+improvements worked per civilization 6.1 / 25.6 / 34.9 at turns 100 / 200 / 300 (crews 7.3 / 34.2 /
+45.6), with 2.5 / 5.7 / 4.0 workers; military a quarter lower at turn 200; cities taken by
+barbarians 334 (crews 173). The civilizations under a governed civic at turn 200 (384 of 434)
+work 27.3 improvements with 5.9 workers: their workers come from empire orders.
 
 A worker floods 8 turns of reach and scores every (plot, build) in our cities' radius:
 yield change weighted by the working city's needs (food while it can grow, production,

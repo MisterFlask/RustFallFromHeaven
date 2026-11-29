@@ -496,7 +496,7 @@ persist_struct!(City {
     ai_emphasize_commerce_count, ai_emphasize_avoid_angry_citizens_count,
     ai_emphasize_avoid_unhealthy_citizens_count, waypoint, direct_rule, role, role_overridden,
     specialty, specialty_class, specialty_mana, specialty_options, specialty_draft_turn,
-    building_tiers, free_bonus_choices, muster_production, ritual_charges, crew_build,
+    building_tiers, free_bonus_choices, muster_production, ritual_charges,
     outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped,
 });
 use crate::raid::Sally;

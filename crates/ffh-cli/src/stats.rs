@@ -439,6 +439,8 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
             .int("settlers", settlers)
             .int("animals", animals)
             .int("impr", improvements)
+            // Under a governed civic (City States, Aristocracy: docs/GOVERNORS.md).
+            .boolean("governed", g.player_civics_govern(p))
             .int("research", research)
             .int("prod", prod)
             .int("gold", pl.gold)

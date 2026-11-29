@@ -260,10 +260,9 @@ fn a_trench_slows_the_attacker() {
     assert_eq!(w.g.engage_slots(&ctx), w.g.engage_slots(&HitCtx::new(to, from)));
     let d = w.g.d;
     let build = d.t::<BuildType>("BUILD_TRENCH");
-    // The Road's builders (`same_builders_as`, docs/WORKS.md): the cities' crews and the army
-    // units, by their kind (no unit type's own build), not the casters, whose mana-node builds
-    // are improvements too.
-    assert!(d.builds[build].city && d.builds[build].field);
+    // The Road's builders (`same_builders_as`): workers, not soldiers, nor the casters, whose
+    // mana-node builds are improvements too.
+    assert!(d.units[d.t::<UnitType>("UNIT_WORKER")].builds[build]);
     assert!(!d.units[d.t::<UnitType>("UNIT_AXEMAN")].builds[build]);
     assert!(!d.units[d.t::<UnitType>("UNIT_ADEPT")].builds[build], "casters dig no trenches");
 }

@@ -280,6 +280,8 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     // This game's governors (docs/GOVERNORS.md).
     if *governed {
         line(&mut b, "[ICON_BULLET]Every city is run by a governor.".to_string());
+        // docs/EMPIRE.md, section 6.
+        line(&mut b, "[ICON_BULLET]Workers are automated.".to_string());
     }
     if *free_specialist != 0 {
         line(&mut b, txt(d, "TXT_KEY_CIVIC_FREE_SPECIALISTS", &[Arg::N(*free_specialist)]));
@@ -493,6 +495,7 @@ mod tests {
         assert!(!god_king.contains("governor"), "{god_king}");
         let city_states = civic("CIVIC_CITY_STATES");
         assert!(city_states.contains("[ICON_BULLET]Every city is run by a governor."), "{city_states}");
+        assert!(city_states.contains("[ICON_BULLET]Workers are automated."), "{city_states}");
         assert!(god_king.contains("+50%[ICON_PRODUCTION][SPACE]in Capital"), "{god_king}");
 
         let republic = civic("CIVIC_REPUBLIC");

@@ -449,6 +449,12 @@ html.iso.hd2d :is(button.cperson, button.slot) { box-shadow: none; }
   html.iso.hd2d #side { max-width: calc(125vw - 2.5 * var(--iso-gap) - 352px); }
   html.iso.hd2d .iso-strip { max-width: calc(125vw - 2.5 * var(--iso-gap) - 352px); }
 }
+/* The card on a wide screen (iso.css): the dress's pill buttons and serif description box are
+   taller than iso.css's, so the card is too, by as much, and the orders' own scrolling area keeps
+   two full rows of tiles above the description box. */
+@media (min-width: 761px) and (min-height: 521px) {
+  html.iso.hd2d .iso-card { max-height: min(36vh, 252px); }
+}
 /* The toasts between the report's panel and the city panel's column, both at 0.8 (iso.css). */
 @media (min-width: 1100px) and (min-height: 521px) {
   html.iso.hd2d #toasts { left: calc((var(--iso-gap) + 50px + min(480px, 40vw)) * 0.8 + 12px); right: calc((var(--iso-gap) + 324px) * 0.8); }

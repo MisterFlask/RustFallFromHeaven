@@ -299,9 +299,6 @@ pub struct City {
     /// not been cast yet, one entry a completion (the Weather Engine, the Tidecall of Danalin).
     /// Lost with the city.
     pub ritual_charges: Vec<ProjectType>,
-    /// This game's city works (docs/WORKS.md): the build the city's crews are working on and its
-    /// plot; `None` until the city's turn chooses one. Its progress is the plot's.
-    pub crew_build: Option<(PlotIdx, BuildType)>,
     /// This game's outposts (docs/NAVAL.md, 9.2; `outposts.rs`): the city is an outpost.
     pub outpost: bool,
     /// An outpost's lane (docs/NAVAL.md, 9.3): the starts of its owner's turns in a row its lane
@@ -538,7 +535,6 @@ impl City {
             free_bonus_choices: Vec::new(),
             muster_production: 0,
             ritual_charges: Vec::new(),
-            crew_build: None,
             outpost: false,
             lane_cut_turns: 0,
             lane: Vec::new(),

@@ -185,7 +185,9 @@ fn siege_lines_are_built_next_to_an_enemy_city_and_heal_as_a_city() {
     assert!(w.g.plot_can_build(b, build, p0, false), "at war: next to their city, in their land");
     assert!(!w.g.plot_can_build(a, build, p0, false), "not two plots away");
     let soldier = w.unit(p0, "UNIT_WARRIOR", b);
-    assert!(w.g.unit_can_build(soldier, b, build, false), "an army unit can build it (docs/WORKS.md)");
+    assert!(!w.g.unit_can_build(soldier, b, build, false), "a soldier builds nothing (docs/EMPIRE.md, 5.2)");
+    let worker = w.unit(p0, "UNIT_WORKER", b);
+    assert!(w.g.unit_can_build(worker, b, build, false), "a worker builds them");
     let before = w.g.unit_heal_rate(soldier, b);
     w.improve(b, "IMPROVEMENT_SIEGE_LINES");
     let heal = w.g.unit_heal_rate(soldier, b);
@@ -284,8 +286,8 @@ fn a_causeway_carries_land_units_and_stops_ships() {
     assert!(w.g.unit_needs_boats(warrior, water), "a land unit does not walk on water (it would be in boats)");
     w.card(p0, "TECH_CARD_CAUSEWAY");
     let build = w.g.d.t::<BuildType>("BUILD_CAUSEWAY");
-    // The Fishing Boats' builders (docs/WORKS.md): a city's crews, on its owner's water.
-    assert!(w.g.d.builds[build].city && !w.g.d.builds[build].field);
+    // The Fishing Boats' builders: Work Boats.
+    assert!(w.g.d.units[w.g.d.t::<UnitType>("UNIT_WORKBOAT")].builds[build]);
     assert!(w.g.plot_can_build(water, build, p0, false));
     let ship = w.unit(p0, "UNIT_TRIREME", next);
     assert!(w.g.unit_can_move_into(ship, water, false, false, false), "ships sail there before");

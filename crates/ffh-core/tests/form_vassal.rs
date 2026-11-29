@@ -148,3 +148,36 @@ fn three_cities_on_the_capitals_landmass_become_a_permanent_vassal() {
     let own = g.players[v].cities.clone();
     assert_eq!(g.player_form_vassal_refusal(v, &own), Some(FormVassalRefusal::AVassal));
 }
+
+/// A worker in a city that passes to a vassal (docs/EMPIRE.md, section 6) follows the vassal's
+/// civics: the vassal starts under none that governs, so the worker is not locked, and it keeps the
+/// automation it had; a governed civic the vassal adopts locks it.
+#[test]
+fn a_worker_passed_to_a_vassal_follows_its_civics() {
+    let (mut g, cities) = world();
+    let p0 = PlayerId(0);
+    let d = g.d;
+    let team = g.players[p0].team;
+    g.team_set_has_tech(team, d.t::<TechType>("TECH_CARTOGRAPHY"), true, Some(p0), false, false);
+    let civic = d.t::<CivicType>("CIVIC_CITY_STATES");
+    let option = d.civics[civic].civic_option_type.unwrap();
+    g.player_set_civics(p0, option, Some(civic));
+    let (x, y) = (g.cities[cities[2]].x, g.cities[cities[2]].y);
+    let worker = g.player_init_unit(p0, d.t::<UnitType>("UNIT_WORKER"), x, y, None, None);
+    let automated = |g: &Game, u: UnitId| g.units[u].group.is_some_and(|grp| g.groups[grp].automate_type.is_some());
+    assert!(automated(&g, worker), "locked under City States");
+    let v = g.player_form_vassal(p0, &cities[1..4]).expect("formed");
+    let theirs: Vec<UnitId> = g.players[v].units.iter().copied().filter(|&u| g.unit_is_worker(u)).collect();
+    assert_eq!(theirs.len(), 1, "the worker passed with its city");
+    let w = theirs[0];
+    if g.player_workers_automated(v).is_none() {
+        assert_eq!(g.unit_worker_order_refusal(w), None, "not locked under the vassal's civics");
+    }
+    assert!(automated(&g, w), "it keeps its automation");
+    let option_v = d.civics[civic].civic_option_type.unwrap();
+    let vteam = g.players[v].team;
+    g.team_set_has_tech(vteam, d.t::<TechType>("TECH_CARTOGRAPHY"), true, Some(v), false, false);
+    g.player_set_civics(v, option_v, Some(civic));
+    assert_eq!(g.unit_worker_order_refusal(w), Some("City States: workers are automated.".to_string()));
+    assert!(automated(&g, w));
+}

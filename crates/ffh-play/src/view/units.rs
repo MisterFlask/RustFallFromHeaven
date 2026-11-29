@@ -410,6 +410,37 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
     // Refit route (docs/TRADE.md, 5): in the origin of a route of the human's.
     out.extend(crate::view::trade::refit_actions(v, units));
 
+    // A worker under a governed civic (docs/EMPIRE.md, section 6): its orders, its cargo moves and
+    // its automation are shown disabled with the rule as the reason (`City States: workers are
+    // automated.`); Delete, its spells, promotions and upgrades stay the player's. The rules hide
+    // the automations and Stop automation of such a worker: they are listed here.
+    if let Some(why) = crate::command::worker_order_refusal(g, units) {
+        let stop = CommandType::COMMAND_STOP_AUTOMATION;
+        // (A mixed selection may list them already: once each.)
+        let listed = |out: &[Json], kind: &str, key: &str, k: usize| out.iter().any(|j| j.get("kind").and_then(Json::as_str) == Some(kind) && j.get(key).and_then(Json::as_i64) == Some(k as i64));
+        if units.iter().any(|&u| g.unit_is_automated(u)) && !listed(&out, "command", "command", stop.idx()) {
+            out.push(crate::jobj! { "kind" => "command", "enabled" => false, "command" => Json::idx(stop), "confirm" => d.commands[stop].confirm_command, "all" => d.commands[stop].all, "cmd" => command_cmd(units, stop, -1, -1) });
+        }
+        for a in d.automates.keys() {
+            if a == AutomateType::AUTOMATE_TERRAFORMING || listed(&out, "automate", "automate", a.idx()) || !units.iter().any(|&u| g.unit_automate_refusal_unlocked(u, a).is_none()) {
+                continue;
+            }
+            let c = CommandType::COMMAND_AUTOMATE;
+            out.push(crate::jobj! { "kind" => "automate", "enabled" => false, "command" => Json::idx(c), "automate" => Json::idx(a), "cmd" => command_cmd(units, c, a.idx() as i32, -1) });
+        }
+        for j in &mut out {
+            let held = match j.get("kind").and_then(Json::as_str) {
+                Some("mission" | "target" | "load" | "automate") => true,
+                Some("command") => j.get("command").and_then(Json::as_i64).is_some_and(|c| crate::command::worker_locked_command(CommandType::from_usize(c as usize))),
+                _ => false,
+            };
+            if held {
+                j.set("enabled", false);
+                j.set("why", why.clone());
+            }
+        }
+    }
+
     out
 }
 

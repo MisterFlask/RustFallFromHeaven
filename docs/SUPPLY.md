@@ -66,7 +66,8 @@ of road, or 8 plots of open country beyond the last road or border. The line re-
 every time it is traced; it is **cut** when no path fits the budget. Ties between paths: the lower
 cost, then the fewer plots, then the lower plot index at the first difference (deterministic).
 
-So: a road laid behind an advance (army units build roads, docs/WORKS.md) reaches three times as
+So: a road laid behind an advance (by the workers that follow it: soldiers build no roads,
+docs/WORKS.md) reaches three times as
 far as open country; the defender's own roads carry the invader's supply until they are pillaged;
 a unit on a road forces a detour that may not fit the budget; a manned fort denies the plots
 around it; an encircled army has no line at all.

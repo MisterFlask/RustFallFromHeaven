@@ -1520,8 +1520,9 @@ impl Game {
         if self.units[u].promotion_ready != value {
             self.units[u].promotion_ready = value;
 
-            // ADDON (automatic terraforming) Sephi: terraformers keep working.
-            if self.units[u].promotion_ready && self.units[u].ai_type != Some(UnitAIType::UNITAI_TERRAFORMER) {
+            // ADDON (automatic terraforming) Sephi: terraformers keep working; so does a worker
+            // under a governed civic (docs/EMPIRE.md, section 6).
+            if self.units[u].promotion_ready && self.units[u].ai_type != Some(UnitAIType::UNITAI_TERRAFORMER) && !self.unit_is_worker_locked(u) {
                 // C++ dereferences `getGroup()` for each call (a unit on the map always has a
                 // group, and none of these calls moves the unit to another group).
                 let group = unit_group_of(self, u).expect("CvUnit::setPromotionReady: unit has no group");
@@ -2360,8 +2361,9 @@ mod tests {
         let slave = add_unit(&mut g, PlayerId(0), "UNIT_SLAVE", 2, 1);
         assert_eq!(g.unit_get_capture_unit_type(slave, bannor), d.civ_unit(bannor, class("UNITCLASS_SLAVE")));
         assert!(g.unit_get_capture_unit_type(slave, bannor).is_some());
-        // (A Settler is not captured: it became a Worker, and there are none, docs/WORKS.md.)
-        assert_eq!(g.unit_get_capture_unit_type(settler, bannor), None);
+        // A captured Settler becomes a Worker.
+        assert_eq!(g.unit_get_capture_unit_type(settler, bannor), d.civ_unit(bannor, class("UNITCLASS_WORKER")));
+        assert!(g.unit_get_capture_unit_type(settler, bannor).is_some());
         assert_eq!(g.unit_get_capture_unit_type(u, bannor), None);
     }
 }

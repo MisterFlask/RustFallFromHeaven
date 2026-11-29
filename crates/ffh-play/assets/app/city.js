@@ -46,7 +46,7 @@ addHelp({
       h(
         "ul",
         h("li", "A Colonist founds an outpost (Found outpost); a Settler founds a city or, by its second action, an outpost. The site: where a city can be founded, next to the ocean, on another landmass than your capital's."),
-        h("li", `An outpost: ${q("outpost_max_pop", (v) => `population ${v} at most`, "a capped population")}; works and owns the 8 plots around it; builds nothing; no governor; no maintenance; not counted as a city for maintenance, civics or the city limit; never a capital. Its crews improve its land. A player with outposts only is eliminated. Taken, it stays an outpost.`),
+        h("li", `An outpost: ${q("outpost_max_pop", (v) => `population ${v} at most`, "a capped population")}; works and owns the 8 plots around it; builds nothing; no governor; no maintenance; not counted as a city for maintenance, civics or the city limit; never a capital. Its land is improved by workers from other cities. A player with outposts only is eliminated. Taken, it stays an outpost.`),
         h("li", `Raise to city: ${q("outpost_raise_cost", (v) => `${v} gold`, "gold")} (more on slower speeds). From then on it is a city.`),
         h("li", "Its lane: over water in your range to the nearest of your cities that is not an outpost. While the lane is open the outpost's resources reach you and it trades; the Sea layer draws it."),
         h("li", `Cut (it crosses a sea an enemy holds) or no lane: the outpost is off your trade network, and the players holding that sea with ships on Patrol there share ${q("lane_raid_gold", (v) => `${v} gold`, "gold")} a turn. After ${q("lane_starve_turns", (v) => `${v} turns`, "some turns")} it starves: -1 population a turn (to 1), and it is no port.`),
@@ -851,18 +851,7 @@ function manageView(c, task) {
       ? null
       : h("label.toggle", h("input", { type: "checkbox", checked: c.production.automated, id: "city-auto-production", onchange: (ev) => task("TASK_SET_AUTOMATED_PRODUCTION", -1, -1, ev.target.checked) }), " Automate production (the governor chooses)"),
     emphasize.length ? h("details", h("summary", governed ? "Emphasis (the governor's)" : "Emphasis"), h("div.checks", emphasize)) : null,
-    crewsLine(c),
   );
-}
-
-/** This game's city works (docs/WORKS.md): what the city's work crews are building, where, and
- *  for how long; the crews choose it themselves. */
-function crewsLine(c) {
-  const crews = c.crews;
-  if (!crews) return null;
-  const b = crews.build;
-  const what = b ? `${dname("BuildType", b.build)} at (${b.x}, ${b.y})${b.turns !== null ? `, ${turns(b.turns)}` : ""}` : crews.rate > 0 ? "no build" : "stopped";
-  return h("div.row.dim", { id: "city-crews", title: `Work rate: ${crews.rate}` }, `Work crews: ${what}`);
 }
 
 /** The production queue (`ol.queue`). `compact` (the build prompt): an empty queue is the one

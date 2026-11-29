@@ -1289,8 +1289,7 @@ impl Game {
 
     /// Why [`Game::unit_can_build`] refuses: its first failing check, `None` when it does not.
     pub fn unit_build_refusal(&self, u: UnitId, plot: PlotIdx, build: BuildType, test_visible: bool) -> Option<BuildRefusal> {
-        // Not in C++ (docs/WORKS.md): army units build the field works (roads, forts).
-        if !self.d.units[self.units[u].unit_type].builds[build] && !(self.d.builds[build].field && self.unit_is_army_unit(u)) {
+        if !self.d.units[self.units[u].unit_type].builds[build] {
             return Some(BuildRefusal::NotBuilder);
         }
 
@@ -1362,7 +1361,7 @@ impl Game {
         let team = self.unit_get_team(u);
 
         for build in d.builds.keys() {
-            if d.builds[build].route.is_some() && (info.builds[build] || d.builds[build].field && self.unit_is_army_unit(u)) && self.team_is_has_tech(team, d.builds[build].tech_prereq) {
+            if d.builds[build].route.is_some() && info.builds[build] && self.team_is_has_tech(team, d.builds[build].tech_prereq) {
                 return true;
             }
         }
@@ -1404,10 +1403,6 @@ impl Game {
 
         let unit = &self.units[u];
         let mut rate = self.d.units[unit.unit_type].work_rate;
-        // Not in C++ (docs/WORKS.md): an army unit's rate at the field works.
-        if rate == 0 && self.unit_is_army_unit(u) {
-            rate = self.d.defines.field_work_rate;
-        }
 
         // FfH: Added by Kael 08/13/2008
         rate += unit.work_rate_modify;
@@ -1570,12 +1565,11 @@ mod tests {
     fn can_build_route_needs_the_build_tech() {
         let mut g = test_game();
         let d = g.d;
-        // An army unit builds the field works (docs/WORKS.md): the Road.
-        let u = add_unit(&mut g, PlayerId(0), "UNIT_WARRIOR", 1, 1);
+        let u = add_unit(&mut g, PlayerId(0), "UNIT_WORKER", 1, 1);
         let team = g.unit_get_team(u);
-        assert!(g.unit_is_army_unit(u));
+        let info = &d.units[g.units[u].unit_type];
 
-        let route_builds: Vec<BuildType> = d.builds.keys().filter(|&b| d.builds[b].route.is_some() && d.builds[b].field).collect();
+        let route_builds: Vec<BuildType> = d.builds.keys().filter(|&b| d.builds[b].route.is_some() && info.builds[b]).collect();
         assert!(!route_builds.is_empty());
         let free = route_builds.iter().any(|&b| d.builds[b].tech_prereq.is_none());
         assert_eq!(g.unit_can_build_route(u), free);
@@ -1587,8 +1581,8 @@ mod tests {
         }
         assert!(g.unit_can_build_route(u));
 
-        // A scout (no army unit) builds nothing.
-        let scout = add_unit(&mut g, PlayerId(0), "UNIT_SCOUT", 1, 1);
-        assert!(!g.unit_can_build_route(scout));
+        // A warrior builds nothing (soldiers build no roads).
+        let warrior = add_unit(&mut g, PlayerId(0), "UNIT_WARRIOR", 1, 1);
+        assert!(!g.unit_can_build_route(warrior));
     }
 }

@@ -87,36 +87,111 @@ fn group_of(g: &Game, u: UnitId) -> GroupId {
     g.units[u].group.expect("a group")
 }
 
-/// There is nothing to automate about the land (docs/WORKS.md): no unit is offered the workers'
-/// automations, the rules refuse them, and the capital's crews improve its land in the human's
-/// turns without an order.
-#[test]
-fn the_capitals_crews_improve_the_land_without_orders() {
-    let mut s = session(41, true);
-    let h = s.human;
-    let w = unit(&mut s, "UNIT_WARRIOR");
-    ok(&mut s, Command::SetOption { option: PlayerOptionType::PLAYEROPTION_QUICK_MOVES, value: true });
-    let actions = s.query_json(&ffh_play::jobj! { "q" => "group", "units" => vec![w] }).unwrap();
-    let automates: Vec<i64> = actions.req_arr("actions").unwrap().iter().filter(|a| a.req_str("kind") == Ok("automate")).map(|a| a.req::<i64>("automate").unwrap()).collect();
-    let d = s.g.d;
-    let names: Vec<&str> = automates.iter().map(|&a| d.type_name(AutomateType::from_usize(a as usize))).collect();
-    assert!(!names.contains(&"AUTOMATE_BUILD") && !names.contains(&"AUTOMATE_NETWORK") && !names.contains(&"AUTOMATE_CITY"), "{names:?}");
-    for a in [AutomateType::AUTOMATE_BUILD, AutomateType::AUTOMATE_NETWORK, AutomateType::AUTOMATE_CITY, AutomateType::AUTOMATE_TERRAFORMING] {
-        let c = Command::DoCommand { units: vec![w], command: CommandType::COMMAND_AUTOMATE, data1: a.idx() as i32, data2: -1, alt: false, confirmed: false };
-        assert!(matches!(s.execute(&c), Err(CmdErr::Cannot(_))), "{}", d.type_name(a));
-    }
+/// The human's plots outside its cities with an improvement or a route.
+fn improved(g: &Game, h: PlayerId) -> usize {
+    g.map.plot_ids().filter(|&q| g.map.plots[q].owner == Some(h) && (g.map.plots[q].improvement_type.is_some() || g.map.plots[q].route_type.is_some()) && g.map.plots[q].plot_city.is_none()).count()
+}
 
-    let improved = |g: &Game| g.map.plot_ids().filter(|&q| g.map.plots[q].owner == Some(h) && (g.map.plots[q].improvement_type.is_some() || g.map.plots[q].route_type.is_some()) && g.map.plots[q].plot_city.is_none()).count();
-    let before = improved(&s.g);
+/// The automate buttons are offered for what can be automated (no terraforming), the command
+/// automates the group, the AI moves it in the human's turns (it never waits for orders), and
+/// the worker improves the capital's land.
+#[test]
+fn automated_workers_improve_the_land() {
+    for seed in [41, 42] {
+        let mut s = session(seed, true);
+        let h = s.human;
+        let w = unit(&mut s, "UNIT_WORKER");
+        ok(&mut s, Command::SetOption { option: PlayerOptionType::PLAYEROPTION_QUICK_MOVES, value: true });
+        let actions = s.query_json(&ffh_play::jobj! { "q" => "group", "units" => vec![w] }).unwrap();
+        let automates: Vec<i64> = actions.req_arr("actions").unwrap().iter().filter(|a| a.req_str("kind") == Ok("automate")).map(|a| a.req::<i64>("automate").unwrap()).collect();
+        let d = s.g.d;
+        let names: Vec<&str> = automates.iter().map(|&a| d.type_name(AutomateType::from_usize(a as usize))).collect();
+        assert!(names.contains(&"AUTOMATE_BUILD") && names.contains(&"AUTOMATE_NETWORK") && names.contains(&"AUTOMATE_CITY"), "{names:?}");
+        assert!(!names.contains(&"AUTOMATE_EXPLORE") && !names.contains(&"AUTOMATE_TERRAFORMING"), "{names:?}");
+        // Terraforming is refused (no AI for it).
+        let t = Command::DoCommand { units: vec![w], command: CommandType::COMMAND_AUTOMATE, data1: AutomateType::AUTOMATE_TERRAFORMING.idx() as i32, data2: -1, alt: false, confirmed: false };
+        assert!(matches!(s.execute(&t), Err(CmdErr::Cannot(_))));
+
+        automate(&mut s, w, AutomateType::AUTOMATE_BUILD);
+        let grp = group_of(&s.g, w);
+        assert_eq!(s.g.groups[grp].automate_type, Some(AutomateType::AUTOMATE_BUILD));
+        assert!(!s.pending().ready_groups.contains(&grp), "the human gives it no orders");
+        let before = improved(&s.g, h);
+        for _ in 0..25 {
+            next_turn(&mut s);
+            if !s.g.units.contains(w) {
+                break;
+            }
+            assert!(s.g.group_is_automated(group_of(&s.g, w)), "stays automated");
+        }
+        assert!(improved(&s.g, h) > before, "seed {seed}: the automated worker built something ({} -> {})", before, improved(&s.g, h));
+        assert_eq!(s.phase(), Phase::Human(h));
+    }
+}
+
+/// AUTOMATE_NETWORK builds only routes (and resource connections); AUTOMATE_CITY works only on
+/// its city's plots, and builds there.
+#[test]
+fn network_and_city_automation_keep_to_their_jobs() {
+    let mut s = session(47, true);
+    let h = s.human;
+    let d = s.g.d;
+    let net = unit(&mut s, "UNIT_WORKER");
+    let city = unit(&mut s, "UNIT_WORKER");
+    automate(&mut s, net, AutomateType::AUTOMATE_NETWORK);
+    automate(&mut s, city, AutomateType::AUTOMATE_CITY);
     let capital = s.g.players[h].cities[0];
-    let mut worked = false;
+    let mut city_builds = 0;
+    for _ in 0..20 {
+        for (u, network) in [(net, true), (city, false)] {
+            if !s.g.units.contains(u) {
+                continue;
+            }
+            let grp = group_of(&s.g, u);
+            for m in &s.g.groups[grp].mission_queue {
+                if m.mission_type != MissionType::MISSION_BUILD {
+                    continue;
+                }
+                let b = &d.builds[BuildType::from_usize(m.data1 as usize)];
+                let plot = s.g.unit_plot(u);
+                if network {
+                    let bonus = s.g.map.plots[plot].bonus_type;
+                    assert!(b.route.is_some() && b.improvement.is_none() || bonus.is_some(), "network automation builds {}", b.base.type_);
+                } else if s.g.groups[grp].mission_queue.len() == 1 {
+                    // Building where it stands: a plot of its city.
+                    city_builds += 1;
+                    assert_eq!(s.g.map.plots[plot].working_city, Some(capital), "city automation works its city's plots");
+                }
+            }
+        }
+        next_turn(&mut s);
+    }
+    assert!(city_builds > 0, "the city's automated worker built");
+}
+
+/// Under City States the human's workers are automated by the rules (docs/EMPIRE.md, section 6),
+/// the AI moves them as it moves a worker automated by choice, and the land is improved. (The
+/// owner's commands that are not about its work, Delete among them, are tested with the client's
+/// refusals in `tests/workers.rs`.)
+#[test]
+fn a_locked_worker_improves_the_land() {
+    let mut s = session(44, true);
+    let h = s.human;
+    let w = unit(&mut s, "UNIT_WORKER");
+    let d = s.g.d;
+    let civic = d.t::<CivicType>("CIVIC_CITY_STATES");
+    let option = d.civics[civic].civic_option_type.unwrap();
+    s.g.player_set_civics(h, option, Some(civic));
+    assert!(s.g.group_is_automated(group_of(&s.g, w)));
+    let before = improved(&s.g, h);
     for _ in 0..25 {
         next_turn(&mut s);
-        worked |= s.g.cities[capital].crew_build.is_some();
+        if !s.g.units.contains(w) {
+            break;
+        }
+        assert!(s.g.group_is_automated(group_of(&s.g, w)), "stays automated");
     }
-    assert!(worked, "the crews had a build");
-    assert!(improved(&s.g) > before, "the crews built something ({} -> {})", before, improved(&s.g));
-    assert_eq!(s.phase(), Phase::Human(h));
+    assert!(improved(&s.g, h) > before, "the locked worker built something");
 }
 
 /// AUTOMATE_EXPLORE: the explorer reveals the map on its own and never attacks (C++

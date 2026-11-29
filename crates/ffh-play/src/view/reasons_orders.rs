@@ -115,7 +115,6 @@ pub fn plot_build_refusal_text(g: &Game, plot: PlotIdx, build: BuildType, r: Plo
         PlotBuildRefusal::NeedsRoute => format!("{} goes on a route.", imp()),
         PlotBuildRefusal::CanalNotConnected => format!("{} goes next to water or another canal.", imp()),
         PlotBuildRefusal::CausewayNeedsLand => format!("{} goes next to land.", imp()),
-        PlotBuildRefusal::PirateCoveSite => format!("{0} goes on an empty coast plot in your borders, 3 plots or more from another {0}.", imp()),
         PlotBuildRefusal::ClaimOwned => format!("{} goes outside every border.", imp()),
         PlotBuildRefusal::NearCity(n) => format!("{} goes {n} plots or more from every city.", imp()),
         PlotBuildRefusal::Permanent(i) => format!("{} on the plot is permanent.", display(d, i)),
@@ -148,7 +147,6 @@ pub fn build_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, build: BuildType, 
     match r {
         BuildRefusal::NotBuilder => format!("{name} does not build {}.", build_label(d, build)),
         BuildRefusal::Plot(r) => plot_build_refusal_text(g, plot, build, r),
-        BuildRefusal::Civilization(c) => format!("Only for the {}.", display(d, c)),
         BuildRefusal::Tech(t) => format!("Requires {}.", display(d, t)),
         BuildRefusal::FeatureTech(f, t) => format!("Removing {} requires {}.", display(d, f), display(d, t)),
         BuildRefusal::Gold { have, need } => gold_line(have, need),
@@ -329,7 +327,9 @@ pub fn automate_refusal_text(g: &Game, u: UnitId, r: AutomateRefusal) -> String 
     match r {
         AutomateRefusal::NoAutomate => "No automation given.".to_string(),
         AutomateRefusal::NotGroupHead => "Only the head of a group is automated.".to_string(),
-        AutomateRefusal::Disabled => "Units do not improve the land by themselves.".to_string(),
+        AutomateRefusal::WorkersAutomated(civic) => g.workers_automated_text(civic),
+        AutomateRefusal::NotWorker => format!("{name} does not improve the land."),
+        AutomateRefusal::NoRoute => format!("{name} builds no route."),
         AutomateRefusal::Explore => format!("{name} does not explore."),
         AutomateRefusal::AirRecon => format!("{name} cannot recon."),
         AutomateRefusal::NotMissionary => "Only a missionary spreads its religion by itself.".to_string(),
@@ -422,7 +422,6 @@ mod tests {
         let feature = d.features.keys().next().unwrap();
         let bonus = d.bonuses.keys().next().unwrap();
         let tech = d.techs.keys().next().unwrap();
-        let civ = d.civilizations.keys().next().unwrap();
         let religion = d.religions.keys().next().unwrap();
         let promotion = d.promotions.keys().next().unwrap();
         let unit_type = d.units.keys().next().unwrap();
@@ -458,7 +457,6 @@ mod tests {
             PlotBuildRefusal::NeedsRoute,
             PlotBuildRefusal::CanalNotConnected,
             PlotBuildRefusal::CausewayNeedsLand,
-            PlotBuildRefusal::PirateCoveSite,
             PlotBuildRefusal::ClaimOwned,
             PlotBuildRefusal::NearCity(3),
             PlotBuildRefusal::Permanent(imp),
@@ -489,7 +487,6 @@ mod tests {
         }
         let mut builds = vec![
             BuildRefusal::NotBuilder,
-            BuildRefusal::Civilization(civ),
             BuildRefusal::Tech(tech),
             BuildRefusal::FeatureTech(feature, tech),
             BuildRefusal::Gold { have: -3, need: 40 },
@@ -624,7 +621,9 @@ mod tests {
         for r in [
             AutomateRefusal::NoAutomate,
             AutomateRefusal::NotGroupHead,
-            AutomateRefusal::Disabled,
+            AutomateRefusal::WorkersAutomated(d.t::<CivicType>("CIVIC_CITY_STATES")),
+            AutomateRefusal::NotWorker,
+            AutomateRefusal::NoRoute,
             AutomateRefusal::Explore,
             AutomateRefusal::AirRecon,
             AutomateRefusal::NotMissionary,

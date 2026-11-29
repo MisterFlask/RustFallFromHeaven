@@ -52,8 +52,6 @@ pub const POLICIES: &[(&str, Policy)] = &[
     // (a city is run by hand until the human hands it over: the `govern_city` command)
     ("choose_city_governance", Policy::Fixed),
     ("govern_gained_city", Policy::Fixed),
-    // (docs/WORKS.md: the cities' crews choose their next build as the AI's do)
-    ("choose_crew_build", Policy::Advisor),
     ("choose_research", Policy::Deferred),
     ("ai_choose_research", Policy::Advisor),
     ("choose_free_tech", Policy::Blocking),
@@ -329,12 +327,6 @@ impl Controller for HumanController {
     /// plays the human's civilization).
     fn govern_gained_city(&self, g: &Game, c: CityId) -> bool {
         !g.players[g.cities[c].owner].human && self.advisor.govern_gained_city(g, c)
-    }
-
-    /// This game's city works (docs/WORKS.md): the crews of the human's cities choose their next
-    /// build as the AI's do.
-    fn choose_crew_build(&self, g: &Game, c: CityId) -> Option<(PlotIdx, BuildType)> {
-        self.advisor.choose_crew_build(g, c)
     }
 
     /// C++ BUTTONPOPUP_CHOOSEPRODUCTION (deferred: the empty queue is `pending.idle_cities`);

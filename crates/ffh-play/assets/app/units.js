@@ -1376,7 +1376,8 @@ function actionButton(a) {
   const key = hotkeyOf(a);
   // (A disabled order that says why shows the reason as its tooltip, whatever its kind.)
   const help = LISTED.includes(a.kind) || (!a.enabled && a.why) ? helpOf(a) : "";
-  const extra = a.turns !== undefined ? ` (${turns(a.turns)})` : "";
+  // A build's turns, and its gold cost when it has one.
+  const extra = a.turns !== undefined ? ` (${turns(a.turns)}${a.cost > 0 ? `, ${a.cost} gold` : ""})` : "";
   if (isoSkin()) return isoAction(a, key, extra);
   const btn = h(
     `button.action${isDelete(a) ? ".danger" : ""}`,
@@ -1515,7 +1516,9 @@ function automationBadge(u) {
   if (!grp) return null;
   if (grp.automated !== null && grp.automated !== undefined) {
     const label = AUTOMATE_LABELS[tname("AutomateType", grp.automated)] ?? "Automated";
-    return h("span.badge.auto", { title: `${label}: the AI moves this unit (Stop automation to take it back)` }, "automated");
+    // A worker under a governed civic (docs/EMPIRE.md, section 6): the rule, not Stop automation.
+    const how = grp.automation_locked ?? "Stop automation to take it back.";
+    return h("span.badge.auto", { title: `${label}: the AI moves this unit. ${how}` }, "automated");
   }
   return grp.ai_control ? h("span.badge.auto", { title: "AI-controlled (FfH): the AI moves this unit" }, "AI control") : null;
 }
@@ -2122,7 +2125,9 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
       "div.iso-card",
       lead ? portrait(lead.type, lead.owner) : null,
       h("div.iso-card-mid", h("h3.iso-name", name, h("span.dim.coords", ` (${x}, ${y})`), h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×")), plate, seals, strip, others),
-      h("div.iso-card-right", h("div.iso-tools", tools), tiles.length ? h("div.iso-orders", tiles) : null, desc, listed.length ? h("div.iso-listed-all", listed) : null),
+      // The orders (tiles, then the listed ones) in an area of their own above the description
+      // box: on a wide screen it scrolls by itself, and the box below it never covers an order.
+      h("div.iso-card-right", h("div.iso-tools", tools), h("div.iso-scroll", tiles.length ? h("div.iso-orders", tiles) : null, listed.length ? h("div.iso-listed-all", listed) : null), desc),
     ),
   );
   // The strip stands over the card: the map's clear part (isoui.js) is measured with it.

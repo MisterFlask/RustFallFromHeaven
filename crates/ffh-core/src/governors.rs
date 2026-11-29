@@ -372,6 +372,8 @@ impl Game {
                 self.log.msg(turn, Some(p), || format!("Government: {name}: every city is run by a governor ({changed} handed to governors)."));
             }
         }
+        // docs/EMPIRE.md, section 6: and every worker is automated.
+        self.player_automate_workers(p, false);
         let controller = self.controller(p);
         controller.choose_city_governance(self, p);
     }

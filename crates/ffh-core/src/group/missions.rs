@@ -230,6 +230,11 @@ impl Game {
         mission_ai_plot: Option<PlotIdx>,
         mission_ai_unit: Option<UnitId>,
     ) {
+        // This game's (docs/EMPIRE.md, section 6): the owner gives no order to a worker under a
+        // governed civic (`Game::unit_worker_order_refusal`).
+        if manual && self.groups[g].units.iter().any(|&u| self.unit_is_worker_locked(u)) {
+            return;
+        }
         // This game's fleets (docs/NAVAL.md, 7.2): a move order ends a standing order.
         self.group_order_ends_station(g, mission);
         if !append {

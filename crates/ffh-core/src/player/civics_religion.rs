@@ -328,6 +328,9 @@ impl Game {
 
             game_ai_make_assign_work_dirty(self);
 
+            // This game's (docs/EMPIRE.md, section 6): a governed civic adopted automates every
+            // worker, with its message (before the silent sync below).
+            self.player_automate_workers(p, true);
             // This game's governors (docs/GOVERNORS.md): the government decides who runs the
             // cities.
             self.player_governance_sync(p);

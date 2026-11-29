@@ -113,7 +113,8 @@ army or fleet of its owner.
 - *Who follows*: to an army or fleet, a unit that can serve in it (an army unit for an army; a
   warship or a ship with cargo room for a fleet); to a plot, a unit with a strength whose domain
   matches the plot (land units to land, ships to water; a hero or a mage follows a plot, never an
-  army). Settlers, workers, missionaries, caravans and air units follow none. In a governed city
+  army). Settlers, workers, missionaries, caravans and air units follow none (a worker under a
+  governed civic goes where its automation takes it, docs/WORKS.md). In a governed city
   only the units of empire orders follow (docs/GOVERNORS.md); the governor's own units stay in the
   garrison.
 - *Setting out*: a unit that follows the waypoint, trained on its target's plot already, arrives

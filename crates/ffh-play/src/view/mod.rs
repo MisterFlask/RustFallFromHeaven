@@ -525,6 +525,9 @@ pub fn groups(v: &Viewer) -> Json {
                 "m" => Json::idx(m.mission_type), "d1" => m.data1, "d2" => m.data2,
             }).collect()),
             "automated" => Json::opt_idx(group.automate_type),
+            // docs/EMPIRE.md, section 6: why the player cannot take it off its automation (a
+            // worker under a governed civic), else null.
+            "automation_locked" => crate::command::worker_order_refusal(g, &group.units).map_or(Json::Null, Json::from),
             "ai_control" => g.group_is_ai_control(grp),
         }
     });

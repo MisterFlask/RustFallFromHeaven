@@ -121,7 +121,9 @@ impl Game {
                 !self.unit_is_automated(u) && !self.groups[group_of(self, u)].mission_queue.is_empty()
             }
 
-            CommandType::COMMAND_STOP_AUTOMATION => self.unit_is_automated(u),
+            // This game's (docs/EMPIRE.md, section 6): a worker under a governed civic stays
+            // automated.
+            CommandType::COMMAND_STOP_AUTOMATION => self.unit_is_automated(u) && !self.unit_is_worker_locked(u),
 
             CommandType::COMMAND_DELETE => self.unit_can_scrap(u),
 
@@ -284,6 +286,18 @@ impl Game {
             return Some(AutomateRefusal::NoAutomate);
         };
 
+        // This game's (docs/EMPIRE.md, section 6): the owner does not change the automation of a
+        // worker under a governed civic.
+        if let Some(civic) = self.player_workers_automated(self.units[u].owner).filter(|_| self.unit_is_worker(u)) {
+            return Some(AutomateRefusal::WorkersAutomated(civic));
+        }
+        self.unit_automate_refusal_unlocked(u, automate)
+    }
+
+    /// [`Game::unit_automate_refusal`] without the governed civics' lock: what the unit could be
+    /// automated to by its owner were it not held (the client shows those automations disabled,
+    /// with the lock's reason).
+    pub fn unit_automate_refusal_unlocked(&self, u: UnitId, automate: AutomateType) -> Option<AutomateRefusal> {
         if !self.unit_is_group_head(u) {
             return Some(AutomateRefusal::NotGroupHead);
         }
@@ -291,10 +305,26 @@ impl Game {
         let unit_ai = self.units[u].ai_type;
 
         match automate {
-            // Not in C++ (docs/WORKS.md): no unit improves the land by itself. The cities' crews
-            // do the workers' builds, and the units' builds (mana nodes, the field works) are
-            // ordered one by one.
-            AutomateType::AUTOMATE_BUILD | AutomateType::AUTOMATE_NETWORK | AutomateType::AUTOMATE_CITY => return Some(AutomateRefusal::Disabled),
+            AutomateType::AUTOMATE_BUILD => {
+                if unit_ai != Some(UnitAIType::UNITAI_WORKER) && unit_ai != Some(UnitAIType::UNITAI_WORKER_SEA) {
+                    return Some(AutomateRefusal::NotWorker);
+                }
+            }
+
+            AutomateType::AUTOMATE_NETWORK => {
+                if unit_ai != Some(UnitAIType::UNITAI_WORKER) {
+                    return Some(AutomateRefusal::NotWorker);
+                }
+                if !self.unit_can_build_route(u) {
+                    return Some(AutomateRefusal::NoRoute);
+                }
+            }
+
+            AutomateType::AUTOMATE_CITY => {
+                if unit_ai != Some(UnitAIType::UNITAI_WORKER) {
+                    return Some(AutomateRefusal::NotWorker);
+                }
+            }
 
             AutomateType::AUTOMATE_EXPLORE => {
                 // BETTER_BTS_AI_MOD 06/02/09 jdog5000: enable exploration for air units.

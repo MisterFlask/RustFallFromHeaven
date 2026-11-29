@@ -207,7 +207,7 @@ impl Game {
             return Some(PyTrainRefusal::Population { have: self.cities[c].population, need: 6 });
         }
         if let (Some(cv), Some(cr)) = (d.ty::<CivicOptionType>("CIVICOPTION_CULTURAL_VALUES"), d.ty::<CivicType>("CIVIC_CRUSADE")) {
-            if self.players[owner].civics[cv] == Some(cr) && is("UNIT_SETTLER") {
+            if self.players[owner].civics[cv] == Some(cr) && (is("UNIT_WORKER") || is("UNIT_SETTLER") || is("UNIT_WORKBOAT")) {
                 return Some(PyTrainRefusal::UnderCivic(cr));
             }
         }

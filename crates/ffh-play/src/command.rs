@@ -1207,6 +1207,31 @@ fn unit_of(g: &Game, h: PlayerId, u: UnitId) -> Result<(), CmdErr> {
     }
 }
 
+/// Why the human gives `units` no order about their work, their movement or their automation
+/// (docs/EMPIRE.md, section 6): one of them is a worker under a governed civic
+/// (`Game::unit_worker_order_refusal`: `City States: workers are automated.`). Disbanding,
+/// casting, promoting, upgrading and gifting it stay the player's.
+pub fn worker_order_refusal(g: &Game, units: &[UnitId]) -> Option<String> {
+    units.iter().find_map(|&u| g.unit_worker_order_refusal(u))
+}
+
+/// [`worker_order_refusal`] as a command's error.
+fn not_worker_locked(g: &Game, units: &[UnitId]) -> Result<(), CmdErr> {
+    match worker_order_refusal(g, units) {
+        Some(why) => Err(cannot(why)),
+        None => Ok(()),
+    }
+}
+
+/// The commands a worker under a governed civic does not take from its owner: its automation,
+/// its orders and its cargo moves ([`worker_order_refusal`]).
+pub fn worker_locked_command(c: CommandType) -> bool {
+    !matches!(
+        c,
+        CommandType::COMMAND_DELETE | CommandType::COMMAND_CAST | CommandType::COMMAND_PROMOTION | CommandType::COMMAND_UPGRADE | CommandType::COMMAND_GIFT | CommandType::COMMAND_HOTKEY
+    )
+}
+
 fn city_of(g: &Game, h: PlayerId, c: CityId) -> Result<(), CmdErr> {
     match g.cities.get(c) {
         None => Err(CmdErr::Gone),
@@ -1450,6 +1475,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
     Ok(match cmd {
         Command::Move { units, x, y, append, declare_war, confirm_end_siege } => {
             selection_of(g, h, units)?;
+            not_worker_locked(g, units)?;
             let plot = on_map(g, *x, *y)?;
             // selectionListMove: the first selected unit whose move needs a war asks (not a move
             // under false colours: its war is declared at the battle, Card: False Colours).
@@ -1477,6 +1503,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
 
         Command::Mission { units, mission, data1, data2, flags, append, confirm_end_siege } => {
             selection_of(g, h, units)?;
+            not_worker_locked(g, units)?;
             if !selection::is_player_mission(*mission) {
                 return Err(invalid(format!("{} is not a mission a player gives", names::name(d, *mission))));
             }
@@ -1520,6 +1547,9 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
 
         Command::DoCommand { units, command, data1, data2, alt, confirmed } => {
             selection_of(g, h, units)?;
+            if worker_locked_command(*command) {
+                not_worker_locked(g, units)?;
+            }
             match *command {
                 CommandType::COMMAND_AUTOMATE => {
                     in_range("automate type", *data1, d.automates.len())?;
@@ -1594,12 +1624,16 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
 
         Command::JoinGroup { unit, head } => {
             unit_of(g, h, *unit)?;
+            not_worker_locked(g, &[*unit])?;
             if let Some(head) = head {
                 unit_of(g, h, *head)?;
+                not_worker_locked(g, &[*head])?;
             }
             Plan::Apply(Action::JoinGroup { unit: *unit, head: *head })
         }
 
+        // Continues the group's queued missions (CvNetAutoMission): no new order, so a worker
+        // under a governed civic takes it (its automation's own missions).
         Command::AutoMission { unit } => {
             unit_of(g, h, *unit)?;
             Plan::Apply(Action::AutoMission { unit: *unit })
@@ -1876,6 +1910,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 }
                 EngageBy::Units(units) => {
                     selection_of(g, h, units)?;
+                    not_worker_locked(g, units)?;
                     g.unit_plot(units[0])
                 }
                 EngageBy::From(x, y) => on_map(g, *x, *y)?,

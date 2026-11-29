@@ -61,8 +61,6 @@ pub enum PlotBuildRefusal {
     CanalNotConnected,
     /// A causeway goes next to land.
     CausewayNeedsLand,
-    /// A Pirate Cove goes on an empty coast plot of the builder, 2 plots from another cove.
-    PirateCoveSite,
     /// The improvement goes outside every border.
     ClaimOwned,
     /// A city is within this many plots.
@@ -97,8 +95,6 @@ pub enum BuildRefusal {
     NotBuilder,
     /// The plot's own check.
     Plot(PlotBuildRefusal),
-    /// The build is this civilization's own.
-    Civilization(CivilizationType),
     /// The build requires this tech.
     Tech(TechType),
     /// Removing this feature requires this tech.
@@ -352,8 +348,13 @@ pub enum AutomateRefusal {
     NoAutomate,
     /// Only the head of its group is automated.
     NotGroupHead,
-    /// This automation is not in this game.
-    Disabled,
+    /// A worker under this governed civic is automated, and its owner does not change that
+    /// (docs/EMPIRE.md, section 6).
+    WorkersAutomated(CivicType),
+    /// Only a worker improves the land by itself.
+    NotWorker,
+    /// The unit builds no route.
+    NoRoute,
     /// The unit cannot explore.
     Explore,
     /// An air unit that cannot recon.

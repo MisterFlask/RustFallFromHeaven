@@ -1,5 +1,5 @@
 //! Staged situations for testing the clients (`ffh-play stage
-//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|armies|governors|governors-mixed|engagement|supply|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid DIR`,
+//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|armies|governors|governors-mixed|engagement|supply|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid DIR`,
 //! and the transports' tests): a saved game at a human control point arranged with rules calls,
 //! so that a client can be tried on a situation a fresh game reaches only by chance (a captured
 //! city's keep/raze decision, an attack, the AutoMoves rule between commands, the transport
@@ -511,17 +511,19 @@ fn free_plots_near_capital(g: &ffh_core::game::Game, h: PlayerId) -> Result<Vec<
 }
 
 /// A saved game at a human control point (turn 4 of a duel, seed 11, the Bannor) where a new
-/// scout `scout` of the human waits for orders on a free plot near the capital: the unit panel
-/// offers its automate button (P7).
+/// worker `worker` and a new scout `scout` of the human wait for orders on free plots near the
+/// capital, and the human knows the techs for roads, farms and mines: the unit panel offers
+/// their automate buttons (P7).
 pub struct StagedAutomate {
     pub save: PathBuf,
+    pub worker: UnitId,
     pub scout: UnitId,
     pub turn: i32,
 }
 
 impl StagedAutomate {
     pub fn to_json(&self) -> Json {
-        crate::jobj! { "stage" => "automate", "save" => self.save.display().to_string(), "scout" => self.scout, "turn" => self.turn }
+        crate::jobj! { "stage" => "automate", "save" => self.save.display().to_string(), "worker" => self.worker, "scout" => self.scout, "turn" => self.turn }
     }
 }
 
@@ -531,11 +533,38 @@ pub fn automate(dir: &Path) -> Result<StagedAutomate, String> {
     let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_BANNOR"))?;
     let h = s.human;
     let g = &mut s.g;
+    let team = g.players[h].team;
+    for t in ["TECH_EXPLORATION", "TECH_AGRICULTURE", "TECH_MINING"] {
+        g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(h), false, false);
+    }
     let plots = free_plots_near_capital(g, h)?;
-    let &(sx, sy) = plots.first().ok_or("no free plot")?;
+    let (&(wx, wy), &(sx, sy)) = (plots.first().ok_or("no free plot")?, plots.get(1).ok_or("no second free plot")?);
+    let worker = g.player_init_unit(h, d.t::<UnitType>("UNIT_WORKER"), wx, wy, None, None);
     let scout = g.player_init_unit(h, d.t::<UnitType>("UNIT_SCOUT"), sx, sy, None, None);
     let paths = s.save("automate").map_err(|e| format!("save: {e:?}"))?;
-    Ok(StagedAutomate { save: paths.save, scout, turn: s.g.game_turn() })
+    Ok(StagedAutomate { save: paths.save, worker, scout, turn: s.g.game_turn() })
+}
+
+/// `stage workers` (docs/WORKS.md): a saved game at a human control point (turn 4 of a duel, seed
+/// 11, the Bannor) where a new worker `worker` of the human waits for orders on a free plot near
+/// the capital. The human knows the techs for roads, farms and mines and Cartography (City
+/// States), and a revolution costs it no anarchy (`max_anarchy_turns` 0), so adopting City States
+/// on the civics screen automates the worker at once, with the rule's message.
+pub fn workers(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_BANNOR"))?;
+    let h = s.human;
+    let g = &mut s.g;
+    let team = g.players[h].team;
+    for t in ["TECH_EXPLORATION", "TECH_AGRICULTURE", "TECH_MINING", "TECH_CARTOGRAPHY"] {
+        g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(h), false, false);
+    }
+    g.players[h].max_anarchy_turns = 0;
+    let &(wx, wy) = free_plots_near_capital(g, h)?.first().ok_or("no free plot")?;
+    let worker = g.player_init_unit(h, d.t::<UnitType>("UNIT_WORKER"), wx, wy, None, None);
+    let civic = d.t::<CivicType>("CIVIC_CITY_STATES");
+    let paths = s.save("workers").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "workers", "save" => paths.save.display().to_string(), "worker" => worker, "civic" => Json::idx(civic), "turn" => s.g.game_turn() })
 }
 
 /// A ready explorer on an ordinary or epic lair, arranged to roll Big bad. The two

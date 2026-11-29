@@ -109,6 +109,8 @@ pub enum SpellUnmet {
     FeatureHere(FeatureType),
     /// Not cast on this improvement.
     ImprovementHere(ImprovementType),
+    /// Not cast on this resource.
+    BonusHere(BonusType),
     /// Cast on one of these terrains.
     Terrain(TerrainType, Option<TerrainType>, Option<TerrainType>),
     /// Not cast on this terrain.

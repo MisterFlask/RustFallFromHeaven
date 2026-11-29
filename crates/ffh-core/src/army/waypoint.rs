@@ -184,6 +184,10 @@ impl Game {
         if self.city_is_governed(c) && !empire {
             return;
         }
+        // A worker under a governed civic goes where its automation takes it (docs/EMPIRE.md, 6).
+        if self.unit_is_worker_locked(u) {
+            return;
+        }
         if !self.unit_follows_waypoint(u, wp) {
             return;
         }

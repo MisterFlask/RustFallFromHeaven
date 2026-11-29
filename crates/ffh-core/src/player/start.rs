@@ -91,7 +91,15 @@ impl Game {
             self.player_add_free_unit_ai(p, UnitAIType::UNITAI_CITY_DEFENSE, free_count);
         }
 
-        // (No free workers, C++ `getStartingWorkerUnits`: there are none, docs/WORKS.md.)
+        let mut free_count = d.handicaps[handicap].starting_worker_units;
+
+        if !self.players[p].human {
+            free_count += d.handicaps[game_handicap].ai_starting_worker_units;
+        }
+
+        if free_count > 0 {
+            self.player_add_free_unit_ai(p, UnitAIType::UNITAI_WORKER, free_count);
+        }
 
         let mut free_count = d.handicaps[handicap].starting_explore_units;
 

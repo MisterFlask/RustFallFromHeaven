@@ -23,7 +23,7 @@ fn table_sizes() {
     assert_eq!(d.sea_levels.len(), 3);
     assert_eq!(d.handicaps.len(), 9);
     assert_eq!(d.game_options.len(), GameOptionType::NUM);
-    assert_eq!(d.goodies.len() - ffh_data::card_entry_count("goodies"), 53);
+    assert_eq!(d.goodies.len() - ffh_data::card_entry_count("goodies"), 54);
     assert_eq!(d.hurries.len() - ffh_data::card_entry_count("hurries"), 2);
     assert_eq!(d.upkeeps.len(), 3);
     assert_eq!(d.culture_levels.len(), 7);
@@ -156,8 +156,8 @@ fn handicap_settler_and_deity() {
     let deity = &d.handicaps[d.t::<HandicapType>("HANDICAP_DEITY")];
     assert_eq!((deity.ai_free_xp, deity.lair_spawn_rate, deity.ai_train_percent), (8, 6, 75));
     assert_eq!(
-        (deity.ai_starting_unit_multiplier, deity.ai_starting_defense_units, deity.ai_starting_explore_units),
-        (1, 4, 1)
+        (deity.ai_starting_unit_multiplier, deity.ai_starting_defense_units, deity.ai_starting_worker_units, deity.ai_starting_explore_units),
+        (1, 4, 1, 1)
     );
     assert!(deity.ai_free_techs[tech("TECH_ANCIENT_CHANTS")]);
     assert_eq!(deity.ai_free_techs.iter().filter(|&&b| b).count(), 4);

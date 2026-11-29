@@ -268,11 +268,6 @@ impl Controller for Ai {
         governor::wants_governors(g, g.cities[c].owner)
     }
 
-    /// What a city's work crews build next (docs/WORKS.md): `workers::choose_crew_build`.
-    fn choose_crew_build(&self, g: &Game, c: CityId) -> Option<(PlotIdx, BuildType)> {
-        workers::choose_crew_build(g, c)
-    }
-
     fn choose_research(&self, g: &Game, p: PlayerId) -> Option<TechType> {
         research::choose(g, p)
     }

@@ -1787,8 +1787,9 @@ mod tests {
         // free Golem promotion) and the Work Boat gone, docs/WORKS.md; +261 in all and no pair:
         // the Colonist, docs/NAVAL.md 9.2; +325 in all and no pair: PROMOTION_WOUNDED, which no
         // unit combat allows, unit/fallen.rs; +1240 in all and no pair: the Caravan and its three
-        // guard promotions, docs/TRADE.md.)
-        assert_eq!((n, own_promotions * own_units), (26591, 86390));
+        // guard promotions, docs/TRADE.md; +1 pair and +795 in all: the Worker, the Mud Golem and
+        // the Work Boat back, docs/EMPIRE.md section 5.)
+        assert_eq!((n, own_promotions * own_units), (26592, 87185));
         let archer = d.t::<UnitType>("UNIT_ARCHER");
         let skirmisher = d.t::<UnitType>("UNIT_SKIRMISHER");
         let takes = |u: UnitType| d.promotions.keys().filter(|&p| p.idx() < own_promotions && is_promotion_valid(d, p, u, false)).collect::<Vec<_>>();

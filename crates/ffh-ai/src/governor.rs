@@ -8,8 +8,9 @@
 //! defender or attacker, our casters, at war our siege engines ([`unit_building`]); the best
 //! building by the city AI's value per turn of production, weighted by the role's flavors against
 //! the building's; a missionary for a role that weighs religion while its religion misses our
-//! cities; then the process the role prefers. Wonders, palaces, rituals and settlers are the
-//! player's empire orders, not the governor's choice. The player's empire orders
+//! cities; then the process the role prefers. Wonders, palaces, rituals, settlers and workers are
+//! the player's empire orders, not the governor's choice (the AI's workers in its governed cities
+//! come from [`turn`]'s empire orders: the ladder's worker steps, `production::decide`). The player's empire orders
 //! (docs/GOVERNORS.md; the AI's include the units its main army lacks, `armies::turn`) go ahead
 //! of the governor's choice, which resumes after them (the rules do not ask the governor while
 //! they lead the queue).
@@ -283,7 +284,8 @@ pub(crate) fn empire_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
 
 /// In each of [`empire_cities`] with no empire order queued, the AI's own production choice (the
 /// directly ruled city's ladder, `production::decide`) becomes an empire order when it is one
-/// ([`empire_order`]): a settler, a wonder, a ritual, a hero, a field unit, a ship... Whatever the
+/// ([`empire_order`]): a settler, a worker, a work boat, a wonder, a ritual, a hero, a field unit,
+/// a ship... Whatever the
 /// governor does itself (the garrison, an ordinary building, a process) is left to it.
 fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
     for c in empire_cities(g, p) {
@@ -556,6 +558,26 @@ mod tests {
         assert_eq!(empire_order(&g, Choice::Create(project)), Some((OrderType::ORDER_CREATE, project.i(), -1)));
         let process = d.processes.keys().next().expect("a process");
         assert_eq!(empire_order(&g, Choice::Maintain(process)), None);
+        // A worker is an empire order (docs/EMPIRE.md, 6.1).
+        let worker = d.t::<UnitType>("UNIT_WORKER");
+        assert_eq!(empire_order(&g, Choice::Train(worker, UnitAIType::UNITAI_WORKER)), Some((OrderType::ORDER_TRAIN, worker.i(), UnitAIType::UNITAI_WORKER.i())));
+    }
+
+    /// The governor never trains a worker by itself (docs/EMPIRE.md, 6.1): with every tech known,
+    /// garrisoned or not, its choice is never a worker.
+    #[test]
+    fn the_governor_trains_no_worker() {
+        let (mut g, cities) = governed(&[(4, 5), (9, 5), (14, 5)]);
+        let team = g.players[P0].team;
+        for t in g.d.techs.keys() {
+            g.team_set_has_tech(team, t, true, Some(P0), false, false);
+        }
+        for (i, &c) in cities.iter().enumerate() {
+            defenders(&mut g, c, i);
+            if let Some((Choice::Train(u, _), _)) = decide(&g, c) {
+                assert!(!g.d.units[u].worker, "{}", g.d.units[u].base.type_);
+            }
+        }
     }
 
     /// The AI places empire orders in its capital and its three most productive other governed
@@ -714,6 +736,9 @@ mod tests {
     fn the_ladder_leaves_what_opens_units_to_the_governor() {
         let (mut g, c, yard) = training_yard_city();
         let ai = crate::Ai::new();
+        // (A worker of ours already: the ladder's first worker comes before the building.)
+        let worker = g.d.t::<UnitType>("UNIT_WORKER");
+        g.player_init_unit(P0, worker, g.cities[c].x, g.cities[c].y, Some(UnitAIType::UNITAI_WORKER), None);
         assert!(g.city_is_governed(c));
         assert_ne!(prod::decide(&ai, &g, c).map(|(_, why)| why), Some("unit_enabler"));
         let despotism = g.d.t::<CivicType>("CIVIC_DESPOTISM");

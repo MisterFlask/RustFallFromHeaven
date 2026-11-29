@@ -2,7 +2,7 @@
 // depth, rows in a band per research path, a tech near its prerequisites.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { treeLayout, treeRelated, ruleChangeLine } from "../app/empire.js";
+import { treeLayout, treeRelated, ruleChangeLine, workersChangeLine } from "../app/empire.js";
 
 const tech = (id, depth, and = [], or = []) => ({ tech: id, depth, and, or });
 const path = (id, techs, capstones = []) => ({ path: id, techs, capstones });
@@ -111,4 +111,6 @@ test("the civics preview says who will run the cities", () => {
   assert.equal(ruleChangeLine({ rule_change: "governed", cities: 7 }), "Your 7 cities will be run by governors.");
   assert.equal(ruleChangeLine({ rule_change: "governed", cities: 1 }), "Your city will be run by a governor.");
   assert.equal(ruleChangeLine({ rule_change: "stay", cities: 7 }), "Your cities stay governed until you take them back.");
+  assert.equal(workersChangeLine({ rule_change: "governed", cities: 7 }), "Your workers will be automated.");
+  assert.equal(workersChangeLine({ rule_change: "stay", cities: 7 }), "Your workers stay automated until you give them orders.");
 });

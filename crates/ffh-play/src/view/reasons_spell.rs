@@ -104,6 +104,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::NotInOwnBorders => "Cast in your borders.".to_string(),
         SpellUnmet::FeatureHere(f) => format!("Not cast on {}.", display(d, f)),
         SpellUnmet::ImprovementHere(i) => format!("Not cast on {}.", display(d, i)),
+        SpellUnmet::BonusHere(b) => format!("Not cast on {}.", display(d, b)),
         SpellUnmet::Terrain(t1, t2, t3) => {
             let names: Vec<Cow<'_, str>> = [Some(t1), t2, t3].into_iter().flatten().map(|t| display(d, t)).collect();
             format!("Cast on {}.", or_names(&names))
@@ -531,6 +532,7 @@ mod tests {
             | SpellUnmet::NotInOwnBorders
             | SpellUnmet::FeatureHere(_)
             | SpellUnmet::ImprovementHere(_)
+            | SpellUnmet::BonusHere(_)
             | SpellUnmet::Terrain(..)
             | SpellUnmet::TerrainHere(_)
             | SpellUnmet::CannotHaveImprovement(_)

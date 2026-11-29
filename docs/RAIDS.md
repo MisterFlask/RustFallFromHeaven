@@ -22,8 +22,10 @@ plays badly.
 - **Countryside** of a city: the land plots whose working city it is (`Plot::working_city`: the
   plots of its radius it holds, worked by a citizen or not), the city's own plot left out.
   `Game::city_countryside(c)`.
-- **Fields**: an improvement the work crews build (a build with `city` in `builds.jsonc`) or one
-  it grows into (`improvement_upgrade`), standing on a plot of some city's countryside.
+- **Fields**: an improvement marked `field` in `improvements.jsonc` (Farm, Mine, Workshop,
+  Lumbermill, Windmill, Plantation, Quarry, Pasture, Camp, Winery, Cottage) or one it grows into
+  (`improvement_upgrade`: Hamlet, Village, Town), standing on a plot of some city's countryside,
+  whoever built it (docs/WORKS.md).
 - **Guard** of a city: the squads on its plot that belong to its garrison or to an army of its
   owner (docs/ENGAGEMENTS.md, "Squads"). Loose squads (heroes, mages, recon units on their own)
   are not in it **(default)**; a hero its owner placed in a garrison squad is.
@@ -125,7 +127,8 @@ not farmed.
 
 `unit_can_pillage` refuses fields (section 2): a farm, a mine, a cottage or a town on a plot a
 city works is raided through its city, by civilizations and barbarians alike. Unchanged: roads
-(they carry supply, docs/SUPPLY.md), forts, the cards' field works, mana nodes, sea improvements
+(they carry supply, docs/SUPPLY.md), forts, the cards' works (Siege Lines, Canal Locks, Wayside
+Shrines, Trench, the Trading Post), mana nodes, sea improvements
 (docs/NAVAL.md), and any improvement on a plot no city works (a plantation on a far resource).
 The pillage gold of what can still be pillaged is unchanged.
 

@@ -221,7 +221,9 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   `Game::houses`, `City::house`, `Player::houses`, `house_names`, `house_turn`, `HouseId`;
 ///   `LogMark` and `LogTag` without `House`.
 /// - 71: vassals are permanent (docs/VASSALS.md): no `Team::vassal_power`, `Team::master_power`.
-pub const FORMAT_VERSION: u32 = 71;
+/// - 72: workers return (docs/EMPIRE.md, sections 5 and 6): no `City::crew_build`; the Worker,
+///   Mud Golem, Work Boat and Pioneer unit types are back.
+pub const FORMAT_VERSION: u32 = 72;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

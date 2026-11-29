@@ -298,6 +298,8 @@ html.iso .iso-card-right { display: flex; flex-direction: column; gap: 6px; flex
   html.iso .iso-card .iso-tools button { border-width: 4px; padding: 0 6px; line-height: 22px; }
 }
 /* The tiles run on in one flow, a wider gap where a section (Orders, Build, ...) starts. */
+/* The orders' area (units.js): one box with them on a wide screen (below), else none. */
+html.iso .iso-scroll { display: contents; }
 html.iso .iso-orders { display: flex; flex-wrap: wrap; gap: 6px; }
 html.iso .iso-tiles { display: contents; }
 html.iso .iso-orders > .iso-tiles + .iso-tiles > :first-child { margin-left: 10px; }
@@ -307,7 +309,9 @@ html.iso .iso-build { position: relative; display: inline-flex; align-items: cen
 html.iso .iso-build .badge, html.iso .iso-build .iso-icon.badge { position: absolute; right: -4px; bottom: -4px; border: 0; padding: 0; background: none; }
 /* Every description the card can show, in one cell: the box is the size of the largest from the
    start, so showing another (an order pointed at) moves nothing (units.js describe). */
-html.iso .iso-desc { display: grid; min-height: 48px; padding: 2px 10px; }
+/* It never shrinks: an order's name and its reason, two lines, always fit (on a wide screen the
+   tiles above it scroll instead). */
+html.iso .iso-desc { display: grid; min-height: 48px; padding: 2px 10px; flex: none; }
 html.iso .iso-desc-one { grid-area: 1 / 1; visibility: hidden; }
 html.iso .iso-desc-one.shown { visibility: visible; }
 html.iso .iso-desc-title { font-weight: 700; color: #fff8e4; }
@@ -355,6 +359,8 @@ html.iso .unit-chip .chip-count { position: absolute; right: 3px; bottom: 7px; c
   html.iso #side:has(.iso-card) { overflow: visible; max-height: none; }
   html.iso .iso-card { max-height: min(34vh, 232px); }
   html.iso .iso-card-right { align-self: stretch; min-height: 0; overflow-y: auto; }
+  /* The orders scroll by themselves when they do not fit; the description box stays below them. */
+  html.iso .iso-card-right > .iso-scroll { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   html.iso .iso-strip {
     position: absolute; left: calc(-1 * var(--iso-panel-w, 10px)); bottom: calc(100% + var(--iso-panel-w, 10px) + 6px);
     width: max-content; max-width: calc(100vw - 2 * var(--iso-gap) - 340px); max-height: 30vh; overflow-y: auto;
@@ -970,7 +976,7 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 }
 @media (max-width: 760px), (max-height: 520px) {
   /* The orders first (labelled on a touch screen), then the state and the stack's buttons. */
-  html.iso .iso-card-right > .iso-listed-all { order: -1; display: flex; flex-direction: column; gap: 8px; }
+  html.iso .iso-card-right .iso-listed-all { order: -1; display: flex; flex-direction: column; gap: 8px; }
   html.iso .iso-card-right > .iso-tools { order: 1; }
 }
 @media (max-width: 760px), (max-height: 520px) {

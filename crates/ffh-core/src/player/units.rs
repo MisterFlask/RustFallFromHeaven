@@ -159,6 +159,11 @@ impl Game {
         self.unit_init(u, unit, unit_ai, p, x, y);
         // This game's: a great person is born with a card of its suit (docs/DECKS.md).
         self.deck_deal_to_unit(u);
+        // This game's (docs/EMPIRE.md, section 6): a worker gained under a governed civic is
+        // automated.
+        if self.units.contains(u) {
+            self.unit_automate_if_locked(u);
+        }
 
         u
     }
@@ -1684,11 +1689,6 @@ impl Game {
 
         if let Some(r) = self.plot_build_refusal(plot, build, p, test_visible) {
             return Some(BuildRefusal::Plot(r));
-        }
-
-        // Not in C++ (docs/WORKS.md): a civilization's own build (the Lanun's Pirate Cove).
-        if let Some(civ) = info.prereq_civ.filter(|&civ| self.player_get_civilization_type(p) != Some(civ)) {
-            return Some(BuildRefusal::Civilization(civ));
         }
 
         if let Some(tech_prereq) = info.tech_prereq {

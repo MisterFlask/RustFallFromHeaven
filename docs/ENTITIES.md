@@ -283,7 +283,7 @@ from the unit's AI type, set by production when it trains the unit, or its defau
 | Role | Default AI types | What it does |
 |---|---|---|
 | Settler | `SETTLE`, or `bFound` | `expansion::settler`: to the best reachable site with an escort, overseas by transport |
-| Laborer | `WORKER` (the Slave) | `units::laborer`: to the nearest city, where it adds to the crews' work rate (docs/WORKS.md; there are no worker units) |
+| Laborer | `WORKER` (the Worker, the Mud Golem, the Pioneer, the Slave) | `units::laborer` (docs/WORKS.md; the workers' AI: docs/AI.md) |
 | Garrison | `CITY_DEFENSE`, `CITY_COUNTER`, `CITY_SPECIAL` | fills the city that most needs a defender, fortifies |
 | Army | any other unit with base strength or defense above 0 (the `_` branch: `ATTACK`, `ATTACK_CITY`, `COLLATERAL`, `COUNTER`, `RESERVE`, `PILLAGE`, `FEASTING`, ...); a unit whose strength is all damage types (Lightning Elemental) falls to Other | `military::army`: merge into stacks, attack what it can beat, heal, defend cities in peril, escort settlers, the siege operation (`campaign.rs`: gather, march, strike), hunt barbarians and animals |
 | Explorer | `EXPLORE` | reveal the land and goody huts one safe turn at a time, then join the army |

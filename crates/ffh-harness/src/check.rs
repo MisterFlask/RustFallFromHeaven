@@ -383,6 +383,19 @@ pub fn check(g: &Game) {
                 fail(format!("governed city {} of player {} has no role", g.cities[c].name, p.0));
             }
         }
+        // docs/EMPIRE.md, section 6: under a governed civic every worker is automated.
+        if g.player_workers_automated(p).is_some() {
+            for &u in &g.players[p].units {
+                if g.unit_is_worker(u) && !g.unit_is_dead(u) && !g.units[u].group.is_some_and(|grp| g.groups.contains(grp) && g.groups[grp].automate_type.is_some()) {
+                    let grp = g.units[u].group;
+                    let n = grp.filter(|&x| g.groups.contains(x)).map_or(0, |x| g.groups[x].units.len());
+                    fail(format!(
+                        "worker {} of player {} is not automated under a governed civic (group {:?} of {n}, dying {}, cargo {}, at {:?})",
+                        u.0, p.0, grp, g.units[u].death_delay, g.unit_is_cargo(u), (g.units[u].x, g.units[u].y)
+                    ));
+                }
+            }
+        }
     }
 }
 

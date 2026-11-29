@@ -1,5 +1,5 @@
-//! Port of CvSpellInterface.py (part b): every function from `reqMarchOfTheTrees` to the end of
-//! the file (`reqPirateCove`, the first, went with the Work Boat: docs/WORKS.md); that is (spells P..W, the improvement/feature `atRange*`/`onMove*` callbacks and
+//! Port of CvSpellInterface.py (part b): every function from `reqPirateCove` to the end of the
+//! file (spells P..W, with `reqMarchOfTheTrees`; the improvement/feature `atRange*`/`onMove*` callbacks and
 //! `voteFundDissidents`). Each Python function becomes a private Rust `fn` (named after it in
 //! snake_case, the Python name in its doc comment) registered by its Python name in the
 //! `find_*` lookups below (see dispatch.rs).
@@ -94,6 +94,7 @@ pub fn find_spell(name: &str) -> Option<SpellFn> {
 pub fn find_req(name: &str) -> Option<ReqFn> {
     let f: ReqFn = match name {
         "reqMarchOfTheTrees" => req_march_of_the_trees,
+        "reqPirateCove" => req_pirate_cove,
         "reqPromoteSettlement" => req_promote_settlement,
         "reqRally" => req_rally,
         "reqRebuildBarnaxus" => req_rebuild_barnaxus,
@@ -235,6 +236,39 @@ fn has_promotion_opt(g: &Game, u: UnitId, promotion: Option<PromotionType>) -> b
 // ---------------------------------------------------------------------------------------------
 // Spells
 // ---------------------------------------------------------------------------------------------
+
+/// `reqPirateCove(caster)`.
+fn req_pirate_cove(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
+    let d = g.d;
+    let plot = g.unit_plot(caster);
+    let pirate_cove = d.t::<ImprovementType>("IMPROVEMENT_PIRATE_COVE");
+    if g.map.plots[plot].owner != Some(g.units[caster].owner) {
+        return Some(SpellUnmet::NotInOwnBorders);
+    }
+    if !g.plot_can_have_improvement(plot, pirate_cove, None, false) {
+        return Some(SpellUnmet::CannotHaveImprovement(pirate_cove));
+    }
+    if let Some(i) = g.map.plots[plot].improvement_type {
+        return Some(SpellUnmet::ImprovementHere(i));
+    }
+    // `pPlot.getBonusType(-1)`: NO_TEAM reads the raw bonus.
+    if let Some(b) = g.map.plots[plot].bonus_type {
+        return Some(SpellUnmet::BonusHere(b));
+    }
+    let pirate_harbor = d.t::<ImprovementType>("IMPROVEMENT_PIRATE_HARBOR");
+    let pirate_port = d.t::<ImprovementType>("IMPROVEMENT_PIRATE_PORT");
+    let (x, y) = (g.units[caster].x, g.units[caster].y);
+    for ix in x - 2..x + 3 {
+        for iy in y - 2..y + 3 {
+            if let Some(p) = g.map.plot_xy(ix, iy) {
+                if let Some(i) = g.map.plots[p].improvement_type.filter(|&i| i == pirate_cove || i == pirate_harbor || i == pirate_port) {
+                    return Some(SpellUnmet::ImprovementWithin(i, 2));
+                }
+            }
+        }
+    }
+    None
+}
 
 /// `reqMarchOfTheTrees(caster)`. Change from FFH2: its only condition was AI-only (at war with two
 /// teams); it is AI timing, in ffh-ai `world_spells` (docs/PORTING.md).
@@ -1822,6 +1856,9 @@ fn req_upgrade_doviello_warrior(g: &Game, caster: UnitId, _call: &PyCall) -> Opt
         if g.team_get_at_war_count(team, true) == 0 {
             return Some(SpellUnmet::AiOnly);
         }
+        if g.players[p].num_cities() > g.players[p].unit_class_count[g.d.t::<UnitClassType>("UNITCLASS_WORKER")] {
+            return Some(SpellUnmet::AiOnly);
+        }
     }
     None
 }
@@ -2407,7 +2444,7 @@ mod tests {
     #[test]
     fn every_function_is_registered() {
         let req = [
-            "reqMarchOfTheTrees", "reqPromoteSettlement",
+            "reqMarchOfTheTrees", "reqPirateCove", "reqPromoteSettlement",
             "reqRally", "reqRebuildBarnaxus", "reqRecruitMercenary", "reqReligiousFervor", "reqRepair",
             "reqReveal", "reqRevelry", "reqRevelation", "reqRoar",
             "reqRobGrave", "reqSanctify", "reqSanctuary", "reqSandLion", "reqScorch", "reqSironasTouch",
@@ -2447,6 +2484,6 @@ mod tests {
         assert!(find_targets("targetsRessurection").is_some());
         assert!(find_target_label("labelRessurection").is_some());
         // (reqRessurection gone: Resurrection's targets are its choice, unit/fallen.rs.)
-        assert_eq!(req.len() + spell.len() + plot.len() + 1, 94);
+        assert_eq!(req.len() + spell.len() + plot.len() + 1, 95);
     }
 }

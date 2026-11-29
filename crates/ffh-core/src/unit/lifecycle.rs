@@ -219,6 +219,17 @@ impl Game {
         }
         // This game's sea (docs/NAVAL.md, 3.1 and 3.4): an upgrade or conversion at sea keeps the
         // ship's wear (only a port clears it) and the out-of-range state of its message.
+        // This game's (docs/EMPIRE.md, section 6): a worker that becomes another (an upgrade, or
+        // passed to a vassal of its owner's cities) keeps its automation; a governed civic of its
+        // new owner has automated it already.
+        if self.unit_is_worker(u) {
+            let automate = self.units[from].group.filter(|&g| self.groups.contains(g)).and_then(|g| self.groups[g].automate_type);
+            if let (Some(a), Some(g)) = (automate, self.units[u].group.filter(|&g| self.groups.contains(g))) {
+                if self.groups[g].automate_type.is_none() && self.groups[g].units.len() == 1 {
+                    self.group_set_automate_type(g, Some(a));
+                }
+            }
+        }
         self.units[u].trained_specialty = self.units[from].trained_specialty;
         if self.units[from].trained_specialty == Some(NAVAL) && self.unit_get_domain_type(u) == DomainType::DOMAIN_SEA { self.units[u].extra_moves += 1; }
         self.units[u].sea_turns = self.units[from].sea_turns;
@@ -915,6 +926,12 @@ impl Game {
                         self.group_set_activity_type(g, ActivityType::ACTIVITY_AWAKE);
                     } else {
                         self.player_update_group_cycle(owner, u);
+                        // This game's (docs/EMPIRE.md, section 6): a worker under a governed civic
+                        // put in a group of its own (a promotion, a plot it is bumped from) stays
+                        // automated.
+                        if self.groups[g].automate_type.is_none() && self.unit_is_worker_locked(u) && !self.units[u].death_delay && self.unit_plot_opt(u).is_some() {
+                            self.group_set_automate_type(g, Some(AutomateType::AUTOMATE_BUILD));
+                        }
                     }
                 }
 

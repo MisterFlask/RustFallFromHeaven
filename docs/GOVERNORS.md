@@ -4,7 +4,7 @@ This game's own rules, not FFH2's. A city is run by its owner by hand or by a go
 States and Aristocracy every city is governed; under any other civic the owner hands cities to
 governors, and takes them back, city by city. Over its governed cities the player sets empire
 priorities, may overrule a city's role, and places empire orders (armies' units, settlers,
-wonders, rituals) at the cities it picks; it never picks an ordinary building there. This file is
+workers, wonders, rituals) at the cities it picks; it never picks an ordinary building there. This file is
 the rules as they play, what was decided beyond the design, and what is left. (From 2026-11-18 to
 2026-11-20 a city granted to a House was the House's player's, a vassal civilization that governed
 its cities itself and that its liege reached only by a levy; those Houses were removed on
@@ -128,8 +128,10 @@ experience modifiers, there is no bench, and nothing is assigned.
 4. a missionary, for a role that weighs religion, while the state religion misses our cities;
 5. the process the role prefers (research, gold or culture).
 
-It never builds a wonder, a palace, a ritual, a settler or a unit for the field: those are empire
-orders. Its next buildings are shown as its plan.
+It never builds a wonder, a palace, a ritual, a settler, a worker, a work boat or a unit for the
+field: those are empire orders (the workers since 2026-11-28, docs/WORKS.md). Under City States and
+Aristocracy the player's workers are automated and cannot be taken off it, so the player decides
+how many there are and the AI moves them. Its next buildings are shown as its plan.
 
 **Empire orders.** In a governed city the player cannot queue buildings or processes, and may
 place:
