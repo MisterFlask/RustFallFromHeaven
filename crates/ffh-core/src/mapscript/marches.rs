@@ -85,6 +85,8 @@ pub struct BonusReport {
 pub enum StartChange {
     /// A food resource added.
     Food(BonusType),
+    /// A mana node retyped to another sphere (the engine types the planned nodes at random).
+    Sphere(BonusType),
     /// Desert, Snow or Tundra turned to Plains.
     Plains,
     /// Forest planted.
@@ -99,10 +101,11 @@ pub struct StartEntry {
     pub player: PlayerId,
     pub planned: PlotIdx,
     pub chosen: PlotIdx,
-    /// `player_ai_found_value` at the start before and after the equalizer.
+    /// The city-site value of the start before and after the equalizer.
     pub before: i32,
     pub after: i32,
-    /// Left out of the median and the floor: a value more than 4x the median (the Kuriotates).
+    /// Left out of the median and the floor: a sprawling civ (the Kuriotates, valued over 37
+    /// plots) or a value more than 4x the lower median.
     pub other_scale: bool,
     pub changes: Vec<(PlotIdx, StartChange)>,
     pub stopped: StartStop,
@@ -126,9 +129,12 @@ pub enum StartStop {
 #[derive(Clone, Debug, Default)]
 pub struct StartReport {
     pub civs: Vec<StartEntry>,
-    /// The median start value (other-scale civs left out) and the floor it sets (85%).
+    /// The median start value (other-scale civs left out) and the floor it sets (80%).
     pub median: i32,
     pub floor: i32,
+    /// Far-shore resources the start normalizer left on a starting landmass outside every start's
+    /// fat cross (where no far shore could take them): plot, the resource, what replaced it.
+    pub far_shore_replaced: Vec<(PlotIdx, BonusType, Option<BonusType>)>,
 }
 
 #[derive(Default)]
@@ -533,59 +539,64 @@ fn place_mana(g: &mut Game, w: &World, sites: &Sites, mana: BonusType) {
     }
 }
 
-/// `player_ai_found_value` at `p`'s start (0 without one).
-fn start_value(g: &Game, p: PlayerId) -> i32 {
-    let Some(s) = g.player_get_starting_plot(p) else { return 0 };
-    let (x, y) = g.map.xy(s);
-    g.player_ai_found_value(p, x, y, -1, true, &[])
+/// The city-site value of plot `q` for `p`: `player_ai_found_value` as the AI judges a place to
+/// settle (`starting_loc` false: no start-distance terms; resources count as `p`'s team sees
+/// them).
+fn site_value(g: &Game, p: PlayerId, q: PlotIdx) -> i32 {
+    let (x, y) = g.map.xy(q);
+    g.player_ai_found_value(p, x, y, -1, false, &[])
 }
 
-/// The best start for civ `p` (homeland `r`) within 3 steps of the planned capital `cap`: plots
-/// of the homeland it can found on, by `player_ai_found_value` with its start moved there (ties:
-/// nearer the capital, then the lower index); a civ that wants the coast takes a coastal plot
-/// when there is one. Leaves `p`'s start on `current`.
-fn best_start(g: &mut Game, w: &World, p: PlayerId, r: u16, cap: usize, current: PlotIdx) -> PlotIdx {
+/// The city-site value of `p`'s start (0 without one).
+fn start_value(g: &Game, p: PlayerId) -> i32 {
+    g.player_get_starting_plot(p).map_or(0, |s| site_value(g, p, s))
+}
+
+/// The best start for civ `p` (homeland `r`) near the planned capital `cap`: the capital and the
+/// habitable homeland plots within 2 steps of it that keep what the plan gave it (a river, the
+/// coast; the coast always for a civ that wants it, when one is there) and that `p` can found
+/// on, by the city-site value (ties: nearer the capital, then the lower index). `current` when
+/// none qualifies.
+fn best_start(g: &Game, w: &World, p: PlayerId, r: u16, cap: usize, current: PlotIdx) -> PlotIdx {
     let d = g.d;
+    let ocean = d.defines.min_water_size_for_ocean;
+    let capq = pidx(cap);
+    let river = g.plot_is_river(capq);
+    let coastal = |q: PlotIdx| g.plot_is_coastal_land(q, ocean);
+    let coast = coastal(capq);
     let taken: Vec<PlotIdx> = g.civ_player_ids().filter(|&o| o != p).filter_map(|o| g.player_get_starting_plot(o)).collect();
     let mut cands: Vec<PlotIdx> = (0..w.region.len())
-        .filter(|&i| w.region[i] == r && cheb(w, i, cap) <= 3)
+        .filter(|&i| w.region[i] == r && cheb(w, i, cap) <= 2)
         .map(pidx)
         .filter(|&q| !g.plot_is_water(q) && !g.plot_is_peak(q) && !taken.contains(&q))
+        .filter(|&q| q == capq || ((!river || g.plot_is_river(q)) && (!coast || coastal(q))))
         .filter(|&q| {
             let (x, y) = g.map.xy(q);
             g.player_can_found(p, x, y, false)
         })
         .collect();
     if g.player_get_civilization_type(p).is_some_and(|c| d.civilizations[c].home_coast) {
-        let ocean = d.defines.min_water_size_for_ocean;
-        let coastal: Vec<PlotIdx> = cands.iter().copied().filter(|&q| g.plot_is_coastal_land(q, ocean)).collect();
-        if !coastal.is_empty() {
-            cands = coastal;
+        let on_coast: Vec<PlotIdx> = cands.iter().copied().filter(|&q| coastal(q)).collect();
+        if !on_coast.is_empty() {
+            cands = on_coast;
         }
     }
-    let mut best: Option<((i32, i32, i32), PlotIdx)> = None;
-    for q in cands {
-        g.player_set_starting_plot(p, Some(q), true);
-        let (x, y) = g.map.xy(q);
-        let v = g.player_ai_found_value(p, x, y, -1, true, &[]);
-        let key = (v, -cheb(w, q.idx(), cap), -(q.idx() as i32));
-        if best.map_or(true, |(b, _)| key > b) {
-            best = Some((key, q));
-        }
-    }
-    g.player_set_starting_plot(p, Some(current), true);
-    best.map_or(current, |(_, q)| q)
+    cands
+        .into_iter()
+        .max_by_key(|&q| (site_value(g, p, q), -cheb(w, q.idx(), cap), -(q.idx() as i32)))
+        .unwrap_or(current)
 }
 
-/// What `after_generation` clears for a planned capital, for a chosen start: any improvement on
-/// it, lairs and huts next to it.
+/// A chosen start is cleared: any improvement on it, and lairs and huts within 3 steps (the lair
+/// pass, `mapgen_add_improvements`, does not consult `can_place_goody_at`, and the starts are not
+/// known when it runs). Unique features are left.
 fn clear_around_start(g: &mut Game, s: PlotIdx) {
     if g.map.plots[s].improvement_type.is_some() {
         g.plot_set_improvement_type(s, None);
     }
     let (x, y) = g.map.xy(s);
-    for dy in -1..=1 {
-        for dx in -1..=1 {
+    for dy in -3..=3 {
+        for dx in -3..=3 {
             let Some(q) = g.map.plot_xy(x + dx, y + dy) else { continue };
             if q != s && g.map.plots[q].improvement_type.is_some_and(|i| !g.d.improvements[i].unique) {
                 g.plot_set_improvement_type(q, None);
@@ -600,9 +611,48 @@ fn median(v: &[i32]) -> i32 {
     v.get(v.len() / 2).copied().unwrap_or(0)
 }
 
+/// The engine's start normalizer (`normalize_add_extras`) adds resources up to 3 steps from a start,
+/// far-shore ones included, and its second pass does not ask `can_place_bonus_at`; the far-shore
+/// pass then keeps those in a start's fat cross and moves the rest to a far shore, but leaves
+/// them where no far-shore plot can take them. Those are replaced by the luxury with the fewest
+/// copies the plot can hold (of the types the normalizer uses, not far-shore), else removed.
+fn replace_stray_far_shore(g: &mut Game, report: &mut StartReport) {
+    let d = g.d;
+    let starts: Vec<PlotIdx> = g.civ_player_ids().filter_map(|p| g.player_get_starting_plot(p)).collect();
+    let crosses: Vec<PlotIdx> = starts.iter().flat_map(|&s| fat_cross(g, s.idx())).collect();
+    for q in g.map.plot_ids() {
+        let Some(b) = g.map.plots[q].bonus_type else { continue };
+        if !d.bonuses[b].far_shore || g.plot_is_water(q) || crosses.contains(&q) {
+            continue;
+        }
+        if !g.map.plots[q].area.is_some_and(|a| g.map.areas[a].num_starting_plots > 0) {
+            continue;
+        }
+        g.plot_set_bonus_type(q, None);
+        let with = d
+            .bonuses
+            .keys()
+            .filter(|&o| {
+                let i = &d.bonuses[o];
+                i.normalize && !i.far_shore && i.happiness > 0 && i.placement_order >= 0 && g.plot_can_have_bonus(q, Some(o), true)
+            })
+            .min_by_key(|&o| (g.map.num_bonus[o], o.idx()));
+        if let Some(o) = with {
+            g.plot_set_bonus_type(q, Some(o));
+        }
+        report.far_shore_replaced.push((q, b, with));
+    }
+}
+
+/// The standard mana spheres (`mana::mana_nodes`), in their order.
+fn mana_spheres(d: &GameData) -> Vec<BonusType> {
+    crate::mana::mana_nodes(d).into_iter().map(|(b, _)| b).collect()
+}
+
 /// What undoes a [`StartChange`].
 enum Undo {
     Bonus,
+    Restore(BonusType),
     Terrain(TerrainType),
     Feature,
     Flat,
@@ -614,6 +664,11 @@ fn apply_change(g: &mut Game, q: PlotIdx, c: StartChange) -> Undo {
         StartChange::Food(b) => {
             g.plot_set_bonus_type(q, Some(b));
             Undo::Bonus
+        }
+        StartChange::Sphere(b) => {
+            let old = g.map.plots[q].bonus_type.expect("a mana node");
+            g.plot_set_bonus_type(q, Some(b));
+            Undo::Restore(old)
         }
         StartChange::Plains => {
             let old = g.map.plots[q].terrain_type.expect("land has a terrain");
@@ -634,14 +689,16 @@ fn apply_change(g: &mut Game, q: PlotIdx, c: StartChange) -> Undo {
 fn undo_change(g: &mut Game, q: PlotIdx, u: Undo) {
     match u {
         Undo::Bonus => g.plot_set_bonus_type(q, None),
+        Undo::Restore(b) => g.plot_set_bonus_type(q, Some(b)),
         Undo::Terrain(t) => g.plot_set_terrain_type(q, t, true),
         Undo::Feature => g.plot_set_feature_type(q, None),
         Undo::Flat => g.plot_set_plot_type(q, PlotType::PLOT_LAND, true),
     }
 }
 
-/// The single changes the equalizer may try on plot `q` of a start's fat cross.
-fn change_options(g: &Game, q: PlotIdx, hills_left: bool) -> Vec<StartChange> {
+/// The single changes the equalizer may try on plot `q` of a start's fat cross (food resources
+/// only of the types `team` can see: one it cannot scores nothing).
+fn change_options(g: &Game, team: TeamId, q: PlotIdx, hills_left: bool) -> Vec<StartChange> {
     let d = g.d;
     let pl = &g.map.plots[q];
     let mut out = Vec::new();
@@ -651,12 +708,21 @@ fn change_options(g: &Game, q: PlotIdx, hills_left: bool) -> Vec<StartChange> {
             .keys()
             .filter(|&b| {
                 let i = &d.bonuses[b];
-                i.placement_order >= 0 && i.yield_change[YieldType::YIELD_FOOD.0 as usize] > 0 && !i.far_shore && g.plot_can_have_bonus(q, Some(b), true)
+                i.placement_order >= 0 && i.yield_change[YieldType::YIELD_FOOD.0 as usize] > 0 && !i.far_shore
+                    && g.team_is_has_tech(team, i.tech_reveal)
+                    && g.plot_can_have_bonus(q, Some(b), true)
             })
             .min_by_key(|&b| (g.map.num_bonus[b], b.idx()));
         if let Some(b) = food {
             out.push(StartChange::Food(b));
         }
+    }
+    // A mana node may change sphere (fewest copies first, so a tie keeps the variety).
+    let spheres = mana_spheres(d);
+    if let Some(cur) = pl.bonus_type.filter(|b| spheres.contains(b)) {
+        let mut others: Vec<BonusType> = spheres.into_iter().filter(|&b| b != cur).collect();
+        others.sort_by_key(|&b| (g.map.num_bonus[b], b.idx()));
+        out.extend(others.into_iter().map(StartChange::Sphere));
     }
     if g.plot_is_water(q) || g.plot_is_peak(q) {
         return out;
@@ -689,31 +755,61 @@ fn change_options(g: &Game, q: PlotIdx, hills_left: bool) -> Vec<StartChange> {
 }
 
 /// The start equalizer (`after_starting_resources`): the median start value `m` (civs above
-/// 4x the median left out), and every other civ below 85% of `m` gets, up to 12 times, the one
+/// 4x the median left out), and every other civ below 80% of `m` gets, up to 12 times, the one
 /// change on its fat cross that raises its value most, until it reaches the floor.
 fn equalize_starts(g: &mut Game, report: &mut StartReport) {
     for e in report.civs.iter_mut() {
         e.before = start_value(g, e.player);
     }
-    let all: Vec<i32> = report.civs.iter().map(|e| e.before).collect();
+    // A mana node of a sphere the civ's AI values below nothing can sink a whole site value (the
+    // engine types the planned nodes at random): such a node in a start's fat cross takes, among
+    // the spheres that do not sink it, the one with the fewest copies on the map.
+    let nodes = mana_spheres(g.d);
+    for e in report.civs.iter_mut() {
+        let Some(s) = g.player_get_starting_plot(e.player) else { continue };
+        for q in fat_cross(g, s.idx()) {
+            let Some(cur) = g.map.plots[q].bonus_type.filter(|b| nodes.contains(b)) else { continue };
+            let with = start_value(g, e.player);
+            g.plot_set_bonus_type(q, None);
+            let without = start_value(g, e.player);
+            g.plot_set_bonus_type(q, Some(cur));
+            if with >= without {
+                continue;
+            }
+            let mut fits: Vec<(i32, i32, BonusType)> = Vec::new();
+            for &b in &nodes {
+                g.plot_set_bonus_type(q, Some(b));
+                fits.push((start_value(g, e.player), g.map.num_bonus[b] - 1, b));
+            }
+            let ok = fits.iter().filter(|f| f.0 >= without).min_by_key(|f| (f.1, f.2.idx())).copied();
+            let pick = ok.or_else(|| fits.iter().copied().max_by_key(|f| (f.0, -(f.2.idx() as i32)))).map_or(cur, |f| f.2);
+            g.plot_set_bonus_type(q, Some(pick));
+            if pick != cur {
+                e.changes.push((q, StartChange::Sphere(pick)));
+            }
+        }
+    }
+    let all: Vec<i32> = report.civs.iter().map(|e| start_value(g, e.player)).collect();
     // The lower median: with two civs the upper one would be the outlier itself.
     let m0 = {
         let mut v = all.clone();
         v.sort();
         v.get(v.len().saturating_sub(1) / 2).copied().unwrap_or(0)
     };
-    for e in report.civs.iter_mut() {
-        e.other_scale = m0 > 0 && e.before > m0.saturating_mul(4);
+    for (e, &v) in report.civs.iter_mut().zip(&all) {
+        // A sprawling civ (the Kuriotates) is valued over 37 plots, not 21.
+        e.other_scale = g.players[e.player].sprawling || (m0 > 0 && v > m0.saturating_mul(4));
     }
-    let usual: Vec<i32> = report.civs.iter().filter(|e| !e.other_scale).map(|e| e.before).collect();
+    let usual: Vec<i32> = report.civs.iter().zip(&all).filter(|(e, _)| !e.other_scale).map(|(_, &v)| v).collect();
     report.median = median(&usual);
-    report.floor = report.median * 85 / 100;
+    report.floor = report.median * 80 / 100;
     let floor = report.floor;
     for e in report.civs.iter_mut() {
         if e.other_scale {
             continue;
         }
         let p = e.player;
+        let team = g.players[p].team;
         let Some(s) = g.player_get_starting_plot(p) else { continue };
         let cross: Vec<PlotIdx> = fat_cross(g, s.idx()).into_iter().filter(|&q| q != s).collect();
         let mut value = start_value(g, p);
@@ -726,7 +822,7 @@ fn equalize_starts(g: &mut Game, report: &mut StartReport) {
             }
             let mut best: Option<(i32, PlotIdx, StartChange)> = None;
             for &q in &cross {
-                for c in change_options(g, q, hills < 3) {
+                for c in change_options(g, team, q, hills < 3) {
                     let undo = apply_change(g, q, c);
                     let v = start_value(g, p);
                     undo_change(g, q, undo);
@@ -967,6 +1063,18 @@ impl MapScript for MarchesMapScript {
         }
     }
 
+    /// No goody hut on a planned site or within 3 steps of a planned capital. (The lair pass
+    /// does not ask: `clear_around_start` clears lairs around the chosen starts.)
+    fn can_place_goody_at(&self, g: &Game, plot: PlotIdx) -> Option<bool> {
+        let plan = self.plan_for(g)?;
+        let w = &plan.world;
+        let i = plot.idx();
+        if plan.is_site(i) || w.regions.iter().filter_map(|r| r.capital).any(|c| cheb(w, i, c as usize) <= 3) {
+            return Some(false);
+        }
+        None
+    }
+
     fn is_bonus_ignore_latitude(&self, _: &Game) -> Option<bool> {
         Some(true)
     }
@@ -1006,8 +1114,8 @@ impl MapScript for MarchesMapScript {
                 g.player_set_starting_plot(p, plot, true);
             }
         }
-        // The start is the best site near the planned capital, by the engine's own measure
-        // (`player_ai_found_value` with every other start in place, as the probe reads it).
+        // The start is the best city site near the planned capital that keeps its river and coast
+        // (`best_start`).
         let mut report = StartReport::default();
         for (k, &p) in plan.civs.iter().enumerate() {
             let Some(&r) = w.homes.get(k) else { continue };
@@ -1031,6 +1139,7 @@ impl MapScript for MarchesMapScript {
             return;
         }
         let Some(mut report) = self.starts.lock().unwrap().clone() else { return };
+        replace_stray_far_shore(g, &mut report);
         equalize_starts(g, &mut report);
         *self.starts.lock().unwrap() = Some(report);
     }
