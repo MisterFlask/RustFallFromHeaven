@@ -794,10 +794,14 @@ mod tests {
     use super::*;
     use crate::testkit::one_landmass_game;
 
-    /// Player 0 with three cities on the one landmass, at peace and alone (player 1 has none).
+    /// Player 0 with three cities on the one landmass, at peace and alone (player 1 has none),
+    /// knowing Cartography so Caravans can be trained.
     fn three_cities() -> (Game, PlayerId, [CityId; 3]) {
         let mut g = one_landmass_game(31);
         let p = PlayerId(0);
+        let team = g.players[p].team;
+        let cartography = g.d.t::<TechType>("TECH_CARTOGRAPHY");
+        g.team_set_has_tech(team, cartography, true, Some(p), false, false);
         let a = g.player_init_city(p, 3, 5, true, true);
         let b = g.player_init_city(p, 9, 5, true, true);
         let c = g.player_init_city(p, 16, 5, true, true);
@@ -819,13 +823,18 @@ mod tests {
     #[test]
     fn the_best_origin_trains_a_caravan_and_only_there() {
         let ai = Ai::new();
-        let (g, p, cities) = three_cities();
+        let (mut g, p, cities) = three_cities();
         let plan = plan(&ai, &g, p, &|_| true).expect("an offer");
         let t = g.caravan_unit_type().unwrap();
         assert!(repays(&g, plan.worth, g.player_get_production_needed_unit(p, t)), "a route over 6 or 7 plots between cities of 6 repays a Caravan");
+        // Without Cartography, no city can train a Caravan.
+        let team = g.players[p].team;
+        let cartography = g.d.t::<TechType>("TECH_CARTOGRAPHY");
+        g.team_set_has_tech(team, cartography, false, Some(p), false, false);
+        assert!(ask(&ai, &g, p).is_none(), "no Caravan before Cartography");
+        g.team_set_has_tech(team, cartography, true, Some(p), false, false);
         assert_eq!(ask(&ai, &g, p).map(|(c, pl)| (c, pl.origin)), Some((plan.origin, plan.origin)), "the best origin trains one");
         // The turn step puts it first in the origin's queue, and asks no second one.
-        let mut g = g;
         turn(&ai, &mut g, p);
         let head = g.cities[plan.origin].order_queue.first().cloned().expect("an order");
         assert_eq!((head.order_type, head.data1), (OrderType::ORDER_TRAIN, t.i() as i32));

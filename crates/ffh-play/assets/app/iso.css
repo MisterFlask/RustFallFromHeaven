@@ -531,6 +531,7 @@ html.iso #modals .backdrop { animation-name: iso-backdrop-in; }
 html.iso .modal { width: min(620px, 100%); color: var(--iso-ink); }
 html.iso .modal.wide { width: min(980px, 100%); }
 html.iso .modal.wide.newgame-screen { width: min(1240px, 100%); }
+html.iso .modal.wide.techtree { width: 100%; }
 html.iso .modal.city-screen { width: min(1240px, 100%); }
 html.iso .modal-head {
   position: relative; justify-content: center; padding: 4px 44px 10px; margin: 0;

@@ -1936,6 +1936,7 @@ export function renderPanel() {
     return;
   }
   if (!S.sel) {
+    delete panel.dataset.selPlot;
     // The isometric map's card shows only with a selection or a tile (the map stays clear).
     if (!panel.dataset.plot) {
       const hint = observing()
@@ -2043,7 +2044,11 @@ export function renderPanel() {
     ? h("div.seals", woundsFirst(leadDetails.promotions).map((p) => sealEl(p, leadDetails, isoSkin() ? 2 : 1)))
     : null;
   if (isoSkin()) return renderCard({ own, ordered, r, details, lead, promotions: leadDetails?.promotions, tools, status, hint, way, others, x, y });
+  const prevList = panel.querySelector(".unit-list");
+  const prevScroll = prevList && panel.dataset.selPlot === `${x},${y}` ? prevList.scrollTop : 0;
+  panel.dataset.selPlot = `${x},${y}`;
   fill(panel, head, hint, way, list, seals, tools, status, actions, others);
+  if (prevScroll) list.scrollTop = prevScroll;
 }
 
 /** The selection as the isometric map's card (the reference's unit panel), kept low so the map

@@ -45,12 +45,12 @@ fn table_sizes() {
     let d = data();
     // The game's own entries: the great-person cards' files add theirs (docs/CARDS.md).
     let own = |n: usize, table: &str| n - card_entry_count(table);
-    // 326 and 248, and this game's Colonist and its class (docs/NAVAL.md, 9.2), and the Caravan
-    // and its class (docs/TRADE.md), and the tier-1 roots, the Slinger, the Apprentice and the
-    // Novice, with their classes, less FFH2's UNITCLASS_LIGHTBRINGER (docs/EARLY_UNITS.md,
-    // "Tier-1 roots").
-    assert_eq!(own(d.units.len(), "units"), 331);
-    assert_eq!(own(d.unit_classes.len(), "unit_classes"), 252);
+    // 326 and 248, and the Caravan and its class (docs/TRADE.md), and the tier-1 roots, the
+    // Slinger, the Apprentice and the Novice, with their classes, less FFH2's
+    // UNITCLASS_LIGHTBRINGER (docs/EARLY_UNITS.md, "Tier-1 roots"). (Skirmisher and Colonist were
+    // removed.)
+    assert_eq!(own(d.units.len(), "units"), 330);
+    assert_eq!(own(d.unit_classes.len(), "unit_classes"), 251);
     // 261 and this game's PROMOTION_SPIRIT_GUIDE2 (docs/SUITABILITY.md) and
     // PROMOTION_SUMMONERS_BOND (the Summoner trait's), less Extension I and II (docs/ENGAGEMENTS.md,
     // "Summons"), and this game's PROMOTION_WOUNDED (a hero's Wounds, docs/PORTING.md), and the

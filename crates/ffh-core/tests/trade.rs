@@ -160,18 +160,22 @@ fn path_cost(g: &Game, team: TeamId, path: &[PlotIdx], dest: PlotIdx) -> i32 {
 
 #[test]
 fn the_caravan_unit() {
-    let w = world();
+    let mut w = world();
     let d = w.g.d;
     let ty = d.t::<UnitType>("UNIT_CARAVAN");
+    let cartography = d.t::<TechType>("TECH_CARTOGRAPHY");
     let info = &d.units[ty];
     assert_eq!(info.production_cost, 60);
-    assert!(info.prereq_and_tech.is_none());
+    assert_eq!(info.prereq_and_tech, Some(cartography));
     assert_eq!(info.domain_type, Some(DomainType::DOMAIN_LAND));
     assert!(info.only_defensive && info.no_experience);
     assert_eq!((info.attack_rating(), info.defense_rating()), (0, 30), "strength 3: DEF 30, no attack");
     assert!(!w.g.unit_type_is_army_unit(ty), "not an army unit");
     assert_eq!(info.power_value, 0);
-    assert!(w.g.city_can_train(w.capital, ty, false, false, false, false), "every civilization trains it");
+    assert!(!w.g.city_can_train(w.capital, ty, false, false, false, false), "requires Cartography");
+    let team = w.team(w.p0);
+    w.g.team_set_has_tech(team, cartography, true, Some(w.p0), false, false);
+    assert!(w.g.city_can_train(w.capital, ty, false, false, false, false), "every civilization trains it once Cartography is known");
     for n in 2..=4 {
         let p = d.t::<PromotionType>(&format!("PROMOTION_CARAVAN_GUARD_{n}"));
         assert_eq!(d.promotions[p].min_level, -1, "not obtainable by level");
@@ -264,8 +268,8 @@ fn each_refusal() {
     assert_eq!(w.g.unit_establish_refusal(u, w.far, none), Some(RouteRefusal::NotRevealed));
     w.g.plot_set_revealed(fp, t0, true, false, None, false);
     // An outpost.
-    let colonist = w.unit(w.p0, "UNIT_COLONIST", 33, 7);
-    assert!(w.g.unit_found_outpost(colonist));
+    let settler = w.unit(w.p0, "UNIT_SETTLER", 33, 7);
+    assert!(w.g.unit_found_outpost(settler));
     let outpost = w.g.map.plots[w.at(33, 7)].plot_city.unwrap();
     assert_eq!(w.g.unit_establish_refusal(u, outpost, none), Some(RouteRefusal::DestinationOutpost));
     let v = w.caravan_at(outpost);

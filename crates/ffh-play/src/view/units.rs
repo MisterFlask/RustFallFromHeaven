@@ -212,8 +212,8 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
                 }
             }
         }
-        // This game's outposts (docs/NAVAL.md, 9.2): the founder's second action (the Colonist's
-        // only one), with the site rule as its reason when it cannot.
+        // This game's outposts (docs/NAVAL.md, 9.2): the founder's second action, with the site
+        // rule as its reason when it cannot.
         if m == MissionType::MISSION_FOUND {
             if let Some(&f) = units.iter().find(|&&u| g.unit_founds_outposts(u)) {
                 let outpost = ffh_core::outposts::FOUND_OUTPOST;

@@ -573,8 +573,8 @@ the map RNG:
 
 An **outpost** is a city with `City::outpost` set.
 
-- **Founding.** The Colonist (`UNIT_COLONIST`: half the Settler's cost, the Settler's art, no
-  population cost) founds outposts; the Settler founds a city or, by a second action, an outpost.
+- **Founding.** The Settler founds a city or, by a second action, an outpost (the separate
+  `UNIT_COLONIST` unit was removed).
   The site: a plot where a city can be founded, next to water of the ocean's minimum size, on a
   land area other than the one its owner's capital stands on.
 - **What it is.** Population at most `OUTPOST_MAX_POP` (2). Its borders and the plots it works are

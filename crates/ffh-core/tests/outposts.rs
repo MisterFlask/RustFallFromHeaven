@@ -161,10 +161,10 @@ impl World {
         self.g.team_declare_war(t0, t1, false, None);
     }
 
-    /// Player 0's outpost at (22, 7) (founded by a Colonist).
+    /// Player 0's outpost at (22, 7) (founded by a Settler).
     fn outpost(&mut self) -> CityId {
-        let u = self.unit(self.p0, "UNIT_COLONIST", 22, 7);
-        assert!(self.g.unit_found_outpost(u), "the colonist founds an outpost");
+        let u = self.unit(self.p0, "UNIT_SETTLER", 22, 7);
+        assert!(self.g.unit_found_outpost(u), "the settler founds an outpost");
         self.g.map.plots[self.at(22, 7)].plot_city.expect("an outpost")
     }
 
@@ -189,14 +189,11 @@ impl World {
 // ---- Founding (9.2) ----
 
 #[test]
-fn the_site_rule_for_both_units() {
+fn the_site_rule_for_settlers() {
     let mut w = world();
-    let colonist = w.unit(w.p0, "UNIT_COLONIST", 22, 7);
     let settler = w.unit(w.p0, "UNIT_SETTLER", 22, 7);
     let (here, home, inland) = (w.at(22, 7), w.at(12, 4), w.at(27, 7));
-    // The Colonist founds outposts only; the Settler both.
-    assert!(w.g.unit_can_found_outpost(colonist, here, false));
-    assert!(!w.g.unit_can_found(colonist, here, false));
+    // The Settler founds both cities and outposts.
     assert!(w.g.unit_can_found_outpost(settler, here, false));
     assert!(w.g.unit_can_found(settler, here, false));
     // The capital's landmass, an inland plot.
@@ -424,13 +421,6 @@ fn outposts_survive_a_save() {
 }
 
 // ---- With fleets and armies (docs/NAVAL.md, 7 and 9) ----
-
-#[test]
-fn a_colonist_serves_in_no_army() {
-    let w = world();
-    let d = w.g.d;
-    assert_eq!(w.g.unit_type_army_domain(d.t::<UnitType>("UNIT_COLONIST")), None, "a Colonist is neither an army's nor a fleet's");
-}
 
 #[test]
 fn a_fleet_makes_for_an_outpost_that_is_a_port_not_a_starved_one() {

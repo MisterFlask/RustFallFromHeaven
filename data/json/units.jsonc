@@ -11281,32 +11281,6 @@
     "tier": 1
   },
   {
-    // this game's own (docs/NAVAL.md, 9.2): founds outposts; the Settler's art
-    "type": "UNIT_COLONIST",
-    "stats": {"hp": 60, "attack": 0, "defense": 0, "magic": 0, "magic_defense": 0, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
-    "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
-    "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
-    "class": "UNITCLASS_COLONIST",
-    "domain": "DOMAIN_LAND",
-    "default_unit_ai": "UNITAI_UNKNOWN",
-    "description": "TXT_KEY_UNIT_COLONIST",
-    "civilopedia": "TXT_KEY_UNIT_COLONIST_PEDIA",
-    "strategy": "TXT_KEY_UNIT_COLONIST_STRATEGY",
-    "food": true,
-    "only_defensive": true,
-    "found_outpost": true,
-    "production_traits": {"TRAIT_EXPANSIVE": 100},
-    "cost": 60,
-    "advanced_start_cost": -1,
-    "min_area_size": -1,
-    "moves": 2,
-    "nuke_range": -1,
-    "combat_limit": 100,
-    "xp_value_attack": 8,
-    "xp_value_defense": 4,
-    "tier": 1
-  },
-  {
     // this game's own (docs/TRADE.md, 3.2): carries a trade route; the Settler's art
     "type": "UNIT_CARAVAN",
     "stats": {"hp": 60, "attack": 0, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
@@ -11320,6 +11294,7 @@
     "strategy": "TXT_KEY_UNIT_CARAVAN_STRATEGY",
     "only_defensive": true,
     "no_experience": true,
+    "prereq_tech": "TECH_CARTOGRAPHY",
     "cost": 60,
     "advanced_start_cost": -1,
     "min_area_size": -1,

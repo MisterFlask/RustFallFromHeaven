@@ -59,7 +59,7 @@ The decisions:
 
 ### 3.2 Establishing
 
-- The **Caravan** (`UNIT_CARAVAN`, cost 60, no tech **(default)**) is trained in any city. It is
+- The **Caravan** (`UNIT_CARAVAN`, cost 60, unlocked at Cartography) is trained in any city. It is
   not an army unit, costs no upkeep and counts for no military total.
 - Standing in a city of its owner that can be an origin, with a route free under 3.1, it takes
   the order **Establish route**: a destination and, for a foreign route, each caravan's cargo

@@ -1783,13 +1783,13 @@ mod tests {
         // +1 pair: Formation, free on the Phalanx's class (docs/UNIT_ROLES.md), on the Nullstone
         // Golem, which has no unit combat; -37 pairs and -654 in all: Extension I and II gone,
         // docs/ENGAGEMENTS.md, "Summons"; -1 pair and -783 in all: the Worker, the Mud Golem (its
-        // free Golem promotion) and the Work Boat gone, docs/WORKS.md; +261 in all and no pair:
-        // the Colonist, docs/NAVAL.md 9.2; +325 in all and no pair: PROMOTION_WOUNDED, which no
-        // unit combat allows, unit/fallen.rs; +1240 in all and no pair: the Caravan and its three
-        // guard promotions, docs/TRADE.md; +1 pair and +795 in all: the Worker, the Mud Golem and
-        // the Work Boat back, docs/EMPIRE.md section 5; +314 pairs and +795 in all: the Slinger, the
-        // Apprentice and the Novice, docs/EARLY_UNITS.md "Tier-1 roots".)
-        assert_eq!((n, own_promotions * own_units), (26798, 87715));
+        // free Golem promotion) and the Work Boat gone, docs/WORKS.md; +325 in all and no pair:
+        // PROMOTION_WOUNDED, which no unit combat allows, unit/fallen.rs; +1240 in all and no pair:
+        // the Caravan and its three guard promotions, docs/TRADE.md; +1 pair and +795 in all: the
+        // Worker, the Mud Golem and the Work Boat back, docs/EMPIRE.md section 5; +314 pairs and
+        // +795 in all: the Slinger, the Apprentice and the Novice, docs/EARLY_UNITS.md "Tier-1
+        // roots". The Colonist was removed.)
+        assert_eq!((n, own_promotions * own_units), (26798, 87450));
     }
 
     #[test]

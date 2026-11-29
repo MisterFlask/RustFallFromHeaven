@@ -250,7 +250,7 @@ went wrong", below.)
   `IGNORE_PLOT_GROUP_FOR_TRADE_ROUTES`). A player has `INITIAL_TRADE_ROUTES` (now 2; FFH2 1) routes
   plus its techs', civics' and buildings' `trade_routes` and the votes', more from coastal cities by
   `coastal_trade_routes`; a city is the origin of 1 plus its buildings' `trade_routes`. A Caravan
-  (`UNIT_CARAVAN`, cost 60, no tech, every civilization) in a city of its owner establishes a route
+  (`UNIT_CARAVAN`, cost 60, unlocked at Cartography, every civilization) in a city of its owner establishes a route
   to a revealed city of its owner or of a player it may trade with (open borders, vassal or master,
   no war, no no-foreign-trade civic), over a path of the route's own (roads 3, land 6, water 4 in
   range and not in a closed sea). Two caravans carry it, moving at the end of their owner's turn by
@@ -785,8 +785,8 @@ flag.
   owner's direction). *Far shores*: after the starts are normalized, when the map has a land area
   with no start and at least 8 plots, every Gems, Silk and Incense on a starting landmass (outside
   a start's city radius) moves to a far-shore plot that can hold it, and each far shore gets a raw
-  mana node per 40 plots (at least one); map RNG. *Outposts*: the new Colonist (half a Settler's
-  cost) founds one, and the Settler can (`MISSION_FOUND` with data1 1), on a coastal site off the
+  mana node per 40 plots (at least one); map RNG. *Outposts*: founded by the Settler
+  (`MISSION_FOUND` with data1 1; the separate Colonist unit was removed on 2026-11-29), on a coastal site off the
   capital's landmass: population 2 at most, radius 1 (borders at culture level 1 at most), builds
   nothing, no governor, no maintenance, not counted in the number-of-cities costs (maintenance,
   civic upkeep, anarchy, the Kuriotates' limit), never a capital; a player left

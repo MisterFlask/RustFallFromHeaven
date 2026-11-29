@@ -9,8 +9,8 @@
 //! drawn at random; one that fits nowhere stays. Each far shore then gets one raw mana node per
 //! `FAR_SHORE_MANA_PLOTS` of its plots, at least one, on plots that can hold it.
 //!
-//! **Outposts** (`City::outpost`): founded by the Colonist (`found_outpost`) or by any unit that
-//! founds cities, by its second action (`MISSION_FOUND` with data1 [`FOUND_OUTPOST`]), on a plot
+//! **Outposts** (`City::outpost`): founded by any unit that founds cities (or has `found_outpost`),
+//! by its second action (`MISSION_FOUND` with data1 [`FOUND_OUTPOST`]), on a plot
 //! where a city can be founded, next to water of the ocean's minimum size, on a land area other
 //! than its owner's capital's ([`Game::player_outpost_site_refusal`]). An outpost has radius 1
 //! (the 8 plots around it, borders at culture level 1 at most), grows to `OUTPOST_MAX_POP`,
@@ -217,8 +217,7 @@ impl Game {
         self.map.plot_xy(x, y).is_some_and(|plot| self.player_outpost_site_refusal(p, plot, test_visible).is_none())
     }
 
-    /// Whether unit `u` founds outposts at all: a Colonist (`found_outpost`) or a unit that
-    /// founds cities.
+    /// Whether unit `u` founds outposts at all: a unit that founds cities (or has `found_outpost`).
     pub fn unit_founds_outposts(&self, u: UnitId) -> bool {
         let info = &self.d.units[self.units[u].unit_type];
         info.found_outpost || info.found

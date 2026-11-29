@@ -70,7 +70,7 @@ impl World {
     }
 
     fn outpost(&mut self) -> CityId {
-        let u = self.unit(self.p0, "UNIT_COLONIST", 22, 7);
+        let u = self.unit(self.p0, "UNIT_SETTLER", 22, 7);
         assert!(self.g.unit_found_outpost(u));
         self.g.map.plot_xy(22, 7).and_then(|q| self.g.map.plots[q].plot_city).expect("an outpost")
     }
@@ -137,14 +137,14 @@ fn lanes_open_and_cut_on_the_sea_layer() {
 #[test]
 fn the_found_outpost_action_and_its_reason() {
     let mut w = world();
-    let colonist = w.unit(w.p0, "UNIT_COLONIST", 12, 4);
-    let acts = view::units::actions(&w.v(), &[colonist]);
+    let settler = w.unit(w.p0, "UNIT_SETTLER", 12, 4);
+    let acts = view::units::actions(&w.v(), &[settler]);
     let a = acts.iter().find(|a| a.get("outpost").is_some_and(|o| o.as_bool() == Some(true))).expect("the action");
     assert_eq!(a.get("enabled").and_then(Json::as_bool), Some(false));
     assert!(a.get("help").and_then(Json::as_str).unwrap().contains("another landmass than your capital's"));
-    // No found-city action for the Colonist.
+    // Found-city action is also present for the Settler.
     let found = MissionType::MISSION_FOUND;
-    assert!(!acts.iter().any(|a| a.get("mission").and_then(Json::as_i64) == Some(found.idx() as i64) && a.get("outpost").is_none()));
+    assert!(acts.iter().any(|a| a.get("mission").and_then(Json::as_i64) == Some(found.idx() as i64) && a.get("outpost").is_none()));
 }
 
 #[test]

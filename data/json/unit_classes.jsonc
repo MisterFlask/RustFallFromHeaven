@@ -1630,15 +1630,6 @@
     "default_unit": "UNIT_WORKER"
   },
   {
-    // this game's own (docs/NAVAL.md, 9.2)
-    "type": "UNITCLASS_COLONIST",
-    "description": "TXT_KEY_UNIT_COLONIST",
-    "max_global_instances": -1,
-    "max_team_instances": -1,
-    "max_player_instances": -1,
-    "default_unit": "UNIT_COLONIST"
-  },
-  {
     // this game's own (docs/TRADE.md, 3.2)
     "type": "UNITCLASS_CARAVAN",
     "description": "TXT_KEY_UNIT_CARAVAN",

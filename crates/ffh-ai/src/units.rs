@@ -315,10 +315,6 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             }
             continue;
         }
-        // A colonist goes to its outpost site (docs/NAVAL.md, 8), in boats too.
-        if crate::outposts::colonist(g, v, grp, head) {
-            continue;
-        }
         // A Caravan with no route goes to establish one (docs/TRADE.md, section 8).
         if crate::caravans::caravan(ai, g, v, grp, head) {
             continue;

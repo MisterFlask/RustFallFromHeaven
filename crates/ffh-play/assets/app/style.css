@@ -812,9 +812,10 @@ h4.sub { margin: 8px 0 2px; font-size: 0.9em; }
 .ptip-line .ctoken { width: 22px; height: 22px; }
 .ptip-line .ctoken img, .ptip-line .ctoken canvas { width: 14px; height: 14px; }
 
-/* The tech tree. */
+/* The tech tree: fills nearly the entire viewport (nothing behind it can be used while open). */
 .modal { min-width: 0; }
-.modal.techtree { width: min(1400px, 100%); height: calc(100vh - 32px); height: calc(100dvh - 32px); }
+#modals .backdrop:has(> .modal.techtree) { padding: 8px; }
+.modal.techtree { width: 100%; height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
 .techtree .modal-body { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1; }
 /* The tree's view: a visible scrollbar, and edge fades where more of it lies beyond (empire.js
    sets .more-right/.more-down on scroll). */
@@ -1134,10 +1135,10 @@ html.art .tap-mode button.on:not(.link):not(.close):not(.cplot):not(.tech):not(.
   .tooltip { max-width: min(380px, calc(100% - 8px)); }
   #toasts { left: 12px; right: 12px; bottom: 64px; }
   .toast { max-width: 100%; }
-  #modals .backdrop { padding: 0; }
+  #modals .backdrop, #modals .backdrop:has(> .modal.techtree) { padding: 0; }
   .modal { max-height: 100vh; max-height: 100dvh; }
   .modal.wide, .modal.city-screen, .modal.techtree { width: 100%; }
-  .modal.techtree { height: 100vh; height: 100dvh; }
+  .modal.techtree { height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; }
   .modal-head, .modal-body, .modal-buttons { padding-left: 10px; padding-right: 10px; }
   .city-cols, .trade { grid-template-columns: minmax(0, 1fr); }
   .build-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
