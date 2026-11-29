@@ -188,10 +188,13 @@ fn pidx(i: usize) -> PlotIdx {
     PlotIdx(i as u32)
 }
 
+/// Steps between two plots of the plan, x wrapping (the map wraps east-west): what
+/// `Game::step_distance` gives on the generated map.
 fn cheb(w: &World, a: usize, b: usize) -> i32 {
     let (ax, ay) = (a as i32 % w.w, a as i32 / w.w);
     let (bx, by) = (b as i32 % w.w, b as i32 / w.w);
-    (ax - bx).abs().max((ay - by).abs())
+    let dx = (ax - bx).abs();
+    dx.min(w.w - dx).max((ay - by).abs())
 }
 
 /// The kind of the region of plot `i` (`None` for open ocean).
@@ -871,8 +874,10 @@ impl MapScript for MarchesMapScript {
         "Marches"
     }
 
+    /// The ocean wraps east-west; no land crosses the seam (docs/MAPGEN.md, "The ocean wraps
+    /// east-west").
     fn get_wrap_x(&self, _: &Game) -> Option<bool> {
-        Some(false)
+        Some(true)
     }
 
     fn get_wrap_y(&self, _: &Game) -> Option<bool> {
@@ -1180,12 +1185,13 @@ impl MapScript for MarchesMapScript {
         let w = &plan.world;
         let n = w.land.len();
         let region_of = |i: usize| (w.region[i] != NO_REGION).then(|| &w.regions[w.region[i] as usize]);
+        // Within `r` steps, x wrapping (a far shore by the seam has water on both sides of it).
         let near = |i: usize, r: i32, pred: &dyn Fn(usize) -> bool| {
             let (x, y) = (i as i32 % w.w, i as i32 / w.w);
             for dy in -r..=r {
                 for dx in -r..=r {
-                    let (nx, ny) = (x + dx, y + dy);
-                    if nx >= 0 && ny >= 0 && nx < w.w && ny < w.h && pred(w.idx(nx, ny)) {
+                    let (nx, ny) = ((x + dx).rem_euclid(w.w), y + dy);
+                    if ny >= 0 && ny < w.h && pred(w.idx(nx, ny)) {
                         return true;
                     }
                 }

@@ -8,10 +8,12 @@
 //
 // Writes, from one `ffh-play serve` with no game:
 //   new-game-map-type.png  the New game dialog's World block with Marches selected and its help
-//                          (the map-type selector's tooltip) shown
+//                          (the map-type selector's tooltip, "The map wraps east–west.") shown
 //   map-overview.png       the game started from it, debug reveal on, zoomed out to fit the map's width
 //   map-homeland.png       zoomed in on the human's start (where its units stand)
 //   map-seas.png           the Sea layer (the named seas) on the sea nearest the start, tile 40 px+
+//   map-seam.png           centred on the east-west seam (x = 0): the ocean across it and the
+//                          nearest land on both sides
 
 import fs from "node:fs";
 import path from "node:path";
@@ -227,6 +229,31 @@ async function main() {
     // 3. The homeland: zoomed in on the start.
     await frame(page, { ts: 72, ...start, layer: "terrain" });
     await crop(page, ["#mapwrap"], "map-homeland.png", { pad: 0 });
+    // 5. The seam: centred on x = 0, on the row where land comes nearest the seam from both sides
+    //    together, zoomed so that the nearer land on each side is in frame (at least 4 columns
+    //    of it past the farther side's nearest land).
+    const seam = await page.evaluate(async () => {
+      const { tname } = await import("/app/state.js");
+      const m = window.ffh.S.map;
+      const land = (x, y) => tname("PlotType", m.plot_type?.[y * m.w + x]) !== "PLOT_OCEAN";
+      // Per row: columns of water from the seam to the first land, west (x = w-1 down) and east
+      // (x = 0 up).
+      let best = null;
+      for (let y = 0; y < m.h; y++) {
+        let e = 0;
+        while (e < m.w && !land(e, y)) e++;
+        let wst = 0;
+        while (wst < m.w && !land(m.w - 1 - wst, y)) wst++;
+        if (e >= m.w) continue;
+        const span = Math.max(e, wst);
+        if (!best || span < best.span) best = { y, span, e, w: wst };
+      }
+      return best ?? { y: Math.floor(m.h / 2), span: Math.floor(m.w / 4), e: 0, w: 0 };
+    });
+    const seamTs = Math.max(fit, Math.min(48, Math.floor(VIEW.width / (2 * (seam.span + 5)))));
+    console.log(`seam: row ${seam.y}, land ${seam.w} columns west and ${seam.e} east of it`);
+    await frame(page, { ts: seamTs, x: 0, y: seam.y, layer: "terrain" });
+    await crop(page, ["#mapwrap"], "map-seam.png", { pad: 0 });
     await page.close();
   } finally {
     await server.stop();

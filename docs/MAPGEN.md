@@ -14,8 +14,8 @@ name are `Marches`). A march is the contested land between two homelands, the re
 map is built around. The map is planned in the units the rules use, then drawn. The plan is
 `crates/ffh-core/src/mapscript/marches/layout.rs` (pure, no `Game`, integer math, the map RNG);
 the map script that carries it into the game is `crates/ffh-core/src/mapscript/marches.rs`
-(`MarchesMapScript`). The map does not wrap. Plot `(x, y)` is index `y * w + x`, `y = 0` the
-south (hot) row.
+(`MarchesMapScript`). The map wraps east–west, not north–south ("The ocean wraps east–west",
+below). Plot `(x, y)` is index `y * w + x`, `y = 0` the south (hot) row.
 
 ### Regions
 
@@ -88,11 +88,14 @@ in the order `attempt` runs them (`Gen::<stage>`):
    land is a tenth of the main land: with three or more, split by random weights so that the
    largest is at least twice the smallest (each `FAR_SHORE_MIN_PLOTS + 4` .. 60 plots); with
    fewer, evenly (`FAR_SHORE_MIN_PLOTS + 4` .. 40). Their tiers cycle 1, 0, 2 over the sea ranges (the last one at tier 1 or beyond if none is yet); a
-   site is 5+ plots from the map edge and 3+ from land, and the island keeps 2 plots of water from
-   other land, 3 from the edge, its bounding box at most 5 : 2. An island under
+   site is 5+ plots from the north and south edges and 3+ from land, and the island keeps 2 plots
+   of water from other land and 3 from the north and south edges, its bounding box at most 5 : 2.
+   Sites and islands keep off the two seam columns (`1 <= x <= w - 2`); ranges, clearances from
+   land and the distance between far shores are measured across the seam. An island under
    `FAR_SHORE_MIN_PLOTS + 2` plots is dropped. When no far shore lies past the first range, only
    the ones the floor needs are kept. A tier-2 far shore (a tier-1 one at 40%) gets an islet
-   (2-4 plots) halfway along the shortest water path back to a homeland coast. A land region is
+   (2-4 plots) halfway along the shortest water path back to a homeland coast (across the seam
+   when that is shorter). A land region is
    coastal when 4+ of its plots touch water of `MIN_WATER_SIZE_FOR_OCEAN`+ plots.
 6. **Borders** (`borders`). Each region draws a frontier character: Homeland walled 25%, open
    47%, mixed 28%; March open 75%, mixed 25%; Wilds walled 25%, open 42%, mixed 33%. A border is a
@@ -152,8 +155,9 @@ in the order `attempt` runs them (`Gen::<stage>`):
     by a river get flood plains, 15% of the rest scrub, 3% oases. In a capital's fat cross at most
     a third of the land is barren (desert without flood plains or oasis, or snow).
 12. **Seas** (`make_seas`). Each basin is split into round(plots / `SEA_TARGET_PLOTS`) seas (at
-    least 1); the remaining water, per 8-connected component, likewise; a component under
-    `SEA_MIN_PLOTS` joins a neighbouring sea. A water body that touches no map edge and holds one
+    least 1); the remaining water, per 8-connected component (x wrapping), likewise, the
+    farthest-point split measured across the seam; a component under `SEA_MIN_PLOTS` joins a
+    neighbouring sea. A water body that touches neither the north nor the south edge and holds one
     sea is a lake.
 13. **Floors** (`floors`, `Report`). Hard floors, one violation line each:
     F1 the smallest homeland has 85%+ of `hb` habitable plots and the largest at most 135% of the
@@ -162,16 +166,47 @@ in the order `attempt` runs them (`Gen::<stage>`):
     on the coast when there are enough; F4 at least `far_need` far shores (2; 1 with two
     civilizations; 0 on a Duel-sized map with more than 4), none out of the last range, one past
     the first range when there are 2+; F5 a capital's fat cross holds 9+ own habitable plots on
-    the coast, 12+ inland; F6 every river ends in water, no far shore or islet touches other land,
-    TwinLands' two sides do not touch; F7 (2+ civilizations) the largest room (stage 8) at most
-    twice the smallest. `Report` also measures (soft): the edges by type, far-shore tiers and
-    boxes, islets, seas, lakes, land, peaks, river edges, each homeland's habitable plots, each
+    the coast, 12+ inland; F6 every river ends in water, no far shore or islet touches other land
+    (8-adjacent, across the seam too), TwinLands' two sides do not touch; F7 (2+ civilizations)
+    the largest room (stage 8) at most twice the smallest. `Report` also measures (soft): the edges
+    by type, far-shore tiers, boxes and distance from the north or south edge (`far_edge`),
+    islets, seas, lakes, land, peaks, river edges, each homeland's habitable plots, each
     civilization's room (`room`), the cut between each capital and its nearest neighbour (plots whose loss parts them,
     capped at 16) and the share of homelands with a cut of 3 or fewer (`choke_pct`).
 
+### The ocean wraps east–west
+
+The script reports `wrap_x` true and `wrap_y` false; there is no option. What wraps is the ocean:
+column 0 and column `w - 1` are neighbours for every pass of the layout that walks or measures
+water. The land does not cross the seam:
+
+- The main continent is unchanged: it keeps 2 plots from all four edges, so the two seam columns
+  are always water. The stages that build it (sites, growth, borders, relief, rivers, biomes,
+  capitals) walk the grid without wrapping, and floors F1-F3, F5 and F7 read it as before.
+- Far shores and islets may come up to the seam but not across it: their plots keep to
+  `1 <= x <= w - 2`, and keep their distance from the north and south edges (site 5, plots 3).
+  North and south are real edges.
+- Wrap-aware in x: the range field from the homelands' coasts (far-shore sites, each far shore's
+  and islet's `tier`, the report), the far shores' clearance from land and from each other, the
+  islets' water path, the seas' components and their split, the lake rule (a body touching
+  neither the north nor the south edge), floor F6's separation check, and the spacing of city
+  sites (4+ steps). In the script, steps between plots (`cheb`: lairs, huts, mana, sites) and the
+  neighbourhoods of the unique features (Aifon Isle within 2 of a far shore, the Maelstrom 2 from
+  land) are measured across the seam; the engine's `plot_xy` and `plot_city` already wrap.
+
+Why: the sea rules range ships from ports (8 steps, 12 and 16 with the range techs), and on a map
+that does not wrap each stretch of the outer ocean faces one coast. With the land and the starts
+left as they were and only the engine's wrap flag switched on (40 Standard maps, 7
+civilizations), the civilizations whose home coast reaches a far shore within 16 sea steps rose
+from 2.1 to 3.2 per far shore on average.
+
+A consequence in the rules: the circumnavigation bonus (`circumnavigation_available`,
+`game/turn.rs`: the first team to see all the way round gets a free sea move) needs a wrapping map
+with at most two thirds land, so it can be won on this map type.
+
 ### Map sizes
 
-`layout::dims`, in plots (no wrap), against the other map types at medium sea level:
+`layout::dims`, in plots (wrapping east–west), against the other map types at medium sea level:
 
 | World size | Marches | Fractal | Erebus |
 |---|---|---|---|
@@ -192,7 +227,7 @@ script by name with no plan; every hook then falls back to the engine's default.
 
 | Hook | What it does |
 |---|---|
-| `get_grid_size`, `get_wrap_x/y`, `get_top/bottom_latitude` | `dims` of the world size; no wrap; latitudes 85 to 5. |
+| `get_grid_size`, `get_wrap_x/y`, `get_top/bottom_latitude` | `dims` of the world size; `wrap_x` true, `wrap_y` false; latitudes 85 to 5. |
 | `generate_plot_types` | Builds `Params` from the rules and the civilizations, runs `layout::generate`, keeps the plan; ocean, flat, hills and peaks as planned. |
 | `generate_terrain_types` | Ground as planned (Grass, Plains, Desert, Tundra, Snow, Marsh); the engine's water. |
 | `add_rivers` | The planned river edges. |
@@ -323,7 +358,10 @@ not FFH2's.
 - `ffh map-probe --map Marches [--seed N --size WORLDSIZE_X --civs N]`: the map's structure
   measures as one JSON line (`crates/ffh-cli/src/mapprobe.rs`): per civilization its land
   neighbours, the cut to the nearest one, its own land and its reach by sea; the named seas and
-  the far shores.
+  the far shores (`"far"`: the plots of each land area with no start and 8+ plots), and per far
+  shore, in the same order, how many civilizations' home coasts reach its shore water (the water
+  of 20+ plot bodies next to it) within 8 and within 16 steps by sea (`"far_reach":[[n8,n16],..]`).
+  It runs on any map type.
 - `--map NAME` on `ffh autoplay|bench|stats|save|far-shores|map-probe` (any name
   `mapscript::map_script_named` accepts; Fractal by default; `ffh save` + `ffh resume` keep it),
   on `ffh-play serve|agent` (sets the new game's `map_script`), on `tools/r3d-huge.mjs` and on
@@ -340,50 +378,66 @@ not FFH2's.
 ### Measures
 
 `ffh map-probe`, 40 seeds each (1-40), Standard size, 7 civilizations, default settings; measured
-on the generated map before the first turn (2026-11-29, with the start dens placed).
+on the generated map before the first turn (2026-11-29, with the start dens placed; Marches
+wrapping east–west).
 
 | | Fractal | Erebus | Marches |
 |---|---|---|---|
 | Map (plots) | 84x52 | 52x52 | 68x44 |
-| Land plots (median); water share | 891; 76% | 1947; 28% | 1292; 58% |
+| Land plots (median); water share | 891; 76% | 1947; 28% | 1290; 58% |
 | Peaks, share of land | 1% | 34% | 7% |
 | Civilizations with no land path to another start | 12% | 9% | 0% |
-| Nearest start over land, steps (median) | 12 | 15 | 15 |
+| Nearest start over land, steps (median) | 12 | 15 | 14.5 |
 | Own land within 10 steps: best civilization / worst, median map | 3.0 | 2.7 | 1.8 |
-| Maps where that ratio is at most 2 | 12% | 18% | 72% |
-| Nearest land neighbours parted by closing 3 plots or fewer | 12% | 80% | 43% |
-| ... by closing 1 plot | 3% | 37% | 3% |
+| Maps where that ratio is at most 2 | 12% | 18% | 88% |
+| Nearest land neighbours parted by closing 3 plots or fewer | 12% | 80% | 40% |
+| ... by closing 1 plot | 3% | 37% | 8% |
 | Starts with no sea within 8 land steps | 0% | 30% | 1% |
-| Starts with a rival's home coast within 8 steps by sea | 96% | 60% | 93% |
+| Starts with a rival's home coast within 8 steps by sea | 96% | 60% | 96% |
 | Maps with no far shore | 25% | 45% | 0% |
-| Far shores a map (median); their plots (10th / median / 90th percentile) | 1; 9 / 27 / 62 | 1; 45 / 80 / 138 | 4; 13 / 23 / 45 |
-| Nearest far shore from a home coast: within 8 / 9-12 / 13-16 / farther or none | 30 / 17 / 14 / 39% | 32 / 5 / 7 / 56% | 57 / 15 / 8 / 20% |
+| Far shores a map (median); their plots (10th / median / 90th percentile) | 1; 9 / 27 / 62 | 1; 45 / 80 / 138 | 4; 12 / 19 / 40 |
+| Nearest far shore from a home coast: within 8 / 9-12 / 13-16 / farther or none | 30 / 17 / 14 / 39% | 32 / 5 / 7 / 56% | 57 / 23 / 6 / 14% |
+| Civilizations whose home coast reaches a far shore within 8 / 16 sea steps (mean per far shore) | 1.2 / 3.1 | 2.0 / 3.0 | 1.3 / 3.3 |
 | Named seas a map (median) | 87 | 19 | 43 |
-| Seas touching two civilizations' home coasts; touching none | 8%; 64% | 15%; 38% | 13%; 40% |
-| Starts on a river / on the coast / on hills | 61 / 52 / 30% | 64 / 24 / 42% | 100 / 51 / 20% |
-| City-site value of the start (median; the Kuriotates left out) | 9304 | 8541 | 10921 |
-| Worst start / the map's median start, median map | 0.52 | 0.49 | 0.72 |
-| Maps where that is under 0.65 | 29 | 34 | 15 |
-| Maps passing four floors together | 3 | 1 | 29 |
+| Seas touching two civilizations' home coasts; touching none | 8%; 64% | 15%; 38% | 14%; 39% |
+| Starts on a river / on the coast / on hills | 61 / 52 / 30% | 64 / 24 / 42% | 100 / 48 / 18% |
+| City-site value of the start (median; the Kuriotates left out) | 9304 | 8541 | 10630 |
+| Worst start / the map's median start, median map | 0.52 | 0.49 | 0.77 |
+| Maps where that is under 0.65 | 29 | 34 | 10 |
+| Maps passing four floors together | 3 | 1 | 33 |
 
 Words: *own land* is the passable land nearer to this start over land than to any other; a *home
 coast* is the water of 20+ plots next to own land within 8 land steps of the start; the *four
 floors* are: every civilization has another start within 24 land steps, at least 60 plots of own
-land within 10 steps, the best / worst ratio of that at most 2, and the map has a far shore.
+land within 10 steps, the best / worst ratio of that at most 2, and the map has a far shore. The
+nearest-far-shore row counts the maps that have one. A median of an even count is the mean of the two
+middle values (land plots rounded down); "a map" medians and the worst-start ratio take the upper
+middle value. A civilization *reaches* a far shore when its home coast is within that many steps
+by sea of the far shore's shore water (the water of 20+ plots next to it): probe field
+`far_reach`.
 
 What the numbers say:
 
+- The wrap moved the far shores toward the seam (58 of 116 at Standard over seeds 1-30 have a plot
+  within 3 columns of it; none could before) and nearer the homelands across it: the
+  civilizations reaching a far shore within 16 sea steps are 3.3 per far shore, against 2.1 before
+  the wrap (the experiment above) and 3.1 on Fractal. Main-continent rows moved too, with no rule of
+  theirs changed: the far-shore stage draws the map RNG differently, and every later stage draws
+  on from there.
 - Room is the layout's floor F7 (at most 2 between the planned capitals). The start then moves up
-  to 2 steps to a better site, which is why 28% of maps end above 2 (90th percentile 2.4).
-- The worst start's aim was 0.80 of the map's median; it is 0.72 at Standard (0.81-0.88 on Duel to
-  Small, 0.67-0.73 on Large and Huge). The starts the equalizer cannot lift are ringed by coast and
-  ocean: it adds only food a civilization can see, and a start keeps its coast.
+  to 2 steps to a better site, which is why 5 maps of 40 end above 2 (90th percentile 2.2).
+- The worst start's aim was 0.80 of the map's median; it is 0.77 at Standard (0.83-0.95 on Duel to
+  Small, 0.70-0.75 on Large and Huge; 10 maps each). The starts the equalizer cannot lift are
+  ringed by coast and ocean: it adds only food a civilization can see, and a start keeps its
+  coast.
 - Shared seas are no better than Erebus's. Only the planned Basins are seas by plan; the open
-  ocean is cut by distance, as on every map.
-- Far shores of the third range (13-16) are rare below Large: the open ocean that far from every
-  homeland coast, 5 plots from the map edge and 3 from land, is not there on the smaller maps.
-- Sidar's start is valued at about 19 000 against 10 000 to 13 000 for the others; the cause is
-  not known (the city-site value is the AI's, and counts what a leader's traits favour).
+  ocean is cut by distance, as on every map; the seas by the seam run across it.
+- Far shores of the third range (13-16) are rare below Large: open ocean that far from every
+  homeland coast, 5 plots from the north and south edges and 3 from land, is not there on the
+  smaller maps, and with the wrap the ocean by the seam is near the homelands on both sides of it
+  (1 tier-2 far shore at Standard over seeds 1-30, 11 on Large, 32 on Huge).
+- Per civilization the median start value is 9 600 to 12 700 (the Kuriotates, whose value counts
+  37 plots, about 43 000).
 
 Not measured: how games go. Whether a start's numbers predict its score (the test of fairness
 this generator was designed for) needs many AI games with one leader in every slot.

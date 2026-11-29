@@ -32,10 +32,11 @@ fn game(world: &str, civs: usize, seed: u32, force: &[&str]) -> (Game, Arc<March
 const CASES: [(&str, usize, u32); 4] =
     [("WORLDSIZE_DUEL", 2, 1), ("WORLDSIZE_TINY", 3, 2), ("WORLDSIZE_SMALL", 5, 3), ("WORLDSIZE_STANDARD", 7, 4)];
 
+/// Steps between two plots (the map wraps east-west).
 fn cheb(g: &Game, a: PlotIdx, b: PlotIdx) -> i32 {
     let (ax, ay) = g.map.xy(a);
     let (bx, by) = g.map.xy(b);
-    (ax - bx).abs().max((ay - by).abs())
+    g.step_distance(ax, ay, bx, by)
 }
 
 fn fat_cross(g: &Game, p: PlotIdx) -> Vec<PlotIdx> {
@@ -58,6 +59,13 @@ fn generated_maps_hold_the_plan() {
         let ctx = format!("{world} seed {seed}");
         assert_eq!(plan.civs.len(), civs, "{ctx}");
         assert!(ms.bonus_report().is_some(), "{ctx}");
+        assert!(g.map.wrap_x && !g.map.wrap_y, "{ctx}: the map wraps east-west only");
+        // No land on the two seam columns: the ocean runs across the seam.
+        for y in 0..g.map.grid_height {
+            for x in [0, g.map.grid_width - 1] {
+                assert!(g.plot_is_water(g.map.plot_xy(x, y).unwrap()), "{ctx}: land at ({x}, {y}) on the seam");
+            }
+        }
 
         // Starts: one per civ, habitable, in its homeland, not cramped.
         let mut starts = Vec::new();

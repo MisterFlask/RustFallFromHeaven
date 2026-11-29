@@ -194,7 +194,10 @@ went wrong", below.)
   "Marches"). The engine's start normalizers that would undo the plan (move starts, add rivers or
   lakes, remove peaks or bad terrain) are skipped, goody huts and lairs are kept 3 steps from the
   starts, and a far-shore resource the start normalizer leaves on a starting landmass outside a
-  start's fat cross is replaced by a luxury. Other map
+  start's fat cross is replaced by a luxury. The map wraps east–west (not north–south): the ocean
+  runs across the seam and no land crosses it (docs/MAPGEN.md, "The ocean wraps east–west"), so
+  the circumnavigation bonus (`circumnavigation_available`: the first team to see all the way
+  round gets a free sea move) can be won on it, as on Fractal (which wraps east–west). Other map
   types are unchanged.
 - **Technology is in no deal** (the owner's decision, 2026-11-28; docs/EMPIRE.md section 10: tech
   trading "pushes toward everyone being able to do the same kinds of stuff"). `TRADE_TECHNOLOGIES`

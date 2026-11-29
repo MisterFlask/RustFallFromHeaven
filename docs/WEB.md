@@ -105,8 +105,8 @@ node tools/web-site-smoke.mjs --site /tmp/ffh-site --serve --port 8000
   (default `target/web-site-smoke`). `--isolated`: the server sends the isolation headers itself.
   `--no-sw`: a browser without service workers (the fallback). `--turns N`, `--seed N`,
   `--base /path/`, `--headed`. `--map Fractal|Erebus|ErebusTerra|Marches` (Fractal by default):
-  the game's map type, and for the others a check of the Tiny map's size and that it does not wrap
-  (Erebus 36x36, Erebus Terra 76x36, Marches 48x32).
+  the game's map type, and for the others a check of the Tiny map's size and wrap (Erebus 36x36
+  and Erebus Terra 76x36, neither wrapping; Marches 48x32, wrapping east-west only).
 - The page side's own tests: `node --test crates/ffh-web/site/test/` (a stand-in engine with the
   real interface; they build small wasm programs with rustc). The client's checks are unchanged
   (`tools/web-check.sh`, `tools/web-smoke.mjs` against `ffh-play serve`), as is

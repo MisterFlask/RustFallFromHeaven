@@ -369,7 +369,7 @@ pub fn setup_lists(d: &GameData) -> Json {
             crate::jobj! { "id" => "Fractal", "type" => "Fractal", "name" => "Fractal", "help" => "Continents and islands, with latitude-based climates. Wraps east–west." },
             crate::jobj! { "id" => "Erebus", "type" => "Erebus", "name" => "Erebus", "help" => "Mountain-enclosed valleys, river passes and connected seas. Regional climates follow elevation and rainfall. The map does not wrap." },
             crate::jobj! { "id" => "ErebusTerra", "type" => "ErebusTerra", "name" => "Erebus Terra", "help" => "Two continents of mountain-enclosed valleys, separated by deep ocean. Everyone starts on the larger continent; the unpopulated New World has about one-third as much habitable land and exclusive Gems, Silk, Incense and Mithril." },
-            crate::jobj! { "id" => "Marches", "type" => "Marches", "name" => "The Marches", "help" => "A homeland for each civilization, contested land between neighbours, wilderness, and islands nobody starts on. Mountain ridges with passes; rivers through the passes. A civilization with a home terrain starts in it. The map does not wrap." },
+            crate::jobj! { "id" => "Marches", "type" => "Marches", "name" => "The Marches", "help" => "A homeland for each civilization, contested land between neighbours, wilderness, and islands nobody starts on. Mountain ridges with passes; rivers through the passes. A civilization with a home terrain starts in it. The map wraps east–west." },
         ]),
         "sea_levels" => list_help::<SeaLevelType>(d, |_| true, |s| xml(&d.sea_levels[s].base.help)),
         "options" => list_help::<GameOptionType>(d, |o| d.game_options[o].visible, |o| xml(&d.game_options[o].base.help)),

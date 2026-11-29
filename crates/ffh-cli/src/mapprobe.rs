@@ -1,6 +1,7 @@
 //! `ffh map-probe`: structure measures of a generated map as one JSON line (docs/MAPGEN.md,
 //! "Measures"): for each civilization its land neighbours, the plots that part it from the
-//! nearest one, its own land and its reach by sea; the named seas and the far shores.
+//! nearest one, its own land and its reach by sea; the named seas and the far shores, and per
+//! far shore how many civilizations' home coasts reach it within 8 and 16 steps by sea.
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use std::collections::VecDeque;
@@ -157,6 +158,15 @@ pub fn map_probe_json(g: &Game) -> String {
         }
     }
     let far_coast: Vec<PlotIdx> = g.map.plot_ids().filter(|&p| big_water(p) && nb(g, p).into_iter().any(|q| far_area(q))).collect();
+    // Each far shore (in `far` order) and its shore water: the big water next to it.
+    let far_ids: Vec<AreaId> =
+        g.map.areas.iter().filter(|(_, a)| !a.water && a.num_starting_plots == 0 && a.num_tiles >= 8).map(|(id, _)| id).collect();
+    let far_shore: Vec<Vec<PlotIdx>> = far_ids
+        .iter()
+        .map(|&a| g.map.plot_ids().filter(|&p| big_water(p) && nb(g, p).into_iter().any(|q| g.map.plots[q].area == Some(a))).collect())
+        .collect();
+    // Per far shore: civs whose home coast reaches it within 8 and within 16 steps by sea.
+    let mut far_reach = vec![(0u32, 0u32); far_ids.len()];
     let mut out = Vec::new();
     let mut sea_users: Vec<Vec<usize>> = vec![Vec::new(); g.map.seas.len()];
     for i in 0..n {
@@ -174,6 +184,15 @@ pub fn map_probe_json(g: &Game) -> String {
         let sea_min = |ps: &[PlotIdx]| ps.iter().map(|q| wd[q.0 as usize]).filter(|&d| d > 0).min().unwrap_or(-1);
         let sea_rival = (0..n).filter(|&j| j != i).map(|j| sea_min(&coast[j])).filter(|&d| d > 0).min().unwrap_or(-1);
         let sea_far = sea_min(&far_coast);
+        for (k, shore) in far_shore.iter().enumerate() {
+            let r = sea_min(shore);
+            if r > 0 && r <= 8 {
+                far_reach[k].0 += 1;
+            }
+            if r > 0 && r <= 16 {
+                far_reach[k].1 += 1;
+            }
+        }
         for q in &coast[i] {
             if let Some(s) = g.map.plots[*q].sea {
                 if !sea_users[s.0 as usize].contains(&i) {
@@ -199,13 +218,8 @@ pub fn map_probe_json(g: &Game) -> String {
         ));
     }
     let seas: Vec<String> = g.map.seas.iter().enumerate().map(|(s, sea)| format!("[{},{}]", sea.plots.len(), sea_users[s].len())).collect();
-    let far: Vec<String> = g
-        .map
-        .areas
-        .iter()
-        .filter(|(_, a)| !a.water && a.num_starting_plots == 0 && a.num_tiles >= 8)
-        .map(|(_, a)| a.num_tiles.to_string())
-        .collect();
+    let far: Vec<String> = far_ids.iter().map(|&a| g.map.areas[a].num_tiles.to_string()).collect();
+    let far_reach: Vec<String> = far_reach.iter().map(|(a, b)| format!("[{a},{b}]")).collect();
     // Water by its distance from any land area of 8+ plots (the most any port could reach), and
     // from the civs' home coasts.
     let shore: Vec<PlotIdx> = g.map.plot_ids().filter(|&p| water(p) && nb(g, p).into_iter().any(|q| !g.plot_is_water(q) && g.map.plots[q].area.map(|a| g.map.areas[a].num_tiles >= 8) == Some(true))).collect();
@@ -218,11 +232,12 @@ pub fn map_probe_json(g: &Game) -> String {
     let land_n = g.map.plot_ids().filter(|&p| !g.plot_is_water(p)).count();
     let peaks = g.map.plot_ids().filter(|&p| g.plot_is_peak(p)).count();
     format!(
-        "{{\"w\":{},\"h\":{},\"land\":{land_n},\"peaks\":{peaks},\"water\":{wn},\"w_gt8\":{w8},\"w_gt16\":{w16},\"h_gt8\":{h8},\"h_gt16\":{h16},\"civs\":[{}],\"seas\":[{}],\"far\":[{}]}}",
+        "{{\"w\":{},\"h\":{},\"land\":{land_n},\"peaks\":{peaks},\"water\":{wn},\"w_gt8\":{w8},\"w_gt16\":{w16},\"h_gt8\":{h8},\"h_gt16\":{h16},\"civs\":[{}],\"seas\":[{}],\"far\":[{}],\"far_reach\":[{}]}}",
         g.map.grid_width,
         g.map.grid_height,
         out.join(","),
         seas.join(","),
-        far.join(",")
+        far.join(","),
+        far_reach.join(",")
     )
 }
