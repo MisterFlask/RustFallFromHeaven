@@ -1357,7 +1357,8 @@ async function loadSave(name, turn) {
   await click("#btn-load");
   const sel = `#modals button.save[data-save="${name}"]`;
   await until2(`!!document.querySelector(${JSON.stringify(sel)})`, `the save ${name} in the load screen`);
-  await click(sel);
+  // The list arrives after the dialog opens and its rows move as it settles: click once it stands still.
+  await clickSteady(sel);
   await leaveGame();
   await until2(`(() => { const S = window.ffh.S; return S.status && S.status.phase === "human" && S.status.game && S.status.game.journal !== ${JSON.stringify(journal)} && S.status.turn === ${turn} && S.view && S.view.turn === ${turn}; })()`, `the game ${name}`);
   await new Promise((r) => setTimeout(r, 300));
