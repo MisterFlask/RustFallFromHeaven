@@ -7,6 +7,7 @@ import { render as markup } from "./markup.js";
 import { emit } from "./state.js";
 import { playerPortrait, PORTRAIT } from "./portraits.js";
 import { keywordChips } from "./keywords.js";
+import { optionNotes } from "./held_view.js";
 
 const stack = [];
 
@@ -200,9 +201,8 @@ export function showDecision(d, answer) {
         { disabled: !o.enabled, tip: optionTip(o), "data-option": i, onclick: () => send(i) },
         h("span", o.label),
         d.advisor === i ? h("span.badge", "advisor") : null,
-        // Why a disabled option is refused (a held city's Hold): first, in red.
-        o.reason ? h("small.warn.option-reason", o.reason) : null,
-        o.help ? h("small", markup(o.help.split("[NEWLINE]")[0])) : null,
+        // Why a disabled option is refused (a held city's Hold): first, in red; then its effect.
+        optionNotes(o).map((n) => h(n.warn ? "small.warn.option-reason" : "small", markup(n.text))),
       ),
     ),
   );

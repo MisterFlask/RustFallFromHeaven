@@ -25,6 +25,7 @@ import { ISO_TABLES, unitSpriteKeys, civShortName } from "./iso.js";
 import * as api from "./api.js";
 import { infoTip, moodTip } from "./infotips.js";
 import { raidTone } from "./raids.js";
+import { heldLine } from "./held_view.js";
 
 /** Whether the skin is on, and the MapView it dresses. */
 export const skin = { on: false, view: null };
@@ -731,7 +732,7 @@ export async function renderCityPanel() {
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped, its rule as the tip.
     city.raid ? h(`p.raid-status.${raidTone(city.raid)}`, { tip: city.raid.text }, city.raid.label) : null,
     // A held city (docs/VASSALS.md, 5.9): what it is held for and when it passes.
-    city.held ? h("p.held-status.warn", `${city.held.text}. ${city.held.passes}`) : null,
+    city.held ? h("p.held-status.warn", heldLine(city.held)) : null,
     cityPicture(city),
     h(
       "div.iso-stat",

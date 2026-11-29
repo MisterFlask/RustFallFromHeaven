@@ -28,6 +28,7 @@ import { perkView } from "./perks.js";
 import { render as markup } from "./markup.js";
 import { withCalc } from "./calc.js";
 import { raidTone } from "./raids.js";
+import { heldLine } from "./held_view.js";
 import { cityRouteLines } from "./trade_view.js";
 
 // ---- Outposts in the help display (docs/NAVAL.md, section 9) -----------------------------------
@@ -1000,7 +1001,7 @@ function screen(c, { task, choose, remove, overlay, tap, reload, close }) {
   // orders is refused, and its garrison (it is defended as any city of yours).
   if (c.held) {
     const garrison = garrisonView(c);
-    return [heldView(c), summaryView(c, reload, overlay), h("div.city-cols", left, h("div.city-col", heldOrders(c), garrison ? h("div.section.garrison-section", garrison) : null))];
+    return [summaryView(c, reload, overlay), h("div.city-cols", left, h("div.city-col.held-col", heldView(c), heldOrders(c), garrison ? h("div.section.garrison-section", garrison) : null))];
   }
   const garrison = garrisonView(c);
   const waypoint = waypointView(c, reload, close);
@@ -1009,10 +1010,10 @@ function screen(c, { task, choose, remove, overlay, tap, reload, close }) {
   return [summaryView(c, reload, overlay), h("div.city-cols", left, right)];
 }
 
-/** A held city's line at the top of its screen (docs/VASSALS.md, 5.9): `Held for a Bannor vassal.
+/** A held city's line, first in its screen's column of orders (docs/VASSALS.md, 5.9): `Held for a Bannor vassal.
  *  Passes when the war with the Bannor ends.`, with the keyword's reminder as a chip. */
 export function heldView(c) {
-  return h("div.section.held-line", h("p.warn", `${c.held.text}. ${c.held.passes}`), keywordChips(c.held.reminders));
+  return h("div.section.held-line", h("p.warn", heldLine(c.held)), keywordChips(c.held.reminders));
 }
 
 /** A held city's production and orders: `A held city makes nothing.` where production is
