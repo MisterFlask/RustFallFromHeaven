@@ -267,7 +267,7 @@ fn mission_action(s: &Session, units: &[UnitId], m: MissionType) -> Option<Json>
 
 /// The stage's plot of army `i`.
 fn army_plot(s: &Session, st: &Json, i: usize) -> PlotIdx {
-    let at = st.get("at").and_then(Json::as_arr).unwrap()[i].as_arr().unwrap().clone();
+    let at = st.get("at").and_then(Json::as_arr).unwrap()[i].as_arr().unwrap();
     s.g.map.plot_xy(at[0].as_i64().unwrap() as i32, at[1].as_i64().unwrap() as i32).unwrap()
 }
 
