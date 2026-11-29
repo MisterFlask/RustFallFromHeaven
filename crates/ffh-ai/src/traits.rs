@@ -229,19 +229,38 @@ pub fn raid(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if v.campaign.op_of(grp).is_some() {
         return false;
     }
+    if raid_walk(g, v, grp, u, 2, &|g: &Game, v: &View, c: CityId| crate::raids::raidable(g, v, c)) {
+        return true;
+    }
     let here = g.unit_plot(u);
     let defense: i32 = g.groups[grp].units.iter().map(|&o| defense_power(g, o)).sum::<i32>().max(1);
-    let near_city = |g: &Game, v: &View, q: PlotIdx| {
-        let (x, y) = g.map.xy(q);
-        (0..DirectionType::NUM).any(|dir| g.plot_direction(x, y, DirectionType::from_usize(dir)).is_some_and(|n| g.map.plots[n].plot_city.is_some_and(|c| v.civ_enemies.contains(&g.players[g.cities[c].owner].team))))
-    };
+    // No city to raid: an improvement the rules let it pillage.
+    pillage_walk(g, v, grp, u, here, defense)
+}
+
+/// Whether plot `q` is next to a city of a civilization we are at war with.
+fn near_enemy_city(g: &Game, v: &View, q: PlotIdx) -> bool {
+    let (x, y) = g.map.xy(q);
+    (0..DirectionType::NUM).any(|dir| g.plot_direction(x, y, DirectionType::from_usize(dir)).is_some_and(|n| g.map.plots[n].plot_city.is_some_and(|c| v.civ_enemies.contains(&g.players[g.cities[c].owner].team))))
+}
+
+/// The raid walk of [`raid`] (and of a raid war's raiding party, `raid_wars::party_turn`): a land
+/// army on the countryside of a city `city_ok` accepts takes the Raid order there
+/// (`raids::at_hold`); else it walks to the countryside within `turns` turns of the accepted city
+/// whose forecast take is largest (not stripped; a plot where the danger is well under the
+/// stack's defense and that holds no enemy unit it sees, two plots or more from the city where
+/// there is one), and takes the order on arrival. True if the stack acted.
+pub(crate) fn raid_walk(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, turns: i32, city_ok: &dyn Fn(&Game, &View, CityId) -> bool) -> bool {
+    let here = g.unit_plot(u);
+    let defense: i32 = g.groups[grp].units.iter().map(|&o| defense_power(g, o)).sum::<i32>().max(1);
+    let near_city = near_enemy_city;
     if let Some(a) = crate::raids::stack_army(g, grp) {
         // On a raidable countryside already: the order here, if the stack may take it.
-        let here_city = g.map.plots[here].working_city.filter(|&c| g.plot_in_countryside(here, c) && crate::raids::raidable(g, v, c));
+        let here_city = g.map.plots[here].working_city.filter(|&c| g.plot_in_countryside(here, c) && city_ok(g, v, c) && !matches!(g.city_raid_state(c), ffh_core::raid::RaidState::Stripped(_)));
         if here_city.is_some() && crate::raids::at_hold(g, v, grp, u) {
             return true;
         }
-        let reach = v.flood.run(g, u, 2, false);
+        let reach = v.flood.run(g, u, turns, false);
         // Per city: its forecast gold, and the best plot to reach (away from the city first,
         // then the fewest turns).
         let mut best: Option<(i32, i32, CityId, PlotIdx)> = None;
@@ -249,10 +268,14 @@ pub fn raid(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         for r in &reach {
             let q = r.plot;
             let Some(c) = g.map.plots[q].working_city else { continue };
-            if q == here || Some(c) == here_city || !g.plot_in_countryside(q, c) || !crate::raids::raidable(g, v, c) {
+            if q == here || Some(c) == here_city || !g.plot_in_countryside(q, c) || !city_ok(g, v, c) || matches!(g.city_raid_state(c), ffh_core::raid::RaidState::Stripped(_)) {
                 continue;
             }
             if v.danger_at(q) * 3 >= defense * 2 || g.plot_is_visible_enemy_unit_for_unit(q, u) {
+                continue;
+            }
+            // (A raid war's enemy's land is closed to all but the raiding party: raid_wars.rs.)
+            if crate::raid_wars::off_limits(g, v.p, grp, q) {
                 continue;
             }
             plots.push((c, near_city(g, v, q), r.turns, q));
@@ -286,7 +309,14 @@ pub fn raid(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
             return true;
         }
     }
-    // No city to raid: an improvement the rules let it pillage.
+    false
+}
+
+/// The pillage walk of [`raid`]: the enemy improvement within two turns worth most that the
+/// rules let it pillage (no fields), on a plot whose danger is well under the stack's defense,
+/// no enemy city next door. True if the stack acted.
+fn pillage_walk(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx, defense: i32) -> bool {
+    let near_city = near_enemy_city;
     if !g.groups[grp].units.iter().any(|&o| g.d.units[g.units[o].unit_type].pillage) {
         return false;
     }

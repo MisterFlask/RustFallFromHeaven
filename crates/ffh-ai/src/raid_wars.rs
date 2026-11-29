@@ -6,11 +6,16 @@
 //! - **Nothing forbidden is ordered.** A raid enemy's cities are no campaign target, no hunt
 //!   target, no opportune capture; its land holds no hunt target (`military::find_targets`).
 //! - **No stack crosses the cap by accident.** The land of a team we are in a raid war with is
-//!   closed to every group of ours that stands in squads: a move there is not made ([`off_limits`], read by `units::move_to` and the adjacent attacks),
+//!   closed to every group of ours that stands in squads but the raiding party ([`party`]): a move there is not made ([`off_limits`], read by `units::move_to` and the adjacent attacks),
 //!   and a group found there at the start of its turn walks home ([`leave`]).
+//! - **The raiding party** is the raider's one army allowed over the border (the raider's rule,
+//!   `diplomacy::declare_raid`): it walks to an enemy city's countryside and raids it
+//!   (`traits::raid_walk`), and walks home when there is nothing it may raid.
 
 use ffh_core::game::Game;
+use ffh_core::army::ArmyDomain;
 use ffh_core::ids::*;
+use ffh_core::raid_war::RaidSide;
 
 use crate::units::{alive, move_to_unchecked};
 use crate::view::View;
@@ -26,11 +31,173 @@ fn counts(g: &Game, grp: GroupId) -> bool {
     g.groups[grp].units.iter().any(|&u| g.units.contains(u) && !g.unit_is_hidden_nationality(u) && g.unit_in_squads(u))
 }
 
+/// The squads land army `a` forms where it stands.
+fn army_squads(g: &Game, a: ArmyId) -> i32 {
+    let Some(plot) = g.army_plot(a) else { return 0 };
+    let owner = g.armies[a].owner;
+    g.squad_layouts_at(owner, plot).iter().filter(|l| l.body == ffh_core::army::SquadBody::Army(a) && !l.units().is_empty()).count() as i32
+}
+
+/// The land armies of player `p` with units, of at most `RAID_WAR_SQUADS` squads, in id order.
+fn small_armies(g: &Game, p: PlayerId) -> Vec<ArmyId> {
+    let cap = g.d.defines.raid_war_squads;
+    let mut out: Vec<ArmyId> = g.players[p]
+        .armies
+        .iter()
+        .copied()
+        .filter(|&a| g.armies.contains(a) && g.armies[a].domain == ArmyDomain::Land && g.armies[a].disband_to.is_none())
+        .filter(|&a| g.armies[a].group.is_some_and(|grp| alive(g, grp)) && g.army_plot(a).is_some())
+        .filter(|&a| (1..=cap).contains(&army_squads(g, a)))
+        .collect();
+    out.sort();
+    out
+}
+
+/// The army of player `p` at home (on its own land) that would be the raiding party: the first
+/// small land army (`RAID_WAR_SQUADS` squads or fewer).
+pub(crate) fn party_candidate(g: &Game, p: PlayerId) -> Option<ArmyId> {
+    small_armies(g, p).into_iter().find(|&a| g.army_plot(a).is_some_and(|q| g.map.plots[q].owner == Some(p)))
+}
+
+/// Whether army `a` of team `team` stands on a raid enemy's land or is on its way there (its
+/// group's first mission a move to such a plot).
+fn out_raiding(g: &Game, team: TeamId, a: ArmyId) -> bool {
+    if g.army_plot(a).is_some_and(|q| raid_land(g, team, q)) {
+        return true;
+    }
+    let Some(grp) = g.armies[a].group else { return false };
+    g.groups[grp].mission_queue.first().is_some_and(|m| {
+        m.mission_type == ffh_data::MissionType::MISSION_MOVE_TO && g.map.plot_xy(m.data1, m.data2).is_some_and(|q| raid_land(g, team, q))
+    })
+}
+
+/// Player `p`'s raiding party: only for the leader of a team that declared a raid war (the
+/// raider), its first small army on a raid enemy's land or on its way there, else its first
+/// small army at home. Recomputed each time from the state (deterministic, nothing stored); one
+/// at a time: the army on its way stays the party until it is home again.
+pub(crate) fn party(g: &Game, p: PlayerId) -> Option<ArmyId> {
+    let team = g.players[p].team;
+    if !crate::diplomacy::is_team_leader(g, p) || !g.team_ids().any(|o| g.team_raid_side(team, o) == RaidSide::Raider) {
+        return None;
+    }
+    let small = small_armies(g, p);
+    small.iter().copied().find(|&a| out_raiding(g, team, a)).or_else(|| party_candidate(g, p))
+}
+
+/// Whether group `grp` is player `p`'s raiding party.
+pub(crate) fn is_party(g: &Game, p: PlayerId, grp: GroupId) -> bool {
+    party(g, p).is_some_and(|a| g.armies[a].group == Some(grp))
+}
+
 /// Whether plot `q` is closed to group `grp` of player `p`: a raid enemy's land, and the group
-/// stands in squads.
+/// stands in squads and is not the raiding party.
 pub(crate) fn off_limits(g: &Game, p: PlayerId, grp: GroupId, q: PlotIdx) -> bool {
     let team = g.players[p].team;
-    raid_land(g, team, q) && alive(g, grp) && counts(g, grp)
+    raid_land(g, team, q) && alive(g, grp) && counts(g, grp) && !is_party(g, p, grp)
+}
+
+/// Where a move of group `grp` of player `p` to `dest` goes while its team is in a raid war
+/// ([`step`]).
+pub(crate) enum Step {
+    /// The whole move.
+    Go,
+    /// This turn's part of it: the plot its path reaches this turn.
+    Part(PlotIdx),
+    /// No move: the destination, or the plot this turn's part ends on, is a raid enemy's land
+    /// closed to it.
+    Closed,
+}
+
+/// A move of group `grp` of player `p` to `dest`. While its team is in a raid war, a group the
+/// cap counts moves one turn at a time (the rules carry a move of many
+/// turns on at the start of each turn, before the AI sees it: a march home may cross a raid
+/// enemy's land), and, but for the raiding party, not at all when the destination or the end of
+/// this turn's part is on such land (the cap counts where the turn ends).
+pub(crate) fn step(g: &Game, p: PlayerId, grp: GroupId, dest: PlotIdx, flags: i32) -> Step {
+    let team = g.players[p].team;
+    if !g.team_ids().any(|o| g.team_in_raid_war(team, o)) || !alive(g, grp) || !counts(g, grp) {
+        return Step::Go;
+    }
+    // The raiding party may go there, a turn at a time too: a move carried on at the start of a
+    // turn into a plot an enemy has entered since splits the stack unit by unit (the rules'
+    // group move), each unit a squad of its own at the cap.
+    let party = is_party(g, p, grp);
+    if !party && raid_land(g, team, dest) {
+        return Step::Closed;
+    }
+    let Some(here) = g.group_get_head_unit(grp).and_then(|u| g.unit_plot_opt(u)) else { return Step::Go };
+    let Some(path) = g.group_find_path(grp, here, dest, flags) else { return Step::Go };
+    match path.end_turn_plot {
+        Some(q) if !party && raid_land(g, team, q) => Step::Closed,
+        Some(q) if path.turns > 1 && q != here => Step::Part(q),
+        Some(q) if path.turns > 1 && q == here => Step::Closed,
+        _ => Step::Go,
+    }
+}
+
+/// A part of the raiding party (a stack the rules split: pushed back unit by unit by a sally)
+/// on a raid enemy's land rejoins the party when it stands on the same plot and the party has
+/// room within the cap's squads. Needs no moves (a pushed unit may have none). True if it did.
+pub(crate) fn regroup(g: &mut Game, v: &View, grp: GroupId) -> bool {
+    if v.barbarian || !alive(g, grp) {
+        return false;
+    }
+    let Some(head) = g.group_get_head_unit(grp) else { return false };
+    let here = g.unit_plot(head);
+    if !off_limits(g, v.p, grp, here) {
+        return false;
+    }
+    let (Some(a), Some(pa)) = (crate::raids::stack_army(g, grp), party(g, v.p)) else { return false };
+    let places = |g: &Game, a: ArmyId| -> i32 { g.army_units(a).iter().map(|&u| 1 + g.d.units[g.units[u].unit_type].large as i32).sum() };
+    let room = g.d.defines.raid_war_squads * g.squad_places();
+    if a == pa || g.army_plot(pa) != Some(here) || places(g, a) + places(g, pa) > room || g.army_merge(v.p, a, pa).is_err() {
+        return false;
+    }
+    g.player_army_sync(v.p);
+    crate::trace!(g, v.p, "raid war: group {:?} rejoins the raiding party at {:?}", grp, g.map.xy(here));
+    g.tel_decision(v.p, "raid_war", "party", "rejoins", 1, String::new);
+    true
+}
+
+/// The places of land army `a`'s units (a large unit 2).
+fn army_places(g: &Game, a: ArmyId) -> i32 {
+    g.army_units(a).iter().map(|&u| 1 + g.d.units[g.units[u].unit_type].large as i32).sum()
+}
+
+/// At the end of player `p`'s orders: on each plot of a raid enemy's land, its land armies there
+/// merge into the first of them while they fit in `RAID_WAR_SQUADS` squads (a group the rules'
+/// group move split, unit by unit, when some units had no move left or the step was blocked: each
+/// unit an army, a squad, at the cap). Merging needs no moves.
+pub(crate) fn consolidate(g: &mut Game, p: PlayerId) {
+    let team = g.players[p].team;
+    if !g.team_ids().any(|o| g.team_in_raid_war(team, o)) {
+        return;
+    }
+    let room = g.d.defines.raid_war_squads * g.squad_places();
+    let mut by_plot: std::collections::BTreeMap<PlotIdx, Vec<ArmyId>> = std::collections::BTreeMap::new();
+    for &a in &g.players[p].armies {
+        if !g.armies.contains(a) || g.armies[a].domain != ArmyDomain::Land || g.army_units(a).is_empty() {
+            continue;
+        }
+        if let Some(q) = g.army_plot(a).filter(|&q| raid_land(g, team, q)) {
+            by_plot.entry(q).or_default().push(a);
+        }
+    }
+    let mut merged = false;
+    for (q, mut armies) in by_plot {
+        armies.sort();
+        let first = armies[0];
+        for &a in &armies[1..] {
+            if g.armies.contains(a) && g.armies.contains(first) && army_places(g, first) + army_places(g, a) <= room && g.army_merge(p, a, first).is_ok() {
+                crate::trace!(g, p, "raid war: army {:?} rejoins army {:?} at {:?}", a, first, g.map.xy(q));
+                g.tel_decision(p, "raid_war", "regroup", "split", 1, String::new);
+                merged = true;
+            }
+        }
+    }
+    if merged {
+        g.player_army_sync(p);
+    }
 }
 
 /// A group of ours that stands in squads, found on a raid enemy's land at the start of its turn

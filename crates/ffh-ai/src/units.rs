@@ -24,11 +24,18 @@ pub fn move_to(g: &mut Game, grp: GroupId, plot: PlotIdx, flags: i32) {
     // A raid enemy's land is closed (raid_wars.rs): a stack there at a turn's end may turn the
     // raid war into a war.
     if let Some(p) = g.group_get_head_unit(grp).map(|u| g.units[u].owner) {
-        if crate::raid_wars::off_limits(g, p, grp, plot) {
-            crate::trace!(g, p, "raid war: group {:?} does not go to {:?} (a raid enemy's land)", grp, g.map.xy(plot));
-            g.tel_decision(p, "raid_war", "kept_out", "off_limits", 1, String::new);
-            hold(g, grp);
-            return;
+        match crate::raid_wars::step(g, p, grp, plot, flags) {
+            crate::raid_wars::Step::Closed => {
+                crate::trace!(g, p, "raid war: group {:?} does not go to {:?} (its turn would end on a raid enemy's land)", grp, g.map.xy(plot));
+                g.tel_decision(p, "raid_war", "kept_out", "off_limits", 1, String::new);
+                hold(g, grp);
+                return;
+            }
+            crate::raid_wars::Step::Part(q) => {
+                move_to_unchecked(g, grp, q, flags);
+                return;
+            }
+            crate::raid_wars::Step::Go => {}
         }
     }
     move_to_unchecked(g, grp, plot, flags);
@@ -248,13 +255,17 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             && g.groups[grp].units.iter().any(|&o| g.unit_is_out_of_sea_range(o));
         // A group of ours on a raid enemy's land decides again: it leaves (raid_wars.rs).
         let raid_land = !v.barbarian
-            && g.group_get_head_unit(grp).is_some_and(|h| crate::raid_wars::off_limits(g, p, grp, g.unit_plot(h)))
-            && g.groups[grp].units.iter().all(|&o| !g.unit_has_moved(o));
+            && g.groups[grp].units.iter().all(|&o| !g.unit_has_moved(o))
+            && g.group_get_head_unit(grp).is_some_and(|h| crate::raid_wars::off_limits(g, p, grp, g.unit_plot(h)));
         if g.groups[grp].force_update || replan || sleeping_settler || cut || adrift || raid_land {
             // Settlers re-plan every turn (danger and sites change).
             g.groups[grp].force_update = false;
             g.group_clear_mission_queue(grp);
             g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
+        }
+        // A part of a raid war's raiding party rejoins it (raid_wars.rs), moves or not.
+        if crate::raid_wars::regroup(g, v, grp) {
+            continue;
         }
         if !g.group_ready_to_move(grp, false) {
             continue;
@@ -349,6 +360,11 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
                 }
             }
         }
+    }
+    // A raid war's cap counts squads where the turn ends: our stacks the moves split on a raid
+    // enemy's land are put back together (raid_wars.rs).
+    if !v.barbarian {
+        crate::raid_wars::consolidate(g, p);
     }
     finalize(g, p);
 }

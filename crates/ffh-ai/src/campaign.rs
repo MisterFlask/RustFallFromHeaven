@@ -838,6 +838,14 @@ fn order(g: &mut Game, grp: GroupId, mission: MissionType, x: i32, y: i32, flags
                 hold_for(g, grp, tp);
                 return;
             }
+            // A raid war's enemy's land is closed to the stack (raid_wars.rs).
+            let p = g.groups[grp].owner;
+            if matches!(crate::raid_wars::step(g, p, grp, to, flags), crate::raid_wars::Step::Closed) {
+                crate::trace!(g, p, "raid war: stack {:?} does not march to {:?} (its turn would end on a raid enemy's land)", grp, g.map.xy(to));
+                g.tel_decision(p, "raid_war", "kept_out", "off_limits", 1, String::new);
+                hold_for(g, grp, tp);
+                return;
+            }
         }
     }
     g.group_push_mission(grp, mission, x, y, flags, false, false, Some(MissionAIType::MISSIONAI_ASSAULT), Some(tp), None);
