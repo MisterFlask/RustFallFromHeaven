@@ -399,15 +399,15 @@ fn the_raided_side_is_capped_too() {
 fn units_count_five_to_a_squad_on_each_plot_whatever_their_armies() {
     let mut w = world();
     w.raid();
-    // An army and a loose unit beside it: 2 units, 1 squad.
+    // An army and a scout beside it (in an army of its own or none): 2 units, 1 squad.
     w.army(w.p[0], "UNIT_WARRIOR", 1, 14, 5);
     w.unit(w.p[0], "UNIT_SCOUT", 14, 5);
     assert_eq!(w.abroad(), 1);
-    // A full army and a loose unit: 6 units, 2 squads.
+    // A full army and a scout: 6 units, 2 squads.
     w.army(w.p[0], "UNIT_WARRIOR", 5, 14, 7);
     w.unit(w.p[0], "UNIT_SCOUT", 14, 7);
     assert_eq!(w.abroad(), 3);
-    // A loose unit alone on its plot is a squad.
+    // A scout alone on its plot is a squad.
     w.unit(w.p[0], "UNIT_SCOUT", 12, 3);
     assert_eq!(w.abroad(), 4);
 }

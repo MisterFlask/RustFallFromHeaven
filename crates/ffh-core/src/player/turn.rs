@@ -474,6 +474,10 @@ impl Game {
 
             let team = self.players[p].team;
             self.team_change_alive_count(team, if self.players[p].alive { 1 } else { -1 });
+            // docs/RAIDS.md, 13.8: a team gone leaves no raid war behind.
+            if !new_value && !self.team_is_alive(team) {
+                self.team_end_raid_wars(team);
+            }
 
             // Report event to Python
             self.ev_set_player_alive(p, new_value);

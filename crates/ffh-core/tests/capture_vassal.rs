@@ -354,3 +354,37 @@ fn save_and_load_keep_the_absorption() {
     assert_eq!(h.players[P1].absorbed_by, Some(v));
     assert_eq!(h.players[v].cities.len(), w.g.players[v].cities.len());
 }
+
+/// The raid war (docs/RAIDS.md, 13.3): a vassal formed at a capture while its master is in a raid
+/// war with a third team joins it as a raid war; the harness's invariants hold.
+#[test]
+fn a_vassal_formed_at_a_capture_joins_its_masters_raid_war_as_one() {
+    let mut w = world(ConqueredCityChoice::FormVassal);
+    let (t0, t2) = (w.g.players[P0].team, w.g.players[P2].team);
+    w.g.team_declare_raid(t0, t2, false);
+    conquer(&mut w.g, P0, w.target);
+    let v = PlayerId((w.g.num_players() - 1) as u8);
+    let vt = w.g.players[v].team;
+    assert!(w.g.teams[vt].vassal[t0]);
+    assert_eq!(w.g.team_war_kind(vt, t2), ffh_core::raid_war::WarKind::Raid);
+    ffh_harness::check::check(&w.g);
+}
+
+/// A civilization absorbed into a puppet (docs/VASSALS.md, 5.4) while in a raid war leaves no raid
+/// war state behind (docs/RAIDS.md, 13.8); the harness's invariants hold.
+#[test]
+fn a_civilization_absorbed_in_a_raid_war_leaves_no_raid_state() {
+    let mut w = world(ConqueredCityChoice::FormVassal);
+    conquer(&mut w.g, P0, w.target);
+    let (t0, t1, t2) = (w.g.players[P0].team, w.g.players[P1].team, w.g.players[P2].team);
+    w.g.team_declare_raid(t1, t2, false);
+    assert!(w.g.team_in_raid_war(t1, t2));
+    let item = set_trade_item(TradeableItem::TRADE_SURRENDER, 0);
+    w.g.implement_deal(P1, P0, &[item], &[], true);
+    assert!(!w.g.players[P1].alive, "absorbed");
+    for t in w.g.team_ids() {
+        assert!(!w.g.team_in_raid_war(t1, t) && !w.g.team_in_raid_war(t, t1));
+    }
+    let _ = t0;
+    ffh_harness::check::check(&w.g);
+}

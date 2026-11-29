@@ -47,6 +47,8 @@ fn small_armies(g: &Game, p: PlayerId) -> Vec<ArmyId> {
         .copied()
         .filter(|&a| g.armies.contains(a) && g.armies[a].domain == ArmyDomain::Land && g.armies[a].disband_to.is_none())
         .filter(|&a| g.armies[a].group.is_some_and(|grp| alive(g, grp)) && g.army_plot(a).is_some())
+        // (A recon-only army is no raiding party: mages and recon units are army units now.)
+        .filter(|&a| !g.army_is_recon_only(a))
         .filter(|&a| (1..=cap).contains(&army_squads(g, a)))
         .collect();
     out.sort();

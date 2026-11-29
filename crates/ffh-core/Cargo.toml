@@ -8,3 +8,6 @@ license.workspace = true
 [dependencies]
 ffh-battle = { path = "../ffh-battle" }
 ffh-data = { path = "../ffh-data" }
+
+[dev-dependencies]
+ffh-harness = { path = "../ffh-harness" }

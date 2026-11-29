@@ -329,6 +329,20 @@ impl Game {
         }
     }
 
+    /// The raid wars of team `t`, eliminated (its last player gone: an absorption into a puppet,
+    /// a conquest), end: their state clears (telemetry `eliminated`); the war flags stay, as a dead
+    /// team's do.
+    pub(crate) fn team_end_raid_wars(&mut self, t: TeamId) {
+        for o in self.team_ids() {
+            if self.team_in_raid_war(t, o) {
+                if self.telemetry.on() {
+                    self.tel_raid_war_end(t, o, RaidWarEnd::Eliminated);
+                }
+                self.team_set_raid_side(t, o, RaidSide::None);
+            }
+        }
+    }
+
     /// Team `t` and its alive vassals, in team order.
     fn raid_war_bloc(&self, t: TeamId) -> Vec<TeamId> {
         self.team_ids().filter(|&o| o == t || (self.team_is_alive(o) && self.teams[o].vassal[t])).collect()

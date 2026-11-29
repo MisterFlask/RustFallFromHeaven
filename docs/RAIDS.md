@@ -597,8 +597,9 @@ it lasts, as it does after a peace (`player_update_war_weariness_percent_anger` 
   its master's peace. The masters' pair counts each side's whole bloc (the team and its vassals):
   any squad of a bloc on the other bloc's land keeps the war going. Its counter is written on
   every raid pair between the two blocs, and its truce covers each of them.
-- **A side eliminated.** The raid state of the pair clears at the next turn step of the
-  surviving side.
+- **A side eliminated.** When a team's last player is gone (a conquest, an absorption into a
+  puppet, docs/VASSALS.md 5.4), its raid wars' state clears at once (`player_set_alive`,
+  `team_end_raid_wars`); the war flags stay, as a dead team's do.
 
 ### 13.9 Telemetry
 
