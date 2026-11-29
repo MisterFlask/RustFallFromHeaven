@@ -25,6 +25,7 @@
 //!     within one call;
 //!   * `dying`: empty outside `unit_kill`;
 //!   * `escorting`: false between rules calls (a fleet's move to its escort target);
+//!   * `calling_summons`: false between rules calls (a battle making its summons);
 //!   * `telemetry`: observation only; a loaded game has it off;
 //!   * `combat_notes`: a debugging record of fights, off (`None`) in a loaded game;
 //!   * the path finders: scratch storage for searches, holding nothing between them;
@@ -481,6 +482,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
         map_script: _,
         dying: _,
         escorting: _,
+        calling_summons: _,
         telemetry: _,
         combat_notes: _,
         path_finder: _,
@@ -728,6 +730,7 @@ fn write_game(g: &Game, w: &mut Writer) {
         map_script: _,
         dying: _,
         escorting: _,
+        calling_summons: _,
         telemetry: _,
         combat_notes: _,
         // Scratch storage for searches (path.rs, "No reuse"): not saved.
@@ -971,6 +974,7 @@ fn read_game(d: &'static GameData, r: &mut Reader<'_>) -> Result<Game, LoadError
         map_script,
         dying: Vec::new(),
         escorting: false,
+        calling_summons: false,
         telemetry: crate::telemetry::Telemetry::off(),
         combat_notes: None,
         path_finder: RefCell::new(PathFinder::new(FinderKind::Path)),

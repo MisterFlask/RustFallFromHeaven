@@ -7,7 +7,7 @@
 
 use ffh_core::defs::MOVE_DIRECT_ATTACK;
 use ffh_core::engagement::report::BattleReport;
-use ffh_core::engagement::{PreviewInput, Side};
+use ffh_core::engagement::{ForecastSight, ForecastTurn, PreviewInput, Side};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::setup::GameSetup;
@@ -256,4 +256,40 @@ fn a_unit_a_summon_creates_is_the_battle_s_only() {
     assert_eq!(w.count("UNIT_AIR_ELEMENTAL"), 0);
     assert_eq!(w.count("UNIT_LIGHTNING_ELEMENTAL"), 0, "the Air Elemental's Lightning Elementals leave with it");
     assert!(w.g.units.iter().all(|(_, u)| !u.battle_summon));
+}
+
+/// A unit a battle calls arrives on its caster's plot without a move's effects there. A barbarian
+/// Giant Spider, invisible to the city's owner, stands in that player's city; a Scout (it sees
+/// animals) attacks the plot, and the spider brings its Baby Spiders (units its kills may create).
+/// Made like a unit walking in, a Baby Spider (not invisible) took the city: the plan's copy of
+/// the game lost the city its Sentinels were read from (a dangling `CityId`), and the real fight
+/// would hand the city to the barbarians.
+#[test]
+fn a_summon_made_in_an_enemy_city_does_not_take_it() {
+    let mut w = world();
+    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+    let (x, y) = w.g.map.xy(to);
+    let city = w.g.player_init_city(p1, x, y, false, true);
+    let palisade = w.g.d.t::<BuildingType>("BUILDING_PALISADE");
+    w.g.city_set_num_real_building(city, palisade, 1);
+    let barbarian = w.g.barbarian_player();
+    let spider = w.unit(barbarian, "UNIT_GIANT_SPIDER", to);
+    assert_eq!(w.g.map.plots[to].plot_city, Some(city), "the spider coexists with the city it is invisible to");
+    let scout = w.unit(p0, "UNIT_SCOUT", from);
+    assert!(w.g.engage_defenders(to, p0, &[scout], ffh_core::engagement::WarTest::AtWar).contains(&spider), "the scout meets the spider");
+    assert!(w.g.engage_city_sentinels(to).is_some(), "the city's Sentinels fight");
+
+    // The forecast makes the Baby Spiders in its copy of the game, and changes nothing here.
+    let before = w.g.save();
+    let f = w.g.engage_forecast_if(&[scout], from, to, &[], 8, ForecastSight::Defender, ForecastTurn::Now);
+    assert!(f.is_ok(), "a forecast: {f:?}");
+    assert_eq!(w.g.save(), before, "the forecast changes nothing");
+    let pv = w.g.engage_preview(&PreviewInput::new(p0, from, to)).expect("a preview");
+    assert!(pv.summons.iter().any(|s| w.g.d.units[s.unit_type].base.type_ == "UNIT_BABY_SPIDER" && s.side == Side::Defender), "the Baby Spiders are called");
+
+    // The real fight: the city is never the barbarians'.
+    w.attack(scout);
+    let now = w.g.map.plots[to].plot_city.expect("the city stands");
+    assert_ne!(w.g.cities[now].owner, barbarian, "no summon took the city");
+    assert!(w.g.units.iter().all(|(_, u)| !u.battle_summon), "no summon outlives its battle");
 }
