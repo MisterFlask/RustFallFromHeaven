@@ -768,6 +768,8 @@ impl Game {
 
         self.units[u].made_attack = false;
         self.units[u].attacks_made = 0;
+        // (Its assault ends with the turn: docs/ENGAGEMENTS.md, "Assault".)
+        self.units[u].assault = None;
         self.units[u].made_interception = false;
 
         self.unit_set_recon_plot(u, None);

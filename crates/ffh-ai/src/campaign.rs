@@ -1237,10 +1237,12 @@ fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 
         // Who may order an attack: siege engines with walls left to batter wait (the rules would
         // turn their order into a bombard: [`attack_would_bombard`]), and a caster that marches
         // with the stack orders none.
+        // (A unit with a later battle of its assault on the city left presses on: it needs neither
+        // moves nor an attack; docs/ENGAGEMENTS.md.)
         let launchers: Vec<UnitId> = pool
             .iter()
             .copied()
-            .filter(|&u| next_to(g, u) && !done.contains(&u) && g.unit_moves_left(u) > 0 && !g.units[u].made_attack && attack_power(g, u) > 0 && g.unit_can_attack(u))
+            .filter(|&u| next_to(g, u) && !done.contains(&u) && (g.unit_moves_left(u) > 0 && !g.units[u].made_attack || g.unit_assault_left(u, tp)) && attack_power(g, u) > 0 && g.unit_can_attack(u))
             .filter(|&u| !attack_would_bombard(g, u, op.city) && !crate::magic::spared_caster(g, u))
             .collect();
         let attacks = ring_attacks(g, p, tp, &launchers);
@@ -1324,14 +1326,18 @@ fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 
             crate::predict::attack(g, p, u, tp, o, "strike");
             crate::predict::attack2(g, Some(&v.forecasts), p, u, tp, "strike");
         }
-        let moves = g.unit_moves_left(u);
+        let battles = g.battle_report_next;
         g.groups[grp].ai_group_attack = false;
-        order(g, grp, MissionType::MISSION_MOVE_TO, tx, ty, MOVE_DIRECT_ATTACK, tp);
+        // Pressing on at the city (a later battle of an assault needs no moves) goes to the rules'
+        // attack entry; else the move order.
+        if !crate::units::press_on(g, grp, tp) {
+            order(g, grp, MissionType::MISSION_MOVE_TO, tx, ty, MOVE_DIRECT_ATTACK, tp);
+        }
         fights += 1;
         if alive(g, grp) {
             g.groups[grp].ai_group_attack = false;
         }
-        if g.units.contains(u) && g.unit_moves_left(u) == moves && !g.units[u].made_attack {
+        if g.units.contains(u) && g.battle_report_next == battles {
             done.push(u);
         }
     }
@@ -1398,7 +1404,7 @@ pub(crate) fn strike(g: &mut Game, v: &mut View, op: &Op) {
         let able: Vec<UnitId> = pool
             .iter()
             .copied()
-            .filter(|&u| next_to(g, u) && !done.contains(&u) && g.unit_moves_left(u) > 0 && !g.units[u].made_attack && attack_power(g, u) > 0 && g.unit_can_attack(u))
+            .filter(|&u| next_to(g, u) && !done.contains(&u) && (g.unit_moves_left(u) > 0 && !g.units[u].made_attack || g.unit_assault_left(u, tp)) && attack_power(g, u) > 0 && g.unit_can_attack(u))
             .filter(|&u| !attack_would_bombard(g, u, op.city))
             // A caster that marches with the stack attacks only at war wizard odds.
             .filter(|&u| !crate::magic::spared_caster(g, u) || odds(g, u) >= crate::magic::SPARED_CASTER_ODDS)
@@ -1498,13 +1504,16 @@ pub(crate) fn strike(g: &mut Game, v: &mut View, op: &Op) {
             crate::predict::attack2(g, Some(&v.forecasts), p, u, tp, "strike");
         }
         let moves = g.unit_moves_left(u);
+        let battles = g.battle_report_next;
         g.groups[grp].ai_group_attack = false;
-        order(g, grp, MissionType::MISSION_MOVE_TO, tx, ty, MOVE_DIRECT_ATTACK, tp);
+        if !crate::units::press_on(g, grp, tp) {
+            order(g, grp, MissionType::MISSION_MOVE_TO, tx, ty, MOVE_DIRECT_ATTACK, tp);
+        }
         fights += 1;
         if alive(g, grp) {
             g.groups[grp].ai_group_attack = false;
         }
-        if g.units.contains(u) && g.unit_moves_left(u) == moves && !g.units[u].made_attack {
+        if g.units.contains(u) && g.unit_moves_left(u) == moves && !g.units[u].made_attack && g.battle_report_next == battles {
             // No attack happened.
             done.push(u);
         }

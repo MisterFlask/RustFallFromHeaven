@@ -155,6 +155,9 @@ pub struct EngagePreview {
     /// The ships that fire into the battle from the coast before round 1, each side's
     /// (docs/NAVAL.md, 4.7); the forecast counts their shots.
     pub shore: Vec<super::shore::ShoreShip>,
+    /// On a city: which battle of the attacking squad's assault this attack would be, and the
+    /// most an assault fights (`ENGAGEMENT_ASSAULT_BATTLES`; assault.rs); `None` elsewhere.
+    pub assault: Option<(i32, i32)>,
 }
 
 /// What the attacker knows of the defense: the defender's candidates, the units on the plot its
@@ -318,6 +321,7 @@ impl Game {
             declare_war,
             starving: g.engage_dealt_mods(s),
             shore: s.shore.clone(),
+            assault: self.engage_assault_battle(&plan.formation.iter().map(|q| q.unit).collect::<Vec<_>>(), inp.to).map(|n| (n, self.engage_assault_battles())),
         })
     }
 

@@ -572,6 +572,11 @@ pub struct Unit {
     /// Attacks made this turn (engagements, bombards, missile strikes); reset with `made_attack`
     /// in the unit's turn. Blitz allows one more (plan 5.2).
     pub attacks_made: i32,
+    /// Not in C++: its assault this turn (docs/ENGAGEMENTS.md, "Assault"; `engagement/assault.rs`):
+    /// the plot of the city it attacked and the battles it has fought against it this turn. Set
+    /// after each battle it fought as an attacker against a city and lived; reset with
+    /// `attacks_made`, and when the city falls to its attack.
+    pub assault: Option<(PlotIdx, i32)>,
     /// The game turn of its last post-battle medic heal (-1: never): one a turn (Q12).
     pub battle_heal_turn: i32,
     /// Battle XP below a whole point, in hundredths (0..100): a kill's XP is shared equally by
@@ -787,6 +792,7 @@ impl Unit {
             stat_flat: [0; StatType::NUM],
             stat_pct: [0; StatType::NUM],
             attacks_made: 0,
+            assault: None,
             battle_heal_turn: -1,
             xp_carry: 0,
             lent: None,

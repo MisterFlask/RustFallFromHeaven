@@ -598,6 +598,8 @@ impl Host {
                 if let Some(id) = battle {
                     r.set("report", id);
                     r.set("battle", crate::view::battles::summary_by_id(&crate::view::Viewer::new(&s.g, s.human, false), id));
+                    // An assault (docs/ENGAGEMENTS.md): the squad may attack the city again.
+                    r.set("press_on", s.g.battle_report(id).is_some_and(|b| b.outcome.press_on));
                 }
                 let reply = ok_reply(id, r).with("log", Json::Arr(log.iter().map(log_json).collect())).with("status", self.status_after(after));
                 (reply, after)

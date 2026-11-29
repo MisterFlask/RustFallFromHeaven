@@ -1411,7 +1411,7 @@ fn battle_lines(h: &mut String, d: &GameData, b: &BuildingBattle) {
     if let Some(p) = b.pre_battle_damage {
         let row = ["front", "middle", "rear"][p.row.min(2)];
         let what = p.damage_type.map(|t| format!("{} damage", display(d, t).to_lowercase())).unwrap_or_else(|| "damage".to_string());
-        line(format!("At the start of every battle at the city, each attacking unit in the {row} row takes {what} of {}% of its max HP, less its resistance, never below 1 HP", p.percent));
+        line(format!("At the start of every battle at the city but a later battle of an assault, each attacking unit in the {row} row takes {what} of {}% of its max HP, less its resistance, never below 1 HP", p.percent));
     }
     if b.sentinel_ranged_resist != 0 {
         line(format!("The city's Sentinels take {}% less damage from bombards, Bombard and Shoot", b.sentinel_ranged_resist));

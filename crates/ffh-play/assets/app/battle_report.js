@@ -4,7 +4,7 @@
 
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
-import { finalState, fates, resultWords, logLines, viewerSide, uname, hpOf, xpBy, shoreShots, shoreText, oneRound } from "./battle_log.js";
+import { finalState, fates, resultWords, logLines, viewerSide, uname, hpOf, xpBy, shoreShots, shoreText, oneRound, PRESS_ON } from "./battle_log.js";
 import { loadArt, unitXY, pic, deadPic, faceFlip, animated, headChip, uiIcon, btn, add, partsEl, hpBar, groundLine } from "./battle_stage.js";
 
 export const NAME = "report";
@@ -31,6 +31,10 @@ export function leave() {
 export function key(ctx, ev) {
   if (ev.key === "Escape" || ev.key === "Enter") {
     ctx.close();
+    return true;
+  }
+  if (R.ready && ev.key.toUpperCase() === PRESS_ON.key && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ctx.pressOn?.(R.log)) {
+    ctx.pressOnward();
     return true;
   }
   return false;
@@ -88,7 +92,11 @@ function render(ctx) {
     ui,
     h(
       "div.bt-tr.bt-way",
-      h("div.bt-row.bt-end", btn("Replay", { key: "replay", title: "Watch it again", onclick: () => ctx.toWatch(L) }), btn("Continue", { cls: "primary", key: "continue", title: "Back to the map [Enter]", onclick: () => ctx.close() })),
+      h(
+        "div.bt-row.bt-end",
+        ctx.pressOn?.(L) ? btn(PRESS_ON.label, { key: "press-on", title: PRESS_ON.title, onclick: () => ctx.pressOnward() }) : null,
+        btn("Replay", { key: "replay", title: "Watch it again", onclick: () => ctx.toWatch(L) }), btn("Continue", { cls: "primary", key: "continue", title: "Back to the map [Enter]", onclick: () => ctx.close() }),
+      ),
       queue ? h("div.bt-pnl.bt-queuepnl", queue) : null,
     ),
   );
@@ -150,4 +158,8 @@ export const dev = {
     return R.log ? resultWords(R.log).kind : null;
   },
   fates: () => (R.log ? fates(R.log, R.st) : null),
+  /** Whether the report offers Press on. */
+  get pressOn() {
+    return !!document.querySelector('#battle .bt-btn[data-k="press-on"]');
+  },
 };

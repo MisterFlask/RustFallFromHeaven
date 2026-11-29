@@ -5968,6 +5968,7 @@ TXT_KEY_ENGAGE_HELP_COLLATERAL	[ICON_BULLET]Collateral damage splashes its hits:
 TXT_KEY_ENGAGE_HELP_COMBAT_LIMIT	[ICON_BULLET]Its combat limit holds for each target: on attack it never takes a unit below the limit, and does not aim at one already there
 TXT_KEY_ENGAGE_HELP_FIRST_STRIKES	[ICON_BULLET]First strikes are speed: each one (and each chance first strike rolled at the battle's start) adds %d1 to its speed, so it acts earlier in each pass
 TXT_KEY_ENGAGE_HELP_HEAD	[COLOR_HIGHLIGHT_TEXT]In a battle (engagements):[COLOR_REVERT]
+TXT_KEY_ENGAGE_ASSAULT_RULE	A squad that attacks a city may attack it again the same turn, at no movement, while units of it live: %d1 battles a turn at most.
 TXT_KEY_ENGAGE_HELP_WITHDRAWAL	[ICON_BULLET]Withdrawal is rolled when a hit would kill it: on a success it leaves the battle alive instead (an attacker, or a defender outside a city)
 TXT_KEY_EQUIPMENT_ATHAME	Athame
 TXT_KEY_EQUIPMENT_BLACK_MIRROR	Black Mirror

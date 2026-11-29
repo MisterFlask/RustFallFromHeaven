@@ -380,8 +380,9 @@ impl Game {
         if attack {
             if engage {
                 // One attack a turn, Blitz one more, counting engagements, bombards and missile
-                // strikes.
-                if !self.unit_has_attack_left(u) {
+                // strikes; a later battle of an assault on this city costs none, and a unit that
+                // fought an assault's battles there attacks it no more this turn (assault.rs).
+                if !self.unit_assault_left(u, plot) && (!self.unit_has_attack_left(u) || self.unit_assault_spent(u, plot)) {
                     return false;
                 }
             } else if self.units[u].made_attack && !self.unit_is_blitz(u) {

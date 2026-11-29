@@ -695,7 +695,8 @@ fn a_werewolf_converts_once_after_its_last_kill() {
     assert!(both > 0, "never two kills");
 }
 
-/// Blitz: a second engagement in the turn, not a third.
+/// Blitz: a second engagement in the turn, not a third. At a city the assault's battles
+/// (docs/ENGAGEMENTS.md) cost no attack: three battles there, the Blitz attack kept, no fourth.
 #[test]
 fn blitz_attacks_twice() {
     let mut w = world();
@@ -711,10 +712,14 @@ fn blitz_attacks_twice() {
     let mut f = w.fork(1);
     assert_eq!(f.attack(a).1.len(), 1);
     f.g.units[a].moves = 0;
-    assert_eq!(f.attack(a).1.len(), 1, "Blitz: one more");
+    assert_eq!(f.attack(a).1.len(), 1, "the assault's second battle");
+    f.g.units[a].moves = 0;
+    assert_eq!(f.attack(a).1.len(), 1, "its third");
+    assert_eq!(f.g.units[a].attacks_made, 1, "the later battles cost no attack");
+    assert!(f.g.unit_has_attack_left(a), "Blitz: one more, elsewhere");
     f.g.units[a].moves = 0;
     let (attacked, reports) = f.attack(a);
-    assert!(!attacked && reports.is_empty(), "no third attack");
+    assert!(!attacked && reports.is_empty(), "no fourth battle at the city");
 }
 
 /// `unit_attack` (Taunt, events) is a one-unit engagement whatever the unit's moves and attacks

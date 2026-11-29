@@ -122,9 +122,13 @@
 //   forecast whose `formation` is not the one it asked for. Forecast {runs, lost_x100: [attacker, defender] (units
 //   expected to fall, x100),
 //   line_wiped_permille (the defenders' line wiped out), plot_falls_permille, attackers_wiped_permille?,
-//   per: [{b, fall_pct, escape_pct}]}.
+//   per: [{b, fall_pct, escape_pct}]}; assault: {battle, of, text} | null (on a city: which battle of the assault
+//   this attack is for the squad, 1 for a first attack, the most a turn, ENGAGEMENT_ASSAULT_BATTLES, and the
+//   rule in the engine's words; null: not a city; absent in older replies and the dev fixture: `assaultLine`).
 // The `engage` command: {army | units | from, to, declare_war?} (a `formation` is refused: an army fights in the
-//   auto formation); its reply's `r.report` is the battle's.
+//   auto formation); its reply's `r.report` is the battle's, `r.press_on` (true: units of the attacking squad
+//   may attack that city again this turn, at no movement; absent: false) offers Press on after the battle when
+//   it was fought from the plan (`pressOnOffered`).
 // Static data (`/api/data`): the names of UnitType, PromotionType, TerrainType, FeatureType,
 //   SpellType, CivilizationType.
 // ---------------------------------------------------------------------------------------------
@@ -513,6 +517,27 @@ export function slotSum(s) {
 /** The slots side `s` may fill: its total, and the river's for the units that cross rivers (the
  *  engine checks which unit fills them). */
 export const slotCap = (s) => (s?.total ?? 0) + (s?.river_only ?? 0);
+
+// ---------------------------------------------------------------------------------------------
+// The assault on a city: a squad that attacked it may attack it again the same turn (Press on)
+
+/** The plan's line for the preview's `assault` (`{battle, of, text}`): `{text, title}`, or null
+ *  (none: not a city, or an older reply). The rule in the tooltip is the engine's sentence when it
+ *  sends one (the dev fixture does not). */
+export function assaultLine(assault) {
+  if (!assault || !Number.isFinite(assault.battle) || !Number.isFinite(assault.of)) return null;
+  return {
+    text: `Assault: battle ${assault.battle} of ${assault.of}.`,
+    title: assault.text || `A squad that attacks a city may attack it again the same turn, at no movement, while units of it live: ${assault.of} battle${assault.of === 1 ? "" : "s"} a turn at most.`,
+  };
+}
+
+/** Press on: the button after a battle that may be followed by another on the same city. */
+export const PRESS_ON = { label: "Press on", key: "P", title: "Attack the city again this turn with the same squad: the plan opens first. [P]" };
+
+/** Whether the screens of battle log `log` offer Press on: `fought` is the attack made from the plan
+ *  in this overlay (`{log, press_on}`, or null), and its reply said `press_on`. */
+export const pressOnOffered = (fought, log) => !!fought && !!log && fought.log === log && fought.press_on === true;
 
 // ---------------------------------------------------------------------------------------------
 // A formation: where each unit of a side stands (`Map b -> {lane, row}`). The engine arranges it

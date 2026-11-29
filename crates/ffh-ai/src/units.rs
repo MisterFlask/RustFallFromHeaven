@@ -42,6 +42,27 @@ pub fn move_to(g: &mut Game, grp: GroupId, plot: PlotIdx, flags: i32) {
 }
 
 /// [`move_to`] without the raid war's closed land (a group leaving it, the raiding party).
+/// Group `grp` presses on at the city on `plot` (docs/ENGAGEMENTS.md, assaults): some unit of it
+/// has a later battle of its assault there, which needs no movement left, so a move mission (which
+/// does not start without moves) cannot launch it: the rules' attack entry directly. True when it
+/// was launched so (whether or not a battle came of it).
+pub(crate) fn press_on(g: &mut Game, grp: GroupId, plot: PlotIdx) -> bool {
+    if !g.groups.contains(grp) || !g.groups[grp].units.iter().any(|&u| g.unit_assault_left(u, plot)) {
+        return false;
+    }
+    let (x, y) = g.map.xy(plot);
+    let _ = g.group_attack_force(grp, x, y, MOVE_DIRECT_ATTACK, None);
+    true
+}
+
+/// An attack of `grp` on `plot` (`MOVE_DIRECT_ATTACK`): [`press_on`] when it is a later battle of
+/// an assault there, else [`move_to`].
+pub fn attack_move(g: &mut Game, grp: GroupId, plot: PlotIdx) {
+    if !press_on(g, grp, plot) {
+        move_to(g, grp, plot, MOVE_DIRECT_ATTACK);
+    }
+}
+
 pub(crate) fn move_to_unchecked(g: &mut Game, grp: GroupId, plot: PlotIdx, flags: i32) {
     if !crate::supply::may_leave_investment(g, grp, plot) {
         if let Some(u) = g.group_get_head_unit(grp) {

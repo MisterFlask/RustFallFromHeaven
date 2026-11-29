@@ -72,6 +72,40 @@ against 47%); the Champions' on itself -1.9 -> -25.9; 5 Horsemen on the Axemen's
 the Horse Archers' on the Champions' +39.2 -> -11.9. Not measured: squads of charm casters (the
 `casters` and `spells` labs), healers, summons, sides of two squads.
 
+**Pressing on at a city: the assault** (the owner's decision, 2026-11-29; `engagement/assault.rs`).
+One battle of one round never takes a defended city (3 Champions + 2 Longbowmen on 3 Axemen + 2
+Archers in a fortified city: 0 captures in 400 battles), so the attacker may press on. The
+defenders have no choice in it (a city's defenders never retreat), so nothing is decided on the
+other player's turn; a rule by which either side chose to press on or to retreat after each round
+was considered and dropped for that. A unit that fought as an attacker in a battle against a plot
+with a city, and lives, may attack that city again the same turn, at no movement and whatever
+movement it has left, up to `ENGAGEMENT_ASSAULT_BATTLES` (3) battles against it a turn, the first
+counted (`Unit::assault`: the city's plot and the battles fought there this turn; reset with the
+turn). Each is an ordinary engagement, with its own plan, forecast, log and report, and the
+defending squad the rules pick for any battle. Only the first costs the unit's attack and its
+attack's movement; a unit with a battle of its assault left may attack only that city (Blitz
+keeps its extra attack for another plot; a unit that has fought its battles against a city attacks
+it no more that turn, Blitz or not). The city's buildings strike the attackers before the
+assault's first battle only (the Thunderhead Tower); the Moat holds only the first battle at a
+city each turn and shore fire is once a ship a turn, as before. A sally's guard, a battle in the
+fields, a forced attack (`unit_attack`: Taunt, events) and a plot without a city neither start nor
+continue an assault. The preview says which battle an attack would be (`assault: {battle, of,
+text}`: the plan's line `Assault: battle 2 of 3.`, its tooltip the rule, `TXT_KEY_ENGAGE_ASSAULT_RULE`);
+the `engage` reply's `press_on` says that units of the squad may attack the city again, and the
+report and the watch screen's end then offer **Press on** (`P`), which opens the plan of the next
+battle. The AI presses on by the test it launches an attack with, run again after each battle
+(`campaign::strike_forecast`, `military::assault_forecast`: `forecast::decide_turn`; after the
+first battle it also goes on at `military::TRADE_BAR`, 500, when more of theirs than ours are
+expected to fall); the barbarians' one-move units do not (their loops count only units with
+movement left).
+
+Measured (2026-11-29, `ffh battles` with the ground word `press:3`: the squad presses on to its
+third battle whatever the odds; 400 turns each, a city fortified 5 turns): the Champions' squad on
+the Axemen's takes the city in 47.5% of turns and is wiped out in 38% (one battle: 0% and 0%); 5
+Horsemen on the same 76% and 14%; against Walls the Champions' squad 4.5% and 63%; the Axemen's
+squad on itself 1% and 96.5%. Open: the AI's forecast of a turn (`engage_forecast_waves`) plays
+one battle a pool, so before its first battle it undervalues an assault.
+
 Naval and air combat stay the duel.
 
 Code: `crates/ffh-core/src/engagement/` (`mod.rs` lists the modules): the pure resolver in
@@ -814,7 +848,7 @@ them.
 `ffh battles FILE [--runs N] [--seed S]` (`crates/ffh-cli/src/battles.rs`) fights staged
 engagements through the rules' own entry: each line of FILE is a matchup (`name | ATTACKERS |
 DEFENDERS | GROUND`, units as `[N*]UNIT[+PROMOTION]..[@row]`, ground words `open`, `forest`,
-`hills`, `river` (the attackers cross a river onto the plot), `city`, `walls`, `fort:N`, `dmg:N`, `waves:N`, `bombard:N` (turns of siege before the
+`hills`, `river` (the attackers cross a river onto the plot), `city`, `walls`, `fort:N`, `dmg:N`, `waves:N`, `press:N` (the attacking squad presses on at a city, up to N battles in the turn: "Pressing on at a city"), `bombard:N` (turns of siege before the
 assault; an AI stack with siege units goes on bombarding until the Sentinels are breached, up to 10
 turns); the module comment has the details), fought
 `--runs` times from a save of the staged world with the RNG reseeded, both sides in the auto

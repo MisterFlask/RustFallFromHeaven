@@ -1034,6 +1034,14 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
         }).collect()),
         "shore_unseen" => pv.shore.iter().filter(|s| !v.unit_visible(s.unit)).count() as i64,
         "forecast" => forecast,
+        // An assault (docs/ENGAGEMENTS.md): on a city, which battle of the attacking squad's
+        // assault this attack would be and the most a turn (`ENGAGEMENT_ASSAULT_BATTLES`); null
+        // elsewhere and for a refused squad.
+        "assault" => pv.assault.filter(|_| refused.is_none()).map(|(n, m)| crate::jobj! {
+            "battle" => n,
+            "of" => m,
+            "text" => crate::view::help::txt(g.d, "TXT_KEY_ENGAGE_ASSAULT_RULE", &[crate::view::help::Arg::N(m)]),
+        }),
         "declare_war" => rival,
         // Trade (docs/TRADE.md, section 9): what killing the caravans there would bring.
         "plunder" => crate::view::trade::attack_plunder(v, dest),

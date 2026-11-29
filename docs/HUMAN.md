@@ -999,7 +999,7 @@ lanes. In the browser:
 **The battle screens** (formation battles, phase 6 revision 4; the owner's prototype's
 battlefield). They open from the game as above (the plan from an attack, the battle and the report
 from a battle's links and marker), through the engine's `engage_preview`, `engage` and `battle_log`
-(`apiSource` in `battle.js`); a dev entry opens them over a fixture, `?battle=field` (or `forest`,
+(`apiSource` in `battle.js`); a dev entry opens them over a fixture, `?battle=field` (`&press=1`: the fixture answers as an assault that may press on once; or `forest`,
 `hills`, `city`, `raid`: a city that falls). In an overlay over the darkened map, scaled to fit
 the screen, on one battlefield of M7 tiles with the two lines side by side (the owner's pick of
 the battle-look spike, 2026-11-29, from before/after clips: the attacker's line on the left facing
@@ -1019,7 +1019,8 @@ where the tactics are set (the Armies screen, the city screen); the slots and la
 and why; the ground (Hills, Forest, City, Open ground: its rules as each name's tooltip); the
 forecast: each side's expected losses, their line wiped out, the plot falls, yours wiped out,
 and the units of starving armies on either side ("Starving: 2 of yours, 0 of theirs: -25% damage
-dealt."); Watch or Report after the attack; Attack or `Enter`), **the battle** (the log played
+dealt."); on a city, which battle of its assault the attack is, `Assault: battle 2 of 3.`, the
+rule as its tooltip (docs/ENGAGEMENTS.md, "Pressing on at a city"); Watch or Report after the attack; Attack or `Enter`), **the battle** (the log played
 one action at a time as a snap, the owner's pick of the battle-feel spike, 2026-10-31: every
 unit breathes; with the punch pack of 2026-11-29 (the same pick: all key frames, no narrator's
 line) a melee attacker dashes in over 70 ms, afterimages behind it, to stand in front of its
@@ -1063,7 +1064,8 @@ name); play/pause `Space` (the action freezes where it is), step
 `→`, skip to the report `Esc`, speeds 1x (the default) to 8x `1`-`4`; played through, the report
 follows) and **the report** (the battlefield where the battle ended, the result in a banner at the
 top, whether the plot fell, each side's tactic and its fallen, escaped and standing with their heads, the whole log; Replay,
-Continue). While the overlay is open no key reaches the map: the game's own hotkeys (the F-keys,
+Continue; and, after an attack on a city just made from the plan whose squad may attack it again this
+turn, **Press on** `P`, here and at the watch screen's end: the plan of the next battle opens). While the overlay is open no key reaches the map: the game's own hotkeys (the F-keys,
 `Ctrl+S`, `Ctrl+L`, `Ctrl+1`-`3`, `Tab`, `Backspace`) do nothing, the browser's other keys keep
 theirs. The
 modules: `battle.js` (the overlay, the keys, the sources; the viewer's preferences are kept by

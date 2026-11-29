@@ -231,7 +231,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 76: one-round battles (docs/ENGAGEMENTS.md): a battle log's `GroundRule::Wading` holds the
 ///   speed its units lose (`speed`), not a percentage.
 /// - 77: casus belli (`crate::casus_belli`): `Team::casus_belli`, `Team::war_standing`.
-pub const FORMAT_VERSION: u32 = 77;
+/// - 78: assaults (docs/ENGAGEMENTS.md): `Unit::assault`; a battle report's `Outcome::press_on`.
+pub const FORMAT_VERSION: u32 = 78;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
