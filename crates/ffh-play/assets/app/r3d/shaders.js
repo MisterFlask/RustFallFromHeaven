@@ -507,12 +507,18 @@ uniform vec3 uVeil;
 // Remembered, not seen: land under a thin mist -- most of its colour kept, its value a step down,
 // slightly cool, and lifted a third of the way toward the cloud's body ('veil', in the same space
 // as c: the scene's light, or a display colour where the caller is past the compose pass).
-vec3 fogVeil(vec3 c, float v, vec3 veil) {
+// (fogVeilBy: the share of the colour kept, the step down and how far it is lifted, by the caller.)
+vec3 fogVeilBy(vec3 c, float v, vec3 veil, float keep, vec3 dim, float lift) {
   float fog = (1.0 - smoothstep(0.62, 0.97, v)) * uFogWar;
-  vec3 mem = mix(vec3(lum(c)), c, 0.62) * vec3(0.8, 0.83, 0.88);
-  mem = mix(mem, veil, 0.3);
+  vec3 mem = mix(vec3(lum(c)), c, keep) * dim;
+  mem = mix(mem, veil, lift);
   return mix(c, mem, fog);
 }
+vec3 fogVeil(vec3 c, float v, vec3 veil) { return fogVeilBy(c, v, veil, 0.62, vec3(0.8, 0.83, 0.88), 0.3); }
+// Remembered sea: a sea yet -- nearly all of its blue kept, a step down, barely lifted. (Under the
+// land's veil it came out as a darker, flat copy of the cloud beside it: the sea's blue is already
+// near the cloud's, and the veil took the rest.)
+vec3 fogSea(vec3 c, float v) { return fogVeilBy(c, v, uVeil, 0.9, vec3(0.78, 0.83, 0.92), 0.08); }
 vec3 fogOfWar(vec3 c, float v) { return fogVeil(c, v, uVeil); }
 
 // --- The cloud sea over the unexplored (docs/R3D.md §9). One field for every surface (the ground,
@@ -2929,7 +2935,8 @@ void main() {
   vec3 seen = floorCol * T * (1.0 - rw) + hitCol * hit * rw;
   own = mix(own, foamCol, foam) + uSunColor * glit * 0.7;
   seen *= 1.0 - foam;
-  vec3 col = atmosphere(fogOfWar(own, v), vWorld) + seen;
+  // (A river runs through the land and takes the land's veil; the sea and the lakes their own.)
+  vec3 col = atmosphere(river ? fogOfWar(own, v) : fogSea(own, v), vWorld) + seen;
   // A river's edge: a dark, wet line where the bank's grass hangs over the water, then the bank
   // (the scene under the ribbon) past the wandering edge, antialiased.
   // vExtra.z is 1 where the ribbon runs out over the sea (Scene.buildRivers): there the sea already
