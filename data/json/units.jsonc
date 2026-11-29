@@ -7925,18 +7925,18 @@
   {
     // This game's tier-1 root of the disciple line (not FFH2's; docs/EARLY_UNITS.md, "Tier-1
     // roots"): it serves no god, so it needs no religion, spreads none and takes no free Medic.
-    "type": "UNIT_ACOLYTE",
+    "type": "UNIT_NOVICE",
     "stats": {"hp": 70, "attack": 20, "defense": 10, "magic": 0, "magic_defense": 25, "accuracy": 90, "evasion": 5, "crit": 5, "speed": 3},
     "engage_rows": [{"action": "STRIKE", "count": 1}, {"action": "HEAL", "count": 2, "pattern": "SWEEP"}, {"action": "HEAL", "count": 2, "pattern": "SWEEP"}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "heal_percent": 45,
-    "class": "UNITCLASS_ACOLYTE",
+    "class": "UNITCLASS_NOVICE",
     "unit_combat": "UNITCOMBAT_DISCIPLE",
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_RESERVE",
-    "description": "TXT_KEY_UNIT_ACOLYTE",
-    "civilopedia": "TXT_KEY_UNIT_ACOLYTE_PEDIA",
-    "strategy": "TXT_KEY_UNIT_ACOLYTE_STRATEGY",
+    "description": "TXT_KEY_UNIT_NOVICE",
+    "civilopedia": "TXT_KEY_UNIT_NOVICE_PEDIA",
+    "strategy": "TXT_KEY_UNIT_NOVICE_STRATEGY",
     "military_happiness": true,
     "military_support": true,
     "military_production": true,
@@ -7963,14 +7963,14 @@
     "tier": 1
   },
   {
-    // The Malakim's Acolyte (this game's; docs/EARLY_UNITS.md, "Tier-1 roots"): FFH2's own
-    // class, UNITCLASS_LIGHTBRINGER, is gone; the Acolyte's rows, heal and cost.
+    // The Malakim's Novice (this game's; docs/EARLY_UNITS.md, "Tier-1 roots"): FFH2's own
+    // class, UNITCLASS_LIGHTBRINGER, is gone; the Novice's rows, heal and cost.
     "type": "UNIT_LIGHTBRINGER",
     "stats": {"hp": 70, "attack": 20, "defense": 10, "magic": 0, "magic_defense": 25, "accuracy": 90, "evasion": 5, "crit": 5, "speed": 3},
     "engage_rows": [{"action": "STRIKE", "count": 1}, {"action": "HEAL", "count": 2, "pattern": "SWEEP"}, {"action": "HEAL", "count": 2, "pattern": "SWEEP"}],
     "engage_row_order": ["MIDDLE", "REAR", "FRONT"],
     "heal_percent": 45,
-    "class": "UNITCLASS_ACOLYTE",
+    "class": "UNITCLASS_NOVICE",
     "unit_combat": "UNITCOMBAT_DISCIPLE",
     "domain": "DOMAIN_LAND",
     "default_unit_ai": "UNITAI_RESERVE",

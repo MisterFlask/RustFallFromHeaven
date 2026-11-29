@@ -11,7 +11,7 @@ are Claude's proposals for points the owner has not decided.
 
 **The lineup.** Before tier 3, the units most civilizations train are the Warrior, the Scout and
 the Skirmisher (tier 1; the Skirmisher, an early national archer, since 2026-11-06; the Slinger,
-the Apprentice and the Acolyte since 2026-11-29, "Tier-1 roots" below), and the tier-2
+the Apprentice and the Novice since 2026-11-29, "Tier-1 roots" below), and the tier-2
 melee unit (Axeman, or the Swordsman that replaces it for seven civilizations), the Archer, the
 Horseman, the Chariot, the Hunter, the Adept, the six disciples and the Catapult (tier 2). In a
 battle (docs/ENGAGEMENTS.md) the melee, recon and beast units all fought the same way: 2
@@ -134,7 +134,7 @@ fourth and fifth Warrior; they are first values, to be tuned.
 |---|---|---|---|---|---|---|---|
 | Slinger | `UNITCLASS_SLINGER` | Archer | 25 | 80 / 25 / 20 / 0 / 18 / 95 / 5 / 10 / 4 | 1 shoot / 2 shoot / 2 shoot; middle, rear, front | +30% damage to melee | Archer |
 | Apprentice | `UNITCLASS_APPRENTICE` | Adept | 30 | 70 / 30 / 15 / 33 / 37 / 90 / 5 / 5 / 5 (the Adept's) | 1 strike / 1 spell PIERCE / 2 spell PIERCE; rear, middle, front | 50% less damage from archers | Adept |
-| Acolyte | `UNITCLASS_ACOLYTE` | Disciple | 30 | 70 / 20 / 10 / 0 / 25 / 90 / 5 / 5 / 3 (the Lightbringer's) | 1 strike / 2 heal SWEEP / 2 heal SWEEP; middle, rear, front | heal 45% (the Disciples' 60) | the six Disciples |
+| Novice | `UNITCLASS_NOVICE` | Disciple | 30 | 70 / 20 / 10 / 0 / 25 / 90 / 5 / 5 / 3 (the Lightbringer's) | 1 strike / 2 heal SWEEP / 2 heal SWEEP; middle, rear, front | heal 45% (the Disciples' 60) | the six Disciples |
 | Scout (changed) | `UNITCLASS_SCOUT` | Recon | 25 | as before | as before | +75% damage to adepts and disciples, which it targets first | as before |
 
 All three: tier 1, 1 move, no tech, no building, no resource, no instance limit.
@@ -159,13 +159,13 @@ All three: tier 1, 1 move, no tech, no building, no resource, no instance limit.
   has Channeling I. What still reaches it as a unit of the Adept unit combat: the Cave of
   Ancestors' starting experience per mana (a building's, like a Training Yard's), a lair's
   Spellstaff, the Scout's and the Assassin's preference for it and the Horseman's bonus against it.
-- **Acolyte.** No religion: it spreads none, is no missionary, and has no free Medic. It upgrades
+- **Novice** (not "Acolyte": that is the Order's Disciple). No religion: it spreads none, is no missionary, and has no free Medic. It upgrades
   to a Disciple only where its owner could train that Disciple: `unit_upgrade_refusal` asks
   `city_can_upgrade` of a city in reach, which needs the Disciple's tech and its religion in that
   city (`plot_train_refusal`), so a Grigori (who cannot research the religion techs) or a player
-  without the religion never upgrades one. **The Lightbringer is the Malakim's Acolyte**: FFH2's
+  without the religion never upgrades one. **The Lightbringer is the Malakim's Novice**: FFH2's
   `UNITCLASS_LIGHTBRINGER` is gone and `UNIT_LIGHTBRINGER` is the Malakim's unit of
-  `UNITCLASS_ACOLYTE` (as the Beastman is the Doviello's Warrior), with the Acolyte's rows, heal and
+  `UNITCLASS_NOVICE` (as the Beastman is the Doviello's Warrior), with the Novice's rows, heal and
   cost (30), its name, Sentry, its upgrades and its place among the Malakim's starting units.
   Nothing in the code named the old class, only the data (the civilizations' and the cards'
   civilizations' `units` lists), so the move was clean.
@@ -173,14 +173,14 @@ All three: tier 1, 1 move, no tech, no building, no resource, no instance limit.
   Scorpion Clan's Goblin.
 
 **Who trains them.** Every playable civilization and every civilization the cards found, with three
-exceptions: the Grigori no Acolyte (agnostic, as they have no Disciple: `units` sets the class to
+exceptions: the Grigori no Novice (agnostic, as they have no Disciple: `units` sets the class to
 NONE); the Mercurians none of the three (they have no Warrior and no Scout either); the barbarians
 the Slinger only (they have no Adept and no Disciple). The Infernals have their Warrior and Scout,
 so they train all three (their Apprentice upgrades to their Adept, the Imp; the Doviello's and the
 Clan of Embers' to the Shaman).
 
 **AI** (not gated on it, CLAUDE.md). `power` and `asset`: the Slinger 3 and 1 (the Warrior's, at
-its cost), the Apprentice 3 and 2, the Acolyte 2 and 1 (the Lightbringer's). Its unit choice
+its cost), the Apprentice 3 and 2, the Novice 2 and 1 (the Lightbringer's). Its unit choice
 (`production::best_unit`, power squared per build turn) never picks one: each is weaker than the
 Warrior by the attack or city defence it weighs, at the same or a higher cost (the Apprentice's
 `ai_weight` of -1 breaks the tie of equal attack and equal build turns for the Warrior), so the
@@ -192,7 +192,7 @@ the Slinger). The Apprentice's default AI is the attack AI (not `UNITAI_MAGE`), 
 `magic::arcane` leaves it out, so it is no spared caster. Seeds 1-6, 6 civilizations, small map
 (`ffh stats`, telemetry `built_unit`), against the base: by turn 50, 113 Warriors (base 112), 2
 Slingers and 1 Apprentice; by turn 100, 244 Warriors (base 248), 8 Slingers, 2 Apprentices, no
-Acolyte. The AI rarely has four attackers alive before turn 100 (its Warriors are mostly
+Novice. The AI rarely has four attackers alive before turn 100 (its Warriors are mostly
 garrisons), so the back places seldom come up.
 
 ## 3. Trained creatures

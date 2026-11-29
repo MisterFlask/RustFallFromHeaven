@@ -1,5 +1,5 @@
 //! This game's tier-1 roots (docs/EARLY_UNITS.md, "Tier-1 roots"): an Apprentice knows no sphere
-//! and casts only the magic bolt in a battle; an Acolyte upgrades to a Disciple only where its
+//! and casts only the magic bolt in a battle; an Novice upgrades to a Disciple only where its
 //! owner could train that Disciple (its religion's tech and the religion in the city). Situations
 //! built by hand on a duel map.
 
@@ -66,22 +66,22 @@ fn an_apprentice_knows_no_sphere() {
 }
 
 #[test]
-fn an_acolyte_upgrades_to_a_disciple_its_owner_could_train() {
+fn an_novice_upgrades_to_a_disciple_its_owner_could_train() {
     let (mut g, p0, c) = world();
     let d = g.d;
-    let acolyte = unit_in(&mut g, p0, c, "UNIT_ACOLYTE");
+    let novice = unit_in(&mut g, p0, c, "UNIT_NOVICE");
     let disciple = d.t::<UnitType>("UNIT_DISCIPLE_EMPYREAN");
     let religion = d.t::<ReligionType>("RELIGION_THE_EMPYREAN");
     let tech = d.units[disciple].prereq_and_tech.expect("the Disciple's tech");
-    assert!(!g.unit_can_upgrade(acolyte, Some(disciple), false), "no religion tech");
+    assert!(!g.unit_can_upgrade(novice, Some(disciple), false), "no religion tech");
     let team = g.players[p0].team;
     g.team_set_has_tech(team, tech, true, Some(p0), false, false);
     if let Some(b) = d.units[disciple].prereq_building {
         g.city_set_num_real_building(c, b, 1);
     }
-    assert!(!g.unit_can_upgrade(acolyte, Some(disciple), false), "the religion is not in the city");
+    assert!(!g.unit_can_upgrade(novice, Some(disciple), false), "the religion is not in the city");
     g.city_set_has_religion(c, religion, true, false, false);
-    assert!(g.unit_can_upgrade(acolyte, Some(disciple), false), "{:?}", g.unit_upgrade_refusal(acolyte, Some(disciple), false));
+    assert!(g.unit_can_upgrade(novice, Some(disciple), false), "{:?}", g.unit_upgrade_refusal(novice, Some(disciple), false));
     // Never to another class's unit.
-    assert!(!g.unit_can_upgrade(acolyte, Some(d.t::<UnitType>("UNIT_ADEPT")), false));
+    assert!(!g.unit_can_upgrade(novice, Some(d.t::<UnitType>("UNIT_ADEPT")), false));
 }

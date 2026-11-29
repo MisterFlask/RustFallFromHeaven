@@ -49,7 +49,7 @@ UNIT = {
     # This game's early national archer, above the opening's curve (docs/PORTING.md, "Balance").
     "UNIT_SKIRMISHER": dict(acc=100, eva=10, crit=15),
     # This game's tier-1 root of the archer line (docs/EARLY_UNITS.md, "Tier-1 roots"): MDEF 18.
-    # (The Apprentice and the Acolyte are the arcane and divine rules' own numbers.)
+    # (The Apprentice and the Novice are the arcane and divine rules' own numbers.)
     "UNIT_SLINGER": dict(mdef=90),
 }
 

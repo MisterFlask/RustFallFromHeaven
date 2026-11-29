@@ -1421,7 +1421,7 @@ pub fn best_unit(g: &Game, c: CityId, role: Role) -> Option<UnitType> {
 /// and in training, from 0): [`best_unit`], except that while that is a tier-1 unit the fourth
 /// and fifth of every five are a tier-1 back-row unit ([`back_row_unit`]), so an early squad of
 /// five (docs/ENGAGEMENTS.md, "Squads") stands three in front and two behind. Ad hoc
-/// (docs/EARLY_UNITS.md, "Tier-1 roots"): the Slinger, the Apprentice and the Acolyte are weaker
+/// (docs/EARLY_UNITS.md, "Tier-1 roots"): the Slinger, the Apprentice and the Novice are weaker
 /// than a Warrior by the power `best_unit` weighs, so it never picks them on its own.
 pub(crate) fn attacker_unit(g: &Game, c: CityId, role: Role, attackers: i32) -> Option<UnitType> {
     let best = best_unit(g, c, role)?;
@@ -1434,7 +1434,7 @@ pub(crate) fn attacker_unit(g: &Game, c: CityId, role: Role, attackers: i32) -> 
 }
 
 /// A tier-1 fighter whose preferred row is not the front (the Slinger, the Apprentice, the
-/// Acolyte; not a scout, a caster that builds nodes or a hero) that city `c` can train, the one
+/// Novice; not a scout, a caster that builds nodes or a hero) that city `c` can train, the one
 /// its owner has fewest of, so the squads get a mix of them.
 fn back_row_unit(g: &Game, c: CityId) -> Option<UnitType> {
     let d = g.d;

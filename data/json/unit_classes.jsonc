@@ -2019,13 +2019,13 @@
   },
   {
     // The tier-1 root of the disciple line (not FFH2's; docs/EARLY_UNITS.md, "Tier-1 roots").
-    // FFH2's UNITCLASS_LIGHTBRINGER is gone: the Lightbringer is the Malakim's Acolyte.
-    "type": "UNITCLASS_ACOLYTE",
-    "description": "TXT_KEY_UNIT_ACOLYTE",
+    // FFH2's UNITCLASS_LIGHTBRINGER is gone: the Lightbringer is the Malakim's Novice.
+    "type": "UNITCLASS_NOVICE",
+    "description": "TXT_KEY_UNIT_NOVICE",
     "max_global_instances": -1,
     "max_team_instances": -1,
     "max_player_instances": -1,
-    "default_unit": "UNIT_ACOLYTE"
+    "default_unit": "UNIT_NOVICE"
   },
   {
     "type": "UNITCLASS_MONK",

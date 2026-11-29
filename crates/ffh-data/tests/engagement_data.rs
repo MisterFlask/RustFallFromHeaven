@@ -127,8 +127,8 @@ fn the_tier_1_roots_rows() {
     assert_eq!(u("UNIT_APPRENTICE").engage_patterns, [AttackPattern::Single, AttackPattern::Pierce, AttackPattern::Pierce]);
     assert_eq!(d.engage_row_order(t("UNIT_APPRENTICE")), [2, 1, 0]);
     assert_eq!(u("UNIT_APPRENTICE").resist_vs[c("UNITCOMBAT_ARCHER")], 50);
-    // The Acolyte and the Lightbringer (the Malakim's Acolyte): the Disciples' rows, a lower heal.
-    for name in ["UNIT_ACOLYTE", "UNIT_LIGHTBRINGER"] {
+    // The Novice and the Lightbringer (the Malakim's Novice): the Disciples' rows, a lower heal.
+    for name in ["UNIT_NOVICE", "UNIT_LIGHTBRINGER"] {
         assert_eq!(d.engage_rows(t(name)), d.engage_rows(t("UNIT_DISCIPLE_THE_ORDER")), "{name}");
         assert_eq!(d.engage_rows(t(name)), [row(Strike, 1), row(Heal, 2), row(Heal, 2)], "{name}");
         assert_eq!(u(name).engage_patterns, [AttackPattern::Single, AttackPattern::Sweep, AttackPattern::Sweep], "{name}");
@@ -442,7 +442,7 @@ fn every_land_type_has_rows() {
         (Some(ActionKind::Shoot), 38), // 16, this game's Skirmisher and Slinger and the 20 recon units that do not stab
         (Some(ActionKind::Bombard), 5),
         (Some(ActionKind::Spell), 19), // (with this game's Apprentice)
-        (Some(ActionKind::Heal), 30), // (with this game's Acolyte)
+        (Some(ActionKind::Heal), 30), // (with this game's Novice)
         (None, 19), // (with the Work Boat)
     ];
     for (k, n) in want {

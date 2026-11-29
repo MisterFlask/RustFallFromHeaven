@@ -269,7 +269,7 @@ dearer. A national unit whose class's units alive and in production in other cit
 its limit is weighed at the over-limit price (`production::national_turns`): the rules price it
 by the units alive only, so before this several cities each started one at the normal cost and
 paid 500% when the others finished (early Skirmishers by fives, at 250 hammers each).
-The tier-1 back-row units (the Slinger, the Apprentice, the Acolyte, the Lightbringer:
+The tier-1 back-row units (the Slinger, the Apprentice, the Novice, the Lightbringer:
 docs/EARLY_UNITS.md, "Tier-1 roots") never win that weighing against the Warrior, so the attacker
 steps (the barbarian force, the army interleave, `campaign::army_choice`) go through
 `production::attacker_unit`: while the best attacker is tier 1, the fourth and fifth of every

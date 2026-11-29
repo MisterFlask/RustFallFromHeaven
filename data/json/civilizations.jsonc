@@ -133,7 +133,7 @@
       ["UNITCLASS_REPENTANT_ANGEL", "NONE"],
       ["UNITCLASS_ANGEL_OF_DEATH", "NONE"],
       ["UNITCLASS_OPHANIM", "NONE"],
-      ["UNITCLASS_ACOLYTE", "UNIT_LIGHTBRINGER"],
+      ["UNITCLASS_NOVICE", "UNIT_LIGHTBRINGER"],
       ["UNITCLASS_MONK", "NONE"],
       ["UNITCLASS_GRIGORI_MEDIC", "NONE"],
       ["UNITCLASS_ABASHI", "NONE"],
@@ -161,7 +161,7 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_ACOLYTE": 1},
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_NOVICE": 1},
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_ANCIENT_CHANTS": true},
     "initial_civics": [
@@ -296,7 +296,7 @@
       // This game's tier-1 roots (docs/EARLY_UNITS.md): none, as no Warrior and no Scout.
       ["UNITCLASS_SLINGER", "NONE"],
       ["UNITCLASS_APPRENTICE", "NONE"],
-      ["UNITCLASS_ACOLYTE", "NONE"],
+      ["UNITCLASS_NOVICE", "NONE"],
       ["UNITCLASS_DEMAGOG", "NONE"],
       ["UNITCLASS_FLAGBEARER", "NONE"],
       ["UNITCLASS_CROSSBOWMAN", "NONE"],
@@ -982,8 +982,8 @@
       ["BUILDINGCLASS_CIV_BUILDING1", "BUILDING_ADVENTURERS_GUILD"]
     ],
     "units": [
-      // Agnostic: no Acolyte (docs/EARLY_UNITS.md, "Tier-1 roots"), as no Disciple.
-      ["UNITCLASS_ACOLYTE", "NONE"],
+      // Agnostic: no Novice (docs/EARLY_UNITS.md, "Tier-1 roots"), as no Disciple.
+      ["UNITCLASS_NOVICE", "NONE"],
       ["UNITCLASS_DEMAGOG", "NONE"],
       ["UNITCLASS_FLAGBEARER", "NONE"],
       ["UNITCLASS_CHAMPION", "UNIT_DRAGON_SLAYER"],
@@ -2049,7 +2049,7 @@
       // This game's tier-1 roots (docs/EARLY_UNITS.md): no caster and no healer, as no Adept
       // and no Disciple; the Slinger stays.
       ["UNITCLASS_APPRENTICE", "NONE"],
-      ["UNITCLASS_ACOLYTE", "NONE"],
+      ["UNITCLASS_NOVICE", "NONE"],
       ["UNITCLASS_DEMAGOG", "NONE"],
       ["UNITCLASS_DISCIPLE_EMPYREAN", "NONE"],
       ["UNITCLASS_DISCIPLE_THE_ORDER", "NONE"],

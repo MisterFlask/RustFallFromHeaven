@@ -48,7 +48,7 @@ fn table_sizes() {
     // 326 and 248, and this game's Skirmisher (docs/PORTING.md, "Changes from FFH2"), and this
     // game's Colonist and its class (docs/NAVAL.md, 9.2), and the Caravan and its class
     // (docs/TRADE.md).
-    // And the tier-1 roots, the Slinger, the Apprentice and the Acolyte, with their classes, less
+    // And the tier-1 roots, the Slinger, the Apprentice and the Novice, with their classes, less
     // FFH2's UNITCLASS_LIGHTBRINGER (docs/EARLY_UNITS.md, "Tier-1 roots").
     assert_eq!(own(d.units.len(), "units"), 332);
     assert_eq!(own(d.unit_classes.len(), "unit_classes"), 253);
@@ -282,7 +282,7 @@ fn skirmisher() {
 
 /// This game's tier-1 roots of the archer, arcane and disciple lines (docs/EARLY_UNITS.md,
 /// "Tier-1 roots"): no tech, no building; their sheets, upgrades, what the Apprentice and the
-/// Acolyte do not have, the Lightbringer as the Malakim's Acolyte, and who cannot train them.
+/// Novice do not have, the Lightbringer as the Malakim's Novice, and who cannot train them.
 #[test]
 fn tier_1_roots() {
     let d = data();
@@ -294,8 +294,8 @@ fn tier_1_roots() {
         ("UNIT_SLINGER", "UNITCLASS_SLINGER", "UNITCOMBAT_ARCHER", 25, [80, 25, 20, 0, 18, 95, 5, 10, 4], &["UNITCLASS_ARCHER"]),
         ("UNIT_APPRENTICE", "UNITCLASS_APPRENTICE", "UNITCOMBAT_ADEPT", 30, [70, 30, 15, 33, 37, 90, 5, 5, 5], &["UNITCLASS_ADEPT"]),
         (
-            "UNIT_ACOLYTE",
-            "UNITCLASS_ACOLYTE",
+            "UNIT_NOVICE",
+            "UNITCLASS_NOVICE",
             "UNITCOMBAT_DISCIPLE",
             30,
             [70, 20, 10, 0, 25, 90, 5, 5, 3],
@@ -332,27 +332,27 @@ fn tier_1_roots() {
     assert_eq!(slinger.default_unit_ai_type, unit("UNIT_ARCHER").default_unit_ai_type);
     // The Warrior keeps both its upgrades.
     assert_eq!(set_names(&unit("UNIT_WARRIOR").upgrade_unit_class), ["UNITCLASS_ARCHER", "UNITCLASS_AXEMAN"]);
-    // The Acolyte serves no god: it spreads none.
-    let acolyte = unit("UNIT_ACOLYTE");
-    assert!(acolyte.religion_type.is_none() && acolyte.religion_spreads.iter().all(|&n| n == 0));
-    // The Lightbringer is the Malakim's Acolyte (FFH2's UNITCLASS_LIGHTBRINGER is gone), with its
+    // The Novice serves no god: it spreads none.
+    let novice = unit("UNIT_NOVICE");
+    assert!(novice.religion_type.is_none() && novice.religion_spreads.iter().all(|&n| n == 0));
+    // The Lightbringer is the Malakim's Novice (FFH2's UNITCLASS_LIGHTBRINGER is gone), with its
     // Sentry, its upgrades and its place among their free units.
     assert!(d.ty::<UnitClassType>("UNITCLASS_LIGHTBRINGER").is_none());
     let lb = unit("UNIT_LIGHTBRINGER");
-    assert_eq!((lb.unit_class_type, lb.production_cost, lb.heal_percent), (Some(class("UNITCLASS_ACOLYTE")), 30, Some(45)));
+    assert_eq!((lb.unit_class_type, lb.production_cost, lb.heal_percent), (Some(class("UNITCLASS_NOVICE")), 30, Some(45)));
     assert!(lb.free_promotions[d.t::<PromotionType>("PROMOTION_SENTRY")]);
-    assert_eq!(lb.upgrade_unit_class, acolyte.upgrade_unit_class);
+    assert_eq!(lb.upgrade_unit_class, novice.upgrade_unit_class);
     let malakim = civ("CIVILIZATION_MALAKIM");
-    assert_eq!(d.civ_unit(malakim, class("UNITCLASS_ACOLYTE")), Some(ut("UNIT_LIGHTBRINGER")));
-    assert_eq!(d.civilizations[malakim].civilization_free_units_class[class("UNITCLASS_ACOLYTE")], 1);
+    assert_eq!(d.civ_unit(malakim, class("UNITCLASS_NOVICE")), Some(ut("UNIT_LIGHTBRINGER")));
+    assert_eq!(d.civilizations[malakim].civilization_free_units_class[class("UNITCLASS_NOVICE")], 1);
     // Who trains what: every playable civilization all three, but the Grigori (agnostic) no
-    // Acolyte; the Mercurians (no Warrior, no Scout) none; the barbarians only the Slinger.
-    let all = ["UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE", "UNITCLASS_ACOLYTE"];
+    // Novice; the Mercurians (no Warrior, no Scout) none; the barbarians only the Slinger.
+    let all = ["UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE", "UNITCLASS_NOVICE"];
     let playable: Vec<CivilizationType> = d.civilizations.keys().filter(|&c| d.civilizations[c].playable).collect();
     assert!(playable.len() >= 20);
     for &c in &playable {
         for cls in all {
-            let want = !(cls == "UNITCLASS_ACOLYTE" && c == civ("CIVILIZATION_GRIGORI"));
+            let want = !(cls == "UNITCLASS_NOVICE" && c == civ("CIVILIZATION_GRIGORI"));
             assert_eq!(d.civ_unit(c, class(cls)).is_some(), want, "{} {cls}", d.civilizations[c].base.type_);
         }
     }
@@ -361,7 +361,7 @@ fn tier_1_roots() {
     }
     let barbarian = civ("CIVILIZATION_BARBARIAN");
     assert_eq!(d.civ_unit(barbarian, class("UNITCLASS_SLINGER")), Some(ut("UNIT_SLINGER")));
-    assert_eq!((d.civ_unit(barbarian, class("UNITCLASS_APPRENTICE")), d.civ_unit(barbarian, class("UNITCLASS_ACOLYTE"))), (None, None));
+    assert_eq!((d.civ_unit(barbarian, class("UNITCLASS_APPRENTICE")), d.civ_unit(barbarian, class("UNITCLASS_NOVICE"))), (None, None));
     // The Khazad's and the Luchuirp's Slinger upgrades to their Archer, the Dwarven Slinger.
     for name in ["CIVILIZATION_KHAZAD", "CIVILIZATION_LUCHUIRP"] {
         assert_eq!(d.civ_unit(civ(name), class("UNITCLASS_SLINGER")), Some(ut("UNIT_SLINGER")), "{name}");
