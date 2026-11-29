@@ -1148,6 +1148,50 @@ war)`, `raid war ended: ...`). The relation in the text view: `At war with: Deci
 squads on their land 0 of 2 · ...)`. Staged saves: `raid-war`, `raid-war-on`, `raid-war-over`,
 `raid-war-raided`, `raid-war-quiet`.
 
+Casus belli (docs/RAIDS.md, section 14; `src/view/casus_belli.rs`, `app/casus_belli_view.js`;
+shots in `docs/shots/casus-belli/`, `tools/casus-belli-shots.mjs`).
+
+**Foreign affairs' row.** Under the relation, the row shows the casus belli held either way and
+the war's standing. Each casus belli line has the keyword's chip **Casus belli** standing for its
+name. The row's fields, each null when nothing applies:
+- `casus_belli`: `{ours, theirs, reminders}`. Each of `ours` and `theirs` is `{cause, text, until}`
+  or null; `until` is null while its cause lasts. The texts:
+  - `Casus belli: raided (while the raid war lasts)`, `Casus belli: raided (until turn 140)`;
+  - `Their casus belli: raided (until turn 140)`.
+- `standing`: `{name, percent, text}` in a war of conquest with a standing. The texts are
+  `Unprovoked: war weariness 100%`, `Casus belli (raided): war weariness 50%` and `Defending: war
+  weariness 50%`.
+- `declare_standing`: the war question's lines (below).
+
+**The questions that declare a war of conquest.** Foreign affairs' **Declare war**, the
+`declare_war` confirm of a move or an attack, and the raid war's `raid_city`, `raid_pillage` and
+`raid_cap` confirms (each with `standing: [lines]`) add these lines and the keyword's chip:
+- without a casus belli, `No casus belli: war weariness 100%.`, then `Your defensive pacts end.`
+  when you hold a pact;
+- with one, `Casus belli (raided): war weariness 50%.`, then `Their defensive pacts do not apply.`
+  when they hold a pact.
+
+The war question no longer says `Their defensive pact partners may join them.`. Its `At war with
+you as well` list (`war_against`) names their pact partners when they would join, as the rules'
+preview does.
+
+**Declare a raid.** A reprisal (you hold a casus belli) adds `Casus belli: raided.` and, when they
+hold a pact, `Their defensive pacts do not apply.`. Without a casus belli it adds `Your defensive
+pacts end.` when you hold a pact. Its `pacts` line (`Their defensive pact partners may join them,
+as raid wars.`) is present only when they hold a pact and their partners would answer.
+
+**A war declared on you.** The leader's declaration adds, under its words, the `view`'s
+`players[].declared_on_us`: `Declared with a casus belli (raided). You are defending: war weariness
+50%.` or `Declared without a casus belli. You are defending: war weariness 50%.`.
+
+**The text view.** A war reads `At war with: Decius (1, unprovoked)`, with `defending` or `casus
+belli` in place of `unprovoked` as the case may be. The casus belli held read `Casus belli: Decius
+(1, raided, until turn 140)` and `Casus belli against you: Kael (2, raided, while the raid war
+lasts)`.
+
+Staged saves: `casus-belli-raided`, `casus-belli-raider`, `casus-belli-war`,
+`casus-belli-defending`.
+
 Workers (docs/WORKS.md; `src/view/units.rs`, `app/units.js`; shots in `docs/shots/workers/`,
 `tools/workers-shots.mjs`): a selected Worker, Mud Golem, Pioneer, Slave or Work Boat lists its
 builds in the unit panel's Build section, each with its turns and its gold cost when it has one

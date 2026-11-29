@@ -92,6 +92,15 @@ line when it is merged.
   one, and the AI forms a vassal only in financial trouble or with many cities and does not
   weigh the puppet when it capitulates.
 
+## Casus belli: more causes, the reduced rate
+
+Built: casus belli from being raided, war weariness by a war's standing, and defensive pacts that
+answer only a declarer without one (docs/RAIDS.md, section 14). Still open:
+- **Other causes of a casus belli.** The first candidate: having been attacked without one, so
+  that a war to retake lost cities is justified. Others to be found.
+- **The reduced rate.** The owner said "less" (2026-11-29). It is built as 50%
+  (`WAR_WEARINESS_JUSTIFIED_PERCENT`, a default awaiting the owner's word).
+
 ## Timed offers: reconcile with the Houses' perks
 
 Potentially (the owner's word, 2026-11-28): "I still quite like the timed offers system. It's a

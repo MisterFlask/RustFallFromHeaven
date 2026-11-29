@@ -273,6 +273,23 @@ went wrong", below.)
   `RAID_WAR_QUIET_TURNS` (8) turns with no squad of either side on the other's land, followed by
   a truce of `RAID_WAR_TRUCE_TURNS` (10). Powder Charge and Siege Lines need a war of conquest.
   Save format 75.
+- **Casus belli; war weariness by a war's standing; defensive pacts** (the owner, 2026-11-29;
+  docs/RAIDS.md, section 14; `crates/ffh-core/src/casus_belli.rs`). A team holds a casus belli
+  against another: `Raided`, given to the side a raid war is declared on without one, holding
+  while the raid war lasts and `CASUS_BELLI_RAID_TURNS` (20, **default**) turns after it ends
+  without a war. A raid declared with one is a reprisal **(default)**: the declaring side keeps
+  its casus belli, and the target's side gains none. A war of conquest uses both sides' casus
+  belli.
+  - **War weariness by the war's standing.** In FFH2 weariness came from fighting, whoever had
+    declared. Now the declarer's side is `Unprovoked` without a casus belli and `Justified` with
+    one, and the target's side is `Defending`. `Justified` and `Defending` accrue
+    `WAR_WEARINESS_JUSTIFIED_PERCENT` (50%, **default**) of FFH2's amounts, `Unprovoked` all of
+    them. Wars nobody chose (the always-war option, the barbarians) are as in FFH2.
+  - **Defensive pacts.** Only the root target's partners join a declaration, and only when the
+    declarer holds no casus belli. The target's pacts survive the war. Only a declarer without a
+    casus belli loses its own pacts. In FFH2 every war ended the target's pacts and the
+    declarer's, and every declaration of the cascade brought in pact partners.
+  - Save format 76.
 - **Heroes return after they die; Resurrection brings back other units** (the owner's decision,
   2026-11-21; `crates/ffh-core/src/unit/fallen.rs`). A hero (a unit with the Hero promotion)
   killed by harm (its HP to 0: a battle, a spell's damage) returns to its owner's capital (its

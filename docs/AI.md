@@ -1457,9 +1457,12 @@ one it likes best, else the strongest (at most 2 pacts a team). `consider_offer`
 civ it does not dislike when it is threatened itself or likes the proposer (relation 2+), never
 when it is about to attack the proposer or the proposer is its victory rival. The rules do the
 rest: the pact counts in `team_get_defensive_power`, which every war gate divides by, and an
-attacked member's partners declare war on the attacker (`WARPLAN_DOGPILE`). Pacts need Honor on
-either side and both teams at peace with everyone, and a member's own declaration cancels its
-pacts, so they appear only from about turn 190 (dev seeds 1-8, full games: 0-5 a game).
+attacked member's partners declare war on the attacker (`WARPLAN_DOGPILE`). They do so only when
+the attacker holds no casus belli (docs/RAIDS.md, section 14), so the gates of `territory_check`,
+`victory_target` and the bribe, and `declare_war_trade_val`, leave the partners out then
+(`team_defensive_power_against`). Pacts need Honor on
+either side and both teams at peace with everyone, and a member's own declaration without a
+casus belli cancels its pacts, so they appear only from about turn 190 (dev seeds 1-8, full games: 0-5 a game).
 Measured (full games, seeds 1301-1364, 64 games, against the tip): 23 games change, nearly all
 after turn 300 (300 turns, seeds 1101-1244: 140 of 144 games identical); at turn 450 legacy
 +0.7%, techs +1.4%, power +1.0% (t 1.4-1.6); outcomes supremacy 35 -> 31, cultural 17 -> 20, time

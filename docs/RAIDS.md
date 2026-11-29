@@ -452,7 +452,7 @@ land, entering land, hostile units, the sea and spells against units all stay as
 | Cities | attacked and taken | no city of the other side is attacked, engaged, bombarded, struck from range, besieged or entered; a player's attack, move or bombard onto one asks to declare war (13.14) |
 | Squads | any number | at most `RAID_WAR_SQUADS` (2) of each side on the other side's land at the end of its turn; more makes it a war |
 | Pillage | as built | refused on the other side's land; a player's Pillage there asks to declare war (13.14) |
-| War weariness | accrues | none accrues |
+| War weariness | accrues, by the war's standing (section 14.3) | none accrues |
 | Ends | peace | peace, or by itself after `RAID_WAR_QUIET_TURNS` (8) quiet turns, followed by a truce of `RAID_WAR_TRUCE_TURNS` (10) |
 
 ### 13.2 State
@@ -477,7 +477,8 @@ are already at war of either kind. Those who have met both teams are told `The D
 the Bannor.` (the civilizations' names; a war's declaration keeps its own line).
 
 **The cascade keeps the kind.** The teams a declaration drags in enter as raid wars too: the
-target's defensive-pact partners, and the vassals and masters on both sides. Each team that
+target's defensive-pact partners (only when the raider holds no casus belli against the target,
+section 14.4), and the vassals and masters on both sides. Each team that
 declares in the cascade is the `Raider` of its own pair. A vassal and its master are always in
 the same kind of war with any third team. A team that becomes a vassal joins its master's wars in
 the master's kind. Where the vassal and its master are already at war with a third team in
@@ -491,7 +492,7 @@ as the declarer (`team_escalate_raid_war`):
 - The flags clear for the pair.
 - What a declaration does and still applies runs again: the declarer's memory entries
   (`MEMORY_DECLARED_WAR`, `MEMORY_DECLARED_WAR_ON_FRIEND`), its war plan, its defensive-pact
-  deals and pacts cancelled, and the cascade. In the cascade, a pair that was in a raid war
+  deals and pacts cancelled (only without a casus belli, section 14.4), and the cascade. In the cascade, a pair that was in a raid war
   escalates and a pair at peace is declared on.
 - Deals, trade routes, plunder and units were already settled when the raid war was declared.
 
@@ -702,7 +703,8 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   bombarding a city of the other side, or pillaging its land, declares war on it. At most 2 squads of
   a side on the other side's land at the end of its turn; more makes it a war that side declared. No
   war weariness. Ends by peace, or after 8 turns with no squad of either side on the other's land,
-  with a truce of 10 turns.` A test checks its numbers against the defines. Every place that names a raid war shows
+  with a truce of 10 turns. Declared without a casus belli, it gives the side it is declared on one,
+  until 20 turns after it ends.` A test checks its numbers against the defines. Every place that names a raid war shows
   the chip; no text restates the rule (docs/PLAY_DESIGN.md 4.8): the declaration's question shows
   the reminder in its own box.
 - **Declaring** (Foreign affairs, `declare_raid {team}`, refused with `war_refusal_text` of
@@ -710,7 +712,8 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   disabled with the reason (`A truce with Sabathiel holds until turn 14.`). The question `Declare a
   raid?`: `Raid war on the Calabim.`, `Drawn in, as raid wars: the Svartalfar.` (the teams the
   vassal rules bring in, both sides; absent for none), `Their defensive pact partners may join
-  them, as raid wars.`, the war's memory line (`They remember it: attitude toward you -2
+  them, as raid wars.` (only when the target holds a pact and its partners answer, section 14.8),
+  the war's memory line (`They remember it: attitude toward you -2
   (fades).`), then the keyword's reminder in a box of its own, shown open. Buttons `Declare a
   raid`, `Cancel`. The human's declaration passes `new_diplo` false, as its war does.
 - **Declaring war in a raid war**: `Declare war` stays offered; its question adds `The raid war on
@@ -782,3 +785,182 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   around the human's capital, its leader's declaration), `raid-war-quiet` (the quiet end run in the
   stage: peace, the truce, the messages).
 - No new mesh, texture, atlas, instance buffer or shader.
+
+## 14. Casus belli, war weariness and defensive pacts
+
+The owner, 2026-11-29: "if a raided civ declares a war of conquest on the raiders, both civs are
+considered 'defending' for the sake of war weariness; it's wars of conquest fought unprovoked that
+trigger war weariness specifically"; on a raider that turns its own raid into a war of conquest:
+"Yes, this should count as unprovoked"; "it might be good to have some concept of casus belli
+exposed in the UI? We are basically saying that conquest wars with no casus belli get you war
+weariness, with casus belli get you less (the defenders version). Other things we could have grant
+casus belli also, so this abstraction probably pays. Raiding is obviously a thing that grants
+casus belli to the defender"; "Defensive pacts only trigger if the attacker lacks casus belli".
+On the proposal that wars no longer end defensive pacts, with one exception, the owner answered
+"Works for me" (2026-11-29). Built in `crates/ffh-core/src/casus_belli.rs`.
+
+### 14.1 Casus belli
+
+A casus belli is a reason for war that a team holds against another team (`Team::casus_belli`,
+`CasusBelli { cause, until }`). There is one cause so far, `Raided`:
+
+- A raid war declared without a casus belli gives each team on the side it is declared on a
+  `Raided` casus belli against each team on the declaring side, the cascade's pairs included
+  (`until: None`: it holds while the raid war lasts). The declaring side holds none: a casus belli
+  it held against its target is dropped **(default)**.
+- A raid war declared by a team that holds a live casus belli against its target is a
+  **reprisal** **(default)**. The declaring side holds that casus belli for the raid war's length
+  (its cause kept, every pair of the cascade from its side). The target's side gains none and
+  keeps what it held.
+- When a raid war ends without becoming a war (a peace treaty, the quiet end), each `Raided` casus
+  belli between the two holds `CASUS_BELLI_RAID_TURNS` (20, **default**) more turns: `until` is
+  the last turn it holds on.
+- A war of conquest that starts between two teams, by any path, uses up both teams' casus belli
+  against each other.
+- An eliminated team's entries are cleared both ways.
+
+### 14.2 A war's standing
+
+Every war of conquest has a standing on each side (`Team::war_standing`, `WarStanding`). It is set
+when the war starts, for every pair the declaration puts at war:
+
+- The declarer's side takes `Justified(cause)` when the root declarer held a live casus belli
+  against its target, and `Unprovoked` otherwise.
+- The target's side takes `Defending`.
+
+The context of the root declaration (`WarCtx`) is carried through the cascade, so the target's
+pact partners stay on the target's side even though, in the rules, they are the ones declaring.
+This gives:
+
+- A raided team that declares war is `Justified(Raided)`, and the raider is `Defending`.
+- A raider that declares war is `Unprovoked`, and the raided team is `Defending`. The same holds
+  when the raider crosses the cap (13.5).
+- A raided team that crosses the cap is `Justified(Raided)`.
+
+Every declaration with a named declarer is that team's own declaration **(default)**: a player's,
+the AI's, a deal's, a card's, an event's, a vote's, a crusade lender's. Wars nobody chose have no
+standing (`WarStanding::None` both ways): the always-war option (`team_declare_war_unattributed`)
+and every pair with the barbarians **(default)**. A team that joins another team's war outside a
+declaration takes its principal's standing against the enemy, and the enemy takes, against the
+joiner, its standing against the principal **(default)**. That covers a new vassal, a master
+joining its vassal's wars, and a merged team. A raid war joined this way copies the principal's
+casus belli instead. Peace sets both standings back to `None`.
+
+### 14.3 War weariness
+
+`team_change_war_weariness` scales a positive change by `team_war_weariness_percent`:
+
+- 100% for `Unprovoked` and for no standing (the amounts FFH2 gives).
+- `WAR_WEARINESS_JUSTIFIED_PERCENT` (50%, **default**; the owner said "less") for `Justified` and
+  `Defending`.
+
+The land weighting of `team_change_war_weariness_at_plot` stays. The decay (a negative change)
+is not scaled. A raid war still accrues none (13.7).
+
+### 14.4 Defensive pacts
+
+- Only the root target's defensive-pact partners are brought in, and only when the root declarer
+  holds no live casus belli against it (`team_pacts_answer`). This holds for both kinds of war
+  **(default)**.
+- No declaration of the cascade brings in anyone's partners: not the declarer's, not the
+  partners' own partners, not a master's.
+- A war no longer ends the target's pacts. They stay in force whether or not they brought anyone
+  in, and a later declaration on the target without a casus belli triggers them again.
+- The root declarer loses its own pacts only when it declares without a casus belli (the
+  pact-deal kill and `team_cancel_defensive_pacts`). With one, it keeps them. No declaration of
+  the cascade, no joined war and no war nobody chose cancels a pact **(default)**.
+- A deal between the two teams that go to war with each other, a pact between them included,
+  still ends, as every deal between enemies does.
+- Signing a pact while at war stays forbidden.
+- The preview `team_wars_after_declaring` follows the same rules.
+- `team_defensive_power_against(target, declarer)` is the target's defensive power without its
+  partners when they would not answer.
+
+### 14.5 What changed for the AI
+
+The AI makes no new decision. Its war gates count the target's pact partners only where they
+would answer:
+
+- `territory_check`, `victory_target` and the bribe gate in `ffh-ai/src/diplomacy.rs` read
+  `team_defensive_power_against`.
+- `declare_war_trade_val` adds the partners' value only when `team_pacts_answer`.
+
+### 14.6 API
+
+- `CasusBelliCause { Raided }`, `CasusBelli { cause, until }`, `WarStanding { None, Unprovoked,
+  Justified(cause), Defending }`.
+- `Game::team_casus_belli(t, other)`: the live one.
+- `team_war_standing(t, other)`.
+- `team_declare_war_standing(t, other)`: what declaring now would give.
+- `team_war_weariness_percent(t, other)`.
+- `team_pacts_answer(t, other)`.
+- `team_defensive_power_against(target, declarer)`.
+- `team_declare_war_unattributed(t, other, new_diplo, war_plan)`.
+- Defines `WAR_WEARINESS_JUSTIFIED_PERCENT` and `CASUS_BELLI_RAID_TURNS`
+  (`data/json/rules_defines.jsonc`).
+- Save format 76.
+
+### 14.7 Invariants and telemetry
+
+The harness (`ffh-harness/src/check.rs`) checks three things:
+
+- A standing other than `None` exists only between teams in a war of conquest.
+- `Defending` never faces `None`.
+- No casus belli is held between two teams in a war of conquest.
+
+The telemetry event `war` carries `standing`: the declaring team's, one of `unprovoked`,
+`justified`, `defending` (a team drawn in on the target's side) or `none` (docs/TELEMETRY.md).
+
+### 14.8 Screens
+
+As built (`crates/ffh-play/src/view/casus_belli.rs`, `app/casus_belli_view.js`; the protocol in
+docs/HUMAN.md, "Casus belli"; shots in `docs/shots/casus-belli/`, made by
+`tools/casus-belli-shots.mjs`; tests `crates/ffh-play/tests/casus_belli.rs`,
+`crates/ffh-play/assets/test/casus_belli.test.mjs`). Every text is bare, and the percents come
+from the rules.
+
+- **The keyword** `Casus belli` (`KEYWORD_CASUS_BELLI`): `A reason for war held against a
+  civilization. A war declared with one: 50% war weariness, your defensive pacts stay, their pact
+  partners do not join. Without one: full war weariness, your defensive pacts end, their pact
+  partners join. The side a war is declared on has 50% war weariness.` A test checks its percent
+  against the define.
+- **Foreign affairs' row**, under the relation, each casus belli line with the keyword's chip
+  standing for its name:
+  - `Casus belli: raided (while the raid war lasts)`, `Casus belli: raided (until turn 140)`:
+    held by the human.
+  - `Their casus belli: raided (until turn 140)`: held against the human.
+  - In a war of conquest, its standing: `Unprovoked: war weariness 100%`, `Casus belli
+    (raided): war weariness 50%`, `Defending: war weariness 50%`.
+- **The questions that declare a war of conquest** add their lines and the keyword's chip:
+  Foreign affairs' `Declare war`, a move's or an attack's `Declare war?`, and the raid war's
+  questions (`raid_city`, `raid_pillage`, `raid_cap`; several wars at the cap prefix each line
+  with the team).
+  - Without a casus belli: `No casus belli: war weariness 100%.`, then `Your defensive pacts end.`
+    when the human holds a pact.
+  - With one: `Casus belli (raided): war weariness 50%.`, then `Their defensive pacts do not
+    apply.` when the target holds a pact.
+  - The old line `Their defensive pact partners may join them.` is gone. Who joins
+    (`war_parties`) now lists the target's pact partners, with their vassals, when they answer,
+    as `team_wars_after_declaring` does.
+- **The raid declaration**:
+  - A reprisal adds `Casus belli: raided.`, then `Their defensive pacts do not apply.` when the
+    target holds a pact, and shows the Casus belli chip as well.
+  - Without a casus belli it adds `Your defensive pacts end.` when the human holds a pact.
+  - Its pacts line, `Their defensive pact partners may join them, as raid wars.`, is shown only
+    when the target holds a pact and its partners answer.
+- **A war declared on the human**: under the leader's words, `Declared with a casus belli
+  (raided). You are defending: war weariness 50%.` or `Declared without a casus belli. You are
+  defending: war weariness 50%.`.
+- **The text view**: a war reads `Decius (1, unprovoked)`, `(1, casus belli)` or `(1,
+  defending)`. The casus belli held read `Casus belli: Decius (1, raided, until turn 140)` and
+  `Casus belli against you: Kael (2, raided, while the raid war lasts)`.
+- **Stages** (`ffh-play stage <kind> DIR`; four civilizations, seed 11, Small, turn 4, all met):
+  - `casus-belli-raided`: the rival's raid on the human. The human has a pact with a third
+    civilization, the rival with a fourth.
+  - `casus-belli-raider`: the human's raid on the rival, with the same pacts.
+  - `casus-belli-war`: the human's unprovoked war.
+  - `casus-belli-defending`: the rival's unprovoked war on the human.
+
+### 14.9 Not built
+
+Other causes of a casus belli are not built (TODO.md).
