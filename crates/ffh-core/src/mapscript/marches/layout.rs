@@ -589,6 +589,13 @@ fn argmax(m: &BTreeMap<u16, u32>) -> Option<u16> {
     best.map(|(k, _)| k)
 }
 
+/// Weight of the squared distance from the site against the growth noise (40..360) when an
+/// island grows.
+const ISLAND_D2_WEIGHT: u32 = 24;
+
+/// Drainage cost of entering the sea at a wet corner that is not a river mouth (about 8 edges).
+const MOUTH_ENTRY_COST: i64 = 110;
+
 /// A pass's width: 1 for a quarter, 2 for half, 3 for a quarter.
 fn pass_width(rng: &mut Rng) -> i32 {
     match rnd(rng, 4) {
@@ -1473,7 +1480,11 @@ impl<'a> Gen<'a> {
                 }
             }
         }
+        self.recount();
+        let mut count: Vec<u32> = self.regions.iter().map(|r| r.plots).collect();
         let mut done = vec![false; np];
+        // What a full March would take beyond its cap goes to a Wilds instead.
+        let mut overflow = vec![false; np];
         while let Some(Reverse((d, i, r))) = heap.pop() {
             let i = i as usize;
             if done[i] {
@@ -1481,14 +1492,72 @@ impl<'a> Gen<'a> {
             }
             done[i] = true;
             if fill[i] {
+                if count[r as usize] >= self.march_cap(r) {
+                    overflow[i] = true;
+                    continue;
+                }
                 self.region[i] = r;
                 self.land[i] = Land::Flat;
+                count[r as usize] += 1;
             }
             for j in self.n4(i) {
                 if fill[j] && !done[j] {
                     heap.push(Reverse((d + 1, j as u32, r)));
                 }
             }
+        }
+        let mut q = VecDeque::new();
+        for i in 0..np {
+            if self.land_region(i).map_or(false, |r| self.regions[r as usize].kind == Kind::Wilds) {
+                q.push_back(i);
+            }
+        }
+        while let Some(i) = q.pop_front() {
+            let r = self.region[i];
+            for j in self.n4(i) {
+                if overflow[j] {
+                    overflow[j] = false;
+                    self.region[j] = r;
+                    self.land[j] = Land::Flat;
+                    q.push_back(j);
+                }
+            }
+        }
+        // No Wilds next to it: a new Wilds (bits under 4 plots stay water).
+        for s0 in 0..np {
+            if !overflow[s0] {
+                continue;
+            }
+            let mut comp = vec![s0];
+            overflow[s0] = false;
+            let mut k = 0;
+            while k < comp.len() {
+                let i = comp[k];
+                k += 1;
+                for j in self.n4(i) {
+                    if overflow[j] {
+                        overflow[j] = false;
+                        comp.push(j);
+                    }
+                }
+            }
+            if comp.len() >= 4 {
+                let id = self.add_region(Kind::Wilds, self.xy(comp[0]), comp.len() as i32);
+                for i in comp {
+                    self.region[i] = id;
+                    self.land[i] = Land::Flat;
+                }
+            }
+        }
+    }
+
+    /// The most plots a March may end with: max(90, 3/2 of its budget); no cap for other kinds.
+    fn march_cap(&self, r: u16) -> u32 {
+        let reg = &self.regions[r as usize];
+        if reg.kind == Kind::March {
+            (reg.budget * 3 / 2).max(90)
+        } else {
+            u32::MAX
         }
     }
 
@@ -1559,14 +1628,22 @@ impl<'a> Gen<'a> {
                     Kind::March => 2,
                     _ => 1,
                 };
+                self.recount();
                 let mut best: Option<(i32, u32, u16)> = None;
                 for (&r, &c) in &lands {
+                    if self.regions[r as usize].plots + comp.len() as u32 > self.march_cap(r) {
+                        continue;
+                    }
                     let key = (pref(self.regions[r as usize].kind), c, r);
                     if best.map_or(true, |b| (key.0, key.1) > (b.0, b.1)) {
                         best = Some(key);
                     }
                 }
-                let r = best.expect("lands").2;
+                let r = match best {
+                    Some(b) => b.2,
+                    // Only full Marches around it: a Wilds of its own.
+                    None => self.add_region(Kind::Wilds, self.xy(comp[0]), comp.len() as i32),
+                };
                 for i in comp {
                     if self.edge_dist(i) >= 2 {
                         self.region[i] = r;
@@ -1641,6 +1718,8 @@ impl<'a> Gen<'a> {
                 per.entry(c.0).or_default().push(k);
             }
             let mut changed = false;
+            self.recount();
+            let mut counts: Vec<u32> = self.regions.iter().map(|r| r.plots).collect();
             for (r, list) in per {
                 if list.len() <= 1 {
                     continue;
@@ -1676,7 +1755,22 @@ impl<'a> Gen<'a> {
                         }
                     }
                     let plots = comps[k].1.clone();
+                    // A March past its cap takes nothing more: the bit goes elsewhere, or is a Wilds.
+                    let full: Vec<u16> = c
+                        .keys()
+                        .copied()
+                        .filter(|&o| counts[o as usize] + plots.len() as u32 > self.march_cap(o))
+                        .collect();
+                    for o in &full {
+                        c.remove(o);
+                    }
+                    if c.is_empty() && !full.is_empty() && plots.len() >= 4 {
+                        let id = self.add_region(Kind::Wilds, self.xy(plots[0]), plots.len() as i32);
+                        counts.push(0);
+                        c.insert(id, 1);
+                    }
                     if let Some(o) = argmax(&c) {
+                        counts[o as usize] += plots.len() as u32;
                         for i in plots {
                             self.region[i] = o;
                         }
@@ -1764,7 +1858,8 @@ impl<'a> Gen<'a> {
         if !ok(site) {
             return got;
         }
-        let key = |j: usize| d2(self.xy(j), sxy) as u32 * 64 + self.cost[j] as u32;
+        // Squared distance plus noise: rounded and irregular, not a filled box.
+        let key = |j: usize| d2(self.xy(j), sxy) as u32 * ISLAND_D2_WEIGHT + self.cost[j] as u32;
         let mut taken = vec![false; self.np];
         let mut queued = vec![false; self.np];
         let mut heap: BinaryHeap<Reverse<(u32, u32)>> = BinaryHeap::new();
@@ -1779,7 +1874,9 @@ impl<'a> Gen<'a> {
             }
             let (x, y) = self.xy(i);
             let (bw, bh) = (x1.max(x) - x0.min(x) + 1, y1.max(y) - y0.min(y) + 1);
-            if bw * 2 > bh * 5 || bh * 2 > bw * 5 {
+            // Box at most 5 : 2; from 12 plots on, the box at most 80% filled.
+            let n_after = got.len() as i32 + 1;
+            if bw * 2 > bh * 5 || bh * 2 > bw * 5 || (n_after >= 12 && n_after * 100 > bw * bh * 80) {
                 deferred.push(i);
                 continue;
             }
@@ -2364,9 +2461,10 @@ impl<'a> Gen<'a> {
             self.regions[r].moist = m;
             let wet = m >= 60;
             let dry = m <= 45;
-            let mut bio = if lat >= 94 {
+            // Cold lands: Snow at 90+, Tundra at 76+ (a homeland is milder, below).
+            let mut bio = if lat >= 90 {
                 Biome::Snow
-            } else if lat >= 84 {
+            } else if lat >= 76 {
                 Biome::Tundra
             } else if lat <= 25 && wet {
                 Biome::Jungle
@@ -2379,7 +2477,7 @@ impl<'a> Gen<'a> {
             } else {
                 Biome::Grassland
             };
-            if lat < 84 {
+            if lat < 76 {
                 if rnd(rng, hl_odds) == 0 {
                     bio = Biome::Highland;
                 } else if wet && rnd(rng, 15) == 0 {
@@ -2930,10 +3028,36 @@ impl<'a> Gen<'a> {
         let mut dist = vec![i64::MAX; nc];
         let mut parent = vec![u32::MAX; nc];
         let mut heap: BinaryHeap<Reverse<(i64, u32)>> = BinaryHeap::new();
+        // River mouths are scarce: wet corners at random, at least 6 apart, that a usable edge
+        // leaves; they drain at cost 0, every other wet corner at about 8 edges' cost, so the
+        // land drains mostly through the mouths in large basins.
+        let mut cands: Vec<usize> = (0..nc)
+            .filter(|&c| {
+                wet[c]
+                    && (0..4).any(|d| {
+                        flanks(c, d).map_or(false, |(o, a, b)| {
+                            !wet[o] && self.is_land(a) && self.is_land(b) && !(self.land[a] == Land::Peak && self.land[b] == Land::Peak)
+                        })
+                    })
+            })
+            .collect();
+        shuffle(&mut cands, rng);
+        let mut mouths: Vec<(i32, i32)> = Vec::new();
         for c in 0..nc {
             if wet[c] {
+                dist[c] = MOUTH_ENTRY_COST;
+            }
+        }
+        for c in cands {
+            let xy = cxy(c);
+            if mouths.iter().all(|&m| cheb(m, xy) >= 6) {
+                mouths.push(xy);
                 dist[c] = 0;
-                heap.push(Reverse((0, c as u32)));
+            }
+        }
+        for c in 0..nc {
+            if wet[c] {
+                heap.push(Reverse((dist[c], c as u32)));
             }
         }
         while let Some(Reverse((dc, c))) = heap.pop() {
@@ -4301,6 +4425,27 @@ mod tests {
                 for (k, &(bw, bh)) in wd.report.far_boxes.iter().enumerate() {
                     assert!(bw * 2 <= bh * 5 && bh * 2 <= bw * 5, "size {} seed {}: far shore {}x{}", size, seed, bw, bh);
                     assert!(wd.report.far_edge[k] >= 3, "size {} seed {}: far shore near the edge", size, seed);
+                }
+                // Not rectangles: a far shore of 12+ plots fills at most 80% of its box.
+                for (id, reg) in wd.regions.iter().enumerate() {
+                    if reg.kind != Kind::FarShore || reg.plots < 12 {
+                        continue;
+                    }
+                    let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
+                    for i in 0..wd.land.len() {
+                        if wd.region[i] == id as u16 && wd.land[i] != Land::Ocean {
+                            let (x, y) = (i as i32 % wd.w, i as i32 / wd.w);
+                            x0 = x0.min(x);
+                            x1 = x1.max(x);
+                            y0 = y0.min(y);
+                            y1 = y1.max(y);
+                        }
+                    }
+                    let area = ((x1 - x0 + 1) * (y1 - y0 + 1)) as u32;
+                    assert!(reg.plots * 100 <= area * 80, "size {} seed {}: far shore fills {}/{}", size, seed, reg.plots, area);
+                }
+                for reg in wd.regions.iter().filter(|r| r.kind == Kind::March) {
+                    assert!(reg.plots <= (reg.budget * 3 / 2).max(90), "size {} seed {}: march of {}", size, seed, reg.plots);
                 }
                 for &r in &wd.homes {
                     let reg = &wd.regions[r as usize];
