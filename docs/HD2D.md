@@ -1332,6 +1332,14 @@ as owned. What was built for it:
   a dark plate in three fixed places (food, production, commerce), an absent yield leaving its
   place empty.
 
+* **Where a selection can go** (units.js `syncReach`, the `reach` query of docs/PLAY_DESIGN.md
+  4.6; scene.js `marksData`; `OVERLAY_FS`): with units of yours selected, each plot their group
+  reaches this turn carries a pale wash (alpha 0.13) and a band just inside its edge (0.6); a plot
+  whose move is an attack is red (0.20, 0.75). The client asks once a selection and a view; the
+  plots go in the marks texture's blue channel (128, an attack 255); a target's mark replaces the
+  reach's on its plot; the marks are drawn only while the selection stands where they were asked
+  for. Only the HD-2D map draws them, and a Cataclysm game has none.
+
 Checked with `tools/r3d-huge.mjs` (a Huge map fully revealed: 10.7 s of the 30 s limit under
 SwiftShader).
 

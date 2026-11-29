@@ -24,6 +24,21 @@ const LOD_PX = 22;
 const BUCKET = 8;
 const PARTICLE_LAYOUT = { aPos: 3, aNormal: 3, aExtra: 4 };
 
+/** The overlay's marks texture (w x h RGBA bytes, row y at y * w): r 255 on a valid target, g 255
+ *  on the path, b on a plot the selection reaches this turn (`reach` = { plots, attacks }, lists
+ *  of [x, y]: 128 for a move, 255 for an attack). Plots off the map are left out. */
+export function marksData(w, h, targets, path, reach = null) {
+  const a = new Uint8Array(w * h * 4);
+  const put = (list, ch, val) => {
+    for (const [x, y] of list ?? []) if (x >= 0 && y >= 0 && x < w && y < h) a[(y * w + x) * 4 + ch] = val;
+  };
+  put(reach?.plots, 2, 128);
+  put(reach?.attacks, 2, 255);
+  put(targets, 0, 255);
+  put(path, 1, 255);
+  return a;
+}
+
 /** A river's water surface over the point (mx, my) of its line (the ribbon lies flat across the
  *  channel there): a little under the banks, never under the sea's. */
 export function riverLevel(world, mx, my) {
@@ -198,18 +213,15 @@ export class Scene {
     });
   }
 
-  /** The plot marks (r targets, g path) for the overlay. */
-  setMarks(targets, path) {
+  /** The plot marks (r targets, g path, b reach: `marksData`) for the overlay. */
+  setMarks(targets, path, reach = null) {
     const gl = this.gl;
     const w = this.world?.w ?? 1, h = this.world?.h ?? 1;
     if (!this.marks || this.marks.w !== w || this.marks.h !== h) {
       if (this.marks) gl.deleteTexture(this.marks);
       this.marks = texture(gl, w, h, { filter: gl.NEAREST });
     }
-    const a = new Uint8Array(w * h * 4);
-    for (const [x, y] of targets ?? []) if (x >= 0 && y >= 0 && x < w && y < h) a[(y * w + x) * 4] = 255;
-    for (const [x, y] of path ?? []) if (x >= 0 && y >= 0 && x < w && y < h) a[(y * w + x) * 4 + 1] = 255;
-    upload(gl, this.marks, a);
+    upload(gl, this.marks, marksData(w, h, targets, path, reach));
   }
 
   /** Replaces a layer's instances ("static" dressing or "units"). */

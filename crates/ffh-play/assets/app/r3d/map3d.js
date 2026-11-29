@@ -687,16 +687,23 @@ export class Map3D {
       this.selSeen = selKey;
       this.overlaySeen = "";
     }
-    // Overlays: hover, selection, targets, path.
+    // Overlays: hover, selection, targets, path, the selection's reach this turn (a new reach
+    // object is a new reach: its serial goes in the key, not its plots, read every frame).
     const o = this.view.overlay;
-    const key = JSON.stringify([o.hover, o.sel, o.targets, o.path?.nodes?.length, o.path?.nodes?.[o.path.nodes.length - 1], o.waypoints, this.view.layer]);
+    // (Only while the selection stands where the reach was asked for: units.js syncReach.)
+    const reach = o.reach && S.sel && S.sel.x === o.reach.x && S.sel.y === o.reach.y ? o.reach : null;
+    if (reach !== this.reachObj) {
+      this.reachObj = reach;
+      this.reachSerial = (this.reachSerial ?? 0) + 1;
+    }
+    const key = JSON.stringify([o.hover, o.sel, o.targets, o.path?.nodes?.length, o.path?.nodes?.[o.path.nodes.length - 1], o.waypoints, this.reachSerial, this.view.layer]);
     if (key !== this.overlaySeen) {
       this.overlaySeen = key;
       this.scene.hover = o.hover ? [o.hover.x, o.hover.y, 0, 1] : [0, 0, 0, 0];
       this.scene.sel = o.sel ? [o.sel.x, o.sel.y, 0, 1] : [0, 0, 0, 0];
       const targets = Array.isArray(o.targets) ? o.targets : [];
       const nodes = o.path?.ok ? o.path.nodes ?? [] : [];
-      this.scene.setMarks(targets, nodes.map((n) => [n.x, n.y]));
+      this.scene.setMarks(targets, nodes.map((n) => [n.x, n.y]), reach);
       const rings = (this.stacks ?? []).map((s) => this.ringOf(s)).filter(Boolean);
       let path = null;
       if (nodes.length > 1) path = nodes.map((n) => [n.x + 0.5, n.y + 0.5]);

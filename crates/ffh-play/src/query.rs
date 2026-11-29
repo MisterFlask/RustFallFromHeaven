@@ -41,6 +41,9 @@ pub enum Query {
     /// A path preview through the interface finder. `flags`: the `MOVE_*` flags (the exe's
     /// previews use 0).
     Path { units: Vec<UnitId>, x: i32, y: i32, flags: i32 },
+    /// The plots the selection reaches this turn through the interface finder (the map's shading
+    /// of a selected group), and which of them it would attack (`view::units::reach`).
+    Reach { units: Vec<UnitId> },
     /// An attack preview: attacker, defender, odds and the strength breakdown.
     Combat { units: Vec<UnitId>, x: i32, y: i32 },
     City { city: CityId },
@@ -144,7 +147,7 @@ impl Layer {
 
 /// Every query name (`q`).
 pub const QUERY_NAMES: &[&str] = &[
-    "status", "pending", "view", "map", "plot", "group", "path", "combat", "city", "techs", "civics", "religions", "players", "armies", "governors", "empire_items", "empire_cities", "engage_preview",
+    "status", "pending", "view", "map", "plot", "group", "path", "reach", "combat", "city", "techs", "civics", "religions", "players", "armies", "governors", "empire_items", "empire_cities", "engage_preview",
     "battle_log", "battle_reports", "trade", "trade_answer", "log",
     "speech", "moments", "report", "inspect", "text", "ascii", "data", "setup", "saves", "crusades",
     "sea", "seas", "place_menu", "route_offers",
@@ -162,6 +165,7 @@ pub const QUERY_FIELDS: &[(&str, &[&str])] = &[
     ("plot", &["x", "y", "units", "squads"]),
     ("group", &["units"]),
     ("path", &["units", "x", "y", "flags"]),
+    ("reach", &["units"]),
     ("combat", &["units", "x", "y"]),
     ("city", &["city"]),
     ("techs", &[]),
@@ -255,6 +259,7 @@ impl Query {
             Query::Plot { .. } => "plot",
             Query::Group { .. } => "group",
             Query::Path { .. } => "path",
+            Query::Reach { .. } => "reach",
             Query::Combat { .. } => "combat",
             Query::City { .. } => "city",
             Query::Techs => "techs",
@@ -304,6 +309,7 @@ impl Query {
             "plot" => Query::Plot { x: j.req("x")?, y: j.req("y")?, units: j.get_or("units", Vec::new())?, squads: j.get_or("squads", false)? },
             "group" => Query::Group { units: j.req("units")? },
             "path" => Query::Path { units: j.req("units")?, x: j.req("x")?, y: j.req("y")?, flags: j.get_or("flags", 0)? },
+            "reach" => Query::Reach { units: j.req("units")? },
             "combat" => Query::Combat { units: j.req("units")?, x: j.req("x")?, y: j.req("y")? },
             "city" => Query::City { city: j.req("city")? },
             "techs" => Query::Techs,
@@ -378,6 +384,7 @@ impl Query {
             }
             Query::Group { units } => j.with("units", ids(units)),
             Query::Path { units, x, y, flags } => j.with("units", ids(units)).with("x", *x).with("y", *y).with("flags", *flags),
+            Query::Reach { units } => j.with("units", ids(units)),
             Query::Combat { units, x, y } => j.with("units", ids(units)).with("x", *x).with("y", *y),
             Query::City { city } => j.with("city", *city),
             Query::EmpireCities { order, data } => j.with("order", Json::idx(*order)).with("data", *data),
@@ -479,6 +486,13 @@ pub fn run(g: &Game, ctx: &Ctx, q: &Query) -> Result<Json, QueryErr> {
             UiState::lock(ctx.ui).finder = finder;
             r?
         }
+        Query::Reach { units } => {
+            // The interface finder, taken out and put back as `path` takes it.
+            let mut finder = std::mem::replace(&mut UiState::lock(ctx.ui).finder, PathFinder::new(FinderKind::Path));
+            let r = view::units::reach(&v, &mut finder, units);
+            UiState::lock(ctx.ui).finder = finder;
+            r?
+        }
         Query::Combat { units, x, y } => view::units::combat(&v, units, *x, *y)?,
         Query::City { city } => view::city::city(&v, *city)?,
         Query::Techs => view::player::techs(&v),
@@ -553,6 +567,7 @@ mod tests {
             Query::Plot { x: 3, y: 4, units: vec![], squads: true },
             Query::Group { units: vec![UnitId(1), UnitId(2)] },
             Query::Path { units: vec![UnitId(1)], x: 5, y: 6, flags: 0 },
+            Query::Reach { units: vec![UnitId(1), UnitId(4)] },
             Query::Combat { units: vec![UnitId(1)], x: 5, y: 6 },
             Query::City { city: CityId(3) },
             Query::Techs,

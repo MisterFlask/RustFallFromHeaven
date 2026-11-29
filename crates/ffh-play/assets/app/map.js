@@ -114,8 +114,9 @@ export class MapView {
     this.miniImage = null;
     /** Overlays: `path` (path query reply), `targets` ([[x, y]] or "any"), `hover` ({x, y}),
      *  `sel` ({x, y}), `units` (selected unit ids), `waypoints` ([[x, y]] held while Shift is
-     *  down). */
-    this.overlay = { path: null, targets: null, hover: null, sel: null, units: [], waypoints: null, city: null, events: [], flags: [] };
+     *  down), `reach` ({ plots, attacks }: where the selection goes this turn, the `reach` query;
+     *  drawn by the HD-2D map only). */
+    this.overlay = { path: null, targets: null, hover: null, sel: null, units: [], waypoints: null, reach: null, city: null, events: [], flags: [] };
     /** The camera before a city screen framed its city (`cityOverlay`), to come back to. */
     this.cityCamera = null;
     /** CSS px of the view that floating panels cover at each side (the isometric interface sets

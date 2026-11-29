@@ -1174,6 +1174,35 @@ export function combatLines(c, at = null) {
 
 function syncOverlay() {
   mapView?.setOverlay({ sel: S.sel ? { x: S.sel.x, y: S.sel.y } : null, units: S.sel?.units ?? [] });
+  syncReach();
+}
+
+/** The selection and view the map's reach was asked for (`units@view:turn`, "" for none). */
+let reachKey = "";
+
+/** Asks where the selection goes this turn (`reach` query) and hands it to the map
+ *  (`overlay.reach`), once per selection and view: null with no selection of the viewer's, or
+ *  when the query is refused; a reply for an older selection or view is dropped. */
+function syncReach() {
+  const mine = S.sel && !observing() && S.sel.units.every((id) => S.units.get(id)?.owner === me()?.player);
+  const units = mine ? [...S.sel.units] : [];
+  const at = units.length ? `${unitsKey(units)}@${S.sel.x},${S.sel.y}` : "";
+  const key = at ? `${at}@${S.view?.view_version}:${S.view?.turn}` : "";
+  if (key === reachKey) return;
+  // The same units on the same plot keep their marks until the new view's reply (no blink).
+  const same = at && reachKey.startsWith(`${at}@`);
+  reachKey = key;
+  if (!same) mapView?.setOverlay({ reach: null });
+  if (!key) return;
+  api.query("reach", { units }).then(
+    (r) => {
+      if (key !== reachKey) return;
+      // (`x`, `y`: the selection's plot the reach was asked for; the map draws it only while the
+      // selection stands there, so a game switched without a view change leaves no stale marks.)
+      mapView?.setOverlay({ reach: Array.isArray(r?.plots) ? { plots: r.plots, attacks: r.attacks ?? [], x: S.sel?.x, y: S.sel?.y } : null });
+    },
+    () => key === reachKey && mapView?.setOverlay({ reach: null }),
+  );
 }
 
 /** Re-reads the selection's actions (`group` query) and redraws the panel. Until the reply for

@@ -769,7 +769,7 @@ enum May {
 /// [`crate::query::QUERY_NAMES`] at least once (`purity.rs` checks it), with real ids where the
 /// game has them (the human's groups, cities, armies, the met players, the seas it knows, its
 /// battle reports) and a fallback that draws a refusal where it has none. View and map, every
-/// group's details and actions, 5 plot, path, combat and engagement previews, every city
+/// group's details and actions, 5 plot, path, reach, combat and engagement previews, every city
 /// screen, the empire screens, trade and speech with every met civilization, inspect, text and
 /// the ASCII layers. Returns the number of queries; an error other than `busy` or the refusal a
 /// query's fallback may draw fails.
@@ -805,6 +805,7 @@ pub fn noise_with(mut query: impl FnMut(&Query) -> Result<Json, QueryErr>) -> us
             ask(Query::Plot { x, y, units: units.clone(), squads: false }, May::Answer);
             // A target off the map (at an edge) is `invalid`.
             ask(Query::Path { units: units.clone(), x: x + 3, y, flags: 0 }, May::BeInvalid);
+            ask(Query::Reach { units: units.clone() }, May::Answer);
             ask(Query::Combat { units: units.clone(), x: x + 1, y }, May::BeInvalid);
             ask(Query::EngagePreview { by: crate::command::EngageBy::Units(units.clone()), to: (x + 1, y), squad: None }, May::BeInvalid);
             if some_units.is_empty() {

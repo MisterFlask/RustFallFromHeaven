@@ -3121,6 +3121,16 @@ void main() {
   vec2 dd = min(f, 1.0 - f);
   float edge = min(dd.x, dd.y);
   float markW = 0.0;
+  if (mk.b > 0.0 && mk.r == 0.0) {
+    // Where the selection can go this turn (b 128), or attack (b 255): a faint wash and a slightly
+    // stronger band just inside the plot's edge, each plot on its own; pale for a move, red for an
+    // attack. Under the target marks (which keep their look) and the hover and selection frames.
+    bool att = mk.b > 0.75;
+    vec3 rc = att ? vec3(1.0, 0.35, 0.25) : vec3(1.0, 0.97, 0.82);
+    float band = smoothstep(0.022, 0.032, edge) * (1.0 - smoothstep(0.068, 0.078, edge));
+    acc = overA(acc, rc, att ? 0.20 : 0.13);
+    acc = overA(acc, rc, band * (att ? 0.75 : 0.6));
+  }
   if (mk.r > 0.0) {
     // A valid target, each plot on its own: a translucent cyan fill and a bright frame inside the
     // plot's edge with a dark rim inside it, so that it reads over forests, hills and units (and

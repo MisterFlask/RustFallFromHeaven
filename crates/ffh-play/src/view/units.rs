@@ -1,6 +1,6 @@
 //! Unit queries (design §4.6): `group` (unit details and the actions the selection can take,
 //! enumerated as the exe's `canHandleAction` does), `path` (a preview through the interface
-//! finder) and `combat` (attack odds and the strength breakdown, C++ `setCombatPlotHelp`).
+//! finder), `reach` (the plots the selection reaches this turn, by the same finder) and `combat` (attack odds and the strength breakdown, C++ `setCombatPlotHelp`).
 //!
 //! A selection is a list of the human's units on one plot (as for commands). The exe checks an
 //! action against the selection (a `CvSelectionGroup` of the selected units), so do these, with
@@ -786,9 +786,7 @@ pub fn path(v: &Viewer, finder: &mut PathFinder, units: &[UnitId], x: i32, y: i3
     // The sea (docs/NAVAL.md, section 10): where the path goes in boats or out of range.
     let mut sea = crate::view::sea::path_json(v, units, &steps);
     let war = units.iter().find_map(|&u| g.unit_get_declare_war_move(u, to));
-    // Card: False Colours (docs/CARDS.md): a move onto units the group's false colours let it
-    // attack is an attack (its war is declared at the battle, without a question).
-    let attack = v.plot_visible(to) && (units.iter().any(|&u| g.plot_is_visible_enemy_defender(to, u)) || g.group_false_colours_team(grp, to).is_some());
+    let attack = moves_to_attack(v, units, grp, to);
     // Named seas (docs/NAVAL.md, 10): the seas it enters where an enemy patrols, and an attack on
     // a coastal city's harbour.
     let mut more = crate::view::seas::interception_lines(v, g.group_get_head_unit(grp).unwrap_or(units[0]), &steps);
@@ -840,6 +838,77 @@ pub fn path(v: &Viewer, finder: &mut PathFinder, units: &[UnitId], x: i32, y: i3
         "ends_sieges" => Json::Arr(if ok { crate::view::sieges::ended_by_move(g, v.h, units, to).iter().map(|s| s.to_json()).collect() } else { Vec::new() }),
         "sea" => sea,
     })
+}
+
+/// Whether the selection's move onto `to` (by its group `grp`) is an attack: a defender the human
+/// sees there is an enemy's. Card: False Colours (docs/CARDS.md): a move onto units the group's
+/// false colours let it attack is an attack (its war is declared at the battle, without a
+/// question). `path`'s `attack` and `reach`'s `attacks`.
+fn moves_to_attack(v: &Viewer, units: &[UnitId], grp: GroupId, to: PlotIdx) -> bool {
+    let g = v.g;
+    v.plot_visible(to) && (units.iter().any(|&u| g.plot_is_visible_enemy_defender(to, u)) || g.group_false_colours_team(grp, to).is_some())
+}
+
+/// The rings `reach` searches at most.
+pub const REACH_MAX_RINGS: i32 = 8;
+
+/// `reach {units}`: the plots the selection's group reaches this turn by the interface finder's
+/// rules (`path` to each: found, and `turns` 1), among the plots the human has revealed, and those
+/// of them whose move is an attack (`path`'s `attack`). The search goes out ring by ring (step
+/// distance with the map's wrap) from the selection's plot and stops at the first ring with no
+/// plot reached, at [`REACH_MAX_RINGS`] at most. A selection that cannot move (a unit without
+/// moves left, in combat, or a caravan in a route) reaches nothing. Both lists are in ring order,
+/// then by `y`, then by `x`.
+pub fn reach(v: &Viewer, finder: &mut PathFinder, units: &[UnitId]) -> Result<Json, QueryErr> {
+    check_selection(v, units)?;
+    let g = v.g;
+    let mirrored = selection::mirrors_group(g, units);
+    let Some(grp) = mirrored.or(g.units[units[0]].group) else { return Err(invalid("the unit has no group")) };
+    let mut plots: Vec<Json> = Vec::new();
+    let mut attacks: Vec<Json> = Vec::new();
+    let stuck = selection::is_busy(g, units) || units.iter().any(|&u| g.unit_in_route(u) || !g.unit_can_move(u));
+    if !stuck {
+        let from = selection::plot(g, units);
+        let (fx, fy) = g.map.xy(from);
+        finder.set_group(Some(grp));
+        let mut seen: std::collections::BTreeSet<PlotIdx> = std::collections::BTreeSet::new();
+        seen.insert(from);
+        for r in 1..=REACH_MAX_RINGS {
+            // The ring's plots, each once (on a small map the wrap can bring an offset back to a
+            // plot of a nearer ring or of this one), in `y` then `x` order.
+            let mut ring: Vec<(i32, i32, PlotIdx)> = Vec::new();
+            for dy in -r..=r {
+                for dx in -r..=r {
+                    if dx.abs().max(dy.abs()) != r {
+                        continue;
+                    }
+                    let Some(p) = g.map.plot_xy(fx + dx, fy + dy) else { continue };
+                    if seen.insert(p) {
+                        let (x, y) = g.map.xy(p);
+                        ring.push((y, x, p));
+                    }
+                }
+            }
+            ring.sort();
+            let mut any = false;
+            for (y, x, p) in ring {
+                if !v.plot_revealed(p) {
+                    continue;
+                }
+                if finder.generate_path(g, fx, fy, x, y, false, 0) && finder.path_turns() == Some(1) {
+                    any = true;
+                    plots.push(crate::jarr![x, y]);
+                    if moves_to_attack(v, units, grp, p) {
+                        attacks.push(crate::jarr![x, y]);
+                    }
+                }
+            }
+            if !any {
+                break;
+            }
+        }
+    }
+    Ok(crate::jobj! { "plots" => Json::Arr(plots), "attacks" => Json::Arr(attacks) })
 }
 
 /// The attacker the selection would send against `plot`: the group's (C++
