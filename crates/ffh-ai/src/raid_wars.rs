@@ -179,6 +179,9 @@ pub(crate) fn party_turn(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) ->
     let team = v.team;
     let here = g.unit_plot(u);
     let abroad = raid_land(g, team, here);
+    if abroad {
+        g.tel_decision(v.p, "raid_war", "party", "abroad", 1, String::new);
+    }
     // Units of no army in the party's group (a hero, a scout) would each be a squad more over
     // the border: at home they leave it.
     if !abroad {
