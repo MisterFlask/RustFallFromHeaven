@@ -396,21 +396,43 @@ fn the_raided_side_is_capped_too() {
 }
 
 #[test]
-fn a_loose_unit_beside_an_army_counts_unless_it_stands_in_its_squad() {
+fn units_count_five_to_a_squad_on_each_plot_whatever_their_armies() {
     let mut w = world();
     w.raid();
-    // A loose unit arriving on an army's plot joins the army's squad when it has room (the
-    // squads' arrival rule, docs/ENGAGEMENTS.md, "Squads"): one squad.
+    // An army and a loose unit beside it: 2 units, 1 squad.
     w.army(w.p[0], "UNIT_WARRIOR", 1, 14, 5);
     w.unit(w.p[0], "UNIT_SCOUT", 14, 5);
     assert_eq!(w.abroad(), 1);
-    // Beside a full army it stands in a squad of its own: two.
+    // A full army and a loose unit: 6 units, 2 squads.
     w.army(w.p[0], "UNIT_WARRIOR", 5, 14, 7);
     w.unit(w.p[0], "UNIT_SCOUT", 14, 7);
     assert_eq!(w.abroad(), 3);
-    // A loose unit alone is a squad.
+    // A loose unit alone on its plot is a squad.
     w.unit(w.p[0], "UNIT_SCOUT", 12, 3);
     assert_eq!(w.abroad(), 4);
+}
+
+#[test]
+fn two_small_armies_on_one_plot_are_one_squad() {
+    let mut w = world();
+    w.raid();
+    w.army(w.p[0], "UNIT_WARRIOR", 2, 14, 5);
+    w.army(w.p[0], "UNIT_WARRIOR", 2, 14, 5);
+    assert_eq!(w.abroad(), 1);
+}
+
+#[test]
+fn a_stack_split_into_one_unit_armies_counts_as_before() {
+    let mut w = world();
+    w.raid();
+    // Six one-unit armies on one plot (a stack a sally or a blocked step split): still 2 squads.
+    for _ in 0..6 {
+        w.army(w.p[0], "UNIT_WARRIOR", 1, 14, 5);
+    }
+    assert_eq!(w.abroad(), 2);
+    // A party stretched over two plots counts per plot.
+    w.army(w.p[0], "UNIT_WARRIOR", 1, 15, 5);
+    assert_eq!(w.abroad(), 3);
 }
 
 #[test]
@@ -552,4 +574,19 @@ fn a_save_keeps_the_raid_war() {
     assert_eq!(h.team_raid_side(w.t[1], w.t[0]), RaidSide::Raided);
     assert_eq!(h.team_raid_quiet_turns_left(w.t[0], w.t[1]), Some(4));
     assert!(h.save() == w.g.save());
+}
+
+#[test]
+fn the_messages_name_the_civilizations() {
+    let mut w = world();
+    let names: Vec<String> = w.p.iter().map(|&p| w.g.player_get_civilization_short_description(p)).collect();
+    w.raid();
+    assert!(w.logged(&format!("The {} declared a raid war on the {}.", names[0], names[1])), "{:?}", w.g.log.entries.last());
+    w.g.team_declare_war(w.t[0], w.t[1], false, None);
+    assert!(w.logged(&format!("The {} turned their raid war on the {} into a war.", names[0], names[1])));
+    w.g.team_make_peace(w.t[0], w.t[1], false);
+    assert!(!w.logged("ended their raid war"), "a war's peace is a war's");
+    w.g.team_declare_raid(w.t[0], w.t[1], false);
+    w.g.team_make_peace(w.t[0], w.t[1], false);
+    assert!(w.logged(&format!("The {} and the {} ended their raid war.", names[0], names[1])));
 }

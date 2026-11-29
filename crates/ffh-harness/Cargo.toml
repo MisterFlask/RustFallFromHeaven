@@ -7,3 +7,6 @@ license.workspace = true
 
 [dependencies]
 ffh-core = { path = "../ffh-core" }
+
+[dev-dependencies]
+ffh-data = { path = "../ffh-data" }

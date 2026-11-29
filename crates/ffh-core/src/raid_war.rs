@@ -16,7 +16,7 @@
 //! kept the same on the two teams. Declaring is `team_declare_raid` (the cascade keeps the kind);
 //! `team_declare_war` on a raid war escalates it (`team_diplomacy.rs`).
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 use crate::game::Game;
 use crate::ids::*;
@@ -191,15 +191,16 @@ impl Game {
     }
 
     /// The squads of team `t`'s players standing on land plots owned by a player of team
-    /// `other` (docs/RAIDS.md, section 13: the cap). A squad is one of `squad_layouts_at` holding
-    /// a unit: a loose unit (hero, mage, recon) is its own squad unless its owner placed it in an
-    /// army's; civilians stand in no squad; units of hidden nationality do not count; ships and
-    /// their cargo do not (land plots only, no carried unit).
+    /// `other` (docs/RAIDS.md, section 13.5: the cap). On each such plot, each player's units that
+    /// stand in squads count `ENGAGEMENT_SQUAD_PLACES` (5) to a squad, `ceil(n / 5)`, whatever
+    /// armies or groups they are in, summed over the plots and the team's players. Civilians stand
+    /// in no squad; units of hidden nationality do not count; ships and their cargo do not (land
+    /// plots only, no carried unit).
     pub fn team_raid_squads_abroad(&self, t: TeamId, other: TeamId) -> i32 {
         if t == other {
             return 0;
         }
-        let mut plots: BTreeSet<(PlayerId, PlotIdx)> = BTreeSet::new();
+        let mut on: BTreeMap<(PlayerId, PlotIdx), i32> = BTreeMap::new();
         for p in self.player_ids() {
             if !self.players[p].alive || self.players[p].team != t {
                 continue;
@@ -211,19 +212,12 @@ impl Game {
                 let Some(plot) = self.unit_plot_opt(u) else { continue };
                 let Some(owner) = self.map.plots[plot].owner else { continue };
                 if self.players[owner].team == other && !self.plot_is_water(plot) {
-                    plots.insert((p, plot));
+                    *on.entry((p, plot)).or_insert(0) += 1;
                 }
             }
         }
-        let mut n = 0;
-        for (p, plot) in plots {
-            for l in self.squad_layouts_at(p, plot) {
-                if l.units().iter().any(|&(u, _)| !self.unit_is_hidden_nationality(u)) {
-                    n += 1;
-                }
-            }
-        }
-        n
+        let places = self.squad_places().max(1);
+        on.values().map(|&n| (n + places - 1) / places).sum()
     }
 
     /// The teams whose raid war with player `p`'s team ending `p`'s turn now would turn into a
@@ -341,7 +335,7 @@ impl Game {
 
     /// The name of team `t` in the raid war's messages: its leader's civilization (plural, as
     /// `the Bannor`).
-    pub(crate) fn raid_war_team_name(&self, t: TeamId) -> String {
+    pub fn raid_war_team_name(&self, t: TeamId) -> String {
         match self.team_get_leader_id(t) {
             Some(p) => self.player_get_civilization_short_description(p),
             None => format!("team {}", t.0),

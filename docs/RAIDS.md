@@ -473,7 +473,8 @@ is added mid-game is `None` and 0. `team_init` clears them.
 `Game::team_declare_raid(t, other, new_diplo)` does everything `team_declare_war` does, under the
 raid flag, with `t` the raider. Its refusal is `Game::team_declare_raid_refusal(t, other)`: the
 declaration gate as it is (`team_declare_war_refusal`), and `WarRefusal::AtWar` when the two teams
-are already at war of either kind.
+are already at war of either kind. Those who have met both teams are told `The Doviello declared a raid war on
+the Bannor.` (the civilizations' names; a war's declaration keeps its own line).
 
 **The cascade keeps the kind.** The teams a declaration drags in enter as raid wars too: the
 target's defensive-pact partners, and the vassals and masters on both sides. Each team that
@@ -497,8 +498,8 @@ as the declarer (`team_escalate_raid_war`):
 So `team_can_declare_war(t, other)` is true during a raid war. `WarRefusal::AtWar` now means a war
 of conquest. `team_wars_after_declaring` follows the escalation and its cascade. Every declaration
 the rules make on a pair in a raid war escalates it, whether it comes from a player, an event, a
-vote or a crusade's lender **(default)**. The message to those who have met both teams is `Team 3
-turned its raid war on team 0 into a war`.
+vote or a crusade's lender **(default)**. The message to those who have met both teams is `The
+Doviello turned their raid war on the Bannor into a war.`
 
 ### 13.5 The cap
 
@@ -507,11 +508,19 @@ The squads are counted at one point only: the end of a player's turn (`player_ra
 mid-move is wrong.
 
 `Game::team_raid_squads_abroad(t, other)` is the number of squads of `t`'s players that stand on
-land plots owned by a player of `other`. A squad is a layout of `squad_layouts_at` that holds a
-unit (docs/ENGAGEMENTS.md, "Squads"). The count includes:
+land plots owned by a player of `other`. It does not follow the armies' bookkeeping: on each such
+plot, each player's units that stand in squads count `ENGAGEMENT_SQUAD_PLACES` (5) to a squad,
+`ceil(n / 5)`, whatever army, garrison or group they are in, and the counts are summed over the
+plots and the team's players (the owner's decision, 2026-11-28). The reason: a guard's sally that
+pushes a stack back unit by unit, or a move whose step is blocked, splits a stack into one-unit
+armies, and the raider would then be the one who declared war through no choice of its own. The
+count includes:
 
-- each layout on each plot;
-- a 6-unit stack as 2 squads (5 places a squad);
+- 6 units on one plot as 2 squads, in one army or in six;
+- two armies of 2 units on one plot as 1 squad;
+- a loose unit (a hero, a mage, a recon unit) as one unit of its plot's count: beside an army of
+  4 it adds nothing, alone on a plot it is a squad;
+- a stack stretched over two plots per plot: 3 units on each plot are 2 squads;
 - a summon that still stands abroad at the end of the turn (a battle summon is gone by then);
 - units already on the land when the raid is declared, from their owner's next turn end.
 
@@ -520,12 +529,6 @@ It leaves out:
 - civilians (workers, settlers, caravans, missionaries), which stand in no squad;
 - units of hidden nationality, which fight under no flag;
 - ships and their cargo, since only land plots count; cargo counts once it lands.
-
-**A loose unit beside an army.** The squads' arrival rule places a loose unit (a hero, a mage, a
-recon unit) in the first squad of its owner on the plot that has room, an army's squad included.
-So a loose unit beside an army with room adds no squad; beside a full army, or alone, it is a
-squad of its own. The brief said a loose unit "is its own squad unless its owner placed it in an
-army's squad". The count follows the layouts, which is what the rules fight with **(default)**.
 
 If the count is above `RAID_WAR_SQUADS` at the end of a turn of one of `t`'s players, the raid war
 becomes a war declared by `t` (13.4). The cap is the same for both sides, and the raided side's
@@ -578,7 +581,8 @@ it lasts, as it does after a peace (`player_update_war_weariness_percent_anger` 
 ### 13.8 Ending
 
 - **Peace.** `team_make_peace` clears the raid state of the pair, and of the pairs its vassal
-  cascade ends. Paying raiders off is an ordinary peace treaty in a deal.
+  cascade ends. Paying raiders off is an ordinary peace treaty in a deal. Those who have met both
+  teams are told `The Doviello and the Bannor ended their raid war.` (also at the quiet end).
 - **The quiet end.** Once a game turn, at the raider team's turn step (`team_do_turn`, after its
   war weariness, `team_raid_war_quiet_step`), the counter is updated for each raid war the team
   is the raider of. If neither side has a squad on the other's land, the counter rises; otherwise
@@ -631,7 +635,7 @@ impl Game {
     pub fn team_declare_raid_refusal(&self, t: TeamId, other: TeamId) -> Option<WarRefusal>;
     pub fn team_can_declare_raid(&self, t: TeamId, other: TeamId) -> bool;
     pub fn team_declare_raid(&mut self, t: TeamId, other: TeamId, new_diplo: bool);
-    pub fn team_raid_squads_abroad(&self, t: TeamId, other: TeamId) -> i32;
+    pub fn team_raid_squads_abroad(&self, t: TeamId, other: TeamId) -> i32; // ceil(units / 5) per plot and player
     pub fn player_raid_wars_over_cap(&self, p: PlayerId) -> Vec<(TeamId, i32)>; // for an end-turn question
     pub fn team_raid_quiet_turns_left(&self, t: TeamId, other: TeamId) -> Option<i32>;
     pub fn player_raid_war_cap(&mut self, p: PlayerId);
@@ -661,13 +665,12 @@ war. Each is open to the owner's decision.
 
 ### 13.13 Found while building it
 
-- **A stack that splits multiplies its squads.** The rules' group move (C++ `groupMove`) takes
-  each unit out of the group when it cannot make the step: it has no move left, or the step is
-  blocked (an enemy entered the plot of a move carried on from an earlier turn). Each unit is then
-  a group, the army sync makes each an army of its own, and each is a squad at the cap. So a
-  2-squad stack on the other side's land can become 6 squads and a war, through no choice of its
-  owner. The AI works around it (docs/AI.md, "Raid wars"). A human gets the same: an open
-  question for the owner (count a split army's units as one body until its owner's next turn
-  end, or keep a group whose every unit is blocked together).
+- **A stack that splits is counted by its units, not its armies** (13.5). The rules' group move
+  (C++ `groupMove`) takes each unit out of the group when it cannot make the step: it has no
+  move left, or the step is blocked (an enemy entered the plot of a move carried on from an
+  earlier turn). Each unit is then a group and, after the army sync, an army of its own. The
+  first count followed the armies' squads, so a 2-squad stack could become 6 squads and a war;
+  counting the units of each plot leaves the count as it was. What still counts more is a stack
+  stretched over plots: a split whose units end the turn on two plots counts per plot.
 - A countryside plot (a city's working plot) can be owned by another team than the city's, so
   the Raid order on a city at war may stand on the land of a third team in a raid war.

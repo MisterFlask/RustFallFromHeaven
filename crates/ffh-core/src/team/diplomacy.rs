@@ -420,7 +420,12 @@ impl Game {
                 {
                     let turn = self.game_turn();
                     let to = self.audience_met_both(t, other);
-                    self.log.msg_to(turn, to, || format!("Team {} declared war on team {}", t, other));
+                    if raid {
+                        let (a, b) = (self.raid_war_team_name(t), self.raid_war_team_name(other));
+                        self.log.msg_to(turn, to, || format!("The {a} declared a raid war on the {b}."));
+                    } else {
+                        self.log.msg_to(turn, to, || format!("Team {} declared war on team {}", t, other));
+                    }
                 }
             }
 
@@ -567,7 +572,8 @@ impl Game {
         if self.final_initialized && self.log.enabled && !self.team_is_barbarian(t) && !self.team_is_barbarian(other) {
             let turn = self.game_turn();
             let to = self.audience_met_both(t, other);
-            self.log.msg_to(turn, to, || format!("Team {} turned its raid war on team {} into a war", t, other));
+            let (a, b) = (self.raid_war_team_name(t), self.raid_war_team_name(other));
+            self.log.msg_to(turn, to, || format!("The {a} turned their raid war on the {b} into a war."));
         }
 
         self.team_declare_war_kill_pact_deals(t, other);
@@ -655,8 +661,9 @@ impl Game {
         }
 
         if self.teams[t].at_war[other] {
+            let was_raid = self.team_in_raid_war(t, other);
             if self.telemetry.on() {
-                if self.team_in_raid_war(t, other) {
+                if was_raid {
                     self.tel_raid_war_end(t, other, cause);
                 } else {
                     self.tel_make_peace(t, other);
@@ -710,7 +717,12 @@ impl Game {
             // TXT_KEY_MISC_YOU_MADE_PEACE_WITH / SOMEONE_MADE_PEACE messages and the replay message.
             let turn = self.game_turn();
             let to = self.audience_met_both(t, other);
-            self.log.msg_to(turn, to, || format!("Team {} made peace with team {}", t, other));
+            if was_raid {
+                let (a, b) = (self.raid_war_team_name(t), self.raid_war_team_name(other));
+                self.log.msg_to(turn, to, || format!("The {a} and the {b} ended their raid war."));
+            } else {
+                self.log.msg_to(turn, to, || format!("Team {} made peace with team {}", t, other));
+            }
 
             self.ev_change_war(false, t, other);
 
