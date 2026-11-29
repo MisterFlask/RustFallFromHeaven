@@ -647,6 +647,21 @@ layer's marks drawn after the post passes veil toward the body as a display colo
 reads against remembered (the mist), and remembered against the unknown (its land, woods and towns
 under the mist, the cloud's own billows beside it).
 
+**Remembered sea** (2026-11-29) is not veiled as the land is. Under the land's veil it came out as
+a darker, flat copy of the cloud beside it (the sea's blue is already near the cloud's, and the
+veil took the rest): a grey slab with the plot grid's outline. The sea and the lakes take a veil of
+their own (`fogSea`: 90% of the colour kept, a step down, 8% toward the cloud; a river keeps the
+land's, `fogVeilBy` is the veil with its measures as arguments), so remembered water is a still,
+dimmer sea; and out of sight the cloud drifts back over it: `WATER_FS` lays the cloud's own billows
+over remembered water at part strength (`MIST_COVER`: 22% in their hollows, 64% on their puffs),
+coming in over the water's depth from a shore (`MIST_SHORE`: none over the surf and the shallows,
+so the coast and what lies off it stay drawn) and never on a river. Where the mist meets the
+unexplored's cloud the two run together, without the pale rim of the cloud's edge. The remembered
+sea is then the cloud sea's thin edge: the exact line between explored and unexplored open water
+is a gradient on the map (the minimap still draws it exactly). The mood pass leaves about the
+mist's mean share of remembered water as drawn (by the visibility alone; it does not work the
+billows or the shore out again).
+
 The HD-2D mood pass (`MOOD_FS`) works the cover out again from the depth's map point and the
 visibility (`cloudCoverAt`; `uVis`), and leaves the cloud as the scene drew it: no region mood,
 land grade, hell crack or end-of-the-world red over it (the water's mark, the object id -1, tells it

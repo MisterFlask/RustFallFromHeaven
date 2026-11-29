@@ -617,6 +617,12 @@ vec3 cloudColour(vec2 m, vec4 bw) {
   c = mix(c, uCloudHi, clamp(puff * 0.4 + clamp(sh, 0.0, 1.0) * 0.6, 0.0, 1.0));
   return mix(c, uCloudLo, clamp(-sh, 0.0, 1.0) * 0.4 * (1.0 - puff * 0.5));
 }
+// The mist over remembered sea (WATER_FS): its cover in the billows' hollows and on their puffs,
+// and the water's depth over which it comes in from a shore (world units: the surf runs to about
+// 0.05, the shelf to about 0.12; the ramp runs on well past the shelf, or the mist began along the
+// one contour where the coast's plots meet the ocean's, a ruled line).
+const vec2 MIST_COVER = vec2(0.22, 0.64);
+const vec2 MIST_SHORE = vec2(0.03, 0.3);
 // Laid over a surface's colour c (the scene's light) at map point m: the cloud, thinning over the
 // last stretch toward the known, with its lit edge a soft pale line along the outline (cloudLay:
 // with its billows bw and cover cov already found; cloudOver: finding them, 'cov' returning the
@@ -2943,6 +2949,17 @@ void main() {
   // drawn shows instead, its colours and its surf, along a broken edge.
   float overSea = vExtra.z + 0.3 * (mnoise(m, 6.0) - 0.5);
   if (river) col *= mix(0.62, 1.0, clamp(smoothstep(0.0, 0.07, inEdge) + foam * 0.6, 0.0, 1.0));
+  // Out of sight the cloud drifts back over the sea: its billows at part strength over remembered
+  // water (thin in their hollows, about half on their puffs), so the remembered sea is the cloud
+  // sea's thin edge and not a slab beside it. None over the shallows (the coast, its surf and what
+  // lies off it stay drawn) nor on a river. Where it meets the unexplored's cloud the two run
+  // together: no pale rim there.
+  float mist = river ? 0.0 : (1.0 - live) * uFogWar * smoothstep(MIST_SHORE.x, MIST_SHORE.y, depth);
+  if (mist > 0.0) {
+    if (kC >= 0.97) bwC = cloudBillow(m);
+    col = mix(col, cloudColour(m, bwC), mist * mix(MIST_COVER.x, MIST_COVER.y, smoothstep(0.36, 0.62, bwC.x)));
+    crC.y *= 1.0 - mist;
+  }
   // The unexplored's cloud over the water as over the land (the same field), so the sea dissolves
   // into it at the frontier. (The scene under a river's edge has it already.)
   col = cloudLay(col, m, bwC, crC);
