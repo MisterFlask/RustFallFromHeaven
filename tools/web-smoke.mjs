@@ -1460,7 +1460,7 @@ async function stagedCapture(bin, saves) {
   await b.move(c.x, c.y);
   await until2(`/size \\d/.test(document.querySelector("#mapwrap .tooltip").textContent || "")`, "the tooltip over the city");
   await b.mouse(c.x, c.y, "right");
-  await until(async () => (await modalTitles()).some((t) => /keep|Disband/i.test(t)), "the keep/raze decision modal", 30000);
+  await until(async () => (await modalTitles()).some((t) => /Captured city|keep|Disband/i.test(t)), "the keep/raze decision modal", 30000);
   await shot("decision");
   await click('#modals .modal.decision button.option[data-option="0"]');
   await until2(`(() => { const S = window.ffh.S; const c = S.view && S.view.cities.find((c) => c.x === ${st.x} && c.y === ${st.y}); return c && c.owner === S.view.me.player; })()`, "the city to be ours");
@@ -1801,8 +1801,8 @@ async function stagedEngagement(bin, saves) {
   if (!(await b.eval(`!!document.getElementById("battle") && window.ffh.battle.screen === "plan" && window.ffh.battle.plan.busy`))) throw new Error("the plan closed while its attack was on its way");
   // If the city falls, its keep/raze decision comes over the overlay.
   await b.eval(`window.__attackGo()`);
-  await until(async () => (await modalTitles()).some((t) => /keep|raze/i.test(t)) || (await b.eval(`!!window.ffh.battle && window.ffh.battle.screen === "watch"`)), "the battle (or the keep/raze decision over it)", 60000);
-  if ((await modalTitles()).some((t) => /keep|raze/i.test(t))) await click('#modals .modal.decision button.option[data-option="0"]');
+  await until(async () => (await modalTitles()).some((t) => /Captured city|keep|raze/i.test(t)) || (await b.eval(`!!window.ffh.battle && window.ffh.battle.screen === "watch"`)), "the battle (or the keep/raze decision over it)", 60000);
+  if ((await modalTitles()).some((t) => /Captured city|keep|raze/i.test(t))) await click('#modals .modal.decision button.option[data-option="0"]');
   await battleScreen("watch", "the battle's watch screen");
   const flashed = await b.eval(`(() => { const n = window.__flashes || 0; window.__unflash(); return n; })()`);
   if (!flashed) throw new Error("no combat flash was shown for the battle");

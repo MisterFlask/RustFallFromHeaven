@@ -497,7 +497,7 @@ persist_struct!(City {
     ai_emphasize_avoid_unhealthy_citizens_count, waypoint, direct_rule, role, role_overridden,
     specialty, specialty_class, specialty_mana, specialty_options, specialty_draft_turn,
     building_tiers, free_bonus_choices, muster_production, ritual_charges,
-    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped,
+    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped, held,
 });
 use crate::raid::Sally;
 persist_enum!(Sally { 0 => Never, 1 => Favoured, 2 => Always });

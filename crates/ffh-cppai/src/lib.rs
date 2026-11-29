@@ -302,8 +302,10 @@ impl Controller for Cai {
         self.player_ai_conquer_city(g, p, c)
     }
 
-    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, can_raze: bool, _gift_to: Option<PlayerId>) -> ConqueredCityChoice {
-        if can_raze && self.raze_conquered_city(g, p, c) {
+    // Asked before the city changes hands (docs/VASSALS.md, section 5): the C++ AI never holds a
+    // city for a vassal, and its raze decision stays `raze_conquered_city`, after the conquest.
+    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, q: &ffh_core::controller::ConqueredCityQuestion) -> ConqueredCityChoice {
+        if g.cities[c].owner == p && q.can_raze && self.raze_conquered_city(g, p, c) {
             ConqueredCityChoice::Raze
         } else {
             ConqueredCityChoice::Keep

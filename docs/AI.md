@@ -1488,6 +1488,14 @@ ported; the judgement is here. Only what a human could see is read.
   governed civic, in financial trouble (`production::financial_trouble`) and keeping at least 4
   cities, it forms a vassal of its 3 costliest cities in maintenance, the capital left out. A
   rules change's first AI (CLAUDE.md, "How AI changes are checked"): not measured as a behaviour.
+- **A conquered city held for a vassal** (`hold_choice`, 2026-11-28; docs/VASSALS.md section 5):
+  a conqueror not under a governed civic, in financial trouble or with at least 7 cities
+  (`VASSAL_MIN_CITIES` + `FORM_KEEP`, where `form_own` fires) gives the city to its vassal of the
+  old owner's civilization with the most cities (fewer, larger vassals), else holds it when Hold
+  is offered; otherwise it decides as before. The human's advisor suggests the same. Trace
+  `give|hold conquered city ...`, telemetry decision `held_city` (`give` / `hold`, why
+  `financial_trouble` / `many_cities`). A held city is defended as any city of ours: nothing in
+  the AI tells it apart. A rules change's first AI: not measured as a behaviour.
 
 Measured with `FFH_AI_VASSAL_OFF` (the switch, removed 2026-11-10), full games of ffh-ai only:
 off, a player neither sought nor agreed to vassalage, and as the master took a vassal only when

@@ -33,6 +33,8 @@ pub enum FormVassalRefusal {
     NoCapital,
     /// The capital is among the cities chosen.
     Capital,
+    /// A held city is among the cities chosen (docs/VASSALS.md, section 5).
+    Held,
     /// No leader is free (`player_get_split_empire_leaders` is empty).
     NoLeader,
 }
@@ -213,6 +215,8 @@ impl Game {
         }
 
         self.verify_deals();
+        // This game's held cities (docs/VASSALS.md, section 5): those whose war is over pass on.
+        self.player_do_held_cities(p);
         // The memories fade (the memory part of C++ `CvPlayerAI::AI_doCounter`, a rule here, for
         // every player: docs/PORTING.md, "Changes from FFH2"). Game RNG.
         self.player_do_memory_decay(p);
@@ -945,6 +949,9 @@ impl Game {
         if cities.contains(&capital) {
             return Some(FormVassalRefusal::Capital);
         }
+        if cities.iter().any(|&c| self.cities.get(c).is_some_and(|city| city.held)) {
+            return Some(FormVassalRefusal::Held);
+        }
         if self.player_get_split_empire_leaders(p).is_empty() {
             return Some(FormVassalRefusal::NoLeader);
         }
@@ -1022,6 +1029,25 @@ impl Game {
             self.log.msg(turn, Some(p), || format!("{name} forms a vassal of {n} cities: {leader_name} of the {civ_name} rules it"));
         }
 
+        let team = self.players[p].team;
+        Some(self.player_found_vassal(p, civ, leader, &chosen, team, p, true, "formed"))
+    }
+
+    /// The new vassal of `holder` made of `cities` (its own, each once), under `leader` of `civ`:
+    /// what [`Self::player_form_vassal`] and the hand-over of held cities (docs/VASSALS.md,
+    /// sections 4 and 5) share. A new player slot (`Game::add_player`) played by `holder`'s
+    /// controller (an AI's) or the game's AI (a human's); `parent` `holder`; the techs of team
+    /// `techs_from`; `holder`'s vassal for the rest of the game; `holder`'s revealed map. Each city
+    /// passes as a trade does, with `COLONY_NUM_FREE_DEFENDERS` conscripts; the culture of
+    /// `culture_from` in it, on its plot and on the plots it works (`working_city`) becomes the
+    /// new player's, and `culture_from`'s there becomes 0 (in the city too when `culture_from` is
+    /// not `holder`; `holder`'s own culture on those plots then stays). With `units_pass`, the
+    /// land units of `holder` in a city but heroes pass with it. `tel_kind`: the telemetry key.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn player_found_vassal(&mut self, holder: PlayerId, civ: CivilizationType, leader: LeaderHeadType, cities: &[CityId], techs_from: TeamId, culture_from: PlayerId, units_pass: bool, tel_kind: &'static str) -> PlayerId {
+        let d = self.d;
+        let p = holder;
+        let chosen = cities;
         let new_player = self.add_player(leader, civ);
         // Played by its creator's controller (one AI per side in head-to-head games), or by the
         // game's AI (the slot's default) when its creator is human.
@@ -1036,38 +1062,58 @@ impl Game {
         let team = self.players[p].team;
         let new_team = self.players[new_player].team;
         for tech in d.techs.keys() {
-            if self.team_is_has_tech(team, Some(tech)) {
+            if self.team_is_has_tech(techs_from, Some(tech)) {
                 self.team_set_has_tech(new_team, tech, true, Some(new_player), false, false);
             }
         }
         self.team_assign_vassal(team, new_team, false);
-        self.tel_vassal_formed(p, new_player, chosen.len());
+        self.tel_vassal_formed(p, new_player, chosen.len(), tel_kind);
 
         // The plots' culture that goes: the cities' own plots and the plots each works or would
         // work (`working_city`). Not as built: FFH2 moved the whole landmass's (and its coast's),
         // which on the capital's own landmass would strip the capital. (default)
         let city_plots: Vec<PlotIdx> = chosen.iter().map(|&c| self.city_plot(c)).collect();
+        // A held city has no culture level, so it works no plot: for another's culture
+        // (docs/VASSALS.md, section 5.6) the plots of its radius that no other city works.
+        // (default)
+        let radius: Vec<PlotIdx> = if culture_from != p { chosen.iter().flat_map(|&c| self.city_free_radius_plots(c)).collect() } else { Vec::new() };
         let mut cultures: Vec<(PlotIdx, i32)> = Vec::new();
+        let mut keep: Vec<(PlotIdx, i32)> = Vec::new();
         for plot in self.map.plot_ids() {
-            let transfer = city_plots.contains(&plot) || self.map.plots[plot].working_city.is_some_and(|w| chosen.contains(&w));
+            let transfer = city_plots.contains(&plot) || self.map.plots[plot].working_city.is_some_and(|w| chosen.contains(&w)) || radius.contains(&plot);
             if transfer {
-                cultures.push((plot, self.map.plots[plot].culture[p]));
+                cultures.push((plot, self.map.plots[plot].culture[culture_from]));
+            }
+            // The holder's own culture stays where another's is moved: a trade clears the giver's
+            // on the 8 plots around a city, and it is put back.
+            let near = || {
+                let (x, y) = self.map.xy(plot);
+                city_plots.iter().any(|&cp| {
+                    let (cx, cy) = self.map.xy(cp);
+                    self.plot_distance(cx, cy, x, y) <= 1
+                })
+            };
+            if culture_from != p && (transfer || near()) {
+                keep.push((plot, self.map.plots[plot].culture[p]));
             }
             if self.map.plots[plot].revealed[team] {
                 self.plot_set_revealed(plot, new_team, true, false, Some(team), false);
             }
         }
 
-        for &c in &chosen {
+        for &c in chosen {
             if !self.cities.contains(c) {
                 continue;
             }
-            let culture = self.cities[c].culture[p];
+            let culture = self.cities[c].culture[culture_from];
             let plot = self.city_plot(c);
             // Not as built: the land units of `p` in the city pass with it (a colony's stayed
             // `p`'s and were pushed out), heroes excepted, which stay `p`'s; a ship in port stays
             // `p`'s. (default)
             for u in self.map.plots[plot].units.clone() {
+                if !units_pass {
+                    break;
+                }
                 if !self.units.contains(u) || self.units[u].owner != p || self.unit_get_domain_type(u) != DomainType::DOMAIN_LAND || self.unit_is_hero(u) {
                     continue;
                 }
@@ -1081,6 +1127,9 @@ impl Game {
             let city = self.map.plots[plot].plot_city;
             if let Some(city) = city {
                 self.city_set_culture_times100(city, new_player, culture, false, false);
+                if culture_from != p {
+                    self.city_set_culture_times100(city, culture_from, 0, false, false);
+                }
             }
 
             // FfH: Added by Kael 01/16/2009 (to prevent CtD's when colony free units are dropped
@@ -1101,18 +1150,21 @@ impl Game {
 
         for &(plot, culture) in &cultures {
             self.plot_set_culture(plot, new_player, culture, true, false);
-            self.plot_set_culture(plot, p, 0, true, false);
+            self.plot_set_culture(plot, culture_from, 0, true, false);
 
             for t in self.team_ids() {
                 // getRevealedOwner / setRevealedOwner (the setter's other effects are UI)
-                if self.map.plots[plot].revealed_owner[t] == Some(p) {
+                if self.map.plots[plot].revealed_owner[t] == Some(culture_from) {
                     self.map.plots[plot].revealed_owner[t] = Some(new_player);
                 }
             }
         }
+        for &(plot, culture) in &keep {
+            self.plot_set_culture(plot, p, culture, true, false);
+        }
 
         self.update_plot_groups();
-        Some(new_player)
+        new_player
     }
 
     /// Candidate (civilization, leader) pairs for a vassal formed by `p` (FFH2: a colony): free

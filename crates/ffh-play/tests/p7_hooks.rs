@@ -189,7 +189,8 @@ fn conquest_offers_the_gift_to_a_friendly_liberation_player() {
     assert_eq!(asked.len(), 1, "{asked:?}");
     let d = &asked[0];
     assert!(matches!(d.kind, DecisionKind::KeepCity { can_raze: true, gift_to: Some(p), .. } if p == friend), "{:?}", d.kind);
-    assert_eq!(d.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["keep", "raze", "gift"]);
+    // Hold for a vassal (docs/VASSALS.md, section 5) follows the FFH2 buttons.
+    assert_eq!(d.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["keep", "raze", "gift", "hold"]);
     let now = s.g.map.plots[plot].plot_city.expect("the city stands");
     assert_eq!(s.g.cities[now].owner, friend, "given to the liberation player");
     assert_eq!(s.stats().decisions_of("keep_city"), 1);
@@ -213,8 +214,32 @@ fn conquest_without_a_friend_offers_keep_or_raze() {
     let asked = asked(&script);
     assert_eq!(asked.len(), 1);
     assert!(matches!(asked[0].kind, DecisionKind::KeepCity { gift_to: None, .. }));
-    assert_eq!(asked[0].options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["keep", "raze"]);
+    assert_eq!(asked[0].options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["keep", "raze", "hold"]);
     assert!(s.g.map.plots[plot].plot_city.is_none(), "razed");
+}
+
+/// Hold for a vassal (docs/VASSALS.md, section 5): the city is taken intact and held, makes
+/// nothing and is never an idle city; its holder's turn ends and it stays held.
+#[test]
+fn conquest_held_for_a_vassal_is_intact_and_never_idle() {
+    let (mut s, script) = session(32, 1, "WORLDSIZE_DUEL", Some("CIVILIZATION_BANNOR"));
+    to_turn(&mut s, 4);
+    let h = s.human;
+    let enemy = s.g.civ_player_ids().find(|&p| p != h && s.g.players[p].alive).unwrap();
+    let c = exposed_city(&mut s, enemy);
+    let size = s.g.cities[c].population;
+    let plot = s.g.city_plot(c);
+    let u = attacker_next_to(&mut s.g, h, plot);
+    answer(&script, "keep_city", "hold");
+    let (x, y) = s.g.map.xy(plot);
+    ok(&mut s, Command::Move { units: vec![u], x, y, append: false, declare_war: None, confirm_end_siege: false });
+    let now = s.g.map.plots[plot].plot_city.expect("the city stands");
+    assert_eq!(s.g.cities[now].owner, h);
+    assert!(s.g.city_is_held(now));
+    assert_eq!(s.g.cities[now].population, size, "nothing lost");
+    assert!(!s.pending().idle_cities.contains(&now), "a held city is never idle");
+    ok(&mut s, Command::EndTurn { force: true });
+    assert!(s.g.city_is_held(now) && s.g.cities[now].order_queue.is_empty(), "still held, nothing chosen");
 }
 
 /// A city that joins the human without conquest or trade (a culture flip, a spell) asks the

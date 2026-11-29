@@ -276,6 +276,21 @@ impl Controller for Ai {
         diplomacy::raze_conquered_city(g, p, c)
     }
 
+    /// Hold or give a conquered city (docs/VASSALS.md, section 5) when [`vassals::hold_choice`]
+    /// fires; else as before: raze when [`diplomacy::raze_conquered_city`] says so (for an AI the
+    /// rules ask that after the losses), keep.
+    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, q: &ffh_core::controller::ConqueredCityQuestion) -> ffh_core::controller::ConqueredCityChoice {
+        use ffh_core::controller::ConqueredCityChoice;
+        if let Some(choice) = vassals::hold_choice(g, p, c, q, !g.players[p].human) {
+            return choice;
+        }
+        if q.can_raze && g.players[p].human && diplomacy::raze_conquered_city(g, p, c) {
+            ConqueredCityChoice::Raze
+        } else {
+            ConqueredCityChoice::Keep
+        }
+    }
+
     fn consider_offer(&self, g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData], we_give: &[TradeData]) -> bool {
         diplomacy::consider_offer(g, p, from, they_give, we_give)
     }

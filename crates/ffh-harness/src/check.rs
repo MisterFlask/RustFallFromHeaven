@@ -372,8 +372,9 @@ pub fn check(g: &Game) {
     for p in g.player_ids() {
         let civics_govern = g.player_civics_govern(p);
         for &c in &g.players[p].cities {
-            // An outpost has no governor in any mode (docs/NAVAL.md, 9.2).
-            if civics_govern && !g.cities[c].outpost && !g.city_is_governed(c) {
+            // An outpost has no governor in any mode (docs/NAVAL.md, 9.2), nor a held city
+            // (docs/VASSALS.md, section 5).
+            if civics_govern && !g.cities[c].outpost && !g.cities[c].held && !g.city_is_governed(c) {
                 fail(format!("city {} of player {} is run by hand under a governed civic", g.cities[c].name, p.0));
             }
             if g.city_is_governed(c) && g.cities[c].order_queue.is_empty() {
@@ -394,6 +395,36 @@ pub fn check(g: &Game) {
                         u.0, p.0, grp, g.units[u].death_delay, g.unit_is_cargo(u), (g.units[u].x, g.units[u].y)
                     ));
                 }
+            }
+        }
+    }
+
+    // Held cities (docs/VASSALS.md, section 5): a previous owner that is a civilization, in
+    // disorder, and an owner that is not a vassal after its turn step. The check runs between
+    // turns: an owner that became a vassal in the round just played (its vassal deal is of the
+    // last turn) may have done so after its own step, and is passed over.
+    for (c, city) in g.cities.iter() {
+        if !city.held {
+            continue;
+        }
+        let name = &city.name;
+        match city.previous_owner {
+            Some(o) if !g.player_is_barbarian(o) && g.player_get_civilization_type(o).is_some() => {}
+            other => fail(format!("held city {} ({name}) has previous owner {other:?}, not a civilization", c.0)),
+        }
+        if !g.city_is_disorder(c) {
+            fail(format!("held city {} ({name}) is not in disorder", c.0));
+        }
+        let team = g.players[city.owner].team;
+        if g.team_is_a_vassal(team) {
+            let recent = g.deals.ids().into_iter().any(|dl| {
+                let deal = &g.deals[dl];
+                g.deal_is_vassal_deal(dl)
+                    && (g.players[deal.first_player].team == team || g.players[deal.second_player].team == team)
+                    && deal.initial_game_turn >= g.game_turn() - 1
+            });
+            if !recent {
+                fail(format!("held city {} ({name}) of player {} is held by a vassal after its turn step", c.0, city.owner.0));
             }
         }
     }

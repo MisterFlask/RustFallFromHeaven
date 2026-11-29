@@ -28,6 +28,7 @@ import { perkView } from "./perks.js";
 import { render as markup } from "./markup.js";
 import { withCalc } from "./calc.js";
 import { raidTone } from "./raids.js";
+import { heldLine } from "./held_view.js";
 import { cityRouteLines } from "./trade_view.js";
 
 // ---- Outposts in the help display (docs/NAVAL.md, section 9) -----------------------------------
@@ -653,7 +654,8 @@ function summaryRow(c, { prompt = false } = {}) {
       h("b", String(c.size)),
       c.capital ? h("span.capital", { title: "Capital" }, "★") : null,
       c.outpost ? h("span.dim", " outpost") : null,
-      c.disorder ? h("span.bad", " in disorder") : null,
+      c.held ? h("span.bad", " held") : null,
+      c.disorder && !c.held ? h("span.bad", " in disorder") : null,
       c.occupation ? h("span.bad", ` occupied ${c.occupation}`) : null,
     ),
     h(
@@ -995,11 +997,41 @@ function screen(c, { task, choose, remove, overlay, tap, reload, close }) {
   // governance.
   // An outpost builds nothing and has no governor: its lane and Raise to city instead.
   if (c.outpost) return [summaryView(c, reload, overlay), h("div.city-cols", left, h("div.city-col", outpostView(c, reload)))];
+  // A held city (docs/VASSALS.md, 5.9) makes nothing: what it is held for, why each of its
+  // orders is refused, and its garrison (it is defended as any city of yours).
+  if (c.held) {
+    const garrison = garrisonView(c);
+    return [summaryView(c, reload, overlay), h("div.city-cols", left, h("div.city-col.held-col", heldView(c), heldOrders(c), garrison ? h("div.section.garrison-section", garrison) : null))];
+  }
   const garrison = garrisonView(c);
   const waypoint = waypointView(c, reload, close);
   // The sally posture beside the garrison (docs/RAIDS.md, section 4).
   const right = h("div.city-col", productionView(c, choose, remove, tap), manageView(c, task), garrison || waypoint ? h("div.section.garrison-section", garrison, waypoint) : null, sallyView(c, reload), governanceView(c, reload));
   return [summaryView(c, reload, overlay), h("div.city-cols", left, right)];
+}
+
+/** A held city's line, first in its screen's column of orders (docs/VASSALS.md, 5.9): `Held for a Bannor vassal.
+ *  Passes when the war with the Bannor ends.`, with the keyword's reminder as a chip. */
+export function heldView(c) {
+  return h("div.section.held-line", h("p.warn", heldLine(c.held)), keywordChips(c.held.reminders));
+}
+
+/** A held city's production and orders: `A held city makes nothing.` where production is
+ *  chosen, and each order the screen offers disabled with the rules' reason. */
+function heldOrders(c) {
+  const why = c.held_refusal;
+  const hurries = c.hurries.map((x) => {
+    const label = `${dname("HurryType", x.hurry)}${x.gold ? ` (${x.gold} gold)` : ""}${x.population ? ` (${x.population} pop.)` : ""}`;
+    const reason = x.enabled ? null : (x.reason ?? x.why ?? why);
+    return [h("button.small", { disabled: true, "data-hurry": x.hurry, title: reason }, label), reason ? h("span.dim.small.hurry-note", reason) : null];
+  });
+  const disabled = (label, reason) => [h("button.small", { disabled: true, title: reason }, label), h("span.dim.small.hurry-note", reason)];
+  const governor = c.governance?.toggle_why ?? null;
+  return [
+    h("div.section", h("h4", "Production"), h("p.warn.held-production", why)),
+    h("div.section", h("h4", "Orders"), h("div.row", hurries, disabled("Draft", c.conscript_why ?? why)), h("div.row", disabled("Automate production", why))),
+    h("div.section.governance", h("h4", "Governance"), h("p.dim", governor ?? "")),
+  ];
 }
 
 /** An outpost's part of the city screen (docs/NAVAL.md, 9 and 10; the city query's `outpost`): what

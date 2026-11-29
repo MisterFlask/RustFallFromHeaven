@@ -416,7 +416,8 @@ impl Game {
     pub fn plot_do_culture(&mut self, p: PlotIdx) {
         if let Some(city) = live_city(self, self.map.plots[p].plot_city) {
             if let Some(cultural_owner) = self.plot_calculate_cultural_owner(p) {
-                if Some(self.players[cultural_owner].team) != self.plot_get_team(p) && !self.city_is_occupation(city) {
+                // A held city (docs/VASSALS.md, section 5) does not revolt, as an occupied one.
+                if Some(self.players[cultural_owner].team) != self.plot_get_team(p) && !self.city_is_occupation(city) && !self.cities[city].held {
                     let roll = self.soren_rand_num(100, "Revolt #1");
                     if roll < self.city_revolt_test_probability(city) {
                         let city_strength = self.city_culture_strength(city, cultural_owner);
