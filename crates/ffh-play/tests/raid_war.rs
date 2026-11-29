@@ -142,16 +142,14 @@ fn a_raid_is_declared_from_foreign_affairs_with_its_rules_and_cascade() {
 
 #[test]
 fn the_row_counts_the_squads_and_the_trade_screen_names_the_peace() {
-    let (mut s, st) = staged("raid-war-on");
-    let (_, them, rival) = teams(&s, &st);
+    let (s, st) = staged("raid-war-on");
+    let (_, _, rival) = teams(&s, &st);
     let d = &s.g.d.defines;
     let rel = row(&s, rival).get("raid_war").unwrap().clone();
     assert_eq!(text(&rel, "state"), format!("squads on their land 2 of {0} · theirs on yours 0 of {0} · quiet turns 0 of {1}", d.raid_war_squads, d.raid_war_quiet_turns));
     assert_eq!(rel.get("over").and_then(Json::as_bool), Some(false));
     // Peace in a raid war is an ordinary treaty, named for it (once they talk: a leader at war
     // refuses to for some turns, as in a war).
-    let (us, them) = (s.g.players[s.human].team, them);
-    s.g.teams[them].ai_at_war_counter[us] = 1000;
     let t = view::diplo::trade(&Viewer::new(&s.g, s.human, false), rival).unwrap();
     assert!(t.get("raid_war").is_some_and(|r| *r != Json::Null), "{t}");
     let items: Vec<Json> = ["we_give", "they_give"].iter().flat_map(|k| t.get(k).and_then(Json::as_arr).unwrap().to_vec()).collect();

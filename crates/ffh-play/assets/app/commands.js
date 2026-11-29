@@ -7,7 +7,9 @@ import * as api from "./api.js";
 import { S, emit, on, dname, info, teamName, gateLines, loadUnitCommand, tradeItemLabel, observing, OBSERVER_COMMANDS } from "./state.js";
 import { ask } from "./modals.js";
 import { h, toast, busy, errorText } from "./dom.js";
-import { showBattles, battleShown, battlesMuted, battlesPending } from "./engagements.js";
+import { showBattles, battleShown, battlesMuted, battlesPending, keywordReminders } from "./engagements.js";
+import { keywordChips } from "./keywords.js";
+import { answerYes } from "./raid_war_view.js";
 
 /** The messages of a command that fought a battle (the plan's attack, or a move that attacked:
  *  the battle screens open for it): shown when the screens close. The battle's own message is the
@@ -185,6 +187,26 @@ async function answerConfirm(c, confirm) {
         { label: "Decline", value: null },
       ]);
       return v ? { ...k } : null;
+    }
+    case "raid_cap": {
+      // The raid war's cap (docs/RAIDS.md, 13.14): ending the turn makes it a war.
+      const chips = keywordChips(keywordReminders(["KEYWORD_RAID_WAR"]));
+      const body = [...confirm.lines.map((l) => h("p.raid-cap", l)), chips ? h("div.decision-keywords", chips) : null].filter(Boolean);
+      const v = await ask("End the turn?", body, [
+        { label: "Declare war", value: true, primary: true, danger: true },
+        { label: "Cancel", value: null },
+      ]);
+      return v ? answerYes(c, confirm) : null;
+    }
+    case "raid_city": {
+      // An order onto a city of the raid war's other side (docs/RAIDS.md, 13.14).
+      const chips = keywordChips(keywordReminders(["KEYWORD_RAID_WAR"]));
+      const body = [h("p.raid-city", confirm.text), chips ? h("div.decision-keywords", chips) : null].filter(Boolean);
+      const v = await ask("Declare war?", body, [
+        { label: "Declare war", value: true, primary: true, danger: true },
+        { label: "Cancel", value: null },
+      ]);
+      return v ? answerYes(c, confirm) : null;
     }
     default:
       toast(`Unknown confirmation ${confirm.kind}`, "error");

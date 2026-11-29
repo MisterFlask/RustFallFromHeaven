@@ -2840,6 +2840,7 @@ mod tests {
             Command::PercentChange { commerce: CommerceType::COMMERCE_GOLD, change: -10 },
             Command::Convert { religion: Some(ReligionType(2)) },
             Command::DeclareWar { team: TeamId(2) },
+            Command::DeclareRaid { team: TeamId(2) },
             Command::ProposeDeal {
                 to: PlayerId(1),
                 give: vec![TradeData { item_type: TradeableItem::TRADE_PEACE_TREATY, data: 0, offering: false, hidden: false }],

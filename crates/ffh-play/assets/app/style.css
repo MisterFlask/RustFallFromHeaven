@@ -1419,6 +1419,8 @@ button.place-spell { padding: 0 6px; height: 20px; font-size: 12px; border-radiu
   color: var(--kw); font-size: 11px; line-height: 16px; font-weight: 700; cursor: help; white-space: nowrap;
 }
 .kw-chip:hover, .kw-chip:focus-visible { border-color: var(--kw); outline: none; }
+/* The raid war (docs/RAIDS.md, 13.14): its chip inline with the line it begins or ends. */
+.raid-war .kw-chips, .raid-note .kw-chips, .raid-head .kw-chips { display: inline-flex; vertical-align: baseline; margin-top: 0; }
 
 .decision-keywords { margin: 4px 0 8px; }
 

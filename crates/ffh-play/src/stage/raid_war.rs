@@ -120,6 +120,8 @@ pub fn raid_war(dir: &Path, kind: &str) -> Result<Json, String> {
         }
         "raid-war-on" | "raid-war-over" | "raid-war-quiet" => {
             g.team_declare_raid(ht, rt, false);
+            // The rival talks (a leader at war refuses to for some turns): the trade screen.
+            g.teams[rt].ai_at_war_counter[ht] = 1000;
             let n = match kind {
                 "raid-war-on" => 2,
                 "raid-war-over" => 3,
