@@ -992,12 +992,14 @@ lanes. In the browser:
   First Strikes" is left out of its card (it does nothing in a land battle).
   `node tools/unit-card-shots.mjs --bin <built>/ffh-play` takes the shots in
   `docs/shots/unit-card/` and fails when a unit type's card does not fit a 1366 x 768 window (a
-  hover tooltip cannot scroll; that part runs over the isometric map, where its thousand calls to
-  the page take a minute, not hours behind the HD-2D map drawn in software). Nine cards do not
-  fit (2026-11-29, 9 to 57 px over; the attack table's squeezed column was the other fourteen):
-  the Demagog (825 px: a `Unique Unit for` line for each of twelve civilizations and barbarian
-  states), the Flagbearer (805), the lizardman Druid (796), the High Priests of Kilmorph, Leaves
-  and the Overlords and Yvain (777), the Eater of Dreams (774), the Vampire Lord (767).
+  hover tooltip cannot scroll). That part runs over the isometric map in the HD-2D map's dress
+  (the `hd2d` class set by hand): the card is the same over any map, and behind the HD-2D map
+  drawn in software its thousand calls to the page took hours, not a minute. It passes
+  (2026-11-29: the tallest are the High Priests, 743 px). In the isometric map's own skin, whose
+  lettering is wider, nine cards are 9 to 57 px over, from long lists: the Demagog (825 px: a
+  `Unique Unit for` line for each of twelve civilizations and barbarian states), the Flagbearer
+  (805), the lizardman Druid (796), the High Priests of Kilmorph, Leaves and the Overlords and
+  Yvain (777), the Eater of Dreams (774), the Vampire Lord (767).
   Open: (1) the production list's card is the type's, without the promotions a unit built there
   would get (its civilization's race, the leader's traits, the city's buildings): an Elven
   Horseman comes out with ACC 95 where the type's card says 90; (2) a unit's card should state

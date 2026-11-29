@@ -450,6 +450,9 @@ html.iso.hd2d :is(button.cperson, button.slot) { box-shadow: none; }
      larger. */
   html.iso.hd2d .tooltip, html.iso.hd2d .tooltip :is(.tip-effects, .tip-strategy, .tip-hint, .odds, .mods) { font-size: 17px; line-height: 21px; }
   html.iso.hd2d .tooltip { max-width: 400px; }
+  /* The unit card is its own width (iso.css: 620px), wider than that: held to 400px its right
+     half stood outside the tooltip, without a ground and under the reminder boxes. */
+  html.iso.hd2d .tooltip:has(> .unit-card) { max-width: calc(100vw - 8px); }
   /* The card's numbers: the serif runs wider than the sans this column was measured for, and the
      battle line broke in three. */
   html.iso.hd2d .iso-card-mid { width: 312px; }
