@@ -461,7 +461,74 @@ pub fn manage(g: &mut Game, v: &View) {
             g.tel_decision(p, "war_prep", &format!("team {}", target.0), why, t.score, || ffh_core::telemetry::tel_alts(names.iter().map(|(n, s)| (n.as_str(), *s))));
         }
         g.team_ai_set_war_plan(team, target, Some(plan), false);
+    } else {
+        // No war of expansion: a raider's leader raids (docs/RAIDS.md, section 13).
+        declare_raid(g, p);
     }
+}
+
+/// The raider's rule (docs/AI.md, "Raid wars"): a team leader at peace with every civilization
+/// and preparing no war, whose leader has the Raiders or the Aggressive trait, with a land army
+/// at home of at most `RAID_WAR_SQUADS` squads (the raiding party), declares a raid war on the
+/// reachable neighbour (a shared landmass, within 16 plots, a city of it within 10 plots of the
+/// party) it has met and likes least, liked less than Pleased, whom it may declare a raid on (no
+/// vassal or master of ours, no treaty holding). Called on the turns the war of expansion is considered, when no target passes its
+/// bar. True if it declared.
+fn declare_raid(g: &mut Game, p: PlayerId) -> bool {
+    use crate::traits::{has, Trait};
+    let team = g.players[p].team;
+    let why = if has(g, p, Trait::Raiders) {
+        "raiders"
+    } else if has(g, p, Trait::Aggressive) {
+        "aggressive"
+    } else {
+        return false;
+    };
+    let barb = g.barbarian_team();
+    if g.team_ids().any(|o| o != team && o != barb && g.team_is_alive(o) && g.teams[team].at_war[o]) || preparing_target(g, team).is_some() {
+        return false;
+    }
+    let Some(party) = crate::raid_wars::party_candidate(g, p) else { return false };
+    let mut best: Option<(i32, PlayerId)> = None;
+    for q in g.player_ids() {
+        let ot = g.players[q].team;
+        if ot == team || !g.players[q].alive || g.player_is_barbarian(q) || g.players[q].cities.is_empty() || !is_team_leader(g, q) {
+            continue;
+        }
+        if !g.teams[team].has_met[ot] || !g.team_can_declare_raid(team, ot) {
+            continue;
+        }
+        if g.teams[team].vassal[ot] || g.teams[ot].vassal[team] {
+            continue;
+        }
+        // Peace treaties hold for a while.
+        if g.teams[team].ai_at_peace_counter[ot] < 10 && g.teams[team].ai_has_met_counter[ot] > 10 {
+            continue;
+        }
+        if !reach_distance(g, team, ot).is_some_and(|d| d <= 16) {
+            continue;
+        }
+        if attitude(g, p, q) >= AttitudeType::ATTITUDE_PLEASED {
+            continue;
+        }
+        // A city of theirs the party can reach in a few turns (its walk looks 8 turns ahead).
+        let Some(from) = g.army_plot(party) else { continue };
+        let (fx, fy) = g.map.xy(from);
+        let area = g.map.plots[from].area;
+        if !g.players[q].cities.iter().any(|&c| g.map.plots[g.city_plot(c)].area == area && g.plot_distance(fx, fy, g.cities[c].x, g.cities[c].y) <= 10) {
+            continue;
+        }
+        let rel = relation(g, p, q);
+        if best.map_or(true, |(r, _)| rel < r) {
+            best = Some((rel, q));
+        }
+    }
+    let Some((rel, q)) = best else { return false };
+    let ot = g.players[q].team;
+    crate::trace!(g, p, "raid war: declares a raid on team {:?} ({}, relation {}, party {:?})", ot, why, rel, party);
+    g.tel_decision(p, "raid_war", "declares", why, rel as i64, String::new);
+    g.team_declare_raid(team, ot, true);
+    true
 }
 
 /// A raid war (docs/RAIDS.md, section 13) becomes a war: on the turns the war of expansion is

@@ -220,6 +220,49 @@ pub(crate) fn leave(g: &mut Game, v: &View, grp: GroupId, head: UnitId) -> bool 
     true
 }
 
+/// The raiding party's turn, in place of the Raiders' walk (`military::army`): it walks to the
+/// countryside of a raid enemy's city whose take is largest within its reach and takes the Raid
+/// order where the guard's forecast is under the bar (`traits::raid_walk`); with nothing it may
+/// raid, on the enemy's land it walks home. True if it acted.
+pub(crate) fn party_turn(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
+    if v.barbarian || !is_party(g, v.p, grp) {
+        return false;
+    }
+    let team = v.team;
+    let here = g.unit_plot(u);
+    let abroad = raid_land(g, team, here);
+    // Units of no army in the party's group (a hero, a scout) would each be a squad more over
+    // the border: at home they leave it.
+    if !abroad {
+        let a = crate::raids::stack_army(g, grp);
+        for o in g.groups[grp].units.clone() {
+            if g.units.contains(o) && g.units[o].army != a && g.unit_in_squads(o) && !g.unit_is_hidden_nationality(o) {
+                g.unit_join_group(o, None, true);
+            }
+        }
+        if !alive(g, grp) || !g.units.contains(u) || g.units[u].group != Some(grp) {
+            return false;
+        }
+    }
+    let enemy_city = move |g: &Game, _: &View, c: CityId| g.cities.contains(c) && g.team_in_raid_war(team, g.players[g.cities[c].owner].team);
+    if crate::traits::raid_walk(g, v, grp, u, 8, &enemy_city) {
+        if !abroad {
+            g.tel_decision(v.p, "raid_war", "party", "walks_out", 1, String::new);
+        }
+        return true;
+    }
+    if abroad {
+        let Some(c) = crate::units::nearest_city(g, v.p, here) else { return false };
+        crate::trace!(g, v.p, "raid war: the party {:?} goes home to {} (nothing it may raid)", grp, g.d.text.name(&g.cities[c].name));
+        g.tel_decision(v.p, "raid_war", "party", "goes_home", 1, String::new);
+        let to = g.city_plot(c);
+        move_to_unchecked(g, grp, to, 0);
+        finish(g, grp);
+        return true;
+    }
+    false
+}
+
 fn finish(g: &mut Game, grp: GroupId) {
     if alive(g, grp) && g.group_ready_to_move(grp, true) {
         crate::units::skip(g, grp);
@@ -285,5 +328,32 @@ mod tests {
         assert!(!crate::campaign::candidates_war(&g, PlayerId(1)));
         let v = View::header(&g, PlayerId(0));
         assert_eq!(crate::military::war_target(&g, &v), None);
+    }
+
+    #[test]
+    fn the_raiders_party_alone_crosses_and_walks_to_raid() {
+        let mut g = raid_war_game();
+        let theirs = g.map.plot_xy(12, 5).and_then(|q| g.map.plots[q].plot_city).unwrap();
+        g.city_change_base_yield_rate(theirs, YieldType::YIELD_PRODUCTION, 10);
+        g.city_change_base_yield_rate(theirs, YieldType::YIELD_COMMERCE, 10);
+        let t = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let units: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(PlayerId(0), t, 3, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        let grp = g.units[units[0]].group.unwrap();
+        for &o in &units[1..] {
+            g.unit_join_group(o, Some(grp), false);
+        }
+        let a = g.army_form(PlayerId(0), &units).unwrap();
+        g.player_army_sync(PlayerId(0));
+        let grp = g.armies[a].group.unwrap();
+        assert_eq!(party(&g, PlayerId(0)), Some(a), "the small army at home");
+        assert!(party(&g, PlayerId(1)).is_none(), "the raided side has none");
+        let theirs_land = g.map.plot_xy(10, 5).unwrap();
+        assert!(!off_limits(&g, PlayerId(0), grp, theirs_land));
+        let mut v = View::new(&g, PlayerId(0));
+        v.campaign.built = true;
+        let u = g.group_get_head_unit(grp).unwrap();
+        assert!(party_turn(&mut g, &mut v, grp, u));
+        let (x, _) = g.map.xy(g.unit_plot(u));
+        assert!(x > 3, "on its way to the raid enemy's countryside");
     }
 }

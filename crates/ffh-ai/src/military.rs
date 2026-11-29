@@ -806,6 +806,11 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         return;
     }
 
+    // A raid war's raiding party raids, or walks home (raid_wars.rs).
+    if crate::raid_wars::party_turn(g, v, grp, u) {
+        return;
+    }
+
     // War (or its preparation): the operation against the chosen enemy city; stacks close to
     // a barbarian target act on its operation before hunting (campaign.rs).
     if crate::campaign::act(g, v, grp, u, true) {
