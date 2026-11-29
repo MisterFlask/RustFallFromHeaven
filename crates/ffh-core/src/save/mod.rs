@@ -25,6 +25,7 @@
 //!     within one call;
 //!   * `dying`: empty outside `unit_kill`;
 //!   * `escorting`: false between rules calls (a fleet's move to its escort target);
+//!   * `calling_summons`: false between rules calls (a battle making its summons);
 //!   * `telemetry`: observation only; a loaded game has it off;
 //!   * `combat_notes`: a debugging record of fights, off (`None`) in a loaded game;
 //!   * the path finders: scratch storage for searches, holding nothing between them;
@@ -223,7 +224,10 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 71: vassals are permanent (docs/VASSALS.md): no `Team::vassal_power`, `Team::master_power`.
 /// - 72: workers return (docs/EMPIRE.md, sections 5 and 6): no `City::crew_build`; the Worker,
 ///   Mud Golem, Work Boat and Pioneer unit types are back.
-pub const FORMAT_VERSION: u32 = 72;
+/// - 73: a captured city held for a vassal: `City::held`.
+/// - 74: held cities dropped (docs/VASSALS.md, section 5): no `City::held`;
+///   `Player::absorbed_by` (a capitulation into a puppet, 5.4).
+pub const FORMAT_VERSION: u32 = 74;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -481,6 +485,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
         map_script: _,
         dying: _,
         escorting: _,
+        calling_summons: _,
         telemetry: _,
         combat_notes: _,
         path_finder: _,
@@ -728,6 +733,7 @@ fn write_game(g: &Game, w: &mut Writer) {
         map_script: _,
         dying: _,
         escorting: _,
+        calling_summons: _,
         telemetry: _,
         combat_notes: _,
         // Scratch storage for searches (path.rs, "No reuse"): not saved.
@@ -971,6 +977,7 @@ fn read_game(d: &'static GameData, r: &mut Reader<'_>) -> Result<Game, LoadError
         map_script,
         dying: Vec::new(),
         escorting: false,
+        calling_summons: false,
         telemetry: crate::telemetry::Telemetry::off(),
         combat_notes: None,
         path_finder: RefCell::new(PathFinder::new(FinderKind::Path)),

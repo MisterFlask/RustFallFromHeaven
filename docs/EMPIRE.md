@@ -52,9 +52,10 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Vassals | vassal agreements and capitulation open at Code of Laws, not Feudalism | built 2026-11-28 | 7.2 |
 | Vassals | a separate team, or a member of the master's team | open | 7.5 |
 | Wars | a "war" is a war of conquest; a raid is a limited war of at most 2 squads, without war weariness | considered | 8 |
-| Captures | a captured city is taken, or held for a vassal of its old owner's civilization | considered | 9 |
-| Captures | the choice is made at once at capture | decided | 9.2 |
-| Captures | any number of cities may form such a vassal; for later captures the player chooses | leaning | 9 |
+| Captures | a captured city is taken, or forms a vassal of its old owner's civilization at once (none is held) | built 2026-11-29 | 9 |
+| Captures | a civilization that capitulates passes whole to the master's vassal of its civilization (a puppet state) | built 2026-11-29 | 9 |
+| Captures | the choice is made at once at capture, before the city's losses | built 2026-11-28 | 9.2 |
+| Captures | any number of cities may go to such a vassal; for later captures the player chooses | built 2026-11-29 | 9 |
 | Tech trading | off in every game | built 2026-11-28 | 10 |
 | Houses | Houses are removed | built 2026-11-28 | 11 |
 
@@ -420,7 +421,54 @@ whether it reaches the sea, and whether a squad split in enemy land counts as tw
 
 ## 9. Captured cities
 
-### 9.1 As built
+**Built** on 2026-11-29 in the shape the owner decided on 2026-11-28, after a first build of that
+day that held the city until the war's end: "Let's drop hold and say that if the old civ
+capitulates the whole civ ends up with the new vassal instead of the old owner. Puppet states are
+thematic." docs/VASSALS.md, section 5, has the rules as built and docs/PORTING.md the changes.
+9.1 below describes the rules before all of it, 9.2 is the owner's first rule and 9.3 the edges
+as they were first proposed.
+
+**Decided:**
+
+- **One question at a capture, before anything is lost:** keep the city, raze it, return it,
+  form a vassal of its old owner's civilization with it, or give it to a vassal of that
+  civilization the conqueror already has.
+- **Form a vassal.** The city passes at once, intact, to a new vassal under a free leader of
+  that civilization. One city is enough. No city is held waiting for a war's end.
+- **A capitulation goes to the puppet.** A civilization that capitulates to a master with a
+  vassal of its civilization does not become a vassal: all its cities pass to that vassal and it
+  is eliminated.
+
+Built on defaults the owner has not confirmed, each marked **(default)** in docs/VASSALS.md,
+section 5:
+
+- **One puppet per civilization.** Form is offered only when the conqueror has no vassal of that
+  civilization; with one, the option is Give.
+- **The new vassal** has the old owner's technologies; the old owner's culture in the city and on
+  its land becomes the vassal's. The conqueror's units stay the conqueror's. It is at war with
+  its old owner from the start, as any vassal joins its master's wars.
+- **No leader free:** Form is shown refused. A conqueror that is itself a vassal forms none.
+- **The puppet** is any vassal of that civilization, formed at a capture or not; the largest
+  when there are several. It also gets the technologies the capitulating civilization has and
+  it lacks, and that civilization's land units standing in its cities; its other units are lost.
+- **A human may capitulate into a puppet** and is told first: `Capitulation: your cities pass to
+  Sabathiel of the Bannor. Your game ends.`
+- **The AI** forms a vassal or gives when it is in financial trouble or has many cities, and is
+  not under a governed civic. It does not weigh the puppet when it capitulates or accepts.
+
+Its games (64 seeds, 300 turns): 53 games play out exactly as before any of this was built, and
+the 11 that differ are the ones where a rule fired. The AI formed 11 vassals at a capture (6 for
+financial trouble, 5 for its many cities) and gave 4 cities to a vassal it had. Ten of the 11
+were alive at turn 300, all still vassals, with 34 cities; one lost a city to conquest within 50
+turns of forming. Of 61 capitulations, 6 found a puppet and passed whole to it (24 cities).
+Cities captured between civilizations: 685, with 139 hand-overs to a vassal counted apart (701
+and 135 with holding). Wars declared: 853 (855 with holding, 788 before either build; the rise is
+in the changed games and is not traced). Eliminations: 111, of them the 6 absorbed (100 with
+holding, 97 before). Turn time is unchanged within about 2% over eight identical games timed
+back to back. With the invariants checked every turn, ten games in which the rules fire play
+through without a failure.
+
+### 9.1 As built before 2026-11-28
 
 At a conquest the conqueror's controller answers `conquered_city_choice`: keep the city, raze it,
 or give it to its liberation player (`city_liberation_player`). A conquered city that is no
@@ -456,7 +504,8 @@ two ways to grow.
 
 ### 9.3 Its edges
 
-**Proposed**, none answered by the owner:
+**Proposed**, none answered by the owner. The first build followed them; the owner then dropped
+holding (the top of this section), so the first two no longer describe what is built:
 
 - **One decision at capture.** `conquered_city_choice` gains "hold for a vassal": a new one of
   the old owner's civilization, or one the player already has of that civilization. Held cities
@@ -473,12 +522,12 @@ two ways to grow.
 
 **Open:** whether a held city may go to a vassal of another civilization than its old owner's.
 The benefit rests on the city going to its own; **proposed**: such a gift is an ordinary capture
-with its penalties, or is not offered.
+with its penalties, or is not offered. As built it is not offered.
 
 *Note:* choosing freely has the cost of 7.4: only the free leaders bound the vassals a player
 creates.
 
-Not specified: what becomes of held cities when the war does not end.
+What becomes of held cities when the war does not end no longer arises: no city is held.
 
 ## 10. Tech trading
 
@@ -545,7 +594,8 @@ Kept: the minor leaders; the perk traits in the data; Cataclysm's own Houses, a 
 5. Whether maintenance under Theocracy, Republic and Magocracy rises enough to make releasing
    cities worth it (4).
 6. The raid war: adopt 8.3, and its edges (8.4); the victim's escalation cost.
-7. Holding a city for a vassal: adopt 9.2, and its edges (9.3); a vassal of another civilization.
+7. Forming a vassal at a capture and the puppet's capitulation (9) were built on defaults: open
+   only where one should change. A vassal of another civilization is not offered.
 8. The research discount for technologies known civilizations hold (10).
 9. What becomes of the Houses' perk traits (11): TODO.md's entry on the timed offers.
 10. Permanent vassals (7.3): may a master release one? What becomes of a master's vassals when the
@@ -553,7 +603,7 @@ Kept: the minor leaders; the perk traits in the data; Cataclysm's own Houses, a 
 11. The No Vassal States option (7.1): kept, or removed?
 12. Cities between a master and its vassal after the vassal is made (7.1): as built only by
     liberation. May a released city come back?
-13. Held cities when the war does not end (9.3).
+13. Held cities when the war does not end: no longer arises, no city is held (9).
 14. The raid war (8.4): which of a war's consequences it carries; both sides; the sea; squads
     split in enemy land.
 
@@ -568,4 +618,5 @@ reasonable with it (CLAUDE.md, "How AI changes are checked").
 3. Workers return, automated under the governed civics (5, 6): built 2026-11-28.
 4. Permanent vassals and vassals of own cities (7): built 2026-11-28.
 5. The raid war (8): TODO.md's entry since 2026-11-21.
-6. Holding a captured city for a vassal (9): needs 4.
+6. A captured city forms a vassal, and a capitulation passes to the puppet (9): built
+   2026-11-29 (first built with holding, 2026-11-28).

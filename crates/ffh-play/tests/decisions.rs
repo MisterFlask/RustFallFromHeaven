@@ -67,9 +67,10 @@ fn research_progress(g: &Game, team: TeamId) -> i64 {
     g.teams[team].research_progress.iter().map(|&p| p as i64).sum()
 }
 
-/// A human attack captures a city: the keep/raze decision is asked inside `execute`, before
-/// the city chooses production (C++ RAZECITY: `chooseProduction` only on "keep"); kept, the
-/// city is idle and waits in `pending.idle_cities`.
+/// A human attack captures a city: the keep/raze decision is asked inside `execute`, about the
+/// city as it stands, before the conquest's losses (docs/VASSALS.md, section 5), and so before
+/// the city chooses production (C++ RAZECITY: `chooseProduction` only on "keep"); kept, the city
+/// is idle and waits in `pending.idle_cities`.
 #[test]
 fn capture_asks_keep_or_raze_inside_the_command() {
     let (mut s, asked) = duel(11, |g, d| match d.kind {
@@ -120,11 +121,16 @@ fn capture_asks_keep_or_raze_inside_the_command() {
     assert!(log.iter().all(|e| e.player.is_none() || e.player == Some(h.0)));
     let asked = asked.lock().unwrap();
     assert_eq!(asked.len(), 1, "one decision, asked during the command");
-    // Acquiring a city makes a new city object on the plot (CvPlayer::acquireCity).
+    // Asked about the city as it stands (still its owner's, its full size); acquiring it makes a
+    // new city object on the plot (CvPlayer::acquireCity).
+    let old = c;
     let c = s.g.map.plots[city_plot].plot_city.expect("the city stands");
-    assert!(matches!(asked[0].0, DecisionKind::KeepCity { city, can_raze: true, .. } if city == c), "{:?} (city {c:?})", asked[0].1);
-    assert_eq!(asked[0].2, h.0 as i64, "asked with the city already ours and its queue empty");
-    assert_eq!(asked[0].1.options.len(), 2);
+    assert!(matches!(asked[0].0, DecisionKind::KeepCity { city, can_raze: true, .. } if city == old), "{:?} (city {old:?})", asked[0].1);
+    assert_eq!(asked[0].2 % 1000, owner.0 as i64, "asked with the city still its old owner's");
+    assert!(asked[0].1.text.contains("(size 3)"), "{}", asked[0].1.text);
+    let keys: Vec<&str> = asked[0].1.options.iter().map(|o| o.key.as_str()).collect();
+    assert_eq!(&keys[..2], ["keep", "raze"]);
+    assert_eq!(s.g.cities[c].population, 2, "kept: the conquest's losses come after");
     // Option 0 = keep.
     assert_eq!(s.g.cities[c].owner, h);
     assert!(s.g.cities[c].order_queue.is_empty(), "C++ queues the production popup: no silent choice");

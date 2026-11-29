@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ffh_ai::Ai;
-use ffh_core::controller::{ConqueredCityChoice, Controller, OfferVerdict};
+use ffh_core::controller::{ConqueredCityChoice, ConqueredCityQuestion, Controller, CaptureVassalOffer, KeepLosses, OfferVerdict};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::structs::*;
@@ -376,20 +376,22 @@ impl Controller for HumanController {
         if !g.players[p].human {
             return self.advisor.raze_conquered_city(g, p, c);
         }
-        let can_raze = g.player_can_raze(p, c);
-        let advice = self.suggest(g, |g| self.advisor.conquered_city_choice(g, p, c, can_raze, None));
-        let d = decision::keep_city(g, p, c, can_raze, None, advice);
+        let q = ConqueredCityQuestion { can_raze: g.player_can_raze(p, c), gift_to: None, form_vassal: CaptureVassalOffer::Hidden, give_to: Vec::new(), keep_losses: KeepLosses::default() };
+        let advice = self.suggest(g, |g| self.advisor.conquered_city_choice(g, p, c, &q));
+        let d = decision::keep_city(g, p, c, &q, advice);
         let i = self.block(g, d.clone());
         decision::keep_city_choice(&d, i) == ConqueredCityChoice::Raze
     }
 
-    /// C++ BUTTONPOPUP_RAZECITY: blocking keep / raze / gift (the buttons offered).
-    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, can_raze: bool, gift_to: Option<PlayerId>) -> ConqueredCityChoice {
+    /// The conqueror's question (C++ BUTTONPOPUP_RAZECITY; docs/VASSALS.md, section 5),
+    /// blocking: keep / raze / gift / hold / give (the options offered), asked before the
+    /// conquest's losses.
+    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion) -> ConqueredCityChoice {
         if !g.players[p].human {
-            return self.advisor.conquered_city_choice(g, p, c, can_raze, gift_to);
+            return self.advisor.conquered_city_choice(g, p, c, q);
         }
-        let advice = self.suggest(g, |g| self.advisor.conquered_city_choice(g, p, c, can_raze, gift_to));
-        let d = decision::keep_city(g, p, c, can_raze, gift_to, advice);
+        let advice = self.suggest(g, |g| self.advisor.conquered_city_choice(g, p, c, q));
+        let d = decision::keep_city(g, p, c, q, advice);
         let i = self.block(g, d.clone());
         decision::keep_city_choice(&d, i)
     }

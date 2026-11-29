@@ -91,6 +91,47 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **Mages and recon units are army units; an army of recon units only needs no supply line** (the
+  owner's decision, 2026-11-29; docs/ARMIES.md "Army units", docs/SUPPLY.md section 2).
+  `unit_type_is_army_unit` accepts every land unit with an attack and a unit combat but animals,
+  heroes and the Caravan (it refused `UNITCOMBAT_ADEPT` and `UNITCOMBAT_RECON`): adepts, mages and
+  recon units serve in armies and garrisons, stand in their body's squads, follow a waypoint to an
+  army and are counted by Upgrade all; a lone scout is a one-unit army. A land army whose units are
+  all recon units (`Game::army_is_recon_only`) needs no line (`army_needs_supply`): its counter
+  reads 0 (`army_supply_turns`), it is never hungry or starving and heals as a supplied army. The
+  exemption ends when a unit of another kind joins (the counter by the merge rule: 0 from a garrison
+  or a recon army) and returns when that unit leaves. It is the army's, not its units': a recon
+  squad in a mixed army has none, and a recon army in an invested city is held and starves with the
+  city. A consequence: a caravan's guard tier (`route_guard_tier`: the highest tier of army unit its
+  origin can train) counts mages and recon units. The owner's direction, not built: mages and recon
+  units get their functions in and out of combat from specific promotions. AI: explorers and lone
+  mages play as before (`join_main_army` skips them, supply never gates or cuts an explorer, a lone
+  mage keeps its support casting within supply); the main army's size counts fighters, not arcane
+  casters. No saved state.
+- **Tier-1 roots of the archer, mage and priest lines; the Scout hunts casters and healers**
+  (2026-11-29: the owner's idea of primitive versions of those lines, so that early squads are not
+  all Warriors; the details delegated; docs/EARLY_UNITS.md "Tier-1 roots"). Three unit types
+  trainable from the start, with no technology or building: the **Slinger** (`UNIT_SLINGER`, archer,
+  25 hammers: 80 HP, attack 25, defence 20; shoots 1 / 2 / 2; +30% damage to melee units; upgrades
+  to the Archer), the **Apprentice** (`UNIT_APPRENTICE`, arcane, 30: the Adept's sheet and rows
+  without Channeling I, so no sphere and only the magic bolt in a battle, no experience over time,
+  no free promotion pick, no mana nodes; upgrades to the Adept, its experience kept) and the
+  **Novice** (`UNIT_NOVICE`, disciple, 30: 70 HP, attack 20, defence 10; the Disciples' rows at heal
+  45%; no religion and none spread; upgrades to the Disciple of a religion its owner can train). The
+  Lightbringer is the Malakim's unit of the Novice's class (`UNITCLASS_LIGHTBRINGER` is gone): the
+  Novice's rows, heal and cost (30, was 60), its Sentry kept. The Grigori have no Novice, the
+  barbarians only the Slinger, the Mercurians none of the three. Create Puppet needs Channeling I.
+  The tier-1 units of the Scout's class (Scout, Goblin, Scorpion Clan Goblin) deal +75% damage to
+  adepts and disciples and attack them first. The Warrior keeps both its upgrades. Why these
+  numbers: a squad has 5 places on 3 lanes, so five Warriors stand 3 in front and 2 behind, and a
+  back-row unit has to beat that fourth and fifth Warrior. Versions scaled down from tier 2 did not
+  (the lab, 3 Warriors and 2 of the unit against 5 Warriors, 200 battles a matchup, net share of HP:
+  a Slinger at attack 20 -6.1, the old Lightbringer for everyone -10.6, an Adept at two thirds
+  -6.0). As built, the round robin of all 126 squads of five (`battles_squads.py specs OUT opening`,
+  10 battles a matchup, open land) has no dominant squad: its equilibrium mixes five squads that
+  hold all five unit types, and 3 Axemen with 2 Archers beat it by 29 points. AI: Warriors as
+  before; while its best attacker is tier 1, the fourth and fifth of every five attackers it trains
+  are back-row units (`production::back_row_unit`).
 - **Technology is in no deal** (the owner's decision, 2026-11-28; docs/EMPIRE.md section 10: tech
   trading "pushes toward everyone being able to do the same kinds of stuff"). `TRADE_TECHNOLOGIES`
   is never a trade item: no player, human or AI, vassal or master, offers, asks for, gives or
@@ -459,6 +500,25 @@ flag.
   `getSplitEmpirePlayer` are gone). The cities' land units pass with them (heroes excepted), and
   only the cities' own plots' culture moves, not the landmass's. Why (the owner): an answer to
   spiraling maintenance costs, and the way most governments grow large.
+- **The conqueror is asked before the conquest's losses** (2026-11-28; docs/VASSALS.md section
+  5): FFH2's `acquireCity` took the citizen and rolled the buildings first, then asked a human to
+  keep, raze or return the city (`BUTTONPOPUP_RAZECITY`). Now the conqueror's controller is asked
+  once, about the city as it stands (still the old owner's), with what Keep would cost
+  (`ConqueredCityQuestion`), and the answer drives the acquisition. Keep, Raze and Return lose what
+  they lost. An AI's raze decision is still taken after the losses (`raze_conquered_city`). Why:
+  Form and Give must be chosen before anything is lost, and a player choosing should see the city
+  it is choosing about.
+- **A captured city forms a vassal** (the owner's rule, 2026-11-28; docs/VASSALS.md 5.2-5.3): a
+  conqueror may pass a captured city at once, intact (no citizen and no capturable building lost,
+  no occupation turns), to a new vassal of the old owner's civilization (with the old owner's techs
+  and culture), or give it to an existing vassal of that civilization. Why (the owner): puppet
+  states are thematic. (A first version held the city until the war ended; built and dropped the
+  same day.)
+- **A capitulation passes to the puppet** (the owner's decision, 2026-11-28; docs/VASSALS.md 5.4):
+  a civilization that capitulates to a master with a vassal of its civilization does not become a
+  vassal: its cities pass whole to that vassal, with its techs and the land units in its cities,
+  and it is eliminated. `Player::absorbed_by`, save format 74. Why (the owner): "if the old civ
+  capitulates the whole civ ends up with the new vassal instead of the old owner."
 - **Vassals are plain vassals**, FFH2's (2026-11-21): no House, tribute, levy or record. A vassal
   is permanent (above), techs are not shared between master and vassal, the
   maintenance is FFH2's distance, city-count and colony maintenance, and a vassal of one's own

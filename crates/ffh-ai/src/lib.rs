@@ -210,6 +210,10 @@ impl Controller for Ai {
             expansion::prepare_escorts(g, p); // early-expansion
             diplomacy::reconsider_deals(g, p);
             diplomacy::manage(g, &v);
+            // Capitulated into a puppet of its civilization (docs/VASSALS.md, 5.4): gone.
+            if !g.players[p].alive {
+                return;
+            }
             offers::to_humans(g, &v); // ai-offers: deals offered to human players
             // Crusades and loans (docs/CRUSADE.md): pledged units leave before ours move.
             crusade::deliver(g, p);
@@ -274,6 +278,22 @@ impl Controller for Ai {
 
     fn raze_conquered_city(&self, g: &Game, p: PlayerId, c: CityId) -> bool {
         diplomacy::raze_conquered_city(g, p, c)
+    }
+
+    /// Give a conquered city to a vassal of its civilization, or form one of it (docs/VASSALS.md,
+    /// section 5), when [`vassals::capture_choice`]
+    /// fires; else as before: raze when [`diplomacy::raze_conquered_city`] says so (for an AI the
+    /// rules ask that after the losses), keep.
+    fn conquered_city_choice(&self, g: &Game, p: PlayerId, c: CityId, q: &ffh_core::controller::ConqueredCityQuestion) -> ffh_core::controller::ConqueredCityChoice {
+        use ffh_core::controller::ConqueredCityChoice;
+        if let Some(choice) = vassals::capture_choice(g, p, c, q, !g.players[p].human) {
+            return choice;
+        }
+        if q.can_raze && g.players[p].human && diplomacy::raze_conquered_city(g, p, c) {
+            ConqueredCityChoice::Raze
+        } else {
+            ConqueredCityChoice::Keep
+        }
     }
 
     fn consider_offer(&self, g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData], we_give: &[TradeData]) -> bool {

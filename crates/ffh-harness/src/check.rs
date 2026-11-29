@@ -397,6 +397,27 @@ pub fn check(g: &Game) {
             }
         }
     }
+
+    // Captured cities and puppets (docs/VASSALS.md, section 5): a vassal formed at a capture is
+    // the conqueror's and of the old owner's civilization, and an absorbed civilization is gone
+    // (both asserted where the rules do them, `player/capture.rs`); here, no living civilization
+    // of a dead team, and no living team that is the vassal of a dead one.
+    for p in g.player_ids() {
+        let pl = &g.players[p];
+        if pl.alive && !g.team_is_alive(pl.team) {
+            fail(format!("player {} is alive in a dead team", p.0));
+        }
+    }
+    for t in g.team_ids() {
+        if !g.team_is_alive(t) {
+            continue;
+        }
+        for m in g.team_ids() {
+            if m != t && g.teams[t].vassal[m] && !g.team_is_alive(m) {
+                fail(format!("team {} is the vassal of dead team {}", t.0, m.0));
+            }
+        }
+    }
 }
 
 /// A waypoint of player `p`'s (`what`: whose, for the message): an army or fleet names an

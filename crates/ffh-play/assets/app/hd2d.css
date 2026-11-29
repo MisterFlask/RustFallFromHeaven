@@ -438,6 +438,14 @@ html.iso.hd2d :is(button.cperson, button.slot) { box-shadow: none; }
   html.iso.hd2d #iso-city,
   html.iso.hd2d #iso-corner,
   html.iso.hd2d #iso-rail { zoom: 0.8; }
+  /* The top bar's bottom is measured in the page's pixels (isoui.js: --iso-top, --iso-top1), and a
+     length inside a panel drawn at 0.8 counts 0.8 of one: uncompensated, the panels under a bar of
+     two rows (a ritual in progress) stood over its second row, and under one row touched it. */
+  html.iso.hd2d #iso-rail, html.iso.hd2d #bottom { top: calc(var(--iso-top1) / 0.8 + 8px); }
+  html.iso.hd2d #iso-city {
+    top: calc(var(--iso-top) / 0.8 + 8px);
+    max-height: calc(100% - var(--iso-top) / 0.8 - 22px - var(--iso-corner-h, 330px) / 0.8);
+  }
   /* A tooltip stands beside those panels: its lettering near theirs (20px at 0.8), not a quarter
      larger. */
   html.iso.hd2d .tooltip, html.iso.hd2d .tooltip :is(.tip-effects, .tip-strategy, .tip-hint, .odds, .mods) { font-size: 17px; line-height: 21px; }

@@ -27,6 +27,24 @@ pub fn refusal_text(g: &Game, r: FormVassalRefusal) -> String {
     }
 }
 
+/// The capitulation item's text (docs/VASSALS.md, 5.4) when `capitulator`'s capitulation to
+/// `master`'s team would pass it whole to a puppet of its civilization, as `viewer` reads it: the
+/// master's side `Capitulation: their cities pass to Sabathiel of the Bannor, your vassal.`, the
+/// capitulator `Capitulation: your cities pass to Sabathiel of the Bannor. Your game ends.`;
+/// `None` when it would make a vassal as before (or `viewer` is neither).
+pub fn capitulation_text(g: &Game, capitulator: PlayerId, master: PlayerId, viewer: PlayerId) -> Option<String> {
+    let mt = g.players[master].team;
+    let puppet = g.player_capitulation_puppet(capitulator, mt)?;
+    let (name, civ) = (g.player_get_name(puppet), g.player_get_civilization_short_description(puppet));
+    if g.players[viewer].team == mt {
+        Some(format!("Capitulation: their cities pass to {name} of the {civ}, your vassal."))
+    } else if viewer == capitulator {
+        Some(format!("Capitulation: your cities pass to {name} of the {civ}. Your game ends."))
+    } else {
+        None
+    }
+}
+
 /// Why `cities` is not a list the rule can be asked about for `h` (an invalid request, not a
 /// refusal): a city that is gone or not `h`'s, or one listed twice.
 pub fn check_cities(g: &Game, h: PlayerId, cities: &[CityId]) -> Result<(), String> {

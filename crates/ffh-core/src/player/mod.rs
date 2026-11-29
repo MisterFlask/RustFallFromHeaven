@@ -27,6 +27,7 @@ pub mod cities;
 pub mod diplomacy_trade;
 pub mod economy;
 pub mod events;
+pub mod capture;
 pub mod memory;
 pub mod research_path;
 pub mod start;
@@ -407,6 +408,9 @@ pub struct Player {
     /// Not in C++: its units other than heroes that died in the last
     /// [`crate::unit::fallen::RESURRECTION_TURNS`] turns, the Resurrection spell's targets.
     pub fallen: Vec<crate::unit::fallen::FallenUnit>,
+    /// Not in C++ (docs/VASSALS.md, 5.4): the puppet this player passed to whole when it
+    /// capitulated (`team_absorb_capitulation`); it is dead then.
+    pub absorbed_by: Option<PlayerId>,
 }
 
 impl Player {
@@ -669,6 +673,7 @@ impl Player {
             world_ritual_pending: None,
             recovering: Vec::new(),
             fallen: Vec::new(),
+            absorbed_by: None,
         }
     }
 

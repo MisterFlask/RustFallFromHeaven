@@ -1672,12 +1672,17 @@ impl Game {
 
     /// C++ `CvCity::getLiberationPlayer` (CvCity.cpp:14230-14342). C++ `NO_PLAYER` = `None`.
     pub fn city_liberation_player(&self, c: CityId, conquest: bool) -> Option<PlayerId> {
-        if self.city_is_capital(c) {
+        self.city_liberation_player_as(c, self.cities[c].owner, conquest)
+    }
+
+    /// [`Self::city_liberation_player`] of city `c` as if `owner` owned it (a conquest's question
+    /// is asked before the city changes hands, docs/VASSALS.md section 5).
+    pub fn city_liberation_player_as(&self, c: CityId, owner: PlayerId, conquest: bool) -> Option<PlayerId> {
+        if self.player_get_capital_city(owner) == Some(c) {
             return None;
         }
 
         let city = &self.cities[c];
-        let owner = city.owner;
         let area = self.city_area(c);
 
         for p in self.civ_player_ids() {
@@ -1698,7 +1703,7 @@ impl Game {
         let mut best_value = 0;
 
         let total_culture_times100 = self.city_count_total_culture_times100(c);
-        let city_team = self.city_team(c);
+        let city_team = self.players[owner].team;
 
         for p in self.civ_player_ids() {
             if self.players[p].alive && self.player_can_receive_trade_city(p) {

@@ -1,0 +1,151 @@
+//! Captured cities and puppets on screen (docs/VASSALS.md, 5.9), on the staged saves (`ffh-play
+//! stage capture-vassal*|capitulate-puppet`, hand-built): the capture's question (title, labels,
+//! effects, order, Form refused, Give), Form taken, and the capitulation item's text and its
+//! effect.
+
+mod common;
+use std::sync::{Arc, Mutex};
+
+use ffh_core::game::Game;
+use ffh_core::ids::*;
+use ffh_data::*;
+use ffh_play::command::{CmdOk, Command};
+use ffh_play::decision::{Decision, DecisionKind};
+use ffh_play::human::{Answer, FnAnswerer};
+use ffh_play::query::Query;
+use ffh_play::{Json, Session, SessionOptions};
+
+type Asked = Arc<Mutex<Vec<Decision>>>;
+
+/// The staged save of `kind`, loaded with an answerer that records each decision and answers
+/// `key` (option 0 when it is not offered).
+fn load(kind: &str, key: &'static str) -> (Session, Json, Asked, common::TempDir) {
+    let dir = common::TempDir::new(kind);
+    let st = ffh_play::stage::capture_vassal(&dir.0, kind).expect("staged");
+    let save = st.get("save").and_then(Json::as_str).unwrap().to_string();
+    let (bytes, sidecar) = ffh_play::save::read_bundle(std::path::Path::new(&save)).unwrap();
+    let asked: Asked = Arc::default();
+    let a = asked.clone();
+    let answerer = Arc::new(FnAnswerer(move |_g: &Game, d: &Decision| {
+        a.lock().unwrap().push(d.clone());
+        Answer::Option(d.options.iter().position(|o| o.key == key && o.enabled).unwrap_or(0))
+    }));
+    let opts = SessionOptions { journal: false, ..SessionOptions::default() };
+    let s = Session::load(&bytes, sidecar.as_ref(), answerer, opts).unwrap();
+    (s, st, asked, dir)
+}
+
+fn int(j: &Json, k: &str) -> i64 {
+    j.get(k).and_then(Json::as_i64).unwrap_or_else(|| panic!("{k} in {j}"))
+}
+
+/// Walks the staged warrior into the target; the decision asked.
+fn capture(s: &mut Session, st: &Json, asked: &Asked) -> Decision {
+    let u = UnitId(int(st, "unit") as u32);
+    let (x, y) = (int(st, "x") as i32, int(st, "y") as i32);
+    match s.execute(&Command::Move { units: vec![u], x, y, append: false, declare_war: None, confirm_end_siege: false }) {
+        Ok(CmdOk::Applied { .. }) => {}
+        other => panic!("{other:?}"),
+    }
+    let asked = asked.lock().unwrap();
+    assert_eq!(asked.len(), 1, "one question");
+    asked[0].clone()
+}
+
+/// A civilization's adjective and short name.
+fn civ_names(g: &Game, p: PlayerId) -> (String, String) {
+    let d = g.d;
+    let civ = g.player_get_civilization_type(p).unwrap();
+    (d.text.name(&d.civilizations[civ].adjective_key).to_string(), d.text.name(&d.civilizations[civ].short_description_key).to_string())
+}
+
+#[test]
+fn the_question_offers_to_form_a_vassal_and_forms_it() {
+    let (mut s, st, asked, _dir) = load("capture-vassal", "form");
+    let enemy = PlayerId(int(&st, "enemy") as u8);
+    let (adj, short) = civ_names(&s.g, enemy);
+    let before = s.g.num_players();
+    let d = capture(&mut s, &st, &asked);
+    assert!(matches!(d.kind, DecisionKind::KeepCity { .. }));
+    assert_eq!(d.title, "Captured city");
+    let keys: Vec<&str> = d.options.iter().map(|o| o.key.as_str()).collect();
+    assert_eq!(keys, ["keep", "raze", "form"]);
+    let labels: Vec<&str> = d.options.iter().map(|o| o.label.as_str()).collect();
+    assert_eq!(labels, ["Keep".to_string(), "Raze".to_string(), format!("Form a {adj} vassal")]);
+    assert!(d.options[0].help.starts_with("Lost: 1 population. May be lost: "), "{}", d.options[0].help);
+    assert_eq!(d.options[1].help, "The city is destroyed.");
+    assert_eq!(d.options[2].help, format!("Nothing is lost. Passes now to a new {adj} vassal of yours."));
+    assert!(d.options.iter().all(|o| o.enabled && o.reason.is_empty()));
+    // Formed: the city is the new vassal's, intact; the message names it.
+    let plot = s.g.map.plot_xy(int(&st, "x") as i32, int(&st, "y") as i32).unwrap();
+    let c = s.g.map.plots[plot].plot_city.unwrap();
+    let v = s.g.cities[c].owner;
+    assert_eq!(s.g.num_players(), before + 1);
+    assert_eq!(s.g.cities[c].population, 5);
+    assert!(s.g.teams[s.g.players[v].team].vassal[s.g.players[s.human].team]);
+    let name = ffh_play::view::city_name(&s.g, c);
+    let leader = s.g.player_get_name(v);
+    assert!(s.messages().iter().any(|m| m.text == format!("{name} passes to {leader} of the {short}, your new vassal.")), "{:?}", s.messages().iter().map(|m| &m.text).collect::<Vec<_>>());
+}
+
+#[test]
+fn with_a_vassal_of_that_civilization_give_replaces_form() {
+    let (mut s, st, asked, _dir) = load("capture-vassal-give", "keep");
+    let v = PlayerId(int(&st, "vassal") as u8);
+    let (_, short) = civ_names(&s.g, v);
+    let name = s.g.player_get_name(v);
+    let d = capture(&mut s, &st, &asked);
+    let keys: Vec<&str> = d.options.iter().map(|o| o.key.as_str()).collect();
+    assert_eq!(keys, ["keep".to_string(), "raze".to_string(), format!("give:{}", v.0)]);
+    let give = d.options.last().unwrap();
+    assert_eq!(give.label, format!("Give to {name} of the {short}"));
+    assert_eq!(give.help, "Nothing is lost. Passes to this vassal now.");
+}
+
+#[test]
+fn form_refused_is_disabled_with_its_reason() {
+    let (mut s, st, asked, _dir) = load("capture-vassal-noleader", "form");
+    let enemy = PlayerId(int(&st, "enemy") as u8);
+    let (_, short) = civ_names(&s.g, enemy);
+    let d = capture(&mut s, &st, &asked);
+    let form = d.options.iter().find(|o| o.key == "form").expect("shown");
+    assert!(!form.enabled);
+    assert_eq!(form.reason, format!("No leader of the {short} is free to rule it."));
+    assert!(d.to_json().to_string().contains("\"reason\":\"No leader of the"));
+    let plot = s.g.map.plot_xy(int(&st, "x") as i32, int(&st, "y") as i32).unwrap();
+    let c = s.g.map.plots[plot].plot_city.unwrap();
+    assert_eq!(s.g.cities[c].owner, s.human, "not taken: option 0, kept");
+}
+
+/// The capitulation item says where the cities go before the deal; the deal passes the
+/// capitulator whole to the puppet and the human hears it.
+#[test]
+fn a_capitulation_into_the_puppet_says_so_and_does_it() {
+    let (mut s, st, _asked, _dir) = load("capitulate-puppet", "keep");
+    let enemy = PlayerId(int(&st, "enemy") as u8);
+    let v = PlayerId(int(&st, "vassal") as u8);
+    let h = s.human;
+    let (_, short) = civ_names(&s.g, v);
+    let name = s.g.player_get_name(v);
+    let trade = s.query(&Query::Trade { with: enemy }).unwrap();
+    let text = trade.to_string();
+    assert!(text.contains(&format!("Capitulation: their cities pass to {name} of the {short}, your vassal.")), "{text}");
+    // What the capitulator would read.
+    assert_eq!(
+        ffh_play::view::vassals::capitulation_text(&s.g, enemy, h, enemy),
+        Some(format!("Capitulation: your cities pass to {name} of the {short}. Your game ends."))
+    );
+    let item = ffh_core::utils::set_trade_item(TradeableItem::TRADE_SURRENDER, 0);
+    // The AI's offer dialog says the same.
+    let offer = ffh_play::decision::offer(&s.g, h, enemy, &[item.clone()], &[], true);
+    assert_eq!(offer.text, format!("They give: Capitulation: their cities pass to {name} of the {short}, your vassal. You give: nothing."));
+    match s.execute(&Command::ProposeDeal { to: enemy, give: vec![], get: vec![item] }) {
+        Ok(_) => {}
+        Err(e) => panic!("{e:?}"),
+    }
+    assert!(!s.g.players[enemy].alive, "absorbed");
+    assert_eq!(s.g.players[enemy].absorbed_by, Some(v));
+    assert!(s.messages().iter().any(|m| m.text == format!("The {short} capitulate: their cities pass to {name} of the {short}, your vassal.")), "{:?}", s.messages().iter().map(|m| &m.text).collect::<Vec<_>>());
+    let players = s.query(&Query::Players).unwrap().to_string();
+    assert!(!players.contains(&format!("\"id\":{},", enemy.0)) || players.contains("\"alive\":false"));
+}

@@ -24,8 +24,13 @@ use crate::run::{self, RunConfig};
 
 #[derive(Default)]
 struct Events {
-    /// Cities taken by a civ from another civ.
+    /// Cities taken by a civ from another civ (a hand-over to a vassal left out).
     captured_civ: i32,
+    /// Cities passed to a vassal without a capture (docs/VASSALS.md, sections 4 and 5): a plot
+    /// changing owner to a player whose team is the vassal of the old owner's team (a vassal of
+    /// one's own cities), or to the puppet the old owner was absorbed by
+    /// (`Player::absorbed_by`, a capitulation into a puppet).
+    handed_over: i32,
     /// Cities taken by a civ from the barbarians.
     captured_from_barb: i32,
     /// Cities taken by the barbarians.
@@ -748,6 +753,12 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
                     } else if old == barb {
                         ev.captured_from_barb += 1;
                         civ_ev.entry(new).or_default().taken_barb += 1;
+                    } else if g.teams[g.players[new].team].vassal[g.players[old].team]
+                        || g.players[old].absorbed_by == Some(new)
+                    {
+                        // A hand-over to a vassal, not a capture: a vassal of one's own cities, or
+                        // a capitulation into a puppet (docs/VASSALS.md, 5.4).
+                        ev.handed_over += 1;
                     } else {
                         ev.captured_civ += 1;
                         civ_ev.entry(new).or_default().taken_civ += 1;
@@ -854,7 +865,7 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
     let world_json: Vec<String> = snaps.iter().map(|(t, _, w)| format!("\"{t}\":{w}")).collect();
     let elim_json: Vec<String> = civ_ev.iter().filter_map(|(p, e)| e.elim_turn.map(|t| format!("\"{}\":{t}", p.0))).collect();
     println!(
-        "{{\"score_version\":2,\"seed\":{},\"civs\":{},\"world\":\"{}\",\"turns\":{},\"setup_ms\":{:.1},\"ms_per_turn\":{:.2},\"slowest_ms\":{:.1},\"checksum\":\"{:08x}\",\"captured_civ\":{},\"captured_from_barb\":{},\"captured_by_barb\":{},\"destroyed\":{},\"founded\":{},\"wars_declared\":{},\"peace_made\":{},\"eliminated\":{},\"outcome\":{},\"final_turn\":{},\"eliminated_at\":{{{}}},\"snapshots\":{{{}}},\"world_at\":{{{}}}{}}}",
+        "{{\"score_version\":2,\"seed\":{},\"civs\":{},\"world\":\"{}\",\"turns\":{},\"setup_ms\":{:.1},\"ms_per_turn\":{:.2},\"slowest_ms\":{:.1},\"checksum\":\"{:08x}\",\"captured_civ\":{},\"captured_from_barb\":{},\"captured_by_barb\":{},\"handed_over\":{},\"destroyed\":{},\"founded\":{},\"wars_declared\":{},\"peace_made\":{},\"eliminated\":{},\"outcome\":{},\"final_turn\":{},\"eliminated_at\":{{{}}},\"snapshots\":{{{}}},\"world_at\":{{{}}}{}}}",
         cfg.seed,
         cfg.civs,
         cfg.world,
@@ -866,6 +877,7 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
         ev.captured_civ,
         ev.captured_from_barb,
         ev.captured_by_barb,
+        ev.handed_over,
         ev.destroyed,
         ev.founded,
         ev.wars_declared,
