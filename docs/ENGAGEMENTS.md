@@ -44,8 +44,10 @@ nearest free cell (its row, the lanes nearest the centre first, then the rows be
 of up to 5 places, kept between battles (`Game::squads`, `Unit::squad`, `Unit::squad_cell`, `row
 * 3 + lane`).
 
-- *Bodies.* A squad belongs to an army, a city's garrison, or none (loose: heroes, mages, recon
-  units, units on their way to a city's waypoint, the barbarians' units). An army unit stands only in its own army's or
+- *Bodies.* A squad belongs to an army, a city's garrison, or none (loose: heroes, summons,
+  animals, units on their way to a city's waypoint, the barbarians' units). Mages and recon units
+  are army units since 2026-11-29 (docs/ARMIES.md, "Army units"): they stand in their army's or
+  garrison's squads, as every soldier does. An army unit stands only in its own army's or
   garrison's squads; a unit of no body may stand in any squad of its owner on its plot (a hero in
   an army's squad) and holds its cell only while it is on that plot.
   Moving a unit to a squad of another army or of the garrison there moves the unit to that body
@@ -539,7 +541,7 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
 
 1. **Set-up.** Each side's slots and lanes. The attacker's pool: every unit of the player on the
    attacking plot that can attack the plot (`engage_attackers`: across its armies, garrison,
-   heroes, mages and recon units); its formation: the order's squad, else the strongest (above,
+   heroes and other units in neither); its formation: the order's squad, else the strongest (above,
    "Squads"). The defender's candidates: every unit on the plot that can defend, is an enemy
    (hidden nationality as in the duel) and is not invisible to the attacker (`engage_defenders`);
    its formation: the defending squad (`Game::engage_def_plan`), in its cells, around the

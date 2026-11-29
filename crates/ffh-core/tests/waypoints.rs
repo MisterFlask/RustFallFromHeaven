@@ -281,14 +281,21 @@ fn a_plot_waypoint_joins_the_oldest_army_there_else_the_unit_stays_alone() {
 }
 
 #[test]
-fn a_hero_or_mage_follows_a_plot_waypoint_but_no_army() {
+fn a_hero_follows_a_plot_waypoint_but_no_army_and_a_mage_or_scout_both() {
     let mut w = world();
-    let mage = w.g.d.t::<UnitType>("UNIT_ADEPT");
-    let u = w.g.player_init_unit(P0, mage, 3, 6, None, None);
+    let hero = w.g.d.t::<UnitType>("UNIT_SPHENER");
+    let u = w.g.player_init_unit(P0, hero, 3, 6, None, None);
     let army = w.army(1, 8, 6);
     assert!(!w.g.unit_follows_waypoint(u, Waypoint::Army(army)));
     assert!(w.g.unit_follows_waypoint(u, Waypoint::Plot(w.at(8, 6))));
     assert!(!w.g.unit_follows_waypoint(u, Waypoint::Plot(w.at(8, 0))), "not to water");
+    // Mages and recon units are army units (2026-11-29): they follow an army too.
+    for name in ["UNIT_ADEPT", "UNIT_SCOUT"] {
+        let t = w.g.d.t::<UnitType>(name);
+        let m = w.g.player_init_unit(P0, t, 3, 6, None, None);
+        assert!(w.g.unit_follows_waypoint(m, Waypoint::Army(army)), "{name}");
+        assert!(w.g.unit_follows_waypoint(m, Waypoint::Plot(w.at(8, 6))), "{name}");
+    }
 }
 
 #[test]

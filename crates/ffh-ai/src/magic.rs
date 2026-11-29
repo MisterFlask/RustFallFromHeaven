@@ -1421,7 +1421,7 @@ fn apprentice_need(g: &Game, u: UnitId) -> Option<(i32, UnitType)> {
 
 /// An arcane caster: unit combat Adept (Adepts, Mages, Archmages and their variants), not a hero
 /// or a summon.
-fn arcane(g: &Game, u: UnitId) -> bool {
+pub(crate) fn arcane(g: &Game, u: UnitId) -> bool {
     static IDS: OnceLock<(Option<UnitCombatType>, Option<PromotionType>)> = OnceLock::new();
     let d = g.d;
     let &(adept, hero) = IDS.get_or_init(|| (d.ty::<UnitCombatType>("UNITCOMBAT_ADEPT"), d.ty::<PromotionType>("PROMOTION_HERO")));

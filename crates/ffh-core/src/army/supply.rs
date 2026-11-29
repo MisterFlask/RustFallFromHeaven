@@ -18,6 +18,14 @@
 //! index at the first difference. A crusade Host (docs/CRUSADE.md), which has no cities of its
 //! own at first, counts its lenders' and the victim's cities and land as its own team's.
 //!
+//! **Recon armies.** A land army whose every unit is a recon unit (`UNITCOMBAT_RECON`) needs no
+//! line (the owner's decision, 2026-11-29; [`Game::army_needs_supply`]): its counter stays 0, read
+//! as 0 at once when its last other unit leaves ([`Game::army_supply_turns`]). A unit of another
+//! kind that joins makes it an ordinary army, its counter the highest of the armies its units came
+//! from (0 from a garrison or a recon army): the line is traced from its owner's next turn start.
+//! It is the army's exemption, not its units': a recon squad in a mixed army has none, and every
+//! unit standing in an invested city is subject to the city's counter (section 3.1).
+//!
 //! **Hunger and Starvation.** `Army::unsupplied_turns`, traced at the start of its owner's turn
 //! before its units heal ([`Game::player_update_supply`]): supplied sets it to 0, cut adds 1.
 //! From 1 to `SUPPLY_HUNGER_TURNS` the army is hungry (its units do not heal); above, it starves:
@@ -480,10 +488,52 @@ impl Game {
         self.plot_supply_line(self.armies[a].owner, plot)
     }
 
-    /// Army `a`'s supply state, from its counter (`Army::unsupplied_turns`; an army holding a
-    /// Raid order has it at 0: docs/RAIDS.md).
+    /// Whether army `a` needs a supply line: a land army with a unit that is not a recon unit
+    /// (module comment, "Recon armies"). A fleet has none (docs/NAVAL.md, 7.1); an army of recon
+    /// units only needs none.
+    pub fn army_needs_supply(&self, a: ArmyId) -> bool {
+        self.armies[a].domain == super::ArmyDomain::Land && !self.army_is_recon_only(a)
+    }
+
+    /// Whether army `a` is a land army whose units are all recon units (at least one).
+    pub fn army_is_recon_only(&self, a: ArmyId) -> bool {
+        let army = &self.armies[a];
+        if army.domain != super::ArmyDomain::Land {
+            return false;
+        }
+        let mut any = false;
+        for &u in &self.players[army.owner].units {
+            if self.units[u].army == Some(a) {
+                if !self.unit_is_recon(u) {
+                    return false;
+                }
+                any = true;
+            }
+        }
+        any
+    }
+
+    /// Army `a`'s supply counter as the rules read it: `Army::unsupplied_turns`, 0 for an army
+    /// that needs no line ([`Game::army_needs_supply`]: a recon-only army whose counter the next
+    /// army sync or turn start clears).
+    pub fn army_supply_turns(&self, a: ArmyId) -> i32 {
+        let n = self.armies[a].unsupplied_turns;
+        if n > 0 && self.army_is_recon_only(a) { 0 } else { n }
+    }
+
+    /// Player `p`'s armies that need no supply line have their counter at 0.
+    pub(super) fn player_army_zero_unneeded_supply(&mut self, p: PlayerId) {
+        for a in self.players[p].armies.clone() {
+            if self.armies.contains(a) && self.armies[a].unsupplied_turns > 0 && self.army_is_recon_only(a) {
+                self.armies[a].unsupplied_turns = 0;
+            }
+        }
+    }
+
+    /// Army `a`'s supply state, from its counter ([`Game::army_supply_turns`]; an army holding a
+    /// Raid order has it at 0: docs/RAIDS.md; a recon-only army too).
     pub fn army_supply_state(&self, a: ArmyId) -> SupplyState {
-        self.supply_state(self.armies[a].unsupplied_turns)
+        self.supply_state(self.army_supply_turns(a))
     }
 
     /// The shared Hunger/Starvation thresholds for armies and city investment.
@@ -500,7 +550,7 @@ impl Game {
 
     /// Whether army `a` is supplied: its counter is 0 (its units heal).
     pub fn army_in_supply(&self, a: ArmyId) -> bool {
-        self.armies[a].unsupplied_turns == 0
+        self.army_supply_turns(a) == 0
     }
 
     /// Whether unit `u` is hungry or starving from its army or the city it stands in.
@@ -511,7 +561,7 @@ impl Game {
     /// The worse of the unit's army and the city it stands in; the effects never stack.
     pub fn unit_supply_turns(&self, u: UnitId) -> i32 {
         if !self.units.contains(u) { return 0; }
-        let army = self.units[u].army.filter(|&a| self.armies.contains(a)).map_or(0, |a| self.armies[a].unsupplied_turns);
+        let army = self.units[u].army.filter(|&a| self.armies.contains(a)).map_or(0, |a| self.army_supply_turns(a));
         army.max(self.unit_plot_opt(u).map_or(0, |p| self.plot_siege_turns(p)))
     }
 
@@ -558,8 +608,8 @@ impl Game {
             let Some(plot) = self.army_plot(a) else { continue };
             let before = self.armies[a].unsupplied_turns;
             // Raiders live off the land (docs/RAIDS.md, section 3): supplied whatever their line.
-            // Within its own borders an army needs no line.
-            let after = if self.army_raid_city(a).is_some() || self.plot_is_supplied(p, plot) { 0 } else { before + 1 };
+            // Within its own borders an army needs no line, nor does an army of recon units only.
+            let after = if self.army_raid_city(a).is_some() || !self.army_needs_supply(a) || self.plot_is_supplied(p, plot) { 0 } else { before + 1 };
             self.armies[a].unsupplied_turns = after;
             let at = self.map.xy(plot);
             let name = self.armies[a].name.clone();

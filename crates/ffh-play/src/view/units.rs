@@ -394,8 +394,8 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
     }
 
     // This game's armies (docs/ARMIES.md): form, split, join or merge, garrison, disband,
-    // upgrade all. Only for a selection of army units (heroes, mages, recon units and summons
-    // move on their own), or of ships that serve in fleets (docs/NAVAL.md, section 7).
+    // upgrade all. Only for a selection of army units (heroes, summons and animals move on their
+    // own), or of ships that serve in fleets (docs/NAVAL.md, section 7).
     if g.army_units_plot(v.h, units).is_ok() {
         for (enabled, cmd, extra) in army_actions(v, units, plot) {
             push("army", enabled, cmd, extra);
@@ -836,11 +836,16 @@ pub fn path(v: &Viewer, finder: &mut PathFinder, units: &[UnitId], x: i32, y: i3
     }
     // Supply lines (docs/SUPPLY.md, section 5): with the units of one army of the human's
     // selected, whether the army would be supplied on the plot (a revealed one): `ok`, the line's
-    // `cost` and the `budget`; null otherwise. It answers from what the human knows (the known
-    // search, the human's team as viewer; "Second pass", A): an enemy unit the human does not see
-    // does not cut it, so it can be wrong.
+    // `cost` and the `budget`, `recon` when the units are recon units only; null otherwise. It
+    // answers from what the human knows (the known search, the human's team as viewer; "Second
+    // pass", A): an enemy unit the human does not see does not cut it, so it can be wrong.
     let army = g.units[units[0]].army.filter(|&a| g.armies.contains(a) && g.armies[a].owner == v.h && units.iter().all(|&u| g.units[u].army == Some(a)));
     let supply = match army {
+        // Recon units only (docs/SUPPLY.md, section 2): the units that move are an army that
+        // needs no line, wherever they go (`recon`).
+        Some(_) if units.iter().all(|&u| g.unit_is_recon(u)) => {
+            crate::jobj! { "ok" => true, "home" => false, "recon" => true, "cost" => Json::Null, "budget" => g.d.defines.supply_line_budget, "sea_port" => Json::Null, "sea_why" => Json::Null }
+        }
         Some(_) if v.plot_revealed(to) => {
             // Within the human's borders an army needs no line (docs/SUPPLY.md, section 2).
             let home = g.plot_supply_home(v.h, to);

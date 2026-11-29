@@ -1781,6 +1781,24 @@ marching recruits").
   of one there (the rules keep an army that enters a city an army); it joins that city's garrison,
   so the garrison shows what holds the city and the Armies screen only the field armies (a taken-over
   turn-180 game had 10 armies of one unit, most of them defenders in cities).
+- **Casters and explorers in armies** (2026-11-29: the rules made mages and recon units army
+  units, docs/ARMIES.md). A rules change, so the AI was made to go on as before, not measured
+  for it. A caster that marches with a stack (a war wizard, `magic::join_stack`) is now in the
+  stack's army, as docs/AI.md "the caster school" means by "marches with the army"; the sizes the
+  AI reads count the army's fighters only (`armies::army_fighters`: all but the arcane casters,
+  `magic::arcane`), so the main army's choice (two fighters at least), its shortfall and its siege
+  share are what they were, and the campaign's force estimates already left casters out
+  (`campaign::fights`). `army_needed_for_war` and `army_size` count units by AI role, so neither
+  changed. Recon units in a field role (a Hunter, a Ranger, an Assassin as `UNITAI_ATTACK`) are
+  soldiers and count; `reinforcement_unit` may now pick one (they serve in armies now). An
+  explorer (`UNITAI_EXPLORE`) or a lone caster is a one-unit army: `join_main_army` skips both
+  (their roles move them), an explorer's army needs no supply line (`supply::may_move` passes it,
+  `supply::cut` is never true for it, and overseas it is no army a ship comes for:
+  `supply::stranded_at`), and a lone caster's work (`units::caster`: blessings, city spells,
+  terraforming) goes only to plots with a supply line or in our land; on its way to an
+  operation's stack it goes on. City mages, node builders and terraformers keep to our territory
+  (`MOVE_SAFE_TERRITORY`). City mages stay in their cities' garrisons, which the garrison quotas
+  count by AI role as before (`production::garrison`).
 
 A sanity run (2026-11-23; `ffh-stress`, 4 seeds, 150 turns; not compared against the base, not a
 verdict): no panic or check failure; main armies of 4.8 to 6.7 units on average at war (max 8, the
