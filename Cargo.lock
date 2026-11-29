@@ -69,6 +69,7 @@ name = "ffh-harness"
 version = "0.1.0"
 dependencies = [
  "ffh-core",
+ "ffh-data",
 ]
 
 [[package]]

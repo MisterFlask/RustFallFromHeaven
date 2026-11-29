@@ -1776,12 +1776,6 @@ of hidden nationality may enter: the cap does not count them.
   city's).
 - A group found there at the start of its turn walks to our nearest city (`raid_wars::leave`,
   `leave`). It was there when the raid war was declared, or was pushed over.
-- Armies split on a raid enemy's land are merged back, while they fit in `RAID_WAR_SQUADS`
-  squads: at the end of the player's orders (`consolidate`, `regroup`), and when one of their
-  groups decides (`regroup`, `party` / `rejoins`). The rules' group move splits a stack unit by
-  unit when some of its units have no move left, or when the step is blocked (an enemy entered
-  the plot), and each unit is then an army and a squad.
-
 Both sides follow these rules. The hunt and the defence fight a raid enemy's units on our own
 land and do not follow them over the border.
 

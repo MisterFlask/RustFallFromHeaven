@@ -263,10 +263,6 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             g.group_clear_mission_queue(grp);
             g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
         }
-        // A part of a raid war's raiding party rejoins it (raid_wars.rs), moves or not.
-        if crate::raid_wars::regroup(g, v, grp) {
-            continue;
-        }
         if !g.group_ready_to_move(grp, false) {
             continue;
         }
@@ -360,11 +356,6 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
                 }
             }
         }
-    }
-    // A raid war's cap counts squads where the turn ends: our stacks the moves split on a raid
-    // enemy's land are put back together (raid_wars.rs).
-    if !v.barbarian {
-        crate::raid_wars::consolidate(g, p);
     }
     finalize(g, p);
 }
