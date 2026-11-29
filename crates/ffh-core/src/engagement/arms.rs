@@ -11,9 +11,9 @@
 //! | Thunderhead Tower | `pre_battle_damage` | [`Game::engage_arms_opening`] |
 //! | Arcane Fortress | `sentinel_ranged_resist` | the Sentinels' `ranged_resist`; [`Game::city_sentinel_ranged_resist`] for map bombards |
 //! | Living Walls | `sentinel_unit` | [`Game::city_sentinel_stat`] |
-//! | Moat | `hold_melee_rounds` | the attackers' `hold_melee_rounds` in the first battle at the city each turn |
+//! | Moat | `hold_melee_passes` | the attackers' `hold_melee_passes` in the first battle at the city each turn |
 //! | Trench | `engagement_attacker_first_round_percent` | [`Game::engage_arms_attacker_first_round`] |
-//! | Siege Colossus | `engage_first_round`, `bombard_range`, `bombard_besieges` | the fighter's `first_round`; [`Game::unit_bombard_plots`] |
+//! | Siege Colossus | `engage_first_pass`, `bombard_range`, `bombard_besieges` | the fighter's `first_pass`; [`Game::unit_bombard_plots`] |
 //! | Last Stand Hymn | `last_stand_damage` | the defenders' `last_stand_pct` |
 //! | Wardance | `first_melee_pattern` | the fighter's `first_melee_pattern` |
 //! | Templar | `heal_behind`, `unit_classes` | the fighter's `heal_behind` |
@@ -82,7 +82,7 @@ impl Game {
     }
 
     /// The battle keys of the cards on a set-up (module comment): each committed unit's type's
-    /// first-round action and its promotions' first melee pattern and heal behind; the defended
+    /// first-pass action and its promotions' first melee pattern and heal behind; the defended
     /// city's hold on the attacker's melee (the first battle there this turn), its last stand,
     /// its Sentinels' resistance to shots and bombards, and its defenders' damage while it has
     /// never changed hands.
@@ -92,7 +92,7 @@ impl Game {
             let u = setup.units[i];
             let unit = &self.units[u];
             let a = &mut setup.fighters[i].arms;
-            a.first_round = d.units[unit.unit_type].engage_first_round;
+            a.first_pass = d.units[unit.unit_type].engage_first_pass;
             for p in d.promotions.keys().filter(|&p| unit.has_promotion[p]) {
                 let info = &d.promotions[p];
                 a.first_melee_pattern = a.first_melee_pattern.or(info.first_melee_pattern);
@@ -101,7 +101,7 @@ impl Game {
         }
         self.engage_arms_weather(setup);
         let Some(c) = self.engage_arms_city(setup.ctx.to) else { return };
-        let hold = if self.city_first_battle_this_turn(c) { self.city_battle_max(c, |b| b.hold_melee_rounds) } else { 0 };
+        let hold = if self.city_first_battle_this_turn(c) { self.city_battle_max(c, |b| b.hold_melee_passes) } else { 0 };
         let last = self.city_battle_max(c, |b| b.last_stand_damage);
         let resist = self.city_sentinel_ranged_resist(c);
         let never = if self.city_never_lost(c) { self.city_battle_max(c, |b| b.never_lost_damage) } else { 0 };
@@ -110,7 +110,7 @@ impl Game {
             let sentinel = setup.is_sentinel(i);
             let a = &mut setup.fighters[i].arms;
             match setup.sides[i] {
-                Side::Attacker => a.hold_melee_rounds = hold,
+                Side::Attacker => a.hold_melee_passes = hold,
                 // (With a Storm's resistance, the two combine.)
                 Side::Defender if sentinel => a.ranged_resist = 100 - (100 - a.ranged_resist) * (100 - resist) / 100,
                 Side::Defender => a.last_stand_pct = last,
@@ -128,7 +128,7 @@ impl Game {
 
     /// The Weather Engine's weathers on a set-up's battle plot (docs/CARDS.md): under a Storm every
     /// fighter takes half the damage of SHOOT and BOMBARD (an Arcane Fortress's Sentinels combine
-    /// it with theirs); under a Fog no fighter shoots in round 1.
+    /// it with theirs); under a Fog no fighter shoots in the battle's first pass.
     fn engage_arms_weather(&self, setup: &mut Setup) {
         use crate::structs::AreaEffectKind;
         if self.area_effects.is_empty() {
@@ -142,7 +142,7 @@ impl Game {
                 f.arms.ranged_resist = 100 - (100 - f.arms.ranged_resist) * (100 - crate::ffh::cards::world_spells_2::STORM_RANGED_PERCENT) / 100;
             }
             if fog {
-                f.arms.hold_shot_rounds = f.arms.hold_shot_rounds.max(1);
+                f.arms.hold_shot_passes = f.arms.hold_shot_passes.max(1);
             }
         }
     }
@@ -179,7 +179,7 @@ impl Game {
         }
     }
 
-    /// The percent the attacker's hits deal in round 1 of a battle on plot `to` from its
+    /// The percent the attacker's hits deal in round 1 (with one round: the battle) of a battle on plot `to` from its
     /// improvement (`engagement_attacker_first_round_percent`, the Trench), if any.
     pub fn engage_arms_attacker_first_round(&self, to: PlotIdx) -> Option<i32> {
         let i = self.map.plots[to].improvement_type?;

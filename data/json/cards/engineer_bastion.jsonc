@@ -34,7 +34,7 @@
   "units": [
     {
       "type": "UNIT_BASTION",
-      "stats": {"hp": 240, "attack": 50, "defense": 130, "magic": 0, "magic_defense": 100, "accuracy": 85, "evasion": 0, "crit": 5, "speed": 2},
+      "stats": {"hp": 120, "attack": 50, "defense": 130, "magic": 0, "magic_defense": 100, "accuracy": 85, "evasion": 0, "crit": 5, "speed": 2},
       "engage_rows": [
         {"action": "STRIKE", "count": 2},
         {"action": "STRIKE", "count": 1},
@@ -76,7 +76,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_BASTION": "Bastion",
-    "TXT_KEY_TECH_CARD_BASTION_HELP": "[ICON_BULLET]Can train the Bastion (one per player, 300 [ICON_PRODUCTION]): large, tier 4, HP 240, defence 130, armor 5; it cannot attack.[NEWLINE][ICON_BULLET]When its plot is attacked, its side fights with two Sentinels with +100% HP and defence (whole each battle).",
+    "TXT_KEY_TECH_CARD_BASTION_HELP": "[ICON_BULLET]Can train the Bastion (one per player, 300 [ICON_PRODUCTION]): large, tier 4, HP 120, defence 130, armor 5; it cannot attack.[NEWLINE][ICON_BULLET]When its plot is attacked, its side fights with two Sentinels with +100% HP and defence (whole each battle).",
     "TXT_KEY_TECH_CARD_BASTION_PEDIA": "A gatehouse on rollers, pushed by a hundred hands to wherever the army camps.",
     "TXT_KEY_UNIT_BASTION": "Bastion",
     "TXT_KEY_UNIT_BASTION_PEDIA": "A walking fortress: two wall sections and a tower, with the army camped in their lee.",

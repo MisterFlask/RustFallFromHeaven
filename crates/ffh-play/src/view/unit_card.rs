@@ -496,7 +496,7 @@ mod tests {
         let x = &d.defines;
         let cases: &[(&str, &[i32])] = &[
             ("KEYWORD_STRIKE", &[]),
-            ("KEYWORD_CHARGE", &[x.engagement_charge_bonus, 1]),
+            ("KEYWORD_CHARGE", &[x.engagement_charge_bonus]),
             ("KEYWORD_STAB", &[]),
             ("KEYWORD_SHOOT", &[x.engagement_shoot_miss_percent]),
             ("KEYWORD_SPELL", &[]),

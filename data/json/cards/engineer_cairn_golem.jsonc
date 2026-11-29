@@ -32,7 +32,7 @@
   "units": [
     {
       "type": "UNIT_CAIRN_GOLEM",
-      "stats": {"hp": 180, "attack": 50, "defense": 60, "magic": 0, "magic_defense": 30, "accuracy": 85, "evasion": 0, "crit": 5, "speed": 3},
+      "stats": {"hp": 90, "attack": 50, "defense": 60, "magic": 0, "magic_defense": 30, "accuracy": 85, "evasion": 0, "crit": 5, "speed": 3},
       "engage_rows": [
         {"action": "STRIKE", "count": 2},
         {"action": "STRIKE", "count": 1},

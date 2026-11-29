@@ -950,15 +950,16 @@ lanes. In the browser:
     strength too); a unit's `Level N · M/M moves · unit combat` over its battle HP and XP bars.
   - *Nine tiles*, always in this order: HP, ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, SPD (one the
     unit does not use greyed with "—"); five and four under 600 px.
-  - *The attack table*, `Attacks by row · N rounds a battle · a crit deals 150%`: a line for the
+  - *The attack table*, `Attacks by row · a crit deals 150%` (with `N rounds a battle` after
+    `Attacks by row` when a battle has more than one round): a line for the
     front, middle and rear row with the attack (the action, a caster's spell or `Magic bolt`, then its pattern and
-    `Splash` as keyword words), how many per round, the chance to hit a target with no evasion
+    `Splash` as keyword words), how many per battle (per round when a battle has more than one), the chance to hit a target with no evasion
     (`always` for a spell), the crit chance, and the damage of one hit against three reference
     defences (`Damage vs DEF 20 · 40 · 80`, `vs DEF / MDEF` when a row casts; `heals N` for a
     heal; `varies` for Wonder). The row with the most actions is gilt and marked `best`; a unit in
     a squad has its row outlined and marked `stands here`, with a red line when it does less
-    there than in its best row. Under it: the charms and hexes a caster casts first, its heal
-    spell.
+    there than in its best row. Under it: the charms and hexes a caster knows of its damage spell's tier
+    or above (`Opens with:` the first of them, which it casts as the battle opens), its heal spell.
   - *Sections*, a label and its lines each, in two columns on a wide window: `In battle` (its
     damage against kinds of unit, target preference, first strikes, withdrawal chance, combat
     limit, collateral damage), `Bonuses`, `Traits`, `Availability`, `Requirements`, `Production`,
@@ -1055,7 +1056,7 @@ fades, larger over a splash's group; anim-sprint/ANIMATING_UNITS.md, "Impact car
 ranger stays on his cell and his hawk strikes for him (his card), splash targets snap together, a knock-back eases
 back a row on the return, an escape leaves after it; no shake, no impact frame and no close-up
 under reduced motion; each side's
-standing units; the log beside it under round and pass headers, a unit's speed before its line,
+standing units; the log beside it under pass headers ("Pass N": a battle is one round; round and pass headers in a battle of more rounds, Cataclysm's), a unit's speed before its line,
 an action's line on its contact frame (a starving side's line before the battle, "Starving: Axeman,
 Archer: -25% damage dealt.", with "starving" over each of them; each side's tactic under its
 name); play/pause `Space` (the action freezes where it is), step

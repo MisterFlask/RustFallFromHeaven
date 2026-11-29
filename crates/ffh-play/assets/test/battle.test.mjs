@@ -127,6 +127,59 @@ test("the ground's rules in words, and what they do to a unit's hits", () => {
   assert.equal(L.groundNote(archer, g("hills")), "Here its shots deal 125% of normal damage.");
 });
 
+test("a one-round battle in words: passes for heads, its first round the whole battle", () => {
+  const one = { ...field.params, rounds: 1 };
+  assert.equal(L.oneRound(one), true);
+  assert.equal(L.oneRound({ rounds: 2 }), false);
+  assert.equal(L.oneRound(field.params), false, "no rounds served: more than one");
+  assert.equal(L.oneRound(null), false);
+  // heads: the opening as before, then passes; a round's end, should one come, the battle's
+  assert.equal(L.headOf({ round: 0, pass: 0 }, one), "Before the battle");
+  assert.equal(L.headOf({ round: 1, pass: 1 }, one), "Pass 1");
+  assert.equal(L.headOf({ round: 1, pass: 2 }, one), "Pass 2");
+  assert.equal(L.headOf({ round: 1, pass: 0 }, one), "End of the battle");
+  assert.equal(L.headOf({ round: 1, pass: 2 }, { rounds: 2 }), "Round 1 · pass 2");
+  assert.equal(L.headOf({ round: 2, pass: 0 }), "Round 2 · end");
+  const log = { ...field, params: one, events: field.events.filter((e) => e.round <= 1) };
+  const heads = L.logLines(log).filter((l) => l.head).map((l) => l.text);
+  assert.ok(heads.length > 1 && heads.every((t) => t === "Before the battle" || /^Pass \d+$/.test(t)), heads.join(", "));
+  // the charge's bonus, the Trench, the old Wading: no "first round", "round 1"
+  assert.match(L.reachText("Charge", field.ground, one), /anywhere; double damage$/);
+  assert.match(L.reachText("Charge", field.ground, { rounds: 2 }), /anywhere; double damage in the first round$/);
+  const elephant = field.fighters.find((f) => f.name === "War Elephant");
+  const notes = L.specials(elephant, field.ground, one).join(" ");
+  assert.match(notes, /, and its charges deal double damage\./);
+  assert.doesNotMatch(notes, /first-round/);
+  assert.deepEqual(L.groundRules(FIXTURES.field.preview.ground, null, one), ["Open ground: cavalry flanks, and its charges deal double damage."]);
+  assert.deepEqual(L.groundRules(FIXTURES.hills.preview.ground, null, one), ["Hills: the attackers deal 25% less damage; the defenders' arrows and stones deal 25% more; cavalry flanks, and its charges deal double damage."]);
+  // a unit's hits: every hit of the battle is of the first round
+  const rider = { side: 0, actions: [{ kind: "Charge", n: 2 }, { kind: "Strike", n: 1 }, { kind: "Strike", n: 1 }] };
+  assert.equal(L.groundNote(rider, FIXTURES.hills.preview.ground, one), "Here its charges deal 150%, strikes deal 75% of normal damage.");
+  // a card's Moat
+  const held = { ...field, params: one, events: [{ round: 1, pass: 1, actor: elephant.b, kind: "Strike", target: null, hits: [], note: "Held" }] };
+  const text = (l) => l.parts.map((p) => p.text).join("");
+  assert.match(text(L.logLines(held)[1]), /is held back: no melee in this battle\.$/);
+  assert.match(text(L.logLines({ ...held, params: field.params })[1]), /is held back: no melee this round\.$/);
+});
+
+test("Wading in words: a speed for the whole battle, or (a saved report's) first-round damage", () => {
+  const rule = (kind, pct, side, kinds, first_round, units = "all", more = {}) => ({ kind, pct, side, kinds, first_round, units, ...more });
+  const ground = (rules) => ({ city: false, forest: false, hills: false, open: true, marsh: false, crossing: true, flanking: true, rules });
+  const now = ground([rule("Wading", null, 0, null, false, "not_river", { speed: -6 })]);
+  const want = "Wading: the attackers' units without river crossing act at −6 speed.";
+  for (const params of [{ rounds: 1 }, { rounds: 2 }, null]) assert.equal(L.groundRules(now, null, params).at(-1), want, JSON.stringify(params));
+  assert.equal(L.groundRules(ground([rule("Wading", null, 0, null, false, "not_river", { speed: -4 })]), null, { rounds: 1 }).at(-1), "Wading: the attackers' units without river crossing act at −4 speed.");
+  assert.deepEqual(L.groundTags(now, null, { rounds: 1 }).at(-1), { label: "Wading", text: want });
+  // a speed changes no hit's damage
+  for (const firstRound of [false, true]) assert.equal(L.groundPct(now, 0, "Strike", { firstRound }), 100);
+  assert.equal(L.groundNote({ side: 0, actions: [{ kind: "Strike", n: 1 }, { kind: "None", n: 0 }, { kind: "None", n: 0 }] }, now, { rounds: 1 }), "");
+  // the old shape
+  const old = ground([rule("Wading", 50, 0, null, true, "not_river")]);
+  assert.equal(L.groundRules(old, null).at(-1), "Wading: the attackers' units without river crossing deal 50% in round 1.");
+  assert.equal(L.groundRules(old, null, { rounds: 1 }).at(-1), "Wading: the attackers' units without river crossing deal 50%.");
+  assert.equal(L.groundPct(old, 0, "Strike", { firstRound: true }), 50);
+});
+
 test("slots: the sum in words and the cap", () => {
   const s = FIXTURES.city.preview.slots[0];
   assert.equal(L.slotSum(s), "8 slots + 2 for plains − 2 for the walls' 2 Sentinels = 8");
@@ -189,7 +242,7 @@ test("the log's lines: a head for each round and pass, a line an event, worded f
       log.events.map((_, i) => i),
     );
     const heads = lines.filter((l) => l.head).map((l) => l.text);
-    assert.deepEqual(heads, [...new Set(log.events.map(L.headOf))], `${name}: one head per pass, in order`);
+    assert.deepEqual(heads, [...new Set(log.events.map((e) => L.headOf(e, log.params)))], `${name}: one head per pass, in order`);
     const text = (l) => l.parts.map((p) => p.text).join("");
     log.events.forEach((e, i) => {
       const t = text(acts[i]);

@@ -61,7 +61,7 @@
     {
       "type": "UNIT_HOMUNCULUS",
       "stats": {
-        "hp": 45,
+        "hp": 23,
         "attack": 15,
         "defense": 10,
         "magic": 33,

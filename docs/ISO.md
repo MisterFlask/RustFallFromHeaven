@@ -392,7 +392,7 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   the ground under its dimmed ring.
 * **The panels are on one grid**: four corners, each 420 px wide and 8 px from the frame's edges
   (`.bt-tl`, `.bt-tr`, `.bt-bl`, `.bt-br`), as tall as their content (the bottom ones at most 290 px,
-  which the log's panel fills); between the top two, the round's plaque during the battle and the
+  which the log's panel fills); between the top two, the plaque during the battle ("Pass N" in a one-round battle, the round and pass in a battle of more) and the
   result's banner at its end and on the report.
 * **The close-up** (2026-11-29, the owner's pick: crits and kills only): on a melee crit or kill
   the fighting pair is drawn at 2x for the held beat, the only clean enlargement of the pixel art

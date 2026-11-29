@@ -5,7 +5,8 @@
 //! have not fired this turn (`Unit::shore_fired`) fire once before round 1: at most
 //! `SHORE_FIRE_SHIPS` a side, the strongest first ([`Game::engage_shore_ships`], kept in the
 //! set-up, so the real fight, the preview and the forecast see the same). Each shot is
-//! `formation::shore_shot`: one SHOOT hit by the resolver's own damage rule, the ship's A its
+//! `formation::shore_shot`: `ENGAGEMENT_SHORE_FIRE_PERCENT` (50) of a SHOOT hit by the resolver's
+//! own damage rule (half a hit, against one-round battles' halved HP), the ship's A its
 //! strength on the units' stat scale ([`Game::unit_sea_strength_x100`]), the target chosen as an
 //! arrow from outside the field is; it never takes a unit below 1 HP. The attacker's ships fire
 //! first, then the defender's, after the defended city's own pre-battle strike; ships take no

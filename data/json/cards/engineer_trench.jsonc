@@ -1,5 +1,6 @@
 // E05 Trench (docs/DECKS_ROUND8.md; C.4: as written): a worker build in your borders; in battles on
-// its plot the attacker has 3 fewer slots.
+// its plot the attacker's hits deal 80% (`engagement_attacker_first_round_percent`: round 1's, the
+// whole battle since 2026-11-29's one-round battles).
 {
   "techs": [
     {
@@ -36,7 +37,7 @@
         "TERRAIN_TUNDRA": true,
         "TERRAIN_SNOW": true
       },
-      "engagement_attacker_first_round_percent": 60
+      "engagement_attacker_first_round_percent": 80
     }
   ],
   "builds": [
@@ -59,7 +60,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_TRENCH": "Trench",
-    "TXT_KEY_TECH_CARD_TRENCH_HELP": "[ICON_BULLET]Workers can build a Trench on a land plot in your borders.[NEWLINE][ICON_BULLET]Trench: in battles on its plot the attacker has 3 fewer slots (at least the minimum).",
+    "TXT_KEY_TECH_CARD_TRENCH_HELP": "[ICON_BULLET]Workers can build a Trench on a land plot in your borders.[NEWLINE][ICON_BULLET]Trench: in battles on its plot the attacker's hits deal 80%.",
     "TXT_KEY_TECH_CARD_TRENCH_PEDIA": "Earthworks that turn an open field into a narrow front.",
     "TXT_KEY_IMPROVEMENT_TRENCH": "Trench",
     "TXT_KEY_IMPROVEMENT_TRENCH_PEDIA": "Ditches and banks of earth across the approach. An army that attacks here fights a few files at a time.",

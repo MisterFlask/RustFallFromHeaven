@@ -134,16 +134,16 @@ help):
 | buildings | `pre_battle_damage` `{row, percent, damage_type}` | Thunderhead Tower | at the start of every battle at its city, each attacking unit in `row` (`FRONT`, `MIDDLE`, `REAR`) loses `percent` of its max HP, cut by its resistance to `damage_type`, never below 1 HP; after the morale check and the defensive strikes, not on units that sat out; logged as `LogEvent::BuildingStrike` |
 | buildings | `sentinel_ranged_resist` | Arcane Fortress | percent less damage its city's Sentinels take from bombards on the map and from BOMBARD and SHOOT in battle |
 | buildings | `sentinel_unit` | Living Walls | its city's Sentinels fight with this unit type's attack and HP (grown by the city's defence as before; one cell each) |
-| buildings | `hold_melee_rounds` | Moat | in the first battle at its city each game turn (no battle report at the city this turn), the attacker's STRIKE, CHARGE and STAB actions in rounds 1 to N are spent (`Note::Held`, nothing drawn) |
+| buildings | `hold_melee_passes` | Moat | in the first battle at its city each game turn (no battle report at the city this turn), the attacker's STRIKE, CHARGE and STAB actions in passes 1 to N are spent (`Note::Held`, nothing drawn); the Moat's 1: the first pass (`hold_melee_rounds`, round 1, until 2026-11-29) |
 | buildings | `last_stand_damage` | Last Stand Hymn | in a battle at its city, once half the defender's committed units (not Sentinels) have fallen, the rest deal this percent more damage |
 | buildings | `never_lost_damage` | The Unconquered City | while its city has never changed hands (`never_lost` and its original owner owns it), its defenders (units and Sentinels) deal this percent more damage (the pairs' percentage) |
 | buildings | `exclusive_with` `[class]` | Elemental Forge | a city with a building of one of these classes cannot build it |
-| improvements | `engagement_attacker_first_round_percent` | Trench | the attacker's hits in round 1 of battles on its plot, percent (60; `GroundRule::Trench`; was -3 attacker slots until frontage went, 2026-11-21) |
-| units | `engage_first_round` `{action, pattern}` | Siege Colossus | what it does in a battle's first round from any row, with the row's count, in place of the row's action; its pattern then (`SINGLE` without one) |
+| improvements | `engagement_attacker_first_round_percent` | Trench | the attacker's hits in battles on its plot, the whole battle, percent (80; `GroundRule::Trench`; 60 in round 1 until one-round battles, 2026-11-29; was -3 attacker slots until frontage went, 2026-11-21) |
+| units | `engage_first_pass` `{action, pattern}` | Siege Colossus | what it does in a battle's first pass from any row (`engage_first_round`, all of round 1, until 2026-11-29), with the row's count, in place of the row's action; its pattern then (`SINGLE` without one) |
 | units | `bombard_range` | Siege Colossus | it bombards a city this many plots away (a city on a plot its team has revealed; absent: the adjacent ones) |
 | units | `bombard_besieges` | Siege Colossus | a city it bombards counts as besieged until the city's next turn (`City::besieged_by_bombard`) |
 | promotions | `first_melee_pattern` | Wardance | the attack pattern of its unit's first STRIKE or CHARGE each round (pass 1) |
-| promotions | `heal_behind` | Templar | at the end of each round its unit heals the nearest ally behind it in its lanes this many HP (an event with pass 0; nothing drawn) |
+| promotions | `heal_behind` | Templar | after the battle's first pass, when the battle goes on, its unit heals the nearest ally behind it in its lanes this many HP (the Templar's 10; 20 at each round's end until 2026-11-29; an event with pass 0; nothing drawn) |
 | promotions | `unit_classes` `[class]` | Templar | only units of these classes may take it |
 | promotions | `attack_damage_type` | Elemental Forge | its unit's physical attack deals this damage type: the target's resistance to it cuts the attack (as a typed strength's) |
 | terrains | `no_improvement` | The Sky Falls (Crater) | no improvement can be built on a plot of this terrain, or of a temporary terrain over it, whatever its plot type allows (no mine on Crater's hills); routes can (`plot_can_have_improvement`) |
@@ -157,8 +157,8 @@ help):
 | units, promotions | `battle_spell_pattern` | Battlemage | its damage spells and bolt hit with this pattern in place of their own |
 | units, promotions | `battle_front_caster` | Battlemage | from the front row it casts as many spells as from its best row |
 | units, promotions | `battle_hex_ward` | Abjurer | while on the field, the enemy's hexes have no effect on its side, the pre-battle hexes included |
-| units, promotions | `battle_end_charms` | Abjurer | while on the field, the enemy side's charms end at the start of each round after the first |
-| units, promotions | `battle_presence` | Gravity Well, The Whisperer | a pre-battle hex of its presence in the line at the start: `GROUNDING` (the enemy's charges are strikes for the battle), `MADNESS` (in round 1 the enemy's fighter with the highest A, not a Sentinel, hits its own side) |
+| units, promotions | `battle_end_charms` | Abjurer | while on the field, the enemy side's charms end at the start of the battle's second pass (of each round after the first until 2026-11-29) |
+| units, promotions | `battle_presence` | Gravity Well, The Whisperer | a pre-battle hex of its presence in the line at the start: `GROUNDING` (the enemy's charges are strikes for the battle), `MADNESS` (in the battle's first pass the enemy's fighter with the highest A, not a Sentinel, hits its own side) |
 | units, promotions | `battle_revive` | Halo | once per battle its heal also brings back the first fighter of its side that fell, at this percent of its HP, in its cell if free, else the rear cell of its lanes; never a Sentinel; the kill is undone |
 | units, promotions | `battle_dispel` | Spellbreaker | each hit it lands ends the target's charms and its dispellable promotions' attack, defence, magic defence and first strikes for the battle |
 | units, promotions | `battle_damage_vs_summons` | Spellbreaker | percent more damage to units with a duration and to illusions |
@@ -168,7 +168,7 @@ help):
 | units, promotions | `death_recall` | Contingency | a killing hit takes it out of the battle (no roll, even in a city); it returns to its capital with 1 HP and the promotion is lost; only with a capital |
 | units | `battle_familiar` | Familiars | it binds to a caster (its `summoner`, `SPELL_BIND_FAMILIAR`); in a battle it takes the first spell or shot aimed at that caster, and the auto formation puts it in the caster's lane |
 | spells | `battle_illusions` `{count, hp}` | Illusory Host | illusory soldiers cast with the caster's first spell action (below) |
-| spells | `battle_charm` `"rows": "REAR"`, `"skip"` | Lullaby of Ceridwen | a charm or hex on the side's rearmost row in use; a hex that makes the fighters it lands on skip their next action |
+| spells | `battle_charm` `"rows": "REAR"`, `"skip"` | Lullaby of Ceridwen | a charm or hex on the side's rearmost row in use; a hex that makes the fighters it lands on skip their next action; cast as the battle opens, as every charm and hex (docs/ENGAGEMENTS.md, "Battle spells") |
 | civilizations | `unit_promotion` | The Fey Court Awakens, Founding of the Dawn Knights | a promotion every land unit of the civilization gets when it is created (`unit_init`) |
 | traits, civics | `unit_rush_gold` | The Condottieri Free State (a trait), Gold Standard (a civic), the Court of Mammon (a trait) | its player buys units at this many gold per hammer left, under any Labor civic (the most its traits and civics give; the gold hurry, `player_unit_rush_gold`) |
 | buildings | `defender_defense` | Free City Charter | percent more defence for the units fighting in the city (the most of its buildings; an engagement's defence terms) |
@@ -190,8 +190,8 @@ help):
 | units, promotions | `battle_shield` | Shieldbearer | in the front row, the SHOOT, BOMBARD and SPELL aimed at a unit in its lanes hit it instead (as a Sentinel takes them); it takes this percent less damage from SHOOT, BOMBARD and SPELL hits |
 | units, promotions | `shots_at_walls` | Fire Arrows | its SHOOT takes the enemy's standing Sentinels first, as BOMBARD does, at a stone's damage (no city penalty on a Sentinel) |
 | promotions | `damage_vs_walls` (the unit key, on a promotion too) | Fire Arrows | percent more damage to Sentinels, added to its unit type's |
-| units, promotions | `battle_drums` | War Drums | while it is committed (and does not sit out), its side is immune to fear at the morale check, and has this much more speed in round 1 (the most of its side's drums) |
-| units, promotions | `charge_anywhere` | Gryphon Riders | its CHARGE is a charge where flanking works, whatever the ground: any enemy, the highest threat for its HP, the first round's bonus |
+| units, promotions | `battle_drums` | War Drums | while it is committed (and does not sit out), its side is immune to fear at the morale check, and has this much more speed in the battle's first pass (the most of its side's drums; round 1 until 2026-11-29) |
+| units, promotions | `charge_anywhere` | Gryphon Riders | its CHARGE is a charge where flanking works, whatever the ground: any enemy, the highest threat for its HP, the charge's bonus |
 | units | `no_rest_on_water` | Gryphon Riders | a path ends none of its turns over water, and at the end of its owner's turn it lands on the nearest land plot it could enter (`player_do_turn`) |
 | units, promotions | `battle_immune` `["SPELLS", "CHARMS", "HEXES"]` | Runeguard, Witch-Hunter, Automatons | spell damage does nothing to it (its expected damage is 0, so casters aim elsewhere); its side's charms, the enemy's hexes (a presence's too: not maddened, not grounded) do not land on it |
 | units | `attack_damage_type` (the promotion key, on a unit type too) | Lantern of Lugus | its physical attack deals this damage type (the Dawnbringer: holy) |
@@ -235,7 +235,7 @@ a fighter revived), each `{unit, lane, row, hp}`; the battle screens fold it
 read the same way on a unit type and a promotion; a unit has its type's and its promotions'
 (`GameData::unit_battle_kit`). The rules are `engagement/more_cards.rs` (the fighters' `Kit`, the field
 Sentinels, the Cairn's defence, the drums at the morale check, the harpoons at sea) and the resolver's
-`formation/more_cards.rs` (reach, flanking, damage, charms and hexes, the drums' round); their AI is
+`formation/more_cards.rs` (reach, flanking, damage, charms and hexes, the drums' pass); their AI is
 `crates/ffh-ai/src/cards_battle_more.rs`; ffh-play's help describes every key (`kit_lines`).
 
 **Field Sentinels** (the Bastion, the Cairn): the defender's candidates' `battle_sentinels` and the
@@ -388,7 +388,7 @@ sees a plot of, and the Khazad's tunnel ends (`Game::delves`, The Delve), from t
 `area_effects` and `delves` (ffh-play `view/marks.rs`, `assets/app/marks.js`). Where the rules ask
 (`plot_has_weather`, `unit_in_pillar_of_dawn`, `plot_fog_hides`): healing (`unit_heal_rate`), the
 moves a turn starts with (`unit_turn_moves_at`), a battle's set-up (`engage_arms_weather`: a
-fighter's `ranged_resist`, its `hold_shot_rounds`), invisibility (`unit_is_invisible`,
+fighter's `ranged_resist`, its `hold_shot_passes`: the Fog holds its shots in the first pass), invisibility (`unit_is_invisible`,
 `unit_is_invisible_in_plot`), a unit's turn (`unit_do_turn`: the Pillar's heal).
 
 **Truces:** `Team::truce_until` (saved, the same on both teams): Judgment of Junil's. While

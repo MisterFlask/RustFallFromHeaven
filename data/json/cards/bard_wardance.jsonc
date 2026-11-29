@@ -31,8 +31,8 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_WARDANCE": "Wardance",
-    "TXT_KEY_TECH_CARD_WARDANCE_HELP": "[ICON_BULLET]Melee units of level 5 or more can take the Wardance promotion.[NEWLINE][ICON_BULLET]Wardance: the unit's first Strike or Charge each round cleaves: it also hits the front unit of each lane beside its target's for 60% of the hit.",
-    "TXT_KEY_TECH_CARD_WARDANCE_PEDIA": "The veterans' dance, taught by a great bard: the first blow of every round is a wheel of steel.",
+    "TXT_KEY_TECH_CARD_WARDANCE_HELP": "[ICON_BULLET]Melee units of level 5 or more can take the Wardance promotion.[NEWLINE][ICON_BULLET]Wardance: the unit's Strike or Charge in the first pass cleaves: it also hits the front unit of each lane beside its target's for 60% of the hit.",
+    "TXT_KEY_TECH_CARD_WARDANCE_PEDIA": "The veterans' dance, taught by a great bard: the first blow of every battle is a wheel of steel.",
     "TXT_KEY_PROMOTION_WARDANCE": "Wardance",
     "TXT_KEY_PROMOTION_WARDANCE_PEDIA": "It opens each exchange with a turning cut that finds the men on either side of its foe."
   }

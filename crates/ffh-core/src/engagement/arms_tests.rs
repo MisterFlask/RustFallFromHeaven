@@ -197,10 +197,10 @@ fn living_walls_give_the_sentinels_a_treants_attack_and_hp() {
     w.build("BUILDING_WALLS");
     let c = w.city;
     let def = w.g.city_total_defense(c, false);
-    assert_eq!(w.g.city_sentinel_max_hp(c), 100 * (100 + def) / 100);
+    assert_eq!(w.g.city_sentinel_max_hp(c), 50 * (100 + def) / 100);
     w.build("BUILDING_LIVING_WALLS");
     assert_eq!(w.g.city_total_defense(c, false), def);
-    assert_eq!(w.g.city_sentinel_max_hp(c), 180 * (100 + def) / 100);
+    assert_eq!(w.g.city_sentinel_max_hp(c), 90 * (100 + def) / 100);
     assert_eq!(w.g.city_sentinel_a_x100(c), 1000);
     w.unit(p0, "UNIT_AXEMAN", from);
     let s = w.setup();
@@ -209,9 +209,9 @@ fn living_walls_give_the_sentinels_a_treants_attack_and_hp() {
     for i in s.sentinel_range() {
         let f = &s.fighters[i];
         assert!(!f.large && f.fixed);
-        assert_eq!((f.a, f.max_hp), (1000, 180 * (100 + def) / 100));
+        assert_eq!((f.a, f.max_hp), (1000, 90 * (100 + def) / 100));
         assert_eq!(s.pairs[i * n].a, 1000, "its hits on the attacker");
-        assert_eq!(f.actions[0].kind, ActionKind::Strike, "it strikes from the front row, every round");
+        assert_eq!(f.actions[0].kind, ActionKind::Strike, "it strikes from the front row");
     }
 }
 
@@ -226,8 +226,8 @@ fn the_moat_holds_the_first_battle_of_the_turn() {
     w.unit(p1, "UNIT_AXEMAN", to);
     w.unit(p1, "UNIT_AXEMAN", to);
     let s = w.setup();
-    assert!(s.of(Side::Attacker).all(|i| s.fighters[i].arms.hold_melee_rounds == 1));
-    assert!(s.of(Side::Defender).all(|i| s.fighters[i].arms.hold_melee_rounds == 0));
+    assert!(s.of(Side::Attacker).all(|i| s.fighters[i].arms.hold_melee_passes == 1));
+    assert!(s.of(Side::Defender).all(|i| s.fighters[i].arms.hold_melee_passes == 0));
     assert!(w.g.city_first_battle_this_turn(w.city));
     let out = w.g.engage(EngageOrder { p: p0, from, to, launcher: None, squad: None, forced: None, log: Some(true), surprise: false }).expect("a battle");
     let log = w.g.battle_report(out.report).and_then(|r| r.log.clone()).expect("a log");
@@ -238,10 +238,10 @@ fn the_moat_holds_the_first_battle_of_the_turn() {
     assert!(!w.g.city_first_battle_this_turn(w.city));
     w.unit(p0, "UNIT_WARRIOR", from);
     let s = w.setup();
-    assert!(s.of(Side::Attacker).all(|i| s.fighters[i].arms.hold_melee_rounds == 0));
+    assert!(s.of(Side::Attacker).all(|i| s.fighters[i].arms.hold_melee_passes == 0));
 }
 
-/// Trench: the attacker's hits deal 60% in round 1 on its plot (no slot changes: every battle
+/// Trench: the attacker's hits deal 80% in round 1 (with one round: the battle) on its plot (no slot changes: every battle
 /// is a squad against a squad); every worker can dig it.
 #[test]
 fn a_trench_slows_the_attacker() {
@@ -254,9 +254,9 @@ fn a_trench_slows_the_attacker() {
     let trench = w.g.d.t::<ImprovementType>("IMPROVEMENT_TRENCH");
     w.g.map.plots[from].improvement_type = Some(trench);
     let dug = w.g.engage_ground(&ctx);
-    assert_eq!(dug.trench_pct, 60);
+    assert_eq!(dug.trench_pct, 80);
     let params = crate::engagement::formation::params_from_defines(&w.g.d.defines);
-    assert!(dug.rules(&params).contains(&crate::engagement::GroundRule::Trench { pct: 60 }));
+    assert!(dug.rules(&params).contains(&crate::engagement::GroundRule::Trench { pct: 80 }));
     assert_eq!(w.g.engage_slots(&ctx), w.g.engage_slots(&HitCtx::new(to, from)));
     let d = w.g.d;
     let build = d.t::<BuildType>("BUILD_TRENCH");
@@ -278,7 +278,7 @@ fn the_siege_colossus_bombards_first_then_tramples() {
     let s = w.setup();
     let i = World::index(&s, colossus);
     let f = &s.fighters[i];
-    assert_eq!(f.arms.first_round, Some((ActionKind::Bombard, AttackPattern::Single)));
+    assert_eq!(f.arms.first_pass, Some((ActionKind::Bombard, AttackPattern::Single)));
     assert!(f.large && f.patterns[0] == AttackPattern::Trample);
     assert_eq!(s.places[i].1, 0, "it stands in front");
     assert_eq!(f.actions[0].count, 3, "two strikes in front, and tier 4 one more");
@@ -361,7 +361,7 @@ fn the_templar_is_for_crusaders() {
     assert!(w.g.unit_is_immune_to_fear(crusader));
     w.unit(p1, "UNIT_WARRIOR", to);
     let s = w.setup();
-    assert_eq!(s.fighters[World::index(&s, crusader)].arms.heal_behind, 2000);
+    assert_eq!(s.fighters[World::index(&s, crusader)].arms.heal_behind, 1000);
     assert_eq!(s.fighters[World::index(&s, priest)].arms.heal_behind, 0);
 }
 

@@ -65,8 +65,8 @@ fn grounding_turns_the_enemy_charges_into_strikes() {
     assert!(warded.contains(&K::Charge), "a hex ward keeps the charge: {warded:?}");
 }
 
-/// Madness (the Whisperer): in round 1 the enemy fighter with the highest A hits its own side; in
-/// round 2 it hits its foes again.
+/// Madness (the Whisperer): in the battle's first pass the enemy fighter with the highest A hits
+/// its own side; from the second pass it hits its foes again.
 #[test]
 fn madness_turns_the_strongest_enemy_on_its_own_side() {
     let mut champ = frontline(Side::Attacker, 1, 0);
@@ -78,14 +78,15 @@ fn madness_turns_the_strongest_enemy_on_its_own_side() {
     let def = frontline(Side::Defender, 1, 0);
     let out = run(&battle(vec![champ, ally, def, whisperer]), 5);
     let side_of = |t: FighterIdx| if t < 2 { Side::Attacker } else { Side::Defender };
-    let hits: Vec<(u8, Side)> = out.events.iter().filter(|e| e.actor == 0).filter_map(|e| e.hits.first().map(|h| (e.round, side_of(h.target)))).collect();
-    assert!(hits.iter().any(|&(r, s)| r == 1 && s == Side::Attacker), "round 1 on its own side: {hits:?}");
-    assert!(hits.iter().filter(|&&(r, _)| r == 1).all(|&(_, s)| s == Side::Attacker), "{hits:?}");
-    assert!(hits.iter().filter(|&&(r, _)| r >= 2).all(|&(_, s)| s == Side::Defender), "round 2 on its foes: {hits:?}");
+    let hits: Vec<((u8, u8), Side)> = out.events.iter().filter(|e| e.actor == 0).filter_map(|e| e.hits.first().map(|h| ((e.round, e.pass), side_of(h.target)))).collect();
+    assert_eq!(hits.first(), Some(&((1, 1), Side::Attacker)), "the first pass on its own side: {hits:?}");
+    assert!(hits.iter().filter(|&&(p, _)| p == (1, 1)).all(|&(_, s)| s == Side::Attacker), "{hits:?}");
+    assert!(hits.iter().any(|&(p, _)| p == (1, 2)), "it strikes in the second pass: {hits:?}");
+    assert!(hits.iter().filter(|&&(p, _)| p != (1, 1)).all(|&(_, s)| s == Side::Defender), "then on its foes: {hits:?}");
 }
 
-/// The Abjurer: the enemy's hexes have no effect on its side, and the enemy side's charms end at
-/// the start of round 2.
+/// The Abjurer: the enemy's hexes have no effect on its side, and the enemy side's charms end as
+/// the battle's second pass starts.
 #[test]
 fn an_abjurer_wards_its_side_and_ends_the_enemy_charms() {
     let mut hexer = caster(Side::Attacker, 0, 2);
@@ -101,8 +102,36 @@ fn an_abjurer_wards_its_side_and_ends_the_enemy_charms() {
     assert_eq!(run.s.taken_mod[2..], [0, 0], "warded");
     run.charm(0, 8, f.fighters[0].charms[1].1, Event { round: 1, pass: 2, actor: 0, kind: K::Spell, spell: None, target: None, hits: vec![], heal: None, knocked: None, note: None, entered: vec![] });
     assert_eq!(run.s.dmg_mod[..2], [40, 40]);
-    run.magic_round(2);
-    assert_eq!(run.s.dmg_mod[..2], [0, 0], "ended at round 2");
+    run.magic_pass(1);
+    assert_eq!(run.s.dmg_mod[..2], [40, 40], "the first pass");
+    run.magic_pass(2);
+    assert_eq!(run.s.dmg_mod[..2], [0, 0], "ended as the second pass starts");
+    // In a battle: the charm cast as it opens gives the striker +40% in the first pass, not the
+    // second.
+    let mut charmer = caster(Side::Attacker, 0, 2);
+    charmer.charms = vec![(8, BattleCharm { whole_side: true, damage: 40, ..BattleCharm::default() })];
+    charmer.actions = [RowActions::default(); ROWS];
+    let mut abjurer = caster(Side::Defender, 1, 2);
+    abjurer.magic.end_charms = true;
+    abjurer.actions = [RowActions::default(); ROWS];
+    let mut target = frontline(Side::Defender, 1, 0);
+    target.actions = [RowActions::default(); ROWS];
+    let mut f = battle(vec![charmer, frontline(Side::Attacker, 1, 0), abjurer, target]);
+    f.params.rounds = 1;
+    // Every draw lands, nothing crits, r is 100.
+    struct Sure;
+    impl BattleRng for Sure {
+        fn rand(&mut self, n: i32, label: &'static str) -> i32 {
+            match label {
+                "Engagement miss" | "Engagement crit" | "Engagement withdraw" => n - 1,
+                "Engagement hit" | "Engagement heal" => n / 2,
+                _ => 0,
+            }
+        }
+    }
+    let out = resolve(&f, &mut Sure);
+    let strikes: Vec<(u8, i32)> = out.events.iter().filter(|e| e.actor == 1).map(|e| (e.pass, e.hits[0].dmg)).collect();
+    assert_eq!(strikes, [(1, 2800), (2, 2000)]);
 }
 
 /// The Lullaby: each enemy fighter in the rear row skips its next action.

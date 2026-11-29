@@ -1,5 +1,5 @@
 // Witch-Hunter (docs/DECKS.md, section 13, batch 2, card 4): national unit, 3. Tier 3 recon that
-// stabs: HP 90, attack 55. Double damage to adepts and disciples (`damage_vs`), goes for them first
+// stabs: HP 45, attack 55. Double damage to adepts and disciples (`damage_vs`), goes for them first
 // (`target_preference`), immune to hexes (`battle_immune`).
 {
   "techs": [
@@ -30,7 +30,7 @@
   "units": [
     {
       "type": "UNIT_WITCH_HUNTER",
-      "stats": {"hp": 90, "attack": 55, "defense": 30, "magic": 0, "magic_defense": 50, "accuracy": 90, "evasion": 15, "crit": 15, "speed": 7},
+      "stats": {"hp": 45, "attack": 55, "defense": 30, "magic": 0, "magic_defense": 50, "accuracy": 90, "evasion": 15, "crit": 15, "speed": 7},
       "engage_rows": [
         {"action": "STAB", "count": 1},
         {"action": "STAB", "count": 2},
@@ -70,7 +70,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_WITCH_HUNTER": "Witch-Hunter",
-    "TXT_KEY_TECH_CARD_WITCH_HUNTER_HELP": "[ICON_BULLET]Can train the Witch-Hunter (national unit, 3): tier 3, HP 90, attack 55; it stabs.[NEWLINE][ICON_BULLET]In battle: +100% damage to adepts and disciples, which it attacks first; immune to hexes.",
+    "TXT_KEY_TECH_CARD_WITCH_HUNTER_HELP": "[ICON_BULLET]Can train the Witch-Hunter (national unit, 3): tier 3, HP 45, attack 55; it stabs.[NEWLINE][ICON_BULLET]In battle: +100% damage to adepts and disciples, which it attacks first; immune to hexes.",
     "TXT_KEY_TECH_CARD_WITCH_HUNTER_PEDIA": "A grey coat, a silvered blade and a list of names.",
     "TXT_KEY_UNIT_WITCH_HUNTER": "Witch-Hunter",
     "TXT_KEY_UNIT_WITCH_HUNTER_PEDIA": "The temple's answer to the sorcerers of its enemies.",

@@ -33,7 +33,7 @@
     {
       "type": "UNIT_FAMILIAR",
       "stats": {
-        "hp": 40,
+        "hp": 20,
         "attack": 10,
         "defense": 15,
         "magic": 0,

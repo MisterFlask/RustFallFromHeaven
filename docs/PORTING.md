@@ -338,6 +338,31 @@ Army Combat", 2026-10-29). They were game options until 2026-11-05 (engagement c
 no longer playable side by side. Save format 16 removed the last three options and the crusade
 flag.
 
+- **One-round battles, half the HP** (the owner's decision, 2026-11-29; docs/ENGAGEMENTS.md, "One
+  round, half the HP"). A formation battle is one round (`ENGAGEMENT_ROUNDS` 2 -> 1; Cataclysm's
+  battles keep two), and every unit's stat sheet HP is halved, rounded half up (a frontline unit
+  120 -> 60, a large one 180 -> 90, the Sentinel 100 -> 50; the cards' units likewise). Why:
+  battles are half as long to watch; the same share of an army falls, since a battle's hits are
+  halved with the HP (an even hit still takes 20 HP: three kill a frontline unit, six did); speed
+  counts for more. What was tied to round 1 or to a round's boundary was re-cut:
+  `ENGAGEMENT_CHARGE_BONUS` 100 -> 50, over the whole battle (measured: it keeps the mounted
+  squads' margin where it was); units wading a river (no `bRiver`) act at their speed less
+  `ENGAGEMENT_WADING_SPEED_PENALTY` (6), never below 0, for the battle, in place of 50% damage in
+  round 1 (`ENGAGEMENT_WADING_PERCENT` gone); the Trench's attacker hits 80% for the battle (60% in
+  round 1); the Moat and the Fog hold melee and shots in the first pass (`hold_melee_passes`,
+  `hold_shot_passes`), the Siege Colossus bombards in the first pass (`engage_first_pass`), war
+  drums' speed and the Whisperer's madness last the first pass (each was round 1); every fighter
+  casts one charm or hex it knows as the battle opens, for no action, and its SPELL actions are
+  its damage spell or heal (it cast each with a SPELL action before, none in the last round); the
+  Lullaby is cast so too; the Abjurer ends the enemy's charms at the start of the second pass
+  (round 2); `round_percent` is `pass_percent` (the same values by pass); the Templar heals the ally
+  behind 10 HP after the first pass (20 at each round's end); `ENGAGEMENT_MISSILE_PERCENT` 50 -> 25
+  and a ship's shore fire half a SHOOT hit; `ENGAGEMENT_HILLS_ATTACKER_PERCENT` 85 -> 75 (an edge
+  compounds less in one round: measured, it keeps the hills where they were); Cataclysm's river
+  crossings take the wading rule too. Unchanged: base damage, heals, armor, first strikes,
+  Wardance, the Spellsword, the Sentinels' rule, the hits that are a percent of max HP (the
+  defensive strike, the Thunderhead Tower, the Halo). The balance lab has a ground word `river`.
+
 - **Squads; frontage gone; the ground's own rules** (the owner's decision, 2026-11-21;
   docs/ENGAGEMENTS.md, "Squads" and "The ground"). Every land fighting unit stands in a squad: a
   grid of 3 rows by 3 lanes holding `ENGAGEMENT_SQUAD_PLACES` (5) places, a large unit 2, kept
@@ -738,9 +763,9 @@ flag.
   roles (Frontline, Screen, Flanker, Assassin, Archer, Siege, Arcane, Divine) that say what they do
   from each row (strike, charge, stab, shoot, bombard, cast, heal) with their speed, dodge and crits;
   units of tier 4 and heroes act once more. Fear sits units out and defensive strikes open the
-  battle (reserves included), then two rounds of passes (three until 2026-11-21, below), fastest first (first strikes are speed),
+  battle (reserves included), then one round of passes (three rounds until 2026-11-21, two until 2026-11-29, above), fastest first (first strikes are speed),
   every hit landing at once: melee reaches the front of a lane, shots, spells and stones its back,
-  stabs anyone, a cavalry charge anyone in the field (twice as hard in the first round), each unit
+  stabs anyone, a cavalry charge anyone in the field (+50% over the battle; twice as hard in the first round until 2026-11-29), each unit
   takes the units within a lane of it first, then the kill on offer or the most hurt; misses, crits
   and knock-backs; collateral damage splashes its hits on the target's neighbours (Barrage
   strengthens it, Drill's protection weakens it); a withdrawal

@@ -25,7 +25,7 @@
       "tech_prereq": "TECH_CARD_TEMPLAR",
       "unit_combats": {"UNITCOMBAT_DISCIPLE": true},
       "unit_classes": ["UNITCLASS_CRUSADER"],
-      "heal_behind": 20,
+      "heal_behind": 10,
       "immune_to_fear": true,
       "ai_weight": 35,
       "button": "Art/Interface/Buttons/Promotions/Medic1.dds"
@@ -33,7 +33,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_TEMPLAR": "Templar",
-    "TXT_KEY_TECH_CARD_TEMPLAR_HELP": "[ICON_BULLET]Crusaders can take the Templar promotion.[NEWLINE][ICON_BULLET]Templar: at the end of each round of a battle, the unit heals the nearest ally behind it in its lane 20 HP. Immune to fear.[NEWLINE][ICON_BULLET]Spreads the Order to three of your cities.",
+    "TXT_KEY_TECH_CARD_TEMPLAR_HELP": "[ICON_BULLET]Crusaders can take the Templar promotion.[NEWLINE][ICON_BULLET]Templar: after the first pass of a battle, the unit heals the nearest ally behind it in its lane 10 HP. Immune to fear.[NEWLINE][ICON_BULLET]Spreads the Order to three of your cities.",
     "TXT_KEY_TECH_CARD_TEMPLAR_PEDIA": "The Order's great prophet founds a brotherhood of knights who guard the ranks behind them.",
     "TXT_KEY_PROMOTION_TEMPLAR": "Templar",
     "TXT_KEY_PROMOTION_TEMPLAR_PEDIA": "A knight of the Order sworn to hold the line, and to tend the one who stands behind."

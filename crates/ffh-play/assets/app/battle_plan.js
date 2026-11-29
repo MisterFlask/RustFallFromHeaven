@@ -5,7 +5,7 @@
 // preview), none is worked out by the client.
 
 import { h, toast } from "./dom.js";
-import { uname, ROWS, actionAt, actionText, reachText, specials, slotSum, rowsLine, placeOf, slotsUsed, stat, hpOf, tyLabel } from "./battle_log.js";
+import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, rowsLine, placeOf, slotsUsed, stat, hpOf, tyLabel } from "./battle_log.js";
 import { loadArt, unitXY, figBox, pic, faceFlip, headChip, uiIcon, btn, add, groundLine, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
 
@@ -238,7 +238,7 @@ export function key(ctx, ev) {
 export function unitInfo(pv, f, { pos, fc } = {}) {
   const rows = [0, 1, 2].map((r) => {
     const { kind, n } = actionAt(f, r);
-    return h(`tr${pos && pos.row === r ? ".here" : ""}`, h("th", ROWS[r]), h("td", actionText(f, r)), h("td.dim", n ? reachText(kind, pv.ground) : ""));
+    return h(`tr${pos && pos.row === r ? ".here" : ""}`, h("th", ROWS[r]), h("td", actionText(f, r)), h("td.dim", n ? reachText(kind, pv.ground, pv.params) : ""));
   });
   const per = fc?.per?.find((p) => p.b === f.b);
   return [
@@ -339,7 +339,7 @@ function render(ctx) {
       theirsOut.length
         ? h("div.bt-row.wrap.small", { title: pv.plot?.city ? "In a city the defenders stay until none is left" : "A lost battle pushes them back with the line" }, h("span.dim", `${theirsOut.length} more wait${theirsOut.length > 1 ? "" : "s"} on the plot`), theirsOut.slice(0, 8).map((f) => tipped(f, headChip(f, pv.sides, { w: 22, h: 22, flip: true }))))
         : null,
-      groundLine(pv.ground, pv.plot),
+      groundLine(pv.ground, pv.plot, pv.params),
     ),
   );
   // ---- bottom left: the pool's other units (what the auto formation left out), the rule
@@ -420,14 +420,14 @@ function forecastPanel(ctx, { mineIn, theirsIn, theirsOut }) {
     const pctText = `${starving[0].pct > 0 ? "+" : ""}${starving[0].pct}%`;
     body.push(h("div.small.warn.bt-starving", `Starving: ${n[me]} of yours, ${n[1 - me]} of theirs: ${pctText} damage dealt.`));
   }
-  // The sea (docs/NAVAL.md 4.7): the warships that fire from the coast before round 1, one shot
-  // each (the forecast counts them).
+  // The sea (docs/NAVAL.md 4.7): the warships that fire from the coast before round 1 (a
+  // one-round battle's: before the battle), one shot each (the forecast counts them).
   const shore = pv.shore ?? [];
   if (shore.length || pv.shore_unseen) {
     const list = (side) => shore.filter((x) => x.side === side).map((x) => `${tyLabel("UnitType", x.unit_type)} (A ${(x.a_x100 / 100).toFixed(1)})`);
     const [mine, theirs] = [list(me), list(1 - me)];
     const unseen = pv.shore_unseen ? `, ${pv.shore_unseen} unseen` : "";
-    body.push(h("div.small.bt-shore", { title: "Each fires one shot before round 1; a shot never takes a unit below 1 HP." }, h("span.dim", "Ships fire from the coast: "), `yours: ${mine.length ? mine.join(", ") : "none"}; theirs: ${theirs.length ? theirs.join(", ") : "none"}${unseen}.`));
+    body.push(h("div.small.bt-shore", { title: `Each fires one shot before ${oneRound(pv.params) ? "the battle" : "round 1"}; a shot never takes a unit below 1 HP.` }, h("span.dim", "Ships fire from the coast: "), `yours: ${mine.length ? mine.join(", ") : "none"}; theirs: ${theirs.length ? theirs.join(", ") : "none"}${unseen}.`));
   }
   for (const t of P.plunder ?? []) body.push(h("div.small.bt-plunder", t));
   if (war) body.push(h("div.warn.small", "Attacking declares war."));

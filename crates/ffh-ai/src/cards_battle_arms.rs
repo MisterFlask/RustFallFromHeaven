@@ -82,7 +82,7 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
         if bt.pre_battle_damage.is_some() {
             v += 120 * weight;
         }
-        if bt.hold_melee_rounds > 0 {
+        if bt.hold_melee_passes > 0 {
             v += 100 * weight;
         }
         if bt.last_stand_damage > 0 {

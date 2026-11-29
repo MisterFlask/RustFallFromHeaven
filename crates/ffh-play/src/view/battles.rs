@@ -77,14 +77,14 @@ fn plot_idx_json(g: &Game, p: PlotIdx) -> Json {
     plot_json(x, y)
 }
 
-/// A ground rule as the screens read it, `{kind, pct, side, kinds, first_round}` (its reach, the
-/// rules' `GroundRule::reach`: the side whose hits it changes, 0 or 1, null for both; the action
-/// kinds, null for all; whether only in the first round); `None` for one the ground's flags say
-/// already (no flanking: `flanking` false) or that changes nothing (a charge's first round at
-/// 100%).
+/// A ground rule as the screens read it, `{kind, pct, side, kinds, first_round, units}` (its
+/// reach, the rules' `GroundRule::reach`: the side whose hits it changes, 0 or 1, null for both;
+/// the action kinds, null for all; whether only in the first round; whose units); wading has no
+/// `pct` (null) and its `speed` (negative) instead; `None` for one the ground's flags say already
+/// (no flanking: `flanking` false) or that changes nothing (a charge's first round at 100%).
 fn rule_json(r: &GroundRule) -> Option<Json> {
     let reach = r.reach();
-    let j = |kind: &str, pct: i32| {
+    let j = |kind: &str, pct: Option<i32>| {
         Some(crate::jobj! {
             "kind" => kind,
             "pct" => pct,
@@ -99,16 +99,17 @@ fn rule_json(r: &GroundRule) -> Option<Json> {
         })
     };
     match *r {
-        GroundRule::CityShots { pct } => j("CityShots", pct),
-        GroundRule::ForestRanged { pct } => j("ForestRanged", pct),
-        GroundRule::HillsAttacker { pct } => j("HillsAttacker", pct),
-        GroundRule::HillsDefenderRanged { pct } => j("HillsDefenderRanged", pct),
-        GroundRule::Charge { pct } if pct != 100 => j("ChargeFirstRound", pct),
-        GroundRule::ForestStab { pct } => j("ForestStab", pct),
-        GroundRule::LargeDealt { pct } => j("LargeDealt", pct),
-        GroundRule::Wading { pct } => j("Wading", pct),
-        GroundRule::Trench { pct } => j("Trench", pct),
-        GroundRule::Uphill { pct } if pct != 100 => j("Uphill", pct),
+        GroundRule::CityShots { pct } => j("CityShots", Some(pct)),
+        GroundRule::ForestRanged { pct } => j("ForestRanged", Some(pct)),
+        GroundRule::HillsAttacker { pct } => j("HillsAttacker", Some(pct)),
+        GroundRule::HillsDefenderRanged { pct } => j("HillsDefenderRanged", Some(pct)),
+        GroundRule::Charge { pct } if pct != 100 => j("ChargeFirstRound", Some(pct)),
+        GroundRule::ForestStab { pct } => j("ForestStab", Some(pct)),
+        GroundRule::LargeDealt { pct } => j("LargeDealt", Some(pct)),
+        // Wading slows, it changes no hit: its speed (negative), no percentage.
+        GroundRule::Wading { speed } => j("Wading", None).map(|o| o.with("speed", -speed)),
+        GroundRule::Trench { pct } => j("Trench", Some(pct)),
+        GroundRule::Uphill { pct } if pct != 100 => j("Uphill", Some(pct)),
         GroundRule::Charge { .. } | GroundRule::Uphill { .. } | GroundRule::NoFlanking => None,
     }
 }
@@ -130,12 +131,13 @@ fn ground_json(g: &ffh_core::engagement::Ground, rules: &[GroundRule]) -> Json {
     crate::jobj! { "city" => g.city, "forest" => g.forest, "hills" => g.hills, "open" => g.open, "marsh" => g.marsh, "crossing" => g.crossing, "flanking" => g.flanking(), "rules" => rules_json(rules) }
 }
 
-/// The rule values the screens word (the tooltips' and the rules' sentences): the magic bolt's
-/// power, a splash on each neighbour (percent of the hit on the target), the speed a first strike
-/// adds.
+/// The rule values the screens word (the tooltips' and the rules' sentences): the rounds of a
+/// battle (`ENGAGEMENT_ROUNDS`), the magic bolt's power, a splash on each neighbour (percent of the
+/// hit on the target), the speed a first strike adds.
 fn params_json(d: &GameData) -> Json {
     let x = &d.defines;
     crate::jobj! {
+        "rounds" => x.engagement_rounds,
         "bolt_pct" => x.engagement_bolt_percent,
         "splash_pct" => x.engagement_splash_percent,
         "first_strike_speed" => x.engagement_first_strike_speed,

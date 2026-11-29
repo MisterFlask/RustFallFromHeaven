@@ -31,7 +31,7 @@ persist_enum!(GroundRule {
     5 => NoFlanking,
     6 => ForestStab { pct },
     7 => LargeDealt { pct },
-    8 => Wading { pct },
+    8 => Wading { speed },
     9 => Trench { pct },
     10 => Uphill { pct },
 });

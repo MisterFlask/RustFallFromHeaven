@@ -410,7 +410,9 @@ const titleCase = (s) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : ""
  *  `card_ref_defenses`). Returns null without `engage_rows` (an older server: the card falls back
  *  to `rowPlan`'s boxes), else:
  *  - `label`: "Attacks by row · 2 rounds a battle · a crit deals 150%" (each part only when its
- *    define is served and, the crit's, when a row can crit);
+ *    define is served, the rounds' when a battle has more than one, the crit's when a row can
+ *    crit); `perHead`: the head of the actions' column, "Per round", or "Per battle" when a
+ *    battle has one round;
  *  - `magic`: whether a row casts a spell (the damage is then against DEF or MDEF);
  *    `dmgHead`: "vs DEF" or "vs DEF / MDEF"; `refs`: the reference defences as strings ([] when
  *    not served); `dmgLabel`: the whole head, "vs DEF 20 · 40 · 80";
@@ -420,7 +422,7 @@ const titleCase = (s) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : ""
  *    (no miss) or "—"; `crit` "10%" or "—"; `dmg` the HP of one hit against each reference, else
  *    `damage` says it: "heals 12", "varies" or "—". A row without an action is `none`, "—" across;
  *  - `best`, `here`, `warn`: as `rowPlan`;
- *  - `notes`: the lines under the table ("Casts first: Haste, Bless.", "Heals with: Heal.").
+ *  - `notes`: the lines under the table ("Opens with: Haste.", "Heals with: Heal.").
  *  A unit type's `battle` reads the same (`{type, ...battle}`). */
 export function cardRows(u, d = {}) {
   const src = u?.engage_rows;
@@ -456,14 +458,16 @@ export function cardRows(u, d = {}) {
   const dmgHead = magic ? "vs DEF / MDEF" : "vs DEF";
   const rounds = d?.engagement_rounds;
   const label = ["Attacks by row"];
-  if (has(rounds)) label.push(`${rounds} rounds a battle`);
+  if (has(rounds) && rounds !== 1) label.push(`${rounds} rounds a battle`);
   if (rows.some((r) => r.crit !== "—") && has(d?.engagement_crit_damage_percent)) label.push(`a crit deals ${d.engagement_crit_damage_percent}%`);
   const notes = [];
   const charms = (u.engage_charms ?? []).filter(has);
-  if (charms.length) notes.push(`Casts first: ${charms.map((s) => dname("SpellType", s)).join(", ")}.`);
+  // a caster casts one charm or hex as the battle opens: the first of those it would cast
+  if (charms.length) notes.push(`Opens with: ${dname("SpellType", charms[0])}.`);
   if (has(u.engage_heal_spell) && u.engage_heal_spell >= 0) notes.push(`Heals with: ${dname("SpellType", u.engage_heal_spell)}.`);
   return {
     label: label.join(" · "),
+    perHead: rounds === 1 ? "Per battle" : "Per round",
     magic,
     dmgHead,
     refs,

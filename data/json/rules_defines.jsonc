@@ -91,14 +91,14 @@
   // SUMMON_EXTRA_SLOTS: summons a side may add in battle beyond its slots (phase 7)
   "ENGAGEMENT_SUMMON_EXTRA_SLOTS": 2,
   // BASE_DAMAGE: B in a hit's expected damage B x A / (A + Dv), in HP, before the action's
-  //      percentages (an even hit takes 20 HP; six of them kill a frontline unit)
+  //      percentages (an even hit takes 20 HP; three of them kill a frontline unit)
   "ENGAGEMENT_BASE_DAMAGE": 40,
   // r: a hit deals its expected damage x r, r drawn in RAND_MIN..=RAND_MAX percent
   "ENGAGEMENT_DAMAGE_RAND_MIN": 80,
   "ENGAGEMENT_DAMAGE_RAND_MAX": 120,
   // ROUNDS: rounds of a formation battle; in each, every unit acts once per action it has from
-  //      its row, one pass per action
-  "ENGAGEMENT_ROUNDS": 2,
+  //      its row, one pass per action (one round since 2026-11-29, with every unit's HP halved)
+  "ENGAGEMENT_ROUNDS": 1,
   // FIRST_STRIKE_SPEED: speed a first strike adds (a chance first strike, when rolled at the
   //      battle's start)
   "ENGAGEMENT_FIRST_STRIKE_SPEED": 2,
@@ -114,9 +114,9 @@
   //      crit stat, at most 95; a melee crit also knocks the target back a row when the cells behind
   //      it are free)
   "ENGAGEMENT_CRIT_DAMAGE_PERCENT": 150,
-  // CHARGE_BONUS: percent a flanker's charge adds to its damage in the first round, where
-  //      flanking works (no city, no forest or jungle)
-  "ENGAGEMENT_CHARGE_BONUS": 100,
+  // CHARGE_BONUS: percent a flanker's charge adds to its damage in the first round (with one
+  //      round: the battle), where flanking works (no city, no forest or jungle)
+  "ENGAGEMENT_CHARGE_BONUS": 50,
   // SPLASH_PERCENT: a splash (collateral damage, a spell's) hits each of the target's neighbours
   //      for this percent of a hit on it
   "ENGAGEMENT_SPLASH_PERCENT": 50,
@@ -138,23 +138,27 @@
   "ENGAGEMENT_TRAMPLE_PERCENT": 60,
   // MISSILE_PERCENT: a missile's strike (Fireball, Meteor: one hit from outside the field, the
   //      plot's own defence in the target's Dv, no ground rules) deals this percent of BASE_DAMAGE's
-  //      hit: 50 keeps the strength it had before formation battles doubled BASE_DAMAGE
-  "ENGAGEMENT_MISSILE_PERCENT": 50,
+  //      hit: 25 weighs against the halved HP of one-round battles what 50 did before
+  "ENGAGEMENT_MISSILE_PERCENT": 25,
+  // SHORE_FIRE_PERCENT: a ship's shot into a battle on the coast (docs/NAVAL.md, 4.7) deals this
+  //      percent of a SHOOT hit
+  "ENGAGEMENT_SHORE_FIRE_PERCENT": 50,
   // The ground (the defended plot's; multiplied together): in a city the attacker's SHOOT deals
   //      CITY_ATTACKER_SHOT_PERCENT; in a forest or jungle SHOOT and BOMBARD deal FOREST_RANGED_PERCENT on
   //      both sides; on hills every attacker hit deals HILLS_ATTACKER_PERCENT and the defender's SHOOT
   //      and BOMBARD HILLS_DEFENDER_RANGED_PERCENT
   "ENGAGEMENT_CITY_ATTACKER_SHOT_PERCENT": 50,
   "ENGAGEMENT_FOREST_RANGED_PERCENT": 50,
-  "ENGAGEMENT_HILLS_ATTACKER_PERCENT": 85,
+  "ENGAGEMENT_HILLS_ATTACKER_PERCENT": 75,
   "ENGAGEMENT_HILLS_DEFENDER_RANGED_PERCENT": 125,
   // the ground's lines (docs/ENGAGEMENTS.md, "The ground"): STAB in a forest or jungle; a large
-  //      unit's hits on open flat land, and in a forest, jungle or marsh; the hits in round 1 of
-  //      an attacker crossing a river that does not cross rivers freely (bRiver)
+  //      unit's hits on open flat land, and in a forest, jungle or marsh
   "ENGAGEMENT_FOREST_STAB_PERCENT": 150,
   "ENGAGEMENT_OPEN_LARGE_PERCENT": 120,
   "ENGAGEMENT_ROUGH_LARGE_PERCENT": 75,
-  "ENGAGEMENT_WADING_PERCENT": 50,
+  // WADING_SPEED_PENALTY: the speed an attacker crossing a river loses for the battle, for each
+  //      of its units that does not cross rivers freely (bRiver); never below 0
+  "ENGAGEMENT_WADING_SPEED_PENALTY": 6,
   // AUTO_MIN_HP_PCT: the auto-pick skips units below this percent of their HP while healthier
   //      ones of the same kind (the action of the row a unit prefers) are left
   "ENGAGEMENT_AUTO_MIN_HP_PERCENT": 50,

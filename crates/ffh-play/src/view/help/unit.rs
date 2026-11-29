@@ -425,8 +425,8 @@ fn build(d: &GameData, u: UnitType) -> Built {
         pursuit,
         heal_percent,
         target_preference,
-        round_percent,
-        engage_first_round,
+        pass_percent,
+        engage_first_pass,
         bombard_range,
         bombard_besieges,
         magic,
@@ -540,10 +540,10 @@ fn build(d: &GameData, u: UnitType) -> Built {
         b.push_str(&format!("[ICON_BULLET]In battle: heals {}% of a hit", h));
     }
     // The great-person cards' keys (docs/CARDS.md, section 2).
-    if let Some((k, p)) = engage_first_round {
+    if let Some((k, p)) = engage_first_pass {
         let pattern = if *p == AttackPattern::Single { String::new() } else { format!(" {}", p.token().to_lowercase()) };
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle, round 1: {}{pattern} from any row, in place of its row's action", k.token().to_lowercase()));
+        b.push_str(&format!("[ICON_BULLET]In battle, the first pass: {}{pattern} from any row, in place of its row's action", k.token().to_lowercase()));
     }
     mark!(bonuses);
     if *bombard_range > 1 {
@@ -560,13 +560,11 @@ fn build(d: &GameData, u: UnitType) -> Built {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]In battle: attacks {} first", super::promotion::and_list(&names)));
     }
-    // The rounds a battle has (`ENGAGEMENT_ROUNDS`); a value past them never applies.
-    let rounds = (d.defines.engagement_rounds.max(1) as usize).min(ROWS);
-    if round_percent[..rounds].iter().any(|&p| p != 100) {
-        let pcts: Vec<String> = round_percent[..rounds].iter().map(|p| format!("{p}%")).collect();
-        let nums: Vec<String> = (1..=rounds).map(|r| r.to_string()).collect();
+    // Its damage by pass (`pass_percent`): pass 1, pass 2, pass 3 and later.
+    if pass_percent.iter().any(|&p| p != 100) {
+        let [p1, p2, p3] = *pass_percent;
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: damage {} in rounds {}", pcts.join(" / "), nums.join(" / ")));
+        b.push_str(&format!("[ICON_BULLET]In battle: damage {p1}% in pass 1, {p2}% in pass 2, {p3}% from pass 3"));
     }
 
     // ---- setUnitHelp: unique unit, limited unit ----

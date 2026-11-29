@@ -43,7 +43,7 @@
   "units": [
     {
       "type": "UNIT_AUTOMATON",
-      "stats": {"hp": 120, "attack": 110, "defense": 110, "magic": 0, "magic_defense": 82, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+      "stats": {"hp": 60, "attack": 110, "defense": 110, "magic": 0, "magic_defense": 82, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
       "engage_rows": [
         {"action": "STRIKE", "count": 2},
         {"action": "STRIKE", "count": 1},
@@ -85,7 +85,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_AUTOMATONS": "Automatons",
-    "TXT_KEY_TECH_CARD_AUTOMATONS_HELP": "[ICON_BULLET]Can train the Automaton (national unit, 6): tier 4, HP 120, attack 110, defence 110, armor 3.[NEWLINE][ICON_BULLET]Not alive: immune to fear. In battle immune to charms and hexes.[NEWLINE][ICON_BULLET]It gains no XP and heals only in a city of yours with a Forge.",
+    "TXT_KEY_TECH_CARD_AUTOMATONS_HELP": "[ICON_BULLET]Can train the Automaton (national unit, 6): tier 4, HP 60, attack 110, defence 110, armor 3.[NEWLINE][ICON_BULLET]Not alive: immune to fear. In battle immune to charms and hexes.[NEWLINE][ICON_BULLET]It gains no XP and heals only in a city of yours with a Forge.",
     "TXT_KEY_TECH_CARD_AUTOMATONS_PEDIA": "Brass and mithril, wound at the forge, marching on what the forge put into them and nothing else.",
     "TXT_KEY_PROMOTION_AUTOMATON": "Automaton",
     "TXT_KEY_PROMOTION_AUTOMATON_PEDIA": "A made thing, without fear or blood.",

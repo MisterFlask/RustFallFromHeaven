@@ -440,7 +440,7 @@ fn ground_rules_reach_what_the_resolver_applies() {
         GroundRule::NoFlanking,
         GroundRule::ForestStab { pct: 0 },
         GroundRule::LargeDealt { pct: 0 },
-        GroundRule::Wading { pct: 0 },
+        GroundRule::Wading { speed: 0 },
         GroundRule::Trench { pct: 0 },
         GroundRule::Uphill { pct: 0 },
     ] {
@@ -1413,6 +1413,38 @@ fn the_prototypes_scenarios() {
     }
 }
 
+/// The hitter's pass percentage (`pass_percent`) multiplies its hits in a round's pass 1, 2 and 3
+/// and later; the round's first pass for the round-only forms (an opening cast's pass 0 too).
+#[test]
+fn pass_percentages() {
+    use Side::*;
+    let mut axe = frontline(Attacker, 0, 0);
+    axe.speed = 9;
+    axe.actions[0].count = 3;
+    axe.pass_pct = [130, 100, 50];
+    let fs = vec![axe, frontline(Defender, 0, 0)];
+    let b = one_round(battle(OPEN, fs));
+    let at = |pass: i32| b.expected_at(0, 1, K::Strike, 1, pass, Extra::Target, 100);
+    assert_eq!([at(0), at(1), at(2), at(3), at(4)], [EVEN * 130 / 100, EVEN * 130 / 100, EVEN, EVEN / 2, EVEN / 2]);
+    assert_eq!(b.expected(0, 1, K::Strike, 2, false), EVEN * 130 / 100, "a round's first pass");
+    let out = play(&b, &mut rigged(sure));
+    let hits: Vec<(u8, i32)> = out.events.iter().filter(|e| e.actor == 0).map(|e| (e.pass, e.hits[0].dmg)).collect();
+    assert_eq!(hits, [(1, EVEN * 130 / 100), (2, EVEN), (3, EVEN / 2)]);
+}
+
+/// A ship's shot into a battle deals `shore_pct` of a SHOOT hit (the game's define: 50).
+#[test]
+fn a_shore_shot_deals_its_percent_of_a_shoot_hit() {
+    use Side::*;
+    let mut b = battle(OPEN, vec![frontline(Attacker, 0, 0), frontline(Defender, 0, 0)]);
+    assert_eq!(b.params.shore_pct, 100, "the default params: a whole SHOOT hit");
+    let mut rng = rigged(sure);
+    assert_eq!(shore_shot(&b, 0, &mut rng).map(|h| (h.expected, h.dmg)), Some((EVEN, EVEN)));
+    b.params.shore_pct = 50;
+    let mut rng = rigged(sure);
+    assert_eq!(shore_shot(&b, 0, &mut rng).map(|h| (h.expected, h.dmg)), Some((EVEN / 2, EVEN / 2)));
+}
+
 /// The pair's type percentage (damage against a unit combat, resistance) and the hitter's round
 /// percentage multiply each hit (docs/UNIT_ROLES.md, L1, L2, L12).
 #[test]
@@ -1635,31 +1667,45 @@ fn the_auto_formation_places_each_unit_once_inside_the_grid() {
     }
 }
 
-/// A caster's charms and hexes take its first SPELL actions, one each; they last the battle, on
-/// the side and the rows they name (the front row as it stands when cast).
+/// As the battle opens (round 0) every caster that knows a charm or hex casts its first (the
+/// list's order: the highest tier first), one a caster, the faster first, at no action; it lasts
+/// the battle, on the side and the rows it names (the front row as it stands then); the caster's
+/// SPELL actions are its damage spell.
 #[test]
-fn charms_and_hexes() {
+fn charms_and_hexes_are_cast_as_the_battle_opens() {
     use Side::*;
     let keen = BattleCharm { damage: 50, ..BattleCharm::default() };
     let corrode = BattleCharm { enemy: true, taken: 50, ..BattleCharm::default() };
+    let hold = BattleCharm { taken: -50, ..BattleCharm::default() };
     let mut c = caster(Attacker, 0, 2, Spell::known(3));
     c.speed = 9;
     c.charms = vec![(7, keen), (8, corrode)];
     let mut axe = frontline(Attacker, 1, 0);
     axe.actions[0].count = 1;
-    let fs = vec![c, axe, frontline(Defender, 1, 0), frontline(Defender, 2, 1)];
-    let mut b = battle(OPEN, fs);
-    b.params.rounds = 2;
+    let still = |mut f: Fighter| {
+        f.actions = [row(K::None, 0); ROWS];
+        f
+    };
+    // The defender's caster is slower: it casts second.
+    let mut d = caster(Defender, 2, 2, Spell::known(4));
+    d.charms = vec![(9, hold)];
+    let fs = vec![c, axe, still(frontline(Defender, 1, 0)), still(frontline(Defender, 2, 1)), d];
+    // Two rounds (the default params): the charms last the battle.
+    let b = battle(OPEN, fs);
+    assert_eq!(b.params.rounds, 2);
     let out = play(&b, &mut rigged(sure));
-    let cast: Vec<(u8, Option<u32>, Option<FighterIdx>, usize)> =
-        out.events.iter().filter(|e| e.actor == 0).map(|e| (e.round, e.spell, e.target, e.hits.len())).take(3).collect();
-    // Round 1: Keen Edge on its front row (the axe), then the hex on the enemy's front row (2,
-    // not 3 in the middle row); round 2: its damage spell.
-    assert_eq!(cast[..2], [(1, Some(7), Some(1), 0), (1, Some(8), Some(2), 0)]);
-    assert_eq!((cast[2].0, cast[2].1), (2, Some(3)));
-    let strikes: Vec<(u8, i32)> = out.events.iter().filter(|e| e.actor == 1).map(|e| (e.round, e.hits[0].dmg)).collect();
-    // +50% dealt; then +50% dealt and +50% taken.
-    assert_eq!(strikes, [(1, EVEN * 150 / 100), (2, EVEN * 150 / 100 * 150 / 100)]);
+    let opening: Vec<(FighterIdx, Option<u32>, Option<FighterIdx>, usize)> =
+        out.events.iter().filter(|e| e.round == 0).map(|e| (e.actor, e.spell, e.target, e.hits.len())).collect();
+    // Keen Edge on its front row (the axe), not its second charm; then the defender's Hold the
+    // Line on its own front row (2, not 3 in the middle row).
+    assert_eq!(opening, [(0, Some(7), Some(1), 0), (4, Some(9), Some(2), 0)]);
+    assert!(out.events.iter().all(|e| e.round == 0 || (e.spell != Some(7) && e.spell != Some(8) && e.spell != Some(9))), "no charm in the rounds");
+    // Its two SPELL actions a round are its damage spell.
+    let casts: Vec<(u8, Option<u32>)> = out.events.iter().filter(|e| e.actor == 0 && e.round > 0).map(|e| (e.round, e.spell)).collect();
+    assert_eq!(casts, [(1, Some(3)), (1, Some(3)), (2, Some(3)), (2, Some(3))]);
+    // The axe deals +50% to a unit that takes -50%, in both rounds.
+    let strikes: Vec<(u8, FighterIdx, i32)> = out.events.iter().filter(|e| e.actor == 1).map(|e| (e.round, e.hits[0].target, e.hits[0].dmg)).collect();
+    assert_eq!(strikes, [(1, 2, EVEN * 150 / 100 * 50 / 100), (2, 2, EVEN * 150 / 100 * 50 / 100)]);
 }
 
 /// A heal spell takes the place of the damage spell when an ally is hurt by at least half of its
@@ -1741,17 +1787,50 @@ fn a_wonder_rolls_its_outcome() {
     }
 }
 
-/// Charms and hexes are not cast in the last round: the caster casts its damage spell instead.
+/// In a battle of one round a caster casts its charm as the battle opens, then its damage spell
+/// with each SPELL action; no charm in a battle that does not begin (a side with nobody).
 #[test]
-fn no_charm_in_the_last_round() {
+fn a_one_round_battle_has_its_charms() {
     use Side::*;
     let mut c = caster(Attacker, 0, 2, Spell::known(3));
     c.speed = 9;
     c.charms = vec![(7, BattleCharm { damage: 50, ..BattleCharm::default() })];
-    let b = one_round(battle(OPEN, vec![c, frontline(Attacker, 1, 0), frontline(Defender, 1, 0)]));
+    let b = one_round(battle(OPEN, vec![c.clone(), frontline(Attacker, 1, 0), frontline(Defender, 1, 0)]));
     let out = play(&b, &mut rigged(sure));
-    let casts: Vec<Option<u32>> = out.events.iter().filter(|e| e.actor == 0).map(|e| e.spell).collect();
-    assert_eq!(casts, [Some(3), Some(3)]);
+    let casts: Vec<(u8, Option<u32>)> = out.events.iter().filter(|e| e.actor == 0).map(|e| (e.round, e.spell)).collect();
+    assert_eq!(casts, [(0, Some(7)), (1, Some(3)), (1, Some(3))]);
+    let alone = one_round(battle(OPEN, vec![c, frontline(Attacker, 1, 0)]));
+    assert!(play(&alone, &mut rigged(sure)).events.is_empty());
+}
+
+/// Wading: when the attacker crosses a river, its units that do not cross rivers freely act at
+/// `wading_speed` (6) less for the battle, after their first strikes, never below 0; its river
+/// units and the defender's units do not. It changes no hit's damage.
+#[test]
+fn wading_slows_the_attackers_that_do_not_cross_rivers_freely() {
+    use Side::*;
+    let crossing = Ground { crossing: true, ..OPEN };
+    let mut quick = frontline(Attacker, 0, 0);
+    quick.speed = 8;
+    let mut striker = frontline(Attacker, 1, 0);
+    striker.first_strikes = 2; // 4 + 2 x 2 = 8, then 2
+    let mut river = frontline(Attacker, 2, 0);
+    river.river = true;
+    river.speed = 3;
+    let fs = vec![quick, striker, river, frontline(Attacker, 3, 0), frontline(Defender, 0, 0)];
+    assert_eq!(Params::default().wading_speed, 6);
+    let speeds = |g: Ground| play(&battle(g, fs.clone()), &mut rigged(sure)).fighters.iter().map(|e| e.speed).collect::<Vec<_>>();
+    assert_eq!(speeds(OPEN), [8, 8, 3, 4, 4]);
+    assert_eq!(speeds(crossing), [2, 2, 3, 0, 4]);
+    let b = battle(crossing, fs.clone());
+    assert_eq!(b.expected(0, 4, K::Strike, 1, false), EVEN, "no damage rule");
+    assert_eq!(crossing.rules(&b.params).first(), Some(&GroundRule::Wading { speed: 6 }));
+    let w = GroundRule::Wading { speed: 6 };
+    assert_eq!(w.pct(), None);
+    assert_eq!(w.reach(), RuleReach { side: Some(Attacker), kinds: None, first_round: false, units: RuleUnits::NotRiver });
+    // The defender, faster now, strikes first in the battle.
+    let out = play(&battle(crossing, fs), &mut rigged(sure));
+    assert_eq!(out.events.first().map(|e| e.actor), Some(4));
 }
 
 

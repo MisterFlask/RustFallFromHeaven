@@ -5,7 +5,9 @@ rules in its first lines, against the data as it is; `python tools/stats_draft.p
 the rules into the data. A cell shows the rules' value, **bold** with the data's value in
 brackets where they differ (the Before columns: the data's values).
 This copy was generated just before the pass was applied: the bracketed values are the day-one
-sheets.
+sheets. Its HP columns are the HP of then: since 2026-11-29 every sheet's HP is half of it, rounded
+half up (120 -> 60, 180 -> 90, 100 -> 50, 80 -> 40, 70 -> 35, 60 -> 30; the Sentinel 50;
+docs/ENGAGEMENTS.md, "One round, half the HP"). The damage of a hit (below) is unchanged.
 
 ## What the pass does
 

@@ -90,12 +90,12 @@ fn walls_bring_sentinels_that_grow_with_the_citys_defence() {
     assert_eq!(w.g.cities[c].sentinel_damage, vec![0, 0], "new walls stand whole");
     let def = w.g.city_total_defense(c, false);
     assert!(def >= 25, "the walls' own defence: {def}");
-    assert_eq!(w.g.city_sentinel_max_hp(c), 100 * (100 + def) / 100);
+    assert_eq!(w.g.city_sentinel_max_hp(c), 50 * (100 + def) / 100);
     assert_eq!(w.g.city_sentinel_dv_x100(c), 3 * (100 + def));
     assert_eq!(w.g.sentinel_a_x100(), 100);
     // More defence, stronger Sentinels.
     w.g.cities[c].building_defense += 50;
-    assert_eq!(w.g.city_sentinel_max_hp(c), 100 * (150 + def) / 100);
+    assert_eq!(w.g.city_sentinel_max_hp(c), 50 * (150 + def) / 100);
     // A breached Sentinel does not fight.
     w.g.city_set_sentinel_damage(c, 1, 100);
     assert_eq!(w.g.city_sentinels_standing(c), vec![0]);

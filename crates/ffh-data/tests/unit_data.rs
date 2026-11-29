@@ -270,9 +270,9 @@ fn skirmisher() {
     assert_eq!((u.prereq_building, u.prereq_building_class), (None, None));
     assert!(set_names(&u.upgrade_unit_class).is_empty());
     assert_eq!(u.tier, 1);
-    // Above the Archer's sheet (HP 80, ATK 30, ACC 95, EVA 5, SPD 4).
+    // Above the Archer's sheet (HP 40, ATK 30, ACC 95, EVA 5, SPD 4).
     // HP, ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, SPD (StatType's order).
-    assert_eq!(u.stats, Some([90, 40, 30, 0, 30, 100, 10, 15, 5]));
+    assert_eq!(u.stats, Some([45, 40, 30, 0, 30, 100, 10, 15, 5]));
     // The civilizations that train no mortal early units have none.
     for civ in ["CIVILIZATION_MERCURIANS", "CIVILIZATION_BARBARIAN"] {
         assert_eq!(d.civ_unit(d.t::<CivilizationType>(civ), class), None, "{civ}");
@@ -291,14 +291,14 @@ fn tier_1_roots() {
     let ut = |n: &str| d.t::<UnitType>(n);
     // (unit, class, unit combat, cost, sheet: HP, ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, SPD, upgrades)
     let roots: [(&str, &str, &str, i32, [i32; 9], &[&str]); 3] = [
-        ("UNIT_SLINGER", "UNITCLASS_SLINGER", "UNITCOMBAT_ARCHER", 25, [80, 25, 20, 0, 18, 95, 5, 10, 4], &["UNITCLASS_ARCHER"]),
-        ("UNIT_APPRENTICE", "UNITCLASS_APPRENTICE", "UNITCOMBAT_ADEPT", 30, [70, 30, 15, 33, 37, 90, 5, 5, 5], &["UNITCLASS_ADEPT"]),
+        ("UNIT_SLINGER", "UNITCLASS_SLINGER", "UNITCOMBAT_ARCHER", 25, [40, 25, 20, 0, 18, 95, 5, 10, 4], &["UNITCLASS_ARCHER"]),
+        ("UNIT_APPRENTICE", "UNITCLASS_APPRENTICE", "UNITCOMBAT_ADEPT", 30, [35, 30, 15, 33, 37, 90, 5, 5, 5], &["UNITCLASS_ADEPT"]),
         (
             "UNIT_NOVICE",
             "UNITCLASS_NOVICE",
             "UNITCOMBAT_DISCIPLE",
             30,
-            [70, 20, 10, 0, 25, 90, 5, 5, 3],
+            [35, 20, 10, 0, 25, 90, 5, 5, 3],
             &[
                 "UNITCLASS_DISCIPLE_EMPYREAN",
                 "UNITCLASS_DISCIPLE_FELLOWSHIP_OF_LEAVES",

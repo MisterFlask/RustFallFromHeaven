@@ -12,8 +12,9 @@
 //! cell of the row, the centre lane first, else swapping with a unit there that is not large and
 //! that no earlier suffix put in that row; not for large units (a defender's suffix is ignored:
 //! the defenders stand in the auto formation). GROUND is space-separated words: `open`
-//! (the default: flat grassland, no feature), `forest`, `hills`, `city` (the defender's city, size
-//! 6), `walls` (a city with Walls), `fort:N` (the defenders' fortify turns), `dmg:N` (every unit's
+//! (the default: flat grassland, no feature), `forest`, `hills`, `river` (a river between the two
+//! plots: the attackers cross it, so their units that do not cross rivers freely wade), `city` (the
+//! defender's city, size 6), `walls` (a city with Walls), `fort:N` (the defenders' fortify turns), `dmg:N` (every unit's
 //! damage, percent), `waves:N` (up to N attack orders in the turn, until the plot falls; below),
 //! `bombard:N` (N turns of siege first: each attacker that can bombard does, then the attackers'
 //! attacks and moves are reset; the defenders do not heal, as in a besieged city), `imp:NAME` (the
@@ -76,6 +77,7 @@ struct Spec {
     def: Vec<Stack>,
     forest: bool,
     hills: bool,
+    river: bool,
     city: bool,
     walls: bool,
     fort: i32,
@@ -152,6 +154,7 @@ fn parse_line(d: &GameData, line: &str) -> Result<Option<Spec>, String> {
         def: parse_stacks(d, f[2])?,
         forest: false,
         hills: false,
+        river: false,
         city: false,
         walls: false,
         fort: 0,
@@ -165,6 +168,7 @@ fn parse_line(d: &GameData, line: &str) -> Result<Option<Spec>, String> {
             "open" => {}
             "forest" => s.forest = true,
             "hills" => s.hills = true,
+            "river" => s.river = true,
             "city" => s.city = true,
             "walls" => {
                 s.city = true;
@@ -231,6 +235,11 @@ fn stage(s: &Spec) -> (Game, PlotIdx, PlotIdx, UnitId) {
     }
     if let Some(i) = s.improvement {
         g.map.plots[to].improvement_type = Some(i);
+    }
+    if s.river {
+        // A river along the attackers' plot's east edge, between it and the defended plot.
+        g.plot_set_w_of_river(from, true, Some(CardinalDirectionType::CARDINALDIRECTION_SOUTH));
+        assert!(g.plot_is_river_crossing(from, Some(DirectionType::DIRECTION_EAST)), "a river between the plots");
     }
     let (p0, p1) = (PlayerId(0), PlayerId(1));
     let (t0, t1) = (g.players[p0].team, g.players[p1].team);

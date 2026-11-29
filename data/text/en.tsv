@@ -15014,7 +15014,7 @@ TXT_KEY_KEYWORD_ROUTE_REMINDER	A standing link from one of your cities to anothe
 TXT_KEY_KEYWORD_STRIKE	Strike
 TXT_KEY_KEYWORD_STRIKE_REMINDER	Hits the front unit of an enemy lane; lanes within one of its own first. A crit pushes the target back one row when the cell behind it is free.
 TXT_KEY_KEYWORD_CHARGE	Charge
-TXT_KEY_KEYWORD_CHARGE_REMINDER	Where flanking works (no city, forest, jungle or marsh on the defended plot): hits any enemy, the one with the highest threat for its HP left, and deals +100% damage in round 1 (not an attacker charging uphill). Elsewhere it is a Strike. A crit pushes the target back as a Strike's does.
+TXT_KEY_KEYWORD_CHARGE_REMINDER	Where flanking works (no city, forest, jungle or marsh on the defended plot): hits any enemy, the one with the highest threat for its HP left, and deals +50% damage (not an attacker charging uphill). Elsewhere it is a Strike. A crit pushes the target back as a Strike's does.
 TXT_KEY_KEYWORD_STAB	Stab
 TXT_KEY_KEYWORD_STAB_REMINDER	Hits any enemy; lanes within one of its own first.
 TXT_KEY_KEYWORD_SHOOT	Shoot

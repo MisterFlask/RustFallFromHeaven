@@ -159,7 +159,7 @@ fn dragons_oath_brings_sylvarith_to_the_capital_once_in_the_world() {
     assert_eq!(g.unit_plot(s), g.city_plot(capital));
     let info = &d.units[sylvarith];
     assert!(info.large && info.moves == 3 && info.can_move_impassable);
-    assert_eq!((d.unit_stat(sylvarith, StatType::Hp), d.unit_stat(sylvarith, StatType::Attack), d.unit_stat(sylvarith, StatType::Defense)), (180, 150, 120));
+    assert_eq!((d.unit_stat(sylvarith, StatType::Hp), d.unit_stat(sylvarith, StatType::Attack), d.unit_stat(sylvarith, StatType::Defense)), (90, 150, 120));
     assert!(d.promotions.keys().all(|p| !(g.units[s].has_promotion[p] && d.promotions[p].fear)), "no Fear");
     let breath = d.t::<SpellType>("SPELL_SYLVARITH_BREATH_FIRE");
     assert!(g.unit_can_cast(s, breath, true), "Breath Fire");
@@ -399,14 +399,14 @@ fn storm_halves_shots_and_fog_holds_them_in_round_one() {
     war(&mut g, US, THEM);
     g.player_army_sync(US);
     let s = battle_setup(&g, US, from, to);
-    assert!(s.fighters.iter().all(|f| f.arms.ranged_resist == 0 && f.arms.hold_shot_rounds == 0), "clear weather");
+    assert!(s.fighters.iter().all(|f| f.arms.ranged_resist == 0 && f.arms.hold_shot_passes == 0), "clear weather");
     let until = g.game_turn() + 3;
     g.area_effects.push(AreaEffect { kind: AreaEffectKind::Storm, owner: US, plot: to, radius: WEATHER_RADIUS, until, moved: -1 });
     let s = battle_setup(&g, US, from, to);
     assert!(s.fighters.iter().all(|f| f.arms.ranged_resist == STORM_RANGED_PERCENT));
     g.area_effects[0].kind = AreaEffectKind::Fog;
     let s = battle_setup(&g, US, from, to);
-    assert!(s.fighters.iter().all(|f| f.arms.hold_shot_rounds == 1 && f.arms.ranged_resist == 0));
+    assert!(s.fighters.iter().all(|f| f.arms.hold_shot_passes == 1 && f.arms.ranged_resist == 0));
 }
 
 #[test]
