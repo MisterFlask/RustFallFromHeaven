@@ -322,8 +322,13 @@ button.calc .target-line { text-decoration: underline dotted color-mix(in srgb, 
 .uc-stat.off { opacity: 0.45; }
 .uc-stat.off .uc-stat-k, .uc-stat.off .uc-stat-v { color: var(--c-ash); }
 .uc-label { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-stone); margin-bottom: -3px; }
-/* The attack table: Row | Attack | Per round | Hit | Crit | the damage against each reference. */
-.uc-table { display: grid; column-gap: 0; align-items: stretch; font-variant-numeric: tabular-nums; }
+/* The attack table: Row | Attack | Per battle | Hit | Crit | the damage against each reference
+   (`--uc-refs` of them). Every column is as wide as its widest cell but the attack's, which has
+   the rest: a head wider than its column's numbers costs the attack's name its room. */
+.uc-table { display: grid; grid-template-columns: auto minmax(0, 1fr) repeat(3, auto) repeat(var(--uc-refs, 3), auto); column-gap: 0; align-items: stretch; font-variant-numeric: tabular-nums; }
+.uc-th-lead { grid-column: 1 / span 2; }
+.uc-th-gap { grid-column: span 2; }
+.uc-th-dmg, .uc-td.uc-say { grid-column: span var(--uc-refs, 3); }
 .uc-th { padding: 0 5px 1px; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-stone); white-space: nowrap; align-self: end; }
 .uc-th.uc-n { text-align: right; }
 .uc-th.uc-ref { color: var(--c-sand); }
@@ -373,7 +378,14 @@ button.calc .target-line { text-decoration: underline dotted color-mix(in srgb, 
   .uc-stats { grid-template-columns: repeat(5, 1fr); }
   .uc-th, .uc-mark { font-size: 9px; letter-spacing: 0.02em; white-space: normal; }
   .uc-th, .uc-td { padding-left: 3px; padding-right: 3px; }
-  .uc-table { font-size: 12px; }
+  /* No room for the attack's column: a row is two lines, its attack over its numbers. */
+  .uc-table { font-size: 12px; grid-template-columns: auto repeat(3, auto) repeat(var(--uc-refs, 3), minmax(0, 1fr)); }
+  .uc-th-lead { grid-column: 1; }
+  .uc-th-atk { display: none; }
+  .uc-td.uc-rn { grid-row: span 2; }
+  .uc-td.uc-atk { grid-column: 2 / -1; padding-bottom: 0; }
+  .uc-td.uc-n, .uc-td.uc-dmg { border-top: 0; padding-top: 0; }
+  .uc-td.uc-atk.here { border-bottom: 0; }
 }
 
 #side { background: var(--panel); border-left: 1px solid var(--c-ash); box-shadow: inset 2px 0 0 var(--c-soot), inset 3px 0 0 var(--c-iron); overflow: auto; padding: 10px 12px; }

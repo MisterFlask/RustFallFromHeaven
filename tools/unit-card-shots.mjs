@@ -14,8 +14,9 @@
 //   caster, a charger, a large unit, a siege engine, a hero, a ship, a unit that does not fight),
 //   or of the types `--types` names.
 // - `narrow` (the same game at 420 px): build-beastman-narrow.png, the reminder boxes below the card.
-// - `fit` (the same game at 1366 x 768, or `--fit-window WxH`): every unit type's card is measured;
-//   the five tallest are listed, and any that does not fit the window fails the run.
+// - `fit` (the same game at 1366 x 768, or `--fit-window WxH`, on the isometric map: the card is
+//   the same over any map, and the check is a thousand calls to the page): every unit type's card
+//   is measured; the five tallest are listed, and any that does not fit the window fails the run.
 // - `unit` (`stage engagement`): unit-<name>.png, the card of an army's units standing in a squad.
 // - `caster` (`stage heroes`): unit-caster.png and unit-hero.png, a caster's and a hero's card.
 
@@ -67,7 +68,7 @@ async function loadPlaywright() {
   return null;
 }
 
-/** A page on a served staged save drawn by the HD-2D renderer. */
+/** A page on a served staged save (`url` names the map's renderer). */
 async function open3d(browser, url, viewport) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
   page.on("pageerror", (e) => console.error(`page error: ${e.message}`));
@@ -150,12 +151,12 @@ async function typeProbe(page, i) {
   return "#uc-probe";
 }
 
-/** Serves staged game `kind` and runs `f(page, st)`. */
-async function onStage(browser, bin, saves, kind, f, viewport = VIEW) {
+/** Serves staged game `kind` and runs `f(page, st)` on a page opened with `query`. */
+async function onStage(browser, bin, saves, kind, f, viewport = VIEW, query = "renderer=hd2d&force3d=1") {
   const st = await stage(bin, kind, path.join(saves, `staged-${kind.replace(/[^a-z0-9-]/gi, "_")}`));
   const server = await startServer({ bin, saves, extra: ["--load", st.save, "--assets", ASSETS] });
   try {
-    const page = await open3d(browser, `${server.url}/?renderer=hd2d&force3d=1`, viewport);
+    const page = await open3d(browser, `${server.url}/?${query}`, viewport);
     try {
       await settle(page);
       await f(page, st);
@@ -233,6 +234,9 @@ async function shotsNarrow(browser, bin, saves) {
 }
 
 // ---- Every unit type's card fits the window ----
+// On the isometric map: the card is the page's own elements, the same over any map, and each of
+// this check's calls to the page (five a unit type) waits for the frame being drawn, which the
+// HD-2D map takes 10-30 s over in software.
 async function checkFit(browser, bin, saves) {
   let bad = 0;
   await onStage(
@@ -270,6 +274,7 @@ async function checkFit(browser, bin, saves) {
       }
     },
     LAPTOP,
+    "renderer=iso",
   );
   return bad;
 }

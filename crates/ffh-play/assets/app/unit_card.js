@@ -86,17 +86,28 @@ function statTiles(u) {
 }
 
 /** The attack table (engagements.js `cardRows`): a line a row, the best row gilt, the row a squad
- *  places it in outlined; the warning and the notes under it. */
+ *  places it in outlined; the warning and the notes under it. A column is as wide as its widest
+ *  cell and the attack's name has what is left, so the heads stay narrow: the actions' head is on
+ *  the two header lines ("Per" over "battle": the column holds "×3"), and the damage's head takes
+ *  two lines when it names both defenses (the columns hold two digits). On a narrow window a row
+ *  is two lines, its attack over its numbers (style.css: there is no room for the attack's
+ *  column). */
 function attackTable(m) {
   const head = (text, cls = "") => h(`div.uc-th${cls}`, text);
   const refs = m.refs.length ? m.refs : ["", "", ""];
+  const per = String(m.perHead ?? "Per round");
+  const cut = per.indexOf(" ");
+  const dmg = `Damage ${m.dmgHead}`;
+  const vs = m.magic ? dmg.indexOf(" vs ") : -1;
   const cells = [
     // Two header lines: what the damage is against, then the column names and the references.
-    h("div.uc-th", { style: { gridColumn: "1 / span 5" } }),
-    h("div.uc-th.uc-th-dmg", { style: { gridColumn: `span ${refs.length}` } }, `Damage ${m.dmgHead}`),
+    h("div.uc-th.uc-th-lead"),
+    head(cut < 0 ? "" : per.slice(0, cut), ".uc-n"),
+    h("div.uc-th.uc-th-gap"),
+    h("div.uc-th.uc-th-dmg", vs < 0 ? dmg : [dmg.slice(0, vs + 3), h("br"), dmg.slice(vs + 4)]),
     head("Row"),
-    head("Attack"),
-    head(m.perHead ?? "Per round", ".uc-n"),
+    head("Attack", ".uc-th-atk"),
+    head(per.slice(cut + 1), ".uc-n"),
     head("Hit", ".uc-n"),
     head("Crit", ".uc-n"),
     refs.map((r) => head(r, ".uc-n.uc-ref")),
@@ -110,15 +121,13 @@ function attackTable(m) {
       td(r.per, ".uc-n"),
       td(r.hit, ".uc-n"),
       td(r.crit, ".uc-n"),
-      r.dmg ? r.dmg.map((v) => td(v, ".uc-n.uc-dmg")) : h(`div.uc-td.uc-dmg.uc-say${cls}`, { style: { gridColumn: `span ${refs.length}` } }, r.damage),
+      r.dmg ? r.dmg.map((v) => td(v, ".uc-n.uc-dmg")) : h(`div.uc-td.uc-dmg.uc-say${cls}`, r.damage),
     );
   }
-  return [
-    h("div.uc-label", m.label),
-    h("div.uc-table", { style: { gridTemplateColumns: `auto minmax(0, 1fr) repeat(3, auto) repeat(${refs.length}, auto)` } }, cells),
-    m.warn ? h("div.uc-warn", m.warn) : null,
-    m.notes.length ? h("div.uc-notes", m.notes.join(" ")) : null,
-  ];
+  const table = h("div.uc-table", cells);
+  // the damage's columns: as many as the references (the grid's columns are style.css's)
+  table.style.setProperty("--uc-refs", String(refs.length));
+  return [h("div.uc-label", m.label), table, m.warn ? h("div.uc-warn", m.warn) : null, m.notes.length ? h("div.uc-notes", m.notes.join(" ")) : null];
 }
 
 /** Front, Middle, Rear as three boxes from the view's `engage_actions` (an older server, without
