@@ -405,8 +405,8 @@ export class MapHd2d extends Map3D {
     };
   }
 
-  /** The resources are sprites, and the HUD marks each with a chip at every zoom as well (it fades
-   *  them out above 120 px a plot: hud.js). */
+  /** The resources are sprites, and the HUD marks each with a pin as well, from 36 px a plot up
+   *  (hud.js): a prop can stand hidden behind a town or under a stack. */
   resourceChips() {
     return true;
   }

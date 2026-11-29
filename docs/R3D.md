@@ -598,8 +598,10 @@ stack shows its top unit with up to two of its company behind it (at a city, at 
   click selects what you see in front (a mountain hides what is behind it).
 * **Marks**: team rings under every stack (gold-rimmed when selected), hover / selection / target
   frames and the path on the ground, borders, all crisp over the painted frame and ghosted through
-  trees and buildings; city plates (size, name, capital star), stack counts, moves and health; below
-  60 px a plot a team-coloured counter pin over each stack.
+  trees and buildings; city plates (size, name, capital star; an enemy's red, with crossed swords),
+  stack tags (the owner's colour, the relation, the stack's force, an enemy's threat, an own
+  stack's state: docs/HD2D.md §9b) and health; below 60 px a plot a shield pin in the owner's
+  colour carrying the force; a pin with its art over each resource.
 * Units walk between plots (a short glide with a step bob, then keep facing their heading, turned at
   most 100° from the camera); nothing moves under `prefers-reduced-motion`.
 

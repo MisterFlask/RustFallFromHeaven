@@ -14,7 +14,7 @@ import { look, iconEl, unitIcon, barEl, pix, typeIcon, promotionIcon, uiIcon } f
 import { isoSkin, isoIcon, spellIconName, actionIcon, portrait, isoBar, focusOn, unitFigure, updateInsets } from "./isoui.js";
 import { effectsOf, infoTip, partsList } from "./infotips.js";
 import { exploreShort, exploreFull } from "./explore.js";
-import { battleTerrain, openPlan, preferredRow, flashBattle, engageBrief } from "./engagements.js";
+import { battleTerrain, openPlan, preferredRow, flashBattle, engageBrief, keywordReminders } from "./engagements.js";
 import { unitCard } from "./unit_card.js";
 import { portLine, seaLineWarns } from "./sea.js";
 import { addHelp } from "./help.js";
@@ -22,6 +22,8 @@ import { plotNotes } from "./marks.js";
 import { choicesOnPlots, placePrompt } from "./ritual_rows.js";
 import { choosePlacement } from "./place.js";
 import { withCalc, calcTip } from "./calc.js";
+import { remindersNode } from "./keywords.js";
+import { forceLabel, stackForce, viewForces, THREAT_RANGE } from "./stacks.js";
 import { raidTone } from "./raids.js";
 import { openEstablish, openRefit } from "./trade.js";
 import { caravanTipLines } from "./trade_view.js";
@@ -882,6 +884,40 @@ async function loadPreview(x, y) {
   if (still()) showTip();
 }
 
+/** The force lines of the plot tooltip (stacks.js; the HD-2D stack tag's number and triangles):
+ *  `Force: N.` with a calc line a row of alike units (`rows`: showTip's, `{u, n, force, alike}`;
+ *  each unit's `force_calc` from the plot query beneath its row), and for an enemy stack the
+ *  strongest force of yours within range and the threat. What a force and a threat are is the
+ *  keywords' reminder text, in the tooltip's side boxes (keywords.jsonc KEYWORD_FORCE,
+ *  KEYWORD_THREAT; the Threat reminder's range and steps are stacks.js THREAT_RANGE and threatOf).
+ *  [] for a stack without force. */
+function forceLines(rows, x, y) {
+  const total = rows.reduce((t, r) => t + r.force, 0);
+  if (total <= 0) return [];
+  const calc = [];
+  for (const r of rows) {
+    if (r.force <= 0) continue;
+    const name = r.u.name ? r.u.name : dname("UnitType", r.u.type);
+    calc.push(r.n > 1 ? (r.alike ? `${name} ×${r.n}: ${forceLabel(r.u.force)} each.` : `${name} ×${r.n}: ${forceLabel(r.force)} in all.`) : `${name}: ${forceLabel(r.force)}.`);
+    for (const l of Array.isArray(r.u.force_calc) ? r.u.force_calc : []) if (l) calc.push(l);
+  }
+  const out = [h("div.tip-force", `Force: ${forceLabel(total)}.`), calcTip(calc)];
+  const keys = ["KEYWORD_FORCE"];
+  const forces = viewForces(S);
+  const enemy = forces ? rows.filter((r) => forces.relation(r.u.owner) === "enemy").reduce((t, r) => t + r.force, 0) : 0;
+  if (enemy > 0) {
+    const t = forces.threat(x, y, enemy);
+    if (t.against !== null) {
+      out.push(h("div.tip-threat", `Your strongest force within ${THREAT_RANGE} plots: ${forceLabel(t.against)}.`));
+      const ratio = t.against > 0 ? `${forceLabel(enemy)} ÷ ${forceLabel(t.against)} = ${(enemy / t.against).toFixed(1)}` : `${forceLabel(enemy)} against 0`;
+      out.push(h(`div.tip-threat${t.level >= 2 ? ".warn" : ""}`, `Threat: ${t.level} of 3 (${ratio}).`));
+      keys.push("KEYWORD_THREAT");
+    }
+  }
+  out.push(remindersNode(keywordReminders(keys)));
+  return out.filter(Boolean);
+}
+
 /** The tooltip of the hovered plot: what the map arrays and the view say, then the plot query,
  *  the path and the attack odds once they arrive. */
 function showTip() {
@@ -984,8 +1020,12 @@ function showTip() {
       const own = u.wounds || (u.card !== null && u.card !== undefined) || u.caravan;
       const key = own ? null : `${u.owner}|${u.type}|${u.name ?? ""}|${u.level}|${health}`;
       const same = key && rows.find((r) => r.key === key);
-      if (same) same.n += 1;
-      else rows.push({ key, u, health, n: 1 });
+      const f = u.force ?? 0;
+      if (same) {
+        same.n += 1;
+        same.force += f;
+        same.alike &&= f === same.u.force;
+      } else rows.push({ key, u, health, n: 1, force: f, alike: true });
     }
     const shown = rows.slice(0, 8).map(({ u, health, n }) =>
       h(
@@ -1004,6 +1044,7 @@ function showTip() {
     lines.push(...shown);
     const rest = rows.slice(8).reduce((t, r) => t + r.n, 0);
     if (rest) lines.push(h("div.dim", `and ${rest} more`));
+    lines.push(...forceLines(rows, x, y));
     // Another player's stack: a click opens the plot panel, whose Squads… shows its squads.
     if (units.some((u) => u.owner !== me()?.player) && !ownUnitsAt(x, y).length) lines.push(h("div.dim.tip-squads-hint", `${mapView?.touch ? "Tap" : "Click"}: Squads… in the plot panel`));
   }

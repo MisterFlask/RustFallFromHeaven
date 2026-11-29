@@ -43,6 +43,9 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_FIRST_STRIKE", &["speed in a battle", "rolled at the battle's start"]),
     ("KEYWORD_WITHDRAWAL", &["rolls its withdrawal chance", "leaves the battle alive"]),
     ("KEYWORD_COMBAT_LIMIT", &["never take a target below", "does not aim at a target already there"]),
+    // The map's stack tags (docs/HD2D.md, section 9b).
+    ("KEYWORD_FORCE", &["higher of its base atk and def", "sum of its units' forces"]),
+    ("KEYWORD_THREAT", &["a city of yours with no unit counts as 0", "at least twice yours"]),
 ];
 
 /// The forbidden pieces of every keyword: its fragments and each sentence of its reminder text.

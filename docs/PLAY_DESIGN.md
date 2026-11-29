@@ -519,7 +519,7 @@ At EOF of stdin: answer open decisions with the advisor and either quit (default
  "cities":[{"id":3,"owner":0,"x":12,"y":30,"name":"Taranis","size":5,"capital":true,"visible":true,
             "production":{"order":0,"type":312,"turns":3},"idle":false,"defense":20,"walls":false}],
  "units":[{"id":881,"owner":0,"visual_owner":0,"type":312,"x":12,"y":31,"group":402,"hp":100,"moves":60,"max_moves":120,
-           "level":2,"xp":7,"promo_ready":false,"activity":2}],
+           "level":2,"force":300,"xp":7,"promo_ready":false,"activity":2}],
  "groups":[{"id":402,"head":881,"units":[881,890],"ready":true,"missions":[{"m":0,"d1":15,"d2":33}],"automated":false}],
  "pending":{"events":[...],"votes":[...],"research_needed":false,"idle_cities":[7],"promotions_ready":[881],"ready_groups":[402,409]},
  "log_next":4211}
@@ -528,6 +528,7 @@ At EOF of stdin: answer open decisions with the advisor and either quit (default
 **Fog rules:**
 * Own units are always shown.
 * Foreign units are shown only on plots with `plot_is_visible(p, team)` and `!unit_is_invisible(u, team, true)` (C++'s default `bCheckCargo`: the cargo of a foreign transport is hidden; P3 as built); their owner is the `visual_owner`, which respects hidden nationality (a foreign unit's reply has no separate true owner, no group, moves or experience).
+* Every unit shown, own or foreign, carries `force`: `Game::unit_force` (docs/UNIT_STATS.md section 10), x10, shown /10; the map's stack tags show the sum of a stack's.
 * For foreign cities, name and owner are shown when `city_is_revealed`; size, defence and walls (a Walls or Palisade building, which the city art draws) only when the plot is visible.
 * Unmet players are omitted.
 * Log entries tagged with a player go to that player only. An untagged entry (`player == None`) carries its audience (`LogEntry::audience`), which ffh-core computes where it logs the message, as C++ tests each player when it sends: war, peace and vassal changes to the players whose team is one of the two or has met both; a city captured, razed or liberated to those whose team has revealed it; circumnavigation to those who met the team, and "An unknown civilization has circumnavigated the globe!" to the others; vote results to voting members; event world news to those who met the event's player; vote-source religions, special buildings, nukes and the Armageddon deck to everyone; `Audience::Tools` (debug lines) to nobody but the observer. The drain passes h the entries that reach it (`LogEntry::reaches`); no text is matched.
@@ -586,7 +587,7 @@ All queries are pure, run under `QueryGuard` and follow the allow-list.
 | `q` | Returns |
 |---|---|
 | `status`, `pending`, `view`, `map`, `data`, `setup`, `saves` | as above |
-| `plot {x,y}` | Terrain, feature, river edges, yields, defence modifier, move cost, owner and culture, improvement (with upgrade progress), route, the minimum level to enter, visible units with stats |
+| `plot {x,y}` | Terrain, feature, river edges, yields, defence modifier, move cost, owner and culture, improvement (with upgrade progress), route, the minimum level to enter, visible units with stats; each unit whose force has a factor (a combat bonus, damage) carries `force_calc`, the lines of its force's calculation (`Game::unit_force_calc`) |
 | `group {units}` | Unit details (strength, moves, HP, XP, level, race, promotions, summon duration, cargo) plus **actions**, enumerated as C++ `canHandleAction` does. Missions × candidate data come from `group_can_start_mission(.., true)` (visible) and `(.., false)` (enabled): builds with turns, JOIN specialists, CONSTRUCT buildings, SPREAD religions, LEAD targets. Commands come from `unit_can_do_command`, spells from `unit_can_cast(u, s, true/false)` with help text, promotions from `unit_can_promote`, upgrades from `unit_can_upgrade` with `unit_upgrade_price`, load targets from the plot. |
 | `path {units,x,y,flags}` | Interface finder: nodes with turn of arrival, total turns, `declare_war_team`, `is_attack` |
 | `combat {units,x,y}` | Attacker from `group_ai_get_best_group_attacker(grp, plot, true, false, false)`, defender from `plot_get_best_defender(plot, None, Some(h), Some(att), true, false, false)`, odds in per mille from `get_combat_odds`, plus a **CombatDetails breakdown** via `unit_max_combat_str(.., Some(&mut details))` (modifiers, first strikes, withdraw, collateral), as `setCombatPlotHelp` does |
@@ -699,7 +700,8 @@ and a battle's verdict (the battle report and the watched battle). The rest of t
 * Culture borders from `revealed_owner`.
 * Fog: dimmed when fogged, black when unrevealed.
 * City boxes showing name, size, production and turns, and a capital mark.
-* Unit stacks: owner colour, unit abbreviation, HP bar, moves pip, count badge.
+* Unit stacks: owner colour, unit abbreviation, HP bar, moves pip, count badge. (The HD-2D map's
+  tag says the owner, the relation, the stack's force and an enemy's threat instead: docs/HD2D.md §9b.)
 * Selection highlight and hover tooltip (plot query).
 * **Layers:** terrain, political, and yield digits (tui graft).
 * Minimap, zoom, pan, centre on a unit or city.

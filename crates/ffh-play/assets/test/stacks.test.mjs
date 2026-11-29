@@ -129,3 +129,54 @@ test("unitMoves: net displacement of the units that changed tile, wrap-aware", (
   assert.equal(positions.has(1), false);
   assert.deepEqual(positions.get(3), { x: 1, y: 1 });
 });
+
+test("a stack's force, its owner's relation and its threat", () => {
+  assert.equal(St.forceLabel(400), "40");
+  assert.equal(St.forceShort(1440), "144");
+  assert.equal(St.forceShort(9994), "999");
+  assert.equal(St.forceShort(12000), "1.2k");
+  assert.equal(St.stackForce([{ force: 400 }, {}, { force: 160 }]), 560);
+  assert.equal(St.stackForce([]), 0);
+  // Relations: own; enemy (a barbarian, or at war); ally (team, vassal, master, defensive pact); else peace.
+  const players = new Map([
+    [0, { id: 0, team: 0 }],
+    [1, { id: 1, team: 1, war: true }],
+    [2, { id: 2, team: 2, barbarian: true }],
+    [3, { id: 3, team: 0 }],
+    [4, { id: 4, team: 4, vassal_of_us: true }],
+    [5, { id: 5, team: 5, our_master: true }],
+    [6, { id: 6, team: 6, defensive_pact: true }],
+    [7, { id: 7, team: 7 }],
+  ]);
+  const rel = (o) => St.relationOf(o, players, 0);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 99].map(rel), ["own", "enemy", "enemy", "ally", "ally", "ally", "ally", "peace", "peace"]);
+  assert.equal(St.relationOf(3, players, 0, 3), "peace", "the team given wins over the player's entry");
+  // Threat: against the largest force of mine within 3 plots (step distance, x wraps).
+  const mine = [{ x: 10, y: 10, force: 300 }, { x: 12, y: 10, force: 100 }];
+  const at = (x, y, force, geo) => St.threatOf({ x, y, force }, mine, geo);
+  assert.deepEqual(at(13, 13, 600), { level: 3, against: 300 });
+  assert.deepEqual(at(13, 13, 599), { level: 2, against: 300 });
+  assert.deepEqual(at(13, 13, 300), { level: 2, against: 300 });
+  assert.deepEqual(at(13, 13, 150), { level: 1, against: 300 });
+  assert.deepEqual(at(13, 13, 149), { level: 0, against: 300 });
+  assert.deepEqual(at(15, 10, 200), { level: 3, against: 100 }, "only what is within range counts");
+  assert.deepEqual(at(16, 10, 900), { level: 0, against: null }, "nothing of mine in range");
+  assert.deepEqual(at(13, 13, 0), { level: 0, against: 300 }, "no force, no threat");
+  // An empty city of mine counts, with force 0: any force is a threat of 3.
+  assert.deepEqual(St.threatOf({ x: 1, y: 1, force: 10 }, [{ x: 2, y: 2, force: 0 }]), { level: 3, against: 0 });
+  // Across the map's wrap: x 1 and x 38 are 3 apart on a 40-wide map.
+  assert.equal(St.threatOf({ x: 1, y: 5, force: 50 }, [{ x: 38, y: 5, force: 100 }], { w: 40, wrap: true }).against, 100);
+  assert.equal(St.threatOf({ x: 1, y: 5, force: 50 }, [{ x: 38, y: 5, force: 100 }], { w: 40, wrap: false }).against, null);
+  assert.equal(St.THREAT_RANGE, 3);
+  // Mine: my units' force summed by plot, my cities at 0.
+  const m = St.mineOf([{ owner: 0, x: 1, y: 1, force: 40 }, { owner: 0, x: 1, y: 1, force: 60 }, { owner: 1, x: 1, y: 1, force: 999 }, { owner: 0, x: 2, y: 1 }], [{ owner: 0, x: 5, y: 5 }, { owner: 1, x: 6, y: 6 }], 0);
+  assert.deepEqual(m, [{ x: 1, y: 1, force: 100 }, { x: 2, y: 1, force: 0 }, { x: 5, y: 5, force: 0 }]);
+  // Once a view: the same object while the view is the same, a new one for a new view.
+  const state = { view: { me: { player: 0, team: 0 } }, units: new Map([[1, { owner: 0, x: 3, y: 3, force: 100 }]]), cities: new Map(), players, map: { w: 40, wrap_x: true } };
+  const f = St.viewForces(state);
+  assert.equal(St.viewForces(state), f);
+  assert.equal(f.relation(1), "enemy");
+  assert.deepEqual(f.threat(5, 5, 250), { level: 3, against: 100 });
+  state.view = { ...state.view };
+  assert.notEqual(St.viewForces(state), f);
+});

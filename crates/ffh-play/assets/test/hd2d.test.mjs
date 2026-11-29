@@ -658,9 +658,22 @@ test("the grid's marks by zoom and layer (map3d.js gridOpts)", async () => {
   assert.equal(opts(52).grid, 0);
   assert.equal(opts(44).grid, 0);
   assert.ok(opts(62).grid > 0 && opts(62).grid < 0.2);
-  // The Yields layer: whole lines, at least half strength, from 40 px a plot.
-  assert.deepEqual(opts(96, "yield"), { grid: 0.5, gridTicks: 0 });
-  assert.deepEqual(opts(40, "yield"), { grid: 0.5, gridTicks: 0 });
+  // The Yields layer: whole lines, at strength 0.35 or more, from 40 px a plot.
+  assert.deepEqual(opts(96, "yield"), { grid: 0.35, gridTicks: 0 });
+  assert.deepEqual(opts(40, "yield"), { grid: 0.35, gridTicks: 0 });
   // The 3D renderer: whole lines at every zoom.
   assert.deepEqual(opts(44, null, DEFAULTS), { grid: DEFAULTS.grid, gridTicks: 0 });
+});
+
+test("every resource's map marker has its own art", async () => {
+  const { resourceArtKey, resourceArtInfo } = await import("../app/r3d/hud.js");
+  const types = data.tables.BonusType.map((b) => b.type);
+  assert.ok(types.length > 20, "the data's resources");
+  const owner = new Map();
+  for (const t of types) {
+    const key = resourceArtKey(t);
+    assert.ok(key && resourceArtInfo(key), `${t} resolves to an art key with a sprite (${key})`);
+    assert.ok(!owner.has(key), `${t} and ${owner.get(key)} share the marker art ${key}`);
+    owner.set(key, t);
+  }
 });

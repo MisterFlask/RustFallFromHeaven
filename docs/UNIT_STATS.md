@@ -310,8 +310,13 @@ defensive strike -DEF/5; spell damage resistance DEF/5; the Fear check
 ATK x 8 / 10 %; Domination rating + (100 - resist); Pillar of Fire and the Citadel event half the
 rating; Rantine's Convert City, The Cull's order, the best land unit and upgrade picks
 by rating; Commander Join (AI) rating above 50; Take Equipment (AI) rating more than 20 above the
-holder's. A crusade's or loan's **force** (`crusade_unit_force`) is the rating with the unit's
-combat bonus, x10, scaled by health, shown /10 (a healthy Axeman's 40).
+holder's. A unit's **force** (`Game::unit_force`) is the rating with the unit's combat bonus,
+x10, scaled by health, shown /10 (a healthy Axeman's 40); crusades and loans record it
+(`crusade_unit_force` reads it), and the map's stack tags show its sum. `Game::unit_force_calc`
+gives its calculation for the tooltip (`Base 40 × 110% combat bonus × 82% health = 36.`; a factor
+of 100% is left out, and a unit with no factor has no line): the rating is still never shown under
+that name, and the Force keyword's reminder says what the base is (the higher of the unit's base
+ATK and DEF).
 
 **What the player sees.** A land unit's card, strip and tooltips show ATK and DEF, never a
 strength; the unit help's first line has no strength (its sheet follows). A ship keeps its ⚔

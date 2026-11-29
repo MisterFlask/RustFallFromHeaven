@@ -22,17 +22,13 @@ import { run } from "./commands.js";
 import { playerPortrait, PORTRAIT } from "./portraits.js";
 import { isoSkin, unlockIcon } from "./isoui.js";
 import { playerColor } from "./tiles.js";
+import { forceLabel } from "./stacks.js";
 
 /** The map hooks (main.js `init`): `centerOn(x, y)` brings the camera to a plot. */
 const hooks = { centerOn: null };
 
 export function init({ centerOn } = {}) {
   hooks.centerOn = centerOn ?? null;
-}
-
-/** A force for people (the rules count x10). */
-export function forceLabel(s) {
-  return String(Math.round(s / 10));
 }
 
 /** Who called crusade `kind` (`crusades` query `kind` object, or a pending call's `source`). */

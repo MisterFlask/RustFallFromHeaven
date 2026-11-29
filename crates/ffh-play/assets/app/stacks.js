@@ -1,6 +1,7 @@
 // The stacks on the map, computed without the DOM (tested by assets/test/stacks.test.mjs): each
 // tile's stack (head unit and its state: docs/ART.md 10.1, drawn by the HD-2D and 3D maps' dressing;
-// the units of its squad the HD-2D map draws as figures) and the units' moves since the last view (the isometric map's move slide).
+// the units of its squad the HD-2D map draws as figures), the units' moves since the last view (the isometric map's move slide),
+// and a stack's force, its owner's relation to the viewer and its threat (the HD-2D stack tags).
 
 /** Civ4's activities as the art's state marks (ui/mark_<state>). Fortified units sleep in C++
  *  (MISSION_FORTIFY sets ACTIVITY_SLEEP), so a sleeping unit that can fight shows the shield. */
@@ -123,4 +124,131 @@ export function unitMoves(prev, units, w, wrap) {
     moved.push({ id: u.id, dx, dy: u.y - p.y });
   }
   return { positions, moved };
+}
+
+// ---- Who owns a stack, friend or enemy, and how big a problem it is (the HD-2D map's stack tags,
+// r3d/hud.js; the plot tooltip, units.js). Force is the rules' (`crusade_unit_force`: a unit's
+// rating with its combat bonus, scaled by health, counted x10: a healthy Axeman is 400, shown 40).
+
+/** A force for people (the rules count x10). */
+export function forceLabel(s) {
+  return String(Math.round(s / 10));
+}
+
+/** A force for a tag: `forceLabel`, 1000 and above as `1.2k`. */
+export function forceShort(s) {
+  const n = Math.round(s / 10);
+  if (n < 1000) return String(n);
+  const k = Math.round(n / 100) / 10;
+  return `${k >= 100 ? Math.round(k) : k}k`;
+}
+
+/** The sum of the units' force (raw, x10); a unit without one counts 0. */
+export function stackForce(units) {
+  let f = 0;
+  for (const u of units ?? []) f += u?.force ?? 0;
+  return f;
+}
+
+/** How the viewer stands to `owner`: "own" | "enemy" | "ally" | "peace". `players`: the view's
+ *  players (a Map or an object by id: `war`, `team`, `barbarian`, `vassal_of_us`, `our_master`,
+ *  `defensive_pact`); `mePlayer`: the viewer; `meTeam`: its team (else its player entry's). Enemy:
+ *  a barbarian, or at war with you; ally: on your team, your vassal, your master, or in a defensive
+ *  pact with you. */
+export function relationOf(owner, players, mePlayer, meTeam) {
+  if (owner === mePlayer) return "own";
+  const get = (id) => (typeof players?.get === "function" ? players.get(id) : players?.[id]);
+  const p = get(owner);
+  if (!p) return "peace";
+  if (p.barbarian || p.war) return "enemy";
+  const team = meTeam ?? get(mePlayer)?.team;
+  if ((team !== undefined && team !== null && p.team === team) || p.vassal_of_us || p.our_master || p.defensive_pact) return "ally";
+  return "peace";
+}
+
+/** How far (plots) a threat looks for what it threatens. */
+export const THREAT_RANGE = 3;
+
+/** Step distance between two plots (the larger of |dx|, |dy|), with the map's x wrap (`w`, `wrap`). */
+export function stepDistance(ax, ay, bx, by, w = 0, wrap = false) {
+  let dx = Math.abs(ax - bx);
+  if (wrap && w > 0) {
+    dx %= w;
+    dx = Math.min(dx, w - dx);
+  }
+  return Math.max(dx, Math.abs(ay - by));
+}
+
+/** The largest force in `mine` ([{x, y, force}]) within `THREAT_RANGE` plots of (x, y), or null. */
+export function strongestNear(x, y, mine, w = 0, wrap = false) {
+  let best = null;
+  for (const m of mine ?? []) {
+    if (stepDistance(x, y, m.x, m.y, w, wrap) > THREAT_RANGE) continue;
+    const f = m.force ?? 0;
+    if (best === null || f > best) best = f;
+  }
+  return best;
+}
+
+/** How big a problem an enemy stack is: `{level: 0..3, against}`. `stack`: `{x, y, force}` (or
+ *  `units`, summed); `mine`: the viewer's stacks and cities, `[{x, y, force}]` (a city with no unit
+ *  in it has force 0); `against`: the largest force of `mine` within `THREAT_RANGE` plots, null
+ *  when none. With F the stack's force and R `against`: 3 when F >= 2R, 2 when F >= R, 1 when
+ *  2F >= R, else 0; 0 when nothing of mine is in range or F is 0. */
+export function threatOf(stack, mine, { w = 0, wrap = false } = {}) {
+  const F = stack.force ?? stackForce(stack.units);
+  const R = strongestNear(stack.x, stack.y, mine, w, wrap);
+  if (R === null || F <= 0) return { level: 0, against: R };
+  const level = F >= 2 * R ? 3 : F >= R ? 2 : 2 * F >= R ? 1 : 0;
+  return { level, against: R };
+}
+
+/** The viewer's stacks (force summed by plot) and cities (force 0) as `threatOf`'s `mine`, from
+ *  the view's `units` and `cities` (iterables of entries with `owner`, `x`, `y`). */
+export function mineOf(units, cities, mePlayer) {
+  const byPlot = new Map();
+  for (const u of units ?? []) {
+    if (u.owner !== mePlayer) continue;
+    const k = `${u.x},${u.y}`;
+    const e = byPlot.get(k);
+    if (e) e.force += u.force ?? 0;
+    else byPlot.set(k, { x: u.x, y: u.y, force: u.force ?? 0 });
+  }
+  const out = [...byPlot.values()];
+  for (const c of cities ?? []) if (c.owner === mePlayer) out.push({ x: c.x, y: c.y, force: 0 });
+  return out;
+}
+
+const FORCES = new WeakMap();
+
+/** The relations and threats of view `state.view` (the client's state `S`: `view`, `units`,
+ *  `cities`, `players`, `map`), computed once a view (keyed by the view object): `{mine,
+ *  relation(owner), threat(x, y, force)}`, a threat memoized by plot and force. */
+export function viewForces(state) {
+  const view = state?.view;
+  if (!view || typeof view !== "object") return null;
+  let f = FORCES.get(view);
+  if (f) return f;
+  const meP = view.me?.player ?? null;
+  const meT = view.me?.team ?? null;
+  const mine = mineOf(state.units?.values?.() ?? [], state.cities?.values?.() ?? [], meP);
+  const geo = { w: state.map?.w ?? 0, wrap: !!state.map?.wrap_x };
+  const rel = new Map();
+  const threats = new Map();
+  f = {
+    mine,
+    relation(owner) {
+      let r = rel.get(owner);
+      if (r === undefined) rel.set(owner, (r = relationOf(owner, state.players, meP, meT)));
+      return r;
+    },
+    threat(x, y, force) {
+      const k = `${x},${y},${force}`;
+      let t = threats.get(k);
+      if (!t) threats.set(k, (t = threatOf({ x, y, force }, mine, geo)));
+      return t;
+    },
+  };
+  FORCES.set(view, f);
+  return f;
 }

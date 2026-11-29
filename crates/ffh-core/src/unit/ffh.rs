@@ -18,6 +18,23 @@ use crate::game::Game;
 use crate::ids::*;
 use ffh_data::*;
 
+/// The parts of a unit's force (`Game::unit_force`), read once so that the force and its
+/// calculation (`Game::unit_force_calc`) cannot drift.
+struct ForceParts {
+    /// `Game::unit_rating`, above 0.
+    rating: i32,
+    /// 100 + the unit's general combat bonus, at least 10.
+    bonus_pct: i32,
+    hp: i32,
+    max_hp: i32,
+}
+
+impl ForceParts {
+    fn force(&self) -> i32 {
+        self.rating * self.bonus_pct / 10 * self.hp / self.max_hp
+    }
+}
+
 /// Why a unit cannot cast a spell (`Game::unit_cast_refusal`), a check of C++ `CvUnit::canCast`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpellRefusal {
@@ -2132,6 +2149,44 @@ impl Game {
         self.unit_attack_rating(u).max(self.unit_defense_rating(u))
     }
 
+    /// The parts of unit `u`'s force ([`Self::unit_force`]); `None` for a unit with no rating.
+    fn unit_force_parts(&self, u: UnitId) -> Option<ForceParts> {
+        let rating = self.unit_rating(u);
+        if rating <= 0 {
+            return None;
+        }
+        let unit = &self.units[u];
+        let max_hp = self.d.defines.max_hit_points.max(1);
+        Some(ForceParts { rating, bonus_pct: (100 + unit.extra_combat_percent).max(10), hp: (max_hp - unit.damage).clamp(0, max_hp), max_hp })
+    }
+
+    /// The unit's force (docs/UNIT_STATS.md, "Ratings"): its rating with its general combat bonus,
+    /// x 10, scaled by its health (an Axeman at full health: 400; shown /10). 0 for a unit with
+    /// no rating. Crusades and loans record it; the map's stack tags show its sum.
+    pub fn unit_force(&self, u: UnitId) -> i32 {
+        self.unit_force_parts(u).map_or(0, |f| f.force())
+    }
+
+    /// The calculation of [`Self::unit_force`] for people (/10, rounded as the force is shown), a
+    /// line: `Base 40 × 110% combat bonus × 82% health = 36.` (the base: the higher of its base
+    /// ATK and DEF, as the Force keyword's reminder says). A factor of 100% is left out; empty for
+    /// a unit with no rating, and for one with no factor (its force is its base: nothing to
+    /// calculate).
+    pub fn unit_force_calc(&self, u: UnitId) -> Vec<String> {
+        let Some(f) = self.unit_force_parts(u) else { return Vec::new() };
+        let mut factors = String::new();
+        if f.bonus_pct != 100 {
+            factors += &format!(" × {}% combat bonus", f.bonus_pct);
+        }
+        if f.hp != f.max_hp {
+            factors += &format!(" × {}% health", f.hp * 100 / f.max_hp);
+        }
+        if factors.is_empty() {
+            return Vec::new();
+        }
+        vec![format!("Base {}{factors} = {}.", f.rating, (f.force() + 5) / 10)]
+    }
+
     /// Changes the unit's own attack points (Python effects, affinities; C++
     /// `changeBaseCombatStr`, in strength points there).
     pub fn unit_change_attack_points(&mut self, u: UnitId, change: i32) {
@@ -2562,6 +2617,57 @@ mod tests {
         let chance = g.unit_get_resist_chance(target, caster, rage);
         assert_eq!(g.unit_is_resisted(target, caster, rage), roll <= chance);
         assert_eq!(g.soren_rand.seed(), rand.seed());
+    }
+
+    #[test]
+    fn unit_force_and_its_calculation() {
+        let mut g = test_game();
+        let p0 = PlayerId(0);
+        // The formula `crusade_unit_force` held before `unit_force` took it over.
+        let before = |g: &Game, u: UnitId| {
+            let base = g.unit_rating(u);
+            if base <= 0 {
+                return 0;
+            }
+            let unit = &g.units[u];
+            let max_hp = g.d.defines.max_hit_points.max(1);
+            let hp = (max_hp - unit.damage).clamp(0, max_hp);
+            base * (100 + unit.extra_combat_percent).max(10) / 10 * hp / max_hp
+        };
+        // The final number of a calc line (`... = 36.`).
+        let shown = |line: &str| line.rsplit(' ').next().unwrap().trim_end_matches('.').parse::<i32>().unwrap();
+        let axe = add_unit(&mut g, p0, "UNIT_AXEMAN", 1, 1);
+        let rating = g.unit_rating(axe);
+        assert!(rating > 0);
+        for (bonus, damage) in [(0, 0), (0, 18), (10, 0), (10, 18), (25, 37)] {
+            g.units[axe].extra_combat_percent = bonus;
+            g.units[axe].damage = damage;
+            let force = g.unit_force(axe);
+            assert_eq!(force, before(&g, axe), "bonus {bonus}, damage {damage}");
+            assert_eq!(g.crusade_unit_force(axe), force);
+            let calc = g.unit_force_calc(axe);
+            if bonus == 0 && damage == 0 {
+                // No factor: the force is the base, and there is nothing to calculate.
+                assert!(calc.is_empty(), "{calc:?}");
+                assert_eq!(force, rating * 10);
+                continue;
+            }
+            assert_eq!(calc.len(), 1);
+            assert!(calc[0].starts_with(&format!("Base {rating} ×")), "{}", calc[0]);
+            assert_eq!(calc[0].contains("combat bonus"), bonus != 0, "{}", calc[0]);
+            assert_eq!(calc[0].contains("health"), damage != 0, "{}", calc[0]);
+            // The line ends on the force as it is shown: /10, rounded.
+            assert_eq!(shown(&calc[0]), (force + 5) / 10, "{}", calc[0]);
+        }
+        g.units[axe].extra_combat_percent = 10;
+        g.units[axe].damage = 18;
+        assert_eq!(g.unit_force_calc(axe), vec![format!("Base {rating} × 110% combat bonus × 82% health = {}.", (g.unit_force(axe) + 5) / 10)]);
+
+        // A unit with no rating has no force and no calculation.
+        let settler = add_unit(&mut g, p0, "UNIT_SETTLER", 2, 1);
+        assert_eq!(g.unit_rating(settler), 0);
+        assert_eq!(g.unit_force(settler), 0);
+        assert!(g.unit_force_calc(settler).is_empty());
     }
 
     #[test]

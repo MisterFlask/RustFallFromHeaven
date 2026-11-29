@@ -358,6 +358,11 @@ pub fn plot(v: &Viewer, x: i32, y: i32, units: &[UnitId], squads: bool) -> Resul
             .map(|&u| {
                 let mut uj = unit_json(v, u);
                 crate::view::units::unit_ratings(g, u, &mut uj);
+                // Its force's calculation (the stack tag's tooltip; `force` is in `unit_json`).
+                let force_calc = g.unit_force_calc(u);
+                if !force_calc.is_empty() {
+                    uj.set("force_calc", Json::Arr(force_calc.into_iter().map(Json::from).collect()));
+                }
                 // C++ plot help lists a visible unit's promotions.
                 uj.set("promotions", Json::Arr(d.promotions.keys().filter(|&pr| g.units[u].has_promotion[pr]).map(Json::idx).collect()));
                 // Under debug reveal (an observer's view): what the AI has the unit do.

@@ -551,6 +551,43 @@ fn target_actions_follow_the_interface_modes() {
     assert_eq!(target_actions(&s, &[scout, warrior]).iter().map(mode).collect::<Vec<_>>(), ["INTERFACEMODE_GO_TO", "INTERFACEMODE_ROUTE_TO"]);
 }
 
+/// Every unit in the view carries its force; the plot query's units carry its calculation too (a
+/// unit with no rating has none). Units placed by hand in the capital.
+#[test]
+fn units_carry_their_force_and_the_plot_query_its_calculation() {
+    let mut s = duel(3);
+    let h = s.human;
+    let (x, y) = s.read(|g| {
+        let c = g.players[h].cities[0];
+        (g.cities[c].x, g.cities[c].y)
+    });
+    let civ = s.g.player_get_civilization_type(h).unwrap();
+    let make = |s: &mut Session, class: &str| {
+        let t = s.g.d.civ_unit(civ, s.g.d.t(class)).unwrap_or_else(|| panic!("{class}"));
+        s.g.player_init_unit(h, t, x, y, None, None)
+    };
+    let warrior = make(&mut s, "UNITCLASS_WARRIOR");
+    let settler = make(&mut s, "UNITCLASS_SETTLER");
+    s.g.units[warrior].damage = 25;
+    s.g.units[warrior].extra_combat_percent = 10;
+    let find = |list: &Json, u: UnitId| list.as_arr().unwrap().iter().find(|j| j.req::<UnitId>("id") == Ok(u)).cloned().unwrap_or_else(|| panic!("unit {u:?} listed"));
+
+    let view = s.query(&Query::View).unwrap();
+    let units = view.get("units").unwrap();
+    assert!(units.as_arr().unwrap().iter().all(|j| j.get("force").and_then(Json::as_i64).is_some()), "every unit has a force");
+    assert_eq!(find(units, warrior).req::<i64>("force"), Ok(s.g.unit_force(warrior) as i64));
+    assert!(s.g.unit_force(warrior) > 0);
+    assert_eq!(find(units, settler).req::<i64>("force"), Ok(0));
+    assert!(find(units, warrior).get("force_calc").is_none(), "the calculation is the plot query's");
+
+    let plot = s.query(&Query::Plot { x, y, units: vec![], squads: false }).unwrap();
+    let units = plot.get("units").unwrap();
+    let calc: Vec<String> = find(units, warrior).get("force_calc").expect("force_calc").as_arr().unwrap().iter().map(|l| l.as_str().unwrap().to_string()).collect();
+    assert_eq!(calc, s.g.unit_force_calc(warrior));
+    assert!(calc[0].contains("× 110% combat bonus × 75% health"), "{}", calc[0]);
+    assert!(find(units, settler).get("force_calc").is_none(), "no rating: no calculation");
+}
+
 /// Prints every reply of a control point (`cargo test --release -p ffh-play --test views --
 /// --ignored --nocapture`), to read them.
 #[test]

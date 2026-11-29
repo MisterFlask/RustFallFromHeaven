@@ -1,6 +1,7 @@
 // The 3D map's interface marks (docs/R3D.md "Readability"), drawn on the map's 2D canvas over the
-// WebGL frame, outside every painterly filter: city name plates (size, capital star), unit stack
-// badges (count, moves, health), the Yields layer's numbers and the combat flashes. Each is
+// WebGL frame, outside every painterly filter: city name plates (size, capital star, an enemy's
+// swords), unit stack tags (owner, friend or enemy, force, threat, state, health), the resource
+// markers, the Yields layer's plates and the combat flashes. Each is
 // anchored to a world point and projected with the frame's camera, so it tracks the 3D scene.
 // The Sea layer itself is in the world (sealayer.js); here only its cut lanes' labels, the wear
 // pips, the harbour marks on the plates, and the boxes a hover or a click finds a sea by.
@@ -18,8 +19,158 @@ import { stackWear, drawWearPip, drawHarbourMark } from "../sea.js";
 import { outpostTag } from "../lanes.js";
 import { drawMarksR3d } from "../marks.js";
 import { starHit } from "../plates.js";
+import { forceShort, stackForce, viewForces } from "../stacks.js";
+import { CARDS, RESOURCES } from "./hd2d/art/index.js";
+import { ISO_TABLES } from "../iso.js";
+import { SPRITES } from "../iso/sprites.js";
 
 const FONT = "system-ui, 'DejaVu Sans', 'Segoe UI', sans-serif";
+
+/** The stack tags' and plates' colours by the owner's relation to the viewer (stacks.js
+ *  `relationOf`): [body, rim]. */
+const RELATION_STYLE = {
+  own: ["rgba(18,14,12,0.9)", "#f4ecd8"],
+  peace: ["rgba(18,14,12,0.9)", "#8a8478"],
+  ally: ["rgba(16,44,32,0.9)", "#5fd08a"],
+  enemy: ["rgba(96,20,16,0.92)", "#ff5a40"],
+};
+const ENEMY_CITY_BODY = "rgba(96,20,16,0.88)";
+const PICKED_RIM = "#ffd75a";
+const INK = "#f4ecd8";
+
+/** Crossed swords (an enemy's mark) in the square at (x, y) of side `sz`: two strokes, each sword
+ *  a blade from its hilt at a lower corner to its point at the opposite upper corner, with a short
+ *  crossguard near the hilt. */
+function crossedSwords(g, x, y, sz, colour = INK) {
+  g.save();
+  g.lineCap = "round";
+  g.strokeStyle = colour;
+  g.lineWidth = Math.max(1.5, sz * 0.15);
+  const guard = sz * 0.2;
+  for (const dir of [1, -1]) {
+    // Hilt at the lower corner, point at the opposite upper corner.
+    const hx = dir > 0 ? x : x + sz, hy = y + sz;
+    const px = dir > 0 ? x + sz : x, py = y;
+    // The guard: across the blade, a quarter of the way up from the hilt.
+    const gx = hx + (px - hx) * 0.27, gy = hy + (py - hy) * 0.27;
+    g.beginPath();
+    g.moveTo(hx, hy);
+    g.lineTo(px, py);
+    g.moveTo(gx - guard, gy - guard * dir);
+    g.lineTo(gx + guard, gy + guard * dir);
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** `n` small filled triangles (a threat's level), the first's left at `x`, centred on `cy`, each
+ *  `sz` wide with a gap of 2 px. Returns the width drawn. */
+function threatTriangles(g, x, cy, n, sz) {
+  const gap = 2;
+  for (let i = 0; i < n; i++) {
+    const x0 = x + i * (sz + gap);
+    g.beginPath();
+    g.moveTo(x0, cy + sz * 0.45);
+    g.lineTo(x0 + sz, cy + sz * 0.45);
+    g.lineTo(x0 + sz / 2, cy - sz * 0.45);
+    g.closePath();
+    g.fillStyle = "#ffb347";
+    g.fill();
+    g.lineWidth = 1;
+    g.strokeStyle = "rgba(20,10,6,0.9)";
+    g.stroke();
+  }
+  return n ? n * sz + (n - 1) * gap : 0;
+}
+
+// ---- Resource markers: the resource's own art on a pale disc on a stem (each type and size
+// pre-rendered once into an offscreen canvas, then blitted per plot).
+
+/** The art key of BonusType `type` (its HD-2D card, else its isometric sprite; hd2d/sprites.js
+ *  resolves the same keys). */
+export function resourceArtKey(type) {
+  return RESOURCES[type] ?? ISO_TABLES.resourceSprite(type);
+}
+
+/** The art's size and opaque box ([x0, y0, x1, y1]) for key `key`, or null. */
+export function resourceArtInfo(key) {
+  return CARDS[key] ?? SPRITES[key] ?? null;
+}
+
+const RES_ART = new Map();
+const RES_MARK = new Map();
+/** Asks for a frame when an art has loaded (set by each HUD pass). */
+let resRedraw = null;
+
+function resourceArt(key) {
+  let a = RES_ART.get(key);
+  if (a) return a;
+  a = { im: null, ok: false };
+  RES_ART.set(key, a);
+  if (typeof Image === "undefined" || !resourceArtInfo(key)) return a;
+  const im = new Image();
+  im.onload = () => {
+    a.ok = true;
+    resRedraw?.();
+  };
+  im.src = new URL(Object.hasOwn(CARDS, key) ? `./hd2d/art/${key}.png` : `../iso/${key}.png`, import.meta.url).href;
+  a.im = im;
+  return a;
+}
+
+/** The marker of BonusType `type` (named `name`) at disc radius `rad` (CSS px) for device ratio
+ *  `dpr`: a canvas with `ox`, `oy` (the stem's foot, CSS px) and `cw`, `ch` (its CSS size). Letters
+ *  stand in the disc until the art has loaded. */
+function resourceMarker(type, name, rad, dpr) {
+  const art = resourceArt(resourceArtKey(type));
+  const k = `${type}|${rad}|${dpr}|${art.ok ? 1 : 0}`;
+  let c = RES_MARK.get(k);
+  if (c) return c;
+  const pad = 2;
+  const cw = rad * 2 + pad * 2;
+  const ch = rad * 2.9 + pad * 2;
+  c = document.createElement("canvas");
+  c.width = Math.ceil(cw * dpr);
+  c.height = Math.ceil(ch * dpr);
+  const g = c.getContext("2d");
+  g.scale(dpr, dpr);
+  const cx = rad + pad, cy = rad + pad;
+  const mana = type.startsWith("BONUS_MANA");
+  g.strokeStyle = "rgba(20,14,8,0.85)";
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(cx, cy + rad);
+  g.lineTo(cx, cy + rad * 1.9);
+  g.stroke();
+  g.beginPath();
+  g.arc(cx, cy, rad, 0, Math.PI * 2);
+  g.fillStyle = mana ? manaColour(type) : "#f3e8c8";
+  g.fill();
+  g.stroke();
+  const info = resourceArtInfo(resourceArtKey(type));
+  if (art.ok && info) {
+    const [x0, y0, x1, y1] = info.box ?? [0, 0, info.w, info.h];
+    const bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
+    // The art's px are its table's; the image may be stored at another scale.
+    const sx = (art.im.naturalWidth || info.w) / info.w, sy = (art.im.naturalHeight || info.h) / info.h;
+    const f = (rad * 1.55) / Math.max(bw, bh);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(art.im, x0 * sx, y0 * sy, bw * sx, bh * sy, cx - (bw * f) / 2, cy - (bh * f) / 2, bw * f, bh * f);
+  } else {
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = mana ? manaInk(type) : "#3a2a10";
+    g.font = `700 ${Math.round(rad)}px ${FONT}`;
+    g.fillText(mana ? MANA_SPHERES[manaSchool(type)] ?? "Ma" : T.abbrev(name), cx, cy + 0.5);
+  }
+  c.ox = cx;
+  c.oy = cy + rad * 1.9;
+  c.cw = cw;
+  c.ch = ch;
+  RES_MARK.set(k, c);
+  return c;
+}
 
 function roundRect(g, x, y, w, h, r) {
   g.beginPath();
@@ -69,11 +220,61 @@ function drawHudParts(r3d, cam) {
 
   // The Sea layer (docs/NAVAL.md section 10) is drawn in the world (sealayer.js); its cut lanes'
   // labels here, under every mark.
+  // The Yields layer: a veil over the map first, so the art recedes, then the yields' plates,
+  // under every other mark.
+  if (v.layer === "yield" && !v.overlay.city) {
+    g.fillStyle = "rgba(8,8,12,0.38)";
+    g.fillRect(0, 0, v.vw, v.vh);
+    if (ts >= 40) drawYields(r3d, cam, g, inView);
+  }
+
   const seaOn = v.layer === "sea" && !v.overlay.city;
   if (seaOn) drawCutLabels(r3d, cam, g, inView);
 
+  // Who owns each stack and city, friend or enemy, and how big a problem a stack is (stacks.js;
+  // once a view).
+  const forces = viewForces(S);
+  const relOf = (owner) => forces?.relation(owner) ?? (owner === mine ? "own" : "peace");
+  const threatAt = (s, f) => (forces ? forces.threat(s.x, s.y, f).level : 0);
+
+  // Drawn under every other mark: a pin never covers a city's plate or a stack's tag.
+  // Resource markers: on each revealed resource a pin, the resource's own art on a pale disc (a
+  // mana node's in its school's colour) on a stem from the prop's spot, from 36 px a plot up (further
+  // out a marker would be a plot wide), so resources
+  // read where the props disappear among the rocks and shrubs (F12); dimmed on remembered (fogged)
+  // plots, as the city plates are. Fog of war is intact: the server sends -1 for unrevealed plots
+  // and the remembered bonus for fogged ones.
+  if (ts >= 36 && v.map.bonus && (r3d.resourceChips?.() ?? true)) {
+    const map = v.map;
+    const rr = r3d.visibleRect(cam);
+    const rad = Math.round(Math.max(9, Math.min(13, ts * 0.125)));
+    resRedraw = () => v.request?.();
+    // Every resource's art starts loading at once (small images), so letters stand in briefly.
+    if (!RES_ART.size) for (const bt of S.data?.tables?.BonusType ?? []) resourceArt(resourceArtKey(bt.type));
+    for (let y = Math.max(0, Math.floor(rr.y0)); y <= Math.min(map.h - 1, Math.ceil(rr.y1)); y++) {
+      for (let xx = Math.floor(rr.x0); xx <= Math.ceil(rr.x1); xx++) {
+        const x = T.wrapCoord(xx, map.w, map.wrap_x);
+        if (x === null) continue;
+        const i = y * map.w + x;
+        const b = map.bonus[i];
+        if (b == null || b < 0) continue;
+        if (map.vis && map.vis[i] === 0) continue;
+        const fogged = map.vis && map.vis[i] !== 2;
+        // At the resource prop's spot (dress.js BONUS_SPOT = [-0.26, 0.2]).
+        const p = r3d.project(cam, [xx + 0.5 - 0.26, r3d.world.plotHeight(x, y) + 0.18, -(y + 0.5 - 0.2)]);
+        if (!inView(p)) continue;
+        const type = tname("BonusType", b) ?? "";
+        const mk = resourceMarker(type, dname("BonusType", b), rad, v.dpr || 1);
+        g.globalAlpha = fogged ? 0.55 : 1;
+        g.drawImage(mk, p.x - mk.ox, p.y - mk.oy, mk.cw, mk.ch);
+        g.globalAlpha = 1;
+      }
+    }
+  }
+
   // Zoomed far out the figures are too small to tell apart: each stack also gets a counter, a
-  // small shield in its owner's colour on a stem over the figure (the strategy map's pieces).
+  // small shield in its owner's colour on a stem over the figure (the strategy map's pieces),
+  // carrying the stack's force; its outline says the relation, triangles over an enemy's its threat.
   if (ts < 60) {
     const k = Math.max(0, Math.min(1, (60 - ts) / 16));
     g.textAlign = "center";
@@ -83,10 +284,19 @@ function drawHudParts(r3d, cam) {
       if (!a) continue;
       const base = r3d.project(cam, [r3d.nearX(a.x), a.y + a.height, a.z]);
       if (!inView(base)) continue;
-      // A shield in the owner's colour on a stem, carrying the unit type (F6): far out the figures
-      // are too small to tell apart, so the pin names the stack's kind.
+      // A shield in the owner's colour on a stem, carrying the stack's force (the unit type when it
+      // has none: settlers, caravans, empty transports).
+      const rel = relOf(s.top.owner);
+      const F = stackForce(s.units);
       const r = 7 + 4 * k;
       const x = base.x, y = base.y - 9 - 6 * k;
+      // Cataclysm: the squads' summed power (cataclysm.js `stackLabel`, set on the MapView) in place of the force.
+      const catLabel = v.stackLabel?.(s.x, s.y) ?? null;
+      const ab = catLabel ?? (F > 0 ? forceShort(F) : T.abbrev(dname("UnitType", s.top.type)));
+      // The shield is as wide as its text needs: two characters fit its own width, a longer
+      // force widens it (the text keeps its size).
+      g.font = `700 ${Math.round(r * 1.15)}px ${FONT}`;
+      const rw = Math.max(r, g.measureText(ab).width / 2 + 3);
       g.globalAlpha = 0.7 + 0.3 * k;
       g.strokeStyle = "rgba(15,10,8,0.85)";
       g.lineWidth = 1.5;
@@ -95,21 +305,23 @@ function drawHudParts(r3d, cam) {
       g.lineTo(x, y + r);
       g.stroke();
       g.beginPath();
-      g.moveTo(x - r, y - r);
-      g.lineTo(x + r, y - r);
-      g.lineTo(x + r, y + r * 0.2);
-      g.quadraticCurveTo(x + r, y + r * 0.9, x, y + r * 1.5);
-      g.quadraticCurveTo(x - r, y + r * 0.9, x - r, y + r * 0.2);
+      g.moveTo(x - rw, y - r);
+      g.lineTo(x + rw, y - r);
+      g.lineTo(x + rw, y + r * 0.2);
+      g.quadraticCurveTo(x + rw, y + r * 0.9, x, y + r * 1.5);
+      g.quadraticCurveTo(x - rw, y + r * 0.9, x - rw, y + r * 0.2);
       g.closePath();
       g.fillStyle = s.team;
       g.fill();
-      g.strokeStyle = s.picked ? "#fff2a8" : "rgba(15,10,8,0.9)";
-      g.lineWidth = s.picked ? 2 : 1.2;
+      g.strokeStyle = s.picked ? "#fff2a8" : rel === "enemy" ? RELATION_STYLE.enemy[1] : rel === "ally" ? RELATION_STYLE.ally[1] : "rgba(15,10,8,0.9)";
+      g.lineWidth = s.picked || rel === "enemy" ? 2 : rel === "ally" ? 1.6 : 1.2;
       g.stroke();
-      // Cataclysm: the squads' summed power (cataclysm.js `stackLabel`, set on the MapView) in place of the type.
-      // The shield is sized for two letters: a longer label is set smaller.
-      const ab = v.stackLabel?.(s.x, s.y) ?? T.abbrev(dname("UnitType", s.top.type));
-      g.font = `700 ${Math.round(r * 1.15 * Math.min(1, 2.2 / Math.max(1, ab.length)))}px ${FONT}`;
+      const level = rel === "enemy" && catLabel === null ? threatAt(s, F) : 0;
+      if (level) {
+        const sz = Math.max(5, Math.round(r * 0.7));
+        const tw = level * sz + (level - 1) * 2;
+        threatTriangles(g, x - tw / 2, y - r - 3 - sz * 0.45, level, sz);
+      }
       g.lineWidth = 2;
       g.strokeStyle = "rgba(12,8,6,0.9)";
       g.fillStyle = "#f8f2e4";
@@ -146,12 +358,15 @@ function drawHudParts(r3d, cam) {
     const tw = g.measureText(name).width;
     const sizeR = fs * 0.78;
     const pad = fs * 0.45;
-    const w = (name ? tw + pad * 2 : 0) + sizeR * 2 + 4;
+    // An enemy's city (at war with you, or a barbarian's): a red body and crossed swords after the name.
+    const enemy = relOf(city.owner) === "enemy";
+    const sw = enemy ? Math.round(fs * 0.8) : 0;
+    const w = (name ? tw + pad * 2 : 0) + sizeR * 2 + 4 + (enemy ? sw + (name ? fs * 0.2 : pad) : 0);
     const h = fs + 8;
     const x = p.x - w / 2;
     const y = p.y - h / 2;
     g.globalAlpha = seen ? 1 : 0.7;
-    g.fillStyle = "rgba(18,14,12,0.82)";
+    g.fillStyle = enemy ? ENEMY_CITY_BODY : "rgba(18,14,12,0.82)";
     roundRect(g, x, y, w, h, h / 2);
     g.fill();
     g.lineWidth = 1.5;
@@ -189,6 +404,7 @@ function drawHudParts(r3d, cam) {
       g.textAlign = "left";
       g.fillText(name, x + sizeR * 2 + 4 + pad, p.y + 0.5);
     }
+    if (enemy) crossedSwords(g, x + sizeR * 2 + 4 + (name ? pad + tw + fs * 0.2 : pad * 0.5), p.y - sw / 2, sw);
     // Sieges (docs/SIEGES.md): a besieged city's plate is ringed in red, and its walls' Sentinels
     // stand as small towers under it (filled by their HP left; hollow when breached).
     // A blockaded harbour (docs/NAVAL.md 10): an anchor mark at the plate's left end.
@@ -232,49 +448,6 @@ function drawHudParts(r3d, cam) {
       plateHits.push(starHit(city, x + sizeR + 1, y - fs * 0.35, fs * 0.42));
     }
     g.globalAlpha = 1;
-  }
-
-  // Resource chips: a small HUD marker on each revealed resource, so resources read where the tiny
-  // 3D props disappear among the rocks and shrubs (F12). Fades out above ~160 px, where the prop
-  // carries it; dimmed on remembered (fogged) plots, as the city plates are. Fog of war is intact:
-  // the server sends -1 for unrevealed plots and the remembered bonus for fogged ones.
-  if (ts >= 36 && v.map.bonus && (r3d.resourceChips?.() ?? true)) {
-    const map = v.map;
-    const rr = r3d.visibleRect(cam);
-    const chipA = Math.max(0, Math.min(1, (160 - ts) / 40));
-    if (chipA > 0) {
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      for (let y = Math.max(0, Math.floor(rr.y0)); y <= Math.min(map.h - 1, Math.ceil(rr.y1)); y++) {
-        for (let xx = Math.floor(rr.x0); xx <= Math.ceil(rr.x1); xx++) {
-          const x = T.wrapCoord(xx, map.w, map.wrap_x);
-          if (x === null) continue;
-          const i = y * map.w + x;
-          const b = map.bonus[i];
-          if (b == null || b < 0) continue;
-          if (map.vis && map.vis[i] === 0) continue;
-          const fogged = map.vis && map.vis[i] !== 2;
-          // At the resource prop's spot (dress.js BONUS_SPOT = [-0.26, 0.2]).
-          const p = r3d.project(cam, [xx + 0.5 - 0.26, r3d.world.plotHeight(x, y) + 0.18, -(y + 0.5 - 0.2)]);
-          if (!inView(p)) continue;
-          const type = tname("BonusType", b) ?? "";
-          const mana = type.startsWith("BONUS_MANA");
-          const rad = Math.max(9, ts * 0.15);
-          g.globalAlpha = (fogged ? 0.55 : 1) * chipA;
-          g.beginPath();
-          g.arc(p.x, p.y, rad, 0, Math.PI * 2);
-          g.fillStyle = mana ? manaColour(type) : "#f0e2b6";
-          g.fill();
-          g.lineWidth = 1.5;
-          g.strokeStyle = "rgba(20,14,8,0.85)";
-          g.stroke();
-          g.fillStyle = mana ? manaInk(type) : "#3a2a10";
-          g.font = `700 ${Math.round(rad)}px ${FONT}`;
-          g.fillText(mana ? MANA_SPHERES[manaSchool(type)] ?? "Ma" : T.abbrev(dname("BonusType", b)), p.x, p.y + 0.5);
-          g.globalAlpha = 1;
-        }
-      }
-    }
   }
 
   // The city screen's work area (citywork.js): each plot's outline on the ground, sampled along
@@ -326,113 +499,92 @@ function drawHudParts(r3d, cam) {
       g.fillStyle = f > 0.6 ? "#7ad04a" : f > 0.3 ? "#e8c040" : "#e04a30";
       g.fillRect(p.x - bw / 2, p.y - 4, bw * f, 3);
     }
-    // A type tag over the figure at the gameplay zooms, so the unit's kind reads where the figures
-    // are too small to tell apart (F6). The type abbreviation fades out above ~150 px, where the
-    // figures speak for themselves; below 60 px the far-zoom shield carries the type instead. The
-    // stack count stays solid at every zoom: the figures drawn are one squad (HD-2D) or up to three
-    // (3D), so a bigger stack cannot be counted from them, and fading the count would hide its true size
-    // at the closest zooms. The abbreviation and count share one plate but keep their own alpha, so
-    // the count never dims while the abbreviation fades.
-    const multi = s.units.length > 1;
-    const cnt = multi ? String(s.units.length) : null;
-    const abbrAlpha = ts >= 60 ? Math.max(0, Math.min(1, (152 - ts) / 14)) : 0;
-    const parts = [];
-    // Cataclysm: one solid part, the squads' summed power (cataclysm.js `stackLabel`, set on the MapView), in place of
-    // the type and the unit count.
+    // The stack's tag (60 px a plot and up; below, the far-zoom shield): who owns it (a block of
+    // the owner's colour at the left end), friend or enemy (the body and rim; an enemy's crossed
+    // swords), how big (its force; the unit type for a stack without force), how big a problem
+    // (an enemy's threat, stacks.js threatOf: 0-3 triangles), and an own stack's state at the
+    // right end. Cataclysm: the squads' summed power (cataclysm.js `stackLabel`, set on the
+    // MapView) in place of the force and the threat.
+    if (ts < 60) continue;
+    const rel = relOf(top.owner);
+    const F = stackForce(s.units);
     const catLabel = v.stackLabel?.(s.x, s.y) ?? null;
-    if (catLabel !== null) parts.push([catLabel, 1]);
-    else {
-      if (abbrAlpha > 0) parts.push([T.abbrev(dname("UnitType", top.type)), abbrAlpha]);
-      if (cnt) parts.push([cnt, 1]);
-    }
-    if (parts.length) {
-      const fs = Math.max(10, Math.min(14, Math.round(ts * 0.14)));
-      g.font = `700 ${fs}px ${FONT}`;
-      g.textAlign = "left";
-      g.textBaseline = "middle";
-      const gap = parts.length > 1 ? g.measureText(" ").width : 0;
-      const tw = parts.reduce((w, [t]) => w + g.measureText(t).width, 0) + gap * (parts.length - 1);
-      const bw = tw + 8;
-      const bh = fs + 4;
-      const bx = p.x - ts * 0.16 - bw;
-      const by = p.y - bh - 2;
-      // The plate is as opaque as its most-solid part: solid while a count rides along (so the
-      // count always reads), but it fades out with a lone abbreviation, so a single-unit badge fades
-      // smoothly at the gameplay-to-close zoom transition instead of popping out as a solid plate.
-      const plateAlpha = Math.max(...parts.map(([, a]) => a));
-      g.globalAlpha = plateAlpha;
-      g.fillStyle = "rgba(18,14,12,0.88)";
-      roundRect(g, bx, by, bw, bh, 3);
-      g.fill();
-      g.strokeStyle = s.team;
-      g.lineWidth = 1.2;
-      g.stroke();
-      g.fillStyle = "#f4ecd8";
-      let tx = bx + 4;
-      const ty = by + bh / 2 + 0.5;
-      for (const [t, a] of parts) {
-        g.globalAlpha = a;
-        g.fillText(t, tx, ty);
-        tx += g.measureText(t).width + gap;
-      }
-      g.globalAlpha = 1;
-    }
-    if (top.owner === mine) {
-      // A resting stack (fortified, sentried, sleeping, healing) is greyed, not green, so it is not
-      // mistaken for one awaiting orders; a small letter names the state (F19).
-      const resting = s.mark === "fortify" || s.mark === "sleep" || s.mark === "sentry" || s.mark === "heal";
-      const dotX = p.x + ts * 0.14, dotY = p.y - 6, dotR = Math.max(2.5, ts * 0.035);
-      g.beginPath();
-      g.arc(dotX, dotY, dotR, 0, Math.PI * 2);
-      // (`s.moves`: whether the stack is ready, stacks.js stackReady.)
-      g.fillStyle = resting ? "#9aa2ac" : (s.moves ?? top.moves > 0) ? "#4fe06a" : "#d8402c";
-      g.fill();
-      g.strokeStyle = "rgba(10,8,6,0.8)";
-      g.lineWidth = 1;
-      g.stroke();
-      // The Sea layer: a wear pip for a worn warship of yours (sea.js).
-      const wear = v.layer === "sea" ? stackWear(s.units, mine) : 0;
-      if (wear > 0) drawWearPip(g, dotX, dotY + dotR * 2 + Math.max(3, ts * 0.04), Math.max(3, ts * 0.04), wear, S.data?.defines?.sea_wear_max_percent ?? 50);
-      const glyph = { fortify: "F", sleep: "Z", sentry: "S", heal: "H", auto: "A", promote: "↑" }[s.mark];
-      if (glyph && ts >= 54) {
-        g.font = `700 ${Math.max(9, Math.round(ts * 0.11))}px ${FONT}`;
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        g.lineWidth = 2;
-        g.strokeStyle = "rgba(12,8,6,0.85)";
-        g.strokeText(glyph, dotX + dotR + ts * 0.06, dotY);
-        g.fillStyle = s.mark === "promote" ? "#ffd75a" : "#f4ecd8";
-        g.fillText(glyph, dotX + dotR + ts * 0.06, dotY);
-      }
-    }
-  }
-
-  // The Yields layer: the in-sight plots' food, production and commerce.
-  if (v.layer === "yield" && ts >= 40) {
-    const map = v.map;
-    const r = r3d.visibleRect(cam);
-    g.font = `bold ${Math.max(10, Math.round(ts * 0.16))}px ${FONT}`;
-    g.textAlign = "center";
+    const text = catLabel ?? (F > 0 ? forceShort(F) : T.abbrev(dname("UnitType", top.type)));
+    const level = rel === "enemy" && catLabel === null ? threatAt(s, F) : 0;
+    const fs = Math.max(11, Math.min(15, Math.round(ts * 0.14)));
+    g.font = `700 ${fs}px ${FONT}`;
+    g.textAlign = "left";
     g.textBaseline = "middle";
-    for (let y = Math.max(0, Math.floor(r.y0)); y <= Math.min(map.h - 1, Math.ceil(r.y1)); y++) {
-      for (let xx = Math.floor(r.x0); xx <= Math.ceil(r.x1); xx++) {
-        const x = T.wrapCoord(xx, map.w, map.wrap_x);
-        if (x === null) continue;
-        const i = y * map.w + x;
-        if (map.vis[i] !== 2) continue;
-        const yl = T.unpackYield(map.yield[i]);
-        if (!yl) continue;
-        const p = r3d.project(cam, [xx + 0.5, r3d.world.plotHeight(x, y) + 0.02, -(y + 0.5)]);
-        if (!inView(p)) continue;
-        const parts = yl.map((val, j) => [val, T.YIELD_COLORS[j]]).filter(([val]) => val > 0);
-        parts.forEach(([val, colr], k) => {
-          const ox = (k - (parts.length - 1) / 2) * ts * 0.2;
-          g.fillStyle = "rgba(0,0,0,0.7)";
-          g.fillText(String(val), p.x + ox + 1, p.y + 1);
-          g.fillStyle = colr;
-          g.fillText(String(val), p.x + ox, p.y);
-        });
+    const bh = fs + 6;
+    const ow = Math.max(5, Math.round(fs * 0.5));
+    const pad = 4;
+    const sw = rel === "enemy" ? Math.round(fs * 0.72) : 0;
+    const tw = g.measureText(text).width;
+    const triS = Math.max(6, Math.round(fs * 0.55));
+    const triW = level ? level * triS + (level - 1) * 2 : 0;
+    // An own stack's state: ready (a filled green disc), spent (a hollow ring), resting (its
+    // letter in grey: fortified, asleep, sentry, healing), automated (A), a promotion (gold arrow).
+    const own = rel === "own" && top.owner === mine;
+    const glyph = own ? { fortify: "F", sleep: "Z", sentry: "S", heal: "H", auto: "A", promote: "↑" }[s.mark] ?? null : null;
+    const pr = Math.max(4, ts * 0.045);
+    const pipW = !own ? 0 : glyph ? g.measureText(glyph).width : pr * 2;
+    const bw = ow + pad + (sw ? sw + 3 : 0) + tw + (triW ? triW + 4 : 0) + (pipW ? pipW + 5 : 0) + pad;
+    const bx = p.x - ts * 0.16 - bw;
+    const by = p.y - bh - 2;
+    const [body, rim] = RELATION_STYLE[rel] ?? RELATION_STYLE.peace;
+    roundRect(g, bx, by, bw, bh, 3);
+    g.fillStyle = body;
+    g.fill();
+    g.save();
+    roundRect(g, bx, by, bw, bh, 3);
+    g.clip();
+    g.fillStyle = s.team;
+    g.fillRect(bx, by, ow, bh);
+    g.restore();
+    roundRect(g, bx, by, bw, bh, 3);
+    g.strokeStyle = s.picked ? PICKED_RIM : rim;
+    g.lineWidth = s.picked ? 2.5 : rel === "enemy" ? 1.8 : 1.3;
+    g.stroke();
+    const cy = by + bh / 2;
+    let tx = bx + ow + pad;
+    if (sw) {
+      crossedSwords(g, tx, cy - sw / 2, sw);
+      tx += sw + 3;
+    }
+    g.fillStyle = INK;
+    g.fillText(text, tx, cy + 0.5);
+    tx += tw;
+    if (triW) {
+      tx += 4;
+      threatTriangles(g, tx, cy, level, triS);
+      tx += triW;
+    }
+    if (own) {
+      const px = bx + bw - pad - pipW / 2;
+      if (glyph) {
+        g.textAlign = "center";
+        g.fillStyle = s.mark === "promote" ? "#ffd75a" : s.mark === "auto" ? INK : "#9aa2ac";
+        g.fillText(glyph, px, cy + 0.5);
+      } else if (s.moves ?? top.moves > 0) {
+        // (`s.moves`: whether the stack is ready, stacks.js stackReady.)
+        g.beginPath();
+        g.arc(px, cy, pr, 0, Math.PI * 2);
+        g.fillStyle = "#4fe06a";
+        g.fill();
+        g.strokeStyle = "rgba(10,8,6,0.8)";
+        g.lineWidth = 1;
+        g.stroke();
+      } else {
+        g.beginPath();
+        g.arc(px, cy, pr - 1, 0, Math.PI * 2);
+        g.strokeStyle = "#b0553f";
+        g.lineWidth = 2;
+        g.stroke();
       }
+      // The Sea layer: a wear pip for a worn warship of yours (sea.js), under the tag's right end.
+      const wear = v.layer === "sea" ? stackWear(s.units, mine) : 0;
+      const wr = Math.max(3, ts * 0.04);
+      if (wear > 0) drawWearPip(g, px, by + bh + wr + 2, wr, wear, S.data?.defines?.sea_wear_max_percent ?? 50);
     }
   }
 
@@ -454,6 +606,42 @@ function drawHudParts(r3d, cam) {
     g.beginPath();
     g.arc(p.x, p.y, rr, 0, Math.PI * 2);
     g.fill();
+  }
+}
+
+/** The Yields layer: the in-sight plots' food, production and commerce, on a dark plate at the
+ *  plot's centre in three fixed slots (food, production, commerce), so a digit's place says which
+ *  yield it is; a yield of 0 leaves its slot empty. */
+function drawYields(r3d, cam, g, inView) {
+  const map = r3d.view.map;
+  if (!map.yield || !map.vis) return;
+  const ts = r3d.ts;
+  const r = r3d.visibleRect(cam);
+  const yfs = Math.max(10, Math.min(18, Math.round(ts * 0.16)));
+  g.font = `bold ${yfs}px ${FONT}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  const slot = Math.ceil(g.measureText("0").width * 1.3);
+  const pw = slot * 3 + 6, ph = yfs + 4;
+  for (let y = Math.max(0, Math.floor(r.y0)); y <= Math.min(map.h - 1, Math.ceil(r.y1)); y++) {
+    for (let xx = Math.floor(r.x0); xx <= Math.ceil(r.x1); xx++) {
+      const x = T.wrapCoord(xx, map.w, map.wrap_x);
+      if (x === null) continue;
+      const i = y * map.w + x;
+      if (map.vis[i] !== 2) continue;
+      const yl = T.unpackYield(map.yield[i]);
+      if (!yl || !yl.some((val) => val > 0)) continue;
+      const p = r3d.project(cam, [xx + 0.5, r3d.world.plotHeight(x, y) + 0.02, -(y + 0.5)]);
+      if (!inView(p)) continue;
+      g.fillStyle = "rgba(12,10,8,0.78)";
+      roundRect(g, p.x - pw / 2, p.y - ph / 2, pw, ph, 4);
+      g.fill();
+      for (let j = 0; j < 3; j++) {
+        if (!(yl[j] > 0)) continue;
+        g.fillStyle = T.YIELD_COLORS[j];
+        g.fillText(String(yl[j]), p.x + (j - 1) * slot, p.y + 0.5);
+      }
+    }
   }
 }
 

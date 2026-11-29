@@ -1292,10 +1292,45 @@ as owned. What was built for it:
   within 0.13 of a plot of each plot corner, a small pale cross in a thin dark halo, at half
   strength on water. At `grid` 0.2 the cross's core has alpha 0.5. They fade out between 72 and
   52 px a plot (far out they are noise) and are tuned by the panel's Grid row. The Yields layer
-  draws whole lines instead.
+  draws whole lines instead, at strength 0.35 or more.
 * **Borders with a side** (`uBorderTint`, the panel's "Borders: tint inside"): a wash of the
   owner's colour over its own side of a border edge, alpha 0.3 at the edge falling to nothing 0.42
   of a plot inside, under the glowing line.
+
+* **Stack tags** (r3d/hud.js, stacks.js; the owner's brief: "who owns this, is it friendly or
+  enemy, and roughly how big of a problem is it"). The two-letter unit code and the count are gone
+  (192 of 316 unit names shared their code with another unit's). From 60 px a plot a stack's tag
+  reads, left to right: a block of the **owner's** colour; the **relation** as the tag's body and
+  rim (`relationOf`: yours pale-rimmed; at peace grey-rimmed; an ally's green -- your team, your
+  vassal or master, a defensive pact; an enemy's red with crossed swords -- at war with you, or a
+  barbarian); the stack's **force** (`stackForce`: the sum of its units' `force`, the rules'
+  `Game::unit_force`, docs/UNIT_STATS.md section 10 -- the number crusades and loans count in, a
+  healthy Axeman's 40; a stack without force, a settler or a caravan, keeps its unit code); on an
+  enemy's, one to three triangles for its **threat** (`threatOf`: its force F against R, the
+  largest force of yours within 3 plots, a city of yours with no unit counting as 0 -- three when
+  F is at least 2R, two when at least R, one when at least R/2, none below that or with nothing of
+  yours in range); on your own, its state at the right end (ready a green disc, spent a hollow
+  ring, resting its letter, a promotion the gold arrow). Below 60 px the shield pin carries the
+  force, its outline the relation, the triangles above it. The threat compares forces only: no
+  walls, ground or formation (the battle forecast is the estimate of a fight). The plot tooltip
+  gives the numbers: `Force: 144.` with a line a row of units (`Warrior ×4: 36 each.`) and, for a
+  unit whose force has a factor, its calculation (`Base 40 × 110% combat bonus × 82% health = 36.`:
+  `Game::unit_force_calc`, from the plot query), then `Your strongest force within 3 plots: 30.`
+  and `Threat: 3 of 3 (144 ÷ 30 = 4.8).` What a force and a threat are is said once, in the
+  reminder boxes beside the tooltip (the keywords Force and Threat, keywords.jsonc). Every unit
+  with an ATK or a DEF has a force, so a caravan counts in its stack's. Cataclysm games keep their
+  own label on the same plate.
+  The flat and isometric maps keep their badge.
+* **City plates**: an enemy's city has a red body and the crossed swords after its name.
+* **Resource pins** (hud.js `resourceMarker`): from 36 px a plot up, at every closer zoom (they
+  stopped at 72 px, where the props were to carry it: a prop can stand behind a town or under a
+  stack), a stem from the prop's spot to a pale disc holding **the resource's own art** in place
+  of two letters (`Co` was Copper, Corn, Cotton and Cow); a mana node's disc is its school's
+  colour. Each of the 58 resources has art of its own (a test checks it). A pin is pre-rendered
+  once a type and size and drawn under every other mark.
+* **The Yields layer**: the picture under a dark veil, whole grid lines, and each plot's yields on
+  a dark plate in three fixed places (food, production, commerce), an absent yield leaving its
+  place empty.
 
 Checked with `tools/r3d-huge.mjs` (a Huge map fully revealed: 10.7 s of the 30 s limit under
 SwiftShader).

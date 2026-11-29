@@ -324,14 +324,7 @@ impl Game {
     /// (an Axeman at full health: 400). Promotions earned later do not change what was recorded
     /// at handover.
     pub fn crusade_unit_force(&self, u: UnitId) -> i32 {
-        let base = self.unit_rating(u);
-        if base <= 0 {
-            return 0;
-        }
-        let unit = &self.units[u];
-        let max_hp = self.d.defines.max_hit_points.max(1);
-        let hp = (max_hp - unit.damage).clamp(0, max_hp);
-        base * (100 + unit.extra_combat_percent).max(10) / 10 * hp / max_hp
+        self.unit_force(u)
     }
 
     /// Can unit `u` be lent at all (a combat land unit of its own, not temporary, not aboard or

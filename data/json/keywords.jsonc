@@ -123,5 +123,18 @@
     "type": "KEYWORD_COMBAT_LIMIT",
     "description": "TXT_KEY_KEYWORD_COMBAT_LIMIT",
     "reminder": "TXT_KEY_KEYWORD_COMBAT_LIMIT_REMINDER"
+  },
+  // The map's stack tags (docs/HD2D.md, section 9b): the plot tooltip's force and threat lines
+  //     carry these (crates/ffh-play/assets/app/units.js forceLines).
+  {
+    "type": "KEYWORD_FORCE",
+    "description": "TXT_KEY_KEYWORD_FORCE",
+    "reminder": "TXT_KEY_KEYWORD_FORCE_REMINDER"
+  },
+  {
+    "type": "KEYWORD_THREAT",
+    "description": "TXT_KEY_KEYWORD_THREAT",
+    "reminder": "TXT_KEY_KEYWORD_THREAT_REMINDER",
+    "implies": ["KEYWORD_FORCE"]
   }
 ]
