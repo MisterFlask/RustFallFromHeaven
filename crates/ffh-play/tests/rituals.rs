@@ -185,7 +185,7 @@ fn the_world_spell_button_exists_only_while_pending() {
     let entry = ritual_entry(&s, capital, project);
     assert_eq!(entry.get("enabled").and_then(Json::as_bool), Some(true));
     let next = s.g.player_project_production_needed_at(h, project, 1);
-    let rules = format!("At completion: Warcry takes effect. Next cost: {next}.");
+    let rules = format!("On completion: Triggers Warcry. Next cost: {next}.");
     assert_eq!(entry.get("ritual").and_then(|r| s_of(r, "rules")), Some(rules.as_str()));
     let keys: Vec<&str> = entry.get("ritual").map(|r| arr(r, "reminders")).unwrap_or(&[]).iter().filter_map(|k| s_of(k, "key")).collect();
     assert_eq!(keys, ["KEYWORD_WORLD_RITUAL", "KEYWORD_RITUAL"]);

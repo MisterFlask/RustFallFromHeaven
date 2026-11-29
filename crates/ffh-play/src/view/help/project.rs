@@ -166,12 +166,12 @@ mod tests {
     #[test]
     fn a_world_ritual_leaves_its_rules_to_its_keywords() {
         let warcry = project("PROJECT_RITUAL_WARCRY");
-        assert!(warcry.ends_with("At completion: Warcry takes effect."), "{warcry}");
-        for gone in ["Each completion", "hurried", "production is lost", "one in progress", "charge held", "told"] {
+        assert!(warcry.ends_with("On completion: Triggers Warcry."), "{warcry}");
+        for gone in ["Cost doubles", "Each completion", "hurried", "production is lost", "one in progress", "charge held", "notified", "told"] {
             assert!(!warcry.contains(gone), "{gone}: {warcry}");
         }
         let upgrade = project("PROJECT_RITUAL_UPGRADE");
-        assert!(upgrade.contains("At completion: each golem you own gains Reinforced"), "{upgrade}");
+        assert!(upgrade.contains("On completion: All of your existing golems gain Reinforced"), "{upgrade}");
     }
 
     /// Whether a value's `Debug` text sets anything: a number other than 0, `true` or `Some`

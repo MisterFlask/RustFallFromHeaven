@@ -3010,34 +3010,34 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
         CatKeywordDef {
             key: "CAT_LARGE",
             name: "Large",
-            text: "Fills two side-by-side cells in a row and uses 2 squad places. Counts as front or back unit of both lanes.".into(),
+            text: "Occupies two adjacent cells in a row and takes 2 squad slots. Counts as the front or back unit in both lanes.".into(),
             implies: &[],
         },
         CatKeywordDef {
             key: "CAT_STRIKE",
             name: "Strike",
-            text: "Hits the front unit of an enemy lane (adjacent lanes first). A crit pushes the target back one row when free.".into(),
+            text: "Hits the front unit of an enemy lane, preferring adjacent lanes. Crits knock the target back one row if the space behind it is empty.".into(),
             implies: &[],
         },
         CatKeywordDef {
             key: "CAT_CHARGE",
             name: "Charge",
             text: format!(
-                "Where flanking works (outside cities, forests, marsh): hits any enemy, highest threat for HP left, +{charge_pct}% damage in round 1 (not uphill). Elsewhere acts as Strike."
+                "On open ground (not cities, forests, or marsh): targets the highest-threat enemy for its remaining HP and deals +{charge_pct}% damage in round 1 (no bonus when charging uphill).\nElsewhere, acts as a Strike."
             ),
             implies: &["CAT_STRIKE"],
         },
         CatKeywordDef {
             key: "CAT_STAB",
             name: "Stab",
-            text: "Hits any enemy unit (adjacent lanes first).".into(),
+            text: "Hits any enemy unit, preferring adjacent lanes.".into(),
             implies: &[],
         },
         CatKeywordDef {
             key: "CAT_SHOOT",
             name: "Shoot",
             text: format!(
-                "Hits the back unit of an enemy lane (adjacent lanes first). {} less accuracy.",
+                "Hits the back unit of an enemy lane, preferring adjacent lanes. -{} accuracy.",
                 bp.shoot_miss_pct
             ),
             implies: &[],
@@ -3045,14 +3045,14 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
         CatKeywordDef {
             key: "CAT_SPELL",
             name: "Spell",
-            text: "Hits the back unit of an enemy lane (adjacent lanes first). Never misses or crits. Uses Magic against Magic Defense.".into(),
+            text: "Hits the back unit of an enemy lane, preferring adjacent lanes. Never misses or crits. Uses Magic vs. Magic Defense.".into(),
             implies: &[],
         },
         CatKeywordDef {
             key: "CAT_BOMBARD",
             name: "Bombard",
             text: format!(
-                "Hits the back unit of an enemy lane, a city's Sentinels first. {} less accuracy. Never crits.",
+                "Hits the back unit of an enemy lane (targeting city Sentinels first). -{} accuracy. Never crits.",
                 bp.bombard_miss_pct
             ),
             implies: &["CAT_SENTINELS"],
@@ -3060,37 +3060,37 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
         CatKeywordDef {
             key: "CAT_HEAL",
             name: "Heal",
-            text: "Heals the most hurt ally on the field, itself included. With no one hurt the action is spent.".into(),
+            text: "Heals the most injured ally (including itself). Wasted if no ally is injured.".into(),
             implies: &[],
         },
         CatKeywordDef {
             key: "CAT_VOLLEY",
             name: "Volley",
-            text: format!("Also hits the unit its kind would target in each lane beside the target's, for {}% damage.", bp.volley_pct),
+            text: format!("Also hits the corresponding target in each adjacent lane for {}% damage.", bp.volley_pct),
             implies: &[],
         },
         CatKeywordDef {
             key: "CAT_PIERCE",
             name: "Pierce",
-            text: format!("Also hits every other unit in the target's lane, for {}% damage.", bp.pierce_pct),
+            text: format!("Also hits every other unit in the target's lane for {}% damage.", bp.pierce_pct),
             implies: &[],
         },
         CatKeywordDef {
             key: "CAT_SWEEP",
             name: "Sweep",
-            text: format!("Also hits every other unit in the target's row for {}% damage (a Heal with Sweep heals them for {}%).", bp.sweep_pct, bp.sweep_pct),
+            text: format!("Also hits every other unit in the target's row for {}% damage (or heals them for {}% with Heal).", bp.sweep_pct, bp.sweep_pct),
             implies: &[],
         },
         CatKeywordDef {
             key: "CAT_CLEAVE",
             name: "Cleave",
-            text: format!("Also hits the front unit of each lane beside the target's, for {}% damage.", bp.cleave_pct),
+            text: format!("Also hits the front unit in each adjacent lane for {}% damage.", bp.cleave_pct),
             implies: &[],
         },
         CatKeywordDef {
             key: "CAT_TRAMPLE",
             name: "Trample",
-            text: format!("Also hits the nearest unit behind the target, for {}% damage.", bp.trample_pct),
+            text: format!("Also hits the nearest unit behind the target for {}% damage.", bp.trample_pct),
             implies: &[],
         },
         CatKeywordDef {
@@ -3109,7 +3109,7 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
             key: "CAT_HERO",
             name: "Hero",
             text: format!(
-                "Starts at level {HERO_LEVEL} (+{HERO_HP_BONUS} max HP, +{HERO_STAT_PCT}% battle stats) and captains its squad. If fallen, returns at the capital after {HERO_RECOVERY_TURNS} turns with +1 Wound."
+                "Starts at level {HERO_LEVEL} (+{HERO_HP_BONUS} max HP, +{HERO_STAT_PCT}% battle stats) and captains its squad.\nIf slain, returns at your capital after {HERO_RECOVERY_TURNS} turns with +1 Wound."
             ),
             implies: &["CAT_WOUNDS"],
         },
@@ -3124,7 +3124,7 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
             key: "CAT_SUPPLY",
             name: "Supply",
             text: format!(
-                "Inside own land (except a besieged city) a squad is supplied; elsewhere it traces a line to an unbesieged city (budget {BASE_SUPPLY_BUDGET}; road {SUPPLY_COST_ROAD}, own {SUPPLY_COST_OWN}, wild {SUPPLY_COST_WILD}; enemy squads and occupied Forts block). Unsupplied: no healing, Hungry ({hungry_pct}% ATK/MAG), then Starving from turn {STARVE_ATTRITION_TURNS} ({starving_pct}%, -{STARVE_HP_LOSS_PCT}% max HP/turn)."
+                "Supplied inside friendly territory (unless in a besieged city) or via a supply line to an unbesieged city.\nSupply budget: {BASE_SUPPLY_BUDGET} (road {SUPPLY_COST_ROAD}, friendly {SUPPLY_COST_OWN}, wild {SUPPLY_COST_WILD}; enemy squads and occupied Forts block).\nUnsupplied: no healing, Hungry ({hungry_pct}% ATK/MAG), then Starving from turn {STARVE_ATTRITION_TURNS} ({starving_pct}% ATK/MAG, -{STARVE_HP_LOSS_PCT}% max HP/turn)."
             ),
             implies: &[],
         },
@@ -3132,7 +3132,7 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
             key: "CAT_HEALING",
             name: "Healing",
             text: format!(
-                "At turn start, a supplied squad heals {HEAL_OWN_CITY_PCT}% max HP in an unbesieged city, {HEAL_OWN_LAND_PCT}% in own land, {HEAL_FORTIFIED_PCT}% fortified outside, {HEAL_FIELD_PCT}% elsewhere. Unsupplied squads do not heal."
+                "At the start of each turn, supplied squads heal {HEAL_OWN_CITY_PCT}% max HP in an unbesieged city, {HEAL_OWN_LAND_PCT}% in friendly territory, {HEAL_FORTIFIED_PCT}% fortified outside, and {HEAL_FIELD_PCT}% elsewhere. Unsupplied squads do not heal."
             ),
             implies: &["CAT_SUPPLY"],
         },
@@ -3140,7 +3140,7 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
             key: "CAT_RAID",
             name: "Raid",
             text: format!(
-                "At the owner's turn end, raiders within {RAID_RANGE} plots of a city take {RAID_TAKE_PCT}% of its Gold + Industry as Gold ({RAID_TAKE_SALLIED_PCT}% after a Sally); owner loses nothing. {RAID_STREAK_TO_STRIP} turns in a row Strip the city. Always Supplied."
+                "At turn end, raiders within {RAID_RANGE} tiles of a city steal {RAID_TAKE_PCT}% of its Gold + Industry as Gold ({RAID_TAKE_SALLIED_PCT}% after a Sally); the city's owner loses nothing.\n{RAID_STREAK_TO_STRIP} consecutive raided turns inflict Stripped.\nRaiding squads are always Supplied."
             ),
             implies: &["CAT_SALLY", "CAT_STRIPPED", "CAT_SUPPLY"],
         },
@@ -3148,26 +3148,26 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
             key: "CAT_SALLY",
             name: "Sally",
             text: format!(
-                "At turn end, the first squad in a city fights a raider within {RAID_RANGE} plots (Favoured: power >= {SALLY_FAVOURED_PCT}% of raider). Win or lose, cuts every raider's take there from {RAID_TAKE_PCT}% to {RAID_TAKE_SALLIED_PCT}%."
+                "At turn end, the city's lead garrison fights a raider within {RAID_RANGE} tiles (Favored when power >= {SALLY_FAVOURED_PCT}% of the raider).\nWin or lose, reduces all raiders' take there from {RAID_TAKE_PCT}% to {RAID_TAKE_SALLIED_PCT}%."
             ),
             implies: &["CAT_RAID"],
         },
         CatKeywordDef {
             key: "CAT_STRIPPED",
             name: "Stripped",
-            text: format!("Halves the city's Industry and Gold for {STRIP_TURNS} turns (caused by {RAID_STREAK_TO_STRIP} raided turns in a row)."),
+            text: format!("Halves the city's Industry and Gold for {STRIP_TURNS} turns (caused by {RAID_STREAK_TO_STRIP} consecutive raided turns)."),
             implies: &["CAT_RAID"],
         },
         CatKeywordDef {
             key: "CAT_ROAD",
             name: "Road",
-            text: format!("Entering costs 1 move; Supply lines cross it at cost {SUPPLY_COST_ROAD}."),
+            text: format!("Entering costs 1 movement; Supply lines cross it at cost {SUPPLY_COST_ROAD}."),
             implies: &["CAT_SUPPLY"],
         },
         CatKeywordDef {
             key: "CAT_FORT",
             name: "Fort",
-            text: "While a squad stands on it, enemy Supply lines cannot pass adjacent plots.".into(),
+            text: "While occupied by a squad, enemy Supply lines cannot pass through adjacent tiles.".into(),
             implies: &["CAT_SUPPLY"],
         },
         CatKeywordDef {
@@ -3191,46 +3191,46 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
         CatKeywordDef {
             key: "CAT_BESIEGED",
             name: "Besieged",
-            text: "Enemy squad stood adjacent at last move or battle. Halts Sentinel repair and Work Crew; new Sentinels start breached; city supplies no squad.".into(),
+            text: "Active while an enemy squad is adjacent.\nHalts Sentinel repair and Work Crew; newly built Sentinels start breached.\nCannot supply any squads.".into(),
             implies: &["CAT_SENTINELS", "CAT_SUPPLY"],
         },
         CatKeywordDef {
             key: "CAT_CARAVAN",
             name: "Caravan",
-            text: "Travels between two cities at peace for Gold/turn (foreign routes pay more). Destroyed if ambushed or war is declared; re-forms in origin.".into(),
+            text: "Travels between two cities at peace to generate Gold/turn (foreign routes pay more).\nDestroyed if ambushed or if war breaks out; respawns at its origin city.".into(),
             implies: &[],
         },
         CatKeywordDef {
             key: "CAT_HOUSE",
             name: "House",
             text: format!(
-                "Up to {HOUSE_MAX_CITIES} cities under a Lord. Mood (from Loyalty) scales their Industry, Gold, and Lore; its perk turns off while Furious."
+                "Up to {HOUSE_MAX_CITIES} cities under a Lord. Mood (set by Loyalty) scales their Industry, Gold, and Lore; its perk disables while Furious."
             ),
             implies: &["CAT_LOYALTY"],
         },
         CatKeywordDef {
             key: "CAT_LOYALTY",
             name: "Loyalty",
-            text: "Base 1 + tech/Temple/Wonder bonuses, alignment and Creed match, -3 at war with Sympathy, -1 per House past 2. Sets House Mood and output %.".into(),
+            text: "Base 1 + tech, Temple, and Wonder bonuses, alignment and Creed match, -3 while at war with Sympathy, and -1 per House past 2. Sets House Mood and output %.".into(),
             implies: &["CAT_HOUSE", "CAT_SYMPATHY"],
         },
         CatKeywordDef {
             key: "CAT_SYMPATHY",
             name: "Sympathy",
-            text: "Rival civilization a House favours (-3 Loyalty while at war with it).".into(),
+            text: "A rival civilization favored by a House (-3 Loyalty while at war with it).".into(),
             implies: &["CAT_HOUSE", "CAT_LOYALTY"],
         },
         CatKeywordDef {
             key: "CAT_OUTPOST",
             name: "Outpost",
-            text: "City past Three Hearths' 3 Megacities: 1 District slot, -50% Industry, Gold and Lore, no House.".into(),
+            text: "Cities beyond Three Hearths' 3 Megacities: 1 District slot, -50% Industry, Gold, and Lore, and no House.".into(),
             implies: &["CAT_HOUSE"],
         },
         CatKeywordDef {
             key: "CAT_CRUSADE",
             name: "Crusade",
             text: format!(
-                "{CRUSADE_TURNS}-turn war against a target; other civilizations may lend squads (declares war, +{} Prophet Renown). Ends when caller and target sign peace.",
+                "{CRUSADE_TURNS}-turn war against a target; other civilizations can lend squads (declares war, +{} Prophet Renown). Ends when the caller and target make peace.",
                 rn::LEND_PROPHET
             ),
             implies: &["CAT_RENOWN"],
@@ -3240,7 +3240,7 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
             key: "CAT_WORLDSTRAIN",
             name: "Worldstrain",
             text: format!(
-                "0-{MAX_STRAIN} clock. Drifts +1 every {STRAIN_DRIFT_EVERY} turns (halved by Valve-Keeper's Ledger), plus world-first techs, rituals, Wonders, razed cities ({RAZE_STRAIN:+}), and every {BLOODY_BATTLES_PER_STRAIN}rd bloody battle (>={BLOODY_BATTLE_DEATHS} fallen, {BLOODY_BATTLE_STRAIN:+}). Fires a crisis every 10."
+                "0-{MAX_STRAIN} doom clock.\nRises +1 every {STRAIN_DRIFT_EVERY} turns (halved by Valve-Keeper's Ledger), plus world-first techs, rituals, Wonders, razed cities ({RAZE_STRAIN:+}), and every {BLOODY_BATTLES_PER_STRAIN}rd bloody battle (>={BLOODY_BATTLE_DEATHS} slain, {BLOODY_BATTLE_STRAIN:+}).\nTriggers a crisis every 10 points."
             ),
             implies: &["CAT_BLOWOUT"],
         },
@@ -3256,35 +3256,35 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
             key: "CAT_LIFEBOAT",
             name: "Lifeboat",
             text: format!(
-                "City that wins the game for its holder when the Blowout countdown ends: Caldera Keep, Siphon Spire, Great Cistern, or the highest-Culture city (>={LIFEBOAT_CULTURE_MIN})."
+                "A city that wins the game for its holder when the Blowout countdown ends: Caldera Keep, Siphon Spire, Great Cistern, or the highest-Culture city (>={LIFEBOAT_CULTURE_MIN})."
             ),
             implies: &["CAT_BLOWOUT"],
         },
         CatKeywordDef {
             key: "CAT_FURNACE_VICTORY",
             name: "Furnace victory",
-            text: "When the Blowout countdown ends, living Furnace civilizations (King Cinder's Host, Wreckers) win if one holds Caldera Keep or no surface civilization holds a Lifeboat.".into(),
+            text: "When the Blowout countdown ends, living Furnace civilizations (King Cinder's Host, Wreckers) win if one holds Caldera Keep or if no surface civilization holds a Lifeboat.".into(),
             implies: &["CAT_BLOWOUT", "CAT_LIFEBOAT"],
         },
         CatKeywordDef {
             key: "CAT_KING_CINDER",
             name: "King Cinder's Host",
             text: format!(
-                "Enters at Worldstrain 50 with warded Great Furnace and {HOST_ENTRY_POWER_PCT}% of world squad power; reinforces every {BREACH_REINFORCE_EVERY} turns. Wins via Furnace victory by holding Caldera Keep."
+                "Enters at Worldstrain 50 with a warded Great Furnace and {HOST_ENTRY_POWER_PCT}% of world squad power; reinforces every {BREACH_REINFORCE_EVERY} turns. Wins via Furnace victory by holding Caldera Keep."
             ),
             implies: &["CAT_WORLDSTRAIN", "CAT_BLOWOUT", "CAT_FURNACE_VICTORY"],
         },
         CatKeywordDef {
             key: "CAT_SCORCHED_GROUND",
             name: "Scorched ground",
-            text: format!("+{HELL_GROUND_PCT}% attack and defense for units of King Cinder's Host."),
+            text: format!("+{HELL_GROUND_PCT}% attack and defense for King Cinder's Host units."),
             implies: &["CAT_KING_CINDER"],
         },
         CatKeywordDef {
             key: "CAT_RENOWN",
             name: "Renown",
             text: format!(
-                "Earned across 6 suits from battles, Districts, Caravans, Raids, Rituals, Wonders, and overflow Lore ({LORE_PER_SAGE_RENOWN} Lore = 1 Sage). Reaching threshold ({RENOWN_FIRST}, +{RENOWN_STEP} each) summons a Great Person of the highest suit and resets that meter."
+                "Earned across 6 suits from battles, Districts, Caravans, Raids, Rituals, Wonders, and overflow Lore ({LORE_PER_SAGE_RENOWN} Lore = 1 Sage).\nReaching the threshold ({RENOWN_FIRST}, +{RENOWN_STEP} each time) summons a Great Person of the highest suit and resets that meter."
             ),
             implies: &["CAT_GREAT_PERSON"],
         },
@@ -3306,7 +3306,7 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
             key: "CAT_CREED",
             name: "Creed",
             text: format!(
-                "World faith (requires {}). First to found pays Lore/Gold (+{} Prophet Renown) and may shift Worldstrain; others adopt free. Sets alignment and affects House Loyalty.",
+                "World faith (requires {}). First to found pays Lore/Gold (+{} Prophet Renown) and can shift Worldstrain; others adopt for free. Sets alignment and affects House Loyalty.",
                 tech_name(cataclysm_core::data::TECH_MYSTICISM),
                 rn::FOUND_CREED_PROPHET
             ),
@@ -3315,7 +3315,7 @@ fn cataclysm_keyword_defs() -> Vec<CatKeywordDef> {
         CatKeywordDef {
             key: "CAT_RITUAL",
             name: "Ritual",
-            text: "Empire-wide spell cast with Mana from the Rituals tab; takes effect at once.".into(),
+            text: "Empire-wide spell cast with Mana from the Rituals tab; takes effect immediately.".into(),
             implies: &[],
         },
     ]

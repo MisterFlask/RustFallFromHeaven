@@ -508,13 +508,13 @@ export async function openTechTree({ popup = false } = {}) {
     const modes = tapModes(
       tapMode,
       coarse()
-        ? [["now", "Research now", "A tap researches it now"], ["queue", "Add to queue", "A tap adds it to the research queue (Shift-click)"]]
-        : [["now", "Research now", "A click researches it now"], ["queue", "Add to queue", "A click adds it to the research queue (as Shift-click)"]],
+        ? [["now", "Research now", "Start researching immediately"], ["queue", "Add to queue", "Add to the end of the research queue"]]
+        : [["now", "Research now", "Start researching immediately"], ["queue", "Add to queue", "Add to the end of the research queue (Shift-click)"]],
       (v) => ((tapMode = v), load()),
     );
-    // The mouse has the selector too: "A click:".
+    // The mouse has the selector too: "Click:".
     modes.classList.add("tree-modes");
-    if (!coarse()) modes.querySelector(".dim").textContent = "A click:";
+    if (!coarse()) modes.querySelector(".dim").textContent = "Click:";
     const scroll = h("div.tree-scroll", tree);
     const wrap = h("div.tree-wrap", scroll);
     // Edge fades where more of the tree lies beyond the view (updated on scroll only).

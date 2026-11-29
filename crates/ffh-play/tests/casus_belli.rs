@@ -65,10 +65,12 @@ fn restates(g: &ffh_core::game::Game, t: &str) -> Option<String> {
     let mut bad: Vec<String> = Vec::new();
     for k in g.d.keywords.keys() {
         let r = view::keywords::reminder(g.d, k).to_lowercase();
-        bad.extend(r.split(". ").map(|s| s.trim_end_matches('.').to_string()).filter(|s| s.len() > 20));
+        for line in r.lines() {
+            bad.extend(line.split(". ").map(|s| s.trim_end_matches('.').to_string()).filter(|s| s.len() > 20));
+        }
     }
-    bad.extend(["a limited war", "a city of the other side", "or pillaging its land", "more makes it a war", "no war weariness", "with a truce of"].map(String::from));
-    bad.extend(["a reason for war", "your defensive pacts stay", "their pact partners do not join", "the side a war is declared on"].map(String::from));
+    bad.extend(["a limited border conflict", "escalates to full war", "pillages its land", "no war weariness", "10-turn truce"].map(String::from));
+    bad.extend(["a justified cause for war", "your defensive pacts stay intact", "pact partners do not join", "defending side always has"].map(String::from));
     bad.into_iter().find(|f| lower.contains(f.as_str()))
 }
 
@@ -92,7 +94,7 @@ fn the_reminder_holds_the_defines_numbers() {
     assert_eq!(
         r,
         format!(
-            "A reason for war held against a civilization. A war declared with one: {pct}% war weariness, your defensive pacts stay, their pact partners do not join. Without one: full war weariness, your defensive pacts end, their pact partners join. The side a war is declared on has {pct}% war weariness."
+            "A justified cause for war against a civilization.\nWith Casus Belli: {pct}% war weariness, your defensive pacts stay intact, and the target's pact partners do not join.\nWithout Casus Belli: full war weariness, your defensive pacts break, and the target's pact partners join.\nThe defending side always has {pct}% war weariness."
         )
     );
 }
