@@ -2,7 +2,9 @@
 //! section 14; the protocol in docs/HUMAN.md, "Casus belli"): Foreign affairs' row (the casus
 //! belli held either way, the standing in a war of conquest), the lines of every question that
 //! declares a war of conquest, the raid declaration's lines, the line of a war declared on the
-//! human, the text view's. Every text is bare (CLAUDE.md, "Rules text and tooltips"); the rule
+//! human, the text view's. Other civilizations' defensive pacts are not shown: no line depends on
+//! a pact of a team other than the human's, and the lines are the same whether or not the target
+//! has one. Every text is bare (CLAUDE.md, "Rules text and tooltips"); the rule
 //! itself is the keyword `Casus belli`'s reminder (`KEYWORD_CASUS_BELLI`), and the percents come
 //! from the rules (`team_war_weariness_percent`, `WAR_WEARINESS_JUSTIFIED_PERCENT`).
 
@@ -85,33 +87,27 @@ pub fn standing(g: &Game, us: TeamId, them: TeamId) -> Json {
     }
 }
 
-/// Whether team `t` holds a defensive pact with a team other than `except`.
-fn has_pact(g: &Game, t: TeamId, except: TeamId) -> bool {
-    g.team_ids().any(|o| o != t && o != except && g.team_is_alive(o) && g.teams[t].defensive_pact[o])
+/// Whether the human's team `us` holds a defensive pact (its own: the only pacts the human sees).
+fn own_pact(g: &Game, us: TeamId) -> bool {
+    g.team_ids().any(|o| o != us && g.team_is_alive(o) && g.teams[us].defensive_pact[o])
 }
 
 /// The lines of a question whose answer declares a war of conquest on team `t` by human `h`
 /// (Foreign affairs' `Declare war`, a move's or an attack's, the raid war's orders and its cap):
-/// - without a casus belli: `No casus belli: war weariness 100%.`, and `Your defensive pacts end.`
-///   when the human's team holds one;
-/// - with one: `Casus belli (raided): war weariness 50%.`, and `Their defensive pacts do not
-///   apply.` when `t` holds one.
+/// - with a casus belli: `Casus belli (raided): war weariness 50%.`, `Their defensive pacts do
+///   not apply.`;
+/// - without: `No casus belli: war weariness 100%.`, `Their defensive pact partners may join
+///   them.`, and `Your defensive pacts end.` when the human's team holds one.
 pub fn declare_lines(g: &Game, h: PlayerId, t: TeamId) -> Vec<String> {
     let us = g.players[h].team;
     if us == t || g.team_is_barbarian(t) {
         return Vec::new();
     }
     match g.team_declare_war_standing(us, t) {
-        WarStanding::Justified(c) => {
-            let mut v = vec![format!("Casus belli ({}): war weariness {}%.", c.name(), justified_percent(g))];
-            if has_pact(g, t, us) {
-                v.push("Their defensive pacts do not apply.".to_string());
-            }
-            v
-        }
+        WarStanding::Justified(c) => vec![format!("Casus belli ({}): war weariness {}%.", c.name(), justified_percent(g)), "Their defensive pacts do not apply.".to_string()],
         _ => {
-            let mut v = vec!["No casus belli: war weariness 100%.".to_string()];
-            if has_pact(g, us, t) {
+            let mut v = vec!["No casus belli: war weariness 100%.".to_string(), "Their defensive pact partners may join them.".to_string()];
+            if own_pact(g, us) {
                 v.push("Your defensive pacts end.".to_string());
             }
             v
@@ -125,33 +121,27 @@ pub fn declare_json(g: &Game, h: PlayerId, t: TeamId) -> Json {
 }
 
 /// The lines of the raid declaration on team `t` by human `h` about its casus belli and the
-/// pacts: with one (a reprisal), `Casus belli: raided.`, and `Their defensive pacts do not
-/// apply.` when `t` holds one; without, `Your defensive pacts end.` when the human's team holds
-/// one.
+/// pacts: with one (a reprisal), `Casus belli: raided.`, `Their defensive pacts do not apply.`;
+/// without, `Your defensive pacts end.` when the human's team holds one (the partners' line is
+/// [`raid_pacts_line`]).
 pub fn raid_lines(g: &Game, h: PlayerId, t: TeamId) -> Vec<String> {
     let us = g.players[h].team;
     if us == t {
         return Vec::new();
     }
     match g.team_casus_belli(us, t) {
-        Some(cb) => {
-            let mut v = vec![format!("Casus belli: {}.", cb.cause.name())];
-            if has_pact(g, t, us) {
-                v.push("Their defensive pacts do not apply.".to_string());
-            }
-            v
-        }
-        None if has_pact(g, us, t) => vec!["Your defensive pacts end.".to_string()],
+        Some(cb) => vec![format!("Casus belli: {}.", cb.cause.name()), "Their defensive pacts do not apply.".to_string()],
+        None if own_pact(g, us) => vec!["Your defensive pacts end.".to_string()],
         None => Vec::new(),
     }
 }
 
 /// The raid declaration's pacts line: `Their defensive pact partners may join them, as raid
-/// wars.` when `t` holds a pact and its partners answer (the human holds no casus belli); None
-/// otherwise (with a casus belli, [`raid_lines`] says the pacts do not apply).
+/// wars.` whenever the human holds no casus belli against `t` (whether `t` has a pact is not
+/// shown); None with one ([`raid_lines`] says the pacts do not apply).
 pub fn raid_pacts_line(g: &Game, h: PlayerId, t: TeamId) -> Option<String> {
     let us = g.players[h].team;
-    (us != t && has_pact(g, t, us) && g.team_pacts_answer(us, t)).then(|| "Their defensive pact partners may join them, as raid wars.".to_string())
+    (us != t && g.team_casus_belli(us, t).is_none()).then(|| "Their defensive pact partners may join them, as raid wars.".to_string())
 }
 
 /// The line under the leader's words when team `them` declared a war of conquest on team `us`:

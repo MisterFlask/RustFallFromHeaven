@@ -13,6 +13,7 @@
 //   row-raider.png      casus-belli-raider: the raider's row, `Their casus belli`
 //   ask-unprovoked.png  casus-belli-raider: the war question without one, a pact held
 //   war-row.png         casus-belli-war: a war of conquest's row with its standing
+//   declared-on-you.png casus-belli-defending: the leader's declaration with its line
 
 import fs from "node:fs";
 import path from "node:path";
@@ -205,6 +206,22 @@ async function shotsWar(browser, bin, saves) {
   });
 }
 
+async function shotsDefending(browser, bin, saves) {
+  await onStage(
+    browser,
+    bin,
+    saves,
+    "casus-belli-defending",
+    async (page) => {
+      await until(() => page.evaluate(() => !!document.querySelector("#modals .modal.leader .casus-belli-note")), "the leader's declaration", 60000);
+      await sleep(800);
+      await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
+      await crop(page, ["#modals .modal.leader"], "declared-on-you.png", { maxW: 760 });
+    },
+    { keep: true },
+  );
+}
+
 async function main() {
   const bin = findBin(args.bin);
   const pw = await loadPlaywright();
@@ -216,6 +233,7 @@ async function main() {
     if (want("row-raided") || want("keyword") || want("ask-justified")) await shotsRaided(browser, bin, saves);
     if (want("row-raider") || want("ask-unprovoked")) await shotsRaider(browser, bin, saves);
     if (want("war-row")) await shotsWar(browser, bin, saves);
+    if (want("declared-on-you")) await shotsDefending(browser, bin, saves);
   } finally {
     await browser.close();
     fs.rmSync(saves, { recursive: true, force: true });

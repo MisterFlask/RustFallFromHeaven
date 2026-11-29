@@ -354,9 +354,10 @@ pub fn players(v: &Viewer) -> Json {
 /// newly at war with `t` other than `other` (the target's vassals), and those newly at war with
 /// `other` other than `t` (`t`'s own vassals), by team id. As the rules: no war reaches a crusade's
 /// Host nor crosses a truce. `gone`: a vassal team that has left its master before the war (it
-/// is in neither list). The target's defensive-pact partners (and their vassals) are in `against`
-/// when they answer, as the rules bring them in (docs/RAIDS.md, section 14: only `other`'s, and
-/// only when `t` holds no casus belli against it, `team_pacts_answer`).
+/// is in neither list). Defensive pacts are left out:
+/// the human does not see the others' pacts (the war dialog says they may bring others in). The
+/// same holds with casus belli (docs/RAIDS.md, section 14): which partners would answer is not
+/// shown either.
 /// `kind`: the declaration's (docs/RAIDS.md, 13.3-13.4): a war (`WarKind::War`) also reaches the
 /// pairs in a raid war, which it escalates; a raid war (`WarKind::Raid`) reaches pairs at peace
 /// only.
@@ -366,14 +367,6 @@ pub fn war_parties(g: &Game, t: TeamId, other: TeamId, gone: Option<TeamId>, kin
     let at_war = |a: TeamId, b: TeamId| if kind == WarKind::Raid { g.teams[a].at_war[b] } else { g.team_at_full_war(a, b) };
     let mut new: BTreeSet<(TeamId, TeamId)> = BTreeSet::new();
     let mut todo = vec![(t, other)];
-    // The target's pact partners declare on `t` (popped after the pair itself).
-    if g.team_is_barbarian(t) || g.team_is_barbarian(other) || g.team_pacts_answer(t, other) {
-        for o in g.team_ids() {
-            if o != t && o != other && g.team_is_alive(o) && g.teams[o].defensive_pact[other] {
-                todo.insert(0, (o, t));
-            }
-        }
-    }
     while let Some((a, b)) = todo.pop() {
         if a == b || g.team_is_crusade_host(a) || g.team_is_crusade_host(b) || g.team_has_truce(a, b) || at_war(a, b) || !new.insert(pair(a, b)) {
             continue;

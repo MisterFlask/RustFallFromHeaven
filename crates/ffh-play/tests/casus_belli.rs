@@ -78,13 +78,6 @@ fn check_lines(g: &ffh_core::game::Game, lines: &[String]) {
     }
 }
 
-/// The teams the human's war on `them` brings in by the rules' own preview, besides `them`: newly
-/// at war, or in a raid war it escalates.
-fn preview_against(s: &Session, us: TeamId, them: TeamId) -> BTreeSet<TeamId> {
-    let after = s.g.team_wars_after_declaring(us, them);
-    s.g.team_ids().filter(|&o| o != them && o != us && after[o] && !s.g.team_at_full_war(us, o)).collect()
-}
-
 fn view_against(s: &Session, us: TeamId, them: TeamId) -> BTreeSet<TeamId> {
     view::player::war_parties(&s.g, us, them, None, ffh_core::raid_war::WarKind::War).0.into_iter().collect()
 }
@@ -134,36 +127,79 @@ fn the_raided_human_holds_a_casus_belli_and_the_raider_sees_theirs() {
 
 #[test]
 fn the_war_question_says_the_casus_belli_and_the_pacts() {
-    // Raided, the rival holding a pact: justified, its pacts do not apply.
+    // Raided: justified; the pacts line is the same whatever the rival holds.
     let (s, st) = staged("casus-belli-raided");
     let (p, us, them) = rival(&s, &st);
     let lines = strs(&row(&s, p), "declare_standing");
     assert_eq!(lines, ["Casus belli (raided): war weariness 50%.", "Their defensive pacts do not apply."]);
     check_lines(&s.g, &lines);
-    // Who joins agrees with the rules: not the rival's pact partner.
+    // No pact partner is named: who joins is the vassal rules' only.
     let partner: TeamId = st.req("partner_team").unwrap();
-    assert_eq!(view_against(&s, us, them), preview_against(&s, us, them));
     assert!(!view_against(&s, us, them).contains(&partner));
+    assert_eq!(row(&s, p).get("war_against").and_then(Json::as_arr).map(|a| a.len()), Some(0));
 
-    // The raider holding a pact: unprovoked, its pacts end; the rival's partner joins.
+    // The raider holding a pact: unprovoked, the partners' line, its pacts end.
     let (s, st) = staged("casus-belli-raider");
     let (p, us, them) = rival(&s, &st);
     let lines = strs(&row(&s, p), "declare_standing");
-    assert_eq!(lines, ["No casus belli: war weariness 100%.", "Your defensive pacts end."]);
+    assert_eq!(lines, ["No casus belli: war weariness 100%.", "Their defensive pact partners may join them.", "Your defensive pacts end."]);
     check_lines(&s.g, &lines);
     let partner: TeamId = st.req("partner_team").unwrap();
-    assert_eq!(view_against(&s, us, them), preview_against(&s, us, them));
-    assert!(view_against(&s, us, them).contains(&partner));
-    let labels = row(&s, p).get("war_against").cloned().unwrap();
-    assert_eq!(labels.as_arr().map(|a| a.len()), Some(1), "{labels}");
+    assert!(!view_against(&s, us, them).contains(&partner), "the rules bring it in, the question does not name it");
+    assert!(s.g.team_wars_after_declaring(us, them)[partner]);
+    assert_eq!(row(&s, p).get("war_against").and_then(Json::as_arr).map(|a| a.len()), Some(0));
 
-    // No pacts (a duel): the first line alone, either way.
+    // No pacts (a duel): the same lines but your own pacts'.
     let (s, st) = staged("raid-war-raided");
     let (p, _, _) = rival(&s, &st);
-    assert_eq!(strs(&row(&s, p), "declare_standing"), ["Casus belli (raided): war weariness 50%."]);
+    assert_eq!(strs(&row(&s, p), "declare_standing"), ["Casus belli (raided): war weariness 50%.", "Their defensive pacts do not apply."]);
     let (s, st) = staged("raid-war-on");
     let (p, _, _) = rival(&s, &st);
-    assert_eq!(strs(&row(&s, p), "declare_standing"), ["No casus belli: war weariness 100%."]);
+    assert_eq!(strs(&row(&s, p), "declare_standing"), ["No casus belli: war weariness 100%.", "Their defensive pact partners may join them."]);
+}
+
+/// What the human sees of the game: every Foreign affairs row (the war question's lines and the
+/// raid declaration's JSON among them), the `view`'s brief list and the text view.
+fn seen(s: &Session) -> (String, String, String) {
+    let v = Viewer::new(&s.g, s.human, false);
+    let text = s.query(&Query::Text).unwrap().get("text").and_then(Json::as_str).unwrap().to_string();
+    (view::player::players(&v).to_string(), view::players_brief(&v).to_string(), text)
+}
+
+/// Sets or clears the defensive pact between teams `a` and `b` (the flags both ways).
+fn set_pact(s: &mut Session, a: TeamId, b: TeamId, on: bool) {
+    s.g.team_set_defensive_pact(a, b, on);
+    s.g.team_set_defensive_pact(b, a, on);
+}
+
+#[test]
+fn other_civilizations_pacts_are_not_shown() {
+    // Without a casus belli: the human's war ended in peace; one copy gives the rival a pact.
+    let base = |with: bool| {
+        let (mut s, st) = staged("casus-belli-war");
+        let (_, us, them) = rival(&s, &st);
+        s.g.team_make_peace(us, them, false);
+        let ally: TeamId = st.req("ally_team").unwrap();
+        let partner: TeamId = st.req("partner_team").unwrap();
+        if with {
+            set_pact(&mut s, them, partner, true);
+            set_pact(&mut s, ally, partner, true);
+        }
+        let row = row(&s, st.req("rival").unwrap());
+        assert!(!strs(&row, "declare_standing").is_empty() && row.get("raid_declare") != Some(&Json::Null), "{row}");
+        seen(&s)
+    };
+    assert_eq!(base(false), base(true));
+    // With one (the raided human after its peace): one copy takes the rival's pact away.
+    let raided = |with: bool| {
+        let (mut s, st) = staged("casus-belli-raided");
+        let (_, us, them) = rival(&s, &st);
+        s.g.team_make_peace(us, them, false);
+        let partner: TeamId = st.req("partner_team").unwrap();
+        set_pact(&mut s, them, partner, with);
+        seen(&s)
+    };
+    assert_eq!(raided(false), raided(true));
 }
 
 #[test]

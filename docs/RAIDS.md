@@ -935,19 +935,20 @@ from the rules.
   Foreign affairs' `Declare war`, a move's or an attack's `Declare war?`, and the raid war's
   questions (`raid_city`, `raid_pillage`, `raid_cap`; several wars at the cap prefix each line
   with the team).
-  - Without a casus belli: `No casus belli: war weariness 100%.`, then `Your defensive pacts end.`
-    when the human holds a pact.
-  - With one: `Casus belli (raided): war weariness 50%.`, then `Their defensive pacts do not
-    apply.` when the target holds a pact.
-  - The old line `Their defensive pact partners may join them.` is gone. Who joins
-    (`war_parties`) now lists the target's pact partners, with their vassals, when they answer,
-    as `team_wars_after_declaring` does.
+  - Without a casus belli: `No casus belli: war weariness 100%.`, `Their defensive pact partners
+    may join them.`, then `Your defensive pacts end.` when the human holds a pact.
+  - With one: `Casus belli (raided): war weariness 50%.`, `Their defensive pacts do not apply.`
+- **Other civilizations' pacts are not shown.** No line depends on a pact of a team other than
+  the human's: the lines are the same whether or not the target has a pact. Who joins
+  (`war_parties`) is the vassal rules' only, so which partners would answer is not shown either.
+  After the declaration the new wars show on the rows, as always. A test compares two games
+  that differ only by a pact between two AI teams.
 - **The raid declaration**:
-  - A reprisal adds `Casus belli: raided.`, then `Their defensive pacts do not apply.` when the
-    target holds a pact, and shows the Casus belli chip as well.
-  - Without a casus belli it adds `Your defensive pacts end.` when the human holds a pact.
-  - Its pacts line, `Their defensive pact partners may join them, as raid wars.`, is shown only
-    when the target holds a pact and its partners answer.
+  - A reprisal adds `Casus belli: raided.` and `Their defensive pacts do not apply.`, and shows
+    the Casus belli chip as well.
+  - Without a casus belli, its pacts line `Their defensive pact partners may join them, as raid
+    wars.` is shown as before, and it adds `Your defensive pacts end.` when the human holds a
+    pact.
 - **A war declared on the human**: under the leader's words, `Declared with a casus belli
   (raided). You are defending: war weariness 50%.` or `Declared without a casus belli. You are
   defending: war weariness 50%.`.

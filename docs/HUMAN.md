@@ -1166,19 +1166,17 @@ name. The row's fields, each null when nothing applies:
 **The questions that declare a war of conquest.** Foreign affairs' **Declare war**, the
 `declare_war` confirm of a move or an attack, and the raid war's `raid_city`, `raid_pillage` and
 `raid_cap` confirms (each with `standing: [lines]`) add these lines and the keyword's chip:
-- without a casus belli, `No casus belli: war weariness 100%.`, then `Your defensive pacts end.`
-  when you hold a pact;
-- with one, `Casus belli (raided): war weariness 50%.`, then `Their defensive pacts do not apply.`
-  when they hold a pact.
+- without a casus belli, `No casus belli: war weariness 100%.`, `Their defensive pact partners
+  may join them.`, then `Your defensive pacts end.` when you hold a pact;
+- with one, `Casus belli (raided): war weariness 50%.`, `Their defensive pacts do not apply.`.
 
-The war question no longer says `Their defensive pact partners may join them.`. Its `At war with
-you as well` list (`war_against`) names their pact partners when they would join, as the rules'
-preview does.
+Other civilizations' pacts are not shown: these lines are the same whether or not they hold a
+pact. The `At war with you as well` list (`war_against`) follows the vassal rules only.
 
-**Declare a raid.** A reprisal (you hold a casus belli) adds `Casus belli: raided.` and, when they
-hold a pact, `Their defensive pacts do not apply.`. Without a casus belli it adds `Your defensive
-pacts end.` when you hold a pact. Its `pacts` line (`Their defensive pact partners may join them,
-as raid wars.`) is present only when they hold a pact and their partners would answer.
+**Declare a raid.** A reprisal (you hold a casus belli) adds `Casus belli: raided.` and `Their
+defensive pacts do not apply.`, and its `pacts` line is null. Without a casus belli, its `pacts`
+line reads `Their defensive pact partners may join them, as raid wars.`, and it adds `Your
+defensive pacts end.` when you hold a pact.
 
 **A war declared on you.** The leader's declaration adds, under its words, the `view`'s
 `players[].declared_on_us`: `Declared with a casus belli (raided). You are defending: war weariness

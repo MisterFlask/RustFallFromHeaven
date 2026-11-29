@@ -103,8 +103,7 @@ fn a_raid_is_declared_from_foreign_affairs_with_its_rules_and_cascade() {
     }
     // A duel: nobody else is drawn in.
     assert_eq!(raid.get("drawn"), Some(&Json::Null));
-    // No pact on their side: no pacts line (docs/RAIDS.md, section 14).
-    assert_eq!(raid.get("pacts"), Some(&Json::Null));
+    assert_eq!(raid.get("pacts").and_then(Json::as_str), Some("Their defensive pact partners may join them, as raid wars."));
     let keys: Vec<&str> = raid.get("reminders").and_then(Json::as_arr).unwrap().iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
     assert_eq!(keys, ["KEYWORD_RAID_WAR"]);
     // Declared: a raid war, the human the raider, the message to both.
@@ -180,7 +179,7 @@ fn ending_the_turn_over_the_cap_asks_first_on_every_path() {
                 assert_eq!(wars, vec![(them, 3)]);
                 assert_eq!(lines, vec![line.clone()]);
                 // The raider holds no casus belli (docs/RAIDS.md, section 14).
-                assert_eq!(standing, vec!["No casus belli: war weariness 100%.".to_string()]);
+                assert_eq!(standing, vec!["No casus belli: war weariness 100%.".to_string(), "Their defensive pact partners may join them.".to_string()]);
                 let c = Confirm::RaidCap { wars, lines, standing }.to_json();
                 assert_eq!(text(&c, "kind"), "raid_cap");
             }
@@ -216,7 +215,7 @@ fn an_order_onto_a_city_of_the_raid_war_asks_then_declares_war_and_goes_on() {
         Ok(CmdOk::NeedsConfirm(Confirm::RaidCity { team, city: c, text: t, standing })) => {
             assert_eq!((team, c), (them, city));
             assert_eq!(t, want);
-            assert_eq!(standing, vec!["No casus belli: war weariness 100%.".to_string()]);
+            assert_eq!(standing, vec!["No casus belli: war weariness 100%.".to_string(), "Their defensive pact partners may join them.".to_string()]);
             let j = Confirm::RaidCity { team, city: c, text: t, standing }.to_json();
             assert_eq!(text(&j, "kind"), "raid_city");
         }
@@ -308,7 +307,7 @@ fn a_pillage_asks_then_declares_war_and_pillages() {
         Ok(CmdOk::NeedsConfirm(Confirm::RaidPillage { team, text: t, standing })) => {
             assert_eq!(team, them);
             assert_eq!(t, want);
-            assert_eq!(standing, vec!["No casus belli: war weariness 100%.".to_string()]);
+            assert_eq!(standing, vec!["No casus belli: war weariness 100%.".to_string(), "Their defensive pact partners may join them.".to_string()]);
             let j = Confirm::RaidPillage { team, text: t, standing }.to_json();
             assert_eq!(text(&j, "kind"), "raid_pillage");
         }
