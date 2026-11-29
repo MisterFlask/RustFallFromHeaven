@@ -38,8 +38,12 @@ struct Events {
     /// Cities that disappeared (razed or destroyed).
     destroyed: i32,
     founded: i32,
+    /// Wars of conquest begun (a raid war that became a war counts here).
     wars_declared: i32,
     peace_made: i32,
+    /// Raid wars begun and ended (docs/RAIDS.md, section 13): apart from wars.
+    raids_declared: i32,
+    raids_ended: i32,
 }
 
 /// Per-player cumulative city events, compared turn by turn (a city captured and recaptured
@@ -153,11 +157,16 @@ fn civ_team_pairs(g: &Game) -> (i64, i64) {
 }
 
 fn civ_war_pairs(g: &Game) -> Vec<(TeamId, TeamId)> {
+    civ_pairs_of(g, ffh_core::raid_war::WarKind::War)
+}
+
+/// The pairs of alive civilization teams at war of kind `kind` (a war of conquest or a raid war).
+fn civ_pairs_of(g: &Game, kind: ffh_core::raid_war::WarKind) -> Vec<(TeamId, TeamId)> {
     let barb = g.barbarian_team();
     let mut out = Vec::new();
     for a in g.teams.keys() {
         for b in g.teams.keys() {
-            if a < b && a != barb && b != barb && g.teams[a].alive_count > 0 && g.teams[b].alive_count > 0 && g.at_war(a, b) {
+            if a < b && a != barb && b != barb && g.teams[a].alive_count > 0 && g.teams[b].alive_count > 0 && g.team_war_kind(a, b) == kind {
                 out.push((a, b));
             }
         }
@@ -419,13 +428,16 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
 
         // Diplomacy.
         let mut wars = 0;
+        let mut raid_wars = 0;
         let mut met = 0;
         for o in g.teams.keys() {
             if o == team || o == barb_team || g.teams[o].alive_count == 0 {
                 continue;
             }
             met += g.teams[team].has_met[o] as i32;
-            wars += g.at_war(team, o) as i32;
+            // (A raid war is counted apart: `raid_wars`.)
+            wars += g.team_at_full_war(team, o) as i32;
+            raid_wars += g.team_in_raid_war(team, o) as i32;
         }
         let ev = civ_events.get(&p).cloned().unwrap_or_default();
 
@@ -547,6 +559,7 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
             // Diplomacy and conquest.
             .int("met", met)
             .int("wars", wars)
+            .int("raid_wars", raid_wars)
             .boolean("vassal", !barbarian && g.team_is_a_vassal(team))
             // Its master team (-1: none).
             .int("master", if barbarian { -1 } else { g.team_ids().find(|&m| m != team && g.teams[team].vassal[m]).map_or(-1, |m| m.idx() as i64) })
@@ -663,6 +676,7 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
     let mut civ_ev: BTreeMap<PlayerId, CivEvents> = BTreeMap::new();
     let mut owners = city_owners(&g);
     let mut wars = civ_war_pairs(&g);
+    let mut raids = civ_pairs_of(&g, ffh_core::raid_war::WarKind::Raid);
     let mut arcane = arcane_units(&g);
     let channeling2 = g.d.ty::<PromotionType>("PROMOTION_CHANNELING2");
     let channeling3 = g.d.ty::<PromotionType>("PROMOTION_CHANNELING3");
@@ -777,6 +791,10 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
         ev.wars_declared += w.iter().filter(|x| !wars.contains(x)).count() as i32;
         ev.peace_made += wars.iter().filter(|x| !w.contains(x)).count() as i32;
         wars = w;
+        let r = civ_pairs_of(g, ffh_core::raid_war::WarKind::Raid);
+        ev.raids_declared += r.iter().filter(|x| !raids.contains(x)).count() as i32;
+        ev.raids_ended += raids.iter().filter(|x| !r.contains(x)).count() as i32;
+        raids = r;
         if at.contains(&played) {
             snaps.push((played, snapshot(g, &civ_ev, cfg.detail), world_snapshot(g)));
         }
@@ -807,7 +825,7 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
     let world_json: Vec<String> = snaps.iter().map(|(t, _, w)| format!("\"{t}\":{w}")).collect();
     let elim_json: Vec<String> = civ_ev.iter().filter_map(|(p, e)| e.elim_turn.map(|t| format!("\"{}\":{t}", p.0))).collect();
     println!(
-        "{{\"score_version\":2,\"seed\":{},\"civs\":{},\"world\":\"{}\",\"turns\":{},\"setup_ms\":{:.1},\"ms_per_turn\":{:.2},\"slowest_ms\":{:.1},\"checksum\":\"{:08x}\",\"captured_civ\":{},\"captured_from_barb\":{},\"captured_by_barb\":{},\"handed_over\":{},\"destroyed\":{},\"founded\":{},\"wars_declared\":{},\"peace_made\":{},\"eliminated\":{},\"outcome\":{},\"final_turn\":{},\"eliminated_at\":{{{}}},\"snapshots\":{{{}}},\"world_at\":{{{}}}{}}}",
+        "{{\"score_version\":2,\"seed\":{},\"civs\":{},\"world\":\"{}\",\"turns\":{},\"setup_ms\":{:.1},\"ms_per_turn\":{:.2},\"slowest_ms\":{:.1},\"checksum\":\"{:08x}\",\"captured_civ\":{},\"captured_from_barb\":{},\"captured_by_barb\":{},\"handed_over\":{},\"destroyed\":{},\"founded\":{},\"wars_declared\":{},\"peace_made\":{},\"raids_declared\":{},\"raids_ended\":{},\"eliminated\":{},\"outcome\":{},\"final_turn\":{},\"eliminated_at\":{{{}}},\"snapshots\":{{{}}},\"world_at\":{{{}}}{}}}",
         cfg.seed,
         cfg.civs,
         cfg.world,
@@ -824,6 +842,8 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
         ev.founded,
         ev.wars_declared,
         ev.peace_made,
+        ev.raids_declared,
+        ev.raids_ended,
         eliminated,
         outcome_json,
         final_turn,
