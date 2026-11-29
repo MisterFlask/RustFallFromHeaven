@@ -377,6 +377,9 @@ pub struct Report {
     pub choke: u32,
     /// Coastal homelands.
     pub coastal_homes: u32,
+    /// Per civilization: its room, the passable land plots whose nearest capital over land
+    /// (8 directions; ties to the lower civ index) is its own, at most 10 steps away.
+    pub room: Vec<u32>,
 }
 
 impl Report {
@@ -1291,6 +1294,8 @@ impl<'a> Gen<'a> {
         (0..self.n).all(|v| tot[v] == 0 || land[v] >= if tot[v] >= 3 { 2 } else { 1 })
     }
 
+    /// Wilds fill what is left of the zone: repeatedly the site with the largest clearance from
+    /// all sites so far, while that clearance is 5+ and the planned land under the target.
     fn wilds_sites(&mut self) {
         for _ in 0..200 {
             if self.planned_land() >= self.land_target {
@@ -1492,13 +1497,15 @@ impl<'a> Gen<'a> {
             }
             done[i] = true;
             if fill[i] {
+                // Past the cap the flood goes on in the March's name (so no homeland takes
+                // those plots), and the overflow goes to a Wilds below.
                 if count[r as usize] >= self.march_cap(r) {
                     overflow[i] = true;
-                    continue;
+                } else {
+                    self.region[i] = r;
+                    self.land[i] = Land::Flat;
+                    count[r as usize] += 1;
                 }
-                self.region[i] = r;
-                self.land[i] = Land::Flat;
-                count[r as usize] += 1;
             }
             for j in self.n4(i) {
                 if fill[j] && !done[j] {
@@ -1630,14 +1637,20 @@ impl<'a> Gen<'a> {
                 };
                 self.recount();
                 let mut best: Option<(i32, u32, u16)> = None;
+                let mut skipped = false;
                 for (&r, &c) in &lands {
                     if self.regions[r as usize].plots + comp.len() as u32 > self.march_cap(r) {
+                        skipped = true;
                         continue;
                     }
                     let key = (pref(self.regions[r as usize].kind), c, r);
                     if best.map_or(true, |b| (key.0, key.1) > (b.0, b.1)) {
                         best = Some(key);
                     }
+                }
+                // What a full March would have taken never goes to a homeland.
+                if skipped && best.map_or(false, |b| self.regions[b.2 as usize].kind == Kind::Homeland) {
+                    best = None;
                 }
                 let r = match best {
                     Some(b) => b.2,
@@ -1764,7 +1777,10 @@ impl<'a> Gen<'a> {
                     for o in &full {
                         c.remove(o);
                     }
-                    if c.is_empty() && !full.is_empty() && plots.len() >= 4 {
+                    // What a full March would have taken never goes to a homeland.
+                    let homeland_next = argmax(&c).map_or(true, |o| self.regions[o as usize].kind == Kind::Homeland);
+                    if !full.is_empty() && homeland_next && plots.len() >= 4 {
+                        c.clear();
                         let id = self.add_region(Kind::Wilds, self.xy(plots[0]), plots.len() as i32);
                         counts.push(0);
                         c.insert(id, 1);
@@ -1906,17 +1922,38 @@ impl<'a> Gen<'a> {
         let n = self.n;
         let ranges = self.ranges();
         let nt = ranges.len();
-        let fcount = if n == 1 { 1 } else { ((n + 1) / 2).clamp(2, 6) };
+        // The count varies around F; with three or more, the largest is at least twice the smallest.
+        let f = if n == 1 { 1 } else { ((n + 1) / 2).clamp(2, 6) } as i32;
+        let fcount = rrange(rng, f - 1, f + 1).max(self.far_need().max(1) as i32) as usize;
         let main_land = (0..self.np).filter(|&i| self.is_land(i)).count() as i32;
         let fsm = self.p.far_shore_min.max(1);
-        let budget = (main_land / 10 / fcount as i32).clamp(fsm + 4, 40.max(fsm + 4));
-        let ri = Self::radius_of(budget);
+        let (lo_b, hi_b) = (fsm + 4, 60.max(fsm + 4));
+        let total = main_land / 10;
+        let budgets: Vec<i32> = if fcount >= 3 {
+            let mut wts: Vec<i32> = (0..fcount).map(|_| 2 + rnd(rng, 5)).collect();
+            wts[0] = 2;
+            wts[1] = 5 + rnd(rng, 2);
+            shuffle(&mut wts, rng);
+            let sum: i32 = wts.iter().sum();
+            let mut b: Vec<i32> = wts.iter().map(|&x| (total * x / sum.max(1)).clamp(lo_b, hi_b)).collect();
+            let (mn, mx) = (*b.iter().min().unwrap_or(&lo_b), *b.iter().max().unwrap_or(&lo_b));
+            if mx < 2 * mn {
+                if let Some(k) = (0..fcount).max_by_key(|&k| (b[k], Reverse(k))) {
+                    b[k] = (2 * mn).min(hi_b);
+                }
+            }
+            b
+        } else {
+            vec![(total / fcount.max(1) as i32).clamp(lo_b, 40.max(lo_b)); fcount]
+        };
         let d = self.range_field();
         let mut fsites: Vec<(i32, i32)> = Vec::new();
         let mut bad = vec![false; self.np];
         let cycle = [1usize, 0, 2];
         let mut deep = false;
         for k in 0..fcount {
+            let budget = budgets[k];
+            let ri = Self::radius_of(budget);
             let mut want = cycle[k % 3].min(nt - 1);
             if k + 1 == fcount && !deep {
                 want = 1.min(nt - 1);
@@ -2710,7 +2747,12 @@ impl<'a> Gen<'a> {
             if let Some((_, i)) = best {
                 self.regions[ru].capital = Some(i as u32);
                 self.regions[ru].sites.push(i as u32);
-                all.push(i);
+            }
+        }
+        self.balance_room(&plots, &cents);
+        for &r in &self.homelands {
+            if let Some(c) = self.regions[r as usize].capital {
+                all.push(c as usize);
             }
         }
         let spaced = |all: &[usize], i: usize, me: &Gen| all.iter().all(|&o| cheb(me.xy(o), me.xy(i)) >= 4);
@@ -2764,6 +2806,98 @@ impl<'a> Gen<'a> {
         }
         for i in all {
             self.protect[i] = true;
+        }
+    }
+
+    /// Room (floor F7) evened out at the capitals: while the largest room is above 1.8 times the
+    /// smallest, the poorest or the richest civ's capital moves to the plot of its homeland
+    /// (under the capital rules: habitable, no pass, no foreign land within 2, a fed fat cross, on
+    /// the coast for a civ that wants it) that brings the spread down most.
+    fn balance_room(&mut self, plots: &[Vec<usize>], cents: &[(i32, i32)]) {
+        let n = self.homes.len();
+        if n < 2 {
+            return;
+        }
+        let mut caps: Vec<usize> = Vec::with_capacity(n);
+        for c in 0..n {
+            match self.regions[self.homes[c] as usize].capital {
+                Some(x) => caps.push(x as usize),
+                None => return,
+            }
+        }
+        let mut dists: Vec<Vec<i32>> = caps.iter().map(|&c| self.steps_within(c, 10)).collect();
+        let spread = |room: &[u32]| -> i64 {
+            let lo = room.iter().copied().min().unwrap_or(0).max(1) as i64;
+            let hi = room.iter().copied().max().unwrap_or(0) as i64;
+            hi * 1000 / lo
+        };
+        let mut stuck = vec![false; n];
+        for _ in 0..3 * n {
+            let room = self.room_of(&dists);
+            let cur = spread(&room);
+            if cur <= 1800 {
+                break;
+            }
+            let lo = (0..n).filter(|&c| !stuck[c]).min_by_key(|&c| (room[c], c));
+            let hi = (0..n).filter(|&c| !stuck[c]).max_by_key(|&c| (room[c], Reverse(c)));
+            let mut best: Option<(i64, usize, usize, Vec<i32>)> = None;
+            let mut tried: Vec<usize> = Vec::new();
+            for civ in [lo, hi].into_iter().flatten() {
+                if tried.contains(&civ) {
+                    continue;
+                }
+                tried.push(civ);
+                let r = self.homes[civ];
+                let ru = r as usize;
+                let wants_coast = self.p.homes.get(civ).map_or(false, |p| p.coast);
+                let mut cands: Vec<(i32, i64, usize)> = plots[ru]
+                    .iter()
+                    .copied()
+                    .filter(|&i| {
+                        if !self.hab(i) || self.pass[i] || self.foreign_near(i, r, 2) {
+                            return false;
+                        }
+                        let coast = self.coast_adj(i);
+                        if wants_coast && self.regions[ru].coastal && !coast {
+                            return false;
+                        }
+                        self.fat_cross_own(i, r) >= if coast { 9 } else { 12 }
+                    })
+                    .map(|i| (-self.fat_cross_own(i, r), d2(self.xy(i), cents[ru]), i))
+                    .collect();
+                cands.sort();
+                cands.truncate(24);
+                for &(_, _, i) in &cands {
+                    if i == caps[civ] {
+                        continue;
+                    }
+                    let d = self.steps_within(i, 10);
+                    let old = std::mem::replace(&mut dists[civ], d);
+                    let mut sp = spread(&self.room_of(&dists));
+                    let d = std::mem::replace(&mut dists[civ], old);
+                    // Leaving the coast costs: coastal capitals stay coastal where they can.
+                    if self.coast_adj(caps[civ]) && !self.coast_adj(i) {
+                        sp += 80;
+                    }
+                    if best.as_ref().map_or(true, |b| sp < b.0) {
+                        best = Some((sp, civ, i, d));
+                    }
+                }
+            }
+            match best {
+                Some((sp, civ, i, d)) if sp < cur => {
+                    caps[civ] = i;
+                    dists[civ] = d;
+                    let ru = self.homes[civ] as usize;
+                    self.regions[ru].capital = Some(i as u32);
+                    self.regions[ru].sites[0] = i as u32;
+                }
+                _ => {
+                    for c in tried {
+                        stuck[c] = true;
+                    }
+                }
+            }
         }
     }
 
@@ -3670,6 +3804,29 @@ impl<'a> Gen<'a> {
 
     // ---- stage 12: floors ----
 
+    /// Steps over passable land from `s`, searched only up to `max` steps (`i32::MAX` beyond).
+    fn steps_within(&self, s: usize, max: i32) -> Vec<i32> {
+        let mut d = vec![i32::MAX; self.np];
+        if !self.hab(s) {
+            return d;
+        }
+        d[s] = 0;
+        let mut q = VecDeque::new();
+        q.push_back(s);
+        while let Some(i) = q.pop_front() {
+            if d[i] >= max {
+                continue;
+            }
+            for j in self.n8(i) {
+                if self.hab(j) && d[j] == i32::MAX {
+                    d[j] = d[i] + 1;
+                    q.push_back(j);
+                }
+            }
+        }
+        d
+    }
+
     fn steps_from(&self, s: usize) -> Vec<i32> {
         let mut d = vec![i32::MAX; self.np];
         if !self.hab(s) {
@@ -3865,6 +4022,19 @@ impl<'a> Gen<'a> {
                 }
             }
         }
+        // F7: room within 10 steps, the largest at most twice the smallest.
+        if caps.iter().all(|c| c.is_some()) {
+            self.report.room = self.room(&caps.iter().map(|c| c.expect("capital")).collect::<Vec<_>>());
+            if n >= 2 {
+                let (lo, hi) = (
+                    self.report.room.iter().copied().min().unwrap_or(0),
+                    self.report.room.iter().copied().max().unwrap_or(0),
+                );
+                if hi > lo * 2 {
+                    viol.push(format!("F7 room {}..{} differs by more than 2x", lo, hi));
+                }
+            }
+        }
         // F6.
         if !self.rivers_ok() {
             viol.push("F6 a river does not end in water".into());
@@ -3896,6 +4066,32 @@ impl<'a> Gen<'a> {
         self.report.land = (0..self.np).filter(|&i| self.is_land(i)).count() as u32;
         self.report.peaks = (0..self.np).filter(|&i| self.land[i] == Land::Peak).count() as u32;
         self.report.violations = viol;
+    }
+
+    /// Room per civ (the capitals in civ order): passable land plots whose nearest capital over
+    /// land is this one, at most 10 steps away; ties go to the lower civ index.
+    fn room(&self, caps: &[usize]) -> Vec<u32> {
+        let dists: Vec<Vec<i32>> = caps.iter().map(|&c| self.steps_within(c, 10)).collect();
+        self.room_of(&dists)
+    }
+
+    /// Room per civ from each capital's step distances (civ order).
+    fn room_of(&self, dists: &[Vec<i32>]) -> Vec<u32> {
+        let mut best: Vec<(i32, usize)> = vec![(i32::MAX, usize::MAX); self.np];
+        for (c, d) in dists.iter().enumerate() {
+            for i in 0..self.np {
+                if d[i] <= 10 && (d[i], c) < best[i] {
+                    best[i] = (d[i], c);
+                }
+            }
+        }
+        let mut room = vec![0u32; dists.len()];
+        for b in best {
+            if b.1 != usize::MAX {
+                room[b.1] += 1;
+            }
+        }
+        room
     }
 
     fn landmasses(&self) -> (Vec<u32>, usize) {
