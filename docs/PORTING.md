@@ -273,7 +273,7 @@ went wrong", below.)
   `RAID_WAR_QUIET_TURNS` (8) turns with no squad of either side on the other's land, followed by
   a truce of `RAID_WAR_TRUCE_TURNS` (10). Powder Charge and Siege Lines need a war of conquest.
   Save format 75.
-- **Casus belli; war weariness by a war's standing; defensive pacts** (the owner, 2026-11-29;
+- **Casus belli; war weariness by a war's standing; defensive pacts** (2026-11-29;
   docs/RAIDS.md, section 14; `crates/ffh-core/src/casus_belli.rs`). A team holds a casus belli
   against another: `Raided`, given to the side a raid war is declared on without one, holding
   while the raid war lasts and `CASUS_BELLI_RAID_TURNS` (20, **default**) turns after it ends

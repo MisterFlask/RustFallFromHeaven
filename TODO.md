@@ -99,7 +99,7 @@ answer only a declarer without one (docs/RAIDS.md, section 14). Still open:
 - **Other causes of a casus belli.** The first candidate: having been attacked without one, so
   that a war to retake lost cities is justified. Others to be found.
 - **The reduced rate.** The owner said "less" (2026-11-29). It is built as 50%
-  (`WAR_WEARINESS_JUSTIFIED_PERCENT`, a default awaiting the owner's word).
+  (`WAR_WEARINESS_JUSTIFIED_PERCENT`, **default**).
 
 ## Timed offers: reconcile with the Houses' perks
 
