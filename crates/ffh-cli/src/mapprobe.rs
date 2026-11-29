@@ -183,9 +183,13 @@ pub fn map_probe_json(g: &Game) -> String {
         }
         let (sx, sy) = g.map.xy(si);
         let found = g.player_ai_found_value(civs[i], sx, sy, -1, true, &[]);
+        // As a city site (no start-distance terms): what the AI thinks of settling here.
+        let site = g.player_ai_found_value(civs[i], sx, sy, -1, false, &[]);
+        let coastal = g.plot_is_coastal_land(si, g.d.defines.min_water_size_for_ocean);
+        let hills = g.plot_is_hills(si);
         let river = g.plot_is_river(si);
         out.push(format!(
-            "{{\"civ\":\"{}\",\"x\":{sx},\"y\":{sy},\"on_area\":{on_area},\"area_plots\":{},\"nn_land\":{},\"n16\":{},\"n24\":{},\"cut\":{cut},\"cell\":{cell_land},\"room10\":{room},\"coast\":{},\"sea_rival\":{sea_rival},\"sea_far\":{sea_far},\"found\":{found},\"river\":{river}}}",
+            "{{\"civ\":\"{}\",\"x\":{sx},\"y\":{sy},\"on_area\":{on_area},\"area_plots\":{},\"nn_land\":{},\"n16\":{},\"n24\":{},\"cut\":{cut},\"cell\":{cell_land},\"room10\":{room},\"coast\":{},\"sea_rival\":{sea_rival},\"sea_far\":{sea_far},\"found\":{found},\"site\":{site},\"river\":{river},\"coastal\":{coastal},\"hills\":{hills}}}",
             g.player_get_civilization_type(civs[i]).map(|c| g.d.type_name(c).trim_start_matches("CIVILIZATION_").to_string()).unwrap_or_default(),
             g.map.areas[area].num_tiles,
             nn.map(|x| x.0).unwrap_or(-1),
