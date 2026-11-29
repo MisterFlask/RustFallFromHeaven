@@ -358,6 +358,9 @@ pub struct Report {
     pub sea_edges: u32,
     /// Tier of each far shore.
     pub far_tiers: Vec<u8>,
+    /// Each far shore's bounding box (width, height) and its distance from the map edge.
+    pub far_boxes: Vec<(i32, i32)>,
+    pub far_edge: Vec<i32>,
     pub islets: u32,
     pub seas: u32,
     pub lakes: u32,
@@ -586,6 +589,19 @@ fn argmax(m: &BTreeMap<u16, u32>) -> Option<u16> {
     best.map(|(k, _)| k)
 }
 
+/// A pass's width: 1 for a quarter, 2 for half, 3 for a quarter.
+fn pass_width(rng: &mut Rng) -> i32 {
+    match rnd(rng, 4) {
+        0 => 1,
+        3 => 3,
+        _ => 2,
+    }
+}
+
+/// Share (%) of coastal homelands whose civ has no coast preference that get a coastal capital
+/// by choice (the score makes a few more).
+const CAPITAL_COAST_PCT: i32 = 45;
+
 const D4: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 const D8: [(i32, i32); 8] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
 
@@ -751,6 +767,8 @@ struct Gen<'a> {
     moist: Vec<i32>,
     lat_row: Vec<i32>,
     big_water: Vec<bool>,
+    /// Each region's natural biome by the full climate (a homeland's own biome is milder).
+    nat: Vec<Biome>,
     protect: Vec<bool>,
     pass: Vec<bool>,
     river_east: Vec<u8>,
@@ -796,6 +814,7 @@ impl<'a> Gen<'a> {
             moist: vec![50; np],
             lat_row: vec![50; h as usize],
             big_water: vec![false; np],
+            nat: Vec::new(),
             protect: vec![false; np],
             pass: vec![false; np],
             river_east: vec![0; np],
@@ -1728,34 +1747,58 @@ impl<'a> Gen<'a> {
 
     /// Grows an island over open ocean from `site`, keeping 2 plots of water from other land and
     /// from the map edge.
+    /// Grows an island over open ocean from `site`: 2 plots of water from other land, 3 from the
+    /// map edge, compact (nearest plots first, the noise as texture; bounding box at most 5 : 2).
     fn grow_island(&self, site: usize, budget: usize, ld: &[i32], dmin: &dyn Fn(usize) -> bool) -> Vec<usize> {
-        let ok = |i: usize| {
-            self.region[i] == NO_REGION && !self.is_land(i) && self.edge_dist(i) >= 2 && ld[i] >= 3 && dmin(i)
-        };
-        // Compact: within a radius of the site (a band-limited growth would else run along the band).
         let reach = Self::radius_of(budget as i32) + 2;
         let sxy = self.xy(site);
-        let ok = |i: usize| ok(i) && cheb(self.xy(i), sxy) <= reach;
+        let ok = |i: usize| {
+            self.region[i] == NO_REGION
+                && !self.is_land(i)
+                && self.edge_dist(i) >= 3
+                && ld[i] >= 3
+                && dmin(i)
+                && cheb(self.xy(i), sxy) <= reach
+        };
         let mut got = Vec::new();
         if !ok(site) {
             return got;
         }
+        let key = |j: usize| d2(self.xy(j), sxy) as u32 * 64 + self.cost[j] as u32;
         let mut taken = vec![false; self.np];
+        let mut queued = vec![false; self.np];
         let mut heap: BinaryHeap<Reverse<(u32, u32)>> = BinaryHeap::new();
+        let mut deferred: Vec<usize> = Vec::new();
+        let (mut x0, mut y0, mut x1, mut y1) = (sxy.0, sxy.1, sxy.0, sxy.1);
         heap.push(Reverse((0, site as u32)));
-        while let Some(Reverse((acc, i))) = heap.pop() {
+        queued[site] = true;
+        while let Some(Reverse((_, i))) = heap.pop() {
             let i = i as usize;
             if taken[i] || !ok(i) {
                 continue;
             }
+            let (x, y) = self.xy(i);
+            let (bw, bh) = (x1.max(x) - x0.min(x) + 1, y1.max(y) - y0.min(y) + 1);
+            if bw * 2 > bh * 5 || bh * 2 > bw * 5 {
+                deferred.push(i);
+                continue;
+            }
+            x0 = x0.min(x);
+            x1 = x1.max(x);
+            y0 = y0.min(y);
+            y1 = y1.max(y);
             taken[i] = true;
             got.push(i);
             if got.len() >= budget {
                 break;
             }
+            for j in deferred.drain(..) {
+                heap.push(Reverse((key(j), j as u32)));
+            }
             for j in self.n4(i) {
-                if !taken[j] {
-                    heap.push(Reverse((acc + self.cost[j] as u32, j as u32)));
+                if !taken[j] && !queued[j] {
+                    queued[j] = true;
+                    heap.push(Reverse((key(j), j as u32)));
                 }
             }
         }
@@ -1793,7 +1836,7 @@ impl<'a> Gen<'a> {
                         if self.region[i] != NO_REGION || self.is_land(i) || bad[i] || d[i] == i32::MAX {
                             continue;
                         }
-                        if self.edge_dist(i) < 3 || ld[i] < 3 {
+                        if self.edge_dist(i) < 5 || ld[i] < 3 {
                             continue;
                         }
                         // The site's own coast lands at d - 1 at most; the island keeps
@@ -2003,9 +2046,9 @@ impl<'a> Gen<'a> {
         // Frontier characters.
         for r in 0..self.regions.len() {
             let odds = match self.regions[r].kind {
-                Kind::Homeland => (18, 54),
-                Kind::March => (5, 70),
-                Kind::Wilds => (15, 52),
+                Kind::Homeland => (25, 47),
+                Kind::March => (0, 75),
+                Kind::Wilds => (25, 42),
                 _ => (0, 100),
             };
             let x = rnd(rng, 100);
@@ -2026,6 +2069,7 @@ impl<'a> Gen<'a> {
             ridge: bool,
             veto: bool,
             width: i32,
+            wset: bool,
             kind: BorderKind,
         }
         let mut bs: Vec<B> = Vec::new();
@@ -2045,9 +2089,9 @@ impl<'a> Gen<'a> {
                 Frontier::Mixed => rnd(rng, 2) == 0,
             };
             let ridge = hh || spine || ask_a || ask_b;
-            let width = 1 + rnd(rng, 2);
+            let width = pass_width(rng);
             let veto = spine && fa != Frontier::Walled && fb != Frontier::Walled && rnd(rng, 2) == 0;
-            bs.push(B { a, b, len, ridge, veto, width, kind: if ridge { BorderKind::Ridge } else { BorderKind::Open } });
+            bs.push(B { a, b, len, ridge, veto, width, wset: false, kind: if ridge { BorderKind::Ridge } else { BorderKind::Open } });
         }
         // Walled regions choose at most two passes, three pass plots in all.
         for r in 0..self.regions.len() as u16 {
@@ -2056,18 +2100,16 @@ impl<'a> Gen<'a> {
             }
             let mut mine: Vec<usize> = (0..bs.len()).filter(|&k| bs[k].ridge && (bs[k].a == r || bs[k].b == r)).collect();
             shuffle(&mut mine, rng);
-            let widths: Vec<i32> = if mine.len() >= 2 {
-                if rnd(rng, 2) == 0 {
-                    vec![2, 1]
-                } else {
-                    vec![1, 2]
-                }
-            } else {
-                vec![1 + rnd(rng, 2)]
-            };
+            // At most two passes and four pass plots in all.
+            let mut widths = [pass_width(rng), pass_width(rng)];
+            if widths[0] + widths[1] > 4 {
+                let big = if widths[0] >= widths[1] { 0 } else { 1 };
+                widths[big] = 4 - widths[1 - big];
+            }
             for (k, &bi) in mine.iter().enumerate() {
                 if k < 2 {
-                    bs[bi].width = bs[bi].width.min(widths[k.min(widths.len() - 1)]);
+                    bs[bi].width = if bs[bi].wset { bs[bi].width.min(widths[k]) } else { widths[k] };
+                    bs[bi].wset = true;
                 } else {
                     bs[bi].veto = true;
                 }
@@ -2176,13 +2218,19 @@ impl<'a> Gen<'a> {
                 }
                 let first = best.expect("ridge plots").1;
                 passes.push(first);
-                if bs[k].width >= 2 {
-                    let second = self
-                        .n4(first)
-                        .find(|j| ridge_plots[k].contains(j))
-                        .or_else(|| self.n8(first).find(|j| ridge_plots[k].contains(j)));
-                    if let Some(j) = second {
-                        passes.push(j);
+                // A run of `width` ridge plots, 4-adjacent where it can be.
+                while (passes.len() as i32) < bs[k].width {
+                    let next = passes
+                        .iter()
+                        .find_map(|&p| self.n4(p).find(|j| ridge_plots[k].contains(j) && !passes.contains(j)))
+                        .or_else(|| {
+                            passes
+                                .iter()
+                                .find_map(|&p| self.n8(p).find(|j| ridge_plots[k].contains(j) && !passes.contains(j)))
+                        });
+                    match next {
+                        Some(j) => passes.push(j),
+                        None => break,
                     }
                 }
                 for &i in &passes {
@@ -2239,8 +2287,21 @@ impl<'a> Gen<'a> {
             Climate::Cold => 20,
             _ => 0,
         };
+        // Latitude runs over the main continent's rows (0 its south row, 100 its north row), so
+        // that the climate belts fall on the land rather than on the ocean around it.
+        let (mut y0, mut y1) = (self.h - 1, 0);
+        for i in 0..self.np {
+            if self.land_region(i).map_or(false, |r| self.regions[r as usize].kind.is_main()) {
+                let y = self.xy(i).1;
+                y0 = y0.min(y);
+                y1 = y1.max(y);
+            }
+        }
+        if y1 <= y0 {
+            (y0, y1) = (0, self.h - 1);
+        }
         for y in 0..self.h {
-            self.lat_row[y as usize] = (y * 100 / (self.h - 1).max(1) + shift).clamp(0, 100);
+            self.lat_row[y as usize] = ((y - y0) * 100 / (y1 - y0).max(1) + shift).clamp(0, 100);
         }
         let a = field(self.w, self.h, 12, rng);
         let b = field(self.w, self.h, 5, rng);
@@ -2290,6 +2351,7 @@ impl<'a> Gen<'a> {
         }
         // Natural biomes.
         let plots = self.plots_of();
+        self.nat = vec![Biome::Grassland; self.regions.len()];
         let hl_odds = if self.p.climate == Climate::Rocky { 5 } else { 10 };
         for r in 0..self.regions.len() {
             if !self.regions[r].kind.is_land() || plots[r].is_empty() {
@@ -2302,9 +2364,9 @@ impl<'a> Gen<'a> {
             self.regions[r].moist = m;
             let wet = m >= 60;
             let dry = m <= 45;
-            let mut bio = if lat >= 88 {
+            let mut bio = if lat >= 94 {
                 Biome::Snow
-            } else if lat >= 72 {
+            } else if lat >= 84 {
                 Biome::Tundra
             } else if lat <= 25 && wet {
                 Biome::Jungle
@@ -2317,14 +2379,28 @@ impl<'a> Gen<'a> {
             } else {
                 Biome::Grassland
             };
-            if lat < 72 {
+            if lat < 84 {
                 if rnd(rng, hl_odds) == 0 {
                     bio = Biome::Highland;
                 } else if wet && rnd(rng, 15) == 0 {
                     bio = Biome::Marsh;
                 }
             }
-            self.regions[r].biome = bio;
+            self.nat[r] = bio;
+            // A homeland is good land unless its civ asks otherwise (stage 6, civ matching).
+            self.regions[r].biome = if self.regions[r].kind == Kind::Homeland {
+                if rnd(rng, 8) == 0 {
+                    Biome::Highland
+                } else if wet {
+                    Biome::Woodland
+                } else if dry {
+                    Biome::Plains
+                } else {
+                    Biome::Grassland
+                }
+            } else {
+                bio
+            };
         }
     }
 
@@ -2343,7 +2419,8 @@ impl<'a> Gen<'a> {
             let reg = &self.regions[self.homelands[h] as usize];
             let mut v = 0;
             if let Some(want) = pr.biome {
-                let have = reg.biome;
+                // What the homeland would be for this civ: its natural biome by the climate.
+                let have = self.nat[self.homelands[h] as usize];
                 v += if want == have {
                     0
                 } else if near(want, have) {
@@ -2502,13 +2579,20 @@ impl<'a> Gen<'a> {
                 .civ
                 .and_then(|c| self.p.homes.get(c as usize))
                 .map_or(false, |p| p.coast);
+            // In a coastal homeland the capital is on the coast for a civ that wants it, and for
+            // about half of the others.
+            let coastal_home = self.regions[ru].coastal;
+            let on_coast = coastal_home && (wants_coast || chance(rng, CAPITAL_COAST_PCT));
             let mut best: Option<(i64, usize)> = None;
-            for strict in [true, false] {
+            for (strict, coast) in [(true, on_coast), (false, on_coast), (true, false), (false, false)] {
                 for &i in &plots[ru] {
                     if !self.hab(i) || self.pass[i] {
                         continue;
                     }
                     if strict && self.foreign_near(i, r, 2) {
+                        continue;
+                    }
+                    if coast && (!self.coast_adj(i) || self.fat_cross_own(i, r) < 9) {
                         continue;
                     }
                     let mut sc = self.fat_cross_own(i, r) as i64 * 10 + self.fat_cross_sea(i) as i64 * 5
@@ -3073,7 +3157,10 @@ impl<'a> Gen<'a> {
             }
         }
         let moist = self.moist.clone();
-        for ((_, b), v) in groups {
+        let lat_row = self.lat_row.clone();
+        for ((r, b), v) in groups {
+            // A homeland's harsh biome (its civ asked for it) is softened: it has to feed cities.
+            let home = self.regions[r as usize].kind == Kind::Homeland;
             let split = |v: &[usize], key: &dyn Fn(usize) -> i64, pct: usize| -> (Vec<usize>, Vec<usize>) {
                 let mut s = v.to_vec();
                 s.sort_by_key(|&i| (key(i), i));
@@ -3110,17 +3197,45 @@ impl<'a> Gen<'a> {
                     let (a, _) = split(&flats, &wet, 12);
                     set(&mut self.ground, &a, Ground::Marsh);
                 }
+                Biome::Desert if home => {
+                    let (g, rest) = split(&v, &wet, 15);
+                    set(&mut self.ground, &g, Ground::Grass);
+                    let (a, r) = split(&rest, &wet, 41);
+                    set(&mut self.ground, &a, Ground::Plains);
+                    set(&mut self.ground, &r, Ground::Desert);
+                }
                 Biome::Desert => {
                     let (a, r) = split(&v, &wet, 30);
                     set(&mut self.ground, &a, Ground::Plains);
                     set(&mut self.ground, &r, Ground::Desert);
                 }
+                Biome::Tundra if home => {
+                    let (g, rest) = split(&v, &wet, 15);
+                    set(&mut self.ground, &g, Ground::Grass);
+                    let (a, r) = split(&rest, &dry, 41);
+                    set(&mut self.ground, &a, Ground::Plains);
+                    set(&mut self.ground, &r, Ground::Tundra);
+                }
                 Biome::Tundra => {
+                    // Snow on up to a tenth of it, only in the map's top tenth of latitude.
                     let w = self.w;
                     let north = |i: usize| -(((i as i32 / w) * 64 + (veg[i] % 64)) as i64);
-                    let (s, rest) = split(&v, &north, 10);
-                    set(&mut self.ground, &s, Ground::Snow);
+                    let polar: Vec<usize> =
+                        v.iter().copied().filter(|&i| lat_row[i / w as usize] >= 90).collect();
+                    let (mut sn, _) = split(&polar, &north, 100);
+                    sn.truncate((v.len() * 10 + 50) / 100);
+                    set(&mut self.ground, &sn, Ground::Snow);
+                    let rest: Vec<usize> = v.iter().copied().filter(|i| !sn.contains(i)).collect();
                     let (a, r) = split(&rest, &dry, 17);
+                    set(&mut self.ground, &a, Ground::Plains);
+                    set(&mut self.ground, &r, Ground::Tundra);
+                }
+                Biome::Snow if home => {
+                    let w = self.w;
+                    let north = |i: usize| -(((i as i32 / w) * 64 + (veg[i] % 64)) as i64);
+                    let (sn, rest) = split(&v, &north, 25);
+                    set(&mut self.ground, &sn, Ground::Snow);
+                    let (a, r) = split(&rest, &dry, 40);
                     set(&mut self.ground, &a, Ground::Plains);
                     set(&mut self.ground, &r, Ground::Tundra);
                 }
@@ -3137,7 +3252,7 @@ impl<'a> Gen<'a> {
                     set(&mut self.ground, &r, Ground::Grass);
                 }
                 Biome::Marsh => {
-                    let (a, r) = split(&v, &wet, 45);
+                    let (a, r) = split(&v, &wet, if home { 30 } else { 45 });
                     set(&mut self.ground, &a, Ground::Marsh);
                     set(&mut self.ground, &r, Ground::Grass);
                 }
@@ -3156,7 +3271,7 @@ impl<'a> Gen<'a> {
                 Biome::Tundra => (30, Cover::Forest),
                 Biome::Snow => (5, Cover::Forest),
                 Biome::Highland => (20, Cover::Forest),
-                Biome::Jungle => (55, Cover::Jungle),
+                Biome::Jungle => (if home { 40 } else { 55 }, Cover::Jungle),
                 _ => (0, Cover::None),
             };
             if pct > 0 {
@@ -3204,6 +3319,43 @@ impl<'a> Gen<'a> {
                 && chance(rng, 3)
             {
                 self.cover[i] = Cover::Oasis;
+            }
+        }
+        // A capital's fat cross: at most a third of its land barren (desert without flood plains
+        // or oasis, or snow); the barren plots nearest the capital are softened first.
+        let caps: Vec<usize> = self.regions.iter().filter_map(|r| r.capital.map(|c| c as usize)).collect();
+        for cap in caps {
+            let cxy = self.xy(cap);
+            let mut land: Vec<usize> = Vec::new();
+            for dy in -2..=2i32 {
+                for dx in -2..=2i32 {
+                    if dx.abs() == 2 && dy.abs() == 2 {
+                        continue;
+                    }
+                    if let Some(j) = self.at(cxy.0 + dx, cxy.1 + dy) {
+                        if self.is_land(j) {
+                            land.push(j);
+                        }
+                    }
+                }
+            }
+            let barren = |g: &Gen, j: usize| {
+                g.ground[j] == Ground::Snow
+                    || (g.ground[j] == Ground::Desert && !matches!(g.cover[j], Cover::FloodPlains | Cover::Oasis))
+            };
+            let mut bad: Vec<usize> = land.iter().copied().filter(|&j| barren(self, j)).collect();
+            bad.sort_by_key(|&j| (d2(self.xy(j), cxy), j));
+            let allowed = land.len() / 3;
+            let excess = bad.len().saturating_sub(allowed);
+            for &j in bad.iter().take(excess) {
+                if self.ground[j] == Ground::Snow {
+                    self.ground[j] = Ground::Tundra;
+                } else {
+                    self.ground[j] = Ground::Plains;
+                    if self.cover[j] == Cover::Scrub {
+                        self.cover[j] = Cover::None;
+                    }
+                }
             }
         }
     }
@@ -3548,6 +3700,26 @@ impl<'a> Gen<'a> {
             .map(|r| r.tier.unwrap_or(nt))
             .collect();
         self.report.far_tiers = tiers.clone();
+        for r in 0..self.regions.len() {
+            if self.regions[r].kind != Kind::FarShore {
+                continue;
+            }
+            let (mut x0, mut y0, mut x1, mut y1, mut e) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN, i32::MAX);
+            for i in 0..self.np {
+                if self.region[i] == r as u16 && self.is_land(i) {
+                    let (x, y) = self.xy(i);
+                    x0 = x0.min(x);
+                    x1 = x1.max(x);
+                    y0 = y0.min(y);
+                    y1 = y1.max(y);
+                    e = e.min(self.edge_dist(i));
+                }
+            }
+            if e != i32::MAX {
+                self.report.far_boxes.push((x1 - x0 + 1, y1 - y0 + 1));
+                self.report.far_edge.push(e);
+            }
+        }
         let need = self.far_need();
         if tiers.len() < need {
             viol.push(format!("F4 {} far shores, {} needed", tiers.len(), need));
@@ -4105,7 +4277,63 @@ mod tests {
             let desert = (0..wd.land.len())
                 .filter(|&i| wd.region[i] == wd.homes[0] && wd.ground[i] == Ground::Desert && wd.land[i] != Land::Ocean)
                 .count();
-            assert!(desert * 2 > reg(0).plots as usize, "seed {}: the desert homeland is mostly desert", seed);
+            // Softened: about half desert.
+            assert!(desert * 10 >= reg(0).plots as usize * 3, "seed {}: the desert homeland is desert", seed);
+            // The others have no biome preference: good land.
+            for c in [1, 3, 4, 5, 6] {
+                assert!(
+                    matches!(reg(c).biome, Biome::Grassland | Biome::Plains | Biome::Woodland | Biome::Highland),
+                    "seed {}: civ {} got {:?}",
+                    seed,
+                    c,
+                    reg(c).biome
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn marches_far_shores_compact_and_capitals_fed() {
+        for size in [2, 3, 5] {
+            let p = params(size, default_civs(size));
+            for seed in 1..=6 {
+                let wd = gen(&p, seed);
+                for (k, &(bw, bh)) in wd.report.far_boxes.iter().enumerate() {
+                    assert!(bw * 2 <= bh * 5 && bh * 2 <= bw * 5, "size {} seed {}: far shore {}x{}", size, seed, bw, bh);
+                    assert!(wd.report.far_edge[k] >= 3, "size {} seed {}: far shore near the edge", size, seed);
+                }
+                for &r in &wd.homes {
+                    let reg = &wd.regions[r as usize];
+                    assert!(
+                        matches!(reg.biome, Biome::Grassland | Biome::Plains | Biome::Woodland | Biome::Highland),
+                        "size {} seed {}: a homeland without preference is {:?}",
+                        size,
+                        seed,
+                        reg.biome
+                    );
+                    let cap = reg.capital.expect("capital") as i32;
+                    let (cx, cy) = (cap % wd.w, cap / wd.w);
+                    let (mut land, mut barren) = (0, 0);
+                    for dy in -2..=2i32 {
+                        for dx in -2..=2i32 {
+                            if dx.abs() == 2 && dy.abs() == 2 {
+                                continue;
+                            }
+                            let i = wd.idx(cx + dx, cy + dy);
+                            if wd.land[i] != Land::Ocean {
+                                land += 1;
+                                if wd.ground[i] == Ground::Snow
+                                    || (wd.ground[i] == Ground::Desert
+                                        && !matches!(wd.cover[i], Cover::FloodPlains | Cover::Oasis))
+                                {
+                                    barren += 1;
+                                }
+                            }
+                        }
+                    }
+                    assert!(barren * 3 <= land, "size {} seed {}: barren capital", size, seed);
+                }
+            }
         }
     }
 
