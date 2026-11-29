@@ -1517,6 +1517,15 @@
     "default_unit": "UNIT_ADEPT"
   },
   {
+    // The tier-1 root of the arcane line (not FFH2's; docs/EARLY_UNITS.md, "Tier-1 roots").
+    "type": "UNITCLASS_APPRENTICE",
+    "description": "TXT_KEY_UNIT_APPRENTICE",
+    "max_global_instances": -1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_unit": "UNIT_APPRENTICE"
+  },
+  {
     "type": "UNITCLASS_HUNTER",
     "description": "TXT_KEY_UNIT_HUNTER",
     "max_global_instances": -1,
@@ -1686,6 +1695,15 @@
     "max_team_instances": -1,
     "max_player_instances": 2,
     "default_unit": "UNIT_SKIRMISHER"
+  },
+  {
+    // The tier-1 root of the archer line (not FFH2's; docs/EARLY_UNITS.md, "Tier-1 roots").
+    "type": "UNITCLASS_SLINGER",
+    "description": "TXT_KEY_UNIT_SLINGER",
+    "max_global_instances": -1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_unit": "UNIT_SLINGER"
   },
   {
     "type": "UNITCLASS_LONGBOWMAN",
@@ -2000,12 +2018,14 @@
     "default_unit": "UNIT_LICH"
   },
   {
-    "type": "UNITCLASS_LIGHTBRINGER",
-    "description": "TXT_KEY_UNIT_LIGHTBRINGER",
+    // The tier-1 root of the disciple line (not FFH2's; docs/EARLY_UNITS.md, "Tier-1 roots").
+    // FFH2's UNITCLASS_LIGHTBRINGER is gone: the Lightbringer is the Malakim's Acolyte.
+    "type": "UNITCLASS_ACOLYTE",
+    "description": "TXT_KEY_UNIT_ACOLYTE",
     "max_global_instances": -1,
     "max_team_instances": -1,
     "max_player_instances": -1,
-    "default_unit": "UNIT_LIGHTBRINGER"
+    "default_unit": "UNIT_ACOLYTE"
   },
   {
     "type": "UNITCLASS_MONK",

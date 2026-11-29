@@ -6,9 +6,9 @@
 //
 //   node tools/unit-card-shots.mjs --bin <built>/ffh-play [--out DIR] [--assets crates/ffh-play/assets]
 //                                  [--only build,types,narrow,fit,unit,caster] [--types UNIT_A,UNIT_B]
-//                                  [--fit-window 420x860] [--gpu]
+//                                  [--civ CIVILIZATION_X] [--fit-window 420x860] [--gpu]
 //
-// - `build` (`stage ritual-civ:CIVILIZATION_DOVIELLO`): build-beastman.png, the Beastman's entry of
+// - `build` (`stage ritual-civ:CIVILIZATION_DOVIELLO`, or `--civ`): build-beastman.png, the Beastman's entry of
 //   the capital's production list with its card and the card's reminder boxes.
 // - `types` (the same game): type-<name>.png, the card of a spread of unit types (an archer, a
 //   caster, a charger, a large unit, a siege engine, a hero, a ship, a unit that does not fight),
@@ -24,7 +24,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { ROOT, parseArgs, findBin, tempDir, startServer, stage, until, skipped, chromiumLaunch } from "./web-lib.mjs";
 
-const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", only: "value", types: "value", "fit-window": "value", gpu: "flag" });
+const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", only: "value", types: "value", civ: "value", "fit-window": "value", gpu: "flag" });
+const CIV = args.civ ?? "CIVILIZATION_DOVIELLO";
 const ONLY = args.only ? new Set(args.only.split(",")) : null;
 const want = (part) => !ONLY || ONLY.has(part);
 const OUT = path.resolve(args.out ?? path.join(ROOT, "target", "unit-card-shots"));
@@ -181,7 +182,7 @@ async function buildEntry(page, id, name) {
 
 // ---- The build list's card (the owner's example), then the type cards ----
 async function shotsBuild(browser, bin, saves) {
-  await onStage(browser, bin, saves, "ritual-civ:CIVILIZATION_DOVIELLO", async (page, st) => {
+  await onStage(browser, bin, saves, `ritual-civ:${CIV}`, async (page, st) => {
     if (want("build")) {
       const sel = await buildEntry(page, st.capital, "UNIT_BEASTMAN");
       await hover(page, sel, { dx: 40 });

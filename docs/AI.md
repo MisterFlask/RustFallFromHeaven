@@ -269,6 +269,12 @@ dearer. A national unit whose class's units alive and in production in other cit
 its limit is weighed at the over-limit price (`production::national_turns`): the rules price it
 by the units alive only, so before this several cities each started one at the normal cost and
 paid 500% when the others finished (early Skirmishers by fives, at 250 hammers each).
+The tier-1 back-row units (the Slinger, the Apprentice, the Acolyte, the Lightbringer:
+docs/EARLY_UNITS.md, "Tier-1 roots") never win that weighing against the Warrior, so the attacker
+steps (the barbarian force, the army interleave, `campaign::army_choice`) go through
+`production::attacker_unit`: while the best attacker is tier 1, the fourth and fifth of every
+five attackers (alive and in training) are the back-row unit the player has fewest of, trained
+with the attack AI so they march with the Warriors. Ad hoc, not measured as a decision.
 
 **Effects in the rules' code** (`code_effects.rs`, once switch `CODE_EFFECTS`). FfH 0.41 gives a
 building's plain effects in the XML, which the value above reads, and its special ones in Python,

@@ -10,7 +10,8 @@ are Claude's proposals for points the owner has not decided.
 ## 0. Why
 
 **The lineup.** Before tier 3, the units most civilizations train are the Warrior, the Scout and
-the Skirmisher (tier 1; the Skirmisher, an early national archer, since 2026-11-06), and the tier-2
+the Skirmisher (tier 1; the Skirmisher, an early national archer, since 2026-11-06; the Slinger,
+the Apprentice and the Acolyte since 2026-11-29, "Tier-1 roots" below), and the tier-2
 melee unit (Axeman, or the Swordsman that replaces it for seven civilizations), the Archer, the
 Horseman, the Chariot, the Hunter, the Adept, the six disciples and the Catapult (tier 2). In a
 battle (docs/ENGAGEMENTS.md) the melee, recon and beast units all fought the same way: 2
@@ -120,6 +121,79 @@ Sorcery.
 weigh the battle effects (to check: how `ffh-ai` values sphere promotions today).
 
 **Interface:** the battle log names the spell; the unit help lists each known battle effect.
+
+## Tier-1 roots (built 2026-11-29)
+
+**Why.** Until then only the melee line (Warrior) and the recon line (Scout) had a tier-1 unit; the
+Archer, the Adept and the Disciples start at tier 2, each behind a tech and a building. So an early
+squad (3 by 3, 5 places) could only be Warriors and Scouts. The archer, arcane and disciple lines
+got a tier-1 root, and the Scout a job. The numbers were measured in the battle lab against a
+fourth and fifth Warrior; they are first values, to be tuned.
+
+| Unit | Class | Combat | Cost | HP / ATK / DEF / MAG / MDEF / ACC / EVA / CRIT / SPD | Rows (front / middle / rear), rank order | Levers | Upgrades to |
+|---|---|---|---|---|---|---|---|
+| Slinger | `UNITCLASS_SLINGER` | Archer | 25 | 80 / 25 / 20 / 0 / 18 / 95 / 5 / 10 / 4 | 1 shoot / 2 shoot / 2 shoot; middle, rear, front | +30% damage to melee | Archer |
+| Apprentice | `UNITCLASS_APPRENTICE` | Adept | 30 | 70 / 30 / 15 / 33 / 37 / 90 / 5 / 5 / 5 (the Adept's) | 1 strike / 1 spell PIERCE / 2 spell PIERCE; rear, middle, front | 50% less damage from archers | Adept |
+| Acolyte | `UNITCLASS_ACOLYTE` | Disciple | 30 | 70 / 20 / 10 / 0 / 25 / 90 / 5 / 5 / 3 (the Lightbringer's) | 1 strike / 2 heal SWEEP / 2 heal SWEEP; middle, rear, front | heal 45% (the Disciples' 60) | the six Disciples |
+| Scout (changed) | `UNITCLASS_SCOUT` | Recon | 25 | as before | as before | +75% damage to adepts and disciples, which it targets first | as before |
+
+All three: tier 1, 1 move, no tech, no building, no resource, no instance limit.
+
+- **Slinger.** None of the Archer's extras: no first strike, no city or hills defence, no defensive
+  strike, no first-round bonus (`round_percent`). The Warrior keeps both its upgrades (Archer,
+  Axeman). The Khazad's and the Luchuirp's Archer is the Dwarven Slinger, so their Slinger upgrades
+  to it (two "Slinger" names on one line: the unit card names the Dwarven Slinger as the upgrade).
+- **Apprentice: an Adept without what makes an Adept.** No Channeling I, so no sphere: it is not
+  born with the free sphere promotions its owner's mana gives (`ev_unit_created` skips it,
+  `ffh::events::is_apprentice_type`), cannot take one when it levels (every sphere promotion needs
+  Channeling I), knows no sphere spell, so in a battle it casts the magic bolt
+  (`ENGAGEMENT_BOLT_PERCENT`, 60, a PIERCE from its rows); the Patrians' rule that makes their
+  casters level-3 channelers skips it; the Balseraphs' Create Puppet now needs Channeling I
+  (`promotion_prereq1`; every trainable arcane unit of FFH2's has it), so it cannot cast that
+  either. No `free_xp` (no experience each turn), no free promotion pick, no mana nodes (`builds`).
+  What it can take when it levels: Combat I-V, Mobility I (Horseback Riding), Magic Resistance
+  (from Combat III) and the four elemental resistances after it, and the race and hero lines its
+  unit combat opens to every arcane unit (Cannibalize and Fear for the undead, Stigmata and
+  Sundered for demons, the heroic ones for heroes): none it would not have as an Adept, no sphere.
+  Its experience carries through the upgrade (MAX_EXPERIENCE_AFTER_UPGRADE 999), and as an Adept it
+  has Channeling I. What still reaches it as a unit of the Adept unit combat: the Cave of
+  Ancestors' starting experience per mana (a building's, like a Training Yard's), a lair's
+  Spellstaff, the Scout's and the Assassin's preference for it and the Horseman's bonus against it.
+- **Acolyte.** No religion: it spreads none, is no missionary, and has no free Medic. It upgrades
+  to a Disciple only where its owner could train that Disciple: `unit_upgrade_refusal` asks
+  `city_can_upgrade` of a city in reach, which needs the Disciple's tech and its religion in that
+  city (`plot_train_refusal`), so a Grigori (who cannot research the religion techs) or a player
+  without the religion never upgrades one. **The Lightbringer is the Malakim's Acolyte**: FFH2's
+  `UNITCLASS_LIGHTBRINGER` is gone and `UNIT_LIGHTBRINGER` is the Malakim's unit of
+  `UNITCLASS_ACOLYTE` (as the Beastman is the Doviello's Warrior), with the Acolyte's rows, heal and
+  cost (30), its name, Sentry, its upgrades and its place among the Malakim's starting units.
+  Nothing in the code named the old class, only the data (the civilizations' and the cards'
+  civilizations' `units` lists), so the move was clean.
+- **Scout.** Every tier-1 Scout-class unit with the Scout's rows: the Scout, the Goblin, the
+  Scorpion Clan's Goblin.
+
+**Who trains them.** Every playable civilization and every civilization the cards found, with three
+exceptions: the Grigori no Acolyte (agnostic, as they have no Disciple: `units` sets the class to
+NONE); the Mercurians none of the three (they have no Warrior and no Scout either); the barbarians
+the Slinger only (they have no Adept and no Disciple). The Infernals have their Warrior and Scout,
+so they train all three (their Apprentice upgrades to their Adept, the Imp; the Doviello's and the
+Clan of Embers' to the Shaman).
+
+**AI** (not gated on it, CLAUDE.md). `power` and `asset`: the Slinger 3 and 1 (the Warrior's, at
+its cost), the Apprentice 3 and 2, the Acolyte 2 and 1 (the Lightbringer's). Its unit choice
+(`production::best_unit`, power squared per build turn) never picks one: each is weaker than the
+Warrior by the attack or city defence it weighs, at the same or a higher cost (the Apprentice's
+`ai_weight` of -1 breaks the tie of equal attack and equal build turns for the Warrior), so the
+Warrior stays its defender and attacker. `production::attacker_unit` trains them for the back
+places: while the best attacker is tier 1, the fourth and fifth of every five attackers (alive and
+in training) are the tier-1 back-row unit the player has fewest of, with the attack AI, so they
+march with the Warriors and the auto formation stands them behind (the cheapest first on a tie:
+the Slinger). The Apprentice's default AI is the attack AI (not `UNITAI_MAGE`), and
+`magic::arcane` leaves it out, so it is no spared caster. Seeds 1-6, 6 civilizations, small map
+(`ffh stats`, telemetry `built_unit`), against the base: by turn 50, 113 Warriors (base 112), 2
+Slingers and 1 Apprentice; by turn 100, 244 Warriors (base 248), 8 Slingers, 2 Apprentices, no
+Acolyte. The AI rarely has four attackers alive before turn 100 (its Warriors are mostly
+garrisons), so the back places seldom come up.
 
 ## 3. Trained creatures
 

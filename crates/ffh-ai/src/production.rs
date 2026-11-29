@@ -849,7 +849,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     let attackers = count_ai(g, p, UnitAIType::UNITAI_ATTACK) + count_ai(g, p, UnitAIType::UNITAI_ATTACK_CITY) + count_ai(g, p, UnitAIType::UNITAI_COLLATERAL);
     let min_army = if ctx.broke { 1 + ctx.n_cities / 4 } else { 1 + ctx.n_cities / 2 };
     if attackers < min_army && (ctx.production >= 3 || settler == SettlerPlan::Soon) && (ctx.afford || attackers == 0) {
-        if let Some(u) = best_unit(g, c, Role::Attack) {
+        if let Some(u) = attacker_unit(g, c, Role::Attack, attackers) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "barbarian_force"));
         }
     }
@@ -992,7 +992,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
 
     // Interleave army and buildings in peacetime (deterministic: no RNG draw from the AI).
     if army_short && (ctx.at_war || (g.game_turn() + c.0 as i32) % 3 == 0) {
-        if let Some(u) = best_unit(g, c, if ctx.at_war { Role::CityAttack } else { Role::Attack }) {
+        if let Some(u) = attacker_unit(g, c, if ctx.at_war { Role::CityAttack } else { Role::Attack }, attackers) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "army_interleave"));
         }
     }
@@ -1415,6 +1415,54 @@ pub(crate) fn type_city_defense(info: &UnitInfo) -> i64 {
 /// (docs/AI_LOG.md, "Unit choices and an upgrade reserve").
 pub fn best_unit(g: &Game, c: CityId, role: Role) -> Option<UnitType> {
     best_unit_where(g, c, role, |_| true)
+}
+
+/// The attacker city `c` trains for `role` as player's attacker number `attackers` (those alive
+/// and in training, from 0): [`best_unit`], except that while that is a tier-1 unit the fourth
+/// and fifth of every five are a tier-1 back-row unit ([`back_row_unit`]), so an early squad of
+/// five (docs/ENGAGEMENTS.md, "Squads") stands three in front and two behind. Ad hoc
+/// (docs/EARLY_UNITS.md, "Tier-1 roots"): the Slinger, the Apprentice and the Acolyte are weaker
+/// than a Warrior by the power `best_unit` weighs, so it never picks them on its own.
+pub(crate) fn attacker_unit(g: &Game, c: CityId, role: Role, attackers: i32) -> Option<UnitType> {
+    let best = best_unit(g, c, role)?;
+    if g.d.units[best].tier <= 1 && attackers.rem_euclid(5) >= 3 {
+        if let Some(u) = back_row_unit(g, c) {
+            return Some(u);
+        }
+    }
+    Some(best)
+}
+
+/// A tier-1 fighter whose preferred row is not the front (the Slinger, the Apprentice, the
+/// Acolyte; not a scout, a caster that builds nodes or a hero) that city `c` can train, the one
+/// its owner has fewest of, so the squads get a mix of them.
+fn back_row_unit(g: &Game, c: CityId) -> Option<UnitType> {
+    let d = g.d;
+    let cands: Vec<UnitType> = d
+        .units
+        .keys()
+        .filter(|&u| {
+            let info = &d.units[u];
+            info.domain_type == Some(DomainType::DOMAIN_LAND)
+                && info.tier == 1
+                && info.attack_rating() > 0
+                && !info.found
+                && !is_hero(d, info)
+                && !siege_engine(info)
+                && !matches!(info.default_unit_ai_type, Some(UnitAIType::UNITAI_EXPLORE) | Some(UnitAIType::UNITAI_MAGE))
+                && info.engage_row_order.is_some_and(|o| o[0] != 0)
+                && g.city_offers_unit(c, u)
+                && g.city_can_train(c, u, false, false, false, false)
+        })
+        .collect();
+    // The one of which the player has the fewest (alive or in training), the cheapest on a tie
+    // (the Slinger first), then the first.
+    let p = g.cities[c].owner;
+    let have = |u: UnitType| {
+        let alive = g.players[p].units.iter().filter(|&&x| g.units[x].unit_type == u).count() as i32;
+        alive + g.players[p].cities.iter().filter(|&&o| g.city_first_unit_order(o, u).is_some()).count() as i32
+    };
+    cands.into_iter().min_by_key(|&u| (have(u), d.units[u].production_cost))
 }
 
 /// `best_unit` among the unit types `keep` accepts.

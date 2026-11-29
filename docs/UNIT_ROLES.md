@@ -154,7 +154,11 @@ that needs code.
 | Unit | Role | Levers | Why |
 |---|---|---|---|
 | Axeman | Line | the baseline; Formation (below) turns it into a Guard | P1 needs a Guard reachable without XP |
-| Warrior, Scout | leftovers | none (obsolete once Archery and Bronze Working are in) | |
+| Warrior | Line (tier 1) | none (obsolete once Archery and Bronze Working are in) | |
+| Scout | Skirmisher (tier 1) | L1 +75% against adepts and disciples, which it targets first (built 2026-11-29, docs/EARLY_UNITS.md "Tier-1 roots") | the opening's answer to the back line |
+| Slinger | Missile (tier 1) | L1 +30% against melee; the Archer's rows without its extras (built 2026-11-29) | a back row for the opening's squads |
+| Apprentice | Caster (tier 1) | the Adept's rows and sheet, the magic bolt only (no sphere; built 2026-11-29) | |
+| Acolyte | Support (tier 1) | the Disciples' rows (L15 heal a row), heal 45% (built 2026-11-29); the Malakim's is the Lightbringer | |
 | Archer | Missile | L1 +50% against melee; L12 a round-1 volley (+50%, engine) | today it only trades with the enemy's archers |
 | Skirmisher | Missile (national, 2 a player) | none (above the opening's curve by design) | |
 | Horseman | Raider | L1 +50% against archers, adepts, disciples and siege (today +40% against archers); nothing more | stays the answer to back lines; the Guard answers it |

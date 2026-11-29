@@ -106,6 +106,53 @@ fn the_unit_roles() {
     }
 }
 
+/// This game's tier-1 roots (docs/EARLY_UNITS.md, "Tier-1 roots"): their rows, rank order and
+/// levers, and the Scout's against casters and healers.
+#[test]
+fn the_tier_1_roots_rows() {
+    use ActionKind::*;
+    let d = d();
+    let t = |n: &str| d.t::<UnitType>(n);
+    let u = |n: &str| &d.units[t(n)];
+    let c = |n: &str| d.t::<UnitCombatType>(n);
+    // The Slinger: the Archer's rows and its +30% against melee, nothing else of the Archer's.
+    assert_eq!(d.engage_rows(t("UNIT_SLINGER")), [row(Shoot, 1), row(Shoot, 2), row(Shoot, 2)]);
+    assert_eq!(d.engage_row_order(t("UNIT_SLINGER")), [1, 2, 0]);
+    assert_eq!(u("UNIT_SLINGER").damage_vs[c("UNITCOMBAT_MELEE")], 30);
+    assert_eq!(u("UNIT_SLINGER").round_percent, [100; 3]);
+    assert_eq!(u("UNIT_ARCHER").round_percent, [130, 100, 100]);
+    // The Apprentice: the Adept's rows, rank order and resistance.
+    assert_eq!(d.engage_rows(t("UNIT_APPRENTICE")), d.engage_rows(t("UNIT_ADEPT")));
+    assert_eq!(d.engage_rows(t("UNIT_APPRENTICE")), [row(Strike, 1), row(Spell, 1), row(Spell, 2)]);
+    assert_eq!(u("UNIT_APPRENTICE").engage_patterns, [AttackPattern::Single, AttackPattern::Pierce, AttackPattern::Pierce]);
+    assert_eq!(d.engage_row_order(t("UNIT_APPRENTICE")), [2, 1, 0]);
+    assert_eq!(u("UNIT_APPRENTICE").resist_vs[c("UNITCOMBAT_ARCHER")], 50);
+    // The Acolyte and the Lightbringer (the Malakim's Acolyte): the Disciples' rows, a lower heal.
+    for name in ["UNIT_ACOLYTE", "UNIT_LIGHTBRINGER"] {
+        assert_eq!(d.engage_rows(t(name)), d.engage_rows(t("UNIT_DISCIPLE_THE_ORDER")), "{name}");
+        assert_eq!(d.engage_rows(t(name)), [row(Strike, 1), row(Heal, 2), row(Heal, 2)], "{name}");
+        assert_eq!(u(name).engage_patterns, [AttackPattern::Single, AttackPattern::Sweep, AttackPattern::Sweep], "{name}");
+        assert_eq!(d.engage_row_order(t(name)), [1, 2, 0], "{name}");
+        assert_eq!(u(name).heal_percent, Some(45), "{name}");
+    }
+    // The Scout and every other tier-1 Scout-class unit with the Scout's rows hunt casters and
+    // healers: +75% damage, and they go for them first.
+    let scout = d.t::<UnitClassType>("UNITCLASS_SCOUT");
+    let mut hunters = Vec::new();
+    for s in d.units.keys().filter(|&s| d.units[s].unit_class_type == Some(scout) && d.units[s].tier == 1 && d.units[s].engage_rows.is_some()) {
+        let info = &d.units[s];
+        if d.engage_rows(s) != d.engage_rows(t("UNIT_SCOUT")) {
+            continue;
+        }
+        hunters.push(d.type_name(s));
+        assert_eq!((info.damage_vs[c("UNITCOMBAT_ADEPT")], info.damage_vs[c("UNITCOMBAT_DISCIPLE")]), (75, 75), "{}", d.type_name(s));
+        assert_eq!(info.target_preference, [c("UNITCOMBAT_ADEPT"), c("UNITCOMBAT_DISCIPLE")], "{}", d.type_name(s));
+        assert_eq!(d.engage_row_order(s), [1, 0, 2], "{}", d.type_name(s));
+    }
+    hunters.sort_unstable();
+    assert_eq!(hunters, ["UNIT_GOBLIN", "UNIT_GOBLIN_SCORPION_CLAN", "UNIT_SCOUT"]);
+}
+
 #[test]
 fn the_kinds() {
     use ActionKind::*;
@@ -392,10 +439,10 @@ fn every_land_type_has_rows() {
         (Some(ActionKind::Strike), 172), // (with the Worker and the Mud Golem; the Colonist, docs/NAVAL.md 9.2; the Caravan, docs/TRADE.md)
         (Some(ActionKind::Charge), 38),
         (Some(ActionKind::Stab), 11),
-        (Some(ActionKind::Shoot), 37), // 16, this game's Skirmisher and the 20 recon units that do not stab
+        (Some(ActionKind::Shoot), 38), // 16, this game's Skirmisher and Slinger and the 20 recon units that do not stab
         (Some(ActionKind::Bombard), 5),
-        (Some(ActionKind::Spell), 18),
-        (Some(ActionKind::Heal), 29),
+        (Some(ActionKind::Spell), 19), // (with this game's Apprentice)
+        (Some(ActionKind::Heal), 30), // (with this game's Acolyte)
         (None, 19), // (with the Work Boat)
     ];
     for (k, n) in want {

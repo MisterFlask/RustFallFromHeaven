@@ -6,12 +6,12 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 |---|---|---|---|---|---|---|---|
 | [Settlers, workers and constructs](#settlers-workers-and-constructs) | 11 | 2 | 7 |  | 1 | 1 |  |
 | [Melee](#melee) | 38 | 1 | 26 | 5 | 6 |  |  |
-| [Archery](#archery) | 11 |  | 7 | 1 | 3 |  |  |
+| [Archery](#archery) | 12 |  | 8 | 1 | 3 |  |  |
 | [Mounted](#mounted) | 21 |  | 11 | 7 | 3 |  |  |
 | [Recon](#recon) | 23 | 2 | 2 | 18 | 1 |  |  |
 | [Siege](#siege) | 4 | 4 |  |  |  |  |  |
-| [Arcane](#arcane) | 8 | 3 | 1 | 1 | 3 |  |  |
-| [Disciples](#disciples) | 29 |  | 14 | 6 | 8 | 1 |  |
+| [Arcane](#arcane) | 9 | 3 | 2 | 1 | 3 |  |  |
+| [Disciples](#disciples) | 30 |  | 16 | 6 | 8 |  |  |
 | [Naval](#naval) | 12 | 4 |  | 3 | 2 | 3 |  |
 | [Beasts](#beasts) | 2 |  |  | 1 |  |  | 1 |
 | [Heroes](#heroes) | 47 | 4 | 22 | 11 |  |  | 10 |
@@ -567,6 +567,15 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 
 **AI: Valued.** The Defense role's best pick while it costs 50 hammers (`production::role_ok`: `CITY_DEFENSE`/`CITY_COUNTER`; city defense power 550 against the Warrior's 375: `production::type_city_defense`, `best_unit`, whose production turns see the 500% past two). It never passes Attack (no `ATTACK` AI), so the spare-production step (`decide`, step 11) does not take it, so it garrisons (`units::garrison_unit`) and is promoted toward city defense (`units::promotion_value`); while it costs 50 hammers it is also the settler's escort (`expansion::escort_unit`), then the new city's garrison. Research does not see it (national units are left out of `research::unit_available`); Exploration comes from the research goals. Seeds 1-8 (150 turns): one in most civilizations by turn 50, two in 21 of 32 by turn 100.
 
+### Slinger (`UNIT_SLINGER`)
+*Archery, tier 1 · 25 hammers · 1 move · no tech or building · this game's, not FFH2's · every civilization but the Mercurians (the barbarians too) · upgrades to the Archer (the Khazad's and the Luchuirp's Dwarven Slinger)*
+
+**What it does.** The archer line's root: it shoots from the middle and rear rows (1 shot from the front, 2 from either back row) with ATK 25, DEF 20, MDEF 18, ACC 95, EVA 5, CRIT 10 and speed 4 on 80 HP, and does 30% more damage to melee units. None of the Archer's extras: no first strike, no city or hills defence, no defensive strike, no first-round bonus.
+
+**Playing it well.** Two behind three Warriors make the first squad that fights in depth: the Warriors hold the front of each lane and the Slingers shoot over them, and early enemies (warriors, animals, barbarians) cannot reach them while the front stands. It is a poor garrison (no city defence); upgrade it to the Archer once an Archery Range stands.
+
+**AI: Valued.** `production::best_unit` never picks it: by its power (attack, or city defence) it is weaker than the Warrior at the same or a higher cost. It is trained by `production::attacker_unit` (`decide`'s barbarian force and army interleave, `campaign::army_choice`): while the best attacker is a tier-1 unit, the fourth and fifth of every five attackers are a tier-1 unit that prefers a back row (`back_row_unit`: the Slinger, the Apprentice, the Acolyte, the Lightbringer, in turn), trained with the attack AI so they march with the Warriors; the squad's auto formation puts them behind. It never passes the Defense role's pick (city defence 200 against the Warrior's 375).
+
 ## Mounted
 
 ### Bison Rider (`UNIT_BISON_RIDER`)
@@ -862,7 +871,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 ### Goblin (`UNIT_GOBLIN`)
 *Recon, tier 1 · 15 hammers · 2/2, 1 move, +50% against animals · no tech or building · Clan of Embers and the barbarians (replaces the Scout)*
 
-**What it does.** The Clan's scout: 2 strength, only 1 move, +50% against animals, the Orcish race, better results from tribal villages, and it sees hidden animals. A Goblin that kills a Wolf or Wolf Pack becomes a Wolf Rider. It upgrades to the Wolf Rider (the Clan's Horseman).
+**What it does.** The Clan's scout: 2 strength, only 1 move, +50% against animals, the Orcish race, better results from tribal villages, and it sees hidden animals. A Goblin that kills a Wolf or Wolf Pack becomes a Wolf Rider. It upgrades to the Wolf Rider (the Clan's Horseman). This game's (2026-11-29): +75% damage to adepts and disciples, which it goes for first wherever they stand in its reach (`damage_vs`, `target_preference`).
 
 **Playing it well.** Cheap and slow: pop the huts near home, hunt wolves early to get Wolf Riders, and use the rest as fodder. It is a poor explorer at 1 move, so let Wolf Riders do the long trips.
 
@@ -943,7 +952,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 ### Scout (`UNIT_SCOUT`)
 *Recon, tier 1 · 25 hammers · 2/2, 2 moves, +50% against animals · no tech or building · every civilization but the Mercurians and the Clan of Embers (Goblin)*
 
-**What it does.** The first explorer: 2 strength, 2 moves, +50% against animals, better results from tribal villages (no bad outcomes), sees hidden animals. It upgrades to the Hunter or the Horseman.
+**What it does.** The first explorer: 2 strength, 2 moves, +50% against animals, better results from tribal villages (no bad outcomes), sees hidden animals. It upgrades to the Hunter or the Horseman. This game's (2026-11-29): +75% damage to adepts and disciples, which it goes for first wherever they stand in its reach (`damage_vs`, `target_preference`).
 
 **Playing it well.** Build one or two at the start: pop the nearby huts (scouts get the good results), find the neighbours and city sites, and park one on a hill as a lookout. Avoid fighting anything but weak animals; upgrade survivors to Hunters or Horsemen later.
 
@@ -1010,11 +1019,20 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 ### Adept (`UNIT_ADEPT`)
 *Arcane, tier 2 · 90 hammers · 3/3, 1 move, work rate 300 · Knowledge of the Ether and a Mage Guild in the city · every civilization but the Doviello, the Clan of Embers and the Infernals (they have the Shaman or the Imp) · Channeling I free; upgrades to the Mage*
 
-**What it does.** The entry-level caster: weak in combat, but Channeling I lets it take the first promotion of every sphere whose mana its owner holds, and each sphere opens that sphere's spells. Like every caster with `bFreeXP` it gains experience on its own: each turn a chance of (20 - its experience)% to gain one point, the 20 coming from Channeling I, so it creeps up to level 4 even without fighting (about 70 turns on average from nothing) and can then become a Mage once Sorcery is known. It can also build any of the seventeen mana nodes on a raw mana resource, which is how a civilization makes its own mana. Like every arcane unit it is born with the first promotion of each sphere whose mana its owner has two or more of (three or more with Channeling II: the second; four with Channeling III: the third; `ev_unit_created`). A Balseraph Adept (any arcane unit of theirs) can also cast Create Puppet, a summon with an `iAIWeight` of 1000.
+**What it does.** The entry-level caster: weak in combat, but Channeling I lets it take the first promotion of every sphere whose mana its owner holds, and each sphere opens that sphere's spells. Like every caster with `bFreeXP` it gains experience on its own: each turn a chance of (20 - its experience)% to gain one point, the 20 coming from Channeling I, so it creeps up to level 4 even without fighting (about 70 turns on average from nothing) and can then become a Mage once Sorcery is known. It can also build any of the seventeen mana nodes on a raw mana resource, which is how a civilization makes its own mana. Like every arcane unit it is born with the first promotion of each sphere whose mana its owner has two or more of (three or more with Channeling II: the second; four with Channeling III: the third; `ev_unit_created`). A Balseraph Adept (any arcane unit of theirs with Channeling: not the Apprentice) can also cast Create Puppet, a summon with an `iAIWeight` of 1000.
 
 **Playing it well.** The point of an Adept is the Mage it becomes and the nodes it builds. Build one or two early in a Mage Guild city, have them turn raw mana into the spheres your plan needs (Fire for Fireball later, Body for Haste, Earth, Death for skeletons), and keep them safe behind the army while they level. Pick spheres for what the army lacks: a summon or a damage spell for sieges, a lasting blessing for the stack. Never send one to attack; its 3 strength dies to anything.
 
 **AI: Partial.** How it is obtained decides everything. The Amurites and the Svartalfar train it on purpose: `civs::unique_casters` (it names `UNITCLASS_ADEPT`) has their most productive unthreatened city build the Mage Guild and then train casters up to (cities + 2) / 2, through the Mage role (`production::best_unit`), as `UNITAI_MAGE`. Every other civilization that has the Adept never gets one in practice: the Mage Guild has no field the generic building value reads (value 0), `production::enabler_building` only considers defenders and attackers, and the generic caster step (`production::decide` step 10, (cities + 2) / 4 casters) comes after every building worth building, so it fires only in a city that already has a guild (a captured one). Once it has one, the AI uses it fully: Caster role (`magic::caster_target`: with the stack nearest an operation's target, else where its blessings or city spells are worth most), promotions toward the spheres by the spells they open (`magic::promotion_value`, a quarter of the next tier's worth since Channeling II only comes as a Mage), spells cast by `magic.rs` before attacks and at the end of the turn, and the upgrade to the Mage when gold allows (`units::upkeep`). It never builds a mana node: the only code that would (`victory::mana_node`) serves a Tower of Mastery goal, which no AI pursues (`victory::plan_ours` drops it).
+
+### Apprentice (`UNIT_APPRENTICE`)
+*Arcane, tier 1 · 30 hammers · 1 move · no tech or building · this game's, not FFH2's · every civilization but the Mercurians and the barbarians · upgrades to the Adept (the Shaman, the Imp)*
+
+**What it does.** The arcane line's root: the Adept's sheet (HP 70, ATK 30, DEF 15, MAG 33, MDEF 37, ACC 90, EVA 5, CRIT 5, speed 5), rows (1 strike from the front, 1 spell from the middle, 2 from the rear, each a PIERCE) and 50% resistance to archers, without what makes an Adept: no Channeling, so no sphere promotion (it is not born with the free ones a civilization's mana gives, cannot take any as it levels, and is not made a channeler by the Patrians), no sphere spell, so in a battle it casts the magic bolt; no experience each turn (only from battles), no free promotion pick, no mana nodes to build, no Create Puppet for the Balseraphs. It levels like any unit (Combat, Drill and the other promotions its unit combat takes, no sphere) and keeps its experience when it becomes an Adept (and then has Channeling).
+
+**Playing it well.** A cheap back-row damage dealer for the opening: its bolt pierces a lane from the rear row, past the front an enemy holds. Level it in the early fights and upgrade it once a Mage Guild stands: the Adept it becomes keeps the experience and starts choosing spheres. Keep it out of the front row (DEF 15).
+
+**AI: Valued.** `production::best_unit` never picks it: by its power (attack, or city defence) it is weaker than the Warrior at the same or a higher cost. It is trained by `production::attacker_unit` (`decide`'s barbarian force and army interleave, `campaign::army_choice`): while the best attacker is a tier-1 unit, the fourth and fifth of every five attackers are a tier-1 unit that prefers a back row (`back_row_unit`: the Slinger, the Apprentice, the Acolyte, the Lightbringer, in turn), trained with the attack AI so they march with the Warriors; the squad's auto formation puts them behind. Its default AI is the attack AI, not the mage's (`UNITAI_MAGE`), and `magic::arcane` leaves it out, so it is not a spared caster: it joins the strikes. Its `ai_weight` of -1 makes the Warrior win `best_unit`'s Attack pick when both take as long.
 
 ### Archmage (`UNIT_ARCHMAGE`)
 *Arcane, tier 4 · 240 hammers · 5/5, 1 move, work rate 400 · Strength of Will, Reagents, level 6 (upgrade only) · every civilization but the Khazad and the Sheaim (Eater of Dreams) · national unit, 4 at most · Channeling I-III free*
@@ -1080,6 +1098,16 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 **AI: Directed.** The Amurites train Adepts on purpose (`civs::unique_casters`, Mage Guild first) and upgrade them into Wizards at level 4 (`units::upkeep`); research gets 1500 for the tech that completes it (`civs::unique_unit_tech_value`). The AI never casts Spellstaff: `magic.rs` models it (it removes a promotion) but sees no effect on any unit in it (value 0, `magic::turn_value`), and FfH's terms count the lost Spellstaff promotion (`iAIWeight` 150) against it (`casting::ffh_value`), so the extra cast is never taken. The Wizard otherwise casts and moves as a caster.
 
 ## Disciples
+
+
+### Acolyte (`UNIT_ACOLYTE`)
+*Disciple, tier 1 · 30 hammers · 1 move · no tech, building or religion · this game's, not FFH2's · every civilization but the Grigori, the Mercurians, the barbarians and the Malakim (the Lightbringer) · upgrades to the Disciple of any religion its owner can train*
+
+**What it does.** The disciple line's root, serving no god: the Lightbringer's sheet (HP 70, ATK 20, DEF 10, MDEF 25, ACC 90, EVA 5, CRIT 5, speed 3), the Disciples' rows (1 strike from the front, 2 heals from the middle and the rear, each a SWEEP), heal 45% (the Disciples' 60%). No religion, so it spreads none and is no missionary; no free promotion (no Medic). It upgrades to a Disciple only where its owner could train that Disciple: the religion's tech, and the religion in the upgrading city (`city_can_upgrade`).
+
+**Playing it well.** Heals a row of the squad between rounds from behind the Warriors; it turns a won fight into one the squad walks away from. When the state religion comes, upgrade it into that religion's Disciple.
+
+**AI: Valued.** `production::best_unit` never picks it: by its power (attack, or city defence) it is weaker than the Warrior at the same or a higher cost. It is trained by `production::attacker_unit` (`decide`'s barbarian force and army interleave, `campaign::army_choice`): while the best attacker is a tier-1 unit, the fourth and fifth of every five attackers are a tier-1 unit that prefers a back row (`back_row_unit`: the Slinger, the Apprentice, the Acolyte, the Lightbringer, in turn), trained with the attack AI so they march with the Warriors; the squad's auto formation puts them behind. It upgrades to a Disciple like any unit (`units::upkeep`), where the rules allow it.
 
 ### Acolyte (`UNIT_DISCIPLE_THE_ORDER`)
 *Disciple, tier 2 · 60 hammers · 3/3, 1 move · Orders from Heaven, a Temple of the Order in a city with the Order · every civilization · Medic I free; upgrades to the Confessor or the Crusader*
@@ -1190,13 +1218,13 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 **AI: Incidental.** The Illians build The White Hand in their most productive city (`civs/illians.rs`); its priests are army units (their default `UNITAI_RESERVE`) and become High Priests of Winter only when one reaches level 6 and the upgrade is affordable (`units::upkeep`). Slow is valued by `magic.rs` (a curse on enemies that can attack, more when it stops them), Heal and Cure Disease too; Call Blizzard is cast by its `iAIWeight` of 50 whenever a blizzard is adjacent and nothing is worth more (`casting::ffh_value`), whatever farmland it turns to tundra.
 
 ### Lightbringer (`UNIT_LIGHTBRINGER`)
-*Disciple, tier 1 · 60 hammers · 2/2, 1 move · no tech · Malakim · Sentry free; upgrades to any of the six disciples*
+*Disciple, tier 1 · 30 hammers · 1 move · no tech · Malakim (their Acolyte) · Sentry free; upgrades to any of the six disciples*
 
-**What it does.** The Malakim's early religious scout: weak, with +1 sight (Sentry), unable to pillage, and able to upgrade into the disciple of whatever religion the Malakim adopt.
+**What it does.** The Malakim's Acolyte (since 2026-11-29 it is of the Acolyte's class; FFH2's own class is gone): the Acolyte's rows (1 strike from the front, 2 heals from the middle and the rear, each a SWEEP) and heal 45%, with +1 sight (Sentry), unable to pillage, and able to upgrade into the disciple of whatever religion the Malakim adopt. One is among the Malakim's starting units.
 
-**Playing it well.** Post Lightbringers on hills around your land to watch for barbarians and stop them spawning in the fog, then upgrade them into the disciples of your religion when it comes.
+**Playing it well.** Behind the Warriors it heals a row of the squad; between fights, post it on a hill around your land to watch for barbarians and stop them spawning in the fog, then upgrade it into the disciple of your religion when it comes.
 
-**AI: Unused.** It passes only the Defense role (`UNITAI_COUNTER`), where its city defense (2, `iAIWeight` 0) at 60 hammers always loses to the Warrior's (3, +25% in cities, 25 hammers) or, once the Warrior is obsolete, to the units that replace it, in `production::best_unit`; no other step names it, so the AI never trains one and never posts sentries (fog-busting posts were tried and reverted, docs/AI_LOG.md).
+**AI: Valued.** `production::best_unit` never picks it: by its power (attack, or city defence) it is weaker than the Warrior at the same or a higher cost. It is trained by `production::attacker_unit` (`decide`'s barbarian force and army interleave, `campaign::army_choice`): while the best attacker is a tier-1 unit, the fourth and fifth of every five attackers are a tier-1 unit that prefers a back row (`back_row_unit`: the Slinger, the Apprentice, the Acolyte, the Lightbringer, in turn), trained with the attack AI so they march with the Warriors; the squad's auto formation puts them behind. No fog-busting posts (tried and reverted, docs/AI_LOG.md).
 
 ### Luonnotar (`UNIT_LUONNOTAR`)
 *Disciple, tier 4 · 240 hammers · 10/10, 1 move · Strength of Will, level 6 (upgrade only) · Grigori, replaces the Druid · national unit, 4 at most · Channeling II-III, Inquisitor, Magic Immune, Medic I free*
@@ -2675,7 +2703,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 ### Goblin (`UNIT_GOBLIN_SCORPION_CLAN`)
 *Recon, tier 1 · not trainable · 2/2, 1 move, +1 poison, +50% against animals · Orcish · spawned by Goblin Forts*
 
-**What it does.** The Scorpion Clan's scout, spawned by Goblin Forts (a lair, at the handicap's spawn rate while the area holds few barbarians, `plot/terrain.rs`). A goblin that kills a Wolf or Wolf Pack becomes a Wolf Rider (the barbarians' ordinary one, `spells_a.rs::post_combat_wolf_rider`). Barbarian goblins can become Scorpion Clan Archers (Archery) or Wolf Riders (Horseback Riding) with their Upgrade spells. A player at peace with the barbarians can hire one at a fort for 30 gold.
+**What it does.** The Scorpion Clan's scout, spawned by Goblin Forts (a lair, at the handicap's spawn rate while the area holds few barbarians, `plot/terrain.rs`). A goblin that kills a Wolf or Wolf Pack becomes a Wolf Rider (the barbarians' ordinary one, `spells_a.rs::post_combat_wolf_rider`). Barbarian goblins can become Scorpion Clan Archers (Archery) or Wolf Riders (Horseback Riding) with their Upgrade spells. A player at peace with the barbarians can hire one at a fort for 30 gold. This game's (2026-11-29): +75% damage to adepts and disciples, which it goes for first wherever they stand in its reach (`damage_vs`, `target_preference`).
 
 **Playing it well.** Clear Goblin Forts near your land early, before the barbarians learn Archery and Horseback Riding and the goblins grow into archers and wolf riders.
 

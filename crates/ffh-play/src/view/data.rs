@@ -207,10 +207,21 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
         }
         "CivilizationType" => {
             // The sea's help (units.js): the water plots more a turn its units in boats move.
-            let c = &d.civilizations[CivilizationType::from_usize(i)];
+            let civ = CivilizationType::from_usize(i);
+            let c = &d.civilizations[civ];
             if c.embarked_moves_change != 0 {
                 j.set("embarked_moves_change", c.embarked_moves_change);
             }
+            // Its own unit of each class where it is not the class's default unit (`[class, unit]`,
+            // the unit -1 when it has none): a type card names a player's own upgrade (the
+            // Khazad's Slinger upgrades to the Dwarven Slinger, unit_card.js).
+            let own: Vec<Json> = d
+                .unit_classes
+                .keys()
+                .filter(|&k| d.civ_unit(civ, k) != d.unit_classes[k].default_unit_index)
+                .map(|k| Json::Arr(vec![Json::idx(k), Json::opt_idx(d.civ_unit(civ, k))]))
+                .collect();
+            j.set("units", Json::Arr(own));
         }
         "BuildingTierType" => {
             // The governors' help: a building's core effect at the tier, in percent of the
