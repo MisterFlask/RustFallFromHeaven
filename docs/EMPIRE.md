@@ -565,8 +565,9 @@ the raided side took a city in 8 and the raider in 2. The raider's side made the
 median of 6 turns, no city for the raider, one for the raided side. With the AI as it is, a
 raider gains little from being declared on, and these wars are short.
 
-Its games (64 seeds, 6 civilizations, standard maps, 300 turns, against master before it): 32
-of the 64 play out the same. Over all 64, cities captured between civilizations: 851 (864
+Its games (64 seeds, 6 civilizations, standard maps, 300 turns, against master `5a47177f`, the
+commit before it and before the one-round battles that landed the same day): 32 of the 64 play
+out the same. Over all 64, cities captured between civilizations: 851 (864
 before); by barbarians: 241 (231); destroyed: 400 (403); wars declared: 1300 (1333); raid wars:
 323 (333); eliminations: 149 (149). Military at turn 100 is unchanged (17.7 units a
 civilization). With the invariants checked every turn, twelve games play through 300 turns
