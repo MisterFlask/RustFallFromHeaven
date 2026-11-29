@@ -146,6 +146,8 @@ async function run(pw, bin) {
       await t.wait(() => window.ffh.orient().rot !== 0 && innerWidth > innerHeight, null, "the controller turns the upright phone to landscape");
       await t.page.waitForTimeout(800);
       await t.shot("00-upright-turned");
+      // Turned, the selection's card is on the page (the hidden bar's place must not push it off).
+      check(await t.ev(() => { const s = document.getElementById("side"); if (!s.getClientRects().length) return false; const r = s.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }), "the turned page does not show the selection's card");
       await t.page.touchscreen.tap(195, 420);
       await t.wait(() => !document.body.classList.contains("pad-mode"), null, "a tap ends the controller's mode (upright)");
       check(await t.ev(() => window.ffh.orient().rot !== 0), "a tap turned the page back while the pad is connected");

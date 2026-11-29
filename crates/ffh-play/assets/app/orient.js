@@ -294,6 +294,10 @@ function install() {
   Element.prototype.getBoundingClientRect = function () {
     const r = rect.call(this);
     if (!O.rot) return r;
+    // An element without a box (`display: none`) answers the empty rectangle at the origin, as
+    // the browser does: turned, it would read as a point at the page's far edge, and what is
+    // laid out from its bottom (the bar's: --iso-top) would leave the screen.
+    if (!r.width && !r.height && !r.left && !r.top) return r;
     const a = toVirtual(r.left, r.top);
     const b = toVirtual(r.right, r.bottom);
     const x = Math.min(a.x, b.x);
