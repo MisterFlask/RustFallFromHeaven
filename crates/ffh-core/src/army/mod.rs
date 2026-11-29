@@ -229,10 +229,22 @@ impl Game {
         self.player_squad_sync(p);
     }
 
+    /// Armies of `p` whose units are all gone since the last sync (killed) are gone, before a new
+    /// army takes the first free name (the starting squads' armies, docs/START.md, are the first a
+    /// game has: killing their units leaves their names free).
+    fn player_drop_unitless_armies(&mut self, p: PlayerId) {
+        let held: BTreeSet<ArmyId> = self.players[p].units.iter().filter_map(|&u| self.units[u].army).collect();
+        let empty: Vec<ArmyId> = self.players[p].armies.iter().copied().filter(|a| !held.contains(a)).collect();
+        for a in empty {
+            self.army_delete(a);
+        }
+    }
+
     fn player_army_sync_armies(&mut self, p: PlayerId) {
         if self.player_is_barbarian(p) {
             return;
         }
+        self.player_drop_unitless_armies(p);
         // Units that are no army units (a hero now, a summon) belong to no army; nor does a unit
         // to an army that is gone or not its owner's or of another domain (a ship in an army, a
         // land unit in a fleet), nor a unit on its way to a waypoint.
@@ -390,7 +402,17 @@ impl Game {
 
     /// Forms a new army of `units` (army units of `p` on one plot), in one group of their own.
     pub fn army_form(&mut self, p: PlayerId, units: &[UnitId]) -> Result<ArmyId, &'static str> {
+        let a = self.army_form_unsynced(p, units)?;
+        self.player_army_sync(p);
+        Ok(a)
+    }
+
+    /// [`Game::army_form`] without the army sync that follows it (the caller syncs): the starting
+    /// squads form their armies before the other starting units get theirs, so they are the 1st
+    /// and 2nd Army.
+    pub(crate) fn army_form_unsynced(&mut self, p: PlayerId, units: &[UnitId]) -> Result<ArmyId, &'static str> {
         self.army_units_plot(p, units)?;
+        self.player_drop_unitless_armies(p);
         // An order: the units' waypoints end (waypoint.rs).
         for &u in units {
             self.unit_clear_waypoint(u);
@@ -421,7 +443,6 @@ impl Game {
             self.units[u].army = Some(a);
         }
         self.armies[a].group = Some(grp);
-        self.player_army_sync(p);
         Ok(a)
     }
 

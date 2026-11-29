@@ -211,6 +211,11 @@ each turn, less damage dealt). An army of recon units only needs none.
   together (grouping them, which ends their waypoints) is the player's to do. A waypoint that
   gathers units before they set out would be a next step if lone units are picked off too often.
 
+**The start** (2026-11-29, docs/START.md): every player that starts the game begins with two
+armies on its starting plot, the 1st Army (its home squad, five city-defense units) and the 2nd
+Army (its field squad, five attack units), each one Auto squad. They are the only armies formed
+during setup.
+
 ## AI (summary; docs/AI.md "Armies")
 
 The AI's groups become armies through the sync, so its movement logic drives each army unchanged.
@@ -225,7 +230,9 @@ a ritual under way or an empire order already queued. The unit is siege up to a 
 then the best city attacker (`armies::reinforcement_unit`). New attackers are gathered by the
 campaign's own movement; an idle field stack on the main army's landmass walks to it
 (`armies::join_main_army`, `military::army`'s last resort). The AI sets no waypoints. A city
-defender that walked to another of its cities joins that city's garrison.
+defender that walked to another of its cities joins that city's garrison; so does the starting
+home squad in the capital, on the turn after the city is founded (docs/START.md), while the field
+squad plays as one field stack.
 
 Mages and recon units in its armies (2026-11-29): a caster that marches with a stack is in its
 army, but the main army's size and shortfall count its fighters only (`armies::army_fighters`, all

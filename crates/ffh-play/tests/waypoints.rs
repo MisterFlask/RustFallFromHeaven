@@ -228,10 +228,12 @@ fn end_turn(s: &mut Session) {
 fn land_at(g: &Game, c: CityId, dist: std::ops::RangeInclusive<i32>) -> Vec<(i32, i32)> {
     let (cx, cy) = (g.cities[c].x, g.cities[c].y);
     let area = g.map.plots[g.city_plot(c)].area;
+    // (A waypoint names a plot its owner has revealed.)
+    let team = g.players[g.cities[c].owner].team;
     let mut out: Vec<(i32, i32)> = g
         .map
         .plot_ids()
-        .filter(|&q| g.map.plots[q].area == area && !g.plot_is_impassable(q) && g.map.plots[q].units.is_empty() && g.map.plots[q].plot_city.is_none())
+        .filter(|&q| g.map.plots[q].area == area && g.map.plots[q].revealed[team] && !g.plot_is_impassable(q) && g.map.plots[q].units.is_empty() && g.map.plots[q].plot_city.is_none())
         .map(|q| g.map.xy(q))
         .filter(|&(x, y)| dist.contains(&g.plot_distance(x, y, cx, cy)))
         .collect();

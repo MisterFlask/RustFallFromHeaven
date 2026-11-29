@@ -392,7 +392,9 @@ many defenders beyond the barbarian and capital quotas our cities hold, and wher
   times its hostility (at war 3, our war in preparation 1.8) times its power over ours when it is
   the stronger (up to 3). The front holds two or three, the interior none, at the old cost.
 - Production, the defenders' placement (`units::garrison_quota`: spare defenders walk from the
-  interior to the border) and the upkeep scrapping read the same number. Sorties
+  interior to the border) and the upkeep scrapping read the same number. The placement has one
+  floor of its own: the first capital keeps the five garrison units of its starting home squad
+  (`units::capital_keep`, docs/START.md), and the settlers take no escort from them. Sorties
   (`defense::sortie_ok`, More Naval AI's `AI_leaveAttack(1, 70, 175)`): a defender beyond its
   city's quota attacks out at 80% odds only while our strength in the city is 175% of the enemy's
   within two plots.
