@@ -26,8 +26,9 @@ A unit that passes to another player in a city no longer stays aboard its old ow
 FFH2: a unit converted at sea that cannot stand there without the ship (a unit turned barbarian
 by a card, which uses no boats) stays aboard. Aboard a ship of a team it is at war with, it enters
 each plot with the ship as an arriving enemy: it can kill the ship in a city, or take the city.
-Decide what becomes of such a unit (put ashore at the nearest valid plot, or lost), then make
-`unit_set_xy` safe against a unit killed by its own cargo.
+The other direction is as in FFH2 too: a transport that changes hands keeps its cargo, whoever
+owns the cargo. Decide what becomes of such units (put ashore at the nearest valid plot, or
+lost), then make `unit_set_xy` safe against a unit killed by its own cargo.
 
 ## Raids: the second build
 

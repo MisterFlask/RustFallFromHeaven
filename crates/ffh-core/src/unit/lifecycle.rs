@@ -371,9 +371,13 @@ impl Game {
         // passed to a vassal) leaves the ship. Aboard, it entered every plot with the ship as an
         // arriving unit of its own team: once the two were at war, the ship's move into a city
         // killed the ship, which cannot defend there, in the middle of its own move.
+        // Left as in FFH2 (TODO.md, "Units aboard another team's ship"): a unit that could not
+        // stand on its plot without the ship stays aboard (at sea, a unit that uses no boats: one
+        // turned barbarian).
         if let Some(transport) = self.unit_transport(from) {
             self.unit_set_transport_unit(from, None);
-            if self.unit_get_team(transport) == self.unit_get_team(u) {
+            let adrift = self.unit_plot_opt(u).is_some_and(|q| self.unit_needs_boats(u, q) && !self.unit_can_use_boats(u));
+            if self.unit_get_team(transport) == self.unit_get_team(u) || adrift {
                 self.unit_set_transport_unit(u, Some(transport));
             }
         }
