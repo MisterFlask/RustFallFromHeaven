@@ -79,8 +79,13 @@ described in docs/AUTOPSY.md.
 | `died` | cause | – |
 | `casters` | `unit_turns`, `idle_castable` | – |
 | `intent_changes` | intent kind | – |
-| `vassal` / `vassal_master` | `became`, `capitulated`, `freed` / `gained`, `lost` | – |
+| `vassal` / `vassal_master` | `became`, `capitulated`, `freed`, `formed` (a vassal of one's own cities), `formed_held` (of the cities one held), `formed_at` (on the new player) / `gained`, `lost` | `formed`, `formed_held`: the cities; `formed_at`: the turn |
+| `held` | held cities (docs/VASSALS.md, section 5), for the holder: `held` (at capture), `given` (to an existing vassal at capture), `passed_new` (to a new vassal when the war is over), `vassals_formed`, `passed_back` (to the capitulated old owner), `released_no_leader`, `released_vassal` (the holder became a vassal), `turns` | `turns`: the turns the cities were held (one count per city passed or released); the others count cities. Each is also an event `held` with `how`, `n` and `turns` |
 | `vote_passed` / `vote_failed` | council resolution (vote type), counted once, on the head councilor's leader (else the first voting member) | – |
+
+`ffh stats` (not telemetry) counts cities by the change of a plot's owner from turn to turn; a
+city passed to the old owner's own vassal (a vassal of one's own cities, a held city's hand-over,
+docs/VASSALS.md section 5) is `handed_over` in its JSON, not `captured_civ`.
 
 The `died` causes are:
 
@@ -171,6 +176,7 @@ Missions, promotions, improvements and builds are only counted.
 | `research_path` | The research path committed to (docs/AI.md, "Research paths"), why `value`; its score and the top four paths' scores as alternatives. | – |
 | `settle_target` | The site: `here`, `walk` or `first_city`, with the top four sites and their scores. | – |
 | `settler` | A settler that `hold`s, `wait`s for an escort or `fall_back`s, with why (`no_site`, `no_safe_site`). | – |
+| `held_city` | A conquered city given to a vassal (`give`; value: the vassal) or held for one (`hold`; value: its population), why `financial_trouble` or `many_cities` (docs/AI.md, "Vassal states"). | – |
 | `vassal_offer` / `vassal_asked` / `vassal_taken` | Offers to become a vassal (`vassal`, `capitulate` or `refused`; why `hopeless` or `crushed`), answers when asked (`agreed`, `refused`), and answers as the master (`accepted`, `refused`; why `take`, `their_wars`, `conquer_instead`). The value is the other team. | – |
 | `war_prep` / `peace` | `territory` (with every target that passed the gates and its score), `dogpile` (the target's other enemies counted) or `victory_plan`; peace as `want_peace`, `cash_out` or `quiet_war`, and `fight_on` for a cash-out refused while our army is at their next city. | – |
 | `war_drop` | A prepared war dropped at the declaration's re-check, by the test it failed (`power`, `not_takeable`, `unreachable`, `friend`, ...). | – |
