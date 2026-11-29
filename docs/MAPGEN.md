@@ -65,9 +65,13 @@ whoever clears it: something for the starting squads to fight in the first turns
   plots of the start's area, flat or hills (no peak, nothing impassable), at plot distance 3 or 4
   from the start (`plot_distance`), with no improvement, resource, unit or city, at least 3 plots
   from every other player's start and no nearer to another start than to this one, and not next
-  to (step distance 1) a den placed before it. Distance 3 before 4; then flat without a feature,
-  flat with one, hills; one draw of the game RNG ("Start den") among the equal best. With none at
-  3 or 4, distance 5 is tried; with none there, the player has no den.
+  to (step distance 1) a den placed before it, and a short walk from the start: a path of at most
+  its plot distance + 2 steps over passable land plots of the area (8 directions; no water, peak
+  or impassable plot; units, borders and improvements ignored; a breadth-first flood from the
+  start out to 7 steps, once per player), so a den across a lake or a bay does not count. Ranked
+  by that walk first, then plot distance (3 before 4), then flat without a feature, flat with one,
+  hills; one draw of the game RNG ("Start den") among the equal best. With none at 3 or 4,
+  distance 5 is tried; with none there, the player has no den.
 - **Which.** A Bear Den on tundra or snow, else a Lion Den, set directly (the dens' terrain
   validity is for building them, not for this). The den's plot is revealed to its player's team:
   the den shows from turn 0, its pack only with vision.
@@ -90,7 +94,11 @@ whoever clears it: something for the starting squads to fight in the first turns
 - **A pack that loses a battle** on its den without dying is pushed back with the line's
   survivors (docs/ENGAGEMENTS.md, "Squads"): a survivor off the den plays as any barbarian
   garrison and does not walk back.
-- **In AI games** (6 seeds, standard map, 6 civs, Noble, 100 turns; 2026-11-29): of 36 dens, 30
+- **Where they fall** (seeds 1-6, standard map, 6 civs): all 36 players got a den, every one at
+  plot distance 3; 34 at a walk of 2 steps (the diagonal (2, 2) plots, which ranking by the walk
+  prefers) and 2 at 3 steps.
+- **In AI games** (6 seeds, standard map, 6 civs, Noble, 100 turns; 2026-11-29, measured before
+  the walk condition, when dens could stand across water): of 36 dens, 30
   stood at turn 25, 19 at turn 50 and 15 at turn 100 (the rest cleared by their own player or a
   neighbour, 40 gold each); no capital was lost by turn 100; the packs of the dens still standing
   were all on them at turn 100.

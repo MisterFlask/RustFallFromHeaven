@@ -39,6 +39,35 @@ fn dist(g: &Game, a: PlotIdx, b: PlotIdx) -> i32 {
     g.plot_distance(ax, ay, bx, by)
 }
 
+/// Steps from `start` to `to` over passable land plots of the start's area (8 directions; units,
+/// borders and improvements ignored), `None` beyond `max`.
+fn walk(g: &Game, start: PlotIdx, to: PlotIdx, max: i32) -> Option<i32> {
+    let area = g.map.plots[start].area;
+    let mut seen = vec![start];
+    let mut frontier = vec![start];
+    for step in 0..=max {
+        if frontier.contains(&to) {
+            return Some(step);
+        }
+        let mut next = Vec::new();
+        for &q in &frontier {
+            let (x, y) = g.map.xy(q);
+            for dx in -1..=1 {
+                for dy in -1..=1 {
+                    let Some(n) = g.map.plot_xy(x + dx, y + dy) else { continue };
+                    if seen.contains(&n) || g.map.plots[n].area != area || g.plot_is_water(n) || g.plot_is_impassable(n) {
+                        continue;
+                    }
+                    seen.push(n);
+                    next.push(n);
+                }
+            }
+        }
+        frontier = next;
+    }
+    None
+}
+
 /// Whose den `den` is: the player whose start is nearest (ties: the first).
 fn den_player(g: &Game, den: PlotIdx) -> (PlayerId, PlotIdx) {
     *starts(g).iter().min_by_key(|&&(_, s)| dist(g, den, s)).expect("a start")
@@ -59,6 +88,8 @@ fn every_den_keeps_the_placement_rules() {
             owners.push(p);
             let dd = dist(&g, den, start);
             assert!((3..=5).contains(&dd), "seed {seed}: den at distance {dd}");
+            let steps = walk(&g, start, den, dd + 2);
+            assert!(steps.is_some_and(|s| s <= dd + 2), "seed {seed}: den at distance {dd} is no walk of {} steps or fewer", dd + 2);
             for &(o, os) in &starts {
                 if o != p {
                     assert!(dist(&g, den, os) >= 3.max(dd), "seed {seed}: den too near {o:?}'s start");

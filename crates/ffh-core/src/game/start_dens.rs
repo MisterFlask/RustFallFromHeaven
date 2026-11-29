@@ -14,6 +14,13 @@ const DEN_RINGS: [&[i32]; 2] = [&[3, 4], &[5]];
 /// A den is at least this many plots from every other player's starting plot.
 const MIN_OTHER_START_DISTANCE: i32 = 3;
 
+/// A den's walk from the start (steps over passable land of the start's area) is at most its plot
+/// distance plus this.
+const MAX_WALK_DETOUR: i32 = 2;
+
+/// How far the walk from the start is flooded: the farthest ring plus the detour.
+const MAX_WALK: i32 = 7;
+
 impl Game {
     /// Places one den near every alive non-barbarian player's starting plot, in player order
     /// (none under No Barbarians or No Lairs). Called by `set_initial_items` once the starting
@@ -35,7 +42,8 @@ impl Game {
             .collect();
         let mut dens: Vec<PlotIdx> = Vec::new();
         for &(p, start) in &starts {
-            let Some(den) = self.start_den_site(p, start, &starts, &dens) else { continue };
+            let walk = self.start_den_walks(start);
+            let Some(den) = self.start_den_site(p, start, &starts, &dens, &walk) else { continue };
             dens.push(den);
             let terrain = self.map.plots[den].terrain_type;
             let improvement = if terrain == Some(tundra) || terrain == Some(snow) { bear_den } else { lion_den };
@@ -50,19 +58,49 @@ impl Game {
         self.player_army_sync(barbarian);
     }
 
+    /// The walk from `start` to every plot within `MAX_WALK` steps (8 directions) over passable
+    /// land plots of its area (no water, peak or impassable plot; units, borders and improvements
+    /// ignored), by plot index; -1: farther or unreachable.
+    fn start_den_walks(&self, start: PlotIdx) -> Vec<i32> {
+        let mut walk = vec![-1; self.map.num_plots()];
+        let area = self.map.plots[start].area;
+        walk[start.idx()] = 0;
+        let mut frontier = vec![start];
+        for step in 1..=MAX_WALK {
+            let mut next = Vec::new();
+            for &q in &frontier {
+                let (x, y) = self.map.xy(q);
+                for dir in 0..DirectionType::NUM {
+                    let Some(n) = self.plot_direction(x, y, DirectionType::from_usize(dir)) else { continue };
+                    if walk[n.idx()] >= 0 || self.map.plots[n].area != area || self.plot_is_water(n) || self.plot_is_impassable(n) {
+                        continue;
+                    }
+                    walk[n.idx()] = step;
+                    next.push(n);
+                }
+            }
+            frontier = next;
+        }
+        walk
+    }
+
     /// The plot of `p`'s start den (`None`: no plot qualifies): the candidates of the first ring
-    /// of `DEN_RINGS` that has any, the best of them by distance and ground, one RNG draw among
-    /// the equal best.
-    fn start_den_site(&mut self, p: PlayerId, start: PlotIdx, starts: &[(PlayerId, PlotIdx)], dens: &[PlotIdx]) -> Option<PlotIdx> {
+    /// of `DEN_RINGS` that has any, the best of them by walk from the start, then distance, then
+    /// ground; one RNG draw among the equal best.
+    fn start_den_site(&mut self, p: PlayerId, start: PlotIdx, starts: &[(PlayerId, PlotIdx)], dens: &[PlotIdx], walk: &[i32]) -> Option<PlotIdx> {
         let area = self.map.plots[start].area?;
         let (sx, sy) = self.map.xy(start);
         for ring in DEN_RINGS {
-            // (rank, plot): rank = distance first, then flat without feature, flat, hills.
+            // (rank, plot): rank = walk first, then distance, then flat without feature, flat, hills.
             let mut candidates: Vec<(i32, PlotIdx)> = Vec::new();
             for q in self.map.plot_ids() {
                 let (x, y) = self.map.xy(q);
                 let dist = self.plot_distance(sx, sy, x, y);
                 if !ring.contains(&dist) || !self.start_den_plot_ok(q, area) {
+                    continue;
+                }
+                let steps = walk[q.idx()];
+                if steps < 0 || steps > dist + MAX_WALK_DETOUR {
                     continue;
                 }
                 let others_ok = starts.iter().filter(|&&(o, _)| o != p).all(|&(_, os)| {
@@ -84,7 +122,7 @@ impl Game {
                 } else {
                     0
                 };
-                candidates.push((dist * 10 + ground, q));
+                candidates.push((steps * 100 + dist * 10 + ground, q));
             }
             let Some(best) = candidates.iter().map(|c| c.0).min() else { continue };
             let best: Vec<PlotIdx> = candidates.into_iter().filter(|c| c.0 == best).map(|c| c.1).collect();
