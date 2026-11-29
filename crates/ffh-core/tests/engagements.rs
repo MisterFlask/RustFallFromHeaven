@@ -1197,10 +1197,10 @@ fn wading_cuts_the_first_round_of_units_that_do_not_cross_rivers() {
         w.g.units[u].stat_pct[StatType::Defense.idx()] = 400;
     }
     w.army(p1, &defs);
-    // The Axemen's army; the Lizardmen (recon: no army units) arrive in its squad.
+    // One army of the Axemen and the Lizardmen (recon units: army units since 2026-11-29), one squad.
     let axemen = w.units(p0, "UNIT_AXEMAN", from, 2);
-    assert_eq!(w.army(p0, &axemen).len(), 1);
     let lizards = w.units(p0, "UNIT_LIZARDMAN", from, 2);
+    assert_eq!(w.army(p0, &[axemen.clone(), lizards.clone()].concat()).len(), 1);
     assert!(w.g.unit_is_river(lizards[0]) && !w.g.unit_is_river(axemen[0]));
     assert!(lizards.iter().all(|&u| w.g.units[u].squad == w.g.units[axemen[0]].squad), "one squad");
     let mut wet = w.fork(0);

@@ -1041,6 +1041,11 @@ fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     if crate::magic::enabled(g, p) {
         crate::campaign::plan(g, v);
         let target = crate::magic::caster_target(g, v, u);
+        // A caster on its own is a one-unit army (docs/ARMIES.md, "Army units"): it goes to work
+        // only where it has a supply line (or our land), else it would go hungry, then starve. On
+        // its way to a stack of our operation it goes on: the stack stands within its own line
+        // (`supply::may_move`), and the caster joins its army there.
+        let target = target.filter(|&(q, why)| matches!(why, "strike" | "rally") || g.plot_is_supplied(p, q));
         if let Some((q, why)) = target {
             crate::trace!(g, p, "caster {} at {:?} -> {:?} ({})", g.d.units[g.units[u].unit_type].base.type_, g.map.xy(here), g.map.xy(q), why);
             // A caster on its way to an operation joins a stack of it where it stands, before or

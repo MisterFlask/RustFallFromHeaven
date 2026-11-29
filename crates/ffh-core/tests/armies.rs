@@ -155,6 +155,47 @@ fn a_trained_unit_stays_in_its_city() {
     assert_eq!(g.army_units(army).len(), 3);
 }
 
+/// Mages and recon units are army units (the owner's decision, 2026-11-29): an Adept and a
+/// Scout in a city are in its garrison and its squads; out of it, they join an army and stand in
+/// its squads; a lone scout is a one-unit army.
+#[test]
+fn adepts_and_scouts_serve_in_armies_and_garrisons() {
+    use ffh_core::army::SquadBody;
+    let (mut g, a, _) = game();
+    let p0 = PlayerId(0);
+    let d = g.d;
+    let (adept_t, scout_t) = (d.t::<UnitType>("UNIT_ADEPT"), d.t::<UnitType>("UNIT_SCOUT"));
+    assert!(g.unit_type_is_army_unit(adept_t) && g.unit_type_is_army_unit(scout_t));
+    let (x, y) = (g.cities[a].x, g.cities[a].y);
+    let adept = g.player_init_unit(p0, adept_t, x, y, None, None);
+    let scout = g.player_init_unit(p0, scout_t, x, y, None, None);
+    g.player_army_sync(p0);
+    assert!(g.unit_is_army_unit(adept) && g.unit_is_army_unit(scout));
+    assert_eq!(g.city_garrison_units(a), vec![adept, scout]);
+    for u in [adept, scout] {
+        assert_eq!(g.unit_squad_body(u), SquadBody::Garrison(a));
+        let squad = g.units[u].squad.expect("in a squad");
+        assert_eq!(g.squads[squad].body, SquadBody::Garrison(a));
+    }
+    // Outside the city, with a warrior: one army, in its squads.
+    let (ox, oy) = next_to(&g, a);
+    let w = unit_at(&mut g, ox, oy);
+    for u in [adept, scout] {
+        g.unit_set_xy(u, ox, oy, false);
+    }
+    let army = g.army_form(p0, &[w, adept, scout]).expect("formed");
+    assert_eq!(g.army_units(army).len(), 3);
+    for u in [w, adept, scout] {
+        assert_eq!(g.unit_squad_body(u), SquadBody::Army(army));
+        assert_eq!(g.squads[g.units[u].squad.expect("in a squad")].body, SquadBody::Army(army));
+    }
+    // The scout on its own: a one-unit army.
+    let alone = g.army_split(p0, &[scout]).expect("split");
+    assert_eq!(g.army_units(alone), vec![scout]);
+    assert!(g.army_is_recon_only(alone) && !g.army_is_recon_only(army));
+    assert!(g.armies[alone].name.ends_with(" Army"));
+}
+
 /// A hero type is no army unit type (no army keeps a hero).
 #[test]
 fn heroes_are_no_army_units() {
