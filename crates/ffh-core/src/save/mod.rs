@@ -227,7 +227,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 73: a captured city held for a vassal: `City::held`.
 /// - 74: held cities dropped (docs/VASSALS.md, section 5): no `City::held`;
 ///   `Player::absorbed_by` (a capitulation into a puppet, 5.4).
-pub const FORMAT_VERSION: u32 = 74;
+/// - 75: the raid war (docs/RAIDS.md, section 13): `Team::raid_war`, `Team::raid_quiet`.
+pub const FORMAT_VERSION: u32 = 75;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

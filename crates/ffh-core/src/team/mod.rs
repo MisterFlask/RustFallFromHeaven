@@ -176,6 +176,14 @@ pub struct Team {
     /// a team no longer holds (0: none). While it holds there is no war between the two teams,
     /// whoever would start it (`team_has_truce`). Kept the same on both teams.
     pub truce_until: IdxVec<TeamId, i32>,
+    /// Not in C++ (docs/RAIDS.md, section 13): the side of a raid war this team is on with a
+    /// team (`RaidSide::None`: no raid war; a war with this team is a war of conquest, or there
+    /// is none). Only while `at_war`; kept consistent on both teams (one `Raider`, one `Raided`).
+    pub raid_war: IdxVec<TeamId, crate::raid_war::RaidSide>,
+    /// Not in C++ (docs/RAIDS.md, section 13): turns in a row a raid war with a team has had no
+    /// squad of either side on the other's land (the quiet end at `RAID_WAR_QUIET_TURNS`). The
+    /// same on both teams; 0 without a raid war.
+    pub raid_quiet: IdxVec<TeamId, i32>,
 }
 
 impl Team {
@@ -253,6 +261,8 @@ impl Team {
             ai_enemy_peacetime_grant_value: IdxVec::from_elem(0, num_teams),
             ai_war_plan: IdxVec::from_elem(None, num_teams),
             truce_until: IdxVec::from_elem(0, num_teams),
+            raid_war: IdxVec::from_elem(crate::raid_war::RaidSide::None, num_teams),
+            raid_quiet: IdxVec::from_elem(0, num_teams),
         }
     }
 }
@@ -305,6 +315,8 @@ impl Game {
             k.ai_enemy_peacetime_grant_value[t] = 0;
             k.ai_war_plan[t] = None;
             k.truce_until[t] = 0;
+            k.raid_war[t] = crate::raid_war::RaidSide::None;
+            k.raid_quiet[t] = 0;
         }
     }
 }

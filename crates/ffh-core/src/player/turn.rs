@@ -242,6 +242,9 @@ impl Game {
         // This game's raids (docs/RAIDS.md, section 5): its cities' guards sally against the
         // raiders, and the raiders take their share (before its gold, research and cities).
         self.player_do_raids(p);
+        // The raid war's cap (docs/RAIDS.md, section 13): counted here only, at the end of the
+        // turn (a group moves unit by unit; a count mid-move is wrong).
+        self.player_raid_war_cap(p);
         // This game's governors (docs/GOVERNORS.md): the cities in the mode the civics give.
         self.player_governance_turn(p);
 

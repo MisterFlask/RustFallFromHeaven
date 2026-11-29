@@ -1286,6 +1286,12 @@ impl Game {
                 if self.d.improvements[improvement].air_bomb_defense == -1 {
                     return false;
                 }
+
+                // docs/RAIDS.md, section 13: a raid pillages nothing (an air bomb of an
+                // improvement is a pillage).
+                if self.unit_raid_war_pillage_refusal(u, target_plot).is_some() {
+                    return false;
+                }
             }
         }
 
@@ -1390,6 +1396,16 @@ impl Game {
         best_city
     }
 
+    /// Whether a city of the other side of a raid war with walls to hit is in unit `u`'s bombard
+    /// reach from `plot` (the bombard's refusal names the raid war then).
+    fn unit_bombard_raid_war_only(&self, u: UnitId, plot: PlotIdx) -> bool {
+        let (px, py) = self.map.xy(plot);
+        let team = self.players[self.units[u].owner].team;
+        self.unit_bombard_plots(u, px, py).into_iter().any(|lp| {
+            self.plot_raid_war_city(lp, team).is_some_and(|c| self.city_bombard_hurts(c, u))
+        })
+    }
+
     /// C++ `CvUnit::canBombard` (CvUnit.cpp:5473-5496). Under engagement combat a land unit's
     /// bombard is one of its attacks this turn (one, Blitz one more: plan 5.2).
     pub fn unit_can_bombard(&self, u: UnitId, plot: PlotIdx) -> bool {
@@ -1422,6 +1438,10 @@ impl Game {
         }
 
         if self.unit_bombard_target(u, plot).is_none() {
+            // docs/RAIDS.md, section 13: the reason when only cities of a raid war are in reach.
+            if self.unit_bombard_raid_war_only(u, plot) {
+                return Some(MissionRefusal::RaidWarCity);
+            }
             return Some(MissionRefusal::NoBombardTarget);
         }
 
@@ -1500,7 +1520,12 @@ impl Game {
 
     /// Why unit `u` cannot pillage `plot` when the reason is the fields rule (docs/RAIDS.md,
     /// section 7): `Some` only when it could were the plot's fields not fields.
+    /// Also the raid war's (docs/RAIDS.md, section 13): `A raid pillages nothing.` when that is
+    /// what refuses it.
     pub fn unit_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static str> {
+        if self.unit_pillage_refusal_as(u, plot, true) == Some(MissionRefusal::RaidWarPillage) {
+            return Some(crate::raid_war::RAID_NO_PILLAGE);
+        }
         (!self.unit_can_pillage_as(u, plot, true) && self.unit_can_pillage_as(u, plot, false)).then_some("Fields are raided, not pillaged.")
     }
 
@@ -1562,6 +1587,11 @@ impl Game {
 
         if !self.plot_is_valid_domain_for_action(plot, u) {
             return Some(MissionRefusal::Domain);
+        }
+
+        // docs/RAIDS.md, section 13: a raid pillages nothing on the other side's land.
+        if self.unit_raid_war_pillage_refusal(u, plot).is_some() {
+            return Some(MissionRefusal::RaidWarPillage);
         }
 
         // FfH: Added by Kael 03/24/2009

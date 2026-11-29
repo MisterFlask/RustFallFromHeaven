@@ -222,12 +222,13 @@ impl Game {
         })
     }
 
-    /// Siege Lines: whether `p` is next to a city of a civ `team` is at war with.
+    /// Siege Lines: whether `p` is next to a city of a civ `team` is at war with (a war of
+    /// conquest: no siege works against a city of a raid war, docs/RAIDS.md, section 13).
     pub fn plot_next_to_enemy_city(&self, p: PlotIdx, team: TeamId) -> bool {
         let (x, y) = self.map.xy(p);
         (0..DirectionType::NUM).any(|i| {
             self.plot_direction(x, y, DirectionType::from_usize(i)).is_some_and(|q| {
-                self.map.plots[q].plot_city.is_some_and(|c| self.cities.contains(c) && self.teams[team].at_war[self.city_team(c)])
+                self.map.plots[q].plot_city.is_some_and(|c| self.cities.contains(c) && self.team_at_full_war(team, self.city_team(c)))
             })
         })
     }
@@ -441,7 +442,8 @@ impl Game {
         for i in 0..DirectionType::NUM {
             let Some(q) = self.plot_direction(x, y, DirectionType::from_usize(i)) else { continue };
             let Some(c) = self.map.plots[q].plot_city.filter(|&c| self.cities.contains(c)) else { continue };
-            if !self.teams[team].at_war[self.city_team(c)] {
+            // (docs/RAIDS.md, section 13: a raid attacks no city.)
+            if !self.team_at_full_war(team, self.city_team(c)) {
                 continue;
             }
             let n = self.city_sentinels_standing(c).len();

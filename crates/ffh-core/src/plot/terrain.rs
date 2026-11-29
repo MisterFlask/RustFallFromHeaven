@@ -1420,7 +1420,8 @@ impl Game {
             }
 
             // Card: Siege Lines (docs/CARDS.md): also in the land of the civ at war it besieges.
-            let siege_land = card.enemy_city_adjacent && plot_team.is_some_and(|t| self.teams[player_team].at_war[t]);
+            // (docs/RAIDS.md, section 13: not in a raid war.)
+            let siege_land = card.enemy_city_adjacent && plot_team.is_some_and(|t| self.team_at_full_war(player_team, t));
             if !test_visible && Some(player_team) != plot_team && !siege_land {
                 if d.improvements[improvement].outside_borders {
                     //outside borders can't be built in other's culture

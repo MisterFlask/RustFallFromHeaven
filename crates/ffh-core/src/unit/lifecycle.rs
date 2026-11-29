@@ -1105,9 +1105,12 @@ impl Game {
         if let Some(np) = new_plot {
             if let Some(new_city) = self.map.plots[np].plot_city.filter(|_| arrives) {
                 let city_team = self.city_team(new_city);
+                // docs/RAIDS.md, section 13: no city changes hands in a raid war (a unit set on
+                // its plot by a spell or a forced move takes nothing).
                 if self.unit_is_enemy(u, Some(city_team), None)
                     && !self.unit_can_coexist_with_enemy_unit(u, Some(city_team))
                     && self.unit_can_fight(u)
+                    && !self.team_in_raid_war(self.players[owner].team, city_team)
                 {
                     self.team_change_war_weariness_at_plot(team, city_team, np, d.defines.ww_captured_city);
                     // `AI_changeWarSuccess`
@@ -1275,7 +1278,9 @@ impl Game {
                     if let Some(improvement) = self.map.plots[np].improvement_type {
                         if !d.improvements[improvement].permanent {
                             let plot_owner = self.map.plots[np].owner.expect("owned plot without owner");
-                            if self.at_war(team, self.players[plot_owner].team) {
+                            // docs/RAIDS.md, section 13: a raid pillages nothing (default: the
+                            // auto-raze is a pillage).
+                            if self.at_war(team, self.players[plot_owner].team) && !self.team_in_raid_war(self.players[owner].team, self.players[plot_owner].team) {
                                 self.plot_set_improvement_type(np, None);
                             }
                         }

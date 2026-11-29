@@ -28,6 +28,45 @@ pub fn check(g: &Game) {
             fail(format!("team {}'s per-team arrays are not sized to {n} slots", t.0));
         }
     }
+
+    // The raid war (docs/RAIDS.md, section 13): its state is symmetric and implies a war; a
+    // vassal and its master are in the same kind of war with every third team.
+    for t in g.team_ids() {
+        for o in g.team_ids() {
+            let (a, b) = (g.teams[t].raid_war[o], g.teams[o].raid_war[t]);
+            if a != b.other() || (t == o && a != ffh_core::raid_war::RaidSide::None) {
+                fail(format!("raid war sides of teams {} and {} disagree: {a:?} / {b:?}", t.0, o.0));
+            }
+            if a != ffh_core::raid_war::RaidSide::None && !g.teams[t].at_war[o] {
+                fail(format!("teams {} and {} are in a raid war but not at war", t.0, o.0));
+            }
+            if g.teams[t].raid_quiet[o] != g.teams[o].raid_quiet[t] {
+                fail(format!("raid war quiet turns of teams {} and {} disagree", t.0, o.0));
+            }
+        }
+    }
+    for v in g.team_ids() {
+        if !g.team_is_alive(v) {
+            continue;
+        }
+        for m in g.team_ids() {
+            if m == v || !g.teams[v].vassal[m] || !g.team_is_alive(m) {
+                continue;
+            }
+            for o in g.team_ids() {
+                if o == v || o == m || !g.team_is_alive(o) || g.team_is_barbarian(o) {
+                    continue;
+                }
+                let (kv, km) = (g.team_war_kind(v, o), g.team_war_kind(m, o));
+                // A war of either side with a third team reaches the other (vassals join their
+                // master's wars); only the kind is checked here.
+                let raid = |k| k == ffh_core::raid_war::WarKind::Raid;
+                if (raid(kv) || raid(km)) && kv != km {
+                    fail(format!("vassal {} is in {} with team {} and its master {} in {}", v.0, kv.name(), o.0, m.0, km.name()));
+                }
+            }
+        }
+    }
     if let Some(plot) = g.map.plots.first() {
         if plot.culture.len() != n || plot.revealed.len() != n {
             fail(format!("the plots' per-slot arrays are not sized to {n} slots"));

@@ -164,7 +164,8 @@ impl Game {
     pub fn plot_has_enemy_sentinels(&self, to: PlotIdx, team: TeamId) -> bool {
         let Some(c) = self.map.plots[to].plot_city.filter(|&c| self.cities.contains(c)) else { return false };
         let ct = self.city_team(c);
-        ct != team && self.teams[team].at_war[ct] && !self.city_sentinels_standing(c).is_empty()
+        // docs/RAIDS.md, section 13: a city of a raid war is not attacked.
+        ct != team && self.teams[team].at_war[ct] && !self.team_in_raid_war(team, ct) && !self.city_sentinels_standing(c).is_empty()
     }
 
     /// The units besieging city `c` (module comment): on a plot next to it, on land, at war with
@@ -189,13 +190,15 @@ impl Game {
     }
 
     /// (A unit of an army holding a Raid order on city `c` is dispersed: no besieger of it,
-    /// docs/RAIDS.md, section 3.)
+    /// docs/RAIDS.md, section 3. Nor is a unit whose owner is in a raid war with the city's:
+    /// section 13.)
     fn unit_is_besieger(&self, u: UnitId, c: CityId, ct: TeamId, at: PlotIdx) -> bool {
         self.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
             && self.unit_raid_city(u) != Some(c)
             && !self.unit_is_dead(u)
             && self.unit_can_fight(u)
             && self.unit_is_enemy(u, Some(ct), Some(at))
+            && !self.team_in_raid_war(self.players[self.units[u].owner].team, ct)
             && !self.unit_is_invisible(u, ct, false)
     }
 
