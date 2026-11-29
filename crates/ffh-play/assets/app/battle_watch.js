@@ -15,12 +15,14 @@ import { withCalc } from "./calc.js";
 import { initialState, applyEvent, logLines, viewerSide, resultWords, fates, headOf, uname } from "./battle_log.js";
 import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, figOf, pixGlyph, GLYPH, btn, add, partsEl } from "./battle_stage.js";
 import { Snap, breath, LEAD } from "./battle_snap.js";
+import { punch } from "./battle_look.js";
 
 export const NAME = "watch";
 
 const SPEEDS = [1, 2, 4, 8];
 
-const W = { ctx: null, log: null, F: null, me: 0, lines: [], st: null, disp: null, vis: [], fx: [], pend: [], cur: null, i: 0, clock: 0, wall: 0, snap: null, playing: true, stepping: false, speed: 2, done: false, doneAt: 0, autoReport: false, ready: false, anim: null, logEl: null, shown: 0 };
+// `manual`: the clock moves only by `dev.advance` (the clips' frames), not by the page's frames.
+const W = { ctx: null, log: null, F: null, me: 0, lines: [], st: null, disp: null, vis: [], fx: [], pend: [], cur: null, i: 0, clock: 0, wall: 0, snap: null, playing: true, stepping: false, speed: 2, done: false, doneAt: 0, autoReport: false, ready: false, anim: null, logEl: null, shown: 0, manual: false };
 
 export async function enter(ctx, log) {
   W.ctx = ctx;
@@ -67,7 +69,7 @@ function snapEnv(ctx, log) {
     card: (b) => (W.F[b] ? unitCard(sides)(W.F[b]) : null),
     flip: (b) => faceFlip(W.F[b], sides),
     leftArt: (b) => figOf(W.F[b], sides).left,
-    bar: (b) => (W.disp.status[b] === "on" ? { hp: W.disp.hp[b], max: W.F[b].max_hp * 100 } : null),
+    bar: (b) => (W.disp.status[b] === "on" ? barOf(b, W.clock) : null),
     reduced: () => ctx.reduced(),
   };
 }
@@ -91,6 +93,16 @@ function reset(n) {
   W.shown = 0;
 }
 
+/** Fighter `b`'s HP bar at replay time `now`: under the punch pack (battle_look.js) with the HP it
+ *  showed before its last blow (`was`) and the ms since that blow landed at the display's pace
+ *  (`since`), for the stage's delayed chunk. */
+function barOf(b, now) {
+  const bar = { hp: W.disp.hp[b], max: W.F[b].max_hp * 100 };
+  const c = W.vis[b].chunk;
+  if (c) Object.assign(bar, { was: c.was, since: shown(now - c.at) });
+  return bar;
+}
+
 /** ms of replay time `ms` as the deaths, escapes and floating words play it: at the replay's
  *  speed up to 2x, no faster (at 4x and 8x they would not read). */
 const shown = (ms) => (ms * Math.min(W.speed, 2)) / W.speed;
@@ -109,6 +121,10 @@ function feet(b) {
   const lanes = G.lanes[f.side];
   return cellXY(G, f.side, (lanes - 1) / 2, 2.6);
 }
+
+/** The fall of a unit with no death strip under the punch pack: ms of the white flash, ms when its
+ *  dissolve ends. */
+const DISSOLVE = { flash: 90, end: 700 };
 
 /** Starts the next action at replay time `now`. */
 function beginEvent(now) {
@@ -142,6 +158,7 @@ function applyImpact(now) {
       W.pend.push({ b: x.target, status: "gone", at: W.cur.fates });
       continue;
     }
+    if (punch() && W.st.hp[x.target] < W.disp.hp[x.target]) W.vis[x.target].chunk = { was: chunkTop(x.target, now), at: now };
     W.disp.hp[x.target] = W.st.hp[x.target];
     if (x.killed) W.pend.push({ b: x.target, status: "dead", at: W.cur.fates });
   }
@@ -155,6 +172,19 @@ function applyImpact(now) {
   syncLog();
   syncTop();
 }
+
+/** The top of fighter `b`'s HP bar as shown at `now`: its HP, or the top of a chunk still on it
+ *  (a blow on a blow: the bar does not jump up). */
+function chunkTop(b, now) {
+  const hp = W.disp.hp[b];
+  const c = W.vis[b].chunk;
+  if (!c) return hp;
+  const k = Math.max(0, Math.min(1, (shown(now - c.at) - CHUNK.hold) / CHUNK.shrink));
+  return Math.max(hp, c.was + (hp - c.was) * k);
+}
+
+/** The delayed chunk (battle_stage.js `Stage.bar`): ms held, ms shrinking. */
+const CHUNK = { hold: 380, shrink: 240 };
 
 /** Shows the deaths and escapes that are due at `now`. */
 function settle(now) {
@@ -203,7 +233,7 @@ function tick(now) {
 }
 
 export function frame(ctx, dt, now) {
-  if (!W.ready) return;
+  if (!W.ready || W.manual) return;
   W.wall = now;
   // paused in the middle of an action, the replay stands still there
   if (W.playing || W.done || !W.cur) W.clock += dt * W.speed;
@@ -244,8 +274,9 @@ function draw(ctx, now, wall) {
     if (status === "gone") {
       const t = Math.min(1, shown(now - (v.goneAt ?? -1e9)) / 600);
       fig.alpha = 1 - t;
+      // away from the enemy: up the diagonal, or straight out to its side's edge
       fig.dx = (f.side === 0 ? -1 : 1) * 60 * t;
-      fig.dy = (f.side === 0 ? -1 : 1) * 30 * t;
+      fig.dy = G.side ? 0 : (f.side === 0 ? -1 : 1) * 30 * t;
       fig.ring = false;
       if (fig.alpha <= 0) continue;
       fig.pic = pic(f, sides, animd ? "idle" : null, wall + f.b * 137, true);
@@ -258,6 +289,13 @@ function draw(ctx, now, wall) {
       if (animd) {
         fig.pic = pic(f, sides, "death", since, false) ?? deadPic(f, sides);
         fig.alpha = since > 1140 ? 0.85 : 1;
+      } else if (punch()) {
+        // a white flash, then the figure breaks up into blocks blown away from the enemy, then
+        // its remains (battle_stage.js)
+        fig.pic = pic(f, sides);
+        if (since < DISSOLVE.flash) Object.assign(fig, { tint: "#ffffff", tintA: 1 });
+        else if (since < DISSOLVE.end) fig.dissolve = (since - DISSOLVE.flash) / (DISSOLVE.end - DISSOLVE.flash);
+        else Object.assign(fig, { fallen: true, alpha: 0.85 });
       } else if (since < 220) {
         fig.pic = pic(f, sides);
         fig.tint = "#ff4030";
@@ -281,7 +319,7 @@ function draw(ctx, now, wall) {
     // lifted out by the snap: the stage keeps its ring, the snap draws the rest
     if (!W.snap.lifts(f.b, now)) {
       fig.pic = pic(f, sides, animd ? "idle" : null, wall + f.b * 137, true);
-      fig.bar = { hp: W.disp.hp[f.b], max: f.max_hp * 100 };
+      fig.bar = barOf(f.b, now);
     }
     figs.push(fig);
   }
@@ -471,6 +509,21 @@ export const dev = {
   /** What the snap stages now: `{kind, shade, crit, kill, roles: {b: role}, t, hold}` or null. */
   snap() {
     return W.snap?.info(W.clock) ?? null;
+  },
+  /** The manual clock (the clips' frames): while on, the page's frames neither move the clocks,
+   *  nor draw, nor open the report. */
+  manual(on) {
+    W.manual = !!on;
+  },
+  /** Moves the clocks `ms` on as a page frame of `ms` would (the replay's paused mid-action, as
+   *  `frame`'s), and draws; the state then. */
+  advance(ms) {
+    if (!W.ready) return this.state();
+    W.wall += ms;
+    if (W.playing || W.done || !W.cur) W.clock += ms * W.speed;
+    tick(W.clock);
+    draw(W.ctx, W.clock, W.wall);
+    return this.state();
   },
   /** The event index where `pred(e)` first holds, or -1. */
   find(pred) {

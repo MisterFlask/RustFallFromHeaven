@@ -1,12 +1,14 @@
 // node --test: the watch screen's presentation (app/battle_snap.js, the snap with the shade on
 // crits and kills): each action's timing plan by kind, which actions get the shade, the roles an
 // event stages and where they slide, and the pose each unit snaps to (its strip's frame, or its
-// sprite leaning), over hand-made events and the dev fixture's battles.
+// sprite leaning), over hand-made events and the dev fixture's battles; then the punch pack's
+// timing, phases and shake, and the side layout's staging.
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as S from "../app/battle_snap.js";
 import { STRIKE_HIT, ANIMS, figOf, faceFlip, leanTurn, geom, cellXY } from "../app/battle_stage.js";
 import { FIXTURES } from "../app/battle_fixture.js";
+import { LOOK } from "../app/battle_look.js";
 
 const events = Object.values(FIXTURES).flatMap((fx) => fx.logs.flatMap((l) => l.log.events));
 const hit = (o = {}) => ({ target: 1, dmg: 1500, ...o });
@@ -255,4 +257,144 @@ test("a lean follows the way the figure faces as drawn: a dodge and a shooter's 
 test("the breathing: a slow squash of 2% at most, out of step between units", () => {
   for (let w = 0; w < 6000; w += 250) assert.ok(Math.abs(S.breath(3, 0, w) - 1) <= 0.02 + 1e-9);
   assert.notEqual(S.breath(1, 0, 1000), S.breath(2, 0, 1000));
+});
+
+// The punch pack and the side layout (battle_look.js): each test sets the switch and restores it.
+function under(look, fn) {
+  const was = { ...LOOK };
+  Object.assign(LOOK, look);
+  try {
+    fn();
+  } finally {
+    Object.assign(LOOK, was);
+  }
+}
+
+test("the punch pack's plan: a dash-in for melee, a hit-stop by the blow, the held beat grown by it", () => {
+  const base = (e, card = null) => S.planOf(e, card);
+  const heal = { round: 1, pass: 1, actor: 0, kind: "Heal", target: 1, hits: [], heal: { target: 1, amount: 900 } };
+  const cases = [ev("Strike", [hit()]), ev("Shoot", [hit()]), ev("Bombard", [hit()]), ev("Strike", [hit({ crit: true })]), ev("Strike", [hit({ killed: true })]), ev("Strike", [hit({ dmg: 0, miss: true })]), heal];
+  const plain = cases.map((e) => base(e));
+  under({ punch: 1 }, () => {
+    const P = (e, max = 12000, card = null) => S.planOf(e, card, max);
+    // the stop: 60 + 50 x hurt (x0.8 at range), 130 on a crit, 110 on a kill, none for a miss or a heal
+    assert.equal(P(ev("Strike", [hit({ dmg: 6000 })])).stop, 85);
+    assert.equal(P(ev("Shoot", [hit({ dmg: 6000 })])).stop, 68);
+    assert.equal(P(ev("Strike", [hit({ dmg: 6000, crit: true })])).stop, 130);
+    assert.equal(P(ev("Strike", [hit({ dmg: 6000, killed: true })])).stop, 110);
+    assert.equal(P(ev("Strike", [hit({ dmg: 0, miss: true })])).stop, 0);
+    assert.equal(P(heal).stop, 0);
+    // the weight: the damage over the maximum, clamped, 0.3 unknown
+    assert.equal(P(ev("Strike", [hit({ dmg: 3000 })])).hurt, 0.25);
+    assert.equal(P(ev("Strike", [hit({ dmg: 30000 })])).hurt, 1);
+    assert.equal(P(ev("Strike", [hit()]), null).hurt, 0.3);
+    cases.forEach((e, n) => {
+      const Q = P(e);
+      const D = plain[n];
+      assert.equal(Q.hold, D.hold + Q.stop, `${e.kind}: the hold grows by the stop`);
+      assert.deepEqual([Q.ret, Q.rest], [D.ret, D.rest]);
+      assert.equal(Q.impact, D.melee ? S.PRE : S.LEAD, `${e.kind}: the contact frame`);
+      assert.equal(Q.pre, D.melee ? S.PRE : 0);
+      assert.equal(Q.fates, Q.impact + Q.hold + Q.ret);
+      assert.equal(Q.end, Q.fates + Q.rest);
+    });
+    // a unit's own card is not a dash; a melee miss is
+    assert.equal(P(ev("Strike", [hit()]), 12000, "hawk").impact, S.LEAD);
+    assert.equal(P(ev("Strike", [hit({ dmg: 0, miss: true })])).impact, S.PRE);
+    // no blow, no snap, as before
+    assert.deepEqual(P(ev("Strike", [], { note: "NoTarget" })), { snap: false, impact: 120, end: 520 });
+  });
+  // off again: the plan as it was
+  assert.deepEqual(base(cases[0]), plain[0]);
+  assert.equal(plain[0].punch, undefined);
+});
+
+test("the punch pack's phases: the dash-in before contact, the stop frozen, the release's clock", () => {
+  under({ punch: 1 }, () => {
+    const P = S.planOf(ev("Strike", [hit({ dmg: 6000 })]), null, 12000);
+    assert.equal(S.phaseOf(P, -P.pre - 1), null);
+    const d = S.phaseOf(P, -35);
+    assert.deepEqual([d.pre, d.u], [true, 0.5]);
+    const s = S.phaseOf(P, 10);
+    assert.deepEqual([s.stop, s.te, s.c, s.k, s.hold], [true, 0, 0, 1, true]);
+    const r = S.phaseOf(P, P.stop + 40);
+    assert.deepEqual([r.stop, r.te], [false, 40]);
+    assert.ok(Math.abs(S.phaseOf(P, P.hold - 1).c - 1) < 0.01, "the creep runs from the release to the hold's end");
+    assert.equal(S.phaseOf(P, P.hold + P.ret), null);
+    // a shot has no dash-in
+    const Sh = S.planOf(ev("Shoot", [hit()]), null, 12000);
+    assert.equal(S.phaseOf(Sh, -5), null);
+    // the struck: full white through the stop, fading over 110 ms after it
+    const tgt = { kind: "hit", primary: true };
+    assert.deepEqual([S.poseOf(tgt, s, true).tint, S.poseOf(tgt, s, true).tintA], ["#ffffff", 1]);
+    assert.ok(S.poseOf(tgt, S.phaseOf(P, P.stop + 55), true).tintA < 0.55);
+    assert.equal(S.poseOf(tgt, S.phaseOf(P, P.stop + 120), true).tintA, 0);
+    // the striker dashes in on the cut's frame and holds the blow's from the contact
+    assert.equal(frameOf("strike", S.poseOf({ kind: "melee" }, d, true).ms), frameOf("strike", STRIKE_HIT) - 1);
+    assert.equal(frameOf("strike", S.poseOf({ kind: "melee" }, s, true).ms), frameOf("strike", STRIKE_HIT));
+    // the knock along the blow from the release
+    const struck = { kind: "hit", actor: false };
+    assert.equal(S.recoilOf(P, struck, s), 0);
+    assert.ok(S.recoilOf(P, struck, S.phaseOf(P, P.stop + 300)) > 0.99 * P.kn);
+  });
+});
+
+test("the punch pack's shake: still through the stop, then along the blow", () => {
+  under({ punch: 1 }, () => {
+    const P = S.planOf(ev("Strike", [hit({ dmg: 6000, crit: true })]), null, 12000);
+    assert.equal(P.amp, Math.min(10, 2 + 6 * 0.5 + 3));
+    const dir = [0.6, 0.8];
+    for (let t = 0; t < P.stop; t += 10) assert.equal(S.punchShakeAt(P, t, dir), null);
+    const [x, y] = S.punchShakeAt(P, P.stop, dir);
+    assert.ok(Math.abs(x - P.amp * 0.6) < 1e-9 && Math.abs(y - P.amp * 0.8) < 1e-9, "the first kick is along the blow");
+    // mostly along it after: a third as much across at most
+    for (let te = 5; te < 260; te += 15) {
+      const v = S.punchShakeAt(P, P.stop + te, dir);
+      const across = Math.abs(-v[0] * dir[1] + v[1] * dir[0]);
+      assert.ok(across <= 0.3 * P.amp * Math.exp(-te / 80) + 1e-9);
+    }
+    assert.equal(S.punchShakeAt(P, P.stop + 260, dir), null);
+    assert.equal(S.punchShakeAt(S.planOf(ev("Strike", [hit({ dmg: 0, miss: true })]), null, 12000), 100, dir), null);
+  });
+});
+
+test("the punch pack's sparks grow with the blow; the impact frame's burst on crits and kills only", () => {
+  const at = (b) => ({ x: [400, 600][b], y: [300, 400][b], max: 12000 });
+  under({ punch: 1 }, () => {
+    assert.equal(S.stageOf(ev("Strike", [hit({ dmg: 0 })]), at, 1).sparks.length, 6);
+    assert.equal(S.stageOf(ev("Strike", [hit({ dmg: 12000, crit: true })]), at, 1).sparks.length, 22);
+    assert.equal(S.stageOf(ev("Strike", [hit()]), at, 1).burst.length, 0);
+    assert.equal(S.stageOf(ev("Strike", [hit({ killed: true })]), at, 1).burst.length, 18);
+  });
+  assert.equal(S.stageOf(ev("Strike", [hit({ crit: true })]), at, 1).sparks.length, 16, "the default's count");
+});
+
+test("the side layout: a melee blow runs straight across, the attacker before its target on the target's lane", () => {
+  // the attacker on the left two lanes up, the target on the right
+  const feet = { 0: { x: 400, y: 200 }, 1: { x: 640, y: 380 }, 2: { x: 700, y: 300, large: true } };
+  const at = (b) => feet[b] ?? null;
+  const held = (r) => [r.home[0] + r.off[0], r.home[1] + r.off[1]];
+  for (const punch of [0, 1]) {
+    under({ layout: "side", punch }, () => {
+      const m = S.stageOf(ev("Strike", [hit()]), at, 1);
+      assert.deepEqual(m.dir, [1, 0]);
+      const [a, t] = [held(m.roles.get(0)), held(m.roles.get(1))];
+      assert.deepEqual(t, [630, 380], "the target steps 10 px toward the attacker");
+      assert.deepEqual(a, [630 - 62, 381], "the attacker on the target's lane, sep before it");
+      assert.deepEqual(m.path, m.roles.get(0).off);
+      // toward the left, and a large one further off
+      const l = S.stageOf({ ...ev("Strike", [hit({ target: 0 })]), actor: 2 }, at, 1);
+      assert.deepEqual(l.dir, [-1, 0]);
+      assert.deepEqual(held(l.roles.get(2)), [410 + 92, 201]);
+      // a dodge goes aside of the line: up or down the screen
+      const d = S.stageOf(ev("Strike", [hit({ dmg: 0, miss: true })]), at, 1).roles.get(1);
+      assert.ok(Math.abs(d.off[1]) > 15);
+      // a shot keeps the true line, its shooter on its cell
+      const s = S.stageOf(ev("Shoot", [hit()]), at, 1);
+      assert.ok(s.dir[1] > 0.5);
+      assert.ok(Math.hypot(...s.roles.get(0).off) <= 4.01);
+    });
+  }
+  // the diagonal layout keeps the line between the cells
+  assert.ok(S.stageOf(ev("Strike", [hit()]), at, 1).dir[1] > 0.5);
 });

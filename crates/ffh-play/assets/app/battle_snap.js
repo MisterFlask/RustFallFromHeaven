@@ -29,15 +29,37 @@
 // at 1x; it stops while the replay is paused): `begin` as an action starts, its event folded in at
 // the plan's `impact` (the contact frame), its fates (the deaths, the escapes) shown at `fates`.
 //
+// The punch pack (`?punch=1`, battle_look.js) is a second mode of the same staging, every beat
+// scaled by how hard the blow is ("hurt": the primary hit's damage over the target's maximum HP).
+// A melee actor dashes in over PRE ms (an ease-out with afterimages behind it; only it is lifted,
+// nothing else is drawn yet) instead of the still LEAD. On the contact frame everything freezes
+// for a hit-stop (60 to 130 ms by the blow; the held beat grows by it, the rest of the timing
+// does not change): the struck under a full white flash, a four-point star on the contact, the
+// slash a thin line before its crescent. On a crit or a kill the stop opens on an impact frame:
+// the field under a flat dark, a burst of wedges from the contact, the attacker a solid ink
+// cut-out and the struck solid white ones. The release knocks the struck along the line of the
+// blow and lets the sparks fly; the shake runs along that line, not at random; the slash and the
+// flares fade within a third of a second; the damage number grows with the blow. The blow's
+// hard-edged marks are drawn at 1x and scaled up unsmoothed, on the sprites' pixel grid.
+//
+// In the side layout (`?layout=side`) a melee attacker stands in front of its target on the
+// target's own lane, so every blow reads across the screen, whichever lane it came from.
+//
 // The pure parts (an action's timing plan, which actions get the shade, the roles, their places
-// and their poses) are tested in node (assets/test/battle_snap.test.mjs); the drawing needs a
-// canvas.
+// and their poses, the punch's shake) are tested in node (assets/test/battle_snap.test.mjs); the
+// drawing needs a canvas.
 
 import { kindOf, kindKey, dmgText } from "./battle_log.js";
 import { drawPicX, leanTurn, silhouette, impactPic, STRIKE_HIT, FRAME_W, FRAME_H } from "./battle_stage.js";
+import { side, punch } from "./battle_look.js";
 
 /** ms of stillness before the cut (the snap needs a still frame to contrast with). */
 export const LEAD = 20;
+/** The punch pack's dash-in: ms from a melee action's start to its contact frame. */
+export const PRE = 70;
+/** The punch pack's shake (ms): how long it lasts after the release, its decay, its periods
+ *  along the blow and across it. */
+const PSHAKE = { MS: 260, TAU: 80, ALONG: 90, ACROSS: 70 };
 const BREATH_MS = 3000;
 const BREATH_AMP = 0.02;
 /** How long the shake on the contact frame lasts (ms). */
@@ -108,8 +130,11 @@ export const stagedKind = (e) => (e.kind === "DefStrike" ? "Shoot" : kindKey(e.k
  *  Else the snap's: `impact` (= LEAD, the contact frame), `hold` (the held beat), `ret` (the ease
  *  back), `rest` (stillness before the next cut), `fates` (when its deaths and escapes show: the
  *  return's end), `end`, `shake` (px), `shade` (a crit or a kill), and what it is (`kind`,
- *  `melee`, `ranged`, `heal`, `crit`, `kill`, `miss`, `escape`). */
-export function planOf(e, card = null) {
+ *  `melee`, `ranged`, `heal`, `crit`, `kill`, `miss`, `escape`). Under the punch pack it also
+ *  carries `punch`, `hurt` (needs `max`, the primary target's maximum HP in centi-HP), `pre` (the
+ *  dash-in's ms), `stop` (the hit-stop's), `amp` (the shake's px) and `kn` (the knock's px);
+ *  `impact` is then the dash-in's end for melee, and `hold` includes the stop. */
+export function planOf(e, card = null, max = null) {
   if (e.kind === "Afraid" || e.kind === "Building" || e.kind === "ShoreFire" || e.kind === "Starvation") return { snap: false, impact: 300, end: 800 };
   const hits = e.hits ?? [];
   if (!hits.length && !e.heal) return { snap: false, impact: 120, end: 520 };
@@ -136,20 +161,78 @@ export function planOf(e, card = null) {
   else [hold, shake] = kind === "Bombard" ? [760, 5] : [620, 3];
   // a kill leaves room for the fall to read before the next cut
   if (kill) rest = 440;
-  return { snap: true, kind, card: heal ? null : card, melee, ranged: !melee && !heal, heal, crit, kill, miss, escape, shade: crit || kill, hold, ret, rest, shake, impact: LEAD, fates: LEAD + hold + ret, end: LEAD + hold + ret + rest };
+  const P = { snap: true, kind, card: heal ? null : card, melee, ranged: !melee && !heal, heal, crit, kill, miss, escape, shade: crit || kill, hold, ret, rest, shake, impact: LEAD, fates: LEAD + hold + ret, end: LEAD + hold + ret + rest };
+  return punch() ? punchPlan(P, hits[0], max) : P;
 }
+
+/** How hard the blow of plan `P` is, 0..1: the primary hit `h`'s damage over the target's maximum
+ *  HP `max` (0.3 when it is unknown; 0 for a miss or a heal). */
+export function hurtOf(P, h, max) {
+  if (P.heal || !h || h.miss) return 0;
+  return max > 0 && Number.isFinite(h.dmg) ? clamp(h.dmg / max, 0, 1) : 0.3;
+}
+
+/** Plan `P` under the punch pack: the dash-in, the hit-stop (the held beat grows by it), the
+ *  shake's amplitude and the knock, by the blow. */
+function punchPlan(P, h, max) {
+  const hurt = hurtOf(P, h, max);
+  const stop = P.miss || P.heal ? 0 : P.crit ? 130 : P.kill ? 110 : Math.round((60 + 50 * hurt) * (P.ranged ? 0.8 : 1));
+  const pre = P.melee ? PRE : 0;
+  const impact = P.melee ? PRE : LEAD;
+  const hold = P.hold + stop;
+  const amp = P.miss || P.heal ? 0 : Math.min(10, 2 + 6 * hurt + (P.crit ? 3 : 0) + (P.kill ? 2 : 0));
+  const kn = 5 + 14 * hurt + (P.crit ? 5 : 0) + (P.kill ? 4 : 0);
+  return { ...P, punch: true, hurt, pre, stop, amp, kn, hold, impact, fates: impact + hold + P.ret, end: impact + hold + P.ret + P.rest };
+}
+
+/** The target whose hit sets an event's weight: the first struck, or the one healed. */
+export const primaryOf = (e) => (e.hits?.length ? e.hits[0].target : e.heal?.target ?? null);
 
 /** Whether event `e` drops the rest of the field into the shade: a crit or a kill. */
 export const shaded = (e) => !!planOf(e).shade;
 
 /** The snap's phase `t` ms after the contact frame of plan `P`: `{t, k, q, c, hold}` (`k` 1
  *  through the hold, easing to 0 over the return; `q` = 1 - k; `c` the hold's progress), or null
- *  before the cut and after the return. */
+ *  before the cut and after the return. Under the punch pack also `te` (ms since the hit-stop's
+ *  release; `c` counts from it) and `stop` (inside the hit-stop), and, through a melee dash-in
+ *  (`P.pre` ms before the contact frame), `{t, pre: true, u}` with `u` 0..1 along it. */
 export function phaseOf(P, t) {
-  if (!P?.snap || t < 0 || t >= P.hold + P.ret) return null;
+  if (!P?.snap) return null;
+  if (P.punch) return punchPhase(P, t);
+  if (t < 0 || t >= P.hold + P.ret) return null;
   if (t < P.hold) return { t, k: 1, q: 0, c: t / P.hold, hold: true };
   const q = ease.inOut((t - P.hold) / P.ret);
   return { t, k: 1 - q, q, c: 1, hold: false };
+}
+
+function punchPhase(P, t) {
+  if (t < -P.pre || t >= P.hold + P.ret || (t < 0 && !P.pre)) return null;
+  if (t < 0) return { t, k: 0, q: 0, c: 0, hold: false, pre: true, u: (t + P.pre) / P.pre, te: 0, stop: false };
+  const te = Math.max(0, t - P.stop);
+  if (t < P.hold) return { t, k: 1, q: 0, c: te / (P.hold - P.stop), hold: true, te, stop: t < P.stop };
+  const q = ease.inOut((t - P.hold) / P.ret);
+  return { t, k: 1 - q, q, c: 1, hold: false, te, stop: false };
+}
+
+/** The punch pack's shake `t` ms after the contact frame of plan `P`, for a blow along `dir`:
+ *  `[dx, dy]` px, or null (none in the hit-stop; it runs along the blow, a third as much across). */
+export function punchShakeAt(P, t, dir) {
+  if (!P?.snap || !P.amp || t < P.stop) return null;
+  const te = t - P.stop;
+  if (te >= PSHAKE.MS) return null;
+  const d = P.amp * Math.exp(-te / PSHAKE.TAU);
+  const along = d * Math.cos((2 * Math.PI * te) / PSHAKE.ALONG);
+  const across = 0.3 * d * Math.sin((2 * Math.PI * te) / PSHAKE.ACROSS);
+  return [dir[0] * along - dir[1] * across, dir[1] * along + dir[0] * across];
+}
+
+/** How far the hit-stop's release has carried fighter `r` along the blow at phase `ph` (px):
+ *  the struck knocked by `P.kn`, a melee attacker following through 3 px. */
+export function recoilOf(P, r, ph) {
+  if (!P.punch || ph.te === undefined || ph.pre) return 0;
+  const k = 1 - Math.exp(-ph.te / 60);
+  if (r.actor) return P.melee ? 3 * k : 0;
+  return r.kind === "hit" || r.kind === "kill" ? P.kn * k : 0;
 }
 
 /** The units event `e` stages and their roles: a Map fighter -> `{b, kind, primary, knock, h}`.
@@ -175,10 +258,14 @@ export function rolesOf(e, card = null) {
  *  the slide on the cut; `creep`: the drift through the hold; `ease`: ms to reach the slide, for a
  *  dodge), the line of the blow `dir`, the `contact` point, and the sparks and motes; null when
  *  it has no blow or nobody to stage. `at(b)`: fighter b's feet `{x, y, large, field}` (`field`
- *  false: off the field, a striker in the reserve: its shot starts there, but it is not staged);
- *  `seed`: the action's. */
+ *  false: off the field, a striker in the reserve: its shot starts there, but it is not staged;
+ *  `max`: its maximum HP, for the punch pack's weight); `seed`: the action's. In the side layout a
+ *  melee attacker is set in front of its target on the target's lane and the blow runs straight
+ *  across (`dir` horizontal); `path` is the attacker's way from its cell to its place (its `off`),
+ *  `burst` the impact frame's wedges (the punch pack's crits and kills). */
 export function stageOf(e, at, seed, card = null) {
-  const P = planOf(e, card);
+  const pt = primaryOf(e);
+  const P = planOf(e, card, pt !== null && pt !== undefined ? at(pt)?.max ?? null : null);
   if (!P.snap) return null;
   const R = rng(seed);
   const all = rolesOf(e, card);
@@ -202,8 +289,12 @@ export function stageOf(e, at, seed, card = null) {
   const gap = Math.max(0, L - sep);
   const dodgeSign = R() < 0.5 ? 1 : -1;
   const ar = e.actor !== null && e.actor !== undefined ? roles.get(e.actor) : null;
+  // the side layout: the blow straight across, the attacker before the target on its lane
+  const across = P.melee && side() && !!ar?.actor;
+  if (across) [dx, dy] = [tAt.x > A.x ? 1 : -1, 0];
   if (ar && ar.actor) {
-    if (P.melee) [ar.off, ar.creep] = [[dx * gap * 0.78, dy * gap * 0.78], [dx * 6, dy * 6]];
+    if (across) [ar.off, ar.creep] = [[tAt.x - dx * 10 - dx * sep - A.x, tAt.y + 1 - A.y], [dx * 6, 0]];
+    else if (P.melee) [ar.off, ar.creep] = [[dx * gap * 0.78, dy * gap * 0.78], [dx * 6, dy * 6]];
     else if (P.heal) [ar.off, ar.creep] = [[0, -4], [0, -2]];
     else if (P.kind === "Bombard") [ar.off, ar.creep] = [[dx * 10, dy * 10], [dx * 5, dy * 5]];
     // one whose own card strikes (the ranger loosing his hawk) steps into it
@@ -221,8 +312,9 @@ export function stageOf(e, at, seed, card = null) {
       r.off = [nx * side + dx * back, ny * side + dy * back];
       r.creep = [dx * 3, dy * 3];
       r.ease = 70;
-      if (P.melee && r.primary) [r.off[0], r.off[1]] = [r.off[0] - dx * gap * 0.1, r.off[1] - dy * gap * 0.1];
-    } else if (P.melee && r.primary) [r.off, r.creep] = [[-dx * gap * 0.22, -dy * gap * 0.22], [dx * 7, dy * 7]];
+      if (P.melee && r.primary && !across) [r.off[0], r.off[1]] = [r.off[0] - dx * gap * 0.1, r.off[1] - dy * gap * 0.1];
+    } else if (across && r.primary) [r.off, r.creep] = [[-dx * 10, 0], [dx * 7, 0]];
+    else if (P.melee && r.primary) [r.off, r.creep] = [[-dx * gap * 0.22, -dy * gap * 0.22], [dx * 7, dy * 7]];
     else [r.off, r.creep] = [[dx * 5, dy * 5], [dx * 4, dy * 4]];
   }
   const held = (r) => [r.home[0] + r.off[0], r.home[1] + r.off[1]];
@@ -233,7 +325,7 @@ export function stageOf(e, at, seed, card = null) {
   const contact = P.melee ? [lerp(tx, ax, 0.22), lerp(ty, ay, 0.22) - 50] : [tx, ty - 46];
   // sparks off the contact; embers, dust or motes drifting through the hold
   const sparks = [];
-  const nS = P.miss || P.heal ? 0 : P.crit ? 16 : P.kill ? 12 : 9;
+  const nS = P.miss || P.heal ? 0 : P.punch ? Math.round(6 + 10 * P.hurt) + (P.crit ? 6 : 0) : P.crit ? 16 : P.kill ? 12 : 9;
   for (const r of roles.values()) {
     if (r.actor || r.kind === "miss" || r.kind === "healed" || r.kind === "escape") continue;
     const c = r.primary ? contact : [held(r)[0], held(r)[1] - 46];
@@ -251,7 +343,14 @@ export function stageOf(e, at, seed, card = null) {
   for (let s = 0, nM = P.crit ? 22 : 14; s < nM; s++) {
     motes.push({ x: mc[0] + (R() - 0.5) * 200, y: mc[1] + (R() - 0.5) * 110, vy: -(10 + R() * 22), vx: (R() - 0.5) * 10, sw: 3 + R() * 6, ph: R() * 6.28, sz: R() < 0.3 ? 3 : 2, col: tone.motes[Math.floor(R() * tone.motes.length)], fade: 0.5 + R() * 0.5 });
   }
-  return { P, roles, dir: [dx, dy], A: [A.x, A.y], T: [tAt.x, tAt.y], contact, sparks, motes, tone, dodgeSign, tilt: (R() - 0.5) * 1.2 };
+  const tilt = (R() - 0.5) * 1.2;
+  // the impact frame's wedges, from a generator of their own (the rest draws as without them)
+  const burst = [];
+  if (P.punch && P.shade) {
+    const B = rng(seed ^ 0x5bd1e995);
+    for (let s = 0; s < 18; s++) burst.push({ a: ((s + 0.2 + 0.6 * B()) / 18) * Math.PI * 2, w: 0.012 + 0.04 * B(), r0: 14 + 30 * B() });
+  }
+  return { P, roles, dir: [dx, dy], A: [A.x, A.y], T: [tAt.x, tAt.y], contact, sparks, motes, tone, dodgeSign, tilt, path: ar ? ar.off : [0, 0], burst };
 }
 
 /** The colours of an action: a heal's green, a damage spell's cyan and the magic bolt's lilac,
@@ -272,10 +371,12 @@ export function toneOf(e, P = planOf(e)) {
  *  sprite under `lean` (radians, + forward) and `scale`; and `tint`/`tintA`, `glow`. */
 export function poseOf(r, ph, animated, tone = null, keys = null) {
   const p = { anim: null, ms: 0, clean: false, lean: 0, scale: 1, tint: null, tintA: 0, glow: null };
-  const { t, k, q, c } = ph;
+  // the punch pack's dash-in shows the cut's pose (its contact frame then cuts to the blow)
+  const { t, k, q, c } = ph.pre ? { t: 0, k: 1, q: 0, c: 0 } : ph;
+  const punched = ph.te !== undefined;
   switch (r.kind) {
     case "melee":
-      if (animated) Object.assign(p, { anim: "strike", clean: true, ms: t < 50 ? STRIKE_MS.cut : q > 0.5 ? STRIKE_MS.back : STRIKE_MS.hold });
+      if (animated) Object.assign(p, { anim: "strike", clean: true, ms: ph.pre || (!punched && t < 50) ? STRIKE_MS.cut : q > 0.5 ? STRIKE_MS.back : STRIKE_MS.hold });
       else Object.assign(p, { lean: 0.24 * k, scale: 1 + 0.08 * k });
       break;
     case "shoot":
@@ -297,7 +398,9 @@ export function poseOf(r, ph, animated, tone = null, keys = null) {
       if (animated) Object.assign(p, { anim: "flinch", ms: ph.hold || r.kind === "kill" ? FLINCH_MS.hold : q < 0.5 ? FLINCH_MS.back1 : FLINCH_MS.back2 });
       else p.lean = -(r.kind === "kill" ? 0.26 : 0.2) * k;
       const flash = r.primary ? 150 : 100;
-      if (t < flash) Object.assign(p, { tint: "#ffffff", tintA: 0.9 * (1 - t / flash) });
+      // the punch pack's: full white through the hit-stop, gone 110 ms after the release
+      if (punched && (ph.stop || ph.te < 110)) Object.assign(p, { tint: "#ffffff", tintA: ph.stop ? 1 : 1 - ph.te / 110 });
+      else if (!punched && t < flash) Object.assign(p, { tint: "#ffffff", tintA: 0.9 * (1 - t / flash) });
       else if (r.kind === "kill") Object.assign(p, { tint: "#ff3a2a", tintA: (0.28 + 0.1 * Math.sin(t / 90)) * k });
       break;
     }
@@ -373,13 +476,14 @@ export class Snap {
    *  (`planOf`: times after `now`). */
   begin(e, now, seq) {
     const card = e.actor !== null && e.actor !== undefined ? this.env.card?.(e.actor) ?? null : null;
-    const P = planOf(e, card);
+    const env = this.env;
+    const maxOf = (b) => (b !== null && b !== undefined ? env.bar(b)?.max ?? null : null);
+    const P = planOf(e, card, maxOf(primaryOf(e)));
     this.cur = null;
     if (!P.snap) return P;
-    const env = this.env;
     const at = (b) => {
       const [x, y] = env.feet(b);
-      return { x, y, large: env.large(b), field: env.onField(b) };
+      return { x, y, large: env.large(b), field: env.onField(b), max: maxOf(b) };
     };
     const S = stageOf(e, at, (seq + 1) * 7919 + (e.actor ?? 0) * 131 + 17, card);
     if (S) this.cur = { e, t0: now + P.impact, ...S };
@@ -391,15 +495,19 @@ export class Snap {
     return this.cur ? phaseOf(this.cur.P, now - this.cur.t0) : null;
   }
 
-  /** Whether fighter `b` is lifted out of the board at `now` (drawn by `drawOver`, not the stage). */
+  /** Whether fighter `b` is lifted out of the board at `now` (drawn by `drawOver`, not the stage):
+   *  the staged units, only the actor through a dash-in. */
   lifts(b, now) {
-    return !!this.phase(now) && this.cur.roles.has(b);
+    const ph = this.phase(now);
+    if (!ph) return false;
+    return ph.pre ? b === this.cur.e.actor && this.cur.roles.has(b) : this.cur.roles.has(b);
   }
 
   /** The stage's shake at `now`, or null. */
   shake(now) {
     if (!this.cur || this.env.reduced()) return null;
-    return shakeAt(this.cur.P, now - this.cur.t0);
+    const C = this.cur;
+    return C.P.punch ? punchShakeAt(C.P, now - C.t0, C.dir) : shakeAt(C.P, now - C.t0);
   }
 
   /** What is staged at `now`, for the dev hooks: `{kind, shade, crit, kill, roles: {b: role's
@@ -416,20 +524,101 @@ export class Snap {
   drawOver(stage, now, wall) {
     const ph = this.phase(now);
     if (!ph) return;
+    if (ph.pre) return this.drawDash(stage, ph, wall);
     const C = this.cur;
     const g = stage.g;
     const [sx, sy] = (this.shake(now) ?? [0, 0]).map(Math.round);
+    // the punch pack's impact frame: the opening of a crit's or a kill's hit-stop
+    const flat = C.P.punch && C.P.shade && ph.t < Math.min(C.P.stop, 80) && !this.env.reduced();
     g.save();
     stage.base();
-    if (C.P.shade) this.drawShade(g, ph, sx, sy);
+    if (flat) this.drawBurst(stage, g, sx, sy);
+    else if (C.P.shade) this.drawShade(g, ph, sx, sy);
     stage.base(sx, sy);
+    if (C.P.punch) this.drawTrail(g, ph, wall);
     const order = [...C.roles.values()].sort((a, b) => a.home[1] + a.off[1] - (b.home[1] + b.off[1]));
     this.drawImpact(g, ph, "back");
-    for (const r of order) this.drawRole(stage, g, r, ph, wall);
+    const col = C.P.crit ? "#ffd36a" : "#ff5a48";
+    for (const r of order) {
+      const solid = !flat ? null : r.actor ? { fill: "#0b0816", line: "#ffffff" } : r.kind === "hit" || r.kind === "kill" ? { fill: "#ffffff", line: col } : null;
+      this.drawRole(stage, g, r, ph, wall, solid);
+    }
     this.drawImpact(g, ph, "front");
-    this.drawMarks(g, ph);
+    if (C.P.punch) {
+      // the hard-edged marks on the pixel grid, the soft light on the stage
+      this.drawMarks(pixLayer(sx, sy), ph, g);
+      blit(stage);
+    } else this.drawMarks(g, ph, g);
     this.drawTexts(g, ph);
     g.restore();
+  }
+
+  /** The punch pack's dash-in: the actor alone, in its cut pose, from its cell to its place along
+   *  an ease-out, three afterimages behind it. */
+  drawDash(stage, ph, wall) {
+    const C = this.cur;
+    const ar = C.roles.get(C.e.actor);
+    if (!ar) return;
+    const g = stage.g;
+    const { pic, po } = this.dashPic(ar, ph, wall);
+    if (!pic) return;
+    const along = (u) => {
+      const k = 1 - Math.pow(1 - u, 3);
+      return [ar.home[0] + ar.off[0] * k, ar.home[1] + ar.off[1] * k];
+    };
+    const o = { flip: this.env.flip(ar.b), left: this.env.leftArt(ar.b), scale: po.scale, lean: po.lean };
+    g.save();
+    stage.base();
+    for (const [d, a] of [[0.54, 0.09], [0.36, 0.18], [0.18, 0.3]]) {
+      if (ph.u - d < 0) continue;
+      const [x, y] = along(ph.u - d);
+      drawPicX(g, pic, x, y, { ...o, alpha: a });
+    }
+    this.drawFig(stage, g, ar, pic, along(ph.u), po, breath(ar.b, this.env.side(ar.b), wall), 1, null);
+    g.restore();
+  }
+
+  /** The actor's dash-in picture and pose. */
+  dashPic(ar, ph, wall) {
+    const env = this.env;
+    const animd = env.animated(ar.b);
+    const po = poseOf(ar, { ...ph, pre: true }, animd, this.cur.tone, env.keys?.(ar.b) ?? null);
+    let pic = po.anim ? env.pic(ar.b, po.anim, po.ms, false) : null;
+    if (pic && po.clean) pic = clean(pic);
+    return { pic: pic ?? env.pic(ar.b, animd ? "idle" : null, wall + ar.b * 137, true), po };
+  }
+
+  /** After a long dash-in, its afterimages left on the way, fading over 140 ms behind the pair. */
+  drawTrail(g, ph, wall) {
+    const C = this.cur;
+    const ar = C.P.pre ? C.roles.get(C.e.actor) : null;
+    if (!ar || ph.t >= 140 || Math.hypot(...C.path) <= 40) return;
+    const { pic, po } = this.dashPic(ar, ph, wall);
+    if (!pic) return;
+    const o = { flip: this.env.flip(ar.b), left: this.env.leftArt(ar.b), scale: po.scale, lean: po.lean };
+    for (const [f, a] of [[0.25, 0.09], [0.5, 0.18], [0.75, 0.3]]) drawPicX(g, pic, ar.home[0] + C.path[0] * f, ar.home[1] + C.path[1] * f, { ...o, alpha: a * (1 - ph.t / 140) });
+  }
+
+  /** The impact frame's ground: the field under a flat dark, wedges of light bursting from the
+   *  contact out past the frame (gold on a crit, red on a kill). */
+  drawBurst(stage, g, sx, sy) {
+    const C = this.cur;
+    g.fillStyle = "rgba(5, 4, 14, 0.86)";
+    g.fillRect(0, 0, FRAME_W, FRAME_H);
+    const h = pixLayer(sx, sy);
+    const [cx, cy] = C.contact;
+    const far = Math.hypot(FRAME_W, FRAME_H);
+    h.fillStyle = C.P.crit ? "#ffd36a" : "#ff5a48";
+    h.globalAlpha = 0.85;
+    for (const w of C.burst) {
+      h.beginPath();
+      h.moveTo(cx + Math.cos(w.a) * w.r0, cy + Math.sin(w.a) * w.r0);
+      h.lineTo(cx + Math.cos(w.a - w.w) * far, cy + Math.sin(w.a - w.w) * far);
+      h.lineTo(cx + Math.cos(w.a + w.w) * far, cy + Math.sin(w.a + w.w) * far);
+      h.closePath();
+      h.fill();
+    }
+    blit(stage);
   }
 
   /** Layer `layer` ("back": behind the fighters; "front") of the action's impact card over its
@@ -498,12 +687,13 @@ export class Snap {
     g.fillRect(0, 0, FRAME_W, FRAME_H);
   }
 
-  drawRole(stage, g, r, ph, wall) {
+  /** Role `r`'s figure at phase `ph`; `solid`: `{fill, line}`, drawn as a flat cut-out (the
+   *  impact frame). */
+  drawRole(stage, g, r, ph, wall, solid = null) {
     const env = this.env;
     const b = r.b;
     const [fx, fy] = env.feet(b);
-    const sk = r.ease ? ease.out(Math.min(1, ph.t / r.ease)) : 1;
-    const held = [r.home[0] + r.off[0] * sk + r.creep[0] * ph.c, r.home[1] + r.off[1] * sk + r.creep[1] * ph.c];
+    const held = this.heldAt(r, ph, true);
     // the return goes to the cell it stands on now (a row back after a knock-back, with a hop)
     const pos = ph.hold ? held : [lerp(held[0], fx, ph.q), lerp(held[1], fy, ph.q) - (r.knock ? Math.sin(Math.PI * ph.q) * 16 : 0)];
     const animd = env.animated(b);
@@ -512,9 +702,19 @@ export class Snap {
     if (pic && po.clean) pic = clean(pic);
     pic = pic ?? env.pic(b, animd ? "idle" : null, wall + b * 137, true);
     if (!pic) return;
+    // the hit-stop holds the breathing too
+    const sy = ph.stop ? 1 : breath(b, env.side(b), wall);
+    this.drawFig(stage, g, r, pic, pos, po, sy, Math.min(1, 0.35 + ph.k), solid);
+  }
+
+  /** Picture `pic` of role `r` with its feet at `pos` in pose `po`: its contact shadow, its ink
+   *  outline (or, `solid`, as a flat cut-out), its HP bar. */
+  drawFig(stage, g, r, pic, pos, po, sy, alpha, solid) {
+    const env = this.env;
+    const b = r.b;
+    const [fx, fy] = env.feet(b);
     const flip = env.flip(b);
     const left = env.leftArt(b);
-    const sy = breath(b, env.side(b), wall);
     // a contact shadow once the figure has left its cell
     const moved = Math.hypot(pos[0] - fx, pos[1] - fy);
     if (moved > 6) {
@@ -526,10 +726,25 @@ export class Snap {
       g.fill();
       g.restore();
     }
-    this.ink(g, pic, pos[0], pos[1], { flip, left, scale: po.scale, sy, lean: po.lean, alpha: Math.min(1, 0.35 + ph.k) });
-    drawPicX(g, pic, pos[0], pos[1], { flip, left, scale: po.scale, sy, lean: po.lean, tint: po.tint, tintA: po.tintA, glow: po.glow });
+    if (solid) this.solid(g, pic, pos[0], pos[1], { flip, left, scale: po.scale, sy, lean: po.lean }, solid);
+    else {
+      this.ink(g, pic, pos[0], pos[1], { flip, left, scale: po.scale, sy, lean: po.lean, alpha });
+      drawPicX(g, pic, pos[0], pos[1], { flip, left, scale: po.scale, sy, lean: po.lean, tint: po.tint, tintA: po.tintA, glow: po.glow });
+    }
     const bar = env.bar(b);
     if (bar) stage.bar({ x: pos[0], y: pos[1], large: r.large, side: env.side(b), bar });
+  }
+
+  /** A figure as a flat cut-out: `fill` inside a 2 px `line` (drawPicX's transform). */
+  solid(g, p, x, y, { flip, left = false, scale = 1, sy = 1, lean = 0 }, { fill, line }) {
+    g.save();
+    g.translate(Math.round(x), Math.round(y));
+    if (lean) g.rotate(leanTurn(lean, flip, left));
+    g.scale(flip ? -scale : scale, scale * sy);
+    const out = silhouette(p, false, line);
+    for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -1], [2, 1], [-1, 2], [1, -2], [-1, -2], [1, 2], [-2, 1], [2, -1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) g.drawImage(out, -p.ax + ox, -p.ay + oy);
+    g.drawImage(silhouette(p, false, fill), -p.ax, -p.ay);
+    g.restore();
   }
 
   /** A heavy ink line round a lifted figure, so the pair reads as one cut-out against the crowd
@@ -545,38 +760,47 @@ export class Snap {
     g.restore();
   }
 
-  /** Where role `r` stands in the hold at phase `ph` (its slide and creep). */
-  heldAt(r, ph) {
-    return [r.home[0] + r.off[0] + r.creep[0] * ph.c, r.home[1] + r.off[1] + r.creep[1] * ph.c];
+  /** Where role `r` stands in the hold at phase `ph` (its slide, `eased`: as far as a dodge has
+   *  got, and its creep; under the punch pack its recoil from the release). */
+  heldAt(r, ph, eased = false) {
+    const sk = eased && r.ease ? ease.out(Math.min(1, (ph.te ?? ph.t) / r.ease)) : 1;
+    const kn = recoilOf(this.cur.P, r, ph);
+    const [dx, dy] = this.cur.dir;
+    return [r.home[0] + r.off[0] * sk + r.creep[0] * ph.c + dx * kn, r.home[1] + r.off[1] * sk + r.creep[1] * ph.c + dy * kn];
   }
 
   /** The blow's marks: speed lines behind a lunge, the shot's streak, the slash, flare or whiff on
-   *  each target, the sparks and the drifting motes. */
-  drawMarks(g, ph) {
+   *  each target, the punch pack's star, the sparks and the drifting motes. The hard-edged ones go
+   *  on `g`, the soft light (the flares and a heal's glow) on `soft`. */
+  drawMarks(g, ph, soft) {
     const C = this.cur;
     const P = C.P;
     const t = ph.t;
-    const ts = t / 1000;
+    // the punch pack's marks run on the release's clock: they hold through the hit-stop
+    const tm = P.punch ? ph.te : t;
+    const ts = tm / 1000;
     const [dx, dy] = C.dir;
     const fade = ph.hold ? 1 : ph.k;
     const ar = C.e.actor !== null && C.e.actor !== undefined ? C.roles.get(C.e.actor) : null;
-    // speed lines behind a lunging attacker, on the cut only
-    if (P.melee && ar && t < 190) {
+    // speed lines behind a lunging attacker, on the cut only (the punch pack's along the way it came)
+    if (P.melee && ar && tm < 190) {
       const ax = ar.home[0] + ar.off[0];
       const ay = ar.home[1] + ar.off[1] - 50;
-      const a = 1 - t / 190;
+      const pl = Math.hypot(...C.path);
+      const [lx, ly] = P.punch && pl > 1 ? [C.path[0] / pl, C.path[1] / pl] : [dx, dy];
+      const a = 1 - tm / 190;
       g.save();
       g.strokeStyle = "rgba(255, 248, 225, 0.8)";
       g.lineCap = "round";
       g.lineWidth = 2;
       for (let s = -2; s <= 2; s++) {
-        const ox = -dy * s * 13;
-        const oy = dx * s * 13;
+        const ox = -ly * s * 13;
+        const oy = lx * s * 13;
         const len = 50 + 22 * (2 - Math.abs(s));
         g.globalAlpha = a * (0.8 - 0.12 * Math.abs(s));
         g.beginPath();
-        g.moveTo(ax + ox - dx * 30, ay + oy - dy * 30);
-        g.lineTo(ax + ox - dx * (30 + len), ay + oy - dy * (30 + len));
+        g.moveTo(ax + ox - lx * 30, ay + oy - ly * 30);
+        g.lineTo(ax + ox - lx * (30 + len), ay + oy - ly * (30 + len));
         g.stroke();
       }
       g.restore();
@@ -644,19 +868,21 @@ export class Snap {
       if (r.actor) continue;
       const [px, py] = this.heldAt(r, ph);
       const big = P.crit && r.primary;
-      const aFade = ph.hold ? (ph.c < 0.45 ? 1 : 1 - ((ph.c - 0.45) / 0.55) * 0.75) : 0.25 * ph.k;
+      // the punch pack's slash is gone 160 ms after the release, a flare 300 ms
+      const aFade = P.punch ? Math.max(0, 1 - ph.te / (P.melee ? 160 : 300)) : ph.hold ? (ph.c < 0.45 ? 1 : 1 - ((ph.c - 0.45) / 0.55) * 0.75) : 0.25 * ph.k;
       if (r.kind === "healed") {
-        g.save();
-        g.globalAlpha = 0.5 * fade;
-        const gr = g.createRadialGradient(px, py - 40, 4, px, py - 40, 60 + 10 * ph.c);
+        soft.save();
+        soft.globalAlpha = 0.5 * fade;
+        const gr = soft.createRadialGradient(px, py - 40, 4, px, py - 40, 60 + 10 * ph.c);
         gr.addColorStop(0, "rgba(200, 255, 220, 0.9)");
         gr.addColorStop(1, "rgba(125, 255, 176, 0)");
-        g.fillStyle = gr;
-        g.fillRect(px - 80, py - 120, 160, 160);
-        g.restore();
+        soft.fillStyle = gr;
+        soft.fillRect(px - 80, py - 120, 160, 160);
+        soft.restore();
         continue;
       }
       if (P.melee) {
+        if (aFade <= 0) continue;
         const c = r.primary ? C.contact : [px, py - 46];
         const ang = Math.atan2(dy, dx) + C.tilt;
         const drift = 7 * ph.c;
@@ -666,29 +892,38 @@ export class Snap {
           crescent(g, c[0] + ox + dx * drift, c[1] + oy + dy * drift, ang, 34, 9, "rgba(255,255,255,0.55)", 0.7 * aFade);
         } else {
           const R0 = (big ? 48 : r.primary ? 38 : 28) * (1 + 0.06 * ph.c);
-          crescent(g, c[0] + dx * drift, c[1] + dy * drift, ang, R0 + 4, big ? 14 : 11, big ? "rgba(255, 200, 70, 0.9)" : "rgba(170, 200, 255, 0.6)", aFade);
-          crescent(g, c[0] + dx * drift, c[1] + dy * drift, ang, R0, big ? 10 : 8, "#ffffff", aFade);
+          // the punch pack's cut opens as a thin line across the crescent's sweep
+          if (P.punch && t < 35) cutLine(g, c[0], c[1], ang, R0, big ? "#ffe9a8" : "#ffffff");
+          else {
+            crescent(g, c[0] + dx * drift, c[1] + dy * drift, ang, R0 + 4, big ? 14 : 11, big ? "rgba(255, 200, 70, 0.9)" : "rgba(170, 200, 255, 0.6)", aFade);
+            crescent(g, c[0] + dx * drift, c[1] + dy * drift, ang, R0, big ? 10 : 8, "#ffffff", aFade);
+          }
         }
       } else if (r.kind !== "miss" && !card) {
         // a flare that blooms on the cut and slowly opens
         const col = C.tone.rgb;
         const rr = (r.primary ? 26 : 18) + 18 * ph.c;
-        g.save();
-        g.globalAlpha = aFade;
-        const gr = g.createRadialGradient(px, py - 44, 2, px, py - 44, rr + 14);
-        gr.addColorStop(0, "rgba(255,255,255,0.95)");
-        gr.addColorStop(0.35, `rgba(${col}, 0.7)`);
-        gr.addColorStop(1, `rgba(${col}, 0)`);
-        g.fillStyle = gr;
-        g.beginPath();
-        g.arc(px, py - 44, rr + 14, 0, Math.PI * 2);
-        g.fill();
-        g.lineWidth = 2;
-        g.strokeStyle = `rgba(${col}, ${0.8 * aFade})`;
-        g.beginPath();
-        g.ellipse(px, py - 36, rr * 1.4, rr * 0.7, 0, 0, Math.PI * 2);
-        g.stroke();
-        g.restore();
+        if (aFade > 0) {
+          soft.save();
+          soft.globalAlpha = aFade;
+          const gr = soft.createRadialGradient(px, py - 44, 2, px, py - 44, rr + 14);
+          gr.addColorStop(0, "rgba(255,255,255,0.95)");
+          gr.addColorStop(0.35, `rgba(${col}, 0.7)`);
+          gr.addColorStop(1, `rgba(${col}, 0)`);
+          soft.fillStyle = gr;
+          soft.beginPath();
+          soft.arc(px, py - 44, rr + 14, 0, Math.PI * 2);
+          soft.fill();
+          soft.restore();
+          g.save();
+          g.globalAlpha = aFade;
+          g.lineWidth = 2;
+          g.strokeStyle = `rgba(${col}, ${0.8 * aFade})`;
+          g.beginPath();
+          g.ellipse(px, py - 36, rr * 1.4, rr * 0.7, 0, 0, Math.PI * 2);
+          g.stroke();
+          g.restore();
+        }
         if (P.kind === "Shoot" && r.primary) {
           // the arrow, stuck where it struck
           g.save();
@@ -703,8 +938,11 @@ export class Snap {
         }
       }
     }
-    // sparks: out fast on the cut, then coasting (drag), so the hold keeps moving
-    if (C.sparks.length) {
+    // the punch pack's star on the contact through the hit-stop
+    if (P.punch && ph.stop) star(g, C.contact[0], C.contact[1], Math.atan2(dy, dx), P.crit ? 30 : 14 + 10 * P.hurt);
+    // sparks: out fast on the cut, then coasting (drag), so the hold keeps moving (the punch
+    // pack's fly from the release)
+    if (C.sparks.length && !ph.stop) {
       const tau = 0.09;
       const at = (s, tt) => {
         const k = tau * (1 - Math.exp(-tt / tau));
@@ -728,7 +966,7 @@ export class Snap {
     // embers, dust or motes drifting through the held beat
     g.save();
     for (const m of C.motes) {
-      g.globalAlpha = Math.min(1, t / 140) * fade * m.fade;
+      g.globalAlpha = Math.min(1, tm / 140) * fade * m.fade;
       g.fillStyle = m.col;
       g.fillRect(Math.round(m.x + m.vx * ts + Math.sin(ts * 2.2 + m.ph) * m.sw), Math.round(m.y + m.vy * ts), m.sz, m.sz);
     }
@@ -738,7 +976,9 @@ export class Snap {
   /** The numbers over the targets: the damage (CRITICAL, SLAIN under it), miss, escapes, a heal. */
   drawTexts(g, ph) {
     const C = this.cur;
-    const t = ph.t;
+    const P = C.P;
+    // the punch pack's pop holds through the hit-stop
+    const t = P.punch ? ph.te : ph.t;
     const alpha = ph.hold ? 1 : ph.k;
     const pop = t < 120 ? 1.7 - 0.7 * ease.outBack(t / 120) : 1;
     g.save();
@@ -761,10 +1001,14 @@ export class Snap {
         col = h.crit ? "#ffe58c" : h.killed ? "#ff8a78" : "#ffffff";
         if (h.crit) [size, tag, tagCol] = [r.primary ? 40 : 30, "CRITICAL", "#f6c650"];
         else if (h.killed) [tag, tagCol] = ["SLAIN", "#ff9a88"];
+        // the punch pack's grows with the blow
+        if (P.punch && r.primary && !h.crit) size = Math.round(24 + 16 * P.hurt);
       }
+      // and drifts along it through the hold
+      const dr = P.punch ? 6 * ph.c : 0;
       g.save();
       g.globalAlpha = alpha;
-      g.translate(Math.round(px), Math.round(py - (r.large ? 136 : 120) - 10 * ph.c));
+      g.translate(Math.round(px + C.dir[0] * dr), Math.round(py - (r.large ? 136 : 120) - 10 * ph.c + C.dir[1] * dr));
       g.scale(pop, pop);
       g.font = `700 ${size}px ${FONT}`;
       g.lineWidth = 6;
@@ -784,6 +1028,75 @@ export class Snap {
     }
     g.restore();
   }
+}
+
+/** The punch pack's cut on its first frames: a thin bright line across where crescent `R` at
+ *  (x, y) along `ang` sweeps, 1.5 R long. */
+function cutLine(g, x, y, ang, R, col) {
+  g.save();
+  g.translate(x, y);
+  g.scale(1, 0.78);
+  g.rotate(ang);
+  g.lineCap = "round";
+  g.strokeStyle = col;
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(R * 0.85, -0.75 * R);
+  g.lineTo(R * 0.85, 0.75 * R);
+  g.stroke();
+  g.restore();
+}
+
+/** The punch pack's star on the contact: two thin diamonds crossed, one along `ang`, white with
+ *  an ink edge (it lands on the struck's white flash), radius `R`. */
+function star(g, x, y, ang, R) {
+  const w = Math.max(2, R * 0.14);
+  const diamond = (a, b) => {
+    g.beginPath();
+    g.moveTo(a, 0);
+    g.lineTo(0, b);
+    g.lineTo(-a, 0);
+    g.lineTo(0, -b);
+    g.closePath();
+  };
+  g.save();
+  g.translate(x, y);
+  g.rotate(ang);
+  g.strokeStyle = "#0b0816";
+  g.lineWidth = 2;
+  g.lineJoin = "miter";
+  for (const [a, b] of [[R, w], [w, R]]) (diamond(a, b), g.stroke());
+  g.fillStyle = "#ffffff";
+  for (const [a, b] of [[R, w], [w, R]]) (diamond(a, b), g.fill());
+  g.restore();
+}
+
+/** The punch pack's layer for the hard-edged marks: a canvas the frame's size at 1x, cleared, in
+ *  frame coordinates offset by the shake (sx, sy); `blit` puts it on the stage unsmoothed, so its
+ *  marks sit on the sprites' pixel grid however far the stage is supersampled. */
+let PIX = null;
+function pixLayer(sx, sy) {
+  if (!PIX) {
+    const c = document.createElement("canvas");
+    c.width = FRAME_W;
+    c.height = FRAME_H;
+    PIX = c.getContext("2d");
+  }
+  PIX.setTransform(1, 0, 0, 1, 0, 0);
+  PIX.globalAlpha = 1;
+  PIX.clearRect(0, 0, FRAME_W, FRAME_H);
+  PIX.setTransform(1, 0, 0, 1, sx, sy);
+  return PIX;
+}
+
+function blit(stage) {
+  const g = stage.g;
+  g.save();
+  stage.base();
+  g.imageSmoothingEnabled = false;
+  g.globalAlpha = 1;
+  g.drawImage(PIX.canvas, 0, 0);
+  g.restore();
 }
 
 /** A crescent (the slash) at (x, y) along `ang`, radius `R`, `w` thick, squashed to the ground's

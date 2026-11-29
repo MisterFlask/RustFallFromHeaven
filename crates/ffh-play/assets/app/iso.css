@@ -737,6 +737,14 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 74%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 74%, transparent 100%);
 }
+/* the side-by-side layout (battle_look.js): the lines stand wide and high in the frame, so the
+   picture stays opaque further out, and the bottom panels are shorter to clear the ranks' names */
+#battle[data-layout="side"] canvas.bt-stage {
+  -webkit-mask-image: radial-gradient(ellipse 56% 60% at 50% 48%, #000 76%, transparent 100%);
+  mask-image: radial-gradient(ellipse 56% 60% at 50% 48%, #000 76%, transparent 100%);
+}
+#battle[data-layout="side"] :is(.bt-bl, .bt-br) { max-height: 266px; }
+#battle[data-layout="side"] .bt-col { height: 242px; }
 #battle .bt-ov, #battle .bt-ui { position: absolute; inset: 0; pointer-events: none; }
 #battle .bt-ui > *, #battle .click, #battle .bt-ui button { pointer-events: auto; }
 /* the plan's pointer layer over the battlefield, under the panels */

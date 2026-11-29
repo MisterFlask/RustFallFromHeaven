@@ -19,6 +19,7 @@ import { SPRITES } from "./iso/sprites.js";
 import { unitSpriteKeys, ISO_TABLES } from "./iso.js";
 import { tyName, tyIdx, ROWS, groundTags } from "./battle_log.js";
 import { KEY_POSES } from "./key_poses.js";
+import { side as sideLayout, punch } from "./battle_look.js";
 
 export const FRAME_W = 1280;
 export const FRAME_H = 800;
@@ -178,21 +179,49 @@ export function loadArt({ fighters, plot, from, sides }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Geometry: depth d (0-2 the attacker's rear to front, 3-5 the defender's front to rear) and lane l
-// of a cell; tiles are 192 x 128 with the top diamond in rows 0-95.
+// Geometry. The diagonal layout (`diag`): depth d (0-2 the attacker's rear to front, 3-5 the
+// defender's front to rear) and lane l of a cell on the iso lattice; tiles are 192 x 128 with the
+// top diamond in rows 0-95. The side-by-side layout (`side`, battle_look.js): the attacker's block
+// on the left, the defender's on the right, ranks as columns (rear, middle, front | front, middle,
+// rear), lanes as rows (lane 0 at the top, the same lane at the same height on both sides), a
+// no-man's-land between the fronts; each block a parallelogram leaning outward toward the viewer
+// (a lane lower down stands `shear` px further from the centre). The ground keeps the iso lattice.
 
 /** The board's geometry for `lanes` ([attacker's, defender's]): centred in the frame, below the
  *  top panels. */
 export function geom(lanes) {
   const L = Math.max(lanes?.[0] ?? 2, lanes?.[1] ?? 2);
-  return { L, lanes: [lanes?.[0] ?? 2, lanes?.[1] ?? 2], ox: 640 - ((5 - (L - 1)) / 2) * 96, oy: 136 + (4 - L) * 24 };
+  const ls = [lanes?.[0] ?? 2, lanes?.[1] ?? 2];
+  if (sideLayout()) {
+    // the lanes close up as they grow in number: the top lane's bars stay under the top panels,
+    // the ranks' names over the bottom ones (iso.css caps those at 266 px in this layout)
+    const pitch = L <= 3 ? 88 : L === 4 ? 74 : 58;
+    const y0 = Math.max(SIDE.top, SIDE.y0 - ((L - 1) * pitch) / 2);
+    // the lattice of the ground's tiles: a tile's diamond centred on the frame's middle column
+    return { side: true, L, lanes: ls, cx: 640, gap: SIDE.gap, colW: SIDE.colW, shear: SIDE.shear, pitch, y0, ox: 640, oy: Math.round(y0) - 52 };
+  }
+  return { L, lanes: ls, ox: 640 - ((5 - (L - 1)) / 2) * 96, oy: 136 + (4 - L) * 24 };
 }
+
+/** The side layout's numbers: the gap between the two fronts (at lane 0), a column's width, the
+ *  outward shift a lane, the middle of the lanes' feet and the highest the top lane's may stand;
+ *  `lift` how far the light reaches above the field (the top lane's figures stand into it);
+ *  `label` the ranks' names under the bottom edge. */
+const SIDE = { gap: 72, colW: 112, shear: 18, y0: 357, top: 246, lift: 64, label: 12 };
 
 export const depthOf = (side, row) => (side === 0 ? 2 - row : 3 + row);
 const tileTL = (G, d, l) => [G.ox + (d - l) * 96 - 96, G.oy + (d + l) * 48];
 
-/** The feet of a unit standing in cell (`lane`, `row`) of side `side`. */
+/** The side layout's point at (fractional) `lane`, `row` of side `side`, `dy` px under the cell's
+ *  centre line (the feet are 4 px under it). */
+function sidePt(G, side, lane, row, dy = 0) {
+  const sgn = side === 0 ? -1 : 1;
+  return [G.cx + sgn * (G.gap / 2 + (row + 0.5) * G.colW + lane * G.shear), G.y0 + lane * G.pitch - 4 + dy];
+}
+
+/** The feet of a unit standing in cell (`lane`, `row`) of side `side` (continuous in both). */
 export function cellXY(G, side, lane, row) {
+  if (G.side) return sidePt(G, side, lane, row, 4);
   const d = depthOf(side, row);
   return [G.ox + (d - lane) * 96, G.oy + (d + lane) * 48 + 50];
 }
@@ -207,6 +236,15 @@ export function unitXY(G, f, pos) {
 
 /** The cell under frame point (x, y): `{side, lane, row}`, or null. */
 export function cellAt(G, x, y) {
+  if (G.side) {
+    const lf = (y + 4 - G.y0) / G.pitch;
+    const side = x < G.cx ? 0 : 1;
+    const rf = (Math.abs(x - G.cx) - G.gap / 2 - lf * G.shear) / G.colW - 0.5;
+    const lane = Math.round(lf);
+    const row = Math.round(rf);
+    if (rf < -0.5 || row > 2 || lane < 0 || lane >= G.lanes[side]) return null;
+    return { side, lane, row };
+  }
   const uu = (x - G.ox) / 96;
   const vv = (y - G.oy - 48) / 48;
   const d = Math.round((uu + vv) / 2);
@@ -220,6 +258,43 @@ export function cellAt(G, x, y) {
 
 /** The frame point of grid coordinates (d, l): a cell's centre at integers, its corners at halves. */
 const gridPt = (G, d, l) => [G.ox + (d - l) * 96, G.oy + (d + l) * 48 + 48];
+
+/** The field's outline: both blocks and, in the side layout, the no-man's-land between them. */
+function fieldPoly(G) {
+  const [n0, n1] = G.lanes;
+  if (G.side) {
+    const e = G.L - 0.5;
+    return [sidePt(G, 0, -0.5, 2.5), sidePt(G, 1, -0.5, 2.5), sidePt(G, 1, n1 - 0.5, 2.5), sidePt(G, 1, n1 - 0.5, -0.5), sidePt(G, 1, e, -0.5), sidePt(G, 0, e, -0.5), sidePt(G, 0, n0 - 0.5, -0.5), sidePt(G, 0, n0 - 0.5, 2.5)];
+  }
+  return [[-0.5, -0.5], [5.5, -0.5], [5.5, n1 - 0.5], [2.5, n1 - 0.5], [2.5, n0 - 0.5], [-0.5, n0 - 0.5]].map(([d, l]) => gridPt(G, d, l));
+}
+
+/** Side `side`'s block of cells: its corners, the lines between its cells (`hairs`, [from, to]),
+ *  its outline (`edge`: the points of the side's coloured line; `closed` round all four edges). */
+function blockOf(G, side) {
+  const n = G.lanes[side];
+  if (G.side) {
+    const P = (l, r) => sidePt(G, side, l, r);
+    const hairs = [];
+    for (let l = 0.5; l < n - 0.5; l++) hairs.push([P(l, -0.5), P(l, 2.5)]);
+    for (let r = 0.5; r < 2.5; r++) hairs.push([P(-0.5, r), P(n - 0.5, r)]);
+    const corners = [P(-0.5, -0.5), P(-0.5, 2.5), P(n - 0.5, 2.5), P(n - 0.5, -0.5)];
+    return { corners, hairs, edge: corners, closed: true };
+  }
+  const P = (d, l) => gridPt(G, d, l);
+  const [d0, d1] = side === 0 ? [-0.5, 2.5] : [2.5, 5.5];
+  const far = side === 0 ? d0 : d1;
+  const hairs = [];
+  for (let l = 0.5; l < n - 0.5; l++) hairs.push([P(d0, l), P(d1, l)]);
+  for (let d = d0 + 1; d < d1; d++) hairs.push([P(d, -0.5), P(d, n - 0.5)]);
+  return { corners: [P(d0, -0.5), P(d1, -0.5), P(d1, n - 0.5), P(d0, n - 0.5)], hairs, edge: [P(2.5, -0.5), P(far, -0.5), P(far, n - 0.5), P(2.5, n - 0.5)], closed: false };
+}
+
+/** The contact line between the two fronts: its ends. */
+function contactLine(G) {
+  if (G.side) return [[G.cx, G.y0 - 0.5 * G.pitch - 4], [G.cx, G.y0 + (G.L - 0.5) * G.pitch - 4]];
+  return [gridPt(G, 2.5, -0.5), gridPt(G, 2.5, G.L - 0.5)];
+}
 
 /** The board's light (buildBoard): `grade` how far the tiles' colour is pulled to grey (the units
  *  are the brightest, most saturated thing on the field, the ground supports them); `off` the
@@ -241,8 +316,16 @@ const LIGHT = {
 /** Where the ranks' names stand: lanes past the near lane (1: the centre of the tile outside it). */
 const LABEL_AT = 0.8;
 
-/** The ellipse the board's light is centred on: the grid's centre, its half extents. */
+/** The ellipse the board's light is centred on: the grid's centre, its half extents (the side
+ *  layout's: the field's box, a little taller for the figures standing on its top lane). */
 function lightEllipse(G) {
+  if (G.side) {
+    const P = fieldPoly(G);
+    const xs = P.map((p) => p[0]);
+    const ys = P.map((p) => p[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys) - SIDE.lift, Math.max(...ys)];
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2 };
+  }
   const [cx, cy] = gridPt(G, 2.5, (G.L - 1) / 2);
   return { cx, cy, rx: (6 + G.L) * 48, ry: (6 + G.L) * 24 };
 }
@@ -291,6 +374,34 @@ function darkImage(key, im, a) {
   return c;
 }
 
+/** Whether point (x, y) is inside polygon `P`, or within `pad` px of it. */
+function nearPoly(P, x, y, pad = 0) {
+  let inside = false;
+  let d2 = Infinity;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const [ax, ay] = P[j];
+    const [bx, by] = P[i];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    const ex = bx - ax;
+    const ey = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
+    d2 = Math.min(d2, (ax + t * ex - x) ** 2 + (ay + t * ey - y) ** 2);
+  }
+  return inside || d2 <= pad * pad;
+}
+
+/** A cell's outline (the highlight of a cell), its feet at (x, y): the tile's diamond, or the side
+ *  layout's sheared rectangle. */
+function cellPath(G, g, c) {
+  if (!G.side) {
+    const [x, y] = cellXY(G, c.side, c.lane, c.row);
+    return diamond(g, x, y - 2);
+  }
+  g.beginPath();
+  for (const [i, [l, r]] of [[-0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [0.5, -0.5]].entries()) g[i ? "lineTo" : "moveTo"](...sidePt(G, c.side, c.lane + l * 0.94, c.row + r * 0.96));
+  g.closePath();
+}
+
 function diamond(g, x, y) {
   g.beginPath();
   g.moveTo(x, y - 48);
@@ -299,6 +410,97 @@ function diamond(g, x, y) {
   g.lineTo(x - 96, y);
   g.closePath();
 }
+
+/** The ground's tiles over the whole frame on the iso lattice, each tile's plot `plotAt(d, l, x)`
+ *  (`x`: its diamond's centre), with the plot's hills over it. */
+function layTiles(g, G, plotAt) {
+  const tiles = [];
+  for (let d = -14; d <= 20; d++)
+    for (let l = -14; l <= 20; l++) {
+      const [x, y] = tileTL(G, d, l);
+      if (x + 192 > 0 && x < FRAME_W && y + 128 > 0 && y < FRAME_H) tiles.push([d, l]);
+    }
+  tiles.sort((a, b) => a[0] + a[1] - (b[0] + b[1]) || a[0] - b[0]);
+  for (const [d, l] of tiles) {
+    const [x, y] = tileTL(G, d, l);
+    const p = plotAt(d, l, x + 96);
+    const base = tileKey(p?.terrain);
+    const alt = ((d + 40) * 31 + (l + 40) * 17) % 3 === 0;
+    const t = (alt && IMG.get(`${base}_b`)) || IMG.get(base);
+    if (t) g.drawImage(t, x, y);
+    if (p?.hills) {
+      const hl = IMG.get(hillsKey(p.terrain));
+      if (hl) g.drawImage(hl, x, y + (hl.height < 128 ? 128 - hl.height : 0));
+    }
+  }
+}
+
+/** The half of the frame where a side's plot lies (the side layout): `x` left of the middle is the
+ *  attacker's. */
+const halfOf = (G, x) => (x < G.cx ? 0 : 1);
+
+/** The side layout's ground: the attacker's plot on the left, the defender's on the right; when
+ *  they differ, the right half laid on its own canvas and blended in over a soft seam down the
+ *  middle (`SEAM` px wide), not a sawtooth of diamonds. */
+function sideGround(g, G, from, plot) {
+  layTiles(g, G, () => from);
+  const same = tileKey(from?.terrain) === tileKey(plot?.terrain) && !!from?.hills === !!plot?.hills && (!plot?.hills || hillsKey(from?.terrain) === hillsKey(plot?.terrain));
+  if (same) return;
+  const r = document.createElement("canvas");
+  r.width = FRAME_W;
+  r.height = FRAME_H;
+  const rg = r.getContext("2d");
+  rg.imageSmoothingEnabled = false;
+  layTiles(rg, G, () => plot);
+  const m = rg.createLinearGradient(G.cx - SEAM / 2, 0, G.cx + SEAM / 2, 0);
+  m.addColorStop(0, "rgba(0, 0, 0, 0)");
+  m.addColorStop(1, "rgba(0, 0, 0, 1)");
+  rg.globalCompositeOperation = "destination-in";
+  rg.fillStyle = m;
+  rg.fillRect(0, 0, FRAME_W, FRAME_H);
+  g.drawImage(r, 0, 0);
+}
+
+const SEAM = 60;
+
+/** The side layout's scenery: each half's wood (its own plot's feature) on the lattice all round
+ *  the field, never on it nor within `TREE_PAD` px of it, and in front of the bottom lane only
+ *  where it covers no figure and no rank's name (the ring round the field always, the outer ground
+ *  with gaps); the city behind the defenders' rear column, on the right, clear of the panels. */
+function sideScenery(G, plot, from, sides) {
+  const F = fieldPoly(G);
+  const bottom = Math.max(...F.map((p) => p[1]));
+  const out = [];
+  let city = null;
+  if (plot?.city) {
+    const key = cityKey(plot, sides);
+    const x = Math.round(sidePt(G, 1, 0.5, 2.5)[0] + 24);
+    const base = Math.round(sidePt(G, 1, 1, 0, 4)[1]);
+    city = { key, x, y: base - 96, base, city: true };
+  }
+  for (let d = -14; d <= 20; d++)
+    for (let l = -14; l <= 20; l++) {
+      const [x, y] = tileTL(G, d, l);
+      if (!(x + 192 > 0 && x < FRAME_W && y + 96 > 0 && y < FRAME_H)) continue;
+      const [cx, cy] = [x + 96, y + 48];
+      const key = featureKey((halfOf(G, cx) ? plot : from)?.feature);
+      const im = key && IMG.get(key);
+      if (!im) continue;
+      const pts = [[cx, cy], [cx - 67, cy], [cx + 67, cy], [cx, cy - 34], [cx, cy + 34]];
+      if (pts.some(([px, py]) => nearPoly(F, px, py, TREE_PAD))) continue;
+      if (cy > bottom && y + 128 - im.height < bottom + 34) continue;
+      if (city && Math.abs(cx - (city.x + 96)) < 150 && Math.abs(y + 96 - city.base) < 90) continue;
+      if (!nearPoly(F, cx, cy, 150) && treeHash(d, l) % 100 >= 70) continue;
+      out.push({ key, x, y, base: y + 96 });
+    }
+  if (city) out.push(city);
+  return out.map((s) => {
+    const a = darkAt(G, s.x + 96, s.y + 64) * (s.city ? 0.8 : 1);
+    return { ...s, dark: Math.round(a * 5) / 5 };
+  });
+}
+
+const TREE_PAD = 24;
 
 // ---------------------------------------------------------------------------------------------
 // The stage
@@ -360,25 +562,8 @@ export class Stage {
     c.height = FRAME_H;
     const g = c.getContext("2d");
     g.imageSmoothingEnabled = false;
-    const tiles = [];
-    for (let d = -14; d <= 20; d++)
-      for (let l = -14; l <= 20; l++) {
-        const [x, y] = tileTL(G, d, l);
-        if (x + 192 > 0 && x < FRAME_W && y + 128 > 0 && y < FRAME_H) tiles.push([d, l]);
-      }
-    tiles.sort((a, b) => a[0] + a[1] - (b[0] + b[1]) || a[0] - b[0]);
-    for (const [d, l] of tiles) {
-      const [x, y] = tileTL(G, d, l);
-      const p = d >= 3 ? plot : from;
-      const base = tileKey(p?.terrain);
-      const alt = ((d + 40) * 31 + (l + 40) * 17) % 3 === 0;
-      const t = (alt && IMG.get(`${base}_b`)) || IMG.get(base);
-      if (t) g.drawImage(t, x, y);
-      if (p?.hills) {
-        const hl = IMG.get(hillsKey(p.terrain));
-        if (hl) g.drawImage(hl, x, y + (hl.height < 128 ? 128 - hl.height : 0));
-      }
-    }
+    if (G.side) sideGround(g, G, from, plot);
+    else layTiles(g, G, (d) => (d >= 3 ? plot : from));
     // the ground's colour, muted
     g.save();
     g.globalCompositeOperation = "saturation";
@@ -386,18 +571,19 @@ export class Stage {
     g.fillStyle = "#808080";
     g.fillRect(0, 0, FRAME_W, FRAME_H);
     g.restore();
-    const P = (d, l) => gridPt(G, d, l);
-    const [n0, n1] = G.lanes;
-    const gridPath = () => {
+    const path = (P, closed = true) => {
       g.beginPath();
-      for (const [i, [d, l]] of [[-0.5, -0.5], [5.5, -0.5], [5.5, n1 - 0.5], [2.5, n1 - 0.5], [2.5, n0 - 0.5], [-0.5, n0 - 0.5]].entries()) g[i ? "lineTo" : "moveTo"](...P(d, l));
-      g.closePath();
+      for (const [i, p] of P.entries()) g[i ? "lineTo" : "moveTo"](...p);
+      if (closed) g.closePath();
     };
-    // (a) the ground off the grid, a little darker
+    // (a) the ground off the grid, a little darker. The diagonal layout's fill has always covered
+    // the grid itself instead (its path lost the frame's rectangle to a second beginPath); it
+    // stays so, so that look does not change while the two are compared.
     g.save();
     g.beginPath();
-    g.rect(0, 0, FRAME_W, FRAME_H);
-    gridPath();
+    if (G.side) g.rect(0, 0, FRAME_W, FRAME_H);
+    for (const [i, p] of fieldPoly(G).entries()) g[i ? "lineTo" : "moveTo"](...p);
+    g.closePath();
     g.fillStyle = `rgba(6, 10, 28, ${LIGHT.off})`;
     g.fill("evenodd");
     g.restore();
@@ -419,14 +605,10 @@ export class Stage {
     ellipse(LIGHT.pool.map(([r, a]) => [r, `rgba(255, 236, 196, ${a})`]), LIGHT.poolOp);
     // the sides' blocks: a faint tint, cream hairlines between the cells, the outline in the side's colour
     for (const side of [0, 1]) {
-      const n = G.lanes[side];
-      const [d0, d1] = side === 0 ? [-0.5, 2.5] : [2.5, 5.5];
-      const far = side === 0 ? d0 : d1;
+      const B = blockOf(G, side);
       const col = (side === this.me ? COLORS.azure : COLORS.gules)[0];
       g.save();
-      g.beginPath();
-      for (const [i, [d, l]] of [[d0, -0.5], [d1, -0.5], [d1, n - 0.5], [d0, n - 0.5]].entries()) g[i ? "lineTo" : "moveTo"](...P(d, l));
-      g.closePath();
+      path(B.corners);
       g.globalAlpha = LIGHT.tint;
       g.fillStyle = col;
       g.fill();
@@ -435,19 +617,14 @@ export class Stage {
       for (const [dy, line] of [[0, `rgba(12, 20, 10, ${LIGHT.hair[0]})`], [1, `rgba(255, 245, 210, ${LIGHT.hair[1]})`]]) {
         g.strokeStyle = line;
         g.beginPath();
-        for (let l = 0.5; l < n - 0.5; l++) g.moveTo(P(d0, l)[0], P(d0, l)[1] + dy), g.lineTo(P(d1, l)[0], P(d1, l)[1] + dy);
-        for (let d = d0 + 1; d < d1; d++) g.moveTo(P(d, -0.5)[0], P(d, -0.5)[1] + dy), g.lineTo(P(d, n - 0.5)[0], P(d, n - 0.5)[1] + dy);
+        for (const [[ax, ay], [bx, by]] of B.hairs) g.moveTo(ax, ay + dy), g.lineTo(bx, by + dy);
         g.stroke();
       }
       g.strokeStyle = col;
       g.globalAlpha = LIGHT.outline;
       g.lineWidth = 2;
       g.lineJoin = "round";
-      g.beginPath();
-      g.moveTo(...P(2.5, -0.5));
-      g.lineTo(...P(far, -0.5));
-      g.lineTo(...P(far, n - 0.5));
-      g.lineTo(...P(2.5, n - 0.5));
+      path(B.edge, B.closed);
       g.stroke();
       g.restore();
     }
@@ -456,8 +633,7 @@ export class Stage {
     g.lineWidth = 2;
     g.setLineDash([8, 6]);
     for (const [dy, col] of [[1, "rgba(10, 6, 2, 0.5)"], [0, "rgba(255, 212, 96, 0.95)"]]) {
-      const [ax, ay] = P(2.5, -0.5);
-      const [bx, by] = P(2.5, G.L - 0.5);
+      const [[ax, ay], [bx, by]] = contactLine(G);
       g.beginPath();
       g.moveTo(ax, ay + dy);
       g.lineTo(bx, by + dy);
@@ -473,6 +649,7 @@ export class Stage {
   buildScenery() {
     const { plot, from, sides } = this.model;
     const G = this.G;
+    if (G.side) return sideScenery(G, plot, from, sides);
     const out = [];
     const tree = (p) => featureKey(p?.feature);
     const td = tree(plot);
@@ -505,9 +682,11 @@ export class Stage {
     });
   }
 
-  /** The ranks' names along the near edge, one a depth, on the ground just outside the near lane. */
+  /** The ranks' names along the near edge, one a depth, on the ground just outside the near lane
+   *  (the side layout's: under each column, where it meets its block's bottom edge). */
   labels() {
     const g = this.g;
+    const G = this.G;
     g.save();
     g.font = "20px Herald, Georgia, serif";
     g.textAlign = "center";
@@ -515,7 +694,7 @@ export class Stage {
     for (let d = 0; d <= 5; d++) {
       const side = d <= 2 ? 0 : 1;
       const row = side === 0 ? 2 - d : d - 3;
-      const [x, y] = gridPt(this.G, d, this.G.L - 1 + LABEL_AT);
+      const [x, y] = G.side ? sidePt(G, side, G.lanes[side] - 0.5, row, SIDE.label) : gridPt(G, d, G.L - 1 + LABEL_AT);
       const t = ROWS[row];
       // a soft dark edge and a 1 px drop shadow: they read on bright sand and over trees
       g.globalAlpha = 0.45;
@@ -537,8 +716,9 @@ export class Stage {
    *  shake: [dx, dy] | null}` (`shake`: the whole scene drawn that far off; the transform stays for
    *  what is drawn over it, until the next `draw`). Fig `{b, x, y, side, large, pic (null: its ring
    *  alone), flip, alpha, ring (false: none), ringAlpha, sel, glow, tint, tintA, dx, dy, sy (a
-   *  vertical squash about the feet: breathing), fallen, bar: {hp, max} | null, odds: text | null,
-   *  oddsHot}`; Fx `{type: "float", x, y, text, kind ("dmg", "crit", "heal", "miss"), t}`, `t` its
+   *  vertical squash about the feet: breathing), fallen, dissolve (0..1: breaking up, the punch
+   *  pack), bar: {hp, max, was, since} | null (`was`, `since`: the HP before the last blow and the
+   *  ms since it landed, for the punch pack's delayed chunk), odds: text | null, oddsHot}`; Fx `{type: "float", x, y, text, kind ("dmg", "crit", "heal", "miss"), t}`, `t` its
    *  progress 0..1. */
   draw(sc) {
     const g = this.g;
@@ -548,9 +728,8 @@ export class Stage {
     if (sc.shake) this.base(Math.round(sc.shake[0]), Math.round(sc.shake[1]));
     g.drawImage(this.board, 0, 0);
     for (const c of sc.cells ?? []) {
-      const [x, y] = cellXY(this.G, c.side, c.lane, c.row);
       g.save();
-      diamond(g, x, y - 2);
+      cellPath(this.G, g, c);
       g.fillStyle = c.fill ?? "rgba(246, 198, 80, 0.13)";
       g.fill();
       g.strokeStyle = c.color ?? "rgba(246, 198, 80, 0.6)";
@@ -559,6 +738,8 @@ export class Stage {
       g.restore();
     }
     const figs = sc.figs ?? [];
+    // the remains of the fallen (the punch pack) lie on the ground, under their rings
+    if (punch()) for (const f of figs) if (f.pic && (f.fallen || f.dissolve !== undefined)) drawRemains(g, f.pic, f.x + (f.dx || 0), f.y, { flip: f.flip, alpha: f.fallen ? 1 : f.dissolve });
     for (const f of figs) if (f.ring !== false) this.ring(f);
     const items = [...this.scenery.map((s) => ({ s, base: s.base })), ...figs.map((f) => ({ f, base: f.y + (f.fallen ? -4 : 0) }))];
     items.sort((a, b) => a.base - b.base);
@@ -603,8 +784,12 @@ export class Stage {
   fig(f) {
     const g = this.g;
     if (!f.pic) return;
+    if (f.dissolve !== undefined) {
+      drawDissolve(g, f.pic, f.x + (f.dx || 0), f.y, { flip: f.flip, side: f.side, t: f.dissolve });
+      return;
+    }
     if (f.fallen) {
-      drawFallen(g, f.pic, f.x + (f.dx || 0), f.y, { flip: f.flip, alpha: f.alpha ?? 0.85, side: f.side });
+      if (!punch()) drawFallen(g, f.pic, f.x + (f.dx || 0), f.y, { flip: f.flip, alpha: f.alpha ?? 0.85, side: f.side });
       return;
     }
     drawPic(g, f.pic, f.x, f.y, f);
@@ -626,6 +811,17 @@ export class Stage {
     g.fillStyle = "#262a3c";
     g.fillRect(x, y, w, 5);
     const fw = Math.round(w * k);
+    // the punch pack's delayed chunk: the HP a blow took, in cream, held, then shrinking to the new value
+    const b = f.bar;
+    if (punch() && b.was > b.hp && b.since !== undefined && b.since < CHUNK.hold + CHUNK.shrink) {
+      const u = Math.max(0, (b.since - CHUNK.hold) / CHUNK.shrink);
+      const top = b.was + (b.hp - b.was) * (1 - (1 - u) * (1 - u));
+      const cw = Math.round(w * Math.max(0, Math.min(1, top / Math.max(1, b.max)))) - fw;
+      if (cw > 0) {
+        g.fillStyle = "#fff5d0";
+        g.fillRect(x + fw, y, cw, 5);
+      }
+    }
     if (fw > 0) {
       const col = hpColor(k);
       g.fillStyle = col;
@@ -812,6 +1008,102 @@ export function drawPicX(g, p, x, y, { flip = false, left = false, alpha = 1, ti
   if (tint && tintA > 0) {
     g.globalAlpha = tintA * alpha;
     g.drawImage(silhouette(p, false, tint), x0, y0);
+  }
+  g.restore();
+}
+
+/** The delayed chunk on the HP bars (the punch pack): ms the lost HP stays in cream, ms it takes
+ *  to shrink to the new value. */
+const CHUNK = { hold: 380, shrink: 240 };
+
+/** The remains of a unit with no death frames (the punch pack): its silhouette, dark and
+ *  translucent, squashed flat onto the ground at its feet. */
+function drawRemains(g, p, x, y, { flip = false, alpha = 1 } = {}) {
+  if (alpha <= 0) return;
+  const X = Math.round(x);
+  const Y = Math.round(y);
+  g.save();
+  g.globalAlpha = Math.min(1, alpha);
+  g.translate(0, Y);
+  g.scale(1, 0.16);
+  g.translate(0, -Y);
+  g.drawImage(silhouette(p, flip, "rgba(10, 8, 20, 0.5)"), X - (flip ? p.w - p.ax : p.ax), Y - p.ay);
+  g.restore();
+}
+
+const BLOCKS = new Map();
+
+/** The 3 x 3 px blocks of picture `p` as drawn (`flip`) that hold a pixel, each with its turn in
+ *  the dissolve (0..1: from the top of the picture down, ragged by a hash), and the picture drawn
+ *  plain and in ash; cached per picture. */
+function blocksOf(p, flip) {
+  const key = `${p.im.src}|${p.sx}|${flip}`;
+  let B = BLOCKS.get(key);
+  if (B) return B;
+  const c = document.createElement("canvas");
+  c.width = p.w;
+  c.height = p.h;
+  const g = c.getContext("2d");
+  if (flip) {
+    g.translate(p.w, 0);
+    g.scale(-1, 1);
+  }
+  g.drawImage(p.im, p.sx, 0, p.w, p.h, 0, 0, p.w, p.h);
+  const list = [];
+  let top = p.h;
+  let bot = 0;
+  try {
+    const d = g.getImageData(0, 0, p.w, p.h).data;
+    for (let by = 0; by < p.h; by += 3)
+      for (let bx = 0; bx < p.w; bx += 3) {
+        let on = false;
+        for (let yy = by; yy < Math.min(by + 3, p.h) && !on; yy++) for (let xx = bx; xx < Math.min(bx + 3, p.w) && !on; xx++) on = d[(yy * p.w + xx) * 4 + 3] > 0;
+        if (!on) continue;
+        list.push({ x: bx, y: by });
+        top = Math.min(top, by);
+        bot = Math.max(bot, by + 3);
+      }
+  } catch {
+    /* no pixels to read: the whole picture in blocks */
+    for (let by = 0; by < p.h; by += 3) for (let bx = 0; bx < p.w; bx += 3) list.push({ x: bx, y: by });
+    [top, bot] = [0, p.h];
+  }
+  for (const b of list) {
+    let h = Math.imul(b.x + 7, 0x27d4eb2d) ^ Math.imul(b.y + 13, 0x165667b1);
+    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+    b.turn = 0.75 * ((b.y - top) / Math.max(1, bot - top)) + 0.25 * (((h ^ (h >>> 13)) >>> 0) / 0x100000000);
+  }
+  B = { list, plain: c, ash: silhouette(p, flip, "#7a7480") };
+  BLOCKS.set(key, B);
+  return B;
+}
+
+/** A unit with no death frames breaking up (the punch pack) at progress `t` (0..1): each block,
+ *  when its turn comes, drifts away from the enemy (left for the attacker) and up, fading out and
+ *  greying to ash. */
+function drawDissolve(g, p, x, y, { flip = false, side = 0, t = 0 } = {}) {
+  const B = blocksOf(p, flip);
+  const X = Math.round(x) - (flip ? p.w - p.ax : p.ax);
+  const Y = Math.round(y) - p.ay;
+  const away = side === 0 ? -1 : 1;
+  // a block's drift lasts `D` of the dissolve; the turns spread over the rest
+  const D = 0.4;
+  g.save();
+  for (const b of B.list) {
+    const u = (t - b.turn * (1 - D)) / D;
+    if (u >= 1) continue;
+    if (u <= 0) {
+      g.globalAlpha = 1;
+      g.drawImage(B.plain, b.x, b.y, 3, 3, X + b.x, Y + b.y, 3, 3);
+      continue;
+    }
+    const e = 1 - (1 - u) * (1 - u);
+    const bx = Math.round(X + b.x + away * 22 * e);
+    const by = Math.round(Y + b.y - 10 * e);
+    g.globalAlpha = 1 - u;
+    g.drawImage(B.plain, b.x, b.y, 3, 3, bx, by, 3, 3);
+    g.globalAlpha = (1 - u) * Math.min(1, u * 1.6);
+    g.drawImage(B.ash, b.x, b.y, 3, 3, bx, by, 3, 3);
   }
   g.restore();
 }
