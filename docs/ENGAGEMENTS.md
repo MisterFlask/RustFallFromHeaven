@@ -435,7 +435,10 @@ it is called to, not on the map for some turns.
 - **The units** (`Game::engage_call_summons`): each summon is a real unit made on its caster's plot
   as the spell made it on the map (`Game::unit_init_summon`: its summoner, a duration, the caster's
   summon perks or, Create Puppet, its promotions, the spell's promotion, the Summoner's Bond), marked
-  `Unit::battle_summon` (no attacker pool or defence picks it), and committed like any unit: the
+  `Unit::battle_summon` (no attacker pool or defence picks it). It arrives without a move's effects
+  on the plot (`Game::calling_summons`): it captures no city or unit, pushes no unit out and pops no
+  goody, even where its caster stands among enemies it coexists with (a hidden, invisible Giant
+  Spider in an enemy city: its Baby Spider took the city once). It is committed like any unit: the
   morale check, the opening's defensive strikes, its own stats and rows. It shares no battle XP.
 - **After the battle** (`apply.rs`, after the per-kill and per-engagement steps): the summons that
   did not fall leave the game (`Game::engage_dismiss_summons`, telemetry cause `dismissed`); the
