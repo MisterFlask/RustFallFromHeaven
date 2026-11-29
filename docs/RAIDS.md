@@ -156,7 +156,7 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
   (section 3; `supply.raiding`).
 - **The pillage order** on fields is shown disabled with `Fields are raided, not pillaged.`
   (`unit_pillage_refusal`, as the action's `why`; a pillage refused for any other reason is not
-  shown, as before). A disabled action of any kind that carries a `why` shows it in its tooltip
+  shown, as before, but for the raid war's, 13.14). A disabled action of any kind that carries a `why` shows it in its tooltip
   (or the HD-2D card's description box).
 - **The city.** `raid` beside `siege` in the view's city tiles, the city query and so the compact
   city panel, for both sides while the city is visible: `state` (`contested`, `overrun`,
@@ -449,9 +449,9 @@ land, entering land, hostile units, the sea and spells against units all stay as
 
 | | war | raid war |
 |---|---|---|
-| Cities | attacked and taken | no city of the other side is attacked, engaged, bombarded, struck from range, besieged or entered |
+| Cities | attacked and taken | no city of the other side is attacked, engaged, bombarded, struck from range, besieged or entered; a player's attack, move or bombard onto one asks to declare war (13.14) |
 | Squads | any number | at most `RAID_WAR_SQUADS` (2) of each side on the other side's land at the end of its turn; more makes it a war |
-| Pillage | as built | refused on the other side's land |
+| Pillage | as built | refused on the other side's land; a player's Pillage there asks to declare war (13.14) |
 | War weariness | accrues | none accrues |
 | Ends | peace | peace, or by itself after `RAID_WAR_QUIET_TURNS` (8) quiet turns, followed by a truce of `RAID_WAR_TRUCE_TURNS` (10) |
 
@@ -553,7 +553,12 @@ real team, so units of hidden nationality are bound too **(default)**.
 - **A bombardment or a ranged or air strike at such a city.** `city_is_bombardable` is false, and
   `unit_bombard_refusal` gives `MissionRefusal::RaidWarCity` (`A raid attacks no city.`) when only
   cities of a raid war are in reach. `unit_air_strike_target` finds no target in the city, and
-  `unit_range_strike_at_refusal` gives `RaidWarCity`.
+  `unit_range_strike_at_refusal` gives `RaidWarCity`. `unit_bombard_asks_war(u, plot)` is the city
+  the bombard would hit were the unit's raid wars wars, when the raid war is all that refuses it
+  (the refusal is `RaidWarCity` and the unit can move): same loop, value and tie order as
+  `unit_bombard_target` (`unit_bombard_target_as`), so after `team_declare_war` on its team the
+  bombard picks that city (unless the declaration's cascade brings a team at peace into the war
+  with a city in reach that the loop prefers).
 - **Entering a city plot of the other side at all** (`unit_can_move_into`). An empty city cannot
   be walked into. A unit set on the city's plot by force (`unit_set_xy`: a spell, a forced move)
   takes nothing, so no city changes hands.
@@ -561,9 +566,13 @@ real team, so units of hidden nationality are bound too **(default)**.
   `city_invested_after_move`). A unit standing next to the city wears nothing down, invests
   nothing, and does not stop the city's healing or its Sentinels' repair.
 - **Pillage on a plot the other side owns.** `unit_pillage_refusal` gives `A raid pillages
-  nothing.` (`RAID_NO_PILLAGE`), and the mission refusal is `MissionRefusal::RaidWarPillage`. The
-  same rule refuses the auto-raze of a unit entering the plot and the air bomb of an improvement
-  **(default)**: both are pillages.
+  nothing.` (`RAID_NO_PILLAGE`), and the mission refusal is `MissionRefusal::RaidWarPillage`. On
+  fields the fields rule's reason (`Fields are raided, not pillaged.`, section 7) comes first, as in
+  a war: the raid war does not hide it. The same rule refuses the auto-raze of a unit entering the
+  plot and the air bomb of an improvement **(default)**: both are pillages.
+  `unit_pillage_asks_war(u, plot)` is the plot owner's team when the raid war is all that refuses
+  the pillage (every other check passes, the fields rule on, and the unit can move).
+  `unit_pillage_refusal_as` takes the raid rule as a flag for it; `unit_can_pillage` is unchanged.
 - **Cards that attack or besiege a city** **(default)**: Powder Charge (the city's Sentinels
   breached) and Siege Lines (built next to an enemy city in its land) need a war of conquest.
 
@@ -646,7 +655,10 @@ impl Game {
     pub fn team_raid_war_quiet_step(&mut self, t: TeamId);
 }
 // unit/actions.rs: unit_pillage_refusal also gives RAID_NO_PILLAGE;
-// MissionRefusal::RaidWarPillage, MissionRefusal::RaidWarCity (texts in ffh-play's reasons).
+// MissionRefusal::RaidWarPillage, MissionRefusal::RaidWarCity (texts in ffh-play's reasons);
+// the questions of a player's order (13.14):
+//     pub fn unit_pillage_asks_war(&self, u: UnitId, plot: PlotIdx) -> Option<TeamId>;
+//     pub fn unit_bombard_asks_war(&self, u: UnitId, plot: PlotIdx) -> Option<CityId>;
 ```
 
 Tests: `crates/ffh-core/tests/raid_war.rs`; the AI's in `crates/ffh-ai/src/raid_wars.rs`.
@@ -686,11 +698,11 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
 `tools/raid-war-shots.mjs`; tests `crates/ffh-play/tests/raid_war.rs`,
 `crates/ffh-play/assets/test/raid_war.test.mjs`). Every text is bare; the numbers are the defines'.
 
-- **The keyword** `Raid war` (`KEYWORD_RAID_WAR`): `A limited war. No city of the other side is
-  attacked or entered, and nothing on its land is pillaged. At most 2 squads of a side on the other
-  side's land at the end of its turn; more makes it a war that side declared. No war weariness. Ends
-  by peace, or after 8 turns with no squad of either side on the other's land, with a truce of 10
-  turns.` A test checks its numbers against the defines. Every place that names a raid war shows
+- **The keyword** `Raid war` (`KEYWORD_RAID_WAR`): `A limited war. Attacking, entering or
+  bombarding a city of the other side, or pillaging its land, declares war on it. At most 2 squads of
+  a side on the other side's land at the end of its turn; more makes it a war that side declared. No
+  war weariness. Ends by peace, or after 8 turns with no squad of either side on the other's land,
+  with a truce of 10 turns.` A test checks its numbers against the defines. Every place that names a raid war shows
   the chip; no text restates the rule (docs/PLAY_DESIGN.md 4.8): the declaration's question shows
   the reminder in its own box.
 - **Declaring** (Foreign affairs, `declare_raid {team}`, refused with `war_refusal_text` of
@@ -721,13 +733,33 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
   holding a city of the other side (revealed, not under false colours) answer `confirm raid_city
   {team, city, text}`: `Attacking Prespur declares war on the Calabim. A raid attacks no city.`
   Buttons `Declare war` (the order resent with `declare_war: true`: `team_declare_war` escalates the
-  raid war, then the move or the engagement goes on; a go-to is resent as a move) and `Cancel`. A
-  refused declaration is the refusal.
-- **Refused orders**: Pillage on the other side's land is shown disabled with `A raid pillages
-  nothing.` (`unit_pillage_refusal`; on fields, the fields rule's reason comes first, and only their
-  road is pillaged); a Bombard whose only city in reach is the other side's with `A raid attacks no
-  city.`; a ranged or air strike with no target but such a city in reach likewise. A Raid order, a
-  field attack and capturing a civilian look as in a war.
+  raid war, then the move or the engagement goes on; a go-to resent with `declare_war` is taken as
+  the move it is) and `Cancel`. A refused declaration is the refusal.
+- **Pillage and Bombard** (2026-11-29; the owner's words that day: "Don't refuse to pillage or
+  whatever, just say that doing this would declare war"). That Bombard asks too, the texts below
+  and the button's line are **(default)**. A Pillage or a Bombard the raid war alone refuses for a
+  unit of the selection (`unit_pillage_asks_war`, `unit_bombard_asks_war`; units in boats skipped,
+  a busy selection asks nothing; units of hidden nationality ask like any other **(default)**) is
+  offered enabled, with the line `Declares war on the Calabim.` (the action's `help`, drawn as a
+  warning line in its tooltip and the card's description box) and `war` (the team); disabled with
+  `war_refusal_text` when the declaration itself is refused. The `mission` answers
+  `confirm raid_pillage {team, text}`: `Pillaging here declares war on the Calabim. A raid pillages
+  nothing.`; a Bombard `confirm raid_city {team, city, text}`: `Bombarding Prespur declares war on
+  the Calabim. A raid attacks no city.` Buttons `Declare war` (the mission resent with
+  `declare_war: true`: `team_declare_war`, then the mission if it can start) and `Cancel`
+  (`declare_war: false`: nothing). A question is asked only where the raid war is all that refuses:
+  with no moves or no attack left, on fields without a road, a permanent improvement, in boats or
+  as cargo the ordinary refusal stands, and no war is declared, so a yes never declares war and then
+  fails to give the order.
+- **Refused orders**: a Pillage or a Bombard the raid war refuses where no question can be asked
+  (no moves left) is shown disabled with `A raid pillages nothing.` or `A raid attacks no city.`; on
+  fields the fields rule's reason (`Fields are raided, not pillaged.`; only their road is pillaged).
+  A ranged or air strike with no target but such a city in reach is shown disabled with `A raid
+  attacks no city.` and asks nothing **(default)**: no unit in the data can strike (the units with
+  an air range, the Eye and the Hawk, have no strength; none has an air bomb rate). Nobody gives
+  an order in the passive cases (a unit's auto-raze on entering a plot, a forced attack, a unit set
+  on a city by a spell, besieging), so they ask nothing and stay refused. A Raid order, a field
+  attack and capturing a civilian look as in a war.
 - **Peace**: the trade screen offers the peace treaty in a raid war as in a war (a leader at war
   refuses to talk for some turns, as in a war); its item reads `Peace (ends the raid war)`; the
   screen shows the chip and the state line where a war says `You are at war.`
