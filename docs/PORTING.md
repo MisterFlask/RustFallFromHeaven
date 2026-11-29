@@ -194,6 +194,16 @@ went wrong", below.)
   gold, split between the armies, raised by the pillage gold modifier; 5 overrun turns strip the
   countryside for 15 turns. A field (an improvement marked `field` in `improvements.jsonc`, or
   what it grows into) on a city's countryside can no longer be pillaged (its road still can).
+- **The raid war: a limited war** (the owner's design, 2026-11-28; docs/RAIDS.md, section 13,
+  `crates/ffh-core/src/raid_war.rs`). Besides a war (of conquest) a team may declare a raid war
+  (`team_declare_raid`): a war with a flag, in which no city of the other side is attacked,
+  engaged, bombarded, struck from range, besieged or entered (no city changes hands), nothing is
+  pillaged on the other side's land, and no war weariness accrues. More than `RAID_WAR_SQUADS` (2)
+  squads of a side on the other's land at the end of its turn make it a war declared by that
+  side; a war declared on it does too. It ends with a peace treaty, or after
+  `RAID_WAR_QUIET_TURNS` (8) turns with no squad of either side on the other's land, followed by
+  a truce of `RAID_WAR_TRUCE_TURNS` (10). Powder Charge and Siege Lines need a war of conquest.
+  Save format 73.
 - **Heroes return after they die; Resurrection brings back other units** (the owner's decision,
   2026-11-21; `crates/ffh-core/src/unit/fallen.rs`). A hero (a unit with the Hero promotion)
   killed by harm (its HP to 0: a battle, a spell's damage) returns to its owner's capital (its

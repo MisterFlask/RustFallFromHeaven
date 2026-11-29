@@ -50,7 +50,9 @@ described in docs/AUTOPSY.md.
 | `build` | worker build finished | – |
 | `built_unit` / `built_building` / `built_project` | type | – |
 | `deal` / `deal_gave` / `deal_got` | `n` / trade items | gold for gold items |
-| `war_declared` / `war_plan` | war plan type | – |
+| `war_declared` / `war_plan` | war plan type (a war of conquest only: a raid war declared is `raid_war`; a raid war that becomes a war counts here) | – |
+| `raid_war` | `declared` (a raid war declared, counted for the declarer's leader, cascades included: docs/RAIDS.md, section 13), `gold` (a raid's take in a raid war, for the raiding army's owner) | – / the gold |
+| `raid_war_end` | how a raid war ended: `peace` (a peace treaty, a vassal's master's peace), `quiet` (`RAID_WAR_QUIET_TURNS` quiet turns), `cap` (a side had more than `RAID_WAR_SQUADS` squads on the other's land at a turn's end), `declared` (a war declared on it, or by a cascade), `eliminated` (a side gone); counted for the raider's leader | the turns it lasted |
 | `city` | `founded`, `razed` | razed population |
 | `city_taken` / `city_lost` | `conquest`, `trade`, `other`, `from_barbarians` | population |
 | `tech` | `n` | – |
@@ -151,7 +153,9 @@ and **whys** (`whys.<kind>.<rule> = count`) record which rule made it.
 - `engagement` (the attacker's: `vs`, the report `id`, `res` (`taken`, `cleared`, `repulsed`,
   `held`), `loser` (`att`, `def`, `none`), `by` (the rule that found it: `Wiped`, `Deaths`, `Damage`, `Even`), `att` / `def` committed, `att_lost` / `def_lost`, `rounds`, `city`, `taken` (the
   launcher moved in), `x`, `y`);
-- `war`, `peace` and `war_plan`;
+- `war`, `peace` and `war_plan` (wars of conquest; the `wars` list of the summary holds them only);
+- `raid_war` (a raid war declared: `team` the raider, `vs`, `players`, `vs_players`) and
+  `raid_war_end` (`team` the raider, `vs`, `started`, `cause` as in `raid_war_end` above);
 - `deal`;
 - `found`, `acquire` and `raze`;
 - `hurry` and `upgrade`;

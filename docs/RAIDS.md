@@ -231,7 +231,8 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does (`
   if it arrives, else on the next turn's call). With no such city (or no army), the old walk to the
   best enemy improvement within two turns, which `traits::pillage_target` now asks the rules
   about (`unit_can_pillage`, and no fields: a field with a road is not walked to for its road).
-- No new war reasons, no relief of a raided city beyond the defence against stacks on our land.
+- No relief of a raided city beyond the defence against stacks on our land. The raid war, a war
+  declared for raids, and what the AI does with it: section 13 and docs/AI.md, "Raid wars".
 
 Measured 2026-11-21 (`FFH_TELEMETRY=1 ffh stats`, seeds 1-8, 6-8 civs, 250 turns, small maps):
 
@@ -272,8 +273,6 @@ invariant checks every 5 turns): 20 of 20 ok.
 
 The owner's discussion of 2026-11-21 also covered these; each is its own build (TODO.md):
 
-- **A raid without a war of conquest**: a war declared for a raid, in which no city changes
-  hands, ended by a truce when the raiders leave or are paid.
 - **Paying raiders off**: a demand (docs/PORTING.md, "Gifts and demands") a raided AI pays when
   the raids cost more than the tribute.
 - **A militia building**: more damage for the guard in a sally, or a militia unit in its squad.
@@ -432,3 +431,243 @@ None of substance; sections 2, 3, 5 and 6 above were reworded to say what was bu
 countryside's `working_city`, worked or not; which orders end the Raid; the raiders do not
 besiege only the city they raid; the counter zeroed when the order is taken; every city's step;
 the battles counted when a plot's sallies begin; the strip's last take and countdown).
+
+## 13. The raid war
+
+The owner's design (2026-11-28): a "war" is a war of conquest; a **raid war** is a limited war.
+At most 2 squads of a side stand in the other side's territory. Its actions are raiding (the
+Raid order, sections 3-6), attacking caravans, attacking soldiers in the open field and capturing
+civilians. It causes no war weariness. Going over 2 squads turns it into an ordinary war. No city
+changes hands. It ends with a truce when the raiders leave, or with a peace treaty when they are
+paid. Built 2026-11-28: `crates/ffh-core/src/raid_war.rs` and the call sites named below.
+
+### 13.1 A war with a flag
+
+`Team::at_war` is true both ways in a raid war, so everything that reads it behaves as in a war,
+except what this table lists. Relations, memory, deals ended, routes seized, units bumped from the
+land, entering land, hostile units, the sea and spells against units all stay as a war's.
+
+| | war | raid war |
+|---|---|---|
+| Cities | attacked and taken | no city of the other side is attacked, engaged, bombarded, struck from range, besieged or entered |
+| Squads | any number | at most `RAID_WAR_SQUADS` (2) of each side on the other side's land at the end of its turn; more makes it a war |
+| Pillage | as built | refused on the other side's land |
+| War weariness | accrues | none accrues |
+| Ends | peace | peace, or by itself after `RAID_WAR_QUIET_TURNS` (8) quiet turns, followed by a truce of `RAID_WAR_TRUCE_TURNS` (10) |
+
+### 13.2 State
+
+On `Team`, for each other team:
+
+- `raid_war: RaidSide`: `None` (no raid war), `Raider` (the side that declared it) or `Raided`.
+  The two teams always hold opposite sides, and a side other than `None` exists only while
+  `at_war` is true.
+- `raid_quiet: i32`: the turns in a row with no squad of either side on the other's land. Both
+  teams hold the same value, and it is 0 when there is no raid war.
+
+Both fields are saved (`save/state.rs`, `FORMAT_VERSION` 73). A per-team entry made when a player
+is added mid-game is `None` and 0. `team_init` clears them.
+
+### 13.3 Declaring
+
+`Game::team_declare_raid(t, other, new_diplo)` does everything `team_declare_war` does, under the
+raid flag, with `t` the raider. Its refusal is `Game::team_declare_raid_refusal(t, other)`: the
+declaration gate as it is (`team_declare_war_refusal`), and `WarRefusal::AtWar` when the two teams
+are already at war of either kind.
+
+**The cascade keeps the kind.** The teams a declaration drags in enter as raid wars too: the
+target's defensive-pact partners, and the vassals and masters on both sides. Each team that
+declares in the cascade is the `Raider` of its own pair. A vassal and its master are always in
+the same kind of war with any third team. A team that becomes a vassal joins its master's wars in
+the master's kind. Where the vassal and its master are already at war with a third team in
+different kinds, the raid war becomes a war (`team_set_vassal`) **(default)**.
+
+### 13.4 Escalating
+
+`team_declare_war(t, other, ..)` on a pair in a raid war turns the raid war into a war, with `t`
+as the declarer (`team_escalate_raid_war`):
+
+- The flags clear for the pair.
+- What a declaration does and still applies runs again: the declarer's memory entries
+  (`MEMORY_DECLARED_WAR`, `MEMORY_DECLARED_WAR_ON_FRIEND`), its war plan, its defensive-pact
+  deals and pacts cancelled, and the cascade. In the cascade, a pair that was in a raid war
+  escalates and a pair at peace is declared on.
+- Deals, trade routes, plunder and units were already settled when the raid war was declared.
+
+So `team_can_declare_war(t, other)` is true during a raid war. `WarRefusal::AtWar` now means a war
+of conquest. `team_wars_after_declaring` follows the escalation and its cascade. Every declaration
+the rules make on a pair in a raid war escalates it, whether it comes from a player, an event, a
+vote or a crusade's lender **(default)**. The message to those who have met both teams is `Team 3
+turned its raid war on team 0 into a war`.
+
+### 13.5 The cap
+
+The squads are counted at one point only: the end of a player's turn (`player_raid_war_cap(p)` in
+`player_do_turn`, right after `player_do_raids`). A group moves unit by unit, so a count made
+mid-move is wrong.
+
+`Game::team_raid_squads_abroad(t, other)` is the number of squads of `t`'s players that stand on
+land plots owned by a player of `other`. A squad is a layout of `squad_layouts_at` that holds a
+unit (docs/ENGAGEMENTS.md, "Squads"). The count includes:
+
+- each layout on each plot;
+- a 6-unit stack as 2 squads (5 places a squad);
+- a summon that still stands abroad at the end of the turn (a battle summon is gone by then);
+- units already on the land when the raid is declared, from their owner's next turn end.
+
+It leaves out:
+
+- civilians (workers, settlers, caravans, missionaries), which stand in no squad;
+- units of hidden nationality, which fight under no flag;
+- ships and their cargo, since only land plots count; cargo counts once it lands.
+
+**A loose unit beside an army.** The squads' arrival rule places a loose unit (a hero, a mage, a
+recon unit) in the first squad of its owner on the plot that has room, an army's squad included.
+So a loose unit beside an army with room adds no squad; beside a full army, or alone, it is a
+squad of its own. The brief said a loose unit "is its own squad unless its owner placed it in an
+army's squad". The count follows the layouts, which is what the rules fight with **(default)**.
+
+If the count is above `RAID_WAR_SQUADS` at the end of a turn of one of `t`'s players, the raid war
+becomes a war declared by `t` (13.4). The cap is the same for both sides, and the raided side's
+squads on the raider's land count against it too. Each pair is counted on its own: a master and
+its vassal may each have 2 squads on a third team's land **(default)**. The message to both teams
+is `The Doviello have 3 squads on the land of the Bannor (a raid allows 2). The raid war is now a
+war.`
+
+### 13.6 Refused in a raid war
+
+Each refusal below applies against the other side. The war state is read by the unit's owner's
+real team, so units of hidden nationality are bound too **(default)**.
+
+- **An attack or engagement on a plot that holds a city of the other side.** The refusal is `A
+  raid attacks no city.` (`RAID_NO_CITY`). It applies in:
+  - `unit_can_move_into` with any `attack` and `declare_war`;
+  - `unit_attack` (a forced attack does nothing: Taunt's included);
+  - `engage_unit_attack` and `engage` (`Err`);
+  - the attack preview (`engage_preview`, `Err`);
+  - `plot_has_enemy_sentinels` (the city's walls are not attacked).
+- **A bombardment or a ranged or air strike at such a city.** `city_is_bombardable` is false, and
+  `unit_bombard_refusal` gives `MissionRefusal::RaidWarCity` (`A raid attacks no city.`) when only
+  cities of a raid war are in reach. `unit_air_strike_target` finds no target in the city, and
+  `unit_range_strike_at_refusal` gives `RaidWarCity`.
+- **Entering a city plot of the other side at all** (`unit_can_move_into`). An empty city cannot
+  be walked into. A unit set on the city's plot by force (`unit_set_xy`: a spell, a forced move)
+  takes nothing, so no city changes hands.
+- **Besieging.** No unit besieges a city of the other side (`unit_is_besieger`,
+  `city_invested_after_move`). A unit standing next to the city wears nothing down, invests
+  nothing, and does not stop the city's healing or its Sentinels' repair.
+- **Pillage on a plot the other side owns.** `unit_pillage_refusal` gives `A raid pillages
+  nothing.` (`RAID_NO_PILLAGE`), and the mission refusal is `MissionRefusal::RaidWarPillage`. The
+  same rule refuses the auto-raze of a unit entering the plot and the air bomb of an improvement
+  **(default)**: both are pillages.
+- **Cards that attack or besiege a city** **(default)**: Powder Charge (the city's Sentinels
+  breached) and Siege Lines (built next to an enemy city in its land) need a war of conquest.
+
+Everything else is allowed as in a war: the Raid order on a countryside, attacks on units outside
+cities (forts are open field), attacks on caravans, capturing civilians by moving onto them
+outside a city, and the guard's sallies.
+
+### 13.7 War weariness
+
+A positive change of `war_weariness` between the two sides of a raid war is dropped
+(`team_change_war_weariness`). The weariness already there decays as at peace
+(`team_do_war_weariness`). Leftover weariness from an earlier war still angers the cities while
+it lasts, as it does after a peace (`player_update_war_weariness_percent_anger` is unchanged)
+**(default)**.
+
+### 13.8 Ending
+
+- **Peace.** `team_make_peace` clears the raid state of the pair, and of the pairs its vassal
+  cascade ends. Paying raiders off is an ordinary peace treaty in a deal.
+- **The quiet end.** Once a game turn, at the raider team's turn step (`team_do_turn`, after its
+  war weariness, `team_raid_war_quiet_step`), the counter is updated for each raid war the team
+  is the raider of. If neither side has a squad on the other's land, the counter rises; otherwise
+  it returns to 0. At `RAID_WAR_QUIET_TURNS` the two make peace and a truce holds for
+  `RAID_WAR_TRUCE_TURNS` (`Team::truce_until`, the Judgment of Junil card's truce). Under the
+  truce neither a war nor a raid war can be declared (`WarRefusal::Truce`). The message to both
+  is `The raid war between the Doviello and the Bannor ends: no squad on the other's land for 8
+  turns. Truce for 10 turns.` The counter starts at 0 when the raid war is declared, so raiders
+  have 8 turns to arrive.
+- **Vassals** **(default)**. A pair with a vassal in it runs no counter of its own and ends with
+  its master's peace. The masters' pair counts each side's whole bloc (the team and its vassals):
+  any squad of a bloc on the other bloc's land keeps the war going. Its counter is written on
+  every raid pair between the two blocs, and its truce covers each of them.
+- **A side eliminated.** The raid state of the pair clears at the next turn step of the
+  surviving side.
+
+### 13.9 Telemetry
+
+Raid wars are counted apart from wars: `raid_war` / `declared`, `gold` (a raid's take in a raid
+war), and `raid_war_end` by cause (`peace`, `quiet`, `cap`, `declared`, `eliminated`), with the
+events `raid_war` and `raid_war_end` (docs/TELEMETRY.md). An escalation closes the raid war's
+record and counts a `war_declared`. `ffh stats` counts `wars_declared` and `peace_made` for wars
+of conquest only, plus `raids_declared` and `raids_ended`, and the per-player `raid_wars`.
+
+### 13.10 Harness invariants
+
+`crates/ffh-harness/src/check.rs` checks two things. The raid state is symmetric (opposite sides,
+equal quiet counters) and implies `at_war`. A vassal and its master are in the same kind of war
+with every third team whenever either is in a raid war with it.
+
+### 13.11 API
+
+```rust
+// raid_war.rs
+pub enum RaidSide { None, Raider, Raided }             // other()
+pub enum WarKind { Peace, War, Raid }                  // name()
+pub enum RaidWarEnd { Peace, Quiet, Cap, Declared, Eliminated } // name()
+pub const RAID_NO_CITY: &str = "A raid attacks no city.";
+pub const RAID_NO_PILLAGE: &str = "A raid pillages nothing.";
+
+impl Game {
+    pub fn team_war_kind(&self, t: TeamId, other: TeamId) -> WarKind;
+    pub fn team_in_raid_war(&self, t: TeamId, other: TeamId) -> bool;
+    pub fn team_at_full_war(&self, t: TeamId, other: TeamId) -> bool;
+    pub fn team_raid_side(&self, t: TeamId, other: TeamId) -> RaidSide;
+    pub fn plot_raid_war_city(&self, plot: PlotIdx, team: TeamId) -> Option<CityId>;
+    pub fn unit_raid_war_city_at(&self, u: UnitId, plot: PlotIdx) -> bool;
+    pub fn unit_raid_war_attack_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static str>;
+    pub fn unit_raid_war_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static str>;
+    pub fn team_declare_raid_refusal(&self, t: TeamId, other: TeamId) -> Option<WarRefusal>;
+    pub fn team_can_declare_raid(&self, t: TeamId, other: TeamId) -> bool;
+    pub fn team_declare_raid(&mut self, t: TeamId, other: TeamId, new_diplo: bool);
+    pub fn team_raid_squads_abroad(&self, t: TeamId, other: TeamId) -> i32;
+    pub fn player_raid_wars_over_cap(&self, p: PlayerId) -> Vec<(TeamId, i32)>; // for an end-turn question
+    pub fn team_raid_quiet_turns_left(&self, t: TeamId, other: TeamId) -> Option<i32>;
+    pub fn player_raid_war_cap(&mut self, p: PlayerId);
+    pub fn team_raid_war_quiet_step(&mut self, t: TeamId);
+}
+// unit/actions.rs: unit_pillage_refusal also gives RAID_NO_PILLAGE;
+// MissionRefusal::RaidWarPillage, MissionRefusal::RaidWarCity (texts in ffh-play's reasons).
+```
+
+Tests: `crates/ffh-core/tests/raid_war.rs`; the AI's in `crates/ffh-ai/src/raid_wars.rs`.
+
+### 13.12 Not settled by the table, left as in a war
+
+These reads of the war state are not attacks on a city, siege or pillage, so they behave as in a
+war. Each is open to the owner's decision.
+
+- **Spells and cards against units in a city of the other side**: damage spells (Call of the
+  Grave, Crush, Pillar of Fire), Domination, Roar, the Paymaster's buy-out, Seal of Binding, and
+  Masque of the Red Death (half a city's population, at war). The Earthquake, which needs
+  war-like conditions, destroys buildings and improvements as in a war.
+- **Spells and acts that hand a city over without moving into it**: Disrupt, Basium's conversion,
+  Cultural Annexation, a culture flip, Hyborem's Whisper, and a crusade's cities handed to a
+  lender at its dissolution. Most need the caster inside the city, which the entry rule now
+  refuses.
+- **Espionage**: the spy's sabotage of an improvement.
+- **Oath of Fealty** against a side at war.
+
+### 13.13 Found while building it
+
+- **A stack that splits multiplies its squads.** The rules' group move (C++ `groupMove`) takes
+  each unit out of the group when it cannot make the step: it has no move left, or the step is
+  blocked (an enemy entered the plot of a move carried on from an earlier turn). Each unit is then
+  a group, the army sync makes each an army of its own, and each is a squad at the cap. So a
+  2-squad stack on the other side's land can become 6 squads and a war, through no choice of its
+  owner. The AI works around it (docs/AI.md, "Raid wars"). A human gets the same: an open
+  question for the owner (count a split army's units as one body until its owner's next turn
+  end, or keep a group whose every unit is blocked together).
+- A countryside plot (a city's working plot) can be owned by another team than the city's, so
+  the Raid order on a city at war may stand on the land of a third team in a raid war.

@@ -1750,6 +1750,109 @@ the way) against the best building, while such a city lies within 15 plots on th
 almost never fires: the shrine comes late (after turn 300, a Great Prophet's work), open borders
 are rare by then, and a building nearly always outscores a gold a turn.
 
+## Raid wars (`raid_wars.rs`)
+
+A raid war (docs/RAIDS.md, section 13) is a rules change, so it is not gated on the AI. What
+the AI does with it (2026-11-28):
+
+**Nothing forbidden is ordered.** A raid war's enemy has no city target. Every place that picks a
+city to attack counts wars of conquest only (`team_at_full_war`):
+- the campaign's candidates and its war test (`campaign::candidates`, `candidates_war`);
+- the march target (`military::war_target`);
+- the opportune captures;
+- the hunt's targets (`military::find_targets`: nothing on a raid enemy's land);
+- the Raiders' raidable cities (`raids::raidable`).
+
+**No stack crosses the cap by accident.** A raid enemy's land is closed to every group of ours
+that stands in squads, except the raiding party (`raid_wars::off_limits`). Civilians and units
+of hidden nationality may enter: the cap does not count them.
+- While its team is in a raid war, such a group moves one turn at a time (`raid_wars::step`,
+  read by `units::move_to` and the campaign's `order`). The rules carry a move of many turns on
+  at the start of each turn, before the AI sees it, and the cap counts where the turn ends. The
+  move is not made at all when the destination, or the plot this turn's part ends on, is a raid
+  enemy's land (telemetry `raid_war` / `kept_out`).
+- The adjacent attacks (`best_adjacent`) skip such a plot, since the winner would advance onto
+  it, and so does the Raiders' walk (a countryside plot can be owned by another team than its
+  city's).
+- A group found there at the start of its turn walks to our nearest city (`raid_wars::leave`,
+  `leave`). It was there when the raid war was declared, or was pushed over.
+- Armies split on a raid enemy's land are merged back, while they fit in `RAID_WAR_SQUADS`
+  squads: at the end of the player's orders (`consolidate`, `regroup`), and when one of their
+  groups decides (`regroup`, `party` / `rejoins`). The rules' group move splits a stack unit by
+  unit when some of its units have no move left, or when the step is blocked (an enemy entered
+  the plot), and each unit is then an army and a squad.
+
+Both sides follow these rules. The hunt and the defence fight a raid enemy's units on our own
+land and do not follow them over the border.
+
+**The raided side defends as today.** Its cities' guards sally by rule.
+
+**Either side may escalate.** On the turns the war of expansion is considered (every 5 turns
+from turn 50, with 2 or more cities) and with no war of conquest under way, a raid war's enemy
+that passes the same bar as any target (`territory_target`) is declared war on. This escalates
+the raid war (`diplomacy::escalate_raid`, `raid_war` / `escalates`). The treaty test does not
+apply to a team we are at war with. The peace logic (`want_peace`, `quiet_war`, the cash-out)
+already ran over every civilization at war with us, raid wars included. "One war at a time"
+counts a raid war, so neither side prepares a third war while it lasts.
+
+**The raider's rule** (`diplomacy::declare_raid`). It is the smallest rule, in its own commit so
+that it can be dropped. It runs on the turns the war of expansion is considered, when no target
+passes the war bar. A team leader may declare a raid war (`raid_war` / `declares`, why `raiders`
+or `aggressive`) when:
+- it is at peace with every civilization and prepares no war;
+- its leader has `TRAIT_RAIDERS` or `TRAIT_AGGRESSIVE`;
+- it has a land army at home of at most `RAID_WAR_SQUADS` squads.
+
+The target is the reachable neighbour (a shared landmass, within 16 plots, with a city within 10
+plots of the party) it has met and likes least, provided:
+- its attitude to the target is below Pleased;
+- the target is not its vassal or master;
+- no treaty holds with it;
+- the raid war can be declared on it.
+
+One army is the raiding party (`raid_wars::party`): the first small army on the enemy's land or
+on its way there, else the first at home. Only the leader of the raider team has one. It plays
+before the campaign in `military::army` (`party_turn`):
+- Units of no army in its group (a scout, a hero) leave it at home: each would be a squad more.
+- It walks, within 8 turns, to the countryside of the enemy city whose forecast take is largest
+  (`traits::raid_walk`, the Raiders' walk generalised), a turn at a time.
+- It takes the Raid order where the guard's forecast is under `RAID_SALLY_ODDS`, and keeps it as
+  section 9 says.
+- With nothing it may raid it walks home (`party` / `goes_home`). With everyone home, the raid
+  war lapses by the quiet rule.
+
+Measured 2026-11-28 on 64 games (seeds 1-64, 6 civs, standard maps, 300 turns;
+`FFH_TELEMETRY=1`):
+
+| | count |
+|---|---|
+| raid wars declared by the raider's rule | 463 (Lanun 63, Hippus 54, Clan of Embers 49, Ljosalfar 45, Calabim 55, Doviello 63, Malakim 36, Khazad 26, others 72) |
+| raid wars in all, cascades included | 532 ended by turn 300 |
+| ended: quiet / declared on (escalated) / peace / cap / a side eliminated | 333 / 119 / 76 / 2 / 2 |
+| escalations decided by `escalate_raid` (raided side / raider) | 65 / 20 (the rest of the 119: cascades, events, votes) |
+| raid takes in raid wars, gold | 137 takes, 2316 gold |
+| groups that left the land (`leave`) / moves refused (`kept_out`) | 60 / 2102 |
+
+Most raid wars lapse by the quiet rule after about 8 turns with little or nothing taken. The
+party reaches a countryside it may raid in a minority of them. 2 raid wars became wars
+through the cap; the first version had 28. In both, extra one- and two-unit armies stood
+beside the party on the enemy's land at the turn's end: a stack split by the rules' group move,
+and a group that reached the party's plot after the merge at the end of the orders.
+
+Against the base (the same 64 games, back to back):
+
+| | base | raid wars |
+|---|---|---|
+| cities at turn 100 / 200 / 300 | 2.7 / 5.6 / 5.0 | 2.6 / 5.6 / 4.8 |
+| population at turn 100 / 200 / 300 | 8.7 / 27.1 / 26.1 | 8.6 / 26.9 / 24.8 |
+| military at turn 100 / 200 / 300 | 9.6 / 20.1 / 23.1 | 9.6 / 20.9 / 22.6 |
+| wars declared (of conquest) / raid wars | 788 / 0 | 921 / 542 |
+| cities captured civ from civ | 822 | 792 |
+| eliminations | 97 | 106 |
+| turn time | 47.1 ms | 51.7 ms |
+
+There are more wars because a raid war that escalates is counted as a war.
+
 ## Armies (`armies.rs`)
 
 This game's own system (docs/ARMIES.md). The rules' army sync gives every group of army units an
