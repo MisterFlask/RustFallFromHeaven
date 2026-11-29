@@ -27,6 +27,13 @@ fn world() -> World {
     let d = ffh_data::global();
     let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
     g.game_init();
+    // The starting units (the squads, docs/START.md) gone: the battles are the test's units only.
+    for p in g.player_ids() {
+        for u in g.players[p].units.clone() {
+            g.unit_kill(u, false, None);
+        }
+        g.player_army_sync(p);
+    }
     let flat = |g: &Game, p: PlotIdx| {
         let plot = &g.map.plots[p];
         !g.plot_is_water(p) && !g.plot_is_peak(p) && !g.plot_is_hills(p) && plot.units.is_empty() && plot.owner.is_none() && plot.feature_type.is_none() && plot.improvement_type.is_none()
@@ -195,7 +202,10 @@ fn the_preview_shows_the_summons_and_changes_nothing() {
     w.promote(mage, &["PROMOTION_LAW1", "PROMOTION_LAW2"]);
     let defender = w.unit(p1, "UNIT_MAGE", to);
     w.promote(defender, &["PROMOTION_DEATH1", "PROMOTION_DEATH2"]);
-    w.unit(p1, "UNIT_WARRIOR", to);
+    let guard = w.unit(p1, "UNIT_WARRIOR", to);
+    // One squad: the defender's pick between two squads of one rolls its trial battles from the
+    // units' ids, and either may defend.
+    w.army(p1, &[defender, guard]);
     let before = w.g.save();
     let next = w.g.units.next_id();
     let inp = PreviewInput::new(p0, from, to);

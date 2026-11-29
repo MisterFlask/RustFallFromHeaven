@@ -349,7 +349,7 @@ export async function openArmies({ select, centerOn } = {}) {
         ),
         h("div.dim", composition(a.units) || "—"),
         // Supply (docs/SUPPLY.md, section 5): the state in bare words.
-        h(`div.army-supply${a.supply?.state === "supplied" && (a.supply?.line || a.supply?.raiding || a.supply?.home || a.supply?.recon) ? "" : ".warn"}`, { title: `Supply line (outside your borders): the cheapest path over land to one of your cities or ships, of cost ${r.supply_budget} at most. Cut: Hunger, then Starvation.` }, a.supply?.text ?? ""),
+        h(`div.army-supply${a.supply?.state === "supplied" && (a.supply?.line || a.supply?.raiding || a.supply?.home || a.supply?.recon || a.supply?.no_city) ? "" : ".warn"}`, { title: `Supply line (outside your borders): the cheapest path over land to one of your cities or ships, of cost ${r.supply_budget} at most. Cut: Hunger, then Starvation.` }, a.supply?.text ?? ""),
         // Raids (docs/RAIDS.md, section 8): its Raid order, and Stop raiding.
         a.station?.kind === "raid"
           ? h("div.row.raid-station", h("span.warn", a.station.text), " ", h("button.small.stop-raid", { onclick: () => act({ c: "army_station", army: a.id, station: null }), title: "End the Raid order. A move order also ends it." }, "Stop raiding"))

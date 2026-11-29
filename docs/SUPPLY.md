@@ -45,7 +45,18 @@ garrison, its death), the army needs no line again at once: the rules read its c
 counter (section 3.1) still applies to every unit standing in it, a recon army's included, and a
 recon army in an invested city is held there as any army (section 3.2). The Armies screen and the
 unit panel say `Supplied: recon units only, no supply line needed.`; a move's tooltip says
-`Supplied (recon units only)`. No state is added: the army is recon-only by its units. Every unit in an invested city is subject to the city counter below, including
+`Supplied (recon units only)`. No state is added: the army is recon-only by its units.
+
+**A player with no city has no supply rule at all** (the starting squads before the first city,
+docs/START.md; a crusade Host without its lenders' cities): `Game::player_has_supply_home` (a
+city of its own or of a team that supplies its team) is false, so none of its armies needs a line
+(`Game::army_needs_supply`), recon or not; their counters are set to 0 at each turn start, they
+heal as supplied armies, never starve, and no line is drawn for them. The Armies screen and the
+unit panel say `Supplied: no city founded, no supply line needed.` (for every such army: the more
+basic reason wins over the recon one), a move's tooltip `Supplied (no city founded)`. From the turn
+its first city stands the rule applies as to any army, the counter counted from 0.
+
+Every unit in an invested city is subject to the city counter below, including
 units outside armies and barbarians.
 
 **Sources.** A line ends at a source of the army's owner:

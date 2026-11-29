@@ -71,6 +71,7 @@ pub fn turn(g: &mut Game, p: PlayerId) {
         let units = g.army_units(a);
         let in_city = g.army_plot(a).and_then(|plot| g.map.plots[plot].plot_city).is_some_and(|c| g.cities.contains(c) && g.cities[c].owner == p);
         if in_city && g.armies[a].disband_to.is_none() && !units.is_empty() && units.iter().all(|&u| g.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)) {
+            crate::trace!(g, p, "{} ({} units) joins the garrison of its city", g.armies[a].name, units.len());
             for u in units {
                 g.units[u].army = None;
             }

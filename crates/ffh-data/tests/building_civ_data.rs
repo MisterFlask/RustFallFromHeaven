@@ -363,8 +363,11 @@ fn khazad_unique_units_buildings_and_start() {
     assert_eq!(c.civilization_buildings(bct("BUILDINGCLASS_LIBRARY"), classes), Some(bt("BUILDING_LIBRARY")));
     // Starting units, techs, buildings, civics.
     assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_SETTLER")], 1);
-    assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_WARRIOR")], 2);
+    // (FFH2's two free Warriors stand in the starting squads: docs/START.md.)
+    assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_WARRIOR")], 0);
     assert_eq!(c.civilization_free_units_class[uct("UNITCLASS_SCOUT")], 0);
+    assert_eq!(c.start_squads.len(), 2);
+    assert_eq!(c.start_squads[1].iter().filter(|&&k| k == uct("UNITCLASS_WARRIOR")).count(), 4);
     assert!(c.civilization_free_techs[tech("TECH_CRAFTING")]);
     assert!(!c.civilization_free_techs[tech("TECH_EXPLORATION")]);
     assert!(c.civilization_free_building_class[bct("BUILDINGCLASS_PALACE")]);

@@ -46,7 +46,9 @@ pub fn siege_hold_text(g: &Game, a: ArmyId) -> Option<String> {
 /// null), `line` (the line as it is traced now, [`supply_line_json`]; null: cut), `raiding` (it
 /// holds a Raid order: supplied whatever its line, docs/RAIDS.md section 3), `home` (it stands in
 /// its owner's territory: supplied with no line, `line` null), `recon` (its units are all recon
-/// units: it needs no line, `line` null; docs/SUPPLY.md, section 2) and `text`, the
+/// units: it needs no line, `line` null; docs/SUPPLY.md, section 2), `no_city` (its owner has
+/// no city to be supplied from: it needs no line, `line` null, and `recon` and `home` are false)
+/// and `text`, the
 /// state in the bare words of the Armies screen and the unit panel.
 pub fn supply_json(v: &Viewer, a: ArmyId) -> Json {
     let g = v.g;
@@ -54,9 +56,12 @@ pub fn supply_json(v: &Viewer, a: ArmyId) -> Json {
     let state = g.army_supply_state(a);
     // Within its owner's borders an army needs no line (docs/SUPPLY.md, section 2), nor does an
     // army of recon units only: none is drawn.
-    let recon = !g.army_needs_supply(a);
-    let home = !recon && g.army_supply_home(a);
-    let line = if home || recon { None } else { g.army_supply_line(a) };
+    // A player with no city has no supply rule at all (docs/SUPPLY.md, section 2): the more basic
+    // reason, said for every army of it, recon or not.
+    let no_city = !g.player_has_supply_home(g.armies[a].owner);
+    let recon = !no_city && !g.army_needs_supply(a);
+    let home = !recon && !no_city && g.army_supply_home(a);
+    let line = if home || recon || no_city { None } else { g.army_supply_line(a) };
     let budget = d.defines.supply_line_budget;
     let supplied = |l: &SupplyLine| match l.source {
         // At sea, in range of a port (docs/NAVAL.md, 3.3 and 10).
@@ -65,10 +70,11 @@ pub fn supply_json(v: &Viewer, a: ArmyId) -> Json {
     };
     // No line: why a supply ship of the human's on or by the army's plot is no source
     // (docs/NAVAL.md, 4.6 and 10: `the transport is in Sirens' Water, held by Lanun.`).
-    let sea_why = if line.is_none() && !home && !recon { g.army_plot(a).and_then(|q| crate::view::seas::transport_refusal(v, q)) } else { None };
+    let sea_why = if line.is_none() && !home && !recon && !no_city { g.army_plot(a).and_then(|q| crate::view::seas::transport_refusal(v, q)) } else { None };
     // Raids (docs/RAIDS.md, section 3): an army holding the Raid order lives off the land.
     let raiding = g.army_raid_city(a).is_some();
     let mut text = match state {
+        SupplyState::Supplied if no_city => "Supplied: no city founded, no supply line needed.".to_string(),
         SupplyState::Supplied if recon => "Supplied: recon units only, no supply line needed.".to_string(),
         SupplyState::Supplied if raiding => "Supplied: raiding, no supply line needed.".to_string(),
         SupplyState::Supplied if home => "Supplied: in your territory, no supply line needed.".to_string(),
@@ -107,6 +113,7 @@ pub fn supply_json(v: &Viewer, a: ArmyId) -> Json {
         "raiding" => raiding,
         "home" => home,
         "recon" => recon,
+        "no_city" => no_city,
         "text" => text,
     }
 }
@@ -136,8 +143,9 @@ pub fn foreign_supply_lines(v: &Viewer) -> Json {
             if !v.plot_visible(plot) || !g.army_units(a).iter().any(|&u| v.unit_visible(u) && v.unit_owner(u) == p) {
                 continue;
             }
-            // Within its owner's borders an army needs no line: none to draw.
-            if g.plot_supply_home(p, plot) {
+            // Within its owner's borders an army needs no line, nor one of a player with no city:
+            // none to draw.
+            if g.plot_supply_home(p, plot) || !g.player_has_supply_home(p) {
                 continue;
             }
             let Some(line) = g.plot_supply_line_known(p, plot, v.team) else { continue };

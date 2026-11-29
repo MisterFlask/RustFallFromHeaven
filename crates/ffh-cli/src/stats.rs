@@ -87,6 +87,9 @@ struct CivEvents {
     arcane_ready_turns: i32,
     arcane_mage_turns: i32,
     arcane_archmage_turns: i32,
+    /// Military units (that fight, no summons) gone at the end of a turn while their owner lives:
+    /// killed, disbanded or upgraded.
+    mil_gone: i32,
 }
 
 /// An arcane caster at the end of a turn: owner, type, plot, experience, level, and whether another
@@ -99,6 +102,23 @@ struct Arcane {
     xp: i32,
     level: i32,
     guarded: bool,
+}
+
+/// The military units (that fight, no summons) of the civilizations, with their owners.
+fn mil_units(g: &Game) -> BTreeMap<UnitId, PlayerId> {
+    let mut out = BTreeMap::new();
+    for p in g.player_ids() {
+        if g.player_is_barbarian(p) {
+            continue;
+        }
+        for &u in &g.players[p].units {
+            let unit = &g.units[u];
+            if g.d.units[unit.unit_type].attack_rating() > 0 && !g.d.units[unit.unit_type].found && unit.duration == 0 && unit.summoner.is_none() {
+                out.insert(u, p);
+            }
+        }
+    }
+    out
 }
 
 /// The arcane casters (unit combat Adept) of the civilizations (barbarians left out).
@@ -278,6 +298,31 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
         let mut mil_best: f64 = 0.0;
         let mut naval_str = 0.0;
         let mut ucombat: BTreeMap<&str, i32> = BTreeMap::new();
+        // The starting units (created on turn 0, that fight; docs/START.md): in the capital, in
+        // another city, in the field; and the capital's garrison (city-defense AI or defensive
+        // only, as ffh-ai counts it).
+        let capital = pl.capital_city.filter(|&c| g.cities.contains(c)).map(|c| g.city_plot(c));
+        let (mut start_cap, mut start_city, mut start_field, mut cap_garrison) = (0, 0, 0, 0);
+        for &u in &pl.units {
+            let unit = &g.units[u];
+            let info = &d.units[unit.unit_type];
+            let Some(plot) = g.unit_plot_opt(u) else { continue };
+            if !info.fights() || info.found {
+                continue;
+            }
+            if Some(plot) == capital && (matches!(unit.ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER) | Some(UnitAIType::UNITAI_CITY_SPECIAL)) || info.only_defensive) {
+                cap_garrison += 1;
+            }
+            if unit.game_turn_created == 0 && unit.duration == 0 {
+                if Some(plot) == capital {
+                    start_cap += 1;
+                } else if g.map.plots[plot].plot_city.is_some_and(|c| g.cities[c].owner == p) {
+                    start_city += 1;
+                } else {
+                    start_field += 1;
+                }
+            }
+        }
         for &u in &pl.units {
             let unit = &g.units[u];
             let info = &d.units[unit.unit_type];
@@ -562,6 +607,11 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
             // (Channeling III) among them, their levels; cumulative events (see `CivEvents`).
             // Units with a promotion they have not taken.
             .int("promo_ready", promo_ready)
+            .int("cap_garrison", cap_garrison)
+            .int("start_cap", start_cap)
+            .int("start_city", start_city)
+            .int("start_field", start_field)
+            .int("mil_gone", ev.mil_gone)
             .int("arcane", arcane_now)
             .int("arcane_mages", arcane_mages)
             .int("arcane_archmages", arcane_archmages)
@@ -664,6 +714,7 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
     let mut owners = city_owners(&g);
     let mut wars = civ_war_pairs(&g);
     let mut arcane = arcane_units(&g);
+    let mut mil = mil_units(&g);
     let channeling2 = g.d.ty::<PromotionType>("PROMOTION_CHANNELING2");
     let channeling3 = g.d.ty::<PromotionType>("PROMOTION_CHANNELING3");
     let hero = g.d.ty::<PromotionType>("PROMOTION_HERO");
@@ -773,6 +824,13 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
             }
         }
         arcane = now_arcane;
+        let now_mil = mil_units(g);
+        for (u, &o) in &mil {
+            if !now_mil.contains_key(u) && g.players[o].alive {
+                civ_ev.entry(o).or_default().mil_gone += 1;
+            }
+        }
+        mil = now_mil;
         let w = civ_war_pairs(g);
         ev.wars_declared += w.iter().filter(|x| !wars.contains(x)).count() as i32;
         ev.peace_made += wars.iter().filter(|x| !w.contains(x)).count() as i32;

@@ -42,7 +42,7 @@ pub struct StagedCapture {
 }
 
 /// A saved game at a human control point (turn 3 of a duel, seed 20) where one group (`ready`,
-/// a new warrior in the capital) is ready and another (`mover`, a land unit) has a MOVE_TO order
+/// a new warrior alone on a free plot near the capital) is ready and another (`mover`, a land unit) has a MOVE_TO order
 /// two or more turns long queued with its moves left (an "auto unit"); every other group sleeps
 /// and no barbarian or animal is left (a human group in danger drops its orders). Skipping
 /// `ready` leaves nothing ready while `mover` has orders: the exe's next frame sends AutoMoves
@@ -250,8 +250,9 @@ pub fn auto_moves(dir: &Path) -> Result<StagedAutoMoves, String> {
             g.group_set_activity_type(other, ActivityType::ACTIVITY_SLEEP);
         }
     }
-    let capital = *g.players[h].cities.first().ok_or("no city")?;
-    let (cx, cy) = (g.cities[capital].x, g.cities[capital].y);
+    // On a free plot near the capital, alone: the capital holds the starting squads (docs/START.md),
+    // and a click on their plot selects them.
+    let &(cx, cy) = free_plots_near_capital(g, h)?.first().ok_or("no free plot near the capital")?;
     let ready = g.player_init_unit(h, d.t::<UnitType>("UNIT_WARRIOR"), cx, cy, None, None);
     let turn = g.game_turn();
     g.group_insert_at_end_mission_queue(grp, MissionData { mission_type: MissionType::MISSION_MOVE_TO, data1: tx, data2: ty, flags: 0, push_turn: turn }, false);
@@ -869,6 +870,9 @@ pub fn engagement(dir: &Path) -> Result<StagedEngagement, String> {
         if g.engage_attackers(h, p, city_plot, WarTest::AtWar).len() == units.len() && !g.engage_defenders(city_plot, h, &units, WarTest::AtWar).is_empty() {
             let army = g.army_form(h, &units)?;
             g.player_army_sync(h);
+            // The scene's battle is the first of the save: the reports of the battles the starting
+            // squads fought on the way here (docs/START.md) are not part of it.
+            g.battle_reports.clear();
             let paths = s.save("engagement").map_err(|e| format!("save: {e:?}"))?;
             return Ok(StagedEngagement { save: paths.save, army, units, city, x: cx, y: cy, defenders, capital, turn: s.g.game_turn() });
         }
