@@ -310,3 +310,40 @@ fn the_quiet_end_says_the_truce_and_the_row_reads_peace() {
     let why = text(raid, "why");
     assert!(why.starts_with("A truce with ") && why.ends_with(&format!(" holds until turn {until}.")), "{why}");
 }
+
+#[test]
+fn the_cascade_draws_the_targets_vassal_in_as_a_raid_war_and_the_war_escalates_it() {
+    let (mut s, st) = staged("raid-war");
+    let (us, them, rival) = teams(&s, &st);
+    // A vassal of the rival's, met by both.
+    let g = &mut s.g;
+    let civ = g.player_get_civilization_type(rival).unwrap();
+    let leader = ffh_core::ffh::cards::sundering::faction_leader(g, civ, &[]).expect("a free leader");
+    let v = g.add_player(leader, civ);
+    let site = g.map.plot_ids().find(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].owner.is_none() && g.map.plots[q].units.is_empty() && g.player_can_found(v, g.map.xy(q).0, g.map.xy(q).1, false)).expect("a site");
+    let (x, y) = g.map.xy(site);
+    g.player_init_city(v, x, y, true, true);
+    let vt = g.players[v].team;
+    g.team_meet(us, vt, false);
+    g.team_meet(them, vt, false);
+    g.team_assign_vassal(them, vt, false);
+    assert!(g.teams[vt].vassal[them]);
+    let label = format!("the {}", g.player_get_civilization_short_description(v));
+    let label = if g.setup.players[v.idx()].civ_description.is_empty() || g.setup.players[v.idx()].civ_description == g.player_get_civilization_short_description(v) { label } else { g.setup.players[v.idx()].civ_description.clone() };
+    let raid = row(&s, rival).get("raid_declare").unwrap().clone();
+    assert_eq!(text(&raid, "drawn"), format!("Drawn in, as raid wars: {label}."));
+    match s.execute(&Command::DeclareRaid { team: them }) {
+        Ok(CmdOk::Applied { .. }) => {}
+        other => panic!("{other:?}"),
+    }
+    assert!(s.g.team_in_raid_war(us, them) && s.g.team_in_raid_war(us, vt), "the vassal enters as a raid war");
+    // Declaring war on the rival now escalates both pairs: the war's preview names the vassal.
+    let r = row(&s, rival);
+    let against: Vec<&str> = r.get("war_against").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_str).collect();
+    assert_eq!(against, [label.as_str()]);
+    match s.execute(&Command::DeclareWar { team: them }) {
+        Ok(CmdOk::Applied { .. }) => {}
+        other => panic!("{other:?}"),
+    }
+    assert!(s.g.team_at_full_war(us, them) && s.g.team_at_full_war(us, vt));
+}

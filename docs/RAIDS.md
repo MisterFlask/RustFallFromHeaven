@@ -675,3 +675,74 @@ war. Each is open to the owner's decision.
   stretched over plots: a split whose units end the turn on two plots counts per plot.
 - A countryside plot (a city's working plot) can be owned by another team than the city's, so
   the Raid order on a city at war may stand on the land of a third team in a raid war.
+
+### 13.14 Screens
+
+As built (2026-11-28; `crates/ffh-play/src/view/raid_war.rs`, `app/raid_war_view.js`, the
+protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
+`tools/raid-war-shots.mjs`; tests `crates/ffh-play/tests/raid_war.rs`,
+`crates/ffh-play/assets/test/raid_war.test.mjs`). Every text is bare; the numbers are the defines'.
+
+- **The keyword** `Raid war` (`KEYWORD_RAID_WAR`): `A limited war. No city of the other side is
+  attacked or entered, and nothing on its land is pillaged. At most 2 squads of a side on the other
+  side's land at the end of its turn; more makes it a war. No war weariness. Ends by peace, or after
+  8 turns with no squad of either side on the other's land, with a truce of 10 turns.` A test checks
+  its numbers against the defines. Every place that names a raid war shows the chip; only the
+  declaration's question spells the rule out.
+- **Declaring** (Foreign affairs, `declare_raid {team}`, refused with `war_refusal_text` of
+  `team_declare_raid_refusal`): `Declare a raid`, offered while there is no war of either kind,
+  disabled with the reason (`A truce with Sabathiel holds until turn 14.`). The question `Declare a
+  raid?`: `Raid war on the Calabim.`, `No city is attacked or entered. Nothing is pillaged.`, `At
+  most 2 squads on their land at the end of your turn. More makes it a war that you declared.`, `No
+  war weariness.`, `Ends by peace, or after 8 turns with no squad on either side's land. Then a
+  truce of 10 turns.`, `Drawn in, as raid wars: the Svartalfar.` (the teams the vassal rules bring
+  in, both sides; absent for none), `Their defensive pact partners may join them, as raid wars.`, and
+  the war's memory line (`They remember it: attitude toward you -2 (fades).`). Buttons `Declare a
+  raid`, `Cancel`. The human's declaration passes `new_diplo` false, as its war does.
+- **Declaring war in a raid war**: `Declare war` stays offered; its question adds `The raid war on
+  the Calabim becomes a war.`, and its preview (`war_parties` with the declaration's kind) counts
+  the pairs in a raid war, which escalate.
+- **The relation**: Foreign affairs' row shows the chip and `· squads on their land 1 of 2 · theirs
+  on yours 0 of 2 · quiet turns 3 of 8` (`team_raid_squads_abroad` both ways; quiet turns elapsed =
+  `RAID_WAR_QUIET_TURNS` - `team_raid_quiet_turns_left`); `truce until turn 14` while a truce holds.
+  The view's player list carries `raid_war` (true in one; `war` stays true). No other surface of the
+  main screen shows wars, so nothing else names the relation; the End turn button's tooltip carries
+  the cap's question when it is crossed.
+- **The cap's question**: when `player_raid_wars_over_cap(me)` is not empty, `end_turn` (forced or
+  not; after the end-turn gate) answers `confirm raid_cap {wars: [{team, squads}], lines}`, one line
+  per raid war: `Ending the turn declares war on the Calabim: 3 squads on their land (a raid allows
+  2).` Buttons `Declare war` (resends with `declare_war: true`: the turn ends and `player_raid_war_cap`
+  makes it a war) and `Cancel` (nothing). The End turn button's tooltip has the same lines while the
+  count is over (`pending.raid_cap`). There is no automatic end of a human's turn (the AutoMoves rule
+  moves groups, never ends the turn), so the command is the one path.
+- **An order onto a city of the other side**: `move`, a `mission` MOVE_TO and `engage` onto a plot
+  holding a city of the other side (revealed, not under false colours) answer `confirm raid_city
+  {team, city, text}`: `Attacking Prespur declares war on the Calabim. A raid attacks no city.`
+  Buttons `Declare war` (the order resent with `declare_war: true`: `team_declare_war` escalates the
+  raid war, then the move or the engagement goes on; a go-to is resent as a move) and `Cancel`. A
+  refused declaration is the refusal.
+- **Refused orders**: Pillage on the other side's land is shown disabled with `A raid pillages
+  nothing.` (`unit_pillage_refusal`; on fields, the fields rule's reason comes first, and only their
+  road is pillaged); a Bombard whose only city in reach is the other side's with `A raid attacks no
+  city.`; a ranged or air strike with no target but such a city in reach likewise. A Raid order, a
+  field attack and capturing a civilian look as in a war.
+- **Peace**: the trade screen offers the peace treaty in a raid war as in a war (a leader at war
+  refuses to talk for some turns, as in a war); its item reads `Peace (ends the raid war)`; the
+  screen shows the chip and the state line where a war says `You are at war.`
+- **Messages**: the rules' lines (13.3-13.8) reach the logs of both sides, as a war declaration's
+  do: `The Doviello declared a raid war on the Bannor.`, `The Doviello turned their raid war on the
+  Bannor into a war.`, `The Doviello have 3 squads on the land of the Bannor (a raid allows 2). The
+  raid war is now a war.`, `The raid war between the Doviello and the Bannor ends: no squad on the
+  other's land for 8 turns. Truce for 10 turns.`, `The Doviello and the Bannor ended their raid
+  war.` None has a place, so none has a jump. An AI's raid war on the human opens its leader's
+  declaration (the war's moment) with `Raid war declared on you.` (the chip, then the words); the
+  turn report says `raid war: team 1 and we`, `war: we and team 1 (was a raid war)`, `raid war
+  ended: we and team 1`.
+- **Stages** (`ffh-play stage <kind> DIR`, a duel, seed 11, turn 4, the rival's capital cleared and
+  walled, a Warrior in it, its first ring improved): `raid-war` (at peace, 6 Axemen of the human at
+  the border), `raid-war-on` (the human's raid war, two armies of 3 on the first ring: one with a
+  Catapult on a mine with a road, one on a cottage; the rival talks), `raid-war-over` (a third army:
+  3 squads), `raid-war-raided` (the rival's raid war on the human, two armies of 3 of the rival's
+  around the human's capital, its leader's declaration), `raid-war-quiet` (the quiet end run in the
+  stage: peace, the truce, the messages).
+- No new mesh, texture, atlas, instance buffer or shader.
