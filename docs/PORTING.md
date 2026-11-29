@@ -214,7 +214,7 @@ went wrong", below.)
   side; a war declared on it does too. It ends with a peace treaty, or after
   `RAID_WAR_QUIET_TURNS` (8) turns with no squad of either side on the other's land, followed by
   a truce of `RAID_WAR_TRUCE_TURNS` (10). Powder Charge and Siege Lines need a war of conquest.
-  Save format 73.
+  Save format 75.
 - **Heroes return after they die; Resurrection brings back other units** (the owner's decision,
   2026-11-21; `crates/ffh-core/src/unit/fallen.rs`). A hero (a unit with the Hero promotion)
   killed by harm (its HP to 0: a battle, a spell's damage) returns to its owner's capital (its

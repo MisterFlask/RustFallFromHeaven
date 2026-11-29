@@ -1830,39 +1830,51 @@ and walked back and forth as the danger map changed. Moving a turn at a time, th
 short of the land with a mission that did not reach it, so the next turn another army or none
 was the party.
 
-Measured 2026-11-28 on 64 games (seeds 1-64, 6 civs, standard maps, 300 turns;
-`FFH_TELEMETRY=1`), the rule as above:
+Measured 2026-11-29 on 64 games (seeds 1-64, 6 civs, standard maps, 300 turns;
+`FFH_TELEMETRY=1`), the rule as above, on master `649fa029` (mages and recon units are army units
+there; a recon-only army is no party):
 
 | | count |
 |---|---|
-| raid wars declared by the raider's rule | 244 (the first rule: 463) |
-| of them ended by turn 300: quiet / peace / declared on (escalated) | 111 / 91 / 40 (242) |
-| the party stood on the enemy's land / within 8 turns of the declaration | 100 / 98 (41%) |
-| took gold at least once | 59 (24%) |
-| raid wars in all, cascades included, ended: quiet / peace / declared on / cap | 116 / 95 / 54 / 0 |
-| escalations decided by `escalate_raid` (raided side / raider) | 28 / 9 |
-| raid takes in raid wars, gold | 206 takes, 2959 gold |
-| groups that left the land (`leave`) / moves refused (`kept_out`) | 51 / 928 |
+| raid wars declared by the raider's rule | 258, in 49 games (why `raiders` 177, `aggressive` 81) |
+| the party stood on the enemy's land within 8 turns of the declaration | 109 (42%) |
+| took the Raid order / took gold at least once | 59 / 54 (21%) |
+| raid takes in those raid wars, gold | 196 takes, 3159 gold |
+| raid wars in all, cascades included, ended: quiet / peace / declared on / cap | 121 / 89 / 66 / 0 |
+| escalations decided by `escalate_raid` (raided side / raider) | 41 / 14 |
+| groups that left the land (`leave`) / moves refused (`kept_out`) | 36 / 895 |
 
 The aim (2 in 3 parties on the land within 8 turns, more than half taking gold) is not met: 2 in 5
-arrive, 1 in 4 takes gold. No raid war became a war through the cap.
+arrive, 1 in 5 takes gold. No raid war became a war through the cap. The same rule measured
+2026-11-28 on the base with held cities: 244 declared, 41% arrived, 24% took gold.
 
-Against the base (master with held cities, the same 64 games):
+Tried and dropped (docs/AI_LOG.md, "A raid declared only from the border"): staging the party and
+declaring only when it is within 2 turns of its plot left 6 raid wars in 64 games.
+
+Against the base (master `649fa029`, the same 64 games):
 
 | | base | raid wars |
 |---|---|---|
-| cities at turn 100 / 200 / 300 | 2.7 / 5.6 / 4.9 | 2.6 / 5.6 / 4.7 |
-| population at turn 100 / 200 / 300 | 8.7 / 27.1 / 25.8 | 8.6 / 27.0 / 24.2 |
-| military at turn 100 / 200 / 300 | 9.6 / 20.1 / 23.0 | 9.7 / 20.4 / 22.5 |
-| wars declared (of conquest) / raid wars | 855 / 0 | 881 / 264 |
-| cities captured civ from civ (hand-overs to a vassal apart) | 701 (135) | 666 (156) |
-| eliminations | 100 | 99 |
+| cities at turn 100 / 200 / 300 | 2.7 / 5.6 / 5.1 | 2.7 / 5.5 / 4.6 |
+| population at turn 100 / 200 / 300 | 8.7 / 26.7 / 26.2 | 8.7 / 26.3 / 23.6 |
+| military at turn 100 / 200 / 300 | 9.7 / 20.3 / 22.4 | 9.7 / 20.6 / 21.1 |
+| research at turn 100 / 200 / 300 | 16.7 / 59.7 / 131.4 | 16.7 / 59.0 / 119.1 |
+| players at turn 300 (alive) | 717 (615) | 780 (660) |
+| wars declared on a plan (telemetry `war`) / raid wars declared | 787 / 0 | 870 / 258 |
+| pairs of teams newly at war / in a raid war (`ffh stats`) | 920 / 0 | 1132 / 285 |
+| cities captured civ from civ (hand-overs to a vassal apart) | 694 (134) | 675 (153) |
+| cities taken by barbarians / destroyed | 353 / 257 | 354 / 303 |
+| eliminations | 102 | 120 |
 
-Turn time, 8 seeds at `--jobs 4`, twice, back to back: base 43.7 / 43.3 ms, raid wars
-34.2 / 33.8 ms. The games diverge (a base game has a 4.4 s turn), so this bounds the raid war's
-cost from above only: no cost shows.
+49 of the 64 games play out differently. The averages at turn 300 are over 63 more players: the
+cities of all players together fall by 3%, the population by 3%. 66 of the wars are raid wars that
+became wars; the rest of the rise in wars, eliminations and destroyed cities is not traced.
 
-There are more wars because a raid war that escalates is counted as a war.
+Turn time, the 64 games timed back to back twice, 4 games at a time: the 15 games that play out the
+same take the same time (31.2 and 31.1 ms a turn); the 49 that differ take 6% more on average (30.7
+and 32.5 ms) with a median change per game of 1%, and a game's change does not rise with the turns
+it spends in raid wars (correlation -0.26). The slowest single turn is 3.8 s (1.7 s in the base, on
+the same seed).
 
 ## Armies (`armies.rs`)
 

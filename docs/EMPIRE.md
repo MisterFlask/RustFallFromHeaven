@@ -51,7 +51,7 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Vassals | at least three cities for a vassal made of own cities | built 2026-11-28 | 7 |
 | Vassals | vassal agreements and capitulation open at Code of Laws, not Feudalism | built 2026-11-28 | 7.2 |
 | Vassals | a separate team, or a member of the master's team | open | 7.5 |
-| Wars | a "war" is a war of conquest; a raid is a limited war of at most 2 squads, without war weariness | considered | 8 |
+| Wars | a "war" is a war of conquest; a raid is a limited war of at most 2 squads, without war weariness | built 2026-11-29 | 8 |
 | Captures | a captured city is taken, or forms a vassal of its old owner's civilization at once (none is held) | built 2026-11-29 | 9 |
 | Captures | a civilization that capitulates passes whole to the master's vassal of its civilization (a puppet state) | built 2026-11-29 | 9 |
 | Captures | the choice is made at once at capture, before the city's losses | built 2026-11-28 | 9.2 |
@@ -370,7 +370,68 @@ has set "other outlets for cooperative diplomacy" aside for a later discussion.
 
 ## 8. Kinds of war
 
-### 8.1 As built
+**Built** on 2026-11-29 in the shape of 8.3 (the owner's "Please do" of 2026-11-28 to building
+it). docs/RAIDS.md, section 13, has the rules as built and docs/PORTING.md the changes. 8.1
+below describes the rules before it, 8.2 and 8.3 the shape as it was agreed and considered, and
+8.4 the edges as they were first proposed.
+
+**As the owner shaped it:**
+
+- **A raid war** is declared beside a war (`Declare a raid` in Foreign affairs). No city of
+  the other side is attacked or entered, and none changes hands.
+- **At most 2 squads** of a side stand on the other side's land at the end of its turn. More
+  makes it a war that side declared; the player is asked before ending such a turn.
+- **Allowed:** the Raid order, attacks on caravans, attacks on soldiers outside cities, and
+  capturing civilians.
+- **No war weariness** accrues.
+
+Built on defaults the owner has not confirmed (docs/RAIDS.md, section 13, has each rule in
+full):
+
+- **A squad at the cap** is up to 5 units of one player on one plot, whatever armies they are
+  in: 6 units on a plot are 2 squads, a hero or a scout alone on a plot is one. Civilians,
+  Caravans, ships and their cargo, and units of hidden nationality are not counted.
+- **The cap binds both sides** and is counted for each pair of teams: a master and its vassal
+  may each have 2 squads on a third team's land.
+- **Pillage is refused** on the other side's land, and no city is bombarded, struck from range
+  or besieged.
+- **It ends** by a peace treaty (paying raiders off is that treaty in a deal), or by itself
+  after 8 turns with no squad of either side on the other's land, followed by a truce of 10
+  turns.
+- **Either side may declare war** during it, which turns it into a war. So does every other
+  declaration the rules make on the two (an event, a vote, a crusade's lender).
+- **Those a declaration draws in** (defensive-pact partners, vassals and masters) enter as raid
+  wars.
+- **The victim's escalation** costs what any declared war costs (the memory of it), nothing
+  more.
+- **Left as in a war** (docs/RAIDS.md, 13.12): spells and cards against units in a city of the
+  other side, and the acts that hand a city over without a move into it. War weariness left
+  from an earlier war still angers the cities.
+- **The AI** declares a raid war only under a leader with Raiders or Aggressive, at peace with
+  everyone, with a small army at home, on the neighbour it likes least. A raided AI defends as
+  in a war. Either AI turns the raid war into a war when the other passes its bar for a war.
+
+Its games (64 seeds, 6 civilizations, standard maps, 300 turns, against master before it): the AI
+declared 258 raid wars in 49 of the 64 games, 177 under a leader with Raiders and 81 under an
+Aggressive one. In 109 of them (42%) the raiding party stood on the other side's land within 8
+turns, and in 54 (21%) it took gold: 3159 gold in 196 takes. Of the 276 raid wars that ended by
+turn 300, those of the teams drawn in included, 121 ended by themselves after 8 quiet turns, 89 by
+a peace treaty and 66 became wars: 41 by the raided AI's choice, 14 by the raider's, the rest drawn
+in. None became a war through the cap. Wars the AI declared on a plan rise from 787 to 870,
+eliminations from 102 to 120 and cities destroyed from 257 to 303; 49 of the 64 games play out
+differently, and the rise beyond the 66 is not traced. Cities captured between civilizations: 675
+(694 before); by barbarians: 354 (353). Military at turn 100 is unchanged (9.7 units a
+civilization). Turn time, the 64 games timed back to back twice, 4 games at a time: the 15 games
+that play out the same take the same time (31.2 and 31.1 ms a turn); the 49 that differ take 6%
+more on average (30.7 and 32.5 ms) with a median change per game of 1%, and a game's change does
+not rise with the turns it spends in raid wars (correlation -0.26). The slowest single turn is 3.8
+s (1.7 s in the base, on the same seed). With the invariants checked every turn, twelve games with
+raid wars (99 between them) play through 300 turns without a failure.
+
+The AI's raiding parties arrive in 2 raid wars of 5: for its work list (TODO.md, "Raids: the
+second build"; docs/AI_LOG.md has an attempt that did not help).
+
+### 8.1 As built before 2026-11-29
 
 One kind of war; peace is an ordinary trade. A raid is an army's standing order inside a war
 (docs/RAIDS.md). War weariness comes from fighting (units killed, `team_change_war_weariness_at_plot`).
@@ -593,7 +654,8 @@ Kept: the minor leaders; the perk traits in the data; Cataclysm's own Houses, a 
 4. What a vassal gives its master, and the player's levers over it (7.6).
 5. Whether maintenance under Theocracy, Republic and Magocracy rises enough to make releasing
    cities worth it (4).
-6. The raid war: adopt 8.3, and its edges (8.4); the victim's escalation cost.
+6. The raid war (8) was built on defaults: open only where one should change. Among them, the
+   victim's escalation costs nothing beyond a declared war's memory.
 7. Forming a vassal at a capture and the puppet's capitulation (9) were built on defaults: open
    only where one should change. A vassal of another civilization is not offered.
 8. The research discount for technologies known civilizations hold (10).
@@ -604,8 +666,10 @@ Kept: the minor leaders; the perk traits in the data; Cataclysm's own Houses, a 
 12. Cities between a master and its vassal after the vassal is made (7.1): as built only by
     liberation. May a released city come back?
 13. Held cities when the war does not end: no longer arises, no city is held (9).
-14. The raid war (8.4): which of a war's consequences it carries; both sides; the sea; squads
-    split in enemy land.
+14. The raid war's reads of the war state left as a war's (docs/RAIDS.md, 13.12): spells and
+    cards against units in a city, cities handed over without a move into them. The cap binds
+    both sides, does not reach the sea, and counts units by plot, so a split stack counts by
+    plot: built as defaults (8).
 
 ## 13. Order of work
 
@@ -617,6 +681,6 @@ reasonable with it (CLAUDE.md, "How AI changes are checked").
 2. Houses removed (11): built 2026-11-28.
 3. Workers return, automated under the governed civics (5, 6): built 2026-11-28.
 4. Permanent vassals and vassals of own cities (7): built 2026-11-28.
-5. The raid war (8): TODO.md's entry since 2026-11-21.
+5. The raid war (8): built 2026-11-29.
 6. A captured city forms a vassal, and a capitulation passes to the puppet (9): built
    2026-11-29 (first built with holding, 2026-11-28).

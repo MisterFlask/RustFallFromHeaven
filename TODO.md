@@ -35,13 +35,13 @@ The first build (docs/RAIDS.md, 2026-11-21) is the Raid order, the guard's salli
 the strip timer. The owner's discussion of the same day agreed these in outline; each is its own
 build (docs/RAIDS.md, section 11):
 
-- **A raid without a war of conquest.** A war declared for a stated goal (a raid, a demand); in
-  a raid's war no city changes hands, and it ends with a truce when the raiders leave or are
-  paid. The defender can end a limited war by conceding its goal. Open: what a war of conquest
-  costs beyond it (weariness, relations), and what the victim's escalation costs. The owner's
-  shape for it of 2026-11-28 (considered, not adopted: at most 2 squads abroad, four kinds of
-  action with the capture of civilians, no war weariness, a third squad makes it an ordinary war): docs/EMPIRE.md, section 8.
-- **Paying raiders off.** A refused demand as the war's goal; a raided AI pays when the raids
+- **The raid war: the defaults await the owner's word.** Built 2026-11-29 in the owner's shape
+  of 2026-11-28 (docs/RAIDS.md, section 13; docs/EMPIRE.md, section 8, lists the defaults: what
+  counts as a squad, the cap on both sides, pillage refused, the quiet end and its truce,
+  escalation by either side at no extra cost). Not built from the outline of 2026-11-21: a war
+  declared for a stated goal that the defender ends by conceding it.
+- **Paying raiders off.** A raid war ends by an ordinary peace treaty, so raiders can be paid in
+  the deal. Not built: a refused demand as the war's goal; a raided AI that pays when the raids
   cost more than the tribute (the demands of docs/PORTING.md, "Gifts and demands").
 - **A militia building.** The owner's idea: a building that strengthens the defence of the land
   a city works. As discussed: more damage for the guard in a sally, or a militia unit in its
@@ -50,8 +50,12 @@ build (docs/RAIDS.md, section 11):
 - **A resource's term.** Raiding a resource plot takes the resource for some turns (the raider
   has it, the owner does not): the one plot outside a city's work that matters.
 - **Barbarians.** A barbarian party on a city's land met by the guard under the raid's rule.
-- **The AI goes to war to raid**, and relieves a raided city on purpose. Today it raids in the
-  wars it fights anyway (docs/RAIDS.md, section 9).
+- **The AI's raiding parties mostly do not arrive.** The AI declares raid wars under leaders
+  with Raiders or Aggressive (docs/AI.md, "Raid wars"): 258 in 64 games. In 42% the party
+  stands on the other side's land within 8 turns, in 21% it takes gold, and 121 raid wars end
+  quiet. For the AI's work list (CLAUDE.md, "AI changes"): count where a declared party stops,
+  then fix it there; declaring only from the border was tried and left the AI with 6 raid wars
+  (docs/AI_LOG.md). Not built: the AI relieving a raided city on purpose.
 - **Measure a contest's length.** A contested raid should last two to four turns; count it in
   played games before the numbers are tuned.
 
