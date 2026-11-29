@@ -251,3 +251,6 @@ barbarian unit made; per barbarian group at the end of the barbarian turn), not 
 - **Lone barbarians** from other rules (werewolves, the Goblin Fort's archers, spectres and
   wraiths, Explore Lair's results) still come one at a time and play alone unless they meet.
 - **Ships** still come one at a time; animals too.
+- **Bands do not press on at a city** (docs/ENGAGEMENTS.md, "Pressing on at a city"; merged the
+  same day as the bands, after the games above were played): a band attacks a city once a turn, as
+  the games above have it. The civilizations do press on, against barbarian cities too.
