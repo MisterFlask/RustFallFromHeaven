@@ -66,6 +66,11 @@ fn out_raiding(g: &Game, team: TeamId, a: ArmyId) -> bool {
         return true;
     }
     let Some(grp) = g.armies[a].group else { return false };
+    // Set out for a raid on an earlier turn (the raid walk's tag: moving a turn at a time, its
+    // mission's plot is short of the land).
+    if crate::traits::raid_spot_tag(g, grp).is_some_and(|q| raid_land(g, team, q)) {
+        return true;
+    }
     g.groups[grp].mission_queue.first().is_some_and(|m| {
         m.mission_type == ffh_data::MissionType::MISSION_MOVE_TO && g.map.plot_xy(m.data1, m.data2).is_some_and(|q| raid_land(g, team, q))
     })
@@ -120,15 +125,23 @@ pub(crate) fn step(g: &Game, p: PlayerId, grp: GroupId, dest: PlotIdx, flags: i3
     }
     // The raiding party may go there, a turn at a time too: a move carried on at the start of a
     // turn into a plot an enemy has entered since splits the stack unit by unit (the rules'
-    // group move), each unit a squad of its own at the cap.
-    let party = is_party(g, p, grp);
-    if !party && raid_land(g, team, dest) {
-        return Step::Closed;
-    }
+    // group move). The cheap tests first: a step to a neighbouring plot ends there; the path is
+    // searched only for a longer move, and the party is looked for only when it matters.
+    let dest_raid = raid_land(g, team, dest);
     let Some(here) = g.group_get_head_unit(grp).and_then(|u| g.unit_plot_opt(u)) else { return Step::Go };
-    let Some(path) = g.group_find_path(grp, here, dest, flags) else { return Step::Go };
+    let ((hx, hy), (dx, dy)) = (g.map.xy(here), g.map.xy(dest));
+    if !dest_raid && g.plot_distance(hx, hy, dx, dy) <= 1 {
+        return Step::Go;
+    }
+    let path = if dest_raid && !is_party(g, p, grp) { return Step::Closed } else { g.group_find_path(grp, here, dest, flags) };
+    let Some(path) = path else { return Step::Go };
+    let end_raid = path.end_turn_plot.is_some_and(|q| raid_land(g, team, q));
+    if !end_raid && path.turns <= 1 {
+        return Step::Go;
+    }
+    let party = (dest_raid || end_raid) && is_party(g, p, grp);
     match path.end_turn_plot {
-        Some(q) if !party && raid_land(g, team, q) => Step::Closed,
+        Some(_) if end_raid && !party => Step::Closed,
         Some(q) if path.turns > 1 && q != here => Step::Part(q),
         Some(q) if path.turns > 1 && q == here => Step::Closed,
         _ => Step::Go,

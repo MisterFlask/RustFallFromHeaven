@@ -244,72 +244,117 @@ fn near_enemy_city(g: &Game, v: &View, q: PlotIdx) -> bool {
     (0..DirectionType::NUM).any(|dir| g.plot_direction(x, y, DirectionType::from_usize(dir)).is_some_and(|n| g.map.plots[n].plot_city.is_some_and(|c| v.civ_enemies.contains(&g.players[g.cities[c].owner].team))))
 }
 
-/// The raid walk of [`raid`] (and of a raid war's raiding party, `raid_wars::party_turn`): a land
-/// army on the countryside of a city `city_ok` accepts takes the Raid order there
-/// (`raids::at_hold`); else it walks to the countryside within `turns` turns of the accepted city
-/// whose forecast take is largest (not stripped; a plot where the danger is well under the
-/// stack's defense and that holds no enemy unit it sees, two plots or more from the city where
-/// there is one), and takes the order on arrival. True if the stack acted.
-pub(crate) fn raid_walk(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, turns: i32, city_ok: &dyn Fn(&Game, &View, CityId) -> bool) -> bool {
+/// Where the raid walk goes ([`raid_spot`]).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) struct RaidSpot {
+    pub city: CityId,
+    pub plot: PlotIdx,
+    /// The army's forecast share a turn.
+    pub gold: i32,
+    pub turns: i32,
+}
+
+/// The raid walk's choice for land army `a` (the group `grp`, led by `u`), changing nothing: the
+/// countryside plot within `turns` turns of the city `city_ok` accepts whose forecast take is
+/// largest (not stripped; a plot where the danger is well under the stack's defense and that holds
+/// no enemy unit it sees, two plots or more from the city where there is one; not a raid enemy's
+/// land closed to the group), the city of the plot it stands on left out.
+pub(crate) fn raid_spot(g: &Game, v: &mut View, grp: GroupId, u: UnitId, a: ArmyId, turns: i32, city_ok: &dyn Fn(&Game, &View, CityId) -> bool) -> Option<RaidSpot> {
     let here = g.unit_plot(u);
     let defense: i32 = g.groups[grp].units.iter().map(|&o| defense_power(g, o)).sum::<i32>().max(1);
-    let near_city = near_enemy_city;
-    if let Some(a) = crate::raids::stack_army(g, grp) {
-        // On a raidable countryside already: the order here, if the stack may take it.
-        let here_city = g.map.plots[here].working_city.filter(|&c| g.plot_in_countryside(here, c) && city_ok(g, v, c) && !matches!(g.city_raid_state(c), ffh_core::raid::RaidState::Stripped(_)));
-        if here_city.is_some() && crate::raids::at_hold(g, v, grp, u) {
-            return true;
+    let here_city = g.map.plots[here].working_city.filter(|&c| g.plot_in_countryside(here, c) && city_ok(g, v, c));
+    let reach = v.flood.run(g, u, turns, false);
+    let mut plots: Vec<(CityId, bool, i32, PlotIdx)> = Vec::new();
+    for r in &reach {
+        let q = r.plot;
+        let Some(c) = g.map.plots[q].working_city else { continue };
+        if q == here || Some(c) == here_city || !g.plot_in_countryside(q, c) || !city_ok(g, v, c) || matches!(g.city_raid_state(c), ffh_core::raid::RaidState::Stripped(_)) {
+            continue;
         }
-        let reach = v.flood.run(g, u, turns, false);
-        // Per city: its forecast gold, and the best plot to reach (away from the city first,
-        // then the fewest turns).
-        let mut best: Option<(i32, i32, CityId, PlotIdx)> = None;
-        let mut plots: Vec<(CityId, bool, i32, PlotIdx)> = Vec::new();
-        for r in &reach {
-            let q = r.plot;
-            let Some(c) = g.map.plots[q].working_city else { continue };
-            if q == here || Some(c) == here_city || !g.plot_in_countryside(q, c) || !city_ok(g, v, c) || matches!(g.city_raid_state(c), ffh_core::raid::RaidState::Stripped(_)) {
-                continue;
-            }
-            if v.danger_at(q) * 3 >= defense * 2 || g.plot_is_visible_enemy_unit_for_unit(q, u) {
-                continue;
-            }
-            // (A raid war's enemy's land is closed to all but the raiding party: raid_wars.rs.)
-            if crate::raid_wars::off_limits(g, v.p, grp, q) {
-                continue;
-            }
-            plots.push((c, near_city(g, v, q), r.turns, q));
+        if v.danger_at(q) * 3 >= defense * 2 || g.plot_is_visible_enemy_unit_for_unit(q, u) {
+            continue;
         }
-        plots.sort_by_key(|&(c, near, turns, q)| (c, near, turns, q));
-        let mut last: Option<CityId> = None;
-        for &(c, _, turns, q) in &plots {
-            if last == Some(c) {
-                continue;
-            }
-            last = Some(c);
+        // (A raid war's enemy's land is closed to all but the raiding party: raid_wars.rs.)
+        if crate::raid_wars::off_limits(g, v.p, grp, q) {
+            continue;
+        }
+        plots.push((c, near_enemy_city(g, v, q), r.turns, q));
+    }
+    plots.sort_by_key(|&(c, near, turns, q)| (c, near, turns, q));
+    // The plot the stack set out for on an earlier turn, while it still passes: kept (the danger
+    // map changes a little each turn, and a stack choosing again walked back and forth).
+    if let Some(q) = raid_spot_tag(g, grp) {
+        if let Some(&(c, _, t, _)) = plots.iter().find(|x| x.3 == q) {
             let gold = crate::raids::forecast_gold(g, a, c);
-            if gold < 1 {
-                continue;
+            if gold >= 1 {
+                return Some(RaidSpot { city: c, plot: q, gold, turns: t });
             }
-            if best.map_or(true, |(bg, bt, bc, _)| (gold, -turns, std::cmp::Reverse(c)) > (bg, -bt, std::cmp::Reverse(bc))) {
-                best = Some((gold, turns, c, q));
-            }
-        }
-        if let Some((gold, _, c, q)) = best {
-            crate::trace!(g, v.p, "raiders: stack {:?} goes to raid {} from {:?} (+{} gold a turn)", grp, g.d.text.name(&g.cities[c].name), g.map.xy(q), gold);
-            move_to(g, grp, q, 0);
-            // There this turn: the order now (the guard's forecast needs it standing there).
-            if alive(g, grp) && g.units.contains(u) && g.unit_plot(u) == q && crate::raids::at_hold(g, v, grp, u) {
-                return true;
-            }
-            after_army(g, v, grp);
-            if alive(g, grp) && g.group_ready_to_move(grp, true) {
-                crate::units::skip(g, grp);
-            }
-            return true;
         }
     }
-    false
+    let mut best: Option<RaidSpot> = None;
+    let mut last: Option<CityId> = None;
+    for &(c, _, t, q) in &plots {
+        if last == Some(c) {
+            continue;
+        }
+        last = Some(c);
+        let gold = crate::raids::forecast_gold(g, a, c);
+        if gold < 1 {
+            continue;
+        }
+        if best.map_or(true, |b| (gold, -t, std::cmp::Reverse(c)) > (b.gold, -b.turns, std::cmp::Reverse(b.city))) {
+            best = Some(RaidSpot { city: c, plot: q, gold, turns: t });
+        }
+    }
+    best
+}
+
+/// The raid walk of [`raid`] (and of a raid war's raiding party, `raid_wars::party_turn`): a land
+/// army on the countryside of a city `city_ok` accepts takes the Raid order there
+/// (`raids::at_hold`); else it walks to [`raid_spot`]'s plot, and takes the order on arrival. True
+/// if the stack acted.
+pub(crate) fn raid_walk(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, turns: i32, city_ok: &dyn Fn(&Game, &View, CityId) -> bool) -> bool {
+    let here = g.unit_plot(u);
+    let Some(a) = crate::raids::stack_army(g, grp) else { return false };
+    // On a raidable countryside already: the order here, if the stack may take it.
+    let here_city = g.map.plots[here].working_city.filter(|&c| g.plot_in_countryside(here, c) && city_ok(g, v, c) && !matches!(g.city_raid_state(c), ffh_core::raid::RaidState::Stripped(_)));
+    if here_city.is_some() && crate::raids::at_hold(g, v, grp, u) {
+        return true;
+    }
+    let Some(spot) = raid_spot(g, v, grp, u, a, turns, city_ok) else { return false };
+    raid_set_out(g, v, grp, u, spot);
+    true
+}
+
+/// The mission AI that tags a stack walking to a raid (its plot in the group's mission AI plot:
+/// saved with the game, so the next turn's walk keeps the destination). No other AI code uses it.
+const RAID_TAG: MissionAIType = MissionAIType::MISSIONAI_GUARD_BONUS;
+
+/// The plot group `grp` set out to raid from, if it is tagged.
+pub(crate) fn raid_spot_tag(g: &Game, grp: GroupId) -> Option<PlotIdx> {
+    let gr = &g.groups[grp];
+    (gr.ai_mission_ai_type == Some(RAID_TAG)).then(|| g.map.plot_xy(gr.ai_mission_ai_x, gr.ai_mission_ai_y)).flatten()
+}
+
+/// The stack walks to `spot`, and takes the Raid order there if it arrives this turn.
+pub(crate) fn raid_set_out(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, spot: RaidSpot) {
+    crate::trace!(g, v.p, "raiders: stack {:?} goes to raid {} from {:?} (+{} gold a turn)", grp, g.d.text.name(&g.cities[spot.city].name), g.map.xy(spot.plot), spot.gold);
+    move_to(g, grp, spot.plot, 0);
+    if alive(g, grp) {
+        let (x, y) = g.map.xy(spot.plot);
+        let gr = &mut g.groups[grp];
+        gr.ai_mission_ai_type = Some(RAID_TAG);
+        gr.ai_mission_ai_x = x;
+        gr.ai_mission_ai_y = y;
+    }
+    // There this turn: the order now (the guard's forecast needs it standing there).
+    if alive(g, grp) && g.units.contains(u) && g.unit_plot(u) == spot.plot && crate::raids::at_hold(g, v, grp, u) {
+        return;
+    }
+    after_army(g, v, grp);
+    if alive(g, grp) && g.group_ready_to_move(grp, true) {
+        crate::units::skip(g, grp);
+    }
 }
 
 /// The pillage walk of [`raid`]: the enemy improvement within two turns worth most that the

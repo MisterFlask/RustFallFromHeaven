@@ -740,6 +740,11 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
 
     // Adjacent targets first (the operation's target city is left to its strike).
     crate::campaign::plan(g, v);
+    // A raid war's raiding party raids, or walks home (raid_wars.rs): before the adjacent
+    // targets and the hunt, which pulled it back to fight near home.
+    if crate::raid_wars::party_turn(g, v, grp, u) {
+        return;
+    }
     // An enemy city next to us that is empty, or that this stack clearly takes: take it, plan or
     // not (C++ `AI_stackAttackCity(1, 160)`).
     if opportune(g, v, grp, u) {
@@ -803,11 +808,6 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
     // cross the water; a stack already landed on the enemy's landmass takes the overseas city
     // (which `campaign.rs` cannot, as it only targets landmasses where we hold a city).
     if crate::naval::amphibious(g, v, grp, u) {
-        return;
-    }
-
-    // A raid war's raiding party raids, or walks home (raid_wars.rs).
-    if crate::raid_wars::party_turn(g, v, grp, u) {
         return;
     }
 
