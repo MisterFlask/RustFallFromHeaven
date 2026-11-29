@@ -206,18 +206,28 @@ impl Game {
 
     // ------------------------------------------------------------------ passing a city intact
 
+    /// The plots of city `c`'s radius that no other city works: where a held city, which works
+    /// none (it has no culture level), would work (docs/VASSALS.md, section 5.6).
+    pub(crate) fn city_free_radius_plots(&self, c: CityId) -> Vec<PlotIdx> {
+        (0..crate::defs::NUM_CITY_PLOTS)
+            .filter_map(|i| self.city_index_plot(c, i))
+            .filter(|&q| self.map.plots[q].working_city.is_none_or(|w| w == c || !self.cities.contains(w)))
+            .collect()
+    }
+
     /// City `c` of `holder` passes to `to` as a trade passes a city (no population lost, no
     /// building rolled). The culture of `culture_from` in it, on its plot and on the plots it
-    /// works (`working_city`) becomes `to`'s, and `culture_from`'s there becomes 0; `holder`'s own
+    /// works (`working_city`) or would work (its radius' plots no other city works) becomes `to`'s, and `culture_from`'s there becomes 0; `holder`'s own
     /// culture on those plots and on the 8 around it stays (a trade would clear it). Returns the
     /// new city.
     pub(crate) fn city_pass_intact(&mut self, holder: PlayerId, to: PlayerId, c: CityId, culture_from: PlayerId) -> Option<CityId> {
         let plot = self.city_plot(c);
         let (cx, cy) = self.map.xy(plot);
+        let radius = self.city_free_radius_plots(c);
         let mut cultures: Vec<(PlotIdx, i32)> = Vec::new();
         let mut keep: Vec<(PlotIdx, i32)> = Vec::new();
         for q in self.map.plot_ids() {
-            let transfer = q == plot || self.map.plots[q].working_city == Some(c);
+            let transfer = q == plot || self.map.plots[q].working_city == Some(c) || radius.contains(&q);
             if transfer {
                 cultures.push((q, self.map.plots[q].culture[culture_from]));
             }

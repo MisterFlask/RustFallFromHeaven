@@ -297,6 +297,12 @@ fn peace_passes_the_held_cities_to_one_new_vassal() {
 
     w.g.team_make_peace(t0, t1, false);
     assert!(!w.g.city_held_war_on(a));
+    let worked: Vec<PlotIdx> = w.g.map.plot_ids().filter(|&q| q != plots[0] && w.g.map.plots[q].working_city == Some(a)).collect();
+    let near_before: Vec<(PlotIdx, i32)> = worked.iter().map(|&q| (q, w.g.map.plots[q].culture[P1])).collect();
+    // A held city works no plot (it has no culture level): the plots of its radius count.
+    assert!(worked.is_empty() && near_before.is_empty());
+    let ring: Vec<(PlotIdx, i32)> = (1..9).filter_map(|i| w.g.city_index_plot(a, i)).map(|q| (q, w.g.map.plots[q].culture[P1])).filter(|&(_, c)| c > 0).collect();
+    assert!(!ring.is_empty(), "the old owner has culture around the city");
     w.g.player_do_turn(P0);
     assert_eq!(w.g.num_players(), before + 1, "one new vassal");
     let v = PlayerId((before) as u8);
@@ -321,6 +327,9 @@ fn peace_passes_the_held_cities_to_one_new_vassal() {
     assert_eq!(w.g.cities[na].culture[P1], 0);
     assert_eq!(w.g.map.plots[plots[0]].culture[v], plot_culture_before);
     assert_eq!(w.g.map.plots[plots[0]].culture[P1], 0);
+    for &(q, c) in &ring {
+        assert_eq!((w.g.map.plots[q].culture[v], w.g.map.plots[q].culture[P1]), (c, 0), "the plots around move too");
+    }
     assert!(w.g.team_is_has_tech(vt, Some(theirs)), "the old owner's techs");
     assert!(!w.g.team_is_has_tech(vt, Some(ours)), "not the holder's");
     // The holder's units stay the holder's.

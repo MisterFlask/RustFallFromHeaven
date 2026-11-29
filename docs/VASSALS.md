@@ -201,7 +201,8 @@ rolled, no occupation turns), with the old owner's culture in it (5.6).
   no culture level (no borders of its own) and does not revolt (`plot_do_culture`) **(default)**;
   unlike one, its defense is not zeroed: it is defended as any city of its holder **(default)**.
   Its owner is never asked for its production (`city_choose_production` returns; the AI's
-  production choice skips it) and it has no governor (`city_is_governed` is false;
+  production choice skips it; ffh-play never lists it among the idle cities) and it has no
+  governor, under a governed civic too (`city_is_governed` is false;
   `A held city has no governor.` from `player_check_city_governed`) **(default: the text)**.
 - It counts as a city of the holder for everything else: score, victory, the number of cities,
   supply (it is a supply home as any city of the holder) **(default)**.
@@ -261,7 +262,9 @@ Telemetry counts the vassal as `vassal` `formed_held` (value: the cities) and `f
 
 The old owner's culture in each city, on its plot and on the plots it works (`working_city`)
 becomes the receiver's, and the old owner's there becomes 0, so the city is its own people's: no
-foreign-culture unhappiness, no flip back. The holder's own culture on those plots and on the 8
+foreign-culture unhappiness, no flip back. A held city has no culture level and so works no plot:
+the plots of its radius that no other city works (`city_free_radius_plots`) count as the plots it
+works **(default)**. The holder's own culture on those plots and on the 8
 around the city stays the holder's (a trade would clear it) **(default)**. The same transfer is
 made when a city is given to an existing vassal and when it passes back to a capitulated owner
 (then it is already its own).

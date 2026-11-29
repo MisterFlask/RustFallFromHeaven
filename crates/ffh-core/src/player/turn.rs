@@ -1073,10 +1073,14 @@ impl Game {
         // work (`working_city`). Not as built: FFH2 moved the whole landmass's (and its coast's),
         // which on the capital's own landmass would strip the capital. (default)
         let city_plots: Vec<PlotIdx> = chosen.iter().map(|&c| self.city_plot(c)).collect();
+        // A held city has no culture level, so it works no plot: for another's culture
+        // (docs/VASSALS.md, section 5.6) the plots of its radius that no other city works.
+        // (default)
+        let radius: Vec<PlotIdx> = if culture_from != p { chosen.iter().flat_map(|&c| self.city_free_radius_plots(c)).collect() } else { Vec::new() };
         let mut cultures: Vec<(PlotIdx, i32)> = Vec::new();
         let mut keep: Vec<(PlotIdx, i32)> = Vec::new();
         for plot in self.map.plot_ids() {
-            let transfer = city_plots.contains(&plot) || self.map.plots[plot].working_city.is_some_and(|w| chosen.contains(&w));
+            let transfer = city_plots.contains(&plot) || self.map.plots[plot].working_city.is_some_and(|w| chosen.contains(&w)) || radius.contains(&plot);
             if transfer {
                 cultures.push((plot, self.map.plots[plot].culture[culture_from]));
             }

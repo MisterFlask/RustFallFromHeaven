@@ -372,8 +372,9 @@ pub fn check(g: &Game) {
     for p in g.player_ids() {
         let civics_govern = g.player_civics_govern(p);
         for &c in &g.players[p].cities {
-            // An outpost has no governor in any mode (docs/NAVAL.md, 9.2).
-            if civics_govern && !g.cities[c].outpost && !g.city_is_governed(c) {
+            // An outpost has no governor in any mode (docs/NAVAL.md, 9.2), nor a held city
+            // (docs/VASSALS.md, section 5).
+            if civics_govern && !g.cities[c].outpost && !g.cities[c].held && !g.city_is_governed(c) {
                 fail(format!("city {} of player {} is run by hand under a governed civic", g.cities[c].name, p.0));
             }
             if g.city_is_governed(c) && g.cities[c].order_queue.is_empty() {
