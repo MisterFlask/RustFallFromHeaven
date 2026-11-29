@@ -364,9 +364,18 @@ impl Game {
             self.unit_set_transport_unit(u, None);
         }
 
+        // This game's (docs/PORTING.md, "Changes from FFH2"): the new unit boards the old one's
+        // transport only when that transport is its own team's, as boarding asks of every unit
+        // (`unit_can_load_unit`). A unit that changes hands aboard a ship that does not (a
+        // seceding city's garrison aboard its old owner's ship in port: The Sundering; a city
+        // passed to a vassal) leaves the ship. Aboard, it entered every plot with the ship as an
+        // arriving unit of its own team: once the two were at war, the ship's move into a city
+        // killed the ship, which cannot defend there, in the middle of its own move.
         if let Some(transport) = self.unit_transport(from) {
             self.unit_set_transport_unit(from, None);
-            self.unit_set_transport_unit(u, Some(transport));
+            if self.unit_get_team(transport) == self.unit_get_team(u) {
+                self.unit_set_transport_unit(u, Some(transport));
+            }
         }
 
         for cargo in self.unit_get_cargo_units(from) {

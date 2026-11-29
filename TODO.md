@@ -19,6 +19,16 @@ wants done next into this file.
 - Other: "Next steps" in docs/PORTING.md, "Not in this change" in docs/SUPPLY.md, the "Not built"
   notes in docs/NAVAL.md
 
+## Units aboard another team's ship
+
+A unit that passes to another player in a city no longer stays aboard its old owner's ship
+(docs/PORTING.md, "Changes from FFH2"; it crashed an AI game once the two were at war). Still as in
+FFH2: a unit converted at sea that cannot stand there without the ship (a unit turned barbarian
+by a card, which uses no boats) stays aboard. Aboard a ship of a team it is at war with, it enters
+each plot with the ship as an arriving enemy: it can kill the ship in a city, or take the city.
+Decide what becomes of such a unit (put ashore at the nearest valid plot, or lost), then make
+`unit_set_xy` safe against a unit killed by its own cargo.
+
 ## Raids: the second build
 
 The first build (docs/RAIDS.md, 2026-11-21) is the Raid order, the guard's sallies, the take and

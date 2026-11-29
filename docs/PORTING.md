@@ -91,6 +91,17 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **A unit that changes hands leaves a ship that does not** (a fix, 2026-11-29; `unit_convert`).
+  FFH2's `CvUnit::convert` puts the new unit aboard the old unit's transport, whoever owns it.
+  Here it boards that transport only when the transport is its own team's, as boarding asks of
+  every unit; otherwise it stands on the plot. Units pass to another player in a city: a seceding
+  city's garrison (The Sundering), a city passed to a vassal or formed into one, units lent to a
+  crusade's Host. One aboard a ship in port stayed aboard its old owner's ship, went where the
+  ship went, and entered each plot as an arriving unit of its own team. Once the two were at war,
+  the ship's move into a city killed the ship (it cannot defend in a city) in the middle of its
+  own move: a crash, found in an AI game. Left as in FFH2: a unit converted where it cannot stand
+  without the ship (at sea, a unit that uses no boats: one turned barbarian) is not put ashore
+  (TODO.md, "Units aboard another team's ship").
 - **Mages and recon units are army units; an army of recon units only needs no supply line** (the
   owner's decision, 2026-11-29; docs/ARMIES.md "Army units", docs/SUPPLY.md section 2).
   `unit_type_is_army_unit` accepts every land unit with an attack and a unit combat but animals,

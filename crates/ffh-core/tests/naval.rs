@@ -480,6 +480,29 @@ fn a_flat_movement_unit_in_boats_still_crosses_one_water_plot_a_turn() {
 }
 
 #[test]
+fn a_unit_that_changes_hands_leaves_a_ship_that_does_not() {
+    let mut w = world();
+    // A Warrior aboard its owner's Galleon in port.
+    let galleon = w.unit(w.p0, "UNIT_GALLEON", 5, 2);
+    let u = w.unit(w.p0, "UNIT_WARRIOR", 5, 2);
+    w.g.unit_set_transport_unit(u, Some(galleon));
+    assert_eq!(w.g.units[galleon].cargo, 1);
+    // It passes to player 1, as a seceding city's garrison does (`unit_convert`): not aboard
+    // another team's ship.
+    let nu = w.unit(w.p1, "UNIT_WARRIOR", 5, 2);
+    w.g.unit_convert(nu, u);
+    assert_eq!(w.g.units[nu].transport_unit, None);
+    assert_eq!(w.g.units[galleon].cargo, 0);
+    // A unit that becomes another of its owner's stays aboard (an upgrade).
+    let u2 = w.unit(w.p0, "UNIT_WARRIOR", 5, 2);
+    w.g.unit_set_transport_unit(u2, Some(galleon));
+    let nu2 = w.unit(w.p0, "UNIT_AXEMAN", 5, 2);
+    w.g.unit_convert(nu2, u2);
+    assert_eq!(w.g.units[nu2].transport_unit, Some(galleon));
+    assert_eq!(w.g.units[galleon].cargo, 1);
+}
+
+#[test]
 fn an_upgrade_at_sea_keeps_the_wear() {
     let mut w = world();
     let galley = w.unit(w.p0, "UNIT_GALLEY", 8, 1);
