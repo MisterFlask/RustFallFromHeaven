@@ -269,6 +269,12 @@ dearer. A national unit whose class's units alive and in production in other cit
 its limit is weighed at the over-limit price (`production::national_turns`): the rules price it
 by the units alive only, so before this several cities each started one at the normal cost and
 paid 500% when the others finished (early Skirmishers by fives, at 250 hammers each).
+The tier-1 back-row units (the Slinger, the Apprentice, the Novice, the Lightbringer:
+docs/EARLY_UNITS.md, "Tier-1 roots") never win that weighing against the Warrior, so the attacker
+steps (the barbarian force, the army interleave, `campaign::army_choice`) go through
+`production::attacker_unit`: while the best attacker is tier 1, the fourth and fifth of every
+five attackers (alive and in training) are the back-row unit the player has fewest of, trained
+with the attack AI so they march with the Warriors. Ad hoc, not measured as a decision.
 
 **Effects in the rules' code** (`code_effects.rs`, once switch `CODE_EFFECTS`). FfH 0.41 gives a
 building's plain effects in the XML, which the value above reads, and its special ones in Python,
@@ -1482,14 +1488,15 @@ ported; the judgement is here. Only what a human could see is read.
   governed civic, in financial trouble (`production::financial_trouble`) and keeping at least 4
   cities, it forms a vassal of its 3 costliest cities in maintenance, the capital left out. A
   rules change's first AI (CLAUDE.md, "How AI changes are checked"): not measured as a behaviour.
-- **A conquered city held for a vassal** (`hold_choice`, 2026-11-28; docs/VASSALS.md section 5):
-  a conqueror not under a governed civic, in financial trouble or with at least 7 cities
-  (`VASSAL_MIN_CITIES` + `FORM_KEEP`, where `form_own` fires) gives the city to its vassal of the
-  old owner's civilization with the most cities (fewer, larger vassals), else holds it when Hold
-  is offered; otherwise it decides as before. The human's advisor suggests the same. Trace
-  `give|hold conquered city ...`, telemetry decision `held_city` (`give` / `hold`, why
-  `financial_trouble` / `many_cities`). A held city is defended as any city of ours: nothing in
-  the AI tells it apart. A rules change's first AI: not measured as a behaviour.
+- **A conquered city and the vassals of its civilization** (`capture_choice`, 2026-11-28;
+  docs/VASSALS.md section 5): a conqueror not under a governed civic, in financial trouble or with
+  at least 7 cities (`VASSAL_MIN_CITIES` + `FORM_KEEP`, where `form_own` fires) gives the city to
+  its vassal of the old owner's civilization with the most cities (fewer, larger vassals), else
+  forms a new vassal of it when Form a vassal is offered; otherwise it decides as before. The
+  human's advisor suggests the same. Trace `give|form conquered city ...`, telemetry decision
+  `capture_vassal` (`give` / `form`, why `financial_trouble` / `many_cities`). Its choice to
+  capitulate and a master's to accept are unchanged: they do not look at the puppet a capitulation
+  would pass to (5.4). A rules change's first AI: not measured as a behaviour.
 
 Measured with `FFH_AI_VASSAL_OFF` (the switch, removed 2026-11-10), full games of ffh-ai only:
 off, a player neither sought nor agreed to vassalage, and as the master took a vassal only when
@@ -1789,6 +1796,24 @@ marching recruits").
   of one there (the rules keep an army that enters a city an army); it joins that city's garrison,
   so the garrison shows what holds the city and the Armies screen only the field armies (a taken-over
   turn-180 game had 10 armies of one unit, most of them defenders in cities).
+- **Casters and explorers in armies** (2026-11-29: the rules made mages and recon units army
+  units, docs/ARMIES.md). A rules change, so the AI was made to go on as before, not measured
+  for it. A caster that marches with a stack (a war wizard, `magic::join_stack`) is now in the
+  stack's army, as docs/AI.md "the caster school" means by "marches with the army"; the sizes the
+  AI reads count the army's fighters only (`armies::army_fighters`: all but the arcane casters,
+  `magic::arcane`), so the main army's choice (two fighters at least), its shortfall and its siege
+  share are what they were, and the campaign's force estimates already left casters out
+  (`campaign::fights`). `army_needed_for_war` and `army_size` count units by AI role, so neither
+  changed. Recon units in a field role (a Hunter, a Ranger, an Assassin as `UNITAI_ATTACK`) are
+  soldiers and count; `reinforcement_unit` may now pick one (they serve in armies now). An
+  explorer (`UNITAI_EXPLORE`) or a lone caster is a one-unit army: `join_main_army` skips both
+  (their roles move them), an explorer's army needs no supply line (`supply::may_move` passes it,
+  `supply::cut` is never true for it, and overseas it is no army a ship comes for:
+  `supply::stranded_at`), and a lone caster's work (`units::caster`: blessings, city spells,
+  terraforming) goes only to plots with a supply line or in our land; on its way to an
+  operation's stack it goes on. City mages, node builders and terraformers keep to our territory
+  (`MOVE_SAFE_TERRITORY`). City mages stay in their cities' garrisons, which the garrison quotas
+  count by AI role as before (`production::garrison`).
 
 A sanity run (2026-11-23; `ffh-stress`, 4 seeds, 150 turns; not compared against the base, not a
 verdict): no panic or check failure; main armies of 4.8 to 6.7 units on average at war (max 8, the

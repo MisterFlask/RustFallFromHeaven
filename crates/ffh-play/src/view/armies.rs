@@ -45,15 +45,18 @@ pub fn siege_hold_text(g: &Game, a: ArmyId) -> Option<String> {
 /// `turns_to_starvation` (Hunger: the turn starts with the line cut before Starvation; else
 /// null), `line` (the line as it is traced now, [`supply_line_json`]; null: cut), `raiding` (it
 /// holds a Raid order: supplied whatever its line, docs/RAIDS.md section 3), `home` (it stands in
-/// its owner's territory: supplied with no line, `line` null) and `text`, the
+/// its owner's territory: supplied with no line, `line` null), `recon` (its units are all recon
+/// units: it needs no line, `line` null; docs/SUPPLY.md, section 2) and `text`, the
 /// state in the bare words of the Armies screen and the unit panel.
 pub fn supply_json(v: &Viewer, a: ArmyId) -> Json {
     let g = v.g;
     let d = g.d;
     let state = g.army_supply_state(a);
-    // Within its owner's borders an army needs no line (docs/SUPPLY.md, section 2): none is drawn.
-    let home = g.army_supply_home(a);
-    let line = if home { None } else { g.army_supply_line(a) };
+    // Within its owner's borders an army needs no line (docs/SUPPLY.md, section 2), nor does an
+    // army of recon units only: none is drawn.
+    let recon = !g.army_needs_supply(a);
+    let home = !recon && g.army_supply_home(a);
+    let line = if home || recon { None } else { g.army_supply_line(a) };
     let budget = d.defines.supply_line_budget;
     let supplied = |l: &SupplyLine| match l.source {
         // At sea, in range of a port (docs/NAVAL.md, 3.3 and 10).
@@ -62,10 +65,11 @@ pub fn supply_json(v: &Viewer, a: ArmyId) -> Json {
     };
     // No line: why a supply ship of the human's on or by the army's plot is no source
     // (docs/NAVAL.md, 4.6 and 10: `the transport is in Sirens' Water, held by Lanun.`).
-    let sea_why = if line.is_none() && !home { g.army_plot(a).and_then(|q| crate::view::seas::transport_refusal(v, q)) } else { None };
+    let sea_why = if line.is_none() && !home && !recon { g.army_plot(a).and_then(|q| crate::view::seas::transport_refusal(v, q)) } else { None };
     // Raids (docs/RAIDS.md, section 3): an army holding the Raid order lives off the land.
     let raiding = g.army_raid_city(a).is_some();
     let mut text = match state {
+        SupplyState::Supplied if recon => "Supplied: recon units only, no supply line needed.".to_string(),
         SupplyState::Supplied if raiding => "Supplied: raiding, no supply line needed.".to_string(),
         SupplyState::Supplied if home => "Supplied: in your territory, no supply line needed.".to_string(),
         SupplyState::Supplied => match (&line, &sea_why) {
@@ -102,6 +106,7 @@ pub fn supply_json(v: &Viewer, a: ArmyId) -> Json {
         "line" => line.as_ref().map(|l| supply_line_json(g, l)),
         "raiding" => raiding,
         "home" => home,
+        "recon" => recon,
         "text" => text,
     }
 }

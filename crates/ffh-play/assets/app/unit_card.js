@@ -198,6 +198,21 @@ export function unitCard(u, { chips = [], hint = null, figure = null } = {}) {
   ];
 }
 
+/** Upgrade targets `list` (each class's default unit) as the viewer's civilization's own units of
+ *  those classes (the Khazad's Archer is the Dwarven Slinger), without the classes it has none of;
+ *  as they are when the server sends no civilization units. */
+function ownUpgrades(list) {
+  const units = info("CivilizationType", me()?.civ)?.units;
+  if (!Array.isArray(units)) return list;
+  const own = new Map(units.map(([cls, u]) => [cls, u]));
+  return list
+    .map((u) => {
+      const cls = info("UnitType", u)?.class;
+      return own.has(cls) ? own.get(cls) : u;
+    })
+    .filter((u) => u != null && u >= 0);
+}
+
 /** The card of unit type `i` (every unit type's tooltip: infotips.js `infoTip`): `title` in place
  *  of its name, `extra` nodes after its chips (a city's numbers), `hint` what a click
  *  does, `effects` the markup shown when the data has no `sections` (an older server). Returns
@@ -209,7 +224,7 @@ export function unitTypeCard(i, { hint = null, extra = null, title = null, effec
   const name = title ?? dname("UnitType", i);
   const more = [
     namedChips("abilities", "Abilities", (t.abilities ?? []).map((s) => dname("SpellType", s))),
-    namedChips("upgrades_to", "Upgrades to", (t.upgrades_to ?? []).map((u) => dname("UnitType", u))),
+    namedChips("upgrades_to", "Upgrades to", ownUpgrades(t.upgrades_to ?? []).map((u) => dname("UnitType", u))),
     promotionBlock("starts_with", "Starts with", t.free_promotions),
   ];
   // An older server: its `effects` as one block.

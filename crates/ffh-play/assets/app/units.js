@@ -25,7 +25,6 @@ import { withCalc, calcTip } from "./calc.js";
 import { remindersNode } from "./keywords.js";
 import { forceLabel, stackForce, viewForces, THREAT_RANGE } from "./stacks.js";
 import { raidTone } from "./raids.js";
-import { heldLine } from "./held_view.js";
 import { openEstablish, openRefit } from "./trade.js";
 import { caravanTipLines } from "./trade_view.js";
 import { squadBoard, squadName, roman, stripGroups, setSquadUnitTip } from "./squads.js";
@@ -999,8 +998,6 @@ function showTip() {
     if (city.siege) lines.push(h(`div.tip-siege${city.siege.state === "starvation" ? ".bad" : ".warn"}`, `Siege turn ${city.siege.turn}. ${city.siege.text}`));
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped (its text names the state).
     if (city.raid) lines.push(h(`div.tip-raid.${raidTone(city.raid)}`, city.raid.text));
-    // A held city (docs/VASSALS.md, 5.9): what it is held for and when it passes.
-    if (city.held) lines.push(h("div.tip-held", heldLine(city.held)));
     // A ritual under way (the view's `ritual`): its plot is seen by every player.
     if (city.ritual) lines.push(h("div.tip-ritual", `Ritual under way: ${city.ritual}. This plot is visible to every player.`));
     // The Sea layer (docs/NAVAL.md section 10): a port of yours names the range it gives.
@@ -1073,7 +1070,7 @@ function showTip() {
     if (path.supply) {
       const s = path.supply;
       // At sea (docs/NAVAL.md 3.3): in range of a port.
-      lines.push(h(`div.tip-supply${s.ok ? "" : ".warn"}`, !s.ok ? (s.sea_why ? `No supply line: ${s.sea_why}` : "No supply line") : s.home ? "Supplied (your territory)" : s.sea_port ? `Supplied: at sea, in range of ${s.sea_port}` : `Supplied (cost ${s.cost} of ${s.budget})`));
+      lines.push(h(`div.tip-supply${s.ok ? "" : ".warn"}`, !s.ok ? (s.sea_why ? `No supply line: ${s.sea_why}` : "No supply line") : s.recon ? "Supplied (recon units only)" : s.home ? "Supplied (your territory)" : s.sea_port ? `Supplied: at sea, in range of ${s.sea_port}` : `Supplied (cost ${s.cost} of ${s.budget})`));
     }
     // The sea (docs/NAVAL.md section 10): where the path goes in boats, and out of range.
     for (const t of path.sea?.lines ?? []) lines.push(h(`div.tip-sea${seaLineWarns(t) ? ".warn" : ""}`, t));
@@ -1533,7 +1530,7 @@ export function armyById(id) {
 
 /** The unit's army (its name; out of supply in warning colours), "garrison", or "waypoint" (on
  *  its way to a city's waypoint: in no army and no garrison); null without armies or for a unit
- *  outside them (heroes, mages, recon units, summons, ships, workers). */
+ *  outside them (heroes, summons, animals, ships, workers). */
 function armyBadge(u) {
   if (u.waypoint) return h("span.badge.waypoint", { title: `Waypoint: ${u.waypoint}` }, "waypoint");
   const a = armyById(u.army);
@@ -1718,7 +1715,7 @@ function armyLine() {
     " ",
     h("button.link.small", { onclick: () => emit("open-screen", "armies"), title: "The Armies screen [F5]" }, "armies"),
     // Supply (docs/SUPPLY.md, section 5): its state in bare words.
-    a.supply?.text ? h(`div.army-supply${a.supply.state === "supplied" && (a.supply.line || a.supply.raiding || a.supply.home) ? ".dim" : ".warn"}`, a.supply.text) : null,
+    a.supply?.text ? h(`div.army-supply${a.supply.state === "supplied" && (a.supply.line || a.supply.raiding || a.supply.home || a.supply.recon) ? ".dim" : ".warn"}`, a.supply.text) : null,
     // Held in an invested city (docs/SUPPLY.md 3.2).
     a.held ? h("div.warn.army-held", a.held) : null,
   );

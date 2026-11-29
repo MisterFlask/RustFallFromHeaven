@@ -1,35 +1,26 @@
-//! Held cities (docs/VASSALS.md, sections 5 and 5.9): staged saves for the capture's question and
-//! the held city's screens, built by hand on a duel (seed 11, turn 4), no seed's story.
+//! Captured cities and puppets (docs/VASSALS.md, sections 5 and 5.9): staged saves for the
+//! capture's question and a capitulation into a puppet, built by hand on a duel (seed 11, turn 4),
+//! no seed's story.
 //!
 //! The world: the human at war with the AI, which has its capital and a second city of size 5
 //! with a library, a granary and a market (the target) on the best free site; the target
 //! undefended, its Sentinels breached, a human warrior beside it that takes it by walking in; a
 //! leader of the AI's civilization free.
-//! - `held-city`: the capture is next (the question offers Keep, Raze, Hold).
-//! - `held-city-give`: also a vassal of the human of the AI's civilization (Give shown).
-//! - `held-city-noleader`: every leader of the AI's civilization in play (Hold refused).
-//! - `held-city-held`: the target taken and held, the war on, a warrior of the human in it.
-//! - `held-city-peace`: as `held-city-held`, with peace made: ending the turn hands it over.
+//! - `capture-vassal`: the capture is next (the question offers Keep, Raze, Form a vassal).
+//! - `capture-vassal-give`: also a vassal of the human of the AI's civilization (Give shown).
+//! - `capture-vassal-noleader`: every leader of the AI's civilization in play (Form refused).
+//! - `capitulate-puppet`: the human knows Code of Laws and has a vassal of the AI's civilization
+//!   (the puppet); the AI is crushed (ten turns of war, a tenth of the human's power, the war's
+//!   success the human's), so it capitulates when asked: its cities then pass to the puppet.
 
 use std::path::Path;
-use std::sync::Arc;
 
-use ffh_core::controller::{ConqueredCityChoice, ConqueredCityQuestion, Controller};
 use ffh_core::ffh::cards::{sundering, world};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
 use crate::json::Json;
-
-/// A conqueror that holds what it takes (the staged capture of `held-city-held`).
-struct Holds;
-
-impl Controller for Holds {
-    fn conquered_city_choice(&self, _g: &Game, _p: PlayerId, _c: CityId, _q: &ConqueredCityQuestion) -> ConqueredCityChoice {
-        ConqueredCityChoice::Hold
-    }
-}
 
 /// The best free site for a new city (not on the human's land, away from the cities there are).
 fn site(g: &Game, not: PlayerId) -> Result<(i32, i32), String> {
@@ -40,7 +31,7 @@ fn site(g: &Game, not: PlayerId) -> Result<(i32, i32), String> {
 }
 
 /// Writes the staged save of `kind` (the module comment) into `dir`.
-pub fn held_city(dir: &Path, kind: &str) -> Result<Json, String> {
+pub fn capture_vassal(dir: &Path, kind: &str) -> Result<Json, String> {
     let d = ffh_data::global();
     let mut s = super::duel_as(dir, 11, 4, None)?;
     let h = s.human;
@@ -98,22 +89,25 @@ pub fn held_city(dir: &Path, kind: &str) -> Result<Json, String> {
         }
     }
     let mut vassal = None;
-    match kind {
-        "held-city" => {}
-        "held-city-give" => {
-            let l = sundering::faction_leader(g, civ, &[]).ok_or("no free leader")?;
-            let v = g.add_player(l, civ);
-            let (vx, vy) = site(g, h)?;
-            g.player_init_city(v, vx, vy, true, true);
-            let vt = g.players[v].team;
-            g.team_meet(my, vt, false);
-            g.team_assign_vassal(my, vt, false);
-            if !g.players[v].alive || !g.teams[vt].vassal[my] {
-                return Err("the staged vassal is not one".into());
-            }
-            vassal = Some(v);
+    // A vassal of the human of the AI's civilization (the puppet).
+    let make_vassal = |g: &mut Game| -> Result<PlayerId, String> {
+        let l = sundering::faction_leader(g, civ, &[]).ok_or("no free leader")?;
+        let v = g.add_player(l, civ);
+        let (vx, vy) = site(g, h)?;
+        g.player_init_city(v, vx, vy, true, true);
+        let vt = g.players[v].team;
+        g.team_meet(my, vt, false);
+        g.team_meet(their, vt, false);
+        g.team_assign_vassal(my, vt, false);
+        if !g.players[v].alive || !g.teams[vt].vassal[my] {
+            return Err("the staged vassal is not one".into());
         }
-        "held-city-noleader" => {
+        Ok(v)
+    };
+    match kind {
+        "capture-vassal" => {}
+        "capture-vassal-give" => vassal = Some(make_vassal(g)?),
+        "capture-vassal-noleader" => {
             let mut n = 0;
             while let Some(l) = sundering::faction_leader(g, civ, &[]) {
                 let q = g.add_player(l, civ);
@@ -124,18 +118,14 @@ pub fn held_city(dir: &Path, kind: &str) -> Result<Json, String> {
                 }
             }
         }
-        "held-city-held" | "held-city-peace" => {
-            let human = g.controllers[h].clone();
-            g.controllers[h] = Arc::new(Holds);
-            g.player_acquire_city(h, c, true, false, true);
-            g.controllers[h] = human;
-            let held = g.map.plots[city_plot].plot_city.filter(|&n| g.city_is_held(n)).ok_or("the city is not held")?;
-            g.player_init_unit(h, warrior, x, y, None, None);
-            if kind == "held-city-peace" {
-                g.team_make_peace(my, their, false);
-            }
-            let paths = s.save(kind).map_err(|e| format!("save: {e:?}"))?;
-            return Ok(crate::jobj! { "stage" => kind, "save" => paths.save.display().to_string(), "city" => held, "x" => x, "y" => y, "enemy" => enemy });
+        "capitulate-puppet" => {
+            vassal = Some(make_vassal(g)?);
+            g.team_set_has_tech(my, d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(h), false, false);
+            // Crushed: ten turns of war, a tenth of the power, the war going the human's way.
+            g.teams[their].ai_at_war_counter[my] = 10;
+            g.teams[my].ai_war_success[their] = 1000;
+            g.players[h].power = 10 * g.players[enemy].power.max(10);
+            g.player_kill_units(enemy);
         }
         other => return Err(format!("unknown stage {other}")),
     }

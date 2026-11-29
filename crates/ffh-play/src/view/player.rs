@@ -328,8 +328,7 @@ pub fn players(v: &Viewer) -> Json {
         // A crusade's Host (docs/CRUSADE.md): an army, not a civilization to talk to.
         j.set("crusade_host", g.player_is_crusade_host(p));
     }
-    // Held cities (docs/VASSALS.md, 5.9): a line per old owner, under the list.
-    crate::jobj! { "me" => v.h, "players" => Json::Arr(list), "held" => crate::view::held::lines(v) }
+    crate::jobj! { "me" => v.h, "players" => Json::Arr(list) }
 }
 
 /// The teams a war between teams `t` and `other` brings in, as `team_declare_war` propagates it

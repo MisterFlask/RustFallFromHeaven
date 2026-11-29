@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+// Screenshots of a recon army's supply as the player sees it (docs/SUPPLY.md, section 2: an army
+// of recon units only needs no supply line; CLAUDE.md, "Show UI changes in a screenshot"):
+// phone-readable crops at deviceScaleFactor 2 on the HD-2D map (`?renderer=hd2d&force3d=1`;
+// SwiftShader here unless --gpu).
+//
+//   node tools/supply-recon-shots.mjs --bin <built>/ffh-play [--out docs/shots/supply]
+//                                     [--assets crates/ffh-play/assets] [--gpu]
+//
+// `stage supply-recon` (two Scouts of the human's beyond the supply budget): recon-army-line.png
+// (the unit panel's army line with its supply text) and recon-armies.png (the Armies screen's
+// card).
+
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { ROOT, parseArgs, findBin, tempDir, startServer, stage, until, skipped, chromiumLaunch } from "./web-lib.mjs";
+
+const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", gpu: "flag" });
+const OUT = path.resolve(args.out ?? path.join(ROOT, "docs", "shots", "supply"));
+const ASSETS = path.resolve(args.assets ?? path.join(ROOT, "crates", "ffh-play", "assets"));
+const VIEW = { width: 1100, height: 880 };
+
+async function loadPlaywright() {
+  try {
+    return await import("playwright");
+  } catch {
+    /* not installed locally */
+  }
+  const require = createRequire(import.meta.url);
+  const roots = [path.join(path.dirname(process.execPath), "..", "lib", "node_modules"), ...(process.env.NODE_PATH ?? "").split(path.delimiter).filter(Boolean)];
+  for (const r of roots) {
+    try {
+      return require(require.resolve("playwright", { paths: [r] }));
+    } catch {
+      /* next */
+    }
+  }
+  return null;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** A crop around the union of what `sels` match (with `pad` CSS px), at most `maxW` wide. */
+async function crop(page, sels, name, { pad = 8, maxW = 560 } = {}) {
+  const r = await page.evaluate((sels) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const s of sels) {
+      for (const e of document.querySelectorAll(s)) {
+        if (e.hidden) continue;
+        const b = e.getBoundingClientRect();
+        if (!b.width || !b.height) continue;
+        x0 = Math.min(x0, b.left), y0 = Math.min(y0, b.top), x1 = Math.max(x1, b.right), y1 = Math.max(y1, b.bottom);
+      }
+    }
+    return x0 === Infinity ? null : { x0, y0, x1, y1, w: innerWidth, h: innerHeight };
+  }, sels);
+  if (!r) throw new Error(`${name}: nothing matches ${sels.join(", ")}`);
+  const x = Math.max(0, Math.floor(r.x0 - pad));
+  const y = Math.max(0, Math.floor(r.y0 - pad));
+  const w = Math.min(maxW, Math.ceil(r.x1 + pad) - x, r.w - x);
+  const h = Math.min(Math.ceil(r.y1 + pad) - y, r.h - y);
+  await page.screenshot({ path: path.join(OUT, name), clip: { x, y, width: w, height: h }, timeout: 300000 });
+  console.log(`${name}: ${w} x ${h} CSS px`);
+}
+
+async function main() {
+  const bin = findBin(args.bin);
+  const pw = await loadPlaywright();
+  if (!pw) return skipped("supply-recon-shots", "no playwright package");
+  fs.mkdirSync(OUT, { recursive: true });
+  const saves = tempDir("supply-recon-shots");
+  const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
+  try {
+    const st = await stage(bin, "supply-recon", path.join(saves, "staged-supply-recon"));
+    const server = await startServer({ bin, saves, extra: ["--load", st.save, "--assets", ASSETS] });
+    try {
+      const page = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 2 });
+      page.on("pageerror", (e) => console.error(`page error: ${e.message}`));
+      page.on("console", (m) => m.type() === "error" && console.error(`console: ${m.text()}`));
+      await page.goto(`${server.url}/?renderer=hd2d&force3d=1`);
+      await until(() => page.evaluate(() => !!(window.ffh?.ready && window.ffh.S.view && window.ffh.S.map && window.ffh.S.status?.phase === "human")), "the staged game", 240000, 250);
+      await sleep(3000);
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press("Escape");
+        await sleep(250);
+      }
+      await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
+      await page.evaluate((ids) => window.ffh.units.select(ids, { center: true }), st.units);
+      await until(() => page.evaluate(() => !!document.querySelector("#unit-panel .army-line .army-supply")), "the army line's supply", 30000);
+      await sleep(args.gpu ? 2500 : 20000);
+      await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
+      await crop(page, ["#unit-panel .army-line"], "recon-army-line.png", { maxW: 700 });
+      await page.evaluate(() => {
+        window.ffh.openScreen("armies");
+      });
+      const card = `.army-card[data-army="${st.army}"]`;
+      await until(() => page.evaluate((c) => !!document.querySelector(`${c} .army-supply`), card), "the Armies screen's card", 90000);
+      await sleep(800);
+      await page.evaluate((c) => {
+        const e = document.querySelector(c);
+        e.id = "recon-card";
+        e.scrollIntoView({ block: "center" });
+      }, card);
+      await sleep(300);
+      await crop(page, ["#recon-card .army-title", "#recon-card .army-supply"], "recon-armies.png", { maxW: 760 });
+      await page.close();
+    } finally {
+      await server.stop();
+    }
+  } finally {
+    await browser.close();
+    fs.rmSync(saves, { recursive: true, force: true });
+  }
+  console.log(`supply-recon-shots: written to ${path.relative(process.cwd(), OUT) || OUT}`);
+  return 0;
+}
+
+main().then(
+  (code) => process.exit(code ?? 0),
+  (e) => {
+    console.error(`supply-recon-shots: FAILED: ${e.stack ?? e}`);
+    process.exit(1);
+  },
+);

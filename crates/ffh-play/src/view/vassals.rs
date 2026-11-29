@@ -23,8 +23,25 @@ pub fn refusal_text(g: &Game, r: FormVassalRefusal) -> String {
         FormVassalRefusal::TooFew => format!("Needs at least {} cities.", g.d.defines.vassal_min_cities),
         FormVassalRefusal::NoCapital => "Needs a capital.".to_string(),
         FormVassalRefusal::Capital => "The capital cannot be given.".to_string(),
-        FormVassalRefusal::Held => ffh_core::player::held::HELD_CANNOT_BE_GIVEN.to_string(),
         FormVassalRefusal::NoLeader => "No leader is free to rule it.".to_string(),
+    }
+}
+
+/// The capitulation item's text (docs/VASSALS.md, 5.4) when `capitulator`'s capitulation to
+/// `master`'s team would pass it whole to a puppet of its civilization, as `viewer` reads it: the
+/// master's side `Capitulation: their cities pass to Sabathiel of the Bannor, your vassal.`, the
+/// capitulator `Capitulation: your cities pass to Sabathiel of the Bannor. Your game ends.`;
+/// `None` when it would make a vassal as before (or `viewer` is neither).
+pub fn capitulation_text(g: &Game, capitulator: PlayerId, master: PlayerId, viewer: PlayerId) -> Option<String> {
+    let mt = g.players[master].team;
+    let puppet = g.player_capitulation_puppet(capitulator, mt)?;
+    let (name, civ) = (g.player_get_name(puppet), g.player_get_civilization_short_description(puppet));
+    if g.players[viewer].team == mt {
+        Some(format!("Capitulation: their cities pass to {name} of the {civ}, your vassal."))
+    } else if viewer == capitulator {
+        Some(format!("Capitulation: your cities pass to {name} of the {civ}. Your game ends."))
+    } else {
+        None
     }
 }
 
@@ -61,7 +78,6 @@ pub fn form_vassal(v: &Viewer, chosen: &[CityId]) -> Result<Json, crate::query::
     check_cities(g, v.h, chosen).map_err(crate::query::invalid)?;
     let capital = g.player_get_capital_city(v.h);
     let capital_why = refusal_text(g, FormVassalRefusal::Capital);
-    let held_why = refusal_text(g, FormVassalRefusal::Held);
     let cities: Vec<Json> = g.players[v.h]
         .cities
         .iter()
@@ -72,7 +88,7 @@ pub fn form_vassal(v: &Viewer, chosen: &[CityId]) -> Result<Json, crate::query::
                 "name" => city_name(g, c),
                 "capital" => is_capital,
                 "chosen" => chosen.contains(&c),
-                "disabled" => if is_capital { Some(capital_why.clone()) } else { g.cities[c].held.then(|| held_why.clone()) },
+                "disabled" => is_capital.then(|| capital_why.clone()),
             }
         })
         .collect();
@@ -110,7 +126,6 @@ mod tests {
             FormVassalRefusal::TooFew,
             FormVassalRefusal::NoCapital,
             FormVassalRefusal::Capital,
-            FormVassalRefusal::Held,
             FormVassalRefusal::NoLeader,
         ]
         .into_iter()
@@ -124,7 +139,6 @@ mod tests {
                 "Needs at least 3 cities.",
                 "Needs a capital.",
                 "The capital cannot be given.",
-                "A held city cannot be given.",
                 "No leader is free to rule it.",
             ]
         );

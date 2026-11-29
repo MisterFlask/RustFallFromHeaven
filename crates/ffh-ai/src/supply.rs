@@ -73,7 +73,7 @@ pub(crate) fn army_of(g: &Game, grp: GroupId) -> Option<ArmyId> {
 
 /// Whether the group is an army whose line is cut (hungry or starving).
 pub(crate) fn cut(g: &Game, grp: GroupId) -> bool {
-    army_of(g, grp).is_some_and(|a| g.armies[a].unsupplied_turns > 0)
+    army_of(g, grp).is_some_and(|a| g.army_supply_turns(a) > 0)
 }
 
 /// Plots the group covers in two turns: twice its slowest unit's moves (at least 2).
@@ -88,11 +88,15 @@ fn dist(g: &Game, a: PlotIdx, b: PlotIdx) -> i32 {
 }
 
 /// May the group take a move toward `dest` this turn, marching on the enemy city on `city` (if
-/// any)? Not an army: yes. Else: yes into a city of ours, when it stays where it is,
+/// any)? Not an army, or an army that needs no line (recon units only: a scout's or an explorer's,
+/// `Game::army_needs_supply`): yes. Else: yes into a city of ours, when it stays where it is,
 /// when `city` is within two turns of the plot it reaches this turn, when that plot is in our
 /// territory, or when it has a supply line. At most one path search and one line search.
 pub(crate) fn may_move(g: &Game, grp: GroupId, dest: PlotIdx, city: Option<PlotIdx>) -> bool {
     let Some(a) = army_of(g, grp) else { return true };
+    if !g.army_needs_supply(a) {
+        return true;
+    }
     let p = g.armies[a].owner;
     let team = g.players[p].team;
     if g.map.plots[dest].plot_city.is_some_and(|c| g.cities.contains(c) && g.players[g.cities[c].owner].team == team) {
@@ -208,7 +212,7 @@ pub(crate) fn fall_back(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> 
 
 /// Has the army starved for [`STRANDED_TURNS`] of its owner's turns in a row?
 fn starved_long(g: &Game, a: ArmyId) -> bool {
-    g.armies[a].unsupplied_turns - g.d.defines.supply_hunger_turns >= STRANDED_TURNS
+    g.army_supply_turns(a) - g.d.defines.supply_hunger_turns >= STRANDED_TURNS
 }
 
 /// Does `p` have a city on `area`, or a settler there (which will found one)?
@@ -236,7 +240,8 @@ pub(crate) fn stranded_at(g: &Game, v: &View, q: PlotIdx) -> bool {
         return false;
     }
     let p = v.p;
-    let army = g.map.plots[q].units.iter().any(|&o| g.units[o].owner == p && !g.unit_is_cargo(o) && g.units[o].army.is_some());
+    // (An army that needs a line: an explorer overseas is no army waiting to go home.)
+    let army = g.map.plots[q].units.iter().any(|&o| g.units[o].owner == p && !g.unit_is_cargo(o) && g.units[o].army.is_some_and(|a| g.armies.contains(a) && g.army_needs_supply(a)));
     if !army {
         return false;
     }
@@ -394,7 +399,7 @@ pub fn turn(g: &Game, p: PlayerId) {
         if !g.armies.contains(a) || g.army_plot(a).is_none() || g.army_is_fleet(a) {
             continue;
         }
-        let n = g.armies[a].unsupplied_turns;
+        let n = g.army_supply_turns(a);
         if n <= 0 {
             g.tel_decision(p, "supply_state", "supplied", "", 1, String::new);
         } else {
@@ -501,6 +506,18 @@ mod tests {
         let lone_grp = g.units[lone].group.unwrap();
         g.units[lone].army = None;
         assert!(may_move(&g, lone_grp, to(12), None));
+        // An explorer is a one-unit army that needs no line (recon units only): not gated, never
+        // cut. A lone adept is an army that needs one: gated.
+        let scout = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_SCOUT"), 11, 7, Some(UnitAIType::UNITAI_EXPLORE), None);
+        let adept = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_ADEPT"), 11, 8, Some(UnitAIType::UNITAI_MAGE), None);
+        g.player_army_sync(p0);
+        let (scout_grp, adept_grp) = (g.units[scout].group.unwrap(), g.units[adept].group.unwrap());
+        assert!(army_of(&g, scout_grp).is_some() && army_of(&g, adept_grp).is_some());
+        assert!(may_move(&g, scout_grp, map.plot_xy(14, 7).unwrap(), None));
+        assert!(!may_move(&g, adept_grp, map.plot_xy(14, 8).unwrap(), None));
+        let sa = army_of(&g, scout_grp).unwrap();
+        g.armies[sa].unsupplied_turns = 3;
+        assert!(!cut(&g, scout_grp));
     }
 
     /// A hungry army far from any city it attacks goes back toward our city; next to an enemy

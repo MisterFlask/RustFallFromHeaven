@@ -201,6 +201,8 @@ const UNIT_ALIASES = {
   divided_soul: ["spectre"], eidolon: ["spectre"], diseased_corpse: ["skeleton"], pyre_zombie: ["skeleton"],
   drown: ["skeleton"], ogre: ["ogre_embers"], ogre_warchief: ["ogre_embers"], stoneskin_ogre: ["ogre_embers"],
   minotaur: ["ogre_embers"], brigit_held: ["brigit"], rosier_oathtaker: ["rosier"],
+  // The tier-1 roots (docs/EARLY_UNITS.md), until they have sprites of their own.
+  slinger: ["skirmisher", "archer"], apprentice: ["adept", "mage"], novice: ["lightbringer", "disciple"],
   // The battle cards' units (docs/CARDS.md).
   lutist: ["harlequin", "artist"], host_illusionist: ["mage"], whisperer: ["disciple_octopus_overlords", "disciple"], familiar: ["imp"], homunculus: ["adept"],
   // The great-person cards' new units (docs/CARDS.md), until they have sprites of their own.

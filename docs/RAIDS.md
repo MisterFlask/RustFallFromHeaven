@@ -27,7 +27,7 @@ plays badly.
   (`improvement_upgrade`: Hamlet, Village, Town), standing on a plot of some city's countryside,
   whoever built it (docs/WORKS.md).
 - **Guard** of a city: the squads on its plot that belong to its garrison or to an army of its
-  owner (docs/ENGAGEMENTS.md, "Squads"). Loose squads (heroes, mages, recon units on their own)
+  owner (docs/ENGAGEMENTS.md, "Squads"). Loose squads (heroes, summons, animals on their own)
   are not in it **(default)**; a hero its owner placed in a garrison squad is.
 - **Raiders** of a city: the armies holding the Raid order on it.
 

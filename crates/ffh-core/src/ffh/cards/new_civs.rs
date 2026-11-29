@@ -375,7 +375,8 @@ fn spell_mirror_gate(g: &mut Game, caster: UnitId, call: &PyCall) {
 /// [`PATRIAN_CASTER_LEVEL`] (with the experience of that level) with Channeling II.
 fn patrian_caster(g: &mut Game, u: UnitId) {
     let d = g.d;
-    if g.unit_get_unit_combat_type(u) != d.ty::<UnitCombatType>("UNITCOMBAT_ADEPT") || g.unit_is_hero(u) {
+    // (Not an Apprentice, which knows no sphere: docs/EARLY_UNITS.md, "Tier-1 roots".)
+    if g.unit_get_unit_combat_type(u) != d.ty::<UnitCombatType>("UNITCOMBAT_ADEPT") || g.unit_is_hero(u) || crate::ffh::events::is_apprentice_type(d, g.units[u].unit_type) {
         return;
     }
     for name in ["PROMOTION_CHANNELING1", "PROMOTION_CHANNELING2"] {

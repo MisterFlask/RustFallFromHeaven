@@ -223,8 +223,10 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 71: vassals are permanent (docs/VASSALS.md): no `Team::vassal_power`, `Team::master_power`.
 /// - 72: workers return (docs/EMPIRE.md, sections 5 and 6): no `City::crew_build`; the Worker,
 ///   Mud Golem, Work Boat and Pioneer unit types are back.
-/// - 73: a captured city held for a vassal (docs/VASSALS.md, section 5): `City::held`.
-pub const FORMAT_VERSION: u32 = 73;
+/// - 73: a captured city held for a vassal: `City::held`.
+/// - 74: held cities dropped (docs/VASSALS.md, section 5): no `City::held`;
+///   `Player::absorbed_by` (a capitulation into a puppet, 5.4).
+pub const FORMAT_VERSION: u32 = 74;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

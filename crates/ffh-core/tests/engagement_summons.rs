@@ -123,11 +123,12 @@ fn a_summon_spell_is_never_cast_on_the_map() {
 fn an_attacking_caster_calls_its_summon_and_it_is_gone_after() {
     let mut w = world();
     let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
-    // The axeman's army first: the mage (no army unit) arrives in its squad (docs/ENGAGEMENTS.md,
-    // "Squads"), so both fight.
+    // One army of the axeman and the mage (an army unit since 2026-11-29), one squad
+    // (docs/ENGAGEMENTS.md, "Squads"), so both fight.
     let axeman = w.unit(p0, "UNIT_AXEMAN", from);
     let mage = w.unit(p0, "UNIT_MAGE", from);
     w.promote(mage, &["PROMOTION_AIR1", "PROMOTION_AIR2", "PROMOTION_AIR3"]);
+    w.army(p0, &[axeman, mage]);
     assert_eq!(w.g.units[mage].squad, w.g.units[axeman].squad, "one squad");
     w.unit(p1, "UNIT_WARRIOR", to);
     w.unit(p1, "UNIT_WARRIOR", to);
@@ -174,6 +175,8 @@ fn twincast_calls_two_within_the_extra_slots() {
     // A second summoner on the side finds the two extra slots taken.
     let mage = w.unit(p0, "UNIT_MAGE", from);
     w.promote(mage, &["PROMOTION_WATER1", "PROMOTION_WATER2", "PROMOTION_WATER3"]);
+    // (One army, one squad: both casters are army units since 2026-11-29.)
+    w.army(p0, &[archmage, mage]);
     w.unit(p1, "UNIT_WARRIOR", to);
     let reports = w.attack(archmage);
     let r = &reports[0];

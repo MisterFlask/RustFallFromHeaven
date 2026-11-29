@@ -26,9 +26,10 @@ use crate::run::{self, RunConfig};
 struct Events {
     /// Cities taken by a civ from another civ (a hand-over to a vassal left out).
     captured_civ: i32,
-    /// Cities passed by a civilization to its own vassal (docs/VASSALS.md, sections 4 and 5: a
-    /// vassal formed of its cities or of the cities it held, a held city passed back): a plot
-    /// changing owner to a player whose team is the vassal of the old owner's team.
+    /// Cities passed to a vassal without a capture (docs/VASSALS.md, sections 4 and 5): a plot
+    /// changing owner to a player whose team is the vassal of the old owner's team (a vassal of
+    /// one's own cities), or to the puppet the old owner was absorbed by
+    /// (`Player::absorbed_by`, a capitulation into a puppet).
     handed_over: i32,
     /// Cities taken by a civ from the barbarians.
     captured_from_barb: i32,
@@ -701,8 +702,11 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
                     } else if old == barb {
                         ev.captured_from_barb += 1;
                         civ_ev.entry(new).or_default().taken_barb += 1;
-                    } else if g.teams[g.players[new].team].vassal[g.players[old].team] {
-                        // A hand-over to a vassal, not a capture.
+                    } else if g.teams[g.players[new].team].vassal[g.players[old].team]
+                        || g.players[old].absorbed_by == Some(new)
+                    {
+                        // A hand-over to a vassal, not a capture: a vassal of one's own cities, or
+                        // a capitulation into a puppet (docs/VASSALS.md, 5.4).
                         ev.handed_over += 1;
                     } else {
                         ev.captured_civ += 1;
