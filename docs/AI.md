@@ -191,7 +191,10 @@ counters, war success, war plans) that the diplomacy below reads.
      stack nearest an operation's target, to the units their blessings are for, the cities
      their city spells are for or the land they terraform (`magic::caster_target`), else to
      the most threatened city; barbarians and animals attack what they can beat,
-     else roam (a barbarian standing on an item of its own holds it: the Godslayer and its
+     else roam (a barbarian band, two or more barbarian land fighters in one group, judges its
+     attacks and its hunt targets on the rules' battle forecast of its squad, not on its head's
+     duel odds, and merges with another band on its plot when both fit in one squad:
+     docs/BARBARIANS.md; a barbarian standing on an item of its own holds it: the Godslayer and its
      four Greater Werewolves of the Armageddon card The Blade Returns, docs/CARDS.md); a
      barbarian garrison (`UNITAI_CITY_DEFENSE`) standing on a lair holds it and never leaves it,
      neither for a barbarian city that wants a defender nor to attack a neighbour: a start den's

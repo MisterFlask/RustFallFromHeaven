@@ -12,7 +12,7 @@
 //! `makeSpecialUnitValid`, `makeNukesValid`, `get/setBestLandUnit`, `getTrueGlobalCounter`, ...
 
 use crate::log::{Audience};
-use crate::defs::{RANDPLOT_ADJACENT_LAND, RANDPLOT_NOT_VISIBLE_TO_CIV, RANDPLOT_PASSIBLE};
+use crate::defs::{RANDPLOT_NOT_VISIBLE_TO_CIV, RANDPLOT_PASSIBLE};
 use crate::game::Game;
 use crate::ids::*;
 use crate::structs::*;
@@ -975,6 +975,7 @@ impl Game {
 
     /// C++ `CvGame::createBarbarianUnits`: animals early (or with few cities), else barbarian
     /// units per area (FfH: animals do not count, `/6 + 1` spawn rate, no world-unique classes).
+    /// This game: a land area's units arrive in bands (`barbarian_bands.rs`, docs/BARBARIANS.md).
     pub fn create_barbarian_units(&mut self) {
         if self.is_option(GameOptionType::GAMEOPTION_NO_BARBARIANS) {
             return;
@@ -997,7 +998,7 @@ impl Game {
         // FfH: End Add
 
         let handicap = &d.handicaps[self.handicap];
-        if self.elapsed_game_turns < ((handicap.barbarian_creation_turns_elapsed * d.game_speeds[self.game_speed_type()].barb_percent) / 100) {
+        if self.elapsed_game_turns < self.barbarian_first_turn() {
             animals = true;
         }
 
@@ -1005,8 +1006,6 @@ impl Game {
             self.create_animals();
         } else {
             let barbarian = self.barbarian_player();
-            let barbarian_team = self.barbarian_team();
-            let barbarian_civ = civ_of(self, barbarian);
 
             for area in self.map.areas.ids() {
                 let water = self.map.areas[area].water;
@@ -1025,97 +1024,26 @@ impl Game {
                     // FfH: Modified by Kael 08/27/2007 (so that animals arent considered for barb
                     // spawn rates, and barbs spawn a little slower)
                     let barb_units = self.map.areas[area].units_per_player[barbarian] - self.map.areas[area].animals_per_player[barbarian];
-                    let mut needed_barbs = (self.area_get_num_unowned_tiles(area) / divisor) - barb_units;
+                    let needed_barbs = (self.area_get_num_unowned_tiles(area) / divisor) - barb_units;
                     if needed_barbs > 0 {
-                        needed_barbs = (needed_barbs / 6) + 1;
-                        // FfH: End Modify
-
-                        for _ in 0..needed_barbs {
-                            let plot = self.map_sync_rand_plot(
-                                RANDPLOT_NOT_VISIBLE_TO_CIV | RANDPLOT_ADJACENT_LAND | RANDPLOT_PASSIBLE,
-                                Some(area),
-                                d.defines.min_barbarian_starting_distance,
-                                100,
-                            );
-
-                            if let Some(plot) = plot {
-                                let mut best_unit = None;
-                                let mut best_value = 0;
-
-                                for unit_class in d.unit_classes.keys() {
-                                    let Some(loop_unit) = d.civ_unit(barbarian_civ, unit_class) else {
-                                        continue;
-                                    };
-                                    let unit = &d.units[loop_unit];
-
-                                    let mut valid = unit.attack_rating() > 0 && !unit.only_defensive;
-
-                                    // FfH: Added by Kael 08/14/2007
-                                    if d.unit_classes[unit_class].max_global_instances == 1 {
-                                        valid = false;
-                                    }
-                                    // FfH: End Add
-
-                                    if valid {
-                                        if water && unit.domain_type != Some(DomainType::DOMAIN_SEA) {
-                                            valid = false;
-                                        } else if !water && unit.domain_type != Some(DomainType::DOMAIN_LAND) {
-                                            valid = false;
-                                        }
-                                    }
-
-                                    if valid && !self.player_can_train(barbarian, loop_unit, false, false, false) {
-                                        valid = false;
-                                    }
-
-                                    if valid {
-                                        if let Some(bonus) = unit.prereq_and_bonus {
-                                            if !self.team_is_has_tech(barbarian_team, d.bonuses[bonus].tech_city_trade) {
-                                                valid = false;
-                                            }
-                                        }
-                                    }
-
-                                    if valid {
-                                        let mut found = false;
-                                        let mut requires = false;
-                                        // (`prereq_or_bonuses` lists only the non-NONE slots.)
-                                        for &bonus in &unit.prereq_or_bonuses {
-                                            if let Some(tech) = d.bonuses[bonus].tech_city_trade {
-                                                requires = true;
-
-                                                if self.team_is_has_tech(barbarian_team, Some(tech)) {
-                                                    found = true;
-                                                    break;
-                                                }
-                                            }
-                                        }
-
-                                        if requires && !found {
-                                            valid = false;
-                                        }
-                                    }
-
-                                    if valid {
-                                        let mut value = 1 + self.soren_rand_num(1000, "Barb Unit Selection");
-
-                                        if unit.unit_ai_type[barb_unit_ai] {
-                                            value += 200;
-                                        }
-
-                                        if value > best_value {
-                                            best_unit = Some(loop_unit);
-                                            best_value = value;
-                                        }
-                                    }
-                                }
-
-                                if let Some(best_unit) = best_unit {
-                                    let (x, y) = self.map.xy(plot);
-                                    self.player_init_unit(barbarian, best_unit, x, y, Some(barb_unit_ai), None);
-                                }
+                        if water {
+                            // Ships arrive one at a time, `needed / 6 + 1` a turn.
+                            for _ in 0..(needed_barbs / 6) + 1 {
+                                self.create_barbarian_single(area, water, barb_unit_ai);
+                            }
+                        } else {
+                            // This game's bands (docs/BARBARIANS.md): the same `needed / 6 + 1`,
+                            // at least one band and never more than `needed`, in bands of the
+                            // turn's size (the last takes what is left).
+                            let size = self.barbarian_band_size();
+                            let mut left = super::barbarian_bands::barbarian_units_this_turn(needed_barbs, size);
+                            while left > 0 {
+                                let n = left.min(size);
+                                self.create_barbarian_band(area, n);
+                                left -= n;
                             }
                         }
+                        // FfH: End Modify
                     }
                 }
             }

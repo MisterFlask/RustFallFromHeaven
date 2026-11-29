@@ -46,6 +46,7 @@ use crate::team::Team;
 use crate::unit::Unit;
 use ffh_data::*;
 
+pub mod barbarian_bands;
 mod setup_init;
 mod start_dens;
 mod turn;

@@ -986,6 +986,32 @@ pub fn supply(dir: &Path) -> Result<StagedSupply, String> {
     Ok(StagedSupply { save: paths.save, supplied: a, hungry: b, home: o, capital, x, y, hx, hy, ox, oy, turn: s.g.game_turn() })
 }
 
+/// A barbarian band (docs/BARBARIANS.md) of four in view of the human's capital: a saved game at
+/// a human control point (turn 4 of a duel, seed 11), the band made by the rules' own band code
+/// (`create_barbarian_band_at`) two or three plots from the capital, the barbarians knowing Archery so
+/// the band has a back unit; `units` are the band's, `x`, `y` its plot.
+pub fn barbarian_band(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_at(dir, 11, 4)?;
+    let h = s.human;
+    let g = &mut s.g;
+    let bt = g.barbarian_team();
+    let barbarian = g.barbarian_player();
+    g.team_set_has_tech(bt, d.t::<TechType>("TECH_ARCHERY"), true, Some(barbarian), false, false);
+    let &(x, y) = free_plots_near_capital(g, h)?.iter().find(|&&(x, y)| {
+        let capital = g.players[h].cities[0];
+        g.plot_distance(x, y, g.cities[capital].x, g.cities[capital].y) >= 2
+    }).ok_or("no free plot two or three from the capital")?;
+    let plot = g.map.plot_xy(x, y).ok_or("off the map")?;
+    let units = g.create_barbarian_band_at(plot, 4);
+    if units.len() != 4 {
+        return Err(format!("a band of {} made", units.len()));
+    }
+    let turn = s.g.game_turn();
+    let paths = s.save("barbarian-band").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "barbarian-band", "save" => paths.save.display().to_string(), "units" => units, "x" => x, "y" => y, "turn" => turn })
+}
+
 /// A saved game at a human control point (turn 4 of a duel, seed 11) with the human's army of two
 /// Scouts (`army`, `units`) on (`x`, `y`), the nearest land plot to its capital with no supply
 /// line: an army of recon units only, which needs none (docs/SUPPLY.md, section 2).
