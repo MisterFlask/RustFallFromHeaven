@@ -217,10 +217,14 @@ pub(crate) fn staged_army(g: &Game, p: PlayerId, target: TeamId) -> i32 {
         .count() as i32
 }
 
-/// Army we want before declaring a prepared war.
+/// Army we want before declaring a prepared war: a squad more than before the starting squads
+/// (docs/START.md). Every player starts with a field squad of attack units, which [`army_size`]
+/// counts, and every capital with a home squad, so the five a player was given are not most of a
+/// war's army: counted without it, the AI declared nearly twice the wars for a fifth more cities
+/// taken (docs/START.md, "Measured").
 pub fn army_needed_for_war(g: &Game, p: PlayerId, target: TeamId) -> i32 {
     let their_cities = g.teams[target].num_cities;
-    (4 + g.players[p].cities.len() as i32 / 2 + their_cities / 2).min(14)
+    (4 + g.squad_places() + g.players[p].cities.len() as i32 / 2 + their_cities / 2).min(14)
 }
 
 /// The team we are preparing war against (C++ `WARPLAN_PREPARING_*`).
