@@ -8,12 +8,13 @@
 // console error.
 //
 //   node tools/r3d-huge.mjs [--bin FFH_PLAY] [--limit SECONDS] [--gpu] [--w 512 --h 320]
-//        [--world WORLDSIZE_HUGE] [--opponents 8] [--seed 5] [--layer sea] [--query doom=100]
+//        [--world WORLDSIZE_HUGE] [--opponents 8] [--seed 5] [--map NAME] [--layer sea] [--query doom=100]
 //        [--load SAVE [--player P]]
 //
 // --limit: 30 by default under SwiftShader (software WebGL, headless Chromium's default here), 10
 // with --gpu (the machine's GPU; see chromiumLaunch in web-lib.mjs for FFH_CHROMIUM_CHANNEL).
-// --layer draws a map layer as well (`sea`: the Sea layer in the world). --query adds to the page's
+// --map: the map type of the new game (`ffh-play serve --map`: Fractal, the default, Erebus,
+// ErebusTerra or Marches). --layer draws a map layer as well (`sea`: the Sea layer in the world). --query adds to the page's
 // URL (`doom=100`: the map as at Armageddon counter 100, docs/HD2D.md §6).
 // --load plays a saved game instead of a new one (a Huge game played on:
 // `ffh-play soak run --size WORLDSIZE_HUGE --opponents 8 --turns 150 --saves DIR` leaves its
@@ -26,7 +27,7 @@ import { createRequire } from "node:module";
 import { ROOT, parseArgs, findBin, tempDir, startServer, chromiumLaunch, webglRenderer, skipped } from "./web-lib.mjs";
 
 const NAME = "r3d-huge";
-const args = parseArgs(process.argv.slice(2), { gpu: "flag", bin: "v", limit: "v", w: "v", h: "v", world: "v", opponents: "v", seed: "v", layer: "v", query: "v", load: "v", player: "v" });
+const args = parseArgs(process.argv.slice(2), { gpu: "flag", bin: "v", limit: "v", w: "v", h: "v", world: "v", opponents: "v", seed: "v", map: "v", layer: "v", query: "v", load: "v", player: "v" });
 const limitMs = Number(args.limit ?? (args.gpu ? 10 : 30)) * 1000;
 
 const require = createRequire(import.meta.url);
@@ -49,7 +50,7 @@ const server = await startServer({
       ? args.player !== undefined
         ? ["--take-over", path.resolve(args.load), "--player", String(args.player)]
         : ["--load", path.resolve(args.load)]
-      : ["--new", "--seed", args.seed ?? "5", "--world", args.world ?? "WORLDSIZE_HUGE", "--opponents", args.opponents ?? "8"]),
+      : ["--new", "--seed", args.seed ?? "5", "--world", args.world ?? "WORLDSIZE_HUGE", "--opponents", args.opponents ?? "8", ...(args.map ? ["--map", args.map] : [])]),
     "--assets",
     path.join(ROOT, "crates", "ffh-play", "assets"),
   ],
