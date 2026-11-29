@@ -452,4 +452,31 @@ mod tests {
         // Four cities left: no second vassal.
         assert_eq!(form_own_pick(&g, p), None);
     }
+
+    /// The held-city rule (docs/VASSALS.md, section 5): with 7 cities a conqueror holds when Hold
+    /// is offered, gives to the vassal of the old owner's civilization with the most cities when
+    /// there is one, and with fewer cities and no financial trouble decides as before.
+    #[test]
+    fn hold_choice_gives_to_the_largest_vassal_else_holds() {
+        use ffh_core::controller::KeepLosses;
+        let mut g = crate::testkit::one_landmass_game_of(31, 3);
+        let p = PlayerId(0);
+        let first = g.player_init_city(p, 3, 4, true, true);
+        let mut q = ConqueredCityQuestion { can_raze: false, gift_to: None, hold: HoldOffer::Offered, give_to: Vec::new(), keep_losses: KeepLosses::default() };
+        g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 60;
+        assert!(!crate::production::financial_trouble(&g, p));
+        assert_eq!(hold_choice(&g, p, first, &q, false), None, "one city, no trouble: as before");
+        for &(x, y) in &[(6, 4), (9, 4), (12, 4), (15, 4), (4, 7), (8, 7)] {
+            g.player_init_city(p, x, y, true, true);
+        }
+        assert_eq!(hold_choice(&g, p, first, &q, false), Some(ConqueredCityChoice::Hold));
+        let (a, b) = (PlayerId(1), PlayerId(2));
+        g.player_init_city(b, 12, 7, true, true);
+        q.give_to = vec![a, b];
+        let want = if g.players[a].cities.len() >= g.players[b].cities.len() { a } else { b };
+        assert_eq!(hold_choice(&g, p, first, &q, false), Some(ConqueredCityChoice::GiveTo(want)));
+        q.give_to.clear();
+        q.hold = HoldOffer::Hidden;
+        assert_eq!(hold_choice(&g, p, first, &q, false), None, "nothing to hold: as before");
+    }
 }
