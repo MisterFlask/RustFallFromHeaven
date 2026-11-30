@@ -21,8 +21,8 @@
 //   land: the Settler's figure) [ready]; refit-action.png and refit-dialog.png (a Caravan in the
 //   port), escort-line.png (the escorting army's line), escort-actions.png (Stop escorting and
 //   Escort with the pace rule), armies-escort.png (the Armies screen's Escort selector) [routes].
-// - `checks` (`stage trade-routes` on `?renderer=flat` and `?renderer=iso`): check-flat-layer.png,
-//   check-iso-layer.png (the Trade layer on the other two maps).
+// - `checks` (`stage trade-routes` on `?renderer=flat`): check-flat-layer.png (the Trade layer on
+//   the flat debug map; the HD-2D map's is trade-map.png above).
 // - `closed` (`stage trade-closed`): trade-screen-closed.png (a route closed with its reason).
 // - `raid` (`stage trade-raid`, at war): attack-preview.png (the attack preview on a caravan: the
 //   plunder line).
@@ -356,9 +356,9 @@ async function shotsHelp(browser, bin, saves) {
   });
 }
 
-// ---- `checks`: the Trade layer on the flat and the isometric maps ----
+// ---- `checks`: the Trade layer on the flat debug map ----
 async function shotsChecks(browser, bin, saves) {
-  for (const r of ["flat", "iso"]) {
+  for (const r of ["flat"]) {
     await onStage(
       browser,
       bin,
@@ -369,7 +369,7 @@ async function shotsChecks(browser, bin, saves) {
         await centre(page, Math.round((st.cx + st.fx) / 2), st.cy, 2500);
         await dropToasts(page);
         await cropAt(page, VIEW.width / 2 - 150, VIEW.height / 2, 780, 440, `check-${r}-layer.png`);
-        const drawn = await page.evaluate(() => window.ffh.mapView.tradeDrawn ?? window.ffh.mapView.iso?.tradeDrawn ?? null);
+        const drawn = await page.evaluate(() => window.ffh.mapView.tradeDrawn ?? null);
         console.log(`check-${r}-layer: ${JSON.stringify(drawn)}`);
       },
       `?renderer=${r}`,
