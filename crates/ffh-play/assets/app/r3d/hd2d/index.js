@@ -2,7 +2,7 @@
 // renderer's lit world, as in Octopath Traveler or Triangle Strategy -- a perspective camera tilted
 // toward the horizon, figures, towns and props as flat cards facing it, the light painted in the
 // sprites matched by a sun from the upper left, glow, a mood for each region,
-// glowing borders, and a tilt-shift blur. The default map (look.js rendererChoice; the isometric
+// glowing borders, and a tilt-shift blur. The default map (look.js rendererChoice; the flat
 // map where it cannot run); this module is loaded on demand (map.js useR3d), so the 3D renderer
 // alone (the r3d lab's own mode) never loads it.
 //

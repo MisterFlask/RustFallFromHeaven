@@ -1,4 +1,4 @@
-// The isometric renderer's sprites (iso.js): key -> { w, h, box } in art px, box = the opaque bounds
+// The M7 sprites (docs/ISO.md; iso.js chooses among them): key -> { w, h, box } in art px, box = the opaque bounds
 // [x0, y0, x1, y1]. Written by `python3 tools/m7/m7.py export` from tools/m7/roster; do not edit.
 export const SPRITES = {
   bld_camp: { w: 192, h: 134, box: [4, 0, 188, 134] },

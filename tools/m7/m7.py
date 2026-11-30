@@ -488,7 +488,7 @@ GAME_ISO = ROOT.parent.parent / "crates" / "ffh-play" / "assets" / "app" / "iso"
 
 
 def export(a):
-    """Copies the roster into the game client (the isometric renderer's sprites, crates/ffh-play/assets/app/iso)
+    """Copies the roster into the game client (the M7 sprites the HD-2D map draws with, crates/ffh-play/assets/app/iso)
     and writes its index, iso/sprites.js. Inset tiles go as their overlays (ovl_*), not baked on their base."""
     import numpy as np
     out = Path(a.out) if a.out else GAME_ISO
@@ -512,7 +512,7 @@ def export(a):
     stale = [p for p in out.glob("*.png") if p.stem not in index]
     for p in stale:
         p.unlink()
-    lines = ["// The isometric renderer's sprites (iso.js): key -> { w, h, box } in art px, box = the opaque bounds",
+    lines = ["// The M7 sprites (docs/ISO.md; iso.js chooses among them): key -> { w, h, box } in art px, box = the opaque bounds",
              "// [x0, y0, x1, y1]. Written by `python3 tools/m7/m7.py export` from tools/m7/roster; do not edit.",
              "export const SPRITES = {"]
     lines += [f'  {k}: {{ w: {v["w"]}, h: {v["h"]}, box: [{", ".join(map(str, v["box"]))}] }},' for k, v in index.items()]

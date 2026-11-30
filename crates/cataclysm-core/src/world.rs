@@ -1,6 +1,6 @@
 //! Square-grid world map, procedural generation, fog-of-war, Hell corruption, and Carcosa emergence.
 //!
-//! Uses a square grid so 100% of the existing HD-2D renderer, isometric fallback, terrain blending,
+//! Uses a square grid so 100% of the existing HD-2D renderer, terrain blending,
 //! raised riverbanks, and town kits work natively with zero new map art.
 
 use crate::ids::{CityId, PlayerId, PlotIdx};

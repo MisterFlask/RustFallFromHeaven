@@ -5,8 +5,8 @@
 // carries a tag at its centre ("Raging Seas: 12", the turns left); a tunnel end carries a "Delve"
 // tag. The plot tooltip's lines are `plotNotes`.
 //
-// Each renderer calls its one function after its trade routes (map.js: the flat camera; iso.js: the
-// diamond grid; r3d/hud.js: the 3D camera). Pure apart from the drawing: no DOM, no state of its own.
+// Each renderer calls its one function after its trade routes (map.js: the flat camera;
+// r3d/hud.js: the 3D camera). Pure apart from the drawing: no DOM, no state of its own.
 
 import { S, playerName } from "./state.js";
 
@@ -107,35 +107,6 @@ export function drawMarksFlat(m, g, font = "sans-serif") {
   }
   for (const d of delveEnds()) {
     m.eachCopy(d.x, d.y, (sx, sy) => drawTag(g, "Delve", sx + ts / 2, sy + ts * 0.2, fs, font, DELVE_COLOR));
-    drawn.delves++;
-  }
-}
-
-/** iso.js (the isometric map). `iso` the IsoMap, `f` its frame. */
-export function drawMarksIso(iso, g, f, font = "sans-serif") {
-  const fs = Math.max(9, 12 * f.s);
-  const drawn = { effects: 0, delves: 0 };
-  iso.marksDrawn = drawn;
-  const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
-  const at = (x, y) => {
-    const c = iso.center(x, y);
-    return { x: c.sx, y: c.sy + iso.dropAt(x, y) };
-  };
-  for (const e of areaEffects()) {
-    for (const [x, y] of e.plots) {
-      const c = at(x, y);
-      tint(g, corners.map(([dx, dy]) => {
-        const st = iso.step(dx, dy);
-        return { x: c.x + st.x, y: c.y + st.y };
-      }), e.color, 0.22);
-    }
-    const c = at(e.x, e.y);
-    drawTag(g, tagText(e), c.x, c.y - 18 * f.s, fs, font, e.color);
-    drawn.effects++;
-  }
-  for (const d of delveEnds()) {
-    const c = at(d.x, d.y);
-    drawTag(g, "Delve", c.x, c.y - 18 * f.s, fs, font, DELVE_COLOR);
     drawn.delves++;
   }
 }

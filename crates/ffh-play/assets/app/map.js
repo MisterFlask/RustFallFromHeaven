@@ -1,9 +1,8 @@
 // The map (design §5.1 "Map"): a canvas, square tiles, north up, the map's wrap honoured.
 //
-// The HD-2D map (`r3d/hd2d/`, docs/HD2D.md), the default, and the isometric one (`iso.js`,
-// docs/ISO.md), its fallback, draw it when they are on (`useR3d`, `useIso`); else the flat renderer
-// below (the P5 one: flat colours, glyphs and labels, no sprites), for debugging (`?renderer=flat`
-// or Options) and while another starts.
+// The HD-2D map (`r3d/hd2d/`, docs/HD2D.md), the default, draws it when it is on (`useR3d`); else
+// the flat renderer below (the P5 one: flat colours, glyphs and labels, no sprites): for debugging
+// (`?renderer=flat` or Options), where the HD-2D map cannot run (`standIn`) and while it starts.
 //
 // Flat: the terrain (everything the `map` arrays hold: terrain, hills, peaks, features, rivers,
 // roads, improvements, bonuses, borders, fog) is drawn into offscreen chunks of CHUNK x CHUNK
@@ -15,7 +14,7 @@ import { S, tname, dname, info, me, isBarbarian, ORDER_KINDS, observing } from "
 import * as T from "./tiles.js";
 import { stackHead, stackReady } from "./stacks.js";
 import { drawnImprovement, manaSchool, manaColour, manaInk, MANA_SPHERES } from "./mana-art.js";
-import { IsoMap, ISO_DEFAULT_ZOOM, drawRitualMark, RITUAL_CORE, RITUAL_RING } from "./iso.js";
+import { drawRitualMark, RITUAL_CORE, RITUAL_RING } from "./iso.js";
 import { starHit, plateHitAt, plateTip } from "./plates.js";
 import { drawTradeFlat } from "./trade.js";
 import { remindersNode } from "./keywords.js";
@@ -98,8 +97,7 @@ export class MapView {
     this.tipSide.className = "tip-side map-tip-side";
     this.tipSide.hidden = true;
     wrap.appendChild(this.tipSide);
-    // (Set for the retired 2D art map, which read parts of its frame back; the isometric map has
-    // been drawn and measured on it since.)
+    // (Set for the retired 2D art and isometric maps, which read parts of their frame back.)
     this.ctx = this.canvas.getContext("2d", { willReadFrequently: true });
     this.h = handlers;
     this.cam = { cx: 0, cy: 0, ts: 32 };
@@ -124,8 +122,6 @@ export class MapView {
     /** The map's layer (design §5.1 "Layers"): "terrain", "political" (owners' colours) or
      *  "yield" (the visible plots' food, production and commerce). */
     this.layer = "terrain";
-    /** The isometric renderer (`IsoMap`, `?renderer=iso`) when it draws the map, else null. */
-    this.iso = null;
     /** The 3D renderer (`r3d/map3d.js`, docs/R3D.md) in its HD-2D mode (`r3d/hd2d/`, the default
      *  map, docs/HD2D.md) when it draws the map, else null. Loaded on demand: the page never
      *  fetches it otherwise. (Its own mode, everything modelled, is the r3d lab's only.) */
@@ -134,13 +130,18 @@ export class MapView {
      *  software WebGL2 renderer: `code === "software-webgl"`; shaders that did not compile in time:
      *  "slow-shaders"). Cleared on a successful start. */
     this.r3dError = null;
+    /** Why the flat map stands in for the HD-2D map that was asked for: "software-webgl" (no
+     *  hardware acceleration), "slow-shaders" (its shaders did not compile in time), "lost" (its
+     *  graphics context was lost) or "unavailable" (any other failure to start); null when the
+     *  map drawn is the one asked for. main.js sets it; Options shows it. */
+    this.standIn = null;
     /** While a 3D renderer starts (`useR3d`: its import, its shaders' compile): the promise of the
      *  start's end. */
     this.r3dLoading = null;
     /** Resolves once a map has been drawn (`request`): a 3D map's start waits for it, briefly,
      *  before its constructor's work (`useR3d`). */
     this.mapDrawn = new Promise((r) => (this.drewMap = r));
-    /** The renderer last asked for (`ask`: "flat", "art", "iso" or "hd2d"; null before any)
+    /** The renderer last asked for (`ask`: "flat" or "hd2d"; null before any)
      *  and a count of the asks: a 3D renderer whose start ends after an ask for another renderer
      *  gives way to it (`useR3d`). */
     this.want = { mode: null, gen: 0 };
@@ -269,7 +270,7 @@ export class MapView {
       if (d?.id !== ev.pointerId) return;
       down = null;
       if (d.dragged || ev.button !== 0) return;
-      if (this.overlay.city) return this.cityClick(this.plotAt(ev, { ground: true }));
+      if (this.overlay.city) return this.cityClick(this.plotAt(ev));
       const p = this.plotAt(ev);
       if (!p) return;
       // A battle's marker (engagement combat) opens the battle, not the plot.
@@ -337,13 +338,11 @@ export class MapView {
     this.mini.addEventListener("pointerup", () => (miniDown = false));
   }
 
-  /** The plot under pointer event `ev`: a figure drawn there, else the ground (`ground`: the
-   *  ground only). */
-  plotAt(ev, { ground = false } = {}) {
+  /** The plot under pointer event `ev`. */
+  plotAt(ev) {
     // (No map drawn under the backdrop: nothing to point at.)
     if (!this.map || this.backdropDrawn()) return null;
     const r = this.canvas.getBoundingClientRect();
-    if (this.iso) return this.iso.screenToMap(ev.clientX - r.left, ev.clientY - r.top, { ground });
     if (this.r3d) return this.r3d.screenToMap(ev.clientX - r.left, ev.clientY - r.top);
     return T.screenToMap(this.cam, this.map, this.vw, this.vh, ev.clientX - r.left, ev.clientY - r.top);
   }
@@ -361,7 +360,7 @@ export class MapView {
 
   hoverAt(ev) {
     const city = this.overlay.city;
-    const p = this.plotAt(ev, { ground: !!city });
+    const p = this.plotAt(ev);
     const r = this.wrap.getBoundingClientRect();
     this.tipAt = { x: ev.clientX - r.left, y: ev.clientY - r.top };
     if (city) {
@@ -413,7 +412,7 @@ export class MapView {
   }
 
   // ------------------------------------------------------------------------------------------
-  // The city screen's work area (city.js, with the isometric map's interface)
+  // The city screen's work area (city.js, with the isometric interface)
 
   /** Shows city screen overlay `o` ({ id, x, y, owner, plots, onPlot(plot), tipOf(plot) }: the
    *  `city` query's plots, what a click on one does and says) over the map, or ends it (`null`).
@@ -473,22 +472,20 @@ export class MapView {
    *  screen's panels leave (CITY_FRAME), their middle at that room's middle. */
   frameCity(o) {
     if (!this.map) return;
-    // The plots' extent on screen, in tiles: north up for the square renderers; for the isometric
-    // one a plot (dx, dy) from the city is (dx + dy) / 2 tiles right and (dx - dy) / 4 down.
+    // The plots' extent on screen, in tiles, north up.
     const ext = { x0: 0, x1: 0, y0: 0, y1: 0 };
     for (const p of o.plots) {
       let dx = p.x - o.x;
       if (this.map.wrap_x) dx = ((((dx + this.map.w / 2) % this.map.w) + this.map.w) % this.map.w) - this.map.w / 2;
-      const dy = p.y - o.y;
-      const sx = this.iso ? (dx + dy) / 2 : dx;
-      const sy = this.iso ? (dx - dy) / 4 : -dy;
+      const sx = dx;
+      const sy = o.y - p.y;
       ext.x0 = Math.min(ext.x0, sx);
       ext.x1 = Math.max(ext.x1, sx);
       ext.y0 = Math.min(ext.y0, sy);
       ext.y1 = Math.max(ext.y1, sy);
     }
     const tw = ext.x1 - ext.x0 + 1;
-    const th = ext.y1 - ext.y0 + (this.iso ? 0.5 : 1);
+    const th = ext.y1 - ext.y0 + 1;
     const w = this.vw - 2 * CITY_FRAME.side;
     const h = this.vh - CITY_FRAME.top - CITY_FRAME.bottom;
     const fits = (ts) => tw * ts <= w && th * ts <= h;
@@ -498,8 +495,8 @@ export class MapView {
     // the room's offset from the screen's middle (the panels above take more than those below).
     const u = (ext.x0 + ext.x1) / 2;
     const v = (ext.y0 + ext.y1) / 2 - (CITY_FRAME.top - CITY_FRAME.bottom) / 2 / ts;
-    const cx = o.x + 0.5 + (this.iso ? u + 2 * v : u);
-    const cy = o.y + 0.5 + (this.iso ? u - 2 * v : -v);
+    const cx = o.x + 0.5 + u;
+    const cy = o.y + 0.5 - v;
     if (ts !== this.cam.ts) {
       this.cancelGlide();
       this.cam = T.clampCamera({ ...this.cam, ts, cx, cy }, this.map);
@@ -539,7 +536,6 @@ export class MapView {
 
   /** The zoom steps (tile sizes in CSS px) of the renderer in use. */
   zooms() {
-    if (this.iso) return this.iso.zooms();
     if (this.r3d) return this.r3d.zooms();
     return ZOOMS;
   }
@@ -557,12 +553,6 @@ export class MapView {
     this.cancelGlide();
     if (this.r3d) {
       this.cam = { ...this.cam, ts };
-    } else if (this.iso) {
-      // The isometric projection is linear about the centre: the point's offset from it, in map
-      // units (minus the pan that drags the point to the centre), shrinks by the zoom's ratio.
-      const off = this.iso.panDelta(0, 0, sx - this.vw / 2, sy - this.vh / 2);
-      const k = 1 - this.cam.ts / ts;
-      this.cam = T.clampCamera({ ...this.cam, cx: this.cam.cx - off.cx * k, cy: this.cam.cy - off.cy * k, ts }, this.map ?? { w: 1, h: 1 });
     } else {
       this.cam = T.clampCamera(T.zoomAt(this.cam, this.vw, this.vh, ts, sx, sy), this.map ?? { w: 1, h: 1 });
     }
@@ -573,8 +563,7 @@ export class MapView {
   /** The camera centre after a drag of (dx, dy) screen pixels from (cx, cy), in the renderer's
    *  projection. */
   panDelta(cx, cy, dx, dy) {
-    const alt = this.iso ?? this.r3d;
-    return alt ? alt.panDelta(cx, cy, dx, dy) : { cx: cx - dx / this.cam.ts, cy: cy + dy / this.cam.ts };
+    return this.r3d ? this.r3d.panDelta(cx, cy, dx, dy) : { cx: cx - dx / this.cam.ts, cy: cy + dy / this.cam.ts };
   }
 
   pan(dx, dy) {
@@ -654,8 +643,7 @@ export class MapView {
   /** Moves the view (dx, dy) CSS px on screen, right and down, as a drag the other way would. */
   moveView(dx, dy) {
     if (!this.map) return;
-    const alt = this.iso ?? this.r3d;
-    const pan = alt ? alt.panDelta(this.cam.cx, this.cam.cy, -dx, -dy) : { cx: this.cam.cx + dx / this.cam.ts, cy: this.cam.cy - dy / this.cam.ts };
+    const pan = this.r3d ? this.r3d.panDelta(this.cam.cx, this.cam.cy, -dx, -dy) : { cx: this.cam.cx + dx / this.cam.ts, cy: this.cam.cy - dy / this.cam.ts };
     this.cam = T.clampCamera({ ...this.cam, ...pan }, this.map);
     this.hideTip();
     this.draw();
@@ -784,8 +772,7 @@ export class MapView {
     const dx = (r.x0 + r.x1) / 2 - this.vw / 2;
     const dy = (r.y0 + r.y1) / 2 - this.vh / 2;
     if (!dx && !dy) return { cx: px, cy: py };
-    const alt = this.iso ?? this.r3d;
-    return alt ? alt.panDelta(px, py, dx, dy) : { cx: px - dx / this.cam.ts, cy: py + dy / this.cam.ts };
+    return this.r3d ? this.r3d.panDelta(px, py, dx, dy) : { cx: px - dx / this.cam.ts, cy: py + dy / this.cam.ts };
   }
 
   /** The plot at the centre of the view (C++ `getLookAtPlot`), or null without a map. */
@@ -805,7 +792,6 @@ export class MapView {
   /** The centre of plot (x, y) on the canvas (CSS pixels), the copy nearest the centre. */
   screenOf(x, y) {
     if (!this.map) return null;
-    if (this.iso) return this.iso.screenOf(x, y);
     if (this.r3d) return this.r3d.screenOf(x, y);
     const p = T.mapToScreen(this.cam, this.map, this.vw, this.vh, x, y);
     return { x: p.sx + this.cam.ts / 2, y: p.sy + this.cam.ts / 2, ts: this.cam.ts };
@@ -813,23 +799,6 @@ export class MapView {
 
   // ------------------------------------------------------------------------------------------
   // Data
-
-  /** Switches to the isometric renderer (`?renderer=iso`, docs/ISO.md) or back to the flat one. */
-  useIso(on) {
-    if (!!on === !!this.iso) return;
-    if (on) {
-      this.iso = new IsoMap(this);
-      this.snapZoom(ISO_DEFAULT_ZOOM);
-    } else {
-      this.iso.dispose?.();
-      this.iso = null;
-      this.snapZoom(); // the renderer drawn now has its own steps (the isometric reach 384)
-    }
-    this.chunks.clear();
-    this.pixels = 0;
-    this.miniImage = null;
-    this.request();
-  }
 
   /** The flat map held back while the page's HD-2D map starts (main.js boot, `on`) or not: the
    *  backdrop drawn instead (`backdrop`), until BACKDROP_MS after the game's map came (`setMap`) --
@@ -843,7 +812,7 @@ export class MapView {
 
   /** Whether the backdrop is what is drawn (no other renderer draws the map). */
   backdropDrawn() {
-    return this.backdrop && !this.r3d && !this.iso;
+    return this.backdrop && !this.r3d;
   }
 
   /** A renderer is asked for (main.js setRenderer, before it switches): a 3D renderer still
@@ -855,7 +824,7 @@ export class MapView {
   /** Switches to the 3D renderer in `mode` ("hd2d", the HD-2D map, docs/HD2D.md; the r3d lab also
    *  draws its own mode, "3d", docs/R3D.md) or back. Its module is imported here, on first use;
    *  resolves to false when it cannot run (no WebGL2, a software one, or its shaders do not
-   *  compile in time), leaving no renderer but the flat one (the caller picks: the isometric map).
+   *  compile in time), leaving the flat one (`r3dError` says why).
    *  Resolves to true, the renderer disposed, when another renderer was asked for (`ask`) during
    *  its start: the one drawing then is the player's choice. */
   async useR3d(on, mode = "hd2d") {
@@ -884,7 +853,7 @@ export class MapView {
         // drawn; the renderer's constructor -- its textures, its programs' links, which block where
         // the browser compiles no programs in parallel, then its warm-up -- would hold them up by
         // seconds there. So the map drawn first (2.5 s at most: no game, no map), and two frames
-        // for it to show. The isometric map stays drawn -- and answers -- until the 3D map is
+        // for it to show. The map drawn now stays drawn -- and answers -- until the 3D map is
         // ready, below.)
         await Promise.race([this.mapDrawn, new Promise((r) => setTimeout(r, 2500))]);
         await new Promise((r) => {
@@ -897,21 +866,17 @@ export class MapView {
         // and a compile that takes too long gives up (r3d/gl.js, whenCompiled).
         await r3d.ready();
         performance.mark("r3d:ready");
-        // The player picked another renderer meanwhile (the isometric map is still up, so a switch
-        // to it changed nothing then): that one stays.
+        // The player picked another renderer meanwhile (the flat map is still up, so a switch to
+        // it changed nothing then): that one stays.
         if (passed()) {
           r3d.dispose();
           this.request();
           return true;
         }
         this.r3d = r3d;
-        if (this.iso) {
-          this.iso.dispose?.();
-          this.iso = null;
-        }
       } catch (e) {
         // (A refusal with a reason -- a software WebGL2, shaders too slow -- is the HD-2D map's
-        // fallback to the isometric one at work, not a fault.)
+        // fallback to the flat one at work, not a fault.)
         (e.code ? console.warn : console.error)("3d map:", e);
         r3d?.dispose();
         this.r3dError = e;
@@ -926,6 +891,7 @@ export class MapView {
       this.r3d = null;
       this.ctx.setTransform(1, 0, 0, 1, 0, 0);
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.snapZoom(); // the flat map has its own steps
     }
     this.chunks.clear();
     this.pixels = 0;
@@ -942,9 +908,9 @@ export class MapView {
     this.cam = { ...this.cam, ts: next };
   }
 
-  /** The renderer drawing the map: "hd2d" (or the r3d lab's "3d"), "iso" or "flat". */
+  /** The renderer drawing the map: "hd2d" (or the r3d lab's "3d") or "flat". */
   renderer() {
-    return this.r3d ? this.r3d.mode ?? "3d" : this.iso ? "iso" : "flat";
+    return this.r3d ? this.r3d.mode ?? "3d" : "flat";
   }
 
   /** A new map (the `map` reply, or the map a delta brought up to date): redraws the chunks
@@ -1008,16 +974,6 @@ export class MapView {
         this.r3d.draw();
       } catch (e) {
         console.error("3d map:", e);
-      }
-      this.drawMarkers();
-      this.drawMini();
-      return;
-    }
-    if (this.iso) {
-      try {
-        this.iso.draw();
-      } catch (e) {
-        console.error("iso map:", e);
       }
       this.drawMarkers();
       this.drawMini();
@@ -1156,7 +1112,7 @@ export class MapView {
    *  A finger gets a few pixels of slack. */
   plateAt(ev) {
     if (this.overlay.city || this.backdropDrawn()) return null;
-    const hits = this.r3d?.plateHits ?? this.iso?.plateHits ?? this.plateHits;
+    const hits = this.r3d?.plateHits ?? this.plateHits;
     if (!hits?.length) return null;
     const rc = this.canvas.getBoundingClientRect();
     return plateHitAt(hits, ev.clientX - rc.left, ev.clientY - rc.top, ev.pointerType === "touch" ? 6 : 1);
@@ -1191,7 +1147,7 @@ export class MapView {
    *  null. */
   seaAt(ev) {
     if (this.layer !== "sea") return null;
-    const hits = this.r3d?.seaHits ?? this.iso?.seaHits ?? this.seaHits;
+    const hits = this.r3d?.seaHits ?? this.seaHits;
     if (!hits?.length) return null;
     const rc = this.canvas.getBoundingClientRect();
     return seaHitAt(hits, ev.clientX - rc.left, ev.clientY - rc.top);
@@ -1653,14 +1609,12 @@ export class MapView {
   }
 
   /** Where battle `b`'s marker is (CSS px), `{x, y, r}`: a disc inside its plot, toward the plot's
-   *  top-right corner (the square of the flat, art and 3D renderers; the isometric renderer's
-   *  diamond, half as tall, toward its upper-right edge), its radius a share of the tile. Null off
+   *  top-right corner, its radius a share of the tile. Null off
    *  screen, and below BATTLE_MARKER_MIN_TS px tiles, where a disc readable at a glance would cover
    *  the plot it marks (a click there selects the units instead) and its neighbours. */
   battleMarkerAt(b) {
     const s = this.screenOf(b.x, b.y);
     if (!s || s.ts < BATTLE_MARKER_MIN_TS || s.x < -40 || s.y < -40 || s.x > this.vw + 40 || s.y > this.vh + 40) return null;
-    if (this.iso) return { x: s.x + s.ts * 0.15, y: s.y - s.ts * 0.075, r: Math.min(12, s.ts * 0.085) };
     return { x: s.x + s.ts * 0.3, y: s.y - s.ts * 0.3, r: Math.min(12, s.ts * 0.16) };
   }
 
@@ -1677,7 +1631,7 @@ export class MapView {
     for (const b of list) {
       const m = this.battleMarkerAt(b);
       if (!m || (px - m.x) ** 2 + (py - m.y) ** 2 > (m.r + 2) ** 2) continue;
-      ground ??= this.plotAt(ev, { ground: true });
+      ground ??= this.plotAt(ev);
       if (ground && ground.x === b.x && ground.y === b.y) return b;
     }
     return null;

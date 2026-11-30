@@ -109,8 +109,7 @@ export class Edges {
  *  down): of its eight neighbours (`map`: {w, h, wrap_x, wrap_y}), the one whose place on screen
  *  (`screenOf(x, y)` -> {x, y} CSS px, as MapView's) lies nearest that direction, within 45
  *  degrees of it; null when none does (the map's edge). The pick is by screen place, so it is
- *  right in each renderer's projection (the flat map's squares, the isometric diamonds, the 3D
- *  map's perspective). */
+ *  right in each renderer's projection (the flat map's squares, the 3D map's perspective). */
 export function cursorStep(from, dir, map, screenOf) {
   const here = screenOf(from.x, from.y);
   if (!here) return null;

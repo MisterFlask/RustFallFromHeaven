@@ -27,7 +27,7 @@ fn art_dir() -> PathBuf {
 }
 
 /// The files a client may load: `index.html` and everything under `app/` (recursively; the
-/// isometric renderer keeps its PNG sprites in `app/iso/`).
+/// HD-2D map's M7 PNG sprites are in `app/iso/`).
 fn files_on_disk() -> Vec<String> {
     let mut out = vec!["index.html".to_string()];
     let app = assets_dir().join("app");

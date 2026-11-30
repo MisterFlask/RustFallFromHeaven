@@ -14,10 +14,10 @@
 // (?), the go-to mode (G, Esc), the map layers, the inspector, debug reveal, AI autoplay and the
 // spectator mode (play, pause, step, stop), the music (playing since the first click, switched
 // off and on in Options; the browser is muted), and the trade screen (`stage trade`: gold offered and
-// accepted). The default map (the HD-2D one, or its isometric fallback); the classic interface on
+// accepted). The default map (the HD-2D one, or where WebGL renders in software the flat map in
+// its place, which Options says); the classic interface on
 // the flat map (the bitmap type, a frame's time, the zoom steps), which the steps above drive,
-// Options and `?renderer=flat`; `?renderer=iso`, the isometric renderer (its sprites,
-// picking a unit by its figure, zoom, layers); `?renderer=hd2d`, the HD-2D map, the default (its
+// Options and `?renderer=flat`; `?renderer=hd2d`, the HD-2D map, the default (its
 // frame, the cards, picking, selection, zoom, pan, layers, a lost context's fallback). Phase 7: the automate buttons (`stage automate`: a
 // worker automated with a click, a scout exploring), waypoints (`stage waypoints`: a city's waypoint set to an army
 // on the city screen, its line, the army's card on the Armies screen, cleared there; a unit on its
@@ -403,34 +403,43 @@ async function newGame(url, saves) {
   steps.push(`new game (Start double-clicked: one game): turn ${await S("S.status.turn")}`);
   await shot("first-turn");
   // The plain URL (fresh, no stored choice) opens the default renderer, the HD-2D map (docs/HD2D.md,
-  // look.js) -- or, where WebGL2 renders in software (a browser without a GPU, as on CI), its
-  // fallback, the isometric 2.5D map. The checks below drive the classic interface, on the flat map
-  // that wears it; switch to it explicitly.
-  await until2(`!window.ffh.mapView.r3dLoading && ["hd2d", "iso"].includes(window.ffh.mapView.renderer())`, "the default renderer (the HD-2D map or its isometric fallback)", 180000);
-  const [dflt, why] = await b.eval("[window.ffh.mapView.renderer(), window.ffh.mapView.r3dError?.code ?? null]");
-  if (dflt === "iso" && why !== "software-webgl") throw new Error(`the default HD-2D map fell back to the isometric one (${why ?? "no reason given"})`);
-  steps.push(dflt === "hd2d" ? "the default renderer is the HD-2D map" : "the default renderer is the HD-2D map, here (software WebGL2) its isometric fallback");
-  // The isometric map is deprecated (docs/ISO.md): a choice of it remembered from when Options
-  // offered it asks for the HD-2D map (look.js). Where that cannot run the isometric map still
-  // draws, as its fallback: the HD-2D map's refusal shows it was the one asked for.
+  // look.js) -- or, where WebGL2 renders in software (a browser without a GPU, as on CI), the flat
+  // map in its place (`mapView.standIn`: why), which Options -> Map says under its choices, HD-2D
+  // still the one chosen.
+  const settled = `!window.ffh.mapView.r3dLoading && (window.ffh.mapView.renderer() === "hd2d" || !!window.ffh.mapView.standIn)`;
+  const drawn = "[window.ffh.mapView.renderer(), window.ffh.mapView.standIn ?? null]";
+  await until2(settled, "the default renderer (the HD-2D map, or the flat map standing in for it)", 180000);
+  const [dflt, why] = await b.eval(drawn);
+  if (dflt !== "hd2d" && (dflt !== "flat" || why !== "software-webgl")) throw new Error(`the default map is ${dflt} (standing in: ${why ?? "no"}), not the HD-2D map or, in software, the flat one in its place`);
+  if (dflt === "flat") {
+    await click("#btn-tools");
+    await dialog("Options");
+    const map = await b.eval(`[[...document.querySelectorAll('input[name="option-renderer"]')].map((i) => (i.checked ? "*" : "") + i.value).join(" "), document.querySelector("#option-renderer-fallback")?.textContent ?? null]`);
+    if (map[0] !== "*hd2d flat" || !/^HD-2D cannot run here: .*The flat map is drawn in its place\.$/.test(map[1] ?? "")) throw new Error(`Options -> Map while the flat map stands in: ${JSON.stringify(map)}`);
+    await closeDialog("Options");
+  }
+  steps.push(dflt === "hd2d" ? "the default renderer is the HD-2D map" : "the default renderer is the HD-2D map, here (software WebGL2) the flat map in its place, as Options says");
+  // The isometric map is removed (2026-11-29): a choice of it remembered from when Options offered
+  // it asks for the HD-2D map (look.js: a retired name, as `?renderer=3d` and `art` are).
   await b.eval(`localStorage.setItem("ffh.renderer", "iso")`);
   await b.goto(`${url}/`);
   await until2("window.ffh && window.ffh.ready", "the client to boot (a remembered isometric map)");
-  await until2(`!window.ffh.mapView.r3dLoading && ["hd2d", "iso"].includes(window.ffh.mapView.renderer())`, "the HD-2D map (or its fallback) for a remembered isometric map", 180000);
-  const [old, oldWhy] = await b.eval("[window.ffh.mapView.renderer(), window.ffh.mapView.r3dError?.code ?? null]");
-  if (old === "iso" && oldWhy !== "software-webgl") throw new Error(`a remembered isometric map was drawn, not the HD-2D map (${oldWhy ?? "the HD-2D map was not tried"})`);
+  await until2(settled, "the HD-2D map (or the flat map standing in) for a remembered isometric map", 180000);
+  const [old, oldWhy] = await b.eval(drawn);
+  if (old !== "hd2d" && oldWhy !== "software-webgl") throw new Error(`a remembered isometric map did not ask for the HD-2D map (drawn: ${old}, standing in: ${oldWhy ?? "no"})`);
   steps.push("a remembered isometric map asks for the HD-2D map");
-  // (The steps below drive the flat map: remembered, as Options remembers it.)
+  // The checks below drive the classic interface, on the flat map that wears it: chosen
+  // explicitly (and remembered, as Options remembers it).
   await b.eval(`localStorage.setItem("ffh.renderer", "flat")`);
   await b.goto(`${url}/?renderer=flat`);
   await until2("window.ffh && window.ffh.ready", "the client to boot (flat)");
 }
 
 /** The classic interface (docs/ART.md, look.js) on the flat map, the sprite-less debug renderer
- *  that wears it (the HD-2D and isometric maps wear the isometric one): the art loaded, the
+ *  that wears it (the HD-2D map wears its own, isoui.js): the art loaded, the
  *  interface uses the bitmap type and frames, the map is not blank, a frame takes little time, the
  *  zoom goes through the flat map's steps, and Options offers the HD-2D map and the flat one
- *  (not the isometric map: deprecated, docs/ISO.md). */
+ *  (chosen here, the flat map is not a stand-in: no line says so). */
 async function classicClient() {
   await until2("!!(window.ffh.look.art || window.ffh.look.error)", "the art to load");
   const err = await b.eval("window.ffh.look.error ? String(window.ffh.look.error.message || window.ffh.look.error) : null");
@@ -469,13 +478,14 @@ async function classicClient() {
   if (JSON.stringify(zooms) !== JSON.stringify(want)) throw new Error(`the flat map's zoom steps: ${zooms}, not ${want}`);
   steps.push(`zoom steps ${zooms.join(" ")}`);
   // Options (the gear): the map's choices are the HD-2D map and the flat one, the one drawing
-  // checked. The isometric map is deprecated (docs/ISO.md) and no longer among them.
+  // checked. The flat map was chosen here (`?renderer=flat`), so no line says it stands in.
   await click("#btn-tools");
   await dialog("Options");
   const offered = await b.eval(`[...document.querySelectorAll('input[name="option-renderer"]')].map((i) => (i.checked ? "*" : "") + i.value)`);
   if (JSON.stringify(offered) !== JSON.stringify(["hd2d", "*flat"])) throw new Error(`Options offers the maps ${offered}, not hd2d and flat (checked)`);
+  if (await b.eval(`!!document.querySelector("#option-renderer-fallback")`)) throw new Error("Options says the flat map stands in for the HD-2D map on a page that chose the flat map");
   await closeDialog("Options");
-  steps.push("Options: the HD-2D map and the flat one (the isometric map is not a choice)");
+  steps.push("Options: the HD-2D map and the flat one, the flat one chosen");
 }
 
 /** `?renderer=flat`: the P5 renderer, kept for debugging, on the same game. */
@@ -489,85 +499,15 @@ async function flatRenderer(url) {
   steps.push("?renderer=flat: the flat map of P5");
 }
 
-/** `?renderer=iso`: the isometric renderer (docs/ISO.md) on the same game: its sprites load, the
- *  frame is drawn (not blank), a click on a unit's figure (which stands up into the plots behind)
- *  selects it, the hover follows the mouse, the zoom steps, the political layer, and back to the flat
- *  map. */
-async function rendererIso(url) {
-  await b.goto(`${url}/?renderer=iso`);
-  await until2("window.ffh && window.ffh.ready", "the client to boot (iso)");
-  await waitHuman("the game in the isometric renderer");
-  await answerPopups(false);
-  if ((await b.eval("window.ffh.mapView.renderer()")) !== "iso") throw new Error("?renderer=iso did not keep the isometric renderer");
-  await until2("(() => { const im = window.ffh.mapView.iso.sprites.images; return im.size > 3 && [...im.values()].every((e) => e.ok); })()", "the isometric sprites to load", 60000);
-  const colours = await b.eval(`(() => {
-    const mv = window.ffh.mapView;
-    mv.draw();
-    const d = mv.ctx.getImageData(0, 0, mv.canvas.width, mv.canvas.height).data;
-    const seen = new Set();
-    for (let i = 0; i < d.length; i += 4 * 37) seen.add(((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3));
-    return seen.size;
-  })()`);
-  if (colours < 64) throw new Error(`the isometric frame is nearly blank (${colours} colours)`);
-  // A click on the upper body of one of our units' figures (not a garrison: those are hidden)
-  // selects that unit's plot.
-  const mine = await b.eval(`(() => {
-    const S = window.ffh.S;
-    const inCity = (u) => [...S.cities.values()].some((c) => c.x === u.x && c.y === u.y);
-    const u = S.view.units.find((u) => u.owner === S.view.me.player && !inCity(u));
-    return u ? { x: u.x, y: u.y } : null;
-  })()`);
-  let clicked = false;
-  if (mine) {
-    await plotPos(mine.x, mine.y);
-    const p = await b.eval(`(() => {
-      const mv = window.ffh.mapView;
-      mv.draw();
-      const h = mv.iso.hits.find((h) => h.x === ${mine.x} && h.y === ${mine.y} && h.fig);
-      if (!h) return null;
-      const x = (h.fig.x0 + h.fig.x1) / 2, y = h.fig.y0 + (h.fig.y1 - h.fig.y0) * 0.35;
-      const q = mv.iso.screenToMap(x, y);
-      if (!q || q.x !== ${mine.x} || q.y !== ${mine.y}) return null;
-      const r = mv.canvas.getBoundingClientRect();
-      return { x: x + r.left, y: y + r.top };
-    })()`);
-    if (p) {
-      await b.eval("window.ffh.units.clearSelection && window.ffh.units.clearSelection()");
-      await b.mouse(p.x, p.y);
-      await until2(`(() => { const s = window.ffh.S.sel; return !!s && s.x === ${mine.x} && s.y === ${mine.y}; })()`, "a click on a unit's figure to select it (iso)");
-      // The hover at the clicked point (checked above to pick the unit's plot): a pixel or two
-      // off it may be the transparent edge of the figure, over the plot behind.
-      await b.move(p.x, p.y);
-      await until2(`(() => { const h = window.ffh.mapView.overlay.hover; return !!h && h.x === ${mine.x} && h.y === ${mine.y}; })()`, "the hover on the unit's plot (iso)");
-      clicked = true;
-    }
-  }
-  const zooms = [];
-  for (const k of ["-", "-", "+", "+", "+", "-"]) {
-    await b.key(k);
-    zooms.push(await b.eval("window.ffh.mapView.cam.ts"));
-  }
-  if (JSON.stringify(zooms) !== JSON.stringify([64, 48, 64, 96, 128, 96])) throw new Error(`isometric zoom steps: ${zooms}`);
-  await b.eval(`window.ffh.setLayer("political")`);
-  await b.eval("window.ffh.mapView.draw()");
-  await b.eval(`window.ffh.setLayer("terrain")`);
-  await b.eval("window.ffh.mapView.draw()");
-  await shot("renderer-iso");
-  // The city screen over the isometric map: its plots worked by clicking them on the map.
-  await cityScreen();
-  await b.eval(`window.ffh.setRenderer("flat")`);
-  await until2(`window.ffh.mapView.renderer() === "flat"`, "the flat map after the isometric one");
-  steps.push(`?renderer=iso: a frame of ${colours} colours, ${clicked ? "a click on a unit's figure selects it, hover, " : ""}zoom ${zooms.join(" ")}, political layer, back to the flat map`);
-}
-
 /** `?renderer=hd2d`: the HD-2D map (docs/HD2D.md), the default, on the same game: its WebGL frame
  *  is drawn and not blank, the sprites load and the units stand as cards, picking through the
  *  relief finds the plot under every plot's screen point, a click selects a unit, the hover follows
  *  the mouse, the zoom steps and a pan, the political layer, back to the flat map, and a lost WebGL
- *  context falls back to the isometric map. Software rendering is slow, so the frame loop is idle
- *  (no animation) and the internal resolution halved. */
+ *  context falls back to the flat map. Software rendering is slow, so the frame loop is idle
+ *  (no animation), the internal resolution halved and the quality ladder off (its note of a slow
+ *  GPU would come up over the map). */
 async function rendererHd2d(url) {
-  const cfg = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5 }));
+  const cfg = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5, autoQuality: 0 }));
   // `--disable-gpu` makes WebGL2 software (SwiftShader), which the renderer refuses by default
   // (docs/R3D.md §1); `force3d=1` overrides the guard so the test still exercises the HD-2D map.
   await b.goto(`${url}/?renderer=hd2d&r3d=${cfg}&force3d=1`);
@@ -660,15 +600,17 @@ async function rendererHd2d(url) {
   // Back to the flat map: the WebGL canvas goes.
   await b.eval(`window.ffh.setRenderer("flat")`);
   await until2(`window.ffh.mapView.renderer() === "flat" && !document.querySelector("canvas.map3d")`, "the flat map after the HD-2D map");
-  // A lost WebGL context (a driver reset) hands the map to the HD-2D map's fallback, the isometric
-  // one; then back to the flat map for what follows.
+  // A lost WebGL context (a driver reset) hands the map to the flat one, standing in for the HD-2D
+  // map (`mapView.standIn`: "lost") until a renderer is chosen; then the flat map, chosen, for what
+  // follows.
   await b.eval(`window.ffh.setRenderer("hd2d")`);
   await until2(`window.ffh.mapView.renderer() === "hd2d" && !!window.ffh.mapView.r3d.cam && document.querySelectorAll("canvas.map3d").length === 1`, "the HD-2D map again", 180000);
+  if (await b.eval("window.ffh.mapView.standIn ?? null")) throw new Error("the HD-2D map draws, yet the flat map is said to stand in for it");
   const canLose = await b.eval(`(() => { const x = window.ffh.mapView.r3d.gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); return !!x; })()`);
-  if (canLose) await until2(`window.ffh.mapView.renderer() === "iso" && !document.querySelector("canvas.map3d")`, "the isometric map after the HD-2D map's context was lost");
+  if (canLose) await until2(`window.ffh.mapView.renderer() === "flat" && window.ffh.mapView.standIn === "lost" && !document.querySelector("canvas.map3d")`, "the flat map standing in after the HD-2D map's context was lost");
   await b.eval(`window.ffh.setRenderer("flat")`);
-  await until2(`window.ffh.mapView.renderer() === "flat" && !document.querySelector("canvas.map3d")`, "the flat map after the HD-2D map");
-  steps.push(`?renderer=hd2d: a frame of ${frame.colours} colours mid-view, ${frame.cards} unit cards and ${frame.statics} other cards, ${pick.n} plots picked right through the relief (${pick.hidden} hidden behind nearer ground), click-select, hover, zoom ${zooms.join(" ")}, pan, political layer, ${cityStep}, back to the flat map${canLose ? ", a lost WebGL context falls back to the isometric map" : " (no WEBGL_lose_context: context loss not checked)"}`);
+  await until2(`window.ffh.mapView.renderer() === "flat" && !window.ffh.mapView.standIn && !document.querySelector("canvas.map3d")`, "the flat map after the HD-2D map");
+  steps.push(`?renderer=hd2d: a frame of ${frame.colours} colours mid-view, ${frame.cards} unit cards and ${frame.statics} other cards, ${pick.n} plots picked right through the relief (${pick.hidden} hidden behind nearer ground), click-select, hover, zoom ${zooms.join(" ")}, pan, political layer, ${cityStep}, back to the flat map${canLose ? ", a lost WebGL context falls back to the flat map" : " (no WEBGL_lose_context: context loss not checked)"}`);
 }
 
 /** Records the page's POST bodies in `window.__posts` (from now on). */
@@ -991,14 +933,14 @@ async function closeDialog(title) {
 
 /** The city screen (P6): a worked plot clicked stops being worked (a specialist instead, the
  *  citizens' automation off), clicked again it is worked; the automation back on. With the
- *  isometric map the plots are clicked on the map, which frames the city (Civ4's city view). */
+ *  HD-2D map the plots are clicked on the map, which frames the city (Civ4's city view). */
 async function cityScreen() {
   const city = await S("S.view.cities.find((c) => c.owner === S.view.me.player) || null");
   if (!city) return steps.push("no city for the city screen");
   const p = await plotPos(city.x, city.y);
   await b.dblclick(p.x, p.y);
   await dialog(city.name);
-  if (await b.eval("!!(window.ffh.mapView.iso || window.ffh.mapView.r3d)")) return cityOverlay(city);
+  if (await b.eval("!!window.ffh.mapView.r3d")) return cityOverlay(city);
   const screen = `${TOP} .modal.city-screen`;
   await until2(`!!document.querySelector(${q(`${screen} .cgrid .cplot.centre`)})`, "the city screen's plots");
   await shot("city-screen");
@@ -1020,7 +962,7 @@ async function cityScreen() {
   await closeDialog(city.name);
 }
 
-/** The city screen over the isometric map: the city's plots worked by clicking them on the map. */
+/** The city screen over the HD-2D map: the city's plots worked by clicking them on the map. */
 async function cityOverlay(city) {
   const o = "window.ffh.mapView.overlay.city";
   await until2(`!!${o} && ${o}.id === ${city.id} && !window.ffh.mapView.anim`, "the city's plots on the map");
@@ -1981,7 +1923,7 @@ async function proposeLoan(st, name) {
  *  default renderer): the unit panel says it is held, and a move out of the city that is no attack
  *  is refused with the same words in the path's tooltip. */
 async function siegeHeldHd2d(url, bin, saves) {
-  const cfg = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5 }));
+  const cfg = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5, autoQuality: 0 }));
   await b.goto(`${url}/?renderer=hd2d&r3d=${cfg}&force3d=1`);
   await until2("window.ffh && window.ffh.ready", "the client to boot (hd2d)");
   await waitHuman("the game in the HD-2D map");
@@ -2022,7 +1964,7 @@ async function siegeHeldHd2d(url, bin, saves) {
  *  advisor with its Show button bringing the camera to the Host, troops lent to the ally from
  *  the trade screen; then back to the flat map. */
 async function crusadeHd2d(url, bin, saves) {
-  const cfg = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5 }));
+  const cfg = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5, autoQuality: 0 }));
   await b.goto(`${url}/?renderer=hd2d&r3d=${cfg}&force3d=1`);
   await until2("window.ffh && window.ffh.ready", "the client to boot (hd2d)");
   await waitHuman("the game in the HD-2D map");
@@ -2373,7 +2315,6 @@ async function main() {
     await shiftWaypoints(bin, saves);
     await shiftWaypoints(bin, saves, "goto");
     await flatRenderer(server.url);
-    await rendererIso(server.url);
     await rendererHd2d(server.url);
     await stagedLairs(bin, saves);
     await crusadeHd2d(server.url, bin, saves);

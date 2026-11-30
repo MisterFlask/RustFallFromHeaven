@@ -1,7 +1,7 @@
 // The stacks on the map, computed without the DOM (tested by assets/test/stacks.test.mjs): each
 // tile's stack (head unit and its state: docs/ART.md 10.1, drawn by the HD-2D and 3D maps' dressing;
-// the units of its squad the HD-2D map draws as figures), the units' moves since the last view (the isometric map's move slide),
-// and a stack's force, its owner's relation to the viewer and its threat (the HD-2D stack tags).
+// the units of its squad the HD-2D map draws as figures) and a stack's force, its owner's relation
+// to the viewer and its threat (the HD-2D stack tags).
 
 /** Civ4's activities as the art's state marks (ui/mark_<state>). Fortified units sleep in C++
  *  (MISSION_FORTIFY sets ACTIVITY_SLEEP), so a sleeping unit that can fight shows the shield. */
@@ -103,27 +103,6 @@ export function stackState(units, ctx) {
     state.mark = markOf(a, { canFight: fights, automated: !!ctx.automated?.(head.group), promote });
   }
   return { head, state };
-}
-
-/** The units that changed tile since the last view, for the move slide (iso.js): `prev` is
- *  Map(id -> {x, y}) from the last view; returns `{ positions: Map(id -> {x, y}) for `units`,
- *  moved: [{id, dx, dy}] }` where dx/dy are the wrap-aware net displacement (east, north) of each
- *  unit the client already knew and that moved. A new or vanished unit is never "moved". */
-export function unitMoves(prev, units, w, wrap) {
-  const positions = new Map();
-  const moved = [];
-  for (const u of units) {
-    positions.set(u.id, { x: u.x, y: u.y });
-    const p = prev.get(u.id);
-    if (!p || (p.x === u.x && p.y === u.y)) continue;
-    let dx = u.x - p.x;
-    if (wrap && w > 0) {
-      if (dx > w / 2) dx -= w;
-      if (dx < -w / 2) dx += w;
-    }
-    moved.push({ id: u.id, dx, dy: u.y - p.y });
-  }
-  return { positions, moved };
 }
 
 // ---- Who owns a stack, friend or enemy, and how big a problem it is (the HD-2D map's stack tags,

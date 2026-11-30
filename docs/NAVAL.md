@@ -714,8 +714,8 @@ by what stands in front of it like the rest of the scene, never a sticker on the
 - **lanes on the water**: dashed ribbons in the owner's colour flowing toward the home port; a cut
   lane ends at a ring-and-cross on the water, `Cut: 3` under it, the part beyond faint and dotted.
 
-*On the flat and isometric maps* (for debugging, and for older machines without the HD-2D map),
-drawn on their 2D canvas under the cities and units: water out of range darkened and hatched, the
+*On the flat map* (for debugging, and where the HD-2D map cannot run),
+drawn on its 2D canvas under the cities and units: water out of range darkened and hatched, the
 range's edge drawn; each sea's border dotted, its water tinted by state (pattern and lightness, not
 hue alone), its name in italic serif over a badge with the state and the strengths; the lanes as
 trade lines are.

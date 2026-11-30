@@ -35,9 +35,9 @@ work/<name>/         scratch, created per asset: raw/, cut/, review_<round>.png,
 
 ## In the ffh2-rs repository
 
-This folder lives at `tools/m7`; the game's isometric renderer uses its roster
-(`docs/ISO.md` has the renderer's side: what game object maps to which key, what the engine
-draws). Changes made here since the package arrived:
+This folder lives at `tools/m7`; the game's HD-2D map and its interface use its roster
+(`docs/ISO.md` has the game's side: what game object maps to which key). Changes made here since
+the package arrived:
 
 - **`python3 m7.py export`** copies the roster into the client (`crates/ffh-play/assets/app/iso`)
   and writes its index `iso/sprites.js`. Run it after every `accept`, then build.
@@ -57,7 +57,7 @@ draws). Changes made here since the package arrived:
   `_b` tile is paired.
 - No spend caps (the owner's call, 2026-11-05: spend is limited on the platform side). `spend.jsonl`
   is committed and logs every call made for the game so far, with its estimated cost.
-- **Interface art** (`ui.py`, docs/ISO.md section 9): icon sheets of sixteen in a 4 x 4 grid
+- **Interface art** (`ui.py`, docs/ISO.md section 6): icon sheets of sixteen in a 4 x 4 grid
   (`ui.py sheet --name <list>`, the list in `prompts/ui/<list>.txt`, the style in
   `prompts/style_ui_icons.txt`, anchored on `anchors/anchor_ui.png`, the reference's panels), cut
   per cell to 24 and 16 blocks of 2 px (`ui.py cut`, a review sheet per round), accepted as
@@ -68,7 +68,7 @@ draws). Changes made here since the package arrived:
   `cut --smooth` (no 2 px re-grid, files at twice the display size); `--style pixel|modern|glyph`
   are the other styles tried. The lists of every building, promotion family and mana sphere are
   written by `prompts/ui/all_icons.py`. With the pixel style's magenta key, soft glows turn pink.
-- **Leader portraits** (`leaders.py`, docs/ISO.md section 9): a head-and-shoulders bust of every
+- **Leader portraits** (`leaders.py`, docs/ISO.md section 6): a head-and-shoulders bust of every
   leader a game can have (each civilization's leaders, the barbarian, one hooded stranger for the
   random choices), described in `prompts/leaders/<key>.txt` (the model knows none of them) after
   `prompts/style_leader.txt`, on `anchors/anchor_ui.png` and `anchors/anchor_portrait.png` (the

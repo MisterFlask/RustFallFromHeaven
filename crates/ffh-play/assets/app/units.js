@@ -1993,7 +1993,7 @@ export function renderPanel() {
   }
   if (!S.sel) {
     delete panel.dataset.selPlot;
-    // The isometric map's card shows only with a selection or a tile (the map stays clear).
+    // The isometric interface's card shows only with a selection or a tile (the map stays clear).
     if (!panel.dataset.plot) {
       const hint = observing()
         ? `${touchy() ? "Tap" : "Click"} a tile to inspect its stack (AI roles and unit orders) and this turn's battles there; ⚑ flags it for a bug report.`
@@ -2107,7 +2107,7 @@ export function renderPanel() {
   if (prevScroll) list.scrollTop = prevScroll;
 }
 
-/** The selection as the isometric map's card (the reference's unit panel), kept low so the map
+/** The selection as the isometric interface's card (the reference's unit panel), kept low so the map
  *  keeps the screen. One unit selected: its portrait (a click opens its card in a dialog,
  *  `openUnitCard`), its name and its numbers two by two with its promotions' seals under them.
  *  Several selected: a gallery of their portraits, grouped by squad (a click on one opens its

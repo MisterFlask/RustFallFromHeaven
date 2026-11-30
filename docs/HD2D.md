@@ -1,12 +1,12 @@
 # HD2D: pixel-art sprites in the 3D renderer's lit world
 
-**Status: the default map renderer** (the owner's decision, 2026-10-31), with the isometric 2.5D map
-(docs/ISO.md; deprecated since 2026-11-29, no longer a choice in Options) as its fallback where it
-cannot run, beside the flat, sprite-less debug renderer (the
-2D pixel-art map is retired too). It is built on the 3D renderer (docs/R3D.md), whose own mode,
+**Status: the default map renderer** (the owner's decision, 2026-10-31), beside the flat,
+sprite-less debug renderer, which draws where it cannot run (Claude's default). The isometric 2.5D
+map that was its fallback was removed on 2026-11-29 (the owner's decision; docs/ISO.md), and the
+2D pixel-art map is retired too. It is built on the 3D renderer (docs/R3D.md), whose own mode,
 everything modelled, is retired: no longer offered to players, kept in the r3d lab for the layers
 the two share. It draws the game in the manner of Octopath Traveler and Triangle Strategy: the
-isometric renderer's pixel-art sprites stand as flat cards in the 3D renderer's lit world, seen
+M7 pixel-art sprites (docs/ISO.md) stand as flat cards in the 3D renderer's lit world, seen
 through a perspective camera tilted toward the horizon, with glow, a mood for each
 region, glowing borders and a tilt-shift blur. The look target is the owner's reference image,
 [docs/art/hd2d-reference.png](art/hd2d-reference.png). It reads the game state only: no rule, save
@@ -29,13 +29,14 @@ cargo build --release
 ./target/release/ffh-play serve            # open http://127.0.0.1:8642/ (HD-2D is the default)
 ```
 
-* The plain URL shows it, as does `?renderer=hd2d` (or `?renderer=3d`, the retired mode's address)
-  for one page, or **Tools → Options → "HD-2D"** (remembered by the browser like the other renderer
-  choices). Choosing another renderer there switches away from it.
-* **Its fallback is the isometric map** (main.js `useHd2d`): without WebGL2, with a software one,
-  when its shaders do not compile in time, or when its WebGL context is lost, the client says so in
-  a note and draws the isometric map; the remembered choice stays HD-2D, so the next page tries
-  again.
+* The plain URL shows it, as does `?renderer=hd2d` (or the retired names `?renderer=3d`, `art` and
+  `iso`) for one page, or **Tools → Options → "HD-2D"** (remembered by the browser; a remembered
+  "iso" or "3d" opens it too). The other choice there is the flat debug map.
+* **Its fallback is the flat map** (main.js `useHd2d`; Claude's default): without WebGL2, with a
+  software one, when its shaders do not compile in time, or when its WebGL context is lost, the
+  client says so in a note and draws the flat map in its classic interface (docs/ART.md); Options →
+  Map shows HD-2D as the choice with a line under it saying why it cannot run. The remembered choice
+  stays HD-2D, so the next page tries again.
 * The **HD-2D** button at the map's top-left opens the tuning panel (the 3D renderer's panel with
   the mode's own rows, §11) with the frame time and per-pass GPU times.
 * `?r3d={"tiltShift":0}` (any key of §11) or `?r3d=plain` override the look for one page.
@@ -144,8 +145,8 @@ a tone darker or lighter; roads, fields, worn earth and river banks in the same 
 ```
 assets/app/
   look.js, tools.js, main.js, map.js    the renderer choice "hd2d" (≈25 lines)
-  iso.js                                unitSpriteKeys / civShortName exported (the unit's sprite as
-                                        the isometric map chooses it; its behaviour is unchanged)
+  iso.js                                the sprite tables: unitSpriteKeys, civShortName, ownerBand,
+                                        ISO_TABLES (which M7 sprite a unit, work or city takes)
   r3d/
     map3d.js     + mode hooks: loadCfg/saveCfg, light, presets and panel rows, dressEnv,
                    staticExtras, dressUnitsOf, setUnits, ringOf, resourceChips, beforeFrame
@@ -197,8 +198,8 @@ lab and tools. The camera is the 3D one with the HD-2D preset's pitch and lens (
 
 ## 5. The sprites
 
-Mana has 18 physical mineral-deposit PNGs and 17 matching connected-shrine PNGs, shared with
-the isometric fallback (`app/mana-art.js` selects their indexed art). Each sphere has a distinct
+Mana has 18 physical mineral-deposit PNGs and 17 matching connected-shrine PNGs
+(`app/mana-art.js` selects their indexed art). Each sphere has a distinct
 material and silhouette: Air's windswept white quartz, Earth's cubic ochre geodes, Fire's split
 basalt, Nature's root-bound emerald, Mind's amber spiral and Water's slate spring, for example.
 Connected shrines retain the mineral formation inside a carved stone ring with steps and short
@@ -211,7 +212,7 @@ node (docs/PORTING.md, "Mana needs no node"): a deposit whose mana counts for it
 that does not as the deposit, on every renderer (`mana-art.js` `drawnImprovement`; the lab's third
 column of each sphere).
 
-* **Atlas** (`sprites.js`): the isometric renderer's PNGs (`assets/app/iso/*.png`, indexed by
+* **Atlas** (`sprites.js`): the M7 PNGs (`assets/app/iso/*.png`, indexed by
   `iso/sprites.js`) loaded on first use into a `TEXTURE_2D_ARRAY` of 256 × 256 layers, one sprite a
   layer at its top-left (the 2x2 city, 384 wide, at two thirds), premultiplied (so the mipmaps
   average colour and coverage together: no dark fringe) and mipmapped; the array doubles when full.
@@ -259,7 +260,7 @@ column of each sphere).
   x-ray silhouette in the owner's colour where scenery hides them (as the 3D figures' ghosts).
 * **Squads and banners** (`dress.js`, 2026-11-21): a stack is drawn as one squad (the rules'
   3 x 3 formation, docs/ENGAGEMENTS.md "Squads"), one figure per unit, each its own sprite (chosen
-  exactly as the isometric map chooses it: `iso.js` `unitSpriteKeys`, so every unit type and every
+  by `iso.js` `unitSpriteKeys`, so every unit type and every
   civilization's own look works). No unit is drawn twice. The squad is the head unit's
   (`stacks.js` `stackFigures`): the strongest squad on the plot (rank 0 of the view's `stand`), or,
   with a unit selected, that unit's squad. A unit in no squad (a ship, a worker, a settler, a
@@ -530,8 +531,8 @@ buildings drawn for this camera, each its own card.
   shorter, so that no card exceeds the atlas's 256-texel layer.
 * **The owner's colour.** The prompts reserve saturated royal blue for what should carry the owner's
   colour: roofs, domes, spires, banners. The atlas makes each piece's owner variant as it loads
-  (`SpriteAtlas.owned`: `key@css`, recoloured by `iso.js` `ownerBand`, the isometric map's recolour,
-  now shared). The old city card in this mode was never recoloured: its blue showed for every owner.
+  (`SpriteAtlas.owned`: `key@css`, recoloured by `iso.js` `ownerBand`, the M7 sprites'
+  recolour). The old city card in this mode was never recoloured: its blue showed for every owner.
   * **Variants only where needed.** Each variant takes a layer of the sprite array, so only the 78
     pieces that carry the band get one. `art.py index` marks them `band` in `art/index.js`. The rest
     (most walls, the low houses) are shared by every owner.
@@ -1080,8 +1081,8 @@ another).
   one's link and first-draw times, drawn into the targets the pipeline draws it into
   (`?only=terrain`). docs/R3D.md §11.1, "Measuring", says how to compare the compile-time switches
   (§11) on Direct3D.
-* `tools/r3d-compare.mjs` saves `hd2d.png`, `hd2d-close.png`, `hd2d-far.png` beside the art and
-  isometric shots; `tools/r3d-perf.mjs` measures the mode (configs: hd2d, no-tilt,
+* `tools/r3d-compare.mjs` saves `hd2d.png`, `hd2d-close.png`, `hd2d-far.png`;
+  `tools/r3d-perf.mjs` measures the mode (configs: hd2d, no-tilt,
   no-bloom, no-mood, no-hd2d-post, plain). Both drew the 3D renderer's own mode too, until it was
   retired from the client (it was `--renderer hd2d` then).
 * `--gpu` on Windows: `FFH_CHROMIUM_CHANNEL=chrome` (Playwright's own Chromium may be refused:
@@ -1280,13 +1281,13 @@ The camera is the 3D renderer's with a lower pitch and a wider lens (`pitch` 42,
 50 and 24; `pitchAt`): 50° from the horizon at the farthest zoom, about 42° at the default zoom and
 32° at the closest (2026-11-28, §9b; until then 38°, 32° and 26°, with `pitch` 32). The default
 zoom is the 3D renderer's 96 px a plot (128 in batches 1-2): with the map full bleed under the
-isometric interface's floating panels (below) it shows about fifteen plots across, as the look
+interface's floating panels (below) it shows about fifteen plots across, as the look
 target does, and its figures take about the target's share of the screen.
 
-**The interface** (batch 3) is the isometric map's (`isoui.js`: the floating panels, the advisors'
-rail, the city panel over the map; main.js `syncSkin`), as the look target's, not the plain one's
-sidebar and bars round a boxed map. Its unit portraits and build icons take the sprite the
-isometric map would choose (`unitKeyOf`), as there is no isometric map behind it. Over the HD-2D
+**The interface** (batch 3) is the one first made for the isometric map (`isoui.js`: the floating
+panels, the advisors' rail, the city panel over the map; main.js `syncSkin`; docs/ISO.md section 6),
+as the look target's, not the plain one's sidebar and bars round a boxed map. Its unit portraits
+and build icons take the sprite `iso.js`'s tables choose (`unitKeyOf`). Over the HD-2D
 map it wears its own dress (`hd2d.css`, `html.iso.hd2d`, set by `syncSkin`), after the owner's
 mock-up of a storybook fantasy strategy game (2026-11-28; it replaced the dark-glass dress of
 2026-11-02, after the HD-2D role-playing games' menus, which the owner found utilitarian). Panels of
@@ -1329,7 +1330,7 @@ The one exception is the city screen (2026-11-21, the owner's request): while it
 turns to look straight down (`Map3D.top` eases it to 90° and back, map3d.js `camera`), so the
 city's plots read as a square grid and each citizen's plot is plain to see. The cards then lie flat,
 facing up; the tilt-shift is off and the ground's art pixels square again north-south
-(`beforeFrame`). The isometric fallback keeps its view: its art is drawn for that angle.
+(`beforeFrame`).
 
 ## 9b. The board under the picture (2026-11-28)
 
@@ -1378,7 +1379,7 @@ as owned. What was built for it:
   reminder boxes beside the tooltip (the keywords Force and Threat, keywords.jsonc). Every unit
   with an ATK or a DEF has a force, so a caravan counts in its stack's. Cataclysm games keep their
   own label on the same plate.
-  The flat and isometric maps keep their badge.
+  The flat map keeps its badge.
 * **City plates**: an enemy's city has a red body and the crossed swords after its name.
 * **Resource pins** (hud.js `resourceMarker`): from 36 px a plot up, at every closer zoom (they
   stopped at 72 px, where the props were to carry it: a prop can stand behind a town or under a
@@ -1471,7 +1472,7 @@ its defaults and do no harm.
   first fix the mode needs is the 3D renderer's, a terrain shader FXC can compile (fewer unrolled
   loops), or the client detecting it and saying so.
 * **Picking** is the 3D renderer's (the ground under the pointer): clicking a tall figure's head
-  can pick the plot behind it; the cards' boxes could be picked first, as the isometric map does.
+  can pick the plot behind it; the cards' boxes could be picked first.
 * **The overlay stage** costs about 3 ms at 1080p against 0.3 in the 3D renderer (§8); not yet
   profiled.
 * **The region moods** come from tables of civilizations, alignments and state religions; a game
@@ -1494,8 +1495,7 @@ its defaults and do no harm.
   buildings and banners. A game of many civilizations can pass 256 layers, and the array then
   doubles to 512 (about 180 MB of texture with mipmaps, capped at the GPU's limit). Packing small
   cards several to a layer would need an offset per card in the instance data.
-* **Cities' garrisons** show one figure (the banner's badge carries the count), as the isometric map
-  hides them.
+* **Cities' garrisons** show one figure (the banner's badge carries the count).
 * **The terrain pass's loose ends** (§5f, §5g): a river's mouth over the land's face; a scarp only
   on the side a hill turns to the camera; contact shadows, rings and sea lanes ramping across a
   step; a volcano's snow and the sea floor still the 3D renderer's painting; one
@@ -1506,7 +1506,7 @@ its defaults and do no harm.
 
 ## 14. Provenance
 
-The units, buildings and resources are the isometric renderer's sprites (docs/ISO.md: drawn by an
+The units, buildings and resources are the M7 sprites (docs/ISO.md: drawn by an
 image model and brought to one contract by code in `tools/m7/`), as are the cities of a family
 without the town kit. The ground's tiles and the faces' strips (`gnd_*.png`) are drawn by code
 (`tools/hd2d/ground.py`, `cliffs.py`; since 2026-11-16: the seven ground layers before them were

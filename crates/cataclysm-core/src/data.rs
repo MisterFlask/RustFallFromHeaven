@@ -2,7 +2,7 @@
 //!
 //! Every visual key (`civ_art`, `leader_art`, `unit_art`, `portrait_key`) maps directly to an
 //! existing embedded asset in `crates/ffh-play/assets/app/iso/` and `ffh-data` so the HD-2D map,
-//! isometric fallback, portrait cards, and animated 3x3 battle playback reuse 100% of the art.
+//! portrait cards, and animated 3x3 battle playback reuse 100% of the art.
 
 use ffh_battle::{ActionKind, AttackPattern, RowActions, ROWS};
 

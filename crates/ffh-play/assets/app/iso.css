@@ -1,12 +1,12 @@
-/* The isometric map's interface (isoui.js; docs/ISO.md, "The interface"): the client's chrome in
+/* The isometric interface (isoui.js; docs/ISO.md, "The interface"): the client's chrome in
    the look of the reference screenshot (tools/m7/ref/reference_full.png). The map fills the page;
    the panels float over it: deep navy with a faint grain, framed by a gilt rule lit from the upper
    left with nails at the corners (the frames are drawn by isoui.js on the 2 px grid, --hu, as
    --iso-<frame> border-images), lettered in Herald (isofont.js) at 2x: 20px is 2 CSS px a pixel
    of the font, and its lines are 24px so every baseline falls on a whole pixel.
 
-   Everything here is under html.iso, which isoui.js sets while the isometric renderer draws the map;
-   without it the page keeps style.css's look. */
+   Everything here is under html.iso, which isoui.js sets while the HD-2D map draws the map (in its
+   own dress, hd2d.css); without it the page keeps style.css's look. */
 
 html.iso {
   --hu: 2px;

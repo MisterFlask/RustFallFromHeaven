@@ -942,10 +942,6 @@ async function boot() {
   initGamepad(mapView);
   renderTop();
   renderBottom();
-  // The isometric renderer (docs/ISO.md), the M7 "HD pixel" sprites on a 2:1 board, deprecated:
-  // the HD-2D map's fallback, or asked for with `?renderer=iso` (the tests, debugging); not a
-  // choice in Options any more. It owns its own projection, so the art/flat switches leave it be.
-  if (rendererChoice() === "iso") mapView.useIso(true);
   // (A page whose renderer is the HD-2D map boots in that map's interface, the isometric skin, not
   // in the 2D art's, which it would drop when the HD-2D map was ready -- after building it for a
   // second or two, in the middle of the HD-2D map's start.)
@@ -954,7 +950,7 @@ async function boot() {
   // (MapView.holdBackdrop: the flat map after 10 s, so the player can act).
   if (hd2dPending) mapView.holdBackdrop(true);
   // The HD-2D map (docs/HD2D.md), the default, built on the 3D renderer (docs/R3D.md): loaded on
-  // demand; where it cannot run (no WebGL2, a software one, shaders too slow) the isometric map.
+  // demand; where it cannot run (no WebGL2, a software one, shaders too slow) the flat map.
   // (Its import is asked for before the interface is dressed, a few hundred ms of script.)
   if (hd2dPending) useHd2d();
   syncSkin();
@@ -995,8 +991,8 @@ function pageParam(name) {
   }
 }
 
-/** The art has loaded: the interface (the flat map's: the others wear the isometric one) redraws
- *  with its type and icons. */
+/** The art has loaded: the interface (the flat map's: the HD-2D map wears the isometric one)
+ *  redraws with its type and icons. */
 function lookLoaded() {
   syncSkin();
   title.titleArt();
@@ -1006,25 +1002,32 @@ function lookLoaded() {
   else units.renderPanel();
 }
 
-/** Switches the map's renderer: "hd2d" or "flat" (Options), or "iso", the HD-2D map's fallback
- *  (useHd2d, a lost context). The isometric renderer owns the map on its own; leaving it turns it
- *  off and falls back to the flat one. */
+/** Switches the map's renderer: "hd2d" or "flat" (Options). A choice made by the player is not a
+ *  stand-in (`MapView.standIn`). */
 function setRenderer(r) {
+  mapView.standIn = null;
   // (A 3D map still starting gives way to it, MapView.useR3d.)
   mapView.ask(r);
-  if (r !== "hd2d") endHd2dPending();
   if (r === "hd2d") {
     useHd2d();
     return;
   }
+  drawFlat();
+}
+
+/** The flat map draws (the HD-2D map, if any, turned off); `standIn` is left as it is. */
+function drawFlat() {
+  endHd2dPending();
   if (mapView.r3d) mapView.useR3d(false);
-  if (r === "iso") {
-    mapView.useIso(true);
-    syncSkin();
-    return;
-  }
-  if (mapView.iso) mapView.useIso(false);
   syncSkin();
+}
+
+/** The flat map stands in for the HD-2D map, which cannot run: `reason` (MapView.standIn) says
+ *  why. The remembered choice stays "hd2d": the next page tries again. */
+function standInFlat(reason) {
+  mapView.ask("flat");
+  drawFlat();
+  mapView.standIn = reason;
 }
 
 /** An HD-2D map is starting (main.js boot): the interface is already its own, and the
@@ -1037,11 +1040,11 @@ function endHd2dPending() {
   mapView.holdBackdrop(false);
 }
 
-/** The interface follows the map: the isometric map's own (isoui.js) while it or the HD-2D map
- *  (which draws the same sprites, full bleed under the floating panels, as its look target) draws,
- *  else the 2D art's (or the plain one). Redraws what the two draw differently. */
+/** The interface follows the map: the isometric interface (isoui.js) while the HD-2D map draws
+ *  (full bleed under the floating panels), else the 2D art's (or the plain one). Redraws what the
+ *  two draw differently. */
 function syncSkin() {
-  const on = !!mapView.iso || mapView.r3d?.mode === "hd2d" || hd2dPending;
+  const on = mapView.r3d?.mode === "hd2d" || hd2dPending;
   // The HD-2D map wears a variant of it (hd2d.css html.hd2d: wood panels in gilt frames, a serif).
   // (Also while it is being prepared: the page opens in its dress, not in the isometric one for the
   // seconds the shaders take.)
@@ -1063,8 +1066,8 @@ function syncSkin() {
   }
 }
 
-/** Turns the HD-2D map on; when it cannot run, says so and draws with its fallback, the isometric
- *  map. The remembered choice stays "hd2d": the next page tries again. */
+/** Turns the HD-2D map on; when it cannot run, says so and the flat map stands in for it
+ *  (`standInFlat`). The remembered choice stays "hd2d": the next page tries again. */
 async function useHd2d() {
   // A slow start is the shaders compiling (seconds on Windows' default Direct3D backend): say so,
   // at once when the renderer says it is about to compile there (r3d/map3d.js ready: the browser
@@ -1087,23 +1090,26 @@ async function useHd2d() {
   window.removeEventListener("ffh:r3d-compiling", say);
   syncSkin();
   if (ok) return;
-  // The isometric map is the HD-2D map's fallback: a note, not an error.
-  if (mapView.r3dError?.code === "software-webgl") {
-    toast(`${mapView.r3dError.message} Enable hardware acceleration in your browser (or add ?force3d=1 to try anyway); using the isometric map.`, "info", 15000);
-  } else if (mapView.r3dError?.code === "slow-shaders") {
-    toast(`${mapView.r3dError.message} Your browser's graphics backend compiles them too slowly; using the isometric map.`, "info", 15000);
+  // (The player picked the flat map while the HD-2D map was starting: it is drawn, as asked.)
+  if (mapView.want.mode === "flat") return;
+  // The flat map is the HD-2D map's fallback: a note, not an error.
+  const code = mapView.r3dError?.code;
+  if (code === "software-webgl") {
+    toast(`${mapView.r3dError.message} Enable hardware acceleration in your browser (or add ?force3d=1 to try anyway); using the flat map.`, "info", 15000);
+  } else if (code === "slow-shaders") {
+    toast(`${mapView.r3dError.message} Your browser's graphics backend compiles them too slowly; using the flat map.`, "info", 15000);
   } else {
-    toast("The HD-2D map cannot run in this browser (it needs WebGL2); using the isometric map.", "info", 10000);
+    toast("The HD-2D map cannot run in this browser (it needs WebGL2); using the flat map.", "info", 10000);
   }
-  setRenderer("iso");
+  standInFlat(code === "software-webgl" || code === "slow-shaders" ? code : "unavailable");
 }
 
-// The HD-2D map lost its WebGL context (a driver reset): the isometric map (its fallback, as in
+// The HD-2D map lost its WebGL context (a driver reset): the flat map stands in for it (as in
 // useHd2d) until the page is reloaded.
 window.addEventListener("ffh:r3d-lost", () => {
   if (!mapView.r3d) return;
-  setRenderer("iso");
-  toast("The HD-2D map lost its graphics context; using the isometric map until the page is reloaded.", "error");
+  standInFlat("lost");
+  toast("The HD-2D map lost its graphics context; using the flat map until the page is reloaded.", "error");
 });
 
 // The HD-2D map's quality ladder hit its last step (r3d/map3d.js tuneQuality): the GPU is too slow

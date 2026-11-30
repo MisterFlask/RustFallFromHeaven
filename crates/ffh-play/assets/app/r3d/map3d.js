@@ -1,6 +1,6 @@
 // The 3D renderer of the map (docs/R3D.md), the base of the HD-2D map (hd2d/, docs/HD2D.md, the
 // default renderer). Its own mode, everything modelled, is no longer offered to players: the r3d
-// lab still draws it, to work on the layers they share. Like the isometric one, MapView delegates
+// lab still draws it, to work on the layers they share. MapView delegates
 // draw(), screenToMap(), screenOf() and the drag-pan to it when `mapView.r3d` is set and keeps its
 // own camera (cam.cx, cam.cy: the map point looked at; cam.ts: pixels per plot there), overlays
 // and input; the game state comes from the same `S.map` / `S.view` the others draw.
@@ -195,7 +195,7 @@ export class Map3D {
     this.raf = requestAnimationFrame(() => this.loop());
     this.panel = null;
     this.addPanelButton();
-    // A lost context (driver reset, too many contexts) drops back to the isometric map: main.js
+    // A lost context (driver reset, too many contexts) drops back to the flat map: main.js
     // listens for "ffh:r3d-lost" (the stored choice stays the HD-2D map, so a reload tries again).
     this.canvas.addEventListener("webglcontextlost", (ev) => {
       // A disposed renderer loses its context on purpose (dispose): when the other mode of this

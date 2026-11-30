@@ -142,8 +142,8 @@ last autosave).
 (docs/HD2D.md): the pixel-art sprites of units, towns and props standing as cards in a lit 3D
 world, seen through a camera tilted toward the horizon, with glow, a mood for each
 region and glowing borders. Where the browser cannot run it (no WebGL2 on a GPU, its shaders too
-slow, a lost graphics context) the page says so and draws the **isometric 2.5D map**
-(docs/ISO.md) instead. Zoom (`+` `-`, `Q` `E`, the wheel) goes through each map's steps.
+slow, a lost graphics context) the page says so and draws the **flat map**
+(below) instead. Zoom (`+` `-`, `Q` `E`, the wheel) goes through each map's steps.
 Hovering a plot shows a tooltip
 (with units selected and the pointer on another plot, first what happens if they go there: the
 move's line, the combat lines, the sieges it ends, the supply line and the sea lines, below; then
@@ -167,13 +167,13 @@ lines on the map were removed on 2026-11-29 with the rule, docs/SUPPLY.md.) The 
 its colour); **Yields** (the ground dimmed, and the food, production and commerce of the plots in
 sight with their icons; fogged plots show none); **Sea** (docs/NAVAL.md section 10, `app/sea.js`;
 on the HD-2D map `app/r3d/sealayer.js`: the water out of your range under a fog bank, thinning
-over about a plot at the range's edge, drifting while the map animates; on the flat and isometric
-maps darkened and hatched, the range's edge drawn as a light line over a dark casing; over the
+over about a plot at the range's edge, drifting while the map animates; on the flat map darkened
+and hatched, the range's edge drawn as a light line over a dark casing; over the
 plots you have revealed; a worn warship of yours carries a wear pip, amber, red from half the
 maximum, a notch for the share worn). The Sea layer turns on by itself while a ship or a unit in
 boats is selected and goes back to the layer before when the selection ends (a layer you pick
 meanwhile stays). On the HD-2D map it is part of the world: on the water, lit, under the ships and
-what stands in front of it; on the flat and isometric maps it is drawn under the cities and units.
+what stands in front of it; on the flat map it is drawn under the cities and units.
 On the Sea layer a port of yours says in its tooltip
 the range it gives (`Range: 12 plots.`). **Outposts** (docs/NAVAL.md, phase 4; `app/lanes.js`,
 `view/outposts.rs`): the Sea layer draws each outpost's lane in its owner's colour (yours in vellum),
@@ -207,7 +207,7 @@ open none), a faint dotted line between seas, and, held, contested or patrolled,
 holder's banner (crossed banners when contested) by its name; hovering the name or the buoy
 outlines the sea and shows the badge's text and the rules in the tooltip, and a click opens the
 panel; a tap does too, and the controller's cursor on the buoy's plot (A, with nothing
-selected). On the flat and isometric maps each sea has its border dotted (dark dots with a light core), its water
+selected). On the flat map each sea has its border dotted (dark dots with a light core), its water
 tinted by its state as you can work it out (only ships you see count) -- held by you lightest and
 plain, held by an enemy darker with wide amber stripes, contested with alternating light and amber
 stripes, patrolled by a team at peace with you with sparse dots, open and out of range plain --
@@ -239,13 +239,18 @@ side and the report each side's shots. The help (`?`, "The sea") has the rules w
 numbers. The minimap is a pixel a plot in the same
 colours, owned land in its owner's colour, cities as light dots.
 
-**Sea Ice** (the Illians' Frozen Passage, docs/PORTING.md "Changes from FFH2"): the map's `sea_ice` layer. The HD-2D map draws it as the polar ice sheet (a pale blue-white floor with darker cracks at the water's level, not snow land); the isometric and flat maps give it a plain pale blue tint. The plot tooltip and the plot panel name it "Sea Ice" with its rule (the plot query's `sea_ice`: `{name, help}`). Frozen Passage is cast from the top bar's world actions at a plot; Icebreak is a selected ship's targeted spell. `ffh-play stage ice DIR` stages it (shots: docs/shots/world-rituals/sea-ice-map.png, sea-ice-icebreak.png).
+**Sea Ice** (the Illians' Frozen Passage, docs/PORTING.md "Changes from FFH2"): the map's `sea_ice` layer. The HD-2D map draws it as the polar ice sheet (a pale blue-white floor with darker cracks at the water's level, not snow land); the flat map gives it a plain pale blue tint. The plot tooltip and the plot panel name it "Sea Ice" with its rule (the plot query's `sea_ice`: `{name, help}`). Frozen Passage is cast from the top bar's world actions at a plot; Icebreak is a selected ship's targeted spell. `ffh-play stage ice DIR` stages it (shots: docs/shots/world-rituals/sea-ice-map.png, sea-ice-icebreak.png).
 
 **The flat renderer** of P5 (colours, glyphs and labels: lettered dots for resources, boxes for
 improvements, units and cities; no sprites) is kept for debugging, in the classic interface of
 docs/ART.md: open the page as `http://127.0.0.1:8642/?renderer=flat`, or choose it under Options →
-**Map** (which also offers the HD-2D map, the default; the isometric 2.5D map, its fallback, is
-deprecated and not a choice, docs/ISO.md). The choice is remembered by this browser. The 2D pixel-art map that drew the
+**Map** (which also offers the HD-2D map, the default). The choice is remembered by this browser.
+It is also what draws where the HD-2D map cannot run (the isometric 2.5D map that did was removed
+on 2026-11-29, the owner's decision; the flat map in its place is Claude's default): with a note saying why, and Options → Map then
+shows HD-2D as the choice with a line under it ("HD-2D cannot run here: hardware acceleration is
+off in this browser. The flat map is drawn in its place."). The remembered choice stays HD-2D, so
+the next page tries again. `?renderer=iso` and a remembered "iso", like `3d` and `art`, are retired
+names that open the HD-2D map. The 2D pixel-art map that drew the
 map of docs/ART.md, and the 3D renderer's fully modelled map, were retired on 2026-10-31.
 
 **Motion.** The interface moves quietly, in keeping with the manuscript look (docs/ART.md 4.5):
@@ -309,7 +314,7 @@ the screen's size: up to 760 px wide, or up to 520 px high). In both looks the m
 ☰ button at the top left, which drops it down as a sheet of labelled buttons (a pick, or a touch
 anywhere else, folds it again; a touch on the map that folds it does nothing else), the turn
 report starts folded (a dot on "Turn report" says a new one waits), dialogs take the whole screen,
-and the city screen is the dialog with its plot grid. The isometric map (the HD-2D map's fallback) is
+and the city screen is the dialog with its plot grid. The HD-2D map's interface is
 the look phones must support; there the
 top bar is one row (☰, the turn, the empire's numbers scrolling sideways), the advisors join the
 menu's sheet instead of the rail, a bottom bar holds the layers and End turn, the selection's card
@@ -379,7 +384,7 @@ the move's line in the tooltip is the move alone, `Move: 2 turns` (a mouse gets
 `· right-click to go`, a finger `· tap again to go`), and another player's stack offers
 `A: Squads… in the tile panel`.
 
-**The screen follows what the player is doing** (a phone on its side: the isometric and HD-2D
+**The screen follows what the player is doing** (a phone on its side: the HD-2D map's
 interface; `pad.js` `activity`, the body's classes `pad-command` and `pad-target`, the rules in
 `iso.css`). With a controller nothing on screen is a button to tap, so what shows is what the
 current activity needs:
@@ -463,7 +468,7 @@ controller does not reach: the battle plan's board (it only shows the lines; its
 reached), Shift waypoints, and Ctrl-click on a unit row.
 
 **Units.** The selection panel lists your units on the plot (click a row: its group;
-Ctrl-click: add or remove that unit; on the isometric and HD-2D maps see below), "All", "Group" (one group), "Split" (each unit its own
+Ctrl-click: add or remove that unit; on the HD-2D map see below), "All", "Group" (one group), "Split" (each unit its own
 group), "Next", the group's orders, and the actions the server says the selection can take now
 (greyed when not now): orders such as skip, sleep, fortify, sentry, heal, pillage, found, join,
 spread, the great-person missions; go-to and route-to and the other modes that need a plot (click
@@ -476,7 +481,7 @@ spell with its help and whether it can be cast now. A great person shows the car
 can be discovered now (its help in the tooltip; a "card" badge on the unit's row and tooltip); its
 Discover action names the card ("Discover: Abjurer") and, while it cannot be cast, says what is
 missing ("Needs Astronomy."). Units in a transport are listed under it.
-On the isometric and HD-2D maps the selection's card has a portrait for every selected unit, and
+On the HD-2D map the selection's card has a portrait for every selected unit, and
 a click on one opens that unit's card (the owner's request, 2026-11-29: "give portraits for all
 the units in the description widget and allow the user to click on one to see all its
 characteristics"; `units.js` `renderCard`). Every unit of the plot is drawn once: the selected
@@ -525,7 +530,7 @@ then each city with nothing to build, in the build prompt: the city's size, food
 turns to grow) and production a turn in one row, its queue, and what it can build by group
 (units, buildings, projects and rituals, processes) in a grid, each with its tooltip, turns and
 production cost (click: build it now; Shift-click: add to the queue; Ctrl-click: put it first; the
-"Click:" row does the same with a plain click). With the isometric and HD-2D maps on a desktop
+"Click:" row does the same with a plain click). With the HD-2D map on a desktop
 the prompt stands at the right and the map centres on the city. "Open city" opens the city screen
 (the prompt is set aside for this turn); "Later" sets it aside for this turn; End turn reminds you
 of it. End turn (the button, or `Enter` once no group waits) asks first when an event, a vote or the research is
@@ -541,8 +546,8 @@ advisor's pick marked, and "AI default".
 A confirmation of something that cannot be undone (declare war, also by moving, casting or lending;
 delete a unit; a world or card spell; adopt a doctrine; a revolution with anarchy; disband an army;
 leave the game; replace a save) opens with
-Cancel focused, so `Enter` does not confirm it. Toasts stand at the top of the map (in the HD-2D and
-isometric looks on a screen 1100 px wide or more, between the turn report's panel and the city
+Cancel focused, so `Enter` does not confirm it. Toasts stand at the top of the map (in the HD-2D
+map's interface on a screen 1100 px wide or more, between the turn report's panel and the city
 panel's column, so they do not cover the report's tabs). A refused order shows a toast with the reason in
 plain words (the game's names, never type names, ids or request details; those go to the browser
 console); an error toast stays 10 seconds, a click dismisses any toast, and each error is also
@@ -596,7 +601,7 @@ in `docs/shots/world-rituals/`, regenerated by `node tools/world-rituals-shots.m
   each chip's accessible name says it all ("Hippus: Ritual: Warcry in Lycus, 37%, 13 turns"). With
   chips it takes a row of its own under the bar (scrolling sideways when they do not fit); with
   none there is no row. The full list (`openRitualsPanel`) is opened by **All** on the row while
-  it shows, and at any time by the menu's **Rituals** button (with the isometric interface on a
+  it shows, and at any time by the menu's **Rituals** button (with the HD-2D map's interface on a
   large screen, on the advisors' rail at the left; on a phone, in the ☰ sheet), shown when the
   game has rituals (not in a Cataclysm game). The full list: every civilization, idle ones too, each with where it
   stands (`In progress in Lycus: 37/100 (37%, 13 turns).`, `Cast pending.`, `Idle.`), a ⌖
@@ -687,7 +692,7 @@ wonders, palaces, rituals; "Empire orders: units, wonders, palaces and rituals. 
 builds the rest: see Governance below."): a click places it ahead of the governor's choice, an
 empire order in the queue has a ✕ and the tag "empire order", the governor's orders have none. The build prompt of a
 governed city has the same lists under the same note.
-With the isometric map the screen is Civ4's city view: the map glides to the city at the largest
+On the HD-2D map the screen is Civ4's city view: the map glides to the city at the largest
 zoom that shows its radius, veils what lies outside it and draws the radius in gilt, each plot
 with its yields and the worked ones with a citizen; click a plot there to work it or stop. The
 rest of the screen stands in panels at the sides, the interface steps aside, and the camera goes
@@ -829,8 +834,8 @@ of its turn and the one before again.
 a refused change puts the box back and says why; without a game, a note), **Battles** (remembered
 by this browser: "Battles fought against you": Watch, the default, Report, or Turn report only, see
 "Engagement combat"; "Your attacks": Watch or Report, the battle plan's switch), **Map** (the
-renderer: HD-2D, the default, or flat; where the HD-2D map cannot run, a line says that the
-isometric map is drawn in its place, and why), **Screen** (on a phone only; below) and
+renderer: HD-2D, the default, or flat; where the HD-2D map cannot run, HD-2D stays the choice and a
+line under it says why and that the flat map is drawn in its place), **Screen** (on a phone only; below) and
 **Sound** (remembered by this browser: Music on or off, the Piece played (a select of the pieces by title, Vigil the default), its Volume; disabled, with a line that says so, in a
 browser without Web Audio; docs/MUSIC.md). It ends with **Debug tools…**, the only way to the Tools dialog.
 
@@ -1012,7 +1017,7 @@ lanes. In the browser:
   mean in a battle. The Stack attack player option is ignored (Options does not list it).
 - **The Unit Card** (`app/unit_card.js`; the owner's requests, 2026-11-21 and 2026-11-24: one
   standard card for every unit, laid out to be read at a glance instead of a list of bullets). It
-  is the dialog a portrait on the isometric and HD-2D maps' selection card opens (`openUnitCard`:
+  is the dialog a portrait on the HD-2D map's selection card opens (`openUnitCard`:
   the unit's name as the dialog's title and not again in the card, each promotion's help as its
   tooltip, the reminder boxes in a column beside the card on a wide window and under it on a
   narrow one, the body scrolling with Close in reach; Close, Escape or × close it), the tooltip of
@@ -1066,14 +1071,8 @@ lanes. In the browser:
   First Strikes" is left out of its card (it does nothing in a land battle).
   `node tools/unit-card-shots.mjs --bin <built>/ffh-play` takes the shots in
   `docs/shots/unit-card/` and fails when a unit type's card does not fit a 1366 x 768 window (a
-  hover tooltip cannot scroll). That part runs over the isometric map in the HD-2D map's dress
-  (the `hd2d` class set by hand): the card is the same over any map, and behind the HD-2D map
-  drawn in software its thousand calls to the page took hours, not a minute. It passes
-  (2026-11-29: the tallest are the High Priests, 743 px). In the isometric map's own skin, whose
-  lettering is wider, nine cards are 9 to 57 px over, from long lists: the Demagog (825 px: a
-  `Unique Unit for` line for each of twelve civilizations and barbarian states), the Flagbearer
-  (805), the lizardman Druid (796), the High Priests of Kilmorph, Leaves and the Overlords and
-  Yvain (777), the Eater of Dreams (774), the Vampire Lord (767).
+  hover tooltip cannot scroll), over the HD-2D map forced under software WebGL with its frame
+  loop idle. It passes (2026-11-29: the tallest are the High Priests, 743 px).
   Open: (1) the production list's card is the type's, without the promotions a unit built there
   would get (its civilization's race, the leader's traits, the city's buildings): an Elven
   Horseman comes out with ACC 95 where the type's card says 90; (2) a unit's card should state
@@ -1280,7 +1279,7 @@ Staged saves: `casus-belli-raided`, `casus-belli-raider`, `casus-belli-war`,
 Workers (docs/WORKS.md; `src/view/units.rs`, `app/units.js`; shots in `docs/shots/workers/`,
 `tools/workers-shots.mjs`): a selected Worker, Mud Golem, Pioneer, Slave or Work Boat lists its
 builds in the unit panel's Build section, each with its turns and its gold cost when it has one
-(`Farm (5 turns)`, in the card's description box on the HD-2D and isometric maps); a land worker
+(`Farm (5 turns)`, in the card's description box on the HD-2D map); a land worker
 also Route To in its orders and in its Automation section **Automate: improve the land**,
 **Automate: build the trade network** and **Automate: improve this city** (a Work Boat: improve
 the land only). Under City States or Aristocracy a worker is automated and its
@@ -1340,7 +1339,7 @@ Caravan: Thariss to Gereth Minar (1).` and, while it waits, why (`Waits: caravan
 closed` / `the caravan is at sea` / `the caravan is on land`); the Trade screen lists each
 caravan's escorts. The command is `army_station` with `{"escort_caravan": route, "slot": 0 | 1}`.
 A caravan is drawn with the Settler's figure; on water with the Galley's (the view's `art` type,
-which the isometric and HD-2D figure lookups read before `type`). The battle plan repeats the
+which the M7 figure lookups read before `type`). The battle plan repeats the
 plunder line. Staged saves: `trade-ready`, `trade-routes` (with an escort, cargos, a Caravan in
 the port for Refit), `trade-closed`, `trade-raid`.
 
@@ -1952,7 +1951,9 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   turn (`autoplay`). A refusal of anything the server offered fails it.
 * `web-touch-smoke.mjs [--seed 3] [--out DIR] [--assets DIR] [--headed]` plays on an emulated
   phone (Playwright's Chromium, touch only, a coarse pointer; skipped without the `playwright`
-  package), with the isometric map (the look phones must support) upright (390x844) and on its
+  package), on the HD-2D map forced under software WebGL
+  (`?renderer=hd2d&force3d=1&r3d={"animate":false,"renderScale":0.5,"autoQuality":0}`: the frame loop idle, half the resolution, no quality ladder; its interface is the look
+  phones must support) upright (390x844) and on its
   side (844x390), each against its own `ffh-play serve --new`: the page fits (no sideways scroll,
   End turn on screen, the map's clear part at least 30% of the height, the report folded), the ☰
   menu (every button on screen; a tap on the map only closes it), a tap selects a unit, a first
@@ -1965,7 +1966,8 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
 * `web-pad-smoke.mjs [--seed 3] [--out DIR] [--assets DIR] [--headed]` drives the page with an
   emulated standard gamepad (the page's `navigator.getGamepads` answers a pad the test presses),
   against one `ffh-play serve --new`. On a computer (a fine pointer) the pad changes nothing. On
-  an emulated phone (touch, a coarse pointer, the isometric map, on its side): the first press
+  an emulated phone (touch, a coarse pointer, the HD-2D map forced under software WebGL, on its
+  side): the first press
   starts the controller's mode and does nothing else; B with nothing selected shows the empire's
   bar, End turn and the minimap, and the prompts offer no Orders; turn 0 is played with presses
   only: RB to the settler's stack (the empire's bar, the minimap and the layer buttons gone, the
@@ -1981,7 +1983,7 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   check's dialog takes the focus; the D-pad reaches "End turn anyway" and A answers it), and a tap
   ends the mode. Any console error, page error, failed request or HTTP error fails it.
 * `web-orient-smoke.mjs [--seed 3] [--out DIR] [--assets DIR] [--headed]`, against one
-  `ffh-play serve --new`: on a computer a stored lock changes nothing and Options does not offer
+  `ffh-play serve --new`, on the HD-2D map forced under software WebGL: on a computer a stored lock changes nothing and Options does not offer
   it; on an emulated phone the layout follows it upright, on its side and upright again (the card
   across the screen, then a column at its right; the map's shape; End turn on screen), then Options
   locks it to landscape while it is upright (headless Chromium does not turn its emulated screen
@@ -2025,13 +2027,12 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   Starmetal Meteor at a plot picked on the map, each confirmed); and the classic interface on
   the flat map, which those steps drive: the art loads, the interface has its bitmap type and
   icons, the map is not blank, a frame takes under 60 ms (median of 15), the zoom goes through
-  the flat map's steps with `+` and `-`, Options (the gear) offers the HD-2D map and the flat one
-  (not the isometric map: deprecated),
-  and `?renderer=flat` keeps the flat one; then the isometric and HD-2D maps (their steps), and
-  the plain URL's default (the HD-2D map, or its isometric fallback), which a browser that
-  remembers the isometric map gets too. Any console error, page
+  the flat map's steps with `+` and `-`, Options (the gear) offers the HD-2D map and the flat one,
+  and `?renderer=flat` keeps the flat one; then the HD-2D map (its steps; its lost context falls
+  back to the flat map), and the plain URL's default (the HD-2D map, or the flat map where it
+  cannot run), which a browser that remembers the isometric map gets too. Any console error, page
   error, failed request or HTTP error fails it. The screenshots (`target/web-smoke/*.png`: the
-  flat map and every screen above, the isometric and HD-2D maps) are for review, not committed.
+  flat map and every screen above, the HD-2D map) are for review, not committed.
 
 **Manual checklist** (a human tester, `ffh-play serve` and a real browser; also try a narrow
 window, and a phone: `ffh-play serve --bind 0.0.0.0` on the same network, or the site):

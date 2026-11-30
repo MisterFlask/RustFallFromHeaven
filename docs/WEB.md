@@ -99,8 +99,9 @@ node tools/web-site-smoke.mjs --site /tmp/ffh-site --serve --port 8000
   isolation headers, so the service worker has to make the page isolated; then it waits for the
   engine, starts a new game on a tiny map (seed 5), checks the art draws the map, asks the engine
   for the engagement queries (`battle_reports`, `battle_log`: the option is off), ends 3 turns
-  (popups answered), saves, reloads with `?renderer=iso` (a fresh engine: the save must come
-  back from IndexedDB), loads the save, checks the isometric renderer draws, and ends a turn. Any
+  (popups answered), saves, reloads on the HD-2D map forced under software WebGL
+  (`?renderer=hd2d&force3d=1&r3d={"animate":false,"renderScale":0.5,"autoQuality":0}`: the frame loop idle, half the resolution, no quality ladder; a fresh engine: the save
+  must come back from IndexedDB), loads the save, checks the HD-2D map draws, and ends a turn. Any
   page error, console error, failed request or HTTP error fails it; screenshots go to `--out`
   (default `target/web-site-smoke`). `--isolated`: the server sends the isolation headers itself.
   `--no-sw`: a browser without service workers (the fallback). `--turns N`, `--seed N`,
@@ -171,7 +172,7 @@ checksums.
   page's requests wait while a turn runs.
 - Needs a current browser: WebAssembly, module workers, `DecompressionStream` (Chrome/Edge,
   Firefox 113+, Safari 16.4+). The HD-2D map (the default) needs WebGL2 on a GPU, as on the
-  native server; without, the page draws the isometric map.
+  native server; without, the page draws the flat map.
 - Only the browser client: `ffh-play agent`, `soak`, `bench` and the other commands are native.
 - **Phones** get the client's small-screen layout and touch controls (docs/HUMAN.md, "Phones and
   touch screens"); the engine runs on the phone, so late-game AI turns take longer there than on

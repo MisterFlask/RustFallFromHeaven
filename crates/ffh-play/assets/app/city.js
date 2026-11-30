@@ -99,13 +99,13 @@ export async function openCity(id, { popup = false } = {}) {
     const city = S.cities.get(cityId);
     return popup ? `What should ${city?.name ?? "the city"} build?` : (city?.name ?? `City ${cityId}`);
   };
-  // With the isometric map's interface the screen is Civ4's: the map frames the city and its plots
+  // With the isometric interface the screen is Civ4's: the map frames the city and its plots
   // are worked by clicking them there (MapView.cityOverlay), the screen's parts in panels at the
   // sides. The build prompt is a dialog of its own (`promptView`).
   // A phone has no room for the screen's panels around the city: it gets the whole-screen dialog.
   const overlay = isoSkin() && !popup && !compactScreen();
   const m = openModal({ title: title(), body: [h("p.dim", "…")], tag: "city", wide: true, className: overlay ? "city-screen city-overlay" : popup ? "city-screen build-prompt" : "city-screen", buttons: [] });
-  // The prompt sits at the right of the isometric map (iso.css): the city, centred, stays in view.
+  // The prompt sits at the right of the map (iso.css): the city, centred, stays in view.
   if (popup && isoSkin() && !compactScreen()) {
     const at = S.cities.get(id);
     if (at) emit("center", at.x, at.y);

@@ -1,61 +1,25 @@
-# ISO.md: the isometric 2.5D map ("M7", HD pixel art)
+# ISO.md: the M7 sprites and the HD-2D map's interface
 
-**Status: deprecated in favor of the HD-2D map (the owner's decision, 2026-11-29); still the HD-2D
-map's fallback.** A player can no longer choose it: Options offers the HD-2D map (docs/HD2D.md) and
-the flat, sprite-less debug renderer, and a browser that remembers "Isometric 2.5D" from before
-gets the HD-2D map. It draws in two cases only: where the HD-2D map cannot run (no WebGL2, a
-software one, shaders too slow, a lost context), and on a page opened with `?renderer=iso`, which
-the smoke tests use (a headless browser renders WebGL in software, where the HD-2D map takes
-seconds a frame).
+**Status: the isometric 2.5D map renderer this document described was removed on 2026-11-29 (the
+owner's decision: first deprecated in favor of the HD-2D map, then removed).** What remains is what
+the HD-2D map (docs/HD2D.md) draws with and wears: the M7 sprites (`assets/app/iso/*.png`, indexed
+by `iso/sprites.js`), the tables that choose a sprite for a unit, improvement, resource or city
+(`assets/app/iso.js`, which also holds `ownerBand` and the ritual mark the flat map draws), and the
+interface (section 6). These files keep the `iso` name of the map they were first made for, as does
+the interface's code (`isoui.js`, `iso.css`, `isofont.js`, the `html.iso` class). Where the HD-2D
+map cannot run, the flat map draws in its place (Claude's default; docs/HUMAN.md, "The map").
 
-**The renderer is to be removed** (the owner's decision, 2026-11-29, asked whether its code should
-stay as the fallback). The removal is built but not on master. It waits on two branches:
-`hd2d-smokes` moves the touch, pad, orientation and site smoke tests from `?renderer=iso` to the
-HD-2D map forced under software WebGL, and `iso-removal`, on top of it, deletes the map; the flat
-map then draws where the HD-2D map cannot run. Both of those choices are Claude's defaults, not the
-owner's words. It waits because the first version of the tests' move failed on the CI runner,
-where the forced HD-2D map did not start within its 180 s (f92cb566, reverted in 09fcb388): the
-removal takes away the only page those tests can run on without WebGL, so it does not land before
-they pass on the runner (the "ffh2-rs web" workflow, run by hand on `hd2d-smokes`). Until then the
-map is hidden from players and its code is kept; nothing new should be built on it.
+The sprites are bright, saturated "HD pixel art", close to the owner's reference screenshot
+(`tools/m7/ref/reference_full.png`): units, cities, features and terrain drawn by an image model
+(OpenAI `gpt-image-2.5-sunburst`) and brought to one contract by code, the **M7 art package** in
+`tools/m7/`.
 
-Not removed, whatever happens: the sprites (`assets/app/iso/`), the
-tables that choose them (`iso.js`: `ISO_TABLES`, `unitSpriteKeys`, `civShortName`, `ownerBand`) and
-the interface (`isoui.js`, `iso.css`, section 9), which the HD-2D map draws with and wears.
-
-It draws the game as a bright, saturated "HD pixel art" diorama on a 2:1 isometric
-board, close to the owner's reference screenshot (`tools/m7/ref/reference_full.png`). Units, cities,
-features and terrain are sprites drawn by an image model (OpenAI `gpt-image-2.5-sunburst`) and
-brought to one contract by code: the **M7 art package** in `tools/m7/`. Everything around the
-sprites (placement, banners, shadows, borders, rivers, roads, plaques, paths) is drawn by
-`assets/app/iso.js`. It reads the same game state as the other renderers; no rule, save or protocol
-changed for it. While it draws the map, the client's interface takes the reference's look too
-(section 9).
-
-This direction replaces the earlier "Songs of Conquest" proposal for the isometric map (its
-document and reference images were removed in the same change).
-
-Contents: 1 running it · 2 the art package · 3 the contract · 4 what the game maps to which
-sprite · 5 drawn by the engine · 6 adding art · 7 the sprites so far · 8 gaps and next steps ·
-9 the interface.
+Contents: 1 the art package · 2 the contract · 3 what the game maps to which sprite · 4 adding
+art · 5 the sprites so far · 6 the interface.
 
 ---
 
-## 1. Running it
-
-```
-cargo build --release
-./target/release/ffh-play serve            # open http://127.0.0.1:8642/?renderer=iso
-```
-
-The plain URL shows the HD-2D map, and this one where that cannot run (no WebGL2, a software one,
-shaders too slow, a lost context); `?renderer=iso` shows it for one page. It is not in **Options**
-(deprecated, above): while it stands in for the HD-2D map, Options → Map says so and why.
-Zoom (`+` `-`, `Q` `E`, the wheel): 48, 64, 96 (the default), 128, 192 (the art's own size, 1x) and 384 CSS px
-a tile. `--assets crates/ffh-play/assets` serves the client and its sprites from disk, so a new
-export (section 6) shows on reload without a rebuild.
-
-## 2. The art package (`tools/m7/`)
+## 1. The art package (`tools/m7/`)
 
 `tools/m7/README.md` is the authority on how art is made: the prompts, the style anchors, the
 process (three variants per call, a review sheet, pick one, revise or recut), the quality checklist
@@ -70,22 +34,17 @@ Two additions for this game:
 
 - **Overlays.** An inset tile (README "Terrain b": a farm, hills, a quarry ... pasted inside a base
   tile) also writes the object alone, clipped to the diamond, and `accept` stores it as
-  `roster/terrain/ovl_<name>.png`. The game draws the overlay over whatever base tile the plot has,
-  so one farm serves grassland, plains and desert alike. (The shipped farm, pasture and green hills
+  `roster/terrain/ovl_<name>.png`. The overlay goes over whatever base tile the plot has, so one
+  farm serves grassland, plains and desert alike. (The shipped farm, pasture and green hills
   were cut out of their tiles by their difference to `tile_grass`, their base.)
 - **`python3 tools/m7/m7.py export`** copies the roster into the client
   (`crates/ffh-play/assets/app/iso/<key>.png`, inset tiles as their overlays only) and writes the
   index `iso/sprites.js` (each sprite's size and opaque box). `build.rs` embeds every PNG there.
 
-## 3. The contract (tools/m7/README.md, "The asset contract")
+## 2. The contract (tools/m7/README.md, "The asset contract")
 
-All sizes are art pixels; at 1x a tile is 192 px wide. The renderer draws every sprite at
-`ts / 192` of its size in device pixels: by nearest neighbour at whole factors; other factors are
-scaled once per zoom and cached (reductions smoothed, halving first; fractional enlargements by
-nearest neighbour to the next whole factor, then smoothed down, so they stay crisp). Each sprite's
-edges are rounded from their exact positions and tiles keep hard diamond edges, so tiles meet
-without seams or pinholes at any device-pixel ratio (a browser zoom of 110% included). On a map
-that wraps east-west every copy of a plot in view is drawn.
+All sizes are art pixels; a tile is 192 px wide, on a 2:1 isometric diamond (the view the art was
+drawn for; the HD-2D map stands the sprites as cards, docs/HD2D.md §5).
 
 | Kind | Key | Canvas | Anchor |
 |---|---|---|---|
@@ -96,16 +55,14 @@ that wraps east-west every copy of a plot in view is drawn.
 | resource | `res_<name>` | 192 wide (a small prop centred) | bottom-centre 40 px right of and 30 px below the tile centre (its front-right quarter) |
 | unit | `unit_<name>` | 96 x 120, wider for big units | bottom-centre 6 px below the tile centre |
 
-Tiles go back to front; water tiles 8 px lower, so the land's skirts show as earth banks along the
-coast and the map's edges. Then everything that stands up, sorted by its plot's depth and, on one
-plot: feature, building or city, resource, unit. A unit that something in front hides by more than
-a quarter is drawn again, faded, over it; clicking a figure (which rises into the plots behind it)
-picks the figure's plot.
+Units face right; the HD-2D map mirrors a figure that walked west.
 
-## 4. What the game maps to which sprite
+## 3. What the game maps to which sprite
 
-The tables are at the top of `iso.js`; every lookup has fallbacks, so a missing sprite never
-leaves a hole.
+The tables are in `iso.js` (`ISO_TABLES`, `unitSpriteKeys`, `civShortName`, `improvementSprites`,
+`resourceSprite`, `citySprites`); the HD-2D map, the battle screens' board (its terrain tiles and
+features, section 6) and the interface's portraits and build icons choose their sprites through
+them. Every lookup has fallbacks, so a missing sprite never leaves a hole.
 
 - **Terrain:** one tile per base terrain, its `_b` variant on about half the plots (a stable hash;
   the variants are `pair`ed with their base, so they meet without seams);
@@ -125,10 +82,8 @@ leaves a hole.
 - **Cities:** a one-plot settlement by size: `bld_city_village` (1-3), `bld_city_town` (4-8),
   `bld_city_castle` (9+), each its owner's civilization's own (`bld_city_khazad_town`, tier by
   tier before the shared one: `citySprites`), its saturated blue (the art's stock roofs, spires and flags) recoloured to
-  the owner's colour (slate roofs stay slate), with the owner's banner at its front-left and a
-  plaque over the front of its base (size, name, turns left on its build for your own; a star on a
-  capital). As in the 2D renderer a garrison would hide its city, so it shows only while selected
-  or sliding (at the gate, front-right); the city's banner carries its count.
+  the owner's colour (`ownerBand`; slate roofs stay slate). The HD-2D map composes its towns from
+  a kit of its own and stands these only for a family without one (docs/HD2D.md §5c).
 - **Units:** the first sprite that exists of: `unit_<civilization>_<type>` (e.g.
   `unit_ljosalfar_archer`, `unit_sheaim_mage`), `<civilization>_<class>`, the type
   (`unit_swordsman` for UNIT_SWORDSMAN), the type's aliases, the class (`unit_axeman` for
@@ -136,38 +91,21 @@ leaves a hole.
   combat type's and the domain's stand-ins, then the swordsman. So a new sprite named after a type,
   a class or a civilization's type is picked up with no code change.
 
-## 5. Drawn by the engine
-
-As the contract says, faction colour stays a runtime choice: the **banner** beside each unit (a
-pole and swallow-tailed flag in the owner's colour with a gold charge, placed just left of the
-figure's opaque box so a big unit does not hide it) and each city, the **contact shadow** under each
-unit, and the **selection highlight** (a gold inset diamond). Also: owner **borders** along plot
-edges (under what stands up, and again faintly over it, so a forest's owner still shows),
-**rivers** along plot edges (a blue channel between earth banks; an edge facing unexplored land is
-left out), white **surf** where land meets water, **roads** between plot centres, the stack count on
-the banner, a pip on the finial for your units (green while it can move), a health bar when hurt,
-the **path** preview with turn roundels (red to an attack, orange when it declares war), the
-waypoints, the target and hover outlines, the combat flashes, the **Political** and **Yields**
-layers, **fog** (remembered plots desaturated and darkened, keeping their hue), and **clouds** over
-the unexplored plots along the edge of the known world (unexplored plots are not drawn: the world
-floats in a summer sky, the reference's). Units face right and are mirrored after a move to the left
-of the screen; your own moves slide as in the 2D renderer. The map's lettering (city plaques, stack
-counts, yields, path roundels) is the interface's Herald (section 9), at 1 or 2 CSS px a pixel by
-the zoom; a city's plaque is a navy plate in the interface's gilt frame.
-
-## 6. Adding art
+## 4. Adding art
 
 1. Make it with the package (tools/m7/README.md): `cd tools/m7`, `export OPENAI_API_KEY=...`, then
    `python3 m7.py unit|building|feature|tile ...`, look at the review sheet, `accept`. Name it by
-   the keys of section 4: a unit after its type or class (`unit_hunter`), or
+   the keys of section 3: a unit after its type or class (`unit_hunter`), or
    `unit_<civilization>_<type>` for a civilization's own look.
 2. `python3 m7.py export` (from anywhere): the client's sprites and index.
 3. If it is a new kind of thing (a new improvement family, a terrain), map it in `iso.js`.
-4. Look at it in the game (`--assets`, `?renderer=iso`), then build: `build.rs` embeds the PNGs.
+4. Look at it in the game on the HD-2D map: `ffh-play serve --assets crates/ffh-play/assets` serves
+   the client and its sprites from disk, so a new export shows on reload without a rebuild. Then
+   build: `build.rs` embeds the PNGs.
 
 Costs at the measured prices: one 3-variant batch is about $0.08 (`m7.py spend`).
 
-## 7. The sprites so far
+## 5. The sprites so far
 
 The package arrived with 20 accepted sprites; the first batch for the game added about 110 more,
 made in five parallel runs of the package (one folder each, merged afterwards), for about $12.
@@ -228,20 +166,18 @@ height including a raised weapon, so units with tall spears or staves were cut t
 to keep their bodies at the swordsman's size; a magenta net or rigging traps the background key, so
 ask for solid nets; the cottage is deliberately small, padded to sit in the middle of its plot.
 
-## 8. Gaps and next steps
+Gaps in the art:
 
-- **Roads, rivers and coasts** are drawn as lines and banks, not art: the README's main gap to the
-  reference look (neighbour-aware river and coast overlays, roads along tile edges).
-- **Units:** every unit type and equipment pickup has its own sprite (section 7). Civilization looks cover the warrior, axeman, adept, worker, settler and
+- **Units:** every unit type and equipment pickup has its own sprite (above). Civilization looks cover the warrior, axeman, adept, worker, settler and
   horseman; the archers, spearmen, swordsmen, priests and later units are shared.
 - **Resources** by family; the exact resource shows on hover.
-- The minimap is MapView's top-down one.
 
-## 9. The interface
+## 6. The interface
 
-While the isometric renderer draws the map, the client's chrome is redrawn after the reference
-screenshot's panels too (`assets/app/isoui.js`, `iso.css`, everything under `html.iso`): the map
-fills the page and the interface floats over it.
+The HD-2D map's interface is drawn after the reference screenshot's panels (`assets/app/isoui.js`,
+`iso.css`, everything under `html.iso`): the map fills the page and the interface floats over it.
+Over the HD-2D map it wears its own dress on top of what this section describes (docs/HD2D.md §9:
+wood panels in gilt frames, Vollkorn lettering); the battle screens keep the pixel look below.
 
 - **Layout** (the reference's): a single top bar (the date and turn; the empire's numbers with
   their icons, "245 (+18)"; the system buttons as icon tiles: options, save, load, new game,
@@ -330,19 +266,19 @@ fills the page and the interface floats over it.
   default diplomatic responses, including conversations with their own parent civilization.
   `ffh-play stage breakaway DIR` saves an actual Sundering faction met by its human Balseraph
   parent, ready to inspect in diplomacy (`ffh-play serve --load DIR/breakaway.ffhsave`).
-- **How it is wired**: the skin follows the renderer (`main.js` `syncSkin`, on every renderer
-  change): it moves the advisor buttons to the rail and End turn, the layers, zoom and minimap
-  to the bottom-right cluster, and puts them back when the renderer changes. look.js's helpers
+- **How it is wired**: the skin is on while the HD-2D map draws or is being prepared (`main.js`
+  `syncSkin`, on every renderer change; the flat map, chosen or standing in, wears the classic
+  interface of docs/ART.md): it moves the advisor buttons to the rail and End turn, the layers,
+  zoom and minimap to the bottom-right cluster, and puts them back when the flat map draws. look.js's helpers
   (`pix`, `iconEl`, `uiIcon`, `barEl`) answer in the skin's look while it is on (plain text, the
   M7 icons, its bars), so the screens built with them follow without changes of their own.
 
 ### The city screen
 
-With the isometric map's interface (the HD-2D map and the isometric one) the city screen is Civ4's
-city view (`city.js` `overlay`, `MapView.cityOverlay`): the map glides to the city at the largest
-zoom step whose projected work area fits between the screen's panels (`CITY_FRAME`). Both renderers
-draw the work area with `citywork.js` (iso.js by its diamonds, `r3d/hud.js` by each plot's outline
-sampled on the ground): one citizen token on each plot a citizen works, the same token the panel
+On the HD-2D map the city screen is Civ4's city view (`city.js` `overlay`, `MapView.cityOverlay`):
+the map glides to the city at the largest zoom step whose projected work area fits between the
+screen's panels (`CITY_FRAME`). The map draws the work area with `citywork.js` (`r3d/hud.js`, by
+each plot's outline sampled on the ground): one citizen token on each plot a citizen works, the same token the panel
 shows for each citizen, so the plots worked and the specialists add up to the city's size at a
 glance. Each plot's rim says what a click does: gilt for a worked plot and the city's own, a dashed
 gilt rim for one free to work, blue and dashed (with a blue token) for another city's, a veil over

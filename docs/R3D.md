@@ -2,8 +2,9 @@
 
 **Status: the base of the HD-2D map; its own mode retired** (the owner's decision, 2026-10-31). The
 HD-2D map (docs/HD2D.md), the browser client's default renderer, is this renderer with the
-isometric sprites standing in its world; the isometric 2.5D map (docs/ISO.md) is its fallback, and
-the flat, sprite-less debug renderer remains (the 2D pixel-art map, docs/ART.md, is retired too). The mode described
+M7 sprites (docs/ISO.md) standing in its world; the flat, sprite-less debug renderer remains and
+draws where it cannot run (the isometric 2.5D map was removed on 2026-11-29; the 2D pixel-art map,
+docs/ART.md, is retired too). The mode described
 here, everything modelled, is no longer offered to players (`?renderer=3d` and a remembered "3d"
 open the HD-2D map); the r3d lab still draws it, to work on the ground, water, light and pipeline
 the two share. It draws the same game state as a fully
@@ -36,12 +37,12 @@ node tools/r3d-lab.mjs --serve             # open /lab/lab.html?scene=showcase
 * It needs WebGL2 **with GPU acceleration**. Without a WebGL2 context, or when the context is a
   software rasteriser (SwiftShader, llvmpipe, Microsoft Basic Render, a software ANGLE adapter —
   where the painterly pipeline would run at seconds per frame and look like a frozen tab, §14), the
-  client says so and draws the isometric map. `map3d.js` reads the renderer through
+  client says so and draws the flat map. `map3d.js` reads the renderer through
   `WEBGL_debug_renderer_info` and refuses a software one; `?force3d=1` overrides the guard (used by
   the `tools/web-smoke.mjs` HD-2D step and by the `r3d-lab`/`r3d-compare`/`r3d-perf` tools, which
   render under software GL on purpose). When the renderer string is hidden by the browser the guard
   cannot tell and does not block.
-* The **HD-2D mode** (docs/HD2D.md, the default map) is this renderer with the isometric map's
+* The **HD-2D mode** (docs/HD2D.md, the default map) is this renderer with the M7
   sprites standing in its world: a subclass of `Map3D` (`r3d/hd2d/index.js`) that sets the mode
   hooks `map3d.js` keeps at their defaults (`loadCfg`, `light`, `dressEnv`, `dressUnitsOf`,
   `setUnits`, `ringOf`, `pitchAt`, `beforeFrame`, ...) and an extension of the pipeline
@@ -410,8 +411,8 @@ under and around it:
 
 The Sea layer (docs/NAVAL.md 10) is part of the world on this renderer and so on the HD-2D map,
 not a drawing on the interface canvas over the frame (until 2026-11-11 it was: hatched darkening,
-striped tints and pill badges lay over ships, coasts and the light like a sticker; the flat and
-isometric maps keep that drawing). It reads only the map's revealed plots (`sea`, `sea_id`) and the
+striped tints and pill badges lay over ships, coasts and the light like a sticker; the flat map
+keeps that drawing). It reads only the map's revealed plots (`sea`, `sea_id`) and the
 view's `seas` and `outpost_lanes`, as the other renderers do; no field was added. (Until
 2026-11-29 also `sea_lanes`, the supply ships' lanes, removed with supply lines: docs/SUPPLY.md.)
 
@@ -669,7 +670,7 @@ The HD-2D mood pass (`MOOD_FS`) works the cover out again from the depth's map p
 visibility (`cloudCoverAt`; `uVis`), and leaves the cloud as the scene drew it: no region mood,
 land grade, hell crack or end-of-the-world red over it (the water's mark, the object id -1, tells it
 where the cloud reaches further over water). The minimap draws the unrevealed world as the same
-blue-grey, softly mottled (`map.js` `uncharted`). The isometric and flat maps keep their own fog.
+blue-grey, softly mottled (`map.js` `uncharted`). The flat map keeps its own fog.
 
 A played game at turn 44 (visible land, remembered land under the mist, the cloud over the rest):
 [hd2d/fog-cloud-sea.jpg](hd2d/fog-cloud-sea.jpg).
@@ -692,7 +693,7 @@ A played game at turn 44 (visible land, remembered land under the mist, the clou
   `?renderer=hd2d` step checks the frame is drawn and not blank, that picking through the relief
   finds every in-view plot under its own screen point (or, where nearer ground such as a peak
   hides that point under the map's low camera, the ground that hides it), click-select, hover, the zoom steps, pan, the
-  political layer, switching back to the art, and a lost context's fallback to the isometric map;
+  political layer, switching back to the art, and a lost context's fallback to the flat map;
   the plain URL's step, the default's start (or, under software GL, its fallback).
 * **Web test** (`tests/web.rs`): every module is embedded and reached (the on-demand import counts).
 * **Node tests** (`assets/test/r3d.test.mjs`, run by `tools/web-check.sh`): the ground is seamless
@@ -701,7 +702,7 @@ A played game at turn 44 (visible land, remembered land under the mist, the clou
   into continuous, carved lines; every recipe is deterministic, finite and simplifies for distance;
   every unit type of the game gets a figure that builds; a scene's dressing is deterministic, uses
   only registered recipes and places nothing on an unrevealed plot.
-* `tools/r3d-perf.mjs` (§11) and `tools/r3d-compare.mjs` (the same scene in every renderer).
+* `tools/r3d-perf.mjs` (§11) and `tools/r3d-compare.mjs` (a real game scene on the HD-2D map at three zooms).
 * **GPU bench** (`r3d-lab/bench.html` + `bench.js`, assembled by `tools/r3d-bench.mjs`): the real
   renderer on a real game's map (`--save`: an `ffh-play` save, e.g. `stage corrupt`; its data, map
   and view replies, the whole map revealed, are exported to `lab/game.json`) at two spots, three
@@ -745,7 +746,7 @@ Two scenes, the same renderer:
   | renderer | |
   |---|---|
   | 2D pixel art | [slice-art.jpg](r3d/slice-art.jpg) |
-  | isometric 2.5D (the earlier look; docs/ISO.md has the current one) | [slice-iso.jpg](r3d/slice-iso.jpg) |
+  | isometric 2.5D (an earlier look; removed 2026-11-29) | [slice-iso.jpg](r3d/slice-iso.jpg) |
   | 3D, every stylisation off | [slice-3d-plain.jpg](r3d/slice-3d-plain.jpg) |
   | 3D painterly | [slice-3d-painterly.jpg](r3d/slice-3d-painterly.jpg) |
   | 3D painterly, close (168 px) | [slice-3d-close.jpg](r3d/slice-3d-close.jpg) |
@@ -1045,7 +1046,7 @@ threads while the page stays live, and each reads its status and uniforms when d
 first use). `Map3D.ready()` (`gl.js` `whenCompiled`) polls them between frames, and the renderer
 draws only once they are done; `MapView.useR3d` awaits it. A start that takes over 1.5 s shows
 "Preparing the 3D map (compiling its shaders)…"; one that takes over `COMPILE_TIMEOUT_MS` (45 s)
-gives up and the client falls back to the isometric map with a message (`slow-shaders`), as for a
+gives up and the client falls back to the flat map with a message (`slow-shaders`), as for a
 software renderer. The renderer given up leaves its compiling programs and its context alone
 (`Map3D.dispose`): ANGLE waits for a compile in progress before it deletes a program or a context,
 which stalled the GPU process until the tab crashed. Its other GPU objects (targets, meshes,
@@ -1105,8 +1106,8 @@ has compiled:
   taking over when ready), and the 3D canvas, hidden until then, shows with its first frame: the
   HD-2D map is the first map the player sees. (Not faded in: a CSS fade on the canvas waits on the
   compositor's frames, which a busy GPU process delays; on SwiftShader the 0.3 s fade took 5 s,
-  the labels over black.) A switch to the HD-2D map in play keeps the isometric map drawn
-  until it is ready, as before.
+  the labels over black.) A switch to the HD-2D map in play keeps the flat map drawn
+  until it is ready.
 * **Measured** on SwiftShader, which offers no parallel compile (every program has linked by the
   first frame, so the stand-in is seen only with `standinHold`): the lab's five stills (640 x 400,
   packed, animation frozen), stand-in against the full ground: the frame's mean colour within 1.3

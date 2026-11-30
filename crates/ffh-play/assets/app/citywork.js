@@ -1,5 +1,5 @@
-// The city screen's work area on the map (city.js `overlay`, map.js `cityOverlay`), drawn the same
-// way by every renderer that can place a plot on the screen (iso.js, r3d/hud.js): one citizen
+// The city screen's work area on the map (city.js `overlay`, map.js `cityOverlay`), drawn by the
+// HD-2D map's overlay (r3d/hud.js), the map that wears the isometric interface: one citizen
 // token on each plot a citizen works, so the plots worked read at a glance and add up with the
 // specialists in the screen's panel. Each plot's rim says what a click does: gilt for worked (and
 // the city's own plot), a dashed gilt rim for a plot free to work, blue and dashed for another

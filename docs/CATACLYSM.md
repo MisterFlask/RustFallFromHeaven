@@ -2,8 +2,8 @@
 
 Cataclysm is a rebuilt alternate ruleset game mode for apocalyptic fantasy 4X + Ogre Battle 3×3
 formation combat. It replaces the Civ4/FFH2 rules engine and AI underneath with clean, deterministic
-Rust crates while reusing 100% of the existing visual art stack (HD-2D WebGL2 renderer, isometric
-fallback, 444 unit sprites + idle/battle animations, 248 leader/minor-leader portraits, and
+Rust crates while reusing 100% of the existing visual art stack (HD-2D WebGL2 renderer, 444 unit
+sprites + idle/battle animations, 248 leader/minor-leader portraits, and
 `battle_watch.js`).
 
 ## Crate Layout

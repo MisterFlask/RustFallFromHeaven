@@ -2,7 +2,7 @@
 // marks stay compact on the map; pointing at one (a tap on a touch screen) gives its explainer in
 // the map's tooltip, with the keywords' reminders, as a sea's name does on the Sea layer. Each
 // renderer records the boxes of the marks it drew (`plateHits`: the HD-2D map in r3d/hud.js, the
-// isometric map in iso.js, the flat map in map.js); map.js finds the mark under the pointer
+// flat map in map.js); map.js finds the mark under the pointer
 // ({@link plateHitAt}) and shows {@link plateTip}'s lines. Pure: no DOM and no state, so the node
 // tests read the same texts.
 

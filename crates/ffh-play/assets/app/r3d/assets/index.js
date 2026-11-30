@@ -9,7 +9,7 @@
 // script runs tasks of a second or more: the chain ended 2.4-3.1 s after the HD-2D import began
 // there, 0.9 s as one graph (SwiftShader, the turn-200 save, medians of 3). Even one dynamic step
 // (an `await import()` of these as one graph) lost that race (3.1 s). Trade-off: a module that
-// fails to load fails the 3D renderer's start, and the client falls back to the isometric map.
+// fails to load fails the 3D renderer's start, and the client falls back to the flat map.
 // No runtime switch: the original is the commit before.)
 
 import "./basic.js";

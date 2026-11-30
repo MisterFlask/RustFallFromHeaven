@@ -3,9 +3,8 @@
 // - The Trade layer (the map layers' fifth, Ctrl+5; on by itself while a Caravan is selected or
 //   the Trade screen or the Establish dialog is open): each open route's line along its path, yours
 //   in the interface's vellum, the others' (over the plots you have revealed) in their owner's
-//   colour, drawn by the shared 2D line code (linedraw.js) on all three maps: the flat map
-//   (map.js), the isometric map (iso.js) and the HD-2D map's overlay (r3d/hud.js). No shader, mesh
-//   or texture of the 3D maps changes.
+//   colour, drawn by the shared 2D line code (linedraw.js) on both maps: the flat map (map.js) and
+//   the HD-2D map's overlay (r3d/hud.js). No shader, mesh or texture of the 3D maps changes.
 // - The Establish dialog (`openEstablish`, the unit panel's Establish route on a Caravan in a city
 //   of yours): one row per destination, by pay, from the `route_offers` query; a row under the
 //   pointer or the focus draws its path on the map (the preview line); choosing one sends
@@ -100,27 +99,6 @@ export function drawTradeFlat(m, g) {
       const s0 = T.mapToScreen(m.cam, m.map, m.vw, m.vh, seg[0][0], seg[0][1]);
       const pts = unwrapSegment(seg, 0, m.map).map(([dx, y]) => ({ x: s0.sx + dx * ts + ts / 2, y: T.columnToScreen(m.cam, m.vw, m.vh, 0, y).sy + ts / 2 }));
       drawLine(g, pts, L.color, 2.5 * L.width, 0);
-      drawn.lines++;
-    }
-  }
-}
-
-/** iso.js (the isometric map, drawn on demand). `iso` the IsoMap, `f` its frame. */
-export function drawTradeIso(iso, g, f) {
-  const v = iso.view;
-  const drawn = { lines: 0 };
-  iso.tradeDrawn = drawn;
-  if (!tradeShown(v.layer)) return;
-  const width = Math.max(2, 4 * f.s);
-  for (const L of tradeLines()) {
-    for (const seg of L.segments) {
-      const c0 = iso.center(seg[0][0], seg[0][1]);
-      const pts = unwrapSegment(seg, seg[0][0], v.map).map(([ux, y]) => {
-        const st = iso.step(ux - seg[0][0], y - seg[0][1]);
-        const x = T.wrapCoord(ux, v.map.w, v.map.wrap_x) ?? ux;
-        return { x: c0.sx + st.x, y: c0.sy + st.y + iso.dropAt(x, y) };
-      });
-      drawLine(g, pts, L.color, width * L.width, 0);
       drawn.lines++;
     }
   }

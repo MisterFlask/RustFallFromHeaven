@@ -2,7 +2,7 @@
 // `$OUT_DIR/art.bundle.txt` (the sprite data in one text) and `$OUT_DIR/art_assets.rs` (the
 // modules, each by `include_str!`), which `src/transport/http.rs` includes. The file lists come
 // from `src/transport/art_files.rs`, which the server also uses for `--assets DIR`.
-// Also embeds the isometric renderer's sprites (`assets/app/iso/*.png`, docs/ISO.md, written by
+// Also embeds the HD-2D map's M7 sprites (`assets/app/iso/*.png`, docs/ISO.md, written by
 // `tools/m7/m7.py export`), the unit animations of the battle screens and the HD-2D map's idle
 // figures (`assets/app/anim/*.png`: the anim-sprint sets' strips, anim-sprint/ANIMATING_UNITS.md),
 // the battle screens' key poses and impact cards (`assets/app/pose/*.png`, `assets/app/fx/*.png`)
@@ -38,7 +38,7 @@ fn main() {
     rs.push_str("];\n");
     write_if_changed(&out.join("art_assets.rs"), &rs);
 
-    let mut rs = String::from("/// The isometric renderer's sprites (`assets/app/iso/*.png`, docs/ISO.md), the battle screens' unit\n/// animations, key poses and impact cards (`assets/app/{anim,pose,fx}/*.png`, anim-sprint) and the HD-2D mode's art (`assets/app/r3d/hd2d/art/*.png`,\n/// docs/HD2D.md): `(path, content type, bytes)`.\n");
+    let mut rs = String::from("/// The M7 sprites the HD-2D map draws with (`assets/app/iso/*.png`, docs/ISO.md), the battle screens' unit\n/// animations, key poses and impact cards (`assets/app/{anim,pose,fx}/*.png`, anim-sprint) and the HD-2D mode's art (`assets/app/r3d/hd2d/art/*.png`,\n/// docs/HD2D.md): `(path, content type, bytes)`.\n");
     rs.push_str("pub const ASSET_BYTES: &[(&str, &str, &[u8])] = &[\n");
     // (`title`: the title screen's backdrop, a rendered HD-2D scene, `assets/app/title/*.webp`;
     // `fonts`: the HD-2D interface's lettering, whose licence, `fonts/OFL.txt`, is a text asset.)

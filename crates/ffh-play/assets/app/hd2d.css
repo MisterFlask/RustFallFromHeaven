@@ -97,7 +97,7 @@ html.iso.hd2d ::-webkit-scrollbar-thumb:hover { background: var(--hd-gold); }
 html.iso.hd2d code, html.iso.hd2d pre, html.iso.hd2d textarea.raw { text-shadow: none; }
 
 /* Under the map's canvas until its first frame (r3d/map3d.js): the dark of the backdrop MapView
-   drew meanwhile (map.js holdBackdrop), not the isometric map's sky. */
+   drew meanwhile (map.js holdBackdrop), not the interface's sky (iso.css #mapwrap). */
 html.iso.hd2d #mapwrap { background: #07080a; }
 
 /* --- type -------------------------------------------------------------------------------- */

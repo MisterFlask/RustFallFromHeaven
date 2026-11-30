@@ -79,16 +79,6 @@ test("the wear pip and the port line", () => {
   assert.equal(Sea.portLine({ sea_port: true }, null), null, "no range rule");
 });
 
-test("the side of a plot toward a neighbour", () => {
-  // A diamond (isometric) around (0, 0): top, right, bottom, left.
-  const corners = [{ x: 0, y: -1 }, { x: 2, y: 0 }, { x: 0, y: 1 }, { x: -2, y: 0 }];
-  const side = Sea.sideToward(corners, { x: 2, y: -1 });
-  assert.deepEqual(side.map((p) => [p.x, p.y]).sort(), [[0, -1], [2, 0]]);
-  // A square.
-  const sq = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
-  assert.deepEqual(Sea.sideToward(sq, { x: 0.5, y: -0.5 }).map((p) => [p.x, p.y]).sort(), [[0, 0], [1, 0]]);
-});
-
 // ---- Phase 2: named seas (app/sea.js, app/seas.js) --------------------------------------------
 
 import { setData } from "../app/state.js";

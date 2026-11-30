@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The full interface icon pass (2026-11-05): every icon that stood in for another concept, every
-building and every promotion family (docs/ISO.md section 9). Writes the sheet lists
+building and every promotion family (docs/ISO.md section 6). Writes the sheet lists
 prompts/ui/icons<NN>.txt (16 each, `key: description`) for `ui.py sheet`.
 
   python3 prompts/ui/all_icons.py

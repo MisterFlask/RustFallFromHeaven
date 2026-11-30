@@ -1,5 +1,5 @@
 // The Sea layer in the world, on the 3D renderer and so the HD-2D map (docs/NAVAL.md 10, docs/R3D.md
-// §5, "sea"): what the flat and isometric maps draw over the ground on their 2D canvas (sea.js) is
+// §5, "sea"): what the flat map draws over the ground on its 2D canvas (sea.js) is
 // here part of the lit scene, drawn after the water and before the post passes, depth-tested
 // against what stands on the water, so ships, coasts and the light lie over it, not under it:
 //

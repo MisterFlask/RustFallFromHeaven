@@ -5,10 +5,9 @@
 // mark where it enters that sea (yours: the turns left before the outpost starves).
 // Others' lanes come over the plots you have revealed only. Also the banner's tag of an outpost.
 //
-// The flat and isometric maps call their function from their Sea layer (`drawSea`): the projection
-// is their own (map.js: the flat camera; iso.js: the diamond grid). The 3D and HD-2D maps lay the
-// lanes on the water in the world (r3d/sealayer.js, from `outpostLanes` and `laneMark`). Pure apart
-// from the drawing: no DOM, no state of its own.
+// The flat map calls its function from its Sea layer (`drawSea`, map.js: the flat camera). The 3D
+// and HD-2D maps lay the lanes on the water in the world (r3d/sealayer.js, from `outpostLanes` and
+// `laneMark`). Pure apart from the drawing: no DOM, no state of its own.
 
 import { S, me, isBarbarian } from "./state.js";
 import * as T from "./tiles.js";
@@ -61,34 +60,6 @@ export function drawLanesFlat(m, g, font = "sans-serif") {
     if (L.cut) {
       const p = T.mapToScreen(m.cam, m.map, m.vw, m.vh, L.cut.x, L.cut.y);
       drawMark(g, laneMark(L.cut), p.sx + ts / 2, p.sy + ts, Math.max(9, Math.min(12, ts * 0.2)), font);
-      drawn.marks++;
-    }
-  }
-}
-
-/** iso.js (the isometric map, drawn on demand: the lines stand still). `iso` the IsoMap, `f` its frame. */
-export function drawLanesIso(iso, g, f, font = "sans-serif") {
-  const v = iso.view;
-  const drawn = { lines: 0, marks: 0 };
-  iso.lanesDrawn = drawn;
-  const width = Math.max(2, 4 * f.s);
-  for (const L of outpostLanes()) {
-    const onIso = (seg) => {
-      const c0 = iso.center(seg[0][0], seg[0][1]);
-      return unwrapSegment(seg, seg[0][0], v.map).map(([ux, y]) => {
-        const st = iso.step(ux - seg[0][0], y - seg[0][1]);
-        const x = T.wrapCoord(ux, v.map.w, v.map.wrap_x) ?? ux;
-        return { x: c0.sx + st.x, y: c0.sy + st.y + iso.dropAt(x, y) };
-      });
-    };
-    for (const seg of L.segments) {
-      drawLine(g, onIso(seg), L.color, width, 0);
-      drawn.lines++;
-    }
-    for (const seg of L.cutSegments) drawLaneCut(g, onIso(seg), Math.max(6, 11 * f.s * 2));
-    if (L.cut) {
-      const c = iso.center(L.cut.x, L.cut.y);
-      drawMark(g, laneMark(L.cut), c.sx, c.sy + iso.dropAt(L.cut.x, L.cut.y) + 24 * f.s, Math.max(9, 12 * f.s), font);
       drawn.marks++;
     }
   }

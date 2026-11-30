@@ -4,7 +4,7 @@
 // it in headless Chromium (Playwright) and plays: the engine loads (WebAssembly in a worker; by
 // default the server sends no isolation headers, so the service worker coi-sw.js has to make the
 // page cross-origin isolated, with one reload), a new game starts from the new-game screen (tiny
-// map, fixed seed), the default map starts (the HD-2D one, or its isometric fallback), the
+// map, fixed seed), the default map starts (the HD-2D one, or in software the flat map in its place), the
 // classic interface draws on the flat map, a few turns end through the end-turn gate with
 // the popups answered, the game is saved, the page is reloaded on the HD-2D map forced on software
 // WebGL2 (`?renderer=hd2d&force3d=1`, its frame loop idle and its resolution halved; a fresh
@@ -544,15 +544,15 @@ async function main() {
 
     await newGame();
     // The plain URL opens the default renderer, the HD-2D map (docs/HD2D.md, look.js) -- or, where
-    // WebGL2 renders in software (this headless browser), its fallback, the isometric 2.5D map.
-    // Switch to the flat map in-page (the in-browser engine keeps the game): the classic interface,
-    // which the turns below drive.
-    await until2(`!window.ffh.mapView.r3dLoading && ["hd2d", "iso"].includes(window.ffh.mapView.renderer())`, "the default renderer (the HD-2D map or its isometric fallback)", 180000);
-    const [dflt, why] = await ev("[window.ffh.mapView.renderer(), window.ffh.mapView.r3dError?.code ?? null]");
-    if (dflt === "iso" && why !== "software-webgl") throw new Error(`the default HD-2D map fell back to the isometric one (${why ?? "no reason given"})`);
-    steps.push(dflt === "hd2d" ? "the default renderer is the HD-2D map" : "the default renderer is the HD-2D map, here (software WebGL2) its isometric fallback");
+    // WebGL2 renders in software (this headless browser), the flat map standing in for it
+    // (`mapView.standIn`: why). Then the flat map chosen in-page (the in-browser engine keeps the
+    // game), no longer a stand-in: the classic interface, which the turns below drive.
+    await until2(`!window.ffh.mapView.r3dLoading && (window.ffh.mapView.renderer() === "hd2d" || !!window.ffh.mapView.standIn)`, "the default renderer (the HD-2D map, or the flat map standing in for it)", 180000);
+    const [dflt, why] = await ev("[window.ffh.mapView.renderer(), window.ffh.mapView.standIn ?? null]");
+    if (dflt !== "hd2d" && (dflt !== "flat" || why !== "software-webgl")) throw new Error(`the default map is ${dflt} (standing in: ${why ?? "no"}), not the HD-2D map or, in software, the flat one in its place`);
+    steps.push(dflt === "hd2d" ? "the default renderer is the HD-2D map" : "the default renderer is the HD-2D map, here (software WebGL2) the flat map in its place");
     await ev(`window.ffh.setRenderer("flat")`);
-    await until2(`window.ffh.mapView.renderer() === "flat"`, "the flat map (switched from the default)");
+    await until2(`window.ffh.mapView.renderer() === "flat" && !window.ffh.mapView.standIn`, "the flat map (chosen, after the default)");
     await classicInterface();
     // Engagement combat's queries reach the in-browser engine as every query does (docs/WEB.md):
     // the battle reports (a list), and a battle log that does not exist is gone.

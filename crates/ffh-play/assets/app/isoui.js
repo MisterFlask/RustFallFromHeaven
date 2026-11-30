@@ -1,6 +1,7 @@
-// The isometric map's interface (docs/ISO.md, "The interface"): the client's chrome redrawn in the
-// look of the reference screenshot (tools/m7/ref/reference_full.png) whenever the isometric renderer
-// draws the map. The map fills the page and the interface floats over it in gold-framed navy panels:
+// The isometric interface (docs/ISO.md, "The interface"; the HD-2D map wears a variant of it,
+// hd2d.css): the client's chrome redrawn in the look of the reference screenshot
+// (tools/m7/ref/reference_full.png) whenever the HD-2D map draws the map. The map fills the page
+// and the interface floats over it in gold-framed navy panels:
 // a single bar at the top (the date and turn, the empire's numbers, the system buttons), a rail of
 // advisor buttons at the left, the selection's card at the bottom left (a portrait, its numbers, its
 // orders as icon tiles over a description of the one pointed at), a city panel at the right and the
@@ -8,15 +9,14 @@
 //
 // Its parts: the lettering is Herald (isofont.js); the icons are the M7 package's interface icons
 // (`ui_<name>`, drawn by the image model on the reference's panels, tools/m7/ui.py) and, for the
-// worker's builds and the city's picture, the map's own sprites; the frames are drawn here, as
+// worker's builds and the city's picture, the M7 sprites; the frames are drawn here, as
 // nine-slices on the reference's 2 px grid (`--hu`), and the panels' navy carries a faint pixel
 // grain. iso.css holds the layout and the states, all under `html.iso`.
 //
 // The skin follows the renderer (`setIsoSkin`, main.js): the same elements and the same screens,
-// rearranged and restyled while the isometric map is on, as they were when it goes.
+// rearranged and restyled while the HD-2D map is on, as they were when it goes.
 
-import { S, me, dname, tname, turns, orderName, emit, isBarbarian } from "./state.js";
-import * as T from "./tiles.js";
+import { S, me, dname, tname, turns, orderName, emit } from "./state.js";
 import { h, fill, COMPACT, compactScreen, typeIconOf } from "./dom.js";
 import { installIsoFont } from "./isofont.js";
 import { SPRITES } from "./iso/sprites.js";
@@ -31,17 +31,14 @@ import { manaSpriteKey } from "./mana-art.js";
 export const skin = { on: false, view: null };
 
 /** Whether the isometric interface is on. */
-/** The sprite standing in for unit type `type` of `owner`: the isometric map's choice, or (under
- *  another map that wears this interface, the HD-2D one) the first of the same candidates that
- *  exists. */
-function unitKeyOf(type, owner) {
-  const iso = skin.view?.iso;
-  if (iso) return iso.unitKey(type, owner);
-  return unitSpriteKeys(type, civShortName(owner)).find((k) => Object.hasOwn(SPRITES, k)) ?? null;
-}
-
 export function isoSkin() {
   return skin.on;
+}
+
+/** The sprite standing in for unit type `type` of `owner`: the first of its candidates
+ *  (iso.js `unitSpriteKeys`) that exists, as on the HD-2D map. */
+function unitKeyOf(type, owner) {
+  return unitSpriteKeys(type, civShortName(owner)).find((k) => Object.hasOwn(SPRITES, k)) ?? null;
 }
 
 const spriteUrl = (key) => new URL(Object.hasOwn(CARDS, key) ? `./r3d/hd2d/art/${key}.png` : `./iso/${key}.png`, import.meta.url).href;
@@ -691,31 +688,11 @@ function panelCity() {
   return own.find((c) => c.id === focusCity) ?? own.find((c) => c.capital) ?? own[0] ?? null;
 }
 
-/** The city's picture: the settlement of its size, in its owner's colour, before the meadow. */
+/** The city's picture: the settlement of its size, before the meadow. */
 function cityPicture(city) {
-  const keys = ISO_TABLES.citySprites(city.size ?? 1).filter((k) => Object.hasOwn(SPRITES, k));
-  const key = keys[0];
+  const key = ISO_TABLES.citySprites(city.size ?? 1).find((k) => Object.hasOwn(SPRITES, k));
   const box = h("div.iso-picture");
-  if (!key) return box;
-  const store = skin.view?.iso?.sprites;
-  const id = store ? store.owned(key, T.playerColor(city.owner, isBarbarian(city.owner))) : key;
-  const src = store?.source(id);
-  if (src && id !== key) {
-    const s = SPRITES[key];
-    const [x0, y0, x1, y1] = s.box;
-    const k = Math.min(232 / (x1 - x0), 100 / (y1 - y0));
-    const c = document.createElement("canvas");
-    const dpr = Math.max(1, Math.round(globalThis.devicePixelRatio || 1));
-    c.width = Math.round((x1 - x0) * k * dpr);
-    c.height = Math.round((y1 - y0) * k * dpr);
-    c.style.width = `${Math.round((x1 - x0) * k)}px`;
-    c.style.height = `${Math.round((y1 - y0) * k)}px`;
-    c.className = "iso-figure";
-    const g = c.getContext("2d");
-    g.imageSmoothingQuality = "high";
-    g.drawImage(src, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
-    box.append(c);
-  } else box.append(spriteIcon(key, 100, { cls: "iso-figure" }));
+  if (key) box.append(spriteIcon(key, 100, { cls: "iso-figure" }));
   return box;
 }
 

@@ -596,17 +596,18 @@ export function openOptions() {
   );
   // Map: the renderer (not a game option: remembered by this browser): the HD-2D map and the flat
   // P5 renderer, sprite-less, kept for debugging; `?renderer=flat` in the address does the same
-  // for one page. The isometric map is deprecated (docs/ISO.md) and not a choice: it draws where
-  // the HD-2D map cannot run, the choice still the HD-2D map then (the next page tries it again),
-  // and a line under the choices says so, with the reason when there is one.
+  // for one page. The flat map also draws where the HD-2D map cannot run (MapView.standIn): the
+  // choice is still the HD-2D map then (the next page tries it again), and a line under the
+  // choices says why.
   const mv = globalThis.ffh?.mapView;
   const drawn = mv?.renderer?.() ?? "flat";
-  // (The reasons the 3D renderer gives when it refuses to start, r3d/map3d.js and r3d/gl.js.)
-  const why = { "software-webgl": "hardware acceleration is off in this browser", "slow-shaders": "its shaders did not compile in time" }[mv?.r3dError?.code];
-  const standIn =
-    drawn === "iso"
-      ? h("p.small.dim", { id: "option-renderer-fallback" }, why ? `HD-2D cannot run here: ${why}. The isometric map is drawn in its place.` : "The isometric map is drawn in place of HD-2D.")
-      : null;
+  const fallback = {
+    "software-webgl": "HD-2D cannot run here: hardware acceleration is off in this browser. The flat map is drawn in its place.",
+    "slow-shaders": "HD-2D cannot run here: its shaders did not compile in time. The flat map is drawn in its place.",
+    lost: "HD-2D lost its graphics context. The flat map is drawn until the page is reloaded.",
+    unavailable: "HD-2D cannot run in this browser. The flat map is drawn in its place.",
+  }[mv?.standIn];
+  const standIn = fallback ? h("p.small.dim", { id: "option-renderer-fallback" }, fallback) : null;
   const map = section(
     "Map",
     h(
@@ -618,7 +619,7 @@ export function openOptions() {
           ["hd2d", "HD-2D (default)", "Pixel-art sprites in a lit 3D world. Needs WebGL2 on a GPU."],
           ["flat", "Flat (debug)", "The debugging renderer: no sprites, only colours, glyphs and labels."],
         ],
-        drawn === "iso" ? "hd2d" : drawn,
+        mv?.standIn ? "hd2d" : drawn,
         (val) => {
           // (The line is about the map drawn when the dialog opened.)
           standIn?.remove();

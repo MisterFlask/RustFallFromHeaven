@@ -213,12 +213,12 @@ without changing the rules engine:
 - **Browser client.** `crates/ffh-play/assets/` (embedded with `include_str!`, served by
   `ffh-play serve`, and copied into the static site): vanilla ES modules, no build step and no
   external code. It only renders what the engine computes (fog, legal actions, odds, paths,
-  turns) and sends the same commands as the agent. The map has three renderers (Tools → Options,
+  turns) and sends the same commands as the agent. The map has two renderers (Tools → Options,
   or `?renderer=`): the HD-2D map, the default (`r3d/hd2d/` on the WebGL2 3D renderer `r3d/`,
-  docs/HD2D.md, docs/R3D.md), loaded on demand, which falls back to the isometric 2.5D map
-  (`iso.js`, docs/ISO.md) where it cannot run; and the flat, sprite-less debugging map, drawn on a
+  docs/HD2D.md, docs/R3D.md, with the M7 sprites of docs/ISO.md), loaded on demand; and the flat,
+  sprite-less debugging map, drawn on a
   `<canvas>` in offscreen chunks redrawn where the map changed, in the classic interface of the
-  pixel art (docs/ART.md). Checked by `tests/web.rs` (files and
+  pixel art (docs/ART.md), which also draws where the HD-2D map cannot run. Checked by `tests/web.rs` (files and
   imports), and with node by `tools/web-check.sh`, `tools/web-api-smoke.mjs`, the
   headless-Chromium `tools/web-smoke.mjs`, `tools/web-touch-smoke.mjs`, `tools/web-pad-smoke.mjs` and `tools/web-orient-smoke.mjs`, and for the static site
   `tools/web-site-smoke.mjs`.

@@ -118,14 +118,6 @@ export function seaLineWarns(t) {
   return t.startsWith("Out of range") || t.includes("will be intercepted") || (t.startsWith("Wear:") && !t.startsWith("Wear: none"));
 }
 
-/** The two canvas points of the side of a plot toward a neighbour: `corners` the plot's corners
- *  on the canvas (`[{x, y}]`, in order round the plot), `toward` the neighbour's centre: the two
- *  corners nearest it (for any projection: square, diamond or a 3D camera's quad). */
-export function sideToward(corners, toward) {
-  const d = corners.map((p, k) => [Math.hypot(p.x - toward.x, p.y - toward.y), k]).sort((a, b) => a[0] - b[0]);
-  return [corners[d[0][1]], corners[d[1][1]]];
-}
-
 /** Fills the polygon `pts` (`[{x, y}]`) with the darkening on 2D context `g`, and a faint hatch
  *  (two strokes across it, parallel to its first-to-third diagonal's normal) so that out of range
  *  reads by pattern as well as by lightness, over the darkest ocean too. */
@@ -469,8 +461,8 @@ export function drawHarbourMark(g, city, cx, cy, r, u = 1) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The HD-2D map's look (r3d/sealayer.js draws it in the world; the flat and isometric maps keep the
-// drawing above). Pure: the layout and the colours, from the map's arrays and the view's seas.
+// The HD-2D map's look (r3d/sealayer.js draws it in the world; the flat map keeps the drawing
+// above). Pure: the layout and the colours, from the map's arrays and the view's seas.
 
 /**
  * The Sea layer's look on the HD-2D map, in one place: the names' strengths (alpha of the pale

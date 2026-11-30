@@ -177,7 +177,7 @@ pub const ASSETS: &[(&str, &str, &str)] = &[
     ("app/r3d/hd2d/sprites.js", JS, include_str!("../../assets/app/r3d/hd2d/sprites.js")),
 ];
 
-// `ASSET_BYTES`: the binary client files, the isometric renderer's PNG sprites (docs/ISO.md) and the
+// `ASSET_BYTES`: the binary client files, the HD-2D map's M7 PNG sprites (docs/ISO.md) and the
 // battle screens' unit animations, key poses and impact cards, embedded by `build.rs` from
 // `assets/app/iso/*.png` and `assets/app/{anim,pose,fx}/*.png`: `(path, content type, bytes)`,
 // served like [`ASSETS`] but from raw bytes. `tests/web.rs` checks that every file under `assets/app/` is listed.
