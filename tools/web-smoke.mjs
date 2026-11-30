@@ -365,7 +365,10 @@ async function answerPopups(log = true) {
     calm = 0;
     const has = (sel) => b.eval(`!!document.querySelector(${JSON.stringify(`#modals .backdrop:not(.under) ${sel}`)})`);
     if (await has(".modal.decision")) await click("#modals .modal.decision button.option:not([disabled])");
-    else if (await has("button.tech.can-now[data-tech]")) await click("#modals .backdrop:not(.under) button.tech.can-now[data-tech]");
+    else if (await has("button.tech.can-now[data-tech]")) {
+      await click("#modals .backdrop:not(.under) button.tech.can-now[data-tech]");
+      await click('#modals .backdrop:not(.under) button[data-tech-action="research"]:not([disabled])');
+    }
     else if (await has("button.build[data-order]:not([disabled])")) await click("#modals .backdrop:not(.under) button.build[data-order]:not([disabled])");
     else if (await has("button.option:not([disabled])")) await click("#modals .backdrop:not(.under) button.option:not([disabled])");
     else await b.key("Escape");
@@ -1050,17 +1053,36 @@ async function cityOverlay(city) {
 /** The empire screens (P6) through their keys: the tech tree, civics, religion, the sliders,
  *  diplomacy, the cities list. */
 async function empireScreens() {
-  // F6: the tech tree; a click researches a tech.
+  // F6: the full-screen tech tree; clicking a tech inspects it in the right-hand sidebar,
+  // clicking an unlock opens the recursive inspector tray, and Research now starts researching.
   await b.key("F6");
   await dialog("Technology");
   await until2(`document.querySelectorAll(${q(`${TOP} button.tech`)}).length > 10`, "the techs");
+  await until2(`!!document.querySelector(${q(`${TOP} .ti-sidebar .ti-title`)})`, "the right-hand tech details sidebar");
   await shot("tech-tree");
   const tech = await b.eval(`(() => { const e = [...document.querySelectorAll(${q(`${TOP} button.tech.can`)})].find((x) => !x.classList.contains("researching")); return e ? Number(e.dataset.tech) : null; })()`);
   if (tech !== null) {
     await click(`${TOP} button.tech[data-tech="${tech}"]`);
+    await until2(`!!document.querySelector(${q(`${TOP} button.tech.selected[data-tech="${tech}"]`)})`, "the tech selected in the tree");
+    // Open an unlock card into the recursive inspector tray if the selected tech has one, and recurse one level deeper.
+    const hasUnlock = await b.eval(`!!document.querySelector(${q(`${TOP} .ti-sidebar [data-open-kind]`)})`);
+    if (hasUnlock) {
+      await click(`${TOP} .ti-sidebar [data-open-kind]`);
+      await until2(`document.querySelectorAll(${q(`${TOP} .ti-tray .ti-pane`)}).length === 1`, "the first recursive inspector pane");
+      const hasChild = await b.eval(`!!document.querySelector(${q(`${TOP} .ti-tray .ti-pane [data-child-kind]`)})`);
+      if (hasChild) {
+        await click(`${TOP} .ti-tray .ti-pane [data-child-kind]`);
+        await until2(`document.querySelectorAll(${q(`${TOP} .ti-tray .ti-crumb[data-crumb-idx]`)}).length === 2`, "the second recursive inspector pane");
+        await b.key("Escape");
+        await until2(`document.querySelectorAll(${q(`${TOP} .ti-tray .ti-crumb[data-crumb-idx]`)}).length === 1`, "Esc closed the deepest inspector pane");
+      }
+      await b.key("Escape");
+      await until2(`document.querySelector(${q(`${TOP} .ti-tray`)})?.classList.contains("hidden")`, "Esc closed the inspector tray while keeping the tech tree open");
+    }
+    await click(`${TOP} button[data-tech-action="research"]:not([disabled])`);
     await until2(`(() => { const r = window.ffh.S.view.me.research; return !!r && r.tech === ${tech}; })()`, "the research picked in the tech tree");
     await until2(`!!document.querySelector(${q(`${TOP} button.tech.researching[data-tech="${tech}"]`)})`, "the tree showing it");
-    steps.push(`tech tree (F6): researching ${tech}`);
+    steps.push(`tech tree (F6): inspected & researching ${tech}`);
   }
   await closeDialog("Technology");
   // The top bar's research button opens the tree too: the doctrine chooser (research paths), an adoption.

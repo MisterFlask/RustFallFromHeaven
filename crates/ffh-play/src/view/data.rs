@@ -101,6 +101,27 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("upgrade_time", m.upgrade_time);
             j.set("permanent", m.permanent);
             j.set("unique", m.unique);
+            let bonuses: Vec<Json> = m
+                .improvement_bonus
+                .iter_enumerated()
+                .filter(|(_, info)| info.bonus_makes_valid || info.bonus_trade)
+                .map(|(b, _)| Json::idx(b))
+                .collect();
+            if !bonuses.is_empty() {
+                j.set("bonuses", Json::Arr(bonuses));
+            }
+            if let Some(bc) = m.bonus_convert {
+                j.set("bonus_convert", Json::idx(bc));
+            }
+            let tech_yields: Vec<Json> = m
+                .tech_yield_changes
+                .iter_enumerated()
+                .filter(|(_, y)| y.iter().any(|&v| v != 0))
+                .map(|(t, _)| Json::idx(t))
+                .collect();
+            if !tech_yields.is_empty() {
+                j.set("tech_yields", Json::Arr(tech_yields));
+            }
             // (This game's cards' improvements too: what their rules do, docs/CARDS.md.)
             let card = m.land_bridge || m.canal || m.enemy_city_adjacent || m.requires_route || m.city_heal_tech.is_some();
             // What a lair spawns (a Band: docs/BARBARIANS.md); what clearing a den pays
@@ -117,6 +138,16 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("yields", yields(&r.yield_change));
             j.set("movement_cost", r.movement_cost);
             j.set("value", r.value);
+        }
+        "UnitClassType" => {
+            let uc = &d.unit_classes[UnitClassType::from_usize(i)];
+            j.set("default_unit", Json::opt_idx(uc.default_unit_index));
+        }
+        "BuildingClassType" => {
+            let bc = &d.building_classes[BuildingClassType::from_usize(i)];
+            j.set("default_building", Json::opt_idx(bc.default_building_index));
+            j.set("max_global", bc.max_global_instances);
+            j.set("max_player", bc.max_player_instances);
         }
         "UnitType" => {
             let u = &d.units[UnitType::from_usize(i)];
@@ -135,6 +166,30 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("domain", Json::opt_idx(u.domain_type));
             j.set("unit_combat", Json::opt_idx(u.unit_combat_type));
             j.set("tech", Json::opt_idx(u.prereq_and_tech));
+            if !u.prereq_and_techs.is_empty() {
+                j.set("prereq_techs", Json::Arr(u.prereq_and_techs.iter().map(|&p| Json::idx(p)).collect()));
+            }
+            if let Some(bc) = u.prereq_building_class {
+                j.set("prereq_building_class", Json::idx(bc));
+            }
+            if let Some(bl) = u.prereq_building {
+                j.set("prereq_building", Json::idx(bl));
+            }
+            let mut bonuses: Vec<Json> = Vec::new();
+            if let Some(b) = u.prereq_and_bonus {
+                bonuses.push(Json::idx(b));
+            }
+            for &b in &u.prereq_or_bonuses {
+                if u.prereq_and_bonus != Some(b) {
+                    bonuses.push(Json::idx(b));
+                }
+            }
+            if !bonuses.is_empty() {
+                j.set("prereq_bonuses", Json::Arr(bonuses));
+            }
+            if let Some(r) = u.prereq_religion.or(u.state_religion).or(u.religion_type) {
+                j.set("religion", Json::idx(r));
+            }
             j.set("tier", u.tier);
             j.set("found", u.found);
             j.set("worker", u.builds.iter().any(|&b| b));
@@ -164,6 +219,45 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("class", Json::opt_idx(b.building_class_type));
             j.set("cost", b.production_cost);
             j.set("tech", Json::opt_idx(b.prereq_and_tech));
+            let extra_techs: Vec<Json> = b.prereq_and_techs.iter().filter_map(|&t| t.map(Json::idx)).collect();
+            if !extra_techs.is_empty() {
+                j.set("prereq_techs", Json::Arr(extra_techs));
+            }
+            if let Some(ot) = b.obsolete_tech {
+                j.set("obsolete_tech", Json::idx(ot));
+            }
+            let needed: Vec<Json> = b.building_class_needed_in_city.iter_enumerated().filter(|(_, &v)| v).map(|(bc, _)| Json::idx(bc)).collect();
+            if !needed.is_empty() {
+                j.set("prereq_building_classes", Json::Arr(needed));
+            }
+            if let Some(fb) = b.free_building_class {
+                j.set("free_building_class", Json::idx(fb));
+            }
+            if let Some(fp) = b.free_promotion {
+                j.set("free_promotion", Json::idx(fp));
+            }
+            if let Some(fb) = b.free_bonus {
+                j.set("free_bonus", Json::idx(fb));
+            }
+            if let Some(pb) = b.prereq_and_bonus {
+                j.set("prereq_bonus", Json::idx(pb));
+            }
+            if let Some(r) = b.prereq_religion.or(b.state_religion).or(b.religion_type) {
+                j.set("religion", Json::idx(r));
+            }
+            if let Some(bc) = b.building_class_type {
+                let bci = &d.building_classes[bc];
+                let wonder = if bci.max_global_instances == 1 {
+                    1
+                } else if bci.max_player_instances == 1 {
+                    2
+                } else {
+                    0
+                };
+                if wonder > 0 {
+                    j.set("wonder", wonder);
+                }
+            }
             // Building tiers (docs/SUITABILITY.md): its tier (`BuildingTierType` index) and the
             // Standard building it is a tier of.
             j.set("tier", Json::opt_idx(b.tier));
@@ -176,6 +270,9 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("card", t.card.as_ref().map(|c| crate::jobj! { "suit" => Json::idx(c.suit), "band" => c.band, "alignment" => Json::opt_idx(c.alignment), "religion" => Json::opt_idx(c.religion) }));
             j.set("and", Json::Arr(t.prereq_and_techs.iter().map(|&p| Json::idx(p)).collect()));
             j.set("or", Json::Arr(t.prereq_or_techs.iter().map(|&p| Json::idx(p)).collect()));
+            if let Some(r) = t.prereq_religion {
+                j.set("prereq_religion", Json::idx(r));
+            }
         }
         "CivicType" => {
             let c = &d.civics[CivicType::from_usize(i)];
@@ -183,12 +280,53 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("upkeep", Json::opt_idx(c.upkeep));
             j.set("anarchy", c.anarchy_length);
             j.set("tech", Json::opt_idx(c.tech_prereq));
+            let imps: Vec<Json> = c
+                .improvement_yield_changes
+                .iter_enumerated()
+                .filter(|(_, y)| y.iter().any(|&v| v != 0))
+                .map(|(im, _)| Json::idx(im))
+                .collect();
+            if !imps.is_empty() {
+                j.set("improvements", Json::Arr(imps));
+            }
         }
         "ReligionType" => {
             let r = &d.religions[ReligionType::from_usize(i)];
             // The first to discover it founds the religion.
             j.set("tech", Json::opt_idx(r.tech_prereq));
             j.set("alignment", Json::opt_idx(r.alignment));
+            if let Some(uc) = r.free_unit_class {
+                j.set("free_unit_class", Json::idx(uc));
+            }
+        }
+        "PromotionType" => {
+            let p = &d.promotions[PromotionType::from_usize(i)];
+            if let Some(t) = p.tech_prereq {
+                j.set("tech", Json::idx(t));
+            }
+            let prereqs: Vec<Json> = [p.prereq_promotion, p.prereq_or_promotion1, p.prereq_or_promotion2, p.promotion_prereq_and, p.promotion_prereq_or3, p.promotion_prereq_or4]
+                .into_iter()
+                .flatten()
+                .map(Json::idx)
+                .collect();
+            if !prereqs.is_empty() {
+                j.set("prereqs", Json::Arr(prereqs));
+            }
+            if let Some(nxt) = p.promotion_next_level {
+                j.set("next_level", Json::idx(nxt));
+            }
+        }
+        "ProjectType" => {
+            let p = &d.projects[ProjectType::from_usize(i)];
+            j.set("cost", p.production_cost);
+            if let Some(t) = p.tech_prereq {
+                j.set("tech", Json::idx(t));
+            }
+            if p.max_global_instances == 1 {
+                j.set("max_global", 1);
+            } else if p.max_team_instances == 1 {
+                j.set("max_team", 1);
+            }
         }
         "SpecialistType" => {
             let s = &d.specialists[SpecialistType::from_usize(i)];
@@ -205,6 +343,25 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             // A card's world spell, and a spell cast at a distance (docs/CARDS.md).
             j.set("once", s.once);
             j.set("target", s.target.map(crate::view::cards::target_kind_name));
+            if let Some(t) = s.tech_prereq {
+                j.set("tech", Json::idx(t));
+            }
+            let prereq_promos: Vec<Json> = [s.promotion_prereq1, s.promotion_prereq2].into_iter().flatten().map(Json::idx).collect();
+            if !prereq_promos.is_empty() {
+                j.set("prereq_promotions", Json::Arr(prereq_promos));
+            }
+            if let Some(r) = s.religion_prereq.or(s.state_religion_prereq) {
+                j.set("religion", Json::idx(r));
+            }
+            if let Some(u) = s.create_unit_type {
+                j.set("create_unit", Json::idx(u));
+            }
+            if let Some(b) = s.create_building_type {
+                j.set("create_building", Json::idx(b));
+            }
+            if let Some(p) = s.add_promotion_type1 {
+                j.set("add_promotion", Json::idx(p));
+            }
         }
         "BuildType" => {
             let b = &d.builds[BuildType::from_usize(i)];
@@ -230,6 +387,14 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
                 .map(|k| Json::Arr(vec![Json::idx(k), Json::opt_idx(d.civ_unit(civ, k))]))
                 .collect();
             j.set("units", Json::Arr(own));
+            // Its own building of each class where it differs from the default (`[class, building]`).
+            let own_b: Vec<Json> = d
+                .building_classes
+                .keys()
+                .filter(|&k| d.civ_building(civ, k) != d.building_classes[k].default_building_index)
+                .map(|k| Json::Arr(vec![Json::idx(k), Json::opt_idx(d.civ_building(civ, k))]))
+                .collect();
+            j.set("buildings", Json::Arr(own_b));
         }
         "BuildingTierType" => {
             // The governors' help: a building's core effect at the tier, in percent of the

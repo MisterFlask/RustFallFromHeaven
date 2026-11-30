@@ -426,6 +426,56 @@ html.iso.hd2d .tree-lane.odd { background: rgba(230, 191, 104, 0.04); }
 html.iso.hd2d .tree-lane.doctrine { background: rgba(230, 191, 104, 0.09); border-top-color: rgba(230, 191, 104, 0.4); }
 html.iso.hd2d .tree-lane-name { font: 400 12px/16px var(--iso-font); color: var(--hd-dim); background: rgba(24, 14, 6, 0.85); }
 html.iso.hd2d .tree-lane.doctrine .tree-lane-name { color: var(--hd-gold-mid); box-shadow: inset 2px 0 0 var(--hd-gold-mid); }
+html.iso.hd2d .modal.techtree { border-radius: 0; }
+html.iso.hd2d .modal.wide.techtree { border: 0; border-image: none; border-radius: 0; box-shadow: none; }
+html.iso.hd2d .modal.techtree > .modal-head { padding: 6px 56px 12px; margin: 0; }
+html.iso.hd2d .modal.techtree > .modal-head h2 { font-size: 22px; line-height: 26px; }
+html.iso.hd2d .modal.techtree .research-head { background: rgba(24, 14, 7, 0.92); border-bottom-color: var(--hd-faint); }
+html.iso.hd2d .modal.techtree .tree-search-input { background: rgba(14, 8, 4, 0.85); border-color: var(--hd-line); color: var(--hd-ink); border-radius: 5px; }
+html.iso.hd2d .modal.techtree .tree-scroll { background: radial-gradient(ellipse at 35% 30%, rgba(44, 27, 13, 0.55), rgba(16, 9, 4, 0.94)); border: 0; border-radius: 0; }
+html.iso.hd2d .modal.techtree .tree-lanes-bar { background: rgba(20, 11, 5, 0.72); border-bottom-color: var(--hd-faint); }
+html.iso.hd2d .modal.techtree .tree-legend { background: rgba(20, 11, 5, 0.85); border-top-color: var(--hd-faint); color: var(--hd-dim); }
+html.iso.hd2d .modal.techtree button.tree-lane-pill,
+html.iso.hd2d .modal.techtree button.tree-current-pill,
+html.iso.hd2d .modal.techtree button.tree-queue-chip { background: var(--hd-strip); border: 1px solid var(--hd-faint); color: var(--hd-ink); border-image: none; }
+html.iso.hd2d .modal.techtree button.tree-lane-pill:hover,
+html.iso.hd2d .modal.techtree button.tree-current-pill:hover,
+html.iso.hd2d .modal.techtree button.tree-queue-chip:hover { border-color: var(--hd-gold-mid); background: var(--hd-band), rgba(58, 38, 20, 0.85); color: #fff; box-shadow: none; }
+html.iso.hd2d .modal.techtree button.tree-lane-pill.doctrine,
+html.iso.hd2d .modal.techtree button.tree-queue-chip.active { border-color: var(--hd-gold-lt); color: var(--hd-gold-lt); background: rgba(112, 80, 30, 0.55); }
+html.iso.hd2d .modal.techtree .tree-search-results { background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgb(61, 41, 23), rgb(35, 22, 12)); border-color: var(--hd-line); }
+html.iso.hd2d .modal.techtree .ti-sidebar { background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, #372414, #1e1209); border-left: 1px solid var(--hd-line); box-shadow: -1px 0 0 var(--hd-outline), inset 1px 0 0 rgba(251, 230, 166, 0.12); }
+html.iso.hd2d .modal.techtree .ti-tray { background: #1b1108; border-left: 1px solid var(--hd-line); }
+html.iso.hd2d .modal.techtree .ti-crumb-bar { background: rgba(16, 9, 4, 0.88); border-bottom-color: var(--hd-faint); }
+html.iso.hd2d .modal.techtree .ti-pane { background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, #322011, #190f07); border-right-color: var(--hd-line); }
+html.iso.hd2d .modal.techtree button.ti-spine { background: linear-gradient(180deg, #2d1c0f, #170d06); border-right: 1px solid var(--hd-line); border-radius: 0; border-image: none; color: var(--hd-dim); }
+html.iso.hd2d .modal.techtree button.ti-spine:hover { background: linear-gradient(180deg, #4b3119, #25160a); color: var(--hd-gold-lt); box-shadow: none; }
+html.iso.hd2d .modal.techtree .ti-head { background: rgba(20, 12, 6, 0.42); border-bottom-color: var(--hd-faint); }
+html.iso.hd2d .modal.techtree .ti-plate,
+html.iso.hd2d .modal.techtree .ti-stat-cell { background: var(--hd-strip); border-color: var(--hd-faint); }
+html.iso.hd2d .modal.techtree .ti-sec-head { color: var(--hd-gold-mid); border-bottom: 0; background: linear-gradient(90deg, rgba(230, 191, 104, 0.72), rgba(230, 191, 104, 0.2) 65%, rgba(230, 191, 104, 0)) no-repeat bottom / 100% 1px; padding-bottom: 3px; }
+html.iso.hd2d .modal.techtree button.ti-unlock-card,
+html.iso.hd2d .modal.techtree button.ti-ref-row { background: var(--hd-strip); border: 1px solid rgba(230, 191, 104, 0.2); border-image: none; color: var(--hd-ink); }
+html.iso.hd2d .modal.techtree button.ti-unlock-card:hover,
+html.iso.hd2d .modal.techtree button.ti-ref-row:hover { border-color: var(--hd-gold-mid); background: var(--hd-band), rgba(45, 29, 14, 0.85); color: #fff; box-shadow: 0 0 8px rgba(251, 230, 166, 0.22); }
+html.iso.hd2d .modal.techtree button.ti-unlock-card.active-ref,
+html.iso.hd2d .modal.techtree button.ti-ref-row.active-ref { border-color: var(--hd-gold-lt); background: linear-gradient(90deg, rgba(132, 94, 34, 0.44), rgba(24, 14, 6, 0.82)); box-shadow: inset 3px 0 0 var(--hd-gold-lt), 0 0 10px rgba(251, 230, 166, 0.28); color: #fff; }
+html.iso.hd2d .modal.techtree .ti-ico-box,
+html.iso.hd2d .modal.techtree .ti-ico-sm { background: linear-gradient(180deg, #4b331e, #24150a); border-color: rgba(230, 191, 104, 0.42); }
+html.iso.hd2d .modal.techtree button.ti-dep-pill { background: rgba(20, 12, 6, 0.78); border-color: var(--hd-line); border-image: none; color: var(--hd-ink); }
+html.iso.hd2d .modal.techtree button.ti-dep-pill.next { border-color: rgba(134, 200, 234, 0.55); color: #d6eefb; }
+html.iso.hd2d .modal.techtree button.ti-dep-pill:hover { border-color: var(--hd-gold-lt); background: rgba(94, 65, 26, 0.75); color: #fff; box-shadow: none; }
+html.iso.hd2d .modal.techtree button.ti-crumb { background: transparent; border-color: transparent; border-image: none; color: var(--hd-dim); }
+html.iso.hd2d .modal.techtree button.ti-crumb:hover { background: rgba(122, 85, 36, 0.3); border-color: var(--hd-faint); color: var(--hd-gold-lt); box-shadow: none; }
+html.iso.hd2d .modal.techtree button.ti-crumb.current { background: rgba(122, 85, 36, 0.45); border-color: var(--hd-line); color: #fff6dc; }
+html.iso.hd2d .modal.techtree .ti-help-effects { color: var(--hd-ink); }
+html.iso.hd2d .modal.techtree .ti-strategy { color: var(--hd-dim); }
+html.iso.hd2d .modal.techtree .tree-swatch.has { background: #3a4d1e; border-color: #93b866; }
+html.iso.hd2d .modal.techtree .tree-swatch.researching { background: #70501e; border-color: var(--hd-gold-lt); }
+html.iso.hd2d .modal.techtree .tree-swatch.can { background: #583d16; border-color: var(--hd-gold-mid); }
+html.iso.hd2d .modal.techtree .tree-swatch.queued { background: #342614; border-color: var(--hd-gold-lt); }
+html.iso.hd2d .modal.techtree .tree-swatch.later { background: #191009; border-color: var(--hd-faint); }
+html.iso.hd2d button.tech.selected { border-color: #fff3c4 !important; box-shadow: 0 0 0 2px var(--hd-outline), 0 0 0 4px var(--hd-gold-mid), 0 0 20px rgba(251, 230, 166, 0.5) !important; }
 html.iso.hd2d .cplot { border: 1px solid var(--hd-faint); border-radius: 5px; background: rgba(36, 22, 12, 0.92); box-shadow: none; }
 html.iso.hd2d .cplot.worked { background: rgba(48, 62, 26, 0.94); border-color: #93b866; }
 html.iso.hd2d .cplot.centre { background: rgba(92, 64, 26, 0.94); border-color: var(--hd-gold-mid); }

@@ -40,7 +40,7 @@ export function openTags() {
  *  undefined; the last such one), else to the dialog itself, so Enter (also the unit-cycle key)
  *  cannot confirm it. Returns `{el, close(value), setBody(nodes), done}`; `done`
  *  resolves with the value it closed with. */
-export function openModal({ title, body = [], buttons = [], dismissible = true, tag = null, wide = false, className = "", help = null }) {
+export function openModal({ title, body = [], buttons = [], dismissible = true, tag = null, wide = false, className = "", help = null, onEscape = null }) {
   if (tag) closeTag(tag);
   let resolve;
   const done = new Promise((r) => (resolve = r));
@@ -55,6 +55,7 @@ export function openModal({ title, body = [], buttons = [], dismissible = true, 
     el: box,
     tag,
     dismissible,
+    onEscape,
     closed: false,
     done,
     close(value) {
@@ -136,9 +137,10 @@ export function closeAll(keep = []) {
   for (const m of [...stack].reverse()) if (!keep.includes(m.tag)) m.close(null);
 }
 
-/** Escape closes the top dialog when it may be dismissed. */
+/** Escape closes the top dialog when it may be dismissed (after giving its `onEscape` hook first chance). */
 export function onEscape() {
   const top = stack[stack.length - 1];
+  if (top?.onEscape?.()) return true;
   if (top?.dismissible) {
     top.close(null);
     return true;

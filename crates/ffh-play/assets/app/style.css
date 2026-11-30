@@ -819,50 +819,130 @@ h4.sub { margin: 8px 0 2px; font-size: 0.9em; }
 .ptip-line .ctoken { width: 22px; height: 22px; }
 .ptip-line .ctoken img, .ptip-line .ctoken canvas { width: 14px; height: 14px; }
 
-/* The tech tree: fills nearly the entire viewport (nothing behind it can be used while open). */
+/* The tech tree: full-screen split workspace with a right-hand details sidebar and a recursive
+   multi-pane entity inspector tray (empire.js + tech_inspector.js). */
 .modal { min-width: 0; }
-#modals .backdrop:has(> .modal.techtree) { padding: 8px; }
-.modal.techtree { width: 100%; height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
-.techtree .modal-body { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1; }
+#modals .backdrop:has(> .modal.techtree) { padding: 0; }
+.modal.techtree, .modal.wide.techtree {
+  width: 100vw; width: 100dvw; max-width: 100vw; max-width: 100dvw;
+  height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh;
+  border-radius: 0; border-width: 0;
+}
+.modal.techtree > .modal-head { flex: none; padding: 8px 14px; }
+.modal.techtree > .modal-buttons { display: none; }
+.techtree .modal-body {
+  display: flex; flex-direction: column; gap: 0; min-height: 0; flex: 1;
+  padding: 0; overflow: hidden;
+}
+
+/* Top compact research bar inside the tech tree. */
+.techtree .research-head {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 14px; padding: 6px 14px; background: var(--panel-2); border-bottom: 1px solid var(--line);
+}
+.techtree .research-bar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; }
+.techtree .research-state { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.techtree .research-path { margin: 0; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.techtree .research-head > .cards-line { flex-basis: 100%; margin: 2px 0 0; }
+button.tree-current-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+  border: 1px solid var(--c-frost); border-radius: 3px; background: var(--c-navy);
+  color: var(--c-vellum); font-size: 13px; cursor: pointer;
+}
+button.tree-current-pill:hover { border-color: var(--c-gold); }
+.tree-current-turns { color: var(--c-frost); font-size: 12px; }
+.tree-queue-strip { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; }
+button.tree-queue-chip {
+  padding: 2px 7px; border: 1px solid var(--line); border-radius: 3px;
+  background: var(--c-coal); color: var(--c-stone); font-size: 12px; cursor: pointer;
+}
+button.tree-queue-chip.active { border-color: var(--c-frost); color: var(--c-vellum); }
+button.tree-queue-chip:hover { border-color: var(--c-gold); color: var(--c-vellum); }
+
+.tree-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-left: auto; }
+.tree-search { position: relative; display: inline-flex; align-items: center; }
+.tree-search-input {
+  width: 190px; padding: 3px 24px 3px 8px; font-size: 13px;
+  background: var(--c-void); border: 1px solid var(--line); border-radius: 3px; color: var(--c-vellum);
+}
+.tree-search-input:focus { border-color: var(--c-gold); outline: none; }
+button.tree-search-clear {
+  position: absolute; right: 3px; padding: 0 4px; min-height: 0; border: none; background: transparent;
+  color: var(--dim); font-size: 15px; line-height: 1; cursor: pointer;
+}
+button.tree-search-clear:hover { color: var(--c-vellum); }
+.tree-search-results {
+  position: absolute; top: calc(100% + 4px); left: 0; min-width: 250px; max-height: 280px; overflow-y: auto;
+  z-index: 30; background: var(--panel); border: 1px solid var(--frame); border-radius: 3px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7); padding: 4px; display: flex; flex-direction: column; gap: 2px;
+}
+.tree-search-results.hidden, .tree-search-clear.hidden { display: none; }
+button.tree-search-hit {
+  display: flex; align-items: baseline; gap: 4px; width: 100%; text-align: left;
+  padding: 5px 8px; border: 1px solid transparent; border-radius: 2px; background: transparent;
+  color: var(--c-vellum); font-size: 13px; cursor: pointer;
+}
+button.tree-search-hit:hover { background: var(--panel-2); border-color: var(--c-gold); }
+.tree-search-empty { padding: 6px 8px; font-size: 12px; }
+.tap-mode.tree-modes { display: flex; margin: 0; }
+.tree-zoom { display: flex; align-items: center; gap: 3px; margin: 0; }
+.tree-zoom button { min-width: 26px; padding: 2px 6px; font-size: 12px; }
+.tree-zoom-now { min-width: 38px; text-align: center; font-size: 12px; color: var(--dim); }
+button.ti-mobile-btn { display: none; }
+
+/* Main split workspace: tree canvas on the left, details sidebar + recursive inspector tray on the right. */
+.tree-workspace { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
+.tree-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+/* Slim lane quick-jump bar above the canvas. */
+.tree-lanes-bar {
+  flex: none; display: flex; align-items: center; gap: 5px; padding: 5px 12px;
+  overflow-x: auto; scrollbar-width: none; background: rgba(0, 0, 0, 0.25); border-bottom: 1px solid var(--line);
+}
+.tree-lanes-bar::-webkit-scrollbar { display: none; }
+.tree-lanes-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; flex: none; }
+button.tree-lane-pill {
+  flex: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--c-coal); color: var(--c-stone); font-size: 11px; letter-spacing: 0.03em; cursor: pointer;
+}
+button.tree-lane-pill:hover { border-color: var(--c-gold); color: var(--c-vellum); }
+button.tree-lane-pill.doctrine { border-color: var(--c-gold); color: var(--c-gold); background: rgba(240, 180, 67, 0.12); }
 /* The tree's view: a visible scrollbar, and edge fades where more of it lies beyond (empire.js
    sets .more-right/.more-down on scroll). */
-.tree-wrap { position: relative; display: flex; flex: 1; min-height: 240px; }
+.tree-wrap { position: relative; display: flex; flex: 1; min-height: 160px; }
 .tree-wrap::before, .tree-wrap::after { content: ""; position: absolute; pointer-events: none; opacity: 0; transition: opacity 150ms ease; z-index: 1; }
-.tree-wrap::after { top: 1px; bottom: 13px; right: 13px; width: 56px; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.85)); }
-.tree-wrap::before { left: 1px; right: 13px; bottom: 13px; height: 44px; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.85)); }
+.tree-wrap::after { top: 0; bottom: 12px; right: 12px; width: 48px; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.78)); }
+.tree-wrap::before { left: 0; right: 12px; bottom: 12px; height: 38px; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.78)); }
 .tree-wrap.more-right::after, .tree-wrap.more-down::before { opacity: 1; }
-.tree-scroll { overflow: scroll; flex: 1; min-height: 0; isolation: isolate; border: 1px solid var(--line); background: var(--c-void); scrollbar-width: auto; scrollbar-color: var(--c-slate) rgba(0, 0, 0, 0.4); }
+.tree-scroll { overflow: scroll; flex: 1; min-height: 0; isolation: isolate; background: var(--c-void); cursor: grab; scrollbar-width: auto; scrollbar-color: var(--c-slate) rgba(0, 0, 0, 0.4); }
+.tree-scroll.dragging { cursor: grabbing; user-select: none; }
 .tree-scroll::-webkit-scrollbar { width: 12px; height: 12px; }
 .tree-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.4); }
 .tree-scroll::-webkit-scrollbar-thumb { background: var(--c-slate); border: 2px solid rgba(0, 0, 0, 0.4); border-radius: 6px; }
 .tree-scroll::-webkit-scrollbar-corner { background: rgba(0, 0, 0, 0.4); }
-.tree { position: relative; margin: 8px; }
-/* Prerequisite lines: faint until a tech is pointed at; then its path (gold) and the lines to
-   the techs it leads to (frost) stand out and the rest nearly goes. */
+.tree { position: relative; margin: 12px; }
+/* Prerequisite lines: faint until a tech is selected or pointed at; then its path (gold) and the
+   lines to the techs it leads to (frost) stand out. */
 .tree-lines { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
-.tree-lines path { fill: none; stroke: #7f93c4; stroke-width: 2; opacity: 0.9; transition: stroke 120ms ease, opacity 120ms ease; }
+.tree-lines path { fill: none; stroke: #7f93c4; stroke-width: 2; opacity: 0.85; transition: stroke 120ms ease, opacity 120ms ease; }
 .tree-lines path.have { stroke: #8fbf5a; }
 /* A line between two bands (research paths): fainter until lit. */
-.tree-lines path.cross { opacity: 0.5; }
+.tree-lines path.cross { opacity: 0.45; }
 /* The bands, one per research path: alternating stripes across the tree (over its margin), each
    with the path's name in the gap above it, held at the scroll area's left edge; the adopted
    doctrine's band is marked in gold. */
-.tree-lane { position: absolute; left: -8px; right: -8px; pointer-events: none; border-top: 1px solid rgba(160, 175, 210, 0.1); }
+.tree-lane { position: absolute; left: -12px; right: -12px; pointer-events: none; border-top: 1px solid rgba(160, 175, 210, 0.1); }
 .tree-lane.odd { background: rgba(160, 175, 210, 0.05); }
 .tree-lane.doctrine { background: rgba(240, 180, 67, 0.08); border-top-color: rgba(240, 180, 67, 0.4); }
 .tree-lane-name { position: sticky; left: 0; z-index: 1; display: inline-flex; align-items: baseline; gap: 6px; margin-top: 5px; padding: 1px 10px 1px 8px; font-size: 12px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); background: rgba(0, 0, 0, 0.6); border-radius: 0 3px 3px 0; white-space: nowrap; }
 .tree-lane.doctrine .tree-lane-name { color: var(--c-gold); box-shadow: inset 2px 0 0 var(--c-gold); }
 .tree-lane-doctrine { font-size: 10px; padding: 0 4px; border: 1px solid currentColor; border-radius: 2px; }
-.tree.focus .tree-lines path { opacity: 0.12; }
+.tree.focus-selected .tree-lines path { opacity: 0.28; }
+.tree.focus-hover .tree-lines path { opacity: 0.12; }
 .tree.focus .tree-lines path.lit { opacity: 1; stroke: var(--c-gold); stroke-width: 3; }
 .tree.focus .tree-lines path.lit.next { stroke: var(--c-frost); }
-.tap-mode.tree-modes { display: flex; }
-.tree-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
-.tree-zoom { display: flex; align-items: center; gap: 4px; margin: 4px 0 6px; }
-.tree-zoom button { min-width: 28px; }
-.tree-zoom-now { min-width: 40px; text-align: center; }
 /* A tech: opaque (the lines pass behind it); name, what it unlocks, then turns and cost. */
-button.tech { position: absolute; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; padding: 3px 6px 5px 6px; text-align: left; font-size: 12px; line-height: 1.15; overflow: hidden; background: #1c2944; border-color: #3a4560; transition: opacity 120ms ease, box-shadow 120ms ease; }
+button.tech { position: absolute; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; padding: 3px 6px 5px 6px; text-align: left; font-size: 12px; line-height: 1.15; overflow: hidden; background: #1c2944; border-color: #3a4560; transition: opacity 120ms ease, box-shadow 120ms ease; cursor: pointer; }
 /* (Over the looks' general button padding and gap.) */
 .tree button.tech { gap: 2px; padding: 3px 6px 5px 6px; }
 .tree button.tech > * { flex: none; }
@@ -886,12 +966,227 @@ button.tech.can { border-color: var(--c-gold); background: var(--c-coal); }
 /* Researchable now (every prerequisite known): a gold ground and name. */
 button.tech.can-now:not(.researching) { background: #4a3a14; border-color: var(--c-gold); border-width: 2px; }
 button.tech.can-now:not(.researching) .tech-name { color: var(--c-gold); font-weight: 700; }
-button.tech.later { background: #18223a; opacity: 0.62; }
+button.tech.later { background: #18223a; opacity: 0.7; }
 button.tech.later .tech-name { color: var(--c-stone); }
-.tree.focus button.tech { opacity: 0.3; }
+.tree.focus-selected button.tech { opacity: 0.84; }
+.tree.focus-hover button.tech { opacity: 0.3; }
 .tree.focus button.tech.lit { opacity: 1; box-shadow: 0 0 0 1px var(--c-gold); }
 .tree.focus button.tech.lit.next { box-shadow: 0 0 0 1px var(--c-frost); }
-.tree.focus button.tech:hover { box-shadow: 0 0 0 2px var(--c-gold); }
+.tree.focus button.tech.selected, button.tech.selected { opacity: 1; box-shadow: 0 0 0 2px var(--c-gold), 0 0 14px rgba(240, 180, 67, 0.35); }
+.tree button.tech.search-match { opacity: 1; box-shadow: 0 0 0 2px var(--c-gold), 0 0 12px rgba(240, 180, 67, 0.45); }
+.tree.focus button.tech:hover { opacity: 1; box-shadow: 0 0 0 2px var(--c-gold); }
+
+/* Bottom legend bar under the tree canvas. */
+.tree-legend {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 14px; padding: 5px 12px; font-size: 11px; color: var(--dim);
+  background: var(--panel-2); border-top: 1px solid var(--line);
+}
+.tree-legend-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tree-swatch-item { display: inline-flex; align-items: center; gap: 5px; }
+.tree-swatch { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--line); display: inline-block; }
+.tree-swatch.has { background: #1f3a26; border-color: #4f6e2b; }
+.tree-swatch.researching { background: var(--c-navy); border-color: var(--c-frost); }
+.tree-swatch.can { background: #4a3a14; border-color: var(--c-gold); }
+.tree-swatch.queued { background: #1d3050; border-color: var(--c-frost); border-style: dashed; }
+.tree-swatch.later { background: #18223a; border-color: #3a4560; }
+
+/* Right-hand Selected Tech Details sidebar (.ti-sidebar) and recursive inspector tray (.ti-tray). */
+.ti-sidebar {
+  flex: none; width: clamp(320px, 26vw, 400px); min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--panel); border-left: 1px solid var(--line);
+  transition: width 160ms ease;
+}
+.ti-sidebar.compact { width: clamp(290px, 23vw, 355px); }
+.ti-head {
+  flex: none; padding: 12px 14px 10px; border-bottom: 1px solid var(--line);
+  background: var(--panel-2); display: flex; flex-direction: column; gap: 8px;
+}
+.ti-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ti-head-id { min-width: 0; flex: 1; }
+.ti-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; margin-bottom: 3px; }
+.ti-status {
+  display: inline-block; padding: 1px 6px; border-radius: 2px; font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em; border: 1px solid var(--line);
+}
+.ti-status.has { background: rgba(110, 168, 72, 0.16); color: var(--c-lichen); border-color: #4f6e2b; }
+.ti-status.researching { background: rgba(128, 183, 227, 0.18); color: var(--c-frost); border-color: var(--c-frost); }
+.ti-status.queued { background: rgba(128, 183, 227, 0.12); color: var(--c-frost); border-color: var(--c-frost); border-style: dashed; }
+.ti-status.can { background: rgba(240, 180, 67, 0.18); color: var(--c-gold); border-color: var(--c-gold); }
+.ti-status.later { background: rgba(140, 155, 185, 0.1); color: var(--dim); }
+.ti-doc-star { color: var(--c-gold); font-weight: 700; }
+.ti-title { margin: 0; font-size: 18px; line-height: 1.2; color: var(--c-vellum); }
+button.ti-mobile-close { display: none; }
+
+.ti-plate {
+  display: flex; flex-direction: column; gap: 5px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 3px; background: rgba(0, 0, 0, 0.25); font-size: 12px;
+}
+.ti-known-plate { flex-direction: row; align-items: center; justify-content: space-between; }
+.ti-known-ok { color: var(--c-lichen); font-weight: 700; }
+.ti-cost-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ti-cost-main { display: inline-flex; align-items: center; gap: 4px; color: var(--c-vellum); }
+.ti-cost-main b { font-size: 15px; }
+.ti-cost-turns { color: var(--c-frost); }
+.ti-prog { height: 5px; border-radius: 2px; background: var(--c-iron); overflow: hidden; }
+.ti-prog span { display: block; height: 100%; background: var(--c-frost); }
+.ti-plate-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.ti-mods-row { justify-content: flex-start; }
+.ti-mult-total { color: var(--c-gold); font-weight: 700; margin-left: auto; }
+.ti-gold { color: var(--c-gold); }
+.ti-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ti-actions button { flex: 1 1 auto; }
+
+.ti-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 18px; display: flex; flex-direction: column; gap: 6px; }
+.ti-empty { padding: 18px 14px; color: var(--dim); font-size: 13px; }
+.ti-empty-note { padding: 8px 0; font-size: 12px; }
+.ti-inspect-hint { font-size: 11px; color: var(--c-gold); opacity: 0.85; margin-bottom: 2px; }
+.ti-sec-head {
+  margin: 10px 0 3px; font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--dim); border-bottom: 1px solid rgba(255, 255, 255, 0.07); padding-bottom: 3px;
+}
+.ti-sec-head:first-child { margin-top: 2px; }
+.ti-card-list { display: flex; flex-direction: column; gap: 5px; }
+
+button.ti-unlock-card, button.ti-ref-row {
+  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+  padding: 6px 8px; border: 1px solid var(--line); border-radius: 3px;
+  background: rgba(0, 0, 0, 0.24); color: var(--c-vellum); cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+button.ti-ref-row { padding: 5px 8px; gap: 8px; }
+button.ti-unlock-card:hover, button.ti-ref-row:hover { border-color: var(--c-gold); background: rgba(240, 180, 67, 0.08); }
+button.ti-unlock-card.active-ref, button.ti-ref-row.active-ref {
+  border-color: var(--c-gold); background: rgba(240, 180, 67, 0.14);
+  box-shadow: inset 3px 0 0 var(--c-gold);
+}
+button.ti-unlock-card.wonder { border-color: rgba(240, 180, 67, 0.55); }
+button.ti-unlock-card.religion { border-color: rgba(185, 135, 225, 0.55); }
+
+.ti-ico-box {
+  flex: none; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: 3px; background: rgba(0, 0, 0, 0.35); overflow: hidden;
+}
+.ti-ico-sm {
+  flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: 3px; background: rgba(0, 0, 0, 0.32); overflow: hidden;
+}
+.ti-chip-ico { display: inline-flex; align-items: center; justify-content: center; }
+.ti-ico-box img, .ti-ico-box canvas { max-width: 28px; max-height: 28px; }
+.ti-ico-sm img, .ti-ico-sm canvas { max-width: 20px; max-height: 20px; }
+.ti-chip-ico img, .ti-chip-ico canvas { max-width: 16px; max-height: 16px; }
+.ti-ico-fallback { font-size: 13px; font-weight: 700; color: var(--c-gold); }
+.ti-unlock-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ti-unlock-name { font-size: 13px; font-weight: 600; color: var(--c-vellum); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.ti-unlock-meta { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ti-badge {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; padding: 0 4px;
+  border-radius: 2px; border: 1px solid var(--line); color: var(--c-stone);
+}
+.ti-badge.wonder { border-color: var(--c-gold); color: var(--c-gold); }
+.ti-chev { flex: none; color: var(--dim); font-size: 16px; line-height: 1; }
+button.ti-unlock-card:hover .ti-chev, button.ti-ref-row:hover .ti-chev,
+button.ti-unlock-card.active-ref .ti-chev, button.ti-ref-row.active-ref .ti-chev { color: var(--c-gold); }
+
+.ti-chip-wrap { display: flex; flex-wrap: wrap; gap: 5px; }
+button.ti-dep-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px;
+  border: 1px solid var(--line); border-radius: 999px; background: rgba(0, 0, 0, 0.25);
+  color: var(--c-vellum); font-size: 12px; cursor: pointer;
+}
+button.ti-dep-pill:hover { border-color: var(--c-gold); }
+button.ti-dep-pill.or { border-style: dashed; }
+button.ti-dep-pill.next { border-color: rgba(128, 183, 227, 0.5); }
+button.ti-dep-pill.active-ref { border-color: var(--c-gold); background: rgba(240, 180, 67, 0.14); }
+.ti-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; }
+.ti-dot.has { background: var(--c-lichen); }
+.ti-dot.researching { background: var(--c-frost); }
+.ti-dot.can { background: var(--c-gold); }
+
+.ti-help-effects { font-size: 13px; line-height: 1.45; color: var(--c-stone); }
+.ti-reminders { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.ti-strategy {
+  font-size: 12px; line-height: 1.45; color: var(--dim); font-style: italic;
+  padding: 6px 9px; border-left: 2px solid var(--line); background: rgba(0, 0, 0, 0.18);
+}
+.ti-lore {
+  margin: 6px 0 0; padding: 4px 10px; border-left: 2px solid var(--c-gold);
+  font-size: 12px; line-height: 1.45; font-style: italic; color: var(--dim);
+}
+
+/* Recursive multi-pane Entity Inspector tray (.ti-tray). */
+.ti-tray {
+  flex: none; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--panel); border-left: 1px solid var(--c-gold);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.45);
+}
+.ti-tray.hidden { display: none; }
+.ti-crumb-bar {
+  flex: none; display: flex; align-items: center; gap: 4px; padding: 5px 10px;
+  overflow-x: auto; scrollbar-width: none; background: var(--panel-2); border-bottom: 1px solid var(--line);
+}
+.ti-crumb-bar::-webkit-scrollbar { display: none; }
+.ti-crumb-sep { color: var(--dim); font-size: 12px; flex: none; }
+button.ti-crumb {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
+  border: 1px solid transparent; border-radius: 3px; background: transparent;
+  color: var(--c-stone); font-size: 12px; cursor: pointer; white-space: nowrap;
+}
+button.ti-crumb:hover { border-color: var(--line); color: var(--c-vellum); }
+button.ti-crumb.current { border-color: var(--c-gold); color: var(--c-gold); background: rgba(240, 180, 67, 0.12); }
+button.ti-crumb.ti-crumb-close { margin-left: auto; color: var(--dim); }
+button.ti-crumb.ti-crumb-close:hover { color: var(--c-vellum); border-color: var(--line); }
+
+.ti-panes { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+button.ti-spine {
+  flex: none; width: 38px; min-height: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: flex-start; gap: 8px; padding: 10px 4px;
+  border: none; border-right: 1px solid var(--line); background: var(--panel-2);
+  color: var(--c-stone); cursor: pointer;
+}
+button.ti-spine:hover { background: rgba(240, 180, 67, 0.1); color: var(--c-gold); }
+.ti-spine-title {
+  writing-mode: vertical-rl; transform: rotate(180deg); font-size: 12px; letter-spacing: 0.04em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 240px;
+}
+.ti-spine-depth {
+  margin-top: auto; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line);
+  font-size: 10px; line-height: 18px; text-align: center; color: var(--dim);
+}
+.ti-pane {
+  flex: none; width: clamp(290px, 24vw, 355px); min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  border-right: 1px solid var(--line); background: var(--panel);
+}
+.ti-pane:last-child { border-right: none; }
+.ti-pane-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+.ti-pane-sub { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-gold); margin-bottom: 2px; }
+.ti-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 5px; }
+.ti-stat-cell {
+  display: flex; flex-direction: column; align-items: center; padding: 4px 6px;
+  border: 1px solid var(--line); border-radius: 3px; background: rgba(0, 0, 0, 0.25);
+}
+.ti-stat-k { font-size: 9px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--dim); }
+.ti-stat-v { font-size: 13px; font-weight: 700; color: var(--c-vellum); }
+
+/* Narrow screens: the sidebar and inspector tray slide in as an overlay drawer. */
+@media (max-width: 960px) {
+  button.ti-mobile-btn { display: inline-flex; }
+  button.ti-mobile-close { display: inline-flex; }
+  .ti-sidebar {
+    position: absolute; top: 0; right: 0; bottom: 0; z-index: 20;
+    width: min(380px, 92vw); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.65);
+    transform: translateX(100%); transition: transform 180ms ease;
+  }
+  .ti-sidebar.compact { width: min(380px, 92vw); }
+  .ti-sidebar.open { transform: translateX(0); }
+  .ti-tray {
+    position: absolute; inset: 0; z-index: 25; width: 100%; border-left: none;
+  }
+  .ti-pane { width: 100%; }
+}
+
 
 /* Civics, religion, finances. */
 .civics { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
@@ -1057,6 +1352,16 @@ html.art #bottom-tabs button:not(.link) { border-image: none; border-width: 0 0 
 html.art #bottom-tabs button.active { border-color: var(--c-vellum); color: var(--c-vellum); }
 html.art #bottom-tabs button:hover:not([disabled]) { border-image: none; border-color: var(--c-ash); }
 html.art #mapwrap .layers button.active { border-image: var(--nine-frame-card-selected); border-width: var(--nine-frame-card-selected-w); color: var(--c-vellum); }
+html.art .modal.techtree { border-image: none; border-width: 0; }
+html.art .modal.techtree > .modal-head { margin: 0; }
+html.art .modal.techtree button:is(.ti-unlock-card, .ti-ref-row, .ti-dep-pill, .ti-crumb, .ti-spine, .tree-lane-pill, .tree-current-pill, .tree-queue-chip, .tree-search-hit, .tree-search-clear) {
+  border-image: none; border-width: 1px; min-height: 0;
+}
+html.art .modal.techtree button:is(.ti-unlock-card, .ti-ref-row, .ti-dep-pill, .ti-crumb, .ti-spine, .tree-lane-pill, .tree-current-pill, .tree-queue-chip, .tree-search-hit, .tree-search-clear):is(:hover, :active) {
+  border-image: none;
+}
+html.art .modal.techtree button.ti-spine { border-width: 0 1px 0 0; padding: 10px 4px; }
+html.art .modal.techtree button.tree-search-clear { border-width: 0; padding: 0 4px; }
 html.art input, html.art select, html.art textarea { border-style: solid; border-width: var(--nine-frame-inset-w); border-image: var(--nine-frame-inset); background: none; }
 html.art button:focus-visible, html.art input:focus-visible, html.art select:focus-visible { outline: 1px dotted var(--c-vellum); outline-offset: 2px; }
 html.art kbd { border: none; padding: 0; margin-left: calc(var(--u) * 3); color: var(--dim); }

@@ -572,6 +572,8 @@ html.iso .modal.wide { width: min(980px, 100%); }
 html.iso .modal.wide.newgame-screen { width: min(1240px, 100%); }
 html.iso .modal.wide.techtree { width: 100%; }
 html.iso .modal.city-screen { width: min(1240px, 100%); }
+html.iso .modal.wide.techtree { width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh; border-width: 0; border-image: none; border-radius: 0; }
+html.iso .modal.techtree .modal-body { padding: 0; }
 html.iso .modal-head {
   position: relative; justify-content: center; padding: 4px 44px 10px; margin: 0;
   border: 0; border-image: none; background: linear-gradient(#f0b443 0 2px, #6a4410 2px 4px) no-repeat bottom / calc(100% - 28px) 4px;
@@ -598,7 +600,7 @@ html.iso tr.clickable:hover td, html.iso .unit-row:hover { background: rgba(60, 
 html.iso .chip { border: 2px solid #8a6420; background: var(--iso-deep); font-size: 20px; }
 html.iso .mode-hint { background: rgba(60, 40, 130, 0.5); border: 2px solid #a276da; color: #fff; }
 html.iso label.field > span { font-size: 20px; color: var(--iso-dim); }
-html.iso .tree-scroll { background: #020a20; border: 2px solid #8a6420; }
+html.iso .tree-scroll { background: #020a20; border: 0; }
 html.iso .tree-lane-name { font: 400 10px/14px var(--iso-font); color: var(--iso-dim); }
 html.iso .tree-lane.doctrine .tree-lane-name { color: var(--iso-gold); box-shadow: inset 2px 0 0 var(--iso-gold); }
 /* The techs keep their measured boxes: Herald at 1x, the grid's smallest size. */
@@ -613,6 +615,59 @@ html.iso button.tech.can-now:not(.researching) .tech-name { color: var(--iso-gol
 html.iso button.tech > .unlocks .unlock { width: 24px; height: 24px; }
 html.iso button.tech > .unlocks .unlock > * { zoom: 0.75; }
 html.iso button.tech > .unlocks .unlock.more { width: auto; min-width: 24px; padding: 0 3px; }
+/* Sidebar & recursive inspector: drop the chunky 6px nine-slice tile rim and 20px button font. */
+html.iso .modal.techtree .research-head { font-size: 14px; padding: 5px 12px; gap: 6px 10px; }
+html.iso .modal.techtree .research-head button:not(.link) { font-size: 13px; border-width: 3px; padding: 2px 8px; min-height: 26px; }
+html.iso .modal.techtree .research-head .tree-zoom button { min-width: 26px; padding: 2px 6px; }
+html.iso .modal.techtree .tree-search-input {
+  width: 215px; font-size: 13px; padding: 4px 24px 4px 8px;
+  border: 1px solid #8a6420; border-image: none; background: #020a20; color: var(--iso-ink);
+}
+html.iso .modal.techtree :is(
+  button.ti-unlock-card, button.ti-ref-row, button.ti-dep-pill, button.ti-crumb,
+  button.ti-spine, button.tree-lane-pill, button.tree-current-pill,
+  button.tree-queue-chip, button.tree-search-hit, button.tree-search-clear
+) {
+  border-image: none; border-width: 1px; border-style: solid; min-height: 0; font-size: 13px; line-height: 1.25;
+}
+html.iso .modal.techtree :is(
+  button.ti-unlock-card, button.ti-ref-row, button.ti-dep-pill, button.ti-crumb,
+  button.ti-spine, button.tree-lane-pill, button.tree-current-pill,
+  button.tree-queue-chip, button.tree-search-hit, button.tree-search-clear
+):is(:hover, :active) { border-image: none; }
+html.iso .modal.techtree button.tree-lane-pill { padding: 2px 9px; font-size: 12px; border-color: rgba(240, 180, 67, 0.35); background: rgba(12, 32, 88, 0.72); color: var(--iso-ink); }
+html.iso .modal.techtree button.tree-lane-pill:hover { border-color: var(--iso-gold); background: rgba(28, 60, 140, 0.85); color: #fff; }
+html.iso .modal.techtree button.tree-lane-pill.doctrine { border-color: var(--iso-gold-lt); color: var(--iso-gold-lt); background: rgba(90, 68, 16, 0.65); }
+html.iso .modal.techtree button.tree-current-pill { padding: 3px 9px; font-size: 13px; border-color: #6ea8e0; background: #143678; }
+html.iso .modal.techtree button.tree-queue-chip { padding: 2px 7px; font-size: 12px; border-color: rgba(240, 180, 67, 0.35); background: #0c2058; }
+html.iso .modal.techtree button.tree-search-clear { border-width: 0; padding: 0 5px; background: transparent; }
+html.iso .modal.techtree button.tree-search-hit { padding: 5px 8px; border-color: transparent; background: transparent; }
+html.iso .modal.techtree .ti-sidebar,
+html.iso .modal.techtree .ti-tray { background: linear-gradient(180deg, var(--iso-navy-top), var(--iso-navy-bot)); border-left-color: #8a6420; }
+html.iso .modal.techtree .ti-pane { border-right-color: rgba(240, 180, 67, 0.4); background: linear-gradient(180deg, var(--iso-navy-top), var(--iso-navy-bot)); }
+html.iso .modal.techtree .ti-head { background: rgba(4, 14, 42, 0.55); border-bottom-color: rgba(240, 180, 67, 0.3); }
+html.iso .modal.techtree .ti-title { font-size: 20px; line-height: 1.2; color: #fff; }
+html.iso .modal.techtree .ti-sec-head { font-size: 12px; line-height: 1.3; letter-spacing: 0.08em; color: var(--iso-gold); border-bottom-color: rgba(240, 180, 67, 0.25); }
+html.iso .modal.techtree .ti-actions button { font-size: 14px; border-width: 3px; padding: 4px 10px; min-height: 30px; }
+html.iso .modal.techtree button.ti-unlock-card { padding: 6px 9px; border-color: rgba(240, 180, 67, 0.3); background: rgba(6, 18, 52, 0.72); }
+html.iso .modal.techtree button.ti-ref-row { padding: 5px 8px; border-color: rgba(240, 180, 67, 0.26); background: rgba(6, 18, 52, 0.65); }
+html.iso .modal.techtree button.ti-unlock-card:hover,
+html.iso .modal.techtree button.ti-ref-row:hover { border-color: var(--iso-gold); background: rgba(26, 56, 130, 0.78); }
+html.iso .modal.techtree button.ti-unlock-card.active-ref,
+html.iso .modal.techtree button.ti-ref-row.active-ref { border-color: var(--iso-gold-lt); background: rgba(90, 68, 16, 0.52); box-shadow: inset 3px 0 0 var(--iso-gold-lt); }
+html.iso .modal.techtree button.ti-dep-pill { padding: 3px 9px; font-size: 12px; border-color: rgba(240, 180, 67, 0.38); background: rgba(6, 18, 52, 0.75); }
+html.iso .modal.techtree button.ti-dep-pill:hover { border-color: var(--iso-gold-lt); background: rgba(26, 56, 130, 0.85); }
+html.iso .modal.techtree button.ti-crumb { padding: 3px 8px; font-size: 12px; border-color: transparent; background: transparent; color: var(--iso-dim); }
+html.iso .modal.techtree button.ti-crumb:hover { border-color: rgba(240, 180, 67, 0.4); color: #fff; background: rgba(26, 56, 130, 0.55); }
+html.iso .modal.techtree button.ti-crumb.current { border-color: var(--iso-gold); color: var(--iso-gold-lt); background: rgba(90, 68, 16, 0.5); }
+html.iso .modal.techtree button.ti-spine {
+  width: 38px; padding: 10px 4px; border-width: 0 1px 0 0; border-right-color: rgba(240, 180, 67, 0.45);
+  background: rgba(4, 14, 38, 0.9); color: var(--iso-ink);
+}
+html.iso .modal.techtree button.ti-spine:hover { background: rgba(26, 56, 130, 0.8); color: var(--iso-gold-lt); }
+html.iso .modal.techtree .ti-spine-title { font-size: 12px; color: inherit; }
+html.iso .modal.techtree .ti-help-effects { font-size: 13px; color: var(--iso-ink); }
+html.iso .modal.techtree .ti-strategy { font-size: 12px; color: var(--iso-dim); }
 html.iso .cplot { border: 2px solid #3a4a74; background: #0c1c48; border-image: none; font-size: 20px; }
 html.iso .cplot.worked { background: #2c5a1c; border-color: var(--iso-good); }
 html.iso .cplot.centre { background: #5a3a14; border-color: var(--iso-gold); }

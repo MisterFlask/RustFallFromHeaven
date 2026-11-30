@@ -3,6 +3,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { treeLayout, treeRelated, ruleChangeLine, workersChangeLine } from "../app/empire.js";
+import {
+  civUnitOf,
+  civBuildingOf,
+  prereqChain,
+  inspectorLayout,
+  techUnlocksFromData,
+  techMatchesSearch,
+  entityRefs,
+} from "../app/tech_inspector.js";
 
 const tech = (id, depth, and = [], or = []) => ({ tech: id, depth, and, or });
 const path = (id, techs, capstones = []) => ({ path: id, techs, capstones });
@@ -114,3 +123,117 @@ test("the civics preview says who will run the cities", () => {
   assert.equal(workersChangeLine({ rule_change: "governed", cities: 7 }), "Your workers will be automated.");
   assert.equal(workersChangeLine({ rule_change: "stay", cities: 7 }), "Your workers stay automated until you give them orders.");
 });
+
+// Tech tree right-hand details sidebar & recursive entity inspector (app/tech_inspector.js).
+const INSPECTOR_TABLES = {
+  CivilizationType: [
+    { name: "Default", units: [], buildings: [] },
+    { name: "Amurites", units: [[0, 1], [1, -1]], buildings: [[0, 1]] },
+  ],
+  UnitClassType: [{ default_unit: 0 }, { default_unit: 2 }],
+  BuildingClassType: [{ default_building: 0 }],
+  TechType: [
+    { name: "Ancient Chants", and: [], or: [] },
+    { name: "Mysticism", and: [], or: [0] },
+    { name: "Knowledge of the Ether", and: [1], or: [] },
+  ],
+  UnitType: [
+    { name: "Adept", class: 0, tech: 2, prereq_building_class: 0, prereq_bonuses: [0], free_promotions: [0], abilities: [0], upgrades_to: [2] },
+    { name: "Amurite Adept", class: 0, tech: 2, prereq_building_class: 0, prereq_bonuses: [0], free_promotions: [0], abilities: [0], upgrades_to: [2] },
+    { name: "Mage", class: 1, tech: 2, prereq_techs: [], upgrades_to: [] },
+  ],
+  BuildingType: [
+    { name: "Mage Guild", class: 0, tech: 2, prereq_bonus: 0, free_promotion: 0, wonder: 0 },
+    { name: "Cave of Ancestors", class: 0, tech: 2, prereq_bonus: 0, free_promotion: 0, wonder: 0 },
+  ],
+  BuildType: [{ name: "Build Mana Node", tech: 2, improvement: 0 }],
+  ImprovementType: [{ name: "Mana Node", bonuses: [0], tech_yields: [2] }],
+  CivicType: [{ name: "God King", tech: 1, improvements: [0] }],
+  ReligionType: [{ name: "Runes of Kilmorph", tech: 1, free_unit_class: 0 }],
+  BonusType: [{ name: "Mana", tech_reveal: 2, tech_trade: 2 }],
+  PromotionType: [{ name: "Channeling I", tech: 2, prereqs: [], next_level: 1 }, { name: "Channeling II", prereqs: [0] }],
+  SpellType: [{ name: "Haste", tech: 2, prereq_promotions: [0], add_promotion: 1 }],
+  ProjectType: [{ name: "Rites of Oghma", tech: 2, cost: 400, max_global: 1 }],
+};
+
+test("civUnitOf and civBuildingOf apply civ overrides including disabled (-1) classes", () => {
+  assert.equal(civUnitOf(INSPECTOR_TABLES, 0, 0), 0);
+  assert.equal(civUnitOf(INSPECTOR_TABLES, 1, 0), 1);
+  assert.equal(civUnitOf(INSPECTOR_TABLES, 1, 1), null);
+  assert.equal(civBuildingOf(INSPECTOR_TABLES, 0, 0), 0);
+  assert.equal(civBuildingOf(INSPECTOR_TABLES, 1, 0), 1);
+});
+
+test("prereqChain orders missing AND/OR prerequisites and prefers queued or cheapest OR", () => {
+  const byId = new Map([
+    [0, { tech: 0, has: true, cost: 40, and: [], or: [] }],
+    [1, { tech: 1, has: false, cost: 90, and: [], or: [] }],
+    [2, { tech: 2, has: false, cost: 50, and: [], or: [] }],
+    [3, { tech: 3, has: false, cost: 120, and: [0], or: [1, 2] }],
+    [4, { tech: 4, has: false, cost: 200, and: [3], or: [] }],
+  ]);
+  // Picks cheaper OR (tech 2), skips already-known tech 0.
+  assert.deepEqual(prereqChain(byId, 4), [2, 3, 4]);
+  // If tech 1 is already queued, prefers tech 1 over cheaper tech 2.
+  byId.get(1).queued = 0;
+  assert.deepEqual(prereqChain(byId, 4), [1, 3, 4]);
+  assert.deepEqual(prereqChain(byId, 0), []);
+});
+
+test("inspectorLayout keeps 2 panes side-by-side on wide screens and collapses older ones to spines", () => {
+  assert.deepEqual(inspectorLayout(1, 1600), { maxExpanded: 2, firstExpandedIdx: 0 });
+  assert.deepEqual(inspectorLayout(2, 1600), { maxExpanded: 2, firstExpandedIdx: 0 });
+  assert.deepEqual(inspectorLayout(4, 1600), { maxExpanded: 2, firstExpandedIdx: 2 });
+  assert.deepEqual(inspectorLayout(3, 1200), { maxExpanded: 1, firstExpandedIdx: 2 });
+});
+
+test("techUnlocksFromData respects civ overrides and techMatchesSearch matches unlocks and help", () => {
+  const un0 = techUnlocksFromData(2, INSPECTOR_TABLES, 0);
+  assert.deepEqual(un0.units, [0, 2]);
+  assert.deepEqual(un0.buildings, [0]);
+  assert.deepEqual(un0.builds, [0]);
+  assert.deepEqual(un0.bonuses, [0]);
+  assert.deepEqual(un0.projects, [0]);
+  assert.deepEqual(un0.promotions, [0]);
+  assert.deepEqual(un0.spells, [0]);
+
+  const un1 = techUnlocksFromData(2, INSPECTOR_TABLES, 1);
+  assert.deepEqual(un1.units, [1]);
+  assert.deepEqual(un1.buildings, [1]);
+
+  const tx = { tech: 2, help: "Enables magical nodes" };
+  assert.equal(techMatchesSearch(tx, "ether", INSPECTOR_TABLES, 1), true);
+  assert.equal(techMatchesSearch(tx, "amurite adept", INSPECTOR_TABLES, 1), true);
+  assert.equal(techMatchesSearch(tx, "haste", INSPECTOR_TABLES, 1), true);
+  assert.equal(techMatchesSearch(tx, "magical nodes", INSPECTOR_TABLES, 1), true);
+  assert.equal(techMatchesSearch(tx, "bronze working", INSPECTOR_TABLES, 1), false);
+});
+
+test("entityRefs produces recursive forward and reverse cross-references across entity kinds", () => {
+  const unitRefs = entityRefs("UnitType", 1, INSPECTOR_TABLES, 1);
+  const flat = (groups) => groups.flatMap((g) => g.items.map((it) => `${it.kind}:${it.id}`));
+  assert.ok(flat(unitRefs).includes("TechType:2"));
+  assert.ok(flat(unitRefs).includes("BuildingType:1"));
+  assert.ok(flat(unitRefs).includes("BonusType:0"));
+  assert.ok(flat(unitRefs).includes("PromotionType:0"));
+  assert.ok(flat(unitRefs).includes("SpellType:0"));
+
+  // Recurse into the building -> reverse-links back to the civ's unit and forward to resource/promotion.
+  const bldgRefs = entityRefs("BuildingType", 1, INSPECTOR_TABLES, 1);
+  assert.ok(flat(bldgRefs).includes("UnitType:1"));
+  assert.ok(flat(bldgRefs).includes("BonusType:0"));
+  assert.ok(flat(bldgRefs).includes("PromotionType:0"));
+
+  // Recurse into promotion -> next level + spells enabled + units with it free.
+  const promoRefs = entityRefs("PromotionType", 0, INSPECTOR_TABLES, 1);
+  assert.ok(flat(promoRefs).includes("PromotionType:1"));
+  assert.ok(flat(promoRefs).includes("SpellType:0"));
+  assert.ok(flat(promoRefs).includes("UnitType:1"));
+
+  // Recurse into spell -> tech, promotion, and granted promotion.
+  const spellRefs = entityRefs("SpellType", 0, INSPECTOR_TABLES, 1);
+  assert.ok(flat(spellRefs).includes("TechType:2"));
+  assert.ok(flat(spellRefs).includes("PromotionType:0"));
+  assert.ok(flat(spellRefs).includes("PromotionType:1"));
+});
+
