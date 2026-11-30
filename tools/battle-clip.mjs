@@ -3,8 +3,7 @@
 // the watch screen stepped frame by frame on its manual clock (battle_watch.js `dev.manual`,
 // `dev.advance`), so the clip runs at the replay's own pace whatever this machine's, each frame a
 // screenshot, joined by ffmpeg. For judging how a battle moves (the snap, the blows, the falls),
-// which a still cannot show. The map behind the screens is the HD-2D one in software, its frame loop
-// idle and its resolution halved (the clip is the screens' frame alone).
+// which a still cannot show.
 //
 //   node tools/battle-clip.mjs --bin <built>/ffh-play --out FILE.mp4 [--gif FILE.gif]
 //        [--fixture field] [--query "&name=value"] [--from 0] [--to 12] [--fps 30]
@@ -61,13 +60,9 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: Number(args.scale ?? 1) });
   page.on("pageerror", (e) => ((failed = true), console.error(`page error: ${e.message}`)));
   page.on("console", (m) => m.type() === "error" && console.error(`console: ${m.text()}`));
-  const idle = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5, autoQuality: 0 }));
-  await page.goto(`${server.url}/?renderer=hd2d&force3d=1&r3d=${idle}&battle=${args.fixture ?? "field"}${args.query ?? ""}`);
+  await page.goto(`${server.url}/?renderer=iso&battle=${args.fixture ?? "field"}${args.query ?? ""}`);
   const ready = (expr, what) => until(() => page.evaluate(expr), what, 60000, 100);
   await ready(`!!window.ffh?.battle && window.ffh.battle.screen === "plan" && window.ffh.battle.plan.ready`, "the plan");
-  // The HD-2D map started and settled before the clip (its start would slow the first frames).
-  await until(() => page.evaluate(`window.ffh.mapView.renderer() === "hd2d" && !!window.ffh.mapView.r3d?.cam`), "the HD-2D map", 180000, 250);
-  await until(() => page.evaluate(`window.ffh.mapView.r3d.sprites.atlas.pending === 0`), "the HD-2D sprites", 60000, 250);
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await page.evaluate(() => (window.ffh.battle.prefs.set("watch", "watch"), window.ffh.battle.plan.attack()));

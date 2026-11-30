@@ -14,10 +14,10 @@
 //   caster, a charger, a large unit, a siege engine, a hero, a ship, a unit that does not fight),
 //   or of the types `--types` names.
 // - `narrow` (the same game at 420 px): build-beastman-narrow.png, the reminder boxes below the card.
-// - `fit` (the same game at 1366 x 768, or `--fit-window WxH`, over the HD-2D map with its frame
-//   loop idle and its resolution halved: the check is a thousand calls to the page): every unit
-//   type's card is measured; the five tallest are listed, and any that does not fit the window
-//   fails the run.
+// - `fit` (the same game at 1366 x 768, or `--fit-window WxH`, over the isometric map in the
+//   HD-2D map's dress: the card is the same over any map, and the check is a thousand calls to
+//   the page): every unit type's card is measured; the five tallest are listed, and any that does
+//   not fit the window fails the run.
 // - `unit` (`stage engagement`): unit-<name>.png, the card of an army's units standing in a squad,
 //   in the dialog a click on the unit's portrait in the selection's card opens.
 // - `caster` (`stage heroes`): unit-caster.png and unit-hero.png, a caster's and a hero's card in
@@ -237,11 +237,10 @@ async function shotsNarrow(browser, bin, saves) {
 }
 
 // ---- Every unit type's card fits the window ----
-// Over the HD-2D map with its frame loop idle and its resolution halved (`?r3d=`, as
-// tools/web-smoke.mjs runs it in software): the card is the page's own elements, the same over any
-// map, and each of this check's calls to the page (five a unit type) would otherwise wait for a
-// frame being drawn, which the HD-2D map takes 10-30 s over in software.
-const IDLE_3D = `renderer=hd2d&force3d=1&r3d=${encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5, autoQuality: 0 }))}`;
+// Over the isometric map, in the HD-2D map's dress (main.js `syncSkin`: the `hd2d` class, set by
+// hand here): the card is the page's own elements, the same over any map, and each of this
+// check's calls to the page (five a unit type) waits for the frame being drawn, which the HD-2D
+// map takes 10-30 s over in software.
 async function checkFit(browser, bin, saves) {
   let bad = 0;
   await onStage(
@@ -250,7 +249,7 @@ async function checkFit(browser, bin, saves) {
     saves,
     "ritual-civ:CIVILIZATION_DOVIELLO",
     async (page) => {
-      await until(() => page.evaluate(() => window.ffh.mapView.renderer() === "hd2d" && !!window.ffh.mapView.r3d?.cam), "the HD-2D map", 180000, 250);
+      await page.evaluate(() => document.documentElement.classList.add("hd2d"));
       const n = await page.evaluate(() => window.ffh.S.data.tables.UnitType.length);
       const sizes = [];
       for (let i = 0; i < n; i++) {
@@ -280,7 +279,7 @@ async function checkFit(browser, bin, saves) {
       }
     },
     LAPTOP,
-    IDLE_3D,
+    "renderer=iso",
   );
   return bad;
 }

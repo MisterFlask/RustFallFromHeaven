@@ -4,7 +4,7 @@
 // the full list, a "began" alert, the world spell's button in each state, the production dialog's
 // ritual entry, its disabled reason and the abandon question; The Tithe's rival naming (the
 // button, the list of rivals, the question, the production entry before and after); Sea Ice on
-// the HD-2D map; and the text of each civilization's new ritual effect as the
+// the HD-2D and the isometric map; and the text of each civilization's new ritual effect as the
 // game shows it (`text-*.png`: the top bar's world action, a unit's action or a production entry,
 // with its tooltip). Regenerate them after a change to any of these:
 //
@@ -14,14 +14,13 @@
 //
 // It stages `ffh-play stage rituals`, `rituals-pending`, `tithe`, `ice`,
 // `ritual-civ:CIVILIZATION_X`, `ritual-due:CIVILIZATION_AMURITES` and `ritual-notech:CIVILIZATION_AMURITES`, serves each with `ffh-play serve --load`, and drives the page with
-// Playwright's Chromium (as tools/web-smoke.mjs). The map is the HD-2D one forced on software WebGL
-// with its frame loop idle and its resolution halved (`?renderer=hd2d&force3d=1&r3d=...`, as
-// tools/web-smoke.mjs runs it): the interface is what these shots show, and the idle map keeps each
-// call to the page from waiting on a frame. `ice3d` and `wellspring3d` (Wellspring's placement on
+// Playwright's Chromium (as tools/web-smoke.mjs). The map is the isometric one (headless Chromium
+// without WebGL in software falls back to it), the look a player gets without a GPU fast enough for
+// the HD-2D map; the interface is the same. `ice3d` and `wellspring3d` (Wellspring's placement on
 // the turn its ritual completes: the prompt and the marked plots, the menu of mana types, a spell's,
 // an effect chip's and the info chip's tooltips, the button once postponed, then a placement clicked
 // through; the production entry of the ritual without its tech; and the valid
-// plots marked for Frozen Passage) draw the HD-2D map at full quality in software (SwiftShader,
+// plots marked for Frozen Passage) draw the HD-2D map in software (SwiftShader,
 // `?renderer=hd2d&force3d=1`): minutes, not seconds.
 
 import fs from "node:fs";
@@ -57,8 +56,6 @@ async function loadPlaywright() {
 
 const q = (s) => JSON.stringify(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-/** The page's query for the interface shots: the HD-2D map in software, its frame loop idle. */
-const IDLE_3D = `?renderer=hd2d&force3d=1&r3d=${encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5, autoQuality: 0 }))}`;
 
 /** A page on a served staged save, at the player's turn, with no toast but the ritual alerts. */
 async function open(browser, url, opts = {}) {
@@ -66,8 +63,6 @@ async function open(browser, url, opts = {}) {
   page.on("pageerror", (e) => console.error(`page error: ${e.message}`));
   await page.goto(url);
   await until(() => page.evaluate(() => !!(window.ffh?.ready && window.ffh.S.view && window.ffh.S.status?.phase === "human")), "the staged game", 60000);
-  const map = await until(() => page.evaluate(() => { const mv = window.ffh.mapView; if (mv.r3dError) return `error: ${mv.r3dError.message ?? mv.r3dError}`; return mv.renderer() === "hd2d" && !!mv.r3d?.cam ? "ok" : null; }), "the HD-2D map", 180000, 250);
-  if (map !== "ok") throw new Error(`the HD-2D map did not start (${map})`);
   await until(() => page.evaluate(() => !!document.querySelector("#rituals:not([hidden])")), "the rituals element", 20000);
   await sleep(1500);
   await dropToasts(page, true);
@@ -232,7 +227,7 @@ async function closeCity(page) {
 }
 
 /** Serves staged game `kind` and runs `f(page, st)` on a page on it (`viewport`, `url` a query). */
-async function onStage(browser, bin, saves, kind, f, { viewport = VIEW, query = IDLE_3D, ready = open } = {}) {
+async function onStage(browser, bin, saves, kind, f, { viewport = VIEW, query = "", ready = open } = {}) {
   const st = await stage(bin, kind, path.join(saves, `staged-${kind.replace(/[^a-z0-9-]/gi, "_")}`));
   const server = await startServer({ bin, saves, extra: ["--load", st.save, "--assets", ASSETS] });
   try {
@@ -258,11 +253,11 @@ async function shotsRituals(browser, bin, saves) {
   const server = await startServer({ bin, saves, extra: ["--load", st.save, "--assets", ASSETS] });
   try {
     // The rituals element on a phone: a row of its own under the bar, scrolling sideways.
-    let page = await open(browser, `${server.url}/${IDLE_3D}`, { viewport: PHONE, isMobile: true, hasTouch: true });
+    let page = await open(browser, server.url, { viewport: PHONE, isMobile: true, hasTouch: true });
     await dropToasts(page);
     await crop(page, ["#top"], "rituals-hud-phone.png", { pad: 0 });
     await page.close();
-    page = await open(browser, `${server.url}/${IDLE_3D}`);
+    page = await open(browser, server.url);
     // The "began" alerts of this turn, shown on load (the first one: another player's).
     await until(() => page.evaluate(() => document.querySelectorAll("#toasts .toast.ritual-alert").length >= 2), "the ritual alerts", 10000);
     await page.evaluate(() => {
@@ -419,13 +414,36 @@ async function unitAction(page, id, type) {
   return sel;
 }
 
-// ---- `stage ice`: the texts of Icebreak and Frozen Passage (the map's Sea Ice: `ice3d`) ----
+// ---- `stage ice` on the isometric map: Sea Ice, Icebreak, Frozen Passage ----
 async function shotsIce(browser, bin, saves) {
   await onStage(browser, bin, saves, "ice", async (page, st) => {
     await dropToasts(page);
     await textShot(page, await worldActionSel(page, "SPELL_FROZEN_PASSAGE"), "text-frozen-passage.png");
     const sel = await unitAction(page, st.ship, "SPELL_ICEBREAK");
     await textShot(page, sel, "text-icebreak.png");
+    // The patch, the walker on it, and the plot's tooltip.
+    await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y, { animate: false }), st.target);
+    await sleep(1500);
+    // The plot below the target's (the walker's label stays clear of the pointer), in page px.
+    const at = await page.evaluate(([x, y]) => {
+      const mv = window.ffh.mapView;
+      const p = mv.screenOf(x, y - 1);
+      const r = mv.wrap.getBoundingClientRect();
+      return { x: r.left + p.x, y: r.top + p.y };
+    }, st.target);
+    await page.evaluate(() => window.ffh.units.select([]));
+    await page.mouse.move(at.x, at.y);
+    await until(() => page.evaluate(() => { const t = window.ffh.mapView.tip; return !t.hidden && /Sea Ice/.test(t.textContent); }), "the plot tooltip", 15000);
+    await sleep(500);
+    // The patch around the pointer, and the whole tooltip.
+    const tip = await page.evaluate(() => window.ffh.mapView.tip.getBoundingClientRect().toJSON());
+    const x0 = Math.max(0, Math.round(Math.min(at.x - 200, tip.left - 8)));
+    const y0 = Math.max(0, Math.round(Math.min(at.y - 180, tip.top - 8)));
+    const x1 = Math.round(Math.max(at.x + 120, tip.right + 8));
+    const y1 = Math.round(Math.max(at.y + 60, tip.bottom + 8));
+    const clip = { x: x0, y: y0, width: Math.min(x1, VIEW.width) - x0, height: Math.min(y1, VIEW.height) - y0 };
+    await page.screenshot({ path: path.join(OUT, "sea-ice-iso.png"), clip });
+    console.log(`sea-ice-iso.png: ${clip.width} x ${clip.height} CSS px`);
   });
 }
 
@@ -728,7 +746,7 @@ async function main() {
   if (!pw) return skipped("world-rituals-shots", "no playwright package");
   fs.mkdirSync(OUT, { recursive: true });
   const saves = tempDir("rituals-shots");
-  const browser = await pw.chromium.launch(chromiumLaunch(false));
+  const browser = await pw.chromium.launch({ headless: true, args: ["--mute-audio"] });
   try {
     if (want("rituals")) await shotsRituals(browser, bin, saves);
     if (want("charged")) await shotsCharged(browser, bin, saves);
