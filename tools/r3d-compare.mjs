@@ -1,9 +1,8 @@
 #!/usr/bin/env node
-// Side-by-side captures of one real game scene in the map's renderers (docs/R3D.md
-// "Comparisons"): starts `ffh-play serve --load SAVE` (debug reveal on unless --fog), centres every
-// renderer on the same plot and saves `iso.png` (the isometric 2.5D), then the HD-2D map
-// (docs/HD2D.md, the default) at the gameplay, close and far zooms (`hd2d.png`, `hd2d-close.png`,
-// `hd2d-far.png`). (The 2D pixel-art map and the 3D renderer's own mode are retired from the
+// Captures of one real game scene on the HD-2D map (docs/R3D.md "Comparisons", docs/HD2D.md):
+// starts `ffh-play serve --load SAVE` (debug reveal on unless --fog), centres the map on the plot
+// and saves it at the gameplay, close and far zooms (`hd2d.png`, `hd2d-close.png`, `hd2d-far.png`).
+// (The 2D pixel-art map, the isometric map and the 3D renderer's own mode are retired from the
 // client; the r3d lab draws the latter.)
 //
 //   node tools/r3d-compare.mjs --save SAVE --x X --y Y [--out DIR] [--w 1440 --h 900] [--fog]
@@ -52,13 +51,10 @@ const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
 const W = Number(args.w ?? 1440), H = Number(args.h ?? 900);
 const enc = (o) => encodeURIComponent(typeof o === "string" ? o : JSON.stringify(o));
 const SHOTS = [
-  // The isometric map at the HD-2D map's gameplay zoom (96 px a plot): the same piece of the map.
-  { name: "iso", renderer: "iso", ts: 96 },
-  { name: "hd2d", renderer: "hd2d", ts: 96, cfg: {} },
-  { name: "hd2d-close", renderer: "hd2d", ts: 168, cfg: {} },
-  { name: "hd2d-far", renderer: "hd2d", ts: 40, cfg: {} },
+  { name: "hd2d", ts: 96, cfg: {} },
+  { name: "hd2d-close", ts: 168, cfg: {} },
+  { name: "hd2d-far", ts: 40, cfg: {} },
 ];
-const gl3 = (r) => r === "hd2d";
 const only = args.only ? new Set(args.only.split(",")) : null;
 for (const s of SHOTS) {
   if (only && !only.has(s.name)) continue;
@@ -66,16 +62,16 @@ for (const s of SHOTS) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  const cfg = s.cfg === "plain" ? "plain" : s.cfg ? { animate: false, ...s.cfg, ...JSON.parse(args.cfg ?? "{}") } : null;
-  // force3d=1 bypasses the GPU guard for the 3D shots (docs/R3D.md §1): SwiftShader on purpose.
-  await page.goto(`${server.url}/?renderer=${s.renderer}${cfg ? `&r3d=${enc(cfg)}` : ""}${gl3(s.renderer) ? "&force3d=1" : ""}`);
+  const cfg = { animate: false, ...s.cfg, ...JSON.parse(args.cfg ?? "{}") };
+  // force3d=1 bypasses the GPU guard (docs/R3D.md §1): SwiftShader on purpose.
+  await page.goto(`${server.url}/?renderer=hd2d&r3d=${enc(cfg)}&force3d=1`);
   await page.waitForFunction(() => window.ffh?.ready && window.ffh.S.map, null, { timeout: 300000 });
   await page.evaluate(() => {
     document.body.classList.add("bottom-closed");
     for (const m of document.querySelectorAll("#modals > *")) m.remove();
   });
   await page.waitForTimeout(500);
-  if (gl3(s.renderer)) await page.waitForFunction(() => window.ffh.mapView.r3d?.cam, null, { timeout: 300000 });
+  await page.waitForFunction(() => window.ffh.mapView.r3d?.cam, null, { timeout: 300000 });
   await page.evaluate(([x, y, ts]) => {
     const mv = window.ffh.mapView;
     mv.cam = { ...mv.cam, ts };
@@ -83,30 +79,27 @@ for (const s of SHOTS) {
     mv.centerOn(x, y, { animate: false });
     mv.resize();
   }, [X, Y, s.ts]);
-  await page.waitForTimeout(gl3(s.renderer) ? 300 : 2500);
+  await page.waitForTimeout(300);
   // The client may have moved the camera meanwhile (it centres on the next unit waiting for
   // orders): centre again just before the capture.
   await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y, { animate: false }), [X, Y]);
-  if (!gl3(s.renderer)) await page.waitForTimeout(1500);
-  if (gl3(s.renderer)) {
-    await page.evaluate(async () => {
-      const r = window.ffh.mapView.r3d;
-      r.running = false;
-      cancelAnimationFrame(r.raf);
-      // Full quality for the comparison shots, never the degraded ladder levels.
-      r.cfg.autoQuality = 0;
-      r.autoLevel = 0;
-      const px = new Uint8Array(4);
-      // The HD-2D mode's sprites load as images; its low camera sees more terrain chunks (built a
-      // few a frame), so it renders more frames.
+  await page.evaluate(async () => {
+    const r = window.ffh.mapView.r3d;
+    r.running = false;
+    cancelAnimationFrame(r.raf);
+    // Full quality for the comparison shots, never the degraded ladder levels.
+    r.cfg.autoQuality = 0;
+    r.autoLevel = 0;
+    const px = new Uint8Array(4);
+    // The HD-2D mode's sprites load as images; its low camera sees more terrain chunks (built a
+    // few a frame), so it renders more frames.
+    r.render(1.5);
+    await r.whenReady?.();
+    for (let k = 0; k < (r.sprites ? 10 : 3); k++) {
       r.render(1.5);
-      await r.whenReady?.();
-      for (let k = 0; k < (r.sprites ? 10 : 3); k++) {
-        r.render(1.5);
-        r.gl.readPixels(0, 0, 1, 1, r.gl.RGBA, r.gl.UNSIGNED_BYTE, px);
-      }
-    });
-  }
+      r.gl.readPixels(0, 0, 1, 1, r.gl.RGBA, r.gl.UNSIGNED_BYTE, px);
+    }
+  });
   const file = path.join(OUT, `${s.name}.png`);
   await page.screenshot({ path: file, timeout: 600000 });
   console.log(`${file}${errors.length ? `  (page errors: ${errors.join("; ").slice(0, 300)})` : ""}`);

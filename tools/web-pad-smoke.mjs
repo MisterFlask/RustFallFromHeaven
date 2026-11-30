@@ -2,7 +2,7 @@
 // The controller smoke test of the browser client (docs/HUMAN.md, "A controller on a phone"):
 // starts `ffh-play serve` with a new game and drives it with an emulated standard gamepad (the
 // page's `navigator.getGamepads` answers a pad the test presses). On a computer (a fine pointer)
-// the pad changes nothing. On an emulated phone (touch, a coarse pointer, the isometric map): the
+// the pad changes nothing. On an emulated phone (touch, a coarse pointer): the
 // pad's first press starts the controller's mode and does nothing else; B leaves nothing selected,
 // and the empire's bar, the minimap and End turn show; turn 0 is played with
 // presses only: RB to the settler's stack (on the map the card is folded, the plot's tooltip is
@@ -15,8 +15,10 @@
 // there; Y gives the focus to the selection's card and B gives it back to the map; Back opens the
 // menu with the focus on its buttons, the D-pad moves it and B closes the menu; Start ends the
 // turn, the end-turn check's dialog taking the focus and A on "End turn anyway" answering it; a
-// finger on the screen ends the mode. It fails on any console error, page error, failed request or
-// HTTP error, and saves screenshots for review.
+// finger on the screen ends the mode. Every page shows the HD-2D map, forced on software WebGL2
+// (`force3d=1`, its frame loop idle and its resolution halved, as tools/web-smoke.mjs runs it). It
+// fails on any console error, page error, failed request or HTTP error, and saves screenshots for
+// review.
 //
 //   node tools/web-pad-smoke.mjs [--bin PATH] [--out DIR] [--seed 3] [--assets DIR] [--headed]
 //
@@ -27,7 +29,7 @@
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, parseArgs, findBin, tempDir, startServer, until, skipped } from "./web-lib.mjs";
+import { ROOT, parseArgs, findBin, tempDir, startServer, until, skipped, chromiumLaunch } from "./web-lib.mjs";
 
 let args;
 try {
@@ -87,13 +89,20 @@ function installPad() {
   };
 }
 
+/** The HD-2D map's settings in software: the frame loop idle, the internal resolution halved,
+ *  the quality ladder off (its notice of a slow GPU would cover the map at some point). */
+const IDLE_3D = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5, autoQuality: 0 }));
+
 const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, up: 12, down: 13, left: 14, right: 15 };
 
 async function run(pw, bin) {
   const problems = [];
   const saves = tempDir("pad-saves");
   const server = await startServer({ bin, saves, extra: ["--new", "--seed", String(SEED), ...ASSETS] });
-  const browser = await pw.chromium.launch({ headless: !args.headed, args: ["--mute-audio"] });
+  // Software WebGL by explicit flags (web-lib chromiumLaunch: SwiftShader, the same on every
+  // machine; FFH_CHROMIUM_CHANNEL=chrome: the installed Chrome). A browser launched without them
+  // on a machine with no GPU did not start the forced HD-2D map (the site smoke on the CI runner).
+  const browser = await pw.chromium.launch({ ...chromiumLaunch(false), headless: !args.headed });
   try {
     const check = (ok, what) => {
       if (!ok) throw new Error(what);
@@ -108,15 +117,19 @@ async function run(pw, bin) {
       page.on("response", (r) => r.status() >= 400 && problems.push(`${name} HTTP ${r.status()}: ${r.url()}`));
       const ev = (f, a) => page.evaluate(f, a);
       const wait = (f, a, what, ms = 15000) => until(() => ev(f, a), what, ms);
-      /** A press of button `b`: down for a few frames, then up. */
+      /** Two of the page's animation frames (the pad is polled once a frame, gamepad.js): the
+       *  HD-2D map in software draws a frame in up to a few hundred ms while it settles. */
+      const frames = () => ev(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      /** A press of button `b`: down for 90 ms and two frames at least, then up as long. */
       const press = async (b) => {
         await ev((i) => Object.assign(window.__pad.buttons[i], { pressed: true, value: 1 }), b);
-        await page.waitForTimeout(90);
+        await Promise.all([page.waitForTimeout(90), frames()]);
         await ev((i) => Object.assign(window.__pad.buttons[i], { pressed: false, value: 0 }), b);
-        await page.waitForTimeout(90);
+        await Promise.all([page.waitForTimeout(90), frames()]);
       };
-      await page.goto(`${server.url}/?renderer=iso`);
-      await wait(() => window.ffh?.ready && window.ffh.S.view && window.ffh.mapView.iso, null, "the game and the isometric map", 30000);
+      await page.goto(`${server.url}/?renderer=hd2d&force3d=1&r3d=${IDLE_3D}`);
+      await wait(() => window.ffh?.ready && window.ffh.S.view && window.ffh.mapView.renderer() === "hd2d" && !!window.ffh.mapView.r3d?.cam, null, "the game and the HD-2D map", 180000);
+      await wait(() => window.ffh.mapView.r3d.sprites.atlas.pending === 0, null, "the HD-2D sprites", 60000);
       await page.waitForTimeout(600);
       return { ctx, page, ev, wait, press, step: (m) => console.log(`web-pad-smoke [${name}]: ${m}`), shot: (n) => page.screenshot({ path: path.join(OUT, `${name}-${n}.png`) }) };
     };

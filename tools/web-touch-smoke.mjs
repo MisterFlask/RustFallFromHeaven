@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // The phone smoke test of the browser client (docs/HUMAN.md, "Phones and touch screens"): starts
 // `ffh-play serve` with a new game and plays it on an emulated phone (touch only, a coarse
-// pointer, device-pixel ratio 2) with the isometric map and its interface (the HD-2D map's
-// fallback, and the one look phones must support), upright (390x844) and on its side (844x390): the page fits the
+// pointer, device-pixel ratio 2) on the HD-2D map and its interface (forced on software WebGL2 with
+// `force3d=1`, its frame loop idle and its resolution halved, as tools/web-smoke.mjs runs it),
+// upright (390x844) and on its side (844x390): the page fits the
 // screen (no sideways scroll, End turn and the map in view, the bottom panel folded), the menu
 // button opens the screens and a tap on the map only closes it, a tap selects a unit, a first tap
 // on a plot previews the move (the tooltip says "tap again") and a second tap moves there, a
@@ -24,7 +25,7 @@
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, parseArgs, findBin, tempDir, startServer, until, skipped } from "./web-lib.mjs";
+import { ROOT, parseArgs, findBin, tempDir, startServer, until, skipped, chromiumLaunch } from "./web-lib.mjs";
 
 let args;
 try {
@@ -38,6 +39,9 @@ try {
 const OUT = path.resolve(args.out ?? path.join(ROOT, "target", "web-touch-smoke"));
 const SEED = Number(args.seed ?? 3);
 const ASSETS = args.assets ? ["--assets", path.resolve(args.assets)] : [];
+/** The HD-2D map's settings in software: the frame loop idle, the internal resolution halved,
+ *  the quality ladder off (its notice of a slow GPU would cover the map at some point). */
+const IDLE_3D = encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5, autoQuality: 0 }));
 const PHONES = [
   { name: "upright", width: 390, height: 844 },
   { name: "side", width: 844, height: 390 },
@@ -66,7 +70,10 @@ async function run(pw, bin, phone) {
   const problems = [];
   const saves = tempDir("touch-saves");
   const server = await startServer({ bin, saves, extra: ["--new", "--seed", String(SEED), ...ASSETS] });
-  const browser = await pw.chromium.launch({ headless: !args.headed, args: ["--mute-audio"] });
+  // Software WebGL by explicit flags (web-lib chromiumLaunch: SwiftShader, the same on every
+  // machine; FFH_CHROMIUM_CHANNEL=chrome: the installed Chrome). A browser launched without them
+  // on a machine with no GPU did not start the forced HD-2D map (the site smoke on the CI runner).
+  const browser = await pw.chromium.launch({ ...chromiumLaunch(false), headless: !args.headed });
   try {
     const ctx = await browser.newContext({ viewport: { width: phone.width, height: phone.height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const page = await ctx.newPage();
@@ -82,10 +89,11 @@ async function run(pw, bin, phone) {
       if (!ok) throw new Error(what);
     };
 
-    // (The isometric map by name: the default HD-2D map falls back to it here anyway, its WebGL2
-    // being software, but would leave its note over the screen being tapped.)
-    await page.goto(`${server.url}/?renderer=iso`);
-    await wait(() => window.ffh?.ready && window.ffh.S.view && window.ffh.mapView.iso, null, "the game and the isometric map", 30000);
+    // (The HD-2D map forced: on a software WebGL2 it would fall back and leave its note over the
+    // screen being tapped.)
+    await page.goto(`${server.url}/?renderer=hd2d&force3d=1&r3d=${IDLE_3D}`);
+    await wait(() => window.ffh?.ready && window.ffh.S.view && window.ffh.mapView.renderer() === "hd2d" && !!window.ffh.mapView.r3d?.cam, null, "the game and the HD-2D map", 180000);
+    await wait(() => window.ffh.mapView.r3d.sprites.atlas.pending === 0, null, "the HD-2D sprites", 60000);
     await page.waitForTimeout(800);
 
     // The page fits the phone.
@@ -140,24 +148,46 @@ async function run(pw, bin, phone) {
     check(unit, "no unit besides the settler");
     await ev((u) => window.ffh.mapView.centerOn(u.x, u.y, { animate: false }), unit);
     await page.waitForTimeout(250);
-    const at = (x, y) => ev(([x, y]) => { const mv = window.ffh.mapView; const r = mv.canvas.getBoundingClientRect(); const s = mv.screenOf(x, y); return { x: r.left + s.x, y: r.top + s.y }; }, [x, y]);
+    // A point of the screen where plot (x, y) is tapped, as the page resolves a tap (MapView.plotAt),
+    // on the map and under no panel; null when there is none. The plot's centre first; on the
+    // HD-2D map nearer high ground can hide it (its tilted camera and relief), then a point of the
+    // plot that shows.
+    await ev(() => {
+      window.__pointOn = (x, y) => {
+        const mv = window.ffh.mapView;
+        const r = mv.canvas.getBoundingClientRect();
+        const s = mv.screenOf(x, y);
+        if (!s) return null;
+        const W = window.ffh.S.map.w;
+        const wx = ((x % W) + W) % W;
+        const d = (s.ts ?? 48) / 4;
+        for (const [ox, oy] of [[0, 0], [0, d], [0, -d], [d, 0], [-d, 0], [d, d], [-d, d], [d, -d], [-d, -d]]) {
+          const p = { x: r.left + s.x + ox, y: r.top + s.y + oy };
+          const q = mv.plotAt({ clientX: p.x, clientY: p.y });
+          if (q && q.x === wx && q.y === y && document.elementFromPoint(p.x, p.y)?.matches("canvas.map")) return p;
+        }
+        return null;
+      };
+    });
     const tapPlot = async (x, y) => {
-      const p = await at(x, y);
+      const p = await ev(([x, y]) => window.__pointOn(x, y), [x, y]);
+      check(p, `no point of the screen picks plot ${x},${y}`);
       await page.touchscreen.tap(p.x, p.y);
     };
-    for (let i = 0; i < 3 && !(await ev((id) => window.ffh.S.sel?.units.includes(id), unit.id)); i++) {
+    let taps = 0;
+    for (; taps < 3 && !(await ev((id) => window.ffh.S.sel?.units.includes(id), unit.id)); taps++) {
       await tapPlot(unit.x, unit.y);
-      await page.waitForTimeout(250);
+      // (The page answers a tap in up to a second on a software WebGL2: waited for, then tapped again.)
+      await wait((id) => window.ffh.S.sel?.units.includes(id), unit.id, "the selection", 3000).catch(() => {});
     }
     check(await ev((id) => window.ffh.S.sel?.units.includes(id), unit.id), `a tap does not select the ${unit.type}`);
-    step(`a tap selects the ${unit.type}`);
+    step(`a tap selects the ${unit.type} (${taps} tap${taps === 1 ? "" : "s"})`);
 
     // Tap a free land plot two steps away: a preview; tap it again: the move.
     const target = await ev(([x0, y0]) => {
       const S = window.ffh.S;
       const m = S.map;
       const kinds = S.data.tables.PlotType.map((t) => t.type);
-      const r = window.ffh.mapView.canvas.getBoundingClientRect();
       for (const [dx, dy] of [[2, 0], [0, 2], [-2, 0], [0, -2], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
         const x = x0 + dx;
         const y = y0 + dy;
@@ -165,9 +195,8 @@ async function run(pw, bin, phone) {
         const i = y * m.w + (((x % m.w) + m.w) % m.w);
         if (m.vis[i] !== 2 || !["PLOT_LAND", "PLOT_HILLS"].includes(kinds[m.plot_type[i]])) continue;
         if (S.view.units.some((u) => u.x === x && u.y === y)) continue;
-        // On the map in view, not under a panel.
-        const s = window.ffh.mapView.screenOf(x, y);
-        if (!document.elementFromPoint(r.left + s.x, r.top + s.y)?.matches("canvas.map")) continue;
+        // On the map in view, not under a panel, a tap there picks it.
+        if (!window.__pointOn(x, y)) continue;
         return { x, y };
       }
       return null;

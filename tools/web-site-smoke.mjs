@@ -6,10 +6,11 @@
 // page cross-origin isolated, with one reload), a new game starts from the new-game screen (tiny
 // map, fixed seed), the default map starts (the HD-2D one, or its isometric fallback), the
 // classic interface draws on the flat map, a few turns end through the end-turn gate with
-// the popups answered, the game is saved, the page is reloaded with `?renderer=iso` (a fresh
+// the popups answered, the game is saved, the page is reloaded on the HD-2D map forced on software
+// WebGL2 (`?renderer=hd2d&force3d=1`, its frame loop idle and its resolution halved; a fresh
 // engine: the save comes back from IndexedDB, in the database the site's web/site.js names) and
-// the save loaded, the isometric renderer draws
-// it, and one more turn ends. Fails on any page error, console error, failed request or HTTP
+// the save loaded, the HD-2D map draws it (its sprites load from relative URLs, a frame is not
+// blank), and one more turn ends. Fails on any page error, console error, failed request or HTTP
 // error; screenshots go to --out.
 //
 //   node tools/web-site-smoke.mjs --site DIR [--port N] [--base /path/] [--isolated] [--no-sw]
@@ -33,7 +34,7 @@ import http from "node:http";
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, parseArgs, until } from "./web-lib.mjs";
+import { ROOT, parseArgs, until, chromiumLaunch } from "./web-lib.mjs";
 
 /** The Tiny map of each procedural map type other than Fractal (width, height, and whether it
  *  wraps east-west and north-south). */
@@ -423,22 +424,61 @@ async function loadSmoke(turn) {
   steps.push(`loaded smoke after a reload: turn ${now}`);
 }
 
-/** The isometric renderer draws the game: its sprites (app/iso/*.png, relative URLs) load and the
- *  frame is not blank. */
-async function isoRenderer() {
-  if ((await ev("window.ffh.mapView.renderer()")) !== "iso") throw new Error("?renderer=iso did not choose the isometric renderer");
-  await until2("(() => { const im = window.ffh.mapView.iso.sprites.images; return im.size > 3 && [...im.values()].every((e) => e.ok); })()", "the isometric sprites to load", 60000);
-  const colours = await ev(`(() => {
-    const mv = window.ffh.mapView;
-    mv.draw();
-    const d = mv.ctx.getImageData(0, 0, mv.canvas.width, mv.canvas.height).data;
-    const seen = new Set();
-    for (let i = 0; i < d.length; i += 4 * 37) seen.add(((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3));
-    return seen.size;
+/** The HD-2D map's address forced on a software WebGL2 (`force3d=1`: SwiftShader is refused by
+ *  default), its frame loop idle and its internal resolution halved, as tools/web-smoke.mjs runs it,
+ *  and the quality ladder off (its notice of a slow GPU would cover the page). */
+const HD2D_QUERY = `?renderer=hd2d&force3d=1&r3d=${encodeURIComponent(JSON.stringify({ animate: false, renderScale: 0.5, autoQuality: 0 }))}`;
+
+/** The HD-2D map draws the game: its sprites (app/iso/*.png, app/r3d/hd2d/art/*.png, relative URLs
+ *  below the site's path) load and a frame is not blank. `t0`: when the page was reloaded. */
+async function hd2dRenderer(t0) {
+  // (Each look at the page is given 10 s: a page whose main thread is busy does not answer, and
+  // the wait would never end.)
+  const asked = (expr) => Promise.race([ev(expr), new Promise((r) => setTimeout(() => r(undefined), 10000))]);
+  let state;
+  try {
+    state = await until(async () => {
+      pageError();
+      return asked(`(() => { const mv = window.ffh.mapView; if (mv.r3dError) return "error"; return !mv.r3dLoading && mv.renderer() === "hd2d" && !!mv.r3d?.cam ? "ok" : null; })()`);
+    }, "the HD-2D map (forced on software WebGL2)", 180000, 100);
+  } catch (e) {
+    // Why: where its start stands (the renderer's performance marks) and what draws WebGL2.
+    const where = await asked(`(() => {
+      const mv = window.ffh.mapView;
+      const gl = document.createElement("canvas").getContext("webgl2");
+      const x = gl?.getExtension("WEBGL_debug_renderer_info");
+      return JSON.stringify({
+        renderer: mv.renderer(), loading: !!mv.r3dLoading, error: mv.r3dError ? String(mv.r3dError.message || mv.r3dError) : null,
+        webgl2: gl ? String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) : "none",
+        marks: performance.getEntriesByType("mark").filter((m) => m.name.startsWith("r3d:")).map((m) => m.name.slice(4) + "@" + Math.round(m.startTime)).join(" "),
+      });
+    })()`).catch((x) => `no answer: ${x.message}`);
+    throw new Error(`${e.message}; the page: ${where ?? "does not answer (its main thread is busy)"}`);
+  }
+  if (state === "error") throw new Error(`the HD-2D map did not start: ${await ev("String(window.ffh.mapView.r3dError.message || window.ffh.mapView.r3dError)")}`);
+  const started = (Date.now() - t0) / 1000;
+  await until2("window.ffh.mapView.r3d.sprites.atlas.pending === 0", "the HD-2D sprites to load", 60000);
+  // The view on the player's units first (a start on the coast leaves sea and clouds mid-view).
+  const frame = await ev(`(() => {
+    const { S, mapView: mv } = window.ffh;
+    const u = S.view?.units.find((x) => x.owner === S.status?.player) ?? S.view?.units[0];
+    if (u) mv.centerOn(u.x, u.y, { animate: false });
+    const r = mv.r3d;
+    r.render(1);
+    const gl = r.gl;
+    const w = 48, h = 48, x = (r.canvas.width - w) >> 1, y = (r.canvas.height - h) >> 1;
+    const px = new Uint8Array(w * h * 4);
+    gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const colours = new Set();
+    for (let i = 0; i < px.length; i += 4) colours.add((px[i] << 16) | (px[i + 1] << 8) | px[i + 2]);
+    const all = [...r.sprites.atlas.entries.values()];
+    return { soft: /SwiftShader|software|llvmpipe/i.test(r.glName ?? ""), colours: colours.size, sprites: all.filter((e) => e.ready).length, failed: all.filter((e) => e.failed).length, cards: r.sprites.bufs.units?.n ?? 0 };
   })()`);
-  if (colours < 64) throw new Error(`the isometric frame is nearly blank (${colours} colours)`);
-  await shot("renderer-iso");
-  steps.push(`?renderer=iso: a frame of ${colours} colours`);
+  if (frame.failed) throw new Error(`${frame.failed} HD-2D sprites did not load`);
+  if (frame.sprites < 4) throw new Error(`the HD-2D map loaded ${frame.sprites} sprites`);
+  if (frame.colours < 16) throw new Error(`the HD-2D frame is nearly blank (${frame.colours} colours mid-view)`);
+  await shot("renderer-hd2d");
+  steps.push(`the HD-2D map (force3d=1, ${frame.soft ? "software" : "GPU"} WebGL2): ready ${started.toFixed(1)} s after the reload, ${frame.sprites} sprites, ${frame.cards} unit cards, a frame of ${frame.colours} colours mid-view`);
 }
 
 function describe(info) {
@@ -476,7 +516,10 @@ async function main() {
   for (const f of fs.readdirSync(OUT)) if (f.endsWith(".png")) fs.rmSync(path.join(OUT, f));
   let browser = null;
   try {
-    browser = await pw.chromium.launch({ headless: !args.headed, args: ["--mute-audio"] });
+    // Software WebGL by explicit flags (web-lib chromiumLaunch: SwiftShader, the same on every
+    // machine). Launched without them on the CI runner (no GPU), the browser did not start the
+    // forced HD-2D map below within its 180 s.
+    browser = await pw.chromium.launch({ ...chromiumLaunch(false), headless: !args.headed });
     const context = await browser.newContext({ viewport: VIEW });
     // No service workers, as in a browser without them (Playwright's `serviceWorkers: "block"`
     // instead makes register() resolve with undefined, which no browser does).
@@ -484,7 +527,7 @@ async function main() {
     page = await context.newPage();
     page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
     page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
-    // A navigation (the isolation reload, the iso reload) aborts the page's requests: not a failure.
+    // A navigation (the isolation reload, the HD-2D reload) aborts the page's requests: not a failure.
     page.on("requestfailed", (r) => r.failure()?.errorText !== "net::ERR_ABORTED" && problems.push(`request failed: ${r.url()} ${r.failure()?.errorText ?? ""}`));
     page.on("response", (r) => r.status() >= 400 && problems.push(`HTTP ${r.status()}: ${r.url()}`));
     const mode = `${args.isolated ? "COOP/COEP from the server" : "no isolation headers"}, ${args["no-sw"] ? "no service workers" : "service workers allowed"}`;
@@ -521,11 +564,12 @@ async function main() {
     await endTurns(TURNS);
     const turn = await save();
 
-    const iso = await boot(`${server.url}?renderer=iso`, "reload with ?renderer=iso");
-    if (WANT_ISOLATED && !iso.isolated) throw new Error(`the reloaded page is not cross-origin isolated: ${describe(iso)}`);
-    steps.push(`reloaded with ?renderer=iso: ${describe(iso)}`);
+    const reloaded = Date.now();
+    const again = await boot(`${server.url}${HD2D_QUERY}`, "reload on the forced HD-2D map");
+    if (WANT_ISOLATED && !again.isolated) throw new Error(`the reloaded page is not cross-origin isolated: ${describe(again)}`);
+    steps.push(`reloaded with ?renderer=hd2d&force3d=1: ${describe(again)}`);
     await loadSmoke(turn);
-    await isoRenderer();
+    await hd2dRenderer(reloaded);
     await endTurns(1);
     console.log(`web-site-smoke: ${steps.length} steps in ${((Date.now() - t0) / 1000).toFixed(1)} s; ${server.served.files} files served`);
   } catch (e) {
@@ -544,6 +588,8 @@ async function main() {
   if (server.served.missing.length) console.log(`  not found: ${[...new Set(server.served.missing)].join(" ")}`);
   if (problems.length) {
     for (const p of problems) console.error(`FAIL: ${p}`);
+    // On GitHub Actions the failure is an annotation of the job too, readable without its log.
+    if (process.env.GITHUB_ACTIONS) for (const p of problems) console.log(`::error title=web-site-smoke::${p.replace(/%/g, "%25").replace(/\r?\n/g, "%0A")}`);
     return 1;
   }
   console.log("web-site-smoke: ok");
