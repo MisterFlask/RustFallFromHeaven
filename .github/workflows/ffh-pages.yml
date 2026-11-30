@@ -114,6 +114,40 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: node tools/web-site-smoke.mjs --site _site --no-sw --turns 2 --out "$RUNNER_TEMP/smoke/no-sw"
 
+      # PROBE, branch hd2d-smokes only, NOT FOR MASTER: the touch, controller and orientation smokes on
+      # the runner (no GPU), on the HD-2D map forced under software WebGL. The isometric map's removal
+      # (branch iso-removal) waits on these passing here as well as the two site smokes above. Each
+      # runs whatever the others did, and prints its last lines as an annotation when it fails.
+      - name: "Probe: touch smoke"
+        if: always()
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          node tools/web-touch-smoke.mjs --out "$RUNNER_TEMP/smoke/touch" > "$RUNNER_TEMP/touch.log" 2>&1 && tail -3 "$RUNNER_TEMP/touch.log" && exit 0
+          tail -20 "$RUNNER_TEMP/touch.log"
+          echo "::error title=web-touch-smoke::$(tail -4 "$RUNNER_TEMP/touch.log" | tr '\n' ' ' | cut -c1-900)"
+          exit 1
+
+      - name: "Probe: controller smoke"
+        if: always()
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          node tools/web-pad-smoke.mjs --out "$RUNNER_TEMP/smoke/pad" > "$RUNNER_TEMP/pad.log" 2>&1 && tail -3 "$RUNNER_TEMP/pad.log" && exit 0
+          tail -20 "$RUNNER_TEMP/pad.log"
+          echo "::error title=web-pad-smoke::$(tail -4 "$RUNNER_TEMP/pad.log" | tr '\n' ' ' | cut -c1-900)"
+          exit 1
+
+      - name: "Probe: orientation smoke"
+        if: always()
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          node tools/web-orient-smoke.mjs --out "$RUNNER_TEMP/smoke/orient" > "$RUNNER_TEMP/orient.log" 2>&1 && tail -3 "$RUNNER_TEMP/orient.log" && exit 0
+          tail -20 "$RUNNER_TEMP/orient.log"
+          echo "::error title=web-orient-smoke::$(tail -4 "$RUNNER_TEMP/orient.log" | tr '\n' ' ' | cut -c1-900)"
+          exit 1
+
       - name: Keep the smoke tests' screenshots
         if: failure()
         uses: actions/upload-artifact@v4
