@@ -1,0 +1,293 @@
+# Muster and the military civic
+
+This game's own rules, not FFH2's. The owner's design of 2026-12-01 ("Build all the things"),
+after the discussion recorded in this file's first section. Rules marked **(default)** were not
+in the owner's text: they were chosen while building it and are the owner's to change.
+
+| Part | What | Status |
+|---|---|---|
+| a | the Muster order paid by the city the army stands in | in progress |
+| b | the soldiers' upkeep curve; Military State's commissions; the pool; battle squads; automatic promotion | in progress |
+
+## 1. Why
+
+In a large empire a few new units arrive each turn and none of them matters: recruiting them,
+merging them into armies, replacing losses and arranging squads is a chore. Moving armies is the
+lesser problem. The aim is the one governors have for cities (docs/EMPIRE.md, section 1): choices
+that recur per unit are delegated, rare choices that shape many turns stay the player's.
+
+What the owner decided:
+
+- The switch is a **civic**, not a count of units and not the governed governments: army size and
+  city count grow at different times.
+- The civic's price is its opportunity cost and the loss of hand-built squads, not a stat penalty.
+- Squads remember no roster and armies have no template: the muster asks which units each time.
+- Before the civic a muster is paid by the city the army stands in. Only commissioned armies draw
+  on the empire-wide pool.
+- A commander is a slot (the commission), not a unit.
+- Mages keep picking their own promotions.
+- Shelved: natural garrisons. Separate design: better control of vassals.
+
+Facts of master that shaped it: supply lines are gone (2026-11-29), so nothing here depends on
+supply. A mustered unit is always created where its army stands: requisition and marching recruits
+were removed on 2026-11-23 because units in transit died and the player lost control of units and
+queues (docs/ARMIES.md).
+
+## 2. Words
+
+- **Soldier**: an army unit (`Game::unit_is_army_unit`: a land unit that fights, mages and recon
+  units included; not a hero, a summon, an animal, a Caravan or a ship).
+- **Muster**: a land army's standing order (`Station::Muster(city)`, beside Raid and Escort): the
+  army stands in a city of its owner and units are trained into it.
+- **Pick**: one unit of a muster, not yet trained.
+- **Commission**: what the military civic gives. A commissioned army is one that holds one
+  (`Army::commissioned`).
+- **The pool**: the production every city gives while a commissioned army musters. It is spent
+  the turn it is given.
+- **The curve**: the extra upkeep of soldiers past the allowance.
+
+## 3. The Muster order (part a)
+
+**Who and where.** A land army (not a fleet, not disbanding, not carried by ships) standing in a
+city of its owner (not a vassal's, not an outpost). The city is not besieged
+(`Game::city_is_besieged`) and not in occupation (`Game::city_is_occupation`) when the order is
+given. `Game::army_muster_refusal(a)` says why not.
+
+**Picks.** The player picks units the city can train (`city_can_train`) that are soldiers
+**(default)**: a unit that could not join the army is not mustered. Each pick is a lead order of
+that city's queue (`OrderData::muster = Some(army)`, placed by
+`city_push_order_kind(.., OrderKind::Muster(army))`), behind the lead orders already there, ahead
+of the city's own production. It is paid by that city as any order is, and may be hurried as any
+order **(default)**.
+
+- A muster pick is an empire order (`OrderData::empire` is true for it) in a governed city and in
+  a city run by hand alike: everything that holds for empire orders holds for it (it leads the
+  queue, never repeats, the governor is not asked while it leads). Handing the city to a governor
+  or taking it back keeps it.
+- A ritual in progress with no lead order ahead of it refuses a pick, as it refuses an empire
+  order (`The city is performing a ritual.`).
+- A command places all its picks or none **(default)**.
+- Ordinary queue orders for soldiers stay legal. Their units go to the garrison or the city's
+  waypoint, as before.
+
+**Delivery.** A finished pick is created exactly as a unit that city trains (experience, free
+promotions, unit class limits, resources, the build's effects and events). It then joins the army
+by the explicit join (the army keeps its name, group and order; `Axeman joined the 2nd Army.`). It
+never follows the city's waypoint. If the muster no longer holds when it is trained, it is an
+ordinary unit of the garrison.
+
+**The order.**
+
+- It exists while it has unfinished picks. `Game::army_muster(p, a, picks)` takes it (with at
+  least one pick) or adds picks to it; `Game::army_muster_remove(p, a, index)` takes one pick off;
+  taking the last pick off ends it.
+- Taking it ends another standing order of the army (one army holds one order). The army's units
+  sleep **(default)**: they do not wait for orders. Its moves are not ended.
+- When its last pick is delivered it ends: `2nd Army: muster complete in Ithralia.` **(default)**
+- **Moving the army ends it**: a move order (`MISSION_MOVE_TO`, `MOVE_TO_UNIT`, `ROUTE_TO`, as for
+  a Raid), its owner ending it (`army_set_station(.., Station::None)`), another standing order,
+  the army no longer standing in that city, the army disbanded, merged away or gone, the city
+  leaving its owner. Its unfinished picks are withdrawn as any order is withdrawn (the production
+  already put into that unit type stays in the city): `2nd Army: muster ended in Ithralia (a move
+  order). 2 orders withdrawn.`
+- A siege or occupation that begins after the order was given does not end it **(default)**: the
+  city trains as a besieged city does.
+- No roster is remembered: an ended muster leaves nothing behind.
+
+**What the dialog shows** (section 10): the army's units by type, and for each unit the city can
+train the turns it takes.
+
+## 4. The soldiers' upkeep curve (part b)
+
+For every player, the AI included. The barbarians pay none.
+
+- **Counted soldiers**: every soldier, less each city's garrison up to one squad
+  (`ENGAGEMENT_SQUAD_PLACES`, 5 places), less each commissioned army up to its commission's
+  squads (`COMMISSION_SQUADS`, 4 squads: 20 places). Within a garrison or an army the units that
+  fill the fewest places are left out first **(default)**, so the most units are left out.
+- **The allowance** is flat: `SOLDIER_ALLOWANCE` (35). It does not grow with population.
+- **The curve**: each counted soldier past the allowance costs 1 gold more than the one before:
+  the first 1, the second 2. `n` past the allowance cost `n × (n + 1) / 2` gold a turn.
+- **It is added to the unit upkeep as it was** **(default)**. That rule is unchanged: 1 gold for
+  each unit past the free units (14 + 24% of population at the start, the handicap's and the
+  civics' changes). So nothing costs less than before, and nothing costs more below 36 counted
+  soldiers. The curve's gold is multiplied by the handicap's unit cost percents with the rest
+  **(default)**.
+- `Game::player_soldier_tally(p)` is the count; the finance screen and the Armies screen show
+  its lines.
+
+**The count on master** (48 AI games, seeds 1-48, 6 civilizations, standard map, 300 turns, at
+`a3d25b6`, 2026-12-01; counted soldiers per living civilization):
+
+| Turn | Soldiers | In a garrison's free squad | Counted: mean | p50 | p90 | p99 | max | Over 35 |
+|---|---|---|---|---|---|---|---|---|
+| 50 | 12.8 | 5.1 | 7.7 | 8 | 10 | 12 | 12 | 0% |
+| 100 | 15.0 | 7.7 | 7.3 | 7 | 11 | 14 | 21 | 0% |
+| 150 | 19.6 | 10.9 | 8.8 | 8 | 15 | 25 | 33 | 0% |
+| 200 | 24.5 | 13.2 | 11.4 | 10 | 22 | 42 | 59 | 2.2% |
+| 250 | 27.0 | 13.9 | 13.1 | 11 | 27 | 47 | 64 | 4.4% |
+| 300 | 23.2 | 11.6 | 11.6 | 8 | 27 | 44 | 64 | 3.7% |
+
+The allowance stays 35: no AI civilization passes it before turn 150, and from turn 200 two to
+four in a hundred do, the largest empires. Their largest army holds 8 units at the 90th
+percentile and 16 at most. A human who keeps one squad in each city and two field armies of ten
+is under it.
+
+## 5. Military State and commissions (part b)
+
+Military State (Labor, `TECH_WARFARE`) is the military civic: the civics' flag `commissions`
+(the model is `governed`).
+
+- It loses `free_units_population_percent` 20. It keeps +15% military production, -25% culture,
+  conscription 3, hurrying with gold and its high upkeep.
+- **Commissions**: `COMMISSION_BASE` (2), plus 1 for every `COMMISSION_CITIES` (3) cities of the
+  player (`Game::player_commission_cap`). The cap is on commissions, not on armies: the army sync
+  makes an army of any lone soldier.
+- The player gives a commission to a land army and takes it back at will, at no cost
+  (`Game::army_commission`, `army_decommission`). Not to a fleet, a crusade's Host or a disbanding
+  army.
+- **A commission covers 4 squads (20 places).** The army may hold more **(default)**: its
+  soldiers past 20 places are counted by the curve, and it musters no further than 20 places
+  (its units and its picks together). Nothing refuses a join or splits an army.
+- A commissioned army:
+  - is left out of the curve (section 4);
+  - musters from the pool (section 6);
+  - has its squads formed at each battle (section 7);
+  - has its soldiers promoted automatically (section 8).
+- Other armies stay legal. They pay the curve and muster the way of section 3.
+
+**Adopting the civic** commissions the player's largest land armies of two or more units, by
+places, then the older, up to the cap **(default: lone units are passed over)**, and picks their
+pending promotions. The player is told once: `Military State: 3 armies commissioned.`
+
+**Leaving the civic** drops every commission and changes nothing else: each army keeps its units,
+a pool muster under way ends (below), and its squads are ordinary squads again from the next sync.
+
+**Losing cities** removes no commission. None is given while the player holds as many as the cap
+or more.
+
+**Taking a commission back** while the army musters from the pool ends that muster: its picks
+are dropped and the production put into the pick under way is lost **(default)**.
+
+## 6. The pool (part b)
+
+The same order and the same dialog as section 3, for a commissioned army. Its picks are not in
+the city's queue: they are the army's (`Army::muster`, in order; `Army::muster_progress`, the
+production put into the first).
+
+- **Every city gives.** While a commissioned army of the player has unfinished picks, each of its
+  cities gives `MUSTER_POOL_PERCENT` (30) percent of its production (`city_yield_rate` of
+  production: its production with its buildings' percents, before the bonuses of what it builds)
+  and puts the rest into its own order.
+- **No more than the musters need** **(default)**: when the picks left cost less than 30% of the
+  empire's production, every city gives the same lower percent, rounded up to a whole percent
+  (`Player::muster_levy_percent`, set when a muster changes and before the cities produce).
+- **Who gives nothing** **(default)**: a city in disorder, an outpost, and a city turning its
+  production into research, gold or culture (a process).
+- **No stockpile.** What the cities give in a turn is spent that turn, on the musters in order:
+  the oldest first (`Army::muster_since`, then the army's id), each muster's picks in order. A
+  finished pick's overflow goes on to the next pick. What is left when no pick is left is lost
+  (the rounding of the percent: less than one percent of the empire's production).
+- **Delivery** as in section 3: the unit is created as trained by the city the army stands in, at
+  that city's cost for it (`city_production_needed_unit`), with that city's experience, free
+  promotions and resources, and it joins the army. Unit class limits count picks as they count
+  queued orders. A pick the city can no longer train when it is paid is dropped, with a message;
+  the production stays for the next pick.
+- **It cannot be hurried.**
+- **Paused** **(default)**: while the city is besieged, in occupation or in disorder nothing is
+  delivered to that muster and it is passed over; with no other muster the cities give nothing.
+- **It ends** as in section 3. Its picks are dropped; the production in the pick under way is
+  lost **(default)**.
+
+## 7. Battle squads of a commissioned army (part b)
+
+A commissioned army has no squads of its own between battles. Its units hold no cells, and the
+squad commands refuse it (`A commissioned army's squads are formed at each battle.`).
+
+**The deal.** Whenever its squads are read (a battle, a preview, a screen:
+`Game::squad_layouts_at`), one squad is dealt from its units on the plot. For a battle, only from
+those that can fight in it (the attackers that can attack the plot, the defender's candidates).
+
+1. The pool is dealt into squads as auto-sort deals (docs/ENGAGEMENTS.md, "Squads": guards first,
+   in snake order, then the other kinds in the auto formation's order). The first squad's share
+   of each kind is the battle squad's.
+2. Within each kind the squad takes the units that fought the fewest battles this game turn
+   (`Unit::fought`), then the healthiest, then the lower unit id, while its places last.
+3. Places left over go to the freshest units that fit.
+4. The auto formation arranges it, so it has a front row whenever the army has a guard.
+
+So an army of 20 places fights four battles in a turn with four different squads.
+
+- **Heroes** and other units of no body on its plot (summons, animals) that hold no cell in
+  another body's squad are dealt in by the same rule, with the first commissioned army on the
+  plot in the bodies' order **(default)**.
+- **As a defender**, the dealt squad counts as having fought as often as its unit that fought
+  most **(default)**, in the rule "who has fought least fights first". Its other units are the
+  reserve.
+- **As an attacker**, the dealt squad is the army's one squad. The order names it or, with none
+  named, the strongest squad on the plot fights, as before.
+- Every unit that fights a battle counts it (`Unit::fought`, for the game turn `Unit::fought_turn`),
+  in every army.
+- Other armies and garrisons keep their squads, hand-set or Auto.
+
+**A raid war** (docs/RAIDS.md, 13.5) counts the units of a commissioned army by their places: the
+army is `places / 5` squads, rounded up.
+
+## 8. Automatic promotion (part b)
+
+A soldier of a commissioned army is promoted by the rules as soon as it has a promotion to take:
+the promotion its owner's controller chooses (`Controller::choose_promotion`, for the AI and for
+a human's advisor the AI's `best_promotion`), else the first it can take.
+
+- Not an arcane caster (`UNITCOMBAT_ADEPT`, the Apprentice included **(default)**) and not a
+  hero: they keep hand-picked promotions, in a commissioned army too.
+- It happens with every army sync (after every command and in the turn's processing) and when the
+  commission is given.
+- Its owner cannot promote such a unit by hand (`Promotions are automatic in a commissioned
+  army.`), and a promotion that becomes ready does not wake its army.
+
+## 9. AI
+
+A rules change, so not judged on results (CLAUDE.md, "How AI changes are checked").
+
+- Part a: when its main army is short of its target size and stands in one of its cities that
+  may muster and can train the reinforcement unit (`armies::reinforcement_unit`), the unit it
+  would order there is a muster pick, so it joins the army when trained.
+- Part b: past the allowance it adopts Military State when it can. Under the civic it commissions
+  its main army first, then its largest others, up to the cap. A commissioned main army short of
+  its target size walks to its nearest city that can train the reinforcement unit and musters
+  there, up to its target size and 20 places; it stays while the muster lasts unless its war
+  moves it.
+
+## 10. Screens
+
+- **Armies screen**: each land army's card has `Muster` (disabled with the refusal as its reason)
+  and, under the civic, `Commission` or `Remove commission`. The screen's head shows `Commissions:
+  1 / 3` and the soldiers' line (`Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per
+  turn.`), each with its calculation in a tooltip.
+- **Muster dialog**: the army's units by type; who pays (`Paid by: Ithralia.` or `Paid by: the
+  pool. Every city gives 30% of its production.`); each unit the city can train with its turns,
+  and why not for one it cannot; the picks so far, each removable; `Muster` and `End muster`.
+- **City screen**: a muster pick in the queue is labelled with its army (`Muster: 2nd Army`).
+- **Civics**: Military State's preview lists its commissions (`Commissions: 2 + 1 per 3 cities.`).
+  `Commission` is a keyword (`data/json/keywords.jsonc`) whose reminder holds what a commissioned
+  army is.
+- **Unit panel**: a commissioned army says so; a unit whose promotions are automatic shows no
+  promotion choice.
+- No screen shows tile coordinates for any of it.
+
+## 11. Not in this build
+
+Natural (non-unit) city garrisons. Levers over vassals. Fleets and crusade Hosts mustering.
+Mustering in a vassal's city. Army experience and army promotions. Templates and rosters.
+
+## 12. Open points for the owner
+
+- **The name.** A Bard card's process is also called Muster (docs/CARDS.md: the city's production
+  drills its units). Two things on screen share the word; one of them wants another name.
+- **The curve is added to the old upkeep**, it does not replace it (section 4). Replacing it
+  would make every army under 36 soldiers free.
+- **Cities on a process give nothing to the pool** (section 6). Levying them needs the commerce
+  they yield from production to be cut as well.
+- **Squads formed at each battle apply to commissioned armies only**: the reading the owner has
+  not contradicted.

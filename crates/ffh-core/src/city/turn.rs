@@ -720,13 +720,18 @@ impl Game {
         }
 
         let own = kind == OrderKind::Own;
-        let order_data = OrderData { order_type: order, data1, data2, save: save && own, empire: kind == OrderKind::Empire };
+        // A muster pick (docs/MUSTER.md, section 3) is an empire order naming its army.
+        let muster = match kind {
+            OrderKind::Muster(a) => Some(a),
+            _ => None,
+        };
+        let order_data = OrderData { order_type: order, data1, data2, save: save && own, empire: !own, muster };
 
         // (The Python event above may have changed the queue: count the lead orders again.)
         let lead = self.city_lead_orders(c);
         let (index, front) = match kind {
             OrderKind::Own if append => (self.cities[c].order_queue.len(), false),
-            OrderKind::Own | OrderKind::Empire => (lead, lead == 0),
+            OrderKind::Own | OrderKind::Empire | OrderKind::Muster(_) => (lead, lead == 0),
         };
         if front {
             self.city_stop_head_order(c);
@@ -836,9 +841,13 @@ impl Game {
                     }
 
                     // This game's armies (docs/ARMIES.md): a trained unit stays in its city, unless
-                    // the city's waypoint sends it on (`army/waypoint.rs`).
+                    // the city's waypoint sends it on (`army/waypoint.rs`); a muster pick joins its
+                    // army instead, and never follows the waypoint (docs/MUSTER.md).
                     if self.units.contains(new_unit) && self.cities.contains(c) {
-                        self.city_send_to_waypoint(c, new_unit, order.empire);
+                        match order.muster {
+                            Some(a) => self.city_muster_deliver(c, new_unit, a),
+                            None => self.city_send_to_waypoint(c, new_unit, order.empire),
+                        }
                     }
                 }
             }
@@ -959,6 +968,13 @@ impl Game {
 
         if start {
             self.city_start_head_order(c);
+        }
+
+        // A muster's last pick delivered: the muster is complete (docs/MUSTER.md).
+        if finish {
+            if let Some(a) = order.muster {
+                self.city_muster_after_delivery(c, a);
+            }
         }
 
         // This game's rituals (`ffh::rituals`): one taken off the queue with production put into

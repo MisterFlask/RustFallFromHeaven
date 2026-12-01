@@ -263,15 +263,23 @@ pub fn check(g: &Game) {
             match g.armies.get(a) {
                 None => fail(format!("player {} lists dead army {a:?}", p.0)),
                 Some(army) if army.owner != p => fail(format!("player {} lists army {a:?} of player {}", p.0, army.owner.0)),
-                // Standing orders (docs/NAVAL.md, 7.2; docs/RAIDS.md): a fleet's Patrol and
-                // Escort, a land army's Raid.
+                // Standing orders (docs/NAVAL.md, 7.2; docs/RAIDS.md; docs/MUSTER.md): a fleet's
+                // Patrol and Escort, a land army's Raid and Muster.
                 Some(army) => {
                     use ffh_core::army::{EscortTarget, Station};
                     let fleet = army.domain == ffh_core::army::ArmyDomain::Sea;
-                    let raid = matches!(army.station, Station::Raid(_));
+                    let raid = matches!(army.station, Station::Raid(_) | Station::Muster(_));
                     let caravan = matches!(army.station, Station::Escort(EscortTarget::Caravan(..)));
                     if fleet == raid && army.station != Station::None && !caravan {
                         fail(format!("army {a:?} of player {} ({:?}) has the standing order {:?}", p.0, army.domain, army.station));
+                    }
+                    // A muster (docs/MUSTER.md): a land army of the city's owner standing on its
+                    // tile.
+                    if let Station::Muster(c) = army.station {
+                        let on = g.cities.get(c).is_some_and(|city| city.owner == p) && g.army_plot(a) == Some(g.city_plot(c));
+                        if fleet || !on {
+                            fail(format!("army {a:?} of player {} musters in city {c:?} without standing in it as its owner's", p.0));
+                        }
                     }
                     // A caravan's escort (docs/TRADE.md, 4.4): a route of its owner, a slot of it.
                     if let Station::Escort(EscortTarget::Caravan(r, slot)) = army.station {
@@ -322,8 +330,18 @@ pub fn check(g: &Game) {
             if q[lead..].iter().any(|o| o.empire) {
                 fail(format!("city {} of player {} has an empire order behind its own production", g.cities[c].name, p.0));
             }
-            if lead > 0 && !g.city_is_governed(c) {
+            // (A directly ruled city's lead orders are muster picks, docs/MUSTER.md.)
+            if !g.city_is_governed(c) && q[..lead].iter().any(|o| o.muster.is_none()) {
                 fail(format!("directly ruled city {} of player {} has empire orders", g.cities[c].name, p.0));
+            }
+            // A muster pick: an empire order to train, of an army of the city's owner that musters
+            // there.
+            for o in q.iter() {
+                let Some(a) = o.muster else { continue };
+                let holds = g.armies.get(a).is_some_and(|army| army.owner == p && army.station == ffh_core::army::Station::Muster(c)) && g.army_plot(a) == Some(g.city_plot(c));
+                if !o.empire || o.order_type != ffh_core::data::OrderType::ORDER_TRAIN || !holds {
+                    fail(format!("city {} of player {} holds a muster pick of army {a:?} that does not muster there", g.cities[c].name, p.0));
+                }
             }
         }
     }

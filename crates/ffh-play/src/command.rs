@@ -653,6 +653,7 @@ pub fn station_json(station: ffh_core::army::Station) -> Json {
         Station::Escort(EscortTarget::Group(g)) => crate::jobj! { "escort_group" => g },
         Station::Escort(EscortTarget::Caravan(r, slot)) => crate::jobj! { "escort_caravan" => r, "slot" => slot as i32 },
         Station::Raid(c) => crate::jobj! { "raid" => c },
+        Station::Muster(c) => crate::jobj! { "muster" => c },
     }
 }
 
@@ -1853,7 +1854,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                         return Err(cannot(if g.army_is_fleet(*army) { "the fleet is disbanding" } else { "the army is disbanding" }));
                     }
                 }
-                Station::None | Station::Raid(_) => {}
+                Station::None | Station::Raid(_) | Station::Muster(_) => {}
             }
             Plan::Apply(Action::Army(cmd.clone()))
         }

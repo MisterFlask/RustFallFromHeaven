@@ -40,6 +40,10 @@ pub fn station_view(v: &Viewer, a: ArmyId) -> Json {
             let name = g.cities.get(c).map_or_else(|| "a city".to_string(), |city| g.d.text.name(&city.name).to_owned());
             crate::jobj! { "kind" => "raid", "city" => c, "text" => format!("Raiding {name}.") }
         }
+        Station::Muster(c) => {
+            let name = g.cities.get(c).map_or_else(|| "a city".to_string(), |city| g.d.text.name(&city.name).to_owned());
+            crate::jobj! { "kind" => "muster", "city" => c, "text" => format!("Mustering in {name}.") }
+        }
     }
 }
 

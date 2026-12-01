@@ -63,6 +63,10 @@ pub enum Station {
     /// A land army's: the Raid of an enemy city from its countryside (docs/RAIDS.md;
     /// `raid.rs`). Whether it still holds: [`Game::army_raid_city`].
     Raid(CityId),
+    /// A land army's: it stands in this city of its owner and units are trained into it
+    /// (docs/MUSTER.md; `muster.rs`). Taken only by [`Game::army_muster`]; whether it still
+    /// holds: [`Game::army_muster_city`].
+    Muster(CityId),
 }
 
 /// The moves that end a fleet's standing order when its owner gives them.
@@ -178,7 +182,8 @@ impl Game {
     /// Sets fleet `a`'s standing order (docs/NAVAL.md, 7.2), and carries it out at once (the
     /// fleet sails, takes the Patrol order, or joins its target if it can this turn); or a land
     /// army's Raid order (docs/RAIDS.md, section 3: [`Game::army_raid_refusal`]; its moves end,
-    /// its units sleep). `Station::None` ends either.
+    /// its units sleep). `Station::None` ends any (a Muster with its withdrawals, docs/MUSTER.md);
+    /// a Muster is taken only by [`Game::army_muster`], and another order ends it.
     pub fn army_set_station(&mut self, p: PlayerId, a: ArmyId, station: Station) -> ArmyResult {
         if !self.armies.contains(a) || self.armies[a].owner != p {
             return Err("no such army");
@@ -186,6 +191,7 @@ impl Game {
         let fleet = self.armies[a].domain == ArmyDomain::Sea;
         match station {
             Station::None => {}
+            Station::Muster(_) => return Err("use the muster command"),
             Station::Raid(_) if fleet => return Err("a fleet does not raid"),
             Station::Raid(_) => {}
             // (A land army's only Escort: a caravan's, docs/TRADE.md 4.4.)
@@ -203,11 +209,18 @@ impl Game {
                     self.raid_order_ended(a, c, "its order");
                     return Ok(());
                 }
+                if let Station::Muster(_) = self.armies[a].station {
+                    self.army_muster_end(a, "its order");
+                    return Ok(());
+                }
             }
+            Station::Muster(_) => unreachable!("refused above"),
             Station::Raid(c) => {
                 if let Some(why) = self.army_raid_refusal(a, c) {
                     return Err(why);
                 }
+                // Another standing order ends a muster (docs/MUSTER.md).
+                self.army_muster_end(a, "another order");
                 self.army_take_raid(a, c);
                 return Ok(());
             }
@@ -236,6 +249,7 @@ impl Game {
                 if !self.routes.contains(r) || self.routes[r].owner != p || slot as usize >= crate::trade::CARAVAN_SLOTS {
                     return Err("no such caravan to escort");
                 }
+                self.army_muster_end(a, "another order");
             }
         }
         self.armies[a].station = station;
@@ -269,6 +283,10 @@ impl Game {
         let Some(head) = self.group_get_head_unit(g) else { return };
         if let Some(a) = self.units[head].army.filter(|&a| self.armies.contains(a) && self.armies[a].group == Some(g)) {
             let was = self.armies[a].station;
+            if let Station::Muster(_) = was {
+                self.army_muster_end(a, "a move order");
+                return;
+            }
             self.armies[a].station = Station::None;
             if let Station::Raid(c) = was {
                 self.raid_order_ended(a, c, "a move order");
@@ -481,6 +499,8 @@ impl Game {
                 Station::Raid(_) => self.army_raid_step(a),
                 // A caravan's escort: after the caravans move (`player_caravan_escorts`).
                 Station::Escort(EscortTarget::Caravan(..)) => {}
+                // A muster: checked in the army sync (`player_muster_check`).
+                Station::Muster(_) => {}
                 _ => self.army_station_step(a),
             }
         }
@@ -498,7 +518,7 @@ impl Game {
             return;
         }
         match self.armies[a].station {
-            Station::None => {}
+            Station::None | Station::Muster(_) => {}
             Station::Raid(_) => self.army_raid_step(a),
             Station::Escort(EscortTarget::Caravan(..)) => self.caravan_escort_step(a),
             Station::Patrol(s) => self.fleet_patrol_step(a, grp, here, s),

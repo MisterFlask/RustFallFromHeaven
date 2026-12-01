@@ -158,6 +158,10 @@ impl Persist for Station {
                 r.write(w);
                 slot.write(w);
             }
+            Station::Muster(c) => {
+                6u8.write(w);
+                c.write(w);
+            }
         }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
@@ -171,6 +175,7 @@ impl Persist for Station {
                 let route = RouteId::read(r)?;
                 Ok(Station::Escort(EscortTarget::Caravan(route, u8::read(r)?)))
             }
+            6 => Ok(Station::Muster(CityId::read(r)?)),
             t => Err(LoadError::Corrupt(format!("fleet station tag {t}"))),
         }
     }
@@ -179,7 +184,7 @@ impl Persist for Station {
 // ---- CvStructs.h ----
 
 persist_struct!(XYCoords { x, y });
-persist_struct!(OrderData { order_type, data1, data2, save, empire });
+persist_struct!(OrderData { order_type, data1, data2, save, empire, muster });
 persist_struct!(MissionData { mission_type, data1, data2, flags, push_turn });
 persist_struct!(TradeData { item_type, data, offering, hidden });
 persist_struct!(Tribute { other, turn, value, demand });

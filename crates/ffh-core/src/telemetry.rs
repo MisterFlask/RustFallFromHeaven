@@ -415,6 +415,20 @@ impl Game {
         });
     }
 
+    /// A muster (`army/muster.rs`, docs/MUSTER.md): `ordered` (a pick placed), `delivered` (a
+    /// pick trained into its army), `withdrawn` (a pick taken off or withdrawn when the muster
+    /// ended); counted as `muster` by kind.
+    pub(crate) fn tel_muster(&self, p: PlayerId, kind: &'static str) {
+        if !self.telemetry.on() {
+            return;
+        }
+        let turn = self.game_turn();
+        self.telemetry.with(|t| {
+            t.count(p, "muster", kind, 1);
+            t.event(|| ev(turn, "muster", p).s("how", kind).end());
+        });
+    }
+
     pub(crate) fn tel_hurry(&self, c: CityId, hurry: HurryType, gold: i32, pop: i32) {
         let p = self.cities[c].owner;
         let name = self.d.hurries[hurry].base.type_.as_str();

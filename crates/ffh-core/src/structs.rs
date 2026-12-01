@@ -37,6 +37,9 @@ pub struct OrderData {
     /// wonder, a palace, a project), at the front of the queue, ahead of the governor's choice.
     /// Never repeats.
     pub empire: bool,
+    /// A muster pick (docs/MUSTER.md, section 3): its unit joins this army when trained. `empire`
+    /// is always true for it (it leads the queue in a city run by hand too).
+    pub muster: Option<ArmyId>,
 }
 
 /// Not in C++: what kind of order `Game::city_push_order_kind` places (this game's governors).
@@ -46,6 +49,9 @@ pub enum OrderKind {
     Own,
     /// The player's empire order in a governed city (`OrderData::empire`).
     Empire,
+    /// A muster pick of this army (`OrderData::muster`): placed as an empire order, in a governed
+    /// city or one run by hand (docs/MUSTER.md, section 3).
+    Muster(ArmyId),
 }
 
 /// C++ `MissionData`: an entry of a selection group's mission queue.
