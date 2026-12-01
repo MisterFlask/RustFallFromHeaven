@@ -59,7 +59,8 @@ can (a squad split off or merged whole keeps its cells).
 unit that has it, and so a unit type that gives it for free), summons (a duration), animals
 (`UnitInfo::animal`: a civilization's Wolf Pack or Bear, since 2026-11-10; it fights beside an army
 as heroes do), the Caravan and the barbarians' units. Ships, air
-units, settlers, workers and missionaries are not army units either. The others move on their own,
+units, settlers, workers and missionaries are not army units either, nor are a city's guards
+(immovable, in their own squad: below, "Garrisons"). The others move on their own,
 or along with an army's group (a hero travelling with an army is not in it: the commander slot is
 phase 6).
 
@@ -84,10 +85,14 @@ a plot. An army unit on its own outside a city (after a split, a move out of a c
 army. An army has no commander. `Army::target_size` is the AI's bookkeeping (the size its war
 needs); the rules do not read it and the player does not set it.
 
-**Garrisons.** An army unit in one of its owner's cities, in no army and not on its way to a
-waypoint, is in that city's garrison. The garrison and every army on the plot defend the city
-together (Civ4 already picks the defender among every unit on the plot, a unit on its way
-included).
+**Garrisons.** Every city has a guard squad (the owner's decision, 2026-11-30; docs/SIEGES.md):
+up to five guards, immovable units of a type set by its wall building, created and mustered by
+the rules. They are the garrison's permanent core, but they are not army units: they stand in a
+squad of their own (`SquadBody::Guard`), never join an army or the garrison's squads, never move,
+and defend last, when no other squad on the plot can fight. Beside them, an army unit in one of
+its owner's cities, in no army and not on its way to a waypoint, is stationed in that city's
+garrison. The guards, the garrison and every army on the plot defend the city together (Civ4
+already picks the defender among every unit on the plot, a unit on its way included).
 
 **The army sync.** Units change groups for many reasons (the human's Group and Split buttons, a
 unit's move, the AI's grouping), so after every human command, after each army command and in each
@@ -210,10 +215,11 @@ and hungers with the city (docs/SIEGES.md).
   together (grouping them, which ends their waypoints) is the player's to do. A waypoint that
   gathers units before they set out would be a next step if lone units are picked off too often.
 
-**The start** (2026-11-29, docs/START.md): every player that starts the game begins with two
-armies on its starting plot, the 1st Army (its home squad, five city-defense units) and the 2nd
-Army (its field squad, five attack units), each one Auto squad. They are the only armies formed
-during setup.
+**The start** (2026-11-29; the home squad removed 2026-11-30; docs/START.md): every player that
+starts the game begins with one army on its starting plot, the 1st Army (its field squad, five
+attack units), one Auto squad. It is the only army formed during setup. Its capital is held by
+the city's Town Guards from the turn it is founded. (From 2026-11-29 to 2026-11-30 a home squad of
+five city-defense units was a second army, the 1st, beside the field squad's 2nd.)
 
 ## AI (summary; docs/AI.md "Armies")
 
@@ -229,9 +235,10 @@ a ritual under way or an empire order already queued. The unit is siege up to a 
 then the best city attacker (`armies::reinforcement_unit`). New attackers are gathered by the
 campaign's own movement; an idle field stack on the main army's landmass walks to it
 (`armies::join_main_army`, `military::army`'s last resort). The AI sets no waypoints. A city
-defender that walked to another of its cities joins that city's garrison; so does the starting
-home squad in the capital, on the turn after the city is founded (docs/START.md), while the field
-squad plays as one field stack.
+defender that walked to another of its cities joins that city's garrison. The starting field
+squad, its only army, plays as one field stack (docs/START.md); its capital is held by its Town
+Guards.
+TODO(lead): how the AI counts a city's guards in its garrison quota and its city defence (the AI's handling of guards).
 
 Mages and recon units in its armies (2026-11-29): a caster that marches with a stack is in its
 army, but the main army's size and shortfall count its fighters only (`armies::army_fighters`, all

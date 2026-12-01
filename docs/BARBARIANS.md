@@ -2,8 +2,10 @@
 
 How the barbarian player gets its units, what a barbarian band is, and how the barbarian AI plays
 one. The bands are this game's rule (the owner's decision, 2026-11-29: "have barbs start arriving
-in groups tuned to the turn number"; the details decided by the lead in two rounds). Everything
-else here is FFH2's.
+in groups tuned to the turn number"; the details decided by the lead in two rounds). Bands start
+at 4 units since 2026-11-30 (the owner's decision: "increase the squad size of barbarians, to
+perhaps 4 at the start"; 2 before), when every city got a guard squad of five (docs/SIEGES.md).
+Everything else here is FFH2's.
 
 **The rule: barbarians set out in bands, whatever raised them.** The mass is FFH2's (no more
 barbarian units are made than FFH2's rules make, in expectation); they arrive together. Animals
@@ -17,13 +19,14 @@ and ships stay single.
   animals, not barbarians. Animals come one at a time.
 - **The wilderness** (`Game::create_barbarian_units`): each turn, for every area, FFH2's density
   rule: `quota = unowned plots / unowned_tiles_per_barbarian_unit` (the handicap's; halved under
-  Raging Barbarians), `needed = quota - the barbarians' non-animal units in the area`. Water areas
+  Raging Barbarians), `needed = quota - the barbarians' non-animal units in the area` (the
+  barbarian cities' guards are not counted, so guards spawn no fewer bands). Water areas
   get ships one at a time (`needed / 6 + 1`, each on its own plot), as in FFH2. **Land areas get
   whole bands** (below).
 - **Lairs** (`plot_do_turn`): an improvement with a `spawn_unit_type` rolls "Spawn Unit" each
   turn at the handicap's `lair_spawn_rate` (scaled by the speed's `train_percent`), when the area's
-  unowned plots per barbarian unit (animals counted) exceed `TILES_PER_SPAWN` (6; 12 for an
-  animal) and no other unit stands on it. **A lair of non-animals spawns a band**; an animal den
+  unowned plots per barbarian unit (animals counted, the barbarian cities' guards not) exceed
+  `TILES_PER_SPAWN` (6; 12 for an animal) and no other unit stands on it. **A lair of non-animals spawns a band**; an animal den
   one animal, as in FFH2. Other callers of `plot_spawn_lair_unit` (the doom card, Explore Lair's
   results, the start dens' packs) are unchanged.
 - **Barbarian cities** train their own units (FFH2's `BarbCityProduction`). **Their raiders
@@ -44,14 +47,15 @@ A band is several barbarian land units on one plot, as one selection group and o
 
 | Define | Value | What |
 |---|---|---|
-| `BARBARIAN_BAND_SIZE` | 2 | a band's size on the first barbarian turn (and before it) |
+| `BARBARIAN_BAND_SIZE` | 4 (2 until 2026-11-30; the owner's decision) | a band's size on the first barbarian turn (and before it) |
 | `BARBARIAN_BAND_TURNS` | 40 | turns (Normal speed, scaled by `barb_percent`) for each unit more |
 | `BARBARIAN_BAND_MAX` | 5 | the largest band (never more than `ENGAGEMENT_SQUAD_PLACES`) |
 
 `size = BAND_SIZE + (elapsed turns - first barbarian turn) / (BAND_TURNS x barb_percent / 100)`,
-clamped to `BAND_SIZE` .. min(`BAND_MAX`, squad places). At Noble and Normal speed: 2 until turn
-74, 3 from 75, 4 from 115, 5 from 155. A later handicap starts later (Settler: turn 50, so 3 from
-90); a slower speed stretches both (Marathon: 2 until turn 299, 3 from 300).
+clamped to `BAND_SIZE` .. min(`BAND_MAX`, squad places). At Noble and Normal speed: 4 until turn
+74, 5 from 75. A later handicap starts later (Settler: turn 50, so 5 from 90); a slower speed
+stretches both (Marathon: 4 until turn 299, 5 from 300). (With the size 2 of 2026-11-29: 2 until
+turn 74, 3 from 75, 4 from 115, 5 from 155.)
 
 ### The wilderness: whole bands
 
@@ -81,8 +85,8 @@ Hellfire's Champions) spawns `size` units of its unit type (`Game::plot_spawn_la
 chance divided by the band's size: `chance = lair_spawn_rate x 10000 / train_percent / size`, the
 same single "Spawn Unit" roll in the same place, so the same number of units in expectation. The
 gate (unowned plots per barbarian unit above `TILES_PER_SPAWN`, no other unit on the lair) is
-unchanged. Before the first barbarian turn the size is `BARBARIAN_BAND_SIZE`: lairs spawn pairs
-at half the chance from turn 0 (intended).
+unchanged. Before the first barbarian turn the size is `BARBARIAN_BAND_SIZE`: lairs spawn fours
+at a quarter of the chance from turn 0 (intended; pairs at half the chance until 2026-11-30).
 
 ### One group, one squad
 
@@ -126,10 +130,31 @@ fighters (not animals: they never group).
   units; the field stacks' hunt (`military::hunt`) and attacks decide on the forecast of the
   squads, and the hunt's rough filter counts the target's units.
 
+## A band against a city's guards
+
+Every city has five guards from its founding (docs/SIEGES.md): a new city's Town Guards are what a
+band meets first. The battles lab (2026-11-30, `ffh battles`, 300 runs a line, a new city with no
+culture, the band pressing on to three battles), five Town Guards against a band of four; taken /
+repulsed / held:
+
+| Band | Taken | Repulsed | Held |
+|---|---|---|---|
+| 4 Skeletons (a Barrow) | 41% | 15% | 43% |
+| 4 Warriors | 27% | 33% | 39% |
+| 3 Warriors, 1 Archer | 8% | 68% | 23% |
+| 4 Axemen | 76% | 0% | 22% |
+| 4 Goblins (a Goblin Fort) | 0% | 96% | 4% |
+| 4 Lizardmen (the Ruins) | 0% | 49% | 51% |
+
+Measured with stand-in units before the rules were built; the Palisade's and the Walls' guards
+against bands of Warriors and Axemen are in docs/SIEGES.md, "Measured".
+TODO(lead): re-measure with the rules as built.
+TODO(lead): how the barbarian AI now attacks a guarded city (whether a band presses on, and its forecast against the guard squad fighting last).
+
 ## What the player is told
 
 - The keyword **Band** (data/json/keywords.jsonc `KEYWORD_BAND`): "Barbarian units that arrive
-  together and fight as one squad. 2 units from the first barbarian turn, +1 every 40 turns (Normal
+  together and fight as one squad. 4 units from the first barbarian turn, +1 every 40 turns (Normal
   speed), at most 5." The numbers are the defines' (a test in `crates/ffh-play/tests/keywords.rs`
   compares them).
 - A lair of non-animals says `Spawns a Band of Skeleton units until eliminated` in its
@@ -150,7 +175,10 @@ docs/shots/barbarian-bands/band-map.png, band-tooltip.png, lair-tooltip.png.
 (`ai_metrics.py --seeds 1-16 --turns 200 --at 25,50,100,150,200`): master at f6917ac2 (base)
 against the bands with `BARBARIAN_BAND_TURNS` 40 (the shipped value) and 25 (2, 25, 5: 3 from turn
 60, 4 from 85, 5 from 110). Reported, not tuned on. (Round 1's tables, of the rule before lairs
-and cities made bands, are in git history.)
+and cities made bands, are in git history.) These tables and "Why 40 turns" below were measured
+with bands starting at 2, (2, 40, 5), and cities without guards, before the change of 2026-11-30 (bands start at 4; city guards, docs/SIEGES.md); the numbers are kept as a
+record.
+TODO(lead): measure the bands of (4, 40, 5) against cities with guards.
 
 | Measure | Base | Bands (2, 40, 5) | Bands (2, 25, 5) |
 |---|---|---|---|
@@ -212,7 +240,7 @@ civilizations attacked bands of 4 in 33 battles (from a city 11, in the field 22
 2 repulsed), killing 37 band units for 26 of their own; bands of 5 in 9 (7 won), 17 for 7. Their
 cities and stacks answer bands, at a cost; nothing broke outright.
 
-**Why 40 turns** (the lead's choice between the two). With 40 a band stays about a fifth of a
+**Why 40 turns** (the lead's choice between the two, 2026-11-29, with bands starting at 2). With 40 a band stays about a fifth of a
 civilization's army through the game (military units per civilization: 12 at turn 25, 13 at 50, 15
 at 100, 20 at 150, 27 at 200, against bands of 2, 2, 3, 4, 5), and the cities barbarians took or
 razed stay level with the base (35 against 37). With 25 the bands are a full squad from turn 110,
@@ -244,7 +272,8 @@ barbarian unit made; per barbarian group at the end of the barbarian turn), not 
 
 ## Open points
 
-- **Mass**: +29% (+46% with 25 turns) non-animal barbarian units at turn 200, part of it the
+- **Bands of 4 from the start** (2026-11-30) are not measured in games yet (above, "Measured").
+- **Mass** (measured with bands of 2): +29% (+46% with 25 turns) non-animal barbarian units at turn 200, part of it the
   muster's waiting units, part the overshoot of bands past the density gates (above).
 - **Musters wait long**: a barbarian city's raiders waited 26 turns on average (30 with 25), and
   at turn 200 about 6 (8) units a game were still waiting.

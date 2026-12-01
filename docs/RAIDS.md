@@ -2,7 +2,7 @@
 
 This game's own rules, not FFH2's (the owner's design, 2026-11-21). An army parked outside an
 enemy city either besieges it (docs/SIEGES.md: it wears the defenders down) or **raids** it: it
-takes a share of the city's output as gold. The city's guard answers by rule, without its owner
+takes a share of the city's output as gold. The city's sally force answers by rule, without its owner
 moving a unit. Marked **(default)**: a value or rule chosen for a gap, open to change when it
 plays badly.
 
@@ -26,9 +26,11 @@ plays badly.
   Lumbermill, Windmill, Plantation, Quarry, Pasture, Camp, Winery, Cottage) or one it grows into
   (`improvement_upgrade`: Hamlet, Village, Town), standing on a plot of some city's countryside,
   whoever built it (docs/WORKS.md).
-- **Guard** of a city: the squads on its plot that belong to its garrison or to an army of its
-  owner (docs/ENGAGEMENTS.md, "Squads"). Loose squads (heroes, summons, animals on their own)
-  are not in it **(default)**; a hero its owner placed in a garrison squad is.
+- **Sally force** of a city: the squads on its plot that belong to its garrison or to an army of
+  its owner (docs/ENGAGEMENTS.md, "Squads"). Loose squads (heroes, summons, animals on their own)
+  are not in it **(default)**; a hero its owner placed in a garrison squad is. The city's guard
+  squad is never in it: guards never sally (docs/SIEGES.md). (Called the city's "guard" from
+  2026-11-21 until 2026-11-30, when that word went to the city guards, the units of docs/SIEGES.md.)
 - **Raiders** of a city: the armies holding the Raid order on it.
 
 ## 3. The Raid order
@@ -38,17 +40,17 @@ and Escort; `Game::army_set_station`).
 
 - **Who and where.** A land army of a civilization (the barbarians have no armies) standing on a
   plot of the countryside of a city whose owner its team is at war with. Not a barbarian city
-  **(default)**: it has no guard, so it would be free gold. Not a stripped city (section 6).
+  **(default)**: it has no sally force, so it would be free gold. Not a stripped city (section 6).
   `Game::army_raid_refusal(a, c)` says why not.
 - **Taking it ends the army's moves** this turn. Its units sleep (they do not wait for orders).
 - **It ends** when its owner gives the army a move order (a move mission pushed for its group,
   `MISSION_MOVE_TO`, `MOVE_TO_UNIT` or `ROUTE_TO`; an attack, `group_attack_force`, is one), when
   its owner ends it (`army_set_station(.., Station::None)`), when the army no
   longer stands on that city's countryside, when the war ends, when the city changes hands or is
-  gone, when the city is stripped, and when the guard drives the raiders off (section 5).
+  gone, when the city is stripped, and when the sally force drives the raiders off (section 5).
   `Game::army_raid_city(a)` is the city of a raid that still holds.
 - **Raiders are dispersed.** Their units do not besiege the city they raid: they do not stop its
-  healing or its Sentinels' repair, and do not count toward investment (docs/SIEGES.md). (Another
+  healing or its guards' healing and muster, and do not count toward investment (docs/SIEGES.md). (Another
   city they stand next to is besieged by them as by any unit.) One army holds one
   order, so an attacker who wants the siege and the raid brings two armies.
 
@@ -59,7 +61,7 @@ whatever its line. Supply lines are removed, docs/SUPPLY.md.)
 
 Each city has a sally posture (`City::sally`, saved), set by its owner from the city screen:
 
-| Posture | The guard sallies |
+| Posture | The sally force sallies |
 |---|---|
 | `Never` | never |
 | `Favoured` (the default) | when the forecast gives its squad at least `RAID_SALLY_ODDS` (600) per mille to win the battle |
@@ -75,17 +77,17 @@ At the end of each player's turn (`Game::player_do_raids(p)` in `player_do_turn`
 fleets' standing orders and before its gold, research and cities), for each of its cities, in city
 order (a stripped city counts down first, section 6; a city with no raiders takes nothing):
 
-1. **Sallies.** For each plot holding raiders of the city, in plot order, the guard fights up to
+1. **Sallies.** For each plot holding raiders of the city, in plot order, the sally force fights up to
    as many battles as enemy squads stand on that plot when its sallies begin (the owner's rule: a
-   fight between the guard and each squad of raiders, every turn). Before each battle:
-   - the guard's squad is the one that fought the fewest battles this game turn, then the
+   fight between the city's squads and each squad of raiders, every turn). Before each battle:
+   - the sallying squad is the one of the sally force that fought the fewest battles this game turn, then the
      strongest (`engage_strongest_squad`); no squad that can fight: no battle;
    - the posture decides (section 4); a refusal ends the sallies against that plot this turn.
 
    The battle is an engagement (docs/ENGAGEMENTS.md) of that squad, in its cells, against the
    plot; the raiders' squad is the engine's choice (fought least, then best). It differs from an
    attack in four ways:
-   - **the guard does not move**: its units fight whatever their moves and attacks this turn, pay
+   - **the sallying squad does not move**: its units fight whatever their moves and attacks this turn, pay
      neither, and stay on the city's plot whatever the result (nobody advances);
    - the plot may be any plot of the countryside, next to the city or not; there is no river
      crossing and no landing;
@@ -95,7 +97,7 @@ order (a stripped city counts down first, section 6; a city with no raiders take
    - the raiders that lose are pushed back as any defender that loses outside a city, and **every
      Raid order on that plot ends** (driven off). No more sallies against them this turn.
 
-   A battle the guard loses, or that has no loser, leaves the raiders where they are; the sallies
+   A battle the sally force loses, or that has no loser, leaves the raiders where they are; the sallies
    go on with the next battle.
 2. **The state.** With no raiders left: none. Otherwise the city is **contested** when every
    plot of its remaining raiders was sallied against this turn (at least one battle each), and
@@ -141,7 +143,7 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
 - **The army.** With a whole land army of yours selected on the countryside of a city your team
   is at war with, the unit panel lists `Raid <city>` among the army actions (`army: "raid"`, its
   command `army_station` with `{"raid": city}`). Its tooltip: `Take: 18 gold a turn at 50%.` (the
-  army's own share, `army_raid_forecast`, overrun), `The guard sallies under the city's posture.`
+  army's own share, `army_raid_forecast`, overrun), `The city's squads sally under its posture.`
   and the take's calculation (`calc`, `Game::raid_calc_lines`: `Production: 4 at +0% less 2 at
   -50% = 2.`, `Commerce: 14 at +0% less 7 at -50% = 7.`, `Loss: 2 + 7 = 9.`, `Split: 15 ÷ 2 = 7,
   the remainder 1 to the 1st Army.` with several raiders, `2nd Army: 9 + 100% (Raiders) = 18
@@ -175,17 +177,18 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
   tooltip.
 - **The posture.** The owner's city screen has a **Sally** section (beside the garrison, in every
   city of yours): `Posture [Never | When favoured | Always]` (`sally: {posture, options: [{name,
-  label, text}], rule}`), the chosen posture's rule under it (`The guard never sallies.`, `The
-  guard sallies when its squad has at least 60% to win the battle.`, `The guard sallies whenever
-  it has a squad that can fight.`) and `A sally is a battle between a guard squad and a raider
-  squad, each turn. The guard does not leave the city.` It sends `city_sally {city, posture}`
+  label, text}], rule}`), the chosen posture's rule under it (`The city's squads never sally.`,
+  `A squad sallies when it has at least 60% to win the battle.`, `A squad sallies whenever one can
+  fight.`) and `A sally is a battle between one of the city's squads and a raider squad, each
+  turn. The squad does not leave the city. Guards do not sally.` (These texts named the sally
+  force "the guard" until 2026-11-30.) It sends `city_sally {city, posture}`
   (`Never`, `Favoured`, `Always`; another player's city: `not_owner`).
 - **Messages.** The rules' `log.msg_at` lines reach the player's message log like any other (each
   with its map position): the order taken (both sides); each sally (the battle report); the take
   each turn (both sides, with the gold); driven off; stripped; the order ended and why.
 - **Stages.** `ffh-play stage raid-order DIR` (your army of three Axemen on a cottage next to an
   enemy city, at war, the order open), `raid-overrun DIR` (your city raided by the rival's army,
-  no guard, its raid step run: overrun), `raid-contested DIR` (the same with posture Always and a
+  no sally force, its raid step run: overrun), `raid-contested DIR` (the same with posture Always and a
   Warrior at 10% HP that sallies and does not drive the raiders off: contested). Tests:
   `crates/ffh-play/tests/raids.rs`.
 
@@ -194,7 +197,7 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
 A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does (`crates/ffh-ai/src/raids.rs`,
 2026-11-21):
 
-- **The guard** is the rules' `Favoured` posture; the AI never sets `City::sally`.
+- **The sally force** follows the rules' `Favoured` posture; the AI never sets `City::sally`.
 - **Taking the order** (`raids::at_hold`). Called where a land army at war would otherwise only
   hold where it stands, after every branch of higher priority in `military::army`: its idle hold
   (the end of `military::army`, where a stack with nothing to do on an enemy countryside used to
@@ -208,18 +211,18 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does (`
   that counts (`city_siege_counts`) and would not hold without its units (`city_invested_after_move` with the
   units counted on the city's own plot: neither besiegers nor defenders; only `c` is tested, since
   raiders still besiege every other city); its share of `army_raid_forecast(a, c)` is at least 1
-  gold; the guard's `raid_sally_forecast(c, plot)` is `None` or below `RAID_SALLY_ODDS`. The sally
+  gold; the sally force's `raid_sally_forecast(c, plot)` is `None` or below `RAID_SALLY_ODDS`. The sally
   forecast is asked last and once per stack and plot a turn (`View::raid_sally`). A campaign stack
   that raids keeps the operation's target as its mission AI (`MISSIONAI_ASSAULT`).
 - **Keeping it** (`raids::keep`, in `military::army` after the campaign's early orders and before
   the hunt; and `at_hold` at the hold points above). A stack whose army's order holds
-  (`army_raid_city`) holds, unless the guard's forecast against its plot is now at or above
+  (`army_raid_city`) holds, unless the sally force's forecast against its plot is now at or above
   `RAID_SALLY_ODDS`: then the AI ends the order (`Station::None`) and the stack decides as any
   other. The branches above it (a queued group attack, an opportune capture or adjacent assault,
   a city of ours in peril, an escort, the campaign's strike, step or approach)
   move or attack, which ends the order by rule (a stack that stops to heal where it stands keeps
-  the order, healing being no move; the guard's forecast is asked before it does,
-  `raids::still_raiding`, and the order ends there if the guard would sally); the branches below (the hunt, the
+  the order, healing being no move; the sally force's forecast is asked before it does,
+  `raids::still_raiding`, and the order ends there if the sally force would sally); the branches below (the hunt, the
   Raiders' walk, gathering into a bigger stack, the walk home) never see a raiding stack whose raid
   holds and pays. Next to its operation's target in a Strike, StepIn or March phase, a stack
   raiding that city ends the order (`raids::stop_raiding`) and besieges it.
@@ -236,7 +239,7 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does (`
 
 Measured 2026-11-21 (`FFH_TELEMETRY=1 ffh stats`, seeds 1-8, 6-8 civs, 250 turns, small maps):
 
-| seed (civs) | orders | takes (overrun / contested) | gold to raiders | lost by cities | sallies (guard won / lost) | driven off | stripped |
+| seed (civs) | orders | takes (overrun / contested) | gold to raiders | lost by cities | sallies (sally force won / lost) | driven off | stripped |
 |---|---|---|---|---|---|---|---|
 | 1 (7) | 3 | 5 / 0 | 82 | 82 | 0 | 0 | 0 |
 | 2 (8) | 3 | 10 / 0 | 110 | 65 | 0 | 0 | 1 |
@@ -251,7 +254,7 @@ Measured 2026-11-21 (`FFH_TELEMETRY=1 ffh stats`, seeds 1-8, 6-8 civs, 250 turns
 (Takes are counted per raiding army, losses per city; gold above the loss is the Raiders trait's
 +100%.) Orders ended: 18 by a move order (every one traced was the campaign's next step: a stack
 raiding from the assembly ring steps next to the city when the phase turns to StepIn, or attacks;
-none by the hunt, gathering, the walk home or a heal), 6 by the AI (the guard's forecast rose to
+none by the hunt, gathering, the walk home or a heal), 6 by the AI (the sally force's forecast rose to
 `RAID_SALLY_ODDS` or more), 2 by a strip, 1 driven off; 3 had no ending counted (still held at
 turn 250, or the army was destroyed). 30 orders taken, 19 kept a further turn; a raid lasted 1.6
 takes on average, about 18 gold a take.
@@ -275,10 +278,10 @@ The owner's discussion of 2026-11-21 also covered these; each is its own build (
 
 - **Paying raiders off**: a demand (docs/PORTING.md, "Gifts and demands") a raided AI pays when
   the raids cost more than the tribute.
-- **A militia building**: more damage for the guard in a sally, or a militia unit in its squad.
+- **A militia building**: more damage for the sally force in a sally, or a militia unit in its squad.
 - **A resource's term**: raiding a resource plot takes the resource for some turns.
-- **Barbarians**: a barbarian party on a city's land met by the guard under the same rule.
-- **The guard's sallies against besiegers**: today the posture acts on raiders only; against a
+- **Barbarians**: a barbarian party on a city's land met by the sally force under the same rule.
+- **The sally force's sallies against besiegers**: today the posture acts on raiders only; against a
   besieging army the garrison's units attack by order, as before.
 - **Loot other than gold**: slaves, research.
 
@@ -331,7 +334,7 @@ impl Game {
     pub fn city_countryside(&self, c: CityId) -> Vec<PlotIdx>;
     pub fn improvement_is_fields(&self, i: ImprovementType) -> bool;
     pub fn plot_is_fields(&self, plot: PlotIdx) -> bool;
-    pub fn city_guard_squads(&self, c: CityId) -> Vec<FieldSquad>;
+    pub fn city_sally_squads(&self, c: CityId) -> Vec<FieldSquad>; // city_guard_squads until 2026-11-30
     pub fn raid_sally_squads(&self, c: CityId, to: PlotIdx) -> Vec<FieldSquad>;
     pub fn raid_sally_pick(&self, c: CityId, to: PlotIdx) -> Option<FieldSquad>;
     pub fn raid_sally_forecast(&self, c: CityId, to: PlotIdx) -> Option<i32>; // won_permille
@@ -374,23 +377,24 @@ pub fn unit_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static 
 - **Moves.** Only a pushed move mission or `group_attack_force` ends the order; a group moved by
   `group_move` without a mission keeps it while it stays on the city's countryside (the AI build:
   give a raiding army's moves as missions, or end the order first).
-- **The guard** is built from the plot's squads (`engage_field_squads` of the owner's units that
-  stand in squads), keeping the garrison's and the owner's armies' squads (a loose unit the owner
-  placed in a garrison squad is in it). A unit can sally when it is alive, can attack, is a land
+- **The sally force** (`city_sally_squads`) is built from the plot's squads (`engage_field_squads`
+  of the owner's units that stand in squads), keeping the garrison's and the owner's armies'
+  squads (a loose unit the owner placed in a garrison squad is in it); the guard squad and every
+  guard are left out (docs/SIEGES.md). A unit can sally when it is alive, can attack, is a land
   unit that is not a missile or a battle summon, and is within its combat
   limit against the plot; its moves and attacks are not read. "No squad that can fight" also
-  covers a plot with nobody the guard can fight.
+  covers a plot with nobody the sally force can fight.
 - **Battles a plot gets**: the number of enemy squads (`engage_field_squads` of the defenders the
-  guard would meet, raiders' or not) when that plot's sallies begin. The raiders' squad is the
-  engine's choice as in any battle. The sally has no launcher, no field Sentinels
-  (`engage_def_plan` with `sentinels: false`) and no frozen forecast in its log; its report's
-  `place.river_crossing` is false. Summons the guard's casters call are called as in any battle.
+  sally force would meet, raiders' or not) when that plot's sallies begin. The raiders' squad is the
+  engine's choice as in any battle. The sally has no launcher and no frozen forecast in its log
+  (until 2026-11-30 it also had no field Sentinels); its report's
+  `place.river_crossing` is false. Summons the sallying squad's casters call are called as in any battle.
 - **The forecast** (`raid_sally_forecast`, the `Favoured` test) runs the real sally's set-up
   through the preview's `engage_plan_finish` (the same defending squad, the same summons, in a copy
   of the game when there are any) and `engage_forecast_sampled` (a private RNG seeded from both
   formations, the plots and the turn): pure, deterministic, no draw of the game's RNG. Its opening
-  reads the units of the plot the guard's team sees, as the attack preview does. `to` must hold
-  units the guard can fight (an army on its way there gets `None`); they need not hold the order.
+  reads the units of the plot the city's team sees, as the attack preview does. `to` must hold
+  units the sally force can fight (an army on its way there gets `None`); they need not hold the order.
   With a summoner on either side the forecast is made in a copy of the game
   (`Game::load(save())`, as the preview does): deterministic, but a cost for a caller that asks
   for every army every turn.
@@ -511,7 +515,7 @@ mid-move is wrong.
 land plots owned by a player of `other`. It does not follow the armies' bookkeeping: on each such
 plot, each player's units that stand in squads count `ENGAGEMENT_SQUAD_PLACES` (5) to a squad,
 `ceil(n / 5)`, whatever army, garrison or group they are in, and the counts are summed over the
-plots and the team's players **(default)**. The reason: a guard's sally that
+plots and the team's players **(default)**. The reason: a sally that
 pushes a stack back unit by unit, or a move whose step is blocked, splits a stack into one-unit
 armies, and the raider would then be the one who declared war through no choice of its own. The
 count includes:
@@ -549,7 +553,8 @@ real team, so units of hidden nationality are bound too **(default)**.
   - `unit_attack` (a forced attack does nothing: Taunt's included);
   - `engage_unit_attack` and `engage` (`Err`);
   - the attack preview (`engage_preview`, `Err`);
-  - `plot_has_enemy_sentinels` (the city's walls are not attacked).
+  - until 2026-11-30, `plot_has_enemy_sentinels` (the city's walls were not attacked); a city's
+    guards are units on its plot, so the refusals above cover them.
 - **A bombardment or a ranged or air strike at such a city.** `city_is_bombardable` is false, and
   `unit_bombard_refusal` gives `MissionRefusal::RaidWarCity` (`A raid attacks no city.`) when only
   cities of a raid war are in reach. `unit_air_strike_target` finds no target in the city, and
@@ -564,7 +569,7 @@ real team, so units of hidden nationality are bound too **(default)**.
   takes nothing, so no city changes hands.
 - **Besieging.** No unit besieges a city of the other side (`unit_is_besieger`,
   `city_invested_after_move`). A unit standing next to the city wears nothing down, invests
-  nothing, and does not stop the city's healing or its Sentinels' repair.
+  nothing, and does not stop the city's healing or its guards' healing and muster.
 - **Pillage on a plot the other side owns.** `unit_pillage_refusal` gives `A raid pillages
   nothing.` (`RAID_NO_PILLAGE`), and the mission refusal is `MissionRefusal::RaidWarPillage`. On
   fields the fields rule's reason (`Fields are raided, not pillaged.`, section 7) comes first, as in
@@ -573,12 +578,12 @@ real team, so units of hidden nationality are bound too **(default)**.
   `unit_pillage_asks_war(u, plot)` is the plot owner's team when the raid war is all that refuses
   the pillage (every other check passes, the fields rule on, and the unit can move).
   `unit_pillage_refusal_as` takes the raid rule as a flag for it; `unit_can_pillage` is unchanged.
-- **Cards that attack or besiege a city** **(default)**: Powder Charge (the city's Sentinels
-  breached) and Siege Lines (built next to an enemy city in its land) need a war of conquest.
+- **Cards that attack or besiege a city** **(default)**: Powder Charge (the city's guards
+  killed; its Sentinels breached until 2026-11-30) and Siege Lines (built next to an enemy city in its land) need a war of conquest.
 
 Everything else is allowed as in a war: the Raid order on a countryside, attacks on units outside
 cities (forts are open field), attacks on caravans, capturing civilians by moving onto them
-outside a city, and the guard's sallies.
+outside a city, and the sally force's sallies.
 
 ### 13.7 War weariness
 

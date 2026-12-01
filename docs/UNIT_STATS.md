@@ -61,7 +61,8 @@ All values are integers on a x10 scale: an Axeman (strength 4) has Attack 40.
 **Roles stayed, then went.** At first they still defined rows and actions, the home row, the
 auto-pick order and anti-flank. Their A%, Dv%, HP, speed, dodge and crit were the values the
 derivation read once; they are gone from the roles, and the unit's sheet is the only source (307
-land unit types, Sentinel included; ships and air units have none). A land type without a sheet
+land unit types, Sentinel included, then; ships and air units have none; Sentinels were replaced by
+city guards on 2026-11-30: docs/SIEGES.md). A land type without a sheet
 warns at load. On 2026-11-06 (the owner's decision) the roles went too: each unit type has its own
 rows and rank preference (`engage_rows`, `engage_row_order`), written from its role, and Formation's
 `anti_flank` replaces the Screen role (docs/ENGAGEMENTS.md). "The role's" below means the role the
@@ -231,8 +232,9 @@ data (`--apply`). In short:
    accessors; A and Dv from the sheet; magic and magic defence (`engage_magic_x100`,
    `engage_spell_pct`). The resolver's `Pair` carries `ma`, `md`, `spell_pct`; each `Fighter` its
    accuracy, evasion and crit; `miss_chance(kind, h, t)`.
-3. **Everything else**: the Sentinels' values from `UNIT_SENTINEL`'s sheet, its defence, magic
-   defence and HP grown by the city's (`siege.rs`); the battle log's fighters (accuracy, evasion,
+3. **Everything else**: a city guard's defence, magic defence and HP grown by its city's defence
+   (docs/SIEGES.md; until 2026-11-30 the Sentinels' values from `UNIT_SENTINEL`'s sheet, grown
+   the same way in `siege.rs`); the battle log's fighters (accuracy, evasion,
    crit, magic and magic defence with their parts) and pairs (the magic pair); the Python effects
    through the strength setters. The naval duel and the rules reading strength are unchanged.
 4. **Client**: the unit card and tooltips (ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, speed), the plan's

@@ -1167,8 +1167,8 @@ Invested cities (docs/SIEGES.md): the banner and city panel show the siege
 turn, Hunger or Starvation, and relief progress. Investment needs 3 adjacent visible enemy land
 soldiers and at least half the defending land combat units, rounded up; animals do not count.
 An open harbour prevents siege turns. Hunger stops every kind of healing; after two turns,
-Starvation takes 10% HP per turn down to 25% and reduces battle damage by 25%. Sentinels are
-exempt. Two consecutive city-owner turns without investment clear the counter; the first only
+Starvation takes 10% HP per turn down to 25% and reduces battle damage by 25%. A city's guards
+take no Starvation damage (docs/SIEGES.md). Two consecutive city-owner turns without investment clear the counter; the first only
 pauses it. Movement previews name any investment the
 move ends. Past Hunger, **End the siege?** asks before moving; Cancel preserves the force's
 position. The `move` and `mission` commands resend with `confirm_end_siege: true` to accept the
@@ -1179,7 +1179,7 @@ docs/SIEGES.md, "Armies held in an invested city").
 Raids (docs/RAIDS.md, section 8; `src/view/raids.rs`, `app/raids.js`; shots in
 `docs/shots/raids/`, `tools/raids-shots.mjs`): with a whole land army selected on the
 countryside of a city you are at war with, the unit panel's army actions offer **Raid <city>**
-(its tooltip: `Take: 18 gold a turn at 50%.`, that the guard sallies under the city's posture,
+(its tooltip: `Take: 18 gold a turn at 50%.`, that the city's squads sally under its posture,
 and the take's calculation), or show it disabled with the rules' reason; a raiding army offers
 **Stop raiding**, its line says `Raiding Prespur.` (unit panel, Armies screen, which has a Stop
 raiding button too). A pillage on fields

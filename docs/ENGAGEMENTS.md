@@ -40,6 +40,7 @@ ship's shore fire half a SHOOT hit (the once-a-battle hits that scale with base 
 are a percent of max HP are unchanged: the defensive strike, the Thunderhead Tower's 30%, the
 Halo). Unchanged: base damage (40), heals, armor, first strikes, Wardance, the Spellsword, the
 Sentinels' rule (their HP is `UNIT_SENTINEL`'s sheet, 50 now, grown by the city's defence).
+(2026-11-30: the Sentinels were replaced by city guards, real units: docs/SIEGES.md.)
 
 The measurement behind it (2026-11-29, `ffh battles`, 57 squad matchups of 5 places a side x 400
 battles: early Axemen, Archers, Horsemen, Warriors; mid Champions, Longbowmen, Horse Archers,
@@ -87,7 +88,7 @@ attack's movement; a unit with a battle of its assault left may attack only that
 keeps its extra attack for another plot; a unit that has fought its battles against a city attacks
 it no more that turn, Blitz or not). The city's buildings strike the attackers before the
 assault's first battle only (the Thunderhead Tower); the Moat holds only the first battle at a
-city each turn and shore fire is once a ship a turn, as before. A sally's guard, a battle in the
+city each turn and shore fire is once a ship a turn, as before. A sally (docs/RAIDS.md), a battle in the
 fields, a forced attack (`unit_attack`: Taunt, events) and a plot without a city neither start nor
 continue an assault. The preview says which battle an attack would be (`assault: {battle, of,
 text}`: the plan's line `Assault: battle 2 of 3.`, its tooltip the rule, `TXT_KEY_ENGAGE_ASSAULT_RULE`);
@@ -125,19 +126,21 @@ data in `crates/ffh-data/tests/engagement_data.rs` and `engagement_overrides.rs`
 against one squad (below, "Squads"). Each side stands on a grid of 3 rows (front 0, middle 1, rear
 2) by 3 lanes, and commits up to `ENGAGEMENT_SQUAD_PLACES` (5) places, whatever the ground
 (`slots.rs`; the slots of a side no longer change with the terrain, a feature, hills, a river or a
-city's Sentinels). A large unit (`bLarge`, below) fills two cells side by side in one row and counts
-2 places, and is the front or back unit of both its lanes. A walled city's standing Sentinels
-(docs/SIEGES.md) stand in the defender's front row, the lanes nearest the centre, on top of its
-squad (no place of either side); a unit of the defending squad whose cell they hold stands in the
-nearest free cell (its row, the lanes nearest the centre first, then the rows behind, then before).
+city's defence). A large unit (`bLarge`, below) fills two cells side by side in one row and counts
+2 places, and is the front or back unit of both its lanes. Nothing stands on top of a squad: a
+city's guards (docs/SIEGES.md) are units in a squad of their own. (Until 2026-11-30 a walled
+city's Sentinels held fixed cells in the defender's front row, on top of its squad.)
 
 **Squads** (the owner's design, 2026-11-21; `army/squad.rs`, `engagement/squads.rs`; tests in
 `crates/ffh-core/tests/squads.rs`). Every land unit that fights stands in a squad: a 3 by 3 grid
 of up to 5 places, kept between battles (`Game::squads`, `Unit::squad`, `Unit::squad_cell`, `row
 * 3 + lane`).
 
-- *Bodies.* A squad belongs to an army, a city's garrison, or none (loose: heroes, summons,
-  animals, units on their way to a city's waypoint, the barbarians' units). Mages and recon units
+- *Bodies.* A squad belongs to an army, a city's garrison, a city's guards (`SquadBody::Guard`:
+  that city's guard units only, docs/SIEGES.md), or none (loose: heroes, summons,
+  animals, units on their way to a city's waypoint, the barbarians' units). A guard stands only in
+  its city's guard squad, no other unit can be put in it, and it is always Auto: the commands
+  below refuse or skip guards **(default)**. Mages and recon units
   are army units since 2026-11-29 (docs/ARMIES.md, "Army units"): they stand in their army's or
   garrison's squads, as every soldier does. An army unit stands only in its own army's or
   garrison's squads; a unit of no body may stand in any squad of its owner on its plot (a hero in
@@ -153,7 +156,7 @@ of up to 5 places, kept between battles (`Game::squads`, `Unit::squad`, `Unit::s
   left); every other unit **arrives**: it joins the first squad in order (armies by id, the
   garrison, the loose squads; each body's by id) that accepts it, has room for its places and a
   free cell in its best row (the first of its rank order; two side by side for a large unit), else
-  forms a squad of one. Battles and views read the layout, so it holds between syncs.
+  forms a squad of one. (The guard squad ranks after the garrison's, before the loose ones.) Battles and views read the layout, so it holds between syncs.
 - *The sync* (`Game::player_squad_sync`, with every army sync): new squads get ids, units their
   squad and cell, squads no unit holds go. A squad of two or more units, or a hand-set one, whose
   units all left its body for one other body together (split off into a new army, merged into
@@ -161,7 +164,7 @@ of up to 5 places, kept between battles (`Game::squads`, `Unit::squad`, `Unit::s
 - *Commands*: move a unit to a cell of a squad on its plot (a unit of the same size in that cell
   swaps with it; a full squad refuses) or to a new squad (`squad_move`), both squads becoming
   hand-set; Auto (`squad_set_auto`); auto-sort (`squad_auto_sort`): the units of the chosen squads
-  of one plot, each body's apart, dealt into as few squads as hold them, guards (strikes and
+  of one plot, each body's apart, dealt into as few squads as hold them, front-line units (strikes and
   charges) first, strongest first, in snake order (I, II, III, III, II, I, ...) so each squad gets
   a front, then the other kinds in the auto formation's order, each squad Auto.
 - *The attacking squad.* The order names one of the attacker's squads on its plot (its units that
@@ -175,7 +178,10 @@ of up to 5 places, kept between battles (`Game::squads`, `Unit::squad`, `Unit::s
   attacking squad `ENGAGEMENT_DEFENSE_PICK_RUNS` (6) times on a private RNG seeded from the battle
   (no draw of the game's), and the one with the best result for the defender fights (the most
   attacker HP lost less defender HP lost, each unit's loss in permille of its HP; ties: the first).
-  The other candidates are the defender's reserve. When the defending squad loses outside a city,
+  The other candidates are the defender's reserve. **Guards fight last** (the owner's decision,
+  2026-11-30; docs/SIEGES.md): a squad made only of guards is a candidate only when no other squad
+  of the defenders on the plot can fight; while one can, the guard squads are part of the reserve.
+  When the defending squad loses outside a city,
   the reserve is pushed back with the line's survivors ("The result"), so one squad's lost battle
   moves the whole stack off the plot.
 - *The AI* keeps its squads Auto and auto-sorts each body whose squads could be fewer
@@ -198,7 +204,8 @@ The battle levers (docs/UNIT_ROLES.md, built 2026-11-06), each optional:
 | `pattern` | a row of `engage_rows` | whom else the row's action hits (below) | `SINGLE` |
 | `damage_vs` | unit, promotion | percent more damage to units of each unit combat (below 0: less) | 0 |
 | `resist_vs` | unit, promotion | percent less damage from units of each unit combat (below 0: more) | 0 |
-| `damage_vs_large`, `damage_vs_walls` | unit | percent more damage to large units, to a city's Sentinels | 0 |
+| `damage_vs_large` | unit | percent more damage to large units | 0 |
+| `damage_vs_guards` | unit, promotion | percent more damage of its hits to city guards (docs/SIEGES.md) | 0 |
 | `armor` | unit, promotion | HP off each physical hit it takes (at least 0.01 HP gets through) | 0 |
 | `armor_piercing` | unit, promotion | its hits ignore armor | no |
 | `pursuit` | unit, promotion | a hit of it cannot be withdrawn from | no |
@@ -279,8 +286,6 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
   request; 100 in the first of two rounds until 2026-11-29). Elsewhere it is a STRIKE (front reach, no bonus, the normal choice; the log says
   strike). Physical; a crit knocks back.
 - STAB: any enemy. Physical.
-- (Sieges, docs/SIEGES.md: a standing Sentinel of the defended city takes the SHOOT and SPELL aimed
-  down its lane, and BOMBARD takes the Sentinels first.)
 - SHOOT: the backmost unit of each enemy lane. Physical, `ENGAGEMENT_SHOOT_MISS_PERCENT` (10) more
   miss.
 - SPELL: the backmost unit of each enemy lane; never misses, never crits. A caster that knows a
@@ -387,7 +392,7 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
 - **Attack patterns** (a row's `pattern`): the action's extra hits, with the target's hit (no miss
   or crit roll of their own, r drawn, withdrawal as any hit), never crit, at a percentage of a hit:
   VOLLEY (`ENGAGEMENT_VOLLEY_PERCENT`) the unit the kind would hit in each lane beside the target's
-  (the backmost, a Sentinel first, for a shot or spell; the front for a strike); PIERCE
+  (the backmost for a shot or spell; the front for a strike); PIERCE
   (`_PIERCE_`) every other unit in the target's lanes; SWEEP (`_SWEEP_`) every other unit in the
   target's row; CLEAVE (`_CLEAVE_`) the front unit of each lane beside the target's; TRAMPLE
   (`_TRAMPLE_`) the nearest unit behind the target in its lanes. A pattern takes the place of a
@@ -440,7 +445,7 @@ hit 20 HP; three kill a frontline unit of 60 HP); a SPELL's A and Dv are the cas
 magic defence, and its damage is times `100 -` the target's resistance to the spell's damage type
 (none for the magic bolt). Then times the hit's percentages (a spell's power, the ground's, the
 charge's bonus, the pair's type percentage: `100 +` the hitter's `damage_vs` against the
-target's unit combat (and `damage_vs_large`, `damage_vs_walls`), times `100 -` the target's
+target's unit combat (and `damage_vs_large`, `damage_vs_guards`), times `100 -` the target's
 `resist_vs` against the hitter's; the hitter's `pass_percent` for the pass; a splash's or pattern's) over one
 division. A hit: `max(1, expected x r)`, r in
 `ENGAGEMENT_DAMAGE_RAND_MIN..=MAX` (80..120) %. A physical action hits with the hitter's accuracy
@@ -483,7 +488,7 @@ true}`).
 the attacker's rear row before the battle (`pre_battle_damage`), hold its melee in the first pass
 of the first battle there each turn (`hold_melee_passes`, a `Held` note), give the defenders a last
 stand (`last_stand_damage`) or more damage while the city has never changed hands
-(`never_lost_damage`), change its Sentinels (`sentinel_unit`, `sentinel_ranged_resist`); an
+(`never_lost_damage`), change its guards (`guard_unit`, `guard_ranged_resist`: docs/SIEGES.md); an
 improvement slows the attacker's hits for the battle (`engagement_attacker_first_round_percent`, the
 Trench); a unit acts otherwise in the battle's first pass (`engage_first_pass`); promotions give the
 first STRIKE or CHARGE of each round a pattern (`first_melee_pattern`), a heal of the ally behind
@@ -492,13 +497,14 @@ damage type (`attack_damage_type`). Each of these was tied to round 1 or to a ro
 2026-11-29 (above, "One round, half the HP"). None of them draws a random number.
 The battle kit of a unit type or promotion (`ffh_data::BattleKit`; `engagement/more_cards.rs`,
 `formation/more_cards.rs`): a shield bearer in the front row takes the SHOOT, BOMBARD and SPELL
-aimed down its lanes at less damage (`battle_shield`); arrows take the standing Sentinels first, as
-stones (`shots_at_walls`); drums keep fear off their side and quicken it in the first pass (`battle_drums`);
+aimed down its lanes at less damage (`battle_shield`); drums keep fear off their side and quicken it in the first pass (`battle_drums`);
 a charge reaches anywhere, whatever the ground (`charge_anywhere`); a unit immune to spell damage
-(expected 0: casters aim elsewhere), charms or hexes (`battle_immune`); and Sentinels from the field
-for the defender (a unit's `battle_sentinels`, an improvement's: whole each battle, at no slot,
-after the city's in the front row, holding no plot; an improvement's `engagement_defense` grows them
-and the defenders' Dv). None of them draws a random number either.
+(expected 0: casters aim elsewhere), charms or hexes (`battle_immune`); and more defence for the
+defenders of its plot (`battle_defender_defense`, the Bastion's 50: the same term and place as an
+improvement's `engagement_defense`, the larger of the two, not the sum **(default)**). None of
+them draws a random number either. (Until 2026-11-30 arrows took a city's Sentinels first
+(`shots_at_walls`) and units and improvements put Sentinels on the field for the defender
+(`battle_sentinels`); both went with the Sentinels: docs/SIEGES.md.)
 
 **Large units** (`bLarge` in `units.jsonc`): the spec's Hill Giant, War Elephant and Elephant,
 the dragons (Abashi, Acheron, Drifa, Eurabatres), every golem (Bone, Clockwork, Flesh, Iron,
@@ -633,11 +639,11 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
 - `unit_attack(u, to)` (Taunt, the Shrine of Camulos, Gift of Kylorin): a one-unit engagement,
   forced (whatever the unit's moves and attacks this turn, as today's `attack`), in the auto
   formation, or a missile's strike; with only non-combatants there, today's attack.
-- A city guard's **sally** against raiders (docs/RAIDS.md, section 5.1; `Game::engage_as` with a
-  `SallyForce`): the guard's squad attacks from the city's plot a plot of its countryside, next to
+- A city's **sally** against raiders (docs/RAIDS.md, section 5.1; `Game::engage_as` with a
+  `SallyForce`): a squad of the city's sally force (never its guards) attacks from the city's plot a plot of its countryside, next to
   it or not, whatever its units' moves and attacks, and pays neither; nobody advances; the battle
   is fought in the fields (`HitCtx::sally`: open ground and no other ground rule, no river
-  crossing, no field Sentinels, and no unit counts its fortification, city, hills, feature or
+  crossing, and no unit counts its fortification, city, hills, feature or
   terrain terms or the landing penalty).
 
 ## The engagement
@@ -649,8 +655,8 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
    heroes and other units in neither); its formation: the order's squad, else the strongest (above,
    "Squads"). The defender's candidates: every unit on the plot that can defend, is an enemy
    (hidden nationality as in the duel) and is not invisible to the attacker (`engage_defenders`);
-   its formation: the defending squad (`Game::engage_def_plan`), in its cells, around the
-   Sentinels. After the battle both squads count it (`Game::squad_note_battle`). An empty formation or no defender is a refusal, and nothing has
+   its formation: the defending squad (`Game::engage_def_plan`; a guard squad only when no other
+   can fight), in its cells. After the battle both squads count it (`Game::squad_note_battle`). An empty formation or no defender is a refusal, and nothing has
    changed. The committed units in the engagement's order (the attacker's by lane, then row; then
    the defender's), each a resolver `Fighter` (`Game::engage_fighter`), and the pair table of A and
    Dv (`engage_hit`, which nothing before the battle changes). Phase 7's pre-battle hook reads the
@@ -666,9 +672,9 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
    opening hook, on the set-up with its HP after the strikes.
 4. **The battle**: the committed units that did not sit out, with their HP after the opening, on
    the formation resolver (`formation::resolve`) on the game's sync RNG.
-5. **After the battle** (`apply.rs`, G2): damage written back (a Sentinel's to its city); battle
+5. **After the battle** (`apply.rs`, G2): damage written back; battle
    XP before any per-kill effect (each kill's XP shared equally by the killing side's units that
-   fought and live, in hundredths: docs/SIEGES.md, "XP"; withdrawals get the withdrawal XP); per kill in kill order the war weariness, war success and the
+   fought and live, in hundredths, a city guard neither giving nor sharing any: docs/SIEGES.md, "XP"; withdrawals get the withdrawal XP); per kill in kill order the war weariness, war success and the
    barbarian counter, then `combatWon`'s per-kill part (capture, enslavement, gold, created units,
    the promotion from combat, the heal on a kill, the Python callbacks; a conversion rolled per kill
    and applied once after the killer's last kill); per engagement the promotions removed by combat,
@@ -676,7 +682,7 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
    a turn per unit (Q12), then phase 7's post-battle hook; withdrawn defenders flee (outside a
    city); defenders that lost outside a city are pushed back (step 6); every committed attacker has made its attack (one a turn, Blitz one more, counting
    engagements, bombards and missile strikes) and pays the attack's moves unless it moves in (a
-   sally's guard pays neither: docs/RAIDS.md).
+   sallying squad pays neither: docs/RAIDS.md).
 6. **The result** (spec 1.7; the owner's rules, 2026-11-21). **Who lost** (`engage_verdict` on
    each side's `Setup::tally`), by the first rule that tells the sides apart:
    1. a side all of whose units that fought fell loses (both: the next rule);
@@ -687,8 +693,7 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
 
    None of them: no loser (`DecidedBy::Even`). The units that fought are the committed ones that did not
    sit out (a unit a kill could have created that none did never fought); a withdrawn unit did
-   not fall. A Sentinel is no unit: it counts in rule 3 only, on the defender's side (a walled city
-   held by its Sentinels alone has no unit to be all fallen). The report keeps each side's HP lost,
+   not fall. A city's guards are units and count in every rule like any other. The report keeps each side's HP lost,
    the loser and the rule (`Outcome::hp_lost`, `loser`, `decided_by`; the screens show
    `BattleReport::verdict_calc`, the three rules with each side's numbers). **Push-back** (`apply.rs`, step 7b): when the defenders lost outside a
    city, every defender's unit left on the plot (the line's survivors, those that sat out, the
@@ -699,7 +704,7 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
    with no plot for all goes unit by unit; a unit with nowhere to go stays (`Outcome::pushed`
    counts those pushed, the log's `PushBack` events say where). In a city nobody is pushed back.
    **The plot falls only when the defenders lost and none of them is left on it** (in the line or
-   in reserve, or among those that sat out, a city's standing Sentinels included:
+   in reserve, or among those that sat out, a city's guards included:
    docs/SIEGES.md): then the launching group moves in (a city is captured as today), and only it;
    the non-combatants left on the plot are captured as today. Otherwise nobody moves: the
    attackers stay on their plot and every survivor keeps its damage, even when the battle emptied
@@ -849,13 +854,14 @@ them.
 engagements through the rules' own entry: each line of FILE is a matchup (`name | ATTACKERS |
 DEFENDERS | GROUND`, units as `[N*]UNIT[+PROMOTION]..[@row]`, ground words `open`, `forest`,
 `hills`, `river` (the attackers cross a river onto the plot), `city`, `walls`, `fort:N`, `dmg:N`, `waves:N`, `press:N` (the attacking squad presses on at a city, up to N battles in the turn: "Pressing on at a city"), `bombard:N` (turns of siege before the
-assault; an AI stack with siege units goes on bombarding until the Sentinels are breached, up to 10
-turns); the module comment has the details), fought
+assault; an AI stack with siege units then goes on bombarding, up to 10 turns); `city` is a city,
+`walls` a city with Walls, each with the guards the lab stages for it; the module comment has the details), fought
 `--runs` times from a save of the staged world with the RNG reseeded, both sides in the auto
 formation, units without races, traits or weapons; one JSON line of totals per matchup (results,
 units and HP lost, cost, damage by action kind, per unit type: fate, damage dealt, taken and
 healed, actions, misses, crits, kills, rows; per run, the net share of HP and the net hammers of
 HP destroyed, summed and squared for standard errors). About 5 to 7 ms a battle.
+TODO(lead): how the lab stages a `city`'s and a `walls` city's guards (Town Guards and Wall Guards, created whole?), and when the AI stack's bombarding stops now that there are no Sentinels to breach.
 
 *How the sides stand* (since 2026-11-29). Each side stands as a player's army would: its army
 units form one army (the defenders of `city` and `walls` stay their city's garrison instead), its
@@ -867,8 +873,7 @@ suffix moves its unit within its own squad, by hand (the squad becomes hand-set)
 order commits one squad a side (the attacker's strongest; the defender's by the rules' choice);
 `waves:N` gives up to N orders, each committing the strongest squad of the attackers that have not
 attacked yet, against a defending squad that has not fought yet while there is one. In the JSON,
-`committed` counts a side's own units in its squads (a walled city's Sentinels are in
-`sentinels`), `reserve` the units of a battle in none of its squads, `squads` the squads each side
+`committed` counts a side's own units in its squads (a city's guards among them), `reserve` the units of a battle in none of its squads, `squads` the squads each side
 stands in, `used` the places filled; `slots` and `lanes` are now 5 and 3 a battle. Lab results
 between 2026-11-21 and 2026-11-29 were one unit against one: every unit was its own army and its
 own squad, so only one fought on each side.
@@ -948,7 +953,8 @@ the squad round robin below):
 - **Ground: hills outweigh walls.** 8 Axemen against 2 Axemen and 3 Archers take the plot in 98%
   of battles in the open or in an unwalled city, 25% in a forest, 0.5% in a walled city, 0% on
   hills, where they also lose more units than they kill (3.4 to 1.6). A city alone hardly matters
-  (its defence counts only through Walls' Sentinels). In one turn, 16 Axemen (two waves) always
+  (its defence counts only through Walls' Sentinels; Sentinels were replaced by city guards on
+  2026-11-30: docs/SIEGES.md). In one turn, 16 Axemen (two waves) always
   take a walled, fortified city held by 5; held by 8 it takes 24; on hills with walls 24 Axemen
   (four waves, losing 9).
 - **Siege engines do little in battle**: Catapults and Trebuchets are net losses or neutral as
@@ -1002,7 +1008,8 @@ of HP, the mean of attacking and defending.
 - **Siege engines' place is the siege, not the battle.** In the battle they add little (the
   Catapult loses to almost any substitute; at late, the Arquebus beats the Cannon in 80% of
   comparisons), and the walled-city ground above had no siege turns. With them (`bombard:3`, then
-  the AI's own bombards until the Sentinels are breached), against a walled, fortified city: 4
+  the AI's own bombards until the Sentinels were breached; Sentinels were replaced by city guards
+  on 2026-11-30: docs/SIEGES.md), against a walled, fortified city: 4
   Axemen, 2 Skirmishers and 2 Catapults take one held by 5 in every assault after 6 turns, losing
   0.3 units (none of the squads without siege engines ever takes it); 6 Champions and 2 Catapults
   in 92% after 3 (0.5% without the turns); 4 Paladins, 2 Marksmen and 2 Cannons take one held by 8
@@ -1053,8 +1060,8 @@ The spec (the owner's, revision 4) holds; these were left open and are decided s
 
 ## Open
 
-- **Squads (2026-11-21).** Measure sieges now that the Sentinels cost no place (docs/SIEGES.md),
-  and how often a defending plot fields each squad; the defender's choice plays
+- **Squads (2026-11-21).** Measure sieges now that the guards fight last in a squad of their own
+  (docs/SIEGES.md, 2026-11-30), and how often a defending plot fields each squad; the defender's choice plays
   `ENGAGEMENT_DEFENSE_PICK_RUNS` battles per eligible squad (a cost in AI games to watch, docs/PERF.md).
 
 - The AI decides its attacks on the duel's odds and attacks in the auto formation (the AI is paused,

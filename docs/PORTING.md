@@ -91,22 +91,25 @@ went wrong", below.)
 
 ## Changes from FFH2
 
-- **Every starting player begins with two squads of five tier-1 units** (the owner's idea,
+- **Every starting player begins with a squad of five tier-1 units** (the owner's idea,
   2026-11-29: an immediate experience of combat; the details delegated; docs/START.md). A
-  civilization's kit is `start_squads` in data/json/civilizations.jsonc: by default 3 Warriors, a
-  Slinger and a Novice (the home squad) and 3 Warriors, a Slinger and an Apprentice (the field
-  squad); ten civilizations have their own (two Novices for the Elohim, two Apprentices for the
-  Amurites and Sheaim, three Slingers for the Ljosalfar, seven Warriors and no Apprentice for the
-  Khazad and the Doviello, no Novice for the Grigori, Scouts for the Hippus, the Clan of Embers and
-  the Svartalfar). The units are created on the starting plot, for a human as for an AI, as the 1st
-  and the 2nd Army (`player_init_start_squads`; the home squad's with unit AI city defence, the
-  field squad's attack), only at game setup: players that enter later get none. FFH2's free Warrior
-  (the Khazad's two) is gone; the Settler, the Scout and the other free units stay.
-  `INITIAL_BASE_FREE_UNITS` is 14 (FFH2: 4), so the ten cost no upkeep at any handicap (a Deity
-  player would have paid about 7 gold a turn from turn 1). Armies whose units were all killed are dropped before a new army is named.
-  AI: the first capital keeps its five (`units::capital_keep`), the field squad hunts and gives the
-  settlers' escorts, and the army a war needs counts a squad more
-  (`diplomacy::army_needed_for_war`). Measured, 16 AI games to turn 200 against master before the
+  civilization's kit, its field squad, is `start_squads` in data/json/civilizations.jsonc: by
+  default 3 Warriors, a Slinger and an Apprentice; eight civilizations have their own (a Novice for
+  the Bannor, two Apprentices for the Amurites and Sheaim, four Warriors and no Apprentice for the
+  Khazad and the Doviello, Scouts for the Hippus, the Clan of Embers and the Svartalfar). The units
+  are created on the starting plot, for a human as for an AI, as the 1st Army
+  (`player_init_start_squads`, unit AI attack), only at game setup: players that enter later get
+  none. FFH2's free Warrior (the Khazad's two) is gone; the Settler, the Scout and the other free
+  units stay. `INITIAL_BASE_FREE_UNITS` is 9 (FFH2: 4), so the five cost no upkeep at any
+  handicap. Armies whose units were all killed are dropped before a new army is named.
+  **The home squad is removed** (2026-11-30, the lead's default with the city guards, accepted in
+  advance by the owner): from 2026-11-29 a second squad of five city-defense units (by default 3
+  Warriors, a Slinger and a Novice) started as the 1st Army and garrisoned the capital, and
+  `INITIAL_BASE_FREE_UNITS` was 14; now the capital's five Town Guards hold it (docs/SIEGES.md),
+  so no capital starts with ten defenders. AI: the field squad hunts and gives the settlers'
+  escorts, and the army a war needs counts a squad more (`diplomacy::army_needed_for_war`); the
+  first capital's keep of five (`units::capital_keep`) went with the home squad. Measured with the
+  two squads, 16 AI games to turn 200 against master before the
   squads, the tier-1 units and the dens (docs/START.md, "The whole package"): military units 12.2
   against 4.2 at turn 25 and 27.2 against 20.6 at turn 200; cities and technologies about the same;
   civilization cities taken by barbarians 19 against 40; cities civilizations took from each other
@@ -126,10 +129,11 @@ went wrong", below.)
   attacks for 0.17 to 0.62 units.
 - **Barbarians set out in bands sized by the turn** (the owner's decision, 2026-11-29: "have barbs
   start arriving in groups tuned to the turn number"; docs/BARBARIANS.md). A band is barbarian land
-  units on one plot, one group and one squad. Its size is `BARBARIAN_BAND_SIZE` (2) up to the first
+  units on one plot, one group and one squad. Its size is `BARBARIAN_BAND_SIZE` (4; 2 until
+  2026-11-30, below) up to the first
   barbarian turn, one more every `BARBARIAN_BAND_TURNS` (40, scaled by the speed's `barb_percent`)
-  turns after it, at most `BARBARIAN_BAND_MAX` (5) and a squad's places: at Noble and Normal speed 2
-  from turn 35, 3 from 75, 4 from 115, 5 from 155. FFH2 made every barbarian unit singly. Three
+  turns after it, at most `BARBARIAN_BAND_MAX` (5) and a squad's places: at Noble and Normal speed 4
+  from turn 35, 5 from 75. FFH2 made every barbarian unit singly. Three
   sources, each making FFH2's number of units in expectation:
   the wilderness spawn (`create_barbarian_units`) makes whole bands only, of `min(size, the area's
   quota)` units, when the area lacks that many (`max(1, (needed / 6 + 1) / n)` bands a turn; FFH2
@@ -140,11 +144,54 @@ went wrong", below.)
   the barbarian player is always the AI's). Ships and animals still come singly, as do the units
   other rules make (werewolves, Explore Lair's results, the Armageddon's). A band judges an attack
   on the rules' forecast of its squad against the defenders' and attacks at 50%, as lone barbarians
-  do on their duel odds. Over 16 games of 200 turns against the rules before: civilization cities
+  do on their duel odds. Over 16 games of 200 turns against the rules before (with bands starting
+  at 2): civilization cities
   barbarians took or razed 35 against 37; non-animal barbarian units alive at turn 200, 42 a game
   against 32.5 (about 6 of them waiting in their cities; bands live longer than single raiders);
   bands of 4 attacked a civilization city 20 times, took it 4 times and wiped its defending squad
   14 times.
+- **Barbarian bands start at 4** (the owner's decision, 2026-11-30: "increase the squad size of
+  barbarians, to perhaps 4 at the start"; docs/BARBARIANS.md), with the city guards (below):
+  `BARBARIAN_BAND_SIZE` 2 -> 4, `BARBARIAN_BAND_TURNS` 40 and `BARBARIAN_BAND_MAX` 5 unchanged, so
+  4 until the first barbarian turn + 39, then 5. Lairs of non-animals spawn fours at a quarter of
+  the chance. Not measured in games yet.
+- **City guards replace Sentinels** (the owner's decision, 2026-11-30; docs/SIEGES.md). Every city
+  has a guard squad of up to five guards, real units of a type set by its wall building (Town
+  Guard; Palisade Guard with a Palisade; Wall Guard with Walls or a Wall of Stone; the Living
+  Walls' Treant Guard). FFH2 has no such units. What differs from FFH2:
+  - free defenders: a city is founded with five, a city whose owner changes loses its guards and
+    starts with none, and a city musters one every 2 turns while not occupied and not besieged
+    (`GUARD_MUSTER_PERCENT` 50, plus the buildings' `guard_muster_change`); guards are never trained;
+  - immovable and bound to their city: they never move, attack, sally, upgrade or join an army,
+    and are never captured or converted;
+  - no upkeep (a free unit each), no XP given or gained, not counted for power, score, military
+    happiness or the barbarians' density;
+  - the no-defender anger (`city_no_military_percent_anger`) ends with a living guard **(default)**;
+  - guards fight last: a squad made only of guards defends only when no other squad on the plot
+    can fight; their HP, defence and magic defence grow with the city's defence;
+  - bombard: each guard takes the bombard rate, less the walls' bombard defence and
+    `guard_ranged_resist`, with no floor, so a bombard can kill a guard (soldiers as before, never
+    below 50%);
+  - muster and the type change wait while the city is besieged; a besieged port with an open
+    harbour musters at half the rate.
+  Gone with the Sentinels: `UNIT_SENTINEL`, the buildings' `sentinels`, `SENTINEL_REPAIR_PERCENT`,
+  the field's Sentinels (`battle_sentinels`, `battle_sentinel_defense`), `shots_at_walls`, and the
+  Sentinels' interception and "Sentinels first" targeting; `damage_vs_walls` is `damage_vs_guards`,
+  `sentinel_ranged_resist` is `guard_ranged_resist`, `sentinel_unit` is the building's
+  `guard_unit`, `sentinel_repair_change` is `guard_muster_change`. Measured in the lab with stand-in
+  units before the rules were built (docs/SIEGES.md, "Measured").
+- **The cards' guard effects** (2026-11-30, with the city guards; docs/CARDS.md): the Bastion
+  gives the defenders of its plot +50% defence (`battle_defender_defense`, the larger of it and an
+  improvement's `engagement_defense`) in place of its Sentinels **(default)**; the Cairn has
+  `engagement_defense` 75 (was 50 and a Sentinel) **(default)**; Fire Arrows keep +100% damage to
+  guards only; the Powder Charge kills every guard of an adjacent city at war, with no battle
+  **(default)**; the Siege Colossus's first pass is a plain BOMBARD; the Arcane Fortress's guards
+  take 50% less from bombards, BOMBARD and SHOOT; the Living Walls make the city's guards Treant
+  Guards; the Free City Charter's building has Wall Guards, +50 muster and +50% defence, and the
+  new Free City's guards are mustered at once **(default)**; the Legendary Palisade musters a
+  guard every turn (`guard_muster_change` 50) and the Legendary Walls have defence 60 and bombard
+  defence 60 **(default)**; the Halo, the Whisperer, the Last Stand Hymn, the Unconquered City and
+  the Font of Rebirth treat a guard as any unit.
 - **A unit that changes hands leaves a ship that does not** (a fix, 2026-11-29; `unit_convert`).
   FFH2's `CvUnit::convert` puts the new unit aboard the old unit's transport, whoever owns it.
   Here it boards that transport only when the transport is its own team's, as boarding asks of
@@ -439,6 +486,7 @@ flag.
   crossings take the wading rule too. Unchanged: base damage, heals, armor, first strikes,
   Wardance, the Spellsword, the Sentinels' rule, the hits that are a percent of max HP (the
   defensive strike, the Thunderhead Tower, the Halo). The balance lab has a ground word `river`.
+  (Sentinels were replaced by city guards on 2026-11-30: docs/SIEGES.md.)
 
 - **Squads; frontage gone; the ground's own rules** (the owner's decision, 2026-11-21;
   docs/ENGAGEMENTS.md, "Squads" and "The ground"). Every land fighting unit stands in a squad: a
@@ -453,8 +501,9 @@ flag.
   lost battle outside a city pushes every defender on the plot back), one squad's lost battle moves
   the whole stack off the plot, its reserve squads too. Frontage goes: no slots by terrain,
   feature or hills (`iEngagementSlotsChange`, `ENGAGEMENT_SLOTS_*` gone), no river slots, no slot
-  cost for a city's Sentinels (they stand in the defender's front cells on top of its squad,
-  displacing its units to the nearest free cell: walls are stronger than before), no Trench slot
+  cost for a city's Sentinels (they stood in the defender's front cells on top of its squad,
+  displacing its units to the nearest free cell, until the city guards replaced them on
+  2026-11-30: docs/SIEGES.md), no Trench slot
   cut. The ground's lines instead: in a forest or jungle stabs deal 150% and large units 75%; on
   open flat land large units deal 120%; on hills the attacker's charges lose the first-round bonus;
   a marsh stops charges and large units deal 75%; an attacker crossing a river deals 50% in round 1
@@ -756,7 +805,8 @@ flag.
   city counter advances under at least 3 visible non-animal adjacent enemy land soldiers and half
   its physical defending force, rounded up. An open harbour prevents it. Two turns of Hunger
   (`SIEGE_HUNGER_TURNS`) block all healing; later turns take 10% HP down to 25% and reduce battle
-  damage by 25%. Applies to every physical unit in the city; Sentinels are exempt. One relieved
+  damage by 25%. Applies to every physical unit in the city but its guards (Sentinels until
+  2026-11-30). One relieved
   turn pauses the counter; two consecutive ones reset it. Counter and relief progress survive
   capture. Previews name a withdrawal's effect; commands ask before ending an investment past
   Hunger. AI investing forces hold, garrisons can sortie, and local armies respond to invested
@@ -799,7 +849,8 @@ flag.
   *Interception*: a group that steps onto a plot of a sea where an enemy patrols is attacked once
   by that enemy's strongest ship on Patrol there with at least 50% odds (a duel, the ship does not
   move; each ship once a turn). *A port under siege* with an open harbour heals its units and repairs
-  its Sentinels at half the city's rate (FFH2 and docs/SIEGES.md before: none). *Shore fire*: before round 1 of a battle on land, up
+  its Sentinels at half the city's rate (FFH2 and docs/SIEGES.md before: none; since 2026-11-30 it
+  heals and musters its guards at half the rate, docs/SIEGES.md). *Shore fire*: before round 1 of a battle on land, up
   to 3 warships with a bombard rate per side on the water next to it fire once each (once a turn),
   a SHOOT hit each that never takes a unit below 1 HP. Save format 34.
 - **The sea, phase 3: fleets** (docs/NAVAL.md, section 7; 2026-11-11, the owner's direction). A
@@ -833,7 +884,8 @@ flag.
   decision: `GAMEOPTION_ENGAGEMENTS` was removed, every game fights it, the AI-only ones too, with or
   without armies; older saves do not load): a land attack is a **formation battle** (revision 4,
   the owner's Ogre Battle-style engagements, 2026-10-31), not a duel. Each side has its slots (10 a
-  side on open land, fewer on rough ground and against a walled city's Sentinels) and a grid of three rows by
+  side on open land, fewer on rough ground and against a walled city's Sentinels; slots went with
+  the squads, 2026-11-21) and a grid of three rows by
   `max(2, ceil((slots + 2) / 3))` lanes; the attacker stands in the formation its order gives (the
   player's) or the rules' auto formation, the defender in the auto formation; large units (giants,
   elephants, dragons, golems, treants, ...) fill two cells and have 150% HP. Units take one of eight
@@ -861,7 +913,8 @@ flag.
   with more units fallen loses; (3) the side that lost more HP loses (every one of its units' HP
   when the engagement began less its HP at the end: a fallen unit's all of it, a withdrawn one's
   all it had left, as its withdrawal took the place of a killing hit; heals in the battle taken
-  back; a city's Sentinels, which count in this rule only, on the defender's side; the opening's
+  back; a city's Sentinels, which count in this rule only, on the defender's side, until the city
+  guards, units like any other, replaced them on 2026-11-30; the opening's
   defensive strikes and pre-battle damage included); none: no loser. (The first version that day
   had rule 3 alone; it let a line that wiped out wounded defenders lose.) When the defenders lost outside a city, every defender left on the plot (the
   line's survivors, those that sat out, the reserve) is pushed back to a plot next to it, the
@@ -926,7 +979,9 @@ flag.
   built under siege start breached, a conquered city's are breached. A bombard hits the Sentinels
   (its rate less the walls' bombard defence, in percent of their HP) and the soldiers (half that,
   never below half their HP), no longer the city's defence. Each kill's XP is shared equally by the
-  killing side's units in the battle (it was shared by damage dealt). Save format 14.
+  killing side's units in the battle (it was shared by damage dealt). Save format 14. (Sentinels
+  were replaced by city guards on 2026-11-30: above, "City guards replace Sentinels", and
+  docs/SIEGES.md.)
 - **Gifts and demands** (`crates/ffh-core/src/tribute.rs`; the owner's design, 2026-11-03). A
   deal proposed from the diplomacy screen in which the proposer only gives is a gift, one in which
   it only takes is a demand. The receiver of a gift and the payer of a demand record it with its
@@ -1036,7 +1091,8 @@ flag.
       war with the builder, also in that civ's land; the holder's units on it heal as in their own
       city.
     - *Powder Charge* (Engineer, III, Blasting Powder; national unit, 2): Detonate next to a city
-      of a civ at war breaches every Sentinel of that city, with no battle, and uses the Charge up.
+      of a civ at war with living guards kills every guard of that city, with no battle, and uses
+      the Charge up (it breached the Sentinels until 2026-11-30).
     - *Prize Courts* (Merchant, II, Sailing; national building): the owner's ships capture an
       enemy ship they defeat half the time.
     - *Hall of Judgment* (Prophet, the Order, Orders from Heaven; national building): the owner's
@@ -1096,14 +1152,15 @@ flag.
       city, after the morale check and the defensive strikes, each attacking unit in the rear row
       loses 30% of its max HP, less its lightning resistance, never below 1 HP.
     - *Arcane Fortress* (Sage, III, Arcane Lore; national wonder, never captured): its city's
-      Sentinels take 50% less damage from map bombards and from Bombard and Shoot in battle.
+      guards take 50% less damage from map bombards and from Bombard and Shoot in battle
+      (`guard_ranged_resist`; its Sentinels until 2026-11-30).
     - *Elemental Forge* (Sage, II, Elementalism; buildings): a city builds a Fire Forge (needs
       Fire mana) or a Storm Forge (needs Air mana), not both; the units it trains deal fire or
       lightning damage with their physical attack (cut by the target's resistance) and are immune
       to that element.
     - *Living Walls* (Prophet, the Fellowship of Leaves, Way of the Forests; national building):
-      its city's Sentinels have the Treant's base HP (180) and attack (100), still grown by the
-      city's defence.
+      its city's guards are Treant Guards (HP 90, attack 100, defence 30), still grown by the
+      city's defence (until 2026-11-30 its Sentinels had the Treant's HP and attack).
     - *Templar* (Prophet, the Order, Orders from Heaven; promotion for Crusaders): at the end of
       each battle round the unit heals the nearest ally behind it 20 HP; immune to fear.
     - *Herald of Agares* (Prophet, the Ashen Veil, Malevolent Designs; one per player): a tier 4
@@ -1115,11 +1172,11 @@ flag.
     - *Moat* (Engineer, I, Masonry; building): in the first battle at its city each game turn, the
       attacker's Strike, Charge and Stab in round 1 are spent.
     - *Siege Colossus* (Engineer, III, Machinery; one per player, tier 4, large): Bombard in round
-      1, then Strike with Trample from the front, +100% damage to Sentinels; it bombards cities up
-      to 2 plots away, and a city it bombards counts as besieged until its next turn (its Sentinels
-      do not repair).
+      1, then Strike with Trample from the front, +100% damage to guards (`damage_vs_guards`); it
+      bombards cities up to 2 plots away, and a city it bombards counts as besieged until its next
+      turn (its guards do not heal or muster).
     - *The Unconquered City* (Bard, II, Code of Laws; building, never captured): while its city has
-      never changed hands, its defenders (units and Sentinels) deal 50% more damage.
+      never changed hands, its defenders (its guards among them) deal 50% more damage.
     - *Last Stand Hymn* (Bard, II, Drama; building): in a battle at its city, once half the
       defender's units in the battle have fallen, the rest deal double damage.
     - *Wardance* (Bard, II, Bronze Working; promotion for melee units of level 5): the unit's
@@ -1188,8 +1245,9 @@ flag.
       2 gold a hammer left under any civic.
     - *Free City Charter* (Engineer, II, Construction; world spell at a city): one of your cities
       other than the capital becomes the Free City of its name, an independent civilization (not a
-      vassal) with your land units in it, a Wall of Stone, 3 Sentinels and +50% defence for the
-      units fighting in it; +4 toward you.
+      vassal) with your land units in it, a Wall of Stone, a full guard squad of Wall Guards at
+      once and one more each turn (3 Sentinels until 2026-11-30), and +50% defence for the units
+      fighting in it; +4 toward you.
     - *Mirror Colony* (Sage, III, Pass Through the Ether; world spell): two cities of yours on the
       largest unclaimed region; a Mirror Gate in your capital and the first of them, through which
       a land unit steps between your gate cities that hold no enemy unit (its moves spent).
@@ -1282,8 +1340,8 @@ flag.
       its city trains have Demon Slaying and Undead Slaying.
     - *Shieldbearer* (Engineer, II, Bronze Working; promotion, melee units of level 3): in the front
       row it takes the shots, stones and damage spells aimed down its lanes, at 50% less damage.
-    - *Fire Arrows* (Engineer, I, Archery; promotion, archers): its shots hit the standing Sentinels
-      first, at a stone's damage, with +100% damage to walls.
+    - *Fire Arrows* (Engineer, I, Archery; promotion, archers): +100% damage to guards
+      (`damage_vs_guards`; until 2026-11-30 its shots also hit the standing Sentinels first).
     - *War Drums* (Bard, I, Festivals; the War Drummer, national unit, 2): while it fights, its side
       is immune to fear and has +1 speed in round 1.
     - *Leviathan Harpoons* (Merchant, II, Optics; promotion, ships): double naval damage against sea
@@ -1297,12 +1355,14 @@ flag.
     - *The Gilded Legion* (Merchant, III, Mercantilism; national building): its city chooses a
       civilization it has met and trains that civilization's units at 150% cost.
     - *Cairn Golem* (Engineer, I, Masonry; national unit, 3): Raise the Cairn turns it into a
-      permanent Cairn on a hill: +50% defence and a Sentinel for the defender in battles there, sight
+      permanent Cairn on a hill: +75% defence for the defender in battles there (+50% and a
+      Sentinel until 2026-11-30), sight
       3 for units on it.
     - *Automatons* (Engineer, III, Mithril Working; national unit, 6): not alive (immune to fear),
       immune to charms and hexes in battle, no experience, healing only in a city with a Forge.
     - *Bastion* (Engineer, III, Machinery; one per player, cannot attack): when its plot is
-      attacked, its side fights with two more Sentinels at +100% HP and defence.
+      attacked, its side's units have +50% defence (`battle_defender_defense`; two more Sentinels
+      at +100% HP and defence until 2026-11-30).
     - *Lantern of Lugus* (Prophet, good, I, Ancient Chants; the Dawnbringer, national unit, 2): an archer whose shots deal holy damage; it sees invisible units within 2
       plots.
     - *Orrery of Ceridwen* (Sage, II, Astronomy; world wonder): its city has +2 research per 10

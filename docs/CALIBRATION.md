@@ -189,7 +189,8 @@ same game with telemetry on and off.
   attacks fight one after another: each entry's pool in its auto formation, then its reserve in
   theirs (every unit once, at most `FORECAST_MAX_WAVES` = 8 battles), then the next entry. In each
   run the defenders that fell or fled are gone, the survivors keep their damage, the strikers used
-  up stay used up, the city's Sentinels keep their HP; each battle meets the defenders left (its
+  up stay used up (the city's guards are defenders like the rest; until 2026-11-30 the city's
+  Sentinels kept their HP); each battle meets the defenders left (its
   plan built once per set of defenders left). Approximation: the defender's formation of the
   survivors is the rules' auto formation from the game's state (earlier damage in the run does not
   reorder it). Test `the_forecast_of_waves_carries_the_battle_on`.
@@ -219,7 +220,8 @@ battles (waves).
   `View`; entries keyed by the inputs (sorted) and checked against a fingerprint of what changes
   within a turn (every unit involved and on the target: place, damage, moves, attacks, experience,
   level, promotions, fortification; the target's owner, feature and improvement, its city's
-  defence damage and each of its Sentinels' damage).
+  defence damage; a city's guards are units on the target; until 2026-11-30 also each of its
+  Sentinels' damage).
 
 Calls (16 games, 300 turns, telemetry on, every shadow prediction above): 5,190 forecasts asked per
 game (17 per game turn; 6.5 per player-turn call that asked any), 4% answered by the cache; the

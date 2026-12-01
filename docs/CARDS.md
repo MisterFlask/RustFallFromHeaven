@@ -132,11 +132,12 @@ help):
 | buildings | `naval_capture_percent` | Prize Courts | the owner's ships capture the ships they defeat with this chance |
 | promotions | `false_colours` | False Colours | the unit may attack units of a civ at peace without a declaration; the war is declared at the battle, whose defenders get no defensive strikes and no fortification |
 | buildings | `pre_battle_damage` `{row, percent, damage_type}` | Thunderhead Tower | at the start of every battle at its city but a later battle of an assault (docs/ENGAGEMENTS.md, "Pressing on at a city"), each attacking unit in `row` (`FRONT`, `MIDDLE`, `REAR`) loses `percent` of its max HP, cut by its resistance to `damage_type`, never below 1 HP; after the morale check and the defensive strikes, not on units that sat out; logged as `LogEvent::BuildingStrike` |
-| buildings | `sentinel_ranged_resist` | Arcane Fortress | percent less damage its city's Sentinels take from bombards on the map and from BOMBARD and SHOOT in battle |
-| buildings | `sentinel_unit` | Living Walls | its city's Sentinels fight with this unit type's attack and HP (grown by the city's defence as before; one cell each) |
+| buildings | `guard_ranged_resist` | Arcane Fortress | percent less damage its city's guards take from bombards on the map and from BOMBARD and SHOOT in battle (`sentinel_ranged_resist`, of its Sentinels, until 2026-11-30) |
+| buildings | `guard_unit` | Living Walls | its city's guards are of this unit type when it is the highest rank among the city's buildings' (docs/SIEGES.md; the Living Walls': `UNIT_TREANT_GUARD`, HP 90, attack 100, defence 30, magic defence 30, defined in the card's file; until 2026-11-30 `sentinel_unit` gave its Sentinels the Treant's attack and HP) |
+| buildings | `guard_muster_change` | Free City Charter (and the Legendary Palisade) | percent more guard muster progress a turn for its city (docs/SIEGES.md; `sentinel_repair_change` until 2026-11-30) |
 | buildings | `hold_melee_passes` | Moat | in the first battle at its city each game turn (no battle report at the city this turn), the attacker's STRIKE, CHARGE and STAB actions in passes 1 to N are spent (`Note::Held`, nothing drawn); the Moat's 1: the first pass (`hold_melee_rounds`, round 1, until 2026-11-29) |
-| buildings | `last_stand_damage` | Last Stand Hymn | in a battle at its city, once half the defender's committed units (not Sentinels) have fallen, the rest deal this percent more damage |
-| buildings | `never_lost_damage` | The Unconquered City | while its city has never changed hands (`never_lost` and its original owner owns it), its defenders (units and Sentinels) deal this percent more damage (the pairs' percentage) |
+| buildings | `last_stand_damage` | Last Stand Hymn | in a battle at its city, once half the defender's committed units (its guards counted as any unit) have fallen, the rest deal this percent more damage |
+| buildings | `never_lost_damage` | The Unconquered City | while its city has never changed hands (`never_lost` and its original owner owns it), its defenders (its guards among them) deal this percent more damage (the pairs' percentage) |
 | buildings | `exclusive_with` `[class]` | Elemental Forge | a city with a building of one of these classes cannot build it |
 | improvements | `engagement_attacker_first_round_percent` | Trench | the attacker's hits in battles on its plot, the whole battle, percent (80; `GroundRule::Trench`; 60 in round 1 until one-round battles, 2026-11-29; was -3 attacker slots until frontage went, 2026-11-21) |
 | units | `engage_first_pass` `{action, pattern}` | Siege Colossus | what it does in a battle's first pass from any row (`engage_first_round`, all of round 1, until 2026-11-29), with the row's count, in place of the row's action; its pattern then (`SINGLE` without one) |
@@ -158,8 +159,8 @@ help):
 | units, promotions | `battle_front_caster` | Battlemage | from the front row it casts as many spells as from its best row |
 | units, promotions | `battle_hex_ward` | Abjurer | while on the field, the enemy's hexes have no effect on its side, the pre-battle hexes included |
 | units, promotions | `battle_end_charms` | Abjurer | while on the field, the enemy side's charms end at the start of the battle's second pass (of each round after the first until 2026-11-29) |
-| units, promotions | `battle_presence` | Gravity Well, The Whisperer | a pre-battle hex of its presence in the line at the start: `GROUNDING` (the enemy's charges are strikes for the battle), `MADNESS` (in the battle's first pass the enemy's fighter with the highest A, not a Sentinel, hits its own side) |
-| units, promotions | `battle_revive` | Halo | once per battle its heal also brings back the first fighter of its side that fell, at this percent of its HP, in its cell if free, else the rear cell of its lanes; never a Sentinel; the kill is undone |
+| units, promotions | `battle_presence` | Gravity Well, The Whisperer | a pre-battle hex of its presence in the line at the start: `GROUNDING` (the enemy's charges are strikes for the battle), `MADNESS` (in the battle's first pass the enemy's fighter with the highest A, a guard as any unit, hits its own side) |
+| units, promotions | `battle_revive` | Halo | once per battle its heal also brings back the first fighter of its side that fell, at this percent of its HP, in its cell if free, else the rear cell of its lanes (a guard as any unit); the kill is undone |
 | units, promotions | `battle_dispel` | Spellbreaker | each hit it lands ends the target's charms and its dispellable promotions' attack, defence, magic defence and first strikes for the battle |
 | units, promotions | `battle_damage_vs_summons` | Spellbreaker | percent more damage to units with a duration and to illusions |
 | units, promotions | `battle_spell` | Homunculus Vats | it knows this battle spell, whatever the spell's prerequisites; one such promotion a unit |
@@ -187,9 +188,8 @@ help):
 | projects | `repeat_cost_percent` | Pillar of Dawn | each completion by a team makes the ritual's next cost this percent of the last (200: twice; at most 16 times) |
 | buildings | `reveals_sites` | The Second Sky | when built, its owner's team has every plot with a mana resource, a unique feature, a lair (an improvement that spawns) or a goody hut revealed |
 | civilizations | `hills_yield_change` (yields) | Wake the Hill Clans | the yields each plot on hills it owns gives more (`plot_calculate_nature_yield`) |
-| units, promotions | `battle_shield` | Shieldbearer | in the front row, the SHOOT, BOMBARD and SPELL aimed at a unit in its lanes hit it instead (as a Sentinel takes them); it takes this percent less damage from SHOOT, BOMBARD and SPELL hits |
-| units, promotions | `shots_at_walls` | Fire Arrows | its SHOOT takes the enemy's standing Sentinels first, as BOMBARD does, at a stone's damage (no city penalty on a Sentinel) |
-| promotions | `damage_vs_walls` (the unit key, on a promotion too) | Fire Arrows | percent more damage to Sentinels, added to its unit type's |
+| units, promotions | `battle_shield` | Shieldbearer | in the front row, the SHOOT, BOMBARD and SPELL aimed at a unit in its lanes hit it instead; it takes this percent less damage from SHOOT, BOMBARD and SPELL hits |
+| promotions | `damage_vs_guards` (the unit key, on a promotion too) | Fire Arrows (100), Siege Colossus (100, on the unit) | percent more damage of its hits to city guards, added to its unit type's (`damage_vs_walls` until 2026-11-30; Fire Arrows' `shots_at_walls`, its SHOOT taking the Sentinels first, went with the Sentinels) |
 | units, promotions | `battle_drums` | War Drums | while it is committed (and does not sit out), its side is immune to fear at the morale check, and has this much more speed in the battle's first pass (the most of its side's drums; round 1 until 2026-11-29) |
 | units, promotions | `charge_anywhere` | Gryphon Riders | its CHARGE is a charge where flanking works, whatever the ground: any enemy, the highest threat for its HP, the charge's bonus |
 | units | `no_rest_on_water` | Gryphon Riders | a path ends none of its turns over water, and at the end of its owner's turn it lands on the nearest land plot it could enter (`player_do_turn`) |
@@ -197,8 +197,8 @@ help):
 | units | `attack_damage_type` (the promotion key, on a unit type too) | Lantern of Lugus | its physical attack deals this damage type (the Dawnbringer: holy) |
 | units | `no_experience` | Automatons | it gains no experience |
 | units | `heal_building_class` | Automatons | it heals only in a city of its team with a building of this class (a Forge) |
-| units, promotions | `battle_sentinels`, `battle_sentinel_defense` | Bastion | when its plot is attacked, its side fights with this many more Sentinels, their HP and defence grown by `battle_sentinel_defense` percent (below, "Field Sentinels") |
-| improvements | `battle_sentinels`, `engagement_defense` | Cairn Golem | in battles on its plot the defender fights with this many Sentinels (grown by `engagement_defense`), and its units have `engagement_defense` percent more Dv (not A) |
+| units, promotions | `battle_defender_defense` | Bastion (50) | when its plot is attacked, the defender's units have this percent more defence: the same term and place as an improvement's `engagement_defense`, the larger of the two, not the sum **(default)** (until 2026-11-30: `battle_sentinels` 2 and `battle_sentinel_defense` 100, two more Sentinels; below, "Field Sentinels") |
+| improvements | `engagement_defense` | Cairn Golem (75) | in battles on its plot the defender's units have this percent more Dv (not A) (until 2026-11-30: 50, and `battle_sentinels` 1, a Sentinel) **(default)** |
 | promotions | `naval_damage_vs` (unit classes) | Leviathan Harpoons | percent more damage its ship deals in the rounds it wins of a naval battle against units of these classes |
 | leader_heads | `minor_leader_of` (a civilization), `preferred_breakaway` (bool, default false) | Breakaway factions | a minor leader of the civilization, absent from starting leader lists; preferred leaders are chosen before major or legacy minor leaders (section 4); the leader's help names the civilization |
 | buildings | `legion_cost_percent` | The Gilded Legion | once built, the city chooses a civilization it has met (`SPELL_GILDED_LEGION`, at a player: `City::legion_civ`); it then trains that civilization's unit of each class (not world units) as that civilization's city would, at this percent of its cost (`city_legion_unit_civ`) |
@@ -233,19 +233,18 @@ a fighter revived), each `{unit, lane, row, hp}`; the battle screens fold it
 
 **Battle kit** (the batch "battle more"; `ffh_data::BattleKit`, `crates/ffh-data/src/infos/battle_kit.rs`),
 read the same way on a unit type and a promotion; a unit has its type's and its promotions'
-(`GameData::unit_battle_kit`). The rules are `engagement/more_cards.rs` (the fighters' `Kit`, the field
-Sentinels, the Cairn's defence, the drums at the morale check, the harpoons at sea) and the resolver's
+(`GameData::unit_battle_kit`). The rules are `engagement/more_cards.rs` (the fighters' `Kit`, the Bastion's
+and the Cairn's defence, the drums at the morale check, the harpoons at sea) and the resolver's
 `formation/more_cards.rs` (reach, flanking, damage, charms and hexes, the drums' pass); their AI is
 `crates/ffh-ai/src/cards_battle_more.rs`; ffh-play's help describes every key (`kit_lines`).
 
-**Field Sentinels** (the Bastion, the Cairn): the defender's candidates' `battle_sentinels` and the
-defended plot's improvement's are Sentinels of the defender: `UNIT_SENTINEL`'s values, HP and
-defence grown by the most of their sources' growth (`battle_sentinel_defense`, the improvement's
-`engagement_defense`). They take the defender's cells after the city's Sentinels (`Slots::field_sentinels`,
-the front row, the lanes nearest the centre first), cost no slot, are whole at the start of each
-battle (nothing keeps their damage: `Setup::field`, `SentinelSource::Field`) and hold no plot: the
-plot falls once the defender's units are gone. A Bastion that cannot attack brings none to its stack's
-attacks.
+**Field Sentinels** (the Bastion, the Cairn; removed 2026-11-30, the owner: "this replaces the
+adding of sentinels to existing armies"; docs/SIEGES.md). Until then the defender's candidates'
+`battle_sentinels` and the defended plot's improvement's were Sentinels of the defender, whole at
+the start of each battle, in the front cells after the city's Sentinels, holding no plot. Now the
+Bastion gives its plot's defenders +50% defence (`battle_defender_defense`) and the Cairn +75%
+(`engagement_defense`), the larger of the two where both apply **(default)**. A Bastion that
+cannot attack adds nothing to its stack's attacks.
 
 ## 3. Card world spells and remote targets
 
@@ -575,7 +574,7 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | E07 Wall of the Kings | Engineer | built |
 | E10 Harbor Chain | Engineer | built |
 | E12 Siege Lines | Engineer | built |
-| E13 Powder Charge | Engineer | built |
+| E13 Powder Charge | Engineer | built (since 2026-11-30, next to a city at full war with living guards, the most then the first in direction order, the Charge is used up and every guard of the city is killed, no battle **(default)**; it breached the Sentinels before; its target text: `Requires a city at war with you next to the caster, with guards.`) |
 | M02 Prize Courts | Merchant | built |
 | P03 Hall of Judgment (Courts of Junil renamed) | Prophet | built |
 | Causeway | Engineer | built (a dam: ships cannot enter it; built by Work Boats) |
@@ -597,15 +596,15 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | M19 Grand Order | Merchant | built (world spell; B3) |
 | M18 Mammon's Bargain | Merchant | built (world spell; B3) |
 | G14 Thunderhead Tower | Sage | built (`sage_thunderhead_tower.jsonc`) |
-| G16 Arcane Fortress | Sage | built (`sage_arcane_fortress.jsonc`) |
+| G16 Arcane Fortress | Sage | built (`sage_arcane_fortress.jsonc`; `guard_ranged_resist` 50 since 2026-11-30) |
 | Elemental Forge (G09's rework) | Sage | built: the Fire Forge and the Storm Forge (`sage_elemental_forge.jsonc`) |
-| P01 Living Walls | Prophet (the Fellowship of Leaves) | built (`prophet_living_walls.jsonc`) |
+| P01 Living Walls | Prophet (the Fellowship of Leaves) | built (`prophet_living_walls.jsonc`; since 2026-11-30 `guard_unit: UNIT_TREANT_GUARD`, its city's guards Treant Guards) |
 | P04 Templar | Prophet (the Order) | built: a promotion for Crusaders (`prophet_templar.jsonc`) |
 | P10 Herald of Agares | Prophet (the Ashen Veil) | built (`prophet_herald_of_agares.jsonc`) |
 | E04 Siege Ballista | Engineer | built (`engineer_siege_ballista.jsonc`) |
 | E05 Trench | Engineer | built (`engineer_trench.jsonc`) |
 | E14 Moat | Engineer | built (`engineer_moat.jsonc`) |
-| E15 Siege Colossus (the owner's rework) | Engineer | built (`engineer_siege_colossus.jsonc`) |
+| E15 Siege Colossus (the owner's rework) | Engineer | built (`engineer_siege_colossus.jsonc`; since 2026-11-30 its first pass is a plain BOMBARD, no "Sentinels first", with `damage_vs_guards` 100; its bombard still makes the city count as besieged until the city's next turn, cleared after the guards' step) |
 | B11 The Unconquered City | Bard | built (`bard_unconquered_city.jsonc`) |
 | B14 Last Stand Hymn | Bard | built (`bard_last_stand_hymn.jsonc`) |
 | B15 Wardance | Bard | built (`bard_wardance.jsonc`) |
@@ -626,7 +625,7 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | G06 Spellsword (`sage_spellsword`: six promotions, one a unit) | Sage | built |
 | G18 Gravity Well (`sage_gravity_well`) | Sage | built |
 | P05 The Whisperer (`prophet_whisperer`) | Prophet | built |
-| P11 Halo (`prophet_halo`) | Prophet | built |
+| P11 Halo (`prophet_halo`) | Prophet | built (a guard is a unit like any other for it since 2026-11-30, as for the Whisperer, the Last Stand Hymn, the Unconquered City and the Font of Rebirth) |
 | Spellbreaker (`sage_spellbreaker`) | Sage | built |
 | Contingency (`sage_contingency`: Strike and Recall, one held at a time) | Sage | built |
 | Battlemage (`sage_battlemage`) | Sage | built |
@@ -648,7 +647,7 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | P18 Founding of the Dawn Knights | Prophet | built (batch B4) |
 | P19 The Fey Court Awakens | Prophet | built (batch B4) |
 | M07 The Condottieri Free State | Merchant | built (batch B4) |
-| Free City Charter (reworked) | Engineer | built (batch B4) |
+| Free City Charter (reworked) | Engineer | built (batch B4; since 2026-11-30 its building has `guard_unit: UNIT_WALL_GUARD`, `guard_muster_change` 50 (a guard every turn) and `defender_defense` 50, and the spell fills the new Free City's guard squad at once, the one exception to a new owner starting with none **(default)**; its garrison transfer never moves guards) |
 | Mirror Colony | Sage | built (batch B4) |
 | Rite of the Necropolis | Prophet [evil or neutral: `card_block_alignment` good] | built (batch B8; its cities start with two Pyre Zombies each) |
 | Wake the Hill Clans | Engineer | built (batch B8; the hills: 6 or more within 3 plots of its first city) |
@@ -669,9 +668,9 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | Witch-Hunter (`prophet_witch_hunter`) | Prophet | built |
 | Gryphon Riders (`bard_gryphon_riders`) | Bard | built (withdrawal 25%, as the other riders: not in the spec's sheet) |
 | The Gilded Legion (`merchant_gilded_legion`) | Merchant | built (the choice is a spell of a unit in the city) |
-| Cairn Golem (`engineer_cairn_golem`: Raise the Cairn) | Engineer | built |
+| Cairn Golem (`engineer_cairn_golem`: Raise the Cairn) | Engineer | built (the Cairn's `engagement_defense` 75 and no Sentinel since 2026-11-30 **(default)**) |
 | Automatons (`engineer_automatons`) | Engineer | built (without the spec's supply part: the game has no supply rule) |
-| Bastion (`engineer_bastion`) | Engineer | built (its Sentinels fight when its plot is attacked, not in its stack's attacks) |
+| Bastion (`engineer_bastion`) | Engineer | built (+50% defence for the defenders when its plot is attacked, `battle_defender_defense`, not in its stack's attacks; two Sentinels until 2026-11-30) |
 | Lantern of Lugus (`prophet_lantern_of_lugus`: the Dawnbringer) | Prophet | built (no Glare; an archer's rows and levers, its shots holy) |
 ## 6. New civilizations
 

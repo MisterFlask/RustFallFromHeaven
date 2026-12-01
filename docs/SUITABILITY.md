@@ -207,11 +207,14 @@ The food-kept cap of 60% (rule 8) applies to the Granary and Smokehouse together
 
 | Standard | Lesser | Fine | Grand | Legendary |
 |---|---|---|---|---|
-| **Palisade**: +10% defense; 2 Sentinels | +5%; 1 Sentinel | +15%; 2 | +20%; 3 | **Thornwall**: Grand, and its Sentinels repair twice as fast |
-| **Walls**: +25% defense; +25% bombard defense; 2 Sentinels | +12%; +12%; 1 Sentinel | +38%; +38%; 2 | +50%; +50%; 3 | **Bastion**: +50%; +50%; 4 Sentinels |
+| **Palisade**: +10% defense; Palisade Guards | +5% | +15% | +20% | **Thornwall**: Grand, and a guard mustered every turn (`guard_muster_change` 50) |
+| **Walls**: +25% defense; +25% bombard defense; Wall Guards | +12%; +12% | +38%; +38% | +50%; +50% | **Bastion**: +60%; +60% **(default)** |
 
-Sentinels are this game's siege mechanic (docs/SIEGES.md). A Sentinel count does not halve
-cleanly, so Lesser walls have 1 Sentinel and the extra Sentinels come at Grand and Legendary.
+Every tier of a wall building gives the city its guard type (docs/SIEGES.md: a tier variant
+inherits its Standard building's `guard_unit`); the tiers act through the city's defence, which
+grows the guards. Tiers no longer change a count. (Until 2026-11-30 the walls had Sentinels, 1 at
+Lesser, 2 at Standard and Fine, 3 at Grand, 4 for the Bastion, and the Thornwall's repaired twice
+as fast; the Bastion was +50%; +50%.)
 
 ### 3.9 Military buildings that unlock units
 
@@ -372,8 +375,8 @@ would break, and buildings that can't be built normally.
   at load: each family's `tier_variants`, the Standard building's tier, `rolls_tier` on the
   classes (a class with variants, or a buildable wonder class no victory needs). New building
   keys: `unlocked_unit_experience`, `unlocked_unit_production_modifier`, `unlocked_unit_promotion`,
-  `extra_free_promotion`, `bonus_yield_changes`, `population_commerces`, `sentinel_repair_change`
-  (comments at the top of building_variants.jsonc). Names: `TXT_KEY_BUILDING_<X>_<TIER>` in
+  `extra_free_promotion`, `bonus_yield_changes`, `population_commerces`, `guard_muster_change`
+  (`sentinel_repair_change` until 2026-11-30; comments at the top of building_variants.jsonc). Names: `TXT_KEY_BUILDING_<X>_<TIER>` in
   en.tsv.
 - **Rules** (`crates/ffh-core/src/city/tiers.rs`). `City::building_tiers`, rolled in `city_init`
   for a new city (one `soren_rand` draw per class), carried over by `player_acquire_city`. A city

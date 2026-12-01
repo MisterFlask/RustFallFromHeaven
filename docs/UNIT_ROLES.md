@@ -59,9 +59,11 @@ Who can hit whom decides what a unit is for (docs/ENGAGEMENTS.md, "Action kinds 
 
 Consequences a design has to use: the **front** is hit by strikes; the **back** (the backmost unit
 of a lane, which is the middle row when the rear is empty) by shots, spells and bombards; a unit
-in the middle with someone behind it is hit only by charges, stabs and splash. Two interceptions
-exist: anti-flank units take the charges aimed at their side's units in reach, and a city's
-Sentinels take the shots and spells aimed down their lanes. Everything that dives (charge, stab)
+in the middle with someone behind it is hit only by charges, stabs and splash. Interception
+exists: anti-flank units take the charges aimed at their side's units in reach (and the
+Shieldbearer the shots, stones and spells down its lanes); until 2026-11-30 a city's Sentinels
+took the shots and spells aimed down their lanes (replaced by city guards, docs/SIEGES.md).
+Everything that dives (charge, stab)
 is checked only by interception and by what it does to the diver.
 
 **Magnitudes.** Type modifiers today are percentages of A and D, and the damage formula flattens
@@ -97,7 +99,7 @@ hits that type, the defence half when that type hits it) of +100% makes a unit d
 |---|---|---|---|
 | L7 | Reach of an action | fixed per kind | **engine**: a shot at the front (javelins), a strike that reaches the second row (polearms), a stab only at the back row |
 | L8 | Target priority | fixed per kind | **engine**: a unit that goes for mounted units, casters and healers, the wounded, the largest |
-| L9 | Interception | anti-flank (charges), Sentinels (shots, spells) | a shield unit that takes the shots aimed down its lane; a bodyguard that takes the stabs at its neighbours (**engine**, after the Sentinels' rule) |
+| L9 | Interception | anti-flank (charges), Sentinels (shots, spells; until 2026-11-30) | a shield unit that takes the shots aimed down its lane; a bodyguard that takes the stabs at its neighbours (**engine**, after the Sentinels' rule) |
 | L10 | Accuracy, evasion, crit | the stat sheet | an evasion-against-accuracy axis (evasive raiders, accurate missiles); crit immunity for armour (**engine**) |
 | L11 | Flat armour | none | **engine**: each physical hit less N HP (at least 1); armour piercing ignores it. Answers swarms and multi-target chip damage (P6) without touching HP |
 | L12 | Timing | speed, first strikes, the charge's round-1 bonus | **engine** for the rest: a round-1 volley, rage that grows each round, a last stand |
@@ -145,7 +147,7 @@ the core is Missile > Line > Guard > Cavalry > Missile.
 | Assassin | middle | anyone (stab) | Caster, Support, Missile | Guard (bodyguard), armour | L1 vs casters and healers, L1 -50% vs melee, L11 |
 | Support (healer, charms) | rear | allies | lengthens fights, wins sieges of several turns | Raider, Assassin | L15, L16 |
 | Breaker (large) | front, 2 lanes | both lanes' fronts | Line, Cavalry | Caster, Missile, Siege | L19, L1 |
-| Siege | rear | Sentinels, then the back line | walled cities (the siege) | Raider | L1 vs Sentinels and large, L4 sweep |
+| Siege | rear | the back line | walled cities (the siege) | Raider | L1 vs city guards and large, L4 sweep |
 
 ## 4. Proposals per unit
 
@@ -170,7 +172,7 @@ that needs code.
 | War Elephant | Breaker (large) | L19 a strike set for each lane it fills (engine), or L3 four charges; keep +50% against mounted; L1 for archers +50% against it (engine: large as a target type) | P4; a second answer to cavalry |
 | Adept | Caster | L4 pierce for the bolt (engine) or L3 three bolts from the rear; the sphere-I spells of docs/EARLY_UNITS.md section 2 (L5) | P3 |
 | Disciple | Support | L15 heal a row (engine); L3 two heals in the middle, three in the rear; L5 holy strikes for the good religions, L6 undead and demons take +50% holy | P2 |
-| Catapult | Siege | its place is the siege; in battle L4 sweep (engine) or L1 +100% against Sentinels and large units | keeps the field weak, the siege strong |
+| Catapult | Siege | its place is the siege; in battle L4 sweep (engine) or L1 +100% against city guards and large units | keeps the field weak, the siege strong |
 
 **Formation** (promotion; the Guard for any line unit): L1/L2 against mounted from +40% to +100%
 **(default)**, or with the engine's `resist_vs` -50% damage from mounted units; anti-flank as
@@ -251,7 +253,7 @@ the siege is in the lab.
 
 **Engine** (docs/ENGAGEMENTS.md has the rules): attack patterns (VOLLEY, PIERCE, SWEEP, CLEAVE,
 TRAMPLE; a heal's SWEEP heals the row), `damage_vs` and `resist_vs` by unit combat as damage
-multipliers (and `damage_vs_large`, `damage_vs_walls`), `armor` and `armor_piercing`, `pursuit`,
+multipliers (and `damage_vs_large`, `damage_vs_guards`: `damage_vs_walls` until 2026-11-30), `armor` and `armor_piercing`, `pursuit`,
 `heal_percent`, `target_preference`, `pass_percent` (`round_percent`, by round, until 2026-11-29); the auto formation places two large units side
 by side in a row of 4 lanes. Promotions take `damage_vs`, `resist_vs`, `armor`, `armor_piercing`,
 `pursuit`. The unit and promotion help lists them.
@@ -267,7 +269,7 @@ default unit's, a stat change to the default unit only):
 | Chariot (class) | cost 100; rows charge 2 trample / strike 1 / strike 1; resistance +50% Archer; armor 2 |
 | War Elephant (class) | cost 100; rows charge 2 / strike 2 / strike 1; damage +50% Mounted |
 | Adept (class) | speed 5; resistance +50% Archer; rows strike 1 / spell 1 pierce / spell 2 pierce |
-| Catapult (class) | damage vs walls 100; damage vs large 100 |
+| Catapult (class) | damage vs walls 100 (vs guards since 2026-11-30); damage vs large 100 |
 | Champion (class) | armor 3; resistance +40% Mounted |
 | Longbowman (class) | rows shoot 1 / shoot 2 volley / shoot 2 volley; damage +25% Melee, +50% Mounted |
 | Horse Archer (class) | cost 150; withdrawal 25%; rows charge 2 / shoot 2 / shoot 1 |
@@ -283,7 +285,7 @@ default unit's, a stat change to the default unit only):
 | Crossbowman (class) | damage +75% Mounted; armor piercing |
 | Marksman (class) | goes for Adept, Disciple first |
 | Arquebus (class) | armor piercing |
-| Cannon (class) | damage vs walls 100; damage vs large 100 |
+| Cannon (class) | damage vs walls 100 (vs guards since 2026-11-30); damage vs large 100 |
 | Archmage (class) | speed 4; resistance +50% Archer; rows strike 1 / spell 1 pierce / spell 2 pierce |
 | Druid (class) | rows strike 1 / heal 2 sweep / heal 2 sweep |
 | Disciple Empyrean, Disciple Fellowship Of Leaves, Disciple Octopus Overlords, Disciple Runes Of Kilmorph, Disciple The Ashen Veil, Disciple The Order | rows strike 1 / heal 2 sweep / heal 2 sweep; heal 60% |
