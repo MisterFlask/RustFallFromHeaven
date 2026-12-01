@@ -2032,5 +2032,29 @@
     "max_team_instances": -1,
     "max_player_instances": -1,
     "default_unit": "UNIT_SENTINEL"
+  },
+  {
+    "type": "UNITCLASS_TOWN_GUARD",
+    "description": "TXT_KEY_UNIT_TOWN_GUARD",
+    "max_global_instances": -1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_unit": "UNIT_TOWN_GUARD"
+  },
+  {
+    "type": "UNITCLASS_PALISADE_GUARD",
+    "description": "TXT_KEY_UNIT_PALISADE_GUARD",
+    "max_global_instances": -1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_unit": "UNIT_PALISADE_GUARD"
+  },
+  {
+    "type": "UNITCLASS_WALL_GUARD",
+    "description": "TXT_KEY_UNIT_WALL_GUARD",
+    "max_global_instances": -1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_unit": "UNIT_WALL_GUARD"
   }
 ]

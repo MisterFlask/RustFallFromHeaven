@@ -13661,6 +13661,9 @@ TXT_KEY_UNIT_ORTHUS_PEDIA	Leader of the Barbarian hordes. More civilizations hav
 TXT_KEY_UNIT_OTTOMAN_JANISSARY	Janissary
 TXT_KEY_UNIT_OTTOMAN_JANISSARY_PEDIA	The Janissaries were an elite fighting force of infantry raised by the Ottoman sultans. They formed the sultan's household troops and bodyguard, eventually rising to a position of enormous influence before being disbanded in the nineteenth century. Murad I founded the Janissary corps around 1330; the troops were made up of non-Muslim boys who were captured in battle or bought as slaves and brought up as warriors. This was very similar to the Mameluk slave soldiers of Egypt, who may have been the inspiration for the Janissaries. Janissaries became the first infantry units in the Ottoman military forces, because at the time no free man would consent to fighting on foot. [PARAGRAPH:2]After 1380 the system for recruiting new soldiers into the Janissaries became standardized through a process called the "devshirmeh:" this was basically a "human tax" where each community had to contribute a certain number of young boys to the state. In practice these were almost always Christian slaves. [PARAGRAPH:2]The boys were sequestered in special barracks, where they would be converted to Islam and trained to become elite soldiers (a process very similar to that practiced by the Spartans of ancient Greece). Although slaves, the Janissaries received special privileges, including the right to bear weapons and higher pay than other soldiers. Although the Janissaries began their existence as a small bodyguard for the sultan, in time they came to comprise much of the Ottoman army, topping out at over 200,000 men at some points. [PARAGRAPH:2]The Janissaries originally were trained to be expert archers, but once firearms were invented they quickly adopted the new weapons, becoming fiercely proficient with muskets. They usually used axes or sabres for melee combat. Janissaries were present at all of the major battles in the early history of the Ottoman Empire, including the Siege of Constantinople in 1453. [PARAGRAPH:2]The very success of the Janissaries would eventually destroy them. Realizing their importance, they began demanding higher pay, threatening rebellion if their demands were refused. Their first rebellion took place in 1449, and it was followed by many more. By the eighteenth century, the Janissaries dominated the government. Through frequent palace coups they changed sultans as they wished, and they blocked much-needed modernization reforms in the Ottoman army. Many of the Janissaries became corrupted, no longer training for battle but instead pursuing commercial ventures or political office, and the weakness of the Ottomans in the face of Russian and Austrian expansion soon became obvious to all. Desperate to regain control of their country, the Ottoman rulers made determined efforts to eradicate them. [PARAGRAPH:2]Finally, in 1826 Mahmud II was able to form a non-Janissary army strong enough to challenge the Janissaries. The Janissaries did not go down peacefully, and Mahmud II had to use artillery to shell the Janissaries' barracks and batter them into submission. This event - known as the "Auspicious Incident," ended the Janissaries. Their characteristic marching music is the only trace of them that remains today. [PARAGRAPH:2]
 TXT_KEY_UNIT_OTTOMAN_JANISSARY_STRATEGY	This early gunpowder combat unit (the Ottoman replacement for the [COLOR_UNIT_TEXT]Musketman[COLOR_REVERT]) is special because it is especially strong against melee, archer, and mounted units.
+TXT_KEY_UNIT_PALISADE_GUARD	Palisade Guard
+TXT_KEY_UNIT_PALISADE_GUARD_PEDIA	Behind a wall of sharpened logs even a small watch can make an attacker pay for each gate.
+TXT_KEY_UNIT_PALISADE_GUARD_STRATEGY	The guards of a city with a Palisade.
 TXT_KEY_UNIT_PALADIN	Paladin
 TXT_KEY_UNIT_PALADIN_PEDIA	Paladins are the strongest Disciple unit. Only good players can build Paladins.
 TXT_KEY_UNIT_PALADIN_STRATEGY	The perfect heathen slaying unit for those following the noble path, the Paladin is immune to disease and gets a bonus against demons.
@@ -13930,6 +13933,9 @@ TXT_KEY_UNIT_TEAM_UNIT_LEFT	[SPACE]Team Unit: %d1_Num Left
 TXT_KEY_UNIT_TEUTORIX	Teutorix
 TXT_KEY_UNIT_TIGER	Tiger
 TXT_KEY_UNIT_TIGER_STRATEGY	Though far less dangerous than the humanoid and occasionally undead denizens of the wilderness, wild animals are nevertheless a constant hazard to those who dare venture beyond the pale.
+TXT_KEY_UNIT_TOWN_GUARD	Town Guard
+TXT_KEY_UNIT_TOWN_GUARD_PEDIA	Every town keeps a watch: farmers and tradesmen with spears and boiled leather, who know its gates and little else of war.
+TXT_KEY_UNIT_TOWN_GUARD_STRATEGY	The guards of a city with no Palisade or Walls.
 TXT_KEY_UNIT_TRADE_MISSION	[ICON_BULLET]Can Conduct a Trade Mission
 TXT_KEY_UNIT_TRANSPORT	Transport
 TXT_KEY_UNIT_TRANSPORT_STRATEGY	The [COLOR_UNIT_TEXT]Transport[COLOR_REVERT] is a cargo ship. It can carry up to 4 units and can enter ocean spaces but is extremely vulnerable to planes and modern warships.
@@ -13959,6 +13965,9 @@ TXT_KEY_UNIT_VERDANDI_PEDIA	The Verdandi impressed even their enemies. They trie
 TXT_KEY_UNIT_VIKING_BESERKER	Berserker
 TXT_KEY_UNIT_VIKING_BESERKER_STRATEGY	This powerful melee combat unit (the Viking replacement for the [COLOR_UNIT_TEXT]Maceman[COLOR_REVERT]) is special because it starts with the [COLOR_HIGHLIGHT_TEXT]Amphibious[COLOR_REVERT] promotion and is especially powerful when attacking cities.
 TXT_KEY_UNIT_VISIBILITY_MOVE_RANGE	[ICON_BULLET]Unit may not reveal undiscovered terrain except inside a player's territory
+TXT_KEY_UNIT_WALL_GUARD	Wall Guard
+TXT_KEY_UNIT_WALL_GUARD_PEDIA	The watch of a walled city fights from its battlements, with bows and with time on its side.
+TXT_KEY_UNIT_WALL_GUARD_STRATEGY	The guards of a city with Walls or a Wall of Stone.
 TXT_KEY_UNIT_WARRIOR	Warrior
 TXT_KEY_UNIT_WARRIOR_II	Warrior II
 TXT_KEY_UNIT_WARRIOR_III	Warrior III

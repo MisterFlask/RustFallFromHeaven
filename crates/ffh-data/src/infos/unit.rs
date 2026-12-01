@@ -912,6 +912,10 @@ pub struct UnitInfo {
     pub no_rest_on_water: bool,
     /// `no_experience`: it gains no experience.
     pub no_experience: bool,
+    /// `city_guard`: this game's own (docs/SIEGES.md): above 0, a city guard type of that rank.
+    /// Every city has a squad of guards of the highest-ranked type among the default (rank 1)
+    /// and its buildings' `guard_unit`; 0: no guard type.
+    pub city_guard: i32,
     /// `heal_building_class`: it heals only in a city of its team that has a building of this
     /// class.
     pub heal_building_class: Option<BuildingClassType>,
@@ -1164,6 +1168,7 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         attack_damage_type: rd.rf::<DamageType>("attack_damage_type"),
         no_rest_on_water: rd.bool("no_rest_on_water"),
         no_experience: rd.bool("no_experience"),
+        city_guard: rd.int("city_guard"),
         heal_building_class: rd.rf::<BuildingClassType>("heal_building_class"),
         // ---- readPass2 ----
         unit_convert_from_combat: rd.rf::<UnitType>("unit_convert_from_combat"),
