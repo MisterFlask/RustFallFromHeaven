@@ -6,8 +6,8 @@ in the owner's text: they were chosen while building it and are the owner's to c
 
 | Part | What | Status |
 |---|---|---|
-| a | the Muster order paid by the city the army stands in | in progress |
-| b | the soldiers' upkeep curve; Military State's commissions; the pool; battle squads; automatic promotion | in progress |
+| a | the Muster order paid by the city the army stands in | done: rules, saves, AI, screens (2026-12-01) |
+| b | the soldiers' upkeep curve; Military State's commissions; the pool; battle squads; automatic promotion | not on master yet: sections 4 to 8 are the design being built |
 
 ## 1. Why
 
@@ -263,7 +263,12 @@ A rules change, so not judged on results (CLAUDE.md, "How AI changes are checked
 
 - Part a: when its main army is short of its target size and stands in one of its cities that
   may muster and can train the reinforcement unit (`armies::reinforcement_unit`), the unit it
-  would order there is a muster pick, so it joins the army when trained.
+  would order there is a muster pick, so it joins the army when trained (`armies::muster` in
+  `crates/ffh-ai/src/armies.rs`). One pick at a time, in a city that can spare the production,
+  with no ritual and no empire order there already. The rules put a mustering army to sleep; the
+  AI keeps the army's activity as it was, so its war still moves it (which ends the muster and
+  withdraws the pick). A city of its own in danger drops its muster picks for defenders
+  (`production::emergency`).
 - Part b: past the allowance it adopts Military State when it can. Under the civic it commissions
   its main army first, then its largest others, up to the cap. A commissioned main army short of
   its target size walks to its nearest city that can train the reinforcement unit and musters
