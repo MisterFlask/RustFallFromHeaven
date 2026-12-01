@@ -25,6 +25,16 @@
 //!   it: a muster pick (an empire order naming the army), in a governed city or one run by hand,
 //!   one at a time. The army moves as before; a move ends the muster and withdraws the pick. A
 //!   city run by hand in danger drops its picks for a defender ([`drop_muster_picks`]).
+//! - **Commissions** ([`commissions`], docs/MUSTER.md section 9). Under the military civic the
+//!   main army holds a commission first, then the largest other land armies of two or more units
+//!   (by places), up to the cap; when the cap is full and the main army has none, the smallest
+//!   commissioned army gives its one up. A lone unit, a garrison and a disbanding army get none.
+//!   A commissioned main army short of its target musters from the pool where it stands (every
+//!   unit it lacks, up to the commission's places, in one command), walks to a city of ours that
+//!   can train its reinforcement when it is idle and no enemy is near ([`commissioned_move`]),
+//!   and stays while its pool muster has picks left; the picks count as coming ([`shortfall`]).
+//!   [`commission_saving`] is the curve's gold the commissions lift (the civic's value,
+//!   `empire::civic_value`).
 //! - **Defenders in the garrison.** A city defender that walked to another of our cities (an
 //!   army of its own on the way) joins that city's garrison when it arrives.
 //! - **Casters and scouts in armies** (the rules made mages and recon units army units,
@@ -91,6 +101,8 @@ pub fn turn(g: &mut Game, p: PlayerId) {
     if let (Some(a), Some(t)) = (main, target) {
         g.armies[a].target_size = crate::diplomacy::army_needed_for_war(g, p, t);
     }
+    // Under the military civic: the main army's commission first (docs/MUSTER.md, section 9).
+    commissions(g, p, main);
     // Only the main army has a target size (at peace, none). Through a turn without a main army
     // while the war lasts (at sea), the last one keeps its target: it is the main
     // one again when it lands (`main_army` reads it).
@@ -112,8 +124,8 @@ pub fn turn(g: &mut Game, p: PlayerId) {
         return;
     }
     // The army in one of our cities: the unit it would order there is a muster pick, trained into
-    // the army (docs/MUSTER.md, section 9).
-    let short = short - i32::from(muster(g, p, a));
+    // the army (docs/MUSTER.md, section 9); a commissioned army's picks are paid by the pool.
+    let short = short - muster(g, p, a, short);
     if short <= 0 {
         return;
     }
@@ -130,41 +142,96 @@ pub fn turn(g: &mut Game, p: PlayerId) {
     }
 }
 
-/// Main army `a` of `p`, short of its target size, standing in one of our cities that may muster
-/// (docs/MUSTER.md, section 3) and can spare its production ([`can_spare`]), with no ritual under
-/// way and no empire order or muster pick queued there (one at a time, as for empire orders): the
-/// unit it would order there ([`reinforcement_unit`]) becomes a muster pick, so it joins the army
-/// when trained. A governed city and a city run by hand alike. Not an army passing through (its
-/// group has a mission queued). The army's own movement is untouched: its group's activity is
-/// what it was (the rules put a mustering army to sleep), and when the campaign moves it, the
-/// rules end the muster and withdraw the pick. Whether a pick was placed.
-fn muster(g: &mut Game, p: PlayerId, a: ArmyId) -> bool {
-    let Some(plot) = g.army_plot(a) else { return false };
-    let Some(c) = g.map.plots[plot].plot_city.filter(|&c| g.cities.contains(c) && g.cities[c].owner == p) else { return false };
+/// Main army `a` of `p`, `short` units short of its target size, standing in one of our cities
+/// that may muster: units are trained into it. How many picks were placed.
+///
+/// - An ordinary army (docs/MUSTER.md, section 3): in a city that can spare its production
+///   ([`can_spare`]), with no ritual under way and no empire order or muster pick queued there (one
+///   at a time, as for empire orders), the unit it would order there ([`reinforcement_unit`])
+///   becomes a muster pick, so it joins the army when trained. A governed city and a city run by
+///   hand alike.
+/// - A commissioned army (the pool, section 6): [`pool_muster`]. Every city pays, so neither
+///   [`can_spare`] nor "one at a time" applies.
+///
+/// Not an army passing through (its group has a mission queued). The army's own movement is
+/// untouched: its group's activity is what it was (the rules put a mustering army to sleep), and
+/// when the campaign moves it, the rules end the muster and withdraw the picks.
+fn muster(g: &mut Game, p: PlayerId, a: ArmyId, short: i32) -> i32 {
+    let Some(plot) = g.army_plot(a) else { return 0 };
+    let Some(c) = g.map.plots[plot].plot_city.filter(|&c| g.cities.contains(c) && g.cities[c].owner == p) else { return 0 };
     if g.army_muster_refusal(a).is_some() && g.army_muster_city(a) != Some(c) {
-        return false;
+        return 0;
     }
-    let Some(grp) = g.armies[a].group.filter(|&grp| g.groups.contains(grp)) else { return false };
-    if !g.groups[grp].mission_queue.is_empty() || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() || !can_spare(g, c) {
-        return false;
+    let Some(grp) = g.armies[a].group.filter(|&grp| g.groups.contains(grp)) else { return 0 };
+    if !g.groups[grp].mission_queue.is_empty() {
+        return 0;
     }
-    let Some((unit, role)) = reinforcement_unit(g, c, a) else { return false };
+    if g.armies[a].commissioned {
+        return pool_muster(g, p, a, c, grp, short);
+    }
+    if g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() || !can_spare(g, c) {
+        return 0;
+    }
+    let Some((unit, role)) = reinforcement_unit(g, c, a) else { return 0 };
     if let Some(why) = g.army_muster_pick_refusal(a, unit) {
         crate::trace!(g, p, "armies: no muster of {} in {}: {why}", g.d.units[unit].base.type_, g.d.text.name(&g.cities[c].name));
-        return false;
+        return 0;
     }
+    i32::from(place_muster(g, p, a, c, grp, &[unit], role))
+}
+
+/// Commissioned main army `a` of `p` in its city `c` (group `grp`), `short` units short: the
+/// picks the pool pays, each as [`reinforcement_unit`] would choose it with the earlier picks
+/// counted, until the shortfall or the commission's places (its units and picks together) run
+/// out; in one command per AI role. How many were placed.
+fn pool_muster(g: &mut Game, p: PlayerId, a: ArmyId, c: CityId, grp: GroupId, short: i32) -> i32 {
+    let mut left = g.commission_places() - g.army_muster_places(a);
+    let (mut siege, mut total) = siege_count(g, p, a);
+    let mut picks: Vec<(UnitType, UnitAIType)> = Vec::new();
+    for _ in 0..short.max(0) {
+        let Some((unit, role)) = unit_for(g, c, siege * 3 < total) else { break };
+        let places = 1 + g.d.units[unit].large as i32;
+        if places > left {
+            break;
+        }
+        if let Some(why) = g.army_muster_pick_refusal(a, unit) {
+            crate::trace!(g, p, "armies: no muster of {} in {}: {why}", g.d.units[unit].base.type_, g.d.text.name(&g.cities[c].name));
+            break;
+        }
+        left -= places;
+        total += 1;
+        siege += i32::from(siege_role(Some(role)));
+        picks.push((unit, role));
+    }
+    let mut placed = 0;
+    for role in [UnitAIType::UNITAI_ATTACK_CITY, UnitAIType::UNITAI_ATTACK] {
+        let units: Vec<UnitType> = picks.iter().filter(|&&(_, r)| r == role).map(|&(u, _)| u).collect();
+        if !units.is_empty() && place_muster(g, p, a, c, grp, &units, role) {
+            placed += units.len() as i32;
+        }
+    }
+    placed
+}
+
+/// Army `a` of `p` musters `units` (AI role `role`) in city `c`; its group `grp` keeps its
+/// activity. Whether the command was taken.
+fn place_muster(g: &mut Game, p: PlayerId, a: ArmyId, c: CityId, grp: GroupId, units: &[UnitType], role: UnitAIType) -> bool {
     let activity = g.groups[grp].activity_type;
-    match g.army_muster(p, a, &[unit], Some(role)) {
+    let names = units.iter().map(|&u| g.d.units[u].base.type_.as_str()).collect::<Vec<_>>().join(",");
+    match g.army_muster(p, a, units, Some(role)) {
         Ok(()) => {
             if g.groups.contains(grp) {
                 g.group_set_activity_type(grp, activity);
             }
-            crate::trace!(g, p, "armies: the {} musters {} in {}", g.armies[a].name, g.d.units[unit].base.type_, g.d.text.name(&g.cities[c].name));
-            g.tel_decision(p, "muster", g.d.units[unit].base.type_.as_str(), "main_army", 0, String::new);
+            crate::trace!(g, p, "armies: the {} musters [{names}] in {}", g.armies[a].name, g.d.text.name(&g.cities[c].name));
+            let why = if g.armies[a].commissioned { "pool" } else { "main_army" };
+            for &u in units {
+                g.tel_decision(p, "muster", g.d.units[u].base.type_.as_str(), why, 0, String::new);
+            }
             true
         }
         Err(e) => {
-            crate::trace!(g, p, "armies: no muster of {} in {}: {e}", g.d.units[unit].base.type_, g.d.text.name(&g.cities[c].name));
+            crate::trace!(g, p, "armies: no muster of [{names}] in {}: {e}", g.d.text.name(&g.cities[c].name));
             false
         }
     }
@@ -221,10 +288,21 @@ fn coming(g: &Game, p: PlayerId, a: ArmyId) -> (Vec<UnitId>, Vec<(CityId, usize)
 }
 
 /// How many units main army `a` of `p` lacks: its target size less its units, the field units of
-/// ours outside it on its landmass, and the field orders in our queues ([`coming`]).
+/// ours outside it on its landmass, the field orders in our queues ([`coming`]) and its own pool
+/// muster's picks ([`pool_picks`]).
 pub(crate) fn shortfall(g: &Game, p: PlayerId, a: ArmyId) -> i32 {
     let (units, orders) = coming(g, p, a);
-    g.armies[a].target_size - army_fighters(g, a).len() as i32 - units.len() as i32 - orders.len() as i32
+    g.armies[a].target_size - army_fighters(g, a).len() as i32 - units.len() as i32 - orders.len() as i32 - pool_picks(g, a).len() as i32
+}
+
+/// The picks of army `a`'s muster from the pool while it holds (docs/MUSTER.md, section 6); empty
+/// otherwise.
+fn pool_picks(g: &Game, a: ArmyId) -> &[(UnitType, i32)] {
+    if g.army_muster_from_pool(a) && g.army_muster_city(a).is_some() {
+        &g.armies[a].muster_picks
+    } else {
+        &[]
+    }
 }
 
 /// The units of army `a` that count toward its size: all but its arcane casters
@@ -302,7 +380,18 @@ pub fn reinforcement_unit(g: &Game, c: CityId, a: ArmyId) -> Option<(UnitType, U
 /// collateral units by their AI role), the field units and orders coming to it included
 /// ([`coming`]).
 fn wants_siege(g: &Game, p: PlayerId, a: ArmyId) -> bool {
-    let siege_role = |r: Option<UnitAIType>| matches!(r, Some(UnitAIType::UNITAI_ATTACK_CITY) | Some(UnitAIType::UNITAI_COLLATERAL));
+    let (siege, total) = siege_count(g, p, a);
+    siege * 3 < total
+}
+
+/// Whether AI role `r` is siege (a city attacker or a collateral unit).
+fn siege_role(r: Option<UnitAIType>) -> bool {
+    matches!(r, Some(UnitAIType::UNITAI_ATTACK_CITY) | Some(UnitAIType::UNITAI_COLLATERAL))
+}
+
+/// Main army `a` of `p`'s siege units and all its units, the field units, orders and pool picks
+/// coming to it included ([`coming`], [`pool_picks`]): (siege, total).
+fn siege_count(g: &Game, p: PlayerId, a: ArmyId) -> (i32, i32) {
     let (units, orders) = coming(g, p, a);
     let mut siege = 0;
     let mut total = 0;
@@ -314,7 +403,11 @@ fn wants_siege(g: &Game, p: PlayerId, a: ArmyId) -> bool {
         total += 1;
         siege += i32::from(siege_role(opt_from_i32::<UnitAIType>(g.cities[oc].order_queue[i].data2)));
     }
-    siege * 3 < total
+    for &(_, role) in pool_picks(g, a) {
+        total += 1;
+        siege += i32::from(siege_role(opt_from_i32::<UnitAIType>(role)));
+    }
+    (siege, total)
 }
 
 /// The army unit city `c` trains for the main army: siege when `siege` (and it can), else the
@@ -387,6 +480,178 @@ pub(crate) fn main_army(g: &Game, p: PlayerId, target: TeamId) -> Option<ArmyId>
         (Some((n, c)), Some((size, _))) if n * 3 >= size * 2 => Some(c),
         (_, best) => best.map(|(_, a)| a),
     }
+}
+
+// -------------------------------------------------------------------------------------------
+// Commissions (docs/MUSTER.md, sections 5 and 9)
+// -------------------------------------------------------------------------------------------
+
+/// The places army `a`'s units fill (a large unit 2).
+fn army_places(g: &Game, a: ArmyId) -> i32 {
+    g.army_units(a).iter().map(|&u| g.unit_squad_places(u)).sum()
+}
+
+/// Whether army `a` is one the AI gives a commission: a land army of two or more units, not
+/// disbanding, not city defenders only (a garrison on its way).
+fn commission_worthy(g: &Game, a: ArmyId) -> bool {
+    if !g.armies.contains(a) || g.army_is_fleet(a) || g.armies[a].disband_to.is_some() {
+        return false;
+    }
+    let units = g.army_units(a);
+    units.len() >= 2 && !units.iter().all(|&u| matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER)))
+}
+
+/// Player `p`'s commissions, each turn under the military civic (`player_commission_cap > 0`):
+/// a commission held by an army no longer worth one (a lone unit left, a disbanding army) and
+/// mustering nothing from the pool goes back; `main` (the main army) holds one, taken from the
+/// smallest commissioned army when the cap is full (one mustering nothing first); then the
+/// largest other armies worth one, by places, then the older, while commissions are left.
+pub(crate) fn commissions(g: &mut Game, p: PlayerId, main: Option<ArmyId>) {
+    let cap = g.player_commission_cap(p);
+    if cap <= 0 {
+        return;
+    }
+    for a in g.players[p].armies.clone() {
+        if g.armies.contains(a) && g.armies[a].commissioned && !commission_worthy(g, a) && pool_picks(g, a).is_empty() && g.army_decommission(p, a).is_ok() {
+            crate::trace!(g, p, "armies: the {} gives its commission back", g.armies[a].name);
+            g.tel_decision(p, "commission", "taken_back", "unworthy", 0, String::new);
+        }
+    }
+    let main = main.filter(|&a| commission_worthy(g, a));
+    if let Some(m) = main.filter(|&m| !g.armies[m].commissioned && g.player_commissions(p) >= cap) {
+        let smallest = g.players[p].armies.iter().copied().filter(|&a| a != m && g.armies.contains(a) && g.armies[a].commissioned).min_by_key(|&a| (!pool_picks(g, a).is_empty(), army_places(g, a), a));
+        if let Some(s) = smallest {
+            if g.army_decommission(p, s).is_ok() {
+                crate::trace!(g, p, "armies: the {} gives its commission to the {}", g.armies[s].name, g.armies[m].name);
+                g.tel_decision(p, "commission", "taken_back", "main_army", 0, String::new);
+            }
+        }
+    }
+    let mut others: Vec<(i32, i32, ArmyId)> = g.players[p].armies.iter().copied().filter(|&a| Some(a) != main && commission_worthy(g, a)).map(|a| (-army_places(g, a), g.armies[a].formed_turn, a)).collect();
+    others.sort();
+    for a in main.into_iter().chain(others.into_iter().map(|(.., a)| a)) {
+        if g.player_commissions(p) >= cap {
+            break;
+        }
+        if g.armies[a].commissioned || g.army_commission_refusal(a).is_some() {
+            continue;
+        }
+        if g.army_commission(p, a).is_ok() {
+            crate::trace!(g, p, "armies: the {} is commissioned", g.armies[a].name);
+            g.tel_decision(p, "commission", "given", if Some(a) == main { "main_army" } else { "largest" }, 0, String::new);
+        }
+    }
+}
+
+/// The curve's gold per turn (before the handicap's percents) that the commissions lift for `p`
+/// (docs/MUSTER.md, section 4): holding the military civic, what its commissioned armies' free
+/// soldiers save now; without it, what commissions would save given to its largest land armies of
+/// two or more units (as adopting the civic gives them, `player_commission_civic_changed`), up to
+/// the cap it would have. 0 when the curve does not bind.
+pub(crate) fn commission_saving(g: &Game, p: PlayerId) -> i32 {
+    if g.player_is_barbarian(p) {
+        return 0;
+    }
+    let t = g.player_soldier_tally(p);
+    let cost = |counted: i32| {
+        let over = (counted - t.allowance).max(0);
+        over * (over + 1) / 2
+    };
+    if g.player_commission_civic(p).is_some() {
+        return cost(t.counted + t.commissioned_free) - cost(t.counted);
+    }
+    if t.over <= 0 {
+        return 0;
+    }
+    let d = &g.d.defines;
+    let cap = (d.commission_base + g.players[p].cities.len() as i32 / d.commission_cities.max(1)).max(0) as usize;
+    let places = g.commission_places();
+    // The soldiers each army would leave out of the count (the fewest places first, as the rules).
+    let mut freed: Vec<i32> = g.players[p]
+        .armies
+        .iter()
+        .copied()
+        .filter(|&a| g.armies.contains(a) && !g.army_is_fleet(a) && g.armies[a].disband_to.is_none() && g.army_units(a).len() >= 2)
+        .map(|a| {
+            let mut sizes: Vec<i32> = g.army_units(a).into_iter().filter(|&u| g.unit_is_army_unit(u)).map(|u| g.unit_squad_places(u)).collect();
+            sizes.sort_unstable();
+            let (mut used, mut n) = (0, 0);
+            for size in sizes {
+                if used + size > places {
+                    break;
+                }
+                used += size;
+                n += 1;
+            }
+            n
+        })
+        .collect();
+    freed.sort_unstable_by(|x, y| y.cmp(x));
+    let freed: i32 = freed.into_iter().take(cap).sum();
+    cost(t.counted) - cost(t.counted - freed)
+}
+
+/// What a commissioned main army's group does with its turn when nothing more pressing moved it
+/// ([`commissioned_move`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CommissionedMove {
+    /// Its muster from the pool has picks left: it stays.
+    Hold,
+    /// It walks to this city's tile to muster there.
+    WalkTo(PlotIdx),
+}
+
+/// Turns within which a commissioned main army walks to a city to muster (docs/MUSTER.md, 9).
+const MUSTER_WALK_TURNS: i32 = 6;
+/// Tiles within which an enemy unit keeps a commissioned main army from walking off to muster.
+const MUSTER_ENEMY_RANGE: i32 = 3;
+
+/// Commissioned army group `grp` of `v.p`, not committed by the campaign this turn
+/// (`military::army` asks after the war's operations): it holds while its muster from the pool
+/// has picks left; as the main army short of its target size, standing where it cannot muster,
+/// with no enemy unit within [`MUSTER_ENEMY_RANGE`] tiles, it walks to the nearest of our cities
+/// that can train its reinforcement within [`MUSTER_WALK_TURNS`] turns. `None`: neither.
+pub(crate) fn commissioned_move(g: &Game, v: &crate::view::View, grp: GroupId) -> Option<CommissionedMove> {
+    let p = v.p;
+    let head = g.group_get_head_unit(grp)?;
+    let a = g.units[head].army.filter(|&a| g.armies.contains(a) && g.armies[a].commissioned && g.armies[a].group == Some(grp))?;
+    if v.campaign.op_of(grp).is_some() {
+        return None;
+    }
+    if !pool_picks(g, a).is_empty() {
+        return Some(CommissionedMove::Hold);
+    }
+    if main_army(g, p, war_team(g, p)?) != Some(a) || shortfall(g, p, a) <= 0 {
+        return None;
+    }
+    let here = g.unit_plot(head);
+    let can_muster_at = |c: CityId| !g.cities[c].outpost && !g.city_is_besieged(c) && !g.city_is_occupation(c) && reinforcement_unit(g, c, a).is_some();
+    if g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p && can_muster_at(c)) {
+        // (`turn` musters it here.)
+        return None;
+    }
+    let (x, y) = g.map.xy(here);
+    let near = g.player_ids().filter(|&q| g.players[q].alive && v.enemies.contains(&g.players[q].team)).any(|q| {
+        g.players[q].units.iter().any(|&e| {
+            g.units.contains(e) && g.plot_distance(g.units[e].x, g.units[e].y, x, y) <= MUSTER_ENEMY_RANGE && g.unit_plot_opt(e).is_some_and(|q| g.plot_is_visible(q, v.team)) && crate::view::attack_power(g, e) > 0
+        })
+    });
+    if near {
+        return None;
+    }
+    let area = g.map.plots[here].area;
+    let mut cities: Vec<(i32, CityId)> = g.players[p]
+        .cities
+        .iter()
+        .copied()
+        .filter(|&c| g.map.plots[g.city_plot(c)].area == area && can_muster_at(c))
+        .map(|c| (g.plot_distance(x, y, g.cities[c].x, g.cities[c].y), c))
+        .filter(|&(dist, _)| dist <= MUSTER_WALK_TURNS * 3)
+        .collect();
+    cities.sort();
+    let unit = g.units[head].unit_type;
+    let best = cities.into_iter().take(4).filter_map(|(_, c)| g.march_turns(p, unit, here, g.city_plot(c)).filter(|&t| t <= MUSTER_WALK_TURNS).map(|t| (t, c))).min()?;
+    Some(CommissionedMove::WalkTo(g.city_plot(best.1)))
 }
 
 #[cfg(test)]
@@ -651,6 +916,209 @@ mod tests {
         assert_eq!(g.army_units(a).len(), before + 1);
         assert_eq!(picks(&g, c, a), 0);
         assert!(g.cities[c].order_queue.first().is_some_and(|o| !o.empire), "the city's own order next");
+    }
+
+    /// Military State (the civic with `commissions`).
+    fn military_state(g: &Game) -> CivicType {
+        g.d.civics.keys().find(|&c| g.d.civics[c].commissions).expect("a civic with commissions")
+    }
+
+    /// Player `p` learns the military civic's tech.
+    fn learn_military_state(g: &mut Game, p: PlayerId) {
+        if let Some(tech) = g.d.civics[military_state(g)].tech_prereq {
+            let t = g.players[p].team;
+            g.team_set_has_tech(t, tech, true, Some(p), false, false);
+        }
+    }
+
+    /// Player `p` adopts the military civic (its tech known).
+    fn adopt_military_state(g: &mut Game, p: PlayerId) {
+        learn_military_state(g, p);
+        let ms = military_state(g);
+        g.player_set_civics(p, g.d.civics[ms].civic_option_type.expect("an option"), Some(ms));
+        assert_eq!(g.player_commission_civic(p), Some(ms));
+    }
+
+    /// An army of `n` warriors of `p` at (`x`, `y`) with AI role `role`.
+    fn warriors(g: &mut Game, p: PlayerId, n: usize, x: i32, y: i32, role: UnitAIType) -> ArmyId {
+        let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+        let units: Vec<UnitId> = (0..n).map(|_| g.player_init_unit(p, w, x, y, Some(role), None)).collect();
+        g.army_form(p, &units).unwrap()
+    }
+
+    /// Past the allowance, with the tech, the military civic outvalues every other civic of its
+    /// option: the commissions would lift the curve's cost. Under the allowance it gets nothing
+    /// for them.
+    #[test]
+    fn past_the_allowance_the_military_civic_wins_its_option() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let p0 = PlayerId(0);
+        g.player_init_city(p0, 4, 5, true, true);
+        learn_military_state(&mut g, p0);
+        let ms = military_state(&g);
+        assert!(g.player_can_do_civics(p0, Some(ms)));
+        let option = g.d.civics[ms].civic_option_type.unwrap();
+        let best_other = |g: &Game| g.d.civics.keys().filter(|&c| c != ms && g.d.civics[c].civic_option_type == Some(option) && g.player_can_do_civics(p0, Some(c))).map(|c| crate::empire::civic_value(g, p0, c)).max().unwrap_or(i32::MIN);
+        // Ten soldiers: no curve.
+        warriors(&mut g, p0, 10, 8, 4, UnitAIType::UNITAI_ATTACK);
+        assert_eq!(g.player_soldier_tally(p0).over, 0);
+        assert_eq!(commission_saving(&g, p0), 0);
+        assert!(crate::empire::civic_value(&g, p0, ms) < 100_000, "valued by its other terms");
+        // Forty: five past the allowance; two commissions (one city) would leave twenty out.
+        for (x, y) in [(10, 4), (12, 4), (14, 4)] {
+            warriors(&mut g, p0, 10, x, y, UnitAIType::UNITAI_ATTACK);
+        }
+        let t = g.player_soldier_tally(p0);
+        assert_eq!((t.counted, t.over), (40, 5));
+        assert_eq!(commission_saving(&g, p0), 15, "1 + 2 + 3 + 4 + 5 gold");
+        assert!(crate::empire::civic_value(&g, p0, ms) > best_other(&g), "the civic wins its option");
+        // Held: the commissions keep it ahead (no switching back once the curve is lifted).
+        adopt_military_state(&mut g, p0);
+        assert_eq!(g.player_commissions(p0), 2);
+        assert_eq!(g.player_soldier_tally(p0).over, 0);
+        assert_eq!(commission_saving(&g, p0), 15);
+        assert!(crate::empire::civic_value(&g, p0, ms) > best_other(&g));
+    }
+
+    /// Under the civic the main army is commissioned first: with the cap full (the rules gave the
+    /// two largest armies one on adoption), the smallest gives its one up; a lone unit gets none;
+    /// the cap holds.
+    #[test]
+    fn under_the_civic_the_main_army_is_commissioned_first() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        g.player_init_city(p0, 4, 5, true, true);
+        g.player_init_city(p1, 16, 6, true, true);
+        let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        g.team_meet(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        let main = warriors(&mut g, p0, 4, 8, 5, UnitAIType::UNITAI_ATTACK);
+        turn(&mut g, p0);
+        assert!(g.armies[main].target_size > 0, "the main army");
+        let b = warriors(&mut g, p0, 5, 10, 4, UnitAIType::UNITAI_ATTACK);
+        let c = warriors(&mut g, p0, 5, 10, 7, UnitAIType::UNITAI_ATTACK);
+        let lone = warriors(&mut g, p0, 1, 6, 7, UnitAIType::UNITAI_ATTACK);
+        adopt_military_state(&mut g, p0);
+        assert_eq!(g.player_commission_cap(p0), 2);
+        assert!(g.armies[b].commissioned && g.armies[c].commissioned && !g.armies[main].commissioned, "the rules' choice: the largest");
+        assert_eq!(main_army(&g, p0, t1), Some(main), "still the main army (two thirds of the largest)");
+        turn(&mut g, p0);
+        assert!(g.armies[main].commissioned, "the main army first");
+        assert!(!g.armies[b].commissioned && g.armies[c].commissioned, "the smallest (then the lower id) gave its one up");
+        assert!(!g.armies[lone].commissioned);
+        assert_eq!(g.player_commissions(p0), 2);
+        // A turn more changes nothing.
+        turn(&mut g, p0);
+        assert!(g.armies[main].commissioned && g.armies[c].commissioned && !g.armies[b].commissioned);
+        // A commission freed (a third city raises the cap) goes to the largest other army, never
+        // to the lone unit.
+        g.player_init_city(p0, 4, 8, true, true);
+        g.player_init_city(p0, 7, 3, true, true);
+        assert_eq!(g.player_commission_cap(p0), 3);
+        turn(&mut g, p0);
+        assert!(g.armies[b].commissioned && !g.armies[lone].commissioned);
+        assert_eq!(g.player_commissions(p0), 3);
+    }
+
+    /// A lone unit is never commissioned, even with commissions to spare.
+    #[test]
+    fn a_lone_unit_is_never_commissioned() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let p0 = PlayerId(0);
+        g.player_init_city(p0, 4, 5, true, true);
+        let lone = warriors(&mut g, p0, 1, 8, 5, UnitAIType::UNITAI_ATTACK);
+        let pair = warriors(&mut g, p0, 2, 10, 5, UnitAIType::UNITAI_ATTACK);
+        adopt_military_state(&mut g, p0);
+        turn(&mut g, p0);
+        assert!(g.armies[pair].commissioned && !g.armies[lone].commissioned);
+        assert_eq!(g.player_commissions(p0), 1);
+    }
+
+    /// A commissioned main army in its own city, short of its target size, musters from the pool:
+    /// every unit it lacks in one turn (within the commission's 20 places), not in the city's
+    /// queue; the picks count as coming, so no empire order is placed, and a second turn adds
+    /// nothing. In a governed city and in one run by hand.
+    #[test]
+    fn a_commissioned_main_army_in_its_city_musters_from_the_pool() {
+        for governed in [false, true] {
+            let (mut g, c, a) = muster_game(governed);
+            let p0 = PlayerId(0);
+            adopt_military_state(&mut g, p0);
+            assert!(g.armies[a].commissioned, "adopting commissioned it");
+            let queue = g.cities[c].order_queue.len();
+            turn(&mut g, p0);
+            let need = g.armies[a].target_size - 2;
+            assert!((1..=18).contains(&need), "short, within the commission: {need}");
+            assert_eq!(g.army_muster_city(a), Some(c));
+            let picks = g.armies[a].muster_picks.clone();
+            assert!(picks.iter().all(|&(t, _)| !g.d.units[t].large), "no large unit to count");
+            assert_eq!(picks.len() as i32, need, "every unit it lacks, governed {governed}");
+            assert!(g.army_muster_places(a) <= g.commission_places());
+            assert_eq!(shortfall(&g, p0, a), 0, "the picks count as coming");
+            assert_eq!(g.cities[c].order_queue.len(), queue, "nothing in the city's queue");
+            assert!(g.cities[c].order_queue.iter().all(|o| !o.empire && o.muster.is_none()));
+            turn(&mut g, p0);
+            assert_eq!(g.armies[a].muster_picks.len(), picks.len(), "nothing added");
+            assert!(g.cities[c].order_queue.iter().all(|o| !o.empire && o.muster.is_none()), "no empire order");
+            // Not committed by the campaign (the enemy city unseen): it holds while the picks last.
+            let theirs = g.players[PlayerId(1)].cities[0];
+            g.plot_set_revealed(g.city_plot(theirs), g.players[p0].team, false, false, None, false);
+            let mut v = crate::view::View::new(&g, p0);
+            v.analyze(&g);
+            crate::campaign::plan(&g, &mut v);
+            let grp = g.armies[a].group.unwrap();
+            assert!(v.campaign.op_of(grp).is_none());
+            assert_eq!(commissioned_move(&g, &v, grp), Some(CommissionedMove::Hold));
+        }
+    }
+
+    /// A commissioned main army short of its size, idle in the field (the enemy city unseen: no
+    /// operation) with no enemy near, walks to our city that can train its reinforcement; with an
+    /// enemy unit beside it, it does not.
+    #[test]
+    fn a_commissioned_main_army_idle_in_the_field_walks_to_a_city_to_muster() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let home = g.player_init_city(p0, 3, 5, true, true);
+        let theirs = g.player_init_city(p1, 17, 8, true, true);
+        let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        g.team_meet(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        g.plot_set_revealed(g.city_plot(theirs), t0, false, false, None, false);
+        let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+        g.player_init_unit(p0, w, 3, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let a = warriors(&mut g, p0, 2, 8, 5, UnitAIType::UNITAI_ATTACK);
+        adopt_military_state(&mut g, p0);
+        turn(&mut g, p0);
+        assert!(g.armies[a].commissioned && shortfall(&g, p0, a) > 0);
+        let view = |g: &Game| {
+            let mut v = crate::view::View::new(g, p0);
+            v.analyze(g);
+            crate::campaign::plan(g, &mut v);
+            v
+        };
+        let grp = g.armies[a].group.unwrap();
+        let v = view(&g);
+        assert!(v.campaign.op_of(grp).is_none());
+        assert_eq!(commissioned_move(&g, &v, grp), Some(CommissionedMove::WalkTo(g.city_plot(home))));
+        g.player_init_unit(p1, w, 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let v = view(&g);
+        assert_eq!(commissioned_move(&g, &v, grp), None, "an enemy beside it");
+    }
+
+    /// The commission's places bound a pool muster: an army of 18 places short of more musters 2.
+    #[test]
+    fn a_pool_muster_stops_at_the_commission_s_places() {
+        let (mut g, c, a) = muster_game(true);
+        let p0 = PlayerId(0);
+        let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+        let more: Vec<UnitId> = (0..16).map(|_| g.player_init_unit(p0, w, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        g.army_join(p0, &more, a).unwrap();
+        adopt_military_state(&mut g, p0);
+        assert!(g.armies[a].commissioned);
+        assert_eq!(muster(&mut g, p0, a, 12), 2);
+        assert_eq!(g.army_muster_city(a), Some(c));
+        assert_eq!(g.army_muster_places(a), g.commission_places(), "18 places and 2 picks");
     }
 
     /// A city run by hand that loses its defender drops the muster pick for one: the muster ends.

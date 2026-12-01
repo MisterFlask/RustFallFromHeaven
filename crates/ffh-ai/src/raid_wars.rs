@@ -31,9 +31,16 @@ fn counts(g: &Game, grp: GroupId) -> bool {
     g.groups[grp].units.iter().any(|&u| g.units.contains(u) && !g.unit_is_hidden_nationality(u) && g.unit_in_squads(u) && !g.unit_is_caravan(u))
 }
 
-/// The squads land army `a` forms where it stands.
+/// The squads land army `a` forms where it stands. A commissioned army has no squads of its own
+/// between battles: the rules count it as its units' places over a squad's, rounded up
+/// (docs/MUSTER.md, section 7).
 fn army_squads(g: &Game, a: ArmyId) -> i32 {
     let Some(plot) = g.army_plot(a) else { return 0 };
+    if g.armies[a].commissioned {
+        let places: i32 = g.army_units(a).iter().map(|&u| g.unit_squad_places(u)).sum();
+        let squad = g.squad_places().max(1);
+        return (places + squad - 1) / squad;
+    }
     let owner = g.armies[a].owner;
     g.squad_layouts_at(owner, plot).iter().filter(|l| l.body == ffh_core::army::SquadBody::Army(a) && !l.units().is_empty()).count() as i32
 }
