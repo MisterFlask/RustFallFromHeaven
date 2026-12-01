@@ -334,11 +334,29 @@ A rules change, so not judged on results (CLAUDE.md, "How AI changes are checked
   AI keeps the army's activity as it was, so its war still moves it (which ends the muster and
   withdraws the pick). A city of its own in danger drops its muster picks for defenders
   (`production::emergency`).
-- Part b: past the allowance it adopts Military State when it can. Under the civic it commissions
-  its main army first, then its largest others, up to the cap. A commissioned main army short of
-  its target size walks to its nearest city that can train the reinforcement unit and musters
-  there, up to its target size and 20 places; it stays while the muster lasts unless its war
-  moves it.
+- Part b, the civic (`empire::civic_value`, `armies::commission_saving`): while the curve costs
+  it gold that commissions would lift (or lift now, once it holds the civic), Military State wins
+  its option at its next civics review and is kept. Otherwise the civic is valued by its other
+  effects.
+- Part b, commissions (`armies::commissions`, every turn under the civic): the main army first;
+  when the cap is full, the smallest commissioned army gives its one up to it. Then its largest
+  other land armies of two or more units, by places, then the older. A commission held by an army
+  down to one unit, a disbanding army or an army of city defenders goes back. Never a lone unit.
+- Part b, the pool (`armies::pool_muster`): a commissioned main army short of its target size,
+  standing in one of its cities that may muster, musters every unit it lacks there in one go, up
+  to the commission's 20 places; the picks count as coming, so no empire orders are placed for
+  the same need. Standing elsewhere, idle (its war's operations do not commit it) with no enemy
+  attacker within 3 tiles, it walks to its nearest city on its landmass that can train the
+  reinforcement unit, within 6 turns (`armies::commissioned_move`), and it stays while its muster
+  has picks left. Its war can still move it: the hold comes after the war's operations, and a
+  move ends the muster by the rules.
+- A raid war's squad count (`raid_wars::army_squads`) takes a commissioned army as its places
+  / 5, rounded up, as the rules do.
+
+A first look, not a verdict (12 AI games to turn 300 with this AI, 2026-12-01): no civilization
+held a commission at turn 100 or 200; 3 of 118 living civilizations did at turn 300, 9
+commissions in all; one civilization was over the allowance at turn 200 and none at turn 300.
+The curve rarely binds an AI before turn 300, as the count in section 4 said it would.
 
 ## 10. Screens
 
