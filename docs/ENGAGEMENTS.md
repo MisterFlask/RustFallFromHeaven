@@ -180,6 +180,12 @@ of up to 5 places, kept between battles (`Game::squads`, `Unit::squad`, `Unit::s
   moves the whole stack off the plot.
 - *The AI* keeps its squads Auto and auto-sorts each body whose squads could be fewer
   (`squad_bodies_to_sort`) at the start and the end of its turn (`ffh-ai/src/squads.rs`).
+- *A commissioned army* (docs/MUSTER.md, section 7; 2026-12-01) has no squads of its own: at
+  each battle one squad is dealt from its units that can fight it, each kind's share of
+  auto-sort's first squad, the units that fought the fewest battles this turn first
+  (`Unit::fought`), then the healthiest. The squad commands refuse it, and auto-sort leaves it
+  out. As a defender its dealt squad counts as its unit that fought most; its other units are the
+  reserve.
 
 **Each unit's own rows** (the owner's decision, 2026-11-06: there are no roles). Every land unit
 type has, in `units.jsonc`:

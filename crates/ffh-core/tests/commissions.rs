@@ -88,7 +88,9 @@ fn adopting_commissions_the_largest_armies_and_leaving_drops_them() {
     w.g.armies[new_three].formed_turn = w.g.armies[old_three].formed_turn + 1;
     // A third city: a cap of 3; the lone unit is passed over.
     w.g.player_init_city(P0, 20, 6, true, true);
+    assert_eq!(w.g.player_commissions_on_adoption(P0), 3);
     w.adopt();
+    assert_eq!(w.g.player_commissions_on_adoption(P0), 0);
     assert!(w.g.armies[five].commissioned && w.g.armies[old_three].commissioned && w.g.armies[new_three].commissioned);
     assert!(!w.g.armies[lone].commissioned);
     assert!(w.told("Military State: 3 armies commissioned."));
@@ -98,11 +100,33 @@ fn adopting_commissions_the_largest_armies_and_leaving_drops_them() {
     assert!(w.told("Military State left: 3 commissions ended."));
     let third_city = w.g.players[P0].cities[2];
     w.g.player_acquire_city(PlayerId(1), third_city, false, true, true);
+    assert_eq!(w.g.player_commissions_on_adoption(P0), 2);
     w.adopt();
     assert!(w.g.armies[five].commissioned && w.g.armies[old_three].commissioned);
     assert!(!w.g.armies[new_three].commissioned && !w.g.armies[lone].commissioned);
     assert!(w.told("Military State: 2 armies commissioned."));
     ffh_harness::check::check(&w.g);
+}
+
+#[test]
+fn a_commission_changes_the_squads_at_once() {
+    let mut w = world();
+    let a = w.army(7, 10, 6);
+    w.g.player_army_sync(P0);
+    let units = w.g.army_units(a);
+    // Seven warriors: two ordinary squads, every unit in one.
+    assert!(units.iter().all(|&u| w.g.units[u].squad.is_some_and(|s| !w.g.squad_is_dealt(s))));
+    w.adopt();
+    assert!(w.g.armies[a].commissioned);
+    // One dealt record, held by the five units of the squad dealt now; the reserve holds none.
+    let held: Vec<SquadId> = units.iter().filter_map(|&u| w.g.units[u].squad).collect();
+    assert_eq!(held.len(), 5);
+    assert!(held.iter().all(|&s| s == held[0] && w.g.squad_is_dealt(s)));
+    assert_eq!(w.g.squads.iter().filter(|(_, sq)| sq.dealt).count(), 1);
+    // Taking it back: ordinary squads again, the record gone.
+    w.g.army_decommission(P0, a).unwrap();
+    assert!(units.iter().all(|&u| w.g.units[u].squad.is_some_and(|s| !w.g.squad_is_dealt(s))));
+    assert_eq!(w.g.squads.iter().filter(|(_, sq)| sq.dealt).count(), 0);
 }
 
 #[test]

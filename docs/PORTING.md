@@ -648,6 +648,14 @@ flag.
   oldest muster first, nothing kept. The unit is still created as trained by the city the army
   stands in. It cannot be hurried. A city in disorder, an outpost and a city on a process give
   nothing.
+- **Battle squads of a commissioned army** (docs/MUSTER.md, section 7; 2026-12-01): a
+  commissioned army keeps no squads. Each battle deals it one squad from its units that can
+  fight it: the composition of auto-sort's first squad (so a front row whenever it has a guard),
+  the units that fought the fewest battles this turn first, then the healthiest; heroes and
+  other units of no army on its tile are dealt in by the same rule. Every unit counts the
+  battles it fought this turn (`Unit::fought`). A raid war and a raided city's sallies count
+  such an army as its places / 5 squads, rounded up. Other armies and garrisons keep their
+  hand-set or Auto squads.
 - **Automatic promotion** (docs/MUSTER.md, section 8; 2026-12-01): a soldier of a commissioned
   army takes its promotions as soon as they are ready, by its owner's controller's choice (the
   AI's `best_promotion`, for a human through the advisor), and cannot be promoted by hand. Arcane

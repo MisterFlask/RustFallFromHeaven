@@ -254,8 +254,11 @@ musters holds picks and that the pool is empty between turns. Telemetry: `muster
 
 ## 7. Battle squads of a commissioned army (part b)
 
-A commissioned army has no squads of its own between battles. Its units hold no cells, and the
-squad commands refuse it (`A commissioned army's squads are formed at each battle.`).
+A commissioned army has no squads of its own between battles, and the squad commands refuse it
+(`A commissioned army's squads are formed at each battle.`: moving a unit of it or into it,
+Auto, and sorting). It keeps one squad record (`Squad::dealt`), which the units of the squad
+dealt now hold with their cells; its other units hold no squad. The record is made when the
+commission is given and removed when it ends, with the squads' sync that follows at once.
 
 **The deal.** Whenever its squads are read (a battle, a preview, a screen:
 `Game::squad_layouts_at`), one squad is dealt from its units on the plot. For a battle, only from
@@ -273,7 +276,9 @@ So an army of 20 places fights four battles in a turn with four different squads
 
 - **Heroes** and other units of no body on its plot (summons, animals) that hold no cell in
   another body's squad are dealt in by the same rule, with the first commissioned army on the
-  plot in the bodies' order **(default)**.
+  plot in the bodies' order **(default)**. Such a unit stays with that army's units while it
+  stands with them, dealt or in reserve, and its owner cannot move it between squads there; it
+  leaves by moving away.
 - **As a defender**, the dealt squad counts as having fought as often as its unit that fought
   most **(default)**, in the rule "who has fought least fights first". Its other units are the
   reserve.
@@ -285,6 +290,19 @@ So an army of 20 places fights four battles in a turn with four different squads
 
 **A raid war** (docs/RAIDS.md, 13.5) counts the units of a commissioned army by their places: the
 army is `places / 5` squads, rounded up.
+
+**A raided city's sallies** (docs/RAIDS.md): a city sallies once against each squad of the
+raiders on a tile. A commissioned raiding army counts as `places / 5` squads there, rounded up
+**(default)**, so it faces as many sallies as an ordinary army of its size. The city's own guard
+deals a commissioned army's squad from its units that can sally.
+
+Code: `crates/ffh-core/src/army/squad.rs` (`squad_layouts_among`: the layouts with a battle's
+units; the deal `squad_deal`; `unit_fought_this_turn`, `unit_note_battle`; `squad_fought_for`,
+the defender's count; `army_squads_dealt`, `squad_is_dealt`), `engagement/squads.rs`
+(`engage_field_squads` deals from the battle's units and forms no squads of the reserve;
+`engage_squad_fought`; `engage_field_squad_battles`), `engagement/engage.rs` (each unit's count
+after a battle), `raid.rs`, `raid_war.rs` (`team_raid_squads_abroad`). Tests:
+`crates/ffh-core/tests/battle_squads.rs`.
 
 ## 8. Automatic promotion (part b)
 

@@ -15,6 +15,8 @@
 //!   are commissioned up to the cap: `Military State: 3 armies commissioned.` **Leaving it**:
 //!   every commission dropped (their pool musters ended): `Military State left: 3 commissions
 //!   ended.` In the turn processing a player without the civic holds none (dropped silently).
+//! - The army's squads follow at once (`player_squad_sync`): a commissioned army holds one dealt
+//!   record (docs/MUSTER.md, section 7), an army whose commission ended ordinary squads.
 //! - A commissioned army merged away is gone with its flag; the army that survives keeps its own;
 //!   an army split off is not commissioned.
 //! - **Automatic promotion** ([`Game::player_commission_promotions`], at the end of every army
@@ -54,8 +56,40 @@ impl Game {
         if self.player_commission_civic(p).is_none() {
             return 0;
         }
+        self.commission_cap_under_civic(p)
+    }
+
+    /// The cap player `p` has, or would have, under the civic.
+    fn commission_cap_under_civic(&self, p: PlayerId) -> i32 {
         let d = &self.d.defines;
         d.commission_base + self.players[p].cities.len() as i32 / d.commission_cities.max(1)
+    }
+
+    /// The armies of player `p` that adopting the civic commissions, in order: its land armies of
+    /// two or more units that are not disbanding, the largest first (by places), then the older
+    /// (`formed_turn`, then id). None for a crusade's Host.
+    fn player_commission_candidates(&self, p: PlayerId) -> Vec<ArmyId> {
+        if self.player_is_barbarian(p) || self.player_is_crusade_host(p) {
+            return Vec::new();
+        }
+        let mut armies: Vec<(i32, i32, ArmyId)> = self.players[p]
+            .armies
+            .iter()
+            .copied()
+            .filter(|&a| self.armies.get(a).is_some_and(|ar| ar.domain == ArmyDomain::Land && ar.disband_to.is_none()) && self.army_units(a).len() >= 2)
+            .map(|a| (-self.army_units(a).iter().map(|&u| self.unit_squad_places(u)).sum::<i32>(), self.armies[a].formed_turn, a))
+            .collect();
+        armies.sort();
+        armies.into_iter().map(|(_, _, a)| a).collect()
+    }
+
+    /// How many armies player `p` would have commissioned by adopting the civic now (for the
+    /// civics preview): its candidates up to the cap; 0 while it holds the civic.
+    pub fn player_commissions_on_adoption(&self, p: PlayerId) -> i32 {
+        if self.player_commission_civic(p).is_some() {
+            return 0;
+        }
+        (self.player_commission_candidates(p).len() as i32).min(self.commission_cap_under_civic(p))
     }
 
     /// The cap's calculation for a tooltip: `Commissions: 2 + 7 cities / 3 = 4.` (empty without
@@ -150,6 +184,8 @@ impl Game {
         let p = self.armies[a].owner;
         self.tel_commission(p, if on { "given" } else { "ended" });
         self.player_muster_update_levy(p);
+        // Its squads follow (squad.rs): the army's one dealt record, or ordinary squads again.
+        self.player_squad_sync(p);
     }
 
     /// Player `p`'s civics changed (`player_set_civics`): `had` whether it held the military
@@ -163,16 +199,8 @@ impl Game {
         let civic = self.commission_civic_name();
         let turn = self.game_turn();
         if has {
-            let mut armies: Vec<(i32, i32, ArmyId)> = self.players[p]
-                .armies
-                .iter()
-                .copied()
-                .filter(|&a| self.armies[a].domain == ArmyDomain::Land && self.army_units(a).len() >= 2)
-                .map(|a| (-self.army_units(a).iter().map(|&u| self.unit_squad_places(u)).sum::<i32>(), self.armies[a].formed_turn, a))
-                .collect();
-            armies.sort();
             let mut given = 0;
-            for (_, _, a) in armies {
+            for a in self.player_commission_candidates(p) {
                 if self.army_commission_refusal(a).is_none() {
                     self.army_commission_set(a, true);
                     given += 1;
