@@ -679,6 +679,31 @@ Built for the Armageddon counter's change a turn (the top bar), a hero's Wounds 
 and a battle's verdict (the battle report and the watched battle). The rest of the game's calculated numbers are on the work list
 (TODO.md, "Calculated numbers: the other screens").
 
+### 4.10 Mechanical text voice
+
+Mechanical text -- rules, tooltips, previews, results, reasons, effects -- is bare and without
+flavor (the owner's rule, 2026-11-02): labels, numbers, and the rule itself, no adjectives,
+narration, or mood. Write `Total offered: 240`, `This proposal will be refused.`,
+`Reason: open borders requires attitude Pleased.`, `Effect: -1 relations for 30 turns.`; not
+"they would welcome it" or "the forest thanks you". Flavor belongs to what characters say (the
+leaders' speech) and to the names and descriptions of the game's data.
+
+"Bare and without flavor" means *no lore fluff*, not stilted or overly literal phrasing. Write
+in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the Breach):
+- **Standard UI labels and triggers:** Use `Click:` / `Tap:` (never `A click:` / `A tap:`),
+  `On completion:` / `When completed:` (never `At completion:` or `Acts at completion`),
+  `All players are notified...` (never `Every player is told...`), `most injured` (never
+  `most hurt`), `Wasted if...` (never `the action is spent`), `Cost doubles after each completion`
+  (never `doubles its next cost`), and `per turn` for rates rather than `a turn`.
+- **Player vocabulary, never engine internals:** Write `tile` (or `this city`) in player-facing
+  text -- never internal C++/engine terms like `plot`.
+- **Scannable lines over legal paragraphs:** When a reminder box or tooltip states 3+ independent
+  rules, put each rule on its own short line (`\n`-separated, rendered as bullets in
+  `.reminder-text`) instead of chaining clauses with semicolons.
+- **Consistent voice and parallel phrasing:** Prefer active voice, keep verb forms parallel in
+  lists (`started, canceled, or completed`, not `begins, is abandoned or completes`), and use the
+  Oxford comma.
+
 ---
 
 ## 5. Front-end features

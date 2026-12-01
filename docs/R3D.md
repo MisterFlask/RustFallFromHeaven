@@ -761,6 +761,53 @@ Two scenes, the same renderer:
   races and creatures (a dragon among them) — built from the real type tables (the lab's
   `data.json`), so the same catalog code runs on it.
 
+### 10.2 Verifying renderer and visual work
+
+This is a game. The owner looks at the result and reports regressions, and a regression costs a
+follow-up fix, not harm. Verify in proportion: fast iteration beats exhaustive pre-checking. Use
+parallel work to fan out independent areas, design alternatives, or research — not to multiply
+verification. Rules-engine work keeps the hard rules in `CLAUDE.md`.
+
+**Tiers (pick by the change):**
+- **Small** (a constant, a palette, a doc, a one-function fix): self-check only. One cropped render
+  of what changed, or none if it isn't visual. No review agent.
+- **Medium** (a new effect, a reworked area): self-check, then at most one reviewer agent working
+  from the code and the renders already made (at most 2 small new frames). No refute round: judge
+  its findings yourself (would the author's one-line reply win? then drop it).
+- **Large** (a new look across the map, a pipeline change): one review round with 2–3 critics in
+  parallel; a refute pass only for high-severity findings that would change direction. At most one
+  round per batch.
+
+**Screenshots and renderer choice:**
+- Screenshots for the owner are taken on the HD-2D map (the owner's rule, 2026-11-11: `?force3d=1`
+  where a GPU-less host falls back to software WebGL). The flat and isometric maps are for debugging
+  and backup; judge and show a look on HD-2D, and design for it first. The isometric map is
+  deprecated in favor of HD-2D and is to be removed (the owner's decisions, 2026-11-29; docs/ISO.md),
+  so nothing new belongs on it.
+
+**Rendering (SwiftShader takes 10–30 s a frame on software GL):**
+- Iterate on small renders (`--w 512 --h 320`) or crops of the changed region. Full 1024×640 sets
+  and a real-game capture (`tools/r3d-compare.mjs`) only for a batch's final check.
+- Review agents read existing renders and render only if they truly must.
+- Never wait idle on a render, perf run, or review: run it in the background and work on the next
+  independent item meanwhile.
+
+**Batching:**
+- Group related items: one verification round and one final render set per batch, not per item.
+- Run `tools/r3d-perf.mjs` and `tools/r3d-lab.mjs --stability` only at milestones (a batch that
+  changes shader cost or anything world-anchored), as one A/B against the previous milestone: same
+  save, same binary, the old tree via `git archive`. Update §11 below then.
+
+**Huge-map shader gate (the owner's rule, 2026-11-11; holds at every tier):**
+- Any change to a shader, or to what the renderer builds for the map each sync (meshes, textures,
+  atlases, instance buffers), must be tested end to end on the largest case with
+  `node tools/r3d-huge.mjs --bin <built>/ffh-play` (add `--layer sea` when the change touches a map
+  layer): a new Huge game, the HD-2D map zoomed out, debug reveal switched on. The revealed map must
+  arrive and one complete frame draw within 30 s under SwiftShader (10 s with `--gpu`), with no
+  console error and no crashed tab. A change that fails this is not finished: say so, don't merge
+  it. (Why: the sea names' halo was blurred once per letter, unnoticed with five seas known and a
+  frozen tab with the 200 of a Huge map revealed.)
+
 ## 11. Performance
 
 Measured in headless Chromium with SwiftShader (a CPU rasteriser; WebGL renderer: ANGLE / Vulkan

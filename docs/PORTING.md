@@ -2031,6 +2031,119 @@ that no player chooses):
   nothing is left to move) is not ported: the human ends the turn.
 - Automated and FfH AI-controlled human units idle (no `update_automated_group` AI yet).
 
+## Porting conventions (historical reference)
+
+Mirroring the C++ is no longer a goal (the owner's decision, 2026-10-28): echoing the C++ closely
+was the method for the initial port, which is complete (zero `todo!()` macros remain in `crates/`).
+Restructure ported code, its C++-shaped APIs, and its quirks whenever that makes present code or
+future changes more correct or clearer (the `// C++ quirk:` notes and C++ names in doc comments are
+a map of where the code came from, not a constraint). The conventions below describe how the ported
+codebase is laid out and how to inspect the original FFH2 reference sources when needed.
+
+### Reference source (read-only, NOT in this repo)
+
+`tools/fetch-reference.sh [REF_DIR]` clones the pinned sources (default `/home/user/ref`):
+
+- `<REF_DIR>/ffh2/CvGameCoreDLL/*.cpp|h` -- FFH2 0.41 DLL source
+- `<REF_DIR>/ffh2/Assets/python/**` -- FFH2 rules Python (spells, events, ...)
+- `<REF_DIR>/ffh2/Assets/XML/**` -- original XML (schemas: `*Schema.xml`)
+
+When checking original FFH2 behaviour, read the C++/Python directly -- never rely on memory.
+
+### Naming conventions (C++ -> Rust, `ffh-data`)
+
+- Each `CvFooInfo` is `FooInfo`; table `data.foos: IdxVec<FooType, FooInfo>`.
+- Field name = C++ getter name without `get`/`is`, snake_case:
+  `getPrereqAndTech()` -> `prereq_and_tech`, `isAnimal()` -> `animal`,
+  `getYieldChange(i)` -> `yield_change` (an array).
+- C++ `int` holding an enum/type with -1 = none -> `Option<XType>`.
+- Dense per-type arrays (`m_piFoo` sized `GC.getNumXInfos()`) -> `IdxVec<XType, T>`.
+  2D arrays -> `IdxVec<XType, [i32; YieldType::NUM]>` or nested `IdxVec`/`Vec`.
+- Yields -> `[i32; YieldType::NUM]` (3), commerces -> `[i32; CommerceType::NUM]` (4).
+- Python callback strings (`PyResult`, `PyRequirement`, ...) -> `String`.
+- Hard-coded C++ enum values are consts: `UnitAIType::UNITAI_ATTACK`,
+  `DomainType::DOMAIN_LAND`, `YieldType::YIELD_FOOD` (see `enums.rs`, generated).
+- Global defines: `data.defines.max_hit_points` (generated `defines_gen.rs`; one
+  field per define, lowercase name). Text defines listed in C++ `SetPostGlobalsGlobalDefines` are
+  resolved type indices (i32, -1 = none; other text defines read as -1) -- convert with `opt_from_i32`.
+- Type names hard-coded in C++/Python: `data.t::<PromotionType>("PROMOTION_HERO")`
+  (panics if unknown) or `data.ty::<T>(..)` (Option). Cache in hot paths.
+- Data files (`data/json/*.jsonc`, docs/DATA.md) are read by `Rd` (`crates/ffh-data/src/registry.rs`),
+  one method per kind of value, each with the default an absent key takes: `rd.int_or("key", def)`
+  (`GetChildXmlValByName`), `rd.rf::<XType>("key")` (a type name: `FindInInfoClass`),
+  `rd.pairs_int::<XType>("key", def)` (`SetVariableListTagPair`; also `pairs_bool`, `pairs_string`,
+  `pairs_ref`), `rd.yields("key")`, `rd.commerces("key")`, `rd.ref_list_fixed`. A key is the Civ4
+  tag without its `i`/`b`/`f` prefix, in snake_case (`iCombatDefense` -> `combat_defense`). Absent
+  ints default to 0 unless `int_or(key, d)` is used. Loading warns about unread keys.
+
+### Rules engine conventions (`ffh-core`)
+
+`Game` (`game.rs`) owns all state: `d: &'static GameData`, `setup` (CvInitCore),
+`map` (CvMap: plots + areas), `players`/`teams` (`IdxVec<PlayerId|TeamId, _>`, sized
+to this game), slabs `units`/`cities`/`groups`/`plot_groups`/`deals`
+(global, keyed by never-reused ids; per-owner id lists live on `Player`),
+`soren_rand`/`map_rand` (`CvRandom`), `log`, `controllers`, plus CvGame's own members.
+
+- Methods of class `CvFoo` are `impl Game` methods named `<foo>_<method>` taking the object id
+  first: `CvUnit::canMoveInto(pPlot, bAttack)` ->
+  `fn unit_can_move_into(&self, u: UnitId, plot: PlotIdx, attack: bool) -> bool`.
+  Prefixes: `unit_` (`UnitId`), `city_` (`CityId`), `player_` (`PlayerId`), `team_` (`TeamId`),
+  `plot_` (`PlotIdx`), `group_` (`GroupId`), `area_` (`AreaId`), `plot_group_` (`PlotGroupId`),
+  `deal_` (`DealId`), `map_` (`CvMap`), none for `CvGame`. C++ `const` -> `&self`, else `&mut self`.
+- Trivial getters/setters (`return m_iFoo;`, `m_iFoo = iNewValue;` with no side effects) are fields
+  (`self.units[u].damage`), not methods. Anything with logic, clamping, or side effects is a method.
+- Struct fields: `m_iFooBar` -> `foo_bar: i32`; `m_bFoo` -> `foo: bool`; enum members ->
+  `Option<XType>` (or `XType` if never NONE); `m_paiFoo` dense by X -> `IdxVec<XType, i32>`;
+  per-player/per-team arrays -> `IdxVec<PlayerId|TeamId, T>`; `IDInfo` -> `Option<UnitId|CityId>`;
+  `CLinkList<IDInfo>` -> `Vec<UnitId>` (ordered); coordinates stay `x: i32, y: i32`.
+- Pointers: `CvPlot*` -> `PlotIdx`/`Option<PlotIdx>`, `CvUnit*` -> `UnitId`/`Option<UnitId>`,
+  `CvCity*` -> `CityId`/`Option<CityId>`, `CvArea*` -> `AreaId`, `CvSelectionGroup*` -> `GroupId`.
+- Globals: `GET_PLAYER(e)` -> `self.players[e]`; `GET_TEAM(t)` -> `self.teams[t]`;
+  `GC.getMapINLINE().plotINLINE(x, y)` -> `self.map.plot_xy(x, y)` (Option, wraps);
+  `GC.getXInfo(e)` -> `self.d.xs[e]`; `GC.getDefineINT("X")` -> `self.d.defines.x`;
+  `getSorenRandNum(n, "s")` -> `self.soren_rand_num(n, "s")`; `MAX_PLAYERS` loops ->
+  `self.player_ids()`; `BARBARIAN_PLAYER` -> `self.barbarian_player()`.
+- Iterating a player's units/cities/groups while mutating: clone the id list first
+  (`for u in self.players[p].units.clone()`), and re-check `self.units.contains(u)`
+  if the loop body can destroy units.
+- AI calls inside rules code:
+  * decisions (`AI_conquerCity`, `AI_chooseResearch`, `AI_chooseEvent`, ...) ->
+    `self.controller(p).<method>(self, ..)` (`controller.rs`);
+  * AI bookkeeping state read/written by rules (memory counts, war plans, war success,
+    contact counters, unit AI type, group flag, mission AI) -> plain fields;
+  * citizen assignment (`AI_assignWorkingPlots`, etc.) -> `self.city_assign_working_plots(c)` in
+    `governor.rs`;
+  * other AI (`AI_*Value`, `AI_update`, `AI_doTurn`, auto-cast...) -> omitted (`// AI: <call>`).
+- Python callbacks (`CvEventReporter::*`, `PyResult`/`PyRequirement` spells, `CvGameUtils` hooks)
+  live in `crate::ffh::*`.
+- UI/graphics/sound/network -> omitted (messages may go to `self.log.msg(turn, Some(p), || text)`).
+  `GC.getGameINLINE().getActivePlayer()` -> `self.active_player` (`None` headless);
+  `gDLL->GetAutorun()` -> `self.autorun`.
+- `CvPlayerAI::AI_getAttitude` -> `self.player_ai_get_attitude(p, other, forced)`.
+- `CvPlayerAI::AI_foundValue` ->
+  `self.player_ai_found_value(p, x, y, min_rival_range, starting_loc, &[])` (`found_value.rs`).
+- Saved games (`crates/ffh-core/src/save/`): every state struct reachable from `Game` is saved by
+  exhaustive destructuring (`persist_struct!` in `save/state.rs` and `save/battle.rs`; `Game` in
+  `save/mod.rs`). Adding a field breaks the build until it is added to its save list (in declaration
+  order); bump `save::FORMAT_VERSION`. New field types need a `Persist` impl (`save/io.rs`).
+
+### Python porting conventions (`ffh-core/src/ffh/`)
+
+FFH2 Python talked to the DLL through `Cy*` wrappers (`CyUnit`, `CyCity`, `CyPlayer`, ...):
+- `pUnit.getX()` -> `self.units[u].x`; `pUnit.setHasPromotion(e, True)` ->
+  `self.unit_set_has_promotion(u, e, true)`; `pPlayer.initUnit(..)` -> `self.player_init_unit(..)`.
+- `gc.getInfoTypeForString('PROMOTION_X')` -> `self.d.t::<PromotionType>("PROMOTION_X")`
+  (hoist out of loops). `gc.getDefineINT('X')` -> `self.d.defines.x`.
+- `CyMap().plot(x, y)` -> `self.map.plot_xy(x, y)` (`None` off-map; port NULL-plot defaults explicitly).
+- `CyGame().getSorenRandNum(n, "s")` -> `self.soren_rand_num(n, "s")`.
+- Python 2 integer `/` floors (`crate::ffh::game_utils::py_div`); `%` on negatives follows Python
+  (`rem_euclid` for positive divisors). `range(a, b)` -> `a..b`.
+- `PyPlayer(i).getUnitList()` / `getCityList()` -> clone the id lists from `self.players[p]`.
+- UI-only calls (`CyInterface().addMessage`, popups, sounds, `CyEngine` effects) -> omitted (or
+  `self.log.msg`); human-only popup choices -> controller decision.
+- Callback names in data are dispatched through `PyCall` (`ffh/pycall.rs`); every referenced name
+  must resolve (verified by tests).
+
 ## Next steps
 
 1. **Save/load**: done (`crates/ffh-core/src/save/`, `Game::save` / `Game::load`; resume test in
