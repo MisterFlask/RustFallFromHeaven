@@ -1144,7 +1144,7 @@ mod tests {
         // leaders build it at double speed; PrereqTech Agriculture.
         says("BUILDING_GRANARY", &["Stores 20% of [ICON_FOOD] after Growth", "+1[ICON_HEALTHY] from Corn, Rice, Wheat", "Double production speed for Expansive leaders", "Requires Agriculture"]);
         // iDefense 10, Defender leaders at double speed, no tech.
-        let palisade = says("BUILDING_PALISADE", &["10% Defense", "Double production speed for Defender leaders"]);
+        let palisade = says("BUILDING_PALISADE", &["+10% city defence", "Double production speed for Defender leaders"]);
         assert!(!palisade.contains("Requires"), "{palisade}");
         // iHealth 1, iHealRateChange 10, +1 health with Reagents.
         says("BUILDING_HERBALIST", &["[ICON_BULLET]+1[ICON_HEALTHY]", "Heals Units Extra 10% Damage/Turn", "+1[ICON_HEALTHY] from Reagents", "Requires Agriculture"]);
@@ -1268,7 +1268,7 @@ mod tests {
             "No Anarchy",
             "+2[ICON_HAPPY] if Order is State [ICON_RELIGION]",
             "2 Free Technologies",
-            "-25% Damage to Defenses from Bombardment",
+            "-25% bombard damage to this city",
             "+50% Defense against Espionage[NEWLINE][ICON_BULLET]Helps Thwart Rival Spies",
             "+10%[ICON_PRODUCTION] All Cities",
             "+1[ICON_GOLD] per Specialist in All Cities",
