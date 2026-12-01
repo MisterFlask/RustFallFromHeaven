@@ -1423,10 +1423,14 @@ async function clickSteady(sel, ms = 10000) {
   await click(sel);
 }
 
-/** Presses "Later" on the popup whose title matches `re` (waiting for it). */
+/** Sets aside the popup whose title matches `re` (waiting for it): presses its "Later", or its
+ *  close button when the dialog shows no button row (the full-screen tech tree: a popup closed
+ *  either way is set aside for the turn). */
 async function later(re) {
   await until(async () => (await modalTitles()).some((t) => re.test(t)), `a popup ${re}`);
-  await clickSteady('#modals .backdrop:not(.under) .modal-buttons button[data-value="later"]');
+  const TOP = "#modals .backdrop:not(.under)";
+  const shown = await b.eval(`(() => { const e = document.querySelector(${JSON.stringify(`${TOP} .modal-buttons button[data-value="later"]`)}); return !!e && e.getClientRects().length > 0; })()`);
+  await clickSteady(shown ? `${TOP} .modal-buttons button[data-value="later"]` : `${TOP} .modal-head button.close`);
   await until(async () => !(await modalTitles()).some((t) => re.test(t)), `the popup ${re} set aside`);
 }
 
