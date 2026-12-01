@@ -106,6 +106,7 @@ Workers build improvements in this city's radius twice as fast.
 **G16 Arcane Fortress** · III · needs Arcane Lore · national building
 The city's Sentinels take no damage from bombards or siege stones; only spells and strikes harm
 them.
+(2026-11-30: built as its city's guards taking 50% less from bombards, BOMBARD and SHOOT; docs/CARDS.md.)
 *Expert:* a capital that siege engines cannot open.
 
 **G17 Starmetal Meteor** · II · needs Astronomy · world spell
@@ -131,6 +132,7 @@ raw mana.
 
 **P01 Living Walls** · Fellowship of Leaves · II · needs Way of the Forests · building
 The city's two Sentinels fight as Treants (180 HP, attack 100) and strike in every round.
+(2026-11-30: built as the city's guards being Treant Guards; docs/CARDS.md.)
 *Expert:* walls that hit back.
 
 **P02 The Verdant Pact** · Fellowship of Leaves · III · needs Commune with Nature · world spell
@@ -289,6 +291,7 @@ Your units on it heal as in your own city.
 
 **E13 Powder Charge** · III · needs Blasting Powder · national siege unit, 2
 When it attacks a walled city, it is destroyed, and every Sentinel of the city is breached.
+(2026-11-30: built as killing every guard of an adjacent city at war, no battle; docs/CARDS.md.)
 *Expert:* the wall-opener for the decisive assault.
 
 **E14 Moat** · I · needs Masonry · building
@@ -800,22 +803,22 @@ Rank: **A** strong, **B** solid, **C** marginal (keep only if the deck needs vol
 | G13 | The Great Conjunction | cut | | the XP half of the Amurites' Arcane Lacuna; a small Great Epic |
 | G14 | Thunderhead Tower | keep | B | 30% of max HP, never below 1; the deck's one pre-battle damage building |
 | G15 | Unseen Servants | cut | | Pioneers covers it |
-| G16 | Arcane Fortress | keep | A | Sentinels take half damage from map bombards, BOMBARD and SHOOT |
+| G16 | Arcane Fortress | keep | A | Sentinels take half damage from map bombards, BOMBARD and SHOOT (2026-11-30: its guards; docs/CARDS.md) |
 | G17 | Starmetal Meteor | keep | A | a plot with no units; destroys its improvement or feature only |
 | G18 | Gravity Well | keep | B | a pre-battle effect of the caster's presence, so it beats the charge |
 | G19 | Magocracy | keep | B | adept-combat units cost 50% less, others 25% more |
 | G20 | Sunder Node | cut | | Dispel Magic, and pillage, already do it |
-| P01 | Living Walls | keep | B | national; its Sentinels use the Treant's attack and HP, one cell each; replaces the Gatehouse |
+| P01 | Living Walls | keep | B | national; its Sentinels use the Treant's attack and HP, one cell each; replaces the Gatehouse (2026-11-30: its guards are Treant Guards; docs/CARDS.md) |
 | P02 | The Verdant Pact | cut | | the Genesis ritual, same tech, already plants the forest |
 | P03 | Courts of Junil | keep | A | keep every building that can be captured, and lose no population; rename (the Order's shrine is the Code of Junil) |
 | P04 | Templar | keep | C | a promotion for Crusaders (the Order's own frontline) that heals the unit behind it |
-| P05 | The Whisperer | keep | A | Madness becomes a pre-battle effect: the enemy's highest-attack unit (not a Sentinel) strikes its own side in round 1 |
+| P05 | The Whisperer | keep | A | Madness becomes a pre-battle effect: the enemy's highest-attack unit (not a Sentinel) strikes its own side in round 1 (2026-11-30: a guard as any unit; docs/CARDS.md) |
 | P06 | Call the Leviathan | keep | C | a Kraken if the Leviathan lives |
 | P07 | Golems of the Earthmother | keep | A | the Mithril Golem (one in the world) at 600 hammers, whatever the counter; Kilmorph still its state religion |
 | P08 | Vault of the Earthmother | cut | | strong but redundant: the Mithril Forge, Starmetal Meteor |
 | P09 | Hellforge | cut | | the Infernals' own units |
 | P10 | Herald of Agares | keep | B | rename (UNIT_HERALD exists); the existing Fear check; the deck's one Fear card, or the pool's Dread Banner |
-| P11 | Halo | keep | A | revives the first unit of its side to fall, in its cell if free, else the rear; never a Sentinel |
+| P11 | Halo | keep | A | revives the first unit of its side to fall, in its cell if free, else the rear; never a Sentinel (2026-11-30: a guard as any unit; docs/CARDS.md) |
 | P12 | Pillar of Dawn | keep | B | each completion costs twice the last (the duty cycle) |
 | P13 | Shadow Roads | cut | | invisible stacks cannot be attacked; the Sidar's Into the Mist |
 | P14 | Mask of a Thousand Faces | cut | | the Svartalfar's Veil of Night |
@@ -837,7 +840,7 @@ Rank: **A** strong, **B** solid, **C** marginal (keep only if the deck needs vol
 | E10 | Harbor Chain | keep | B | band II (Sailing is Classical) |
 | E11 | Pioneers | keep | B | as written |
 | E12 | Siege Lines | keep | B | may be built in the land of a civ you are at war with, next to its city |
-| E13 | Powder Charge | keep | B | an action next to a walled city: the Charge is destroyed and every Sentinel is breached; no battle |
+| E13 | Powder Charge | keep | B | an action next to a walled city: the Charge is destroyed and every Sentinel is breached; no battle (2026-11-30: it kills every guard; docs/CARDS.md) |
 | E14 | Moat | keep | A | in the first battle at the city each turn, the attacker's STRIKE, CHARGE and STAB actions are spent in round 1 |
 | E15 | Siege Colossus | keep | C | bombard rate 30 from 2 plots; the city counts as besieged that turn |
 | E16 | Avalanche Charges | cut | | needs workers on peaks and hidden improvements; pays when an enemy walks into it |
@@ -878,7 +881,7 @@ Rank: **A** strong, **B** solid, **C** marginal (keep only if the deck needs vol
 | B11 | The Unconquered City | keep | C | as written; counts toward the fortress-building limit |
 | B12 | Feast of Plenty | cut | | the Calabim's River of Blood |
 | B13 | Dragon's Oath | keep | A | a dragon of its own, not Drifa (large, 180 HP, 150/120, the dragons' movement, Breath Fire, no Fear) |
-| B14 | Last Stand Hymn | keep | B | no fear clause: once half the committed defenders (not Sentinels) have fallen, the rest deal double damage; it is the Chorus of the Fallen's rework |
+| B14 | Last Stand Hymn | keep | B | no fear clause: once half the committed defenders (not Sentinels) have fallen, the rest deal double damage; it is the Chorus of the Fallen's rework (2026-11-30: guards count as any unit; docs/CARDS.md) |
 | B15 | Wardance | keep | C | level 5+; only the first strike each round cleaves |
 | B16 | Cult of Heroes | cut | | little felt impact for a civic slot |
 | B17 | Silver Tongue | cut | | Corlindale's Peace; Judgment of Junil |
@@ -977,6 +980,7 @@ A30, A32, A39, A48 and A50 were built, then cut by the owner on 2026-11-08 (docs
   · III · needs Machinery · national 1, hard · 400 hammers): large, tier 4, HP 240, attack 120,
   defence 100, front row.
   - Round 1: BOMBARD, taking Sentinels first, with double damage against walls.
+    (2026-11-30: built as a plain BOMBARD with +100% damage to guards; docs/CARDS.md.)
   - Rounds 2-3: STRIKE with TRAMPLE.
   - On the map it bombards a city from 2 plots away (rate 30), and the city counts as besieged
     that turn.

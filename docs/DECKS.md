@@ -655,6 +655,7 @@ the holy city sits on a border you cannot hold.
 Large, armored, 1 move. *Raise the Cairn* (on hills): it becomes a permanent Cairn, +50%
 defence for units on it and sight 3. A battle on the Cairn counts it as a Sentinel on open
 ground.
+(2026-11-30: built without a Sentinel, +75% defence; docs/CARDS.md.)
 *Expert:* plant cairns at the chokepoints before borders harden; three cairns decide where the
 next war is fought.
 
@@ -708,6 +709,7 @@ city:
 **Bastion** · III · needs Machinery · national unit, 1 (hard) · [data: Sentinels; new: mobile]
 A large walking fortress that cannot attack. The stack it stands in fights every battle with
 two Sentinels on its side.
+(2026-11-30: built without Sentinels, +50% defence for its plot's defenders; docs/CARDS.md.)
 *Expert:* with the main army, it turns every field battle into a siege the enemy must breach
 first.
 
@@ -3106,6 +3108,7 @@ per civ)
 **10. Fire Arrows** · Engineer · I · needs Archery · promotion for archers
 - **Effect:** the archer's shots strike Sentinels as a siege engine's stones do. Archers become
   wall-breakers.
+  (2026-11-30: built as +100% damage to city guards only; docs/CARDS.md.)
 - **Expert:** take early walled cities without siege engines.
 
 ## 14. Review batch 3: the religions (10 cards)
@@ -3212,6 +3215,8 @@ attacking it costly instead). Engineer · II · needs Construction · world spel
   keeps its buildings and garrison, with +4 attitude toward you.
 - **Its defences:** it gains a Wall of Stone, three Sentinels instead of two, and +50% defence
   for units fighting in the city.
+  (2026-11-30: built with Wall Guards mustered at once and one more each turn, no Sentinels;
+  docs/CARDS.md.)
 - **Expert:** turn the border city you cannot hold into a hard, friendly buffer between you and
   the rival.
 
