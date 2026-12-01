@@ -298,7 +298,7 @@ impl Game {
     }
 
     /// Army `a`'s plot as message coordinates ((-1, -1) off the map).
-    fn army_xy(&self, a: ArmyId) -> (i32, i32) {
+    pub(crate) fn army_xy(&self, a: ArmyId) -> (i32, i32) {
         self.army_plot(a).map_or((-1, -1), |q| self.map.xy(q))
     }
 

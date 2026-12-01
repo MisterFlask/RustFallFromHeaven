@@ -281,6 +281,14 @@ pub fn check(g: &Game) {
                             fail(format!("army {a:?} of player {} musters in city {c:?} without standing in it as its owner's", p.0));
                         }
                     }
+                    // Commissions (docs/MUSTER.md, sections 5 and 6): a land army of a player with
+                    // the military civic; pool picks only while a commissioned army musters.
+                    if army.commissioned && (fleet || g.player_commission_civic(p).is_none()) {
+                        fail(format!("army {a:?} of player {} is commissioned as a fleet or without the civic", p.0));
+                    }
+                    if !army.muster_picks.is_empty() && !(army.commissioned && matches!(army.station, Station::Muster(_))) {
+                        fail(format!("army {a:?} of player {} holds pool picks without a commissioned muster", p.0));
+                    }
                     // A caravan's escort (docs/TRADE.md, 4.4): a route of its owner, a slot of it.
                     if let Station::Escort(EscortTarget::Caravan(r, slot)) = army.station {
                         if g.routes.get(r).is_none_or(|route| route.owner != p) || slot as usize >= ffh_core::trade::CARAVAN_SLOTS {
@@ -289,6 +297,10 @@ pub fn check(g: &Game) {
                     }
                 }
             }
+        }
+        // The muster pool is spent the turn it is given (docs/MUSTER.md, section 6).
+        if g.players[p].muster_pool != 0 {
+            fail(format!("player {} holds {} production in the muster pool between turns", p.0, g.players[p].muster_pool));
         }
         for &u in &g.players[p].units {
             if let Some(a) = g.units[u].army {

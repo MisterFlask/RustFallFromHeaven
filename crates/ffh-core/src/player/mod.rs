@@ -376,6 +376,12 @@ pub struct Player {
     pub armies: Vec<ArmyId>,
     /// Armies formed so far (names them "Nth Army").
     pub army_count: i32,
+    /// The percent of its production each of its cities gives to the muster pool
+    /// (docs/MUSTER.md, section 6; `Game::player_muster_update_levy`): 0 while no commissioned
+    /// army musters.
+    pub muster_levy_percent: i32,
+    /// What its cities gave the pool this turn (spent after they produce; 0 between turns).
+    pub muster_pool: i32,
     /// Its empire priorities for its governed cities' roles (at most `GOVERNOR_MAX_PRIORITIES`,
     /// distinct): a priority role weighs more in each city's proposal.
     pub governor_priorities: Vec<CityRoleType>,
@@ -670,6 +676,8 @@ impl Player {
             tributes: Vec::new(),
             armies: Vec::new(),
             army_count: 0,
+            muster_levy_percent: 0,
+            muster_pool: 0,
             governor_priorities: Vec::new(),
             once_spells: Vec::new(),
             card_traits: Vec::new(),

@@ -102,4 +102,36 @@ impl Game {
         }
         self.player_soldier_tally(p).cost
     }
+
+    /// The calculation of player `p`'s curve for a tooltip (docs/PLAY_DESIGN.md 4.9), a line per
+    /// step, only the steps that apply: `Soldiers: 58.`, `In garrisons (5 places per city): 12.`,
+    /// `In commissioned armies (20 places each): 5.`, `Counted: 58 − 12 − 5 = 41.`,
+    /// `Allowance: 35.`, `Past it: 6. Upkeep: 1 + 2 + … + 6 = 21 gold per turn.` (`Past it: 0.`
+    /// when none is). The gold before the handicap's percents.
+    pub fn player_soldier_upkeep_calc(&self, p: PlayerId) -> Vec<String> {
+        let t = self.player_soldier_tally(p);
+        let mut lines = vec![format!("Soldiers: {}.", t.soldiers)];
+        let mut counted = t.soldiers.to_string();
+        if t.garrison_free > 0 {
+            lines.push(format!("In garrisons ({} places per city): {}.", self.squad_places(), t.garrison_free));
+            counted += &format!(" − {}", t.garrison_free);
+        }
+        if t.commissioned_free > 0 {
+            lines.push(format!("In commissioned armies ({} places each): {}.", self.commission_places(), t.commissioned_free));
+            counted += &format!(" − {}", t.commissioned_free);
+        }
+        if t.garrison_free > 0 || t.commissioned_free > 0 {
+            lines.push(format!("Counted: {counted} = {}.", t.counted));
+        }
+        lines.push(format!("Allowance: {}.", t.allowance));
+        let sum = match t.over {
+            0 => String::new(),
+            1 => "1".to_string(),
+            2 => "1 + 2 = 3".to_string(),
+            3 => "1 + 2 + 3 = 6".to_string(),
+            n => format!("1 + 2 + … + {n} = {}", t.cost),
+        };
+        lines.push(if t.over == 0 { "Past it: 0.".to_string() } else { format!("Past it: {}. Upkeep: {sum} gold per turn.", t.over) });
+        lines
+    }
 }

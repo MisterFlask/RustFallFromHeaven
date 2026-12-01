@@ -1,0 +1,277 @@
+//! The pool (docs/MUSTER.md, section 6; `army/muster.rs`): a commissioned army's picks are paid by
+//! every city of its owner. The levy off every city's production, what the cities give, the
+//! spending (oldest muster first, overflow, nothing kept), the lower percent, a paused muster,
+//! the class count and the 20-place bound, a pick that can no longer be trained, the end, a turn
+//! and a save. Every situation is built by hand.
+
+mod military;
+
+use ffh_core::army::Station;
+use ffh_core::game::Game;
+use ffh_core::ids::*;
+use ffh_data::*;
+use military::*;
+
+/// A commissioned army of `n` warriors in city `c` (Military State adopted).
+fn commissioned(w: &mut World, c: CityId, n: usize) -> ArmyId {
+    if w.g.player_commission_civic(P0).is_none() {
+        w.adopt();
+    }
+    let a = w.army_in(c, n);
+    w.g.army_commission(P0, a).unwrap();
+    a
+}
+
+fn cost(w: &World, c: CityId, name: &str) -> i32 {
+    w.g.city_production_needed_unit(c, w.ty(name))
+}
+
+/// The percent the levy should be for `need` (docs/MUSTER.md, section 6).
+fn expected_percent(w: &World, need: i32) -> i32 {
+    let full = w.g.d.defines.muster_pool_percent;
+    let pool = w.g.player_muster_pool_full(P0);
+    if need <= 0 {
+        0
+    } else if pool <= 0 {
+        full
+    } else {
+        ((full * need + pool - 1) / pool).clamp(1, full)
+    }
+}
+
+#[test]
+fn the_levy_and_the_pool() {
+    let mut w = world();
+    let warrior = w.ty("UNIT_WARRIOR");
+    let a = { let c = w.home; commissioned(&mut w, c, 2) };
+    assert!(w.g.army_muster_from_pool(a));
+    assert_eq!(w.g.army_muster_paid_by(a), "Paid by: the pool. Every city gives 30% of its production.");
+    assert_eq!(w.g.players[P0].muster_levy_percent, 0);
+    let cities = [w.home, w.port];
+    let before: Vec<i32> = cities.iter().map(|&c| w.g.city_current_production_difference(c, false, false)).collect();
+    w.g.army_muster(P0, a, &[warrior; 4], None).unwrap();
+    assert_eq!(w.g.armies[a].station, Station::Muster(w.home));
+    assert_eq!(w.g.armies[a].muster_picks.len(), 4);
+    assert!(w.g.cities[w.home].order_queue.is_empty());
+    assert_eq!(w.making("UNIT_WARRIOR"), 4);
+    let c = cost(&w, w.home, "UNIT_WARRIOR");
+    let percent = w.g.players[P0].muster_levy_percent;
+    assert!(percent > 0);
+    assert_eq!(percent, expected_percent(&w, 4 * c));
+    // Every city's production drops by its levy.
+    for (i, &city) in cities.iter().enumerate() {
+        let levy = w.g.city_muster_levy(city);
+        assert_eq!(levy, w.g.city_yield_rate(city, YieldType::YIELD_PRODUCTION) * percent / 100);
+        assert!(levy > 0);
+        assert_eq!(before[i] - w.g.city_current_production_difference(city, false, false), levy);
+    }
+    // The pool's calculation.
+    let calc = w.g.player_muster_pool_calc(P0);
+    let home_rate = w.g.city_yield_rate(w.home, YieldType::YIELD_PRODUCTION);
+    assert_eq!(calc[0], format!("{}: {percent}% × {home_rate} = {}.", w.city_name(w.home), home_rate * percent / 100));
+    assert_eq!(calc.last().unwrap(), &format!("Pool: {} per turn.", w.g.city_muster_levy(w.home) + w.g.city_muster_levy(w.port)));
+    // A city producing gives its levy to the pool.
+    let levy = w.g.city_muster_levy(w.home);
+    w.g.city_do_production(w.home, true);
+    assert_eq!(w.g.players[P0].muster_pool, levy);
+    // The pool spent: two picks paid, the overflow kept as the muster's progress, the pool empty.
+    w.g.cities[w.home].free_experience = 1;
+    let xp = w.g.city_production_experience(w.home, Some(warrior));
+    assert!(xp >= 1);
+    w.g.players[P0].muster_pool = 2 * c + 3;
+    let before_units = w.g.army_units(a);
+    w.g.player_muster_pool_turn(P0);
+    let new: Vec<UnitId> = w.g.army_units(a).into_iter().filter(|u| !before_units.contains(u)).collect();
+    assert_eq!(new.len(), 2);
+    for &u in &new {
+        assert_eq!(w.g.units[u].unit_type, warrior);
+        assert_eq!(w.g.units[u].army, Some(a));
+        assert_eq!(w.g.units[u].experience, xp);
+    }
+    assert_eq!(w.g.armies[a].muster_picks.len(), 2);
+    assert_eq!(w.g.armies[a].muster_progress, 3);
+    assert_eq!(w.g.players[P0].muster_pool, 0);
+    assert_eq!(w.making("UNIT_WARRIOR"), 2);
+    assert!(w.told("Warrior joined the 1st Army."));
+    // The estimates: the picks' cost less the progress, over the full pool.
+    let full = w.g.player_muster_pool_full(P0);
+    let turns = |need: i32| ((need + full - 1) / full).max(1);
+    let picks = w.g.army_muster_picks(a);
+    assert_eq!(picks, vec![(0, warrior, turns(c - 3)), (1, warrior, turns(2 * c - 3))]);
+    assert_eq!(w.g.army_muster_turns(a, warrior), turns(3 * c - 3));
+    ffh_harness::check::check(&w.g);
+}
+
+#[test]
+fn the_oldest_muster_first_and_the_overflow() {
+    let mut w = world();
+    let warrior = w.ty("UNIT_WARRIOR");
+    let a = { let c = w.home; commissioned(&mut w, c, 2) };
+    let b = { let c = w.port; commissioned(&mut w, c, 2) };
+    w.g.army_muster(P0, a, &[warrior], None).unwrap();
+    w.g.army_muster(P0, b, &[warrior, warrior], None).unwrap();
+    // b's order is the older.
+    w.g.armies[b].muster_since -= 1;
+    assert_eq!(w.g.player_pool_musters(P0), vec![b, a]);
+    let (ch, cp) = (cost(&w, w.home, "UNIT_WARRIOR"), cost(&w, w.port, "UNIT_WARRIOR"));
+    w.g.players[P0].muster_pool = cp + 1;
+    w.g.player_muster_pool_turn(P0);
+    assert_eq!((w.g.armies[b].muster_picks.len(), w.g.armies[b].muster_progress), (1, 1));
+    assert_eq!((w.g.armies[a].muster_picks.len(), w.g.armies[a].muster_progress), (1, 0));
+    // The rest of b's need, then a's, and 5 left over: lost.
+    w.g.players[P0].muster_pool = (cp - 1) + ch + 5;
+    w.g.player_muster_pool_turn(P0);
+    assert_eq!(w.g.army_units(b).len(), 4);
+    assert_eq!(w.g.army_units(a).len(), 3);
+    assert_eq!(w.g.armies[a].station, Station::None);
+    assert_eq!(w.g.armies[b].station, Station::None);
+    assert!(w.g.armies[a].muster_picks.is_empty() && w.g.armies[a].muster_progress == 0 && w.g.armies[b].muster_progress == 0);
+    assert_eq!(w.g.players[P0].muster_pool, 0);
+    assert_eq!(w.g.players[P0].muster_levy_percent, 0);
+    assert!(w.told(&format!("1st Army: muster complete in {}.", w.city_name(w.home))));
+    assert_eq!(w.making("UNIT_WARRIOR"), 0);
+    ffh_harness::check::check(&w.g);
+}
+
+#[test]
+fn the_lower_percent_when_little_is_needed() {
+    let mut w = world();
+    let warrior = w.ty("UNIT_WARRIOR");
+    w.g.city_change_base_yield_rate(w.home, YieldType::YIELD_PRODUCTION, 300);
+    let a = { let c = w.home; commissioned(&mut w, c, 2) };
+    w.g.army_muster(P0, a, &[warrior], None).unwrap();
+    let c = cost(&w, w.home, "UNIT_WARRIOR");
+    let percent = w.g.players[P0].muster_levy_percent;
+    assert_eq!(percent, expected_percent(&w, c));
+    assert!(percent < w.g.d.defines.muster_pool_percent, "{percent}");
+    let calc = w.g.player_muster_pool_calc(P0);
+    assert!(calc[0].contains(&format!("{percent}% ×")), "{calc:?}");
+}
+
+#[test]
+fn a_paused_muster() {
+    let mut w = world();
+    let warrior = w.ty("UNIT_WARRIOR");
+    let a = { let c = w.home; commissioned(&mut w, c, 2) };
+    w.g.army_muster(P0, a, &[warrior], None).unwrap();
+    assert!(w.g.players[P0].muster_levy_percent > 0);
+    let before = w.g.city_current_production_difference(w.port, false, false);
+    // Besieged after the order: the muster holds, but is passed over and the cities give nothing.
+    w.g.cities[w.home].besieged_by_bombard = true;
+    w.g.player_muster_update_levy(P0);
+    assert_eq!(w.g.armies[a].station, Station::Muster(w.home));
+    assert!(w.g.player_pool_musters(P0).is_empty());
+    assert_eq!(w.g.players[P0].muster_levy_percent, 0);
+    assert_eq!(w.g.city_muster_levy(w.port), 0);
+    assert!(w.g.city_current_production_difference(w.port, false, false) > before);
+    w.g.players[P0].muster_pool = 1000;
+    w.g.player_muster_pool_turn(P0);
+    assert_eq!(w.g.army_units(a).len(), 2);
+    assert_eq!(w.g.armies[a].muster_picks.len(), 1);
+    assert_eq!(w.g.players[P0].muster_pool, 0);
+}
+
+#[test]
+fn the_class_count_the_bound_and_the_end() {
+    let mut w = world();
+    let warrior = w.ty("UNIT_WARRIOR");
+    let a = { let c = w.home; commissioned(&mut w, c, 17) };
+    // All or nothing: a fourth pick would make 21 places.
+    assert_eq!(w.g.army_muster(P0, a, &[warrior; 4], None), Err("A commission covers 20 places. This army and its orders hold 20.".to_string()));
+    assert!(w.g.armies[a].muster_picks.is_empty());
+    assert_eq!(w.g.armies[a].station, Station::None);
+    assert_eq!(w.making("UNIT_WARRIOR"), 0);
+    w.g.army_muster(P0, a, &[warrior; 2], None).unwrap();
+    assert_eq!(w.making("UNIT_WARRIOR"), 2);
+    w.g.army_muster(P0, a, &[warrior], None).unwrap();
+    assert_eq!(w.g.army_muster_pick_refusal(a, warrior), Some("A commission covers 20 places. This army and its orders hold 20.".to_string()));
+    assert_eq!(w.making("UNIT_WARRIOR"), 3);
+    // Removing a pick keeps the progress; removing the last ends the muster.
+    w.g.armies[a].muster_progress = 5;
+    w.g.army_muster_remove(P0, a, 2).unwrap();
+    assert_eq!((w.g.armies[a].muster_picks.len(), w.g.armies[a].muster_progress, w.making("UNIT_WARRIOR")), (2, 5, 2));
+    assert!(w.g.army_muster_remove(P0, a, 5).is_err());
+    // Ended by its owner: the picks and the progress dropped.
+    w.g.army_set_station(P0, a, Station::None).unwrap();
+    assert!(w.g.armies[a].muster_picks.is_empty());
+    assert_eq!((w.g.armies[a].muster_progress, w.making("UNIT_WARRIOR"), w.g.players[P0].muster_levy_percent), (0, 0, 0));
+    assert!(w.told("(its order). 2 orders dropped."));
+    // Taking the commission back ends a pool muster too.
+    w.g.army_muster(P0, a, &[warrior], None).unwrap();
+    w.g.army_decommission(P0, a).unwrap();
+    assert!(w.g.armies[a].muster_picks.is_empty() && w.g.armies[a].station == Station::None);
+    assert!(w.told("(its commission ended). 1 order dropped."));
+    assert_eq!(w.making("UNIT_WARRIOR"), 0);
+    // A city-paid muster's picks are queued; the same army commissioned again musters from the
+    // pool.
+    w.g.army_muster(P0, a, &[warrior], None).unwrap();
+    assert_eq!(w.g.army_muster_paid_by(a), format!("Paid by: {}.", w.city_name(w.home)));
+    assert!(w.g.armies[a].muster_picks.is_empty());
+    assert_eq!(w.g.cities[w.home].order_queue.len(), 1);
+    ffh_harness::check::check(&w.g);
+}
+
+#[test]
+fn a_pick_that_can_no_longer_be_trained_is_dropped() {
+    let mut w = world();
+    let (axeman, warrior) = (w.ty("UNIT_AXEMAN"), w.ty("UNIT_WARRIOR"));
+    let a = { let c = w.home; commissioned(&mut w, c, 2) };
+    // The Axeman needs a Training Yard: built, picked, then gone.
+    let class = w.g.d.t::<BuildingClassType>("BUILDINGCLASS_TRAINING_YARD");
+    let yard = w.g.d.buildings.keys().find(|&b| w.g.d.buildings[b].building_class_type == Some(class)).expect("a training yard");
+    w.g.city_set_num_real_building(w.home, yard, 1);
+    assert!(w.g.city_can_train(w.home, axeman, false, false, false, false));
+    w.g.army_muster(P0, a, &[axeman, warrior], None).unwrap();
+    w.g.city_set_num_real_building(w.home, yard, 0);
+    assert!(!w.g.city_can_train(w.home, axeman, true, false, false, false));
+    let (ca, cw) = (cost(&w, w.home, "UNIT_AXEMAN"), cost(&w, w.home, "UNIT_WARRIOR"));
+    w.g.players[P0].muster_pool = ca + cw;
+    w.g.player_muster_pool_turn(P0);
+    assert!(w.told(&format!("1st Army: {} cannot train Axeman. The order is dropped.", w.city_name(w.home))));
+    // Its production went on to the warrior.
+    let units = w.g.army_units(a);
+    assert_eq!(units.len(), 3);
+    assert!(units.iter().all(|&u| w.g.units[u].unit_type == warrior));
+    assert_eq!(w.g.armies[a].station, Station::None);
+    assert_eq!((w.making("UNIT_AXEMAN"), w.making("UNIT_WARRIOR")), (0, 0));
+    ffh_harness::check::check(&w.g);
+}
+
+#[test]
+fn a_turn_with_a_pool_muster() {
+    let mut w = world();
+    let warrior = w.ty("UNIT_WARRIOR");
+    let a = { let c = w.home; commissioned(&mut w, c, 2) };
+    w.g.army_muster(P0, a, &[warrior; 3], None).unwrap();
+    let c = cost(&w, w.home, "UNIT_WARRIOR");
+    // (The cities build something: a city with nothing to build gives nothing.)
+    let worker = w.ty("UNIT_WORKER");
+    for city in [w.home, w.port] {
+        w.g.city_push_order(city, OrderType::ORDER_TRAIN, worker.i(), -1, false, false, false, false);
+    }
+    w.g.player_do_turn(P0);
+    // (What the cities give depends on their yields, which the turn recalculates: the pool's
+    // accounting is checked, not an amount.)
+    let delivered = w.g.army_units(a).len() as i32 - 2;
+    assert!(delivered >= 0 && w.g.armies[a].muster_progress < c);
+    assert_eq!(w.g.armies[a].muster_picks.len() as i32, 3 - delivered);
+    assert_eq!(w.making("UNIT_WARRIOR"), 3 - delivered);
+    assert_eq!(w.g.players[P0].muster_pool, 0);
+    ffh_harness::check::check(&w.g);
+}
+
+#[test]
+fn a_pool_muster_survives_a_save() {
+    let mut w = world();
+    let warrior = w.ty("UNIT_WARRIOR");
+    let a = { let c = w.home; commissioned(&mut w, c, 2) };
+    w.g.army_muster(P0, a, &[warrior; 2], None).unwrap();
+    w.g.armies[a].muster_progress = 4;
+    ffh_harness::check::check(&w.g);
+    let bytes = w.g.save();
+    let h = Game::load(w.g.d, &bytes).unwrap();
+    assert_eq!(h.armies[a], w.g.armies[a]);
+    assert_eq!(h.players[P0].muster_levy_percent, w.g.players[P0].muster_levy_percent);
+    assert_eq!(h.players[P0].unit_class_making, w.g.players[P0].unit_class_making);
+    assert_eq!(h.save(), bytes);
+}

@@ -35,6 +35,7 @@ use ffh_data::*;
 use crate::game::Game;
 use crate::ids::*;
 
+mod commission;
 mod fleet;
 mod muster;
 mod squad;
@@ -74,6 +75,14 @@ pub struct Army {
     /// of the soldiers' upkeep curve, it musters from the pool, its squads are formed at each
     /// battle and its soldiers are promoted automatically. A land army's only.
     pub commissioned: bool,
+    /// A commissioned army's muster picks (docs/MUSTER.md, section 6), in order: unit type and
+    /// unit AI (as an order's `data2`: -1 the type's default). Empty unless it is commissioned
+    /// and holds `Station::Muster`.
+    pub muster_picks: Vec<(UnitType, i32)>,
+    /// The pool's production put into its first pick (section 6).
+    pub muster_progress: i32,
+    /// The game turn its Muster order was taken (either kind): the pool pays the oldest first.
+    pub muster_since: i32,
 }
 
 /// Why an army command is refused.
@@ -206,7 +215,7 @@ impl Game {
         };
         let name = (1..).map(|n| format!("{} {kind}", ordinal(n))).find(|n| !taken.contains(n)).expect("a free name");
         let turn = self.game_turn();
-        let a = self.armies.insert_with(|id| Army { id, owner: p, name, group: None, target_size: 0, disband_to: None, formed_turn: turn, domain, station: Station::None, carried: false, commissioned: false });
+        let a = self.armies.insert_with(|id| Army { id, owner: p, name, group: None, target_size: 0, disband_to: None, formed_turn: turn, domain, station: Station::None, carried: false, commissioned: false, muster_picks: Vec::new(), muster_progress: 0, muster_since: 0 });
         self.players[p].armies.push(a);
         a
     }
@@ -252,6 +261,8 @@ impl Game {
         }
         // The squads follow the armies (squad.rs).
         self.player_squad_sync(p);
+        // Commissioned armies' soldiers take their pending promotions (commission.rs).
+        self.player_commission_promotions(p);
     }
 
     /// Armies of `p` whose units are all gone since the last sync (killed) are gone, before a new

@@ -79,6 +79,8 @@ pub const POLICIES: &[(&str, Policy)] = &[
     // (the cards, docs/CARDS.md: the Spire of the Archmagi's sphere, Agares's Well's mana)
     ("choose_free_promotion", Policy::Blocking),
     ("choose_free_bonus", Policy::Blocking),
+    // (a commissioned army's soldiers are promoted by the rules: the advisor's pick, docs/MUSTER.md)
+    ("choose_promotion", Policy::Advisor),
     ("choose_lair_outcome", Policy::Blocking),
     ("hook", Policy::Advisor),
     ("assign_working_plots", Policy::Advisor),
@@ -497,6 +499,12 @@ impl Controller for HumanController {
             return advice;
         }
         self.block(g, decision::lair_outcome(g, p, u, tier, options, advice))
+    }
+
+    /// This game's commissions (docs/MUSTER.md, section 8): the advisor picks a commissioned
+    /// army's soldier's promotion.
+    fn choose_promotion(&self, g: &Game, u: UnitId) -> Option<PromotionType> {
+        self.advisor.choose_promotion(g, u)
     }
 
     /// The cards (docs/CARDS.md): the Spire of the Archmagi's free promotion, blocking.

@@ -72,7 +72,7 @@ persist_enum!(RouteRefusal {
 });
 persist_struct!(CaravanSlot { unit, reform_turns, bound, cargo, lost_turn, lost_to, pay_x100, delivering, premium });
 persist_struct!(Route { id, owner, origin, destination, established, arrived, growth, slots, closed, closed_since, path, length, dest_pay_x100 });
-persist_struct!(Army { id, owner, name, group, target_size, disband_to, formed_turn, domain, station, carried, commissioned });
+persist_struct!(Army { id, owner, name, group, target_size, disband_to, formed_turn, domain, station, carried, commissioned, muster_picks, muster_progress, muster_since });
 persist_struct!(Squad { id, owner, body, hand_set, fought_turn, fought });
 impl Persist for SquadBody {
     fn write(&self, w: &mut Writer) {
@@ -612,7 +612,7 @@ persist_struct!(Player {
     culture_history, ai_civic_timer, ai_religion_timer, ai_num_train_ai_units,
     ai_num_ai_units, ai_peacetime_trade_value, ai_peacetime_grant_value, ai_gold_traded_to,
     ai_attitude_extra, ai_first_contact, ai_memory_count,
-    tributes, armies, army_count,
+    tributes, armies, army_count, muster_levy_percent, muster_pool,
     governor_priorities, once_spells, card_traits, alignment_attitude, research_path,
     world_ritual_completions, world_ritual_refunds, world_spell_casts, tithe_target,
     world_ritual_pending, recovering, fallen, absorbed_by,

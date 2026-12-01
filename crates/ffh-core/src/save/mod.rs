@@ -236,7 +236,9 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 80: land mana (docs/PORTING.md, "Mana needs no node"): `Player::land_mana`,
 ///   `Player::land_mana_attached`.
 /// - 81: the Muster order (docs/MUSTER.md, section 3): `Station::Muster`, `OrderData::muster`.
-/// - 82: the military civic (docs/MUSTER.md, sections 4 to 8): `Army::commissioned`.
+/// - 82: the military civic (docs/MUSTER.md, sections 4 to 8): `Army::commissioned`;
+///   `Army::muster_picks`, `Army::muster_progress`, `Army::muster_since`,
+///   `Player::muster_levy_percent`, `Player::muster_pool`.
 pub const FORMAT_VERSION: u32 = 82;
 
 /// Why [`Game::load`] rejected a save.

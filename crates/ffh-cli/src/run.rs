@@ -129,6 +129,9 @@ impl Controller for Timed {
     fn choose_free_promotion(&self, g: &Game, p: PlayerId, u: UnitId, options: &[PromotionType]) -> Option<PromotionType> {
         self.time(|| self.inner.choose_free_promotion(g, p, u, options))
     }
+    fn choose_promotion(&self, g: &Game, u: UnitId) -> Option<PromotionType> {
+        self.time(|| self.inner.choose_promotion(g, u))
+    }
     fn choose_free_bonus(&self, g: &Game, p: PlayerId, c: CityId, b: BuildingType, options: &[BonusType]) -> Option<BonusType> {
         self.time(|| self.inner.choose_free_bonus(g, p, c, b, options))
     }
@@ -328,6 +331,9 @@ impl Controller for CppCitizens {
     }
     fn choose_free_promotion(&self, g: &Game, p: PlayerId, u: UnitId, options: &[PromotionType]) -> Option<PromotionType> {
         self.inner.choose_free_promotion(g, p, u, options)
+    }
+    fn choose_promotion(&self, g: &Game, u: UnitId) -> Option<PromotionType> {
+        self.inner.choose_promotion(g, u)
     }
     fn choose_free_bonus(&self, g: &Game, p: PlayerId, c: CityId, b: BuildingType, options: &[BonusType]) -> Option<BonusType> {
         self.inner.choose_free_bonus(g, p, c, b, options)
@@ -1198,6 +1204,9 @@ impl Controller for FreeRider {
     }
     fn choose_free_promotion(&self, g: &Game, p: PlayerId, u: UnitId, options: &[PromotionType]) -> Option<PromotionType> {
         self.inner.choose_free_promotion(g, p, u, options)
+    }
+    fn choose_promotion(&self, g: &Game, u: UnitId) -> Option<PromotionType> {
+        self.inner.choose_promotion(g, u)
     }
     fn choose_free_bonus(&self, g: &Game, p: PlayerId, c: CityId, b: BuildingType, options: &[BonusType]) -> Option<BonusType> {
         self.inner.choose_free_bonus(g, p, c, b, options)

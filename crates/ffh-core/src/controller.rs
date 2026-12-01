@@ -228,6 +228,13 @@ pub trait Controller: Send + Sync {
         None
     }
 
+    /// This game's commissions (docs/MUSTER.md, section 8): the promotion unit `u`, a soldier of
+    /// a commissioned army whose promotions are automatic, takes now. Default: `None`, the first
+    /// it can take in id order (a choice it cannot take counts as none).
+    fn choose_promotion(&self, _g: &Game, _u: UnitId) -> Option<PromotionType> {
+        None
+    }
+
     /// Not in C++ (the cards): the resource building `b`, just built in city `c`, gives its city
     /// (`free_bonus_choices`: Agares's Well): one of `options` (never empty). Default: `None`, the
     /// first.

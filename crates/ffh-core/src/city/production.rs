@@ -1048,8 +1048,11 @@ impl Game {
         if self.city_is_unhappy_production(c) {
             unhappy_production += self.city_unhappy_level(c, 0);
         }
-        ((city.base_yield_rate[YieldType::YIELD_PRODUCTION.idx()] + overflow_production + unhappy_production) * self.city_base_yield_rate_modifier(c, YieldType::YIELD_PRODUCTION, production_modifier)) / 100 + food
+        let hammers = ((city.base_yield_rate[YieldType::YIELD_PRODUCTION.idx()] + overflow_production + unhappy_production) * self.city_base_yield_rate_modifier(c, YieldType::YIELD_PRODUCTION, production_modifier)) / 100;
         // FfH: End Modify
+        // This game's muster pool (docs/MUSTER.md, section 6): the city's levy is taken off its
+        // hammers (not its food production).
+        (hammers - self.city_muster_levy(c)).max(0) + food
     }
 
     /// C++ `CvCity::getCurrentProductionDifference` (CvCity.cpp:3416-3419).

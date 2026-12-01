@@ -315,6 +315,8 @@ impl Game {
         let old_civic = self.players[p].civics[civic_option];
 
         if old_civic != civic {
+            // This game's military civic (docs/MUSTER.md, section 5): held before the change.
+            let had_commissions = self.player_commission_civic(p).is_some();
             self.players[p].civics[civic_option] = civic;
 
             if let Some(old_civic) = old_civic {
@@ -334,6 +336,8 @@ impl Game {
             // This game's governors (docs/GOVERNORS.md): the government decides who runs the
             // cities.
             self.player_governance_sync(p);
+            // The military civic adopted or left: its commissions given or dropped.
+            self.player_commission_civic_changed(p, had_commissions);
 
             if self.final_initialized {
                 // gDLL->isDiplomacy() / updateDiplomacyAttitude: diplomacy screen (UI).

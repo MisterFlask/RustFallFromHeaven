@@ -60,7 +60,8 @@ described in docs/AUTOPSY.md.
 | `civic` | civic adopted | – |
 | `convert` | religion | – |
 | `waypoint` | `sent` (a trained unit set out for its city's waypoint, or arrived at once), `arrived`, `ended` (its owner's order, no way there, its army gone): docs/ARMIES.md, "Waypoints"; a unit killed on the way counts only `sent`, so `sent` can exceed `arrived` + `ended` | – |
-| `muster` | `ordered` (a pick placed in a city's queue), `delivered` (a pick trained and joined to its army), `withdrawn` (a pick taken off, or withdrawn when its muster ended): docs/MUSTER.md, section 3; a pick finished after its muster stopped holding counts only `ordered` | – |
+| `muster` | `ordered` (a pick placed in a city's queue, or a commissioned army's pool pick), `delivered` (a pick trained and joined to its army, by its city or by the pool), `withdrawn` (a pick taken off, or withdrawn when its muster ended), `dropped` (a pool pick dropped: its muster ended, or its city could no longer train it): docs/MUSTER.md, sections 3 and 6; a pick finished after its muster stopped holding counts only `ordered` | – |
+| `commission` | `given` (an army commissioned, by command or on adopting the military civic), `ended` (taken back, or dropped with the civic): docs/MUSTER.md, section 5 | – |
 | `attack` | `win`, `loss`, `withdraw`, `undefended` | – |
 | `attack_odds` / `attack_odds_exp` | odds decile `00`..`90` | wins / sum of odds (per mille) |
 | `attack_vs` | `civ`, `barbarian`, `animal` | wins |
@@ -166,7 +167,8 @@ and **whys** (`whys.<kind>.<rule> = count`) record which rule made it.
 - `tech`, `civics`, `religion` and `project`;
 - `vassal` and `vote` (a council result: the vote type, its text and whether it passed);
 - `waypoint` (`how` sent / arrived / ended; docs/ARMIES.md, "Waypoints");
-- `muster` (`how` ordered / delivered / withdrawn; docs/MUSTER.md);
+- `muster` (`how` ordered / delivered / withdrawn / dropped; docs/MUSTER.md);
+- `commission` (`how` given / ended; docs/MUSTER.md);
 - `raid_order` (an army took the Raid order: `vs` the city's owner, `x`, `y`) and `raid_take` (a
   raid's take, the city owner's event: `state` overrun / contested, `pct`, `lost`, `raiders`,
   `gold`, `x`, `y`; docs/RAIDS.md);

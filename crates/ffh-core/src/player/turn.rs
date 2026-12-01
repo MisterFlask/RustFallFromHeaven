@@ -231,6 +231,8 @@ impl Game {
         // This game's armies (docs/ARMIES.md): the armies are settled with the groups, then the
         // units on their way to a waypoint arrive or follow it (`army/waypoint.rs`).
         self.player_army_sync(p);
+        // The military civic (docs/MUSTER.md, section 5): no commission without it.
+        self.player_commission_turn(p);
         self.player_waypoints_turn(p);
         // This game's fleets (docs/NAVAL.md, 7.2): their standing orders, with the moves their
         // owner left them (after its own orders: an order it gave this turn is not undone).
@@ -273,11 +275,15 @@ impl Game {
             self.player_do_research(p);
         }
 
+        // The muster pool (docs/MUSTER.md, section 6): the levy set right before the cities
+        // produce, and the pool spent after.
+        self.player_muster_update_levy(p);
         for c in self.players[p].cities.clone() {
             if self.cities.contains(c) {
                 self.city_do_turn(c);
             }
         }
+        self.player_muster_pool_turn(p);
         // Xienwolf Tweak 12/27/08 (Stasis Pauses Golden Ages)
         let pl = &self.players[p];
         if pl.golden_age_turns > 0 && !(pl.disable_production > 0 && pl.disable_research > 0) {

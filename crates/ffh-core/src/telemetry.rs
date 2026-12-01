@@ -415,9 +415,23 @@ impl Game {
         });
     }
 
+    /// A commission (`army/commission.rs`, docs/MUSTER.md section 5): `given`, `ended`; counted
+    /// as `commission` by kind.
+    pub(crate) fn tel_commission(&self, p: PlayerId, kind: &'static str) {
+        if !self.telemetry.on() {
+            return;
+        }
+        let turn = self.game_turn();
+        self.telemetry.with(|t| {
+            t.count(p, "commission", kind, 1);
+            t.event(|| ev(turn, "commission", p).s("how", kind).end());
+        });
+    }
+
     /// A muster (`army/muster.rs`, docs/MUSTER.md): `ordered` (a pick placed), `delivered` (a
-    /// pick trained into its army), `withdrawn` (a pick taken off or withdrawn when the muster
-    /// ended); counted as `muster` by kind.
+    /// pick trained into its army, by its city or by the pool), `withdrawn` (a pick taken off or
+    /// withdrawn when the muster ended), `dropped` (a pool pick dropped: its muster ended or its
+    /// city can no longer train it); counted as `muster` by kind.
     pub(crate) fn tel_muster(&self, p: PlayerId, kind: &'static str) {
         if !self.telemetry.on() {
             return;
