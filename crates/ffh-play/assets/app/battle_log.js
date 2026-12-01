@@ -41,8 +41,8 @@
 //     fixture)}: the rule values the screens word (absent: the words leave the numbers out; a one-round battle is
 //     worded in passes, without rounds: `oneRound`)
 //   slots: [SideSlots, SideSlots] (attacker, defender): {base, changes: [SlotChange], total, river_only}
-//     SlotChange {src: "Terrain" (terrain) | "Feature" (feature) | "Hills" | "River" | "Sentinels" (n: the defended
-//                 city's Sentinels, docs/SIEGES.md) | "Minimum" | "Summons" (n) | "Improvement" (improvement: the
+//     SlotChange {src: "Terrain" (terrain) | "Feature" (feature) | "Hills" | "River" | "Minimum" | "Summons" (n) |
+//                 "Improvement" (improvement: the
 //                 attacker, on a plot whose improvement narrows it: a card's Trench), delta}
 //   lanes: [attacker's lanes, defender's lanes]
 //   sides: [SideSnap, SideSnap]: {player, shown_player, civ, label, lanes, ordered (its formation was given by
@@ -50,7 +50,7 @@
 //     other: hidden nationality)
 //   fighters: [Fighter]: both lines, and the units of both sides on the two plots that stayed out of them (the
 //     attacker's pool, the defenders' reserve the viewer sees: `lane` null):
-//     {b, unit, sentinel (a Sentinel of the defended city: its wall section, no unit; docs/SIEGES.md), illusion (an
+//     {b, unit, sentinel (Cataclysm's only: a Sentinel of the defended city, its wall section, no unit), illusion (an
 //      illusory soldier of the battle: no unit, out of the line until an event's `entered` brings it in; it holds no
 //      field, so the fates leave it out; docs/CARDS.md), summoner (b of the fighter that called it into the battle: a
 //      summon's caster, or the unit whose kill may create it; null: none), on_kill (a unit a kill may create: out of
@@ -491,8 +491,6 @@ export function slotChangeText(c) {
       return `for the ${tyLabel("FeatureType", c.feature).toLowerCase()}`;
     case "River":
       return "across the river";
-    case "Sentinels":
-      return `for the walls' ${c.n} Sentinel${c.n === 1 ? "" : "s"}`;
     case "Minimum":
       return "the minimum";
     case "Summons":

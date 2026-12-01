@@ -1279,7 +1279,7 @@ export const FIXTURES = {
    "ground": {"city":true,"forest":false,"hills":false,"flanking":false,"rules":[{"kind":"CityShots","pct":50,"side":0,"kinds":["Shoot"],"first_round":false}]},
    "params": {"bolt_pct":60,"splash_pct":50,"first_strike_speed":2,"extra_action_tier":4,"extra_actions":1},
    "slots": [
-    {"base":8,"changes":[{"src":"Terrain","terrain":"TERRAIN_PLAINS","delta":2},{"src":"Sentinels","n":2,"delta":-2}],"total":8,"river_only":0},
+    {"base":6,"changes":[{"src":"Terrain","terrain":"TERRAIN_PLAINS","delta":2}],"total":8,"river_only":0},
     {"base":8,"changes":[{"src":"Terrain","terrain":"TERRAIN_PLAINS","delta":2}],"total":10,"river_only":0}
    ],
    "lanes": [4,4],
@@ -1413,7 +1413,7 @@ export const FIXTURES = {
      "ground": {"city":true,"forest":false,"hills":false,"flanking":false,"rules":[{"kind":"CityShots","pct":50,"side":0,"kinds":["Shoot"],"first_round":false}]},
      "params": {"bolt_pct":60,"splash_pct":50,"first_strike_speed":2,"extra_action_tier":4,"extra_actions":1},
      "slots": [
-      {"base":8,"changes":[{"src":"Terrain","terrain":"TERRAIN_PLAINS","delta":2},{"src":"Sentinels","n":2,"delta":-2}],"total":8,"river_only":0},
+      {"base":6,"changes":[{"src":"Terrain","terrain":"TERRAIN_PLAINS","delta":2}],"total":8,"river_only":0},
       {"base":8,"changes":[{"src":"Terrain","terrain":"TERRAIN_PLAINS","delta":2}],"total":10,"river_only":0}
      ],
      "lanes": [4,4],

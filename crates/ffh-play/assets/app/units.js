@@ -96,7 +96,7 @@ addHelp({
       h("h4", "Ports under siege"),
       h(
         "ul",
-        h("li", `A besieged city whose harbour is open is relieved by sea: its units heal at ${pct("port_siege_heal_percent", "a part")} of the city's part of healing, and its Sentinels repair at ${pct("port_siege_heal_percent", "the same part")}. Besieged and blockaded: no healing from the city, no repair.`),
+        h("li", `A besieged city whose harbour is open is relieved by sea: its units heal at ${pct("port_siege_heal_percent", "a part")} of the city's part of healing. Besieged and blockaded: no healing from the city.`),
       ),
       h("h4", "Shore fire"),
       h(
@@ -1007,8 +1007,7 @@ function showTip() {
   }
   const city = cityAt(x, y);
   if (city) {
-    const walls = city.sentinels?.length ? `, Sentinels ${city.sentinels.map((p) => (p > 0 ? `${p}%` : "breached")).join("/")}` : "";
-    lines.push(h("div.tip-city", `${city.capital ? "★ " : ""}${city.name}`, h("span.dim", ` (${playerName(city.owner)}${city.size !== null && city.size !== undefined ? `, size ${city.size}` : ""}${walls})`), city.besieged ? h("span.bad", " besieged") : null));
+    lines.push(h("div.tip-city", `${city.capital ? "★ " : ""}${city.name}`, h("span.dim", ` (${playerName(city.owner)}${city.size !== null && city.size !== undefined ? `, size ${city.size}` : ""})`), city.besieged ? h("span.bad", " besieged") : null));
     if (city.siege) lines.push(h(`div.tip-siege${city.siege.state === "starvation" ? ".bad" : ".warn"}`, `Siege turn ${city.siege.turn}. ${city.siege.text}`));
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped (its text names the state).
     if (city.raid) lines.push(h(`div.tip-raid.${raidTone(city.raid)}`, city.raid.text));
