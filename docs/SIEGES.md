@@ -35,8 +35,16 @@ change of owner, muster, type change, and the exemptions' helpers: `unit_is_city
 `city_is_bombardable`, `city_bombard_hurts`, `group_get_bombard_turns`, the city's turn and
 `player_acquire_city`. Data: the guard unit types and the unit key `city_guard` (`units.jsonc`),
 `guard_unit` and `guard_muster_change` on buildings, `CITY_GUARDS`, `GUARD_MUSTER_PERCENT` and
-`SIEGE_BOMBARD_FLOOR_PERCENT` (`rules_defines.jsonc`). Tests: `crates/ffh-core/tests/sieges.rs`.
-TODO(lead): confirm the code pointers above against the merged code (where each exemption lives, the tests' file names).
+`SIEGE_BOMBARD_FLOOR_PERCENT` (`rules_defines.jsonc`). The exemptions are written where each
+rule lives (`unit_can_move`, the refusals `ScrapRefusal` / `UpgradeRefusal` / `LoadRefusal` /
+`SpellRefusal::CityGuard`, `unit_is_immune_to_capture`, `unit_heal_rate`,
+`player_calculate_unit_cost_breakdown`, `city_no_military_percent_anger`, the barbarians'
+counts in `game/world.rs`), each naming the guards. Tests: `crates/ffh-core/tests/guards.rs`
+(the life cycle and every exemption), `crates/ffh-core/src/engagement/siege_tests.rs` (guards in
+a battle and under a bombard), `crates/ffh-core/tests/sieges.rs`, `crates/ffh-data/tests/guards.rs`;
+the harness checks the guards' invariants every turn of every stress game
+(`ffh_harness::check`: a guard stands on a city of its owner, in no army, at most `CITY_GUARDS`
+a city, of the city's type unless a type change waits for a siege to end).
 
 ## Guards
 
@@ -119,7 +127,7 @@ values, upgrade or weapon tier.
 - **Hunger and Starvation**: a guard takes no Starvation damage and is not starving in a battle.
   Its healing follows the one-enemy siege test: none while its city is besieged (a besieged port
   with an open harbour: `PORT_SIEGE_HEAL_PERCENT` of what it would heal), otherwise as any unit in
-  its own city (so Hunger, which blocks every unit's healing there, blocks a guard's too).
+  its own city.
 
 **They grow with the city's defence** (the owner's rule for the Sentinels, kept): a guard's max HP,
 defence and magic defence are times (100 + D) / 100, D the total defence of the city it stands in
@@ -211,11 +219,11 @@ noncombatants and animals do not add to either force. Bombard-only siege does no
 | above | **Starvation** | as Hunger; at the start of each of its owner's turns the unit loses `STARVATION_DAMAGE_PERCENT` (10) % of its full HP, never going below `STARVATION_FLOOR_PERCENT` (25) % of it (a unit already below is not healed up to it; `Game::player_siege_starve_units`); it deals `STARVATION_DAMAGE_DEALT_PERCENT` (-25) % damage in a battle (`Game::unit_is_starving`) |
 
 Every physical unit standing in the city is affected, including units in no army, civilians,
-heroes, casters, ships and barbarians. Hunger blocks all healing there, including spells,
-promotion healing and battle healing, for the city's guards as for every unit. Starvation never
-kills. Guards take no Starvation damage and are never starving in a battle **(default: the
-Sentinels' exemption, kept)**; apart from Hunger their healing uses the one-enemy siege test
-(above, "Guards").
+heroes, casters, ships and barbarians, except its guards. Hunger blocks all healing there,
+including spells, promotion healing and battle healing. Starvation never kills. Guards are exempt
+from Hunger and Starvation **(default: the Sentinels' exemption, kept)**: they take no Starvation
+damage, are never starving in a battle, and their healing uses the one-enemy siege test alone
+(above, "Guards"), which a siege that hungers a city fails anyway.
 
 The battle effect goes through the engagement's pre-battle hook (`engage_pre_battle`:
 `BattleEffect::Dealt`, every hit of the fighter); the attack preview lists the units
