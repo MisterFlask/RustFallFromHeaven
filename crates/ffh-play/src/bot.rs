@@ -846,7 +846,14 @@ pub fn noise_with(mut query: impl FnMut(&Query) -> Result<Json, QueryErr>) -> us
         None => (OrderType::ORDER_TRAIN, 0),
     };
     ask(Query::EmpireCities { order, data }, May::BeInvalid);
-    ask(Query::Armies, May::Answer);
+    // The Muster dialog of each land army (docs/MUSTER.md); without one, an army that is gone.
+    let land: Vec<ArmyId> = ask(Query::Armies, May::Answer).map(|r| arr(&r, "armies").iter().map(|a| ArmyId(int(a, "id") as u32)).collect()).unwrap_or_default();
+    if land.is_empty() {
+        ask(Query::Muster { army: ArmyId(u32::MAX) }, May::BeGone);
+    }
+    for army in land {
+        ask(Query::Muster { army }, May::Answer);
+    }
     if let Some(players) = ask(Query::Players, May::Answer) {
         for p in arr(&players, "players").iter().filter(|p| !flag(p, "barbarian") && flag(p, "alive") && int(p, "id") != me) {
             let with = PlayerId(int(p, "id") as u8);

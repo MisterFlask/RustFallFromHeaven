@@ -234,6 +234,9 @@ impl Game {
         if self.units[from].trained_specialty == Some(NAVAL) && self.unit_get_domain_type(u) == DomainType::DOMAIN_SEA { self.units[u].extra_moves += 1; }
         self.units[u].sea_turns = self.units[from].sea_turns;
         self.units[u].sea_out_of_range = self.units[from].sea_out_of_range;
+        // This game's (docs/MUSTER.md, section 7): the battles it fought this turn.
+        self.units[u].fought_turn = self.units[from].fought_turn;
+        self.units[u].fought = self.units[from].fought;
         let info = &d.units[self.units[u].unit_type];
         // C++ `CvPlot* pPlot = plot();` (only dereferenced for the hidden nationality check).
         let plot = self.unit_plot_opt(u);

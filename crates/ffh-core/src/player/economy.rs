@@ -43,6 +43,9 @@ pub struct UnitCostBreakdown {
     pub base_unit_cost: i32,
     pub military_cost: i32,
     pub extra_cost: i32,
+    /// This game's soldiers' upkeep curve (docs/MUSTER.md, section 4): its gold before the
+    /// handicap's percents (`Game::player_soldier_curve_cost`).
+    pub soldier_cost: i32,
     /// The C++ return value.
     pub cost: i32,
 }
@@ -231,8 +234,10 @@ impl Game {
         let base_unit_cost = paid_units * pl.gold_per_unit;
         let military_cost = paid_military_units * pl.gold_per_military_unit;
         let extra_cost = pl.extra_unit_cost;
+        // This game's soldiers' upkeep curve (docs/MUSTER.md, section 4), added to the rest.
+        let soldier_cost = self.player_soldier_curve_cost(p);
 
-        let mut support = military_cost + base_unit_cost + extra_cost;
+        let mut support = military_cost + base_unit_cost + extra_cost + soldier_cost;
 
         support *= handicap.unit_cost_percent;
         support /= 100;
@@ -253,6 +258,7 @@ impl Game {
             base_unit_cost,
             military_cost,
             extra_cost,
+            soldier_cost,
             cost: 0.max(support),
         }
     }
@@ -1796,6 +1802,7 @@ mod tests {
                 base_unit_cost: paid_units * 2,
                 military_cost: 9,
                 extra_cost: 1,
+                soldier_cost: 0,
                 cost: support,
             }
         );

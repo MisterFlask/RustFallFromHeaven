@@ -723,13 +723,18 @@ impl Game {
         }
 
         let own = kind == OrderKind::Own;
-        let order_data = OrderData { order_type: order, data1, data2, save: save && own, empire: kind == OrderKind::Empire };
+        // A muster pick (docs/MUSTER.md, section 3) is an empire order naming its army.
+        let muster = match kind {
+            OrderKind::Muster(a) => Some(a),
+            _ => None,
+        };
+        let order_data = OrderData { order_type: order, data1, data2, save: save && own, empire: !own, muster };
 
         // (The Python event above may have changed the queue: count the lead orders again.)
         let lead = self.city_lead_orders(c);
         let (index, front) = match kind {
             OrderKind::Own if append => (self.cities[c].order_queue.len(), false),
-            OrderKind::Own | OrderKind::Empire => (lead, lead == 0),
+            OrderKind::Own | OrderKind::Empire | OrderKind::Muster(_) => (lead, lead == 0),
         };
         if front {
             self.city_stop_head_order(c);
@@ -810,38 +815,16 @@ impl Game {
                         self.players[owner].gold += production_gold;
                     }
 
-                    let (x, y) = (self.cities[c].x, self.cities[c].y);
-                    let new_unit = self.player_init_unit(owner, unit, x, y, opt_from_i32(train_unit_ai), None);
-
-                    // Creating the unit can remove the city (entering its plot, a unit takes a city
-                    // of a team it is at war with) or the unit: the unit stays built, and what
-                    // follows needs both.
-                    if !self.cities.contains(c) {
-                        return;
-                    }
-                    if self.units.contains(new_unit) {
-                        // FfH: Modified by Kael 07/05/2008 (finishMoves, production experience, the
-                        // rally plot mission and automation moved into applyBuildEffects)
-                        self.city_apply_build_effects(c, new_unit);
-                    }
-                    if self.units.contains(new_unit) && self.cities.contains(c) {
-                        self.ev_unit_built(c, new_unit);
-                    }
-                    if !self.cities.contains(c) {
-                        return;
-                    }
-
-                    if d.units[unit].domain_type == Some(DomainType::DOMAIN_AIR) && self.units.contains(new_unit) {
-                        let team = self.city_team(c);
-                        if self.plot_count_num_air_units(self.city_plot(c), team) > self.city_air_unit_capacity(c, team) {
-                            self.unit_jump_to_nearest_valid_plot(new_unit); // can destroy unit
-                        }
-                    }
+                    let Some(new_unit) = self.city_train_unit(c, unit, opt_from_i32(train_unit_ai)) else { return };
 
                     // This game's armies (docs/ARMIES.md): a trained unit stays in its city, unless
-                    // the city's waypoint sends it on (`army/waypoint.rs`).
+                    // the city's waypoint sends it on (`army/waypoint.rs`); a muster pick joins its
+                    // army instead, and never follows the waypoint (docs/MUSTER.md).
                     if self.units.contains(new_unit) && self.cities.contains(c) {
-                        self.city_send_to_waypoint(c, new_unit, order.empire);
+                        match order.muster {
+                            Some(a) => self.city_muster_deliver(c, new_unit, a),
+                            None => self.city_send_to_waypoint(c, new_unit, order.empire),
+                        }
                     }
                 }
             }
@@ -962,6 +945,13 @@ impl Game {
 
         if start {
             self.city_start_head_order(c);
+        }
+
+        // A muster's last pick delivered: the muster is complete (docs/MUSTER.md).
+        if finish {
+            if let Some(a) = order.muster {
+                self.city_muster_after_delivery(c, a);
+            }
         }
 
         // This game's rituals (`ffh::rituals`): one taken off the queue with production put into
@@ -1126,6 +1116,42 @@ impl Game {
         ok
     }
 
+    /// City `c` creates a unit of type `unit` it trained (with unit AI `ai`), as the end of a
+    /// train order does (`city_pop_order`; also the muster pool, docs/MUSTER.md section 6): the
+    /// unit is created on its tile, the build's effects applied (experience, free promotions,
+    /// ...), the event reported, and an air unit over the city's capacity moved. `None` when
+    /// this removed the city; else the unit, which may be gone.
+    pub(crate) fn city_train_unit(&mut self, c: CityId, unit: UnitType, ai: Option<UnitAIType>) -> Option<UnitId> {
+        let owner = self.cities[c].owner;
+        let (x, y) = (self.cities[c].x, self.cities[c].y);
+        let new_unit = self.player_init_unit(owner, unit, x, y, ai, None);
+
+        // Creating the unit can remove the city (entering its plot, a unit takes a city of a team
+        // it is at war with) or the unit: the unit stays built, and what follows needs both.
+        if !self.cities.contains(c) {
+            return None;
+        }
+        if self.units.contains(new_unit) {
+            // FfH: Modified by Kael 07/05/2008 (finishMoves, production experience, the rally plot
+            // mission and automation moved into applyBuildEffects)
+            self.city_apply_build_effects(c, new_unit);
+        }
+        if self.units.contains(new_unit) && self.cities.contains(c) {
+            self.ev_unit_built(c, new_unit);
+        }
+        if !self.cities.contains(c) {
+            return None;
+        }
+
+        if self.d.units[unit].domain_type == Some(DomainType::DOMAIN_AIR) && self.units.contains(new_unit) {
+            let team = self.city_team(c);
+            if self.plot_count_num_air_units(self.city_plot(c), team) > self.city_air_unit_capacity(c, team) {
+                self.unit_jump_to_nearest_valid_plot(new_unit); // can destroy unit
+            }
+        }
+        Some(new_unit)
+    }
+
     /// C++ `CvCity::doProduction` (CvCity.cpp:12033-12084). Python `doProduction` callback.
     pub fn city_do_production(&mut self, c: CityId, allow_no_production: bool) {
         if py_do_production(self, c) {
@@ -1141,6 +1167,15 @@ impl Game {
             && (!self.city_is_production(c) || self.city_is_production_process(c) || self.cities[c].ai_choose_production_dirty)
         {
             ai_choose_production(self, c);
+        }
+
+        // The muster pool (docs/MUSTER.md, section 6): what the city gives, taken off its hammers
+        // by `city_production_difference`. A city with nothing to build gives as well (a city in
+        // disorder or on a process gives nothing: `city_muster_levy`).
+        let levy = self.city_muster_levy(c);
+        if levy > 0 {
+            let owner = self.cities[c].owner;
+            self.players[owner].muster_pool += levy;
         }
 
         if !allow_no_production && !self.city_is_production(c) {

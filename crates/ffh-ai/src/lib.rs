@@ -386,6 +386,12 @@ impl Controller for Ai {
         cards_economy::choose_free_promotion(g, p, options)
     }
 
+    /// This game's commissions (docs/MUSTER.md, section 8): a commissioned army's soldier takes
+    /// the promotion the AI would pick for it.
+    fn choose_promotion(&self, g: &Game, u: UnitId) -> Option<PromotionType> {
+        units::best_promotion(g, u)
+    }
+
     fn choose_free_bonus(&self, g: &Game, p: PlayerId, _c: CityId, _b: BuildingType, options: &[BonusType]) -> Option<BonusType> {
         cards_economy::choose_free_bonus(g, p, options)
     }

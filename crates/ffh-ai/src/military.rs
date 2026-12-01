@@ -818,6 +818,25 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         return;
     }
 
+    // A commissioned army the war's operations leave: it stays while its muster from the pool
+    // lasts, or as the main army short of its size walks to a city to muster there (armies.rs,
+    // docs/MUSTER.md section 9).
+    match crate::armies::commissioned_move(g, v, grp) {
+        Some(crate::armies::CommissionedMove::Hold) => {
+            crate::trace!(g, p, "stack {:?} holds its muster at {:?}", grp, g.map.xy(here));
+            hold(g, grp);
+            return;
+        }
+        Some(crate::armies::CommissionedMove::WalkTo(q)) => {
+            crate::trace!(g, p, "stack {:?} walks to {:?} to muster", grp, g.map.xy(q));
+            g.tel_decision(p, "muster", "walk", "pool", 0, String::new);
+            move_to(g, grp, q, 0);
+            finish(g, grp);
+            return;
+        }
+        None => {}
+    }
+
     // A raiding stack the branches above left where it is keeps its Raid order while the guard
     // would stay in (docs/RAIDS.md, section 9; raids.rs): the hunt, the Raiders' walk, gathering
     // and the walk home do not pull it away.

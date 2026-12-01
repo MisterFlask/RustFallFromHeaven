@@ -493,6 +493,8 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
             raid_wars += g.team_in_raid_war(team, o) as i32;
         }
         let ev = civ_events.get(&p).cloned().unwrap_or_default();
+        // The soldiers' upkeep curve and the commissions (docs/MUSTER.md, sections 4 and 5).
+        let tally = g.player_soldier_tally(p);
 
         let mut o = Obj::new();
         o.int("p", p.0)
@@ -505,6 +507,9 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
             .int("techs", techs as i64)
             .int("units", pl.units.len() as i64)
             .int("mil", mil)
+            .int("soldiers", tally.soldiers)
+            .int("soldiers_counted", tally.counted)
+            .int("commissions", g.player_commissions(p))
             .int("workers", workers)
             .int("settlers", settlers)
             .int("animals", animals)

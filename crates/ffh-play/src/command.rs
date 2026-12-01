@@ -61,6 +61,18 @@ pub enum Command {
     /// A fleet's standing order (docs/NAVAL.md, 7.2): none, Patrol of a sea, Escort of an army
     /// or a group.
     ArmyStation { army: ArmyId, station: ffh_core::army::Station },
+    /// The Muster order (docs/MUSTER.md, section 3): land army `army`, in a city of the human's,
+    /// takes the order with `units` (unit types the city trains into it, in order), or adds them
+    /// to the order it holds. All are placed or none (`Game::army_muster`).
+    ArmyMuster { army: ArmyId, units: Vec<UnitType> },
+    /// Takes the muster pick at `index` of the queue of the city army `army` musters in off
+    /// (`Game::army_muster_remove`); taking the last off ends the order.
+    ArmyMusterRemove { army: ArmyId, index: i32 },
+    /// Military State (docs/MUSTER.md, section 5): land army `army` is given a commission
+    /// (`Game::army_commission`; refused with `Game::army_commission_refusal`).
+    ArmyCommission { army: ArmyId },
+    /// Army `army`'s commission is taken back (`Game::army_decommission`).
+    ArmyDecommission { army: ArmyId },
     /// Outpost `city` is raised to a city for its cost in gold (docs/NAVAL.md, 9.2).
     RaiseOutpost { city: CityId },
     /// Trade (docs/TRADE.md, 3.2): Caravan `unit`, standing in a city of the human that can be an
@@ -457,6 +469,10 @@ fn invalid(s: impl Into<String>) -> CmdErr {
     CmdErr::Invalid(s.into())
 }
 
+/// The promote command's refusal for a unit whose promotions the rules pick (docs/MUSTER.md,
+/// section 8: `Game::unit_promotion_is_automatic`).
+pub const AUTOMATIC_PROMOTIONS: &str = "Promotions are automatic in a commissioned army.";
+
 /// The refusal to cancel a vassal deal, and the note on its row (docs/VASSALS.md).
 pub const VASSAL_PERMANENT: &str = "A vassal agreement is permanent.";
 
@@ -482,6 +498,10 @@ pub const COMMAND_NAMES: &[&str] = &[
     "army_disband",
     "army_upgrade",
     "army_station",
+    "army_muster",
+    "army_muster_remove",
+    "army_commission",
+    "army_decommission",
     "raise_outpost",
     "establish_route",
     "dissolve_route",
@@ -543,6 +563,10 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("army_disband", &["army"]),
     ("army_upgrade", &["army"]),
     ("army_station", &["army", "station"]),
+    ("army_muster", &["army", "units"]),
+    ("army_muster_remove", &["army", "index"]),
+    ("army_commission", &["army"]),
+    ("army_decommission", &["army"]),
     ("raise_outpost", &["city"]),
     ("establish_route", &["unit", "city", "cargo"]),
     ("dissolve_route", &["route"]),
@@ -653,6 +677,7 @@ pub fn station_json(station: ffh_core::army::Station) -> Json {
         Station::Escort(EscortTarget::Group(g)) => crate::jobj! { "escort_group" => g },
         Station::Escort(EscortTarget::Caravan(r, slot)) => crate::jobj! { "escort_caravan" => r, "slot" => slot as i32 },
         Station::Raid(c) => crate::jobj! { "raid" => c },
+        Station::Muster(c) => crate::jobj! { "muster" => c },
     }
 }
 
@@ -679,8 +704,11 @@ fn station_field(j: &Json) -> Result<ffh_core::army::Station, FieldError> {
                 Ok(Station::Escort(EscortTarget::Caravan(r, slot as u8)))
             } else if let Some(c) = v.opt::<CityId>("raid")? {
                 Ok(Station::Raid(c))
+            } else if let Some(c) = v.opt::<CityId>("muster")? {
+                // (Read, and refused when given: `army_muster` takes the order.)
+                Ok(Station::Muster(c))
             } else {
-                Err(FieldError::wrong("station", "{\"patrol\": sea}, {\"escort\": army}, {\"escort_group\": group}, {\"escort_caravan\": route, \"slot\": n}, {\"raid\": city} or null", v))
+                Err(FieldError::wrong("station", "{\"patrol\": sea}, {\"escort\": army}, {\"escort_group\": group}, {\"escort_caravan\": route, \"slot\": n}, {\"raid\": city}, {\"muster\": city} or null", v))
             }
         }
     }
@@ -770,6 +798,10 @@ impl Command {
             Command::ArmyDisband { .. } => "army_disband",
             Command::ArmyUpgrade { .. } => "army_upgrade",
             Command::ArmyStation { .. } => "army_station",
+            Command::ArmyMuster { .. } => "army_muster",
+            Command::ArmyMusterRemove { .. } => "army_muster_remove",
+            Command::ArmyCommission { .. } => "army_commission",
+            Command::ArmyDecommission { .. } => "army_decommission",
             Command::RaiseOutpost { .. } => "raise_outpost",
             Command::EstablishRoute { .. } => "establish_route",
             Command::DissolveRoute { .. } => "dissolve_route",
@@ -882,6 +914,10 @@ impl Command {
             "army_disband" => Command::ArmyDisband { army: j.req("army")? },
             "army_upgrade" => Command::ArmyUpgrade { army: j.req("army")? },
             "army_station" => Command::ArmyStation { army: j.req("army")?, station: station_field(j)? },
+            "army_muster" => Command::ArmyMuster { army: j.req("army")?, units: names::list_field(d, j, "units")? },
+            "army_muster_remove" => Command::ArmyMusterRemove { army: j.req("army")?, index: j.req("index")? },
+            "army_commission" => Command::ArmyCommission { army: j.req("army")? },
+            "army_decommission" => Command::ArmyDecommission { army: j.req("army")? },
             "raise_outpost" => Command::RaiseOutpost { city: j.req("city")? },
             "establish_route" => Command::EstablishRoute { unit: j.req("unit")?, city: j.req("city")?, cargo: cargo_field(d, j)? },
             "dissolve_route" => Command::DissolveRoute { route: j.req("route")? },
@@ -1012,6 +1048,9 @@ impl Command {
             Command::ArmyRename { army, name } => j.with("army", *army).with("name", name.as_str()),
             Command::ArmyDisband { army } | Command::ArmyUpgrade { army } => j.with("army", *army),
             Command::ArmyStation { army, station } => j.with("army", *army).with("station", station_json(*station)),
+            Command::ArmyMuster { army, units } => j.with("army", *army).with("units", Json::Arr(units.iter().map(|&u| Json::idx(u)).collect())),
+            Command::ArmyMusterRemove { army, index } => j.with("army", *army).with("index", *index),
+            Command::ArmyCommission { army } | Command::ArmyDecommission { army } => j.with("army", *army),
             Command::RaiseOutpost { city } => j.with("city", *city),
             Command::EstablishRoute { unit, city, cargo } => j.with("unit", *unit).with("city", *city).with("cargo", Json::Arr(cargo.iter().map(|&c| Json::opt_idx(c)).collect())),
             Command::DissolveRoute { route } => j.with("route", *route),
@@ -1349,6 +1388,12 @@ fn squad_fits(l: &ffh_core::army::SquadLayout, cell: u8, size: u8) -> bool {
 fn squad_move_check(g: &Game, h: PlayerId, u: UnitId, squad: Option<SquadId>, cell: Option<u8>) -> Result<(), CmdErr> {
     use ffh_core::army::{SQUAD_CELLS, SQUAD_LANES};
     unit_of(g, h, u)?;
+    // A commissioned army's squads are dealt at each battle (docs/MUSTER.md, section 7): moving a
+    // unit of it (in its dealt squad or its reserve), or into its squad, is refused.
+    let dealt_army = |b: ffh_core::army::SquadBody| matches!(b, ffh_core::army::SquadBody::Army(a) if g.army_squads_dealt(a));
+    if dealt_army(g.unit_squad_body(u)) || g.units[u].squad.is_some_and(|s| g.squad_is_dealt(s)) || squad.is_some_and(|s| g.squad_is_dealt(s)) {
+        return Err(cannot(ffh_core::army::SQUADS_DEALT));
+    }
     if !g.unit_in_squads(u) {
         return Err(cannot("that unit stands in no squad"));
     }
@@ -1430,6 +1475,12 @@ fn apply_army(g: &mut Game, h: PlayerId, c: &Command) -> Result<(), CmdErr> {
         Command::ArmyDisband { army } => g.army_disband(h, *army),
         Command::ArmyUpgrade { army } => g.army_upgrade_all(h, *army).map(|_| ()),
         Command::ArmyStation { army, station } => g.army_set_station(h, *army, *station),
+        // The Muster order (docs/MUSTER.md): the rules' refusals are sentences of their own.
+        Command::ArmyMuster { army, units } => return g.army_muster(h, *army, units, None).map_err(cannot),
+        Command::ArmyMusterRemove { army, index } => return g.army_muster_remove(h, *army, *index as usize).map_err(cannot),
+        // Commissions (docs/MUSTER.md, section 5): the rules' refusals.
+        Command::ArmyCommission { army } => return g.army_commission(h, *army).map_err(cannot),
+        Command::ArmyDecommission { army } => return g.army_decommission(h, *army).map_err(cannot),
         Command::SquadMove { unit, squad, cell } => g.squad_move(h, *unit, squad.map_or(ffh_core::army::SquadDest::New, ffh_core::army::SquadDest::Squad), *cell),
         Command::SquadAuto { squad } => g.squad_set_auto(h, *squad),
         Command::SquadSort { squads } => g.squad_auto_sort(h, squads),
@@ -1651,6 +1702,11 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 CommandType::COMMAND_HOTKEY => return Err(invalid("COMMAND_HOTKEY is interface-only")),
                 CommandType::COMMAND_PROMOTION => {
                     in_range("promotion", *data1, d.promotions.len())?;
+                    // Military State (docs/MUSTER.md, section 8): the rules promote a commissioned
+                    // army's soldiers.
+                    if units.iter().any(|&u| g.unit_promotion_is_automatic(u)) {
+                        return Err(cannot(AUTOMATIC_PROMOTIONS));
+                    }
                 }
                 CommandType::COMMAND_UPGRADE => {
                     in_range("unit type", *data1, d.units.len())?;
@@ -1784,6 +1840,12 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             city_of(g, h, *city)?;
             let len = g.cities[*city].order_queue.len();
             in_range("queue index", *index, len)?;
+            // A muster pick (docs/MUSTER.md, section 3), in a governed city or one run by hand:
+            // taken off as `army_muster_remove` takes it (the city chooses again when its queue
+            // empties; the last pick taken off ends the order).
+            if let Some(a) = g.cities[*city].order_queue[*index as usize].muster.filter(|&a| g.armies.get(a).is_some_and(|ar| ar.owner == h)) {
+                return validate(g, h, &Command::ArmyMusterRemove { army: a, index: *index }, ctx);
+            }
             if g.city_is_governed(*city) {
                 // Only an empire order comes off (the governor resumes after it).
                 return validate(g, h, &Command::EmpireOrderRemove { city: *city, index: *index }, ctx);
@@ -1844,6 +1906,10 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
         Command::ArmyStation { army, station } => {
             use ffh_core::army::{EscortTarget, Station};
             army_of(g, h, *army)?;
+            // The Muster order is taken by `army_muster` (docs/MUSTER.md): the rules' refusal.
+            if let Station::Muster(_) = *station {
+                return Err(cannot("use the muster command"));
+            }
             // A land army's Raid (docs/RAIDS.md, section 3).
             if let Station::Raid(c) = *station {
                 if g.army_is_fleet(*army) {
@@ -1880,7 +1946,45 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                         return Err(cannot(if g.army_is_fleet(*army) { "the fleet is disbanding" } else { "the army is disbanding" }));
                     }
                 }
-                Station::None | Station::Raid(_) => {}
+                Station::None | Station::Raid(_) | Station::Muster(_) => {}
+            }
+            Plan::Apply(Action::Army(cmd.clone()))
+        }
+
+        // The Muster order (docs/MUSTER.md, section 3): the rules' refusals, in their words. The
+        // command is given or refused as a whole (the army, each pick, then the picks together).
+        Command::ArmyMuster { army, units } => {
+            army_of(g, h, *army)?;
+            if units.is_empty() {
+                return Err(cannot("No units picked."));
+            }
+            if let Some(why) = g.army_muster_command_refusal(*army, units) {
+                return Err(cannot(why));
+            }
+            Plan::Apply(Action::Army(cmd.clone()))
+        }
+
+        Command::ArmyMusterRemove { army, index } => {
+            army_of(g, h, *army)?;
+            if *index < 0 || !g.army_muster_picks(*army).iter().any(|&(i, _, _)| i == *index as usize) {
+                return Err(cannot(if g.army_muster_city(*army).is_some() { "No such pick." } else { "The army does not muster." }));
+            }
+            Plan::Apply(Action::Army(cmd.clone()))
+        }
+
+        // Commissions (docs/MUSTER.md, section 5): the rules' refusals, in their words.
+        Command::ArmyCommission { army } => {
+            army_of(g, h, *army)?;
+            if let Some(why) = g.army_commission_refusal(*army) {
+                return Err(cannot(why));
+            }
+            Plan::Apply(Action::Army(cmd.clone()))
+        }
+
+        Command::ArmyDecommission { army } => {
+            army_of(g, h, *army)?;
+            if !g.armies[*army].commissioned {
+                return Err(cannot("The army holds no commission."));
             }
             Plan::Apply(Action::Army(cmd.clone()))
         }
@@ -2067,6 +2171,10 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
 
         Command::SquadAuto { squad } => {
             squad_of(g, h, *squad)?;
+            // A commissioned army's squad is dealt at each battle (docs/MUSTER.md, section 7).
+            if g.squad_is_dealt(*squad) {
+                return Err(cannot(ffh_core::army::SQUADS_DEALT));
+            }
             Plan::Apply(Action::Army(cmd.clone()))
         }
 
@@ -2074,6 +2182,9 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             let Some(&first) = squads.first() else { return Err(invalid("field `squads`: none")) };
             for &s in squads {
                 squad_of(g, h, s)?;
+                if g.squad_is_dealt(s) {
+                    return Err(cannot(ffh_core::army::SQUADS_DEALT));
+                }
             }
             let (_, layouts, _) = squad_at(g, h, first)?;
             if squads.iter().any(|&s| !layouts.iter().any(|l| l.squad == Some(s))) {
@@ -2760,6 +2871,10 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
                     // UNOFFICIAL_PATCH: the type is read before the loop.
                     let unit_type = g.units[u].unit_type;
                     for lu in g.players[h].units.clone() {
+                        // (Military State: the rules promote a commissioned army's soldiers.)
+                        if *command == CommandType::COMMAND_PROMOTION && g.units.contains(lu) && g.unit_promotion_is_automatic(lu) {
+                            continue;
+                        }
                         if g.units.get(lu).is_some_and(|unit| unit.unit_type == unit_type) {
                             g.unit_do_command(lu, *command, *data1, *data2);
                         }
@@ -2903,6 +3018,10 @@ mod tests {
             Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Escort(ffh_core::army::EscortTarget::Army(ArmyId(3))) },
             Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Escort(ffh_core::army::EscortTarget::Group(GroupId(7))) },
             Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Escort(ffh_core::army::EscortTarget::Caravan(RouteId(2), 1)) },
+            Command::ArmyMuster { army: ArmyId(1), units: vec![UnitType::from_usize(3), UnitType::from_usize(3), UnitType::from_usize(5)] },
+            Command::ArmyMusterRemove { army: ArmyId(1), index: 2 },
+            Command::ArmyCommission { army: ArmyId(1) },
+            Command::ArmyDecommission { army: ArmyId(1) },
             Command::RaiseOutpost { city: CityId(3) },
             Command::EstablishRoute { unit: UnitId(4), city: CityId(2), cargo: [None, None] },
             Command::EstablishRoute { unit: UnitId(4), city: CityId(2), cargo: [Some(BonusType::from_usize(3)), None] },
@@ -2929,6 +3048,7 @@ mod tests {
             Command::CityWaypoint { city: CityId(2), to: Some(WaypointTo::Plot(14, 9)) },
             Command::CityWaypoint { city: CityId(2), to: None },
             Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Raid(CityId(4)) },
+            Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Muster(CityId(4)) },
             Command::Research { tech: None, shift: false },
             Command::Research { tech: Some(TechType(3)), shift: true },
             Command::ResearchPath { path: ResearchPathType(2) },

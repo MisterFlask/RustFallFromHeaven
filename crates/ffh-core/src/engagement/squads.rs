@@ -22,6 +22,11 @@
 //!
 //! Units that stand in no squad (an attack from a ship, a defender aboard a transport) are formed
 //! into squads of their own by the auto formation, after the others.
+//!
+//! **A commissioned army** (docs/MUSTER.md, section 7) fields the one squad dealt from its units
+//! that can fight this battle ([`Game::squad_layouts_among`]); its other units are its reserve and
+//! form no squads. In the defender's rule its dealt squad counts as its unit that fought most
+//! ([`Game::squad_fought_for`]).
 
 use super::arrange::Place;
 use super::engage::Setup;
@@ -63,7 +68,9 @@ impl Game {
         let mut out: Vec<FieldSquad> = Vec::new();
         let mut placed: Vec<UnitId> = Vec::new();
         for p in owners {
-            let layouts = self.squad_layouts_at(p, plot);
+            let (layouts, reserve) = self.squad_layouts_dealt(p, plot, Some(units));
+            // (A commissioned army's reserve is in no squad of this battle.)
+            placed.extend(reserve.into_iter().map(|(u, _)| u));
             let numbers = Game::squad_numbers(&layouts);
             for (l, n) in layouts.iter().zip(numbers) {
                 let places: Vec<Place> = l
@@ -99,6 +106,28 @@ impl Game {
         self.engage_field_squads(from, pool, Side::Attacker, ctx)
     }
 
+    /// The battles field squad `s` counts in the defender's rule (module comment).
+    pub fn engage_squad_fought(&self, s: &FieldSquad) -> i32 {
+        self.squad_fought_for(s.squad, s.body, &s.units())
+    }
+
+    /// How many battles `squads` (of [`Game::engage_field_squads`] over `units`) can field one
+    /// after another: one each, a commissioned army's dealt squad as many as its units there in
+    /// `units` fill squads (`ceil(places / ENGAGEMENT_SQUAD_PLACES)`).
+    pub fn engage_field_squad_battles(&self, squads: &[FieldSquad], units: &[UnitId]) -> usize {
+        let cap = self.squad_places().max(1);
+        squads
+            .iter()
+            .map(|s| match s.body {
+                SquadBody::Army(a) if self.army_squads_dealt(a) => {
+                    let places: i32 = units.iter().filter(|&&u| self.units[u].army == Some(a)).map(|&u| self.unit_squad_places(u)).sum();
+                    ((places + cap - 1) / cap).max(1) as usize
+                }
+                _ => 1,
+            })
+            .sum()
+    }
+
     /// The strongest of `squads` on side `side` (module comment): its index.
     pub fn engage_strongest_squad(&self, squads: &[FieldSquad], side: Side, ctx: &HitCtx) -> Option<usize> {
         let power = |s: &FieldSquad| -> i64 { s.places.iter().map(|p| self.engage_a_alone(p.unit, side, ctx) as i64 * (1 + self.unit_engage_large(p.unit) as i64)).sum() };
@@ -119,7 +148,7 @@ impl Game {
         let soldiers = |s: &FieldSquad| s.places.iter().any(|p| !self.unit_is_city_guard(p.unit));
         let any_soldiers = squads.iter().any(soldiers);
         let may: Vec<usize> = (0..squads.len()).filter(|&i| !any_soldiers || soldiers(&squads[i])).collect();
-        let fought = |s: &FieldSquad| s.squad.map_or(0, |id| self.squad_fought_this_turn(id));
+        let fought = |s: &FieldSquad| self.engage_squad_fought(s);
         let fewest = may.iter().map(|&i| fought(&squads[i])).min().unwrap_or(0);
         let eligible: Vec<usize> = may.into_iter().filter(|&i| fought(&squads[i]) == fewest).collect();
         if eligible.len() <= 1 || att.is_empty() {

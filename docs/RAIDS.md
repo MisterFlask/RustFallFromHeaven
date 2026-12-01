@@ -515,7 +515,8 @@ mid-move is wrong.
 land plots owned by a player of `other`. It does not follow the armies' bookkeeping: on each such
 plot, each player's units that stand in squads count `ENGAGEMENT_SQUAD_PLACES` (5) to a squad,
 `ceil(n / 5)`, whatever army, garrison or group they are in, and the counts are summed over the
-plots and the team's players **(default)**. The reason: a sally that
+plots and the team's players **(default)**. A unit of a commissioned army counts its places (a
+large unit 2: docs/MUSTER.md, section 7). The reason: a sally that
 pushes a stack back unit by unit, or a move whose step is blocked, splits a stack into one-unit
 armies, and the raider would then be the one who declared war through no choice of its own. The
 count includes:

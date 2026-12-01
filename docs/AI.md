@@ -1935,6 +1935,42 @@ marching recruits").
   (`governor::yield_to_defense`). Directly ruled cities get no such orders: they choose by
   `production.rs`. The unit (`reinforcement_unit`): siege while siege is less than a third of the
   army, then the best attacker against cities; only army units.
+- **Muster** (`armies::muster`; docs/MUSTER.md, section 9; 2026-12-01, a rules change, not
+  measured). Before those orders, a short main army that stands in one of our cities where the
+  rules allow a muster (`army_muster_refusal`), with no mission queued (not passing through), has
+  the unit it would order there (`reinforcement_unit`) trained into it: a muster pick, the
+  `muster` decision in telemetry. The city is one that `order_cities` would draw on (it can spare
+  its production, no ritual under way, no empire order or pick queued: one at a time), governed or
+  run by hand alike; the pick counts against the shortfall as an empire order does. The army
+  moves as before: the AI keeps its group's activity (the rules put a mustering army to sleep), and
+  when the campaign moves it the rules end the muster and withdraw the pick. A city run by hand in
+  danger (no defender, or a garrison the threat overwhelms) drops its picks for a defender
+  (`armies::drop_muster_picks`, from `production::emergency`), as a governed one drops its empire
+  orders. `coming` counts a directly ruled city's own field order as the first one behind its lead
+  orders (a pick may lead its queue).
+- **The military civic** (docs/MUSTER.md, section 9; 2026-12-01, a rules change, not measured).
+  `empire::civic_value`: while the soldiers' upkeep curve costs gold the commissions would lift
+  (`armies::commission_saving`: the curve's cost less its cost with the largest land armies of two
+  or more units commissioned up to the cap; held, what the commissions lift now), the civic with
+  `commissions` (Military State) wins its Labor option outright (`COMMISSION_OUTRIGHT` plus the
+  saving at the gold weight), so it is adopted at the next civics review and kept while it saves
+  anything; otherwise it is valued by its other terms (nothing valued FFH2's free units it lost).
+  `armies::commissions` (each turn under the civic): a commission held by an army no longer worth
+  one (a lone unit left, disbanding, city defenders only) and with no pool picks goes back; the
+  main army holds one, the smallest commissioned army (one mustering nothing first) giving its own
+  up when the cap is full; then the largest other armies of two or more units by places, then the
+  older. A commissioned main army in one of our cities musters from the pool (`pool_muster`):
+  every unit it lacks, each as `reinforcement_unit` would choose with the earlier picks counted,
+  up to the commission's 20 places, in one command per role (no `can_spare`, no "one at a time":
+  every city pays); the picks count in `shortfall` and the siege share, so no empire order is
+  placed for them. In `military::army`, after the war's operations (`campaign::act`) and before
+  the hunt and the gathering, `armies::commissioned_move`: a commissioned army not committed by the
+  campaign holds while its pool muster has picks left; the main army short of its size, standing
+  where it cannot muster, with no visible enemy attacker within 3 tiles, walks to the nearest of our
+  cities that can train its reinforcement within 6 turns (the `muster` decision `walk`). Raid wars
+  count a commissioned army as `ceil(places / 5)` squads (`raid_wars::army_squads`). Promotions:
+  the rules' automatic promotion asks `Controller::choose_promotion`, which is
+  `units::best_promotion`, the choice the AI's own pass (`units::upkeep`) makes, so the two agree.
 - **Gathering.** The new attackers stand in their cities as any unit; the campaign's movement
   (`campaign.rs`) commits the stacks near the war's target and gathers them, and an idle field
   stack with nothing else to do this turn on the main army's landmass walks to it

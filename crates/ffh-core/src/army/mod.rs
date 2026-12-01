@@ -35,12 +35,17 @@ use ffh_data::*;
 use crate::game::Game;
 use crate::ids::*;
 
+mod commission;
 mod fleet;
+mod muster;
 mod squad;
+mod upkeep;
 mod waypoint;
 
 pub use fleet::{ArmyDomain, EscortTarget, Station};
-pub use squad::{Squad, SquadBody, SquadDest, SquadLayout, SQUAD_CELLS, SQUAD_LANES};
+pub use muster::MusterResult;
+pub use squad::{Squad, SquadBody, SquadDest, SquadLayout, SQUADS_DEALT, SQUAD_CELLS, SQUAD_LANES};
+pub use upkeep::SoldierTally;
 pub use waypoint::Waypoint;
 
 /// A persistent army (`Game::armies`).
@@ -59,12 +64,25 @@ pub struct Army {
     pub formed_turn: i32,
     /// Land (an army) or sea (a fleet: an army of ships, docs/NAVAL.md section 7).
     pub domain: ArmyDomain,
-    /// A fleet's standing order (docs/NAVAL.md, 7.2; always `None` for an army).
+    /// Its standing order: a fleet's Patrol or Escort (docs/NAVAL.md, 7.2), a land army's Raid
+    /// (docs/RAIDS.md) or Muster (docs/MUSTER.md), an Escort of a caravan (docs/TRADE.md, 4.4).
     pub station: Station,
     /// Some of its units were carried by ships at the last army sync: when they land, the units
     /// that stand on one plot are put back into one group (each carried unit has a group of its
     /// own while aboard).
     pub carried: bool,
+    /// It holds a commission of its owner's military civic (docs/MUSTER.md, section 5): left out
+    /// of the soldiers' upkeep curve, it musters from the pool, its squads are formed at each
+    /// battle and its soldiers are promoted automatically. A land army's only.
+    pub commissioned: bool,
+    /// A commissioned army's muster picks (docs/MUSTER.md, section 6), in order: unit type and
+    /// unit AI (as an order's `data2`: -1 the type's default). Empty unless it is commissioned
+    /// and holds `Station::Muster`.
+    pub muster_picks: Vec<(UnitType, i32)>,
+    /// The pool's production put into its first pick (section 6).
+    pub muster_progress: i32,
+    /// The game turn its Muster order was taken (either kind): the pool pays the oldest first.
+    pub muster_since: i32,
 }
 
 /// Why an army command is refused.
@@ -198,7 +216,7 @@ impl Game {
         };
         let name = (1..).map(|n| format!("{} {kind}", ordinal(n))).find(|n| !taken.contains(n)).expect("a free name");
         let turn = self.game_turn();
-        let a = self.armies.insert_with(|id| Army { id, owner: p, name, group: None, target_size: 0, disband_to: None, formed_turn: turn, domain, station: Station::None, carried: false });
+        let a = self.armies.insert_with(|id| Army { id, owner: p, name, group: None, target_size: 0, disband_to: None, formed_turn: turn, domain, station: Station::None, carried: false, commissioned: false, muster_picks: Vec::new(), muster_progress: 0, muster_since: 0 });
         self.players[p].armies.push(a);
         a
     }
@@ -206,6 +224,8 @@ impl Game {
     /// Army `a` is gone. Its units belong to no army; the waypoints naming it are cleared.
     fn army_delete(&mut self, a: ArmyId) {
         let owner = self.armies[a].owner;
+        // Its muster ends: its picks are withdrawn (muster.rs).
+        self.army_muster_end(a, "the army is gone");
         self.army_waypoints_gone(a);
         self.armies.remove(a);
         self.players[owner].armies.retain(|&x| x != a);
@@ -219,8 +239,9 @@ impl Game {
     }
 
     /// Army `from` of `p` was merged into army `to`: the fleets escorting it escort `to`, and the
-    /// waypoints naming it name `to`.
+    /// waypoints naming it name `to`. Its muster ends (`to` keeps its own order).
     fn army_redirect(&mut self, p: PlayerId, from: ArmyId, to: ArmyId) {
+        self.army_muster_end(from, "the army merged");
         self.fleet_target_gone(p, from, Some(to));
         self.army_waypoints_redirect(p, from, to);
     }
@@ -235,8 +256,14 @@ impl Game {
         if !self.player_is_barbarian(p) && self.player_waypoint_arrivals(p) {
             self.player_army_sync_armies(p);
         }
+        // Musters that no longer hold end (muster.rs).
+        if !self.player_is_barbarian(p) {
+            self.player_muster_check(p);
+        }
         // The squads follow the armies (squad.rs).
         self.player_squad_sync(p);
+        // Commissioned armies' soldiers take their pending promotions (commission.rs).
+        self.player_commission_promotions(p);
     }
 
     /// Armies of `p` whose units are all gone since the last sync (killed) are gone, before a new
@@ -576,6 +603,8 @@ impl Game {
         if fleet && target.is_none() {
             return Err("you have no port to sail to");
         }
+        // Disbanded, it musters no more (muster.rs).
+        self.army_muster_end(a, "the army disbanded");
         self.armies[a].station = Station::None;
         let Some(c) = target else { return Err("you have no city to go to") };
         // Disbanded, it is no waypoint (waypoint.rs).
@@ -740,6 +769,8 @@ impl Game {
     /// army disbanding into it stays an army (its owner can disband it again; otherwise it would
     /// never reach a garrison), and it has no waypoint.
     pub fn city_army_lost(&mut self, c: CityId) {
+        // The musters there end (muster.rs).
+        self.city_musters_lost(c);
         let owner = self.cities[c].owner;
         for a in self.players[owner].armies.clone() {
             if self.armies[a].disband_to == Some(c) {

@@ -172,8 +172,22 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
         v += info.specialist_extra_commerce[k] * pl.cities.iter().map(|&c| g.cities[c].specialist_population).sum::<i32>() * 8;
     }
     let v = crate::cards_economy::civic_value(g, p, civic, v); // the cards (docs/CARDS.md)
-    crate::civs::civic_value(g, p, civic, v) // civ-mechanics
+    let v = crate::civs::civic_value(g, p, civic, v); // civ-mechanics
+    // The military civic (docs/MUSTER.md, section 9): while the soldiers' upkeep curve costs gold
+    // its commissions would lift (or lift now, held), it wins its category outright; otherwise it
+    // is valued by its other terms (its FFH2 free units are gone, and nothing here valued them).
+    if info.commissions {
+        let saving = crate::armies::commission_saving(g, p);
+        if saving > 0 {
+            return v.max(0) + COMMISSION_OUTRIGHT + saving * gold_w;
+        }
+    }
+    v
 }
+
+/// What the military civic gains on top of its value while the soldiers' upkeep curve binds
+/// (`civic_value`): more than any other civic is worth.
+const COMMISSION_OUTRIGHT: i32 = 100_000;
 
 /// Once per player turn (`manage`). A civic adopted in a deal (the rules set `ai_civic_timer` to
 /// `peace_treaty_length`) is kept while the timer runs; the timer counts down here.

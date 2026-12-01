@@ -1048,8 +1048,11 @@ impl Game {
         if self.city_is_unhappy_production(c) {
             unhappy_production += self.city_unhappy_level(c, 0);
         }
-        ((city.base_yield_rate[YieldType::YIELD_PRODUCTION.idx()] + overflow_production + unhappy_production) * self.city_base_yield_rate_modifier(c, YieldType::YIELD_PRODUCTION, production_modifier)) / 100 + food
+        let hammers = ((city.base_yield_rate[YieldType::YIELD_PRODUCTION.idx()] + overflow_production + unhappy_production) * self.city_base_yield_rate_modifier(c, YieldType::YIELD_PRODUCTION, production_modifier)) / 100;
         // FfH: End Modify
+        // This game's muster pool (docs/MUSTER.md, section 6): the city's levy is taken off its
+        // hammers (not its food production).
+        (hammers - self.city_muster_levy(c)).max(0) + food
     }
 
     /// C++ `CvCity::getCurrentProductionDifference` (CvCity.cpp:3416-3419).
@@ -1733,7 +1736,7 @@ mod tests {
         assert_eq!(g.city_hurry_cost_modifier(c, false), 100);
 
         let process = ProcessType(0);
-        g.cities[c].order_queue.push(OrderData { order_type: OrderType::ORDER_MAINTAIN, data1: process.i(), data2: -1, save: false, empire: false });
+        g.cities[c].order_queue.push(OrderData { order_type: OrderType::ORDER_MAINTAIN, data1: process.i(), data2: -1, save: false, empire: false, muster: None });
         assert!(g.city_is_production(c) && g.city_is_production_process(c));
         assert!(!g.city_is_production_unit(c) && !g.city_is_production_building(c) && !g.city_is_production_project(c));
         assert!(!g.city_is_production_limited(c));

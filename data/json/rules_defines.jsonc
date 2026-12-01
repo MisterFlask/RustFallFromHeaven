@@ -270,5 +270,19 @@
   "TRADE_MISSION_PERCENT": 25,
   // TRADE_RETRACE_TURNS: a route's path is traced again every this many turns from its
   //      establishing (and at once when the stored path can no longer be walked)
-  "TRADE_RETRACE_TURNS": 5
+  "TRADE_RETRACE_TURNS": 5,
+  // ==== Muster and the military civic (docs/MUSTER.md) ====
+  // SOLDIER_ALLOWANCE: counted soldiers a player keeps before the upkeep curve; each one past it
+  //      costs 1 gold more than the one before (flat: it does not grow with population)
+  "SOLDIER_ALLOWANCE": 35,
+  // COMMISSION_BASE: commissions a civic with `commissions` gives
+  "COMMISSION_BASE": 2,
+  // COMMISSION_CITIES: cities of the player for each commission more
+  "COMMISSION_CITIES": 3,
+  // COMMISSION_SQUADS: squads (of ENGAGEMENT_SQUAD_PLACES places) a commission covers: its army's
+  //      soldiers within them are left out of the upkeep curve, and it musters no further
+  "COMMISSION_SQUADS": 4,
+  // MUSTER_POOL_PERCENT: percent of its production every city gives while a commissioned army
+  //      musters
+  "MUSTER_POOL_PERCENT": 30
 }

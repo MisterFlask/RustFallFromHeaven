@@ -143,7 +143,13 @@ fn queue(v: &Viewer, c: CityId) -> Json {
             OrderType::ORDER_CREATE if ok(d.projects.len()) => Json::from(g.city_production_turns_left_project(c, ProjectType::from_usize(k as usize), i as i32)),
             _ => Json::Null,
         };
-        crate::jobj! { "order" => Json::idx(o.order_type), "type" => k, "save" => o.save, "turns" => turns, "empire" => o.empire }
+        let mut j = crate::jobj! { "order" => Json::idx(o.order_type), "type" => k, "save" => o.save, "turns" => turns, "empire" => o.empire };
+        // A muster pick (docs/MUSTER.md): the army's name and id; a lead order, labelled with it.
+        if let Some(a) = o.muster.filter(|&a| g.armies.contains(a)) {
+            j.set("muster", g.armies[a].name.as_str());
+            j.set("muster_army", a);
+        }
+        j
     });
     Json::Arr(out.collect())
 }
@@ -536,6 +542,9 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             "needed" => if city.order_queue.is_empty() { Json::Null } else { Json::from(g.city_production_needed(c)) },
             "rate" => g.city_current_production_difference(c, false, true),
             "automated" => city.production_automated,
+            // The muster pool (docs/MUSTER.md, section 6): what the city gives it now (`rate` is
+            // already what is left); 0 while no commissioned army musters.
+            "muster_pool" => if city.owner == v.h { g.city_muster_levy(c) } else { 0 },
         },
         "citizens_automated" => city.citizens_automated,
         "emphasize" => emphasize,

@@ -235,11 +235,16 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 79: supply lines removed: `Army::unsupplied_turns` gone.
 /// - 80: land mana (docs/PORTING.md, "Mana needs no node"): `Player::land_mana`,
 ///   `Player::land_mana_attached`.
-/// - 81: city guards replace the Sentinels (docs/SIEGES.md): `City::guard_muster`,
+/// - 81: the Muster order (docs/MUSTER.md, section 3): `Station::Muster`, `OrderData::muster`.
+/// - 82: the military civic (docs/MUSTER.md, sections 4 to 8): `Army::commissioned`;
+///   `Army::muster_picks`, `Army::muster_progress`, `Army::muster_since`,
+///   `Player::muster_levy_percent`, `Player::muster_pool`; battle squads (section 7):
+///   `Unit::fought_turn`, `Unit::fought`, `Squad::dealt`.
+/// - 83: city guards replace the Sentinels (docs/SIEGES.md): `City::guard_muster`,
 ///   `City::guard_type_waits` and `SquadBody::Guard` in; `City::sentinel_damage` out; a battle
 ///   report has no Sentinels (`Outcome::sentinels`, `sentinels_breached`, `LogFighter::sentinel`,
 ///   `SlotSource::Sentinels` gone); `TermSource::DefenderUnit`.
-pub const FORMAT_VERSION: u32 = 81;
+pub const FORMAT_VERSION: u32 = 83;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

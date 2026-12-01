@@ -418,8 +418,10 @@ impl Game {
         }
         self.cities[c].direct_rule = true;
         self.cities[c].production_automated = false;
+        // (A muster pick stays an empire order: it leads the queue in a city run by hand too,
+        // docs/MUSTER.md.)
         for o in self.cities[c].order_queue.iter_mut() {
-            o.empire = false;
+            o.empire = o.muster.is_some();
         }
         self.city_governor_changed(c);
     }

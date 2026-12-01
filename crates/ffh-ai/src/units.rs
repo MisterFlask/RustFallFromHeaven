@@ -494,7 +494,7 @@ fn stat_changes_value(g: &Game, u: UnitId, changes: &[StatChange; StatType::NUM]
     v
 }
 
-fn best_promotion(g: &Game, u: UnitId) -> Option<PromotionType> {
+pub fn best_promotion(g: &Game, u: UnitId) -> Option<PromotionType> {
     let mut best: Option<(PromotionType, i32)> = None;
     for promo in g.d.promotions.keys() {
         if !g.unit_can_promote(u, Some(promo), None) {

@@ -13,8 +13,9 @@ use crate::json::Json;
 use crate::view::{city_name, Viewer};
 
 /// Unit `u`'s squad, from what the last sync wrote (`Unit::squad`, `Unit::squad_cell`): `{id,
-/// num, cell, auto}` (`num`: its number within its body on the unit's plot, 1-based, as the
-/// layouts order them: by id), or null for a unit in no squad.
+/// num, cell, auto, dealt}` (`num`: its number within its body on the unit's plot, 1-based, as the
+/// layouts order them: by id; `dealt`: a commissioned army's squad, dealt at each battle:
+/// docs/MUSTER.md, section 7), or null for a unit in no squad (a commissioned army's reserve).
 pub fn unit_squad(g: &Game, u: UnitId) -> Json {
     let unit = &g.units[u];
     let Some(s) = unit.squad.filter(|&s| g.squads.contains(s) && g.unit_in_squads(u)) else { return Json::Null };
@@ -30,7 +31,7 @@ pub fn unit_squad(g: &Game, u: UnitId) -> Json {
             }
         }
     }
-    crate::jobj! { "id" => s, "num" => before.len() + 1, "cell" => unit.squad_cell, "auto" => !sq.hand_set }
+    crate::jobj! { "id" => s, "num" => before.len() + 1, "cell" => unit.squad_cell, "auto" => !sq.hand_set, "dealt" => sq.dealt }
 }
 
 /// Where a listed unit stands on its plot (the unit's `stand`): its squad's rank among the squads
@@ -121,6 +122,8 @@ fn layout_json(g: &Game, l: &SquadLayout, num: u32) -> Json {
         "army" => army,
         "city" => city,
         "auto" => !l.hand_set,
+        // A commissioned army's squad (docs/MUSTER.md, section 7): dealt at each battle, read only.
+        "dealt" => l.squad.is_some_and(|s| g.squad_is_dealt(s)) || matches!(l.body, SquadBody::Army(a) if g.army_squads_dealt(a)),
         "places" => places,
         "max_places" => g.squad_places(),
         "cells" => Json::Arr(l.cells.iter().map(|&c| Json::from(c)).collect()),
@@ -128,7 +131,7 @@ fn layout_json(g: &Game, l: &SquadLayout, num: u32) -> Json {
 }
 
 /// The human's squads on `plot` (all of its bodies there, or only `body`'s), in the rules' order:
-/// `[{id, num, body (its label), kind ("army" | "garrison" | "guard" | "loose"), army, city, auto, places,
+/// `[{id, num, body (its label), kind ("army" | "garrison" | "guard" | "loose"), army, city, auto, dealt, places,
 /// max_places, cells (9 unit ids or null, row * 3 + lane, row 0 the front; a large unit in both
 /// of its cells)}]`. Empty for a plot the human has no squads on (or another player's units).
 pub fn plot_squads(v: &Viewer, plot: PlotIdx, body: Option<SquadBody>) -> Json {

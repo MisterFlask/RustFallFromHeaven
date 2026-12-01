@@ -18,6 +18,20 @@
 // a plot its new units walk to under an ordinary go-to; set with `city_waypoint` from the city
 // screen (`waypointView`) or from an army's card (`Waypoint of: …`, its Cities… checklist), which
 // also lists the units on their way to it (`waypoint_units`).
+//
+// Muster (docs/MUSTER.md, sections 3 and 10): a land army standing in one of your cities trains
+// units into it (its `muster`: `can`, `refusal`, `paid_by`, `picks`). Its card has Muster (the
+// dialog, `openMuster`, read from the `muster` query) and, while it musters, its line (`station`
+// `kind: "muster"`) with End muster (`army_station` with no station). The dialog sends
+// `army_muster` (the pending picks) and `army_muster_remove` (an order taken off).
+//
+// Military State (docs/MUSTER.md, sections 4 to 8): the screen's head shows the commissions in use
+// (`commissions`, under the civic) and the soldiers' upkeep curve (`soldiers`), each with its
+// calculation (calc.js). A land army's card has Commission / Remove commission (`commission`:
+// `army_commission`, `army_decommission`). A commissioned army's card shows no squad board: its
+// squads are formed at each battle, so the card lists its units and, read only, the squad dealt now
+// (`Next battle:`). Its Muster dialog says the pool pays (`paid_by`, with the pool's calculation),
+// and the places its commission covers (`places`).
 
 import * as api from "./api.js";
 import { S, dname, cityAt, me, emit } from "./state.js";
@@ -28,6 +42,7 @@ import { addHelp } from "./help.js";
 import { squadBoard } from "./squads.js";
 import { caravanStationValue, caravanStation } from "./trade_view.js";
 import { guardsEntry } from "./guard_view.js";
+import { withCalc } from "./calc.js";
 
 // ---- the rules, in the help display (help.js; the Armies screen's (i) opens it) ---------------
 
@@ -52,6 +67,11 @@ addHelp({
       h("li", "Standing orders (Armies screen): Patrol a sea within range sends the fleet to the nearest tile of that sea to begin patrolling. Escort an army or fleet follows it onto water tiles whenever within reach that turn. Any manual move cancels the standing order."),
       h("li", "Disbanding a fleet sends its ships to your nearest port as individual vessels."),
     ),
+    h("h4", "Muster"),
+    h(
+      "ul",
+      ...MUSTER_RULES.map((t) => h("li", t)),
+    ),
     h("h4", "Waypoints"),
     h(
       "ul",
@@ -60,6 +80,180 @@ addHelp({
     ),
   ],
 });
+
+/** The Muster order's rules, bare, for the help and the dialog's tooltip (docs/MUSTER.md, 3). */
+export const MUSTER_RULES = [
+  "An army in one of your cities can muster: pick units the city can train, and each one joins the army when trained.",
+  "Each pick is an order at the head of the city's queue, ahead of its own production, and paid by that city.",
+  "Moving the army ends the muster. Unfinished orders are withdrawn; their production stays in the city.",
+];
+
+/** The tooltip of End muster. */
+const END_MUSTER = "End the muster. A move order also ends it. Unfinished orders are withdrawn.";
+
+/** "1 turn", "4 turns"; "—" for none; for a muster from the pool (`pool`) -1 is "no production"
+ *  (the cities give the pool nothing). */
+function turnsText(n, pool = false) {
+  if (pool && n !== null && n !== undefined && n < 0) return "no production";
+  if (n === null || n === undefined || n < 0) return "—";
+  return n === 1 ? "1 turn" : `${n} turns`;
+}
+
+/** The tooltip of End muster for a muster from the pool. */
+const END_POOL_MUSTER = "End the muster. A move order also ends it. Unfinished orders are dropped.";
+
+/** The Muster dialog of land army `armyId` (docs/MUSTER.md, section 10): where it stands, its
+ *  units by type, who pays, its orders (each with ✕), what the city can train (each with +), the
+ *  pending picks, and Muster / End muster / Close. It re-reads the `muster` query after every
+ *  command; `changed` runs after each (the Armies screen re-reads itself). */
+export async function openMuster(armyId, changed = () => {}) {
+  const m = openModal({ title: "Muster", body: [h("p.dim", "…")], tag: "muster", className: "muster-dialog", help: "armies", buttons: [{ label: "Close", value: null }] });
+  /** The pending picks: unit types in the order they were added. */
+  let pending = [];
+  const load = async () => {
+    let r;
+    try {
+      r = await api.query("muster", { army: armyId });
+    } catch (e) {
+      m.setBody(h("p.warn", errorText(e)));
+      m.setButtons([{ label: "Close", value: null }]);
+      return;
+    }
+    if (m.closed) return;
+    setTitle(m, `Muster: ${r.name}`);
+    const act = async (cmd) => {
+      const ok = await run(cmd);
+      changed();
+      if (!m.closed) await load();
+      return ok;
+    };
+    const units = h(
+      "ul.muster-units",
+      (r.by_type ?? []).map((t) => h("li", h("b", String(t.count)), ` ${dname("UnitType", t.type)}`)),
+    );
+    const orders = (r.picks ?? []).length
+      ? h(
+          "ol.muster-orders",
+          r.picks.map((p) =>
+            h(
+              "li",
+              h("span", dname("UnitType", p.type)),
+              h("span.dim", ` · ${turnsText(p.turns, r.pool)}`),
+              " ",
+              h("button.small.muster-remove", { title: "Take this order off", "aria-label": "Remove", "data-index": p.index, onclick: () => act({ c: "army_muster_remove", army: armyId, index: p.index }) }, "✕"),
+            ),
+          ),
+        )
+      : h("p.dim", "None.");
+    const train = (r.options ?? []).length
+      ? h(
+          "div.muster-options",
+          r.options.map((o) =>
+            h(
+              `div.muster-option${o.refusal ? ".refused" : ""}`,
+              { title: o.refusal ?? null, "data-type": o.type },
+              h("span.muster-name", dname("UnitType", o.type)),
+              h("span.dim", turnsText(o.turns, r.pool)),
+              h(
+                "button.small.muster-add",
+                {
+                  disabled: !!o.refusal,
+                  title: o.refusal ?? `Add one ${dname("UnitType", o.type)}`,
+                  "aria-label": `Add one ${dname("UnitType", o.type)}`,
+                  onclick: () => {
+                    pending.push(o.type);
+                    render();
+                  },
+                },
+                "+",
+              ),
+            ),
+          ),
+        )
+      : h("p.dim", r.refusal ?? "None.");
+    const pendingView = () => {
+      const counts = new Map();
+      for (const t of pending) counts.set(t, (counts.get(t) ?? 0) + 1);
+      return pending.length
+        ? h(
+            "ul.muster-pending",
+            [...counts].map(([t, n]) =>
+              h(
+                "li",
+                h("b", String(n)),
+                ` ${dname("UnitType", t)} `,
+                h(
+                  "button.small",
+                  {
+                    title: "Take one off the list",
+                    "aria-label": "Take one off",
+                    onclick: () => {
+                      pending.splice(pending.lastIndexOf(t), 1);
+                      render();
+                    },
+                  },
+                  "−",
+                ),
+              ),
+            ),
+          )
+        : h("p.dim", "Nothing picked: + adds a unit.");
+    };
+    const render = () => {
+      m.setBody(
+        h("p.muster-where", r.city_name ? `In ${r.city_name}.` : (r.refusal ?? "")),
+        r.station?.text ? h("p.muster-line", r.station.text) : null,
+        h("h4", "Units"),
+        units,
+        r.paid_by ? withCalc(h("p.muster-paid", r.paid_by), r.pool ? r.pool_calc : null) : null,
+        r.places ? h("p.muster-places", r.places) : null,
+        h("h4", "Orders"),
+        orders,
+        h("h4", "Train"),
+        train,
+        h("h4", `To order (${pending.length})`),
+        pendingView(),
+      );
+      const send = async () => {
+        if (!pending.length) return;
+        const picks = pending.slice();
+        if (await act({ c: "army_muster", army: armyId, units: picks })) {
+          pending = [];
+          if (!m.closed) render();
+        }
+      };
+      m.setButtons([
+        { label: "Muster", primary: true, disabled: !pending.length || !r.can, title: r.can ? (pending.length ? "Order the picked units" : "Pick units with +") : r.refusal, onClick: send },
+        r.active ? { label: "End muster", title: r.pool ? END_POOL_MUSTER : END_MUSTER, onClick: () => act({ c: "army_station", army: armyId, station: null }) } : null,
+        { label: "Close", value: null },
+      ].filter(Boolean));
+    };
+    render();
+  };
+  await load();
+  return m.done;
+}
+
+/** Sets a dialog's title. */
+function setTitle(m, text) {
+  const t = m.el.querySelector(".modal-head h2");
+  if (t) t.textContent = text;
+}
+
+/** A commissioned army's squads (docs/MUSTER.md, section 7): formed at each battle, so no board
+ *  to arrange; its units as a list and, read only, the squad dealt now (`Next battle:`). */
+function dealtView(a) {
+  const units = a.units.map((id) => S.units.get(id)).filter(Boolean);
+  return h(
+    "div.army-dealt",
+    { "data-army": a.id },
+    h("div.dim.dealt-line", "Squads are formed at each battle."),
+    h("ul.army-units", units.map((u) => h("li", { "data-unit": u.id }, dname("UnitType", u.type), u.level !== undefined ? h("span.dim", ` · level ${u.level}`) : null))),
+    (a.squads ?? []).length
+      ? h("div.next-battle", h("div.next-battle-head", "Next battle:"), squadBoard(a.squads, { unitOf: (id) => S.units.get(id) ?? null, readOnly: true }))
+      : null,
+  );
+}
 
 /** The armies whose squad board is open on the Armies screen (kept when the screen is re-read). */
 const squadsOpen = new Set();
@@ -192,7 +386,13 @@ function waypointCard(a, garrisons, act, goUnit) {
       ? h(
           "div.waypoint-units",
           h("span", `On the way: ${units.length}`),
-          h("ul.waypoint-unit-list", units.map((u) => h("li", h("button.link.small", { onclick: () => goUnit(u), title: "Select it on the map" }, `${dname("UnitType", u.type)} at (${u.x}, ${u.y})`)))),
+          h(
+            "ul.waypoint-unit-list",
+            units.map((u) => {
+              const place = (a.waypoint_places ?? [])[(a.waypoint_units ?? []).indexOf(u.id)];
+              return h("li", h("button.link.small", { onclick: () => goUnit(u), title: "Select it on the map" }, place ? `${dname("UnitType", u.type)}, ${place}` : dname("UnitType", u.type)));
+            }),
+          ),
         )
       : null,
   ];
@@ -337,7 +537,8 @@ export async function openArmies({ select, centerOn } = {}) {
             },
           }),
           h("span", ` ${n} unit${n === 1 ? "" : "s"}`),
-          a.x !== null ? h("button.link.small", { onclick: go, title: "Select the army on the map" }, `at (${a.x}, ${a.y})`) : null,
+          a.commissioned ? h("span.badge.commissioned", { title: "This army holds a commission." }, "Commissioned") : null,
+          a.x !== null ? h("button.link.small.army-place", { onclick: go, title: "Select the army on the map" }, a.place ?? "on the map") : null,
           a.disband_to ? h("span.dim", ` · disbanded: marching to ${a.disband_to}`) : null,
         ),
         h("div.dim", composition(a.units) || "—"),
@@ -345,19 +546,36 @@ export async function openArmies({ select, centerOn } = {}) {
         a.station?.kind === "raid"
           ? h("div.row.raid-station", h("span.warn", a.station.text), " ", h("button.small.stop-raid", { onclick: () => act({ c: "army_station", army: a.id, station: null }), title: "End the Raid order. A move order also ends it." }, "Stop raiding"))
           : null,
+        // Muster (docs/MUSTER.md): its line, and End muster.
+        a.station?.kind === "muster"
+          ? h("div.row.muster-station", h("span.muster-line", a.station.text), " ", h("button.small.end-muster", { onclick: () => act({ c: "army_station", army: a.id, station: null }), title: END_MUSTER }, "End muster"))
+          : null,
         // Trade (docs/TRADE.md 4.4): Escort of a caravan, where the Raid order's line is.
-        a.station?.kind === "raid" ? null : escortControl(a, (station) => act({ c: "army_station", army: a.id, station })),
+        a.station?.kind === "raid" || a.station?.kind === "muster" ? null : escortControl(a, (station) => act({ c: "army_station", army: a.id, station })),
         h(
           "div.row",
+          a.muster
+            ? h(
+                "button.small.muster-open",
+                { disabled: !a.muster.can, title: a.muster.can ? (a.muster.paid_by ?? "Train units into the army") : a.muster.refusal, onclick: () => openMuster(a.id, load) },
+                "Muster",
+              )
+            : null,
           h(
             "button.small",
             { disabled: !a.upgrades, onclick: () => act({ c: "army_upgrade", army: a.id }), title: a.upgrades ? "Upgrade every unit that can, the most experienced first, while the gold lasts" : "No unit of the army has an upgrade" },
             a.upgrades ? `Upgrade all: ${a.upgrades} (${a.upgrade_price} gold)` : "Upgrade all",
           ),
+          // Military State (docs/MUSTER.md, section 5): Commission / Remove commission.
+          a.commission
+            ? a.commission.commissioned
+              ? h("button.small.decommission", { onclick: () => act({ c: "army_decommission", army: a.id }), title: "Take the commission back" }, "Remove commission")
+              : h("button.small.commission", { disabled: !!a.commission.refusal, title: a.commission.refusal ?? "Give the army a commission", onclick: () => act({ c: "army_commission", army: a.id }) }, "Commission")
+            : null,
           a.disband_to ? null : h("button.small.danger", { onclick: () => disband(a), title: "Its units march to the nearest of your cities and join the garrison there" }, "Disband"),
         ),
         ...waypointCard(a, r.garrisons, act, goUnit),
-        squadsView(a, load),
+        a.commissioned ? dealtView(a) : squadsView(a, load),
       );
     });
     // Fleets (docs/NAVAL.md, section 7).
@@ -385,7 +603,7 @@ export async function openArmies({ select, centerOn } = {}) {
             },
           }),
           h("span", ` ${n} ship${n === 1 ? "" : "s"}`),
-          f.x !== null ? h("button.link.small", { onclick: go, title: "Select the fleet on the map" }, `at (${f.x}, ${f.y})`) : null,
+          f.x !== null ? h("button.link.small.army-place", { onclick: go, title: "Select the fleet on the map" }, f.place ?? "on the map") : null,
           f.sea ? h("span.dim", ` · ${f.sea}`) : null,
           f.disband_to ? h("span.dim", ` · disbanded: sailing to ${f.disband_to}`) : null,
         ),
@@ -415,7 +633,14 @@ export async function openArmies({ select, centerOn } = {}) {
         guardsLine(gr.guards),
       ),
     );
+    // Military State (docs/MUSTER.md, section 10): the commissions in use and the soldiers' curve.
+    const head = h(
+      "div.army-head",
+      r.commissions ? withCalc(h("div.commission-line", r.commissions.text), r.commissions.calc) : null,
+      r.soldiers ? withCalc(h("div.soldier-line", r.soldiers.text), r.soldiers.calc) : null,
+    );
     m.setBody(
+      head,
       h("h4", `Armies (${r.armies.length})`),
       armies.length ? h("div.army-list", armies) : h("p.dim", "None."),
       h("h4", `Fleets (${fleets.length})`),

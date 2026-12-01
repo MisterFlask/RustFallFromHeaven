@@ -1525,8 +1525,9 @@ impl Game {
             self.units[u].promotion_ready = value;
 
             // ADDON (automatic terraforming) Sephi: terraformers keep working; so does a worker
-            // under a governed civic (docs/EMPIRE.md, section 6).
-            if self.units[u].promotion_ready && self.units[u].ai_type != Some(UnitAIType::UNITAI_TERRAFORMER) && !self.unit_is_worker_locked(u) {
+            // under a governed civic (docs/EMPIRE.md, section 6), and a soldier whose promotions
+            // are automatic (a commissioned army's, docs/MUSTER.md section 8).
+            if self.units[u].promotion_ready && self.units[u].ai_type != Some(UnitAIType::UNITAI_TERRAFORMER) && !self.unit_is_worker_locked(u) && !self.unit_promotion_is_automatic(u) {
                 // C++ dereferences `getGroup()` for each call (a unit on the map always has a
                 // group, and none of these calls moves the unit to another group).
                 let group = unit_group_of(self, u).expect("CvUnit::setPromotionReady: unit has no group");

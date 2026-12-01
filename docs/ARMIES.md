@@ -18,6 +18,8 @@ measurements showed no benefit for what they cost the player in control of units
 | 4 Armies and recruitment | armies, garrisons, form / split / join / merge / garrison / rename / disband / upgrade all, AI, UI | done |
 | 5 Governors | (the "Feed army" mode, replaced by requisition on 2026-10-31, itself removed on 2026-11-23) | done |
 | Waypoints (2026-11-23) | rules, saves, telemetry, UI (city screen, Armies screen, unit panel) | done |
+| Muster (2026-12-01) | an army's standing order to train units into it where it stands (docs/MUSTER.md) | done |
+| The military civic (2026-12-01) | the soldiers' upkeep curve, commissions, the muster pool, battle squads, automatic promotion (docs/MUSTER.md, sections 4 to 8) | done |
 | 6 Engagement combat | formation battles (revision 4: no stances), commander | in progress: formation battles in the rules (docs/ENGAGEMENTS.md, 2026-10-31) |
 | 7 FfH layer | Incite Mutiny (a cultural action against an army: there are no cultural actions since 2026-11-21), commander auras | later |
 
@@ -40,7 +42,7 @@ lead their queue (`ffh_harness::check`).
 of a player's warships and ships with cargo room; it shares the sync, the commands and Upgrade
 all, can be a coastal city's waypoint, and has no squads and no garrison; it holds
 a standing order (`Army::station`: Patrol of a sea, Escort). A land army's standing orders: Raid
-(docs/RAIDS.md) and the Escort of a caravan (docs/TRADE.md, 4.4). Everything below about armies is
+(docs/RAIDS.md), the Escort of a caravan (docs/TRADE.md, 4.4) and Muster (docs/MUSTER.md). Everything below about armies is
 about land armies unless it says otherwise; the code that only means land armies skips fleets
 (`Game::army_is_fleet`). An army carried by ships stays one army aboard and lands as one group
 (`Army::carried`).
@@ -121,6 +123,31 @@ their target's plot arrive (below), and the armies are settled again.
 experience, promotions, upkeep, unit class limits); an army unit is then in the city's garrison,
 unless the city's waypoint sends it on. An army standing in the city does not take it, unless the
 city's waypoint is that army.
+
+**Muster** (2026-12-01; docs/MUSTER.md, `army/muster.rs`). An army standing in a city of its owner
+that is not besieged and not in occupation may take the Muster order: its owner picks units that
+city can train, each pick leads that city's queue and is paid by it, and each unit joins the army
+when trained (never the garrison, never the waypoint). The muster asks which units each time: an
+army has no target size, template or roster. Moving the army ends it and withdraws its unfinished
+picks. This is how an army is reinforced and rebuilt where it stands; the waypoint is how a
+distant city's units are sent to one.
+
+**The soldiers' upkeep and commissions** (2026-12-01; docs/MUSTER.md, sections 4 to 8;
+`army/upkeep.rs`, `army/commission.rs`). Armies are not capped; soldiers cost. Past 35 counted
+soldiers each one costs 1 gold per turn more than the one before, on top of the unit upkeep. A
+city's garrison is not counted up to one squad, so a squad in every city is free of the curve.
+Under Military State a player holds commissions (2, plus 1 per 3 cities) and gives them to land
+armies at will. A commissioned army:
+
+- is not counted by the curve, up to 20 places (4 squads);
+- musters from the pool: every city gives 30% of its production while its picks are unfinished,
+  the unit still trained by the city it stands in, up to the commission's 20 places;
+- has no squads of its own: one squad is dealt at each battle (docs/MUSTER.md, section 7);
+- has its soldiers promoted automatically (not its arcane casters and heroes).
+
+An army without a commission is as legal as before: it pays the curve past the allowance,
+musters from the city it stands in, keeps its hand-set or Auto squads and its hand-picked
+promotions.
 
 **Waypoints** (`army/waypoint.rs`). A city may have a waypoint (`City::waypoint`): a plot, or an
 army or fleet of its owner.
@@ -258,9 +285,16 @@ turn 150. The measurements of the removed requisition are in docs/AI_LOG.md.
 
 ## UI (ffh-play)
 
-- **Armies screen** (F5, the menu's Armies): each army has its name (editable), units, place (a
-  click selects it on the map), Upgrade all and Disband. Its card says which cities have it
-  as their waypoint ("Waypoint of") and which units are on their way to it ("On the way").
+- **Armies screen** (F5, the menu's Armies): each army has its name (editable), units, place
+  (`in Kwythellar`, `near Kwythellar`: a click selects it on the map), Upgrade all, Disband and
+  Muster (docs/MUSTER.md, section 10: a dialog with the army's units by type and each unit its
+  city can train with its turns). Its card says which cities have it as their waypoint ("Waypoint
+  of") and which units are on their way to it ("On the way"). The screen's head shows the
+  soldiers' upkeep (`Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per turn.`) and, under
+  Military State, the commissions in use (`Commissions: 1 / 3`), each with its calculation; a
+  land army's card then has Commission or Remove commission, and a commissioned army's card
+  shows its units and its next battle's squad instead of a squad board (docs/MUSTER.md, section
+  10).
 - **City screen.** A waypoint line with a selector: none, one of the player's armies (fleets for a
   coastal city), or a plot picked on the map (a pick-a-plot mode). It sends `city_waypoint`
   (`city`, `to`: null, `{"army": id}` or `{"plot": [x, y]}`), docs/HUMAN.md. Under the queue: the

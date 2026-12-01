@@ -551,7 +551,29 @@ button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-
 .army-title { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
 input.army-name { font-weight: bold; width: 14em; max-width: 100%; }
 ul.garrisons { margin: 2px 0; padding-left: 20px; }
+/* Muster (armies.js; docs/MUSTER.md): the card's line, the dialog, the city queue's tag. */
+.muster-line { color: var(--c-vellum); }
+.muster-tag { color: var(--c-ochre); }
+.muster-dialog { max-width: min(34em, 100%); }
+.muster-dialog h4 { margin: 10px 0 4px; }
+.muster-dialog p { margin: 2px 0; }
+ul.muster-units, ul.muster-pending, ol.muster-orders { margin: 2px 0; padding-left: 22px; }
+ul.muster-pending li, ol.muster-orders li { padding: 2px 0; }
+.muster-options { display: grid; gap: 4px; }
+.muster-option { display: grid; grid-template-columns: 1fr auto 2.6em; gap: 8px; align-items: center; padding: 2px 4px; border: 1px solid var(--c-iron); }
+.muster-option.refused { opacity: 0.5; }
+.muster-option .muster-add { min-height: 32px; font-weight: bold; }
+.muster-dialog .muster-remove, ul.muster-pending button { min-width: 32px; min-height: 28px; }
 .army-garrison { margin: 4px 0; }
+/* Military State (armies.js, squads.js; docs/MUSTER.md): the Armies screen's head, a commissioned
+   army's mark, its units and its next battle's squad. */
+.army-head { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px; }
+.badge.commissioned { color: var(--c-vellum); border-color: var(--c-ochre); background: rgba(176, 132, 52, 0.25); margin-left: 4px; }
+.army-dealt { margin: 4px 0; }
+.army-dealt ul.army-units { margin: 2px 0 4px; padding-left: 22px; columns: 2; column-gap: 16px; }
+.next-battle-head { font-weight: bold; margin: 4px 0 2px; }
+.sq-badge.dealt { color: var(--c-ochre); }
+.muster-places { color: var(--c-vellum); }
 /* Waypoints (armies.js): the city screen's line, an army card's Waypoint of / On the way, the unit
    panel's line and badge. */
 .city-waypoint { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
@@ -829,7 +851,8 @@ h4.sub { margin: 8px 0 2px; font-size: 0.9em; }
   border-radius: 0; border-width: 0;
 }
 .modal.techtree > .modal-head { flex: none; padding: 8px 14px; }
-.modal.techtree > .modal-buttons { display: none; }
+.modal.techtree:not(.techtree-popup) > .modal-buttons { display: none; }
+.modal.techtree.techtree-popup > .modal-buttons { flex: none; margin: 0; padding: 6px 14px; }
 .techtree .modal-body {
   display: flex; flex-direction: column; gap: 0; min-height: 0; flex: 1;
   padding: 0; overflow: hidden;

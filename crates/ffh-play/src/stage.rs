@@ -1,5 +1,5 @@
 //! Staged situations for testing the clients (`ffh-play stage
-//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|armies|governors|governors-mixed|engagement|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet|casus-belli-raided|casus-belli-raider|casus-belli-war|casus-belli-defending DIR`,
+//! capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|armies|governors|governors-mixed|engagement|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ice|trade-ready|trade-routes|trade-closed|trade-raid|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet|casus-belli-raided|casus-belli-raider|casus-belli-war|casus-belli-defending|muster|muster-civic DIR`,
 //! and the transports' tests): a saved game at a human control point arranged with rules calls,
 //! so that a client can be tried on a situation a fresh game reaches only by chance (a captured
 //! city's keep/raze decision, an attack, the AutoMoves rule between commands, the transport
@@ -12,11 +12,13 @@ use std::sync::Arc;
 
 mod capture;
 mod casus_belli;
+mod muster;
 mod raid_war;
 mod rituals;
 mod trade;
 pub use capture::capture_vassal;
 pub use casus_belli::casus_belli;
+pub use muster::muster;
 pub use raid_war::raid_war;
 pub use trade::trade as trade_scene;
 pub use rituals::{ritual_civ, ritual_due, ritual_notarget, ritual_notech, rituals, rituals_pending, rituals_hurry, tithe, StagedRitualCiv, StagedRituals, StagedTithe};

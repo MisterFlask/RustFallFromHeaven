@@ -337,7 +337,8 @@
     "anarchy_length": 1,
     "upkeep": "UPKEEP_HIGH",
     "military_production_modifier": 15,
-    "free_units_population_percent": 20,
+    // This game's military civic (docs/MUSTER.md): commissions (FFH2: 20% of population in free units)
+    "commissions": true,
     "max_conscript": 3,
     "commerce_modifiers": [0, 0, -25],
     "hurrys": {"HURRY_GOLD": true},

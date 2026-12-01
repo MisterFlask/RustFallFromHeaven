@@ -158,6 +158,15 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
         let plot = g.city_plot(c);
         let threat = local_threat(g, p, plot, 2);
         let (defenders, defense, _) = garrison(g, p, plot);
+        // A city run by hand in danger drops the muster picks leading its queue for its defender
+        // (as a governed one drops its empire orders: `governor::yield_to_defense`).
+        if !g.city_is_governed(c) && (defenders == 0 || threat > 0 && defense * 3 / 2 < threat) && g.cities[c].order_queue.iter().any(|o| o.muster.is_some()) && best_unit(g, c, Role::Defense).is_some() {
+            let n = crate::armies::drop_muster_picks(g, c);
+            crate::trace!(g, p, "{} (threat {threat}, defense {defense}, {defenders} defenders): {n} muster picks give way to the garrison", g.cities[c].name);
+            if !g.cities.contains(c) || g.cities[c].order_queue.is_empty() {
+                continue;
+            }
+        }
         // (A unit of an empire order goes to the army (`armies::turn`): not a fighter for the city.)
         let building_fighter = own_production_unit(g, c).is_some_and(|u| g.d.units[u].attack_rating() > 0);
         if threat == 0 {
