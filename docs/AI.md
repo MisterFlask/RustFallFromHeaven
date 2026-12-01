@@ -1922,6 +1922,19 @@ marching recruits").
   (`governor::yield_to_defense`). Directly ruled cities get no such orders: they choose by
   `production.rs`. The unit (`reinforcement_unit`): siege while siege is less than a third of the
   army, then the best attacker against cities; only army units.
+- **Muster** (`armies::muster`; docs/MUSTER.md, section 9; 2026-12-01, a rules change, not
+  measured). Before those orders, a short main army that stands in one of our cities where the
+  rules allow a muster (`army_muster_refusal`), with no mission queued (not passing through), has
+  the unit it would order there (`reinforcement_unit`) trained into it: a muster pick, the
+  `muster` decision in telemetry. The city is one that `order_cities` would draw on (it can spare
+  its production, no ritual under way, no empire order or pick queued: one at a time), governed or
+  run by hand alike; the pick counts against the shortfall as an empire order does. The army
+  moves as before: the AI keeps its group's activity (the rules put a mustering army to sleep), and
+  when the campaign moves it the rules end the muster and withdraw the pick. A city run by hand in
+  danger (no defender, or a garrison the threat overwhelms) drops its picks for a defender
+  (`armies::drop_muster_picks`, from `production::emergency`), as a governed one drops its empire
+  orders. `coming` counts a directly ruled city's own field order as the first one behind its lead
+  orders (a pick may lead its queue).
 - **Gathering.** The new attackers stand in their cities as any unit; the campaign's movement
   (`campaign.rs`) commits the stacks near the war's target and gathers them, and an idle field
   stack with nothing else to do this turn on the main army's landmass walks to it

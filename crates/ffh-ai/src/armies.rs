@@ -20,6 +20,11 @@
 //!   against cities. Nothing is withdrawn: an order beyond the need completes, and a city in
 //!   danger drops its empire orders for a defender (`governor::yield_to_defense`). Directly ruled
 //!   cities get no such orders: they choose by `production.rs`.
+//! - **Muster** ([`muster`], docs/MUSTER.md section 9). Before those orders, the main army
+//!   standing in one of our cities that may muster has the unit it would order there trained into
+//!   it: a muster pick (an empire order naming the army), in a governed city or one run by hand,
+//!   one at a time. The army moves as before; a move ends the muster and withdraws the pick. A
+//!   city run by hand in danger drops its picks for a defender ([`drop_muster_picks`]).
 //! - **Defenders in the garrison.** A city defender that walked to another of our cities (an
 //!   army of its own on the way) joins that city's garrison when it arrives.
 //! - **Casters and scouts in armies** (the rules made mages and recon units army units,
@@ -106,6 +111,12 @@ pub fn turn(g: &mut Game, p: PlayerId) {
     if short <= 0 {
         return;
     }
+    // The army in one of our cities: the unit it would order there is a muster pick, trained into
+    // the army (docs/MUSTER.md, section 9).
+    let short = short - i32::from(muster(g, p, a));
+    if short <= 0 {
+        return;
+    }
     let picked = order_cities(g, p, a, short as usize);
     if crate::trace_on(p) {
         let names: Vec<String> = picked.iter().map(|&(c, ..)| g.d.text.name(&g.cities[c].name).to_string()).collect();
@@ -117,6 +128,63 @@ pub fn turn(g: &mut Game, p: PlayerId) {
             Err(e) => crate::trace!(g, p, "armies: no order in {} for {}: {e}", g.d.text.name(&g.cities[c].name), g.d.units[unit].base.type_),
         }
     }
+}
+
+/// Main army `a` of `p`, short of its target size, standing in one of our cities that may muster
+/// (docs/MUSTER.md, section 3) and can spare its production ([`can_spare`]), with no ritual under
+/// way and no empire order or muster pick queued there (one at a time, as for empire orders): the
+/// unit it would order there ([`reinforcement_unit`]) becomes a muster pick, so it joins the army
+/// when trained. A governed city and a city run by hand alike. Not an army passing through (its
+/// group has a mission queued). The army's own movement is untouched: its group's activity is
+/// what it was (the rules put a mustering army to sleep), and when the campaign moves it, the
+/// rules end the muster and withdraw the pick. Whether a pick was placed.
+fn muster(g: &mut Game, p: PlayerId, a: ArmyId) -> bool {
+    let Some(plot) = g.army_plot(a) else { return false };
+    let Some(c) = g.map.plots[plot].plot_city.filter(|&c| g.cities.contains(c) && g.cities[c].owner == p) else { return false };
+    if g.army_muster_refusal(a).is_some() && g.army_muster_city(a) != Some(c) {
+        return false;
+    }
+    let Some(grp) = g.armies[a].group.filter(|&grp| g.groups.contains(grp)) else { return false };
+    if !g.groups[grp].mission_queue.is_empty() || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() || !can_spare(g, c) {
+        return false;
+    }
+    let Some((unit, role)) = reinforcement_unit(g, c, a) else { return false };
+    if let Some(why) = g.army_muster_pick_refusal(a, unit) {
+        crate::trace!(g, p, "armies: no muster of {} in {}: {why}", g.d.units[unit].base.type_, g.d.text.name(&g.cities[c].name));
+        return false;
+    }
+    let activity = g.groups[grp].activity_type;
+    match g.army_muster(p, a, &[unit], Some(role)) {
+        Ok(()) => {
+            if g.groups.contains(grp) {
+                g.group_set_activity_type(grp, activity);
+            }
+            crate::trace!(g, p, "armies: the {} musters {} in {}", g.armies[a].name, g.d.units[unit].base.type_, g.d.text.name(&g.cities[c].name));
+            g.tel_decision(p, "muster", g.d.units[unit].base.type_.as_str(), "main_army", 0, String::new);
+            true
+        }
+        Err(e) => {
+            crate::trace!(g, p, "armies: no muster of {} in {}: {e}", g.d.units[unit].base.type_, g.d.text.name(&g.cities[c].name));
+            false
+        }
+    }
+}
+
+/// City `c` run by hand, in danger (no defender, or a garrison the threat overwhelms:
+/// `production::emergency`): the muster picks leading its queue are taken off (what was put into
+/// them stays with the unit type), so the defender it chooses is trained first. (A governed city
+/// drops them with its other empire orders, `governor::yield_to_defense`.) How many were taken off.
+pub(crate) fn drop_muster_picks(g: &mut Game, c: CityId) -> usize {
+    let p = g.cities[c].owner;
+    let mut dropped = 0;
+    while let Some((i, a)) = g.cities.contains(c).then(|| g.cities[c].order_queue.iter().enumerate().find_map(|(i, o)| o.muster.map(|a| (i, a)))).flatten() {
+        if g.army_muster_remove(p, a, i).is_err() {
+            // (A pick of an army that no longer musters here: the rules' check withdraws it.)
+            g.city_pop_order(c, i as i32, false, true);
+        }
+        dropped += 1;
+    }
+    dropped
 }
 
 /// Turns within which the unit a city trains for the main army should join it (its production
@@ -140,8 +208,11 @@ fn coming(g: &Game, p: PlayerId, a: ArmyId) -> (Vec<UnitId>, Vec<(CityId, usize)
     let mut orders = Vec::new();
     for &c in &g.players[p].cities {
         let governed = g.city_is_governed(c);
+        // (A directly ruled city's own order is the first behind its lead orders: a muster pick
+        // may lead its queue.)
+        let lead = g.city_lead_orders(c);
         for (i, o) in g.cities[c].order_queue.iter().enumerate() {
-            if is_army_order(g, o) || i == 0 && !governed && !o.empire && is_field_order(g, o) {
+            if is_army_order(g, o) || i == lead && !governed && !o.empire && is_field_order(g, o) {
                 orders.push((c, i));
             }
         }
@@ -481,5 +552,119 @@ mod tests {
         crate::units::play(&ai, &mut g, &mut v);
         assert!(g.units[recruit].x > 3, "on its way to the army: {:?}", (g.units[recruit].x, g.units[recruit].y));
         assert_eq!(g.unit_plot(defender), g.city_plot(home), "the defender stays");
+    }
+
+    /// Player 0's city at (5, 5) with a defender, at war with player 1 (a city far east), and its
+    /// main army of two warriors standing in the city; the city governed when `governed`, else
+    /// run by hand with an order of its own (a Worker).
+    fn muster_game(governed: bool) -> (Game, CityId, ArmyId) {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let c = g.player_init_city(p0, 5, 5, true, true);
+        g.player_init_city(p1, 16, 6, true, true);
+        let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        g.team_meet(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+        if governed {
+            g.cities[c].direct_rule = false;
+            g.cities[c].production_automated = true;
+        }
+        g.player_init_unit(p0, w, 5, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        g.city_clear_order_queue(c);
+        if !governed {
+            let worker = g.d.t::<UnitType>("UNIT_WORKER");
+            g.city_push_order(c, OrderType::ORDER_TRAIN, worker.i(), UnitAIType::UNITAI_WORKER.i(), false, false, false, false);
+            assert_eq!(g.cities[c].order_queue.len(), 1);
+        }
+        let army: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(p0, w, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        let a = g.army_form(p0, &army).unwrap();
+        g.player_army_sync(p0);
+        assert_eq!(g.city_is_governed(c), governed);
+        assert_eq!(g.army_plot(a), Some(g.city_plot(c)));
+        (g, c, a)
+    }
+
+    /// The muster picks of army `a` in city `c`'s queue.
+    fn picks(g: &Game, c: CityId, a: ArmyId) -> usize {
+        g.cities[c].order_queue.iter().filter(|o| o.muster == Some(a)).count()
+    }
+
+    /// The main army in its own city, short of its target size, musters there: the pick leads the
+    /// queue, names the army and carries the role; a second turn adds no second pick; the army's
+    /// group is not put to sleep (it moves as before). In a governed city and in one run by hand
+    /// (whose own order stays behind the pick).
+    #[test]
+    fn a_short_main_army_in_its_city_musters_there() {
+        for governed in [false, true] {
+            let (mut g, c, a) = muster_game(governed);
+            let p0 = PlayerId(0);
+            let (unit, role) = reinforcement_unit(&g, c, a).expect("a unit");
+            let grp = g.armies[a].group.unwrap();
+            let activity = g.groups[grp].activity_type;
+            turn(&mut g, p0);
+            assert!(g.armies[a].target_size > 2, "short of its target");
+            let o = &g.cities[c].order_queue[0];
+            assert_eq!((o.muster, o.empire, o.order_type, o.data1, o.data2), (Some(a), true, OrderType::ORDER_TRAIN, unit.i(), role.i()), "governed {governed}");
+            assert_eq!(g.army_muster_city(a), Some(c));
+            assert_eq!(picks(&g, c, a), 1);
+            assert_eq!(g.groups[grp].activity_type, activity, "the army moves as before");
+            if !governed {
+                let own = &g.cities[c].order_queue[1];
+                assert!(!own.empire && own.muster.is_none(), "the city's own order behind the pick");
+            }
+            turn(&mut g, p0);
+            assert_eq!(picks(&g, c, a), 1, "one pick at a time");
+            assert_eq!(g.cities[c].order_queue.iter().filter(|o| o.empire).count(), 1, "no empire order besides");
+        }
+    }
+
+    /// The main army in the field: empire orders in the governed cities as before, no muster.
+    #[test]
+    fn a_main_army_in_the_field_does_not_muster() {
+        let (mut g, c, a) = army_game();
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        g.team_declare_war(t0, t1, false, None);
+        turn(&mut g, p0);
+        assert_eq!(g.army_muster_city(a), None);
+        assert!(c.iter().all(|&x| g.cities[x].order_queue.iter().all(|o| o.muster.is_none())), "no muster pick");
+        assert!(c[4..].iter().any(|&x| army_orders(&g, x) == 1), "empire orders as before");
+    }
+
+    /// A pick the city trains (its production played forward by the rules) joins the main army.
+    #[test]
+    fn a_mustered_unit_joins_the_main_army() {
+        let (mut g, c, a) = muster_game(false);
+        let p0 = PlayerId(0);
+        turn(&mut g, p0);
+        let unit = UnitType::from_usize(g.cities[c].order_queue[0].data1 as usize);
+        assert_eq!(g.cities[c].order_queue[0].muster, Some(a));
+        g.cities[c].unit_production[unit] = g.city_production_needed_unit(c, unit) - 1;
+        let before = g.army_units(a).len();
+        let units: Vec<UnitId> = g.players[p0].units.clone();
+        g.city_do_production(c, false);
+        let new: Vec<UnitId> = g.players[p0].units.iter().copied().filter(|u| !units.contains(u)).collect();
+        assert_eq!(new.len(), 1, "one unit trained");
+        assert_eq!(g.units[new[0]].unit_type, unit);
+        assert_eq!(g.units[new[0]].army, Some(a), "in the army");
+        assert_eq!(g.army_units(a).len(), before + 1);
+        assert_eq!(picks(&g, c, a), 0);
+        assert!(g.cities[c].order_queue.first().is_some_and(|o| !o.empire), "the city's own order next");
+    }
+
+    /// A city run by hand that loses its defender drops the muster pick for one: the muster ends.
+    #[test]
+    fn a_hand_run_city_in_danger_drops_its_pick() {
+        let (mut g, c, a) = muster_game(false);
+        let p0 = PlayerId(0);
+        turn(&mut g, p0);
+        assert_eq!(picks(&g, c, a), 1);
+        let defender = g.map.plots[g.city_plot(c)].units.iter().copied().find(|&u| g.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)).unwrap();
+        g.units[defender].ai_type = Some(UnitAIType::UNITAI_ATTACK);
+        crate::production::emergency(&crate::Ai::new(), &mut g, p0);
+        assert_eq!(picks(&g, c, a), 0);
+        assert_eq!(g.army_muster_city(a), None);
+        assert!(!g.cities[c].order_queue.is_empty(), "it trains for itself");
     }
 }
