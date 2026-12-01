@@ -26,6 +26,7 @@ import { remindersNode } from "./keywords.js";
 import { forceLabel, stackForce, viewForces, THREAT_RANGE } from "./stacks.js";
 import { unitRows, stackGroups } from "./plot_tip.js";
 import { raidTone } from "./raids.js";
+import { guardTipText } from "./guard_view.js";
 import { openEstablish, openRefit } from "./trade.js";
 import { caravanTipLines } from "./trade_view.js";
 import { squadBoard, squadName, roman, stripGroups, setSquadUnitTip } from "./squads.js";
@@ -1007,7 +1008,7 @@ function showTip() {
   }
   const city = cityAt(x, y);
   if (city) {
-    lines.push(h("div.tip-city", `${city.capital ? "★ " : ""}${city.name}`, h("span.dim", ` (${playerName(city.owner)}${city.size !== null && city.size !== undefined ? `, size ${city.size}` : ""})`), city.besieged ? h("span.bad", " besieged") : null));
+    lines.push(h("div.tip-city", `${city.capital ? "★ " : ""}${city.name}`, h("span.dim", ` (${playerName(city.owner)}${city.size !== null && city.size !== undefined ? `, size ${city.size}` : ""}${guardTipText(city)})`), city.besieged ? h("span.bad", " besieged") : null));
     if (city.siege) lines.push(h(`div.tip-siege${city.siege.state === "starvation" ? ".bad" : ".warn"}`, `Siege turn ${city.siege.turn}. ${city.siege.text}`));
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped (its text names the state).
     if (city.raid) lines.push(h(`div.tip-raid.${raidTone(city.raid)}`, city.raid.text));
@@ -1553,6 +1554,11 @@ export function armyById(id) {
  *  its way to a city's waypoint: in no army and no garrison); null without armies or for a unit
  *  outside them (heroes, summons, animals, ships, workers). */
 function armyBadge(u) {
+  // A city guard (docs/SIEGES.md): its body is its city's guard squad.
+  if (u.guard) {
+    const c = cityAt(u.x, u.y);
+    return h("span.badge.guard", { title: c ? `${c.name} guards` : "City guards" }, "guard");
+  }
   if (u.waypoint) return h("span.badge.waypoint", { title: `Waypoint: ${u.waypoint}` }, "waypoint");
   const a = armyById(u.army);
   if (a) return h("span.badge.army", { title: a.name }, a.name);

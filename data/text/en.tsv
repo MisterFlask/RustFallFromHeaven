@@ -12994,8 +12994,8 @@ TXT_KEY_UNIT_CANNON_PEDIA	Closely following the invention of gunpowder, the deve
 TXT_KEY_UNIT_CANNON_STRATEGY	Cannons are more powerful siege engines than catapults, but fill the same roles: lowering city defense bonuses and causing collateral damage. They require the gunpowder resource.
 TXT_KEY_UNIT_CANNOT_CAPTURE	[ICON_BULLET]Unit cannot capture
 TXT_KEY_UNIT_CANNOT_ENTER	[ICON_BULLET]Cannot Enter
-TXT_KEY_UNIT_CANNOT_PILLAGE	[ICON_BULLET]Unit cannot pillage
-TXT_KEY_UNIT_CANNOT_PROTECT_CITY	[ICON_BULLET]Unit doesn't provide military happiness
+TXT_KEY_UNIT_CANNOT_PILLAGE	[ICON_BULLET]Cannot pillage
+TXT_KEY_UNIT_CANNOT_PROTECT_CITY	[ICON_BULLET]No military happiness
 TXT_KEY_UNIT_CANT_BUILD	[ICON_BULLET]Unit cannot be built
 TXT_KEY_UNIT_CAN_CONSTRUCT	[ICON_BULLET]Can Construct[SPACE]
 TXT_KEY_UNIT_CAN_EXPAND	[ICON_BULLET]Can Expand[SPACE]
@@ -13633,7 +13633,7 @@ TXT_KEY_UNIT_NIGHTWATCH_PEDIA	I had hoped to settle the argument over the existe
 TXT_KEY_UNIT_NIGHTWATCH_STRATEGY	Nightwatch units always start with the Council of Esus religion and can spread it without being consumed for a gold fee. They can later upgrade to Assassins or Shadow Riders. Take city garrison promotions if you expect to keep them as defensive units, or go for combat or drill for more offensive units later on.
 TXT_KEY_UNIT_NOT_ALIVE	Not Alive
 TXT_KEY_UNIT_NO_BAD_GOODIES	[ICON_BULLET]Better Results from Tribal Villages
-TXT_KEY_UNIT_NO_DEFENSE_BONUSES	[ICON_BULLET]Doesn't Receive Defensive Bonuses
+TXT_KEY_UNIT_NO_DEFENSE_BONUSES	[ICON_BULLET]No defensive bonuses
 TXT_KEY_UNIT_NO_NUKES	[COLOR_WARNING_TEXT]Nuclear Weapons are Banned[COLOR_REVERT]
 TXT_KEY_UNIT_NOVICE	Novice
 TXT_KEY_UNIT_NOVICE_PEDIA	Novices tend the wounded and the shrines of whichever powers their people still remember. They serve no god by name yet; when one is chosen, they are the first to take its vows.
@@ -13650,7 +13650,7 @@ TXT_KEY_UNIT_OGRE_WARCHIEF	Ogre Warchief
 TXT_KEY_UNIT_OGRE_WARCHIEF_PEDIA	In human societies 'chief' often denotes a wise and revered leader. Ogres, however, respect only strength. Leadership of their cities can change in a single brawl. Actually, when these brutes begin to march on human cities, they can change leadership with a single brawl as well. One look at what the War chief does to the first defender will often induce all the back up to flee in terror.
 TXT_KEY_UNIT_OGRE_WARCHIEF_STRATEGY	Say what you will about the lumbering Ogre Warchief, but they are to crafty to be trapped in battle. They will reappear in your capital if they are defeated.
 TXT_KEY_UNIT_ONE_FIRST_STRIKE	[ICON_BULLET]1 First Strike
-TXT_KEY_UNIT_ONLY_DEFENSIVE	[ICON_BULLET]Can Only Defend
+TXT_KEY_UNIT_ONLY_DEFENSIVE	[ICON_BULLET]Cannot attack
 TXT_KEY_UNIT_OPHANIM	Ophanim
 TXT_KEY_UNIT_OPHANIM_STRATEGY	The Ophanim is a flying angelic chariot. Use it to attack across water and land alike.
 TXT_KEY_UNIT_ORTHUS	Orthus
@@ -15036,5 +15036,7 @@ TXT_KEY_KEYWORD_CASUS_BELLI	Casus belli
 TXT_KEY_KEYWORD_CASUS_BELLI_REMINDER	A justified cause for war against a civilization.\nWith Casus Belli: 50% war weariness, your defensive pacts stay intact, and the target's pact partners do not join.\nWithout Casus Belli: full war weariness, your defensive pacts break, and the target's pact partners join.\nThe defending side always has 50% war weariness.
 TXT_KEY_KEYWORD_BAND	Band
 TXT_KEY_KEYWORD_BAND_REMINDER	Barbarian units that spawn together and fight as one squad. Starts at 4 units, +1 every 40 turns (Normal speed), up to 5.
+TXT_KEY_KEYWORD_GUARD	Guard
+TXT_KEY_KEYWORD_GUARD_REMINDER	Every city has 5 guards. Their type is set by its wall building.\nCannot leave the city. No upkeep.\nDefend when no other squad in the city can.\nHP, defence, and magic defence grow with city defence.\nA fallen guard returns every 2 turns unless the city is besieged.
 TXT_KEY_KEYWORD_MANA	Mana
 TXT_KEY_KEYWORD_MANA_REMINDER	A mana resource counts for the owner of its plot once the owner knows its technology. It needs no improvement and no route. Its plot takes no improvement.

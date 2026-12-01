@@ -14,7 +14,7 @@
 // - modal.png: a tile clicked: that unit's card in its dialog, the reminders beside it.
 // - tip.png: a tile hovered: the short tooltip.
 // - dense.png: the gallery of more than 12 (the start's tiles cloned in the page to 26: the dense
-//   size and the gallery's own scroll; the plot holds 11).
+//   size and the gallery's own scroll; the plot holds 6: the Settler and the field squad).
 // - phone-all.png, phone-squad.png, phone-one.png, phone-modal.png: every unit, one army (the
 //   others in the card's strip, labelled), one unit (the name line's `details`) and the dialog at
 //   844 x 390 (a phone on its side), whole frames.

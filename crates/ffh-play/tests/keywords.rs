@@ -52,6 +52,8 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_RAID_WAR", &["a limited border conflict", "escalates to full war", "pillages its land", "no war weariness", "10-turn truce"]),
     // Casus belli (docs/RAIDS.md, section 14).
     ("KEYWORD_CASUS_BELLI", &["a justified cause for war", "your defensive pacts stay intact", "pact partners do not join", "defending side always has"]),
+    // City guards (docs/SIEGES.md).
+    ("KEYWORD_GUARD", &["every city has 5 guards", "set by its wall building", "defend when no other squad", "grow with city defence", "returns every 2 turns"]),
     // Mana (docs/PORTING.md, "Mana needs no node").
     ("KEYWORD_MANA", &["counts for the owner of its plot", "needs no improvement and no route", "its plot takes no improvement"]),
 ];
@@ -132,6 +134,21 @@ fn every_keyword_mark_names_a_keyword() {
         }
     }
     assert!(marks >= 2, "the World Spells concept marks its keywords: {marks}");
+}
+
+/// The Guard reminder's numbers are the defines: `CITY_GUARDS` guards, one back every
+/// 100 / `GUARD_MUSTER_PERCENT` turns.
+#[test]
+fn the_guard_reminder_holds_the_defines_numbers() {
+    let d = ffh_data::global();
+    let k = d.t::<KeywordType>("KEYWORD_GUARD");
+    let r = ffh_play::view::keywords::reminder(d, k);
+    let df = &d.defines;
+    assert!(df.guard_muster_percent > 0 && 100 % df.guard_muster_percent == 0, "{}", df.guard_muster_percent);
+    assert!(r.contains(&format!("Every city has {} guards.", df.city_guards)), "{r}");
+    assert!(r.contains(&format!("A fallen guard returns every {} turns unless the city is besieged.", 100 / df.guard_muster_percent)), "{r}");
+    assert_eq!(r.lines().count(), 5, "one rule a line: {r}");
+    assert_eq!(ffh_play::view::keywords::name(d, k), "Guard");
 }
 
 /// The Band reminder's numbers are the BARBARIAN_BAND_* defines (at Normal speed, whose

@@ -506,7 +506,9 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
         "culture_rate" => g.city_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE) / 100,
         "defense" => g.city_defense_modifier(c, false),
         "defense_damage" => city.defense_damage,
-        // Sieges (docs/SIEGES.md): besieged (by how many units).
+        // Sieges (docs/SIEGES.md): besieged (by how many units), and the city's guard squad
+        // (view/guards.rs has the fields; here with its `text`, `calc` and `reminders`).
+        "guards" => crate::view::guards::city(v, c, true),
         "besieged" => g.city_is_besieged(c),
         "besiegers" => g.city_besiegers(c).len(),
         "siege" => crate::view::sieges::city(v, c),

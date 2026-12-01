@@ -302,7 +302,7 @@ pub fn upgrade_refusal_text(g: &Game, u: UnitId, t: UnitType, r: UpgradeRefusal)
     let tn = display(d, t);
     match r {
         UpgradeRefusal::NoUnit => "No unit type given.".to_string(),
-        UpgradeRefusal::CityGuard => "City guards are not upgraded: their type follows the city's walls.".to_string(),
+        UpgradeRefusal::CityGuard => "City guards cannot be upgraded.".to_string(),
         UpgradeRefusal::NoMoves => format!("{name} has no moves left."),
         UpgradeRefusal::Territory => "Units upgrade in your own territory.".to_string(),
         UpgradeRefusal::Gold { have, need } => gold_line(have, need),
@@ -364,7 +364,7 @@ pub fn load_refusal_text(g: &Game, u: UnitId, r: LoadRefusal) -> String {
     let name = unit_label(g, u);
     match r {
         LoadRefusal::Itself => "A unit does not load onto itself.".to_string(),
-        LoadRefusal::CityGuard => "City guards never leave their city.".to_string(),
+        LoadRefusal::CityGuard => crate::command::GUARD_NO_MOVE.to_string(),
         LoadRefusal::InRoute => "A caravan of a trade route is not loaded.".to_string(),
         LoadRefusal::OtherTeam => "The transport is of another team.".to_string(),
         LoadRefusal::Cargo => format!("{name} is loaded already."),
@@ -391,7 +391,7 @@ pub fn unload_refusal_text(g: &Game, u: UnitId, r: UnloadRefusal) -> String {
 pub fn scrap_refusal_text(r: ScrapRefusal) -> String {
     match r {
         ScrapRefusal::Fighting => "A battle is under way on the plot.".to_string(),
-        ScrapRefusal::CityGuard => "City guards are not disbanded.".to_string(),
+        ScrapRefusal::CityGuard => "City guards cannot be disbanded.".to_string(),
         ScrapRefusal::TempPlayer => "A temporary player disbands nothing.".to_string(),
         ScrapRefusal::Equipment => "Equipment is not disbanded.".to_string(),
     }

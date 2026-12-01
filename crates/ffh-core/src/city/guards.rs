@@ -22,6 +22,32 @@ use crate::game::Game;
 use crate::ids::*;
 use ffh_data::*;
 
+/// Why a city's muster adds nothing this turn ([`Game::city_guard_muster`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MusterStop {
+    /// Its squad is full.
+    Full,
+    /// It is in occupation.
+    Occupation,
+    /// It is besieged and its harbour is not open.
+    Besieged,
+}
+
+/// A city's muster as its next turn runs it ([`Game::city_guard_muster`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GuardMuster {
+    /// Its progress toward the next guard (0..100).
+    pub percent: i32,
+    /// The points it adds at the city's turn (0 when stopped).
+    pub per_turn: i32,
+    /// The city turns until the next guard (`None` when it adds nothing).
+    pub turns: Option<i32>,
+    /// Why it adds nothing, if so.
+    pub stopped: Option<MusterStop>,
+    /// Besieged with its harbour open: at `PORT_SIEGE_HEAL_PERCENT` of the rate.
+    pub half: bool,
+}
+
 impl Game {
     /// Whether unit `u` is a city guard (its type's `city_guard` rank is above 0).
     pub fn unit_is_city_guard(&self, u: UnitId) -> bool {
@@ -186,6 +212,48 @@ impl Game {
         if n >= full {
             self.cities[c].guard_muster = 0;
         }
+    }
+
+    /// City `c`'s muster as [`Game::city_do_guards`] runs it at the city's next turn (read only):
+    /// its progress, the points it adds a turn, the turns to the next guard, and why it adds none.
+    pub fn city_guard_muster(&self, c: CityId) -> GuardMuster {
+        let percent = self.cities[c].guard_muster;
+        let stop = |s| GuardMuster { percent, per_turn: 0, turns: None, stopped: Some(s), half: false };
+        if self.city_guard_units(c).len() as i32 >= self.d.defines.city_guards {
+            return stop(MusterStop::Full);
+        }
+        if self.city_is_occupation(c) {
+            return stop(MusterStop::Occupation);
+        }
+        let besieged = self.city_is_besieged(c);
+        if besieged && self.city_harbour(c) != crate::seas::Harbour::Open {
+            return stop(MusterStop::Besieged);
+        }
+        let mut rate = (self.d.defines.guard_muster_percent + self.city_guard_muster_change(c)).max(0);
+        if besieged {
+            rate = rate * self.d.defines.port_siege_heal_percent.max(0) / 100;
+        }
+        let turns = (rate > 0).then(|| ((100 - percent).max(0) + rate - 1) / rate).map(|t| t.max(1));
+        GuardMuster { percent, per_turn: rate, turns, stopped: None, half: besieged }
+    }
+
+    /// The calculation of city `c`'s guards' growth with its defence (docs/PLAY_DESIGN.md 4.9), a
+    /// line each for the HP, defence and magic defence of its guard type: `HP: 60 × 145% = 87.`
+    /// (the percent is 100 + [`Game::city_guard_defense`]; HP as `unit_engage_max_hp` rounds it,
+    /// the others at the precision the battle counts in).
+    pub fn city_guard_calc(&self, c: CityId) -> Vec<String> {
+        use crate::engagement::stats::stat_value;
+        let t = self.city_guard_type(c);
+        let pct = 100 + self.city_guard_defense(c);
+        let base = |s| stat_value(self.d, t, s, 0, 0);
+        let hp = base(StatType::Hp);
+        let hundredths = |x: i64| if x % 100 == 0 { format!("{}", x / 100) } else { format!("{:.2}", x as f64 / 100.0).trim_end_matches('0').to_string() };
+        let mut out = vec![format!("HP: {hp} × {pct}% = {}.", hp as i64 * pct as i64 / 100)];
+        for (label, s) in [("Defence", StatType::Defense), ("Magic defence", StatType::MagicDefense)] {
+            let v = base(s);
+            out.push(format!("{label}: {v} × {pct}% = {}.", hundredths(v as i64 * pct as i64)));
+        }
+        out
     }
 
     /// Removes unit `u` without any kill effect: no `ev_unit_killed`, no capture, no fallen record

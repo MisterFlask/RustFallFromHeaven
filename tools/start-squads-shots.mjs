@@ -6,11 +6,12 @@
 //   node tools/start-squads-shots.mjs --bin <built>/ffh-play [--out docs/shots/start-squads]
 //                                     [--assets crates/ffh-play/assets] [--seed N] [--gpu]
 //
-// - start-plot.png: the starting plot with the Settler and both armies selected (the map and the
+// - start-plot.png: the starting plot with the Settler and the 1st Army selected (the map and the
 //   unit panel).
-// - unit-panel.png: the unit panel: the 11 units' portraits in its gallery, grouped by squad.
-// - squads.png: the Squads dialog of that plot (each army one squad, its 3 by 3 grid).
-// - armies.png: the Armies screen listing the 1st and the 2nd Army.
+// - unit-panel.png: the unit panel: the 6 units' portraits in its gallery (the Settler and the
+//   five of the field squad; the Scout stands where it starts), grouped by squad.
+// - squads.png: the Squads dialog of that plot (the army one squad, its 3 by 3 grid).
+// - armies.png: the Armies screen listing the 1st Army.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -132,7 +133,7 @@ async function main() {
     await page.evaluate(() => {
       window.ffh.openScreen("armies");
     });
-    await until(() => page.evaluate(() => document.querySelectorAll(".army-card").length >= 2), "the Armies screen", 90000);
+    await until(() => page.evaluate(() => document.querySelectorAll(".army-card").length >= 1), "the Armies screen", 90000);
     await sleep(800);
     await shoot(page, await boxOf(page, [".army-card"], 6), "armies.png");
     await page.close();

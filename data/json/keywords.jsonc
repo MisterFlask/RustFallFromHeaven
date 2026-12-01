@@ -161,6 +161,15 @@
     "description": "TXT_KEY_KEYWORD_BAND",
     "reminder": "TXT_KEY_KEYWORD_BAND_REMINDER"
   },
+  // City guards (docs/SIEGES.md): the wall buildings' and the guard types' help and the city
+  //     screen's Guards chip name it (crates/ffh-play/src/view/help/building.rs, unit.rs,
+  //     view/guards.rs); the numbers in the reminder are CITY_GUARDS and 100 /
+  //     GUARD_MUSTER_PERCENT (a test checks them).
+  {
+    "type": "KEYWORD_GUARD",
+    "description": "TXT_KEY_KEYWORD_GUARD",
+    "reminder": "TXT_KEY_KEYWORD_GUARD_REMINDER"
+  },
   // Mana (docs/PORTING.md, "Mana needs no node"): a mana sphere's resource tooltip and the help of
   //     the technologies it counts from name it (crates/ffh-play/src/view/help/bonus.rs, tech.rs).
   {

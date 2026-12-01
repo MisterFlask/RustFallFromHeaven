@@ -188,6 +188,42 @@ pub fn card(d: &GameData, u: UnitType) -> Card {
     Card { abilities: b.abilities, upgrades_to: b.upgrades_to, sections }
 }
 
+/// The cities guard type `u` stands in (docs/SIEGES.md), from the data: `a city with a Palisade`,
+/// `a city with Walls, a Wall of Stone, or a Free City Charter` (the buildings whose `guard_unit`
+/// it is), `a city with no wall building` (the default type).
+fn guard_of(d: &GameData, u: UnitType) -> String {
+    let with: Vec<String> = d
+        .guard_unit_buildings
+        .iter()
+        // (A tier variant gives its Standard building's guards: named once, by the Standard.)
+        .filter(|&&b| d.buildings[b].guard_unit == Some(u) && d.buildings[b].variant_of.is_none())
+        .map(|&b| {
+            let n = display(d, b);
+            // (A plural name takes no article: Walls, Living Walls.)
+            if n.ends_with('s') {
+                n.into_owned()
+            } else if n.starts_with(['A', 'E', 'I', 'O', 'U']) {
+                format!("an {n}")
+            } else {
+                format!("a {n}")
+            }
+        })
+        .collect();
+    let mut out = match with.as_slice() {
+        [] => String::new(),
+        [one] => format!("a city with {one}"),
+        [a, b] => format!("a city with {a} or {b}"),
+        [rest @ .., last] => format!("a city with {}, or {last}", rest.join(", ")),
+    };
+    if d.default_guard_unit == Some(u) {
+        out = if out.is_empty() { "a city with no wall building".to_string() } else { format!("{out}, or with no wall building") };
+    }
+    if out.is_empty() {
+        out = "a city".to_string();
+    }
+    out
+}
+
 /// [`effects`] with its marks, abilities and upgrades ([`Built`]). Every field of the unit is either
 /// described here or named as not shown, so that a new field cannot go unnoticed (the build fails
 /// until it is listed).
@@ -525,7 +561,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     if *city_guard > 0 {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET]City guard: never trained, never leaves its city");
+        b.push_str(&format!("[ICON_BULLET][KW=KEYWORD_GUARD]Guard[\\KW] of {}", guard_of(d, u)));
     }
     if let Some(k) = heal_building_class {
         b.push_str(NEWLINE);
@@ -1220,7 +1256,7 @@ mod tests {
         let w = help("UNIT_SLAVE");
         assert!(w.starts_with("2[ICON_MOVES]"), "{w}");
         // (With no mana node among the builds, a worker's builds are most of them: one line.)
-        has(&w, &["[ICON_BULLET]Can Improve Tiles", "[ICON_BULLET]Unit doesn't provide military happiness"]);
+        has(&w, &["[ICON_BULLET]Can Improve Tiles", "[ICON_BULLET]No military happiness"]);
         let worker = help("UNIT_WORKER");
         assert!(worker.contains("[ICON_BULLET]Can Improve Tiles"), "{worker}");
         // Their work rates (docs/WORKS.md).
@@ -1243,7 +1279,7 @@ mod tests {
                 "[ICON_BULLET]Can Discover a Technology",
                 "[ICON_BULLET]Can Join City as ",
                 "[ICON_BULLET]Can Construct ",
-                "[ICON_BULLET]Can Only Defend",
+                "[ICON_BULLET]Cannot attack",
             ],
         );
         let settler = help("UNIT_SETTLER");

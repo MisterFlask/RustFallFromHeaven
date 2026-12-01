@@ -1442,6 +1442,58 @@ pub fn specialties_details(dir: &Path) -> Result<Json, String> {
     Ok(crate::jobj! { "stage" => "specialties-details", "save" => paths.save.display().to_string(), "city" => c })
 }
 
+/// `guards` (docs/SIEGES.md): a duel (seed 11, turn 4) where the human's capital stands with its
+/// five Town Guards and a second human city (`city`, 4 to 6 plots away, no enemy near) has Walls:
+/// five Wall Guards, one of them damaged (`damaged`, at 40% HP), then one removed, so that its
+/// squad is 4 of 5 and its muster shows. Every city has a build and a research is chosen, so that
+/// no prompt opens.
+pub fn guards(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_at(dir, 11, 4)?;
+    let h = s.human;
+    let g = &mut s.g;
+    let capital = *g.players[h].cities.first().ok_or("no city")?;
+    let (cx, cy) = (g.cities[capital].x, g.cities[capital].y);
+    let area = g.map.plots[g.city_plot(capital)].area;
+    let (x, y) = g
+        .map
+        .plot_ids()
+        .map(|q| g.map.xy(q))
+        .filter(|&(x, y)| (4..=6).contains(&g.plot_distance(x, y, cx, cy)))
+        .filter(|&(x, y)| g.map.plot_xy(x, y).is_some_and(|q| g.map.plots[q].area == area && g.map.plots[q].units.is_empty()) && g.player_can_found(h, x, y, false))
+        .min_by_key(|&(x, y)| (g.plot_distance(x, y, cx, cy), x, y))
+        .ok_or("no city site 4 to 6 plots from the capital")?;
+    let city = g.player_init_city(h, x, y, true, true);
+    g.city_set_num_real_building(city, d.t::<BuildingType>("BUILDING_WALLS"), 1);
+    g.city_sync_guard_type(city);
+    let guards = g.city_guard_units(city);
+    if guards.len() != d.defines.city_guards as usize || guards.iter().any(|&u| g.units[u].unit_type != d.t::<UnitType>("UNIT_WALL_GUARD")) {
+        return Err(format!("the walled city's guards: {guards:?}"));
+    }
+    let damaged = guards[1];
+    g.units[damaged].damage = 60;
+    g.unit_remove_quietly(guards[guards.len() - 1]);
+    // Keep unrelated research and build prompts out of the scene.
+    if let Some(t) = g.d.techs.keys().find(|&t| g.player_can_research(h, t)) {
+        g.player_push_research(h, t, true);
+    }
+    for c in g.players[h].cities.clone() {
+        if !g.city_is_production(c) {
+            if let Some(u) = g.d.units.keys().find(|&u| g.city_can_train(c, u, false, false, false, false)) {
+                g.city_push_order(c, OrderType::ORDER_TRAIN, u.idx() as i32, -1, false, false, false, false);
+            }
+        }
+    }
+    let turn = g.game_turn();
+    let paths = s.save("guards").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "guards", "save" => paths.save.display().to_string(), "turn" => turn, "capital" => capital, "cx" => cx, "cy" => cy, "city" => city, "x" => x, "y" => y, "damaged" => damaged, "guards" => g_ids(&guards[..guards.len() - 1]) })
+}
+
+/// Unit ids as a JSON array.
+fn g_ids(units: &[UnitId]) -> Json {
+    Json::Arr(units.iter().map(|&u| Json::from(u)).collect())
+}
+
 /// A constructed investment at a human control point. Its counter is advanced by the real rules.
 pub fn siege(dir: &Path, kind: &str) -> Result<Json, String> {
     let mut s = duel_with(dir, 11, 4, None, &[])?;
@@ -1452,7 +1504,8 @@ pub fn siege(dir: &Path, kind: &str) -> Result<Json, String> {
     let c = *s.g.players[owner].cities.first().ok_or("no city")?;
     let (cx, cy) = (s.g.cities[c].x, s.g.cities[c].y);
     let plots: Vec<_> = (-2..=2).flat_map(|dy| (-2..=2).map(move |dx| (dx, dy))).filter_map(|(dx, dy)| s.g.plot_xy(cx, cy, dx, dy)).collect();
-    let remove: Vec<_> = plots.iter().flat_map(|&q| s.g.map.plots[q].units.clone()).collect();
+    // (The city keeps its guards: docs/SIEGES.md.)
+    let remove: Vec<_> = plots.iter().flat_map(|&q| s.g.map.plots[q].units.clone()).filter(|&u| !s.g.unit_is_city_guard(u)).collect();
     for u in remove { if s.g.units.contains(u) { s.g.unit_kill(u, false, None); } }
     let grass = s.g.d.t("TERRAIN_GRASS");
     for q in plots {
@@ -1465,7 +1518,9 @@ pub fn siege(dir: &Path, kind: &str) -> Result<Json, String> {
     let (ot, et) = (s.g.players[owner].team, s.g.players[enemy].team);
     s.g.team_meet(ot, et, false);
     s.g.team_declare_war(ot, et, false, None);
+    // A Palisade: its guards become Palisade Guards before the siege starts.
     if let Some(wall) = s.g.d.ty("BUILDING_PALISADE") { s.g.city_set_num_real_building(c, wall, 1); }
+    s.g.city_sync_guard_type(c);
     let warrior = s.g.d.t("UNIT_WARRIOR");
     let mut defenders = Vec::new();
     for _ in 0..2 { defenders.push(s.g.player_init_unit(owner, warrior, cx, cy, None, None)); }

@@ -507,9 +507,11 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
             }
         }
     }
+    // City guards (docs/SIEGES.md): the type of guard the building gives its city, with its
+    // sheet; the rest of the rule is the keyword's reminder.
     if let Some(u) = *guard_unit {
         h.push_str(NEWLINE);
-        h.push_str(&format!("[ICON_BULLET]City guards: {}", display(d, u)));
+        h.push_str(&format!("[ICON_BULLET][KW=KEYWORD_GUARD]Guards[\\KW]: {}", guard_sheet(d, u)));
     }
     if *guard_muster_change != 0 {
         h.push_str(NEWLINE);
@@ -1400,6 +1402,13 @@ mod tests {
             println!("== {n}\n{}\n", effects(d, b).replace(NEWLINE, "\n"));
         }
     }
+}
+
+/// A guard type's name with its sheet: `Wall Guard (HP 60, attack 30, defence 30)`.
+pub(crate) fn guard_sheet(d: &GameData, u: UnitType) -> String {
+    use ffh_core::engagement::stats::stat_value;
+    let s = |k| stat_value(d, u, k, 0, 0);
+    format!("{} (HP {}, attack {}, defence {})", display(d, u), s(StatType::Hp), s(StatType::Attack), s(StatType::Defense))
 }
 
 /// The great-person cards' battle keys of a building (docs/CARDS.md, section 2), a line each.

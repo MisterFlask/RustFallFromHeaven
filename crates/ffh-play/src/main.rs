@@ -45,7 +45,7 @@
 //!                                      the HTTP server (design §4.2) on 127.0.0.1:8642 with the
 //!                                      browser client (P5); no game until the client starts
 //!                                      one, or GAME says so
-//!   ffh-play stage capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|waypoints|governors|governors-mixed|engagement|barbarian-band|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|rituals-hurry|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ritual-notarget:CIVILIZATION_X|ice|heroes|mana|raid-order|raid-overrun|raid-contested|trade-ready|trade-routes|trade-closed|trade-raid|vassals|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet|casus-belli-raided|casus-belli-raider|casus-belli-war|casus-belli-defending DIR
+//!   ffh-play stage capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|waypoints|governors|governors-mixed|engagement|barbarian-band|guards|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|rituals-hurry|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ritual-notarget:CIVILIZATION_X|ice|heroes|mana|raid-order|raid-overrun|raid-contested|trade-ready|trade-routes|trade-closed|trade-raid|vassals|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet|casus-belli-raided|casus-belli-raider|casus-belli-war|casus-belli-defending DIR
 //!                                      write a save at a staged situation into DIR (testing the
 //!                                      clients): `capture` (a warrior next to an undefended
 //!                                      enemy city: moving in raises the keep/raze decision),
@@ -92,7 +92,7 @@ fn usage() -> ! {
          \x20      | soak [--seeds A..B] [--sizes ..] [--civs ..] [--options ..] [--speeds ..] [--turns N] [--jobs N] [--timeout SECS]\n\
          \x20             [--saves DIR] [--keep-saves] [--out FILE] [--filter TEXT] [--list]\n\
          \x20      | agent [GAME] [--on-eof quit|end-turn] [--progress]\n\
-         \x20      | serve [GAME] [--port N] [--bind ADDR] [--assets DIR] | stage capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|waypoints|governors|governors-mixed|engagement|barbarian-band|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|rituals-hurry|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ritual-notarget:CIVILIZATION_X|ice|heroes|mana|raid-order|raid-overrun|raid-contested|trade-ready|trade-routes|trade-closed|trade-raid|vassals|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet|casus-belli-raided|casus-belli-raider|casus-belli-war|casus-belli-defending DIR\n\
+         \x20      | serve [GAME] [--port N] [--bind ADDR] [--assets DIR] | stage capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|waypoints|governors|governors-mixed|engagement|barbarian-band|guards|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|rituals-hurry|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ritual-notarget:CIVILIZATION_X|ice|heroes|mana|raid-order|raid-overrun|raid-contested|trade-ready|trade-routes|trade-closed|trade-raid|vassals|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet|casus-belli-raided|casus-belli-raider|casus-belli-war|casus-belli-defending DIR\n\
          \x20      | bench [--quick] [--seed N] [--turns T] [--runs R] [--world W] [--opponents N] [--ffh PATH] [--json]\n\
          \x20      | export-site OUT [--data DIR]\n\
          \x20  GAME: [--saves DIR | --no-saves] [--autosaves N] [--setup JSON] [--seed N] [--opponents N] [--world W] [--map NAME]\n\
@@ -735,7 +735,7 @@ fn cmd_lookup(args: &[String]) {
     }
 }
 
-/// `ffh-play stage capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|waypoints|governors|governors-mixed|engagement|barbarian-band|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|rituals-hurry|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ritual-notarget:CIVILIZATION_X|ice|heroes|mana|raid-order|raid-overrun|raid-contested|trade-ready|trade-routes|trade-closed|trade-raid|vassals|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet|casus-belli-raided|casus-belli-raider|casus-belli-war|casus-belli-defending DIR`: a save
+/// `ffh-play stage capture|attack|automoves|load|trade|breakaway|diplomacy|automate|workers|waypoints|governors|governors-mixed|engagement|barbarian-band|guards|election|corrupt|crusade|cards|sea|outpost|rituals|rituals-pending|rituals-hurry|tithe|ritual-civ:CIVILIZATION_X|ritual-due:CIVILIZATION_X|ritual-notech:CIVILIZATION_X|ritual-notarget:CIVILIZATION_X|ice|heroes|mana|raid-order|raid-overrun|raid-contested|trade-ready|trade-routes|trade-closed|trade-raid|vassals|capture-vassal|capture-vassal-give|capture-vassal-noleader|capitulate-puppet|raid-war|raid-war-on|raid-war-over|raid-war-raided|raid-war-quiet|casus-belli-raided|casus-belli-raider|casus-belli-war|casus-belli-defending DIR`: a save
 /// at a staged situation (testing the clients).
 fn cmd_stage(args: &[String]) {
     let [kind, dir] = args else { usage() };
@@ -766,6 +766,7 @@ fn cmd_stage(args: &[String]) {
         kind @ ("raid-war" | "raid-war-on" | "raid-war-over" | "raid-war-raided" | "raid-war-quiet") => ffh_play::stage::raid_war(dir, kind),
         kind @ ("casus-belli-raided" | "casus-belli-raider" | "casus-belli-war" | "casus-belli-defending") => ffh_play::stage::casus_belli(dir, kind),
         "barbarian-band" => ffh_play::stage::barbarian_band(dir),
+        "guards" => ffh_play::stage::guards(dir),
         "election" => ffh_play::stage::election(dir).map(|s| s.to_json()),
         "corrupt" => ffh_play::stage::corrupt(dir).map(|s| s.to_json()),
         "crusade" => ffh_play::stage::crusade(dir).map(|s| s.to_json()),

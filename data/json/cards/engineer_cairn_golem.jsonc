@@ -100,7 +100,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_CAIRN_GOLEM": "Cairn Golem",
-    "TXT_KEY_TECH_CARD_CAIRN_GOLEM_HELP": "[ICON_BULLET]Can train the Cairn Golem (national unit, 3): large, armor 4, 1 move.[NEWLINE][ICON_BULLET]Raise the Cairn: on a hill of yours or of nobody's, the golem becomes a Cairn. In battles on the Cairn, the defender's units have +75% defence. Units on it see 3 plots.",
+    "TXT_KEY_TECH_CARD_CAIRN_GOLEM_HELP": "[ICON_BULLET]Can train the Cairn Golem (national unit, 3): large, armor 4, 1 move.[NEWLINE][ICON_BULLET]Raise the Cairn: on a hill of yours or of nobody's, the golem becomes a Cairn. In battles on the Cairn, the defender's units have +75% defence. Units on it see 3 tiles.",
     "TXT_KEY_TECH_CARD_CAIRN_GOLEM_PEDIA": "Stones that walk to the pass and lie down there for good.",
     "TXT_KEY_UNIT_CAIRN_GOLEM": "Cairn Golem",
     "TXT_KEY_UNIT_CAIRN_GOLEM_PEDIA": "A golem of piled stones, made to become a hill fort where it stands.",
