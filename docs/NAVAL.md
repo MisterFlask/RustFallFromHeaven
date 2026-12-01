@@ -245,14 +245,15 @@ are removed, docs/SUPPLY.md. The points keep their numbers.)
 ### 4.5 A port under siege
 
 A besieged city (docs/SIEGES.md) whose harbour is open is relieved by sea: its units heal at
-`PORT_SIEGE_HEAL_PERCENT` (50) of what they would heal unbesieged, and its Sentinels repair at that
-percent of their repair **(default)**. Besieged and blockaded, or on no sea: as docs/SIEGES.md
-(no healing from the city, no repair).
+`PORT_SIEGE_HEAL_PERCENT` (50) of what they would heal unbesieged, and its guards heal and muster
+at that percent of their rate **(default)** (its Sentinels' repair until the city guards replaced
+them, 2026-11-30). The change of guard type still waits for the siege to end. Besieged and
+blockaded, or on no sea: as docs/SIEGES.md (no healing from the city, no muster).
 
 Investment and garrison starvation (built; docs/SIEGES.md): an open harbour also stops siege
 turns from accumulating (`Game::city_siege_counts`). A blockaded invested city uses the normal
 Hunger/Starvation counter. Opening the harbour pauses that counter; two consecutive relieved
-city-owner turns clear it. The older half-rate city heal and Sentinel repair rules still use the
+city-owner turns clear it. The older half-rate city heal and the guards' half-rate healing and muster still use the
 one-enemy siege test; Hunger blocks unit healing entirely until the counter clears. Investment does
 not change ships' operating range.
 
@@ -296,8 +297,8 @@ Where the code is:
   (`do_turn`). The duel without moving: `Game::unit_intercept_attack` (`unit/combat.rs`, an
   `intercept` flag of `updateCombat`).
 - Lanes: `SeaLane`, `Game::sea_lane`, `Game::sea_lane_known` in `naval.rs`.
-- A port under siege: `unit_heal_rate` (`unit/actions.rs`), `city_repair_sentinels`
-  (`engagement/siege.rs`).
+- A port under siege: `unit_heal_rate` (`unit/actions.rs`), the guards' muster (`city_do_guards`,
+  `city/guards.rs`; `city_repair_sentinels` until 2026-11-30).
 - Shore fire: `engagement/shore.rs` (`ShoreShip`, `ShoreShot`, `engage_shore_ships`,
   `engage_shore_fire`), `formation::shore_shot` (the resolver's side, pure), `Setup::shore`,
   `EngagePreview::shore`, `ReportSide::shore`, `LogEvent::ShoreFire`.
@@ -364,7 +365,7 @@ Choices made where this spec was silent (each open to change):
 - **Shore fire.** "A player of that side": a team of the side (the attacker's units' teams; the
   defender's units' and the defended city's). A ship's A is its sea strength x100 (its strength on
   the units' x10 stat scale, in A's hundredths); the target's Dv is its Dv against a hitter with no
-  unit terms (`engage_dv_alone`; a Sentinel's, the set-up's). The choice is SHOOT's reach and the
+  unit terms (`engage_dv_alone`). The choice is SHOOT's reach and the
   normal choice without nearby first (the ship has no lane). A shot never takes a unit below 1 HP
   (as every other pre-battle damage), so it kills nobody. The attacker's ships fire first, then the
   defender's, after the Thunderhead Tower's strike and before the battle; each shot draws r from the

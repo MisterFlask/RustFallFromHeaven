@@ -88,7 +88,7 @@ spell as one that marches with the army and values each battle spell a sphere op
 | Sphere (node: school tech) | Map spell (FFH2) | Battle effect | Kind | Engine |
 |---|---|---|---|---|
 | Air (Elementalism) | Fair Winds | **Shock**: lightning, 80 | damage | E1 |
-| Earth (Elementalism) | Wall of Stone | **Wall of Stone**: a Sentinel (docs/SIEGES.md) stands in front of the caster's lane for the battle | summon | E3 |
+| Earth (Elementalism) | Wall of Stone | **Wall of Stone**: a Sentinel (docs/SIEGES.md) stands in front of the caster's lane for the battle (not built; Sentinels were replaced by city guards on 2026-11-30: docs/SIEGES.md) | summon | E3 |
 | Fire (Elementalism) | Blaze | **Firebolt**: fire, 80 | damage | E1 |
 | Water (Elementalism) | Spring | **Wave**: physical, 60, at the front enemy of a lane, which is always knocked back a row | damage | E1 (a strike's reach, a knock-back) |
 | Chaos (Necromancy) | Dance of Blades | **Wild Edge**: own front row +15 crit | charm | E2 |

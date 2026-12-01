@@ -8,6 +8,8 @@ This copy was generated just before the pass was applied: the bracketed values a
 sheets. Its HP columns are the HP of then: since 2026-11-29 every sheet's HP is half of it, rounded
 half up (120 -> 60, 180 -> 90, 100 -> 50, 80 -> 40, 70 -> 35, 60 -> 30; the Sentinel 50;
 docs/ENGAGEMENTS.md, "One round, half the HP"). The damage of a hit (below) is unchanged.
+The Sentinel in these tables is gone: Sentinels were replaced by city guards on 2026-11-30
+(docs/SIEGES.md, which has the guard types' sheets).
 
 ## What the pass does
 

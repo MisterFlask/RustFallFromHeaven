@@ -396,9 +396,12 @@ many defenders beyond the barbarian and capital quotas our cities hold, and wher
   times its hostility (at war 3, our war in preparation 1.8) times its power over ours when it is
   the stronger (up to 3). The front holds two or three, the interior none, at the old cost.
 - Production, the defenders' placement (`units::garrison_quota`: spare defenders walk from the
-  interior to the border) and the upkeep scrapping read the same number. The placement has one
-  floor of its own: the first capital keeps the five garrison units of its starting home squad
-  (`units::capital_keep`, docs/START.md), and the settlers take no escort from them. Sorties
+  interior to the border) and the upkeep scrapping read the same number. (Until 2026-11-30 the
+  placement had one floor of its own, `units::capital_keep`: the first capital kept the five
+  garrison units of its starting home squad. The home squad is gone; every city has its guards,
+  docs/START.md and docs/SIEGES.md.)
+  TODO(lead): whether `units::garrison_quota` and the production quota count a city's guards.
+  Sorties
   (`defense::sortie_ok`, More Naval AI's `AI_leaveAttack(1, 70, 175)`): a defender beyond its
   city's quota attacks out at 80% odds only while our strength in the city is 175% of the enemy's
   within two plots.
@@ -978,14 +981,12 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
   be fought: the attackers in the strike's own order, each against the defender the rules put up
   against it; a lost fight still wounds (the rounds won before dying, first strikes counted),
   a siege engine's win leaves the defender at its combat limit, collateral damage hits the
-  other defenders. The city's defence modifier stands in for its Sentinels (a battle adds no
-  city defence to the defenders, and a bombard hits the Sentinels and the soldiers, not the
-  defence: docs/SIEGES.md), by `combat_sim::wall_cut`: with no Sentinel standing (no walls,
-  breached, the city in occupation) the whole modifier is dropped, with or without engines; with
-  Sentinels standing it counts in proportion to the HP the least damaged one keeps after three
-  turns of the force's bombards by the rule's own formula (the `siege` callers) or as they stand;
-  never more than the city gave that defender. `military::field_sim` and the crusade Host's cover
-  pass it too. The force covers the city when every defender is 70% sure to be dead (60% for the
+  other defenders. Until 2026-11-30 the city's defence modifier stood in for its Sentinels, by
+  `combat_sim::wall_cut` (the modifier in proportion to the HP the least damaged Sentinel kept
+  after three turns of the force's bombards; `military::field_sim` and the crusade Host's cover
+  passed it too). Sentinels were replaced by city guards, real units whose HP and defence grow
+  with the city's defence (docs/SIEGES.md).
+  TODO(lead): how the duel model (`combat_sim`, `wall_cut`, `field_sim`, the Host's cover) counts a city's guards now. The force covers the city when every defender is 70% sure to be dead (60% for the
   conquerors, `BOLD_STRIKE`); committing to *march* wants a reserve, every defender 90% sure
   (so stacks do not advance understrength), but a committed force already positioned next to
   or beside the city *strikes at acceptable odds* -- it expects to clear the defenders without
@@ -1063,10 +1064,10 @@ on ...").
 land army at war that would only hold where it stands -- the idle hold of step 12, or an
 operation's stack waiting two plots or more from its target (March and Gather waiting) -- takes the Raid order on the enemy city whose countryside it stands on
 when the rules allow it, it is not the besieger next to its operation's target, the raid would not
-end that city's investment, its forecast share is at least 1 gold, and the guard's sally forecast
+end that city's investment, its forecast share is at least 1 gold, and the sally force's forecast
 against its plot is below `RAID_SALLY_ODDS` (asked last, once per stack and plot a turn). A raiding
 stack keeps the order by holding (step 10, and the same hold points) until a branch above the hunt
-moves it (a move ends the order by rule), the guard's forecast reaches `RAID_SALLY_ODDS` (it ends
+moves it (a move ends the order by rule), the sally force's forecast reaches `RAID_SALLY_ODDS` (it ends
 the order and decides again), or it stands next to its operation's target in a Strike, StepIn or
 March phase (it ends a raid on that city: it is the besieger there). The AI's cities keep the
 rules' `Favoured` posture.
@@ -1830,7 +1831,7 @@ hunt (`party_turn`):
   is kept while it passes: the group's mission AI (`MISSIONAI_GUARD_BONUS`, which no other AI code
   uses) holds it, saved with the game.
 - On the enemy's land it counts `party` / `abroad` a turn.
-- It takes the Raid order where the guard's forecast is under `RAID_SALLY_ODDS`, and keeps it as
+- It takes the Raid order where the sally force's forecast is under `RAID_SALLY_ODDS`, and keeps it as
   section 9 says.
 - With nothing it may raid it walks home (`party` / `goes_home`). With everyone home, the raid
   war lapses by the quiet rule.
