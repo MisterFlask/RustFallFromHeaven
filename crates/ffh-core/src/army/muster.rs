@@ -238,6 +238,49 @@ impl Game {
             .collect()
     }
 
+    /// Why a muster command of army `a` with `picks` is refused as a whole (all its picks are
+    /// placed or none); `None` if it can be given. Each pick's own refusal
+    /// ([`Game::army_muster_pick_refusal`]), then the picks together, each with the command's
+    /// earlier picks counted: a unit class's limit, and for a commissioned army its commission's
+    /// places.
+    pub fn army_muster_command_refusal(&self, a: ArmyId, picks: &[UnitType]) -> Option<String> {
+        if let Some(why) = self.army_muster_refusal(a) {
+            return Some(why.to_string());
+        }
+        if picks.is_empty() {
+            return Some("No units picked.".to_string());
+        }
+        let army = &self.armies[a];
+        let (p, team) = (army.owner, self.players[army.owner].team);
+        let (cap, held) = (self.commission_places(), self.army_muster_places(a));
+        let mut places = 0;
+        let mut earlier: Vec<(UnitClassType, i32)> = Vec::new();
+        for &unit in picks {
+            if let Some(why) = self.army_muster_pick_refusal(a, unit) {
+                return Some(why);
+            }
+            let name = self.d.text.name(&self.d.units[unit].base.description);
+            let class = class_of(self.d, unit);
+            let before = earlier.iter().find(|&&(k, _)| k == class).map_or(0, |&(_, n)| n);
+            if before > 0 {
+                let team_making = self.team_get_unit_class_making(team, class) + before;
+                let player_making = self.players[p].unit_class_making[class] + before;
+                if self.is_unit_class_maxed_out(class, team_making) || self.team_is_unit_class_maxed_out(team, class, team_making) || self.player_is_unit_class_maxed_out(p, class, player_making) {
+                    return Some(format!("The unit limit does not allow {} more {name}.", before + 1));
+                }
+            }
+            match earlier.iter_mut().find(|(k, _)| *k == class) {
+                Some((_, n)) => *n += 1,
+                None => earlier.push((class, 1)),
+            }
+            places += 1 + self.d.units[unit].large as i32;
+            if army.commissioned && held + places > cap {
+                return Some(format!("A commission covers {cap} places. This army and its orders hold {held}."));
+            }
+        }
+        None
+    }
+
     // ---------------------------------------------------------------------------------------
     // Commands
     // ---------------------------------------------------------------------------------------
@@ -252,8 +295,9 @@ impl Game {
         if picks.is_empty() {
             return Err("No units picked.".into());
         }
-        if let Some(why) = self.army_muster_refusal(a) {
-            return Err(why.into());
+        // (The whole command: a refused pick places none.)
+        if let Some(why) = self.army_muster_command_refusal(a, picks) {
+            return Err(why);
         }
         let c = self.army_own_city(a).ok_or_else(|| "The army is not in one of your cities.".to_string())?;
         let data2 = opt_to_i32(ai);
