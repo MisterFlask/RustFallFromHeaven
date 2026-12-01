@@ -28,7 +28,7 @@ import { ROOT, parseArgs, findBin, tempDir, startServer, stage, until, skipped, 
 const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", gpu: "flag" });
 const OUT = path.resolve(args.out ?? path.join(ROOT, "docs", "shots", "guards"));
 const ASSETS = path.resolve(args.assets ?? path.join(ROOT, "crates", "ffh-play", "assets"));
-const VIEW = { width: 1100, height: 800 };
+const VIEW = { width: 1100, height: 1000 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const frame = () => (args.gpu ? 2500 : 30000);
 const TIP = [".tooltip:not([hidden])", ".tip-side:not([hidden])"];
@@ -151,7 +151,14 @@ async function plotTip(page, p, name) {
   await page.mouse.move(p.x, p.y);
   await until(() => page.evaluate(() => /Guards \d\/\d/.test(document.querySelector(".tooltip:not([hidden])")?.textContent ?? window.ffh.mapView.tip?.textContent ?? "")), "the city's tooltip", 180000, 500);
   await sleep(frame());
-  const tip = await boxOf(page, TIP, 8);
+  // The tooltip's box: the positioned element holding the city line, and its reminder boxes.
+  await page.evaluate(() => {
+    const line = [...document.querySelectorAll("body *")].filter((e) => e.getClientRects().length && /Guards \d\/\d/.test(e.textContent)).pop();
+    let e = line;
+    while (e && e !== document.body && !/^(fixed|absolute)$/.test(getComputedStyle(e).position)) e = e.parentElement;
+    if (e && e !== document.body) e.setAttribute("data-shot", "plot-tip");
+  });
+  const tip = await boxOf(page, ['[data-shot="plot-tip"]', ".tip-side:not([hidden])"], 8);
   const x0 = Math.min(p.x - 60, tip.x), y0 = Math.min(p.y - 60, tip.y);
   await shoot(page, { x: x0, y: y0, w: Math.max(p.x + 60, tip.x + tip.w) - x0, h: Math.max(p.y + 40, tip.y + tip.h) - y0 }, name);
   console.log(`  ${await tipText(page)}`);
@@ -173,7 +180,7 @@ async function closeCity(page) {
 }
 
 /** Hovers `sel` (scrolled into view) and crops it with its tooltip and reminder boxes. */
-async function hoverShot(page, sel, name, re) {
+async function hoverShot(page, sel, name, re, also = []) {
   await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center" }), sel);
   await sleep(600);
   const r = await page.evaluate((s) => {
@@ -187,7 +194,7 @@ async function hoverShot(page, sel, name, re) {
   await page.mouse.move(r.x, r.y);
   await until(() => page.evaluate((src) => new RegExp(src).test([...document.querySelectorAll(".tooltip:not([hidden])")].map((t) => t.textContent).join(" ")), re.source), `the tooltip of ${sel}`, 30000, 250);
   await sleep(800);
-  await shoot(page, await boxOf(page, [sel, ...TIP], 8), name);
+  await shoot(page, await boxOf(page, [sel, ...also, ...TIP], 8), name);
   console.log(`  ${await tipText(page)}`);
   await hideTips(page);
 }
@@ -207,7 +214,7 @@ async function shots(browser, bin, saves) {
   await onStage(browser, bin, saves, "guards", async (page, st) => {
     await mapShot(page, st.x, st.y, "guards-map.png");
     // The tooltip opens below the pointer: the city in the upper part of the view first.
-    await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y + 3, { animate: false }), [st.x, st.y]);
+    await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y - 3, { animate: false }), [st.x, st.y]);
     await sleep(frame());
     const p = await screenOf(page, st.x, st.y);
     if (!p) throw new Error("the city is off screen");
@@ -228,7 +235,7 @@ async function shots(browser, bin, saves) {
       throw e;
     }
     await sleep(1500);
-    await shoot(page, await boxOf(page, ['.modal[data-tag="squads"]'], 4), "guards-squads.png");
+    await shoot(page, await boxOf(page, ['.modal[data-tag="squads"] .sq-card.guard'], 48), "guards-squads.png");
     await page.keyboard.press("Escape");
   });
   await onStage(browser, bin, saves, "siege-hunger", async (page, st) => {
@@ -237,7 +244,7 @@ async function shots(browser, bin, saves) {
     console.log(`besieged city: ${c.guards.name} ${c.guards.alive}/${c.guards.of}, besieged ${c.besieged}`);
     await mapShot(page, c.x, c.y, "siege-map.png");
     await openCity(page, st.city);
-    await hoverShot(page, ".modal.city-screen .chip.besieged", "siege-city.png", /Besieged by/);
+    await hoverShot(page, ".modal.city-screen .chip.besieged", "siege-city.png", /Besieged by/, [".modal.city-screen .chip.guards"]);
     await hoverShot(page, ".modal.city-screen .chip.guards", "siege-guards-tip.png", /No muster while besieged/);
     await hoverShot(page, await buildingChip(page, "Palisade"), "palisade-help.png", /Guards/);
     await closeCity(page);

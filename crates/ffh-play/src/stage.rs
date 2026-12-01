@@ -1523,6 +1523,15 @@ pub fn siege(dir: &Path, kind: &str) -> Result<Json, String> {
     // A Palisade: its guards become Palisade Guards before the siege starts.
     if let Some(wall) = s.g.d.ty("BUILDING_PALISADE") { s.g.city_set_num_real_building(c, wall, 1); }
     s.g.city_sync_guard_type(c);
+    // `siege-hunger` (the screenshots' besieged city): one guard fallen, one hurt, so that the
+    // squad's pips and its stopped muster show.
+    if kind == "siege-hunger" {
+        let guards = s.g.city_guard_units(c);
+        if let [first, .., last] = guards[..] {
+            s.g.units[first].damage = 50;
+            s.g.unit_remove_quietly(last);
+        }
+    }
     s.g.player_army_sync(owner);
     s.g.player_squad_sync(owner);
     let warrior = s.g.d.t("UNIT_WARRIOR");

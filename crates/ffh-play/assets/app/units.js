@@ -1722,6 +1722,12 @@ const CLICK_HINT = "Click: select its group. Ctrl-click: add or remove this unit
 /** The selection's army in one line: its size, its standing order, whether it is held; the Armies
  *  screen [F5] has the rest. Null unless every selected unit is in one army. */
 function armyLine() {
+  // A selection of a city's guards (docs/SIEGES.md): their body, `Vallus guards · 4 units`.
+  const sel = (S.sel?.units ?? []).map((id) => S.units.get(id)).filter(Boolean);
+  if (sel.length && sel.every((u) => u.guard)) {
+    const c = cityAt(sel[0].x, sel[0].y);
+    return h("div.army-line.guard-line", h("b", c ? `${c.name} guards` : "City guards"), h("span.dim", ` · ${sel.length} unit${sel.length === 1 ? "" : "s"}`));
+  }
   const ids = (S.sel?.units ?? []).map((id) => S.units.get(id)?.army);
   const a = ids.length && ids.every((x) => x === ids[0]) ? armyById(ids[0]) : null;
   if (!a) return null;

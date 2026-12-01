@@ -103,7 +103,13 @@ async function main() {
     });
     console.log(`start plot (${at.x}, ${at.y}): ${at.n} units`);
     await page.evaluate((ids) => window.ffh.units.select(ids, { center: true }), at.ids);
-    await until(() => page.evaluate(() => !!document.querySelector("#unit-panel .squads-open")), "the unit panel", 60000);
+    try {
+      await until(() => page.evaluate(() => !!document.querySelector("#unit-panel .squads-open")), "the unit panel", 60000);
+    } catch (e) {
+      await page.screenshot({ path: path.join(OUT, "failure.png") });
+      console.error(`the unit panel: ${await page.evaluate(() => (document.querySelector("#unit-panel")?.textContent ?? "none").slice(0, 400))}; dialogs: ${await page.evaluate(() => [...document.querySelectorAll(".modal")].map((m) => m.dataset.tag ?? m.className).join(", "))}`);
+      throw e;
+    }
     await sleep(frame());
     await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
     // The map around the start, above the unit panel (the view centred a few plots south).
