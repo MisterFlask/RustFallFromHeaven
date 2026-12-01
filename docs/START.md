@@ -121,14 +121,19 @@ settlers and garrisons the new cities.
   cities); the settlers take an escort from it when it stands in the city they leave
   (`escort_on_plot`), and the escort becomes the new city's garrison, as with any field unit.
   When it is away, the city trains an escort as before (`expansion::prepare_escorts`).
-TODO(lead): whether `production::choose` and `military::army` step 2 (a fighter turned into the garrison in a city without one) count the capital's Town Guards as its garrison, and so whether the field squad gives the capital a unit.
+- **The capital's guards are its garrison.** The garrison quota counts a city's guards
+  (`production::garrison`, docs/SIEGES.md, "AI"), so the capital trains no garrison unit while its
+  five Town Guards meet the quota, and `military::army`'s step for a city without a garrison (a
+  fighter turned into its garrison) does not take a unit of the field squad.
 
 ## Measured (100 turns, seeds 1-6, 6 civilizations, small map)
 
 These tables and the two sections after them were measured with the rule of 2026-11-29 (two
 squads, the home squad in the capital, no guards); the numbers are kept as a record. The rule of
-2026-11-30 (one squad, the Town Guards) is not measured yet.
-TODO(lead): measure the start with one squad and the city guards.
+2026-11-30 (one squad, the Town Guards) was measured in the guards' guardrail (docs/SIEGES.md,
+"Measured": 16 games, 200 turns): no civilization of the 96 was dead at turn 25 or 50, as on
+master; cities, population and techs at turns 25 and 50 are master's within a tenth; the mobile
+fighters a civilization has at turn 25 are 6.9 (master, with the home squad: 12.0).
 
 `ffh stats --civs 6 --turns 100 --at 10,25,50,100`, the base being the fork point (the measuring
 fields only). "Starting fighters" are the units created on turn 0 that fight (the squads, the
@@ -225,4 +230,8 @@ units, the upkeep define), `crates/ffh-core/tests/start_squads.rs` (the army on 
 for a human and an AI seat, its unit AI, one Auto squad with Warriors in front, a save, a player
 added later gets none, a killed army's name is free again). The AI's test of the home squad
 (`the_capital_keeps_its_home_squad`) went with it.
-TODO(lead): confirm the tests' names and what they check after the change (one squad a civilization, `INITIAL_BASE_FREE_UNITS` 9).
+Their names since 2026-11-30: in ffh-data `every_playable_civilization_has_one_squad_it_can_field`,
+`the_kits`, `who_has_none`, `the_upkeep_allowance_covers_the_squad` (`INITIAL_BASE_FREE_UNITS` 9);
+in ffh-core `every_start_has_one_squad_on_its_plot`,
+`one_army_and_the_capital_founded_with_its_guards`, `a_save_keeps_the_squads`,
+`a_player_entering_later_gets_none`, `killed_starting_units_leave_no_army_names_taken`.

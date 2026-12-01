@@ -99,7 +99,7 @@ type would otherwise stand in two squads). Nothing new is saved: a band is units
 
 ## How the barbarian AI plays a band
 
-`crates/ffh-ai/src/units.rs` (`barbarian`, `is_band`, `band_wins`, `band_hunt_target`,
+`crates/ffh-ai/src/units.rs` (`barbarian`, `is_band`, `band_goes`, `band_hunt_target`,
 `is_raiders`, `muster`, `musters_in_city`). A band is a barbarian group with two or more land
 fighters (not animals: they never group).
 
@@ -107,9 +107,19 @@ fighters (not animals: they never group).
   the rules' battle forecast (`forecast::forecast`, 20 battles, the engagement played on a private
   RNG): it attacks when the plot falls or the defending line is wiped out with at least 50% (the
   barbarians' aggression kept), and hunts the first of its best three targets (nearest first, as
-  before) that it beats at 50% on its next turn. An attack whose power is under a quarter of the
+  before) that it would attack on its next turn. An attack whose power is under a quarter of the
   defenders' is declined without a forecast. A lone barbarian decides on its head's duel odds, as
   in FFH2.
+- **A city: on the trade** (2026-12-01, with the city guards). A battle is one round, so a city's
+  five guards are never wiped out in one, and the test above would never send a band at a city
+  again. On a city's plot a band also attacks when the forecast's trade favours it
+  (`forecast::Est::trade_favours`): the defenders are expected to lose units, at least as many as
+  the band, and the band less than half of its own. One attack a turn, as before: a band does not
+  press on. It decides again each turn, and the city it stands next to is besieged, so its guards
+  neither heal nor return (docs/SIEGES.md). A band's hunt now takes enemy cities as targets by the
+  same test (before, the hunt skipped cities, and a band reached one only by walking past it)
+  **(default)**. Tests (`units::tests`): a band of four Skeletons attacks a city held by five Town
+  Guards, not one held by five Palisade Guards, and not one with four Axemen in it.
 - **The muster (barbarian cities).** The barbarians' raiders (army-role groups of land units that
   fight: not animals, not garrisons) on one plot join into one group while they fit in a squad's
   places (a large unit counting two), lone units and bands alike; only units with their full moves
@@ -133,23 +143,35 @@ fighters (not animals: they never group).
 ## A band against a city's guards
 
 Every city has five guards from its founding (docs/SIEGES.md): a new city's Town Guards are what a
-band meets first. The battles lab (2026-11-30, `ffh battles`, 300 runs a line, a new city with no
-culture, the band pressing on to three battles), five Town Guards against a band of four; taken /
-repulsed / held:
+band meets first. The battles lab (2026-12-01, `ffh battles`, the rules as built, 300 runs a line:
+a new city with no culture and no soldiers, `guards`), the band's squad fighting three battles;
+taken / repulsed / held, and the units lost on average:
 
-| Band | Taken | Repulsed | Held |
-|---|---|---|---|
-| 4 Skeletons (a Barrow) | 41% | 15% | 43% |
-| 4 Warriors | 27% | 33% | 39% |
-| 3 Warriors, 1 Archer | 8% | 68% | 23% |
-| 4 Axemen | 76% | 0% | 22% |
-| 4 Goblins (a Goblin Fort) | 0% | 96% | 4% |
-| 4 Lizardmen (the Ruins) | 0% | 49% | 51% |
+| Guards | Band | Taken | Repulsed | Held | Band lost | Guards lost |
+|---|---|---|---|---|---|---|
+| 5 Town Guards | 4 Skeletons (a Barrow) | 23% | 28% | 48% | 2.9 | 3.5 |
+| 5 Town Guards | 5 Skeletons (from turn 75) | 90% | 0% | 10% | 1.6 | 4.9 |
+| 5 Town Guards | 4 Goblins (a Goblin Fort) | 0% | 97% | 3% | 4.0 | 0.3 |
+| 5 Town Guards | 4 Lizardmen (the Ruins) | 0% | 68% | 32% | 3.7 | 0.5 |
+| 5 Town Guards | 4 Warriors | 12% | 55% | 33% | 3.4 | 3.0 |
+| 5 Town Guards | 3 Warriors, 1 Archer | 9% | 68% | 23% | 3.5 | 2.8 |
+| 5 Town Guards | 4 Axemen | 67% | 2% | 31% | 1.8 | 4.5 |
+| 5 Palisade Guards | 4 Skeletons | 0% | 98% | 2% | 4.0 | 1.0 |
+| 5 Palisade Guards | 5 Skeletons | 8% | 36% | 55% | 3.9 | 2.7 |
+| 5 Palisade Guards | 4 Axemen | 3% | 71% | 25% | 3.6 | 2.3 |
 
-Measured with stand-in units before the rules were built; the Palisade's and the Walls' guards
-against bands of Warriors and Axemen are in docs/SIEGES.md, "Measured".
-TODO(lead): re-measure with the rules as built.
-TODO(lead): how the barbarian AI now attacks a guarded city (whether a band presses on, and its forecast against the guard squad fighting last).
+The lab's three battles are an assault in one turn (the squad presses on). A barbarian band does
+not press on: it attacks once a turn while the forecast's trade favours it ("How the barbarian AI
+plays a band"), and the city it stands next to is besieged, so the guards it killed do not return
+and the wounded do not heal while it stays; three turns of a band are close to the lab's three
+battles, with the city's owner free to answer between them. A single battle never takes the city
+(100% held on every line): four Skeletons kill 1.3 Town Guards and lose 0.8 in it. The Walls'
+guards and the larger squads are in docs/SIEGES.md, "Measured".
+
+Played games (the guardrail of docs/SIEGES.md, "Measured": 16 games, 200 turns): barbarians took
+32 cities from civilizations with bands of (4, 40, 5) against the guards (39 on master with bands
+of (2, 40, 5) and no guards; 18 before the band's city test was changed), and civilizations took
+53 barbarian cities (38 on master).
 
 ## What the player is told
 
@@ -178,7 +200,8 @@ against the bands with `BARBARIAN_BAND_TURNS` 40 (the shipped value) and 25 (2, 
 and cities made bands, are in git history.) These tables and "Why 40 turns" below were measured
 with bands starting at 2, (2, 40, 5), and cities without guards, before the change of 2026-11-30 (bands start at 4; city guards, docs/SIEGES.md); the numbers are kept as a
 record.
-TODO(lead): measure the bands of (4, 40, 5) against cities with guards.
+The bands of (4, 40, 5) against cities with guards: "A band against a city's guards" above and
+docs/SIEGES.md, "Measured".
 
 | Measure | Base | Bands (2, 40, 5) | Bands (2, 25, 5) |
 |---|---|---|---|

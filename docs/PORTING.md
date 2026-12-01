@@ -178,8 +178,8 @@ went wrong", below.)
   the field's Sentinels (`battle_sentinels`, `battle_sentinel_defense`), `shots_at_walls`, and the
   Sentinels' interception and "Sentinels first" targeting; `damage_vs_walls` is `damage_vs_guards`,
   `sentinel_ranged_resist` is `guard_ranged_resist`, `sentinel_unit` is the building's
-  `guard_unit`, `sentinel_repair_change` is `guard_muster_change`. Measured in the lab with stand-in
-  units before the rules were built (docs/SIEGES.md, "Measured").
+  `guard_unit`, `sentinel_repair_change` is `guard_muster_change`. Measured in the lab and in played
+  games (docs/SIEGES.md, "Measured").
 - **The cards' guard effects** (2026-11-30, with the city guards; docs/CARDS.md): the Bastion
   gives the defenders of its plot +50% defence (`battle_defender_defense`, the larger of it and an
   improvement's `engagement_defense`) in place of its Sentinels **(default)**; the Cairn has

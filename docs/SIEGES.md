@@ -121,7 +121,10 @@ values, upgrade or weapon tier.
   investment's count of defenders (below), the barbarians' density counts (docs/BARBARIANS.md: a
   barbarian city's guards are subtracted, so they spawn no fewer bands), or any rule's "number of
   units" threshold.
-  TODO(lead): list the "number of units" thresholds that skip guards (the world spells and others the code survey found).
+  In the rules these are the unit cost (free units), the barbarians' density and the animals'
+  quota; in the AI, the world spells' unit-count thresholds (25 / 40 / 60 units,
+  `world_spells.rs`), an event's XP valuation and the telemetry's military counts (`mil`,
+  `mil_units`, `mil_str`; the guards are the fields `guards` and `cap_guards`).
 - **The no-defender anger**: a city with a living guard has none **(default)**. Guards give no
   other happiness.
 - **Hunger and Starvation**: a guard takes no Starvation damage and is not starving in a battle.
@@ -328,42 +331,137 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does:
   (`campaign::attack_would_bombard`, as `group_attack_force` does: an AI group's bombard turns 1 to
   7), and `bombard()` orders the bombard whenever the mission's own test allows it.
 
-TODO(lead): how the siege operation's gather, march and step-in decisions (`covers`, `ok_all`, `ok_near`), the target's score, `military::field_sim` and the crusade Host's cover judge a city's guards now (the duel model's `combat_sim::wall_cut` stood in for the Sentinels).
-TODO(lead): how the AI counts its own guards in its garrison quota, and how barbarian bands press on at a guarded city.
+
+With the guards (2026-12-01; `crates/ffh-ai`, each ad hoc as a rules change allows):
+- **Its own garrison.** The garrison quota counts the city's guards (the owner's rule):
+  `production::garrison` returns the defenders with the guards, their power (a guard's grown by
+  the city's defence) and the soldiers among them; `units::garrison_quota` adds the guards. A city
+  whose guards meet its quota trains and keeps no soldier for it; under a threat above what its
+  garrison's power holds it still trains soldiers (the emergency's head-count cap counts soldiers
+  only).
+- **The duel model** (`combat_sim`: the siege operation's gather, march and step-in decisions
+  `covers`, `ok_all`, `ok_near`, the target's force, `military::field_sim`, the crusade Host's
+  objective): the city's defence where a battle puts it (`pair`): a guard counts the whole of it,
+  any other defender none; a force's engines take three turns of bombards off every guard's HP
+  first, with no floor (`guard_bombard`). The Sentinels' proxy `wall_cut` is gone.
+- **The strike on the trade.** A battle is one round and the guards fight last, so a turn's
+  battles rarely take a guarded city and the forecast's chance that it falls is near 0. The siege
+  operation therefore also enters its strike, attacks and presses on while the forecast's trade
+  favours it (`forecast::Est::trade_favours`: the defenders are expected to lose units, at least
+  as many as we do, and we less than half of ours): the guards of a besieged city neither heal nor
+  muster, so what a battle takes off them stays taken. Not a probe's first battle. The crusade's
+  Host strikes by the same rule (`campaign::strike_forecast`).
+- **The war gates.** Guards have no power in the rules, and cities that their guards hold train no
+  garrison soldiers, so every civilization's defensive power read low and wars were declared twice
+  as often (the guardrail below). The AI's comparisons (`diplomacy::defensive_power`,
+  `defensive_power_against`: war, peace, pacts, deterrence, the council, the probes) add **one
+  city's guard squad** to a team's defensive power: the mean of its cities' guards, each valued at
+  the power of the trainable land unit with the most defence no more than the guard's
+  (`guard_equivalent_power`). One city's and not the empire's, because guards never gather: an
+  army meets them one city at a time (and counted whole, the gates hardly opened: 4 wars in 16
+  games). The size of this term was set on that measurement; it is a patch on gates that were
+  tuned on garrisons of soldiers, not an estimate. `diplomacy::city_best_defense` (the war gate's
+  "can we take a city") grows a guard by its city's defence.
+- **Barbarian bands** attack a city once a turn while the same trade test holds, and hunt enemy
+  cities by it (docs/BARBARIANS.md, "How the barbarian AI plays a band").
+- **Casters and loops.** No caster picker chooses a guard; the civilizations' code that spends
+  units in a city "while others can defend" counts guards among those others (they are). A test
+  plays a full AI turn of a civilization and of the barbarians and finds every guard as it was
+  (`units::tests::a_full_ai_turn_leaves_the_guards_alone`).
 
 ## Measured
 
-TODO(lead): re-measure with the rules as built.
+**The battles lab** (`ffh battles`, 2026-12-01, the rules as built, 300 runs a line; the ground
+words `guards`, `palisade guards` and `walls guards`: a new size-6 city with no culture and no
+soldiers, its five guards whole, docs/ENGAGEMENTS.md "Balance lab"). One battle never takes the
+city or wipes out the attackers (100% held on every line), so the lines are assaults: the attackers
+press on, up to three battles in the turn. Taken / repulsed (the attackers' line is gone) / held
+(both lines stand after the last battle), and the units each side lost on average:
 
-The battles lab (`ffh battles`, 2026-11-30, 300 runs a line; a new city with no culture, the
-attackers pressing on to three battles), measured with stand-in units before the rules were built.
-Taken / repulsed / held:
+| Guards | Attackers | Taken | Repulsed | Held | Attackers lost | Guards lost |
+|---|---|---|---|---|---|---|
+| 5 Town Guards | 4 Skeletons | 23% | 28% | 48% | 2.9 | 3.5 |
+| 5 Town Guards | 5 Skeletons (a band from turn 75) | 90% | 0% | 10% | 1.6 | 4.9 |
+| 5 Town Guards | 4 Goblins | 0% | 97% | 3% | 4.0 | 0.3 |
+| 5 Town Guards | 4 Lizardmen | 0% | 68% | 32% | 3.7 | 0.5 |
+| 5 Town Guards | 4 Warriors | 12% | 55% | 33% | 3.4 | 3.0 |
+| 5 Town Guards | 3 Warriors, 1 Archer | 9% | 68% | 23% | 3.5 | 2.8 |
+| 5 Town Guards | 4 Axemen | 67% | 2% | 31% | 1.8 | 4.5 |
+| 5 Town Guards | a starting field squad (3 Warriors, Slinger, Apprentice) | 62% | 16% | 22% | 2.9 | 4.4 |
+| 5 Palisade Guards (Palisade +10%) | 4 Skeletons | 0% | 98% | 2% | 4.0 | 1.0 |
+| 5 Palisade Guards (Palisade +10%) | 5 Skeletons | 8% | 36% | 55% | 3.9 | 2.7 |
+| 5 Palisade Guards (Palisade +10%) | 4 Warriors | 0% | 99% | 1% | 4.0 | 0.7 |
+| 5 Palisade Guards (Palisade +10%) | 4 Axemen | 3% | 71% | 25% | 3.6 | 2.3 |
+| 5 Palisade Guards (Palisade +10%) | 3 Axemen, 2 Archers | 14% | 41% | 45% | 3.9 | 3.3 |
+| 5 Palisade Guards (Palisade +10%) | 3 Champions, 2 Longbowmen | 100% | 0% | 0% | 0.6 | 5.0 |
+| 5 Wall Guards (Walls +25%) | 4 Axemen | 0% | 97% | 3% | 4.0 | 1.1 |
+| 5 Wall Guards (Walls +25%) | 3 Axemen, 2 Archers | 0% | 94% | 6% | 4.9 | 1.3 |
+| 5 Wall Guards (Walls +25%) | 3 Champions, 2 Longbowmen | 12% | 10% | 78% | 3.6 | 3.3 |
+| 5 Wall Guards (Walls +25%) | 5 Horsemen | 97% | 0% | 3% | 1.2 | 5.0 |
 
-| Guards | Attackers | Taken | Repulsed | Held |
-|---|---|---|---|---|
-| 5 Town Guards | 4 Skeletons | 41% | 15% | 43% |
-| 5 Town Guards | 4 Warriors | 27% | 33% | 39% |
-| 5 Town Guards | 3 Warriors, 1 Archer | 8% | 68% | 23% |
-| 5 Town Guards | 4 Axemen | 76% | 0% | 22% |
-| 5 Town Guards | 4 Goblins | 0% | 96% | 4% |
-| 5 Town Guards | 4 Lizardmen | 0% | 49% | 51% |
-| 5 Town Guards | a starting field squad (3 Warriors, Slinger, Apprentice) | 74% | 5% | 20% |
-| 5 Palisade Guards (Palisade +10%) | 4 Warriors | 0% | 95% | 4% |
-| 5 Palisade Guards (Palisade +10%) | 4 Axemen | 11% | 51% | 37% |
-| 5 Palisade Guards (Palisade +10%) | 3 Axemen, 2 Archers | 9% | 37% | 53% |
-| 5 Palisade Guards (Palisade +10%) | 3 Champions, 2 Longbowmen | 97% | 0% | 2% |
-| 5 Wall Guards (Walls +25%) | 4 Axemen | 0% | 78% | 20% |
-| 5 Wall Guards (Walls +25%) | 3 Axemen, 2 Archers | 1% | 69% | 29% |
-| 5 Wall Guards (Walls +25%) | 3 Champions, 2 Longbowmen | 46% | 2% | 51% |
-| 5 Wall Guards (Walls +25%) | 5 Horsemen | 52% | 8% | 39% |
+Soldiers fight first: with two Warriors stationed beside the five Town Guards, the same three
+battles take the city 0% of the time for 4 Skeletons and for 4 Warriors and 5% for 4 Axemen (the
+Warriors' squad fights the first battle, the guards the next two).
 
-Why HP 60: the Town Guard lines against the band of Skeletons gave the city taken 70% with HP 50
+Read: a band of four from a lair (Skeletons, Goblins, Lizardmen) or four Warriors against a new
+city's Town Guards is a fight either side can lose, the guards ahead; a band of five Skeletons,
+four Axemen or a starting field squad takes a city that has only Town Guards more often than not.
+A Palisade holds against every band of four and usually against five Skeletons; Walls hold
+against Axemen and Archers, not against Horsemen (the Wall Guards shoot from the middle and rear
+rows, and five Horsemen reach them).
+
+**Why HP 60** (the lab of 2026-11-30, stand-in units before the rules were built: the old Sentinel
+type with the Town Guard's numbers): four Skeletons took the city 41% with HP 60, 70% with HP 50
 and 98% with HP 40, so the Town Guard has the Warrior's 60 HP. With the Archer's 40 HP the Wall
-Guards did worse than the Palisade Guards against melee, so every guard type has 60 HP.
+Guards did worse than the Palisade Guards against melee, so every guard type has 60 HP. The rules
+as built hold somewhat better than the stand-ins did (four Skeletons 23% against 41%, four
+Warriors 12% against 27%); the cause was not traced (the stand-in type had no unit combat class).
+
+**Bombards.** A Catapult's bombard is 15%: every guard of a city without walls loses 15% of its
+max HP a turn to each Catapult, 11% behind Walls (bombard defence 25%). Two Catapults kill a whole
+squad of Town Guards in 4 turns and of Wall Guards in 5; a city with no soldier in it then falls
+to any unit that walks in, without a battle (in the lab such a line reports `no engagement`).
+Soldiers take half the rate and never die of it.
+
+**The guardrail** (`ai_metrics.py --seeds 1-16 --turns 200 --at 25,50,100,150,200`: 16 games, 6
+civilizations, standard map, Noble), master at a3d25b6 against the guards with the AI of
+2026-12-01, and between them the rules alone with the AI changed only mechanically:
+
+| | Master | Rules only | With the AI |
+|---|---|---|---|
+| Wars declared / peace made | 61 / 41 | 136 / 108 | 64 / 50 |
+| Cities civilizations took from each other | 62 | 43 | 39 |
+| Barbarian cities civilizations took | 38 | 18 | 53 |
+| Civilization cities barbarians took | 39 | 18 | 32 |
+| Cities destroyed | 38 | 2 | 25 |
+| Raid wars | 52 | 23 | 68 |
+| Players eliminated | 1 | 5 | 5 |
+| Cities founded | 732 | 665 | 779 |
+| Cities / population / techs a civilization, turn 100 | 2.9 / 9.7 / 6.6 | 2.8 / 8.6 / 6.7 | 2.9 / 8.9 / 6.6 |
+| Cities / population / techs a civilization, turn 200 | 5.2 / 26.1 / 13.3 | 4.7 / 23.9 / 12.4 | 5.7 / 29.4 / 14.6 |
+| Research a turn, turn 200 | 54.5 | 54.6 | 74.3 |
+| Mobile fighters a civilization, turn 25 / 100 / 200 | 12.0 / 15.5 / 25.9 | 11.9 / 23.6 / 40.4 | 6.9 / 9.4 / 16.7 |
+
+("Mobile fighters" is the telemetry's `mil`; in the first two columns it still counted the
+guards' predecessors differently: master's includes the home squad and the garrison soldiers,
+"rules only" includes the guards themselves, the last column leaves the guards out.) Read: the
+war rate is master's again; a war takes fewer cities (0.6 a war against 1.0), which is the guards
+doing what they are for; barbarians take about as many cities as before; civilizations train far
+fewer soldiers (the quota counts the guards) and put the hammers into growth and research.
+Of the five eliminated players four entered in mid-game (the seventh and later players of their
+games) and one is a starting civilization (master's one eliminated player is a starting
+civilization too).
 
 ## Open
 
 - Telemetry of sieges (turns besieged, guards killed, bombard damage) is not counted yet.
-- TODO(lead): how the client shows a city's guard squad (the battle field's art for the guard types, the keyword `KEYWORD_GUARD`, screenshots).
-- The Town Guard's numbers are set by the lab lines above, measured before the rules were built;
-  they are to be checked against played games.
+- **A siege train against guards alone.** Bombards kill guards (no floor), so two Catapults and
+  any unit take a city that holds no soldier in 4 to 5 turns without a battle ("Measured"). The
+  answers within the rules: soldiers in the city (they take half the rate and never die of it),
+  a sally, walls (bombard defence), the Arcane Fortress. Whether that is too cheap is the owner's
+  call; a floor on the guards' bombard damage would be the lever.
+- **The AI trains far fewer soldiers** (the quota counts the guards, the owner's rule): 9.4 mobile
+  fighters a civilization at turn 100 against master's 15.5. Among copies of itself that is
+  cheaper and safe; against a player who masses an army it is not measured beyond the Rush probe
+  below.
+- The guard types borrow sprites (the old Sentinel's; the Treant's): they have no art of their own.

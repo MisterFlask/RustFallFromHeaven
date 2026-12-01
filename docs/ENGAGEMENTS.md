@@ -853,15 +853,25 @@ them.
 `ffh battles FILE [--runs N] [--seed S]` (`crates/ffh-cli/src/battles.rs`) fights staged
 engagements through the rules' own entry: each line of FILE is a matchup (`name | ATTACKERS |
 DEFENDERS | GROUND`, units as `[N*]UNIT[+PROMOTION]..[@row]`, ground words `open`, `forest`,
-`hills`, `river` (the attackers cross a river onto the plot), `city`, `walls`, `fort:N`, `dmg:N`, `waves:N`, `press:N` (the attacking squad presses on at a city, up to N battles in the turn: "Pressing on at a city"), `bombard:N` (turns of siege before the
-assault; an AI stack with siege units then goes on bombarding, up to 10 turns); `city` is a city,
-`walls` a city with Walls, each with the guards the lab stages for it; the module comment has the details), fought
+`hills`, `river` (the attackers cross a river onto the plot), `city`, `walls`, `palisade`,
+`guards`, `fort:N`, `dmg:N`, `waves:N`, `press:N` (the attacking squad presses on at a city, up to
+N battles in the turn: "Pressing on at a city"), `bombard:N` (turns of siege before the assault;
+an AI stack with siege units then goes on bombarding while a guard of the city lives, up to 10
+turns); the module comment has the details), fought
 `--runs` times from a save of the staged world with the RNG reseeded, both sides in the auto
 formation, units without races, traits or weapons; one JSON line of totals per matchup (results,
 units and HP lost, cost, damage by action kind, per unit type: fate, damage dealt, taken and
 healed, actions, misses, crits, kills, rows; per run, the net share of HP and the net hammers of
 HP destroyed, summed and squared for standard errors). About 5 to 7 ms a battle.
-TODO(lead): how the lab stages a `city`'s and a `walls` city's guards (Town Guards and Wall Guards, created whole?), and when the AI stack's bombarding stops now that there are no Sentinels to breach.
+
+*A city's guards in the lab* (2026-12-01). The rules found every city with its guard squad
+(docs/SIEGES.md). A `city`, `walls` or `palisade` line removes it (`city_remove_guards`), so a
+line measures the units it names, as every line written before the guards did. With the word
+`guards` the city keeps its squad: five guards of its wall type (Town Guards; Palisade Guards
+with `palisade`; Wall Guards with `walls`), whole unless `dmg:N`, grown by the city's defence,
+fighting after the named defenders; DEFENDERS may then be `-` (none). The bombard-first of an AI
+stack counts the turns to kill the least damaged guard (`group_get_bombard_turns`), so it
+bombards only at a city that kept its guards.
 
 *How the sides stand* (since 2026-11-29). Each side stands as a player's army would: its army
 units form one army (the defenders of `city` and `walls` stay their city's garrison instead), its

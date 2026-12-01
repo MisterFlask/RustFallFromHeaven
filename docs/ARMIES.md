@@ -238,7 +238,9 @@ campaign's own movement; an idle field stack on the main army's landmass walks t
 defender that walked to another of its cities joins that city's garrison. The starting field
 squad, its only army, plays as one field stack (docs/START.md); its capital is held by its Town
 Guards.
-TODO(lead): how the AI counts a city's guards in its garrison quota and its city defence (the AI's handling of guards).
+Its garrison quota counts a city's guards (docs/AI.md, "Garrisons"; docs/SIEGES.md, "AI"): a city
+whose five guards meet the quota trains and keeps no garrison unit, and trains soldiers only under
+a threat above what its guards hold.
 
 Mages and recon units in its armies (2026-11-29): a caster that marches with a stack is in its
 army, but the main army's size and shortfall count its fighters only (`armies::army_fighters`, all

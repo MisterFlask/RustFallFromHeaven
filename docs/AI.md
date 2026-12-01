@@ -193,7 +193,7 @@ counters, war success, war plans) that the diplomacy below reads.
      the most threatened city; barbarians and animals attack what they can beat,
      else roam (a barbarian band, two or more barbarian land fighters in one group, judges its
      attacks and its hunt targets on the rules' battle forecast of its squad, not on its head's
-     duel odds; barbarian raiders on one plot muster into one band while they fit in a squad,
+     duel odds, and attacks a city once a turn while the forecast's trade favours it; barbarian raiders on one plot muster into one band while they fit in a squad,
      and in a barbarian city a band short of the turn's band size waits there for more:
      docs/BARBARIANS.md; a barbarian standing on an item of its own holds it: the Godslayer and its
      four Greater Werewolves of the Armageddon card The Blade Returns, docs/CARDS.md); a
@@ -400,7 +400,13 @@ many defenders beyond the barbarian and capital quotas our cities hold, and wher
   placement had one floor of its own, `units::capital_keep`: the first capital kept the five
   garrison units of its starting home squad. The home squad is gone; every city has its guards,
   docs/START.md and docs/SIEGES.md.)
-  TODO(lead): whether `units::garrison_quota` and the production quota count a city's guards.
+  The quota counts the city's guards (the owner's rule, 2026-11-30; docs/SIEGES.md):
+  `production::garrison` returns the defenders on the plot with the guards, their power (a guard's
+  grown by the city's defence, as a battle grows it) and the soldiers among them, and
+  `units::garrison_quota` adds the guards to the defenders that chose the city. A city whose guards
+  meet its quota trains and keeps no soldier for it. Under a threat above what the garrison's power
+  holds, the emergency still trains soldiers: its head-count cap counts soldiers only
+  (`production::decide` step 1, the governor's "overwhelmed").
   Sorties
   (`defense::sortie_ok`, More Naval AI's `AI_leaveAttack(1, 70, 175)`): a defender beyond its
   city's quota attacks out at 80% odds only while our strength in the city is 175% of the enemy's
@@ -986,7 +992,13 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
   after three turns of the force's bombards; `military::field_sim` and the crusade Host's cover
   passed it too). Sentinels were replaced by city guards, real units whose HP and defence grow
   with the city's defence (docs/SIEGES.md).
-  TODO(lead): how the duel model (`combat_sim`, `wall_cut`, `field_sim`, the Host's cover) counts a city's guards now. The force covers the city when every defender is 70% sure to be dead (60% for the
+  Since 2026-12-01 the model puts the city's defence where a battle puts it (`combat_sim::pair`):
+  a guard counts the whole of it (`Game::unit_guard_growth`), any other defender none of it (the
+  modifier the rules' duel gave it is cut). A siege's bombards take three turns of each engine's
+  percent off every guard's HP before the attack, with no floor (`combat_sim::guard_bombard`,
+  `SIEGE_BOMBARD_TURNS`); `campaign`, `military::field_sim`, the crusade Host's objective and
+  `warships` read the same model.
+  The force covers the city when every defender is 70% sure to be dead (60% for the
   conquerors, `BOLD_STRIKE`); committing to *march* wants a reserve, every defender 90% sure
   (so stacks do not advance understrength), but a committed force already positioned next to
   or beside the city *strikes at acceptable odds* -- it expects to clear the defenders without
