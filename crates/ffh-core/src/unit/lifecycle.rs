@@ -398,6 +398,12 @@ impl Game {
 
     /// C++ `CvUnit::kill` (CvUnit.cpp:722-1002).
     pub fn unit_kill(&mut self, u: UnitId, delay: bool, player: Option<PlayerId>) {
+        self.unit_kill_as(u, delay, player, false);
+    }
+
+    /// [`Game::unit_kill`]; `quiet` (a city guard removed, [`Game::unit_remove_quietly`]): no
+    /// telemetry death and no fallen record.
+    pub(crate) fn unit_kill_as(&mut self, u: UnitId, delay: bool, player: Option<PlayerId>, quiet: bool) {
         let d = self.d;
 
         // C++ quirk: the unit's own `unitKilled` event can kill it again. The Manes and Angels its
@@ -409,7 +415,7 @@ impl Game {
         if self.dying.contains(&u) {
             return;
         }
-        if self.telemetry.on() {
+        if self.telemetry.on() && !quiet {
             self.tel_kill_mark(u, player);
         }
         // This game's trade (docs/TRADE.md, 4.3): a caravan killed (the rules' own removals unlink
@@ -464,7 +470,8 @@ impl Game {
         let owner = self.units[u].owner;
 
         // FfH: Added by Kael 07/23/2008
-        if self.unit_is_immortal(u) {
+        // (Not in FFH2: a city guard, docs/SIEGES.md, is never reborn elsewhere.)
+        if self.unit_is_immortal(u) && !self.unit_is_city_guard(u) {
             // Not in C++: a lent hero escapes home to its lender, not back to the Host.
             if self.units[u].lent.is_some() && self.crusade_hero_escape(u) {
                 return;
@@ -480,8 +487,8 @@ impl Game {
         }
         // This game's (unit/fallen.rs): a hero killed by harm returns later; another unit is
         // remembered for Resurrection. Read before its equipment drops.
-        let fallen = self.unit_fallen_record(u);
-        if self.telemetry.on() {
+        let fallen = if quiet { None } else { self.unit_fallen_record(u) };
+        if self.telemetry.on() && !quiet {
             self.tel_unit_died(u);
         }
         self.change_global_counter(-info.modify_global_counter);
@@ -832,6 +839,10 @@ impl Game {
             }
 
             if self.group_get_domain_type(group) != Some(self.unit_get_domain_type(u)) {
+                return false;
+            }
+            // City guards (docs/SIEGES.md) share a group with guards only.
+            if g.units.iter().any(|&o| o != u && self.units.contains(o) && self.unit_is_city_guard(o) != self.unit_is_city_guard(u)) {
                 return false;
             }
 

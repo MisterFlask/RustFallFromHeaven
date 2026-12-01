@@ -74,9 +74,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -171,9 +170,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_NOVICE": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -265,9 +263,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_NOVICE", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -462,9 +459,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -565,9 +561,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -671,9 +666,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 2},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_SLINGER"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -784,9 +778,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -876,9 +869,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -969,9 +961,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -1078,9 +1069,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_SLINGER"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -1173,9 +1163,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SCOUT", "UNITCLASS_SCOUT"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -1267,9 +1256,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_APPRENTICE", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -1377,9 +1365,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1, "UNITCLASS_LUCIAN": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -1474,9 +1461,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -1591,9 +1577,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SCOUT"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -1697,9 +1682,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SCOUT", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -1799,9 +1783,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -1897,9 +1880,8 @@
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_APPRENTICE", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
@@ -2097,9 +2079,8 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"]
     ],
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
-    // The home squad (city defense) and the field squad (attack): docs/START.md.
+    // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"],
       ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},

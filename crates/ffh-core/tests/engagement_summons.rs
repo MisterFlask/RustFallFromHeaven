@@ -285,6 +285,8 @@ fn a_summon_made_in_an_enemy_city_does_not_take_it() {
     let city = w.g.player_init_city(p1, x, y, false, true);
     let palisade = w.g.d.t::<BuildingType>("BUILDING_PALISADE");
     w.g.city_set_num_real_building(city, palisade, 1);
+    // (This test is about the spider: the city's guards, docs/SIEGES.md, are removed.)
+    w.g.city_remove_guards(city);
     let barbarian = w.g.barbarian_player();
     let spider = w.unit(barbarian, "UNIT_GIANT_SPIDER", to);
     assert_eq!(w.g.map.plots[to].plot_city, Some(city), "the spider coexists with the city it is invisible to");

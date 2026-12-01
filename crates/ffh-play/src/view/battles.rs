@@ -119,6 +119,7 @@ fn squad_body_label(g: &Game, body: ffh_core::army::SquadBody) -> String {
     match body {
         ffh_core::army::SquadBody::Army(a) => g.armies.get(a).map_or_else(String::new, |a| a.name.clone()),
         ffh_core::army::SquadBody::Garrison(c) => format!("{} garrison", city_name(g, c)),
+        ffh_core::army::SquadBody::Guard(c) => format!("{} guards", city_name(g, c)),
         ffh_core::army::SquadBody::Loose => String::new(),
     }
 }

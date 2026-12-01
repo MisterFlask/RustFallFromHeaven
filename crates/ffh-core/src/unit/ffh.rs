@@ -42,6 +42,8 @@ pub enum SpellRefusal {
     Immobile(i32),
     /// No casting in boats.
     InBoats,
+    /// A city guard casts nothing (docs/SIEGES.md).
+    CityGuard,
     /// Cast in a formation battle only (a battle spell, a battle summon).
     BattleOnly,
     /// The caster needs this promotion.
@@ -362,6 +364,10 @@ impl Game {
         // This game's (docs/NAVAL.md, 3.2): no casting in boats.
         if self.unit_is_in_boats(u) {
             return Some(SpellRefusal::InBoats);
+        }
+        // City guards (docs/SIEGES.md) take no orders, a spell's among them.
+        if self.unit_is_city_guard(u) {
+            return Some(SpellRefusal::CityGuard);
         }
         // This game's: a battle-only spell (Fireball) is its caster's spell in a formation battle,
         // never cast on the map (docs/ENGAGEMENTS.md).
@@ -1484,6 +1490,10 @@ impl Game {
         let Some(convert_unit_type) = self.d.spells[spell].convert_unit_type else {
             return;
         };
+        // City guards (docs/SIEGES.md): their type follows their city's walls.
+        if self.unit_is_city_guard(u) {
+            return;
+        }
         let unit = &self.units[u];
         let (owner, x, y, unit_ai) = (unit.owner, unit.x, unit.y, unit.ai_type);
         let new_unit = self.player_init_unit(owner, convert_unit_type, x, y, unit_ai, None);
@@ -1804,7 +1814,8 @@ impl Game {
     /// C++ `CvUnit::isImmuneToCapture` (CvUnit.cpp:15454-15457).
     pub fn unit_is_immune_to_capture(&self, u: UnitId) -> bool {
         // This game's trade (docs/TRADE.md, 4.3): a caravan of a route is never captured.
-        self.units[u].immune_to_capture != 0 || self.units[u].route.is_some()
+        // City guards (docs/SIEGES.md) are never captured or converted.
+        self.units[u].immune_to_capture != 0 || self.units[u].route.is_some() || self.unit_is_city_guard(u)
     }
 
     /// C++ `CvUnit::changeImmuneToCapture` (CvUnit.cpp:15459-15465).

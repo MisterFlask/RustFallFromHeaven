@@ -86,6 +86,10 @@ impl Persist for SquadBody {
                 c.write(w);
             }
             SquadBody::Loose => 2u8.write(w),
+            SquadBody::Guard(c) => {
+                3u8.write(w);
+                c.write(w);
+            }
         }
     }
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
@@ -93,6 +97,7 @@ impl Persist for SquadBody {
             0 => Ok(SquadBody::Army(ArmyId::read(r)?)),
             1 => Ok(SquadBody::Garrison(CityId::read(r)?)),
             2 => Ok(SquadBody::Loose),
+            3 => Ok(SquadBody::Guard(CityId::read(r)?)),
             t => Err(LoadError::Corrupt(format!("squad body tag {t}"))),
         }
     }
@@ -474,7 +479,7 @@ persist_struct!(City {
     free_specialist, power_count, dirty_power_count, defense_damage, last_defense_damage,
     sentinel_damage,
     occupation_timer, culture_update_timer, specialist_free_experience,
-    never_lost, bombarded, besieged_by_bombard, siege_turns, siege_relief_turns, drafted, airlift_targeted, we_love_the_king_day, citizens_automated,
+    never_lost, bombarded, besieged_by_bombard, siege_turns, siege_relief_turns, guard_muster, drafted, airlift_targeted, we_love_the_king_day, citizens_automated,
     production_automated, plundered, owner, previous_owner, original_owner, culture_level,
     settlement, civ, legion_civ, mutate_chance, plot_radius, resist_magic, unhappy_production,
     sea_plot_yield, river_plot_yield, base_yield_rate, yield_rate_modifier,

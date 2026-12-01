@@ -520,6 +520,7 @@ mod tests {
     fn governed_with(civs: &[&str], spots: &[(i32, i32)]) -> (Game, Vec<CityId>) {
         let mut g = crate::testkit::one_landmass_game_with(4, civs);
         let cities: Vec<CityId> = spots.iter().map(|&(x, y)| g.player_init_city(P0, x, y, true, true)).collect();
+        crate::testkit::remove_guards(&mut g);
         let civic = g.d.t::<CivicType>("CIVIC_ARISTOCRACY");
         let option = g.d.civics[civic].civic_option_type.expect("a civic option");
         g.player_set_civics(P0, option, Some(civic));

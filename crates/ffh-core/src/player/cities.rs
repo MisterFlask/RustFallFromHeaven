@@ -301,6 +301,11 @@ impl Game {
         // This game's governors (docs/GOVERNORS.md): its owner's mode. A city that changed hands
         // goes to its governor once its state is restored (`city_governance_acquired`).
         self.city_governance_init(city, !is_acquired);
+        // City guards (docs/SIEGES.md): a city founded starts with all its guards; one that
+        // changed hands with none (it musters them).
+        if !is_acquired && self.cities.contains(city) {
+            self.city_fill_guards(city);
+        }
 
         city
     }
@@ -337,6 +342,10 @@ impl Game {
         if conquest {
             self.player_add_memory(old_owner, p, MemoryType::MEMORY_TOOK_CITY);
         }
+
+        // City guards (docs/SIEGES.md): the old owner's guards go without any kill effect, before
+        // the foreign immobile units below are killed.
+        self.city_remove_guards(old_city);
 
         // C++ copies the plot's unit list first (`oldUnits`).
         let old_units = self.map.plots[city_plot].units.clone();

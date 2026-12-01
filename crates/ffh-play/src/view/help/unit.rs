@@ -434,6 +434,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         attack_damage_type,
         no_rest_on_water,
         no_experience,
+        city_guard,
         heal_building_class,
     } = &d.units[u];
     let class = *unit_class_type;
@@ -521,6 +522,10 @@ fn build(d: &GameData, u: UnitType) -> Built {
     if *no_experience {
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]Gains no experience");
+    }
+    if *city_guard > 0 {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET]City guard: never trained, never leaves its city");
     }
     if let Some(k) = heal_building_class {
         b.push_str(NEWLINE);

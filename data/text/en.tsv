@@ -15038,6 +15038,6 @@ TXT_KEY_KEYWORD_RAID_WAR_REMINDER	A limited border conflict with no war wearines
 TXT_KEY_KEYWORD_CASUS_BELLI	Casus belli
 TXT_KEY_KEYWORD_CASUS_BELLI_REMINDER	A justified cause for war against a civilization.\nWith Casus Belli: 50% war weariness, your defensive pacts stay intact, and the target's pact partners do not join.\nWithout Casus Belli: full war weariness, your defensive pacts break, and the target's pact partners join.\nThe defending side always has 50% war weariness.
 TXT_KEY_KEYWORD_BAND	Band
-TXT_KEY_KEYWORD_BAND_REMINDER	Barbarian units that spawn together and fight as one squad. Starts at 2 units, +1 every 40 turns (Normal speed), up to 5.
+TXT_KEY_KEYWORD_BAND_REMINDER	Barbarian units that spawn together and fight as one squad. Starts at 4 units, +1 every 40 turns (Normal speed), up to 5.
 TXT_KEY_KEYWORD_MANA	Mana
 TXT_KEY_KEYWORD_MANA_REMINDER	A mana resource counts for the owner of its plot once the owner knows its technology. It needs no improvement and no route. Its plot takes no improvement.

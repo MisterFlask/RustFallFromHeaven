@@ -65,6 +65,9 @@ fn promotions_add_and_remove_cleanly() {
 #[test]
 fn buildings_add_and_remove_cleanly() {
     let (mut g, _, c) = game_with_city();
+    // (A wall's guard type change replaces the city's guards with new units, docs/SIEGES.md: this
+    // test is about the buildings' own bookkeeping.)
+    g.city_remove_guards(c);
     let d = g.d;
     let mut failed = Vec::new();
     for building in d.buildings.keys() {

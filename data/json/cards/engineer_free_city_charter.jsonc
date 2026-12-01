@@ -45,6 +45,8 @@
   "buildings": [
     {
       "type": "BUILDING_FREE_CITY_CHARTER",
+      "guard_unit": "UNIT_WALL_GUARD",
+      "guard_muster_change": 50,
       "building_class": "BUILDINGCLASS_FREE_CITY_CHARTER",
       "description": "TXT_KEY_BUILDING_FREE_CITY_CHARTER",
       "civilopedia": "TXT_KEY_BUILDING_FREE_CITY_CHARTER_PEDIA",

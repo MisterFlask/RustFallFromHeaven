@@ -240,7 +240,8 @@ fn an_untargeted_world_spell_takes_effect_at_completion() {
 fn without_a_unit_it_stays_pending_until_one_exists() {
     let (mut g, [a, b], _) = game();
     let (pr, _) = warcry(&g);
-    assert!(g.players[US].units.is_empty());
+    // (City guards, docs/SIEGES.md, cast nothing.)
+    assert!(g.players[US].units.iter().all(|&u| g.unit_is_city_guard(u)));
     queue(&mut g, b, pr);
     complete(&mut g, b);
     assert_eq!(g.players[US].world_ritual_pending, Some(pr), "no caster");

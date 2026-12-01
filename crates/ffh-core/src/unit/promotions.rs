@@ -407,6 +407,10 @@ impl Game {
         let Some(unit_type) = unit_type else {
             return Some(UpgradeRefusal::NoUnit);
         };
+        // City guards (docs/SIEGES.md): their type follows their city's walls.
+        if self.unit_is_city_guard(u) {
+            return Some(UpgradeRefusal::CityGuard);
+        }
 
         if let Some(r) = self.unit_ready_for_upgrade_refusal(u) {
             return Some(r);

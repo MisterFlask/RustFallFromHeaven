@@ -364,7 +364,8 @@ fn the_nearest_units_defect_up_to_the_seceded_share_of_the_parents_strength() {
     }
     assert!(army[..3].iter().all(|&u| !g.units.contains(u)), "the nearest three leave the parent");
     assert!(army[3..].iter().all(|&u| owned_by(&g, u, p0)), "the far ones stay");
-    assert_eq!(g.players[p0].units.len(), 9);
+    // (Besides its cities' guards, docs/SIEGES.md, which never defect.)
+    assert_eq!(g.players[p0].units.iter().filter(|&&u| !g.unit_is_city_guard(u)).count(), 9);
     assert!(g.crusade_military_strength(np) <= g.crusade_military_strength(p0));
     assert!(g.log.entries.iter().any(|e| e.text.contains("Units defected: 3.")), "the log line counts them");
 }

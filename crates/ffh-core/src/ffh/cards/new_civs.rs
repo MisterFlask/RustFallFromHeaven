@@ -269,7 +269,8 @@ fn req_free_city_charter(_g: &Game, _caster: UnitId, _call: &PyCall) -> Option<S
 
 /// `spellFreeCityCharter(caster)` at a city: it becomes the Free City, a civilization of its own
 /// (+4 attitude toward the caster) that keeps its buildings and garrison, with a Wall of Stone and
-/// the Charter (three Sentinels, +50% defence for the units fighting in it).
+/// the Charter (Wall Guards, mustered faster, +50% defence for the units fighting in it); its
+/// guard squad is filled at once.
 fn spell_free_city_charter(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
     let Some(SpellTarget::City(c)) = g.spell_target else { return };
@@ -289,6 +290,9 @@ fn spell_free_city_charter(g: &mut Game, caster: UnitId, _call: &PyCall) {
         let building = g.city_building_variant(city, d.t::<BuildingType>(building));
         g.city_set_num_real_building(city, building, 1);
     }
+    // City guards (docs/SIEGES.md): the one change of owner that keeps a full squad, of Wall
+    // Guards.
+    g.city_fill_guards(city);
 }
 
 // ---------------------------------------------------------------------------------------------

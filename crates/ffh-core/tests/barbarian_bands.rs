@@ -32,23 +32,25 @@ fn size_at(g: &mut Game, turn: i32) -> i32 {
 
 #[test]
 fn the_size_grows_with_the_turn() {
-    // Noble, Normal: the first barbarian turn is 35, one more every 40 turns, at most 5.
+    // Noble, Normal: the first barbarian turn is 35, 4 units (BARBARIAN_BAND_SIZE), one more
+    // every 40 turns, at most 5.
     let mut g = game(1, "HANDICAP_NOBLE", "GAMESPEED_NORMAL");
     assert_eq!(g.barbarian_first_turn(), 35);
-    let table = [(0, 2), (35, 2), (74, 2), (75, 3), (114, 3), (115, 4), (155, 5), (195, 5), (400, 5)];
+    assert_eq!(g.d.defines.barbarian_band_size, 4);
+    let table = [(0, 4), (35, 4), (74, 4), (75, 5), (114, 5), (115, 5), (155, 5), (195, 5), (400, 5)];
     for (turn, size) in table {
         assert_eq!(size_at(&mut g, turn), size, "turn {turn}");
     }
     // A handicap with later barbarians starts later (Settler: 50).
     let mut g = game(1, "HANDICAP_SETTLER", "GAMESPEED_NORMAL");
     assert_eq!(g.barbarian_first_turn(), 50);
-    assert_eq!(size_at(&mut g, 89), 2);
-    assert_eq!(size_at(&mut g, 90), 3);
+    assert_eq!(size_at(&mut g, 89), 4);
+    assert_eq!(size_at(&mut g, 90), 5);
     // Marathon (barb_percent 400): the first turn and the step are four times as long.
     let mut g = game(1, "HANDICAP_NOBLE", "GAMESPEED_MARATHON");
     assert_eq!(g.barbarian_first_turn(), 140);
-    assert_eq!(size_at(&mut g, 299), 2);
-    assert_eq!(size_at(&mut g, 300), 3);
+    assert_eq!(size_at(&mut g, 299), 4);
+    assert_eq!(size_at(&mut g, 300), 5);
     assert_eq!(size_at(&mut g, 2000), 5);
 }
 
@@ -163,7 +165,7 @@ fn spawning(seed: u32) -> Game {
         founded += 1;
     }
     assert_eq!(founded, 3);
-    g.elapsed_game_turns = 120; // bands of 4
+    g.elapsed_game_turns = 40; // bands of 4 (the first barbarian turn is 35)
     // The barbarians may train a ship.
     let d = g.d;
     let trireme = d.t::<UnitType>("UNIT_TRIREME");

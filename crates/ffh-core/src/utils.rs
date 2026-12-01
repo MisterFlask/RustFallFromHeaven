@@ -1788,8 +1788,9 @@ mod tests {
         // the Caravan and its three guard promotions, docs/TRADE.md; +1 pair and +795 in all: the
         // Worker, the Mud Golem and the Work Boat back, docs/EMPIRE.md section 5; +314 pairs and
         // +795 in all: the Slinger, the Apprentice and the Novice, docs/EARLY_UNITS.md "Tier-1
-        // roots". The Colonist was removed.)
-        assert_eq!((n, own_promotions * own_units), (26798, 87450));
+        // roots". The Colonist was removed. +310 pairs and +795 in all: the Town, Palisade and
+        // Wall Guards, docs/SIEGES.md.)
+        assert_eq!((n, own_promotions * own_units), (27108, 88245));
     }
 
     #[test]

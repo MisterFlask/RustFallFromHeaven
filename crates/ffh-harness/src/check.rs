@@ -305,6 +305,37 @@ pub fn check(g: &Game) {
                 check_waypoint(g, p, wp, &format!("city {c:?}"));
             }
         }
+        // City guards (docs/SIEGES.md): every guard stands in a city of its owner, in no army,
+        // with no waypoint, not carried; no city has more than CITY_GUARDS; a city not besieged
+        // has guards of its type only; the muster within 0..100, 0 for a full squad.
+        for &u in &g.players[p].units {
+            if !g.unit_is_city_guard(u) {
+                continue;
+            }
+            let unit = &g.units[u];
+            if g.unit_guard_city(u).is_none() {
+                fail(format!("guard {u:?} of player {} stands in no city of its owner ({}, {})", p.0, unit.x, unit.y));
+            }
+            if unit.army.is_some() || unit.waypoint.is_some() || unit.transport_unit.is_some() {
+                fail(format!("guard {u:?} of player {} is in army {:?}, has waypoint {:?} or transport {:?}", p.0, unit.army, unit.waypoint, unit.transport_unit));
+            }
+        }
+        for &c in &g.players[p].cities {
+            let guards = g.city_guard_units(c);
+            let (full, muster) = (g.d.defines.city_guards, g.cities[c].guard_muster);
+            if guards.len() as i32 > full {
+                fail(format!("city {} of player {} has {} guards", g.cities[c].name, p.0, guards.len()));
+            }
+            if !(0..100).contains(&muster) || (guards.len() as i32 == full && muster != 0) {
+                fail(format!("city {} of player {} has {} guards and muster {muster}", g.cities[c].name, p.0, guards.len()));
+            }
+            if !g.city_is_besieged(c) {
+                let t = g.city_guard_type(c);
+                if let Some(&u) = guards.iter().find(|&&u| g.units[u].unit_type != t) {
+                    fail(format!("city {} of player {} is not besieged and its guard {u:?} is not of its type", g.cities[c].name, p.0));
+                }
+            }
+        }
         // Empire orders lead their city's queue (docs/GOVERNORS.md); empire orders only in
         // governed cities.
         for &c in &g.players[p].cities {

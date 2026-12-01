@@ -273,7 +273,8 @@ impl Game {
             .units
             .iter()
             .copied()
-            .filter(|&u| self.units.contains(u) && self.unit_plot_opt(u).is_some() && !self.units[u].death_delay)
+            // (City guards, docs/SIEGES.md, cast nothing.)
+            .filter(|&u| self.units.contains(u) && self.unit_plot_opt(u).is_some() && !self.units[u].death_delay && !self.unit_is_city_guard(u))
             .min_by_key(|&u| (at.map_or(0, |(x, y)| self.plot_distance(x, y, self.units[u].x, self.units[u].y)), loses(u), u.0));
         let Some(u) = caster else { return false };
         if !d.spells[spell].py_requirement.is_empty() && !self.py_can_cast(u, spell) {

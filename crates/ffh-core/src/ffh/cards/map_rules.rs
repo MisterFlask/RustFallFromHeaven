@@ -544,6 +544,8 @@ impl Game {
             let value = (self.cities[c].num_real_building[b] + pb.count).min(self.d.defines.city_max_num_buildings);
             self.city_set_num_real_building_timed(c, b, value, false, pb.original_owner, pb.original_time);
         }
+        // City guards (docs/SIEGES.md): refounded by its owner, it starts with all its guards.
+        self.city_fill_guards(c);
         let turn = self.game_turn();
         let name = pc.name.clone();
         let d = self.d;

@@ -1729,7 +1729,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     for i in 0..CommerceType::NUM {
         v += info.population_commerce[i] * pop * cw[i] / 10;
     }
-    v += info.sentinel_repair_change * 2;
+    v += info.guard_muster_change * 2;
     v += info.military_production_modifier * prod / 4;
     v += crate::caravans::building_value(g, c, info); // trade routes (docs/TRADE.md)
     // Granary-like food storage: worth more while the city grows.

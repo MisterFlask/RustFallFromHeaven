@@ -8,6 +8,13 @@ use ffh_core::mapscript::FractalMapScript;
 use ffh_core::setup::GameSetup;
 use ffh_data::*;
 
+/// Removes every city's guards (docs/SIEGES.md), for tests about a city's other defenders.
+pub(crate) fn remove_guards(g: &mut Game) {
+    for c in g.cities.ids() {
+        g.city_remove_guards(c);
+    }
+}
+
 /// One block of grassland (x 2..=17, y 3..=8) in an ocean, revealed to every player: a fresh
 /// two-player AI game whose starting units are gone (as `tests/magic.rs`).
 pub(crate) fn one_landmass_game(seed: u32) -> Game {

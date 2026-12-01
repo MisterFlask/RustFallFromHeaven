@@ -106,6 +106,9 @@ fn game(script: Arc<Script>) -> Game {
     // (size-1 cities are razed when captured)
     for c in g.cities.ids() {
         g.city_set_population(c, 3);
+        // (The crusade counts the lenders' units and takes weakly held cities: the cities'
+        // guards, docs/SIEGES.md, are removed.)
+        g.city_remove_guards(c);
     }
     g
 }

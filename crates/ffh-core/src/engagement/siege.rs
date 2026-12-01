@@ -252,7 +252,7 @@ impl Game {
             return;
         }
         // This game's building suitability (docs/SUITABILITY.md): a Legendary Palisade repairs faster.
-        let mut pct = (self.d.defines.sentinel_repair_percent + self.city_sentinel_repair_change(c)).max(0);
+        let mut pct = (self.d.defines.guard_muster_percent + self.city_guard_muster_change(c)).max(0);
         if besieged {
             pct = pct * self.d.defines.port_siege_heal_percent.max(0) / 100;
         }

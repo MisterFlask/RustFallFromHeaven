@@ -95,11 +95,12 @@ pub fn stands(v: &Viewer, units: &[UnitId]) -> BTreeMap<UnitId, Stand> {
     out
 }
 
-/// What a squad's body is called: the army's name, "<city> garrison", or "Loose".
+/// What a squad's body is called: the army's name, "<city> garrison", "<city> guards", or "Loose".
 pub fn body_label(g: &Game, body: SquadBody) -> String {
     match body {
         SquadBody::Army(a) => g.armies.get(a).map_or_else(String::new, |a| a.name.clone()),
         SquadBody::Garrison(c) => format!("{} garrison", city_name(g, c)),
+        SquadBody::Guard(c) => format!("{} guards", city_name(g, c)),
         SquadBody::Loose => "Loose".to_string(),
     }
 }
@@ -108,6 +109,7 @@ fn layout_json(g: &Game, l: &SquadLayout, num: u32) -> Json {
     let (kind, army, city) = match l.body {
         SquadBody::Army(a) => ("army", Some(a), None),
         SquadBody::Garrison(c) => ("garrison", None, Some(c)),
+        SquadBody::Guard(c) => ("guard", None, Some(c)),
         SquadBody::Loose => ("loose", None, None),
     };
     let places: i32 = l.units().iter().map(|&(u, _)| 1 + g.unit_engage_large(u) as i32).sum();
@@ -126,7 +128,7 @@ fn layout_json(g: &Game, l: &SquadLayout, num: u32) -> Json {
 }
 
 /// The human's squads on `plot` (all of its bodies there, or only `body`'s), in the rules' order:
-/// `[{id, num, body (its label), kind ("army" | "garrison" | "loose"), army, city, auto, places,
+/// `[{id, num, body (its label), kind ("army" | "garrison" | "guard" | "loose"), army, city, auto, places,
 /// max_places, cells (9 unit ids or null, row * 3 + lane, row 0 the front; a large unit in both
 /// of its cells)}]`. Empty for a plot the human has no squads on (or another player's units).
 pub fn plot_squads(v: &Viewer, plot: PlotIdx, body: Option<SquadBody>) -> Json {

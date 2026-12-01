@@ -8,7 +8,7 @@
   // a band's size (land units spawned together on one plot, one group, one squad) on the first
   //      turn barbarians may appear (the handicap's barbarian_creation_turns_elapsed, scaled by
   //      the game speed's barb_percent)
-  "BARBARIAN_BAND_SIZE": 2,
+  "BARBARIAN_BAND_SIZE": 4,
   // the turns (at Normal speed; scaled by the game speed's barb_percent) for each unit more
   "BARBARIAN_BAND_TURNS": 40,
   // the largest band (never more than ENGAGEMENT_SQUAD_PLACES)
@@ -180,9 +180,14 @@
   // ==== Sieges and Sentinels (docs/SIEGES.md). A walled city's Sentinels (a building's
   //      iSentinels) fight in the defender's front row; their base values are UNIT_SENTINEL's
   //      (iHP, iAttack, iDefense), their HP and Dv times (100 + the city's total defence) / 100. ====
-  // SENTINEL_REPAIR_PERCENT: percent of its max HP a Sentinel repairs at its city's turn while
-  //      the city is not besieged
-  "SENTINEL_REPAIR_PERCENT": 10,
+  // ==== City guards (docs/SIEGES.md). Every city has a squad of guard units (a unit type's
+  //      city_guard rank; the type set by its buildings' guard_unit). ====
+  // CITY_GUARDS: the guards a city has when its squad is full (never more than
+  //      ENGAGEMENT_SQUAD_PLACES)
+  "CITY_GUARDS": 5,
+  // GUARD_MUSTER_PERCENT: the muster progress a city short of guards makes at its turn while it
+  //      is not besieged or occupied (plus its buildings' guard_muster_change); each 100 is a guard
+  "GUARD_MUSTER_PERCENT": 50,
   // SIEGE_BOMBARD_FLOOR_PERCENT: a bombard never takes a soldier in the city below this percent
   //      of its HP (Sentinels have no floor)
   "SIEGE_BOMBARD_FLOOR_PERCENT": 50,

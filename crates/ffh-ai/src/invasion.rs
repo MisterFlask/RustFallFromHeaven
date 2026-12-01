@@ -399,6 +399,7 @@ mod tests {
         let (p0, p1) = (PlayerId(0), PlayerId(1));
         let port = g.player_init_city(p0, 2, 5, true, true);
         let theirs = g.player_init_city(p1, 14, 3, true, true);
+        crate::testkit::remove_guards(&mut g);
         assert!(crate::naval::is_coastal_city(&g, port));
         let (t0, t1) = (g.players[p0].team, g.players[p1].team);
         g.team_meet(t0, t1, false);

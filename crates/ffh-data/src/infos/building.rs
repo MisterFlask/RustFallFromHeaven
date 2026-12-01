@@ -152,8 +152,12 @@ pub struct BuildingInfo {
     pub bonus_yield_change: IdxVec<BonusType, [i32; YieldType::NUM]>,
     /// Commerce per citizen of the city, in hundredths (50: +1 per 2 citizens).
     pub population_commerce: [i32; CommerceType::NUM],
-    /// Percentage points added to `SENTINEL_REPAIR_PERCENT` for its city's Sentinels.
-    pub sentinel_repair_change: i32,
+    /// This game's own (docs/SIEGES.md): percentage points added to `GUARD_MUSTER_PERCENT`, the
+    /// muster progress its city makes a turn while short of guards.
+    pub guard_muster_change: i32,
+    /// This game's own (docs/SIEGES.md): the guard type its city's guards are when it is the
+    /// highest-ranked (`UnitInfo::city_guard`) among the city's buildings' and the default.
+    pub guard_unit: Option<UnitType>,
     // ---- this game's own: the great-person cards' keys (docs/CARDS.md, section 2) ----
     /// What it does to its city's battles (`battle_cards::BuildingBattle`).
     pub battle: crate::infos::BuildingBattle,
@@ -458,7 +462,8 @@ pub fn read_building(rd: &Rd) -> BuildingInfo {
         extra_free_promotion: rd.rf("extra_free_promotion"),
         bonus_yield_change: keyed_arrays(rd, "bonus_yield_changes", "bonus_yield_change", "bonus_type", "yield_changes"),
         population_commerce: rd.commerces("population_commerces"),
-        sentinel_repair_change: rd.int("sentinel_repair_change"),
+        guard_muster_change: rd.int("guard_muster_change"),
+        guard_unit: rd.rf::<UnitType>("guard_unit"),
         battle: crate::infos::read_building_battle(rd, &rd.string("type")),
         exclusive_with: rd.ref_list::<BuildingClassType>("exclusive_with"),
         legion_cost_percent: rd.int("legion_cost_percent"),

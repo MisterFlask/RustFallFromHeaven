@@ -1,8 +1,26 @@
 //! City guards (docs/SIEGES.md; the owner's decision, 2026-11-30): every city has a squad of
 //! guards, real units of a type set by its wall building, that never leave it.
+//!
+//! - **Their type** ([`Game::city_guard_type`]): the highest-ranked (`UnitInfo::city_guard`) of the
+//!   default guard type (rank 1, found at load) and the `guard_unit` of each building the city has.
+//! - **Founding** ([`Game::city_fill_guards`]): a city that is founded (no change of owner) starts
+//!   with `CITY_GUARDS` guards, whole.
+//! - **A change of owner, razing, a player's death** ([`Game::city_remove_guards`]): the guards are
+//!   removed without any kill effect ([`Game::unit_remove_quietly`]); the new owner's city starts
+//!   with none and its muster at 0.
+//! - **Muster** (the city's turn, [`Game::city_do_guards`]): a city short of guards that is not
+//!   occupied and not besieged (a besieged port with its harbour open: at `PORT_SIEGE_HEAL_PERCENT`
+//!   of the rate) adds `GUARD_MUSTER_PERCENT` plus its buildings' `guard_muster_change` to
+//!   `City::guard_muster`; each 100 is one guard of its type, created whole. A full squad has 0.
+//! - **Type change** ([`Game::city_sync_guard_type`]): the living guards become the city's type,
+//!   each keeping its damage, at once when the city is not besieged, else at its first turn that
+//!   is not. No upgrade: it costs nothing.
+//! - Guards are created by the rules only (never trained), with `UNITAI_CITY_DEFENSE`, in one
+//!   selection group of their own, asleep, on the city's plot.
 
 use crate::game::Game;
 use crate::ids::*;
+use ffh_data::*;
 
 impl Game {
     /// Whether unit `u` is a city guard (its type's `city_guard` rank is above 0).
@@ -13,6 +31,10 @@ impl Game {
     /// City `c`'s living guards: its owner's guard units on its plot, in plot order.
     pub fn city_guard_units(&self, c: CityId) -> Vec<UnitId> {
         let owner = self.cities[c].owner;
+        // (A test city on no map has none.)
+        if self.map.plots.is_empty() {
+            return Vec::new();
+        }
         self.map.plots[self.city_plot(c)]
             .units
             .iter()
@@ -35,5 +57,141 @@ impl Game {
     /// below 0.
     pub fn city_guard_defense(&self, c: CityId) -> i32 {
         self.city_total_defense(c, false).max(0)
+    }
+
+    /// City `c`'s guard type (module comment): the highest-ranked of the default type and its
+    /// active buildings' `guard_unit`.
+    pub fn city_guard_type(&self, c: CityId) -> UnitType {
+        let d = self.d;
+        let mut best = d.default_guard_unit.expect("no default city guard type (city_guard rank 1)");
+        for &b in &d.guard_unit_buildings {
+            if let Some(u) = d.buildings[b].guard_unit {
+                if d.units[u].city_guard > d.units[best].city_guard && self.city_num_active_building(c, b) > 0 {
+                    best = u;
+                }
+            }
+        }
+        best
+    }
+
+    /// The guards of player `p`'s cities in area `area` (the barbarians' density counts leave them
+    /// out, docs/SIEGES.md).
+    pub fn area_city_guards(&self, area: AreaId, p: PlayerId) -> i32 {
+        self.players[p].cities.iter().filter(|&&c| self.cities.contains(c) && self.city_area(c) == area).map(|&c| self.city_guard_units(c).len() as i32).sum()
+    }
+
+    /// Player `p`'s city guards (units of a guard type), wherever they stand.
+    pub fn player_num_city_guards(&self, p: PlayerId) -> i32 {
+        self.players[p].units.iter().filter(|&&u| self.units.contains(u) && self.unit_is_city_guard(u)).count() as i32
+    }
+
+    /// Creates one guard of type `unit_type` in city `c` with `damage` (the unit's damage, in
+    /// percent of its max HP), in the guards' group, asleep. `None` if a creation hook killed it.
+    fn city_create_guard(&mut self, c: CityId, unit_type: UnitType, damage: i32) -> Option<UnitId> {
+        let owner = self.cities[c].owner;
+        let (x, y) = (self.cities[c].x, self.cities[c].y);
+        // The group the city's other guards stand in (one group for all of them).
+        let group = self.city_guard_units(c).into_iter().find_map(|g| self.units[g].group);
+        let u = self.player_init_unit(owner, unit_type, x, y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        if !self.units.contains(u) {
+            return None;
+        }
+        self.units[u].damage = damage.clamp(0, self.unit_max_hit_points(u) - 1);
+        if let Some(g) = group.filter(|&g| self.groups.contains(g) && Some(g) != self.units[u].group) {
+            self.unit_join_group(u, Some(g), false);
+        }
+        if let Some(g) = self.units[u].group {
+            self.group_set_activity_type(g, ActivityType::ACTIVITY_SLEEP);
+        }
+        Some(u)
+    }
+
+    /// Fills city `c`'s guard squad (`CITY_GUARDS`) with whole guards of its type, and sets its
+    /// muster to 0 (a founding; the Free City Charter).
+    pub fn city_fill_guards(&mut self, c: CityId) {
+        let t = self.city_guard_type(c);
+        let full = self.d.defines.city_guards;
+        let mut n = self.city_guard_units(c).len() as i32;
+        while n < full {
+            if self.city_create_guard(c, t, 0).is_none() || !self.cities.contains(c) {
+                return;
+            }
+            n += 1;
+        }
+        self.cities[c].guard_muster = 0;
+    }
+
+    /// Removes city `c`'s guards without any kill effect (a change of owner, razing) and sets its
+    /// muster to 0.
+    pub fn city_remove_guards(&mut self, c: CityId) {
+        for u in self.city_guard_units(c) {
+            self.unit_remove_quietly(u);
+        }
+        self.cities[c].guard_muster = 0;
+    }
+
+    /// The type change (module comment): unless city `c` is besieged, its living guards of
+    /// another type than its guard type become that type, each keeping its damage.
+    pub fn city_sync_guard_type(&mut self, c: CityId) {
+        if self.city_is_besieged(c) {
+            return;
+        }
+        let t = self.city_guard_type(c);
+        for u in self.city_guard_units(c) {
+            if self.units[u].unit_type == t {
+                continue;
+            }
+            let damage = self.units[u].damage;
+            self.unit_remove_quietly(u);
+            if self.city_create_guard(c, t, damage).is_none() || !self.cities.contains(c) {
+                return;
+            }
+        }
+    }
+
+    /// The city's turn for its guards (module comment): the type change, then the muster.
+    pub fn city_do_guards(&mut self, c: CityId) {
+        self.city_sync_guard_type(c);
+        let full = self.d.defines.city_guards;
+        let mut n = self.city_guard_units(c).len() as i32;
+        if n >= full {
+            self.cities[c].guard_muster = 0;
+            return;
+        }
+        if self.city_is_occupation(c) {
+            return;
+        }
+        let besieged = self.city_is_besieged(c);
+        if besieged && self.city_harbour(c) != crate::seas::Harbour::Open {
+            return;
+        }
+        let mut rate = (self.d.defines.guard_muster_percent + self.city_guard_muster_change(c)).max(0);
+        if besieged {
+            rate = rate * self.d.defines.port_siege_heal_percent.max(0) / 100;
+        }
+        self.cities[c].guard_muster += rate;
+        let t = self.city_guard_type(c);
+        while self.cities[c].guard_muster >= 100 && n < full {
+            if self.city_create_guard(c, t, 0).is_none() || !self.cities.contains(c) {
+                return;
+            }
+            self.cities[c].guard_muster -= 100;
+            n += 1;
+        }
+        if n >= full {
+            self.cities[c].guard_muster = 0;
+        }
+    }
+
+    /// Removes unit `u` without any kill effect: no `ev_unit_killed`, no capture, no fallen record
+    /// (Resurrection), no message, no telemetry death; its counters are undone as
+    /// [`Game::unit_kill`] undoes them. For city guards (a change of owner, razing, a type change,
+    /// a player's death).
+    pub fn unit_remove_quietly(&mut self, u: UnitId) {
+        if !self.units.contains(u) {
+            return;
+        }
+        self.units[u].capturing_player = None;
+        self.unit_kill_as(u, false, None, true);
     }
 }

@@ -12,7 +12,7 @@
 //         prereq_building_class its class) trained in its city.
 //     extra_free_promotion: a second free_promotion. bonus_yield_changes: the city's yield for
 //         each listed bonus it has. population_commerces: commerce per citizen, in hundredths.
-//     sentinel_repair_change: points added to SENTINEL_REPAIR_PERCENT in its city.
+//     guard_muster_change: points added to GUARD_MUSTER_PERCENT in its city.
 [
   // ---- Elder Council (BUILDING_ELDER_COUNCIL)
   {
@@ -1102,7 +1102,7 @@
     "description": "TXT_KEY_BUILDING_PALISADE_LEGENDARY",
     "defense": 20,
     "sentinels": 3,
-    "sentinel_repair_change": 10,
+    "guard_muster_change": 50,
   },
   // ---- Walls (BUILDING_WALLS)
   {
@@ -1136,8 +1136,8 @@
     "variant_of": "BUILDING_WALLS",
     "variant_tier": "BUILDINGTIER_LEGENDARY",
     "description": "TXT_KEY_BUILDING_WALLS_LEGENDARY",
-    "defense": 50,
-    "bombard_defense": 50,
+    "defense": 60,
+    "bombard_defense": 60,
     "sentinels": 4,
   },
   // ---- Training Yard (BUILDING_TRAINING_YARD)

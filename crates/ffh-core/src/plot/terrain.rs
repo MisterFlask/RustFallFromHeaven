@@ -68,7 +68,8 @@ impl Game {
                                     tiles *= 2;
                                 }
                                 let barbarian = self.barbarian_player();
-                                let barbarian_units = self.map.areas[area].units_per_player[barbarian];
+                                // (City guards, docs/SIEGES.md: the barbarian cities' guards are not counted.)
+                                let barbarian_units = self.map.areas[area].units_per_player[barbarian] - self.area_city_guards(area, barbarian);
                                 if barbarian_units == 0 || (unowned_tiles / barbarian_units) > tiles {
                                     let mut chance = d.handicaps[self.handicap].lair_spawn_rate;
                                     chance *= 10000;

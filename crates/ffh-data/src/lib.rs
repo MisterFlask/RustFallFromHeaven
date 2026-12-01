@@ -51,8 +51,13 @@ macro_rules! game_data {
             pub unlocking_buildings: Vec<BuildingType>,
             /// Derived at load: the buildings with `population_commerce`, in id order.
             pub population_commerce_buildings: Vec<BuildingType>,
-            /// Derived at load: the buildings with `sentinel_repair_change`, in id order.
-            pub sentinel_repair_buildings: Vec<BuildingType>,
+            /// Derived at load: the buildings with `guard_muster_change`, in id order.
+            pub guard_muster_buildings: Vec<BuildingType>,
+            /// Derived at load: the buildings with a `guard_unit`, in id order.
+            pub guard_unit_buildings: Vec<BuildingType>,
+            /// Derived at load (docs/SIEGES.md): the default guard type, the unit type of
+            /// `city_guard` rank 1 (a city with no building's `guard_unit` has guards of it).
+            pub default_guard_unit: Option<UnitType>,
             /// Derived at load: the buildings with a `bonus_yield_change`, in id order.
             pub bonus_yield_buildings: Vec<BuildingType>,
             /// Derived at load: the buildings with `train_units` (the cards', docs/CARDS.md), in
@@ -104,7 +109,7 @@ macro_rules! game_data {
                 )*
                 let defines = Defines::from_map(&define_map);
                 // (derived tables are filled by `GameData::derive`)
-                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), sentinel_repair_buildings: Vec::new(), bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), kit_promotions: Vec::new() }
+                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), guard_muster_buildings: Vec::new(), guard_unit_buildings: Vec::new(), default_guard_unit: None, bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), kit_promotions: Vec::new() }
             }
 
             /// Everything loaded, one `(name, Debug text)` line per table entry, in a fixed order
@@ -576,7 +581,20 @@ impl GameData {
             b.unlocked_unit_experience != 0 || b.unlocked_unit_production_modifier != 0 || b.unlocked_unit_promotion.is_some()
         });
         self.population_commerce_buildings = list(&|b| b.population_commerce.iter().any(|&v| v != 0));
-        self.sentinel_repair_buildings = list(&|b| b.sentinel_repair_change != 0);
+        self.guard_muster_buildings = list(&|b| b.guard_muster_change != 0);
+        self.guard_unit_buildings = list(&|b| b.guard_unit.is_some());
+        // City guards (docs/SIEGES.md): one default guard type (rank 1); a building's guard_unit
+        // must be a guard type.
+        let defaults: Vec<UnitType> = self.units.keys().filter(|&u| self.units[u].city_guard == 1).collect();
+        if defaults.len() != 1 {
+            self.warnings.push(format!("city guards: {} unit types of city_guard rank 1 (expected exactly one)", defaults.len()));
+        }
+        self.default_guard_unit = defaults.first().copied();
+        for &b in &self.guard_unit_buildings {
+            if let Some(u) = self.buildings[b].guard_unit.filter(|&u| self.units[u].city_guard <= 0) {
+                self.warnings.push(format!("{}: guard_unit {} is no guard type (city_guard 0)", self.buildings[b].base.type_, self.units[u].base.type_));
+            }
+        }
         self.bonus_yield_buildings = list(&|b| b.bonus_yield_change.iter().any(|y| y.iter().any(|&v| v != 0)));
         self.train_unit_buildings = list(&|b| !b.train_units.is_empty());
         self.rebirth_buildings = list(&|b| b.rebirth_range > 0 && b.rebirth_promotion.is_some());

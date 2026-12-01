@@ -225,6 +225,9 @@ impl Game {
         // This game's trade (docs/TRADE.md, 3.4): the routes from it end; those into it end unless
         // it changes hands.
         self.routes_on_city_gone(c, changing_hands);
+        // City guards (docs/SIEGES.md): a razed or destroyed city's guards go without any kill
+        // effect.
+        self.city_remove_guards(c);
         let defines = &d.defines;
 
         // Interface: clear the city selection.
@@ -353,6 +356,8 @@ impl Game {
         }
         // Not in C++ (docs/SIEGES.md): the Sentinels repair unless the city is besieged.
         self.city_repair_sentinels(c);
+        // City guards (docs/SIEGES.md): a type change, then the muster.
+        self.city_do_guards(c);
         // Card: Siege Colossus (docs/CARDS.md): a besieging bombard lasts until the city's turn.
         self.cities[c].besieged_by_bombard = false;
 

@@ -1023,7 +1023,8 @@ impl Game {
                 if divisor > 0 {
                     // FfH: Modified by Kael 08/27/2007 (so that animals arent considered for barb
                     // spawn rates, and barbs spawn a little slower)
-                    let barb_units = self.map.areas[area].units_per_player[barbarian] - self.map.areas[area].animals_per_player[barbarian];
+                    // (City guards, docs/SIEGES.md: the barbarian cities' guards are not counted.)
+                    let barb_units = self.map.areas[area].units_per_player[barbarian] - self.map.areas[area].animals_per_player[barbarian] - self.area_city_guards(area, barbarian);
                     let needed_barbs = (self.area_get_num_unowned_tiles(area) / divisor) - barb_units;
                     if needed_barbs > 0 {
                         if water {
@@ -1075,7 +1076,8 @@ impl Game {
 
         for area in self.map.areas.ids() {
             let unowned_tiles = self.area_get_num_unowned_tiles(area);
-            let barb_units = self.map.areas[area].units_per_player[barbarian];
+            // (City guards, docs/SIEGES.md: the barbarian cities' guards are not counted.)
+            let barb_units = self.map.areas[area].units_per_player[barbarian] - self.area_city_guards(area, barbarian);
 
             let mut needed_animals = (unowned_tiles / handicap.unowned_tiles_per_game_animal) - barb_units;
             if self.map.areas[area].water {

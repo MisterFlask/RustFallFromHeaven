@@ -82,6 +82,10 @@ impl Game {
         if self.unit_in_route(u) {
             return false;
         }
+        // City guards (docs/SIEGES.md) take no command.
+        if self.unit_is_city_guard(u) {
+            return false;
+        }
 
         // This game's (docs/NAVAL.md, 3.2): in boats a unit moves, waits, is deleted, loads onto
         // a ship or is promoted; nothing else.
@@ -378,6 +382,10 @@ impl Game {
 
     /// Why [`Game::unit_can_scrap`] refuses: its first failing check, `None` when it does not.
     pub fn unit_scrap_refusal(&self, u: UnitId) -> Option<ScrapRefusal> {
+        // City guards (docs/SIEGES.md) are never disbanded.
+        if self.unit_is_city_guard(u) {
+            return Some(ScrapRefusal::CityGuard);
+        }
         if self.plot_is_fighting(self.unit_plot(u)) {
             return Some(ScrapRefusal::Fighting);
         }
@@ -683,7 +691,18 @@ impl Game {
     /// C++ `CvUnit::healRate` (CvUnit.cpp:4538-4673).
     pub fn unit_heal_rate(&self, u: UnitId, plot: PlotIdx) -> i32 {
         let d = self.d;
-        if self.plot_siege_turns(plot) > 0 { return 0; }
+        // City guards (docs/SIEGES.md): no Hunger; they heal nothing while their city is besieged
+        // with its harbour not open (with it open, as any unit there: the city's part at
+        // `PORT_SIEGE_HEAL_PERCENT`).
+        if self.unit_is_city_guard(u) {
+            if let Some(c) = self.map.plots[plot].plot_city {
+                if self.city_is_besieged(c) && self.city_harbour(c) != crate::seas::Harbour::Open {
+                    return 0;
+                }
+            }
+        } else if self.plot_siege_turns(plot) > 0 {
+            return 0;
+        }
 
         // This game's (docs/NAVAL.md, 3.1 and 3.2): no healing in boats, nor at sea out of range.
         if self.unit_sea_no_heal_at(u, plot) {

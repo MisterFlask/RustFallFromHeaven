@@ -238,6 +238,7 @@ pub fn spell_refusal_text(g: &Game, u: UnitId, spell: SpellType, r: SpellRefusal
     match r {
         SpellRefusal::Immobile(n) => format!("{name} is held in place: {}.", turns(n)),
         SpellRefusal::InBoats => "No casting in boats.".to_string(),
+        SpellRefusal::CityGuard => "City guards cast no spells.".to_string(),
         SpellRefusal::BattleOnly => "Cast in battle only.".to_string(),
         SpellRefusal::Promotion(p) => format!("Requires the {} promotion.", display(d, p)),
         SpellRefusal::UnitClass(c) => format!("Only a {} casts it.", display(d, c)),
@@ -447,6 +448,9 @@ pub fn mission_refusal(g: &Game, units: &[UnitId], mission: MissionType, data1: 
         .or_else(|| units.iter().copied().find(|&x| free(x)))
         .unwrap_or(units[0]);
     let name = unit_label(g, u);
+    if units.iter().any(|&x| g.unit_is_city_guard(x)) {
+        return "City guards take no orders.".to_string();
+    }
     let typed = |n: usize| (data1 >= 0 && (data1 as usize) < n).then_some(data1 as usize);
     let target = (data1 >= 0).then_some(UnitId(data1 as u32));
     let text = |r| mission_refusal_text(g, u, plot, target, r);
@@ -501,6 +505,9 @@ pub fn command_refusal(g: &Game, units: &[UnitId], command: CommandType, data1: 
     let name = unit_label(g, u);
     if g.unit_in_route(u) {
         return "A caravan of a trade route takes no orders.".to_string();
+    }
+    if g.unit_is_city_guard(u) {
+        return "City guards take no orders.".to_string();
     }
     let boats_ok = matches!(
         command,

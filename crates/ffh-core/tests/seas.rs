@@ -522,7 +522,7 @@ fn a_port_under_siege_heals_and_repairs_by_its_harbour() {
     w.g.units[soldier].damage = 50;
     let full = w.g.unit_heal_rate(soldier, to);
     let city_part = w.g.d.defines.city_heal_rate + w.g.cities[c].heal_rate;
-    let repair = w.g.d.defines.sentinel_repair_percent;
+    let repair = w.g.d.defines.guard_muster_percent;
     // 1. Not besieged.
     w.g.city_set_sentinel_damage(c, 0, 60);
     w.g.city_repair_sentinels(c);

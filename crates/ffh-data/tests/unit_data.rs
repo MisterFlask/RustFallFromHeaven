@@ -48,9 +48,9 @@ fn table_sizes() {
     // 326 and 248, and the Caravan and its class (docs/TRADE.md), and the tier-1 roots, the
     // Slinger, the Apprentice and the Novice, with their classes, less FFH2's
     // UNITCLASS_LIGHTBRINGER (docs/EARLY_UNITS.md, "Tier-1 roots"). (Skirmisher and Colonist were
-    // removed.)
-    assert_eq!(own(d.units.len(), "units"), 330);
-    assert_eq!(own(d.unit_classes.len(), "unit_classes"), 251);
+    // removed.) And the three guard types and their classes (docs/SIEGES.md).
+    assert_eq!(own(d.units.len(), "units"), 333);
+    assert_eq!(own(d.unit_classes.len(), "unit_classes"), 254);
     // 261 and this game's PROMOTION_SPIRIT_GUIDE2 (docs/SUITABILITY.md) and
     // PROMOTION_SUMMONERS_BOND (the Summoner trait's), less Extension I and II (docs/ENGAGEMENTS.md,
     // "Summons"), and this game's PROMOTION_WOUNDED (a hero's Wounds, docs/PORTING.md), and the

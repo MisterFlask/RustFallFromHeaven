@@ -805,6 +805,7 @@ mod tests {
         let a = g.player_init_city(p, 3, 5, true, true);
         let b = g.player_init_city(p, 9, 5, true, true);
         let c = g.player_init_city(p, 16, 5, true, true);
+        crate::testkit::remove_guards(&mut g);
         let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
         for &x in &[a, b, c] {
             g.city_set_population(x, 6);

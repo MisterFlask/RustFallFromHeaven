@@ -304,7 +304,8 @@ fn the_fey_court_needs_a_forest_and_fights_well_in_it() {
 
     // The Glamour: +2 first strikes and +50% defence in forest, every land unit (Treants too).
     let satyr = w.units_of(np, "UNIT_SATYR")[0];
-    for u in w.g.players[np].units.clone() {
+    // (Its cities' guards, docs/SIEGES.md, are no land units.)
+    for u in w.g.players[np].units.clone().into_iter().filter(|&u| !w.g.unit_is_city_guard(u)) {
         assert!(w.has(u, "PROMOTION_FEY_GLAMOUR"), "{}", d.units[w.g.units[u].unit_type].base.type_);
     }
     let in_forest = *block.iter().find(|&&q| w.g.map.plots[q].feature_type == Some(forest) && w.g.map.plots[q].plot_city.is_none()).unwrap();
@@ -381,6 +382,14 @@ fn a_city_released_by_the_charter_keeps_its_garrison_behind_stronger_walls() {
     assert!(w.has_class(free, "BUILDINGCLASS_GRANARY"), "it keeps its buildings");
     let garrison: Vec<UnitId> = w.g.map.plots[plot].units.iter().copied().filter(|&v| w.g.units[v].owner == np && w.g.units[v].unit_type == warrior).collect();
     assert_eq!(garrison.len(), 2, "it keeps its garrison");
+    // City guards (docs/SIEGES.md): the old owner's are gone; the Free City's squad is full at
+    // once, of Wall Guards, and musters at the Charter's rate.
+    let guards = w.g.city_guard_units(free);
+    assert_eq!(guards.len() as i32, d.defines.city_guards, "a full guard squad at once");
+    assert!(guards.iter().all(|&v| w.g.units[v].unit_type == d.t::<UnitType>("UNIT_WALL_GUARD")));
+    assert_eq!(w.g.cities[free].guard_muster, 0);
+    assert_eq!(w.g.city_guard_muster_change(free), 50);
+    assert!(w.g.players[w.p0].units.iter().all(|&v| !w.g.unit_is_city_guard(v) || w.g.unit_guard_city(v).is_some()), "no guard of the old owner left there");
     assert!(w.has_class(free, "BUILDINGCLASS_WALL_OF_STONE"));
     assert_eq!(w.g.city_sentinel_count(free), 3, "three Sentinels instead of two");
     assert_eq!(w.g.city_defender_defense(free), 50);

@@ -142,10 +142,11 @@ impl Game {
     }
 
     /// Whether unit `u` belongs in armies and garrisons: an army unit type, not a hero, not a
-    /// summon, not the barbarians'.
+    /// summon, not the barbarians', not a city guard (docs/SIEGES.md: guards stand in their city's
+    /// guard squad, in no army and no garrison).
     pub fn unit_is_army_unit(&self, u: UnitId) -> bool {
         let unit = &self.units[u];
-        if self.player_is_barbarian(unit.owner) || unit.duration > 0 || !self.unit_type_is_army_unit(unit.unit_type) || !self.unit_can_fight(u) {
+        if self.player_is_barbarian(unit.owner) || unit.duration > 0 || self.unit_is_city_guard(u) || !self.unit_type_is_army_unit(unit.unit_type) || !self.unit_can_fight(u) {
             return false;
         }
         !hero_promotion(self.d).is_some_and(|h| unit.has_promotion[h])
@@ -160,7 +161,7 @@ impl Game {
     /// to a waypoint, in one of its owner's cities.
     pub fn unit_garrison_city(&self, u: UnitId) -> Option<CityId> {
         let unit = &self.units[u];
-        if unit.army.is_some() || unit.waypoint.is_some() || !self.unit_is_army_unit(u) {
+        if unit.army.is_some() || unit.waypoint.is_some() || self.unit_is_city_guard(u) || !self.unit_is_army_unit(u) {
             return None;
         }
         let plot = self.unit_plot_opt(u)?;

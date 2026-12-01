@@ -71,15 +71,16 @@ impl Game {
     }
 
     /// Whether unit `u` stands in a city whose siege counter runs (hungry or starving): it does
-    /// not heal.
+    /// not heal. Never a city guard (docs/SIEGES.md: its healing follows the siege test,
+    /// `unit_heal_rate`).
     pub fn unit_is_siege_hungry(&self, u: UnitId) -> bool {
-        self.units.contains(u) && self.unit_plot_opt(u).is_some_and(|p| self.plot_siege_turns(p) > 0)
+        self.units.contains(u) && !self.unit_is_city_guard(u) && self.unit_plot_opt(u).is_some_and(|p| self.plot_siege_turns(p) > 0)
     }
 
     /// Whether unit `u` is starving in an invested city: it deals `STARVATION_DAMAGE_DEALT_PERCENT`
-    /// damage in battles.
+    /// damage in battles and loses HP at its owner's turn. Never a city guard (docs/SIEGES.md).
     pub fn unit_is_starving(&self, u: UnitId) -> bool {
-        self.units.contains(u) && self.unit_plot_opt(u).is_some_and(|p| self.siege_state(self.plot_siege_turns(p)) == SiegeState::Starvation)
+        self.units.contains(u) && !self.unit_is_city_guard(u) && self.unit_plot_opt(u).is_some_and(|p| self.siege_state(self.plot_siege_turns(p)) == SiegeState::Starvation)
     }
 
     /// The invested city holding unit `u` (docs/SIEGES.md, "Armies held in an invested city"): a land unit of a land army,
