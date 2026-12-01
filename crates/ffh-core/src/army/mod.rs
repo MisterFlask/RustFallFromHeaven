@@ -38,11 +38,13 @@ use crate::ids::*;
 mod fleet;
 mod muster;
 mod squad;
+mod upkeep;
 mod waypoint;
 
 pub use fleet::{ArmyDomain, EscortTarget, Station};
 pub use muster::MusterResult;
 pub use squad::{Squad, SquadBody, SquadDest, SquadLayout, SQUAD_CELLS, SQUAD_LANES};
+pub use upkeep::SoldierTally;
 pub use waypoint::Waypoint;
 
 /// A persistent army (`Game::armies`).
@@ -68,6 +70,10 @@ pub struct Army {
     /// that stand on one plot are put back into one group (each carried unit has a group of its
     /// own while aboard).
     pub carried: bool,
+    /// It holds a commission of its owner's military civic (docs/MUSTER.md, section 5): left out
+    /// of the soldiers' upkeep curve, it musters from the pool, its squads are formed at each
+    /// battle and its soldiers are promoted automatically. A land army's only.
+    pub commissioned: bool,
 }
 
 /// Why an army command is refused.
@@ -200,7 +206,7 @@ impl Game {
         };
         let name = (1..).map(|n| format!("{} {kind}", ordinal(n))).find(|n| !taken.contains(n)).expect("a free name");
         let turn = self.game_turn();
-        let a = self.armies.insert_with(|id| Army { id, owner: p, name, group: None, target_size: 0, disband_to: None, formed_turn: turn, domain, station: Station::None, carried: false });
+        let a = self.armies.insert_with(|id| Army { id, owner: p, name, group: None, target_size: 0, disband_to: None, formed_turn: turn, domain, station: Station::None, carried: false, commissioned: false });
         self.players[p].armies.push(a);
         a
     }

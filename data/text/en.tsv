@@ -5117,7 +5117,7 @@ TXT_KEY_CIVIC_MILITARY_DISCIPLINE_STRATEGY	+10% Military production
 TXT_KEY_CIVIC_MILITARY_FOOD	[ICON_BULLET]Military Units Produced with [ICON_FOOD]
 TXT_KEY_CIVIC_MILITARY_PRODUCTION	[ICON_BULLET]%D1_Mod%% Military Unit Production
 TXT_KEY_CIVIC_MILITARY_STATE	Military State
-TXT_KEY_CIVIC_MILITARY_STATE_STRATEGY	+15% Military production, -25% Culture, 20% Population in free military units
+TXT_KEY_CIVIC_MILITARY_STATE_STRATEGY	+15% Military production, -25% Culture, Commissions: 2 + 1 per 3 cities
 TXT_KEY_CIVIC_MILITARY_SUPPORT_COSTS	[ICON_BULLET]%D1_Change%F2_Icon Support Cost per Military Unit
 TXT_KEY_CIVIC_MILITARY_UNIT_SUPPORT	[ICON_BULLET]Lower Military Unit Support Costs
 TXT_KEY_CIVIC_NATIONHOOD	Nationhood

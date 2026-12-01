@@ -325,6 +325,10 @@ pub struct CivicInfo {
     /// by a governor (City States, Aristocracy); under any other a city is run by hand unless its
     /// owner hands it to a governor.
     pub governed: bool,
+    /// This game's military civic (docs/MUSTER.md, section 5): it gives its player commissions
+    /// (`COMMISSION_BASE`, plus one per `COMMISSION_CITIES` cities), each held by an army
+    /// (Military State).
+    pub commissions: bool,
 }
 
 impl CivicInfo {
@@ -413,6 +417,7 @@ pub fn read_civic(rd: &Rd) -> CivicInfo {
         no_war_weariness: rd.bool("no_war_weariness"),
         unit_rush_gold: rd.int("unit_rush_gold"),
         governed: rd.bool("governed"),
+        commissions: rd.bool("commissions"),
     }
 }
 

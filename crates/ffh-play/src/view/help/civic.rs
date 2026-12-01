@@ -129,6 +129,7 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         no_war_weariness,
         unit_rush_gold,
         governed,
+        commissions,
     } = &d.civics[c];
     let mut b = String::new();
     let line = |b: &mut String, s: String| {
@@ -282,6 +283,10 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         line(&mut b, "[ICON_BULLET]Every city is run by a governor.".to_string());
         // docs/EMPIRE.md, section 6.
         line(&mut b, "[ICON_BULLET]Workers are automated.".to_string());
+    }
+    // This game's military civic (docs/MUSTER.md, section 5).
+    if *commissions {
+        line(&mut b, format!("[ICON_BULLET]Commissions: {} + 1 per {} cities.", d.defines.commission_base, d.defines.commission_cities));
     }
     if *free_specialist != 0 {
         line(&mut b, txt(d, "TXT_KEY_CIVIC_FREE_SPECIALISTS", &[Arg::N(*free_specialist)]));
