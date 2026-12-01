@@ -338,7 +338,8 @@ export async function openTechTree({ popup = false } = {}) {
     body: [h("p.dim", "…")],
     tag: "techtree",
     wide: true,
-    className: "techtree",
+    // (The popup keeps its button row: "Later" sets the question aside.)
+    className: popup ? "techtree techtree-popup" : "techtree",
     buttons: popup ? [{ label: "Later", value: "later" }] : [{ label: "Close", value: null }],
     onEscape: () => {
       if (inspectorStack.length > 0) {
