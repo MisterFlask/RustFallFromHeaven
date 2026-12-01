@@ -88,9 +88,8 @@ lists the six units of the plot; Squads… shows the army as one squad of five, 
 front row; the Armies screen lists the 1st Army and the Scout's one-unit army. When the Settler
 founds the capital, its five Town Guards stand in it. Screenshots
 (`node tools/start-squads-shots.mjs --bin <built>/ffh-play`, a new small game, seed 3, HD-2D):
-docs/shots/start-squads/start-plot.png, unit-panel.png, squads.png, armies.png; they show the two
-armies of the rule before 2026-11-30.
-TODO(lead): retake the start-squads screenshots with one army, and say how the capital's guard squad shows.
+docs/shots/start-squads/start-plot.png, unit-panel.png, squads.png, armies.png. The capital's guard
+squad shows as any city's does (docs/SIEGES.md, "What the player sees of a guard squad").
 No text or tutorial named the starting Warrior.
 
 **Supply before the first city.** Until supply lines were removed (2026-11-29, docs/SUPPLY.md) a

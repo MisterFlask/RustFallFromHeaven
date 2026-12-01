@@ -25,13 +25,16 @@ struct ForceParts {
     rating: i32,
     /// 100 + the unit's general combat bonus, at least 10.
     bonus_pct: i32,
+    /// 100 + the city's defence for a guard of a city (`Game::unit_guard_growth`: a battle grows
+    /// its HP and defence by it, docs/SIEGES.md); 100 for any other unit.
+    city_pct: i32,
     hp: i32,
     max_hp: i32,
 }
 
 impl ForceParts {
     fn force(&self) -> i32 {
-        self.rating * self.bonus_pct / 10 * self.hp / self.max_hp
+        self.rating * self.bonus_pct / 10 * self.city_pct / 100 * self.hp / self.max_hp
     }
 }
 
@@ -2168,11 +2171,12 @@ impl Game {
         }
         let unit = &self.units[u];
         let max_hp = self.d.defines.max_hit_points.max(1);
-        Some(ForceParts { rating, bonus_pct: (100 + unit.extra_combat_percent).max(10), hp: (max_hp - unit.damage).clamp(0, max_hp), max_hp })
+        Some(ForceParts { rating, bonus_pct: (100 + unit.extra_combat_percent).max(10), city_pct: 100 + self.unit_guard_growth(u), hp: (max_hp - unit.damage).clamp(0, max_hp), max_hp })
     }
 
     /// The unit's force (docs/UNIT_STATS.md, "Ratings"): its rating with its general combat bonus,
-    /// x 10, scaled by its health (an Axeman at full health: 400; shown /10). 0 for a unit with
+    /// x 10, scaled by its health (an Axeman at full health: 400; shown /10); a city's guard also
+    /// with its city's defence, which grows it in a battle (docs/SIEGES.md). 0 for a unit with
     /// no rating. Crusades and loans record it; the map's stack tags show its sum.
     pub fn unit_force(&self, u: UnitId) -> i32 {
         self.unit_force_parts(u).map_or(0, |f| f.force())
@@ -2180,7 +2184,8 @@ impl Game {
 
     /// The calculation of [`Self::unit_force`] for people (/10, rounded as the force is shown), a
     /// line: `Base 40 × 110% combat bonus × 82% health = 36.` (the base: the higher of its base
-    /// ATK and DEF, as the Force keyword's reminder says). A factor of 100% is left out; empty for
+    /// ATK and DEF, as the Force keyword's reminder says; a city's guard: `Base 30 × 125% city
+    /// defence = 38.`). A factor of 100% is left out; empty for
     /// a unit with no rating, and for one with no factor (its force is its base: nothing to
     /// calculate).
     pub fn unit_force_calc(&self, u: UnitId) -> Vec<String> {
@@ -2188,6 +2193,9 @@ impl Game {
         let mut factors = String::new();
         if f.bonus_pct != 100 {
             factors += &format!(" × {}% combat bonus", f.bonus_pct);
+        }
+        if f.city_pct != 100 {
+            factors += &format!(" × {}% city defence", f.city_pct);
         }
         if f.hp != f.max_hp {
             factors += &format!(" × {}% health", f.hp * 100 / f.max_hp);

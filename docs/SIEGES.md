@@ -188,7 +188,47 @@ Fortress halves the damage they take from bombards, BOMBARD and SHOOT (`guard_ra
   and blockaded, or on no sea, as above. The type change waits for the siege to end, harbour or not.
 - **It shows** (the owner's request): the city's banner and the city screen say it is besieged; a
   unit in a besieged city says it does not heal from the city.
-  TODO(lead): how the banner and the city screen show the guard squad (its count, type and damage, the muster's progress).
+
+**What the player sees of a guard squad** (`crates/ffh-play/src/view/guards.rs`,
+`assets/app/guard_view.js`; the view's city entries and the city query send `guards`: the type,
+the living and the full count, each living guard's HP left, the growth, the muster):
+
+- **On the map** (the HD-2D plate, `r3d/hud.js`): a row of five pips under the city's name, one a
+  guard: filled by the guard's HP left (orange at half or less), a hollow outline for a fallen
+  one. A besieged city's plate is ringed in red, as before. The plot tooltip says `Guards 4/5`
+  after the city's size and lists the guards with the other units; the stack tag's Force counts
+  them, each grown by the city's defence (`Base 30 × 125% city defence = 38.`).
+- **The city screen**: a chip `Guards 4/5 · Wall Guard` (orange while a guard is missing). Its tooltip: `Wall Guard: 4 of 5.`, the growth's calculation (`HP: 60 × 125% = 75.`,
+  `Defence: 30 × 125% = 37.5.`, `Magic defence: 30 × 125% = 37.5.`), then the muster: `Next
+  guard: 2 turns.`, `No muster while besieged.`, `Half muster: besieged with an open harbor. Next
+  guard: N turns.` or `No muster during occupation.` (nothing when the squad is full), with the
+  Guard keyword's reminder beside it. The garrison's list counts soldiers and names the guards
+  apart (`Guards: 5 Wall Guard`), as the Armies screen's city rows do.
+- **Under siege**: the Besieged chip's tooltip reads `Besieged by 3 enemy units next to the
+  city.` and `No healing from the city. Guards do not heal or return.` (with an open harbour:
+  `City healing and guard muster run at half rate while the harbor stays open.`).
+- **The guards as units**: a unit row's badge `guard`; selected, the card says `Thariss guards ·
+  4 units` and `City guards take no orders.`, and offers no action; the end-turn gate and the
+  unit cycle skip them. The Squads dialog shows the guard squad read-only under `Thariss guards`.
+  Refusals: `City guards cannot move.`, `City guards cannot be disbanded.`, `City guards cannot
+  be upgraded.`, `City guards cannot join an army.`, `City guards hold their own squad.`, `City
+  guards cast no spells.`, `City guards take no orders.`
+- **The keyword Guard** (`KEYWORD_GUARD`, data/json/keywords.jsonc), its reminder a line a rule:
+  `Every city has 5 guards. Their type is set by its wall building.` / `Cannot leave the city. No
+  upkeep.` / `Defend when no other squad in the city can.` / `HP, defence, and magic defence grow
+  with city defence.` / `A fallen guard returns every 2 turns unless the city is besieged.` (the
+  numbers are the defines'; `crates/ffh-play/tests/keywords.rs` compares them).
+- **The wall buildings' help**: `Guards: Wall Guard (HP 60, attack 30, defence 30)` (the type's
+  sheet), `+25% city defence`, `-25% bombard damage to this city (not from gunpowder units)`; a
+  building with a muster bonus `Guard muster: +50% per turn`. A guard type's help: `Guard of a
+  city with a Palisade` (`with no wall building`; `with a Wall of Stone, Walls, or a Free City
+  Charter`; `with Living Walls`).
+
+Screenshots (`node tools/guards-shots.mjs --bin <built>/ffh-play --out docs/shots/guards`, staged
+by `ffh-play stage guards` and `stage siege-hunger`; HD-2D, deviceScaleFactor 2), in
+docs/shots/guards: guards-map.png (the plate's pips), guards-tooltip.png, guards-city.png (the
+chip, its tooltip and the reminder), guards-squads.png, walls-help.png, palisade-help.png,
+siege-map.png (the besieged plate), siege-city.png, siege-guards-tip.png, siege-guard-row.png.
 
 ## Investment and garrison starvation
 

@@ -313,7 +313,9 @@ ATK x 8 / 10 %; Domination rating + (100 - resist); Pillar of Fire and the Citad
 rating; Rantine's Convert City, The Cull's order, the best land unit and upgrade picks
 by rating; Commander Join (AI) rating above 50; Take Equipment (AI) rating more than 20 above the
 holder's. A unit's **force** (`Game::unit_force`) is the rating with the unit's combat bonus,
-x10, scaled by health, shown /10 (a healthy Axeman's 40); crusades and loans record it
+x10, scaled by health, shown /10 (a healthy Axeman's 40); a city's guard also counts its city's
+defence, which grows it in a battle (docs/SIEGES.md: `Base 30 × 125% city defence = 38.`);
+crusades and loans record it
 (`crusade_unit_force` reads it), and the map's stack tags and the plot tooltip (`Force: 280.`, the
 total only) show its sum. `Game::unit_force_calc` gives its calculation (`Base 40 × 110% combat
 bonus × 82% health = 36.`; a factor of 100% is left out, and a unit with no factor has no line),

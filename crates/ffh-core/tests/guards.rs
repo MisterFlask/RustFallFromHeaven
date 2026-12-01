@@ -445,3 +445,24 @@ fn a_dying_player_leaves_no_guard_to_the_barbarians() {
     assert_eq!(w.g.player_num_city_guards(w.p0), 0);
     assert_eq!(w.g.players[barbarian].units.len(), before, "none betrayed");
 }
+
+/// A guard's Force counts its city's defence, which grows it in a battle (the map's stack tag and
+/// the Threat line read it), and its calculation says so.
+#[test]
+fn a_guards_force_counts_its_citys_defence() {
+    let mut w = world();
+    let c = w.city;
+    let town = w.guards()[0];
+    assert_eq!(w.g.city_guard_defense(c), 0);
+    assert_eq!(w.g.unit_force(town), w.g.unit_rating(town) * 10);
+    assert!(w.g.unit_force_calc(town).is_empty());
+    w.build(c, "BUILDING_WALLS");
+    let guard = w.guards()[0];
+    let (def, rating) = (w.g.city_guard_defense(c), w.g.unit_rating(guard));
+    assert!(def > 0);
+    assert_eq!(w.g.unit_force(guard), rating * 10 * (100 + def) / 100);
+    assert_eq!(w.g.unit_force_calc(guard), vec![format!("Base {rating} × {}% city defence = {}.", 100 + def, (w.g.unit_force(guard) + 5) / 10)]);
+    // A soldier in the same city: no such factor.
+    let axe = w.unit(w.p0, "UNIT_AXEMAN", 5, 5);
+    assert_eq!(w.g.unit_force(axe), w.g.unit_rating(axe) * 10);
+}

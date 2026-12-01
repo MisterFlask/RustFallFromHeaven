@@ -1176,6 +1176,19 @@ position. The `move` and `mission` commands resend with `confirm_end_siege: true
 `siege-attacker` (in the first three the human's defenders are an army, held in the city:
 docs/SIEGES.md, "Armies held in an invested city").
 
+City guards (docs/SIEGES.md, "What the player sees of a guard squad"; `src/view/guards.rs`,
+`app/guard_view.js`; shots in `docs/shots/guards/`, `tools/guards-shots.mjs`; staged save
+`guards`): every visible city entry of the view and the city query carry `guards` (`{type, name,
+alive, of, hp: [percent of each living guard's HP], max_hp, defense, muster: {percent, per_turn,
+turns, stopped: null | "besieged" | "occupation" | "full", text}}`; the city query adds `text`,
+`calc` and `reminders`), a guard's unit entry `guard: true`, an Armies-screen garrison row
+`guards` (the guard units' ids). The plate draws a pip a guard place, the city screen the chip
+`Guards 4/5 · Wall Guard`, the plot tooltip `Guards 4/5`. Guards take no orders: a selection of
+guards has no action, the end-turn gate and the unit cycle skip them, and every command that
+names one is refused with its reason (`City guards cannot move.` and the like). In the squads
+protocol a guard squad's body is its city's guard squad (`{city} guards`): read-only, never a
+target of `squad_move` or `squad_auto`.
+
 Raids (docs/RAIDS.md, section 8; `src/view/raids.rs`, `app/raids.js`; shots in
 `docs/shots/raids/`, `tools/raids-shots.mjs`): with a whole land army selected on the
 countryside of a city you are at war with, the unit panel's army actions offer **Raid <city>**
