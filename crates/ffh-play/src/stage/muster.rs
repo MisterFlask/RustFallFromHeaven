@@ -63,6 +63,10 @@ pub fn muster(dir: &Path, kind: &str) -> Result<Json, String> {
     for &(x, y) in &sites {
         cities.push(g.player_init_city(h, x, y, true, true));
     }
+    // Cities that produce (new cities would make the pool's turns read in the dozens).
+    for &c in &cities {
+        g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 15);
+    }
     // Military State, then no commission: the stage gives one by hand.
     let ms = g.d.civics.keys().find(|&c| g.d.civics[c].commissions).ok_or("no military civic")?;
     if let Some(tech) = g.d.civics[ms].tech_prereq {

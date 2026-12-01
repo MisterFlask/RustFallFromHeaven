@@ -500,7 +500,7 @@ pub fn command_refusal(g: &Game, units: &[UnitId], command: CommandType, data1: 
     if command == CommandType::COMMAND_PROMOTION && units.iter().any(|&x| g.unit_promotion_is_automatic(x)) {
         return crate::command::AUTOMATIC_PROMOTIONS.to_string();
     }
-    let u =units.iter().copied().find(|&x| g.unit_can_do_command(x, command, data1, data2, true, false)).unwrap_or(units[0]);
+    let u = units.iter().copied().find(|&x| g.unit_can_do_command(x, command, data1, data2, true, false)).unwrap_or(units[0]);
     let name = unit_label(g, u);
     if g.unit_in_route(u) {
         return "A caravan of a trade route takes no orders.".to_string();

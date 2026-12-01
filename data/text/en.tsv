@@ -15031,6 +15031,6 @@ TXT_KEY_KEYWORD_CASUS_BELLI_REMINDER	A justified cause for war against a civiliz
 TXT_KEY_KEYWORD_BAND	Band
 TXT_KEY_KEYWORD_BAND_REMINDER	Barbarian units that spawn together and fight as one squad. Starts at 2 units, +1 every 40 turns (Normal speed), up to 5.
 TXT_KEY_KEYWORD_COMMISSION	Commission
-TXT_KEY_KEYWORD_COMMISSION_REMINDER	Held by an army. Given and taken back at will.\nCovers 20 places: those soldiers pay no upkeep curve.\nMusters from the pool: every city gives 30% of its production.\nSquads are formed at each battle.\nSoldiers are promoted automatically. Arcane casters and heroes are not.
+TXT_KEY_KEYWORD_COMMISSION_REMINDER	Held by an army. Given and taken back at will.\nCovers 20 places. Covered soldiers do not count against the soldier allowance.\nMusters from the pool: every city gives 30% of its production.\nSquads are formed at each battle.\nSoldiers are promoted automatically. Arcane casters and heroes are not.
 TXT_KEY_KEYWORD_MANA	Mana
 TXT_KEY_KEYWORD_MANA_REMINDER	A mana resource counts for the owner of its plot once the owner knows its technology. It needs no improvement and no route. Its plot takes no improvement.

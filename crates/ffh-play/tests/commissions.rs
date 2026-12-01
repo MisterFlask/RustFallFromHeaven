@@ -377,7 +377,7 @@ fn a_unit_mustered_from_the_pool_joins_its_army_in_a_steady_game() {
         // (Ten free Engineers: +20 production that the turn keeps.)
         let engineer = s.g.d.t::<SpecialistType>("SPECIALIST_ENGINEER");
         s.g.city_change_free_specialist_count(c, engineer, 10);
-        // (A city builds something: one with an empty queue does not produce, nor give to the pool.)
+        // (The city's own order: the pool takes its share of what the city makes.)
         ok(&mut s, Command::PushOrder { city: c, order: OrderType::ORDER_TRAIN, data: w.idx() as i32, alt: false, shift: false, ctrl: false });
         if !s.g.armies[a].commissioned {
             for b in s.g.players[h].armies.clone() {
@@ -399,10 +399,6 @@ fn a_unit_mustered_from_the_pool_joins_its_army_in_a_steady_game() {
             }
             if s.phase() != Phase::Human(h) {
                 assert_eq!(s.advance(&mut |_| {}), Stop::Human);
-            }
-            // (A city with nothing to build does not produce, nor give to the pool: keep it busy.)
-            if !s.g.city_is_production(c) {
-                ok(&mut s, Command::PushOrder { city: c, order: OrderType::ORDER_TRAIN, data: w.idx() as i32, alt: false, shift: false, ctrl: false });
             }
             ok(&mut s, Command::EndTurn { force: true, declare_war: false });
             assert_eq!(s.advance(&mut |_| {}), Stop::Human);

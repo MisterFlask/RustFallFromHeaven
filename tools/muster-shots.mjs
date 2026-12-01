@@ -17,13 +17,15 @@
 // Part `commissions`, on the `muster` stage (crates/ffh-play/src/stage/muster.rs: Military State,
 // three cities, a commissioned army mustering from the pool, two armies of Warriors past the
 // allowance):
-// - armies-commissions.png: the Armies screen's head (commissions, soldiers) with the soldiers'
-//   calculation open, and the commissioned army's card with `Next battle:`.
+// - armies-commissions.png: the Armies screen's head (commissions, soldiers) and the commissioned
+//   army's card with `Next battle:`.
+// - armies-soldiers-calc.png, armies-commissions-calc.png: the head with each line's calculation.
 // - muster-dialog-pool.png: its Muster dialog: `Paid by: the pool`, the places, the pool's turns.
 // - finance-soldier-upkeep.png: the finance screen's gold lines, the curve's calculation open.
 // Part `civics`, on the `muster-civic` stage (the same armies, the civic not adopted):
-// - civics-military-state.png: the civics preview of Military State (`3 armies will be
-//   commissioned.`) with its tooltip and the keyword's reminder.
+// - civics-military-state-preview.png: the civics preview of Military State (`3 armies will be
+//   commissioned.`), under the columns.
+// - civics-military-state.png: the civic's tooltip and the keyword's reminder.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -145,18 +147,21 @@ async function shotsCommissions(browser, bin, saves) {
     const card = `.army-card[data-army="${st.army}"]`;
     await until(() => page.evaluate((s) => !!document.querySelector(`${s} .next-battle .sq-card`) && !!document.querySelector(".army-head .soldier-line"), card), "the Armies screen's head and the commissioned card", 90000);
     await sleep(800);
-    // The commissioned card first, then the screen's head right under it (its tooltip opens
-    // below the head, over what follows), so that one crop holds both.
-    await page.evaluate((s) => {
-      const c = document.querySelector(s);
-      const list = c.parentElement;
-      list.before(c);
-      c.after(document.querySelector(".army-head"));
-      c.scrollIntoView({ block: "start" });
-    }, card);
+    // The screen as it is: the head's two lines, then the commissioned army's card.
+    await page.evaluate(() => document.querySelector(".army-head").scrollIntoView({ block: "start" }));
     await sleep(400);
+    await shoot(page, await boxOf(page, [".army-head", card], 6), "armies-commissions.png");
+    // Each head line's calculation (the tooltip opens below the line, over the card).
     await hover(page, ".army-head .soldier-line");
-    await shoot(page, await boxOf(page, [".army-head", card, ...TIP], 6), "armies-commissions.png");
+    await shoot(page, await boxOf(page, [".army-head", ...TIP], 6), "armies-soldiers-calc.png");
+    await clear(page);
+    await page.evaluate(() => void window.ffh.openScreen("armies"));
+    await until(() => page.evaluate(() => !!document.querySelector(".army-head .commission-line")), "the Armies screen's head", 90000);
+    await sleep(500);
+    await page.evaluate(() => document.querySelector(".army-head").scrollIntoView({ block: "start" }));
+    await sleep(300);
+    await hover(page, ".army-head .commission-line");
+    await shoot(page, await boxOf(page, [".army-head", ...TIP], 6), "armies-commissions-calc.png");
     await clear(page);
     // The Muster dialog of the commissioned army.
     await page.evaluate(() => void window.ffh.openScreen("armies"));
@@ -189,39 +194,20 @@ async function shotsCivics(browser, bin, saves) {
     await page.evaluate((s) => document.querySelector(s).click(), btn);
     await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="civics"] .civic-rule-change.commissions')), "the preview's commission line", 60000);
     await sleep(600);
-    // The preview moved right above the civic's option (the tooltip opens below the button), so
-    // that one crop holds the preview, the button, its tooltip and the keyword's reminder.
-    await page.evaluate((s) => {
-      const b = document.querySelector(s);
-      const col = b.closest(".civic-option");
-      const sum = document.querySelector('.modal[data-tag="civics"] .civic-summary');
-      col.before(sum);
-      sum.scrollIntoView({ block: "start" });
-    }, btn);
+    // The preview, where the screen has it: under the columns.
+    const summary = '.modal[data-tag="civics"] .civic-summary';
+    await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "end" }), summary);
+    await sleep(400);
+    const sum = await boxOf(page, [summary], 6);
+    // (With the end of the columns above it.)
+    await shoot(page, { x: sum.x, y: sum.y - 240, w: sum.w, h: sum.h + 240 }, "civics-military-state-preview.png");
+    // The civic's tooltip and the keyword's reminder (they open below the button).
+    await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "start" }), btn);
     await sleep(400);
     await hover(page, btn);
-    await shoot(page, await boxOf(page, [btn, '.modal[data-tag="civics"] .civic-summary', ...TIP], 6), "civics-military-state.png");
+    await shoot(page, await boxOf(page, [btn, ...TIP], 6), "civics-military-state.png");
     await clear(page);
   });
-}
-
-async function main() {
-  const bin = findBin(args.bin);
-  const pw = await loadPlaywright();
-  if (!pw) return skipped("muster-shots", "no playwright package");
-  fs.mkdirSync(OUT, { recursive: true });
-  const saves = tempDir("muster-shots");
-  const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
-  try {
-    if (want("muster")) await shotsMuster(browser, bin, saves);
-    if (want("commissions")) await shotsCommissions(browser, bin, saves);
-    if (want("civics")) await shotsCivics(browser, bin, saves);
-  } finally {
-    await browser.close();
-    fs.rmSync(saves, { recursive: true, force: true });
-  }
-  console.log(`muster-shots: written to ${path.relative(process.cwd(), OUT) || OUT}`);
-  return 0;
 }
 
 /** Part `muster` (the module comment): a new game. */

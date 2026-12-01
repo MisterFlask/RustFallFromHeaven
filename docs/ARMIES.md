@@ -276,10 +276,16 @@ turn 150. The measurements of the removed requisition are in docs/AI_LOG.md.
 
 ## UI (ffh-play)
 
-- **Armies screen** (F5, the menu's Armies): each army has its name (editable), units, place (a
-  click selects it on the map), Upgrade all, Disband and Muster (docs/MUSTER.md, section 10: a
-  dialog with the army's units by type and each unit its city can train with its turns). Its card says which cities have it
-  as their waypoint ("Waypoint of") and which units are on their way to it ("On the way").
+- **Armies screen** (F5, the menu's Armies): each army has its name (editable), units, place
+  (`in Kwythellar`, `near Kwythellar`: a click selects it on the map), Upgrade all, Disband and
+  Muster (docs/MUSTER.md, section 10: a dialog with the army's units by type and each unit its
+  city can train with its turns). Its card says which cities have it as their waypoint ("Waypoint
+  of") and which units are on their way to it ("On the way"). The screen's head shows the
+  soldiers' upkeep (`Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per turn.`) and, under
+  Military State, the commissions in use (`Commissions: 1 / 3`), each with its calculation; a
+  land army's card then has Commission or Remove commission, and a commissioned army's card
+  shows its units and its next battle's squad instead of a squad board (docs/MUSTER.md, section
+  10).
 - **City screen.** A waypoint line with a selector: none, one of the player's armies (fleets for a
   coastal city), or a plot picked on the map (a pick-a-plot mode). It sends `city_waypoint`
   (`city`, `to`: null, `{"army": id}` or `{"plot": [x, y]}`), docs/HUMAN.md. Under the queue: the

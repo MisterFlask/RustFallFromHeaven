@@ -1924,28 +1924,15 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             Plan::Apply(Action::Army(cmd.clone()))
         }
 
-        // The Muster order (docs/MUSTER.md, section 3): the rules' refusals, in their words.
+        // The Muster order (docs/MUSTER.md, section 3): the rules' refusals, in their words. The
+        // command is given or refused as a whole (the army, each pick, then the picks together).
         Command::ArmyMuster { army, units } => {
             army_of(g, h, *army)?;
             if units.is_empty() {
                 return Err(cannot("No units picked."));
             }
-            if let Some(why) = g.army_muster_refusal(*army) {
+            if let Some(why) = g.army_muster_command_refusal(*army, units) {
                 return Err(cannot(why));
-            }
-            for &u in units {
-                if let Some(why) = g.army_muster_pick_refusal(*army, u) {
-                    return Err(cannot(why));
-                }
-            }
-            // A muster from the pool (docs/MUSTER.md, section 6): the picks together within the
-            // commission's places, as the rules count them one after another.
-            if g.army_muster_from_pool(*army) {
-                let (cap, held) = (g.commission_places(), g.army_muster_places(*army));
-                let more: i32 = units.iter().map(|&u| 1 + d.units[u].large as i32).sum();
-                if held + more > cap {
-                    return Err(cannot(format!("A commission covers {cap} places. This army and its orders hold {held}.")));
-                }
             }
             Plan::Apply(Action::Army(cmd.clone()))
         }

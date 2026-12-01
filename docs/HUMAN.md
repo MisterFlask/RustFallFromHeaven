@@ -1223,7 +1223,7 @@ production.` (the pool's calculation as its tooltip: a line per city, `Pool: 31 
 nothing is hurried, and End muster drops the picks. The squad board of a plot shows a commissioned
 army's squad read only (`Next battle`, no tick, no Auto, no drag). The unit panel offers no
 promotion to a unit whose promotions are automatic. The finance screen's gold lines have
-`soldiers' upkeep curve` (its calculation as the tooltip), taken out of the units' line (the view's `me.gold_parts`: `soldiers`, its gold within `units`, and `soldiers_calc`). The city
+`soldiers past the allowance` (its calculation as the tooltip), taken out of the units' line (the view's `me.gold_parts`: `soldiers`, its gold within `units`, and `soldiers_calc`). The city
 screen's production says `Muster pool: -7 per turn.` while the city gives to the pool (the `city` query's `production.muster_pool`). The civics
 preview of adopting Military State says `3 armies will be commissioned.`, of leaving it `3
 commissions will end.`; its tooltip names the keyword `Commission`, whose reminder is drawn beside

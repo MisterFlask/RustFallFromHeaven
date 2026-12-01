@@ -7,7 +7,7 @@ in the owner's text: they were chosen while building it and are the owner's to c
 | Part | What | Status |
 |---|---|---|
 | a | the Muster order paid by the city the army stands in | done: rules, saves, AI, screens (2026-12-01) |
-| b | the soldiers' upkeep curve; Military State's commissions; the pool; battle squads; automatic promotion | not on master yet: sections 4 to 8 are the design being built |
+| b | the soldiers' upkeep curve; Military State's commissions; the pool; battle squads; automatic promotion | done: rules, saves, AI, screens (2026-12-01) |
 
 ## 1. Why
 
@@ -213,10 +213,12 @@ the production put into the first).
 - **Every city gives.** While a commissioned army of the player has unfinished picks, each of its
   cities gives `MUSTER_POOL_PERCENT` (30) percent of its production (`city_yield_rate` of
   production: its production with its buildings' percents, before the bonuses of what it builds)
-  and puts the rest into its own order.
-- **No more than the musters need** **(default)**: when the picks left cost less than 30% of the
-  empire's production, every city gives the same lower percent, rounded up to a whole percent
-  (`Player::muster_levy_percent`, set when a muster changes and before the cities produce).
+  and puts the rest into its own order. A city with nothing in its queue gives as well.
+- **No more than the musters need** **(default)**: when the picks left cost less than the cities
+  give at 30%, every city gives the same lower percent: the lowest whole percent at which what
+  the cities give (each city's rounded down) covers the picks (`Player::muster_levy_percent`, set
+  when a muster changes and before the cities produce). So the last turn of a muster pays it in
+  full, as the turns shown say.
 - **Who gives nothing** **(default)**: a city in disorder, an outpost, and a city turning its
   production into research, gold or culture (a process).
 - **No stockpile.** What the cities give in a turn is spent that turn, on the musters in order:
@@ -360,19 +362,36 @@ The curve rarely binds an AI before turn 300, as the count in section 4 said it 
 
 ## 10. Screens
 
-- **Armies screen**: each land army's card has `Muster` (disabled with the refusal as its reason)
-  and, under the civic, `Commission` or `Remove commission`. The screen's head shows `Commissions:
-  1 / 3` and the soldiers' line (`Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per
-  turn.`), each with its calculation in a tooltip.
+As built (`crates/ffh-play`; docs/HUMAN.md has the commands, the view's fields and the shots:
+`docs/shots/muster/`, made by `tools/muster-shots.mjs` on a new game and on the stages `muster`
+and `muster-civic`).
+
+- **Armies screen**: its head shows `Commissions: 1 / 3` (under the civic) and the soldiers' line
+  (`Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per turn.`), each with its calculation
+  in a tooltip. Each land army's card has `Muster` (disabled with the refusal as its reason) and,
+  under the civic, `Commission` (disabled with the rules' reason) or `Remove commission`. A
+  commissioned army is marked `Commissioned`; its card has no squad board: `Squads are formed at
+  each battle.`, its units as a list, and `Next battle:` with the squad dealt now, read only.
+  Where an army, a fleet or a unit on its way is reads `in Kwythellar`, `near Kwythellar` or `on
+  the map`.
 - **Muster dialog**: the army's units by type; who pays (`Paid by: Ithralia.` or `Paid by: the
-  pool. Every city gives 30% of its production.`); each unit the city can train with its turns,
-  and why not for one it cannot; the picks so far, each removable; `Muster` and `End muster`.
-- **City screen**: a muster pick in the queue is labelled with its army (`Muster: 2nd Army`).
-- **Civics**: Military State's preview lists its commissions (`Commissions: 2 + 1 per 3 cities.`).
-  `Commission` is a keyword (`data/json/keywords.jsonc`) whose reminder holds what a commissioned
-  army is.
-- **Unit panel**: a commissioned army says so; a unit whose promotions are automatic shows no
-  promotion choice.
+  pool. Every city gives 30% of its production.`, the pool's calculation in its tooltip) and, from
+  the pool, `Places: 11 of 20.`; each unit the city can train with its turns (the pool's: `no
+  production` when the cities give nothing), and why not for one it cannot; the picks so far,
+  each removable; `Muster` and `End muster`. A command whose picks cannot all be placed is
+  refused with the rules' sentence (`Game::army_muster_command_refusal`).
+- **City screen**: a muster pick in the queue is labelled with its army (`Muster: 2nd Army`);
+  while the city gives to the pool its production says `Muster pool: -7 per turn.`.
+- **Finance**: the curve's gold is a line of its own, `soldiers past the allowance`, with its
+  calculation in a tooltip.
+- **Civics**: Military State's tooltip lists its commissions (`Commissions: 2 + 1 per 3
+  cities.`); the preview says `3 armies will be commissioned.` when adopting it and `3
+  commissions will end.` when leaving it. `Commission` is a keyword (`data/json/keywords.jsonc`)
+  whose reminder holds what a commissioned army is.
+- **Squad boards**: a commissioned army's squad is read only (`Next battle`); the squad commands
+  refuse it (`A commissioned army's squads are formed at each battle.`).
+- **Unit panel**: a commissioned army says so; a unit whose promotions are automatic is offered
+  no promotion (`Promotions are automatic in a commissioned army.`).
 - No screen shows tile coordinates for any of it.
 
 ## 11. Not in this build
