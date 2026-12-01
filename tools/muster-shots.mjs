@@ -17,8 +17,9 @@
 // Part `commissions`, on the `muster` stage (crates/ffh-play/src/stage/muster.rs: Military State,
 // three cities, a commissioned army mustering from the pool, two armies of Warriors past the
 // allowance):
-// - armies-commissions.png: the Armies screen's head (commissions, soldiers) and the commissioned
-//   army's card with `Next battle:`.
+// - armies-commissions.png: the Armies screen's head (commissions, soldiers) and its first card
+//   (an army that may be given a commission).
+// - armies-commissioned-card.png: the commissioned army's card with `Next battle:`.
 // - armies-soldiers-calc.png, armies-commissions-calc.png: the head with each line's calculation.
 // - muster-dialog-pool.png: its Muster dialog: `Paid by: the pool`, the places, the pool's turns.
 // - finance-soldier-upkeep.png: the finance screen's gold lines, the curve's calculation open.
@@ -150,7 +151,14 @@ async function shotsCommissions(browser, bin, saves) {
     // The screen as it is: the head's two lines, then the commissioned army's card.
     await page.evaluate(() => document.querySelector(".army-head").scrollIntoView({ block: "start" }));
     await sleep(400);
-    await shoot(page, await boxOf(page, [".army-head", card], 6), "armies-commissions.png");
+    const top = await page.evaluate(() => document.querySelector(".army-list .army-card").dataset.army);
+    await shoot(page, await boxOf(page, [".army-head", `.army-card[data-army="${top}"]`], 6), "armies-commissions.png");
+    // The commissioned army's card, further down the list.
+    await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "start" }), card);
+    await sleep(400);
+    await shoot(page, await boxOf(page, [card], 6), "armies-commissioned-card.png");
+    await page.evaluate(() => document.querySelector(".army-head").scrollIntoView({ block: "start" }));
+    await sleep(400);
     // Each head line's calculation (the tooltip opens below the line, over the card).
     await hover(page, ".army-head .soldier-line");
     await shoot(page, await boxOf(page, [".army-head", ...TIP], 6), "armies-soldiers-calc.png");
@@ -208,6 +216,25 @@ async function shotsCivics(browser, bin, saves) {
     await shoot(page, await boxOf(page, [btn, ...TIP], 6), "civics-military-state.png");
     await clear(page);
   });
+}
+
+async function main() {
+  const bin = findBin(args.bin);
+  const pw = await loadPlaywright();
+  if (!pw) return skipped("muster-shots", "no playwright package");
+  fs.mkdirSync(OUT, { recursive: true });
+  const saves = tempDir("muster-shots");
+  const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
+  try {
+    if (want("muster")) await shotsMuster(browser, bin, saves);
+    if (want("commissions")) await shotsCommissions(browser, bin, saves);
+    if (want("civics")) await shotsCivics(browser, bin, saves);
+  } finally {
+    await browser.close();
+    fs.rmSync(saves, { recursive: true, force: true });
+  }
+  console.log(`muster-shots: written to ${path.relative(process.cwd(), OUT) || OUT}`);
+  return 0;
 }
 
 /** Part `muster` (the module comment): a new game. */
