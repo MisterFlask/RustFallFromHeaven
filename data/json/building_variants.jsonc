@@ -1078,7 +1078,6 @@
     "variant_tier": "BUILDINGTIER_LESSER",
     "description": "TXT_KEY_BUILDING_PALISADE_LESSER",
     "defense": 5,
-    "sentinels": 1,
   },
   {
     "type": "BUILDING_PALISADE_FINE",
@@ -1093,7 +1092,6 @@
     "variant_tier": "BUILDINGTIER_GRAND",
     "description": "TXT_KEY_BUILDING_PALISADE_GRAND",
     "defense": 20,
-    "sentinels": 3,
   },
   {
     "type": "BUILDING_PALISADE_LEGENDARY",
@@ -1101,7 +1099,6 @@
     "variant_tier": "BUILDINGTIER_LEGENDARY",
     "description": "TXT_KEY_BUILDING_PALISADE_LEGENDARY",
     "defense": 20,
-    "sentinels": 3,
     "sentinel_repair_change": 10,
   },
   // ---- Walls (BUILDING_WALLS)
@@ -1112,7 +1109,6 @@
     "description": "TXT_KEY_BUILDING_WALLS_LESSER",
     "defense": 12,
     "bombard_defense": 12,
-    "sentinels": 1,
   },
   {
     "type": "BUILDING_WALLS_FINE",
@@ -1129,7 +1125,6 @@
     "description": "TXT_KEY_BUILDING_WALLS_GRAND",
     "defense": 50,
     "bombard_defense": 50,
-    "sentinels": 3,
   },
   {
     "type": "BUILDING_WALLS_LEGENDARY",
@@ -1138,7 +1133,6 @@
     "description": "TXT_KEY_BUILDING_WALLS_LEGENDARY",
     "defense": 50,
     "bombard_defense": 50,
-    "sentinels": 4,
   },
   // ---- Training Yard (BUILDING_TRAINING_YARD)
   {

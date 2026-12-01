@@ -103,9 +103,6 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     if info.engagement_defense != 0 {
         lines.push(format!("[ICON_BULLET]In battles on this plot: {:+}% defense for the defender's units", info.engagement_defense));
     }
-    if info.battle_sentinels > 0 {
-        lines.push(format!("[ICON_BULLET]In battles on this plot: the defender fights with {} Sentinels (grown by the plot's defense; whole each battle; they hold no plot)", info.battle_sentinels));
-    }
     if let Some(u) = info.spawn_unit_type {
         // This game's bands (docs/BARBARIANS.md): a lair of non-animals spawns a Band; an animal
         // lair one animal at a time, as in FFH2.

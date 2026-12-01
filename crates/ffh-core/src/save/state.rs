@@ -472,7 +472,6 @@ persist_struct!(City {
     trade_route_modifier, foreign_trade_route_modifier, building_defense, building_bombard_defense,
     free_experience, curr_airlift, max_airlift, air_modifier, air_unit_capacity, nuke_modifier,
     free_specialist, power_count, dirty_power_count, defense_damage, last_defense_damage,
-    sentinel_damage,
     occupation_timer, culture_update_timer, specialist_free_experience,
     never_lost, bombarded, besieged_by_bombard, siege_turns, siege_relief_turns, drafted, airlift_targeted, we_love_the_king_day, citizens_automated,
     production_automated, plundered, owner, previous_owner, original_owner, culture_level,

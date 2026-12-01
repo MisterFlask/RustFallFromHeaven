@@ -226,8 +226,8 @@ def draft_sheet(u, role):
         s["evasion"] += kind["eva_add"]
     if u.get("large"):
         s["evasion"] = LARGE_EVASION
-    if u["type"] == "UNIT_SENTINEL":
-        return dict(u["stats"])  # the walls keep theirs (docs/SIEGES.md)
+    if u.get("city_guard"):
+        return dict(u["stats"])  # the city guards keep theirs (docs/SIEGES.md)
     return s
 
 
@@ -311,7 +311,7 @@ def main():
     out.append("- Recon skirmishers (recon units that are not assassins): MDEF 90% of DEF, ACC 95, EVA 10.")
     out.append("- Animals and beasts: MDEF 60% of DEF, EVA +5.")
     out.append(f"- Large units: EVA {LARGE_EVASION}.")
-    out.append("- The Nullstone Golem: MDEF 400% of DEF. The Sentinels keep theirs.\n")
+    out.append("- The Nullstone Golem: MDEF 400% of DEF. The city guards keep theirs.\n")
     out.append("### Promotions\n")
     out.append("| Promotion | Pass | Before |")
     out.append("|---|---|---|")

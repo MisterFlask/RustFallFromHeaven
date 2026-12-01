@@ -510,7 +510,7 @@ fn an_escort_defends_a_unit_in_boats() {
 // ---- A port under siege (4.5) ----
 
 #[test]
-fn a_port_under_siege_heals_and_repairs_by_its_harbour() {
+fn a_port_under_siege_heals_by_its_harbour() {
     let mut w = world();
     let c = w.port;
     let walls = w.g.d.t::<BuildingType>("BUILDING_WALLS");
@@ -522,27 +522,16 @@ fn a_port_under_siege_heals_and_repairs_by_its_harbour() {
     w.g.units[soldier].damage = 50;
     let full = w.g.unit_heal_rate(soldier, to);
     let city_part = w.g.d.defines.city_heal_rate + w.g.cities[c].heal_rate;
-    let repair = w.g.d.defines.sentinel_repair_percent;
-    // 1. Not besieged.
-    w.g.city_set_sentinel_damage(c, 0, 60);
-    w.g.city_repair_sentinels(c);
-    assert_eq!(w.g.cities[c].sentinel_damage[0], 60 - repair);
-    // 2. Besieged, the harbour open: half.
+    // 1. Not besieged: the full rate (above). 2. Besieged, the harbour open: half.
     w.war();
     w.unit(w.p1, "UNIT_WARRIOR", 5, 3);
     assert!(w.g.city_is_besieged(c));
     assert_eq!(w.g.city_harbour(c), Harbour::Open);
     assert_eq!(w.g.unit_heal_rate(soldier, to), full - city_part + city_part * 50 / 100);
-    w.g.city_set_sentinel_damage(c, 0, 60);
-    w.g.city_repair_sentinels(c);
-    assert_eq!(w.g.cities[c].sentinel_damage[0], 60 - repair * 50 / 100);
     // 3. Besieged and blockaded: nothing from the city.
     w.patrol(w.p1, "UNIT_FRIGATE", 10, 0);
     assert!(matches!(w.g.city_harbour(c), Harbour::Blockaded(_)));
     assert_eq!(w.g.unit_heal_rate(soldier, to), full - city_part);
-    w.g.city_set_sentinel_damage(c, 0, 60);
-    w.g.city_repair_sentinels(c);
-    assert_eq!(w.g.cities[c].sentinel_damage[0], 60);
 }
 
 // ---- Lanes (section 5) ----

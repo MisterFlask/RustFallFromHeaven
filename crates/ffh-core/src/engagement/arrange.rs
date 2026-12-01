@@ -14,14 +14,12 @@
 //! its side against nobody in particular, with its promotions; a large unit's counts double), then
 //! the lower unit id; while the slots last (a large unit needs 2; units without `bRiver` at most
 //! the ordinary slots, Q9). Then the large units are placed first, each unit in the first row of
-//! its rank preference (`engage_row_order`) with room, the lanes nearest the centre first. A defended city's Sentinels (docs/SIEGES.md) hold their cells first: the front
-//! row, the lanes nearest the centre ([`Game::engage_sentinel_cells`]), and the defender's units
-//! take the cells left. Deterministic, no RNG, the same for humans and the AI. Heroes are not held
+//! its rank preference (`engage_row_order`) with room, the lanes nearest the centre first. Deterministic, no RNG, the same for humans and the AI. Heroes are not held
 //! back. It arranges every Auto squad, auto-sort's squads, a forced attack and units in no squad;
 //! a battle otherwise fights each side's squad in its cells (docs/ENGAGEMENTS.md, "Squads";
 //! `squads.rs`).
 
-use super::formation::{auto_arrange_around, kind_pick_order, sentinel_cells, Candidate, Side};
+use super::formation::{auto_arrange_around, kind_pick_order, Candidate, Side};
 use super::slots::Slots;
 use super::stats::HitCtx;
 use crate::game::Game;
@@ -41,12 +39,6 @@ impl Game {
     /// Each side's lanes (attacker, defender): a squad's, whatever the slots (`squads.rs`).
     pub fn engage_lanes(&self, _slots: &Slots) -> [u8; 2] {
         [crate::army::SQUAD_LANES; 2]
-    }
-
-    /// The cells of the defender's Sentinels (docs/SIEGES.md), in the order the city's standing
-    /// Sentinels take them, then (card: `more_cards.rs`) the field's.
-    pub fn engage_sentinel_cells(&self, slots: &Slots) -> Vec<(u8, u8)> {
-        sentinel_cells(self.engage_lanes(slots)[Side::Defender.index()], slots.sentinels as usize + slots.field_sentinels as usize)
     }
 
     /// Whether unit `u` is large (`bLarge`: two cells, two slots, more HP).
@@ -99,11 +91,10 @@ impl Game {
         order.sort_by_key(|&i| units[i]);
         let sorted: Vec<Candidate> = order.iter().map(|&i| cands[i]).collect();
         let lanes = self.engage_lanes(slots)[side.index()];
-        let blocked = if side == Side::Defender { self.engage_sentinel_cells(slots) } else { Vec::new() };
-        let placed = auto_arrange_around(&sorted, lanes, slots.max(side), slots.ordinary(side), &blocked);
+        let placed = auto_arrange_around(&sorted, lanes, slots.max(side), slots.ordinary(side), &[]);
         let mut out: Vec<Place> = placed.into_iter().map(|p| Place { unit: units[order[p.unit]], lane: p.lane, row: p.row }).collect();
         // Card: a familiar stands in its caster's lane (battle_magic.rs).
-        self.engage_familiar_places(&mut out, lanes, &blocked);
+        self.engage_familiar_places(&mut out, lanes);
         let pos = |u: UnitId| pool.iter().position(|&x| x == u);
         out.sort_by_key(|p| pos(p.unit));
         out

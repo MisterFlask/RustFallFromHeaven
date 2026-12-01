@@ -609,17 +609,9 @@ function growthView(c) {
     h(
       "div.chips.stats",
       h("span.chip", { tip: c.defense_damage ? `Damaged by ${c.defense_damage}` : "Defence against attackers" }, ic("defense"), `${c.defense}%`),
-      // Sieges (docs/SIEGES.md): the walls' Sentinels (HP left each) and a siege.
-      c.sentinels?.length
-        ? h(
-            "span.chip",
-            { tip: `Sentinels: the walls fight in the front row of the city's battles (${c.sentinel_max_hp} HP each, grown by its defence). They repair 10% a turn unless the city is besieged; the city falls only once they are breached.` },
-            `Sentinels ${c.sentinels.map((p) => (p > 0 ? `${p}%` : "breached")).join(" · ")}`,
-          )
-        : null,
       // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped.
       c.raid ? h(`span.chip.raid.${raidTone(c.raid)}`, { tip: c.raid.text }, c.raid.state === "stripped" ? "Stripped" : c.raid.label) : null,
-      c.besieged ? h("span.chip.bad", { tip: `Besieged by ${c.besiegers} enemy unit${c.besiegers === 1 ? "" : "s"} next to the city. ${c.harbour?.state === "open" ? "City healing and Sentinel repair run at half rate while the harbour stays open." : "No healing from the city; no Sentinel repair."}` }, "Besieged") : null,
+      c.besieged ? h("span.chip.bad", { tip: `Besieged by ${c.besiegers} enemy unit${c.besiegers === 1 ? "" : "s"} next to the city. ${c.harbour?.state === "open" ? "City healing runs at half rate while the harbour stays open." : "No healing from the city."}` }, "Besieged") : null,
       // Named seas (docs/NAVAL.md 10): the harbour, open or blockaded.
       c.harbour ? h(`span.chip${c.harbour.state === "blockaded" ? ".bad" : ""}.harbour`, { tip: c.harbour.text }, c.harbour.text) : null,
       h("span.chip", { tip: "Upkeep: gold a turn" }, ic("gold"), c.maintenance ? `−${c.maintenance}` : "0"),

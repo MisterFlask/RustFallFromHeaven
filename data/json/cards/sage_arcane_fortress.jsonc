@@ -1,4 +1,4 @@
-// G16 Arcane Fortress (docs/DECKS_ROUND8.md; C.4: the Sentinels take half damage from map bombards,
+// G16 Arcane Fortress (docs/DECKS_ROUND8.md; C.4: the city's guards take half damage from map bombards,
 // BOMBARD and SHOOT). A national building: one per player.
 {
   "techs": [
@@ -39,13 +39,13 @@
       "never_capture": true,
       "asset": 4,
       "power_value": 6,
-      "sentinel_ranged_resist": 50,
+      "guard_ranged_resist": 50,
       "flavors": {"FLAVOR_MILITARY": 10}
     }
   ],
   "text": {
     "TXT_KEY_TECH_CARD_ARCANE_FORTRESS": "Arcane Fortress",
-    "TXT_KEY_TECH_CARD_ARCANE_FORTRESS_HELP": "[ICON_BULLET]Allows the Arcane Fortress (national: one city).[NEWLINE][ICON_BULLET]Arcane Fortress: the city's Sentinels take 50% less damage from bombards, and from Bombard and Shoot actions in battle.",
+    "TXT_KEY_TECH_CARD_ARCANE_FORTRESS_HELP": "[ICON_BULLET]Allows the Arcane Fortress (national: one city).[NEWLINE][ICON_BULLET]Arcane Fortress: the city's guards take 50% less damage from bombards, and from Bombard and Shoot actions in battle.",
     "TXT_KEY_TECH_CARD_ARCANE_FORTRESS_PEDIA": "Wards woven into the stones of a capital, so that the engines of a siege throw their loads against something that will not break.",
     "TXT_KEY_BUILDING_ARCANE_FORTRESS": "Arcane Fortress",
     "TXT_KEY_BUILDING_ARCANE_FORTRESS_PEDIA": "Its walls drink the shock of stone and arrow. Only a blade or a spell opens them."

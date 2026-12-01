@@ -111,12 +111,19 @@ fn a_bombard_is_an_attack_made() {
     let (p0, p1) = (PlayerId(0), PlayerId(1));
     let walls = g.d.t::<BuildingType>("BUILDING_WALLS");
     g.city_set_num_real_building(c, walls, 1);
+    // Two Wall Guards, by hand (the guards the city had are removed).
+    for u in g.city_guard_units(c) {
+        g.unit_kill(u, false, None);
+    }
+    let guard = g.d.t::<UnitType>("UNIT_WALL_GUARD");
+    let (cx, cy) = (g.cities[c].x, g.cities[c].y);
+    let guards: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(p0, guard, cx, cy, Some(UnitAIType::UNITAI_CITY_DEFENSE), None)).collect();
     let (x, y) = next_to(&g, c, true).expect("a land plot next to the city");
     let cat = g.player_init_unit(p1, g.d.t::<UnitType>("UNIT_CATAPULT"), x, y, None, None);
     let (t0, t1) = (g.players[p0].team, g.players[p1].team);
     g.team_declare_war(t1, t0, false, None);
     assert!(g.unit_bombard(cat), "the catapult bombards the city");
-    assert!(g.cities[c].sentinel_damage.iter().all(|&d| d > 0), "it hits the walls' Sentinels (docs/SIEGES.md)");
+    assert!(guards.iter().all(|&u| g.units[u].damage > 0), "it hits the city's guards (docs/SIEGES.md)");
     assert!(g.units[cat].made_attack);
     assert_eq!(g.units[cat].attacks_made, 1);
 }
@@ -145,7 +152,6 @@ fn report(g: &Game, c: CityId, logged: bool) -> BattleReport {
     let strike = |count| RowActions { kind: ActionKind::Strike, count };
     let fighter = |side: Side, unit: UnitId, fate: LogFate| LogFighter {
         unit,
-        sentinel: false,
         unit_type: warrior,
         name: String::new(),
         owner: PlayerId(side.index() as u8 + 1),
@@ -218,7 +224,7 @@ fn report(g: &Game, c: CityId, logged: bool) -> BattleReport {
         from: plot,
         place: PlotSnap { x: g.cities[c].x, y: g.cities[c].y, terrain: g.map.plots[plot].terrain_type, feature: None, hills: false, river_crossing: false, city: None },
         sides: [side(1), side(2)],
-        outcome: Outcome { result: EngageResult::Taken, rounds: 2, plot_taken: false, city_captured: None, moved_in: 0, defenders_left: 0, sentinels: 0, sentinels_breached: 0, hp_lost: [800, 2400], loser: Some(Side::Defender), decided_by: DecidedBy::Damage, pushed: 0, press_on: false },
+        outcome: Outcome { result: EngageResult::Taken, rounds: 2, plot_taken: false, city_captured: None, moved_in: 0, defenders_left: 0, hp_lost: [800, 2400], loser: Some(Side::Defender), decided_by: DecidedBy::Damage, pushed: 0, press_on: false },
         log: logged.then(|| Box::new(log)),
     }
 }

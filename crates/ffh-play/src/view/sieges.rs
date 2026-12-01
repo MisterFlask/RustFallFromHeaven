@@ -17,7 +17,7 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
     };
     if turns > 0 {
         if !counting { text.push_str(&format!(" Investment relieved: {} of 2 turns toward recovery.", g.cities[c].siege_relief_turns)); }
-        text.push_str(" Two consecutive relieved turns clear the siege counter. Sentinels are exempt from Hunger and Starvation.");
+        text.push_str(" Two consecutive relieved turns clear the siege counter.");
     }
     let own = g.cities[c].owner == v.h || v.reveal;
     crate::jobj! {

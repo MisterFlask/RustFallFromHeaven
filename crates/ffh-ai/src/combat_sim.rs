@@ -1,7 +1,7 @@
 //! The combat simulator the AI decides its attacks on (moved out of `campaign.rs`): an attack
 //! played out in expected values with the rules' combat odds (fortification, city defense, first
 //! strikes, the attacker's health) as it will be fought (the duel's terms; a city's defence
-//! modifier stands for its Sentinels and counts only while they stand: [`wall_cut`]) -- every attack by the attacker the order
+//! modifier stands for its guards and counts only while they live: [`wall_cut`]) -- every attack by the attacker the order
 //! picks next ([`Order::Strike`] for a siege operation's strike, [`Order::Group`] for a stack's
 //! group attack), against the defender the rules put up against it ([`simulate`]). The siege
 //! operations judge their force with it ([`covers`], `campaign.rs`), every field attack too
@@ -471,10 +471,10 @@ pub fn simulate_softened(g: &Game, tp: PlotIdx, defs: &[UnitId], soften: &[i32],
 /// The turns of bombards [`wall_cut`] counts on before the strike.
 pub(crate) const WALL_CUT_BOMBARD_TURNS: i32 = 3;
 
-/// The percent of every standing Sentinel's HP one bombard of unit `u` takes on city `c`, by the
-/// rule's own steps (`Game::unit_bombard`, `Game::city_bombard_damage`): its rate, less the walls'
-/// bombard defence unless it ignores building defence, less the Sentinels' ranged resistance.
-/// 0 for a unit without a bombard rate.
+/// The percent of every guard's HP one bombard of unit `u` takes on city `c`, by the rule's own
+/// steps (`Game::unit_bombard`, `Game::city_bombard_damage`): its rate, less the walls' bombard
+/// defence unless it ignores building defence, less the guards' ranged resistance. 0 for a unit
+/// without a bombard rate.
 fn bombard_pct(g: &Game, c: CityId, u: UnitId) -> i32 {
     let rate = g.unit_bombard_rate(u);
     if rate <= 0 {
@@ -482,28 +482,27 @@ fn bombard_pct(g: &Game, c: CityId, u: UnitId) -> i32 {
     }
     let modifier = if g.unit_ignore_building_defense(u) { 0 } else { -g.cities[c].building_bombard_defense };
     let pct = rate * (100 + modifier).max(0) / 100;
-    pct.max(0) * (100 - g.city_sentinel_ranged_resist(c)) / 100
+    g.city_guard_bombard_pct(c, pct)
 }
 
 /// The part of city `c`'s defence modifier that does not stand in the way of `units`. In this
-/// model the modifier is a proxy for the Sentinels: a battle adds no city defence to the
-/// defenders (docs/SIEGES.md), its walls fight as Sentinels, and a walled city falls only once
-/// they are breached. So:
-/// - no Sentinel standing (no walls, all breached, the city in occupation): the whole modifier,
-///   whatever `units` and `siege` are: it protects nobody;
-/// - Sentinels standing: the modifier counts in proportion to the HP left to the least damaged
-///   of them after [`WALL_CUT_BOMBARD_TURNS`] turns of the bombards of `units` (with `siege`;
-///   without, or with no unit that bombards, as they stand).
+/// model the modifier is a proxy for the city's guards: a battle adds no city defence to the
+/// defenders (docs/SIEGES.md), it grows the guards, who fight as the last line. So:
+/// - no guard (none left, or none mustered): the whole modifier, whatever `units` and `siege`
+///   are: it protects nobody;
+/// - guards: the modifier counts in proportion to the HP left to the least damaged of them after
+///   [`WALL_CUT_BOMBARD_TURNS`] turns of the bombards of `units` (with `siege`; without, or with
+///   no unit that bombards, as they stand).
 ///
 /// [`pair`] takes it off a defender's strength, never more than the city gave that defender.
 pub(crate) fn wall_cut(g: &Game, c: CityId, units: &[UnitId], siege: bool) -> i32 {
     let def = g.city_defense_modifier(c, false).max(0);
-    let standing = g.city_sentinels_standing(c);
-    if standing.is_empty() {
+    let guards = g.city_guard_units(c);
+    if guards.is_empty() {
         return def;
     }
     let turns_pct = if siege { WALL_CUT_BOMBARD_TURNS * units.iter().map(|&u| bombard_pct(g, c, u)).sum::<i32>() } else { 0 };
-    let left = standing.iter().map(|&k| (100 - g.city_sentinel_damage(c, k) - turns_pct).max(0)).max().unwrap_or(0);
+    let left = guards.iter().map(|&u| (100 - g.units[u].damage - turns_pct).max(0)).max().unwrap_or(0);
     def * (100 - left) / 100
 }
 
@@ -547,8 +546,21 @@ pub(crate) mod tests {
     use super::*;
     use crate::testkit::one_landmass_game;
 
-    /// An enemy city (player 1, at war with player 0) with culture defence and no walls, and the
-    /// plot west of it for our units.
+    /// City `c`'s guards made `n` units of type `ty` (by hand: the guards it had are removed),
+    /// whole; returns them.
+    pub(crate) fn set_guards(g: &mut Game, c: CityId, ty: &str, n: usize) -> Vec<UnitId> {
+        for u in g.city_guard_units(c) {
+            g.unit_kill(u, false, None);
+        }
+        let t = g.d.t::<UnitType>(ty);
+        let (owner, x, y) = (g.cities[c].owner, g.cities[c].x, g.cities[c].y);
+        let made: Vec<UnitId> = (0..n).map(|_| g.player_init_unit(owner, t, x, y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None)).collect();
+        assert_eq!(g.city_guard_units(c), made);
+        made
+    }
+
+    /// An enemy city (player 1, at war with player 0) with culture defence, no walls and no
+    /// guards, and the plot west of it for our units.
     pub(crate) fn culture_city() -> (Game, CityId, PlotIdx) {
         let d = ffh_data::global();
         let mut g = one_landmass_game(21);
@@ -560,11 +572,12 @@ pub(crate) mod tests {
         let level = d.culture_levels.keys().find(|&l| d.culture_levels[l].city_defense_modifier > 0).expect("a culture level with defence");
         g.cities[city].culture_level = Some(level);
         assert!(g.city_defense_modifier(city, false) > 0, "the city has culture defence");
+        set_guards(&mut g, city, "UNIT_TOWN_GUARD", 0);
         let from = g.map.plot_xy(11, 5).unwrap();
         (g, city, from)
     }
 
-    /// [`culture_city`] with Walls.
+    /// [`culture_city`] with Walls and two Wall Guards.
     pub(crate) fn walled_city() -> (Game, CityId, PlotIdx) {
         let (mut g, city, from) = culture_city();
         let b = g.d.t::<BuildingType>("BUILDING_WALLS");
@@ -572,8 +585,7 @@ pub(crate) mod tests {
             g.cities[city].building_tiers[class] = BuildingTierType::STANDARD;
         }
         g.city_set_num_real_building(city, b, 1);
-        g.city_sync_sentinels(city);
-        assert!(!g.city_sentinels_standing(city).is_empty(), "the walls give Sentinels");
+        set_guards(&mut g, city, "UNIT_WALL_GUARD", 2);
         (g, city, from)
     }
 
@@ -585,12 +597,12 @@ pub(crate) mod tests {
     /// One catapult's bombard on the city, by the rule's formula (no ranged resistance here).
     fn catapult_pct(g: &Game, c: CityId, u: UnitId) -> i32 {
         assert!(!g.unit_ignore_building_defense(u));
-        assert_eq!(g.city_sentinel_ranged_resist(c), 0);
+        assert_eq!(g.city_guard_ranged_resist(c), 0);
         g.unit_bombard_rate(u) * (100 - g.cities[c].building_bombard_defense) / 100
     }
 
     #[test]
-    fn an_unwalled_citys_defence_protects_nobody() {
+    fn an_unguarded_citys_defence_protects_nobody() {
         let (mut g, c, _) = culture_city();
         let def = g.city_defense_modifier(c, false);
         assert_eq!(wall_cut(&g, c, &[], false), def);
@@ -601,7 +613,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn whole_sentinels_keep_the_whole_defence() {
+    fn whole_guards_keep_the_whole_defence() {
         let (mut g, c, _) = walled_city();
         assert_eq!(wall_cut(&g, c, &[], false), 0);
         assert_eq!(wall_cut(&g, c, &[], true), 0);
@@ -610,7 +622,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn engines_cut_the_defence_by_the_sentinel_hp_they_take() {
+    fn engines_cut_the_defence_by_the_guard_hp_they_take() {
         let (mut g, c, _) = walled_city();
         let def = g.city_defense_modifier(c, false);
         let cats = catapults(&mut g, 4);
@@ -618,30 +630,29 @@ pub(crate) mod tests {
         assert!(pct > 0);
         // Enough to breach: the whole modifier.
         let need = (100 + WALL_CUT_BOMBARD_TURNS * pct - 1) / (WALL_CUT_BOMBARD_TURNS * pct);
-        assert!(need as usize <= cats.len(), "four catapults breach the walls in three turns");
+        assert!(need as usize <= cats.len(), "four catapults kill the guards in three turns");
         assert_eq!(wall_cut(&g, c, &cats[..need as usize], true), def);
         // One: a proportional part.
         let left = (100 - WALL_CUT_BOMBARD_TURNS * pct).max(0);
-        assert!(left > 0, "one catapult does not breach them");
+        assert!(left > 0, "one catapult does not kill them");
         assert_eq!(wall_cut(&g, c, &cats[..1], true), def * (100 - left) / 100);
-        // The least damaged Sentinel decides; damage already done counts.
-        g.city_set_sentinel_damage(c, 0, 50);
-        assert_eq!(wall_cut(&g, c, &[], false), 0, "the other Sentinel is whole");
-        g.city_set_sentinel_damage(c, 1, 40);
+        // The least damaged guard decides; damage already done counts.
+        let guards = g.city_guard_units(c);
+        g.units[guards[0]].damage = 50;
+        assert_eq!(wall_cut(&g, c, &[], false), 0, "the other guard is whole");
+        g.units[guards[1]].damage = 40;
         assert_eq!(wall_cut(&g, c, &[], false), def * 40 / 100);
         let left = (100 - 40 - WALL_CUT_BOMBARD_TURNS * pct).max(0);
         assert_eq!(wall_cut(&g, c, &cats[..1], true), def * (100 - left) / 100);
     }
 
     #[test]
-    fn breached_sentinels_protect_nobody() {
+    fn dead_guards_protect_nobody() {
         let (g0, c, _) = walled_city();
         let mut g = g0;
         let def = g.city_defense_modifier(c, false);
-        for k in 0..g.city_sentinel_count(c) {
-            g.city_set_sentinel_damage(c, k, 100);
-        }
-        assert!(g.city_sentinels_standing(c).is_empty());
+        set_guards(&mut g, c, "UNIT_WALL_GUARD", 0);
+        assert!(g.city_guard_units(c).is_empty());
         assert_eq!(wall_cut(&g, c, &[], false), def);
         assert_eq!(wall_cut(&g, c, &[], true), def);
     }
@@ -654,9 +665,10 @@ pub(crate) mod tests {
         let cats = catapults(&mut g, 1);
         let pct = catapult_pct(&g, c, cats[0]);
         assert!(g.unit_can_bombard(cats[0], from));
+        let guards = g.city_guard_units(c);
         assert!(g.unit_bombard(cats[0]));
-        for k in g.city_sentinels_standing(c) {
-            assert_eq!(g.city_sentinel_damage(c, k), pct);
+        for u in guards {
+            assert_eq!(g.units[u].damage, pct);
         }
     }
 

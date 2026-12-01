@@ -15,8 +15,8 @@
 //! and Dv per hit ([`stats`]), each side's slots ([`slots`]), who can fight ([`pick`]), where each
 //! side's units stand (the auto formation and an ordered formation's check: [`arrange`]), the
 //! engagement itself (`engage`, `apply`, `sink`), and the player's attack preview, sampled on a
-//! private RNG ([`preview`]). Sieges and the walls' Sentinels, which fight in the front row of a
-//! city's battles, are [`siege`] (docs/SIEGES.md).
+//! private RNG ([`preview`]). Sieges and the bombard on a city are [`siege`] (docs/SIEGES.md);
+//! a city's guards fight its battles as ordinary units (`city/guards.rs`).
 
 mod apply;
 mod arms;
@@ -39,11 +39,10 @@ pub mod stats;
 pub mod summons;
 
 pub use arrange::Place;
-pub use more_cards::SentinelSource;
 pub use engage::{damage_from_hp, engage_verdict, hp_from_damage, BattleEffect, EngageOutcome, SideTally};
 pub use formation::{BattleRng, FighterIdx, Ground, GroundRule, Pair, RuleReach, Side};
 pub use pick::WarTest;
-pub use preview::{EngagePreview, Forecast, ForecastSight, ForecastTurn, PreviewFighter, PreviewInput, PreviewSentinel, PreviewSquad, PreviewSummon};
+pub use preview::{EngagePreview, Forecast, ForecastSight, ForecastTurn, PreviewFighter, PreviewInput, PreviewSquad, PreviewSummon};
 pub use report::EngageResult;
 pub use shore::{ShoreShip, ShoreShot};
 pub use slots::Slots;

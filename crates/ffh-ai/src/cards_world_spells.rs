@@ -13,7 +13,7 @@
 //!   its units within 3 plots), or any of 10 or more.
 //! - **Astral Leap:** a city of ours in peril (the capital, or 5 or more) whose relief is 6 or more
 //!   plots away gets the stack of a safe city; else a safe city's stack (3 or more attackers) leaps
-//!   next to an enemy city it takes (no standing Sentinel; no visible defender, or three times their
+//!   next to an enemy city it takes (no guard; no visible defender, or three times their
 //!   defence), 6 or more plots away. The next turn the army's own logic takes the city
 //!   (`military::army`: an empty or clearly weaker city next to a stack).
 //! - **Purchase Charter, Cultural Annexation:** the eligible city of 3 or more with the most
@@ -304,8 +304,8 @@ fn astral_leap(g: &mut Game, v: &View, spell: SpellType) {
         cast_at(g, &units, spell, SpellTarget::Plot(q), "card_leap_relief", defense);
         return;
     }
-    // Attack: an enemy civilization's city we see, 6 or more plots from the stack, with no standing
-    // Sentinel and no visible defender, or defenders a third of the stack's attack; the plot next to
+    // Attack: an enemy civilization's city we see, 6 or more plots from the stack, with no guard
+    // and no visible defender, or defenders a third of the stack's attack; the plot next to
     // it that the leap may reach. The capital and the most populous first.
     let team = v.team;
     let mut best: Option<((i32, i32), CityId, PlotIdx, CityId)> = None;
@@ -318,8 +318,8 @@ fn astral_leap(g: &mut Game, v: &View, spell: SpellType) {
             if !g.plot_is_visible(ep, team) {
                 continue;
             }
-            // Standing Sentinels fight for the city: it is not undefended.
-            if !g.city_sentinels_standing(e).is_empty() {
+            // Its guards fight for the city: it is not undefended.
+            if !g.city_guard_units(e).is_empty() {
                 continue;
             }
             let defenders = crate::combat_sim::visible_defenders(g, team, ep);

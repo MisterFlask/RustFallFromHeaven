@@ -31,7 +31,7 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_STAB", &["hits any enemy unit"]),
     ("KEYWORD_SHOOT", &["back unit of an enemy lane", "preferring adjacent lanes"]),
     ("KEYWORD_SPELL", &["never misses or crits", "magic vs. magic defense"]),
-    ("KEYWORD_BOMBARD", &["targeting city sentinels first", "never crits"]),
+    ("KEYWORD_BOMBARD", &["never crits"]),
     ("KEYWORD_HEAL", &["the most injured ally", "wasted if no ally is injured"]),
     ("KEYWORD_VOLLEY", &["corresponding target in each adjacent lane"]),
     ("KEYWORD_PIERCE", &["every other unit in the target's lane"]),

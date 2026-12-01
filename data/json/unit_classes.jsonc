@@ -2026,14 +2026,6 @@
     "default_unit": "UNIT_GRIGORI_MEDIC"
   },
   {
-    "type": "UNITCLASS_SENTINEL",
-    "description": "TXT_KEY_UNIT_SENTINEL",
-    "max_global_instances": -1,
-    "max_team_instances": -1,
-    "max_player_instances": -1,
-    "default_unit": "UNIT_SENTINEL"
-  },
-  {
     "type": "UNITCLASS_TOWN_GUARD",
     "description": "TXT_KEY_UNIT_TOWN_GUARD",
     "max_global_instances": -1,

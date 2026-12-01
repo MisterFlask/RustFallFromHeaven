@@ -177,14 +177,12 @@
   // PREVIEW_RUNS: battles the attack preview plays on its own RNG for its forecast (each
   //      side's expected losses, the chance the plot falls, each unit's chance to fall)
   "ENGAGEMENT_PREVIEW_RUNS": 200,
-  // ==== Sieges and Sentinels (docs/SIEGES.md). A walled city's Sentinels (a building's
-  //      iSentinels) fight in the defender's front row; their base values are UNIT_SENTINEL's
-  //      (iHP, iAttack, iDefense), their HP and Dv times (100 + the city's total defence) / 100. ====
+  // ==== Sieges (docs/SIEGES.md). ====
   // SENTINEL_REPAIR_PERCENT: percent of its max HP a Sentinel repairs at its city's turn while
   //      the city is not besieged
   "SENTINEL_REPAIR_PERCENT": 10,
   // SIEGE_BOMBARD_FLOOR_PERCENT: a bombard never takes a soldier in the city below this percent
-  //      of its HP (Sentinels have no floor)
+  //      of its HP (a city's guards have no floor)
   "SIEGE_BOMBARD_FLOOR_PERCENT": 50,
   // ==== National units (docs/PORTING.md, "Changes from FFH2"). A national class's limit
   //      (max_player_instances) is the number its owner trains at the normal cost; past it, each

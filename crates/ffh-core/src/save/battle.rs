@@ -18,7 +18,7 @@ persist_struct!(BattleReport { id, turn, plot, from, place, sides, outcome, log 
 persist_struct!(ReportSide { player, shown_player, players, slots, lanes, used, committed, sat_out, fallen, escaped, standing, lost, summons, shore });
 persist_struct!(PlotSnap { x, y, terrain, feature, hills, river_crossing, city });
 persist_struct!(CitySnap { id, name, owner, size, defense_pct });
-persist_struct!(Outcome { result, rounds, plot_taken, city_captured, moved_in, defenders_left, sentinels, sentinels_breached, hp_lost, loser, decided_by, pushed, press_on });
+persist_struct!(Outcome { result, rounds, plot_taken, city_captured, moved_in, defenders_left, hp_lost, loser, decided_by, pushed, press_on });
 
 persist_struct!(BattleLog { slots, lanes, ground, rules, ordered, fighters, pairs, events, forecast });
 persist_struct!(Ground { city, forest, hills, open, marsh, crossing, trench_pct });
@@ -42,14 +42,13 @@ persist_enum!(SlotSource {
     1 => Feature(f),
     2 => Hills,
     3 => River,
-    4 => Sentinels(n),
     6 => Minimum,
     7 => Summons(n),
     20 => Improvement(i),
 });
 
 persist_struct!(LogFighter {
-    unit, sentinel, unit_type, name, owner, shown_owner, side, place, large, level, xp, hero, max_hp,
+    unit, unit_type, name, owner, shown_owner, side, place, large, level, xp, hero, max_hp,
     hp_start, hp_battle, speed, first_strikes, chance_first_strikes, rolled_first_strikes, actions,
     spell, accuracy, evasion, crit, anti_flank, flanker, withdraw_pct, combat_limit, collateral_limit,
     def_strike, immune, fear, a, dv, mag, mdef, fate, dealt, taken, healed, summoner, on_kill,
@@ -90,6 +89,7 @@ persist_enum!(TermSource {
     29 => Improvement(i),
     30 => RangeDefense,
     31 => SeaWear,
+    32 => DefenderUnit(u),
 });
 persist_struct!(LogPair { h, t, a_x100, dv_x100, mean, ma_x100, md_x100, spell_pct, magic_mean, a_extra, dv_extra });
 
@@ -164,7 +164,6 @@ mod tests {
         let row = |kind, count| RowActions { kind, count };
         LogFighter {
             unit: UnitId(17),
-            sentinel: place.is_some_and(|p| p.0 == 2),
             unit_type: UnitType(5),
             name: String::new(),
             owner: PlayerId(1),
@@ -243,6 +242,7 @@ mod tests {
             TermSource::Improvement(ImprovementType(2)),
             TermSource::RangeDefense,
             TermSource::SeaWear,
+            TermSource::DefenderUnit(UnitType(4)),
         ]
         .into_iter()
         .enumerate()
@@ -255,7 +255,6 @@ mod tests {
                 SlotChange { src: SlotSource::Feature(FeatureType(2)), delta: -2 },
                 SlotChange { src: SlotSource::Hills, delta: -2 },
                 SlotChange { src: SlotSource::River, delta: -2 },
-                SlotChange { src: SlotSource::Sentinels(2), delta: -2 },
                 SlotChange { src: SlotSource::Minimum, delta: 1 },
                 SlotChange { src: SlotSource::Summons(2), delta: 2 },
             ],
@@ -389,7 +388,7 @@ mod tests {
                 city: Some(CitySnap { id: CityId(3), name: "Strages".to_string(), owner: PlayerId(2), size: 7, defense_pct: 60 }),
             },
             sides: [side(1, 8), side(2, 2)],
-            outcome: Outcome { result: EngageResult::Taken, rounds: 3, plot_taken: true, city_captured: Some(CityId(3)), moved_in: 1, defenders_left: 0, sentinels: 2, sentinels_breached: 1, hp_lost: [4200, 9100], loser: Some(Side::Defender), decided_by: DecidedBy::Deaths, pushed: 2, press_on: true },
+            outcome: Outcome { result: EngageResult::Taken, rounds: 3, plot_taken: true, city_captured: Some(CityId(3)), moved_in: 1, defenders_left: 0, hp_lost: [4200, 9100], loser: Some(Side::Defender), decided_by: DecidedBy::Deaths, pushed: 2, press_on: true },
             log: Some(Box::new(log)),
         }
     }

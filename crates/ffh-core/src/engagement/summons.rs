@@ -90,7 +90,7 @@ impl Game {
 
     /// The units the battle of `att` (the attacker's formation) against `candidates` on `ctx`
     /// calls (module comment), in the order they are called: each side's summons, then the units
-    /// its kills may create. `sentinels`: as [`Game::engage_setup`]'s.
+    /// its kills may create.
     pub(crate) fn engage_summon_calls(&self, _ctx: &HitCtx, att: &[Place], plan: &super::engage::DefPlan) -> Vec<SummonCall> {
         let (slots, def) = (&plan.slots, &plan.def);
         let lanes = self.engage_lanes(&slots);
@@ -104,9 +104,6 @@ impl Game {
                 for l in p.lane..=p.lane + self.unit_engage_large(p.unit) as u8 {
                     taken.push((l, p.row));
                 }
-            }
-            if side == Side::Defender {
-                taken.extend(self.engage_sentinel_cells(&slots));
             }
             // A free cell for a unit of type `ty` near lane `near`: the rows of its rank order, the
             // lanes nearest `near` first, then the lower.

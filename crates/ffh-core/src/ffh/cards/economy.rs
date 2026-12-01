@@ -509,8 +509,8 @@ impl Game {
     }
 }
 
-/// Card: the Font of Rebirth: the victims of battle `r` on plot `to` (fighters `units`, the
-/// Sentinels after them) that a Font saves: (fighter index, the Font's city, its mark), in kill
+/// Card: the Font of Rebirth: the victims of battle `r` on plot `to` (fighters `units`) that a
+/// Font saves: (fighter index, the Font's city, its mark), in kill
 /// order.
 pub(crate) fn font_saves(g: &Game, units: &[UnitId], to: PlotIdx, r: &crate::engagement::engage::Fought) -> Vec<(usize, CityId, PromotionType)> {
     if g.d.rebirth_buildings.is_empty() {
@@ -518,7 +518,7 @@ pub(crate) fn font_saves(g: &Game, units: &[UnitId], to: PlotIdx, r: &crate::eng
     }
     let mut out = Vec::new();
     for k in &r.kills {
-        let Some(&u) = units.get(k.victim) else { continue }; // a Sentinel
+        let u = units[k.victim];
         if !g.units.contains(u) || out.iter().any(|&(i, _, _)| i == k.victim) {
             continue;
         }

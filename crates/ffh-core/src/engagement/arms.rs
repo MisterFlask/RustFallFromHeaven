@@ -2,15 +2,14 @@
 //! arms"), on `Game`: what the defended city's buildings, the units' types and their promotions
 //! give an engagement's fighters ([`Game::engage_arms_setup`], called at the end of every set-up,
 //! so the real fight and the preview see the same), the defended city's pre-battle damage
-//! ([`Game::engage_arms_opening`]), the Sentinels a building changes, the attacker's slots on an
-//! improvement, a unit's bombard range and the element of its attack. The resolver's side is
+//! ([`Game::engage_arms_opening`]), the guards' resistance a building gives, the attacker's first
+//! round on an improvement, a unit's bombard range and the element of its attack. The resolver's side is
 //! `formation::arms_cards`.
 //!
 //! | Card | Key | Here |
 //! |---|---|---|
 //! | Thunderhead Tower | `pre_battle_damage` | [`Game::engage_arms_opening`] |
-//! | Arcane Fortress | `sentinel_ranged_resist` | the Sentinels' `ranged_resist`; [`Game::city_sentinel_ranged_resist`] for map bombards |
-//! | Living Walls | `sentinel_unit` | [`Game::city_sentinel_stat`] |
+//! | Arcane Fortress | `guard_ranged_resist` | the city's guards' `ranged_resist`; [`Game::city_guard_ranged_resist`] for map bombards |
 //! | Moat | `hold_melee_passes` | the attackers' `hold_melee_passes` in the first battle at the city each turn |
 //! | Trench | `engagement_attacker_first_round_percent` | [`Game::engage_arms_attacker_first_round`] |
 //! | Siege Colossus | `engage_first_pass`, `bombard_range`, `bombard_besieges` | the fighter's `first_pass`; [`Game::unit_bombard_plots`] |
@@ -54,38 +53,17 @@ impl Game {
         !self.battle_reports.iter().rev().take_while(|r| r.turn >= turn).any(|r| r.turn == turn && r.plot == plot)
     }
 
-    /// The unit type whose attack and HP city `c`'s Sentinels fight with (`sentinel_unit`, the
-    /// Living Walls), if a building of it names one.
-    pub fn city_sentinel_override(&self, c: CityId) -> Option<UnitType> {
-        let d = self.d;
-        d.buildings.keys().filter(|&b| d.buildings[b].battle.sentinel_unit.is_some() && self.city_num_building(c, b) > 0).find_map(|b| d.buildings[b].battle.sentinel_unit)
-    }
-
-    /// Stat `s` of city `c`'s Sentinels before the city's defence grows them: `UNIT_SENTINEL`'s,
-    /// or for HP and attack its override's ([`Game::city_sentinel_override`]).
-    pub fn city_sentinel_stat(&self, c: CityId, s: StatType) -> i32 {
-        match (s, self.city_sentinel_override(c)) {
-            (StatType::Hp | StatType::Attack, Some(u)) => self.d.unit_stat(u, s),
-            _ => self.sentinel_stat(s),
-        }
-    }
-
-    /// City `c`'s Sentinels' A, x100: their attack ([`Game::city_sentinel_stat`]), x10.
-    pub fn city_sentinel_a_x100(&self, c: CityId) -> i32 {
-        (self.city_sentinel_stat(c, StatType::Attack) * 10).max(1)
-    }
-
-    /// Percent less damage city `c`'s Sentinels take from bombards, BOMBARD and SHOOT
-    /// (`sentinel_ranged_resist`, the Arcane Fortress), at most 100.
-    pub fn city_sentinel_ranged_resist(&self, c: CityId) -> i32 {
-        self.city_battle_max(c, |b| b.sentinel_ranged_resist).min(100)
+    /// Percent less damage city `c`'s guards take from bombards, BOMBARD and SHOOT
+    /// (`guard_ranged_resist`, the Arcane Fortress), at most 100.
+    pub fn city_guard_ranged_resist(&self, c: CityId) -> i32 {
+        self.city_battle_max(c, |b| b.guard_ranged_resist).min(100)
     }
 
     /// The battle keys of the cards on a set-up (module comment): each committed unit's type's
     /// first-pass action and its promotions' first melee pattern and heal behind; the defended
     /// city's hold on the attacker's melee (the first battle there this turn), its last stand,
-    /// its Sentinels' resistance to shots and bombards, and its defenders' damage while it has
-    /// never changed hands.
+    /// its guards' resistance to shots and bombards, and its defenders' damage while it has never
+    /// changed hands.
     pub(crate) fn engage_arms_setup(&self, setup: &mut Setup) {
         let d = self.d;
         for i in 0..setup.units.len() {
@@ -103,17 +81,21 @@ impl Game {
         let Some(c) = self.engage_arms_city(setup.ctx.to) else { return };
         let hold = if self.city_first_battle_this_turn(c) { self.city_battle_max(c, |b| b.hold_melee_passes) } else { 0 };
         let last = self.city_battle_max(c, |b| b.last_stand_damage);
-        let resist = self.city_sentinel_ranged_resist(c);
+        let resist = self.city_guard_ranged_resist(c);
         let never = if self.city_never_lost(c) { self.city_battle_max(c, |b| b.never_lost_damage) } else { 0 };
         let n = setup.fighters.len();
         for i in 0..n {
-            let sentinel = setup.is_sentinel(i);
+            let guard = self.unit_guard_city(setup.units[i]) == Some(c);
             let a = &mut setup.fighters[i].arms;
             match setup.sides[i] {
                 Side::Attacker => a.hold_melee_passes = hold,
-                // (With a Storm's resistance, the two combine.)
-                Side::Defender if sentinel => a.ranged_resist = 100 - (100 - a.ranged_resist) * (100 - resist) / 100,
-                Side::Defender => a.last_stand_pct = last,
+                Side::Defender => {
+                    a.last_stand_pct = last;
+                    // (With a Storm's resistance, the two combine.)
+                    if guard {
+                        a.ranged_resist = 100 - (100 - a.ranged_resist) * (100 - resist) / 100;
+                    }
+                }
             }
         }
         if never > 0 {
@@ -127,8 +109,8 @@ impl Game {
     }
 
     /// The Weather Engine's weathers on a set-up's battle plot (docs/CARDS.md): under a Storm every
-    /// fighter takes half the damage of SHOOT and BOMBARD (an Arcane Fortress's Sentinels combine
-    /// it with theirs); under a Fog no fighter shoots in the battle's first pass.
+    /// fighter takes half the damage of SHOOT and BOMBARD (an Arcane Fortress's guards combine it
+    /// with theirs); under a Fog no fighter shoots in the battle's first pass.
     fn engage_arms_weather(&self, setup: &mut Setup) {
         use crate::structs::AreaEffectKind;
         if self.area_effects.is_empty() {
@@ -202,8 +184,7 @@ impl Game {
     }
 
     /// Unit `u`'s physical attack base `own` (x100) against `opponent`: cut by the opponent's
-    /// resistance to the damage type its attack deals (none against nobody in particular, or a
-    /// Sentinel).
+    /// resistance to the damage type its attack deals (none against nobody in particular).
     pub fn engage_arms_attack(&self, u: UnitId, opponent: Option<UnitId>, own: i32) -> i32 {
         match (opponent, self.unit_attack_damage_type(u)) {
             (Some(o), Some(dt)) => (own as i64 * (100 - self.unit_get_damage_type_resist(o, dt)).max(0) as i64 / 100) as i32,

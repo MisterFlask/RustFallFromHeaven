@@ -2,9 +2,9 @@
 //! battle's set-up and on the rules it changes, in a world built by hand.
 
 use super::*;
-use crate::engagement::engage::{EngageOrder, Setup};
+use crate::engagement::engage::Setup;
+use crate::engagement::formation::Side;
 use crate::engagement::pick::WarTest;
-use crate::engagement::report::EngageResult;
 use crate::engagement::stats::HitCtx;
 use crate::setup::GameSetup;
 use crate::structs::SpellTarget;
@@ -89,7 +89,7 @@ impl World {
         let att = g.engage_auto_formation(&pool, Side::Attacker, &slots, &ctx);
         let force: Vec<UnitId> = att.iter().map(|p| p.unit).collect();
         let candidates = g.engage_defenders(self.to, self.p0, &force, WarTest::AtWar);
-        g.engage_setup(ctx, slots, att, candidates, true, &[]).expect("a battle")
+        g.engage_setup(ctx, slots, att, candidates, &[]).expect("a battle")
     }
 
     fn promote(&mut self, u: UnitId, name: &str) {
@@ -98,40 +98,38 @@ impl World {
     }
 }
 
-/// The Bastion: its side fights with two Sentinels grown by its `battle_sentinel_defense`, in the
-/// front row, at no slot; they keep nothing and hold no plot.
+/// The Bastion: when its plot is attacked, the defender's units there have +50% defence (its
+/// `battle_defender_defense`), on their Dv only; with a Cairn there, the larger of the two
+/// (+75%), not their sum. The attacker's units have none of it.
 #[test]
-fn a_bastion_brings_two_grown_sentinels_that_hold_no_plot() {
+fn a_bastion_gives_its_plots_defenders_defence() {
     let mut w = world();
     let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
-    for _ in 0..4 {
-        w.unit(p0, "UNIT_CHAMPION", from);
-    }
+    let att = w.unit(p0, "UNIT_AXEMAN", from);
+    let def = w.unit(p1, "UNIT_AXEMAN", to);
+    let ctx = HitCtx::new(from, to);
+    let plain = w.g.engage_hit(att, def, Side::Attacker, &ctx);
     let bastion = w.unit(p1, "UNIT_BASTION", to);
-    let s = w.setup();
-    assert_eq!(s.sentinel_range().len(), 2, "two Sentinels from the field");
-    assert!(s.city_sentinel_range().is_empty() && s.sentinel_city.is_none());
-    let grow = w.g.d.units[w.g.units[bastion].unit_type].kit.sentinel_defense;
-    assert_eq!(grow, 100);
-    for i in s.sentinel_range() {
-        assert!(s.fighters[i].fixed && s.places[i].1 == 0, "a Sentinel of the front row");
-        assert_eq!(s.fighters[i].max_hp, w.g.field_sentinel_max_hp(grow));
-        assert_eq!(s.fighters[i].max_hp, w.g.sentinel_stat(StatType::Hp) * 2);
-        assert!(matches!(s.sentinel_source(i), Some(SentinelSource::Field { owner, grow: 100, .. }) if owner == p1));
-    }
-    assert_eq!((s.slots.field_sentinels, s.slots.sentinels), (2, 0));
-    assert_eq!(s.slots.att(), w.g.engage_slots(&HitCtx::new(from, to)).att(), "they cost the attacker no slot");
-    // A battle: the Bastion falls only to the whole force; with it alone, its Sentinels still fight.
-    let out = w.g.engage(EngageOrder { p: p0, from, to, launcher: None, squad: None, forced: None, log: Some(true), surprise: false }).expect("a battle");
-    let r = w.g.battle_report(out.report).expect("a report");
-    assert_eq!(r.outcome.sentinels, 2);
-    if !w.g.units.contains(bastion) || w.g.unit_is_dead(bastion) {
-        assert_eq!(out.result, EngageResult::Taken, "no unit left: the plot falls, whatever the Sentinels did");
-    }
+    assert_eq!(w.g.d.units[w.g.units[bastion].unit_type].kit.defender_defense, 50);
+    let held = w.g.engage_hit(att, def, Side::Attacker, &ctx);
+    assert_eq!(held.dv, plain.dv * 150 / 100, "the defender's Dv +50%");
+    assert_eq!(held.a, plain.a, "the attacker's A as before");
+    let terms = w.g.engage_stat(def, Some(att), Side::Defender, false, &ctx).terms;
+    let ty = w.g.units[bastion].unit_type;
+    assert!(terms.iter().any(|t| t.src == TermSource::DefenderUnit(ty) && t.pct == 50), "{terms:?}");
+    // With a Cairn: the larger, not the sum.
+    let cairn = w.g.d.t::<ImprovementType>("IMPROVEMENT_CAIRN");
+    w.g.map.plots[to].improvement_type = Some(cairn);
+    let both = w.g.engage_hit(att, def, Side::Attacker, &ctx);
+    assert_eq!(both.dv, plain.dv * 175 / 100);
+    // A Bastion of the attacker's on its own plot gives the defenders nothing.
+    w.g.map.plots[to].improvement_type = None;
+    let theirs = w.unit(p0, "UNIT_BASTION", from);
+    assert!(w.g.units.contains(theirs));
+    assert_eq!(w.g.engage_hit(att, def, Side::Attacker, &ctx).dv, held.dv);
 }
 
-/// A Bastion on the attacking side brings nothing: it cannot attack, and its Sentinels stand where
-/// it stands.
+/// A Bastion on the attacking side brings nothing: it cannot attack.
 #[test]
 fn a_bastion_does_not_attack() {
     let mut w = world();
@@ -142,13 +140,11 @@ fn a_bastion_does_not_attack() {
     assert!(!w.g.unit_can_attack(bastion));
     let s = w.setup();
     assert!(!s.units.contains(&bastion));
-    assert!(s.sentinel_range().is_empty());
 }
 
-/// The Cairn: the defender's units have +50% defence on it, and fight with a Sentinel grown by
-/// 50%; the attacker's do not.
+/// The Cairn: the defender's units have +75% defence on it; the attacker's do not.
 #[test]
-fn a_cairn_gives_its_defenders_defence_and_a_sentinel() {
+fn a_cairn_gives_its_defenders_defence() {
     let mut w = world();
     let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
     let att = w.unit(p0, "UNIT_AXEMAN", from);
@@ -158,7 +154,7 @@ fn a_cairn_gives_its_defenders_defence_and_a_sentinel() {
     let cairn = w.g.d.t::<ImprovementType>("IMPROVEMENT_CAIRN");
     w.g.map.plots[to].improvement_type = Some(cairn);
     let held = w.g.engage_hit(att, def, Side::Attacker, &ctx);
-    assert_eq!(held.dv, plain.dv * 150 / 100, "the defender's Dv +50%");
+    assert_eq!(held.dv, plain.dv * 175 / 100, "the defender's Dv +75%");
     assert_eq!(held.a, plain.a, "the attacker's A as before");
     let back = w.g.engage_hit(def, att, Side::Defender, &ctx);
     let back_plain = {
@@ -168,11 +164,6 @@ fn a_cairn_gives_its_defenders_defence_and_a_sentinel() {
         x
     };
     assert_eq!(back.a, back_plain.a, "not on the defender's A");
-    let s = w.setup();
-    assert_eq!(s.sentinel_range().len(), 1);
-    let i = s.sentinel_range().start;
-    assert_eq!(s.fighters[i].max_hp, w.g.field_sentinel_max_hp(50));
-    assert_eq!(s.pair(0, i).dv, w.g.field_sentinel_def_x100(50, false));
 }
 
 /// War Drums: a side with a Drummer makes no morale roll against a Fear unit; without one it does.
@@ -202,7 +193,7 @@ fn drums_keep_their_side_from_fear() {
     assert_eq!(s.fighters[i].kit.drums, 1);
 }
 
-/// The kit on the fighters: the Shieldbearer's shield, Fire Arrows (and their damage to walls), the
+/// The kit on the fighters: the Shieldbearer's shield, Fire Arrows' damage to city guards, the
 /// Gryphon's charge, the Runeguard's, Witch-Hunter's and Automaton's immunities.
 #[test]
 fn the_kit_reaches_the_fighters() {
@@ -211,9 +202,15 @@ fn the_kit_reaches_the_fighters() {
     let champion = w.unit(p0, "UNIT_CHAMPION", from);
     w.promote(champion, "PROMOTION_SHIELDBEARER");
     let archer = w.unit(p0, "UNIT_ARCHER", from);
-    let walls_before = w.g.engage_pair_pct(archer, None);
+    // (A guard type outside a city: its hits' percentage reads its type only.)
+    let guard = w.unit(p1, "UNIT_TOWN_GUARD", to);
+    let (guard_before, axe_before) = (w.g.engage_pair_pct(archer, guard), w.g.engage_pair_pct(archer, champion));
+    assert_eq!(w.g.unit_damage_vs_guards(archer), 0);
     w.promote(archer, "PROMOTION_FIRE_ARROWS");
-    assert_eq!(w.g.engage_pair_pct(archer, None), walls_before * 2, "+100% to Sentinels");
+    assert_eq!(w.g.unit_damage_vs_guards(archer), 100);
+    assert!(w.g.engage_pair_pct(archer, guard) > guard_before, "+100% to city guards");
+    assert_eq!(w.g.engage_pair_pct(archer, champion), axe_before, "nothing more against other units");
+    w.g.unit_kill(guard, false, None);
     let gryphon = w.unit(p0, "UNIT_GRYPHON_RIDER", from);
     let rune = w.unit(p1, "UNIT_RUNEGUARD", to);
     let hunter = w.unit(p1, "UNIT_WITCH_HUNTER", to);
@@ -229,7 +226,6 @@ fn the_kit_reaches_the_fighters() {
     let s = w.setup();
     let f = |u: UnitId| &s.fighters[s.units.iter().position(|&x| x == u).expect("committed")].kit;
     assert_eq!(f(champion).shield, 50);
-    assert!(f(archer).shots_at_walls);
     assert!(f(gryphon).charge_anywhere);
     assert!(f(rune).immune_spells && f(rune).immune_charms && f(rune).immune_hexes);
     assert!(!f(hunter).immune_spells && !f(hunter).immune_charms && f(hunter).immune_hexes);

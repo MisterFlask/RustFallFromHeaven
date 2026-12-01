@@ -549,8 +549,7 @@ impl Game {
         let members = units_snapshot(self, g);
         let missiles = !members.is_empty() && members.iter().all(|&u| self.unit_is_suicide(u));
         let test: Vec<UnitId> = if missiles { members.clone() } else { self.engage_attackers(owner, from, dest, crate::engagement::WarTest::AtWar) };
-        let team = self.players[owner].team;
-        if self.engage_defenders(dest, owner, &test, crate::engagement::WarTest::AtWar).is_empty() && (missiles || !self.plot_has_enemy_sentinels(dest, team)) {
+        if self.engage_defenders(dest, owner, &test, crate::engagement::WarTest::AtWar).is_empty() {
             return Ok(None);
         }
         if human && squad.is_none() && !self.groups[g].last_plot_visible {
@@ -847,9 +846,9 @@ impl Game {
             }
         }
 
-        // Not in C++ (docs/SIEGES.md): what is left to bombard is the city's least damaged
-        // Sentinel (percent of its HP), not its defence.
-        let mut bombard_turns = self.city_sentinels_standing(city).iter().map(|&k| 100 - self.city_sentinel_damage(city, k)).max().unwrap_or(0);
+        // Not in C++ (docs/SIEGES.md): what is left to bombard is the city's least damaged guard
+        // (percent of its HP), not its defence.
+        let mut bombard_turns = self.city_guard_units(city).iter().map(|&u| 100 - self.units[u].damage).max().unwrap_or(0);
         if !ignore_building_defense {
             bombard_turns *= 100;
             bombard_turns /= 25.max(100 - self.cities[city].building_bombard_defense);

@@ -178,7 +178,7 @@ impl Game {
             ma: self.engage_magic_x100(hitter, true),
             md: self.engage_magic_x100(target, false),
             spell_pct: self.engage_spell_pct(hitter, Some(target)),
-            pct: self.engage_pair_pct(hitter, Some(target)),
+            pct: self.engage_pair_pct(hitter, target),
         }
     }
 
@@ -221,9 +221,8 @@ impl Game {
 
     /// The auto formation's familiars in their casters' lanes: a familiar whose bound caster
     /// (its `summoner`) is in `out` and shares no lane with it moves to a free cell of the
-    /// caster's lane, in its own rank order; it stays where it is when there is none. `blocked`:
-    /// cells already taken (a city's Sentinels).
-    pub(crate) fn engage_familiar_places(&self, out: &mut [Place], lanes: u8, blocked: &[(u8, u8)]) {
+    /// caster's lane, in its own rank order; it stays where it is when there is none.
+    pub(crate) fn engage_familiar_places(&self, out: &mut [Place], lanes: u8) {
         for k in 0..out.len() {
             let u = out[k].unit;
             if !self.d.units[self.units[u].unit_type].magic.familiar {
@@ -235,7 +234,7 @@ impl Game {
                 continue;
             }
             let taken = |l: u8, r: u8, out: &[Place]| {
-                blocked.contains(&(l, r)) || out.iter().any(|p| p.unit != u && p.row == r && (p.lane..=p.lane + self.unit_engage_large(p.unit) as u8).contains(&l))
+                out.iter().any(|p| p.unit != u && p.row == r && (p.lane..=p.lane + self.unit_engage_large(p.unit) as u8).contains(&l))
             };
             let cell = self.unit_engage_row_order(u).iter().map(|&r| r.min(ffh_data::ROWS - 1) as u8).flat_map(|r| c_lanes.clone().map(move |l| (l, r))).find(|&(l, r)| l < lanes && !taken(l, r, out));
             if let Some((l, r)) = cell {
@@ -465,7 +464,7 @@ mod tests {
         let place = |u: UnitId| f.iter().find(|p| p.unit == u).copied().expect("placed");
         assert_eq!(place(fam).lane, place(mage).lane, "{f:?}");
         let defenders = g.engage_defenders(to, PlayerId(0), &att, crate::engagement::WarTest::AtWar);
-        let setup = g.engage_setup(ctx, slots, f, defenders, true, &[]).unwrap();
+        let setup = g.engage_setup(ctx, slots, f, defenders, &[]).unwrap();
         let (i, j) = (setup.units.iter().position(|&u| u == fam).unwrap(), setup.units.iter().position(|&u| u == mage).unwrap());
         assert_eq!(setup.fighters[i].magic.guards, Some(j as u16));
     }

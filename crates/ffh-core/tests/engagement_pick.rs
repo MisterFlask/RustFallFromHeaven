@@ -1,6 +1,6 @@
 //! Engagement combat's slots, who can fight and where they stand
 //! (`engagement/slots.rs`, `engagement/pick.rs`, `engagement/arrange.rs`): a squad's 5 places and
-//! 3 lanes a side on every ground, a city's Sentinels at no place, the river's Wading in place of
+//! 3 lanes a side on every ground, the river's Wading in place of
 //! its slots; the attack count with Blitz and bombards, the combat limit in
 //! `unit_can_engage` and the gates it shares with `unit_can_move_into`; the defender's
 //! candidates; the rules' auto formation (one of each kind first, healthy and strong first, home
@@ -107,8 +107,7 @@ impl World {
     fn city(&mut self, owner: PlayerId, at: PlotIdx, pct: i32) -> CityId {
         let (x, y) = self.g.map.xy(at);
         let c = self.g.player_init_city(owner, x, y, true, true);
-        // Standard Walls (two Sentinels) whatever the city's building tiers rolled
-        // (docs/SUITABILITY.md).
+        // Standard Walls whatever the city's building tiers rolled (docs/SUITABILITY.md).
         let walls = self.g.d.t::<BuildingType>("BUILDING_WALLS");
         let class = self.g.d.buildings[walls].building_class_type.unwrap();
         self.g.cities[c].building_tiers[class] = BuildingTierType::STANDARD;
@@ -193,48 +192,6 @@ fn every_ground_gives_a_squad_its_places_and_lanes() {
     }
     // No approach plot (a hypothetical estimate): the same.
     assert_squad_slots(&w, &w.g.engage_slots(&HitCtx { from: None, ..w.ctx() }), "no approach plot");
-}
-
-/// A walled city's standing Sentinels (docs/SIEGES.md) cost no place: they stand in the
-/// defender's front row, the lanes nearest the centre, on top of its squad; the defender's auto
-/// formation fills the cells they leave. On any ground.
-#[test]
-fn a_walled_citys_sentinels_cost_no_place() {
-    let mut w = world();
-    let (p1, to) = (w.p1, w.to);
-    let c = w.city(p1, to, 60);
-    let s = w.slots();
-    assert_squad_slots(&w, &s, "no walls");
-    assert_eq!(s.sentinels, 0, "no walls: no Sentinels");
-
-    // Walls: two Sentinels, in the front row's centre lane and then lane 0.
-    let walls = w.g.d.t::<BuildingType>("BUILDING_WALLS");
-    w.g.city_set_num_real_building(c, walls, 1);
-    assert_eq!(w.g.city_sentinel_count(c), 2);
-    let s = w.slots();
-    assert_squad_slots(&w, &s, "walls");
-    assert_eq!(s.sentinels, 2);
-    let cells = w.g.engage_sentinel_cells(&s);
-    assert_eq!(cells, vec![(1, 0), (0, 0)]);
-    // Eight axemen defend: five fight (a squad's places), none in a Sentinel's cell.
-    let axemen = w.units(p1, "UNIT_AXEMAN", to, 8);
-    let def = w.auto(&axemen, Side::Defender);
-    assert_eq!(def.len(), 5);
-    assert!(def.iter().all(|p| !cells.contains(&(p.lane, p.row))), "{def:?}");
-
-    // One breached: one Sentinel left, the places the same.
-    w.g.city_set_sentinel_damage(c, 0, 100);
-    let s = w.slots();
-    assert_squad_slots(&w, &s, "one breached");
-    assert_eq!(s.sentinels, 1);
-    w.g.city_set_sentinel_damage(c, 0, 0);
-
-    // Forested hills: the same 5 places and the two Sentinels.
-    w.g.map.plots[to].plot_type = PlotType::PLOT_HILLS;
-    w.g.map.plots[to].feature_type = Some(w.g.d.t::<FeatureType>("FEATURE_FOREST"));
-    let s = w.slots();
-    assert_squad_slots(&w, &s, "forested hills");
-    assert_eq!(s.sentinels, 2);
 }
 
 /// A river crossing costs the attacker no place (frontage's river slots are gone): the ground

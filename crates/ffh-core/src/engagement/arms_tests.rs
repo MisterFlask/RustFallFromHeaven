@@ -89,7 +89,18 @@ impl World {
             self.g.cities[self.city].building_tiers[class] = BuildingTierType::STANDARD;
         }
         self.g.city_set_num_real_building(self.city, b, 1);
-        self.g.city_sync_sentinels(self.city);
+    }
+
+    /// The city's guards made `n` units of type `name` (by hand: the guards it had are removed).
+    fn guards(&mut self, name: &str, n: usize) -> Vec<UnitId> {
+        for u in self.g.city_guard_units(self.city) {
+            self.g.unit_kill(u, false, None);
+        }
+        let (x, y) = self.g.map.xy(self.to);
+        let ty = self.g.d.t::<UnitType>(name);
+        let made: Vec<UnitId> = (0..n).map(|_| self.g.player_init_unit(self.p1, ty, x, y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None)).collect();
+        self.g.player_army_sync(self.p1);
+        made
     }
 
     /// The set-up of player 0's attack from `from` on `to`.
@@ -101,7 +112,7 @@ impl World {
         let att = g.engage_auto_formation(&pool, Side::Attacker, &slots, &ctx);
         let force: Vec<UnitId> = att.iter().map(|p| p.unit).collect();
         let candidates = g.engage_defenders(self.to, self.p0, &force, WarTest::AtWar);
-        g.engage_setup(ctx, slots, att, candidates, true, &[]).expect("a battle")
+        g.engage_setup(ctx, slots, att, candidates, &[]).expect("a battle")
     }
 
     fn index(s: &Setup, u: UnitId) -> usize {
@@ -170,49 +181,29 @@ fn the_thunderhead_tower_strike_is_logged() {
     assert_eq!(f.hp_start - f.hp_battle, 30 * f.max_hp);
 }
 
-/// Arcane Fortress: its Sentinels take half from map bombards, and resist shots and bombards in
-/// battle.
+/// Arcane Fortress: its city's guards take half from map bombards, and resist shots and bombards
+/// in battle; the city's other defenders do not.
 #[test]
-fn the_arcane_fortress_halves_bombards_on_its_sentinels() {
+fn the_arcane_fortress_halves_bombards_on_its_guards() {
     let mut w = world();
-    let (p0, from) = (w.p0, w.from);
+    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
     w.build("BUILDING_WALLS");
     w.build("BUILDING_ARCANE_FORTRESS");
+    let guards = w.guards("UNIT_WALL_GUARD", 2);
     let catapult = w.unit(p0, "UNIT_CATAPULT", from);
     let c = w.city;
-    assert_eq!(w.g.city_sentinel_ranged_resist(c), 50);
+    assert_eq!(w.g.city_guard_ranged_resist(c), 50);
     w.g.city_bombard_damage(c, catapult, 30);
-    assert_eq!(w.g.cities[c].sentinel_damage, vec![15, 15]);
+    assert_eq!(guards.iter().map(|&u| w.g.units[u].damage).collect::<Vec<_>>(), vec![15, 15]);
     let s = w.setup();
-    assert!(s.sentinel_range().len() == 2 && s.sentinel_range().all(|i| s.fighters[i].arms.ranged_resist == 50));
+    assert_eq!(s.of(Side::Defender).map(|i| s.units[i]).collect::<Vec<_>>().len(), 2);
+    assert!(s.of(Side::Defender).all(|i| guards.contains(&s.units[i]) && s.fighters[i].arms.ranged_resist == 50));
     assert!(s.of(Side::Attacker).all(|i| s.fighters[i].arms.ranged_resist == 0));
-}
-
-/// Living Walls: the Sentinels fight with the Treant's attack and HP, grown by the city's
-/// defence; one cell each.
-#[test]
-fn living_walls_give_the_sentinels_a_treants_attack_and_hp() {
-    let mut w = world();
-    let (p0, from) = (w.p0, w.from);
-    w.build("BUILDING_WALLS");
-    let c = w.city;
-    let def = w.g.city_total_defense(c, false);
-    assert_eq!(w.g.city_sentinel_max_hp(c), 50 * (100 + def) / 100);
-    w.build("BUILDING_LIVING_WALLS");
-    assert_eq!(w.g.city_total_defense(c, false), def);
-    assert_eq!(w.g.city_sentinel_max_hp(c), 90 * (100 + def) / 100);
-    assert_eq!(w.g.city_sentinel_a_x100(c), 1000);
-    w.unit(p0, "UNIT_AXEMAN", from);
+    // A soldier of the city: no resistance.
+    let warrior = w.unit(p1, "UNIT_WARRIOR", to);
     let s = w.setup();
-    let n = s.fighters.len();
-    assert_eq!(s.sentinel_range().len(), 2);
-    for i in s.sentinel_range() {
-        let f = &s.fighters[i];
-        assert!(!f.large && f.fixed);
-        assert_eq!((f.a, f.max_hp), (1000, 90 * (100 + def) / 100));
-        assert_eq!(s.pairs[i * n].a, 1000, "its hits on the attacker");
-        assert_eq!(f.actions[0].kind, ActionKind::Strike, "it strikes from the front row");
-    }
+    let iw = World::index(&s, warrior);
+    assert_eq!(s.fighters[iw].arms.ranged_resist, 0);
 }
 
 /// Moat: in the first battle at the city each turn the attacker's melee is held in round 1.
@@ -285,13 +276,14 @@ fn the_siege_colossus_bombards_first_then_tramples() {
 }
 
 /// The Siege Colossus on the map: it bombards a city two plots away (a Catapult cannot), and the
-/// city counts as besieged until its turn: no repair then.
+/// city counts as besieged until its turn.
 #[test]
 fn the_siege_colossus_bombards_from_two_plots_and_besieges() {
     let mut w = world();
     let (p0, west, from) = (w.p0, w.west, w.from);
     let c = w.city;
     w.build("BUILDING_WALLS");
+    let guards = w.guards("UNIT_WALL_GUARD", 2);
     // A settler next to the city: it sees the city and besieges nothing.
     w.unit(p0, "UNIT_SETTLER", from);
     let catapult = w.unit(p0, "UNIT_CATAPULT", west);
@@ -300,15 +292,13 @@ fn the_siege_colossus_bombards_from_two_plots_and_besieges() {
     assert!(w.g.unit_can_bombard(colossus, west));
     assert!(!w.g.city_is_besieged(c), "nobody that fights is next to it");
     assert!(w.g.unit_bombard(colossus));
-    let damage = w.g.cities[c].sentinel_damage.clone();
-    assert!(damage.iter().all(|&d| d > 0), "{damage:?}");
+    assert!(guards.iter().all(|&u| w.g.units[u].damage > 0), "the guards are hit");
     assert!(w.g.city_is_besieged(c), "the colossus's bombard besieges it");
     w.g.city_do_turn(c);
-    assert_eq!(w.g.cities[c].sentinel_damage, damage, "no repair under the bombard's siege");
     assert!(!w.g.city_is_besieged(c), "until the city's turn");
 }
 
-/// Last Stand Hymn: the defender's units (not the Sentinels) carry the last stand.
+/// Last Stand Hymn: the defender's units carry the last stand, the attacker's do not.
 #[test]
 fn the_last_stand_hymn_arms_the_defenders() {
     let mut w = world();
@@ -321,7 +311,6 @@ fn the_last_stand_hymn_arms_the_defenders() {
     let s = w.setup();
     assert_eq!(s.of(Side::Defender).len(), 2);
     assert!(s.of(Side::Defender).all(|i| s.fighters[i].arms.last_stand_pct == 100));
-    assert!(s.sentinel_range().all(|i| s.fighters[i].arms.last_stand_pct == 0));
     assert!(s.of(Side::Attacker).all(|i| s.fighters[i].arms.last_stand_pct == 0));
 }
 

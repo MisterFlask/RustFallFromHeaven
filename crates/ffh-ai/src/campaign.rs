@@ -19,8 +19,8 @@
 //!   takes the defender's expected health and its chance to be alive down (a lost fight still
 //!   wounds), collateral damage hits the other defenders. The force covers the city when every
 //!   defender is 90% sure to be dead (70% once positioned); the city's defence counts only while
-//!   its Sentinels stand, and siege engines that can breach them within a few turns count as
-//!   having done so ([`crate::combat_sim::wall_cut`]). The same simulation, in the rules'
+//!   its guards live, and siege engines that can kill them within a few turns count as having
+//!   done so ([`crate::combat_sim::wall_cut`]). The same simulation, in the rules'
 //!   group-attack order, decides every field attack (`military::field_go`).
 //! - **Phases** ([`Phase`]): while the committed force falls short, stacks gather in the rally
 //!   city (our city nearest the target; against barbarians they stay where they are) and
@@ -973,7 +973,7 @@ fn approach(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, op: &Op, ring: 
     }
 }
 
-/// Siege engines in the group bombard the target: its Sentinels and its soldiers (docs/SIEGES.md).
+/// Siege engines in the group bombard the target: its guards and its soldiers (docs/SIEGES.md).
 /// The mission's own test is the rule's: a unit that can bombard (`Game::unit_can_bombard`) has
 /// a city in reach whose bombard would hurt something (`Game::city_bombard_hurts`).
 fn bombard(g: &mut Game, grp: GroupId, op: &Op) {
@@ -984,8 +984,8 @@ fn bombard(g: &mut Game, grp: GroupId, op: &Op) {
 
 /// `Game::group_get_bombard_turns` for unit `u` alone in its group against city `c`: the strike
 /// takes each attacker out of its stack before ordering its attack, so this is the group the rule
-/// weighs. -1: no bombard rate (nor a bomber in the area); 0: no Sentinel standing, or the
-/// least damaged one breached within the turn.
+/// weighs. -1: no bombard rate (nor a bomber in the area); 0: no guard, or the least damaged one
+/// killed within the turn.
 fn lone_bombard_turns(g: &Game, u: UnitId, c: CityId) -> i32 {
     let owner = g.units[u].owner;
     let has_bomber = g.map.areas[g.unit_area(u)].num_ai_units[owner][UnitAIType::UNITAI_ATTACK_AIR] > 0;
@@ -995,7 +995,7 @@ fn lone_bombard_turns(g: &Game, u: UnitId, c: CityId) -> i32 {
     if total == 0 {
         return -1;
     }
-    let mut turns = g.city_sentinels_standing(c).iter().map(|&k| 100 - g.city_sentinel_damage(c, k)).max().unwrap_or(0);
+    let mut turns = g.city_guard_units(c).iter().map(|&u| 100 - g.units[u].damage).max().unwrap_or(0);
     if !ignore {
         turns = turns * 100 / 25.max(100 - g.cities[c].building_bombard_defense);
     }
@@ -1810,33 +1810,35 @@ mod tests {
     }
 
     /// The strike's siege engines wait exactly when the rules would turn their attack into a
-    /// bombard: never against a city without walls, however much culture defence it has.
+    /// bombard: never against a city without guards, however much culture defence it has.
     #[test]
     fn engines_wait_only_while_the_rules_would_bombard() {
         let (mut g, c, _) = crate::combat_sim::tests::culture_city();
+        crate::combat_sim::tests::set_guards(&mut g, c, "UNIT_TOWN_GUARD", 0);
         let cat = g.player_init_unit(PlayerId(0), g.d.t::<UnitType>("UNIT_CATAPULT"), 11, 5, Some(UnitAIType::UNITAI_ATTACK_CITY), None);
         let grp = g.units[cat].group.expect("a group");
         assert_eq!(g.groups[grp].units.len(), 1);
         assert_eq!(lone_bombard_turns(&g, cat, c), g.group_get_bombard_turns(grp, c));
-        assert!(!attack_would_bombard(&g, cat, c), "no walls: the catapult attacks");
+        assert!(!attack_would_bombard(&g, cat, c), "no guards: the catapult attacks");
 
         let (mut g, c, _) = crate::combat_sim::tests::walled_city();
         let cat = g.player_init_unit(PlayerId(0), g.d.t::<UnitType>("UNIT_CATAPULT"), 11, 5, Some(UnitAIType::UNITAI_ATTACK_CITY), None);
         let grp = g.units[cat].group.expect("a group");
-        for dmg in [0, 50, 90, 99, 100] {
-            for k in 0..g.city_sentinel_count(c) {
-                g.city_set_sentinel_damage(c, k, dmg);
+        let guards = g.city_guard_units(c);
+        for dmg in [0, 50, 90, 99] {
+            for &u in &guards {
+                g.units[u].damage = dmg;
             }
             let turns = g.group_get_bombard_turns(grp, c);
             assert_eq!(lone_bombard_turns(&g, cat, c), turns, "damage {dmg}");
             assert_eq!(attack_would_bombard(&g, cat, c), (1..8).contains(&turns), "damage {dmg}");
         }
-        g.city_set_sentinel_damage(c, 0, 50);
-        g.city_set_sentinel_damage(c, 1, 50);
-        assert!(attack_would_bombard(&g, cat, c), "half-battered walls: the catapult bombards");
-        for k in 0..g.city_sentinel_count(c) {
-            g.city_set_sentinel_damage(c, k, 100);
+        for &u in &guards {
+            g.units[u].damage = 50;
         }
-        assert!(!attack_would_bombard(&g, cat, c), "breached walls: the catapult attacks");
+        assert!(attack_would_bombard(&g, cat, c), "half-battered guards: the catapult bombards");
+        crate::combat_sim::tests::set_guards(&mut g, c, "UNIT_WALL_GUARD", 0);
+        assert_eq!(lone_bombard_turns(&g, cat, c), g.group_get_bombard_turns(grp, c));
+        assert!(!attack_would_bombard(&g, cat, c), "no guard left: the catapult attacks");
     }
 }

@@ -48,8 +48,8 @@
 //! the map drew.
 //!
 //! The JSON's counts are fighter-battles summed over the runs and their orders: a side's
-//! `committed` counts its own units in its squad (a walled city's Sentinels apart, in
-//! `sentinels`); `reserve` the units of the battle in none of its squads (the side's other
+//! `committed` counts its own units in its squad (a city's guards among them, at no cost: they
+//! are never trained); `reserve` the units of the battle in none of its squads (the side's other
 //! squads, the defenders' candidates not fielded, units a kill created that did not enter the
 //! field); `squads` the squads each side stands in as staged; `used` the places its squads filled;
 //! `slots` and `lanes` are the squad's cap and lanes (5 and 3 a battle); a type's `rows` the rows
@@ -404,10 +404,9 @@ struct TypeAgg {
 
 #[derive(Default)]
 struct SideAgg {
-    /// Fighter-battles of the side's own units in its squad (a walled city's Sentinels apart, in
-    /// `sentinels`), and of those: fell, withdrew; their HP and cost (centi-HP, hammers).
+    /// Fighter-battles of the side's own units in its squad, and of those: fell, withdrew; their
+    /// HP and cost (centi-HP, hammers).
     committed: i64,
-    sentinels: i64,
     fallen: i64,
     escaped: i64,
     max_hp: i64,
@@ -505,7 +504,7 @@ fn fight(spec: &Spec, runs: i64, seed: u32) -> Agg {
                 }
             };
             let Some(r) = g.battle_reports.iter().find(|r| r.id >= before) else {
-                // An AI stack with siege units bombards instead while a Sentinel stands
+                // An AI stack with siege units bombards instead while a city guard lives
                 // (`group_attack_force`'s bombard-first): another siege turn, up to 10 in all.
                 if spec.bombard > 0 && siege_turns < 10 && made {
                     siege_turn(&mut g, from, false);
@@ -587,8 +586,8 @@ fn run_net(reports: &[BattleReport]) -> (f64, f64) {
             let before = (100 * f.max_hp - f.hp_start).max(0);
             taken[s] += (before + f.taken - f.healed) as f64;
             max_hp[s] += 100.0 * f.max_hp as f64;
-            if !f.sentinel && f.max_hp > 0 {
-                cw[s] += f.taken as f64 / (100.0 * f.max_hp as f64) * d.units[f.unit_type].production_cost as f64;
+            if f.max_hp > 0 {
+                cw[s] += f.taken as f64 / (100.0 * f.max_hp as f64) * d.units[f.unit_type].production_cost.max(0) as f64;
             }
         }
     }
@@ -614,11 +613,8 @@ fn add_report(a: &mut Agg, r: &BattleReport, name: &str) {
             a.reserve[s] += 1;
             continue;
         }
-        let cost = if f.sentinel {
-            0
-        } else {
-            d.units[f.unit_type].production_cost as i64
-        };
+        // (A city guard is never trained: no cost.)
+        let cost = d.units[f.unit_type].production_cost.max(0) as i64;
         let t = a.types[s].entry(f.unit_type).or_default();
         t.n += 1;
         t.max_hp += f.max_hp as i64;
@@ -629,26 +625,19 @@ fn add_report(a: &mut Agg, r: &BattleReport, name: &str) {
             t.rows[(row as usize).min(2)] += 1;
         }
         let side = &mut a.sides[s];
-        let own = !f.sentinel;
-        if own {
-            side.committed += 1;
-            side.max_hp += f.max_hp as i64;
-            side.taken += f.taken as i64;
-            side.cost += cost;
-        } else {
-            side.sentinels += 1;
-        }
+        side.committed += 1;
+        side.max_hp += f.max_hp as i64;
+        side.taken += f.taken as i64;
+        side.cost += cost;
         match f.fate {
             Some(LogFate::Fell { .. }) => {
                 t.fell += 1;
-                if own {
-                    side.fallen += 1;
-                    side.cost_lost += cost;
-                }
+                side.fallen += 1;
+                side.cost_lost += cost;
             }
             Some(LogFate::Withdrew { .. }) => {
                 t.withdrew += 1;
-                side.escaped += own as i64;
+                side.escaped += 1;
             }
             Some(LogFate::SatOut) => t.sat += 1,
             _ => {}
@@ -715,8 +704,8 @@ fn json(spec: &Spec, a: &Agg) -> String {
         }
         let _ = write!(
             s,
-            "{{\"committed\":{},\"sentinels\":{},\"fallen\":{},\"escaped\":{},\"max_hp\":{},\"taken\":{},\"cost\":{},\"cost_lost\":{},\"def_strike_dmg\":{},\"by_kind\":{{",
-            x.committed, x.sentinels, x.fallen, x.escaped, x.max_hp, x.taken, x.cost, x.cost_lost, x.def_strike_dmg
+            "{{\"committed\":{},\"fallen\":{},\"escaped\":{},\"max_hp\":{},\"taken\":{},\"cost\":{},\"cost_lost\":{},\"def_strike_dmg\":{},\"by_kind\":{{",
+            x.committed, x.fallen, x.escaped, x.max_hp, x.taken, x.cost, x.cost_lost, x.def_strike_dmg
         );
         for (i, (kind, v)) in a.by_kind[k].iter().enumerate() {
             let _ = write!(s, "{}{:?}:{}", if i > 0 { "," } else { "" }, kind, v);
@@ -742,7 +731,7 @@ fn json(spec: &Spec, a: &Agg) -> String {
                 t.crits,
                 t.kills,
                 t.rows,
-                d.units[*ty].production_cost
+                d.units[*ty].production_cost.max(0)
             );
         }
         s.push_str("}}");

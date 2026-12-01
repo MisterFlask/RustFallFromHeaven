@@ -3,9 +3,6 @@
 // Copyright Firaxis Games 2005
 //
 // Unit Infos
-// UNIT_SENTINEL is this game's own (docs/SIEGES.md): never trained or placed on the map; the
-//     Sentinels of a walled city fight in battles with its stats and rows, their HP, defence and
-//     magic defence grown by the city's defence.
 // This game's own fields (docs/UNIT_STATS.md, docs/ENGAGEMENTS.md "Per-unit values"):
 //     stats: a land unit's numbers in a battle: hp, attack, defense, magic (its spells; 0: it
 //         casts nothing), magic_defense, accuracy (its chance to hit before the target's
@@ -2948,7 +2945,7 @@
     "engage_rows": [{"action": "NONE"}, {"action": "BOMBARD", "count": 1}, {"action": "BOMBARD", "count": 2}],
     "engage_row_order": ["REAR", "MIDDLE", "FRONT"],
     "damage_vs_large": 100,
-    "damage_vs_walls": 100,
+    "damage_vs_guards": 100,
     "class": "UNITCLASS_CANNON",
     "unit_combat": "UNITCOMBAT_SIEGE",
     "domain": "DOMAIN_LAND",
@@ -2994,7 +2991,7 @@
     "engage_rows": [{"action": "NONE"}, {"action": "BOMBARD", "count": 1}, {"action": "BOMBARD", "count": 2}],
     "engage_row_order": ["REAR", "MIDDLE", "FRONT"],
     "damage_vs_large": 100,
-    "damage_vs_walls": 100,
+    "damage_vs_guards": 100,
     "class": "UNITCLASS_CANNON",
     "unit_combat": "UNITCOMBAT_SIEGE",
     "domain": "DOMAIN_LAND",
@@ -3079,7 +3076,7 @@
     "engage_rows": [{"action": "NONE"}, {"action": "BOMBARD", "count": 1}, {"action": "BOMBARD", "count": 2}],
     "engage_row_order": ["REAR", "MIDDLE", "FRONT"],
     "damage_vs_large": 100,
-    "damage_vs_walls": 100,
+    "damage_vs_guards": 100,
     "class": "UNITCLASS_CATAPULT",
     "unit_combat": "UNITCOMBAT_SIEGE",
     "domain": "DOMAIN_LAND",
@@ -3124,7 +3121,7 @@
     "engage_rows": [{"action": "NONE"}, {"action": "BOMBARD", "count": 1}, {"action": "BOMBARD", "count": 2}],
     "engage_row_order": ["REAR", "MIDDLE", "FRONT"],
     "damage_vs_large": 100,
-    "damage_vs_walls": 100,
+    "damage_vs_guards": 100,
     "class": "UNITCLASS_CATAPULT",
     "unit_combat": "UNITCOMBAT_SIEGE",
     "domain": "DOMAIN_LAND",
@@ -12585,26 +12582,6 @@
     "free_xp": true,
     "tier": 4,
     "bonus_affinities": {"BONUS_MANA_NATURE": 20}
-  },
-  {
-    "type": "UNIT_SENTINEL",
-    "stats": {"hp": 50, "attack": 10, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 0},
-    "class": "UNITCLASS_SENTINEL",
-    "engage_rows": [{"action": "STRIKE", "count": 1}, {"action": "NONE"}, {"action": "NONE"}],
-    "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
-    "domain": "DOMAIN_LAND",
-    "default_unit_ai": "UNITAI_UNKNOWN",
-    "description": "TXT_KEY_UNIT_SENTINEL",
-    "civilopedia": "TXT_KEY_UNIT_SENTINEL_PEDIA",
-    "strategy": "TXT_KEY_UNIT_SENTINEL_STRATEGY",
-    "no_capture": true,
-    "unit_ais": {"UNITAI_UNKNOWN": true},
-    "cost": -1,
-    "advanced_start_cost": -1,
-    "min_area_size": -1,
-    "nuke_range": -1,
-    "combat_limit": 100,
-    "graphical_only": true
   },
   {
     "type": "UNIT_TOWN_GUARD",

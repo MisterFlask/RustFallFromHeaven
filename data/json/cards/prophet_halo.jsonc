@@ -1,4 +1,4 @@
-// P11 Halo (docs/DECKS_ROUND8.md, C.4: the first unit of its side to fall, in its cell if free, else the rear; never a Sentinel).
+// P11 Halo (docs/DECKS_ROUND8.md, C.4: the first unit of its side to fall, in its cell if free, else the rear).
 {
   "techs": [
     {
@@ -36,7 +36,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_HALO": "Halo",
-    "TXT_KEY_TECH_CARD_HALO_HELP": "[ICON_BULLET]Promotion Halo, for disciples of level 3 or more.[NEWLINE][ICON_BULLET]Once per battle, its heal also brings back the first unit of its side that fell in the battle, at 25% HP: in that unit's cell if free, else the rear cell of its lane. Never a Sentinel.",
+    "TXT_KEY_TECH_CARD_HALO_HELP": "[ICON_BULLET]Promotion Halo, for disciples of level 3 or more.[NEWLINE][ICON_BULLET]Once per battle, its heal also brings back the first unit of its side that fell in the battle, at 25% HP: in that unit's cell if free, else the rear cell of its lane.",
     "TXT_KEY_TECH_CARD_HALO_PEDIA": "In the light of the halo, the fallen rise once more.",
     "TXT_KEY_PROMOTION_HALO": "Halo"
   }

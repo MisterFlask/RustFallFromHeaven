@@ -1,5 +1,5 @@
-// P01 Living Walls (docs/DECKS_ROUND8.md; C.4: national; its Sentinels use the Treant's attack and
-// HP, one cell each). A faith card: the Fellowship of Leaves.
+// P01 Living Walls (docs/DECKS_ROUND8.md; C.4: national; its city's guards are Treant Guards). A
+// faith card: the Fellowship of Leaves.
 {
   "techs": [
     {
@@ -40,13 +40,12 @@
       "never_capture": true,
       "asset": 4,
       "power_value": 6,
-      "sentinel_unit": "UNIT_TREANT",
       "flavors": {"FLAVOR_MILITARY": 10, "FLAVOR_RELIGION": 2}
     }
   ],
   "text": {
     "TXT_KEY_TECH_CARD_LIVING_WALLS": "Living Walls",
-    "TXT_KEY_TECH_CARD_LIVING_WALLS_HELP": "[ICON_BULLET]Allows Living Walls (national: one city).[NEWLINE][ICON_BULLET]Living Walls: the city's Sentinels have the Treant's attack (100) and HP (90), grown by the city's defence; one cell each.[NEWLINE][ICON_BULLET]Spreads the Fellowship of Leaves to three of your cities.",
+    "TXT_KEY_TECH_CARD_LIVING_WALLS_HELP": "[ICON_BULLET]Allows Living Walls (national: one city).[NEWLINE][ICON_BULLET]Living Walls: the city's guards are Treant Guards (attack 100, HP 90).[NEWLINE][ICON_BULLET]Spreads the Fellowship of Leaves to three of your cities.",
     "TXT_KEY_TECH_CARD_LIVING_WALLS_PEDIA": "The druids sing the old oaks into the walls, and the walls remember how to fight.",
     "TXT_KEY_BUILDING_LIVING_WALLS": "Living Walls",
     "TXT_KEY_BUILDING_LIVING_WALLS_PEDIA": "Bark over stone, roots under the gate. The wall sections of this city are treants, and they strike back."

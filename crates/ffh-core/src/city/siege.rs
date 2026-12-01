@@ -113,7 +113,7 @@ impl Game {
         (held && self.city_is_invested(c)).then_some(c)
     }
 
-    /// Counter on a unit's city plot. Every unit there is affected; Sentinels are not units.
+    /// Counter on a unit's city plot. Every unit there is affected.
     pub fn plot_siege_turns(&self, plot: PlotIdx) -> i32 {
         self.map.plots[plot].plot_city.filter(|&c| self.cities.contains(c))
             .map_or(0, |c| self.cities[c].siege_turns)

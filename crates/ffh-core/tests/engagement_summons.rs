@@ -275,7 +275,7 @@ fn a_unit_a_summon_creates_is_the_battle_s_only() {
 /// Giant Spider, invisible to the city's owner, stands in that player's city; a Scout (it sees
 /// animals) attacks the plot, and the spider brings its Baby Spiders (units its kills may create).
 /// Made like a unit walking in, a Baby Spider (not invisible) took the city: the plan's copy of
-/// the game lost the city its Sentinels were read from (a dangling `CityId`), and the real fight
+/// the game lost the city (a dangling `CityId`), and the real fight
 /// would hand the city to the barbarians.
 #[test]
 fn a_summon_made_in_an_enemy_city_does_not_take_it() {
@@ -290,7 +290,6 @@ fn a_summon_made_in_an_enemy_city_does_not_take_it() {
     assert_eq!(w.g.map.plots[to].plot_city, Some(city), "the spider coexists with the city it is invisible to");
     let scout = w.unit(p0, "UNIT_SCOUT", from);
     assert!(w.g.engage_defenders(to, p0, &[scout], ffh_core::engagement::WarTest::AtWar).contains(&spider), "the scout meets the spider");
-    assert!(w.g.engage_city_sentinels(to).is_some(), "the city's Sentinels fight");
 
     // The forecast makes the Baby Spiders in its copy of the game, and changes nothing here.
     let before = w.g.save();

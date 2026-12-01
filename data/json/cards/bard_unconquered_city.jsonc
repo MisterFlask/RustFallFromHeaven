@@ -46,7 +46,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_UNCONQUERED_CITY": "The Unconquered City",
-    "TXT_KEY_TECH_CARD_UNCONQUERED_CITY_HELP": "[ICON_BULLET]Allows the Unconquered City.[NEWLINE][ICON_BULLET]Unconquered City: while the city has never changed hands (never captured, traded or flipped), its defenders (units and Sentinels) deal +50% damage in its battles. It is lost when the city is taken.",
+    "TXT_KEY_TECH_CARD_UNCONQUERED_CITY_HELP": "[ICON_BULLET]Allows the Unconquered City.[NEWLINE][ICON_BULLET]Unconquered City: while the city has never changed hands (never captured, traded or flipped), its defenders deal +50% damage in its battles. It is lost when the city is taken.",
     "TXT_KEY_TECH_CARD_UNCONQUERED_CITY_PEDIA": "A great bard writes the chronicle of a city that has never fallen, and every citizen learns it by heart.",
     "TXT_KEY_BUILDING_UNCONQUERED_CITY": "The Unconquered City",
     "TXT_KEY_BUILDING_UNCONQUERED_CITY_PEDIA": "The hall of the city's chronicle. No foreign banner has ever hung in it."

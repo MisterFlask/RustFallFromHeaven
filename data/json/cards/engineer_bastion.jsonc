@@ -1,9 +1,8 @@
-// Bastion (docs/DECKS.md, section 3.3; 9.1: a walking fortress; its stack fights with two
-// Sentinels): national unit, 1 (hard). A large walking fortress that cannot attack
-// (`only_defensive`). When its plot is attacked, its side fights with two Sentinels
-// (`battle_sentinels`: whole each battle, at no slot; they hold no plot), grown as a strong city's
-// walls (`battle_sentinel_defense`: +100% HP and defence). Not when its stack
-// attacks: a fortress that cannot attack does not enter the plot its stack attacks.
+// Bastion (docs/DECKS.md, section 3.3; 9.1: a walking fortress): national unit, 1 (hard). A large
+// walking fortress that cannot attack (`only_defensive`). When its plot is attacked, the defender's
+// units there have +50% defence (`battle_defender_defense`; the larger of it and an improvement's
+// `engagement_defense`). Not when its stack attacks: a fortress that cannot attack does not enter
+// the plot its stack attacks.
 {
   "techs": [
     {
@@ -43,8 +42,7 @@
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "large": true,
       "armor": 5,
-      "battle_sentinels": 2,
-      "battle_sentinel_defense": 100,
+      "battle_defender_defense": 50,
       "class": "UNITCLASS_BASTION",
       "domain": "DOMAIN_LAND",
       "default_unit_ai": "UNITAI_ATTACK",
@@ -76,10 +74,10 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_BASTION": "Bastion",
-    "TXT_KEY_TECH_CARD_BASTION_HELP": "[ICON_BULLET]Can train the Bastion (one per player, 300 [ICON_PRODUCTION]): large, tier 4, HP 120, defence 130, armor 5; it cannot attack.[NEWLINE][ICON_BULLET]When its plot is attacked, its side fights with two Sentinels with +100% HP and defence (whole each battle).",
+    "TXT_KEY_TECH_CARD_BASTION_HELP": "[ICON_BULLET]Can train the Bastion (one per player, 300 [ICON_PRODUCTION]): large, tier 4, HP 120, defence 130, armor 5; it cannot attack.[NEWLINE][ICON_BULLET]When its plot is attacked, the defender's units have +50% defence.",
     "TXT_KEY_TECH_CARD_BASTION_PEDIA": "A gatehouse on rollers, pushed by a hundred hands to wherever the army camps.",
     "TXT_KEY_UNIT_BASTION": "Bastion",
     "TXT_KEY_UNIT_BASTION_PEDIA": "A walking fortress: two wall sections and a tower, with the army camped in their lee.",
-    "TXT_KEY_UNIT_BASTION_STRATEGY": "March it with the main army: every battle against that army is a siege, whose walls the enemy must breach before its shots and spells reach the rear."
+    "TXT_KEY_UNIT_BASTION_STRATEGY": "March it with the main army: the units that defend its plot have +50% defence."
   }
 }

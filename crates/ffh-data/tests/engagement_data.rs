@@ -97,7 +97,7 @@ fn the_unit_roles() {
     assert_eq!((u("UNIT_DISCIPLE_THE_ORDER").heal_percent, u("UNIT_AXEMAN").heal_percent), (Some(60), None));
     assert_eq!(u("UNIT_ASSASSIN").target_preference, [c("UNITCOMBAT_ADEPT"), c("UNITCOMBAT_DISCIPLE")]);
     assert_eq!((u("UNIT_BERSERKER").pass_percent, u("UNIT_AXEMAN").pass_percent), ([110, 130, 150], [100; 3]));
-    assert_eq!((u("UNIT_CATAPULT").damage_vs_walls, u("UNIT_CATAPULT").damage_vs_large), (100, 100));
+    assert_eq!((u("UNIT_CATAPULT").damage_vs_guards, u("UNIT_CATAPULT").damage_vs_large), (100, 100));
     let formation = &d.promotions[d.t::<PromotionType>("PROMOTION_FORMATION")];
     assert_eq!((formation.damage_vs[c("UNITCOMBAT_MOUNTED")], formation.resist_vs[c("UNITCOMBAT_MOUNTED")]), (50, 50));
     assert!(u("UNIT_PHALANX").free_promotions[d.t::<PromotionType>("PROMOTION_FORMATION")]);
@@ -436,10 +436,10 @@ fn every_land_type_has_rows() {
     let count = |want: Option<ActionKind>| d.units.keys().filter(|&u| u.idx() < own && d.units[u].engage_rows.map(|_| d.engage_kind(u)) == want).count();
     // (kind, unit types) at the time of writing; the sum is every unit type of the game's own.
     let want = [
-        (Some(ActionKind::Strike), 171), // (with the Worker and the Mud Golem; the Caravan, docs/TRADE.md; Colonist removed)
+        (Some(ActionKind::Strike), 172), // (with the Worker and the Mud Golem; the Caravan, docs/TRADE.md; Colonist removed; the Town and Palisade Guards in, the Sentinel out, docs/SIEGES.md)
         (Some(ActionKind::Charge), 38),
         (Some(ActionKind::Stab), 11),
-        (Some(ActionKind::Shoot), 37), // 16, this game's Slinger and the 20 recon units that do not stab
+        (Some(ActionKind::Shoot), 38), // 16, this game's Slinger, the 20 recon units that do not stab and the Wall Guard
         (Some(ActionKind::Bombard), 5),
         (Some(ActionKind::Spell), 19), // (with this game's Apprentice)
         (Some(ActionKind::Heal), 30), // (with this game's Novice)

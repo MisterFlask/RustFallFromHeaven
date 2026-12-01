@@ -196,7 +196,7 @@ fn siege_lines_are_built_next_to_an_enemy_city_and_heal_as_a_city() {
 }
 
 #[test]
-fn a_powder_charge_breaches_every_sentinel_of_the_city_next_to_it() {
+fn a_powder_charge_kills_every_guard_of_the_city_next_to_it() {
     let mut w = world();
     let (p0, p1) = (w.p0, w.p1);
     let [a, b, ..] = w.row;
@@ -205,16 +205,29 @@ fn a_powder_charge_breaches_every_sentinel_of_the_city_next_to_it() {
     let class = w.g.d.buildings[walls].building_class_type.unwrap();
     w.g.cities[city].building_tiers[class] = BuildingTierType::STANDARD;
     w.g.city_set_num_real_building(city, walls, 1);
+    // Two Wall Guards, by hand (the guards the city had are removed).
+    for u in w.g.city_guard_units(city) {
+        w.g.unit_kill(u, false, None);
+    }
+    let guard = w.g.d.t::<UnitType>("UNIT_WALL_GUARD");
+    let (x, y) = w.g.map.xy(b);
+    for _ in 0..2 {
+        w.g.player_init_unit(p1, guard, x, y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+    }
     w.card(p0, "TECH_CARD_POWDER_CHARGE");
     let charge = w.unit(p0, "UNIT_POWDER_CHARGE", a);
     let spell = w.g.d.t::<SpellType>("SPELL_POWDER_CHARGE");
     assert!(!w.g.unit_can_cast(charge, spell, false), "at peace: no target");
     w.war();
-    assert_eq!(w.g.city_sentinels_standing(city).len(), 2);
+    assert_eq!(w.g.city_guard_units(city).len(), 2);
     assert!(w.g.unit_can_cast(charge, spell, false));
     w.g.unit_cast(charge, spell);
-    assert!(w.g.city_sentinels_standing(city).is_empty(), "every Sentinel is breached");
+    assert!(w.g.city_guard_units(city).is_empty(), "every guard is killed");
+    assert_eq!(w.g.cities[city].owner, p1, "no battle: the city stands");
     flush(&mut w.g);
+    // No guard left: no target.
+    let other = w.unit(p0, "UNIT_POWDER_CHARGE", a);
+    assert!(!w.g.unit_can_cast(other, spell, false), "a city without guards is no target");
     assert!(!w.g.units.contains(charge) || w.g.units[charge].death_delay, "the Charge is used up");
 }
 

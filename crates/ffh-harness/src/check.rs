@@ -363,10 +363,7 @@ pub fn check(g: &Game) {
             fail(format!("battle report #{}: the plot was taken by a side that did not win", r.id));
         }
         for (i, s) in r.sides.iter().enumerate() {
-            // A walled city without soldiers fights with its Sentinels alone (docs/SIEGES.md):
-            // its side commits no unit.
-            let sentinels_only = i == 1 && r.outcome.sentinels > 0;
-            if s.sat_out + s.fallen + s.escaped + s.standing != s.committed || (s.committed <= 0 && !sentinels_only) {
+            if s.sat_out + s.fallen + s.escaped + s.standing != s.committed || s.committed <= 0 {
                 fail(format!(
                     "battle report #{} side {i}: {} committed, {} sat out, {} fell, {} escaped, {} standing",
                     r.id, s.committed, s.sat_out, s.fallen, s.escaped, s.standing
@@ -393,20 +390,13 @@ pub fn check(g: &Game) {
                         log.lanes[i]
                     ));
                 }
-                // A city's Sentinels are placed fighters of the defender, counted in the outcome's
-                // `sentinels`, not among its committed units (docs/SIEGES.md).
                 let placed: Vec<&ffh_core::engagement::report::LogFighter> = log.fighters.iter().filter(|f| f.side.index() == i && f.place.is_some()).collect();
-                let sentinels = placed.iter().filter(|f| f.sentinel).count() as i32;
                 // A unit a kill created enters the field with an event (no cell in the log); one
                 // none created never fought.
                 let entered = log.fighters.iter().filter(|f| f.side.index() == i && f.on_kill && !matches!(f.fate, Some(ffh_core::engagement::report::LogFate::SatOut))).count() as i32;
-                let units = placed.len() as i32 - sentinels + entered;
-                let want_sentinels = if i == 1 { r.outcome.sentinels } else { 0 };
-                if units != s.committed || sentinels != want_sentinels || log.fighters.iter().any(|f| !f.on_kill && f.place.is_some() != f.fate.is_some()) {
-                    fail(format!(
-                        "battle report #{} side {i}: {} committed and {want_sentinels} Sentinels, {units} placed units and {sentinels} placed Sentinels in its log",
-                        r.id, s.committed
-                    ));
+                let units = placed.len() as i32 + entered;
+                if units != s.committed || log.fighters.iter().any(|f| !f.on_kill && f.place.is_some() != f.fate.is_some()) {
+                    fail(format!("battle report #{} side {i}: {} committed, {units} placed units in its log", r.id, s.committed));
                 }
                 let mut cells = std::collections::BTreeSet::new();
                 for f in placed {

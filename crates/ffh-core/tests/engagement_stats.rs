@@ -219,24 +219,12 @@ fn archer_in_a_walled_hill_city_fortified() {
     // here; the axeman's A against the city plot keeps its city attack.
     assert_eq!(w.g.engage_job_defense(archer, &w.ctx()), attack.dv);
     assert_eq!(w.g.engage_a_alone(axeman, Side::Attacker, &w.ctx()), apply(400, 10));
-
-    // The walls' Sentinels breached (docs/SIEGES.md) leave the defender's front row, not Dv; no
-    // side's places change (a squad's, whatever the ground).
-    let walled = w.g.engage_slots(&w.ctx());
-    assert!(walled.sentinels > 0);
-    for k in 0..w.g.city_sentinel_count(city) {
-        w.g.city_set_sentinel_damage(city, k, 100);
-    }
-    assert_eq!(w.g.engage_hit(axeman, archer, Side::Attacker, &w.ctx()).dv, attack.dv);
-    let breached = w.g.engage_slots(&w.ctx());
-    assert_eq!(breached.sentinels, 0);
-    assert_eq!((breached.att(), breached.def()), (walled.att(), walled.def()));
 }
 
 /// A city's defense (its walls, its culture) gives the defenders' Dv nothing (revision 4): a unit
 /// that ignores building defense, the defense half or wholly knocked down: the same Dv. It costs
-/// no places either (docs/SIEGES.md): each side has a squad's 5, and the walls' two Sentinels
-/// stand on top of the defender's, the defence knocked down or not.
+/// no places either: each side has a squad's 5, the defence knocked down or not. (It grows the
+/// city's guards: docs/SIEGES.md.)
 #[test]
 fn a_city_s_defense_costs_no_places_and_gives_dv_nothing() {
     let mut w = world();
@@ -244,7 +232,7 @@ fn a_city_s_defense_costs_no_places_and_gives_dv_nothing() {
     let d = w.g.d;
     let (tx, ty) = w.g.map.xy(to);
     let city = w.g.player_init_city(p1, tx, ty, true, true);
-    // Standard Walls, two Sentinels (the city's building tier, docs/SUITABILITY.md).
+    // Standard Walls (the city's building tier, docs/SUITABILITY.md).
     let walls = d.t::<BuildingType>("BUILDING_WALLS");
     w.g.cities[city].building_tiers[d.buildings[walls].building_class_type.unwrap()] = BuildingTierType::STANDARD;
     w.g.city_set_num_real_building(city, walls, 1);
@@ -266,10 +254,10 @@ fn a_city_s_defense_costs_no_places_and_gives_dv_nothing() {
             assert!(!stat.terms.iter().any(|t| t.src == TermSource::CityDefense && t.pct != 0), "{:?}", stat.terms);
         }
         let s = w.g.engage_slots(&ctx);
-        slots.push((s.att(), s.def(), s.sentinels));
+        slots.push((s.att(), s.def()));
     }
-    // A squad's places and the two Sentinels, whatever the defence.
-    assert_eq!(slots, vec![(5, 5, 2); 3]);
+    // A squad's places, whatever the defence.
+    assert_eq!(slots, vec![(5, 5); 3]);
 }
 
 #[test]

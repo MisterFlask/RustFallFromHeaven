@@ -382,7 +382,6 @@ fn a_city_released_by_the_charter_keeps_its_garrison_behind_stronger_walls() {
     let garrison: Vec<UnitId> = w.g.map.plots[plot].units.iter().copied().filter(|&v| w.g.units[v].owner == np && w.g.units[v].unit_type == warrior).collect();
     assert_eq!(garrison.len(), 2, "it keeps its garrison");
     assert!(w.has_class(free, "BUILDINGCLASS_WALL_OF_STONE"));
-    assert_eq!(w.g.city_sentinel_count(free), 3, "three Sentinels instead of two");
     assert_eq!(w.g.city_defender_defense(free), 50);
     assert_eq!(w.g.players[np].ai_attitude_extra[w.p0], new_civs::ATTITUDE);
     assert!(!w.vassal(np), "a Free City is no vassal");

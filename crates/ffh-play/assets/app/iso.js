@@ -202,6 +202,8 @@ const UNIT_ALIASES = {
   minotaur: ["ogre_embers"], brigit_held: ["brigit"], rosier_oathtaker: ["rosier"],
   // The tier-1 roots (docs/EARLY_UNITS.md), until they have sprites of their own.
   slinger: ["skirmisher", "archer"], apprentice: ["adept", "mage"], novice: ["lightbringer", "disciple"],
+  // The city guards (docs/SIEGES.md), until they have sprites of their own: the Sentinel's.
+  town_guard: ["sentinel"], palisade_guard: ["sentinel"], wall_guard: ["sentinel"], treant_guard: ["treant"],
   // The battle cards' units (docs/CARDS.md).
   lutist: ["harlequin", "artist"], host_illusionist: ["mage"], whisperer: ["disciple_octopus_overlords", "disciple"], familiar: ["imp"], homunculus: ["adept"],
   // The great-person cards' new units (docs/CARDS.md), until they have sprites of their own.
