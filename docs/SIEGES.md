@@ -452,6 +452,12 @@ Of the five eliminated players four entered in mid-game (the seventh and later p
 games) and one is a starting civilization (master's one eliminated player is a starting
 civilization too).
 
+**The Rush probe** (docs/PROBES.md; the Hippus in slot 0 as the Rush probe against the standard
+AI, seeds 1-6, 200 turns, `probe_check.py`), master against the guards: cities it took 1.7 -> 1.2
+a game, cities it lost 1.0 -> 1.5, its share at turn 200 1017 -> 1004 basis points, its rank 5.2
+-> 5.2, alive 6 of 6 both. Six games: no sign that an early rush gained from cities held by
+guards alone; not more than that.
+
 ## Open
 
 - Telemetry of sieges (turns besieged, guards killed, bombard damage) is not counted yet.
@@ -463,5 +469,5 @@ civilization too).
 - **The AI trains far fewer soldiers** (the quota counts the guards, the owner's rule): 9.4 mobile
   fighters a civilization at turn 100 against master's 15.5. Among copies of itself that is
   cheaper and safe; against a player who masses an army it is not measured beyond the Rush probe
-  below.
+  above (six games).
 - The guard types borrow sprites (the old Sentinel's; the Treant's): they have no art of their own.

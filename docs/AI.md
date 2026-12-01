@@ -4194,7 +4194,9 @@ only, against opponents without it, and reports that player's wins and share.
   - buildings and people: `wonders` (world wonders), `team_wonders`, `nat_wonders`, `buildings`
     (other buildings), `projects` (team project count), `holy_cities`, `gp_created`,
     `gg_created`, `gp_units` (great-person units alive), `gp_settled` (settled great specialists);
-  - units: `units`, `mil`, `workers`, `settlers`, `animals`, `ships`, `heroes` (PROMOTION_HERO),
+  - units: `units`, `mil` (units that fight; a city's guards are left out of it and of `mil_units`,
+    `mil_str`, `levels` and `xp`, and counted in `guards`; `cap_guards` the capital's, `cap_garrison`
+    its soldiers), `workers`, `settlers`, `animals`, `ships`, `heroes` (PROMOTION_HERO),
     `world_units`, `summons`, `casters` (adept + disciple units), `promo_ready` (units with a
     promotion they have not taken), arcane casters (unit combat
     Adept, summons left out: Adepts, Mages, Archmages and their variants) `arcane` alive,
