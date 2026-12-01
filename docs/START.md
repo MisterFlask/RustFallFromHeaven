@@ -1,43 +1,51 @@
 # The start: what every player begins with
 
-This game's own rule, not FFH2's (the owner's idea, the details decided by the lead, 2026-11-29):
-every player that starts the game at turn 0 starts with **two squads of five tier-1 units** beside
-its Settler, so that formation battles (docs/ENGAGEMENTS.md) are part of the game from the first
-turns and early squads are not all Warriors. The tier-1 units are docs/EARLY_UNITS.md's "Tier-1
-roots" (the Slinger, the Apprentice, the Novice) with the Warrior and the Scout.
+This game's own rule, not FFH2's (the owner's idea, the details decided by the lead, 2026-11-29;
+changed 2026-11-30): every player that starts the game at turn 0 starts with **one squad of five
+tier-1 units**, the field squad, beside its Settler, so that formation battles
+(docs/ENGAGEMENTS.md) are part of the game from the first turns and early squads are not all
+Warriors. The tier-1 units are docs/EARLY_UNITS.md's "Tier-1 roots" (the Slinger, the Apprentice,
+the Novice) with the Warrior and the Scout.
+
+**2026-11-30: the home squad is removed** (the lead's default, accepted in advance by the owner,
+who may overrule it). Until then a player started with two squads, a home squad of five
+city-defense units that garrisoned the capital and the field squad. Every city now has a guard
+squad of five Town Guards from its founding (the owner's decision of the same day,
+docs/SIEGES.md), so the capital's Town Guards take the home squad's place: with both, every
+capital would start with ten defenders.
 
 ## What a player starts with
 
 - **The civilization's free units** (`free_unit_classes`, FFH2's `<FreeUnitClasses>`), less the
   Warriors: the Settler, the Scout (two for the Ljosalfar, none for the Khazad), the Malakim's
-  Lightbringer, the Doviello's Lucian. FFH2's free Warrior (the Khazad's two) stands in the squads
+  Lightbringer, the Doviello's Lucian. FFH2's free Warrior (the Khazad's two) stands in the squad
   now.
-- **Two squads** (`start_squads` in data/json/civilizations.jsonc): each a list of unit classes of
+- **The field squad** (`start_squads` in data/json/civilizations.jsonc: a list of squads, one a
+  civilization now): a list of unit classes of
   up to `ENGAGEMENT_SQUAD_PLACES` (5) places, a large unit counting two (no kit has one). A class
   is the civilization's own unit (`civ_unit`: the Doviello's Beastman, the Calabim's Bloodpet, the
   Clan of Embers' Goblin, the Malakim's Lightbringer); a class the civilization lacks is skipped.
 - **The handicap's units** as before: the starting defense, worker and explore units of the
   handicap and, for an AI, its AI extras (`ai_starting_defense_units` and the like). The Deity AI
   multiplier (`ai_starting_unit_multiplier`) multiplies the civilization's free units, not the
-  squads.
+  squad.
 
 ## The kits
 
-The first squad is the **home squad**, the second the **field squad**.
+| Civilization | Field squad | Why |
+|---|---|---|
+| Default (Luchuirp, Kuriotates, Sidar, Lanun, Balseraphs, Calabim, Illians, Malakim, Elohim, Ljosalfar, Grigori) | 3 Warriors, Slinger, Apprentice | the standard kit: a caster in the field |
+| Bannor | 3 Warriors, Slinger, Novice | priests, not mages |
+| Khazad | 4 Warriors, Slinger | no mages |
+| Hippus | 3 Warriors, 2 Scouts | riders: the Scouts become Horsemen |
+| Amurites, Sheaim | 3 Warriors, 2 Apprentices | mages |
+| Doviello | 4 Warriors, Slinger | beastmen in numbers |
+| Clan of Embers | 4 Warriors, Scout | a horde and a goblin |
+| Svartalfar | 3 Warriors, Scout, Apprentice | recon and illusion |
 
-| Civilization | Home squad | Field squad | Why |
-|---|---|---|---|
-| Default (Luchuirp, Kuriotates, Sidar, Lanun, Balseraphs, Calabim, Illians, Malakim) | 3 Warriors, Slinger, Novice | 3 Warriors, Slinger, Apprentice | the standard kit: a healer at home, a caster in the field (the Malakim's Novice is the Lightbringer) |
-| Bannor | 3 Warriors, Slinger, Novice | 3 Warriors, Slinger, Novice | priests, not mages |
-| Elohim | 3 Warriors, 2 Novices | 3 Warriors, Slinger, Apprentice | healers |
-| Ljosalfar | 3 Warriors, 2 Slingers | 3 Warriors, Slinger, Apprentice | archers |
-| Khazad | 3 Warriors, Slinger, Novice | 4 Warriors, Slinger | no mages; seven Warriors |
-| Grigori | 3 Warriors, 2 Slingers | 3 Warriors, Slinger, Apprentice | agnostic: no Novice |
-| Hippus | 3 Warriors, Slinger, Novice | 3 Warriors, 2 Scouts | riders: the Scouts become Horsemen |
-| Amurites, Sheaim | 3 Warriors, Slinger, Novice | 3 Warriors, 2 Apprentices | mages |
-| Doviello | 3 Warriors, Slinger, Novice | 4 Warriors, Slinger | beastmen in numbers |
-| Clan of Embers | 3 Warriors, Slinger, Novice | 4 Warriors, Scout | a horde and a goblin |
-| Svartalfar | 3 Warriors, Slinger, Novice | 3 Warriors, Scout, Apprentice | recon and illusion |
+The home squads removed on 2026-11-30 were 3 Warriors with a Slinger and a Novice (the Elohim: 2
+Novices; the Ljosalfar and the Grigori: 2 Slingers), created with `UNITAI_CITY_DEFENSE` as the 1st
+Army and released into the capital's garrison.
 
 **None:** the Mercurians and the Infernals (they enter later, with units of their own), the
 barbarians, `CIVILIZATION_RANDOM` (a pick, resolved to a civilization before the start), and the
@@ -47,16 +55,17 @@ a starting civilization.
 ## Creation
 
 `player_init_free_units` (crates/ffh-core/src/player/start.rs), after the civilization's free
-units, calls `player_init_start_squads`: for each squad its units are created on the player's
+units, calls `player_init_start_squads`: the field squad's units are created on the player's
 **starting plot**, for a human as for an AI (no scatter, no random draw), formed into one army
-(`army_form` without its sync), and once both are formed the armies are synced and each army's
-squads auto-sorted (`squad_auto_sort_body`), so each army stands as one Auto squad with its
-Warriors in the front row. The two squads are the **1st Army** and the **2nd Army** (the other
-starting units get their one-unit armies at that sync, after them).
+(`army_form` without its sync), then the armies are synced and the army's squads auto-sorted
+(`squad_auto_sort_body`), so it stands as one Auto squad with its Warriors in the front row. The
+field squad is the **1st Army**, the player's one army at the start (the other starting units get
+their one-unit armies at that sync, after it).
 
-- **Unit AI**: the home squad's units are created with `UNITAI_CITY_DEFENSE`, the field squad's
-  with `UNITAI_ATTACK`, for every player (the AI reads them; for a human they matter only under
-  automation).
+- **Unit AI**: the field squad's units are created with `UNITAI_ATTACK`, for every player (the AI
+  reads it; for a human it matters only under automation).
+- **The capital's defence** is its guard squad: the first city, like every city, is founded with
+  five Town Guards (docs/SIEGES.md).
 - **Only at game setup**: `init_free_units` runs once, for the players alive with no units and no
   cities. Players that enter later (the Infernals, the Mercurians, a vassal split off, a card's new
   civilization, `add_player`) create their own units elsewhere and get no squads.
@@ -73,13 +82,16 @@ starting units get their one-unit armies at that sync, after them).
 
 ## What the player sees
 
-On turn 0 the Settler and both armies stand on the starting plot (the Scout and the other free
+On turn 0 the Settler and the 1st Army stand on the starting plot (the Scout and the other free
 units where they were placed before: a human's around the plot, an AI's on it). The unit panel
-lists the eleven units of the plot; Squads… shows each army as one squad of five, its three
-Warriors in the front row; the Armies screen lists the 1st Army, the 2nd Army and the Scout's
-one-unit army. Screenshots (`node tools/start-squads-shots.mjs --bin <built>/ffh-play`, a new
-small game, seed 3, HD-2D): docs/shots/start-squads/start-plot.png, unit-panel.png, squads.png,
-armies.png. No text or tutorial named the starting Warrior.
+lists the six units of the plot; Squads… shows the army as one squad of five, its Warriors in the
+front row; the Armies screen lists the 1st Army and the Scout's one-unit army. When the Settler
+founds the capital, its five Town Guards stand in it. Screenshots
+(`node tools/start-squads-shots.mjs --bin <built>/ffh-play`, a new small game, seed 3, HD-2D):
+docs/shots/start-squads/start-plot.png, unit-panel.png, squads.png, armies.png; they show the two
+armies of the rule before 2026-11-30.
+TODO(lead): retake the start-squads screenshots with one army, and say how the capital's guard squad shows.
+No text or tutorial named the starting Warrior.
 
 **Supply before the first city.** Until supply lines were removed (2026-11-29, docs/SUPPLY.md) a
 player with no city had no supply rule, so the starting armies needed no line however long the
@@ -87,37 +99,36 @@ Settler walked. There is no supply rule now, before the first city or after.
 
 ## Upkeep
 
-`INITIAL_BASE_FREE_UNITS` is 14 (FFH2: 4): the ten units of the squads are free, so no handicap
-starts in deficit (a Deity player, 1 free unit from its handicap, would otherwise pay about 7 gold
-a turn from turn 1). The define is read only by `player_init` (`base_free_units`).
+`INITIAL_BASE_FREE_UNITS` is 9 (FFH2: 4; 14 while there were two squads, 2026-11-29 to
+2026-11-30): the five units of the field squad are free, so no handicap starts in deficit (a Deity
+player, 1 free unit from its handicap, would otherwise pay gold a turn from turn 1). A city's
+guards cost no upkeep at all (docs/SIEGES.md). The define is read only by `player_init`
+(`base_free_units`).
 
 ## The AI
 
-Ad hoc, not gated on results (CLAUDE.md, "How AI changes are checked"). The intent: the home squad
-stays in the capital as its garrison; the field squad hunts (the start den, animals), escorts the
-first settlers and garrisons the new cities; nothing marches all ten off.
+Ad hoc, not gated on results (CLAUDE.md, "How AI changes are checked"). The intent: the capital
+is held by its Town Guards; the field squad hunts (the start den, animals), escorts the first
+settlers and garrisons the new cities.
 
-- **The home squad garrisons the capital.** It is an army of city-defense units, so it plays as a
-  garrison group (`units::role_of`: its head is a city-defense unit) and holds the city; on the
-  turn after the city is founded `armies::turn` releases it into the city's garrison (an army in
-  an own city whose units are all city-defense units). Where the first settler founds a step away
-  from the starting plot, the home squad walks in as a garrison group and is released the turn
-  after it arrives.
-- **The capital keeps a full squad while it has one** (`units::capital_keep`): garrison units do
-  not leave the first capital (the capital, founded by the player within 3 plots of its starting
-  plot) while it holds five or fewer, and the settlers' escort pick (`expansion::escort_on_plot`)
-  takes none of those five. Placement only: production's own quota (`production::needed`) is
-  unchanged, so the AI does not train up to five, it only keeps what it was given. A capital that
-  moved (a new Palace) or a new capital after the first fell has the ordinary quota.
+- **No home squad.** Until 2026-11-30 the home squad, an army of city-defense units, was released
+  into the capital's garrison the turn after the city was founded, and `units::capital_keep` kept
+  five garrison units in the first capital. Both are gone with the home squad; the generic release
+  of an army whose units are all city-defense units into the garrison of its own city
+  (`armies::turn`) stays.
 - **The field squad is one army-role stack** (its head an attack unit): `military::merge_here`
-  merges only attack-AI units, so not the garrison; `production::choose` and `military::army`
-  step 2 turn a fighter into the garrison only in a city without one, and the home squad already
-  garrisons the capital. It hunts with the standard `hunt` (animals, barbarians, lairs near its
+  merges only attack-AI units, so not the garrison. It hunts with the standard `hunt` (animals, barbarians, lairs near its
   cities); the settlers take an escort from it when it stands in the city they leave
   (`escort_on_plot`), and the escort becomes the new city's garrison, as with any field unit.
   When it is away, the city trains an escort as before (`expansion::prepare_escorts`).
+TODO(lead): whether `production::choose` and `military::army` step 2 (a fighter turned into the garrison in a city without one) count the capital's Town Guards as its garrison, and so whether the field squad gives the capital a unit.
 
 ## Measured (100 turns, seeds 1-6, 6 civilizations, small map)
+
+These tables and the two sections after them were measured with the rule of 2026-11-29 (two
+squads, the home squad in the capital, no guards); the numbers are kept as a record. The rule of
+2026-11-30 (one squad, the Town Guards) is not measured yet.
+TODO(lead): measure the start with one squad and the city guards.
 
 `ffh stats --civs 6 --turns 100 --at 10,25,50,100`, the base being the fork point (the measuring
 fields only). "Starting fighters" are the units created on turn 0 that fight (the squads, the
@@ -191,11 +202,14 @@ capital, the rush does not pay. A human rushing is not measured.
 
 ## Open points for the owner
 
-- **A human's rush.** Measured in the lab: a city held by a full squad was never taken in a turn
-  by two squads; held by 2 or 3 units it fell 97-100% of the time. The AI's capital keeps five;
-  its other cities start with an escort. Nothing here measures a human taking those.
+- **A human's rush.** Measured in the lab before 2026-11-30: a city held by a full squad was never
+  taken in a turn by two squads; held by 2 or 3 units it fell 97-100% of the time. Every city now
+  has five guards from its founding; the lab's lines of five Town Guards against a starting field
+  squad (docs/SIEGES.md, "Measured": taken in 74%) are the nearest measurement. Nothing here
+  measures a human taking an AI's city.
 - **Barbarians arrive in bands** since 2026-11-29 (docs/BARBARIANS.md): several units on one
-  plot, one group and one squad, 2 at first and one more every 40 turns (Normal speed) up to 5,
+  plot, one group and one squad, 4 at first (2 until 2026-11-30) and 5 from the 40th turn of
+  barbarian activity (Normal speed),
   from all three sources: the wilderness spawns whole bands, a lair of non-animals spawns a band
   at its chance divided by the band's size, and a barbarian city's raiders muster in the city
   until they are a band. Animal dens and ships still give single units.
@@ -207,7 +221,8 @@ capital, the rush does not pay. A human rushing is not measured.
 ## Tests
 
 `crates/ffh-data/tests/start_squads.rs` (the kits, who has none, no Warrior left among the free
-units, the upkeep define), `crates/ffh-core/tests/start_squads.rs` (the two armies on the starting
-plot for a human and an AI seat, their unit AI, one Auto squad each with Warriors in front, a save,
-a player added later gets none, a killed army's name is free again), `crates/ffh-ai/src/units.rs`
-(`the_capital_keeps_its_home_squad`).
+units, the upkeep define), `crates/ffh-core/tests/start_squads.rs` (the army on the starting plot
+for a human and an AI seat, its unit AI, one Auto squad with Warriors in front, a save, a player
+added later gets none, a killed army's name is free again). The AI's test of the home squad
+(`the_capital_keeps_its_home_squad`) went with it.
+TODO(lead): confirm the tests' names and what they check after the change (one squad a civilization, `INITIAL_BASE_FREE_UNITS` 9).
