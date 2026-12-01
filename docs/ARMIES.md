@@ -19,6 +19,7 @@ measurements showed no benefit for what they cost the player in control of units
 | 5 Governors | (the "Feed army" mode, replaced by requisition on 2026-10-31, itself removed on 2026-11-23) | done |
 | Waypoints (2026-11-23) | rules, saves, telemetry, UI (city screen, Armies screen, unit panel) | done |
 | Muster (2026-12-01) | an army's standing order to train units into it where it stands (docs/MUSTER.md) | done |
+| The military civic (2026-12-01) | the soldiers' upkeep curve, commissions, the muster pool, battle squads, automatic promotion (docs/MUSTER.md, sections 4 to 8) | done |
 | 6 Engagement combat | formation battles (revision 4: no stances), commander | in progress: formation battles in the rules (docs/ENGAGEMENTS.md, 2026-10-31) |
 | 7 FfH layer | Incite Mutiny (a cultural action against an army: there are no cultural actions since 2026-11-21), commander auras | later |
 
@@ -125,6 +126,23 @@ when trained (never the garrison, never the waypoint). The muster asks which uni
 army has no target size, template or roster. Moving the army ends it and withdraws its unfinished
 picks. This is how an army is reinforced and rebuilt where it stands; the waypoint is how a
 distant city's units are sent to one.
+
+**The soldiers' upkeep and commissions** (2026-12-01; docs/MUSTER.md, sections 4 to 8;
+`army/upkeep.rs`, `army/commission.rs`). Armies are not capped; soldiers cost. Past 35 counted
+soldiers each one costs 1 gold per turn more than the one before, on top of the unit upkeep. A
+city's garrison is not counted up to one squad, so a squad in every city is free of the curve.
+Under Military State a player holds commissions (2, plus 1 per 3 cities) and gives them to land
+armies at will. A commissioned army:
+
+- is not counted by the curve, up to 20 places (4 squads);
+- musters from the pool: every city gives 30% of its production while its picks are unfinished,
+  the unit still trained by the city it stands in, up to the commission's 20 places;
+- has no squads of its own: one squad is dealt at each battle (docs/MUSTER.md, section 7);
+- has its soldiers promoted automatically (not its arcane casters and heroes).
+
+An army without a commission is as legal as before: it pays the curve past the allowance,
+musters from the city it stands in, keeps its hand-set or Auto squads and its hand-picked
+promotions.
 
 **Waypoints** (`army/waypoint.rs`). A city may have a waypoint (`City::waypoint`): a plot, or an
 army or fleet of its owner.

@@ -626,6 +626,32 @@ flag.
   army when trained instead of going to the garrison or the city's waypoint. A move order, the
   army leaving the city or the city's loss ends the muster and withdraws its unfinished picks; no
   roster is kept. Ordinary queue orders for soldiers are unchanged.
+- **The soldiers' upkeep curve** (docs/MUSTER.md, section 4; 2026-12-01; save format 82): for
+  every player but the barbarians, each counted soldier (a land army unit) past a flat allowance
+  of 35 (`SOLDIER_ALLOWANCE`) costs 1 gold per turn more than the one before (`n` past it cost
+  `n × (n + 1) / 2`), added to FFH2's unit upkeep, which is unchanged, and multiplied by the
+  handicap's unit cost percents with it. Not counted: each city's garrison up to one squad (5
+  places) and each commissioned army up to 20 places. Measured on 48 AI games before it was fixed
+  (the table in that section): no AI civilization passes 35 before turn 150, two to four in a
+  hundred from turn 200.
+- **Military State is the military civic** (docs/MUSTER.md, section 5; 2026-12-01): it loses
+  FFH2's `free_units_population_percent` 20 and gives **commissions**: 2, plus 1 per 3 cities
+  (`COMMISSION_BASE`, `COMMISSION_CITIES`; the civics' flag `commissions`). Its owner gives a
+  commission to a land army and takes it back at will. A commissioned army is left out of the
+  curve up to 4 squads (20 places), musters from the pool, has its squads formed at each battle
+  and has its soldiers promoted automatically. Adopting the civic commissions the largest armies
+  up to the cap; leaving it drops every commission and changes nothing else; losing cities
+  removes none.
+- **The muster pool** (docs/MUSTER.md, section 6; 2026-12-01): a commissioned army's Muster is
+  paid by every city of its owner: while it has unfinished picks each city gives 30% of its
+  production (`MUSTER_POOL_PERCENT`; less when the picks need less), spent the same turn on the
+  oldest muster first, nothing kept. The unit is still created as trained by the city the army
+  stands in. It cannot be hurried. A city in disorder, an outpost and a city on a process give
+  nothing.
+- **Automatic promotion** (docs/MUSTER.md, section 8; 2026-12-01): a soldier of a commissioned
+  army takes its promotions as soon as they are ready, by its owner's controller's choice (the
+  AI's `best_promotion`, for a human through the advisor), and cannot be promoted by hand. Arcane
+  casters and heroes keep hand-picked promotions.
 - **Governors** (docs/GOVERNORS.md; every game has them, the AI-only ones too; the rules of
   2026-11-10, the owner's design "Governors and army requisition" (its requisition removed
   2026-11-23), which replaced the first rules of 2026-10-29: four directly ruled cities, a bench, profiles, numeric traits, a swap penalty and

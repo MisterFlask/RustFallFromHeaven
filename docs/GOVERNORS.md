@@ -153,6 +153,12 @@ unit it picks is an empire order that names the army (`OrderData::muster`) and j
 trained. It is the one empire order a city run by hand can hold: there too it leads the queue,
 ahead of the city's own orders, and handing the city over or taking it back keeps it.
 
+**The muster pool** (2026-12-01, docs/MUSTER.md, section 6): a commissioned army's picks are not
+in any city's queue. While they are unfinished every city, governed or run by hand, gives a
+share of its production (30%, less when less is needed), and every reading of its production
+(the queue's turns, the governor's estimates) is what is left. A governor does not choose
+whether its city gives.
+
 **There are no cultural channels.** Until 2026-11-21 a city's cultural channel (Court, Guard,
 Spread Religion) was the player's, and a governor never set, changed or ended one (the owner's
 decision, 2026-10-30); the channels were removed with the Houses' redesign of 2026-11-21 (git
