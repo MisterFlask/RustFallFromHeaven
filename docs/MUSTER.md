@@ -78,24 +78,35 @@ ordinary unit of the garrison.
 
 **The order.**
 
-- It exists while it has unfinished picks. `Game::army_muster(p, a, picks)` takes it (with at
-  least one pick) or adds picks to it; `Game::army_muster_remove(p, a, index)` takes one pick off;
-  taking the last pick off ends it.
+- It exists while it has unfinished picks. `Game::army_muster(p, a, picks, ai)` takes it (with at
+  least one pick; `ai` is the units' AI role, for the AI's picks) or adds picks to it;
+  `Game::army_muster_remove(p, a, index)` takes one pick off; taking the last pick off ends it.
+  A refused command changes nothing: the picks are placed first, and only then is the order
+  taken.
 - Taking it ends another standing order of the army (one army holds one order). The army's units
   sleep **(default)**: they do not wait for orders. Its moves are not ended.
 - When its last pick is delivered it ends: `2nd Army: muster complete in Ithralia.` **(default)**
 - **Moving the army ends it**: a move order (`MISSION_MOVE_TO`, `MOVE_TO_UNIT`, `ROUTE_TO`, as for
   a Raid), its owner ending it (`army_set_station(.., Station::None)`), another standing order,
-  the army no longer standing in that city, the army disbanded, merged away or gone, the city
-  leaving its owner. Its unfinished picks are withdrawn as any order is withdrawn (the production
+  the army no longer standing in that city, the army disbanded (at once, before it marches),
+  merged away or gone, the city leaving its owner. Its unfinished picks are withdrawn as any order is withdrawn (the production
   already put into that unit type stays in the city): `2nd Army: muster ended in Ithralia (a move
   order). 2 orders withdrawn.`
 - A siege or occupation that begins after the order was given does not end it **(default)**: the
-  city trains as a besieged city does.
+  city trains as a besieged city does, and picks may still be added.
 - No roster is remembered: an ended muster leaves nothing behind.
 
 **What the dialog shows** (section 10): the army's units by type, and for each unit the city can
-train the turns it takes.
+train the turns it takes (the city's build list's number: that unit trained next,
+`Game::army_muster_turns`).
+
+Code: `crates/ffh-core/src/army/muster.rs` (the order, its refusals `army_muster_refusal` and
+`army_muster_pick_refusal`, `army_muster_city`, `army_muster_picks`, the check in every army sync
+`player_muster_check`); the queue's hooks in `city/turn.rs` (`OrderKind::Muster`, the delivery in
+`city_pop_order`); `Station::Muster` in `army/fleet.rs`. Tests: `crates/ffh-core/tests/muster.rs`.
+The harness checks that every muster pick names an army that musters in its city and that a
+mustering army stands in a city of its owner. Telemetry: `muster` (`ordered`, `delivered`,
+`withdrawn`), docs/TELEMETRY.md.
 
 ## 4. The soldiers' upkeep curve (part b)
 
