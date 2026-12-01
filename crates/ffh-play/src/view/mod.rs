@@ -254,6 +254,18 @@ pub fn gold_parts(g: &Game, h: PlayerId) -> Json {
     let civics = g.player_get_civic_upkeep(h, None, false);
     let inflated = g.player_calculate_inflated_costs(h);
     let ub = g.player_calculate_unit_cost_breakdown(h);
+    // The curve's gold within `units`: its share of the costs before the handicap's percents.
+    let before = ub.base_unit_cost + ub.military_cost + ub.extra_cost + ub.soldier_cost;
+    let soldiers = if ub.soldier_cost > 0 && before > 0 { (units as i64 * ub.soldier_cost as i64 / before as i64) as i32 } else { 0 };
+    let soldiers_calc = if ub.soldier_cost > 0 {
+        let mut lines = g.player_soldier_upkeep_calc(h);
+        if soldiers != ub.soldier_cost {
+            lines.push(format!("After the difficulty's unit cost: {soldiers} gold per turn."));
+        }
+        Json::from(lines)
+    } else {
+        Json::Null
+    };
     crate::jobj! {
         "income" => g.player_get_commerce_rate(h, CommerceType::COMMERCE_GOLD),
         "deals" => pl.gold_per_turn,
@@ -269,6 +281,10 @@ pub fn gold_parts(g: &Game, h: PlayerId) -> Json {
         "inflation" => inflated - (units + supply + maintenance + civics),
         "inflation_rate" => g.player_calculate_inflation_rate(h),
         "research_fixed" => !g.player_is_commerce_flexible(h, CommerceType::COMMERCE_RESEARCH),
+        // The soldiers' upkeep curve (docs/MUSTER.md, section 4): its share of `units` (after the
+        // handicap's percents, as `units`), and its calculation.
+        "soldiers" => soldiers,
+        "soldiers_calc" => soldiers_calc,
     }
 }
 

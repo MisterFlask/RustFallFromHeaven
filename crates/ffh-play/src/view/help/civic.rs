@@ -286,7 +286,7 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     }
     // This game's military civic (docs/MUSTER.md, section 5).
     if *commissions {
-        line(&mut b, format!("[ICON_BULLET]Commissions: {} + 1 per {} cities.", d.defines.commission_base, d.defines.commission_cities));
+        line(&mut b, format!("[ICON_BULLET][KW=KEYWORD_COMMISSION]Commissions[\\KW]: {} + 1 per {} cities.", d.defines.commission_base, d.defines.commission_cities));
     }
     if *free_specialist != 0 {
         line(&mut b, txt(d, "TXT_KEY_CIVIC_FREE_SPECIALISTS", &[Arg::N(*free_specialist)]));

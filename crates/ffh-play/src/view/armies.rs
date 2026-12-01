@@ -66,10 +66,31 @@ fn muster_where(v: &Viewer, a: ArmyId) -> Option<CityId> {
     g.map.plots[plot].plot_city.filter(|&c| g.cities.get(c).is_some_and(|city| city.owner == g.armies[a].owner))
 }
 
-/// Who pays army `a`'s muster, a finished line of rules text (`Paid by: Ithralia.`); null when it
-/// stands in no city of the human's. (Part b's pool changes only this text.)
-fn muster_paid_by(v: &Viewer, c: Option<CityId>) -> Json {
-    c.map_or(Json::Null, |c| Json::from(format!("Paid by: {}.", city_name(v.g, c))))
+/// Who pays army `a`'s muster, a finished line of rules text (`Army::muster_paid_by`: `Paid by:
+/// Ithralia.`, `Paid by: the pool. Every city gives 30% of its production.`); null when it stands
+/// in no city of the human's.
+fn muster_paid_by(v: &Viewer, a: ArmyId, c: Option<CityId>) -> Json {
+    if c.is_none() {
+        return Json::Null;
+    }
+    let text = v.g.army_muster_paid_by(a);
+    if text.is_empty() { Json::Null } else { Json::from(text) }
+}
+
+/// Where plot `plot` is for people, without coordinates (the owner's rule for this build): `in
+/// Kwythellar` on a city's tile (anyone's), else `near Kwythellar` (the nearest city whose tile
+/// the human has revealed), else `on the map`.
+pub fn place_text(v: &Viewer, plot: PlotIdx) -> String {
+    let g = v.g;
+    if let Some(c) = g.map.plots[plot].plot_city.filter(|&c| g.cities.contains(c)) {
+        return format!("in {}", city_name(g, c));
+    }
+    let (x, y) = g.map.xy(plot);
+    let known = g.cities.ids().into_iter().filter(|&c| g.map.plot_idx(g.cities[c].x, g.cities[c].y).is_some_and(|q| v.plot_revealed(q)));
+    match crate::view::nearest_city(g, known, x, y) {
+        Some((c, _)) => format!("near {}", city_name(g, c)),
+        None => "on the map".to_string(),
+    }
 }
 
 /// Army `a`'s picks in its city's queue: `{index, type, turns}` (`index` in the queue, what
@@ -80,20 +101,68 @@ fn muster_picks(v: &Viewer, a: ArmyId) -> Json {
 
 /// A land army's Muster fields (docs/MUSTER.md, section 10): `can` and `refusal` (the rules'
 /// `army_muster_refusal`), `city` and `city_name` (the city of the human's it stands in; null in
-/// none), `active` (it holds the order), `paid_by`, `picks`.
+/// none), `active` (it holds the order), `paid_by`, `picks`. A commissioned army musters from the
+/// pool (section 6): `pool` true, `places` (`Places: 14 of 20.`: its units and picks, of the
+/// commission's) and `pool_calc` (the pool's calculation: a line per city, then the total);
+/// `pool` false and the other two null otherwise.
 fn muster_json(v: &Viewer, a: ArmyId) -> Json {
     let g = v.g;
     let refusal = g.army_muster_refusal(a);
     let c = muster_where(v, a);
+    let pool = g.army_muster_from_pool(a);
     crate::jobj! {
         "can" => refusal.is_none(),
         "refusal" => refusal,
         "city" => c,
         "city_name" => c.map(|c| city_name(g, c)),
         "active" => g.army_muster_city(a).is_some(),
-        "paid_by" => muster_paid_by(v, c),
+        "paid_by" => muster_paid_by(v, a, c),
         "picks" => muster_picks(v, a),
+        "pool" => pool,
+        "places" => if pool { Json::from(format!("Places: {} of {}.", g.army_muster_places(a), g.commission_places())) } else { Json::Null },
+        "pool_calc" => if pool { Json::from(g.player_muster_pool_calc(g.armies[a].owner)) } else { Json::Null },
     }
+}
+
+/// A land army's commission (docs/MUSTER.md, section 5), null while its owner holds no military
+/// civic and the army no commission: `commissioned`, and `refusal` (why it cannot be given one
+/// now: `army_commission_refusal`; null when it can, or when it holds one: it may be taken back).
+fn commission_json(v: &Viewer, a: ArmyId) -> Json {
+    let g = v.g;
+    let army = &g.armies[a];
+    if army.domain != ArmyDomain::Land || (!army.commissioned && g.player_commission_civic(army.owner).is_none()) {
+        return Json::Null;
+    }
+    crate::jobj! {
+        "commissioned" => army.commissioned,
+        "refusal" => if army.commissioned { None } else { g.army_commission_refusal(a) },
+    }
+}
+
+/// The Armies screen's head (docs/MUSTER.md, section 10): `commissions` (null without the civic:
+/// `{used, cap, text: "Commissions: 1 / 3", calc}`) and `soldiers` (the upkeep curve, section 4:
+/// `{soldiers, counted, allowance, over, cost, text: "Soldiers: 41 counted. Allowance: 35. Upkeep:
+/// +21 gold per turn.", calc}`; the gold before the handicap's percents, as the calculation).
+fn head_json(v: &Viewer) -> (Json, Json) {
+    let g = v.g;
+    let h = v.h;
+    let commissions = if g.player_commission_civic(h).is_some() {
+        let (used, cap) = (g.player_commissions(h), g.player_commission_cap(h));
+        crate::jobj! { "used" => used, "cap" => cap, "text" => format!("Commissions: {used} / {cap}"), "calc" => g.player_commission_cap_calc(h) }
+    } else {
+        Json::Null
+    };
+    let t = g.player_soldier_tally(h);
+    let soldiers = crate::jobj! {
+        "soldiers" => t.soldiers,
+        "counted" => t.counted,
+        "allowance" => t.allowance,
+        "over" => t.over,
+        "cost" => t.cost,
+        "text" => format!("Soldiers: {} counted. Allowance: {}. Upkeep: +{} gold per turn.", t.counted, t.allowance, t.cost),
+        "calc" => g.player_soldier_upkeep_calc(h),
+    };
+    (commissions, soldiers)
 }
 
 /// `muster {army}`: the Muster dialog of the human's land army `army` (docs/MUSTER.md, section
@@ -168,6 +237,10 @@ fn army_json(v: &Viewer, a: ArmyId, screen: bool) -> Json {
         "upgrade_price" => upgrades.iter().map(|&(u, t)| g.unit_upgrade_price(u, t)).sum::<i32>(),
     };
     j.set("domain", "land");
+    j.set("place", plot.map(|p| place_text(v, p)));
+    // Military State (docs/MUSTER.md, section 5).
+    j.set("commissioned", army.commissioned);
+    j.set("commission", commission_json(v, a));
     army_waypoint_fields(v, a, &mut j);
     // Its Raid order (docs/RAIDS.md, section 8): `kind` none or raid, its `text`.
     // Or its Escort of a caravan (docs/TRADE.md 4.4): `kind` escort, `route`, `slot`, `text`, `wait`.
@@ -184,7 +257,9 @@ fn army_json(v: &Viewer, a: ArmyId, screen: bool) -> Json {
     j.set("muster", muster_json(v, a));
     j.set("escort_caravans", crate::view::trade::escort_choices(v, a));
     if screen {
-        // Squads (docs/ENGAGEMENTS.md, "Squads"): the army's squads, for the squad board.
+        // Squads (docs/ENGAGEMENTS.md, "Squads"): the army's squads, for the squad board. A
+        // commissioned army's is the one squad dealt now (`dealt`: its next battle's, read only;
+        // docs/MUSTER.md, section 7).
         j.set("squads", plot.map_or(Json::Arr(Vec::new()), |p| crate::view::squads::plot_squads(v, p, Some(ffh_core::army::SquadBody::Army(a)))));
     }
     j
@@ -212,6 +287,7 @@ fn fleet_json(v: &Viewer, a: ArmyId) -> Json {
         "wear" => wear,
         "wear_text" => if wear > 0 { format!("Wear: -{wear}% strength. Enter a port to clear.") } else { "Wear: none.".to_string() },
         "sea" => plot.and_then(|q| g.map.plots[q].sea).map(|s| g.map.seas[s.idx()].name.clone()),
+        "place" => plot.map(|p| place_text(v, p)),
         "disband_to" => army.disband_to.filter(|&c| g.cities.contains(c)).map(|c| city_name(g, c)),
         "upgrades" => upgrades.len(),
         "upgrade_price" => upgrades.iter().map(|&(u, t)| g.unit_upgrade_price(u, t)).sum::<i32>(),
@@ -221,12 +297,16 @@ fn fleet_json(v: &Viewer, a: ArmyId) -> Json {
 }
 
 /// Waypoints (docs/ARMIES.md): army `a`'s `waypoint_cities` (the cities whose waypoint it is:
-/// `{city, name}`) and `waypoint_units` (the units on their way to it: ids).
+/// `{city, name}`), `waypoint_units` (the units on their way to it: ids) and `waypoint_places`
+/// (where each of them is, in the same order: `near Kwythellar`, [`place_text`]).
 fn army_waypoint_fields(v: &Viewer, a: ArmyId, j: &mut Json) {
     let g = v.g;
     let cities: Vec<Json> = g.army_waypoint_cities(a).into_iter().map(|c| crate::jobj! { "city" => c, "name" => city_name(g, c) }).collect();
     j.set("waypoint_cities", Json::Arr(cities));
-    j.set("waypoint_units", Json::from(g.army_waypoint_units(a)));
+    let units = g.army_waypoint_units(a);
+    let places: Vec<Json> = units.iter().map(|&u| g.unit_plot_opt(u).map_or(Json::Null, |p| Json::from(place_text(v, p)))).collect();
+    j.set("waypoint_units", Json::from(units));
+    j.set("waypoint_places", Json::Arr(places));
 }
 
 /// A waypoint for the views: `kind` (`none`, `army`, `plot`), `army` (its id) or `x`, `y`, and
@@ -291,7 +371,10 @@ pub fn screen(v: &Viewer) -> Json {
     let live: Vec<ArmyId> = g.players[h].armies.iter().copied().filter(|&a| g.armies.contains(a)).collect();
     let seas: Vec<Json> = g.fleet_patrol_seas(h).into_iter().map(|s| crate::jobj! { "id" => s.idx(), "name" => g.map.seas[s.idx()].name.as_str() }).collect();
     let targets: Vec<Json> = live.iter().map(|&a| crate::jobj! { "army" => a, "name" => g.armies[a].name.as_str(), "fleet" => g.army_is_fleet(a) }).collect();
+    let (commissions, soldiers) = head_json(v);
     crate::jobj! {
+        "commissions" => commissions,
+        "soldiers" => soldiers,
         "armies" => Json::Arr(live.iter().filter(|&&a| !g.army_is_fleet(a)).map(|&a| army_json(v, a, true)).collect()),
         "fleets" => Json::Arr(live.iter().filter(|&&a| g.army_is_fleet(a)).map(|&a| army_json(v, a, true)).collect()),
         "seas" => Json::Arr(seas),

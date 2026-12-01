@@ -8,6 +8,9 @@
 // gives it back to the rules (`squad_auto`), Auto-sort deals the units of the ticked squads into as
 // few squads as hold them (`squad_sort`). Every change is the server's: the board sends the
 // command and redraws from the reply it is given.
+//
+// A commissioned army's squad (docs/MUSTER.md, section 7; a squad's `dealt`) is formed at each
+// battle: the board shows it read only, with no tick, no Auto and no drag or drop.
 
 import { h, coarse } from "./dom.js";
 import { dname } from "./state.js";
@@ -114,6 +117,16 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false }) {
   const move = (unit, squad, cell) => send({ c: "squad_move", unit, squad, cell }, done);
 
   const card = (s) => {
+    // A commissioned army's squad: dealt at each battle, read only.
+    if (s.dealt) {
+      return h(
+        "div.sq-card.dealt",
+        { "data-squad": s.id },
+        h("div.sq-head", h("span.sq-name", squadName(s)), h("span.sq-badge.dealt", { title: "A commissioned army's squads are formed at each battle." }, "Next battle"), h("span.sq-count", { title: "Places: a large unit counts 2." }, `${s.places}/${s.max_places ?? 5}`)),
+        bodies.size > 1 ? h("div.sq-body.dim", s.body) : null,
+        readOnlyGrid(s, unitOf),
+      );
+    }
     const cells = [];
     for (let c = 0; c < 9; c++) {
       const row = Math.floor(c / LANES);
@@ -189,19 +202,20 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false }) {
     );
   };
 
-  const all = list.length > 0 && list.every((s) => ticked.has(s.id));
-  const n = list.filter((s) => ticked.has(s.id)).length;
+  const free = list.filter((s) => !s.dealt);
+  const all = free.length > 0 && free.every((s) => ticked.has(s.id));
+  const n = free.filter((s) => ticked.has(s.id)).length;
   root.append(
     h(
       "div.sq-bar",
-      h("button.small.sq-all", { onclick: () => (all ? ticked.clear() : list.forEach((s) => ticked.add(s.id)), redraw()), disabled: list.length < 2 }, all ? "Select none" : "Select all"),
+      h("button.small.sq-all", { onclick: () => (all ? ticked.clear() : free.forEach((s) => ticked.add(s.id)), redraw()), disabled: free.length < 2 }, all ? "Select none" : "Select all"),
       h(
         "button.small.sq-sort",
         {
           disabled: n < 2,
           title: "The units of the ticked squads in as few squads as hold them, front units first, each squad Auto.",
           onclick: () => {
-            const ids = list.filter((s) => ticked.has(s.id)).map((s) => s.id);
+            const ids = free.filter((s) => ticked.has(s.id)).map((s) => s.id);
             ticked.clear();
             send({ c: "squad_sort", squads: ids }, done);
           },
@@ -282,6 +296,8 @@ function readOnlyBoard(list, unitOf) {
 function dropOf(el, list) {
   if (!el) return null;
   if (el.closest("[data-new]")) return { fresh: true };
+  // (A commissioned army's squad takes no drop.)
+  if (el.closest(".sq-card.dealt")) return null;
   const t = el.closest("[data-cell]");
   if (!t) return null;
   const squad = Number(t.dataset.squad);
@@ -315,7 +331,7 @@ function wire(root, { list, move, toNew, redraw }) {
   };
   root.addEventListener("pointerdown", (e) => {
     const tk = e.target.closest(".sq-unit");
-    if (!tk || e.button > 0) return;
+    if (!tk || tk.classList.contains("ro") || e.button > 0) return;
     drag = { id: Number(tk.dataset.unit), x: e.clientX, y: e.clientY, on: false, ghost: null, el: tk };
     tk.setPointerCapture?.(e.pointerId);
   });
@@ -371,7 +387,7 @@ function wire(root, { list, move, toNew, redraw }) {
   });
   root.addEventListener("keydown", (e) => {
     const tk = e.target.closest(".sq-unit");
-    if (tk && (e.key === "Enter" || e.key === " ")) {
+    if (tk && !tk.classList.contains("ro") && (e.key === "Enter" || e.key === " ")) {
       e.preventDefault();
       const id = Number(tk.dataset.unit);
       picked = picked === id ? null : id;

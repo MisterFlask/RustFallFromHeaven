@@ -1556,7 +1556,7 @@ export function armyById(id) {
 function armyBadge(u) {
   if (u.waypoint) return h("span.badge.waypoint", { title: `Waypoint: ${u.waypoint}` }, "waypoint");
   const a = armyById(u.army);
-  if (a) return h("span.badge.army", { title: a.name }, a.name);
+  if (a) return h("span.badge.army", { title: a.commissioned ? `${a.name} (commissioned)` : a.name }, a.name);
   if (u.garrison !== null && u.garrison !== undefined) return h("span.badge.garrison", { title: `In the garrison of ${S.cities.get(u.garrison)?.name ?? "the city"}` }, "garrison");
   return null;
 }
@@ -1725,6 +1725,8 @@ function armyLine() {
   return h(
     "div.army-line",
     h("b", a.name),
+    // Military State (docs/MUSTER.md, section 5).
+    a.commissioned ? h("span.badge.commissioned", { title: "This army holds a commission." }, "Commissioned") : null,
     h("span.dim", ` · ${n} ${fleet ? "ship" : "unit"}${n === 1 ? "" : "s"}`),
     // A fleet's standing order (docs/NAVAL.md, 7.2); a land army's Raid (docs/RAIDS.md, 8).
     fleet && a.station?.text ? h("div.dim.fleet-station-line", a.station.text) : null,

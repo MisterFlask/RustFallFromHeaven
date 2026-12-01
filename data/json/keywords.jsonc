@@ -167,5 +167,13 @@
     "type": "KEYWORD_MANA",
     "description": "TXT_KEY_KEYWORD_MANA",
     "reminder": "TXT_KEY_KEYWORD_MANA_REMINDER"
+  },
+  // Military State's commissions (docs/MUSTER.md, section 5): the civic's help line and its
+  //     strategy text name it; the numbers in the reminder are COMMISSION_SQUADS times
+  //     ENGAGEMENT_SQUAD_PLACES and MUSTER_POOL_PERCENT (a test checks them).
+  {
+    "type": "KEYWORD_COMMISSION",
+    "description": "TXT_KEY_KEYWORD_COMMISSION",
+    "reminder": "TXT_KEY_KEYWORD_COMMISSION_REMINDER"
   }
 ]

@@ -505,14 +505,18 @@ export function fairShareText(n) {
   return n > 0 ? `${(100 / n).toFixed(1)}%` : "-";
 }
 
-/** The gold rate by its parts (`me.gold_parts`): income `[[what, gold]]`, costs `[[what, gold]]`
- *  and the net they make (the gold rate while research is flexible). Null without parts. */
+/** The gold rate by its parts (`me.gold_parts`): income `[[what, gold]]`, costs `[[what, gold,
+ *  calc?]]` and the net they make (the gold rate while research is flexible). Null without parts.
+ *  The soldiers' upkeep curve (docs/MUSTER.md, section 4) is a line of its own, taken out of the
+ *  units' line, with its calculation as a third element. */
 export function goldBreakdown(gp) {
   if (!gp) return null;
   const income = [["from your cities' commerce", gp.income]];
   if (gp.deals > 0) income.push(["from deals", gp.deals]);
   const costs = [];
-  if (gp.units) costs.push([`units (${gp.units_count}, ${gp.units_free} of them free${gp.military_count ? `; ${gp.military_count} military, ${gp.military_free} free` : ""})`, gp.units]);
+  const curve = gp.soldiers ?? 0;
+  if (gp.units - curve) costs.push([`units (${gp.units_count}, ${gp.units_free} of them free${gp.military_count ? `; ${gp.military_count} military, ${gp.military_free} free` : ""})`, gp.units - curve]);
+  if (curve) costs.push(["soldiers' upkeep curve", curve, gp.soldiers_calc ?? null]);
   if (gp.supply) costs.push([`supply of ${gp.supply_units} unit${gp.supply_units === 1 ? "" : "s"} outside your borders`, gp.supply]);
   if (gp.maintenance) costs.push(["city maintenance", gp.maintenance]);
   if (gp.civics) costs.push(["civic upkeep", gp.civics]);

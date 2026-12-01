@@ -137,6 +137,11 @@ pub fn can_do_command(g: &Game, units: &[UnitId], command: CommandType, data1: i
     if is_busy(g, units) || !can_ever_do_command(g, units, command) {
         return false;
     }
+    // Military State (docs/MUSTER.md, section 8): the rules promote a commissioned army's
+    // soldiers; the selection offers no promotion while it holds one.
+    if command == CommandType::COMMAND_PROMOTION && units.iter().any(|&u| g.unit_promotion_is_automatic(u)) {
+        return false;
+    }
     units.iter().any(|&u| g.unit_can_do_command(u, command, data1, data2, test_visible, false))
 }
 

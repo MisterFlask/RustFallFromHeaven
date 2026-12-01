@@ -565,6 +565,15 @@ ul.muster-pending li, ol.muster-orders li { padding: 2px 0; }
 .muster-option .muster-add { min-height: 32px; font-weight: bold; }
 .muster-dialog .muster-remove, ul.muster-pending button { min-width: 32px; min-height: 28px; }
 .army-garrison { margin: 4px 0; }
+/* Military State (armies.js, squads.js; docs/MUSTER.md): the Armies screen's head, a commissioned
+   army's mark, its units and its next battle's squad. */
+.army-head { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px; }
+.badge.commissioned { color: var(--c-vellum); border-color: var(--c-ochre); background: rgba(176, 132, 52, 0.25); margin-left: 4px; }
+.army-dealt { margin: 4px 0; }
+.army-dealt ul.army-units { margin: 2px 0 4px; padding-left: 22px; columns: 2; column-gap: 16px; }
+.next-battle-head { font-weight: bold; margin: 4px 0 2px; }
+.sq-badge.dealt { color: var(--c-ochre); }
+.muster-places { color: var(--c-vellum); }
 /* Waypoints (armies.js): the city screen's line, an army card's Waypoint of / On the way, the unit
    panel's line and badge. */
 .city-waypoint { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }

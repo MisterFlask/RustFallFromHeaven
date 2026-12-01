@@ -6,22 +6,37 @@
 //
 //   node tools/muster-shots.mjs --bin <built>/ffh-play [--out docs/shots/muster]
 //                               [--assets crates/ffh-play/assets] [--seed N] [--gpu]
+//                               [--only a,b,..]   (parts: muster, commissions, civics)
 //
+// Part `muster` (a new game):
 // - muster-dialog.png: the Muster dialog: the army's units by type, who pays, its orders with
 //   their turns, what the city trains with its turns, three units picked.
 // - muster-army-card.png: the army's card on the Armies screen: its muster line and End muster.
 // - muster-city-queue.png: the capital's production queue: the labelled picks, then its own order.
+//
+// Part `commissions`, on the `muster` stage (crates/ffh-play/src/stage/muster.rs: Military State,
+// three cities, a commissioned army mustering from the pool, two armies of Warriors past the
+// allowance):
+// - armies-commissions.png: the Armies screen's head (commissions, soldiers) with the soldiers'
+//   calculation open, and the commissioned army's card with `Next battle:`.
+// - muster-dialog-pool.png: its Muster dialog: `Paid by: the pool`, the places, the pool's turns.
+// - finance-soldier-upkeep.png: the finance screen's gold lines, the curve's calculation open.
+// Part `civics`, on the `muster-civic` stage (the same armies, the civic not adopted):
+// - civics-military-state.png: the civics preview of Military State (`3 armies will be
+//   commissioned.`) with its tooltip and the keyword's reminder.
 
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { ROOT, parseArgs, findBin, tempDir, startServer, until, skipped, chromiumLaunch } from "./web-lib.mjs";
+import { ROOT, parseArgs, findBin, tempDir, startServer, stage, until, skipped, chromiumLaunch } from "./web-lib.mjs";
 
-const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", seed: "value", gpu: "flag" });
+const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", seed: "value", gpu: "flag", only: "value" });
+const ONLY = args.only ? new Set(args.only.split(",")) : null;
+const want = (part) => !ONLY || ONLY.has(part);
 const OUT = path.resolve(args.out ?? path.join(ROOT, "docs", "shots", "muster"));
 const ASSETS = path.resolve(args.assets ?? path.join(ROOT, "crates", "ffh-play", "assets"));
 // A phone-sized page: the dialogs as a phone shows them.
-const VIEW = { width: 430, height: 900 };
+const VIEW = { width: 430, height: 1200 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function loadPlaywright() {
@@ -69,6 +84,24 @@ async function boxOf(page, sels, pad = 8) {
   return { x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad };
 }
 
+/** Shows the tooltip of `sel` as a pointer over it, and waits for it. */
+async function hover(page, sel) {
+  await page.evaluate((sel) => {
+    const e = document.querySelector(sel);
+    const r = e.getBoundingClientRect();
+    // (At its last line: the tooltip opens below the whole text.)
+    const at = { clientX: r.left + 10, clientY: r.bottom - 3 };
+    e.dispatchEvent(new MouseEvent("mouseenter", { ...at, bubbles: false }));
+    e.dispatchEvent(new MouseEvent("mouseover", { ...at, bubbles: true }));
+    e.dispatchEvent(new MouseEvent("mousemove", { ...at, bubbles: true }));
+  }, sel);
+  await until(() => page.evaluate(() => [...document.querySelectorAll(".richtip")].some((e) => !e.hidden)), `the tooltip of ${sel}`, 15000);
+  await sleep(600);
+}
+
+/** The visible tooltip and its reminder boxes, as selectors for `boxOf`. */
+const TIP = [".richtip:not([hidden])", ".tip-side:not([hidden])"];
+
 /** Closes every dialog and toast. */
 async function clear(page) {
   for (let i = 0; i < 6; i++) {
@@ -78,14 +111,122 @@ async function clear(page) {
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
 }
 
+/** Serves staged game `kind` on the HD-2D map and runs `f(page, st)`. */
+async function onStage(browser, bin, saves, kind, f) {
+  const st = await stage(bin, kind, path.join(saves, `staged-${kind}`));
+  console.log(`staged ${kind}`);
+  const server = await startServer({ bin, saves, extra: ["--load", st.save, "--assets", ASSETS] });
+  console.log(`serving ${kind}`);
+  try {
+    const page = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    page.on("pageerror", (e) => console.error(`page error: ${e.message}`));
+    page.on("console", (m) => m.type() === "error" && console.error(`console: ${m.text()}`));
+    await page.addInitScript(() => localStorage.setItem("ffh.music", JSON.stringify({ on: false })));
+    try {
+      await page.goto(`${server.url}/?renderer=hd2d&force3d=1`);
+      await until(() => page.evaluate(() => !!(window.ffh?.ready && window.ffh.S.view && window.ffh.S.map && window.ffh.S.status?.phase === "human")), "the staged game", 240000, 250);
+      console.log(`${kind} loaded`);
+      await sleep(args.gpu ? 2500 : 8000);
+      await clear(page);
+      await f(page, st);
+    } finally {
+      await page.close();
+    }
+  } finally {
+    await server.stop();
+  }
+}
+
+/** Part `commissions` (the module comment). */
+async function shotsCommissions(browser, bin, saves) {
+  await onStage(browser, bin, saves, "muster", async (page, st) => {
+    const press = (sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
+    await page.evaluate(() => void window.ffh.openScreen("armies"));
+    const card = `.army-card[data-army="${st.army}"]`;
+    await until(() => page.evaluate((s) => !!document.querySelector(`${s} .next-battle .sq-card`) && !!document.querySelector(".army-head .soldier-line"), card), "the Armies screen's head and the commissioned card", 90000);
+    await sleep(800);
+    // The commissioned card first, then the screen's head right under it (its tooltip opens
+    // below the head, over what follows), so that one crop holds both.
+    await page.evaluate((s) => {
+      const c = document.querySelector(s);
+      const list = c.parentElement;
+      list.before(c);
+      c.after(document.querySelector(".army-head"));
+      c.scrollIntoView({ block: "start" });
+    }, card);
+    await sleep(400);
+    await hover(page, ".army-head .soldier-line");
+    await shoot(page, await boxOf(page, [".army-head", card, ...TIP], 6), "armies-commissions.png");
+    await clear(page);
+    // The Muster dialog of the commissioned army.
+    await page.evaluate(() => void window.ffh.openScreen("armies"));
+    await until(() => page.evaluate((s) => !!document.querySelector(`${s} button.muster-open`), card), "the card's Muster", 60000);
+    await sleep(500);
+    await press(`${card} button.muster-open`);
+    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="muster"] .muster-places')), "the pool's Muster dialog", 60000);
+    await sleep(600);
+    await shoot(page, await boxOf(page, ['.modal[data-tag="muster"]'], 4), "muster-dialog-pool.png");
+    await clear(page);
+    // The finance screen's gold lines.
+    await page.evaluate(() => void window.ffh.openScreen("finance"));
+    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="finance"] td.finance-calc')), "the finance screen's curve line", 60000);
+    await sleep(600);
+    await page.evaluate(() => document.querySelector('.modal[data-tag="finance"] table.finance').scrollIntoView({ block: "start" }));
+    await sleep(300);
+    await hover(page, '.modal[data-tag="finance"] td.finance-calc');
+    await shoot(page, await boxOf(page, ['.modal[data-tag="finance"] table.finance', ...TIP], 6), "finance-soldier-upkeep.png");
+    await clear(page);
+  });
+}
+
+/** Part `civics` (the module comment). */
+async function shotsCivics(browser, bin, saves) {
+  await onStage(browser, bin, saves, "muster-civic", async (page, st) => {
+    await page.evaluate(() => void window.ffh.openScreen("civics"));
+    const btn = `.modal[data-tag="civics"] button.civic[data-civic="${st.civic}"]`;
+    await until(() => page.evaluate((s) => !!document.querySelector(s) && !document.querySelector(s).disabled, btn), "Military State on the civics screen", 60000);
+    await sleep(500);
+    await page.evaluate((s) => document.querySelector(s).click(), btn);
+    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="civics"] .civic-rule-change.commissions')), "the preview's commission line", 60000);
+    await sleep(600);
+    // The preview moved right above the civic's option (the tooltip opens below the button), so
+    // that one crop holds the preview, the button, its tooltip and the keyword's reminder.
+    await page.evaluate((s) => {
+      const b = document.querySelector(s);
+      const col = b.closest(".civic-option");
+      const sum = document.querySelector('.modal[data-tag="civics"] .civic-summary');
+      col.before(sum);
+      sum.scrollIntoView({ block: "start" });
+    }, btn);
+    await sleep(400);
+    await hover(page, btn);
+    await shoot(page, await boxOf(page, [btn, '.modal[data-tag="civics"] .civic-summary', ...TIP], 6), "civics-military-state.png");
+    await clear(page);
+  });
+}
+
 async function main() {
   const bin = findBin(args.bin);
   const pw = await loadPlaywright();
   if (!pw) return skipped("muster-shots", "no playwright package");
   fs.mkdirSync(OUT, { recursive: true });
   const saves = tempDir("muster-shots");
-  const seed = String(args.seed ?? 3);
   const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
+  try {
+    if (want("muster")) await shotsMuster(browser, bin, saves);
+    if (want("commissions")) await shotsCommissions(browser, bin, saves);
+    if (want("civics")) await shotsCivics(browser, bin, saves);
+  } finally {
+    await browser.close();
+    fs.rmSync(saves, { recursive: true, force: true });
+  }
+  console.log(`muster-shots: written to ${path.relative(process.cwd(), OUT) || OUT}`);
+  return 0;
+}
+
+/** Part `muster` (the module comment): a new game. */
+async function shotsMuster(browser, bin, saves) {
+  const seed = String(args.seed ?? 3);
   const server = await startServer({ bin, saves, extra: ["--new", "--seed", seed, "--world", "WORLDSIZE_SMALL", "--assets", ASSETS] });
   try {
     const page = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -167,11 +308,7 @@ async function main() {
     await page.close();
   } finally {
     await server.stop();
-    await browser.close();
-    fs.rmSync(saves, { recursive: true, force: true });
   }
-  console.log(`muster-shots: written to ${path.relative(process.cwd(), OUT) || OUT}`);
-  return 0;
 }
 
 main().then(

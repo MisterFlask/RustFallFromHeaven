@@ -198,6 +198,20 @@ pub fn civics(v: &Viewer, with: &[CivicType]) -> Json {
             _ => Json::Null,
         };
         let cities = g.players[h].cities.iter().filter(|&&c| g.cities.contains(c) && !g.cities[c].outpost).count();
+        // This game's military civic (docs/MUSTER.md, section 5): adopting it commissions armies
+        // now, leaving it ends every commission.
+        let commission_after = set.iter().flatten().any(|&c| d.civics[c].commissions);
+        let commission_change = match (g.player_commission_civic(h).is_some(), commission_after) {
+            (false, true) => {
+                let n = g.player_commissions_on_adoption(h);
+                Json::from(format!("{n} {} will be commissioned.", if n == 1 { "army" } else { "armies" }))
+            }
+            (true, false) => {
+                let n = g.player_commissions(h);
+                Json::from(format!("{n} {} will end.", if n == 1 { "commission" } else { "commissions" }))
+            }
+            _ => Json::Null,
+        };
         let proposed = crate::jobj! {
             "civics" => Json::Arr(set.iter().map(|&c| Json::opt_idx(c)).collect()),
             "changed" => changed,
@@ -210,6 +224,9 @@ pub fn civics(v: &Viewer, with: &[CivicType]) -> Json {
             // human's cities (outposts not counted).
             "rule_change" => rule_change,
             "cities" => cities,
+            // The military civic adopted or left: `3 armies will be commissioned.`, `3
+            // commissions will end.`; null for no change.
+            "commission_change" => commission_change,
         };
         j.set("proposed", proposed);
     }

@@ -54,6 +54,8 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_CASUS_BELLI", &["a justified cause for war", "your defensive pacts stay intact", "pact partners do not join", "defending side always has"]),
     // Mana (docs/PORTING.md, "Mana needs no node").
     ("KEYWORD_MANA", &["counts for the owner of its plot", "needs no improvement and no route", "its plot takes no improvement"]),
+    // Military State's commissions (docs/MUSTER.md, section 5).
+    ("KEYWORD_COMMISSION", &["given and taken back at will", "pay no upkeep curve", "promoted automatically"]),
 ];
 
 /// The forbidden pieces of every keyword: its fragments and each sentence of its reminder text.

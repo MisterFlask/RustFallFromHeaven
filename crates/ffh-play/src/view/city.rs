@@ -543,6 +543,9 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             "needed" => if city.order_queue.is_empty() { Json::Null } else { Json::from(g.city_production_needed(c)) },
             "rate" => g.city_current_production_difference(c, false, true),
             "automated" => city.production_automated,
+            // The muster pool (docs/MUSTER.md, section 6): what the city gives it now (`rate` is
+            // already what is left); 0 while no commissioned army musters.
+            "muster_pool" => if city.owner == v.h { g.city_muster_levy(c) } else { 0 },
         },
         "citizens_automated" => city.citizens_automated,
         "emphasize" => emphasize,

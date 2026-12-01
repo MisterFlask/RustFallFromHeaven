@@ -971,6 +971,8 @@ function productionView(c, choose, remove, tap) {
         prod.current ? `${prod.stored}/${prod.needed ?? "-"} (+${prod.rate} per turn)` : h("span.warn", "Nothing is being built."),
         prod.current && prod.needed ? barEl(prod.stored / prod.needed, "production", { w: 50, next: (prod.stored + prod.rate) / prod.needed }) : null,
       ),
+      // The muster pool (docs/MUSTER.md, section 6): what the city gives it now.
+      prod.muster_pool > 0 ? h("div.dim.muster-pool-line", `Muster pool: -${prod.muster_pool} per turn.`) : null,
       queueView(c, remove),
       locked ? h("p.dim.governed-note", "Empire orders: units, wonders, palaces and rituals. The governor builds the rest: see Governance below.") : null,
       locked ? null : chooseModes(tap, true, c.queue.some((o) => o.muster)),

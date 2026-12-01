@@ -12,6 +12,7 @@ import { render as markup } from "./markup.js";
 import { isoSkin, isoIcon, unlockIcon } from "./isoui.js";
 import { infoTip } from "./infotips.js";
 import { remindersNode } from "./keywords.js";
+import { withCalc } from "./calc.js";
 import { renderTechSidebar, renderInspectorTray, techMatchesSearch } from "./tech_inspector.js";
 
 /** A multiplier in percent (200) as the screens write it: "x2", "x2.7", "x1.35". */
@@ -1086,6 +1087,8 @@ export async function openCivics() {
           // This game's governors: a governed civic governs every city; leaving one changes none.
           p.rule_change ? h("div.civic-rule-change", ruleChangeLine(p)) : null,
           p.rule_change ? h("div.civic-rule-change.workers", workersChangeLine(p)) : null,
+          // This game's military civic (docs/MUSTER.md, section 5): the commissions given or ended.
+          p.commission_change ? h("div.civic-rule-change.commissions", p.commission_change) : null,
         )
       : h("div.civic-summary.dim", `Upkeep ${c.upkeep} gold per turn.${c.anarchy ? ` Anarchy: ${turns(c.anarchy)}.` : ""}${c.revolution_timer ? ` Next revolution in ${turns(c.revolution_timer)}.` : ""} Pick civics to see the change.`);
     m.setBody(h("div.civics", columns), summary);
@@ -1126,6 +1129,8 @@ function civicTip(x) {
     does ? h("div.tip-effects", markup(does)) : null,
     e?.strategy ? h("div.tip-strategy", markup(e.strategy)) : null,
     h("div.tip-hint", `Upkeep ${x.upkeep} gold${x.anarchy ? `; ${turns(x.anarchy)} of anarchy alone` : ""}`),
+    // The reminders of the keywords its text marks (Military State's Commission): side boxes.
+    remindersNode(e?.reminders),
   ];
 }
 
@@ -1215,7 +1220,7 @@ export function openFinance() {
       ? h(
           "table.kv.finance",
           b.income.map(([what, n]) => h("tr", h("th", `+${n}`), h("td", what))),
-          b.costs.map(([what, n]) => h("tr", h("th.warn", `−${n}`), h("td", what))),
+          b.costs.map(([what, n, calc]) => h("tr", h("th.warn", `−${n}`), calc ? withCalc(h("td.finance-calc", what), calc) : h("td", what))),
           h("tr.total", my.gold_parts.research_fixed ? { title: "Research cannot be adjusted: only a loss counts." } : {}, h("th", `${my.gold_rate >= 0 ? "+" : ""}${my.gold_rate}`), h("td", "a turn")),
         )
       : null;
