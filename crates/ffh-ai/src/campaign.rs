@@ -596,10 +596,18 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
     // On the forecast (switch `FORECAST`): the adjacent ring's battles this turn take the city
     // at the strike's bar ([`strike_bar`]), or decisively ([`DECISIVE_BAR`], the reserve of the
     // rule below).
+    // (Also, as the strike's own rule: a city whose guards the ring's battles wear down at a
+    // trade that favours us, `Est::trade_favours`; a guarded city is never taken in one turn's
+    // battles.)
+    let mut ring_trade = false;
     let ring = if forecast && cand.visible && at_war && !adj.is_empty() && !defs.is_empty() {
         let attacks = ring_attacks(g, p, tp, &adj);
         let bar = strike_bar(g, p);
-        crate::forecast::decide_turn(g, Some(&v.forecasts), &attacks, tp, &[bar, DECISIVE_BAR], None).map(|f| f.falls_permille)
+        let n_units = attacks.iter().map(|a| a.0.len() as i32).sum::<i32>();
+        crate::forecast::decide_turn(g, Some(&v.forecasts), &attacks, tp, &[bar, DECISIVE_BAR], None).map(|f| {
+            ring_trade = crate::forecast::Est::of(&f).trade_favours(n_units);
+            f.falls_permille
+        })
     } else {
         None
     };
@@ -610,7 +618,7 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
             // (Without the casters: they make a strike decisive below, never a marginal one go a
             // turn before the reinforcements that would make it decisive.)
             if forecast && at_war && !defs.is_empty() {
-                ring.is_some_and(|r| r >= strike_bar(g, p))
+                ring.is_some_and(|r| r >= strike_bar(g, p)) || ring_trade
             } else {
                 !adj.is_empty() && covers(g, cand.city, tp, &defs, &adj, false, false)
             },

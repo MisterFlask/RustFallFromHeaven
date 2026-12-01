@@ -174,7 +174,7 @@ fn siege_offense(g: &Game, p: PlayerId) -> bool {
     }
     let Some(target) = f.target.filter(|&t| t != g.barbarian_team()) else { return false };
     let ours = g.team_get_power(g.players[p].team, true).max(1) as i64;
-    let theirs = g.team_get_defensive_power(target).max(1) as i64;
+    let theirs = crate::diplomacy::defensive_power(g, target).max(1);
     ours * 100 / theirs >= crate::diplomacy::TOTAL_WAR_RATIO
 }
 

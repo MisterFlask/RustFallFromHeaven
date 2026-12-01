@@ -106,7 +106,7 @@ fn force_war(g: &Game, s: &Seen, t: TeamId, vs: VoteSourceType) -> i32 {
     // We declare too: a war we would choose, or a coalition that dwarfs the front-runner.
     if s.front_runner(t) {
         let coalition: i64 = members(g, t, vs).iter().map(|&m| g.team_get_power(m, false) as i64).sum();
-        if coalition * 100 >= g.team_get_defensive_power(t).max(1) as i64 * 150 {
+        if coalition * 100 >= crate::diplomacy::defensive_power(g, t).max(1) * 150 {
             return 100;
         }
     }

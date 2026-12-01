@@ -47,7 +47,7 @@ fn warlike(g: &Game, t: TeamId) -> bool {
 /// with its power as a share of our defensive power.
 pub fn threat(g: &Game, p: PlayerId) -> Option<(TeamId, i64)> {
     let team = g.players[p].team;
-    let ours = g.team_get_defensive_power(team).max(1) as i64;
+    let ours = crate::diplomacy::defensive_power(g, team).max(1);
     let mut best: Option<(TeamId, i64)> = None;
     for t in g.team_ids() {
         if t == team || !g.team_is_alive(t) || g.team_is_barbarian(t) || !g.teams[team].has_met[t] || g.teams[t].num_cities == 0 {

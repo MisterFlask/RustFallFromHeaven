@@ -571,7 +571,7 @@ fn weakest_target(g: &Game, p: PlayerId) -> Option<TeamId> {
     war_candidates(g, p)
         .into_iter()
         .filter(|&t| reachable(g, p, t))
-        .map(|t| (g.team_get_defensive_power(t), crate::diplomacy::reach_distance(g, team, t).unwrap_or(i32::MAX), t))
+        .map(|t| (crate::diplomacy::defensive_power(g, t), crate::diplomacy::reach_distance(g, team, t).unwrap_or(i32::MAX), t))
         .min()
         .map(|(_, _, t)| t)
 }

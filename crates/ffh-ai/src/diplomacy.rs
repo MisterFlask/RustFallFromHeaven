@@ -14,6 +14,8 @@
 //! Relations are a small explicit score (alignment, religion, shared borders, war history, the
 //! wrongs it remembers, the Trust spell) instead of the C++ attitude machinery.
 
+use std::collections::BTreeMap;
+
 use ffh_core::controller::OfferVerdict;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -174,6 +176,65 @@ pub(crate) fn can_talk(g: &Game, p: PlayerId, other: PlayerId) -> bool {
 /// The alive (non-barbarian) leader player of a team.
 pub(crate) fn team_leader(g: &Game, t: TeamId) -> Option<PlayerId> {
     g.player_ids().into_iter().find(|&q| g.players[q].alive && g.players[q].team == t)
+}
+
+/// The power (the scale of `UnitInfo::power_value`) a city guard of type `guard` stands for in the
+/// AI's power comparisons ([`team_guard_power`]): the power of the trainable land unit type with
+/// the most defence that is no more than the guard's (of those, the most powerful); at least 1.
+fn guard_equivalent_power(d: &GameData, guard: UnitType) -> i64 {
+    let def = d.units[guard].defense_rating();
+    d.units
+        .keys()
+        .map(|u| &d.units[u])
+        .filter(|i| i.city_guard == 0 && i.production_cost > 0 && i.power_value > 0 && i.domain_type == Some(DomainType::DOMAIN_LAND) && i.defense_rating() <= def)
+        .max_by_key(|i| (i.defense_rating(), i.power_value))
+        .map_or(1, |i| i.power_value.max(1) as i64)
+}
+
+/// The power the city guards of team `t` (and of its vassals) add to its defensive power in the
+/// AI's comparisons: one city's guard squad, the mean of its cities' ([`guard_equivalent_power`]
+/// each). Guards have no power of their own in the rules (docs/SIEGES.md), yet they hold a city as
+/// the soldiers they replaced did, and the war gates were set on garrisons of soldiers, which
+/// count in the power: without the guards every civilization's defensive power read low, and the
+/// gates opened twice as often (the guardrail of 2026-12-01). Counted whole (every guard of the
+/// empire), the gates hardly opened: unlike soldiers, guards never gather, and an army meets them
+/// one city at a time.
+fn team_guard_power(g: &Game, t: TeamId) -> i64 {
+    let mut by_type: BTreeMap<UnitType, i64> = BTreeMap::new();
+    let mut cities = 0i64;
+    for p in g.player_ids() {
+        let pl = &g.players[p];
+        if !pl.alive || !(pl.team == t || g.teams[pl.team].vassal[t]) {
+            continue;
+        }
+        cities += pl.cities.len() as i64;
+        for &u in &pl.units {
+            if g.units.contains(u) && g.unit_is_city_guard(u) {
+                *by_type.entry(g.units[u].unit_type).or_insert(0) += 1;
+            }
+        }
+    }
+    by_type.into_iter().map(|(ut, n)| n * guard_equivalent_power(g.d, ut)).sum::<i64>() / cities.max(1)
+}
+
+/// The guard power of the teams whose power `team_get_defensive_power(t)` counts (`t`, its vassals
+/// and, with `pacts`, its defensive-pact partners).
+fn defensive_guard_power(g: &Game, t: TeamId, pacts: bool) -> i64 {
+    g.team_ids()
+        .into_iter()
+        .filter(|&o| !g.team_is_barbarian(o) && g.team_is_alive(o) && !g.team_is_a_vassal(o) && (t == o || g.teams[t].vassal[o] || pacts && g.teams[t].defensive_pact[o]))
+        .map(|o| team_guard_power(g, o))
+        .sum()
+}
+
+/// `Game::team_get_defensive_power` with the city guards' power ([`guard_equivalent_power`]).
+pub(crate) fn defensive_power(g: &Game, t: TeamId) -> i64 {
+    g.team_get_defensive_power(t) as i64 + defensive_guard_power(g, t, true)
+}
+
+/// `Game::team_defensive_power_against` with the city guards' power.
+pub(crate) fn defensive_power_against(g: &Game, target: TeamId, declarer: TeamId) -> i64 {
+    g.team_defensive_power_against(target, declarer) as i64 + defensive_guard_power(g, target, g.team_pacts_answer(declarer, target))
 }
 
 /// Our attack units (army roles), alive or in training.
@@ -657,7 +718,7 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
     if bar.spare_friends && rel > 1 {
         return Err("friend");
     }
-    let theirs = g.team_defensive_power_against(ot, team).max(1) as i64;
+    let theirs = defensive_power_against(g, ot, team).max(1);
     let allies = dogpile_power(g, team, ot);
     let ratio = (bar.ours + allies) * 100 / theirs;
     let need = bar.need_ratio;
@@ -919,7 +980,9 @@ fn city_best_defense(g: &Game, p: PlayerId, c: CityId) -> Option<i32> {
         if info.attack_rating() <= 0 {
             continue;
         }
-        best = best.max(defender_strength(info));
+        // A guard (docs/SIEGES.md) grows by the city's defence in a battle.
+        let grow = if g.unit_is_city_guard(e) { g.city_guard_defense(c) } else { 0 };
+        best = best.max(defender_strength(info) * (100 + grow) / 100);
     }
     Some(best)
 }
@@ -984,7 +1047,7 @@ fn predict_war(g: &Game, p: PlayerId, target: TeamId, acted: bool, waited: i32) 
     let takes = edge.is_some_and(|(a, n)| a >= n);
     let score = edge.map_or(0, |(a, n)| a as i64 * 100 / n.max(1) as i64);
     let takes_120 = can_take_cities_at(g, p, other, 120);
-    let ratio = g.team_get_power(team, true) as i64 * 100 / g.team_get_defensive_power(target).max(1) as i64;
+    let ratio = g.team_get_power(team, true) as i64 * 100 / defensive_power(g, target).max(1);
     let amphibious = reach_distance(g, team, target).is_none();
     let pr = Prediction::new("war_takes_city", Outcome::AnyCityCapturedFrom { team, victim: target }, crate::predict::WAR_HORIZON, if takes { 100 } else { 0 });
     g.tel_prediction(p, pr.score(score).acted(acted), || {
@@ -1029,7 +1092,7 @@ fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64) -> Opt
     if g.teams[team].ai_at_peace_counter[ot] < 10 && g.teams[team].ai_has_met_counter[ot] > 10 {
         return None;
     }
-    let theirs = g.team_defensive_power_against(ot, team).max(1) as i64;
+    let theirs = defensive_power_against(g, ot, team).max(1);
     if theirs * 100 > ours * ratio_pct {
         return None;
     }
@@ -1086,7 +1149,7 @@ pub(crate) const PRESS_CONQUEST_RATIO: i64 = 200;
 /// neither offers nor accepts a peace that abandons a conquest it is winning.
 pub(crate) fn press_conquest(g: &Game, team: TeamId, enemy: TeamId) -> bool {
     let ours = g.team_get_power(team, true).max(1) as i64;
-    let theirs = g.team_get_defensive_power(enemy).max(1) as i64;
+    let theirs = defensive_power(g, enemy).max(1);
     ours * 100 >= theirs * PRESS_CONQUEST_RATIO
 }
 
@@ -1192,7 +1255,7 @@ pub(crate) fn end_war_val(g: &Game, team: TeamId, enemy: TeamId) -> i32 {
     v += g.team_get_total_population(enemy, true) as i64;
     v += g.teams[enemy].ai_war_success[team] as i64 * 20; // how hard THEY have hit US
     let our_power = g.team_get_power(team, true).max(1) as i64;
-    let their_power = g.team_get_defensive_power(enemy).max(1) as i64;
+    let their_power = defensive_power(g, enemy).max(1);
     v *= their_power + 10;
     v /= (our_power + 10).max(1); // FfH (Kael 04/23/2009): divide by OUR power only
     if our_power * 100 > their_power * 120 {
@@ -1689,7 +1752,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         // Too strong even with the briber's help, when the briber is already at war with the target
         // (DENIAL_NO_GAIN; AI_isAllyLandTarget unported -> no /2).
         let briber_help = if g.at_war(their_team, target) { g.team_get_power(their_team, true) as i64 } else { 0 };
-        if g.team_defensive_power_against(target, team) as i64 > g.team_get_power(team, true) as i64 + briber_help {
+        if defensive_power_against(g, target, team) > g.team_get_power(team, true) as i64 + briber_help {
             return no("target stronger than them");
         }
         // Won't declare war for a civ we dislike, nor against one we like too much.
