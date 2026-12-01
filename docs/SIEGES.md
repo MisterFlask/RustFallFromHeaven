@@ -492,6 +492,13 @@ Of the five eliminated players four entered in mid-game (the seventh and later p
 games) and one is a starting civilization (master's one eliminated player is a starting
 civilization too).
 
+The same 16 games after the merge with master's Muster order and military civic (docs/MUSTER.md;
+the tree of 2026-12-01 that went to master): wars 59, peace 43; cities civilizations took from
+each other 36; barbarian cities taken 50; cities barbarians took 41; destroyed 25; eliminated 4;
+cities / population / techs a civilization at turn 200: 5.4 / 28.3 / 14.6; mobile fighters at turn
+100 / 200: 9.4 / 16.6. Close to the column "With the AI": the two changes did not disturb each
+other.
+
 **The Rush probe** (docs/PROBES.md; the Hippus in slot 0 as the Rush probe against the standard
 AI, seeds 1-6, 200 turns, `probe_check.py`), master against the guards: cities it took 1.7 -> 1.2
 a game, cities it lost 1.0 -> 1.5, its share at turn 200 1017 -> 1004 basis points, its rank 5.2

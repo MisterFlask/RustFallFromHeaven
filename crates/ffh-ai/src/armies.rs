@@ -1122,13 +1122,15 @@ mod tests {
         assert_eq!(g.army_muster_places(a), g.commission_places(), "18 places and 2 picks");
     }
 
-    /// A city run by hand that loses its defender drops the muster pick for one: the muster ends.
+    /// A city run by hand that loses its defender (its guards gone too: with them it has
+    /// defenders, docs/SIEGES.md) drops the muster pick for one: the muster ends.
     #[test]
     fn a_hand_run_city_in_danger_drops_its_pick() {
         let (mut g, c, a) = muster_game(false);
         let p0 = PlayerId(0);
         turn(&mut g, p0);
         assert_eq!(picks(&g, c, a), 1);
+        crate::testkit::remove_guards(&mut g);
         let defender = g.map.plots[g.city_plot(c)].units.iter().copied().find(|&u| g.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)).unwrap();
         g.units[defender].ai_type = Some(UnitAIType::UNITAI_ATTACK);
         crate::production::emergency(&crate::Ai::new(), &mut g, p0);
