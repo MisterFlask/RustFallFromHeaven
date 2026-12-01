@@ -1,7 +1,8 @@
 //! The combat simulator the AI decides its attacks on (moved out of `campaign.rs`): an attack
 //! played out in expected values with the rules' combat odds (fortification, city defense, first
 //! strikes, the attacker's health) as it will be fought (the duel's terms; a city's defence
-//! modifier stands for its guards and counts only while they live: [`wall_cut`]) -- every attack by the attacker the order
+//! grows its guards only, as in a battle: [`pair`]; bombards wear the guards down first:
+//! [`guard_bombard`]) -- every attack by the attacker the order
 //! picks next ([`Order::Strike`] for a siege operation's strike, [`Order::Group`] for a stack's
 //! group attack), against the defender the rules put up against it ([`simulate`]). The siege
 //! operations judge their force with it ([`covers`], `campaign.rs`), every field attack too
@@ -42,20 +43,20 @@ fn remodify(strength: i32, from: i32, to: i32) -> i32 {
     (s as i32).max(1)
 }
 
-/// One fight of the simulation: attacker `a` against defender `d` (on `dp`) at `hp` hit points
-/// with `wall_cut` points of the city's defence modifier taken off the defender ([`wall_cut`]:
-/// the part that does not stand in the way; at most what the city gave `d`). Returns (odds per
-/// mille, expected damage `a` deals when it loses). The odds are the rules' `getCombatOdds`
-/// with those two changes.
-pub(crate) fn fight(g: &Game, a: UnitId, d: UnitId, dp: PlotIdx, hp: i32, wall_cut: i32) -> (i32, i32) {
-    pair(g, a, d, dp, wall_cut).fight(g, hp)
+/// One fight of the simulation: attacker `a` against defender `d` (on `dp`) at `hp` hit points,
+/// with the city's defence where a battle puts it ([`pair`]). Returns (odds per mille, expected
+/// damage `a` deals when it loses). The odds are the rules' `getCombatOdds` with those two
+/// changes.
+pub(crate) fn fight(g: &Game, a: UnitId, d: UnitId, dp: PlotIdx, hp: i32) -> (i32, i32) {
+    pair(g, a, d, dp).fight(g, hp)
 }
 
 /// One attacker against one defender: what [`fight`] needs that does not change as the defender
 /// loses health (the simulation computes it once per pair, then fights at any health).
 #[derive(Copy, Clone, Debug)]
 struct Pair {
-    /// The defender's strength against this attacker at full health, walls cut.
+    /// The defender's strength against this attacker at full health, the city's defence where a
+    /// battle puts it.
     d_max: i32,
     d_max_hp: i32,
     a_str: i32,
@@ -77,18 +78,24 @@ struct Pair {
     withdraw: i32,
 }
 
-fn pair(g: &Game, a: UnitId, d: UnitId, dp: PlotIdx, wall_cut: i32) -> Pair {
+/// The duel of `a` against `d` on `dp`. In a battle a city's defence grows its guards only
+/// (docs/SIEGES.md): a guard counts the whole of it (`Game::unit_guard_growth`; the rules' duel
+/// gives it none, guards having no defensive bonuses), any other defender none of it (the
+/// modifier the duel gave it is cut).
+fn pair(g: &Game, a: UnitId, d: UnitId, dp: PlotIdx) -> Pair {
     let mut det = CombatDetails::default();
     let mut d_max = g.unit_max_combat_str(d, Some(dp), Some(a), Some(&mut det));
-    // Never more than the city gave this defender against this attacker (none to a unit without
-    // defensive bonuses; less against one that ignores building defence).
-    let given = match g.map.plots[dp].plot_city {
-        Some(c) if g.cities.contains(c) && !g.unit_no_defensive_bonus(d) => g.city_defense_modifier(c, g.unit_ignore_building_defense(a)).max(0),
-        _ => 0,
-    };
-    let cut = wall_cut.min(given);
-    if cut > 0 {
-        d_max = remodify(d_max, det.modifier_total, det.modifier_total - cut);
+    if let Some(c) = g.map.plots[dp].plot_city.filter(|&c| g.cities.contains(c)) {
+        let change = if g.unit_is_city_guard(d) {
+            g.unit_guard_growth(d)
+        } else if g.unit_no_defensive_bonus(d) {
+            0
+        } else {
+            -g.city_defense_modifier(c, g.unit_ignore_building_defense(a)).max(0)
+        };
+        if change != 0 {
+            d_max = remodify(d_max, det.modifier_total, det.modifier_total + change);
+        }
     }
     Pair {
         d_max,
@@ -301,21 +308,23 @@ pub(crate) fn worth(g: &Game, u: UnitId) -> i64 {
 /// chance the attacker is lost (unless it withdraws). Collateral damage hits the others. A
 /// defender has fallen when it is alive with a chance of `sure` per mille or less; `used` counts
 /// the attackers until all have. What the kills and losses are worth ([`worth`], kills counting
-/// `kill_pct` percent) gives `gain`. `wall_cut`: the points of the city's defence modifier that
-/// do not stand in the way ([`wall_cut`]; 0 for a plot without a city).
+/// `kill_pct` percent) gives `gain`. `guard_pct`: the percent of their HP the city's guards
+/// have lost to bombards before the attack ([`guard_bombard`]; 0 for none).
 /// (Before round 7g -- switch `SIM_FAITHFUL` off, removed once kept -- the strike was played
 /// strongest first against the defender strongest without regard to the attacker while the strike
 /// sent its sacrifices first, a defender at an eighth of its expected health counted as dead, and
 /// a siege engine's win as a kill: the simulation saw the city fall where the strike stalled.)
-pub fn simulate(g: &Game, tp: PlotIdx, defs: &[UnitId], atts: &[UnitId], wall_cut: i32, order: Order, kill_pct: i64, sure: i64) -> Sim {
-    simulate_softened(g, tp, defs, &[], atts, wall_cut, order, kill_pct, sure)
+pub fn simulate(g: &Game, tp: PlotIdx, defs: &[UnitId], atts: &[UnitId], guard_pct: i32, order: Order, kill_pct: i64, sure: i64) -> Sim {
+    simulate_softened(g, tp, defs, &[], atts, guard_pct, order, kill_pct, sure)
 }
 
 /// [`simulate`] with the defenders `defs` hurt by `soften` more hit points each (in their order;
-/// empty: none): what our casters take from them first (`magic::planned_soften`).
+/// empty: none): what our casters take from them first (`magic::planned_soften`). A guard also
+/// loses `guard_pct` percent of its max HP (bombards, no floor: they can kill it).
 #[allow(clippy::too_many_arguments)]
-pub fn simulate_softened(g: &Game, tp: PlotIdx, defs: &[UnitId], soften: &[i32], atts: &[UnitId], wall_cut: i32, order: Order, kill_pct: i64, sure: i64) -> Sim {
-    let health = |i: usize, d: UnitId| (g.unit_curr_hit_points(d) - soften.get(i).copied().unwrap_or(0)).max(0);
+pub fn simulate_softened(g: &Game, tp: PlotIdx, defs: &[UnitId], soften: &[i32], atts: &[UnitId], guard_pct: i32, order: Order, kill_pct: i64, sure: i64) -> Sim {
+    let bombarded = |d: UnitId| if guard_pct > 0 && g.unit_is_city_guard(d) { g.unit_max_hit_points(d) * guard_pct / 100 } else { 0 };
+    let health = |i: usize, d: UnitId| (g.unit_curr_hit_points(d) - soften.get(i).copied().unwrap_or(0) - bombarded(d)).max(0);
     let n_def = defs.len();
     let atts: Vec<UnitId> = atts.iter().copied().filter(|&u| fights(g, u)).collect();
     let n_att = atts.len();
@@ -335,7 +344,7 @@ pub fn simulate_softened(g: &Game, tp: PlotIdx, defs: &[UnitId], soften: &[i32],
     let standing = |d: &(UnitId, i32, i64, i64)| d.2 > sure;
     let pairs: Vec<Vec<Option<Pair>>> = atts
         .iter()
-        .map(|&a| defs.iter().map(|&d| (g.unit_can_attack_unit(a, d) && g.unit_can_defend(d, Some(tp))).then(|| pair(g, a, d, tp, wall_cut))).collect())
+        .map(|&a| defs.iter().map(|&d| (g.unit_can_attack_unit(a, d) && g.unit_can_defend(d, Some(tp))).then(|| pair(g, a, d, tp))).collect())
         .collect();
     let raised = |u: UnitId| crate::magic::raised(g.d, g.units[u].unit_type);
     let mut left: Vec<usize> = (0..n_att).collect();
@@ -468,8 +477,8 @@ pub fn simulate_softened(g: &Game, tp: PlotIdx, defs: &[UnitId], soften: &[i32],
     Sim { used: if alive.is_empty() { Some(used) } else { None }, n_def, hp_left, best, n_att, kills: kills as i32, losses: losses as i32, gain: best_gain, first: first_odds, p_fall: p_fall(&ds) }
 }
 
-/// The turns of bombards [`wall_cut`] counts on before the strike.
-pub(crate) const WALL_CUT_BOMBARD_TURNS: i32 = 3;
+/// The turns of bombards a siege counts on before the strike ([`guard_bombard`]).
+pub(crate) const SIEGE_BOMBARD_TURNS: i32 = 3;
 
 /// The percent of every guard's HP one bombard of unit `u` takes on city `c`, by the rule's own
 /// steps (`Game::unit_bombard`, `Game::city_bombard_damage`): its rate, less the walls' bombard
@@ -485,25 +494,11 @@ fn bombard_pct(g: &Game, c: CityId, u: UnitId) -> i32 {
     g.city_guard_bombard_pct(c, pct)
 }
 
-/// The part of city `c`'s defence modifier that does not stand in the way of `units`. In this
-/// model the modifier is a proxy for the city's guards: a battle adds no city defence to the
-/// defenders (docs/SIEGES.md), it grows the guards, who fight as the last line. So:
-/// - no guard (none left, or none mustered): the whole modifier, whatever `units` and `siege`
-///   are: it protects nobody;
-/// - guards: the modifier counts in proportion to the HP left to the least damaged of them after
-///   [`WALL_CUT_BOMBARD_TURNS`] turns of the bombards of `units` (with `siege`; without, or with
-///   no unit that bombards, as they stand).
-///
-/// [`pair`] takes it off a defender's strength, never more than the city gave that defender.
-pub(crate) fn wall_cut(g: &Game, c: CityId, units: &[UnitId], siege: bool) -> i32 {
-    let def = g.city_defense_modifier(c, false).max(0);
-    let guards = g.city_guard_units(c);
-    if guards.is_empty() {
-        return def;
-    }
-    let turns_pct = if siege { WALL_CUT_BOMBARD_TURNS * units.iter().map(|&u| bombard_pct(g, c, u)).sum::<i32>() } else { 0 };
-    let left = guards.iter().map(|&u| (100 - g.units[u].damage - turns_pct).max(0)).max().unwrap_or(0);
-    def * (100 - left) / 100
+/// The percent of its max HP each of city `c`'s guards loses to [`SIEGE_BOMBARD_TURNS`] turns of
+/// the bombards of `units` (no floor, as the rule: past 100 they are dead). [`simulate`] takes it
+/// off the guards before the attack.
+pub(crate) fn guard_bombard(g: &Game, c: CityId, units: &[UnitId]) -> i32 {
+    SIEGE_BOMBARD_TURNS * units.iter().map(|&u| bombard_pct(g, c, u)).sum::<i32>()
 }
 
 /// Does `units` take city `c` (plot `tp`, defenders `defs`)? With `spare`, with a reserve: every
@@ -530,7 +525,7 @@ pub(crate) fn covers_sim(g: &Game, c: CityId, tp: PlotIdx, defs: &[UnitId], unit
 
 #[allow(clippy::too_many_arguments)]
 fn covers_sim_with(g: &Game, c: CityId, tp: PlotIdx, defs: &[UnitId], units: &[UnitId], casters: &[UnitId], spare: bool, siege: bool) -> Sim {
-    let cut = wall_cut(g, c, units, siege);
+    let guard_pct = if siege { guard_bombard(g, c, units) } else { 0 };
     // The confidence is the simulation's own -- every defender 90% sure to fall with a reserve to
     // spare, 70% sure without -- in place of attackers held in reserve against an estimate that
     // was optimistic. (At 95% and 80%, every civilization took 23% fewer cities, at no gain:
@@ -538,7 +533,7 @@ fn covers_sim_with(g: &Game, c: CityId, tp: PlotIdx, defs: &[UnitId], units: &[U
     let owner = g.units[units[0]].owner;
     let bold = bold_striker(g, owner);
     let soften = if casters.is_empty() { Vec::new() } else { crate::magic::planned_soften(g, tp, defs, casters) };
-    simulate_softened(g, tp, defs, &soften, units, cut, Order::Strike, 100, if spare { 100 } else if bold { 400 } else { 300 })
+    simulate_softened(g, tp, defs, &soften, units, guard_pct, Order::Strike, 100, if spare { 100 } else if bold { 400 } else { 300 })
 }
 
 #[cfg(test)]
@@ -601,63 +596,68 @@ pub(crate) mod tests {
         g.unit_bombard_rate(u) * (100 - g.cities[c].building_bombard_defense) / 100
     }
 
+    /// A soldier in a city counts none of its defence (a battle gives it none): the duel's
+    /// strength with the city's modifier cut.
     #[test]
-    fn an_unguarded_citys_defence_protects_nobody() {
+    fn a_soldier_counts_none_of_the_citys_defence() {
         let (mut g, c, _) = culture_city();
+        let tp = g.city_plot(c);
+        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+        let d = g.player_init_unit(PlayerId(1), warrior, 12, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let a = g.player_init_unit(PlayerId(0), warrior, 11, 5, Some(UnitAIType::UNITAI_ATTACK), None);
         let def = g.city_defense_modifier(c, false);
-        assert_eq!(wall_cut(&g, c, &[], false), def);
-        assert_eq!(wall_cut(&g, c, &[], true), def);
-        let cats = catapults(&mut g, 2);
-        assert_eq!(wall_cut(&g, c, &cats, false), def);
-        assert_eq!(wall_cut(&g, c, &cats, true), def);
+        assert!(def > 0);
+        let mut det = CombatDetails::default();
+        let rules = g.unit_max_combat_str(d, Some(tp), Some(a), Some(&mut det));
+        assert_eq!(pair(&g, a, d, tp).d_max, remodify(rules, det.modifier_total, det.modifier_total - def));
+        assert!(pair(&g, a, d, tp).d_max < rules);
     }
 
+    /// A guard counts the whole of it (its growth, `Game::unit_guard_growth`), where the rules'
+    /// duel gives it nothing.
     #[test]
-    fn whole_guards_keep_the_whole_defence() {
+    fn a_guard_counts_the_whole_city_defence() {
         let (mut g, c, _) = walled_city();
-        assert_eq!(wall_cut(&g, c, &[], false), 0);
-        assert_eq!(wall_cut(&g, c, &[], true), 0);
-        let cats = catapults(&mut g, 4);
-        assert_eq!(wall_cut(&g, c, &cats, false), 0, "engines that will not bombard cut nothing");
+        let tp = g.city_plot(c);
+        let guard = g.city_guard_units(c)[0];
+        let a = g.player_init_unit(PlayerId(0), g.d.t::<UnitType>("UNIT_WARRIOR"), 11, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let grow = g.unit_guard_growth(guard);
+        assert!(grow > 0 && grow == g.city_guard_defense(c));
+        let mut det = CombatDetails::default();
+        let rules = g.unit_max_combat_str(guard, Some(tp), Some(a), Some(&mut det));
+        assert_eq!(pair(&g, a, guard, tp).d_max, remodify(rules, det.modifier_total, det.modifier_total + grow));
+        assert!(pair(&g, a, guard, tp).d_max > rules);
     }
 
+    /// A siege's bombards take [`SIEGE_BOMBARD_TURNS`] turns of each engine's percent off every
+    /// guard, with no floor: enough of them leave no guard to fight; soldiers keep their health.
     #[test]
-    fn engines_cut_the_defence_by_the_guard_hp_they_take() {
+    fn bombards_wear_the_guards_down_before_the_attack() {
         let (mut g, c, _) = walled_city();
-        let def = g.city_defense_modifier(c, false);
+        let tp = g.city_plot(c);
         let cats = catapults(&mut g, 4);
         let pct = catapult_pct(&g, c, cats[0]);
         assert!(pct > 0);
-        // Enough to breach: the whole modifier.
-        let need = (100 + WALL_CUT_BOMBARD_TURNS * pct - 1) / (WALL_CUT_BOMBARD_TURNS * pct);
-        assert!(need as usize <= cats.len(), "four catapults kill the guards in three turns");
-        assert_eq!(wall_cut(&g, c, &cats[..need as usize], true), def);
-        // One: a proportional part.
-        let left = (100 - WALL_CUT_BOMBARD_TURNS * pct).max(0);
-        assert!(left > 0, "one catapult does not kill them");
-        assert_eq!(wall_cut(&g, c, &cats[..1], true), def * (100 - left) / 100);
-        // The least damaged guard decides; damage already done counts.
+        assert_eq!(guard_bombard(&g, c, &[]), 0);
+        assert_eq!(guard_bombard(&g, c, &cats[..1]), SIEGE_BOMBARD_TURNS * pct);
+        assert_eq!(guard_bombard(&g, c, &cats), 4 * SIEGE_BOMBARD_TURNS * pct);
+        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+        let a = g.player_init_unit(PlayerId(0), warrior, 11, 5, Some(UnitAIType::UNITAI_ATTACK), None);
         let guards = g.city_guard_units(c);
-        g.units[guards[0]].damage = 50;
-        assert_eq!(wall_cut(&g, c, &[], false), 0, "the other guard is whole");
-        g.units[guards[1]].damage = 40;
-        assert_eq!(wall_cut(&g, c, &[], false), def * 40 / 100);
-        let left = (100 - 40 - WALL_CUT_BOMBARD_TURNS * pct).max(0);
-        assert_eq!(wall_cut(&g, c, &cats[..1], true), def * (100 - left) / 100);
+        // Guards killed by the bombards: nothing left to fight.
+        let s = simulate(&g, tp, &guards, &[a], 100, Order::Strike, 100, 100);
+        assert_eq!(s.used, Some(0));
+        assert_eq!(s.hp_left, 0);
+        // Half their HP: what is left of them stands.
+        let whole = simulate(&g, tp, &guards, &[], 0, Order::Strike, 100, 100).hp_left;
+        let half = simulate(&g, tp, &guards, &[], 50, Order::Strike, 100, 100).hp_left;
+        assert_eq!(half * 2, whole);
+        // A soldier is not bombarded in the model.
+        let soldier = g.player_init_unit(PlayerId(1), warrior, 12, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        assert_eq!(simulate(&g, tp, &[soldier], &[], 100, Order::Strike, 100, 100).hp_left, g.unit_curr_hit_points(soldier));
     }
 
-    #[test]
-    fn dead_guards_protect_nobody() {
-        let (g0, c, _) = walled_city();
-        let mut g = g0;
-        let def = g.city_defense_modifier(c, false);
-        set_guards(&mut g, c, "UNIT_WALL_GUARD", 0);
-        assert!(g.city_guard_units(c).is_empty());
-        assert_eq!(wall_cut(&g, c, &[], false), def);
-        assert_eq!(wall_cut(&g, c, &[], true), def);
-    }
-
-    /// The rule's bombard takes the percent [`wall_cut`] counts on.
+    /// The rule's bombard takes the percent [`guard_bombard`] counts on, a turn.
     #[test]
     fn a_bombard_takes_what_the_model_counts() {
         let (mut g, c, from) = walled_city();
@@ -670,19 +670,5 @@ pub(crate) mod tests {
         for u in guards {
             assert_eq!(g.units[u].damage, pct);
         }
-    }
-
-    /// The cut never takes off more than the city gave the defender.
-    #[test]
-    fn the_cut_is_capped_at_what_the_city_gives() {
-        let (mut g, c, _) = culture_city();
-        let tp = g.city_plot(c);
-        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
-        let d = g.player_init_unit(PlayerId(1), warrior, 12, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
-        let a = g.player_init_unit(PlayerId(0), warrior, 11, 5, Some(UnitAIType::UNITAI_ATTACK), None);
-        let def = g.city_defense_modifier(c, false);
-        let full = pair(&g, a, d, tp, def).d_max;
-        assert_eq!(pair(&g, a, d, tp, def + 500).d_max, full, "a cut past the city's defence takes nothing more");
-        assert!(full < pair(&g, a, d, tp, 0).d_max);
     }
 }

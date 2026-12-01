@@ -14,7 +14,11 @@
 //! the defenders stand in the auto formation). GROUND is space-separated words: `open`
 //! (the default: flat grassland, no feature), `forest`, `hills`, `river` (a river between the two
 //! plots: the attackers cross it, so their units that do not cross rivers freely wade), `city` (the
-//! defender's city, size 6), `walls` (a city with Walls), `fort:N` (the defenders' fortify turns), `dmg:N` (every unit's
+//! defender's city, size 6, without its guards: the rules found a city with its guard squad,
+//! docs/SIEGES.md, which the lab removes so that a line measures the units it names), `walls` (a
+//! city with Walls), `guards` (a city that keeps its guard squad: five guards of its wall type,
+//! grown by its defence, fighting after the named defenders; with it DEFENDERS may be `-`, none),
+//! `fort:N` (the defenders' fortify turns), `dmg:N` (every unit's
 //! damage, percent), `waves:N` (up to N attack orders in the turn, until the plot falls; below),
 //! `bombard:N` (N turns of siege first: each attacker that can bombard does, then the attackers'
 //! attacks and moves are reset; the defenders do not heal, as in a besieged city), `imp:NAME` (the
@@ -85,6 +89,8 @@ struct Spec {
     river: bool,
     city: bool,
     walls: bool,
+    /// The city keeps its guard squad (module comment).
+    guards: bool,
     fort: i32,
     dmg: i32,
     waves: usize,
@@ -95,6 +101,9 @@ struct Spec {
 
 fn parse_stacks(d: &GameData, s: &str) -> Result<Vec<Stack>, String> {
     let mut out = Vec::new();
+    if s.trim() == "-" {
+        return Ok(out);
+    }
     for item in s.split(',').map(str::trim).filter(|x| !x.is_empty()) {
         let (n, rest) = match item.split_once('*') {
             Some((n, r)) => (
@@ -163,6 +172,7 @@ fn parse_line(d: &GameData, line: &str) -> Result<Option<Spec>, String> {
         river: false,
         city: false,
         walls: false,
+        guards: false,
         fort: 0,
         dmg: 0,
         waves: 1,
@@ -180,6 +190,10 @@ fn parse_line(d: &GameData, line: &str) -> Result<Option<Spec>, String> {
             "walls" => {
                 s.city = true;
                 s.walls = true;
+            }
+            "guards" => {
+                s.city = true;
+                s.guards = true;
             }
             _ => {
                 if let Some(n) = w.strip_prefix("fort:") {
@@ -263,6 +277,16 @@ fn stage(s: &Spec) -> (Game, PlotIdx, PlotIdx, UnitId) {
             let class = d.buildings[walls].building_class_type.unwrap();
             g.cities[c].building_tiers[class] = BuildingTierType::STANDARD;
             g.city_set_num_real_building(c, walls, 1);
+        }
+        if s.guards {
+            // The squad of the city's guard type (its wall's), whole unless `dmg:N`.
+            g.city_sync_guard_type(c);
+            g.city_fill_guards(c);
+            for u in g.city_guard_units(c) {
+                g.units[u].damage = s.dmg;
+            }
+        } else {
+            g.city_remove_guards(c);
         }
     }
     let mut first = None;
@@ -811,5 +835,25 @@ mod tests {
         let plain = parse_line(d, "t | 3*CHAMPION,2*LONGBOWMAN | 3*AXEMAN,2*ARCHER | city fort:5").unwrap().unwrap();
         let b = fight(&plain, 3, 11);
         assert_eq!((b.waves, b.pressed), (b.runs, 0));
+    }
+
+    /// A `city` or `walls` line stages a city without its guards; `guards` keeps its squad (of
+    /// its wall type), and its DEFENDERS may be `-`.
+    #[test]
+    fn guards_keeps_the_citys_guard_squad() {
+        let d = ffh_data::global();
+        let city_of = |g: &Game, to: PlotIdx| g.map.plots[to].plot_city.expect("a city");
+        let plain = parse_line(d, "t | 4*SKELETON | 2*WARRIOR | walls").unwrap().unwrap();
+        assert!(!plain.guards);
+        let (g, _, to, _) = stage(&plain);
+        assert!(g.city_guard_units(city_of(&g, to)).is_empty());
+        let spec = parse_line(d, "t | 4*SKELETON | - | walls guards").unwrap().unwrap();
+        assert!(spec.city && spec.walls && spec.guards && spec.def.is_empty());
+        let (g, _, to, _) = stage(&spec);
+        let guards = g.city_guard_units(city_of(&g, to));
+        assert_eq!(guards.len() as i32, d.defines.city_guards);
+        assert!(guards.iter().all(|&u| g.units[u].unit_type == d.t::<UnitType>("UNIT_WALL_GUARD")));
+        let a = fight(&spec, 3, 11);
+        assert_eq!(a.runs, 3, "the guards are fought");
     }
 }

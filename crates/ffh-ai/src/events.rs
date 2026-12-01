@@ -408,7 +408,7 @@ pub fn trait_value(g: &Game, p: PlayerId, tr: TraitType) -> i64 {
         v += (units + n) / 3;
     }
     if info.level_experience_modifier < 0 {
-        v += pl.units.len() as i64 * -info.level_experience_modifier as i64 / 250;
+        v += (pl.units.len() as i64 - g.player_num_city_guards(p) as i64) * -info.level_experience_modifier as i64 / 250; // (Guards gain no experience.)
     }
     if info.max_anarchy == 0 {
         let out = g.player_calculate_total_yield(p, YieldType::YIELD_COMMERCE) + g.player_calculate_total_yield(p, YieldType::YIELD_PRODUCTION);

@@ -84,6 +84,13 @@ impl Est {
             n_def: n(Side::Defender),
         }
     }
+
+    /// Does the trade favour the attacker, `own` units strong (a barbarian band against a
+    /// guarded city, docs/BARBARIANS.md): the defenders are expected to lose at least as many
+    /// units as the attacker, some, and the attacker less than half of its own.
+    pub fn trade_favours(&self, own: i32) -> bool {
+        self.enemy_lost_x100 > 0 && self.enemy_lost_x100 >= self.own_lost_x100 && self.own_lost_x100 * 2 < own * 100
+    }
 }
 
 /// The forecasts of one player's turn (module comment), with the counts telemetry reports.

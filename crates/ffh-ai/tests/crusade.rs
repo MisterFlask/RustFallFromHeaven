@@ -117,16 +117,17 @@ fn call(g: &mut Game) -> CrusadeId {
 }
 
 #[test]
-#[ignore = "city guards (docs/SIEGES.md): the target city musters its guards back while the Host comes, and the Host's AI does not yet take a guarded city in 30 turns (phase 2: the AI against guards)"]
 fn ai_lenders_deliver_and_the_host_takes_a_weakly_held_city() {
     // (the defender holds its city, so the Host must fight for it: a kill is a lender's credit)
     let mut g = scenario(5, Arc::new(Sit));
-    // Lenders: a garrison each plus a field army; the target: one warrior.
+    // Lenders: a garrison each plus a field army; the target: its guards (docs/SIEGES.md) and
+    // nothing else.
     units(&mut g, PlayerId(0), "UNIT_WARRIOR", 2, 3, 5, UnitAIType::UNITAI_CITY_DEFENSE);
     let a0 = units(&mut g, PlayerId(0), "UNIT_AXEMAN", 3, 4, 5, UnitAIType::UNITAI_ATTACK);
     units(&mut g, PlayerId(1), "UNIT_WARRIOR", 2, 3, 8, UnitAIType::UNITAI_CITY_DEFENSE);
     let a1 = units(&mut g, PlayerId(1), "UNIT_AXEMAN", 3, 4, 8, UnitAIType::UNITAI_ATTACK);
-    units(&mut g, PlayerId(2), "UNIT_WARRIOR", 1, 14, 5, UnitAIType::UNITAI_CITY_DEFENSE);
+    let tc = g.map.plots[target_city(&g)].plot_city.unwrap();
+    g.city_fill_guards(tc);
     let id = call(&mut g);
     let host = g.crusade(id).unwrap().host;
     // The AIs answered the call at once, each pledging its obligation or more.
@@ -153,9 +154,12 @@ fn ai_lenders_deliver_and_the_host_takes_a_weakly_held_city() {
     assert!(report.delivered > 0, "units were lent");
     assert!(captured_by_host || report.reason == Dissolution::Objective, "the Host took the city: {report:?}");
     assert_eq!(report.reason, Dissolution::Objective, "dissolved on its objective");
-    // The city went to a lender in the draft (both are close enough to want it).
+    // The city went to a lender in the draft, or, when the kills of the five guards split the
+    // credit so that neither lender's budget reaches its price (and it lies beyond `FAR_CITY` for
+    // an overdraw), it went unclaimed to the barbarians (docs/CRUSADE.md, the draft).
     let owner = g.map.plots[target_city(&g)].plot_city.map(|c| g.cities[c].owner);
-    assert!(matches!(owner, Some(PlayerId(0)) | Some(PlayerId(1))), "drafted by a lender: {owner:?}");
+    let unclaimed = report.lenders.iter().all(|l| l.cities == 0) && owner == Some(g.barbarian_player());
+    assert!(matches!(owner, Some(PlayerId(0)) | Some(PlayerId(1))) || unclaimed, "drafted by a lender: {owner:?}");
     assert!(!g.players[host].alive, "the Host is gone");
     // The survivors are home.
     assert!(g.players[PlayerId(0)].units.len() + g.players[PlayerId(1)].units.len() > 4);

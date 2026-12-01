@@ -18,9 +18,9 @@
 //!   the strike's own order, each against the defender the rules put up against it; every fight
 //!   takes the defender's expected health and its chance to be alive down (a lost fight still
 //!   wounds), collateral damage hits the other defenders. The force covers the city when every
-//!   defender is 90% sure to be dead (70% once positioned); the city's defence counts only while
-//!   its guards live, and siege engines that can kill them within a few turns count as having
-//!   done so ([`crate::combat_sim::wall_cut`]). The same simulation, in the rules'
+//!   defender is 90% sure to be dead (70% once positioned); the city's defence grows its guards
+//!   only, and siege engines count the HP their bombards take off the guards within a few turns
+//!   ([`crate::combat_sim::guard_bombard`]). The same simulation, in the rules'
 //!   group-attack order, decides every field attack (`military::field_go`).
 //! - **Phases** ([`Phase`]): while the committed force falls short, stacks gather in the rally
 //!   city (our city nearest the target; against barbarians they stay where they are) and
@@ -46,7 +46,7 @@ use ffh_core::ids::*;
 use ffh_core::telemetry::{Obj, Outcome, Prediction, HORIZON_THIS_TURN};
 use ffh_data::*;
 
-use crate::combat_sim::{covers, covers_sim, covers_with, fight, simulate, visible_defenders, wall_cut, Order};
+use crate::combat_sim::{covers, covers_sim, covers_with, fight, guard_bombard, simulate, visible_defenders, Order};
 use crate::military::is_army_unit;
 use crate::predict::ASSAULT_HORIZON;
 use crate::production::{best_unit, Choice, Role};
@@ -285,7 +285,7 @@ fn need_for(g: &Game, team: TeamId, cand: &Cand, force: &[UnitId]) -> i32 {
     if cand.visible && !force.is_empty() {
         let defs = visible_defenders(g, team, cand.plot);
         let all: Vec<UnitId> = force.iter().copied().take(24).collect();
-        let s = simulate(g, cand.plot, &defs, &all, wall_cut(g, cand.city, &all, true), Order::Strike, 100, 100);
+        let s = simulate(g, cand.plot, &defs, &all, guard_bombard(g, cand.city, &all), Order::Strike, 100, 100);
         match s.used {
             // (Every defender 90% sure to fall: the reserve is in the sureness.)
             Some(n) => n as i32,
@@ -596,10 +596,18 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
     // On the forecast (switch `FORECAST`): the adjacent ring's battles this turn take the city
     // at the strike's bar ([`strike_bar`]), or decisively ([`DECISIVE_BAR`], the reserve of the
     // rule below).
+    // (Also, as the strike's own rule: a city whose guards the ring's battles wear down at a
+    // trade that favours us, `Est::trade_favours`; a guarded city is never taken in one turn's
+    // battles.)
+    let mut ring_trade = false;
     let ring = if forecast && cand.visible && at_war && !adj.is_empty() && !defs.is_empty() {
         let attacks = ring_attacks(g, p, tp, &adj);
         let bar = strike_bar(g, p);
-        crate::forecast::decide_turn(g, Some(&v.forecasts), &attacks, tp, &[bar, DECISIVE_BAR], None).map(|f| f.falls_permille)
+        let n_units = attacks.iter().map(|a| a.0.len() as i32).sum::<i32>();
+        crate::forecast::decide_turn(g, Some(&v.forecasts), &attacks, tp, &[bar, DECISIVE_BAR], None).map(|f| {
+            ring_trade = crate::forecast::Est::of(&f).trade_favours(n_units);
+            f.falls_permille
+        })
     } else {
         None
     };
@@ -610,7 +618,7 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
             // (Without the casters: they make a strike decisive below, never a marginal one go a
             // turn before the reinforcements that would make it decisive.)
             if forecast && at_war && !defs.is_empty() {
-                ring.is_some_and(|r| r >= strike_bar(g, p))
+                ring.is_some_and(|r| r >= strike_bar(g, p)) || ring_trade
             } else {
                 !adj.is_empty() && covers(g, cand.city, tp, &defs, &adj, false, false)
             },
@@ -1245,7 +1253,14 @@ fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 
         let tel = g.telemetry.on();
         let checked = std::cell::Cell::new(-1);
         let e = crate::forecast::decide_turn(g, Some(&v.forecasts), &attacks, tp, &[bar, crate::military::TRADE_BAR], tel.then_some(&checked)).map(|f| crate::forecast::Est::of(&f));
-        let go = e.is_some_and(|e| e.p_take >= bar || fights > 0 && e.p_take >= crate::military::TRADE_BAR && e.enemy_lost_x100 > e.own_lost_x100);
+        // A city's guards (docs/SIEGES.md) fight last and are never all killed in one battle, so
+        // a turn's battles rarely take a guarded city: the assault also goes (and presses on)
+        // while the trade favours us (`Est::trade_favours`): the guards of a besieged city
+        // neither heal nor muster, so what the battles take off them stays taken. Not a probe's
+        // first battle (it waits for a decisive one).
+        let n_units = attacks.iter().map(|a| a.0.len() as i32).sum::<i32>();
+        let siege_trade = |e: &crate::forecast::Est| !(fights == 0 && op.probe) && e.trade_favours(n_units);
+        let go = e.is_some_and(|e| e.p_take >= bar || fights > 0 && e.p_take >= crate::military::TRADE_BAR && e.enemy_lost_x100 > e.own_lost_x100 || siege_trade(&e));
         if tel {
             // Round 7g's answer beside it: `covers` of the units able to attack (heroes below their
             // odds and casters below war wizard odds left out), the worn-down rule once started.
@@ -1459,8 +1474,7 @@ pub(crate) fn strike(g: &mut Game, v: &mut View, op: &Op) {
         let best_odds = with_odds.iter().map(|&(_, o)| o).max().unwrap_or(0);
         let collateral = defs.len() >= 2 && with_odds.iter().any(|&(u, _)| g.unit_collateral_damage(u) > 0);
         // The damage `u` is expected to deal the defender it meets when it loses.
-        let cut = wall_cut(g, op.city, &[], false);
-        let dent = |u: UnitId| g.plot_get_best_defender(tp, None, Some(p), Some(u), false, false, false).map_or(0, |d| fight(g, u, d, tp, g.unit_curr_hit_points(d), cut).1);
+        let dent = |u: UnitId| g.plot_get_best_defender(tp, None, Some(p), Some(u), false, false, false).map_or(0, |d| fight(g, u, d, tp, g.unit_curr_hit_points(d)).1);
         let sacrifice = |u: UnitId| {
             let cost = g.d.units[g.units[u].unit_type].production_cost.max(1) as i64;
             let strength = dent(u) as i64 * 100;

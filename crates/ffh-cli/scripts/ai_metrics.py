@@ -172,7 +172,7 @@ def summarize(results, at):
             'shared': stat('cities', [c for c in alive if c.get('area_civs', 0) > 0]),
             'goals': goal_counts(alive),
             'towers': stat('towers'), 'legend3': stat('legend3_pm'), 'culture_pct': stat('culture_pct'),
-            'barb_units': '%.0f' % (sum(b['units'] for b in barbs) / max(1, len(barbs))),
+            'barb_units': '%.0f' % (sum(b['units'] - b.get('guards', 0) for b in barbs) / max(1, len(barbs))),
             'barb_cities': '%.1f' % (sum(b['cities'] for b in barbs) / max(1, len(barbs))),
             'religions': mean_range(religions, '%.1f'),
         }))

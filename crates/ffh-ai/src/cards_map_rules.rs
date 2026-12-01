@@ -446,7 +446,7 @@ fn wheeled_cities(g: &mut Game, v: &View) {
                 continue;
             }
             let plot = g.city_plot(c);
-            let (_, defense) = crate::production::garrison(g, p, plot);
+            let (_, defense, _) = crate::production::garrison(g, p, plot);
             let threat = crate::production::local_threat(g, p, plot, 2);
             if g.cities[c].population < 3 || threat <= 3 * defense.max(1) {
                 continue;

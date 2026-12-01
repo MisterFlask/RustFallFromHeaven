@@ -157,7 +157,7 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
         }
         let plot = g.city_plot(c);
         let threat = local_threat(g, p, plot, 2);
-        let (defenders, defense) = garrison(g, p, plot);
+        let (defenders, defense, _) = garrison(g, p, plot);
         // (A unit of an empire order goes to the army (`armies::turn`): not a fighter for the city.)
         let building_fighter = own_production_unit(g, c).is_some_and(|u| g.d.units[u].attack_rating() > 0);
         if threat == 0 {
@@ -258,10 +258,14 @@ fn besieging(g: &Game, p: PlayerId) -> bool {
     })
 }
 
-/// Our units on the city plot able to defend it, and their summed defense power.
-pub fn garrison(g: &Game, p: PlayerId, plot: PlotIdx) -> (i32, i32) {
+/// Our units on the city plot able to defend it, their summed defense power, and how many of them
+/// are soldiers (no city guard). The count and the power include the city's guards (docs/SIEGES.md;
+/// the owner's rule: the garrison quota counts them), a guard's power grown by the city's
+/// defence as a battle grows it.
+pub fn garrison(g: &Game, p: PlayerId, plot: PlotIdx) -> (i32, i32, i32) {
     let mut n = 0;
     let mut power = 0;
+    let mut soldiers = 0;
     for &u in &g.map.plots[plot].units {
         let unit = &g.units[u];
         // (A Caravan is no defender: in a route it moves by the rules, else it is bound for one.)
@@ -274,10 +278,15 @@ pub fn garrison(g: &Game, p: PlayerId, plot: PlotIdx) -> (i32, i32) {
         }
         if matches!(unit.ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER) | Some(UnitAIType::UNITAI_CITY_SPECIAL)) || info.only_defensive {
             n += 1;
-            power += crate::view::defense_power(g, u);
+            if g.unit_is_city_guard(u) {
+                power += crate::view::defense_power(g, u) * (100 + g.unit_guard_growth(u)) / 100;
+            } else {
+                soldiers += 1;
+                power += crate::view::defense_power(g, u);
+            }
         }
     }
-    (n, power)
+    (n, power, soldiers)
 }
 
 /// Summed attack power of enemy units within `range` plots, fog included
@@ -594,7 +603,9 @@ struct Ctx {
     capital: bool,
     pop: i32,
     threat: i32,
+    /// The garrison with the city's guards, and its soldiers (no guard).
     defenders: i32,
+    soldiers: i32,
     defense: i32,
     food_surplus: i32,
     production: i32,
@@ -630,7 +641,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     let plot = g.city_plot(c);
     let barbarian = g.player_is_barbarian(p);
     let leader = pl.personality_type.map(|l| &d.leader_heads[l]);
-    let (defenders, defense) = garrison(g, p, plot);
+    let (defenders, defense, soldiers) = garrison(g, p, plot);
     let ctx = Ctx {
         p,
         n_cities: pl.cities.len() as i32,
@@ -638,6 +649,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         pop: city.population,
         threat: local_threat(g, p, plot, 3),
         defenders,
+        soldiers,
         defense,
         food_surplus: g.city_yield_rate(c, YieldType::YIELD_FOOD) - g.city_food_consumption(c, false, 0),
         production: g.city_yield_rate(c, YieldType::YIELD_PRODUCTION),
@@ -698,8 +710,10 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
 
     // 1. Missing or overwhelmed garrison.
-    // Fortified defenders in a city fight at about 1.5x their strength.
-    if ctx.defenders == 0 || (ctx.threat > 0 && ctx.defense * 3 / 2 < ctx.threat && ctx.defenders < needed + 2) {
+    // Fortified defenders in a city fight at about 1.5x their strength. (Overwhelmed: the
+    // head-count cap counts soldiers only: guards that meet the quota still get soldiers beside
+    // them under a threat above their power.)
+    if ctx.defenders == 0 || (ctx.threat > 0 && ctx.defense * 3 / 2 < ctx.threat && ctx.soldiers < needed + 2) {
         if let Some(u) = best_unit(g, c, Role::Defense) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "garrison"));
         }
@@ -1762,6 +1776,35 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn trains_garrison(g: &Game, c: CityId) -> bool {
+        matches!(decide(&crate::Ai::new(), g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)))
+    }
+
+    /// The garrison quota counts the guards (the owner's rule, docs/SIEGES.md): a city whose five
+    /// guards meet it trains no soldier for it; under a threat above the guards' power the
+    /// emergency still trains soldiers.
+    #[test]
+    fn guards_meet_the_quota_but_not_an_overwhelming_threat() {
+        let mut g = crate::testkit::one_landmass_game(43);
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let plot = g.city_plot(c);
+        let (n, power, soldiers) = garrison(&g, p, plot);
+        assert_eq!((n, soldiers), (g.d.defines.city_guards, 0));
+        assert!(power > 0);
+        assert_eq!(local_threat(&g, p, plot, 3), 0);
+        assert!(!trains_garrison(&g, c), "the guards meet the quota");
+        // A horde next to it: more than the guards hold.
+        let b = g.barbarian_player();
+        let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+        for _ in 0..8 {
+            g.player_init_unit(b, axe, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        let threat = local_threat(&g, p, plot, 3);
+        assert!(threat > power * 3 / 2, "threat {threat} against the guards' {power}");
+        assert!(trains_garrison(&g, c), "soldiers beside the guards");
+    }
 
     #[test]
     fn heroes_are_trained_as_heroes() {

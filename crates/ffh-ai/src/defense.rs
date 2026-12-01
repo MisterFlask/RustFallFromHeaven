@@ -67,7 +67,7 @@ pub struct Rival {
 /// barbarians), with their weights.
 pub fn rivals(g: &Game, p: PlayerId) -> Vec<Rival> {
     let team = g.players[p].team;
-    let ours = g.team_get_defensive_power(team).max(1) as i64;
+    let ours = crate::diplomacy::defensive_power(g, team).max(1);
     let preparing = crate::diplomacy::preparing_target(g, team);
     let mut out = Vec::new();
     let mut power: BTreeMap<TeamId, i64> = BTreeMap::new();
@@ -146,7 +146,7 @@ pub struct Deterrence {
 /// to close. None when no neighbour sees an easy target (or at war with it: the war pool decides).
 pub fn deterrence(g: &Game, p: PlayerId) -> Option<Deterrence> {
     let team = g.players[p].team;
-    let ours = g.team_get_defensive_power(team).max(1) as i64;
+    let ours = crate::diplomacy::defensive_power(g, team).max(1);
     let mut best: Option<Deterrence> = None;
     for r in g.player_ids() {
         let pl = &g.players[r];

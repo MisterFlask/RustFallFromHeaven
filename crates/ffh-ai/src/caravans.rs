@@ -395,7 +395,7 @@ pub fn idle_caravans(g: &Game, p: PlayerId) -> (Vec<UnitId>, i32) {
 /// garrison's defence (`production::decide`'s `safe`).
 fn safe(g: &Game, p: PlayerId, c: CityId) -> bool {
     let plot = g.city_plot(c);
-    let (n, defense) = crate::production::garrison(g, p, plot);
+    let (n, defense, _) = crate::production::garrison(g, p, plot);
     n > 0 && crate::production::local_threat(g, p, plot, 3) * 2 <= defense
 }
 

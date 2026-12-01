@@ -70,6 +70,12 @@ pub fn ready(g: &Game, p: PlayerId, spell: SpellType) -> bool {
     ready_for_ritual(g, p, spell)
 }
 
+/// Player `p`'s units without its city guards (docs/SIEGES.md: five in every city, they would
+/// meet the unit-count conditions below by themselves).
+fn units(g: &Game, p: PlayerId) -> i32 {
+    g.players[p].num_units() - g.player_num_city_guards(p)
+}
+
 /// True once player `p`'s world spell `spell` has its moment by the AI's timing: when the AI
 /// starts the world ritual that brings it.
 pub fn ready_for_ritual(g: &Game, p: PlayerId, spell: SpellType) -> bool {
@@ -82,15 +88,15 @@ pub fn ready_for_ritual(g: &Game, p: PlayerId, spell: SpellType) -> bool {
     match w {
         World::Ardor => pl.great_people_created >= 5,
         World::DivineRetribution | World::MarchOfTheTrees | World::Sanctuary => wars() >= 2,
-        World::ForTheHorde => g.players[g.barbarian_player()].num_units() >= 60,
+        World::ForTheHorde => units(g, g.barbarian_player()) >= 60,
         World::Legends | World::Rally => pl.num_cities() >= 5,
-        World::IntoTheMist => pl.num_units() >= 40,
+        World::IntoTheMist => units(g, p) >= 40,
         World::ReligiousFervor => g.player_get_state_religion(p).is_some_and(|r| pl.cities.iter().filter(|&&c| g.cities[c].has_religion[r]).count() >= 5),
         // (Decided by `expert_moment`: the reworked spell has no FfH condition.)
         World::RagingSeas => false,
         World::Revelry => pl.total_population >= 25,
-        World::VeilOfNight => pl.num_units() >= 25 && wars() == 0,
-        World::Warcry => pl.num_units() >= 25 && wars() > 0,
+        World::VeilOfNight => units(g, p) >= 25 && wars() == 0,
+        World::Warcry => units(g, p) >= 25 && wars() > 0,
         World::Worldbreak => g.get_global_counter() >= 50,
     }
 }
@@ -113,7 +119,7 @@ fn expert_moment(g: &Game, p: PlayerId, w: World) -> Option<bool> {
     Some(match w {
         World::RagingSeas => civ_war(),
         // Into the Mist (the Sidar's; `civs/sidar.rs`): for a war, or with 60 units.
-        World::IntoTheMist => crate::civs::world_spell::war_or_preparing(g, p) || pl.num_units() >= 60,
+        World::IntoTheMist => crate::civs::world_spell::war_or_preparing(g, p) || units(g, p) >= 60,
         World::Worldbreak => g.get_global_counter() >= 20 && civ_war(),
         World::ReligiousFervor => g.player_get_state_religion(p).is_some_and(|r| {
             let with = pl.cities.iter().filter(|&&c| g.cities[c].has_religion[r]).count();
