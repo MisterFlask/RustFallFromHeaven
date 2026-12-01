@@ -664,22 +664,19 @@ impl Game {
     }
 
     /// Sets player `p`'s `muster_levy_percent`: 0 with no active muster from the pool or nothing
-    /// needed; else the whole percent that covers what the active musters need, at most
-    /// `MUSTER_POOL_PERCENT` and at least 1 (the full percent when the cities would give
-    /// nothing). Called after every muster and commission change and before its cities produce.
+    /// needed; else the lowest whole percent at which what the cities give (each city's rounded
+    /// down) covers what the active musters need, at most `MUSTER_POOL_PERCENT` (the full percent
+    /// when the cities would give nothing). Called after every muster and commission change and
+    /// before its cities produce.
     pub fn player_muster_update_levy(&mut self, p: PlayerId) {
         let full = self.d.defines.muster_pool_percent;
         let need: i32 = self.player_pool_musters(p).iter().map(|&a| self.army_muster_need(a)).sum();
         let percent = if need <= 0 {
             0
         } else {
-            let pool = self.player_muster_pool_full(p);
-            if pool <= 0 {
-                full
-            } else {
-                let wanted = (full as i64 * need as i64 + pool as i64 - 1) / pool as i64;
-                (wanted.min(full as i64) as i32).max(1)
-            }
+            // (What each city gives at 100%: its production, or 0 for a city that gives nothing.)
+            let rates: Vec<i32> = self.players[p].cities.iter().filter(|&&c| self.cities.contains(c)).map(|&c| self.city_muster_levy_at(c, 100)).collect();
+            (1..full).find(|&percent| rates.iter().map(|&r| r * percent / 100).sum::<i32>() >= need).unwrap_or(full)
         };
         self.players[p].muster_levy_percent = percent;
     }

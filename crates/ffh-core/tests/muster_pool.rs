@@ -26,17 +26,19 @@ fn cost(w: &World, c: CityId, name: &str) -> i32 {
     w.g.city_production_needed_unit(c, w.ty(name))
 }
 
-/// The percent the levy should be for `need` (docs/MUSTER.md, section 6).
+/// What the cities give at `percent` (each city's rounded down).
+fn gives(w: &World, percent: i32) -> i32 {
+    [w.home, w.port].iter().map(|&c| w.g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * percent / 100).sum()
+}
+
+/// The percent the levy should be for `need` (docs/MUSTER.md, section 6): the lowest at which
+/// the cities' gives cover it, at most the full one.
 fn expected_percent(w: &World, need: i32) -> i32 {
     let full = w.g.d.defines.muster_pool_percent;
-    let pool = w.g.player_muster_pool_full(P0);
     if need <= 0 {
-        0
-    } else if pool <= 0 {
-        full
-    } else {
-        ((full * need + pool - 1) / pool).clamp(1, full)
+        return 0;
     }
+    (1..full).find(|&percent| gives(w, percent) >= need).unwrap_or(full)
 }
 
 #[test]
@@ -144,8 +146,34 @@ fn the_lower_percent_when_little_is_needed() {
     let percent = w.g.players[P0].muster_levy_percent;
     assert_eq!(percent, expected_percent(&w, c));
     assert!(percent < w.g.d.defines.muster_pool_percent, "{percent}");
+    // The lowest percent that pays the pick in one turn: the gives cover it, one percent less
+    // would not.
+    assert!(gives(&w, percent) >= c, "{percent}% gives {} of {c}", gives(&w, percent));
+    assert!(gives(&w, percent - 1) < c, "{}% gives {} of {c}", percent - 1, gives(&w, percent - 1));
+    assert_eq!(w.g.army_muster_picks(a)[0].2, 1);
     let calc = w.g.player_muster_pool_calc(P0);
     assert!(calc[0].contains(&format!("{percent}% ×")), "{calc:?}");
+    // The turn pays it: both cities produce, the pool is spent, the unit joins.
+    let n = w.g.army_units(a).len();
+    for city in [w.home, w.port] {
+        w.g.city_do_production(city, false);
+    }
+    w.g.player_muster_pool_turn(P0);
+    assert_eq!(w.g.army_units(a).len(), n + 1);
+}
+
+/// A city with nothing to build gives the pool as well.
+#[test]
+fn an_idle_city_gives() {
+    let mut w = world();
+    let warrior = w.ty("UNIT_WARRIOR");
+    let a = { let c = w.home; commissioned(&mut w, c, 2) };
+    w.g.army_muster(P0, a, &[warrior; 4], None).unwrap();
+    assert!(w.g.cities[w.port].order_queue.is_empty());
+    let levy = w.g.city_muster_levy(w.port);
+    assert!(levy > 0);
+    w.g.city_do_production(w.port, false);
+    assert_eq!(w.g.players[P0].muster_pool, levy);
 }
 
 #[test]

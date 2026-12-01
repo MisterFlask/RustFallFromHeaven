@@ -1166,6 +1166,15 @@ impl Game {
             ai_choose_production(self, c);
         }
 
+        // The muster pool (docs/MUSTER.md, section 6): what the city gives, taken off its hammers
+        // by `city_production_difference`. A city with nothing to build gives as well (a city in
+        // disorder or on a process gives nothing: `city_muster_levy`).
+        let levy = self.city_muster_levy(c);
+        if levy > 0 {
+            let owner = self.cities[c].owner;
+            self.players[owner].muster_pool += levy;
+        }
+
         if !allow_no_production && !self.city_is_production(c) {
             return;
         }
@@ -1178,14 +1187,6 @@ impl Game {
 
         if self.city_is_disorder(c) {
             return;
-        }
-
-        // The muster pool (docs/MUSTER.md, section 6): what the city gives, taken off its hammers
-        // by `city_production_difference`.
-        let levy = self.city_muster_levy(c);
-        if levy > 0 {
-            let owner = self.cities[c].owner;
-            self.players[owner].muster_pool += levy;
         }
 
         if self.city_is_production(c) {
