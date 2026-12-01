@@ -399,10 +399,7 @@ impl Game {
             let colours = attack && self.unit_false_colours_team(u, plot).is_some();
             if self.unit_can_attack(u) {
                 if (attack || !self.unit_can_coexist_with_enemy_unit(u, None)) && (!self.unit_is_human(u) || self.plot_is_visible(plot, team)) {
-                    // Not in C++ (docs/SIEGES.md): an enemy city's standing Sentinels defend it,
-                    // so moving into it is an attack even with no unit there.
-                    let walls = self.engage_applies(u, plot) && self.plot_has_enemy_sentinels(plot, team);
-                    if (self.plot_is_visible_enemy_unit_for_unit(plot, u) || walls || colours) != attack {
+                    if (self.plot_is_visible_enemy_unit_for_unit(plot, u) || colours) != attack {
                         if !declare_war
                             || (self.plot_is_visible_other_unit(plot, owner) != attack
                                 && !(attack

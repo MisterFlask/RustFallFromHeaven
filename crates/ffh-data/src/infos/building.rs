@@ -304,9 +304,6 @@ pub struct BuildingInfo {
     pub defense_modifier: i32,
     /// C++ `getBombardDefenseModifier()`, XML `<iBombardDefense>`.
     pub bombard_defense_modifier: i32,
-    /// Not in C++: XML `<iSentinels>` (docs/SIEGES.md): the Sentinels a city with this building has
-    /// (the most any of its buildings gives).
-    pub sentinels: i32,
     /// This game's (docs/CARDS.md, the Free City Charter): percent more defence for the units of
     /// the city's team fighting in it (`defender_defense`).
     pub defender_defense: i32,
@@ -584,7 +581,6 @@ pub fn read_building(rd: &Rd) -> BuildingInfo {
         free_techs: rd.int("free_techs"),
         defense_modifier: rd.int("defense"),
         bombard_defense_modifier: rd.int("bombard_defense"),
-        sentinels: rd.int("sentinels"),
         defender_defense: rd.int("defender_defense"),
         all_city_defense_modifier: rd.int("all_city_defense"),
         naval_capture_percent: rd.int("naval_capture_percent"),

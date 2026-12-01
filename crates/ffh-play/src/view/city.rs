@@ -506,8 +506,7 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
         "culture_rate" => g.city_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE) / 100,
         "defense" => g.city_defense_modifier(c, false),
         "defense_damage" => city.defense_damage,
-        // Sieges (docs/SIEGES.md): besieged (by how many units), and each Sentinel's HP left in
-        // percent with its max HP in a battle.
+        // Sieges (docs/SIEGES.md): besieged (by how many units).
         "besieged" => g.city_is_besieged(c),
         "besiegers" => g.city_besiegers(c).len(),
         "siege" => crate::view::sieges::city(v, c),
@@ -516,8 +515,6 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
         "sally" => crate::view::raids::sally(v, c),
         // Named seas (docs/NAVAL.md, 4.4 and 10): the harbour, open or blockaded (null on no sea).
         "harbour" => crate::view::seas::harbour_json(v, c),
-        "sentinels" => sentinels_json(g, c),
-        "sentinel_max_hp" => g.city_sentinel_max_hp(c),
         "maintenance" => g.city_maintenance(c),
         // Trade (docs/TRADE.md, section 9): the routes from and into the city, each with its pay to
         // this city.
@@ -572,9 +569,4 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
     // taken off).
     crate::view::rituals::city_fields(g, c, &mut out);
     Ok(out)
-}
-
-/// City `c`'s Sentinels (docs/SIEGES.md): each one's HP left in percent (0: breached).
-pub fn sentinels_json(g: &ffh_core::game::Game, c: CityId) -> Json {
-    Json::Arr((0..g.city_sentinel_count(c)).map(|k| Json::from(100 - g.city_sentinel_damage(c, k))).collect())
 }

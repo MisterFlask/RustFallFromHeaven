@@ -30,6 +30,8 @@
 //! | the unit's own fortification, city defence (`iCityDefense`), hills, feature and terrain defence | on the defending side | on the defending side |
 //! | city attack, hills, feature and terrain attack against the defended plot | on the attacking side | on the attacking side |
 //! | `AMPHIB_ATTACK_MODIFIER` | on the attacking side only | no |
+//! | a city guard's growth with its city's defence (docs/SIEGES.md; its magic defence and max HP too) | no | yes (`CityDefense`; against a missile the plot's own defence holds it) |
+//! | the Cairn's `engagement_defense` or a Bastion's `battle_defender_defense` on the defended plot, the larger | no | on the defending side |
 //! | `RIVER_ATTACK_MODIFIER` | removed: the river costs slots (Q9) | |
 //! | kamikaze, free wins against barbarians | not read (FfH sets neither) | |
 //!
@@ -217,14 +219,16 @@ impl Game {
     }
 
     /// The unit's maximum HP in an engagement (plan 4.1): its HP stat, +10% for each stack of
-    /// Reinforced (Ritual: Upgrade). Its damage (a percentage) carries over proportionally.
+    /// Reinforced (Ritual: Upgrade), and for a city guard times (100 + its city's defence) / 100
+    /// (docs/SIEGES.md). Its damage (a percentage) carries over proportionally.
     pub fn unit_engage_max_hp(&self, u: UnitId) -> i32 {
         let hp = self.unit_stat(u, StatType::Hp);
         let stacks = self.units[u].reinforced.max(0);
-        if stacks == 0 {
+        let grow = self.unit_guard_growth(u);
+        if stacks == 0 && grow == 0 {
             return hp;
         }
-        (hp as i64 * (100 + 10 * stacks as i64) / 100).min(i32::MAX as i64 / 200) as i32
+        (hp as i64 * (100 + 10 * stacks as i64) / 100 * (100 + grow as i64) / 100).min(i32::MAX as i64 / 200) as i32
     }
 
     // A unit's values in a formation battle (docs/ENGAGEMENTS.md, "Per-unit values"): its stats,
@@ -343,28 +347,26 @@ impl Game {
             ma: self.engage_magic_x100(hitter, true),
             md: self.engage_magic_x100(target, false),
             spell_pct: self.engage_spell_pct(hitter, Some(target)),
-            pct: self.engage_pair_pct(hitter, Some(target)),
+            pct: self.engage_pair_pct(hitter, target),
         }
     }
 
-    /// The percentage of `hitter`'s hits' damage on `target` (`None`: a city's Sentinel): `100 +`
-    /// its damage against the target's unit combat (and against a large target, or walls), times
-    /// `100 -` the target's resistance to the hitter's unit combat, at least 0 (docs/UNIT_ROLES.md,
-    /// L1 and L2).
-    pub fn engage_pair_pct(&self, hitter: UnitId, target: Option<UnitId>) -> i32 {
+    /// The percentage of `hitter`'s hits' damage on `target`: `100 +` its damage against the
+    /// target's unit combat (and against a large target, or a city guard), times `100 -` the
+    /// target's resistance to the hitter's unit combat, at least 0 (docs/UNIT_ROLES.md, L1 and
+    /// L2).
+    pub fn engage_pair_pct(&self, hitter: UnitId, target: UnitId) -> i32 {
         let ht = &self.d.units[self.units[hitter].unit_type];
-        let up = match target {
-            Some(t) => {
-                let mut v = self.unit_engage_damage_vs(hitter, self.unit_get_unit_combat_type(t));
-                if self.unit_engage_large(t) {
-                    v += ht.damage_vs_large;
-                }
-                v
-            }
-            // Card: Fire Arrows: a promotion's damage to walls too (more_cards.rs).
-            None => self.unit_damage_vs_walls(hitter),
-        };
-        let down = target.map_or(0, |t| self.unit_engage_resist_vs(t, self.unit_get_unit_combat_type(hitter)));
+        let mut up = self.unit_engage_damage_vs(hitter, self.unit_get_unit_combat_type(target));
+        if self.unit_engage_large(target) {
+            up += ht.damage_vs_large;
+        }
+        // Siege engines, the Siege Colossus and Fire Arrows: more damage to city guards
+        // (more_cards.rs).
+        if self.unit_is_city_guard(target) {
+            up += self.unit_damage_vs_guards(hitter);
+        }
+        let down = self.unit_engage_resist_vs(target, self.unit_get_unit_combat_type(hitter));
         ((100 + up).max(0) as i64 * (100 - down).max(0) as i64 / 100) as i32
     }
 
@@ -410,7 +412,7 @@ impl Game {
 
     /// The percentage of its spells' damage `hitter` deals to `target`: 100 less the target's
     /// resistance to the damage type of the spell it casts (none for the magic bolt), at least 0.
-    /// `None`: a target with no resistances (a city's Sentinel).
+    /// `None`: a target not known yet.
     pub fn engage_spell_pct(&self, hitter: UnitId, target: Option<UnitId>) -> i32 {
         // Card: a Spellsword's strike spell (docs/CARDS.md).
         let spell = self.unit_engage_spell(hitter).or_else(|| self.unit_battle_magic(hitter).strike_spell);
@@ -424,11 +426,27 @@ impl Game {
     fn engage_magic_terms(&self, u: UnitId, magic: bool, log: &mut TermLog) -> CombatTerms {
         log.reset(self, u);
         let unit = &self.units[u];
-        let (terms, s) = magic_terms_of(self.d, unit.unit_type, |p| unit.has_promotion[p], &unit.stat_flat, &unit.stat_pct, magic);
+        let (mut terms, s) = magic_terms_of(self.d, unit.unit_type, |p| unit.has_promotion[p], &unit.stat_flat, &unit.stat_pct, magic);
         if log.listing() {
             self.engage_own_percent_terms(u, s, terms.modifier, log);
         }
+        // A city guard's magic defence grows with its city's defence (docs/SIEGES.md).
+        if !magic {
+            terms.modifier += self.unit_guard_growth_term(u, log);
+        }
         terms
+    }
+
+    /// The percent a city guard's HP, defence and magic defence grow by (docs/SIEGES.md): its
+    /// city's defence ([`Game::city_guard_defense`]); 0 for a unit that is no guard of a city.
+    pub fn unit_guard_growth(&self, u: UnitId) -> i32 {
+        self.unit_guard_city(u).map_or(0, |c| self.city_guard_defense(c))
+    }
+
+    /// [`Game::unit_guard_growth`] as a term of a defence (`TermSource::CityDefense`).
+    fn unit_guard_growth_term(&self, u: UnitId, log: &mut TermLog) -> i32 {
+        let pct = self.unit_guard_growth(u);
+        log.push(pct, || TermSource::CityDefense)
     }
 
     /// Unit `u`'s A on side `side` of the attack `ctx` against nobody in particular (its own
@@ -439,7 +457,7 @@ impl Game {
     }
 
     /// Unit `u`'s Dv on side `side` of the attack `ctx` against a hitter with no unit terms (a
-    /// city's Sentinel: docs/SIEGES.md), x100.
+    /// ship's shot from the coast: `shore.rs`), x100.
     pub fn engage_dv_alone(&self, u: UnitId, side: Side, ctx: &HitCtx) -> i32 {
         self.engage_combat_terms(u, None, ctx, side, false, &mut TermLog::none()).strength()
     }
@@ -572,10 +590,16 @@ impl Game {
                 }
             } else if side == Side::Defender && !ctx.fields {
                 modifier += self.engage_own_defense_terms(u, ctx.to, log);
-                // Card: the Cairn's defence, on the defender's Dv only (more_cards.rs).
-                if let Some((i, pct)) = self.plot_engagement_defense(ctx.to) {
-                    modifier += log.push(pct, || TermSource::Improvement(i));
+                // Card: the Cairn's or the Bastion's defence, on the defender's Dv only
+                // (more_cards.rs).
+                if let Some((src, pct)) = self.engage_defender_defense(ctx.to, self.unit_get_team(u)) {
+                    modifier += log.push(pct, || src);
                 }
+            }
+            // A city guard grows with its city's defence (docs/SIEGES.md); against a missile its
+            // city's defence is already in the plot's own defence above (once, not twice).
+            if !(side == Side::Defender && ctx.cover) {
+                modifier += self.unit_guard_growth_term(u, log);
             }
         }
 

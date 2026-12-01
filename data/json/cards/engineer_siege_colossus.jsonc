@@ -1,6 +1,6 @@
 // E15 Siege Colossus, the owner's rework (docs/DECKS_ROUND8.md C.7): national 1, hard; 400 hammers;
-// large, tier 4, HP 120, attack 120, defence 100, front row. The battle's first pass: BOMBARD (the Sentinels
-// first), double damage against walls; then STRIKE with TRAMPLE (`engage_first_pass`). On the map it bombards a city from 2
+// large, tier 4, HP 120, attack 120, defence 100, front row. The battle's first pass: BOMBARD, double damage
+// against city guards (`damage_vs_guards`); then STRIKE with TRAMPLE (`engage_first_pass`). On the map it bombards a city from 2
 // plots away (rate 30), and the city counts as besieged until its next turn.
 {
   "techs": [
@@ -40,7 +40,7 @@
       ],
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "engage_first_pass": {"action": "BOMBARD"},
-      "damage_vs_walls": 100,
+      "damage_vs_guards": 100,
       "large": true,
       "class": "UNITCLASS_SIEGE_COLOSSUS",
       "unit_combat": "UNITCOMBAT_SIEGE",
@@ -77,10 +77,10 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS": "Siege Colossus",
-    "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS_HELP": "[ICON_BULLET]Allows the Siege Colossus (one per player, 400 [ICON_PRODUCTION]): large, tier 4, HP 120, attack 120, defence 100; it stands in the front row.[NEWLINE][ICON_BULLET]In battle: the first pass, Bombard (the Sentinels first); then Strike with Trample. +100% damage to Sentinels.[NEWLINE][ICON_BULLET]On the map: bombards a city up to 2 plots away (rate 30%); the city counts as besieged until its next turn.",
+    "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS_HELP": "[ICON_BULLET]Allows the Siege Colossus (one per player, 400 [ICON_PRODUCTION]): large, tier 4, HP 120, attack 120, defence 100; it stands in the front row.[NEWLINE][ICON_BULLET]In battle: the first pass, Bombard; then Strike with Trample. +100% damage to city guards.[NEWLINE][ICON_BULLET]On the map: bombards a city up to 2 plots away (rate 30%); the city counts as besieged until its next turn.",
     "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS_PEDIA": "A walking tower of bronze and timber, the work of a great engineer and a hundred smiths.",
     "TXT_KEY_UNIT_SIEGE_COLOSSUS": "Siege Colossus",
     "TXT_KEY_UNIT_SIEGE_COLOSSUS_PEDIA": "It hurls stones from beyond the reach of the walls, then walks up to them and tears them down.",
-    "TXT_KEY_UNIT_SIEGE_COLOSSUS_STRATEGY": "Bombard the city from two plots away while the army comes up: the city stops repairing and healing. In the assault it breaks the Sentinels in the first pass and tramples the line after."
+    "TXT_KEY_UNIT_SIEGE_COLOSSUS_STRATEGY": "Bombard the city from two plots away while the army comes up: the city stops repairing and healing. In the assault it bombards in the first pass and tramples the line after."
   }
 }

@@ -75,11 +75,11 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
     }
     match presence {
         Some(Presence::Grounding) => say("while it is in the line at the start, enemy charges are strikes for the battle (front of a lane, no charge bonus)".to_string()),
-        Some(Presence::Madness) => say("while it is in the line at the start, the enemy unit with the highest attack (not a Sentinel) hits its own side in the first pass".to_string()),
+        Some(Presence::Madness) => say("while it is in the line at the start, the enemy unit with the highest attack hits its own side in the first pass".to_string()),
         None => {}
     }
     if *revive > 0 {
-        say(format!("once per battle, its heal also brings back the first unit of its side that fell, at {revive}% HP, in its cell if free, else the rear cell of its lane (not a Sentinel)"));
+        say(format!("once per battle, its heal also brings back the first unit of its side that fell, at {revive}% HP, in its cell if free, else the rear cell of its lane"));
     }
     if *dispel {
         say("each hit it lands ends the target's charms and its dispellable promotions' battle effects for the battle".to_string());
@@ -105,10 +105,10 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
 }
 
 /// The battle kit of a unit type or promotion (docs/CARDS.md, "New data keys"; the batch "battle
-/// more"), a line each: its shield, arrows at the walls, drums, charge, immunities and Sentinels.
-/// Bare rules text.
+/// more"), a line each: its shield, drums, charge, immunities and the defence it gives its plot's
+/// defenders. Bare rules text.
 pub(super) fn kit_lines(b: &mut String, k: &BattleKit) {
-    let BattleKit { shield, shots_at_walls, drums, charge_anywhere, immune_spells, immune_charms, immune_hexes, sentinels, sentinel_defense } = k;
+    let BattleKit { shield, drums, charge_anywhere, immune_spells, immune_charms, immune_hexes, defender_defense } = k;
     let mut say = |text: String| {
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]In battle: ");
@@ -116,9 +116,6 @@ pub(super) fn kit_lines(b: &mut String, k: &BattleKit) {
     };
     if *shield > 0 {
         say(format!("in the front row, it takes the shots, stones and damage spells aimed at the units in its lane; {shield}% less damage from shots, stones and spells"));
-    }
-    if *shots_at_walls {
-        say("its shots hit the enemy's standing Sentinels first, as stones do (no city penalty on a Sentinel)".to_string());
     }
     if *drums > 0 {
         say(format!("while it fights, its side is immune to fear and has +{drums} speed in the first pass"));
@@ -130,9 +127,8 @@ pub(super) fn kit_lines(b: &mut String, k: &BattleKit) {
     if !immune.is_empty() {
         say(format!("immune to {}", immune.join(", ")));
     }
-    if *sentinels > 0 {
-        let grown = if *sentinel_defense != 0 { format!(", HP and defence {sentinel_defense:+}%") } else { String::new() };
-        say(format!("when its plot is attacked, its side fights with {sentinels} more Sentinels{grown} (whole each battle; they hold no plot)"));
+    if *defender_defense != 0 {
+        say(format!("when its plot is attacked, the defender's units have {defender_defense:+}% defence"));
     }
 }
 
@@ -254,7 +250,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         pursuit,
         magic,
         kit,
-        damage_vs_walls,
+        damage_vs_guards,
         naval_damage_vs,
         spell_damage_modify,
         city_attack_percent,
@@ -456,9 +452,9 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     lever_lines(b, d, damage_vs, resist_vs, *armor, *armor_piercing, *pursuit);
     magic_lines(b, d, magic);
     kit_lines(b, kit);
-    if *damage_vs_walls != 0 {
+    if *damage_vs_guards != 0 {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: {damage_vs_walls:+}% damage to Sentinels"));
+        b.push_str(&format!("[ICON_BULLET]In battle: {damage_vs_guards:+}% damage to city guards"));
     }
     let naval: Vec<String> = naval_damage_vs.iter_enumerated().filter(|x| *x.1 != 0).map(|(c, v)| format!("{v:+}% {}", display(d, c))).collect();
     if !naval.is_empty() {

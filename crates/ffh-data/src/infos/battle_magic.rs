@@ -32,7 +32,7 @@ pub struct BattleMagic {
     /// `battle_presence`: a pre-battle hex of its presence.
     pub presence: Option<Presence>,
     /// `battle_revive`: once per battle, its heal also brings back the first unit of its side that
-    /// fell in the battle, at this percent of its HP (never a Sentinel).
+    /// fell in the battle, at this percent of its HP.
     pub revive: i32,
     /// `battle_dispel`: each hit it lands ends the target's charms and the battle effects of its
     /// dispellable promotions for the rest of the battle.

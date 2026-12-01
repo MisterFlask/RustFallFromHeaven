@@ -409,10 +409,6 @@ impl Game {
             // changeBuildingDefense, changeBuildingBombardDefense (UI dirty bits aside)
             self.cities[c].building_defense += info.defense_modifier * change;
             self.cities[c].building_bombard_defense += info.bombard_defense_modifier * change;
-            // Not in C++ (docs/SIEGES.md): new Sentinels start whole (breached if besieged).
-            if info.sentinels > 0 {
-                self.city_sync_sentinels(c);
-            }
 
             // changeBaseGreatPeopleRate
             self.cities[c].base_great_people_rate += info.great_people_rate_change * change;
@@ -827,9 +823,9 @@ impl Game {
     }
 
     /// C++ `CvCity::isBombardable` (CvCity.cpp:7446-7454). C++ allows `pUnit == NULL`. Not in
-    /// C++ (docs/SIEGES.md): a bombard hits the city's Sentinels and soldiers, not its defence, so
-    /// the city is bombardable while it has a Sentinel standing or (for `unit`) a soldier a bombard
-    /// would still hurt.
+    /// C++ (docs/SIEGES.md): a bombard hits the city's guards and soldiers, not its defence, so the
+    /// city is bombardable while it has a guard living or (for `unit`) a soldier a bombard would
+    /// still hurt.
     pub fn city_is_bombardable(&self, c: CityId, unit: Option<UnitId>) -> bool {
         match unit {
             // docs/RAIDS.md, section 13: a raid bombards no city.
@@ -838,7 +834,7 @@ impl Game {
                     && !self.team_in_raid_war(self.players[self.units[unit].owner].team, self.city_team(c))
                     && self.city_bombard_hurts(c, unit)
             }
-            None => !self.city_sentinels_standing(c).is_empty(),
+            None => !self.city_guard_units(c).is_empty(),
         }
     }
 

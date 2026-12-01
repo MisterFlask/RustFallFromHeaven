@@ -269,7 +269,7 @@ fn req_free_city_charter(_g: &Game, _caster: UnitId, _call: &PyCall) -> Option<S
 
 /// `spellFreeCityCharter(caster)` at a city: it becomes the Free City, a civilization of its own
 /// (+4 attitude toward the caster) that keeps its buildings and garrison, with a Wall of Stone and
-/// the Charter (three Sentinels, +50% defence for the units fighting in it).
+/// the Charter (+50% defence for the units fighting in it).
 fn spell_free_city_charter(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
     let Some(SpellTarget::City(c)) = g.spell_target else { return };

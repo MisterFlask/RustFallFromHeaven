@@ -5,8 +5,7 @@
 //! | Key | On | What |
 //! |---|---|---|
 //! | `pre_battle_damage` | building | at the start of every battle at its city, each attacking unit in a row loses a percent of its max HP |
-//! | `sentinel_ranged_resist` | building | its city's Sentinels take less damage from bombards, BOMBARD and SHOOT |
-//! | `sentinel_unit` | building | its city's Sentinels fight with another unit type's attack and HP |
+//! | `guard_ranged_resist` | building | its city's guards take less damage from bombards, BOMBARD and SHOOT |
 //! | `hold_melee_passes` | building | in the first battle at its city each turn, the attacker's STRIKE, CHARGE and STAB are spent in the first passes of round 1 |
 //! | `last_stand_damage` | building | once half the city's committed defenders have fallen, the rest deal more damage |
 //! | `never_lost_damage` | building | while the city has never changed hands, its defenders deal more damage |
@@ -38,16 +37,13 @@ pub struct PreBattleDamage {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BuildingBattle {
     pub pre_battle_damage: Option<PreBattleDamage>,
-    /// Percent less damage its city's Sentinels take from bombards on the map and from BOMBARD
-    /// and SHOOT in battle.
-    pub sentinel_ranged_resist: i32,
-    /// Its city's Sentinels fight with this unit type's attack and HP (one cell each, grown by the
-    /// city's defence as before).
-    pub sentinel_unit: Option<UnitType>,
+    /// Percent less damage its city's guards take from bombards on the map and from BOMBARD and
+    /// SHOOT in battle.
+    pub guard_ranged_resist: i32,
     /// In the first battle at its city each game turn, the attacker's STRIKE, CHARGE and STAB
     /// actions are spent in this many first passes of round 1.
     pub hold_melee_passes: i32,
-    /// In a battle at its city, once half of the defender's committed units (not Sentinels) have
+    /// In a battle at its city, once half of the defender's committed units have
     /// fallen, the rest deal this percent more damage.
     pub last_stand_damage: i32,
     /// While its city has never changed hands, the defender's units deal this percent more
@@ -66,8 +62,7 @@ impl BuildingBattle {
 pub fn read_building_battle(rd: &Rd, building: &str) -> BuildingBattle {
     BuildingBattle {
         pre_battle_damage: read_pre_battle_damage(rd, building),
-        sentinel_ranged_resist: rd.int("sentinel_ranged_resist"),
-        sentinel_unit: rd.rf::<UnitType>("sentinel_unit"),
+        guard_ranged_resist: rd.int("guard_ranged_resist"),
         hold_melee_passes: rd.int("hold_melee_passes"),
         last_stand_damage: rd.int("last_stand_damage"),
         never_lost_damage: rd.int("never_lost_damage"),

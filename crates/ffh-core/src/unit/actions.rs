@@ -1498,11 +1498,11 @@ impl Game {
             bombard_modifier -= self.cities[bombard_city].building_bombard_defense;
         }
 
-        // Not in C++ (docs/SIEGES.md): the bombard hits the city's Sentinels (its rate, less the
-        // walls' bombard defence, in percent of their HP) and its soldiers (half that, never below
-        // the floor), not its defence.
+        // Not in C++ (docs/SIEGES.md): the bombard hits the city's guards (its rate, less the
+        // walls' bombard defence and the guards' resistance, in percent of their HP; it can kill
+        // them) and its soldiers (half the rate, never below the floor), not its defence.
         let pct = (self.unit_bombard_rate(u) * std::cmp::max(0, 100 + bombard_modifier)) / 100;
-        let (walls, soldiers) = self.city_bombard_damage(bombard_city, u, pct);
+        let (guards, soldiers) = self.city_bombard_damage(bombard_city, u, pct);
         // Card: Siege Colossus (docs/CARDS.md): its bombard besieges the city until its turn.
         if self.d.units[self.units[u].unit_type].bombard_besieges {
             self.cities[bombard_city].besieged_by_bombard = true;
@@ -1510,7 +1510,7 @@ impl Game {
         let turn = self.game_turn();
         let at = self.map.xy(target_plot);
         let name = self.cities[bombard_city].name.clone();
-        let msg = format!("{name} bombarded: {walls} Sentinels and {soldiers} defenders hit ({pct}%)");
+        let msg = format!("{name} bombarded: {guards} guards and {soldiers} defenders hit ({pct}%)");
         for owner in [self.units[u].owner, self.cities[bombard_city].owner] {
             let m = msg.clone();
             self.log.msg_at(turn, Some(owner), at, || m);

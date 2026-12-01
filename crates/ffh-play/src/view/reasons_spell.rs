@@ -199,7 +199,7 @@ fn sought_text(g: &Game, s: Sought) -> String {
         Sought::LegionCity => "Cast in a city of yours whose Gilded Legion has not chosen.".to_string(),
         Sought::LegionCivilization => "Requires a living civilization you have met, not barbarian, other than yours.".to_string(),
         Sought::BuyOutTarget => "Requires an enemy land unit next to the caster that you see, at a price you can pay.".to_string(),
-        Sought::WalledCity => "Requires a city at war with you next to the caster, with Sentinels standing.".to_string(),
+        Sought::WalledCity => "Requires a city at war with you next to the caster, with guards.".to_string(),
         Sought::FalseColoursUnit => "Requires another unit of yours on the plot that can attack, without false colours.".to_string(),
         Sought::UnpackSite(n) => format!("Requires a city site within {n} plots of where the city packed up."),
         Sought::PatrianSites => "Requires two free city sites for the Patrians.".to_string(),

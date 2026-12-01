@@ -194,7 +194,6 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         free_techs,
         defense_modifier,
         bombard_defense_modifier,
-        sentinels,
         defender_defense,
         all_city_defense_modifier,
         naval_capture_percent,
@@ -711,10 +710,6 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     }
     if *bombard_defense_modifier != 0 {
         add(&mut h, "TXT_KEY_BUILDING_BOMBARD_DEFENSE_MOD", &[Arg::N(-*bombard_defense_modifier)]);
-    }
-    if *sentinels > 0 {
-        h.push_str(NEWLINE);
-        h.push_str(&format!("[ICON_BULLET]{sentinels} Sentinels: wall sections that fight in the front row of the city's battles (they grow with its defence, repair only when it is not besieged, and must be breached before it falls)"));
     }
     battle_lines(&mut h, d, battle);
     if !exclusive_with.is_empty() {
@@ -1413,21 +1408,17 @@ fn battle_lines(h: &mut String, d: &GameData, b: &BuildingBattle) {
         let what = p.damage_type.map(|t| format!("{} damage", display(d, t).to_lowercase())).unwrap_or_else(|| "damage".to_string());
         line(format!("At the start of every battle at the city but a later battle of an assault, each attacking unit in the {row} row takes {what} of {}% of its max HP, less its resistance, never below 1 HP", p.percent));
     }
-    if b.sentinel_ranged_resist != 0 {
-        line(format!("The city's Sentinels take {}% less damage from bombards, Bombard and Shoot", b.sentinel_ranged_resist));
-    }
-    if let Some(u) = b.sentinel_unit {
-        let sheet = d.units[u].stats.unwrap_or([0; StatType::NUM]);
-        line(format!("The city's Sentinels fight with the {}'s attack ({}) and HP ({}), one cell each", display(d, u), sheet[StatType::Attack.idx()], sheet[StatType::Hp.idx()]));
+    if b.guard_ranged_resist != 0 {
+        line(format!("The city's guards take {}% less damage from bombards, Bombard and Shoot", b.guard_ranged_resist));
     }
     if b.hold_melee_passes > 0 {
         let passes = if b.hold_melee_passes == 1 { "the first pass".to_string() } else { format!("the first {} passes", b.hold_melee_passes) };
         line(format!("In the first battle at the city each turn, the attacker's Strike, Charge and Stab actions in {passes} are spent"));
     }
     if b.last_stand_damage != 0 {
-        line(format!("In a battle at the city, once half of the defender's committed units (not Sentinels) have fallen, the rest deal {:+}% damage", b.last_stand_damage));
+        line(format!("In a battle at the city, once half of the defender's committed units have fallen, the rest deal {:+}% damage", b.last_stand_damage));
     }
     if b.never_lost_damage != 0 {
-        line(format!("While the city has never changed hands, its defenders (units and Sentinels) deal {:+}% damage in its battles", b.never_lost_damage));
+        line(format!("While the city has never changed hands, its defenders deal {:+}% damage in its battles", b.never_lost_damage));
     }
 }

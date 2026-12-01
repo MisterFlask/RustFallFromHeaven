@@ -389,9 +389,9 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType, v: i32) -> i32
         let front = g.unit_engages_on_land(u) && g.unit_engage_row_order(u)[0] == 0;
         value += if front { 60 } else { -1000 };
     }
-    if kit.shots_at_walls {
-        let walled = foes(g, p).iter().flat_map(|&o| g.players[o].cities.iter().copied()).any(|c| g.cities.contains(c) && g.city_sentinel_count(c) > 0);
-        value += if walled && crate::production::civ_enemies_at_war(g, p) { 50 } else { 10 };
+    if info.damage_vs_guards > 0 {
+        let guarded = foes(g, p).iter().flat_map(|&o| g.players[o].cities.iter().copied()).any(|c| g.cities.contains(c) && !g.city_guard_units(c).is_empty());
+        value += if guarded && crate::production::civ_enemies_at_war(g, p) { 50 } else { 10 };
     }
     if info.naval_damage_vs.iter().any(|&x| x != 0) {
         value += 15;

@@ -1,6 +1,6 @@
 // Shieldbearer (docs/DECKS.md, section 12, batch 1, card 4): a promotion for melee units of level
 // 3+. While it stands in the front row, the shots, stones and damage spells aimed at the units in its
-// lane hit it instead (as a Sentinel takes them down its lane), and it takes half damage from them
+// lane hit it instead, and it takes half damage from them
 // (`battle_shield`).
 {
   "techs": [

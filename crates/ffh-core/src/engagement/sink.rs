@@ -18,7 +18,7 @@ pub const ILLUSION_NAME: &str = "TXT_KEY_UNIT_ILLUSORY_SOLDIER";
 /// The log being written, and which unit each of its fighters is.
 pub(crate) struct Sink {
     log: BattleLog,
-    /// `(unit, side)` of each log fighter (a Sentinel: no unit).
+    /// `(unit, side)` of each log fighter.
     index: Vec<(Option<UnitId>, Side)>,
 }
 
@@ -58,9 +58,8 @@ fn renumber(mut ev: Event, map: &[usize]) -> Event {
 }
 
 impl Sink {
-    /// A log for engagement `e`: its committed units (in the engagement's order), the defended
-    /// city's Sentinels (so a log index is the set-up index), then `reserves`; `ordered`: each
-    /// side's formation was its order's.
+    /// A log for engagement `e`: its committed units (in the engagement's order, so a log index
+    /// is the set-up index), then `reserves`; `ordered`: each side's formation was its order's.
     pub fn new(g: &Game, e: &Eng, reserves: &[(UnitId, Side)], ordered: [bool; 2]) -> Sink {
         let s = &e.setup;
         let mut sink = Sink {
@@ -92,9 +91,6 @@ impl Sink {
                 lf.summoner = g.units[u].summoner.and_then(|c| e.units.iter().position(|&x| x == c)).map(|k| k as FighterIdx);
             }
         }
-        for i in s.sentinel_range() {
-            sink.push_sentinel(g, e, i);
-        }
         for &(u, side) in reserves {
             sink.push(g, e, u, side, None);
         }
@@ -119,7 +115,6 @@ impl Sink {
         let first_strikes = g.unit_first_strikes(u);
         let f = LogFighter {
             unit: u,
-            sentinel: false,
             unit_type: unit.unit_type,
             name: unit.name.clone(),
             owner: unit.owner,
@@ -164,16 +159,6 @@ impl Sink {
         self.log.fighters.push(f);
         self.index.push((Some(u), side));
         (self.index.len() - 1) as FighterIdx
-    }
-
-    /// Set-up index `i`, a Sentinel of the defended city (docs/SIEGES.md) or (card) of the field,
-    /// as a log fighter.
-    fn push_sentinel(&mut self, g: &Game, e: &Eng, i: usize) {
-        let s = &e.setup;
-        let src = s.sentinel_source(i).expect("a Sentinel has a source");
-        let lf = g.sentinel_log_fighter(src, s.places[i], s.fighters[i].hp);
-        self.log.fighters.push(lf);
-        self.index.push((None, Side::Defender));
     }
 
     /// The log index of `u` on side `side`.
@@ -255,8 +240,9 @@ impl Sink {
             // The formation's sides: an illusion (card: battle_magic.rs) is no set-up fighter.
             let (side_h, side_t) = (f.fighters[hk].side, f.fighters[tk].side);
             let pr = f.pair(hk, tk);
-            // A Sentinel has no unit terms: a pair with one has no pair-only terms.
-            let (a_extra, dv_extra) = if e.setup.is_sentinel(h) || e.setup.is_sentinel(t) {
+            // Card: an illusion is no unit: a pair with one has no pair-only terms.
+            let n_units = e.units.len();
+            let (a_extra, dv_extra) = if h >= n_units || t >= n_units {
                 (Vec::new(), Vec::new())
             } else {
                 let a = g.engage_stat(e.units[h], Some(e.units[t]), side_h, true, e.ctx());
@@ -292,7 +278,7 @@ impl Sink {
             }
             let caster = x.magic.summoner.map_or(0, |c| map[c as usize]);
             let mut lf = self.log.fighters[caster].clone();
-            lf.unit = LogFighter::SENTINEL_UNIT;
+            lf.unit = LogFighter::NO_UNIT;
             lf.unit_type = g.d.ty::<ffh_data::UnitType>("UNIT_SWORDSMAN").unwrap_or(lf.unit_type);
             lf.name = ILLUSION_NAME.to_string();
             lf.place = None;

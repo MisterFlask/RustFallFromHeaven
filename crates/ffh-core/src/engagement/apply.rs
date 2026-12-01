@@ -1,7 +1,6 @@
 //! After the battle (spec 1.9, G2), in this order:
 //!
-//! 1. The survivors' damage is written back (HP to the damage field, plan 4.1), and the
-//!    Sentinels' to their city (docs/SIEGES.md: a fallen Sentinel is breached); the victims die
+//! 1. The survivors' damage is written back (HP to the damage field, plan 4.1); the victims die
 //!    in kill order (`setDamage(max)`, delayed death: the unit-killed event fires here, as for
 //!    today's loser).
 //! 2. **Battle XP**, before any per-kill effect (docs/SIEGES.md, "XP"): each kill of a unit is
@@ -10,7 +9,7 @@
 //!    after the battle (not the summons called into it), withdrawn ones included (`Unit::xp_carry` keeps what is below a point; the
 //!    remainder of the division goes to the killer, else the first sharer). `xp_value` is the
 //!    victim's defense XP value if it attacked, its attack XP value if it defended (open point 4).
-//!    A Sentinel gives and takes no XP. Withdrawn units get the withdrawal XP.
+//!    A city guard gives and takes no XP (docs/SIEGES.md). Withdrawn units get the withdrawal XP.
 //! 3. **Per kill**, in kill order: the barbarian win counter, war weariness and war success
 //!    ([`Game::engage_kill_bookkeeping`]), then `combatWon`'s per-kill part
 //!    ([`Game::unit_combat_won_as`]: free XP, the global counter, capture and enslavement, gold,
@@ -48,12 +47,10 @@
 //!    side all of whose units that fought fell; (2) the side with more units fallen; (3) the side
 //!    that lost more HP (each fighter's HP when the engagement began less its HP at the end, a
 //!    fallen one's all of it and a withdrawn one's all it had left, its withdrawal having taken
-//!    the place of a killing hit; the Sentinels count here only, on the defender's side); none:
-//!    no loser. The plot falls only when the defenders lost and none of
-//!    them is left on it (in the line or in reserve, a city's Sentinels standing included): then
-//!    the launcher's group moves in (a city is captured as today), and only it; its mission queue
-//!    is cleared. Otherwise nobody moves. A kill a Sentinel makes or suffers has no per-kill
-//!    effect (no unit made it).
+//!    the place of a killing hit); none: no loser. The plot falls only when the defenders lost and
+//!    none of them is left on it (in the line or in reserve, a city's guards included): then the
+//!    launcher's group moves in (a city is captured as today), and only it; its mission queue is
+//!    cleared. Otherwise nobody moves.
 //! 10. The armies of every player involved are settled (`player_army_sync`).
 
 use ffh_data::*;
@@ -129,7 +126,7 @@ impl Game {
         };
         // Card: Rite of the Necropolis (docs/CARDS.md): the living units this battle kills on the
         // Necropolis's land, counted before they die; they rise as its Pyre Zombies after it.
-        let risers = crate::ffh::cards::new_civs_2::necropolis_risers(self, to, r.kills.iter().filter(|k| k.victim < n).map(|k| e.units[k.victim]));
+        let risers = crate::ffh::cards::new_civs_2::necropolis_risers(self, to, r.kills.iter().map(|k| e.units[k.victim]));
 
         // 1. Damage written back; the victims die (delayed), in kill order.
         for i in 0..n {
@@ -142,29 +139,11 @@ impl Game {
                 self.unit_set_damage(u, dmg, None);
             }
         }
-        if let Some(c) = e.setup.sentinel_city.filter(|&c| self.cities.contains(c)) {
-            // Card: the field's Sentinels keep nothing (more_cards.rs).
-            for (j, i) in e.setup.city_sentinel_range().enumerate() {
-                let dmg = if r.killed(i) { 100 } else { damage_from_hp(r.hp[i], r.max_hp[i]) };
-                self.city_set_sentinel_damage(c, e.setup.sentinels[j], dmg);
-            }
-        }
-        // Card: a field Sentinel's kill is its owner's (more_cards.rs).
-        let field_owner = match e.setup.field {
-            Some(super::more_cards::SentinelSource::Field { owner, .. }) => Some(owner),
-            _ => None,
-        };
-        let city_owner = e.setup.sentinel_city.filter(|&c| self.cities.contains(c)).map(|c| self.cities[c].owner).or(field_owner);
         let max_hp = d.defines.max_hit_points;
         for k in &r.kills {
-            if k.victim >= n {
-                continue;
-            }
             let v = e.units[k.victim];
-            let by = match e.units.get(k.killer) {
-                Some(&ku) => self.units.contains(ku).then(|| self.units[ku].owner),
-                None => city_owner,
-            };
+            let ku = e.units[k.killer];
+            let by = self.units.contains(ku).then(|| self.units[ku].owner);
             if self.units.contains(v) {
                 self.unit_set_damage(v, max_hp, by);
             }
@@ -177,11 +156,9 @@ impl Game {
         let xp_before: Vec<i32> = e.units.iter().map(|&u| if self.units.contains(u) { self.units[u].experience } else { 0 }).collect();
         for k in &r.kills {
             let vi = k.victim;
-            if vi >= n {
-                continue; // a Sentinel breached: no XP
-            }
             let vu = e.units[vi];
-            if !self.units.contains(vu) {
+            // A city guard's death gives no XP (docs/SIEGES.md).
+            if !self.units.contains(vu) || self.unit_is_city_guard(vu) {
                 continue;
             }
             let xp_value = if e.side(vi) == Side::Attacker { self.unit_defense_xp_value(vu) } else { self.unit_attack_xp_value(vu) };
@@ -189,8 +166,11 @@ impl Game {
             let global = !self.unit_is_barbarian(vu);
             let pr = e.setup.pair(k.killer, vi);
             let full = (xp_value as i64 * pr.dv as i64 / pr.a.max(1) as i64).clamp(min_xp as i64, max_xp.max(min_xp) as i64);
-            // A summon called into the battle shares none (summons.rs).
-            let sharers: Vec<usize> = e.of(e.side(vi).other()).filter(|&h| !e.sat_out[h] && r.survived(h) && self.engage_alive(e.units[h]) && !self.units[e.units[h]].battle_summon).collect();
+            // A summon called into the battle shares none (summons.rs), nor does a city guard.
+            let sharers: Vec<usize> = e
+                .of(e.side(vi).other())
+                .filter(|&h| !e.sat_out[h] && r.survived(h) && self.engage_alive(e.units[h]) && !self.units[e.units[h]].battle_summon && !self.unit_is_city_guard(e.units[h]))
+                .collect();
             if sharers.is_empty() || full <= 0 {
                 continue;
             }
@@ -246,14 +226,9 @@ impl Game {
         let mut convert_ok = vec![false; n];
         let mut last_kill = vec![usize::MAX; n];
         for (ki, k) in r.kills.iter().enumerate() {
-            if k.killer < n {
-                last_kill[k.killer] = ki;
-            }
+            last_kill[k.killer] = ki;
         }
         for (ki, k) in r.kills.iter().enumerate() {
-            if k.victim >= n || k.killer >= n {
-                continue; // a Sentinel's kill or a Sentinel breached: no unit made it
-            }
             let vi = k.victim;
             let vu = e.units[vi];
             let kf = k.killer;
@@ -428,27 +403,24 @@ impl Game {
         // 5. The victims are killed; a defending victim is captured when the attackers move in.
         let launcher = e.launcher.filter(|&g| self.groups.contains(g));
         let mover = launcher.and_then(|g| self.groups[g].units.iter().copied().find(|&u| self.engage_alive(u)));
-        let leaving = r.kills.iter().filter(|k| k.victim < n && e.side(k.victim) == Side::Defender).count() as i32
-            + e.of(Side::Defender).filter(|&i| r.withdrew(i) && !e.in_city()).count() as i32;
-        // Card: the field's Sentinels hold no plot (more_cards.rs).
-        let walls_left = e.setup.city_sentinel_range().filter(|&i| !r.killed(i)).count() as i32;
+        let leaving = r.kills.iter().filter(|k| e.side(k.victim) == Side::Defender).count() as i32 + e.of(Side::Defender).filter(|&i| r.withdrew(i) && !e.in_city()).count() as i32;
         // Outside a city the defenders that lost are pushed back (step 7): those that can go leave.
         let pushed_away = if defenders_lost && !e.in_city() {
             self.engage_push_set(e, r).into_iter().filter(|&u| self.engage_push_plot(&[u], Some(e.from)).is_some()).count() as i32
         } else {
             0
         };
-        let will_advance = defenders_lost && walls_left == 0 && mover.is_some_and(|m| self.plot_get_num_visible_enemy_defenders(to, m) - leaving - pushed_away <= 0);
+        let will_advance = defenders_lost && mover.is_some_and(|m| self.plot_get_num_visible_enemy_defenders(to, m) - leaving - pushed_away <= 0);
         if will_advance {
             let capture = mover.is_some_and(|m| !self.unit_is_no_capture(m));
-            for k in r.kills.iter().filter(|k| k.victim < n) {
+            for k in &r.kills {
                 let v = e.units[k.victim];
                 if e.side(k.victim) == Side::Defender && self.units.contains(v) && (capture || d.units[self.units[v].unit_type].equipment_promotion.is_some()) {
                     self.unit_set_capturing_player(v, Some(e.p));
                 }
             }
         }
-        for k in r.kills.iter().filter(|k| k.victim < n) {
+        for k in &r.kills {
             let v = e.units[k.victim];
             if self.units.contains(v) {
                 self.unit_kill(v, false, None);
@@ -508,7 +480,7 @@ impl Game {
         // 8. Attack cost; 9. the launcher moves in when the defenders lost and none is left.
         let launcher = e.launcher.filter(|&g| self.groups.contains(g));
         let mover = launcher.and_then(|g| self.groups[g].units.iter().copied().find(|&u| self.engage_alive(u)));
-        let advance = defenders_lost && walls_left == 0 && mover.is_some_and(|m| self.plot_get_num_visible_enemy_defenders(to, m) == 0);
+        let advance = defenders_lost && mover.is_some_and(|m| self.plot_get_num_visible_enemy_defenders(to, m) == 0);
         // (A sally's guard pays neither its attack nor its moves: docs/RAIDS.md, section 5.1.)
         // An assault (assault.rs): only its first battle costs the attack and its moves; each
         // battle against the city is counted.
@@ -560,7 +532,7 @@ impl Game {
         let mut left: Vec<UnitId> = e.setup.candidates.iter().copied().chain(e.of(Side::Defender).map(|i| e.units[i])).filter(|&u| self.engage_alive(u) && self.unit_plot_opt(u) == Some(to)).collect();
         left.sort();
         left.dedup();
-        post.defenders_left = left.len() as i32 + walls_left;
+        post.defenders_left = left.len() as i32;
         post.result = if post.defenders_left == 0 && defenders_lost {
             EngageResult::Taken
         } else if r.down[1] {

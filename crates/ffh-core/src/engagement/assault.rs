@@ -67,14 +67,14 @@ impl Game {
 
     /// Whether some of `units` (an attacking squad after its battle) may attack the city on `to`
     /// again this turn in their assault: alive, a battle of it left, able to attack it, and the
-    /// city still held by an enemy and defended (a defender to meet or its standing Sentinels).
+    /// city still held by an enemy and defended (a defender to meet).
     pub fn engage_press_on(&self, p: PlayerId, units: &[UnitId], to: PlotIdx) -> bool {
         let live: Vec<UnitId> = units.iter().copied().filter(|&u| self.units.contains(u) && !self.unit_is_dead(u) && self.unit_assault_left(u, to)).collect();
         let able: Vec<UnitId> = live.into_iter().filter(|&u| self.unit_can_engage(u, to, WarTest::AtWar)).collect();
         if able.is_empty() {
             return false;
         }
-        !self.engage_defenders(to, p, &able, WarTest::AtWar).is_empty() || self.plot_has_enemy_sentinels(to, self.players[p].team)
+        !self.engage_defenders(to, p, &able, WarTest::AtWar).is_empty()
     }
 }
 

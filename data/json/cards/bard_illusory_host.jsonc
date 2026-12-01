@@ -127,7 +127,7 @@
     "TXT_KEY_TECH_CARD_ILLUSORY_HOST_PEDIA": "An army of mirrors: the enemy's first volleys find nothing but air.",
     "TXT_KEY_UNIT_HOST_ILLUSIONIST": "Host Illusionist",
     "TXT_KEY_UNIT_HOST_ILLUSIONIST_PEDIA": "A caster of the Illusory Host, who fills the field with soldiers that are not there.",
-    "TXT_KEY_UNIT_HOST_ILLUSIONIST_STRATEGY": "In a siege, its illusions take the Sentinels' and archers' first volleys.",
+    "TXT_KEY_UNIT_HOST_ILLUSIONIST_STRATEGY": "In a siege, its illusions take the guards' and archers' first volleys.",
     "TXT_KEY_SPELL_ILLUSORY_HOST": "Illusory Host",
     "TXT_KEY_UNIT_ILLUSORY_SOLDIER": "Illusory Soldier"
   }

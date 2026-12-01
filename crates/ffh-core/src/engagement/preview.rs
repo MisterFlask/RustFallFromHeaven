@@ -78,21 +78,6 @@ pub struct PreviewFighter {
     pub escape_pct: i32,
 }
 
-/// A Sentinel of the defended city in a plan (docs/SIEGES.md): its cell, HP and max HP (centi-HP
-/// and HP), A and Dv (x100), and its chance to be breached (percent).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PreviewSentinel {
-    /// The city's, or (card) the field's.
-    pub src: super::more_cards::SentinelSource,
-    pub lane: u8,
-    pub row: u8,
-    pub hp: i32,
-    pub max_hp: i32,
-    pub a: i32,
-    pub dv: i32,
-    pub fall_pct: i32,
-}
-
 /// The sampled forecast of a plan (the battles of the real resolver on the preview's RNG).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Forecast {
@@ -111,8 +96,6 @@ pub struct Forecast {
     /// Each committed fighter, in the engagement's order (the attacker's formation by lane then
     /// row, then the defender's).
     pub per: Vec<PreviewFighter>,
-    /// Each Sentinel's chance to be breached (percent), in the plan's order.
-    pub sentinel_fall_pct: Vec<i32>,
 }
 
 /// The attack preview (module comment).
@@ -141,8 +124,6 @@ pub struct EngagePreview {
     pub defenders: Vec<UnitId>,
     pub def_formation: Vec<Place>,
     pub def_reserve: Vec<UnitId>,
-    /// The defended city's Sentinels that fight (docs/SIEGES.md).
-    pub sentinels: Vec<PreviewSentinel>,
     /// The summons the battle calls, each side's (summons.rs); not in `forecast.per`.
     pub summons: Vec<PreviewSummon>,
     pub forecast: Forecast,
@@ -286,19 +267,6 @@ impl Game {
             WarTest::DeclareWar(t) => Some(t),
             WarTest::AtWar => None,
         };
-        let sentinels = s
-            .sentinel_range()
-            .enumerate()
-            .map(|(j, i)| {
-                let f = &s.fighters[i];
-                let src = s.sentinel_source(i).expect("a Sentinel has a source");
-                let dv = match src {
-                    super::more_cards::SentinelSource::City(c) => self.city_sentinel_dv_x100(c),
-                    super::more_cards::SentinelSource::Field { grow, .. } => self.field_sentinel_def_x100(grow, false),
-                };
-                PreviewSentinel { src, lane: f.lane, row: f.row, hp: f.hp, max_hp: f.max_hp, a: f.a, dv, fall_pct: forecast.sentinel_fall_pct.get(j).copied().unwrap_or(0) }
-            })
-            .collect();
         Ok(EngagePreview {
             slots: s.slots.clone(),
             lanes: s.lanes,
@@ -315,7 +283,6 @@ impl Game {
             defenders: plan.view.candidates.clone(),
             def_formation: plan.def_formation.clone(),
             def_reserve: s.def_reserve(),
-            sentinels,
             summons,
             forecast,
             declare_war,
@@ -370,7 +337,7 @@ impl Game {
         }
         let force: Vec<UnitId> = formation.iter().map(|q| q.unit).collect();
         let view = self.engage_def_view(p, to, &force, inp.war);
-        let mut plan = self.engage_plan_finish(ctx, slots, pool, formation, auto, view, true)?;
+        let mut plan = self.engage_plan_finish(ctx, slots, pool, formation, auto, view)?;
         plan.setup.squads[Side::Attacker.index()] = field.get(squad).and_then(|f| f.squad);
         plan.squads = squads;
         plan.squad = squad;
@@ -380,11 +347,9 @@ impl Game {
     /// The rest of a plan once the attacker's pool and formation and the view of the defense are
     /// known: the defender's formation, the summons (in a copy of the game) and the battle's
     /// set-up. Shared by the preview and the hypothetical forecast ([`Game::engage_forecast_if`]).
-    /// `sentinels`: the field's Sentinels fight (not in a sally: [`Game::engage_sally_forecast`]).
-    #[allow(clippy::too_many_arguments)]
-    fn engage_plan_finish(&self, ctx: HitCtx, slots: Slots, pool: Vec<UnitId>, formation: Vec<Place>, auto: Vec<Place>, view: DefView, sentinels: bool) -> Result<Plan, &'static str> {
-        // The defender's squad against this formation, its cells, the Sentinels (squads.rs).
-        let def_plan = self.engage_def_plan(&ctx, slots, &formation, &view.candidates, sentinels)?;
+    fn engage_plan_finish(&self, ctx: HitCtx, slots: Slots, pool: Vec<UnitId>, formation: Vec<Place>, auto: Vec<Place>, view: DefView) -> Result<Plan, &'static str> {
+        // The defender's squad against this formation, in its cells (squads.rs).
+        let def_plan = self.engage_def_plan(&ctx, slots, &formation, &view.candidates)?;
         let def_formation = def_plan.def.clone();
         let def_number = def_plan.number;
         // The summons (summons.rs) are made for the battle: the plan makes them in a copy of the
@@ -425,23 +390,13 @@ impl Game {
     }
 
     /// One battle of `setup` sampled on `rng` (the real fight's morale check, opening and battle):
-    /// the opening over the units `view.on_plot`, reading and updating `ov` (the units' damage);
-    /// the Sentinels' HP from `sentinel_hp` (by set-up index) when given, else the set-up's.
+    /// the opening over the units `view.on_plot`, reading and updating `ov` (the units' damage).
     /// Each fighter's fate (set-up index), HP at the end, who sat out and which lines went down.
-    fn engage_sample_battle(&self, setup: &Setup, view: &DefView, pre: &[BattleEffect], ov: &mut UnitOverlay, sentinel_hp: Option<&dyn Fn(usize) -> i32>, rng: &mut Rng) -> SampledBattle {
+    fn engage_sample_battle(&self, setup: &Setup, view: &DefView, pre: &[BattleEffect], ov: &mut UnitOverlay, rng: &mut Rng) -> SampledBattle {
         let n = setup.units.len();
-        let n_all = setup.fighters.len();
         let n_att = setup.n_att;
         let mut sat = setup.initial_sat_out();
-        let hp_now = |ov: &UnitOverlay| -> Vec<i32> {
-            (0..n_all)
-                .map(|i| match (i < n, sentinel_hp) {
-                    (true, _) => hp_from_damage(ov.damage(self, setup.units[i]), setup.fighters[i].max_hp),
-                    (false, Some(f)) => f(i),
-                    (false, None) => setup.fighters[i].hp,
-                })
-                .collect()
-        };
+        let hp_now = |ov: &UnitOverlay| -> Vec<i32> { (0..n).map(|i| hp_from_damage(ov.damage(self, setup.units[i]), setup.fighters[i].max_hp)).collect() };
         // The HP when the engagement begins (who lost counts from it).
         let start = hp_now(ov);
         self.engage_morale_rolls(&setup.units, n_att, &mut sat, rng);
@@ -466,10 +421,10 @@ impl Game {
             s.battle(&sat, &hp)
         };
         let out = formation::resolve_quiet(&f, &mut *rng);
-        let mut fate = vec![SampleFate::Off; n_all];
+        let mut fate = vec![SampleFate::Off; n];
         let mut end_hp = hp;
         // Card: an illusion (past the set-up's fighters) is not counted.
-        for (k, e) in out.fighters.iter().enumerate().filter(|&(k, _)| map[k] < n_all) {
+        for (k, e) in out.fighters.iter().enumerate().filter(|&(k, _)| map[k] < n) {
             fate[map[k]] = match e.fate {
                 Fate::Fell { .. } => SampleFate::Fell,
                 Fate::Withdrew { .. } => SampleFate::Withdrew,
@@ -479,7 +434,7 @@ impl Game {
         }
         // A unit a kill could have created that none did never fought (as the real fight counts).
         let entered: Vec<usize> = out.spawned.iter().filter_map(|sp| sp.unit.map(|u| map[u as usize])).collect();
-        let fought = |i: usize| fate[i] != SampleFate::Off && (i >= n || !setup.is_on_kill(i) || entered.contains(&i));
+        let fought = |i: usize| fate[i] != SampleFate::Off && (!setup.is_on_kill(i) || entered.contains(&i));
         let tally = setup.tally(&start, &end_hp, fought, |i| fate[i] == SampleFate::Fell, |i| fate[i] == SampleFate::Withdrew);
         let loser = super::engage::engage_verdict(tally).0;
         SampledBattle { fate, end_hp, sat, down: out.down, loser }
@@ -490,7 +445,6 @@ impl Game {
     /// sees there) at war as `view` has it.
     pub(crate) fn engage_forecast_sampled(&self, setup: &Setup, view: &DefView, runs: i32) -> Forecast {
         let n = setup.units.len();
-        let n_all = setup.fighters.len();
         let mut rng = Rng::new(self.engage_forecast_seed(setup));
         let pre = self.engage_pre_battle(setup);
         let fresh = UnitOverlay::with_declared(view.declared.as_ref());
@@ -500,12 +454,12 @@ impl Game {
         let reserve = !setup.def_reserve().is_empty();
         let pushable = !setup.in_city && self.engage_all_pushable(&setup.candidates, setup.ctx.from);
         let (mut wiped, mut falls, mut repulsed, mut won) = (0i64, 0i64, 0i64, 0i64);
-        let mut fell = vec![0i64; n_all];
-        let mut escaped = vec![0i64; n_all];
+        let mut fell = vec![0i64; n];
+        let mut escaped = vec![0i64; n];
         for _ in 0..runs {
             let mut ov = fresh.clone();
-            let b = self.engage_sample_battle(setup, view, &pre, &mut ov, None, &mut rng);
-            for i in 0..n_all {
+            let b = self.engage_sample_battle(setup, view, &pre, &mut ov, &mut rng);
+            for i in 0..n {
                 match b.fate[i] {
                     SampleFate::Fell => fell[i] += 1,
                     SampleFate::Withdrew => escaped[i] += 1,
@@ -547,7 +501,6 @@ impl Game {
                     escape_pct: (escaped[i] * 100 / runs64) as i32,
                 })
                 .collect(),
-            sentinel_fall_pct: setup.sentinel_range().map(|i| (fell[i] * 100 / runs64) as i32).collect(),
         }
     }
 
@@ -603,17 +556,17 @@ impl Game {
         }
         let force: Vec<UnitId> = auto.iter().map(|q| q.unit).collect();
         let view = self.engage_forecast_view(p, target, &force, extra_defenders, WarTest::AtWar);
-        let plan = self.engage_plan_finish(ctx, slots, pool, auto.clone(), auto, view, true)?;
+        let plan = self.engage_plan_finish(ctx, slots, pool, auto.clone(), auto, view)?;
         let g = plan.scratch.as_deref().unwrap_or(self);
         let mut forecast = g.engage_forecast_sampled(&plan.setup, &plan.view, runs.max(1));
         forecast.per.retain(|x| !g.units[x.unit].battle_summon);
         Ok(forecast)
     }
 
-    /// The forecast of a sally (docs/RAIDS.md, sections 4 and 5.1) of player `p`'s guard squad
+    /// The forecast of a sally (docs/RAIDS.md, sections 4 and 5.1) of player `p`'s sallying squad
     /// `att` (its units in their cells) from the city's plot `from` against the raiders on `to`,
-    /// in `runs` battles: the real sally's set-up ([`HitCtx::sally`], no field Sentinels, the
-    /// defending squad and the summons as the real fight picks and calls them), sampled on a
+    /// in `runs` battles: the real sally's set-up ([`HitCtx::sally`], the defending squad and the
+    /// summons as the real fight picks and calls them), sampled on a
     /// private RNG seeded from the set-up (no draw of the game's). `Err`: nobody to fight.
     pub(crate) fn engage_sally_forecast(&self, p: PlayerId, from: PlotIdx, to: PlotIdx, att: Vec<Place>, runs: i32) -> Result<Forecast, &'static str> {
         if att.is_empty() {
@@ -623,7 +576,7 @@ impl Game {
         let slots = self.engage_slots(&ctx);
         let force: Vec<UnitId> = att.iter().map(|q| q.unit).collect();
         let view = self.engage_def_view(p, to, &force, WarTest::AtWar);
-        let plan = self.engage_plan_finish(ctx, slots, force, att.clone(), att, view, false)?;
+        let plan = self.engage_plan_finish(ctx, slots, force, att.clone(), att, view)?;
         let g = plan.scratch.as_deref().unwrap_or(self);
         let mut forecast = g.engage_forecast_sampled(&plan.setup, &plan.view, runs.max(1));
         forecast.per.retain(|x| !g.units[x.unit].battle_summon);
@@ -707,7 +660,7 @@ impl Game {
     /// falls (a battle the defenders lose with none of them left; one they win leaves the plot
     /// empty, and the next battle, if any, takes it unopposed): the defenders that fell or fled
     /// are gone, the survivors keep their damage (and the
-    /// strikers used up stay used up), the city's Sentinels their HP; each battle meets the
+    /// strikers used up stay used up); each battle meets the
     /// defenders left (the defender's formation of them as the rules form it from the game's
     /// state: the damage of earlier battles of the run does not reorder it).
     ///
@@ -715,7 +668,7 @@ impl Game {
     /// that it falls or the last battle fought wiped out the defender's line, `repulsed_permille`
     /// that it does not fall and the last battle fought wiped out the attacker's; losses over all
     /// the battles; `per` every unit committed in some run (attackers by battle, then the
-    /// defenders), `sentinel_fall_pct` empty. With one battle (a pool that fits one formation)
+    /// defenders). With one battle (a pool that fits one formation)
     /// the battle is `engage_forecast_if`'s, sampled on a seed of its own. `Err`: as
     /// `engage_forecast_if` (for the first battle).
     pub fn engage_forecast_waves(&self, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extra_defenders: &[UnitId], runs: i32, sight: ForecastSight, when: ForecastTurn) -> Result<Forecast, &'static str> {
@@ -762,7 +715,7 @@ impl Game {
         let plan_of = |w: usize, alive: &[UnitId], gone: &[UnitId]| -> Option<(Plan, Vec<BattleEffect>)> {
             let wave = &waves[w];
             let view = DefView { candidates: alive.to_vec(), on_plot: view0.on_plot.iter().copied().filter(|u| !gone.contains(u)).collect(), declared: view0.declared.clone() };
-            let plan = self.engage_plan_finish(wave.ctx, wave.slots.clone(), wave.pool.clone(), wave.formation.clone(), wave.formation.clone(), view, true).ok()?;
+            let plan = self.engage_plan_finish(wave.ctx, wave.slots.clone(), wave.pool.clone(), wave.formation.clone(), wave.formation.clone(), view).ok()?;
             let pre = plan.scratch.as_deref().unwrap_or(self).engage_pre_battle(&plan.setup);
             Some((plan, pre))
         };
@@ -779,7 +732,6 @@ impl Game {
             let mut ov = UnitOverlay::with_declared(view0.declared.as_ref());
             let mut alive: Vec<UnitId> = view0.candidates.clone();
             let mut gone: Vec<UnitId> = Vec::new();
-            let mut walls: std::collections::BTreeMap<usize, i32> = std::collections::BTreeMap::new();
             let mut last = [false, false];
             let mut last_won = false;
             let mut fell_plot = false;
@@ -793,14 +745,7 @@ impl Game {
                 let g = plan.scratch.as_deref().unwrap_or(self);
                 let s = &plan.setup;
                 let n = s.units.len();
-                let wall_hp = |i: usize| -> i32 {
-                    let j = i - n;
-                    match s.sentinels.get(j) {
-                        Some(k) => walls.get(k).copied().unwrap_or(s.fighters[i].hp),
-                        None => s.fighters[i].hp,
-                    }
-                };
-                let b = g.engage_sample_battle(s, &plan.view, pre, &mut ov, Some(&wall_hp), &mut rng);
+                let b = g.engage_sample_battle(s, &plan.view, pre, &mut ov, &mut rng);
                 for i in 0..n {
                     let u = s.units[i];
                     if g.units[u].battle_summon || b.fate[i] == SampleFate::Off {
@@ -827,9 +772,6 @@ impl Game {
                             ov.set_damage(u, damage_from_hp(b.end_hp[i], s.fighters[i].max_hp));
                         }
                     }
-                }
-                for (j, &k) in s.sentinels.iter().enumerate() {
-                    walls.insert(k, b.end_hp[n + j]);
                 }
                 last = b.down;
                 last_won = b.loser == Some(Side::Defender);
@@ -876,7 +818,6 @@ impl Game {
             lost_x100: [side_sum(Side::Attacker, 1), side_sum(Side::Defender, 1)],
             escaped_x100: [side_sum(Side::Attacker, 2), side_sum(Side::Defender, 2)],
             per,
-            sentinel_fall_pct: Vec::new(),
         })
     }
 }

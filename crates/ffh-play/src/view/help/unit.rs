@@ -419,7 +419,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         damage_vs,
         resist_vs,
         damage_vs_large,
-        damage_vs_walls,
+        damage_vs_guards,
         armor,
         armor_piercing,
         pursuit,
@@ -435,6 +435,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         no_rest_on_water,
         no_experience,
         heal_building_class,
+        city_guard: _,
     } = &d.units[u];
     let class = *unit_class_type;
     let mut b = String::new();
@@ -531,9 +532,9 @@ fn build(d: &GameData, u: UnitType) -> Built {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]In battle: {damage_vs_large:+}% damage to large units"));
     }
-    if *damage_vs_walls != 0 {
+    if *damage_vs_guards != 0 {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: {damage_vs_walls:+}% damage to Sentinels"));
+        b.push_str(&format!("[ICON_BULLET]In battle: {damage_vs_guards:+}% damage to city guards"));
     }
     if let Some(h) = heal_percent {
         b.push_str(NEWLINE);

@@ -9,10 +9,10 @@
 //!   Courts by the warships we have, the Wheeled City in a city near a rival.
 //! - **Improvements** ([`build_value`]): a Canal on an isthmus between two waters, a Causeway
 //!   between two landmasses, a Wayside Shrine on an unworked road plot.
-//! - **Units** ([`production`]): two Powder Charges while at war with a walled neighbour, a Work
+//! - **Units** ([`production`]): two Powder Charges while at war with a guarded neighbour, a Work
 //!   Boat for a Causeway between two landmasses, a Masker for an evil holder that prepares a war.
-//! - **Each turn** ([`turn`]): a Powder Charge next to a walled enemy city our stack besieges
-//!   blows its walls; a worker builds Siege Lines under a stack that besieges a city; a Masker
+//! - **Each turn** ([`turn`]): a Powder Charge next to a guarded enemy city our stack besieges
+//!   kills its guards; a worker builds Siege Lines under a stack that besieges a city; a Masker
 //!   in a stack next to the units of the civ we prepare war on raises false colours and the stack
 //!   strikes; a city with the Wheeled City that is about to fall packs up, and its caravan walks to
 //!   the best safe site within range and refounds it.
@@ -101,10 +101,10 @@ pub fn production(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     }
     let team = g.players[p].team;
     let count = |u: UnitType| g.players[p].units.iter().filter(|&&o| g.units[o].unit_type == u).count();
-    // Powder Charges while at war with a civilization that has walled cities.
+    // Powder Charges while at war with a civilization whose cities have guards.
     if let Some(charge) = ty::<UnitType>(g, "UNIT_POWDER_CHARGE").filter(|&u| g.city_can_train(c, u, false, false, false, false)) {
         let walled_enemy = || {
-            g.cities.iter().any(|(oc, o)| g.teams[team].at_war[g.players[o.owner].team] && !g.player_is_barbarian(o.owner) && !g.cities[oc].sentinel_damage.is_empty())
+            g.cities.iter().any(|(oc, o)| g.teams[team].at_war[g.players[o.owner].team] && !g.player_is_barbarian(o.owner) && !g.city_guard_units(oc).is_empty())
         };
         if count(charge) < 2 && walled_enemy() {
             return Some(Choice::Train(charge, UnitAIType::UNITAI_ATTACK_CITY));
@@ -257,12 +257,12 @@ fn nearest_stack(g: &Game, p: PlayerId, from: PlotIdx, min: usize, near: impl Fn
     best.map(|b| b.2)
 }
 
-/// A city of a civ at war with `team`, next to `plot`, with Sentinels standing.
+/// A city of a civ at war with `team`, next to `plot`, with guards.
 fn walled_enemy_next_to(g: &Game, team: TeamId, plot: PlotIdx) -> bool {
     let (x, y) = g.map.xy(plot);
     (0..DirectionType::NUM).any(|i| {
         g.plot_direction(x, y, DirectionType::from_usize(i)).is_some_and(|q| {
-            g.map.plots[q].plot_city.is_some_and(|c| g.cities.contains(c) && g.teams[team].at_war[g.city_team(c)] && !g.city_sentinels_standing(c).is_empty())
+            g.map.plots[q].plot_city.is_some_and(|c| g.cities.contains(c) && g.teams[team].at_war[g.city_team(c)] && !g.city_guard_units(c).is_empty())
         })
     })
 }

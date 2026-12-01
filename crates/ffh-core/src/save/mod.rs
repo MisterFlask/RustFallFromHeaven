@@ -235,7 +235,10 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 79: supply lines removed: `Army::unsupplied_turns` gone.
 /// - 80: land mana (docs/PORTING.md, "Mana needs no node"): `Player::land_mana`,
 ///   `Player::land_mana_attached`.
-pub const FORMAT_VERSION: u32 = 80;
+/// - 81: city guards replace the Sentinels (docs/SIEGES.md): no `City::sentinel_damage`; a battle
+///   report has no Sentinels (`Outcome::sentinels`, `sentinels_breached`, `LogFighter::sentinel`,
+///   `SlotSource::Sentinels` gone); `TermSource::DefenderUnit`.
+pub const FORMAT_VERSION: u32 = 81;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

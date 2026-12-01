@@ -228,12 +228,12 @@ pub struct PromotionInfo {
     /// This game's own (docs/CARDS.md, "New data keys"): its battle magic (the cards' spell,
     /// ward, presence, revive, dispel and contingency keys).
     pub magic: BattleMagic,
-    /// This game's own (docs/CARDS.md, "New data keys"): its battle kit (a shield, arrows at the
-    /// walls, wards against magic; `ffh_data::BattleKit`).
+    /// This game's own (docs/CARDS.md, "New data keys"): its battle kit (a shield, drums, wards
+    /// against magic; `ffh_data::BattleKit`).
     pub kit: BattleKit,
-    /// This game's own (a card's key, docs/CARDS.md section 2): `damage_vs_walls`, percent more
-    /// damage of its unit's hits to Sentinels (added to its unit type's).
-    pub damage_vs_walls: i32,
+    /// This game's own (a card's key, docs/CARDS.md section 2): `damage_vs_guards`, percent more
+    /// damage of its unit's hits to city guards (added to its unit type's).
+    pub damage_vs_guards: i32,
     /// This game's own (a card's key): `naval_damage_vs`, percent more damage its ship deals in a
     /// naval battle to units of each class (the rounds it wins).
     pub naval_damage_vs: IdxVec<UnitClassType, i32>,
@@ -421,7 +421,7 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         pursuit: rd.bool("pursuit"),
         magic: read_battle_magic(rd, &rd.string("type")),
         kit: read_battle_kit(rd, &rd.string("type")),
-        damage_vs_walls: rd.int("damage_vs_walls"),
+        damage_vs_guards: rd.int("damage_vs_guards"),
         naval_damage_vs: rd.pairs_int::<UnitClassType>("naval_damage_vs", 0),
         spell_damage_modify: rd.int("spell_damage_modify"),
         combat_percent_global_counter: rd.int("combat_percent_global_counter"),
@@ -874,10 +874,9 @@ pub struct UnitInfo {
     pub damage_vs: IdxVec<UnitCombatType, i32>,
     /// `resist_vs`: percent less damage it takes from units of each unit combat (below 0: more).
     pub resist_vs: IdxVec<UnitCombatType, i32>,
-    /// `damage_vs_large`: percent more damage to large units; `damage_vs_walls`: to a city's
-    /// Sentinels.
+    /// `damage_vs_large`: percent more damage to large units; `damage_vs_guards`: to city guards.
     pub damage_vs_large: i32,
-    pub damage_vs_walls: i32,
+    pub damage_vs_guards: i32,
     /// `armor`: HP taken off each physical hit on it (at least 1 HP gets through).
     pub armor: i32,
     /// `armor_piercing`: its hits ignore armor.
@@ -902,7 +901,7 @@ pub struct UnitInfo {
     /// This game's own (docs/CARDS.md, "New data keys"): its battle magic (a presence, a familiar).
     pub magic: BattleMagic,
     /// This game's own (docs/CARDS.md, "New data keys"): its battle kit (drums, wings, wards,
-    /// walls; `ffh_data::BattleKit`).
+    /// the defence it lends its plot's defenders; `ffh_data::BattleKit`).
     pub kit: BattleKit,
     /// `attack_damage_type` (the promotion key, on a unit type): its physical attack deals this
     /// damage type: in a battle the target's resistance to it cuts the unit's attack.
@@ -1153,7 +1152,7 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         damage_vs: rd.pairs_int::<UnitCombatType>("damage_vs", 0),
         resist_vs: rd.pairs_int::<UnitCombatType>("resist_vs", 0),
         damage_vs_large: rd.int("damage_vs_large"),
-        damage_vs_walls: rd.int("damage_vs_walls"),
+        damage_vs_guards: rd.int("damage_vs_guards"),
         armor: rd.int("armor"),
         armor_piercing: rd.bool("armor_piercing"),
         pursuit: rd.bool("pursuit"),

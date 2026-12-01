@@ -535,12 +535,8 @@ pub struct ImprovementInfo {
     /// The improvement is built only this many plots or more from every city
     /// (`min_city_distance`; 0: anywhere).
     pub min_city_distance: i32,
-    /// This game's own (the Cairn Golem's Cairn, docs/CARDS.md section 2): `battle_sentinels`, the
-    /// Sentinels the defender fights with in battles on its plot (`UNIT_SENTINEL`'s values grown by
-    /// `engagement_defense`, whole at the start of each battle).
-    pub battle_sentinels: i32,
-    /// `engagement_defense`: percent more defence (Dv) for the defender's units in battles on its
-    /// plot (and for its Sentinels' HP and Dv).
+    /// This game's own (the Cairn Golem's Cairn, docs/CARDS.md section 2): `engagement_defense`,
+    /// percent more defence (Dv) for the defender's units in battles on its plot.
     pub engagement_defense: i32,
     /// This game's own (docs/MAPGEN.md, "Start dens"): `den_guards`, the pack placed on this den
     /// when it is a player's start den, in order (the handicap's `start_den_guards` takes the
@@ -616,7 +612,6 @@ pub fn read_improvement(rd: &Rd) -> ImprovementInfo {
         claim_range: rd.int("claim_range"),
         field: rd.bool("field"),
         min_city_distance: rd.int("min_city_distance"),
-        battle_sentinels: rd.int("battle_sentinels"),
         engagement_defense: rd.int("engagement_defense"),
         den_guards: rd.ref_list::<UnitType>("den_guards"),
         clear_gold: rd.int("clear_gold"),

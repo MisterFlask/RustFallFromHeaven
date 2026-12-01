@@ -58,7 +58,6 @@ use ffh_data::*;
 
 use super::apply::Post;
 use super::arrange::Place;
-use super::more_cards::SentinelSource;
 use super::formation::{self, missile_hit, Fate, Fighter, Formation, Ground, HealSpell, Outcome, Pair, Params, Side, Spell, WonderOutcome};
 use super::pick::WarTest;
 use super::report::{BattleLog, BattleReport, CitySnap, DecidedBy, EngageResult, LogFate, Outcome as ReportOutcome, PlotSnap, ReportSide};
@@ -166,20 +165,12 @@ pub(crate) struct Setup {
     pub sides: Vec<Side>,
     pub places: Vec<(u8, u8)>,
     pub n_att: usize,
-    /// Each committed unit as a fighter (HP from its damage field at the set-up), then the
-    /// defended city's Sentinels (docs/SIEGES.md): `sides`, `places`, `fighters` and `pairs`
-    /// cover the units (set-up indices `0..units.len()`) and then the Sentinels
-    /// ([`Setup::sentinel_range`]).
+    /// Each committed unit as a fighter (HP from its damage field at the set-up), by set-up
+    /// index.
     pub fighters: Vec<Fighter>,
-    /// `n * n` (`n` the fighters, Sentinels included), `[h * n + t]`: the hitter's A against the
-    /// target and the target's Dv against it (cross-side entries only).
+    /// `n * n` (`n` the fighters), `[h * n + t]`: the hitter's A against the target and the
+    /// target's Dv against it (cross-side entries only).
     pub pairs: Vec<Pair>,
-    /// The city whose Sentinels fight, and which of its Sentinels each Sentinel fighter is.
-    pub sentinel_city: Option<CityId>,
-    pub sentinels: Vec<usize>,
-    /// Card: the source of the field's Sentinels (a Bastion's, a Cairn's: `more_cards.rs`), the
-    /// Sentinel fighters after the city's.
-    pub field: Option<SentinelSource>,
     /// Per committed unit: called into the battle (summons.rs), beyond its side's slots.
     pub called: Vec<bool>,
     /// The ships that fire into the battle before round 1 (docs/NAVAL.md, 4.7; `shore.rs`).
@@ -189,13 +180,11 @@ pub(crate) struct Setup {
     pub squads: [Option<SquadId>; 2],
 }
 
-/// The defender's side of a battle before its summons ([`Game::engage_def_plan`]): the slots with
-/// the field's Sentinels, the defended city's standing Sentinels, the defending squad's formation
-/// and the squad.
+/// The defender's side of a battle before its summons ([`Game::engage_def_plan`]): the slots,
+/// the defending squad's formation and the squad.
 #[derive(Clone, Debug)]
 pub(crate) struct DefPlan {
     pub slots: Slots,
-    pub walls: Option<(CityId, Vec<usize>)>,
     pub def: Vec<Place>,
     pub squad: Option<SquadId>,
     /// The squad's number within its body (1-based; 0 for units in no squad).
@@ -203,31 +192,7 @@ pub(crate) struct DefPlan {
 }
 
 impl Setup {
-    /// The Sentinels' set-up indices (after the units).
-    pub fn sentinel_range(&self) -> std::ops::Range<usize> {
-        self.units.len()..self.fighters.len()
-    }
-
-    /// Whether set-up index `i` is a Sentinel.
-    pub fn is_sentinel(&self, i: usize) -> bool {
-        i >= self.units.len()
-    }
-
-    /// The city's Sentinels' set-up indices (card: the field's come after them).
-    pub fn city_sentinel_range(&self) -> std::ops::Range<usize> {
-        self.units.len()..self.units.len() + self.sentinels.len()
-    }
-
-    /// Where Sentinel `i` (a set-up index) comes from: the city, or (card) the field.
-    pub fn sentinel_source(&self, i: usize) -> Option<SentinelSource> {
-        if self.city_sentinel_range().contains(&i) {
-            self.sentinel_city.map(SentinelSource::City)
-        } else {
-            self.field
-        }
-    }
-
-    /// The committed units of side `s` (indices; Sentinels not included).
+    /// The committed units of side `s` (indices).
     pub fn of(&self, s: Side) -> std::ops::Range<usize> {
         match s {
             Side::Attacker => 0..self.n_att,
@@ -263,15 +228,14 @@ impl Setup {
     /// did) and of them those that fell (`fell`); and its HP lost, centi-HP: each fighter's HP
     /// `start` when the engagement began (before the opening) less its HP `end` (0 for a fallen one,
     /// and for one that `withdrew`: its withdrawal took the place of a killing hit), both by set-up
-    /// index, a heal in the battle taking back what it heals. A Sentinel is no unit: its HP lost
-    /// is the defender's, it is not counted as fighting or falling.
+    /// index, a heal in the battle taking back what it heals.
     pub fn tally(&self, start: &[i32], end: &[i32], fought: impl Fn(usize) -> bool, fell: impl Fn(usize) -> bool, withdrew: impl Fn(usize) -> bool) -> [SideTally; 2] {
         let mut t = [SideTally::default(); 2];
         for i in 0..self.fighters.len() {
             let s = &mut t[self.sides[i].index()];
             let end = if fell(i) || withdrew(i) { 0 } else { end[i] };
             s.hp_lost += (start[i] - end) as i64;
-            if i < self.units.len() && fought(i) {
+            if fought(i) {
                 s.fought += 1;
                 s.fell += fell(i) as i32;
             }
@@ -291,14 +255,14 @@ impl Setup {
     }
 
     /// The battle of the committed units that fight (not `sat_out`, by unit; a unit a kill may
-    /// create while its creator fights) and the Sentinels, with HP `hp` (centi-HP, by set-up
-    /// index): the resolver's formation, and each fighter's set-up index.
+    /// create while its creator fights), with HP `hp` (centi-HP, by set-up index): the
+    /// resolver's formation, and each fighter's set-up index.
     pub fn battle(&self, sat_out: &[bool], hp: &[i32]) -> (Formation, Vec<usize>) {
         let fights = |i: usize| match self.fighters[i].spawner {
             Some(c) => !sat_out[c as usize],
             None => !sat_out[i],
         };
-        let mut map: Vec<usize> = (0..self.units.len()).filter(|&i| fights(i)).chain(self.sentinel_range()).collect();
+        let mut map: Vec<usize> = (0..self.units.len()).filter(|&i| fights(i)).collect();
         let mut fighters: Vec<Fighter> = map
             .iter()
             .map(|&i| {
@@ -414,7 +378,7 @@ pub(crate) struct Fought {
 
 impl Fought {
     fn new(setup: &Setup, hp: &[i32], map: &[usize], out: &Outcome) -> Fought {
-        // Every fighter of the set-up: the units, then the Sentinels.
+        // Every fighter of the set-up.
         let n = setup.fighters.len();
         let mut fate = vec![LogFate::SatOut; n];
         let mut end_hp = hp.to_vec();
@@ -609,55 +573,33 @@ impl Game {
         f
     }
 
-    /// Sentinel `k` of city `c` as a fighter in cell `place` (docs/SIEGES.md): `UNIT_SENTINEL`'s
-    /// speed, rows, dodge and crit bonus, its A, the city's Sentinel HP and its damage; fixed.
-    pub(crate) fn engage_sentinel_fighter(&self, c: CityId, k: usize, place: (u8, u8), params: &Params) -> Fighter {
-        let d = self.d;
-        let ty = self.sentinel_unit_type();
-        let max_hp = self.city_sentinel_max_hp(c);
-        let mut f = Fighter::new(Side::Defender, max_hp);
-        f.tag = u32::MAX - k as u32;
-        (f.lane, f.row) = place;
-        f.hp = hp_from_damage(self.city_sentinel_damage(c, k), max_hp);
-        f.speed = self.sentinel_stat(StatType::Speed);
-        f.actions = d.engage_actions(ty, false);
-        f.a = self.city_sentinel_a_x100(c);
-        f.accuracy = self.sentinel_stat(StatType::Accuracy);
-        f.evasion = self.sentinel_stat(StatType::Evasion);
-        f.crit = self.sentinel_stat(StatType::Crit);
-        f.spell = Spell::bolt(params);
-        f.fixed = true;
-        f
-    }
-
     /// The set-up of an engagement once the attacker's formation is chosen (module comment, step
     /// 1): the defender's formation of `candidates`, both sides in the engagement's order, their
-    /// fighters (then, with `sentinels`, the defended city's Sentinels: docs/SIEGES.md) and the
-    /// pair table. The real fight ([`Game::engage`]) and the preview ([`Game::engage_preview`])
-    /// both build their battle here, so its fighters and pairs are the fight's own. `Err`: an
-    /// empty formation, or no defender (no unit and no Sentinel).
-    pub(crate) fn engage_setup(&self, ctx: HitCtx, slots: Slots, att: Vec<Place>, candidates: Vec<UnitId>, sentinels: bool, summons: &[CalledUnit]) -> Result<Setup, &'static str> {
+    /// fighters and the pair table. The real fight ([`Game::engage`]) and the preview
+    /// ([`Game::engage_preview`]) both build their battle here, so its fighters and pairs are the
+    /// fight's own. `Err`: an empty formation, or no defender.
+    pub(crate) fn engage_setup(&self, ctx: HitCtx, slots: Slots, att: Vec<Place>, candidates: Vec<UnitId>, summons: &[CalledUnit]) -> Result<Setup, &'static str> {
         if att.is_empty() {
             return Err("no unit can attack there");
         }
-        let plan = self.engage_def_plan(&ctx, slots, &att, &candidates, sentinels)?;
+        let plan = self.engage_def_plan(&ctx, slots, &att, &candidates)?;
         self.engage_setup_plan(ctx, plan, att, candidates, summons)
     }
 
     /// [`Game::engage_setup`] on the defender's plan `plan` (its squad chosen).
     pub(crate) fn engage_setup_plan(&self, ctx: HitCtx, plan: DefPlan, att: Vec<Place>, candidates: Vec<UnitId>, summons: &[CalledUnit]) -> Result<Setup, &'static str> {
         let squad = plan.squad;
-        let mut setup = self.engage_setup_placed(ctx, plan.slots, plan.walls, att, plan.def, candidates, summons)?;
+        let mut setup = self.engage_setup_placed(ctx, plan.slots, att, plan.def, candidates, summons)?;
         setup.squads[Side::Defender.index()] = squad;
         Ok(setup)
     }
 
-    /// [`Game::engage_setup`] with the defender's slots, walls and formation given.
-    pub(crate) fn engage_setup_placed(&self, ctx: HitCtx, slots: Slots, walls: Option<(CityId, Vec<usize>)>, att: Vec<Place>, def: Vec<Place>, candidates: Vec<UnitId>, summons: &[CalledUnit]) -> Result<Setup, &'static str> {
+    /// [`Game::engage_setup`] with the defender's slots and formation given.
+    pub(crate) fn engage_setup_placed(&self, ctx: HitCtx, slots: Slots, att: Vec<Place>, def: Vec<Place>, candidates: Vec<UnitId>, summons: &[CalledUnit]) -> Result<Setup, &'static str> {
         if att.is_empty() {
             return Err("no unit can attack there");
         }
-        if def.is_empty() && walls.is_none() {
+        if def.is_empty() {
             return Err("there is nobody to fight there");
         }
         // The units called into the battle (summons.rs), each in its side's formation.
@@ -678,75 +620,24 @@ impl Game {
         let n_att = att.len();
         let all: Vec<(Place, Side)> = att.iter().map(|&p| (p, Side::Attacker)).chain(def.iter().map(|&p| (p, Side::Defender))).collect();
         let units: Vec<UnitId> = all.iter().map(|(p, _)| p.unit).collect();
-        let mut sides: Vec<Side> = all.iter().map(|&(_, s)| s).collect();
-        let mut places: Vec<(u8, u8)> = all.iter().map(|(p, _)| (p.lane, p.row)).collect();
+        let sides: Vec<Side> = all.iter().map(|&(_, s)| s).collect();
+        let places: Vec<(u8, u8)> = all.iter().map(|(p, _)| (p.lane, p.row)).collect();
         let mut fighters: Vec<Fighter> = all.iter().map(|&(p, s)| self.engage_fighter(p.unit, s, (p.lane, p.row), in_city, &ctx, &params)).collect();
-        // The city's Sentinels, in their cells, after the units.
-        let (sentinel_city, ks) = match walls {
-            Some((c, ks)) => (Some(c), ks),
-            None => (None, Vec::new()),
-        };
-        let cells = self.engage_sentinel_cells(&slots);
-        let ks: Vec<usize> = ks.into_iter().take(cells.len()).collect();
-        if let Some(c) = sentinel_city {
-            for (j, &k) in ks.iter().enumerate() {
-                sides.push(Side::Defender);
-                places.push(cells[j]);
-                fighters.push(self.engage_sentinel_fighter(c, k, cells[j], &params));
-            }
-        }
-        // Card: the field's Sentinels in the cells after the city's (more_cards.rs).
-        let grow = slots.field_grow;
-        let field = (slots.field_sentinels > 0).then(|| SentinelSource::Field {
-            owner: self.units[candidates[0]].owner,
-            improvement: self.plot_engagement_defense(ctx.to).map(|(i, _)| i),
-            grow,
-        });
-        let n_city = units.len() + ks.len();
-        for j in 0..slots.field_sentinels as usize {
-            let Some(&cell) = cells.get(slots.sentinels as usize + j) else { break };
-            sides.push(Side::Defender);
-            places.push(cell);
-            fighters.push(self.engage_field_sentinel_fighter(j, cell, grow, &params));
-        }
-        let n_units = units.len();
         let n = fighters.len();
         let mut pairs = vec![Pair::default(); n * n];
         for h in 0..n {
             for t in 0..n {
-                if sides[h] == sides[t] {
-                    continue;
+                if sides[h] != sides[t] {
+                    pairs[h * n + t] = self.engage_hit(units[h], units[t], sides[h], &ctx);
                 }
-                // Card: a field Sentinel's defence (more_cards.rs).
-                let wall = |i: usize| sentinel_city.filter(|_| i < n_city);
-                pairs[h * n + t] = match (h < n_units, t < n_units) {
-                    (true, true) => self.engage_hit(units[h], units[t], sides[h], &ctx),
-                    (true, false) => Pair {
-                        a: self.engage_a_alone(units[h], sides[h], &ctx),
-                        dv: wall(t).map_or_else(|| self.field_sentinel_def_x100(grow, false), |c| self.city_sentinel_dv_x100(c)),
-                        ma: self.engage_magic_x100(units[h], true),
-                        md: wall(t).map_or_else(|| self.field_sentinel_def_x100(grow, true), |c| self.city_sentinel_md_x100(c)),
-                        spell_pct: self.engage_spell_pct(units[h], None),
-                        pct: self.engage_pair_pct(units[h], None),
-                    },
-                    (false, true) => Pair {
-                        a: wall(h).map_or_else(|| self.sentinel_a_x100(), |c| self.city_sentinel_a_x100(c)),
-                        dv: self.engage_dv_alone(units[t], sides[t], &ctx),
-                        ma: self.sentinel_stat(StatType::Magic) * 10,
-                        md: self.engage_magic_x100(units[t], false),
-                        spell_pct: 100,
-                        pct: 100,
-                    },
-                    _ => Pair::default(),
-                };
             }
         }
         // The units kills create (summons.rs, formation/spawn.rs): each creator's chance, the
-        // enemies whose death can create one, each created unit's creator.
+        // enemies whose death can create one (never a city guard), each created unit's creator.
         for (i, &u) in units.iter().enumerate() {
             let info = &self.d.units[self.units[u].unit_type];
             fighters[i].spawn_chance = info.unit_create_from_combat.map(|_| info.unit_create_from_combat_chance);
-            fighters[i].fodder = self.unit_is_alive(u) && !self.unit_is_immune_to_capture(u) && info.equipment_promotion.is_none();
+            fighters[i].fodder = self.unit_is_alive(u) && !self.unit_is_immune_to_capture(u) && info.equipment_promotion.is_none() && !self.unit_is_city_guard(u);
             if let Some(c) = summons.iter().find(|c| c.place.unit == u).and_then(|c| c.spawner) {
                 fighters[i].spawner = units.iter().position(|&x| x == c).map(|k| k as formation::FighterIdx);
             }
@@ -762,39 +653,29 @@ impl Game {
             let (att_teams, def_teams) = self.engage_side_teams(ctx.to, &units, n_att);
             self.engage_shore_ships(ctx.to, &att_teams, &def_teams)
         };
-        let mut setup = Setup { ctx, slots, lanes, ground, params, in_city, candidates, units, sides, places, n_att, fighters, pairs, sentinel_city, sentinels: ks, field, called, shore, squads: [None, None] };
+        let mut setup = Setup { ctx, slots, lanes, ground, params, in_city, candidates, units, sides, places, n_att, fighters, pairs, called, shore, squads: [None, None] };
         // The great-person cards' battle effects (docs/CARDS.md; `arms.rs`).
         self.engage_arms_setup(&mut setup);
         Ok(setup)
     }
 
     /// The defender's side of a set-up before its summons ([`Game::engage_setup`] and the
-    /// summons' plan share it): the slots with (`sentinels`) the field's Sentinels, the defended
-    /// city's standing Sentinels, and the defending squad against `att` (`squads.rs`) in its
-    /// cells. `Err`: nobody to fight (no unit and no Sentinel).
-    pub(crate) fn engage_def_plan(&self, ctx: &HitCtx, slots: Slots, att: &[Place], candidates: &[UnitId], sentinels: bool) -> Result<DefPlan, &'static str> {
-        // Card: the defender's Sentinels from the field, a Bastion's, a Cairn's (more_cards.rs).
-        let mut slots = slots;
-        if sentinels {
-            self.engage_add_field_sentinels(&mut slots, candidates, ctx.to);
-        } else {
-            slots.field_sentinels = 0;
-        }
-        let walls = if sentinels && slots.sentinels > 0 { self.engage_city_sentinels(ctx.to) } else { None };
-        if candidates.is_empty() && walls.is_none() {
+    /// summons' plan share it): the slots and the defending squad against `att` (`squads.rs`) in
+    /// its cells. `Err`: nobody to fight.
+    pub(crate) fn engage_def_plan(&self, ctx: &HitCtx, slots: Slots, att: &[Place], candidates: &[UnitId]) -> Result<DefPlan, &'static str> {
+        if candidates.is_empty() {
             return Err("there is nobody to fight there");
         }
         let squads = self.engage_field_squads(ctx.to, candidates, Side::Defender, ctx);
-        let (def, squad, number) = if squads.is_empty() {
-            (Vec::new(), None, 0)
-        } else {
-            let i = self.engage_pick_defending_squad(ctx, &slots, &walls, att, candidates, &squads);
-            (self.engage_squad_places(&squads[i], &self.engage_sentinel_cells(&slots)), squads[i].squad, squads[i].number)
-        };
-        if def.is_empty() && walls.is_none() {
+        if squads.is_empty() {
             return Err("there is nobody to fight there");
         }
-        Ok(DefPlan { slots, walls, def, squad, number })
+        let i = self.engage_pick_defending_squad(ctx, &slots, att, candidates, &squads);
+        let (def, squad, number) = (squads[i].places.clone(), squads[i].squad, squads[i].number);
+        if def.is_empty() {
+            return Err("there is nobody to fight there");
+        }
+        Ok(DefPlan { slots, def, squad, number })
     }
 
     /// Phase 7 hook (plan 6.2, 14): the effects on the battle of `setup` before it (its units
@@ -850,9 +731,9 @@ impl Game {
         self.engage_as(ord, None)
     }
 
-    /// [`Game::engage`]; with `sally`, a city guard's sally into the fields (docs/RAIDS.md,
-    /// section 5.1): `sally` attacks from `ord.from` (the city's plot), `ord.squad` and
-    /// `ord.forced` are not read, there is no launcher and no field Sentinel.
+    /// [`Game::engage`]; with `sally`, a city's sally into the fields (docs/RAIDS.md, section
+    /// 5.1): `sally` attacks from `ord.from` (the city's plot), `ord.squad` and `ord.forced` are
+    /// not read, and there is no launcher.
     pub(crate) fn engage_as(&mut self, ord: EngageOrder, sally: Option<SallyForce>) -> Result<EngageOutcome, &'static str> {
         if !self.telemetry.on() {
             return self.engage_inner(ord, sally);
@@ -906,7 +787,7 @@ impl Game {
         }
         let force: Vec<UnitId> = att.iter().map(|q| q.unit).collect();
         let candidates = self.engage_defenders(to, p, &force, WarTest::AtWar);
-        if candidates.is_empty() && slots.sentinels == 0 {
+        if candidates.is_empty() {
             return Err("there is nobody to fight there");
         }
         self.tel_autopsy_battle(p, from, to, &force);
@@ -915,8 +796,8 @@ impl Game {
         let wants_log = log.unwrap_or_else(|| self.engage_seen_by_human(&force, p, to));
         // (A sally has no attack plan a human saw.)
         let frozen = if wants_log && !is_sally { self.engage_forecast_frozen(p, from, to, &att) } else { None };
-        // The summons the battle calls (summons.rs). No field Sentinels in a sally.
-        let plan = self.engage_def_plan(&ctx, slots, &att, &candidates, !is_sally)?;
+        // The summons the battle calls (summons.rs).
+        let plan = self.engage_def_plan(&ctx, slots, &att, &candidates)?;
         let calls = self.engage_summon_calls(&ctx, &att, &plan);
         let summons = self.engage_call_summons(&calls);
         let setup = match self.engage_setup_plan(ctx, plan, att, candidates, &summons) {
@@ -1015,8 +896,7 @@ impl Game {
         if !surprise {
             self.engage_opening(&mut e, &mut sink);
         }
-        let mut hp: Vec<i32> =
-            (0..e.setup.fighters.len()).map(|i| if i < n { hp_from_damage(self.units[e.units[i]].damage, e.setup.fighters[i].max_hp) } else { e.setup.fighters[i].hp }).collect();
+        let mut hp: Vec<i32> = (0..n).map(|i| hp_from_damage(self.units[e.units[i]].damage, e.setup.fighters[i].max_hp)).collect();
         effects.extend(self.engage_opening_spells(&e.setup, &hp));
         // Card: Thunderhead Tower (docs/CARDS.md): the defended city's pre-battle damage.
         self.engage_arms_opening(&e.setup, &e.sat_out, &mut hp, sink.as_mut());
@@ -1164,9 +1044,6 @@ impl Game {
                 city_captured: post.city_captured,
                 moved_in: post.moved_in,
                 defenders_left: post.defenders_left,
-                // Card: the field's Sentinels too (more_cards.rs).
-                sentinels: e.setup.sentinel_range().len() as i32,
-                sentinels_breached: e.setup.sentinel_range().filter(|&i| matches!(f.fate[i], LogFate::Fell { .. })).count() as i32,
                 hp_lost: post.hp_lost.map(|x| x.clamp(i32::MIN as i64, i32::MAX as i64) as i32),
                 loser: post.loser,
                 decided_by: post.decided_by,
@@ -1189,10 +1066,6 @@ impl Game {
         };
         let (att, def) = (&r.sides[0], &r.sides[1]);
         let result = r.outcome.result;
-        let walls = match (r.outcome.sentinels, r.outcome.sentinels_breached) {
-            (0, _) => String::new(),
-            (n, b) => format!(", {b} of {n} Sentinels breached"),
-        };
         let pushed = r.outcome.pushed;
         let took = match (&r.outcome.city_captured, r.outcome.plot_taken) {
             (Some(_), _) => format!("took {place}"),
@@ -1238,7 +1111,7 @@ impl Game {
             msgs.push((
                 p,
                 mark(Side::Attacker),
-                format!("Battle at {place} ({}): your {} attacked {} {them} and {verb}; {} fell, {} killed{walls} (report #{id})", verdict(Side::Attacker), att.committed, def.committed, att.fallen, def.fallen),
+                format!("Battle at {place} ({}): your {} attacked {} {them} and {verb}; {} fell, {} killed (report #{id})", verdict(Side::Attacker), att.committed, def.committed, att.fallen, def.fallen),
             ));
         }
         for &p in &def.players {
@@ -1254,7 +1127,7 @@ impl Game {
             msgs.push((
                 p,
                 mark(Side::Defender),
-                format!("Battle at {place} ({}): {} {them} attacked your {}, which {verb}; {} fell, {} killed{walls} (report #{id})", verdict(Side::Defender), att.committed, def.committed, def.fallen, att.fallen),
+                format!("Battle at {place} ({}): {} {them} attacked your {}, which {verb}; {} fell, {} killed (report #{id})", verdict(Side::Defender), att.committed, def.committed, def.fallen, att.fallen),
             ));
         }
         for (p, mark, text) in msgs {
@@ -1404,7 +1277,7 @@ impl Game {
             return Err("there is nobody to fight there");
         }
         let slots = self.engage_slots(&ctx);
-        self.engage_setup(ctx, slots, vec![Place { unit: m, lane: 0, row: 0 }], candidates, false, &[])
+        self.engage_setup(ctx, slots, vec![Place { unit: m, lane: 0, row: 0 }], candidates, &[])
     }
 
     fn engage_missile_inner(&mut self, m: UnitId, to: PlotIdx) -> Result<(), &'static str> {
@@ -1508,8 +1381,7 @@ impl Game {
             return true;
         }
         let p = self.units[u].owner;
-        let nobody = self.engage_defenders(to, p, &[u], WarTest::AtWar).is_empty();
-        if nobody && (self.unit_is_suicide(u) || !self.plot_has_enemy_sentinels(to, self.players[p].team)) {
+        if self.engage_defenders(to, p, &[u], WarTest::AtWar).is_empty() {
             return false;
         }
         if self.unit_is_suicide(u) {

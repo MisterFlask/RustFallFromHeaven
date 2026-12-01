@@ -961,7 +961,7 @@ pub const UNIT_CLASSES: [UnitClassInfo; 25] = [
         row_order: [0, 1, 2], moves: 2, upgrades_to: None,
     },
     UnitClassInfo {
-        id: UnitClassId::Sentinel, key: "sentinel", name: "Wall Sentinel", art_unit: "UNIT_SENTINEL",
+        id: UnitClassId::Sentinel, key: "sentinel", name: "Wall Sentinel", art_unit: "UNIT_WALL_GUARD",
         tier: 1, cost_industry: 0, cost_gold: 0, tech: None, large: false,
         hp: 120, atk: 16, def: 42, magic: 0, mdef: 42, acc: 90, eva: 0, crit: 5, speed: 0, armor: 4,
         anti_flank: true, armor_piercing: false, damage_vs_walls: 0,

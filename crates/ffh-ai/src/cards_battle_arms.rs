@@ -6,15 +6,15 @@
 //!
 //! - **Buildings** ([`building_value`], added to production's building value): the battle
 //!   buildings in the cities an enemy can reach (a threat, or a foreign city within
-//!   [`FRONTIER`] plots), more in the capital; the Sentinel buildings (Living Walls, the Arcane
-//!   Fortress) only where there are walls; the Unconquered City only in a city never lost; an
+//!   [`FRONTIER`] plots), more in the capital; the Arcane Fortress only where there are guards;
+//!   the Unconquered City only in a city never lost; an
 //!   Elemental Forge in a city that trains (its production), less where the element is resisted
 //!   by the units of the civs we are at war with (or, at peace, have met).
 //! - **Trenches** ([`build_value`], workers): on a plot of ours where a military unit of ours
 //!   holds outside a city, at war: the side that defends on a trench is the one it helps.
 //! - **The Siege Colossus** ([`end_turn`]): after the units have moved, a unit with a bombard
-//!   range that still has its attack and a move bombards an enemy city in reach whose Sentinels
-//!   stand (it then counts as besieged until its next turn). Bombarding before the stacks move
+//!   range that still has its attack and a move bombards an enemy city in reach that has guards
+//!   (it then counts as besieged until its next turn). Bombarding before the stacks move
 //!   would hold its stack back.
 
 use ffh_core::game::Game;
@@ -78,7 +78,7 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
         } else {
             1
         };
-        let walls = g.city_sentinel_count(c) > 0;
+        let guards = !g.city_guard_units(c).is_empty();
         if bt.pre_battle_damage.is_some() {
             v += 120 * weight;
         }
@@ -91,10 +91,7 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
         if bt.never_lost_damage > 0 && g.city_never_lost(c) {
             v += 100 * weight;
         }
-        if walls && bt.sentinel_unit.is_some() {
-            v += 170 * weight;
-        }
-        if walls && bt.sentinel_ranged_resist > 0 {
+        if guards && bt.guard_ranged_resist > 0 {
             v += 150 * weight;
         }
         if g.city_is_capital(c) {
@@ -128,7 +125,7 @@ pub fn build_value(g: &Game, p: PlayerId, plot: PlotIdx, build: BuildType) -> Op
 }
 
 /// After the units have moved (module comment): a unit of `p` with a bombard range bombards an
-/// enemy city in reach whose Sentinels stand.
+/// enemy city in reach that has guards.
 pub fn end_turn(g: &mut Game, p: PlayerId) {
     let d = g.d;
     for u in g.players[p].units.clone() {
@@ -140,7 +137,7 @@ pub fn end_turn(g: &mut Game, p: PlayerId) {
         }
         let plot = g.unit_plot(u);
         let Some(c) = g.unit_bombard_target(u, plot) else { continue };
-        if g.city_sentinels_standing(c).is_empty() || !g.at_war(g.players[p].team, g.city_team(c)) {
+        if g.city_guard_units(c).is_empty() || !g.at_war(g.players[p].team, g.city_team(c)) {
             continue;
         }
         g.unit_bombard(u);
@@ -172,7 +169,7 @@ mod tests {
     }
 
     /// The battle buildings are worth more in a city on the front; the Unconquered City is worth
-    /// nothing once the city was lost; the Living Walls nothing without walls.
+    /// nothing once the city was lost.
     #[test]
     fn battle_buildings_go_to_the_front() {
         let (mut g, near, far, _) = front();
@@ -183,8 +180,6 @@ mod tests {
         assert!(building_value(&g, near, chronicle, 0) > 0);
         g.cities[near].never_lost = false;
         assert_eq!(building_value(&g, near, chronicle, 0), 0);
-        let living = g.d.t::<BuildingType>("BUILDING_LIVING_WALLS");
-        assert_eq!(building_value(&g, near, living, 0), 0);
     }
 
     /// Workers dig a trench only under a unit of ours that holds a plot of ours, at war.
@@ -215,13 +210,13 @@ mod tests {
         let class = g.d.buildings[walls].building_class_type.unwrap();
         g.cities[theirs].building_tiers[class] = BuildingTierType::STANDARD;
         g.city_set_num_real_building(theirs, walls, 1);
-        g.city_sync_sentinels(theirs);
+        let guards = crate::combat_sim::tests::set_guards(&mut g, theirs, "UNIT_WALL_GUARD", 2);
         let colossus = g.d.t::<UnitType>("UNIT_SIEGE_COLOSSUS");
         let (x, y) = (g.cities[theirs].x + 2, g.cities[theirs].y);
         g.player_init_unit(p0, colossus, x, y, None, None);
-        assert!(g.cities[theirs].sentinel_damage.iter().all(|&d| d == 0));
+        assert!(guards.iter().all(|&u| g.units[u].damage == 0));
         end_turn(&mut g, p0);
-        assert!(g.cities[theirs].sentinel_damage.iter().all(|&d| d > 0), "{:?}", g.cities[theirs].sentinel_damage);
+        assert!(guards.iter().all(|&u| g.units[u].damage > 0), "the guards are hit");
         assert!(g.city_is_besieged(theirs));
     }
 }

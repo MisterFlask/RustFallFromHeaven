@@ -198,18 +198,14 @@ fn an_open_harbour_prevents_siege_hunger() {
 }
 
 #[test]
-fn a_starving_garrison_carries_its_battle_penalty_in_a_sally_and_sentinels_are_exempt() {
+fn a_starving_garrison_carries_its_battle_penalty_in_a_sally() {
     let mut w = world();
     let wall = w.g.d.t("BUILDING_PALISADE");
     w.g.city_set_num_real_building(w.city, wall, 1);
-    w.g.city_sync_sentinels(w.city);
-    let sentinels = w.g.cities[w.city].sentinel_damage.clone();
-    assert!(!sentinels.is_empty());
     let defenders: Vec<_> = (0..2).map(|_| w.unit(w.p0, "UNIT_WARRIOR", 5, 5)).collect();
     w.war();
     for _ in 0..3 { w.unit(w.p1, "UNIT_WARRIOR", 6, 5); }
     for _ in 0..3 { w.turn_start(); }
-    assert_eq!(w.g.cities[w.city].sentinel_damage, sentinels, "Starvation does not damage Sentinels");
     let inp = PreviewInput { player: w.p0, from: w.at(5, 5), to: w.at(6, 5), squad: None, war: WarTest::AtWar };
     let preview = w.g.engage_preview(&inp).expect("sally forecast");
     assert!(!preview.starving.is_empty());

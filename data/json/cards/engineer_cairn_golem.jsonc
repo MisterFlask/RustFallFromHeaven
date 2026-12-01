@@ -1,8 +1,7 @@
 // Cairn Golem (docs/DECKS.md, section 3.3; 9.1: a construct that becomes a permanent fortified hill):
 // national unit, 3. Large, armored, 1 move. Raise the Cairn (on a hill of its owner or nobody's): it
-// becomes a permanent Cairn, +50% defence for the units on it in battle (`engagement_defense`) and
-// sight 3 (`visibility_change`). A battle on the Cairn counts it as a Sentinel on open ground
-// (`battle_sentinels`: the defender's, grown by the Cairn's defence; whole each battle).
+// becomes a permanent Cairn, +75% defence for the units on it in battle (`engagement_defense`) and
+// sight 3 (`visibility_change`).
 {
   "techs": [
     {
@@ -80,8 +79,7 @@
       "permanent": true,
       "defense_modifier": 50,
       "visibility_change": 2,
-      "engagement_defense": 50,
-      "battle_sentinels": 1
+      "engagement_defense": 75
     }
   ],
   "spells": [
@@ -102,7 +100,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_CAIRN_GOLEM": "Cairn Golem",
-    "TXT_KEY_TECH_CARD_CAIRN_GOLEM_HELP": "[ICON_BULLET]Can train the Cairn Golem (national unit, 3): large, armor 4, 1 move.[NEWLINE][ICON_BULLET]Raise the Cairn: on a hill of yours or of nobody's, the golem becomes a Cairn. In battles on the Cairn, the defender's units have +50% defence and fight with one Sentinel (+50% HP and defence). Units on it see 3 plots.",
+    "TXT_KEY_TECH_CARD_CAIRN_GOLEM_HELP": "[ICON_BULLET]Can train the Cairn Golem (national unit, 3): large, armor 4, 1 move.[NEWLINE][ICON_BULLET]Raise the Cairn: on a hill of yours or of nobody's, the golem becomes a Cairn. In battles on the Cairn, the defender's units have +75% defence. Units on it see 3 plots.",
     "TXT_KEY_TECH_CARD_CAIRN_GOLEM_PEDIA": "Stones that walk to the pass and lie down there for good.",
     "TXT_KEY_UNIT_CAIRN_GOLEM": "Cairn Golem",
     "TXT_KEY_UNIT_CAIRN_GOLEM_PEDIA": "A golem of piled stones, made to become a hill fort where it stands.",

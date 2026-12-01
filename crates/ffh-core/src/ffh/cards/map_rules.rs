@@ -9,8 +9,8 @@
 //! - **Siege Lines** (improvement, `enemy_city_adjacent`, `city_heal_tech`): built next to a city
 //!   of a civ at war with the builder, in that civ's land too (`plot_can_build`); the holder's
 //!   units on it heal as in a city of their own (`unit_heal_rate`).
-//! - **Powder Charge** (unit and spell): next to a walled city at war with it, the Charge is used
-//!   up and every Sentinel of the city is breached.
+//! - **Powder Charge** (unit and spell): next to a city at war with it that has guards, the Charge
+//!   is used up and every guard of the city is killed.
 //! - **Prize Courts** (national building, `naval_capture_percent`): the owner's ships capture the
 //!   ships they defeat, 50% (`unit_combat_won_as`).
 //! - **Hall of Judgment** (national building, `conquest_keeps_all`): the owner's conquests keep every
@@ -433,8 +433,8 @@ impl Game {
     // ---------------------------------------------------------------------------------------
     // Powder Charge.
 
-    /// Powder Charge: the walled city next to `u` that its charge would breach: a city of a team
-    /// at war with it with Sentinels standing (the most, then the first in direction order).
+    /// Powder Charge: the city next to `u` whose guards its charge would kill: a city of a team at
+    /// full war with it with living guards (the most, then the first in direction order).
     pub fn unit_powder_charge_city(&self, u: UnitId) -> Option<CityId> {
         let team = self.unit_get_team(u);
         let (x, y) = self.map.xy(self.unit_plot_opt(u)?);
@@ -446,7 +446,7 @@ impl Game {
             if !self.team_at_full_war(team, self.city_team(c)) {
                 continue;
             }
-            let n = self.city_sentinels_standing(c).len();
+            let n = self.city_guard_units(c).len();
             if n > 0 && best.map_or(true, |(_, m)| n > m) {
                 best = Some((c, n));
             }
@@ -555,20 +555,26 @@ impl Game {
 // -------------------------------------------------------------------------------------------
 // The callbacks.
 
-/// `reqPowderCharge(caster)`: next to a walled city at war with it.
+/// `reqPowderCharge(caster)`: next to a city at war with it that has guards.
 fn req_powder_charge(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     need(g.unit_powder_charge_city(caster).is_some(), SpellUnmet::Missing(Sought::WalledCity))
 }
 
-/// `spellPowderCharge(caster)`: every Sentinel of that city is breached (the spell uses the
-/// Charge up); no battle.
+/// `spellPowderCharge(caster)`: every guard of that city is killed, a death by the caster's owner
+/// (the spell uses the Charge up); no battle.
 fn spell_powder_charge(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let Some(c) = g.unit_powder_charge_city(caster) else { return };
-    g.city_breach_sentinels(c);
     let (turn, owner, at) = (g.game_turn(), g.units[caster].owner, (g.cities[c].x, g.cities[c].y));
+    let guards = g.city_guard_units(c);
+    let n = guards.len();
+    for u in guards {
+        if g.units.contains(u) {
+            g.unit_kill(u, false, Some(owner));
+        }
+    }
     let name = g.cities[c].name.clone();
     let d = g.d;
-    g.log.msg_at(turn, Some(owner), at, || format!("Powder Charge: the walls of {} are breached", d.text.name(&name)));
+    g.log.msg_at(turn, Some(owner), at, || format!("Powder Charge: {n} guards of {} killed", d.text.name(&name)));
 }
 
 /// `reqFalseColours(caster)`: a unit of its owner on its plot that can attack and is not under

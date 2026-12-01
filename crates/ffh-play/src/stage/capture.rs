@@ -4,7 +4,7 @@
 //!
 //! The world: the human at war with the AI, which has its capital and a second city of size 5
 //! with a library, a granary and a market (the target) on the best free site; the target
-//! undefended, its Sentinels breached, a human warrior beside it that takes it by walking in; a
+//! undefended, a human warrior beside it that takes it by walking in; a
 //! leader of the AI's civilization free.
 //! - `capture-vassal`: the capture is next (the question offers Keep, Raze, Form a vassal).
 //! - `capture-vassal-give`: also a vassal of the human of the AI's civilization (Give shown).
@@ -53,9 +53,6 @@ pub fn capture_vassal(dir: &Path, kind: &str) -> Result<Json, String> {
     let city_plot = g.city_plot(c);
     for u in g.map.plots[city_plot].units.clone() {
         g.unit_kill(u, false, None);
-    }
-    for k in 0..g.city_sentinel_count(c) {
-        g.city_set_sentinel_damage(c, k, 100);
     }
     g.team_declare_war(my, their, false, None);
     let warrior = d.t::<UnitType>("UNIT_WARRIOR");

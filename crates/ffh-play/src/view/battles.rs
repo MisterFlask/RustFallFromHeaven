@@ -204,6 +204,7 @@ pub fn term_json(t: &Term) -> Json {
         TermSource::Improvement(x) => j("Improvement").with("improvement", Json::idx(*x)),
         TermSource::RangeDefense => j("RangeDefense"),
         TermSource::SeaWear => j("SeaWear"),
+        TermSource::DefenderUnit(x) => j("DefenderUnit").with("unit_type", Json::idx(*x)),
     }
 }
 
@@ -224,7 +225,6 @@ fn slot_change_json(c: &SlotChange) -> Json {
         SlotSource::Feature(f) => j("Feature").with("feature", Json::idx(*f)),
         SlotSource::Hills => j("Hills"),
         SlotSource::River => j("River"),
-        SlotSource::Sentinels(n) => j("Sentinels").with("n", *n),
         SlotSource::Minimum => j("Minimum"),
         SlotSource::Summons(n) => j("Summons").with("n", *n),
         SlotSource::Improvement(i) => j("Improvement").with("improvement", Json::idx(*i)),
@@ -308,7 +308,6 @@ fn plan_fighter(g: &Game, u: UnitId, side: Side, place: Option<(u8, u8)>, in_cit
     let first_strikes = g.unit_first_strikes(u);
     LogFighter {
         unit: u,
-        sentinel: false,
         unit_type: unit.unit_type,
         name: unit.name.clone(),
         owner: unit.owner,
@@ -383,10 +382,8 @@ fn fighter_json(g: &Game, b: usize, f: &LogFighter, owner: PlayerId) -> Json {
     crate::jobj! {
         "b" => b,
         "unit" => f.unit,
-        // A Sentinel of the defended city (docs/SIEGES.md): no unit, the city's wall section.
-        "sentinel" => f.sentinel,
         // An illusion of the battle (docs/CARDS.md, battle_illusions): no unit, no cell until cast.
-        "illusion" => !f.sentinel && f.unit == LogFighter::SENTINEL_UNIT,
+        "illusion" => f.unit == LogFighter::NO_UNIT,
         // A unit called into the battle (docs/ENGAGEMENTS.md, "Summons"): who called it, and
         // whether a kill brings it (out of the line until it enters).
         "summoner" => f.summoner,
@@ -939,18 +936,12 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
             plan_fighter(g, u, side, place, in_city, v.team, &ctx)
         })
         .collect();
-    // The defended city's Sentinels (docs/SIEGES.md), and the field's (card: a Bastion's, a
-    // Cairn's), after the units, in their cells.
-    let walls: Vec<LogFighter> = pv.sentinels.iter().map(|s| g.sentinel_log_fighter(s.src, (s.lane, s.row), s.hp)).collect();
-    let first_wall = fighters.len();
-    let mut fighters = fighters;
-    fighters.extend(walls);
     let b_of = |u: UnitId, side: Side| units.iter().position(|&x| x == (u, side));
     let bs = |list: &[UnitId], side: Side| Json::Arr(list.iter().filter_map(|&u| b_of(u, side)).map(Json::from).collect());
     let fighters_json: Vec<Json> = fighters
         .iter()
         .enumerate()
-        .map(|(b, f)| fighter_json(g, b, f, if f.side == Side::Attacker || f.sentinel || v.reveal { f.owner } else { v.unit_owner(f.unit) }))
+        .map(|(b, f)| fighter_json(g, b, f, if f.side == Side::Attacker || v.reveal { f.owner } else { v.unit_owner(f.unit) }))
         .collect();
     let def_player = match g.map.plots[dest].plot_city.filter(|&c| g.cities.contains(c) && v.city_revealed(c)) {
         Some(c) => g.cities[c].owner,
@@ -967,8 +958,7 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
     // The forecast, its fighters by index (none for a refused formation: the plan is the auto
     // formation's, not the one asked for).
     let fc = &pv.forecast;
-    let mut per: Vec<Json> = fc.per.iter().filter_map(|p| Some(per_json(b_of(p.unit, p.side)?, p.fall_pct, p.escape_pct))).collect();
-    per.extend(pv.sentinels.iter().enumerate().map(|(j, s)| per_json(first_wall + j, s.fall_pct, 0)));
+    let per: Vec<Json> = fc.per.iter().filter_map(|p| Some(per_json(b_of(p.unit, p.side)?, p.fall_pct, p.escape_pct))).collect();
     let forecast = refused.is_none().then(|| {
         forecast_fields(fc.runs, [fc.wiped_permille, fc.falls_permille, fc.repulsed_permille, fc.won_permille], fc.lost_x100, per).with("escaped_x100", crate::jarr![fc.escaped_x100[0], fc.escaped_x100[1]])
     });
@@ -1083,12 +1073,9 @@ pub fn combat_fields(v: &Viewer, units: &[UnitId], plot: PlotIdx, mut j: Json) -
     let now = !pool.is_empty();
     let force: Vec<UnitId> = if now { pool } else { units.iter().copied().filter(|&u| could_engage(g, u, plot)).collect() };
     let defenders = g.engage_defenders(plot, v.h, if force.is_empty() { units } else { &force }, war);
-    // A walled enemy city's Sentinels defend it with no unit there (docs/SIEGES.md).
-    let walls = if g.plot_has_enemy_sentinels(plot, v.team) || matches!(war, WarTest::DeclareWar(_)) { g.engage_city_sentinels(plot).map_or(0, |(_, ks)| ks.len()) } else { 0 };
-    if defenders.is_empty() && walls == 0 {
+    if defenders.is_empty() {
         return j;
     }
-    j.set("sentinels", walls);
     j.set("engagement", true);
     if now {
         j.set("valid", true);

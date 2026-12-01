@@ -95,24 +95,11 @@ impl Game {
     /// target. The shots in order.
     pub(crate) fn engage_shore_fire(&self, setup: &Setup, sat_out: &[bool], hp: &mut [i32], rng: &mut impl BattleRng, mut sink: Option<&mut Sink>) -> Vec<ShoreShot> {
         let mut shots = Vec::new();
-        let n_units = setup.units.len();
         for ship in &setup.shore {
             let foe = ship.side.other();
-            // The targets: the foe's committed units on the field, then (against the defender) its
-            // Sentinels standing.
+            // The targets: the foe's committed units on the field.
             let targets: Vec<usize> = (0..setup.fighters.len())
-                .filter(|&i| setup.sides[i] == foe)
-                .filter(|&i| {
-                    if i < n_units {
-                        let on = match setup.fighters[i].spawner {
-                            Some(_) => false,
-                            None => !sat_out[i],
-                        };
-                        on && hp[i] > 0
-                    } else {
-                        hp[i] > 0
-                    }
-                })
+                .filter(|&i| setup.sides[i] == foe && setup.fighters[i].spawner.is_none() && !sat_out[i] && hp[i] > 0)
                 .collect();
             if targets.is_empty() {
                 continue;
@@ -128,7 +115,7 @@ impl Game {
             }
             let dvs: Vec<i32> = targets
                 .iter()
-                .map(|&i| if i < n_units { self.engage_dv_alone(setup.units[i], foe, &setup.ctx) } else { setup.pair(0, i).dv })
+                .map(|&i| self.engage_dv_alone(setup.units[i], foe, &setup.ctx))
                 .collect();
             let f = Formation::new(setup.params, setup.ground, setup.lanes, fighters, |h, t| if h == 0 && t > 0 { Pair::physical(ship.a, dvs[t - 1]) } else { Pair::default() });
             let Some(hit) = formation::shore_shot(&f, 0, rng) else { continue };

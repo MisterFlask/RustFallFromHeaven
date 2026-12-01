@@ -369,13 +369,12 @@ pub fn cities(v: &Viewer) -> Json {
             "defense" => visible.then(|| g.city_defense_modifier(c, false)),
             // The city art's curtain wall (docs/ART.md 9.3), seen like its size.
             "walls" => visible.then(|| walls.iter().any(|&b| g.city_num_building(c, b) > 0)),
-            // Sieges (docs/SIEGES.md): besieged, and each Sentinel's HP left in percent.
+            // Sieges (docs/SIEGES.md): besieged.
             "besieged" => visible.then(|| g.city_is_besieged(c)),
             "siege" => sieges::city(v, c),
             // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped, for both sides while
             // the city is visible (the banner's label and ring).
             "raid" => raids::city(v, c),
-            "sentinels" => visible.then(|| crate::view::city::sentinels_json(g, c)),
             // The sea (docs/NAVAL.md, section 10): a port of the human's team (its tooltip on
             // the Sea layer names the range it gives).
             "sea_port" => crate::view::sea::is_own_port(v, c),

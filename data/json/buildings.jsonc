@@ -3,9 +3,6 @@
 // Copyright Firaxis Games 2005
 //
 // Building Infos
-// iSentinels is this game's own (docs/SIEGES.md): a city with this building has that many
-//     Sentinels, wall sections fighting in its defenders' front row (the most any of its buildings
-//     gives, not the sum).
 [
   {
     "type": "BUILDING_ACADEMY",
@@ -2872,7 +2869,6 @@
     "min_area_size": -1,
     "conquest_prob": 25,
     "defense": 10,
-    "sentinels": 2,
     "asset": 1,
     "power_value": 2,
     "specialist_yield_changes": "",
@@ -3881,7 +3877,6 @@
     "min_area_size": -1,
     "defense": 25,
     "bombard_defense": 25,
-    "sentinels": 2,
     "asset": 1,
     "power_value": 2,
     "specialist_yield_changes": "",
@@ -3904,7 +3899,6 @@
     "conquest_prob": 25,
     "defense": 25,
     "bombard_defense": 25,
-    "sentinels": 2,
     "asset": 1,
     "power_value": 2,
     "specialist_yield_changes": "",

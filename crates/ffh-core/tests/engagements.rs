@@ -209,7 +209,7 @@ fn check_reach(log: &BattleLog) -> usize {
 }
 
 /// A squad of 5 Axemen against an Axeman and 3 Archers, the garrison's one squad, in a city of
-/// 50% defence (no wall building, so no Sentinels: docs/SIEGES.md; tests/sieges.rs has the walls):
+/// 50% defence (no wall building: docs/SIEGES.md):
 /// each side commits its squad (5 places a side, the city's defence costs none) on its 3 lanes,
 /// every strike and shot falls in its reach, and the city falls only when none of its defenders is
 /// left: then the launcher's group takes it; else nobody moves. Every battle: the places, lanes and
@@ -1224,8 +1224,8 @@ fn wading_slows_the_units_that_do_not_cross_rivers() {
         let (dry, waded) = (dry[0].log.clone().expect("logged"), waded[0].log.clone().expect("logged"));
         assert!(waded.ground.crossing && waded.rules.contains(&wading), "{:?}", waded.rules);
         assert!(!dry.ground.crossing && !dry.rules.contains(&wading));
-        for f in waded.fighters.iter().filter(|f| !f.sentinel) {
-            let Some(o) = dry.fighters.iter().find(|o| !o.sentinel && o.unit == f.unit) else { continue };
+        for f in waded.fighters.iter() {
+            let Some(o) = dry.fighters.iter().find(|o| o.unit == f.unit) else { continue };
             let u = f.unit;
             if axemen.contains(&u) {
                 assert_eq!(f.speed, (o.speed - 6).max(0), "seed {seed}: an axeman wades");
@@ -1263,7 +1263,7 @@ fn the_verdict_is_all_fallen_then_more_fallen_then_more_hp() {
     assert_eq!(engage_verdict([t(5, 0, 0), t(3, 0, 1)]), (Some(Side::Defender), DecidedBy::Damage));
     // Nothing tells them apart.
     assert_eq!(engage_verdict([t(4, 1, 700), t(4, 1, 700)]), (None, DecidedBy::Even));
-    // A side with no unit that fought (a walled city held by its Sentinels alone) is not all fallen.
+    // A side with no unit that fought is not all fallen.
     assert_eq!(engage_verdict([t(3, 0, 5_000), t(0, 0, 1_000)]), (Some(Side::Attacker), DecidedBy::Damage));
     // A withdrawn unit did not fall: not all fallen.
     assert_eq!(engage_verdict([t(2, 1, 9_000), t(1, 0, 3_000)]), (Some(Side::Attacker), DecidedBy::Deaths));
