@@ -551,6 +551,19 @@ button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-
 .army-title { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
 input.army-name { font-weight: bold; width: 14em; max-width: 100%; }
 ul.garrisons { margin: 2px 0; padding-left: 20px; }
+/* Muster (armies.js; docs/MUSTER.md): the card's line, the dialog, the city queue's tag. */
+.muster-line { color: var(--c-vellum); }
+.muster-tag { color: var(--c-ochre); }
+.muster-dialog { max-width: min(34em, 100%); }
+.muster-dialog h4 { margin: 10px 0 4px; }
+.muster-dialog p { margin: 2px 0; }
+ul.muster-units, ul.muster-pending, ol.muster-orders { margin: 2px 0; padding-left: 22px; }
+ul.muster-pending li, ol.muster-orders li { padding: 2px 0; }
+.muster-options { display: grid; gap: 4px; }
+.muster-option { display: grid; grid-template-columns: 1fr auto 2.6em; gap: 8px; align-items: center; padding: 2px 4px; border: 1px solid var(--c-iron); }
+.muster-option.refused { opacity: 0.5; }
+.muster-option .muster-add { min-height: 32px; font-weight: bold; }
+.muster-dialog .muster-remove, ul.muster-pending button { min-width: 32px; min-height: 28px; }
 .army-garrison { margin: 4px 0; }
 /* Waypoints (armies.js): the city screen's line, an army card's Waypoint of / On the way, the unit
    panel's line and badge. */

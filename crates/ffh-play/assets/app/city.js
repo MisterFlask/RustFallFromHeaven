@@ -868,11 +868,15 @@ function queueView(c, remove, { compact = false } = {}) {
             "li",
             h("span", orderName(o.order, o.type)),
             h("span.dim", o.turns !== null ? ` ${turns(o.turns)}` : ""),
-            o.empire ? h("span.dim.empire-tag", " · empire order") : null,
+            // A muster pick (docs/MUSTER.md): a lead order, labelled with its army.
+            o.muster ? h("span.muster-tag", { title: "Joins the army when trained. A lead order: it stays ahead of the city's own orders." }, ` · Muster: ${o.muster}`) : o.empire ? h("span.dim.empire-tag", " · empire order") : null,
             // The exe pops an order only while the queue holds more than one (CvGameInterface
             // `getOrderQueueLength() > 1`); the only order is replaced by choosing another.
             // In a governed city only an empire order comes off (the governor resumes after it).
-            (locked ? o.empire : c.queue.length > 1) ? h("button.small", { title: locked ? "Take the empire order off" : "Remove from the queue", "aria-label": "Remove", "data-index": i, onclick: () => remove(i) }, "✕") : null,
+            // A muster pick always comes off (the last one ends the muster).
+            o.muster || (locked ? o.empire : c.queue.length > 1)
+              ? h("button.small", { title: o.muster ? "Take the muster order off" : locked ? "Take the empire order off" : "Remove from the queue", "aria-label": "Remove", "data-index": i, onclick: () => remove(i) }, "✕")
+              : null,
           ),
         )
       : h("li.dim", locked ? "Nothing yet: the governor chooses when your turn ends." : compact ? "Nothing is being built." : "Nothing: choose below."),
@@ -882,15 +886,16 @@ function queueView(c, remove, { compact = false } = {}) {
 /** What clicking a build does besides building it now: add to queue (Shift) or put first (Ctrl).
  *  Touch screens always show the row (style.css); `always` shows it to a mouse too (the build
  *  prompt), as "Click:". */
-function chooseModes([tapMode, setTapMode], always = false) {
+function chooseModes([tapMode, setTapMode], always = false, lead = false) {
   const touch = !always || (globalThis.matchMedia?.("(pointer: coarse)").matches ?? false);
   const labelText = padMode() ? "A:" : touch ? "Tap:" : "Click:";
+  // Lead orders (muster picks, docs/MUSTER.md) stay ahead: a new order goes behind them.
   const el = tapModes(
     tapMode,
     [
-      ["now", "Build now", "Replace current production"],
+      ["now", "Build now", lead ? "Replace current production (behind the muster orders)" : "Replace current production"],
       ["queue", "Add to queue", "Add to the end of the queue (Shift-click)"],
-      ["first", "Put first", "Place at the front of the queue (Ctrl-click)"],
+      ["first", "Put first", lead ? "Place first, behind the muster orders (Ctrl-click)" : "Place at the front of the queue (Ctrl-click)"],
     ],
     setTapMode,
   );
@@ -968,7 +973,7 @@ function productionView(c, choose, remove, tap) {
       ),
       queueView(c, remove),
       locked ? h("p.dim.governed-note", "Empire orders: units, wonders, palaces and rituals. The governor builds the rest: see Governance below.") : null,
-      locked ? null : chooseModes(tap, true),
+      locked ? null : chooseModes(tap, true, c.queue.some((o) => o.muster)),
     ),
     ...buildLists(c, choose),
   ];
@@ -981,7 +986,7 @@ function promptView(c, { choose, remove, tap, reload }) {
   return [
     h("div.city-summary.prompt-summary", summaryRow(c, { prompt: true }), specialtyView(c, reload)),
     queueView(c, remove, { compact: true }),
-    locked ? h("p.dim.governed-note", "Empire orders: units, wonders, palaces and rituals. The governor builds the rest.") : chooseModes(tap, true),
+    locked ? h("p.dim.governed-note", "Empire orders: units, wonders, palaces and rituals. The governor builds the rest.") : chooseModes(tap, true, c.queue.some((o) => o.muster)),
     h("div.prompt-builds", buildLists(c, choose)),
   ];
 }

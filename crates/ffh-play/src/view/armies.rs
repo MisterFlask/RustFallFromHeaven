@@ -1,6 +1,7 @@
 //! This game's armies as the human sees them (docs/ARMIES.md): the view's `armies` (the human's
 //! armies and fleets), the Armies screen (`armies` query: its armies, its fleets,
-//! docs/NAVAL.md section 7), the city screen's garrison and the cities' waypoints.
+//! docs/NAVAL.md section 7), the city screen's garrison and the cities' waypoints, and the Muster
+//! order (docs/MUSTER.md: each land army's `muster`, the `muster` query of its dialog).
 
 use ffh_core::army::{ArmyDomain, EscortTarget, Station, Waypoint};
 use ffh_core::game::Game;
@@ -40,11 +41,99 @@ pub fn station_view(v: &Viewer, a: ArmyId) -> Json {
             let name = g.cities.get(c).map_or_else(|| "a city".to_string(), |city| g.d.text.name(&city.name).to_owned());
             crate::jobj! { "kind" => "raid", "city" => c, "text" => format!("Raiding {name}.") }
         }
-        Station::Muster(c) => {
-            let name = g.cities.get(c).map_or_else(|| "a city".to_string(), |city| g.d.text.name(&city.name).to_owned());
-            crate::jobj! { "kind" => "muster", "city" => c, "text" => format!("Mustering in {name}.") }
+        Station::Muster(_) => muster_station(v, a),
+    }
+}
+
+/// The Muster order (docs/MUSTER.md) as a standing order's line: `kind: "muster"`, `city`, and
+/// `text` (`Mustering in Ithralia: 2 units left.`).
+fn muster_station(v: &Viewer, a: ArmyId) -> Json {
+    let g = v.g;
+    let Station::Muster(c) = g.armies[a].station else { return Json::Null };
+    let name = if g.cities.contains(c) { city_name(g, c) } else { "a city".to_string() };
+    let left = g.army_muster_picks(a).len();
+    let text = format!("Mustering in {name}: {left} unit{} left.", if left == 1 { "" } else { "s" });
+    crate::jobj! { "kind" => "muster", "city" => c, "text" => text }
+}
+
+/// The city of the human's that army `a` stands in, if any.
+fn muster_where(v: &Viewer, a: ArmyId) -> Option<CityId> {
+    let g = v.g;
+    if let Some(c) = g.army_muster_city(a) {
+        return Some(c);
+    }
+    let plot = g.army_plot(a)?;
+    g.map.plots[plot].plot_city.filter(|&c| g.cities.get(c).is_some_and(|city| city.owner == g.armies[a].owner))
+}
+
+/// Who pays army `a`'s muster, a finished line of rules text (`Paid by: Ithralia.`); null when it
+/// stands in no city of the human's. (Part b's pool changes only this text.)
+fn muster_paid_by(v: &Viewer, c: Option<CityId>) -> Json {
+    c.map_or(Json::Null, |c| Json::from(format!("Paid by: {}.", city_name(v.g, c))))
+}
+
+/// Army `a`'s picks in its city's queue: `{index, type, turns}` (`index` in the queue, what
+/// `army_muster_remove` takes).
+fn muster_picks(v: &Viewer, a: ArmyId) -> Json {
+    Json::Arr(v.g.army_muster_picks(a).into_iter().map(|(i, t, turns)| crate::jobj! { "index" => i, "type" => Json::idx(t), "turns" => turns }).collect())
+}
+
+/// A land army's Muster fields (docs/MUSTER.md, section 10): `can` and `refusal` (the rules'
+/// `army_muster_refusal`), `city` and `city_name` (the city of the human's it stands in; null in
+/// none), `active` (it holds the order), `paid_by`, `picks`.
+fn muster_json(v: &Viewer, a: ArmyId) -> Json {
+    let g = v.g;
+    let refusal = g.army_muster_refusal(a);
+    let c = muster_where(v, a);
+    crate::jobj! {
+        "can" => refusal.is_none(),
+        "refusal" => refusal,
+        "city" => c,
+        "city_name" => c.map(|c| city_name(g, c)),
+        "active" => g.army_muster_city(a).is_some(),
+        "paid_by" => muster_paid_by(v, c),
+        "picks" => muster_picks(v, a),
+    }
+}
+
+/// `muster {army}`: the Muster dialog of the human's land army `army` (docs/MUSTER.md, section
+/// 10): its `name`, the `muster` fields ([`muster_json`]), `station` (its line while it musters,
+/// else null), `by_type` (its units by type, `{type, count}`, in the order its units have) and
+/// `options`: every soldier the city it stands in could train (the city screen's unit list, army
+/// units only), `{type, turns, refusal}` (`refusal` null when it may be picked now).
+pub fn muster(v: &Viewer, a: ArmyId) -> Result<Json, crate::query::QueryErr> {
+    use crate::query::QueryErr;
+    let g = v.g;
+    let army = g.armies.get(a).ok_or(QueryErr::Gone)?;
+    if army.owner != v.h {
+        return Err(QueryErr::NotOwner);
+    }
+    let mut by_type: Vec<(ffh_data::UnitType, i32)> = Vec::new();
+    for u in g.army_units(a) {
+        let t = g.units[u].unit_type;
+        match by_type.iter_mut().find(|(k, _)| *k == t) {
+            Some((_, n)) => *n += 1,
+            None => by_type.push((t, 1)),
         }
     }
+    let c = muster_where(v, a);
+    let options: Vec<Json> = match c {
+        Some(c) if army.domain == ArmyDomain::Land => g
+            .d
+            .units
+            .keys()
+            .filter(|&t| g.unit_type_is_army_unit(t) && g.city_offers_unit(c, t) && g.city_can_train(c, t, false, true, false, false))
+            .map(|t| crate::jobj! { "type" => Json::idx(t), "turns" => g.army_muster_turns(a, t), "refusal" => g.army_muster_pick_refusal(a, t) })
+            .collect(),
+        _ => Vec::new(),
+    };
+    let mut j = muster_json(v, a);
+    j.set("army", a);
+    j.set("name", army.name.as_str());
+    j.set("station", if g.army_muster_city(a).is_some() { muster_station(v, a) } else { Json::Null });
+    j.set("by_type", Json::Arr(by_type.into_iter().map(|(t, n)| crate::jobj! { "type" => Json::idx(t), "count" => n }).collect()));
+    j.set("options", Json::Arr(options));
+    Ok(j)
 }
 
 /// A fleet's wear (docs/NAVAL.md, 3.4): its ships' highest, in percent of strength lost.
@@ -82,8 +171,17 @@ fn army_json(v: &Viewer, a: ArmyId, screen: bool) -> Json {
     army_waypoint_fields(v, a, &mut j);
     // Its Raid order (docs/RAIDS.md, section 8): `kind` none or raid, its `text`.
     // Or its Escort of a caravan (docs/TRADE.md 4.4): `kind` escort, `route`, `slot`, `text`, `wait`.
+    // Or its Muster order (docs/MUSTER.md): `kind` muster, `city`, `text`.
     let escort = crate::view::trade::escort_station(v, a);
-    j.set("station", if escort.is_null() { crate::view::raids::station(v, a) } else { escort });
+    let station = if !escort.is_null() {
+        escort
+    } else if let Station::Muster(_) = army.station {
+        muster_station(v, a)
+    } else {
+        crate::view::raids::station(v, a)
+    };
+    j.set("station", station);
+    j.set("muster", muster_json(v, a));
     j.set("escort_caravans", crate::view::trade::escort_choices(v, a));
     if screen {
         // Squads (docs/ENGAGEMENTS.md, "Squads"): the army's squads, for the squad board.

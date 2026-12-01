@@ -1731,6 +1731,8 @@ function armyLine() {
     !fleet && a.station?.kind === "raid" ? h("span.warn.raid-station-line", ` · ${a.station.text}`) : null,
     // Trade (docs/TRADE.md 4.4): a land army's Escort of a caravan, and why it waits.
     !fleet && a.station?.kind === "escort" ? h("div.dim.escort-station-line", a.station.text) : null,
+    // Muster (docs/MUSTER.md): a land army mustering in a city.
+    !fleet && a.station?.kind === "muster" ? h("div.dim.muster-station-line", a.station.text) : null,
     a.station?.kind === "escort" && a.station.wait ? h("div.warn.escort-wait", a.station.wait) : null,
     a.disband_to ? h("span.dim", ` · disbanding to ${a.disband_to}`) : null,
     a.waypoint_units?.length ? h("span.dim", ` · on the way: ${a.waypoint_units.length}`) : null,

@@ -143,7 +143,13 @@ fn queue(v: &Viewer, c: CityId) -> Json {
             OrderType::ORDER_CREATE if ok(d.projects.len()) => Json::from(g.city_production_turns_left_project(c, ProjectType::from_usize(k as usize), i as i32)),
             _ => Json::Null,
         };
-        crate::jobj! { "order" => Json::idx(o.order_type), "type" => k, "save" => o.save, "turns" => turns, "empire" => o.empire }
+        let mut j = crate::jobj! { "order" => Json::idx(o.order_type), "type" => k, "save" => o.save, "turns" => turns, "empire" => o.empire };
+        // A muster pick (docs/MUSTER.md): the army's name and id; a lead order, labelled with it.
+        if let Some(a) = o.muster.filter(|&a| g.armies.contains(a)) {
+            j.set("muster", g.armies[a].name.as_str());
+            j.set("muster_army", a);
+        }
+        j
     });
     Json::Arr(out.collect())
 }

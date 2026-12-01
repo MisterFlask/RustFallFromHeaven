@@ -61,6 +61,13 @@ pub enum Command {
     /// A fleet's standing order (docs/NAVAL.md, 7.2): none, Patrol of a sea, Escort of an army
     /// or a group.
     ArmyStation { army: ArmyId, station: ffh_core::army::Station },
+    /// The Muster order (docs/MUSTER.md, section 3): land army `army`, in a city of the human's,
+    /// takes the order with `units` (unit types the city trains into it, in order), or adds them
+    /// to the order it holds. All are placed or none (`Game::army_muster`).
+    ArmyMuster { army: ArmyId, units: Vec<UnitType> },
+    /// Takes the muster pick at `index` of the queue of the city army `army` musters in off
+    /// (`Game::army_muster_remove`); taking the last off ends the order.
+    ArmyMusterRemove { army: ArmyId, index: i32 },
     /// Outpost `city` is raised to a city for its cost in gold (docs/NAVAL.md, 9.2).
     RaiseOutpost { city: CityId },
     /// Trade (docs/TRADE.md, 3.2): Caravan `unit`, standing in a city of the human that can be an
@@ -482,6 +489,8 @@ pub const COMMAND_NAMES: &[&str] = &[
     "army_disband",
     "army_upgrade",
     "army_station",
+    "army_muster",
+    "army_muster_remove",
     "raise_outpost",
     "establish_route",
     "dissolve_route",
@@ -543,6 +552,8 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("army_disband", &["army"]),
     ("army_upgrade", &["army"]),
     ("army_station", &["army", "station"]),
+    ("army_muster", &["army", "units"]),
+    ("army_muster_remove", &["army", "index"]),
     ("raise_outpost", &["city"]),
     ("establish_route", &["unit", "city", "cargo"]),
     ("dissolve_route", &["route"]),
@@ -680,8 +691,11 @@ fn station_field(j: &Json) -> Result<ffh_core::army::Station, FieldError> {
                 Ok(Station::Escort(EscortTarget::Caravan(r, slot as u8)))
             } else if let Some(c) = v.opt::<CityId>("raid")? {
                 Ok(Station::Raid(c))
+            } else if let Some(c) = v.opt::<CityId>("muster")? {
+                // (Read, and refused when given: `army_muster` takes the order.)
+                Ok(Station::Muster(c))
             } else {
-                Err(FieldError::wrong("station", "{\"patrol\": sea}, {\"escort\": army}, {\"escort_group\": group}, {\"escort_caravan\": route, \"slot\": n}, {\"raid\": city} or null", v))
+                Err(FieldError::wrong("station", "{\"patrol\": sea}, {\"escort\": army}, {\"escort_group\": group}, {\"escort_caravan\": route, \"slot\": n}, {\"raid\": city}, {\"muster\": city} or null", v))
             }
         }
     }
@@ -771,6 +785,8 @@ impl Command {
             Command::ArmyDisband { .. } => "army_disband",
             Command::ArmyUpgrade { .. } => "army_upgrade",
             Command::ArmyStation { .. } => "army_station",
+            Command::ArmyMuster { .. } => "army_muster",
+            Command::ArmyMusterRemove { .. } => "army_muster_remove",
             Command::RaiseOutpost { .. } => "raise_outpost",
             Command::EstablishRoute { .. } => "establish_route",
             Command::DissolveRoute { .. } => "dissolve_route",
@@ -883,6 +899,8 @@ impl Command {
             "army_disband" => Command::ArmyDisband { army: j.req("army")? },
             "army_upgrade" => Command::ArmyUpgrade { army: j.req("army")? },
             "army_station" => Command::ArmyStation { army: j.req("army")?, station: station_field(j)? },
+            "army_muster" => Command::ArmyMuster { army: j.req("army")?, units: names::list_field(d, j, "units")? },
+            "army_muster_remove" => Command::ArmyMusterRemove { army: j.req("army")?, index: j.req("index")? },
             "raise_outpost" => Command::RaiseOutpost { city: j.req("city")? },
             "establish_route" => Command::EstablishRoute { unit: j.req("unit")?, city: j.req("city")?, cargo: cargo_field(d, j)? },
             "dissolve_route" => Command::DissolveRoute { route: j.req("route")? },
@@ -1013,6 +1031,8 @@ impl Command {
             Command::ArmyRename { army, name } => j.with("army", *army).with("name", name.as_str()),
             Command::ArmyDisband { army } | Command::ArmyUpgrade { army } => j.with("army", *army),
             Command::ArmyStation { army, station } => j.with("army", *army).with("station", station_json(*station)),
+            Command::ArmyMuster { army, units } => j.with("army", *army).with("units", Json::Arr(units.iter().map(|&u| Json::idx(u)).collect())),
+            Command::ArmyMusterRemove { army, index } => j.with("army", *army).with("index", *index),
             Command::RaiseOutpost { city } => j.with("city", *city),
             Command::EstablishRoute { unit, city, cargo } => j.with("unit", *unit).with("city", *city).with("cargo", Json::Arr(cargo.iter().map(|&c| Json::opt_idx(c)).collect())),
             Command::DissolveRoute { route } => j.with("route", *route),
@@ -1411,6 +1431,9 @@ fn apply_army(g: &mut Game, h: PlayerId, c: &Command) -> Result<(), CmdErr> {
         Command::ArmyDisband { army } => g.army_disband(h, *army),
         Command::ArmyUpgrade { army } => g.army_upgrade_all(h, *army).map(|_| ()),
         Command::ArmyStation { army, station } => g.army_set_station(h, *army, *station),
+        // The Muster order (docs/MUSTER.md): the rules' refusals are sentences of their own.
+        Command::ArmyMuster { army, units } => return g.army_muster(h, *army, units, None).map_err(cannot),
+        Command::ArmyMusterRemove { army, index } => return g.army_muster_remove(h, *army, *index as usize).map_err(cannot),
         Command::SquadMove { unit, squad, cell } => g.squad_move(h, *unit, squad.map_or(ffh_core::army::SquadDest::New, ffh_core::army::SquadDest::Squad), *cell),
         Command::SquadAuto { squad } => g.squad_set_auto(h, *squad),
         Command::SquadSort { squads } => g.squad_auto_sort(h, squads),
@@ -1758,6 +1781,12 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             city_of(g, h, *city)?;
             let len = g.cities[*city].order_queue.len();
             in_range("queue index", *index, len)?;
+            // A muster pick (docs/MUSTER.md, section 3), in a governed city or one run by hand:
+            // taken off as `army_muster_remove` takes it (the city chooses again when its queue
+            // empties; the last pick taken off ends the order).
+            if let Some(a) = g.cities[*city].order_queue[*index as usize].muster.filter(|&a| g.armies.get(a).is_some_and(|ar| ar.owner == h)) {
+                return validate(g, h, &Command::ArmyMusterRemove { army: a, index: *index }, ctx);
+            }
             if g.city_is_governed(*city) {
                 // Only an empire order comes off (the governor resumes after it).
                 return validate(g, h, &Command::EmpireOrderRemove { city: *city, index: *index }, ctx);
@@ -1818,6 +1847,10 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
         Command::ArmyStation { army, station } => {
             use ffh_core::army::{EscortTarget, Station};
             army_of(g, h, *army)?;
+            // The Muster order is taken by `army_muster` (docs/MUSTER.md): the rules' refusal.
+            if let Station::Muster(_) = *station {
+                return Err(cannot("use the muster command"));
+            }
             // A land army's Raid (docs/RAIDS.md, section 3).
             if let Station::Raid(c) = *station {
                 if g.army_is_fleet(*army) {
@@ -1855,6 +1888,31 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                     }
                 }
                 Station::None | Station::Raid(_) | Station::Muster(_) => {}
+            }
+            Plan::Apply(Action::Army(cmd.clone()))
+        }
+
+        // The Muster order (docs/MUSTER.md, section 3): the rules' refusals, in their words.
+        Command::ArmyMuster { army, units } => {
+            army_of(g, h, *army)?;
+            if units.is_empty() {
+                return Err(cannot("No units picked."));
+            }
+            if let Some(why) = g.army_muster_refusal(*army) {
+                return Err(cannot(why));
+            }
+            for &u in units {
+                if let Some(why) = g.army_muster_pick_refusal(*army, u) {
+                    return Err(cannot(why));
+                }
+            }
+            Plan::Apply(Action::Army(cmd.clone()))
+        }
+
+        Command::ArmyMusterRemove { army, index } => {
+            army_of(g, h, *army)?;
+            if *index < 0 || !g.army_muster_picks(*army).iter().any(|&(i, _, _)| i == *index as usize) {
+                return Err(cannot(if g.army_muster_city(*army).is_some() { "No such pick." } else { "The army does not muster." }));
             }
             Plan::Apply(Action::Army(cmd.clone()))
         }
@@ -2877,6 +2935,8 @@ mod tests {
             Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Escort(ffh_core::army::EscortTarget::Army(ArmyId(3))) },
             Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Escort(ffh_core::army::EscortTarget::Group(GroupId(7))) },
             Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Escort(ffh_core::army::EscortTarget::Caravan(RouteId(2), 1)) },
+            Command::ArmyMuster { army: ArmyId(1), units: vec![UnitType::from_usize(3), UnitType::from_usize(3), UnitType::from_usize(5)] },
+            Command::ArmyMusterRemove { army: ArmyId(1), index: 2 },
             Command::RaiseOutpost { city: CityId(3) },
             Command::EstablishRoute { unit: UnitId(4), city: CityId(2), cargo: [None, None] },
             Command::EstablishRoute { unit: UnitId(4), city: CityId(2), cargo: [Some(BonusType::from_usize(3)), None] },
@@ -2903,6 +2963,7 @@ mod tests {
             Command::CityWaypoint { city: CityId(2), to: Some(WaypointTo::Plot(14, 9)) },
             Command::CityWaypoint { city: CityId(2), to: None },
             Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Raid(CityId(4)) },
+            Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Muster(CityId(4)) },
             Command::Research { tech: None, shift: false },
             Command::Research { tech: Some(TechType(3)), shift: true },
             Command::ResearchPath { path: ResearchPathType(2) },
