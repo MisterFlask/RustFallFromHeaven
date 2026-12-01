@@ -235,7 +235,7 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 79: supply lines removed: `Army::unsupplied_turns` gone.
 /// - 80: land mana (docs/PORTING.md, "Mana needs no node"): `Player::land_mana`,
 ///   `Player::land_mana_attached`.
-/// - 81: city guards (docs/SIEGES.md): `City::guard_muster`; `SquadBody::Guard`.
+/// - 81: city guards (docs/SIEGES.md): `City::guard_muster`, `City::guard_type_waits`; `SquadBody::Guard`.
 pub const FORMAT_VERSION: u32 = 81;
 
 /// Why [`Game::load`] rejected a save.

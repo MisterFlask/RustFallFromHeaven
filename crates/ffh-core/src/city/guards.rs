@@ -128,15 +128,20 @@ impl Game {
             self.unit_remove_quietly(u);
         }
         self.cities[c].guard_muster = 0;
+        self.cities[c].guard_type_waits = false;
     }
 
     /// The type change (module comment): unless city `c` is besieged, its living guards of
     /// another type than its guard type become that type, each keeping its damage.
     pub fn city_sync_guard_type(&mut self, c: CityId) {
+        let t = self.city_guard_type(c);
         if self.city_is_besieged(c) {
+            if self.city_guard_units(c).iter().any(|&u| self.units[u].unit_type != t) {
+                self.cities[c].guard_type_waits = true;
+            }
             return;
         }
-        let t = self.city_guard_type(c);
+        self.cities[c].guard_type_waits = false;
         for u in self.city_guard_units(c) {
             if self.units[u].unit_type == t {
                 continue;

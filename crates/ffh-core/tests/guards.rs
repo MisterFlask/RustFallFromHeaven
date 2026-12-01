@@ -151,12 +151,14 @@ fn a_type_change_keeps_each_guards_damage_and_waits_out_a_siege() {
     assert!(w.g.city_is_besieged(c));
     w.build(c, "BUILDING_PALISADE");
     assert_eq!(w.types(), vec!["UNIT_TOWN_GUARD"; 5], "besieged: the old guards stay");
+    assert!(w.g.cities[c].guard_type_waits);
     w.g.city_do_guards(c);
     assert_eq!(w.types(), vec!["UNIT_TOWN_GUARD"; 5], "still besieged at its turn");
     w.g.unit_kill(enemy, false, None);
     assert!(!w.g.city_is_besieged(c));
     w.g.city_do_guards(c);
     assert_eq!(w.types(), vec!["UNIT_PALISADE_GUARD"; 5], "the first turn not besieged");
+    assert!(!w.g.cities[c].guard_type_waits);
     let mut damages: Vec<i32> = w.guards().iter().map(|&u| w.g.units[u].damage).collect();
     damages.sort();
     assert_eq!(damages, vec![0, 0, 0, 0, 30], "each keeps its damage");

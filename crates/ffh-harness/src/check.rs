@@ -306,8 +306,9 @@ pub fn check(g: &Game) {
             }
         }
         // City guards (docs/SIEGES.md): every guard stands in a city of its owner, in no army,
-        // with no waypoint, not carried; no city has more than CITY_GUARDS; a city not besieged
-        // has guards of its type only; the muster within 0..100, 0 for a full squad.
+        // with no waypoint, not carried; no city has more than CITY_GUARDS; a city whose type
+        // change does not wait for a turn out of siege has guards of its type only; the muster
+        // within 0..100, 0 for a full squad.
         for &u in &g.players[p].units {
             if !g.unit_is_city_guard(u) {
                 continue;
@@ -329,10 +330,18 @@ pub fn check(g: &Game) {
             if !(0..100).contains(&muster) || (guards.len() as i32 == full && muster != 0) {
                 fail(format!("city {} of player {} has {} guards and muster {muster}", g.cities[c].name, p.0, guards.len()));
             }
-            if !g.city_is_besieged(c) {
+            if !g.cities[c].guard_type_waits {
                 let t = g.city_guard_type(c);
                 if let Some(&u) = guards.iter().find(|&&u| g.units[u].unit_type != t) {
-                    fail(format!("city {} of player {} is not besieged and its guard {u:?} is not of its type", g.cities[c].name, p.0));
+                    let d = g.d;
+                    fail(format!(
+                        "city {} of player {} has no type change waiting and its guard {u:?} is a {} (created turn {}), not a {}",
+                        g.cities[c].name,
+                        p.0,
+                        d.units[g.units[u].unit_type].base.type_,
+                        g.units[u].game_turn_created,
+                        d.units[t].base.type_
+                    ));
                 }
             }
         }
