@@ -44,7 +44,7 @@ mod waypoint;
 
 pub use fleet::{ArmyDomain, EscortTarget, Station};
 pub use muster::MusterResult;
-pub use squad::{Squad, SquadBody, SquadDest, SquadLayout, SQUAD_CELLS, SQUAD_LANES};
+pub use squad::{Squad, SquadBody, SquadDest, SquadLayout, SQUADS_DEALT, SQUAD_CELLS, SQUAD_LANES};
 pub use upkeep::SoldierTally;
 pub use waypoint::Waypoint;
 

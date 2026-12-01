@@ -219,7 +219,9 @@ impl Game {
                 let Some(plot) = self.unit_plot_opt(u) else { continue };
                 let Some(owner) = self.map.plots[plot].owner else { continue };
                 if self.players[owner].team == other && !self.plot_is_water(plot) {
-                    *on.entry((p, plot)).or_insert(0) += 1;
+                    // A commissioned army's unit counts its places (docs/MUSTER.md, section 7).
+                    let n = if self.units[u].army.is_some_and(|a| self.army_squads_dealt(a)) { self.unit_squad_places(u) } else { 1 };
+                    *on.entry((p, plot)).or_insert(0) += n;
                 }
             }
         }

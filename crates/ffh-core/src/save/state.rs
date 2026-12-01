@@ -73,7 +73,7 @@ persist_enum!(RouteRefusal {
 persist_struct!(CaravanSlot { unit, reform_turns, bound, cargo, lost_turn, lost_to, pay_x100, delivering, premium });
 persist_struct!(Route { id, owner, origin, destination, established, arrived, growth, slots, closed, closed_since, path, length, dest_pay_x100 });
 persist_struct!(Army { id, owner, name, group, target_size, disband_to, formed_turn, domain, station, carried, commissioned, muster_picks, muster_progress, muster_since });
-persist_struct!(Squad { id, owner, body, hand_set, fought_turn, fought });
+persist_struct!(Squad { id, owner, body, hand_set, fought_turn, fought, dealt });
 impl Persist for SquadBody {
     fn write(&self, w: &mut Writer) {
         match *self {
@@ -443,7 +443,7 @@ persist_struct!(Unit {
     extra_terrain_defense_percent, extra_feature_attack_percent, extra_feature_defense_percent,
     extra_unit_combat_modifier, ai_birthmark, ai_type, ai_groupflag, ai_origin_x, ai_origin_y,
     ai_suicide_summon, ai_allowed_perm_defense, ai_allowed_patrol, ai_allowed_explore, army, waypoint,
-    squad, squad_cell, stat_flat, stat_pct, attacks_made, assault, battle_heal_turn, xp_carry, lent, card, packed_city,
+    squad, squad_cell, fought_turn, fought, stat_flat, stat_pct, attacks_made, assault, battle_heal_turn, xp_carry, lent, card, packed_city,
     battle_summon, sea_turns, sea_out_of_range, intercepted, shore_fired, reinforced, wounds, route,
 });
 

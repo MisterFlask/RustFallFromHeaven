@@ -560,6 +560,11 @@ pub struct Unit {
     /// "Squads"; settled by `player_squad_sync`).
     pub squad: Option<SquadId>,
     pub squad_cell: u8,
+    /// The battles it fought (attacking or defending, not sitting out) in game turn `fought_turn`
+    /// (-1: none yet; `Game::unit_fought_this_turn`): a commissioned army deals its battle squad
+    /// from the units that fought the fewest (docs/MUSTER.md, section 7).
+    pub fought_turn: i32,
+    pub fought: i32,
     // ---- This game's own: engagement combat (docs/ENGAGEMENTS.md) ----
     /// Its own changes to its battle stats (docs/UNIT_STATS.md), by `StatType::idx`: points
     /// (`stat_flat`) and percentages (`stat_pct`), from its promotions' `stat_changes` and every
@@ -789,6 +794,8 @@ impl Unit {
             waypoint: None,
             squad: None,
             squad_cell: 0,
+            fought_turn: -1,
+            fought: 0,
             stat_flat: [0; StatType::NUM],
             stat_pct: [0; StatType::NUM],
             attacks_made: 0,

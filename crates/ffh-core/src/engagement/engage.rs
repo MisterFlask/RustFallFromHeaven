@@ -1055,6 +1055,13 @@ impl Game {
         for sq in e.setup.squads.into_iter().flatten() {
             self.squad_note_battle(sq);
         }
+        // Each unit's battles this turn (a commissioned army deals the freshest: docs/MUSTER.md,
+        // section 7): every committed unit that fought and still exists.
+        for i in 0..n {
+            if !e.sat_out[i] && self.units.contains(e.units[i]) {
+                self.unit_note_battle(e.units[i]);
+            }
+        }
         let report = self.engage_report(&e, &fought, &post, sink.map(|s| s.finish(&fought)));
         let id = self.battle_report_add(report);
         if self.telemetry.on() {

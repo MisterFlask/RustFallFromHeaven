@@ -219,7 +219,12 @@ impl Game {
     /// The guard squads of city `c` that can sally against `to`, each with those of its units
     /// that can (the others leave their cells empty); squads with none are left out.
     pub fn raid_sally_squads(&self, c: CityId, to: PlotIdx) -> Vec<FieldSquad> {
-        let mut out = self.city_guard_squads(c);
+        let Some(owner) = self.cities.get(c).map(|city| city.owner) else { return Vec::new() };
+        // (A commissioned army's squad is dealt from its units that can sally.)
+        let plot = self.city_plot(c);
+        let units: Vec<UnitId> =
+            self.map.plots[plot].units.iter().copied().filter(|&u| self.units[u].owner == owner && self.unit_in_squads(u) && self.raid_unit_can_sally(u, to)).collect();
+        let mut out: Vec<FieldSquad> = self.engage_field_squads(plot, &units, Side::Attacker, &HitCtx::at(plot)).into_iter().filter(|s| self.raid_guard_body(c, s)).collect();
         for s in out.iter_mut() {
             s.places.retain(|p| self.raid_unit_can_sally(p.unit, to));
         }
@@ -237,7 +242,7 @@ impl Game {
         if self.engage_defenders(to, owner, &force, WarTest::AtWar).is_empty() {
             return None;
         }
-        let fought = |s: &FieldSquad| s.squad.map_or(0, |id| self.squad_fought_this_turn(id));
+        let fought = |s: &FieldSquad| self.engage_squad_fought(s);
         let fewest = squads.iter().map(fought).min()?;
         squads.retain(|s| fought(s) == fewest);
         let ctx = HitCtx::sally(self.city_plot(c), to);
@@ -582,7 +587,9 @@ impl Game {
         let mut fought: BTreeSet<PlotIdx> = BTreeSet::new();
         for plot in plots {
             let candidates = self.engage_defenders(plot, owner, &[], WarTest::AtWar);
-            let battles = self.engage_field_squads(plot, &candidates, Side::Defender, &HitCtx::sally(city_plot, plot)).len();
+            let squads = self.engage_field_squads(plot, &candidates, Side::Defender, &HitCtx::sally(city_plot, plot));
+            // (A commissioned army's dealt squad stands for its places / 5 squads.)
+            let battles = self.engage_field_squad_battles(&squads, &candidates);
             for _ in 0..battles {
                 // (With each army's owner: an army the battle destroys is gone before it is counted.)
                 let here: Vec<(ArmyId, PlayerId)> = self.city_raiders(c).into_iter().filter(|&a| self.army_plot(a) == Some(plot)).map(|a| (a, self.armies[a].owner)).collect();
