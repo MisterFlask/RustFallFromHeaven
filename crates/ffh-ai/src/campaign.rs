@@ -1245,7 +1245,14 @@ fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 
         let tel = g.telemetry.on();
         let checked = std::cell::Cell::new(-1);
         let e = crate::forecast::decide_turn(g, Some(&v.forecasts), &attacks, tp, &[bar, crate::military::TRADE_BAR], tel.then_some(&checked)).map(|f| crate::forecast::Est::of(&f));
-        let go = e.is_some_and(|e| e.p_take >= bar || fights > 0 && e.p_take >= crate::military::TRADE_BAR && e.enemy_lost_x100 > e.own_lost_x100);
+        // A city's guards (docs/SIEGES.md) fight last and are never all killed in one battle, so
+        // a turn's battles rarely take a guarded city: the assault also goes (and presses on)
+        // while the trade favours us (`Est::trade_favours`): the guards of a besieged city
+        // neither heal nor muster, so what the battles take off them stays taken. Not a probe's
+        // first battle (it waits for a decisive one).
+        let n_units = attacks.iter().map(|a| a.0.len() as i32).sum::<i32>();
+        let siege_trade = |e: &crate::forecast::Est| !(fights == 0 && op.probe) && e.trade_favours(n_units);
+        let go = e.is_some_and(|e| e.p_take >= bar || fights > 0 && e.p_take >= crate::military::TRADE_BAR && e.enemy_lost_x100 > e.own_lost_x100 || siege_trade(&e));
         if tel {
             // Round 7g's answer beside it: `covers` of the units able to attack (heroes below their
             // odds and casters below war wizard odds left out), the worn-down rule once started.

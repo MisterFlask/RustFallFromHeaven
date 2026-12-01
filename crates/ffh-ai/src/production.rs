@@ -1777,6 +1777,35 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
 mod tests {
     use super::*;
 
+    fn trains_garrison(g: &Game, c: CityId) -> bool {
+        matches!(decide(&crate::Ai::new(), g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)))
+    }
+
+    /// The garrison quota counts the guards (the owner's rule, docs/SIEGES.md): a city whose five
+    /// guards meet it trains no soldier for it; under a threat above the guards' power the
+    /// emergency still trains soldiers.
+    #[test]
+    fn guards_meet_the_quota_but_not_an_overwhelming_threat() {
+        let mut g = crate::testkit::one_landmass_game(43);
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let plot = g.city_plot(c);
+        let (n, power, soldiers) = garrison(&g, p, plot);
+        assert_eq!((n, soldiers), (g.d.defines.city_guards, 0));
+        assert!(power > 0);
+        assert_eq!(local_threat(&g, p, plot, 3), 0);
+        assert!(!trains_garrison(&g, c), "the guards meet the quota");
+        // A horde next to it: more than the guards hold.
+        let b = g.barbarian_player();
+        let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+        for _ in 0..8 {
+            g.player_init_unit(b, axe, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        let threat = local_threat(&g, p, plot, 3);
+        assert!(threat > power * 3 / 2, "threat {threat} against the guards' {power}");
+        assert!(trains_garrison(&g, c), "soldiers beside the guards");
+    }
+
     #[test]
     fn heroes_are_trained_as_heroes() {
         let d = ffh_data::global();
