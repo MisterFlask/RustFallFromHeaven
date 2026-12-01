@@ -151,7 +151,7 @@ async function plotTip(page, p, name) {
   await page.mouse.move(p.x, p.y);
   await until(() => page.evaluate(() => /Guards \d\/\d/.test(document.querySelector(".tooltip:not([hidden])")?.textContent ?? window.ffh.mapView.tip?.textContent ?? "")), "the city's tooltip", 180000, 500);
   await sleep(frame());
-  const tip = await boxOf(page, [".tooltip:not([hidden])"], 8);
+  const tip = await boxOf(page, TIP, 8);
   const x0 = Math.min(p.x - 60, tip.x), y0 = Math.min(p.y - 60, tip.y);
   await shoot(page, { x: x0, y: y0, w: Math.max(p.x + 60, tip.x + tip.w) - x0, h: Math.max(p.y + 40, tip.y + tip.h) - y0 }, name);
   console.log(`  ${await tipText(page)}`);
@@ -175,8 +175,16 @@ async function closeCity(page) {
 /** Hovers `sel` (scrolled into view) and crops it with its tooltip and reminder boxes. */
 async function hoverShot(page, sel, name, re) {
   await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center" }), sel);
-  await sleep(400);
-  await page.hover(sel);
+  await sleep(600);
+  const r = await page.evaluate((s) => {
+    const e = document.querySelector(s);
+    const b = e.getBoundingClientRect();
+    const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height, top: top ? `${top.tagName}.${top.className}` : null };
+  }, sel);
+  console.log(`  hover ${sel}: ${JSON.stringify(r)}`);
+  await page.mouse.move(r.x - 3, r.y);
+  await page.mouse.move(r.x, r.y);
   await until(() => page.evaluate((src) => new RegExp(src).test([...document.querySelectorAll(".tooltip:not([hidden])")].map((t) => t.textContent).join(" ")), re.source), `the tooltip of ${sel}`, 30000, 250);
   await sleep(800);
   await shoot(page, await boxOf(page, [sel, ...TIP], 8), name);
@@ -197,7 +205,12 @@ async function buildingChip(page, name) {
 
 async function shots(browser, bin, saves) {
   await onStage(browser, bin, saves, "guards", async (page, st) => {
-    const p = await mapShot(page, st.x, st.y, "guards-map.png");
+    await mapShot(page, st.x, st.y, "guards-map.png");
+    // The tooltip opens below the pointer: the city in the upper part of the view first.
+    await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y + 3, { animate: false }), [st.x, st.y]);
+    await sleep(frame());
+    const p = await screenOf(page, st.x, st.y);
+    if (!p) throw new Error("the city is off screen");
     await plotTip(page, p, "guards-tooltip.png");
     await openCity(page, st.city);
     await hoverShot(page, ".modal.city-screen .chip.guards", "guards-city.png", /Next guard/);
@@ -206,8 +219,14 @@ async function shots(browser, bin, saves) {
     // The Squads dialog of the city's plot: its guards selected.
     await page.evaluate((ids) => window.ffh.units.select(ids, { center: true }), st.guards);
     await sleep(1500);
+    console.log(`  selection: ${await page.evaluate(() => JSON.stringify(window.ffh.S.sel))}; open dialogs: ${await page.evaluate(() => document.querySelectorAll(".modal").length)}`);
     await page.evaluate(() => window.ffh.units.openSquads());
-    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="squads"] .sq-card.guard')), "the Squads dialog's guard squad", 60000);
+    try {
+      await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="squads"] .sq-card.guard')), "the Squads dialog's guard squad", 60000);
+    } catch (e) {
+      console.error(`  the Squads dialog: ${await page.evaluate(() => document.querySelector('.modal[data-tag="squads"]')?.textContent ?? "none")}`);
+      throw e;
+    }
     await sleep(1500);
     await shoot(page, await boxOf(page, ['.modal[data-tag="squads"]'], 4), "guards-squads.png");
     await page.keyboard.press("Escape");

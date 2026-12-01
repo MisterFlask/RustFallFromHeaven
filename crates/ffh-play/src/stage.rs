@@ -1473,6 +1473,8 @@ pub fn guards(dir: &Path) -> Result<Json, String> {
     let damaged = guards[1];
     g.units[damaged].damage = 60;
     g.unit_remove_quietly(guards[guards.len() - 1]);
+    g.player_army_sync(h);
+    g.player_squad_sync(h);
     // Keep unrelated research and build prompts out of the scene.
     if let Some(t) = g.d.techs.keys().find(|&t| g.player_can_research(h, t)) {
         g.player_push_research(h, t, true);
@@ -1521,6 +1523,8 @@ pub fn siege(dir: &Path, kind: &str) -> Result<Json, String> {
     // A Palisade: its guards become Palisade Guards before the siege starts.
     if let Some(wall) = s.g.d.ty("BUILDING_PALISADE") { s.g.city_set_num_real_building(c, wall, 1); }
     s.g.city_sync_guard_type(c);
+    s.g.player_army_sync(owner);
+    s.g.player_squad_sync(owner);
     let warrior = s.g.d.t("UNIT_WARRIOR");
     let mut defenders = Vec::new();
     for _ in 0..2 { defenders.push(s.g.player_init_unit(owner, warrior, cx, cy, None, None)); }

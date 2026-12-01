@@ -439,19 +439,19 @@ function drawHudParts(r3d, cam) {
     // empty outline for a fallen one (Cataclysm's Sentinels the same way, from `sentinels`).
     const pips = platePips(city);
     if (pips.length) {
-      const tw2 = Math.max(4, fs * 0.42);
-      const th2 = Math.max(6, fs * 0.6);
+      const tw2 = Math.max(5, fs * 0.5);
+      const th2 = Math.max(7, fs * 0.72);
       const gap = 3;
       const total = pips.length * tw2 + (pips.length - 1) * gap;
       let sx = p.x - total / 2;
-      const sy = y + h + 2;
+      const sy = y + h + 3;
       for (const pip of pips) {
         const colour = pipColour(pip);
         if (colour === null) {
-          g.lineWidth = 1.5;
-          g.strokeStyle = "rgba(18,14,12,0.82)";
-          g.strokeRect(sx - 0.5, sy - 0.5, tw2 + 1, th2 + 1);
-          g.strokeStyle = "#c8b89a";
+          // A fallen guard: a hollow pip, dark inside, so that it reads apart on any ground.
+          g.fillStyle = "rgba(18,14,12,0.55)";
+          g.fillRect(sx - 1, sy - 1, tw2 + 2, th2 + 2);
+          g.strokeStyle = "#9a8a74";
           g.lineWidth = 1;
           g.strokeRect(sx + 0.5, sy + 0.5, tw2 - 1, th2 - 1);
         } else {
