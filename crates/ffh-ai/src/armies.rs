@@ -372,6 +372,7 @@ mod tests {
         let (p0, p1) = (PlayerId(0), PlayerId(1));
         let cities: Vec<CityId> = [(3, 4), (3, 7), (6, 4), (6, 7), (9, 4), (9, 7), (12, 4)].iter().map(|&(x, y)| g.player_init_city(p0, x, y, true, true)).collect();
         g.player_init_city(p1, 16, 6, true, true);
+        crate::testkit::remove_guards(&mut g);
         let (t0, t1) = (g.players[p0].team, g.players[p1].team);
         g.team_meet(t0, t1, false);
         let w = g.d.t::<UnitType>("UNIT_WARRIOR");

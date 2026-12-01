@@ -586,7 +586,8 @@ fn the_scaled_kingdom_rises_in_the_largest_jungle_or_marsh() {
     assert_eq!(w.units_of(np, "UNIT_LIZARDMAN_RANGER").len(), 6);
     let king = w.hero(np, "UNIT_SLITHERKING");
     assert_eq!(w.stat(king, StatType::Attack), 90);
-    for u in w.g.players[np].units.clone() {
+    // (Its cities' guards, docs/SIEGES.md, never leave them.)
+    for u in w.g.players[np].units.clone().into_iter().filter(|&u| !w.g.unit_is_city_guard(u)) {
         assert!(w.has(u, "PROMOTION_SCALED_NATIVE"), "jungle and marsh natives");
         assert!(w.g.unit_is_terrain_double_move(u, marsh) && w.g.unit_is_feature_double_move(u, jungle));
         assert!(w.g.unit_terrain_defense_modifier(u, marsh) >= 50 && w.g.unit_feature_defense_modifier(u, jungle) >= 50);

@@ -556,6 +556,15 @@ impl Game {
     /// owner's nearest city on that landmass. Other units are bumped as in FFH2.
     /// Returns false if the unit was killed (no valid plot).
     pub fn unit_jump_to_nearest_valid_plot(&mut self, u: UnitId) -> bool {
+        // City guards (docs/SIEGES.md) are never bumped: one in its city stays; one anywhere else
+        // (none should be) is removed without kill effects.
+        if self.unit_is_city_guard(u) {
+            if self.unit_guard_city(u).is_some() {
+                return true;
+            }
+            self.unit_remove_quietly(u);
+            return false;
+        }
         // (C++ FAssertMsg: neither attacking nor fighting)
         let (x, y) = (self.units[u].x, self.units[u].y);
         let owner = self.units[u].owner;
@@ -716,6 +725,10 @@ impl Game {
         // This game's trade (docs/TRADE.md, 4.1): a caravan of a route is never loaded.
         if transport == u || self.unit_in_route(u) {
             return Some(if transport == u { LoadRefusal::Itself } else { LoadRefusal::InRoute });
+        }
+        // City guards (docs/SIEGES.md) are never carried.
+        if self.unit_is_city_guard(u) {
+            return Some(LoadRefusal::CityGuard);
         }
 
         if self.unit_get_team(transport) != self.unit_get_team(u) {
@@ -1006,7 +1019,8 @@ impl Game {
 
     /// C++ `CvUnit::canMove` (CvUnit.cpp:8639-8657).
     pub fn unit_can_move(&self, u: UnitId) -> bool {
-        if self.unit_is_dead(u) {
+        // City guards (docs/SIEGES.md) never move, whatever their moves.
+        if self.unit_is_dead(u) || self.unit_is_city_guard(u) {
             return false;
         }
 
@@ -1511,6 +1525,10 @@ impl Game {
     /// empty one: a unit a goody hut gave next to a city just being founded pushed an enemy unit
     /// into that city, which it captured before the city was set up (a crash).
     pub fn unit_withdrawl_to_nearest_valid_plot(&mut self, u: UnitId, kill: bool) -> bool {
+        // City guards (docs/SIEGES.md) never withdraw or flee.
+        if self.unit_is_city_guard(u) {
+            return false;
+        }
         let (x, y) = (self.units[u].x, self.units[u].y);
         let domain = self.unit_get_domain_type(u);
         let team = self.unit_get_team(u);
@@ -1709,6 +1727,8 @@ mod tests {
             .expect("open land");
         let (cx, cy) = g.map.xy(city_plot);
         let city = g.player_init_city(p, cx, cy, true, true);
+        // (An empty city: its guards, docs/SIEGES.md, removed.)
+        g.city_remove_guards(city);
         let warrior = d.t::<UnitType>("UNIT_WARRIOR");
         let (bx, by) = g.map.xy(barb_plot);
         let raider = g.player_init_unit(barbarian, warrior, bx, by, None, None);

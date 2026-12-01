@@ -194,7 +194,8 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
     // stack, a caster marching with one, would wait for its promotions); a group's head gets its
     // own again before it acts.
     for u in g.players[p].units.clone() {
-        if !g.units.contains(u) || g.units[u].group.is_none() || g.unit_in_route(u) {
+        // (City guards, docs/SIEGES.md, are never promoted or upgraded.)
+        if !g.units.contains(u) || g.units[u].group.is_none() || g.unit_in_route(u) || g.unit_is_city_guard(u) {
             continue;
         }
         upkeep(g, u);
@@ -546,35 +547,13 @@ pub(crate) fn garrison_quota(g: &Game, v: &View, c: CityId) -> i32 {
     probe_q.min(5)
 }
 
-/// How far from the starting plot the first city may stand ([`capital_keep`]).
-const FIRST_CITY_RANGE: i32 = 3;
-
-/// The garrison units the first capital keeps whatever its quota (docs/START.md): the home squad
-/// it was given at the start (`ENGAGEMENT_SQUAD_PLACES`, 5), while it is the capital: a city we
-/// founded within [`FIRST_CITY_RANGE`] of the starting plot (the first settler founds there or a
-/// step or two away). A moved or lost capital has the ordinary quota. Placement only: spare units
-/// do not leave it, none is trained or called in for it.
-pub(crate) fn capital_keep(g: &Game, p: PlayerId, c: CityId) -> i32 {
-    let city = &g.cities[c];
-    let near_start = g.player_get_starting_plot(p).is_some_and(|s| {
-        let (sx, sy) = g.map.xy(s);
-        g.plot_distance(sx, sy, city.x, city.y) <= FIRST_CITY_RANGE
-    });
-    if g.city_is_capital(c) && city.original_owner == p && near_start {
-        g.squad_places()
-    } else {
-        0
-    }
-}
-
 fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     let here = g.unit_plot(u);
     if let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) {
         let have = v.garrison.get(&c).copied().unwrap_or(0);
         let invested = g.city_siege_counts(c);
-        // (The capital's home squad stays: `capital_keep`.)
-        let quota = garrison_quota(g, v, c).max(capital_keep(g, p, c));
+        let quota = garrison_quota(g, v, c);
         if ((have >= quota || invested) && crate::defense::sortie_ok(g, p, here, u) && attack_adjacent(g, v, grp, u, 800, "sortie")) || have < quota || invested {
             *v.garrison.entry(c).or_insert(0) += 1;
             if alive(g, grp) && g.group_ready_to_move(grp, false) {
@@ -930,7 +909,8 @@ pub(crate) fn is_band(g: &Game, grp: GroupId) -> bool {
 /// played.
 fn band_wins(g: &Game, v: &View, here: PlotIdx, q: PlotIdx, from: PlotIdx, when: ffh_core::engagement::ForecastTurn) -> Option<i32> {
     let p = v.p;
-    let units: Vec<UnitId> = g.map.plots[here].units.iter().copied().filter(|&o| g.units[o].owner == p && crate::view::attack_power(g, o) > 0).collect();
+    // (A barbarian city's guards, docs/SIEGES.md, never attack: not among the band's attackers.)
+    let units: Vec<UnitId> = g.map.plots[here].units.iter().copied().filter(|&o| g.units[o].owner == p && !g.unit_is_city_guard(o) && crate::view::attack_power(g, o) > 0).collect();
     if units.is_empty() {
         return None;
     }
@@ -1464,34 +1444,36 @@ mod tests {
         assert_ne!(groups_of(&g, &c), groups_of(&g, &e), "not merged");
     }
 
-    /// Raiders muster in a barbarian city (docs/BARBARIANS.md): with bands of three, two raiders
-    /// there become one group that waits; a third joins them and the band of three no longer
-    /// waits; a lone raider in the field does not wait.
+    /// Raiders muster in a barbarian city (docs/BARBARIANS.md): with bands of four, three raiders
+    /// there become one group that waits; a fourth joins them and the band of four no longer
+    /// waits; a lone raider in the field does not wait. (The city's guards are no raiders.)
     #[test]
     fn raiders_muster_in_a_barbarian_city() {
         let mut g = one_landmass_game(23);
         g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
         let b = g.barbarian_player();
-        g.elapsed_game_turns = g.barbarian_first_turn() + g.d.defines.barbarian_band_turns;
-        assert_eq!(g.barbarian_band_size(), 3);
+        g.elapsed_game_turns = g.barbarian_first_turn();
+        assert_eq!(g.barbarian_band_size(), 4);
         let c = g.player_init_city(b, 6, 5, true, true);
         let cp = g.city_plot(c);
         let raider = |g: &mut Game, x: i32, y: i32| g.player_init_unit(b, g.d.t::<UnitType>("UNIT_WARRIOR"), x, y, Some(UnitAIType::UNITAI_ATTACK), None);
         let r1 = raider(&mut g, 6, 5);
         let r2 = raider(&mut g, 6, 5);
+        let r0 = raider(&mut g, 6, 5);
         g.player_army_sync(b);
         assert_ne!(g.units[r1].group, g.units[r2].group);
         barbarian_turn(&mut g);
-        assert_eq!(groups_of(&g, &[r1, r2]).len(), 1, "one group");
-        assert!(g.unit_plot(r1) == cp && g.unit_plot(r2) == cp, "it waits in the city");
+        assert_eq!(groups_of(&g, &[r0, r1, r2]).len(), 1, "one group");
+        assert!(g.unit_plot(r1) == cp && g.unit_plot(r2) == cp && g.unit_plot(r0) == cp, "it waits in the city");
         assert!(musters_in_city(&g, g.units[r1].group.unwrap(), cp));
         new_turn(&mut g);
         let r3 = raider(&mut g, 6, 5);
         g.player_army_sync(b);
-        // The newcomer's group, or the waiting one, takes the others in: one band of three.
+        // The newcomer's group, or the waiting one, takes the others in: one band of four.
         let grp = g.units[r3].group.unwrap();
         super::muster(&mut g, grp, cp);
-        assert_eq!(groups_of(&g, &[r1, r2, r3]).len(), 1, "one band of three");
+        assert_eq!(groups_of(&g, &[r0, r1, r2, r3]).len(), 1, "one band of four");
+        assert!(g.city_guard_units(c).iter().all(|&u| g.units[u].group != g.units[r1].group), "the guards are no raiders");
         assert!(!musters_in_city(&g, g.units[r1].group.unwrap(), cp), "a full band does not wait");
         // A lone raider in the field does not wait.
         let lone = raider(&mut g, 14, 6);
@@ -1499,28 +1481,32 @@ mod tests {
         assert!(!musters_in_city(&g, g.units[lone].group.unwrap(), g.unit_plot(lone)));
     }
 
-    /// The first capital keeps the five garrison units of its home squad (docs/START.md) while a
-    /// second city has none; a sixth is a spare and leaves for that city.
+    /// City guards (docs/SIEGES.md) take no orders: a full AI turn (a second city wanting
+    /// defenders, gold for upgrades, a spare warrior) leaves every guard where and as it was.
     #[test]
-    fn the_capital_keeps_its_home_squad() {
+    fn a_full_ai_turn_leaves_the_guards_alone() {
+        use ffh_core::controller::Controller;
         let mut g = one_landmass_game(17);
         let p0 = PlayerId(0);
         let home = g.player_init_city(p0, 3, 5, true, true);
-        // (The testkit's map replaced the one the start was found on: set its coordinates.)
-        g.players[p0].starting_x = 3;
-        g.players[p0].starting_y = 5;
         let other = g.player_init_city(p0, 12, 5, true, true);
+        g.players[p0].gold = 5000;
         let w = g.d.t::<UnitType>("UNIT_WARRIOR");
-        let six: Vec<UnitId> = (0..6).map(|_| g.player_init_unit(p0, w, 3, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None)).collect();
-        assert!(g.city_is_capital(home));
-        assert_eq!(capital_keep(&g, p0, home), 5);
-        assert_eq!(capital_keep(&g, p0, other), 0);
-        let ai = crate::Ai::new();
-        let mut v = View::new(&g, p0);
-        v.analyze(&g);
-        assert!(garrison_quota(&g, &v, home) < 5 && garrison_quota(&g, &v, other) > 0, "the ordinary quotas");
-        crate::units::play(&ai, &mut g, &mut v);
-        let at_home = six.iter().filter(|&&u| g.unit_plot(u) == g.city_plot(home)).count();
-        assert_eq!(at_home, 5, "the home squad stays, the spare leaves");
+        g.player_init_unit(p0, w, 3, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let snapshot = |g: &Game| -> Vec<(UnitId, PlotIdx, UnitType, i32, Option<GroupId>, ActivityType, i32)> {
+            let mut out = Vec::new();
+            for c in [home, other] {
+                for u in g.city_guard_units(c) {
+                    let unit = &g.units[u];
+                    let promos = g.d.promotions.keys().filter(|&pr| unit.has_promotion[pr]).count() as i32;
+                    out.push((u, g.unit_plot(u), unit.unit_type, unit.damage, unit.group, g.groups[unit.group.unwrap()].activity_type, promos));
+                }
+            }
+            out
+        };
+        let before = snapshot(&g);
+        assert_eq!(before.len(), 2 * g.d.defines.city_guards as usize);
+        crate::Ai::new().play_turn(&mut g, p0);
+        assert_eq!(snapshot(&g), before);
     }
 }

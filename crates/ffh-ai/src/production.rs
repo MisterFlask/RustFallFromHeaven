@@ -1715,7 +1715,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     // Building tiers (docs/SUITABILITY.md): what a tier gives the units the building unlocks
     // (about half the units a training city makes; the Lesser penalty is not counted against the
     // unlock, which the unit-gate choice values), a second free promotion, yields from bonuses,
-    // commerce per citizen, faster Sentinel repair.
+    // commerce per citizen, a faster guard muster.
     v += info.unlocked_unit_experience * prod.min(15) * 2;
     v += info.unlocked_unit_production_modifier.max(0) * prod / 8;
     v += (i32::from(info.unlocked_unit_promotion.is_some()) * 3 + i32::from(info.extra_free_promotion.is_some()) * 6) * prod.min(15);
@@ -1729,7 +1729,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     for i in 0..CommerceType::NUM {
         v += info.population_commerce[i] * pop * cw[i] / 10;
     }
-    v += info.sentinel_repair_change * 2;
+    v += info.guard_muster_change * 2;
     v += info.military_production_modifier * prod / 4;
     v += crate::caravans::building_value(g, c, info); // trade routes (docs/TRADE.md)
     // Granary-like food storage: worth more while the city grows.

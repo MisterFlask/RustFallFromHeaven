@@ -123,6 +123,9 @@ impl World {
     fn city(&mut self, owner: PlayerId, at: PlotIdx, pct: i32) -> CityId {
         let (x, y) = self.g.map.xy(at);
         let c = self.g.player_init_city(owner, x, y, true, true);
+        // (These battles are about the units placed: the city's guards, docs/SIEGES.md, are
+        // removed.)
+        self.g.city_remove_guards(c);
         let total = self.g.city_total_defense(c, false);
         self.g.cities[c].building_defense += pct - total;
         c

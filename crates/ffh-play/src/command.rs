@@ -1332,10 +1332,10 @@ fn squad_size(g: &Game, u: UnitId) -> u8 {
 
 /// Whether a squad of `body` on unit `u`'s plot may hold it (the rules' `squad_body_accepts` for
 /// a layout of that plot: a unit of an army or a garrison stands only in its body's squads, a
-/// unit of none in any).
+/// unit of none in any but a city's guard squad, which holds its guards only).
 fn squad_accepts(g: &Game, body: ffh_core::army::SquadBody, u: UnitId) -> bool {
     let own = g.unit_squad_body(u);
-    own == ffh_core::army::SquadBody::Loose || own == body
+    (own == ffh_core::army::SquadBody::Loose && !matches!(body, ffh_core::army::SquadBody::Guard(_))) || own == body
 }
 
 /// Whether `size` cells from `cell` (side by side in one row) are in the grid and free.

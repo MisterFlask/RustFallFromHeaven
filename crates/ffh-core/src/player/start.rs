@@ -117,9 +117,9 @@ impl Game {
 
     /// The civilization's starting squads (`start_squads`, docs/START.md; not in FFH2): each squad's
     /// units are created on the starting plot (for a human too: no scatter, no random draw), with
-    /// the city-defense AI for the first squad (the home squad) and the attack AI for the others
-    /// (the field squad), formed into one army each and auto-sorted into one Auto squad. A class
-    /// the civilization lacks is skipped. Not multiplied by the handicap's AI unit multiplier.
+    /// the attack AI (the field squad; the capital's guards are the home defence, docs/SIEGES.md),
+    /// formed into one army each and auto-sorted into one Auto squad. A class the civilization
+    /// lacks is skipped. Not multiplied by the handicap's AI unit multiplier.
     pub fn player_init_start_squads(&mut self, p: PlayerId) {
         let d = self.d;
         let civ = civ_of(self, p);
@@ -128,8 +128,8 @@ impl Game {
         };
         let (x, y) = self.map.xy(plot);
         let mut formed = Vec::new();
-        for (i, squad) in d.civilizations[civ].start_squads.iter().enumerate() {
-            let unit_ai = if i == 0 { UnitAIType::UNITAI_CITY_DEFENSE } else { UnitAIType::UNITAI_ATTACK };
+        for squad in &d.civilizations[civ].start_squads {
+            let unit_ai = UnitAIType::UNITAI_ATTACK;
             let mut units = Vec::new();
             for &class in squad {
                 let Some(unit) = d.civ_unit(civ, class) else {

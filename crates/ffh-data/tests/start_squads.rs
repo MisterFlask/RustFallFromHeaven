@@ -1,5 +1,6 @@
-//! The starting squads (`start_squads`, docs/START.md): every playable civilization starts with two
-//! squads of tier-1 units of its own; FFH2's free Warriors stand in them.
+//! The starting squad (`start_squads`, docs/START.md): every playable civilization starts with one
+//! squad of tier-1 units of its own (the field squad; the capital's guards are its home defence);
+//! FFH2's free Warriors stand in it.
 
 use ffh_data::*;
 
@@ -22,7 +23,7 @@ fn starting_civs() -> Vec<CivilizationType> {
 }
 
 #[test]
-fn every_playable_civilization_has_two_squads_it_can_field() {
+fn every_playable_civilization_has_one_squad_it_can_field() {
     let warrior = uct("UNITCLASS_WARRIOR");
     let places = d().defines.engagement_squad_places;
     let civs = starting_civs();
@@ -30,7 +31,7 @@ fn every_playable_civilization_has_two_squads_it_can_field() {
     for c in civs {
         let info = &d().civilizations[c];
         let name = &info.base.type_;
-        assert_eq!(info.start_squads.len(), 2, "{name}: two squads");
+        assert_eq!(info.start_squads.len(), 1, "{name}: one squad");
         for squad in &info.start_squads {
             let mut filled = 0;
             for &k in squad {
@@ -48,26 +49,22 @@ fn every_playable_civilization_has_two_squads_it_can_field() {
 #[test]
 fn the_kits() {
     let (w, sl, ap, no, sc) = (uct("UNITCLASS_WARRIOR"), uct("UNITCLASS_SLINGER"), uct("UNITCLASS_APPRENTICE"), uct("UNITCLASS_NOVICE"), uct("UNITCLASS_SCOUT"));
-    let home = vec![w, w, w, sl, no];
     let field = vec![w, w, w, sl, ap];
-    for name in ["LUCHUIRP", "KURIOTATES", "SIDAR", "LANUN", "BALSERAPHS", "CALABIM", "ILLIANS", "MALAKIM"] {
-        assert_eq!(civ(&format!("CIVILIZATION_{name}")).start_squads, vec![home.clone(), field.clone()], "{name}");
+    for name in ["LUCHUIRP", "KURIOTATES", "SIDAR", "LANUN", "BALSERAPHS", "CALABIM", "ILLIANS", "MALAKIM", "ELOHIM", "LJOSALFAR", "GRIGORI"] {
+        assert_eq!(civ(&format!("CIVILIZATION_{name}")).start_squads, vec![field.clone()], "{name}");
     }
     let kits = [
-        ("BANNOR", vec![w, w, w, sl, no], vec![w, w, w, sl, no]),
-        ("ELOHIM", vec![w, w, w, no, no], field.clone()),
-        ("LJOSALFAR", vec![w, w, w, sl, sl], field.clone()),
-        ("KHAZAD", home.clone(), vec![w, w, w, w, sl]),
-        ("GRIGORI", vec![w, w, w, sl, sl], field.clone()),
-        ("HIPPUS", home.clone(), vec![w, w, w, sc, sc]),
-        ("AMURITES", home.clone(), vec![w, w, w, ap, ap]),
-        ("SHEAIM", home.clone(), vec![w, w, w, ap, ap]),
-        ("DOVIELLO", home.clone(), vec![w, w, w, w, sl]),
-        ("CLAN_OF_EMBERS", home.clone(), vec![w, w, w, w, sc]),
-        ("SVARTALFAR", home.clone(), vec![w, w, w, sc, ap]),
+        ("BANNOR", vec![w, w, w, sl, no]),
+        ("KHAZAD", vec![w, w, w, w, sl]),
+        ("HIPPUS", vec![w, w, w, sc, sc]),
+        ("AMURITES", vec![w, w, w, ap, ap]),
+        ("SHEAIM", vec![w, w, w, ap, ap]),
+        ("DOVIELLO", vec![w, w, w, w, sl]),
+        ("CLAN_OF_EMBERS", vec![w, w, w, w, sc]),
+        ("SVARTALFAR", vec![w, w, w, sc, ap]),
     ];
-    for (name, a, b) in kits {
-        assert_eq!(civ(&format!("CIVILIZATION_{name}")).start_squads, vec![a, b], "{name}");
+    for (name, a) in kits {
+        assert_eq!(civ(&format!("CIVILIZATION_{name}")).start_squads, vec![a], "{name}");
     }
     // Each class is the civilization's own unit.
     let unit = |c: &str, k| d().type_name(d().civ_unit(d().t::<CivilizationType>(c), k).unwrap()).to_string();
@@ -96,7 +93,7 @@ fn who_has_none() {
 }
 
 #[test]
-fn the_upkeep_allowance_covers_the_squads() {
-    // FFH2's 4, +10 for the ten units of the two squads.
-    assert_eq!(d().defines.initial_base_free_units, 14);
+fn the_upkeep_allowance_covers_the_squad() {
+    // FFH2's 4, +5 for the five units of the squad.
+    assert_eq!(d().defines.initial_base_free_units, 9);
 }

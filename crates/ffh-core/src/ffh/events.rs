@@ -883,7 +883,8 @@ impl Game {
         let d = self.d;
         let p = self.units[u].owner;
 
-        if self.unit_is_alive(u) && !self.unit_is_immortal(u) {
+        // (Not in FFH2: a city guard's death, docs/SIEGES.md, makes no unit and feeds nothing.)
+        if self.unit_is_alive(u) && !self.unit_is_immortal(u) && !self.unit_is_city_guard(u) {
             let (x, y) = (self.units[u].x, self.units[u].y);
             let soul_forge = d.t::<BuildingType>("BUILDING_SOUL_FORGE");
             for xx in x - 1..x + 2 {
@@ -1672,7 +1673,8 @@ impl Game {
         // `for i in range(pPlot.getNumUnits(), -1, -1): pPlot.getUnit(i).setXY(..)`.
         let num_units = self.map.plots[plot].units.len();
         for i in (0..=num_units).rev() {
-            if let Some(&unit) = self.map.plots[plot].units.get(i) {
+            // (City guards, docs/SIEGES.md, are never moved.)
+            if let Some(&unit) = self.map.plots[plot].units.get(i).filter(|&&u| !self.unit_is_city_guard(u)) {
                 self.unit_set_xy(unit, x2, y2, true);
             }
         }

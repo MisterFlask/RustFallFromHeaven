@@ -2,7 +2,7 @@
 //!
 //! An army parked on an enemy city's countryside either besieges it (docs/SIEGES.md) or holds the
 //! **Raid** order on it (`Station::Raid`, [`Game::army_set_station`]): it takes a share of the
-//! city's production and commerce as gold. The city's guard answers by rule, at its owner's raid
+//! city's production and commerce as gold. The city's sally force answers by rule, at its owner's raid
 //! step ([`Game::player_do_raids`]), under the city's sally posture (`City::sally`).
 //!
 //! **Words** (section 2). The *countryside* of a city: the land plots whose `working_city` it is,
@@ -10,8 +10,8 @@
 //! improvement with `field` (`improvements.jsonc`: the farms, mines, cottages... a worker builds)
 //! or one it grows into (`improvement_upgrade`), on a plot of some city's countryside
 //! ([`Game::plot_is_fields`]).
-//! The *guard*: the city owner's squads on its plot that belong to its garrison or to one of its
-//! armies ([`Game::city_guard_squads`]). The *raiders*: the armies holding a valid Raid order on
+//! The *sally force*: the city owner's squads on its plot that belong to its garrison or to one of its
+//! armies ([`Game::city_sally_squads`]). The *raiders*: the armies holding a valid Raid order on
 //! it ([`Game::city_raiders`]).
 //!
 //! **The order** (section 3): refused by [`Game::army_raid_refusal`]; taken, the army's moves end
@@ -19,13 +19,13 @@
 //! [`Game::army_raid_end_reason`] finds nothing: it ends with a move order or an attack
 //! (`group_order_ends_station`, `group_attack_ends_raid`), when the army leaves the countryside,
 //! the war ends, the city changes hands or is gone, or the countryside is stripped; and when the
-//! guard drives the raiders off. An order that no longer holds is cleared at its owner's turn
+//! sally force drives the raiders off. An order that no longer holds is cleared at its owner's turn
 //! end (`player_fleet_stations`, [`Game::army_raid_step`]) and at the city owner's raid step.
 //!
 //! **The raid step** (section 5, [`Game::player_do_raids`], every city of the player, in city
-//! order): a stripped city counts down and takes nothing; otherwise the guard sallies against each
+//! order): a stripped city counts down and takes nothing; otherwise the sally force sallies against each
 //! raiding plot in plot order (as many battles as enemy squads stood there, each one the posture
-//! allows, the guard squad that fought fewest this turn then the strongest, an engagement in the
+//! allows, the sally force's squad that fought fewest this turn then the strongest, an engagement in the
 //! fields: [`crate::engagement::HitCtx::sally`]); the raiders that lose a battle are pushed back
 //! and every Raid order on that plot ends. Then the state (contested: every raiding plot left was
 //! sallied against; overrun: some raiders were not fought), the take (the city's production and
@@ -47,13 +47,13 @@ use crate::ids::*;
 /// A city's sally posture (docs/RAIDS.md, section 4).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Sally {
-    /// The guard never sallies.
+    /// The sally force never sallies.
     Never,
-    /// The guard sallies when the forecast gives its squad at least `RAID_SALLY_ODDS` per mille
+    /// The sally force sallies when the forecast gives its squad at least `RAID_SALLY_ODDS` per mille
     /// to win the battle.
     #[default]
     Favoured,
-    /// The guard sallies whenever it has a squad that can fight.
+    /// The sally force sallies whenever it has a squad that can fight.
     Always,
 }
 
@@ -180,29 +180,30 @@ impl Game {
         p.improvement_type.is_some_and(|i| self.improvement_is_fields(i)) && p.working_city.is_some_and(|c| self.plot_in_countryside(plot, c))
     }
 
-    /// City `c`'s guard (section 2): its owner's squads on its plot that belong to its garrison or
+    /// City `c`'s sally force (section 2): its owner's squads on its plot that belong to its garrison or
     /// to one of its owner's armies, each with its units that stand in squads, in the plot's squad
     /// order. Loose squads (heroes, summons, animals on their own) are not in it.
-    pub fn city_guard_squads(&self, c: CityId) -> Vec<FieldSquad> {
+    pub fn city_sally_squads(&self, c: CityId) -> Vec<FieldSquad> {
         if !self.cities.contains(c) {
             return Vec::new();
         }
         let owner = self.cities[c].owner;
         let plot = self.city_plot(c);
         let units: Vec<UnitId> = self.map.plots[plot].units.iter().copied().filter(|&u| self.units[u].owner == owner && !self.unit_is_dead(u) && self.unit_in_squads(u)).collect();
-        self.engage_field_squads(plot, &units, Side::Attacker, &HitCtx::at(plot)).into_iter().filter(|s| self.raid_guard_body(c, s)).collect()
+        self.engage_field_squads(plot, &units, Side::Attacker, &HitCtx::at(plot)).into_iter().filter(|s| self.raid_sally_body(c, s)).collect()
     }
 
-    /// Whether field squad `s` is of city `c`'s guard: its garrison's or an army of its owner's.
-    fn raid_guard_body(&self, c: CityId, s: &FieldSquad) -> bool {
+    /// Whether field squad `s` is of city `c`'s sally force: its garrison's or an army of its owner's.
+    fn raid_sally_body(&self, c: CityId, s: &FieldSquad) -> bool {
         match s.body {
             crate::army::SquadBody::Garrison(g) => g == c,
             crate::army::SquadBody::Army(a) => self.armies.get(a).is_some_and(|ar| ar.owner == self.cities[c].owner),
-            crate::army::SquadBody::Loose => false,
+            // City guards (docs/SIEGES.md) never sally.
+            crate::army::SquadBody::Guard(_) | crate::army::SquadBody::Loose => false,
         }
     }
 
-    /// Whether unit `u` of city `c`'s guard can fight a sally against `to`: a living land unit
+    /// Whether unit `u` of city `c`'s sally force can fight a sally against `to`: a living land unit
     /// that can attack (not a missile, not a summon called into a battle) within its
     /// combat limit there. Its moves and attacks this turn are not read (section 5.1).
     fn raid_unit_can_sally(&self, u: UnitId, to: PlotIdx) -> bool {
@@ -216,10 +217,10 @@ impl Game {
             && self.unit_engage_limit_ok(u, to, WarTest::AtWar)
     }
 
-    /// The guard squads of city `c` that can sally against `to`, each with those of its units
+    /// The sally force's squads of city `c` that can sally against `to`, each with those of its units
     /// that can (the others leave their cells empty); squads with none are left out.
     pub fn raid_sally_squads(&self, c: CityId, to: PlotIdx) -> Vec<FieldSquad> {
-        let mut out = self.city_guard_squads(c);
+        let mut out = self.city_sally_squads(c);
         for s in out.iter_mut() {
             s.places.retain(|p| self.raid_unit_can_sally(p.unit, to));
         }
@@ -227,7 +228,7 @@ impl Game {
         out
     }
 
-    /// The guard squad of city `c` that would sally against `to` now (section 5.1): of those that
+    /// The sally force's squad of city `c` that would sally against `to` now (section 5.1): of those that
     /// can, the ones that fought the fewest battles this game turn, then the strongest. `None`:
     /// no squad that can fight, or nobody to fight there.
     pub fn raid_sally_pick(&self, c: CityId, to: PlotIdx) -> Option<FieldSquad> {
@@ -245,11 +246,11 @@ impl Game {
         Some(squads.swap_remove(i))
     }
 
-    /// The forecast of the sally city `c`'s guard would fight against `to` now (sections 4 and
+    /// The forecast of the sally city `c`'s sally force would fight against `to` now (sections 4 and
     /// 5.1): the `won_permille` of the squad [`Game::raid_sally_pick`] names, over
     /// `RAID_SALLY_FORECAST_RUNS` battles of the real sally's set-up on a private RNG (no draw of
     /// the game's). `None`: no squad that can fight, or nobody to fight. `to` must hold units the
-    /// guard can fight (its enemies, as a battle meets them); they need not hold the Raid order (the
+    /// sally force can fight (its enemies, as a battle meets them); they need not hold the Raid order (the
     /// AI asks before its army on `to` takes it). A sally with a summoner on either side forecasts
     /// in a copy of the game (as the attack preview does): deterministic, but not cheap.
     pub fn raid_sally_forecast(&self, c: CityId, to: PlotIdx) -> Option<i32> {
@@ -258,7 +259,7 @@ impl Game {
         self.engage_sally_forecast(self.cities[c].owner, self.city_plot(c), to, sq.places, runs).ok().map(|f| f.won_permille)
     }
 
-    /// Whether city `c`'s guard sallies against `to` under its posture now (section 4); `Some`:
+    /// Whether city `c`'s sally force sallies against `to` under its posture now (section 4); `Some`:
     /// the squad that does.
     fn raid_sally_decides(&self, c: CityId, to: PlotIdx) -> Option<FieldSquad> {
         let sq = self.raid_sally_pick(c, to)?;

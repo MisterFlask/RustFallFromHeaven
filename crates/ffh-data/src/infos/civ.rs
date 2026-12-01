@@ -193,9 +193,9 @@ pub struct CivilizationInfo {
     /// C++ `getCivilizationFreeUnitsClass(i)`: starting units per class (`<FreeUnitClasses>`).
     pub civilization_free_units_class: IdxVec<UnitClassType, i32>,
     /// The squads every player of this civilization starts with (`start_squads`; not in FFH2,
-    /// docs/START.md): each a list of unit classes (up to `ENGAGEMENT_SQUAD_PLACES` places), the
-    /// first the home squad (created with the city-defense AI), the second the field squad (the
-    /// attack AI). A class resolves to the civilization's own unit (`civ_unit`); one it lacks is
+    /// docs/START.md): each a list of unit classes (up to `ENGAGEMENT_SQUAD_PLACES` places), created
+    /// with the attack AI (the field squad; one a civilization: the capital's guards are its home
+    /// defence). A class resolves to the civilization's own unit (`civ_unit`); one it lacks is
     /// skipped.
     pub start_squads: Vec<Vec<UnitClassType>>,
     /// C++ `isCivilizationFreeBuildingClass(i)` (`<FreeBuildingClasses>`).

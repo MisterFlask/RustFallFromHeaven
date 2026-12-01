@@ -102,10 +102,11 @@ impl Game {
         (xp, production, promotions)
     }
 
-    /// Percentage points the city's buildings add to its Sentinels' repair.
-    pub fn city_sentinel_repair_change(&self, c: CityId) -> i32 {
+    /// Percentage points the city's buildings add to its guards' muster (`guard_muster_change`,
+    /// docs/SIEGES.md).
+    pub fn city_guard_muster_change(&self, c: CityId) -> i32 {
         let d = self.d;
-        d.sentinel_repair_buildings.iter().filter(|&&b| self.city_num_active_building(c, b) > 0).map(|&b| d.buildings[b].sentinel_repair_change).sum()
+        d.guard_muster_buildings.iter().filter(|&&b| self.city_num_active_building(c, b) > 0).map(|&b| d.buildings[b].guard_muster_change).sum()
     }
 
     /// The city has a building with commerce per citizen (`population_commerce`).

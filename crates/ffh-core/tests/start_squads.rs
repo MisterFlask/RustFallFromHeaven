@@ -1,7 +1,7 @@
-//! The starting squads (docs/START.md): after `game_init` every starting player has, on its
-//! starting plot, two armies of its kit's units, each one Auto squad with its Warriors in front,
-//! the first of city-defense units and the second of attack units, for a human and an AI seat; a
-//! save keeps them; a player that enters later gets none.
+//! The starting squad (docs/START.md): after `game_init` every starting player has, on its
+//! starting plot, one army of its kit's units (the field squad, attack units), one Auto squad
+//! with its Warriors in front, for a human and an AI seat; a save keeps it; a player that enters
+//! later gets none. Its capital is founded with its guards (docs/SIEGES.md).
 
 use ffh_core::army::SquadBody;
 use ffh_core::game::Game;
@@ -32,20 +32,20 @@ fn civ_players(g: &Game) -> Vec<PlayerId> {
     out
 }
 
-/// Checks player `p`'s two starting armies against its civilization's kit.
+/// Checks player `p`'s starting army against its civilization's kit.
 fn check_start(g: &Game, p: PlayerId) {
     let d = g.d;
     let civ = g.player_get_civilization_type(p).unwrap();
     let kit = &d.civilizations[civ].start_squads;
-    assert_eq!(kit.len(), 2);
+    assert_eq!(kit.len(), 1);
     let start = g.player_get_starting_plot(p).unwrap_or_else(|| panic!("{p:?} ({}, {} units, {} cities, human {}): no starting plot", d.civilizations[civ].base.type_, g.players[p].units.len(), g.players[p].cities.len(), g.players[p].human));
     let warrior = d.civ_unit(civ, d.t::<UnitClassType>("UNITCLASS_WARRIOR")).unwrap();
     let armies = &g.players[p].armies;
-    assert!(armies.len() >= 2, "{p:?}: two armies");
+    assert!(!armies.is_empty(), "{p:?}: an army");
     let layouts = g.squad_layouts_at(p, start);
     for (i, squad) in kit.iter().enumerate() {
         let a = armies[i];
-        assert_eq!(g.armies[a].name, ["1st Army", "2nd Army"][i]);
+        assert_eq!(g.armies[a].name, "1st Army");
         assert_eq!(g.army_plot(a), Some(start), "{p:?}: army {i} on the starting plot");
         let units = g.army_units(a);
         let mut have: Vec<UnitType> = units.iter().map(|&u| g.units[u].unit_type).collect();
@@ -53,7 +53,7 @@ fn check_start(g: &Game, p: PlayerId) {
         have.sort();
         want.sort();
         assert_eq!(have, want, "{p:?}: army {i} is the kit's squad");
-        let ai = if i == 0 { UnitAIType::UNITAI_CITY_DEFENSE } else { UnitAIType::UNITAI_ATTACK };
+        let ai = UnitAIType::UNITAI_ATTACK;
         assert!(units.iter().all(|&u| g.units[u].ai_type == Some(ai)), "{p:?}: army {i}'s unit AI");
         // One Auto squad, its front row of Warriors (each kit has at least three).
         let of: Vec<_> = layouts.iter().filter(|l| l.body == SquadBody::Army(a)).collect();
@@ -68,7 +68,7 @@ fn check_start(g: &Game, p: PlayerId) {
 }
 
 #[test]
-fn every_start_has_two_squads_on_its_plot() {
+fn every_start_has_one_squad_on_its_plot() {
     for (seed, human) in [(1, false), (2, true), (3, true)] {
         let g = game(seed, human);
         assert_eq!(g.players[PlayerId(0)].human, human);
@@ -76,6 +76,30 @@ fn every_start_has_two_squads_on_its_plot() {
             check_start(&g, p);
         }
     }
+}
+
+/// The start has one army (the field squad); the capital its first settler founds has the five
+/// Town Guards of a city without walls, in their guard squad.
+#[test]
+fn one_army_and_the_capital_founded_with_its_guards() {
+    let mut g = game(7, true);
+    let d = g.d;
+    let p = PlayerId(0);
+    let real_armies: Vec<ArmyId> = g.players[p].armies.iter().copied().filter(|&a| g.army_units(a).len() >= 2).collect();
+    assert_eq!(real_armies.len(), 1, "one squad's army");
+    let settler = g.players[p].units.iter().copied().find(|&u| d.units[g.units[u].unit_type].found).expect("a settler");
+    let (x, y) = g.map.xy(g.unit_plot(settler));
+    g.player_found(p, x, y);
+    let c = g.map.plots[g.unit_plot(settler)].plot_city.expect("the capital");
+    let guards = g.city_guard_units(c);
+    assert_eq!(guards.len() as i32, d.defines.city_guards);
+    let town_guard = d.t::<UnitType>("UNIT_TOWN_GUARD");
+    assert!(guards.iter().all(|&u| g.units[u].unit_type == town_guard && g.units[u].damage == 0));
+    assert_eq!(g.cities[c].guard_muster, 0);
+    let layouts = g.squad_layouts_at(p, g.city_plot(c));
+    let of: Vec<_> = layouts.iter().filter(|l| l.body == SquadBody::Guard(c)).collect();
+    assert_eq!(of.len(), 1, "one guard squad");
+    assert_eq!(of[0].units().len(), guards.len());
 }
 
 #[test]

@@ -591,6 +591,7 @@ mod tests {
             g.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_ATTACK);
         }
         g.player_found(THEM, 16, 6);
+        crate::testkit::remove_guards(&mut g);
         let target = g.players[THEM].cities[0];
         unit(&mut g, US, "UNIT_SCOUT", 15, 7);
         war(&mut g);

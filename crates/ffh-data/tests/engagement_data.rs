@@ -495,7 +495,7 @@ fn engagement_defines() {
     assert_eq!((x.engagement_forest_stab_percent, x.engagement_open_large_percent, x.engagement_rough_large_percent, x.engagement_wading_speed_penalty), (150, 120, 75, 6));
     assert_eq!(x.engagement_summon_extra_slots, 2);
     // Sieges (docs/SIEGES.md).
-    assert_eq!((x.sentinel_repair_percent, x.siege_bombard_floor_percent), (10, 50));
+    assert_eq!((x.guard_muster_percent, x.siege_bombard_floor_percent, x.city_guards), (50, 50, 5));
     // The owner's choice: an even-strength hit takes 20 HP (three kill a frontline unit: one round
     // and every unit's HP halved since 2026-11-29).
     assert_eq!((x.engagement_base_damage, x.engagement_damage_rand_min, x.engagement_damage_rand_max), (40, 80, 120));

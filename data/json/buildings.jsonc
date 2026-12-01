@@ -2859,6 +2859,7 @@
   },
   {
     "type": "BUILDING_PALISADE",
+    "guard_unit": "UNIT_PALISADE_GUARD",
     "building_class": "BUILDINGCLASS_PALISADE",
     "description": "TXT_KEY_BUILDING_PALISADE",
     "civilopedia": "TXT_KEY_BUILDING_PLACEHOLDER_PEDIA",
@@ -3867,6 +3868,7 @@
   },
   {
     "type": "BUILDING_WALL_OF_STONE",
+    "guard_unit": "UNIT_WALL_GUARD",
     "building_class": "BUILDINGCLASS_WALL_OF_STONE",
     "description": "TXT_KEY_BUILDING_WALL_OF_STONE",
     "civilopedia": "TXT_KEY_BUILDING_WALL_OF_STONE_PEDIA",
@@ -3887,6 +3889,7 @@
   },
   {
     "type": "BUILDING_WALLS",
+    "guard_unit": "UNIT_WALL_GUARD",
     "building_class": "BUILDINGCLASS_WALLS",
     "description": "TXT_KEY_BUILDING_WALLS",
     "civilopedia": "TXT_KEY_BUILDING_WALLS_PEDIA",

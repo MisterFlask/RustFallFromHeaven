@@ -195,7 +195,8 @@ impl Game {
         let Some(plot2) = self.cf_find_clear_plot(None, plot) else { return };
         let (x2, y2) = self.map.xy(plot2);
         for i in (0..=self.map.plots[plot].units.len()).rev() {
-            if let Some(&unit) = self.map.plots[plot].units.get(i) {
+            // (City guards, docs/SIEGES.md, are never moved: the change of owner removes them.)
+            if let Some(&unit) = self.map.plots[plot].units.get(i).filter(|&&u| !self.unit_is_city_guard(u)) {
                 self.unit_set_xy(unit, x2, y2, true);
             }
         }

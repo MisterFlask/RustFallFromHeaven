@@ -146,6 +146,12 @@ pub struct City {
     /// Investment's Hunger/Starvation counter, and consecutive relieved turns (docs/SIEGES.md).
     pub siege_turns: i32,
     pub siege_relief_turns: i32,
+    /// This game's own (docs/SIEGES.md): the guards' muster progress, in percent of a guard
+    /// (100: one is created); 0 for a full squad.
+    pub guard_muster: i32,
+    /// This game's own (docs/SIEGES.md): the guards' type change waits for a city turn on which
+    /// the city is not besieged.
+    pub guard_type_waits: bool,
     pub drafted: bool,
     pub airlift_targeted: bool,
     pub we_love_the_king_day: bool,
@@ -424,6 +430,8 @@ impl City {
             besieged_by_bombard: false,
             siege_turns: 0,
             siege_relief_turns: 0,
+            guard_muster: 0,
+            guard_type_waits: false,
             drafted: false,
             airlift_targeted: false,
             we_love_the_king_day: false,

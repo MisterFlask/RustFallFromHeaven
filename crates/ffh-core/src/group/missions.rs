@@ -384,6 +384,10 @@ impl Game {
         if self.group_is_busy(g) || self.group_has_route_caravan(g) {
             return false;
         }
+        // City guards (docs/SIEGES.md) take no order.
+        if self.groups[g].units.iter().any(|&u| self.units.contains(u) && self.unit_is_city_guard(u)) {
+            return false;
+        }
 
         // `if (pPlot == NULL) pPlot = plot();` (NULL only for an empty group: the loop below
         // does not run then).

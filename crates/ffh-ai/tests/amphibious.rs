@@ -113,7 +113,9 @@ fn ai_ships_an_army_overseas_and_takes_an_enemy_city() {
     for _ in 0..cargo {
         g.player_init_unit(attacker, attacker_unit, 7, 5, Some(UnitAIType::UNITAI_ATTACK), None);
     }
-    // The enemy city holds one weak defender.
+    // The enemy city holds one weak defender (its guards, docs/SIEGES.md, removed: this test is
+    // about the crossing).
+    g.city_remove_guards(target);
     g.player_init_unit(enemy, d.t::<UnitType>("UNIT_SCOUT"), 12, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
 
     g.team_declare_war(at, et, true, None);

@@ -315,7 +315,8 @@ impl Game {
         let owner = self.cities[c].owner;
         let plot = self.city_plot(c);
         while self.cities[c].muster_production >= per {
-            let units: Vec<UnitId> = self.map.plots[plot].units.iter().copied().filter(|&u| self.units[u].owner == owner && !self.unit_is_dead(u) && self.unit_can_acquire_promotion_any(u)).collect();
+            // (City guards, docs/SIEGES.md, take no experience gift.)
+            let units: Vec<UnitId> = self.map.plots[plot].units.iter().copied().filter(|&u| self.units[u].owner == owner && !self.unit_is_dead(u) && !self.unit_is_city_guard(u) && self.unit_can_acquire_promotion_any(u)).collect();
             let Some(&u) = units.iter().min_by_key(|&&u| self.units[u].experience) else {
                 self.cities[c].muster_production = 0;
                 return;

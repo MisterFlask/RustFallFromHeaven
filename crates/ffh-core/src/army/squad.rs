@@ -4,7 +4,8 @@
 //! by side in one row and counting 2. One battle is one squad against one squad.
 //!
 //! **Where squads live.** Each squad belongs to a body ([`SquadBody`]): an army, a city's garrison,
-//! or none (`Loose`: heroes, summons, animals, the barbarians' units, a unit on its way to a
+//! a city's guards (`Guard`: only that city's guard units, and they stand in no other; docs/SIEGES.md;
+//! always Auto: no command moves, re-homes, hand-sets or sorts a guard), or none (`Loose`: heroes, summons, animals, the barbarians' units, a unit on its way to a
 //! waypoint, any unit in no army and no garrison; mages and recon units are army units and stand
 //! in their army's or garrison's squads). An army unit stands only in its own army's or garrison's
 //! squads; a unit of no body may stand in any squad of its owner on its plot (a hero in an army's
@@ -60,16 +61,19 @@ pub const SQUAD_CELLS: usize = SQUAD_LANES as usize * ROWS;
 pub enum SquadBody {
     Army(ArmyId),
     Garrison(CityId),
+    /// A city's guards (docs/SIEGES.md).
+    Guard(CityId),
     Loose,
 }
 
 impl SquadBody {
-    /// The order of bodies on a plot: armies by id, the garrison, the loose squads.
+    /// The order of bodies on a plot: armies by id, the garrison, the guards, the loose squads.
     fn rank(self) -> (u8, u32) {
         match self {
             SquadBody::Army(a) => (0, a.0),
             SquadBody::Garrison(c) => (1, c.0),
-            SquadBody::Loose => (2, 0),
+            SquadBody::Guard(c) => (2, c.0),
+            SquadBody::Loose => (3, 0),
         }
     }
 }
@@ -192,8 +196,11 @@ impl Game {
         self.unit_plot_opt(u).is_some_and(|p| !self.plot_is_water(p))
     }
 
-    /// The body unit `u` belongs to: its army, its garrison, or none.
+    /// The body unit `u` belongs to: its army, its garrison, its city's guards, or none.
     pub fn unit_squad_body(&self, u: UnitId) -> SquadBody {
+        if let Some(c) = self.unit_guard_city(u) {
+            return SquadBody::Guard(c);
+        }
         if let Some(a) = self.units[u].army.filter(|&a| self.armies.contains(a)) {
             return SquadBody::Army(a);
         }
@@ -214,6 +221,8 @@ impl Game {
             SquadBody::Loose => true,
             SquadBody::Army(a) => self.armies.contains(a) && self.armies[a].owner == owner && self.army_plot(a) == Some(plot),
             SquadBody::Garrison(c) => self.cities.contains(c) && self.cities[c].owner == owner && self.city_plot(c) == plot,
+            // Only the city's guards stand in its guard squad.
+            SquadBody::Guard(_) => false,
         }
     }
 
@@ -312,7 +321,10 @@ impl Game {
             if !self.squad_body_accepts(l.body, u, plot) || self.squad_layout_places(l) + size > cap {
                 continue;
             }
-            let Some(cell) = l.free_in_row(best, size) else { continue };
+            // A city's guards stand in one squad (docs/SIEGES.md): one arrives in any free cell of
+            // its guard squad (an Auto squad, which the auto formation arranges).
+            let any_row = matches!(l.body, SquadBody::Guard(_)) && !l.hand_set;
+            let Some(cell) = l.free_in_row(best, size).or_else(|| if any_row { (0..ROWS).find_map(|r| l.free_in_row(r, size)) } else { None }) else { continue };
             if l.hand_set {
                 layouts[i].put(u, cell, size);
             } else {
@@ -415,6 +427,14 @@ impl Game {
         if !self.units.contains(u) || self.units[u].owner != p || !self.unit_in_squads(u) {
             return Err("that unit stands in no squad");
         }
+        if self.unit_is_city_guard(u) {
+            return Err("a guard stays in its city's guard squad");
+        }
+        if let SquadDest::Squad(s) = dest {
+            if self.squads.get(s).is_some_and(|sq| matches!(sq.body, SquadBody::Guard(_))) {
+                return Err("only the city's guards stand in its guard squad");
+            }
+        }
         let size = self.squad_size(u);
         let cell = match (cell, dest) {
             (Some(c), _) => c,
@@ -457,7 +477,7 @@ impl Game {
                     // A drop on another body's squad moves the unit to that body (the army
                     // commands' join and garrison), into the squad's free cell.
                     let body = target.body;
-                    if body == SquadBody::Loose {
+                    if matches!(body, SquadBody::Loose | SquadBody::Guard(_)) {
                         return Err("that unit cannot join that squad");
                     }
                     if (0..size as u8).any(|k| target.cells[(cell + k) as usize].is_some()) {
@@ -504,7 +524,7 @@ impl Game {
         match body {
             SquadBody::Army(a) => self.army_join(p, &[u], a)?,
             SquadBody::Garrison(_) => self.army_to_garrison(p, &[u])?,
-            SquadBody::Loose => return Err("that unit cannot join that squad"),
+            SquadBody::Guard(_) | SquadBody::Loose => return Err("that unit cannot join that squad"),
         }
         if self.unit_squad_body(u) == body {
             Ok(())
@@ -516,6 +536,9 @@ impl Game {
     /// Why unit `u` of player `p` cannot move into `body` on its plot, if so (what
     /// [`Game::squad_rehome`] checks first).
     pub fn squad_rehome_check(&self, p: PlayerId, u: UnitId, body: SquadBody) -> Result<(), &'static str> {
+        if self.units.contains(u) && self.unit_is_city_guard(u) {
+            return Err("a guard stays in its city's guard squad");
+        }
         let plot = self.army_units_plot(p, &[u])?;
         match body {
             SquadBody::Army(a) => {
@@ -539,7 +562,7 @@ impl Game {
                 }
                 Ok(())
             }
-            SquadBody::Loose => Err("that unit cannot join that squad"),
+            SquadBody::Guard(_) | SquadBody::Loose => Err("that unit cannot join that squad"),
         }
     }
 
@@ -572,7 +595,8 @@ impl Game {
                 None => return Err("the squads must stand on one plot"),
             }
         }
-        let bodies: BTreeSet<SquadBody> = chosen.iter().map(|l| l.body).collect();
+        // A guard squad is always Auto and keeps its guards: it is left as it is.
+        let bodies: BTreeSet<SquadBody> = chosen.iter().map(|l| l.body).filter(|b| !matches!(b, SquadBody::Guard(_))).collect();
         let cap = self.squad_places();
         let ctx = HitCtx::at(plot);
         let mut assign: Vec<(SquadId, Vec<UnitId>)> = Vec::new();
@@ -645,7 +669,7 @@ impl Game {
             if layouts.len() < 2 {
                 continue;
             }
-            let bodies: BTreeSet<SquadBody> = layouts.iter().map(|l| l.body).collect();
+            let bodies: BTreeSet<SquadBody> = layouts.iter().map(|l| l.body).filter(|b| !matches!(b, SquadBody::Guard(_))).collect();
             for body in bodies {
                 let of: Vec<&SquadLayout> = layouts.iter().filter(|l| l.body == body).collect();
                 let places: i32 = of.iter().map(|l| self.squad_layout_places(l)).sum();

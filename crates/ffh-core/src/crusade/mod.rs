@@ -336,6 +336,7 @@ impl Game {
             && unit.duration == 0
             && self.unit_can_fight(u)
             && self.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
+            && !self.unit_is_city_guard(u)
             && unit.transport_unit.is_none()
             && unit.cargo == 0
             && self.crusade_unit_force(u) > 0

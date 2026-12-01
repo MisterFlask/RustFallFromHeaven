@@ -97,6 +97,7 @@ mod tests {
         let mut g = one_landmass_game_with(7, &["CIVILIZATION_SIDAR", "CIVILIZATION_MALAKIM"]);
         let us = PlayerId(0);
         g.player_found(us, 4, 5);
+        crate::testkit::remove_guards(&mut g);
         let archer = d.t::<UnitType>("UNIT_ARCHER");
         let vet = g.player_init_unit(us, archer, 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
         g.unit_set_level(vet, 6);

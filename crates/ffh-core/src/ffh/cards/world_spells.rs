@@ -887,7 +887,7 @@ mod tests {
             assert!(!g.unit_can_move(u), "no moves left");
         }
         assert_eq!(g.units[a].group, g.units[b].group, "one stack");
-        assert!(g.map.plots[g.city_plot(c)].units.is_empty());
+        assert!(g.map.plots[g.city_plot(c)].units.iter().all(|&u| g.unit_is_city_guard(u)), "only the guards stay (docs/SIEGES.md)");
         assert!(!g.unit_can_cast(b, spell, false), "once a game");
     }
 

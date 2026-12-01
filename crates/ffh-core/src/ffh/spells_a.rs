@@ -1461,8 +1461,10 @@ fn req_domination(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet
     for (_, _, pl) in square(g, x, y, 1) {
         let Some(pl) = pl else { continue };
         for &u in &g.map.plots[pl].units {
+            // (City guards, docs/SIEGES.md, are never converted.)
             if g.unit_is_alive(u)
                 && !g.units[u].death_delay
+                && !g.unit_is_city_guard(u)
                 && caster_at_war(g, caster, g.unit_get_team(u))
                 && g.unit_get_resist_chance(u, caster, spell) <= resist_max
             {
@@ -1485,7 +1487,8 @@ fn spell_domination(g: &mut Game, caster: UnitId, _call: &PyCall) {
     for (_, _, pl) in square(g, x, y, 1) {
         let Some(pl) = pl else { continue };
         for &u in &g.map.plots[pl].units {
-            if g.unit_is_alive(u) && !g.units[u].death_delay && caster_at_war(g, caster, g.unit_get_team(u)) {
+            // (City guards, docs/SIEGES.md, are never converted.)
+            if g.unit_is_alive(u) && !g.units[u].death_delay && !g.unit_is_city_guard(u) && caster_at_war(g, caster, g.unit_get_team(u)) {
                 let resist = g.unit_get_resist_chance(u, caster, spell);
                 if resist <= resist_max {
                     // FfH: 10 x strength; its rating (docs/PORTING.md).

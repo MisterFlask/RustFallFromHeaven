@@ -432,6 +432,12 @@ impl Game {
 
         self.city_update_building_commerce(c);
 
+        // City guards (docs/SIEGES.md): a wall gained or lost changes the guards' type, at once
+        // unless the city is besieged.
+        if info.guard_unit.is_some() && !self.city_guard_units(c).is_empty() {
+            self.city_sync_guard_type(c);
+        }
+
         // UI: setLayoutDirty(true).
     }
 

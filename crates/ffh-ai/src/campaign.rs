@@ -1723,6 +1723,7 @@ mod tests {
         let (us, them) = (PlayerId(0), PlayerId(1));
         g.player_found(us, 4, 5);
         g.player_found(them, 12, 5);
+        crate::testkit::remove_guards(&mut g);
         let city = g.players[them].capital_city.expect("the enemy founded a city");
         let tp = g.city_plot(city);
         g.player_init_unit(them, d.t::<UnitType>("UNIT_WARRIOR"), 12, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
@@ -1771,6 +1772,7 @@ mod tests {
         }
         g.player_found(us, 4, 5);
         g.player_found(them, 12, 5);
+        crate::testkit::remove_guards(&mut g);
         let city = g.players[them].capital_city.expect("the enemy founded a city");
         let tp = g.city_plot(city);
         g.player_init_unit(them, d.t::<UnitType>("UNIT_WARRIOR"), 12, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);

@@ -555,8 +555,9 @@ impl Game {
                 let pl = &self.players[p];
                 // This game's outposts (docs/NAVAL.md, 9.2): a player with outposts only has no
                 // city here.
+                // (City guards, docs/SIEGES.md, an outpost's among them, keep no player alive.)
                 if pl.num_cities() - self.player_get_num_outposts(p) == 0
-                    && (pl.num_units() == 0 || (!self.is_option(GameOptionType::GAMEOPTION_COMPLETE_KILLS) && pl.founded_first_city))
+                    && (pl.num_units() - self.player_num_city_guards(p) == 0 || (!self.is_option(GameOptionType::GAMEOPTION_COMPLETE_KILLS) && pl.founded_first_city))
                 {
                     kill = true;
                 }

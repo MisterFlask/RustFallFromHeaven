@@ -248,6 +248,11 @@ impl Game {
             if !self.units.contains(loop_unit) {
                 continue;
             }
+            // City guards (docs/SIEGES.md): removed, never betrayed.
+            if self.unit_is_city_guard(loop_unit) {
+                self.unit_remove_quietly(loop_unit);
+                continue;
+            }
 
             // FfH: Modified by Kael 06/13/2008 (was `pLoopUnit->kill(false)`)
             for promotion in d.promotions.keys() {

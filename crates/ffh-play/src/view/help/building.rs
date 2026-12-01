@@ -89,7 +89,8 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         extra_free_promotion,
         bonus_yield_change,
         population_commerce,
-        sentinel_repair_change,
+        guard_muster_change,
+        guard_unit,
         battle,
         exclusive_with,
         legion_cost_percent,
@@ -506,9 +507,13 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
             }
         }
     }
-    if *sentinel_repair_change != 0 {
+    if let Some(u) = *guard_unit {
         h.push_str(NEWLINE);
-        h.push_str(&format!("[ICON_BULLET]Sentinel repair: {:+}% of their HP per turn", sentinel_repair_change));
+        h.push_str(&format!("[ICON_BULLET]City guards: {}", display(d, u)));
+    }
+    if *guard_muster_change != 0 {
+        h.push_str(NEWLINE);
+        h.push_str(&format!("[ICON_BULLET]Guard muster: {:+}% per turn", guard_muster_change));
     }
     for (i, &v) in global_counter_commerce.iter().enumerate() {
         if v != 0 {

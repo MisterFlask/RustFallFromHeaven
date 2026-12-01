@@ -233,7 +233,8 @@ impl Game {
     pub fn city_no_military_percent_anger(&self, c: CityId) -> i32 {
         let mut anger = 0;
 
-        if self.cities[c].military_happiness_units == 0 {
+        // City guards (docs/SIEGES.md): a city with a living guard has none of this anger.
+        if self.cities[c].military_happiness_units == 0 && self.city_guard_units(c).is_empty() {
             anger += self.d.defines.no_military_percent_anger;
         }
 

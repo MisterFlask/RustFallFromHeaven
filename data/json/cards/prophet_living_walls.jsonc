@@ -27,9 +27,45 @@
       "default_building": "BUILDING_LIVING_WALLS"
     }
   ],
+  "unit_classes": [
+    {
+      "type": "UNITCLASS_TREANT_GUARD",
+      "description": "TXT_KEY_UNIT_TREANT_GUARD",
+      "max_global_instances": -1,
+      "max_team_instances": -1,
+      "max_player_instances": -1,
+      "default_unit": "UNIT_TREANT_GUARD"
+    }
+  ],
+  "units": [
+    {
+      "type": "UNIT_TREANT_GUARD",
+      "stats": {"hp": 90, "attack": 100, "defense": 30, "magic": 0, "magic_defense": 30, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+      "engage_rows": [{"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
+      "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
+      "class": "UNITCLASS_TREANT_GUARD",
+      "domain": "DOMAIN_IMMOBILE",
+      "default_unit_ai": "UNITAI_CITY_DEFENSE",
+      "description": "TXT_KEY_UNIT_TREANT_GUARD",
+      "civilopedia": "TXT_KEY_UNIT_TREANT_GUARD_PEDIA",
+      "strategy": "TXT_KEY_UNIT_TREANT_GUARD_STRATEGY",
+      "city_guard": 4,
+      "only_defensive": true,
+      "no_defensive_bonus": true,
+      "no_experience": true,
+      "unit_ais": {"UNITAI_CITY_DEFENSE": true},
+      "cost": -1,
+      "advanced_start_cost": -1,
+      "min_area_size": -1,
+      "nuke_range": -1,
+      "combat_limit": 100,
+      "tier": 2
+    }
+  ],
   "buildings": [
     {
       "type": "BUILDING_LIVING_WALLS",
+      "guard_unit": "UNIT_TREANT_GUARD",
       "building_class": "BUILDINGCLASS_LIVING_WALLS",
       "description": "TXT_KEY_BUILDING_LIVING_WALLS",
       "civilopedia": "TXT_KEY_BUILDING_LIVING_WALLS_PEDIA",
@@ -48,6 +84,9 @@
     "TXT_KEY_TECH_CARD_LIVING_WALLS_HELP": "[ICON_BULLET]Allows Living Walls (national: one city).[NEWLINE][ICON_BULLET]Living Walls: the city's guards are Treant Guards (attack 100, HP 90).[NEWLINE][ICON_BULLET]Spreads the Fellowship of Leaves to three of your cities.",
     "TXT_KEY_TECH_CARD_LIVING_WALLS_PEDIA": "The druids sing the old oaks into the walls, and the walls remember how to fight.",
     "TXT_KEY_BUILDING_LIVING_WALLS": "Living Walls",
+    "TXT_KEY_UNIT_TREANT_GUARD": "Treant Guard",
+    "TXT_KEY_UNIT_TREANT_GUARD_PEDIA": "Old oaks sung awake by the druids keep the gates of a city of the Leaves.",
+    "TXT_KEY_UNIT_TREANT_GUARD_STRATEGY": "The guards of a city with Living Walls.",
     "TXT_KEY_BUILDING_LIVING_WALLS_PEDIA": "Bark over stone, roots under the gate. The wall sections of this city are treants, and they strike back."
   }
 }

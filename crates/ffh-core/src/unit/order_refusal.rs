@@ -327,6 +327,8 @@ pub enum PromoteRefusal {
 pub enum UpgradeRefusal {
     /// No unit type given.
     NoUnit,
+    /// A city guard (docs/SIEGES.md): its type follows its city's walls.
+    CityGuard,
     /// The unit has no moves left.
     NoMoves,
     /// Units upgrade in their team's territory.
@@ -405,6 +407,8 @@ pub enum GiftRefusal {
 pub enum LoadRefusal {
     /// A unit does not load onto itself.
     Itself,
+    /// A city guard (docs/SIEGES.md) never leaves its city.
+    CityGuard,
     /// A caravan of a trade route.
     InRoute,
     /// The transport is of another team.
@@ -441,6 +445,8 @@ pub enum UnloadRefusal {
 pub enum ScrapRefusal {
     /// A battle is under way on the plot.
     Fighting,
+    /// A city guard (docs/SIEGES.md).
+    CityGuard,
     /// A temporary player.
     TempPlayer,
     /// Equipment is not disbanded.

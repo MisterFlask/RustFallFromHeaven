@@ -209,8 +209,9 @@ impl Game {
 
         //FfH: Added by Kael 06/20/2010
         for &u in &pl.units {
-            // (This game's trade, docs/TRADE.md 3.2: a Caravan costs no upkeep either.)
-            if self.units[u].duration > 0 || self.unit_is_caravan(u) {
+            // (This game's trade, docs/TRADE.md 3.2: a Caravan costs no upkeep either; nor does a
+            // city guard, docs/SIEGES.md.)
+            if self.units[u].duration > 0 || self.unit_is_caravan(u) || self.unit_is_city_guard(u) {
                 free_units += 1;
             }
         }
