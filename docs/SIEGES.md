@@ -119,7 +119,7 @@ values, upgrade or weapon tier.
 - **Hunger and Starvation**: a guard takes no Starvation damage and is not starving in a battle.
   Its healing follows the one-enemy siege test: none while its city is besieged (a besieged port
   with an open harbour: `PORT_SIEGE_HEAL_PERCENT` of what it would heal), otherwise as any unit in
-  its own city.
+  its own city (so Hunger, which blocks every unit's healing there, blocks a guard's too).
 
 **They grow with the city's defence** (the owner's rule for the Sentinels, kept): a guard's max HP,
 defence and magic defence are times (100 + D) / 100, D the total defence of the city it stands in
@@ -211,11 +211,11 @@ noncombatants and animals do not add to either force. Bombard-only siege does no
 | above | **Starvation** | as Hunger; at the start of each of its owner's turns the unit loses `STARVATION_DAMAGE_PERCENT` (10) % of its full HP, never going below `STARVATION_FLOOR_PERCENT` (25) % of it (a unit already below is not healed up to it; `Game::player_siege_starve_units`); it deals `STARVATION_DAMAGE_DEALT_PERCENT` (-25) % damage in a battle (`Game::unit_is_starving`) |
 
 Every physical unit standing in the city is affected, including units in no army, civilians,
-heroes, casters, ships and barbarians, except its guards. Hunger blocks all healing there,
-including spells, promotion healing and battle healing. Starvation never kills. Guards take no
-Starvation damage and are never starving in a battle; their healing still uses the one-enemy
-siege test (above, "Guards").
-TODO(lead): whether Hunger blocks a guard's healing too (the spec gives the guards only the one-enemy siege test).
+heroes, casters, ships and barbarians. Hunger blocks all healing there, including spells,
+promotion healing and battle healing, for the city's guards as for every unit. Starvation never
+kills. Guards take no Starvation damage and are never starving in a battle **(default: the
+Sentinels' exemption, kept)**; apart from Hunger their healing uses the one-enemy siege test
+(above, "Guards").
 
 The battle effect goes through the engagement's pre-battle hook (`engage_pre_battle`:
 `BattleEffect::Dealt`, every hit of the fighter); the attack preview lists the units
