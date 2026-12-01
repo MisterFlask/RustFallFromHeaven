@@ -619,6 +619,13 @@ flag.
   rules and out of their owner's hands); format 68 (2026-11-23) removed them for waypoints: the measurements showed no benefit in conquest, about one recruit in twelve died
   on the way, half the requisition orders were withdrawn, and the player lost control of units and
   queue entries (docs/AI_LOG.md, "Requisition and marching recruits").
+- **Muster** (docs/MUSTER.md, section 3; the owner's design, 2026-12-01; save format 81): a land
+  army standing in a city of its owner (not besieged, not in occupation) takes the Muster order
+  with units picked from what that city can train. Each pick is a lead order of that city's queue,
+  paid by that city, in a governed city and in a city run by hand alike, and its unit joins the
+  army when trained instead of going to the garrison or the city's waypoint. A move order, the
+  army leaving the city or the city's loss ends the muster and withdraws its unfinished picks; no
+  roster is kept. Ordinary queue orders for soldiers are unchanged.
 - **Governors** (docs/GOVERNORS.md; every game has them, the AI-only ones too; the rules of
   2026-11-10, the owner's design "Governors and army requisition" (its requisition removed
   2026-11-23), which replaced the first rules of 2026-10-29: four directly ruled cities, a bench, profiles, numeric traits, a swap penalty and

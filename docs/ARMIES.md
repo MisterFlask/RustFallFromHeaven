@@ -18,6 +18,7 @@ measurements showed no benefit for what they cost the player in control of units
 | 4 Armies and recruitment | armies, garrisons, form / split / join / merge / garrison / rename / disband / upgrade all, AI, UI | done |
 | 5 Governors | (the "Feed army" mode, replaced by requisition on 2026-10-31, itself removed on 2026-11-23) | done |
 | Waypoints (2026-11-23) | rules, saves, telemetry, UI (city screen, Armies screen, unit panel) | done |
+| Muster (2026-12-01) | an army's standing order to train units into it where it stands (docs/MUSTER.md) | done |
 | 6 Engagement combat | formation battles (revision 4: no stances), commander | in progress: formation battles in the rules (docs/ENGAGEMENTS.md, 2026-10-31) |
 | 7 FfH layer | Incite Mutiny (a cultural action against an army: there are no cultural actions since 2026-11-21), commander auras | later |
 
@@ -40,7 +41,7 @@ lead their queue (`ffh_harness::check`).
 of a player's warships and ships with cargo room; it shares the sync, the commands and Upgrade
 all, can be a coastal city's waypoint, and has no squads and no garrison; it holds
 a standing order (`Army::station`: Patrol of a sea, Escort). A land army's standing orders: Raid
-(docs/RAIDS.md) and the Escort of a caravan (docs/TRADE.md, 4.4). Everything below about armies is
+(docs/RAIDS.md), the Escort of a caravan (docs/TRADE.md, 4.4) and Muster (docs/MUSTER.md). Everything below about armies is
 about land armies unless it says otherwise; the code that only means land armies skips fleets
 (`Game::army_is_fleet`). An army carried by ships stays one army aboard and lands as one group
 (`Army::carried`).
@@ -116,6 +117,14 @@ their target's plot arrive (below), and the armies are settled again.
 experience, promotions, upkeep, unit class limits); an army unit is then in the city's garrison,
 unless the city's waypoint sends it on. An army standing in the city does not take it, unless the
 city's waypoint is that army.
+
+**Muster** (2026-12-01; docs/MUSTER.md, `army/muster.rs`). An army standing in a city of its owner
+that is not besieged and not in occupation may take the Muster order: its owner picks units that
+city can train, each pick leads that city's queue and is paid by it, and each unit joins the army
+when trained (never the garrison, never the waypoint). The muster asks which units each time: an
+army has no target size, template or roster. Moving the army ends it and withdraws its unfinished
+picks. This is how an army is reinforced and rebuilt where it stands; the waypoint is how a
+distant city's units are sent to one.
 
 **Waypoints** (`army/waypoint.rs`). A city may have a waypoint (`City::waypoint`): a plot, or an
 army or fleet of its owner.
@@ -250,7 +259,8 @@ turn 150. The measurements of the removed requisition are in docs/AI_LOG.md.
 ## UI (ffh-play)
 
 - **Armies screen** (F5, the menu's Armies): each army has its name (editable), units, place (a
-  click selects it on the map), Upgrade all and Disband. Its card says which cities have it
+  click selects it on the map), Upgrade all, Disband and Muster (docs/MUSTER.md, section 10: a
+  dialog with the army's units by type and each unit its city can train with its turns). Its card says which cities have it
   as their waypoint ("Waypoint of") and which units are on their way to it ("On the way").
 - **City screen.** A waypoint line with a selector: none, one of the player's armies (fleets for a
   coastal city), or a plot picked on the map (a pick-a-plot mode). It sends `city_waypoint`

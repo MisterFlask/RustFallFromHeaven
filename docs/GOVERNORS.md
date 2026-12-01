@@ -148,6 +148,11 @@ train it with what each would delay, pick one; a city whose waypoint is the army
 The standing requisition of an army (its target size and the cities it drew on) was removed on
 2026-11-23 (docs/ARMIES.md).
 
+**Muster picks** (2026-12-01, docs/MUSTER.md): an army standing in a city may muster there. Each
+unit it picks is an empire order that names the army (`OrderData::muster`) and joins it when
+trained. It is the one empire order a city run by hand can hold: there too it leads the queue,
+ahead of the city's own orders, and handing the city over or taking it back keeps it.
+
 **There are no cultural channels.** Until 2026-11-21 a city's cultural channel (Court, Guard,
 Spread Religion) was the player's, and a governor never set, changed or ended one (the owner's
 decision, 2026-10-30); the channels were removed with the Houses' redesign of 2026-11-21 (git
