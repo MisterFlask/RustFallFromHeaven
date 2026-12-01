@@ -23,10 +23,11 @@ import { infoTip, moodTip, roomText } from "./infotips.js";
 import { garrisonView, waypointView } from "./armies.js";
 import { governanceView } from "./governors.js";
 import { addHelp } from "./help.js";
-import { keywordChips } from "./keywords.js";
+import { keywordChips, remindersNode } from "./keywords.js";
 import { perkView } from "./perks.js";
 import { render as markup } from "./markup.js";
-import { withCalc } from "./calc.js";
+import { withCalc, calcTip } from "./calc.js";
+import { guardChipText, guardTipLines, besiegedLines, guardsEntry } from "./guard_view.js";
 import { raidTone } from "./raids.js";
 import { cityRouteLines } from "./trade_view.js";
 
@@ -587,6 +588,15 @@ function sallyView(c, reload) {
   );
 }
 
+/** The city screen's Guards chip (`Guards 4/5 · Wall Guard`), or null without guards: its tooltip
+ *  the count, the growth's calculation (calc.js), the muster's line, and the Guard reminder. */
+function guardsChip(g) {
+  if (!g) return null;
+  const { head, muster } = guardTipLines(g);
+  const tip = () => h("div.guards-tip", h("div", head), calcTip(g.calc), muster ? h("div.guards-muster", muster) : null, remindersNode(g.reminders));
+  return h(`span.chip.guards${g.alive < g.of ? ".warn" : ""}`, { tip, tabIndex: 0 }, guardChipText(g));
+}
+
 function growthView(c) {
   const ct = c.culture_threshold;
   return h(
@@ -611,7 +621,10 @@ function growthView(c) {
       h("span.chip", { tip: c.defense_damage ? `Damaged by ${c.defense_damage}` : "Defence against attackers" }, ic("defense"), `${c.defense}%`),
       // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped.
       c.raid ? h(`span.chip.raid.${raidTone(c.raid)}`, { tip: c.raid.text }, c.raid.state === "stripped" ? "Stripped" : c.raid.label) : null,
-      c.besieged ? h("span.chip.bad", { tip: `Besieged by ${c.besiegers} enemy unit${c.besiegers === 1 ? "" : "s"} next to the city. ${c.harbour?.state === "open" ? "City healing runs at half rate while the harbour stays open." : "No healing from the city."}` }, "Besieged") : null,
+      // City guards (docs/SIEGES.md; guard_view.js): the squad's count and type, its tooltip the
+      // count, the growth's calculation, the muster and the Guard keyword's reminder.
+      guardsChip(c.guards),
+      c.besieged ? h("span.chip.bad.besieged", { tip: () => h("div", besiegedLines(c).map((l) => h("div", l))) }, "Besieged") : null,
       // Named seas (docs/NAVAL.md 10): the harbour, open or blockaded.
       c.harbour ? h(`span.chip${c.harbour.state === "blockaded" ? ".bad" : ""}.harbour`, { tip: c.harbour.text }, c.harbour.text) : null,
       h("span.chip", { tip: "Upkeep: gold a turn" }, ic("gold"), c.maintenance ? `−${c.maintenance}` : "0"),
@@ -797,12 +810,15 @@ function tierHandView(c) {
 function buildingsView(c, reload) {
   const b = c.buildings.map((x) => h(`span.chip${tierSel(x.tier)}`, { tip: infoTip("BuildingType", x.building, { hint: tierHint(x) }) }, typeIcon("building", x.building, 8), dname("BuildingType", x.building), x.free && !x.real ? h("span.dim", " (free)") : null));
   const r = c.religions.map((x) => h("span.chip", typeIcon("religion", x.religion, 8), dname("ReligionType", x.religion), x.holy ? h("span.good", " ★ holy city") : null));
-  const units = c.garrison.map((u) => h("span.chip", `${dname("UnitType", u.type)}${u.owner !== me()?.player ? ` (${u.owner})` : ""}`));
+  // The soldiers, then the city's guards as one entry (`Guards: 5 Wall Guard`).
+  const units = c.garrison.filter((u) => !u.guard).map((u) => h("span.chip", `${dname("UnitType", u.type)}${u.owner !== me()?.player ? ` (${u.owner})` : ""}`));
+  const guards = guardsEntry(c.garrison.filter((u) => u.guard).map((u) => u.type), (t) => dname("UnitType", t));
+  if (guards) units.push(h("span.chip.guards-entry", guards));
   return [
     h("div.section", h("h4", `Buildings (${b.length})`), b.length ? h("div.chips", b) : h("p.dim", "None.")),
     tierHandView(c),
     r.length ? h("div.section", h("h4", "Religions"), h("div.chips", r)) : null,
-    h("div.section", h("h4", `Garrison (${units.length})`), units.length ? h("div.chips", units) : h("p.dim", "Nobody.")),
+    h("div.section", h("h4", `Garrison (${units.length - (guards ? 1 : 0)})`), units.length ? h("div.chips", units) : h("p.dim", "Nobody.")),
   ];
 }
 

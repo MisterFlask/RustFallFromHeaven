@@ -78,6 +78,10 @@ fn command_cmd(units: &[UnitId], c: CommandType, data1: i32, data2: i32) -> Json
 pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
     let g = v.g;
     let d = g.d;
+    // City guards take no orders (docs/SIEGES.md): a selection of guards has no action.
+    if !units.is_empty() && units.iter().all(|&u| g.unit_is_city_guard(u)) {
+        return Vec::new();
+    }
     let plot = selection::plot(g, units);
     let (px, py) = g.map.xy(plot);
     let mut out = Vec::new();

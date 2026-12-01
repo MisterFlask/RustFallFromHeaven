@@ -81,12 +81,12 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_LIVING_WALLS": "Living Walls",
-    "TXT_KEY_TECH_CARD_LIVING_WALLS_HELP": "[ICON_BULLET]Allows Living Walls (national: one city).[NEWLINE][ICON_BULLET]Living Walls: the city's guards are Treant Guards (attack 100, HP 90).[NEWLINE][ICON_BULLET]Spreads the Fellowship of Leaves to three of your cities.",
+    "TXT_KEY_TECH_CARD_LIVING_WALLS_HELP": "[ICON_BULLET]Allows Living Walls (national: one city).[NEWLINE][ICON_BULLET]Living Walls: the city's guards are Treant Guards (HP 90, attack 100).[NEWLINE][ICON_BULLET]Spreads the Fellowship of Leaves to three of your cities.",
     "TXT_KEY_TECH_CARD_LIVING_WALLS_PEDIA": "The druids sing the old oaks into the walls, and the walls remember how to fight.",
     "TXT_KEY_BUILDING_LIVING_WALLS": "Living Walls",
     "TXT_KEY_UNIT_TREANT_GUARD": "Treant Guard",
     "TXT_KEY_UNIT_TREANT_GUARD_PEDIA": "Old oaks sung awake by the druids keep the gates of a city of the Leaves.",
     "TXT_KEY_UNIT_TREANT_GUARD_STRATEGY": "The guards of a city with Living Walls.",
-    "TXT_KEY_BUILDING_LIVING_WALLS_PEDIA": "Bark over stone, roots under the gate. The wall sections of this city are treants, and they strike back."
+    "TXT_KEY_BUILDING_LIVING_WALLS_PEDIA": "Bark over stone, roots under the gate. The guards of this city are treants, and they strike back."
   }
 }

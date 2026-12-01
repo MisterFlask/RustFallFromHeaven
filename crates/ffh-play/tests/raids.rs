@@ -74,7 +74,7 @@ fn the_raid_order_is_offered_taken_and_ended_from_the_unit_panel() {
     assert_eq!(raid.get("enabled").and_then(Json::as_bool), Some(true));
     let help = text(&raid, "help");
     assert!(help.starts_with("Take: ") && help.contains(" gold a turn at 50%."), "{help}");
-    assert!(help.contains("The guard sallies under the city's posture."), "{help}");
+    assert!(help.contains("The city's squads sally under its posture."), "{help}");
     let calc = arr(&raid, "calc");
     assert!(calc.iter().any(|l| l.as_str().unwrap().starts_with("Production: ")), "{calc:?}");
     assert!(calc.iter().any(|l| l.as_str().unwrap().starts_with("Loss: ")), "{calc:?}");
@@ -150,8 +150,8 @@ fn an_overrun_city_shows_its_raid_to_both_sides_and_its_owner_sets_the_posture()
     let opts = arr(sally, "options");
     let labels: Vec<&str> = opts.iter().map(|o| text(o, "label")).collect();
     assert_eq!(labels, ["Never", "When favoured", "Always"]);
-    assert_eq!(text(&opts[1], "text"), "The guard sallies when its squad has at least 60% to win the battle.");
-    assert_eq!(text(sally, "rule"), "A sally is a battle between a guard squad and a raider squad, each turn. The guard does not leave the city.");
+    assert_eq!(text(&opts[1], "text"), "A squad sallies when it has at least 60% to win the battle.");
+    assert_eq!(text(sally, "rule"), "A sally is a battle between one of the city's squads and a raider squad, each turn. The squad does not leave the city. Guards do not sally.");
     // The take reached the owner as a message (with its map position).
     assert!(s.g.cities.contains(city));
     // city_sally: set by the owner, refused for another player's city, a bad name refused.

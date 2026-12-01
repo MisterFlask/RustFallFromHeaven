@@ -21,6 +21,7 @@ pub mod battles;
 pub mod cards;
 pub mod casus_belli;
 pub mod governors;
+pub mod guards;
 pub mod city;
 pub mod crusade;
 pub mod data;
@@ -372,6 +373,9 @@ pub fn cities(v: &Viewer) -> Json {
             // Sieges (docs/SIEGES.md): besieged.
             "besieged" => visible.then(|| g.city_is_besieged(c)),
             "siege" => sieges::city(v, c),
+            // City guards (docs/SIEGES.md; view/guards.rs has the fields), while the city is
+            // visible: the HD-2D plate's pips, the plot tooltip's count.
+            "guards" => if visible { guards::city(v, c, false) } else { Json::Null },
             // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped, for both sides while
             // the city is visible (the banner's label and ring).
             "raid" => raids::city(v, c),
@@ -424,6 +428,10 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
         // Its force (docs/UNIT_STATS.md, "Ratings"; x10, shown /10): the map's stack tags sum it.
         "force" => g.unit_force(u),
     };
+    // A city guard (docs/SIEGES.md): it stands in its city's guard squad and takes no orders.
+    if g.unit_is_city_guard(u) {
+        j.set("guard", true);
+    }
     if unit.owner == v.h || v.reveal {
         let grp = unit.group;
         j.set("group", grp);

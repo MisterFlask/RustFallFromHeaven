@@ -77,10 +77,10 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS": "Siege Colossus",
-    "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS_HELP": "[ICON_BULLET]Allows the Siege Colossus (one per player, 400 [ICON_PRODUCTION]): large, tier 4, HP 120, attack 120, defence 100; it stands in the front row.[NEWLINE][ICON_BULLET]In battle: the first pass, Bombard; then Strike with Trample. +100% damage to city guards.[NEWLINE][ICON_BULLET]On the map: bombards a city up to 2 plots away (rate 30%); the city counts as besieged until its next turn.",
+    "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS_HELP": "[ICON_BULLET]Allows the Siege Colossus (one per player, 400 [ICON_PRODUCTION]): large, tier 4, HP 120, attack 120, defence 100; it stands in the front row.[NEWLINE][ICON_BULLET]In battle: the first pass, Bombard; then Strike with Trample. +100% damage to city guards.[NEWLINE][ICON_BULLET]On the map: bombards a city up to 2 tiles away (rate 30%); the city counts as besieged until its next turn.",
     "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS_PEDIA": "A walking tower of bronze and timber, the work of a great engineer and a hundred smiths.",
     "TXT_KEY_UNIT_SIEGE_COLOSSUS": "Siege Colossus",
     "TXT_KEY_UNIT_SIEGE_COLOSSUS_PEDIA": "It hurls stones from beyond the reach of the walls, then walks up to them and tears them down.",
-    "TXT_KEY_UNIT_SIEGE_COLOSSUS_STRATEGY": "Bombard the city from two plots away while the army comes up: the city stops repairing and healing. In the assault it bombards in the first pass and tramples the line after."
+    "TXT_KEY_UNIT_SIEGE_COLOSSUS_STRATEGY": "Bombard the city from two tiles away while the army comes up: it counts as besieged, so it heals no units and musters no guards. In the assault it bombards in the first pass and tramples the line after."
   }
 }

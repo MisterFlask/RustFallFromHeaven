@@ -1396,6 +1396,26 @@ fn squad_move_check(g: &Game, h: PlayerId, u: UnitId, squad: Option<SquadId>, ce
     }
 }
 
+/// The refusals of a command a city guard is given (docs/SIEGES.md: guards take no orders).
+pub const GUARD_NO_MOVE: &str = "City guards cannot move.";
+/// An army command with a city guard.
+pub const GUARD_NO_ARMY: &str = "City guards cannot join an army.";
+/// A squad command that would move a city guard, or move a unit into a guard squad.
+pub const GUARD_OWN_SQUAD: &str = "City guards hold their own squad.";
+
+/// Why army or squad command `c` of player `h` is refused for a city guard, if it is: the specific
+/// refusal before the rules' own checks.
+fn guard_army_refusal(g: &Game, h: PlayerId, c: &Command) -> Option<&'static str> {
+    let guard = |u: &UnitId| g.units.contains(*u) && g.units[*u].owner == h && g.unit_is_city_guard(*u);
+    let guard_squad = |s: &SquadId| g.squads.get(*s).is_some_and(|sq| sq.owner == h && matches!(sq.body, ffh_core::army::SquadBody::Guard(_)));
+    match c {
+        Command::ArmyForm { units } | Command::ArmySplit { units } | Command::ArmyJoin { units, .. } | Command::ArmyGarrison { units } => units.iter().any(guard).then_some(GUARD_NO_ARMY),
+        Command::SquadMove { unit, squad, .. } => (guard(unit) || squad.as_ref().is_some_and(guard_squad)).then_some(GUARD_OWN_SQUAD),
+        Command::SquadAuto { squad } => guard_squad(squad).then_some(GUARD_OWN_SQUAD),
+        _ => None,
+    }
+}
+
 /// Applies an army command (the rules check it too; a refusal changes nothing).
 fn apply_army(g: &mut Game, h: PlayerId, c: &Command) -> Result<(), CmdErr> {
     if let Command::GovernCity { city, governed } = c {
@@ -1518,9 +1538,16 @@ fn check_mission_data(g: &Game, m: MissionType, data1: i32, data2: i32) -> Resul
 pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan, CmdErr> {
     let d = g.d;
     let team = g.players[h].team;
+    // City guards take no army or squad orders (docs/SIEGES.md).
+    if let Some(why) = guard_army_refusal(g, h, cmd) {
+        return Err(cannot(why));
+    }
     Ok(match cmd {
         Command::Move { units, x, y, append, declare_war, confirm_end_siege } => {
             selection_of(g, h, units)?;
+            if units.iter().any(|&u| g.unit_is_city_guard(u)) {
+                return Err(cannot(GUARD_NO_MOVE));
+            }
             not_worker_locked(g, units)?;
             let plot = on_map(g, *x, *y)?;
             // selectionListMove: the first selected unit whose move needs a war asks (not a move

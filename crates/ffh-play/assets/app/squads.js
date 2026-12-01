@@ -25,6 +25,7 @@ addHelp({
       "ul",
       h("li", "One battle is one squad against one squad. A squad is a grid of 3 rows (front, middle, rear) by 3 lanes and holds up to 5 places. A large unit fills two cells side by side and counts 2."),
       h("li", "An army's units belong to its squads, and a garrison's to the garrison's squads. Independent units (heroes, mages, scouts) can join any of your squads on the same tile."),
+      h("li", "A city's guards form its guard squad. The game arranges it, and no other unit joins it."),
       h("li", "Auto: the game arranges the squad automatically. Moving a unit manually switches it to Hand-set so units keep their slots; clicking Auto restores automatic layout."),
       h("li", "New units join the first squad with space and a free slot in their preferred row, or form a new squad."),
       h("li", "Auto-sort packs units from the checked squads into as few squads as possible, placing the strongest front-line units first, and switches them back to Auto."),
@@ -104,7 +105,11 @@ async function send(c, done) {
 export function squadBoard(squads, { unitOf, changed, readOnly = false }) {
   // (Read-only, a squad the owner's next sync creates is shown too: it has no id yet.)
   if (readOnly) return readOnlyBoard(squads ?? [], unitOf);
-  const list = (squads ?? []).filter((s) => s.id !== null && s.id !== undefined);
+  const all_ = (squads ?? []).filter((s) => s.id !== null && s.id !== undefined);
+  // A city's guard squad (docs/SIEGES.md) is shown read-only: its guards take no orders, and
+  // no other unit joins it.
+  const guarded = all_.filter((s) => s.kind === "guard");
+  const list = all_.filter((s) => s.kind !== "guard");
   for (const id of [...ticked]) if (!list.some((s) => s.id === id)) ticked.delete(id);
   if (picked !== null && !list.some((s) => s.cells.includes(picked))) picked = null;
   const bodies = new Set(list.map((s) => `${s.kind}:${s.army ?? s.city ?? ""}`));
@@ -191,6 +196,11 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false }) {
 
   const all = list.length > 0 && list.every((s) => ticked.has(s.id));
   const n = list.filter((s) => ticked.has(s.id)).length;
+  const guardCards = guarded.map((s) => guardCard(s, unitOf));
+  if (!list.length) {
+    root.append(h("div.sq-list", guardCards));
+    return root;
+  }
   root.append(
     h(
       "div.sq-bar",
@@ -210,7 +220,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false }) {
       ),
       h("span.dim.small.sq-hint", coarse() ? "Tap a unit, then a cell." : "Drag a unit to a cell or a squad."),
     ),
-    h("div.sq-list", list.map(card), h("div.sq-new", { "data-new": 1, class: picked !== null ? "target" : "" }, "New squad")),
+    h("div.sq-list", list.map(card), guardCards, h("div.sq-new", { "data-new": 1, class: picked !== null ? "target" : "" }, "New squad")),
   );
   wire(root, { list, move, toNew: (unit) => send({ c: "squad_move", unit, squad: null, cell: null }, done), redraw });
   return root;
@@ -255,6 +265,18 @@ function readOnlyGrid(s, unitOf) {
   return h("div.sq-grid", labels, cells, tokens);
 }
 
+/** A city's guard squad on the board (docs/SIEGES.md): read-only (no tick, no Auto, no drag), its
+ *  body (`Vallus guards`) always shown. */
+function guardCard(s, unitOf) {
+  return h(
+    "div.sq-card.guard",
+    { "data-guard-squad": s.id },
+    h("div.sq-head", h("span.sq-name", squadName(s)), h("span.sq-count", { title: "Places: a large unit counts 2." }, `${s.places}/${s.max_places ?? 5}`)),
+    h("div.sq-body.dim", s.body),
+    readOnlyGrid(s, unitOf),
+  );
+}
+
 /** The read-only board: each squad's name, its body when the squads are of several, its places
  *  and its grid. */
 function readOnlyBoard(list, unitOf) {
@@ -281,6 +303,7 @@ function readOnlyBoard(list, unitOf) {
  *  null. A drop on a large unit's second cell aims at its first. */
 function dropOf(el, list) {
   if (!el) return null;
+  if (el.closest(".sq-card.guard")) return null;
   if (el.closest("[data-new]")) return { fresh: true };
   const t = el.closest("[data-cell]");
   if (!t) return null;
@@ -314,7 +337,7 @@ function wire(root, { list, move, toNew, redraw }) {
     return move(d, at.squad, at.cell);
   };
   root.addEventListener("pointerdown", (e) => {
-    const tk = e.target.closest(".sq-unit");
+    const tk = e.target.closest(".sq-unit:not(.ro)");
     if (!tk || e.button > 0) return;
     drag = { id: Number(tk.dataset.unit), x: e.clientX, y: e.clientY, on: false, ghost: null, el: tk };
     tk.setPointerCapture?.(e.pointerId);
@@ -370,7 +393,7 @@ function wire(root, { list, move, toNew, redraw }) {
     else redraw();
   });
   root.addEventListener("keydown", (e) => {
-    const tk = e.target.closest(".sq-unit");
+    const tk = e.target.closest(".sq-unit:not(.ro)");
     if (tk && (e.key === "Enter" || e.key === " ")) {
       e.preventDefault();
       const id = Number(tk.dataset.unit);

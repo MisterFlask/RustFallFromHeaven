@@ -13,6 +13,7 @@ import { CATALOG } from "./assets/catalog.js";
 import { SEA } from "./world.js";
 import { drawCityWork } from "../citywork.js";
 import { plateTag, plateRing } from "../raids.js";
+import { platePips, pipColour } from "../guard_view.js";
 import { unwrapSegment, flowOffset, drawLine, drawMark } from "../linedraw.js";
 import { tradeLines, tradeShown } from "../trade.js";
 import { stackWear, drawWearPip, drawHarbourMark } from "../sea.js";
@@ -417,8 +418,8 @@ function drawHudParts(r3d, cam) {
       g.fillText(name, x + sizeR * 2 + 4 + pad, p.y + 0.5);
     }
     if (enemy) crossedSwords(g, x + sizeR * 2 + 4 + (name ? pad + tw + fs * 0.2 : pad * 0.5), p.y - sw / 2, sw);
-    // Sieges (docs/SIEGES.md): a besieged city's plate is ringed in red, and its walls' Sentinels
-    // stand as small towers under it (filled by their HP left; hollow when breached).
+    // Sieges (docs/SIEGES.md): a besieged city's plate is ringed in red, and its guards stand as
+    // pips under it (below).
     // A blockaded harbour (docs/NAVAL.md 10): an anchor mark at the plate's left end.
     drawHarbourMark(g, city, x - h * 0.45, p.y, h * 0.42, 1);
     // Raids (docs/RAIDS.md, section 8; raids.js): a contested or overrun city's plate is ringed in
@@ -434,19 +435,32 @@ function drawHudParts(r3d, cam) {
       g.stroke();
       g.setLineDash([]);
     }
-    if (city.sentinels?.length) {
-      const tw2 = Math.max(4, fs * 0.42);
-      const th2 = Math.max(6, fs * 0.6);
+    // City guards (guard_view.js): a pip a guard place, filled by a living guard's HP left, an
+    // empty outline for a fallen one (Cataclysm's Sentinels the same way, from `sentinels`).
+    const pips = platePips(city);
+    if (pips.length) {
+      const tw2 = Math.max(5, fs * 0.5);
+      const th2 = Math.max(7, fs * 0.72);
       const gap = 3;
-      const total = city.sentinels.length * tw2 + (city.sentinels.length - 1) * gap;
+      const total = pips.length * tw2 + (pips.length - 1) * gap;
       let sx = p.x - total / 2;
-      const sy = y + h + 2;
-      for (const pct of city.sentinels) {
-        g.fillStyle = "rgba(18,14,12,0.82)";
-        g.fillRect(sx - 1, sy - 1, tw2 + 2, th2 + 2);
-        const fill = Math.max(0, Math.min(100, pct)) / 100;
-        g.fillStyle = pct > 50 ? "#c8b89a" : pct > 0 ? "#d88a3a" : "#5a1010";
-        g.fillRect(sx, sy + th2 * (1 - fill), tw2, th2 * fill);
+      const sy = y + h + 3;
+      for (const pip of pips) {
+        const colour = pipColour(pip);
+        if (colour === null) {
+          // A fallen guard: a hollow pip, dark inside, so that it reads apart on any ground.
+          g.fillStyle = "rgba(18,14,12,0.55)";
+          g.fillRect(sx - 1, sy - 1, tw2 + 2, th2 + 2);
+          g.strokeStyle = "#9a8a74";
+          g.lineWidth = 1;
+          g.strokeRect(sx + 0.5, sy + 0.5, tw2 - 1, th2 - 1);
+        } else {
+          g.fillStyle = "rgba(18,14,12,0.82)";
+          g.fillRect(sx - 1, sy - 1, tw2 + 2, th2 + 2);
+          const fill = pip.pct / 100;
+          g.fillStyle = colour;
+          g.fillRect(sx, sy + th2 * (1 - fill), tw2, th2 * fill);
+        }
         sx += tw2 + gap;
       }
     }

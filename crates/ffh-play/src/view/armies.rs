@@ -181,6 +181,8 @@ pub fn screen(v: &Viewer) -> Json {
             "name" => city_name(g, c),
             "governed" => g.city_is_governed(c),
             "units" => g.city_garrison_units(c),
+            // Its guards (docs/SIEGES.md), their own entry beside the garrison.
+            "guards" => g.city_guard_units(c),
             // Waypoints: the city's waypoint, and whether a fleet may be it (a coastal city).
             "waypoint" => waypoint_json(g, g.cities[c].waypoint),
             "port" => g.city_is_port(c),

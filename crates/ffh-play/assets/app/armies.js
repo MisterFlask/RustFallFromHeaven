@@ -27,6 +27,7 @@ import { run } from "./commands.js";
 import { addHelp } from "./help.js";
 import { squadBoard } from "./squads.js";
 import { caravanStationValue, caravanStation } from "./trade_view.js";
+import { guardsEntry } from "./guard_view.js";
 
 // ---- the rules, in the help display (help.js; the Armies screen's (i) opens it) ---------------
 
@@ -411,6 +412,7 @@ export async function openArmies({ select, centerOn } = {}) {
         { "data-city": gr.city },
         h("b", gr.name),
         h("span.dim", ` · ${gr.units.length ? composition(gr.units) : "no garrison"}`),
+        guardsLine(gr.guards),
       ),
     );
     m.setBody(
@@ -467,5 +469,14 @@ function fallenSections(r) {
 export function garrisonView(c) {
   const ids = c.army_garrison;
   if (!ids) return null;
-  return h("div.army-garrison.dim", `Garrison: ${ids.length ? composition(ids) : "none"}`);
+  const guards = guardsEntry((c.garrison ?? []).filter((u) => u.guard && u.owner === c.owner).map((u) => u.type), (t) => dname("UnitType", t));
+  return h("div.army-garrison.dim", `Garrison: ${ids.length ? composition(ids) : "none"}`, guards ? ` · ${guards}` : null);
+}
+
+/** The Armies screen's guards entry of a city (` · Guards: 5 Wall Guard`), from their unit ids;
+ *  null for none. */
+function guardsLine(ids) {
+  const types = (ids ?? []).map((id) => S.units.get(id)?.type).filter((t) => t !== undefined && t !== null);
+  const text = guardsEntry(types, (t) => dname("UnitType", t));
+  return text ? h("span.dim.guards-entry", ` · ${text}`) : null;
 }

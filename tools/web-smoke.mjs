@@ -2085,7 +2085,7 @@ async function crusadeHd2d(url, bin, saves) {
   // The staged warriors in the capital, picked in the lend dialog (with their map figures).
   const pick = await S(`(() => {
     const me = S.view.me.player, cap = S.view.cities.find((c) => c.owner === me);
-    const ids = S.view.units.filter((u) => u.owner === me && u.x === cap.x && u.y === cap.y && S.data.tables.UnitType[u.type].attack > 0).map((u) => u.id);
+    const ids = S.view.units.filter((u) => u.owner === me && u.x === cap.x && u.y === cap.y && !u.guard && S.data.tables.UnitType[u.type].attack > 0).map((u) => u.id);
     return { ids, x: cap.x, y: cap.y };
   })()`);
   const ids = pick.ids;

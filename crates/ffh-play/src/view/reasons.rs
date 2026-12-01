@@ -449,7 +449,10 @@ pub fn mission_refusal(g: &Game, units: &[UnitId], mission: MissionType, data1: 
         .unwrap_or(units[0]);
     let name = unit_label(g, u);
     if units.iter().any(|&x| g.unit_is_city_guard(x)) {
-        return "City guards take no orders.".to_string();
+        return match mission {
+            MissionType::MISSION_MOVE_TO | MissionType::MISSION_ROUTE_TO | MissionType::MISSION_MOVE_TO_UNIT => crate::command::GUARD_NO_MOVE.to_string(),
+            _ => "City guards take no orders.".to_string(),
+        };
     }
     let typed = |n: usize| (data1 >= 0 && (data1 as usize) < n).then_some(data1 as usize);
     let target = (data1 >= 0).then_some(UnitId(data1 as u32));
@@ -494,6 +497,16 @@ pub fn command_refusal(g: &Game, units: &[UnitId], command: CommandType, data1: 
     let d = g.d;
     if selection::is_busy(g, units) {
         return "A selected unit is in combat.".to_string();
+    }
+    // City guards take no orders (docs/SIEGES.md): what the command would have them do.
+    if !units.is_empty() && units.iter().all(|&x| g.unit_is_city_guard(x)) {
+        return match command {
+            CommandType::COMMAND_DELETE => "City guards cannot be disbanded.",
+            CommandType::COMMAND_UPGRADE => "City guards cannot be upgraded.",
+            CommandType::COMMAND_LOAD | CommandType::COMMAND_LOAD_UNIT => crate::command::GUARD_NO_MOVE,
+            _ => "City guards take no orders.",
+        }
+        .to_string();
     }
     if !selection::can_ever_do_command(g, units, command) {
         return match command {
