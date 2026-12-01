@@ -157,7 +157,7 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
         }
         let plot = g.city_plot(c);
         let threat = local_threat(g, p, plot, 2);
-        let (defenders, defense) = garrison(g, p, plot);
+        let (defenders, defense, _) = garrison(g, p, plot);
         // (A unit of an empire order goes to the army (`armies::turn`): not a fighter for the city.)
         let building_fighter = own_production_unit(g, c).is_some_and(|u| g.d.units[u].attack_rating() > 0);
         if threat == 0 {
@@ -258,10 +258,14 @@ fn besieging(g: &Game, p: PlayerId) -> bool {
     })
 }
 
-/// Our units on the city plot able to defend it, and their summed defense power.
-pub fn garrison(g: &Game, p: PlayerId, plot: PlotIdx) -> (i32, i32) {
+/// Our units on the city plot able to defend it, their summed defense power, and how many of them
+/// are soldiers (no city guard). The count and the power include the city's guards (docs/SIEGES.md;
+/// the owner's rule: the garrison quota counts them), a guard's power grown by the city's
+/// defence as a battle grows it.
+pub fn garrison(g: &Game, p: PlayerId, plot: PlotIdx) -> (i32, i32, i32) {
     let mut n = 0;
     let mut power = 0;
+    let mut soldiers = 0;
     for &u in &g.map.plots[plot].units {
         let unit = &g.units[u];
         // (A Caravan is no defender: in a route it moves by the rules, else it is bound for one.)
@@ -274,10 +278,15 @@ pub fn garrison(g: &Game, p: PlayerId, plot: PlotIdx) -> (i32, i32) {
         }
         if matches!(unit.ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER) | Some(UnitAIType::UNITAI_CITY_SPECIAL)) || info.only_defensive {
             n += 1;
-            power += crate::view::defense_power(g, u);
+            if g.unit_is_city_guard(u) {
+                power += crate::view::defense_power(g, u) * (100 + g.unit_guard_growth(u)) / 100;
+            } else {
+                soldiers += 1;
+                power += crate::view::defense_power(g, u);
+            }
         }
     }
-    (n, power)
+    (n, power, soldiers)
 }
 
 /// Summed attack power of enemy units within `range` plots, fog included
@@ -594,7 +603,9 @@ struct Ctx {
     capital: bool,
     pop: i32,
     threat: i32,
+    /// The garrison with the city's guards, and its soldiers (no guard).
     defenders: i32,
+    soldiers: i32,
     defense: i32,
     food_surplus: i32,
     production: i32,
@@ -630,7 +641,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     let plot = g.city_plot(c);
     let barbarian = g.player_is_barbarian(p);
     let leader = pl.personality_type.map(|l| &d.leader_heads[l]);
-    let (defenders, defense) = garrison(g, p, plot);
+    let (defenders, defense, soldiers) = garrison(g, p, plot);
     let ctx = Ctx {
         p,
         n_cities: pl.cities.len() as i32,
@@ -638,6 +649,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         pop: city.population,
         threat: local_threat(g, p, plot, 3),
         defenders,
+        soldiers,
         defense,
         food_surplus: g.city_yield_rate(c, YieldType::YIELD_FOOD) - g.city_food_consumption(c, false, 0),
         production: g.city_yield_rate(c, YieldType::YIELD_PRODUCTION),
@@ -698,8 +710,10 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
 
     // 1. Missing or overwhelmed garrison.
-    // Fortified defenders in a city fight at about 1.5x their strength.
-    if ctx.defenders == 0 || (ctx.threat > 0 && ctx.defense * 3 / 2 < ctx.threat && ctx.defenders < needed + 2) {
+    // Fortified defenders in a city fight at about 1.5x their strength. (Overwhelmed: the
+    // head-count cap counts soldiers only: guards that meet the quota still get soldiers beside
+    // them under a threat above their power.)
+    if ctx.defenders == 0 || (ctx.threat > 0 && ctx.defense * 3 / 2 < ctx.threat && ctx.soldiers < needed + 2) {
         if let Some(u) = best_unit(g, c, Role::Defense) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "garrison"));
         }

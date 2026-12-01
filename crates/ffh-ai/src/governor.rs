@@ -54,13 +54,13 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
         (Some(pr), Some(f)) => pr.flavor_value[f],
         _ => 0,
     };
-    let (defenders, defense) = prod::garrison(g, p, plot);
+    let (defenders, defense, soldiers) = prod::garrison(g, p, plot);
     let threat = prod::local_threat(g, p, plot, 3);
     let held = prod::garrison_holds(g, p, plot, threat, defense);
 
     // 1. The garrison the city's danger asks for.
     let needed = garrison_need(g, c, threat, held);
-    let overwhelmed = threat > 0 && defense * 3 / 2 < threat && defenders < needed + 2;
+    let overwhelmed = threat > 0 && defense * 3 / 2 < threat && soldiers < needed + 2;
     let second = prod::second_defender_wanted(g, p, c, plot, defenders, threat, defense) && !crate::probes::skips_second_defender(g, p);
     if defenders == 0 || overwhelmed || defenders < needed || second {
         if let Some(u) = prod::best_unit(g, c, Role::Defense) {
@@ -422,7 +422,7 @@ fn yield_to_defense(ai: &Ai, g: &mut Game, c: CityId) {
     }
     let p = g.cities[c].owner;
     let plot = g.city_plot(c);
-    let (defenders, defense) = prod::garrison(g, p, plot);
+    let (defenders, defense, _) = prod::garrison(g, p, plot);
     let threat = prod::local_threat(g, p, plot, 3);
     let endangered = defenders == 0 || threat > 0 && defense * 3 / 2 < threat;
     if !endangered || prod::best_unit(g, c, Role::Defense).is_none() {

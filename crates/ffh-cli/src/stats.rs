@@ -108,7 +108,8 @@ struct Arcane {
     guarded: bool,
 }
 
-/// The military units (that fight, no summons) of the civilizations, with their owners.
+/// The military units (that fight, no summons, no city guards) of the civilizations, with their
+/// owners.
 fn mil_units(g: &Game) -> BTreeMap<UnitId, PlayerId> {
     let mut out = BTreeMap::new();
     for p in g.player_ids() {
@@ -117,7 +118,8 @@ fn mil_units(g: &Game) -> BTreeMap<UnitId, PlayerId> {
         }
         for &u in &g.players[p].units {
             let unit = &g.units[u];
-            if g.d.units[unit.unit_type].attack_rating() > 0 && !g.d.units[unit.unit_type].found && unit.duration == 0 && unit.summoner.is_none() {
+            // (A city's guards are no military units: they are never trained and never leave.)
+            if g.d.units[unit.unit_type].attack_rating() > 0 && !g.d.units[unit.unit_type].found && unit.duration == 0 && unit.summoner.is_none() && !g.unit_is_city_guard(u) {
                 out.insert(u, p);
             }
         }
@@ -308,15 +310,21 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
         let mut naval_str = 0.0;
         let mut ucombat: BTreeMap<&str, i32> = BTreeMap::new();
         // The starting units (created on turn 0, that fight; docs/START.md): in the capital, in
-        // another city, in the field; and the capital's garrison (city-defense AI or defensive
-        // only, as ffh-ai counts it).
+        // another city, in the field; the capital's garrison of soldiers (city-defense AI or
+        // defensive only, as ffh-ai counts it, its guards left out) and its guards; the living
+        // city guards (docs/SIEGES.md).
         let capital = pl.capital_city.filter(|&c| g.cities.contains(c)).map(|c| g.city_plot(c));
-        let (mut start_cap, mut start_city, mut start_field, mut cap_garrison) = (0, 0, 0, 0);
+        let (mut start_cap, mut start_city, mut start_field, mut cap_garrison, mut cap_guards) = (0, 0, 0, 0, 0);
+        let guards = g.player_num_city_guards(p);
         for &u in &pl.units {
             let unit = &g.units[u];
             let info = &d.units[unit.unit_type];
             let Some(plot) = g.unit_plot_opt(u) else { continue };
             if !info.fights() || info.found {
+                continue;
+            }
+            if g.unit_is_city_guard(u) {
+                cap_guards += i32::from(Some(plot) == capital);
                 continue;
             }
             if Some(plot) == capital && (matches!(unit.ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER) | Some(UnitAIType::UNITAI_CITY_SPECIAL)) || info.only_defensive) {
@@ -342,7 +350,7 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
                 settlers += 1;
             } else if info.builds.iter().any(|&b| b) && info.attack_rating() == 0 {
                 workers += 1;
-            } else if info.attack_rating() > 0 {
+            } else if info.attack_rating() > 0 && !g.unit_is_city_guard(u) {
                 mil += 1;
             }
             if hero.is_some_and(|h| unit.has_promotion[h]) {
@@ -374,7 +382,7 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
                 }
             }
             *ucombat.entry(uc.map_or("NONE", |c| short(&d.unit_combats[c].base.type_, "UNITCOMBAT_"))).or_insert(0) += 1;
-            if g.unit_can_fight(u) {
+            if g.unit_can_fight(u) && !g.unit_is_city_guard(u) {
                 let power = unit_power(g, u);
                 levels += unit.level as i64;
                 xp += unit.experience as i64;
@@ -621,6 +629,8 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
             // Units with a promotion they have not taken.
             .int("promo_ready", promo_ready)
             .int("cap_garrison", cap_garrison)
+            .int("cap_guards", cap_guards)
+            .int("guards", guards as i64)
             .int("start_cap", start_cap)
             .int("start_city", start_city)
             .int("start_field", start_field)

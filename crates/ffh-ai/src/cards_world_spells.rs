@@ -82,10 +82,10 @@ fn holds(g: &Game, p: PlayerId, spell: SpellType) -> bool {
 }
 
 /// Our units that may cast a card's spell, in the order tried: not marching, not having cast this
-/// turn, a city defender first (the army keeps its turn).
+/// turn, a city defender first (the army keeps its turn); never a city guard (they cast nothing,
+/// docs/SIEGES.md).
 fn casters(g: &Game, p: PlayerId) -> Vec<UnitId> {
-    let mut units: Vec<UnitId> =
-        g.players[p].units.iter().copied().filter(|&u| g.units.contains(u) && !g.units[u].has_casted && g.unit_plot_opt(u).is_some()).collect();
+    let mut units: Vec<UnitId> = g.players[p].units.iter().copied().filter(|&u| g.units.contains(u) && !g.units[u].has_casted && g.unit_plot_opt(u).is_some() && !g.unit_is_city_guard(u)).collect();
     units.sort_by_key(|&u| (g.units[u].ai_type != Some(UnitAIType::UNITAI_CITY_DEFENSE), u));
     units
 }
@@ -503,6 +503,16 @@ mod tests {
 
     const US: PlayerId = PlayerId(0);
     const THEM: PlayerId = PlayerId(1);
+
+    /// The cards' casters prefer city defenders, but never a city guard (docs/SIEGES.md).
+    #[test]
+    fn no_guard_casts_a_card() {
+        let mut g = one_landmass_game(41);
+        let c = g.player_init_city(US, 4, 5, true, true);
+        let w = g.player_init_unit(US, g.d.t::<UnitType>("UNIT_WARRIOR"), 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        assert!(!g.city_guard_units(c).is_empty());
+        assert_eq!(casters(&g, US), vec![w]);
+    }
 
     /// `p`'s team learns the card of `spell`.
     fn learn(g: &mut Game, p: PlayerId, spell: &str) -> SpellType {

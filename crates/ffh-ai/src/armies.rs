@@ -169,7 +169,7 @@ pub(crate) fn army_fighters(g: &Game, a: ArmyId) -> Vec<UnitId> {
 fn can_spare(g: &Game, c: CityId) -> bool {
     let p = g.cities[c].owner;
     let plot = g.city_plot(c);
-    let (defenders, defense) = crate::production::garrison(g, p, plot);
+    let (defenders, defense, _) = crate::production::garrison(g, p, plot);
     let threat = crate::production::local_threat(g, p, plot, 2);
     if defenders == 0 || defense * 3 / 2 < threat {
         return false;

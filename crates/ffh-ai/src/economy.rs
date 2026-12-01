@@ -16,6 +16,8 @@ pub fn marginal_unit_cost_x100(g: &Game, p: PlayerId, military: bool) -> i32 {
     let pl = &g.players[p];
     let b = g.player_calculate_unit_cost_breakdown(p);
     let mut raw = 0;
+    // (City guards are free, docs/SIEGES.md: the rules count one free unit per guard, so they
+    // stand on both sides here; and they are no military units.)
     if pl.num_units() >= b.free_units {
         raw += pl.gold_per_unit;
     }

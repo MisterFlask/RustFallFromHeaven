@@ -18,9 +18,9 @@
 //!   the strike's own order, each against the defender the rules put up against it; every fight
 //!   takes the defender's expected health and its chance to be alive down (a lost fight still
 //!   wounds), collateral damage hits the other defenders. The force covers the city when every
-//!   defender is 90% sure to be dead (70% once positioned); the city's defence counts only while
-//!   its guards live, and siege engines that can kill them within a few turns count as having
-//!   done so ([`crate::combat_sim::wall_cut`]). The same simulation, in the rules'
+//!   defender is 90% sure to be dead (70% once positioned); the city's defence grows its guards
+//!   only, and siege engines count the HP their bombards take off the guards within a few turns
+//!   ([`crate::combat_sim::guard_bombard`]). The same simulation, in the rules'
 //!   group-attack order, decides every field attack (`military::field_go`).
 //! - **Phases** ([`Phase`]): while the committed force falls short, stacks gather in the rally
 //!   city (our city nearest the target; against barbarians they stay where they are) and
@@ -46,7 +46,7 @@ use ffh_core::ids::*;
 use ffh_core::telemetry::{Obj, Outcome, Prediction, HORIZON_THIS_TURN};
 use ffh_data::*;
 
-use crate::combat_sim::{covers, covers_sim, covers_with, fight, simulate, visible_defenders, wall_cut, Order};
+use crate::combat_sim::{covers, covers_sim, covers_with, fight, guard_bombard, simulate, visible_defenders, Order};
 use crate::military::is_army_unit;
 use crate::predict::ASSAULT_HORIZON;
 use crate::production::{best_unit, Choice, Role};
@@ -285,7 +285,7 @@ fn need_for(g: &Game, team: TeamId, cand: &Cand, force: &[UnitId]) -> i32 {
     if cand.visible && !force.is_empty() {
         let defs = visible_defenders(g, team, cand.plot);
         let all: Vec<UnitId> = force.iter().copied().take(24).collect();
-        let s = simulate(g, cand.plot, &defs, &all, wall_cut(g, cand.city, &all, true), Order::Strike, 100, 100);
+        let s = simulate(g, cand.plot, &defs, &all, guard_bombard(g, cand.city, &all), Order::Strike, 100, 100);
         match s.used {
             // (Every defender 90% sure to fall: the reserve is in the sureness.)
             Some(n) => n as i32,
@@ -1459,8 +1459,7 @@ pub(crate) fn strike(g: &mut Game, v: &mut View, op: &Op) {
         let best_odds = with_odds.iter().map(|&(_, o)| o).max().unwrap_or(0);
         let collateral = defs.len() >= 2 && with_odds.iter().any(|&(u, _)| g.unit_collateral_damage(u) > 0);
         // The damage `u` is expected to deal the defender it meets when it loses.
-        let cut = wall_cut(g, op.city, &[], false);
-        let dent = |u: UnitId| g.plot_get_best_defender(tp, None, Some(p), Some(u), false, false, false).map_or(0, |d| fight(g, u, d, tp, g.unit_curr_hit_points(d), cut).1);
+        let dent = |u: UnitId| g.plot_get_best_defender(tp, None, Some(p), Some(u), false, false, false).map_or(0, |d| fight(g, u, d, tp, g.unit_curr_hit_points(d)).1);
         let sacrifice = |u: UnitId| {
             let cost = g.d.units[g.units[u].unit_type].production_cost.max(1) as i64;
             let strength = dent(u) as i64 * 100;

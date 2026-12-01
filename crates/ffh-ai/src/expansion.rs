@@ -229,7 +229,7 @@ fn escorted(g: &Game, grp: GroupId) -> bool {
 /// threat). Field units first; of the garrison, the weakest that will do.
 fn escort_on_plot(g: &Game, p: PlayerId, plot: PlotIdx, grp: Option<GroupId>) -> Option<UnitId> {
     let city = g.map.plots[plot].plot_city.filter(|&c| g.cities[c].owner == p);
-    let (garrison_n, garrison_def) = if city.is_some() { garrison(g, p, plot) } else { (0, 0) };
+    let (garrison_n, garrison_def, _) = if city.is_some() { garrison(g, p, plot) } else { (0, 0, 0) };
     let threat = if city.is_some() { crate::production::local_threat(g, p, plot, 3) } else { 0 };
     let keep = if city.is_some_and(|c| g.city_is_capital(c)) { 2 } else { 1 };
     let mut best: Option<(UnitId, i32)> = None;

@@ -551,7 +551,8 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     let here = g.unit_plot(u);
     if let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) {
-        let have = v.garrison.get(&c).copied().unwrap_or(0);
+        // (The quota counts the city's guards, the owner's rule: they hold it without orders.)
+        let have = v.garrison.get(&c).copied().unwrap_or(0) + g.city_guard_units(c).len() as i32;
         let invested = g.city_siege_counts(c);
         let quota = garrison_quota(g, v, c);
         if ((have >= quota || invested) && crate::defense::sortie_ok(g, p, here, u) && attack_adjacent(g, v, grp, u, 800, "sortie")) || have < quota || invested {
@@ -568,12 +569,12 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     // committed there this turn that stand in it already, holders and arrivals, are among the
     // standing ones: counting `v.garrison` as well counted them twice, so spares went mostly to
     // the cities whose garrisons took their orders later in the turn.) This unit's own city has
-    // only the defenders that chose to hold it so far.
+    // only the defenders that chose to hold it so far, and its guards.
     let mut needs: Vec<(CityId, PlotIdx, i32)> = Vec::new();
     for &c in &g.players[p].cities {
         let cp = g.city_plot(c);
         let have = if cp == here {
-            v.garrison.get(&c).copied().unwrap_or(0)
+            v.garrison.get(&c).copied().unwrap_or(0) + g.city_guard_units(c).len() as i32
         } else {
             garrison(g, p, cp).0 + v.garrison_incoming.get(&c).copied().unwrap_or(0)
         };
@@ -661,8 +662,8 @@ pub(crate) fn attack_adjacent(g: &mut Game, v: &View, grp: GroupId, u: UnitId, m
         let odds = g.get_combat_odds(u, def);
         let city_bonus = if g.map.plots[q].plot_city.is_some() { 100 } else { 0 };
         if band && g.engage_applies(u, q) {
-            let Some(won) = band_wins(g, v, here, q, here, ffh_core::engagement::ForecastTurn::Now) else { continue };
-            if won >= min_odds && best.map_or(true, |(_, s)| won + city_bonus > s) {
+            let Some(won) = band_goes(g, v, here, q, here, ffh_core::engagement::ForecastTurn::Now, min_odds) else { continue };
+            if best.map_or(true, |(_, s)| won + city_bonus > s) {
                 best = Some((q, won + city_bonus));
             }
             continue;
@@ -732,9 +733,10 @@ fn best_hunt_target(g: &Game, v: &View, u: UnitId, reach: &[Reached]) -> Option<
 const BAND_HUNT_FORECASTS: usize = 3;
 
 /// A barbarian band's hunt target ([`best_hunt_target`]'s targets and order: a reachable plot
-/// with a visible enemy, not a city, the nearest first): the first of the best
-/// [`BAND_HUNT_FORECASTS`] that the band's squad beats at 50% in the rules' forecast of its attack
-/// on its next turn ([`band_wins`]), instead of the head's power against the strongest unit there.
+/// with a visible enemy, the nearest first; and, unlike a lone unit's, an enemy city: a band
+/// besieges): the first of the best [`BAND_HUNT_FORECASTS`] that the band's squad would attack on
+/// its next turn ([`band_goes`] at 50%), instead of the head's power against the strongest unit
+/// there.
 fn band_hunt_target(g: &Game, v: &View, u: UnitId, reach: &[Reached]) -> Option<Reached> {
     let here = g.unit_plot(u);
     let mut cands: Vec<(i32, Reached)> = Vec::new();
@@ -743,14 +745,11 @@ fn band_hunt_target(g: &Game, v: &View, u: UnitId, reach: &[Reached]) -> Option<
             continue;
         }
         let owner = g.map.plots[r.plot].owner;
-        if owner.is_some_and(|o| o != v.p) && g.map.plots[r.plot].plot_city.is_some() {
-            continue; // cities are war targets, not hunting targets
-        }
         cands.push((1000 - r.turns * 100 + if owner == Some(v.p) { 300 } else { 0 }, *r));
     }
     // Best score first; ties: the reach order (stable sort).
     cands.sort_by_key(|&(s, _)| std::cmp::Reverse(s));
-    cands.into_iter().take(BAND_HUNT_FORECASTS).find(|(_, r)| band_wins(g, v, here, r.plot, here, ffh_core::engagement::ForecastTurn::Next).is_some_and(|w| w >= 500)).map(|(_, r)| r)
+    cands.into_iter().take(BAND_HUNT_FORECASTS).find(|(_, r)| band_goes(g, v, here, r.plot, here, ffh_core::engagement::ForecastTurn::Next, 500).is_some()).map(|(_, r)| r)
 }
 
 fn explore(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
@@ -900,14 +899,18 @@ pub(crate) fn is_band(g: &Game, grp: GroupId) -> bool {
     !band_units(g, grp).is_empty()
 }
 
-/// The chance (per mille) that the barbarians' units on `here` win an attack on `q` in the rules'
-/// battle forecast (`forecast::forecast`, [`crate::forecast::FAST_RUNS`] battles: one squad
-/// against the squad that defends): the plot falls or the defending line is wiped out, whichever
-/// is likelier. `from` is where the attack comes from, `when` whether it is now or on the next
-/// turn (a hunt target). `None`: the rules refuse the battle, or the attack is hopeless (our
-/// attack power under [`crate::military::HOPELESS_PCT`] of the defenders'), and no forecast is
-/// played.
-fn band_wins(g: &Game, v: &View, here: PlotIdx, q: PlotIdx, from: PlotIdx, when: ffh_core::engagement::ForecastTurn) -> Option<i32> {
+/// Would the barbarians' units on `here` attack `q`, on the rules' battle forecast of the attack
+/// (`forecast::forecast`, [`crate::forecast::FAST_RUNS`] battles: one squad against the squad that
+/// defends)? `Some(chance)` when they would: the chance (per mille) they win, the plot falling or
+/// the defending line wiped out, whichever is likelier, is `bar` or more; or, on a city's plot,
+/// the trade favours them ([`crate::forecast::Est::trade_favours`]): a battle is one round, so a
+/// city's five guards are never wiped out in one, but a band that kills more than it loses wears
+/// them down, and the city it stands next to is besieged (its guards neither heal nor return).
+/// `from` is where the attack comes from, `when` whether it is now or on the next turn (a hunt
+/// target). `None`: no attack (the rules refuse the battle, the forecast says no, or the attack
+/// is hopeless: our attack power under [`crate::military::HOPELESS_PCT`] of the defenders',
+/// and no forecast is played).
+fn band_goes(g: &Game, v: &View, here: PlotIdx, q: PlotIdx, from: PlotIdx, when: ffh_core::engagement::ForecastTurn, bar: i32) -> Option<i32> {
     let p = v.p;
     // (A barbarian city's guards, docs/SIEGES.md, never attack: not among the band's attackers.)
     let units: Vec<UnitId> = g.map.plots[here].units.iter().copied().filter(|&o| g.units[o].owner == p && !g.unit_is_city_guard(o) && crate::view::attack_power(g, o) > 0).collect();
@@ -920,7 +923,9 @@ fn band_wins(g: &Game, v: &View, here: PlotIdx, q: PlotIdx, from: PlotIdx, when:
         return None;
     }
     let f = crate::forecast::forecast(g, Some(&v.forecasts), &units, from, q, &[], crate::forecast::FAST_RUNS, when)?;
-    Some(f.falls_permille.max(f.wiped_permille))
+    let won = f.falls_permille.max(f.wiped_permille);
+    let city = g.map.plots[q].plot_city.is_some();
+    (won >= bar || city && crate::forecast::Est::of(&f).trade_favours(units.len() as i32)).then_some(won)
 }
 
 /// Is `grp` the barbarians' raiders: an army-role group of land units that fight (not animals,
@@ -1481,21 +1486,93 @@ mod tests {
         assert!(!musters_in_city(&g, g.units[lone].group.unwrap(), g.unit_plot(lone)));
     }
 
-    /// City guards (docs/SIEGES.md) take no orders: a full AI turn (a second city wanting
-    /// defenders, gold for upgrades, a spare warrior) leaves every guard where and as it was.
+    /// A city of player 0 at (6, 5) with its five guards (Town Guards; with `palisade`, a
+    /// Palisade and its guards), a band of four Skeletons next to it at (5, 5), and the
+    /// barbarians' view.
+    fn band_at_city(seed: u32, palisade: bool) -> (Game, CityId, Vec<UnitId>) {
+        let mut g = one_landmass_game(seed);
+        g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+        let c = g.player_init_city(PlayerId(0), 6, 5, true, true);
+        if palisade {
+            let b = g.d.t::<BuildingType>("BUILDING_PALISADE");
+            if let Some(class) = g.d.buildings[b].building_class_type {
+                g.cities[c].building_tiers[class] = BuildingTierType::STANDARD;
+            }
+            g.city_set_num_real_building(c, b, 1);
+            g.city_sync_guard_type(c);
+        }
+        let guards = g.city_guard_units(c);
+        assert_eq!(guards.len() as i32, g.d.defines.city_guards);
+        let want = if palisade { "UNIT_PALISADE_GUARD" } else { "UNIT_TOWN_GUARD" };
+        assert!(guards.iter().all(|&u| g.units[u].unit_type == g.d.t::<UnitType>(want)));
+        let band = band_at(&mut g, 5, 5, &["UNIT_SKELETON"; 4]);
+        (g, c, band)
+    }
+
+    fn band_would_attack(g: &Game, c: CityId, band: &[UnitId]) -> bool {
+        let b = g.barbarian_player();
+        let mut v = View::new(g, b);
+        v.analyze(g);
+        let here = g.unit_plot(band[0]);
+        band_goes(g, &v, here, g.city_plot(c), here, ffh_core::engagement::ForecastTurn::Now, 500).is_some()
+    }
+
+    /// A band against a guarded city (docs/BARBARIANS.md): four Skeletons attack five Town Guards
+    /// (the trade favours them), and do so in their turn.
+    #[test]
+    fn a_band_attacks_a_city_held_by_town_guards() {
+        let (mut g, c, band) = band_at_city(31, false);
+        assert!(band_would_attack(&g, c, &band));
+        let health = |g: &Game| -> i32 { g.city_guard_units(c).iter().chain(&band).filter(|&&u| g.units.contains(u)).map(|&u| g.units[u].damage).sum::<i32>() };
+        let (before, guards) = (health(&g), g.city_guard_units(c).len());
+        barbarian_turn(&mut g);
+        assert!(health(&g) > before || g.city_guard_units(c).len() < guards || band.iter().any(|&u| !g.units.contains(u)), "the band attacked");
+    }
+
+    /// Five Palisade Guards are too much for four Skeletons.
+    #[test]
+    fn a_band_does_not_attack_a_city_held_by_palisade_guards() {
+        let (g, c, band) = band_at_city(32, true);
+        assert!(!band_would_attack(&g, c, &band));
+    }
+
+    /// A strong squad of soldiers in the city fights first (the guards are the last line): the
+    /// band does not attack.
+    #[test]
+    fn a_band_does_not_attack_a_city_with_a_strong_squad() {
+        let (mut g, c, band) = band_at_city(33, false);
+        let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+        for _ in 0..4 {
+            g.player_init_unit(PlayerId(0), axe, 6, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+        g.player_army_sync(PlayerId(0));
+        g.player_squad_sync(PlayerId(0));
+        assert!(!band_would_attack(&g, c, &band));
+    }
+
+    /// City guards (docs/SIEGES.md) take no orders: a full AI turn of a civilization (a second
+    /// city wanting defenders, gold for upgrades, a spare warrior) and of the barbarians (a city
+    /// with raiders in it, gold) leaves every guard where and as it was.
     #[test]
     fn a_full_ai_turn_leaves_the_guards_alone() {
         use ffh_core::controller::Controller;
         let mut g = one_landmass_game(17);
+        g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
         let p0 = PlayerId(0);
+        let b = g.barbarian_player();
         let home = g.player_init_city(p0, 3, 5, true, true);
         let other = g.player_init_city(p0, 12, 5, true, true);
+        let barb = g.player_init_city(b, 16, 7, true, true);
         g.players[p0].gold = 5000;
+        g.players[b].gold = 5000;
         let w = g.d.t::<UnitType>("UNIT_WARRIOR");
         g.player_init_unit(p0, w, 3, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        g.player_init_unit(b, w, 16, 7, Some(UnitAIType::UNITAI_ATTACK), None);
+        g.player_init_unit(b, w, 16, 7, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        g.player_army_sync(b);
         let snapshot = |g: &Game| -> Vec<(UnitId, PlotIdx, UnitType, i32, Option<GroupId>, ActivityType, i32)> {
             let mut out = Vec::new();
-            for c in [home, other] {
+            for c in [home, other, barb] {
                 for u in g.city_guard_units(c) {
                     let unit = &g.units[u];
                     let promos = g.d.promotions.keys().filter(|&pr| unit.has_promotion[pr]).count() as i32;
@@ -1505,8 +1582,11 @@ mod tests {
             out
         };
         let before = snapshot(&g);
-        assert_eq!(before.len(), 2 * g.d.defines.city_guards as usize);
+        assert_eq!(before.len(), 3 * g.d.defines.city_guards as usize);
         crate::Ai::new().play_turn(&mut g, p0);
+        assert_eq!(snapshot(&g), before);
+        g.players[b].turn_active = true;
+        crate::Ai::new().play_turn(&mut g, b);
         assert_eq!(snapshot(&g), before);
     }
 }

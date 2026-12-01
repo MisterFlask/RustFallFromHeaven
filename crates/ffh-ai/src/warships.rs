@@ -580,7 +580,7 @@ fn gang_for(g: &Game, v: &mut View, q: PlotIdx) -> Option<Vec<UnitId>> {
     let mut alive_pm: i64 = 1000; // the chance (per mille) the defender still stands
     let mut gang = Vec::new();
     for &(_, o, _) in cands.iter().take(GANG_MAX) {
-        let (odds, dealt) = crate::combat_sim::fight(g, o, def, q, hp.max(1), 0);
+        let (odds, dealt) = crate::combat_sim::fight(g, o, def, q, hp.max(1));
         alive_pm = alive_pm * (1000 - odds as i64) / 1000;
         hp -= dealt;
         gang.push(o);

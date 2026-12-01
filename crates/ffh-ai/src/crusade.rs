@@ -573,14 +573,15 @@ fn objective(g: &Game, idx: usize, from: PlotIdx) -> Option<PlotIdx> {
             return false;
         }
         let defs = crate::combat_sim::visible_defenders(g, host_team, q);
-        // (A city's defence stands for its guards: `combat_sim::wall_cut`.)
-        let cut = g.map.plots[q].plot_city.filter(|&c| g.cities.contains(c)).map_or(0, |c| crate::combat_sim::wall_cut(g, c, &host_units, false));
-        crate::combat_sim::simulate(g, q, &defs, &host_units, cut, crate::combat_sim::Order::Strike, 100, 100).used.is_some()
+        // (A city's defence grows its guards only: `combat_sim::pair`; the Host's engines
+        // bombard the guards first, as the standard AI's siege counts them.)
+        let pct = g.map.plots[q].plot_city.filter(|&c| g.cities.contains(c)).map_or(0, |c| crate::combat_sim::guard_bombard(g, c, &host_units));
+        crate::combat_sim::simulate(g, q, &defs, &host_units, pct, crate::combat_sim::Order::Strike, 100, 100).used.is_some()
     };
+    // (A city's defence grows its guards only, docs/SIEGES.md.)
     let defense = |q: PlotIdx| -> i64 {
-        crate::combat_sim::visible_defenders(g, host_team, q).iter().map(|&u| crate::view::defense_power(g, u) as i64).sum::<i64>()
-            * (100 + g.map.plots[q].plot_city.map_or(0, |x| g.city_defense_modifier(x, false)) as i64)
-            / 100
+        let city = g.map.plots[q].plot_city.filter(|&c| g.cities.contains(c));
+        crate::combat_sim::visible_defenders(g, host_team, q).iter().map(|&u| crate::view::defense_power(g, u) as i64 * (100 + if g.unit_is_city_guard(u) { city.map_or(0, |c| g.city_guard_defense(c)) } else { 0 }) as i64 / 100).sum::<i64>()
     };
     let pick = candidates
         .into_iter()
