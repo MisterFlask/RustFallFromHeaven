@@ -125,7 +125,15 @@ For every player, the AI included. The barbarians pay none.
   soldiers. The curve's gold is multiplied by the handicap's unit cost percents with the rest
   **(default)**.
 - `Game::player_soldier_tally(p)` is the count; the finance screen and the Armies screen show
-  its lines.
+  its lines (`Game::player_soldier_upkeep_calc`: `Soldiers: 58.`, `In garrisons (5 places per
+  city): 12.`, `In commissioned armies (20 places each): 5.`, `Counted: 58 − 12 − 5 = 41.`,
+  `Allowance: 35.`, `Past it: 6. Upkeep: 1 + 2 + … + 6 = 21 gold per turn.`).
+
+Code: `crates/ffh-core/src/army/upkeep.rs`; the curve's gold is `UnitCostBreakdown::soldier_cost`
+in `player_calculate_unit_cost_breakdown` (`player/economy.rs`). A player with no more units than
+the allowance is not counted at all (the unit cost is read many times a turn). Tests:
+`crates/ffh-core/tests/soldier_upkeep.rs`. `ffh stats` snapshots carry `soldiers`,
+`soldiers_counted` and `commissions`.
 
 **The count on master** (48 AI games, seeds 1-48, 6 civilizations, standard map, 300 turns, at
 `a3d25b6`, 2026-12-01; counted soldiers per living civilization):
@@ -155,8 +163,13 @@ Military State (Labor, `TECH_WARFARE`) is the military civic: the civics' flag `
   player (`Game::player_commission_cap`). The cap is on commissions, not on armies: the army sync
   makes an army of any lone soldier.
 - The player gives a commission to a land army and takes it back at will, at no cost
-  (`Game::army_commission`, `army_decommission`). Not to a fleet, a crusade's Host or a disbanding
-  army.
+  (`Game::army_commission`, `army_decommission`: `2nd Army: commissioned.`, `2nd Army: commission
+  ended.`). Not to a fleet (`A fleet holds no commission.`), an army of a crusade's Host (`A
+  crusade's Host holds no commission.`), a disbanding army (`The army is disbanding.`), without
+  the civic (`Requires Military State.`) or at the cap (`Commissions: 3 of 3 in use.`:
+  `Game::army_commission_refusal`).
+- Giving a commission ends a muster the army holds (section 3: its picks are withdrawn from the
+  city's queue) **(default)**: the army musters again from the pool.
 - **A commission covers 4 squads (20 places).** The army may hold more **(default)**: its
   soldiers past 20 places are counted by the curve, and it musters no further than 20 places
   (its units and its picks together). Nothing refuses a join or splits an army.
@@ -173,6 +186,11 @@ pending promotions. The player is told once: `Military State: 3 armies commissio
 
 **Leaving the civic** drops every commission and changes nothing else: each army keeps its units,
 a pool muster under way ends (below), and its squads are ordinary squads again from the next sync.
+The player is told once: `Military State left: 3 commissions ended.` A player found without the
+civic in its turn's processing holds no commission either (dropped without a message).
+
+A commissioned army merged into another is gone with its commission; the army that survives
+keeps its own; an army split off holds none.
 
 **Losing cities** removes no commission. None is given while the player holds as many as the cap
 or more.
@@ -180,11 +198,17 @@ or more.
 **Taking a commission back** while the army musters from the pool ends that muster: its picks
 are dropped and the production put into the pick under way is lost **(default)**.
 
+Code: `crates/ffh-core/src/army/commission.rs` (the cap and its tooltip line
+`player_commission_cap_calc`: `Commissions: 2 + 7 cities / 3 = 4.`; `player_commissions`; the
+civic's adoption and leaving, called from `player_set_civics`). Tests:
+`crates/ffh-core/tests/commissions.rs`. The harness checks that a commissioned army is a land
+army of a player with the civic. Telemetry: `commission` (`given`, `ended`).
+
 ## 6. The pool (part b)
 
 The same order and the same dialog as section 3, for a commissioned army. Its picks are not in
-the city's queue: they are the army's (`Army::muster`, in order; `Army::muster_progress`, the
-production put into the first).
+the city's queue: they are the army's (`Army::muster_picks`, in order; `Army::muster_progress`,
+the production put into the first).
 
 - **Every city gives.** While a commissioned army of the player has unfinished picks, each of its
   cities gives `MUSTER_POOL_PERCENT` (30) percent of its production (`city_yield_rate` of
@@ -201,14 +225,32 @@ production put into the first).
   (the rounding of the percent: less than one percent of the empire's production).
 - **Delivery** as in section 3: the unit is created as trained by the city the army stands in, at
   that city's cost for it (`city_production_needed_unit`), with that city's experience, free
-  promotions and resources, and it joins the army. Unit class limits count picks as they count
-  queued orders. A pick the city can no longer train when it is paid is dropped, with a message;
-  the production stays for the next pick.
+  promotions and resources, and it joins the army (`Game::city_train_unit`, the end of a train
+  order in the queue as well). Unit class limits count picks as they count queued orders. A pick
+  the city can no longer train when it is paid is dropped, with a message (`2nd Army: Ithralia
+  cannot train Axeman. The order is dropped.`); the production stays for the next pick, and when
+  it was the last pick the muster ends (`no orders left`).
+- **Within the commission's places.** A pick that would take the army's units and picks past 20
+  places is refused (`A commission covers 20 places. This army and its orders hold 19.`), and
+  with it the whole command (section 3).
+- **Turns shown** (`Game::army_muster_turns`, `army_muster_picks`): the picks' cost up to that
+  one, less the progress, over what the cities give at 30%, rounded up; `-1` when they give
+  nothing. An estimate: it leaves out what older musters take first.
 - **It cannot be hurried.**
 - **Paused** **(default)**: while the city is besieged, in occupation or in disorder nothing is
   delivered to that muster and it is passed over; with no other muster the cities give nothing.
-- **It ends** as in section 3. Its picks are dropped; the production in the pick under way is
-  lost **(default)**.
+- **It ends** as in section 3. Its picks are dropped (`2nd Army: muster ended in Ithralia (a move
+  order). 2 orders dropped.`); the production in the pick under way is lost **(default)**, and so
+  is what is left of it when the last pick is delivered.
+
+Code: the second half of `crates/ffh-core/src/army/muster.rs` (`player_muster_update_levy`,
+`city_muster_levy`, `player_muster_pool_turn`, `player_pool_musters`, `army_muster_paid_by`, the
+tooltip's lines `player_muster_pool_calc`: `Ithralia: 30% × 24 = 7.`, `Pool: 31 per turn.`);
+`city_production_difference` takes the levy off the city's hammers (not its food production),
+so every reading of a city's production shows what is left; `city_do_production` gives it to
+`Player::muster_pool`, which the turn spends after the cities produce (`player/turn.rs`). Tests:
+`crates/ffh-core/tests/muster_pool.rs`. The harness checks that only a commissioned army that
+musters holds picks and that the pool is empty between turns. Telemetry: `muster` gains `dropped`.
 
 ## 7. Battle squads of a commissioned army (part b)
 
@@ -255,7 +297,12 @@ a human's advisor the AI's `best_promotion`), else the first it can take.
 - It happens with every army sync (after every command and in the turn's processing) and when the
   commission is given.
 - Its owner cannot promote such a unit by hand (`Promotions are automatic in a commissioned
-  army.`), and a promotion that becomes ready does not wake its army.
+  army.`: the promote command's refusal, `Game::unit_promotion_is_automatic`), and a promotion
+  that becomes ready does not wake its army (`unit_set_promotion_ready`).
+- It is also done when the pool delivers a unit. A unit takes at most 20 promotions in one pass.
+
+Code: `Game::player_commission_promotions` in `army/commission.rs`; the AI's choice is
+`ffh_ai::units::best_promotion`, which a human's controller forwards to its advisor.
 
 ## 9. AI
 
