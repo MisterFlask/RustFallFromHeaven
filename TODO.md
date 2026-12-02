@@ -100,6 +100,29 @@ answer only a declarer without one (docs/RAIDS.md, section 14). Still open:
 - **The reduced rate.** The owner said "less" (2026-11-29). It is built as 50%
   (`WAR_WEARINESS_JUSTIFIED_PERCENT`, **default**).
 
+## Resource secret techs: Armageddon-revealed map strategies
+
+The owner's design (2026-12-02; docs/RESOURCE_TECHS.md): no Corporations; instead, two secret
+techs per wave are dealt from a larger pool (~20+) and revealed on the tech tree at Armageddon
+Counter **25, 50, and 75** so the map keeps reopening strategy past turn 50. Each tech keys on one
+specific resource (no families, no terrain/feature fuels) and unlocks National-Wonder-style payoffs
+(National Wonders, National Champions, Unique Buildings, Unique Units) behind aggressive
+**percentage of world supply** thresholds (proposed 25% / 50% / 75% of original map-start count,
+with Hell resources using original proto-hell counts). Imports and Caravan cargo count; `ffh-ai`
+scales up trade valuation for resources tied to revealed techs. Trained units are untouched if
+supply drops.
+
+Still open (docs/RESOURCE_TECHS.md, section 7): tech prerequisites and beaker costs, whether waves
+telegraph 5 AC ahead, final percentage triple, curation of the 20-entry draft pool, and whether
+emergent unique improvements on the AC clock follow separately.
+
+## Squad transfers and swaps: movement lock
+
+The owner's rule (2026-12-02; docs/RESOURCE_TECHS.md, section 6): once a unit has moved or
+attacked in a turn, it is not eligible to be swapped or transferred between squads
+(`crates/ffh-core/src/army/squad.rs`), and performing a swap or transfer sets the involved squads'
+remaining movement to 0 for that turn. Not built.
+
 ## Timed offers: reconcile with the Houses' perks
 
 Potentially (the owner's word, 2026-11-28): "I still quite like the timed offers system. It's a
