@@ -94,8 +94,29 @@ pub(crate) fn party(g: &Game, p: PlayerId) -> Option<ArmyId> {
     if !crate::diplomacy::is_team_leader(g, p) || !g.team_ids().any(|o| g.team_raid_side(team, o) == RaidSide::Raider) {
         return None;
     }
-    let small = small_armies(g, p);
-    small.iter().copied().find(|&a| out_raiding(g, team, a)).or_else(|| party_candidate(g, p))
+    let mut small = small_armies(g, p);
+    if g.team_is_a_vassal(team) {
+        if !g.teams[team].vassal_raid_offense {
+            return None;
+        }
+        // Respect the diplomatic bloc's combined raid squad cap so a vassal never escalates its
+        // master's raid war into a war of conquest.
+        let cap = g.d.defines.raid_war_squads;
+        let mut room = cap;
+        for o in g.team_ids() {
+            if g.team_raid_side(team, o) == RaidSide::Raider && g.team_is_alive(o) && !g.team_is_a_vassal(o) {
+                let others = g.team_bloc_raid_squads_abroad(team, o) - g.team_raid_squads_abroad(team, o);
+                room = room.min((cap - others).max(0));
+            }
+        }
+        if room <= 0 {
+            return None;
+        }
+        small.retain(|&a| army_squads(g, a) <= room);
+    }
+    small.iter().copied().find(|&a| out_raiding(g, team, a)).or_else(|| {
+        small.into_iter().find(|&a| g.army_plot(a).is_some_and(|q| g.map.plots[q].owner == Some(p)))
+    })
 }
 
 /// Whether group `grp` is player `p`'s raiding party.
@@ -205,7 +226,21 @@ pub(crate) fn party_turn(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) ->
         }
     }
     let enemy_city = move |g: &Game, _: &View, c: CityId| g.cities.contains(c) && g.team_in_raid_war(team, g.players[g.cities[c].owner].team);
-    if crate::traits::raid_walk(g, v, grp, u, 8, &enemy_city) {
+    let raid_wp = if g.team_is_a_vassal(team) {
+        match g.teams[team].vassal_waypoint {
+            ffh_core::vassals::VassalWaypoint::Raid(wc) if g.cities.contains(wc) && g.team_in_raid_war(team, g.players[g.cities[wc].owner].team) => Some(wc),
+            _ => None,
+        }
+    } else {
+        None
+    };
+    let acted = if let Some(wc) = raid_wp {
+        let wp_only = move |g: &Game, _: &View, c: CityId| c == wc && g.cities.contains(c) && g.team_in_raid_war(team, g.players[g.cities[c].owner].team);
+        crate::traits::raid_walk(g, v, grp, u, 10, &wp_only) || crate::traits::raid_walk(g, v, grp, u, 8, &enemy_city)
+    } else {
+        crate::traits::raid_walk(g, v, grp, u, 8, &enemy_city)
+    };
+    if acted {
         if !abroad {
             g.tel_decision(v.p, "raid_war", "party", "walks_out", 1, String::new);
         }

@@ -46,7 +46,7 @@ import { music } from "./music.js";
 import * as cataclysm from "./cataclysm.js";
 import { openCataclysmNewGame, openMacroCity } from "./cataclysm_screens.js";
 import "./cataclysm_help.js";
-import { openFormVassal } from "./vassals.js";
+import { openFormVassal, openVassals } from "./vassals.js";
 
 let mapView = null;
 let syncing = false;
@@ -200,7 +200,7 @@ function clearGame() {
 
 /** The dialogs that belong to one game (closed when another game arrives); the load, options,
  *  tools and crash dialogs stay. */
-const GAME_DIALOGS = ["city", "decision", "election", "event", "vote", "promotions", "spells", "trade", "leader", "diplomacy", "cities", "civics", "finance", "religion", "techtree", "inspect", "gate", "over", "stuck", "takeover", "save", "armies", "governors", "crusade", "crusade-lend", "crusades", "troops", "sea", "seas", "cat-city", "cat-research", "cat-court", "cat-houses", "cat-worldseal", "cat-diplo"];
+const GAME_DIALOGS = ["city", "decision", "election", "event", "vote", "promotions", "spells", "trade", "leader", "diplomacy", "cities", "civics", "finance", "religion", "techtree", "inspect", "gate", "over", "stuck", "takeover", "save", "armies", "governors", "vassals", "form-vassal", "crusade", "crusade-lend", "crusades", "troops", "sea", "seas", "cat-city", "cat-research", "cat-court", "cat-houses", "cat-worldseal", "cat-diplo"];
 
 /** Fetches the view (and the map when its revision changed) when the status says it changed. */
 async function refreshView(st) {
@@ -459,6 +459,8 @@ function openScreen(name) {
       return empire.openReligion();
     case "governors":
       return openGovernors({ openCity: (id) => openCity(id) });
+    case "vassals":
+      return openVassals({ centerOn: (x, y) => mapView.centerOn(x, y) });
     case "armies":
       return openArmies({ select: (ids) => units.select(ids), centerOn: (x, y) => mapView.centerOn(x, y) });
     case "research":
@@ -472,7 +474,7 @@ function openScreen(name) {
   }
 }
 
-const F_KEYS = { F1: "cities", F2: "finance", F3: "civics", F4: "diplomacy", F5: "armies", F6: "techs", F7: "religion", F9: "governors" };
+const F_KEYS = { F1: "cities", F2: "finance", F3: "civics", F4: "diplomacy", F5: "armies", F6: "techs", F7: "religion", F8: "vassals", F9: "governors" };
 
 /** Sets the map's layer. A layer the player picks (`manual`) ends the Sea layer's automatic
  *  switch: it stays when the selection ends. */
@@ -750,6 +752,7 @@ function wire() {
   click("btn-religion", () => openScreen("religion"));
   click("btn-armies", () => openScreen("armies"));
   click("btn-governors", () => openScreen("governors"));
+  click("btn-vassals", () => openScreen("vassals"));
   click("btn-houses", () => openScreen("houses"));
   click("btn-diplo", () => openScreen("diplomacy"));
   click("btn-crusades", () => openScreen("crusades"));

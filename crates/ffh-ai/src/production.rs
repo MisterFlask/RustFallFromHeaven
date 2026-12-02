@@ -919,31 +919,57 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         }
     }
 
-    // 8. Army target (larger at war).
+    // 8. Army target (larger at war, or shaped by a vassal's mandate).
     let mut army_target = army_target_for(ctx.n_cities, mil_flavor);
     let small_army = crate::probes::small_army(g, p);
-    if small_army {
+    let team = g.players[p].team;
+    let vassal_mandate = g.team_is_a_vassal(team).then(|| g.teams[team].vassal_mandate);
+    let mut afford_army = ctx.afford;
+    if let Some(mandate) = vassal_mandate {
+        match mandate {
+            ffh_core::vassals::VassalMandate::Economy => {
+                army_target = 0;
+            }
+            ffh_core::vassals::VassalMandate::Steady => {
+                if ctx.at_war && g.teams[team].vassal_war_offense {
+                    army_target = army_target * 2 + 2;
+                } else if ctx.broke {
+                    army_target = min_army;
+                }
+            }
+            ffh_core::vassals::VassalMandate::Mobilize => {
+                army_target = g.player_vassal_field_target(p);
+                // Mobilized vassals train even during peace down to a 35% research floor.
+                afford_army = crate::finance::funded_percent(g, p) >= 35 || g.player_calculate_unit_cost(p) == 0;
+            }
+        }
+    } else if small_army {
         army_target = min_army;
     } else if ctx.at_war {
         army_target = army_target * 2 + 2;
     } else if ctx.broke {
         army_target = min_army;
     }
-    if !ctx.afford {
+    if !afford_army {
         army_target = army_target.min(attackers);
     }
     let army_short = attackers < army_target;
+    let economy_vassal = vassal_mandate == Some(ffh_core::vassals::VassalMandate::Economy);
     // At war (or preparing): a third of the army in siege engines. A stack camped next to a
     // city it cannot take (a barbarian town, say) asks for a couple as well.
     let siege = count_ai(g, p, UnitAIType::UNITAI_ATTACK_CITY) + count_ai(g, p, UnitAIType::UNITAI_COLLATERAL);
-    if let Some(choice) = crate::campaign::army_choice(g, c, attackers - siege, siege, ctx.afford && !small_army).filter(|ch| !governor_builds(ch)) { return Some((choice, "campaign_army")); } // siege-campaigns
+    if !economy_vassal {
+        if let Some(choice) = crate::campaign::army_choice(g, c, attackers - siege, siege, afford_army && !small_army).filter(|ch| !governor_builds(ch)) {
+            return Some((choice, "campaign_army"));
+        } // siege-campaigns
+    }
     // The great-person cards' units (docs/CARDS.md).
-    if ctx.afford {
+    if afford_army {
         if let Some(choice) = crate::cards_map_rules::production(g, c, ctx.threat).filter(|ch| !governor_builds(ch)) {
             return Some((choice, "card_unit"));
         }
     }
-    if (ctx.at_war && army_short && siege * 3 < attackers + 1) || (siege < 2 && besieging(g, p) && ctx.afford) {
+    if !economy_vassal && (((ctx.at_war || vassal_mandate == Some(ffh_core::vassals::VassalMandate::Mobilize)) && army_short && siege * 3 < attackers + 1) || (siege < 2 && besieging(g, p) && afford_army)) {
         if let Some(u) = best_unit(g, c, Role::Siege) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK_CITY), "siege"));
         }

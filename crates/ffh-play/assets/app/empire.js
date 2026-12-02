@@ -1219,7 +1219,7 @@ export function openFinance() {
     const money = b
       ? h(
           "table.kv.finance",
-          b.income.map(([what, n]) => h("tr", h("th", `+${n}`), h("td", what))),
+          b.income.map(([what, n, calc]) => h("tr", h("th", `+${n}`), calc ? withCalc(h("td.finance-calc", what), calc) : h("td", what))),
           b.costs.map(([what, n, calc]) => h("tr", h("th.warn", `−${n}`), calc ? withCalc(h("td.finance-calc", what), calc) : h("td", what))),
           h("tr.total", my.gold_parts.research_fixed ? { title: "Research cannot be adjusted: only a loss counts." } : {}, h("th", `${my.gold_rate >= 0 ? "+" : ""}${my.gold_rate}`), h("td", "a turn")),
         )

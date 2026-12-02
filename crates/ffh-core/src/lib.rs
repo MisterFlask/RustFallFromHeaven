@@ -48,6 +48,7 @@ pub mod tribute;
 mod test_world;
 pub mod unit;
 pub mod utils;
+pub mod vassals;
 pub mod workers;
 
 pub use controller::{AiHook, Controller, ControllerRef, NullController};

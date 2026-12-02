@@ -83,7 +83,37 @@ pub fn check(g: &Game) {
                 if (raid(kv) || raid(km)) && kv != km {
                     fail(format!("vassal {} is in {} with team {} and its master {} in {}", v.0, kv.name(), o.0, m.0, km.name()));
                 }
+                if !g.teams[o].vassal[m] && g.teams[v].open_borders[o] != g.teams[m].open_borders[o] {
+                    fail(format!("vassal {} open_borders with team {} disagrees with master {}", v.0, o.0, m.0));
+                }
             }
+            // Vassal waypoint must name a live valid target.
+            match g.teams[v].vassal_waypoint {
+                ffh_core::vassals::VassalWaypoint::None => {}
+                ffh_core::vassals::VassalWaypoint::Assault(c)
+                | ffh_core::vassals::VassalWaypoint::Defend(c)
+                | ffh_core::vassals::VassalWaypoint::Raid(c) => {
+                    if !g.cities.contains(c) {
+                        fail(format!("vassal {} waypoint names missing city {:?}", v.0, c));
+                    }
+                }
+                ffh_core::vassals::VassalWaypoint::Support(a) => {
+                    if !g.armies.contains(a) {
+                        fail(format!("vassal {} waypoint names missing army {:?}", v.0, a));
+                    }
+                }
+            }
+        }
+    }
+    if let Some(w) = g.winner {
+        if g.team_is_a_vassal(w) {
+            fail(format!("vassal team {} won the game", w.0));
+        }
+    }
+    for p in g.player_ids() {
+        let pl = &g.players[p];
+        if (!pl.alive || !g.team_is_a_vassal(pl.team)) && (pl.vassal_bonus_to.is_some() || pl.vassal_bonus_sent.iter().any(|&n| n != 0)) {
+            fail(format!("non-vassal/dead player {} still has vassal_bonus_sent", p.0));
         }
     }
     if let Some(plot) = g.map.plots.first() {

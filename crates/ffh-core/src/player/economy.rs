@@ -574,6 +574,13 @@ impl Game {
         }
         //FfH: End Add
 
+        // Vassal commerce tribute (docs/VASSALS.md, section 6): 10% under Economy/Steady, 0%
+        // under Mobilize, added to the master at empire level split by the master's sliders.
+        if commerce == CommerceType::COMMERCE_GOLD || commerce == CommerceType::COMMERCE_RESEARCH {
+            rate -= self.player_vassal_tribute_out_x100(p, commerce);
+            rate += self.player_vassal_tribute_in_x100(p, commerce);
+        }
+
         rate / 100
     }
 

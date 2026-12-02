@@ -818,6 +818,26 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         return;
     }
 
+    // Vassal Defend / Support waypoints set by the master (docs/VASSALS.md, section 6).
+    if g.team_is_a_vassal(v.team) {
+        let wp_plot = match g.teams[v.team].vassal_waypoint {
+            ffh_core::vassals::VassalWaypoint::Defend(c) if g.cities.contains(c) => Some(g.city_plot(c)),
+            ffh_core::vassals::VassalWaypoint::Support(a) if g.teams[v.team].vassal_war_offense && g.armies.contains(a) => g.army_plot(a),
+            _ => None,
+        };
+        if let Some(target_plot) = wp_plot {
+            if g.map.plots[target_plot].area == g.map.plots[here].area {
+                if target_plot == here {
+                    hold(g, grp);
+                } else {
+                    move_to(g, grp, target_plot, 0);
+                    finish(g, grp);
+                }
+                return;
+            }
+        }
+    }
+
     // A commissioned army the war's operations leave: it stays while its muster from the pool
     // lasts, or as the main army short of its size walks to a city to muster there (armies.rs,
     // docs/MUSTER.md section 9).
@@ -1328,12 +1348,15 @@ pub fn find_targets(g: &Game, v: &View) -> Vec<Target> {
         return Vec::new();
     }
     let near = |x: i32, y: i32, r: i32| ours.iter().map(|&(cx, cy)| g.plot_distance(x, y, cx, cy)).min().unwrap_or(i32::MAX) <= r;
+    let vassal_hold_home = g.team_is_a_vassal(v.team)
+        && (!g.teams[v.team].vassal_war_offense || g.teams[v.team].vassal_mandate == ffh_core::vassals::VassalMandate::Economy);
     let mut out: Vec<Target> = Vec::new();
     // Enemy units (visible).
     for opl in g.players.iter() {
         if !opl.alive || !v.enemies.contains(&opl.team) {
             continue;
         }
+        let enemy_civ = !g.team_is_barbarian(opl.team);
         for &e in &opl.units {
             let unit = &g.units[e];
             let Some(q) = g.map.plot_xy(unit.x, unit.y) else { continue };
@@ -1345,6 +1368,10 @@ pub fn find_targets(g: &Game, v: &View) -> Vec<Target> {
             }
             // (A raid enemy's land is closed to our stacks: raid_wars.rs.)
             if crate::raid_wars::raid_land(g, v.team, q) {
+                continue;
+            }
+            let in_bloc = g.map.plots[q].owner.is_some_and(|ow| g.team_same_bloc(v.team, g.players[ow].team));
+            if vassal_hold_home && enemy_civ && !in_bloc {
                 continue;
             }
             let city = g.map.plots[q].plot_city;
@@ -1378,6 +1405,9 @@ pub fn find_targets(g: &Game, v: &View) -> Vec<Target> {
     // Empty enemy cities near our lands: a stack walks in (`hunt`).
     for opl in g.players.iter() {
         if !opl.alive || !v.enemies.contains(&opl.team) {
+            continue;
+        }
+        if vassal_hold_home && !g.team_is_barbarian(opl.team) {
             continue;
         }
         for &c in &opl.cities {

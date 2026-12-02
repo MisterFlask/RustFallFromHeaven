@@ -51,6 +51,7 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Vassals | at least three cities for a vassal made of own cities | built 2026-11-28 | 7 |
 | Vassals | vassal agreements and capitulation open at Code of Laws, not Feudalism | built 2026-11-28 | 7.2 |
 | Vassals | a separate team, or a member of the master's team | open | 7.5 |
+| Vassals | mandates (Economy/Steady 10% tribute, Mobilize 0%), war/raid toggles, waypoints, readiness, auto spare resources/mana, non-tradeable palace mana, diplomatic bloc | built 2026-12-01 | 7.6 |
 | Wars | a "war" is a war of conquest; a raid is a limited war of at most 2 squads, without war weariness | built 2026-11-29 | 8 |
 | Wars | war weariness in full only for a war of conquest declared without a casus belli; being raided gives one | built 2026-11-29 | 8.5 |
 | Wars | defensive pacts answer only an attacker without a casus belli, and a war no longer ends them | built 2026-11-29 | 8.5 |
@@ -361,14 +362,19 @@ the mandatory answer again. The owner's nearest word on it is section 10 (no tec
 
 ### 7.6 What a vassal gives, and the player's hand on it
 
-**Open.** As built a vassal gives its master its wars, score and a conquest victory's count, and
-nothing else. *Note:* releasing cities sheds their maintenance and loses their output, which
-balances itself: a player releases what costs more than it yields.
+**Built** on 2026-12-01 (the owner's decisions; docs/VASSALS.md, section 6):
 
-The governed path has levers (roles, the two priorities, orders); the vassal path has none, so
-the player's agency ends when the vassal is created. **Proposed:** one or two levers of the grain
-of a city's role, for example a stance and a call to war against a named target. The owner
-has set "other outlets for cooperative diplomacy" aside for a later discussion.
+- **Always AI, no path to victory, one diplomatic bloc**: third parties treat master and vassals as
+  one bloc (no third-party contact/trades with vassals, cascading open borders, shared 2-squad
+  raid-war cap, vassals never initiate wars/raids or escalate on their own).
+- **Palace mana** is non-tradeable and never flows from vassals; **spare resources and spare
+  map-node mana** flow automatically from each vassal to its master (vassal keeps 1 copy).
+- **Commerce tribute**: 10% of vassal commerce per turn under `Economy` or `Steady`, 0% under
+  `Mobilize` (added at empire level to the master, split by sliders).
+- **Coarse control and military visibility**: `Economy`/`Steady`/`Mobilize` mandates (no pushback),
+  per-vassal `Conquest` and `Raid` offense toggles, map waypoints (`Assault`, `Defend`, `Support`,
+  `Raid`) both on the Vassals screen (`F8`) and directly on map city tiles, intact `Give city…`
+  transfers, and live `Unready`/`Ready`/`Overweight` military readiness readouts.
 
 ## 8. Kinds of war
 

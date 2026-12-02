@@ -120,6 +120,9 @@ pub enum Query {
     /// Vassals (docs/VASSALS.md, section 4): the picker that forms a vassal of the human's own
     /// cities, with `cities` chosen (`view::vassals::form_vassal`).
     FormVassal { cities: Vec<CityId> },
+    /// Vassals (docs/VASSALS.md, section 6): the Vassals screen (mandates, military readiness,
+    /// waypoints, tribute, flowing resources/mana, city transfers).
+    Vassals,
     /// The Muster dialog of one of the human's land armies (docs/MUSTER.md, section 10;
     /// `view::armies::muster`).
     Muster { army: ArmyId },
@@ -136,7 +139,6 @@ pub enum Layer {
 
 impl Layer {
     pub const ALL: [Layer; 4] = [Layer::Terrain, Layer::Political, Layer::Yield, Layer::Units];
-
     pub fn name(self) -> &'static str {
         match self {
             Layer::Terrain => "terrain",
@@ -145,7 +147,6 @@ impl Layer {
             Layer::Units => "units",
         }
     }
-
     pub fn parse(s: &str) -> Option<Layer> {
         Layer::ALL.into_iter().find(|l| l.name() == s)
     }
@@ -157,7 +158,7 @@ pub const QUERY_NAMES: &[&str] = &[
     "battle_log", "battle_reports", "trade", "trade_answer", "log",
     "speech", "moments", "report", "inspect", "text", "ascii", "data", "setup", "saves", "crusades",
     "sea", "seas", "place_menu", "route_offers",
-    "form_vassal", "muster",
+    "form_vassal", "vassals", "muster",
 ];
 
 /// The members of each query besides `q` (in the order of [`QUERY_NAMES`]). A request object may
@@ -204,6 +205,7 @@ pub const QUERY_FIELDS: &[(&str, &[&str])] = &[
     ("place_menu", &["spell", "x", "y"]),
     ("route_offers", &["unit"]),
     ("form_vassal", &["cities"]),
+    ("vassals", &[]),
     ("muster", &["army"]),
 ];
 
@@ -300,6 +302,7 @@ impl Query {
             Query::PlaceMenu { .. } => "place_menu",
             Query::RouteOffers { .. } => "route_offers",
             Query::FormVassal { .. } => "form_vassal",
+            Query::Vassals => "vassals",
             Query::Muster { .. } => "muster",
         }
     }
@@ -376,6 +379,7 @@ impl Query {
             "seas" => Query::Seas,
             "route_offers" => Query::RouteOffers { unit: j.req("unit")? },
             "form_vassal" => Query::FormVassal { cities: j.get_or("cities", Vec::new())? },
+            "vassals" => Query::Vassals,
             "muster" => Query::Muster { army: j.req("army")? },
             "place_menu" => Query::PlaceMenu { spell: crate::names::field(ffh_data::global(), j, "spell")?, x: j.req("x")?, y: j.req("y")? },
             other => return Err(invalid(format!("unknown query {other:?}"))),
@@ -561,6 +565,7 @@ pub fn run(g: &Game, ctx: &Ctx, q: &Query) -> Result<Json, QueryErr> {
         Query::PlaceMenu { spell, x, y } => view::place::menu(&v, *spell, *x, *y)?,
         Query::RouteOffers { unit } => view::trade::offers(&v, *unit)?,
         Query::FormVassal { cities } => view::vassals::form_vassal(&v, cities)?,
+        Query::Vassals => view::vassals::vassals(&v),
         Query::Muster { army } => view::armies::muster(&v, *army)?,
     };
     Ok(out)
@@ -626,6 +631,7 @@ mod tests {
             Query::PlaceMenu { spell: ffh_data::SpellType::from_usize(4), x: 3, y: 2 },
             Query::RouteOffers { unit: UnitId(3) },
             Query::FormVassal { cities: vec![CityId(2), CityId(5)] },
+            Query::Vassals,
             Query::Muster { army: ArmyId(3) },
         ];
         let mut seen: Vec<&str> = Vec::new();

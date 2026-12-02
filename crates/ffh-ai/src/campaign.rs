@@ -193,8 +193,22 @@ fn candidates(g: &Game, p: PlayerId) -> (Vec<Cand>, bool) {
     let team = g.players[p].team;
     let barb = g.barbarian_team();
     // (A raid war's enemy is no target: no city of it is attacked, docs/RAIDS.md, section 13.)
-    let war: Vec<TeamId> = g.teams.keys().filter(|&t| t != team && t != barb && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)).collect();
-    let preparing = if war.is_empty() { crate::diplomacy::preparing_target(g, team) } else { None };
+    let vassal = g.team_is_a_vassal(team);
+    let vassal_can_offend = !vassal || (g.teams[team].vassal_war_offense && g.teams[team].vassal_mandate != ffh_core::vassals::VassalMandate::Economy);
+    let war: Vec<TeamId> = if vassal_can_offend {
+        g.teams.keys().filter(|&t| t != team && t != barb && g.teams[t].alive_count > 0 && g.team_at_full_war(team, t)).collect()
+    } else {
+        Vec::new()
+    };
+    let preparing = if war.is_empty() && vassal_can_offend { crate::diplomacy::preparing_target(g, team) } else { None };
+    let assault_wp = if vassal && vassal_can_offend {
+        match g.teams[team].vassal_waypoint {
+            ffh_core::vassals::VassalWaypoint::Assault(c) if g.cities.contains(c) => Some(c),
+            _ => None,
+        }
+    } else {
+        None
+    };
     let civ = !war.is_empty() || preparing.is_some();
     let plan = if civ { crate::victory::plan(g, p) } else { crate::victory::Plan::default() }; // victory-pursuit
     let ours: Vec<(i32, i32, Option<AreaId>)> = g.players[p].cities.iter().map(|&c| (g.cities[c].x, g.cities[c].y, g.map.plots[g.city_plot(c)].area)).collect();
@@ -210,13 +224,15 @@ fn candidates(g: &Game, p: PlayerId) -> (Vec<Cand>, bool) {
         }
         for &c in &pl.cities {
             let cp = g.city_plot(c);
-            if !g.map.plots[cp].revealed[team] {
+            let is_wp = assault_wp == Some(c);
+            if !is_wp && !g.map.plots[cp].revealed[team] {
                 continue;
             }
             let (cx, cy) = (g.cities[c].x, g.cities[c].y);
             let area = g.map.plots[cp].area;
             let Some(dist) = ours.iter().filter(|o| o.2 == area).map(|&(x, y, _)| g.plot_distance(x, y, cx, cy)).min() else { continue };
-            if dist > if civ { 20 } else { 14 } {
+            let max_dist = if is_wp { 40 } else if civ { 20 } else { 14 };
+            if dist > max_dist {
                 continue;
             }
             let visible = crate::view::sees_units(g, team, cp);
@@ -313,6 +329,16 @@ fn choose_target(g: &Game, p: PlayerId) -> Option<(Cand, i32, bool)> {
         return None;
     }
     let team = g.players[p].team;
+    // Master's Assault waypoint overrides normal target choice when present in candidates.
+    if g.team_is_a_vassal(team) && civ {
+        if let ffh_core::vassals::VassalWaypoint::Assault(wc) = g.teams[team].vassal_waypoint {
+            if let Some(&c) = cands.iter().find(|cand| cand.city == wc) {
+                let force = force_on(g, p, g.map.plots[c.plot].area);
+                let need = need_for(g, team, &c, &force);
+                return Some((c, need, need <= force.len() as i32));
+            }
+        }
+    }
     let invested: Vec<i32> = cands.iter().map(|c| committed_units(g, p, c.plot)).collect();
     let kept = (0..cands.len()).filter(|&i| invested[i] > 0).max_by_key(|&i| (invested[i], std::cmp::Reverse(cands[i].city)));
     if let Some(i) = kept {

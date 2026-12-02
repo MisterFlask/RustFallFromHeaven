@@ -833,7 +833,7 @@ pub fn noise_with(mut query: impl FnMut(&Query) -> Result<Json, QueryErr>) -> us
     // The vassal picker (docs/VASSALS.md), with the human's first three cities chosen.
     let three: Vec<CityId> = mine.iter().take(3).map(|c| CityId(int(c, "id") as u32)).collect();
     ask(Query::FormVassal { cities: three }, May::Answer);
-    for q in [Query::Techs, Query::Civics { with: Vec::new() }, Query::Religions, Query::Text, Query::Governors, Query::Crusades] {
+    for q in [Query::Techs, Query::Civics { with: Vec::new() }, Query::Religions, Query::Text, Query::Governors, Query::Crusades, Query::Vassals] {
         ask(q, May::Answer);
     }
     // A civic tried over the current ones (the reply says whether it may be adopted).

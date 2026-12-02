@@ -2358,6 +2358,31 @@ async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
   const events = recent.length
     ? h("div.section", h("h4", "Events here this turn"), recent.map((m) => h(`div.small.ev-${eventKind(m)}`, `${m.player !== null && m.player !== undefined ? `${playerName(m.player)}: ` : ""}${m.text}`)))
     : null;
+  const vassalPin =
+    !S.spectating && !observing() && (S.view?.vassals_count ?? 0) > 0 && p.city
+      ? (() => {
+          const myId = S.view?.me?.id;
+          const cOwner = S.players.get(p.city.owner);
+          const ownBloc = p.city.owner === myId || !!cOwner?.vassal_of_us;
+          const pin = (kind, label) =>
+            h(
+              "button.small",
+              {
+                "data-vassal-pin": `${kind}:${p.city.id}`,
+                title: `Set all vassals' waypoint to ${label}`,
+                onclick: async () => {
+                  if (await run({ c: "vassal_waypoint", kind, target: p.city.id })) toast(`Vassals waypoint: ${label}`);
+                },
+              },
+              label,
+            );
+          return h(
+            "div.section.plot-vassal-pin",
+            h("h4", "Vassals waypoint"),
+            ownBloc ? pin("defend", `Defend ${p.city.name}`) : [pin("assault", `Assault ${p.city.name}`), " ", pin("raid", `Raid ${p.city.name}`)],
+          );
+        })()
+      : null;
   const flag = S.spectating || observing() ? h("button#flag-plot", { onclick: () => emit("flag-plot", x, y), title: "Record this tile for a bug report: turn, units, game settings, and replay commands [F]" }, "⚑ Flag this tile…") : null;
   fill(
     panel,
@@ -2372,6 +2397,7 @@ async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
         )
       : null,
     p.explore ? h("div.section.plot-explore", h("h4", p.explore.kind === "hut" ? "Goody hut odds" : "Explore Lair odds"), h("div.small", markup(exploreFull(p.explore, dname)))) : null,
+    vassalPin,
     events,
     flag,
   );

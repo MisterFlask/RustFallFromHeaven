@@ -563,6 +563,57 @@ impl crate::save::Persist for WarStanding {
     }
 }
 
+use crate::vassals::{VassalMandate, VassalWaypoint};
+
+impl Persist for VassalMandate {
+    fn write(&self, w: &mut Writer) {
+        w.u8(*self as u8);
+    }
+    fn read(r: &mut Reader) -> Result<Self, LoadError> {
+        VassalMandate::from_u8(r.u8()?).ok_or_else(|| LoadError::Corrupt("invalid VassalMandate".to_string()))
+    }
+    fn fresh(_: Option<&Self>) -> Option<Self> {
+        Some(VassalMandate::Steady)
+    }
+}
+
+impl Persist for VassalWaypoint {
+    fn write(&self, w: &mut Writer) {
+        match *self {
+            VassalWaypoint::None => w.u8(0),
+            VassalWaypoint::Assault(c) => {
+                w.u8(1);
+                c.write(w);
+            }
+            VassalWaypoint::Defend(c) => {
+                w.u8(2);
+                c.write(w);
+            }
+            VassalWaypoint::Support(a) => {
+                w.u8(3);
+                a.write(w);
+            }
+            VassalWaypoint::Raid(c) => {
+                w.u8(4);
+                c.write(w);
+            }
+        }
+    }
+    fn read(r: &mut Reader) -> Result<Self, LoadError> {
+        match r.u8()? {
+            0 => Ok(VassalWaypoint::None),
+            1 => Ok(VassalWaypoint::Assault(CityId::read(r)?)),
+            2 => Ok(VassalWaypoint::Defend(CityId::read(r)?)),
+            3 => Ok(VassalWaypoint::Support(ArmyId::read(r)?)),
+            4 => Ok(VassalWaypoint::Raid(CityId::read(r)?)),
+            _ => Err(LoadError::Corrupt("invalid VassalWaypoint".to_string())),
+        }
+    }
+    fn fresh(_: Option<&Self>) -> Option<Self> {
+        Some(VassalWaypoint::None)
+    }
+}
+
 persist_struct!(Player {
     id, personality_type, last_state_religion, parent, team, starting_x, starting_y,
     total_population, total_land, total_land_scored, gold, gold_per_turn,
@@ -619,7 +670,7 @@ persist_struct!(Player {
     tributes, armies, army_count, muster_levy_percent, muster_pool,
     governor_priorities, once_spells, card_traits, alignment_attitude, research_path,
     world_ritual_completions, world_ritual_refunds, world_spell_casts, tithe_target,
-    world_ritual_pending, recovering, fallen, absorbed_by,
+    world_ritual_pending, recovering, fallen, absorbed_by, vassal_bonus_to, vassal_bonus_sent,
 });
 
 persist_struct!(Team {
@@ -639,7 +690,7 @@ persist_struct!(Team {
     ai_war_plan_state_counter, ai_at_war_counter, ai_at_peace_counter, ai_has_met_counter,
     ai_open_borders_counter, ai_defensive_pact_counter, ai_share_war_counter, ai_war_success,
     ai_enemy_peacetime_trade_value, ai_enemy_peacetime_grant_value, ai_war_plan, truce_until, raid_war, raid_quiet,
-    casus_belli, war_standing,
+    casus_belli, war_standing, vassal_mandate, vassal_war_offense, vassal_raid_offense, vassal_waypoint,
 });
 
 persist_struct!(Plot {

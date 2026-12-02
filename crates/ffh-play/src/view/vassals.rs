@@ -110,6 +110,237 @@ pub fn form_vassal(v: &Viewer, chosen: &[CityId]) -> Result<Json, crate::query::
     })
 }
 
+/// JSON for a single vassal waypoint (`kind`: `"none" | "assault" | "defend" | "support" | "raid"`).
+fn waypoint_json(g: &Game, wp: ffh_core::vassals::VassalWaypoint) -> Json {
+    use ffh_core::vassals::VassalWaypoint as W;
+    match wp {
+        W::None => crate::jobj! {
+            "kind" => "none",
+            "target" => Json::Null,
+            "label" => "Home defense",
+            "x" => Json::Null,
+            "y" => Json::Null,
+        },
+        W::Assault(c) if g.cities.contains(c) => crate::jobj! {
+            "kind" => "assault",
+            "target" => c.0 as i64,
+            "label" => format!("Assault {}", city_name(g, c)),
+            "x" => g.cities[c].x,
+            "y" => g.cities[c].y,
+        },
+        W::Defend(c) if g.cities.contains(c) => crate::jobj! {
+            "kind" => "defend",
+            "target" => c.0 as i64,
+            "label" => format!("Defend {}", city_name(g, c)),
+            "x" => g.cities[c].x,
+            "y" => g.cities[c].y,
+        },
+        W::Support(a) if g.armies.contains(a) => {
+            let xy = g.army_plot(a).map(|q| g.map.xy(q));
+            crate::jobj! {
+                "kind" => "support",
+                "target" => a.0 as i64,
+                "label" => format!("Support {}", g.armies[a].name),
+                "x" => xy.map(|p| p.0),
+                "y" => xy.map(|p| p.1),
+            }
+        }
+        W::Raid(c) if g.cities.contains(c) => crate::jobj! {
+            "kind" => "raid",
+            "target" => c.0 as i64,
+            "label" => format!("Raid {}", city_name(g, c)),
+            "x" => g.cities[c].x,
+            "y" => g.cities[c].y,
+        },
+        _ => crate::jobj! {
+            "kind" => "none",
+            "target" => Json::Null,
+            "label" => "Home defense",
+            "x" => Json::Null,
+            "y" => Json::Null,
+        },
+    }
+}
+
+/// `vassals`: the Vassals screen (docs/VASSALS.md, section 6): bloc summary, one card per living
+/// vassal (mandate, military readiness and economic weight, war/raid offense toggles, waypoint,
+/// commerce tribute, flowing spare resources/mana), transferable cities, and visible waypoint
+/// targets.
+pub fn vassals(v: &Viewer) -> Json {
+    use ffh_core::army::ArmyDomain;
+    use ffh_core::vassals::{format_x100, VassalReadiness};
+    use ffh_data::CommerceType;
+
+    let g = v.g;
+    let d = g.d;
+    let h = v.h;
+    let my_team = v.team;
+    let vassal_ids = g.player_vassals(h);
+
+    let mut total_field_soldiers = 0i32;
+    let mut ready = 0i32;
+    let mut unready = 0i32;
+    let mut overweight = 0i32;
+
+    let bonus_list = |items: Vec<(ffh_data::BonusType, i32)>| -> Json {
+        Json::Arr(
+            items
+                .into_iter()
+                .map(|(b, count)| {
+                    crate::jobj! {
+                        "bonus" => Json::idx(b),
+                        "name" => d.text.name(&d.bonuses[b].base.description),
+                        "mana" => g.bonus_is_mana(b),
+                        "count" => count,
+                    }
+                })
+                .collect(),
+        )
+    };
+
+    let mut cards = Vec::new();
+    for vp in vassal_ids {
+        let vt = g.players[vp].team;
+        let mandate = g.teams[vt].vassal_mandate;
+        let ms = g.player_vassal_military_status(vp);
+        total_field_soldiers += ms.field_soldiers;
+        match ms.readiness {
+            VassalReadiness::Ready => ready += 1,
+            VassalReadiness::Unready => unready += 1,
+            VassalReadiness::Overweight => overweight += 1,
+        }
+        let sent_x100 = g.player_vassal_tribute_total_sent_x100(vp);
+        let research = g.player_get_current_research(vp).map(|t| d.text.name(&d.techs[t].base.description).to_string());
+        cards.push(crate::jobj! {
+            "id" => vp,
+            "team" => vt,
+            "name" => crate::view::player_name(g, vp),
+            "leader" => Json::opt_idx(g.player_get_leader_type(vp)),
+            "civ" => Json::opt_idx(g.player_get_civilization_type(vp)),
+            "cities" => g.players[vp].cities.len() as i32,
+            "mandate" => mandate as u8 as i32,
+            "mandate_name" => mandate.name(),
+            "tribute_percent" => mandate.tribute_percent(),
+            "tribute_x100" => sent_x100,
+            "tribute_text" => format_x100(sent_x100),
+            "tribute_calc" => g.player_vassal_single_tribute_calc(vp),
+            "war_offense" => g.teams[vt].vassal_war_offense,
+            "raid_offense" => g.teams[vt].vassal_raid_offense,
+            "waypoint" => waypoint_json(g, g.teams[vt].vassal_waypoint),
+            "military" => crate::jobj! {
+                "field_soldiers" => ms.field_soldiers,
+                "target_soldiers" => ms.target_soldiers,
+                "readiness" => ms.readiness.key(),
+                "readiness_label" => ms.readiness.name(),
+                "unit_cost" => ms.unit_cost,
+                "gross_commerce" => ms.gross_commerce,
+                "research_pct" => ms.research_pct,
+                "status_line" => ms.status_line,
+                "calc" => ms.calc,
+            },
+            "resources_sent" => bonus_list(g.player_vassal_resources_sent(vp)),
+            "research" => research,
+        });
+    }
+
+    let total_tribute = g.player_vassal_tribute_total_received_x100(h);
+    let tribute_gold = g.player_vassal_tribute_in_x100(h, CommerceType::COMMERCE_GOLD);
+    let tribute_research = g.player_vassal_tribute_in_x100(h, CommerceType::COMMERCE_RESEARCH);
+
+    let capital = g.player_get_capital_city(h);
+    let transferable_cities: Vec<Json> = g.players[h]
+        .cities
+        .iter()
+        .copied()
+        .filter(|&c| Some(c) != capital && g.cities.contains(c))
+        .map(|c| {
+            crate::jobj! {
+                "id" => c,
+                "name" => city_name(g, c),
+                "size" => g.cities[c].population,
+            }
+        })
+        .collect();
+
+    // Visible targets for map waypoints.
+    let mut assault_cities = Vec::new();
+    let mut raid_cities = Vec::new();
+    let mut defend_cities = Vec::new();
+    for c in g.cities.ids() {
+        let city = &g.cities[c];
+        let owner = city.owner;
+        let ot = g.players[owner].team;
+        if !g.team_same_bloc(my_team, ot) && !v.city_revealed(c) {
+            continue;
+        }
+        let item = || {
+            crate::jobj! {
+                "id" => c.0 as i64,
+                "name" => city_name(g, c),
+                "owner_name" => crate::view::player_name(g, owner),
+                "x" => city.x,
+                "y" => city.y,
+            }
+        };
+        if g.team_same_bloc(my_team, ot) {
+            defend_cities.push(item());
+        } else if g.team_at_full_war(my_team, ot) || !g.team_in_raid_war(my_team, ot) {
+            assault_cities.push(item());
+            if g.team_in_raid_war(my_team, ot) || !g.team_is_barbarian(ot) {
+                raid_cities.push(item());
+            }
+        } else {
+            raid_cities.push(item());
+            assault_cities.push(item());
+        }
+    }
+    let support_armies: Vec<Json> = g.players[h]
+        .armies
+        .iter()
+        .copied()
+        .filter(|&a| g.armies.contains(a) && g.armies[a].domain == ArmyDomain::Land && g.armies[a].disband_to.is_none() && !g.army_units(a).is_empty())
+        .map(|a| {
+            let xy = g.army_plot(a).map(|q| g.map.xy(q));
+            crate::jobj! {
+                "id" => a.0 as i64,
+                "name" => g.armies[a].name.as_str(),
+                "units" => g.army_units(a).len() as i32,
+                "x" => xy.map(|p| p.0),
+                "y" => xy.map(|p| p.1),
+            }
+        })
+        .collect();
+
+    let can_form = g.player_form_vassal_refusal(h, &[]).map(|r| r != FormVassalRefusal::Off && r != FormVassalRefusal::AVassal).unwrap_or(true);
+
+    crate::jobj! {
+        "summary" => crate::jobj! {
+            "count" => cards.len() as i32,
+            "total_field_soldiers" => total_field_soldiers,
+            "ready" => ready,
+            "unready" => unready,
+            "overweight" => overweight,
+            "tribute_commerce_x100" => total_tribute,
+            "tribute_commerce_text" => format_x100(total_tribute),
+            "tribute_gold_x100" => tribute_gold,
+            "tribute_gold_text" => format_x100(tribute_gold),
+            "tribute_research_x100" => tribute_research,
+            "tribute_research_text" => format_x100(tribute_research),
+            "tribute_calc" => g.player_vassal_tribute_calc(h),
+            "resources_received" => bonus_list(g.player_vassal_resources_received(h)),
+        },
+        "vassals" => Json::Arr(cards),
+        "transferable_cities" => Json::Arr(transferable_cities),
+        "waypoint_targets" => crate::jobj! {
+            "assault" => Json::Arr(assault_cities),
+            "defend" => Json::Arr(defend_cities),
+            "support" => Json::Arr(support_armies),
+            "raid" => Json::Arr(raid_cities),
+        },
+        "can_form" => can_form,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

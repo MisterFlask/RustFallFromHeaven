@@ -136,6 +136,18 @@ pub enum Command {
     CancelDeal { deal: DealId },
     /// Vassals (docs/VASSALS.md, section 4): form a vassal of these cities of the human's.
     FormVassal { cities: Vec<CityId> },
+    /// Vassals (docs/VASSALS.md, section 6): set mandate (0=Economy, 1=Steady, 2=Mobilize) for one
+    /// vassal or (`None`) all vassals.
+    VassalMandate { vassal: Option<PlayerId>, mandate: u8 },
+    /// Vassals (docs/VASSALS.md, section 6): toggle war-of-conquest and/or raid-war offensive
+    /// participation for one vassal or (`None`) all vassals.
+    VassalOffense { vassal: Option<PlayerId>, war: Option<bool>, raid: Option<bool> },
+    /// Vassals (docs/VASSALS.md, section 6): set map waypoint (`none`, `assault`, `defend`,
+    /// `support`, `raid`) for one vassal or (`None`) all vassals.
+    VassalWaypoint { vassal: Option<PlayerId>, kind: String, target: Option<i64> },
+    /// Vassals (docs/VASSALS.md, section 6): transfer a non-capital city intact to an existing
+    /// vassal.
+    VassalTransferCity { vassal: PlayerId, city: CityId },
     Event { triggered: TriggeredId, event: EventType },
     Vote { vote: VoteId, choice: PlayerVote },
     /// The secretary general's election (BUTTONPOPUP_CHOOSEELECTION): `option` indexes the
@@ -527,6 +539,10 @@ pub const COMMAND_NAMES: &[&str] = &[
     "propose_deal",
     "cancel_deal",
     "form_vassal",
+    "vassal_mandate",
+    "vassal_offense",
+    "vassal_waypoint",
+    "vassal_transfer_city",
     "event",
     "vote",
     "election",
@@ -592,6 +608,10 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("propose_deal", &["to", "give", "get"]),
     ("cancel_deal", &["deal"]),
     ("form_vassal", &["cities"]),
+    ("vassal_mandate", &["vassal", "mandate"]),
+    ("vassal_offense", &["vassal", "war", "raid"]),
+    ("vassal_waypoint", &["vassal", "kind", "target"]),
+    ("vassal_transfer_city", &["vassal", "city"]),
     ("event", &["triggered", "event"]),
     ("vote", &["vote", "choice"]),
     ("election", &["selection", "option"]),
@@ -827,6 +847,10 @@ impl Command {
             Command::ProposeDeal { .. } => "propose_deal",
             Command::CancelDeal { .. } => "cancel_deal",
             Command::FormVassal { .. } => "form_vassal",
+            Command::VassalMandate { .. } => "vassal_mandate",
+            Command::VassalOffense { .. } => "vassal_offense",
+            Command::VassalWaypoint { .. } => "vassal_waypoint",
+            Command::VassalTransferCity { .. } => "vassal_transfer_city",
             Command::Event { .. } => "event",
             Command::Vote { .. } => "vote",
             Command::Election { .. } => "election",
@@ -955,6 +979,14 @@ impl Command {
             "declare_raid" => Command::DeclareRaid { team: j.req("team")? },
             "cancel_deal" => Command::CancelDeal { deal: j.req("deal")? },
             "form_vassal" => Command::FormVassal { cities: j.req("cities")? },
+            "vassal_mandate" => Command::VassalMandate { vassal: j.opt("vassal")?, mandate: j.req::<u8>("mandate")? },
+            "vassal_offense" => Command::VassalOffense { vassal: j.opt("vassal")?, war: j.opt("war")?, raid: j.opt("raid")? },
+            "vassal_waypoint" => Command::VassalWaypoint {
+                vassal: j.opt("vassal")?,
+                kind: j.req_str("kind")?.to_string(),
+                target: j.opt("target")?,
+            },
+            "vassal_transfer_city" => Command::VassalTransferCity { vassal: j.req("vassal")?, city: j.req("city")? },
             "event" => Command::Event { triggered: j.req("triggered")?, event: names::field(d, j, "event")? },
             "vote" => Command::Vote {
                 vote: j.req("vote")?,
@@ -1078,6 +1110,10 @@ impl Command {
             Command::DeclareWar { team } | Command::DeclareRaid { team } => j.with("team", *team),
             Command::CancelDeal { deal } => j.with("deal", *deal),
             Command::FormVassal { cities } => j.with("cities", Json::Arr(cities.iter().map(|&c| Json::from(c)).collect())),
+            Command::VassalMandate { vassal, mandate } => j.with("vassal", *vassal).with("mandate", *mandate as i32),
+            Command::VassalOffense { vassal, war, raid } => j.with("vassal", *vassal).with("war", *war).with("raid", *raid),
+            Command::VassalWaypoint { vassal, kind, target } => j.with("vassal", *vassal).with("kind", kind.as_str()).with("target", *target),
+            Command::VassalTransferCity { vassal, city } => j.with("vassal", *vassal).with("city", *city),
             Command::ProposeDeal { to, give, get } => {
                 let items = |v: &[TradeData]| Json::Arr(v.iter().map(crate::view::diplo::trade_item_json).collect());
                 j.with("to", *to).with("give", items(give)).with("get", items(get))
@@ -1253,6 +1289,10 @@ pub enum Action {
     CancelDeal { deal: DealId },
     /// `Game::player_form_vassal` of the human's cities.
     FormVassal { cities: Vec<CityId> },
+    VassalMandate { vassals: Vec<PlayerId>, mandate: ffh_core::vassals::VassalMandate },
+    VassalOffense { vassals: Vec<PlayerId>, war: Option<bool>, raid: Option<bool> },
+    VassalWaypoint { vassals: Vec<PlayerId>, waypoint: ffh_core::vassals::VassalWaypoint },
+    VassalTransferCity { vassal: PlayerId, city: CityId },
     Event { triggered: TriggeredId, event: EventType },
     Vote { vote: VoteId, choice: PlayerVote },
     /// CvNetChooseElection: `setVoteChosen(option, selection)`.
@@ -2369,6 +2409,88 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             Plan::Apply(Action::FormVassal { cities: cities.clone() })
         }
 
+        Command::VassalMandate { vassal, mandate } => {
+            let Some(m) = ffh_core::vassals::VassalMandate::from_u8(*mandate) else {
+                return Err(invalid(format!("unknown vassal mandate {mandate}")));
+            };
+            let targets = match vassal {
+                Some(v) => {
+                    if !g.player_is_master_of(h, *v) {
+                        return Err(cannot("That civilization is not your vassal."));
+                    }
+                    vec![*v]
+                }
+                None => {
+                    let vs = g.player_vassals(h);
+                    if vs.is_empty() {
+                        return Err(cannot("You have no vassals."));
+                    }
+                    vs
+                }
+            };
+            Plan::Apply(Action::VassalMandate { vassals: targets, mandate: m })
+        }
+
+        Command::VassalOffense { vassal, war, raid } => {
+            if war.is_none() && raid.is_none() {
+                return Err(invalid("specify war and/or raid"));
+            }
+            let targets = match vassal {
+                Some(v) => {
+                    if !g.player_is_master_of(h, *v) {
+                        return Err(cannot("That civilization is not your vassal."));
+                    }
+                    vec![*v]
+                }
+                None => {
+                    let vs = g.player_vassals(h);
+                    if vs.is_empty() {
+                        return Err(cannot("You have no vassals."));
+                    }
+                    vs
+                }
+            };
+            Plan::Apply(Action::VassalOffense { vassals: targets, war: *war, raid: *raid })
+        }
+
+        Command::VassalWaypoint { vassal, kind, target } => {
+            use ffh_core::vassals::VassalWaypoint as W;
+            let wp = match kind.as_str() {
+                "none" => W::None,
+                "assault" => W::Assault(CityId(u32::try_from(target.ok_or_else(|| invalid("missing target city"))?).map_err(|_| invalid("bad city id"))?)),
+                "defend" => W::Defend(CityId(u32::try_from(target.ok_or_else(|| invalid("missing target city"))?).map_err(|_| invalid("bad city id"))?)),
+                "support" => W::Support(ArmyId(u32::try_from(target.ok_or_else(|| invalid("missing target army"))?).map_err(|_| invalid("bad army id"))?)),
+                "raid" => W::Raid(CityId(u32::try_from(target.ok_or_else(|| invalid("missing target city"))?).map_err(|_| invalid("bad city id"))?)),
+                other => return Err(invalid(format!("unknown waypoint kind {other:?}"))),
+            };
+            let targets = match vassal {
+                Some(v) => {
+                    if let Some(why) = g.player_vassal_waypoint_refusal(h, *v, wp) {
+                        return Err(cannot(why));
+                    }
+                    vec![*v]
+                }
+                None => {
+                    let vs = g.player_vassals(h);
+                    if vs.is_empty() {
+                        return Err(cannot("You have no vassals."));
+                    }
+                    if let Some(why) = g.player_vassal_waypoint_refusal(h, vs[0], wp) {
+                        return Err(cannot(why));
+                    }
+                    vs
+                }
+            };
+            Plan::Apply(Action::VassalWaypoint { vassals: targets, waypoint: wp })
+        }
+
+        Command::VassalTransferCity { vassal, city } => {
+            if let Some(why) = g.player_transfer_city_to_vassal_refusal(h, *vassal, *city) {
+                return Err(cannot(why));
+            }
+            Plan::Apply(Action::VassalTransferCity { vassal: *vassal, city: *city })
+        }
+
         Command::Event { triggered, event } => {
             if !ctx.events.contains(triggered) {
                 return Err(CmdErr::Gone);
@@ -2940,6 +3062,29 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
         Action::FormVassal { cities } => {
             g.player_form_vassal(h, cities);
         }
+        Action::VassalMandate { vassals, mandate } => {
+            for &v in vassals {
+                let _ = g.player_set_vassal_mandate(h, v, *mandate);
+            }
+        }
+        Action::VassalOffense { vassals, war, raid } => {
+            for &v in vassals {
+                if let Some(w) = *war {
+                    let _ = g.player_set_vassal_war_offense(h, v, w);
+                }
+                if let Some(r) = *raid {
+                    let _ = g.player_set_vassal_raid_offense(h, v, r);
+                }
+            }
+        }
+        Action::VassalWaypoint { vassals, waypoint } => {
+            for &v in vassals {
+                let _ = g.player_set_vassal_waypoint(h, v, *waypoint);
+            }
+        }
+        Action::VassalTransferCity { vassal, city } => {
+            let _ = g.player_transfer_city_to_vassal(h, *vassal, *city);
+        }
         Action::Event { triggered, event } => g.player_apply_event(h, *event, *triggered, true),
         Action::Vote { vote, choice } => g.cast_vote(h, *vote, *choice),
         // CvNetChooseElection::Execute: setVoteChosen(iSelection, iVoteId). The popup's "none"
@@ -3067,6 +3212,11 @@ mod tests {
             },
             Command::CancelDeal { deal: DealId(4) },
             Command::FormVassal { cities: vec![CityId(2), CityId(5), CityId(7)] },
+            Command::VassalMandate { vassal: Some(PlayerId(1)), mandate: 2 },
+            Command::VassalMandate { vassal: None, mandate: 0 },
+            Command::VassalOffense { vassal: Some(PlayerId(1)), war: Some(false), raid: Some(true) },
+            Command::VassalWaypoint { vassal: None, kind: "assault".into(), target: Some(4) },
+            Command::VassalTransferCity { vassal: PlayerId(1), city: CityId(5) },
             Command::Event { triggered: TriggeredId(4), event: EventType(10) },
             Command::Vote { vote: VoteId(1), choice: PlayerVote::PLAYER_VOTE_NEVER },
             Command::Vote { vote: VoteId(1), choice: PlayerVote(3) },

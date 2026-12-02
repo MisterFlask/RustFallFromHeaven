@@ -424,6 +424,12 @@ pub struct Player {
     /// Not in C++ (docs/VASSALS.md, 5.4): the puppet this player passed to whole when it
     /// capitulated (`team_absorb_capitulation`); it is dead then.
     pub absorbed_by: Option<PlayerId>,
+    /// Not in C++ (`crate::vassals`): the master player currently receiving automatic spare
+    /// resources and spare non-palace mana from this vassal.
+    pub vassal_bonus_to: Option<PlayerId>,
+    /// Not in C++ (`crate::vassals`): copies of each bonus currently flowing automatically from
+    /// this vassal to `vassal_bonus_to` (reconciled via `vassals_sync_resources`).
+    pub vassal_bonus_sent: IdxVec<BonusType, i32>,
 }
 
 impl Player {
@@ -691,6 +697,8 @@ impl Player {
             recovering: Vec::new(),
             fallen: Vec::new(),
             absorbed_by: None,
+            vassal_bonus_to: None,
+            vassal_bonus_sent: IdxVec::from_elem(0, d.bonuses.len()),
         }
     }
 

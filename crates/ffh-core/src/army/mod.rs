@@ -264,6 +264,8 @@ impl Game {
         self.player_squad_sync(p);
         // Commissioned armies' soldiers take their pending promotions (commission.rs).
         self.player_commission_promotions(p);
+        // Clear any vassal Support waypoint whose army no longer exists.
+        self.vassals_clean_waypoints();
     }
 
     /// Armies of `p` whose units are all gone since the last sync (killed) are gone, before a new
@@ -622,6 +624,7 @@ impl Game {
             return self.army_to_garrison(p, &units);
         }
         self.armies[a].disband_to = Some(c);
+        self.vassals_clean_waypoints();
         if let Some(grp) = self.armies[a].group {
             let (x, y) = (self.cities[c].x, self.cities[c].y);
             self.group_push_mission(grp, MissionType::MISSION_MOVE_TO, x, y, 0, false, false, None, None, None);

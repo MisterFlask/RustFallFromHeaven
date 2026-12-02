@@ -226,6 +226,7 @@ impl Controller for Ai {
             v = view::View::header(g, p);
             v.forecasts = forecasts;
             v.analyze(g);
+            vassals::direct_vassals(g, p, military::war_target(g, &v));
             civs::turn(self, g, &mut v); // civ-mechanics
             traits::turn(g, &v); // trait-play
             governor::turn(self, g, p); // governed cities: priorities, empire orders (docs/GOVERNORS.md)

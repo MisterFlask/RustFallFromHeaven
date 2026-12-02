@@ -377,6 +377,7 @@ const CATACLYSM_MENU = {
   "btn-religion": ["Creeds", "Creeds [F7]"],
   "btn-armies": null,
   "btn-governors": ["Court", "Court [F9]"],
+  "btn-vassals": null,
   "btn-houses": ["Houses", "Houses [Shift+F9]"],
   "btn-diplo": ["Diplomacy", "Diplomacy [F4]"],
   "btn-crusades": null,

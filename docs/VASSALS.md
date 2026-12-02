@@ -1,9 +1,10 @@
 # Vassals
 
-This game's rules for vassal states, as built (the owner's decisions of 2026-11-28, docs/EMPIRE.md
-section 7). FFH2's vassals are the base: a vassal joins its master's wars and the master its
-vassal's; it pays no tribute and owes no levy; techs are not shared (docs/PORTING.md, "Vassals are
-plain vassals"). Marked **(default)**: a rule chosen for a gap, open to change when it plays badly.
+This game's rules for vassal states, as built (the owner's decisions of 2026-11-28 and 2026-12-01,
+docs/EMPIRE.md section 7). FFH2's vassals are the base: a vassal joins its master's wars and the
+master its vassal's; techs are not shared; commerce tribute, automatic spare resources/mana,
+diplomatic bloc rules, and coarse control levers are in section 6. Marked **(default)**: a rule
+chosen for a gap, open to change when it plays badly.
 
 ## 1. When
 
@@ -283,3 +284,98 @@ stages `capture-vassal`, `capture-vassal-give`, `capture-vassal-noleader`, `capi
   in the AI's offer dialog (`They give: Capitulation: their cities pass to ..., your vassal. You
   give: nothing.`).
 - **Messages** (5.2, 5.3, 5.4) are marked at the city: they are in the messages with a jump to it.
+
+## 6. Vassal control, tribute, resources, and the diplomatic bloc
+
+The owner's rules (2026-12-01; docs/EMPIRE.md section 7.6). Vassals are permanent AI subjects with
+no path to victory, directed through coarse levers rather than micromanagement. Code:
+`crates/ffh-core/src/vassals.rs` (save format 84), `crates/ffh-ai/src/{production,finance,armies,campaign,military,raid_wars,vassals}.rs`,
+`crates/ffh-play/src/{view/vassals.rs,command.rs,query.rs}`, `crates/ffh-play/assets/app/vassals.js`.
+
+### 6.1 Always AI, no victory, one diplomatic bloc
+
+- **Always AI, no victory**: a vassal has no path to victory (`test_victory_team` returns
+  `(false, false)` for every victory type on any vassal team, and `test_victory` skips vassals).
+  A player that becomes a vassal is switched to AI control (`team_set_vassal`). Vassals never
+  push back against mandates or waypoints, and never initiate wars, raid wars, or independent
+  diplomacy on their own.
+- **One diplomatic bloc**: third parties treat a master and its vassals as one diplomatic entity.
+  - Third parties cannot contact or trade directly with a vassal (`player_can_contact`,
+    `player_can_trade_item`); Foreign Affairs marks a rival's vassal as `vassal of <Master>` /
+    `via <Master>`.
+  - Open borders cascade across the bloc (`team_set_open_borders`): opening or closing borders
+    with a master opens or closes them with every vassal, and becoming a vassal syncs open borders
+    to its master's treaties and cancels its existing third-party deals.
+  - **Shared raid-war cap**: the 2-squad cap in a raid war counts squads abroad across the whole
+    bloc (master + all vassals, `team_bloc_raid_squads_abroad`). A vassal never escalates a raid
+    war on its own (`player_raid_wars_over_cap`).
+
+### 6.2 Palace mana and automatic spare resource flow
+
+- **Palace mana is never tradeable and never flows from vassals** (`player_palace_mana_bonuses`,
+  `player_get_num_tradeable_bonuses`): mana spheres granted by a civilization's capital palace are
+  tied to civilization identity, cannot be traded to anyone, and never flow to a master.
+- **Automatic spare resources and spare map-node mana** (`vassals_sync_resources`,
+  `Player::vassal_bonus_to`, `Player::vassal_bonus_sent`): each living vassal keeps 1 copy of
+  every connected resource and map-node mana sphere; every excess non-palace copy (excluding raw
+  mana and obsolete bonuses) flows automatically to its master without trade deals. Updated on
+  every plot-group recalculation, vassalage change, city transfer, and player death.
+
+### 6.3 Commerce tribute (10% / 0%)
+
+- **10% under Economy or Steady, 0% under Mobilize** (`VASSAL_TRIBUTE_PERCENT = 10`,
+  `VassalMandate::tribute_percent`): a vassal that is not on a military buildup (`Economy` or
+  `Steady`) sends 10% of its gold and research commerce per turn to its master; a vassal on
+  `Mobilize` pays 0% so it keeps its full commerce to fund a military buildup.
+- Deducted from the vassal's `player_get_commerce_rate` and added at empire level to the master's
+  `player_get_commerce_rate`, split by the master's Research/Gold sliders (not multiplied by
+  capital buildings). Shown in the Vassals screen and as its own income line on the Finance screen
+  (`F2`), each with a full calculation tooltip (`player_vassal_tribute_calc`).
+
+### 6.4 Coarse control levers and military readiness
+
+All controls live on `Team` (`vassal_mandate`, `vassal_war_offense`, `vassal_raid_offense`,
+`vassal_waypoint`; save format 84) and are always accepted without refusal:
+
+- **Mandate** (`VassalMandate`, default `Steady`):
+  - `Economy` (10% tribute): field soldier target is 0; skips campaign/siege training and trims
+    excess field soldiers (>2) during peace.
+  - `Steady` (10% tribute): normal peacetime standing force.
+  - `Mobilize` (0% tribute): builds up to a wartime field force even during peace, rallies units
+    into its main army at peace, and suppresses peacetime disbanding (down to a 35% research floor).
+- **War and raid participation**:
+  - `Conquest wars` (`vassal_war_offense`, default on): `Fight` vs. `Hold home`. When off (or on
+    `Economy`), the vassal skips offensive civ campaigns and restricts combat targets to its own
+    bloc's territory.
+  - `Raid wars` (`vassal_raid_offense`, default off): `Active` vs. `Hold home`. When on, the
+    vassal fields raiding parties up to the bloc's remaining raid-war squad cap.
+- **Waypoints** (`VassalWaypoint`, default `None` / Home defense): `Assault <city>` (enemy city),
+  `Defend <city>` (bloc city), `Support <army>` (master land army), or `Raid <city>` (enemy
+  city). Stale waypoints auto-clear when the target city falls, changes bloc, or the supported army
+  is disbanded or destroyed (`vassals_clean_waypoints`).
+- **Give city** (`player_transfer_city_to_vassal`): transfers any non-capital city of the master
+  intact to a living vassal (`city_pass_intact`; master's units stay the master's).
+- **Military readiness & economic weight** (`player_vassal_military_status`): reports `Unready`
+  (below 75% of mandate target), `Ready` (on target within sustainable budget), or `Overweight`
+  (unit upkeep ≥35% of commerce, or research <35% with ≥6 gold per turn unit upkeep, or excess
+  field units to trim under `Economy`/`Steady`), together with field soldiers vs. target, unit
+  upkeep, sustainable research share, a 1-line status summary, and a full tooltip breakdown.
+- **AI masters** (`ffh-ai/src/vassals.rs`, `direct_vassals`): set mandates and waypoints for their
+  own vassals based on war state and front-line targets.
+
+### 6.5 Screens and screenshots
+
+- **Vassals screen** (`F8`, HD-2D left rail, `assets/app/vassals.js`, `vassals` query): bloc
+  summary (vassal count, total field soldiers, readiness counts, total commerce tribute with calc
+  tooltip, auto-flowing resources & mana chips), bloc-wide quick switches (set all vassals' mandate
+  or waypoint in one click), and per-vassal cards (portrait, readiness badge with calc tooltip,
+  1-line status, current research, Mandate segmented buttons, Conquest/Raids offense toggles,
+  Waypoint picker with Show/Clear, tribute with calc tooltip, flowing chips, `Give city…` transfer
+  control, and `Form a vassal…`).
+- **Map city tile panel** (`assets/app/units.js`): when you hold at least one vassal, selecting
+  any city tile offers direct-on-map `Vassals waypoint` buttons (`Defend <city>` for bloc cities,
+  `Assault <city>` and `Raid <city>` for rival cities).
+- Screenshots: `docs/shots/vassals/` (`tools/vassals-shots.mjs`; stages `vassals` and
+  `vassals-control`): `vassals-screen.png`, `vassals-finance.png`, `vassals-diplo-blob.png`,
+  `vassals-map-pin.png`.
+

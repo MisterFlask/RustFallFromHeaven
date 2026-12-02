@@ -1076,6 +1076,19 @@ impl Game {
 
             self.map_verify_unit_valid_plot();
 
+            // One diplomatic blob (docs/VASSALS.md, section 6): open borders with a master apply
+            // to its vassals too.
+            for o in self.team_ids() {
+                if o != t && o != other && self.team_is_alive(o) {
+                    if self.teams[o].vassal[t] {
+                        self.team_set_open_borders(o, other, value);
+                    }
+                    if self.teams[o].vassal[other] {
+                        self.team_set_open_borders(t, o, value);
+                    }
+                }
+            }
+
             // UI: Score dirty bit for the active team.
 
             // (Trade, docs/TRADE.md 3.4: a route this closes closes at its owner's next turn start.)
@@ -1227,30 +1240,37 @@ impl Game {
 
             if self.teams[t].vassal[master] {
                 self.teams[t].capitulated = capitulated;
+                self.teams[t].vassal_mandate = crate::vassals::VassalMandate::Steady;
+                self.teams[t].vassal_war_offense = true;
+                self.teams[t].vassal_raid_offense = false;
+                self.teams[t].vassal_waypoint = crate::vassals::VassalWaypoint::None;
 
+                // Vassals are always AI-controlled (docs/VASSALS.md, section 6).
+                for p in self.player_ids() {
+                    if self.players[p].team == t && self.players[p].human {
+                        self.players[p].human = false;
+                        self.setup.players[p.idx()].human = false;
+                    }
+                }
+
+                // One diplomatic blob: cancel all existing deals between `t` and third parties
+                // (keeping deals with `master`, e.g., the vassal deal itself).
                 for d in self.deals.ids() {
-                    // C++ nextDeal never visits a deal deleted meanwhile.
                     if !self.deals.contains(d) {
                         continue;
                     }
-
                     let deal = &self.deals[d];
-                    if (self.players[deal.first_player].team == t) || (self.players[deal.second_player].team == t) {
-                        let ended = [TradeableItem::TRADE_DEFENSIVE_PACT, TradeableItem::TRADE_PEACE_TREATY];
-
-                        // (C++ also checks that the trade lists are not NULL; they always exist.)
-                        let mut valid = true;
-
-                        if has_trade_item(&deal.first_trades, &ended) {
-                            valid = false;
-                        }
-
-                        if valid && has_trade_item(&deal.second_trades, &ended) {
-                            valid = false;
-                        }
-
-                        if !valid {
+                    let t1 = self.players[deal.first_player].team;
+                    let t2 = self.players[deal.second_player].team;
+                    if t1 == t || t2 == t {
+                        let other_team = if t1 == t { t2 } else { t1 };
+                        if other_team != master && other_team != t {
                             self.deal_kill(d, true);
+                        } else {
+                            let ended = [TradeableItem::TRADE_DEFENSIVE_PACT, TradeableItem::TRADE_PEACE_TREATY];
+                            if has_trade_item(&deal.first_trades, &ended) || has_trade_item(&deal.second_trades, &ended) {
+                                self.deal_kill(d, true);
+                            }
                         }
                     }
                 }
@@ -1308,6 +1328,19 @@ impl Game {
                     }
                 }
 
+                // Sync open borders with the master's bloc and every living third team once war/peace
+                // and meeting states have settled.
+                self.team_set_open_borders(t, master, true);
+                self.team_set_open_borders(master, t, true);
+                for o in self.team_ids() {
+                    if o != t && o != master && self.team_is_alive(o) {
+                        let m_to_o = self.teams[master].open_borders[o];
+                        let o_to_m = self.teams[o].open_borders[master];
+                        self.team_set_open_borders(t, o, m_to_o);
+                        self.team_set_open_borders(o, t, o_to_m);
+                    }
+                }
+
                 // All our vassals now become free
                 for o in self.team_ids() {
                     if (o != t) && (o != master) && self.team_is_alive(o) && self.teams[o].vassal[t] {
@@ -1335,7 +1368,14 @@ impl Game {
                 }
 
                 self.teams[t].capitulated = false;
+                self.teams[t].vassal_mandate = crate::vassals::VassalMandate::Steady;
+                self.teams[t].vassal_war_offense = true;
+                self.teams[t].vassal_raid_offense = false;
+                self.teams[t].vassal_waypoint = crate::vassals::VassalWaypoint::None;
             }
+
+            self.vassals_sync_resources();
+            self.vassals_clean_waypoints();
 
             // (C++ refreshed the master's maintenance here: its vassals' cities counted in it. They
             // cost nothing in this game, so vassalage leaves maintenance unchanged.)

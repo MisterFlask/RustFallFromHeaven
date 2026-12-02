@@ -93,6 +93,12 @@ impl Game {
         let team = self.players[p].team;
         let other_team = self.players[other].team;
 
+        // One diplomatic blob (docs/VASSALS.md, section 6): a vassal conducts no independent
+        // diplomacy with third parties; other civilizations deal with its master.
+        if !self.team_same_bloc(team, other_team) && (self.team_is_a_vassal(team) || self.team_is_a_vassal(other_team)) {
+            return false;
+        }
+
         if team != other_team {
             if !self.teams[team].has_met[other_team] {
                 return false;
@@ -310,6 +316,12 @@ impl Game {
 
         let team = self.players[p].team;
         let to_team = self.players[who_to].team;
+
+        // One diplomatic blob (docs/VASSALS.md, section 6): no independent diplomacy between a
+        // vassal and any third party outside its bloc.
+        if !self.team_same_bloc(team, to_team) && (self.team_is_a_vassal(team) || self.team_is_a_vassal(to_team)) {
+            return false;
+        }
 
         match item.item_type {
             // This game's rule (the owner's decision of 2026-11-28; docs/PORTING.md "Changes from
@@ -718,9 +730,12 @@ impl Game {
         0
     }
 
-    /// C++ `CvPlayer::getNumTradeableBonuses(eBonus)`.
+    /// C++ `CvPlayer::getNumTradeableBonuses(eBonus)`, excluding palace-provided mana
+    /// (docs/VASSALS.md, section 6: palace mana is tied to civilization identity and never traded).
     pub fn player_get_num_tradeable_bonuses(&self, p: PlayerId, bonus: BonusType) -> i32 {
-        self.player_get_num_available_bonuses(p, bonus) - self.players[p].bonus_import[bonus]
+        self.player_get_num_available_bonuses(p, bonus)
+            - self.players[p].bonus_import[bonus]
+            - self.player_palace_mana_bonuses(p, bonus)
     }
 
     /// C++ `CvPlayer::hasBonus(eBonus)` (any city has it).

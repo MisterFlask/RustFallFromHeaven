@@ -23,6 +23,7 @@ import { openModal, ask } from "./modals.js";
 import { infoTip, partsList } from "./infotips.js";
 import { run } from "./commands.js";
 import { openTroops, troopsLabel } from "./crusade.js";
+import { openVassals } from "./vassals.js";
 import { leaderPortrait, playerPortrait, PORTRAIT } from "./portraits.js";
 import { keywordChips, remindersNode } from "./keywords.js";
 import { keywordReminders } from "./engagements.js";
@@ -46,7 +47,16 @@ export async function openDiplomacy() {
         // A raid war (docs/RAIDS.md, 13.14): the keyword's chip and its state line.
         const rel = raidRelation(p);
         const war = rel.kind === "raid" ? h("span.warn.raid-war", { "data-raid-war": p.team }, keywordChips(p.raid_war.reminders), h("span.raid-state", ` · ${rel.state}`)) : rel.kind === "war" ? h("span.warn", "war") : "peace";
-        const relation = [p.crusade_host ? h("b", "a crusade's Host") : null, war, rel.truce ? h("span.dim.truce", rel.truce) : null, p.open_borders ? "open borders" : null, p.defensive_pact ? "defensive pact" : null, p.vassal_of_us ? "your vassal" : null, p.our_master ? "your master" : null].filter(Boolean);
+        const relation = [
+          p.crusade_host ? h("b", "a crusade's Host") : null,
+          war,
+          rel.truce ? h("span.dim.truce", rel.truce) : null,
+          p.open_borders ? "open borders" : null,
+          p.defensive_pact ? "defensive pact" : null,
+          p.vassal_of_us ? "your vassal" : null,
+          p.our_master ? "your master" : null,
+          !p.vassal_of_us && p.master !== null && p.master !== undefined ? `vassal of ${p.master_name ?? "another"}` : null,
+        ].filter(Boolean);
         const who = `${dname("CivilizationType", p.civ)} · team ${p.team}`;
         const attitude = h("td", { tip: p.attitude !== null ? () => attitudeTip(p) : null }, p.attitude !== null ? dname("AttitudeType", p.attitude) : "-");
         // Your deals with them; one may be cancelled after its first turns (a peace treaty ends then).
@@ -62,6 +72,7 @@ export async function openDiplomacy() {
                 : null;
           return h("div", { "data-deal": d.deal }, text, " ", action);
         });
+        const rivalVassal = p.alive && !p.vassal_of_us && p.master !== null && p.master !== undefined;
         return h(
           "tr",
           { class: p.alive ? "" : "dead", "data-player": p.id },
@@ -76,7 +87,12 @@ export async function openDiplomacy() {
               ? h("button.small", { "data-trade": p.id, onclick: () => openTrade(p.id, p.name).then(load) }, "Trade…")
               : p.crusade_host && p.alive
                 ? h("span.dim", { title: "A crusade's Host fights its crusade only: see the Crusades advisor" }, "crusade")
-                : h("span.dim", !p.alive ? "dead" : "no contact"),
+                : rivalVassal
+                  ? h("span.dim", { title: `Diplomacy with a vassal goes through its master (${p.master_name})` }, `via ${p.master_name}`)
+                  : h("span.dim", !p.alive ? "dead" : "no contact"),
+            p.alive && p.vassal_of_us
+              ? h("button.small", { "data-manage-vassal": p.id, onclick: () => openVassals().then(load) }, "Manage…")
+              : null,
             offersWar(p) ? h("button.small.danger", { "data-war": p.team, onclick: () => declareWar(p).then(load) }, "Declare war") : null,
             offersRaid(p) ? raidButton(p, load) : null,
           ),

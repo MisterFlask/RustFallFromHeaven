@@ -213,6 +213,8 @@ impl Game {
         }
 
         self.verify_deals();
+        self.vassals_sync_resources();
+        self.vassals_clean_waypoints();
         // The memories fade (the memory part of C++ `CvPlayerAI::AI_doCounter`, a rule here, for
         // every player: docs/PORTING.md, "Changes from FFH2"). Game RNG.
         self.player_do_memory_decay(p);
@@ -527,6 +529,8 @@ impl Game {
                 self.player_kill_units(p);
                 self.player_kill_cities(p);
                 self.player_kill_all_deals(p);
+                self.vassals_sync_resources();
+                self.vassals_clean_waypoints();
 
                 self.player_set_turn_active(p, false, true);
 

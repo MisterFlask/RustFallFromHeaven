@@ -190,6 +190,14 @@ pub struct Team {
     /// Not in C++ (`crate::casus_belli`): this team's standing in its war of conquest with each
     /// team (`WarStanding::None` without one). Write through the `casus_belli` helpers.
     pub war_standing: IdxVec<TeamId, crate::casus_belli::WarStanding>,
+    /// Not in C++ (`crate::vassals`): this vassal team's standing mandate (Economy/Steady/Mobilize).
+    pub vassal_mandate: crate::vassals::VassalMandate,
+    /// Not in C++ (`crate::vassals`): whether this vassal conducts offensive operations in wars of conquest.
+    pub vassal_war_offense: bool,
+    /// Not in C++ (`crate::vassals`): whether this vassal conducts raids in raid wars.
+    pub vassal_raid_offense: bool,
+    /// Not in C++ (`crate::vassals`): map waypoint assigned by this vassal's master.
+    pub vassal_waypoint: crate::vassals::VassalWaypoint,
 }
 
 impl Team {
@@ -271,6 +279,10 @@ impl Team {
             raid_quiet: IdxVec::from_elem(0, num_teams),
             casus_belli: IdxVec::from_elem(None, num_teams),
             war_standing: IdxVec::from_elem(crate::casus_belli::WarStanding::None, num_teams),
+            vassal_mandate: crate::vassals::VassalMandate::Steady,
+            vassal_war_offense: true,
+            vassal_raid_offense: false,
+            vassal_waypoint: crate::vassals::VassalWaypoint::None,
         }
     }
 }

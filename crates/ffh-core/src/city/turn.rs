@@ -234,6 +234,19 @@ impl Game {
 
         // This game's armies: an army disbanding into it stays an army.
         self.city_army_lost(c);
+        // Clear any vassal waypoint targeting this city (docs/VASSALS.md, section 6).
+        for t in self.team_ids() {
+            match self.teams[t].vassal_waypoint {
+                crate::vassals::VassalWaypoint::Assault(x)
+                | crate::vassals::VassalWaypoint::Defend(x)
+                | crate::vassals::VassalWaypoint::Raid(x)
+                    if x == c =>
+                {
+                    self.teams[t].vassal_waypoint = crate::vassals::VassalWaypoint::None;
+                }
+                _ => {}
+            }
+        }
 
         let plot = self.city_plot(c);
 

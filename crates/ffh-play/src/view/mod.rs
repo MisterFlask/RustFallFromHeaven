@@ -286,6 +286,14 @@ pub fn gold_parts(g: &Game, h: PlayerId) -> Json {
         // handicap's percents, as `units`), and its calculation.
         "soldiers" => soldiers,
         "soldiers_calc" => soldiers_calc,
+        // Vassal commerce tribute (docs/VASSALS.md, section 6).
+        "vassal_tribute_x100" => g.player_vassal_tribute_total_received_x100(h),
+        "vassal_tribute_gold_x100" => g.player_vassal_tribute_in_x100(h, CommerceType::COMMERCE_GOLD),
+        "vassal_tribute_research_x100" => g.player_vassal_tribute_in_x100(h, CommerceType::COMMERCE_RESEARCH),
+        "vassal_tribute_calc" => {
+            let lines = g.player_vassal_tribute_calc(h);
+            if lines.is_empty() { Json::Null } else { Json::from(lines) }
+        },
     }
 }
 
@@ -316,6 +324,7 @@ pub fn players_brief(v: &Viewer) -> Json {
         let pl = &g.players[p];
         let t = pl.team;
         let (attitude_parts, attitude_score, attitude_next) = if pl.alive && !g.player_is_barbarian(p) { attitude_json(g, p, v.h) } else { (Json::Null, Json::Null, Json::Null) };
+        let master = pl.alive.then(|| g.player_master(p)).flatten();
         out.push(crate::jobj! {
             "id" => p,
             "name" => crate::view::player_name(g, p),
@@ -340,6 +349,8 @@ pub fn players_brief(v: &Viewer) -> Json {
             "defensive_pact" => g.teams[v.team].defensive_pact[t],
             "vassal_of_us" => g.teams[t].vassal[v.team],
             "our_master" => g.teams[v.team].vassal[t],
+            "master" => master,
+            "master_name" => master.map(|m| crate::view::player_name(g, m)),
             "score" => g.player_score[p],
             "contact" => g.player_can_contact(v.h, p),
         });
@@ -575,6 +586,7 @@ pub fn view(v: &Viewer, ctx: &Ctx) -> Json {
         "reveal" => v.reveal,
         "me" => me(v),
         "players" => players_brief(v),
+        "vassals_count" => g.player_vassals(v.h).len() as i32,
         "cities" => cities(v),
         "units" => units(v),
         "groups" => groups(v),

@@ -765,7 +765,18 @@ role marked proposed or overruled, the role's key buildings with the city's
 tier of each (in the tier's colour), the other roles with their suitability as buttons (disabled,
 with the reason, under 75%), the governor's plan ("Plan: Forge, Granary, Market"), its empire
 orders with their turns (an empire order with a ✕) and what the governor builds.
-**Vassals** (docs/VASSALS.md, section 4): the Cities list's `Form a vassal…` opens a picker of
+**Vassals** (`F8`, docs/VASSALS.md, sections 4 and 6): the Vassals screen shows your bloc summary
+(vassal count, total field soldiers, `Ready`/`Unready`/`Overweight` counts, total commerce tribute
+with its calculation tooltip, and auto-flowing spare resources & map-node mana), bloc-wide quick
+switches (set every vassal's mandate or waypoint at once), and a card per vassal: readiness badge
+with calculation tooltip, 1-line status, current research, Mandate (`Economy` 10%, `Steady` 10%,
+`Mobilize` 0%), Orders (`Conquest: Fight / Hold home`, `Raids: Active / Hold home`), Waypoint
+(`Home defense`, `Assault`, `Defend`, `Support`, `Raid` with `Show`/`Clear`), commerce tribute,
+flowing resources/mana chips, and `Give city…` (passes a non-capital city intact). When you have
+vassals, selecting any city tile on the map also shows `Vassals waypoint` quick-pin buttons
+(`Defend`, `Assault`, `Raid`). Finances (`F2`) breaks out `from vassal tribute` in the income
+table, and Foreign Affairs (`F4`) marks rival vassals as `vassal of <Master>` / `via <Master>`.
+Both the Cities list (`F1`) and Vassals (`F8`) have `Form a vassal…`, which opens a picker of
 your cities, a checkbox each (the capital disabled: `The capital cannot be given.`), with
 `Cities chosen: 2. Needs at least 3.` (or `Cities chosen: 3.`), the ruler the new civilization
 would have (`Ruler: <leader>, <civilization>.`), the effect, and `Form vassal`, disabled with the
@@ -1700,6 +1711,13 @@ pause_turns}` and `turns`. `cancel_deal {"deal": 3}` cancels a standing deal of 
 section 4; refused in the rule's words, invalid for a city not yours or listed twice); the
 `form_vassal {cities}` query is its picker: `cities` (each of yours: `id`, `name`, `capital`,
 `chosen`, `disabled`), `chosen_line`, `ruler`, `effect`, `refusal`, `confirm`, `title`, `button`.
+The `vassals` query (docs/VASSALS.md, section 6) returns your vassal bloc (`summary`, `vassals`
+with readiness/mandate/offense/waypoint/tribute/flowing resources, `waypoint_targets`,
+`transferable_cities`, `can_form`); `vassal_mandate {"vassal": id|null, "mandate": 0|1|2}`,
+`vassal_offense {"vassal": id|null, "war": bool?, "raid": bool?}`,
+`vassal_waypoint {"vassal": id|null, "kind": "none"|"assault"|"defend"|"support"|"raid", "target": id?}`,
+and `vassal_transfer_city {"vassal": id, "city": id}` direct them (omitting `vassal` applies to
+every living vassal).
 Each item of the `trade` tables carries `value`, the points the AI puts on it (positive for what
 it gets, negative for what it gives, per piece for gold and gold per turn, null for no price;
 `Controller::trade_value`) and, for a lease (resources, gold per turn), `value_turns`, the turns

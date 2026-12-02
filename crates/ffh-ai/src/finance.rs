@@ -338,13 +338,23 @@ pub fn disband_military(g: &mut Game, p: PlayerId) {
     if g.player_is_barbarian(p) || at_war(g, p) || crate::probes::keeps_army(g, p) {
         return;
     }
+    let team = g.players[p].team;
+    let mandate = g.team_is_a_vassal(team).then(|| g.teams[team].vassal_mandate);
+    // Mobilized vassals hold their field armies during peace for an upcoming war.
+    if mandate == Some(ffh_core::vassals::VassalMandate::Mobilize) {
+        return;
+    }
+    let trim_economy = mandate == Some(ffh_core::vassals::VassalMandate::Economy);
     for _ in 0..g.players[p].units.len() {
-        if funded_percent(g, p) >= 40 || g.player_calculate_unit_cost(p) <= 0 {
+        let budget_tight = funded_percent(g, p) < 40 && g.player_calculate_unit_cost(p) > 0;
+        let economy_excess = trim_economy && g.player_vassal_field_soldiers(p) > 2;
+        if !budget_tight && !economy_excess {
             break;
         }
         let Some(u) = least_valued(g, p) else { break };
-        crate::trace!(g, p, "finance: funded {}%, disbanding {} (xp {})", funded_percent(g, p), g.d.units[g.units[u].unit_type].base.type_, g.units[u].experience);
-        g.tel_decision(p, "disband", &g.d.units[g.units[u].unit_type].base.type_, "funded", funded_percent(g, p) as i64, String::new);
+        let why = if budget_tight { "funded" } else { "vassal_economy" };
+        crate::trace!(g, p, "finance: funded {}%, disbanding {} (xp {}, {})", funded_percent(g, p), g.d.units[g.units[u].unit_type].base.type_, g.units[u].experience, why);
+        g.tel_decision(p, "disband", &g.d.units[g.units[u].unit_type].base.type_, why, funded_percent(g, p) as i64, String::new);
         // C++ `kill(false)`: gone at once, so the next pass sees the lower cost (a scrap dies
         // with delay and would still be paid for).
         if crate::unflagged::sacrifice(g, u) {

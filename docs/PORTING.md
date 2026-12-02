@@ -790,11 +790,29 @@ flag.
   vassal: its cities pass whole to that vassal, with its techs and the land units in its cities,
   and it is eliminated. `Player::absorbed_by`, save format 74. Why (the owner): "if the old civ
   capitulates the whole civ ends up with the new vassal instead of the old owner."
-- **Vassals are plain vassals**, FFH2's (2026-11-21): no House, tribute, levy or record. A vassal
-  is permanent (above), techs are not shared between master and vassal, the
-  maintenance is FFH2's distance, city-count and colony maintenance, and a vassal of one's own
-  cities (FFH2's colony) and a card's
-  vassal birth are ordinary vassals. Save format 62.
+- **Vassals are plain vassals**, FFH2's (2026-11-21; superseded in part 2026-12-01 below): no
+  House, levy or record, and techs are not shared between master and vassal; maintenance is FFH2's
+  distance, city-count and colony maintenance (with vassal cities excluded from master
+  maintenance).
+- **Vassal control, tribute, auto resources, palace mana, and diplomatic bloc** (the owner's
+  decisions, 2026-12-01; docs/VASSALS.md section 6, save format 84):
+  - *Always AI, no victory, one diplomatic bloc*: vassals cannot win any victory, are always
+    AI-controlled, never push back on mandates, and conduct no independent third-party diplomacy
+    (`player_can_contact`, `player_can_trade_item`); open borders cascade across the bloc and the
+    raid-war 2-squad cap is shared across master + vassals (vassals never escalate raid wars on
+    their own).
+  - *Palace mana is never tradeable and never flows from vassals* (`player_palace_mana_bonuses`,
+    `player_get_num_tradeable_bonuses`): protects civilization identity and prevents farming free
+    palace mana via vassals.
+  - *Spare resources and spare map-node mana flow automatically* (`vassals_sync_resources`): each
+    vassal keeps 1 copy and passes excess non-palace copies to its master automatically.
+  - *Commerce tribute (10% / 0%)*: vassals on `Economy` or `Steady` pay 10% of commerce per turn to
+    their master (split at empire level by master's sliders); vassals on `Mobilize` pay 0% so they
+    can fund a military buildup.
+  - *Mandates, war/raid toggles, waypoints, and city transfer*: masters direct each vassal with
+    `Economy`/`Steady`/`Mobilize` mandates, `Conquest` and `Raid` offense toggles, optional map
+    waypoints (`Assault`, `Defend`, `Support`, `Raid`), and intact city transfer (`Give city…`),
+    with live `Unready`/`Ready`/`Overweight` military readiness visibility.
 - **Kuriotates settlements are cities of radius 1** (the owner's decisions of 2026-11-20):
   - *A settlement* is a city of radius 1 (9 plots) under every other rule: FFH2's -75% on every
     yield, its bans on training, building, projects, processes, hurrying and conscripting, its

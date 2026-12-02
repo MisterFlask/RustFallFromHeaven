@@ -97,9 +97,24 @@ pub fn turn(g: &mut Game, p: PlayerId) {
         g.player_army_sync(p);
     }
     let target = war_team(g, p);
-    let main = target.and_then(|t| main_army(g, p, t));
-    if let (Some(a), Some(t)) = (main, target) {
-        g.armies[a].target_size = crate::diplomacy::army_needed_for_war(g, p, t);
+    let team = g.players[p].team;
+    let mobilized_vassal = g.team_is_a_vassal(team) && g.teams[team].vassal_mandate == ffh_core::vassals::VassalMandate::Mobilize;
+    let main = target.and_then(|t| main_army(g, p, t)).or_else(|| {
+        if !mobilized_vassal {
+            return None;
+        }
+        g.players[p]
+            .armies
+            .iter()
+            .copied()
+            .filter(|&a| g.armies.contains(a) && !g.army_is_fleet(a) && g.armies[a].disband_to.is_none())
+            .max_by_key(|&a| (army_fighters(g, a).len(), std::cmp::Reverse(a)))
+    });
+    if let Some(a) = main {
+        g.armies[a].target_size = match target {
+            Some(t) => crate::diplomacy::army_needed_for_war(g, p, t),
+            None => g.player_vassal_field_target(p),
+        };
     }
     // Under the military civic: the main army's commission first (docs/MUSTER.md, section 9).
     commissions(g, p, main);

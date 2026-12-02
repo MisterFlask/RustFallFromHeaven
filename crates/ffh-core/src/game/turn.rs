@@ -437,6 +437,7 @@ impl Game {
                 self.player_update_plot_groups(p);
             }
         }
+        self.vassals_sync_resources();
     }
 
     /// C++ `CvGame::updateBuildingCommerce`.
@@ -1160,6 +1161,11 @@ impl Game {
         debug_assert!(self.is_civ_team_slot(team));
         debug_assert!(self.team_is_alive(team));
 
+        // Vassals have no path to victory (docs/VASSALS.md, section 6).
+        if self.team_is_a_vassal(team) {
+            return (false, false);
+        }
+
         let d = self.d;
         let info = &d.victories[victory];
 
@@ -1364,7 +1370,7 @@ impl Game {
         let mut winners: Vec<(TeamId, VictoryType)> = Vec::new();
 
         for t in self.civ_team_ids() {
-            if self.team_is_alive(t) && !self.team_is_minor_civ(t) {
+            if self.team_is_alive(t) && !self.team_is_minor_civ(t) && !self.team_is_a_vassal(t) {
                 for v in self.d.victories.keys() {
                     // C++ quirk: bEndScore is overwritten by every test, so after the loops it
                     // only tells whether the last victory type tested is an end-score victory.

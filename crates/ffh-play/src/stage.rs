@@ -1653,6 +1653,202 @@ pub fn vassals(dir: &Path) -> Result<Json, String> {
     Ok(crate::jobj! { "stage" => "vassals", "save" => paths.save.display().to_string(), "cities" => cities, "capital" => capital })
 }
 
+/// Vassals control (docs/VASSALS.md, section 6): the human master with two cities and three
+/// vassals showing all three readiness states (Ready/Steady with Assault waypoint and flowing
+/// spare resources + map-node mana; Unready/Mobilize with 0% tribute; Overweight/Economy trimming
+/// excess units), plus a rival civilization holding a vassal of its own (for the diplomatic blob
+/// readout in Foreign Affairs and map city waypoint pins).
+pub fn vassals_control(dir: &Path) -> Result<Json, String> {
+    use ffh_core::ids::{CityId, PlotIdx};
+    use ffh_core::vassals::{VassalMandate, VassalWaypoint};
+    use ffh_data::*;
+
+    let mut s = game_with(dir, 41, 4, 3, "WORLDSIZE_SMALL", None, &[GameOptionType::GAMEOPTION_NO_BARBARIANS])?;
+    let human = s.human;
+    let ht = s.g.players[human].team;
+    let d = s.g.d;
+
+    // Ensure every starting player has at least one city.
+    for p in s.g.civ_player_ids().collect::<Vec<_>>() {
+        if s.g.players[p].cities.is_empty() {
+            if let Some(u) = s.g.players[p].units.iter().copied().find(|&u| d.units[s.g.units[u].unit_type].found) {
+                let (x, y) = (s.g.units[u].x, s.g.units[u].y);
+                s.g.player_init_city(p, x, y, true, true);
+            }
+        }
+    }
+
+    // Give human a second city so "Give city…" has a transferable city.
+    let found_extra_city = |g: &mut ffh_core::game::Game, p: PlayerId| -> Option<CityId> {
+        let plots: Vec<PlotIdx> = g.map.plot_ids().collect();
+        for q in plots {
+            let (x, y) = g.map.xy(q);
+            let clear = g.cities.iter().all(|(_, c)| g.plot_distance(c.x, c.y, x, y) >= 4);
+            if clear && g.player_can_found(p, x, y, false) {
+                return Some(g.player_init_city(p, x, y, true, true));
+            }
+        }
+        None
+    };
+    found_extra_city(&mut s.g, human);
+
+    // Meet all civs.
+    let others: Vec<PlayerId> = s.g.civ_player_ids().filter(|&p| p != human).collect();
+    for &o in &others {
+        let ot = s.g.players[o].team;
+        s.g.team_meet(ht, ot, false);
+    }
+    let (v1, v2, rival) = (others[0], others[1], others[2]);
+    // Form a 3rd human vassal from 3 temporary cities, and also give rival a vassal so Foreign Affairs shows the blob.
+    let mut h_temp = Vec::new();
+    for _ in 0..3 {
+        if let Some(c) = found_extra_city(&mut s.g, human) {
+            h_temp.push(c);
+        }
+    }
+    let v3 = s.g.player_form_vassal(human, &h_temp).ok_or("failed to form v3")?;
+
+    let mut r_temp = Vec::new();
+    for _ in 0..3 {
+        if let Some(c) = found_extra_city(&mut s.g, rival) {
+            r_temp.push(c);
+        }
+    }
+    let rival_vassal = s.g.player_form_vassal(rival, &r_temp).ok_or("failed to form rival vassal")?;
+    let rvt = s.g.players[rival_vassal].team;
+    s.g.team_meet(ht, rvt, false);
+
+    // Make v1 and v2 vassals of human too.
+    for v in [v1, v2] {
+        let vt = s.g.players[v].team;
+        s.g.team_assign_vassal(ht, vt, false);
+        // Give each vassal a second city so targets look substantial.
+        found_extra_city(&mut s.g, v);
+    }
+
+    // Declare war on rival so Assault waypoint is active and meaningful.
+    let rt = s.g.players[rival].team;
+    s.g.team_declare_war(ht, rt, false, None);
+    let rival_city = s.g.players[rival].cities[0];
+    let human_cap = s.g.player_get_capital_city(human).unwrap();
+
+    // Give human a land army so Support waypoint option is available.
+    let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+    let (hx, hy) = (s.g.cities[human_cap].x, s.g.cities[human_cap].y);
+    let hu = s.g.player_init_unit(human, warrior, hx, hy, None, None);
+    let _ = s.g.army_form(human, &[hu]);
+
+    // Clear existing vassal units so readiness states are deterministic and clean.
+    for v in [v1, v2, v3] {
+        for u in s.g.players[v].units.clone() {
+            if s.g.units.contains(u) {
+                s.g.unit_kill(u, false, None);
+            }
+        }
+    }
+
+    // Vassal 1: Steady (10% tribute), Ready, main army of v1_target units, Assault waypoint on rival_city,
+    // flowing spare Wheat + spare map-node mana.
+    let v1_cap = s.g.player_get_capital_city(v1).unwrap();
+    let (v1x, v1y) = (s.g.cities[v1_cap].x, s.g.cities[v1_cap].y);
+    let v1_target = s.g.player_vassal_field_target(v1).max(4);
+    // Add 1 garrison unit + v1_target field soldiers in an army outside/at capital.
+    s.g.player_init_unit(v1, warrior, v1x, v1y, None, None);
+    let mut v1_units = Vec::new();
+    for _ in 0..v1_target {
+        v1_units.push(s.g.player_init_unit(v1, warrior, v1x, v1y, None, None));
+    }
+    let _ = s.g.army_form(v1, &v1_units);
+    s.g.player_set_vassal_mandate(human, v1, VassalMandate::Steady).unwrap();
+    s.g.player_set_vassal_waypoint(human, v1, VassalWaypoint::Assault(rival_city)).unwrap();
+
+    // Hook up spare Wheat and spare non-palace mana on v1's capital tiles so they flow automatically.
+    let wheat = d.t::<BonusType>("BONUS_WHEAT");
+    let node_mana = d
+        .bonuses
+        .keys()
+        .find(|&b| s.g.bonus_is_mana(b) && s.g.player_palace_mana_bonuses(v1, b) == 0 && s.g.player_get_num_available_bonuses(human, b) == 0)
+        .unwrap();
+    let farm = d.t::<ImprovementType>("IMPROVEMENT_FARM");
+    let node_imp = d.improvements.keys().find(|&i| d.improvements[i].improvement_bonus[node_mana].bonus_trade).unwrap();
+    let road = d.t::<RouteType>("ROUTE_ROAD");
+    for tech in d.techs.keys() {
+        s.g.team_set_has_tech(s.g.players[v1].team, tech, true, Some(v1), false, false);
+    }
+    for (dx, dy, bonus, imp) in [(1, 0, wheat, farm), (-1, 0, wheat, farm), (0, 1, node_mana, node_imp), (0, -1, node_mana, node_imp)] {
+        if let Some(q) = s.g.map.plot_xy(v1x + dx, v1y + dy) {
+            s.g.plot_set_plot_type(q, PlotType::PLOT_LAND, false);
+            s.g.plot_set_owner(q, Some(v1), false, false);
+            s.g.plot_set_bonus_type(q, Some(bonus));
+            s.g.plot_set_improvement_type(q, Some(imp));
+            s.g.plot_set_route_type(q, Some(road), false);
+        }
+    }
+
+    // Vassal 2: Mobilize (0% tribute), Unready (0 field soldiers), Defend human capital, Raids active.
+    s.g.player_set_vassal_mandate(human, v2, VassalMandate::Mobilize).unwrap();
+    s.g.player_set_vassal_raid_offense(human, v2, true).unwrap();
+    s.g.player_set_vassal_waypoint(human, v2, VassalWaypoint::Defend(human_cap)).unwrap();
+
+    // Vassal 3: Economy (10% tribute), Overweight (excess field soldiers to trim), Conquest: Hold home.
+    let v3_cap = s.g.player_get_capital_city(v3).unwrap();
+    let (v3x, v3y) = (s.g.cities[v3_cap].x, s.g.cities[v3_cap].y);
+    for _ in 0..12 {
+        s.g.player_init_unit(v3, warrior, v3x, v3y, None, None);
+    }
+    s.g.player_set_vassal_mandate(human, v3, VassalMandate::Economy).unwrap();
+    s.g.player_set_vassal_war_offense(human, v3, false).unwrap();
+
+    // Give vassals realistic non-zero commerce rates so tribute figures read cleanly.
+    s.g.players[v1].commerce_rate[CommerceType::COMMERCE_GOLD.idx()] = 1800;
+    s.g.players[v1].commerce_rate[CommerceType::COMMERCE_RESEARCH.idx()] = 2600;
+    s.g.players[v2].commerce_rate[CommerceType::COMMERCE_GOLD.idx()] = 1400;
+    s.g.players[v2].commerce_rate[CommerceType::COMMERCE_RESEARCH.idx()] = 2100;
+    s.g.players[v3].commerce_rate[CommerceType::COMMERCE_GOLD.idx()] = 1600;
+    s.g.players[v3].commerce_rate[CommerceType::COMMERCE_RESEARCH.idx()] = 2400;
+    s.g.players[human].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 60;
+    s.g.players[human].commerce_percent[CommerceType::COMMERCE_GOLD.idx()] = 40;
+
+    // Reveal around every city so rival cities appear in waypoints and can be inspected on the map
+    // without forcing HD-2D SwiftShader to build terrain chunks for the entire globe.
+    for c in s.g.cities.ids() {
+        let (cx, cy) = (s.g.cities[c].x, s.g.cities[c].y);
+        for dy in -3..=3 {
+            for dx in -3..=3 {
+                if let Some(q) = s.g.map.plot_xy(cx + dx, cy + dy) {
+                    s.g.plot_set_revealed(q, ht, true, false, None, false);
+                }
+            }
+        }
+    }
+
+    s.g.update_plot_groups();
+
+    // Keep unrelated prompts out of the walkthrough.
+    if let Some(t) = d.techs.keys().find(|&t| s.g.player_can_research(human, t)) {
+        s.g.player_push_research(human, t, true);
+    }
+    for city in s.g.players[human].cities.clone() {
+        if !s.g.city_is_production(city) {
+            if let Some(u) = d.units.keys().find(|&u| s.g.city_can_train(city, u, false, false, false, false)) {
+                s.g.city_push_order(city, OrderType::ORDER_TRAIN, u.idx() as i32, -1, false, false, false, false);
+            }
+        }
+    }
+
+    let (rx, ry) = (s.g.cities[rival_city].x, s.g.cities[rival_city].y);
+    let paths = s.save("vassals-control").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! {
+        "stage" => "vassals-control",
+        "save" => paths.save.display().to_string(),
+        "rival_city" => rival_city,
+        "rival_x" => rx,
+        "rival_y" => ry,
+        "vassals" => vec![v1, v2, v3],
+        "rival_vassal" => rival_vassal,
+    })
+}
+
 /// Raids (docs/RAIDS.md, section 8): a duel (seed 11, turn 4) at war, the land within 2 of a city
 /// cleared to grassland (two hills with mines and cottages on its first ring, size 5, so the take
 /// is worth reading), a three-Axeman army on a cottage of its countryside next to it.

@@ -229,16 +229,39 @@ impl Game {
         on.values().map(|&n| (n + places - 1) / places).sum()
     }
 
+    /// Squads of team `t`'s whole diplomatic bloc (its bloc leader and all living vassals)
+    /// standing on land owned by any team in `other`'s diplomatic bloc.
+    pub fn team_bloc_raid_squads_abroad(&self, t: TeamId, other: TeamId) -> i32 {
+        let us = self.team_bloc_leader(t);
+        let them = self.team_bloc_leader(other);
+        if us == them {
+            return 0;
+        }
+        let our_teams: Vec<TeamId> = self.team_ids().filter(|&o| o == us || (self.team_is_alive(o) && self.teams[o].vassal[us])).collect();
+        let their_teams: Vec<TeamId> = self.team_ids().filter(|&o| o == them || (self.team_is_alive(o) && self.teams[o].vassal[them])).collect();
+        let mut total = 0;
+        for &a in &our_teams {
+            for &b in &their_teams {
+                total += self.team_raid_squads_abroad(a, b);
+            }
+        }
+        total
+    }
+
     /// The teams whose raid war with player `p`'s team ending `p`'s turn now would turn into a
-    /// war: more than `RAID_WAR_SQUADS` of its team's squads stand on their land (for an end-turn
-    /// question). Each with that count. In team order.
+    /// war: more than `RAID_WAR_SQUADS` of its bloc's squads stand on the enemy bloc's land (for
+    /// an end-turn question). Vassals never escalate raid wars on their own; only the bloc leader
+    /// checks and escalates against non-vassal rival bloc leaders. Each with that count.
     pub fn player_raid_wars_over_cap(&self, p: PlayerId) -> Vec<(TeamId, i32)> {
         let t = self.players[p].team;
+        if self.team_is_a_vassal(t) {
+            return Vec::new();
+        }
         let cap = self.d.defines.raid_war_squads;
         let mut out = Vec::new();
         for o in self.team_ids() {
-            if self.team_in_raid_war(t, o) && self.team_is_alive(o) {
-                let n = self.team_raid_squads_abroad(t, o);
+            if self.team_in_raid_war(t, o) && self.team_is_alive(o) && !self.team_is_a_vassal(o) {
+                let n = self.team_bloc_raid_squads_abroad(t, o);
                 if n > cap {
                     out.push((o, n));
                 }

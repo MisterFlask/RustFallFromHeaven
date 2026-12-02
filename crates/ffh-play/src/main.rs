@@ -748,6 +748,7 @@ fn cmd_stage(args: &[String]) {
         "trade" => ffh_play::stage::trade(dir).map(|s| s.to_json()),
         "breakaway" => ffh_play::stage::breakaway(dir),
         "vassals" => ffh_play::stage::vassals(dir),
+        "vassals-control" => ffh_play::stage::vassals_control(dir),
         "diplomacy" => ffh_play::stage::diplomacy(dir).map(|s| s.to_json()),
         "automate" => ffh_play::stage::automate(dir).map(|s| s.to_json()),
         "workers" => ffh_play::stage::workers(dir),

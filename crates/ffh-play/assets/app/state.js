@@ -511,7 +511,12 @@ export function fairShareText(n) {
  *  the allowance`), taken out of the units' line, with its calculation as a third element. */
 export function goldBreakdown(gp) {
   if (!gp) return null;
-  const income = [["from your cities' commerce", gp.income]];
+  const vassalGold = Math.floor((gp.vassal_tribute_gold_x100 ?? 0) / 100);
+  const citiesGold = Math.max(0, gp.income - vassalGold);
+  const income = [["from your cities' commerce", citiesGold]];
+  if (vassalGold > 0 || (gp.vassal_tribute_x100 ?? 0) > 0) {
+    income.push(["from vassal tribute", vassalGold, gp.vassal_tribute_calc ?? null]);
+  }
   if (gp.deals > 0) income.push(["from deals", gp.deals]);
   const costs = [];
   const curve = gp.soldiers ?? 0;
