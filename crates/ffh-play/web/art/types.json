@@ -842,6 +842,8 @@
 {"type":"UNIT_TOWN_GUARD","cls":"UNITCLASS_TOWN_GUARD","combat":"MELEE","domain":"IMMOBILE","tier":1,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"UNIT_PALISADE_GUARD","cls":"UNITCLASS_PALISADE_GUARD","combat":"MELEE","domain":"IMMOBILE","tier":1,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"UNIT_WALL_GUARD","cls":"UNITCLASS_WALL_GUARD","combat":"ARCHER","domain":"IMMOBILE","tier":2,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
+{"type":"UNIT_PALACE_GUARD","cls":"UNITCLASS_PALACE_GUARD","combat":"MELEE","domain":"IMMOBILE","tier":1,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
+{"type":"UNIT_MILITIA","cls":"UNITCLASS_MILITIA","combat":"MELEE","domain":"LAND","tier":1,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"UNIT_SYLVARITH","cls":"UNITCLASS_SYLVARITH","combat":"BEAST","domain":"LAND","tier":4,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"UNIT_GRYPHON_RIDER","cls":"UNITCLASS_GRYPHON_RIDER","combat":"MOUNTED","domain":"LAND","tier":3,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"UNIT_HOST_ILLUSIONIST","cls":"UNITCLASS_HOST_ILLUSIONIST","combat":"ADEPT","domain":"LAND","tier":3,"special":"NONE","race":["NONE"],"hero":0,"equipment":0,"invisible":0,"strength":0,"base":"NONE"},

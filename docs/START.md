@@ -1,18 +1,23 @@
 # The start: what every player begins with
 
 This game's own rule, not FFH2's (the owner's idea, the details decided by the lead, 2026-11-29;
-changed 2026-11-30): every player that starts the game at turn 0 starts with **one squad of five
-tier-1 units**, the field squad, beside its Settler, so that formation battles
-(docs/ENGAGEMENTS.md) are part of the game from the first turns and early squads are not all
-Warriors. The tier-1 units are docs/EARLY_UNITS.md's "Tier-1 roots" (the Slinger, the Apprentice,
-the Novice) with the Warrior and the Scout.
+changed 2026-11-30 and 2026-12-01): every player that starts the game at turn 0 starts with **one
+squad of three tier-1 units** (2 Militia + 1 civilization-flavored unit), the field squad, beside
+its Settler, so that formation battles (docs/ENGAGEMENTS.md) are part of the game from the first
+turns without saturating the early marginal value of training Warriors. The Militia (`UNIT_MILITIA`,
+strength 2, untrainable in cities, upgrades to Warrior) holds the front row; the backliner is a
+Slinger, Mystic, Mender, or Scout (docs/EARLY_UNITS.md, "Tier-1 roots").
+
+**2026-12-01: 3-unit Militia starting squads and Palace Guards** (the owner's decision). Squad
+sizes now start at 3 (`ENGAGEMENT_SQUAD_PLACES_BASE`) and unlock to 4 at Warfare and 5 at Military
+Strategy (docs/ENGAGEMENTS.md). Starting field squads dropped from 5 Warriors-led units to 3
+Militia-led units (`INITIAL_BASE_FREE_UNITS` 9 -> 7), and capitals get Palace Guards (rank 3,
+35/35) while non-capital cities start with Town Guards (rank 1, 20/20; docs/SIEGES.md).
 
 **2026-11-30: the home squad is removed** (the lead's default, accepted in advance by the owner,
 who may overrule it). Until then a player started with two squads, a home squad of five
 city-defense units that garrisoned the capital and the field squad. Every city now has a guard
-squad of five Town Guards from its founding (the owner's decision of the same day,
-docs/SIEGES.md), so the capital's Town Guards take the home squad's place: with both, every
-capital would start with ten defenders.
+squad from its founding (docs/SIEGES.md), so the capital's guards take the home squad's place.
 
 ## What a player starts with
 
@@ -21,9 +26,8 @@ capital would start with ten defenders.
   Lightbringer, the Doviello's Lucian. FFH2's free Warrior (the Khazad's two) stands in the squad
   now.
 - **The field squad** (`start_squads` in data/json/civilizations.jsonc: a list of squads, one a
-  civilization now): a list of unit classes of
-  up to `ENGAGEMENT_SQUAD_PLACES` (5) places, a large unit counting two (no kit has one). A class
-  is the civilization's own unit (`civ_unit`: the Doviello's Beastman, the Calabim's Bloodpet, the
+  civilization now): a list of unit classes filling the base squad size
+  (`ENGAGEMENT_SQUAD_PLACES_BASE`, 3). A class is the civilization's own unit (`civ_unit`: the
   Clan of Embers' Goblin, the Malakim's Lightbringer); a class the civilization lacks is skipped.
 - **The handicap's units** as before: the starting defense, worker and explore units of the
   handicap and, for an AI, its AI extras (`ai_starting_defense_units` and the like). The Deity AI
@@ -34,14 +38,10 @@ capital would start with ten defenders.
 
 | Civilization | Field squad | Why |
 |---|---|---|
-| Default (Luchuirp, Kuriotates, Sidar, Lanun, Balseraphs, Calabim, Illians, Malakim, Elohim, Ljosalfar, Grigori) | 3 Warriors, Slinger, Apprentice | the standard kit: a caster in the field |
-| Bannor | 3 Warriors, Slinger, Novice | priests, not mages |
-| Khazad | 4 Warriors, Slinger | no mages |
-| Hippus | 3 Warriors, 2 Scouts | riders: the Scouts become Horsemen |
-| Amurites, Sheaim | 3 Warriors, 2 Apprentices | mages |
-| Doviello | 4 Warriors, Slinger | beastmen in numbers |
-| Clan of Embers | 4 Warriors, Scout | a horde and a goblin |
-| Svartalfar | 3 Warriors, Scout, Apprentice | recon and illusion |
+| Default (Luchuirp, Kuriotates, Sidar, Lanun, Balseraphs, Calabim, Illians, Ljosalfar, Grigori, Khazad, Doviello) | 2 Militia, Slinger | the standard kit |
+| Bannor, Elohim, Malakim | 2 Militia, Mender (Lightbringer for Malakim) | disciples and healers |
+| Amurites, Sheaim | 2 Militia, Mystic | mages |
+| Hippus, Clan of Embers, Svartalfar | 2 Militia, Scout (Goblin for Clan of Embers) | riders, raiders, and recon |
 
 The home squads removed on 2026-11-30 were 3 Warriors with a Slinger and a Novice (the Elohim: 2
 Novices; the Ljosalfar and the Grigori: 2 Slingers), created with `UNITAI_CITY_DEFENSE` as the 1st
@@ -58,14 +58,14 @@ a starting civilization.
 units, calls `player_init_start_squads`: the field squad's units are created on the player's
 **starting plot**, for a human as for an AI (no scatter, no random draw), formed into one army
 (`army_form` without its sync), then the armies are synced and the army's squads auto-sorted
-(`squad_auto_sort_body`), so it stands as one Auto squad with its Warriors in the front row. The
+(`squad_auto_sort_body`), so it stands as one Auto squad with its two Militia in the front row. The
 field squad is the **1st Army**, the player's one army at the start (the other starting units get
 their one-unit armies at that sync, after it).
 
 - **Unit AI**: the field squad's units are created with `UNITAI_ATTACK`, for every player (the AI
   reads it; for a human it matters only under automation).
-- **The capital's defence** is its guard squad: the first city, like every city, is founded with
-  five Town Guards (docs/SIEGES.md).
+- **The capital's defence** is its guard squad: the first city is founded with a Palace and starts
+  with Palace Guards matching the owner's squad size (3 at start; docs/SIEGES.md).
 - **Only at game setup**: `init_free_units` runs once, for the players alive with no units and no
   cities. Players that enter later (the Infernals, the Mercurians, a vassal split off, a card's new
   civilization, `add_player`) create their own units elsewhere and get no squads.
@@ -84,13 +84,11 @@ their one-unit armies at that sync, after it).
 
 On turn 0 the Settler and the 1st Army stand on the starting plot (the Scout and the other free
 units where they were placed before: a human's around the plot, an AI's on it). The unit panel
-lists the six units of the plot; Squads… shows the army as one squad of five, its Warriors in the
-front row; the Armies screen lists the 1st Army and the Scout's one-unit army. When the Settler
-founds the capital, its five Town Guards stand in it. Screenshots
-(`node tools/start-squads-shots.mjs --bin <built>/ffh-play`, a new small game, seed 3, HD-2D):
-docs/shots/start-squads/start-plot.png, unit-panel.png, squads.png, armies.png. The capital's guard
-squad shows as any city's does (docs/SIEGES.md, "What the player sees of a guard squad").
-No text or tutorial named the starting Warrior.
+lists the four units of the plot; Squads… shows the army as one squad of three (3/3), its two
+Militia in the front row; the Armies screen lists the 1st Army and the Scout's one-unit army. When
+the Settler founds the capital, its three Palace Guards stand in it.
+The capital's guard squad shows as any city's does (docs/SIEGES.md, "What the player sees of a
+guard squad"). No text or tutorial named the starting Warrior.
 
 **Supply before the first city.** Until supply lines were removed (2026-11-29, docs/SUPPLY.md) a
 player with no city had no supply rule, so the starting armies needed no line however long the
@@ -98,9 +96,9 @@ Settler walked. There is no supply rule now, before the first city or after.
 
 ## Upkeep
 
-`INITIAL_BASE_FREE_UNITS` is 9 (FFH2: 4; 14 while there were two squads, 2026-11-29 to
-2026-11-30): the five units of the field squad are free, so no handicap starts in deficit (a Deity
-player, 1 free unit from its handicap, would otherwise pay gold a turn from turn 1). A city's
+`INITIAL_BASE_FREE_UNITS` is 7 (FFH2: 4; 14 while there were two squads, 9 while the field squad
+had five units): the three units of the field squad are free, so no handicap starts in deficit (a
+Deity player, 1 free unit from its handicap, would otherwise pay gold a turn from turn 1). A city's
 guards cost no upkeep at all (docs/SIEGES.md). The define is read only by `player_init`
 (`base_free_units`).
 

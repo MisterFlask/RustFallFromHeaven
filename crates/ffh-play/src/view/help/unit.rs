@@ -189,26 +189,52 @@ pub fn card(d: &GameData, u: UnitType) -> Card {
 }
 
 /// The cities guard type `u` stands in (docs/SIEGES.md), from the data: `a city with a Palisade`,
-/// `a city with Walls, a Wall of Stone, or a Free City Charter` (the buildings whose `guard_unit`
-/// it is), `a city with no wall building` (the default type).
+/// `a city with a Palace`, `a city with a Wall of Stone, Walls, or a Free City Charter` (the
+/// buildings whose `guard_unit` it is), `a city with no Palace or wall building` (the default
+/// type).
 fn guard_of(d: &GameData, u: UnitType) -> String {
-    let with: Vec<String> = d
-        .guard_unit_buildings
-        .iter()
+    let mut seen_classes: Vec<BuildingClassType> = Vec::new();
+    let mut with: Vec<String> = Vec::new();
+    for &b in &d.guard_unit_buildings {
+        let bi = &d.buildings[b];
         // (A tier variant gives its Standard building's guards: named once, by the Standard.)
-        .filter(|&&b| d.buildings[b].guard_unit == Some(u) && d.buildings[b].variant_of.is_none())
-        .map(|&b| {
-            let n = display(d, b);
-            // (A plural name takes no article: Walls, Living Walls.)
-            if n.ends_with('s') {
-                n.into_owned()
-            } else if n.starts_with(['A', 'E', 'I', 'O', 'U']) {
-                format!("an {n}")
+        if bi.guard_unit != Some(u) || bi.variant_of.is_some() {
+            continue;
+        }
+        // When a class's default building sets `guard_unit` (Palace), every civ's palace inherits
+        // it; name the class once ("a Palace") instead of listing every civilization's palace.
+        let n = if let Some(cls) = bi.building_class_type {
+            let class_default_guard = d.building_classes[cls].default_building_index.is_some_and(|def| d.buildings[def].guard_unit == Some(u));
+            let multiple_in_class = d
+                .guard_unit_buildings
+                .iter()
+                .filter(|&&o| d.buildings[o].building_class_type == Some(cls) && d.buildings[o].guard_unit == Some(u) && d.buildings[o].variant_of.is_none())
+                .count()
+                > 1;
+            if class_default_guard && multiple_in_class {
+                if seen_classes.contains(&cls) {
+                    continue;
+                }
+                seen_classes.push(cls);
+                display(d, cls)
             } else {
-                format!("a {n}")
+                display(d, b)
             }
-        })
-        .collect();
+        } else {
+            display(d, b)
+        };
+        // (A plural name takes no article: Walls, Living Walls.)
+        let label = if n.ends_with('s') {
+            n.into_owned()
+        } else if n.starts_with(['A', 'E', 'I', 'O', 'U']) {
+            format!("an {n}")
+        } else {
+            format!("a {n}")
+        };
+        if !with.contains(&label) {
+            with.push(label);
+        }
+    }
     let mut out = match with.as_slice() {
         [] => String::new(),
         [one] => format!("a city with {one}"),
@@ -216,7 +242,7 @@ fn guard_of(d: &GameData, u: UnitType) -> String {
         [rest @ .., last] => format!("a city with {}, or {last}", rest.join(", ")),
     };
     if d.default_guard_unit == Some(u) {
-        out = if out.is_empty() { "a city with no wall building".to_string() } else { format!("{out}, or with no wall building") };
+        out = if out.is_empty() { "a city with no Palace or wall building".to_string() } else { format!("{out}, or with no Palace or wall building") };
     }
     if out.is_empty() {
         out = "a city".to_string();

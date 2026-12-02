@@ -240,7 +240,7 @@ fn squad_commands_change_the_board_the_views_show() {
     let ids: Vec<SquadId> = list.iter().map(|sq| SquadId(int(sq, "id") as u32)).collect();
     run(&mut g, &Command::SquadSort { squads: ids }).unwrap();
     let list = check_consistent(&g, &units);
-    let cap = g.d.defines.engagement_squad_places as usize;
+    let cap = g.player_squad_places(H) as usize;
     assert_eq!(list.len(), units.len().div_ceil(cap), "{list:?}");
     assert!(list.iter().all(|sq| flag(sq, "auto")), "{list:?}");
 }

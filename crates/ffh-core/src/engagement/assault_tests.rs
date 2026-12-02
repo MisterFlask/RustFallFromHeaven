@@ -57,6 +57,11 @@ fn world_with(extra: &[&str]) -> World {
     let (x, y) = g.map.xy(to);
     let city = g.player_init_city(p1, x, y, true, true);
     let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+    for t in [t0, t1] {
+        for tech in ["TECH_WARFARE", "TECH_MILITARY_STRATEGY"] {
+            g.team_set_has_tech(t, d.t::<TechType>(tech), true, None, false, false);
+        }
+    }
     g.team_declare_war(t0, t1, false, None);
     let mk = |g: &mut Game, owner: PlayerId, name: &str, at: PlotIdx| {
         let (x, y) = g.map.xy(at);

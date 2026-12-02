@@ -1459,14 +1459,16 @@ pub fn best_unit(g: &Game, c: CityId, role: Role) -> Option<UnitType> {
 }
 
 /// The attacker city `c` trains for `role` as player's attacker number `attackers` (those alive
-/// and in training, from 0): [`best_unit`], except that while that is a tier-1 unit the fourth
-/// and fifth of every five are a tier-1 back-row unit ([`back_row_unit`]), so an early squad of
-/// five (docs/ENGAGEMENTS.md, "Squads") stands three in front and two behind. Ad hoc
-/// (docs/EARLY_UNITS.md, "Tier-1 roots"): the Slinger, the Apprentice and the Novice are weaker
-/// than a Warrior by the power `best_unit` weighs, so it never picks them on its own.
+/// and in training, from 0): [`best_unit`], except that while that is a tier-1 unit the back-row
+/// share of each squad's places is a tier-1 back-row unit ([`back_row_unit`]), so early squads
+/// stand 2+1 at size 3, 3+1 at size 4, and 3+2 at size 5. Ad hoc (docs/EARLY_UNITS.md,
+/// "Tier-1 roots"): the Slinger, the Mystic and the Mender are weaker than a Warrior by the
+/// power `best_unit` weighs, so it never picks them on its own.
 pub(crate) fn attacker_unit(g: &Game, c: CityId, role: Role, attackers: i32) -> Option<UnitType> {
     let best = best_unit(g, c, role)?;
-    if g.d.units[best].tier <= 1 && attackers.rem_euclid(5) >= 3 {
+    let cap = g.player_squad_places(g.cities[c].owner).max(1);
+    let front = (cap + 1) / 2;
+    if g.d.units[best].tier <= 1 && attackers.rem_euclid(cap) >= front {
         if let Some(u) = back_row_unit(g, c) {
             return Some(u);
         }
@@ -1826,7 +1828,7 @@ mod tests {
         let c = g.player_init_city(p, 4, 5, true, true);
         let plot = g.city_plot(c);
         let (n, power, soldiers) = garrison(&g, p, plot);
-        assert_eq!((n, soldiers), (g.d.defines.city_guards, 0));
+        assert_eq!((n, soldiers), (g.city_guard_cap(c), 0));
         assert!(power > 0);
         assert_eq!(local_threat(&g, p, plot, 3), 0);
         assert!(!trains_garrison(&g, c), "the guards meet the quota");

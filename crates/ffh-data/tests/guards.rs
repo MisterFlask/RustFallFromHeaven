@@ -17,7 +17,13 @@ fn building(name: &str) -> &'static BuildingInfo {
 
 #[test]
 fn the_guard_types_and_their_ranks() {
-    let ranks = [("UNIT_TOWN_GUARD", 1), ("UNIT_PALISADE_GUARD", 2), ("UNIT_WALL_GUARD", 3), ("UNIT_TREANT_GUARD", 4)];
+    let ranks = [
+        ("UNIT_TOWN_GUARD", 1),
+        ("UNIT_PALISADE_GUARD", 2),
+        ("UNIT_PALACE_GUARD", 3),
+        ("UNIT_WALL_GUARD", 4),
+        ("UNIT_TREANT_GUARD", 5),
+    ];
     for (name, rank) in ranks {
         let info = &d().units[unit(name)];
         assert_eq!(info.city_guard, rank, "{name}");
@@ -32,7 +38,10 @@ fn the_guard_types_and_their_ranks() {
     }
     // Exactly one default type; every other unit is no guard.
     assert_eq!(d().default_guard_unit, Some(unit("UNIT_TOWN_GUARD")));
-    assert_eq!(d().units.iter().filter(|u| u.city_guard > 0).count(), 4);
+    assert_eq!(d().units.iter().filter(|u| u.city_guard > 0).count(), 5);
+    let palace = &d().units[unit("UNIT_PALACE_GUARD")];
+    assert_eq!(d().text.name(&palace.base.description), "Palace Guard");
+    assert_eq!(palace.stats, Some([60, 35, 35, 0, 28, 90, 0, 10, 4]));
     let treant = &d().units[unit("UNIT_TREANT_GUARD")];
     assert_eq!(treant.unit_combat_type, None);
     assert_eq!(d().text.name(&treant.base.description), "Treant Guard");
@@ -42,6 +51,8 @@ fn the_guard_types_and_their_ranks() {
 fn the_wall_buildings_set_the_guard_type() {
     let cases = [
         ("BUILDING_PALISADE", "UNIT_PALISADE_GUARD"),
+        ("BUILDING_PALACE_BANNOR", "UNIT_PALACE_GUARD"),
+        ("BUILDING_PALACE_AMURITES", "UNIT_PALACE_GUARD"),
         ("BUILDING_WALLS", "UNIT_WALL_GUARD"),
         ("BUILDING_WALL_OF_STONE", "UNIT_WALL_GUARD"),
         ("BUILDING_LIVING_WALLS", "UNIT_TREANT_GUARD"),
@@ -49,6 +60,11 @@ fn the_wall_buildings_set_the_guard_type() {
     ];
     for (b, u) in cases {
         assert_eq!(building(b).guard_unit, Some(unit(u)), "{b}");
+    }
+    // Every Palace inherits UNIT_PALACE_GUARD from the Palace class's default building.
+    let palace_class = d().t::<BuildingClassType>("BUILDINGCLASS_PALACE");
+    for b in d().buildings.keys().filter(|&b| d().buildings[b].building_class_type == Some(palace_class)) {
+        assert_eq!(d().buildings[b].guard_unit, Some(unit("UNIT_PALACE_GUARD")), "{}", d().buildings[b].base.type_);
     }
     // Every tier variant inherits its Standard building's.
     for tier in ["LESSER", "FINE", "GRAND", "LEGENDARY"] {
@@ -60,10 +76,18 @@ fn the_wall_buildings_set_the_guard_type() {
         let u = d().buildings[b].guard_unit.unwrap();
         assert!(d().units[u].city_guard > 0, "{}", d().buildings[b].base.type_);
     }
-    // No civilization has a wall building of its own: the guard buildings are the ones above.
+    // Guard buildings are the Palaces and the wall buildings above.
     let mut names: Vec<&str> = d().guard_unit_buildings.iter().map(|&b| d().buildings[b].base.type_.as_str()).collect();
     names.sort();
-    assert!(names.iter().all(|n| n.starts_with("BUILDING_PALISADE") || n.starts_with("BUILDING_WALLS") || ["BUILDING_WALL_OF_STONE", "BUILDING_LIVING_WALLS", "BUILDING_FREE_CITY_CHARTER"].contains(n)), "{names:?}");
+    assert!(
+        names.iter().all(|n| {
+            n.starts_with("BUILDING_PALISADE")
+                || n.starts_with("BUILDING_WALLS")
+                || n.starts_with("BUILDING_PALACE_")
+                || ["BUILDING_WALL_OF_STONE", "BUILDING_LIVING_WALLS", "BUILDING_FREE_CITY_CHARTER"].contains(n)
+        }),
+        "{names:?}"
+    );
 }
 
 #[test]
@@ -83,6 +107,7 @@ fn the_defines() {
     let x = &d().defines;
     assert_eq!((x.city_guards, x.guard_muster_percent), (5, 50));
     assert!(x.city_guards <= x.engagement_squad_places);
-    assert_eq!((x.barbarian_band_size, x.barbarian_band_turns, x.barbarian_band_max), (4, 40, 5));
-    assert_eq!(x.initial_base_free_units, 9);
+    assert_eq!((x.engagement_squad_places_base, x.engagement_squad_places), (3, 5));
+    assert_eq!((x.barbarian_band_size, x.barbarian_band_turns, x.barbarian_band_max), (3, 40, 5));
+    assert_eq!(x.initial_base_free_units, 7);
 }

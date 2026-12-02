@@ -385,7 +385,7 @@ fn a_city_released_by_the_charter_keeps_its_garrison_behind_stronger_walls() {
     // City guards (docs/SIEGES.md): the old owner's are gone; the Free City's squad is full at
     // once, of Wall Guards, and musters at the Charter's rate.
     let guards = w.g.city_guard_units(free);
-    assert_eq!(guards.len() as i32, d.defines.city_guards, "a full guard squad at once");
+    assert_eq!(guards.len() as i32, w.g.city_guard_cap(free), "a full guard squad at once");
     assert!(guards.iter().all(|&v| w.g.units[v].unit_type == d.t::<UnitType>("UNIT_WALL_GUARD")));
     assert_eq!(w.g.cities[free].guard_muster, 0);
     assert_eq!(w.g.city_guard_muster_change(free), 50);

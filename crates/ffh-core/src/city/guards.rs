@@ -132,11 +132,23 @@ impl Game {
         Some(u)
     }
 
-    /// Fills city `c`'s guard squad (`CITY_GUARDS`) with whole guards of its type, and sets its
-    /// muster to 0 (a founding; the Free City Charter).
+    /// The full size of city `c`'s guard squad: its owner's squad places (barbarians: the current
+    /// barbarian band size), capped at `CITY_GUARDS` (5).
+    pub fn city_guard_cap(&self, c: CityId) -> i32 {
+        let owner = self.cities[c].owner;
+        let places = if self.player_is_barbarian(owner) {
+            self.barbarian_band_size()
+        } else {
+            self.player_squad_places(owner)
+        };
+        places.min(self.d.defines.city_guards).max(1)
+    }
+
+    /// Fills city `c`'s guard squad ([`Game::city_guard_cap`]) with whole guards of its type, and
+    /// sets its muster to 0 (a founding; the Free City Charter).
     pub fn city_fill_guards(&mut self, c: CityId) {
         let t = self.city_guard_type(c);
-        let full = self.d.defines.city_guards;
+        let full = self.city_guard_cap(c);
         let mut n = self.city_guard_units(c).len() as i32;
         while n < full {
             if self.city_create_guard(c, t, 0).is_none() || !self.cities.contains(c) {
@@ -183,7 +195,7 @@ impl Game {
     /// The city's turn for its guards (module comment): the type change, then the muster.
     pub fn city_do_guards(&mut self, c: CityId) {
         self.city_sync_guard_type(c);
-        let full = self.d.defines.city_guards;
+        let full = self.city_guard_cap(c);
         let mut n = self.city_guard_units(c).len() as i32;
         if n >= full {
             self.cities[c].guard_muster = 0;
@@ -219,7 +231,7 @@ impl Game {
     pub fn city_guard_muster(&self, c: CityId) -> GuardMuster {
         let percent = self.cities[c].guard_muster;
         let stop = |s| GuardMuster { percent, per_turn: 0, turns: None, stopped: Some(s), half: false };
-        if self.city_guard_units(c).len() as i32 >= self.d.defines.city_guards {
+        if self.city_guard_units(c).len() as i32 >= self.city_guard_cap(c) {
             return stop(MusterStop::Full);
         }
         if self.city_is_occupation(c) {

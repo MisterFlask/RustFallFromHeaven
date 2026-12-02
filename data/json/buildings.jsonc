@@ -2321,6 +2321,7 @@
   },
   {
     "type": "BUILDING_PALACE_BANNOR",
+    "guard_unit": "UNIT_PALACE_GUARD",
     "building_class": "BUILDINGCLASS_PALACE",
     "description": "TXT_KEY_BUILDING_PALACE_BANNOR",
     "civilopedia": "TXT_KEY_BUILDING_PALACE_PEDIA",

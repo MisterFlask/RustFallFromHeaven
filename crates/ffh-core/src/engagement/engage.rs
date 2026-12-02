@@ -755,7 +755,7 @@ impl Game {
         let ctx = if is_sally { HitCtx::sally(from, to) } else { HitCtx::new(from, to) };
 
         // 1. Set-up.
-        let slots = self.engage_slots(&ctx);
+        let att_slots = self.engage_squad_slots_of(p);
         let forced = if is_sally { None } else { forced };
         // An assault's battle (assault.rs): ordered, not a sally, against a city.
         let assault = !is_sally && forced.is_none() && self.map.plots[to].plot_city.is_some_and(|c| self.cities.contains(c));
@@ -769,7 +769,7 @@ impl Game {
                     .into_iter()
                     .filter(|&u| self.units.contains(u) && !self.unit_is_dead(u) && self.unit_can_attack(u) && self.unit_engages_on_land(u))
                     .collect();
-                let f = self.engage_auto_formation(&pool, Side::Attacker, &slots, &ctx);
+                let f = self.engage_auto_formation(&pool, Side::Attacker, &att_slots, &ctx);
                 (pool, f, false, None)
             }
             (None, None) => {
@@ -790,6 +790,8 @@ impl Game {
         if candidates.is_empty() {
             return Err("there is nobody to fight there");
         }
+        let def_owner = candidates.first().map(|&u| self.units[u].owner);
+        let slots = self.engage_squad_slots_for(p, def_owner);
         self.tel_autopsy_battle(p, from, to, &force);
         // The plan as a human attacker saw it (preview.rs), before the summons are made: a
         // preview makes the same summons, with the same ids, in a copy of the game.
@@ -1283,7 +1285,8 @@ impl Game {
         if candidates.is_empty() {
             return Err("there is nobody to fight there");
         }
-        let slots = self.engage_slots(&ctx);
+        let def_owner = candidates.first().map(|&u| self.units[u].owner);
+        let slots = self.engage_squad_slots_for(p, def_owner);
         self.engage_setup(ctx, slots, vec![Place { unit: m, lane: 0, row: 0 }], candidates, &[])
     }
 

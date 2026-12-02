@@ -1,7 +1,7 @@
 # AI design (ffh-ai)
 
 `docs/AI_LOG.md` records earlier AI changes that did not hold, why, and what that implied. How an
-AI change is made and checked is in CLAUDE.md, "AI changes" (rewritten 2026-11-10): the work
+AI change is made and checked is specified below ("AI changes", rewritten 2026-11-10): the work
 starts from failures counted in played games, an estimate is checked as a predictor before a
 behaviour is built on it, a behaviour is judged where it fired, and the standard AI's win rate
 against copies of itself decides nothing. Rules changes give the AI something reasonable without
@@ -9,15 +9,106 @@ a gate. The measurements recorded in this file were made under the rules and the
 their time. `docs/ENTITIES.md` inventories, entity by entity, how far this AI uses every unit,
 building and spell, and the gaps that recur.
 
-**It plays the way an expert human would** (the owner's decision, 2026-10-21; CLAUDE.md, "AI
-changes"), and it is an opponent for a human: what counts is how it stands against a player who
+**It plays the way an expert human would** (the owner's decision, 2026-10-21; "What the AI is"
+below), and it is an opponent for a human: what counts is how it stands against a player who
 does what it does not. Against the C++ AI port it won on culture and runaways while fielding
 less than half the military and losing 12 cities a game to 7 (docs/CPPAI.md): its thin armies
 are safe only among copies of itself.
 
-**Probes** (the owner's decision, 2026-11-10; CLAUDE.md, "AI changes", "Probes"): variants that
+**Probes** (the owner's decision, 2026-11-10; docs/PROBES.md): variants that
 go all in on one strategy, to find overpowered and underpowered strategies and to give the
 standard AI opponents unlike itself. Rush, Horde, Turtle and Expand are built (docs/PROBES.md).
+
+## AI changes (principles and measurement loop)
+
+Rewritten 2026-11-10 (the owner's decision), from what the earlier rounds showed (docs/AI_LOG.md):
+ideas were built before anyone counted how often their situation arises, single switches were
+judged by a win rate that could not see them, rules were written where an estimate was missing,
+and the AI was only ever measured against itself.
+
+### What the AI is
+
+- **The AI plays the way an expert human would** (the owner's decision, 2026-10-21). In broad
+  strokes its strategy and tactics are the ones a strong player would conceptualize and could
+  explain: settle good land while it is free, defend what it holds, fight when it has the edge and
+  make peace when it does not, use every tool its civilization has, give up independence when
+  hopelessly behind. Flavor and fun override this where a rule below says so.
+- **It is an opponent for a human.** What matters is how it stands against a player who does
+  what it does not: masses an army, rushes, turtles. A result that holds only among copies of
+  itself (a defender is cheaper to rebuild than to keep, when no neighbour has an army) is a fact
+  about those opponents, not about the game.
+- **Civilizations use their unique mechanics** (the owner's decision, 2026-10-20): a
+  civilization's own units, spells and abilities are part of how it plays, so its AI uses them
+  whether or not they directly benefit it.
+- **Conquest and domination are a flavor drive** (the owner's decision, 2026-10-21): the Clan of
+  Embers, the Doviello, the Bannor, any other canonically warlike civilization, and every leader
+  with `TRAIT_AGGRESSIVE` play with an expansion drive, not a victory goal pursued once in reach:
+  they keep looking for the easiest way to grow -- a settler site or a weaker nearby civ's
+  cities -- and take it, again and again, whether or not it raises their win rate ("Victory
+  pursuit" below).
+- **Hopeless civilizations become vassals** (the owner's decision, 2026-10-21). A civilization
+  that has fallen hopelessly behind (in technology, power and its share of the world) offers to
+  become the vassal of a much stronger neighbour it is at least decently aligned with (no
+  good/evil opposition, an attitude its leader's pride accepts), and agrees when asked. One being
+  crushed in a war capitulates to the conqueror, whatever it thinks of it ("Vassal states" below).
+- **The AI does not pursue the Tower of Mastery or the Altar of the Luonnotar** (the owner's
+  decision, 2026-10-21: boring solitaire victories). It still stops a rival about to win one.
+- AI timing and AI-only restrictions belong in `ffh-ai`, not in the rules (docs/AI_ONLY_RULES.md
+  lists the rules' remaining AI-only branches, each group moved by its own decision).
+
+### How AI changes are checked
+
+- **A rules change** (a new system, a changed rule) is not gated on the AI at all: make the AI do
+  something with it that seems reasonably likely to be effective, ad hoc and unprincipled if need
+  be, and move on.
+- **An AI change is never kept or dropped on the standard AI's win rate or share against copies
+  of itself.** That number is zero-sum, noisy at any affordable sample, and falls when every
+  civilization conquers better. Do not measure it to decide.
+
+An AI-specific change goes through this loop, in this order; stop at the first step that fails.
+
+1. **Start from games, not from an idea.** The work list is what goes wrong in played games,
+   counted: every city lost, civilization eliminated, army that stood idle, caster that never
+   cast, attributed to a cause (telemetry, `review_game.py`, traces) and ranked by how often it
+   happens times what it costs. "An expert would do X" picks the fix for a counted failure; it is
+   not a reason to build X.
+2. **Count the firings before building.** A throwaway trace line for the situation (not the
+   behaviour) over a few dozen games: how often, on which turn, for whom. A situation that arises
+   in a few games, or after the game is decided, is dropped here.
+3. **Estimate first, and check the estimate against what happened.** A behaviour that depends on
+   a prediction (the city falls, the line can be cut, the stack wins, raiders will come) gets the
+   estimator built and measured as a predictor first: predicted against observed over many games.
+   Build the decision only on an estimator that is right. Prefer an estimator that runs the
+   rules' own code (`combat_sim` / `engage_preview`) to thresholds and weights: it stays right
+   when the rules change.
+4. **Judge the behaviour where it fired.** Did it do what it was meant to there: the city held,
+   the stack took its city with fewer losses, the caster lived. Use forks of the game just before
+   a firing (`tools/ai-branch.sh`), traces and counts over many games. One fork is an anecdote:
+   judge on many firings, and on what the units and cities did, not on the score.
+5. **Follow the chain before judging the first link.** The AI's heuristics cover for each other:
+   fixing one often exposes the deficiency it was hiding (the reckless attacks were keeping
+   raiders off the cities). When a sound fix costs something elsewhere, find what it exposed, fix
+   that too, and judge the package. Revert only when the idea itself was wrong or the chain is not
+   worth following; say which in docs/AI_LOG.md.
+6. **Guardrail, not verdict.** Before keeping a package, one wide run against the base
+   (`tools/agents/ab.sh`) to see that nothing broad broke: military at turn 100, cities lost to
+   barbarians and to civilizations, eliminations, research. A clear break is a link in the chain
+   (step 5); a flat result is a pass.
+7. **Play it against something that is not itself.** Where the change concerns war, defense or
+   force building, the opponents that matter are the probes (docs/PROBES.md), not six copies of
+   the same build. For a general behaviour, also give the change to one player against opponents
+   without it (`civ_ab.py --civ all --new-env FFH_AI_<NAME>_ONLY={civ}`) and read what happened
+   to that player's cities and armies, not its win rate.
+
+The instruments for these steps, the current baseline and the work list it gives are in
+"The improvement scheme" below: the autopsy (step 1, docs/AUTOPSY.md), the prediction ledger
+(step 3, docs/CALIBRATION.md), fork rollouts (step 4, `tools/ai-branch.sh --rolls`), the probes
+(step 7, docs/PROBES.md).
+
+`docs/AI_LOG.md` records attempts worth remembering and what their games showed: read the entries
+for an area before working in it.
+
+## Core requirements
 
 The C++ AI (CvPlayerAI/CvCityAI/CvUnitAI/CvTeamAI, ~60k lines, plus the Python AI hooks
 in CvGameUtils.py such as `AI_chooseTech`/`AI_chooseProduction`) is not ported. It is the

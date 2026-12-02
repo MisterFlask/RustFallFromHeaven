@@ -1,17 +1,36 @@
 # Probes: AIs that go all in on one strategy
 
 A probe is the standard AI (`crates/ffh-ai`) with a few of its priorities overridden so that it
-pushes one strategic direction as hard as it can and neglects the rest (CLAUDE.md, "Probes"). Probes
-are measuring instruments: opponents unlike the standard AI (the standard AI meets an army it would
-never build), and tests of whether a strategy is over- or underpowered. They do not play in the
-released game, and no test asserts how their games go.
+pushes one strategic direction as hard as it can and neglects the rest (the owner's decision,
+2026-11-10): an early rush, one unit line massed, settling without pause, a turtle that only
+researches, casters and summons above all, pillaging and cutting supply, culture, a religion spread
+everywhere. Built: Rush, Horde, Turtle, Expand; build another when a question needs it.
 
-The code is `crates/ffh-ai/src/probes.rs`. It is not a second AI: every override is consulted at one
-of the standard AI's own decision points, and everything a probe does not override plays as
-standard. Nothing names a unit, tech, building or civilization, and no turn number is fixed:
-attackers and defenders are what `production::best_unit` picks by the rules' strengths, targets come
-from the reach and power helpers of `diplomacy.rs`, readiness from `combat_sim`. Every tuning
-number is a named constant at the top of `probes.rs`.
+- **What they are for.** (a) Balance: a strategy that wins far more or far less than the standard
+  AI when pushed to the limit is a candidate overpowered or underpowered strategy, in the rules or
+  the data. (b) Opponents: the standard AI is measured against them (docs/AI.md, step 7), which is
+  how it meets an army it would never build. (c) Flavor: a probe that plays well and reads as a
+  civilization's or a leader's character may become how that one plays (the owner's call).
+- **Reading a result.** A probe that crushes the standard AI shows either a strategy too strong or
+  an AI that does not answer it. Tell them apart: if an expert has an answer within the rules (and
+  the AI can be given it), it is an AI gap and goes on the work list; if not, it is a balance
+  finding for the owner, reported with the numbers, not fixed in the AI. A probe that loses badly
+  shows a weak strategy only if it was played competently: look at its games first.
+- **How they are built.** In `crates/ffh-ai/src/probes.rs`, legal play and deterministic like the
+  rest, chosen per player from the environment as the switches are (`switches.rs`), so the standard
+  tools run them. A probe is exempt from "plays the way an expert human would" and from the flavor
+  rules (docs/AI.md); it must still execute its one strategy competently, or its result says
+  nothing. Keep each small: overrides of the standard AI's priorities (what to build, research, and
+  when to declare war), not a second AI. Every override is consulted at one of the standard AI's own
+  decision points, and everything a probe does not override plays as standard. Nothing names a unit,
+  tech, building or civilization, and no turn number is fixed: attackers and defenders are what
+  `production::best_unit` picks by the rules' strengths, targets come from the reach and power
+  helpers of `diplomacy.rs`, readiness from `combat_sim`. Every tuning number is a named constant at
+  the top of `probes.rs`. Probes are measuring tools: they do not play in the released game unless
+  (c) above makes one a civilization's play, and no test asserts how their games go.
+- **Win rate.** A probe's win rate against the standard AI is a legitimate measurement, unlike the
+  standard AI's against itself: the two sides differ in strategy, so the number says something about
+  it.
 
 ## Choosing a probe
 

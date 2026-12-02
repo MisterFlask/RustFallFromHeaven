@@ -48,35 +48,39 @@ a city, of the city's type unless a type change waits for a siege to end).
 
 ## Guards
 
-**What they are.** Every city has a **guard squad**: up to `CITY_GUARDS` (5; never more than
-`ENGAGEMENT_SQUAD_PLACES`) **guards**, real units of a type set by the city's wall building. A
-guard has a unit id, stands on the city's plot, shows in every list of the plot's units, is hit by
-spells and collateral as any unit, and defends. It never leaves the city. A unit type is a guard
-type when its `city_guard` (`UnitInfo::city_guard`, a rank) is above 0
-(`Game::unit_is_city_guard`).
+**What they are.** Every city has a **guard squad**: up to its owner's squad size
+(`Game::city_guard_cap`: `player_squad_places(owner).min(CITY_GUARDS)`, so 3 at start, 4 at
+Warfare, 5 at Military Strategy; barbarian cities match `barbarian_band_size().min(CITY_GUARDS)`)
+**guards**, real units of a type set by the city's Palace or wall building. A guard has a unit id,
+stands on the city's plot, shows in every list of the plot's units, is hit by spells and collateral
+as any unit, and defends. It never leaves the city. A unit type is a guard type when its
+`city_guard` (`UnitInfo::city_guard`, a rank) is above 0 (`Game::unit_is_city_guard`).
 
 | Type | Rank | City has | HP | Attack | Defence | Magic defence | Rows (front / middle / rear) | Row order |
 |---|---|---|---|---|---|---|---|---|
-| Town Guard (`UNIT_TOWN_GUARD`) | 1 | no wall building | 60 | 20 | 20 | 15 | STRIKE 2 / 1 / 1 | front, middle, rear |
+| Town Guard (`UNIT_TOWN_GUARD`) | 1 | no Palace or wall building | 60 | 20 | 20 | 15 | STRIKE 2 / 1 / 1 | front, middle, rear |
 | Palisade Guard (`UNIT_PALISADE_GUARD`) | 2 | a Palisade | 60 | 30 | 30 | 22 | STRIKE 2 / 1 / 1 | front, middle, rear |
-| Wall Guard (`UNIT_WALL_GUARD`) | 3 | Walls or a Wall of Stone | 60 | 30 | 30 | 30 | SHOOT 1 / 2 / 2 | middle, rear, front |
-| Treant Guard (`UNIT_TREANT_GUARD`) | 4 | the Living Walls (a card) | 90 | 100 | 30 | 30 | STRIKE 1 / 1 / 1 | front, middle, rear |
+| Palace Guard (`UNIT_PALACE_GUARD`) | 3 | a Palace | 60 | 35 | 35 | 28 | STRIKE 2 / 1 / 1 | front, middle, rear |
+| Wall Guard (`UNIT_WALL_GUARD`) | 4 | Walls or a Wall of Stone | 60 | 30 | 30 | 30 | SHOOT 1 / 2 / 2 | middle, rear, front |
+| Treant Guard (`UNIT_TREANT_GUARD`) | 5 | the Living Walls (a card) | 90 | 100 | 30 | 30 | STRIKE 1 / 1 / 1 | front, middle, rear |
 
-The Palisade Guard has the Warrior's sheet; the Wall Guard the Archer's (accuracy 95, evasion 5)
-with HP 60 in place of the Archer's 40. Every guard type is `DOMAIN_IMMOBILE` with 0 moves,
-`only_defensive`, `no_defensive_bonus`, `no_experience`, `UNITAI_CITY_DEFENSE`, cost -1 (never
-trained), and has no military support, military happiness, culture garrison, power, asset, XP
-values, upgrade or weapon tier.
+The Palisade Guard has the Warrior's sheet; the Palace Guard (added 2026-12-01, the owner's
+decision) sits above Palisade Guard and below Wall Guard; the Wall Guard has the Archer's
+(accuracy 95, evasion 5) with HP 60 in place of the Archer's 40. Every guard type is
+`DOMAIN_IMMOBILE` with 0 moves, `only_defensive`, `no_defensive_bonus`, `no_experience`,
+`UNITAI_CITY_DEFENSE`, cost -1 (never trained), and has no military support, military happiness,
+culture garrison, power, asset, XP values, upgrade or weapon tier.
 
 - **Which cities.** Every city: barbarian cities, outposts and the cities of players that entered
   late included.
 - **Their type** is the guard type of the highest rank among the Town Guard (the type of rank 1,
   found at load) and the `guard_unit` of each building the city has (`guard_unit` on
-  `buildings.jsonc`; a tier variant inherits its Standard building's). Palisade: Palisade Guard.
-  Walls and Wall of Stone: Wall Guard. The Living Walls: Treant Guard. The Free City Charter's
-  building: Wall Guard. No civilization has a wall building of its own.
+  `buildings.jsonc`; a tier variant inherits its Standard building's, and a building class whose
+  default building sets `guard_unit`—every `BUILDINGCLASS_PALACE` building—inherits it). Palisade:
+  Palisade Guard. Palace: Palace Guard. Walls and Wall of Stone: Wall Guard. The Living Walls:
+  Treant Guard. The Free City Charter's building: Wall Guard.
 - **Founding.** A city that is founded (a settler, a barbarian city the rules create, any other
-  founding that is no change of owner) starts with all its guards, whole.
+  founding that is no change of owner) starts with all its guards (`city_guard_cap`), whole.
 - **A change of owner** (conquest, trade, gift, culture flip, liberation, a vassal's hand-over, a
   spell): the old owner's guards are removed without any kill effect (no kill event, no capture,
   no XP, no fallen record for Resurrection); the new owner's city starts with **none** and its

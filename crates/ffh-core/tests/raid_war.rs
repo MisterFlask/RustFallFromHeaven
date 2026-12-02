@@ -56,6 +56,9 @@ fn world() -> World {
     let p = [PlayerId(0), PlayerId(1), PlayerId(2)];
     let t = p.map(|p| g.players[p].team);
     for a in 0..3 {
+        for tech in ["TECH_WARFARE", "TECH_MILITARY_STRATEGY"] {
+            g.team_set_has_tech(t[a], d.t::<TechType>(tech), true, None, false, false);
+        }
         for b in a + 1..3 {
             g.team_meet(t[a], t[b], false);
         }

@@ -106,12 +106,16 @@ pub fn body_label(g: &Game, body: SquadBody) -> String {
     }
 }
 
-fn layout_json(g: &Game, l: &SquadLayout, num: u32) -> Json {
+fn layout_json(g: &Game, owner: PlayerId, l: &SquadLayout, num: u32) -> Json {
     let (kind, army, city) = match l.body {
         SquadBody::Army(a) => ("army", Some(a), None),
         SquadBody::Garrison(c) => ("garrison", None, Some(c)),
         SquadBody::Guard(c) => ("guard", None, Some(c)),
         SquadBody::Loose => ("loose", None, None),
+    };
+    let max_places = match l.body {
+        SquadBody::Guard(c) => g.city_guard_cap(c),
+        _ => g.player_squad_places(owner),
     };
     let places: i32 = l.units().iter().map(|&(u, _)| 1 + g.unit_engage_large(u) as i32).sum();
     crate::jobj! {
@@ -125,7 +129,7 @@ fn layout_json(g: &Game, l: &SquadLayout, num: u32) -> Json {
         // A commissioned army's squad (docs/MUSTER.md, section 7): dealt at each battle, read only.
         "dealt" => l.squad.is_some_and(|s| g.squad_is_dealt(s)) || matches!(l.body, SquadBody::Army(a) if g.army_squads_dealt(a)),
         "places" => places,
-        "max_places" => g.squad_places(),
+        "max_places" => max_places,
         "cells" => Json::Arr(l.cells.iter().map(|&c| Json::from(c)).collect()),
     }
 }
@@ -138,7 +142,7 @@ pub fn plot_squads(v: &Viewer, plot: PlotIdx, body: Option<SquadBody>) -> Json {
     let g = v.g;
     let layouts = g.squad_layouts_at(v.h, plot);
     let nums = Game::squad_numbers(&layouts);
-    Json::Arr(layouts.iter().zip(nums).filter(|(l, _)| body.is_none_or(|b| l.body == b)).map(|(l, n)| layout_json(g, l, n)).collect())
+    Json::Arr(layouts.iter().zip(nums).filter(|(l, _)| body.is_none_or(|b| l.body == b)).map(|(l, n)| layout_json(g, v.h, l, n)).collect())
 }
 
 /// Every owner's squads on a plot the human sees (the plot query's `squads`, for the read-only
@@ -168,7 +172,7 @@ pub fn owner_squads(v: &Viewer, plot: PlotIdx) -> Json {
                         *c = None;
                     }
                 }
-                l.cells.iter().any(Option::is_some).then(|| layout_json(g, &l, n))
+                l.cells.iter().any(Option::is_some).then(|| layout_json(g, p, &l, n))
             })
             .collect();
         (!squads.is_empty()).then(|| crate::jobj! { "player" => p, "squads" => Json::Arr(squads) })

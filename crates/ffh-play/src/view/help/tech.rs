@@ -298,6 +298,11 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         b.push_str(NEWLINE);
         b.push_str(&txt(d, "TXT_KEY_MISC_HAPPINESS_ALL_CITIES", &[Arg::N(info.happiness.abs()), Arg::S(icon)]));
     }
+    if info.squad_places_change != 0 {
+        let n = info.squad_places_change;
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]{:+} squad {}", n, if n.abs() == 1 { "place" } else { "places" }));
+    }
     if info.first_free_techs > 0 && nobody_knows {
         b.push_str(NEWLINE);
         b.push_str(&if info.first_free_techs == 1 {

@@ -122,19 +122,21 @@ data in `crates/ffh-data/tests/engagement_data.rs` and `engagement_overrides.rs`
 
 ## The rules
 
-**The field** (the owner's decision, 2026-11-21: frontage is gone). One battle is one squad
-against one squad (below, "Squads"). Each side stands on a grid of 3 rows (front 0, middle 1, rear
-2) by 3 lanes, and commits up to `ENGAGEMENT_SQUAD_PLACES` (5) places, whatever the ground
-(`slots.rs`; the slots of a side no longer change with the terrain, a feature, hills, a river or a
-city's defence). A large unit (`bLarge`, below) fills two cells side by side in one row and counts
-2 places, and is the front or back unit of both its lanes. Nothing stands on top of a squad: a
-city's guards (docs/SIEGES.md) are units in a squad of their own. (Until 2026-11-30 a walled
-city's Sentinels held fixed cells in the defender's front row, on top of its squad.)
+**The field** (the owner's decision, 2026-11-21: frontage is gone; 2026-12-01: squad sizes unlock
+with technology). One battle is one squad against one squad (below, "Squads"). Each side stands on
+a grid of 3 rows (front 0, middle 1, rear 2) by 3 lanes, and commits up to its team's squad size
+(`Game::team_squad_places`: starts at `ENGAGEMENT_SQUAD_PLACES_BASE` (3), +1 at Warfare, +1 at
+Military Strategy, capped at `ENGAGEMENT_SQUAD_PLACES` (5)), whatever the ground (`slots.rs`; the
+slots of a side no longer change with the terrain, a feature, hills, a river or a city's defence).
+A large unit (`bLarge`, below) fills two cells side by side in one row and counts 2 places, and is
+the front or back unit of both its lanes. Nothing stands on top of a squad: a city's guards
+(docs/SIEGES.md) are units in a squad of their own. (Until 2026-11-30 a walled city's Sentinels
+held fixed cells in the defender's front row, on top of its squad.)
 
 **Squads** (the owner's design, 2026-11-21; `army/squad.rs`, `engagement/squads.rs`; tests in
 `crates/ffh-core/tests/squads.rs`). Every land unit that fights stands in a squad: a 3 by 3 grid
-of up to 5 places, kept between battles (`Game::squads`, `Unit::squad`, `Unit::squad_cell`, `row
-* 3 + lane`).
+of up to its owner's squad places (3 -> 4 -> 5), kept between battles (`Game::squads`,
+`Unit::squad`, `Unit::squad_cell`, `row * 3 + lane`).
 
 - *Bodies.* A squad belongs to an army, a city's garrison, a city's guards (`SquadBody::Guard`:
   that city's guard units only, docs/SIEGES.md), or none (loose: heroes, summons,

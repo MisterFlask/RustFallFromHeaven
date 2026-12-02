@@ -113,14 +113,15 @@ mustering army stands in a city of its owner. Telemetry: `muster` (`ordered`, `d
 For every player, the AI included. The barbarians pay none.
 
 - **Counted soldiers**: every soldier, less each city's garrison up to one squad
-  (`ENGAGEMENT_SQUAD_PLACES`, 5 places), less each commissioned army up to its commission's
-  squads (`COMMISSION_SQUADS`, 4 squads: 20 places). Within a garrison or an army the units that
+  (`player_squad_places`: 3, 4 at Warfare, 5 at Military Strategy), less each commissioned army up
+  to its commission's squads (`COMMISSION_SQUADS`, 4 squads: 12 / 16 / 20 places). Within a
+  garrison or an army the units that
   fill the fewest places are left out first **(default)**, so the most units are left out.
 - **The allowance** is flat: `SOLDIER_ALLOWANCE` (35). It does not grow with population.
 - **The curve**: each counted soldier past the allowance costs 1 gold more than the one before:
   the first 1, the second 2. `n` past the allowance cost `n × (n + 1) / 2` gold a turn.
 - **It is added to the unit upkeep as it was** **(default)**. That rule is unchanged: 1 gold for
-  each unit past the free units (14 + 24% of population at the start, the handicap's and the
+  each unit past the free units (7 + 24% of population at the start, the handicap's and the
   civics' changes). So nothing costs less than before, and nothing costs more below 36 counted
   soldiers. The curve's gold is multiplied by the handicap's unit cost percents with the rest
   **(default)**.
@@ -170,9 +171,10 @@ Military State (Labor, `TECH_WARFARE`) is the military civic: the civics' flag `
   `Game::army_commission_refusal`).
 - Giving a commission ends a muster the army holds (section 3: its picks are withdrawn from the
   city's queue) **(default)**: the army musters again from the pool.
-- **A commission covers 4 squads (20 places).** The army may hold more **(default)**: its
-  soldiers past 20 places are counted by the curve, and it musters no further than 20 places
-  (its units and its picks together). Nothing refuses a join or splits an army.
+- **A commission covers 4 squads (`player_commission_places`: 12 / 16 / 20 places).** The army may
+  hold more **(default)**: its soldiers past those places are counted by the curve, and it musters
+  no further than those places (its units and its picks together). Nothing refuses a join or splits
+  an army.
 - A commissioned army:
   - is left out of the curve (section 4);
   - musters from the pool (section 6);

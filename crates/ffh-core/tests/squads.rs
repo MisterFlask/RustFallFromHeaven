@@ -44,6 +44,11 @@ fn world() -> World {
     g.map.plots[to].terrain_type = Some(grass);
     let (p0, p1) = (PlayerId(0), PlayerId(1));
     let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+    for t in [t0, t1] {
+        for tech in ["TECH_WARFARE", "TECH_MILITARY_STRATEGY"] {
+            g.team_set_has_tech(t, d.t::<TechType>(tech), true, None, false, false);
+        }
+    }
     g.team_declare_war(t0, t1, false, None);
     World { g, p0, p1, from, to }
 }
@@ -235,4 +240,48 @@ fn a_move_to_another_bodys_squad_changes_its_body() {
     assert!(w.g.squad_move(p0, third[0], SquadDest::Squad(target), None).is_err(), "no place left");
     assert_eq!(w.g.unit_squad_body(third[0]), SquadBody::Army(c));
     assert_ne!(w.g.units[third[0]].squad, Some(target));
+}
+
+#[test]
+fn squad_size_unlocks_with_warfare_and_military_strategy() {
+    let mut w = world();
+    let d = w.g.d;
+    let (p0, from) = (w.p0, w.from);
+    let t0 = w.g.players[p0].team;
+    let warfare = d.t::<TechType>("TECH_WARFARE");
+    let mil_strat = d.t::<TechType>("TECH_MILITARY_STRATEGY");
+    // Strip both techs to verify the turn-0 base squad size (3).
+    w.g.team_set_has_tech(t0, warfare, false, None, false, false);
+    w.g.team_set_has_tech(t0, mil_strat, false, None, false, false);
+    assert_eq!(w.g.player_squad_places(p0), 3);
+    assert_eq!(w.g.player_commission_places(p0), 12);
+    // 5 units at cap 3 split into 2 squads (3 + 2), and moving a 4th into the full 3-place squad is refused.
+    let mut us = w.units(p0, "UNIT_WARRIOR", from, 3);
+    us.extend(w.units(p0, "UNIT_SLINGER", from, 2));
+    w.g.army_form(p0, &us).expect("formed");
+    let sqs = w.squads(p0, from);
+    assert_eq!(sqs.len(), 2, "5 units at cap 3 form 2 squads: {sqs:?}");
+    let full3 = sqs.iter().find(|s| s.1.len() == 3).unwrap().0;
+    let extra = sqs.iter().find(|s| s.1.len() == 2).unwrap().1[0].0;
+    assert!(w.g.squad_move(p0, extra, SquadDest::Squad(full3), None).is_err(), "cap 3 refuses 4th place");
+    // Warfare unlocks cap 4: the 4th unit can join, a 5th is refused; auto-sort evens 5 into 2 + 3.
+    w.g.team_set_has_tech(t0, warfare, true, Some(p0), false, false);
+    assert_eq!(w.g.player_squad_places(p0), 4);
+    assert_eq!(w.g.player_commission_places(p0), 16);
+    w.g.squad_move(p0, extra, SquadDest::Squad(full3), None).expect("cap 4 accepts 4th place");
+    let fifth = w.squads(p0, from).into_iter().find(|s| s.0 != full3).unwrap().1[0].0;
+    assert!(w.g.squad_move(p0, fifth, SquadDest::Squad(full3), None).is_err(), "cap 4 refuses 5th place");
+    let ids: Vec<SquadId> = w.squads(p0, from).into_iter().map(|s| s.0).collect();
+    w.g.squad_auto_sort(p0, &ids).unwrap();
+    let mut sizes: Vec<usize> = w.squads(p0, from).into_iter().map(|s| s.1.len()).collect();
+    sizes.sort();
+    assert_eq!(sizes, vec![2, 3]);
+    // Military Strategy unlocks cap 5: auto-sort packs all 5 into 1 squad.
+    w.g.team_set_has_tech(t0, mil_strat, true, Some(p0), false, false);
+    assert_eq!(w.g.player_squad_places(p0), 5);
+    assert_eq!(w.g.player_commission_places(p0), 20);
+    let ids: Vec<SquadId> = w.squads(p0, from).into_iter().map(|s| s.0).collect();
+    w.g.squad_auto_sort(p0, &ids).unwrap();
+    assert_eq!(w.squads(p0, from).len(), 1);
+    assert_eq!(w.squads(p0, from)[0].1.len(), 5);
 }

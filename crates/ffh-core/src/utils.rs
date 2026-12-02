@@ -1789,8 +1789,9 @@ mod tests {
         // Worker, the Mud Golem and the Work Boat back, docs/EMPIRE.md section 5; +314 pairs and
         // +795 in all: the Slinger, the Apprentice and the Novice, docs/EARLY_UNITS.md "Tier-1
         // roots". The Colonist was removed; +310 pairs and +530 in all: the three city guard types
-        // in, the Sentinel out, docs/SIEGES.md.)
-        assert_eq!((n, own_promotions * own_units), (27108, 87980));
+        // in, the Sentinel out, docs/SIEGES.md; +213 pairs and +530 in all: Palace Guard and
+        // Militia, docs/SIEGES.md, docs/START.md.)
+        assert_eq!((n, own_promotions * own_units), (27321, 88510));
     }
 
     #[test]

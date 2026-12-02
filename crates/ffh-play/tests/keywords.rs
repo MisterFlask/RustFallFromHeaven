@@ -147,7 +147,7 @@ fn the_guard_reminder_holds_the_defines_numbers() {
     let r = ffh_play::view::keywords::reminder(d, k);
     let df = &d.defines;
     assert!(df.guard_muster_percent > 0 && 100 % df.guard_muster_percent == 0, "{}", df.guard_muster_percent);
-    assert!(r.contains(&format!("Every city has {} guards.", df.city_guards)), "{r}");
+    assert!(r.contains(&format!("up to {}", df.city_guards)), "{r}");
     assert!(r.contains(&format!("A fallen guard returns every {} turns unless the city is besieged.", 100 / df.guard_muster_percent)), "{r}");
     assert_eq!(r.lines().count(), 5, "one rule a line: {r}");
     assert_eq!(ffh_play::view::keywords::name(d, k), "Guard");

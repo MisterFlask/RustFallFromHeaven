@@ -373,9 +373,9 @@ pub fn check(g: &Game) {
         }
         for &c in &g.players[p].cities {
             let guards = g.city_guard_units(c);
-            let (full, muster) = (g.d.defines.city_guards, g.cities[c].guard_muster);
+            let (full, muster) = (g.city_guard_cap(c), g.cities[c].guard_muster);
             if guards.len() as i32 > full {
-                fail(format!("city {} of player {} has {} guards", g.cities[c].name, p.0, guards.len()));
+                fail(format!("city {} of player {} has {} guards (cap {full})", g.cities[c].name, p.0, guards.len()));
             }
             if !(0..100).contains(&muster) || (guards.len() as i32 == full && muster != 0) {
                 fail(format!("city {} of player {} has {} guards and muster {muster}", g.cities[c].name, p.0, guards.len()));

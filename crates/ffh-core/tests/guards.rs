@@ -88,16 +88,17 @@ impl World {
     }
 
     fn full(&self) -> usize {
-        self.g.d.defines.city_guards as usize
+        self.g.city_guard_cap(self.city) as usize
     }
 }
 
 #[test]
-fn a_founded_city_has_five_whole_town_guards_in_one_sleeping_group() {
-    let w = world();
+fn a_founded_city_has_its_guard_squad_in_one_sleeping_group() {
+    let mut w = world();
+    // Capital (first city founded): has a Palace, so Palace Guards (size 3 at base squad size).
     let guards = w.guards();
-    assert_eq!(guards.len(), 5);
-    assert_eq!(w.types(), vec!["UNIT_TOWN_GUARD"; 5]);
+    assert_eq!(guards.len(), 3);
+    assert_eq!(w.types(), vec!["UNIT_PALACE_GUARD"; 3]);
     let group = w.g.units[guards[0]].group.expect("a group");
     for &u in &guards {
         let unit = &w.g.units[u];
@@ -107,23 +108,43 @@ fn a_founded_city_has_five_whole_town_guards_in_one_sleeping_group() {
         assert_eq!(unit.experience, 0);
         assert_eq!(w.g.unit_guard_city(u), Some(w.city));
     }
-    assert_eq!(w.g.groups[group].units.len(), 5, "guards only");
+    assert_eq!(w.g.groups[group].units.len(), 3, "guards only");
     assert_eq!(w.g.groups[group].activity_type, ActivityType::ACTIVITY_SLEEP);
     assert_eq!(w.g.cities[w.city].guard_muster, 0);
-    assert_eq!(w.g.player_num_city_guards(w.p0), 5);
+    assert_eq!(w.g.player_num_city_guards(w.p0), 3);
+    // A second (non-capital) city has no Palace, so Town Guards.
+    let c2 = w.g.player_init_city(w.p0, 12, 5, true, true);
+    let g2 = w.g.city_guard_units(c2);
+    assert_eq!(g2.len(), 3);
+    let town = w.g.d.t::<UnitType>("UNIT_TOWN_GUARD");
+    assert!(g2.iter().all(|&u| w.g.units[u].unit_type == town));
+    assert_eq!(w.g.player_num_city_guards(w.p0), 6);
 }
 
 #[test]
 fn each_wall_building_sets_the_guard_type() {
     let mut w = world();
-    let c = w.city;
+    // Use a non-capital city for the full Town -> Palisade -> Walls progression.
+    let c = w.g.player_init_city(w.p0, 12, 5, true, true);
+    let types_of = |w: &World, city: CityId| -> Vec<&'static str> {
+        let d = w.g.d;
+        w.g.city_guard_units(city).iter().map(|&u| d.units[w.g.units[u].unit_type].base.type_.as_str()).collect()
+    };
+    assert_eq!(types_of(&w, c), vec!["UNIT_TOWN_GUARD"; 3]);
     w.build(c, "BUILDING_PALISADE");
-    assert_eq!(w.types(), vec!["UNIT_PALISADE_GUARD"; 5]);
+    assert_eq!(types_of(&w, c), vec!["UNIT_PALISADE_GUARD"; 3]);
     let walls = w.build(c, "BUILDING_WALLS");
-    assert_eq!(w.types(), vec!["UNIT_WALL_GUARD"; 5], "the highest rank wins");
+    assert_eq!(types_of(&w, c), vec!["UNIT_WALL_GUARD"; 3], "the highest rank wins");
     w.g.city_set_num_real_building(c, walls, 0);
-    assert_eq!(w.types(), vec!["UNIT_PALISADE_GUARD"; 5], "a wall lost: back to the Palisade's");
-    let c2 = w.g.player_init_city(w.p0, 12, 5, true, true);
+    assert_eq!(types_of(&w, c), vec!["UNIT_PALISADE_GUARD"; 3], "a wall lost: back to the Palisade's");
+    // Capital: Palace Guard (rank 3) beats Palisade Guard (rank 2), yields to Wall Guard (rank 4).
+    let cap = w.city;
+    assert_eq!(types_of(&w, cap), vec!["UNIT_PALACE_GUARD"; 3]);
+    w.build(cap, "BUILDING_PALISADE");
+    assert_eq!(types_of(&w, cap), vec!["UNIT_PALACE_GUARD"; 3], "Palace Guard outranks Palisade Guard");
+    w.build(cap, "BUILDING_WALLS");
+    assert_eq!(types_of(&w, cap), vec!["UNIT_WALL_GUARD"; 3], "Walls outrank Palace Guard");
+    let c2 = w.g.player_init_city(w.p0, 16, 5, true, true);
     w.build(c2, "BUILDING_WALL_OF_STONE");
     assert_eq!(w.g.city_guard_type(c2), w.g.d.t::<UnitType>("UNIT_WALL_GUARD"));
     w.build(c2, "BUILDING_LIVING_WALLS");
@@ -141,32 +162,64 @@ fn each_wall_building_sets_the_guard_type() {
 }
 
 #[test]
+fn guard_cap_scales_with_squad_size_techs() {
+    let mut w = world();
+    let team = w.g.players[w.p0].team;
+    let c = w.city;
+    assert_eq!(w.g.player_squad_places(w.p0), 3);
+    assert_eq!(w.g.city_guard_cap(c), 3);
+    assert_eq!(w.guards().len(), 3);
+    // Warfare: squad size 4 -> city guard cap 4 -> musters the 4th guard in 2 turns.
+    let warfare = w.g.d.t::<TechType>("TECH_WARFARE");
+    w.g.team_set_has_tech(team, warfare, true, Some(w.p0), false, false);
+    assert_eq!(w.g.player_squad_places(w.p0), 4);
+    assert_eq!(w.g.city_guard_cap(c), 4);
+    w.g.city_do_guards(c);
+    assert_eq!((w.guards().len(), w.g.cities[c].guard_muster), (3, 50));
+    w.g.city_do_guards(c);
+    assert_eq!((w.guards().len(), w.g.cities[c].guard_muster), (4, 0));
+    // Military Strategy: squad size 5 -> city guard cap 5 -> newly founded city starts with 5.
+    let mil_strat = w.g.d.t::<TechType>("TECH_MILITARY_STRATEGY");
+    w.g.team_set_has_tech(team, mil_strat, true, Some(w.p0), false, false);
+    assert_eq!(w.g.player_squad_places(w.p0), 5);
+    assert_eq!(w.g.city_guard_cap(c), 5);
+    let c2 = w.g.player_init_city(w.p0, 12, 5, true, true);
+    assert_eq!(w.g.city_guard_units(c2).len(), 5);
+}
+
+#[test]
 fn a_type_change_keeps_each_guards_damage_and_waits_out_a_siege() {
     let mut w = world();
-    let c = w.city;
-    let hurt = w.guards()[0];
+    // Use a non-capital city so Palisade changes Town Guard -> Palisade Guard.
+    let c = w.g.player_init_city(w.p0, 12, 5, true, true);
+    let guards_of = |w: &World| w.g.city_guard_units(c);
+    let types_of = |w: &World| -> Vec<&'static str> {
+        let d = w.g.d;
+        guards_of(w).iter().map(|&u| d.units[w.g.units[u].unit_type].base.type_.as_str()).collect()
+    };
+    let hurt = guards_of(&w)[0];
     w.g.units[hurt].damage = 30;
     w.war();
-    let enemy = w.unit(w.p1, "UNIT_WARRIOR", 6, 5);
+    let enemy = w.unit(w.p1, "UNIT_WARRIOR", 13, 5);
     assert!(w.g.city_is_besieged(c));
     w.build(c, "BUILDING_PALISADE");
-    assert_eq!(w.types(), vec!["UNIT_TOWN_GUARD"; 5], "besieged: the old guards stay");
+    assert_eq!(types_of(&w), vec!["UNIT_TOWN_GUARD"; 3], "besieged: the old guards stay");
     assert!(w.g.cities[c].guard_type_waits);
     w.g.city_do_guards(c);
-    assert_eq!(w.types(), vec!["UNIT_TOWN_GUARD"; 5], "still besieged at its turn");
+    assert_eq!(types_of(&w), vec!["UNIT_TOWN_GUARD"; 3], "still besieged at its turn");
     w.g.unit_kill(enemy, false, None);
     assert!(!w.g.city_is_besieged(c));
     w.g.city_do_guards(c);
-    assert_eq!(w.types(), vec!["UNIT_PALISADE_GUARD"; 5], "the first turn not besieged");
+    assert_eq!(types_of(&w), vec!["UNIT_PALISADE_GUARD"; 3], "the first turn not besieged");
     assert!(!w.g.cities[c].guard_type_waits);
-    let mut damages: Vec<i32> = w.guards().iter().map(|&u| w.g.units[u].damage).collect();
+    let mut damages: Vec<i32> = guards_of(&w).iter().map(|&u| w.g.units[u].damage).collect();
     damages.sort();
-    assert_eq!(damages, vec![0, 0, 0, 0, 30], "each keeps its damage");
+    assert_eq!(damages, vec![0, 0, 30], "each keeps its damage");
     assert!(!w.g.units.contains(hurt), "the old unit is gone");
     // One group still, asleep.
-    let group = w.g.units[w.guards()[0]].group.unwrap();
-    assert!(w.guards().iter().all(|&u| w.g.units[u].group == Some(group)));
-    assert_eq!(w.g.groups[group].units.len(), 5);
+    let group = w.g.units[guards_of(&w)[0]].group.unwrap();
+    assert!(guards_of(&w).iter().all(|&u| w.g.units[u].group == Some(group)));
+    assert_eq!(w.g.groups[group].units.len(), 3);
     assert_eq!(w.g.groups[group].activity_type, ActivityType::ACTIVITY_SLEEP);
 }
 
@@ -174,16 +227,16 @@ fn a_type_change_keeps_each_guards_damage_and_waits_out_a_siege() {
 fn the_muster_makes_a_guard_every_two_turns_and_stops_under_siege() {
     let mut w = world();
     let c = w.city;
-    for u in w.guards().into_iter().take(3) {
+    for u in w.guards().into_iter().take(2) {
         w.g.unit_remove_quietly(u);
     }
-    assert_eq!(w.guards().len(), 2);
+    assert_eq!(w.guards().len(), 1);
     let mut counts = Vec::new();
-    for _ in 0..7 {
+    for _ in 0..5 {
         w.g.city_do_guards(c);
         counts.push((w.guards().len(), w.g.cities[c].guard_muster));
     }
-    assert_eq!(counts, vec![(2, 50), (3, 0), (3, 50), (4, 0), (4, 50), (5, 0), (5, 0)]);
+    assert_eq!(counts, vec![(1, 50), (2, 0), (2, 50), (3, 0), (3, 0)]);
     // Besieged (no harbour): nothing.
     w.g.unit_remove_quietly(w.guards()[0]);
     w.war();
@@ -191,7 +244,7 @@ fn the_muster_makes_a_guard_every_two_turns_and_stops_under_siege() {
     for _ in 0..3 {
         w.g.city_do_guards(c);
     }
-    assert_eq!((w.guards().len(), w.g.cities[c].guard_muster), (4, 0));
+    assert_eq!((w.guards().len(), w.g.cities[c].guard_muster), (2, 0));
     w.g.unit_kill(enemy, false, None);
     // A Legendary Palisade: a guard every turn.
     let pal = w.g.d.t::<BuildingType>("BUILDING_PALISADE");
@@ -201,7 +254,7 @@ fn the_muster_makes_a_guard_every_two_turns_and_stops_under_siege() {
     w.g.city_set_num_real_building(c, legendary, 1);
     assert_eq!(w.g.city_guard_muster_change(c), 50);
     w.g.city_do_guards(c);
-    assert_eq!((w.guards().len(), w.g.cities[c].guard_muster), (5, 0));
+    assert_eq!((w.guards().len(), w.g.cities[c].guard_muster), (3, 0));
 }
 
 #[test]
@@ -232,7 +285,7 @@ fn an_occupied_city_musters_none() {
     for _ in 0..4 {
         w.g.city_do_guards(c);
     }
-    assert_eq!((w.guards().len(), w.g.cities[c].guard_muster), (4, 0));
+    assert_eq!((w.guards().len(), w.g.cities[c].guard_muster), (2, 0));
 }
 
 /// The old owner's guards are gone without any kill effect; the new owner's city has none.

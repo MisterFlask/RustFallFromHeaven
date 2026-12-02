@@ -1449,8 +1449,8 @@ mod tests {
         assert_ne!(groups_of(&g, &c), groups_of(&g, &e), "not merged");
     }
 
-    /// Raiders muster in a barbarian city (docs/BARBARIANS.md): with bands of four, three raiders
-    /// there become one group that waits; a fourth joins them and the band of four no longer
+    /// Raiders muster in a barbarian city (docs/BARBARIANS.md): with bands of three, two raiders
+    /// there become one group that waits; a third joins them and the band of three no longer
     /// waits; a lone raider in the field does not wait. (The city's guards are no raiders.)
     #[test]
     fn raiders_muster_in_a_barbarian_city() {
@@ -1458,26 +1458,25 @@ mod tests {
         g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
         let b = g.barbarian_player();
         g.elapsed_game_turns = g.barbarian_first_turn();
-        assert_eq!(g.barbarian_band_size(), 4);
+        assert_eq!(g.barbarian_band_size(), 3);
         let c = g.player_init_city(b, 6, 5, true, true);
         let cp = g.city_plot(c);
         let raider = |g: &mut Game, x: i32, y: i32| g.player_init_unit(b, g.d.t::<UnitType>("UNIT_WARRIOR"), x, y, Some(UnitAIType::UNITAI_ATTACK), None);
         let r1 = raider(&mut g, 6, 5);
         let r2 = raider(&mut g, 6, 5);
-        let r0 = raider(&mut g, 6, 5);
         g.player_army_sync(b);
         assert_ne!(g.units[r1].group, g.units[r2].group);
         barbarian_turn(&mut g);
-        assert_eq!(groups_of(&g, &[r0, r1, r2]).len(), 1, "one group");
-        assert!(g.unit_plot(r1) == cp && g.unit_plot(r2) == cp && g.unit_plot(r0) == cp, "it waits in the city");
+        assert_eq!(groups_of(&g, &[r1, r2]).len(), 1, "one group");
+        assert!(g.unit_plot(r1) == cp && g.unit_plot(r2) == cp, "it waits in the city");
         assert!(musters_in_city(&g, g.units[r1].group.unwrap(), cp));
         new_turn(&mut g);
         let r3 = raider(&mut g, 6, 5);
         g.player_army_sync(b);
-        // The newcomer's group, or the waiting one, takes the others in: one band of four.
+        // The newcomer's group, or the waiting one, takes the others in: one band of three.
         let grp = g.units[r3].group.unwrap();
         super::muster(&mut g, grp, cp);
-        assert_eq!(groups_of(&g, &[r0, r1, r2, r3]).len(), 1, "one band of four");
+        assert_eq!(groups_of(&g, &[r1, r2, r3]).len(), 1, "one band of three");
         assert!(g.city_guard_units(c).iter().all(|&u| g.units[u].group != g.units[r1].group), "the guards are no raiders");
         assert!(!musters_in_city(&g, g.units[r1].group.unwrap(), cp), "a full band does not wait");
         // A lone raider in the field does not wait.
@@ -1492,6 +1491,8 @@ mod tests {
     fn band_at_city(seed: u32, palisade: bool) -> (Game, CityId, Vec<UnitId>) {
         let mut g = one_landmass_game(seed);
         g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+        // Found the capital away from the tested city so the tested city has Town Guards (no Palace).
+        g.player_init_city(PlayerId(0), 16, 5, true, true);
         let c = g.player_init_city(PlayerId(0), 6, 5, true, true);
         if palisade {
             let b = g.d.t::<BuildingType>("BUILDING_PALISADE");
@@ -1502,10 +1503,10 @@ mod tests {
             g.city_sync_guard_type(c);
         }
         let guards = g.city_guard_units(c);
-        assert_eq!(guards.len() as i32, g.d.defines.city_guards);
+        assert_eq!(guards.len() as i32, g.city_guard_cap(c));
         let want = if palisade { "UNIT_PALISADE_GUARD" } else { "UNIT_TOWN_GUARD" };
         assert!(guards.iter().all(|&u| g.units[u].unit_type == g.d.t::<UnitType>(want)));
-        let band = band_at(&mut g, 5, 5, &["UNIT_SKELETON"; 4]);
+        let band = band_at(&mut g, 5, 5, &["UNIT_SKELETON"; 3]);
         (g, c, band)
     }
 
@@ -1517,8 +1518,8 @@ mod tests {
         band_goes(g, &v, here, g.city_plot(c), here, ffh_core::engagement::ForecastTurn::Now, 500).is_some()
     }
 
-    /// A band against a guarded city (docs/BARBARIANS.md): four Skeletons attack five Town Guards
-    /// (the trade favours them), and do so in their turn.
+    /// A band against a guarded city (docs/BARBARIANS.md): three Skeletons attack three Town
+    /// Guards (the trade favours them), and do so in their turn.
     #[test]
     fn a_band_attacks_a_city_held_by_town_guards() {
         let (mut g, c, band) = band_at_city(31, false);
@@ -1529,7 +1530,7 @@ mod tests {
         assert!(health(&g) > before || g.city_guard_units(c).len() < guards || band.iter().any(|&u| !g.units.contains(u)), "the band attacked");
     }
 
-    /// Five Palisade Guards are too much for four Skeletons.
+    /// Three Palisade Guards are too much for three Skeletons.
     #[test]
     fn a_band_does_not_attack_a_city_held_by_palisade_guards() {
         let (g, c, band) = band_at_city(32, true);
@@ -1582,7 +1583,8 @@ mod tests {
             out
         };
         let before = snapshot(&g);
-        assert_eq!(before.len(), 3 * g.d.defines.city_guards as usize);
+        let expected: usize = [home, other, barb].iter().map(|&c| g.city_guard_cap(c) as usize).sum();
+        assert_eq!(before.len(), expected);
         crate::Ai::new().play_turn(&mut g, p0);
         assert_eq!(snapshot(&g), before);
         g.players[b].turn_active = true;

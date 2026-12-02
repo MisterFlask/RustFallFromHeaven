@@ -200,7 +200,7 @@ fn muster(g: &mut Game, p: PlayerId, a: ArmyId, short: i32) -> i32 {
 /// counted, until the shortfall or the commission's places (its units and picks together) run
 /// out; in one command per AI role. How many were placed.
 fn pool_muster(g: &mut Game, p: PlayerId, a: ArmyId, c: CityId, grp: GroupId, short: i32) -> i32 {
-    let mut left = g.commission_places() - g.army_muster_places(a);
+    let mut left = g.player_commission_places(p) - g.army_muster_places(a);
     let (mut siege, mut total) = siege_count(g, p, a);
     let mut picks: Vec<(UnitType, UnitAIType)> = Vec::new();
     for _ in 0..short.max(0) {
@@ -580,7 +580,7 @@ pub(crate) fn commission_saving(g: &Game, p: PlayerId) -> i32 {
     }
     let d = &g.d.defines;
     let cap = (d.commission_base + g.players[p].cities.len() as i32 / d.commission_cities.max(1)).max(0) as usize;
-    let places = g.commission_places();
+    let places = g.player_commission_places(p);
     // The soldiers each army would leave out of the count (the fewest places first, as the rules).
     let mut freed: Vec<i32> = g.players[p]
         .armies
@@ -1069,7 +1069,7 @@ mod tests {
             let picks = g.armies[a].muster_picks.clone();
             assert!(picks.iter().all(|&(t, _)| !g.d.units[t].large), "no large unit to count");
             assert_eq!(picks.len() as i32, need, "every unit it lacks, governed {governed}");
-            assert!(g.army_muster_places(a) <= g.commission_places());
+            assert!(g.army_muster_places(a) <= g.player_commission_places(p0));
             assert_eq!(shortfall(&g, p0, a), 0, "the picks count as coming");
             assert_eq!(g.cities[c].order_queue.len(), queue, "nothing in the city's queue");
             assert!(g.cities[c].order_queue.iter().all(|o| !o.empire && o.muster.is_none()));
@@ -1122,19 +1122,20 @@ mod tests {
         assert_eq!(commissioned_move(&g, &v, grp), None, "an enemy beside it");
     }
 
-    /// The commission's places bound a pool muster: an army of 18 places short of more musters 2.
+    /// The commission's places bound a pool muster: an army 2 places short of the cap musters 2.
     #[test]
     fn a_pool_muster_stops_at_the_commission_s_places() {
         let (mut g, c, a) = muster_game(true);
         let p0 = PlayerId(0);
-        let w = g.d.t::<UnitType>("UNIT_WARRIOR");
-        let more: Vec<UnitId> = (0..16).map(|_| g.player_init_unit(p0, w, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
-        g.army_join(p0, &more, a).unwrap();
         adopt_military_state(&mut g, p0);
         assert!(g.armies[a].commissioned);
+        let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+        let add = (g.player_commission_places(p0) - g.army_muster_places(a) - 2).max(0);
+        let more: Vec<UnitId> = (0..add).map(|_| g.player_init_unit(p0, w, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        g.army_join(p0, &more, a).unwrap();
         assert_eq!(muster(&mut g, p0, a, 12), 2);
         assert_eq!(g.army_muster_city(a), Some(c));
-        assert_eq!(g.army_muster_places(a), g.commission_places(), "18 places and 2 picks");
+        assert_eq!(g.army_muster_places(a), g.player_commission_places(p0), "fills up to the commission's places");
     }
 
     /// A city run by hand that loses its defender (its guards gone too: with them it has

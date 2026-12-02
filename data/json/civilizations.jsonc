@@ -76,7 +76,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_NOVICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_NOVICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_EXPLORATION": true},
@@ -172,7 +172,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_NOVICE": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_NOVICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_ANCIENT_CHANTS": true},
@@ -265,7 +265,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_NOVICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_ANCIENT_CHANTS": true},
@@ -461,7 +461,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_CRAFTING": true},
@@ -563,7 +563,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_AGRICULTURE": true},
@@ -668,7 +668,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 2},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_EXPLORATION": true},
@@ -780,7 +780,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_CRAFTING": true},
@@ -871,7 +871,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_ANCIENT_CHANTS": true},
@@ -963,7 +963,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_SEAFARING": true},
@@ -1071,7 +1071,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_CRAFTING": true},
@@ -1165,7 +1165,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SCOUT", "UNITCLASS_SCOUT"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SCOUT"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_AGRICULTURE": true},
@@ -1258,7 +1258,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_APPRENTICE", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_ANCIENT_CHANTS": true},
@@ -1367,7 +1367,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1, "UNITCLASS_LUCIAN": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "initial_civics": [
@@ -1463,7 +1463,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_AGRICULTURE": true},
@@ -1579,7 +1579,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SCOUT"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SCOUT"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "initial_civics": [
@@ -1684,7 +1684,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SCOUT", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SCOUT"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_AGRICULTURE": true},
@@ -1785,7 +1785,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_EXPLORATION": true},
@@ -1882,7 +1882,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_APPRENTICE", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_APPRENTICE"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_ANCIENT_CHANTS": true},
@@ -2081,7 +2081,7 @@
     "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_SCOUT": 1},
     // The field squad (attack): docs/START.md. The capital's guards are its home defence.
     "start_squads": [
-      ["UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_WARRIOR", "UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE"]
+      ["UNITCLASS_MILITIA", "UNITCLASS_MILITIA", "UNITCLASS_SLINGER"]
     ],
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "free_techs": {"TECH_EXPLORATION": true},

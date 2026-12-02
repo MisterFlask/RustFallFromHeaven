@@ -248,9 +248,32 @@ impl Game {
         }
     }
 
-    /// The places a squad holds (`ENGAGEMENT_SQUAD_PLACES`).
+    /// The maximum places a squad holds (`ENGAGEMENT_SQUAD_PLACES`).
     pub fn squad_places(&self) -> i32 {
         self.d.defines.engagement_squad_places
+    }
+
+    /// The places a squad of `team` holds: `ENGAGEMENT_SQUAD_PLACES_BASE` (3) plus each known
+    /// tech's `squad_places_change` (Warfare +1, Military Strategy +1), capped at
+    /// `ENGAGEMENT_SQUAD_PLACES` (5). The barbarians hold the maximum (their bands scale by turn).
+    pub fn team_squad_places(&self, team: TeamId) -> i32 {
+        let max = self.d.defines.engagement_squad_places.max(1);
+        if self.team_is_barbarian(team) {
+            return max;
+        }
+        let extra: i32 = self
+            .d
+            .techs
+            .keys()
+            .filter(|&t| self.teams[team].has_tech[t])
+            .map(|t| self.d.techs[t].squad_places_change)
+            .sum();
+        (self.d.defines.engagement_squad_places_base + extra).clamp(1, max)
+    }
+
+    /// The places a squad of player `p` holds ([`Game::team_squad_places`]).
+    pub fn player_squad_places(&self, p: PlayerId) -> i32 {
+        self.team_squad_places(self.players[p].team)
     }
 
     /// Whether unit `u` stands in squads: a living land unit that fights, on land and not carried,
@@ -307,7 +330,7 @@ impl Game {
     /// strength order by each unit's attack rating: cheap, and the same on every plot), in cells.
     fn squad_auto_cells(&self, layout: &mut SquadLayout, units: &[UnitId], _plot: PlotIdx) {
         layout.cells = [None; SQUAD_CELLS];
-        let slots = self.engage_squad_slots();
+        let slots = self.engage_squad_slots_of(layout.owner);
         let placed = self.engage_auto_formation_by(units, Side::Defender, &slots, |u| self.unit_attack_rating(u) as i64);
         for p in placed {
             let size = self.squad_size(p.unit);
@@ -343,7 +366,7 @@ impl Game {
     pub(crate) fn squad_layouts_dealt(&self, p: PlayerId, plot: PlotIdx, eligible: Option<&[UnitId]>) -> (Vec<SquadLayout>, Vec<(UnitId, ArmyId)>) {
         let mut units: Vec<UnitId> = self.map.plots[plot].units.iter().copied().filter(|&u| self.units.contains(u) && self.units[u].owner == p && self.unit_in_squads(u)).collect();
         units.sort();
-        let cap = self.squad_places();
+        let cap = self.player_squad_places(p);
         // The units each valid squad keeps.
         let mut by_squad: BTreeMap<SquadId, Vec<UnitId>> = BTreeMap::new();
         let mut arriving: Vec<UnitId> = Vec::new();
@@ -421,7 +444,7 @@ impl Game {
         }
         arriving.sort();
         for u in arriving {
-            self.squad_arrive(&mut layouts, u, plot, &mut pools);
+            self.squad_arrive(&mut layouts, u, plot, &mut pools, cap);
         }
         // The deal.
         let mut reserve: Vec<(UnitId, ArmyId)> = Vec::new();
@@ -432,7 +455,7 @@ impl Game {
                 pool.retain(|u| e.contains(u));
             }
             pool.sort();
-            let dealt = self.squad_deal(&pool);
+            let dealt = self.squad_deal(&pool, cap);
             reserve.extend(pool.iter().filter(|u| !dealt.contains(u)).map(|&u| (u, a)));
             self.squad_auto_cells(l, &dealt, plot);
         }
@@ -443,8 +466,7 @@ impl Game {
 
     /// The battle squad dealt from `pool`, a commissioned army's units (module comment;
     /// docs/MUSTER.md, section 7): pure, no RNG.
-    fn squad_deal(&self, pool: &[UnitId]) -> Vec<UnitId> {
-        let cap = self.squad_places();
+    fn squad_deal(&self, pool: &[UnitId], cap: i32) -> Vec<UnitId> {
         // 1. Keyed as auto-sort keys, each kind by battles fought this turn, damage, id.
         let mut keyed: Vec<((bool, i32), (i32, i32, UnitId))> =
             pool.iter().map(|&u| (self.squad_kind_class(u), (self.unit_fought_this_turn(u), self.units[u].damage, u))).collect();
@@ -453,7 +475,7 @@ impl Game {
         let places: i32 = pool.iter().map(|&u| self.squad_size(u)).sum();
         let k = ((places + cap - 1) / cap).max(1) as usize;
         let order: Vec<UnitId> = keyed.iter().map(|&(_, (_, _, u))| u).collect();
-        let bins = self.squad_snake_bins(&order, k);
+        let bins = self.squad_snake_bins(&order, k, cap);
         let mut share: BTreeMap<(bool, i32), i32> = BTreeMap::new();
         for &u in bins.first().map_or(&[][..], |b| &b[..]) {
             *share.entry(self.squad_kind_class(u)).or_insert(0) += 1;
@@ -493,10 +515,9 @@ impl Game {
         (!guard, kind_pick_order(kind, self.unit_engage_anti_flank(u)))
     }
 
-    /// `order` dealt into `k` bins in snake order (auto-sort's dealing), each to its room
-    /// (`ENGAGEMENT_SQUAD_PLACES`); a large unit that fits nowhere whole is a bin of its own.
-    fn squad_snake_bins(&self, order: &[UnitId], k: usize) -> Vec<Vec<UnitId>> {
-        let cap = self.squad_places();
+    /// `order` dealt into `k` bins in snake order (auto-sort's dealing), each to its room (`cap`);
+    /// a large unit that fits nowhere whole is a bin of its own.
+    fn squad_snake_bins(&self, order: &[UnitId], k: usize, cap: i32) -> Vec<Vec<UnitId>> {
         let mut bins: Vec<Vec<UnitId>> = vec![Vec::new(); k];
         let mut fill = vec![0i32; k];
         let (mut i, mut dir) = (0usize, 1i32);
@@ -523,10 +544,9 @@ impl Game {
 
     /// Unit `u` joins `layouts` by the arrival rule (module comment); a unit of no body joins the
     /// pool of the first commissioned army (in `pools`) it reaches in the bodies' order.
-    fn squad_arrive(&self, layouts: &mut Vec<SquadLayout>, u: UnitId, plot: PlotIdx, pools: &mut BTreeMap<ArmyId, Vec<UnitId>>) {
+    fn squad_arrive(&self, layouts: &mut Vec<SquadLayout>, u: UnitId, plot: PlotIdx, pools: &mut BTreeMap<ArmyId, Vec<UnitId>>, cap: i32) {
         let size = self.squad_size(u);
         let best = self.unit_engage_row_order(u)[0].min(ROWS - 1);
-        let cap = self.squad_places();
         for i in 0..layouts.len() {
             let l = &layouts[i];
             if let Some(a) = self.squad_body_dealt(l.body).filter(|a| pools.contains_key(a)) {
@@ -725,7 +745,7 @@ impl Game {
                     if (0..size as u8).any(|k| target.cells[(cell + k) as usize].is_some()) {
                         return Err("there is no room in that cell");
                     }
-                    if self.squad_layout_places(target) + size > self.squad_places() {
+                    if self.squad_layout_places(target) + size > self.player_squad_places(p) {
                         return Err("that squad is full");
                     }
                     self.squad_rehome(p, u, body)?;
@@ -735,7 +755,7 @@ impl Game {
                 occupants.dedup();
                 match occupants.as_slice() {
                     [] => {
-                        if s != from && self.squad_layout_places(target) + size > self.squad_places() {
+                        if s != from && self.squad_layout_places(target) + size > self.player_squad_places(p) {
                             return Err("that squad is full");
                         }
                     }
@@ -848,7 +868,7 @@ impl Game {
         }
         // A guard squad is always Auto and keeps its guards: it is left as it is.
         let bodies: BTreeSet<SquadBody> = chosen.iter().map(|l| l.body).filter(|b| !matches!(b, SquadBody::Guard(_))).collect();
-        let cap = self.squad_places();
+        let cap = self.player_squad_places(p);
         let ctx = HitCtx::at(plot);
         let mut assign: Vec<(SquadId, Vec<UnitId>)> = Vec::new();
         for body in bodies {
@@ -860,7 +880,7 @@ impl Game {
             let mut keyed: Vec<((bool, i32), i64, UnitId)> = pool.iter().map(|&u| (self.squad_kind_class(u), -(self.engage_a_alone(u, Side::Defender, &ctx) as i64), u)).collect();
             keyed.sort();
             let order: Vec<UnitId> = keyed.iter().map(|&(_, _, u)| u).collect();
-            let bins = self.squad_snake_bins(&order, k);
+            let bins = self.squad_snake_bins(&order, k, cap);
             for (j, bin) in bins.into_iter().enumerate() {
                 let id = match ids.get(j) {
                     Some(&s) => s,
@@ -883,11 +903,11 @@ impl Game {
     }
 
     /// The bodies (each with its plot) of player `p` whose squads could be fewer: more squads than
-    /// `ceil(places / ENGAGEMENT_SQUAD_PLACES)` (units that arrived formed squads of one; the AI
+    /// `ceil(places / player_squad_places(p))` (units that arrived formed squads of one; the AI
     /// auto-sorts those). Reads the layouts only.
     pub fn squad_bodies_to_sort(&self, p: PlayerId) -> Vec<(PlotIdx, SquadBody)> {
         let plots: BTreeSet<PlotIdx> = self.players[p].units.iter().filter(|&&u| self.unit_in_squads(u)).filter_map(|&u| self.unit_plot_opt(u)).collect();
-        let cap = self.squad_places();
+        let cap = self.player_squad_places(p);
         let mut out = Vec::new();
         for plot in plots {
             let layouts = self.squad_layouts_at(p, plot);

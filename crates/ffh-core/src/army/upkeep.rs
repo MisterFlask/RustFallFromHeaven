@@ -52,9 +52,14 @@ impl Game {
         1 + self.d.units[self.units[u].unit_type].large as i32
     }
 
-    /// The places a commission covers: `COMMISSION_SQUADS` squads.
+    /// The places a commission covers at maximum squad size: `COMMISSION_SQUADS` squads.
     pub fn commission_places(&self) -> i32 {
         self.d.defines.commission_squads * self.squad_places()
+    }
+
+    /// The places a commission covers for player `p`: `COMMISSION_SQUADS` of `p`'s squads.
+    pub fn player_commission_places(&self, p: PlayerId) -> i32 {
+        self.d.defines.commission_squads * self.player_squad_places(p)
     }
 
     /// Player `p`'s soldiers as the upkeep curve counts them (module comment). The barbarians
@@ -84,7 +89,7 @@ impl Game {
                 }
             }
         }
-        let (squad, commission) = (self.squad_places(), self.commission_places());
+        let (squad, commission) = (self.player_squad_places(p), self.player_commission_places(p));
         t.garrison_free = garrisons.values_mut().map(|sizes| fit(sizes, squad)).sum();
         t.commissioned_free = armies.values_mut().map(|sizes| fit(sizes, commission)).sum();
         t.counted = t.soldiers - t.garrison_free - t.commissioned_free;
@@ -113,11 +118,11 @@ impl Game {
         let mut lines = vec![format!("Soldiers: {}.", t.soldiers)];
         let mut counted = t.soldiers.to_string();
         if t.garrison_free > 0 {
-            lines.push(format!("In garrisons ({} places per city): {}.", self.squad_places(), t.garrison_free));
+            lines.push(format!("In garrisons ({} places per city): {}.", self.player_squad_places(p), t.garrison_free));
             counted += &format!(" − {}", t.garrison_free);
         }
         if t.commissioned_free > 0 {
-            lines.push(format!("In commissioned armies ({} places each): {}.", self.commission_places(), t.commissioned_free));
+            lines.push(format!("In commissioned armies ({} places each): {}.", self.player_commission_places(p), t.commissioned_free));
             counted += &format!(" − {}", t.commissioned_free);
         }
         if t.garrison_free > 0 || t.commissioned_free > 0 {

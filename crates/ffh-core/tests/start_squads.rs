@@ -39,7 +39,7 @@ fn check_start(g: &Game, p: PlayerId) {
     let kit = &d.civilizations[civ].start_squads;
     assert_eq!(kit.len(), 1);
     let start = g.player_get_starting_plot(p).unwrap_or_else(|| panic!("{p:?} ({}, {} units, {} cities, human {}): no starting plot", d.civilizations[civ].base.type_, g.players[p].units.len(), g.players[p].cities.len(), g.players[p].human));
-    let warrior = d.civ_unit(civ, d.t::<UnitClassType>("UNITCLASS_WARRIOR")).unwrap();
+    let militia = d.civ_unit(civ, d.t::<UnitClassType>("UNITCLASS_MILITIA")).unwrap();
     let armies = &g.players[p].armies;
     assert!(!armies.is_empty(), "{p:?}: an army");
     let layouts = g.squad_layouts_at(p, start);
@@ -55,15 +55,13 @@ fn check_start(g: &Game, p: PlayerId) {
         assert_eq!(have, want, "{p:?}: army {i} is the kit's squad");
         let ai = UnitAIType::UNITAI_ATTACK;
         assert!(units.iter().all(|&u| g.units[u].ai_type == Some(ai)), "{p:?}: army {i}'s unit AI");
-        // One Auto squad, its front row of Warriors (each kit has at least three).
+        // One Auto squad, its front row holding the two Militia.
         let of: Vec<_> = layouts.iter().filter(|l| l.body == SquadBody::Army(a)).collect();
         assert_eq!(of.len(), 1, "{p:?}: army {i} stands as one squad");
         assert!(!of[0].hand_set, "an Auto squad");
         assert_eq!(of[0].units().len(), units.len());
-        for lane in 0..3 {
-            let u = of[0].cells[lane].expect("a full front row");
-            assert_eq!(g.units[u].unit_type, warrior, "{p:?}: army {i}: a Warrior in front");
-        }
+        let front_militia = (0..3).filter_map(|lane| of[0].cells[lane]).filter(|&u| g.units[u].unit_type == militia).count();
+        assert_eq!(front_militia, 2, "{p:?}: army {i}: two Militia in front");
     }
 }
 
@@ -78,8 +76,8 @@ fn every_start_has_one_squad_on_its_plot() {
     }
 }
 
-/// The start has one army (the field squad); the capital its first settler founds has the five
-/// Town Guards of a city without walls, in their guard squad.
+/// The start has one army (the field squad); the capital its first settler founds has the Palace
+/// Guards of a capital, in their guard squad.
 #[test]
 fn one_army_and_the_capital_founded_with_its_guards() {
     let mut g = game(7, true);
@@ -92,9 +90,9 @@ fn one_army_and_the_capital_founded_with_its_guards() {
     g.player_found(p, x, y);
     let c = g.map.plots[g.unit_plot(settler)].plot_city.expect("the capital");
     let guards = g.city_guard_units(c);
-    assert_eq!(guards.len() as i32, d.defines.city_guards);
-    let town_guard = d.t::<UnitType>("UNIT_TOWN_GUARD");
-    assert!(guards.iter().all(|&u| g.units[u].unit_type == town_guard && g.units[u].damage == 0));
+    assert_eq!(guards.len() as i32, g.city_guard_cap(c));
+    let palace_guard = d.t::<UnitType>("UNIT_PALACE_GUARD");
+    assert!(guards.iter().all(|&u| g.units[u].unit_type == palace_guard && g.units[u].damage == 0));
     assert_eq!(g.cities[c].guard_muster, 0);
     let layouts = g.squad_layouts_at(p, g.city_plot(c));
     let of: Vec<_> = layouts.iter().filter(|l| l.body == SquadBody::Guard(c)).collect();

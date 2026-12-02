@@ -86,16 +86,17 @@ impl Game {
                 out.push(FieldSquad { squad: l.squad, owner: p, body: l.body, number: n, places });
             }
         }
-        // Units in no squad: squads of the auto formation, one after the other.
+        // Units in no squad: squads of the auto formation, one after the other, by owner.
         let mut rest: Vec<UnitId> = units.iter().copied().filter(|u| !placed.contains(u) && self.unit_engages_on_land(*u)).collect();
-        let slots = self.engage_squad_slots();
         while !rest.is_empty() {
-            let f = self.engage_auto_formation(&rest, side, &slots, ctx);
+            let owner = self.units[rest[0]].owner;
+            let same: Vec<UnitId> = rest.iter().copied().filter(|&u| self.units[u].owner == owner).collect();
+            let slots = self.engage_squad_slots_of(owner);
+            let f = self.engage_auto_formation(&same, side, &slots, ctx);
             if f.is_empty() {
                 break;
             }
             rest.retain(|u| !f.iter().any(|p| p.unit == *u));
-            let owner = self.units[f[0].unit].owner;
             out.push(FieldSquad { squad: None, owner, body: SquadBody::Loose, number: 0, places: f });
         }
         out
@@ -113,13 +114,13 @@ impl Game {
 
     /// How many battles `squads` (of [`Game::engage_field_squads`] over `units`) can field one
     /// after another: one each, a commissioned army's dealt squad as many as its units there in
-    /// `units` fill squads (`ceil(places / ENGAGEMENT_SQUAD_PLACES)`).
+    /// `units` fill squads (`ceil(places / player_squad_places)`).
     pub fn engage_field_squad_battles(&self, squads: &[FieldSquad], units: &[UnitId]) -> usize {
-        let cap = self.squad_places().max(1);
         squads
             .iter()
             .map(|s| match s.body {
                 SquadBody::Army(a) if self.army_squads_dealt(a) => {
+                    let cap = self.player_squad_places(s.owner).max(1);
                     let places: i32 = units.iter().filter(|&&u| self.units[u].army == Some(a)).map(|&u| self.unit_squad_places(u)).sum();
                     ((places + cap - 1) / cap).max(1) as usize
                 }

@@ -1474,7 +1474,7 @@ fn squad_move_check(g: &Game, h: PlayerId, u: UnitId, squad: Option<SquadId>, ce
     let mut occupants: Vec<UnitId> = (0..size).filter_map(|k| target.cells[(c + k) as usize]).filter(|&x| x != u).collect();
     occupants.dedup();
     match occupants.as_slice() {
-        [] if i != from && places(target) + size as i32 > g.squad_places() => Err(cannot("that squad is full")),
+        [] if i != from && places(target) + size as i32 > g.player_squad_places(h) => Err(cannot("that squad is full")),
         [] => Ok(()),
         &[o] if !rehome && squad_size(g, o) == size && target.cell_of(o) == Some(c) && squad_accepts(g, layouts[from].body, o) => Ok(()),
         _ => Err(cannot("there is no room in that cell")),
