@@ -226,6 +226,7 @@ pub fn me(v: &Viewer) -> Json {
         // revealed or seen ahead, else hidden.
         "doom" => crate::view::cards::doom_json(v),
         "mana" => Json::Arr(mana),
+        "squad_places" => g.player_squad_places(h),
         "stasis" => crate::jobj! {
             "research" => pl.disable_research, "production" => pl.disable_production, "spells" => pl.disable_spellcasting,
         },

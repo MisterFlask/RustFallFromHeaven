@@ -741,6 +741,9 @@ pub struct TechInfo {
     /// This game's (docs/NAVAL.md, 3.1): steps added to its team's range at sea
     /// (`sea_range_change`; Optics and Astronomy +4).
     pub sea_range_change: i32,
+    /// This game's (docs/ENGAGEMENTS.md, "Squads"): places added to its team's squads
+    /// (`squad_places_change`; Warfare and Military Strategy +1, from 3 up to 5).
+    pub squad_places_change: i32,
     pub map_centering: bool,
     pub map_visible: bool,
     pub map_trading: bool,
@@ -837,6 +840,7 @@ pub fn read_tech(rd: &Rd) -> TechInfo {
         goody_tech: rd.bool("goody_tech"),
         extra_water_see_from: rd.bool("extra_water_see_from"),
         sea_range_change: rd.int("sea_range_change"),
+        squad_places_change: rd.int("squad_places_change"),
         map_centering: rd.bool("map_centering"),
         map_visible: rd.bool("map_visible"),
         map_trading: rd.bool("map_trading"),

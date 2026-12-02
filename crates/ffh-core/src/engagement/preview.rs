@@ -315,7 +315,6 @@ impl Game {
             return Err(crate::raid_war::RAID_NO_CITY);
         }
         let ctx = HitCtx::new(from, to);
-        let slots = self.engage_slots(&ctx);
         let pool = self.engage_attackers(p, from, to, inp.war);
         let field = self.engage_attacking_squads(from, &pool, &ctx);
         let squads: Vec<PreviewSquad> = field.iter().map(|f| PreviewSquad { squad: f.squad, body: f.body, number: f.number, places: f.places.clone() }).collect();
@@ -337,6 +336,8 @@ impl Game {
         }
         let force: Vec<UnitId> = formation.iter().map(|q| q.unit).collect();
         let view = self.engage_def_view(p, to, &force, inp.war);
+        let def_owner = view.candidates.first().map(|&u| self.units[u].owner);
+        let slots = self.engage_squad_slots_for(p, def_owner);
         let mut plan = self.engage_plan_finish(ctx, slots, pool, formation, auto, view)?;
         plan.setup.squads[Side::Attacker.index()] = field.get(squad).and_then(|f| f.squad);
         plan.squads = squads;
@@ -549,13 +550,15 @@ impl Game {
         let p = self.engage_forecast_check(attackers.iter().copied(), &[from], target, sight)?;
         let pool = self.engage_forecast_pool(attackers, from, target, when, WarTest::AtWar);
         let ctx = HitCtx::new(from, target);
-        let slots = self.engage_slots(&ctx);
-        let auto = self.engage_auto_formation(&pool, Side::Attacker, &slots, &ctx);
+        let att_slots = self.engage_squad_slots_of(p);
+        let auto = self.engage_auto_formation(&pool, Side::Attacker, &att_slots, &ctx);
         if auto.is_empty() {
             return Err("no unit can attack there");
         }
         let force: Vec<UnitId> = auto.iter().map(|q| q.unit).collect();
         let view = self.engage_forecast_view(p, target, &force, extra_defenders, WarTest::AtWar);
+        let def_owner = view.candidates.first().map(|&u| self.units[u].owner);
+        let slots = self.engage_squad_slots_for(p, def_owner);
         let plan = self.engage_plan_finish(ctx, slots, pool, auto.clone(), auto, view)?;
         let g = plan.scratch.as_deref().unwrap_or(self);
         let mut forecast = g.engage_forecast_sampled(&plan.setup, &plan.view, runs.max(1));
@@ -573,9 +576,10 @@ impl Game {
             return Err("no unit can attack there");
         }
         let ctx = HitCtx::sally(from, to);
-        let slots = self.engage_slots(&ctx);
         let force: Vec<UnitId> = att.iter().map(|q| q.unit).collect();
         let view = self.engage_def_view(p, to, &force, WarTest::AtWar);
+        let def_owner = view.candidates.first().map(|&u| self.units[u].owner);
+        let slots = self.engage_squad_slots_for(p, def_owner);
         let plan = self.engage_plan_finish(ctx, slots, force, att.clone(), att, view)?;
         let g = plan.scratch.as_deref().unwrap_or(self);
         let mut forecast = g.engage_forecast_sampled(&plan.setup, &plan.view, runs.max(1));
@@ -684,25 +688,24 @@ impl Game {
         // The battles: each attack's pool in formations, every unit once.
         struct Wave {
             ctx: HitCtx,
-            slots: Slots,
             pool: Vec<UnitId>,
             formation: Vec<Place>,
         }
         let mut waves: Vec<Wave> = Vec::new();
         let mut used: Vec<UnitId> = Vec::new();
+        let att_slots = self.engage_squad_slots_of(p);
         for (units, from) in attacks {
             let ctx = HitCtx::new(*from, target);
-            let slots = self.engage_slots(&ctx);
             let mut left: Vec<UnitId> = self.engage_forecast_pool(units, *from, target, when, war).into_iter().filter(|u| !used.contains(u)).collect();
             while !left.is_empty() && waves.len() < FORECAST_MAX_WAVES {
-                let formation = self.engage_auto_formation(&left, Side::Attacker, &slots, &ctx);
+                let formation = self.engage_auto_formation(&left, Side::Attacker, &att_slots, &ctx);
                 if formation.is_empty() {
                     break;
                 }
                 let pool = left.clone();
                 left.retain(|u| !formation.iter().any(|q| q.unit == *u));
                 used.extend(formation.iter().map(|q| q.unit));
-                waves.push(Wave { ctx, slots: slots.clone(), pool, formation });
+                waves.push(Wave { ctx, pool, formation });
             }
         }
         if waves.is_empty() {
@@ -715,7 +718,9 @@ impl Game {
         let plan_of = |w: usize, alive: &[UnitId], gone: &[UnitId]| -> Option<(Plan, Vec<BattleEffect>)> {
             let wave = &waves[w];
             let view = DefView { candidates: alive.to_vec(), on_plot: view0.on_plot.iter().copied().filter(|u| !gone.contains(u)).collect(), declared: view0.declared.clone() };
-            let plan = self.engage_plan_finish(wave.ctx, wave.slots.clone(), wave.pool.clone(), wave.formation.clone(), wave.formation.clone(), view).ok()?;
+            let def_owner = alive.first().map(|&u| self.units[u].owner);
+            let slots = self.engage_squad_slots_for(p, def_owner);
+            let plan = self.engage_plan_finish(wave.ctx, slots, wave.pool.clone(), wave.formation.clone(), wave.formation.clone(), view).ok()?;
             let pre = plan.scratch.as_deref().unwrap_or(self).engage_pre_battle(&plan.setup);
             Some((plan, pre))
         };

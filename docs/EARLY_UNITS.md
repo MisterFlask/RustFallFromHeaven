@@ -133,14 +133,20 @@ got a tier-1 root, and the Scout a job. The numbers were measured in the battle 
 fourth and fifth Warrior (under two-round battles, before the HP was halved on 2026-11-29); they
 are first values, to be tuned. The table's HP is the halved one.
 
-| Unit | Class | Combat | Cost | HP / ATK / DEF / MAG / MDEF / ACC / EVA / CRIT / SPD | Rows (front / middle / rear), rank order | Levers | Upgrades to |
-|---|---|---|---|---|---|---|---|
-| Slinger | `UNITCLASS_SLINGER` | Archer | 25 | 40 / 25 / 20 / 0 / 18 / 95 / 5 / 10 / 4 | 1 shoot / 2 shoot / 2 shoot; middle, rear, front | +30% damage to melee | Archer |
-| Apprentice | `UNITCLASS_APPRENTICE` | Adept | 30 | 35 / 30 / 15 / 33 / 37 / 90 / 5 / 5 / 5 (the Adept's) | 1 strike / 1 spell PIERCE / 2 spell PIERCE; rear, middle, front | 50% less damage from archers | Adept |
-| Novice | `UNITCLASS_NOVICE` | Disciple | 30 | 35 / 20 / 10 / 0 / 25 / 90 / 5 / 5 / 3 (the Lightbringer's) | 1 strike / 2 heal SWEEP / 2 heal SWEEP; middle, rear, front | heal 45% (the Disciples' 60) | the six Disciples |
-| Scout (changed) | `UNITCLASS_SCOUT` | Recon | 25 | as before | as before | +75% damage to adepts and disciples, which it targets first | as before |
+| Unit | Class | Combat | Cost | Building | HP / ATK / DEF / MAG / MDEF / ACC / EVA / CRIT / SPD | Rows (front / middle / rear), rank order | Levers | Upgrades to |
+|---|---|---|---|---|---|---|---|---|
+| Militia | `UNITCLASS_MILITIA` | Melee | -1 (starting squad only) | — | 60 / 20 / 20 / 0 / 15 / 90 / 0 / 10 / 4 | 2 strike / 1 strike / 1 strike; front, middle, rear | — | Warrior |
+| Slinger | `UNITCLASS_SLINGER` | Archer | 25 | none | 40 / 25 / 20 / 0 / 18 / 95 / 5 / 10 / 4 | 1 shoot / 2 shoot / 2 shoot; middle, rear, front | +30% damage to melee | Archer |
+| Mystic (`UNIT_APPRENTICE`) | `UNITCLASS_APPRENTICE` | Adept | 30 | Elder Council | 35 / 30 / 15 / 33 / 37 / 90 / 5 / 5 / 5 (the Adept's) | 1 strike / 1 spell PIERCE / 2 spell PIERCE; rear, middle, front | 50% less damage from archers | Adept |
+| Mender (`UNIT_NOVICE`) | `UNITCLASS_NOVICE` | Disciple | 30 | Herbalist | 35 / 20 / 10 / 0 / 25 / 90 / 5 / 5 / 3 (the Lightbringer's) | 1 strike / 2 heal SWEEP / 2 heal SWEEP; middle, rear, front | heal 45% (the Disciples' 60) | the six Disciples |
+| Scout (changed) | `UNITCLASS_SCOUT` | Recon | 25 | none | as before | as before | +75% damage to adepts and disciples, which it targets first | as before |
 
-All three: tier 1, 1 move, no tech, no building, no resource, no instance limit.
+**2026-12-01 update (the owner's decision):** Apprentice was renamed **Mystic** and attached to
+`BUILDINGCLASS_ELDER_COUNCIL` (the Calabim lack Elder Council and do not train Mystics); Novice was
+renamed **Mender** and both Mender and Lightbringer were attached to `BUILDINGCLASS_HERBALIST`;
+Slinger stays ungated; **Militia** (`UNIT_MILITIA`) was added for starting squads. Internal IDs
+(`UNIT_APPRENTICE`, `UNIT_NOVICE`) stay unchanged. All tier-1 trainable roots have tier 1, 1 move,
+no tech, no resource, and no instance limit.
 
 - **Slinger.** None of the Archer's extras: no first strike, no city or hills defence, no defensive
   strike, no first-pass bonus (`pass_percent`). The Warrior keeps both its upgrades (Archer,

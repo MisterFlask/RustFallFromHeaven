@@ -272,11 +272,22 @@ fn stage(s: &Spec) -> (Game, PlotIdx, PlotIdx, UnitId) {
     }
     let (p0, p1) = (PlayerId(0), PlayerId(1));
     let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+    for t in [t0, t1] {
+        for tech in ["TECH_WARFARE", "TECH_MILITARY_STRATEGY"] {
+            g.team_set_has_tech(t, d.t::<TechType>(tech), true, None, false, false);
+        }
+    }
     g.team_declare_war(t0, t1, false, None);
     g.players[p1].human = true; // the battle log is written for a human's battle
     if s.city {
         let (x, y) = g.map.xy(to);
         let c = g.player_init_city(p1, x, y, true, true);
+        // Strip the capital's free Palace so `city guards` and `palisade guards` test Town/Palisade Guards.
+        let palace_cls = d.t::<BuildingClassType>("BUILDINGCLASS_PALACE");
+        let palaces: Vec<BuildingType> = d.buildings.keys().filter(|&b| d.buildings[b].building_class_type == Some(palace_cls) && g.cities[c].num_real_building[b] > 0).collect();
+        for b in palaces {
+            g.city_set_num_real_building(c, b, 0);
+        }
         g.city_set_population(c, 6);
         for (on, name) in [(s.palisade, "BUILDING_PALISADE"), (s.walls, "BUILDING_WALLS")] {
             if on {

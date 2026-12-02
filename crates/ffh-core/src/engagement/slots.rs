@@ -53,11 +53,31 @@ impl Slots {
 }
 
 impl Game {
-    /// The slots of a squad: `ENGAGEMENT_SQUAD_PLACES` a side.
+    /// The maximum slots of a squad: `ENGAGEMENT_SQUAD_PLACES` a side.
     pub fn engage_squad_slots(&self) -> Slots {
         let n = self.d.defines.engagement_squad_places;
         let side = SideSlots { base: n, changes: Vec::new(), total: n, river_only: 0 };
         Slots { sides: [side.clone(), side] }
+    }
+
+    /// The slots of player `p`'s squad (both sides set to `p`'s squad size).
+    pub fn engage_squad_slots_of(&self, p: crate::ids::PlayerId) -> Slots {
+        let n = self.player_squad_places(p);
+        let side = SideSlots { base: n, changes: Vec::new(), total: n, river_only: 0 };
+        Slots { sides: [side.clone(), side] }
+    }
+
+    /// Each side's slots for an attacker `att` and optional defender `def` (each side takes its
+    /// owner's squad size).
+    pub fn engage_squad_slots_for(&self, att: crate::ids::PlayerId, def: Option<crate::ids::PlayerId>) -> Slots {
+        let na = self.player_squad_places(att);
+        let nd = def.map_or(self.d.defines.engagement_squad_places, |d| self.player_squad_places(d));
+        Slots {
+            sides: [
+                SideSlots { base: na, changes: Vec::new(), total: na, river_only: 0 },
+                SideSlots { base: nd, changes: Vec::new(), total: nd, river_only: 0 },
+            ],
+        }
     }
 
     /// Each side's slots for an attack on `ctx.to` (module comment): a squad's.

@@ -1469,7 +1469,7 @@ pub fn guards(dir: &Path) -> Result<Json, String> {
     g.city_set_num_real_building(city, d.t::<BuildingType>("BUILDING_WALLS"), 1);
     g.city_sync_guard_type(city);
     let guards = g.city_guard_units(city);
-    if guards.len() != d.defines.city_guards as usize || guards.iter().any(|&u| g.units[u].unit_type != d.t::<UnitType>("UNIT_WALL_GUARD")) {
+    if guards.len() != g.city_guard_cap(city) as usize || guards.iter().any(|&u| g.units[u].unit_type != d.t::<UnitType>("UNIT_WALL_GUARD")) {
         return Err(format!("the walled city's guards: {guards:?}"));
     }
     let damaged = guards[1];

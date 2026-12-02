@@ -8,7 +8,7 @@
   // a band's size (land units spawned together on one plot, one group, one squad) on the first
   //      turn barbarians may appear (the handicap's barbarian_creation_turns_elapsed, scaled by
   //      the game speed's barb_percent)
-  "BARBARIAN_BAND_SIZE": 4,
+  "BARBARIAN_BAND_SIZE": 3,
   // the turns (at Normal speed; scaled by the game speed's barb_percent) for each unit more
   "BARBARIAN_BAND_TURNS": 40,
   // the largest band (never more than ENGAGEMENT_SQUAD_PLACES)
@@ -82,8 +82,11 @@
   //      engage_row_order in units.jsonc; plot
   //      changes: iEngagementSlotsChange of terrains and features; formation battles, revision 4:
   //      docs/ENGAGEMENTS.md) ====
-  // SQUAD_PLACES: the places of a squad (docs/ENGAGEMENTS.md, "Squads"): a grid of 3 rows by 3
-  //      lanes; a large unit counts two. One battle is one squad against one squad
+  // SQUAD_PLACES_BASE: the places a player's squad holds at the start of a game; each known tech's
+  //      squad_places_change adds to it, up to ENGAGEMENT_SQUAD_PLACES
+  "ENGAGEMENT_SQUAD_PLACES_BASE": 3,
+  // SQUAD_PLACES: the maximum places of a squad (docs/ENGAGEMENTS.md, "Squads"): a grid of 3 rows
+  //      by 3 lanes; a large unit counts two. One battle is one squad against one squad
   "ENGAGEMENT_SQUAD_PLACES": 5,
   // DEFENSE_PICK_RUNS: battles the defender's choice of squad plays per squad it can field (on a
   //      private RNG; the squad with the best result for the defender fights)

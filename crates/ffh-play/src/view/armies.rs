@@ -119,7 +119,7 @@ fn muster_json(v: &Viewer, a: ArmyId) -> Json {
         "paid_by" => muster_paid_by(v, a, c),
         "picks" => muster_picks(v, a),
         "pool" => pool,
-        "places" => if pool { Json::from(format!("Places: {} of {}.", g.army_muster_places(a), g.commission_places())) } else { Json::Null },
+        "places" => if pool { Json::from(format!("Places: {} of {}.", g.army_muster_places(a), g.player_commission_places(g.armies[a].owner))) } else { Json::Null },
         "pool_calc" => if pool { Json::from(g.player_muster_pool_calc(g.armies[a].owner)) } else { Json::Null },
     }
 }

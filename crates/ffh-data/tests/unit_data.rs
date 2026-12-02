@@ -46,12 +46,12 @@ fn table_sizes() {
     // The game's own entries: the great-person cards' files add theirs (docs/CARDS.md).
     let own = |n: usize, table: &str| n - card_entry_count(table);
     // 326 and 248, and the Caravan and its class (docs/TRADE.md), and the tier-1 roots, the
-    // Slinger, the Apprentice and the Novice, with their classes, less FFH2's
+    // Slinger, the Mystic and the Mender, with their classes, less FFH2's
     // UNITCLASS_LIGHTBRINGER (docs/EARLY_UNITS.md, "Tier-1 roots"). (Skirmisher and Colonist were
-    // removed.) The three city guards and their classes in, the Sentinel and its class out
-    // (docs/SIEGES.md).
-    assert_eq!(own(d.units.len(), "units"), 332);
-    assert_eq!(own(d.unit_classes.len(), "unit_classes"), 253);
+    // removed.) The four base city guards (Town, Palisade, Palace, Wall) and the Militia and their
+    // classes in, the Sentinel and its class out (docs/SIEGES.md, docs/START.md).
+    assert_eq!(own(d.units.len(), "units"), 334);
+    assert_eq!(own(d.unit_classes.len(), "unit_classes"), 255);
     // 261 and this game's PROMOTION_SPIRIT_GUIDE2 (docs/SUITABILITY.md) and
     // PROMOTION_SUMMONERS_BOND (the Summoner trait's), less Extension I and II (docs/ENGAGEMENTS.md,
     // "Summons"), and this game's PROMOTION_WOUNDED (a hero's Wounds, docs/PORTING.md), and the
@@ -255,23 +255,36 @@ fn misc_ffh_unit_references() {
 }
 
 /// This game's tier-1 roots of the archer, arcane and disciple lines (docs/EARLY_UNITS.md,
-/// "Tier-1 roots"): no tech, no building; their sheets, upgrades, what the Apprentice and the
-/// Novice do not have, the Lightbringer as the Malakim's Novice, and who cannot train them.
+/// "Tier-1 roots"): Slinger ungated, Mystic at Elder Council, Mender (and Lightbringer) at
+/// Herbalist; their sheets, upgrades, Militia, what the Mystic and the Mender do not have, the
+/// Lightbringer as the Malakim's Mender, and who cannot train them.
 #[test]
 fn tier_1_roots() {
     let d = data();
     let class = |n: &str| d.t::<UnitClassType>(n);
+    let bclass = |n: &str| d.t::<BuildingClassType>(n);
     let civ = |n: &str| d.t::<CivilizationType>(n);
     let ut = |n: &str| d.t::<UnitType>(n);
-    // (unit, class, unit combat, cost, sheet: HP, ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, SPD, upgrades)
-    let roots: [(&str, &str, &str, i32, [i32; 9], &[&str]); 3] = [
-        ("UNIT_SLINGER", "UNITCLASS_SLINGER", "UNITCOMBAT_ARCHER", 25, [40, 25, 20, 0, 18, 95, 5, 10, 4], &["UNITCLASS_ARCHER"]),
-        ("UNIT_APPRENTICE", "UNITCLASS_APPRENTICE", "UNITCOMBAT_ADEPT", 30, [35, 30, 15, 33, 37, 90, 5, 5, 5], &["UNITCLASS_ADEPT"]),
+    // (unit, class, display name, unit combat, cost, building class prereq, sheet: HP, ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, SPD, upgrades)
+    let roots: [(&str, &str, &str, &str, i32, Option<&str>, [i32; 9], &[&str]); 3] = [
+        ("UNIT_SLINGER", "UNITCLASS_SLINGER", "Slinger", "UNITCOMBAT_ARCHER", 25, None, [40, 25, 20, 0, 18, 95, 5, 10, 4], &["UNITCLASS_ARCHER"]),
+        (
+            "UNIT_APPRENTICE",
+            "UNITCLASS_APPRENTICE",
+            "Mystic",
+            "UNITCOMBAT_ADEPT",
+            30,
+            Some("BUILDINGCLASS_ELDER_COUNCIL"),
+            [35, 30, 15, 33, 37, 90, 5, 5, 5],
+            &["UNITCLASS_ADEPT"],
+        ),
         (
             "UNIT_NOVICE",
             "UNITCLASS_NOVICE",
+            "Mender",
             "UNITCOMBAT_DISCIPLE",
             30,
+            Some("BUILDINGCLASS_HERBALIST"),
             [35, 20, 10, 0, 25, 90, 5, 5, 3],
             &[
                 "UNITCLASS_DISCIPLE_EMPYREAN",
@@ -283,8 +296,9 @@ fn tier_1_roots() {
             ],
         ),
     ];
-    for (name, cls, combat, cost, sheet, upgrades) in roots {
+    for (name, cls, display_name, combat, cost, building_cls, sheet, upgrades) in roots {
         let u = unit(name);
+        assert_eq!(d.text.name(&u.base.description), display_name, "{name}");
         assert_eq!(u.unit_class_type, Some(class(cls)), "{name}");
         assert_eq!(d.unit_classes[class(cls)].default_unit_index, Some(ut(name)), "{name}");
         assert_eq!(d.unit_classes[class(cls)].max_player_instances, -1, "{name}");
@@ -293,34 +307,43 @@ fn tier_1_roots() {
         assert_eq!(u.stats, Some(sheet), "{name}");
         assert_eq!(set_names(&u.upgrade_unit_class), upgrades, "{name}");
         assert!(u.prereq_and_tech.is_none() && u.prereq_and_techs.is_empty(), "{name}: no tech");
-        assert_eq!((u.prereq_building, u.prereq_building_class), (None, None), "{name}: no building");
+        assert_eq!((u.prereq_building, u.prereq_building_class), (None, building_cls.map(bclass)), "{name}: building prereq");
         assert_eq!((u.prereq_and_bonus, u.prereq_or_bonuses.len()), (None, 0), "{name}: no resource");
         assert_eq!((u.prereq_religion, u.state_religion, u.prereq_civ), (None, None, None), "{name}");
         assert!(set_names(&u.free_promotions).is_empty(), "{name}: no free promotion");
         assert!(!u.free_xp && u.free_promotion_pick == 0, "{name}");
         assert!(set_names(&u.builds).is_empty(), "{name}: builds nothing");
     }
+    // The Militia: starting-squad-only (never trained), strength 2, upgrades to Warrior.
+    let militia = unit("UNIT_MILITIA");
+    assert_eq!(d.text.name(&militia.base.description), "Militia");
+    assert_eq!(militia.unit_class_type, Some(class("UNITCLASS_MILITIA")));
+    assert_eq!(militia.unit_combat_type, Some(d.t::<UnitCombatType>("UNITCOMBAT_MELEE")));
+    assert_eq!((militia.tier, militia.production_cost, militia.moves, militia.city_guard), (1, -1, 1, 0));
+    assert_eq!(militia.stats, Some([60, 20, 20, 0, 15, 90, 0, 10, 4]));
+    assert_eq!(set_names(&militia.upgrade_unit_class), ["UNITCLASS_WARRIOR"]);
     // The Slinger has none of the Archer's extras.
     let slinger = unit("UNIT_SLINGER");
     assert_eq!((slinger.first_strikes, slinger.city_defense_modifier, slinger.hills_defense_modifier, slinger.defensive_strike_chance), (0, 0, 0, 0));
     assert_eq!(slinger.default_unit_ai_type, unit("UNIT_ARCHER").default_unit_ai_type);
     // The Warrior keeps both its upgrades.
     assert_eq!(set_names(&unit("UNIT_WARRIOR").upgrade_unit_class), ["UNITCLASS_ARCHER", "UNITCLASS_AXEMAN"]);
-    // The Novice serves no god: it spreads none.
+    // The Mender serves no god: it spreads none.
     let novice = unit("UNIT_NOVICE");
     assert!(novice.religion_type.is_none() && novice.religion_spreads.iter().all(|&n| n == 0));
-    // The Lightbringer is the Malakim's Novice (FFH2's UNITCLASS_LIGHTBRINGER is gone), with its
-    // Sentry, its upgrades and its place among their free units.
+    // The Lightbringer is the Malakim's Mender (FFH2's UNITCLASS_LIGHTBRINGER is gone), with its
+    // Herbalist prereq, Sentry, upgrades and place among their free units.
     assert!(d.ty::<UnitClassType>("UNITCLASS_LIGHTBRINGER").is_none());
     let lb = unit("UNIT_LIGHTBRINGER");
     assert_eq!((lb.unit_class_type, lb.production_cost, lb.heal_percent), (Some(class("UNITCLASS_NOVICE")), 30, Some(45)));
+    assert_eq!(lb.prereq_building_class, Some(bclass("BUILDINGCLASS_HERBALIST")));
     assert!(lb.free_promotions[d.t::<PromotionType>("PROMOTION_SENTRY")]);
     assert_eq!(lb.upgrade_unit_class, novice.upgrade_unit_class);
     let malakim = civ("CIVILIZATION_MALAKIM");
     assert_eq!(d.civ_unit(malakim, class("UNITCLASS_NOVICE")), Some(ut("UNIT_LIGHTBRINGER")));
     assert_eq!(d.civilizations[malakim].civilization_free_units_class[class("UNITCLASS_NOVICE")], 1);
     // Who trains what: every playable civilization all three, but the Grigori (agnostic) no
-    // Novice; the Mercurians (no Warrior, no Scout) none; the barbarians only the Slinger.
+    // Mender; the Mercurians (no Warrior, no Scout) none; the barbarians only the Slinger.
     let all = ["UNITCLASS_SLINGER", "UNITCLASS_APPRENTICE", "UNITCLASS_NOVICE"];
     let playable: Vec<CivilizationType> = d.civilizations.keys().filter(|&c| d.civilizations[c].playable).collect();
     assert!(playable.len() >= 20);
@@ -341,8 +364,18 @@ fn tier_1_roots() {
         assert_eq!(d.civ_unit(civ(name), class("UNITCLASS_SLINGER")), Some(ut("UNIT_SLINGER")), "{name}");
         assert_eq!(d.civ_unit(civ(name), class("UNITCLASS_ARCHER")), Some(ut("UNIT_DWARVEN_SLINGER")), "{name}");
     }
-    // Create Puppet (the Balseraphs' casters) needs Channeling, which the Apprentice never has.
+    // Create Puppet (the Balseraphs' casters) needs Channeling, which the Mystic never has.
     assert_eq!(spell("SPELL_CREATE_PUPPET").promotion_prereq1, Some(d.t::<PromotionType>("PROMOTION_CHANNELING1")));
+    // Squad size techs: Warfare (+1, off-Doctrine, no Bronze Working prereq) and Military Strategy
+    // (+1, off-Doctrine, mid-game cost 1400).
+    let warfare = d.t::<TechType>("TECH_WARFARE");
+    let mil_strat = d.t::<TechType>("TECH_MILITARY_STRATEGY");
+    assert_eq!(d.techs[warfare].squad_places_change, 1);
+    assert!(d.techs[warfare].prereq_and_techs.is_empty());
+    assert_eq!(d.techs[warfare].prereq_or_techs, vec![d.t::<TechType>("TECH_EDUCATION")]);
+    assert_eq!(d.techs[mil_strat].squad_places_change, 1);
+    assert_eq!(d.techs[mil_strat].research_cost, 1400);
+    assert!(d.research_paths.iter().all(|rp| !rp.techs.contains(&warfare) && !rp.techs.contains(&mil_strat)));
 }
 
 #[test]

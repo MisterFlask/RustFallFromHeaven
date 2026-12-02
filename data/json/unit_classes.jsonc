@@ -2048,5 +2048,21 @@
     "max_team_instances": -1,
     "max_player_instances": -1,
     "default_unit": "UNIT_WALL_GUARD"
+  },
+  {
+    "type": "UNITCLASS_PALACE_GUARD",
+    "description": "TXT_KEY_UNIT_PALACE_GUARD",
+    "max_global_instances": -1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_unit": "UNIT_PALACE_GUARD"
+  },
+  {
+    "type": "UNITCLASS_MILITIA",
+    "description": "TXT_KEY_UNIT_MILITIA",
+    "max_global_instances": -1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_unit": "UNIT_MILITIA"
   }
 ]

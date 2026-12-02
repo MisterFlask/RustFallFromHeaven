@@ -47,15 +47,15 @@ A band is several barbarian land units on one plot, as one selection group and o
 
 | Define | Value | What |
 |---|---|---|
-| `BARBARIAN_BAND_SIZE` | 4 (2 until 2026-11-30; the owner's decision) | a band's size on the first barbarian turn (and before it) |
+| `BARBARIAN_BAND_SIZE` | 3 (2 until 2026-11-30, 4 on 2026-11-30; lowered to 3 on 2026-12-01 with base squad size 3) | a band's size on the first barbarian turn (and before it) |
 | `BARBARIAN_BAND_TURNS` | 40 | turns (Normal speed, scaled by `barb_percent`) for each unit more |
 | `BARBARIAN_BAND_MAX` | 5 | the largest band (never more than `ENGAGEMENT_SQUAD_PLACES`) |
 
 `size = BAND_SIZE + (elapsed turns - first barbarian turn) / (BAND_TURNS x barb_percent / 100)`,
-clamped to `BAND_SIZE` .. min(`BAND_MAX`, squad places). At Noble and Normal speed: 4 until turn
-74, 5 from 75. A later handicap starts later (Settler: turn 50, so 5 from 90); a slower speed
-stretches both (Marathon: 4 until turn 299, 5 from 300). (With the size 2 of 2026-11-29: 2 until
-turn 74, 3 from 75, 4 from 115, 5 from 155.)
+clamped to `BAND_SIZE` .. min(`BAND_MAX`, squad places). At Noble and Normal speed: 3 until turn
+74, 4 from 75 to 114, 5 from 115. A later handicap starts later (Settler: turn 50, so 4 from 90
+and 5 from 130); a slower speed stretches both (Marathon: 3 until turn 299, 4 from 300, 5 from
+460).
 
 ### The wilderness: whole bands
 

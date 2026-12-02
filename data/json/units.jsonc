@@ -691,6 +691,7 @@
     "unit_class_upgrades": {"UNITCLASS_ADEPT": true},
     "unit_ais": {"UNITAI_ATTACK": true, "UNITAI_RESERVE": true},
     "not_unit_ais": {"UNITAI_WORKER": true},
+    "prereq_building_class": "BUILDINGCLASS_ELDER_COUNCIL",
     // Below the Warrior's 0, so a Warrior wins the AI's attacker choice when both take as long
     // (crates/ffh-ai/src/production.rs, best_unit); the AI trains it for the back places.
     "ai_weight": -1,
@@ -7737,6 +7738,7 @@
       "UNITCLASS_DISCIPLE_EMPYREAN": true
     },
     "unit_ais": {"UNITAI_RESERVE": true, "UNITAI_COUNTER": true},
+    "prereq_building_class": "BUILDINGCLASS_HERBALIST",
     "cost": 30,
     "advanced_start_cost": 100,
     "min_area_size": -1,
@@ -7751,8 +7753,8 @@
     "tier": 1
   },
   {
-    // The Malakim's Novice (this game's; docs/EARLY_UNITS.md, "Tier-1 roots"): FFH2's own
-    // class, UNITCLASS_LIGHTBRINGER, is gone; the Novice's rows, heal and cost.
+    // The Malakim's Mender (this game's; docs/EARLY_UNITS.md, "Tier-1 roots"): FFH2's own
+    // class, UNITCLASS_LIGHTBRINGER, is gone; the Mender's rows, heal and cost.
     "type": "UNIT_LIGHTBRINGER",
     "stats": {"hp": 35, "attack": 20, "defense": 10, "magic": 0, "magic_defense": 25, "accuracy": 90, "evasion": 5, "crit": 5, "speed": 3},
     "engage_rows": [{"action": "STRIKE", "count": 1}, {"action": "HEAL", "count": 2, "pattern": "SWEEP"}, {"action": "HEAL", "count": 2, "pattern": "SWEEP"}],
@@ -7778,6 +7780,7 @@
     },
     "unit_ais": {"UNITAI_RESERVE": true, "UNITAI_COUNTER": true},
     "flavors": {"FLAVOR_RELIGION": 4},
+    "prereq_building_class": "BUILDINGCLASS_HERBALIST",
     "cost": 30,
     "advanced_start_cost": 100,
     "min_area_size": -1,
@@ -12643,7 +12646,7 @@
     "description": "TXT_KEY_UNIT_WALL_GUARD",
     "civilopedia": "TXT_KEY_UNIT_WALL_GUARD_PEDIA",
     "strategy": "TXT_KEY_UNIT_WALL_GUARD_STRATEGY",
-    "city_guard": 3,
+    "city_guard": 4,
     "only_defensive": true,
     "no_defensive_bonus": true,
     "no_experience": true,
@@ -12654,5 +12657,62 @@
     "nuke_range": -1,
     "combat_limit": 100,
     "tier": 2
+  },
+  {
+    "type": "UNIT_PALACE_GUARD",
+    "stats": {"hp": 60, "attack": 35, "defense": 35, "magic": 0, "magic_defense": 28, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+    "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
+    "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
+    "class": "UNITCLASS_PALACE_GUARD",
+    "unit_combat": "UNITCOMBAT_MELEE",
+    "domain": "DOMAIN_IMMOBILE",
+    "default_unit_ai": "UNITAI_CITY_DEFENSE",
+    "description": "TXT_KEY_UNIT_PALACE_GUARD",
+    "civilopedia": "TXT_KEY_UNIT_PALACE_GUARD_PEDIA",
+    "strategy": "TXT_KEY_UNIT_PALACE_GUARD_STRATEGY",
+    "city_guard": 3,
+    "only_defensive": true,
+    "no_defensive_bonus": true,
+    "no_experience": true,
+    "unit_ais": {"UNITAI_CITY_DEFENSE": true},
+    "cost": -1,
+    "advanced_start_cost": -1,
+    "min_area_size": -1,
+    "nuke_range": -1,
+    "combat_limit": 100,
+    "tier": 1
+  },
+  {
+    // Starting-squad-only strength-2 infantry (docs/START.md): weaker than a Warrior and
+    // untrainable; upgrades to the civilization's Warrior class or is replaced by trained units.
+    "type": "UNIT_MILITIA",
+    "stats": {"hp": 60, "attack": 20, "defense": 20, "magic": 0, "magic_defense": 15, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+    "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
+    "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
+    "class": "UNITCLASS_MILITIA",
+    "unit_combat": "UNITCOMBAT_MELEE",
+    "domain": "DOMAIN_LAND",
+    "default_unit_ai": "UNITAI_ATTACK",
+    "description": "TXT_KEY_UNIT_MILITIA",
+    "civilopedia": "TXT_KEY_UNIT_MILITIA_PEDIA",
+    "strategy": "TXT_KEY_UNIT_MILITIA_STRATEGY",
+    "military_happiness": true,
+    "military_support": true,
+    "military_production": true,
+    "pillage": true,
+    "unit_class_upgrades": {"UNITCLASS_WARRIOR": true},
+    "unit_ais": {"UNITAI_ATTACK": true, "UNITAI_PILLAGE": true},
+    "cost": -1,
+    "advanced_start_cost": -1,
+    "min_area_size": -1,
+    "moves": 1,
+    "nuke_range": -1,
+    "combat_limit": 100,
+    "xp_value_attack": 4,
+    "xp_value_defense": 2,
+    "culture_garrison": 2,
+    "asset": 1,
+    "power": 2,
+    "tier": 1
   }
 ]

@@ -225,7 +225,7 @@ impl Game {
                 }
             }
         }
-        let places = self.squad_places().max(1);
+        let places = self.team_squad_places(t).max(1);
         on.values().map(|&n| (n + places - 1) / places).sum()
     }
 

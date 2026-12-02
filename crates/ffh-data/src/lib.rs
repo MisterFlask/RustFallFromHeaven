@@ -576,6 +576,15 @@ impl GameData {
             let victory = info.victory_threshold.iter().any(|&t| t > 0);
             self.building_classes[class].rolls_tier = has_tiers || (wonder && buildable && !victory);
         }
+        // A building class whose default building sets a guard_unit (Palaces) passes it to every
+        // building of that class without one of its own.
+        for b in self.buildings.keys() {
+            if self.buildings[b].guard_unit.is_none() {
+                if let Some(def) = self.buildings[b].building_class_type.and_then(|c| self.building_classes[c].default_building_index) {
+                    self.buildings[b].guard_unit = self.buildings[def].guard_unit;
+                }
+            }
+        }
         let list = |f: &dyn Fn(&BuildingInfo) -> bool| self.buildings.keys().filter(|&b| f(&self.buildings[b])).collect::<Vec<_>>();
         self.unlocking_buildings = list(&|b| {
             b.unlocked_unit_experience != 0 || b.unlocked_unit_production_modifier != 0 || b.unlocked_unit_promotion.is_some()

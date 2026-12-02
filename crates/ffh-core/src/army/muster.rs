@@ -150,7 +150,7 @@ impl Game {
         }
         if self.armies[a].commissioned {
             // (The pool: the picks are not in the city's queue, and a ritual does not stop it.)
-            let (cap, held) = (self.commission_places(), self.army_muster_places(a));
+            let (cap, held) = (self.player_commission_places(self.armies[a].owner), self.army_muster_places(a));
             if held + 1 + self.d.units[unit].large as i32 > cap {
                 return Some(format!("A commission covers {cap} places. This army and its orders hold {held}."));
             }
@@ -252,7 +252,7 @@ impl Game {
         }
         let army = &self.armies[a];
         let (p, team) = (army.owner, self.players[army.owner].team);
-        let (cap, held) = (self.commission_places(), self.army_muster_places(a));
+        let (cap, held) = (self.player_commission_places(p), self.army_muster_places(a));
         let mut places = 0;
         let mut earlier: Vec<(UnitClassType, i32)> = Vec::new();
         for &unit in picks {

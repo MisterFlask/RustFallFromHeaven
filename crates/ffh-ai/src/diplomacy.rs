@@ -285,7 +285,7 @@ pub(crate) fn staged_army(g: &Game, p: PlayerId, target: TeamId) -> i32 {
 /// taken (docs/START.md, "The whole package").
 pub fn army_needed_for_war(g: &Game, p: PlayerId, target: TeamId) -> i32 {
     let their_cities = g.teams[target].num_cities;
-    (4 + g.squad_places() + g.players[p].cities.len() as i32 / 2 + their_cities / 2).min(14)
+    (4 + g.player_squad_places(p) + g.players[p].cities.len() as i32 / 2 + their_cities / 2).min(14)
 }
 
 /// The team we are preparing war against (C++ `WARPLAN_PREPARING_*`).

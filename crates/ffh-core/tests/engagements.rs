@@ -80,6 +80,11 @@ fn world_of(war: bool, size: &str, players: usize) -> World {
     g.map.plots[from].terrain_type = Some(grass);
     g.map.plots[to].terrain_type = Some(grass);
     let (p0, p1) = (PlayerId(0), PlayerId(1));
+    for t in g.team_ids() {
+        for tech in ["TECH_WARFARE", "TECH_MILITARY_STRATEGY"] {
+            g.team_set_has_tech(t, d.t::<TechType>(tech), true, None, false, false);
+        }
+    }
     if war {
         let (t0, t1) = (g.players[p0].team, g.players[p1].team);
         g.team_declare_war(t0, t1, false, None);

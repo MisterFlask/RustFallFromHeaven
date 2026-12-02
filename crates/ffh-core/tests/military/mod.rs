@@ -53,7 +53,7 @@ pub fn world() -> World {
     }
     g.update_plot_groups();
     let t0 = g.players[P0].team;
-    for tech in ["TECH_SAILING", "TECH_BRONZE_WORKING"] {
+    for tech in ["TECH_SAILING", "TECH_BRONZE_WORKING", "TECH_WARFARE", "TECH_MILITARY_STRATEGY"] {
         let k = d.t::<TechType>(tech);
         g.team_set_has_tech(t0, k, true, Some(P0), false, false);
     }

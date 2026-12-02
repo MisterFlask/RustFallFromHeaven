@@ -206,9 +206,9 @@ fn the_screen_head_and_cards_under_and_outside_the_civic() {
     let (used, cap) = (g.player_commissions(H), g.player_commission_cap(H));
     assert_eq!(text(&cm, "text"), format!("Commissions: {used} / {cap}"));
     assert_eq!(lines(&cm, "calc"), ["Commissions: 2 + 1 city / 3 = 2."]);
-    // The soldiers' calculation counts the commissioned army out.
+    // The soldiers' calculation counts the commissioned army out (Warfare: 4 squads x 4 = 16).
     let calc = lines(s.get("soldiers").unwrap(), "calc");
-    assert!(calc.iter().any(|l| l.starts_with("In commissioned armies (20 places each): ")), "{calc:?}");
+    assert!(calc.iter().any(|l| l.starts_with("In commissioned armies (16 places each): ")), "{calc:?}");
     // Its card: commissioned, the next battle's squad.
     let j = card(&g, a);
     assert!(flag(&j, "commissioned"));
@@ -246,7 +246,7 @@ fn the_muster_dialog_of_a_muster_from_the_pool() {
     let m = view::armies::muster(&Viewer::new(&g, H, false), a).unwrap();
     assert!(flag(&m, "pool"));
     assert_eq!(text(&m, "paid_by"), "Paid by: the pool. Every city gives 30% of its production.");
-    assert_eq!(text(&m, "places"), "Places: 9 of 20.");
+    assert_eq!(text(&m, "places"), "Places: 9 of 16.");
     let calc = lines(&m, "pool_calc");
     assert_eq!(calc, g.player_muster_pool_calc(H));
     assert!(calc.last().unwrap().starts_with("Pool: "), "{calc:?}");
@@ -262,7 +262,7 @@ fn the_muster_dialog_of_a_muster_from_the_pool() {
     assert_eq!(int(city.get("production").unwrap(), "muster_pool"), levy as i64);
     // Past the commission's places: the whole command is refused.
     let many = vec![w; 12];
-    assert_eq!(refused(run(&mut g, &Command::ArmyMuster { army: a, units: many })), "A commission covers 20 places. This army and its orders hold 9.");
+    assert_eq!(refused(run(&mut g, &Command::ArmyMuster { army: a, units: many })), "A commission covers 16 places. This army and its orders hold 9.");
     assert_eq!(g.armies[a].muster_picks.len(), 2);
     // A pick taken off by its position.
     run(&mut g, &Command::ArmyMusterRemove { army: a, index: 1 }).unwrap();
@@ -319,7 +319,7 @@ fn the_civics_preview_says_what_adopting_and_leaving_do() {
     let r = view::keywords::reminder(g.d, k);
     let df = &g.d.defines;
     assert_eq!(r.lines().count(), 5, "{r}");
-    assert!(r.contains(&format!("Covers {} places", df.commission_squads * df.engagement_squad_places)), "{r}");
+    assert!(r.contains(&format!("Covers {} squads (up to {} places)", df.commission_squads, df.commission_squads * df.engagement_squad_places)), "{r}");
     assert!(r.contains(&format!("every city gives {}% of its production", df.muster_pool_percent)), "{r}");
     // Leaving it: every commission ends.
     adopt(&mut g);

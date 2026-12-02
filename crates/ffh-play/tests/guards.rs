@@ -59,12 +59,12 @@ fn guards_json(g: &Game, c: CityId) -> (Json, Json) {
 fn a_city_sends_its_guard_squad() {
     let d = ffh_data::global();
     let (mut g, c) = game();
-    let of = d.defines.city_guards as i64;
+    let of = g.city_guard_cap(c) as i64;
     let (full, tile) = guards_json(&g, c);
     for j in [&full, &tile] {
         assert_eq!(int(j, "alive"), of, "{j}");
         assert_eq!(int(j, "of"), of, "{j}");
-        assert_eq!(text(j, "name"), "Town Guard");
+        assert_eq!(text(j, "name"), "Palace Guard");
         assert_eq!(j.get("hp").and_then(Json::as_arr).unwrap().len() as i64, of);
         assert!(j.get("hp").and_then(Json::as_arr).unwrap().iter().all(|p| p.as_i64() == Some(100)), "{j}");
         let m = j.get("muster").unwrap();
@@ -73,26 +73,26 @@ fn a_city_sends_its_guard_squad() {
         assert_eq!(int(j, "defense"), g.city_guard_defense(c) as i64);
     }
     // The city query's own lines: the count, the growth's calculation, the Guard reminder.
-    assert_eq!(text(&full, "text"), format!("Town Guard: {of} of {of}."));
+    assert_eq!(text(&full, "text"), format!("Palace Guard: {of} of {of}."));
     let calc: Vec<&str> = full.get("calc").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_str).collect();
     let pct = 100 + g.city_guard_defense(c);
     assert_eq!(calc.len(), 3, "{calc:?}");
     assert!(calc[0].starts_with(&format!("HP: 60 × {pct}% = ")), "{calc:?}");
-    assert!(calc[1].starts_with(&format!("Defence: 20 × {pct}% = ")), "{calc:?}");
-    assert!(calc[2].starts_with(&format!("Magic defence: 15 × {pct}% = ")), "{calc:?}");
+    assert!(calc[1].starts_with(&format!("Defence: 35 × {pct}% = ")), "{calc:?}");
+    assert!(calc[2].starts_with(&format!("Magic defence: 28 × {pct}% = ")), "{calc:?}");
     assert!(calc.iter().all(|l| l.ends_with('.')), "{calc:?}");
     let keys: Vec<&str> = full.get("reminders").and_then(Json::as_arr).unwrap().iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
     assert_eq!(keys, ["KEYWORD_GUARD"]);
     assert!(tile.get("calc").is_none() && tile.get("reminders").is_none(), "{tile}");
 
-    // One guard hurt, one gone: its HP left, the squad 4 of 5, the muster's next guard.
+    // One guard hurt, one gone: its HP left, the squad 2 of 3, the muster's next guard.
     let units = g.city_guard_units(c);
     g.units[units[0]].damage = 25;
-    g.unit_remove_quietly(units[4]);
+    g.unit_remove_quietly(units[units.len() - 1]);
     let (full, tile) = guards_json(&g, c);
     assert_eq!(int(&tile, "alive"), of - 1);
     assert_eq!(tile.get("hp").and_then(Json::as_arr).unwrap()[0].as_i64(), Some(75));
-    assert_eq!(text(&full, "text"), format!("Town Guard: {} of {of}.", of - 1));
+    assert_eq!(text(&full, "text"), format!("Palace Guard: {} of {of}.", of - 1));
     let m = full.get("muster").unwrap();
     assert!(matches!(m.get("stopped"), Some(Json::Null)), "{m}");
     assert_eq!(int(m, "per_turn"), d.defines.guard_muster_percent as i64);
@@ -164,7 +164,6 @@ fn a_guard_never_waits_for_orders() {
 
 #[test]
 fn the_guard_squad_is_its_citys_and_the_garrisons_list_it_apart() {
-    let d = ffh_data::global();
     let (g, c) = game();
     let guards = g.city_guard_units(c);
     let v = Viewer::new(&g, H, false);
@@ -181,7 +180,7 @@ fn the_guard_squad_is_its_citys_and_the_garrisons_list_it_apart() {
     let screen = view::armies::screen(&v);
     let row = screen.get("garrisons").and_then(Json::as_arr).unwrap().iter().find(|r| int(r, "city") == c.0 as i64).unwrap().clone();
     let ids: Vec<i64> = row.get("guards").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_i64).collect();
-    assert_eq!(ids.len(), d.defines.city_guards as usize);
+    assert_eq!(ids.len(), g.city_guard_cap(c) as usize);
     assert!(row.get("units").and_then(Json::as_arr).unwrap().iter().all(|u| !ids.contains(&u.as_i64().unwrap())), "{row}");
 }
 
@@ -199,9 +198,12 @@ fn the_wall_buildings_and_the_guard_types_name_the_keyword() {
     assert!(keys(&walls).contains(&"KEYWORD_GUARD".to_string()), "{walls}");
     let palisade = row("BuildingType", "BUILDING_PALISADE");
     assert!(text(&palisade, "effects").contains("[KW=KEYWORD_GUARD]Guards[\\KW]: Palisade Guard (HP 60, attack 30, defence 30)"), "{palisade}");
+    let palace = row("BuildingType", "BUILDING_PALACE_BANNOR");
+    assert!(text(&palace, "effects").contains("[KW=KEYWORD_GUARD]Guards[\\KW]: Palace Guard (HP 60, attack 35, defence 35)"), "{palace}");
     for (ty, of) in [
-        ("UNIT_TOWN_GUARD", "of a city with no wall building"),
+        ("UNIT_TOWN_GUARD", "of a city with no Palace or wall building"),
         ("UNIT_PALISADE_GUARD", "of a city with a Palisade"),
+        ("UNIT_PALACE_GUARD", "of a city with a Palace"),
         ("UNIT_WALL_GUARD", "of a city with a Wall of Stone, Walls, or a Free City Charter"),
         ("UNIT_TREANT_GUARD", "of a city with Living Walls"),
     ] {
@@ -210,5 +212,11 @@ fn the_wall_buildings_and_the_guard_types_name_the_keyword() {
         assert!(effects.contains(&format!("[ICON_BULLET][KW=KEYWORD_GUARD]Guard[\\KW] {of}")), "{ty}: {effects}");
         assert!(!effects.contains("never trained"), "{ty}: {effects}");
         assert!(keys(&e).contains(&"KEYWORD_GUARD".to_string()), "{ty}: {e}");
+    }
+    // Squad size techs report their squad place bonus in tech help.
+    let (g, _) = game();
+    for tech_name in ["TECH_WARFARE", "TECH_MILITARY_STRATEGY"] {
+        let help = ffh_play::view::help::tech::tech_help(&g, H, d.t::<TechType>(tech_name));
+        assert!(help.contains("[ICON_BULLET]+1 squad place"), "{tech_name}: {help}");
     }
 }

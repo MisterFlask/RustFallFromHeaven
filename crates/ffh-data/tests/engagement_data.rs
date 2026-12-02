@@ -436,13 +436,13 @@ fn every_land_type_has_rows() {
     let count = |want: Option<ActionKind>| d.units.keys().filter(|&u| u.idx() < own && d.units[u].engage_rows.map(|_| d.engage_kind(u)) == want).count();
     // (kind, unit types) at the time of writing; the sum is every unit type of the game's own.
     let want = [
-        (Some(ActionKind::Strike), 172), // (with the Worker and the Mud Golem; the Caravan, docs/TRADE.md; Colonist removed; the Town and Palisade Guards in, the Sentinel out, docs/SIEGES.md)
+        (Some(ActionKind::Strike), 174), // (with the Worker and the Mud Golem; the Caravan, docs/TRADE.md; Colonist removed; the Town, Palisade and Palace Guards and the Militia in, the Sentinel out, docs/SIEGES.md, docs/START.md)
         (Some(ActionKind::Charge), 38),
         (Some(ActionKind::Stab), 11),
         (Some(ActionKind::Shoot), 38), // 16, this game's Slinger, the 20 recon units that do not stab and the Wall Guard
         (Some(ActionKind::Bombard), 5),
-        (Some(ActionKind::Spell), 19), // (with this game's Apprentice)
-        (Some(ActionKind::Heal), 30), // (with this game's Novice)
+        (Some(ActionKind::Spell), 19), // (with this game's Mystic)
+        (Some(ActionKind::Heal), 30), // (with this game's Mender)
         (None, 19), // (with the Work Boat)
     ];
     for (k, n) in want {
@@ -491,7 +491,7 @@ fn withered_and_puppet_lower_defence_too() {
 #[test]
 fn engagement_defines() {
     let x = &d().defines;
-    assert_eq!((x.engagement_squad_places, x.engagement_defense_pick_runs), (5, 6));
+    assert_eq!((x.engagement_squad_places_base, x.engagement_squad_places, x.engagement_defense_pick_runs), (3, 5, 6));
     assert_eq!((x.engagement_forest_stab_percent, x.engagement_open_large_percent, x.engagement_rough_large_percent, x.engagement_wading_speed_penalty), (150, 120, 75, 6));
     assert_eq!(x.engagement_summon_extra_slots, 2);
     // Sieges (docs/SIEGES.md).

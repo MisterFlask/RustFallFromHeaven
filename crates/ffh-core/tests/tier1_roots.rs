@@ -85,3 +85,28 @@ fn an_novice_upgrades_to_a_disciple_its_owner_could_train() {
     // Never to another class's unit.
     assert!(!g.unit_can_upgrade(novice, Some(d.t::<UnitType>("UNIT_ADEPT")), false));
 }
+
+#[test]
+fn mystic_needs_elder_council_mender_needs_herbalist_slinger_ungated_and_militia_upgrades() {
+    let (mut g, p0, c) = world();
+    let d = g.d;
+    let slinger = d.t::<UnitType>("UNIT_SLINGER");
+    let mystic = d.t::<UnitType>("UNIT_APPRENTICE");
+    let mender = d.t::<UnitType>("UNIT_NOVICE");
+    let militia_ty = d.t::<UnitType>("UNIT_MILITIA");
+    let warrior = d.civ_unit(g.player_get_civilization_type(p0).unwrap(), d.t::<UnitClassType>("UNITCLASS_WARRIOR")).unwrap();
+    // Slinger is trainable immediately; Mystic and Mender wait for Elder Council and Herbalist.
+    assert!(g.city_can_train(c, slinger, false, false, false, false));
+    assert!(!g.city_can_train(c, mystic, false, false, false, false));
+    assert!(!g.city_can_train(c, mender, false, false, false, false));
+    assert!(!g.city_can_train(c, militia_ty, false, false, false, false));
+    // Add Elder Council -> Mystic unlocked; add Herbalist -> Mender unlocked.
+    g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_ELDER_COUNCIL"), 1);
+    assert!(g.city_can_train(c, mystic, false, false, false, false));
+    assert!(!g.city_can_train(c, mender, false, false, false, false));
+    g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_HERBALIST"), 1);
+    assert!(g.city_can_train(c, mender, false, false, false, false));
+    // Militia cannot be trained, and upgrades to the civ's Warrior.
+    let militia = unit_in(&mut g, p0, c, "UNIT_MILITIA");
+    assert!(g.unit_can_upgrade(militia, Some(warrior), false), "{:?}", g.unit_upgrade_refusal(militia, Some(warrior), false));
+}

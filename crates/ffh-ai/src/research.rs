@@ -719,6 +719,11 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
     // goal-directed beeline in `goal_bonus`, since `military_value` misses it -- catapults have low
     // raw combat; their worth is cracking walls.)
     value += military_value(g, p, ctx, &[t]);
+    // Bigger squads (Warfare, Military Strategy): every field squad, garrison, commission and city
+    // guard cap grows with it, worth more under military pressure.
+    if d.techs[t].squad_places_change > 0 {
+        value += d.techs[t].squad_places_change * (1200 + 300 * ctx.pressure as i32);
+    }
     // Casters: the first arcane unit.
     if let Some(l) = leader {
         let civ = ctx.civ;

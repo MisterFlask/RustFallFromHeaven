@@ -47,7 +47,7 @@ pub fn city(v: &Viewer, c: CityId, full: bool) -> Json {
     let d = g.d;
     let t = g.city_guard_type(c);
     let units = g.city_guard_units(c);
-    let of = d.defines.city_guards;
+    let of = g.city_guard_cap(c);
     let hp: Vec<Json> = units.iter().map(|&u| Json::from(g.unit_curr_hit_points(u) * 100 / g.unit_max_hit_points(u).max(1))).collect();
     let defense = g.city_guard_defense(c);
     let base_hp = ffh_core::engagement::stats::stat_value(d, t, StatType::Hp, 0, 0);

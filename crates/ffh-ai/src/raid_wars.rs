@@ -36,12 +36,12 @@ fn counts(g: &Game, grp: GroupId) -> bool {
 /// (docs/MUSTER.md, section 7).
 fn army_squads(g: &Game, a: ArmyId) -> i32 {
     let Some(plot) = g.army_plot(a) else { return 0 };
+    let owner = g.armies[a].owner;
     if g.armies[a].commissioned {
         let places: i32 = g.army_units(a).iter().map(|&u| g.unit_squad_places(u)).sum();
-        let squad = g.squad_places().max(1);
+        let squad = g.player_squad_places(owner).max(1);
         return (places + squad - 1) / squad;
     }
-    let owner = g.armies[a].owner;
     g.squad_layouts_at(owner, plot).iter().filter(|l| l.body == ffh_core::army::SquadBody::Army(a) && !l.units().is_empty()).count() as i32
 }
 
