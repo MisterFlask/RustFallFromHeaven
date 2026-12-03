@@ -256,7 +256,9 @@ rule tiers 1 and 2 would both ask for one copy.
   4. a value of the player that the tier sets when tiers are set and clears when it is lost: an
      addition to a unit class's limit, `pillaging_gold`, `foreign_trade_route_modifier`,
      `heal_change_enemy`, or a rule of this file's own (Silk's routes without open borders, the
-     Bastions' muster and bombard floor). A tier that is not a building is one of these.
+     Bastions' muster and bombard floor, a commission without the civic). Sea range is a team's
+     value: a tier that raises it raises it for the holder's team. A tier that is not a building
+     is one of these.
 - **A tier's hero returns only while its tier is held.** Heroes return to the capital 15 turns
   after they die (`crates/ffh-core/src/unit/fallen.rs`); this one waits until the tier is back.
   It is what makes the fuel matter after the hero is trained, without touching the decided rule
@@ -361,7 +363,9 @@ that depends on the raiding unit (the take is per raid, split among the armies);
 enemy borders (attrition is naval only); a guard above the cap (clamped to the guard squad's 5
 places); a per-player soldier allowance (`SOLDIER_ALLOWANCE` is one define, and 2% to 4% of AIs
 pass it by turn 200); healing under siege; healing by damage dealt; stripping charms on a hit;
-"cannot be flanked"; sea range from one port; attacking from boats; sight around a Caravan's
+"cannot be flanked"; sea range from one port; an attack by a unit in its own boats (a unit a
+transport ship carries can attack, at the amphibious penalty that the `amphib` promotion removes;
+`docs/NAVAL.md` 3.2); a bonus for attacking from a ship; sight around a Caravan's
 destination; anything conditional on being at peace; an "overseas" city; a pattern limited to one
 pass; "border stops" to ignore (one card building, the Wall of the Kings, makes the only one).
 
@@ -376,8 +380,8 @@ both techs where a fuel has two).
 | # | Fuel, tech (draft wave) | Copies | Tier 1 held | Tech known | The draft's tiers | Verdict |
 |---|---|---|---|---|---|---|
 | 1 | Ivory, Howdah Craft (1) | 3; 33% | 0 / 6 / 34 (88) | Hunting 3 / 13 / 32 | the War Elephant exists (Horseback Riding, no limit, no Ivory); "pre-battle volley" and "ignores fortification" have no hook | **first batch, wave 2**, rewritten |
-| 2 | Wine, The Red Vintage (1) | 4; 0% | 50 / 72 / 78 (91) | Crafting 100 | tier 1 is the Stoicism card plus a flat culture multiplier; Bacchant for every city fails 10 | rewritten, wave 1 (4.5) |
-| 3 | Fish, Saltblood Charter (1) | 17; 0% | 0 / 0 / 0 (11) | Fishing, for the boats (not measured) | 5 of 17 for tier 1 and 80% of owned Fish has no boats; sea range per port and attack from boats have no hooks | cut (4.6) |
+| 2 | Wine, The Red Vintage (1) | 4; 0% | 50 / 72 / 78 (91) | Crafting 100 | tier 1 is the Stoicism card plus a flat culture multiplier; Bacchant for every city fails 10 | rewritten, wave 1 (4.5), but its tier 1 fails guardrails 2 and 13: needs a direction |
+| 3 | Fish, Saltblood Charter (1) | 17; 0% | 0 / 0 / 0 (11) | Fishing, for the boats (not measured) | 5 of 17 for tier 1 and 80% of owned Fish has no boats; sea range per port and "+50% attack from ships" have no hooks | cut (4.6) |
 | 4 | Fur, The Pelt Road (1) | 4; 2% | 0 / 3 / 22 (62) | Hunting 3 / 13 / 32 | tier 1 is the hero; Winter-Strider for all fails 10; raid take per unit and border stops: no hooks | **first batch, wave 2**, rewritten |
 | 5 | Wheat, The Bread Levy (1) | 4; 5% | 30 / 62 / 73 (83) | Agriculture 68 / 94 / 98 | one of three grains that hell and cooling swap. Drafting is the DRAFT city perk, and with no civic "limits still apply" limits nothing; size-2 colonies are the SETTLERS perk; +1 guard cannot exist | cut (4.6) |
 | 6 | Gold, Sovereign Mint (1) | 4; 0% | 44 / 61 / 89 (92) | Mining 93 / 98 / 100 | all three tiers are flat economy; the allowance has no hook and almost nobody reaches it; half-price rush stacks with a city perk and buys World Wonders. Minted a little (a palace, a wonder, mines, lairs) | rewritten, wave 1 (4.5) |
@@ -544,21 +548,25 @@ terrain does not hold on Good land (8.4), so a Good civilization has these only 
 
 ### 4.5 The other drafts, rewritten (**proposed (review)**)
 
-Six more, on the same rules and hooks. They were checked less against the game than the first
-batch, and each says what is to be checked. Numbering continues from 4.4.
+Six more, on the same rules and hooks, written after the first batch and checked against the
+code where a line says how. Wine does not pass the guardrails as written and says so. Numbering
+continues from 4.4.
 
 **Wave 1 (AC 25)**
 
 9. **Gold, *Sovereign Mint*** (the standing army; needs Mining)
    - **Tier 1:** national wonder *The Imperial Mint*. Its holder holds one commission without
-     Military State, and one more than its cap with it. A commissioned army is left out of the
-     soldiers' upkeep curve and musters from every city's production (`docs/MUSTER.md`, sections
-     5 and 6).
+     Military State, and one more than its cap with it. A commissioned army musters from every
+     city's production, has its squads formed at each battle and its soldiers promoted by
+     themselves (`docs/MUSTER.md`, sections 5 to 8): that is the content. It is also left out of
+     the soldiers' upkeep curve, which few armies are large enough to feel (4.1).
    - **Tier 2:** unit upgrades cost half (`upgrade_cost_modifier`; one trait gives the same).
    - **Tier 3:** one more commission.
    - **Counter:** a commission is one army, and while it musters it takes up to 30% of every
      city's production.
-   - **New rules:** a commission without the civic (tier 1).
+   - **New rules:** a commission without the civic (tier 1). It ends when the tier is lost, as
+     commissions end when the civic is left, and the harness's check that a commissioned army's
+     owner has the civic becomes "the civic or the tier".
    - **Changed from the draft:** the soldier allowance (one define that almost no army passes)
      becomes a commission, which is the rule the upkeep curve already has. Gold from captures and
      raids (flat) and the half-price rush (a city perk; it buys World Wonders) are dropped.
@@ -576,17 +584,21 @@ batch, and each says what is to be checked. Numbering continues from 4.4.
     - **Changed from the draft:** "no war weariness" (the Stoicism card), culture while at peace
       (a multiplier, and nothing is conditional on peace), culture from kills (no hook) and
       Bacchant in every city (guardrail 10) are dropped.
-    - **The least sure of the rewrites:** tier 1 is points toward the thing that changes play,
-      not the thing itself. The fuel is the pool's best (4.2), which is why the entry is kept.
+    - **It does not pass as written.** Tier 1 is great-person points: a flat yield (guardrail 2),
+      and of the kind this review took out of Incense because the Great Minds city perk doubles
+      them (guardrail 13). It is the nearest thing to the draft's fantasy on hooks that exist,
+      and the fuel is the pool's best (4.2), so the entry is kept in the file; it needs a
+      direction from the owner before it is built (section 9, question 9).
 
 **Wave 2 (AC 50)**
 
 11. **Sugar, *The Cane Barons*** (raiders from the sea; needs Calendar)
-    - **Tier 1:** national unit **Cane Corsair** (limit 4): infantry with no penalty when
-      attacking from a transport (`amphib`) and Pursuit.
+    - **Tier 1:** national unit **Cane Corsair** (limit 4): infantry with Pursuit and no penalty
+      when attacking from a transport ship (`amphib`; without it that attack is at -50%, and a
+      unit crossing in its own boats cannot attack at all: `docs/NAVAL.md` 3.2).
     - **Tier 2:** national wonder *The Free Port*: +2 coastal trade routes
       (`coastal_trade_routes`). Corsairs trained in its city heal on a kill
-      (`combat_heal_percent`).
+      (`combat_heal_percent`, a promotion's key).
     - **Tier 3:** the Corsair limit is 8.
     - **Counter:** Corsairs come by transport, which a fleet sinks; a blockade closes the port.
     - **New rules:** none beyond section 2.
@@ -597,7 +609,8 @@ batch, and each says what is to be checked. Numbering continues from 4.4.
 12. **Whale, *Leviathan Hunting*** (reach across the sea; needs Sailing, for the Whaling Boats)
     - **Tier 1:** national unit **Harpoon Dreadnought** (limit 2): a warship that bombards a
       coastal city from two plots away (`bombard_range`).
-    - **Tier 2:** national wonder *The Oilworks*: +4 sea range for the holder's team.
+    - **Tier 2:** national wonder *The Oilworks*: +4 sea range for the holder's team (sea range
+      is a team's value, `team_sea_range`; today only techs raise it).
     - **Counter:** a fleet in range; the Dreadnought is two ships.
     - **New rules:** none beyond section 2. To check: `bombard_range` is set today on one land
       unit only (the Siege Colossus card), and ships bombard from adjacent plots.
@@ -605,19 +618,23 @@ batch, and each says what is to be checked. Numbering continues from 4.4.
       ship bonuses (guardrail 10) are dropped; the Dreadnought moves from tier 3 to tier 1.
     - **The fuel:** 2 copies on a Standard map, so two tiers; 3 on Marches, where sea range is
       what reaches the far shores; 1 on a Small map, where it is not dealt. The AIs had boats on
-      8% of the Whales they owned.
+      8% of the Whales they owned. It is kept where Gems is cut because every Standard and
+      Marches map has at least 2 Whales, and most Marches maps have no Gems.
 
 **Wave 3 (AC 75), when hell terrain exists**
 
 13. **Razorweed, *The Briar Realm*** *(denominator: original Cotton + Silk; needs Calendar)*
-    - **Tier 1:** national unit **Briar Stalker** (limit 4): recon whose hits poison (the
-      Poisoned promotion lasts after the battle and slows healing).
+    - **Tier 1:** national unit **Briar Stalker** (limit 4): recon with a poison attack. A unit
+      that deals poison damage in a battle leaves the survivors it hurt Poisoned, against their
+      poison resistance (`engagement/apply.rs`); the promotion lasts after the battle and slows
+      healing.
     - **Tier 2:** national wonder *The Thorn Court*. Its city trains the national hero *The
-      Thorn-Warden* (Large; at set-up it puts Briar blockers into free front cells of its side,
-      a `battle_summon`, two a side at most).
+      Thorn-Warden* (Large; a caster whose summoning spell puts Briar blockers into free cells of
+      its side at set-up, two a side at most, as the battle summons of Summon Elementals do).
     - **Tier 3:** the Briar Stalker limit is 8.
     - **Counter:** poison resistance and healers; blockers fall to a row attack.
-    - **New rules:** none beyond section 2.
+    - **New rules:** none beyond section 2. New content beyond the hero: its summoning spell and
+      the Briar unit (a `battle_summon` unit). No unit fills cells at set-up without a spell.
     - **Changed from the draft:** the Thornworks (attrition and lost movement in borders: no
       hooks) is dropped. "No healing for 3 turns" becomes the lasting poison that exists.
 
@@ -625,7 +642,7 @@ batch, and each says what is to be checked. Numbering continues from 4.4.
     - **Tier 1:** building *Ash-Smokehouse*: the city has no unhealthiness from its population
       (`no_unhealthy_population`).
     - **Tier 2:** national wonder *The Ashen Table*. Its city trains the national hero *The Gorged
-      Fiend* (Large; heals fully on a kill, `combat_heal_percent`).
+      Fiend* (Large; heals fully on a kill, `combat_heal_percent` on its promotion).
     - **Counter:** a city without that unhealthiness is one large city to besiege and starve; the
       Fiend heals only when it kills.
     - **New rules:** none beyond section 2.
@@ -742,8 +759,8 @@ Not drafted and fit as fuel by count (4 copies on a Standard map): Dye, Cotton.
 2. **Measure** with the probe of section 8, run again with the system in: how many civilizations
    hold each tier, how many are one copy short when a tech is shown, and what the holders did in
    the fifty turns after (the test of section 1).
-3. **Widen waves 1 and 2** with the entries of 4.5: Gold and Wine (wave 1), Sugar and Whale
-   (wave 2).
+3. **Widen waves 1 and 2** with the entries of 4.5: Gold (wave 1), Sugar and Whale (wave 2),
+   and Wine (wave 1) once it has a direction.
 4. **The hell entries** (Nightmare, Sheut Stone, Razorweed, Gulagarm) with the Armageddon ending
    (`docs/ARMAGEDDON_ENDING.md`): Hyborem's rise at 50 puts hell terrain in every game if it
    founds Infernal land as the Pact does (the brief does not say). Until some rule puts Infernal
@@ -977,7 +994,9 @@ In the order the review would ask them. Each has the review's recommendation; no
    and no others; about 150 / 250 / 400.
 9. **The pool** (the draft's question 4): the first batch of 4.3, then the entries of 4.5;
    Fish, Wheat, Cow, Mithril, Gunpowder and Gems cut (4.6), which leaves six places of the ~20
-   open. Of the rewrites Wine is the least sure (4.5). *Recommended:* as listed.
+   open. *Recommended:* as listed. **Wine needs a direction**: its fuel is the pool's best and
+   wave 1 wants it, but the only tier 1 the existing hooks gave is great-person points, which
+   fails guardrails 2 and 13 (4.5). What should holding the world's Wine let a civilization do?
 10. **Overlap with rolled perks** (section 1): overseas maintenance, double culture, dual-cast and
     supercharged cavalry are on the perks' candidate list and were in this draft. Which system
     gets each, if perks are delivered again?
