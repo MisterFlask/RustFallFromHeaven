@@ -20,7 +20,7 @@ sign test; continuous ones the paired t over seeds (|t| < 2 is noise).
 usage:
   civ_ab.py --civ CIVILIZATION_X [--civ ..|--civ all] --seeds 1-64 --base-bin B/ffh --new-bin N/ffh
             [--base-env FFH_AI_CIV_OFF=CIVILIZATION_X] [--new-env K=V] [--off-base]
-            [--turns 690] [--every 50] [--no-supremacy] [--no-detail] [--out-dir DIR] [--jobs 4]
+            [--turns 480] [--every 50] [--no-supremacy] [--no-detail] [--out-dir DIR] [--jobs 4]
   civ_ab.py --load DIR [--civ ..]          # report on results saved by an earlier run
 
 --off-base sets FFH_AI_CIV_OFF=<the civ> on the base side (the default base binary is then the new
@@ -263,7 +263,7 @@ def main():
     ap.add_argument('--off-base', action='store_true', help='base side: FFH_AI_CIV_OFF=<civ>')
     ap.add_argument('--civs', type=int, default=6)
     ap.add_argument('--size', default='WORLDSIZE_STANDARD')
-    ap.add_argument('--turns', type=int, default=690)
+    ap.add_argument('--turns', type=int, default=480)
     ap.add_argument('--at', default='100,200,300')
     ap.add_argument('--every', type=int, default=50)
     ap.add_argument('--no-supremacy', action='store_true', help='play to --turns, no early stop')

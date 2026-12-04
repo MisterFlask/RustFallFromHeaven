@@ -816,10 +816,10 @@ mod tests {
         assert_eq!(parse_options(d, "default").unwrap(), []);
         let name = g.file_name(d);
         assert!(name.starts_with("s7-tinyx3-kuriotates-raging_barbarians-double_animals-4-") && name.len() == 55 + 1 + 8, "{name}");
-        let mut quick = g.clone();
-        quick.ng.speed = d.t("GAMESPEED_QUICK");
-        assert_eq!(quick.describe(d), "s7 TINYx3 KURIOTATES [RAGING_BARBARIANS,DOUBLE_ANIMALS] QUICK 40");
-        assert_ne!(quick.file_name(d), name);
+        let mut normal = g.clone();
+        normal.ng.speed = d.t("GAMESPEED_NORMAL");
+        assert_eq!(normal.describe(d), "s7 TINYx3 KURIOTATES [RAGING_BARBARIANS,DOUBLE_ANIMALS] NORMAL 40");
+        assert_ne!(normal.file_name(d), name);
         // Spawned civilizations, an explicit opponent count.
         let args: Vec<String> = ["--civ", "mercurian", "--opponents", "3", "--spawn-turn", "12"].iter().map(|s| s.to_string()).collect();
         let g = SoakGame::parse(d, &args).unwrap();

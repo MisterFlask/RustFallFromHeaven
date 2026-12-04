@@ -334,7 +334,10 @@ mod tests {
             g.elapsed_game_turns = n;
             g.doom_clock_tick();
             if n + 1 == turns / 2 {
-                assert!((g.get_global_counter() - 50).abs() <= 1, "half way: {}", g.get_global_counter());
+                // Half the clock's turns (rounded down: 100 of Quick's 201) is this share of 100,
+                // within a point of the counter's rounding.
+                let half = 100 * (turns / 2) / turns;
+                assert!((g.get_global_counter() - half).abs() <= 1, "half way: {} (expected {half})", g.get_global_counter());
             }
         }
         assert_eq!(g.global_counter, g.global_counter_limit);

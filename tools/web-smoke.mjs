@@ -1691,7 +1691,10 @@ async function stagedAutomate(bin, saves) {
   if (await b.eval(`!!document.querySelector(${q(build)})`)) throw new Error("a scout is offered the workers' automation");
   await click(explore);
   await until2(automated(st.scout), "the scout exploring");
-  await selectUnit(st.worker);
+  // Its group, not a click on its plot: the automated worker may have stepped into the capital
+  // (out of a beast's reach), where a click selects the army there.
+  await b.eval(`window.ffh.units.selectGroup(window.ffh.S.units.get(${st.worker}).group)`);
+  await until2(`window.ffh.S.sel && window.ffh.S.sel.units.includes(${st.worker})`, `unit ${st.worker} selected`);
   await until2(`!!document.querySelector("#unit-panel .badge.auto")`, "the automated badge");
   await shot("automated");
   steps.push("automate buttons (stage automate): a worker (improve the land) and a scout (explore) automated with a click");

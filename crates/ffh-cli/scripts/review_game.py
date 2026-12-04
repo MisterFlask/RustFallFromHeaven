@@ -13,8 +13,8 @@ deliberately robust to content/stat changes: it reads whatever civs/units the
 snapshot reports and never hardcodes a unit, stat threshold or civ roster.
 
 Usage:
-  ffh stats --seed 3 --civs 6 --turns 690 --every 50 | review_game.py
-  review_game.py --binary <ffh> --seed 3 --civs 6 --turns 690 --every 50
+  ffh stats --seed 3 --civs 6 --turns 480 --every 50 | review_game.py
+  review_game.py --binary <ffh> --seed 3 --civs 6 --turns 480 --every 50
 """
 import argparse, json, subprocess, sys
 
@@ -91,7 +91,7 @@ def main():
     ap.add_argument("--binary")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--civs", type=int, default=6)
-    ap.add_argument("--turns", type=int, default=690)
+    ap.add_argument("--turns", type=int, default=480)
     ap.add_argument("--every", type=int, default=50)
     ap.add_argument("--until-supremacy", action="store_true")
     ap.add_argument("--civ", help="only show this civ (substring match on civ name)")

@@ -91,6 +91,14 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **Quick is the default game speed** (the owner's decision, 2026-12-04): a new game, the
+  new-game screen, `ffh` (`stats`, `autoplay`, `bench`), `ffh-stress` and the soak start at
+  `GAMESPEED_QUICK` (FFH2's default was Normal) unless a speed is given (`--speed`, the screen's
+  Speed). Quick is FFH2's own speed, unchanged: growth, production, research and the rest at 67%,
+  480 turns to the time limit (Normal 690). It is also the baseline for testing and AI
+  measurement: runs that give no speed play Quick, so measurements from before 2026-12-04 (at
+  Normal) are not comparable turn for turn with later ones. Constants documented "at normal
+  speed" stay so; the rules scale them by the game speed as before.
 - **Squad size progression (3 -> 4 -> 5), Militia starting squads, Palace Guards, and gated Mystics/Menders** (the owner's decisions, 2026-12-01; docs/START.md, docs/EARLY_UNITS.md, docs/SIEGES.md, docs/ENGAGEMENTS.md, docs/BARBARIANS.md):
   - **Squad size unlocks with technology:** squads start at `ENGAGEMENT_SQUAD_PLACES_BASE` (3) places (`Game::team_squad_places` / `player_squad_places`), grow to 4 at **Warfare** (`squad_places_change: 1`; cost 320, off-Doctrine, freed from requiring Bronze Working so only Education is needed), and grow to `ENGAGEMENT_SQUAD_PLACES` (5) at **Military Strategy** (`squad_places_change: 1`; removed from the Artifice Doctrine, cost raised 480 -> 1400, requires Warfare and Philosophy). Commissions (`4 * player_squad_places`: 12 -> 16 -> 20 places), city garrisons, raid-war squad counts, and city guard caps scale with the owner's squad size. Barbarians keep `BARBARIAN_BAND_SIZE` (3 -> 4 -> 5 by turn).
   - **Militia (`UNIT_MILITIA` / `UNITCLASS_MILITIA`):** starting-squad-only melee unit (cost -1, HP 60, ATK 20, DEF 20, MDEF 15, upgrades to `UNITCLASS_WARRIOR`). Every playable civilization now starts with one 3-unit field squad of 2 Militia + 1 civ-flavored unit (Slinger by default; Mender for Bannor/Elohim/Malakim; Mystic for Amurites/Sheaim; Scout for Hippus/Clan of Embers/Svartalfar). `INITIAL_BASE_FREE_UNITS` is lowered 9 -> 7 (FFH2's 4 + 3 starting squad units).

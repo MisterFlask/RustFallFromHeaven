@@ -2,7 +2,7 @@
 """How the AIs use their arcane casters, on two sides of the same seeds (docs/AI.md, "Spellcasting").
 
 Plays every seed on both sides with `ffh stats --every 50` and `FFH_AI_TRACE_CAST=1` (6 civs,
-standard map, to a decision or turn 690), by default the same binary with this AI's spellcasting
+standard map, to a decision or turn 480), by default the same binary with this AI's spellcasting
 off on the base side (`FFH_AI_MAGIC_OFF=all`: FfH's casting), and reports the arcane casters (unit combat
 Adept, summons left out) of every civilization, summed over the games: made, lost (alone: outside
 our cities with no unit of ours that fights; with their owner: eliminated), upgraded, caster-turns
@@ -71,7 +71,7 @@ def play(binary, env, seed, out_dir, side):
         return
     e = dict(os.environ, FFH_AI_TRACE_CAST='1', **env)
     cmd = [os.path.join(ROOT, 'tools', 'agents', 'slot.sh'), os.path.join(binary, 'ffh'), 'stats', '--seed', str(seed), '--civs', '6',
-           '--size', 'WORLDSIZE_STANDARD', '--turns', '690', '--until-supremacy', '--every', '50']
+           '--size', 'WORLDSIZE_STANDARD', '--turns', '480', '--until-supremacy', '--every', '50']
     with open(js, 'w') as fo, open(cast, 'w') as fe:
         subprocess.run(cmd, stdout=fo, stderr=fe, env=e, check=False)
 

@@ -65,6 +65,12 @@ and the AI was only ever measured against itself.
   of itself.** That number is zero-sum, noisy at any affordable sample, and falls when every
   civilization conquers better. Do not measure it to decide.
 
+**The baseline is Quick speed** (the default game speed since 2026-12-04; docs/PORTING.md):
+measure at the default unless the change is about speed. Turn counts and results in this file and
+docs/AI_LOG.md from before that date are at Normal speed (690 turns; Quick is 480 with growth,
+production and research at 67%): compare a new measurement with an old one only after re-running
+the base at Quick.
+
 An AI-specific change goes through this loop, in this order; stop at the first step that fails.
 
 1. **Start from games, not from an idea.** The work list is what goes wrong in played games,

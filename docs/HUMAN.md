@@ -1512,7 +1512,7 @@ cargo build --release
   turn T (or as a loaded save of turn T or later starts), a self-test of the crash report.
 * `soak` runs the matrix (default: 2 seeds × tiny, small, standard × Kuriotates, Infernal,
   Sheaim, Mercurians, Bannor, Calabim × default, raging barbarians, `occ`, `challenges`, 300
-  turns, normal speed; `--speeds` adds speeds, a game given twice runs once), each game in a
+  turns, quick speed (the default); `--speeds` adds speeds, a game given twice runs once), each game in a
   child `soak run` with a timeout, `--jobs` at a time; it prints a summary (per civilization,
   size and option set; the human's cities against the AI civs'; every distinct failure with its
   repro commands, which include `--check-every` / `--save-check-every` when given) and exits

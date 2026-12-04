@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Victory pursuit check: do full AI games end in rules victories before the time limit?
 
-Plays full games (normal speed: to the rules' end at turn 690, or an earlier victory) over many
+Plays full games (quick speed, the default: to the rules' end at turn 480, or an earlier victory) over many
 seeds with `ffh stats` (through ai_metrics.py's runner), or reads games saved by
 `ai_metrics.py --out`, and reports:
 - the share of games decided by a victory other than time, per victory type, the decision turn;
@@ -25,12 +25,12 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ai_metrics  # noqa: E402
 
-CHECKPOINTS = [300, 400, 500, 600]
+CHECKPOINTS = [200, 280, 350, 420]
 
 
 def play(args):
-    ns = argparse.Namespace(bin=args.bin, civs=args.civs, size=args.size, turns=700,
-                            at=','.join(str(t) for t in CHECKPOINTS + [690]), option=[],
+    ns = argparse.Namespace(bin=args.bin, civs=args.civs, size=args.size, turns=500,
+                            at=','.join(str(t) for t in CHECKPOINTS + [480]), option=[],
                             until_supremacy=False, every=0)
     with ThreadPoolExecutor(max_workers=args.jobs) as ex:
         return list(ex.map(lambda s: ai_metrics.run_one(ns, s), ai_metrics.parse_seeds(args.seeds)))

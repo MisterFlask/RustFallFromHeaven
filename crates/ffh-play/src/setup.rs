@@ -50,7 +50,7 @@ pub struct NewGame {
 }
 
 impl NewGame {
-    /// The defaults: 3 opponents on a small map, normal speed, Noble, temperate,
+    /// The defaults: 3 opponents on a small map, quick speed, Noble, temperate,
     /// medium sea level, no options, every victory, random civilization and leader.
     pub fn new(d: &GameData, seed: u32) -> NewGame {
         let o = SetupOptions::new(d, 4, "WORLDSIZE_SMALL", seed);

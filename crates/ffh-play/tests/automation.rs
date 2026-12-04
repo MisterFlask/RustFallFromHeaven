@@ -65,6 +65,10 @@ fn next_turn(s: &mut Session) {
     if s.phase() != Phase::Human(s.human) {
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     }
+    // A city perk offered (a culture level reached) must be chosen before the turn ends.
+    while let Some(city) = s.pending().specialties.first().map(|p| p.city) {
+        ok(s, Command::ChooseSpecialty { city, option: 0 });
+    }
     ok(s, Command::EndTurn { force: true, declare_war: false });
     assert_eq!(s.advance(&mut |_| {}), Stop::Human, "turn {}", s.g.game_turn());
     let idle = s.pending().ai_groups_idle;

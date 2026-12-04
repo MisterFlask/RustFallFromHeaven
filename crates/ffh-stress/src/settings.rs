@@ -37,7 +37,7 @@ impl Settings {
             seed,
             civs: 5,
             world: "WORLDSIZE_SMALL".into(),
-            speed: "GAMESPEED_NORMAL".into(),
+            speed: "GAMESPEED_QUICK".into(),
             handicap: "HANDICAP_NOBLE".into(),
             player_handicap: "HANDICAP_NOBLE".into(),
             climate: "CLIMATE_TEMPERATE".into(),

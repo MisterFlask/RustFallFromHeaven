@@ -114,14 +114,14 @@ pub struct SetupOptions {
 }
 
 impl SetupOptions {
-    /// The standard game: `civs` AI civs, world `world` (e.g. `"WORLDSIZE_SMALL"`), normal
-    /// speed, Noble, temperate climate, medium sea level, no options.
+    /// The standard game: `civs` AI civs, world `world` (e.g. `"WORLDSIZE_SMALL"`), quick
+    /// speed (the default since 2026-12-04; docs/PORTING.md), Noble, temperate climate, medium sea level, no options.
     pub fn new(d: &GameData, civs: usize, world: &str, seed: u32) -> SetupOptions {
         let noble = d.ty::<HandicapType>("HANDICAP_NOBLE").unwrap_or(HandicapType(0));
         SetupOptions {
             civs,
             world_size: d.t::<WorldSizeType>(world),
-            game_speed: d.t::<GameSpeedType>("GAMESPEED_NORMAL"),
+            game_speed: d.t::<GameSpeedType>("GAMESPEED_QUICK"),
             handicap: opt_from_i32(d.defines.standard_handicap).unwrap_or(noble),
             player_handicap: noble,
             climate: d.t::<ClimateType>("CLIMATE_TEMPERATE"),
@@ -159,7 +159,7 @@ impl GameSetup {
     /// A standard game: `n` AI civs (random civs/leaders are chosen by `game_init`, port of the
     /// FfH RANDOM_CIVILIZATION block in `CvGame::init`), then the barbarian slot (barbarian
     /// civilization and leader, AI-controlled); given world size,
-    /// normal speed/climate/sea level, Noble difficulty.
+    /// quick speed, temperate climate, medium sea level, Noble difficulty.
     pub fn standard(d: &GameData, n_civs: usize, world: &str, seed: u32) -> GameSetup {
         GameSetup::from_options(d, &SetupOptions::new(d, n_civs, world, seed))
     }

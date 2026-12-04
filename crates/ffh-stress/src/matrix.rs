@@ -1,5 +1,5 @@
 //! Settings matrices: each group varies one dimension around the standard game (small map,
-//! 5 civs, normal speed, Noble, temperate, medium sea level); `random` draws every
+//! 5 civs, quick speed, Noble, temperate, medium sea level); `random` draws every
 //! dimension at once.
 
 use ffh_data::*;
@@ -107,8 +107,9 @@ pub fn build(d: &GameData, group: &str, seeds: &[u32], turns: i32, n_random: usi
             for &seed in seeds {
                 // Time victory soon after the start.
                 v.push(Settings { max_turns: 60, ..base(seed) });
-                // Time victory at the end of a quick game (480 turns; no max turns given).
-                v.push(Settings { speed: "GAMESPEED_QUICK".into(), turns: 500, ..base(seed) });
+                // Time victory at the end of a quick game (the default speed: 480 turns; no max
+                // turns given).
+                v.push(Settings { turns: 500, ..base(seed) });
                 // Score target, in basis points of the world (score v2): the leader always holds
                 // at least 10000/N >= 150, so the score victory fires as soon as victory tests
                 // start (turn 11).

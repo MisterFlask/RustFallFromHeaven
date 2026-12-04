@@ -1874,6 +1874,7 @@ mod tests {
         let p = PlayerId(0);
 
         // Normal speed: GREAT_PEOPLE_THRESHOLD 100, GREAT_GENERALS_THRESHOLD 30.
+        g.setup.game_speed = d.t::<GameSpeedType>("GAMESPEED_NORMAL");
         assert_eq!(g.player_great_people_threshold(p, false), 100);
         assert_eq!(g.player_great_people_threshold(p, true), 30);
 
@@ -1895,6 +1896,7 @@ mod tests {
         let d = g.d;
         let p = PlayerId(0);
         g.players[p].human = true;
+        g.setup.game_speed = d.t::<GameSpeedType>("GAMESPEED_NORMAL");
 
         let warrior = d.t::<UnitType>("UNIT_WARRIOR");
         assert_eq!(d.units[warrior].production_cost, 25);

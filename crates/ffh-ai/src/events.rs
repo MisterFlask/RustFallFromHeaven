@@ -288,7 +288,8 @@ fn value(g: &Game, p: PlayerId, t: &EventTriggeredData, e: EventType, depth: u32
         let evil = d.ty::<AlignmentType>("ALIGNMENT_EVIL");
         let a = g.players[p].alignment;
         let sign = if a.is_some() && a == good { -1 } else if a.is_some() && a == evil { 1 } else { 0 };
-        v += sign * 15 * ev.global_counter as i64;
+        // A point is a share of the doom clock, whose turns scale with the speed (as `permanent`).
+        v += sign * 15 * ev.global_counter as i64 * speed_pct(g) / 100;
     }
 
     if let Some(r) = t.religion {

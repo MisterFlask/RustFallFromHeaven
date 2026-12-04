@@ -369,6 +369,7 @@ mod tests {
         let names: Vec<String> = games.iter().map(|g| g.file_name(d)).collect();
         assert!(names.iter().enumerate().all(|(i, n)| !names[..i].contains(n)), "{names:?}");
         assert!(names.iter().all(|n| n.len() <= 64 && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')), "{names:?}");
-        assert!(games[1].describe(d).contains(" QUICK "), "{}", games[1].describe(d));
+        // Quick is the default speed: only Normal is named.
+        assert!(games[0].describe(d).contains(" NORMAL ") && !games[1].describe(d).contains(" QUICK "), "{} / {}", games[0].describe(d), games[1].describe(d));
     }
 }
