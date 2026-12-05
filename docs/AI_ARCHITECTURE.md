@@ -22,7 +22,7 @@ built on their leanings where they have one and reported where they do not.
 | 1a | `oracle.rs`, refactor | in progress |
 | 1b | P1-P4, ledger only | not started |
 | 1c | gates on the oracle | not started (needs 1b) |
-| 2 | local fixes | in progress |
+| 2 | local fixes | in progress (raid walk: done) |
 | 3a | per-job executors, refactor | not started |
 | 3b, 3c | allocator, second operation | not started (needs 1) |
 | 4a | `valuation.rs`, refactor | in progress |
