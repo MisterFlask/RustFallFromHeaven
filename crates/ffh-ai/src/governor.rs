@@ -42,7 +42,8 @@ use crate::production_alloc::{self as alloc, Writer};
 use crate::Ai;
 
 /// What a governed city builds now, and why: the garrison its quota asks for ([`garrison_need`];
-/// also a second defender, or more defenders while the threat overwhelms the garrison), a probe's
+/// also a second defender, or more defenders while the garrison is missing or the threat
+/// overwhelms it, `oracle::garrison_endangered`), a probe's
 /// choice, the building that opens units ([`unit_building`]), its best ranked building
 /// ([`ranked_buildings`]), a missionary, a process.
 pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
@@ -59,12 +60,14 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
     let threat = prod::local_threat(g, p, plot, 3);
     let held = crate::oracle::garrison_holds(g, p, plot, threat, defense);
 
-    // 1. The garrison the city's danger asks for.
+    // 1. The garrison the city's danger asks for: a defender while the garrison is missing or
+    // overwhelmed (`oracle::garrison_endangered`), with no cap on the soldiers (the directly ruled
+    // city's ladder stops at its quota plus 2; docs/AI_LOG.md, "The governor's yield to defense"),
+    // and up to its quota.
     let needed = garrison_need(g, c, threat, held);
-    let guards_exposed = threat > 0 && soldiers == 0 && threat * 2 >= defense;
-    let overwhelmed = threat > 0 && defense * 3 / 2 < threat && soldiers < needed + 2;
+    let endangered = crate::oracle::garrison_endangered(defenders, defense, soldiers, threat);
     let second = prod::second_defender_wanted(g, p, c, plot, defenders, threat, defense) && !crate::probes::skips_second_defender(g, p);
-    if defenders == 0 || guards_exposed || overwhelmed || defenders < needed || second {
+    if endangered || defenders < needed || second {
         if let Some(u) = prod::best_unit(g, c, Role::Defense) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "governor_garrison"));
         }
@@ -291,7 +294,8 @@ pub(crate) fn empire_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
 /// governor does itself (the garrison, an ordinary building, a process) is left to it.
 fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
     for c in empire_cities(g, p) {
-        if g.cities[c].order_queue.iter().any(|o| o.empire) {
+        // (Nothing ahead of the defender of a city in danger: `defender_first`.)
+        if g.cities[c].order_queue.iter().any(|o| o.empire) || defender_first(g, c) {
             continue;
         }
         if let Some((choice, why)) = prod::decide(ai, g, c) {
@@ -319,7 +323,7 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
         }
         let plot = g.city_plot(c);
         let (_, defense, _) = prod::garrison(g, p, plot);
-        if prod::local_threat(g, p, plot, 3) * 2 > defense {
+        if prod::local_threat(g, p, plot, 3) * 2 > defense || defender_first(g, c) {
             continue;
         }
         let need = prod::sea_resources_unimproved_reachable(g, c);
@@ -434,21 +438,21 @@ pub(crate) fn empire_order(g: &Game, choice: Choice) -> Option<(OrderType, i32, 
 }
 
 /// Governed city `c` without a defender, or whose garrison the threat around it overwhelms (the
-/// condition the ladder's and the governor's garrison rules share, `oracle::garrison_endangered`):
-/// its empire orders are taken off (what was put into them stays with each item) and its governor
-/// chooses again, which puts the defender first. Only when the city can train a defender.
+/// condition the ladder's and the governor's garrison rules share, `oracle::garrison_endangered`),
+/// whose governor would train a defender ([`defender_first`]): its empire orders are taken off
+/// (what was put into them stays with each item) and its governor chooses again, which puts the
+/// defender first.
 fn yield_to_defense(ai: &Ai, g: &mut Game, c: CityId) {
     if !g.cities[c].order_queue.iter().any(|o| o.empire) {
         return;
     }
-    let p = g.cities[c].owner;
-    let plot = g.city_plot(c);
-    let (defenders, defense, soldiers) = prod::garrison(g, p, plot);
-    let threat = prod::local_threat(g, p, plot, 3);
-    let endangered = crate::oracle::garrison_endangered(defenders, defense, soldiers, threat);
-    if !endangered || prod::best_unit(g, c, Role::Defense).is_none() {
+    if !defender_first(g, c) {
         return;
     }
+    let p = g.cities[c].owner;
+    let plot = g.city_plot(c);
+    let (defenders, defense, _) = prod::garrison(g, p, plot);
+    let threat = prod::local_threat(g, p, plot, 3);
     while let Some(i) = g.cities.contains(c).then(|| g.cities[c].order_queue.iter().position(|o| o.empire)).flatten() {
         let o = &g.cities[c].order_queue[i];
         let what = match o.order_type {
@@ -462,11 +466,24 @@ fn yield_to_defense(ai: &Ai, g: &mut Game, c: CityId) {
             return;
         }
     }
-    if !g.cities.contains(c) {
+    // (A defender already first behind them, the governor's choice that the emergency switch
+    // made this turn, stays: chosen again it would be the same.)
+    if !g.cities.contains(c) || prod::own_order(g, c).is_some_and(|o| o.order_type == OrderType::ORDER_TRAIN && o.data2 == UnitAIType::UNITAI_CITY_DEFENSE.i()) {
         return;
     }
     prod::clear_own_orders(g, c, Writer::GovernorYield);
     prod::choose_by(ai, g, c, Writer::GovernorYield);
+}
+
+/// Whether governed city `c`'s garrison is missing or overwhelmed (`oracle::garrison_endangered`,
+/// the threat within 3 plots) and its governor's choice ([`decide`]) is a city defender: the city
+/// trains that defender before any empire order ([`yield_to_defense`], [`place_empire_orders`]).
+fn defender_first(g: &Game, c: CityId) -> bool {
+    let p = g.cities[c].owner;
+    let plot = g.city_plot(c);
+    let (defenders, defense, soldiers) = prod::garrison(g, p, plot);
+    let threat = prod::local_threat(g, p, plot, 3);
+    crate::oracle::garrison_endangered(defenders, defense, soldiers, threat) && matches!(decide(g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)))
 }
 
 /// The AI's empire priorities (at most `GOVERNOR_MAX_PRIORITIES`), set when they change
@@ -701,6 +718,48 @@ mod tests {
         assert!(g.cities[held].order_queue[0].empire, "a held city keeps it");
         let q = &g.cities[bare].order_queue;
         assert!(q.iter().all(|o| !o.empire), "the empire order gone");
+        assert!(q[0].order_type == OrderType::ORDER_TRAIN && q[0].data2 == UnitAIType::UNITAI_CITY_DEFENSE.i(), "the governor's defender");
+    }
+
+    /// A governed city whose garrison the threat overwhelms trains a defender before any empire
+    /// order, however many soldiers it holds: its empire order gives way and no new one goes ahead
+    /// of the defender. (Before, past its quota plus 2 soldiers the governor chose a building and
+    /// the next empire order went back ahead of it, turn after turn.)
+    #[test]
+    fn an_overwhelmed_city_trains_its_defender_before_empire_orders() {
+        let (mut g, cities) = governed(&[(4, 5)]);
+        let c = cities[0];
+        let ai = crate::Ai::new();
+        let w = warrior(&g);
+        let plot = g.city_plot(c);
+        g.player_init_city(P1, 15, 5, true, true);
+        let (t0, t1) = (g.players[P0].team, g.players[P1].team);
+        g.team_meet(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        // Soldiers at the quota plus 2 and a threat above 1.5 times the garrison's defense.
+        for _ in 0..200 {
+            let (_, defense, soldiers) = prod::garrison(&g, P0, plot);
+            let threat = prod::local_threat(&g, P0, plot, 3);
+            let held = crate::oracle::garrison_holds(&g, P0, plot, threat, defense);
+            if soldiers < garrison_need(&g, c, threat, held) + 2 {
+                defenders(&mut g, c, 1);
+            } else if threat <= defense * 3 / 2 {
+                g.player_init_unit(P1, w, g.cities[c].x + 2, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            } else {
+                break;
+            }
+        }
+        let (defenders, defense, soldiers) = prod::garrison(&g, P0, plot);
+        let threat = prod::local_threat(&g, P0, plot, 3);
+        assert!(crate::oracle::garrison_endangered(defenders, defense, soldiers, threat), "threat {threat}, defense {defense}");
+        let held = crate::oracle::garrison_holds(&g, P0, plot, threat, defense);
+        assert!(soldiers >= garrison_need(&g, c, threat, held) + 2, "{soldiers} soldiers, past the old cap");
+        assert!(matches!(decide(&g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _))), "the governor's defender");
+        g.city_push_empire_order(P0, c, OrderType::ORDER_TRAIN, w.i(), UnitAIType::UNITAI_ATTACK.i()).unwrap();
+        yield_to_defense(&ai, &mut g, c);
+        place_empire_orders(&ai, &mut g, P0);
+        let q = &g.cities[c].order_queue;
+        assert!(q.iter().all(|o| !o.empire), "no empire order ahead of the defender");
         assert!(q[0].order_type == OrderType::ORDER_TRAIN && q[0].data2 == UnitAIType::UNITAI_CITY_DEFENSE.i(), "the governor's defender");
     }
 

@@ -241,7 +241,8 @@ counters, war success, war plans) that the diplomacy below reads.
    switched every turn and re-chose a building, often another one -- an Illian city under a threat
    three times its defense alternated a Courthouse and an Elder Council 21 times in 30 turns, now it
    builds the Courthouse. Whether a full garrison should still grow under such a threat is a
-   question for `decide`'s rule, unchanged. Measured with the contact fix ("Generic gaps"), every AI with both
+   question for `decide`'s rule: the directly ruled city's ladder keeps the cap; a governed city's
+   governor has none since 2026-12-05 (docs/AI_LOG.md, "The governor's yield to defense"). Measured with the contact fix ("Generic gaps"), every AI with both
    against every AI without (`EMERGENCY_DECIDE`, `CONTACT`): legacy at turns 300 / 400 1080 / 1585
    -> 1076 / 1598 (seeds 1-32) and 1090 / 1605 -> 1084 / 1609 (fresh 44001-44048); peace treaties
    437 -> 395 and 569 -> 538 (no deals with a Crusader or a player that cannot be contacted),
@@ -534,7 +535,8 @@ many defenders beyond the barbarian and capital quotas our cities hold, and wher
   `units::garrison_quota` adds the guards to the defenders that chose the city. A city whose guards
   meet its quota trains and keeps no soldier for it. Under a threat above what the garrison's power
   holds, the emergency still trains soldiers: its head-count cap counts soldiers only
-  (`production::decide` step 1, the governor's "overwhelmed").
+  (`production::decide` step 1, up to the quota plus 2; a governed city's governor trains them
+  without a cap while `oracle::garrison_endangered` holds, since 2026-12-05).
   Sorties
   (`oracle::sortie_ok`, More Naval AI's `AI_leaveAttack(1, 70, 175)`): a defender beyond its
   city's quota attacks out at 80% odds only while our strength in the city is 175% of the enemy's
@@ -2354,8 +2356,15 @@ the AI's), the AI's empire priorities, and the AI's empire orders.
   field unit stands in its city when trained and the campaign's movement takes it to the main
   army ("Armies"). A governed city without a defender, or whose garrison the threat around it overwhelms,
   drops its empire orders (their progress kept with each item) and its governor chooses again
-  (`yield_to_defense`), which puts the defender first. Traced (`governors: empire order in ...`)
-  and in telemetry (decision `empire_order` with the ladder's reason).
+  (`yield_to_defense`), which puts the defender first; while that holds it gets no new empire
+  order, the Work Boat's included (`defender_first`). A defender already first (the emergency
+  switch's, the same choice) stays. Traced (`governors: empire order in ...`)
+  and in telemetry (decision `empire_order` with the ladder's reason). Until 2026-12-05 the
+  governor stopped training soldiers against an overwhelming threat at its quota plus 2 (the
+  ladder's cap) while the yield fired without it: past the cap the yield re-chose a building and
+  the next empire order, often the field unit it had just dropped, went back ahead of it, turn
+  after turn (`governor>governor_yield` in `vital_signs.py` section 11); the governor now has no
+  cap (docs/AI_LOG.md, "The governor's yield to defense").
   The ladder is asked every turn and its first answer is taken, so an answer the governor owns
   and will not act on stops every step below it for as long as it is given. In a governed city
   the ladder therefore stops at such a step only where the governor does the same

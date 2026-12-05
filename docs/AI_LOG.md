@@ -32,6 +32,60 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The governor's yield to defense (2026-12-05; kept)
+
+docs/AI_ARCHITECTURE.md, Phase 2: the governor undid its own defence yield (`governor>governor_yield`
+in `vital_signs.py` section 11). Counted at Quick on seeds 1-12, 300 turns, six civs, Standard,
+base 677a161, with a throwaway instrument: every endangered governed city before the yield (its
+garrison, threat, quota and queue, the governor's and the ladder's choices), its queue after
+`place_empire_orders`, the units new in it (city guards left out, as they are recreated).
+
+1. **Why it made sense.** `yield_to_defense` fires on `oracle::garrison_endangered` (no defender,
+   the guards alone against half their defense, or a threat above 1.5 times the defense). The
+   governor's garrison step and the ladder's step 1 test the same, with a cap on the overwhelmed
+   clause: no more soldiers past the quota plus 2. At 79 of the base's 672 firings (an empire order
+   queued, a defender trainable) the city was past that cap: the yield dropped the empire order,
+   the governor chose a building (77) and `place_empire_orders`, whose ladder has the same cap, put
+   an empire order back at the head (57), most often the field unit just dropped; the next turn
+   the same. Within 10 turns of those 79 firings a defender came 29 times (37%) and the city fell
+   11 times; after the 593 firings below the cap, 428 (72%) and 90. The 22 episodes with such a
+   firing (470 city-turns) trained 97 defenders and 47 other units and lost 5 cities. Besides, at
+   157 firings the yield cleared the defender the emergency switch had pushed that turn and pushed
+   it again (`governor_yield>emergency`).
+2. **What the games showed.** Two variants on the same seeds: B took the cap off the governor's
+   garrison step only; C (kept) does that, and the yield fires only when the governor's choice is
+   the defender, leaves a defender already first, and `place_empire_orders` (its Work Boat loop
+   included) passes over such a city (`defender_first`). Base / B / C:
+   - Firings 672 / 568 / 603; the head after `place_empire_orders` the defender 591 / 561 / 603,
+     an empire order 59 / 7 / 0. Past the cap 79 / 9 / 15 firings (no longer repeated every
+     turn), a defender within 10 turns 29 / 8 / 14, the city fell within 10 turns 11 / 0 / 2.
+   - Episodes with a turn past the cap: 32 / 31 / 43, 685 / 482 / 638 city-turns, 144 / 183 /
+     237 defenders and 56 / 24 / 29 other units; cities lost within 10 turns 8 / 3 / 6.
+   - Section 11 (base / C): `governor>governor_yield` 59 -> 0, `governor_yield>emergency` 157 ->
+     18, `governor_yield>production` 39 -> 0; conflicts 2,081 (9.72 a civ-game) -> 1,820 (8.43);
+     the yield's writes 2,049 -> 1,189.
+   - Broad (diverged games): endangered governed city-turns followed by a fall within 10 turns
+     17.1% / 16.2% / 17.7%; firings below the cap, where nothing changed, 15.2% / 17.4% / 17.3%;
+     defenders trained a game 187 / 187 / 200, attack units 582 / 582 / 606; cities lost 278 /
+     270 / 296 (to barbarians 108 / 99 / 107).
+   - The Rush (Hippus, Clan of Embers) and Horde (Doviello, Hippus) probes against the standard
+     AI, seeds 1-6 each, the standard AIs' governed cities (base / C): firings past the cap 68 /
+     8, a defender within 10 turns 43 / 7, the city fell within 10 turns 7 / 2; below the cap
+     1,016 / 953 firings, a fall within 10 turns 17.4% / 15.8%. Episodes with a turn past the cap
+     52 / 66, with 323 / 518 defenders and 91 / 81 other units, a fall within 10 turns of their
+     end 13 / 17 (25% / 26%): a city under three to seven times its defense still falls, at times
+     later (Clan of Embers, seed 2: a city that fell at turn 106 with 9 defenders trained held to
+     turn 151 with 30). Cities the probes took 136 / 133; endangered city-turns followed by a fall
+     15.8% / 15.9%.
+   - The guardrail (`ab.sh`, seeds 1-12, base / new, at turn 300): cities 3.8 / 3.9, population
+     23.0 / 26.1, techs 34.9 / 33.7, military 26.0 / 28.3; cities captured from civilizations 179
+     / 196, by barbarians 81 / 79; eliminated 68 / 67; cultural victories 2 / 0. Nothing broad.
+3. **What it implies.** The yield and the governor now ask the same question, so the conflict is
+   gone where it fired and those cities train their defender. The directly ruled city's ladder
+   keeps its cap at the quota plus 2 (unmeasured: whether a garrison past it should still grow
+   is the same question there). Left: a card's units (`card_units>governor_yield`, 2) and a ritual
+   (`ritual>governor_yield`, 4) placed ahead of the defender after the yield the same turn.
+
 ## The back row past tier 1 (2026-12-05; measured, not kept)
 
 docs/AI_ARCHITECTURE.md, Phase 2, "the back row by formation row at any tier": let
