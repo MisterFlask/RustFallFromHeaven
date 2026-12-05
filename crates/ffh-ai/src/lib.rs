@@ -55,6 +55,7 @@ pub mod mana;
 pub mod military;
 pub mod naval;
 pub mod offers;
+pub mod oracle;
 pub mod outposts;
 pub mod pacts;
 pub mod predict;

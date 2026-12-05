@@ -56,7 +56,7 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
     };
     let (defenders, defense, soldiers) = prod::garrison(g, p, plot);
     let threat = prod::local_threat(g, p, plot, 3);
-    let held = prod::garrison_holds(g, p, plot, threat, defense);
+    let held = crate::oracle::garrison_holds(g, p, plot, threat, defense);
 
     // 1. The garrison the city's danger asks for.
     let needed = garrison_need(g, c, threat, held);
@@ -113,7 +113,7 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
 }
 
 /// The garrison governed city `c` keeps (`threat` the threat around it, `held` whether its
-/// garrison holds it, `production::garrison_holds`): one defender, one more while a threat the
+/// garrison holds it, `oracle::garrison_holds`): one defender, one more while a threat the
 /// garrison does not hold is in sight, the rival civilizations' (`defense::rival_defenders`), the
 /// role's defenders, one more near a barbarian lair or near barbarians the garrison does not hold;
 /// at most one when the empire cannot afford another unit and nothing threatens the city (unless a
@@ -433,9 +433,9 @@ pub(crate) fn empire_order(g: &Game, choice: Choice) -> Option<(OrderType, i32, 
 }
 
 /// Governed city `c` without a defender, or whose garrison the threat around it overwhelms (the
-/// condition the ladder's and the governor's garrison rules share): its empire orders are taken off
-/// (what was put into them stays with each item) and its governor chooses again, which puts the
-/// defender first. Only when the city can train a defender.
+/// condition the ladder's and the governor's garrison rules share, `oracle::garrison_endangered`):
+/// its empire orders are taken off (what was put into them stays with each item) and its governor
+/// chooses again, which puts the defender first. Only when the city can train a defender.
 fn yield_to_defense(ai: &Ai, g: &mut Game, c: CityId) {
     if !g.cities[c].order_queue.iter().any(|o| o.empire) {
         return;
@@ -444,8 +444,7 @@ fn yield_to_defense(ai: &Ai, g: &mut Game, c: CityId) {
     let plot = g.city_plot(c);
     let (defenders, defense, soldiers) = prod::garrison(g, p, plot);
     let threat = prod::local_threat(g, p, plot, 3);
-    let guards_exposed = threat > 0 && soldiers == 0 && threat * 2 >= defense;
-    let endangered = defenders == 0 || guards_exposed || (threat > 0 && defense * 3 / 2 < threat);
+    let endangered = crate::oracle::garrison_endangered(defenders, defense, soldiers, threat);
     if !endangered || prod::best_unit(g, c, Role::Defense).is_none() {
         return;
     }

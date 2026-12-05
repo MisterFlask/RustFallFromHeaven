@@ -25,9 +25,9 @@
 //! Production (`production::decide`), the defenders' placement (`units::garrison_quota`: spare
 //! defenders walk to the border) and the upkeep scrapping read the same number.
 //!
-//! **Sorties** (More Naval AI's `AI_leaveAttack(1, 70, 175)`): a defender beyond its city's quota
-//! attacks out only while our strength in the city is at least 175% of the enemy strength within
-//! two plots.
+//! **Sorties** (More Naval AI's `AI_leaveAttack(1, 70, 175)`; `oracle::sortie_ok`): a defender
+//! beyond its city's quota attacks out only while our strength in the city is at least 175% of the
+//! enemy strength within two plots.
 //!
 //! Only what a human could see is read (cities, power, wars, attitudes, leaders' temperaments);
 //! no state, no RNG.
@@ -37,8 +37,6 @@ use std::collections::BTreeMap;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
-
-use crate::view::{attack_power, defense_power};
 
 /// Plots within which a rival city counts in peacetime (More Naval AI's `DEFAULT_PLAYER_CLOSENESS`
 /// is 7 path steps; plot distance runs a little shorter), and at war (armies march further than a
@@ -51,8 +49,6 @@ const DETER_MARGIN: i64 = 110;
 const REACH: i32 = 16;
 /// Most extra defenders a city holds for its rivals.
 const MAX_EXTRA: i32 = 3;
-/// Strength in the city against the enemy's within two plots, percent.
-const SORTIE_EDGE: i64 = 175;
 
 /// A rival civilization and its weight (hostility x power, x10000).
 #[derive(Copy, Clone, Debug)]
@@ -273,46 +269,4 @@ pub fn all_rival_defenders(g: &Game, p: PlayerId) -> BTreeMap<CityId, i32> {
         }
     }
     out
-}
-
-/// May defender `u` of our city on `plot` attack out of it? Our units' defense power there must
-/// be at least [`SORTIE_EDGE`] percent of the attack power of the enemy units within two plots,
-/// fog included ([`crate::view::known_threat`]).
-pub fn sortie_ok(g: &Game, p: PlayerId, plot: PlotIdx, u: UnitId) -> bool {
-    // Under investment the caller may take a locally winning attack even at the garrison quota.
-    if g.map.plots[plot].plot_city.is_some_and(|c| g.cities[c].owner == p && g.city_siege_counts(c)) { return true; }
-    let team = g.players[p].team;
-    let (x, y) = g.map.xy(plot);
-    // Nothing next to the city to attack: nothing to hold back.
-    if !(0..DirectionType::NUM).filter_map(|dir| g.plot_direction(x, y, DirectionType::from_usize(dir))).any(|q| g.plot_is_visible_enemy_unit_for_unit(q, u)) {
-        return true;
-    }
-    // (As in C++, the sortie unit counts: the strength in the city as it stands. The defenders
-    // the city's quota wants stay whatever happens.)
-    let ours: i64 = g.map.plots[plot].units.iter().filter(|&&o| g.units[o].owner == p).map(|&o| defense_power(g, o) as i64).sum();
-    let mut theirs = 0i64;
-    for dx in -2..=2 {
-        for dy in -2..=2 {
-            let Some(q) = g.plot_xy(x, y, dx, dy) else { continue };
-            for &e in &g.map.plots[q].units {
-                let et = g.unit_get_team(e);
-                if et != team && g.at_war(team, et) && crate::view::known_threat(g, p, e) {
-                    theirs += attack_power(g, e) as i64;
-                }
-            }
-        }
-    }
-    let ok = ours * 100 >= theirs * SORTIE_EDGE;
-    // Prediction ledger (docs/CALIBRATION.md): "may sortie" says the city is not lost.
-    if g.telemetry.on() {
-        if let Some(c) = g.map.plots[plot].plot_city.filter(|&c| g.cities[c].owner == p) {
-            let pr = ffh_core::telemetry::Prediction::new("sortie", ffh_core::telemetry::Outcome::CityLost { city: c }, crate::predict::SORTIE_HORIZON, if ok { 0 } else { 100 });
-            g.tel_prediction(p, pr.score(ours * 100 - theirs * SORTIE_EDGE).acted(ok).per_answer(), || ffh_core::telemetry::Obj::new().i("ours", ours).i("theirs", theirs).end());
-        }
-    }
-    if !ok {
-        crate::trace!(g, p, "sortie held at {:?}: ours {} against {}", g.map.xy(plot), ours, theirs);
-        g.tel_decision(p, "military", "sortie_held", "rival_defense", 1, String::new);
-    }
-    ok
 }

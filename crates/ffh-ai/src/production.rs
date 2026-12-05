@@ -9,7 +9,6 @@ use std::sync::OnceLock;
 use ffh_core::defs::{CITY_HOME_PLOT, NUM_CITY_PLOTS};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
-use ffh_core::telemetry::{Obj, Outcome, Prediction};
 use ffh_data::*;
 
 use crate::expansion::SettlerPlan;
@@ -158,10 +157,12 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
         let plot = g.city_plot(c);
         let threat = local_threat(g, p, plot, 2);
         let (defenders, defense, soldiers) = garrison(g, p, plot);
-        let guards_exposed = threat > 0 && soldiers == 0 && threat * 2 >= defense;
+        // Its garrison missing or overwhelmed (`oracle::garrison_endangered`): it switches to a
+        // defender.
+        let endangered = crate::oracle::garrison_endangered(defenders, defense, soldiers, threat);
         // A city run by hand in danger drops the muster picks leading its queue for its defender
         // (as a governed one drops its empire orders: `governor::yield_to_defense`).
-        if !g.city_is_governed(c) && (defenders == 0 || guards_exposed || threat > 0 && defense * 3 / 2 < threat) && g.cities[c].order_queue.iter().any(|o| o.muster.is_some()) && best_unit(g, c, Role::Defense).is_some() {
+        if !g.city_is_governed(c) && endangered && g.cities[c].order_queue.iter().any(|o| o.muster.is_some()) && best_unit(g, c, Role::Defense).is_some() {
             let n = crate::armies::drop_muster_picks(g, c);
             crate::trace!(g, p, "{} (threat {threat}, defense {defense}, {defenders} defenders): {n} muster picks give way to the garrison", g.cities[c].name);
             if !g.cities.contains(c) || g.cities[c].order_queue.is_empty() {
@@ -181,7 +182,7 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
             }
             continue;
         }
-        if building_fighter || (!guards_exposed && defense * 3 / 2 >= threat && defenders > 0) {
+        if building_fighter || !endangered {
             continue;
         }
         if !switch_gets_fighter(ai, g, c) {
@@ -390,91 +391,13 @@ pub fn barbarian_lair_near(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> 
     false
 }
 
-/// Units trained are kept (`finance::disband_military`): does the garrison
-/// of an interior city hold the barbarians it sees, when one more defender would cost gold?
-/// At war with the barbarians, the visible threat within 3 plots (`threat`, [`local_threat`]) no
-/// more than the garrison's defense (`defense`), nothing in sight included; no unit of a
-/// civilization at war with us within 3 plots; no city of another civilization within 8 plots;
-/// no free unit slot left. Then a raider in sight adds no defender to the city's quota: under
-/// More Naval AI's rule a defender trained against a raider the garrison holds is kept and paid
-/// for long after the raider has gone (docs/AI_LOG.md, "More Naval AI's disband rule"). A border
-/// city keeps the reactive defender: the defenders trained against raiders are also the ones
-/// that hold it when a neighbour attacks (the same rule in every city lost civ cities to
-/// rivals). While units are free a defender costs nothing to keep. Lairs still count, and so do
-/// the barbarians of a civilization at peace with them (the Clan of Embers' garrison term,
-/// docs/AI_LOG.md, "Allied barbarians no longer counted as a threat").
-pub(crate) fn garrison_holds(g: &Game, p: PlayerId, plot: PlotIdx, threat: i32, defense: i32) -> bool {
-    let held = g.at_war(g.players[p].team, g.barbarian_team())
-        && threat <= defense
-        && crate::economy::marginal_unit_cost_x100(g, p, true) > 0
-        && !civ_enemy_near(g, p, plot, 3)
-        && !rival_city_near(g, p, plot, 8);
-    // Prediction ledger (docs/CALIBRATION.md): with a threat in sight, "holds" says the city is
-    // not lost.
-    if threat > 0 && g.telemetry.on() {
-        if let Some(c) = g.map.plots[plot].plot_city.filter(|&c| g.cities[c].owner == p) {
-            let pr = Prediction::new("garrison_holds", Outcome::CityLost { city: c }, crate::predict::CITY_LOST_HORIZON, if held { 0 } else { 100 });
-            g.tel_prediction(p, pr.score((defense - threat) as i64).acted(held).per_answer(), || {
-                Obj::new()
-                    .i("threat", threat as i64)
-                    .i("defense", defense as i64)
-                    .b("barb_war", g.at_war(g.players[p].team, g.barbarian_team()))
-                    .b("unit_costs", crate::economy::marginal_unit_cost_x100(g, p, true) > 0)
-                    .b("civ_enemy_near", civ_enemy_near(g, p, plot, 3))
-                    .b("rival_city_near", rival_city_near(g, p, plot, 8))
-                    .b("capital", g.city_is_capital(c))
-                    .end()
-            });
-        }
-    }
-    held
-}
-
-/// A unit of a civilization we are at war with within `range` plots, fog included
-/// ([`crate::view::known_threat`]).
-fn civ_enemy_near(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> bool {
-    let team = g.players[p].team;
-    let barb = g.barbarian_team();
-    let (x, y) = g.map.xy(plot);
-    for dx in -range..=range {
-        for dy in -range..=range {
-            let Some(q) = g.plot_xy(x, y, dx, dy) else { continue };
-            if g.map.plots[q].units.iter().any(|&u| {
-                let t = g.players[g.units[u].owner].team;
-                t != team && t != barb && g.at_war(team, t) && crate::view::known_threat(g, p, u)
-            }) {
-                return true;
-            }
-        }
-    }
-    false
-}
-
-/// A city of another civilization (not a vassal of ours, not the barbarians) that we have seen,
-/// within `range` plots: a border city.
-fn rival_city_near(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> bool {
-    let team = g.players[p].team;
-    let (x, y) = g.map.xy(plot);
-    g.player_ids().any(|o| {
-        let t = g.players[o].team;
-        t != team
-            && !g.player_is_barbarian(o)
-            && g.players[o].alive
-            && !g.teams[t].vassal[team]
-            && g.players[o].cities.iter().any(|&c| {
-                let city = &g.cities[c];
-                g.plot_distance(x, y, city.x, city.y) <= range && g.map.plots[g.city_plot(c)].revealed[team]
-            })
-    })
-}
-
 /// The second defender after turn 30: in the capital, and in a city near barbarians (a lair
 /// within 4 plots; barbarian units in sight there unless the garrison holds them,
-/// [`garrison_holds`]).
+/// [`crate::oracle::garrison_holds`]).
 pub(crate) fn second_defender_wanted(g: &Game, p: PlayerId, c: CityId, plot: PlotIdx, defenders: i32, threat: i32, defense: i32) -> bool {
     g.game_turn() > 30
         && defenders < 2
-        && (g.city_is_capital(c) || barbarian_lair_near(g, p, plot, 4) || !garrison_holds(g, p, plot, threat, defense) && barbarians_near(g, p, plot, 4))
+        && (g.city_is_capital(c) || barbarian_lair_near(g, p, plot, 4) || !crate::oracle::garrison_holds(g, p, plot, threat, defense) && barbarians_near(g, p, plot, 4))
 }
 
 pub fn count_ai(g: &Game, p: PlayerId, unit_ai: UnitAIType) -> i32 {
@@ -731,11 +654,11 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
 
     // Garrison quota: one, the capital and threatened cities more, cities near barbarian lairs
     // or barbarians more.
-    // A raider in sight the garrison holds adds nothing (`garrison_holds`). Placement's quota is
+    // A raider in sight the garrison holds adds nothing (`oracle::garrison_holds`). Placement's quota is
     // smaller (`units::garrison_quota`: what can strike the city next turn): a defender trained
     // for a raider only in sight may walk to a city under attack while this one trains another.
     // Kept on purpose (docs/AI_LOG.md, "One garrison quota for production and placement").
-    let held = garrison_holds(g, p, plot, ctx.threat, ctx.defense);
+    let held = crate::oracle::garrison_holds(g, p, plot, ctx.threat, ctx.defense);
     let mut needed = 1 + i32::from(ctx.capital && (ctx.n_cities > 1 || g.game_turn() > 30)) + i32::from(ctx.threat > 0 && !held);
     if barbarian_lair_near(g, p, plot, 3) || !held && barbarians_near(g, p, plot, 3) {
         needed += 1;

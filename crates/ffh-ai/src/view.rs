@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
-use ffh_core::telemetry::{Obj, Outcome, Prediction};
 use ffh_data::*;
 
 use crate::reach::Flood;
@@ -32,7 +31,7 @@ pub struct View {
     /// This turn's amphibious invasion target, if any (an overseas enemy city we can take by
     /// shipping an army across water; `naval::amphibious_target`).
     pub amphibious: Option<crate::naval::Amph>,
-    /// Our cities whose threat exceeds their garrison (city plot, shortfall).
+    /// Our cities whose threat exceeds their garrison (city plot, shortfall; [`crate::oracle::peril`]).
     pub peril: Vec<(PlotIdx, i32)>,
     /// Roads to build this turn (see `workers::road_plan`).
     pub roads: Vec<(PlotIdx, i32)>,
@@ -171,24 +170,10 @@ impl View {
             v.amphibious = crate::naval::amphibious_target_in(g, Some(&v.forecasts), p);
             v.roads = crate::workers::road_plan(g, p);
             v.rival_def = crate::defense::all_rival_defenders(g, p);
+            // The cities in peril (`oracle::peril`, which also records it in the ledger).
+            let civ_war = !v.civ_enemies.is_empty();
             for &c in &g.players[p].cities {
-                let cp = g.city_plot(c);
-                let threat = crate::production::local_threat(g, p, cp, 3);
-                let defense = crate::production::garrison(g, p, cp).1 * 3 / 2;
-                if threat > defense || g.city_siege_counts(c) {
-                    v.peril.push((cp, (threat - defense).max(1)));
-                }
-                // Prediction ledger (docs/CALIBRATION.md): with a threat in sight, "in peril" says
-                // the city is lost.
-                if threat > 0 && g.telemetry.on() {
-                    let pr = Prediction::new("peril", Outcome::CityLost { city: c }, crate::predict::CITY_LOST_HORIZON, if threat > defense { 100 } else { 0 });
-                    let civ = !v.civ_enemies.is_empty();
-                    g.tel_prediction(p, pr.score((threat - defense) as i64).per_answer(), || {
-                        Obj::new().i("threat", threat as i64).i("defense", defense as i64).b("civ_war", civ).b("capital", g.city_is_capital(c)).end()
-                    });
-                    // The rules' forecast of the same question (`forecast::holds`), recorded beside it.
-                    crate::predict::holds2(g, Some(&v.forecasts), &mut v.flood, p, c, threat > defense, threat, defense);
-                }
+                v.peril.extend(crate::oracle::peril(g, Some(&v.forecasts), &mut v.flood, p, c, civ_war));
             }
             // The incoming attacks (`threat.rs`), recorded beside `peril` once per player-turn.
             if g.telemetry.on() && v.forecasts.incoming_turn.get() != Some(g.game_turn()) {
