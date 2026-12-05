@@ -194,6 +194,70 @@ master's war target at full war and no other waypoint, and never turns raid offe
    Retry Defend then, starting from the full-war losses. Raid waits for raid wars in which a
    master with vassals is the raider.
 
+## The raiding party's walk (2026-12-05; kept)
+
+1. **Why it made sense.** Under the raider's rule (docs/AI.md, "Raid wars") fewer than half of
+   the declared parties stood on the enemy's land (42% over 64 games on 2026-11-29). A throwaway
+   trace (seeds 1-12, 6 civs, standard maps, 300 turns, telemetry on, master `85eed7b`) followed
+   each declared party one turn at a time. The rule declared 66 raid wars (77 with the cascades).
+   The party stood on the land in 30 (45%). 25 wars ended quiet (22 with the party never on the
+   land), 27 by peace, and 14 escalated. Where the 36 parties that never arrived first stopped:
+
+   | first block after the declaration | parties |
+   |---|---|
+   | **could not set out** | **16** |
+   | - led by the settler it escorted (the group takes the settler's orders) | 5 |
+   | - no path to the plot: held in an invested city of ours (3: it leaves only to attack), not explained (2) | 5 |
+   | - led by a hero of no army (the raid walk never ran for the group) | 4 |
+   | - an army of one city defender (the group holds its city as a garrison) | 1 |
+   | - not ready that turn (in a settler's group) | 1 |
+   | still walking when the war ended (6 escalated, 5 quiet) | 11 |
+   | every plot refused for danger once at war | 6 |
+   | destroyed in a fight on the way | 3 |
+
+   Also counted: 34 of the 66 plots were 8-9 turns away (the walk's reach allows 9), but a raid
+   war with no raid ends quiet 7 turns after its declaration. 13 of those 34 parties arrived. In a
+   first trace, `military::merge_here` took the party's fresh unit into another army's group 7
+   times (not counted again).
+2. **What the games showed.** The change: the party at home (`raid_wars::party`), which is also
+   the declaration's "small army at home" (`party_candidate`), must be free to set out
+   (`ready_at_home`). Its group must be led by one of its own units that plays as an army
+   (`units::plays_as_army`), and it must not be held in an invested city of ours. Nothing else
+   in the declaration's rule changed. Same 12 seeds and the same trace (the games are identical
+   until the change first fires; it never fired in 3 seeds):
+
+   | | base | new |
+   |---|---|---|
+   | raid wars declared by the rule | 66 | 55 |
+   | party stood on the enemy's land | 30 (45%) | 30 (55%) |
+   | ended quiet / of them, the party never on the land | 25 / 22 | 14 / 13 |
+   | ended by peace / escalation | 27 / 14 | 25 / 16 |
+   | raid takes / gold in those wars | 127 / 1900 | 116 / 1507 |
+   | wars with a take | 25 | 22 |
+   | the party's army destroyed before the war ended / of them after standing on the land | 24 / 12 | 23 / 14 |
+   | non-arrivals: could not set out / refused for danger / still walking / destroyed on the way | 16 / 6 / 11 / 3 | 1 / 11 / 9 / 4 |
+
+   At the firings (the first raid war that differs, in each of the 9 seeds where the change
+   fired): in 8, the base's party could not set out. In 2 of those 8 the new rule declared the
+   same turn with another army (one arrived, one was refused for danger). In the other 6 it did
+   not declare that turn; its next declarations there: 3 arrived, 1 escalated before arriving, 1
+   refused for danger, 1 never came. In the ninth seed, both parties arrived. The lost gold
+   comes from wars declared 30-100 turns after the games had diverged (seed 4's 318 at turn 161,
+   first change at turn 64; seed 9's 116 at turn 126, first change at turn 89). Guardrail
+   (`tools/agents/ab.sh`, the same seeds): at turn 100, military 12.7, cities 4.2 and techs 9.7
+   in both, research 22.3 -> 22.0. Over the 12 games, cities taken by barbarians went 81 -> 87,
+   cities taken by civs 179 -> 181, and eliminations 68 -> 52.
+3. **What it implies.** The parties that could not set out are gone (16 -> 1). The number that
+   arrive did not grow, because most of those declarations are no longer made: the rule waits
+   until an army can leave, and 11 raid wars that would have lapsed quiet are no longer declared.
+   The failure that remains is the danger test. Once at war, the target's units count as danger,
+   and a plot chosen from the peacetime view (`View::new` before `team_declare_raid`) is refused
+   (6 -> 11 as more parties set out; the danger was 0.8 to 11 times the party's defence of
+   220-660, mostly one-squad parties). Fixing that means the declaration reads the view of the
+   war it declares, which changes the declaration's rule (docs/AI_ARCHITECTURE.md, section 1.3).
+   Next come the long walks against the 7-turn quiet window, and `merge_here` (military.rs)
+   pulling the party's fresh units into another group.
+
 ## Research for the land: the improvements' weight against the plan (2026-12-05; kept)
 
 1. **Why it made sense.** Counted at Normal speed (16 seeds, 96 civs): Agriculture (80 beakers,

@@ -1976,7 +1976,8 @@ passes the war bar. A team leader may declare a raid war (`raid_war` / `declares
 or `aggressive`) when:
 - it is at peace with every civilization and prepares no war;
 - its leader has `TRAIT_RAIDERS` or `TRAIT_AGGRESSIVE`;
-- it has a land army at home of at most `RAID_WAR_SQUADS` squads.
+- it has a land army at home of at most `RAID_WAR_SQUADS` squads that is free to set out (the
+  party, below).
 
 The target is the reachable neighbour (a shared landmass, within 16 plots) it has met and likes
 least, provided:
@@ -1989,9 +1990,14 @@ least, provided:
   chosen, and the party sets out the same turn (`raid_set_out`, `party` / `sets_out`).
 
 One army is the raiding party (`raid_wars::party`): the first small army on the enemy's land or
-on its way there (tagged by the walk, below), else the first at home. Only the leader of the
-raider team has one. It plays first in `military::army`, before the adjacent targets and the
-hunt (`party_turn`):
+on its way there (tagged by the walk, below), else the first at home that is free to set out
+(`ready_at_home`). Its group must be led by one of its own units that plays as an army, and it
+must not be held in an invested city of ours. A group takes its orders from its head's role, so
+an army escorting a settler, a group led by a hero of no army, and an army of one city defender
+never reach the walk. A held army leaves its city only to attack. Before this test, 16 of 36
+declared parties that never arrived could not set out; after it, 1 (2026-12-05, docs/AI_LOG.md,
+"The raiding party's walk"). Only the leader of the raider team has one. It plays first in
+`military::army`, before the adjacent targets and the hunt (`party_turn`):
 - Units of no army in its group (a scout, a hero) leave it at home: each would be a squad more.
 - It walks to the countryside of the enemy city whose forecast take is largest
   (`traits::raid_walk`, the Raiders' walk generalised), a turn at a time. The plot it set out for
@@ -2031,6 +2037,12 @@ arrive, 1 in 5 takes gold. No raid war became a war through the cap. The same ru
 
 Tried and dropped (docs/AI_LOG.md, "A raid declared only from the border"): staging the party and
 declaring only when it is within 2 turns of its plot left 6 raid wars in 64 games.
+
+With the party free to set out (2026-12-05, seeds 1-12, 300 turns, against master `85eed7b`): 55
+raid wars declared instead of 66. The party stood on the land in 30 of them, as in the base, but
+that is 55% of declarations instead of 45%. 14 ended quiet instead of 25. The largest
+remaining cause is the danger test: once at war, every plot chosen from the peacetime view was
+refused in 11 wars (docs/AI_LOG.md, "The raiding party's walk").
 
 Against the base (master `649fa029`, the same 64 games):
 
