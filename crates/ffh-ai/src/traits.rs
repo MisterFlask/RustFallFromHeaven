@@ -390,12 +390,13 @@ fn pillage_walk(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotI
 // ----------------------------------------------------------------------------
 
 /// How often player `p` reconsiders its civics (turns) and the summed civic value a change must
-/// gain: every 10 turns at 100 (a revolution costs anarchy), a Spiritual leader every 2 at 40.
+/// gain: every 10 turns at `valuation::CIVIC_SWITCH_GAIN` (100; a revolution costs anarchy), a
+/// Spiritual leader every 2 at 40.
 pub fn civic_cadence(g: &Game, p: PlayerId) -> (i32, i32) {
     if has(g, p, Trait::Spiritual) {
         (2, 40)
     } else {
-        (10, 100)
+        (10, crate::valuation::CIVIC_SWITCH_GAIN)
     }
 }
 

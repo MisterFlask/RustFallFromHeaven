@@ -222,9 +222,9 @@ counters, war success, war plans) that the diplomacy below reads.
 
 1. **Empire** (`empire.rs`): research when the queue is empty (a broke empire first
    researches its way out, see Finance; the victory goal's techs beeline, see Victory pursuit);
-   civics every 10 turns when the summed gain in civic value exceeds a flat 100 (the anarchy's
-   length is not weighed; sooner under a structural deficit; a Spiritual leader every 2 turns at
-   40, see "Leader traits");
+   civics every 10 turns when the summed gain in civic value exceeds a flat 100
+   (`valuation::CIVIC_SWITCH_GAIN`; the anarchy's length is not weighed; sooner under a
+   structural deficit; a Spiritual leader every 2 turns at 40, see "Leader traits");
    state religion; the culture slider a cultural victory wants, then the highest research
    slider that keeps the treasury from running dry; units it cannot pay for go by More Naval
    AI's rule (see Finance, "Unit support"): at peace, while costs take more than 60% of the
@@ -567,10 +567,11 @@ single hook tagged `bankruptcy-guard`:
   20% research or less. It overrides the research plan (`tech_plan.rs`; see Research for the
   combinations measured).
 - **Civics** (`empire::civic_value`, `empire::civics`): upkeep and maintenance are valued at
-  the broke rate (40 points per gold) as soon as the deficit is structural, maintenance from
-  the cities' actual distance and number-of-cities parts; Aristocracy is charged for the
-  cottages FfH's AI-only `canBuild` bans under it once Education is near; a structural
-  deficit re-checks civics outside the 10-turn cadence when a cheaper civic would win.
+  the broke rate (40 points per gold, `valuation::gold_value`) as soon as the deficit is
+  structural, maintenance from the cities' actual distance and number-of-cities parts;
+  Aristocracy is charged for the cottages FfH's AI-only `canBuild` bans under it once Education
+  is near; a structural deficit re-checks civics outside the 10-turn cadence when a cheaper civic
+  would win.
 - **Unit support** (`empire::disband`, `finance::disband_military`; once switch `KEEP_UNITS`): built
   units are kept, by More Naval AI's rule (C++ `CvPlayerAI::AI_doMilitary` /
   `AI_disbandUnit`), brought back by the owner's decision. At peace, while costs take more than
@@ -1904,10 +1905,10 @@ shrine (a gold a turn for every city in the world with the religion), a missiona
 ours to convert goes to a foreign city it may enter -- a civ at peace whose borders are open to us,
 whose civics let the religion in -- cities without a religion first (the spread is then almost
 sure), within 15 turns. Production weighs one such missionary like a building worth the shrine's
-gold (`MISSIONARY_ABROAD_VALUE`, 60 of `building_value`'s 80 a gold, for the odds of failing on
-the way) against the best building, while such a city lies within 15 plots on the landmass. It
-almost never fires: the shrine comes late (after turn 300, a Great Prophet's work), open borders
-are rare by then, and a building nearly always outscores a gold a turn.
+gold (`MISSIONARY_ABROAD_VALUE`, 60 of `building_value`'s 80 a gold (`valuation::gold_value`), for
+the odds of failing on the way) against the best building, while such a city lies within 15 plots
+on the landmass. It almost never fires: the shrine comes late (after turn 300, a Great Prophet's
+work), open borders are rare by then, and a building nearly always outscores a gold a turn.
 
 ## Raid wars (`raid_wars.rs`)
 
@@ -2085,9 +2086,10 @@ marching recruits").
   `empire::civic_value`: while the soldiers' upkeep curve costs gold the commissions would lift
   (`armies::commission_saving`: the curve's cost less its cost with the largest land armies of two
   or more units commissioned up to the cap; held, what the commissions lift now), the civic with
-  `commissions` (Military State) wins its Labor option outright (`COMMISSION_OUTRIGHT` plus the
-  saving at the gold weight), so it is adopted at the next civics review and kept while it saves
-  anything; otherwise it is valued by its other terms (nothing valued FFH2's free units it lost).
+  `commissions` (Military State) wins its Labor option outright (`valuation::COMMISSION_OUTRIGHT`
+  plus the saving at the gold weight), so it is adopted at the next civics review and kept while it
+  saves anything; otherwise it is valued by its other terms (nothing valued FFH2's free units it
+  lost).
   `armies::commissions` (each turn under the civic): a commission held by an army no longer worth
   one (a lone unit left, disbanding, city defenders only) and with no pool picks goes back; the
   main army holds one, the smallest commissioned army (one mustering nothing first) giving its own

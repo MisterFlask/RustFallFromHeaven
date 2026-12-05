@@ -144,15 +144,11 @@ pub fn state(g: &Game, p: PlayerId) -> Finance {
 // Civics
 // ---------------------------------------------------------------------------------------------
 
-/// Value of one gold per turn in `empire::civic_value` points: what it is worth to an empire
-/// that has pushed research below half to pay its bills, and already before the slider has
-/// fallen when the deficit is structural.
+/// Value of one gold per turn in `empire::civic_value` points (`valuation::gold_value` on the
+/// civic scale): strained for an empire that has pushed research below half to pay its bills,
+/// and already before the slider has fallen when the deficit is structural.
 pub fn gold_value(f: &Finance) -> i32 {
-    if f.flexible && (f.research_pct < 50 || f.structural()) {
-        40
-    } else {
-        15
-    }
+    crate::valuation::gold_value(crate::valuation::GoldScale::Civic, f.flexible && (f.research_pct < 50 || f.structural()))
 }
 
 /// City maintenance (x100 gold per turn, before inflation) split into the two parts civics
@@ -234,8 +230,8 @@ pub fn civic_penalty(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
         }
         sites += n.min(1 + g.cities[c].population / 3);
     }
-    // 9 points per commerce, as `civic_value` counts improvement yields.
-    sites * 2 * 9
+    // Civic points per commerce, as `civic_value` counts improvement yields.
+    sites * 2 * crate::valuation::CIVIC_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()]
 }
 
 /// A structural deficit, outside the 10-turn civics cadence: is some civic cheaper (upkeep +
@@ -261,7 +257,7 @@ pub fn civics_due(g: &Game, p: PlayerId) -> bool {
                 continue;
             }
             let cur_v = *cur_value.get_or_insert_with(|| crate::empire::civic_value(g, p, cur));
-            if crate::empire::civic_value(g, p, c) > cur_v.max(0) + 100 {
+            if crate::empire::civic_value(g, p, c) > cur_v.max(0) + crate::valuation::CIVIC_SWITCH_GAIN {
                 crate::trace!(g, p, "finance: structural deficit {} (commerce {}, costs {}%), {} is cheaper than {}", f.deficit(), f.commerce, f.cost_share(), d.civics[c].base.type_, d.civics[cur].base.type_);
                 return true;
             }

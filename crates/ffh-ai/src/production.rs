@@ -1227,7 +1227,7 @@ pub fn trouble_rebuild(ai: &Ai, g: &mut Game, p: PlayerId) {
 fn is_finance_building(g: &Game, c: CityId, b: BuildingType, threat: i32) -> bool {
     let info = &g.d.buildings[b];
     let p = g.cities[c].owner;
-    let gold_value = if financial_trouble(g, p) { 160 } else { 80 };
+    let gold_value = crate::valuation::gold_value(crate::valuation::GoldScale::Building, financial_trouble(g, p));
     let savings = -info.maintenance_modifier * g.cities[c].maintenance.max(0) / 100 * gold_value / 100;
     let ev = economy_value(g, c, b) + savings.max(0);
     ev > 0 && ev * 2 >= building_value(g, c, b, threat).max(1)
@@ -1620,8 +1620,8 @@ fn economy_value(g: &Game, c: CityId, b: BuildingType) -> i32 {
     let p = g.cities[c].owner;
     let n_cities = g.players[p].cities.len() as i32;
     let pop = g.cities[c].population;
-    let yw = [20, 15, 7];
-    let cw = [8, 9, 4, 1];
+    let yw = crate::valuation::BUILDING_YIELD_WEIGHTS;
+    let cw = crate::valuation::BUILDING_COMMERCE_WEIGHTS;
     let mut v = 0;
     // Commerce YIELD (building_value's yield block, commerce column = index 2 only).
     let ci = 2usize; // YieldType::YIELD_COMMERCE
@@ -1673,7 +1673,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     let prod = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).max(0);
     let comm = g.city_yield_rate(c, YieldType::YIELD_COMMERCE).max(0);
     // Value of one point per turn of each yield / commerce type.
-    let yw = [20, 15, 7];
+    let yw = crate::valuation::BUILDING_YIELD_WEIGHTS;
     let rates = [food, prod, comm];
     let mut v = 0;
     for i in 0..YieldType::NUM {
@@ -1681,7 +1681,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         v += info.yield_modifier[i] * rates[i] * yw[i] / 10;
         v += info.global_yield_modifier[i] * rates[i] * yw[i] * n_cities.min(8) / 20;
     }
-    let cw = [8, 9, 4, 1];
+    let cw = crate::valuation::BUILDING_COMMERCE_WEIGHTS;
     for i in 0..CommerceType::NUM {
         let rate = g.city_commerce_rate(c, CommerceType::from_usize(i)).max(0);
         v += (info.commerce_change[i] + info.obsolete_safe_commerce_change[i]) * cw[i] * 10;
@@ -1708,7 +1708,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         }
     }
     if happy != 0 {
-        let per = if happy_room <= 0 { 180 } else if happy_room <= 1 { 100 } else { 35 };
+        let per = crate::valuation::happiness_value(happy_room);
         v += happy * per;
     }
     v += (info.area_happiness * 30 + info.global_happiness * 50) * (n_cities - 1).max(0);
@@ -1720,7 +1720,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         }
     }
     if health != 0 {
-        let per = if health_room <= 0 { 120 } else if health_room <= 2 { 60 } else { 20 };
+        let per = crate::valuation::health_value(health_room);
         v += health * per;
     }
     // Specialists slots in a big city.
@@ -1769,7 +1769,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     v += info.food_kept * food.min(12) / 4;
     v += info.worker_speed_modifier / 2;
     // Maintenance savings are gold (80 per gold per turn, more when short of gold).
-    let gold_value = if financial_trouble(g, p) { 160 } else { 80 };
+    let gold_value = crate::valuation::gold_value(crate::valuation::GoldScale::Building, financial_trouble(g, p));
     v += -info.maintenance_modifier * g.cities[c].maintenance.max(0) / 100 * gold_value / 100;
     v += info.heal_rate_change * 2;
     v += info.ai_weight;

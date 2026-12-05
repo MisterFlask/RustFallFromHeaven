@@ -685,8 +685,8 @@ fn terraform_value(g: &Game, p: PlayerId, s: SpellType, q: PlotIdx) -> i32 {
         return 0;
     }
     let d = g.d;
-    let weights = [200, 150, 70];
-    let gain: i32 = (0..YieldType::NUM).map(|i| (d.terrains[to].yield_[i] - d.terrains[from].yield_[i]) * weights[i]).sum();
+    let weights = crate::valuation::BUILDING_YIELD_WEIGHTS;
+    let gain: i32 = (0..YieldType::NUM).map(|i| (d.terrains[to].yield_[i] - d.terrains[from].yield_[i]) * weights[i] * 10).sum();
     let gain = gain / 4;
     if g.plot_is_being_worked(q) {
         gain

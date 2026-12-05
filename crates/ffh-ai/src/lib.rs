@@ -80,6 +80,7 @@ pub mod trade;
 pub mod traits;
 pub mod unflagged;
 pub mod units;
+pub mod valuation;
 pub mod values;
 pub mod vassals;
 pub mod victory;
