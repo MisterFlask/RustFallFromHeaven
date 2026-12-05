@@ -884,30 +884,19 @@ beeline for the rare dominant attacker who can. The ungated version is kept out;
 kept in as the holistically-correct (if seldom-triggered) policy, strictly better than a baseline
 that never deliberately chose siege at all.
 
-### Research paths (`research_path.rs`; doctrines in the game)
+### Inspiration (no AI of its own yet)
 
-The rule: docs/PORTING.md, "Research paths" (one path for the rest of the game). An expert still
-commits at once: each turn uncommitted gives research away, and a civilization's own path is its
-path whatever the map shows. So the AI commits on the first turn it has a city. It takes the path
-its civilization is built for (`CIV_PATHS`: the paths its unique units,
-heroes and mechanics sit on, first choice x4, second x2 -- the Amurites Arcane, the Bannor Faith,
-the Hippus Cavalry, the Khazad Steel then Artifice, the Luchuirp Artifice, ...), weighting each
-open path by the research the commitment saves on its techs left, times the leader's interest in
-them (its flavors against the techs'), times its access to the resources the path's late units
-need (`resource_pct`, the best of those units): it has one 100%, one lies revealed in its land or
-unowned within 3 plots of a city 90%, it cannot see that resource yet 80%, it sees it and none is
-in reach 60%. Resources are an input, not a veto: at 25% for none in reach the Amurites left
-Arcane (Archmages need Reagents) in 7 games of 8, though their Wizards and Mages need none; at 60%
-they keep it in 9 of 9, and resources tip the choices of civilizations without a path of their
-own (the Mercurians, the Patrians, ...) and the later paths, chosen knowing more of the map.
-Committed, the path's late techs (`capstones` and the alignment's tech) join the research plan
-after the civilization's own beelines (`tech_plan`, step `ResearchPath`), and the research score
-counts the halved research time on path techs (`tech_plan::effective_left`, now per player).
-Telemetry: `research_path` decisions; `ffh stats` reports each civ's
-`path`, `path_known` (every tech of it known), `path_res` (its `resource_pct` for the path),
-`late_techs` (known techs of base cost over 3000).
+The rule: docs/PORTING.md, "Inspiration" (each window draws 3 Inspired techs per civilization; an
+Inspired tech and its chain research 200% faster until the next window). Nothing is chosen, and
+the AI has no step for it yet (left out on 2026-12-05 because other AI work was under way in
+another session): the research score sees the faster research on chain techs through
+`tech_plan::effective_left` (`player_tech_research_bonus_percent`), and nothing more. The research
+paths' step in the research plan and the commitment (`research_path.rs`) are gone. `ffh stats`
+reports each civ's `inspired` (its Inspired techs of the window) and `late_techs` (known techs of
+base cost over 3000).
 
-Measured on seeds 1-24 (5 AIs, small map, 500 turns), `FFH_AI_RESEARCH_PATH_OFF=ALL` against
+The research paths (doctrines) it replaced, for comparison. The AI committed on its first turn to
+the path its civilization was built for. Measured on seeds 1-24 (5 AIs, small map, 500 turns), `FFH_AI_RESEARCH_PATH_OFF=ALL` against
 the default, paired by seed (one path for the rest of the game, no resource grants, no Shadow
 path):
 

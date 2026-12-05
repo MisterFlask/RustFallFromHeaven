@@ -1952,6 +1952,22 @@ pub fn raid(dir: &Path, kind: &str) -> Result<Json, String> {
     Ok(crate::jobj! { "stage" => kind, "save" => paths.save.display().to_string(), "turn" => turn, "city" => c, "army" => army, "units" => units, "guard" => guard, "x" => x, "y" => y, "cx" => cx, "cy" => cy })
 }
 
+/// `stage inspiration` (docs/PORTING.md, "Inspiration"): a duel (seed 11, turn 4, the Amurites)
+/// whose human has drawn its Inspired techs (`inspired`) as a window would draw them, for the top
+/// bar's Inspired stat and the tech tree's badges.
+pub fn inspiration(dir: &Path) -> Result<Json, String> {
+    let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_AMURITES"))?;
+    let h = s.human;
+    let g = &mut s.g;
+    let drawn = g.player_draw_inspiration(h);
+    if drawn.is_empty() {
+        return Err("no Inspired tech drawn".into());
+    }
+    g.players[h].inspired = drawn.clone();
+    let paths = s.save("inspiration").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "inspiration", "save" => paths.save.display().to_string(), "inspired" => Json::Arr(drawn.iter().map(|&t| Json::idx(t)).collect()), "turn" => s.g.game_turn() })
+}
+
 /// `stage mana` (docs/PORTING.md, "Mana needs no node"): a duel (seed 11, turn 4, the Amurites)
 /// where the human knows Elementalism but not Knowledge of the Ether, two plots of its own next to
 /// the capital hold Air Mana (`air`: it counts, drawn as the shrine) and Fire Mana (`fire`: it

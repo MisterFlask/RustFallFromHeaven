@@ -5708,13 +5708,13 @@ TXT_KEY_CROSSROADS_INI	Carve your fortune from the Crossroads of the World!
 TXT_KEY_CROSSROADS_WB_DESC	The year is 1300. European traders have caught the sweet waft of spices from the East, and the craving for the goods of the Orient has become an epidemic. China, for the first time in their history, has sent out trading vessels to establish contact with the West. Indian storehouses spill over with finery. It is a trader's age and you stand at the Crossroads of the World.[NEWLINE][NEWLINE]Features:[NEWLINE]Commerce Victory[NEWLINE]This new victory requires players to accumulate wealth through any means necessary. Taxes, pillaging, conquest or trade - the means matter not, only that in the end, you have the deepest coffers. Ten new Corporations are among the many features that will let players engage in unprecedented economic warfare.[NEWLINE][NEWLINE]Raiders[NEWLINE]These lightning-quick cavalry bear no markings of nationality, allowing players to pillage the lands of friends and foes alike. 
 TXT_KEY_CS_5_1_3	Bravado and luck, buddy.  Bravado and luck.
 TXT_KEY_CTRL	Ctrl+
-TXT_KEY_RESEARCHPATH_ARCANE	Arcane
-TXT_KEY_RESEARCHPATH_FAITH	Faith
-TXT_KEY_RESEARCHPATH_STEEL	Steel
-TXT_KEY_RESEARCHPATH_CAVALRY	Cavalry
-TXT_KEY_RESEARCHPATH_ARTIFICE	Artifice
-TXT_KEY_RESEARCHPATH_WILD	Wild
-TXT_KEY_RESEARCHPATH_MERCANTILE	Mercantile
+TXT_KEY_TECHLANE_ARCANE	Arcane
+TXT_KEY_TECHLANE_FAITH	Faith
+TXT_KEY_TECHLANE_STEEL	Steel
+TXT_KEY_TECHLANE_CAVALRY	Cavalry
+TXT_KEY_TECHLANE_ARTIFICE	Artifice
+TXT_KEY_TECHLANE_WILD	Wild
+TXT_KEY_TECHLANE_MERCANTILE	Mercantile
 TXT_KEY_CULTURELEVEL_DEVELOPING	Developing
 TXT_KEY_CULTURELEVEL_FLEDGLING	Fledgling
 TXT_KEY_CULTURELEVEL_INFLUENTIAL	Influential
@@ -15048,3 +15048,5 @@ TXT_KEY_KEYWORD_GUARD	Guard
 TXT_KEY_KEYWORD_GUARD_REMINDER	Every city has a guard squad matching its owner's squad size (up to 5). Their type is set by its Palace or wall building.\nCannot leave the city. No upkeep.\nDefend when no other squad in the city can.\nHP, defence, and magic defence grow with city defence.\nA fallen guard returns every 2 turns unless the city is besieged.
 TXT_KEY_KEYWORD_MANA	Mana
 TXT_KEY_KEYWORD_MANA_REMINDER	A mana resource counts for the owner of its plot once the owner knows its technology. It needs no improvement and no route. Its plot takes no improvement.
+TXT_KEY_KEYWORD_INSPIRED	Inspired
+TXT_KEY_KEYWORD_INSPIRED_REMINDER	An Inspired tech and the unknown techs still needed to reach it are researched 200% faster. Each civilization draws 3 Inspired techs on turn 25 and every 50 turns after (Normal speed). Research done is kept when they change.

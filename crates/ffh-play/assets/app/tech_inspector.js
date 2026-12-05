@@ -522,7 +522,8 @@ function pediaQuote(e) {
 
 const sameRef = (a, b) => a && b && a.kind === b.kind && a.id === b.id;
 
-/** Renders the right-hand Selected Tech Details sidebar into `el`. */
+/** Renders the right-hand Selected Tech Details sidebar into `el`. `onInspired`: the text of the
+ *  tech's Inspired mark (empire.js `inspiredMarkText`), or null. */
 export function renderTechSidebar(
   el,
   {
@@ -530,7 +531,7 @@ export function renderTechSidebar(
     byId,
     rate,
     laneName,
-    onDoctrine,
+    onInspired,
     mods,
     activeRootRef,
     popup,
@@ -739,7 +740,7 @@ export function renderTechSidebar(
           "div.ti-meta-row",
           h(`span.ti-status.${statusKind}`, statusText),
           h("span.dim", `${laneName} · Tier ${x.depth + 1}`),
-          onDoctrine ? h("span.ti-doc-star", "★ Doctrine") : null,
+          onInspired ? h("span.ti-inspired", onInspired) : null,
         ),
         h("h3.ti-title", dname("TechType", x.tech)),
       ),

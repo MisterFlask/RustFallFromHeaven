@@ -23,6 +23,8 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_ARMAGEDDON_COUNTER", &["100 over 300 turns", "raised or lowered by"]),
     ("KEYWORD_ARMAGEDDON_CARD", &["each 10-point threshold", "within 5 of its threshold", "reaches its threshold"]),
     // Trade (docs/TRADE.md, section 9).
+    // Inspiration (docs/PORTING.md, "Inspiration").
+    ("KEYWORD_INSPIRED", &["still needed to reach it", "research done is kept"]),
     ("KEYWORD_ROUTE", &["two caravans travel the route", "generating gold each turn while alive", "originate 1 route and receive any number", "respawn at the origin city"]),
     // Engagement combat (docs/ENGAGEMENTS.md, "The rules"): the unit card's action kinds, attack
     // patterns, splash and large units.

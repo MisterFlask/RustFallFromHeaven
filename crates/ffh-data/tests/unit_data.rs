@@ -366,8 +366,8 @@ fn tier_1_roots() {
     }
     // Create Puppet (the Balseraphs' casters) needs Channeling, which the Mystic never has.
     assert_eq!(spell("SPELL_CREATE_PUPPET").promotion_prereq1, Some(d.t::<PromotionType>("PROMOTION_CHANNELING1")));
-    // Squad size techs: Warfare (+1, off-Doctrine, no Bronze Working prereq) and Military Strategy
-    // (+1, off-Doctrine, mid-game cost 1400).
+    // Squad size techs: Warfare (+1, no Bronze Working prereq) and Military Strategy (+1, mid-game
+    // cost 1400).
     let warfare = d.t::<TechType>("TECH_WARFARE");
     let mil_strat = d.t::<TechType>("TECH_MILITARY_STRATEGY");
     assert_eq!(d.techs[warfare].squad_places_change, 1);
@@ -375,7 +375,6 @@ fn tier_1_roots() {
     assert_eq!(d.techs[warfare].prereq_or_techs, vec![d.t::<TechType>("TECH_EDUCATION")]);
     assert_eq!(d.techs[mil_strat].squad_places_change, 1);
     assert_eq!(d.techs[mil_strat].research_cost, 1400);
-    assert!(d.research_paths.iter().all(|rp| !rp.techs.contains(&warfare) && !rp.techs.contains(&mil_strat)));
 }
 
 #[test]

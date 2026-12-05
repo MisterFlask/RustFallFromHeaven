@@ -29,7 +29,7 @@ pub mod economy;
 pub mod events;
 pub mod capture;
 pub mod memory;
-pub mod research_path;
+pub mod inspiration;
 pub mod start;
 pub mod turn;
 pub mod units;
@@ -395,10 +395,12 @@ pub struct Player {
     /// `ai_attitude_extra` (a civilization born of a card leans toward good civs, ...:
     /// docs/CARDS.md, "New civilizations").
     pub alignment_attitude: IdxVec<AlignmentType, i32>,
-    /// Not in C++: the research path this player is committed to, for the rest of the game
-    /// (research_paths.jsonc; docs/PORTING.md, "Research paths"); set only through
-    /// `player_commit_research_path`.
-    pub research_path: Option<ResearchPathType>,
+    /// Not in C++: Inspiration (docs/PORTING.md, "Inspiration"; `player/inspiration.rs`). The
+    /// techs drawn for the current window, the window they were drawn for (-1: none yet), and the
+    /// techs of the window before (which this draw could not take).
+    pub inspired: Vec<TechType>,
+    pub inspired_window: i32,
+    pub inspired_before: Vec<TechType>,
     /// Not in C++: the times this player completed its civilization's world ritual (a project
     /// with `world_ritual`; docs/CARDS.md, "World rituals").
     pub world_ritual_completions: i32,
@@ -688,7 +690,9 @@ impl Player {
             once_spells: Vec::new(),
             card_traits: Vec::new(),
             alignment_attitude: IdxVec::from_elem(0, d.alignments.len()),
-            research_path: None,
+            inspired: Vec::new(),
+            inspired_window: -1,
+            inspired_before: Vec::new(),
             world_ritual_completions: 0,
             world_ritual_refunds: 0,
             world_spell_casts: 0,

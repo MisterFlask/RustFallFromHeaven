@@ -1304,8 +1304,8 @@ over a double gold rule with a diamond, a round gilt close button; section headi
 letter-spaced over a fading gold rule; list rows lit by a warm gold band fading to the right. The
 lettering is Vollkorn (SIL Open Font License 1.1; embedded in the client, `app/fonts/`, its licence
 `app/fonts/OFL.txt` beside it, so nothing is fetched from the internet), warm cream with lining
-figures: the semibold face for ordinary bold, the bold for titles, the italic for the top bar's two
-prompts (choose research, in sky blue; no doctrine, in the warning colour). The icons stay the M7
+figures: the semibold face for ordinary bold, the bold for titles, the italic for the top bar's
+prompt (choose research, in sky blue). The icons stay the M7
 set's, the labels drawn on the map's canvas (city plates, unit badges) their own. The title screen
 wears the dress from its first paint (`syncSkin` sets `.hd2d` while the map is being prepared too,
 not only once it draws): its menu as wood plaques, its logo the bold in a gold gradient in place of

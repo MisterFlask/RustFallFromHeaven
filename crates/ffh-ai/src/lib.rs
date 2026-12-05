@@ -67,7 +67,6 @@ pub mod raids;
 pub mod raid_wars;
 pub mod reach;
 pub mod research;
-pub mod research_path;
 pub mod sea_ice;
 pub mod sites;
 pub mod squads;
@@ -205,7 +204,6 @@ impl Controller for Ai {
             if g.telemetry.on() {
                 telemetry_intents(g, p);
             }
-            research_path::turn(g, p); // research paths (docs/AI.md, "Research paths")
             empire::manage(g, p);
             production::emergency(self, g, p);
             production::trouble_rebuild(self, g, p);

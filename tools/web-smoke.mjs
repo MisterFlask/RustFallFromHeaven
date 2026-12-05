@@ -9,7 +9,7 @@
 // asked again after a load, the transport picker, Shift waypoints; a game started by another
 // client; and a server started with `--panic-at` for the crash screen. Phase 6: the city screen
 // (a worked plot clicked off and on, the citizens' automation), the tech tree (F6, a click
-// researches), the doctrine (research path) chooser (an adoption), civics (F3, a pick, the revolution),
+// researches), Inspiration (the tree's lanes and its Inspiration line), civics (F3, a pick, the revolution),
 // religion (F7), the sliders (F2 and the top bar), diplomacy (F4, the trade screen when a player was met), the cities list (F1), the keys
 // (?), the go-to mode (G, Esc), the map layers, the inspector, debug reveal, AI autoplay and the
 // spectator mode (play, pause, step, stop), the music (playing since the first click, switched
@@ -1086,35 +1086,36 @@ async function empireScreens() {
     steps.push(`tech tree (F6): inspected & researching ${tech}`);
   }
   await closeDialog("Technology");
-  // The top bar's research button opens the tree too: the doctrine chooser (research paths), an adoption.
+  // The top bar's research button opens the tree too. Inspiration (docs/PORTING.md, "Inspiration"):
+  // the tech lanes' names on the bands, no doctrine left anywhere, and the tree's Inspiration line
+  // as the server's state says. This game is short of the first draw (the line gives its turn);
+  // after a draw the line names the Inspired techs, the tree badges them and the top bar counts
+  // them -- checked here only if the server reports a draw.
   await click("#research-button");
   await dialog("Technology");
-  await until2(`!!document.querySelector(${q(`${TOP} button[data-paths]`)})`, "the research path line");
-  await clickSteady(`${TOP} button[data-paths]`);
-  await dialog("Doctrines");
-  await until2(`!!document.querySelector(${q(`${TOP} button.option[data-path]`)})`, "the research paths");
-  await shot("research-paths");
-  const path = await b.eval(`(() => { const e = document.querySelector(${q(`${TOP} button.option[data-path]:not([disabled])`)}); return e ? Number(e.dataset.path) : null; })()`);
-  if (path === null) {
-    steps.push("doctrines: none open");
-    await closeDialog("Doctrines");
+  await until2(`!!document.querySelector(${q(`${TOP} .inspiration-line`)})`, "the tree's Inspiration line");
+  await until2(`document.querySelectorAll(${q(`${TOP} .tree-lane-name`)}).length > 1`, "the tech lanes' bands");
+  const lanes = await b.eval(`[...document.querySelectorAll(${q(`${TOP} .tree-lane-name`)})].map((e) => e.title)`);
+  if (!lanes.some((n) => /^arcane$/i.test(n))) throw new Error(`the tech lanes' names: ${lanes.join(", ")}`);
+  if (await b.eval(`!!document.querySelector("#doctrine-button, [data-paths], [data-path]")`)) throw new Error("a doctrine control is still drawn");
+  const insp = await b.eval(`(async () => { const t = await window.ffh.api.query("techs"); return { insp: t.inspiration, targets: t.techs.filter((x) => x.inspired_target).map((x) => x.tech) }; })()`);
+  if (!insp.insp || !Number.isInteger(insp.insp.next)) throw new Error(`the techs query's inspiration: ${JSON.stringify(insp.insp)}`);
+  // (The line's aria-label is its text: its tech names are buttons, which the bitmap look letters.)
+  const line = await b.eval(`document.querySelector(${q(`${TOP} .inspiration-line`)}).getAttribute("aria-label")`);
+  if (!line.includes(`turn ${insp.insp.next}`)) throw new Error(`the Inspiration line does not give the next draw (turn ${insp.insp.next}): ${line}`);
+  const left = insp.insp.techs.filter((x) => !x.has).map((x) => x.tech);
+  if (!left.length) {
+    if (!/^Next Inspired draw: turn \d+$/.test(line.trim())) throw new Error(`the Inspiration line before a draw: ${line}`);
+    if (await b.eval(`!!document.querySelector("#inspired-button")`)) throw new Error("the top bar shows Inspired techs before a draw");
+    if (await b.eval(`!!document.querySelector(${q(`${TOP} button.tech.inspired-target, ${TOP} button.tech.inspired`)})`)) throw new Error("the tree marks Inspired techs before a draw");
+    steps.push(`Inspiration: the tree's lanes (${lanes.length}) named, no doctrine; before the first draw the line says "${line.trim()}"`);
   } else {
-    await click(`${TOP} button.option[data-path="${path}"]`);
-    // A commitment is for the rest of the game: it asks first.
-    await until2(`!!document.querySelector(${q(`${TOP} button[data-value="commit"]`)})`, "the commitment's confirmation");
-    await shot("research-path-confirm");
-    await click(`${TOP} button[data-value="commit"]`);
-    await until(async () => !(await modalTitles()).includes("Doctrines"), "the research path chooser closed");
-    await until2(`!!document.querySelector(${q(`${TOP} .research-path b`)})`, "the research path committed");
-    await until2(`!!document.querySelector("#doctrine-button .path-tag")`, "the top bar showing the path");
-    // Reopened, the chooser shows the committed path on top and nothing to choose.
-    await click(`${TOP} button[data-paths]`);
-    await until2(`!!document.querySelector(${q(`${TOP} .path-card.current[data-path="${path}"]`)})`, "the committed path's card");
-    if (await b.eval(`!!document.querySelector(${q(`${TOP} button.option[data-path]`)})`)) throw new Error("the chooser offers paths after the commitment");
-    await shot("research-path-committed");
-    await closeDialog("Doctrines");
-    steps.push(`doctrine: adopted ${path} after the confirmation; the top bar names it; the chooser offers no other`);
+    for (const t of insp.targets) await until2(`!!document.querySelector(${q(`${TOP} button.tech.inspired-target[data-tech="${t}"] .tech-inspired`)})`, `the Inspired badge on tech ${t}`);
+    await until2(`document.querySelectorAll(${q(`${TOP} .inspiration-line button.inspired-tech`)}).length === ${left.length}`, "the Inspired techs on the line");
+    await until2(`(document.querySelector("#inspired-button")?.getAttribute("aria-label") ?? "").split(", ").length === ${left.length}`, "the top bar's Inspired techs");
+    steps.push(`Inspiration: the tree's lanes named, no doctrine; ${left.length} Inspired techs badged in the tree, on the line and in the top bar`);
   }
+  await shot("tech-tree-inspiration");
   await closeDialog("Technology");
   // F3: civics: a pick shows the change, the revolution when it is possible.
   await b.key("F3");

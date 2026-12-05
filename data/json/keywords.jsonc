@@ -184,5 +184,12 @@
     "type": "KEYWORD_COMMISSION",
     "description": "TXT_KEY_KEYWORD_COMMISSION",
     "reminder": "TXT_KEY_KEYWORD_COMMISSION_REMINDER"
+  },
+  // Inspiration (docs/PORTING.md, "Inspiration"): the top bar's Inspired techs and the tech tree's
+  //     Inspired techs carry it. Its numbers are the defines' (a test in ffh-play checks them).
+  {
+    "type": "KEYWORD_INSPIRED",
+    "description": "TXT_KEY_KEYWORD_INSPIRED",
+    "reminder": "TXT_KEY_KEYWORD_INSPIRED_REMINDER"
   }
 ]

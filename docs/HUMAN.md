@@ -80,9 +80,9 @@ cannot load.
 **The screen.** The top bar: the turn crescent (amber on your turn), the turn (the year is in the protocol only), what is
 happening (your turn; "Moving: …" with the players and the seconds while the AIs play); gold and
 rate, research (click it for the tech tree, where research is chosen; the "Choose research" popup is
-the same tree, with "Later", and closes on a pick) with its progress bar and turns ("11 turns"), the doctrine
-(the adopted one, or "no doctrine", in the warning colour while one can be adopted; its tooltip
-says what a doctrine does, a click opens the doctrine chooser), the commerce split by its
+the same tree, with "Later", and closes on a pick) with its progress bar and turns ("11 turns"), the Inspired
+techs while some are drawn and not known ("★ Inspired 3"; its tooltip names them and the turn of
+the next draw, a click opens the tech tree; docs/PORTING.md, "Inspiration"), the commerce split by its
 icons (click it for the sliders), the Armageddon eclipse (its corona reddens at 50, 75 and 100)
 with the counter (its tooltip lists the Armageddon deck's slots, 10 to 100: a slot's card once it
 is revealed, or seen ahead, with its effect; fired slots marked; the others hidden), mana by sphere, anarchy, golden age, Stasis, idle AI-controlled groups, score
@@ -539,7 +539,7 @@ and what it brings; an election) appears as a dialog that cannot be closed, with
 advisor's pick marked, and "AI default".
 
 A confirmation of something that cannot be undone (declare war, also by moving, casting or lending;
-delete a unit; a world or card spell; adopt a doctrine; a revolution with anarchy; disband an army;
+delete a unit; a world or card spell; a revolution with anarchy; disband an army;
 leave the game; replace a save) opens with
 Cancel focused, so `Enter` does not confirm it. Toasts stand at the top of the map (in the HD-2D and
 isometric looks on a screen 1100 px wide or more, between the turn report's panel and the city
@@ -694,19 +694,23 @@ rest of the screen stands in panels at the sides, the interface steps aside, and
 back when the screen closes (docs/ISO.md, "The city screen").
 
 **Empire.** **Techs** (`F6`): the tech tree, columns by prerequisite depth and rows in a band
-per research path (doctrine), each tech a box with its name,
+per lane (`tech_lanes.jsonc`, layout only), each tech a box with its name,
 what it unlocks (icons, at most five with "+n"), and its turns and cost for
 one you can research now, its cost otherwise, "known" for one you have; the states read without
 colour too: known (a check mark, muted), researching (a progress bar with its percentage), queued
 (its place in the queue in a corner), can research now (every prerequisite known: a gold ground, name and border), not yet
 (dimmed). Zoom: the − and + buttons above the tree or Ctrl+wheel over it (40% to 100%, 80% at
 first; the level is remembered). The bands (`treeLayout` in empire.js) are
-the seven doctrines' lines of development: a tech of one doctrine is in its band (of several, the
+the seven lanes' lines of development: a tech of one lane is in its band (of several, the
 one it is a capstone of), a tech of none in the band of most of its neighbours ("General" for one
 with none), the bands ordered to keep the lines between them short; in a band each column's techs
 sit level with their prerequisites, so a line runs straight. Alternating stripes mark the bands,
-each named in the gap above it at the left edge (held there while the tree scrolls), the adopted
-doctrine's band in gold. The prerequisite lines are faint, those between two bands fainter, and a
+each named in the gap above it at the left edge (held there while the tree scrolls). Inspiration:
+an Inspired tech has a lilac outline and a ★, a tech on the way to one a thin lilac outline, both
+in the legend while Inspired techs are left; the head's line names the Inspired techs (each a link
+to it in the tree, with its chain's turns) and the turn of the next draw ("Next Inspired draw: turn
+N" before the first), its "Inspired" pointing to the keyword's reminder; the details sidebar says
+"★ Inspired" or "Inspired: on the way to X", and the research multipliers "Inspired ×3". The prerequisite lines are faint, those between two bands fainter, and a
 line that passes columns by runs along a row gap, not through boxes; pointing
 at a tech (on touch, the first tap) lights its whole path and the techs it leads to and dims the
 rest. The head says what is being researched and in how many turns; the tree opens scrolled to
@@ -1643,10 +1647,7 @@ size there swapping with it, or with `squad` null (present, not left out) to a n
 own; both squads become hand-set; give a squad back to the auto formation; deal the units of
 squads on one plot into as few squads as hold them, each Auto; refused with the rules' reason:
 "that squad is full", "there is no room in that cell", "that unit is already a squad of its
-own", "the squads must stand on one plot", ...), `research`, `research_path {path}` (adopt a doctrine, the
-players' name for a research path, for the rest of the game, docs/PORTING.md "Research paths"; refused with the reason once
-committed, for a path whose techs are all known, or one closed to the civilization; the browser
-asks for confirmation first), `update_civics`, `percent_change`,
+own", "the squads must stand on one plot", ...), `research`, `update_civics`, `percent_change`,
 `convert`, `declare_war`,
 `propose_deal`, `event`, `vote`, `set_option`, `auto_moves`, `end_turn`, `autoplay`, `cast_at {unit,
 spell, target, confirmed}` (a spell cast at a distance, docs/CARDS.md: `target` is `{"plot": {"x":
@@ -1829,7 +1830,7 @@ given one or holds one)); and each unit's `army`, `garrison`, `army_unit` and `w
 | `empire_cities {order, data}` | the second step: each governed city able to build it, `{city, name, x, y, turns, own_turns, ahead, ahead_turns, displaces, cost_percent?, tier?, suggested}` (`turns` behind the `ahead` orders; `displaces` the governor's order it goes ahead of, delayed `own_turns`; one `suggested`: the fewest turns). |
 | `armies` | the Armies screen: the `armies` (as the view's), each city's garrison (`units`, `governed`); the Fleets section (docs/NAVAL.md, section 7): `fleets` (as `armies`, with `domain` `sea`, `tactic` and `tactic_next` null, `station` (`kind` `none`, `patrol` with `sea`, or `escort` with `army` or `group`; `text`, the order in bare words), `wear` (its ships' highest, in percent) and `wear_text`, `sea` (the name of the sea it is in)), `seas` (the seas a fleet may patrol: `{id, name}`), `escort_targets` (your armies and fleets: `{army, name, fleet}`); `commissions` and `soldiers` (Military State, docs/MUSTER.md section 10: as the row above). |
 | `muster {army}` | the Muster dialog of a land army of yours (docs/MUSTER.md, section 10): `army`, `name`, the army's `muster` fields (as the view's: `can`, `refusal`, `city`, `city_name`, `active`, `paid_by`, `picks`), `station` (its muster line while it musters, else null), `by_type` (its units by type, `[{type, count}]`, in the order its units have) and `options`: every soldier the city it stands in lists (the city screen's unit list, army units only), `[{type, turns, refusal}]`, `turns` as the city screen's build list counts them, `refusal` null when it may be picked now; empty in no city of yours. Another's army: `not_owner`; gone: `gone`. |
-| `techs`, `civics`, `religions`, `players` | the tech tree (prerequisites, depth, turns; each tech's `help`, `research_mods` (its tech-specific research multipliers in percent: `others`, known by civilizations met, and `prereqs`, alternative prerequisites known, added to 100; `feature`, a held unique feature, and `path`, the research path, each multiplying; `total`; the research chooser and the tech tree show them) and, unless you have it, `unlocks`: the units, buildings, builds, civics and religions of its help as type indices, which the research chooser shows as icons; `path`, `path_percent` and `paths`: each research path's techs, those known and closed, the research left, `complete`, and `can_commit` or the `refusal`), civics (availability, upkeep, anarchy; `civics {with: [civic, ..]}` adds `proposed`: the set a revolution to those civics makes, whether `update_civics` would be applied, its anarchy and upkeep, and `rule_change`: `governed`, `direct` or null, whether the change hands every city to governors or takes every city back; `commission_change`: `3 armies will be commissioned.` when the set adopts Military State, `3 commissions will end.` when it leaves it, else null, docs/MUSTER.md section 5), religions, the players you met with your deals. Each player's `war_against` and `war_join` (the parties the war brings in for certain by the vassal rules, as labels: its vassals, at war with you as well, and yours, joining; empty when you cannot declare it; defensive pacts left out), and `war_memory` (the war question's memory line, null when it moves nothing). |
+| `techs`, `civics`, `religions`, `players` | the tech tree (prerequisites, depth, turns; each tech's `help`, `research_mods` (its tech-specific research multipliers in percent: `others`, known by civilizations met, and `prereqs`, alternative prerequisites known, added to 100; `feature`, a held unique feature, and `inspired`, Inspiration, each multiplying; `total`; the research chooser and the tech tree show them) and, unless you have it, `unlocks`: the units, buildings, builds, civics and religions of its help as type indices, which the research chooser shows as icons; `inspired` (in the chain of an Inspired tech) and `inspired_target` (drawn); `inspiration`: the Inspired techs with the research left on each chain, its techs and turns, the percent, the turn of the next draw and the keyword's reminders (docs/PORTING.md, "Inspiration"); `lanes`: the tree's bands, each with its techs and capstones, layout only), civics (availability, upkeep, anarchy; `civics {with: [civic, ..]}` adds `proposed`: the set a revolution to those civics makes, whether `update_civics` would be applied, its anarchy and upkeep, and `rule_change`: `governed`, `direct` or null, whether the change hands every city to governors or takes every city back; `commission_change`: `3 armies will be commissioned.` when the set adopts Military State, `3 commissions will end.` when it leaves it, else null, docs/MUSTER.md section 5), religions, the players you met with your deals. Each player's `war_against` and `war_join` (the parties the war brings in for certain by the vassal rules, as labels: its vassals, at war with you as well, and yours, joining; empty when you cannot declare it; defensive pacts left out), and `war_memory` (the war question's memory line, null when it moves nothing). |
 | `trade {with}` | the trade tables both ways, with the AI's values (see Deals); `troops` (an allied loan of units each way, `lend` and `borrow`: docs/CRUSADE.md, "Allied loans"; null without contact); `tribute` (see Deals). |
 | `trade_answer {with, give, get}` | what `propose_deal` with these items would get now (see Deals) |
 | `speech {with,comment?,salt?}` | what the AI leader of `with` says to you: `{with, comment, text}`; `comment` an `AI_DIPLOCOMMENT_*` (`DiploCommentType`), or none for what it says when you contact it (its greeting, Civ4's `AI_getGreeting`, or `AI_DIPLOCOMMENT_REFUSE_TO_TALK`); `salt` picks among its lines (Civ4 uses the interface's random numbers); `text` null when it has no line |

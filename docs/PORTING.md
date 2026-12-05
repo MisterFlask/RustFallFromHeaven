@@ -100,7 +100,7 @@ went wrong", below.)
   Normal) are not comparable turn for turn with later ones. Constants documented "at normal
   speed" stay so; the rules scale them by the game speed as before.
 - **Squad size progression (3 -> 4 -> 5), Militia starting squads, Palace Guards, and gated Mystics/Menders** (the owner's decisions, 2026-12-01; docs/START.md, docs/EARLY_UNITS.md, docs/SIEGES.md, docs/ENGAGEMENTS.md, docs/BARBARIANS.md):
-  - **Squad size unlocks with technology:** squads start at `ENGAGEMENT_SQUAD_PLACES_BASE` (3) places (`Game::team_squad_places` / `player_squad_places`), grow to 4 at **Warfare** (`squad_places_change: 1`; cost 320, off-Doctrine, freed from requiring Bronze Working so only Education is needed), and grow to `ENGAGEMENT_SQUAD_PLACES` (5) at **Military Strategy** (`squad_places_change: 1`; removed from the Artifice Doctrine, cost raised 480 -> 1400, requires Warfare and Philosophy). Commissions (`4 * player_squad_places`: 12 -> 16 -> 20 places), city garrisons, raid-war squad counts, and city guard caps scale with the owner's squad size. Barbarians keep `BARBARIAN_BAND_SIZE` (3 -> 4 -> 5 by turn).
+  - **Squad size unlocks with technology:** squads start at `ENGAGEMENT_SQUAD_PLACES_BASE` (3) places (`Game::team_squad_places` / `player_squad_places`), grow to 4 at **Warfare** (`squad_places_change: 1`; cost 320, freed from requiring Bronze Working so only Education is needed), and grow to `ENGAGEMENT_SQUAD_PLACES` (5) at **Military Strategy** (`squad_places_change: 1`; removed from the Artifice Doctrine, cost raised 480 -> 1400, requires Warfare and Philosophy). Commissions (`4 * player_squad_places`: 12 -> 16 -> 20 places), city garrisons, raid-war squad counts, and city guard caps scale with the owner's squad size. Barbarians keep `BARBARIAN_BAND_SIZE` (3 -> 4 -> 5 by turn).
   - **Militia (`UNIT_MILITIA` / `UNITCLASS_MILITIA`):** starting-squad-only melee unit (cost -1, HP 60, ATK 20, DEF 20, MDEF 15, upgrades to `UNITCLASS_WARRIOR`). Every playable civilization now starts with one 3-unit field squad of 2 Militia + 1 civ-flavored unit (Slinger by default; Mender for Bannor/Elohim/Malakim; Mystic for Amurites/Sheaim; Scout for Hippus/Clan of Embers/Svartalfar). `INITIAL_BASE_FREE_UNITS` is lowered 9 -> 7 (FFH2's 4 + 3 starting squad units).
   - **Palace Guard (`UNIT_PALACE_GUARD` / `UNITCLASS_PALACE_GUARD`):** capital guard type (rank 3, HP 60, ATK 35, DEF 35, MDEF 28), inherited by every `BUILDINGCLASS_PALACE` building from the class's default building. Sits above Town Guard (rank 1) and Palisade Guard (rank 2), and below Wall Guard (rank 4, bumped from 3) and Treant Guard (rank 5, bumped from 4). Every city's guard cap is `player_squad_places(owner).min(CITY_GUARDS)` (barbarians: `barbarian_band_size().min(CITY_GUARDS)`).
   - **Tier-1 backliners renamed and attached to utility buildings:** `UNIT_APPRENTICE` is displayed as **Mystic** and requires `BUILDINGCLASS_ELDER_COUNCIL` (the Calabim lack Elder Council and therefore cannot train Mystics); `UNIT_NOVICE` is displayed as **Mender** and both Mender and Lightbringer require `BUILDINGCLASS_HERBALIST`; Slinger stays ungated.
@@ -1747,39 +1747,55 @@ flag.
     mission), the `ESPIONAGE_*` defines and `USE_SPIES_NO_ENTER_BORDERS`, the buildings'
     espionage defense, the leaders' espionage weight; the events' and units' espionage points
     are still read (to refuse them).
-- **Doctrines (research paths)** (2026-11-09; `research_paths.jsonc`, `RESEARCH_PATH_PERCENT` in
-  `rules_defines.jsonc`, `player/research_path.rs`). Players see them as doctrines (the owner's
-  naming): "Doctrine: Steel", "Adopt the Steel doctrine?"; the code, the data and the protocol call
-  them research paths. Games were decided before most civs reached
-  the medieval techs (in AI games the tier-4 units came after turn 400): those techs are three quarters
-  of the tree's cost, each of its techs 5,400-10,000 beakers against 300-3,000 for a classical
-  one. A player now commits to one of seven paths -- Arcane, Faith, Steel, Cavalry, Artifice,
-  Wild, Mercantile -- and researches that path's techs 100% faster; with a unique feature's
-  doubling on the same tech both apply, multiplied (x4). That is all a path gives: no resource,
-  no unit, no building (both the owner's decisions, 2026-11-09). One path for the rest of the
-  game: no other can be taken, even once every tech of the path is known (enforced specialization,
-  the owner's decision, 2026-11-09). A tech may be on several paths (Iron
-  Working is on Steel, Cavalry and Artifice). No path holds a religion's tech -- one that founds a
-  religion, or one that needs a state religion (Arete, Hidden Paths, Infernal Pact, Mind
-  Stapling) -- so the religions stay a race of their own (the owner's preference, 2026-11-09; a
-  data test checks it). Faith's last tech follows the player's alignment of the moment:
-  Righteousness (Paladins) for the good, Commune with Nature (Druids) for the neutral,
-  Malevolent Designs (Eidolons) for the evil. A civilization may commit to a path only if one of
-  its late techs (`capstones`) unlocks a unit it can train -- no hero, none needing a religion,
-  none of another alignment -- unless the path's late techs bring no unit to anyone: the Khazad
-  have no Arcane path (no Archmage), the Sheaim no Steel, the Clan of Embers no Cavalry. Two
-  prerequisites changed so that paths do not run through each other: Divine Essence needs
+- **Inspiration replaces the doctrines** (2026-12-05; `player/inspiration.rs`, the `INSPIRATION_*`
+  defines in `rules_defines.jsonc`, the keyword `KEYWORD_INSPIRED`). The doctrines (research paths,
+  2026-11-09 to 2026-12-05) had each player commit, in practice on turn 1, to one of seven paths
+  whose techs it then researched 100% faster for the rest of the game; a civilization's path was
+  known before the map was seen (the Doviello always went Steel). The owner's direction
+  (2026-12-05): the best strategy is to be worked out again through the game, not decided on turn
+  1. The rule now:
+  - Windows: the first opens 25 turns into the game, each lasts 50 turns (`INSPIRATION_FIRST_TURN`,
+    `INSPIRATION_WINDOW_TURNS`, scaled by the game speed's `growth_percent`, as the crusades'
+    turn counts are). When one opens, each living civilization with a city draws its own 3
+    Inspired techs (`INSPIRATION_COUNT`) with the game's random numbers, at the start of its turn.
+  - An Inspired tech and every unknown tech still needed to reach it (its chain) research
+    `INSPIRATION_PERCENT` (200) percent faster until the next window; with a unique feature's
+    bonus on the same tech both apply, multiplied. A tech whose alternative prerequisites are all
+    unknown has all of them in the chain; once one is known the others leave it. Research done is
+    kept when a window closes. There is nothing to choose: the player decides which sprint to
+    run, if any.
+  - What can be drawn: an unknown tech the player can ever research, not a religion's tech (one
+    that founds a religion or needs a state religion) and with none in its chain (the religions
+    stay a race of their own), and not one of the player's Inspired techs of the window before.
+    Two techs of one draw share no direct prerequisite (known or not) and no tech of their
+    chains, so neither is on the way to the other. No branches: what a draw offers is sized by
+    the research left on the way to each tech, so a deep tech comes up once its prerequisites
+    are known and a shallow one otherwise.
+  - The draw prefers techs whose way costs `INSPIRATION_BAND_MIN_PERCENT` to
+    `INSPIRATION_BAND_MAX_PERCENT` (15-45) of a window's turns of the player's total commerce at
+    the Inspired rate (total commerce averaged over its last 10 turns, so the sliders on the turn
+    of the draw change nothing); it takes the others, nearest the band first, only when the band
+    holds too few compatible techs. A draw can hold fewer than 3 techs when nothing else fits.
+
+  The owner's decisions (2026-12-05): per player; 3 techs; turn 25, then every 50 turns; a tech
+  and its prerequisite chain; no branches, sizes by the research left; no two with the same
+  prerequisite; a different three each window. My defaults, open to the owner: the 200%, the
+  15-45% band and its commerce measure, the speed scaling, the exclusion of religion techs and of
+  chains through one, that "the same prerequisite" counts known prerequisites too, and that only
+  the last window's drawn techs (not their chains) are barred from the next draw. The tech tree
+  keeps the seven bands as layout only (`tech_lanes.jsonc`, the paths' old lists; no rule). The AI has
+  no step of its own for it yet; its research score counts the faster research (docs/AI.md,
+  "Inspiration"). The human sees the draw in the turn report, the top bar and the tech tree (docs/HUMAN.md).
+  Saves: format 85 (`Player::inspired`, `inspired_window`, `inspired_before`).
+- **Prerequisites changed** (2026-11-09, made for the doctrines and kept): Divine Essence needs
   Theology and Fanaticism (was Theology and Mithril Working, which put 16,000 beakers of Steel
-  before Faith's last tech) and Animal Mastery needs Feral Bond alone (was also Iron Working). The
-  AI commits at its first city to the path its civilization is built for (docs/AI.md, "Research
-  paths"); humans choose in the research screen, after a confirmation (`research_path` command,
-  docs/HUMAN.md). Saves: format 26.
+  before Faith's last tech) and Animal Mastery needs Feral Bond alone (was also Iron Working).
 - **A withdrawing unit never enters another team's city** (2026-11-09,
   `unit_withdrawl_to_nearest_valid_plot`). In FFH2 a unit pushed off its plot (an enemy unit
   arriving there) could step into an adjacent empty enemy city and take it. A city being founded
   next to a goody hut met it: its culture claimed the hut, the hut gave a unit on a plot held by a
   barbarian, and the barbarian, pushed off, took the half-built city (a crash: seed 16, 5 civs,
-  small map, with research paths off). The unit now withdraws elsewhere, or dies when it has
+  small map, with the research paths, since replaced by Inspiration, off). The unit now withdraws elsewhere, or dies when it has
   nowhere else to go.
 - **The Skirmisher, an early national unit** (added 2026-11-06; **removed 2026-11-29**, superseded
   by the tier-1 roots, `docs/EARLY_UNITS.md`, "Tier-1 roots"). `UNITCLASS_SKIRMISHER` and

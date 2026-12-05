@@ -26,10 +26,10 @@ pub struct ResearchModifierParts {
     pub known_prereqs: i32,
     /// A held unique feature's bonus on the tech (multiplies).
     pub feature: i32,
-    /// The research path's bonus on the tech (multiplies).
-    pub path: i32,
+    /// Inspiration's bonus on the tech (multiplies; `player/inspiration.rs`).
+    pub inspired: i32,
     /// The modifier: `(100 + known_by_others + known_prereqs)`, times `(100 + feature)` and
-    /// `(100 + path)` percent.
+    /// `(100 + inspired)` percent.
     pub total: i32,
 }
 
@@ -762,7 +762,7 @@ impl Game {
     /// `calculateResearchModifier`, which they are): the share of the civilizations it met that
     /// know the tech (`TECH_COST_TOTAL_KNOWN_TEAM_MODIFIER`), the alternative prerequisites it
     /// knows (`TECH_COST_KNOWN_PREREQ_MODIFIER` each), both added to 100; then, not in FFH2, a held
-    /// unique feature's and the research path's bonuses, each multiplying the whole.
+    /// unique feature's and Inspiration's bonuses, each multiplying the whole.
     pub fn player_research_modifier_parts(&self, p: PlayerId, tech: TechType) -> ResearchModifierParts {
         let d = self.d;
         let team = self.players[p].team;
@@ -799,16 +799,16 @@ impl Game {
 
         let mut total = 100 + known_by_others + known_prereqs;
 
-        // Not in FFH2: a unique feature inside the team's borders and the research path each
-        // multiply research on their techs (both on one tech: x4).
+        // Not in FFH2: a unique feature inside the team's borders and Inspiration each multiply
+        // research on their techs.
         let feature = self.team_tech_research_bonus_percent(team, tech);
-        let path = self.player_research_path_percent(p, tech);
+        let inspired = self.player_inspiration_percent(p, tech);
         let bonus = self.player_tech_research_bonus_percent(p, tech);
         if bonus > 0 {
             total = total * (100 + bonus) / 100;
         }
 
-        ResearchModifierParts { known_by_others, known_prereqs, feature, path, total }
+        ResearchModifierParts { known_by_others, known_prereqs, feature, inspired, total }
     }
 
     /// C++ `CvPlayer::calculateBaseNetResearch(eTech = NO_TECH)` (NO_TECH = current research).
@@ -1985,18 +1985,18 @@ mod tests {
             100 + d.defines.tech_cost_total_known_team_modifier / 2 + known_prereq
         );
 
-        // The parts the screens show, and a research path's multiplying the sum (Mining is on no
-        // path: Bronze Working, Steel's, is).
+        // The parts the screens show, and Inspiration's multiplying the sum (Bronze Working
+        // Inspired; Mining, known, is not in its chain).
         let parts = g.player_research_modifier_parts(p, mining);
-        assert_eq!((parts.known_by_others, parts.known_prereqs, parts.feature, parts.path), (d.defines.tech_cost_total_known_team_modifier / 2, known_prereq, 0, 0));
+        assert_eq!((parts.known_by_others, parts.known_prereqs, parts.feature, parts.inspired), (d.defines.tech_cost_total_known_team_modifier / 2, known_prereq, 0, 0));
         assert_eq!(parts.total, g.player_calculate_research_modifier(p, Some(mining)));
         let bronze = tech(&g, "TECH_BRONZE_WORKING");
         g.teams[t0].has_tech[mining] = true;
         let before = g.player_research_modifier_parts(p, bronze);
-        g.players[p].research_path = Some(d.t::<ResearchPathType>("RESEARCHPATH_STEEL"));
+        g.players[p].inspired = vec![bronze];
         let parts = g.player_research_modifier_parts(p, bronze);
-        assert_eq!(parts.path, d.defines.research_path_percent);
-        assert_eq!(parts.total, before.total * (100 + parts.path) / 100);
+        assert_eq!(parts.inspired, d.defines.inspiration_percent);
+        assert_eq!(parts.total, before.total * (100 + parts.inspired) / 100);
     }
 
     #[test]

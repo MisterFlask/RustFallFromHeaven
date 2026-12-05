@@ -1921,9 +1921,10 @@ mod tests {
         assert_eq!(g.player_calculate_research_modifier(P0, Some(theology)), base);
         assert_eq!(g.player_calculate_research_modifier(P1, Some(theology)), 2 * base);
 
-        // With a research path on the tech the two doublings multiply (Theology is Faith's).
-        g.players[P1].research_path = Some(d.t::<ResearchPathType>("RESEARCHPATH_FAITH"));
-        assert_eq!(g.player_calculate_research_modifier(P1, Some(theology)), 4 * base);
+        // With Theology Inspired the two bonuses multiply.
+        g.players[P1].inspired = vec![theology];
+        let pct = d.defines.inspiration_percent;
+        assert_eq!(g.player_calculate_research_modifier(P1, Some(theology)), 2 * base * (100 + pct) / 100);
         assert_eq!(g.player_calculate_research_modifier(P1, Some(other)), other_base);
     }
 }

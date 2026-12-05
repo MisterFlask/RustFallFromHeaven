@@ -185,7 +185,7 @@ html.iso #empire { flex: 0 1 auto; flex-wrap: nowrap; gap: 14px; padding: 0 12px
 html.iso #empire .stat { gap: 8px; }
 html.iso #empire .stat > span:not(.num) + .num { margin-left: 0; }
 html.iso #empire .stat .dim { color: #fff8e4; }
-html.iso #empire :is(.stat.research, .stat.doctrine) { padding: 4px 6px; border: 0; }
+html.iso #empire :is(.stat.research, .stat.inspired) { padding: 4px 6px; border: 0; }
 html.iso #empire .slider-item + .slider-item { margin-left: 8px; }
 html.iso #empire .stat.sliders { gap: 0; }
 html.iso #empire .slider-item { gap: 4px; }
@@ -602,7 +602,6 @@ html.iso .mode-hint { background: rgba(60, 40, 130, 0.5); border: 2px solid #a27
 html.iso label.field > span { font-size: 20px; color: var(--iso-dim); }
 html.iso .tree-scroll { background: #020a20; border: 0; }
 html.iso .tree-lane-name { font: 400 10px/14px var(--iso-font); color: var(--iso-dim); }
-html.iso .tree-lane.doctrine .tree-lane-name { color: var(--iso-gold); box-shadow: inset 2px 0 0 var(--iso-gold); }
 /* The techs keep their measured boxes: Herald at 1x, the grid's smallest size. */
 html.iso button.tech { border-width: 2px; border-style: solid; border-image: none; border-color: #8a6420; background: #0c2058; font: 400 10px/12px var(--iso-font); }
 html.iso button.tech .tech-sub { font-size: 10px; }
@@ -637,7 +636,6 @@ html.iso .modal.techtree :is(
 ):is(:hover, :active) { border-image: none; }
 html.iso .modal.techtree button.tree-lane-pill { padding: 2px 9px; font-size: 12px; border-color: rgba(240, 180, 67, 0.35); background: rgba(12, 32, 88, 0.72); color: var(--iso-ink); }
 html.iso .modal.techtree button.tree-lane-pill:hover { border-color: var(--iso-gold); background: rgba(28, 60, 140, 0.85); color: #fff; }
-html.iso .modal.techtree button.tree-lane-pill.doctrine { border-color: var(--iso-gold-lt); color: var(--iso-gold-lt); background: rgba(90, 68, 16, 0.65); }
 html.iso .modal.techtree button.tree-current-pill { padding: 3px 9px; font-size: 13px; border-color: #6ea8e0; background: #143678; }
 html.iso .modal.techtree button.tree-queue-chip { padding: 2px 7px; font-size: 12px; border-color: rgba(240, 180, 67, 0.35); background: #0c2058; }
 html.iso .modal.techtree button.tree-search-clear { border-width: 0; padding: 0 5px; background: transparent; }

@@ -375,30 +375,21 @@ fn espionage_mission() {
 }
 
 #[test]
-fn research_paths() {
+fn tech_lanes() {
     let d = d();
-    let path = |name: &str| &d.research_paths[d.t::<ResearchPathType>(name)];
-    assert_eq!(d.research_paths.len(), 7);
-    for p in d.research_paths.iter() {
-        assert!(!p.techs.is_empty() && !p.capstones.is_empty(), "{}", p.base.type_);
-        // A capstone is one of the path's techs or one of its alignment techs.
-        for c in &p.capstones {
-            assert!(p.techs.contains(c) || p.alignment_techs.iter().any(|&a| a == Some(*c)), "{}", p.base.type_);
+    let lane = |name: &str| &d.tech_lanes[d.t::<TechLaneType>(name)];
+    assert_eq!(d.tech_lanes.len(), 7);
+    for l in d.tech_lanes.iter() {
+        assert!(!l.techs.is_empty() && !l.capstones.is_empty(), "{}", l.base.type_);
+        // A capstone is one of the lane's techs or one of its alignment techs.
+        for c in &l.capstones {
+            assert!(l.techs.contains(c) || l.alignment_techs.iter().any(|&a| a == Some(*c)), "{}", l.base.type_);
         }
     }
-    let faith = path("RESEARCHPATH_FAITH");
+    let faith = lane("TECHLANE_FAITH");
     assert_eq!(faith.alignment_techs[alignment("ALIGNMENT_GOOD")], Some(tech("TECH_RIGHTEOUSNESS")));
     assert_eq!(faith.alignment_techs[alignment("ALIGNMENT_EVIL")], Some(tech("TECH_MALEVOLENT_DESIGNS")));
-    assert!(path("RESEARCHPATH_CAVALRY").techs.contains(&tech("TECH_IRON_WORKING")));
-    // No path holds a religion's tech: one that founds a religion, or one that needs a state
-    // religion (the religions stay a race of their own).
-    for p in d.research_paths.iter() {
-        for t in p.techs.iter().chain(p.alignment_techs.iter().flatten()) {
-            let founds = d.religions.iter().any(|r| r.tech_prereq == Some(*t));
-            assert!(!founds && d.techs[*t].prereq_religion.is_none(), "{} holds {}", p.base.type_, d.techs[*t].base.type_);
-        }
-    }
-    // The research paths' prerequisite changes.
+    // Prerequisites changed from FFH2 (docs/PORTING.md, "Prerequisites changed").
     assert_eq!(d.techs[tech("TECH_DIVINE_ESSENCE")].prereq_or_techs, vec![tech("TECH_FANATICISM")]);
     assert!(d.techs[tech("TECH_ANIMAL_MASTERY")].prereq_and_techs.is_empty());
 }
