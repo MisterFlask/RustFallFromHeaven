@@ -1,0 +1,983 @@
+# AI architecture: estimates on the rules' code, one valuation, allocators
+
+Status: design revised 2026-12-05; the owner asked for it to be implemented the same day. Build
+status per phase is in "Build status" below and is the part of this file kept current. The rest
+revises the draft of 2026-12-04 ("Blackboard, Shadow Prices, and Global Allocators") after its
+figures were re-run on master `6dd01b94` and its claims checked against the code, docs/AI_LOG.md
+and docs/CALIBRATION.md (Appendix A lists each claim and what was found). It audits how
+`crates/ffh-ai` works today, defines a target shape, and lays out a migration in which every step
+either leaves the games identical or changes one behaviour and is measured.
+
+Status words follow docs/EMPIRE.md and docs/RESOURCE_TECHS.md: **decided** (the owner said so
+plainly), **leaning** (a tentative preference to confirm before building), **proposed** (suggested
+here, awaiting the owner's word), **open** (unanswered). The owner's request to implement the
+design (2026-12-05) is taken as the word on the proposals; the open questions of section 12 are
+built on their leanings where they have one and reported where they do not.
+
+## Build status
+
+| Phase | Half | State |
+|---|---|---|
+| 0 | the base and the instruments | in progress |
+| 1a | `oracle.rs`, refactor | in progress |
+| 1b | P1-P4, ledger only | not started |
+| 1c | gates on the oracle | not started (needs 1b) |
+| 2 | local fixes | in progress |
+| 3a | per-job executors, refactor | not started |
+| 3b, 3c | allocator, second operation | not started (needs 1) |
+| 4a | `valuation.rs`, refactor | in progress |
+| 4b | derived values | not started |
+| 5a | one writer of city orders, refactor | not started |
+| 5b | demands | not started (needs 1, 4) |
+| 6 | offline tuning | not started (optional) |
+
+**The refactor gate** (section 2.4, step 1): `tools/agents/same-games.sh` plays the base and the
+change on the `quick` configs of `perf-ab.sh` with telemetry off, telemetry on, and each probe set
+for every civilization, and compares every turn's checksum; `tests/save_resume.rs` runs in
+`build-tree.sh --test`.
+
+## 0. What changed from the 2026-12-04 draft
+
+- **Robustness first** (decided: the owner, 2026-12-05). Game rules are still changing, so the
+  architecture must survive changed numbers and new entities without retuning. This is now the
+  first requirement (section 2.2) and every layer says how it meets it.
+- **The diagnosis was re-run** (section 1.2). Three of the draft's "broken estimators" are
+  yes/no gates and were scored as if they were probabilities. The "calibrated" defensive forecast
+  has the right average but little resolution in the middle. The forecast's city-attack gap is
+  real: most strikes the AI makes are forecast near 0%, and a quarter of them take the city.
+  `idle@war` counts places, not idleness, so it is the wrong evidence for the military allocator.
+  The right evidence supports it: in 46 of 124 lost cities the city's owner had more strength
+  outside the city than the captor had at it, and in 32 of the 41 empty cities lost to barbarians
+  some of its owner's military stood within 5 plots.
+- **Shadow prices no longer arbitrate between army and economy.** A single exchange rate between
+  military power and yields was the closest thing the log has tested (round 7g), and it flipped
+  with its weights. The valuation layer now covers economic yields only, and its rates come from
+  the rules' own conversions where the rules define one (section 5). Military production—including
+  defensive and unit-enabling buildings such as Palisades, Walls and Barracks—comes from estimates
+  and bounded demand generators (section 7), so pure-economic valuation does not starve
+  fortifications.
+- **The discrete Posture is dropped** as a price switch: each posture boundary was a cliff.
+- **Probes and flavor stay decision overrides.** They move to named extension points by a
+  refactor that leaves the games identical (section 8). They are not price multipliers.
+- **Concentration first.** A second concurrent siege is a separate, measured change, not the
+  premise of the military allocator.
+- **The raid-war fix targets the party's walk, not the declaration.** The log's last attempt
+  (2026-11-29) found the fault there.
+- **Every phase has two halves**: a refactor proven by identical games, then behaviour changes
+  one at a time through docs/AI.md's loop (section 2.4).
+
+## 1. Purpose and diagnosis
+
+### 1.1 What the game has outgrown
+
+`crates/ffh-ai` is about 41,800 lines in 92 files. Its foundations are sound: legal play only,
+deterministic, no external crates, byte-identical save and resume (`tests/save_resume.rs`), a
+battle forecast on the rules' own engagement code (`forecast.rs`), and a measurement stack
+(the prediction ledger, `predict.rs`; `autopsy.py`; `vital_signs.py`; the probes).
+
+The game has moved far from Civ4's unit-by-unit model: multi-round squad engagements, city guards,
+siege investment, governed cities with empire orders, Muster and commissions with a soldier upkeep
+curve, trade Caravans, raid wars, vassal mandates and waypoints, and the great-person cards. Much
+of the AI was written before these and reaches them through additions to its older decision
+chains.
+
+### 1.2 What the games show
+
+Re-run on 2026-12-05: master `6dd01b94`, `vital_signs.py --seeds 1-6 --turns 300` with its
+defaults (6 civilizations, standard map, the default speed Quick), 90 civilization-games. Six
+games are a small sample; the figures are for orientation, and Phase 0 re-runs them on more seeds.
+
+**Where cities fall.** The autopsy's classes are first-match, with `empty` checked before
+`army_away`, and `army_away` counts only units beyond 5 plots. So the class table understates the
+force that stood near. Crossed from the `city_fell` events instead ("strength" is the rules'
+contribution value the autopsy sums; "near" is within 5 plots, outside the city; "owner" in this
+table and in the counts drawn from it is the civilization that lost the city):
+
+| | cities | undefended at the first engagement | owner's power under 60% of the captor's | more of the owner's strength near than the captor's within 2 | more near and beyond than the captor's within 2 | some of the owner's military near |
+|---|---|---|---|---|---|---|
+| taken by barbarians | 71 (11.8 a game) | 41 | -- | 8 | 19 | 58 |
+| ... of which undefended | 41 | 41 | -- | 4 | 13 | 32 |
+| taken by civilizations | 53 (8.8 a game) | 17 | 43 | 11 | 27 (17 of them outclassed) | 37 |
+
+(Also 28 barbarian towns taken, not counted.) In 46 of 124 falls (37%) the owner had more strength
+outside the city than the captor had at it; in 19, near alone. That force may have been needed
+where it stood, and a strength sum is not a forecast, so this counts candidates for better
+placement, not cities placement would have saved. The largest single group is empty cities lost to
+barbarians (41 of 71), and in 32 of them some of the owner's military stood within 5 plots: a
+placement question as much as a production one. Most civilization captures are of an owner
+outclassed overall (43 of 53), a question of force building and of war and peace.
+
+**The estimators.** From the prediction ledger, split by whether the AI acted on the estimate (the
+scorecard's table mixes acted and declined answers):
+
+| Kind | What it is | Re-run |
+|---|---|---|
+| `garrison_holds` | yes/no gate: does a raider add to the city's quota | says "does not hold" for 90% of threatened cities (1168 of 1293); 12.1% of those fell within 10 turns, 1.6% of the rest |
+| `sortie` | yes/no gate: may a defender attack out | refuses 44%; refused 4.9% lost within 3 turns, allowed 1.9% |
+| `peril` | yes/no alarm: move defenders in | "in peril" 28% of answers; 24.0% of those lost within 10 turns, 4.0% of the rest; catches 70% of the losses |
+| `holds2_now` | probability: the city falls to the forces in reach, as it stands | mean 16.7% against 16.1% observed, skill -0.06; answers under 10%: 7% lost (1500); 90-100%: 51% lost (198); little order in between |
+| `holds2_reinforced` | the same, with our units that arrive first | skill +0.11; under 10%: 7% (1525); 90-100%: 64% (128) |
+| `strike2` (acted) | the city falls in this turn's battles | 148 of the 183 strikes made were forecast under 10% (mean 0%), and 26% of those took the city that turn; above 10%, 34 of 35 took it |
+| `assault2` (acted) | the city falls within 3 turns | 68 of 91 forecast under 10%; 40% of those fell |
+| `attack2` (acted) | the attacking unit's battle wipes the line and the unit stands | 567 of 3280 attacks forecast under 10%; 74% won |
+| `field2` (acted) | the plot falls in this turn's battles | close to the diagonal, a little optimistic: 70-79% predicted, 65% observed; 80-89%, 74%; 90-100%, 92% |
+
+Three readings:
+- The first three rows are policy gates, not broken probabilities: a 0/100 answer's "error" is how
+  often it says yes. They are judged as alarms (precision and recall at the rate they fire), and
+  they fold in things that are not predictions: `garrison_holds` also answers "no" whenever unit
+  upkeep is free or a rival city is within 8 plots.
+- The defensive forecast answers "if they attack, does the city fall" well enough. docs/CALIBRATION.md
+  found what it lacks: whether the attack comes. `threat.rs` is that half. It has skill (+0.24 to
+  +0.27), but its levels were read off seeds 1-16 and never checked on others, and it costs about
+  2.8 times the game's own time.
+- The forecast gives near-zero answers for city strikes and attacks that then succeed. The AI makes
+  those strikes anyway, on the trade of losses (`Est::trade_favours`: a besieged city's guards
+  neither heal nor muster). The gap is in that bin. Above it, the forecast is close for cities and
+  close for the field. Skill scores on the acted slice cannot be compared with
+  docs/CALIBRATION.md's: since switch `FORECAST` the AI acts on the forecast itself, so the acted
+  slice is selected by the prediction, and the rules have changed since (the city guards among
+  them). Judge the forecast by its reliability table, bin by bin.
+
+**Armies at war.** The scorecard's `idle@war` (39.4%) is a census of where land units stand:
+outside cities and outside enemy land. It is not a count of idleness: 68% of those unit-turns
+moved that turn, and at peace the same places hold 34.6%. It counts raid wars as wars, during which
+enemy land is closed to every group but the raiding party.
+
+**Raid wars.** 40 declared; 15 ended quietly (38%), 15 by peace, 10 by escalation. The raiding
+party stood on the enemy's land in 16 of the 40, and in 1 of the 15 quiet ones: a quiet ending is a
+party that never arrived. docs/AI_LOG.md ("A raid declared only from the border", 2026-11-29)
+traced the same failure to the walk after the declaration.
+
+**Civics.** Of 115 government adoptions, Aristocracy 51 and City States 34 (74%), Republic 26, God
+King 4, Theocracy and Magocracy 0. Whether those two were reachable in time was not checked.
+
+### 1.3 What the code shows
+
+Confirmed on `6dd01b94`:
+- **One operation at a time.** `campaign.rs` keeps one siege operation per player; groups outside
+  it decide one group at a time through `military::army`'s chain of early returns.
+- **A 12-step production ladder** in `production::decide`, each step returning early.
+- **About 30 passes in `Ai::play_turn`**, each free to change orders. Sprint 1 fixed one ordering
+  bug: Muster picks placed before the army moved out (`armies::prepare` before `units::play`,
+  `armies::reinforce` after; before it, 29 of 51 withdrawals came on the turn the pick was made,
+  per the Sprint 1 commit, at Normal).
+- **`play_turn` re-enters within a turn** while units still move, and a game saved mid-turn is
+  recognised from the state. Any plan must survive both: be derivable from `Game`.
+- **The raid declaration reads a peacetime view.** `diplomacy::declare_raid` chooses the party's
+  plot (`traits::raid_spot`) with a View built before `team_declare_raid`, when the target's units
+  are not yet danger.
+- **Vassals get one instruction.** `vassals::direct_vassals` sets an Assault waypoint at full war
+  or none; Defend, Support and Raid are never sent, and raid offense is always off.
+- **The back row stops at tier 1.** `production::back_row_unit` takes tier-1 units only;
+  `squads.rs` only auto-sorts the squads that exist.
+- **Five weight tables for yields, and gold switched by booleans.** Food : production : commerce is
+  20 : 15 : 7 in `production::generic_building_value`, 20 : 15 : 9 in `empire::civic_value`'s
+  improvement term, about 20 : 18 : 11 in `workers.rs`, 30 : 25 : 12 in `values.rs`. The ratios
+  nearly agree. Gold does not: 80 or 160 in `production.rs` and `mana.rs` (`financial_trouble`), 15
+  or 40 in `empire.rs` (`finance::gold_value`). Each switch is a cliff.
+- **`COMMISSION_OUTRIGHT = 100_000`** in `empire::civic_value` makes Military State win its option
+  whenever the soldier upkeep curve binds. `civic_value` also feeds council votes (`council.rs`), so
+  the cliff reaches them. (The draft's claim that it broke `prices.rs` is not in the log, and
+  `prices.rs` does not read `civic_value`.)
+- **Four modules call the rules' order API directly** (`city_push_order`,
+  `city_push_empire_order`): `production.rs`, `governor.rs`, `armies.rs`, `caravans.rs`. Whether
+  they undo each other within a turn is not counted.
+- **Content reaches in from everywhere.** About 74 calls in 18 modules go into the content modules
+  (`civs/`, the `cards_*` files, `traits.rs`, `world_spells.rs`, `world_rituals.rs`,
+  `lanun_khazad.rs`), and 22 calls in 9 modules go into the probes (counted on code lines, by
+  module path).
+
+### 1.4 What this justifies
+
+The draft made two arguments:
+- **"The code is tangled"** is a refactoring argument: one place for estimates, one valuation, one
+  writer to the order queue, a fixed phase order, named extension points. Its bar is identical
+  games. It is justified by section 1.3 alone, and every layer below starts with it.
+- **"The AI will play better"** is a behaviour argument, and needs counted failures. The ones that
+  hold:
+  - undefended cities lost to barbarians (41 of 71; 32 of them with their owner's military within
+    5 plots);
+  - more of the city owner's strength outside a lost city than the captor had at it (46 of 124
+    falls);
+  - the forecast's near-zero answers for strikes that succeed;
+  - raid parties that never arrive (24 of 40);
+  - vassals never directed;
+  - no back row past tier 1;
+  - the civic cliff.
+
+  Each behaviour change below names the failure it starts from.
+
+## 2. Requirements
+
+### 2.1 Hard invariants (decided)
+
+From CLAUDE.md and docs/AI.md:
+- **Legal play only**: every action through the rules' APIs a human uses.
+- **Deterministic**: a pure function of `Game`; no RNG draws, no HashMap or HashSet iteration,
+  integer arithmetic.
+- **No external crates.**
+- **Save and resume byte-identical** (`tests/save_resume.rs`): a cache within a turn is a shortcut a
+  fresh controller rebuilds identically; continuity across turns lives in `Game` or is derived
+  from it.
+- **Measurement discipline** (docs/AI.md): the base is Quick; changes are judged at their firings,
+  with the ledger, the autopsy and the probes, never by the standard AI's win rate against itself.
+- **Rules changes are not gated on the AI** (CLAUDE.md). Nothing here may make a rules change wait
+  for the AI.
+
+### 2.2 Robust to changing numbers and new entities (decided: the owner, 2026-12-05)
+
+The rules and the data will keep changing. The architecture must keep deciding sensibly when
+strengths, costs, yields and thresholds move, and must reach new units, buildings, spells, civics,
+cards and systems without per-entity code. docs/AI.md's improvement scheme already points here: the
+effort goes into "instruments that read facts from the rules, and estimators that run the rules'
+own code". The principles (proposed):
+
+- **R1. Ask the rules; do not restate them.** Every estimate a decision acts on runs the rules'
+  own code: battles through the engagement forecast (`engage_forecast_if`,
+  `engage_forecast_waves`), economic effects through the rules' yield, growth, maintenance and cost
+  functions, or a counterfactual on a copy of the game (section 5.4). A new unit, promotion, spell,
+  guard rule or civic then reaches the estimates with no AI code. The AI's own models of the rules
+  are retired as their replacements prove calibrated: `combat_sim`'s duels, and the scalar
+  `attack_power` / `defense_power` sums wherever they decide something.
+- **R2. No entity names in decisions.** Decisions classify an entity by what the data and the rules
+  say of it (its formation row, its unit AI type, its effects), as the probes already do. A name
+  appears only inside the civilization or card module whose content it is.
+- **R3. Bars are probabilities; horizons are turns.** Each judgment parameter is stated in game
+  terms: a chance ("move defenders when the city falls with at least 25%"), a number of turns
+  scaled by the game speed's percentages from the data (`GameSpeedInfo`), a share of the treasury.
+  A rebalance then moves the estimate, not the meaning of the bar, and recalibrating one estimator
+  fixes every decision that reads it. A bar on a scalar sum (`defense * 3 / 2 < threat`) changes
+  meaning whenever a strength changes. The parameters that remain are few, named, and listed in
+  this document with their meaning (section 5.5).
+- **R4. Calibration is read, not assumed.** Every estimate an allocator acts on is recorded in the
+  prediction ledger beside the decision. The scorecard's calibration section, on the acted slice, is
+  read at the start of every AI work item and after rules changes land, as a report. It is never a
+  gate on rules changes (2.1). An estimator out of calibration goes on the AI's work list. The
+  measure is the reliability table on the acted and the declined slices, not a skill score: once
+  the AI acts on an estimate, the acted slice is selected by it. The forecast's near-zero answers
+  for strikes that succeed (section 1.2) are the kind of gap only the ledger shows.
+- **R5. One place per new system.** A new rules system enters the AI through the extension points
+  of section 8: a job generator, a demand generator, a decision override with its reason, an
+  executor, and, only where the rules cannot answer it, a value term. Not through conditionals
+  added to the central modules.
+- **R6. Derived values over tuned weights.** Where the rules define a conversion (food to
+  population through the growth threshold, commerce to research and gold through the sliders, gold
+  to hammers through a hurry), the value of a yield is computed from it (section 5). A change to
+  growth, costs or sliders moves the values with it.
+- **R7. Coverage is reported.** A generated inventory, as docs/ENTITIES.md is today, lists the
+  entities the AI's classifiers do not reach. It is a report, not a failing test, for the same
+  reason as R4.
+
+### 2.3 Non-goals (proposed)
+
+- **No big-bang rewrite.** Domain modules (`workers.rs`, `magic.rs`, `naval.rs`, `warships.rs`,
+  `caravans.rs`, `civs/`, the cards) stay and migrate step by step.
+- **No search or learning in the turn loop** (MCTS, RL, an LLM). With hundreds of units,
+  buildings, spells and techs and the rules still moving, they would be brittle and slow. Offline
+  tuning of the few named parameters is an optional later step (Phase 6).
+- **No rules changes**, unless a rules bug turns up. It is then reported and fixed in the rules,
+  never worked around in the AI.
+
+### 2.4 How each phase is built (proposed)
+
+1. **Refactor half.** The code moves into its new shape with every decision unchanged. Proven by
+   identical `ffh stats` checksums on a fixed seed set, with telemetry off and on, with each probe's
+   variable set, and by `tests/save_resume.rs`.
+2. **Behaviour half.** One change at a time through docs/AI.md's loop: start from the counted
+   failure, count the firings, put the estimator in the ledger before any decision reads it, judge
+   at the firings (forks, traces), follow the chain, run the guardrail, play the probes.
+
+A layer with no counted failure behind its behaviour half gets only its refactor half.
+
+## 3. Target shape (proposed)
+
+```text
+                        Game (read-only)
+                              |
+  SENSE     Layer 1: estimates on the rules' code (oracle.rs)
+            battle forecasts, incoming attacks, city threats -- probabilities, in the ledger
+                              |
+  VALUE     Layer 2: one valuation for the economy (valuation.rs)
+            yields, gold, happiness, health, culture in one unit, derived from the rules
+                              |
+  DECIDE    empire decisions: research, civics, sliders, religion, diplomacy
+            (a war or vassal change rebuilds SENSE once, as today)
+                              |
+  ALLOCATE  Layer 3a: military placement      Layer 3b: production demands
+            jobs <- groups, vassal waypoints  demands <- cities; local builds by value
+                              |
+  EXECUTE   Layer 4: executors and content (units, workers, casters, civs, cards)
+  POST      after the moves: Muster picks, squad sorting, end-of-turn spells
+```
+
+| Concern | Today | Target |
+|---|---|---|
+| Combat and threat | `combat_sim` duels, scalar sums, `forecast.rs`, `threat.rs` (ledger only) | one oracle over the rules' forecast and `threat.rs`, probabilities only |
+| Economic values | five weight tables, gold switched by booleans | one valuation, rates derived from the rules |
+| Army against economy | ladder steps with thresholds | bounded demands from estimates and plans; no exchange rate |
+| Field armies | one operation, a per-group chain | jobs filled in priority to the oracle's bar; concentration first |
+| Production | a 12-step ladder; four modules call the order API | one writer; demands with quantities (incl. fortifications & enablers); survival bar first |
+| Content and probes | about 95 calls from across the AI | registered extension points |
+
+## 4. Layer 1: estimates on the rules' code (`oracle.rs`)
+
+### 4.1 Goal
+
+One place answers "does this city hold", "is an attack coming here", "does this stack take that
+plot or city", with probabilities from the rules' own code (R1), each recorded in the ledger (R4).
+Decisions read only these; the scalar gates are re-expressed as bars on them (R3).
+
+### 4.2 Two questions, kept apart
+
+- **The battle**: if the forces in reach attack, does the city fall (`forecast::holds`,
+  `forecast::assault`, `forecast::attack_turn`). Mostly right once an attack comes
+  (docs/CALIBRATION.md), with the city-attack gap of section 1.2.
+- **The attack**: will a stack attack this city, when, and with what (`threat::incoming`). It has
+  skill but is unvalidated on fresh seeds and costly.
+
+A city's chance of being lost is the product of the two, and that is what `threat.rs` already
+records as `lost2_as_is` / `lost2_reinforced`. The draft's oracle had only the first half.
+
+### 4.3 Data model (proposed)
+
+```rust
+/// One city's threat, computed once per player-turn (first call) and kept in the View.
+/// Every chance is per mille and comes from the rules' battle code.
+pub struct CityThreat {
+    /// The battle: the city falls if the forces in reach attack, as it stands / with the units
+    /// of ours that reach it first (`forecast::holds`).
+    pub fall_if_attacked: i32,
+    pub fall_if_attacked_reinforced: i32,
+    /// The attack: chance of an attack within each of `threat::HORIZONS` (1, 3, 6, 10 turns).
+    pub attacked_within: [i32; 4],
+    /// Both together: lost within the decision horizon, as it stands / reinforced.
+    pub lost: i32,
+    pub lost_reinforced: i32,
+    /// Turns until the soonest credible strike; None when no stack in sight can make one.
+    pub eta: Option<i32>,
+    pub besieged: bool,
+    /// Guards alone hold it (no soldier) under a threat in sight.
+    pub guards_only: bool,
+}
+```
+
+The draft's `deficit_force` ("standard-fighter equivalents") is dropped: a count of fighters
+changes meaning whenever strengths change (R3). The allocators ask a query instead:
+
+- `city_threat(c) -> CityThreat`.
+- `lost_with(c, extra: &[UnitId]) -> i32`: the city's chance with these units added: what moving
+  them there buys. The allocator asks it for candidate groups.
+- `lost_without(c, out: &[UnitId]) -> i32`: the city's chance with these units gone: the sortie's
+  question (may this defender attack out) and the cost of drawing a garrison.
+- `lost_with_building(c, b: BuildingType) -> i32`: the city's chance if a guard-upgrading or
+  defensive building stood there (used by Layer 3b's `FortifyBuilding` demand generator; uses the
+  preview's scratch copy when evaluating guard upgrades).
+- `field_attack(attacks, target) -> Est` (`forecast::attack_turn`) and `city_assault(attacks,
+  city) -> Est` (`forecast::assault`).
+- `force_to_take(city, army) -> Est`: the war gate as the forecast of the first city's assault with
+  the army as it will arrive (docs/AI.md, the improvement scheme, item 3: not done).
+
+### 4.4 Preconditions before any decision reads it
+
+- **P1. The near-zero bin.** Strikes forecast under 10% took the city that turn 26% of the time
+  (148 strikes), and attacks forecast under 10% won 74% of the time (567). Above that bin the
+  forecast is close (section 1.2). Find the cause in that bin's events before anything reads the
+  forecast for cities. Leads, unverified: a city's guards "are never all killed in one battle"
+  (`campaign.rs`); a unit with a later battle of its assault left "presses on"
+  (docs/ENGAGEMENTS.md); `attack2` scores the line's wipe while its outcome also counts a plot
+  taken. Whether `engage_forecast_waves` plays the pressing on, and its cap of 8 battles, are the
+  first things to check.
+- **P2. The attack estimate on fresh seeds.** `threat.rs`'s levels (`P_TARGET`, `P_NEXT` and the
+  rest) were read off seeds 1-16; check them on others.
+- **P3. The attack estimate's cost.** About 10 ms a player-turn, 2.8 times the game's own time
+  (docs/CALIBRATION.md: "far above the 10% a per-turn decision could afford"). First benchmark a
+  simpler directional-approach baseline (hostile stacks closing on `c` within `eta <= 3` turns)
+  against `threat.rs` in the ledger: if it captures most of `threat.rs`'s skill at a fraction of the
+  cost, prefer it. Otherwise apply the optimizations listed in docs/CALIBRATION.md: fewer runs for
+  the target choice, or runs only when an army changes; one reverse flood from each city instead of
+  one flood per unit; stacks shared within a game turn.
+- **P4. Resolution in the middle.** `holds2`'s answers between 10% and 90% barely order outcomes.
+  A bar set in that range means nothing until they do.
+
+### 4.5 The gates, re-expressed one at a time (proposed)
+
+| Gate today | What it decides | On the oracle | Judged by |
+|---|---|---|---|
+| `View::peril` | which cities defenders move to | `lost_reinforced` at or above a bar | as an alarm against today's at the same rate of alarms (precision, recall), then at its firings: did the city hold |
+| `production::garrison_holds` | whether a raider adds a defender to the quota | `lost` under a bar | defenders trained and cities lost at its firings |
+| `defense::sortie_ok` | whether a defender may attack out | `lost_without(c, [unit])` under a bar | sorties made, and cities lost within 3 turns of one |
+| `production::emergency`, `governor::yield_to_defense` | switching a city to a defender | `lost` at or above a bar, with `eta` against the turns to train one | cities lost at its firings, hammers lost to switches |
+| `world_rituals::locked` | giving up a ritual for a defender | already reads `forecast::holds` (`GIVE_UP_PERMILLE` = 250) | the first consumer; unchanged |
+
+Each moves on its own, through the loop of section 2.4.
+
+### 4.6 What it cannot see
+
+From docs/CALIBRATION.md's misses: 14% of attack onsets 5 turns ahead, and 26% 9 turns ahead, had
+no unit of the attacker in sight (not built yet, stealthed, at sea), and 9-17% came from a
+civilization not yet at war. No reactive estimate catches these. The standing defence against them
+is deterrence (`defense::deterrence`: what a rival's war gate would decide), which stays in
+production's demands (section 7). The oracle's fog rule is the AI's (docs/AI.md, "Fog of war").
+
+### 4.7 Cost
+
+- **Battle forecasts** run only for cities a hostile stack can reach within `HOLD_STRIKE_TURNS`
+  (`forecast::holds` already floods only within `HOLD_RADIUS`). They are cached per turn by state
+  fingerprint (`forecast::Cache`).
+- **The attack estimate** is the cost problem (P3).
+- **Allocator queries (`lost_with`, `city_assault`)** use a two-stage screen: filter and order
+  candidates cheaply first (arrival before `eta`, group size/strength), then evaluate prefix
+  batches with reduced screening runs (e.g. half of `HOLD_RUNS`), reserving full `RUNS` (40-60) for
+  final commit and strike gates.
+
+Phase 0 times the base (with telemetry off) before any of this: see open question 3.
+
+### 4.8 How it stays right when the rules change
+
+It runs the rules' code, so new units, promotions, spells, guard rules and formations reach it as
+they reach the rules (R1). What can still drift is its sampling and its approximations (the
+defender's formation of the survivors within a run, the waves cap). The ledger shows the drift
+(R4), and since every decision reads a probability bar, fixing the estimator fixes the decisions.
+
+## 5. Layer 2: one valuation for the economy (`valuation.rs`)
+
+### 5.1 What it replaces
+
+The yield weights of `production.rs`, `workers.rs`, `empire.rs`, `values.rs` and `mana.rs`; the gold
+switches (80/160, 15/40, `finance::gold_value`); the happiness and health tiers of
+`production::generic_building_value` (180 / 100 / 35, 120 / 60 / 20); `COMMISSION_OUTRIGHT`.
+Diplomatic prices (`prices.rs`) value deal items and keep their own logic, reading gold's value
+from here.
+
+### 5.2 What it does not do
+
+It does not put army and economy on one exchange rate, and has no posture switch.
+
+- **Why not one exchange rate.** Round 7g priced field attacks as the kills against the losses, in
+  hammers (docs/AI_LOG.md, "Field attacks as a pure trade"). One player with it fell behind in
+  military by turn 100, and reweighting swung it to the opposite failure: "A trade sum is too
+  sensitive to its weights to be the decision." Military power against yields is a wider version of
+  the same trade.
+- **Why not a posture switch.** A discrete posture that moves prices is a cliff at each boundary,
+  the thing the draft set out to remove.
+
+The army—and defensive/enabler buildings (`Palisade`, `Walls`, `Training Yard`, etc.)—are decided
+by bounded demands from estimates and plans (section 7.2), not by a yield exchange rate.
+
+### 5.3 Values derived from the rules (proposed)
+
+The unit: one hammer now is 100. A flow of `x` a turn is worth `x × H × value` over the horizon
+`H`. `H` is in turns and scales with the game speed (R3: `H_BASE × construct_percent / 100` from
+`GameSpeedInfo`, not a fixed 25 at Quick). The draft's horizon rule stays: it is the sound part of
+shadow pricing.
+
+Each value is derived from the rules' own conversion (R6):
+
+- **Food, per city**: the citizen it grows. The rules give the food per citizen
+  (`city_growth_threshold`, less food kept) and what that citizen would work (the governor's
+  assignment code: the best unworked plot's yields). Worth little when the city is at its happiness
+  or health cap and nothing in reach lifts it. One level deep: the new citizen's own food is valued
+  at a base, to avoid recursion.
+- **Commerce**: split into research, gold and culture by the player's current sliders and the
+  city's modifiers, as the rules split it.
+- **Gold**: one continuous function of the finance state (`finance::state`), replacing the boolean
+  switches. A gold is worth the research it frees at the margin (at the sliders the AI would set:
+  the rules' gold and research modifiers). It rises smoothly as reserve turns fall toward the point
+  where the rules' bankruptcy sells buildings and disbands units. Where a hurry is open, the rules'
+  hurry cost caps what a gold is worth in hammers.
+- **Research**: the one rate the rules do not define. A named judgment parameter (section 5.5),
+  started at the ratio today's tables imply, so the refactor half changes nothing.
+- **Happiness and health, per city**: the citizens they unblock (the rules' happy and health
+  levels) times whether the cap binds within `H` (the city's growth turns to the cap). This replaces
+  the tiers.
+- **Culture, per city**: the plots the next culture level adds (the rules' thresholds) for a city
+  whose borders are short; the culture victory's need where that is the plan.
+- **A new city**: its site's plot yields over `H` (the rules' plot yields), less the maintenance the
+  rules add (distance and number of cities), discounted by the site's danger from Layer 1.
+- **A trade route**: the route's pay as the rules compute it (`caravans.rs` already prices routes
+  by their pay).
+
+Not priced here: military power, magic, expansion drive. They come from estimates, plans and
+flavor (sections 6-8).
+
+### 5.4 Counterfactual evaluation for rare decisions (proposed; hybrid; cost open)
+
+Civics and state religion are chosen rarely (civics every 10 turns), and their effects are many and
+growing. `empire::civic_value` reads a list of fields and misses others: great-people rate, building
+and feature happiness, free unit upkeep, hurry types, specialist limits, anarchy length (docs/AI.md,
+"Known gaps"). Proposed instead: a **hybrid** of a rules counterfactual and a small flow term:
+
+1. Make a scratch copy of the game with telemetry disabled and no UI/popup side effects.
+2. Adopt the candidate in the copy and run city citizen reassignment so governor-driven civics
+   reflect what citizens will actually work.
+3. Let the rules recompute each city's yields, commerce, maintenance, upkeep, happiness and
+   great-people rate, and value the difference with 5.3.
+4. Add a small data-driven term for effects that do not move turn-0 yields: unit training
+   modifiers (`free_experience`, `military_production_modifier`), `war_weariness_modifier`,
+   `worker_speed_modifier`, civic build bans (e.g. Aristocracy's cottage ban), and commission/pool
+   muster value before the upkeep curve binds.
+5. Weigh the sum against the anarchy the rules would impose.
+
+This reads every immediate economic effect the rules apply, for every civic present or future (R1),
+makes the soldier upkeep curve's saving an ordinary term so `COMMISSION_OUTRIGHT` goes, and avoids
+being blind to combat/training civics (`Apprenticeship`, `Theocracy`, `Military State`). The
+preview already plays summons in a scratch copy of the game (`engagement/preview.rs`), so copies
+exist. Their cost at this frequency is to be measured (open question 4). The counterfactual's
+predicted economic delta is recorded in the ledger and compared with the yields after the switch,
+so the valuation itself is checked as a predictor (R4).
+
+Hot paths (a building each turn in every city, a worker's next build) keep field-by-field terms,
+read through 5.3's values.
+
+### 5.5 The judgment parameters that remain
+
+Each is named in `valuation.rs`, stated in game terms, and listed here once built (proposed):
+- `H_BASE`: the horizon in turns at Normal, scaled by the speed.
+- The research rate: beakers against hammers.
+- The civic hysteresis: the gain over the anarchy's cost required to switch.
+- The reserve turns below which gold's value starts to rise.
+
+The decision bars of sections 4.5 and 6 (probabilities) are listed with their layers.
+
+### 5.6 Flavor and probes
+
+They stay decision overrides at named points (section 8), not multipliers on values:
+- **A conqueror's drive** (docs/AI.md, "What the AI is") is its war-target generator and its strike
+  bar (`campaign::bold_striker`, `BOLD_STRIKE_BAR`).
+- **An arcane civilization's casters** are a demand generator.
+- **A probe** overrides the same decisions it overrides today. Its rules already read as decisions
+  ("no settlers from then on", "never declares war"), which a multiplier cannot express.
+
+### 5.7 Telemetry
+
+`telemetry_intents` (`lib.rs`) already records the goal, the finance state, the war being prepared
+and the probe. Add the valuation's derived values when they move by more than a step, so an autopsy
+reads why a city built what it built.
+
+## 6. Layer 3a: military placement (`military_alloc.rs`)
+
+### 6.1 Jobs (proposed)
+
+```rust
+pub enum JobKind {
+    DefendCity(CityId),                      // CityThreat says it is lost at or above the bar
+    Besiege(CityId),                         // an operation's target
+    Raid { team: TeamId, plot: PlotIdx },    // a raid war's plot (the party's walk)
+    Intercept(PlotIdx),                      // a hostile stack in or near our land
+    ClearLair(PlotIdx),
+    Escort(UnitId),                          // a settler waiting for its escort
+    Amphibious(CityId),
+    MusterHold { army: ArmyId, city: CityId },
+    GarrisonFill(CityId),
+}
+
+pub struct MilitaryJob {
+    pub kind: JobKind,
+    pub plot: PlotIdx,
+    /// Survival, commitment or opportunity, then value within the class: a city's value is its
+    /// yields over the horizon in section 5's unit, so a rules change to yields reorders it.
+    pub class: JobClass,
+    pub value: i32,
+    /// The bar the job is filled to: a chance from Layer 1 (the city's lost chance under it, the
+    /// strike's take chance over it). Not a count of fighters (R3).
+    pub bar_permille: i32,
+    pub max_turns: i32,
+    pub vassal_eligible: bool,
+    /// The rules' cap where there is one (`RAID_WAR_SQUADS` for a raid war's party).
+    pub max_squads: Option<i32>,
+}
+```
+
+Jobs come from rule facts only: cities, stacks in sight, wars and raid wars, lairs, waiting
+settlers, armies (R2, R5).
+
+### 6.2 Assignment (proposed)
+
+1. **Collect** the jobs and the mobile groups (city guards and garrisons excluded, unless their own
+   city is safe and a near one is lost at the survival bar).
+2. **Fill jobs in order of class, then value.** For each job, use the two-stage screen of section
+   4.7: order eligible groups cheaply first (arrival before `eta`, travel turns, group size), then
+   query Layer 1 (`lost_with`, `city_assault` at screening runs) on candidate prefixes until the
+   job's bar is met, the candidate cap is reached, or none is left. A Besiege job that cannot reach
+   its bar gathers at its rally city and becomes a production demand (section 7). It does not march
+   piecemeal.
+3. **Continuity.** A group whose saved mission matches a job (`MISSIONAI_ASSAULT`, the raid plot
+   tag, the staging plot) is tried first for that job. A named affinity, derived from `Game`, so a
+   resumed game decides identically.
+4. **Concentration first.** One offensive operation is filled before a second opens. A second opens
+   only when the first is filled to its bar and groups are left over. That is a separate change,
+   measured on its own (Phase 3c): count first how often groups are left over while an operation is
+   full. After two attempts at the war gate, docs/AI.md concluded that the lever is the
+   prosecution of the war: sustain local superiority, concentrate faster, pick targets that stay
+   takeable ("Known gaps", war conversion).
+5. **Defence is triage.** Placement (where a unit must stand now, ranked by Layer 1's urgency) and
+   production (what each city trains and keeps over the coming turns) stay separate. One quota for
+   both was tried and reverted: "the concept was wrong" (docs/AI_LOG.md, "One garrison quota for
+   production and placement").
+6. **No turning back on a hunch.** Stacks past gathering are not pulled back for a city in peril
+   unless Layer 1 says their arrival changes the outcome. Stacks marching on a barbarian town that
+   turned back for cities in peril were tried: "fewer towns taken, no fewer cities lost"
+   (docs/AI.md, "Known gaps", Sieges).
+
+### 6.3 Re-entry and saves
+
+The plan is a pure function of `Game`, computed on the first call of a player's turn. On a later
+call within the turn, groups still to move execute from their saved missions. A game resumed
+mid-turn recomputes the same plan (`tests/save_resume.rs`). See open question 1.
+
+### 6.4 Raid wars
+
+The declaration's rule stays. The failure is the party that never arrives (24 of 40; 14 of the 15
+quiet endings). First trace where declared parties stop: is the plot chosen before the declaration
+refused once the target's units count as danger, is the party taken by another rule, is it kept out
+by `raid_wars::off_limits`? Then fix that point. A declaration from the border was built and dropped
+(2026-11-29): 6 raid wars in 64 games.
+
+### 6.5 Vassals
+
+`direct_vassals` reads the same jobs: Defend for a vassal city with `lost_reinforced` at the bar
+and a Raid waypoint and raid offense for a raid war's plot. Assault stays as today. This does not
+need the allocator: a local change, measured at its firings (Phase 2).
+
+### 6.6 What it can address
+
+In 46 of 124 lost cities the city's owner had more strength outside the city than the captor had
+at it, in 19 within 5 plots alone; 32 of the 41 empty cities lost to barbarians had some of their
+owner's military within 5 plots (section 1.2). These are candidates, not saves. Which of them a
+defend job would have saved is the step-2 count before building: fork a sample and send the
+nearby units.
+The behaviour half's measures:
+- those falls, counted as in section 1.2;
+- army-turns at war with no job (a new count, with the reason);
+- strikes stepped back and cities razed (the concentration signs docs/AI.md records);
+- the probes Rush and Horde, played against the change.
+
+Not `idle@war`: it counts places, not idleness.
+
+### 6.7 How it stays right when the rules change
+
+Jobs come from rule facts; the bars are probabilities from the rules' forecast; city values come
+from the rules' yields. A new kind of war or objective adds one job kind, its generator and its
+executor (R5).
+
+## 7. Layer 3b: production demands (`production_alloc.rs`)
+
+### 7.1 Demands (proposed)
+
+```rust
+pub enum DemandKind {
+    Settler,
+    Worker,
+    WorkBoat { sea_area: AreaId },
+    Caravan { home_hint: Option<CityId> },
+    /// A place in an army's squads, by the formation row the rules give it.
+    ArmyUnit { row: u8, army: Option<ArmyId> },
+    /// A unit an operation's forecast says it lacks (siege, caster).
+    OperationUnit { op_city: CityId },
+    Defender { city: CityId },
+    /// Guard-upgrading or defensive building (Palisade, Walls, etc.) for an exposed city.
+    FortifyBuilding { city: CityId, building: BuildingType },
+    /// Building that unlocks a clearly stronger unit line (Training Yard, Archery Range, etc.).
+    EnablerBuilding { city: CityId, building: BuildingType },
+    WorldWonder(BuildingType),
+    Ritual(ProjectType),
+    Hero(UnitType),
+    Naval(crate::production::Role),
+}
+
+pub struct Demand {
+    pub kind: DemandKind,
+    /// How many: the demand stops when met (a ladder step returns early whatever is below it).
+    pub count: i32,
+    /// Economic demands: section 5's value. Military demands carry their class and the estimate
+    /// that made them, not a price.
+    pub value: Option<i32>,
+    pub class: DemandClass,
+}
+```
+
+### 7.2 Order: today's ladder as demand generators
+
+The refactor half turns `production::decide`'s twelve steps into demand generators in today's
+order, with identical games:
+1. a missing or overwhelmed garrison;
+2. the first worker;
+3. settlers while good sites remain;
+4. defenders up to the quota;
+5. a mobile force against barbarians near our lands;
+6. more workers;
+7. heroes;
+8. the army target, with the operation's units (`campaign::army_choice`);
+9. buildings;
+10. casters and missionaries;
+11. army quality;
+12. a process.
+
+The behaviour half then changes what each generator asks for, one at a time:
+- **Survival** (step 1, hard, before anything else): a city whose `lost` is at the survival bar,
+  with an `eta` shorter than the time to bring a defender from elsewhere, trains its best
+  defender. This holds for governed and directly ruled cities alike.
+- **Expansion** (steps 2-3): unchanged in place. Sites are valued by section 5, and their danger
+  read from Layer 1.
+- **Standing force & fortifications** (steps 4-5):
+  - the garrison quota and deterrence (`defense::deterrence`), as bounded counts from estimates;
+  - `FortifyBuilding`: a frontier or threatened city whose `CityThreat` (or guard rank under
+    border exposure) improves meaningfully with its next guard-upgrading building (`Palisade`,
+    `Walls`, etc., via `oracle.lost_with_building`) emits a bounded demand for it—keeping
+    section 5 purely economic without dropping Walls back to zero value;
+  - `EnablerBuilding`: kept as an explicit bounded demand generator (`production::enabler_building`
+    and `governor::unit_building`).
+- **Commitments** (step 8): an operation short of its bar (the Gather phase) asks for the units it
+  lacks, bounded by that shortfall.
+- **Economy** (steps 9-12): pure economic buildings, wonders and processes ranked by section 5's
+  value per turn of production.
+
+This answers the draft's complaint that "an earlier step unconditionally starves everything below
+it" without reordering: each generator asks for a bounded quantity and stops when it is met.
+Reordering a step is a behaviour change of its own. Flavor and probes act at named points (a
+Turtle's quota, a Rush's army demand).
+
+### 7.3 Composition from the rules
+
+- **Rows**: a squad has a single `player_squad_places` cap (`cap`) auto-sorted into rows by each
+  unit's `engage_row_order`, rather than pre-allocated per-row empty slots. Fill front-row places
+  to `(cap + 1) / 2` and the remainder back-row (`2+1` at 3, `3+1` at 4, `3+2` at 5—lifting
+  `production::attacker_unit`'s existing rule off `tier <= 1` so it applies at any tier, picking
+  back-row units by `best_unit_where` on `engage_row_order[0] != 0`). This fixes the tier-1 back
+  row and follows any change to squad caps, formations or rows (R1, R2). The draft's `SquadRecipe`
+  percentages are dropped.
+- **Siege engines and casters**: from the operation's forecast. Ask which addition raises the take
+  chance most. This needs a rules API: the forecast with a unit of a type not yet built (open
+  question 5). Until then, `campaign::army_choice` as today.
+
+### 7.4 Matching demands to cities
+
+As in the draft:
+- A demand's value over the turns the rules say the city needs, plus 3 (the existing smoothing),
+  against the city's best local build.
+- A Work Boat goes only to a city on the sea area.
+- Elite units go only to a city with the enabling building.
+- Governed cities keep `at_choice_point`, so their half-built buildings are not interrupted by
+  low-priority fillers.
+- Cities with no demand assigned build by section 5's values.
+- One writer places orders: `production_alloc` alone calls the order API, for governed and directly
+  ruled cities. Counting conflicts within a turn comes first (a new telemetry count).
+
+### 7.5 Where it starts
+
+The largest counted failure: 41 of 71 cities lost to barbarians had no defender at the first
+engagement, and 32 of them had some of their owner's military within 5 plots. It is shared with
+Layer 3a. For each, count:
+- what the city was building;
+- whether survival fired;
+- how many turns before the fall a raider was in sight;
+- what the nearby units were doing (garrisoning another city, in the field, healing).
+
+Then build on Layer 1 (after P1-P4) whichever half the counts point to: the survival bar here, or
+`GarrisonFill` and `DefendCity` in 3a.
+
+### 7.6 How it stays right when the rules change
+
+Survival, fortifications and commitments read Layer 1's probabilities. Composition reads the rules'
+squad cap, rows and the forecast. Economy reads section 5's derived values. A new building, unit or
+project needs no code unless it is a new kind of demand (R5).
+
+## 8. Extension points for content, flavor and probes (proposed)
+
+Today about 74 calls in 18 modules go into the content modules, and 22 calls in 9 modules go into
+the probes. Proposed: content contributes through a small set of registered points, each a list
+read in one place:
+
+- **Job generators** (Layer 3a): a civilization's or card's own objectives (the Khazad's tunnels,
+  a world spell's target).
+- **Demand generators** (Layer 3b): a civilization's units and buildings, rituals, heroes.
+- **Decision overrides**: a function at a named decision (the garrison quota, settlers allowed,
+  research, war and peace stance, the strike bar) returning an override and its reason (for
+  telemetry). The probes are overrides at the points they use today.
+- **Executors** (Layer 4): how a content unit or spell acts once given a job.
+- **Value terms** (Layer 2), only for what the rules' counterfactual cannot see.
+
+Content keeps its names inside its own module (R2). The move to registries is a refactor: the
+games must stay identical, with each probe's variable set and without (2.4). docs/ENTITIES.md's
+inventory becomes the coverage report of R7.
+
+## 9. The turn (`Ai::play_turn`, proposed order)
+
+1. **Sense**: the View, the danger map, Layer 1's city threats, the finance state, the road plan.
+2. **Value**: Layer 2's values for the player and its cities.
+3. **Empire decisions**: research (`research::choose`), civics, sliders and religion
+   (`empire::manage`), diplomacy, offers, crusades, vassals. A war or vassal change rebuilds Sense
+   once, as `play_turn` does today.
+4. **Allocate**: military placement and vassal directions (3a), production demands (3b).
+5. **Execute**: squads sorted for the attacks, the barrage for assigned sieges and defences, each
+   group's job (`units::play`).
+6. **Post-move**: Muster picks for armies that stayed (`armies::reinforce`), squads sorted for
+   defence, the cards' end of turn, end-of-turn spells, `units::finalize`.
+
+Each phase writes only what it owns: missions in 4-5, city orders in 4 (3b) and 6 (Muster),
+research and civics in 3.
+
+## 10. Migration (proposed)
+
+### Phase 0: the base and the instruments
+
+- **The base at Quick** (split so telemetry overhead does not distort timing):
+  - **Timing & stats (telemetry off)**: 24 seeds (`1-24`), 300 turns, base and change timed back
+    to back at low load (`ms_per_turn`, snapshots);
+  - **Ledger & autopsy (telemetry on)**: `vital_signs.py` on seeds `1-12` (or `1-24` on multi-core),
+    `calibration.py --slice acted`, `autopsy.py`;
+  - **Probes**: the four probes (`Rush`, `Horde`, `Turtle`, `Expand`).
+- **Fix the scorecard** so the exit criteria below measure what they claim:
+  - calibration as reliability tables by tenth, on the acted and declined slices, not one skill
+    score;
+  - yes/no gates reported as alarms (rate of yes, precision, recall), not by Brier score;
+  - city falls crossed by defended, outclassed, and the city owner's strength near and beyond (section
+    1.2);
+  - the army census with the share that moved, the peace baseline, and raid wars apart;
+  - raid wars by whether the party arrived.
+
+### Phase 1: Layer 1
+
+- **1a, refactor**: `oracle.rs` wraps `forecast.rs`, `threat.rs`, `View::peril`,
+  `garrison_holds`, `sortie_ok` and the emergency checks, with every answer unchanged. Games
+  identical.
+- **1b, estimators, ledger only**: P1 (the city-attack gap), P2 and P3 (the attack estimate—and
+  cheaper directional baseline—on fresh seeds, and their cost).
+- **1c, gates**: the gates of 4.5 move one at a time.
+- **Exit**:
+  - the forecast's reliability table on the diagonal for city strikes and attacks, the near-zero
+    bin included, on fresh seeds;
+  - the attack estimate validated on fresh seeds, within the turn-time budget;
+  - each moved gate at least as precise as the old one at the same alarm rate, and no more cities
+    lost at its firings;
+  - guardrail flat; Rush and Horde no worse.
+
+### Phase 2: local fixes the review confirmed (independent of the layers)
+
+Each is its own change and measurement:
+- the raid party's walk (6.4);
+- vassal Defend and Raid waypoints (6.5);
+- the back row by formation row at any tier (7.3);
+- the civic cliff: the commission saving in the civic's own scale, until 5.4 replaces the term.
+
+### Phase 3: Layer 3a
+
+- **3a, refactor**: `military::army`'s chain becomes per-job executors with the same decisions;
+  `campaign.rs`'s staging stays as the Besiege executor. Games identical.
+- **3b, the allocator**, with one operation.
+- **3c, a second operation** when the first is full, measured on its own.
+- **Exit**: the measures of 6.6.
+
+### Phase 4: Layer 2
+
+- **4a, refactor**: `valuation.rs` returns today's weights to every caller. Games identical.
+- **4b, derived values**, one domain at a time: buildings, workers, gold's function, then civics by
+  hybrid counterfactual. Each judged at its firings. The civic counterfactual's predicted economic
+  gains are checked in the ledger against the yields after the switch.
+- Civic variety is a symptom, not the criterion.
+- `research.rs` is moved last, as its own step (open question 6).
+
+### Phase 5: Layer 3b
+
+- **5a, refactor**: one writer to the order API. Games identical.
+- **5b, demands**, starting from the undefended barbarian falls (7.5), then `FortifyBuilding`
+  demands, then composition by rows and the operation's forecast.
+- **Exit**:
+  - undefended falls to barbarians down;
+  - order conflicts within a turn (new count) down;
+  - back-row and siege units in the attacker role mix past tier 1;
+  - route fill as the route limit grows;
+  - guardrail flat, probes no worse.
+
+### Phase 6: optional offline tuning
+
+Once the judgment parameters are few and named (5.5, the bars), an offline harness may tune them
+against the probes and the guardrail. Derived values (R6) leave little to tune.
+
+### Order
+
+Phases 0, 1 and 2 can run in parallel. Phase 2 needs none of the layers. Phase 3 needs Phase 1.
+Phase 4 needs nothing but its refactor, and its gold function feeds Phase 5. Phase 5 needs Phases 1
+and 4.
+
+## 11. Risks
+
+| Risk | How it fails | Mitigation |
+|---|---|---|
+| A refactor changes play | a "pure" move alters an order or a tie-break | identical checksums gate every refactor half (2.4) |
+| An estimator drifts after a rules change | decisions on a stale estimate degrade unseen | bars are probabilities; the ledger is read at each AI work item (R3, R4) |
+| The attack estimate's cost | turns slow on large maps | P3 (including a cheap directional baseline) before any decision reads it; two-stage allocator screening (4.7); a budget from Phase 0 |
+| Game copies for civics cost too much or miss dynamic effects | valuation slows the turn, pollutes telemetry, or ignores +XP / military civics | telemetry off and citizen reassign on in scratch copy; hybrid term for non-turn-0 effects (5.4); cost measured first (open question 4), field-by-field fallback |
+| Pure-economic valuation starves fortifications | Walls and Palisades drop back to score 0 in Step 9 | `FortifyBuilding` and `EnablerBuilding` live as explicit Layer 3b demands (7.2) |
+| Oscillation | jobs or builds flip between turns | continuity from saved missions; named hysteresis; `at_choice_point` |
+| Concentration lost | the allocator spreads stacks thin | one operation first; a second only when the first is full, measured apart |
+| Flavor flattened | civilizations play alike | flavor and probes stay overrides at named points; docs/ENTITIES.md and per-civilization telemetry watched |
+| Building ahead of the failures | layers with nothing counted behind them | behaviour halves start from a counted failure (2.4); otherwise only the refactor |
+
+## 12. Open questions (for the owner)
+
+1. **State across turns** (open; leaning: derive from `Game`). Continuity for jobs rides on saved
+   missions and tags (`MISSIONAI_ASSAULT`, the raid plot tag, war plans), which keeps the save
+   format untouched. If several concurrent operations still oscillate (Phase 3c), would a small
+   saved per-player plan in `ffh-core` be acceptable?
+2. **Phase order** (proposed: section 10, "Order"). Layer 1 first because placement and production
+   read it; the local fixes alongside. Confirm, or bring the valuation forward?
+3. **Turn-time budget** (open). docs/AI.md records about 24 ms a turn (October, small map, Normal,
+   another machine). One run on 2026-12-05 (seed 4, standard map, Quick, telemetry off) took 123 ms.
+   These are not comparable. Phase 0 times the base (telemetry off); the budget for Layer 1 and the
+   attack estimate is then set against it.
+4. **Copies of the game for civic and religion choices** (open). Acceptable at their cost (every 10
+   turns, a copy per candidate), once measured?
+5. **A rules API: the forecast with a unit of a type not yet built** (open). Composition (7.3) needs
+   it. It would play the imagined unit in the preview's scratch copy, as summons are played.
+6. **`research.rs` on the valuation** (leaning: last, as its own measured step).
+   `research::LAND_WEIGHT` was just measured (2026-12-05).
+7. **Offline tuning** (open): a harness in the repo's scripts, or tuning by hand with the
+   scorecard?
+
+## Appendix A. The draft's claims, checked
+
+Re-run as in section 1.2 (master `6dd01b94`, seeds 1-6, Quick, standard, 6 civilizations, 300
+turns). The draft's own figures reproduced approximately, not exactly: its run was not this commit
+at the defaults.
+
+| Draft | Found |
+|---|---|
+| `garrison_holds` +78.7% error, skill -6.58 | a yes/no gate, not a probability: "does not hold" for 90% of threatened cities; 12.1% of those lost, 1.6% of the rest |
+| `sortie` +50.8% | a gate: refuses 44%; refused 4.9% lost, allowed 1.9% |
+| `peril` +18.0% | an alarm: 24.0% of "in peril" lost, 4.0% of the rest; recall 70% |
+| `holds2_now` "already calibrated" (-0.3%) | right on average (16.7% / 16.1%), skill -0.06, little order between 10% and 90% |
+| `assault2` 14.6% / 44.4% | real, and concentrated in one bin: acted strikes forecast under 10% took the city 26% of the time that turn (148 of 183 strikes); above it, 34 of 35; `assault2`'s under-10% bin, 40% (68) |
+| 39.3% idle@war | 39.4%, but a census of places: 68% of those unit-turns moved; 34.6% at peace; raid wars included |
+| 43% of raid wars end quietly | 38% (15 of 40); 14 of the 15 were parties that never reached the enemy's land |
+| ~85% City States / Aristocracy; Theocracy and Magocracy 0 | 74%; 0 and 0 confirmed; reachability not checked |
+| 57% of Muster withdrawals on the turn ordered (before Sprint 1) | from the Sprint 1 commit (Normal); not re-run; the fix is on master |
+| `declare_raid` reads danger before the declaration | confirmed in code; that it causes the quiet endings is not established |
+| `direct_vassals` never sends Defend, Support or Raid; raid offense never on | confirmed in code |
+| no back row past tier 1; `squads.rs` only sorts | confirmed in code |
+| one `campaign::Op` at a time | confirmed in code |
+| four callers race on the order queue | four modules call the order API directly; races within a turn not counted |
+| `COMMISSION_OUTRIGHT` broke civic pricing in `prices.rs` (AI_LOG) | not in the log; `prices.rs` does not read `civic_value`; the cliff does reach council votes |
+| hooks in 5-10 choke points per system | about 74 calls in 18 modules into the content modules; 22 calls in 9 into the probes |
+| `idle@war` and `army_away` falls as the case for the military allocator | `idle@war` counts places; `army_away` (beyond 5 plots, after `empty`) misses the force near. Counted directly: 46 of 124 falls had more of the city owner's strength outside the city than the captor's at it; 32 of 41 empty cities lost to barbarians had their owner's military within 5 plots. The case is there, from other numbers |
+
+## Appendix B. Reproducing the figures
+
+```sh
+python crates/ffh-cli/scripts/vital_signs.py --bin <ffh> --seeds 1-6 --turns 300 --out DIR
+python crates/ffh-cli/scripts/calibration.py --load DIR --slice acted
+```
+
+`calibration.py --load` reads the scorecard's directory; `--slice acted` gives the acted and
+declined tables with their reliability by tenth.
+
+- **The city-fall cross-table** reads each `city_fell` event in DIR's `seed_*.jsonl`:
+  - undefended: `def_n == 0` or no `siege_turn`;
+  - outclassed: `power < 0.6 × captor_power`;
+  - near: the strength in `near` (the autopsy's within 5 plots, outside the city);
+  - beyond: the sum of the strengths in `other_cities`, `home_field` and `abroad`;
+  - each compared with `captor_near_str`.
+  - Barbarian towns are those whose owner has no research and no gold.
+- **Raid wars**: each `raid_war` event paired with its `raid_war_end` (`cause`), and the party's
+  `raid_war` / `party` / `abroad` decisions between them.
