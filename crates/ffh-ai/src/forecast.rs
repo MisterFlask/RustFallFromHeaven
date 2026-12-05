@@ -167,24 +167,43 @@ pub type Attacks = Vec<(Vec<UnitId>, PlotIdx)>;
 /// apply the AI's own), through `cache` when given. `None`: refused (no attacker could, nobody
 /// to fight).
 pub fn forecast(g: &Game, cache: Option<&Cache>, attackers: &[UnitId], from: PlotIdx, target: PlotIdx, extras: &[UnitId], runs: i32, when: ForecastTurn) -> Option<Forecast> {
-    forecast_in(g, cache, false, &[(attackers.to_vec(), from)], target, extras, runs, when, WarTest::AtWar)
+    forecast_in(g, cache, Mode::One, &[(attackers.to_vec(), from)], target, extras, runs, when, WarTest::AtWar)
 }
 
 /// The rules' forecast of the battles `attacks` fight on `target` one after another in a turn
 /// (each group's pool, then its reserve: [`Game::engage_forecast_waves`]), against what stands
 /// there plus `extras`; as [`forecast`] otherwise.
 pub fn forecast_turn(g: &Game, cache: Option<&Cache>, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extras: &[UnitId], runs: i32, when: ForecastTurn) -> Option<Forecast> {
-    forecast_in(g, cache, true, attacks, target, extras, runs, when, WarTest::AtWar)
+    forecast_in(g, cache, Mode::Waves, attacks, target, extras, runs, when, WarTest::AtWar)
 }
 
 /// [`forecast_turn`] under `war` ([`WarTest::DeclareWar`]: the battles once that war is declared,
 /// for an attack weighed before the declaration: `invasion.rs`).
 pub fn forecast_turn_war(g: &Game, cache: Option<&Cache>, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extras: &[UnitId], runs: i32, when: ForecastTurn, war: WarTest) -> Option<Forecast> {
-    forecast_in(g, cache, true, attacks, target, extras, runs, when, war)
+    forecast_in(g, cache, Mode::Waves, attacks, target, extras, runs, when, war)
+}
+
+/// The rules' forecast of the turn's assault `attacks` make on `target`, the attackers pressing
+/// on as the rules allow (a unit that fought a city may fight it again, up to
+/// `ENGAGEMENT_ASSAULT_BATTLES` battles a turn: [`Game::engage_forecast_assault`]); as
+/// [`forecast_turn`] otherwise (on a plot without a city each unit fights once there too).
+pub fn forecast_assault(g: &Game, cache: Option<&Cache>, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extras: &[UnitId], runs: i32, when: ForecastTurn) -> Option<Forecast> {
+    forecast_in(g, cache, Mode::Assault, attacks, target, extras, runs, when, WarTest::AtWar)
+}
+
+/// Which of the rules' forecasts [`forecast_in`] plays.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+enum Mode {
+    /// One battle ([`Game::engage_forecast_if`]).
+    One,
+    /// The turn's battles, every unit once ([`Game::engage_forecast_waves_war`]).
+    Waves,
+    /// The turn's assault, the attackers pressing on ([`Game::engage_forecast_assault_war`]).
+    Assault,
 }
 
 #[allow(clippy::too_many_arguments)]
-fn forecast_in(g: &Game, cache: Option<&Cache>, waves: bool, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extras: &[UnitId], runs: i32, when: ForecastTurn, war: WarTest) -> Option<Forecast> {
+fn forecast_in(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extras: &[UnitId], runs: i32, when: ForecastTurn, war: WarTest) -> Option<Forecast> {
     // Canonical inputs: the same units in any order are the same battle.
     let mut seen: Vec<UnitId> = Vec::new();
     let mut att: Vec<(Vec<UnitId>, PlotIdx)> = Vec::new();
@@ -203,17 +222,21 @@ fn forecast_in(g: &Game, cache: Option<&Cache>, waves: bool, attacks: &[(Vec<Uni
     let mut ext: Vec<UnitId> = extras.iter().copied().filter(|u| !seen.contains(u)).collect();
     ext.sort();
     ext.dedup();
-    let play = || {
-        if waves {
-            g.engage_forecast_waves_war(&att, target, &ext, runs, ForecastSight::Defender, when, war).ok()
-        } else {
-            g.engage_forecast_if(&att[0].0, att[0].1, target, &ext, runs, ForecastSight::Defender, when).ok()
-        }
+    let play = || match mode {
+        Mode::One => g.engage_forecast_if(&att[0].0, att[0].1, target, &ext, runs, ForecastSight::Defender, when).ok(),
+        Mode::Waves => g.engage_forecast_waves_war(&att, target, &ext, runs, ForecastSight::Defender, when, war).ok(),
+        Mode::Assault => g.engage_forecast_assault_war(&att, target, &ext, runs, ForecastSight::Defender, when, war).ok(),
     };
     let Some(cache) = cache else { return play() };
     cache.calls.set(cache.calls.get() + 1);
     let mut key: Vec<u32> = Vec::with_capacity(seen.len() + ext.len() + 2 * att.len() + 4);
-    key.extend([waves as u32 + 2 * (when == ForecastTurn::Next) as u32, target.0, runs as u32]);
+    // The mode (one battle 0, waves 1, assault 4), + 2 on the attacker's next turn.
+    let mode_key = match mode {
+        Mode::One => 0,
+        Mode::Waves => 1,
+        Mode::Assault => 4,
+    };
+    key.extend([mode_key + 2 * (when == ForecastTurn::Next) as u32, target.0, runs as u32]);
     if let WarTest::DeclareWar(t) = war {
         key.extend([u32::MAX - 2, t.0 as u32]);
     }
@@ -286,6 +309,46 @@ pub fn attack_full(g: &Game, cache: Option<&Cache>, units: &[UnitId], from: Plot
 /// taken), each group of `attacks` from its plot next to it.
 pub fn assault(g: &Game, cache: Option<&Cache>, attacks: &[(Vec<UnitId>, PlotIdx)], city: CityId) -> Option<Est> {
     attack_turn(g, cache, attacks, g.city_plot(city))
+}
+
+/// Our units assaulting `city` this turn, pressing on as the rules allow ([`forecast_assault`],
+/// [`RUNS`]; `p_take`: the city taken), each group of `attacks` from its plot next to it. `None`
+/// as [`attack_turn`]. Recorded in the prediction ledger beside [`assault`] (`strike3`,
+/// `assault3`: `predict::city2`); no decision reads it.
+pub fn assault_pressing(g: &Game, cache: Option<&Cache>, attacks: &[(Vec<UnitId>, PlotIdx)], city: CityId) -> Option<Est> {
+    let &u = attacks.iter().flat_map(|a| a.0.iter()).next()?;
+    let team = g.players[g.units[u].owner].team;
+    let tp = g.city_plot(city);
+    if !crate::view::sees_units(g, team, tp) {
+        return None;
+    }
+    forecast_assault(g, cache, attacks, tp, &[], RUNS, ForecastTurn::Now).map(|f| Est::of(&f))
+}
+
+/// The battles player `p`'s units next to `target` fight from the plots `units` stand on: every
+/// unit of `p` there that can attack it now (an order from a plot commits them all: the
+/// formation, then the reserve), the plot with the most first ([`by_plot`]'s order).
+pub fn ring(g: &Game, p: PlayerId, units: &[UnitId], target: PlotIdx) -> Attacks {
+    let mut out: Attacks = by_plot(g, units, target).into_iter().filter_map(|(_, q)| Some((g.engage_attackers(p, q, target, WarTest::AtWar), q)).filter(|a| !a.0.is_empty())).collect();
+    out.sort_by_key(|(u, q)| (std::cmp::Reverse(u.len()), *q));
+    out
+}
+
+/// Unit `u`'s attack with the pool `units` on `target` from `from` (one battle, [`RUNS`]) as the
+/// prediction ledger scores it ([`Game::engage_forecast_if_verdicts`]), in per mille: the chance
+/// it wins (its side takes or clears the plot and it stands) and loses (it falls or its side is
+/// repulsed); `committed`: `u` fights the battle (else the side's chances, the battle `u` sits
+/// out). `None` as [`attack`].
+pub fn attack_verdict(g: &Game, units: &[UnitId], u: UnitId, from: PlotIdx, target: PlotIdx) -> Option<(i32, i32, bool)> {
+    let team = g.players[g.units[u].owner].team;
+    if !crate::view::sees_units(g, team, target) {
+        return None;
+    }
+    let v = g.engage_forecast_if_verdicts(units, from, target, &[], RUNS, ForecastSight::Defender, ForecastTurn::Now).ok()?;
+    Some(match v.per.iter().find(|x| x.0 == u) {
+        Some(&(_, won, lost)) => (won, lost, true),
+        None => (v.won_permille, v.repulsed_permille, false),
+    })
 }
 
 /// Battles played in a decision's first look ([`decide_turn`]): a third of [`RUNS`]. The

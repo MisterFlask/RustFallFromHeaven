@@ -99,6 +99,8 @@ acts on the old estimate, so the pairs are scored on identical events):
 | `field2` | `field` (every site) | the plot falls in the battles the pool on the group's plot fights this turn (its formation, then its reserve); ctx `one`: in the first battle alone |
 | `assault2`, `strike2` | `assault`, `strike` | the city falls in the battles the units next to it fight, the plot with the most of them first; ctx `one` |
 | `attack2` | `attack` (every site) | the battle the unit's plot fights wipes out the defender's line (taken or cleared) times the chance the unit does not fall |
+| `assault3`, `strike3` | `assault2`, `strike2` (recorded by `predict::city2` after them) | the city falls in the turn's battles with the attackers pressing on as the rules allow (`forecast::assault_pressing`), every unit of ours that can attack from the plots the `*2` kind's units stand on (`forecast::ring`); ctx `p2` (the `*2` kind's pct), `launchers` (pressing on, the `*2` kind's units alone), `ring_waves` (the ring, every unit once), per mille, which part the causes apart (section "P1" below) |
+| `attack3` | `attack2` (recorded after it) | the same battle scored as the outcome is (`forecast::attack_verdict`): the chance the unit's side takes or clears the plot and the unit stands, over the chance of an answer (it stands, the battle undecided: void); ctx `won`, `lost` (per mille), `p2` |
 | `holds2_now`, `holds2_reinforced` | `peril` (each city with a threat in sight; `garrison_holds` asks the same question of the same cities and is not repeated) | the city falls to the worst of the enemy stacks within reach and the union of one player's stacks, as the garrison stands / with the units of ours that arrive first; by answer |
 
 `Sim::p_fall` (`combat_sim.rs`) is the product over the defenders of the simulation's chance each
@@ -236,6 +238,26 @@ same game with telemetry on and off.
   plan built once per set of defenders left). Approximation: the defender's formation of the
   survivors is the rules' auto formation from the game's state (earlier damage in the run does not
   reorder it). Test `the_forecast_of_waves_carries_the_battle_on`.
+- `Game::engage_forecast_assault(attacks, target, extras, runs, sight, when)` (2026-12-05, P1):
+  the waves with the attackers pressing on as the rules allow (docs/ENGAGEMENTS.md, "Pressing
+  on"): on a city a unit that fought and lives may fight it again, up to
+  `engage_assault_battles()` (3) battles a turn (with `Now`, the battles it has fought there
+  this turn counted). Before each battle the entry with the most units able to attack fights
+  (the AI's strike orders from the plot with the most) with the strongest of those units'
+  squads, as the real fight picks it (`engage_attacking_squads`, `engage_strongest_squad`; the
+  waves and `engage_forecast_if` take the pool as one force in the auto formation instead); a
+  battle with a unit pressing on is not struck by the city's buildings; the battles go on until
+  the plot falls, nobody can attack, or `FORECAST_MAX_ASSAULT_BATTLES` = 24. Elsewhere each unit
+  fights once, as in the waves. Plans are built once per (entry, formation, defenders left).
+  Ledger only (`strike3`, `assault3`): no decision reads it. Test
+  `the_forecast_of_an_assault_presses_on` (5 Champions in one squad take a guarded city the
+  waves never take; units with their battles spent there this turn do not; the same Champions
+  in five one-unit squads take it less often; elsewhere, one squad, within sampling of the
+  waves).
+- `Game::engage_forecast_if_verdicts(..)`: `engage_forecast_if`'s battle (the same plan, seed
+  and runs) counted as the ledger scores an attack (`AttackWon`): per committed attacker, the
+  chance its side takes or clears the plot and it stands, and the chance it falls or its side is
+  repulsed. Test `the_verdicts_count_the_forecasts_battles`.
 
 Cost (release, this shared 4-core machine; test `forecast_if_timing`, `--ignored`): one battle at
 200 runs (the preview's) ~1.5 ms small (3 v 2), 3.3 ms medium (6 v 4), 9.8 ms large (13 v 10 in a
@@ -247,6 +269,10 @@ battles (waves).
 - `attack(g, cache, units, from, target) -> Option<Est>`: one battle (`RUNS` = 60).
 - `attack_turn(g, cache, attacks, target)`, `assault(g, cache, attacks, city)`: the turn's battles
   (`by_plot` groups our units next to the target by plot, the plot with the most first).
+- `assault_pressing(g, cache, attacks, city)`: the same with the attackers pressing on
+  (`engage_forecast_assault`); `ring(g, p, units, target)`: every unit of ours that can attack
+  from the plots `units` stand on, by plot; `attack_verdict(g, units, u, from, target)`: unit
+  `u`'s attack as the ledger scores it (`engage_forecast_if_verdicts`; not cached). Ledger only.
 - `Est`: `p_take` (the plot falls), `p_wipe`, `p_repulsed` (per mille), own and enemy losses
   (x100), committed fighters per side.
 - `holds(g, cache, flood, city) -> Hold`: the enemy units the owner sees (`known_threat`; at war,
@@ -338,6 +364,197 @@ reinforcements counted (whether they came is not recorded).
 Done since: the strike and field go/no-go on `strike2` and `field2` (switch `FORECAST`). Not done:
 the formation of the survivors reordered by their damage within a run of waves. The
 attack-likelihood estimate is below; no defence is built on it yet.
+
+### P1: the near-zero bin (2026-12-05)
+
+docs/AI_ARCHITECTURE.md, section 4.4: strikes forecast under 10% took the city 26% of the time
+and attacks forecast under 10% won 76% of the time. Ledger only: no decision changed (the AI
+still acts on `forecast::decide_turn`); the new kinds are recorded beside the old at the same
+sites, with the same outcome, horizon and `acted`. Seeds 1-12 are the Phase 0 base's games (6
+civs, standard map, 300 turns, telemetry on); seeds 101-112 are fresh.
+
+**The cause** (seeds 1-12, the bin's events: each strike's steps (`attack_rule` decisions), its
+battles (`engagement`) and the capture). `strike2` acted, 0-9: 289 answers, 75 took the city:
+
+| Candidate | Of the 75 successes |
+|---|---|
+| (a) pressing on: a unit that fought the city attacks it again, up to 3 battles a turn; the forecast played each unit once | **68 rise to 50% or more** (74 to 10% or more) when the launchers' forecast presses on (`ctx.launchers`); 67 fought more battles than the waves play |
+| (b) later units: units of ours on the launchers' plots beyond the launchers (an order from a plot commits them all) | 2 (3 to 10% or more) when the waves forecast takes the whole ring (`ctx.ring_waves`); 11 had such units |
+| (b') a later strike or another attack site that turn | 0 |
+| (c) a capture by an ally or a vassal | 0: all 75 fell to the striker, 63 in its own battle, 12 walked into after its battles cleared the defenders |
+| (e) the waves' cap of 8 battles | 0 needed more than 8 |
+| (f) the guards | not a cause of their own: they fight last in a squad of their own, so a turn's battles reach them only by pressing on; both forecasts count them as defenders |
+
+Pressing on and the ring together put 70 of the 75 at 50% or more. Of the bin's 213 failures the
+pressing-on forecast puts 34 at 50% or more. `assault2` (3 turns) is the same estimate earlier:
+of its 60 acted 0-9 successes, pressing on lifts 35 to 50% or more (48 to 10% or more); the
+rest is the horizon (strikes and units that come after the estimate).
+
+`attack2` (d): 0-9, 990 answers, 756 won. 681 of the wins (90%) took the plot without wiping the
+defender's line out (`p_take` 500 or more, `p_wipe` under 100: outside a city the defenders who
+lose are pushed back). The outcome (`AttackWon`: the side takes or clears the plot, the unit
+stands) was right and the score wrong: `attack2` is the line's wipe times the unit's survival,
+treated as independent. `attack3` scores the same battles as the outcome does
+(`engage_forecast_if_verdicts`): won over won plus lost, an undecided battle void; it puts 668
+of the 681 at 50% or more.
+
+**A second cause the first estimator showed: squads.** The pressing-on forecast built first
+took each battle's attackers as `engage_forecast_waves` does, the pool's auto formation (up to
+the squad size, 3 to 5). On seeds 1-12 it emptied the near-zero bin (121 answers, 0% taken) but
+was optimistic above it (strike3 acted 90-100: 168 answers, 77% taken; predicted 57% in all
+against 39% observed; skill +0.33). The real fight sends the strongest of the squads on the plot:
+the AI's strike battles fielded 2.3 to 2.9 units each with 5 to 8 units a plot (only 131 of 885
+battles from one plot fielded the pool's full formation). `engage_forecast_assault` now picks
+each battle's squad as the real fight does (`engage_attacking_squads`, `engage_strongest_squad`).
+`engage_forecast_waves` and `engage_forecast_if`, which decisions read, keep the auto formation:
+their high bins sit on the diagonal because the AI goes only when the force is ample, but the
+same approximation stands in them (open below).
+
+The fresh seeds repeat the cause: of the 76 successes in `strike2`'s acted 0-9 bin on seeds
+101-112, pressing on lifts 65 to 50% or more (70 to 10% or more), the ring alone 2.
+
+**Reliability** (n / observed, by tenth of the predicted pct; old the `*2` kind, new the `*3`;
+the same events in each pair):
+
+`strike2` vs `strike3`, acted:
+
+| bin | 1-12 `strike2` | 1-12 `strike3` | 101-112 `strike2` | 101-112 `strike3` |
+|---|---|---|---|---|
+| 0-9 | 289 / 26% | 138 / 1% | 216 / 35% | 86 / 7% |
+| 10-19 | 6 / 100% | 21 / 33% | 5 / 60% | 12 / 50% |
+| 20-29 | 2 / 50% | 14 / 0% | 7 / 71% | 8 / 12% |
+| 30-39 | 10 / 90% | 8 / 12% | 6 / 100% | 5 / 40% |
+| 40-49 | 3 / 67% | 12 / 25% | 1 / 100% | 7 / 0% |
+| 50-59 | 3 / 100% | 9 / 22% | 2 / 100% | 8 / 25% |
+| 60-69 | 2 / 100% | 5 / 60% | 2 / 100% | 5 / 60% |
+| 70-79 | 6 / 100% | 11 / 45% | 4 / 75% | 5 / 80% |
+| 80-89 | 3 / 67% | 18 / 33% | 8 / 100% | 15 / 40% |
+| 90-100 | 36 / 92% | 124 / 90% | 34 / 91% | 134 / 80% |
+| predicted / observed | 14% / 39% | 47% / 39% | 18% / 48% | 58% / 48% |
+| Brier / skill | 0.249 / -0.05 | 0.111 / +0.53 | 0.310 / -0.24 | 0.177 / +0.29 |
+
+`strike2` vs `strike3`, declined:
+
+| bin | 1-12 `strike2` | 1-12 `strike3` | 101-112 `strike2` | 101-112 `strike3` |
+|---|---|---|---|---|
+| 0-9 | 167 / 0% | 144 / 0% | 89 / 0% | 79 / 0% |
+| 10-19 | - | 3 / 0% | - | 2 / 0% |
+| 20-29 | - | 3 / 0% | - | - |
+| 30-39 | - | 3 / 0% | - | - |
+| 40-49 | - | - | - | 1 / 0% |
+| 50-59 | - | - | - | 2 / 0% |
+| 60-69 | - | - | - | - |
+| 70-79 | - | - | - | - |
+| 80-89 | - | 1 / 0% | - | 2 / 0% |
+| 90-100 | - | 13 / 0% | - | 3 / 0% |
+| predicted / observed | 0% / 0% | 9% / 0% | 0% / 0% | 7% / 0% |
+| Brier / skill | - | - | - | - |
+
+`assault2` vs `assault3`, acted:
+
+| bin | 1-12 `assault2` | 1-12 `assault3` | 101-112 `assault2` | 101-112 `assault3` |
+|---|---|---|---|---|
+| 0-9 | 128 / 47% | 52 / 23% | 118 / 60% | 34 / 26% |
+| 10-19 | 1 / 100% | 8 / 50% | 5 / 80% | 3 / 100% |
+| 20-29 | 1 / 0% | 8 / 62% | 4 / 100% | 6 / 67% |
+| 30-39 | 4 / 100% | 4 / 0% | 1 / 100% | 4 / 75% |
+| 40-49 | 2 / 0% | 5 / 60% | 1 / 100% | 2 / 50% |
+| 50-59 | 1 / 100% | 1 / 0% | 4 / 75% | 8 / 75% |
+| 60-69 | 3 / 100% | 1 / 100% | 3 / 100% | 2 / 50% |
+| 70-79 | 4 / 75% | 5 / 60% | 2 / 100% | 3 / 33% |
+| 80-89 | 3 / 67% | 7 / 71% | 4 / 100% | 12 / 58% |
+| 90-100 | 25 / 84% | 81 / 77% | 21 / 81% | 89 / 84% |
+| predicted / observed | 20% / 55% | 57% / 55% | 20% / 67% | 68% / 67% |
+| Brier / skill | 0.401 / -0.62 | 0.241 / +0.03 | 0.505 / -1.30 | 0.221 / -0.01 |
+
+`assault2` vs `assault3`, declined:
+
+| bin | 1-12 `assault2` | 1-12 `assault3` | 101-112 `assault2` | 101-112 `assault3` |
+|---|---|---|---|---|
+| 0-9 | 200 / 18% | 133 / 10% | 141 / 21% | 94 / 18% |
+| 10-19 | 1 / 0% | 9 / 0% | 2 / 0% | 9 / 22% |
+| 20-29 | 1 / 100% | 6 / 33% | 1 / 0% | 3 / 0% |
+| 30-39 | 1 / 100% | 6 / 17% | 1 / 0% | 2 / 50% |
+| 40-49 | 1 / 0% | 6 / 50% | 1 / 100% | 3 / 0% |
+| 50-59 | - | 4 / 0% | - | 3 / 33% |
+| 60-69 | 1 / 100% | 5 / 40% | - | 1 / 0% |
+| 70-79 | - | 2 / 0% | - | 2 / 100% |
+| 80-89 | - | 9 / 33% | - | 4 / 25% |
+| 90-100 | - | 25 / 64% | - | 25 / 28% |
+| predicted / observed | 1% / 20% | 23% / 20% | 1% / 21% | 25% / 21% |
+| Brier / skill | 0.187 / -0.19 | 0.161 / -0.03 | 0.209 / -0.25 | 0.281 / -0.68 |
+
+`attack2` vs `attack3`, acted:
+
+| bin | 1-12 `attack2` | 1-12 `attack3` | 101-112 `attack2` | 101-112 `attack3` |
+|---|---|---|---|---|
+| 0-9 | 990 / 76% | 136 / 12% | 1013 / 76% | 153 / 14% |
+| 10-19 | 116 / 90% | 21 / 29% | 123 / 86% | 17 / 29% |
+| 20-29 | 99 / 78% | 24 / 42% | 103 / 86% | 21 / 29% |
+| 30-39 | 86 / 88% | 24 / 42% | 77 / 82% | 28 / 32% |
+| 40-49 | 109 / 87% | 36 / 47% | 101 / 87% | 44 / 55% |
+| 50-59 | 114 / 89% | 50 / 52% | 152 / 93% | 51 / 53% |
+| 60-69 | 197 / 97% | 54 / 57% | 211 / 96% | 54 / 59% |
+| 70-79 | 223 / 96% | 91 / 74% | 258 / 95% | 85 / 82% |
+| 80-89 | 359 / 96% | 130 / 82% | 492 / 98% | 101 / 77% |
+| 90-100 | 3320 / 99% | 5047 / 98% | 4654 / 100% | 6630 / 99% |
+| predicted / observed | 72% / 94% | 95% / 94% | 77% / 95% | 96% / 95% |
+| Brier / skill | 0.186 / -2.15 | 0.032 / +0.46 | 0.150 / -2.09 | 0.026 / +0.46 |
+
+On the fresh seeds the near-zero bin is near the diagonal for strikes and attacks: `strike3`
+0-9 took the city 7% of the time (86 answers; `strike2` 35%), `attack3` 0-9 won 14% (153;
+`attack2` 76%). Above it `strike3` over-predicts the capture: its top bin took the city 90% of
+the time on seeds 1-12 and 80% on the fresh seeds, its middle (10-89) 28% and 37%, and in all
+it predicted 47% and 58% against 39% and 48% observed. The endings below put those misses in the
+act, not the battle. `attack3` is on the diagonal from 40% up and a little pessimistic below
+(10-39: 29% to 42% observed; not examined). The declined strikes took no city (the outcome needs
+the strike); the declined `assault3` captures came by strikes later in the horizon.
+
+**What the misses left are** (`strike3` acted, by how the strike ended: taken; the AI stopped
+(its last step said no); emptied (a battle killed the last defender and nobody moved in); ran
+out (its last step said go and no attacker was left)):
+
+| `strike3` acted | n | taken | AI stopped | emptied | ran out |
+|---|---|---|---|---|---|
+| 1-12, 0-9 | 138 | 1 | 127 | 1 | 9 |
+| 1-12, 10-89 | 98 | 27 | 64 | 6 | 1 |
+| 1-12, 90-100 | 124 | 111 | 3 | 8 | 2 |
+| 101-112, 0-9 | 86 | 6 | 76 | 0 | 4 |
+| 101-112, 10-89 | 65 | 24 | 37 | 2 | 2 |
+| 101-112, 90-100 | 134 | 107 | 12 | 13 | 2 |
+
+- *The AI stopped*: it presses on by `decide_turn` on the waves, which after the first battles
+  play each remaining unit once (pressing on is not in them), and by the trade test. The
+  estimate assumes the strike goes on as the rules allow; the AI ends it sooner. A decision that
+  reads `strike3` to start a strike must read it to go on, or the estimate and the act part.
+- *Emptied, not entered*: the battle killed the last defender but nobody moved in. The strike
+  orders each battle with one unit split out of its stack (`campaign::strike_forecast`); the
+  rules move the ordering group in, and when that unit falls in the battle the city stands empty,
+  while the strike loop ends on "no defender in sight". An AI gap in `campaign.rs` (not in this
+  ledger-only change): move a unit into an emptied city.
+- `assault3` (3 turns) adds the strikes that did not come: of its acted 90-100 answers that
+  held (19 of 81 on seeds 1-12, 14 of 89 on 101-112), 10 and 3 saw no strike at the city within
+  the horizon (`acted` is the operation's phase, not the strike), 5 and 8 a strike the AI
+  stopped.
+
+**Cost** (telemetry on only: with it off nothing is computed). Per call at the AI's 60 runs
+(test `forecast_assault_timing`, each side one army a plot, a guarded city; this shared machine
+under load): 5 v 2 0.5 ms waves / 5.1 ms assault, 10 v 5 2.2 / 11.5 ms, 20 v 10 31 / 62 ms, 20 v
+10 from two plots 27 / 60 ms (plan building, the defender's squad pick per formation and
+defenders left, dominates; the assault meets more of both). Forecast cache (`decisions.forecast`,
+`strike3`/`assault3` and their `launchers` and `ring_waves`): 174,255 calls and 126,940 played on
+seeds 1-12 against the base's 172,705 and 125,719, +129 calls and +102 played a game (+0.9%);
+`attack3`'s verdicts are not cached (one plan and 60 runs per `attack2` call). Game CPU time and
+peak memory with telemetry on, base vs new, back to back in one slot: seed 1 168.9 and 175.6 s
+(+4%), seed 2 75.0 and 84.7 s (+13%), seed 102 179.9 and 188.4 s (+5%); peak memory unchanged
+(651 and 650 MB, 481 and 477, 3633 and 3602: the base itself peaks at 3.6 GB on seed 102). A
+plan with summons holds a copy of the game: the assault keeps at most
+`FORECAST_MAX_ASSAULT_COPIES` = 2 at once, makes at most `FORECAST_MAX_ASSAULT_COPIES_MADE` = 24
+and at most `FORECAST_MAX_ASSAULT_PLANS` = 256 plans a call (a battle past the bounds is not
+played); unbounded, the small squads' many plans ran a game out of memory (5.2 GB on seed 101).
+
+Open: no decision reads `strike3` or `attack3` yet (Phase 1c); `engage_forecast_waves` and
+`engage_forecast_if` keep the auto formation; the emptied city.
 
 ## Incoming attacks (`threat.rs`)
 
