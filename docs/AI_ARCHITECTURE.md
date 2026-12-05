@@ -18,7 +18,7 @@ built on their leanings where they have one and reported where they do not.
 
 | Phase | Half | State |
 |---|---|---|
-| 0 | the base and the instruments | in progress |
+| 0 | the base and the instruments | in progress: the scorecard is done (2026-12-05: `vital_signs.py` sections 5, 6 and 10, `calibration.py`; on seeds 1-6 it reproduces every figure of section 1.2); the base runs and the probes remain |
 | 1a | `oracle.rs`, refactor | in progress |
 | 1b | P1-P4, ledger only | not started |
 | 1c | gates on the oracle | not started (needs 1b) |
@@ -970,7 +970,10 @@ python crates/ffh-cli/scripts/calibration.py --load DIR --slice acted
 ```
 
 `calibration.py --load` reads the scorecard's directory; `--slice acted` gives the acted and
-declined tables with their reliability by tenth.
+declined tables with their reliability by tenth. Since Phase 0 the scorecard prints every figure
+below itself: the raid wars by arrival in its section 5, the census and the city-fall cross-table
+in section 6, the gates as alarms and the reliability tables in section 10 (docs/CALIBRATION.md,
+"Output and the report", says how to read them).
 
 - **The city-fall cross-table** reads each `city_fell` event in DIR's `seed_*.jsonl`:
   - undefended: `def_n == 0` or no `siege_turn`;
@@ -979,5 +982,12 @@ declined tables with their reliability by tenth.
   - beyond: the sum of the strengths in `other_cities`, `home_field` and `abroad`;
   - each compared with `captor_near_str`.
   - Barbarian towns are those whose owner has no research and no gold.
-- **Raid wars**: each `raid_war` event paired with its `raid_war_end` (`cause`), and the party's
-  `raid_war` / `party` / `abroad` decisions between them.
+- **Raid wars**: each `raid_war` event paired with its `raid_war_end` (`cause`; escalation is
+  `declared` or `cap`), and the party's `raid_war` / `party` / `abroad` decisions between them. The
+  decision names no enemy: while the raider has several raid wars open (a cascade to the target's
+  vassal or master), it counts for the earliest declared, the party's target.
+- **The army census**: the `army` counts (docs/AUTOPSY.md); `idle@war` is `home` + `other` over
+  all places at war; moved is 1 - `_still` over the same places. The census keys only war or
+  peace, so raid wars are apart by civ-game: each civ-game's war turns rebuilt from the `war`,
+  `peace`, `raid_war` and `raid_war_end` events as full wars only, raid wars only or both (a
+  player created mid-game already at war has no `war` event: not rebuilt).

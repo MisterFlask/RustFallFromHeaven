@@ -17,6 +17,34 @@ Reads the seed_*.json / seed_*.jsonl files written by autopsy.py (or plays games
 Usage:
   vital_signs.py --load DIR [--json OUT.json] [--compare BASE.json]
   vital_signs.py --bin target/release/ffh --seeds 1-24 --turns 300 --out DIR [--jobs 2]
+
+Playing: each seed runs `ffh stats` with FFH_TELEMETRY_FILE, writing DIR/seed_N.json and
+DIR/seed_N.jsonl (a seed whose two files exist is not played again); each game holds one
+machine-wide CPU slot (docs/AGENTS.md). `calibration.py --load DIR --slice acted` and
+`autopsy.py --load DIR` read the same directory.
+
+The sections that measure the exit criteria of docs/AI_ARCHITECTURE.md (Phase 0; section 1.2
+has the tables, Appendix B how each figure is computed):
+- [5] Raid wars by arrival: each `raid_war` event paired with its `raid_war_end` (cause: quiet,
+  peace, escalation = declared or cap, eliminated; `open` when the game ended first), and whether
+  the raiding party stood on the enemy's land between them (a `raid_war` / `party` decision with
+  why `abroad`, made at the start of the party's turn by the raider's leader; it names no enemy,
+  so with several raid wars open it counts for the earliest declared, the party's target).
+- [6] The army census at war and at peace: unit-turns by place (city, own land, enemy land,
+  elsewhere), `outside` (outside cities and enemy land: idle@war's places, not idleness) and the
+  share of those that moved that turn. The census records only war or peace, not the kind of war,
+  so raid wars are apart by civ-game: each civ-game's war player-turns are rebuilt from the
+  war/peace/raid_war events and split into full wars only, raid wars only, both, and not rebuilt.
+- [6] City falls crossed, from the `city_fell` events (the owner: the civilization that lost the
+  city): undefended (`def_n` 0 or no `siege_turn`), outclassed (power under 60% of the captor's;
+  civilization captors), the owner's strength `near` (within 5 plots, outside the city) and near
+  plus beyond (`other_cities`, `home_field`, `abroad`) against the captor's within 2 plots
+  (`captor_near_str`), some of the owner's military near; by barbarian and civilization captor.
+  Barbarian towns (the barbarian player's cities: no research and no gold) are counted apart.
+- [10] Calibration: yes/no gates (every answer 0 or 100) as alarms (yes rate, precision, the
+  outcome's rate when no, recall); probabilities as reliability tables by tenth (n, mean
+  predicted, observed), acted and declined apart, with the skill score beside them, labelled.
+  docs/CALIBRATION.md says how to read both.
 """
 import argparse
 import glob
@@ -26,6 +54,35 @@ import subprocess
 import sys
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+
+try:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'tools', 'agents'))
+    import ffh_agents
+except ImportError:
+    ffh_agents = None
+finally:
+    del sys.path[0]
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import calibration as cal  # noqa: E402  (the ledger's measures: reliability tables, alarms)
+del sys.path[0]
+
+# The city-fall cross-table (docs/AI_ARCHITECTURE.md, section 1.2 and Appendix B).
+# Outclassed: the city owner's power below this share of the captor's (civilization captors).
+OUTCLASSED_POWER_RATIO = 0.60
+# The old owner's military by where it stood (the `city_fell` event's [count, strength] fields):
+# `near` is within 5 plots outside the city; beyond it, these.
+BEYOND = ('other_cities', 'home_field', 'abroad')
+# Raid war endings that turned it into a war of conquest.
+ESCALATION = ('declared', 'cap')
+# A reliability bin is flagged when its observed rate is this many points from its mean
+# predicted pct, with at least FLAG_BIN_N answers (the acted slice, or all for kinds without it).
+FLAG_BIN_GAP = 20.0
+FLAG_BIN_N = 30
+# The census split by the kind of war: a civ-game is attributed when its war player-turns rebuilt
+# from the events are within this many turns (or 5%) of the census's own count (the rebuild is
+# turn-grained: a declaration counts from its turn for every player).
+CENSUS_REBUILT_SLACK = 3
 
 
 def parse_seeds(s):
@@ -68,7 +125,13 @@ def run_games(args):
         for kv in args.env:
             k, _, v = kv.partition('=')
             env[k] = v
-        r = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        # Each game holds one machine-wide CPU slot (docs/AGENTS.md); the events file means the
+        # run cache cannot serve it.
+        if ffh_agents:
+            with ffh_agents.cpu_slots(1, ' '.join(cmd)):
+                r = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        else:
+            r = subprocess.run(cmd, capture_output=True, text=True, env=env)
         if r.returncode != 0:
             return seed, 'failed: ' + (r.stderr or r.stdout)[-400:]
         os.replace(ev + '.part', ev)
@@ -115,6 +178,147 @@ def short(name):
     return name
 
 
+def strength(pair):
+    return pair[1] if isinstance(pair, list) and len(pair) >= 2 else 0
+
+
+def fall_facts(e):
+    """The cross-table's facts of one `city_fell` event (Appendix B of docs/AI_ARCHITECTURE.md)."""
+    barb = bool(e.get('barb'))
+    captor = e.get('captor_near_str', 0)
+    near = strength(e.get('near'))
+    beyond = sum(strength(e.get(k)) for k in BEYOND)
+    power, cpower = e.get('power', 0), e.get('captor_power', 0)
+    near_n = e.get('near')[0] if isinstance(e.get('near'), list) and e.get('near') else 0
+    return {
+        'undefended': e.get('def_n', 0) == 0 or e.get('siege_turn') is None,
+        'outclassed': (not barb) and cpower > 0 and power < OUTCLASSED_POWER_RATIO * cpower,
+        'near_more': near > captor,
+        'all_more': near + beyond > captor,
+        'some_near': near_n > 0,
+    }
+
+
+FALL_COLS = ('n', 'undefended', 'outclassed', 'near_more', 'all_more', 'all_more_outclassed', 'some_near')
+
+
+def add_fall(row, f):
+    row['n'] += 1
+    for k in ('undefended', 'outclassed', 'near_more', 'all_more', 'some_near'):
+        row[k] += int(f[k])
+    row['all_more_outclassed'] += int(f['all_more'] and f['outclassed'])
+
+
+def raid_war_arrivals(events):
+    """Each raid war of a game (a `raid_war` event paired with its `raid_war_end`): its cause
+    (`open` when the game ended first) and whether the raiding party stood on the enemy's land
+    between them (a `raid_war` / `party` decision with why `abroad`, made at the start of the
+    party's turn by a player of the raider's team), and whether the party set out at the
+    declaration (`party` / `sets_out`). The decisions name no enemy: while the team raids several
+    (a declaration's cascade to the target's vassal or master opens their raid wars after the
+    target's), each counts for the earliest declared one still open, the party's target, and the
+    other raid wars open then are marked `shared`."""
+    wars = []
+    open_rw = {}
+    for e in events:
+        et = e.get('e')
+        if et == 'raid_war':
+            w = {'t': e['t'], 'team': e.get('team'), 'vs': e.get('vs'), 'players': set(e.get('players') or [e.get('p')]),
+                 'cause': 'open', 'arrived': False, 'arrived_t': None, 'set_out': False, 'shared': False}
+            open_rw[(e.get('team'), e.get('vs'))] = w
+            wars.append(w)
+        elif et == 'raid_war_end':
+            w = open_rw.pop((e.get('team'), e.get('vs')), None)
+            if w:
+                w['cause'] = e.get('cause', 'other')
+                w['end'] = e['t']
+        elif et == 'decision' and e.get('kind') == 'raid_war' and e.get('choice') == 'party':
+            # open_rw keeps declaration order: the first match is the earliest declared
+            mine = [w for w in open_rw.values() if e.get('p') in w['players']]
+            if e.get('why') == 'abroad' and mine:
+                w = mine[0]
+                if not w['arrived']:
+                    w['arrived_t'] = e['t']
+                w['arrived'] = True
+                for o in mine[1:]:
+                    o['shared'] = True
+            elif e.get('why') == 'sets_out':
+                now = [w for w in mine if w['t'] == e['t']]
+                if now:
+                    now[0]['set_out'] = True
+    return wars
+
+
+def war_turns(events, team_of, census_turns, final_turn):
+    """Per player: (player-turns in a war of conquest with a civilization, player-turns in raid
+    wars only), rebuilt from the `war` / `peace` / `raid_war` / `raid_war_end` / `civ_died`
+    events, for each turn of the census (`census_turns[p]`: the player-turns it counted, ending
+    at the player's death or the game's end). The census itself (`tel_autopsy_census`) records only
+    whether the team was at war with a civilization, not the kind of war. Wars a team enters
+    without a declaration event (a player created mid-game already at war) are not rebuilt; the
+    caller compares the total with the census's (CENSUS_REBUILT_SLACK)."""
+    barb_teams = {team_of[p] for p in team_of if team_of.get(('barb', p))}
+    died = {}
+    for e in events:
+        if e.get('e') == 'civ_died':
+            died[e['p']] = e['t']
+    team_players = defaultdict(set)
+    for p, t in team_of.items():
+        if not isinstance(p, tuple):
+            team_players[t].add(p)
+
+    def team_dead(t):
+        ps = team_players.get(t, set())
+        return max(died[p] for p in ps) if ps and all(p in died for p in ps) else None
+
+    full, raid = [], []
+    open_full, open_raid = {}, {}
+    for e in events:
+        et = e.get('e')
+        key = (min(e.get('team', -1), e.get('vs', -1)), max(e.get('team', -1), e.get('vs', -1)))
+        if et == 'war' and e.get('team') not in barb_teams and e.get('vs') not in barb_teams:
+            if key not in open_full:
+                open_full[key] = [e['t'], None]
+                full.append((key, open_full[key]))
+        elif et == 'peace':
+            iv = open_full.pop(key, None)
+            if iv:
+                iv[1] = e['t']
+        elif et == 'raid_war':
+            if key not in open_raid:
+                open_raid[key] = [e['t'], None]
+                raid.append((key, open_raid[key]))
+        elif et == 'raid_war_end':
+            iv = open_raid.pop(key, None)
+            if iv:
+                iv[1] = e['t']
+
+    def ends(key, iv):
+        cands = [x for x in (iv[1], team_dead(key[0]), team_dead(key[1])) if x is not None]
+        return min(cands) if cands else final_turn + 1
+
+    full = [(key, iv[0], ends(key, iv)) for key, iv in full]
+    raid = [(key, iv[0], ends(key, iv)) for key, iv in raid]
+    out = {}
+    for p, n in census_turns.items():
+        t = team_of.get(p, p)
+        last = died.get(p, final_turn)
+        turns = range(last - n + 1, last + 1)
+        mine_f = [(a, b) for key, a, b in full if t in key]
+        mine_r = [(a, b) for key, a, b in raid if t in key]
+        f = r = 0
+        for x in turns:
+            if any(a <= x < b for a, b in mine_f):
+                f += 1
+            elif any(a <= x < b for a, b in mine_r):
+                r += 1
+        out[p] = (f, r)
+    return out
+
+
+PLACES = ('city', 'home', 'enemy', 'other')
+
+
 def collect(directory):
     json_files = sorted(glob.glob(os.path.join(directory, 'seed_*.json')) +
                         glob.glob(os.path.join(directory, 'seed[0-9]*.json')))
@@ -159,10 +363,18 @@ def collect(directory):
     landings = 0
     trips = defaultdict(int)
 
-    # Per-game raid war arrival check from jsonl events
-    raid_wars_started = 0
-    raid_wars_with_take = 0
-    raid_wars_with_order = 0
+    # The city-fall cross-table: rows -> column -> n
+    fall_rows = {k: dict.fromkeys(FALL_COLS, 0) for k in ('barb', 'barb_undefended', 'civ', 'civ_undefended')}
+    barb_towns = 0
+    host_falls = 0
+    # Raid wars, each with its cause and whether the party arrived
+    raid_wars = []
+    # The army census by the kind of war of the civ-game's war turns (rebuilt from the events):
+    # class -> army key -> [count, sum]
+    census_kind = {k: defaultdict(lambda: [0, 0]) for k in ('full', 'raid', 'mixed', 'unattributed')}
+    census_kind_games = defaultdict(int)
+    war_turns_rebuilt = [0, 0]  # player-turns in a war of conquest / in raid wars only
+    war_turns_census = 0  # player-turns at war in the census
 
     for jpath in uniq_jsons:
         st = load_json_line(jpath)
@@ -176,10 +388,15 @@ def collect(directory):
 
         # Identify non-barbarian players from all snapshots
         civ_pids = set()
+        barb_pids = set()
+        team_of = {}  # player -> team (from the snapshots); ('barb', player) -> True
         for t, rows in snaps.items():
             ti = int(t)
             for r in rows:
+                team_of[int(r['p'])] = r.get('team', int(r['p']))
                 if r.get('barb'):
+                    barb_pids.add(str(r['p']))
+                    team_of[('barb', int(r['p']))] = True
                     continue
                 civ_pids.add(str(r['p']))
                 snap_all_rows[ti].append(r)
@@ -234,8 +451,7 @@ def collect(directory):
         # Read matching .jsonl if present
         epath = jpath[:-5] + '.jsonl'
         if os.path.exists(epath):
-            # Track raid wars in this game by (team, vs) intervals
-            active_rw = {}  # (team, vs) -> {'order': bool, 'take': bool}
+            events = []
             with open(epath) as ef:
                 for line in ef:
                     line = line.strip()
@@ -243,57 +459,40 @@ def collect(directory):
                         continue
                     e = json.loads(line)
                     et = e.get('e')
+                    if et in ('war', 'peace', 'raid_war', 'raid_war_end', 'civ_died') or (
+                            et == 'decision' and e.get('kind') == 'raid_war'):
+                        events.append(e)
                     if et == 'war':
                         war_standings[e.get('standing', 'unknown')] += 1
                     elif et == 'prediction':
-                        if e.get('outcome') is not None:
-                            preds[e['kind']].append((e['pct'], bool(e['outcome'])))
+                        preds[e['kind']].append({k: e.get(k) for k in ('pct', 'outcome', 'acted', 'horizon')})
                     elif et == 'city_fell':
-                        if str(e.get('p')) not in civ_pids or e.get('owner_host') or e.get('host'):
+                        p = str(e.get('p'))
+                        if p in barb_pids or (p not in civ_pids and not e.get('research') and not e.get('gold')):
+                            barb_towns += 1  # a barbarian town (its owner has no research and no gold)
+                            continue
+                        if p not in civ_pids or e.get('owner_host') or e.get('host'):
+                            host_falls += 1
                             continue
                         who = 'barb' if e.get('barb') else 'civ'
                         if who == 'barb':
                             city_fell_barb += 1
                         else:
                             city_fell_civ += 1
-                        # Classify like autopsy.py
-                        def_n = e.get('def_n', 0)
-                        captor_near = e.get('captor_near_str', 0)
-                        power = e.get('power', 0)
-                        cpower = e.get('captor_power', 0)
-                        away = 0
-                        for k in ('other_cities', 'home_field', 'abroad'):
-                            v = e.get(k)
-                            if isinstance(v, list) and len(v) >= 2:
-                                away += v[1]
-                        if def_n == 0 or e.get('siege_turn') is None:
+                        f = fall_facts(e)
+                        add_fall(fall_rows[who], f)
+                        if f['undefended']:
+                            add_fall(fall_rows[who + '_undefended'], f)
+                        # The autopsy's first-match classes, with `empty` before `army_away`
+                        if f['undefended']:
                             cls = 'empty'
-                        elif who == 'civ' and cpower > 0 and power < 0.60 * cpower:
+                        elif f['outclassed']:
                             cls = 'outclassed'
-                        elif captor_near > 0 and away > captor_near:
+                        elif e.get('captor_near_str', 0) > 0 and sum(strength(e.get(k)) for k in BEYOND) > e.get('captor_near_str', 0):
                             cls = 'army_away'
                         else:
                             cls = 'thin'
                         city_fell_classes[who][cls] += 1
-                    elif et == 'raid_war':
-                        raid_wars_started += 1
-                        key = (e.get('team'), e.get('vs'))
-                        active_rw[key] = {'order': False, 'take': False}
-                    elif et == 'raid_order':
-                        for k, st_rw in active_rw.items():
-                            # rough attribution if player is in raid war
-                            st_rw['order'] = True
-                    elif et == 'raid_take':
-                        for k, st_rw in active_rw.items():
-                            st_rw['take'] = True
-                    elif et == 'raid_war_end':
-                        key = (e.get('team'), e.get('vs'))
-                        st_rw = active_rw.pop(key, None)
-                        if st_rw:
-                            if st_rw['order']:
-                                raid_wars_with_order += 1
-                            if st_rw['take']:
-                                raid_wars_with_take += 1
                     elif et == 'sea_fight':
                         sea_fights += 1
                         drowned += e.get('drowned_att', 0) + e.get('drowned_def', 0)
@@ -301,11 +500,27 @@ def collect(directory):
                         trips[e.get('outcome', 'other')] += 1
                         if e.get('outcome') == 'landing':
                             landings += 1
-            for st_rw in active_rw.values():
-                if st_rw['order']:
-                    raid_wars_with_order += 1
-                if st_rw['take']:
-                    raid_wars_with_take += 1
+            raid_wars.extend(raid_war_arrivals(events))
+            # The census by the kind of war: each civ-game's war player-turns rebuilt from the events
+            armies = {int(pid): t_players.get(pid, {}).get('counts', {}).get('army', {}) for pid in civ_pids}
+            census_turns = {p: a.get('war_city', [0, 0])[0] + a.get('peace_city', [0, 0])[0] for p, a in armies.items()}
+            rebuilt = war_turns(events, team_of, census_turns, final_turn)
+            for p, a in armies.items():
+                f, r = rebuilt.get(p, (0, 0))
+                war_turns_rebuilt[0] += f
+                war_turns_rebuilt[1] += r
+                at_war = a.get('war_city', [0, 0])[0]
+                war_turns_census += at_war
+                if not at_war:
+                    continue
+                if abs(at_war - f - r) > max(CENSUS_REBUILT_SLACK, at_war // 20):
+                    cls = 'unattributed'
+                else:
+                    cls = 'mixed' if f and r else 'full' if f else 'raid' if r else 'unattributed'
+                census_kind_games[cls] += 1
+                for k, pair in a.items():
+                    census_kind[cls][k][0] += pair[0]
+                    census_kind[cls][k][1] += pair[1]
 
     # Pick canonical checkpoint turns present
     avail_turns = sorted(snap_rows.keys())
@@ -349,6 +564,25 @@ def collect(directory):
             'barb': city_fell_barb,
             'civ': city_fell_civ,
             'classes': {k: dict(v) for k, v in city_fell_classes.items()},
+            'cross': fall_rows,
+            'barb_towns': barb_towns,
+            'host': host_falls,
+        },
+        'raid_wars': {
+            'declared': len(raid_wars),
+            'arrived': sum(1 for w in raid_wars if w['arrived']),
+            'set_out': sum(1 for w in raid_wars if w['set_out']),
+            'shared': sum(1 for w in raid_wars if w['shared']),
+            'by_cause': {c: {'n': sum(1 for w in raid_wars if w['cause'] == c),
+                             'arrived': sum(1 for w in raid_wars if w['cause'] == c and w['arrived'])}
+                         for c in sorted({w['cause'] for w in raid_wars})},
+            'turns_to_arrive': [w['arrived_t'] - w['t'] for w in raid_wars if w['arrived']],
+        },
+        'census': {
+            'kinds': {k: {kk: list(vv) for kk, vv in v.items()} for k, v in census_kind.items()},
+            'kind_games': dict(census_kind_games),
+            'war_turns_rebuilt': {'full': war_turns_rebuilt[0], 'raid_only': war_turns_rebuilt[1]},
+            'war_turns_census': war_turns_census,
         },
         'game_coverage': {
             'raid_war_games': raid_war_games,
@@ -439,25 +673,96 @@ def collect(directory):
         'mage_turns': sum(r.get('arcane_mage_turns', 0) for r in last_all),
     }
 
-    # Calibration summary
+    # Calibration: yes/no gates as alarms, probabilities as reliability tables by tenth on the
+    # acted and declined slices (calibration.py's measures).
     for kind, items in sorted(preds.items()):
-        n = len(items)
-        if not n:
+        s = cal.summarize(items)
+        if not s['n']:
             continue
-        obs = sum(1 for _, o in items if o) / n
-        mp = sum(p / 100.0 for p, _ in items) / n
-        brier = sum((p / 100.0 - (1.0 if o else 0.0)) ** 2 for p, o in items) / n
-        ref = obs * (1.0 - obs)
-        skill = (1.0 - brier / ref) if ref > 1e-9 else 0.0
-        summary['calibration'][kind] = {
-            'n': n,
-            'pred_pct': round(mp * 100, 1),
-            'obs_pct': round(obs * 100, 1),
-            'brier': round(brier, 4),
-            'skill': round(skill, 3),
+        entry = {
+            'n': s['n'],
+            'pred_pct': round(s['mean_pct'], 1),
+            'obs_pct': round(s['observed'], 1),
+            'brier': round(s['brier'], 4),
+            'skill': round(s['skill'], 3) if s['skill'] is not None else None,
+            'gate': cal.is_gate(items),
         }
+        if entry['gate']:
+            entry['alarm'] = cal.alarm(items)
+        else:
+            entry['slices'] = {label: cal.summarize(es) for label, es in cal.acted_slices(items)}
+        summary['calibration'][kind] = entry
 
     return summary
+
+
+def census_row(label, army, state):
+    """One row of the army census: unit-turns, the share by place, the share outside cities and
+    enemy land (idle@war's places) and how many of those moved that turn."""
+    tot = sum(army.get(f'{state}_{k}', [0, 0])[1] for k in PLACES)
+    places = ' '.join(fmt_share(army.get(f'{state}_{k}', [0, 0])[1], tot) for k in PLACES)
+    idle = sum(army.get(f'{state}_{k}', [0, 0])[1] for k in ('home', 'other'))
+    still = sum(army.get(f'{state}_{k}_still', [0, 0])[1] for k in ('home', 'other'))
+    moved = fmt_share(idle - still, idle)
+    return f"    {label:<36} {tot:>10} {places} | {fmt_share(idle, tot)} {moved}"
+
+
+def fmt_share(a, b):
+    return f"{pct(a, b):6.1f}%" if b else '      -'
+
+
+def census_lines(s, army):
+    """The army census at war and at peace, then at war by the kind of war of the civ-game."""
+    lines = ["  Army census (land military at the end of each turn; unit-turns by place; outside: outside cities and",
+             "  enemy land, idle@war's places; moved: the share of those that spent movement that turn):",
+             f"    {'':<36} {'unit-turns':>10} {'city':>7} {'home':>7} {'enemy':>7} {'other':>7} | {'outside':>7} {'moved':>7}",
+             census_row('at war', army, 'war'),
+             census_row('at peace', army, 'peace')]
+    cen = s.get('census')
+    if cen:
+        names = {'full': 'full wars only', 'raid': 'raid wars only', 'mixed': 'both kinds', 'unattributed': 'not rebuilt'}
+        for k in ('full', 'raid', 'mixed', 'unattributed'):
+            n = cen['kind_games'].get(k, 0)
+            if n:
+                lines.append(census_row(f"  {names[k]} ({n} civ-games)", cen['kinds'][k], 'war'))
+        rb = cen['war_turns_rebuilt']
+        lines.append("    The census does not record the kind of war (its keys are war_/peace_ only), so raid wars are apart by")
+        lines.append("    civ-game: each one's war player-turns rebuilt from the war/peace/raid_war events; not rebuilt: more than "
+                     f"{CENSUS_REBUILT_SLACK}")
+        lines.append(f"    turns off the census (wars entered without a declaration event). Raid wars only: "
+                     f"{pct(rb['raid_only'], rb['full'] + rb['raid_only']):.1f}% of the {rb['full'] + rb['raid_only']} war "
+                     f"player-turns rebuilt (census: {cen['war_turns_census']}).")
+    return lines
+
+
+FALL_HEADS = ('cities', 'undefended', 'outclassed', 'near > captor', 'near+beyond > captor', 'some near')
+
+
+def fall_table_lines(cf, ng):
+    """The city falls crossed (docs/AI_ARCHITECTURE.md, section 1.2): by captor, undefended at the
+    first engagement, outclassed, the owner's strength near / near and beyond against the captor's
+    within 2 plots, some of the owner's military near."""
+    rows = cf.get('cross')
+    if not rows:
+        return []
+    lines = ["  City falls crossed (owner: the civilization that lost it; strength: the rules' contribution value; near: within",
+             "  5 plots outside the city; beyond: its other cities, home field and abroad; captor: the captor's within 2 plots):",
+             f"    {'':<26} {FALL_HEADS[0]:<15} {FALL_HEADS[1]:>10} {FALL_HEADS[2]:>10} {FALL_HEADS[3]:>13} {FALL_HEADS[4]:>27} {FALL_HEADS[5]:>9}"]
+    for key, label in (('barb', 'taken by barbarians'), ('barb_undefended', '... of which undefended'),
+                       ('civ', 'taken by civilizations'), ('civ_undefended', '... of which undefended')):
+        r = rows[key]
+        cities = f"{r['n']} ({r['n'] / max(1, ng):.1f}/game)" if key in ('barb', 'civ') else str(r['n'])
+        barb = key.startswith('barb')
+        allm = str(r['all_more']) if barb else f"{r['all_more']} ({r['all_more_outclassed']} outclassed)"
+        lines.append(f"    {label:<26} {cities:<15} {r['undefended']:>10} {'--' if barb else r['outclassed']:>10} "
+                     f"{r['near_more']:>13} {allm:>27} {r['some_near']:>9}")
+    tot = rows['barb']['n'] + rows['civ']['n']
+    more = rows['barb']['all_more'] + rows['civ']['all_more']
+    near = rows['barb']['near_more'] + rows['civ']['near_more']
+    lines.append(f"    Also {cf.get('barb_towns', 0)} barbarian towns taken, not counted"
+                 + (f", and {cf['host']} falls of or to crusade Hosts" if cf.get('host') else "")
+                 + f". In {more} of {tot} falls ({pct(more, tot):.0f}%) the owner had more strength outside the city than the captor had at it; in {near}, near alone.")
+    return lines
 
 
 def print_report(s, base=None):
@@ -583,6 +888,30 @@ def print_report(s, base=None):
     print(f"  Raid orders / takes:       orders {r_ord}, driven_off {r_drv}, stripped {r_str} | takes: overrun {rt_ov}, contested {rt_co} ({rt_gold} gold; {rw_gold} in raid wars)")
     print(f"  Guard sallies:             won {sally_w}, lost {sally_l}, even {sally_e}")
     print(f"  Conquest war standings:    " + (", ".join(f"{k} {v}" for k, v in sorted(ws.items(), key=lambda kv: -kv[1])) or "none"))
+    rws = s.get('raid_wars')
+    if rws and rws['declared']:
+        bc = rws['by_cause']
+
+        def cause(c):
+            v = bc.get(c, {'n': 0, 'arrived': 0})
+            return v['n'], v['arrived']
+
+        esc = [cause(c) for c in ESCALATION]
+        esc_n, esc_a = sum(n for n, _ in esc), sum(a for _, a in esc)
+        rest = [c for c in bc if c not in ('quiet', 'peace') + ESCALATION]
+        tta = sorted(rws['turns_to_arrive'])
+        print(f"  Raid wars by arrival:      {rws['declared']} declared; quiet {cause('quiet')[0]} (party arrived in {cause('quiet')[1]}), "
+              f"peace {cause('peace')[0]} (arrived in {cause('peace')[1]}), escalation {esc_n} (arrived in {esc_a}; "
+              + ", ".join(f"{c} {cause(c)[0]}" for c in ESCALATION) + ")"
+              + "".join(f", {c} {cause(c)[0]} (arrived in {cause(c)[1]})" for c in rest))
+        print(f"                             party arrived in {rws['arrived']} of {rws['declared']} ({pct(rws['arrived'], rws['declared']):.0f}%); "
+              f"set out at the declaration in {rws['set_out']}"
+              + (f"; turns to arrive: median {tta[len(tta) // 2]}" if tta else "")
+              + (f"; {rws['shared']} more open beside the one the party stood abroad for (not credited)"
+                 if rws['shared'] else ""))
+        if pct(rws['arrived'], rws['declared']) < 50.0:
+            flags.append(f"RAIDS: the raiding party reached the enemy's land in {rws['arrived']} of {rws['declared']} raid wars "
+                         f"({cause('quiet')[1]} of the {cause('quiet')[0]} quiet ones)")
     if rw_dec > 0 and rwe_tot > 0 and pct(rwe.get('quiet', [0, 0])[0], rwe_tot) > 40.0:
         flags.append(f"RAIDS: {pct(rwe.get('quiet',[0,0])[0], rwe_tot):.0f}% of raid wars ended quietly (parties failing to arrive/raid)")
 
@@ -604,16 +933,24 @@ def print_report(s, base=None):
     print(f"  Squad fill (units/battle): att {att_u/max(1,n_eng):.2f} vs def {def_u/max(1,n_eng):.2f} | mean rounds {eng_rounds/max(1,n_eng):.2f}")
     print("  Attacker role mix:         " + ", ".join(f"{k} {pct(v[0], ef_tot):.1f}%" for k, v in sorted(eforce.items(), key=lambda kv: -kv[1][0])))
     print(f"  Army census @ war:         idle@war {pct(war_idle, war_tot):.1f}%, still {pct(war_still, war_tot):.1f}% | upgrades {c_sum('upgrade_to')/cg:.1f}/cg, promo_ready {fmt_cp('promo_ready')}")
+    for line in census_lines(s, army):
+        print(line)
     print(f"  City guards / falls:       guards {fmt_cp('guards')} | fell to barb {cf['barb']} ({cf['barb']/ng:.2f}/game), to civ {cf['civ']} ({cf['civ']/ng:.2f}/game)")
     for who in ('barb', 'civ'):
         cl = cf['classes'].get(who, {})
         if cl:
             tot = sum(cl.values())
             print(f"    fell to {who:<4} classes:    " + ", ".join(f"{k} {v} ({pct(v, tot):.0f}%)" for k, v in sorted(cl.items(), key=lambda kv: -kv[1])))
+    for line in fall_table_lines(cf, ng):
+        print(line)
     if cf['barb'] / ng > 2.5:
         flags.append(f"DEFENSE: high barbarian city captures ({cf['barb']/ng:.2f}/game, {cf['barb']} total)")
     if pct(war_idle, war_tot) > 35.0:
-        flags.append(f"ARMIES: high idle@war share ({pct(war_idle, war_tot):.1f}% outside cities & enemy land)")
+        peace_tot = sum(army.get(f'peace_{k}', [0, 0])[1] for k in PLACES)
+        peace_idle = sum(army.get(f'peace_{k}', [0, 0])[1] for k in ('home', 'other'))
+        idle_still = sum(army.get(f'war_{k}_still', [0, 0])[1] for k in ('home', 'other'))
+        flags.append(f"ARMIES: high idle@war share ({pct(war_idle, war_tot):.1f}% outside cities & enemy land; "
+                     f"{100 - pct(idle_still, war_idle):.0f}% of those moved; {pct(peace_idle, peace_tot):.1f}% at peace)")
     if snaps[cps[-1]]['promo_ready'] > 1.0:
         flags.append(f"UNITS: {snaps[cps[-1]]['promo_ready']} unspent promotions per civ at T{cps[-1]}")
 
@@ -653,16 +990,35 @@ def print_report(s, base=None):
         print("  Transport trips:           " + ", ".join(f"{k} {v}" for k, v in sorted(nav['trips'].items(), key=lambda kv: -kv[1])))
 
     # 10. Estimator Calibration
-    cal = s['calibration']
-    print("\n[10] ESTIMATOR CALIBRATION (prediction ledger)")
-    if cal:
-        print(f"  {'kind':<20} {'N':>7} {'pred%':>7} {'obs%':>7} {'err':>7} {'Brier':>7} {'skill':>7}")
-        for k, v in sorted(cal.items(), key=lambda kv: -kv[1]['n']):
-            err = v['pred_pct'] - v['obs_pct']
-            print(f"  {k:<20} {v['n']:>7} {v['pred_pct']:>6.1f}% {v['obs_pct']:>6.1f}% {err:>+6.1f}% {v['brier']:>7.4f} {v['skill']:>+7.3f}")
-            if v['n'] >= 50 and (abs(err) >= 15.0 or v['skill'] < 0.0):
-                flags.append(f"CALIBRATION: '{k}' pred {v['pred_pct']:.0f}% vs obs {v['obs_pct']:.0f}% (skill {v['skill']:+.2f}, N={v['n']})")
-    else:
+    calib = s['calibration']
+    print("\n[10] ESTIMATOR CALIBRATION (prediction ledger; calibration.py --load DIR --slice acted for more)")
+    gates = sorted(k for k, v in calib.items() if v.get('gate'))
+    probs = sorted(k for k, v in calib.items() if not v.get('gate') and 'slices' in v)
+    if gates:
+        print("  Yes/no gates and alarms (every answer 0 or 100), read as alarms:")
+        for line in cal.ALARM_LEGEND.split('\n'):
+            print('    ' + line)
+        print('    ' + cal.ALARM_HEAD)
+        for k in gates:
+            print('    ' + cal.alarm_line(k, calib[k]['alarm']))
+    if probs:
+        print("  Probabilities: reliability by tenth of the predicted pct (n, mean predicted, observed), acted and declined")
+        print("  apart; the skill score (1 - Brier / Brier of the observed rate) is beside it, not the measure:")
+    for k in probs:
+        slices = list(calib[k]['slices'].items())
+        print(f"  {k}: " + "; ".join(f"{label} N {sm['n']}" + (f" (void {sm['void']})" if sm['void'] else '') + " skill "
+                                    + ('-' if sm.get('skill') is None else f"{sm['skill']:+.2f}")
+                                    for label, sm in slices))
+        for line in cal.reliability_lines(slices):
+            print(line)
+        # Flag the worst bin of the acted slice (or of all, for kinds that do not record it)
+        judged = [(label, sm) for label, sm in slices if label in ('acted', 'all')]
+        for label, sm in judged:
+            bad = [b for b in sm.get('bins', []) if b['n'] >= FLAG_BIN_N and abs(b['observed'] - b['mean_pct']) >= FLAG_BIN_GAP]
+            if bad:
+                b = max(bad, key=lambda b: b['n'] * abs(b['observed'] - b['mean_pct']))
+                flags.append(f"CALIBRATION: '{k}' ({label}) {b['bin']}%: predicted {b['mean_pct']:.0f}%, observed {b['observed']:.0f}% (n {b['n']})")
+    if not calib:
         print("  (no prediction events found)")
 
     # World context

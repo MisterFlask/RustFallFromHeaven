@@ -9,14 +9,30 @@ predictions, per kind, as a forecaster would be scored.
 
 Playing: each seed runs `ffh stats` with FFH_TELEMETRY_FILE=<out>/seed<N>.jsonl (the stats JSON
 goes to <out>/seed<N>.json); every game holds one machine-wide CPU slot (tools/agents,
-docs/AGENTS.md). Telemetry files are not served by the run cache: each game is played.
+docs/AGENTS.md). Telemetry files are not served by the run cache: each game is played. --load
+also reads a vital_signs.py or autopsy.py directory (seed_<N>.jsonl).
 
-Report, per kind (and per group with --by / --slice): N resolved, void, mean predicted pct,
-observed rate, Brier score (and the Brier score of always predicting the observed rate, with the
-skill 1 - Brier/reference), the reliability table (predicted pct in tenths against the observed
-rate), and the 2x2 table at --threshold (predicted yes = pct >= threshold) with precision and
-recall. --slice KEY splits by a field of the prediction (`acted`, `civ`) or of its ctx
-(`src`, `vs_civ`, `barbarian`, ...); --by civ is --slice civ.
+The kinds come in two sorts, told apart by their answers:
+
+- Yes/no gates and alarms (every answer 0 or 100: `garrison_holds`, `sortie`, `peril`,
+  `war_takes_city`, `fight_on`): read as alarms, not by a Brier score. Per kind: answers, how
+  often it says yes (100: the outcome predicted), precision (the outcome's rate when it says yes),
+  the outcome's rate when it says no, and recall (the share of the outcomes it said yes to).
+- Probabilities (`holds2_now`, `holds2_reinforced`, `strike2`, `assault2`, `attack2`, `field2`,
+  `lost2_*`, `incoming*`, ...): the reliability table is the measure: per tenth of the predicted
+  pct, n, the mean predicted pct and the observed rate (a calibrated estimator's rows sit on the
+  diagonal). Beside it, labelled: N resolved, void, the mean predicted pct against the observed
+  rate, the Brier score and its skill against always predicting the observed rate (one number
+  that hides where the estimator is wrong: judge the table bin by bin), and the 2x2 table at
+  --threshold (predicted yes = pct >= threshold) with precision and recall.
+
+--slice KEY splits by a field of the prediction (`acted`, `civ`) or of its ctx (`src`, `vs_civ`,
+`barbarian`, ...); --by civ is --slice civ. `--slice acted` puts each kind's acted and declined
+answers (the prediction's `acted`: whether the AI acted on the estimate) beside the whole, one
+reliability table with a column group each; a kind that does not record it has the whole only.
+A declined estimate is not tested by an action of ours, so judge calibration on the acted slice
+and missed chances on the declined one. A slice key with more than 3 values prints a table per
+value.
 """
 import argparse
 import glob
@@ -106,8 +122,31 @@ def field(e, key):
     return str(v)
 
 
-def summarize(preds, threshold):
-    res = [e for e in preds if e.get('outcome') is not None]
+# ---------------------------------------------------------------- the measures (shared with vital_signs.py)
+
+def resolved(preds):
+    return [e for e in preds if e.get('outcome') is not None]
+
+
+def is_gate(preds):
+    """A yes/no gate or alarm: every resolved answer is 0 or 100."""
+    res = resolved(preds)
+    return bool(res) and all(e['pct'] in (0, 100) for e in res)
+
+
+def tenth(pct):
+    """The reliability bin of a pct: 0 (0-9) .. 9 (90-100)."""
+    return min(9, max(0, pct) // 10)
+
+
+BIN_LABELS = ['%d-%d' % (b * 10, b * 10 + 9) for b in range(9)] + ['90-100']
+
+
+def summarize(preds, threshold=50):
+    """A probability's scores: N, void, hits, mean predicted and observed pct, Brier and skill,
+    the reliability bins by tenth (`bins`: bin, n, mean_pct, observed), the 2x2 table at
+    `threshold` with precision and recall."""
+    res = resolved(preds)
     void = len(preds) - len(res)
     n = len(res)
     out = {'n': n, 'void': void}
@@ -120,10 +159,9 @@ def summarize(preds, threshold):
     ref = rate * (1 - rate)
     bins = []
     for b in range(10):
-        lo, hi = b * 10, (b + 1) * 10 if b < 9 else 101
-        inb = [e for e in res if lo <= e['pct'] < hi]
+        inb = [e for e in res if tenth(e['pct']) == b]
         if inb:
-            bins.append({'bin': '%d-%d' % (lo, min(hi, 100) if b == 9 else hi - 1), 'n': len(inb),
+            bins.append({'bin': BIN_LABELS[b], 'n': len(inb),
                          'mean_pct': sum(e['pct'] for e in inb) / len(inb),
                          'observed': 100 * sum(1 for e in inb if e['outcome']) / len(inb)})
     tp = sum(1 for e in res if e['pct'] >= threshold and e['outcome'])
@@ -139,23 +177,108 @@ def summarize(preds, threshold):
     return out
 
 
+def alarm(preds):
+    """A yes/no gate read as an alarm (yes: pct 100, the outcome predicted): answers, how often it
+    says yes, precision (the outcome's rate when yes), the outcome's rate when no, recall (the
+    share of the outcomes it said yes to). Rates in percent, None when undefined."""
+    res = resolved(preds)
+    yes = [e for e in res if e['pct'] >= 50]
+    no = [e for e in res if e['pct'] < 50]
+    hy = sum(1 for e in yes if e['outcome'])
+    hn = sum(1 for e in no if e['outcome'])
+
+    def rate(a, b):
+        return 100.0 * a / b if b else None
+
+    return {'n': len(res), 'void': len(preds) - len(res), 'yes': len(yes), 'no': len(no),
+            'outcomes': hy + hn, 'outcomes_yes': hy, 'outcomes_no': hn,
+            'yes_rate': rate(len(yes), len(res)), 'precision': rate(hy, len(yes)),
+            'no_outcome_rate': rate(hn, len(no)), 'recall': rate(hy, hy + hn),
+            'base_rate': rate(hy + hn, len(res)),
+            'horizons': sorted({e['horizon'] for e in res if e.get('horizon') is not None})}
+
+
+def acted_slices(preds):
+    """[(label, preds)]: `acted` and `declined` (and `not recorded`, answers without the field)
+    when the kind records whether the AI acted on the estimate, else one slice, `all`."""
+    groups = defaultdict(list)
+    for e in preds:
+        a = e.get('acted')
+        groups['not recorded' if a is None else ('acted' if a else 'declined')].append(e)
+    if set(groups) == {'not recorded'}:
+        return [('all', preds)]
+    return [(k, groups[k]) for k in ('acted', 'declined', 'not recorded') if groups.get(k)]
+
+
+def fmt_pct(x, width=6):
+    return ('%*s' % (width, '-')) if x is None else ('%*.1f%%' % (width - 1, x))
+
+
+def skill_text(s):
+    """The one-number scores of a summary, labelled, for beside its reliability table."""
+    if s['n'] == 0:
+        return 'N 0, void %d' % s['void']
+    skill = '-' if s['skill'] is None else '%+.2f' % s['skill']
+    return ('N %d, void %d, predicted %.1f%%, observed %.1f%%; skill %s (Brier %.3f against %.3f for the '
+            'observed rate)' % (s['n'], s['void'], s['mean_pct'], s['observed'], skill, s['brier'], s['brier_ref']))
+
+
+def reliability_lines(groups, indent='    '):
+    """The reliability table by tenth: a column group (n, mean predicted pct, observed rate) per
+    (label, summary) in `groups`, side by side; rows only for the tenths with answers, then `all`."""
+    used = sorted({b['bin'] for _, s in groups for b in s.get('bins', [])}, key=BIN_LABELS.index)
+    lines = [indent + '%-7s' % 'tenth' + ''.join(' | %6s %6s %6s' % ('n', 'pred', 'obs') for _ in groups)]
+    if any(label for label, _ in groups):
+        lines.insert(0, (indent + '%-7s' % '' + ''.join(' | %-20s' % label[:20] for label, _ in groups)).rstrip())
+    for lab in used + ['all']:
+        row = indent + '%-7s' % lab
+        for _, s in groups:
+            b = s if lab == 'all' else next((b for b in s.get('bins', []) if b['bin'] == lab), None)
+            if b and b['n']:
+                row += ' | %6d %s %s' % (b['n'], fmt_pct(b['mean_pct']), fmt_pct(b['observed']))
+            else:
+                row += ' | %6s %6s %6s' % ('', '', '')
+        lines.append(row.rstrip())
+    return lines
+
+
+ALARM_HEAD = '%-20s %7s %6s %6s %9s %8s %7s %8s' % (
+    'kind', 'answers', 'yes', 'yes%', 'precision', 'when no', 'recall', 'horizon')
+
+
+def alarm_line(label, a):
+    """One row under ALARM_HEAD."""
+    hz = ','.join(str(h) for h in a['horizons']) or '-'
+    return '%-20s %7d %6d %s %s %s %s %8s' % (
+        label[:20], a['n'], a['yes'], fmt_pct(a['yes_rate']), fmt_pct(a['precision'], 9),
+        fmt_pct(a['no_outcome_rate'], 8), fmt_pct(a['recall'], 7), hz)
+
+
+ALARM_LEGEND = ("yes = pct 100 (the outcome predicted); precision = the outcome's rate when yes; when no = its "
+                "rate when no;\nrecall = the share of the outcomes that had a yes; horizon in turns (0: this turn)")
+
+
+# ---------------------------------------------------------------- report
+
 def pct(x):
     return '-' if x is None else '%.0f%%' % (100 * x)
+
+
+def table_text(label, s, threshold):
+    t = s['table']
+    return ('    %sat %d%%: yes&happened %d, yes&not %d, no&happened %d, no&not %d; precision %s, recall %s'
+            % (label + ' ' if label else '', threshold, t['tp'], t['fp'], t['fn'], t['tn'],
+               pct(s['precision']), pct(s['recall'])))
 
 
 def print_summary(title, s, threshold):
     if s['n'] == 0:
         print('%s: N 0, void %d' % (title, s['void']))
         return
-    skill = '-' if s['skill'] is None else '%+.2f' % s['skill']
-    print('%s: N %d, void %d, predicted %.1f%%, observed %.1f%%, Brier %.3f (reference %.3f, skill %s)'
-          % (title, s['n'], s['void'], s['mean_pct'], s['observed'], s['brier'], s['brier_ref'], skill))
-    print('    %-8s %6s %10s %9s' % ('pct', 'n', 'predicted', 'observed'))
-    for b in s['bins']:
-        print('    %-8s %6d %9.1f%% %8.1f%%' % (b['bin'], b['n'], b['mean_pct'], b['observed']))
-    t = s['table']
-    print('    at %d%%: yes&happened %d, yes&not %d, no&happened %d, no&not %d; precision %s, recall %s'
-          % (threshold, t['tp'], t['fp'], t['fn'], t['tn'], pct(s['precision']), pct(s['recall'])))
+    print('%s: %s' % (title, skill_text(s)))
+    for line in reliability_lines([('', s)]):
+        print(line)
+    print(table_text('', s, threshold))
 
 
 def main():
@@ -171,7 +294,7 @@ def main():
     ap.add_argument('--load', nargs='+', help='directories or .jsonl files already played')
     ap.add_argument('--kind', help='only these kinds (comma-separated)')
     ap.add_argument('--by', choices=['civ'], help='split by civilization')
-    ap.add_argument('--slice', help='split by a prediction or ctx field')
+    ap.add_argument('--slice', help='split by a prediction or ctx field (acted: acted / declined)')
     ap.add_argument('--threshold', type=int, default=50)
     ap.add_argument('--json', action='store_true')
     args = ap.parse_args()
@@ -187,29 +310,68 @@ def main():
         kinds = set(args.kind.split(','))
         preds = [e for e in preds if e['kind'] in kinds]
     split = 'civ' if args.by == 'civ' else args.slice
+
+    def groups_of(es):
+        if split == 'acted':
+            return [g for g in acted_slices(es) if g[0] != 'all']
+        g = defaultdict(list)
+        for e in es:
+            g[field(e, split)].append(e)
+        return sorted(g.items())
+
     by_kind = defaultdict(list)
     for e in preds:
         by_kind[e['kind']].append(e)
     report = {'games': len(files), 'kinds': {}}
     for kind in sorted(by_kind):
         es = by_kind[kind]
-        entry = {'all': summarize(es, args.threshold)}
+        entry = {'gate': is_gate(es), 'all': summarize(es, args.threshold)}
+        if entry['gate']:
+            entry['alarm'] = alarm(es)
         if split:
-            groups = defaultdict(list)
-            for e in es:
-                groups[field(e, split)].append(e)
-            entry['slices'] = {k: summarize(v, args.threshold) for k, v in sorted(groups.items())}
+            groups = groups_of(es)
+            entry['slices'] = {k: summarize(v, args.threshold) for k, v in groups}
+            if entry['gate']:
+                entry['slice_alarms'] = {k: alarm(v) for k, v in groups}
         report['kinds'][kind] = entry
     if args.json:
         json.dump(report, sys.stdout, indent=1)
         print()
         return
+
     print('%d games, %d predictions' % (len(files), len(preds)))
-    for kind, entry in report['kinds'].items():
+    label = (lambda k: k) if split == 'acted' else (lambda k: '%s=%s' % (split, k))
+    gates = [k for k, v in report['kinds'].items() if v['gate']]
+    if gates:
         print()
-        print_summary(kind, entry['all'], args.threshold)
-        for k, s in entry.get('slices', {}).items():
-            print_summary('  %s %s=%s' % (kind, split, k), s, args.threshold)
+        print('Yes/no gates and alarms (every answer 0 or 100), read as alarms:')
+        for line in ALARM_LEGEND.split('\n'):
+            print('  ' + line)
+        print('  ' + ALARM_HEAD)
+        for kind in gates:
+            entry = report['kinds'][kind]
+            print('  ' + alarm_line(kind, entry['alarm']))
+            for k, a in entry.get('slice_alarms', {}).items():
+                print('  ' + alarm_line('  ' + label(k), a))
+    for kind, entry in report['kinds'].items():
+        if entry['gate']:
+            continue
+        print()
+        slices = list(entry.get('slices', {}).items())
+        if len(slices) > 3:
+            print_summary(kind, entry['all'], args.threshold)
+            for k, s in slices:
+                print_summary('  %s %s' % (kind, label(k)), s, args.threshold)
+            continue
+        groups = [('all', entry['all'])] + [(label(k), s) for k, s in slices]
+        print('%s: %s' % (kind, skill_text(entry['all'])))
+        for k, s in groups[1:]:
+            print('  %s: %s' % (k, skill_text(s)))
+        for line in reliability_lines(groups):
+            print(line)
+        for k, s in groups:
+            if s['n']:
+                print(table_text(k, s, args.threshold))
 
 
 if __name__ == '__main__':

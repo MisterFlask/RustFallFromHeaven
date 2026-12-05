@@ -137,16 +137,58 @@ python3 crates/ffh-cli/scripts/calibration.py --bin $W --seeds 1-24 --turns 300 
 python3 crates/ffh-cli/scripts/calibration.py --load DIR [--kind assault,strike] [--slice acted] [--by civ] [--json]
 ```
 
-Per kind: N resolved and void; the mean predicted pct against the observed rate (a gap is a
-bias: the estimator is optimistic or pessimistic overall); the Brier score against the reference
-of always predicting the observed rate (skill below 0: the estimator knows less than the base
-rate); the reliability table (each tenth of predicted pct against what happened: a calibrated
-estimator's rows sit on the diagonal); and the 2x2 table at `--threshold` (50%) with precision
-(when it says yes, how often it happens) and recall (of what happened, how much it said). For a
-yes/no estimator the 2x2 table is the whole story. `--slice acted` separates the estimates acted
-on from those declined: a declined estimate is not tested by an action of ours (a declined
-`field` attack resolves on what the plot holds anyway, usually false), so judge an estimator's
-calibration on the acted slice and its missed chances on the declined one.
+The report reads the two sorts of kind differently, told apart by their answers. `vital_signs.py`'s
+section 10 prints the same tables (from the same code), acted and declined apart.
+
+**Yes/no gates and alarms** (every answer 0 or 100: `garrison_holds`, `sortie`, `peril`,
+`war_takes_city`, `fight_on`). Not probabilities: a 0/100 answer's Brier "error" is mostly how often
+it says yes, and some gates fold in rules that predict nothing (`garrison_holds` also says "no"
+whenever unit upkeep is free or a rival city is within 8 plots). Each is one row:
+
+| Column | Meaning |
+|---|---|
+| answers | resolved answers (by answer for `per_answer` kinds) |
+| yes, yes% | answers of 100 (the outcome predicted: "does not hold", "sortie refused", "in peril") and their share: how often the alarm fires |
+| precision | the outcome's rate when it said yes |
+| when no | the outcome's rate when it said no |
+| recall | the share of the outcomes that had a yes before them |
+| horizon | turns within which the outcome counts |
+
+Read it as an alarm: an alarm is useful when precision is well above the rate when no (it
+separates) and recall is high at a yes rate the decision can afford (every yes costs a defender
+moved, a sortie not made). A gate that says yes to 90% of the cities it is asked about has
+precision close to the base rate whatever its recall.
+
+**Probabilities** (`holds2_now`, `holds2_reinforced`, `strike2`, `assault2`, `attack2`, `field2`, the
+old `attack`, `field`, `strike`, `assault`, `sea_attack`, and with `FFH_AI_SHADOW_THREAT=1`
+`incoming*`, `lost2_*`). **The reliability table is the measure**: per tenth of the predicted pct
+(0-9, 10-19, .., 90-100), n, the mean predicted pct and the observed rate. A calibrated estimator's
+rows sit on the diagonal (observed close to predicted, in every row that has answers); a row far
+off is a place the estimator is wrong, whatever the averages say. Read it row by row with its n:
+- the rows that hold most answers decide what a decision built on it does most of the time (most
+  `strike2` answers are in 0-9, so its 0-9 row is the question);
+- a gap in one row with a good diagonal elsewhere is a specific blind spot, not a bias;
+- observed rates that do not rise with the tenth (a flat middle) mean the estimator does not
+  order the cases: little resolution, even if its mean matches.
+
+Beside the table, labelled and not the measure: N resolved and void; the mean predicted pct
+against the observed rate (a gap is an overall bias); the Brier score and its skill against always
+predicting the observed rate (one number that mixes the rows: it can be near 0 with a good
+diagonal and a few bad rows, or positive from the extremes alone); the 2x2 table at
+`--threshold` (50%) with precision and recall.
+
+`--slice acted` puts each kind's acted and declined answers (the prediction's `acted`) beside the
+whole, one column group each (kinds without the field, such as `holds2_*` and `peril`, have the
+whole only). A declined estimate is not tested by an action of ours (a declined `field` attack
+resolves on what the plot holds anyway, usually false), so judge an estimator's calibration on the
+acted slice and its missed chances on the declined one. Since switch `FORECAST` the AI acts on the
+forecast itself, so the acted slice of `strike2`, `field2` and `attack2` is selected by the
+prediction: compare reliability rows, not skill scores, with the figures below, which were
+measured before it. Other slice keys (`--by civ`, `--slice src`) put up to three values side by
+side and print one table per value beyond that.
+
+`vital_signs.py` flags a reliability row with at least 30 answers whose observed rate is 20 points
+or more from its mean predicted pct (the acted slice, or the whole for kinds without it).
 
 ## The battle forecast (`forecast.rs`)
 
