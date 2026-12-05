@@ -255,7 +255,7 @@ def war_turns(events, team_of, census_turns, final_turn):
     events, for each turn of the census (`census_turns[p]`: the player-turns it counted, ending
     at the player's death or the game's end). The census itself (`tel_autopsy_census`) records only
     whether the team was at war with a civilization, not the kind of war. Wars a team enters
-    without a declaration event (a player created mid-game already at war) are not rebuilt; the
+    without a declaration event (a crusade Host is brought alive at war) are not rebuilt; the
     caller compares the total with the census's (CENSUS_REBUILT_SLACK)."""
     barb_teams = {team_of[p] for p in team_of if team_of.get(('barb', p))}
     died = {}
@@ -726,12 +726,12 @@ def census_lines(s, army):
             if n:
                 lines.append(census_row(f"  {names[k]} ({n} civ-games)", cen['kinds'][k], 'war'))
         rb = cen['war_turns_rebuilt']
-        lines.append("    The census does not record the kind of war (its keys are war_/peace_ only), so raid wars are apart by")
-        lines.append("    civ-game: each one's war player-turns rebuilt from the war/peace/raid_war events; not rebuilt: more than "
-                     f"{CENSUS_REBUILT_SLACK}")
-        lines.append(f"    turns off the census (wars entered without a declaration event). Raid wars only: "
-                     f"{pct(rb['raid_only'], rb['full'] + rb['raid_only']):.1f}% of the {rb['full'] + rb['raid_only']} war "
-                     f"player-turns rebuilt (census: {cen['war_turns_census']}).")
+        lines.append("    The census keys only war or peace, not the kind of war, so raid wars are apart by civ-game, its war")
+        lines.append("    player-turns rebuilt from the war/peace/raid_war events. Not rebuilt: more than "
+                     f"{CENSUS_REBUILT_SLACK} turns off the census, mostly")
+        lines.append("    crusade Hosts (players brought alive at war, with no `war` event). Raid wars only: "
+                     f"{pct(rb['raid_only'], rb['full'] + rb['raid_only']):.1f}% of the")
+        lines.append(f"    {rb['full'] + rb['raid_only']} war player-turns rebuilt (the census counts {cen['war_turns_census']}).")
     return lines
 
 

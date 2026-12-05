@@ -18,7 +18,7 @@ built on their leanings where they have one and reported where they do not.
 
 | Phase | Half | State |
 |---|---|---|
-| 0 | the base and the instruments | in progress: the scorecard is done (2026-12-05: `vital_signs.py` sections 5, 6 and 10, `calibration.py`; on seeds 1-6 it reproduces every figure of section 1.2); the base runs and the probes remain |
+| 0 | the base and the instruments | in progress: the scorecard is done (2026-12-05: `vital_signs.py` sections 5, 6 and 10, `calibration.py`; on seeds 1-6 it reproduces every figure of section 1.2); the ledger and autopsy base (seeds 1-12, telemetry on) is played; the timing base and the probes remain |
 | 1a | `oracle.rs`, refactor | in progress |
 | 1b | P1-P4, ledger only | not started |
 | 1c | gates on the oracle | not started (needs 1b) |
@@ -990,4 +990,6 @@ in section 6, the gates as alarms and the reliability tables in section 10 (docs
   all places at war; moved is 1 - `_still` over the same places. The census keys only war or
   peace, so raid wars are apart by civ-game: each civ-game's war turns rebuilt from the `war`,
   `peace`, `raid_war` and `raid_war_end` events as full wars only, raid wars only or both (a
-  player created mid-game already at war has no `war` event: not rebuilt).
+  crusade Host, brought alive at war, has no `war` event: not rebuilt). On seeds 1-12 no
+  civ-game had raid wars only, so the split separates civ-games that never raided from the rest;
+  a census of raid-war turns alone needs the census to key the kind of war.
