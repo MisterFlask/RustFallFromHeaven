@@ -662,7 +662,8 @@ favorite 1200 more), flavors, AI weights; buildings the civ can use (a static va
 production's marginal value of the building in the six cities that gain most: libraries where
 there is research to multiply, markets where there is gold); land improvements counted on our
 cities' plots (growing improvements such as cottages at two thirds of their grown yield,
-commerce worth more when broke); a better defender or attacker weighted by the military
+commerce worth more when broke; the best six plots, weighted `LAND_WEIGHT` so that the land
+competes with the plan below); a better defender or attacker weighted by the military
 pressure we see (barbarians near our cities, war, time), with an early "get past warriors"
 bonus, also through the next tech (Mining -> Bronze Working); the first arcane unit; happiness
 buildings when cities are capped; better civics than the ones we run (City States and
@@ -720,6 +721,40 @@ the path's turns (+4), and at least 150 per turn of the step: every step then sc
 researching the whole path, so a cheap gateway (Ancient Chants) inherits Education's value.
 The situational terms are not scaled down and still win when large (military pressure,
 transports, processes).
+
+**The land against the plan (2026-12-05).** A tech's improvements are its gain on the best six
+plots of our cities (yield change at 20 / 15 / 9 for food / production / commerce, a resource
+connection 60 plus half the resource's value) times `LAND_WEIGHT` (36; it was 3). At 3 a pasture
+on a pig was worth a few hundred against the plan's 6000, so the plan always won: at Normal speed
+Agriculture (the cheapest tech) was known by 19% of civs at turn 25, Animal Husbandry by 10% at
+turn 100 with pasture resources waiting in city radius, and 79% of the workers had nothing to
+build at turn 25 (most of the plots they passed over waited on a tech). Scaling the value, not
+adding land techs as goals: "needs" as plan goals gave the same early gain but displaced the
+military goal (barbarians took 6.04 cities a game against 4.38, Normal). 12 times the old weight
+was as good as 30 at Normal; the gain comes from reordering the first few techs.
+
+Measured at Quick (96 fresh seeds 201-296, 6 civs, 300 turns, `ffh stats`; per-civ means, paired
+t over seeds):
+
+| | base (3) | 36 |
+|---|---|---|
+| Agriculture known at turn 15 / 25 / 35 | 21% / 28% / 51% | 64% / 74% / 91% |
+| Animal Husbandry known at turn 50 / 100 / 150 | 9% / 13% / 31% | 16% / 55% / 82% |
+| Bronze Working known at turn 50 / 100 / 150 | 29% / 52% / 76% | 14% / 37% / 67% |
+| workers with no build queued at turn 15 / 25 / 35 | 79% / 63% / 44% | 56% / 52% / 36% |
+| improvements at turn 25 / 50 / 100 / 150 | 1.0 / 5.0 / 15.9 / 24.5 | 1.5 / 6.0 / 17.8 / 26.3 (t 15.7 / 12.4 / 7.5 / 2.7) |
+| population at turn 50 / 100 / 150 / 200 | 6.6 / 18.0 / 25.7 / 17.8 | 7.1 / 19.1 / 27.8 / 19.5 (t 8.2 / 4.8 / 3.4 / 2.6) |
+| techs at turn 50 / 100 / 150 / 200 | 5.4 / 9.7 / 17.9 / 24.4 | 5.8 / 10.7 / 19.6 / 25.7 (t 13.2 / 12.3 / 6.4 / 2.5) |
+| production at turn 100 / 150 / 200 | 30.5 / 35.6 / 23.0 | 32.0 / 38.3 / 24.9 (t 3.4 / 3.0 / 2.7) |
+| military units at turn 35 / 50 / 100 / 150 | 5.6 / 6.7 / 11.7 / 18.2 | 5.1 / 6.0 / 12.8 / 20.2 (t -8.6 / -8.1 / 3.9 / 3.4) |
+| cities taken by barbarians a game | 8.5 | 6.7 (t -1.9) |
+| cities lost to civs / civs eliminated a game | 14.5 / 5.2 | 15.0 / 5.3 (t 0.6 / 0.3) |
+
+The cost is a smaller army around turns 25-50 (Bronze Working later); from turn 75 the army is
+larger. Against the Rush probe (docs/PROBES.md; the Hippus, Doviello and Clan of Embers in slot 0,
+seeds 301-316 each, 250 turns, the probe itself on the old weight): it took 1.31 cities by turn 100
+against 1.33 at base, survived as often (92%), and its turn-200 share fell from 1723 to 1213 basis
+points (t -3.1): the later Bronze Working did not make the standard AI easier to rush.
 
 **City defense first (`research::defense_goal`).** Under military pressure 4+ (barbarians
 near our cities past turn 60, or a war) while the best city defender we could train is below
@@ -4669,7 +4704,9 @@ its loan general is fighting. None of this runs in the default game, so it moves
   them go out under a held threat founded more cities but lost many more to the barbarians
   (measured), so the gate stays.
 - Expansion is slow in the first 100 turns (about two cities; second city at turn 70, third at
-  105): a settler costs 120 food and hammers, 6-9 a turn from a size-3 capital, and cities wait
+  105): a settler costs 220 food and hammers at Normal speed (its 120 plus the new-city production value
+  the rules add to every settler, `player_get_new_city_production_value`; 145 at Quick), 6-9 a turn
+  from a size-3 capital, and cities wait
   for size 3-4 and for the barbarians to leave. Faster openings cost research by turn 300, for
   everyone and for one civilization against the rest (measured again 2026-10-21, an expert
   opening in four parts: docs/AI_LOG.md, "Expansion: the expert opening"); the levers left are

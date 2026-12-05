@@ -541,6 +541,15 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, trace: bool) -> Vec<(TechType, i
     out
 }
 
+/// The plots a tech's improvements are counted on ([`builds_value`]): the best few, what a
+/// worker improves before the next tech.
+const LAND_PLOTS: usize = 6;
+/// The weight of a tech's improvements on those plots. It must compete with the plan
+/// ([`PLAN_VALUE`]): at 3 a pasture on a pig (about 200 a plot) was worth a few hundred against
+/// the plan's 6000, so Agriculture and Animal Husbandry came after the plan's whole list while the
+/// workers waited (docs/AI.md, "Research"; measured 2026-12-05 at 36 against 3).
+const LAND_WEIGHT: i32 = 36;
+
 /// Improvements unlocked by `t`: value of building them on our land. The mana deposits `t` makes
 /// count are valued apart (`mana::tech_value`; no improvement can stand on them).
 fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
@@ -606,7 +615,7 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
         }
         gains.sort_unstable_by(|a, b| b.cmp(a));
         // A worker improves a handful of plots before the next tech: count the best few.
-        total += gains.iter().take(6).sum::<i32>() * 3;
+        total += gains.iter().take(LAND_PLOTS).sum::<i32>() * LAND_WEIGHT;
     }
     total
 }

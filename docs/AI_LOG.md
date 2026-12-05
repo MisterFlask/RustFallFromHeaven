@@ -32,6 +32,42 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Research for the land: the improvements' weight against the plan (2026-12-05; kept)
+
+1. **Why it made sense.** Counted at Normal speed (16 seeds, 96 civs): Agriculture (80 beakers,
+   the cheapest tech) known by 19% of civs at turn 25, Animal Husbandry by 10% at turn 100 while
+   0.65-0.9 unimproved pasture resources a civ sat in city radius; workers took 63-80% of the
+   hammers through turn 25 and 79% of them were idle at turn 25, two thirds of the unimproved
+   worked plots they passed over waiting on a tech. The cause was the score's scale: a plan tech
+   gets 6000 shared along its path, a tech's improvements (`builds_value`, best six plots times 3)
+   a few hundred (seed 1's Malakim, pig, horse, ivory and flood plains at the capital: Agriculture
+   86,000 against Crafting's 531,250 on turn 1, learned on turn 66). The two attempts to train
+   fewer workers ("Worker demand only where a build is possible now", and docs/AI.md, "Workers")
+   had already pointed here.
+2. **What the games showed.** At Normal, the land line times 12 (36 instead of 3) on seeds
+   101-148: improvements +39% at turn 50 and +16% at 100, population +8-12% through turn 150,
+   techs +9-10%, military -8% at turn 50 and level later, barbarian captures 5.44 -> 4.42 a game;
+   30 times was no better than 12. Plan goals for the land techs instead ("needs") gave the same
+   early gain but displaced the military goal (barbarians 6.04 cities a game against 4.38);
+   happiness buildings weighted 8 times in research did nothing. Re-measured at Quick (the
+   default since 2026-12-04) on fresh seeds 201-296, 300 turns, with 36 as a named constant
+   (`research::LAND_WEIGHT`): Agriculture known at turn 25 by 74% (28%), Animal Husbandry at turn
+   100 by 55% (13%), Bronze Working at turn 100 by 37% (52%); workers with no build queued at turn
+   15 / 25 / 35 56% / 52% / 36% (79% / 63% / 44%); improvements +54% at turn 25, +19% at 50, +12%
+   at 100 (t 15.7, 12.4, 7.5); population +6-9% from turn 35 to 300 (t 8.2 at 50, 2.6 at 200);
+   techs +8-11% through turn 150 (t 6-13); production +5-9% from turn 100; military -10% at turns
+   35-50 (t -8), +10% from turn 100; cities taken by barbarians 8.5 -> 6.7 a game (t -1.9); cities
+   lost to civs and eliminations flat. The Rush probe (Hippus, Doviello, Clan of Embers in slot 0,
+   16 seeds each, the probe on the old weight) took 1.31 cities by turn 100 against 1.33, survived
+   as often (92%), and its turn-200 share fell 1723 -> 1213 (t -3.1).
+3. **What it implies.** The early army gap (turns 25-50, from the later Bronze Working) did not
+   turn into lost cities, against barbarians or the Rush; the faster economy pays for a larger
+   army from turn 75. A term the plan must not drown needs a scale that can compete with it: a
+   weight, not another goal. Not pursued: the happiness cap (37% of cities at their cap at turn
+   150 at Normal, holding 49% of the people) is FFH2's own rule set, cities reach it sooner with
+   this change, and the two knobs tried at Normal (research weight on happiness buildings x8,
+   building value at the cap 180 -> 400) moved little; it waits for a counted failure at Quick.
+
 ## Supply lines removed with the rule (2026-11-29; the owner's decision, a rules change)
 
 Supply lines (docs/SUPPLY.md; the rule and its measures are in that file as of `b7dade1d`) were
@@ -1366,16 +1402,17 @@ buildings while a city grows toward its next settler.
    opening's cities went: at turn 150 commerce +0.4 for +0.6 cities, while maintenance rose 1.6
    gold (t 5.4) and the research slider fell 7.6 points -- a size-1 FfH city costs more than it
    gives for dozens of turns.
-3. **What it implies.** The pace is bounded by what a settler costs (120 food and hammers at
-   6-9 a turn from a size-3 capital) and by FfH's early maintenance, not by the production
-   ladder: freeing slots and hammers does not bring settlers sooner, and settling past a lair
-   loses the city. The original AI expands slower still (4.4 cities at turn 200 against our 5.3,
-   head-to-head games) and is richer (research 78 against 46, markets in 68% of its cities). The
-   expert levers left are development, not pace: more commerce per new city (cottages, river and
-   coastal sites, markets) and clearing a lair that blocks expansion (the lair guard on a fort
-   beats warriors; it takes axemen or archers -- item 3, unit choices). A balance note: the rules
-   start barbarian cities once civilizations average two cities and size them by the number of
-   civ cities (`createBarbarianCities`), so any faster opening brings them sooner.
+3. **What it implies.** The pace is bounded by what a settler costs (220 food and hammers at Normal
+   speed, its 120 plus the new-city production value, at 6-9 a turn from a size-3 capital) and by
+   FfH's early maintenance, not by the production ladder: freeing slots and hammers does not bring
+   settlers sooner, and settling past a lair loses the city. The original AI expands slower still
+   (4.4 cities at turn 200 against our 5.3, head-to-head games) and is richer (research 78 against
+   46, markets in 68% of its cities). The expert levers left are development, not pace: more
+   commerce per new city (cottages, river and coastal sites, markets) and clearing a lair that
+   blocks expansion (the lair guard on a fort beats warriors; it takes axemen or archers -- item 3,
+   unit choices). A balance note: the rules start barbarian cities once civilizations average two
+   cities and size them by the number of civ cities (`createBarbarianCities`), so any faster opening
+   brings them sooner.
 
 ## Workers and citizens (2026-10-21)
 
