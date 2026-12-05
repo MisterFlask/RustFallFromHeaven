@@ -12,6 +12,7 @@ use ffh_core::ids::*;
 use ffh_data::*;
 
 use crate::expansion::SettlerPlan;
+use crate::production_alloc::{self as alloc, Writer};
 use crate::sites;
 use crate::view::type_attack_power;
 use crate::Ai;
@@ -25,19 +26,25 @@ pub enum Choice {
 }
 
 pub fn choose(ai: &Ai, g: &mut Game, c: CityId) {
+    choose_by(ai, g, c, Writer::Production);
+}
+
+/// [`choose`], its orders written by `w` (docs/AI_ARCHITECTURE.md, Phase 5a: the writer is who
+/// asked for the choice).
+pub(crate) fn choose_by(ai: &Ai, g: &mut Game, c: CityId, w: Writer) {
     let p = g.cities[c].owner;
     // Asked again with an order of its own queued (production made dirty, or the head is a process
     // the rules re-ask about every turn): a process gives way to a fresh choice; anything else
     // keeps being built. The empire orders at the front are the player's, not the city's
     // (docs/GOVERNORS.md): behind them the city chooses as with an empty queue.
     match own_order(g, c).map(|o| o.order_type == OrderType::ORDER_MAINTAIN) {
-        Some(true) => clear_own_orders(g, c),
+        Some(true) => clear_own_orders(g, c, w),
         Some(false) => return,
         None => {}
     }
     if g.player_is_barbarian(p) {
         // FfH barbarian cities pick from a fixed list (CustomFunctions.BarbCityProduction).
-        if g.cf_barb_city_production(c) {
+        if alloc::barbarian_list(g, w, c) {
             return;
         }
     }
@@ -62,14 +69,14 @@ pub fn choose(ai: &Ai, g: &mut Game, c: CityId) {
             }
         }
         g.tel_decision(p, "production", type_name(g, choice), why, 0, String::new);
-        push(g, c, choice);
+        push(g, c, choice, w);
     }
     if g.cities[c].order_queue.is_empty() {
         // Never leave a city idle: anything it can make.
         if let Some(choice) = fallback(g, c) {
             crate::trace!(g, p, "{} size {} falls back to {}", g.cities[c].name, g.cities[c].population, choice_name(g, choice));
             g.tel_decision(p, "production", type_name(g, choice), "fallback", 0, String::new);
-            push(g, c, choice);
+            push(g, c, choice, w);
         }
     }
 }
@@ -105,29 +112,27 @@ fn own_production_unit(g: &Game, c: CityId) -> Option<UnitType> {
     own_order(g, c).filter(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 >= 0).map(|o| UnitType::from_usize(o.data1 as usize))
 }
 
-/// City `c`'s own orders are taken off its queue (what was put into them stays with each item, as
-/// the rules keep it): the player's empire orders at its front stay (docs/GOVERNORS.md).
-pub(crate) fn clear_own_orders(g: &mut Game, c: CityId) {
+/// City `c`'s own orders are taken off its queue by `w` (what was put into them stays with each
+/// item, as the rules keep it): the player's empire orders at its front stay (docs/GOVERNORS.md).
+pub(crate) fn clear_own_orders(g: &mut Game, c: CityId, w: Writer) {
     // (A world ritual under way stays: taken off, it would be abandoned.)
     if crate::world_rituals::locked(g, c) {
         return;
     }
-    let lead = g.city_lead_orders(c);
-    while g.cities.contains(c) && g.cities[c].order_queue.len() > lead {
-        g.city_pop_order(c, lead as i32, false, false);
-    }
+    alloc::clear_own(g, w, c);
 }
 
-pub fn push(g: &mut Game, c: CityId, choice: Choice) {
+/// `choice` goes first in city `c`'s queue (behind its empire orders), written by `w`.
+pub fn push(g: &mut Game, c: CityId, choice: Choice, w: Writer) {
     // (Nothing goes in front of a world ritual under way: it would be abandoned.)
     if crate::world_rituals::locked(g, c) {
         return;
     }
     match choice {
-        Choice::Train(u, unit_ai) => g.city_push_order(c, OrderType::ORDER_TRAIN, u.i(), unit_ai.i(), false, false, false, false),
-        Choice::Construct(b) => g.city_push_order(c, OrderType::ORDER_CONSTRUCT, b.i(), -1, false, false, false, false),
-        Choice::Create(pr) => g.city_push_order(c, OrderType::ORDER_CREATE, pr.i(), -1, false, false, false, false),
-        Choice::Maintain(pr) => g.city_push_order(c, OrderType::ORDER_MAINTAIN, pr.i(), -1, false, false, false, false),
+        Choice::Train(u, unit_ai) => alloc::push(g, w, c, OrderType::ORDER_TRAIN, u.i(), unit_ai.i(), false, false, false, false),
+        Choice::Construct(b) => alloc::push(g, w, c, OrderType::ORDER_CONSTRUCT, b.i(), -1, false, false, false, false),
+        Choice::Create(pr) => alloc::push(g, w, c, OrderType::ORDER_CREATE, pr.i(), -1, false, false, false, false),
+        Choice::Maintain(pr) => alloc::push(g, w, c, OrderType::ORDER_MAINTAIN, pr.i(), -1, false, false, false, false),
     }
 }
 
@@ -145,7 +150,7 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
             if !building_ship && !crate::world_rituals::locked(g, c) && crate::naval::num_transports(g, p) == 0 && local_threat(g, p, q, 2) == 0 {
                 if let Some(u) = best_unit(g, c, Role::Transport) {
                     crate::trace!(g, p, "{}: a ship for the waiting settler", g.cities[c].name);
-                    g.city_push_order(c, OrderType::ORDER_TRAIN, u.i(), UnitAIType::UNITAI_SETTLER_SEA.i(), false, false, false, false);
+                    alloc::push(g, Writer::Emergency, c, OrderType::ORDER_TRAIN, u.i(), UnitAIType::UNITAI_SETTLER_SEA.i(), false, false, false, false);
                 }
             }
         }
@@ -163,7 +168,7 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
         // A city run by hand in danger drops the muster picks leading its queue for its defender
         // (as a governed one drops its empire orders: `governor::yield_to_defense`).
         if !g.city_is_governed(c) && endangered && g.cities[c].order_queue.iter().any(|o| o.muster.is_some()) && best_unit(g, c, Role::Defense).is_some() {
-            let n = crate::armies::drop_muster_picks(g, c);
+            let n = crate::armies::drop_muster_picks(g, c, Writer::Emergency);
             crate::trace!(g, p, "{} (threat {threat}, defense {defense}, {defenders} defenders): {n} muster picks give way to the garrison", g.cities[c].name);
             if !g.cities.contains(c) || g.cities[c].order_queue.is_empty() {
                 continue;
@@ -177,8 +182,8 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
             let exposed = g.game_turn() > 30 && defenders < 2 && second_defender_wanted(g, p, c, plot, defenders, local_threat(g, p, plot, 3), defense);
             if exposed && !building_fighter && g.city_production_turns_left(c) > 3 && !g.player_is_barbarian(p) && best_unit(g, c, Role::Defense).is_some() && switch_gets_fighter(ai, g, c) {
                 crate::trace!(g, p, "{}: second defender first", g.cities[c].name);
-                clear_own_orders(g, c);
-                choose(ai, g, c);
+                clear_own_orders(g, c, Writer::Emergency);
+                choose_by(ai, g, c, Writer::Emergency);
             }
             continue;
         }
@@ -190,8 +195,8 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
             continue;
         }
         crate::trace!(g, p, "{} under threat {} (defense {}): switching to defense", g.cities[c].name, threat, defense);
-        clear_own_orders(g, c);
-        choose(ai, g, c);
+        clear_own_orders(g, c, Writer::Emergency);
+        choose_by(ai, g, c, Writer::Emergency);
     }
 }
 
@@ -1217,8 +1222,8 @@ pub fn trouble_rebuild(ai: &Ai, g: &mut Game, p: PlayerId) {
         // Alternatives: what it replaces (turns left), and the ladder step that chose the building.
         let left = g.city_production_turns_left(c) as i64;
         g.tel_decision(p, "production", &d.buildings[b].base.type_, "trouble_rebuild", f.deficit() as i64, || ffh_core::telemetry::tel_alts([(current, left), (why, 0)]));
-        clear_own_orders(g, c);
-        push(g, c, Choice::Construct(b));
+        clear_own_orders(g, c, Writer::TroubleRebuild);
+        push(g, c, Choice::Construct(b), Writer::TroubleRebuild);
     }
 }
 

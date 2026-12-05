@@ -62,6 +62,7 @@ pub mod predict;
 pub mod prices;
 pub mod probes;
 pub mod production;
+pub mod production_alloc;
 pub mod raids;
 pub mod raid_wars;
 pub mod reach;

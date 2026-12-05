@@ -38,6 +38,7 @@ use ffh_core::ids::*;
 use ffh_data::*;
 
 use crate::production::{self as prod, Choice, Role};
+use crate::production_alloc::{self as alloc, Writer};
 use crate::Ai;
 
 /// What a governed city builds now, and why: the garrison its quota asks for ([`garrison_need`];
@@ -268,7 +269,7 @@ pub fn choose_governance(g: &mut Game, p: PlayerId) {
     let want = wants_governors(g, p);
     for c in g.players[p].cities.clone() {
         if g.cities.contains(c) && !g.cities[c].outpost && g.city_is_governed(c) != want {
-            let _ = g.player_set_city_governed(p, c, want);
+            let _ = alloc::set_governed(g, Writer::Governance, p, c, want);
         }
     }
 }
@@ -301,12 +302,12 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
             if let Choice::Construct(b) = choice {
                 if empire_order(g, choice).is_none() && at_choice_point(g, c) {
                     if let Some(w) = wonder_beside(g, c, b) {
-                        place(g, c, Choice::Construct(w), "wonder_beside");
+                        place(g, c, Choice::Construct(w), "wonder_beside", Writer::Governor);
                         continue;
                     }
                 }
             }
-            place(g, c, choice, why);
+            place(g, c, choice, why, Writer::Governor);
         }
     }
     // Any safe governed coastal city (not only the top 4 production cities) can train Work Boats
@@ -324,7 +325,7 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
         let need = prod::sea_resources_unimproved_reachable(g, c);
         if need > 0 && prod::count_ai(g, p, UnitAIType::UNITAI_WORKER_SEA) < need.min(n_cities.max(2)) {
             if let Some(u) = prod::best_unit(g, c, Role::SeaWorker) {
-                place(g, c, Choice::Train(u, UnitAIType::UNITAI_WORKER_SEA), "work_boat");
+                place(g, c, Choice::Train(u, UnitAIType::UNITAI_WORKER_SEA), "work_boat", Writer::Governor);
             }
         }
     }
@@ -397,15 +398,15 @@ fn at_choice_point(g: &Game, c: CityId) -> bool {
 }
 
 /// The production choice `choice` (made for `why`) becomes an empire order in governed city `c`
-/// if it is one ([`empire_order`]; a unit keeps its unit AI and stands in the city when trained).
-/// Whether it was placed.
-pub(crate) fn place(g: &mut Game, c: CityId, choice: Choice, why: &'static str) -> bool {
+/// if it is one ([`empire_order`]; a unit keeps its unit AI and stands in the city when trained),
+/// written by `w`. Whether it was placed.
+pub(crate) fn place(g: &mut Game, c: CityId, choice: Choice, why: &'static str, w: Writer) -> bool {
     let p = g.cities[c].owner;
     let Some((order, data1, data2)) = empire_order(g, choice) else {
         crate::trace!(g, p, "governors: {} leaves {} to its governor ({why})", g.d.text.name(&g.cities[c].name), prod::choice_name(g, choice));
         return false;
     };
-    match g.city_push_empire_order(p, c, order, data1, data2) {
+    match alloc::push_empire(g, w, p, c, order, data1, data2) {
         Ok(()) => {
             crate::trace!(g, p, "governors: empire order in {}: {} ({why})", g.d.text.name(&g.cities[c].name), prod::choice_name(g, choice));
             g.tel_decision(p, "empire_order", prod::type_name(g, choice), why, 0, String::new);
@@ -457,15 +458,15 @@ fn yield_to_defense(ai: &Ai, g: &mut Game, c: CityId) {
             _ => "?",
         };
         crate::trace!(g, p, "governors: {} (threat {threat}, defense {defense}, {defenders} defenders): empire order {what} gives way to the garrison", g.d.text.name(&g.cities[c].name));
-        if g.city_remove_empire_order(p, c, i).is_err() {
+        if alloc::remove_empire(g, Writer::GovernorYield, p, c, i).is_err() {
             return;
         }
     }
     if !g.cities.contains(c) {
         return;
     }
-    prod::clear_own_orders(g, c);
-    prod::choose(ai, g, c);
+    prod::clear_own_orders(g, c, Writer::GovernorYield);
+    prod::choose_by(ai, g, c, Writer::GovernorYield);
 }
 
 /// The AI's empire priorities (at most `GOVERNOR_MAX_PRIORITIES`), set when they change
@@ -657,14 +658,14 @@ mod tests {
         let own = g.cities[c].order_queue.len();
         assert!(own > 0 && !g.cities[c].order_queue[0].empire, "the governor's order");
         let w = warrior(&g);
-        assert!(place(&mut g, c, Choice::Train(w, UnitAIType::UNITAI_ATTACK), "test"));
+        assert!(place(&mut g, c, Choice::Train(w, UnitAIType::UNITAI_ATTACK), "test", Writer::Governor));
         let q = &g.cities[c].order_queue;
         assert_eq!(q.len(), own + 1);
         assert!(q[0].empire && q[0].order_type == OrderType::ORDER_TRAIN && q[0].data1 == w.i());
         assert_eq!(q[0].data2, UnitAIType::UNITAI_ATTACK.i());
         assert!(!q[1].empire, "the governor's order resumes after it");
         let ordinary = g.d.buildings.keys().find(|&b| !g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) && g.city_can_construct(c, b, false, false, false)).expect("a building");
-        assert!(!place(&mut g, c, Choice::Construct(ordinary), "test"));
+        assert!(!place(&mut g, c, Choice::Construct(ordinary), "test", Writer::Governor));
         assert_eq!(g.cities[c].order_queue.len(), own + 1);
     }
 

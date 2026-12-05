@@ -123,7 +123,8 @@ searches, Python callbacks). `ffh-ai` is a new design with two hard requirements
 and determinism -- and a standing cost preference:
 
 - **Legal play only.** It acts through the same rules APIs a human would: missions pushed on
-  selection groups (`group_push_mission`), city orders (`city_push_order`), research
+  selection groups (`group_push_mission`), city orders (`city_push_order`, all through
+  `production_alloc.rs`: "Cities", "Who writes city orders"), research
   (`player_push_research`), civics/religion/sliders, deals (`implement_deal`), spells
   (`unit_cast`), upgrades/promotions, scrapping. The rules decide what is allowed; a rules
   bug is reported, never worked around in the AI.
@@ -382,6 +383,29 @@ steps (the barbarian force, the army interleave, `campaign::army_choice`) go thr
 `production::attacker_unit`: while the best attacker is tier 1, the fourth and fifth of every
 five attackers (alive and in training) are the back-row unit the player has fewest of, trained
 with the attack AI so they march with the Warriors. Ad hoc, not measured as a decision.
+
+**Who writes city orders** (`production_alloc.rs`; docs/AI_ARCHITECTURE.md, Phase 5a). Every call
+the AI makes to the rules' order API (`city_push_order`, `city_push_empire_order`, `city_pop_order`,
+`city_remove_empire_order`, `army_muster`, `army_muster_remove`, `player_set_city_governed`,
+`cf_barb_city_production`) goes through `production_alloc`, tagged with its writer:
+- `Production`: `production::choose`, the city's own choice when the rules ask (the ladder above,
+  or the governor's in a governed city), its fallback, a process giving way, a barbarian city's list;
+- `Emergency`: `production::emergency` (the ship for a waiting settler; the switch to a defender,
+  own orders cleared and chosen again; muster picks dropped, `armies::drop_muster_picks`);
+- `TroubleRebuild`: `production::trouble_rebuild`;
+- `Governor`: `governor::turn`'s empire orders; `GovernorYield`: `governor::yield_to_defense`;
+  `Governance`: `governor::choose_governance`;
+- `MainArmy` and `MusterPick`: `armies::reinforce`'s empire orders and muster picks;
+- `Caravan`: `caravans::turn`; `Expansion`: `expansion::prepare_escorts`;
+- `Ritual`: `world_rituals::turn`; `CardRitual`: `cards_world_spells_2`'s card rituals;
+  `WorldSpell`: the Bazaar of Wonders (`cards_world_spells`); `CardUnits`: the cards' units
+  (`cards_battle_magic`, `cards_battle_more`).
+
+The decisions stay in their modules and write at the moment they did (the same calls with the same arguments); Phase 5b
+turns them into demands placed from `production_alloc`. With telemetry on, each write is an
+`order_write` decision (docs/TELEMETRY.md), and `vital_signs.py` section 11 counts the city
+player-turns written by more than one writer and the writes that undo another writer's order the
+same player-turn, by writer pair.
 
 **Effects in the rules' code** (`code_effects.rs`, once switch `CODE_EFFECTS`). FfH 0.41 gives a
 building's plain effects in the XML, which the value above reads, and its special ones in Python,

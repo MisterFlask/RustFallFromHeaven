@@ -76,7 +76,7 @@ pub fn turn(g: &mut Game, v: &View) {
     let d = g.d;
     crate::trace!(g, p, "world ritual {} in {}", d.projects[pr].base.type_, g.cities[c].name);
     g.tel_decision(p, "production", &d.projects[pr].base.type_, "world_ritual", 0, String::new);
-    g.city_push_order(c, OrderType::ORDER_CREATE, pr.i(), -1, false, false, false, false);
+    crate::production_alloc::push(g, crate::production_alloc::Writer::Ritual, c, OrderType::ORDER_CREATE, pr.i(), -1, false, false, false, false);
 }
 
 /// A civilization's own condition to start its ritual `pr`: Upgrade (the Luchuirp's: a stack of
