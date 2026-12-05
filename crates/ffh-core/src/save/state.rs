@@ -46,7 +46,7 @@ persist_newtype!(
     TerrainType, TradeableItem, TraitType, UnitAIType, UnitArtStyleType, UnitClassType,
     UnitCombatType, UnitType, UpkeepType, VictoryType, VoteSourceType, VoteType, WarPlanType,
     WorldSizeType, YieldType, CityRoleType,
-    BuildingTierType, ResearchPathType,
+    BuildingTierType,
 );
 
 persist_enum!(ActionKind { 0 => None, 1 => Strike, 2 => Charge, 3 => Stab, 4 => Shoot, 5 => Spell, 6 => Bombard, 7 => Heal });
@@ -668,7 +668,7 @@ persist_struct!(Player {
     ai_num_ai_units, ai_peacetime_trade_value, ai_peacetime_grant_value, ai_gold_traded_to,
     ai_attitude_extra, ai_first_contact, ai_memory_count,
     tributes, armies, army_count, muster_levy_percent, muster_pool,
-    governor_priorities, once_spells, card_traits, alignment_attitude, research_path,
+    governor_priorities, once_spells, card_traits, alignment_attitude, inspired, inspired_window, inspired_before,
     world_ritual_completions, world_ritual_refunds, world_spell_casts, tithe_target,
     world_ritual_pending, recovering, fallen, absorbed_by, vassal_bonus_to, vassal_bonus_sent,
 });

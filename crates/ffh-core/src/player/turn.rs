@@ -193,6 +193,8 @@ impl Game {
         // Heroes that died return; the dead out of Resurrection's reach are forgotten
         // (unit/fallen.rs).
         self.player_do_fallen(p);
+        // A new window of Inspiration draws this player's Inspired techs (player/inspiration.rs).
+        self.player_do_inspiration(p);
 
         let turn = self.game_turn();
         self.ev_begin_player_turn(turn, p);

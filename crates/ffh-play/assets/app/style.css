@@ -31,6 +31,8 @@
   --dim: var(--c-stone);
   --em: var(--c-vellum);
   --accent: var(--c-gold);
+  /* Inspiration (docs/PORTING.md, "Inspiration"): the Inspired techs' mark. */
+  --inspired: var(--c-lilac);
   --accent-fg: var(--c-soot);
   --fire: var(--c-amber);
   --good: var(--c-lichen);
@@ -166,8 +168,9 @@ body[data-phase="running"] #phase { animation: breathe 2.8s ease-in-out infinite
 .stat { white-space: nowrap; display: inline-flex; align-items: center; gap: calc(var(--u) * 2); }
 .stat > span:not(.num) + .num { margin-left: 3px; }
 .stat .icon.gold { color: var(--c-ochre); }
-.stat.research, .stat.doctrine { background: none; border: 1px solid transparent; padding: 1px 6px; }
-.stat.research:hover, .stat.doctrine:hover { border-color: var(--line); }
+.stat.research, .stat.inspired { background: none; border: 1px solid transparent; padding: 1px 6px; }
+.stat.research:hover, .stat.inspired:hover { border-color: var(--line); }
+.stat .icon.inspired-star { color: var(--inspired); }
 .bar { display: inline-block; width: 52px; height: 6px; background: var(--c-iron); overflow: hidden; margin-left: 4px; box-shadow: 0 0 0 1px var(--c-void); }
 .bar .fill { display: block; height: 100%; background: var(--c-frost); }
 .armageddon .icon { color: var(--c-crimson); }
@@ -486,26 +489,24 @@ button.option small { color: var(--dim); }
 .perk-rule { display: block; white-space: normal; }
 button.option > .perk { width: 100%; }
 button.option.current { border-color: var(--c-olive); background: var(--c-moss-dk); }
-.research-path { margin: 2px 0; }
-/* Research paths (docs/PORTING.md, "Research paths"): the committed path's card, the others for
-   reference, the tech tree's mark and the top bar's tag. */
-.path-card { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; margin: 4px 0; border: 1px solid #3a4560; border-radius: 3px; }
-.path-card small { color: var(--dim); }
-.path-card.current { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
-.path-card.other { opacity: 0.7; }
-.path-list { max-height: 55vh; overflow-y: auto; }
-button.tech.on-path { outline: 2px solid var(--accent); outline-offset: -2px; }
-.path-mark { display: inline-block; width: 0.9em; height: 0.9em; margin: 0 2px; vertical-align: -0.1em; outline: 2px solid var(--accent); outline-offset: -2px; }
-.path-tag { color: var(--accent); }
+/* Inspiration (docs/PORTING.md, "Inspiration"): in the tech tree an Inspired tech has a star and a
+   thick outline, a tech on the way to one a thin outline; the header's line names them. */
+button.tech.inspired { outline: 1px solid var(--inspired); outline-offset: 2px; }
+button.tech.inspired-target { outline: 2px solid var(--inspired); outline-offset: 2px; }
+button.tech.inspired-target .tech-name { max-width: calc(100% - 22px); }
+button.tech .tech-inspired { position: absolute; top: 2px; right: 5px; color: var(--inspired); font: 700 13px/16px sans-serif; }
+button.tech .tech-queue + .tech-inspired { right: 22px; }
+.inspired-label { color: var(--inspired); }
+button.link.inspired-tech { color: var(--inspired); }
 /* A tech's research multipliers (empire.js researchModsRow; tooltip: .tip-mods). */
 .mods { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12px; }
 .mod-chip { padding: 0 5px; border: 1px solid #3a4560; border-radius: 3px; color: var(--dim); white-space: nowrap; }
-.mod-chip.mod-path { border-color: var(--accent); color: var(--accent); }
+.mod-chip.mod-inspired { border-color: var(--inspired); color: var(--inspired); }
 .mod-chip.mod-feature { border-color: var(--good); color: var(--good); }
 .mod-total { color: var(--c-vellum, inherit); font-weight: 600; white-space: nowrap; }
 .tip-mods { margin: 4px 0; }
 button.tech .tech-mult { color: var(--c-vellum); }
-button.tech.on-path .tech-mult { color: var(--accent); }
+button.tech:is(.inspired, .inspired-target) .tech-mult { color: var(--inspired); }
 .build-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px; }
 button.build { display: flex; justify-content: space-between; gap: 8px; text-align: left; padding: 4px 8px; }
 button.build.current { border-color: var(--c-bone); color: var(--c-vellum); }
@@ -865,7 +866,7 @@ h4.sub { margin: 8px 0 2px; font-size: 0.9em; }
 }
 .techtree .research-bar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; }
 .techtree .research-state { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.techtree .research-path { margin: 0; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.techtree .inspiration-line { margin: 0; font-size: 13px; }
 .techtree .research-head > .cards-line { flex-basis: 100%; margin: 2px 0 0; }
 button.tree-current-pill {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
@@ -929,7 +930,6 @@ button.tree-lane-pill {
   background: var(--c-coal); color: var(--c-stone); font-size: 11px; letter-spacing: 0.03em; cursor: pointer;
 }
 button.tree-lane-pill:hover { border-color: var(--c-gold); color: var(--c-vellum); }
-button.tree-lane-pill.doctrine { border-color: var(--c-gold); color: var(--c-gold); background: rgba(240, 180, 67, 0.12); }
 /* The tree's view: a visible scrollbar, and edge fades where more of it lies beyond (empire.js
    sets .more-right/.more-down on scroll). */
 .tree-wrap { position: relative; display: flex; flex: 1; min-height: 160px; }
@@ -949,17 +949,13 @@ button.tree-lane-pill.doctrine { border-color: var(--c-gold); color: var(--c-gol
 .tree-lines { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .tree-lines path { fill: none; stroke: #7f93c4; stroke-width: 2; opacity: 0.85; transition: stroke 120ms ease, opacity 120ms ease; }
 .tree-lines path.have { stroke: #8fbf5a; }
-/* A line between two bands (research paths): fainter until lit. */
+/* A line between two bands (tech lanes): fainter until lit. */
 .tree-lines path.cross { opacity: 0.45; }
-/* The bands, one per research path: alternating stripes across the tree (over its margin), each
-   with the path's name in the gap above it, held at the scroll area's left edge; the adopted
-   doctrine's band is marked in gold. */
+/* The bands, one per tech lane: alternating stripes across the tree (over its margin), each
+   with the lane's name in the gap above it, held at the scroll area's left edge. */
 .tree-lane { position: absolute; left: -12px; right: -12px; pointer-events: none; border-top: 1px solid rgba(160, 175, 210, 0.1); }
 .tree-lane.odd { background: rgba(160, 175, 210, 0.05); }
-.tree-lane.doctrine { background: rgba(240, 180, 67, 0.08); border-top-color: rgba(240, 180, 67, 0.4); }
 .tree-lane-name { position: sticky; left: 0; z-index: 1; display: inline-flex; align-items: baseline; gap: 6px; margin-top: 5px; padding: 1px 10px 1px 8px; font-size: 12px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); background: rgba(0, 0, 0, 0.6); border-radius: 0 3px 3px 0; white-space: nowrap; }
-.tree-lane.doctrine .tree-lane-name { color: var(--c-gold); box-shadow: inset 2px 0 0 var(--c-gold); }
-.tree-lane-doctrine { font-size: 10px; padding: 0 4px; border: 1px solid currentColor; border-radius: 2px; }
 .tree.focus-selected .tree-lines path { opacity: 0.28; }
 .tree.focus-hover .tree-lines path { opacity: 0.12; }
 .tree.focus .tree-lines path.lit { opacity: 1; stroke: var(--c-gold); stroke-width: 3; }
@@ -1013,6 +1009,8 @@ button.tech.later .tech-name { color: var(--c-stone); }
 .tree-swatch.can { background: #4a3a14; border-color: var(--c-gold); }
 .tree-swatch.queued { background: #1d3050; border-color: var(--c-frost); border-style: dashed; }
 .tree-swatch.later { background: #18223a; border-color: #3a4560; }
+.tree-swatch.inspired { outline: 1px solid var(--inspired); outline-offset: 1px; }
+.tree-swatch.inspired-target { width: auto; height: auto; border: 0; color: var(--inspired); font: 700 12px/12px sans-serif; }
 
 /* Right-hand Selected Tech Details sidebar (.ti-sidebar) and recursive inspector tray (.ti-tray). */
 .ti-sidebar {
@@ -1038,7 +1036,7 @@ button.tech.later .tech-name { color: var(--c-stone); }
 .ti-status.queued { background: rgba(128, 183, 227, 0.12); color: var(--c-frost); border-color: var(--c-frost); border-style: dashed; }
 .ti-status.can { background: rgba(240, 180, 67, 0.18); color: var(--c-gold); border-color: var(--c-gold); }
 .ti-status.later { background: rgba(140, 155, 185, 0.1); color: var(--dim); }
-.ti-doc-star { color: var(--c-gold); font-weight: 700; }
+.ti-inspired { color: var(--inspired); font-weight: 700; }
 .ti-title { margin: 0; font-size: 18px; line-height: 1.2; color: var(--c-vellum); }
 button.ti-mobile-close { display: none; }
 

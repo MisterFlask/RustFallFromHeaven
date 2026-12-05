@@ -18,8 +18,6 @@ import { battleLine, battleLinks } from "./engagements.js";
 import { castTargeted, openPlacement, currentMode } from "./units.js";
 import { casterLine, castsDue } from "./ritual_rows.js";
 import { modalOpen } from "./modals.js";
-import * as api from "./api.js";
-import { openResearchPaths } from "./empire.js";
 import { renderRituals } from "./rituals.js";
 import { isCataclysm, renderCataclysmTop } from "./cataclysm.js";
 
@@ -298,7 +296,6 @@ export function renderTop() {
   const iso = isoSkin();
   const rate = (n) => (iso ? `(${n >= 0 ? "+" : ""}${n})` : `${n >= 0 ? "+" : ""}${n}`);
   const signed = (n) => `${n >= 0 ? "+" : ""}${n}`;
-  const adopted = m.research_path !== null && m.research_path !== undefined;
   const items = [
     h(
       "span.stat.gold",
@@ -321,9 +318,8 @@ export function renderTop() {
       r ? tweenBar("research", r.progress, r.cost, next, r.tech) : null,
       r ? h("span.dim", { title: "Turns to finish this tech" }, small(turns(r.turns))) : null,
     ),
-    // The doctrine (a research path, docs/PORTING.md "Doctrines"): the adopted one, or a reminder
-    // in the warning colour while one can be adopted; a click opens the doctrine chooser.
-    doctrineButton(m, adopted),
+    // Inspiration (docs/PORTING.md, "Inspiration"): the Inspired techs still to research.
+    inspiredButton(m),
     sep(),
     h(
       "button.stat.sliders",
@@ -429,45 +425,29 @@ function applyMenuMode(cataclysm) {
   }
 }
 
-/** Whether a doctrine can be adopted (some research path's `can_commit`, the `techs` query), asked
- *  once a turn while none is adopted; true until the answer comes. */
-const doctrineState = { key: null, open: true, percent: null };
-
-function doctrineOpen() {
-  const key = `${hudGame}|${S.status?.turn ?? ""}`;
-  if (doctrineState.key !== key && !observing()) {
-    doctrineState.key = key;
-    api
-      .query("techs")
-      .then((t) => {
-        const open = (t.paths ?? []).some((p) => p.can_commit);
-        const percent = t.path_percent ?? null;
-        if (open !== doctrineState.open || percent !== doctrineState.percent) {
-          Object.assign(doctrineState, { open, percent });
-          renderTop();
-        }
-      })
-      .catch(() => {});
-  }
-  return doctrineState.open;
-}
-
-/** The top bar's doctrine: the adopted one's name, or "no doctrine" (the warning colour while one
- *  can be adopted); its tooltip says what a doctrine does; a click opens the doctrine chooser. */
-function doctrineButton(m, adopted) {
-  const faster = doctrineState.percent ? `${doctrineState.percent}% faster` : "faster";
-  const what = `A doctrine makes its techs research ${faster} for the rest of the game; it is adopted in the tech tree (Doctrines).`;
-  const open = adopted ? false : doctrineOpen();
-  const name = adopted ? dname("ResearchPathType", m.research_path) : null;
+/** The top bar's Inspired techs (`m.inspired`: drawn and not known yet), none while there are
+ *  none: their count; the tooltip names them and the turn of the next draw; a click opens the
+ *  tech tree, where they are marked. */
+function inspiredButton(m) {
+  const techs = m.inspired ?? [];
+  if (!techs.length) return null;
+  const names = techs.map((t) => dname("TechType", t));
+  const next = m.inspiration_next;
   return h(
-    "button.stat.doctrine",
+    "button.stat.inspired",
     {
-      id: "doctrine-button",
-      title: adopted ? `Doctrine: ${name}. ${what}` : what,
-      "aria-label": adopted ? `Doctrine: ${name}` : "No doctrine",
-      onclick: () => openResearchPaths(),
+      id: "inspired-button",
+      tip: () => [
+        h("div.tip-title", "Inspired techs"),
+        names.map((n) => h("div", n)),
+        next !== null && next !== undefined ? h("div", `Next draw: turn ${next}`) : null,
+        h("div.tip-hint", "Click: the tech tree [F6]"),
+      ],
+      "aria-label": `Inspired: ${names.join(", ")}`,
+      onclick: () => document.dispatchEvent(new CustomEvent("ffh-research")),
     },
-    adopted ? small(name, ".path-tag") : small("no doctrine", open && !observing() ? ".warn" : ".dim"),
+    h("span.icon.inspired-star", { "aria-hidden": "true" }, "★"),
+    small(`Inspired ${techs.length}`),
   );
 }
 

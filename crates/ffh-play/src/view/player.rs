@@ -74,11 +74,15 @@ pub fn techs(v: &Viewer) -> Json {
             "depth" => depths[t.idx()],
             // The tech-specific research multipliers (`player_research_modifier_parts`, percent):
             // known by civilizations met and known alternative prerequisites (added to 100), a
-            // held unique feature and the research path (each multiplying), and the total.
+            // held unique feature and Inspiration (each multiplying), and the total.
             "research_mods" => {
                 let m = g.player_research_modifier_parts(h, t);
-                crate::jobj! { "others" => m.known_by_others, "prereqs" => m.known_prereqs, "feature" => m.feature, "path" => m.path, "total" => m.total }
+                crate::jobj! { "others" => m.known_by_others, "prereqs" => m.known_prereqs, "feature" => m.feature, "inspired" => m.inspired, "total" => m.total }
             },
+            // Inspiration (docs/PORTING.md, "Inspiration"): one of the human's Inspired techs
+            // (`inspired_target`), or in the chain of one (`inspired`: researched faster).
+            "inspired" => g.player_is_inspired(h, t),
+            "inspired_target" => !has && g.players[h].inspired.contains(&t),
             "disabled" => info.disable,
             // What it brings the human (C++ `setTechHelp`), for the research screens' tooltips.
             "help" => help,
@@ -105,58 +109,74 @@ pub fn techs(v: &Viewer) -> Json {
         "queue" => Json::Arr(g.players[h].research_queue.iter().map(|&t| Json::idx(t)).collect()),
         "rate" => g.player_calculate_research_rate(h, None),
         "techs" => Json::Arr(out.collect()),
-        "path" => Json::opt_idx(g.players[h].research_path),
-        "path_percent" => g.d.defines.research_path_percent,
-        "paths" => research_paths(v),
+        "inspiration" => inspiration(v),
+        "lanes" => tech_lanes(v),
     }
 }
 
-/// The research paths for the human (docs/PORTING.md, "Research paths"): each path's techs (for
-/// the human's alignment), which of them its team knows and which it can never research, the
-/// research left on the others, whether every tech it can research is known (`complete`), and
-/// whether the human may commit to it now (`refusal`: the reason it may not; once committed, every
-/// path answers `Committed`).
-pub fn research_paths(v: &Viewer) -> Json {
+/// The human's Inspiration (docs/PORTING.md, "Inspiration"): its Inspired techs (`techs`: each
+/// with the research left on its chain, `left`, the techs of the chain, `chain`, and the turns it
+/// would take at the current rate, `turns`), the percent they research faster, the turn of the next
+/// draw (`next`) and the keyword's reminder.
+pub fn inspiration(v: &Viewer) -> Json {
     let g = v.g;
     let d = g.d;
     let h = v.h;
     let team = v.team;
+    let rate = g.player_calculate_research_rate(h, None).max(0) as i64;
+    let techs: Vec<Json> = g.players[h]
+        .inspired
+        .iter()
+        .map(|&t| {
+            let has = g.team_is_has_tech(team, Some(t));
+            let chain = g.player_inspiration_chain(h, t);
+            // The research left at the Inspired rate (the chain's every tech is Inspired).
+            let left: i64 = chain.iter().map(|&c| g.team_get_research_left(team, c).max(0) as i64).sum();
+            let pct = 100 + g.player_tech_research_bonus_percent(h, t).max(0) as i64;
+            let turns = if has || rate <= 0 { Json::Null } else { Json::from((left * 100 + rate * pct - 1) / (rate * pct)) };
+            crate::jobj! {
+                "tech" => Json::idx(t),
+                "has" => has,
+                "left" => left,
+                "turns" => turns,
+                "chain" => ids(&chain),
+            }
+        })
+        .collect();
+    let keyword = d.t::<KeywordType>("KEYWORD_INSPIRED");
+    crate::jobj! {
+        "techs" => Json::Arr(techs),
+        "percent" => d.defines.inspiration_percent,
+        "next" => g.player_inspiration_next_turn(h),
+        "reminders" => crate::view::keywords::reminders(d, [keyword]),
+    }
+}
+
+/// The tech tree's lanes (`tech_lanes.jsonc`; layout only): each lane's techs (with the tech the
+/// human's alignment adds) and its capstones, in data order.
+pub fn tech_lanes(v: &Viewer) -> Json {
+    let g = v.g;
+    let d = g.d;
+    let alignment = g.players[v.h].alignment;
     Json::Arr(
-        d.research_paths
+        d.tech_lanes
             .keys()
-            .map(|path| {
-                let techs = g.player_research_path_techs(h, path);
-                let open = |t: TechType| !g.team_is_has_tech(team, Some(t)) && g.player_can_ever_research(h, t);
-                let left: i64 = techs.iter().filter(|&&t| open(t)).map(|&t| g.team_get_research_left(team, t).max(0) as i64).sum();
-                let refusal = g.player_research_path_refusal(h, path);
+            .map(|lane| {
+                let info = &d.tech_lanes[lane];
+                let mut techs = info.techs.clone();
+                if let Some(t) = alignment.and_then(|a| info.alignment_techs[a]) {
+                    if !techs.contains(&t) {
+                        techs.push(t);
+                    }
+                }
                 crate::jobj! {
-                    "path" => Json::idx(path),
+                    "lane" => Json::idx(lane),
                     "techs" => ids(&techs),
-                    "known" => ids(&techs.iter().copied().filter(|&t| g.team_is_has_tech(team, Some(t))).collect::<Vec<_>>()),
-                    // Techs of the path closed to the human (another state religion's, ...).
-                    "closed" => ids(&techs.iter().copied().filter(|&t| !g.player_can_ever_research(h, t)).collect::<Vec<_>>()),
-                    "capstones" => ids(&d.research_paths[path].capstones),
-                    "left" => left,
-                    "complete" => g.player_research_path_known(h, path),
-                    "can_commit" => refusal.is_none(),
-                    "refusal" => refusal.map_or(Json::Null, |r| Json::from(research_path_refusal_text(g, r))),
+                    "capstones" => ids(&info.capstones),
                 }
             })
             .collect(),
     )
-}
-
-/// Why the human may not commit to a research path, as the screens and the command's refusal say
-/// it.
-pub fn research_path_refusal_text(g: &ffh_core::game::Game, r: ffh_core::player::research_path::ResearchPathRefusal) -> String {
-    use ffh_core::player::research_path::ResearchPathRefusal as R;
-    let d = g.d;
-    match r {
-        R::NotACiv => "Reason: no civilization.".to_string(),
-        R::Committed(path) => format!("Reason: the {} doctrine is adopted for the rest of the game.", d.text.name(&d.research_paths[path].base.description)),
-        R::Known => "Reason: every tech of the doctrine that this civilization can research is known.".to_string(),
-        R::Closed => "Reason: the doctrine's late techs bring this civilization no unit.".to_string(),
-    }
 }
 
 /// `civics`: each civic option with the current civic and every civic's availability, upkeep
@@ -459,5 +479,27 @@ fn and_list(items: &[String]) -> String {
         0 => String::new(),
         1 => items[0].clone(),
         n => format!("{} and {}", items[..n - 1].join(", "), items[n - 1]),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ffh_data::*;
+
+    /// The Inspired keyword's reminder states the defines' numbers (the text is data, the numbers
+    /// rules: a changed define must change the text too).
+    #[test]
+    fn the_inspired_reminder_states_the_defines() {
+        let d = ffh_data::global();
+        let text = crate::view::keywords::reminder(d, d.t::<KeywordType>("KEYWORD_INSPIRED"));
+        let defs = &d.defines;
+        for part in [
+            format!("{}% faster", defs.inspiration_percent),
+            format!("draws {} Inspired techs", defs.inspiration_count),
+            format!("on turn {} ", defs.inspiration_first_turn),
+            format!("every {} turns", defs.inspiration_window_turns),
+        ] {
+            assert!(text.contains(&part), "{part:?} not in {text:?}");
+        }
     }
 }

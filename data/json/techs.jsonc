@@ -81,7 +81,7 @@
     "power": 8,
     "goody_tech": true,
     "flavors": {"FLAVOR_GROWTH": 80, "FLAVOR_MILITARY": 20},
-    // Not FFH2's: FFH2 also needs Iron Working (docs/PORTING.md, "Research paths").
+    // Not FFH2's: FFH2 also needs Iron Working (docs/PORTING.md, "Prerequisites changed").
     "or_pre_reqs": ["TECH_FERAL_BOND"],
     "button": "Art/Interface/Buttons/TechTree/Animalmastery.dds"
   },

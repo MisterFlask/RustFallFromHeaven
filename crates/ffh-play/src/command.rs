@@ -119,8 +119,6 @@ pub enum Command {
     /// (`to`; `None`: none), for the units it trains from now on.
     CityWaypoint { city: CityId, to: Option<WaypointTo> },
     Research { tech: Option<TechType>, shift: bool },
-    /// Commit to research path `path` (docs/PORTING.md, "Research paths").
-    ResearchPath { path: ResearchPathType },
     /// Merged over the current civics.
     UpdateCivics { civics: Vec<CivicType> },
     PercentChange { commerce: CommerceType, change: i32 },
@@ -530,7 +528,6 @@ pub const COMMAND_NAMES: &[&str] = &[
     "city_sally",
     "city_waypoint",
     "research",
-    "research_path",
     "update_civics",
     "percent_change",
     "convert",
@@ -599,7 +596,6 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("city_sally", &["city", "posture"]),
     ("city_waypoint", &["city", "to"]),
     ("research", &["tech", "shift"]),
-    ("research_path", &["path"]),
     ("update_civics", &["civics"]),
     ("percent_change", &["commerce", "change"]),
     ("convert", &["religion"]),
@@ -838,7 +834,6 @@ impl Command {
             Command::CitySally { .. } => "city_sally",
             Command::CityWaypoint { .. } => "city_waypoint",
             Command::Research { .. } => "research",
-            Command::ResearchPath { .. } => "research_path",
             Command::UpdateCivics { .. } => "update_civics",
             Command::PercentChange { .. } => "percent_change",
             Command::Convert { .. } => "convert",
@@ -971,7 +966,6 @@ impl Command {
             "city_sally" => Command::CitySally { city: j.req("city")?, posture: sally_field(j)? },
             "city_waypoint" => Command::CityWaypoint { city: j.req("city")?, to: waypoint_field(j)? },
             "research" => Command::Research { tech: names::opt_field(d, j, "tech")?, shift: flag("shift")? },
-            "research_path" => Command::ResearchPath { path: names::field(d, j, "path")? },
             "update_civics" => Command::UpdateCivics { civics: names::list_field(d, j, "civics")? },
             "percent_change" => Command::PercentChange { commerce: names::field(d, j, "commerce")?, change: j.req("change")? },
             "convert" => Command::Convert { religion: names::opt_field(d, j, "religion")? },
@@ -1103,7 +1097,6 @@ impl Command {
             Command::CitySally { city, posture } => j.with("city", *city).with("posture", posture.name()),
             Command::CityWaypoint { city, to } => j.with("city", *city).with("to", to.map_or(Json::Null, |t| t.to_json())),
             Command::Research { tech, shift } => j.with("tech", Json::opt_idx(*tech)).with("shift", *shift),
-            Command::ResearchPath { path } => j.with("path", Json::idx(*path)),
             Command::UpdateCivics { civics } => j.with("civics", Json::Arr(civics.iter().map(|&c| Json::idx(c)).collect())),
             Command::PercentChange { commerce, change } => j.with("commerce", Json::idx(*commerce)).with("change", *change),
             Command::Convert { religion } => j.with("religion", Json::opt_idx(*religion)),
@@ -1167,7 +1160,6 @@ impl Command {
             Command::Research { tech, shift } => {
                 format!("research {}{}", tech.map_or("none".to_string(), |t| names::name(d, t).to_string()), if *shift { " (queue)" } else { "" })
             }
-            Command::ResearchPath { path } => format!("adopt doctrine {}", names::name(d, *path)),
             Command::UpdateCivics { civics } => format!("civics {}", civics.iter().map(|&c| names::name(d, c)).collect::<Vec<_>>().join(", ")),
             Command::Event { triggered, event } => format!("event {} for triggered {}", names::name(d, *event), triggered.0),
             Command::Vote { vote, choice } => format!("vote {} on {}", names::player_vote_name(*choice).map_or_else(|| format!("team {}", choice.0), str::to_string), vote.0),
@@ -1276,7 +1268,6 @@ pub enum Action {
     /// (`group_attack_force`, launched by `by`'s group).
     Engage { by: EngageBy, from: PlotIdx, to: PlotIdx, squad: Option<SquadId>, war: Option<TeamId> },
     Research { tech: Option<TechType>, shift: bool },
-    ResearchPath { path: ResearchPathType },
     Revolution { civics: IdxVec<CivicOptionType, Option<CivicType>> },
     PercentChange { commerce: CommerceType, change: i32 },
     Convert { religion: Option<ReligionType> },
@@ -2306,13 +2297,6 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             Plan::Apply(Action::Research { tech: *tech, shift: *shift })
         }
 
-        Command::ResearchPath { path } => {
-            in_range("doctrine", path.idx() as i32, d.research_paths.len())?;
-            if let Some(r) = g.player_research_path_refusal(h, *path) {
-                return Err(cannot(crate::view::player::research_path_refusal_text(g, r)));
-            }
-            Plan::Apply(Action::ResearchPath { path: *path })
-        }
 
         Command::UpdateCivics { civics } => {
             let mut v = g.players[h].civics.clone();
@@ -3041,9 +3025,6 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
                 }
             }
         }
-        Action::ResearchPath { path } => {
-            g.player_commit_research_path(h, *path);
-        }
         Action::Revolution { civics } => g.player_revolution(h, civics, false),
         Action::PercentChange { commerce, change } => g.player_change_commerce_percent(h, *commerce, *change),
         Action::Convert { religion } => g.player_convert(h, *religion),
@@ -3196,7 +3177,6 @@ mod tests {
             Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Muster(CityId(4)) },
             Command::Research { tech: None, shift: false },
             Command::Research { tech: Some(TechType(3)), shift: true },
-            Command::ResearchPath { path: ResearchPathType(2) },
             Command::UpdateCivics { civics: vec![CivicType(1), CivicType(5)] },
             Command::PercentChange { commerce: CommerceType::COMMERCE_GOLD, change: -10 },
             Command::Convert { religion: Some(ReligionType(2)) },

@@ -1,5 +1,5 @@
 // Screens and deferred popups (design §5.1 "Setup and files", "Popups and decisions",
-// "Empire"): new game, load, save, game over, crash and stuck screens, the doctrine chooser,
+// "Empire"): new game, load, save, game over, crash and stuck screens,
 // the event and vote popups, the keys, and a raw request box for testers.
 
 import * as api from "./api.js";
@@ -766,7 +766,7 @@ function howToPlay() {
     "Choose what each city builds when asked; click a city to open its screen.",
     touch ? "End turn ends the turn. A unit waiting for orders is selected first." : "End turn (Enter) ends the turn. While a unit waits for orders, Enter selects it instead.",
     "The advisors are on the rail at the left of the map (on a phone: in the ☰ menu): research, techs, cities, civics, religion, armies, governors, diplomacy.",
-    "The top bar: the turn; gold and its change a turn; research, its progress and the turns left; the doctrine; the commerce rates; the Armageddon counter; mana; the score, your share of the world.",
+    "The top bar: the turn; gold and its change a turn; research, its progress and the turns left; the Inspired techs; the commerce rates; the Armageddon counter; mana; the score, your share of the world.",
     touch ? "Every number and button has a tooltip." : "Point at a number, a button or a plot for its tooltip.",
     "A dialog's (i) button opens the help at its topic.",
     touch ? "Controls lists every gesture and button." : "Keys lists every key.",

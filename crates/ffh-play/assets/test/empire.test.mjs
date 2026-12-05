@@ -1,8 +1,9 @@
 // node --test: the tech tree's layout (app/empire.js `treeLayout`): columns by prerequisite
-// depth, rows in a band per research path, a tech near its prerequisites.
+// depth, rows in a band per tech lane, a tech near its prerequisites; and Inspiration's marks and
+// line (`inspiredFor`, `inspiredMarkText`, `inspirationText`).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { treeLayout, treeRelated, ruleChangeLine, workersChangeLine } from "../app/empire.js";
+import { treeLayout, treeRelated, ruleChangeLine, workersChangeLine, inspiredLeft, inspiredFor, inspiredMarkText, inspirationText } from "../app/empire.js";
 import {
   civUnitOf,
   civBuildingOf,
@@ -14,9 +15,9 @@ import {
 } from "../app/tech_inspector.js";
 
 const tech = (id, depth, and = [], or = []) => ({ tech: id, depth, and, or });
-const path = (id, techs, capstones = []) => ({ path: id, techs, capstones });
+const lane = (id, techs, capstones = []) => ({ lane: id, techs, capstones });
 
-// Two paths: path 10 (techs 2, 4, 6), path 11 (techs 3, 5, 6; 6 is its capstone); 0, 1, 7 in none.
+// Two lanes: lane 10 (techs 2, 4, 6), lane 11 (techs 3, 5, 6; 6 is its capstone); 0, 1, 7 in none.
 const TECHS = [
   tech(0, 0),
   tech(1, 0),
@@ -31,11 +32,11 @@ const TECHS = [
   tech(12, 2, [0]),
   tech(13, 2, [2, 3]),
 ];
-const PATHS = [path(10, [2, 4, 6]), path(11, [3, 5, 6], [6])];
+const LANES = [lane(10, [2, 4, 6]), lane(11, [3, 5, 6], [6])];
 
 /** Checks what holds for any layout of `techs`. */
-function check(techs, paths) {
-  const L = treeLayout(techs, paths);
+function check(techs, lanes) {
+  const L = treeLayout(techs, lanes);
   const byId = new Map(techs.map((x) => [x.tech, x]));
   // Every tech has a lane and a row inside that lane's band.
   for (const x of techs) {
@@ -60,10 +61,10 @@ function check(techs, paths) {
   return L;
 }
 
-test("lanes: a path's techs, a capstone, the neighbours' lane, General", () => {
-  const L = check(TECHS, PATHS);
-  const laneOf = (t) => L.lanes[L.lane.get(t)].path;
-  // In one path: its lane; in two: the one it is a capstone of.
+test("lanes: a lane's techs, a capstone, the neighbours' lane, General", () => {
+  const L = check(TECHS, LANES);
+  const laneOf = (t) => L.lanes[L.lane.get(t)].lane;
+  // In one lane: that lane; in two: the one it is a capstone of.
   assert.deepEqual([2, 4].map(laneOf), [10, 10]);
   assert.deepEqual([3, 5, 6].map(laneOf), [11, 11, 11]);
   // In none: the lane of most of its prerequisites and successors (7: after 4, before 9 which
@@ -79,7 +80,7 @@ test("lanes: a path's techs, a capstone, the neighbours' lane, General", () => {
   assert.equal(laneOf(8), null);
   assert.equal(L.columns, 5);
   // General sits in the middle.
-  assert.equal(L.lanes[1].path, null);
+  assert.equal(L.lanes[1].lane, null);
 });
 
 test("a chain runs straight; a lone column is centred on its prerequisites", () => {
@@ -96,14 +97,14 @@ test("a chain runs straight; a lone column is centred on its prerequisites", () 
 });
 
 test("deterministic, and empty", () => {
-  const a = treeLayout(TECHS, PATHS);
-  const b = treeLayout([...TECHS].reverse(), PATHS);
+  const a = treeLayout(TECHS, LANES);
+  const b = treeLayout([...TECHS].reverse(), LANES);
   assert.deepEqual([...a.row].sort((x, y) => x[0] - y[0]), [...b.row].sort((x, y) => x[0] - y[0]));
   assert.deepEqual(a.lanes, b.lanes);
   assert.deepEqual(treeLayout([], []), { row: new Map(), lane: new Map(), lanes: [], columns: 0, rows: 0 });
-  // Without paths everything is General.
+  // Without lanes everything is General.
   const g = check(TECHS, []);
-  assert.deepEqual(g.lanes.map((l) => l.path), [null]);
+  assert.deepEqual(g.lanes.map((l) => l.lane), [null]);
 });
 
 test("a tech's path (all its prerequisites) and the techs it leads to", () => {
@@ -113,6 +114,41 @@ test("a tech's path (all its prerequisites) and the techs it leads to", () => {
   assert.deepEqual([...path].sort(), [0, 1, 2, 3, 4]);
   assert.deepEqual([...next], [5]);
   assert.deepEqual([...treeRelated(byId, 5).next], []);
+});
+
+// Inspiration: the `techs` query's `inspiration` ({techs: [{tech, has, left, turns, chain}], next}).
+const INSP = {
+  techs: [
+    { tech: 4, has: false, left: 300, turns: 3, chain: [2, 4] },
+    { tech: 6, has: false, left: 900, turns: null, chain: [2, 3, 5, 6] },
+    { tech: 1, has: true, left: 0, turns: null, chain: [] },
+  ],
+  percent: 200,
+  next: 75,
+  reminders: [],
+};
+const NAMES = { 1: "Fishing", 2: "Mining", 3: "Mysticism", 4: "Bronze Working", 5: "Lore", 6: "Sorcery" };
+const name = (t) => NAMES[t];
+
+test("Inspiration: the techs still to research, a tech's mark", () => {
+  assert.deepEqual(inspiredLeft(INSP).map((x) => x.tech), [4, 6]);
+  assert.deepEqual(inspiredLeft(null), []);
+  // A target (whether or not its chain lists it), a tech on the way to two, one to none.
+  assert.deepEqual(inspiredFor(INSP, 4), { target: true, toward: [] });
+  assert.deepEqual(inspiredFor(INSP, 6), { target: true, toward: [] });
+  assert.deepEqual(inspiredFor(INSP, 2), { target: false, toward: [4, 6] });
+  assert.deepEqual(inspiredFor(INSP, 5), { target: false, toward: [6] });
+  // A known Inspired tech marks nothing.
+  assert.deepEqual(inspiredFor(INSP, 1), { target: false, toward: [] });
+  assert.equal(inspiredMarkText(inspiredFor(INSP, 4), name), "★ Inspired");
+  assert.equal(inspiredMarkText(inspiredFor(INSP, 2), name), "Inspired: on the way to Bronze Working, Sorcery");
+  assert.equal(inspiredMarkText(inspiredFor(INSP, 0), name), null);
+});
+
+test("Inspiration's line: the techs with their turns and the next draw; the next draw alone before one", () => {
+  assert.equal(inspirationText(INSP, name), "Inspired: Bronze Working (3 turns), Sorcery · Next draw: turn 75");
+  assert.equal(inspirationText({ techs: [], next: 25 }, name), "Next Inspired draw: turn 25");
+  assert.equal(inspirationText({ techs: [{ tech: 1, has: true, turns: null, chain: [] }], next: 125 }, name), "Next Inspired draw: turn 125");
 });
 
 // This game's governors: the civics preview's line of who will run the cities.

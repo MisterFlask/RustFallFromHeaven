@@ -195,9 +195,19 @@
   //      (max_player_instances) is the number its owner trains at the normal cost; past it, each
   //      one costs this percent of the normal cost. A class with hard_limit keeps FFH2's limit. ====
   "NATIONAL_UNIT_OVER_LIMIT_COST_PERCENT": 500,
-  // ==== Research paths (research_paths.jsonc; docs/PORTING.md, "Changes from FFH2"). A player
-  //      committed to a path researches its techs this percent faster. ====
-  "RESEARCH_PATH_PERCENT": 100,
+  // ==== Inspiration (docs/PORTING.md, "Inspiration"; crates/ffh-core/src/player/inspiration.rs).
+  //      Windows of INSPIRATION_WINDOW_TURNS turns, the first opening INSPIRATION_FIRST_TURN turns
+  //      into the game (both scaled to the game speed); at each, a civilization draws
+  //      INSPIRATION_COUNT Inspired techs. An Inspired tech and the unknown techs still needed to
+  //      reach it research INSPIRATION_PERCENT percent faster until the next window. The draw
+  //      prefers techs whose way costs INSPIRATION_BAND_MIN_PERCENT to INSPIRATION_BAND_MAX_PERCENT
+  //      of what the civilization's commerce researches in a window at the Inspired rate. ====
+  "INSPIRATION_FIRST_TURN": 25,
+  "INSPIRATION_WINDOW_TURNS": 50,
+  "INSPIRATION_COUNT": 3,
+  "INSPIRATION_PERCENT": 200,
+  "INSPIRATION_BAND_MIN_PERCENT": 15,
+  "INSPIRATION_BAND_MAX_PERCENT": 45,
   // ==== Anarchy and advanced start: values FFH2 read from a table of game settings that is gone
   //      (docs/PORTING.md, "Changes from FFH2") ====
   // ANARCHY_LENGTH_PERCENT: percent applied to every anarchy length, after the game speed's

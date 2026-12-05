@@ -321,7 +321,7 @@ kinds! {
         // ---- This game's own rules ----
         CityRoleType => city_roles,
         BuildingTierType => building_tiers,
-        ResearchPathType => research_paths,
+        TechLaneType => tech_lanes,
         SeaNameType => sea_names,
         KeywordType => keywords,
     }

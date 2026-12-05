@@ -104,8 +104,6 @@ enum Step {
     /// A magic leader's Mages: Sorcery with a sphere tech on the way, after the economy's tier 2
     /// (`traits::arcane_path`).
     ArcaneSorcery,
-    /// The late techs of the research path we are committed to (`research_path.rs`).
-    ResearchPath,
 }
 
 /// The plan, most urgent first.
@@ -126,7 +124,6 @@ const ORDER: &[Step] = &[
     Step::Economy2,
     Step::ArcaneSorcery,
     Step::Civ,
-    Step::ResearchPath,
     Step::Economy2Rest,
     Step::Magic,
 ];
@@ -216,15 +213,6 @@ pub fn goals(g: &Game, p: PlayerId) -> Vec<Goal> {
             Step::Civ => {
                 for &t in &civ.beelines {
                     push(t, "civ");
-                }
-            }
-            Step::ResearchPath => {
-                if let Some(path) = pl.research_path {
-                    let info = &d.research_paths[path];
-                    let aligned = pl.alignment.and_then(|a| info.alignment_techs[a]);
-                    for &t in info.capstones.iter().chain(aligned.as_ref()) {
-                        push(&d.techs[t].base.type_, "research-path");
-                    }
                 }
             }
             Step::ArcaneSorcery => {

@@ -239,6 +239,8 @@ pub struct Snapshot {
     pub cities: Vec<SnapCity>,
     pub foreign: Vec<SnapForeign>,
     pub techs: Vec<TechType>,
+    /// The human's Inspired techs (docs/PORTING.md, "Inspiration").
+    pub inspired: Vec<TechType>,
     /// The teams the human's team has met (its own included).
     pub met: Vec<TeamId>,
     /// Pairs of teams at war (`a < b`), among `met`.
@@ -335,6 +337,7 @@ impl Snapshot {
                 .map(|(c, city)| SnapForeign { id: c, owner: city.owner, name: crate::view::city_name(g, c), x: city.x, y: city.y })
                 .collect(),
             techs: d.techs.keys().filter(|&t| g.teams[v.team].has_tech[t]).collect(),
+            inspired: g.players[v.h].inspired.clone(),
             met: met_teams(v),
             wars: wars(v),
             raids: wars(v).into_iter().filter(|&(a, b)| g.team_in_raid_war(a, b)).collect(),
@@ -354,6 +357,7 @@ impl Snapshot {
             ]).collect()),
             "foreign" => Json::Arr(self.foreign.iter().map(|c| crate::jarr![c.id, c.owner, c.name.as_str(), c.x, c.y]).collect()),
             "techs" => Json::Arr(self.techs.iter().map(|&t| Json::idx(t)).collect()),
+            "inspired" => Json::Arr(self.inspired.iter().map(|&t| Json::idx(t)).collect()),
             "met" => self.met.clone(),
             "wars" => Json::Arr(self.wars.iter().map(|&(a, b)| crate::jarr![a, b]).collect()),
             "raids" => Json::Arr(self.raids.iter().map(|&(a, b)| crate::jarr![a, b]).collect()),
@@ -430,6 +434,11 @@ impl Snapshot {
                 })
                 .collect::<Result<_, FieldError>>()?,
             techs: list("techs")?.iter().map(|t| ty(d, "techs", t)).collect::<Result<_, _>>()?,
+            // Absent from a snapshot written before Inspiration.
+            inspired: match j.get("inspired") {
+                Some(a) => a.as_arr().unwrap_or(&[]).iter().map(|t| ty(d, "inspired", t)).collect::<Result<_, _>>()?,
+                None => Vec::new(),
+            },
             met: j.req("met")?,
             wars: list("wars")?
                 .iter()
@@ -602,14 +611,12 @@ impl Report {
         for &t in &techs {
             lines.push(format!("learned {}", crate::names::display(d, t)));
         }
-        // The research path's last tech came (docs/PORTING.md, "Research paths"): the path stays,
-        // its techs all known.
-        let path_complete = g.players[h].research_path.filter(|&path| {
-            let was = g.player_research_path_techs(h, path).iter().all(|&t| before.techs.contains(&t) || !g.player_can_ever_research(h, t));
-            !was && g.player_research_path_known(h, path)
-        });
-        if let Some(path) = path_complete {
-            lines.push(format!("doctrine complete: {} (every tech known)", d.text.name(&d.research_paths[path].base.description)));
+        // A new window drew the human's Inspired techs (docs/PORTING.md, "Inspiration").
+        let inspired = &g.players[h].inspired;
+        let drawn = !inspired.is_empty() && *inspired != before.inspired;
+        if drawn {
+            let names: Vec<String> = inspired.iter().map(|&t| crate::names::display(d, t).to_string()).collect();
+            lines.push(format!("inspired: {} (until turn {})", names.join(", "), g.player_inspiration_next_turn(h)));
         }
 
         // Contacts, wars and peace. A war or peace is news only between teams the human had met
@@ -697,7 +704,7 @@ impl Report {
             "buildings_completed" => Json::Arr(built),
             "foreign_cities_gone" => Json::Arr(foreign_changed),
             "techs_gained" => Json::Arr(techs.iter().map(|&t| Json::idx(t)).collect()),
-            "research_path_complete" => Json::opt_idx(path_complete),
+            "inspired" => if drawn { Json::Arr(inspired.iter().map(|&t| Json::idx(t)).collect()) } else { Json::Null },
             "contacts" => contacts,
             "wars" => Json::Arr(new_wars.iter().map(|&(a, b)| crate::jarr![a, b]).collect()),
             "peace" => Json::Arr(peace.iter().map(|&(a, b)| crate::jarr![a, b]).collect()),
@@ -773,27 +780,23 @@ mod tests {
         assert_eq!(big.tail(2).len(), 2);
     }
 
-    /// The turn its research path's last tech comes, the report says so, once.
+    /// The turn a window draws the human's Inspired techs, the report says so, once.
     #[test]
-    fn the_report_tells_when_the_research_path_is_complete() {
+    fn the_report_tells_when_inspired_techs_are_drawn() {
         let d = ffh_data::global();
         let mut g = Game::new(d, ffh_core::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
         g.autorun = true;
         g.game_init();
         let h = PlayerId(0);
-        let team = g.players[h].team;
-        let cavalry = d.t::<ResearchPathType>("RESEARCHPATH_CAVALRY");
-        g.players[h].research_path = Some(cavalry);
         let before = snapshot(&g, h, 0);
-        for t in g.player_research_path_techs(h, cavalry) {
-            g.team_set_has_tech(team, t, true, Some(h), false, false);
-        }
+        let bronze = d.t::<TechType>("TECH_BRONZE_WORKING");
+        g.players[h].inspired = vec![bronze];
         let r = Report::build(&before, &Viewer::new(&g, h, false), Vec::new());
-        assert!(r.lines.iter().any(|l| l == "doctrine complete: Cavalry (every tech known)"), "{:?}", r.lines);
-        assert_eq!(r.items.get("research_path_complete"), Some(&Json::idx(cavalry)));
+        assert!(r.lines.iter().any(|l| l.starts_with("inspired: Bronze Working (until turn ")), "{:?}", r.lines);
+        assert_eq!(r.items.get("inspired"), Some(&crate::jarr![Json::idx(bronze)]));
         // The next report: nothing new.
         let again = Report::build(&snapshot(&g, h, 0), &Viewer::new(&g, h, false), Vec::new());
-        assert_eq!(again.items.get("research_path_complete"), Some(&Json::Null));
+        assert_eq!(again.items.get("inspired"), Some(&Json::Null));
     }
 
     #[test]

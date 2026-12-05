@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::enums::*;
 use crate::infos::building::BuildingTierType;
-use crate::infos::{CityRoleType, KeywordType, ResearchPathType, SeaNameType};
+use crate::infos::{CityRoleType, KeywordType, SeaNameType, TechLaneType};
 use crate::idx::{Idx, IdxVec};
 use crate::jsonc::Value;
 
@@ -94,7 +94,7 @@ info_ids! {
     DirectionType => "DirectionTypes",
     CityRoleType => "CityRoleInfo",
     BuildingTierType => "BuildingTierInfo",
-    ResearchPathType => "ResearchPathInfo",
+    TechLaneType => "TechLaneInfo",
     SeaNameType => "SeaNameInfo",
     KeywordType => "KeywordInfo",
 }

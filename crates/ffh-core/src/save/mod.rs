@@ -244,7 +244,10 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   `City::guard_type_waits` and `SquadBody::Guard` in; `City::sentinel_damage` out; a battle
 ///   report has no Sentinels (`Outcome::sentinels`, `sentinels_breached`, `LogFighter::sentinel`,
 ///   `SlotSource::Sentinels` gone); `TermSource::DefenderUnit`.
-pub const FORMAT_VERSION: u32 = 84;
+/// - 85: Inspiration replaces the research paths (docs/PORTING.md, "Inspiration"):
+///   `Player::inspired`, `Player::inspired_window`, `Player::inspired_before` in;
+///   `Player::research_path` out.
+pub const FORMAT_VERSION: u32 = 85;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

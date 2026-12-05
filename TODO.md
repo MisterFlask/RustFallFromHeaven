@@ -169,7 +169,7 @@ client (2026-11-20) found these without one, most looked at first (file:function
   retreat chance and how the odds come from the two strengths (`combatLines` explains
   the modifiers only); XP needed; upgrade price; action and build turns.
 - **Research** (empire.js): research a turn; turns per tech; tech cost (the multipliers are
-  explained, not the cost); doctrine research left; finances' research.
+  explained, not the cost); Inspired chains' research left; finances' research.
 - **Civics and religion** (empire.js): each civic's upkeep, the total, anarchy turns.
 - **Diplomacy and trade** (diplo.js): the AI's value of techs, peace and war (`valueTip`, words
   only); total offered and requested.

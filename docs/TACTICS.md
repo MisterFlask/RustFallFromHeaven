@@ -14,8 +14,8 @@ plan).** This file was the spec for the implementation. Sections 1 to 6 are deci
 section 7 is what the lab has to show before a tactic ships, section 8 what it showed, section 9
 lists what is left open, and section 10 the tactic that was tried and not shipped.
 
-The term is **tactic** (an army's battle tactic). "Doctrine" is taken: it is what players see a
-research path as. "Stance" was the removed combat model's word, "formation" is the grid of one
+The term is **tactic** (an army's battle tactic). "Doctrine" was taken when the tactics were named
+(the research paths, since replaced by Inspiration). "Stance" was the removed combat model's word, "formation" is the grid of one
 battle (`Place`, `Formation`), "order" is a city's.
 
 ## 1. Why

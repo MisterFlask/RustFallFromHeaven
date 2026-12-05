@@ -22,7 +22,7 @@ export function times(pct) {
 
 /** The tech-specific research multipliers of entry `x` of the `techs` query (`research_mods`):
  *  the ones that apply, each `{ key, short, long }` (known by civilizations met, known
- *  alternative prerequisites, a held unique feature, the research path), in that order. */
+ *  alternative prerequisites, a held unique feature, Inspiration), in that order. */
 export function researchMods(x) {
   const m = x.research_mods;
   if (!m) return [];
@@ -30,7 +30,7 @@ export function researchMods(x) {
     m.others ? { key: "others", short: `others +${m.others}%`, long: `Known by civilizations met: +${m.others}%` } : null,
     m.prereqs ? { key: "prereqs", short: `prereqs +${m.prereqs}%`, long: `Alternative prerequisites known: +${m.prereqs}%` } : null,
     m.feature ? { key: "feature", short: `feature ${times(100 + m.feature)}`, long: `Unique feature held: ${times(100 + m.feature)}` } : null,
-    m.path ? { key: "path", short: `doctrine ${times(100 + m.path)}`, long: `Doctrine: ${times(100 + m.path)}` } : null,
+    m.inspired ? { key: "inspired", short: `Inspired ${times(100 + m.inspired)}`, long: `Inspired: ${times(100 + m.inspired)}` } : null,
   ].filter(Boolean);
 }
 
@@ -56,7 +56,7 @@ export function techTip(x, hint) {
           "div.tip-mods",
           h("div", `Research on this tech: ${times(x.research_mods.total)}`),
           mods.map((md) => h("div.dim", `• ${md.long}`)),
-          h("div.dim", "Others and prerequisites add up; the feature and the doctrine each multiply."),
+          h("div.dim", "Others and prerequisites add up; the feature and Inspiration each multiply."),
         )
       : null,
     e?.strategy ? h("div.tip-strategy", markup(e.strategy)) : null,
@@ -117,17 +117,17 @@ export function cardsLine(t) {
 // ---------------------------------------------------------------------------------------------
 // The tech tree (Civ4's technology advisor, F6).
 
-/** The lane a tech goes to for the research paths `paths` (the `techs` query's `paths`, in their
- *  order): a Map tech -> index into `paths`, or `paths.length` for "General". A tech of one path is
- *  in its lane; of several, in the one it is a capstone of, else the first listed. A tech of none
- *  takes the lane held by most of its direct prerequisites and successors that have one (repeated
- *  until nothing changes; a tie goes to the prerequisites' side, then to the lower lane); the rest
- *  go to General. */
-function treeLanes(techs, paths, pre, succ) {
+/** The lane a tech goes to for the tech lanes `data` (the `techs` query's `lanes`, in their
+ *  order; layout only): a Map tech -> index into `data`, or `data.length` for "General". A tech of
+ *  one lane is in it; of several, in the one it is a capstone of, else the first listed. A tech of
+ *  none takes the lane held by most of its direct prerequisites and successors that have one
+ *  (repeated until nothing changes; a tie goes to the prerequisites' side, then to the lower lane);
+ *  the rest go to General. */
+function treeLanes(techs, data, pre, succ) {
   const lane = new Map();
   const has = (t) => pre.has(t);
-  paths.forEach((p, i) => (p.capstones ?? []).forEach((t) => has(t) && !lane.has(t) && lane.set(t, i)));
-  paths.forEach((p, i) => (p.techs ?? []).forEach((t) => has(t) && !lane.has(t) && lane.set(t, i)));
+  data.forEach((p, i) => (p.capstones ?? []).forEach((t) => has(t) && !lane.has(t) && lane.set(t, i)));
+  data.forEach((p, i) => (p.techs ?? []).forEach((t) => has(t) && !lane.has(t) && lane.set(t, i)));
   for (;;) {
     const add = [];
     for (const t of techs) {
@@ -146,7 +146,7 @@ function treeLanes(techs, paths, pre, succ) {
     if (!add.length) break;
     for (const [t, l] of add) lane.set(t, l);
   }
-  for (const t of techs) if (!lane.has(t.tech)) lane.set(t.tech, paths.length);
+  for (const t of techs) if (!lane.has(t.tech)) lane.set(t.tech, data.length);
   return lane;
 }
 
@@ -212,22 +212,22 @@ function treeSlots(want, h) {
 }
 
 /** The tech tree's layout for the techs `techs` (entries of the `techs` query: `tech`, `depth`,
- *  `and`, `or`) and the research paths `paths` (the query's `paths`). Columns are the
+ *  `and`, `or`) and the tech lanes `data` (the query's `lanes`). Columns are the
  *  prerequisite depth (a prerequisite is always left of what it leads to). Rows are grouped in
- *  lanes, one per research path and "General" (`treeLanes`), ordered to keep the lines between
+ *  lanes, one per tech lane and "General" (`treeLanes`), ordered to keep the lines between
  *  lanes short (`treeLaneOrder`); a lane is a band as tall as its fullest column, and in it each
  *  column's techs sit by the mean row of their prerequisites (then of their successors, a few
  *  sweeps) so that a line of development runs straight. Returns `row` (tech -> row, counted
  *  across the lanes, which follow each other without gaps), `lane` (tech -> index into `lanes`),
- *  `lanes` (top to bottom: `{ path, top, rows }`, `path` null for General), `columns` and `rows`.
+ *  `lanes` (top to bottom: `{ lane, top, rows }`, `lane` null for General), `columns` and `rows`.
  *  Pure (tested). */
-export function treeLayout(techs, paths = []) {
+export function treeLayout(techs, data = []) {
   const pre = new Map();
   const succ = new Map(techs.map((t) => [t.tech, []]));
   for (const t of techs) pre.set(t.tech, [...new Set([...t.and, ...t.or])].filter((p) => succ.has(p)));
   for (const t of techs) for (const p of pre.get(t.tech)) succ.get(p).push(t.tech);
-  const laneOf = treeLanes(techs, paths, pre, succ);
-  const general = paths.length;
+  const laneOf = treeLanes(techs, data, pre, succ);
+  const general = data.length;
   // Each lane's height: its fullest column.
   const counts = new Map();
   for (const t of techs) {
@@ -254,7 +254,7 @@ export function treeLayout(techs, paths = []) {
   let top = 0;
   for (const l of order) {
     index.set(l, lanes.length);
-    lanes.push({ path: l === general ? null : paths[l].path, top, rows: heights[l] });
+    lanes.push({ lane: l === general ? null : data[l].lane, top, rows: heights[l] });
     top += heights[l];
   }
   // The groups to place: each lane's techs of each column.
@@ -305,6 +305,63 @@ export function treeRelated(byId, id) {
   return { path, next };
 }
 
+// Inspiration (docs/PORTING.md, "Inspiration"): the `techs` query's `inspiration`.
+
+/** The Inspired techs still to research: the entries of `insp.techs` not known, in order. Pure
+ *  (tested). */
+export function inspiredLeft(insp) {
+  return (insp?.techs ?? []).filter((x) => !x.has);
+}
+
+/** Tech `id` and Inspiration `insp`: whether it is one of the Inspired techs still to research
+ *  (`target`), and the others whose chain holds it (`toward`, tech ids). Pure (tested). */
+export function inspiredFor(insp, id) {
+  const left = inspiredLeft(insp);
+  return {
+    target: left.some((x) => x.tech === id),
+    toward: left.filter((x) => x.tech !== id && (x.chain ?? []).includes(id)).map((x) => x.tech),
+  };
+}
+
+/** The text of a tech's Inspired mark (`inspiredFor`), with `name` naming a tech: "★ Inspired",
+ *  "Inspired: on the way to A, B", or null. Pure (tested). */
+export function inspiredMarkText(mark, name) {
+  if (mark.target) return "★ Inspired";
+  if (mark.toward.length) return `Inspired: on the way to ${mark.toward.map(name).join(", ")}`;
+  return null;
+}
+
+/** Inspiration `insp` on one line, with `name` naming a tech: "Inspired: A (3 turns), B · Next
+ *  draw: turn 75", or "Next Inspired draw: turn 25" while none is left to research. Pure (tested). */
+export function inspirationText(insp, name) {
+  const left = inspiredLeft(insp);
+  if (!left.length) return `Next Inspired draw: turn ${insp.next}`;
+  const techs = left.map((x) => (x.turns === null || x.turns === undefined ? name(x.tech) : `${name(x.tech)} (${turns(x.turns)})`));
+  return `Inspired: ${techs.join(", ")} · Next draw: turn ${insp.next}`;
+}
+
+/** The tech tree header's Inspiration line (`inspirationText`): each Inspired tech's name jumps to
+ *  it in the tree (`onJump`); the Inspired keyword's reminder is the label's tooltip. */
+function inspirationLine(insp, onJump) {
+  if (!insp) return null;
+  const name = (t) => dname("TechType", t);
+  const left = inspiredLeft(insp);
+  const label = (text) => h("span.inspired-label", { tip: () => remindersNode(insp.reminders) }, text);
+  const body = left.length
+    ? [
+        label("Inspired:"),
+        " ",
+        left.flatMap((x, i) => [
+          i ? ", " : null,
+          h("button.link.inspired-tech", { type: "button", "data-inspired": x.tech, onclick: () => onJump(x.tech) }, name(x.tech)),
+          x.turns === null || x.turns === undefined ? null : ` (${turns(x.turns)})`,
+        ]),
+        h("span.dim", ` · Next draw: turn ${insp.next}`),
+      ]
+    : [label("Next Inspired draw:"), ` turn ${insp.next}`];
+  return h("div.inspiration-line", { "data-next": insp.next, "aria-label": inspirationText(insp, name) }, body);
+}
+
 /** The tech tree's zoom steps and the one in use, kept between games (localStorage). */
 const TREE_ZOOMS = [0.4, 0.5, 0.65, 0.8, 1];
 const TREE_ZOOM_KEY = "ffh.techtree.zoom";
@@ -324,7 +381,7 @@ function costLabel(cost) {
 }
 
 /** The full-screen tech tree: every tech by prerequisite depth with its state and what it unlocks,
- *  in a band per research path (`treeLayout`), paired with a right-hand details sidebar for the
+ *  in a band per tech lane (`treeLayout`), paired with a right-hand details sidebar for the
  *  selected tech and a recursive entity inspector tray when clicking any unit, building, civic,
  *  build, religion, resource, promotion, spell or ritual. Click selects a tech into the sidebar;
  *  double-click (or the sidebar's Research button) researches it; Shift-click queues it. On touch,
@@ -384,14 +441,14 @@ export async function openTechTree({ popup = false } = {}) {
       return m.setBody(h("p.warn", errorText(e)));
     }
     if (m.closed) return;
-    // A reload (after a research/queue/doctrine action) keeps the view where it was.
+    // A reload (after a research or queue action) keeps the view where it was.
     const was = m.el.querySelector(".tree-scroll");
     const keep = was ? { left: was.scrollLeft, top: was.scrollTop } : null;
     armed = null;
     hoveredTech = null;
     const techs = t.techs.filter((x) => !x.disabled);
-    const paths = t.paths ?? [];
-    const { row, lane, lanes, columns, rows } = treeLayout(techs, paths);
+    const { row, lane, lanes, columns, rows } = treeLayout(techs, t.lanes ?? []);
+    const insp = t.inspiration ?? null;
     // Row r of band i: the bands follow each other with a gap of BG above each.
     const rowY = (r, i) => (i + 1) * BG + r * (H + GY);
     const pos = (x) => ({ x: x.depth * (W + GX), y: rowY(row.get(x.tech), lane.get(x.tech)) });
@@ -463,10 +520,8 @@ export async function openTechTree({ popup = false } = {}) {
     }
     const sidebarEl = h("aside.ti-sidebar");
     const trayEl = h("section.ti-tray.hidden", { "aria-label": "Entity details" });
-    const laneNameFor = (tid) => {
-      const ln = lanes[lane.get(tid)];
-      return !ln || ln.path === null ? "General" : dname("ResearchPathType", ln.path);
-    };
+    const laneName = (ln) => (!ln || ln.lane === null ? "General" : dname("TechLaneType", ln.lane));
+    const laneNameFor = (tid) => laneName(lanes[lane.get(tid)]);
 
     const hint = padMode()
       ? "A: inspect, then press again to research (with prerequisites)."
@@ -515,7 +570,7 @@ export async function openTechTree({ popup = false } = {}) {
         byId,
         rate: t.rate,
         laneName: sel ? laneNameFor(sel.tech) : "",
-        onDoctrine: Boolean(sel?.research_mods?.path),
+        onInspired: sel && !sel.has ? inspiredMarkText(inspiredFor(insp, sel.tech), (k) => dname("TechType", k)) : null,
         mods: sel && !sel.has ? researchMods(sel) : [],
         activeRootRef: inspectorStack[0] ?? null,
         popup,
@@ -554,12 +609,14 @@ export async function openTechTree({ popup = false } = {}) {
             costLabel(x.cost),
             mult ? h("span.tech-mult", mult) : null,
           ].filter(Boolean).flatMap((e, i) => (i ? [h("span.sep", "·"), e] : [e]));
+      // Inspiration: one of the Inspired techs (a badge), or on the way to one (an outline).
+      const inspired = x.has ? "" : x.inspired_target ? "inspired-target" : x.inspired ? "inspired" : "";
       return h(
         "button.tech",
         {
-          class: [state, x.can_research && !x.has ? "can-now" : "", x.research_mods?.path ? "on-path" : "", x.tech === selectedTech ? "selected" : ""].filter(Boolean).join(" "),
+          class: [state, x.can_research && !x.has ? "can-now" : "", inspired, x.tech === selectedTech ? "selected" : ""].filter(Boolean).join(" "),
           "data-tech": x.tech,
-          "aria-label": `${dname("TechType", x.tech)}: ${x.has ? "known" : x.researching ? `researching, ${pct}%` : x.queued !== null ? `queued ${x.queued + 1}` : x.can_research ? "can be researched" : "prerequisites missing"}`,
+          "aria-label": `${dname("TechType", x.tech)}: ${x.has ? "known" : x.researching ? `researching, ${pct}%` : x.queued !== null ? `queued ${x.queued + 1}` : x.can_research ? "can be researched" : "prerequisites missing"}${inspired === "inspired-target" ? ", Inspired" : ""}`,
           onmouseenter: () => {
             hoveredTech = x.tech;
             updateSelectionAndFocus();
@@ -604,6 +661,7 @@ export async function openTechTree({ popup = false } = {}) {
         h("span.tech-name", dname("TechType", x.tech)),
         x.has ? h("span.tech-check", { "aria-hidden": "true" }) : null,
         x.queued !== null && !x.has && !x.researching ? h("span.tech-queue", { title: `Queue position ${x.queued + 1}` }, String(x.queued + 1)) : null,
+        inspired === "inspired-target" ? h("span.tech-inspired", { title: "Inspired" }, "★") : null,
         unlockRow(x, 5) ?? h("span.unlocks.none"),
         h("span.tech-sub", sub),
         bar ? h("span.tech-bar", h("span", { style: { width: `${pct}%` } })) : null,
@@ -613,12 +671,11 @@ export async function openTechTree({ popup = false } = {}) {
 
     const bands = lanes.map((ln, i) => {
       const top = rowY(ln.top, i) - BG;
-      const doctrine = ln.path !== null && ln.path === t.path;
-      const name = ln.path === null ? "General" : dname("ResearchPathType", ln.path);
+      const name = laneName(ln);
       return h(
-        `div.tree-lane${i % 2 ? ".odd" : ""}${doctrine ? ".doctrine" : ""}`,
-        { "data-path": ln.path ?? "", style: { top: `${top}px`, height: `${ln.rows * (H + GY) - GY + BG + GY / 2}px` } },
-        h("span.tree-lane-name", { title: doctrine ? `${name}: your doctrine` : name }, h("span.tree-lane-text", name), doctrine ? h("span.tree-lane-doctrine", "Doctrine") : null),
+        `div.tree-lane${i % 2 ? ".odd" : ""}`,
+        { "data-lane": ln.lane ?? "", style: { top: `${top}px`, height: `${ln.rows * (H + GY) - GY + BG + GY / 2}px` } },
+        h("span.tree-lane-name", { title: name }, h("span.tree-lane-text", name)),
       );
     });
 
@@ -845,22 +902,21 @@ export async function openTechTree({ popup = false } = {}) {
     // Lane quick-jump pills strip
     const laneBar = h(
       "div.tree-lanes-bar",
-      h("span.dim.tree-lanes-label", "Paths:"),
-      lanes.map((ln, i) => {
-        const name = ln.path === null ? "General" : dname("ResearchPathType", ln.path);
-        const isDoc = ln.path !== null && ln.path === t.path;
-        return h(
-          `button.tree-lane-pill${isDoc ? ".doctrine" : ""}`,
+      h("span.dim.tree-lanes-label", "Lanes:"),
+      lanes.map((ln, i) =>
+        h(
+          "button.tree-lane-pill",
           {
             type: "button",
+            "data-lane": ln.lane ?? "",
             onclick: () => {
               const top = (rowY(ln.top, i) - BG) * treeZoom;
               scroll.scrollTo?.({ top: Math.max(0, top - 8), behavior: "smooth" });
             },
           },
-          isDoc ? `${name} ★` : name,
-        );
-      }),
+          laneName(ln),
+        ),
+      ),
     );
 
     // Compact bottom legend
@@ -873,6 +929,8 @@ export async function openTechTree({ popup = false } = {}) {
         h("span.tree-swatch-item", h("span.tree-swatch.can"), "Available"),
         h("span.tree-swatch-item", h("span.tree-swatch.queued"), "Queued"),
         h("span.tree-swatch-item", h("span.tree-swatch.later"), "Locked"),
+        inspiredLeft(insp).length ? h("span.tree-swatch-item", h("span.tree-swatch.inspired-target", "★"), "Inspired") : null,
+        inspiredLeft(insp).length ? h("span.tree-swatch-item", h("span.tree-swatch.inspired"), "On the way to an Inspired tech") : null,
         h("span.tree-swatch-item.line-key", "— Required (AND)"),
         h("span.tree-swatch-item.line-key", "┄ Any one (OR)"),
       ),
@@ -889,7 +947,7 @@ export async function openTechTree({ popup = false } = {}) {
           "div.research-bar-left",
           h("div.research-state", statePill, h("span.dim", `${t.rate}/turn`)),
           queueChips,
-          researchPathLine(t, load, [", outlined ", h("span.path-mark")]),
+          inspirationLine(insp, (tid) => selectTech(tid, { pan: true })),
         ),
         h("div.tree-controls", searchBox, modes, zoomRow, mobileDetailsBtn),
         cardsLine(t),
@@ -917,106 +975,6 @@ export async function openTechTree({ popup = false } = {}) {
   load();
   const v = await m.done;
   globalThis.removeEventListener?.("resize", onResize);
-  return result ?? v;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Doctrines (research paths). Adopted from the tech tree's doctrine line and the top bar.
-
-/** The tech tree's line for the research path (docs/PORTING.md, "Research paths"): the
- *  path committed to for the rest of the game with its progress, or none, and a button that
- *  opens the path chooser; `reload` refreshes the tree after a commitment; `legend` follows the adopted path's text. */
-export function researchPathLine(t, reload, legend = null) {
-  const p = pathOf(t, t.path);
-  return h(
-    "div.research-path",
-    p
-      ? h("span", "Doctrine: ", h("b", dname("ResearchPathType", p.path)), ` (+${t.path_percent}% research on its techs`, legend, `) · ${pathProgress(p)} `)
-      : h(t.paths.some((x) => x.can_commit) ? "span.warn" : "span.dim", { title: `A doctrine makes its techs research ${t.path_percent}% faster for the rest of the game.` }, "No doctrine. "),
-    h("button.link", { "data-paths": "", onclick: async () => ((await openResearchPaths()) === "chosen" ? reload() : null) }, p ? "Doctrines" : "Adopt a doctrine"),
-  );
-}
-
-/** Entry `path` of the `techs` query's `paths`, or null. */
-function pathOf(t, path) {
-  return path === null || path === undefined ? null : t.paths.find((p) => p.path === path) ?? null;
-}
-
-/** A path's progress: "3 of 9 techs known" or "complete". */
-function pathProgress(p) {
-  return p.complete ? "complete" : `${p.known.length} of ${p.techs.length - p.closed.length} techs known`;
-}
-
-/** A path's techs on one line: known ones ticked, those the human can never research marked. */
-function pathTechs(p) {
-  return p.techs.map((x) => (p.known.includes(x) ? `${dname("TechType", x)} ✓` : p.closed.includes(x) ? `${dname("TechType", x)} (closed)` : dname("TechType", x))).join(" · ");
-}
-
-/** The research path chooser. Before the commitment: every path with its techs and the research
- *  left on them, a refused one greyed with its reason; a click asks for confirmation, then
- *  commits for the rest of the game. After: the committed path on top with its progress, the
- *  others below for reference. Resolves "chosen" or null. */
-export async function openResearchPaths() {
-  let result = null;
-  const m = openModal({ title: "Doctrines", body: [h("p.dim", "…")], tag: "research-paths", wide: true, buttons: [{ label: "Close", value: null }] });
-  let t;
-  try {
-    t = await api.query("techs");
-  } catch (e) {
-    m.setBody(h("p.warn", errorText(e)));
-    return m.done;
-  }
-  const name = (p) => dname("ResearchPathType", p.path);
-  const mine = pathOf(t, t.path);
-  if (mine) {
-    // Committed: no choice left; the path, then the others as reference.
-    m.setBody(
-      h("p.dim", `One doctrine for the rest of the game: its techs are researched ${t.path_percent}% faster.`),
-      h(
-        "div.path-card.current",
-        { "data-path": mine.path },
-        h("span", h("b", name(mine)), " (adopted)"),
-        h("small", pathTechs(mine)),
-        h("small", mine.complete ? "Complete: every tech known." : `${pathProgress(mine)} · Research left: ${mine.left}`),
-      ),
-      h("h4", "Other doctrines"),
-      h(
-        "div.path-list",
-        t.paths
-          .filter((p) => p.path !== mine.path)
-          .map((p) => h("div.path-card.other", { "data-path": p.path }, h("span", h("b", name(p))), h("small", pathTechs(p)), h("small", `Research left: ${p.left}`))),
-      ),
-    );
-    const v = await m.done;
-    return result ?? v;
-  }
-  const commit = async (p) => {
-    const answer = await ask(`Adopt the ${name(p)} doctrine?`, [`Its techs are researched ${t.path_percent}% faster for the rest of the game.`, "No other doctrine can be adopted afterwards."], [
-      { label: "Adopt", value: "commit", primary: true, danger: true },
-      { label: "Cancel", value: null },
-    ]);
-    if (answer !== "commit") return;
-    const reply = await run({ c: "research_path", path: p.path });
-    if (reply) {
-      result = "chosen";
-      m.close("chosen");
-    }
-  };
-  const rows = t.paths.map((p) =>
-    h(
-      "button.option",
-      { "data-path": p.path, disabled: !p.can_commit, onclick: () => commit(p) },
-      h("span", h("b", name(p))),
-      h("small", pathTechs(p)),
-      h("small", `Research left: ${p.left}`),
-      p.refusal ? h("small.dim", p.refusal) : null,
-    ),
-  );
-  m.setBody(
-    h("p.dim", `Adopt one doctrine for the rest of the game: its techs are researched ${t.path_percent}% faster. The choice cannot be changed.`),
-    h("div.options", rows),
-  );
-  const v = await m.done;
   return result ?? v;
 }
 
