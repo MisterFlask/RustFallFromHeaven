@@ -229,8 +229,10 @@ export function newGame({ dismissible = true, noGame = false } = {}) {
     const e = list.find((x) => x.type === el.value);
     return e ? [h("div.tip-title", e.name), e.help ? h("div.tip-effects", markup(e.help)) : h("div.dim", "No description.")] : null;
   };
-  const seed = h("input", { type: "number", id: "ng-seed", min: 0, max: 4294967295, value: d.seed });
-  const dice = h("button.small", { type: "button", title: "A random seed", onclick: () => (seed.value = String(Math.floor(Math.random() * 1e6))) }, "⚄");
+  // A new seed each time the screen opens; the dice rolls another.
+  const roll = () => String(Math.floor(Math.random() * 1e6));
+  const seed = h("input", { type: "number", id: "ng-seed", min: 0, max: 4294967295, value: roll() });
+  const dice = h("button.small", { type: "button", title: "A random seed", onclick: () => (seed.value = roll()) }, "⚄");
   const opponents = h("input", { type: "number", id: "ng-opponents", min: 1, max: st.max_opponents, value: d.opponents });
   const world = select("world", st.worlds, d.world);
   const speed = select("speed", st.speeds, d.speed);

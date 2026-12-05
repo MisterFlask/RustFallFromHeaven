@@ -340,7 +340,7 @@ async function newGame() {
   await shot("new-game");
   await ev(`(() => {
     const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("change")); };
-    set("ng-map_script", "${args.map ?? "Fractal"}"); set("ng-world", "WORLDSIZE_TINY"); set("ng-seed", "${SEED}"); set("ng-opponents", "2");
+    set("ng-sea_level", "SEALEVEL_MEDIUM"); set("ng-map_script", "${args.map ?? "Fractal"}"); set("ng-world", "WORLDSIZE_TINY"); set("ng-seed", "${SEED}"); set("ng-opponents", "2");
   })()`);
   const t0 = Date.now();
   await clickButton("Start");

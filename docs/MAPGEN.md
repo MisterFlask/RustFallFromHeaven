@@ -1,7 +1,7 @@
 # Procedural maps
 
-The new-game screen's **Map type** selects **Fractal** (the default), **Erebus**, **Erebus Terra** or
-**Marches**. The session API uses `setup.map_script: "Fractal" | "Erebus" | "ErebusTerra" | "Marches"`
+The new-game screen's **Map type** selects **Fractal**, **Erebus**, **Erebus Terra** or **Marches**
+(the screen's default, with six opponents on a Standard map, temperate, low sea). The session API uses `setup.map_script: "Fractal" | "Erebus" | "ErebusTerra" | "Marches"`
 (`ffh_core::mapscript::MAP_SCRIPT_NAMES`); omitted values retain Fractal, and unknown names are errors. Human and observed games use the same selection. The selected name is recorded
 in journals and the existing saved `GameSetup.map_script` field; no binary save-format change.
 Loading Erebus restores its script hooks, including for subsequent regeneration. `ffh-play serve|agent --map NAME`

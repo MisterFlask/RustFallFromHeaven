@@ -307,13 +307,20 @@ pub fn set_human_options(g: &mut Game, human: PlayerId) {
 /// rules as they were). Agents, soaks and tests start from `NewGame::new` itself.
 pub fn screen_defaults(d: &GameData) -> NewGame {
     let mut ng = NewGame::new(d, 1);
+    // The screen's own defaults (the owner's choice, 2026-12-05): six opponents on a Standard
+    // map of the Marches, temperate, low sea. The client rolls the seed when the screen opens.
+    ng.opponents = 6;
+    ng.map_script = "Marches".into();
+    ng.world = d.t("WORLDSIZE_STANDARD");
+    ng.climate = d.t("CLIMATE_TEMPERATE");
+    ng.sea_level = d.t("SEALEVEL_LOW");
     ng.options = d.game_options.keys().filter(|&o| d.game_options[o].visible && d.game_options[o].default).collect();
     ng
 }
 
 /// Lists for the new-game screen: AI-playable civilizations with their leaders, world sizes,
 /// speeds, handicaps, climates, sea levels, visible game options, victories, and the
-/// defaults (`NewGame::new`).
+/// defaults (`screen_defaults`).
 pub fn setup_lists(d: &GameData) -> Json {
     /// The entries kept, each with its `help` (Civ4 markup; omitted when empty).
     fn list_help<T: names::Named>(d: &GameData, keep: impl Fn(T) -> bool, help: impl Fn(T) -> String) -> Json {
