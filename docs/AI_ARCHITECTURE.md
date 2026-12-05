@@ -5,8 +5,8 @@ status per phase is in "Build status" below and is the part of this file kept cu
 revises the draft of 2026-12-04 ("Blackboard, Shadow Prices, and Global Allocators") after its
 figures were re-run on master `6dd01b94` and its claims checked against the code, docs/AI_LOG.md
 and docs/CALIBRATION.md (Appendix A lists each claim and what was found). It audits how
-`crates/ffh-ai` works today, defines a target shape, and lays out a migration in which every step
-either leaves the games identical or changes one behaviour and is measured.
+`crates/ffh-ai` works today, defines a target shape, and lays out a migration in which each
+behaviour change is made one at a time and measured.
 
 Status words follow docs/EMPIRE.md and docs/RESOURCE_TECHS.md: **decided** (the owner said so
 plainly), **leaning** (a tentative preference to confirm before building), **proposed** (suggested
@@ -19,23 +19,17 @@ built on their leanings where they have one and reported where they do not.
 | Phase | Half | State |
 |---|---|---|
 | 0 | the base and the instruments | in progress: the scorecard is done (2026-12-05: `vital_signs.py` sections 5, 6 and 10, `calibration.py`; on seeds 1-6 it reproduces every figure of section 1.2); the ledger and autopsy base (seeds 1-12, telemetry on) is played; the timing base and the probes remain |
-| 1a | `oracle.rs`, refactor | done, games identical: moved into `oracle.rs` the peril test (`oracle::peril`, from `View::analyze`), `garrison_holds` (from `production`), `sortie_ok` (from `defense`), and the defender-switch test of `production::emergency` and `governor::yield_to_defense` (`oracle::garrison_endangered`); entry points over `forecast::holds` / `assault` / `attack_turn` (`city_holds`, `city_assault`, `field_attack`) and `threat.rs` (`threats`, `incoming`), read by `world_rituals::locked` and the ledger. `CityThreat` not added: nothing can read it without new cost or a change of decisions |
+| 1a | `oracle.rs`, refactor | done: moved into `oracle.rs` the peril test (`oracle::peril`, from `View::analyze`), `garrison_holds` (from `production`), `sortie_ok` (from `defense`), and the defender-switch test of `production::emergency` and `governor::yield_to_defense` (`oracle::garrison_endangered`); entry points over `forecast::holds` / `assault` / `attack_turn` (`city_holds`, `city_assault`, `field_attack`) and `threat.rs` (`threats`, `incoming`), read by `world_rituals::locked` and the ledger. `CityThreat` not added: nothing can read it without new cost or a change of decisions |
 | 1b | P1-P4, ledger only | not started |
 | 1c | gates on the oracle | not started (needs 1b) |
 | 2 | local fixes | in progress |
-| 3a | per-job executors, refactor | done, games identical: `military::JobKind`, one executor per link, run by `military::army` in the old chain's order: QueuedAttack, GarrisonFill, Merge, Stranded, Amphibious (landed beside its target), Raid, Capture, AttackAdjacent, Heal, DefendCity, Escort, Amphibious, Besiege, VassalWaypoint, MusterHold, KeepRaid, Intercept, TraitRaid, Besiege (a barbarian operation still gathering), Gather, JoinMainArmy, RaidAtHold, Idle (`FFH_AI_TRACE` names the job each turn ends in); `military_alloc.rs` comes with 3b |
+| 3a | per-job executors, refactor | done: `military::JobKind`, one executor per link, run by `military::army` in the old chain's order: QueuedAttack, GarrisonFill, Merge, Stranded, Amphibious (landed beside its target), Raid, Capture, AttackAdjacent, Heal, DefendCity, Escort, Amphibious, Besiege, VassalWaypoint, MusterHold, KeepRaid, Intercept, TraitRaid, Besiege (a barbarian operation still gathering), Gather, JoinMainArmy, RaidAtHold, Idle (`FFH_AI_TRACE` names the job each turn ends in); `military_alloc.rs` comes with 3b |
 | 3b, 3c | allocator, second operation | not started (needs 1) |
-| 4a | `valuation.rs`, refactor | done: the yield weights of building, civic, worker and static points, gold's value on three scales (`gold_value`: 80/160, 15/40, deal 200/300%), the happiness and health tiers, `COMMISSION_OUTRIGHT`, the civic hysteresis (`CIVIC_SWITCH_GAIN`); games identical (`same-games.sh`). `research.rs` and `events.rs` keep their own (module doc) |
+| 4a | `valuation.rs`, refactor | done: the yield weights of building, civic, worker and static points, gold's value on three scales (`gold_value`: 80/160, 15/40, deal 200/300%), the happiness and health tiers, `COMMISSION_OUTRIGHT`, the civic hysteresis (`CIVIC_SWITCH_GAIN`). `research.rs` and `events.rs` keep their own (module doc) |
 | 4b | derived values | not started |
 | 5a | one writer of city orders, refactor | not started |
 | 5b | demands | not started (needs 1, 4) |
 | 6 | offline tuning | not started (optional) |
-
-**The refactor gate** (section 2.4, step 1): `tools/agents/same-games.sh` plays the base and the
-change on the `quick` configs of `perf-ab.sh` with telemetry off, telemetry on, and each probe set
-for every civilization, and compares every turn's checksum; `tests/save_resume.rs` runs in
-`build-tree.sh --test`. The refactors 1a, 3a and 4a together were checked by it against `85eed7b`
-(the base of these phases): identical in every variant.
 
 **Found while refactoring, left for the behaviour halves** (a fix changes play):
 - **A heal split drops a stack out of its operation for the rest of the turn** (3a). In one of our
@@ -67,13 +61,14 @@ for every civilization, and compares every turn's checksum; `tests/save_resume.r
   fortifications.
 - **The discrete Posture is dropped** as a price switch: each posture boundary was a cliff.
 - **Probes and flavor stay decision overrides.** They move to named extension points by a
-  refactor that leaves the games identical (section 8). They are not price multipliers.
+  refactor (section 8). They are not price multipliers.
 - **Concentration first.** A second concurrent siege is a separate, measured change, not the
   premise of the military allocator.
 - **The raid-war fix targets the party's walk, not the declaration.** The log's last attempt
   (2026-11-29) found the fault there.
-- **Every phase has two halves**: a refactor proven by identical games, then behaviour changes
-  one at a time through docs/AI.md's loop (section 2.4).
+- **Every phase has two halves**: a refactor, then behaviour changes one at a time through
+  docs/AI.md's loop (section 2.4). A refactor need not prove the games unchanged (decided: the
+  owner, 2026-12-05).
 
 ## 1. Purpose and diagnosis
 
@@ -201,8 +196,8 @@ Confirmed on `6dd01b94`:
 
 The draft made two arguments:
 - **"The code is tangled"** is a refactoring argument: one place for estimates, one valuation, one
-  writer to the order queue, a fixed phase order, named extension points. Its bar is identical
-  games. It is justified by section 1.3 alone, and every layer below starts with it.
+  writer to the order queue, a fixed phase order, named extension points. It is justified by
+  section 1.3 alone, and every layer below starts with it.
 - **"The AI will play better"** is a behaviour argument, and needs counted failures. The ones that
   hold:
   - undefended cities lost to barbarians (41 of 71; 32 of them with their owner's military within
@@ -290,9 +285,8 @@ own code". The principles (proposed):
 
 ### 2.4 How each phase is built (proposed)
 
-1. **Refactor half.** The code moves into its new shape with every decision unchanged. Proven by
-   identical `ffh stats` checksums on a fixed seed set, with telemetry off and on, with each probe's
-   variable set, and by `tests/save_resume.rs`.
+1. **Refactor half.** The code moves into its new shape. It need not prove the games unchanged
+   (decided: the owner, 2026-12-05).
 2. **Behaviour half.** One change at a time through docs/AI.md's loop: start from the counted
    failure, count the firings, put the estimator in the ledger before any decision reads it, judge
    at the firings (forks, traces), follow the chain, run the guardrail, play the probes.
@@ -496,7 +490,7 @@ Each value is derived from the rules' own conversion (R6):
   where the rules' bankruptcy sells buildings and disbands units. Where a hurry is open, the rules'
   hurry cost caps what a gold is worth in hammers.
 - **Research**: the one rate the rules do not define. A named judgment parameter (section 5.5),
-  started at the ratio today's tables imply, so the refactor half changes nothing.
+  started at the ratio today's tables imply.
 - **Happiness and health, per city**: the citizens they unblock (the rules' happy and health
   levels) times whether the cap binds within `H` (the city's growth turns to the cap). This replaces
   the tiers.
@@ -715,7 +709,7 @@ pub struct Demand {
 ### 7.2 Order: today's ladder as demand generators
 
 The refactor half turns `production::decide`'s twelve steps into demand generators in today's
-order, with identical games:
+order:
 1. a missing or overwhelmed garrison;
 2. the first worker;
 3. settlers while good sites remain;
@@ -813,8 +807,8 @@ read in one place:
 - **Executors** (Layer 4): how a content unit or spell acts once given a job.
 - **Value terms** (Layer 2), only for what the rules' counterfactual cannot see.
 
-Content keeps its names inside its own module (R2). The move to registries is a refactor: the
-games must stay identical, with each probe's variable set and without (2.4). docs/ENTITIES.md's
+Content keeps its names inside its own module (R2). The move to registries is a refactor (2.4).
+docs/ENTITIES.md's
 inventory becomes the coverage report of R7.
 
 ## 9. The turn (`Ai::play_turn`, proposed order)
@@ -855,8 +849,7 @@ research and civics in 3.
 ### Phase 1: Layer 1
 
 - **1a, refactor**: `oracle.rs` wraps `forecast.rs`, `threat.rs`, `View::peril`,
-  `garrison_holds`, `sortie_ok` and the emergency checks, with every answer unchanged. Games
-  identical.
+  `garrison_holds`, `sortie_ok` and the emergency checks.
 - **1b, estimators, ledger only**: P1 (the city-attack gap), P2 and P3 (the attack estimate—and
   cheaper directional baseline—on fresh seeds, and their cost).
 - **1c, gates**: the gates of 4.5 move one at a time.
@@ -878,15 +871,15 @@ Each is its own change and measurement:
 
 ### Phase 3: Layer 3a
 
-- **3a, refactor**: `military::army`'s chain becomes per-job executors with the same decisions;
-  `campaign.rs`'s staging stays as the Besiege executor. Games identical.
+- **3a, refactor**: `military::army`'s chain becomes per-job executors;
+  `campaign.rs`'s staging stays as the Besiege executor.
 - **3b, the allocator**, with one operation.
 - **3c, a second operation** when the first is full, measured on its own.
 - **Exit**: the measures of 6.6.
 
 ### Phase 4: Layer 2
 
-- **4a, refactor**: `valuation.rs` returns today's weights to every caller. Games identical.
+- **4a, refactor**: `valuation.rs` returns today's weights to every caller.
 - **4b, derived values**, one domain at a time: buildings, workers, gold's function, then civics by
   hybrid counterfactual. Each judged at its firings. The civic counterfactual's predicted economic
   gains are checked in the ledger against the yields after the switch.
@@ -895,7 +888,7 @@ Each is its own change and measurement:
 
 ### Phase 5: Layer 3b
 
-- **5a, refactor**: one writer to the order API. Games identical.
+- **5a, refactor**: one writer to the order API.
 - **5b, demands**, starting from the undefended barbarian falls (7.5), then `FortifyBuilding`
   demands, then composition by rows and the operation's forecast.
 - **Exit**:
@@ -920,7 +913,6 @@ and 4.
 
 | Risk | How it fails | Mitigation |
 |---|---|---|
-| A refactor changes play | a "pure" move alters an order or a tie-break | identical checksums gate every refactor half (2.4) |
 | An estimator drifts after a rules change | decisions on a stale estimate degrade unseen | bars are probabilities; the ledger is read at each AI work item (R3, R4) |
 | The attack estimate's cost | turns slow on large maps | P3 (including a cheap directional baseline) before any decision reads it; two-stage allocator screening (4.7); a budget from Phase 0 |
 | Game copies for civics cost too much or miss dynamic effects | valuation slows the turn, pollutes telemetry, or ignores +XP / military civics | telemetry off and citizen reassign on in scratch copy; hybrid term for non-turn-0 effects (5.4); cost measured first (open question 4), field-by-field fallback |
