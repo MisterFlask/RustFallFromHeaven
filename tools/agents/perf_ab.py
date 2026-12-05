@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A/B for behaviour-preserving performance work (see docs/PERF.md, docs/AGENTS.md).
+"""A/B for performance work (see docs/PERF.md, docs/AGENTS.md).
 
   perf-ab.sh [--base X] [--new X] same [--set quick|dev|val|all] [--soak]
   perf-ab.sh [--base X] [--new X] time [--rounds N] [--config NAME]

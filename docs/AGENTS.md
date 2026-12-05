@@ -73,11 +73,10 @@ python3 crates/ffh-cli/scripts/ai_metrics.py --bin $BASE/ffh --seeds 1-12 --out 
 python3 crates/ffh-cli/scripts/ai_metrics.py --bin $NEW/ffh --seeds 1-12 --compare base.json
 ```
 
-## Performance A/B (behaviour-identical changes)
+## Performance A/B
 
 ```
-tools/agents/perf-ab.sh same --set dev --soak     # bit-identical games against the base?
-tools/agents/perf-ab.sh same --set val            # then on configs not used while working
+tools/agents/perf-ab.sh same --set dev --soak     # do the games differ from the base, and where?
 tools/agents/perf-ab.sh time --rounds 3           # interleaved CPU timing (seed 1, 8 civs, standard, 400 turns)
 tools/agents/perf-ab.sh time --config H1          # the 18-civ huge map
 ```

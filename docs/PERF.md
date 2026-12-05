@@ -1,26 +1,24 @@
 # Performance
 
-Where the CPU time of a game goes and how to cut it without changing the game. The workload
+Where the CPU time of a game goes and how to cut it. The workload
 that matters is AI self-play: `ffh bench` / `ffh autoplay`, the AI batches (`ai_metrics.py`,
 docs/AI.md), `ffh-stress`, `ffh-play soak`, and the AI turns of the browser client
 (WebAssembly). Figures are CPU time on this container (4 shared cores), from `ffh bench`.
 
 ## Rules for performance changes
 
-1. **The game stays bit-identical**: the same random draws, decisions and save bytes.
-   `tools/agents/perf-ab.sh same --set dev --soak` must print IDENTICAL for every game; then check
-   once with `--set val`, configs not used while working (docs/AGENTS.md, "Performance A/B").
-   Passing those games is the check, not the argument: make the change identical by
-   construction and say why in a comment.
+1. **Play may change.** A speed-up need not keep the games bit-identical (decided: the owner,
+   2026-12-05): a path search that breaks ties differently, or a path followed instead of searched
+   again, is fine. `tools/agents/perf-ab.sh same` shows whether and where games differ, when that
+   is useful to know (docs/AGENTS.md, "Performance A/B").
 2. **`&self` is pure.** Code reached through `&Game` writes no game state (the path finders are
    scratch storage, not saved, and ffh-core keeps no caches written by reads; path.rs, "No
    reuse"), so skipping, adding or reordering a read changes nothing else. Keep it that way: a
    cache must be filled from `&mut` code, or be a memo within one call whose inputs cannot change
    during it (`PathCallbacks::from_memo` and `DefenseMemo` in `path.rs`).
-3. **A faster version that plays differently is a rules or AI change** (CLAUDE.md): a path
-   heuristic that breaks ties differently, following a path instead of searching again, an AI
-   that remembers failed targets. Those are listed under "Open: changes the game" and need a
-   deliberate decision and the AI measurements of docs/AI.md.
+3. **A change meant to make the AI decide differently is an AI change** (CLAUDE.md): an AI that
+   remembers failed targets is measured by docs/AI.md. Differences that only come from doing the
+   same work faster (ties, a path found once and followed) are not.
 4. **Timing**: `tools/agents/perf-ab.sh time` holds every CPU slot and the build lock, alternates
    the two builds and reports the child's CPU time. Whole runs drift by 5-20% between sessions on
    this host (contention that `steal` does not show): compare builds only within one session, by
@@ -114,9 +112,10 @@ Rough shares of the CPU before the changes above; a share of what is left is lar
   precomputed class list; `Map::xy`'s division (3% self, but reading `Plot.x/y` instead measured
   nothing); `plot_group_change_num_bonuses` clones the owner's unit list.
 
-## Open: changes the game
+## Open: changes play
 
-These are the largest remaining items, and each changes play, so each is a decision:
+These are the largest remaining items. Each changes play, which a speed-up may (rule 1); the AI's
+memory of failed moves is also an AI change (rule 3):
 
 - **Follow a found path instead of searching at every step** (about 48% of the search time on
   D1): `continueMission` calls `groupPathTo` once per step and uses only the first plot of each
