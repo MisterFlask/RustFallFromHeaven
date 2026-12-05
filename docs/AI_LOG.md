@@ -142,6 +142,58 @@ when strained), as an ordinary term beside Military State's other terms, and rem
    single turn's saving understates it; the losses at the firings came from the other side of the
    comparison. `COMMISSION_OUTRIGHT` stays until then.
 
+## A vassal's Defend waypoint for a city of the bloc in peril (2026-12-05; built on a branch, not kept)
+
+Phase 2 of docs/AI_ARCHITECTURE.md (section 6.5). `vassals::direct_vassals` sets Assault on the
+master's war target at full war and no other waypoint, and never turns raid offense on. Built as
+`ad1a302` (local branch `attempt/vassal-defend-waypoint`, not merged).
+
+1. **Why it made sense.** Counted first on seeds 1-12, 300 turns, defaults, telemetry on: 84
+   master-vassal pairs, 3204 master-turns with a vassal.
+   - Raid: a master with vassals was the raider in a raid war on 10 master-turns (2 raid wars,
+     seeds 7 and 12), and its party never set out; it was the raided side on 40 more. Too rare:
+     the Raid half was not built.
+   - Defend: cities of the bloc in peril by the oracle's alarm (threat over 1.5 times the
+     garrison, or besieged). The master's: at full war 291 city-turns (71 episodes, 45 with a
+     vassal's field stack within 5 turns; 7 games), otherwise 36 (7 episodes, 6). Another
+     vassal's: 640 (106 episodes, 37) and 363 (51, 26; 5 games). A vassal's own cities were left
+     out: its own stacks within 5 turns defend them unbidden (`military::army`'s peril branch,
+     before the waypoint), and its stacks were within 5 turns on 715 of the 1003 city-turns its
+     cities were in peril.
+   - Built: Defend to the city of the bloc in peril, other than the vassal's own, that most of
+     its field units reach within 5 turns (ties: the larger shortfall). The alarm is asked through
+     `oracle::peril_unrecorded` (no ledger entries on another player's turn).
+2. **What the games showed.**
+   - Defend before Assault (seeds 1-2): at full war a vassal's field stacks belong to its own
+     operation (`campaign::act` comes before the waypoint in `military::army`), and the operation
+     takes the master's target only from Assault (`campaign::choose_target`). So Defend in
+     Assault's place moved no stack and turned the vassal's operation onto a target of its own
+     (seed 2: vassal 8 gathered on its own target). Units arrived in 15% of 48 episodes; the
+     defended city fell within 10 turns in 27% (base 5% of 77).
+   - Assault first, Defend only without it (seeds 1-12, against the base's games with the choice
+     it would have made recorded): 53 episodes in 9 games (base 67, 43 of them in seed 1). 32 of
+     the 53 lasted one or two turns: the alarm flickers, and the waypoint moved or cleared before
+     a stack arrived. Vassal units reached the city in 5 episodes, 6 units in all (base 0). The
+     defended city fell within 10 turns in 3 (6%; base 2, 3%). A city of the vassal fell within
+     10 turns in 7 (base 2). Six of those were in seed 1: the first Defend (turn 102, a vassal
+     with one field unit) changed the game's history, and in the new history a vassal with 1-3
+     field units lost its cities to barbarians along with its master's. Its own peril branch
+     held its stacks at its own city (trace), so the losses came with the history, not from the
+     order. Over the whole games (8 of 12 diverged): master cities lost 11 -> 28 (to barbarians
+     1 -> 10, 9 of them in seed 1), vassal cities lost 35 -> 33, vassal conquests 20 -> 14.
+   - The guardrail A/B was not run: the change failed at its firings.
+3. **What it implies.** Without Assault (no full war, or no war target), the cities the alarm
+   flags rarely fall (2 of 67 episodes in the base), so a Defend there has nothing to save. Where
+   bloc cities do fall (with Assault set: 6 of 112 flagged episodes; masters lost 11 cities and
+   vassals 35 in the 12 games), the vassal's stacks are its operation's. A Defend that matters needs two things:
+   - the vassal's operation yielding stacks to the waypoint: the per-job executors' work (Phase
+     3a, `military.rs`);
+   - a steadier alarm than threat against 1.5 times the garrison: Phase 1c's `lost_reinforced`
+     at the bar (section 6.5).
+
+   Retry Defend then, starting from the full-war losses. Raid waits for raid wars in which a
+   master with vassals is the raider.
+
 ## Research for the land: the improvements' weight against the plan (2026-12-05; kept)
 
 1. **Why it made sense.** Counted at Normal speed (16 seeds, 96 civs): Agriculture (80 beakers,
