@@ -129,9 +129,9 @@ and determinism -- and a standing cost preference:
   bug is reported, never worked around in the AI.
 - **Cost is a deferred concern, not a hard gate.** Prefer cheap shapes -- a few bounded floods
   per group, one real path for the chosen target, no per-unit full-map scans -- but do not reject
-  a feature on cost alone: richer deterministic computation is allowed, and optimized (a
-  behaviour-preserving bounding pass that computes the same decisions faster) only once a
-  benchmark shows a real problem at the scale the game reaches. Determinism below is still hard.
+  a feature on cost alone: richer deterministic computation is allowed, and optimized only once a
+  benchmark shows a real problem at the scale the game reaches. An optimization may change play
+  (docs/PERF.md, rule 1). Determinism below is still hard.
 - **Deterministic.** Decisions are pure functions of the game state. The AI never draws from
   the game RNG (its "random" war rolls hash the turn and player), never iterates a
   HashMap/HashSet, never reads the clock. Its only memory outside `Game` is a shortcut a fresh
