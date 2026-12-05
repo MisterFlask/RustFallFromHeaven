@@ -62,10 +62,25 @@ fn small_armies(g: &Game, p: PlayerId) -> Vec<ArmyId> {
     out
 }
 
-/// The army of player `p` at home (on its own land) that would be the raiding party: the first
-/// small land army (`RAID_WAR_SQUADS` squads or fewer).
+/// Whether army `a` of player `p` is at home (on its own land) and free to set out: its group is
+/// led by one of its own units that plays as an army, and it is not held in an invested city of
+/// ours. A group takes its orders from its head's role: one led by another unit (the settler an
+/// army escorts, a hero of no army) or by a unit of another role (a city defender holds its
+/// city) never reaches the raid walk; a held army leaves its city only to attack
+/// (docs/SIEGES.md). Counted 2026-12-05 (docs/AI_LOG.md, "The raiding party's walk"): such
+/// parties never set out.
+fn ready_at_home(g: &Game, p: PlayerId, a: ArmyId) -> bool {
+    let Some(grp) = g.armies[a].group else { return false };
+    g.army_plot(a).is_some_and(|q| g.map.plots[q].owner == Some(p))
+        && crate::raids::stack_army(g, grp) == Some(a)
+        && g.group_get_head_unit(grp).is_some_and(|u| crate::units::plays_as_army(g, u))
+        && g.group_siege_hold(grp).is_none()
+}
+
+/// The army of player `p` at home that would be the raiding party: the first small land army
+/// (`RAID_WAR_SQUADS` squads or fewer) free to set out ([`ready_at_home`]).
 pub(crate) fn party_candidate(g: &Game, p: PlayerId) -> Option<ArmyId> {
-    small_armies(g, p).into_iter().find(|&a| g.army_plot(a).is_some_and(|q| g.map.plots[q].owner == Some(p)))
+    small_armies(g, p).into_iter().find(|&a| ready_at_home(g, p, a))
 }
 
 /// Whether army `a` of team `team` stands on a raid enemy's land or is on its way there (its
@@ -87,8 +102,9 @@ fn out_raiding(g: &Game, team: TeamId, a: ArmyId) -> bool {
 
 /// Player `p`'s raiding party: only for the leader of a team that declared a raid war (the
 /// raider), its first small army on a raid enemy's land or on its way there, else its first
-/// small army at home. Recomputed each time from the state (deterministic, nothing stored); one
-/// at a time: the army on its way stays the party until it is home again.
+/// small army at home free to set out ([`ready_at_home`]). Recomputed each time from the state
+/// (deterministic, nothing stored); one at a time: the army on its way stays the party until it
+/// is home again.
 pub(crate) fn party(g: &Game, p: PlayerId) -> Option<ArmyId> {
     let team = g.players[p].team;
     if !crate::diplomacy::is_team_leader(g, p) || !g.team_ids().any(|o| g.team_raid_side(team, o) == RaidSide::Raider) {
@@ -114,9 +130,7 @@ pub(crate) fn party(g: &Game, p: PlayerId) -> Option<ArmyId> {
         }
         small.retain(|&a| army_squads(g, a) <= room);
     }
-    small.iter().copied().find(|&a| out_raiding(g, team, a)).or_else(|| {
-        small.into_iter().find(|&a| g.army_plot(a).is_some_and(|q| g.map.plots[q].owner == Some(p)))
-    })
+    small.iter().copied().find(|&a| out_raiding(g, team, a)).or_else(|| small.into_iter().find(|&a| ready_at_home(g, p, a)))
 }
 
 /// Whether group `grp` is player `p`'s raiding party.
@@ -350,5 +364,44 @@ mod tests {
         assert!(party_turn(&mut g, &mut v, grp, u));
         let (x, _) = g.map.xy(g.unit_plot(u));
         assert!(x > 3, "on its way to the raid enemy's countryside");
+    }
+
+    #[test]
+    fn an_army_escorting_a_settler_is_no_party_until_it_leads_its_own_group() {
+        let mut g = raid_war_game();
+        let p0 = PlayerId(0);
+        let t = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let u = g.player_init_unit(p0, t, 3, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let a = g.army_form(p0, &[u]).unwrap();
+        assert_eq!(party_candidate(&g, p0), Some(a), "a small army at home leading its own group");
+        // The escort joins its settler's group, the settler at its head: the group takes the
+        // settler's orders, so the army cannot set out.
+        let s = g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_SETTLER"), 3, 5, None, None);
+        let sg = g.units[s].group.unwrap();
+        g.unit_join_group(u, Some(sg), false);
+        g.player_army_sync(p0);
+        assert_eq!(g.group_get_head_unit(sg), Some(s));
+        assert_eq!(party_candidate(&g, p0), None);
+        assert_eq!(party(&g, p0), None);
+        // On its own again, it is the party.
+        g.unit_join_group(u, None, true);
+        g.player_army_sync(p0);
+        assert_eq!(party(&g, p0), Some(a));
+    }
+
+    #[test]
+    fn an_army_led_by_a_city_defender_is_no_party() {
+        let mut g = raid_war_game();
+        let p0 = PlayerId(0);
+        let t = g.d.t::<UnitType>("UNIT_ARCHER");
+        let u = g.player_init_unit(p0, t, 3, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let a = g.army_form(p0, &[u]).unwrap();
+        // The group takes a city defender's orders (it holds its city): it never sets out.
+        assert_eq!(party_candidate(&g, p0), None);
+        assert_eq!(party(&g, p0), None);
+        // (A new AI type puts the unit in a group of its own.)
+        g.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_ATTACK);
+        g.player_army_sync(p0);
+        assert_eq!(party(&g, p0), Some(a));
     }
 }

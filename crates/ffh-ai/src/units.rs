@@ -164,6 +164,11 @@ fn role_of(g: &Game, u: UnitId) -> Role {
     }
 }
 
+/// Whether a group led by unit `u` takes its orders from `military::army` (the role `Army`).
+pub(crate) fn plays_as_army(g: &Game, u: UnitId) -> bool {
+    role_of(g, u) == Role::Army
+}
+
 /// A unit cast into a fighter keeps the AI type it had (`CvUnit::convert`): a Doviello Worker
 /// made a Beastman (`SPELL_UPGRADE_DOVIELLO_WARRIOR`, cast at war while they have as many workers
 /// as cities) stayed `UNITAI_WORKER`, could build nothing, and was counted as a worker by
