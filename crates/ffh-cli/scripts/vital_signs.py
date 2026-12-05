@@ -13,6 +13,7 @@ Reads the seed_*.json / seed_*.jsonl files written by autopsy.py (or plays games
   8. Magic, Casters & World Spells
   9. Naval & Overseas
  10. Estimator Calibration (prediction ledger)
+ 11. City Orders: Writers & Conflicts (Phase 5a)
 
 Usage:
   vital_signs.py --load DIR [--json OUT.json] [--compare BASE.json]
@@ -45,6 +46,16 @@ has the tables, Appendix B how each figure is computed):
   outcome's rate when no, recall); probabilities as reliability tables by tenth (n, mean
   predicted, observed), acted and declined apart, with the skill score beside them, labelled.
   docs/CALIBRATION.md says how to read both.
+- [11] Order conflicts within a turn (Phase 5's exit criterion): from the `order_write` decisions
+  (every write `ffh-ai` makes to a city's orders goes through `production_alloc.rs`, tagged with its
+  writer; docs/TELEMETRY.md), per civilization player-turn and city: the city player-turns written
+  by more than one writer, and the writes that undo another writer's order of the same player-turn
+  (a pop, clear or removal of it, or a push that takes the head of the queue from it), by writer
+  pair. A player-turn is a city's writes between two of its productions: the writes in its owner's
+  turn (`active`) at turn t, and those of its owner's turn processing at t-1 (`active` 0: the rules
+  ask for production after the city produced). (Not exact: a governance change in the turn
+  processing comes before the production, and a write in another player's turn may come before the
+  owner's turn; both are rare.)
 """
 import argparse
 import glob
@@ -318,6 +329,102 @@ def war_turns(events, team_of, census_turns, final_turn):
 
 PLACES = ('city', 'home', 'enemy', 'other')
 
+# `order_write` operations (production_alloc.rs) that take orders off a queue; the others put
+# orders in (and may take one off: `push` with pop, a muster ending another).
+ORDER_REMOVALS = ('pop', 'clear_own', 'remove_empire', 'muster_remove', 'governed', 'direct')
+
+
+def order_key(name):
+    """An order's identity in an `order_write` queue: its name without the empire (`E:`) or muster
+    (`M:`) flag, which a governance change flips on the same order."""
+    return name.split(':', 1)[1] if name[:2] in ('E:', 'M:') else name
+
+
+def multiset_minus(a, b):
+    left = list(b)
+    out = []
+    for x in a:
+        if x in left:
+            left.remove(x)
+        else:
+            out.append(x)
+    return out
+
+
+def order_conflicts(events):
+    """The writes to city orders of one game's civilization players (`order_write` decisions, in
+    file order) and their conflicts within a player-turn (module docstring, [11]): writes by writer
+    ([all, changed the queue]), by operation; city player-turns written, and by more than one
+    writer (by the set of writers); orders undone by another writer of the same player-turn
+    (`undo`: the undoer, then the writer it undid) and pushes that took the head of the queue from
+    another writer's order (`displace`); a writer undoing its own order (`self_undo`).
+
+    Orders taken off are matched by name without the flags (a governance change flips them on the
+    same order); orders put in and the head are compared with them (a muster pick of the same unit
+    type as the order it goes in front of is another order)."""
+    out = {'writes': defaultdict(lambda: [0, 0]), 'ops': defaultdict(int), 'city_turns': 0, 'multi': 0,
+           'multi_sets': defaultdict(int), 'undo': defaultdict(int), 'displace': defaultdict(int),
+           'self_undo': defaultdict(int)}
+    live = defaultdict(list)  # (window, p, city) -> [[writer, name]] pushed this player-turn, still queued
+    writers = defaultdict(set)  # (window, p, city) -> writers that changed the queue
+    for e in events:
+        a = e.get('alts') or {}
+        w, op = e.get('choice'), e.get('why')
+        out['writes'][w][0] += 1
+        out['ops'][op] += 1
+        if not e.get('value'):
+            continue
+        out['writes'][w][1] += 1
+        key = (e['t'] + (0 if a.get('active') else 1), e.get('p'), a.get('city'))
+        writers[key].add(w)
+        before, after = a.get('before', []), a.get('after', [])
+        mine = live[key]
+
+        def latest(k):
+            """The latest push still queued of an order named `k` (without the flags)."""
+            for i in range(len(mine) - 1, -1, -1):
+                if order_key(mine[i][1]) == k:
+                    return i
+            return None
+
+        # The orders taken off: whose push they undo.
+        for k in multiset_minus([order_key(x) for x in before], [order_key(x) for x in after]):
+            i = latest(k)
+            if i is not None:
+                if mine[i][0] == w:
+                    out['self_undo'][w] += 1
+                else:
+                    out['undo'][(w, mine[i][0])] += 1
+                del mine[i]
+        if op in ORDER_REMOVALS:
+            continue
+        # The orders put in: those the write named (a nested write's are its own events).
+        named = set(x for x in a.get('order', '').split(',') if x)
+        added = [x for x in multiset_minus(after, before) if not named or order_key(x).split('/', 1)[0] in named]
+        # The head taken from another writer's order still queued.
+        if before and after and before[0] != after[0] and after[0] in added and before[0] in after:
+            i = latest(order_key(before[0]))
+            if i is not None and mine[i][0] != w:
+                out['displace'][(w, mine[i][0])] += 1
+        mine.extend([w, x] for x in added)
+    out['city_turns'] = len(writers)
+    for ws in writers.values():
+        if len(ws) > 1:
+            out['multi'] += 1
+            out['multi_sets']['+'.join(sorted(ws))] += 1
+    return out
+
+
+def merge_order_conflicts(total, one):
+    for w, (n, ch) in one['writes'].items():
+        total['writes'][w][0] += n
+        total['writes'][w][1] += ch
+    for k in ('ops', 'multi_sets', 'undo', 'displace', 'self_undo'):
+        for kk, n in one[k].items():
+            total[k][kk] += n
+    total['city_turns'] += one['city_turns']
+    total['multi'] += one['multi']
+
 
 def collect(directory):
     json_files = sorted(glob.glob(os.path.join(directory, 'seed_*.json')) +
@@ -375,6 +482,11 @@ def collect(directory):
     census_kind_games = defaultdict(int)
     war_turns_rebuilt = [0, 0]  # player-turns in a war of conquest / in raid wars only
     war_turns_census = 0  # player-turns at war in the census
+    # Writes to city orders and their conflicts within a player-turn ([11])
+    order_writes = {'writes': defaultdict(lambda: [0, 0]), 'ops': defaultdict(int), 'city_turns': 0, 'multi': 0,
+                    'multi_sets': defaultdict(int), 'undo': defaultdict(int), 'displace': defaultdict(int),
+                    'self_undo': defaultdict(int)}
+    order_games = 0
 
     for jpath in uniq_jsons:
         st = load_json_line(jpath)
@@ -452,6 +564,7 @@ def collect(directory):
         epath = jpath[:-5] + '.jsonl'
         if os.path.exists(epath):
             events = []
+            writes = []
             with open(epath) as ef:
                 for line in ef:
                     line = line.strip()
@@ -462,6 +575,10 @@ def collect(directory):
                     if et in ('war', 'peace', 'raid_war', 'raid_war_end', 'civ_died') or (
                             et == 'decision' and e.get('kind') == 'raid_war'):
                         events.append(e)
+                    if et == 'decision' and e.get('kind') == 'order_write':
+                        if str(e.get('p')) in civ_pids:
+                            writes.append(e)
+                        continue
                     if et == 'war':
                         war_standings[e.get('standing', 'unknown')] += 1
                     elif et == 'prediction':
@@ -501,6 +618,9 @@ def collect(directory):
                         if e.get('outcome') == 'landing':
                             landings += 1
             raid_wars.extend(raid_war_arrivals(events))
+            if writes:
+                order_games += 1
+                merge_order_conflicts(order_writes, order_conflicts(writes))
             # The census by the kind of war: each civ-game's war player-turns rebuilt from the events
             armies = {int(pid): t_players.get(pid, {}).get('counts', {}).get('army', {}) for pid in civ_pids}
             census_turns = {p: a.get('war_city', [0, 0])[0] + a.get('peace_city', [0, 0])[0] for p, a in armies.items()}
@@ -598,6 +718,18 @@ def collect(directory):
             'trips': dict(trips),
         },
         'calibration': {},
+        'order_writes': {
+            'games': order_games,
+            'civ_games': civ_games,
+            'writes': {k: list(v) for k, v in order_writes['writes'].items()},
+            'ops': dict(order_writes['ops']),
+            'city_turns': order_writes['city_turns'],
+            'multi': order_writes['multi'],
+            'multi_sets': dict(order_writes['multi_sets']),
+            'undo': {f'{a}>{b}': n for (a, b), n in order_writes['undo'].items()},
+            'displace': {f'{a}>{b}': n for (a, b), n in order_writes['displace'].items()},
+            'self_undo': dict(order_writes['self_undo']),
+        },
     }
 
     for t in checkpoints:
@@ -762,6 +894,38 @@ def fall_table_lines(cf, ng):
     lines.append(f"    Also {cf.get('barb_towns', 0)} barbarian towns taken, not counted"
                  + (f", and {cf['host']} falls of or to crusade Hosts" if cf.get('host') else "")
                  + f". In {more} of {tot} falls ({pct(more, tot):.0f}%) the owner had more strength outside the city than the captor had at it; in {near}, near alone.")
+    return lines
+
+
+def order_conflict_total(ow):
+    return sum(ow.get('undo', {}).values()) + sum(ow.get('displace', {}).values())
+
+
+def order_write_lines(ow):
+    """[11]: the writes to city orders by writer, and their conflicts within a player-turn."""
+    lines = ["\n[11] CITY ORDERS: WRITERS & CONFLICTS (order_write decisions; a player-turn: a city's writes between two of its",
+             "     productions; undo / displace: the first writer undid / took the head from the second's order of that player-turn)"]
+    if not ow or not ow.get('games'):
+        lines.append("  (no order_write events found)")
+        return lines
+    cg = max(1, ow.get('civ_games', 0))
+    tot = sum(v[0] for v in ow['writes'].values())
+    lines.append(f"  Writes (total, changed):   {tot}: " + ", ".join(
+        f"{w} {v[0]} ({v[1]})" for w, v in sorted(ow['writes'].items(), key=lambda kv: -kv[1][0])))
+    lines.append("  Operations:                " + ", ".join(f"{k} {n}" for k, n in sorted(ow['ops'].items(), key=lambda kv: -kv[1])))
+    ct, mu = ow['city_turns'], ow['multi']
+    lines.append(f"  City player-turns written: {ct}; by more than one writer {mu} ({pct(mu, ct):.1f}%)"
+                 + (": " + ", ".join(f"{k} {n}" for k, n in sorted(ow['multi_sets'].items(), key=lambda kv: -kv[1])[:8]) if mu else ""))
+    conflicts = order_conflict_total(ow)
+    lines.append(f"  Conflicts (/civ-game):     {conflicts} ({conflicts / cg:.2f}): undone {sum(ow['undo'].values())}, "
+                 f"head taken {sum(ow['displace'].values())}")
+    pairs = sorted(set(ow['undo']) | set(ow['displace']), key=lambda k: -(ow['undo'].get(k, 0) + ow['displace'].get(k, 0)))
+    if pairs:
+        lines.append(f"    {'writer > the writer it undid':<36} {'undone':>7} {'head':>7}")
+        for k in pairs:
+            lines.append(f"    {k:<36} {ow['undo'].get(k, 0):>7} {ow['displace'].get(k, 0):>7}")
+    if ow['self_undo']:
+        lines.append("  Own order undone:          " + ", ".join(f"{k} {n}" for k, n in sorted(ow['self_undo'].items(), key=lambda kv: -kv[1])))
     return lines
 
 
@@ -1021,6 +1185,10 @@ def print_report(s, base=None):
     if not calib:
         print("  (no prediction events found)")
 
+    # 11. City Orders: Writers & Conflicts
+    for line in order_write_lines(s.get('order_writes')):
+        print(line)
+
     # World context
     if s['world']:
         ac_str = " / ".join(f"{s['world'].get(t,{}).get('armageddon',0)}" for t in cps)
@@ -1066,6 +1234,11 @@ def print_report(s, base=None):
             b_ng = max(1, base.get('meta', {}).get('games', 1))
             print(f"  {'Fell barb/game':<16} {b_cf.get('barb',0)/b_ng:>8.2f} -> {cf['barb']/ng:>8.2f} ({cf['barb']/ng - b_cf.get('barb',0)/b_ng:+.2f})")
             print(f"  {'Fell civ/game':<16} {b_cf.get('civ',0)/b_ng:>8.2f} -> {cf['civ']/ng:>8.2f} ({cf['civ']/ng - b_cf.get('civ',0)/b_ng:+.2f})")
+            b_ow, ow = base.get('order_writes'), s.get('order_writes')
+            if b_ow and ow and b_ow.get('games') and ow.get('games'):
+                old = order_conflict_total(b_ow) / max(1, b_ow.get('civ_games', 0))
+                cur = order_conflict_total(ow) / max(1, ow.get('civ_games', 0))
+                print(f"  {'Order conflicts':<16} {old:>8.2f} -> {cur:>8.2f} ({cur - old:+.2f})  (per civ-game)")
 
 
 def main():
