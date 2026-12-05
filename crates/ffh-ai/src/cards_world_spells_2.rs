@@ -246,7 +246,7 @@ fn start_ritual(g: &mut Game, c: CityId, pr: ProjectType, why: &str) -> bool {
     }
     let p = g.cities[c].owner;
     crate::trace!(g, p, "card ritual {} in {} ({})", g.d.projects[pr].base.type_, g.cities[c].name, why);
-    g.city_push_order(c, OrderType::ORDER_CREATE, pr.i(), -1, false, false, false, false);
+    crate::production_alloc::push(g, crate::production_alloc::Writer::CardRitual, c, OrderType::ORDER_CREATE, pr.i(), -1, false, false, false, false);
     true
 }
 

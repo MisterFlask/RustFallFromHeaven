@@ -450,9 +450,9 @@ pub fn turn(ai: &Ai, g: &mut Game, p: PlayerId) {
     let Some(t) = g.caravan_unit_type() else { return };
     let choice = Choice::Train(t, UnitAIType::UNITAI_UNKNOWN);
     let placed = if g.city_is_governed(c) {
-        crate::governor::place(g, c, choice, "caravan")
+        crate::governor::place(g, c, choice, "caravan", crate::production_alloc::Writer::Caravan)
     } else {
-        g.city_push_order(c, OrderType::ORDER_TRAIN, t.i() as i32, UnitAIType::UNITAI_UNKNOWN.i() as i32, false, false, false, false);
+        crate::production_alloc::push(g, crate::production_alloc::Writer::Caravan, c, OrderType::ORDER_TRAIN, t.i() as i32, UnitAIType::UNITAI_UNKNOWN.i() as i32, false, false, false, false);
         g.cities[c].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 == t.i() as i32)
     };
     crate::trace!(g, p, "caravans: {} at {:?} trains a Caravan ({})", g.cities[c].name, (g.cities[c].x, g.cities[c].y), if placed { "placed" } else { "refused" });

@@ -179,7 +179,7 @@ fn train(g: &mut Game, p: PlayerId) {
         }
         let ai = d.units[t].default_unit_ai_type.unwrap_or(UnitAIType::UNITAI_ATTACK);
         if let Some(c) = best_city(g, p, |c| g.city_can_train(c, t, false, false, false, false) && g.city_production_unit(c).is_none()) {
-            crate::production::push(g, c, Choice::Train(t, ai));
+            crate::production::push(g, c, Choice::Train(t, ai), crate::production_alloc::Writer::CardUnits);
             return;
         }
     }

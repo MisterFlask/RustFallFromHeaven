@@ -176,7 +176,7 @@ pub fn reinforce(g: &mut Game, p: PlayerId) {
         crate::trace!(g, p, "armies: the {} orders units in [{}]", g.armies[a].name, names.join(", "));
     }
     for (c, unit, role) in picked {
-        match g.city_push_empire_order(p, c, OrderType::ORDER_TRAIN, unit.i(), role.i()) {
+        match crate::production_alloc::push_empire(g, crate::production_alloc::Writer::MainArmy, p, c, OrderType::ORDER_TRAIN, unit.i(), role.i()) {
             Ok(()) => g.tel_decision(p, "empire_order", g.d.units[unit].base.type_.as_str(), "main_army", 0, String::new),
             Err(e) => crate::trace!(g, p, "armies: no order in {} for {}: {e}", g.d.text.name(&g.cities[c].name), g.d.units[unit].base.type_),
         }
@@ -259,7 +259,7 @@ fn pool_muster(g: &mut Game, p: PlayerId, a: ArmyId, c: CityId, grp: GroupId, sh
 fn place_muster(g: &mut Game, p: PlayerId, a: ArmyId, c: CityId, grp: GroupId, units: &[UnitType], role: UnitAIType) -> bool {
     let activity = g.groups[grp].activity_type;
     let names = units.iter().map(|&u| g.d.units[u].base.type_.as_str()).collect::<Vec<_>>().join(",");
-    match g.army_muster(p, a, units, Some(role)) {
+    match crate::production_alloc::muster(g, crate::production_alloc::Writer::MusterPick, c, p, a, units, Some(role)) {
         Ok(()) => {
             if g.groups.contains(grp) {
                 g.group_set_activity_type(grp, activity);
@@ -279,16 +279,17 @@ fn place_muster(g: &mut Game, p: PlayerId, a: ArmyId, c: CityId, grp: GroupId, u
 }
 
 /// City `c` run by hand, in danger (no defender, or a garrison the threat overwhelms:
-/// `production::emergency`): the muster picks leading its queue are taken off (what was put into
-/// them stays with the unit type), so the defender it chooses is trained first. (A governed city
-/// drops them with its other empire orders, `governor::yield_to_defense`.) How many were taken off.
-pub(crate) fn drop_muster_picks(g: &mut Game, c: CityId) -> usize {
+/// `production::emergency`): the muster picks leading its queue are taken off by `w` (what was put
+/// into them stays with the unit type), so the defender it chooses is trained first. (A governed
+/// city drops them with its other empire orders, `governor::yield_to_defense`.) How many were taken
+/// off.
+pub(crate) fn drop_muster_picks(g: &mut Game, c: CityId, w: crate::production_alloc::Writer) -> usize {
     let p = g.cities[c].owner;
     let mut dropped = 0;
     while let Some((i, a)) = g.cities.contains(c).then(|| g.cities[c].order_queue.iter().enumerate().find_map(|(i, o)| o.muster.map(|a| (i, a)))).flatten() {
-        if g.army_muster_remove(p, a, i).is_err() {
+        if crate::production_alloc::muster_remove(g, w, c, p, a, i).is_err() {
             // (A pick of an army that no longer musters here: the rules' check withdraws it.)
-            g.city_pop_order(c, i as i32, false, true);
+            crate::production_alloc::pop(g, w, c, i as i32, false, true);
         }
         dropped += 1;
     }

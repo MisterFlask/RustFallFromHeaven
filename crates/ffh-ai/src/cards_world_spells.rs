@@ -461,7 +461,7 @@ fn bazaar_of_wonders(g: &mut Game, v: &View, spell: SpellType) {
         }
     }
     let Some((_, c, b)) = best else { return };
-    g.city_push_order(c, OrderType::ORDER_CONSTRUCT, b.i(), -1, false, false, false, false);
+    crate::production_alloc::push(g, crate::production_alloc::Writer::WorldSpell, c, OrderType::ORDER_CONSTRUCT, b.i(), -1, false, false, false, false);
     let bought = ws::bazaar_wonder(g, c) == Some(b) && {
         crate::trace!(g, p, "card: Bazaar of Wonders buys {} in {}", d.buildings[b].base.type_, g.cities[c].name);
         let price = ws::bazaar_price(g, c);
@@ -470,7 +470,7 @@ fn bazaar_of_wonders(g: &mut Game, v: &View, spell: SpellType) {
     // Not bought after all: the order we added goes.
     if !bought {
         if let Some(i) = g.cities[c].order_queue.iter().position(|o| o.order_type == OrderType::ORDER_CONSTRUCT && o.data1 == b.i()) {
-            g.city_pop_order(c, i as i32, false, false);
+            crate::production_alloc::pop(g, crate::production_alloc::Writer::WorldSpell, c, i as i32, false, false);
         }
     }
 }
