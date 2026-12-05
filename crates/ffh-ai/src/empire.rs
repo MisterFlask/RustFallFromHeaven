@@ -120,7 +120,7 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
             v += 300 + 50 * n;
         }
     }
-    let yw = [3, 3, 2];
+    let yw = crate::valuation::CIVIC_YIELD_MODIFIER_WEIGHTS;
     for i in 0..YieldType::NUM {
         v += info.yield_modifier[i] * pop * yw[i] / 10;
         v += info.capital_yield_modifier[i] * yw[i];
@@ -139,7 +139,7 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     v += info.worker_speed_modifier / 2 + info.military_production_modifier / 2;
     v -= info.war_weariness_modifier / 4;
     let broke = crate::economy::spend_pct(g, p) < 50;
-    let gold_w = if broke { 40 } else { 15 };
+    let gold_w = crate::valuation::gold_value(crate::valuation::GoldScale::Civic, broke);
     let gold_w = gold_w.max(crate::finance::gold_value(&crate::finance::state(g, p))); // bankruptcy-guard
     v -= g.player_get_single_civic_upkeep(p, Some(civic), true) * gold_w;
     // City maintenance (the cities' distance and number-of-cities parts) and FfH's AI-only build bans.
@@ -151,7 +151,7 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     }
     // A civic's food per citizen replaces the default each citizen eats (`city_food_consumption`).
     if info.food_consumption_per_population != 0 {
-        v += (d.defines.food_consumption_per_population - info.food_consumption_per_population) * pop * 20;
+        v += (d.defines.food_consumption_per_population - info.food_consumption_per_population) * pop * crate::valuation::CIVIC_YIELD_WEIGHTS[YieldType::YIELD_FOOD.idx()];
     }
     // Yields on the improvements we work.
     if info.improvement_yield_changes.iter().any(|y| y.iter().any(|&x| x != 0)) {
@@ -163,7 +163,8 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
                 let Some(q) = g.city_index_plot(c, k) else { continue };
                 if let Some(imp) = g.map.plots[q].improvement_type {
                     let y = info.improvement_yield_changes[imp];
-                    v += y[0] * 20 + y[1] * 15 + y[2] * 9;
+                    let w = crate::valuation::CIVIC_YIELD_WEIGHTS;
+                    v += y[0] * w[0] + y[1] * w[1] + y[2] * w[2];
                 }
             }
         }
@@ -179,15 +180,11 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     if info.commissions {
         let saving = crate::armies::commission_saving(g, p);
         if saving > 0 {
-            return v.max(0) + COMMISSION_OUTRIGHT + saving * gold_w;
+            return v.max(0) + crate::valuation::COMMISSION_OUTRIGHT + saving * gold_w;
         }
     }
     v
 }
-
-/// What the military civic gains on top of its value while the soldiers' upkeep curve binds
-/// (`civic_value`): more than any other civic is worth.
-const COMMISSION_OUTRIGHT: i32 = 100_000;
 
 /// Once per player turn (`manage`). A civic adopted in a deal (the rules set `ai_civic_timer` to
 /// `peace_treaty_length`) is kept while the timer runs; the timer counts down here.

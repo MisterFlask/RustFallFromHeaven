@@ -241,7 +241,7 @@ impl ValueCx {
     fn new(g: &Game, p: PlayerId) -> ValueCx {
         // Commerce matters more to an empire that cannot afford its research.
         let research = crate::economy::spend_pct(g, p);
-        let commerce_w = if research < 50 { 11 * (200 - 2 * research) / 100 } else { 11 };
+        let commerce_w = crate::valuation::worker_commerce_weight(research);
         ValueCx { commerce_w, food_w: Vec::new(), old: None }
     }
 
@@ -252,7 +252,7 @@ impl ValueCx {
         }
         let surplus = g.city_yield_rate(c, YieldType::YIELD_FOOD) - g.city_food_consumption(c, false, 0);
         let happy_room = g.city_happy_level(c) - g.city_unhappy_level(c, 0);
-        let w = if surplus < 2 && happy_room > 0 { 30 } else if happy_room > 0 { 22 } else { 12 };
+        let w = crate::valuation::worker_food_weight(surplus, happy_room);
         self.food_w.push((c, w));
         w
     }
@@ -319,7 +319,7 @@ fn clearing_value(g: &Game, p: PlayerId, plot: PlotIdx, build: BuildType, f: Fea
     let team = g.players[p].team;
     let mut value = 0;
     if g.plot_is_being_worked(plot) {
-        let weights = [cx.food_weight(g, city), 18, cx.commerce_w];
+        let weights = [cx.food_weight(g, city), crate::valuation::WORKER_PRODUCTION_WEIGHT, cx.commerce_w];
         for (y, w) in weights.iter().enumerate() {
             let yt = YieldType::from_usize(y);
             let lost = g.plot_calculate_nature_yield(plot, yt, Some(team), false) - g.plot_calculate_nature_yield(plot, yt, Some(team), true);
@@ -331,7 +331,7 @@ fn clearing_value(g: &Game, p: PlayerId, plot: PlotIdx, build: BuildType, f: Fea
     if let Some(c) = to.filter(|&c| g.cities[c].owner == p && !g.city_is_production_process(c)) {
         let wonder = g.city_production_building(c).is_some_and(|b| d.buildings[b].building_class_type.is_some_and(|k| ffh_core::utils::is_world_wonder_class(d, k)));
         let rush = g.city_is_food_production(c) || wonder;
-        value += if rush { hammers * 18 / CHOP_TURNS } else { 0 };
+        value += if rush { hammers * crate::valuation::WORKER_PRODUCTION_WEIGHT / CHOP_TURNS } else { 0 };
     }
     Some(value)
 }
@@ -361,8 +361,8 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
         // What the working city needs.
         let city = pl.working_city.filter(|&c| g.cities[c].owner == p);
         let (food_w, prod_w) = match city {
-            Some(c) => (cx.food_weight(g, c), 18),
-            None => (20, 18),
+            Some(c) => (cx.food_weight(g, c), crate::valuation::WORKER_PRODUCTION_WEIGHT),
+            None => (crate::valuation::WORKER_FOOD_WEIGHT_NO_CITY, crate::valuation::WORKER_PRODUCTION_WEIGHT),
         };
         // Improvements that grow (cottages) count their grown form for two thirds.
         let mut last = imp;

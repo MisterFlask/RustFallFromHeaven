@@ -380,9 +380,10 @@ fn open_borders_techs_value(g: &Game, p: PlayerId) -> i32 {
 }
 
 /// The yields the land within `radius` of city `c` gains (or loses) as terrain `to`, at half
-/// weight (the city works some of it), on the generic yield weights (food 20, production 15,
-/// commerce 7, x 10). The features follow `ev_building_built`'s Temple of the Hand: forest
-/// stays, jungle becomes forest, flames, flood plains and scrub go.
+/// weight (the city works some of it), on the generic yield weights
+/// (`valuation::BUILDING_YIELD_WEIGHTS`: food 20, production 15, commerce 7, x 10). The features
+/// follow `ev_building_built`'s Temple of the Hand: forest stays, jungle becomes forest, flames,
+/// flood plains and scrub go.
 fn terrain_value(g: &Game, c: CityId, to: TerrainType, radius: i32) -> i32 {
     let d = g.d;
     let p = g.cities[c].owner;
@@ -407,7 +408,7 @@ fn terrain_value(g: &Game, c: CityId, to: TerrainType, radius: i32) -> i32 {
         }
         v
     };
-    let weight = [20, 15, 7];
+    let weight = crate::valuation::BUILDING_YIELD_WEIGHTS;
     let (x, y) = (g.cities[c].x, g.cities[c].y);
     let mut v = 0;
     for xx in x - radius..=x + radius {

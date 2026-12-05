@@ -25,7 +25,7 @@ built on their leanings where they have one and reported where they do not.
 | 2 | local fixes | in progress |
 | 3a | per-job executors, refactor | not started |
 | 3b, 3c | allocator, second operation | not started (needs 1) |
-| 4a | `valuation.rs`, refactor | in progress |
+| 4a | `valuation.rs`, refactor | done: the yield weights of building, civic, worker and static points, gold's value on three scales (`gold_value`: 80/160, 15/40, deal 200/300%), the happiness and health tiers, `COMMISSION_OUTRIGHT`, the civic hysteresis (`CIVIC_SWITCH_GAIN`); games identical (`same-games.sh`). `research.rs` and `events.rs` keep their own (module doc) |
 | 4b | derived values | not started |
 | 5a | one writer of city orders, refactor | not started |
 | 5b | demands | not started (needs 1, 4) |
@@ -537,6 +537,12 @@ Each is named in `valuation.rs`, stated in game terms, and listed here once buil
 - The research rate: beakers against hammers.
 - The civic hysteresis: the gain over the anarchy's cost required to switch.
 - The reserve turns below which gold's value starts to rise.
+
+Their values after Phase 4a (today's numbers; `valuation.rs`'s module doc has the detail): no
+horizon (a flow is priced at a fixed weight; building points count a lasting point a turn ten
+times); research 9 : 15 against production in building points (a beaker 0.6 of a hammer);
+`CIVIC_SWITCH_GAIN` 100 civic points (40 for a Spiritual leader), the anarchy not weighed; no
+reserve turns (gold's value switches on the research share).
 
 The decision bars of sections 4.5 and 6 (probabilities) are listed with their layers.
 

@@ -40,10 +40,12 @@ fn unit_power(u: &UnitInfo) -> i32 {
 }
 
 fn building_value(b: &BuildingInfo) -> i32 {
+    let (yw, mw) = (crate::valuation::STATIC_YIELD_WEIGHTS, crate::valuation::STATIC_YIELD_MODIFIER_WEIGHTS);
+    let commerce = yw[YieldType::YIELD_COMMERCE.idx()];
     let mut v = 0;
-    v += b.yield_change[0] * 30 + b.yield_change[1] * 25 + b.yield_change[2] * 12;
-    v += b.yield_modifier[0] * 2 + b.yield_modifier[1] * 3 + b.yield_modifier[2] * 2;
-    v += b.commerce_change.iter().sum::<i32>() * 12;
+    v += b.yield_change[0] * yw[0] + b.yield_change[1] * yw[1] + b.yield_change[2] * yw[2];
+    v += b.yield_modifier[0] * mw[0] + b.yield_modifier[1] * mw[1] + b.yield_modifier[2] * mw[2];
+    v += b.commerce_change.iter().sum::<i32>() * commerce;
     v += b.commerce_modifier.iter().sum::<i32>() * 2;
     v += b.happiness * 40 + b.health * 25;
     v += b.area_happiness * 30 + b.global_happiness * 60;
@@ -52,7 +54,7 @@ fn building_value(b: &BuildingInfo) -> i32 {
     v += b.great_people_rate_change * 15;
     // One more route from the city (docs/TRADE.md, 3.1): a route's default worth, 3 commerce at
     // this scale's 12 a commerce (static: no game to read the routes' pay from).
-    v += b.trade_routes * 36;
+    v += b.trade_routes * 3 * commerce;
     v += b.food_kept / 2;
     v += b.ai_weight;
     v

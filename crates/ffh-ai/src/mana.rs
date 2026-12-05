@@ -48,19 +48,19 @@ fn copy_value(g: &Game, p: PlayerId, bonus: BonusType, have: bool) -> i32 {
     // The bonus's effects: in full for the first node, again for each further one where the
     // modifiers count every copy.
     if !have || info.modifier_per_bonus {
-        let gold_value = if crate::production::financial_trouble(g, p) { 160 } else { 80 };
+        let gold_value = crate::valuation::gold_value(crate::valuation::GoldScale::Building, crate::production::financial_trouble(g, p));
         for &c in &pl.cities {
             let research = g.city_commerce_rate(c, CommerceType::COMMERCE_RESEARCH).max(0);
-            v += info.research_modifier * research * 9 / 10;
+            v += info.research_modifier * research * crate::valuation::BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_RESEARCH.idx()] / 10;
             v += -info.maintenance_modifier * g.cities[c].maintenance.max(0) / 100 * gold_value / 100;
             v += info.great_people_rate_modifier * g.cities[c].population / 4;
             if info.happiness != 0 {
                 let room = g.city_happy_level(c) - g.city_unhappy_level(c, 0);
-                v += info.happiness * if room <= 0 { 180 } else if room <= 1 { 100 } else { 35 };
+                v += info.happiness * crate::valuation::happiness_value(room);
             }
             if info.health != 0 {
                 let room = g.city_good_health(c) - g.city_bad_health(c, false, 0);
-                v += info.health * if room <= 0 { 120 } else if room <= 2 { 60 } else { 20 };
+                v += info.health * crate::valuation::health_value(room);
             }
         }
         let n = pl.cities.len() as i32;
