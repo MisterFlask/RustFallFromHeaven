@@ -230,7 +230,7 @@ impl Controller for Ai {
             civs::turn(self, g, &mut v); // civ-mechanics
             traits::turn(g, &v); // trait-play
             governor::turn(self, g, p); // governed cities: priorities, empire orders (docs/GOVERNORS.md)
-            armies::turn(g, p); // armies' reinforcements (docs/ARMIES.md)
+            armies::prepare(g, p); // garrisons, main army target size, commissions (docs/ARMIES.md)
             cards::turn(g, &v); // the great-person cards' content: world spells, rituals (docs/CARDS.md)
             world_rituals::turn(g, &v); // the civilization's world ritual (docs/CARDS.md)
             lanun_khazad::turn(g, &v); // the Lanun's storm, the Khazad's tunnels (docs/CARDS.md)
@@ -243,6 +243,9 @@ impl Controller for Ai {
         }
         squads::turn(g, p); // squads of one sorted before the turn's attacks (docs/ENGAGEMENTS.md)
         units::play(self, g, &mut v);
+        if !v.barbarian {
+            armies::reinforce(g, p); // muster stationary main army and place remaining empire orders
+        }
         squads::turn(g, p); // and for the battles it defends
         if !v.barbarian {
             cards::end_turn(g, p); // the cards' content that acts once the units have moved

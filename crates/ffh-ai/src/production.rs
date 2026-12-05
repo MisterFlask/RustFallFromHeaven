@@ -157,10 +157,11 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
         }
         let plot = g.city_plot(c);
         let threat = local_threat(g, p, plot, 2);
-        let (defenders, defense, _) = garrison(g, p, plot);
+        let (defenders, defense, soldiers) = garrison(g, p, plot);
+        let guards_exposed = threat > 0 && soldiers == 0 && threat * 2 >= defense;
         // A city run by hand in danger drops the muster picks leading its queue for its defender
         // (as a governed one drops its empire orders: `governor::yield_to_defense`).
-        if !g.city_is_governed(c) && (defenders == 0 || threat > 0 && defense * 3 / 2 < threat) && g.cities[c].order_queue.iter().any(|o| o.muster.is_some()) && best_unit(g, c, Role::Defense).is_some() {
+        if !g.city_is_governed(c) && (defenders == 0 || guards_exposed || threat > 0 && defense * 3 / 2 < threat) && g.cities[c].order_queue.iter().any(|o| o.muster.is_some()) && best_unit(g, c, Role::Defense).is_some() {
             let n = crate::armies::drop_muster_picks(g, c);
             crate::trace!(g, p, "{} (threat {threat}, defense {defense}, {defenders} defenders): {n} muster picks give way to the garrison", g.cities[c].name);
             if !g.cities.contains(c) || g.cities[c].order_queue.is_empty() {
@@ -180,7 +181,7 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
             }
             continue;
         }
-        if building_fighter || defense * 3 / 2 >= threat && defenders > 0 {
+        if building_fighter || (!guards_exposed && defense * 3 / 2 >= threat && defenders > 0) {
             continue;
         }
         if !switch_gets_fighter(ai, g, c) {
@@ -481,11 +482,12 @@ pub fn count_ai(g: &Game, p: PlayerId, unit_ai: UnitAIType) -> i32 {
     pl.ai_num_ai_units[unit_ai] + pl.ai_num_train_ai_units[unit_ai]
 }
 
-/// The workers our land needs (step 6 of `decide`): one a city up to three, one more for every
-/// three worked plots without an improvement, at most two a city.
+/// The workers our land needs (step 6 of `decide`): up to one per city (capped at two early),
+/// plus one for every four unimproved worked plots, capped at `n_cities + 2` so workers do not
+/// starve the early field army.
 pub(crate) fn worker_target(g: &Game, p: PlayerId) -> i32 {
     let n_cities = g.players[p].cities.len() as i32;
-    (n_cities.min(3) + (unimproved_worked_plots(g, p) + 1) / 3).min(n_cities * 2).max(1)
+    (n_cities.min(2) + (unimproved_worked_plots(g, p) + 2) / 4).min(n_cities + 2).max(1)
 }
 
 /// Can our workers build anything useful yet (an improvement or route whose tech we have)?
@@ -494,30 +496,69 @@ pub fn has_worker_builds(g: &Game, p: PlayerId) -> bool {
     g.d.builds.iter().any(|b| (b.improvement.is_some() || b.route.is_some()) && b.tech_prereq.map_or(true, |t| g.team_is_has_tech(team, Some(t))))
 }
 
+/// Water areas directly adjacent to city `c` (where a Work Boat trained in `c` can sail).
+fn city_sea_areas(g: &Game, c: CityId) -> Vec<AreaId> {
+    let (cx, cy) = (g.cities[c].x, g.cities[c].y);
+    let mut areas = Vec::new();
+    for dir in 0..DirectionType::NUM {
+        if let Some(q) = g.plot_direction(cx, cy, DirectionType::from_usize(dir)) {
+            if g.plot_is_water(q) {
+                if let Some(a) = g.map.plots[q].area {
+                    if !areas.contains(&a) {
+                        areas.push(a);
+                    }
+                }
+            }
+        }
+    }
+    areas
+}
+
+/// Whether owned water plot `q` holds a revealed unimproved resource that `p` can improve with a
+/// sea build now.
+fn is_unimproved_sea_resource(g: &Game, p: PlayerId, team: TeamId, q: PlotIdx) -> bool {
+    let d = g.d;
+    let plot = &g.map.plots[q];
+    if plot.owner != Some(p) || plot.improvement_type.is_some() || !g.plot_is_water(q) {
+        return false;
+    }
+    let Some(bonus) = plot.bonus_type else { return false };
+    if d.bonuses[bonus].tech_reveal.is_some_and(|t| !g.team_is_has_tech(team, Some(t))) {
+        return false;
+    }
+    d.builds.iter_enumerated().any(|(b, info)| {
+        info.improvement.is_some_and(|imp| d.improvements[imp].improvement_bonus[bonus].bonus_trade) && g.player_can_build(p, q, b, false)
+    })
+}
+
 /// Water resources in this city's radius (our borders) that a work boat could improve now.
 pub fn sea_resources_unimproved(g: &Game, c: CityId) -> i32 {
     let p = g.cities[c].owner;
     let team = g.players[p].team;
-    let d = g.d;
     let mut n = 0;
     for i in 0..NUM_CITY_PLOTS {
-        let Some(q) = g.city_index_plot(c, i) else { continue };
-        let plot = &g.map.plots[q];
-        if plot.owner != Some(p) || plot.improvement_type.is_some() || !g.plot_is_water(q) {
-            continue;
-        }
-        let Some(bonus) = plot.bonus_type else { continue };
-        if d.bonuses[bonus].tech_reveal.is_some_and(|t| !g.team_is_has_tech(team, Some(t))) {
-            continue;
-        }
-        let ok = d.builds.iter_enumerated().any(|(b, info)| {
-            info.improvement.is_some_and(|imp| d.improvements[imp].improvement_bonus[bonus].bonus_trade) && g.player_can_build(p, q, b, false)
-        });
-        if ok {
-            n += 1;
+        if let Some(q) = g.city_index_plot(c, i) {
+            if is_unimproved_sea_resource(g, p, team, q) {
+                n += 1;
+            }
         }
     }
     n
+}
+
+/// Owned unimproved water resources reachable on any water body adjacent to city `c` (including
+/// ring-3+ coastal/ocean resources and resources of other cities sharing that sea).
+pub fn sea_resources_unimproved_reachable(g: &Game, c: CityId) -> i32 {
+    let areas = city_sea_areas(g, c);
+    if areas.is_empty() {
+        return 0;
+    }
+    let p = g.cities[c].owner;
+    let team = g.players[p].team;
+    g.map
+        .plot_ids()
+        .filter(|&q| g.map.plots[q].area.is_some_and(|a| areas.contains(&a)) && is_unimproved_sea_resource(g, p, team, q))
+        .count() as i32
 }
 
 /// Plots worked by our cities that have no improvement (a measure of worker demand). Plots no
@@ -721,8 +762,11 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // 1. Missing or overwhelmed garrison.
     // Fortified defenders in a city fight at about 1.5x their strength. (Overwhelmed: the
     // head-count cap counts soldiers only: guards that meet the quota still get soldiers beside
-    // them under a threat above their power.)
-    if ctx.defenders == 0 || (ctx.threat > 0 && ctx.defense * 3 / 2 < ctx.threat && ctx.soldiers < needed + 2) {
+    // them under a threat above their power. Guards cannot heal while besieged, so a city with
+    // zero real soldiers facing a band of half its guard defense trains a soldier before the
+    // guards are ground down.)
+    let guards_exposed = ctx.threat > 0 && ctx.soldiers == 0 && ctx.threat * 2 >= ctx.defense;
+    if ctx.defenders == 0 || guards_exposed || (ctx.threat > 0 && ctx.defense * 3 / 2 < ctx.threat && ctx.soldiers < needed + 2) {
         if let Some(u) = best_unit(g, c, Role::Defense) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "garrison"));
         }
@@ -820,10 +864,10 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
             }
         }
     }
-    // Work boats for sea resources nobody improves yet.
-    if safe && sea_resources_unimproved(g, c) > 0 {
-        let need: i32 = pl.cities.iter().map(|&o| sea_resources_unimproved(g, o)).sum();
-        if count_ai(g, p, UnitAIType::UNITAI_WORKER_SEA) < need.min(ctx.n_cities) {
+    // Work boats for sea resources nobody improves yet (including ring-3+ and shared-sea resources).
+    if safe {
+        let need = sea_resources_unimproved_reachable(g, c);
+        if need > 0 && count_ai(g, p, UnitAIType::UNITAI_WORKER_SEA) < need.min(ctx.n_cities.max(2)) {
             if let Some(u) = best_unit(g, c, Role::SeaWorker) {
                 return Some((Choice::Train(u, UnitAIType::UNITAI_WORKER_SEA), "work_boat"));
             }
@@ -864,9 +908,11 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         return Some(choice);
     }
 
-    // 5. A small mobile force to clear barbarians and animals near our lands.
+    // 5. A mobile force to clear barbarian bands and animals near our lands (at least one full
+    // squad so bands can be met on equal footing rather than trickled into).
     let attackers = count_ai(g, p, UnitAIType::UNITAI_ATTACK) + count_ai(g, p, UnitAIType::UNITAI_ATTACK_CITY) + count_ai(g, p, UnitAIType::UNITAI_COLLATERAL);
-    let min_army = if ctx.broke { 1 + ctx.n_cities / 4 } else { 1 + ctx.n_cities / 2 };
+    let squad = g.player_squad_places(p).max(1);
+    let min_army = if ctx.broke { (squad - 1).max(1) + ctx.n_cities / 4 } else { squad + ctx.n_cities / 2 };
     if attackers < min_army && (ctx.production >= 3 || settler == SettlerPlan::Soon) && (ctx.afford || attackers == 0) {
         if let Some(u) = attacker_unit(g, c, Role::Attack, attackers) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_ATTACK), "barbarian_force"));
@@ -1760,6 +1806,19 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     v += info.great_people_rate_change * 40 + info.great_people_rate_modifier * pop / 4;
     v += info.free_specialist * 120;
     v += info.defense_modifier * if threat > 0 { 6 } else { 1 } / 2;
+    // Guard upgrades (Palisade -> Palisade Guard, Walls -> Wall Guard, etc.; docs/SIEGES.md):
+    // upgrades every guard in the city's permanent squad at no upkeep. Worth double on exposed
+    // border/frontier cities near barbarians or rivals.
+    if let Some(new_guard) = info.guard_unit {
+        let cur_rank = d.units[g.city_guard_type(c)].city_guard;
+        let new_rank = d.units[new_guard].city_guard;
+        if new_rank > cur_rank {
+            let plot = g.city_plot(c);
+            let exposed = threat > 0 || barbarians_near(g, p, plot, 4) || barbarian_lair_near(g, p, plot, 4) || crate::defense::rival_defenders(g, c) > 0;
+            let mult = if exposed { 2 } else { 1 };
+            v += (new_rank - cur_rank) * g.city_guard_cap(c) * 35 * mult;
+        }
+    }
     // Experience matters in cities that train units.
     let xp: i32 = info.free_experience + info.unit_combat_free_experience.iter().sum::<i32>().min(4) + info.domain_free_experience[DomainType::DOMAIN_LAND];
     v += xp * prod.min(15) * 4;
@@ -1858,4 +1917,61 @@ mod tests {
         assert!(role_ok(d, info("UNIT_DONAL"), Role::Hero));
         assert!(!role_ok(d, info("UNIT_AXEMAN"), Role::Hero) && !role_ok(d, info("UNIT_ADEPT"), Role::Hero));
     }
+
+    /// Guard-upgrading buildings (Palisade, Walls) get credit for raising the city's guard rank,
+    /// doubled when exposed to barbarians or threats, and lose that credit once the city already
+    /// has an equal or stronger guard building.
+    #[test]
+    fn guard_upgrading_buildings_are_valued_more_when_exposed() {
+        let mut g = crate::testkit::one_landmass_game(43);
+        let p = PlayerId(0);
+        let cap = g.player_init_city(p, 4, 5, true, true);
+        let c = g.player_init_city(p, 10, 5, true, true);
+        let palisade = g.d.t::<BuildingType>("BUILDING_PALISADE");
+        let walls = g.d.t::<BuildingType>("BUILDING_WALLS");
+        // Capital already has Palace Guard (rank 3 > Palisade Guard rank 2), so Palisade adds no guard bonus there.
+        assert!(building_value(&g, cap, palisade, 0) < building_value(&g, c, palisade, 0));
+        // Non-capital starts with Town Guard (rank 1): both Palisade (rank 2) and Walls (rank 4) upgrade it.
+        let safe_pal = building_value(&g, c, palisade, 0);
+        let safe_walls = building_value(&g, c, walls, 0);
+        assert!(safe_walls > safe_pal && safe_pal >= 100, "palisade={safe_pal}, walls={safe_walls}");
+        // A nearby barbarian doubles the guard-upgrade valuation.
+        let b = g.barbarian_player();
+        let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+        g.player_init_unit(b, w, 13, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let exposed_pal = building_value(&g, c, palisade, 0);
+        let exposed_walls = building_value(&g, c, walls, 0);
+        assert!(exposed_pal > safe_pal && exposed_walls > safe_walls, "exposed should outvalue safe: pal {safe_pal}->{exposed_pal}, walls {safe_walls}->{exposed_walls}");
+        // Once Walls are built, Palisade no longer upgrades the city's guards.
+        g.city_set_num_real_building(c, walls, 1);
+        assert!(building_value(&g, c, palisade, 0) < safe_pal, "palisade loses guard bonus once walls stand");
+    }
+
+    /// A city held only by guards (`soldiers == 0`) trains a soldier when threatened by half its
+    /// guard defense (before the guards are ground down to defeat), and stops once a soldier joins.
+    #[test]
+    fn guards_exposed_trains_a_soldier_before_guards_are_overwhelmed() {
+        let mut g = crate::testkit::one_landmass_game(43);
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let plot = g.city_plot(c);
+        let (_, power, soldiers) = garrison(&g, p, plot);
+        assert_eq!(soldiers, 0);
+        let b = g.barbarian_player();
+        let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+        // Add barbarians until threat is at least half of guard defense but still below 1.5x.
+        while local_threat(&g, p, plot, 3) * 2 < power {
+            g.player_init_unit(b, w, 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        let threat = local_threat(&g, p, plot, 3);
+        assert!(threat * 2 >= power && threat <= power * 3 / 2, "threat={threat}, power={power}");
+        assert!(trains_garrison(&g, c), "guard-only city under real threat trains a soldier");
+        // Adding a soldier beside the guards clears `guards_exposed` (threat is still <= 1.5x defense).
+        g.player_init_unit(p, w, 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let (_, new_power, new_soldiers) = garrison(&g, p, plot);
+        assert_eq!(new_soldiers, 1);
+        assert!(threat * 2 <= new_power * 3);
+        assert!(!trains_garrison(&g, c), "one soldier beside the guards holds against moderate threat");
+    }
 }
+

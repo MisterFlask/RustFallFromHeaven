@@ -60,9 +60,10 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
 
     // 1. The garrison the city's danger asks for.
     let needed = garrison_need(g, c, threat, held);
+    let guards_exposed = threat > 0 && soldiers == 0 && threat * 2 >= defense;
     let overwhelmed = threat > 0 && defense * 3 / 2 < threat && soldiers < needed + 2;
     let second = prod::second_defender_wanted(g, p, c, plot, defenders, threat, defense) && !crate::probes::skips_second_defender(g, p);
-    if defenders == 0 || overwhelmed || defenders < needed || second {
+    if defenders == 0 || guards_exposed || overwhelmed || defenders < needed || second {
         if let Some(u) = prod::best_unit(g, c, Role::Defense) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "governor_garrison"));
         }
@@ -308,6 +309,25 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
             place(g, c, choice, why);
         }
     }
+    // Any safe governed coastal city (not only the top 4 production cities) can train Work Boats
+    // for unimproved sea resources reachable on its water body.
+    let n_cities = g.players[p].cities.len() as i32;
+    for c in g.players[p].cities.clone() {
+        if !g.cities.contains(c) || !g.city_is_governed(c) || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() {
+            continue;
+        }
+        let plot = g.city_plot(c);
+        let (_, defense, _) = prod::garrison(g, p, plot);
+        if prod::local_threat(g, p, plot, 3) * 2 > defense {
+            continue;
+        }
+        let need = prod::sea_resources_unimproved_reachable(g, c);
+        if need > 0 && prod::count_ai(g, p, UnitAIType::UNITAI_WORKER_SEA) < need.min(n_cities.max(2)) {
+            if let Some(u) = prod::best_unit(g, c, Role::SeaWorker) {
+                place(g, c, Choice::Train(u, UnitAIType::UNITAI_WORKER_SEA), "work_boat");
+            }
+        }
+    }
 }
 
 /// When the AI's ladder names an ordinary building `best` for governed city `c` at its governor's
@@ -422,9 +442,10 @@ fn yield_to_defense(ai: &Ai, g: &mut Game, c: CityId) {
     }
     let p = g.cities[c].owner;
     let plot = g.city_plot(c);
-    let (defenders, defense, _) = prod::garrison(g, p, plot);
+    let (defenders, defense, soldiers) = prod::garrison(g, p, plot);
     let threat = prod::local_threat(g, p, plot, 3);
-    let endangered = defenders == 0 || threat > 0 && defense * 3 / 2 < threat;
+    let guards_exposed = threat > 0 && soldiers == 0 && threat * 2 >= defense;
+    let endangered = defenders == 0 || guards_exposed || (threat > 0 && defense * 3 / 2 < threat);
     if !endangered || prod::best_unit(g, c, Role::Defense).is_none() {
         return;
     }
@@ -804,4 +825,38 @@ mod tests {
         set_priorities(&mut g, P0);
         assert_eq!(g.players[P0].governor_priorities, peace);
     }
+
+    /// A safe governed coastal city outside the top-4 `empire_cities` still receives an empire
+    /// Work Boat order when an unimproved sea resource is reachable on its adjacent water body.
+    #[test]
+    fn a_governed_coastal_city_outside_top_four_orders_a_work_boat() {
+        // First four cities inland (y=5) at pop 5; fifth city coastal (y=8, adjacent to y=9 coast) at pop 1.
+        let (mut g, cities) = governed(&[(3, 5), (7, 5), (11, 5), (15, 5), (3, 8)]);
+        let coastal = cities[4];
+        for &c in &cities[..4] {
+            g.city_set_population(c, 5);
+            defenders(&mut g, c, 2);
+        }
+        defenders(&mut g, coastal, 2);
+        let team = g.players[P0].team;
+        g.team_set_has_tech(team, g.d.t::<TechType>("TECH_FISHING"), true, Some(P0), false, false);
+        // Add a sea resource adjacent to `coastal` on the coast at (3, 9).
+        let sea_plot = g.map.plot_xy(3, 9).unwrap();
+        assert!(g.plot_is_water(sea_plot));
+        g.map.plots[sea_plot].owner = Some(P0);
+        let fish = g.d.t::<BonusType>("BONUS_FISH");
+        g.plot_set_bonus_type(sea_plot, Some(fish));
+        assert!(!empire_cities(&g, P0).contains(&coastal), "coastal city is outside top-4 empire_cities");
+        assert!(prod::sea_resources_unimproved_reachable(&g, coastal) > 0);
+        let ai = crate::Ai::new();
+        turn(&ai, &mut g, P0);
+        let q = &g.cities[coastal].order_queue;
+        let wb = g.d.t::<UnitType>("UNIT_WORKBOAT");
+        assert!(
+            q.iter().any(|o| o.empire && o.order_type == OrderType::ORDER_TRAIN && o.data1 == wb.i()),
+            "coastal city should order a Work Boat: {:?}",
+            q.iter().map(|o| (o.order_type, o.data1, o.empire)).collect::<Vec<_>>()
+        );
+    }
 }
+

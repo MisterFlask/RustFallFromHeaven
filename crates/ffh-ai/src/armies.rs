@@ -72,6 +72,12 @@ pub(crate) fn war_team(g: &Game, p: PlayerId) -> Option<TeamId> {
 }
 
 pub fn turn(g: &mut Game, p: PlayerId) {
+    prepare(g, p);
+    reinforce(g, p);
+}
+
+/// Pre-movement army setup: garrisons, main army target size, and commissions.
+pub fn prepare(g: &mut Game, p: PlayerId) {
     if g.player_is_barbarian(p) {
         return;
     }
@@ -97,19 +103,7 @@ pub fn turn(g: &mut Game, p: PlayerId) {
         g.player_army_sync(p);
     }
     let target = war_team(g, p);
-    let team = g.players[p].team;
-    let mobilized_vassal = g.team_is_a_vassal(team) && g.teams[team].vassal_mandate == ffh_core::vassals::VassalMandate::Mobilize;
-    let main = target.and_then(|t| main_army(g, p, t)).or_else(|| {
-        if !mobilized_vassal {
-            return None;
-        }
-        g.players[p]
-            .armies
-            .iter()
-            .copied()
-            .filter(|&a| g.armies.contains(a) && !g.army_is_fleet(a) && g.armies[a].disband_to.is_none())
-            .max_by_key(|&a| (army_fighters(g, a).len(), std::cmp::Reverse(a)))
-    });
+    let main = active_main_army(g, p, target);
     if let Some(a) = main {
         g.armies[a].target_size = match target {
             Some(t) => crate::diplomacy::army_needed_for_war(g, p, t),
@@ -128,7 +122,39 @@ pub fn turn(g: &mut Game, p: PlayerId) {
             }
         }
     }
-    let Some(a) = main else { return };
+}
+
+fn active_main_army(g: &Game, p: PlayerId, target: Option<TeamId>) -> Option<ArmyId> {
+    let team = g.players[p].team;
+    let mobilized_vassal = g.team_is_a_vassal(team) && g.teams[team].vassal_mandate == ffh_core::vassals::VassalMandate::Mobilize;
+    target.and_then(|t| main_army(g, p, t)).or_else(|| {
+        if !mobilized_vassal {
+            return None;
+        }
+        g.players[p]
+            .armies
+            .iter()
+            .copied()
+            .filter(|&a| g.armies.contains(a) && !g.army_is_fleet(a) && g.armies[a].disband_to.is_none())
+            .max_by_key(|&a| (army_fighters(g, a).len(), std::cmp::Reverse(a)))
+    })
+}
+
+/// Post-movement reinforcements: muster into a main army that stayed in one of our cities this
+/// turn (preventing same-turn muster-and-move withdrawals), then place empire orders in nearby
+/// governed cities for any remaining shortfall.
+pub fn reinforce(g: &mut Game, p: PlayerId) {
+    if g.player_is_barbarian(p) {
+        return;
+    }
+    let target = war_team(g, p);
+    let Some(a) = active_main_army(g, p, target) else { return };
+    if g.armies[a].target_size <= 0 {
+        g.armies[a].target_size = match target {
+            Some(t) => crate::diplomacy::army_needed_for_war(g, p, t),
+            None => g.player_vassal_field_target(p),
+        };
+    }
     let short = shortfall(g, p, a);
     if crate::trace_on(p) {
         let (units, orders) = coming(g, p, a);
@@ -642,8 +668,8 @@ pub(crate) fn commissioned_move(g: &Game, v: &crate::view::View, grp: GroupId) -
     let here = g.unit_plot(head);
     let can_muster_at = |c: CityId| !g.cities[c].outpost && !g.city_is_besieged(c) && !g.city_is_occupation(c) && reinforcement_unit(g, c, a).is_some();
     if g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p && can_muster_at(c)) {
-        // (`turn` musters it here.)
-        return None;
+        // Hold in place so post-movement `reinforce` places the pool muster without a move ending it.
+        return (g.player_commission_places(p) > g.army_muster_places(a)).then_some(CommissionedMove::Hold);
     }
     let (x, y) = g.map.xy(here);
     let near = g.player_ids().filter(|&q| g.players[q].alive && v.enemies.contains(&g.players[q].team)).any(|q| {
@@ -1154,4 +1180,42 @@ mod tests {
         assert_eq!(g.army_muster_city(a), None);
         assert!(!g.cities[c].order_queue.is_empty(), "it trains for itself");
     }
+
+    /// Splitting `prepare` (before movement) from `reinforce` (after movement) stops an army that
+    /// leaves its city on the same turn from placing and immediately withdrawing a muster pick,
+    /// while a commissioned army in a muster-capable city still holds so `reinforce` can muster it.
+    #[test]
+    fn prepare_and_reinforce_do_not_place_muster_picks_for_a_leaving_army() {
+        let (mut g, c, a) = muster_game(false);
+        let p0 = PlayerId(0);
+        prepare(&mut g, p0);
+        assert!(g.armies[a].target_size > 2, "target set before movement");
+        assert_eq!(picks(&g, c, a), 0, "no muster pick placed before movement");
+        // Simulate units::play marching the army out of the city on this turn.
+        let grp = g.armies[a].group.unwrap();
+        let dest = g.map.plot_xy(6, 5).unwrap();
+        g.group_push_mission(grp, MissionType::MISSION_MOVE_TO, 6, 5, 0, false, false, None, None, None);
+        assert_eq!(g.army_plot(a), Some(dest));
+        reinforce(&mut g, p0);
+        assert_eq!(picks(&g, c, a), 0, "leaving army places no muster pick");
+        assert_eq!(g.army_muster_city(a), None);
+
+        // Under Military State, a commissioned army standing in a city holds during movement even
+        // before `reinforce` places its pool picks.
+        let (mut g, c, a) = muster_game(true);
+        adopt_military_state(&mut g, p0);
+        let theirs = g.players[PlayerId(1)].cities[0];
+        g.plot_set_revealed(g.city_plot(theirs), g.players[p0].team, false, false, None, false);
+        prepare(&mut g, p0);
+        assert!(g.armies[a].muster_picks.is_empty(), "pool picks not placed yet");
+        let mut v = crate::view::View::new(&g, p0);
+        v.analyze(&g);
+        crate::campaign::plan(&g, &mut v);
+        let grp = g.armies[a].group.unwrap();
+        assert_eq!(commissioned_move(&g, &v, grp), Some(CommissionedMove::Hold));
+        reinforce(&mut g, p0);
+        assert_eq!(g.army_muster_city(a), Some(c));
+        assert!(!g.armies[a].muster_picks.is_empty(), "pool muster placed after movement");
+    }
 }
+

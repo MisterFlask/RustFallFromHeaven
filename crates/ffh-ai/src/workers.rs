@@ -185,26 +185,42 @@ pub fn road_plan(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
                 add(&mut out, q, v);
             }
         }
-        // Improved resources not yet linked to this city.
-        for k in 0..NUM_CITY_PLOTS {
-            if k == CITY_HOME_PLOT {
-                continue;
-            }
-            let Some(q) = g.city_index_plot(a, k) else { continue };
+    }
+    // Improved resources anywhere inside our borders not yet linked to their nearest city on the
+    // same landmass (covers both city crosses and ring-3+ plots).
+    if !cities.is_empty() {
+        for q in g.map.plot_ids() {
             let plot = &g.map.plots[q];
-            if plot.owner != Some(p) || plot.working_city != Some(a) {
+            if plot.owner != Some(p) || plot.plot_city.is_some() || g.plot_is_water(q) {
                 continue;
             }
             let (Some(bonus), Some(imp)) = (plot.bonus_type, plot.improvement_type) else { continue };
             // Mana counts with no route (`ffh_core::mana`): a Wellspring's node or a unique site
             // on it needs no road.
-            if d.bonuses[bonus].tech_free.is_some() || !d.improvements[imp].improvement_bonus[bonus].bonus_trade || g.plot_is_connected_to(q, a) {
+            if d.bonuses[bonus].tech_free.is_some() || !d.improvements[imp].improvement_bonus[bonus].bonus_trade {
                 continue;
             }
-            if plot.route_type.is_none() && !g.plot_is_water(q) {
-                add(&mut out, q, 90);
-            } else if let Some(r) = next_road(q, pa) {
-                add(&mut out, r, 90);
+            let area = plot.area;
+            let (qx, qy) = g.map.xy(q);
+            let city = plot
+                .working_city
+                .filter(|&c| g.cities.contains(c) && g.cities[c].owner == p && g.map.plots[g.city_plot(c)].area == area)
+                .or_else(|| {
+                    cities
+                        .iter()
+                        .copied()
+                        .filter(|&c| g.map.plots[g.city_plot(c)].area == area)
+                        .min_by_key(|&c| (g.plot_distance(qx, qy, g.cities[c].x, g.cities[c].y), c))
+                });
+            let Some(c) = city else { continue };
+            if g.plot_is_connected_to(q, c) {
+                continue;
+            }
+            let pc = g.city_plot(c);
+            if plot.route_type.is_none() {
+                add(&mut out, q, 95);
+            } else if let Some(r) = next_road(q, pc) {
+                add(&mut out, r, 95);
             }
         }
     }
@@ -472,18 +488,24 @@ fn best_build(
         }
         let in_radius = pl.working_city.is_some_and(|c| g.cities[c].owner == p);
         let road = v.roads.iter().any(|(rq, _)| *rq == q);
-        if !in_radius && !road {
+        let outer_bonus = !in_radius
+            && pl.bonus_type.is_some_and(|b| g.d.bonuses[b].tech_reveal.map_or(true, |t| g.team_is_has_tech(v.team, Some(t))));
+        if !in_radius && !road && !outer_bonus {
             continue;
         }
         for &b in builds {
             // `build_value`'s first zero cases, checked before the costlier tests (all of them
             // pure, so the order does not matter): the improvement is already there; a route
             // where there is one, or that the road plan does not ask for; a chop outside our
-            // cities' plots or where there is nothing to clear.
+            // cities' plots or where there is nothing to clear; outside a city's cross, only an
+            // improvement that connects the plot's resource.
             let info = &g.d.builds[b];
             match (info.improvement, info.route) {
                 (Some(imp), _) => {
                     if pl.improvement_type == Some(imp) {
+                        continue;
+                    }
+                    if !in_radius && !pl.bonus_type.is_some_and(|bn| g.d.improvements[imp].improvement_bonus[bn].bonus_trade) {
                         continue;
                     }
                 }
@@ -713,4 +735,51 @@ mod tests {
         }
         assert!(improved(&g, P0) > before, "the automated workers improved the land");
     }
+
+    /// Revealed owned bonuses outside every city's 21-tile cross are still improved (by a worker
+    /// on land or a work boat at sea) and roaded back to the empire's cities.
+    #[test]
+    fn an_ai_worker_improves_and_roads_an_outer_bonus() {
+        let (mut g, _) = game();
+        let d = g.d;
+        let team = g.players[P0].team;
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_FISHING"), true, Some(P0), false, false);
+        // (2, 5) is flat land distance 3 from (5, 5): outside its working cross.
+        let outer = g.map.plot_xy(2, 5).unwrap();
+        for x in 2..=4 {
+            let q = g.map.plot_xy(x, 5).unwrap();
+            g.map.plots[q].owner = Some(P0);
+        }
+        assert!(g.map.plots[outer].working_city.is_none());
+        let corn = d.t::<BonusType>("BONUS_CORN");
+        let farm = d.t::<ImprovementType>("IMPROVEMENT_FARM");
+        let build_farm = d.t::<BuildType>("BUILD_FARM");
+        g.map.plots[outer].bonus_type = Some(corn);
+        let w = g.player_init_unit(P0, d.t::<UnitType>("UNIT_WORKER"), 2, 5, Some(UnitAIType::UNITAI_WORKER), None);
+        let mut v = crate::view::View::new(&g, P0);
+        v.analyze(&g);
+        let reach = vec![crate::reach::Reached { plot: outer, turns: 0 }];
+        let builds = vec![build_farm];
+        let bans = BuildBans::new(&g, P0);
+        let mut cx = ValueCx::new(&g, P0);
+        let picked = best_build(&g, &v, w, false, &reach, &builds, &bans, &mut cx, &|_, _, _| true);
+        assert!(matches!(picked, Some((q, b, _)) if q == outer && b == build_farm), "outer land bonus improved: {picked:?}");
+
+        // Once improved, `road_plan` schedules a road on the outer bonus.
+        g.map.plots[outer].improvement_type = Some(farm);
+        let plan = road_plan(&g, P0);
+        assert!(plan.iter().any(|&(q, _)| q == outer), "outer improved bonus roaded: {plan:?}");
+
+        // (1, 5) is coast distance 4 from (5, 5): outside its working cross.
+        let sea_outer = g.map.plot_xy(1, 5).unwrap();
+        assert!(g.plot_is_water(sea_outer) && g.map.plots[sea_outer].working_city.is_none());
+        g.map.plots[sea_outer].owner = Some(P0);
+        g.map.plots[sea_outer].bonus_type = Some(d.t::<BonusType>("BONUS_FISH"));
+        let wb = g.player_init_unit(P0, d.t::<UnitType>("UNIT_WORKBOAT"), 1, 5, Some(UnitAIType::UNITAI_WORKER_SEA), None);
+        let build_fish = d.t::<BuildType>("BUILD_FISHING_BOATS");
+        let reach_sea = vec![crate::reach::Reached { plot: sea_outer, turns: 0 }];
+        let picked_sea = best_build(&g, &v, wb, true, &reach_sea, &[build_fish], &bans, &mut cx, &|_, _, _| true);
+        assert!(matches!(picked_sea, Some((q, b, _)) if q == sea_outer && b == build_fish), "outer sea bonus improved: {picked_sea:?}");
+    }
 }
+
