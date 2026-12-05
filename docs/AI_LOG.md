@@ -32,6 +32,60 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The civic cliff: Military State without its outright win (2026-12-05; not kept)
+
+The Phase 2 item of docs/AI_ARCHITECTURE.md: price the gold a turn the commissions lift off the
+soldiers' upkeep curve (`armies::commission_saving`) at the civic scale's gold weight (15, 40
+when strained), as an ordinary term beside Military State's other terms, and remove
+`valuation::COMMISSION_OUTRIGHT` (100,000 added while the saving is above 0).
+
+1. **Why it made sense.** Counted at Quick on seeds 1-12, 300 turns, 6 civilizations, telemetry
+   on, with a scratch build that asked every reader of `empire::civic_value` the same question
+   without the outright (its games matched the base's checksums). Of 3,046 civics reviews, 1,279
+   could adopt Military State and 197 did so with a saving above 0: 24 civ-games on 11 of the 12
+   seeds, from turn 139, median turn 249, the civic already held at 169 of them. The saving was
+   21 / 78 / 136 gold a turn at the quartiles, 741 at most. Without the outright the civic lost
+   its option at 177 of the 197 reviews (it won only with savings of 104 gold a turn or more).
+   The other readers: research changed its choice at 23 of the 226 choices made while the saving
+   was above 0 (the outright held at 100,000 hid the Labor civics' techs, Arete, Taxation and Way
+   of the Wicked, from `research::tech_value`'s civic term, and twice pushed Warfare); one
+   `finance::escape_tech` answer changed; no civic deal price (`prices::civic_parts`) and no
+   `finance::civics_due` answer did. Council votes cannot depend on it with today's data: the only
+   resolution that forces a civic is `VOTE_LIBERTY` (Cultural Values); its 7 votes did not move.
+   The base's cliff was visible too: civilizations held the civic and took it back for savings of
+   1 to 3 gold a turn (a turn of anarchy each way).
+2. **What the games showed.** Built as specified (`v + saving * gold_w`), same seeds. Military
+   State adopted 9 times instead of 30, held 197 player-turns instead of 1,354; the curve's gold
+   over all civilizations 70,258 instead of 24,110 (player-turns past the allowance 1,587 instead
+   of 626). At the 23 civ-games where the base's choice flips, the 25 turns after the first flip:
+   the curve 58.0 gold a turn instead of 7.8, unit costs 91 instead of 44, research share 52.8%
+   instead of 64.4%, gold rate -9.0 instead of +1.4, turns on strike (bankrupt) 10 instead of 0;
+   to turn 300: research 55.7% instead of 64.6%, 20 strike turns instead of 5, 44 soldiers instead
+   of 51. The civic upkeep it saved was 5 gold a turn. It made the decision worse where it fired:
+   reverted, the guardrail not run.
+
+   The cause is another term of `civic_value`, not the saving's size. A commerce modifier is
+   priced `commerce_modifier * commerce_rate / 25`, and `Player::commerce_rate` is stored x100:
+   a commerce point the modifier adds or takes costs 400 civic points, the price of 27 gold a
+   turn of upkeep at the weight 15. Military State's -25% culture was charged at a median 12 times
+   the saving's points at those reviews, while it cost a median 14 culture a turn (7 to 116 at the
+   quartiles) and 2 gold a turn more upkeep than the best alternative. The outright was the only
+   thing that let the civic win against that error. Counted offline on the same reviews, with the
+   rate in plain units the civic wins 126 of the 197 (it loses the rest to small savings, or to
+   Caste System, Arete and Guilds, whose XML weight is 300-500 a city). The package (the outright
+   removed, the commerce term divided by 2,500) was played on seeds 2-5: it changed 379 of the 823
+   civics reviews against the same build with the old commerce term, mostly an empire that no
+   longer moves to Aristocracy (its government kept in 103 reviews, with Apprenticeship, Foreign
+   Trade or Consumption in many more), so the games diverged long before any curve bound (at the
+   9 flipped civ-games the armies were 40 soldiers instead of 53). That is a change to the
+   government choice of most empires and needs its own measurement; it was not kept here either.
+3. **What it implies.** Fix the commerce-modifier term's scale first, as its own change judged at
+   its own firings (City States against Aristocracy, the culture civics, research and culture
+   where it fires), then remove the outright: with the culture term in plain units the saving
+   prices the civic in most of the reviews where its commissions pay. Nothing showed that the
+   single turn's saving understates it; the losses at the firings came from the other side of the
+   comparison. `COMMISSION_OUTRIGHT` stays until then.
+
 ## Research for the land: the improvements' weight against the plan (2026-12-05; kept)
 
 1. **Why it made sense.** Counted at Normal speed (16 seeds, 96 civs): Agriculture (80 beakers,

@@ -2089,7 +2089,10 @@ marching recruits").
   `commissions` (Military State) wins its Labor option outright (`valuation::COMMISSION_OUTRIGHT`
   plus the saving at the gold weight), so it is adopted at the next civics review and kept while it
   saves anything; otherwise it is valued by its other terms (nothing valued FFH2's free units it
-  lost).
+  lost). Pricing the saving as an ordinary term without the outright was measured and not kept
+  (docs/AI_LOG.md, "The civic cliff"): the civic then loses to its -25% culture, which
+  `civic_value`'s commerce-modifier term charges at 100 times its commerce (it reads
+  `Player::commerce_rate`, stored x100), and the empires paid three times the curve's gold.
   `armies::commissions` (each turn under the civic): a commission held by an army no longer worth
   one (a lone unit left, disbanding, city defenders only) and with no pool picks goes back; the
   main army holds one, the smallest commissioned army (one mustering nothing first) giving its own
@@ -4581,8 +4584,10 @@ its loan general is fighting. None of this runs in the default game, so it moves
     Mobility I outscores Combat I for a unit that is not a defender.
   - *Civics and religion* (`empire.rs`): `civic_value` does not read a civic's great people
     rate, building and feature happiness, free unit upkeep, hurry types, specialist limits,
-    conscription or anarchy length; the state religion is the one most of our cities hold, never
-    what it gives or the alignment it sets.
+    conscription or anarchy length; its commerce-modifier term reads `Player::commerce_rate`
+    (stored x100) as plain commerce, so a civic's commerce percentages weigh 100 times what they
+    should (docs/AI_LOG.md, "The civic cliff"); the state religion is the one most of our cities
+    hold, never what it gives or the alignment it sets.
   - *Magic*: every battle-only spell is worth the same when a caster picks a sphere
     (`BATTLE_SPELL_WORTH`; choosing by role was tried, docs/AI_LOG.md); priests are trained only
     as garrison candidates; `ai_weight_war` on eight spells is read by nothing.
