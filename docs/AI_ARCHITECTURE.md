@@ -34,7 +34,16 @@ built on their leanings where they have one and reported where they do not.
 **The refactor gate** (section 2.4, step 1): `tools/agents/same-games.sh` plays the base and the
 change on the `quick` configs of `perf-ab.sh` with telemetry off, telemetry on, and each probe set
 for every civilization, and compares every turn's checksum; `tests/save_resume.rs` runs in
-`build-tree.sh --test`.
+`build-tree.sh --test`. The refactors 1a, 3a and 4a together were checked by it against `85eed7b`
+(the base of these phases): identical in every variant.
+
+**Found while refactoring, left for the behaviour halves** (a fix changes play):
+- **A heal split drops a stack out of its operation for the rest of the turn** (3a). In one of our
+  cities, when a stack's head unit is hurt, `heal` moves the healthy part into a new group; the
+  campaign keys its operations by group at planning time (`Campaign::op_of`), so the new group is
+  in none: `DefendCity` may pull it and `campaign::act` declines it (it hunts, gathers or idles)
+  until the next turn's plan. With a healthy head the healthy part keeps the old group and stays.
+  Phase 3b's continuity by saved missions (section 6.2, step 3) is where this is fixed.
 
 ## 0. What changed from the 2026-12-04 draft
 
