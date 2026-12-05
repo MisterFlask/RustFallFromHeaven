@@ -1430,9 +1430,11 @@ pub fn best_unit(g: &Game, c: CityId, role: Role) -> Option<UnitType> {
 /// The attacker city `c` trains for `role` as player's attacker number `attackers` (those alive
 /// and in training, from 0): [`best_unit`], except that while that is a tier-1 unit the back-row
 /// share of each squad's places is a tier-1 back-row unit ([`back_row_unit`]), so early squads
-/// stand 2+1 at size 3, 3+1 at size 4, and 3+2 at size 5. Ad hoc (docs/EARLY_UNITS.md,
+/// stand 2+1 at size 3, 2+2 at size 4, and 3+2 at size 5. Ad hoc (docs/EARLY_UNITS.md,
 /// "Tier-1 roots"): the Slinger, the Mystic and the Mender are weaker than a Warrior by the
-/// power `best_unit` weighs, so it never picks them on its own.
+/// power `best_unit` weighs, so it never picks them on its own. Past tier 1 every place gets
+/// `best_unit`: a back row at any tier was measured and not kept (docs/AI_LOG.md, "The back row
+/// past tier 1").
 pub(crate) fn attacker_unit(g: &Game, c: CityId, role: Role, attackers: i32) -> Option<UnitType> {
     let best = best_unit(g, c, role)?;
     let cap = g.player_squad_places(g.cities[c].owner).max(1);

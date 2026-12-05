@@ -32,6 +32,62 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The back row past tier 1 (2026-12-05; measured, not kept)
+
+docs/AI_ARCHITECTURE.md, Phase 2, "the back row by formation row at any tier": let
+`production::attacker_unit` give the back share of each squad's places (1 of 3, 2 of 4, 2 of 5)
+a back-row unit at every tier, not only while the best attacker is tier 1. Counted on seeds 1-12
+(300 turns, six civs, Standard, base 85eed7b) with throwaway telemetry; the lab is `ffh battles`,
+300-400 runs a setup.
+
+1. **Why it made sense.** Past tier 1 every attacker is `best_unit`, whose power per turn never
+   picks a unit that prefers a back row, while an engagement gives the back rows their own actions
+   (archers shoot the backmost enemy, casters cast) out of reach of the enemy front's blows. Asks
+   for a back place while `best_unit` was tier 2+: 955 (675 at tier 2, 232 at tier 3, 48 at tier
+   4) against 894 at tier 1; 77% for city attackers (`Role::CityAttack`), 95% through the
+   governors' empire orders. The AI still had back-row units: of its attack-AI land units 19% at
+   turn 150 and 27% at turn 300 preferred a back row (tier-1 back-row units and their upgrades),
+   and 19% of its city assaults and 27% of its field attacks past tier 1 had one.
+2. **What the games showed.**
+   - The design as written, `best_unit_where` over the back-row units with `back_row_unit`'s
+     exclusions, would fill the back place with a unit a tier or more below the best attacker in
+     52% of those asks (the tier-1 Apprentice alone 46%), nothing in 32%, the same tier or above
+     in 17%:
+     `best_unit_where`'s role test wants the attack unit AIs, which no archer has.
+   - The lab, a back row of the front's tier against a squad of front-liners: better in even
+     fights in the open (five Axemen against five win 50.5%, three Axemen and two Archers 75.8%;
+     three-place squads 49.5% -> 68.5%; Champions with Longbowmen 35.2% -> 47.8%) and defending
+     there (the attacker's win 50.5% -> 24.8%); not at tier 4 (Berserkers 93.5% -> 91.8% with
+     Crossbowmen, 82% with Arquebuses), not in a forest (72% -> 51.5%, ranged at half), and not at
+     a city: with the assault pressing on, five Champions take a city of Axemen and Archers 77.5%
+     of the time and three with two Longbowmen 47.8% (three places 81% -> 53.5%; Berserkers in
+     one battle 33% -> 13.8%); against city guards the take rate is level and the losses triple (0.41 -> 1.22
+     units). A back row a tier below, or of healers, loses everywhere (Champions with Archers 31%,
+     with Slingers 5%, with healers 18%, against 35.2% for five Champions).
+   - Built with that guard (a back-row unit of the best attacker's tier or above, whose row action
+     is not a heal, by `best_unit`'s power per turn, without the role test), for every role: 337
+     of 950 asks got one (79% for city attackers), 28 a game across six civs; the rest fell back
+     to `best_unit`. Attack-AI units preferring a back row at tier 2+ at turn 300: 290 -> 403.
+     Field-only, it would have fired 87 times in the 12 games.
+   - At the firings (AI attacks past tier 1, base / new): battles with a back row of the front's
+     tier 264 / 271 (the new units displaced others the diverged games no longer had). In the
+     field they did what the lab says: won 89.5% against 78.0% for all-front squads in the same
+     games (4 attackers 91.8% / 86.8%, 5 attackers 100% / 87%), losing 7.9% of their attackers
+     against 10.4%. At cities they took the city in 8.6% of assaults against 11.5% for all-front
+     squads (5 attackers 8.3% / 15.4%). Cities taken by assault 172 -> 147 (by seed -2.1 a game,
+     t -1.15); cities captured from civs 179 -> 171, from barbarians 92 -> 92, by barbarians 81
+     -> 80; at turn 300 cities 3.8 / 3.8, population 23.0 / 23.7, techs 34.9 / 34.4, military
+     26.0 / 26.0 (`ai_metrics.py`'s report over the same games): nothing broad moved. The Rush
+     and Horde probes were not run, the change having failed at its firings.
+3. **What it implies.** A back row of the same tier pays in the field and costs at a city; the
+   AI's late attackers are mostly city attackers, so a back row by squad position puts it where
+   it loses, and field squads ask for it too rarely to matter. The fix belongs to the squad, not
+   to production: the formation for the target (a field squad with shooters, an assault squad of
+   front-liners). The tier-1 rule picks the Mender (`UNIT_NOVICE`, a healer) for 20% of its
+   back places; in the lab three Warriors and two Menders beat five Warriors 22.8% of the time,
+   where five Warriors win 50.5% (Slingers 55%, Apprentices 62%): the tier-1 rule should skip
+   back-row units whose row action is a heal (not changed here).
+
 ## Research for the land: the improvements' weight against the plan (2026-12-05; kept)
 
 1. **Why it made sense.** Counted at Normal speed (16 seeds, 96 civs): Agriculture (80 beakers,

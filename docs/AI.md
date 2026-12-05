@@ -379,9 +379,15 @@ paid 500% when the others finished (early Skirmishers by fives, at 250 hammers e
 The tier-1 back-row units (the Slinger, the Apprentice, the Novice, the Lightbringer:
 docs/EARLY_UNITS.md, "Tier-1 roots") never win that weighing against the Warrior, so the attacker
 steps (the barbarian force, the army interleave, `campaign::army_choice`) go through
-`production::attacker_unit`: while the best attacker is tier 1, the fourth and fifth of every
-five attackers (alive and in training) are the back-row unit the player has fewest of, trained
-with the attack AI so they march with the Warriors. Ad hoc, not measured as a decision.
+`production::attacker_unit`: while the best attacker is tier 1, the back share of each squad's
+places (counting attackers alive and in training: 1 of 3, 2 of 4, 2 of 5) is the back-row unit
+the player has fewest of, trained with the attack AI so they march with the Warriors. Ad hoc, not
+measured as a decision. Past tier 1 every place gets the best attacker: a back row at any tier
+was measured and not kept (docs/AI_LOG.md, "The back row past tier 1", 2026-12-05). Picked as
+`best_unit` picks, the back place gets a unit a tier or more below the best attacker in half the
+asks (archers fail its unit-AI test, so casters remain); a back row of the front's tier wins even
+fights in the open in the battle lab but loses city assaults, and three in four asks are for
+city attackers.
 
 **Effects in the rules' code** (`code_effects.rs`, once switch `CODE_EFFECTS`). FfH 0.41 gives a
 building's plain effects in the XML, which the value above reads, and its special ones in Python,
