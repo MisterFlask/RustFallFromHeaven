@@ -23,7 +23,7 @@ built on their leanings where they have one and reported where they do not.
 | 1b | P1-P4, ledger only | not started |
 | 1c | gates on the oracle | not started (needs 1b) |
 | 2 | local fixes | in progress |
-| 3a | per-job executors, refactor | not started |
+| 3a | per-job executors, refactor | done, games identical: `military::JobKind`, one executor per link, run by `military::army` in the old chain's order: QueuedAttack, GarrisonFill, Merge, Stranded, Amphibious (landed beside its target), Raid, Capture, AttackAdjacent, Heal, DefendCity, Escort, Amphibious, Besiege, VassalWaypoint, MusterHold, KeepRaid, Intercept, TraitRaid, Besiege (a barbarian operation still gathering), Gather, JoinMainArmy, RaidAtHold, Idle (`FFH_AI_TRACE` names the job each turn ends in); `military_alloc.rs` comes with 3b |
 | 3b, 3c | allocator, second operation | not started (needs 1) |
 | 4a | `valuation.rs`, refactor | done: the yield weights of building, civic, worker and static points, gold's value on three scales (`gold_value`: 80/160, 15/40, deal 200/300%), the happiness and health tiers, `COMMISSION_OUTRIGHT`, the civic hysteresis (`CIVIC_SWITCH_GAIN`); games identical (`same-games.sh`). `research.rs` and `events.rs` keep their own (module doc) |
 | 4b | derived values | not started |

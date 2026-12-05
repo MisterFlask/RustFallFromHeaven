@@ -1022,7 +1022,9 @@ the forests, not for a measured gain. Valuing every improvement on a feature by 
 
 ## Field armies (`military.rs`, `campaign.rs`, `combat_sim.rs`)
 
-Each army group is a stack; per decision, in order:
+Each army group is a stack; per decision, in order (the main steps; every step is a job with its
+own executor, `military::JobKind`, run in `military::army` in this order, the full chain listed in
+docs/AI_ARCHITECTURE.md, "Build status", 3a):
 
 1. follow through a group attack the rules queued (`ai_group_attack`);
 2. become the garrison of an undefended city of ours it stands in;
