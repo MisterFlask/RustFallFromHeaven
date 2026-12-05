@@ -617,7 +617,6 @@ fn stack_power(g: &Game, grp: GroupId) -> i32 {
     g.groups[grp].units.iter().map(|&u| attack_power(g, u)).sum()
 }
 
-/// One decision for an army stack led by `u`.
 /// Diagnostic (`FFH_AI_EXPOSURE=1`): report army stacks of `p` left on a plot that a *much
 /// stronger* visible enemy unit can reach next turn -- the single strongest enemy attacker in
 /// reach out-powers our best defender by half again (`maxatt > 1.5x bestdef`), the "obviously
@@ -686,242 +685,395 @@ pub fn report_exposure(g: &Game, v: &View, p: PlayerId) {
     }
 }
 
+/// What a field group's turn goes to: the links of [`army`]'s chain, each a job with its own
+/// executor (docs/AI_ARCHITECTURE.md, Phase 3a). Today each group walks the chain alone and its
+/// turn goes to the first link whose executor spends it; Phase 3b's allocator (section 6.2) is to
+/// collect section 6.1's jobs across groups and fill them instead. A link that is one of section
+/// 6.1's job kinds has its name there; each other link says why it is not one.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum JobKind {
+    /// Follow through the group attack the rules queued (`ai_group_attack`; [`queued_attack`]).
+    /// Not in 6.1: it ends an attack the group began this turn, before any placement.
+    QueuedAttack,
+    /// 6.1's `GarrisonFill`: the first garrison of an undefended city of ours the group stands in
+    /// ([`garrison_fill`]).
+    GarrisonFill,
+    /// The army units on the plot merge into the group and a Raiders stack pillages first
+    /// ([`merge`]); the turn ends here only when the group is gone. Not in 6.1: it shapes the group
+    /// before any job (3b collects the groups after it).
+    Merge,
+    /// Stranded overseas with nothing to fight there: home (`stranded::go_home`). Not in 6.1: it
+    /// brings the group to where the jobs are; it should stay a step before collection in 3b.
+    Stranded,
+    /// 6.1's `Amphibious`, at two links: a stack landed next to the invasion's target decides on
+    /// the city first ([`landed`]); later a committed stack boards in port, or takes the overseas
+    /// city once landed (`naval::amphibious`).
+    Amphibious,
+    /// 6.1's `Raid`: a raid war's raiding party raids, or walks home (`raid_wars::party_turn`).
+    Raid,
+    /// An enemy city at war that the group walks into empty this turn, or next to it and taken
+    /// ([`capture`]). Not in 6.1: judged from where the group stands this turn, not filled to a
+    /// bar. It could join 6.1 as an opportunity-class job (the city is a rule fact).
+    Capture,
+    /// The best enemy plot next to the group worth attacking now ([`attack_adjacent`]). Not in
+    /// 6.1: a fight the group finds beside it, decided from its own plot; a per-group reflex.
+    AttackAdjacent,
+    /// Heal ([`heal`]). Not in 6.1: the group's own state, not a place; in 3b a group that heals
+    /// is not offered to the jobs.
+    Heal,
+    /// 6.1's `DefendCity`: a city of ours in peril within 5 turns ([`defend_city`]).
+    DefendCity,
+    /// 6.1's `Escort`: a settler waiting for its escort ([`escort`]).
+    Escort,
+    /// 6.1's `Besiege`: the operation's orders (`campaign::act`), at two links: at war (or a
+    /// barbarian operation's gathered force, or a stack next to its town) before the waypoints
+    /// and the hunt, and after the hunt for a barbarian operation's stack still gathering.
+    Besiege,
+    /// The master's Defend or Support waypoint ([`vassal_waypoint`]). Not in 6.1: section 6.5 has
+    /// vassals read the jobs instead (a Defend waypoint as `DefendCity`); following the master's
+    /// army (Support) has no kind there.
+    VassalWaypoint,
+    /// 6.1's `MusterHold`: a commissioned army holds its muster, or walks to a city to muster
+    /// there ([`muster_hold`]).
+    MusterHold,
+    /// A raiding army keeps its Raid order (`raids::keep`). Not in 6.1: the Raid order of
+    /// docs/RAIDS.md (an army on an enemy city's countryside) is not a raid war's party. A held
+    /// order is a commitment like `MusterHold`; it should become a kind with 3b's continuity
+    /// (section 6.2, step 3).
+    KeepRaid,
+    /// 6.1's `Intercept`: the hunt ([`hunt`]), the best target in reach the group can take: a
+    /// hostile stack, a lair or a barbarian or empty enemy city (its lairs are 6.1's `ClearLair`,
+    /// which 3b separates).
+    Intercept,
+    /// A Raiders leader's spare stack walks to raid or pillage (`traits::raid`). Not in 6.1: a
+    /// leader trait's use of spare stacks, for section 8's extension points.
+    TraitRaid,
+    /// Join a bigger stack within 3 turns ([`gather`]). Not in 6.1: concentration of spare
+    /// groups, which 6.2's assignment does by filling jobs.
+    Gather,
+    /// At war, a stack with nothing else to do walks to the main army ([`to_main_army`]). Not in
+    /// 6.1: as `Gather`.
+    JoinMainArmy,
+    /// Nothing above took the stack: on an enemy city's countryside it takes the Raid order
+    /// (`raids::at_hold`; [`raid_at_hold`]). Not in 6.1: as `KeepRaid`.
+    RaidAtHold,
+    /// Hold in our city it stands in, else walk to the nearest ([`idle`]). Not in 6.1: what a
+    /// group no job takes does.
+    Idle,
+}
+
+/// One decision for an army stack led by `u`: barbarians play their own (`units::barbarian`);
+/// a civilization's stack walks the chain of jobs ([`JobKind`]) in this order and its turn goes to
+/// the first whose executor spends it. A pure restructuring of the chain of early returns it was
+/// (Phase 3a): every condition, side effect and their order as before.
 pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
-    let p = v.p;
     let here = g.unit_plot(u);
     if v.barbarian {
         crate::units::barbarian(g, v, grp, u);
         return;
     }
-
-    // A group attack the rules queued (AI follow-through).
-    if g.groups[grp].ai_group_attack {
-        let (x, y) = (g.groups[grp].ai_group_attack_x, g.groups[grp].ai_group_attack_y);
-        g.groups[grp].ai_group_attack = false;
-        if let Some(q) = g.map.plot_xy(x, y) {
-            if assault(g, v, grp, q) {
-                finish(g, grp);
-                return;
-            }
+    let job = 'chain: {
+        if queued_attack(g, v, grp) {
+            break 'chain JobKind::QueuedAttack;
         }
-    }
-
-    // An undefended city of ours (a fresh one, typically founded by the settler we escorted):
-    // its first garrison.
-    if let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) {
-        if garrison(g, p, here).0 == 0 && v.garrison.get(&c).copied().unwrap_or(0) == 0 {
-            *v.garrison.entry(c).or_insert(0) += 1;
-            g.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_CITY_DEFENSE);
-            if let Some(ng) = g.units[u].group {
-                hold(g, ng);
-            }
-            return;
+        if garrison_fill(g, v, u, here) {
+            break 'chain JobKind::GarrisonFill;
         }
-    }
+        if merge(g, v, grp, here) {
+            break 'chain JobKind::Merge;
+        }
+        if crate::stranded::go_home(g, v, grp, u) {
+            break 'chain JobKind::Stranded;
+        }
+        // Heal before anything but a sure kill: a hurt stack attacks next to it at the hurt bar.
+        let hurt = badly_hurt(g, grp);
+        if landed(g, v, grp, u) {
+            break 'chain JobKind::Amphibious;
+        }
+        // The turn's operations (campaign.rs, made once per `play_turn` call), which the links
+        // from here on read.
+        crate::campaign::plan(g, v);
+        // (The raid party plays before the adjacent targets and the hunt, which pulled it back
+        // to fight near home.)
+        if crate::raid_wars::party_turn(g, v, grp, u) {
+            break 'chain JobKind::Raid;
+        }
+        if capture(g, v, grp, u) {
+            break 'chain JobKind::Capture;
+        }
+        if attack_adjacent(g, v, grp, here, hurt) {
+            break 'chain JobKind::AttackAdjacent;
+        }
+        match heal(g, v, grp, u) {
+            Healed::Done => break 'chain JobKind::Heal,
+            Healed::Continue(ng, nu) => (grp, u) = (ng, nu),
+        }
+        if defend_city(g, v, grp, u, here) {
+            break 'chain JobKind::DefendCity;
+        }
+        if escort(g, v, grp, u, here) {
+            break 'chain JobKind::Escort;
+        }
+        if crate::naval::amphibious(g, v, grp, u) {
+            break 'chain JobKind::Amphibious;
+        }
+        // War (or its preparation): the operation against the chosen enemy city; stacks close to
+        // a barbarian target act on its operation before hunting.
+        if crate::campaign::act(g, v, grp, u, true) {
+            break 'chain JobKind::Besiege;
+        }
+        if vassal_waypoint(g, v, grp, here) {
+            break 'chain JobKind::VassalWaypoint;
+        }
+        if muster_hold(g, v, grp, here) {
+            break 'chain JobKind::MusterHold;
+        }
+        // A raiding stack the links above left where it is keeps its Raid order while the guard
+        // would stay in (docs/RAIDS.md, section 9): the hunt, the Raiders' walk, gathering and
+        // the walk home do not pull it away.
+        if crate::raids::keep(g, v, grp, u) {
+            break 'chain JobKind::KeepRaid;
+        }
+        if hunt(g, v, grp, u) {
+            break 'chain JobKind::Intercept;
+        }
+        if crate::traits::raid(g, v, grp, u) { break 'chain JobKind::TraitRaid; } // trait-play
+        // A barbarian operation's stack still gathering, with nothing left to hunt.
+        if crate::campaign::act(g, v, grp, u, false) {
+            break 'chain JobKind::Besiege;
+        }
+        if gather(g, v, grp, u, here) {
+            break 'chain JobKind::Gather;
+        }
+        if to_main_army(g, v, grp, here) {
+            break 'chain JobKind::JoinMainArmy;
+        }
+        if raid_at_hold(g, v, grp, u, here) {
+            break 'chain JobKind::RaidAtHold;
+        }
+        idle(g, v, grp, here);
+        JobKind::Idle
+    };
+    crate::trace!(g, v.p, "stack {:?} (from {:?}): turn spent on {:?}", grp, g.map.xy(here), job);
+}
 
+/// [`JobKind::QueuedAttack`]: a group attack the rules queued (AI follow-through), when it fights.
+fn queued_attack(g: &mut Game, v: &View, grp: GroupId) -> bool {
+    if !g.groups[grp].ai_group_attack {
+        return false;
+    }
+    let (x, y) = (g.groups[grp].ai_group_attack_x, g.groups[grp].ai_group_attack_y);
+    g.groups[grp].ai_group_attack = false;
+    let Some(q) = g.map.plot_xy(x, y) else { return false };
+    if !assault(g, v, grp, q) {
+        return false;
+    }
+    finish(g, grp);
+    true
+}
+
+/// [`JobKind::GarrisonFill`]: an undefended city of ours (a fresh one, typically founded by the
+/// settler we escorted) takes the unit as its first garrison.
+fn garrison_fill(g: &mut Game, v: &mut View, u: UnitId, here: PlotIdx) -> bool {
+    let p = v.p;
+    let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) else { return false };
+    if garrison(g, p, here).0 != 0 || v.garrison.get(&c).copied().unwrap_or(0) != 0 {
+        return false;
+    }
+    *v.garrison.entry(c).or_insert(0) += 1;
+    g.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_CITY_DEFENSE);
+    if let Some(ng) = g.units[u].group {
+        hold(g, ng);
+    }
+    true
+}
+
+/// [`JobKind::Merge`]: the army units on the plot join the group ([`merge_here`]), and a Raiders
+/// stack pillages before its orders (`traits::before_army`). True only when the group is gone.
+fn merge(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
     merge_here(g, v, grp, here);
     crate::traits::before_army(g, v, grp); // trait-play
-    if !alive(g, grp) {
-        return;
-    }
-    // Stranded overseas with nothing to fight there: home (stranded.rs).
-    if crate::stranded::go_home(g, v, grp, u) {
-        return;
-    }
+    !alive(g, grp)
+}
 
-    // Heal before anything but a sure kill.
+/// Whether a unit of the stack is over 35% damage: it attacks a plot next to it only at the hurt
+/// bar ([`attack_adjacent`]).
+fn badly_hurt(g: &Game, grp: GroupId) -> bool {
     let max_hp = g.d.defines.max_hit_points.max(1);
-    let hurt = g.groups[grp].units.iter().any(|&o| g.units[o].damage * 100 / max_hp > 35);
+    g.groups[grp].units.iter().any(|&o| g.units[o].damage * 100 / max_hp > 35)
+}
 
-    // A stack landed next to the invasion's target city (switch `INVASION`): it takes the city or
-    // holds for it, and does not turn on the field units around it (naval.rs).
-    if crate::naval::landed_beside(g, v, u) && crate::naval::amphibious(g, v, grp, u) {
-        return;
-    }
+/// [`JobKind::Amphibious`], its first link: a stack landed next to the invasion's target city
+/// (switch `INVASION`) takes the city or holds for it, and does not turn on the field units around
+/// it (naval.rs).
+fn landed(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
+    crate::naval::landed_beside(g, v, u) && crate::naval::amphibious(g, v, grp, u)
+}
 
-    // Adjacent targets first (the operation's target city is left to its strike).
-    crate::campaign::plan(g, v);
-    // A raid war's raiding party raids, or walks home (raid_wars.rs): before the adjacent
-    // targets and the hunt, which pulled it back to fight near home.
-    if crate::raid_wars::party_turn(g, v, grp, u) {
-        return;
+/// [`JobKind::Capture`]: an enemy city next to us that is empty, or that this stack clearly takes:
+/// take it, plan or not (C++ `AI_stackAttackCity(1, 160)`; [`opportune`]).
+fn capture(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
+    if !opportune(g, v, grp, u) {
+        return false;
     }
-    // An enemy city next to us that is empty, or that this stack clearly takes: take it, plan or
-    // not (C++ `AI_stackAttackCity(1, 160)`).
-    if opportune(g, v, grp, u) {
-        finish(g, grp);
-        return;
-    }
+    finish(g, grp);
+    true
+}
+
+/// [`JobKind::AttackAdjacent`]: the best adjacent target worth it ([`best_adjacent`]; the
+/// operation's target city is left to its strike). With none, true only when the group is gone.
+fn attack_adjacent(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx, hurt: bool) -> bool {
     let op_target = v.campaign.ops.first().map(|o| o.plot);
     if let Some(q) = best_adjacent(g, v, grp, here, hurt, op_target) {
-        crate::caravans::note_attack(g, p, q, false);
+        crate::caravans::note_attack(g, v.p, q, false);
         assault(g, v, grp, q);
         finish(g, grp);
-        return;
+        return true;
     }
-    if !alive(g, grp) {
-        return;
-    }
-    // A raiding stack the guard would now sally against stops raiding before it may stop to heal
-    // in place (raids.rs).
-    crate::raids::still_raiding(g, v, grp, u);
-    // (Not a stack about to strike: the strike estimate counts its wounds, and the city's
-    // defenders heal faster than we do.)
-    match heal(g, v, grp, u) {
-        Healed::Done => return,
-        Healed::Continue(ng, nu) => {
-            grp = ng;
-            u = nu;
-        }
-    }
+    !alive(g, grp)
+}
 
-    // A city of ours in peril within a few turns: defend it (unless the stack is on its way to
-    // a siege: campaign.rs).
+/// [`JobKind::DefendCity`]: a city of ours in peril within a few turns: defend it (unless the
+/// stack is on its way to a siege, campaign.rs, and no city in peril is besieged).
+fn defend_city(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) -> bool {
+    let p = v.p;
     let urgent_siege = v.peril.iter().any(|&(q, _)| g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c)));
-    if !v.peril.is_empty() && (!crate::campaign::on_the_move(v, grp) || urgent_siege) {
-        let reach = v.flood.run(g, u, 5, false);
-        if let Some(r) = v.peril.iter().filter(|&&(q, _)| !urgent_siege || g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c))).filter_map(|&(q, _)| reach.iter().find(|r| r.plot == q).copied()).min_by_key(|r| (r.turns, r.plot)) {
-            crate::trace!(g, p, "stack {:?} defends city at {:?}", grp, g.map.xy(r.plot));
-            if r.plot == here {
-                hold(g, grp);
-            } else {
-                move_to(g, grp, r.plot, 0);
-                finish(g, grp);
-            }
-            return;
-        }
+    if v.peril.is_empty() || crate::campaign::on_the_move(v, grp) && !urgent_siege {
+        return false;
     }
-
-    // A settler waits for an escort.
-    if !v.escort_requests.is_empty() && g.groups[grp].units.len() == 1 {
-        let reach = v.flood.run(g, u, 6, false);
-        if let Some((i, r)) = v.escort_requests.iter().enumerate().filter_map(|(i, &q)| reach.iter().find(|r| r.plot == q).map(|r| (i, *r))).min_by_key(|(_, r)| (r.turns, r.plot)) {
-            v.escort_requests.remove(i);
-            if r.plot != here {
-                move_to(g, grp, r.plot, 0);
-            }
-            finish(g, grp);
-            return;
-        }
+    let reach = v.flood.run(g, u, 5, false);
+    let Some(r) = v.peril.iter().filter(|&&(q, _)| !urgent_siege || g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c))).filter_map(|&(q, _)| reach.iter().find(|r| r.plot == q).copied()).min_by_key(|r| (r.turns, r.plot)) else {
+        return false;
+    };
+    crate::trace!(g, p, "stack {:?} defends city at {:?}", grp, g.map.xy(r.plot));
+    if r.plot == here {
+        hold(g, grp);
+    } else {
+        move_to(g, grp, r.plot, 0);
+        finish(g, grp);
     }
+    true
+}
 
-    // An amphibious invasion (naval.rs): a committed stack boards the transport in port to
-    // cross the water; a stack already landed on the enemy's landmass takes the overseas city
-    // (which `campaign.rs` cannot, as it only targets landmasses where we hold a city).
-    if crate::naval::amphibious(g, v, grp, u) {
-        return;
+/// [`JobKind::Escort`]: a single unit goes to a settler waiting for an escort within 6 turns.
+fn escort(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) -> bool {
+    if v.escort_requests.is_empty() || g.groups[grp].units.len() != 1 {
+        return false;
     }
-
-    // War (or its preparation): the operation against the chosen enemy city; stacks close to
-    // a barbarian target act on its operation before hunting (campaign.rs).
-    if crate::campaign::act(g, v, grp, u, true) {
-        return;
+    let reach = v.flood.run(g, u, 6, false);
+    let Some((i, r)) = v.escort_requests.iter().enumerate().filter_map(|(i, &q)| reach.iter().find(|r| r.plot == q).map(|r| (i, *r))).min_by_key(|(_, r)| (r.turns, r.plot)) else {
+        return false;
+    };
+    v.escort_requests.remove(i);
+    if r.plot != here {
+        move_to(g, grp, r.plot, 0);
     }
+    finish(g, grp);
+    true
+}
 
-    // Vassal Defend / Support waypoints set by the master (docs/VASSALS.md, section 6).
-    if g.team_is_a_vassal(v.team) {
-        let wp_plot = match g.teams[v.team].vassal_waypoint {
-            ffh_core::vassals::VassalWaypoint::Defend(c) if g.cities.contains(c) => Some(g.city_plot(c)),
-            ffh_core::vassals::VassalWaypoint::Support(a) if g.teams[v.team].vassal_war_offense && g.armies.contains(a) => g.army_plot(a),
-            _ => None,
-        };
-        if let Some(target_plot) = wp_plot {
-            if g.map.plots[target_plot].area == g.map.plots[here].area {
-                if target_plot == here {
-                    hold(g, grp);
-                } else {
-                    move_to(g, grp, target_plot, 0);
-                    finish(g, grp);
-                }
-                return;
-            }
-        }
+/// [`JobKind::VassalWaypoint`]: the Defend or Support waypoint the master set (docs/VASSALS.md,
+/// section 6), on the stack's landmass.
+fn vassal_waypoint(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
+    if !g.team_is_a_vassal(v.team) {
+        return false;
     }
+    let wp_plot = match g.teams[v.team].vassal_waypoint {
+        ffh_core::vassals::VassalWaypoint::Defend(c) if g.cities.contains(c) => Some(g.city_plot(c)),
+        ffh_core::vassals::VassalWaypoint::Support(a) if g.teams[v.team].vassal_war_offense && g.armies.contains(a) => g.army_plot(a),
+        _ => None,
+    };
+    let Some(target_plot) = wp_plot else { return false };
+    if g.map.plots[target_plot].area != g.map.plots[here].area {
+        return false;
+    }
+    if target_plot == here {
+        hold(g, grp);
+    } else {
+        move_to(g, grp, target_plot, 0);
+        finish(g, grp);
+    }
+    true
+}
 
-    // A commissioned army the war's operations leave: it stays while its muster from the pool
-    // lasts, or as the main army short of its size walks to a city to muster there (armies.rs,
-    // docs/MUSTER.md section 9).
+/// [`JobKind::MusterHold`]: a commissioned army the war's operations leave stays while its muster
+/// from the pool lasts, or as the main army short of its size walks to a city to muster there
+/// (armies.rs, docs/MUSTER.md section 9).
+fn muster_hold(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
+    let p = v.p;
     match crate::armies::commissioned_move(g, v, grp) {
         Some(crate::armies::CommissionedMove::Hold) => {
             crate::trace!(g, p, "stack {:?} holds its muster at {:?}", grp, g.map.xy(here));
             hold(g, grp);
-            return;
+            true
         }
         Some(crate::armies::CommissionedMove::WalkTo(q)) => {
             crate::trace!(g, p, "stack {:?} walks to {:?} to muster", grp, g.map.xy(q));
             g.tel_decision(p, "muster", "walk", "pool", 0, String::new);
             move_to(g, grp, q, 0);
             finish(g, grp);
-            return;
+            true
         }
-        None => {}
+        None => false,
     }
+}
 
-    // A raiding stack the branches above left where it is keeps its Raid order while the guard
-    // would stay in (docs/RAIDS.md, section 9; raids.rs): the hunt, the Raiders' walk, gathering
-    // and the walk home do not pull it away.
-    if crate::raids::keep(g, v, grp, u) {
-        return;
+/// [`JobKind::Gather`]: join the nearest bigger stack within a few turns. (Posting lone units
+/// to block barbarian spawns near our cities was tried and reverted: the units held in cities
+/// fight for them. docs/AI_LOG.md, "Fog-busting posts".)
+fn gather(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) -> bool {
+    if g.groups[grp].units.len() >= MAX_STACK {
+        return false;
     }
-
-    // Hunt: the best target in reach that the stack can take.
-    if hunt(g, v, grp, u) {
-        return;
-    }
-
-    // A Raiders leader's spare stack raids the enemy's improvements (traits.rs).
-    if crate::traits::raid(g, v, grp, u) { return; } // trait-play
-
-    // Peacetime campaign against a barbarian city (campaign.rs).
-    if crate::campaign::act(g, v, grp, u, false) {
-        return;
-    }
-
-    // Gather: join the nearest other stack within a few turns, else hold in the nearest city.
-    // (Posting lone units here to block barbarian spawns near our cities was tried and reverted:
-    // the units held in cities fight for them. docs/AI_LOG.md, "Fog-busting posts".)
-    if g.groups[grp].units.len() < MAX_STACK {
-        let reach = v.flood.run(g, u, 3, false);
-        let mut best: Option<(PlotIdx, i32)> = None;
-        for r in &reach {
-            if r.plot == here {
-                continue;
-            }
-            let n = g.map.plots[r.plot].units.iter().filter(|&&o| g.units[o].owner == p && is_army_unit(g, o)).count() as i32;
-            if n == 0 || n as usize >= MAX_STACK {
-                continue;
-            }
-            // Smaller stacks walk to bigger ones (ties: lower plot index gathers).
-            let mine = g.groups[grp].units.len() as i32;
-            if n < mine || (n == mine && r.plot.idx() > here.idx()) {
-                continue;
-            }
-            let score = n * 10 - r.turns * 5;
-            if best.map_or(true, |(_, s)| score > s) {
-                best = Some((r.plot, score));
-            }
+    let p = v.p;
+    let reach = v.flood.run(g, u, 3, false);
+    let mut best: Option<(PlotIdx, i32)> = None;
+    for r in &reach {
+        if r.plot == here {
+            continue;
         }
-        if let Some((q, _)) = best {
-            move_to(g, grp, q, 0);
-            finish(g, grp);
-            return;
+        let n = g.map.plots[r.plot].units.iter().filter(|&&o| g.units[o].owner == p && is_army_unit(g, o)).count() as i32;
+        if n == 0 || n as usize >= MAX_STACK {
+            continue;
+        }
+        // Smaller stacks walk to bigger ones (ties: lower plot index gathers).
+        let mine = g.groups[grp].units.len() as i32;
+        if n < mine || (n == mine && r.plot.idx() > here.idx()) {
+            continue;
+        }
+        let score = n * 10 - r.turns * 5;
+        if best.map_or(true, |(_, s)| score > s) {
+            best = Some((r.plot, score));
         }
     }
-    // At war (or preparing one), a stack with nothing else to do joins the main army (a unit
-    // trained in a home city the campaign leaves out: armies.rs).
-    if let Some(q) = crate::armies::join_main_army(g, p, grp) {
-        crate::trace!(g, p, "stack {:?} ({} units) at {:?} joins the main army at {:?}", grp, g.groups[grp].units.len(), g.map.xy(here), g.map.xy(q));
-        move_to(g, grp, q, 0);
-        finish(g, grp);
-        if !alive(g, grp) || !g.group_ready_to_move(grp, false) {
-            return;
-        }
-    }
-    crate::trace!(g, p, "stack {:?} ({} units, power {}) idle at {:?}; {} targets", grp, g.groups[grp].units.len(), stack_power(g, grp), g.map.xy(here), v.targets.len());
-    // Nothing to do on an enemy city's countryside: raid it (raids.rs).
-    if crate::raids::at_hold(g, v, grp, u) {
-        return;
-    }
+    let Some((q, _)) = best else { return false };
+    move_to(g, grp, q, 0);
+    finish(g, grp);
+    true
+}
+
+/// [`JobKind::JoinMainArmy`]: at war (or preparing one), a stack with nothing else to do joins the
+/// main army (a unit trained in a home city the campaign leaves out: armies.rs). True when that
+/// spends its turn; a stack still able to move goes on to the links after it.
+fn to_main_army(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
+    let p = v.p;
+    let Some(q) = crate::armies::join_main_army(g, p, grp) else { return false };
+    crate::trace!(g, p, "stack {:?} ({} units) at {:?} joins the main army at {:?}", grp, g.groups[grp].units.len(), g.map.xy(here), g.map.xy(q));
+    move_to(g, grp, q, 0);
+    finish(g, grp);
+    !alive(g, grp) || !g.group_ready_to_move(grp, false)
+}
+
+/// [`JobKind::RaidAtHold`]: the stack is idle; on an enemy city's countryside it raids it
+/// (raids.rs).
+fn raid_at_hold(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) -> bool {
+    crate::trace!(g, v.p, "stack {:?} ({} units, power {}) idle at {:?}; {} targets", grp, g.groups[grp].units.len(), stack_power(g, grp), g.map.xy(here), v.targets.len());
+    crate::raids::at_hold(g, v, grp, u)
+}
+
+/// [`JobKind::Idle`]: hold in the city of ours the stack stands in, else walk to the nearest.
+fn idle(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) {
+    let p = v.p;
     if g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p) {
         hold(g, grp);
     } else if let Some(c) = nearest_city(g, p, here) {
@@ -959,8 +1111,14 @@ const ALONE_PCT: i32 = 35;
 /// halted the whole stack wherever it stood, committed stacks next to their target included. More
 /// Naval AI's rule for every stack -- stop only when most of it is hurt -- lost units and cities
 /// here: our loose stacks are two to four units, and a badly hurt one is a large part of them.)
+/// [`JobKind::Heal`]'s executor.
 fn heal(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> Healed {
     let p = v.p;
+    // A raiding stack the guard would now sally against stops raiding before it may stop to heal
+    // in place (raids.rs).
+    crate::raids::still_raiding(g, v, grp, u);
+    // (Not a stack about to strike: the strike estimate counts its wounds, and the city's
+    // defenders heal faster than we do.)
     if crate::campaign::striking(g, v, grp) {
         return Healed::Continue(grp, u);
     }
@@ -1224,7 +1382,8 @@ fn best_adjacent(g: &Game, v: &View, grp: GroupId, here: PlotIdx, hurt: bool, sk
     best.map(|(q, _)| q)
 }
 
-/// Peacetime (and barbarian) targets: move toward the best one we can take.
+/// [`JobKind::Intercept`]'s executor, the hunt: peacetime (and barbarian) targets, move toward the
+/// best one in reach we can take.
 fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if v.targets.is_empty() {
         return false;

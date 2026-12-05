@@ -23,7 +23,7 @@ built on their leanings where they have one and reported where they do not.
 | 1b | P1-P4, ledger only | not started |
 | 1c | gates on the oracle | not started (needs 1b) |
 | 2 | local fixes | in progress |
-| 3a | per-job executors, refactor | not started |
+| 3a | per-job executors, refactor | done, games identical: `military::JobKind`, one executor per link, run by `military::army` in the old chain's order: QueuedAttack, GarrisonFill, Merge, Stranded, Amphibious (landed beside its target), Raid, Capture, AttackAdjacent, Heal, DefendCity, Escort, Amphibious, Besiege, VassalWaypoint, MusterHold, KeepRaid, Intercept, TraitRaid, Besiege (a barbarian operation still gathering), Gather, JoinMainArmy, RaidAtHold, Idle (`FFH_AI_TRACE` names the job each turn ends in); `military_alloc.rs` comes with 3b |
 | 3b, 3c | allocator, second operation | not started (needs 1) |
 | 4a | `valuation.rs`, refactor | in progress |
 | 4b | derived values | not started |
