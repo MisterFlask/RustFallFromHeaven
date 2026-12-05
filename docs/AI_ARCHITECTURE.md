@@ -22,7 +22,7 @@ built on their leanings where they have one and reported where they do not.
 | 1a | `oracle.rs`, refactor | done: moved into `oracle.rs` the peril test (`oracle::peril`, from `View::analyze`), `garrison_holds` (from `production`), `sortie_ok` (from `defense`), and the defender-switch test of `production::emergency` and `governor::yield_to_defense` (`oracle::garrison_endangered`); entry points over `forecast::holds` / `assault` / `attack_turn` (`city_holds`, `city_assault`, `field_attack`) and `threat.rs` (`threats`, `incoming`), read by `world_rituals::locked` and the ledger. `CityThreat` not added: nothing can read it without new cost or a change of decisions |
 | 1b | P1-P4, ledger only | not started |
 | 1c | gates on the oracle | not started (needs 1b) |
-| 2 | local fixes | in progress. Back row past tier 1: measured, not kept (docs/AI_LOG.md, "The back row past tier 1": at its firings it won more field fights and took fewer cities, and 79% of its picks were city attackers; the fix belongs to squad formation by target). Found there: the tier-1 rule gives the Mender, a healer, 20% of the back places, and in the battle lab 3 Warriors and 2 Menders win 22.8% where 5 Warriors win 50.5% |
+| 2 | local fixes | in progress. Back row past tier 1: measured, not kept (docs/AI_LOG.md, "The back row past tier 1": at its firings it won more field fights and took fewer cities, and 79% of its picks were city attackers; the fix belongs to squad formation by target). Found there: the tier-1 rule gives the Mender, a healer, 20% of the back places, and in the battle lab 3 Warriors and 2 Menders win 22.8% where 5 Warriors win 50.5%. Civic cliff: measured, not kept (removing `COMMISSION_OUTRIGHT` lets the civic's -25% culture, priced 100x by `civic_value`'s commerce-modifier term, outweigh the saving; that term first, AI_LOG "The civic cliff") |
 | 3a | per-job executors, refactor | done: `military::JobKind`, one executor per link, run by `military::army` in the old chain's order: QueuedAttack, GarrisonFill, Merge, Stranded, Amphibious (landed beside its target), Raid, Capture, AttackAdjacent, Heal, DefendCity, Escort, Amphibious, Besiege, VassalWaypoint, MusterHold, KeepRaid, Intercept, TraitRaid, Besiege (a barbarian operation still gathering), Gather, JoinMainArmy, RaidAtHold, Idle (`FFH_AI_TRACE` names the job each turn ends in); `military_alloc.rs` comes with 3b |
 | 3b, 3c | allocator, second operation | not started (needs 1) |
 | 4a | `valuation.rs`, refactor | done: the yield weights of building, civic, worker and static points, gold's value on three scales (`gold_value`: 80/160, 15/40, deal 200/300%), the happiness and health tiers, `COMMISSION_OUTRIGHT`, the civic hysteresis (`CIVIC_SWITCH_GAIN`). `research.rs` and `events.rs` keep their own (module doc) |
@@ -181,9 +181,13 @@ Confirmed on `6dd01b94`:
   nearly agree. Gold does not: 80 or 160 in `production.rs` and `mana.rs` (`financial_trouble`), 15
   or 40 in `empire.rs` (`finance::gold_value`). Each switch is a cliff.
 - **`COMMISSION_OUTRIGHT = 100_000`** in `empire::civic_value` makes Military State win its option
-  whenever the soldier upkeep curve binds. `civic_value` also feeds council votes (`council.rs`), so
-  the cliff reaches them. (The draft's claim that it broke `prices.rs` is not in the log, and
-  `prices.rs` does not read `civic_value`.)
+  whenever the soldier upkeep curve binds. `civic_value` also feeds council votes (`council.rs`),
+  civic deals (`prices::civic_parts`), research (`research::tech_value`) and the finance guard
+  (`finance::civics_due`, `escape_tech`), so the cliff reaches them. Counted on seeds 1-12 (AI_LOG,
+  "The civic cliff"), it changed 23 of 226 research choices and one escape tech; no deal or early
+  review. Council votes cannot reach it with today's data: the one resolution that forces a civic
+  forces Liberty (Cultural Values), so only that option's values enter a vote. (The draft's claim
+  that it broke `prices.rs` is not in the log.)
 - **Four modules call the rules' order API directly** (`city_push_order`,
   `city_push_empire_order`): `production.rs`, `governor.rs`, `armies.rs`, `caravans.rs`. Whether
   they undo each other within a turn is not counted.
@@ -868,6 +872,8 @@ Each is its own change and measurement:
 - vassal Defend and Raid waypoints (6.5);
 - the back row by formation row at any tier (7.3);
 - the civic cliff: the commission saving in the civic's own scale, until 5.4 replaces the term.
+  Measured and not kept (AI_LOG, "The civic cliff"): it needs `civic_value`'s commerce-modifier
+  term in plain commerce first (it reads `Player::commerce_rate`, stored x100), measured on its own.
 
 ### Phase 3: Layer 3a
 
@@ -965,7 +971,7 @@ at the defaults.
 | no back row past tier 1; `squads.rs` only sorts | confirmed in code |
 | one `campaign::Op` at a time | confirmed in code |
 | four callers race on the order queue | four modules call the order API directly; races within a turn not counted |
-| `COMMISSION_OUTRIGHT` broke civic pricing in `prices.rs` (AI_LOG) | not in the log; `prices.rs` does not read `civic_value`; the cliff does reach council votes |
+| `COMMISSION_OUTRIGHT` broke civic pricing in `prices.rs` (AI_LOG) | not in the log; `prices::civic_parts` reads `civic_value`, but no deal price moved without the outright (seeds 1-12); it reaches research (23 of 226 choices); council votes cannot reach it (only Liberty is forced) |
 | hooks in 5-10 choke points per system | about 74 calls in 18 modules into the content modules; 22 calls in 9 into the probes |
 | `idle@war` and `army_away` falls as the case for the military allocator | `idle@war` counts places; `army_away` (beyond 5 plots, after `empty`) misses the force near. Counted directly: 46 of 124 falls had more of the city owner's strength outside the city than the captor's at it; 32 of 41 empty cities lost to barbarians had their owner's military within 5 plots. The case is there, from other numbers |
 

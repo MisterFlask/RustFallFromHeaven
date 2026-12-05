@@ -170,7 +170,11 @@ pub const CIVIC_SWITCH_GAIN: i32 = 100;
 /// soldiers' upkeep curve costs gold its commissions would lift (`armies::commission_saving`; then
 /// the saving is added at the civic gold rate): more than any other civic is worth, so it wins its
 /// option outright (`empire::civic_value`; docs/MUSTER.md, section 9). A cliff
-/// (docs/AI_ARCHITECTURE.md, section 1.3), to go when the saving is priced on the civic scale.
+/// (docs/AI_ARCHITECTURE.md, section 1.3). Pricing the saving alone at the civic gold rate was
+/// measured and not kept (docs/AI_LOG.md, "The civic cliff"): `civic_value`'s commerce-modifier
+/// term reads `Player::commerce_rate`, stored x100, as plain commerce, so the civic's -25% culture
+/// outweighed its saving and the empires paid three times the curve's gold. It goes once that term
+/// is fixed and measured on its own.
 pub const COMMISSION_OUTRIGHT: i32 = 100_000;
 
 // ---------------------------------------------------------------------------------------------
