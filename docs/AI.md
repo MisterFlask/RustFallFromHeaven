@@ -154,8 +154,8 @@ units whose invisibility type hides them (`CvUnit::isInvisible`).
   (`View::danger`: settler and escort risk, workers fleeing, healing, explorers, casters,
   assembly plots), a city's local threat (`production::local_threat`: cities in peril,
   emergency defenders, the garrison quota, settlers held at home, units kept from disbanding),
-  barbarians and civ enemies near a city (`production::barbarians_near`, `civ_enemy_near`),
-  sorties (`defense::sortie_ok`) and the enemy's forces near our cities when weighing peace
+  barbarians and civ enemies near a city (`production::barbarians_near`, `oracle::civ_enemy_near`),
+  sorties (`oracle::sortie_ok`) and the enemy's forces near our cities when weighing peace
   (`diplomacy::front_forces`). FfH's hidden units (the Hidden and Invisible promotions,
   assassins, shadows, hidden nationality) stay hidden: stealth is how those units and
   civilizations play.
@@ -232,8 +232,9 @@ counters, war success, war plans) that the diplomacy below reads.
    defenders last, never one with experience); idle workers beyond the need while support holds
    research below its target.
 2. **Emergency production** (`production::emergency`): a city whose visible threat exceeds
-   its garrison switches to a defender (the rules keep the hammers); a capital or a city near
-   barbarians that has only one defender after turn 30 puts a second one first. Either switch
+   its garrison (`oracle::garrison_endangered`) switches to a defender (the rules keep the
+   hammers); a capital or a city near barbarians that has only one defender after turn 30 puts a
+   second one first. Either switch
    happens only when `decide` would then put a fighter first (once switch `EMERGENCY_DECIDE`): the two
    rules disagreed for a city whose garrison `decide` finds full (`needed + 2` defenders), which was
    switched every turn and re-chose a building, often another one -- an Illian city under a threat
@@ -505,7 +506,7 @@ many defenders beyond the barbarian and capital quotas our cities hold, and wher
   holds, the emergency still trains soldiers: its head-count cap counts soldiers only
   (`production::decide` step 1, the governor's "overwhelmed").
   Sorties
-  (`defense::sortie_ok`, More Naval AI's `AI_leaveAttack(1, 70, 175)`): a defender beyond its
+  (`oracle::sortie_ok`, More Naval AI's `AI_leaveAttack(1, 70, 175)`): a defender beyond its
   city's quota attacks out at 80% odds only while our strength in the city is 175% of the enemy's
   within two plots.
 
@@ -581,7 +582,7 @@ single hook tagged `bankruptcy-guard`:
   Nothing reads the threats in sight: what was trained is kept and research pays for it. Idle
   workers beyond twice the need go while support keeps research below its target
   (`finance::disband_workers`). Kept alone it cost research around turn 200 (more units paid
-  for), and the build side was changed to match (`production::garrison_holds`): an interior city
+  for), and the build side was changed to match (`oracle::garrison_holds`): an interior city
   (no other civilization's city within 8 plots, no enemy civilization's unit in sight) whose
   garrison holds the barbarians it sees (their weighted attack no more than its defense) trains
   no extra defender for them once units cost gold, since that defender would be kept for good;
@@ -4225,9 +4226,9 @@ itself; `autopsy.py`, `calibration.py`):
   still simulates duels. The single-unit odds have no skill (predicted under 50%: 94% won). The
   field estimate is overconfident in the middle (predicted 60-80%: 47% cleared the plot). The
   city estimates (assault, strike) are usable and pessimistic in the middle.
-- The alarm that moves defenders (`View::peril`) flagged 906 cities, 32% of which fell within 10
-  turns, and missed 43% of the cities that did (the ledger then kept only a city's first answer,
-  which overstates the misses).
+- The alarm that moves defenders (`View::peril`, from `oracle::peril`) flagged 906 cities, 32%
+  of which fell within 10 turns, and missed 43% of the cities that did (the ledger then kept only
+  a city's first answer, which overstates the misses).
 - The war gate (`can_take_cities_at`) called every declared war takeable; 30% of them took no
   city within 40 turns. "Fight on, our army is at their next city" was followed by a capture
   within 10 turns in 11 of 27 cases.

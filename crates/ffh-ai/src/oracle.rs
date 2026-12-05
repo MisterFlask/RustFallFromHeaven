@@ -1,0 +1,250 @@
+//! Layer 1 of the AI (docs/AI_ARCHITECTURE.md, section 4): the one place the AI's estimates of its
+//! cities' defence, and the gates built on them, are answered.
+//!
+//! Two questions, kept apart (section 4.2):
+//! - **The battle**: if the forces in reach attack, does the city (or the plot) fall? The rules'
+//!   own battle code, played many times (`forecast.rs`): [`city_holds`], [`city_assault`],
+//!   [`field_attack`].
+//! - **The attack**: will a stack attack this city, when, and with what (`threat.rs`): [`threats`],
+//!   [`incoming`]. Unvalidated on fresh seeds and costly; only the ledger reads it.
+//!
+//! **The gates** on a city's defence, today scalar comparisons of `production::local_threat`
+//! (weighted enemy attack power) against `production::garrison` (defense power): [`peril`] (which
+//! cities defenders move to, `View::peril`), [`garrison_holds`] (whether a raider adds a defender
+//! to the quota), [`sortie_ok`] (whether a defender may attack out), [`garrison_endangered`]
+//! (switching a city to a defender: `production::emergency`, `governor::yield_to_defense`). Phase
+//! 1c re-expresses each as a bar on the estimates' probabilities, one at a time (section 4.5);
+//! each says which.
+//!
+//! Every gate records its answer in the prediction ledger with telemetry on (docs/CALIBRATION.md);
+//! recording changes no decision. Pure reads of the game: the game's RNG is never drawn (the
+//! forecasts play on a private one), and the only memory is the turn's forecast cache the caller
+//! lends.
+
+use ffh_core::game::Game;
+use ffh_core::ids::*;
+use ffh_core::telemetry::{Obj, Outcome, Prediction};
+use ffh_data::*;
+
+use crate::forecast::{self, Cache, Est, Hold};
+use crate::reach::Flood;
+use crate::threat::{self, Incoming, Threats};
+use crate::view::{attack_power, defense_power};
+
+// -------------------------------------------------------------------------------------------
+// The battle: the rules' forecast (`forecast.rs`)
+// -------------------------------------------------------------------------------------------
+
+/// The battle for our city `city`: each enemy stack we see that can strike it within
+/// [`forecast::HOLD_STRIKE_TURNS`] turns (and the union of one player's stacks) against its
+/// garrison as it stands and with the units of ours that arrive first ([`forecast::holds`];
+/// chances per mille). Read by `world_rituals::locked` and the ledger (`predict::holds2`).
+pub fn city_holds(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
+    forecast::holds(g, cache, flood, city)
+}
+
+/// Our units assaulting `city` this turn, each group of `attacks` from its plot next to it
+/// ([`forecast::assault`]; `p_take`: the city taken). `None` when the AI does not know the units
+/// there or the rules refuse the battle. Read by the ledger (`predict::city2`).
+pub fn city_assault(g: &Game, cache: Option<&Cache>, attacks: &[(Vec<UnitId>, PlotIdx)], city: CityId) -> Option<Est> {
+    forecast::assault(g, cache, attacks, city)
+}
+
+/// Our units attacking plot `target` this turn in the battles `attacks` fight one after another
+/// ([`forecast::attack_turn`]; `p_take`: the plot falls by the last of them). `None` as
+/// [`city_assault`]. Read by the ledger (`predict::field2`).
+pub fn field_attack(g: &Game, cache: Option<&Cache>, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx) -> Option<Est> {
+    forecast::attack_turn(g, cache, attacks, target)
+}
+
+// -------------------------------------------------------------------------------------------
+// The attack: the incoming-attack estimate (`threat.rs`)
+// -------------------------------------------------------------------------------------------
+
+/// The hostile stacks and forces that can reach a city of `p` within [`threat::THREAT_TURNS`]
+/// ([`Threats::of`]): what [`incoming`] reads. Read by the ledger (`predict::incoming`).
+pub fn threats(g: &Game, cache: Option<&Cache>, flood: &mut Flood, p: PlayerId) -> Threats {
+    Threats::of(g, cache, flood, p)
+}
+
+/// The incoming attacks on our city `city` from the turn's threats `t` ([`threat::incoming`]): the
+/// chance it is attacked within each of [`threat::HORIZONS`], when, by what, and the forecast of
+/// that force against the garrison. Read by the ledger (`predict::incoming`).
+pub fn incoming(g: &Game, cache: Option<&Cache>, flood: &mut Flood, t: &Threats, city: CityId) -> Incoming {
+    threat::incoming(g, cache, flood, t, city)
+}
+
+// -------------------------------------------------------------------------------------------
+// The gates
+// -------------------------------------------------------------------------------------------
+
+/// Is city `c` of player `p` in peril this turn, and by how much? What `View::peril` stores for it
+/// (which cities defenders move to, `military.rs`; and what the cards, casters, rituals and
+/// invasions hold back for): the city's plot and its shortfall, when the enemy attack power within
+/// 3 plots (`production::local_threat`) exceeds 1.5 times its garrison's defense power
+/// (`production::garrison`), or the city is besieged; the shortfall is the threat beyond that
+/// defense, at least 1. `civ_war`: at war with a civilization (the ledger's context).
+/// Phase 1c: `lost_reinforced` at or above a bar.
+///
+/// With telemetry on and a threat in sight, records the ledger's `peril` (in peril says the city
+/// is lost) and the rules' forecast of the same question beside it (`predict::holds2`).
+pub fn peril(g: &Game, cache: Option<&Cache>, flood: &mut Flood, p: PlayerId, c: CityId, civ_war: bool) -> Option<(PlotIdx, i32)> {
+    let cp = g.city_plot(c);
+    let threat = crate::production::local_threat(g, p, cp, 3);
+    let defense = crate::production::garrison(g, p, cp).1 * 3 / 2;
+    let peril = (threat > defense || g.city_siege_counts(c)).then(|| (cp, (threat - defense).max(1)));
+    // Prediction ledger (docs/CALIBRATION.md): with a threat in sight, "in peril" says the city is
+    // lost.
+    if threat > 0 && g.telemetry.on() {
+        let pr = Prediction::new("peril", Outcome::CityLost { city: c }, crate::predict::CITY_LOST_HORIZON, if threat > defense { 100 } else { 0 });
+        g.tel_prediction(p, pr.score((threat - defense) as i64).per_answer(), || {
+            Obj::new().i("threat", threat as i64).i("defense", defense as i64).b("civ_war", civ_war).b("capital", g.city_is_capital(c)).end()
+        });
+        // The rules' forecast of the same question (`forecast::holds`), recorded beside it.
+        crate::predict::holds2(g, cache, flood, p, c, threat > defense, threat, defense);
+    }
+    peril
+}
+
+/// Does the garrison of our city on `plot` hold the barbarians it sees, so that a raider in sight
+/// adds no defender to its quota (`production::decide`, `governor::garrison_need`,
+/// `production::second_defender_wanted`)? Units trained are kept (`finance::disband_military`),
+/// so the question is asked of an interior city when one more defender would cost gold: at war
+/// with the barbarians, the visible threat within 3 plots (`threat`, `production::local_threat`)
+/// no more than the garrison's defense (`defense`), nothing in sight included; no unit of a
+/// civilization at war with us within 3 plots; no city of another civilization within 8 plots; no
+/// free unit slot left. Then a raider in sight adds no defender to the city's quota: under More
+/// Naval AI's rule a defender trained against a raider the garrison holds is kept and paid for
+/// long after the raider has gone (docs/AI_LOG.md, "More Naval AI's disband rule"). A border city
+/// keeps the reactive defender: the defenders trained against raiders are also the ones that hold
+/// it when a neighbour attacks (the same rule in every city lost civ cities to rivals). While units
+/// are free a defender costs nothing to keep. Lairs still count, and so do the barbarians of a
+/// civilization at peace with them (the Clan of Embers' garrison term, docs/AI_LOG.md, "Allied
+/// barbarians no longer counted as a threat").
+/// Phase 1c: `lost` under a bar.
+pub(crate) fn garrison_holds(g: &Game, p: PlayerId, plot: PlotIdx, threat: i32, defense: i32) -> bool {
+    let held = g.at_war(g.players[p].team, g.barbarian_team())
+        && threat <= defense
+        && crate::economy::marginal_unit_cost_x100(g, p, true) > 0
+        && !civ_enemy_near(g, p, plot, 3)
+        && !rival_city_near(g, p, plot, 8);
+    // Prediction ledger (docs/CALIBRATION.md): with a threat in sight, "holds" says the city is
+    // not lost.
+    if threat > 0 && g.telemetry.on() {
+        if let Some(c) = g.map.plots[plot].plot_city.filter(|&c| g.cities[c].owner == p) {
+            let pr = Prediction::new("garrison_holds", Outcome::CityLost { city: c }, crate::predict::CITY_LOST_HORIZON, if held { 0 } else { 100 });
+            g.tel_prediction(p, pr.score((defense - threat) as i64).acted(held).per_answer(), || {
+                Obj::new()
+                    .i("threat", threat as i64)
+                    .i("defense", defense as i64)
+                    .b("barb_war", g.at_war(g.players[p].team, g.barbarian_team()))
+                    .b("unit_costs", crate::economy::marginal_unit_cost_x100(g, p, true) > 0)
+                    .b("civ_enemy_near", civ_enemy_near(g, p, plot, 3))
+                    .b("rival_city_near", rival_city_near(g, p, plot, 8))
+                    .b("capital", g.city_is_capital(c))
+                    .end()
+            });
+        }
+    }
+    held
+}
+
+/// A unit of a civilization we are at war with within `range` plots, fog included
+/// ([`crate::view::known_threat`]).
+fn civ_enemy_near(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> bool {
+    let team = g.players[p].team;
+    let barb = g.barbarian_team();
+    let (x, y) = g.map.xy(plot);
+    for dx in -range..=range {
+        for dy in -range..=range {
+            let Some(q) = g.plot_xy(x, y, dx, dy) else { continue };
+            if g.map.plots[q].units.iter().any(|&u| {
+                let t = g.players[g.units[u].owner].team;
+                t != team && t != barb && g.at_war(team, t) && crate::view::known_threat(g, p, u)
+            }) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// A city of another civilization (not a vassal of ours, not the barbarians) that we have seen,
+/// within `range` plots: a border city.
+fn rival_city_near(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> bool {
+    let team = g.players[p].team;
+    let (x, y) = g.map.xy(plot);
+    g.player_ids().any(|o| {
+        let t = g.players[o].team;
+        t != team
+            && !g.player_is_barbarian(o)
+            && g.players[o].alive
+            && !g.teams[t].vassal[team]
+            && g.players[o].cities.iter().any(|&c| {
+                let city = &g.cities[c];
+                g.plot_distance(x, y, city.x, city.y) <= range && g.map.plots[g.city_plot(c)].revealed[team]
+            })
+    })
+}
+
+/// Strength in the city against the enemy's within two plots, percent ([`sortie_ok`]).
+const SORTIE_EDGE: i64 = 175;
+
+/// May defender `u` of our city on `plot` attack out of it (a sortie, `units.rs`: a defender beyond
+/// its city's quota; More Naval AI's `AI_leaveAttack(1, 70, 175)`)? Always under investment, and
+/// with no visible enemy next to the city; else our units' defense power there must be at least
+/// [`SORTIE_EDGE`] percent of the attack power of the enemy units within two plots, fog included
+/// ([`crate::view::known_threat`]).
+/// Phase 1c: `lost_without(c, [u])` under a bar.
+pub fn sortie_ok(g: &Game, p: PlayerId, plot: PlotIdx, u: UnitId) -> bool {
+    // Under investment the caller may take a locally winning attack even at the garrison quota.
+    if g.map.plots[plot].plot_city.is_some_and(|c| g.cities[c].owner == p && g.city_siege_counts(c)) { return true; }
+    let team = g.players[p].team;
+    let (x, y) = g.map.xy(plot);
+    // Nothing next to the city to attack: nothing to hold back.
+    if !(0..DirectionType::NUM).filter_map(|dir| g.plot_direction(x, y, DirectionType::from_usize(dir))).any(|q| g.plot_is_visible_enemy_unit_for_unit(q, u)) {
+        return true;
+    }
+    // (As in C++, the sortie unit counts: the strength in the city as it stands. The defenders
+    // the city's quota wants stay whatever happens.)
+    let ours: i64 = g.map.plots[plot].units.iter().filter(|&&o| g.units[o].owner == p).map(|&o| defense_power(g, o) as i64).sum();
+    let mut theirs = 0i64;
+    for dx in -2..=2 {
+        for dy in -2..=2 {
+            let Some(q) = g.plot_xy(x, y, dx, dy) else { continue };
+            for &e in &g.map.plots[q].units {
+                let et = g.unit_get_team(e);
+                if et != team && g.at_war(team, et) && crate::view::known_threat(g, p, e) {
+                    theirs += attack_power(g, e) as i64;
+                }
+            }
+        }
+    }
+    let ok = ours * 100 >= theirs * SORTIE_EDGE;
+    // Prediction ledger (docs/CALIBRATION.md): "may sortie" says the city is not lost.
+    if g.telemetry.on() {
+        if let Some(c) = g.map.plots[plot].plot_city.filter(|&c| g.cities[c].owner == p) {
+            let pr = Prediction::new("sortie", Outcome::CityLost { city: c }, crate::predict::SORTIE_HORIZON, if ok { 0 } else { 100 });
+            g.tel_prediction(p, pr.score(ours * 100 - theirs * SORTIE_EDGE).acted(ok).per_answer(), || Obj::new().i("ours", ours).i("theirs", theirs).end());
+        }
+    }
+    if !ok {
+        crate::trace!(g, p, "sortie held at {:?}: ours {} against {}", g.map.xy(plot), ours, theirs);
+        g.tel_decision(p, "military", "sortie_held", "rival_defense", 1, String::new);
+    }
+    ok
+}
+
+/// Is a city's garrison missing or overwhelmed, so that the city switches to a defender: a city
+/// run by hand drops the muster picks leading its queue and, under a threat, its build
+/// (`production::emergency`, with the threat within 2 plots); a governed city drops its empire
+/// orders (`governor::yield_to_defense`, within 3)? No defender (`defenders`, `defense` and
+/// `soldiers` as `production::garrison` counts them); or, with a threat in sight (`threat`,
+/// `production::local_threat`), no soldier beside the city's guards against a threat of at least
+/// half their defense (guards cannot heal while besieged), or the threat above 1.5 times the
+/// defense (fortified defenders fight at about 1.5 times their strength).
+/// Phase 1c: `lost` at or above a bar, with `eta` against the turns to train a defender.
+pub fn garrison_endangered(defenders: i32, defense: i32, soldiers: i32, threat: i32) -> bool {
+    let guards_exposed = threat > 0 && soldiers == 0 && threat * 2 >= defense;
+    defenders == 0 || guards_exposed || threat > 0 && defense * 3 / 2 < threat
+}

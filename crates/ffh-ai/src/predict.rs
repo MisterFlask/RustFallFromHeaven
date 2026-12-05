@@ -59,7 +59,7 @@ pub(crate) fn field2(g: &Game, cache: Option<&Cache>, p: PlayerId, from: PlotIdx
         return;
     }
     let attacks = [(pool.clone(), from)];
-    let Some(e) = crate::forecast::attack_turn(g, cache, &attacks, q) else { return };
+    let Some(e) = crate::oracle::field_attack(g, cache, &attacks, q) else { return };
     let one = crate::forecast::attack(g, cache, &pool, from, q).map_or(-1, |o| o.p_take as i64);
     let team = g.players[p].team;
     g.tel_prediction(p, Prediction::new("field2", Outcome::StackClears { team, plot: q }, HORIZON_THIS_TURN, e.p_take / 10).score(e.p_take as i64).acted(acted), || {
@@ -93,7 +93,7 @@ pub(crate) fn city2(g: &Game, cache: Option<&Cache>, kind: &'static str, p: Play
     if attacks.is_empty() {
         return;
     }
-    let Some(e) = crate::forecast::assault(g, cache, &attacks, city) else { return };
+    let Some(e) = crate::oracle::city_assault(g, cache, &attacks, city) else { return };
     let one = crate::forecast::attack(g, cache, &attacks[0].0, attacks[0].1, tp).map_or(-1, |o| o.p_take as i64);
     let team = g.players[p].team;
     let n_plots = attacks.len() as i64;
@@ -132,7 +132,7 @@ pub(crate) fn holds2(g: &Game, cache: Option<&Cache>, flood: &mut Flood, p: Play
     if !g.telemetry.on() {
         return;
     }
-    let h = crate::forecast::holds(g, cache, flood, c);
+    let h = crate::oracle::city_holds(g, cache, flood, c);
     if !h.threat {
         return;
     }
@@ -177,11 +177,12 @@ pub(crate) fn holds2(g: &Game, cache: Option<&Cache>, flood: &mut Flood, p: Play
 /// Recorded only with `FFH_AI_SHADOW_THREAT=1`: the estimator costs about 2.8 times the game's own
 /// time as built (docs/CALIBRATION.md), which every telemetry run would otherwise pay.
 pub(crate) fn incoming(g: &Game, cache: &Cache, flood: &mut Flood, p: PlayerId, civ_war: bool) {
-    use crate::threat::{incoming, Incoming, Threats, HORIZONS};
+    use crate::oracle::{incoming, threats};
+    use crate::threat::{Incoming, HORIZONS};
     if !g.telemetry.on() || !shadow_threat() || g.players[p].cities.is_empty() {
         return;
     }
-    let t = Threats::of(g, Some(cache), flood, p);
+    let t = threats(g, Some(cache), flood, p);
     let (mut floods, mut forecasts) = (t.floods as i64, t.forecasts as i64);
     let mut rows: Vec<(CityId, Incoming)> = Vec::new();
     let mut threatened = 0;

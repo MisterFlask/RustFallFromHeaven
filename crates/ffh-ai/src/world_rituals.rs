@@ -20,11 +20,11 @@ use crate::view::View;
 pub const MAX_TURNS: i32 = 20;
 
 /// The chance (per mille) that city `c` falls, with the reinforcements that can arrive in time,
-/// at which the AI gives up a ritual's progress for a defender. `forecast::holds` plays the
-/// rules' battles of the enemy stacks in reach against the garrison; as the ledger's
-/// `holds2_reinforced` (docs/CALIBRATION.md) its answers are ordered: under 10% predicted, 5% of
-/// the cities fell; from 20% on, 12-18% and more. A lost city costs far more than a ritual's
-/// progress, so the bar is well under an even chance.
+/// at which the AI gives up a ritual's progress for a defender. `oracle::city_holds`
+/// (`forecast::holds`) plays the rules' battles of the enemy stacks in reach against the garrison;
+/// as the ledger's `holds2_reinforced` (docs/CALIBRATION.md) its answers are ordered: under 10%
+/// predicted, 5% of the cities fell; from 20% on, 12-18% and more. A lost city costs far more than
+/// a ritual's progress, so the bar is well under an even chance.
 pub const GIVE_UP_PERMILLE: i32 = 250;
 
 /// Is city `c` building a ritual (any project) with production in it (the AI puts nothing in
@@ -41,7 +41,7 @@ pub fn locked(g: &Game, c: CityId) -> bool {
     if crate::production::local_threat(g, city.owner, plot, 3) == 0 {
         return true;
     }
-    let hold = crate::forecast::holds(g, None, &mut crate::reach::Flood::default(), c);
+    let hold = crate::oracle::city_holds(g, None, &mut crate::reach::Flood::default(), c);
     !(hold.threat && hold.p_fall_reinforced >= GIVE_UP_PERMILLE)
 }
 

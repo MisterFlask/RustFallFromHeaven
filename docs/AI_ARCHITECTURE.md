@@ -19,7 +19,7 @@ built on their leanings where they have one and reported where they do not.
 | Phase | Half | State |
 |---|---|---|
 | 0 | the base and the instruments | in progress: the scorecard is done (2026-12-05: `vital_signs.py` sections 5, 6 and 10, `calibration.py`; on seeds 1-6 it reproduces every figure of section 1.2); the ledger and autopsy base (seeds 1-12, telemetry on) is played; the timing base and the probes remain |
-| 1a | `oracle.rs`, refactor | in progress |
+| 1a | `oracle.rs`, refactor | done, games identical: moved into `oracle.rs` the peril test (`oracle::peril`, from `View::analyze`), `garrison_holds` (from `production`), `sortie_ok` (from `defense`), and the defender-switch test of `production::emergency` and `governor::yield_to_defense` (`oracle::garrison_endangered`); entry points over `forecast::holds` / `assault` / `attack_turn` (`city_holds`, `city_assault`, `field_attack`) and `threat.rs` (`threats`, `incoming`), read by `world_rituals::locked` and the ledger. `CityThreat` not added: nothing can read it without new cost or a change of decisions |
 | 1b | P1-P4, ledger only | not started |
 | 1c | gates on the oracle | not started (needs 1b) |
 | 2 | local fixes | in progress |

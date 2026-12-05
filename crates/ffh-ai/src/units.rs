@@ -555,7 +555,7 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         let have = v.garrison.get(&c).copied().unwrap_or(0) + g.city_guard_units(c).len() as i32;
         let invested = g.city_siege_counts(c);
         let quota = garrison_quota(g, v, c);
-        if ((have >= quota || invested) && crate::defense::sortie_ok(g, p, here, u) && attack_adjacent(g, v, grp, u, 800, "sortie")) || have < quota || invested {
+        if ((have >= quota || invested) && crate::oracle::sortie_ok(g, p, here, u) && attack_adjacent(g, v, grp, u, 800, "sortie")) || have < quota || invested {
             *v.garrison.entry(c).or_insert(0) += 1;
             if alive(g, grp) && g.group_ready_to_move(grp, false) {
                 hold(g, grp);

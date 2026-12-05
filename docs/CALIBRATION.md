@@ -81,9 +81,9 @@ estimate of the turn they strike. Kinds that should be scored at the moment of t
 | `field` | `military::assault` (go or not), declined targets in `best_adjacent` and the opportune capture | `StackClears`, this turn | `Sim::p_fall`; score `gain` | go |
 | `assault` | `campaign::build_op` when a stack is next to a city we are at war with | `CityCapturedBy`, 3 turns | `p_fall` of the adjacent ring (no reserve); score: defender hit points left | the phase is `Strike` |
 | `strike` | `campaign::strike`, before the first attack | `CityCapturedBy`, this turn | `p_fall` of the units able to attack | the strike starts |
-| `garrison_holds` | `production::garrison_holds` with a threat in sight | `CityLost`, 10 turns | 0 when it holds, else 100; score defense - threat | holds |
-| `peril` | `View::analyze`, each city with a threat in sight | `CityLost`, 10 turns | 100 in peril (threat above 1.5x the garrison), else 0; score threat - defense | – |
-| `sortie` | `defense::sortie_ok` with an enemy next to the city | `CityLost`, 3 turns | 0 when a sortie is allowed, else 100; score our margin | allowed |
+| `garrison_holds` | `oracle::garrison_holds` with a threat in sight | `CityLost`, 10 turns | 0 when it holds, else 100; score defense - threat | holds |
+| `peril` | `oracle::peril` (from `View::analyze`), each city with a threat in sight | `CityLost`, 10 turns | 100 in peril (threat above 1.5x the garrison), else 0; score threat - defense | – |
+| `sortie` | `oracle::sortie_ok` with an enemy next to the city | `CityLost`, 3 turns | 0 when a sortie is allowed, else 100; score our margin | allowed |
 | `war_takes_city` | `diplomacy::manage` at a prepared war's declaration (acted) or drop at the re-check | `AnyCityCapturedFrom`, 40 turns | `can_take_cities_at` at the re-check's 100% margin, yes/no; score attack / needed in percent | declared |
 | `fight_on` | `diplomacy::manage`, a cash-out refused because our army is at their next city | `AnyCityCapturedFrom`, 10 turns | 100 | always |
 | `incoming3`, `incoming6`, `incoming10` | `View::analyze` (`predict::incoming`), once per player-turn: every city with a hostile stack in reach, and at war with a civilization every other city too (pct 0); by answer | `CityAttackedBy { team: None }`, 3 / 6 / 10 turns | `threat::incoming`'s chance of an attack within the horizon | – |
