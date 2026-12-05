@@ -104,8 +104,12 @@ Measured (2026-11-29, `ffh battles` with the ground word `press:3`: the squad pr
 third battle whatever the odds; 400 turns each, a city fortified 5 turns): the Champions' squad on
 the Axemen's takes the city in 47.5% of turns and is wiped out in 38% (one battle: 0% and 0%); 5
 Horsemen on the same 76% and 14%; against Walls the Champions' squad 4.5% and 63%; the Axemen's
-squad on itself 1% and 96.5%. Open: the AI's forecast of a turn (`engage_forecast_waves`) plays
-one battle a pool, so before its first battle it undervalues an assault.
+squad on itself 1% and 96.5%. The forecast of an assault that presses on is
+`Game::engage_forecast_assault` (2026-12-05; docs/CALIBRATION.md, "P1: the near-zero bin"): it
+moves the strikes the AI forecast under 10% that took the city out of that bin. Open: the AI's
+decisions still read the forecast of a turn (`engage_forecast_waves`, each unit once), so before
+its first battle it undervalues an assault; the new forecast is in the prediction ledger only
+(`strike3`, `assault3`).
 
 Naval and air combat stay the duel.
 

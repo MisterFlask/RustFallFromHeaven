@@ -20,7 +20,7 @@ built on their leanings where they have one and reported where they do not.
 |---|---|---|
 | 0 | the base and the instruments | in progress: the scorecard is done (2026-12-05: `vital_signs.py` sections 5, 6 and 10, `calibration.py`; on seeds 1-6 it reproduces every figure of section 1.2); the ledger and autopsy base (seeds 1-12, telemetry on) is played; the timing base and the probes remain |
 | 1a | `oracle.rs`, refactor | in progress |
-| 1b | P1-P4, ledger only | not started |
+| 1b | P1-P4, ledger only | in progress: P1 done (2026-12-05; docs/CALIBRATION.md, "P1: the near-zero bin"): the cause is pressing on (a unit attacks a city up to 3 times a turn, the forecast played each once), and in the estimator built for it the squads (the real fight sends the strongest squad on the plot, not the pool's formation); `attack2`'s near-zero bin was its scoring (a plot taken with the line pushed back, not wiped out). `strike3`, `assault3` and `attack3` are in the ledger beside the old kinds; on fresh seeds their near-zero bins hold 7% and 14% successes (`strike2` 35%, `attack2` 76%); above it `strike3` over-predicts where the AI stops pressing on or leaves an emptied city unentered. P2-P4 not started |
 | 1c | gates on the oracle | not started (needs 1b) |
 | 2 | local fixes | in progress |
 | 3a | per-job executors, refactor | not started |

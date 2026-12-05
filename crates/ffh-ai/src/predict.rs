@@ -100,6 +100,54 @@ pub(crate) fn city2(g: &Game, cache: Option<&Cache>, kind: &'static str, p: Play
     g.tel_prediction(p, Prediction::new(kind, Outcome::CityCapturedBy { city, team }, horizon, e.p_take / 10).score(e.p_take as i64).acted(acted), || {
         est_ctx(&e).i("one", one).i("n_units", units.len() as i64).i("n_plots", n_plots).end()
     });
+    let kind3 = match kind {
+        "assault2" => "assault3",
+        "strike2" => "strike3",
+        _ => return,
+    };
+    city3(g, cache, kind3, p, city, units, &attacks, e.p_take, horizon, acted);
+}
+
+/// `assault3` and `strike3` (`kind`), beside `assault2` and `strike2`: the rules' forecast of the
+/// same turn with the attackers pressing on at the city as the rules allow (a unit that fought it
+/// may fight it again, up to `ENGAGEMENT_ASSAULT_BATTLES` battles a turn:
+/// [`crate::forecast::assault_pressing`]), and with every unit of ours on the plots `units` stand
+/// on that can attack (an order from a plot commits them all: [`crate::forecast::ring`]). The same
+/// outcome, horizon and `acted`. ctx: `p2` the pct of the `*2` kind (`attacks`: `units` by plot,
+/// every unit once); `launchers` the pressing-on forecast of `units` alone and `ring_waves` the
+/// ring's every unit once (per mille; -1: not forecast), which part the two causes apart;
+/// `ring_units`, `n_units` (as the `*2` kind's), `n_plots`, the city's `x`, `y`.
+#[allow(clippy::too_many_arguments)]
+fn city3(g: &Game, cache: Option<&Cache>, kind: &'static str, p: PlayerId, city: CityId, units: &[UnitId], attacks: &[(Vec<UnitId>, PlotIdx)], p2: i32, horizon: i32, acted: bool) {
+    let tp = g.city_plot(city);
+    let ring = crate::forecast::ring(g, p, units, tp);
+    if ring.is_empty() {
+        return;
+    }
+    let Some(e) = crate::forecast::assault_pressing(g, cache, &ring, city) else { return };
+    let sorted = |a: &[(Vec<UnitId>, PlotIdx)]| {
+        let mut v: Vec<UnitId> = a.iter().flat_map(|x| x.0.iter().copied()).collect();
+        v.sort();
+        v
+    };
+    let same = sorted(&ring) == sorted(attacks);
+    let launchers = if same { e.p_take } else { crate::forecast::assault_pressing(g, cache, attacks, city).map_or(-1, |o| o.p_take) };
+    let ring_waves = if same { p2 } else { crate::forecast::assault(g, cache, &ring, city).map_or(-1, |o| o.p_take) };
+    let team = g.players[p].team;
+    let ring_units: usize = ring.iter().map(|a| a.0.len()).sum();
+    let (x, y) = g.map.xy(tp);
+    g.tel_prediction(p, Prediction::new(kind, Outcome::CityCapturedBy { city, team }, horizon, e.p_take / 10).score(e.p_take as i64).acted(acted), || {
+        est_ctx(&e)
+            .i("p2", p2 as i64)
+            .i("launchers", launchers as i64)
+            .i("ring_waves", ring_waves as i64)
+            .i("ring_units", ring_units as i64)
+            .i("n_units", units.len() as i64)
+            .i("n_plots", ring.len() as i64)
+            .i("x", x as i64)
+            .i("y", y as i64)
+            .end()
+    });
 }
 
 /// `attack2`: unit `u`'s attack on `q` under engagements: the battle its plot's pool fights (the
@@ -121,6 +169,15 @@ pub(crate) fn attack2(g: &Game, cache: Option<&Cache>, p: PlayerId, u: UnitId, q
     let pct = e.p_wipe * (100 - fall.unwrap_or(0)) / 1000;
     g.tel_prediction(p, Prediction::new("attack2", Outcome::AttackWon { attacker: u }, HORIZON_THIS_TURN, pct).score(e.p_take as i64).acted(true), || {
         est_ctx(&e).s("src", src).i("fall_pct", fall.map_or(-1, |x| x as i64)).b("committed", fall.is_some()).end()
+    });
+    // `attack3`: the same battle scored as the outcome is (`forecast::attack_verdict`): the
+    // chance `u`'s side takes or clears the plot (a lost battle outside a city pushes the
+    // defenders back: the plot taken, their line not wiped out) and `u` stands, over the chance
+    // of an answer (a battle neither side won, `u` standing, is void).
+    let Some((won, lost, committed)) = crate::forecast::attack_verdict(g, &pool, u, from, q) else { return };
+    let pct3 = if won + lost > 0 { won * 100 / (won + lost) } else { 0 };
+    g.tel_prediction(p, Prediction::new("attack3", Outcome::AttackWon { attacker: u }, HORIZON_THIS_TURN, pct3).score(won as i64).acted(true), || {
+        est_ctx(&e).s("src", src).i("won", won as i64).i("lost", lost as i64).i("p2", pct as i64).b("committed", committed).end()
     });
 }
 
