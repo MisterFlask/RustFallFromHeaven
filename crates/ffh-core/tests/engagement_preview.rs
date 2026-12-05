@@ -481,6 +481,110 @@ fn the_forecast_of_waves_carries_the_battle_on() {
     }
 }
 
+/// The forecast of an assault (`engage_forecast_assault`; docs/ENGAGEMENTS.md, "Pressing on at a
+/// city"): a squad that cannot take a guarded city in one battle (its garrison and its guards are
+/// two squads, and the guards fight a battle of their own) presses on and takes it in its later
+/// battles, so the turn's waves (every unit once: one battle) say never and the assault says
+/// often; with one battle of the assault left it is one battle again. Deterministic, the game
+/// untouched. On a plot without a city each unit fights once, as in the waves.
+#[test]
+fn the_forecast_of_an_assault_presses_on() {
+    let mut w = world();
+    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+    let (tx, ty) = w.g.map.xy(to);
+    let c = w.g.player_init_city(p1, tx, ty, true, true);
+    assert!(!w.g.city_guard_units(c).is_empty(), "the city has its guards");
+    w.units(p1, "UNIT_WARRIOR", to, 2);
+    w.army(p1, to);
+    let att = w.units(p0, "UNIT_CHAMPION", from, 5);
+    for &a in &att {
+        w.g.unit_change_extra_combat_percent(a, 100);
+    }
+    w.army(p0, from);
+    let runs = 200;
+    let before = state(&w.g);
+    let attacks = [(att.clone(), from)];
+    let waves = w.g.engage_forecast_waves(&attacks, to, &[], runs, ForecastSight::Attacker, ForecastTurn::Now).unwrap();
+    let assault = w.g.engage_forecast_assault(&attacks, to, &[], runs, ForecastSight::Attacker, ForecastTurn::Now).unwrap();
+    assert_eq!(waves.falls_permille, 0, "one battle never takes it: {waves:?}");
+    assert!(assault.falls_permille >= 300, "three battles take it: {assault:?}");
+    assert!(assault.lost_x100[1] > waves.lost_x100[1], "the later battles kill more: {:?} vs {:?}", assault.lost_x100, waves.lost_x100);
+    assert!(assault.lost_x100[0] <= 100 * att.len() as i32);
+    assert_eq!(assault.per.iter().filter(|x| x.side == Side::Attacker).count(), att.len());
+    assert_eq!(assault, w.g.engage_forecast_assault(&attacks, to, &[], runs, ForecastSight::Attacker, ForecastTurn::Now).unwrap());
+    assert!(state(&w.g) == before, "the forecast changed the game");
+    // Two battles of the assault fought already (this turn): one left, one battle.
+    let mut late = Game::load(w.g.d, &w.g.save()).unwrap();
+    for &a in &att {
+        late.units[a].assault = Some((to, 2));
+        late.units[a].made_attack = true;
+    }
+    let one = late.engage_forecast_assault(&attacks, to, &[], runs, ForecastSight::Attacker, ForecastTurn::Now).unwrap();
+    assert_eq!(one.falls_permille, 0, "one battle left: {one:?}");
+    // On their next turn the count starts afresh.
+    let next = late.engage_forecast_assault(&attacks, to, &[], runs, ForecastSight::Attacker, ForecastTurn::Next).unwrap();
+    assert!(next.falls_permille >= 300, "{next:?}");
+    // Each battle is fought by the strongest squad, as the real fight picks it: the same five
+    // Champions in five one-unit armies (a squad each) fight one at a time.
+    let mut split = world();
+    let (sfrom, sto) = (split.from, split.to);
+    let (sx, sy) = split.g.map.xy(sto);
+    let c = split.g.player_init_city(p1, sx, sy, true, true);
+    assert!(!split.g.city_guard_units(c).is_empty());
+    split.units(p1, "UNIT_WARRIOR", sto, 2);
+    split.army(p1, sto);
+    let att1 = split.units(p0, "UNIT_CHAMPION", sfrom, 5);
+    for &a in &att1 {
+        split.g.unit_change_extra_combat_percent(a, 100);
+    }
+    assert_eq!(split.g.squad_layouts_at(p0, sfrom).len(), 5, "a squad each");
+    let one_by_one = split.g.engage_forecast_assault(&[(att1.clone(), sfrom)], sto, &[], runs, ForecastSight::Attacker, ForecastTurn::Now).unwrap();
+    assert!(one_by_one.falls_permille * 2 <= assault.falls_permille, "{one_by_one:?} vs {assault:?}");
+
+    // No city, the attackers one squad: every unit once, as the waves (on a seed of its own).
+    let mut w = world();
+    let (from, to) = (w.from, w.to);
+    w.forest(to);
+    let att = w.units(p0, "UNIT_AXEMAN", from, 3);
+    w.army(p0, from);
+    w.units(p1, "UNIT_ARCHER", to, 2);
+    w.units(p1, "UNIT_WARRIOR", to, 2);
+    let attacks = [(att, from)];
+    let waves = w.g.engage_forecast_waves(&attacks, to, &[], 400, ForecastSight::Attacker, ForecastTurn::Now).unwrap();
+    let assault = w.g.engage_forecast_assault(&attacks, to, &[], 400, ForecastSight::Attacker, ForecastTurn::Now).unwrap();
+    assert!((assault.falls_permille - waves.falls_permille).abs() <= 80, "{} vs {}", assault.falls_permille, waves.falls_permille);
+    assert!((assault.lost_x100[0] - waves.lost_x100[0]).abs() <= 40, "{:?} vs {:?}", assault.lost_x100, waves.lost_x100);
+}
+
+/// The ledger's verdicts of one battle (`engage_forecast_if_verdicts`) are counted on the battles
+/// of `engage_forecast_if`: its side wins whenever the plot falls or the defender's line is wiped
+/// out, and a unit loses at least whenever it falls.
+#[test]
+fn the_verdicts_count_the_forecasts_battles() {
+    let mut w = world();
+    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+    w.forest(to);
+    w.units(p0, "UNIT_AXEMAN", from, 3);
+    w.units(p0, "UNIT_ARCHER", from, 2);
+    w.units(p1, "UNIT_ARCHER", to, 2);
+    w.units(p1, "UNIT_AXEMAN", to, 3);
+    let pool = w.g.engage_attackers(p0, from, to, WarTest::AtWar);
+    let before = state(&w.g);
+    let f = w.g.engage_forecast_if(&pool, from, to, &[], 200, ForecastSight::Attacker, ForecastTurn::Now).unwrap();
+    let v = w.g.engage_forecast_if_verdicts(&pool, from, to, &[], 200, ForecastSight::Attacker, ForecastTurn::Now).unwrap();
+    assert!(state(&w.g) == before, "the forecast changed the game");
+    assert_eq!(v.runs, f.runs);
+    assert!(v.won_permille >= f.falls_permille.max(f.wiped_permille), "{v:?} {f:?}");
+    assert!(v.repulsed_permille <= f.repulsed_permille && v.won_permille + v.repulsed_permille <= 1000);
+    let committed: Vec<UnitId> = f.per.iter().filter(|x| x.side == Side::Attacker).map(|x| x.unit).collect();
+    assert_eq!(v.per.iter().map(|x| x.0).collect::<Vec<_>>(), committed);
+    for (&(u, won, lost), x) in v.per.iter().zip(f.per.iter()) {
+        assert_eq!(u, x.unit);
+        assert!(won <= v.won_permille && won + lost <= 1000, "{v:?}");
+        assert!(lost >= 10 * x.fall_pct && lost >= v.repulsed_permille, "{v:?} {f:?}");
+    }
+}
+
 /// The time of a hypothetical forecast (`engage_forecast_if`), small (3 v 2), medium (6 v 4) and
 /// large (13 v 10 in a city), at the default runs and fewer. `cargo test --release -p ffh-core
 /// --test engagement_preview -- --ignored --nocapture forecast_if_timing`.
@@ -515,6 +619,57 @@ fn forecast_if_timing() {
             });
             println!("{name}: {runs} runs {us:.0} us");
         }
+    }
+}
+
+/// The time of a turn's forecast of an attack on a guarded city at the AI's 60 runs, every unit
+/// once (`engage_forecast_waves`) and pressing on (`engage_forecast_assault`): 5 v 2 (+ the
+/// guards), 10 v 5 and 20 v 10 from one plot, and 20 v 10 from two, each side one army a plot.
+/// `cargo test --release -p ffh-core --test engagement_preview -- --ignored --nocapture
+/// forecast_assault_timing`.
+#[test]
+#[ignore]
+fn forecast_assault_timing() {
+    let time = |reps: u32, f: &mut dyn FnMut() -> i32| {
+        let t = Instant::now();
+        let mut falls = 0;
+        for _ in 0..reps {
+            falls = f();
+        }
+        (t.elapsed().as_secs_f64() * 1000.0 / reps as f64, falls)
+    };
+    for (name, n_att, n_def, two) in [("5 v 2", 5usize, 2usize, false), ("10 v 5", 10, 5, false), ("20 v 10", 20, 10, false), ("20 v 10, two plots", 20, 10, true)] {
+        let mut w = world();
+        let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+        let (x, y) = w.g.map.xy(to);
+        w.g.player_init_city(p1, x, y, true, true);
+        let side = w.g.map.plot_ids().find(|&q| {
+            let (qx, qy) = w.g.map.xy(q);
+            q != from && w.g.step_distance(qx, qy, x, y) == 1 && !w.g.plot_is_water(q) && !w.g.plot_is_impassable(q) && w.g.map.plots[q].units.is_empty()
+        });
+        let mix = ["UNIT_AXEMAN", "UNIT_ARCHER", "UNIT_HORSEMAN", "UNIT_SWORDSMAN"];
+        let mut attacks: Vec<(Vec<UnitId>, PlotIdx)> = vec![(Vec::new(), from)];
+        if let (true, Some(s)) = (two, side) {
+            attacks.push((Vec::new(), s));
+        }
+        for i in 0..n_att {
+            let k = i % attacks.len();
+            let at = attacks[k].1;
+            let u = w.unit(p0, mix[i % mix.len()], at);
+            attacks[k].0.push(u);
+        }
+        for i in 0..n_def {
+            w.unit(p1, mix[(i + 1) % mix.len()], to);
+        }
+        // Each side's units one army a plot (squads of up to 5).
+        for at in attacks.iter().map(|a| a.1).collect::<Vec<_>>() {
+            w.army(p0, at);
+        }
+        w.army(p1, to);
+        let g = &w.g;
+        let (waves_ms, waves) = time(10, &mut || g.engage_forecast_waves(&attacks, to, &[], 60, ForecastSight::Defender, ForecastTurn::Now).unwrap().falls_permille);
+        let (assault_ms, assault) = time(10, &mut || g.engage_forecast_assault(&attacks, to, &[], 60, ForecastSight::Defender, ForecastTurn::Now).unwrap().falls_permille);
+        println!("{name}: waves {waves_ms:.1} ms (falls {waves}), assault {assault_ms:.1} ms (falls {assault})");
     }
 }
 
