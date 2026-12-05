@@ -394,6 +394,7 @@ async function newGame(url, saves) {
   await shot("new-game");
   await b.eval(`(() => {
     const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("change")); };
+    set("ng-map_script", "Fractal"); set("ng-sea_level", "SEALEVEL_MEDIUM");
     set("ng-world", "WORLDSIZE_TINY"); set("ng-seed", "${SEED}"); set("ng-opponents", "2");
   })()`);
   // A double click on Start starts one game (P5 review: it started two).
@@ -2235,7 +2236,7 @@ const DUEL_MAPS = {
 };
 
 /** A map type (Erebus, ErebusTerra, Marches) is selected through the actual new-game form;
- *  Fractal remains the default. */
+ *  the form opens on the Marches, Standard, six opponents and low sea, with a rolled seed. */
 async function erebusMap(bin, mapType = "Erebus") {
   const saves = tempDir("smoke-erebus");
   const server = await startServer({ bin, saves, extra: ASSETS });
@@ -2247,9 +2248,10 @@ async function erebusMap(bin, mapType = "Erebus") {
     await until2('!!document.getElementById("ng-map_script")', "the map-type selector");
     const choices = await b.eval('Array.from(document.getElementById("ng-map_script").options, o => o.value)');
     if (JSON.stringify(choices) !== JSON.stringify(["Fractal", "Erebus", "ErebusTerra", "Marches"])) throw new Error(`map types: ${choices}`);
-    if (await b.eval('document.getElementById("ng-map_script").value') !== "Fractal") throw new Error("Fractal is no longer the default");
+    const defaults = await b.eval('["ng-map_script", "ng-world", "ng-opponents", "ng-climate", "ng-sea_level"].map((id) => document.getElementById(id).value).join(" ")');
+    if (defaults !== "Marches WORLDSIZE_STANDARD 6 CLIMATE_TEMPERATE SEALEVEL_LOW") throw new Error(`the form's defaults: ${defaults}`);
     await b.eval(`(() => {
-      for (const [id, value] of [["ng-map_script", "${mapType}"], ["ng-world", "WORLDSIZE_DUEL"], ["ng-seed", "19"], ["ng-opponents", "1"]]) {
+      for (const [id, value] of [["ng-map_script", "${mapType}"], ["ng-sea_level", "SEALEVEL_MEDIUM"], ["ng-world", "WORLDSIZE_DUEL"], ["ng-seed", "19"], ["ng-opponents", "1"]]) {
         const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event("change"));
       }
     })()`);
@@ -2282,6 +2284,7 @@ async function warStart(bin) {
     await until(async () => (await modalTitles()).includes("New game"), "the New game dialog");
     await b.eval(`(() => {
       const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("change")); };
+      set("ng-map_script", "Fractal"); set("ng-sea_level", "SEALEVEL_MEDIUM"); set("ng-opponents", "3");
       set("ng-world", "WORLDSIZE_TINY"); set("ng-seed", "5");
     })()`);
     // The war start sits in the closed "Debug" fold after the victory conditions.

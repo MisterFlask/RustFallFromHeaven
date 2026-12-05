@@ -106,8 +106,8 @@ something here):
 - **The deal check runs when the tech is shown**, as `DoomCard::valid` does; a tech that fails is
   dealt again from its wave's pool, and with none left the place stays empty. A fuel passes when:
   1. its denominator (2.4) is at least 2, so that tiers 1 and 2 can both be held (2.5: a tier of
-     rank k needs at least k copies). The draft's check was 3. On the new-game screen's default map
-     (Fractal, Small, four civilizations) most fuels have 2 copies (section 8.6): a check of 3
+     rank k needs at least k copies). The draft's check was 3. On what was then the new-game screen's
+     default map (Fractal, Small, four civilizations) most fuels have 2 copies (section 8.6): a check of 3
      refuses Ivory on 77% of those maps, Marble on 84%, Wine on 58%, Gold on 53%, and would leave
      most waves short;
   2. the plots carrying it now are at least its tier-1 count, so tier 1 can be reached by someone.
@@ -774,7 +774,7 @@ map, Standard size, six civilizations, 300 turns, the settings of `ai_metrics.py
 every resource's plots at the start and, on the first turn the counter reached 25, 50 and 75, each
 civilization's `player_get_num_available_bonuses`, the plots it owned and why each did or did not
 count, its techs and its research. These are AI games: a human connects more than an AI does. They
-are not the new-game screen's default (Small, four civilizations); 8.6 has that map's counts.
+are not what was then the new-game screen's default (Small, four civilizations); 8.6 has that map's counts.
 
 ### 8.1 Copies on the map at the start
 
