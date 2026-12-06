@@ -512,6 +512,11 @@ fn the_forecast_of_an_assault_presses_on() {
     assert!(assault.lost_x100[0] <= 100 * att.len() as i32);
     assert_eq!(assault.per.iter().filter(|x| x.side == Side::Attacker).count(), att.len());
     assert_eq!(assault, w.g.engage_forecast_assault(&attacks, to, &[], runs, ForecastSight::Attacker, ForecastTurn::Now).unwrap());
+    // In stages: each stage the forecast of its runs; the next stage only while asked for.
+    let forecast = |r: i32| w.g.engage_forecast_assault(&attacks, to, &[], r, ForecastSight::Attacker, ForecastTurn::Now).unwrap();
+    let staged = |go_on: bool| w.g.engage_forecast_assault_staged(&attacks, to, &[], &[20, 60, runs], ForecastSight::Attacker, ForecastTurn::Now, WarTest::AtWar, |_| go_on).unwrap();
+    assert_eq!(staged(true), vec![forecast(20), forecast(60), assault.clone()]);
+    assert_eq!(staged(false), vec![forecast(20)]);
     assert!(state(&w.g) == before, "the forecast changed the game");
     // Two battles of the assault fought already (this turn): one left, one battle.
     let mut late = Game::load(w.g.d, &w.g.save()).unwrap();
