@@ -32,6 +32,64 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The copy bound counts the copies (2026-12-06; not kept)
+
+docs/AI_ARCHITECTURE.md, Phase 1c, after its cost bound (the entry below). The assault forecast's
+bound on copies of the game (`FORECAST_MAX_ASSAULT_COPIES_MADE`, 24) counted the plans with
+summons, and a forecast it cut short read low. The change counted the copies the forecast's memo
+made instead (a plan made again from a kept copy cost none; the memo kept the 2 most recently
+used), so a cut forecast played on. Measured on seeds 1-12 (300 turns, six civs, Standard) with a
+throwaway build that traced each strike phase and step under both rules; acting on the old rule,
+it played the same games as master.
+
+1. **Why it made sense.** Of 1,804 assault calls, the bounds cut 115 short, and 58 of those,
+   played again without bounds, decided the other way at a bar, every one from no to yes (the
+   entry below). 38 of the 58 needed no more than 24 copies.
+2. **What the games showed.**
+   - *The firings.* The rule changed the play in 7 of the 12 games; the other 5 were the same
+     games. Each changed game was the same up to its first firing, so those 7 come in pairs (the
+     city's next 5 turns in each game):
+
+     | Seed, turn | Old rule | New rule | Old: lost, taken | New: lost, taken |
+     |---|---|---|---|---|
+     | 1, 183 | waited a turn to concentrate (78%) | struck (100%) | 2, in 2 turns | 5, that turn |
+     | 2, 111 (barbarian) | declined (25%) | struck (68%) | 7, next turn | 5, next turn |
+     | 7, 167 | struck (5%, on the trade) | held (15%) | 4, that turn | 0, in 2 turns |
+     | 8, 225 | pressed on (on the trade) | stopped | 0, next turn | 0, next turn |
+     | 9, 231 | struck (0%, on the trade) | declined | 7, next turn | 1, not taken |
+     | 11, 235 | declined | struck (on the trade) | none | 0, not taken |
+     | 12, 283 | declined (30%) | struck (75%) | none | 8, next turn |
+
+     In all: cities taken 5 -> 5, attackers lost 20 -> 19, battles 67 -> 45. Three of the 7
+     moved from yes to no, and 4 were decided on the trade, not the chance to take the city: a
+     run cut short also stops counting both sides' losses, so the bound moves the trade too (the
+     old rule struck on it twice at 0-5%).
+   - *The estimate.* At the first step of the strikes that fought where the two rules' estimates
+     differed (41 in the two runs), the city fell that turn 80% of the time; the old rule said
+     44% on average, the new one 73% (Brier 0.47 -> 0.31). The traced second forecast ran without
+     the forecast cache, which can answer with an earlier turn's forecast (another seed), so part
+     of each difference is sampling. The new rule was closer in both runs (0.50 -> 0.28 acting on
+     the old rule, 0.43 -> 0.33 acting on the new).
+   - *The probes* (seeds 1-12, the probe in slot 0). The Rush (Hippus) and Horde (Doviello)
+     games parted in 3 and 2 of the 12. The probe's cities at turn 300: Rush 6.2 -> 6.2, Horde
+     5.3 -> 5.3. All strikes in the Rush games took 213 -> 231 cities (3.0 -> 2.9 attackers lost
+     a city), in the Horde games 163 -> 162.
+   - *Guardrail* (`ai_metrics.py`, seeds 1-12, against the `ab.sh` base games): military at turn
+     100 14.1 -> 14.1; techs at turns 200 and 300 35.3 and 51.1 -> 35.2 and 49.8; cities captured
+     from civilizations 187 -> 192, from barbarians 70 -> 85, by barbarians 56 -> 68; eliminations
+     54 -> 63; wars 430 -> 495 (7 games part).
+   - *Cost* (seeds 1-12, each seed's two games back to back, telemetry off): game CPU +4% (median
+     of the per-seed ratios, 0.95-1.41), +10% in all (one game +41%). The slowest turn of the
+     median game took 0.75 -> 1.12 s of wall clock (the worst 2.6 -> 3.9 s), past the 1 s
+     proposed in open question 3. Without bounds, a cut call took 80 ms (median, up to 2 s).
+3. **What it implies.** The bias is real and lands on the large assaults: the strike's estimate
+   of 30 attackers or more is cut short 39% of the time, and the ledger's `strike3` reads low
+   there. Playing the cut runs out is the costly part of a forecast, and at the decisions it
+   moved it took the same cities for the same losses. A correction that costs nothing is left to
+   try: keep the bound and stop counting a run cut short as a failure (its own bias, since the
+   cut runs are the long assaults, to be checked against the unbounded re-runs first), and do not
+   count a cut run's trade as if the battle had ended.
+
 ## The cost of the pressing-on forecast (2026-12-06; kept)
 
 docs/AI_ARCHITECTURE.md, Phase 0 (the timing base) and the cost Phase 1c left unbounded (the
@@ -74,12 +132,13 @@ change of a seed run next to each other, one CPU slot each, host load 4.0-10.8 (
      ring's bar or 90%, the strike's start or go-on bar), every one of them from no to yes:
      31 ring tests and 27 strike steps. The copy bound counted the plans with summons, not the
      copies: since the memo a plan that reuses a copy still counts, so under a bound of 24 no call
-     made more than 5 copies (99% made 2 or fewer). Unbounded, the cut calls made 4 copies (median); 33 needed more
-     than 24.
+     made more than 5 copies (99% made 2 or fewer). Unbounded, the cut calls made 4 copies
+     (median); 33 needed more than 24.
 3. **What it implies.** The cost of a forecast is its plans, and the plans' cost was copies of
    the game, most of them the same copy again; the bounds are for memory and time, so they
    should count what costs memory and time. Counting the copies is an AI change, since the
-   58 verdicts it moves are decisions: measured at those firings (the entry above). Left for speed: the
+   58 verdicts it moves are decisions: measured at those firings in the entry above (not
+   kept). Left for speed: the
    single-battle forecasts and the waves still copy the game without a memo across calls (31 s
    over 12 games), and the battle forecasts of every kind are still about 40% of a game's time.
    The proposed turn-time budget is open question 3 of docs/AI_ARCHITECTURE.md.
