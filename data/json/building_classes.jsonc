@@ -242,8 +242,7 @@
     "max_global_instances": -1,
     "max_team_instances": -1,
     "max_player_instances": 1,
-    "default_building": "BUILDING_TOWER_OF_MASTERY",
-    "victory_thresholds": {"VICTORY_TOWER_OF_MASTERY": 1}
+    "default_building": "BUILDING_TOWER_OF_MASTERY"
   },
   {
     "type": "BUILDINGCLASS_TOWER_OF_ALTERATION",
@@ -251,8 +250,7 @@
     "max_global_instances": -1,
     "max_team_instances": -1,
     "max_player_instances": 1,
-    "default_building": "BUILDING_TOWER_OF_ALTERATION",
-    "victory_thresholds": {"VICTORY_TOWER_OF_MASTERY": 1}
+    "default_building": "BUILDING_TOWER_OF_ALTERATION"
   },
   {
     "type": "BUILDINGCLASS_TOWER_OF_DIVINATION",
@@ -260,8 +258,7 @@
     "max_global_instances": -1,
     "max_team_instances": -1,
     "max_player_instances": 1,
-    "default_building": "BUILDING_TOWER_OF_DIVINATION",
-    "victory_thresholds": {"VICTORY_TOWER_OF_MASTERY": 1}
+    "default_building": "BUILDING_TOWER_OF_DIVINATION"
   },
   {
     "type": "BUILDINGCLASS_TOWER_OF_NECROMANCY",
@@ -269,8 +266,7 @@
     "max_global_instances": -1,
     "max_team_instances": -1,
     "max_player_instances": 1,
-    "default_building": "BUILDING_TOWER_OF_NECROMANCY",
-    "victory_thresholds": {"VICTORY_TOWER_OF_MASTERY": 1}
+    "default_building": "BUILDING_TOWER_OF_NECROMANCY"
   },
   {
     "type": "BUILDINGCLASS_TOWER_OF_THE_ELEMENTS",
@@ -278,8 +274,7 @@
     "max_global_instances": -1,
     "max_team_instances": -1,
     "max_player_instances": 1,
-    "default_building": "BUILDING_TOWER_OF_THE_ELEMENTS",
-    "victory_thresholds": {"VICTORY_TOWER_OF_MASTERY": 1}
+    "default_building": "BUILDING_TOWER_OF_THE_ELEMENTS"
   },
   {
     "type": "BUILDINGCLASS_UNYIELDING_ORDER",
@@ -515,8 +510,7 @@
     "max_global_instances": -1,
     "max_team_instances": -1,
     "max_player_instances": 1,
-    "default_building": "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL",
-    "victory_thresholds": {"VICTORY_ALTAR_OF_THE_LUONNOTAR": 1}
+    "default_building": "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL"
   },
   {
     "type": "BUILDINGCLASS_INFERNAL_GRIMOIRE",

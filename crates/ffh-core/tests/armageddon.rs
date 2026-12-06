@@ -1,0 +1,453 @@
+//! The Armageddon ending and the lifeboats (docs/ARMAGEDDON_ENDING.md). Each test builds its
+//! civilizations by hand (cities on the best free sites of a generated map, no starting units),
+//! sets the counter, and asks the rules.
+
+use ffh_core::armageddon::{LifeboatKind, RazeOwnRefusal, CARCOSA_PROTECTED_PERCENT, LIFEBOAT_COUNTER};
+use ffh_core::ffh::cards::world;
+use ffh_core::game::Game;
+use ffh_core::ids::*;
+use ffh_core::setup::GameSetup;
+use ffh_data::*;
+
+const BANNOR: (&str, &str) = ("CIVILIZATION_BANNOR", "LEADER_SABATHIEL");
+const ELVES: (&str, &str) = ("CIVILIZATION_LJOSALFAR", "LEADER_ARENDEL");
+const SHEAIM: (&str, &str) = ("CIVILIZATION_SHEAIM", "LEADER_TEBRYN");
+const ELOHIM: (&str, &str) = ("CIVILIZATION_ELOHIM", "LEADER_EINION");
+
+/// A game of `civs` (civilization, leader), no barbarian spawns, no starting units, each with
+/// `n` cities; past the turns in which no victory is tested.
+fn game(civs: &[(&str, &str)], n: usize) -> Game {
+    let d = ffh_data::global();
+    let mut setup = GameSetup::standard(d, civs.len(), "WORLDSIZE_SMALL", 11);
+    for (slot, (civ, leader)) in civs.iter().enumerate() {
+        setup.players[slot].civ = Some(d.t::<CivilizationType>(civ));
+        setup.players[slot].leader = Some(d.t::<LeaderHeadType>(leader));
+    }
+    let mut g = Game::new(d, setup);
+    g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
+    g.game_init();
+    for u in g.players.iter().flat_map(|pl| pl.units.clone()).collect::<Vec<_>>() {
+        if g.units.contains(u) {
+            g.unit_kill(u, false, None);
+        }
+    }
+    for i in 0..civs.len() {
+        cities(&mut g, PlayerId(i as u8), n);
+    }
+    g.elapsed_game_turns = 20;
+    g.setup.game_turn = 20;
+    g
+}
+
+fn cities(g: &mut Game, p: PlayerId, n: usize) -> Vec<CityId> {
+    let mut out = Vec::new();
+    for _ in 0..n {
+        let taken: Vec<PlotIdx> = g.cities.ids().into_iter().map(|c| g.city_plot(c)).collect();
+        let land: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q)).collect();
+        let site = world::best_sites(g, &land, 1, None, &taken)[0];
+        let (x, y) = g.map.xy(site);
+        out.push(g.player_init_city(p, x, y, true, true));
+    }
+    out
+}
+
+/// A copy of the game to take another way.
+fn fork(g: &Game) -> Game {
+    Game::load(g.d, &g.save()).expect("reload")
+}
+
+fn set_score(g: &mut Game, p: u8, score: i32) {
+    let t = team(g, p);
+    g.team_score[t] = score;
+}
+
+/// Turns the block of plots into sea (before any city stands there).
+fn flood(g: &mut Game, xs: std::ops::RangeInclusive<i32>, ys: std::ops::RangeInclusive<i32>) {
+    let d = g.d;
+    let (coast, ocean) = (d.t::<TerrainType>("TERRAIN_COAST"), d.t::<TerrainType>("TERRAIN_OCEAN"));
+    for x in xs.clone() {
+        for y in ys.clone() {
+            let q = g.map.plot_xy(x, y).expect("on the map");
+            g.plot_set_plot_type(q, PlotType::PLOT_OCEAN, false);
+            let edge = x == *xs.start() || x == *xs.end() || y == *ys.start() || y == *ys.end();
+            g.plot_set_terrain_type(q, if edge { coast } else { ocean }, false);
+        }
+    }
+    g.map_recalculate_areas();
+}
+
+fn capital_plot(g: &Game, p: u8) -> PlotIdx {
+    g.city_plot(g.player_get_capital_city(PlayerId(p)).unwrap())
+}
+
+fn team(g: &Game, p: u8) -> TeamId {
+    g.players[PlayerId(p)].team
+}
+
+/// The counter reaches 100 and the ending begins.
+fn begin(g: &mut Game) {
+    g.global_counter = g.global_counter_limit;
+    g.armageddon_do_turn();
+    assert!(g.armageddon_began());
+}
+
+fn carcosa(g: &Game) -> CityId {
+    let l = g.armageddon.lifeboats.iter().find(|l| l.kind == LifeboatKind::Carcosa).expect("Carcosa rose");
+    g.map.plots[l.plot].plot_city.expect("Carcosa stands")
+}
+
+/// The timer runs out.
+fn run_out(g: &mut Game) {
+    g.setup.game_turn = g.armageddon.began.unwrap() + g.armageddon.timer;
+    g.elapsed_game_turns = g.setup.game_turn;
+}
+
+fn victory(g: &Game, name: &str) -> Option<VictoryType> {
+    Some(g.d.t::<VictoryType>(name))
+}
+
+#[test]
+fn at_100_the_timer_starts_carcosa_rises_and_the_counter_stops() {
+    // A map with a sea: the test map's own water is ten lake tiles.
+    let mut g = game(&[BANNOR, ELVES], 0);
+    flood(&mut g, 20..=34, 10..=24);
+    for p in 0..2 {
+        cities(&mut g, PlayerId(p), 2);
+    }
+    assert!(g.lifeboats_standing().is_empty());
+    // The timer is a third of the doom clock, and the turn limit the two together (100 and 400
+    // at Normal speed, where the clock is 300).
+    let clock = g.doom_clock_turns();
+    assert_eq!((g.armageddon_timer_turns(), g.armageddon_turn_limit()), (clock / 3, clock + clock / 3));
+    assert_eq!(ffh_core::deck::doom::CLOCK_TURNS / ffh_core::armageddon::TIMER_DIVISOR, 100);
+    let water_before = g.map.plot_ids().filter(|&q| g.plot_is_water(q)).count();
+    begin(&mut g);
+    assert_eq!(g.armageddon.began, Some(20));
+    assert_eq!(g.armageddon_turns_left(), Some(clock / 3));
+
+    let c = carcosa(&g);
+    assert_eq!(g.cities[c].name, "Carcosa");
+    assert!(g.player_is_barbarian(g.cities[c].owner), "a neutral garrison holds it");
+    assert!(g.cities[c].population > 1, "it is not razed when taken");
+    let plot = g.city_plot(c);
+    assert!(g.map.plots[plot].units.len() >= ffh_core::armageddon::CARCOSA_GARRISON);
+    assert!(g.city_is_lifeboat(c));
+    assert_eq!(g.lifeboats_standing().len(), 1);
+    assert_eq!(g.lifeboat_holder(plot), None, "the barbarians' lifeboat counts for nobody");
+
+    // It rose from the sea, with land around it, joined to a landmass by bridges ships may enter.
+    assert!(g.map.plot_ids().filter(|&q| g.plot_is_water(q)).count() < water_before);
+    assert!(!g.armageddon.bridges.is_empty());
+    for &b in &g.armageddon.bridges {
+        assert!(!g.plot_is_water(b));
+        assert!(g.plot_is_carcosa_bridge(b));
+    }
+    assert!(!g.plot_is_carcosa_bridge(plot));
+    // A ship beside a bridge may enter it; other land it may not.
+    let d = g.d;
+    let (bridge, sea) = g
+        .armageddon
+        .bridges
+        .iter()
+        .find_map(|&b| {
+            let (bx, by) = g.map.xy(b);
+            (0..DirectionType::NUM).find_map(|i| g.plot_direction(bx, by, DirectionType::from_usize(i)).filter(|&q| g.plot_is_water(q))).map(|q| (b, q))
+        })
+        .expect("a bridge beside water");
+    let (qx, qy) = g.map.xy(sea);
+    let ship = g.player_init_unit(PlayerId(0), d.t::<UnitType>("UNIT_GALLEY"), qx, qy, None, None);
+    assert!(g.unit_can_move_into(ship, bridge, false, false, false));
+    assert!(!g.unit_can_move_into(ship, capital_plot(&g, 0), false, false, false));
+    let capital = g.city_plot(g.player_get_capital_city(PlayerId(0)).unwrap());
+    assert_eq!(g.map.plots[plot].area, g.map.plots[capital].area, "a land army can walk there");
+    // Everyone sees it.
+    for p in 0..2 {
+        assert!(g.map.plots[plot].revealed[team(&g, p)]);
+    }
+
+    // Irreversible: nothing moves the counter now.
+    g.change_global_counter(-50);
+    assert_eq!(g.get_global_counter(), 100);
+    g.doom_clock_tick();
+    assert_eq!(g.get_global_counter(), 100);
+    // And it begins once.
+    let n = g.cities.ids().len();
+    g.armageddon_do_turn();
+    assert_eq!(g.cities.ids().len(), n);
+}
+
+#[test]
+fn carcosa_cannot_be_razed_for_the_first_part_of_the_timer() {
+    let mut g = game(&[SHEAIM, BANNOR], 2);
+    begin(&mut g);
+    let c = carcosa(&g);
+    let protected = g.armageddon.timer * CARCOSA_PROTECTED_PERCENT / 100;
+    assert_eq!(g.carcosa_protected_turns(), protected);
+    assert!(protected > 0);
+    // The Sheaim take it.
+    let p = PlayerId(0);
+    g.player_acquire_city(p, c, false, true, true);
+    let c = carcosa(&g);
+    assert_eq!(g.cities[c].owner, p);
+    assert!(!g.player_can_raze(p, c));
+    assert!(!g.player_could_raze_conquest(PlayerId(1), c));
+    assert!(!g.city_is_auto_raze(c));
+    assert_eq!(g.player_raze_own_refusal(p, c), Some(RazeOwnRefusal::CarcosaProtected(protected)));
+    assert!(!g.player_raze_own(p, c));
+    // After it, the Sheaim may raze their own Carcosa.
+    g.setup.game_turn += protected;
+    assert_eq!(g.carcosa_protected_turns(), 0);
+    assert_eq!(g.player_raze_own_refusal(p, c), None);
+}
+
+#[test]
+fn whoever_holds_a_lifeboat_when_the_timer_runs_out_wins() {
+    let mut g = game(&[BANNOR, ELVES, SHEAIM], 2);
+    begin(&mut g);
+    let c = carcosa(&g);
+    g.player_acquire_city(PlayerId(1), c, false, true, true);
+    // Not before the timer runs out.
+    g.test_victory();
+    assert_eq!(g.victory, None);
+    run_out(&mut g);
+    assert_eq!(g.mortal_winners(), vec![team(&g, 1)]);
+    g.test_victory();
+    assert_eq!(g.victory, victory(&g, "VICTORY_MORTAL"));
+    assert_eq!(g.winners, vec![team(&g, 1)]);
+    assert_eq!(g.winner, Some(team(&g, 1)));
+}
+
+#[test]
+fn several_holders_win_together_and_nobody_wins_with_no_holder() {
+    let mut g = game(&[BANNOR, ELVES, SHEAIM], 2);
+    let d = g.d;
+    // The Tower of Mastery's city is a lifeboat site before 100, and a lifeboat after.
+    let tower = d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY");
+    let tower_city = g.players[PlayerId(0)].cities[1];
+    let before = g.get_global_counter();
+    g.armageddon_building_built(tower_city, tower);
+    assert_eq!(g.get_global_counter(), before + LIFEBOAT_COUNTER);
+    assert!(g.city_is_lifeboat_site(tower_city) && !g.city_is_lifeboat(tower_city));
+    begin(&mut g);
+    assert!(g.city_is_lifeboat(tower_city));
+    assert_eq!(g.lifeboats_standing().len(), 2);
+
+    // Nobody holds Carcosa; the Bannor hold the Tower's city. The Sheaim take Carcosa: both win.
+    let mut nobody = fork(&g);
+    let c = carcosa(&g);
+    g.player_acquire_city(PlayerId(2), c, false, true, true);
+    run_out(&mut g);
+    g.test_victory();
+    assert_eq!(g.winners, vec![team(&g, 0), team(&g, 2)]);
+
+    // The Tower's city razed, Carcosa still the barbarians': the game ends and nobody wins.
+    let p = nobody.cities[tower_city].owner;
+    nobody.player_disband(p, tower_city);
+    assert_eq!(nobody.lifeboats_standing().len(), 1);
+    run_out(&mut nobody);
+    nobody.test_victory();
+    assert_eq!(nobody.victory, victory(&nobody, "VICTORY_MORTAL"));
+    assert!(nobody.winners.is_empty() && nobody.winner.is_none());
+    assert_ne!(nobody.game_state, GameStateType::GAMESTATE_ON);
+}
+
+#[test]
+fn a_vassal_never_wins_and_its_lifeboat_is_its_masters() {
+    let mut g = game(&[BANNOR, ELVES, SHEAIM], 2);
+    begin(&mut g);
+    let c = carcosa(&g);
+    g.player_acquire_city(PlayerId(1), c, false, true, true);
+    let (master, vassal) = (team(&g, 0), team(&g, 1));
+    g.team_assign_vassal(master, vassal, false);
+    assert!(g.team_is_a_vassal(vassal), "the oath holds at 100");
+    assert_eq!(g.lifeboat_holder(g.city_plot(carcosa(&g))), Some(master));
+    run_out(&mut g);
+    g.test_victory();
+    assert_eq!(g.winners, vec![master]);
+}
+
+#[test]
+fn the_most_legendary_city_is_locked_at_100() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    let d = g.d;
+    let legendary = d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY");
+    let (a, b) = (g.players[PlayerId(0)].cities[0], g.players[PlayerId(1)].cities[0]);
+    for (c, culture) in [(a, 60_000), (b, 90_000)] {
+        let owner = g.cities[c].owner;
+        g.city_set_culture(c, owner, culture, true, true);
+        g.city_set_culture_level(c, Some(legendary), true);
+    }
+    begin(&mut g);
+    let locked: Vec<PlotIdx> = g.armageddon.lifeboats.iter().filter(|l| l.kind == LifeboatKind::Legendary).map(|l| l.plot).collect();
+    assert_eq!(locked, vec![g.city_plot(b)]);
+    // It never passes on: not when another overtakes it, not when it is razed.
+    let owner = g.cities[a].owner;
+    g.city_set_culture(a, owner, 200_000, true, true);
+    assert!(!g.city_is_lifeboat(a));
+    let owner = g.cities[b].owner;
+    g.player_disband(owner, b);
+    assert!(!g.city_is_lifeboat(a));
+    assert!(g.armageddon.lifeboats.iter().all(|l| l.kind != LifeboatKind::Legendary || l.razed));
+}
+
+#[test]
+fn the_demonic_side_wins_when_the_last_lifeboat_is_razed() {
+    let mut g = game(&[BANNOR, ELVES, SHEAIM], 2);
+    begin(&mut g);
+    // Hyborem came at 75, summoned by nobody: the Infernals are the demonic side with the Sheaim.
+    let infernal = g.d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
+    let hyborem = g.player_ids().find(|&p| g.player_get_civilization_type(p) == Some(infernal)).expect("Hyborem came");
+    let demons = vec![team(&g, 2), g.players[hyborem].team];
+    assert_eq!(g.demonic_winners(), demons);
+    let sides = g.player_sides(PlayerId(2));
+    assert!(sides.mortal && sides.demonic, "the Sheaim win either way");
+    let sides = g.player_sides(PlayerId(0));
+    assert!(sides.mortal && !sides.demonic);
+
+    // A lifeboat still stands: no demonic victory.
+    g.test_victory();
+    assert_eq!(g.victory, None);
+    let mut none_left = fork(&g);
+    let c = carcosa(&g);
+    let barbarian = g.cities[c].owner;
+    g.player_disband(barbarian, c);
+    assert!(g.lifeboats_standing().is_empty());
+    g.test_victory();
+    assert_eq!(g.victory, victory(&g, "VICTORY_DEMONIC"));
+    assert_eq!(g.winners, demons);
+
+    // With no civilization of the demonic side alive, nobody wins.
+    for p in [PlayerId(2), hyborem] {
+        for c in none_left.players[p].cities.clone() {
+            none_left.city_kill(c, true);
+        }
+        none_left.player_set_alive(p, false);
+    }
+    let c = carcosa(&none_left);
+    none_left.player_disband(barbarian, c);
+    none_left.test_victory();
+    assert_eq!(none_left.victory, victory(&none_left, "VICTORY_DEMONIC"));
+    assert!(none_left.winners.is_empty());
+}
+
+#[test]
+fn hyborems_contract_is_the_demonic_side_only_and_razes_its_own_cities() {
+    let mut g = game(&[BANNOR, ELVES], 3);
+    let d = g.d;
+    let p = PlayerId(0);
+    let c = g.players[p].cities[1];
+    assert_eq!(g.player_raze_own_refusal(p, c), Some(RazeOwnRefusal::NotDemonic));
+    let contract = d.t::<ProjectType>("PROJECT_HYBOREMS_CONTRACT");
+    // Not without the Ashen Veil and the Infernals.
+    assert!(!g.city_can_create(c, contract, false, false));
+    let t = team(&g, 0);
+    g.team_change_project_count(t, contract, 1);
+    assert!(g.team_has_contract(t));
+    let sides = g.player_sides(p);
+    assert!(!sides.mortal && sides.demonic);
+    assert_eq!(g.player_raze_own_refusal(p, c), None);
+    let n = g.players[p].num_cities();
+    assert!(g.player_raze_own(p, c));
+    assert_eq!(g.players[p].num_cities(), n - 1);
+
+    // It holds a lifeboat when the timer runs out, and does not win by it.
+    begin(&mut g);
+    let carcosa_city = carcosa(&g);
+    g.player_acquire_city(p, carcosa_city, false, true, true);
+    run_out(&mut g);
+    assert!(g.mortal_winners().is_empty());
+}
+
+#[test]
+fn hyborem_is_summoned_at_75_if_nobody_summoned_him() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    let d = g.d;
+    let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
+    let infernals = |g: &Game| g.player_ids().filter(|&p| g.players[p].alive && g.player_get_civilization_type(p) == Some(infernal)).count();
+    g.global_counter = g.global_counter_limit * 74 / 100;
+    assert!(g.get_global_counter() < 75);
+    g.armageddon_do_turn();
+    assert_eq!(infernals(&g), 0);
+    g.global_counter = (g.global_counter_limit * 75 + 99) / 100;
+    assert_eq!(g.get_global_counter(), 75);
+    g.armageddon_do_turn();
+    assert_eq!(infernals(&g), 1);
+    let h = g.player_ids().find(|&p| g.player_get_civilization_type(p) == Some(infernal)).unwrap();
+    let sides = g.player_sides(h);
+    assert!(!sides.mortal && sides.demonic);
+    assert!(!g.players[h].units.is_empty());
+    // Once.
+    g.armageddon_do_turn();
+    assert_eq!(infernals(&g), 1);
+    assert!(!g.armageddon_began());
+}
+
+#[test]
+fn at_the_turn_limit_without_armageddon_the_elohim_win_or_else_the_highest_score() {
+    let mut g = game(&[BANNOR, ELVES, ELOHIM], 2);
+    assert_eq!(g.max_turns(), g.armageddon_turn_limit(), "the doom clock's turns and the timer's");
+    set_score(&mut g, 0, 500);
+    set_score(&mut g, 1, 900);
+    set_score(&mut g, 2, 100);
+    assert_eq!(g.turn_limit_winners(), vec![team(&g, 2)], "the Elohim, whatever the scores");
+
+    let mut no_elohim = game(&[BANNOR, ELVES, SHEAIM], 2);
+    set_score(&mut no_elohim, 0, 500);
+    set_score(&mut no_elohim, 1, 900);
+    set_score(&mut no_elohim, 2, 100);
+    assert_eq!(no_elohim.turn_limit_winners(), vec![team(&no_elohim, 1)]);
+    // A vassal never wins: the next score does.
+    let (master, vassal) = (team(&no_elohim, 2), team(&no_elohim, 1));
+    no_elohim.team_assign_vassal(master, vassal, false);
+    assert_eq!(no_elohim.turn_limit_winners(), vec![team(&no_elohim, 0)]);
+}
+
+#[test]
+fn after_100_only_conquest_is_left_of_the_other_victories() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    let d = g.d;
+    let (conquest, culture) = (d.t::<VictoryType>("VICTORY_CONQUEST"), d.t::<VictoryType>("VICTORY_CULTURAL"));
+    let legendary = d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY");
+    let mine = cities(&mut g, PlayerId(0), 1);
+    for c in g.players[PlayerId(0)].cities.clone() {
+        g.city_set_culture_level(c, Some(legendary), true);
+    }
+    let _ = mine;
+    assert!(g.test_victory_team(culture, team(&g, 0)).0, "three legendary cities win before 100");
+    begin(&mut g);
+    assert!(!g.test_victory_team(culture, team(&g, 0)).0);
+    // Every other civilization a vassal: conquest, timer or not.
+    assert!(!g.test_victory_team(conquest, team(&g, 0)).0);
+    let (master, vassal) = (team(&g, 0), team(&g, 1));
+    g.team_assign_vassal(master, vassal, false);
+    assert!(g.test_victory_team(conquest, team(&g, 0)).0);
+    g.test_victory();
+    assert_eq!((g.victory, g.winners.clone()), (Some(conquest), vec![master]));
+}
+
+#[test]
+fn the_ending_survives_a_save() {
+    let mut g = game(&[BANNOR, SHEAIM], 2);
+    let tower = g.d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY");
+    let c = g.players[PlayerId(0)].cities[0];
+    g.armageddon_building_built(c, tower);
+    begin(&mut g);
+    let loaded = Game::load(g.d, &g.save()).expect("reload");
+    assert_eq!(loaded.armageddon, g.armageddon);
+    assert_eq!(loaded.winners, g.winners);
+}
+
+
+#[test]
+fn with_no_sea_to_rise_from_carcosa_takes_unowned_land() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    let land_before = g.map.plot_ids().filter(|&q| !g.plot_is_water(q)).count();
+    let owned: Vec<bool> = g.map.plot_ids().map(|q| g.map.plots[q].owner.is_some()).collect();
+    begin(&mut g);
+    let c = carcosa(&g);
+    let plot = g.city_plot(c);
+    assert!(!owned[plot.idx()], "unowned land before it rose");
+    assert!(g.armageddon.bridges.is_empty());
+    assert_eq!(g.map.plot_ids().filter(|&q| !g.plot_is_water(q)).count(), land_before);
+    assert!(g.city_is_lifeboat(c));
+}

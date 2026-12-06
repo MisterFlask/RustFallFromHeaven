@@ -2648,7 +2648,7 @@ TXT_KEY_BUILDING_TOWER_OF_COMPLACENCY_PEDIA	[TAB]The Tower of Complacency exerts
 TXT_KEY_BUILDING_TOWER_OF_DIVINATION	Tower of Divination
 TXT_KEY_BUILDING_TOWER_OF_EYES	Tower of Eyes
 TXT_KEY_BUILDING_TOWER_OF_MASTERY	Tower of Mastery
-TXT_KEY_BUILDING_TOWER_OF_MASTERY_PEDIA	[TAB]A civilization that completes the Tower of Mastery wins the game.
+TXT_KEY_BUILDING_TOWER_OF_MASTERY_PEDIA	[TAB]The Tower of Mastery needs the four lesser towers: Alteration, Divination, Necromancy, and the Elements.
 TXT_KEY_BUILDING_TOWER_OF_NECROMANCY	Tower of Necromancy
 TXT_KEY_BUILDING_TOWER_OF_NECROMANCY_HELP	[ICON_BULLET]Increases the amount of skeletons its empire can summon by 5[NEWLINE][ICON_BULLET]Your Undead start with the [LINK=literal]Strong[\LINK] promotion
 TXT_KEY_BUILDING_TOWER_OF_NECROMANCY_STRATEGY	Increases the amount of skeletons its empire can summon by 5.
@@ -8409,7 +8409,7 @@ TXT_KEY_HINT_9	Not every city can occupy an ideal location. Some cities can be p
 TXT_KEY_HINT_90	Elven Workers (and Slaves) can build Cottages, Farms, and Plantations on top of forests. This is extremely useful for extra production and health.
 TXT_KEY_HINT_91	Hidden Nationality units, such as animals, can attack without declaring war.
 TXT_KEY_HINT_92	Some leaders have the Adaptive trait. This will allow their player to choose a new trait periodically. Plan ahead to be Aggressive or Raiders during war and Financial or Philosophical during peace.
-TXT_KEY_HINT_93	There are more options for victory. Religious requires using diplomacy - and inquisitors - to spread a religion you control far and wide. To build the Tower of Mastery, you must control a diverse assortment of mana, and the Altar of the Luonnotar can give the win to those who gain lots of Great Prophets.
+TXT_KEY_HINT_93	When the Armageddon counter reaches 100, the world ends 100 turns later. Hold a lifeboat then to win: Carcosa, the Tower of Mastery's city, the final Altar of the Luonnotar's city, or the most legendary city.
 TXT_KEY_HINT_94	Adjust the game options to fit the play experience you want, such as no Armageddon Counter, more animals - or even a world already filled with barbarian cities!
 TXT_KEY_HINT_95	A leader with the Barbarian trait has nothing to fear from the orcs that seek to ravage other players' lands, though they must still contend with animals. Use this to your advantage, but beware, if your score grows too much higher than your rivals your peace with the barbarians will end.
 TXT_KEY_HINT_96	Unless turned off, random events will strike players based partly on their in-game actions. Often the options you have to react to these opportunities depend on your state religion, buildings present, or gold on hand.
@@ -14041,15 +14041,11 @@ TXT_KEY_VASSAL_GRANT_TRIBUTE_YES	Yes, anything to keep them happy
 TXT_KEY_VASSAL_TRIBUTE_NOT_POSSIBLE	Vassal tribute is not possible. Try again later.
 TXT_KEY_VERSION_WARNING_DESC	Player %d1_ID has different versions of some game files.[NEWLINE]Verify that this is a trusted player.
 TXT_KEY_VERSION_WARNING_TITLE	Version Warning!
-TXT_KEY_VICTORY_ALTAR_OF_THE_LUONNOTAR	Altar of the Luonnotar
-TXT_KEY_VICTORY_ALTAR_OF_THE_LUONNOTAR_PEDIA	If a Great Prophet is sacrificed the Altar of the Luonnotar can be built. Each further Great Prophet sacrificed improves the Altar and if the altar is improved to its final form (requiring 6 Great Prophets) the player wins the game.
 TXT_KEY_VICTORY_CONQUEST	Conquest
 TXT_KEY_VICTORY_CULTURAL	Cultural
 TXT_KEY_VICTORY_DIPLOMATIC	Diplomatic
 TXT_KEY_VICTORY_DOMINATION	Domination
-TXT_KEY_VICTORY_RELIGIOUS	Religious
 TXT_KEY_VICTORY_RESET	[COLOR_HIGHLIGHT_TEXT]Mission Failed! All progress of %s1_player towards a %s2_victory has been lost![COLOR_REVERT]
-TXT_KEY_VICTORY_SCORE	Score
 TXT_KEY_VICTORY_SCREEN_BUILDING	Build %s1 %s2
 TXT_KEY_VICTORY_SCREEN_BUILT	Built by %s1
 TXT_KEY_VICTORY_SCREEN_CITY_CULTURE	%d1 cities with %s2 Culture
@@ -14068,9 +14064,7 @@ TXT_KEY_VICTORY_SCREEN_TITLE	Victory Conditions
 TXT_KEY_VICTORY_SPACE_RACE	Space Race
 TXT_KEY_VICTORY_SPACE_RACE_READY	Are you ready to launch your spaceship?
 TXT_KEY_VICTORY_TEAM_HAS_LAUNCHED	%s1_team_name has launched a spaceship!
-TXT_KEY_VICTORY_TIME	Time
-TXT_KEY_VICTORY_TOWER_OF_MASTERY	Tower of Mastery
-TXT_KEY_VICTORY_TOWER_OF_MASTERY_PEDIA	If a player is able to build all four of the lesser towers, the Tower of Alteration, Tower of Divination, Tower of Elementalism and Tower of Necromancy and has access to all 15 mana types they will be able to construct the Tower of Mastery. If it is completed that player will win the game.
+TXT_KEY_VICTORY_TIME	Turn limit
 TXT_KEY_VICTORY_YOU_HAVE_LAUNCHED	You have launched your spaceship!
 TXT_KEY_VIKINGS_BUILDING_KING_SAGA_PEDIA	The Norse sagas are stories about Scandinavian history and folklore. The oldest were preserved for ages through an oral tradition before finally being written down towards the end of the medieval period. Sometimes the tales are realistic; sometimes they are clearly legendary and fantastic. Sagas served as both the formal history of the Viking kings and also the mythical stories of famous heroes. The world of the sagas is strongly pagan. Fate - a dominant concept in the pre-Christian Norse religion - often plays a central role in these tales. [PARAGRAPH:2]Sagas are epic tales in prose, often with stanzas or whole poems in alliterative verse embedded within them. The style tends to be impersonal, providing only terse details with no explanation of "why" - things simply happen, and no one questions Fate. Characters are only briefly introduced, with a few simple adjectives serving to show their personality ("brave warrior", "powerful king", etc.) Relationships between characters are complex. Heroes often have to overcome seemingly impossible tasks; life is generally short and cruel; and the only thing worth pursuing is honor and glory, gained through feats of arms. Any slight or insult to someone's honor has to be avenged, in blood or money. Often the world of the supernatural played a role in the sagas, and figures from the Norse religion could figure prominently. [PARAGRAPH:2]The Kings' Sagas are a group of specific Norse sagas that describe the lives of Scandinavian kings. They were written down between the twelfth and fourteenth centuries after the Vikings had converted to Christianity. These writings are the closest thing that exists to a history of the Scandinavians during the pre-Christian Viking Age, and they have been of inestimable value to historians who study the period. [PARAGRAPH:2]The saga is not strictly a Norse literary technique, and other cultures have produced works similar in form and tone. The epics of Homer, the samurai legends of Japan, and even the cowboy tales of the American West are examples of such works. [PARAGRAPH:2]
 TXT_KEY_VIKINGS_RANSOM_CITY	Would you like to ransom this city back to its original owner? (If you attack a city you have previously ransomed, no one will accept your ransom offer in the future.)
@@ -15050,3 +15044,15 @@ TXT_KEY_KEYWORD_MANA	Mana
 TXT_KEY_KEYWORD_MANA_REMINDER	A mana resource counts for the owner of its plot once the owner knows its technology. It needs no improvement and no route. Its plot takes no improvement.
 TXT_KEY_KEYWORD_INSPIRED	Inspired
 TXT_KEY_KEYWORD_INSPIRED_REMINDER	An Inspired tech and the unknown techs still needed to reach it are researched 200% faster. Each civilization draws 3 Inspired techs on turn 25 and every 50 turns after (Normal speed). Research done is kept when they change.
+TXT_KEY_VICTORY_TIME_PEDIA	The turn limit (400 turns at Normal speed) comes before the Armageddon counter reaches 100.\nThe Elohim win if they are in the game. Otherwise the highest score wins.\nA vassal never wins.
+TXT_KEY_VICTORY_MORTAL	Mortal
+TXT_KEY_VICTORY_MORTAL_PEDIA	Hold a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] when Armageddon's timer runs out.\nEvery civilization that holds one wins. Allies do not.\nNot for the Infernals or a civilization of Hyborem's Contract.
+TXT_KEY_VICTORY_DEMONIC	Demonic
+TXT_KEY_VICTORY_DEMONIC_PEDIA	Every [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] is razed. The game ends at once.\nThe Infernals, the Sheaim, and a civilization of Hyborem's Contract win together.\nWith none of them alive, nobody wins.
+TXT_KEY_KEYWORD_LIFEBOAT	Lifeboat
+TXT_KEY_KEYWORD_LIFEBOAT_REMINDER	A city that survives Armageddon.\nLifeboats: Carcosa, the Tower of Mastery's city, the final Altar of the Luonnotar's city, and the legendary city with the most culture when the counter reaches 100.\nA civilization that holds a lifeboat when the timer runs out wins. A vassal's lifeboat counts for its master.\nA razed lifeboat is gone for good. If every lifeboat is razed, the demonic side wins.
+TXT_KEY_KEYWORD_ARMAGEDDON	Armageddon
+TXT_KEY_KEYWORD_ARMAGEDDON_REMINDER	Begins when the Armageddon counter reaches 100. The counter no longer changes.\nA timer of 100 turns starts (67 Quick, 150 Epic, 300 Marathon).\nCarcosa rises: a lifeboat held by a neutral garrison. It cannot be razed for the first 30% of the timer.\nDomination and cultural victories are off. Conquest stays on.
+TXT_KEY_BUILDING_LIFEBOAT	[ICON_BULLET]On completion: +%d1 to the Armageddon Counter\n[ICON_BULLET]Its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW]
+TXT_KEY_PROJECT_HYBOREMS_CONTRACT	Hyborem's Contract
+TXT_KEY_PROJECT_HYBOREMS_CONTRACT_HELP	Requires the Ashen Veil as state religion and the Infernals in the game.\nOn completion, permanently:\n[ICON_BULLET]You win only the Demonic victory, with the Infernals and the Sheaim: every [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] razed.\n[ICON_BULLET]You cannot win by holding a lifeboat.\n[ICON_BULLET]You can raze your own cities.

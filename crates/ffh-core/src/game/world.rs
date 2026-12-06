@@ -1233,7 +1233,13 @@ impl Game {
 
     /// C++ `CvGame::changeGlobalCounter(iChange)`: no effect with GAMEOPTION_NO_GLOBAL_COUNTER,
     /// doubled with GAMEOPTION_DOUBLE_GLOBAL_COUNTER, clamped to `0..=limit`; tracks the maximum.
+    ///
+    /// This game's (docs/ARMAGEDDON_ENDING.md): once the counter has reached 100 the ending is
+    /// irreversible, and nothing moves it.
     pub fn change_global_counter(&mut self, change: i32) {
+        if self.armageddon_began() {
+            return;
+        }
         if change != 0 && !self.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) {
             let mut change = change;
             if self.is_option(GameOptionType::GAMEOPTION_DOUBLE_GLOBAL_COUNTER) {

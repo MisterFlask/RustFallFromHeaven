@@ -163,8 +163,11 @@ pub struct Game {
     pub handicap: HandicapType,
     /// C++ `m_eBestLandUnit`.
     pub best_land_unit: Option<UnitType>,
-    /// C++ `m_eWinner`.
+    /// C++ `m_eWinner`: the winning team, or the first of several ([`Game::winners`]).
     pub winner: Option<TeamId>,
+    /// Not in C++: every winning team, in team order (docs/ARMAGEDDON_ENDING.md: several can hold
+    /// a lifeboat). Empty with a victory set: the game ended and nobody won.
+    pub winners: Vec<TeamId>,
     /// C++ `m_eVictory`.
     pub victory: Option<VictoryType>,
     /// C++ `m_eGameState` (change with `set_game_state`).
@@ -288,6 +291,8 @@ pub struct Game {
     pub crusade_reports: Vec<crate::crusade::CrusadeReport>,
     /// Not in C++: the Armageddon deck (docs/DECKS.md, "The Armageddon deck as built").
     pub doom: crate::deck::doom::Doom,
+    /// Not in C++: the Armageddon ending and the lifeboats (docs/ARMAGEDDON_ENDING.md).
+    pub armageddon: crate::armageddon::Armageddon,
     /// Not in C++: the timed effects over areas the cards make (docs/CARDS.md: the Weather
     /// Engine's weathers, the Pillar of Dawn), in the order made; an effect is dropped at the end
     /// of the game turn it ends (`AreaEffect::until`).
@@ -424,6 +429,7 @@ impl Game {
             handicap,
             best_land_unit: None,
             winner: None,
+            winners: Vec::new(),
             victory: None,
             game_state: GameStateType::GAMESTATE_ON,
             script_data: String::new(),
@@ -481,6 +487,7 @@ impl Game {
             next_crusade_id: 0,
             crusade_reports: Vec::new(),
             doom: Default::default(),
+            armageddon: Default::default(),
             area_effects: Vec::new(),
             delves: Vec::new(),
             ritual_sight: Vec::new(),

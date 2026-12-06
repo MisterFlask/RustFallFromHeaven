@@ -113,6 +113,10 @@ impl Game {
         // Not in C++: the Armageddon deck (docs/DECKS.md): its cards are revealed and fired.
         self.doom_do_turn();
 
+        // Not in C++: the Armageddon ending (docs/ARMAGEDDON_ENDING.md): Hyborem at 75, and at
+        // 100 the timer, the lifeboats and Carcosa.
+        self.armageddon_do_turn();
+
         // Not in C++: the cards' timed area effects that end with this turn (docs/CARDS.md: the
         // Weather Engine, the Pillar of Dawn) are dropped.
         self.area_effects_do_turn();
@@ -1125,6 +1129,7 @@ impl Game {
     pub fn set_winner(&mut self, new_winner: Option<TeamId>, new_victory: Option<VictoryType>) {
         if self.winner != new_winner || self.victory != new_victory {
             self.winner = new_winner;
+            self.winners = new_winner.into_iter().collect();
             self.victory = new_victory;
 
             if self.victory.is_some() {
@@ -1142,6 +1147,13 @@ impl Game {
                 self.ev_victory(w, v);
             }
         }
+    }
+
+    /// The game ends with `winners` (every one of them wins; none: nobody does) by `victory`
+    /// (docs/ARMAGEDDON_ENDING.md). `Game::winner` is the first.
+    pub fn set_winners(&mut self, winners: Vec<TeamId>, victory: VictoryType) {
+        self.set_winner(winners.first().copied(), Some(victory));
+        self.winners = winners;
     }
 
     /// C++ `CvGame::setGameState(eNewValue)`. (End-game popups and screens are UI.)
@@ -1168,6 +1180,16 @@ impl Game {
 
         let d = self.d;
         let info = &d.victories[victory];
+
+        // This game's (docs/ARMAGEDDON_ENDING.md): the turn limit's result and the ending's two
+        // victories are decided by `armageddon_test_victory`, and once the counter has reached
+        // 100 only conquest is left of the others.
+        if info.end_score || info.mortal || info.demonic {
+            return (false, info.end_score);
+        }
+        if self.armageddon_began() && !info.conquest {
+            return (false, false);
+        }
 
         let mut valid = self.is_victory_valid(victory);
         let mut end_score = false;
@@ -1406,7 +1428,14 @@ impl Game {
             self.set_winner(Some(team), Some(victory));
         }
 
-        if self.victory.is_none() && self.max_turns() > 0 && self.elapsed_game_turns >= self.max_turns() && !end_score {
+        // The Armageddon ending's victories and the turn limit's (docs/ARMAGEDDON_ENDING.md).
+        self.armageddon_test_victory();
+        let _ = end_score;
+        let time_valid = self.d.victories.keys().any(|v| self.d.victories[v].end_score && self.is_victory_valid(v));
+
+        // The turn limit with its victory off: the game ends with no winner (C++). The limit does
+        // not end a game whose timer is running.
+        if self.victory.is_none() && !self.armageddon_began() && self.max_turns() > 0 && self.elapsed_game_turns >= self.max_turns() && !time_valid {
             if self.ai_auto_play > 0 || self.autorun {
                 self.set_game_state(GameStateType::GAMESTATE_EXTENDED);
             } else {

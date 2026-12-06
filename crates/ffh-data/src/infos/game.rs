@@ -614,6 +614,11 @@ pub struct VictoryInfo {
     pub diplo_vote: bool,
     /// C++ `isPermanent()`
     pub permanent: bool,
+    /// This game's (docs/ARMAGEDDON_ENDING.md): the mortal victory, won by holding a lifeboat when
+    /// Armageddon's timer runs out. Decided by `Game::armageddon_test_victory`.
+    pub mortal: bool,
+    /// This game's: the demonic victory, won when the last lifeboat is razed.
+    pub demonic: bool,
 }
 
 /// C++ `CvVictoryInfo::read` (minus `VictoryMovie`).
@@ -625,6 +630,8 @@ pub fn read_victory(rd: &Rd) -> VictoryInfo {
         conquest: rd.bool("conquest"),
         diplo_vote: rd.bool("diplo_vote"),
         permanent: rd.bool("permanent"),
+        mortal: rd.bool("mortal"),
+        demonic: rd.bool("demonic"),
         population_percent_lead: rd.int("population_percent_lead"),
         land_percent: rd.int("land_percent"),
         min_land_percent: rd.int("min_land_percent"),

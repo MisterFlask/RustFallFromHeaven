@@ -259,7 +259,7 @@ fn fire_sea_recedes(g: &mut Game, stage: usize) {
 /// Moves `u` to the nearest water plot it may enter that is not marked in `avoid` (ties: the
 /// lower plot index), its cargo with it; it dies if there is none (as a unit left with no valid
 /// plot does).
-fn move_to_water(g: &mut Game, u: UnitId, avoid: &[bool]) {
+pub(crate) fn move_to_water(g: &mut Game, u: UnitId, avoid: &[bool]) {
     let (x, y) = (g.units[u].x, g.units[u].y);
     let mut best: Option<(i32, PlotIdx)> = None;
     for q in g.map.plot_ids() {

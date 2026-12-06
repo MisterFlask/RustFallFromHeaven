@@ -114,8 +114,10 @@ impl Game {
                     }
                 }
 
+                // This game's turn limit (docs/ARMAGEDDON_ENDING.md; FFH2: the calendar's end):
+                // the doom clock's turns plus the timer, 400 at Normal.
                 if valid {
-                    self.setup.max_turns = self.estimate_end_turn - self.game_turn();
+                    self.setup.max_turns = self.armageddon_turn_limit();
                 }
             }
         } else {
@@ -255,6 +257,7 @@ impl Game {
         self.handicap = handicap;
         self.best_land_unit = None;
         self.winner = None;
+        self.winners = Vec::new();
         self.victory = None;
         self.game_state = GameStateType::GAMESTATE_ON;
 
@@ -328,6 +331,7 @@ impl Game {
         self.next_crusade_id = 0;
         self.crusade_reports.clear();
         self.doom = Default::default();
+        self.armageddon = Default::default();
 
         // AI_reset(): CvGameAI::m_iPad = 0 (nothing to port).
     }

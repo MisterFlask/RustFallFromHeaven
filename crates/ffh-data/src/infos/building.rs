@@ -347,6 +347,9 @@ pub struct BuildingInfo {
     pub no_unhealthy_population: bool,
     pub building_only_healthy: bool,
     pub never_capture: bool,
+    /// This game's (docs/ARMAGEDDON_ENDING.md): completing it adds to the Armageddon counter and
+    /// makes its city a lifeboat (the Tower of Mastery, the final Altar of the Luonnotar).
+    pub lifeboat: bool,
     pub nuke_immune: bool,
     /// C++ `isPrereqReligion()` (named apart from the religion [`Self::prereq_religion`]).
     pub is_prereq_religion: bool,
@@ -526,6 +529,7 @@ pub fn read_building(rd: &Rd) -> BuildingInfo {
         no_unhealthy_population: rd.bool("no_unhealthy_population"),
         building_only_healthy: rd.bool("building_only_healthy"),
         never_capture: rd.bool("never_capture"),
+        lifeboat: rd.bool("lifeboat"),
         nuke_immune: rd.bool("nuke_immune"),
         is_prereq_religion: rd.bool("is_prereq_religion"),
         center_in_city: rd.bool("center_in_city"),

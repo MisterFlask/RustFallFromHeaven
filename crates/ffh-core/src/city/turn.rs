@@ -222,6 +222,12 @@ impl Game {
     pub(crate) fn city_kill_as(&mut self, c: CityId, update_plot_groups: bool, changing_hands: bool) {
         let d = self.d;
 
+        // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): a destroyed city is no lifeboat.
+        if !changing_hands {
+            let (plot, name) = (self.city_plot(c), self.cities[c].name.clone());
+            self.armageddon_city_destroyed(plot, &name);
+        }
+
         // This game's trade (docs/TRADE.md, 3.4): the routes from it end; those into it end unless
         // it changes hands.
         self.routes_on_city_gone(c, changing_hands);
@@ -1806,6 +1812,10 @@ impl Game {
 
     /// C++ `CvCity::isAutoRaze` (CvCity.cpp:14382-14410).
     pub fn city_is_auto_raze(&self, c: CityId) -> bool {
+        // Carcosa while it cannot be razed (docs/ARMAGEDDON_ENDING.md).
+        if self.city_raze_protected(c) {
+            return false;
+        }
         if !self.is_option(GameOptionType::GAMEOPTION_NO_CITY_RAZING) {
             if self.cities[c].highest_population == 1 {
                 return true;

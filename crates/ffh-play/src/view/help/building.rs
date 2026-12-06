@@ -97,6 +97,8 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         // ---- the Armageddon deck (docs/CARDS.md) ----
         global_counter_commerce,
         doom_sight,
+        // ---- the Armageddon ending (docs/ARMAGEDDON_ENDING.md) ----
+        lifeboat,
         // ---- the cards (docs/CARDS.md) ----
         train_units,
         free_bonus_choices,
@@ -522,6 +524,10 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
             h.push_str(NEWLINE);
             h.push_str(&format!("[ICON_BULLET]{:+}{} per 10 points of the Armageddon counter", v, COMMERCE_ICONS[i]));
         }
+    }
+    // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): the rule is the keyword's reminder.
+    if *lifeboat {
+        add(&mut h, "TXT_KEY_BUILDING_LIFEBOAT", &[Arg::N(ffh_core::armageddon::LIFEBOAT_COUNTER)]);
     }
     if *doom_sight > 0 {
         h.push_str(NEWLINE);

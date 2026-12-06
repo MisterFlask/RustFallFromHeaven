@@ -289,6 +289,17 @@
     "repeat_cost_percent": 200,
     "world_ritual": true
   },
+  // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): its civilization takes the demonic side for
+  // good. Once in the world; its conditions are code (`py_create_refusal`).
+  {
+    "type": "PROJECT_HYBOREMS_CONTRACT",
+    "description": "TXT_KEY_PROJECT_HYBOREMS_CONTRACT",
+    "help": "TXT_KEY_PROJECT_HYBOREMS_CONTRACT_HELP",
+    "max_global_instances": 1,
+    "max_team_instances": -1,
+    "cost": 800,
+    "button": "Art/Interface/Buttons/Spells/Hyborems Whisper.dds"
+  },
   {
     "type": "PROJECT_RITUAL_HYBOREMS_WHISPER",
     "description": "TXT_KEY_PROJECT_RITUAL_HYBOREMS_WHISPER",
