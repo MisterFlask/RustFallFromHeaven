@@ -1117,9 +1117,10 @@ above; barbarians always do). Every field attack (steps 1, 4, 5, 10, a landing, 
 `units::attack_adjacent`'s explorers, sorties and aggressive units) and the strike are decided on
 the rules' battle forecast (`forecast.rs`, docs/CALIBRATION.md): the battles the units that would
 fight (every unit of ours on the plot that can attack: one auto formation of the pool's best five
-places, then auto formations of the units left, the reserve, every unit once) fight this turn,
-`p_take` the chance the plot falls. A real battle fields one squad (the order names none, so the
-strongest fights; docs/ENGAGEMENTS.md, "Squads"), and the AI's squads are the snake auto-sort's
+places, then auto formations of the units left, the reserve, every unit once; for the strike,
+the assault that presses on, below) fight this turn, `p_take` the chance the plot falls. A real
+battle fields one squad (the order names none, so the strongest fights; docs/ENGAGEMENTS.md,
+"Squads"), and the AI's squads are the snake auto-sort's
 (`squads.rs`): a stack of 8 fights as two squads of 4 where the forecast fights its best 5 and
 then the other 3. Measured 2026-11-23, the gap this leaves is small (docs/AI_LOG.md, "Five wrong
 uses of this game's own rules", item 4). The same shape as round 7g, the bars meaning what they
@@ -1129,22 +1130,36 @@ to capture at 65% (`CAPTURE_BAR`); `attack_adjacent`'s own bars (75% explorer, 8
 aggressive) read as `p_take`. Nothing to fight (the rules' defenders, where we see the plot): go. A
 hero or veteran of the pool whose chance to fall is above its `precious_bar` allowance holds the
 attack (the forecast fights every unit of the plot, so the gate reads each one's fall, not the
-first attacker's odds). Strike (`campaign::strike_forecast`): the phase strikes when the adjacent
-ring takes the city at 65% (`STRIKE_BAR`; 55% for the conquerors, `BOLD_STRIKE_BAR`), decisively at 90%
+first attacker's odds). Strike (`campaign::strike_forecast`): on the forecast of the assault
+that presses on (`forecast::decide_assault`, Phase 1c, 2026-12-06: a unit that fought the city
+fights it again, up to 3 battles a turn, each battle the plot's strongest squad, as the rules
+play it; the waves play each unit once and a plot's units as one force in the auto formation, and
+of the decisions the two forecasts split on the waves went where the assault holds 201 times in
+250), the phase strikes when the adjacent ring takes the city at
+65% (`STRIKE_BAR`; 55% for the conquerors, `BOLD_STRIKE_BAR`), decisively at 90%
 (`DECISIVE_BAR`: a probe opened by our casters; a ring that does not wait for the stacks one plot
-out); once started it goes on at 65%, or 50% with the better trade. Under engagements an order
+out); once started it goes on at 65%, or 50% with the better trade, on the same forecast (the
+estimate that starts a strike must be the one that continues it). Under engagements an order
 from a plot is one battle of its strongest squad (the AI names none), so the old order of single
 attackers (collateral first, raised dead, best odds, cheapest sacrifice, heroes last) chose nothing
 but the plot: the strike orders each battle from the plot with the most units (the forecast's
-order), by the unit best able to take the city; the old code is kept for the switch's off side. A
+order), by a unit of the squad the rules send from there (`fighting_squad`), the one best able to
+take the city: the rules move the ordering unit's group in when the battle leaves the city with no
+defender, and a unit outside the squad did not fight and moves in only with moves left (in the
+base 60% of the battles were ordered so, and 10 emptied cities stood empty; docs/AI_LOG.md, "The
+strike on the pressing-on forecast"); the old code is kept for the switch's off side. A
 group assault's next battles (the units the first battle left) are ordered by a unit that can still
 attack, out of its group: the group's own order did nothing once half of it had fought, while the
 forecast counted the reserve. Cost: a first look at 20 runs (`FAST_RUNS`), the full 60 only within
 20 points of a bar (`RECHECK_MARGIN`), the turn's cache, and no forecast when our attack power is
-under 25% of the defenders' (`HOPELESS_PCT`). Left on `combat_sim`: the march and gather
-decisions (`ok_all`, `ok_near`), the one-turn concentration test, the casters' share of a
-decisive strike, the hunt's target pre-filter in `hunt` before the stack is next to it (judged as
-if from its staging plot), and the war gate. Measured: "The improvement scheme", item 3.
+under 25% of the defenders' (`HOPELESS_PCT`). The assault forecast costs 90-170 ms a call on a
+large ring (its battle plans, not its runs: fewer runs did not save time), the waves 5-12 ms; on
+seeds 1-12 the strike's assault forecasts took 12 s of a 300-turn game, a third of the base's
+game time, most of it the phase's ring test, played every turn the ring stands next to the city
+(docs/AI_LOG.md, "The strike on the pressing-on forecast"; open). Left on `combat_sim`: the
+march and gather decisions (`ok_all`, `ok_near`), the one-turn concentration test, the casters'
+share of a decisive strike, the hunt's target pre-filter in `hunt` before the stack is next to it
+(judged as if from its staging plot), and the war gate. Measured: "The improvement scheme", item 3.
 
 **Siege operations** (`campaign.rs`): one per player, rebuilt from the game state on the first
 army decision of each `play_turn` call (nothing outside `Game` is remembered).

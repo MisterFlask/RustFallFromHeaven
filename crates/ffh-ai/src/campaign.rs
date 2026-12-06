@@ -619,9 +619,10 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
     // overwhelming force against a target that only hardens while it waits. Taking territory at
     // acceptable risk is the point; a lone unit still never qualifies (it cannot clear a city).
     let forecast = crate::military::forecast_on(g, p);
-    // On the forecast (switch `FORECAST`): the adjacent ring's battles this turn take the city
-    // at the strike's bar ([`strike_bar`]), or decisively ([`DECISIVE_BAR`], the reserve of the
-    // rule below).
+    // On the forecast (switch `FORECAST`): the adjacent ring's battles this turn, pressing on
+    // as the rules allow (`forecast::decide_assault`, which the strike reads to go on), take the
+    // city at the strike's bar ([`strike_bar`]), or decisively ([`DECISIVE_BAR`], the reserve of
+    // the rule below).
     // (Also, as the strike's own rule: a city whose guards the ring's battles wear down at a
     // trade that favours us, `Est::trade_favours`; a guarded city is never taken in one turn's
     // battles.)
@@ -630,7 +631,7 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
         let attacks = ring_attacks(g, p, tp, &adj);
         let bar = strike_bar(g, p);
         let n_units = attacks.iter().map(|a| a.0.len() as i32).sum::<i32>();
-        crate::forecast::decide_turn(g, Some(&v.forecasts), &attacks, tp, &[bar, DECISIVE_BAR], None).map(|f| {
+        crate::forecast::decide_assault(g, Some(&v.forecasts), &attacks, tp, &[bar, DECISIVE_BAR], None).map(|f| {
             ring_trade = crate::forecast::Est::of(&f).trade_favours(n_units);
             f.falls_permille
         })
@@ -1228,17 +1229,28 @@ fn ring_attacks(g: &Game, p: PlayerId, tp: PlotIdx, units: &[UnitId]) -> crate::
     out
 }
 
+/// The squad the rules send when `p` orders an attack from `from` on `tp` naming none: the
+/// strongest of the squads there of the units that can attack it (docs/ENGAGEMENTS.md, "Squads").
+fn fighting_squad(g: &Game, p: PlayerId, from: PlotIdx, tp: PlotIdx) -> Vec<UnitId> {
+    use ffh_core::engagement::{HitCtx, Side, WarTest};
+    let pool = g.engage_attackers(p, from, tp, WarTest::AtWar);
+    let ctx = HitCtx::new(from, tp);
+    let squads = g.engage_attacking_squads(from, &pool, &ctx);
+    g.engage_strongest_squad(&squads, Side::Attacker, &ctx).map_or_else(Vec::new, |i| squads[i].units())
+}
+
 /// The strike's attacks on the forecast (switch `FORECAST`): under engagements an order from a
 /// plot is one battle of every unit of ours there that can attack (the auto formation, which
 /// holds no hero back; the rest in reserve for the next order), so the order of single attackers
 /// the strike computed from duel odds (collateral first, raised dead, the best odds, the cheapest
 /// sacrifice, heroes last) chose nothing but the plot. Here: before each battle, the forecast of
-/// the battles the units still able to attack fight this turn, the plot with the most of them
-/// first; the strike starts at [`strike_bar`] ([`DECISIVE_BAR`] for a probe) and goes on while the
-/// rest takes the city at that bar, or at `military::TRADE_BAR` with more of theirs expected to
-/// fall than ours (worn defenders heal if we stop). Each battle is ordered from the first plot,
-/// by the unit there best able to take the city (no combat limit, then the strongest). Returns
-/// the battles ordered.
+/// the battles the units still able to attack fight this turn, pressing on as the rules allow
+/// (`forecast::decide_assault`: a unit that fought the city fights it again), the plot with the
+/// most of them first; the strike starts at [`strike_bar`] ([`DECISIVE_BAR`] for a probe) and
+/// goes on while the rest takes the city at that bar, or at `military::TRADE_BAR` with more of
+/// theirs expected to fall than ours (worn defenders heal if we stop). Each battle is ordered
+/// from the first plot, by a unit of the squad the rules send from there (so a battle that
+/// empties the city enters it), the one best able to take the city. Returns the battles ordered.
 fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 {
     let p = v.p;
     let team = v.team;
@@ -1278,7 +1290,7 @@ fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 
         let bar = if fights == 0 && op.probe { DECISIVE_BAR } else { strike_bar(g, p) };
         let tel = g.telemetry.on();
         let checked = std::cell::Cell::new(-1);
-        let e = crate::forecast::decide_turn(g, Some(&v.forecasts), &attacks, tp, &[bar, crate::military::TRADE_BAR], tel.then_some(&checked)).map(|f| crate::forecast::Est::of(&f));
+        let e = crate::forecast::decide_assault(g, Some(&v.forecasts), &attacks, tp, &[bar, crate::military::TRADE_BAR], tel.then_some(&checked)).map(|f| crate::forecast::Est::of(&f));
         // A city's guards (docs/SIEGES.md) fight last and are never all killed in one battle, so
         // a turn's battles rarely take a guarded city: the assault also goes (and presses on)
         // while the trade favours us (`Est::trade_favours`): the guards of a besieged city
@@ -1346,9 +1358,23 @@ fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 
             let all: Vec<UnitId> = attacks.iter().flat_map(|a| a.0.iter().copied()).collect();
             crate::magic::bless(g, v, tp, &all);
         }
-        // The battle of the first plot, ordered by the unit there best able to take the city.
+        // The battle of the first plot. The order names no squad, so the rules send the plot's
+        // strongest ([`fighting_squad`]), and move the ordering unit's group in when the battle
+        // leaves the city with no defender (a unit of it that fought, whatever its moves left).
+        // So a unit of that squad orders: a launcher, the one best able to take the city (no
+        // combat limit, then the strongest); else, the squad being another stack's, its own best.
+        // Ordered by a unit outside the squad, a battle that emptied the city left it standing
+        // empty, the orderer without moves (docs/AI_LOG.md, "The strike on the pressing-on
+        // forecast"). Neither a siege engine whose order would be a bombard nor a caster that
+        // marches with the stack orders.
         let from = attacks[0].1;
-        let Some(u) = launchers.iter().copied().filter(|&u| g.units.contains(u) && g.unit_plot(u) == from).max_by_key(|&u| (g.units[u].combat_limit, attack_power(g, u), std::cmp::Reverse(u))) else { break };
+        let squad = fighting_squad(g, p, from, tp);
+        let on_from = |u: UnitId| g.units.contains(u) && g.unit_plot(u) == from;
+        let best = |u: UnitId| (g.units[u].combat_limit, attack_power(g, u), std::cmp::Reverse(u));
+        let launcher = launchers.iter().copied().filter(|&u| on_from(u) && squad.contains(&u)).max_by_key(|&u| best(u));
+        let of_squad = || squad.iter().copied().filter(|&u| on_from(u) && !done.contains(&u) && !attack_would_bombard(g, u, op.city) && !crate::magic::spared_caster(g, u)).max_by_key(|&u| best(u));
+        let any = || launchers.iter().copied().filter(|&u| on_from(u)).max_by_key(|&u| best(u));
+        let Some(u) = launcher.or_else(of_squad).or_else(any) else { break };
         crate::trace!(g, p, "  battle from {:?}: {} units, ordered by {}", g.map.xy(from), attacks[0].0.len(), g.d.units[g.units[u].unit_type].base.type_);
         if g.units[u].group.is_some_and(|grp| g.groups[grp].units.len() > 1) {
             g.unit_join_group(u, None, true);

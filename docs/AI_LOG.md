@@ -32,6 +32,102 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The strike on the pressing-on forecast (2026-12-06; kept)
+
+docs/AI_ARCHITECTURE.md, Phase 1c, the first gate: two changes to the strike
+(`campaign::strike_forecast`, and the ring test of `build_op` that starts it), each measured
+against the one before it on seeds 1-12 (300 turns, six civs, Standard, base c531734) with
+throwaway telemetry (each strike step under both forecasts, who ordered each battle, the cities a
+battle emptied) and two measuring switches, removed after.
+
+1. **Why it made sense.** P1 (docs/CALIBRATION.md, "P1: the near-zero bin") found the strike's
+   estimate wrong where it acts: of the strikes forecast under 10% that took the city, 68 of 75
+   rise to 50% or more when the forecast presses on as the rules allow, and the forecast that
+   does (`strike3`) missed above the bin because the strike stopped where it assumed the attack
+   would go on, or left a city its battle had emptied standing empty.
+2. **What the games showed.**
+   - *Emptied, not entered (first).* An order from a plot names no squad: the rules send the
+     plot's strongest and, when the battle leaves the city with no defender, move the ordering
+     unit's group in (a unit of it that fought, whatever its moves left, and those with moves
+     left). The strike ordered by its best launcher on the plot, split out of its stack; that
+     unit was in the squad that fought in 553 of 1,373 battles (40%), and a unit outside it had
+     not fought and moved in only with moves left. In the base 10 cities were emptied with no
+     defender in sight and nobody moved in (the striker took 6 of them within 5 turns, 4 not);
+     21 more were walked into by the strike's own move after its battles. The change orders each
+     battle by a launcher in the squad the rules send (`fighting_squad`), else by that squad's
+     own best unit (another stack's squad on the plot: 13 of 1,373 battles). Emptied and left
+     standing 10 -> 0; strike captures 139 (118 by the battle, 21 walked into) -> 140 (all by
+     the battle), retaken within 10 turns 4 -> 6; strikes that fought 363 -> 301 (38% -> 47%
+     took the city), attackers lost 636 -> 636, strikes wiped out 5 -> 2. Not kept: joining the
+     whole fighting squad into the ordering unit's group (so the whole squad moved in). Every
+     city taken then held the squad that took it: on seeds 1-4 the ring phases fell 329 -> 159
+     and the strikes that fought 121 -> 69.
+   - *The pressing-on forecast (second).* The strike starts and goes on by
+     `forecast::decide_assault` (each battle the plot's strongest squad, a unit that fought the
+     city fighting it again, up to 3 battles a turn) instead of the waves (each unit once, a
+     plot's units as one force in the auto formation), at the same bars. Of the phase decisions
+     the two forecasts split on, the waves struck where the assault holds 201 times, the
+     reverse 49. At the firings (the steps the two forecasts decide differently; before: acting
+     on the waves, after: on the assault, the other forecast traced beside it):
+
+     | Firing | Before | After |
+     |---|---|---|
+     | start, the assault holds | 111 fought, 3 taken, 131 attackers lost; 31 taken by the striker within 5 turns | 54 held; 15 taken within 5 turns |
+     | go on, the assault stops | 88 fought on, 4 taken, 248 lost | 53 stopped (60 lost in the battles before), 0 taken |
+     | start, the assault goes | 8, none fought | 22 fought, 6 taken, 66 lost, 1 wiped out |
+     | go on, the assault goes | 13 stopped, 0 taken | 18 fought on, 8 taken, 61 lost |
+
+     In all: strikes that fought 301 -> 215, cities taken 140 -> 129 (retaken within 10 turns 6
+     -> 5), attackers lost 636 -> 416 (4.5 -> 3.2 a city taken), defenders killed 1,181 -> 972,
+     strikes wiped out 2 -> 2. In the games: cities captured from civilizations 182 -> 171, from
+     barbarians 112 -> 116, by barbarians 103 -> 105; eliminations 62 -> 67.
+   - *The ledger* (docs/CALIBRATION.md, "P1c"). `strike3` on its acted slice: predicted 47%,
+     observed 39%, skill +0.53 in the base; 77% / 61%, +0.17 after (all answers +0.48 -> +0.45,
+     precision at 50% 70% -> 71%, recall 91% -> 96%). The acted slice is now chosen by the
+     estimate itself, and from 60% to 89% it took the city 33% to 44% of the time: of the 49
+     acted misses at 60% or more, the go-on gate stopped 44 (at a median 35% for the rest of the
+     assault).
+   - *The probes* (seeds 1-12, the probe in slot 0 against five standard AIs; the measuring
+     build, the changes off and on). Rush (Hippus): the standard AIs' strikes took 111 -> 143
+     cities (3.9 -> 3.8 attackers lost a city); the Rush held 5.0 -> 3.4 cities at turn 200 and
+     4.8 -> 2.5 at 300 (means over the 12 games; fewer at the end in 8 of them) and lost 1.9 ->
+     2.6 a game to civilizations. Its own strikes, the same code: 124 -> 69 fought, 75 -> 59
+     cities taken, 221 -> 138 lost (2.9 -> 2.3 a city); at its own firings the waves had sent 44
+     strikes that took 1 city for 54 units, so its fewer captures are not those. The variant
+     below (the ring as a screen; games part from the first difference) left the Rush 4.2 and
+     4.6 cities at turns 200 and 300 (fewer at the end in 7 games, more in 4): 12 games do not
+     settle the Rush's cities. Horde (Doviello; 11 base games: seed 11 panics on the base build
+     in caravan movement, a rules-engine crash of its own): a game, the standard AIs' strikes
+     took 6.7 -> 10.3 cities (3.9 -> 2.9 lost a city), the Horde's 3.1 -> 3.5 (3.6 -> 2.7); the
+     Horde held 5.9 -> 6.6 cities at turn 300.
+   - *Guardrail* (`tools/agents/ab.sh`, seeds 1-12, 300 turns, against c531734): military at
+     turn 100 12.7 -> 12.7; cities captured from civilizations 179 -> 171, eliminations 68 -> 67;
+     techs at turns 100, 200 and 300 9.7, 24.4 and 34.9 -> 9.8, 25.0 and 36.0. Barbarian cities
+     changed hands more often both ways (taken from the barbarians 92 -> 116, by them 81 -> 105,
+     most of it in 3 games; barbarian cities at turn 300 5.2 -> 5.2). Wars declared 655 -> 433:
+     two base games of war and peace over and over (193 and 100 wars) make most of it.
+   - *Cost* (seeds 1-12, telemetry off, base and new back to back in one CPU slot): the strike's
+     assault forecasts took 142 s in the 12 games (12 s a game, 40 ms a turn), a third of the
+     base's game CPU (419 s); the games' CPU rose 38% in all (+33% the median game; the games
+     part, so the rest is theirs). By site (seeds 1, 3, 4, 8): the phase's ring test 77%, the go-on
+     18%, the start 5% (its first look is mostly the ring's, from the cache). A ring call took
+     91-165 ms, the waves 5-12 ms. Not kept: the ring test as a screen (10 runs, 20 within 30
+     points of a bar; the strike's own test in full). It decided as well (214 fought, 138 taken,
+     413 lost; `strike3` acted skill +0.14) and did not save time: a ring call took 57-252 ms at
+     10-20 runs. The cost is the battle plans a call makes (one per squad, formation and
+     defenders left, shared by its runs, at most 256), not its runs. Not bounded: a bound needs
+     fewer assault calls on the ring (a cheaper screen that leaves the gate as it is) or cheaper
+     plans in `ffh-core`.
+3. **What it implies.** A gate and the estimate it reads must describe the same act: the order's
+   squad decides who enters, so the orderer must be of it; the forecast decides whether a strike
+   starts, so the strike must go on by it. What is left is the go-on gate itself: the estimate
+   is of the assault pressed on to the end, the strike stops when the rest falls under its bar,
+   so a strike started at 60-89% took the city 33-44% of the time. Next: either a forecast that
+   stops where the strike stops (the gate inside each run) or a lower bar to go on once started,
+   judged at its firings. The field attacks and the field armies' group assault
+   (`military::assault_forecast`, whose later battles are ordered by a unit of the pool that
+   need not be in the squad sent) read the waves.
+
 ## The raiding party's walk, continued (2026-12-06; `merge_here` keeps off the party's units: kept; the walk's reach from the rules: kept, a no-op; the war's view at the declaration and the party not taking units: not kept)
 
 The three causes the previous entry left, one change each, in its own commit. Throwaway trace

@@ -20,7 +20,8 @@
 //! threat assessment sees ([`crate::view::known_threat`]).
 //!
 //! Pure and deterministic. The AI's attack decisions read it (switch `FORECAST`: the field rule
-//! in `military.rs`, the strike in `campaign.rs`, through [`decide_turn`]), and every estimate is
+//! in `military.rs` through [`decide_turn`], the strike in `campaign.rs` through
+//! [`decide_assault`], the attackers pressing on), and every estimate is
 //! recorded beside `combat_sim`'s in the prediction ledger (`predict.rs`). The
 //! [`Cache`] (one per player and turn, kept by the controller and lent to the [`crate::view::View`])
 //! remembers the forecasts of the turn by their inputs and a fingerprint of the state they read.
@@ -314,7 +315,7 @@ pub fn assault(g: &Game, cache: Option<&Cache>, attacks: &[(Vec<UnitId>, PlotIdx
 /// Our units assaulting `city` this turn, pressing on as the rules allow ([`forecast_assault`],
 /// [`RUNS`]; `p_take`: the city taken), each group of `attacks` from its plot next to it. `None`
 /// as [`attack_turn`]. Recorded in the prediction ledger beside [`assault`] (`strike3`,
-/// `assault3`: `predict::city2`); no decision reads it.
+/// `assault3`: `predict::city2`); the strike decides on it ([`decide_assault`]).
 pub fn assault_pressing(g: &Game, cache: Option<&Cache>, attacks: &[(Vec<UnitId>, PlotIdx)], city: CityId) -> Option<Est> {
     let &u = attacks.iter().flat_map(|a| a.0.iter()).next()?;
     let team = g.players[g.units[u].owner].team;
@@ -351,8 +352,9 @@ pub fn attack_verdict(g: &Game, units: &[UnitId], u: UnitId, from: PlotIdx, targ
     })
 }
 
-/// Battles played in a decision's first look ([`decide_turn`]): a third of [`RUNS`]. The
-/// forecast's seed does not depend on the runs, so these are the first runs of the full one.
+/// Battles played in a decision's first look ([`decide_turn`], [`decide_assault`]): a third of
+/// [`RUNS`]. The forecast's seed does not depend on the runs, so these are the first runs of the
+/// full one.
 pub const FAST_RUNS: i32 = 20;
 /// A first look whose `p_take` is this close to one of the decision's bars (per mille; about two
 /// standard errors of a 20-run estimate of a 50% chance) is played again with [`RUNS`].
@@ -364,15 +366,27 @@ pub const RECHECK_MARGIN: i32 = 200;
 /// one of `bars` (per mille). `None` as [`attack_turn`]. With telemetry on, `checked` gets the
 /// full forecast's `p_take` too (to count the first looks the full one would have overturned).
 pub fn decide_turn(g: &Game, cache: Option<&Cache>, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, bars: &[i32], checked: Option<&Cell<i32>>) -> Option<Forecast> {
+    decide_in(g, cache, Mode::Waves, attacks, target, bars, checked)
+}
+
+/// [`decide_turn`] on the assault that presses on ([`forecast_assault`]: a unit that fought the
+/// city may fight it again this turn): the forecast the strike reads to start and to go on
+/// (`campaign.rs`), the `strike3` estimate of the prediction ledger.
+pub fn decide_assault(g: &Game, cache: Option<&Cache>, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, bars: &[i32], checked: Option<&Cell<i32>>) -> Option<Forecast> {
+    decide_in(g, cache, Mode::Assault, attacks, target, bars, checked)
+}
+
+fn decide_in(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, bars: &[i32], checked: Option<&Cell<i32>>) -> Option<Forecast> {
     let &u = attacks.iter().flat_map(|a| a.0.iter()).next()?;
     let team = g.players[g.units[u].owner].team;
     if !crate::view::sees_units(g, team, target) {
         return None;
     }
-    let fast = forecast_turn(g, cache, attacks, target, &[], FAST_RUNS, ForecastTurn::Now)?;
+    let play = |runs: i32| forecast_in(g, cache, mode, attacks, target, &[], runs, ForecastTurn::Now, WarTest::AtWar);
+    let fast = play(FAST_RUNS)?;
     let near = bars.iter().any(|&b| (fast.falls_permille - b).abs() < RECHECK_MARGIN);
     if near || checked.is_some() {
-        let full = forecast_turn(g, cache, attacks, target, &[], RUNS, ForecastTurn::Now);
+        let full = play(RUNS);
         if let (Some(c), Some(f)) = (checked, full.as_ref()) {
             c.set(f.falls_permille);
         }
