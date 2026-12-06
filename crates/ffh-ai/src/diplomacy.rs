@@ -538,8 +538,9 @@ pub fn manage(g: &mut Game, v: &View) {
 /// reachable neighbour (a shared landmass, within 16 plots) it has met and likes least, liked
 /// less than Pleased, whom it may declare a raid on (no vassal or master of ours, no treaty
 /// holding), and only when the party's raid walk finds a countryside plot of it now
-/// (`traits::raid_spot`, within 8 turns): the party sets out the same turn. Called on the turns the war of expansion is considered, when no target passes its
-/// bar. True if it declared.
+/// (`traits::raid_spot`, within the raid war's quiet window, `raid_wars::walk_turns`): the party
+/// sets out the same turn. Called on the turns the war of expansion is considered, when no target
+/// passes its bar. True if it declared.
 fn declare_raid(g: &mut Game, p: PlayerId) -> bool {
     use crate::traits::{has, Trait};
     let team = g.players[p].team;
@@ -591,7 +592,7 @@ fn declare_raid(g: &mut Game, p: PlayerId) -> bool {
     for (rel, q) in cands {
         let ot = g.players[q].team;
         let theirs = move |g: &Game, _: &crate::view::View, c: CityId| g.cities.contains(c) && g.players[g.cities[c].owner].team == ot;
-        let Some(spot) = crate::traits::raid_spot(g, &mut fv, grp, u, party, 8, &theirs) else { continue };
+        let Some(spot) = crate::traits::raid_spot(g, &mut fv, grp, u, party, crate::raid_wars::walk_turns(g), &theirs) else { continue };
         crate::trace!(g, p, "raid war: declares a raid on team {:?} ({}, relation {}, party {:?} to {:?}, {} turns)", ot, why, rel, party, g.map.xy(spot.plot), spot.turns);
         g.tel_decision(p, "raid_war", "declares", why, rel as i64, String::new);
         g.team_declare_raid(team, ot, true);
