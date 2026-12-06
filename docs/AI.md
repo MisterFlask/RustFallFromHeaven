@@ -241,7 +241,8 @@ counters, war success, war plans) that the diplomacy below reads.
    switched every turn and re-chose a building, often another one -- an Illian city under a threat
    three times its defense alternated a Courthouse and an Elder Council 21 times in 30 turns, now it
    builds the Courthouse. Whether a full garrison should still grow under such a threat is a
-   question for `decide`'s rule, unchanged. Measured with the contact fix ("Generic gaps"), every AI with both
+   question for `decide`'s rule: the directly ruled city's ladder keeps the cap; a governed city's
+   governor has none since 2026-12-05 (docs/AI_LOG.md, "The governor's yield to defense"). Measured with the contact fix ("Generic gaps"), every AI with both
    against every AI without (`EMERGENCY_DECIDE`, `CONTACT`): legacy at turns 300 / 400 1080 / 1585
    -> 1076 / 1598 (seeds 1-32) and 1090 / 1605 -> 1084 / 1609 (fresh 44001-44048); peace treaties
    437 -> 395 and 569 -> 538 (no deals with a Crusader or a player that cannot be contacted),
@@ -377,14 +378,19 @@ dearer. A national unit whose class's units alive and in production in other cit
 its limit is weighed at the over-limit price (`production::national_turns`): the rules price it
 by the units alive only, so before this several cities each started one at the normal cost and
 paid 500% when the others finished (early Skirmishers by fives, at 250 hammers each).
-The tier-1 back-row units (the Slinger, the Apprentice, the Novice, the Lightbringer:
-docs/EARLY_UNITS.md, "Tier-1 roots") never win that weighing against the Warrior, so the attacker
+The tier-1 back-row units (the Slinger and the Mystic, `UNIT_APPRENTICE`: docs/EARLY_UNITS.md,
+"Tier-1 roots") never win that weighing against the Warrior, so the attacker
 steps (the barbarian force, the army interleave, `campaign::army_choice`) go through
 `production::attacker_unit`: while the best attacker is tier 1, the back share of each squad's
 places (counting attackers alive and in training: 1 of 3, 2 of 4, 2 of 5) is the back-row unit
 the player has fewest of, trained with the attack AI so they march with the Warriors. Ad hoc, not
-measured as a decision. Past tier 1 every place gets the best attacker: a back row at any tier
-was measured and not kept (docs/AI_LOG.md, "The back row past tier 1", 2026-12-05). Picked as
+measured as a decision. Not a healer (a heal from the row the unit prefers, `GameData::engage_kind`:
+the Mender, `UNIT_NOVICE`, and the Malakim's Lightbringer), since 2026-12-05: it deals no damage
+from there, and the healers had 19% of the back places; in the battle lab three Warriors and two
+Menders beat five Warriors 22.8% of the time (two Slingers 55%, two Mystics 62%), and in the games
+squads with a healer took a city in 12% of their tier-1 assaults against 30% (docs/AI_LOG.md, "The
+tier-1 back row without healers"). Past tier 1 every place gets the best attacker: a back row at
+any tier was measured and not kept (docs/AI_LOG.md, "The back row past tier 1", 2026-12-05). Picked as
 `best_unit` picks, the back place gets a unit a tier or more below the best attacker in half the
 asks (archers fail its unit-AI test, so casters remain); a back row of the front's tier wins even
 fights in the open in the battle lab but loses city assaults, and three in four asks are for
@@ -534,7 +540,8 @@ many defenders beyond the barbarian and capital quotas our cities hold, and wher
   `units::garrison_quota` adds the guards to the defenders that chose the city. A city whose guards
   meet its quota trains and keeps no soldier for it. Under a threat above what the garrison's power
   holds, the emergency still trains soldiers: its head-count cap counts soldiers only
-  (`production::decide` step 1, the governor's "overwhelmed").
+  (`production::decide` step 1, up to the quota plus 2; a governed city's governor trains them
+  without a cap while `oracle::garrison_endangered` holds, since 2026-12-05).
   Sorties
   (`oracle::sortie_ok`, More Naval AI's `AI_leaveAttack(1, 70, 175)`): a defender beyond its
   city's quota attacks out at 80% odds only while our strength in the city is 175% of the enemy's
@@ -2375,8 +2382,15 @@ the AI's), the AI's empire priorities, and the AI's empire orders.
   field unit stands in its city when trained and the campaign's movement takes it to the main
   army ("Armies"). A governed city without a defender, or whose garrison the threat around it overwhelms,
   drops its empire orders (their progress kept with each item) and its governor chooses again
-  (`yield_to_defense`), which puts the defender first. Traced (`governors: empire order in ...`)
-  and in telemetry (decision `empire_order` with the ladder's reason).
+  (`yield_to_defense`), which puts the defender first; while that holds it gets no new empire
+  order, the Work Boat's included (`defender_first`). A defender already first (the emergency
+  switch's, the same choice) stays. Traced (`governors: empire order in ...`)
+  and in telemetry (decision `empire_order` with the ladder's reason). Until 2026-12-05 the
+  governor stopped training soldiers against an overwhelming threat at its quota plus 2 (the
+  ladder's cap) while the yield fired without it: past the cap the yield re-chose a building and
+  the next empire order, often the field unit it had just dropped, went back ahead of it, turn
+  after turn (`governor>governor_yield` in `vital_signs.py` section 11); the governor now has no
+  cap (docs/AI_LOG.md, "The governor's yield to defense").
   The ladder is asked every turn and its first answer is taken, so an answer the governor owns
   and will not act on stops every step below it for as long as it is given. In a governed city
   the ladder therefore stops at such a step only where the governor does the same

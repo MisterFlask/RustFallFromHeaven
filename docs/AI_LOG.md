@@ -152,6 +152,96 @@ error; left as it is.
    maintenance cut, now wins most governments. That is 4b's work (docs/AI_ARCHITECTURE.md), not
    changed here.
 
+## The tier-1 back row without healers (2026-12-05; kept)
+
+Found in "The back row past tier 1" below: `production::back_row_unit` gave the squads' tier-1 back
+places to the Mender (`UNIT_NOVICE`) and the Malakim's Lightbringer, healers. Now it leaves out a
+unit whose action from the row it prefers is a heal (`GameData::engage_kind`, from the unit's rows
+in the data, not its name). Counted on seeds 1-12 (Quick, 300 turns, six civs, Standard) against
+the build with "The governor's yield to defense", both with throwaway telemetry (the units new in
+each city with their unit AI; each engagement's unit types, tiers and foe); the lab is `ffh
+battles`, 400 runs a setup.
+
+1. **Why it made sense.** A healer in the middle or rear row heals and deals no damage. The lab,
+   squads against Warriors in the open: five Warriors against five win 50.5%; three Warriors with
+   two Menders 22.8%, with two Slingers 55.0%, with two Mystics 62.3%, with a Mender and a Slinger
+   35.3%; three places (Warriors against three, 49.5%): a Mender 41.5%, a Slinger 62.3%, a Mystic
+   47.3%. In a forest (Slingers at half) two Menders 22.8%, two Slingers 23.0%, two Mystics 62.3%:
+   never worse than the Menders. In the games the healers had 150 of the 796 back-row units trained
+   with the attack AI (138 Menders, 12 Lightbringers; 514 Slingers, 131 Mystics). Of 1,931 AI
+   attacks whose attackers were all tier 1, 168 had a healer: at cities 25, which took the city
+   12.0% of the time where squads without one took it 29-30%, losing 0.92 attackers a battle
+   against 0.58-0.79; in the field against barbarians and civilizations 51, won 70.6% against
+   78-79%; 25 healers lost.
+2. **What the games showed.** Healers trained with the attack AI 150 -> 6 (other paths); Slingers
+   514 -> 498, Mystics 131 -> 133 (the games diverge: attack units 7,289 -> 6,949). Attacks with a
+   healer 168 -> 108, 83 of them by turn 50, mostly the starting squads' (a Mender or a
+   Lightbringer beside Militia), 85 against animals, 7 at cities. Squads with a Slinger or a
+   Mystic: at cities 128 attacks, took the city 31.2% (29.1% before); in the field against
+   barbarians and civilizations 301, won 69.1% (78.3% before), against a harder mix (70%
+   barbarians against 58%): squads of the same make-up (one Slinger) won 69.5% against 78.3%, so
+   the gap is the foes, not the back row; front-only squads 78.4% / 78.9%. The guardrail
+   (`ab.sh`, seeds 1-12, at turn 300, before / after): cities 3.9 / 3.8, population 26.1 / 24.6,
+   techs 33.7 / 36.5, military 28.3 / 25.8; cities captured from civilizations 196 / 198, by
+   barbarians 79 / 75; eliminated 67 / 66. Nothing broad.
+3. **What it implies.** The rule's candidates are now what the lab says helps a tier-1 squad. A
+   healer may still pay where battles are long (several rounds, a siege), not in the AI's tier-1
+   fights; it would come from the formation for the target, not from `back_row_unit`.
+
+## The governor's yield to defense (2026-12-05; kept)
+
+docs/AI_ARCHITECTURE.md, Phase 2: the governor undid its own defence yield (`governor>governor_yield`
+in `vital_signs.py` section 11). Counted at Quick on seeds 1-12, 300 turns, six civs, Standard,
+base 677a161, with a throwaway instrument: every endangered governed city before the yield (its
+garrison, threat, quota and queue, the governor's and the ladder's choices), its queue after
+`place_empire_orders`, the units new in it (city guards left out, as they are recreated).
+
+1. **Why it made sense.** `yield_to_defense` fires on `oracle::garrison_endangered` (no defender,
+   the guards alone against half their defense, or a threat above 1.5 times the defense). The
+   governor's garrison step and the ladder's step 1 test the same, with a cap on the overwhelmed
+   clause: no more soldiers past the quota plus 2. At 79 of the base's 672 firings (an empire order
+   queued, a defender trainable) the city was past that cap: the yield dropped the empire order,
+   the governor chose a building (77) and `place_empire_orders`, whose ladder has the same cap, put
+   an empire order back at the head (57), most often the field unit just dropped; the next turn
+   the same. Within 10 turns of those 79 firings a defender came 29 times (37%) and the city fell
+   11 times; after the 593 firings below the cap, 428 (72%) and 90. The 22 episodes with such a
+   firing (470 city-turns) trained 97 defenders and 47 other units and lost 5 cities. Besides, at
+   157 firings the yield cleared the defender the emergency switch had pushed that turn and pushed
+   it again (`governor_yield>emergency`).
+2. **What the games showed.** Two variants on the same seeds: B took the cap off the governor's
+   garrison step only; C (kept) does that, and the yield fires only when the governor's choice is
+   the defender, leaves a defender already first, and `place_empire_orders` (its Work Boat loop
+   included) passes over such a city (`defender_first`). Base / B / C:
+   - Firings 672 / 568 / 603; the head after `place_empire_orders` the defender 591 / 561 / 603,
+     an empire order 59 / 7 / 0. Past the cap 79 / 9 / 15 firings (no longer repeated every
+     turn), a defender within 10 turns 29 / 8 / 14, the city fell within 10 turns 11 / 0 / 2.
+   - Episodes with a turn past the cap: 32 / 31 / 43, 685 / 482 / 638 city-turns, 144 / 183 /
+     237 defenders and 56 / 24 / 29 other units; cities lost within 10 turns 8 / 3 / 6.
+   - Section 11 (base / C): `governor>governor_yield` 59 -> 0, `governor_yield>emergency` 157 ->
+     18, `governor_yield>production` 39 -> 0; conflicts 2,081 (9.72 a civ-game) -> 1,820 (8.43);
+     the yield's writes 2,049 -> 1,189.
+   - Broad (diverged games): endangered governed city-turns followed by a fall within 10 turns
+     17.1% / 16.2% / 17.7%; firings below the cap, where nothing changed, 15.2% / 17.4% / 17.3%;
+     defenders trained a game 187 / 187 / 200, attack units 582 / 582 / 606; cities lost 278 /
+     270 / 296 (to barbarians 108 / 99 / 107).
+   - The Rush (Hippus, Clan of Embers) and Horde (Doviello, Hippus) probes against the standard
+     AI, seeds 1-6 each, the standard AIs' governed cities (base / C): firings past the cap 68 /
+     8, a defender within 10 turns 43 / 7, the city fell within 10 turns 7 / 2; below the cap
+     1,016 / 953 firings, a fall within 10 turns 17.4% / 15.8%. Episodes with a turn past the cap
+     52 / 66, with 323 / 518 defenders and 91 / 81 other units, a fall within 10 turns of their
+     end 13 / 17 (25% / 26%): a city under three to seven times its defense still falls, at times
+     later (Clan of Embers, seed 2: a city that fell at turn 106 with 9 defenders trained held to
+     turn 151 with 30). Cities the probes took 136 / 133; endangered city-turns followed by a fall
+     15.8% / 15.9%.
+   - The guardrail (`ab.sh`, seeds 1-12, base / new, at turn 300): cities 3.8 / 3.9, population
+     23.0 / 26.1, techs 34.9 / 33.7, military 26.0 / 28.3; cities captured from civilizations 179
+     / 196, by barbarians 81 / 79; eliminated 68 / 67; cultural victories 2 / 0. Nothing broad.
+3. **What it implies.** The yield and the governor now ask the same question, so the conflict is
+   gone where it fired and those cities train their defender. The directly ruled city's ladder
+   keeps its cap at the quota plus 2 (unmeasured: whether a garrison past it should still grow
+   is the same question there). Left: a card's units (`card_units>governor_yield`, 2) and a ritual
+   (`ritual>governor_yield`, 4) placed ahead of the defender after the yield the same turn.
+
 ## The back row past tier 1 (2026-12-05; measured, not kept)
 
 docs/AI_ARCHITECTURE.md, Phase 2, "the back row by formation row at any tier": let

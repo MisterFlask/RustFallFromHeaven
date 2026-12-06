@@ -114,7 +114,7 @@ docs/HOUSES.md and went with them on 2026-11-28, `governor_names.jsonc` included
 experience modifiers, there is no bench, and nothing is assigned.
 
 **What a governor builds** (ffh-ai `governor.rs`, for the human's cities and the AI's alike):
-1. the garrison the city's danger asks for (the city AI's quota and the role's defenders; against a Foment Revolt or Flip City aimed at the city, defenders up to three);
+1. the garrison the city's danger asks for (the city AI's quota and the role's defenders; against a Foment Revolt or Flip City aimed at the city, defenders up to three; while the city has no defender or the enemy within 3 tiles overwhelms its garrison, `oracle::garrison_endangered`, one more defender each time, with no cap since 2026-12-05: before, it stopped at the quota plus 2);
 2. a building that opens units (since 2026-11-24; such a building has no value of its own, and a
    governed city cannot be ordered to build one, so before this no governed city got one): the
    building that lets the city train a defender or attacker a third better than its best now, in

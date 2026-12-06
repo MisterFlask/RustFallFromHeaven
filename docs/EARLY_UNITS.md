@@ -198,8 +198,10 @@ Warrior stays its defender and attacker. `production::attacker_unit` trains them
 places: while the best attacker is tier 1, the fourth and fifth of every five attackers (alive and
 in training) are the tier-1 back-row unit the player has fewest of, with the attack AI, so they
 march with the Warriors and the auto formation stands them behind (the cheapest first on a tie:
-the Slinger). The Apprentice's default AI is the attack AI (not `UNITAI_MAGE`), and
-`magic::arcane` leaves it out, so it is no spared caster. Seeds 1-6, 6 civilizations, small map
+the Slinger). Not the Mender or the Lightbringer since 2026-12-05: a healer deals no damage from
+the back rows, and three Warriors with two Menders beat five Warriors 22.8% of the time in the
+battle lab (docs/AI_LOG.md, "The tier-1 back row without healers"). The Apprentice's default AI
+is the attack AI (not `UNITAI_MAGE`), and `magic::arcane` leaves it out, so it is no spared caster. Seeds 1-6, 6 civilizations, small map
 (`ffh stats`, telemetry `built_unit`), against the base: by turn 50, 113 Warriors (base 112), 2
 Slingers and 1 Apprentice; by turn 100, 244 Warriors (base 248), 8 Slingers, 2 Apprentices, no
 Novice. The AI rarely has four attackers alive before turn 100 (its Warriors are mostly
