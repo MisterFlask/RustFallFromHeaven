@@ -353,12 +353,13 @@ pub(crate) fn oracle(g: &Game, cache: &Cache, flood: &mut Flood, p: PlayerId) {
         return;
     }
     let a = crate::threat::Approach::of(g, flood, p);
+    let copies = ffh_core::engagement::ForecastCopies::new(g);
     let mut seen: Vec<(CityId, crate::oracle::CityThreat)> = Vec::new();
     for c in g.players[p].cities.clone() {
         if !g.cities.contains(c) {
             continue;
         }
-        let t = crate::oracle::city_threat(g, Some(cache), flood, &a, c);
+        let t = crate::oracle::city_threat(g, Some(cache), &copies, flood, &a, c);
         let cp = g.city_plot(c);
         if !t.seen() && crate::production::local_threat(g, p, cp, 3) == 0 && !g.city_siege_counts(c) {
             continue;

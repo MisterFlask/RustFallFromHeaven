@@ -32,6 +32,256 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The defence step on Layer 1's `lost` (2026-12-06; Phase 1c, section 4.5: the read bounded, the step not kept)
+
+docs/AI_ARCHITECTURE.md, 4.5 and Build status row 1c. Three readers pick the defender together,
+and all three read `oracle::garrison_endangered`:
+- the emergency switch (`production::emergency`);
+- the ladder's garrison step (`production::decide` step 1);
+- the governor's garrison step (`governor::decide` step 1) and its yield (`defender_first`).
+
+This entry re-expresses all three on Layer 1's `lost`, comparing the soonest strike's eta with
+the turns to train a defender, once the estimate's cost had a bound.
+
+Setup: seeds 1-12 / 1-24, 300 turns, six civs, Standard, telemetry off, base `f3bb2c9`. The
+shared host was loaded (4-8 on 4 slots), so every cost below is a ratio within the same game or
+within a pair.
+
+1. **Why it made sense.** On fresh seeds, `lost` was the better alarm at today's rate within 2
+   plots (the peril gate's entry below). It was not moved there for two reasons: the three
+   readers pick the defender together, and the estimate computed every turn cost 1.71 times the
+   game's CPU.
+   - *Where the cost was.* Measured with `FFH_THREAT_COST=oracle ffh bench`: Layer 1's estimate
+     of every city before each civilization's turn, in the same games. It cost 0.694 of the
+     game's own time (median of the per-seed ratios; 472 s against 502 s in all).
+     - 54% of it (257 s) was copies of the game, which battle plans with summons or on-kill units
+       play in. Each forecast kept its own memo of 2 copies, and the waves' plans thrashed it.
+       Seeds 1 and 9, with Ravenous Werewolves, were the worst.
+     - The bands' forecasts took 356 s; a union of one band's stacks took 22-35 ms.
+     - The approach baseline took 0.2%. The floods for the stacks and the reinforcements took
+       little.
+     - Almost nothing repeats across turns (the forecast seed holds the turn), so a memo across
+       turns saves nothing. Within one pass, 45-63% of the copies had been made before.
+   - *The bound.*
+     - The copies of a pass are shared (`ForecastCopies`: at most 8 kept, the least recently
+       used dropped; the answers are the same). The estimate of every city fell to 0.303 of the
+       game's own time (0.21-0.36). Copies made fell from 18,235 to 5,111 on seeds 1, 4, 6
+       and 9.
+     - The read the step needs is `oracle::defence`. It computes only what decides the bar:
+       - No forecast when the approach decides it: `lost` at a fall of 0 is at or above the
+         bar, or `lost` at a fall of 1000 is under it.
+       - No forecast when the eta is not before the turns to train.
+       - Otherwise, the garrison as it stands (no reinforcement), on 10 runs (`DEFENCE_RUNS`),
+         stopping at the first forecast that reaches the bar (`forecast::HoldAsk`).
+     - Read once per player-turn for every city, it costs 0.083 of the game's own time
+       (0.038-0.206; 0.119 in all). The slowest turn of the median game is 207 ms and the worst
+       0.98 s (`FFH_THREAT_COST=defence`). The same read on 40 runs costs 0.128.
+   - *The estimator is unchanged.* Measured on fresh seeds 701-712, replayed on this base:
+     53,301 city player-turns with a stack in reach, 4.47% of them lost within 10 turns.
+
+     | `lost` | skill | AUC |
+     |---|---|---|
+     | as built | +0.140 | 0.793 |
+     | refitted on seeds 1-9, 40 runs | +0.139 | 0.794 |
+     | refitted on seeds 1-9, 10 runs | +0.138 | 0.793 |
+
+     At the bar, 10 runs and 40 runs give different answers on 66 of 34,479 city player-turns
+     (seeds 1-9) and on 103 of 53,301 (seeds 701-712).
+2. **What the games showed.**
+   - *The alarm.*
+     - The rule fires when the city has no defender. It also fires when `lost` is at or above
+       64 per mille and the soonest stack's eta (a civilization's or a band's) is before the
+       turns to train the city's defender. Otherwise the city waits, which is fine when a
+       defender started a turn later still stands in time.
+     - The bar was fitted on seeds 1-9 at the rate of today's switch (within 2 plots).
+     - A band next to the city that the forecast says cannot take it reads 63 (`BAND_LOST`).
+       So a bar of 63 or less fires on 23% of the rows. The rate within 3 plots (16%) falls
+       inside that cluster at 63, so one bar serves all three readers.
+     - On seeds 701-712 (40 runs; the 10-run read as built fires on 6,312 rows, is right on
+       18.8% of them and precedes 259 of the losses):
+
+       | alarm | alarms (share of rows) | right | losses with an alarm in the 10 turns before |
+       |---|---|---|---|
+       | the step | 6,402 (12.0%) | 18.9% | 259 of 308 |
+       | today's switch | 6,062 (11.4%) | 20.5% | 256 of 308 |
+       | the step without the eta test | 6,746 | 18.6% | 260 of 308 |
+
+   - *The wiring* was behind a throwaway switch, since removed.
+     - The emergency switch read the alarm only where it could change what follows. A city
+       already training a fighter, with no muster pick to drop, kept its build.
+     - The ladder's step 1 fired when the city had no defender, or on the alarm with soldiers
+       under the quota plus 2.
+     - The governor's step 1 and `defender_first` fired when the city had no defender, or on
+       the alarm.
+     - A per-player-turn memo held the approach baseline and the turn's forecasts. Its key was
+       every unit's plot, the wars and the cities. It was exact: a save resumed with a fresh AI
+       plays the same.
+   - *At its firings* (seeds 1-6, the step's own games).
+     - The two rules disagreed on the emergency switch's rows: the step alone fired on 477 and
+       today's rule alone on 2,448. Most of the latter were a band next to a city that the
+       forecast says holds.
+     - I forked 94 of these firings at the start of the turn: no fighter in training, spread
+       over each game, 10 turns, 6 rolls a side (`tools/ai-branch.sh --rolls 6`).
+
+     | | firings | city lost within 10 turns (rolls, on / off) | defenders at the end | the owner's army | gold |
+     |---|---|---|---|---|---|
+     | the step alone fires | 48 | 22 of 288 / 22 of 288 | +0.37 a firing | +2.7 a firing | -23 a firing |
+     | today's rule alone fires | 46 | 15 of 276 / 12 of 276 | -0.33 | +0.1 | +7 |
+
+     Where the step adds an alarm, it trains defenders and spends gold on them, and the city is
+     lost as often. Where it drops one, the city is lost about as often.
+   - *Guardrail* (`tools/agents/ab.sh`, seeds 1-24, against `f3bb2c9`):
+     - Cities captured from civilizations: 373 -> 373. By the barbarians: 112 -> 112. From
+       them: 132 -> 133.
+     - Cities razed: 39 -> 26. Wars declared: 541 -> 531. Eliminations: 51 -> 47.
+     - Military at turns 100 / 200 / 300: 13.4 / 22.5 / 37.6 -> 12.1 / 23.1 / 42.0.
+   - *Probes* (seeds 1-12, the probe in slot 0). These 12 games do not settle either probe.
+     - The Rush (Hippus) held 88 -> 56 cities at turn 300: fewer in 8 games, more in 3. Cities
+       captured from civilizations in its games: 244 -> 245.
+     - The Horde (Doviello) held 63 -> 82: more in 6 games, fewer in 2. Captures: 189 -> 195.
+   - *Cost.*
+     - Shadow mode: a throwaway mode that made the step's reads where the step makes them but
+       did not act on them (identical checksums). Game CPU was 1.17 times the base (median of
+       the per-seed ratios, 1.02-1.54; +26% in all). The slowest turn of the median game went
+       from 0.58 s to 0.89 s. That is twice the pass's 8%.
+     - A game makes 18,700-23,200 reads (seeds 1, 5 and 11), and the approach baseline is
+       rebuilt 2,700 times (0.7-1.1 s).
+     - Each read makes its own copies of the game: 1,357 on seed 1, against 1,258 for the
+       whole pass on seed 1 with the copies shared. The game changes between the readers, so they cannot share
+       one `ForecastCopies`.
+     - Acting, in games that diverged: 1.18 (0.68-3.13).
+3. **What it implies.**
+   - **The bound.** A gate can read `lost` once a player-turn for every city within the 10%
+     bound (8% median, `oracle::defence`). Read separately at each decision, as this step reads
+     it, it costs 17%. Two ways to wire it within the bound:
+     - The readers share one pass a turn. Compute every city's alarm once, at the emergency
+       switch, with the copies shared. The later readers take those answers while the state
+       they read is unchanged, under the memo's key.
+     - Fewer readers.
+   - **The step, not kept.** At its firings the step moved defenders and gold, not the cities
+     lost. That is the peril gate's result again: the losses are in cities where both rules
+     fire. What fails there is the defence that follows (which stacks go and whether they are
+     enough, the allocator's `lost_with`, section 6), not the alarm.
+   - **What stays.**
+     - The estimate (ledger only) and its shared copies.
+     - The bounded read, as an instrument.
+     - `FFH_THREAT_COST=oracle` and `=defence`.
+     - Today's `garrison_endangered` in all three readers.
+
+## Civics by what they do (2026-12-06; Phase 4b, civics; measured, not kept; Military State's outright kept)
+
+docs/AI_ARCHITECTURE.md, Phase 4b, civics. `empire::civic_value` rests on the XML `iAIWeight` a
+city and on hand constants (a commerce at 4 or 9 points, a gold of upkeep at 15 or 40, a food at
+20, a yield modifier at 3 points a percent per ten citizens, a free specialist 30 a city, a happy
+point 20 a city), and Military State wins its option outright while its commissions save gold
+(`COMMISSION_OUTRIGHT`), because without it the Labor civics' XML weights outbid the saving (the
+entry "Military State without its outright, the commerce term fixed", below). The attempt: derive
+every term from the rules, then drop the outright. Seeds 1-12 (Quick, Standard, 6 civs, 300
+turns) with a throwaway build that, at every civics review, asked the review both ways (the old
+value and the derived one) and again with each term left out. The code is not on master; it is
+described here so that a later attempt can start from it.
+
+1. **Why it made sense.** Counted on the base games: 2,961 reviews in 128 civ-games, 485
+   revolutions. The outcome rested on the XML weight in 1,719 reviews, on the leader's favourite in
+   339, on the hysteresis in 336, upkeep and maintenance 230, the outright 140, food 139, commerce
+   88, military production 20, happiness 19, production 2. The XML weight decided more than every
+   rule-based term together, and the rules' own terms used scales that did not agree: a raw
+   commerce 9 points on an improvement, 4 from a percentage, a gold 15, a food 20 against about 2
+   a food a turn in the derived building points. The outright decided 140 reviews in 33 civ-games
+   (saving quartiles 15 / 55 / 136 points, at most 300); without it Military State lost to Caste
+   System (124, by a median 1,572 points against a saving of 990), Apprenticeship (12) and Guilds
+   (4).
+2. **What was derived.** Civic points as building points over 10: a hammer a turn 15, a commerce
+   7, a gold 8 (16 strained: the building scale's gold), a beaker 9, a culture point 4; food,
+   happiness, health and culture through the derived building points (`food_points`,
+   `happiness_points`, `health_points`, `victory_culture_points`). City by city: the improvements
+   each city works, the yield modifiers on its base yields (the capital's too), the food its
+   citizens eat, Conquest's food surplus into the unit a city trains, the hammers military
+   production adds to the unit a city trains, the commerce percentages on its base commerce, the
+   specialists' extra commerce, happiness and health (largest cities, state and other religions,
+   buildings, features, garrison), free specialists and the specialists a civic makes valid (the
+   city's worst jobs swapped while its food holds). For the empire: upkeep and the maintenance
+   change at the gold weight, the trade routes a civic adds only while the routes fill their limit
+   (counted whether or not they did, Agrarianism -> Foreign Trade took 1,252 reviews), the foreign
+   routes a no-foreign-trade civic closes, worker speed as the hammers of the workers it saves
+   over the horizon. A held civic counted what dropping it would cost. Kept as judgments: the XML
+   weight for a council's membership civic, the leader's favourite, free experience and war
+   weariness. On the base games 1,836 of the 2,961 reviews would end differently, in all 128
+   civ-games: Agrarianism kept -> Conquest 719, Religion -> Nationhood 613, Agrarianism -> Foreign
+   Trade 463, Religion -> Consumption 453, City States -> God King 410, City States -> Aristocracy
+   199, Apprenticeship -> Military State 154. Prices seen: Agrarianism's food a median 0 (cities
+   capped), its production -60; God King's +50% capital production 90-105 against City States'
+   maintenance about 38; Caste System's workers 110-170, its specialists 150 to over 1,000.
+3. **At the firings.** Save/resume forks the turn before the first changed choice of each
+   civ-game, 30 turns on, the derived values on for that civ (everyone else on the old values)
+   against off; 110 of 128 forks reproduced. On minus off per fork, over 10 turns: production
+   +1.01 a turn (t 4.2), culture +1.00 (t 2.0), maintenance +0.30 (t 3.5), food surplus -0.35
+   (t -4.2), research share -1.35 points (t -3.8), beakers -1.58 (t -2.6), soldiers +0.19 (t
+   3.2). Over 30 turns: production +1.17 (t 4.9), culture +1.13 (t 2.0), buildings +0.57 (t 3.0),
+   gold rate +0.20 (t 1.4), research share -1.9 points (t -3.8), techs +0.03 (t 0.3), population
+   -0.18 (t -2.6), food surplus -0.21 (t -2.2). By kind: Religion -> Nationhood (24 forks)
+   population +0.18 (t 3.0); Agrarianism -> Decentralization (12) food -0.51 (t -3.2); City
+   States -> Despotism and others (9) production +2.0 (t 3.2), research share -3.4 points. Over
+   30 turns it looked like a fair trade of a little food and research for production and culture.
+4. **The guardrail: what 30 turns did not show.** Every civ on it, `ab.sh` seeds 1-12: at turn
+   200 population -32% (t -3.1), techs -13.5% (t -2.7), power -28% (t -5.3), wars declared +45%
+   (t 2.4), civs eliminated 2.25 -> 3.50 a game (t 2.3); seeds 13-24 at turn 300 techs -22% (t
+   -3.4), population -33% (t -3.2), wars +89% (t 6.0). Three causes found:
+   - **The government decides who runs the cities.** Under City States and Aristocracy
+     (`governed`) every city has a governor; under Despotism and God King the AI runs its cities
+     by hand (`governor::wants_governors`). The XML weights (City States and Aristocracy 300 a
+     city, God King -300, Despotism -1,000) keep the AI governed: at turn 200, 103 of 107 civs in
+     the base, 36 of 126 on the derived values (God King's capital production outbid City States'
+     maintenance). The hand-run civs had 3.3 cities and 15 citizens at turn 200 against the
+     governed ones' 7.8 and 34.
+   - **A civic's food is a lasting flow.** The derived food (the growth it brings within the
+     horizon, nothing at a happy cap) priced Agrarianism's +1 food a farm at a median 0 against
+     its -1 hammer, and Conquest's food surplus into units at a fraction of its hammers. On seeds
+     1-4 by turn 200 (with the government on its XML weight): Conquest adopted 25 times (base 0),
+     Agrarianism 6 (base 33).
+   - **The military terms pull toward war civics.** With both fixed (food at 20 a food a turn, the
+     government option on its XML weight), seeds 13-24 by turn 200 still adopted Conquest 16 times
+     (base 0), Nationhood 21 (base 0), Military State 15 (base 10), and Religion 8 (base 17):
+     Conquest's free experience (30 points) outbids its food loss while few cities train units at
+     the review, which they then do; Nationhood's +10% military production and -25% war weariness
+     outbid Religion's happiness while the caps do not bind.
+   Variants (seeds 1-12, turn 200 against the base): food at its weight alone, population -27%
+   (t -1.9), wars +87% (t 3.6), still mostly hand-run; the government on its XML weight alone,
+   wars +9% (t 0.4), population -25% (t -2.5), research -35% (t -2.0); both, population -9.4% (t
+   -0.7), techs -2.7% (t -0.4), research -18.6% (t -1.4), and at turn 300 techs -7.9% (t -0.9).
+   Both on the fresh seeds 13-24 did not hold: at turn 300 techs -24.5% (t -3.6), population
+   -33.5% (t -3.4), commerce -40% (t -3.1), research share -11.9 points (t -4.3), wars declared
+   +41% (t 2.7), cities captured +20% (t 2.2). Not kept.
+5. **The outright: not kept either way.** In games on the derived values the outright decided 49
+   reviews in 23 civ-games (turns 209 / 247 / 270; savings 6 / 15 / 36 gold, at most 230);
+   without it Military State lost to Caste System (30, by a median 387 points against a saving
+   of 224) and Apprenticeship (17, 342). Played at 32 spaced firings (all reproduced), outright
+   off minus on, over 10 turns: unit costs +38 gold a turn (t 3.5), research share -11.8 points
+   (t -4.6), beakers -42 (t -2.3), techs -0.53 (t -3.6), soldiers -1.44 (t -2.0), culture +89
+   (t 3.3). Over 30 turns: gold rate -5.4 (t -2.4), unit costs +26.5 (t 3.6), treasury -32 (t
+   -2.5), research share -6.9 points (t -4.4), soldiers -2.1 (t -2.2), techs -0.22 (t -0.6). The
+   saving at the firing is the unit-cost rise at once, which grows for about 5 turns (the empires
+   still muster) before the AI disbands: the saving is a floor of what the civic is worth, not
+   its price. `COMMISSION_OUTRIGHT` stays.
+6. **Probes and cost.** Not run: no version passed the guardrail (the Rush and Horde probes were
+   started on the last variant and stopped). The derived value costs one pass over a player's
+   cities per civic at a review (every 10 turns); `ab.sh`'s milliseconds a turn moved 0.80 to
+   1.20 times the base's with the host's load, no signal.
+
+What it implies: firings over 30 turns judged each switch on its own and missed what compounds
+(an empire that stops growing, is run by the weaker city runner, or goes to war more often); a
+domain that changes what runs the empire needs the whole-game guardrail before the firings are
+believed, and the next attempt should run it first, variant by variant. Three things the rules
+cannot price stand behind the XML weights: which of the AI's city runners a government gives
+(a question for the AI's own machinery: is the hand-run path worth keeping, docs/GOVERNORS.md),
+a civic's food as a flow over the whole time it is held (the derived food is a building's
+marginal food over the horizon, and a cap that binds now), and what the AI will do with a civic
+that pays for war (Conquest's food rule bites only once cities train units; Nationhood's and
+Conquest's terms are the military's own judgments, section 5.3). A next attempt can derive the
+economy terms one option at a time, keep the XML weight where those three apply, and guardrail
+each option on 24 seeds. Military State's saving is a floor of its worth, so its outright stays
+until the musters it enables are priced.
+
 ## The go-on gate and the strike's 60-89%, counted; the launcher rejoins its stack (2026-12-06; Phase 1c; the gate kept as it reads, the rejoin kept)
 
 docs/AI_ARCHITECTURE.md, Phase 1c; docs/CALIBRATION.md, "P1c, continued". After the strike moved

@@ -120,8 +120,9 @@ fn cmd_autoplay(args: &[String], verbose: bool) {
     let setup_time = t.elapsed();
     let ai_at_setup = timed.total();
     // FFH_THREAT_COST=1: time the incoming-attack estimate before each civilization's turn, with
-    // telemetry off (an instrument: threat_cost.rs, docs/CALIBRATION.md "P3").
-    let threat_cost = std::env::var_os("FFH_THREAT_COST").map(|_| std::sync::Arc::new(threat_cost::ThreatCost::new()));
+    // telemetry off (an instrument: threat_cost.rs, docs/CALIBRATION.md "P3"); =oracle: Layer 1's
+    // estimate of every city instead.
+    let threat_cost = std::env::var("FFH_THREAT_COST").ok().map(|v| std::sync::Arc::new(threat_cost::ThreatCost::new(&v)));
     if let Some(tc) = &threat_cost {
         let tc = tc.clone();
         *timed.before_turn.lock().unwrap() = Some(std::sync::Arc::new(move |g: &ffh_core::game::Game, p| tc.measure(g, p)));

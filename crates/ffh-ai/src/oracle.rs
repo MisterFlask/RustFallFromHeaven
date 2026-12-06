@@ -10,7 +10,8 @@
 //! - **Both**: the chance the city is lost within 10 turns, [`city_threat`] ([`CityThreat`]): the
 //!   attack from the directional-approach baseline (`threat::Approach`), the battle from
 //!   `forecast::holds`. Validated on fresh seeds (docs/CALIBRATION.md, "Layer 1's `lost`"); only
-//!   the ledger reads it (the peril gate on it was measured and not kept, [`peril`]).
+//!   the ledger reads it (the peril gate on it was measured and not kept, [`peril`]; so was the
+//!   defence step, [`defence`], its read bounded for a gate).
 //!
 //! **The gates** on a city's defence, today scalar comparisons of `production::local_threat`
 //! (weighted enemy attack power) against `production::garrison` (defense power): [`peril`] (which
@@ -25,12 +26,13 @@
 //! forecasts play on a private one), and the only memory is the turn's forecast cache the caller
 //! lends.
 
+use ffh_core::engagement::ForecastCopies;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::telemetry::{Obj, Outcome, Prediction};
 use ffh_data::*;
 
-use crate::forecast::{self, Cache, Est, Hold};
+use crate::forecast::{self, Cache, Est, Hold, HoldAsk};
 use crate::reach::Flood;
 use crate::threat::{self, Incoming, Threats};
 use crate::view::{attack_power, defense_power};
@@ -129,6 +131,8 @@ pub struct CityThreat {
     /// Lost within [`LOST_HORIZON`] to anyone, as the garrison stands / reinforced.
     pub lost: i32,
     pub lost_reinforced: i32,
+    /// The battle was forecast (a stack can strike within [`forecast::HOLD_STRIKE_TURNS`]).
+    pub forecast: bool,
 }
 
 impl CityThreat {
@@ -143,46 +147,140 @@ fn along(level: (i32, i32), fall: i32) -> i64 {
     level.0 as i64 + (level.1 - level.0) as i64 * fall.clamp(0, 1000) as i64 / 1000
 }
 
+/// The attack half of [`CityThreat`] for our city `c`: each hostile owner's soonest stack from the
+/// approach baseline `a`, the civilizations' (eta, heading) and the bands' soonest eta.
+struct Reach {
+    civs: Vec<(i32, bool)>,
+    civ_eta: Option<i32>,
+    civ_heading: bool,
+    band_eta: Option<i32>,
+}
+
+impl Reach {
+    fn of(g: &Game, a: &threat::Approach, c: CityId) -> Reach {
+        let mut out = Reach { civs: Vec::new(), civ_eta: None, civ_heading: false, band_eta: None };
+        for (&o, &(eta, heading, _)) in &a.owners(c) {
+            let eta = eta.clamp(0, threat::APPROACH_TURNS);
+            if g.player_is_barbarian(o) {
+                out.band_eta = Some(out.band_eta.map_or(eta, |e: i32| e.min(eta)));
+                continue;
+            }
+            out.civs.push((eta, heading || eta == 0));
+            if out.civ_eta.is_none_or(|e| eta < e) {
+                out.civ_eta = Some(eta);
+                out.civ_heading = heading || eta == 0;
+            } else if out.civ_eta == Some(eta) {
+                out.civ_heading |= heading;
+            }
+        }
+        out
+    }
+
+    /// A stack of the civilizations / of the bands can strike within
+    /// [`forecast::HOLD_STRIKE_TURNS`]: their battle is forecast.
+    fn strikes(&self) -> (bool, bool) {
+        let strike = |e: Option<i32>| e.is_some_and(|e| e <= forecast::HOLD_STRIKE_TURNS);
+        (strike(self.civ_eta), strike(self.band_eta))
+    }
+
+    /// Lost to the civilizations (owners independent), to the bands, and to anyone, at the given
+    /// falls (per mille).
+    fn lost_at(&self, civ_fall: i32, band_fall: i32) -> (i32, i32, i32) {
+        let none_civ = self.civs.iter().fold(1000i64, |none, &(eta, heading)| none * (1000 - along(CIV_LOST[heading as usize][eta as usize], civ_fall)) / 1000);
+        let civ = 1000 - none_civ;
+        let band = self.band_eta.map_or(0, |eta| along(BAND_LOST[eta as usize], band_fall));
+        (civ as i32, band as i32, (1000 - (1000 - civ) * (1000 - band) / 1000) as i32)
+    }
+}
+
 /// Layer 1's estimate for our city `c` ([`CityThreat`]) from the turn's approach baseline `a`
 /// (`threat::Approach::of` for the city's owner). The battle is forecast only when a stack can
 /// strike within [`forecast::HOLD_STRIKE_TURNS`]: every stack in the forecast's reach when a
-/// civilization's is, else the bands' alone ([`forecast::holds_bands`]).
-pub fn city_threat(g: &Game, cache: Option<&Cache>, flood: &mut Flood, a: &threat::Approach, c: CityId) -> CityThreat {
-    let mut out = CityThreat::default();
-    let owners = a.owners(c);
-    // Per civilization: (eta, heading).
-    let mut civs: Vec<(i32, bool)> = Vec::new();
-    for (&o, &(eta, heading, _)) in &owners {
-        let eta = eta.clamp(0, threat::APPROACH_TURNS);
-        if g.player_is_barbarian(o) {
-            out.band_eta = Some(out.band_eta.map_or(eta, |e: i32| e.min(eta)));
-            continue;
-        }
-        civs.push((eta, heading || eta == 0));
-        if out.civ_eta.is_none_or(|e| eta < e) {
-            out.civ_eta = Some(eta);
-            out.civ_heading = heading || eta == 0;
-        } else if out.civ_eta == Some(eta) {
-            out.civ_heading |= heading;
-        }
-    }
-    out.civ_owners = civs.len() as i32;
-    let strike = |e: Option<i32>| e.is_some_and(|e| e <= forecast::HOLD_STRIKE_TURNS);
-    if strike(out.civ_eta) || strike(out.band_eta) {
-        let h = if strike(out.civ_eta) { forecast::holds(g, cache, flood, c) } else { forecast::holds_bands(g, cache, flood, c) };
+/// civilization's is, else the bands' alone ([`forecast::holds_bands`]). `copies`: the copies of
+/// the game the forecasts' battle plans share with the pass's other cities ([`ForecastCopies`]).
+pub fn city_threat(g: &Game, cache: Option<&Cache>, copies: &ForecastCopies, flood: &mut Flood, a: &threat::Approach, c: CityId) -> CityThreat {
+    let r = Reach::of(g, a, c);
+    let mut out = CityThreat { civ_eta: r.civ_eta, civ_heading: r.civ_heading, civ_owners: r.civs.len() as i32, band_eta: r.band_eta, ..CityThreat::default() };
+    let (civ_strikes, band_strikes) = r.strikes();
+    if civ_strikes || band_strikes {
+        out.forecast = true;
+        let h = forecast::holds_ask(g, cache, copies, flood, c, HoldAsk { bands_only: !civ_strikes, ..HoldAsk::default() });
         (out.civ_fall, out.civ_fall_reinforced, out.band_fall, out.band_fall_reinforced) = (h.civ_now, h.civ_reinforced, h.band_now, h.band_reinforced);
     }
-    // Lost to the civilizations (owners independent) and to the bands, at the given falls.
-    let lost_at = |civ_fall: i32, band_fall: i32| -> (i64, i64) {
-        let none_civ = civs.iter().fold(1000i64, |none, &(eta, heading)| none * (1000 - along(CIV_LOST[heading as usize][eta as usize], civ_fall)) / 1000);
-        let band = out.band_eta.map_or(0, |eta| along(BAND_LOST[eta as usize], band_fall));
-        (1000 - none_civ, band)
-    };
-    let (civ, band) = lost_at(out.civ_fall, out.band_fall);
-    (out.p_civ, out.p_band) = (civ as i32, band as i32);
-    out.lost = (1000 - (1000 - civ) * (1000 - band) / 1000) as i32;
-    let (civ_r, band_r) = lost_at(out.civ_fall_reinforced, out.band_fall_reinforced);
-    out.lost_reinforced = (1000 - (1000 - civ_r) * (1000 - band_r) / 1000) as i32;
+    (out.p_civ, out.p_band, out.lost) = r.lost_at(out.civ_fall, out.band_fall);
+    out.lost_reinforced = r.lost_at(out.civ_fall_reinforced, out.band_fall_reinforced).2;
+    out
+}
+
+// -------------------------------------------------------------------------------------------
+// The defence step on `lost` (section 4.5)
+// -------------------------------------------------------------------------------------------
+
+/// The defence step's bar (docs/AI_ARCHITECTURE.md, 4.5; per mille of [`CityThreat::lost`], the
+/// garrison as it stands): a city at or above it whose soonest strike comes before a defender
+/// started a turn later would be trained switches to a defender ([`defence`]). Fitted on seeds 1-9
+/// to fire as often as today's emergency switch (`garrison_endangered` within 2 plots). A band
+/// next to the city that the forecast says cannot take it reads 63 (`BAND_LOST`), just under it.
+pub const DEFENCE_LOST: i32 = 64;
+
+/// The runs of the defence step's forecasts (the estimate's are `forecast::HOLD_RUNS`): its
+/// answer at [`DEFENCE_LOST`] on 10 runs differs from the answer on 40 on about 1 city player-turn
+/// in 500 (docs/AI_LOG.md, "The defence step on Layer 1's `lost`").
+pub const DEFENCE_RUNS: i32 = 10;
+
+/// What the defence step reads of our city `c` ([`defence`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Defence {
+    /// Train a defender now: [`CityThreat::lost`] at or above [`DEFENCE_LOST`], and the soonest
+    /// stack's eta (civilization or band) before the turns the city takes to train its defender.
+    pub alarm: bool,
+    pub eta: Option<i32>,
+    /// Turns to train the city's defender (`production::best_unit`, `Role::Defense`); `None`: it
+    /// trains none.
+    pub train: Option<i32>,
+    /// `lost`, or the bounds that decided it without the forecast (at a fall of 0, of 1000).
+    pub lost: (i32, i32),
+    /// The battle was forecast.
+    pub forecast: bool,
+}
+
+/// The defence step for our city `c` (docs/AI_ARCHITECTURE.md, 4.5): whether it would train a
+/// defender now ([`Defence::alarm`]), on Layer 1's [`CityThreat::lost`] as the garrison stands,
+/// with the soonest strike's eta against the turns to train: a city whose defender, started a turn
+/// later, would still stand before the soonest strike (`eta >= train`) waits. Measured as the
+/// alarm of `production::emergency`, the garrison steps of `production::decide` and
+/// `governor::decide` and the governor's yield, and not kept (docs/AI_LOG.md, "The defence step on
+/// Layer 1's `lost`"); the AI does not read it. Timed by `FFH_THREAT_COST=defence` (`ffh bench`).
+///
+/// Its cost bound: only what decides the bar is computed. The battle is forecast only when the
+/// approach alone does not decide it ([`CityThreat::lost`] at a fall of 0 at or above the bar, or
+/// at a fall of 1000 under it) and the eta is before the turns to train, as the garrison stands
+/// only (no reinforcement), on [`DEFENCE_RUNS`] runs, and stops once a forecast reaches the bar
+/// ([`forecast::HoldAsk`]). On 40 runs the answer is the whole estimate's at the bar.
+pub fn defence(g: &Game, cache: Option<&Cache>, copies: &ForecastCopies, flood: &mut Flood, a: &threat::Approach, c: CityId) -> Defence {
+    let r = Reach::of(g, a, c);
+    let eta = [r.civ_eta, r.band_eta].into_iter().flatten().min();
+    let mut out = Defence { eta, ..Defence::default() };
+    let Some(eta) = eta else { return out };
+    out.train = crate::production::best_unit(g, c, crate::production::Role::Defense).map(|u| g.city_production_turns_left_unit(c, u, 0));
+    // No defender to train, or one started next turn is still in time.
+    if !out.train.is_some_and(|t| eta < t) {
+        return out;
+    }
+    let (civ_strikes, band_strikes) = r.strikes();
+    let lo = r.lost_at(0, 0).2;
+    let hi = r.lost_at(if civ_strikes { 1000 } else { 0 }, if band_strikes { 1000 } else { 0 }).2;
+    out.lost = (lo, hi);
+    if lo >= DEFENCE_LOST || hi < DEFENCE_LOST {
+        out.alarm = lo >= DEFENCE_LOST;
+        return out;
+    }
+    out.forecast = true;
+    let enough = |band: i32, civ: i32| r.lost_at(civ, band).2 >= DEFENCE_LOST;
+    let h = forecast::holds_ask(g, cache, copies, flood, c, HoldAsk { bands_only: !civ_strikes, now_only: true, enough: Some(&enough), runs: DEFENCE_RUNS, ..HoldAsk::default() });
+    let lost = r.lost_at(h.civ_now, h.band_now).2;
+    out.lost = (lost, lost);
+    out.alarm = lost >= DEFENCE_LOST;
     out
 }
 
@@ -365,7 +463,10 @@ pub fn sortie_ok(g: &Game, p: PlayerId, plot: PlotIdx, u: UnitId) -> bool {
 /// `production::local_threat`), no soldier beside the city's guards against a threat of at least
 /// half their defense (guards cannot heal while besieged), or the threat above 1.5 times the
 /// defense (fortified defenders fight at about 1.5 times their strength).
-/// Phase 1c: `lost` at or above a bar, with `eta` against the turns to train a defender.
+/// Phase 1c measured it, the ladder's and the governor's garrison steps with it, on Layer 1's
+/// `lost` at a bar with the eta against the turns to train ([`defence`]) and did not keep it: at
+/// its firings it lost as many cities, for more production and more CPU (docs/AI_LOG.md, "The
+/// defence step on Layer 1's `lost`").
 pub fn garrison_endangered(defenders: i32, defense: i32, soldiers: i32, threat: i32) -> bool {
     let guards_exposed = threat > 0 && soldiers == 0 && threat * 2 >= defense;
     defenders == 0 || guards_exposed || threat > 0 && defense * 3 / 2 < threat
