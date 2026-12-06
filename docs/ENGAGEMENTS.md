@@ -95,10 +95,11 @@ text}`: the plan's line `Assault: battle 2 of 3.`, its tooltip the rule, `TXT_KE
 the `engage` reply's `press_on` says that units of the squad may attack the city again, and the
 report and the watch screen's end then offer **Press on** (`P`), which opens the plan of the next
 battle. The AI presses on by the test it launches an attack with, run again after each battle
-(`campaign::strike_forecast`, `military::assault_forecast`: `forecast::decide_turn`; after the
-first battle it also goes on at `military::TRADE_BAR`, 500, when more of theirs than ours are
-expected to fall); the barbarians' one-move units do not (their loops count only units with
-movement left).
+(after the first battle it also goes on at `military::TRADE_BAR`, 500, when more of theirs than
+ours are expected to fall): the strike (`campaign::strike_forecast`) on the forecast of the
+assault that presses on (`forecast::decide_assault`, 2026-12-06), a field army's group assault
+(`military::assault_forecast`) still on the waves (`forecast::decide_turn`); the barbarians'
+one-move units do not (their loops count only units with movement left).
 
 Measured (2026-11-29, `ffh battles` with the ground word `press:3`: the squad presses on to its
 third battle whatever the odds; 400 turns each, a city fortified 5 turns): the Champions' squad on
@@ -106,10 +107,11 @@ the Axemen's takes the city in 47.5% of turns and is wiped out in 38% (one battl
 Horsemen on the same 76% and 14%; against Walls the Champions' squad 4.5% and 63%; the Axemen's
 squad on itself 1% and 96.5%. The forecast of an assault that presses on is
 `Game::engage_forecast_assault` (2026-12-05; docs/CALIBRATION.md, "P1: the near-zero bin"): it
-moves the strikes the AI forecast under 10% that took the city out of that bin. Open: the AI's
-decisions still read the forecast of a turn (`engage_forecast_waves`, each unit once), so before
-its first battle it undervalues an assault; the new forecast is in the prediction ledger only
-(`strike3`, `assault3`).
+moves the strikes the AI forecast under 10% that took the city out of that bin. The strike
+decides on it since 2026-12-06 (docs/AI_LOG.md, "The strike on the pressing-on forecast"). Open:
+the AI's other decisions still read the forecast of a turn (`engage_forecast_waves`, each unit
+once, a plot's units as one force in the auto formation): the field attacks and the field armies'
+group assault.
 
 Naval and air combat stay the duel.
 

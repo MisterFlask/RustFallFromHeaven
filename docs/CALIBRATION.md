@@ -526,12 +526,14 @@ out (its last step said go and no attacker was left)):
 - *The AI stopped*: it presses on by `decide_turn` on the waves, which after the first battles
   play each remaining unit once (pressing on is not in them), and by the trade test. The
   estimate assumes the strike goes on as the rules allow; the AI ends it sooner. A decision that
-  reads `strike3` to start a strike must read it to go on, or the estimate and the act part.
+  reads `strike3` to start a strike must read it to go on, or the estimate and the act part
+  (done in P1c, below: the strike starts and goes on by it).
 - *Emptied, not entered*: the battle killed the last defender but nobody moved in. The strike
   orders each battle with one unit split out of its stack (`campaign::strike_forecast`); the
   rules move the ordering group in, and when that unit falls in the battle the city stands empty,
   while the strike loop ends on "no defender in sight". An AI gap in `campaign.rs` (not in this
-  ledger-only change): move a unit into an emptied city.
+  ledger-only change): move a unit into an emptied city (done in P1c, below: a unit of the squad
+  the rules send orders the battle, so the rules move it in).
 - `assault3` (3 turns) adds the strikes that did not come: of its acted 90-100 answers that
   held (19 of 81 on seeds 1-12, 14 of 89 on 101-112), 10 and 3 saw no strike at the city within
   the horizon (`acted` is the operation's phase, not the strike), 5 and 8 a strike the AI
@@ -553,8 +555,82 @@ plan with summons holds a copy of the game: the assault keeps at most
 and at most `FORECAST_MAX_ASSAULT_PLANS` = 256 plans a call (a battle past the bounds is not
 played); unbounded, the small squads' many plans ran a game out of memory (5.2 GB on seed 101).
 
-Open: no decision reads `strike3` or `attack3` yet (Phase 1c); `engage_forecast_waves` and
-`engage_forecast_if` keep the auto formation; the emptied city.
+Since 2026-12-06 the strike reads `strike3` and enters the city it empties (P1c, below). Open: no
+decision reads `attack3` yet; `engage_forecast_waves` and `engage_forecast_if` keep the auto
+formation.
+
+### P1c: the strike on `strike3` (2026-12-06)
+
+docs/AI_ARCHITECTURE.md, Phase 1c, the first gate. The strike (`campaign::strike_forecast`, and
+the ring test of `build_op` that sets the strike phase) starts and goes on by
+`forecast::decide_assault`, the estimate the ledger records as `strike3`, at the same bars, and
+each battle is ordered by a unit of the squad the rules send, so a battle that empties the city
+enters it (docs/AI_LOG.md, "The strike on the pressing-on forecast"). Seeds 1-12 as in P1: *base*
+the P1 games, *entering* the order by the squad alone, *on `strike3`* both. A decision that reads
+an estimate chooses its acted slice by it, so the acted columns differ in more than the estimate:
+in the base the waves chose the strikes, now `strike3` does (the answers it over-rates are the
+ones acted on).
+
+`strike3`, acted:
+
+| bin | base | entering | on `strike3` |
+|---|---|---|---|
+| 0-9 | 138 / 1% | 92 / 5% | 27 / 4% |
+| 10-19 | 21 / 33% | 16 / 25% | 7 / 43% |
+| 20-29 | 14 / 0% | 6 / 0% | 3 / 33% |
+| 30-39 | 8 / 12% | 8 / 38% | 2 / 0% |
+| 40-49 | 12 / 25% | 11 / 27% | - |
+| 50-59 | 9 / 22% | 6 / 33% | 2 / 50% |
+| 60-69 | 5 / 60% | 11 / 45% | 12 / 33% |
+| 70-79 | 11 / 45% | 6 / 33% | 12 / 33% |
+| 80-89 | 18 / 33% | 8 / 50% | 18 / 44% |
+| 90-100 | 124 / 90% | 136 / 82% | 130 / 82% |
+| predicted / observed | 47% / 39% | 56% / 47% | 77% / 61% |
+| Brier / skill | 0.111 / +0.53 | 0.150 / +0.40 | 0.198 / +0.17 |
+
+Declined, the three took no city (167, 77 and 116 answers, predicted 9%, 11% and 3%). All answers
+together: 527, 377 and 329; skill +0.48, +0.42 and +0.45; at 50%, precision 70%, 71% and 71%,
+recall 91%, 89% and 96%. `strike2` (the waves, now beside the decision) acted: 0-9 289 / 26%,
+230 / 35%, 149 / 50%; skill -0.05, -0.32, -0.79.
+
+How the acted strikes ended (as above; *emptied*: no defender in sight after the battles, nobody
+moved in):
+
+| `strike3` acted | n | taken | AI stopped | emptied | ran out |
+|---|---|---|---|---|---|
+| entering, 0-9 | 92 | 5 | 84 | 0 | 3 |
+| entering, 10-89 | 72 | 23 | 40 | 0 | 9 |
+| entering, 90-100 | 136 | 112 | 13 | 0 | 11 |
+| on `strike3`, 0-9 | 27 | 1 | 25 | 0 | 1 |
+| on `strike3`, 10-89 | 56 | 21 | 33 | 0 | 2 |
+| on `strike3`, 90-100 | 130 | 107 | 19 | 0 | 4 |
+
+- The strikes acted under 10% fell from 138 to 27, all 27 started on the siege trade
+  (`Est::trade_favours`: the guards worn down, not the city taken); the emptied cities from the
+  base's to none.
+- *The AI stopped* is what is left above the bin. Of the 49 acted answers at 60% or more that
+  took no city, 44 were strikes the go-on gate stopped (16 after the first battle, 11 after the
+  second, 17 later), 5 ran out. At the stop the forecast of the rest of the assault stood at a
+  median 35% (quartiles 15% and 48%; 10 of the 44 at 50% or more without the better trade).
+  `strike3` is the chance of the assault pressed on to the end; the strike presses on only while
+  what is left still clears its bar, so from 60% to 89% it took the city 33% to 44% of the time.
+  Either the forecast plays the strike as it stops (the gate inside each run) or the gate goes on
+  lower once started: the next step, measured at its firings.
+- A variant with the ring test as a screen (10 runs, 20 near a bar) read the same within noise
+  (acted 76% / 65%, skill +0.14) and was not kept: it did not save time (docs/AI_LOG.md).
+
+**Cost.** The assault forecast's time is in its battle plans, not its runs: a plan per attacking
+squad, formation and defenders left, shared by the call's runs and at most
+`FORECAST_MAX_ASSAULT_PLANS` (256) a call. On the ring (telemetry off) a call took 91-165 ms at
+20-60 runs (seeds 1, 3, 4, 8) and 57-252 ms at 10-20 (seeds 1, 4, 8, 9, 11); a go-on call 4-149
+ms; the waves 5-12 ms.
+When the plan bound stops a run, the run ends where it stands (`preview.rs`): a large ring's
+forecast can stop short of battles the strike would fight (not measured).
+
+Open: the go-on gate against the forecast that started the strike (above); the assault's cost
+(docs/AI_LOG.md, "The strike on the pressing-on forecast"); `engage_forecast_waves` and
+`engage_forecast_if` keep the auto formation; the field attacks and the field armies' group
+assault (`military::assault_forecast`) still read the waves.
 
 ## Incoming attacks (`threat.rs`)
 
