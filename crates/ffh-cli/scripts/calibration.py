@@ -27,7 +27,8 @@ The kinds come in two sorts, told apart by their answers:
   --threshold (predicted yes = pct >= threshold) with precision and recall.
 
 --slice KEY splits by a field of the prediction (`acted`, `civ`) or of its ctx (`src`, `vs_civ`,
-`barbarian`, ...); --by civ is --slice civ. `--slice acted` puts each kind's acted and declined
+`barbarian`, ...; `ctx.KEY` reads the ctx alone, for a ctx key that shares a prediction field's
+name, e.g. `ctx.kind`); --by civ is --slice civ. `--slice acted` puts each kind's acted and declined
 answers (the prediction's `acted`: whether the AI acted on the estimate) beside the whole, one
 reliability table with a column group each; a kind that does not record it has the whole only.
 A declined estimate is not tested by an action of ours, so judge calibration on the acted slice
@@ -113,7 +114,9 @@ def load(paths):
 
 
 def field(e, key):
-    if key in e and key != 'ctx':
+    if key.startswith('ctx.'):
+        v = (e.get('ctx') or {}).get(key[4:], '-')
+    elif key in e and key != 'ctx':
         v = e[key]
     else:
         v = (e.get('ctx') or {}).get(key, '-')
