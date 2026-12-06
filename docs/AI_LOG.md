@@ -32,6 +32,105 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The undefended barbarian falls, counted; the Palisade before the siege (2026-12-06; counted; two `FortifyBuilding` variants measured, not kept)
+
+docs/AI_ARCHITECTURE.md, Phase 5b and section 7.5: recount the cities lost to barbarians, then
+build the half the counts point to. Counted at Quick on seeds 1-12, 300 turns, six civs,
+Standard, base `7794856`, with a throwaway instrument: each AI city with a raider within 6 plots
+or besieged, at the end of its owner's turn (its garrison, guards and their type, threat, queue,
+the ladder's or the governor's choice, the guard upgrade it could build and in how many turns,
+the owner's land military within 5 plots with the military chain's job of the last 5 turns).
+
+**The counts.** 60 AI cities were taken by barbarians (5.0 a game; 46 on seeds 1-6, against the
+71 of section 7.5). 16 of them had changed owner without conquest or trade at most 6 turns
+before (14 revolted in from the barbarians): a change of owner removes the guards, so they had
+none (seed 1: one plot revolted in and fell again four times; seed 6: two plots of one player,
+six times). The other 44:
+- **The defender at the first engagement** of the last siege: the guards full in 42, no soldier
+  in 10. (The autopsy's `def_n`, and so section 1.2's "undefended", counts soldiers: guards have
+  no combat rating.) At the fall no soldier in 35. The guards at the fall: Town Guards 24, Palace
+  Guards (capitals) 11, Wall Guards 5, Palisade Guards 4.
+- **What the city built**: a defender led its queue at the fall in 43 (Warrior 33, Bloodpet 5,
+  Archer 2, Wood Golem 2, others 2), put there by `production` 32, `emergency` 8,
+  `governor_yield` 2, `governor` 1, `expansion` 1; 33 were governed.
+- **Survival**: the garrison was endangered (`oracle::garrison_endangered`) within 20 turns of the
+  fall in all 44, and the emergency switch or the governor's yield wrote in 26; 17 gained no
+  soldier in those 20 turns. At the first engagement the city's best defender was 7 turns or
+  more away in 24 (16-17 turns in 11).
+- **The raider in sight**: within 3 plots for 3-5 turns before the fall in 12, 7-8 in 6, 11 or
+  more in 26; within 6 plots 8 turns or more in 39. First engagement to the fall: 1 turn in 8,
+  2-4 in 15, 5 or more in 21.
+- **The owner's units within 5 plots**, in 29 of the cities: garrisoning another city (16 cities,
+  33 units), `DefendCity` (10, 31), walking to a garrison (8, 9), in the field (6), an operation
+  (1). With the city's garrison they matched the raiders' attack within 4 plots at the first
+  engagement in 9. The owner attacked the besiegers within 2 plots in 15 (30 attacks, 20 won, 17
+  raiders killed for 9 units).
+- **The sieges**: 454 battles, 330 of them a lone soldier or two wiped out with no loss to the
+  band; the defenders lost 510 units, the bands 47. A soldier is its own squad and defends before
+  the guards (docs/SIEGES.md), and a band attacks when its forecast against the defending squad
+  wins or the trade favours it (`units::band_goes`): each soldier trained during a siege was
+  attacked alone.
+
+Survival already fires (the production half of 7.5 has nothing left to switch), the nearby units
+could rarely match the band (the 3a half), and what the cities built died alone. The guards'
+upgrade looked like the lever: over every episode of a raider within 6 plots of a non-capital
+city whose raiders within 4 plots reached twice its garrison's defense, Town-Guard cities were
+attacked in 38% and fell in 11% (41 of 362), Palisade-Guard cities attacked in 26% and fell in 1%
+(1 of 80). The Palisade needs no tech and costs 40; when a raider first came within 6 plots, 32
+of the 44 could build a guard upgrade, 17 in fewer turns than the raiders took to attack. Two
+variants of section 7.2's `FortifyBuilding` demand (`production::fortification`: in a city with
+Town Guards and no enemy next to it, as a besieged city's guards keep their type, the building
+that raises their rank soonest), base / new:
+
+**1. The Palisade before the soldier (not kept).** While the garrison is endangered, the upgrade
+before the soldier: the ladder's step 1, the governor's garrison step, the emergency switch, the
+governor's yield. Firing episodes (consecutive turns of the condition; in the base, the same
+condition with the soldier chosen) 386 / 338. Within 20 turns of the last firing the city fell
+to barbarians in 25 (6.5%) / 29 (8.6%), to a civilization in 45 / 25. The guards were upgraded
+before the siege or the first attack in 60 / 94 episodes; the siege came first in 166 / 146, and
+those cities, now without their soldier, fell to barbarians 10 / 17 times. By the Palisade's
+build time at the firing: 5 turns or less 8 of 153 / 2 of 81, 6-10 turns 9 of 106 / 9 of 77, 11
+or more 8 of 127 / 18 of 180. 17 / 25 cities fell to barbarians within 30 turns of a firing:
+at the fall all had no soldier and no Palisade in the queue, 16 / 25 were besieged, and 17 / 20
+still had Town Guards. Rush probe (Hippus, seeds 1-6), the standard AIs: at the firings falls to
+barbarians 4 / 7, to civilizations 44 / 26; the Rush took 42 / 50 cities.
+
+**2. The Palisade before the siege (not kept).** The same building once the garrison is in place
+(after the ladder's quota, after the governor's garrison step) while a barbarian lair or unit is
+within 6 plots; an endangered city trains its soldier as before. Episodes 867 / 712 (city-turns
+9,098 / 5,383; the step chosen on 4,101). Thirty turns after the start the guards were Palisade
+Guards 119 / 322 times, Town Guards 367 / 124, Wall Guards 175 / 93 (after the Palisade, the
+Walls raise the guards two ranks instead of three, and `building_value` credits them a third
+less). At the first attack in the episode's span the
+guards were Palisade Guards 9 / 50 times of 161 / 159; attacked, Town-Guard cities fell to
+barbarians 27 of 126 / 19 of 91, Palisade-Guard cities 1 of 9 / 6 of 50. Within 30 turns of the
+episode the city fell to barbarians 29 (3.3%) / 26 (3.7%), to a civilization 33 / 26. Rush probe
+(seeds 2-6): at the firings falls to barbarians 8 / 0, to civilizations 19 / 28; the Rush took
+33 / 41 cities.
+
+Broad, in diverged games and not the criterion: cities taken by barbarians 60 / 101 (variant 1)
+/ 99 (variant 2), carried by a few seeds (seeds 1 and 3 had 64 of variant 1's, 21 in the base;
+seeds 2, 9 and 11 had 51 of variant 2's, 6 in the base); cities taken by civilizations 223 / 188
+/ 185. No guardrail was
+played: neither variant was kept.
+
+**3. What it implies.**
+- The 1% against 11% was confounded: the cities with a Palisade were the ones that had had the
+  time and the hammers for it. Built on demand, attacked Palisade-Guard cities fell in 12%,
+  Town-Guard ones in 21%, and what the demand cost (the soldier in variant 1, Walls and other
+  builds in 2) took back what it saved. `FortifyBuilding` wants Layer 1's `lost_with_building`
+  (7.2): the forecast of this city with the upgraded guards against the band in sight, not a rate
+  read off other cities.
+- Many of these falls are small cities (population 1-2 in 17 of the 44) whose soldier was 7 or
+  more turns away at the first engagement (24 of the 44): an order in the city comes late, the
+  garrison they lack has to come from elsewhere (3a), and the nearby units matched the band in 9
+  of 44.
+- The lone soldier: 330 of the 454 siege battles were a soldier or two fighting before the
+  guards, alone. Whether a soldier in a city fights in the guards' squad is a rules question for
+  the owner (docs/SIEGES.md); for the AI, a soldier trained during a siege buys one battle.
+- The 16 cities that changed owner without conquest (14 revolted in from the barbarians) and
+  fell back within 6 turns without guards are a rules question too.
+
 ## The raiding party's walk, continued (2026-12-06; `merge_here` keeps off the party's units: kept; the walk's reach from the rules: kept, a no-op; the war's view at the declaration and the party not taking units: not kept)
 
 The three causes the previous entry left, one change each, in its own commit. Throwaway trace
