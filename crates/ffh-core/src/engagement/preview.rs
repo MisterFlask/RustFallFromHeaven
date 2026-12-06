@@ -947,9 +947,11 @@ impl Game {
     /// earlier battles is carried into the battle, not into the choice of the squad, as for the
     /// defenders. A battle whose formation holds a unit pressing on is not struck by the city's
     /// buildings (assault.rs). In each run the battles go on until the plot falls, no unit can
-    /// attack, [`FORECAST_MAX_ASSAULT_BATTLES`] battles, or a battle that would need a plan past
-    /// the bounds of [`FORECAST_MAX_ASSAULT_PLANS`]; the defenders as in `engage_forecast_waves`
-    /// (the fallen and fled gone, the survivors' damage kept).
+    /// attack, or [`FORECAST_MAX_ASSAULT_BATTLES`] battles; the defenders as in
+    /// `engage_forecast_waves` (the fallen and fled gone, the survivors' damage kept). A run that
+    /// would need a plan past the bounds of [`FORECAST_MAX_ASSAULT_PLANS`] is cut short and left
+    /// out: the chances and losses are over the runs played to their end (`runs` counts every run
+    /// played).
     ///
     /// The result as `engage_forecast_waves`'s (the plot falls by the last battle, the last
     /// battle's verdict and lines); `per`: every unit committed in some run, the attackers in the
@@ -1064,16 +1066,21 @@ impl Game {
         // out (a reserve that fell, say) do not change the battle.
         type Key = (usize, Vec<Place>, Vec<UnitId>);
         let mut plans: BTreeMap<Key, Option<(Plan, Vec<BattleEffect>)>> = BTreeMap::new();
+        // The battles past the bound on plans with summons (their plan is not made).
+        let mut past_bound: std::collections::BTreeSet<Key> = std::collections::BTreeSet::new();
         let (mut built, mut copies) = (1usize, first.0.scratch.is_some() as usize);
         plans.insert((k0, form0, view0.candidates.clone()), Some(first));
         let mut rng = Rng::new(seed);
         let n = units.len();
-        // Per attacker (index into `units`) and per defender: runs it fought in, fell, escaped.
+        // Over the runs counted (not cut short by a bound), per attacker (index into `units`) and
+        // per defender: runs it fought in, fell, escaped.
         let (mut att_in, mut att_fell, mut att_esc) = (vec![false; n], vec![0i64; n], vec![0i64; n]);
         let mut def_stat: BTreeMap<UnitId, (i64, i64)> = BTreeMap::new();
-        let (mut wiped, mut falls, mut repulsed, mut won) = (0i64, 0i64, 0i64, 0i64);
+        let (mut wiped, mut falls, mut repulsed, mut won, mut counted) = (0i64, 0i64, 0i64, 0i64, 0i64);
         let mut out: Vec<Forecast> = Vec::new();
         for played in 1..=total {
+            // The run needed a battle past the bounds: it is left out of the forecast.
+            let mut cut = false;
             let mut ov = UnitOverlay::with_declared(view0.declared.as_ref());
             let mut alive: Vec<UnitId> = view0.candidates.clone();
             let (mut left, mut begun) = (left0.clone(), begun0.clone());
@@ -1095,8 +1102,9 @@ impl Game {
                 let key = (k, formation, alive.clone());
                 if !plans.contains_key(&key) {
                     // Bounded in memory and time (FORECAST_MAX_ASSAULT_PLANS): a battle past the
-                    // bounds is not played (the run ends where it stands).
+                    // bounds is not played (the run is cut short).
                     if built >= FORECAST_MAX_ASSAULT_PLANS {
+                        cut = true;
                         break;
                     }
                     built += 1;
@@ -1105,13 +1113,17 @@ impl Game {
                         copies += 1;
                         if copies > FORECAST_MAX_ASSAULT_COPIES_MADE {
                             made = None;
+                            past_bound.insert(key.clone());
                         } else if plans.values().flatten().filter(|m| m.0.scratch.is_some()).count() >= FORECAST_MAX_ASSAULT_COPIES {
                             plans.retain(|_, m| m.as_ref().map_or(true, |m| m.0.scratch.is_none()));
                         }
                     }
                     plans.insert(key.clone(), made);
                 }
-                let Some((plan, pre)) = plans[&key].as_ref() else { break };
+                let Some((plan, pre)) = plans[&key].as_ref() else {
+                    cut = past_bound.contains(&key);
+                    break;
+                };
                 let g = plan.scratch.as_deref().unwrap_or(self);
                 let s = &plan.setup;
                 let index = |u: UnitId| units.iter().position(|&x| x == u);
@@ -1183,30 +1195,34 @@ impl Game {
                     break;
                 }
             }
-            falls += fell_plot as i64;
-            won += last_won as i64;
-            wiped += (fell_plot || last[1]) as i64;
-            repulsed += (!fell_plot && last[0]) as i64;
-            for j in (0..n).filter(|&j| fought[j]) {
-                att_in[j] = true;
-                if dead[j] {
-                    att_fell[j] += 1;
-                } else if withdrew[j] {
-                    att_esc[j] += 1;
+            if !cut {
+                counted += 1;
+                falls += fell_plot as i64;
+                won += last_won as i64;
+                wiped += (fell_plot || last[1]) as i64;
+                repulsed += (!fell_plot && last[0]) as i64;
+                for j in (0..n).filter(|&j| fought[j]) {
+                    att_in[j] = true;
+                    if dead[j] {
+                        att_fell[j] += 1;
+                    } else if withdrew[j] {
+                        att_esc[j] += 1;
+                    }
+                }
+                for (u, (_, fell, fled)) in defs {
+                    let e = def_stat.entry(u).or_insert((0, 0));
+                    if fell {
+                        e.0 += 1;
+                    } else if fled {
+                        e.1 += 1;
+                    }
                 }
             }
-            for (u, (_, fell, fled)) in defs {
-                let e = def_stat.entry(u).or_insert((0, 0));
-                if fell {
-                    e.0 += 1;
-                } else if fled {
-                    e.1 += 1;
-                }
-            }
-            // The stages these runs complete.
+            // The stages these runs complete: rates over the runs counted (with none counted, a
+            // forecast of nothing: the plot does not fall and no one is lost).
             let mut stop = false;
             while out.len() < stages.len() && stages[out.len()] == played {
-                let r = played as i64;
+                let r = counted.max(1);
                 let per_mille = |k: i64| (k * 1000 / r) as i32;
                 let x100 = |k: i64| (k * 100 / r) as i32;
                 let per: Vec<PreviewFighter> = (0..n)
@@ -1254,11 +1270,13 @@ pub const FORECAST_MAX_ASSAULT_BATTLES: usize = 24;
 /// The plans with the same summons share one copy, from the forecast's memo of the copies it made
 /// (`SummonCopies`, which keeps [`FORECAST_MAX_ASSAULT_COPIES`] as well; the waves keep one too),
 /// so the last bound counts the plans with summons, not the copies (a forecast makes at most a
-/// few). A run that needs a plan past a bound ends where it stands, counted as the city not
-/// falling, so a forecast cut short reads low: 6% of the AI's assault forecasts, 39% of those of
-/// 30 attackers or more (docs/AI_LOG.md, "The copy bound counts the copies": playing them out took
+/// few). A run that needs a plan past a bound is cut short and left out of the forecast. Counted
+/// as the city not falling, as before, the runs cut short made a forecast read low: 13% of the
+/// AI's assault calls on seeds 1-12 had runs cut, almost all by the copy bound, and against the
+/// same forecast unbounded they read 230 per mille low on average; left out, 9 high
+/// (docs/AI_LOG.md, "Cut runs left out of the assault forecast"). Playing them out instead took
 /// 4% more of a game's CPU and longer slowest turns, and took the same cities for the same losses
-/// at the decisions it moved; not kept).
+/// at the decisions it moved (docs/AI_LOG.md, "The copy bound counts the copies"; not kept).
 pub const FORECAST_MAX_ASSAULT_PLANS: usize = 256;
 pub const FORECAST_MAX_ASSAULT_COPIES: usize = 2;
 pub const FORECAST_MAX_ASSAULT_COPIES_MADE: usize = 24;

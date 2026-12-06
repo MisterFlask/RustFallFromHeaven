@@ -108,7 +108,10 @@ Horsemen on the same 76% and 14%; against Walls the Champions' squad 4.5% and 63
 squad on itself 1% and 96.5%. The forecast of an assault that presses on is
 `Game::engage_forecast_assault` (2026-12-05; docs/CALIBRATION.md, "P1: the near-zero bin"): it
 moves the strikes the AI forecast under 10% that took the city out of that bin. The strike
-decides on it since 2026-12-06 (docs/AI_LOG.md, "The strike on the pressing-on forecast"). Open:
+decides on it since 2026-12-06 (docs/AI_LOG.md, "The strike on the pressing-on forecast"). Its
+bounds in memory and time (`FORECAST_MAX_ASSAULT_PLANS`, `FORECAST_MAX_ASSAULT_COPIES_MADE`) cut
+a run that needs a battle plan past them short; such a run is left out of the forecast (2026-12-06;
+before, it counted as the city not falling). Open:
 the AI's other decisions still read the forecast of a turn (`engage_forecast_waves`, each unit
 once, a plot's units as one force in the auto formation): the field attacks and the field armies'
 group assault.

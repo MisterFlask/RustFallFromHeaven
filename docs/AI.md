@@ -1160,7 +1160,10 @@ under 25% of the defenders' (`HOPELESS_PCT`). The assault forecast costs 90-170 
 large ring (its battle plans, not its runs: fewer runs did not save time), the waves 5-12 ms; on
 seeds 1-12 the strike's assault forecasts took 12 s of a 300-turn game, a third of the base's
 game time, most of it the phase's ring test, played every turn the ring stands next to the city
-(docs/AI_LOG.md, "The strike on the pressing-on forecast"; open). Left on `combat_sim`: the
+(docs/AI_LOG.md, "The strike on the pressing-on forecast"; open). A run of the assault forecast
+cut short by its bounds on plans and copies is left out of the estimate (2026-12-06; it had
+counted as the city not falling, so the large assaults read 230 per mille low where cut, 13% of
+the calls; docs/AI_LOG.md, "Cut runs left out of the assault forecast"). Left on `combat_sim`: the
 march and gather decisions (`ok_all`, `ok_near`), the one-turn concentration test, the casters'
 share of a decisive strike, the hunt's target pre-filter in `hunt` before the stack is next to it
 (judged as if from its staging plot), and the war gate. Measured: "The improvement scheme", item 3.
