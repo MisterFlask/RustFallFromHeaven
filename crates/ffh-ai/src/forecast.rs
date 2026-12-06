@@ -205,6 +205,16 @@ enum Mode {
 
 #[allow(clippy::too_many_arguments)]
 fn forecast_in(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extras: &[UnitId], runs: i32, when: ForecastTurn, war: WarTest) -> Option<Forecast> {
+    forecast_staged(g, cache, mode, attacks, target, extras, &[runs], when, war, &|_| false).pop().flatten()
+}
+
+/// The forecasts of `attacks` with `stages[0]` runs, then, while `go_on` says so of the last one,
+/// with `stages[1]` runs, and so on: each the forecast [`forecast_in`] gives with its runs, through
+/// `cache` under its own key. The assault plays the stages it does not find in the cache in one
+/// call of the rules ([`Game::engage_forecast_assault_staged`]: its battle plans, most of its cost,
+/// made once); the other modes play each stage on its own. `None` for a refused stage, the last.
+#[allow(clippy::too_many_arguments)]
+fn forecast_staged(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extras: &[UnitId], stages: &[i32], when: ForecastTurn, war: WarTest, go_on: &dyn Fn(&Forecast) -> bool) -> Vec<Option<Forecast>> {
     // Canonical inputs: the same units in any order are the same battle.
     let mut seen: Vec<UnitId> = Vec::new();
     let mut att: Vec<(Vec<UnitId>, PlotIdx)> = Vec::new();
@@ -218,46 +228,82 @@ fn forecast_in(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<Unit
         }
     }
     if att.is_empty() {
-        return None;
+        return vec![None];
     }
     let mut ext: Vec<UnitId> = extras.iter().copied().filter(|u| !seen.contains(u)).collect();
     ext.sort();
     ext.dedup();
-    let play = || match mode {
-        Mode::One => g.engage_forecast_if(&att[0].0, att[0].1, target, &ext, runs, ForecastSight::Defender, when).ok(),
-        Mode::Waves => g.engage_forecast_waves_war(&att, target, &ext, runs, ForecastSight::Defender, when, war).ok(),
-        Mode::Assault => g.engage_forecast_assault_war(&att, target, &ext, runs, ForecastSight::Defender, when, war).ok(),
+    // The stages `from` on (one call of the rules for the assault), each `None` when refused.
+    let play = |from: &[i32]| -> Vec<Option<Forecast>> {
+        let one = |runs: i32| match mode {
+            Mode::One => g.engage_forecast_if(&att[0].0, att[0].1, target, &ext, runs, ForecastSight::Defender, when).ok(),
+            Mode::Waves => g.engage_forecast_waves_war(&att, target, &ext, runs, ForecastSight::Defender, when, war).ok(),
+            Mode::Assault => unreachable!(),
+        };
+        if mode == Mode::Assault {
+            return g.engage_forecast_assault_staged(&att, target, &ext, from, ForecastSight::Defender, when, war, go_on).map_or_else(|_| vec![None], |v| v.into_iter().map(Some).collect());
+        }
+        let mut out = Vec::new();
+        for &runs in from {
+            let f = one(runs);
+            let more = f.as_ref().is_some_and(go_on);
+            out.push(f);
+            if !more {
+                break;
+            }
+        }
+        out
     };
-    let Some(cache) = cache else { return play() };
-    cache.calls.set(cache.calls.get() + 1);
-    let mut key: Vec<u32> = Vec::with_capacity(seen.len() + ext.len() + 2 * att.len() + 4);
+    let Some(cache) = cache else { return play(stages) };
     // The mode (one battle 0, waves 1, assault 4), + 2 on the attacker's next turn.
     let mode_key = match mode {
         Mode::One => 0,
         Mode::Waves => 1,
         Mode::Assault => 4,
     };
-    key.extend([mode_key + 2 * (when == ForecastTurn::Next) as u32, target.0, runs as u32]);
-    if let WarTest::DeclareWar(t) = war {
-        key.extend([u32::MAX - 2, t.0 as u32]);
-    }
-    for (u, from) in &att {
-        key.push(from.0);
-        key.extend(u.iter().map(|x| x.0));
-        key.push(u32::MAX);
-    }
-    key.push(u32::MAX - 1);
-    key.extend(ext.iter().map(|u| u.0));
+    let key_of = |runs: i32| -> Vec<u32> {
+        let mut key: Vec<u32> = Vec::with_capacity(seen.len() + ext.len() + 2 * att.len() + 4);
+        key.extend([mode_key + 2 * (when == ForecastTurn::Next) as u32, target.0, runs as u32]);
+        if let WarTest::DeclareWar(t) = war {
+            key.extend([u32::MAX - 2, t.0 as u32]);
+        }
+        for (u, from) in &att {
+            key.push(from.0);
+            key.extend(u.iter().map(|x| x.0));
+            key.push(u32::MAX);
+        }
+        key.push(u32::MAX - 1);
+        key.extend(ext.iter().map(|u| u.0));
+        key
+    };
     let involved: Vec<UnitId> = seen.iter().chain(&ext).copied().collect();
     let fp = fingerprint(g, &involved, target);
-    if let Some((f, out)) = cache.map.borrow().get(&key) {
-        if *f == fp {
-            return out.clone();
+    let mut out: Vec<Option<Forecast>> = Vec::new();
+    let mut i = 0;
+    while i < stages.len() {
+        cache.calls.set(cache.calls.get() + 1);
+        let cached = cache.map.borrow().get(&key_of(stages[i])).filter(|(f, _)| *f == fp).map(|(_, f)| f.clone());
+        let got = match cached {
+            Some(f) => vec![f],
+            None => {
+                let got = play(&stages[i..]);
+                for (k, f) in got.iter().enumerate() {
+                    if k > 0 {
+                        cache.calls.set(cache.calls.get() + 1);
+                    }
+                    cache.played.set(cache.played.get() + 1);
+                    cache.map.borrow_mut().insert(key_of(stages[i + k]), (fp, f.clone()));
+                }
+                got
+            }
+        };
+        i += got.len();
+        let more = got.last().is_some_and(|f| f.as_ref().is_some_and(go_on));
+        out.extend(got);
+        if !more {
+            break;
         }
     }
-    cache.played.set(cache.played.get() + 1);
-    let out = play();
-    cache.map.borrow_mut().insert(key, (fp, out.clone()));
     out
 }
 
@@ -354,7 +400,7 @@ pub fn attack_verdict(g: &Game, units: &[UnitId], u: UnitId, from: PlotIdx, targ
 
 /// Battles played in a decision's first look ([`decide_turn`], [`decide_assault`]): a third of
 /// [`RUNS`]. The forecast's seed does not depend on the runs, so these are the first runs of the
-/// full one.
+/// full one (an assault plays both looks in one call of the rules, its battle plans made once).
 pub const FAST_RUNS: i32 = 20;
 /// A first look whose `p_take` is this close to one of the decision's bars (per mille; about two
 /// standard errors of a 20-run estimate of a 50% chance) is played again with [`RUNS`].
@@ -382,15 +428,16 @@ fn decide_in(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<UnitId
     if !crate::view::sees_units(g, team, target) {
         return None;
     }
-    let play = |runs: i32| forecast_in(g, cache, mode, attacks, target, &[], runs, ForecastTurn::Now, WarTest::AtWar);
-    let fast = play(FAST_RUNS)?;
-    let near = bars.iter().any(|&b| (fast.falls_permille - b).abs() < RECHECK_MARGIN);
-    if near || checked.is_some() {
-        let full = play(RUNS);
+    let near = |f: &Forecast| bars.iter().any(|&b| (f.falls_permille - b).abs() < RECHECK_MARGIN);
+    // (One call of the rules for both looks of an assault: its plans made once.)
+    let mut looks = forecast_staged(g, cache, mode, attacks, target, &[], &[FAST_RUNS, RUNS], ForecastTurn::Now, WarTest::AtWar, &|f| near(f) || checked.is_some()).into_iter();
+    let fast = looks.next().flatten()?;
+    if near(&fast) || checked.is_some() {
+        let full = looks.next().flatten();
         if let (Some(c), Some(f)) = (checked, full.as_ref()) {
             c.set(f.falls_permille);
         }
-        if near {
+        if near(&fast) {
             return full;
         }
     }
