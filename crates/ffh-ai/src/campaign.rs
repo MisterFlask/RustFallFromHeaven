@@ -619,9 +619,10 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
     // overwhelming force against a target that only hardens while it waits. Taking territory at
     // acceptable risk is the point; a lone unit still never qualifies (it cannot clear a city).
     let forecast = crate::military::forecast_on(g, p);
-    // On the forecast (switch `FORECAST`): the adjacent ring's battles this turn take the city
-    // at the strike's bar ([`strike_bar`]), or decisively ([`DECISIVE_BAR`], the reserve of the
-    // rule below).
+    // On the forecast (switch `FORECAST`): the adjacent ring's battles this turn, pressing on
+    // as the rules allow (`forecast::decide_assault`, which the strike reads to go on), take the
+    // city at the strike's bar ([`strike_bar`]), or decisively ([`DECISIVE_BAR`], the reserve of
+    // the rule below).
     // (Also, as the strike's own rule: a city whose guards the ring's battles wear down at a
     // trade that favours us, `Est::trade_favours`; a guarded city is never taken in one turn's
     // battles.)
@@ -630,7 +631,7 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
         let attacks = ring_attacks(g, p, tp, &adj);
         let bar = strike_bar(g, p);
         let n_units = attacks.iter().map(|a| a.0.len() as i32).sum::<i32>();
-        crate::forecast::decide_turn(g, Some(&v.forecasts), &attacks, tp, &[bar, DECISIVE_BAR], None).map(|f| {
+        crate::forecast::decide_assault(g, Some(&v.forecasts), &attacks, tp, &[bar, DECISIVE_BAR], None).map(|f| {
             ring_trade = crate::forecast::Est::of(&f).trade_favours(n_units);
             f.falls_permille
         })
@@ -1243,12 +1244,13 @@ fn fighting_squad(g: &Game, p: PlayerId, from: PlotIdx, tp: PlotIdx) -> Vec<Unit
 /// holds no hero back; the rest in reserve for the next order), so the order of single attackers
 /// the strike computed from duel odds (collateral first, raised dead, the best odds, the cheapest
 /// sacrifice, heroes last) chose nothing but the plot. Here: before each battle, the forecast of
-/// the battles the units still able to attack fight this turn, the plot with the most of them
-/// first; the strike starts at [`strike_bar`] ([`DECISIVE_BAR`] for a probe) and goes on while the
-/// rest takes the city at that bar, or at `military::TRADE_BAR` with more of theirs expected to
-/// fall than ours (worn defenders heal if we stop). Each battle is ordered from the first plot,
-/// by a unit of the squad the rules send from there (so a battle that empties the city enters
-/// it), the one best able to take the city. Returns the battles ordered.
+/// the battles the units still able to attack fight this turn, pressing on as the rules allow
+/// (`forecast::decide_assault`: a unit that fought the city fights it again), the plot with the
+/// most of them first; the strike starts at [`strike_bar`] ([`DECISIVE_BAR`] for a probe) and
+/// goes on while the rest takes the city at that bar, or at `military::TRADE_BAR` with more of
+/// theirs expected to fall than ours (worn defenders heal if we stop). Each battle is ordered
+/// from the first plot, by a unit of the squad the rules send from there (so a battle that
+/// empties the city enters it), the one best able to take the city. Returns the battles ordered.
 fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 {
     let p = v.p;
     let team = v.team;
@@ -1288,7 +1290,7 @@ fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 
         let bar = if fights == 0 && op.probe { DECISIVE_BAR } else { strike_bar(g, p) };
         let tel = g.telemetry.on();
         let checked = std::cell::Cell::new(-1);
-        let e = crate::forecast::decide_turn(g, Some(&v.forecasts), &attacks, tp, &[bar, crate::military::TRADE_BAR], tel.then_some(&checked)).map(|f| crate::forecast::Est::of(&f));
+        let e = crate::forecast::decide_assault(g, Some(&v.forecasts), &attacks, tp, &[bar, crate::military::TRADE_BAR], tel.then_some(&checked)).map(|f| crate::forecast::Est::of(&f));
         // A city's guards (docs/SIEGES.md) fight last and are never all killed in one battle, so
         // a turn's battles rarely take a guarded city: the assault also goes (and presses on)
         // while the trade favours us (`Est::trade_favours`): the guards of a besieged city
