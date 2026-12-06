@@ -184,7 +184,8 @@ pub(crate) fn attack2(g: &Game, cache: Option<&Cache>, p: PlayerId, u: UnitId, q
 /// `holds2_now` and `holds2_reinforced`: the defensive forecast of city `c` ([`forecast::holds`])
 /// beside `peril`: the city is lost within [`CITY_LOST_HORIZON`] turns, pct its chance to fall as
 /// the garrison stands and with the reinforcements that can arrive first; de-duplicated by
-/// answer. Nothing when no stack threatens it.
+/// answer. Nothing when no stack threatens it. `holds3_now` and `holds3_reinforced`: the same
+/// with the attacks pressing on ([`crate::forecast::holds_pressing`]), beside them.
 pub(crate) fn holds2(g: &Game, cache: Option<&Cache>, flood: &mut Flood, p: PlayerId, c: CityId, peril: bool, threat: i32, defense: i32) {
     if !g.telemetry.on() {
         return;
@@ -196,12 +197,16 @@ pub(crate) fn holds2(g: &Game, cache: Option<&Cache>, flood: &mut Flood, p: Play
     let (x, y) = (g.cities[c].x, g.cities[c].y);
     let owners = format!("[{}]", h.owners.iter().map(|o| o.0.to_string()).collect::<Vec<_>>().join(","));
     let barbarian = h.owners.iter().any(|&o| g.player_is_barbarian(o));
-    for (kind, permille) in [("holds2_now", h.p_fall_now), ("holds2_reinforced", h.p_fall_reinforced)] {
+    // `holds3_*`: the same question with the attacks pressing on (docs/CALIBRATION.md, "P4").
+    let h3 = crate::forecast::holds_pressing(g, cache, flood, c);
+    for (kind, permille) in [("holds2_now", h.p_fall_now), ("holds2_reinforced", h.p_fall_reinforced), ("holds3_now", h3.p_fall_now), ("holds3_reinforced", h3.p_fall_reinforced)] {
         let pr = Prediction::new(kind, Outcome::CityLost { city: c }, CITY_LOST_HORIZON, permille / 10).score(permille as i64).per_answer();
         g.tel_prediction(p, pr, || {
             Obj::new()
                 .i("now", h.p_fall_now as i64)
                 .i("reinforced", h.p_fall_reinforced as i64)
+                .i("now3", h3.p_fall_now as i64)
+                .i("reinforced3", h3.p_fall_reinforced as i64)
                 .i("single_now", h.single_now as i64)
                 .i("union_now", h.union_now as i64)
                 .i("single_reinforced", h.single_reinforced as i64)
@@ -228,8 +233,11 @@ pub(crate) fn holds2(g: &Game, cache: Option<&Cache>, flood: &mut Flood, p: Play
 /// city, pct 0): the city is attacked within 3 / 6 / 10 turns. `lost2_as_is`, `lost2_reinforced`:
 /// it is lost within [`CITY_LOST_HORIZON`] turns, pct the chance it is attacked within them times
 /// the forecast of the expected force against the garrison as it stands / with the units of ours
-/// that arrive before it. All by answer. With events written, one `decision` event `threat` per
-/// call with every city's estimate and every stack (the misses' analysis reads it).
+/// that arrive before it. `approach3`, `approach6`, `approach10`: beside `incoming*`, the
+/// directional-approach baseline's answer for the same cities ([`crate::threat::Approach`]: the
+/// hostile stacks that can stand next to the city within 3 turns, no forecast). All by answer.
+/// With events written, one `decision` event `threat` per call with every city's estimate and
+/// every stack (the misses' analysis reads it).
 ///
 /// Recorded only with `FFH_AI_SHADOW_THREAT=1`: the estimator costs about 2.8 times the game's own
 /// time as built (docs/CALIBRATION.md), which every telemetry run would otherwise pay.
@@ -241,13 +249,16 @@ pub(crate) fn incoming(g: &Game, cache: &Cache, flood: &mut Flood, p: PlayerId, 
     }
     let t = threats(g, Some(cache), flood, p);
     let (mut floods, mut forecasts) = (t.floods as i64, t.forecasts as i64);
-    let mut rows: Vec<(CityId, Incoming)> = Vec::new();
+    // The directional-approach baseline beside it (docs/CALIBRATION.md, "P3").
+    let approach = crate::threat::Approach::of(g, flood, p);
+    let mut rows: Vec<(CityId, Incoming, crate::threat::ApproachCity)> = Vec::new();
     let mut threatened = 0;
     for c in g.players[p].cities.clone() {
         if !g.cities.contains(c) {
             continue;
         }
         let inc = incoming(g, Some(cache), flood, &t, c);
+        let ac = approach.city(g, c);
         floods += inc.floods as i64;
         forecasts += inc.forecasts as i64;
         let seen = inc.owners > 0;
@@ -293,8 +304,29 @@ pub(crate) fn incoming(g: &Game, cache: &Cache, flood: &mut Flood, p: PlayerId, 
                 let pr = Prediction::new(kind, Outcome::CityLost { city: c }, CITY_LOST_HORIZON, p10 * permille / 1000).score(permille as i64).per_answer();
                 g.tel_prediction(p, pr, || ctx(&inc));
             }
+            // `approach3`, `approach6`, `approach10`: the baseline's answer for the same city,
+            // the same outcome and horizon; ctx its facts and `incoming`'s pct beside it.
+            for (k, kind) in [(1, "approach3"), (2, "approach6"), (3, "approach10")] {
+                let pr = Prediction::new(kind, Outcome::CityAttackedBy { city: c, team: None }, HORIZONS[k], ac.p_attacked_within[k]).per_answer();
+                g.tel_prediction(p, pr, || {
+                    Obj::new()
+                        .b("stack", ac.eta.is_some())
+                        .i("eta", ac.eta.map_or(-1, |x| x as i64))
+                        .b("heading", ac.heading)
+                        .i("owners", ac.owners as i64)
+                        .i("units", ac.units as i64)
+                        .i("incoming", inc.p_attacked_within[k] as i64)
+                        .s("kind", inc.kind)
+                        .i("garrison", garrison)
+                        .b("barbarian", barbarian)
+                        .b("civ_war", civ_war)
+                        .i("x", x as i64)
+                        .i("y", y as i64)
+                        .end()
+                });
+            }
         }
-        rows.push((c, inc));
+        rows.push((c, inc, ac));
     }
     // The trace of the call: every city's estimate (with the military of the civilizations we are
     // not at war with near it) and every stack.
@@ -307,15 +339,16 @@ pub(crate) fn incoming(g: &Game, cache: &Cache, flood: &mut Flood, p: PlayerId, 
 const NEUTRAL_RADIUS: i32 = 4;
 
 /// The JSON of [`incoming`]'s trace: `cities` as `[id, x, y, p1, p3, p6, p10, as_is, reinforced,
-/// turns, [[owner, units]..]]` (the last: land military of civilizations not at war with us within
-/// [`NEUTRAL_RADIUS`]), `stacks` as `{o, n, x, y, sea, c: [[city, turns]..]}`, `forces` as `{o,
+/// turns, [[owner, units]..], a1, a3, a6, a10, eta, heading]` (`[[owner, units]..]`: land military
+/// of civilizations not at war with us within [`NEUTRAL_RADIUS`]; `a*`, `eta`, `heading`: the
+/// directional-approach baseline's answer, `crate::threat::Approach`), `stacks` as `{o, n, x, y, sea, c: [[city, turns]..]}`, `forces` as `{o,
 /// barb, t (the target city, -1: none), c: [[city, turns, when it takes it (-1: never), p_take]..]}`,
 /// `far` as `[[owner, units]..]` (hostile units that reach none of our cities).
-fn threat_trace(g: &Game, p: PlayerId, t: &crate::threat::Threats, rows: &[(CityId, crate::threat::Incoming)], floods: i64, forecasts: i64) -> String {
+fn threat_trace(g: &Game, p: PlayerId, t: &crate::threat::Threats, rows: &[(CityId, crate::threat::Incoming, crate::threat::ApproachCity)], floods: i64, forecasts: i64) -> String {
     let team = g.players[p].team;
     let cities: Vec<String> = rows
         .iter()
-        .map(|(c, inc)| {
+        .map(|(c, inc, ac)| {
             let (x, y) = (g.cities[*c].x, g.cities[*c].y);
             let mut nbr: std::collections::BTreeMap<i64, i64> = std::collections::BTreeMap::new();
             for dx in -NEUTRAL_RADIUS..=NEUTRAL_RADIUS {
@@ -336,7 +369,27 @@ fn threat_trace(g: &Game, p: PlayerId, t: &crate::threat::Threats, rows: &[(City
             }
             let nbr: Vec<String> = nbr.iter().map(|(o, n)| format!("[{o},{n}]")).collect();
             let a = &inc.p_attacked_within;
-            format!("[{},{},{},{},{},{},{},{},{},{},[{}]]", c.0, x, y, a[0], a[1], a[2], a[3], inc.p_lost_as_is, inc.p_lost_reinforced, inc.turns_until.unwrap_or(-1), nbr.join(","))
+            let b = &ac.p_attacked_within;
+            format!(
+                "[{},{},{},{},{},{},{},{},{},{},[{}],{},{},{},{},{},{}]",
+                c.0,
+                x,
+                y,
+                a[0],
+                a[1],
+                a[2],
+                a[3],
+                inc.p_lost_as_is,
+                inc.p_lost_reinforced,
+                inc.turns_until.unwrap_or(-1),
+                nbr.join(","),
+                b[0],
+                b[1],
+                b[2],
+                b[3],
+                ac.eta.unwrap_or(-1),
+                ac.heading as i32
+            )
         })
         .collect();
     let stacks: Vec<String> = t

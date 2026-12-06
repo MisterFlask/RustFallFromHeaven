@@ -39,6 +39,7 @@ mod mapprobe;
 mod branch;
 mod run;
 mod stats;
+mod threat_cost;
 
 use std::time::Instant;
 
@@ -118,6 +119,13 @@ fn cmd_autoplay(args: &[String], verbose: bool) {
     let (mut g, timed) = run::new_game(&cfg);
     let setup_time = t.elapsed();
     let ai_at_setup = timed.total();
+    // FFH_THREAT_COST=1: time the incoming-attack estimate before each civilization's turn, with
+    // telemetry off (an instrument: threat_cost.rs, docs/CALIBRATION.md "P3").
+    let threat_cost = std::env::var_os("FFH_THREAT_COST").map(|_| std::sync::Arc::new(threat_cost::ThreatCost::new()));
+    if let Some(tc) = &threat_cost {
+        let tc = tc.clone();
+        *timed.before_turn.lock().unwrap() = Some(std::sync::Arc::new(move |g: &ffh_core::game::Game, p| tc.measure(g, p)));
+    }
     let t = Instant::now();
     // FFH_ROUTE_PATHS=A,B: the route searches a game turn, turns A to B (an instrument).
     let window: Option<(i32, i32)> = std::env::var("FFH_ROUTE_PATHS").ok().and_then(|v| {
@@ -155,6 +163,11 @@ fn cmd_autoplay(args: &[String], verbose: bool) {
         stats.iter().map(|s| s.elapsed.as_secs_f64() * 1000.0).fold(0.0, f64::max),
         100.0 * ai_time.as_secs_f64() / play_time.as_secs_f64().max(1e-9)
     );
+    if let Some(tc) = &threat_cost {
+        for line in tc.report(play_time.saturating_sub(tc.total())) {
+            println!("{line}");
+        }
+    }
     if let Some(last) = stats.last() {
         println!("final checksum {:08x} at turn {}", last.checksum as u32, last.turn);
     }

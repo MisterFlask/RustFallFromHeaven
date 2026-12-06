@@ -495,6 +495,18 @@ fn stacks_near(g: &Game, flood: &mut Flood, p: PlayerId, cp: PlotIdx) -> Vec<Sta
 
 /// The city of ours `city` against the enemy stacks near it (module comment, [`Hold`]).
 pub fn holds(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
+    holds_in(g, cache, flood, city, false)
+}
+
+/// [`holds`] with each attack pressing on as the rules allow ([`forecast_assault`]: each battle
+/// the strongest squad on its plot, a unit that fought the city fighting it again, up to
+/// `ENGAGEMENT_ASSAULT_BATTLES` battles a turn) instead of each unit once in the auto formation
+/// ([`forecast_turn`]): the ledger's `holds3_*` beside `holds2_*` (docs/CALIBRATION.md, "P4").
+pub fn holds_pressing(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
+    holds_in(g, cache, flood, city, true)
+}
+
+fn holds_in(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId, pressing: bool) -> Hold {
     let p = g.cities[city].owner;
     let cp = g.city_plot(city);
     let stacks = stacks_near(g, flood, p, cp);
@@ -540,7 +552,8 @@ pub fn holds(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -
     // Each attack: its battles one after another (the stack's pool, then its reserve).
     let mut fall = |attacks: &[(Vec<UnitId>, PlotIdx)], extras: &[UnitId]| -> Option<i32> {
         forecasts += 1;
-        forecast_turn(g, cache, attacks, cp, extras, HOLD_RUNS, ForecastTurn::Next).map(|f| f.falls_permille)
+        let f = if pressing { forecast_assault(g, cache, attacks, cp, extras, HOLD_RUNS, ForecastTurn::Next) } else { forecast_turn(g, cache, attacks, cp, extras, HOLD_RUNS, ForecastTurn::Next) };
+        f.map(|f| f.falls_permille)
     };
     let (mut single_now, mut single_reinforced, mut any) = (0, 0, false);
     for s in &stacks {

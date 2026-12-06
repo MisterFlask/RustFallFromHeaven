@@ -19,11 +19,14 @@ use ffh_data::*;
 pub struct Timed {
     inner: ControllerRef,
     pub nanos: AtomicU64,
+    /// An instrument called before each `play_turn`, outside the AI's time (`FFH_THREAT_COST`,
+    /// `threat_cost.rs`). It only reads the game.
+    pub before_turn: std::sync::Mutex<Option<Arc<dyn Fn(&Game, PlayerId) + Send + Sync>>>,
 }
 
 impl Timed {
     pub fn new(inner: ControllerRef) -> Timed {
-        Timed { inner, nanos: AtomicU64::new(0) }
+        Timed { inner, nanos: AtomicU64::new(0), before_turn: std::sync::Mutex::new(None) }
     }
 
     fn time<R>(&self, f: impl FnOnce() -> R) -> R {
@@ -43,6 +46,10 @@ impl Controller for Timed {
         self.inner.name()
     }
     fn play_turn(&self, g: &mut Game, p: PlayerId) {
+        let before = self.before_turn.lock().unwrap().clone();
+        if let Some(f) = before {
+            f(g, p);
+        }
         self.time(|| self.inner.play_turn(g, p))
     }
     fn choose_production(&self, g: &mut Game, c: CityId) {

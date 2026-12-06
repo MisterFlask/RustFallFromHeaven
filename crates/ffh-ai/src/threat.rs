@@ -216,114 +216,123 @@ fn army_takes(g: &Game, cache: Option<&Cache>, units: &[UnitId], from: PlotIdx, 
     forecast_turn(g, cache, &attack, g.city_plot(city), extras, runs, ForecastTurn::Next).map_or(-1, |f| f.falls_permille)
 }
 
+/// The hostile stacks that can stand next to a city of `p` within `turns` turns (module comment):
+/// what [`Threats::of`] and [`Approach::of`] read. Stacks with no city of `p` in reach are counted
+/// in `far`; `floods` counts the floods run.
+pub(crate) fn stacks_in_reach(g: &Game, flood: &mut Flood, p: PlayerId, turns: i32, far: &mut BTreeMap<PlayerId, i32>, floods: &mut i32) -> Vec<Stack> {
+    let mut out: Vec<Stack> = Vec::new();
+    let team = g.players[p].team;
+    let cities: Vec<(CityId, PlotIdx)> = g.players[p].cities.iter().copied().filter(|&c| g.cities.contains(c)).map(|c| (c, g.city_plot(c))).collect();
+    if cities.is_empty() {
+        return out;
+    }
+    // The hostile units by owner and plot.
+    let mut by_plot: BTreeMap<(PlayerId, PlotIdx), Vec<UnitId>> = BTreeMap::new();
+    for o in g.player_ids() {
+        let pl = &g.players[o];
+        if !pl.alive || pl.team == team || !g.at_war(team, pl.team) {
+            continue;
+        }
+        for &u in &pl.units {
+            if !g.units.contains(u) || g.unit_plot_opt(u).is_none() || !crate::forecast::raider(g, p, u) {
+                continue;
+            }
+            by_plot.entry((o, g.unit_plot(u))).or_default().push(u);
+        }
+    }
+    // Merge one owner's plots that touch (same or adjacent plots).
+    let keys: Vec<(PlayerId, PlotIdx)> = by_plot.keys().copied().collect();
+    let mut root: Vec<usize> = (0..keys.len()).collect();
+    fn find(r: &mut [usize], i: usize) -> usize {
+        let mut i = i;
+        while r[i] != i {
+            r[i] = r[r[i]];
+            i = r[i];
+        }
+        i
+    }
+    for i in 0..keys.len() {
+        let (oi, qi) = keys[i];
+        let (xi, yi) = g.map.xy(qi);
+        for j in i + 1..keys.len() {
+            let (oj, qj) = keys[j];
+            if oj != oi {
+                break;
+            }
+            let (xj, yj) = g.map.xy(qj);
+            if g.step_distance(xi, yi, xj, yj) <= 1 {
+                let (a, b) = (find(&mut root, i), find(&mut root, j));
+                if a != b {
+                    root[a.max(b)] = a.min(b);
+                }
+            }
+        }
+    }
+    let mut groups: BTreeMap<usize, Vec<UnitId>> = BTreeMap::new();
+    for (i, k) in keys.iter().enumerate() {
+        let r = find(&mut root, i);
+        groups.entry(r).or_default().extend(by_plot[k].iter().copied());
+    }
+    // The plots that matter: the plots next to our cities.
+    let mut near: BTreeMap<PlotIdx, Vec<usize>> = BTreeMap::new();
+    for (ci, &(_, cp)) in cities.iter().enumerate() {
+        let (cx, cy) = g.map.xy(cp);
+        for dx in -1..=1 {
+            for dy in -1..=1 {
+                if let Some(q) = g.plot_xy(cx, cy, dx, dy) {
+                    if q != cp && !g.plot_is_water(q) && g.map.plots[q].plot_city.is_none() {
+                        near.entry(q).or_default().push(ci);
+                    }
+                }
+            }
+        }
+    }
+    let denom = g.d.defines.move_denominator.max(1);
+    for (_, mut units) in groups {
+        units.sort();
+        let owner = g.units[units[0]].owner;
+        let Some(&slow) = units.iter().min_by_key(|&&u| (g.unit_max_moves(u), u)) else { continue };
+        let at = g.unit_plot(slow);
+        let at_sea = units.iter().any(|&u| g.plot_is_water(g.unit_plot(u)));
+        let moves = g.unit_max_moves(slow).max(1);
+        // Where it can come from at best: no city of ours that far, no flood.
+        let bound = ((moves + denom - 1) / denom).max(1) * PLOTS_PER_MOVE * (turns + 1) + 1;
+        let (ax, ay) = g.map.xy(at);
+        if !cities.iter().any(|&(_, cp)| {
+            let (cx, cy) = g.map.xy(cp);
+            g.step_distance(ax, ay, cx, cy) <= bound
+        }) {
+            *far.entry(owner).or_insert(0) += units.len() as i32;
+            continue;
+        }
+        *floods += 1;
+        let reached = flood.run_moves(g, slow, moves, 0, turns, false);
+        // Per city: the soonest plot next to it (ties: the lower plot index).
+        let mut best: Vec<Option<(i32, PlotIdx)>> = vec![None; cities.len()];
+        for r in &reached {
+            let Some(cis) = near.get(&r.plot) else { continue };
+            for &ci in cis {
+                if best[ci].is_none_or(|b| (r.turns, r.plot) < b) {
+                    best[ci] = Some((r.turns, r.plot));
+                }
+            }
+        }
+        let mut cands: Vec<Cand> = best.iter().enumerate().filter_map(|(ci, b)| b.map(|(turns, from)| Cand { city: cities[ci].0, from, turns })).collect();
+        if cands.is_empty() {
+            *far.entry(owner).or_insert(0) += units.len() as i32;
+            continue;
+        }
+        cands.sort_by_key(|c| (c.turns, c.city));
+        out.push(Stack { owner, units, at, at_sea, cands });
+    }
+    out
+}
+
 impl Threats {
     /// The stacks and forces that can reach a city of `p` within [`THREAT_TURNS`] (module comment).
     pub fn of(g: &Game, cache: Option<&Cache>, flood: &mut Flood, p: PlayerId) -> Threats {
         let mut out = Threats { p, ..Threats::default() };
-        let team = g.players[p].team;
-        let cities: Vec<(CityId, PlotIdx)> = g.players[p].cities.iter().copied().filter(|&c| g.cities.contains(c)).map(|c| (c, g.city_plot(c))).collect();
-        if cities.is_empty() {
-            return out;
-        }
-        // The hostile units by owner and plot.
-        let mut by_plot: BTreeMap<(PlayerId, PlotIdx), Vec<UnitId>> = BTreeMap::new();
-        for o in g.player_ids() {
-            let pl = &g.players[o];
-            if !pl.alive || pl.team == team || !g.at_war(team, pl.team) {
-                continue;
-            }
-            for &u in &pl.units {
-                if !g.units.contains(u) || g.unit_plot_opt(u).is_none() || !crate::forecast::raider(g, p, u) {
-                    continue;
-                }
-                by_plot.entry((o, g.unit_plot(u))).or_default().push(u);
-            }
-        }
-        // Merge one owner's plots that touch (same or adjacent plots).
-        let keys: Vec<(PlayerId, PlotIdx)> = by_plot.keys().copied().collect();
-        let mut root: Vec<usize> = (0..keys.len()).collect();
-        fn find(r: &mut [usize], i: usize) -> usize {
-            let mut i = i;
-            while r[i] != i {
-                r[i] = r[r[i]];
-                i = r[i];
-            }
-            i
-        }
-        for i in 0..keys.len() {
-            let (oi, qi) = keys[i];
-            let (xi, yi) = g.map.xy(qi);
-            for j in i + 1..keys.len() {
-                let (oj, qj) = keys[j];
-                if oj != oi {
-                    break;
-                }
-                let (xj, yj) = g.map.xy(qj);
-                if g.step_distance(xi, yi, xj, yj) <= 1 {
-                    let (a, b) = (find(&mut root, i), find(&mut root, j));
-                    if a != b {
-                        root[a.max(b)] = a.min(b);
-                    }
-                }
-            }
-        }
-        let mut groups: BTreeMap<usize, Vec<UnitId>> = BTreeMap::new();
-        for (i, k) in keys.iter().enumerate() {
-            let r = find(&mut root, i);
-            groups.entry(r).or_default().extend(by_plot[k].iter().copied());
-        }
-        // The plots that matter: the plots next to our cities.
-        let mut near: BTreeMap<PlotIdx, Vec<usize>> = BTreeMap::new();
-        for (ci, &(_, cp)) in cities.iter().enumerate() {
-            let (cx, cy) = g.map.xy(cp);
-            for dx in -1..=1 {
-                for dy in -1..=1 {
-                    if let Some(q) = g.plot_xy(cx, cy, dx, dy) {
-                        if q != cp && !g.plot_is_water(q) && g.map.plots[q].plot_city.is_none() {
-                            near.entry(q).or_default().push(ci);
-                        }
-                    }
-                }
-            }
-        }
-        let denom = g.d.defines.move_denominator.max(1);
-        for (_, mut units) in groups {
-            units.sort();
-            let owner = g.units[units[0]].owner;
-            let Some(&slow) = units.iter().min_by_key(|&&u| (g.unit_max_moves(u), u)) else { continue };
-            let at = g.unit_plot(slow);
-            let at_sea = units.iter().any(|&u| g.plot_is_water(g.unit_plot(u)));
-            let moves = g.unit_max_moves(slow).max(1);
-            // Where it can come from at best: no city of ours that far, no flood.
-            let bound = ((moves + denom - 1) / denom).max(1) * PLOTS_PER_MOVE * (THREAT_TURNS + 1) + 1;
-            let (ax, ay) = g.map.xy(at);
-            if !cities.iter().any(|&(_, cp)| {
-                let (cx, cy) = g.map.xy(cp);
-                g.step_distance(ax, ay, cx, cy) <= bound
-            }) {
-                *out.far.entry(owner).or_insert(0) += units.len() as i32;
-                continue;
-            }
-            out.floods += 1;
-            let reached = flood.run_moves(g, slow, moves, 0, THREAT_TURNS, false);
-            // Per city: the soonest plot next to it (ties: the lower plot index).
-            let mut best: Vec<Option<(i32, PlotIdx)>> = vec![None; cities.len()];
-            for r in &reached {
-                let Some(cis) = near.get(&r.plot) else { continue };
-                for &ci in cis {
-                    if best[ci].is_none_or(|b| (r.turns, r.plot) < b) {
-                        best[ci] = Some((r.turns, r.plot));
-                    }
-                }
-            }
-            let mut cands: Vec<Cand> = best.iter().enumerate().filter_map(|(ci, b)| b.map(|(turns, from)| Cand { city: cities[ci].0, from, turns })).collect();
-            if cands.is_empty() {
-                *out.far.entry(owner).or_insert(0) += units.len() as i32;
-                continue;
-            }
-            cands.sort_by_key(|c| (c.turns, c.city));
-            out.stacks.push(Stack { owner, units, at, at_sea, cands });
-        }
+        out.stacks = stacks_in_reach(g, flood, p, THREAT_TURNS, &mut out.far, &mut out.floods);
         // The forces: each owner's stacks as one army.
         let mut owners: Vec<PlayerId> = out.stacks.iter().map(|s| s.owner).collect();
         owners.sort();
@@ -523,4 +532,97 @@ pub fn incoming(g: &Game, cache: Option<&Cache>, flood: &mut Flood, t: &Threats,
     out.forecasts = forecasts;
     out.force = force;
     out
+}
+
+// -------------------------------------------------------------------------------------------
+// The directional-approach baseline (docs/CALIBRATION.md, "P3")
+// -------------------------------------------------------------------------------------------
+
+/// The baseline floods each hostile stack this many turns (a city it reaches later: no answer).
+pub const APPROACH_TURNS: i32 = 3;
+/// The baseline's levels, percent: the chance an owner attacks a city within a horizon when its
+/// soonest stack stands next to it in `eta` turns (`eta` below the horizon), indexed
+/// `[heading][eta]`: `heading` when the city is that stack's soonest city of ours (ties
+/// included: the direction it is walking), else another city it also reaches. Read off the
+/// attacks of seeds 1-12 (docs/CALIBRATION.md, "P3").
+pub const APPROACH_LEVELS: [[i32; 4]; 2] = [[25, 17, 11, 7], [40, 27, 18, 12]];
+/// An owner whose stack reaches the city only at the horizon or after.
+pub const APPROACH_LATE: i32 = 1;
+
+/// The directional-approach baseline of one player's turn ([`Approach::of`]): the hostile stacks
+/// that can stand next to a city of ours within [`APPROACH_TURNS`] turns, and nothing else: no
+/// forecast, no army gathered, no target chosen. A benchmark for [`Threats`] in the ledger: how
+/// much of its skill the forecasts buy.
+#[derive(Clone, Debug, Default)]
+pub struct Approach {
+    pub stacks: Vec<Stack>,
+    pub floods: i32,
+}
+
+/// The baseline's answer for one city ([`Approach::city`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ApproachCity {
+    /// The chance (percent) the city is attacked within each of [`HORIZONS`].
+    pub p_attacked_within: [i32; 4],
+    /// Turns until the soonest stack stands next to it; `None`: none within [`APPROACH_TURNS`].
+    pub eta: Option<i32>,
+    /// Some stack of an owner with the soonest eta heads for it (it is the stack's soonest city).
+    pub heading: bool,
+    /// Owners and units of the stacks that reach it.
+    pub owners: i32,
+    pub units: i32,
+}
+
+impl Approach {
+    /// The hostile stacks that can stand next to a city of `p` within [`APPROACH_TURNS`].
+    pub fn of(g: &Game, flood: &mut Flood, p: PlayerId) -> Approach {
+        let mut far = BTreeMap::new();
+        let mut floods = 0;
+        let stacks = stacks_in_reach(g, flood, p, APPROACH_TURNS, &mut far, &mut floods);
+        Approach { stacks, floods }
+    }
+
+    /// The baseline's chance that city `c` is attacked within each horizon: per owner, its soonest
+    /// stack to stand next to the city, at the level of [`APPROACH_LEVELS`] (a barbarian owner:
+    /// [`P_BARBARIAN`]); owners independent, as in [`incoming`].
+    pub fn city(&self, g: &Game, c: CityId) -> ApproachCity {
+        let mut out = ApproachCity::default();
+        // Per owner: (soonest eta, heading at that eta, units).
+        let mut by_owner: BTreeMap<PlayerId, (i32, bool, i32)> = BTreeMap::new();
+        for s in &self.stacks {
+            let Some(cand) = s.cands.iter().find(|x| x.city == c) else { continue };
+            let heading = s.cands.first().is_some_and(|f| f.turns == cand.turns);
+            let e = by_owner.entry(s.owner).or_insert((i32::MAX, false, 0));
+            if cand.turns < e.0 {
+                e.0 = cand.turns;
+                e.1 = heading;
+            } else if cand.turns == e.0 {
+                e.1 |= heading;
+            }
+            e.2 += s.units.len() as i32;
+        }
+        if by_owner.is_empty() {
+            return out;
+        }
+        out.owners = by_owner.len() as i32;
+        out.units = by_owner.values().map(|x| x.2).sum();
+        let soonest = by_owner.values().map(|x| x.0).min().unwrap_or(0);
+        out.eta = Some(soonest);
+        out.heading = by_owner.values().any(|x| x.0 == soonest && x.1);
+        for (k, &h) in HORIZONS.iter().enumerate() {
+            let mut none = 1000i64;
+            for (&o, &(eta, heading, _)) in &by_owner {
+                let level = if eta >= h {
+                    APPROACH_LATE
+                } else if g.player_is_barbarian(o) {
+                    P_BARBARIAN
+                } else {
+                    APPROACH_LEVELS[heading as usize][eta.clamp(0, 3) as usize]
+                };
+                none = none * (100 - level) as i64 / 100;
+            }
+            out.p_attacked_within[k] = ((1000 - none) / 10) as i32;
+        }
+        out
+    }
 }
