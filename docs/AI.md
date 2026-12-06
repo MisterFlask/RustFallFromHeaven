@@ -4466,9 +4466,14 @@ only, against opponents without it, and reports that player's wins and share.
 - `ffh stats --seed N --at T1,T2,.. [--every N]` plays one game and prints one JSON line:
   per-civ snapshots after the given numbers of turns played (and always at the end), game-wide
   values at the same turns, whole-game events (captures by and from barbarians, wars, peace,
-  eliminations), the outcome and the turn each civ died. Snapshots only read the game (the sync
-  checksum is the same with or without them). Fields of a snapshot row (one per ever-alive
-  player, barbarians included; all computed from game state at the end of that turn):
+  eliminations), the outcome and the turn each civ died. `wars_declared` / `peace_made` count
+  pairs of non-barbarian teams entering and leaving a war of conquest, so a crusade or allied
+  loan's Host (a slot brought alive at war with its target and the target's vassals, dissolved at
+  its term; docs/CRUSADE.md) adds its pairs to both, and a dissolved Host slot counts among
+  `eliminated` (docs/AI_LOG.md, "The go-on gate and the strike's 60-89%, counted", item 9).
+  Snapshots only read the game (the sync checksum is the same with or without them). Fields of a
+  snapshot row (one per ever-alive player, barbarians included; all computed from game state at
+  the end of that turn):
   - identity: `p` player id, `ctrl` (controller name: `ffh-ai`, `cppai`), `team`, `civ`, `leader`, `alignment`, `barb`, `alive`, `elim_turn`
     (turns played when found dead), `religion` (state religion), `vassal`;
   - size: `cities`, `pop`, `land` (plots owned), `land_scored`, `area_tiles`, `area_civs`

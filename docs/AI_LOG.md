@@ -142,11 +142,10 @@ with no gate) and 16 times gated as the strike is.
      *Cost* (telemetry off, CPU time of the game, median of the per-seed ratios): 1.03 of the
      base, 7% more in all, a median 89 ms a turn (base 94); the games diverge, and the dearest
      (seed 9, 1.82) declared three times the wars (17 -> 53). The AI's own declarations in the
-     telemetry games: 244 -> 283 (total war 75 -> 101), up in 8 of the 12 games (not traced
-     further). In the guardrail the rise is broad, not one seed: wars declared up in 10 of the 12
-     games (median +9.5 a game), peace made with them (292 -> 361), where the cut-run guardrail
-     before it was flat (up in 3, median 0). Open: trace which declarations the rejoin adds and
-     whether they are the war/peace cycles of the civic fix's entry.
+     telemetry games: 244 -> 283 (total war 75 -> 101), up in 8 of the 12 games. In the
+     guardrail the rise is broad, not one seed: wars declared up in 10 of the 12 games (median
+     +9.5 a game), peace made with them (292 -> 361), where the cut-run guardrail before it was
+     flat (up in 3, median 0). Traced in item 9: no defect, and not the rejoin's.
 7. **A hole in the gate: the city emptied of what a battle meets.** Every strike that stopped on
    no forecast (4 in the base games, 9 with the fix) stopped after a battle that left no defender
    the engagement meets (result Taken) while the city stood with 4-5 units the AI's defender
@@ -164,6 +163,56 @@ with no gate) and 16 times gated as the strike is.
    the refused rejoins. The group assault's later battles split their launcher the same way
    (`military.rs`, on the waves forecast) and keep doing so; any split that leaves a unit beside
    its stack through a battle makes it an army of its own.
+9. **The guardrail's wars, traced.** The 12 guardrail games played again (the same checksums)
+   with telemetry and with a throwaway print of each pair the `wars_declared` counter of
+   `ffh stats` counts, matched to the telemetry's war event for the pair within a turn; then
+   seeds 13-36 with the same two builds, and the merged branch (1719898) with the rejoin and
+   without it on seeds 1-36.
+   - *What the counter counts.* Every pair of non-barbarian teams that enters a war of conquest,
+     teams brought alive at war included: a crusade's or allied loan's Host is born at war with
+     its target and the target's vassals, set directly with no declaration, and dissolves at its
+     term (docs/CRUSADE.md, where a Host is not a civilization); the counter reads each Host's
+     pairs as wars at its birth and as peace at its dissolution, and a dissolved Host slot as
+     an elimination. Of 336 -> 445: pairs no one declared, with a team brought alive that
+     turn, 94 -> 165 (+71), 77 -> 127 of them a Host slot used again; teams brought alive
+     73 -> 119, with new vassals 18 -> 19 and council crusades 8 -> 9, so the rest are allied
+     loans (a civ at war with a team 20% stronger asks for a ten-turn loan every 5 turns): most
+     in seeds 9 (2 -> 19 teams brought alive), 12 (6 -> 26) and 3 (7 -> 15), fewer in 1 (18 ->
+     10) and 8 (26 -> 16). Declarations 232 -> 274: the war planner 116 -> 138, the cascades
+     (pacts, vassals and masters, hired allies, lenders) 104 -> 129, raid wars escalated 12 ->
+     7; other pairs 10 -> 6.
+   - *The first declaration apart* (each pair the same game up to its divergence, turns 63-149):
+     in 8 of the 12 the same war (declarer and target) a few turns earlier or later; the
+     rejoin's came first in 7 (all "army ready"), the base's in 5 (4 "army ready", 1 raid war
+     escalated).
+   - *The planner's 22 more* ("army ready" 91 -> 103, "waited long" 20 -> 26, dogpile 2 -> 9,
+     territory 4 -> 1). What the planner reads: units by AI type (`army_size`), those near the
+     rally city (`staged_army`), team power; no group, army or squad. At the declaration the
+     army stood at a median 22 of the 13 needed and had prepared 5 turns, on both builds: the
+     bar does not bind, the next war waits for the last to end (one war at a time) and for a
+     target to pass the gate; from the declaring team's last peace, a median 32 -> 20 turns.
+     They are the cycles: the planner's wars that ended in peace with no city changing hands
+     51 -> 72 (up in 7 games, down in 1), with a city 31 -> 30, open at the end 35 -> 37; the
+     no-city ones lasted a median 11 turns (quartiles 11-15 -> 11-14), 16 -> 32 of them with no
+     kill, ended by `cash_out` 32 -> 34, `quiet_war` 4 -> 9, and the other side's offer (no AI
+     decision logged) 11 -> 23. The declarer struck in 7 of the 51 and 4 of the 72: the rejoin
+     acts only in a strike, and these wars had almost none.
+   - *Not the rejoin's.* On seeds 13-36 the same builds count 911 -> 933 wars (up in 14 of 24,
+     down in 8): Host slots used again 262 -> 306, declarations (pairs alive and at peace the
+     turn before) 545 -> 521. On the merged branch, without -> with the rejoin, the count falls:
+     1,413 -> 1,224 on seeds 1-36 (down in 25 of 36), the planner's declarations 131 -> 125 on
+     seeds 1-12. One direction holds on both: the planner's wars end in peace with no city more
+     often (51 -> 72 here, 54 -> 60 on the merged branch; up in 14 of the 24 games, down in 3)
+     and with a city less (31 -> 30, 41 -> 33); the declarer struck in 4 of those 72 and 9 of
+     those 60. Not followed.
+   - *Defects.* None in the rejoin: at the army sync the rejoined stack keeps one army (the first
+     of its members' not taken by an older group) and the launcher's one-unit army is redirected
+     to it and deleted, so no army id leaks and no stack is read twice. In the measure:
+     `ffh stats` counts Host slots as civilizations (wars, peace, eliminations). The civic fix's
+     war counts below ("Commerce percentages in plain commerce": 54.6 -> 29.6 a game, most in
+     the seeds with the most vassals) come from the same counter and were not re-split. Open:
+     Host pairs counted apart in `ffh stats` (not changed here: an A/B across the change would
+     compare two counters).
 
 ## Cut runs left out of the assault forecast (2026-12-06; Phase 1c; kept)
 
