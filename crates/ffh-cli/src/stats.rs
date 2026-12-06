@@ -183,12 +183,16 @@ fn civ_war_pairs(g: &Game) -> Vec<(TeamId, TeamId)> {
 }
 
 /// The pairs of alive civilization teams at war of kind `kind` (a war of conquest or a raid war).
+/// A crusade's or allied loan's Host is no civilization (docs/CRUSADE.md): it is born at war with
+/// its target and dissolved at its term, declaring nothing, so its team is left out.
 fn civ_pairs_of(g: &Game, kind: ffh_core::raid_war::WarKind) -> Vec<(TeamId, TeamId)> {
     let barb = g.barbarian_team();
+    let host: Vec<TeamId> = g.player_ids().into_iter().filter(|&p| g.player_is_host_slot(p)).map(|p| g.players[p].team).collect();
+    let civ = |t: TeamId| t != barb && g.teams[t].alive_count > 0 && !host.contains(&t);
     let mut out = Vec::new();
     for a in g.teams.keys() {
         for b in g.teams.keys() {
-            if a < b && a != barb && b != barb && g.teams[a].alive_count > 0 && g.teams[b].alive_count > 0 && g.team_war_kind(a, b) == kind {
+            if a < b && civ(a) && civ(b) && g.team_war_kind(a, b) == kind {
                 out.push((a, b));
             }
         }
@@ -802,7 +806,8 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
         }
         owners = now;
         for p in g.player_ids() {
-            if g.players[p].ever_alive && !g.players[p].alive {
+            // (A dissolved Host is no civilization eliminated.)
+            if g.players[p].ever_alive && !g.players[p].alive && !g.player_is_host_slot(p) {
                 let e = civ_ev.entry(p).or_default();
                 if e.elim_turn.is_none() {
                     e.elim_turn = Some(played);
@@ -890,7 +895,7 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
     let play_s = t.elapsed().as_secs_f64();
     let n = stats.len().max(1) as f64;
     let slowest = stats.iter().map(|s| s.elapsed.as_secs_f64() * 1000.0).fold(0.0, f64::max);
-    let eliminated = g.player_ids().into_iter().filter(|&p| g.players[p].ever_alive && !g.players[p].alive && p != barb).count();
+    let eliminated = g.player_ids().into_iter().filter(|&p| g.players[p].ever_alive && !g.players[p].alive && p != barb && !g.player_is_host_slot(p)).count();
     let snaps_json: Vec<String> = snaps.iter().map(|(t, s, _)| format!("\"{t}\":{s}")).collect();
     let world_json: Vec<String> = snaps.iter().map(|(t, _, w)| format!("\"{t}\":{w}")).collect();
     let elim_json: Vec<String> = civ_ev.iter().filter_map(|(p, e)| e.elim_turn.map(|t| format!("\"{}\":{t}", p.0))).collect();

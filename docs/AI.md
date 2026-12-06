@@ -4467,10 +4467,11 @@ only, against opponents without it, and reports that player's wins and share.
   per-civ snapshots after the given numbers of turns played (and always at the end), game-wide
   values at the same turns, whole-game events (captures by and from barbarians, wars, peace,
   eliminations), the outcome and the turn each civ died. `wars_declared` / `peace_made` count
-  pairs of non-barbarian teams entering and leaving a war of conquest, so a crusade or allied
-  loan's Host (a slot brought alive at war with its target and the target's vassals, dissolved at
-  its term; docs/CRUSADE.md) adds its pairs to both, and a dissolved Host slot counts among
-  `eliminated` (docs/AI_LOG.md, "The go-on gate and the strike's 60-89%, counted", item 9).
+  pairs of civilization teams entering and leaving a war of conquest (`raids_*` a raid war). A
+  crusade's or allied loan's Host is no civilization (docs/CRUSADE.md): its pairs (born at war
+  with its target, dissolved at its term) and its slot are left out of the wars, the peace and
+  `eliminated` since 2026-12-06; counts before that date include them (docs/AI_LOG.md, "The go-on
+  gate and the strike's 60-89%, counted", item 9).
   Snapshots only read the game (the sync checksum is the same with or without them). Fields of a
   snapshot row (one per ever-alive player, barbarians included; all computed from game state at
   the end of that turn):

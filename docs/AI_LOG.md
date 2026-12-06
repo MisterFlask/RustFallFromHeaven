@@ -210,9 +210,9 @@ with no gate) and 16 times gated as the strike is.
      to it and deleted, so no army id leaks and no stack is read twice. In the measure:
      `ffh stats` counts Host slots as civilizations (wars, peace, eliminations). The civic fix's
      war counts below ("Commerce percentages in plain commerce": 54.6 -> 29.6 a game, most in
-     the seeds with the most vassals) come from the same counter and were not re-split. Open:
-     Host pairs counted apart in `ffh stats` (not changed here: an A/B across the change would
-     compare two counters).
+     the seeds with the most vassals) come from the same counter and were not re-split. Since
+     2026-12-06 `ffh stats` leaves Host teams out of the wars, the peace and the eliminations (an
+     A/B whose base predates that change compares two counters: rebuild the base on it).
 
 ## Cut runs left out of the assault forecast (2026-12-06; Phase 1c; kept)
 
