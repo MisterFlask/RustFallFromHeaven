@@ -338,6 +338,20 @@ fn culture_cities_needed(g: &Game) -> Option<usize> {
     g.is_victory_valid(v).then(|| g.d.victories[v].num_culture_cities.max(1) as usize)
 }
 
+/// Is city `c` one of the `need` cities of its owner nearest legendary culture (by
+/// [`culture_turns`] at the full slider): those a cultural victory counts on.
+fn culture_top(g: &Game, c: CityId, need: usize) -> bool {
+    culture_turns(g, g.cities[c].owner, 100).iter().take(need).any(|&(o, _, _)| o == c)
+}
+
+/// Is city `c` one its owner's cultural victory counts on: the plan is a cultural victory and `c`
+/// is among the cities it needs nearest legendary culture (where [`production`] builds culture).
+/// Read by `valuation::victory_culture_points`.
+pub fn culture_city(g: &Game, c: CityId) -> bool {
+    let Some(need) = culture_cities_needed(g) else { return false };
+    culture_top(g, c, need) && plan_ours(g, g.cities[c].owner).goal() == Some(Goal::Culture)
+}
+
 /// Turns until the cities a cultural victory needs reach legendary culture with the slider at
 /// `boost` (see [`culture_turns`]).
 fn culture_eta_at(g: &Game, p: PlayerId, need: usize, boost: i32) -> Option<i32> {
@@ -698,9 +712,7 @@ pub fn production(g: &Game, c: CityId, urgent_only: bool) -> Option<crate::produ
         }
         Goal::Culture => {
             let v = statics(d).culture?;
-            let need = d.victories[v].num_culture_cities.max(1) as usize;
-            let top = culture_turns(g, p, 100);
-            if !top.iter().take(need).any(|&(o, _, _)| o == c) {
+            if !culture_top(g, c, d.victories[v].num_culture_cities.max(1) as usize) {
                 return None;
             }
             let mut best: Option<(BuildingType, i64)> = None;

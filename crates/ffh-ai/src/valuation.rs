@@ -4,8 +4,8 @@
 //! `mana.rs`, `empire.rs`, `finance.rs`, `workers.rs`, `values.rs`, `trade.rs`, `magic.rs` and
 //! `code_effects.rs`, moved here with every number unchanged. The decisions stay where they were;
 //! they read their rates from here. Every rate is a judgment, not derived from the rules, except
-//! where Phase 4b has derived one (section 5.3): so far happiness, health and a city's own food
-//! (food kept included) in building points.
+//! where Phase 4b has derived one (section 5.3): so far happiness, health, a city's own food (food
+//! kept included) and culture in building points.
 //!
 //! The AI prices economic effects on five scales, one per family of decisions. The scales are not
 //! comparable with each other:
@@ -16,7 +16,9 @@
 //!   the same weights, over the [`horizon`]: one more happiness or health, the citizen it lets
 //!   work from the turn the city's cap binds ([`happiness_points`], [`health_points`]); a
 //!   building's food in its city and its food kept, the citizens they grow sooner
-//!   ([`food_points`], [`food_kept_points`]).
+//!   ([`food_points`], [`food_kept_points`]); its culture, the plots of the city's next border
+//!   level ([`border_points`]), or in a city a cultural victory needs the commerce the culture
+//!   slider spends for it ([`victory_culture_points`]).
 //!   Mana nodes (`mana::node_value`), terraforming (`magic::terraform_value`) and a building's
 //!   terrain change (`code_effects::terrain_value`) are priced on this scale.
 //! - **Civic points** (`empire::civic_value`, which also prices council votes and civic deals): a
@@ -35,9 +37,10 @@
 //!
 //! - **The horizon** ([`H_BASE`]): 30 turns at Normal, scaled by the speed's `construct_percent`
 //!   (20 at Quick; [`horizon`]). Read so far only by the derived building points
-//!   ([`happiness_points`], [`health_points`], [`food_points`], [`food_kept_points`]): an effect
-//!   that starts later (a cap that binds at a coming growth, a growth) counts for the share of the
-//!   horizon left when it starts, and nothing past it. Every other flow is still priced at a fixed
+//!   ([`happiness_points`], [`health_points`], [`food_points`], [`food_kept_points`],
+//!   [`border_points`]): an effect that starts later (a cap that binds at a coming growth, a
+//!   growth, a border level) counts for the share of the horizon left when it starts, and nothing
+//!   past it. Every other flow is still priced at a fixed
 //!   weight: building points count a lasting point a turn at ten times its weight, the other
 //!   scales at the weight itself. (The production ladder divides a building's points by its turns
 //!   to build plus 3, which is a cost, not a horizon.) The random events keep their own horizon,
@@ -258,6 +261,99 @@ pub fn food_kept_points(g: &Game, c: CityId, kept: i32) -> i32 {
     }
     let (s, now) = (g.city_food_difference(c, true), g.cities[c].max_food_kept_percent);
     growth_points(g, c, s, (now + kept).clamp(0, 100)) - growth_points(g, c, s, now)
+}
+
+/// The culture (x100 a turn) a building adds to city `c`: its flat culture (`commerce_change` and
+/// `obsolete_safe_commerce_change`) at the city's culture modifier, and its culture modifier on the
+/// city's culture before modifiers (the rules' `updateCommerce`, the culture specialty's half more
+/// included). Read by `production::generic_building_value`.
+pub fn building_culture_x100(g: &Game, c: CityId, info: &BuildingInfo) -> i32 {
+    let i = CommerceType::COMMERCE_CULTURE.idx();
+    let flat = info.commerce_change[i] + info.obsolete_safe_commerce_change[i];
+    let modifier = g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_CULTURE);
+    let base = g.city_base_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE);
+    let added = flat * modifier + info.commerce_modifier[i] * base / 100;
+    if g.city_has_specialty(c, ffh_core::city::specialties::CULTURE) {
+        added * 3 / 2
+    } else {
+        added
+    }
+}
+
+/// What `added` more culture (x100 a turn) is worth in city `c` for its borders, in building points
+/// (section 5.3; until 2026-12-06 150 a culture point of `commerce_change` of a building of at most
+/// 120 hammers in a city at culture level 1 or less, which the culture buildings' culture,
+/// `obsolete_safe_commerce_change`, never reached): the plots the next culture level adds to the
+/// city's work area (the rules' thresholds and culture distance; plots no one owns, which the
+/// level makes ours), from the turn the culture brings that level, over the [`horizon`]. Each
+/// turn the city's citizens at work (now, and from each growth before its caps,
+/// [`growth_times`] at its surplus now) take the best plots they can work; the new plots are worth
+/// what they give over the plots the citizens work without them (the default specialist when no
+/// plot is left). Nothing for a city whose plots are enough for its citizens, at the last level,
+/// whose next level adds no plot it can work, or in occupation (no level). Read by
+/// `production::generic_building_value`.
+pub fn border_points(g: &Game, c: CityId, added: i32) -> i32 {
+    // A city in occupation has no culture level; it takes the first back when the occupation
+    // ends, whatever its culture (the rules' `updateCultureLevel`).
+    if added <= 0 || g.city_is_occupation(c) {
+        return 0;
+    }
+    let city = &g.cities[c];
+    let owner = city.owner;
+    let level = city.culture_level.map_or(0, |l| l.idx() as i32);
+    if level + 1 >= g.d.culture_levels.len() as i32 {
+        return 0;
+    }
+    let team = g.city_team(c);
+    let mut ring: Vec<i32> = (0..g.city_num_city_plots(c).max(0) as usize)
+        .filter(|&i| i != ffh_core::defs::CITY_HOME_PLOT && g.city_culture_distance(c, ffh_core::utils::CITY_PLOT_X[i], ffh_core::utils::CITY_PLOT_Y[i]) == level + 1)
+        .filter_map(|i| g.city_index_plot(c, i))
+        .filter(|&q| g.map.plots[q].owner.is_none() && g.plot_has_yield(q) && !g.plot_is_unworkable(q) && (!g.plot_is_water(q) || g.team_is_water_work(team)))
+        .map(|q| yield_points(&g.map.plots[q].yields))
+        .collect();
+    if ring.is_empty() {
+        return 0;
+    }
+    let now = plot_points(g, c, true);
+    ring.extend_from_slice(&now);
+    ring.sort_unstable_by(|a, b| b.cmp(a));
+    let spec = specialist_points(g, c);
+    let top = |plots: &[i32], n: i32| -> i32 { (0..n.max(0) as usize).map(|k| plots.get(k).copied().unwrap_or(0).max(spec)).sum() };
+    let h = horizon(g);
+    // The citizens at work from each turn: those now, then one more at each growth.
+    let working = city.population - g.city_angry_population(c, 0);
+    let s = g.city_food_difference(c, true);
+    let grows = if s > 0 { growth_times(g, c, growth_room(g, c).clamp(0, h), s, city.max_food_kept_percent) } else { Vec::new() };
+    let gain_from = |t_up: Option<i32>| -> i32 {
+        let Some(t_up) = t_up.filter(|&t| t < h) else { return 0 };
+        let mut v = 0;
+        let mut t = t_up;
+        let mut n = working + grows.iter().filter(|&&x| x <= t_up).count() as i32;
+        for &x in grows.iter().filter(|&&x| x > t_up && x < h) {
+            v += (top(&ring, n) - top(&now, n)) * (x - t);
+            t = x;
+            n += 1;
+        }
+        v + (top(&ring, n) - top(&now, n)) * (h - t)
+    };
+    let need = 100 * g.city_culture_threshold(c) - city.culture[owner];
+    let rate = g.city_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE).max(0);
+    let turns = |r: i32| -> Option<i32> { (need <= 0).then_some(0).or_else(|| (r > 0).then(|| (need + r - 1) / r)) };
+    (gain_from(turns(rate + added)) - gain_from(turns(rate))) / h
+}
+
+/// What `added` more culture (x100 a turn) is worth in city `c` for its owner's cultural victory,
+/// in building points (section 5.3), when the plan is a cultural victory and `c` is one of the
+/// cities it needs (`victory::culture_city`): the commerce the culture slider spends for the same
+/// culture (the rules make a commerce on the slider a culture at the city's culture modifier), at
+/// the commerce weight of [`BUILDING_YIELD_WEIGHTS`]. `None` in any other city, whose culture is
+/// worth its borders ([`border_points`]).
+pub fn victory_culture_points(g: &Game, c: CityId, added: i32) -> Option<i32> {
+    if added <= 0 || !crate::victory::culture_city(g, c) {
+        return None;
+    }
+    let modifier = g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_CULTURE).max(1);
+    Some(added * BUILDING_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()] * 10 / modifier)
 }
 
 /// The share of the horizon (percent) an effect that starts in `turns` turns covers: all of it
@@ -564,5 +660,25 @@ mod tests {
         if kept[1] < horizon(&g) {
             assert!(food_kept_points(&g, c, 50) > 0);
         }
+    }
+
+    /// Culture is worth the plots the next border level adds, from the turn it comes, where the
+    /// city's citizens lack plots as good; nothing where its plots are enough, or when the next
+    /// level adds no plot it can work.
+    #[test]
+    fn culture_is_worth_the_plots_of_the_next_border_level() {
+        let (mut g, c) = city_with_room(12, 12);
+        assert_eq!(g.cities[c].culture_level.map(|l| l.idx()), Some(1), "a new city's borders are the plots around it");
+        assert!(building_culture_x100(&g, c, &g.d.buildings[g.d.t::<BuildingType>("BUILDING_MONUMENT")]) > 0);
+        assert_eq!(border_points(&g, c, 200), 0, "three citizens, eight grassland plots, the same grassland beyond");
+        g.city_set_population(c, 11);
+        assert!(g.city_angry_population(c, 0) == 0 && plot_points(&g, c, true).len() < 11);
+        let v = border_points(&g, c, 200);
+        assert!(v > 0, "citizens without a plot work the new ring");
+        assert!(border_points(&g, c, 400) >= v, "sooner is worth more");
+        assert_eq!(border_points(&g, c, 0), 0);
+        let fledgling = CultureLevelType::from_usize(2);
+        g.city_set_culture_level(c, Some(fledgling), true);
+        assert_eq!(border_points(&g, c, 200), 0, "the next level adds no plot of the work area");
     }
 }

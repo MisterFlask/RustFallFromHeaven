@@ -1713,11 +1713,10 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     }
     // Seeing the Armageddon cards ahead (the Orrery): no AI reads it yet; a little.
     v += info.doom_sight * 50;
-    // Culture: border growth matters in a new city (cheap culture buildings only).
-    let culture = info.commerce_change[CommerceType::COMMERCE_CULTURE.idx()];
-    if culture > 0 && info.production_cost <= 120 && city.culture_level.map_or(true, |l| l.i() <= 1) {
-        v += culture.min(3) * 150;
-    }
+    // Culture: the plots of the next border level, or what a cultural victory pays for it in the
+    // cities it needs (docs/AI_ARCHITECTURE.md, section 5.3).
+    let culture = crate::valuation::building_culture_x100(g, c, info);
+    v += crate::valuation::victory_culture_points(g, c, culture).unwrap_or_else(|| crate::valuation::border_points(g, c, culture));
 
     // Happiness and health: the citizens they let work where the city's cap binds within the
     // horizon (docs/AI_ARCHITECTURE.md, section 5.3).
