@@ -120,7 +120,7 @@ change of a seed run next to each other, one CPU slot each, host load 4.0-10.8 (
      guardrail (`ab.sh`, seeds 1-12) the same games. Soak 25 panics on both builds at turn 275
      (a vassal open-borders invariant), so `perf-ab.sh same --soak` cannot finish on this base.
      The final sync checksum is no evidence here: `Game::calculate_sync_checksum` folds to
-     00000000 on 36 of the 300 turns of the 18-civ Huge game.
+     00000000 on 37 of the 300 turns of the 11-civ Huge game and on 159 of the 18-civ one.
    - *Not the cost*: repeated ring calls. Calls with the same inputs as the previous turn's
      were 6 s of the ring's 56 s, so a memo across turns would save little.
    - *The bounds' bias.* A forecast that reaches a bound ends the run where it stands, counted
