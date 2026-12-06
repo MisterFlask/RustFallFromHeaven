@@ -32,6 +32,83 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Commerce percentages in plain commerce (2026-12-06; kept)
+
+`empire::civic_value` priced a civic's commerce modifiers `commerce_modifier * commerce_rate / 25`
+with `Player::commerce_rate` stored x100 (found in "The civic cliff" below): a commerce point a
+civic adds or takes cost 400 civic points, the price of 27 gold a turn of upkeep at the weight 15.
+The term now divides by 2,500, 4 points a commerce point, the scale it was written for and the one
+a trade route's commerce has (`caravans::civic_value`). Counted on seeds 1-12 (Quick, Standard,
+300 turns, 6 civs) with throwaway telemetry that asked every reader of `civic_value` both ways
+(its games matched the base's checksums).
+
+A grep of `ffh-ai` for other x100 values read as plain found none: the other readers of x100
+values (`victory::culture_turns`' culture and rate, `finance::maintenance_base_x100`,
+`civic_maintenance_x100` at the gold weight over 100, the trade routes' `route_pay_total_x100` and
+`route_worth_x100`, `economy::can_afford_unit_at`, `crusade::gold_per_strength_x100`, the events'
+`player_get_commerce_rate`) divide by 100 or compare like with like. `research::tech_value`'s
+`route_worth_x100 / 2` is a weight on the research scale (50 a route's commerce point), not a units
+error; left as it is.
+
+1. **Why it made sense (the firings).** On the base's games, 1,338 of 3,046 civics reviews would
+   end differently (130 of the 147 civ-games that reviewed civics): 969 where the base keeps its
+   civics and the fix would revolt, 67 the reverse, 302 where both revolt to different civics;
+   from turn 5, quartiles 177 / 220 / 261. By option (current: base's outcome / the fix's):
+   Aristocracy kept / City States 741 (City States' -20% culture was charged 400 points a culture
+   point), Foreign Trade kept / Agrarianism 355 (its +20% culture), Consumption kept / Religion 248
+   (its +20% gold), Republic kept / Aristocracy 150 and / City States 92, Religion to Consumption /
+   kept 60, Liberty kept / Religion 56, City States to Aristocracy / kept 54, Religion kept /
+   Nationhood 52 (13 civ-games, from turn 7), Despotism to Aristocracy / City States 38. Most by
+   the Malakim (266), Ljosalfar (153) and Bannor (133). The other readers: research chose another
+   tech at 79 of 3,386 choices; `finance::escape_tech` answered differently at all 194 calls (the
+   base's answer was mostly the tech to Mercantilism, whose +20% gold the term overpriced);
+   `finance::civics_due` at all 347 (the fix would review early); council votes 4 of 116,
+   elections 2 of 57; no civic deal was priced.
+2. **What the games showed.**
+   - At the firings: each firing civ-game's first firing, saved the turn before with the base
+     build and resumed 30 turns with each build (both start their AI fresh from the save), the
+     firing civilization's numbers, fix - base, paired over the forks (62 of the 130 played; the
+     decision differs in every one). Over 10 turns: maintenance -4.7 gold a turn (t -8.4), gold
+     rate +1.7 (t 4.3), research share +2.8 points (t 4.6), commerce -4.6 (t -5.3), culture -3.1
+     a turn (t -3.2), beakers -1.7 (t -1.5); angry citizens, revolutions and anarchy flat. Over 30
+     turns: maintenance -5.1 (t -9.4), gold rate +0.9 (t 2.8), treasury +16 (t 1.4), research
+     share +2.9 points (t 3.4), beakers -0.3 (t -0.1), techs +0.16 (t 0.8), culture -4.7 a turn
+     (t -2.8), commerce -4.0 (t -2.6), anarchy -0.2 (t -1.8), angry citizens -0.08 (t -1.3). By
+     kind: Aristocracy to City States (31 forks) commerce -6.2 and maintenance -6.0 a turn
+     (Aristocracy's farms give +2 commerce, City States cuts maintenance twice as deep), beakers
+     0, gold rate +0.6, culture -3.1; the same with Apprenticeship to Tribalism (11) treasury +45,
+     beakers -8.4, techs +0.8; Religion to Nationhood (10) flat but for a revolution more (+0.9).
+   - The played games, from each firing civ-game's first firing to turn 300 (100 civ-games, base
+     -> fix, per civ-game): techs gained +2.1 (t 1.9), maintenance -4.0 gold a turn (t -3.9),
+     revolutions -1.2 (t -6.5), culture -42.5 a turn (t -4.2), angry citizens flat, turns on strike
+     +0.45 (t 1.9).
+   - Whole games, every civilization: research 90.3 -> 99.4 beakers a turn, techs at turn 300
+     37.7 -> 39.5, gold rate +0.73 -> +1.21 a turn, maintenance 9.65 -> 7.40, culture 50.0 -> 24.1
+     a turn, revolutions 585 -> 436, anarchy turns 522 -> 392, angry citizens 0.750 -> 0.739,
+     turns on strike 208 -> 235 (on 11 civ-games -> 13; the largest 115 in the base, 84 in the
+     fix). The civics held at turn 300: Republic 54 -> 0, Liberty 37 -> 2, Foreign Trade 56 -> 2,
+     City States 13 -> 94. Cultural victories by turn 300 2 -> 0 (the same Lanun, 9 and 26 turns
+     from theirs in the fix's games, take Liberty later, once their culture is high); culture as
+     the victory goal at turn 300 in 11 games -> 2.
+   - The guardrail (`tools/agents/ab.sh`, base 677a161, seeds 1-12, 300 turns, Standard, 6 civs;
+     `ab_compare.py`, per-civ means, paired t over seeds): military at turn 100 12.6 -> 12.1
+     (t -0.8); cities lost to barbarians 6.75 -> 7.25 a game (t 0.4), taken by civilizations 14.9
+     -> 14.1 (t -0.5); eliminations 5.7 -> 4.0 a game (t -1.8); research 22.1 -> 20.0 beakers at
+     turn 100 (t -2.5), 95 -> 88 at 200 (t -0.6), 112 -> 124 at 300 (t 0.6); culture at turn 300
+     -57% (t -5.6). The turn-100 research fell as much at civilizations with no firing by then
+     (61, -1.7 beakers each) as at those with one (15, -1.7): the games' divergence, not the
+     firings. Flat on the guardrail's terms. Also moved: wars declared 54.6 -> 29.6 a game (t
+     -2.2) and peace made alike, most in the seeds with the most vassals (seed 9: 193 -> 60),
+     cities handed to vassals 78 -> 27; no war decision reads a civic, and this was not followed.
+3. **What it implies.** A units fix: kept. Culture falls where the base bought it at a hundred
+   times its price; nothing in `civic_value` reads the victory goal, so a civilization going for
+   a cultural victory prices a culture point as any other does (docs/AI.md, Known gaps). The
+   scales left in `civic_value` disagree: 4 points a commerce point from a percentage, 9 a raw
+   commerce point from an improvement, 15 a gold of upkeep (40 broke); Aristocracy's farms (-1
+   food, +2 commerce) come out at -2 a farm, which is why City States, with twice its distance
+   maintenance cut, now wins most governments. That is 4b's work (docs/AI_ARCHITECTURE.md), not
+   changed here.
+
 ## The back row past tier 1 (2026-12-05; measured, not kept)
 
 docs/AI_ARCHITECTURE.md, Phase 2, "the back row by formation row at any tier": let

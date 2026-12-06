@@ -172,9 +172,9 @@ pub const CIVIC_SWITCH_GAIN: i32 = 100;
 /// option outright (`empire::civic_value`; docs/MUSTER.md, section 9). A cliff
 /// (docs/AI_ARCHITECTURE.md, section 1.3). Pricing the saving alone at the civic gold rate was
 /// measured and not kept (docs/AI_LOG.md, "The civic cliff"): `civic_value`'s commerce-modifier
-/// term reads `Player::commerce_rate`, stored x100, as plain commerce, so the civic's -25% culture
-/// outweighed its saving and the empires paid three times the curve's gold. It goes once that term
-/// is fixed and measured on its own.
+/// term then read `Player::commerce_rate`, stored x100, as plain commerce, so the civic's -25%
+/// culture outweighed its saving and the empires paid three times the curve's gold. That term is
+/// in plain commerce since 2026-12-06 (docs/AI_LOG.md, "Commerce percentages in plain commerce").
 pub const COMMISSION_OUTRIGHT: i32 = 100_000;
 
 // ---------------------------------------------------------------------------------------------
