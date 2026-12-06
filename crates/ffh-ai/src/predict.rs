@@ -335,6 +335,120 @@ pub(crate) fn incoming(g: &Game, cache: &Cache, flood: &mut Flood, p: PlayerId, 
     g.tel_decision(p, "threat", "forecasts", "", forecasts, String::new);
 }
 
+/// `oracle_lost`, `oracle_lost_reinforced`: Layer 1's chance ([`crate::oracle::city_threat`])
+/// that each city of `p` with a hostile stack in the baseline's reach is lost within
+/// [`CITY_LOST_HORIZON`] turns, as the garrison stands / with the units of ours that arrive
+/// first; by answer; ctx its parts. With events written, one `decision` event `oracle` per call:
+/// every city with a hostile stack in reach, a threat in sight or a siege, with the parts and the
+/// answers of today's gates (docs/CALIBRATION.md, "Layer 1's `lost`"): `cities` as `[id, x, y,
+/// peril, besieged, endangered2, endangered3, held, threat2, threat3, defense, defenders,
+/// soldiers, civ_eta, civ_heading, civ_owners, band_eta, p_civ, p_band, band_fall,
+/// band_fall_reinforced, civ_fall, civ_fall_reinforced, lost, lost_reinforced, train, governed,
+/// building_fighter, [[owner, eta, heading, barbarian]..]]` (`endangered2/3`:
+/// `oracle::garrison_endangered` with the threat within 2 / 3 plots; `held`:
+/// `oracle::garrison_holds`; `train`: turns to train the city's best defender, -1 none; etas -1
+/// none).
+pub(crate) fn oracle(g: &Game, cache: &Cache, flood: &mut Flood, p: PlayerId) {
+    if !g.telemetry.on() || g.players[p].cities.is_empty() {
+        return;
+    }
+    let a = crate::threat::Approach::of(g, flood, p);
+    let mut seen: Vec<(CityId, crate::oracle::CityThreat)> = Vec::new();
+    for c in g.players[p].cities.clone() {
+        if !g.cities.contains(c) {
+            continue;
+        }
+        let t = crate::oracle::city_threat(g, Some(cache), flood, &a, c);
+        let cp = g.city_plot(c);
+        if !t.seen() && crate::production::local_threat(g, p, cp, 3) == 0 && !g.city_siege_counts(c) {
+            continue;
+        }
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        if t.seen() {
+            for (kind, permille) in [("oracle_lost", t.lost), ("oracle_lost_reinforced", t.lost_reinforced)] {
+                let pr = Prediction::new(kind, Outcome::CityLost { city: c }, CITY_LOST_HORIZON, permille / 10).score(permille as i64).per_answer();
+                g.tel_prediction(p, pr, || {
+                    Obj::new()
+                        .i("civ_eta", t.civ_eta.map_or(-1, |e| e as i64))
+                        .b("civ_heading", t.civ_heading)
+                        .i("civ_owners", t.civ_owners as i64)
+                        .i("band_eta", t.band_eta.map_or(-1, |e| e as i64))
+                        .i("p_civ", t.p_civ as i64)
+                        .i("p_band", t.p_band as i64)
+                        .i("civ_fall", t.civ_fall as i64)
+                        .i("civ_fall_reinforced", t.civ_fall_reinforced as i64)
+                        .i("band_fall", t.band_fall as i64)
+                        .i("band_fall_reinforced", t.band_fall_reinforced as i64)
+                        .i("lost", t.lost as i64)
+                        .i("lost_reinforced", t.lost_reinforced as i64)
+                        .b("barbarian", t.band_eta.is_some())
+                        .i("x", x as i64)
+                        .i("y", y as i64)
+                        .end()
+                });
+            }
+        }
+        seen.push((c, t));
+    }
+    let n = seen.len() as i64;
+    g.tel_decision(p, "oracle", "cities", "", n, || oracle_trace(g, &a, p, &seen));
+}
+
+/// The JSON of [`oracle`]'s trace (its comment).
+fn oracle_trace(g: &Game, a: &crate::threat::Approach, p: PlayerId, seen: &[(CityId, crate::oracle::CityThreat)]) -> String {
+    let mut rows: Vec<String> = Vec::new();
+    for (c, t) in seen {
+        let c = *c;
+        let cp = g.city_plot(c);
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        let threat2 = crate::production::local_threat(g, p, cp, 2);
+        let threat3 = crate::production::local_threat(g, p, cp, 3);
+        let besieged = g.city_siege_counts(c);
+        let (defenders, defense, soldiers) = crate::production::garrison(g, p, cp);
+        let peril = threat3 > defense * 3 / 2 || besieged;
+        let end2 = crate::oracle::garrison_endangered(defenders, defense, soldiers, threat2);
+        let end3 = crate::oracle::garrison_endangered(defenders, defense, soldiers, threat3);
+        let held = crate::oracle::garrison_holds_answer(g, p, cp, threat3, defense);
+        let train = crate::production::best_unit(g, c, crate::production::Role::Defense).map_or(-1, |u| g.city_production_turns_left_unit(c, u, 0));
+        let fighter = crate::production::own_production_unit(g, c).is_some_and(|u| g.d.units[u].attack_rating() > 0);
+        let e = |x: Option<i32>| x.unwrap_or(-1);
+        let v = [
+            c.0 as i32,
+            x,
+            y,
+            peril as i32,
+            besieged as i32,
+            end2 as i32,
+            end3 as i32,
+            held as i32,
+            threat2,
+            threat3,
+            defense,
+            defenders,
+            soldiers,
+            e(t.civ_eta),
+            t.civ_heading as i32,
+            t.civ_owners,
+            e(t.band_eta),
+            t.p_civ,
+            t.p_band,
+            t.band_fall,
+            t.band_fall_reinforced,
+            t.civ_fall,
+            t.civ_fall_reinforced,
+            t.lost,
+            t.lost_reinforced,
+            train,
+            g.city_is_governed(c) as i32,
+            fighter as i32,
+        ];
+        // Each hostile owner in the baseline's reach: [owner, eta, heading, barbarian].
+        let owners: Vec<String> = a.owners(c).iter().map(|(o, &(eta, hd, _))| format!("[{},{},{},{}]", o.0, eta, hd as i32, g.player_is_barbarian(*o) as i32)).collect();
+        rows.push(format!("[{},[{}]]", v.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(","), owners.join(",")));
+    }
+    Obj::new().raw("cities", &format!("[{}]", rows.join(","))).end()
+}
+
 /// The trace's radius for the military of civilizations we are not at war with near a city.
 const NEUTRAL_RADIUS: i32 = 4;
 

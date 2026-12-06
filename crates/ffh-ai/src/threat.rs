@@ -625,12 +625,10 @@ impl Approach {
         Approach { stacks, floods }
     }
 
-    /// The baseline's chance that city `c` is attacked within each horizon: per owner, its soonest
-    /// stack to stand next to the city, at the level of [`APPROACH_LEVELS`] (a barbarian owner:
-    /// [`P_BARBARIAN`] by its eta); owners independent, as in [`incoming`].
-    pub fn city(&self, g: &Game, c: CityId) -> ApproachCity {
-        let mut out = ApproachCity::default();
-        // Per owner: (soonest eta, heading at that eta, units).
+    /// Per hostile owner with a stack that reaches city `c`: the soonest of its stacks to stand
+    /// next to the city (`eta`), whether one of its stacks at that eta heads for it (the city is
+    /// that stack's soonest city of ours), and the units of its stacks that reach it.
+    pub fn owners(&self, c: CityId) -> BTreeMap<PlayerId, (i32, bool, i32)> {
         let mut by_owner: BTreeMap<PlayerId, (i32, bool, i32)> = BTreeMap::new();
         for s in &self.stacks {
             let Some(cand) = s.cands.iter().find(|x| x.city == c) else { continue };
@@ -644,6 +642,15 @@ impl Approach {
             }
             e.2 += s.units.len() as i32;
         }
+        by_owner
+    }
+
+    /// The baseline's chance that city `c` is attacked within each horizon: per owner, its soonest
+    /// stack to stand next to the city, at the level of [`APPROACH_LEVELS`] (a barbarian owner:
+    /// [`P_BARBARIAN`] by its eta); owners independent, as in [`incoming`].
+    pub fn city(&self, g: &Game, c: CityId) -> ApproachCity {
+        let mut out = ApproachCity::default();
+        let by_owner = self.owners(c);
         if by_owner.is_empty() {
             return out;
         }

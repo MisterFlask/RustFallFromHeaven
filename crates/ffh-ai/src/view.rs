@@ -175,6 +175,12 @@ impl View {
             for &c in &g.players[p].cities {
                 v.peril.extend(crate::oracle::peril(g, Some(&v.forecasts), &mut v.flood, p, c, civ_war));
             }
+            // Layer 1's estimate (`oracle::city_threat`), recorded beside `peril` once per
+            // player-turn.
+            if g.telemetry.on() && v.forecasts.oracle_turn.get() != Some(g.game_turn()) {
+                v.forecasts.oracle_turn.set(Some(g.game_turn()));
+                crate::predict::oracle(g, &v.forecasts, &mut v.flood, p);
+            }
             // The incoming attacks (`threat.rs`), recorded beside `peril` once per player-turn.
             if g.telemetry.on() && v.forecasts.incoming_turn.get() != Some(g.game_turn()) {
                 v.forecasts.incoming_turn.set(Some(g.game_turn()));

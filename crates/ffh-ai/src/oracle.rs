@@ -7,6 +7,10 @@
 //!   [`field_attack`].
 //! - **The attack**: will a stack attack this city, when, and with what (`threat.rs`): [`threats`],
 //!   [`incoming`]. Unvalidated on fresh seeds and costly; only the ledger reads it.
+//! - **Both**: the chance the city is lost within 10 turns, [`city_threat`] ([`CityThreat`]): the
+//!   attack from the directional-approach baseline (`threat::Approach`), the battle from
+//!   `forecast::holds`. Validated on fresh seeds (docs/CALIBRATION.md, "Layer 1's `lost`"); only
+//!   the ledger reads it (the peril gate on it was measured and not kept, [`peril`]).
 //!
 //! **The gates** on a city's defence, today scalar comparisons of `production::local_threat`
 //! (weighted enemy attack power) against `production::garrison` (defense power): [`peril`] (which
@@ -75,6 +79,114 @@ pub fn incoming(g: &Game, cache: Option<&Cache>, flood: &mut Flood, t: &Threats,
 }
 
 // -------------------------------------------------------------------------------------------
+// Both: the chance a city is lost (`CityThreat`)
+// -------------------------------------------------------------------------------------------
+
+/// [`CityThreat::lost`] is the chance the city is lost within this many turns (the ledger's
+/// `peril` and `garrison_holds` horizon).
+pub const LOST_HORIZON: i32 = crate::predict::CITY_LOST_HORIZON;
+
+/// The chance (per mille) a civilization takes our city within [`LOST_HORIZON`] when its soonest
+/// stack can stand next to the city in `eta` turns (0..=[`threat::APPROACH_TURNS`]), indexed
+/// `[heading][eta]` (`heading`: the city is that stack's soonest city of ours; `eta` 0 is always
+/// heading): `(at a forecast of 0, at a forecast of 1000)`, the level read along the rules'
+/// forecast of the civilizations' stacks in reach against the garrison ([`forecast::Hold::civ_now`];
+/// a stack the forecast does not reach, `eta` 3 or more than [`forecast::HOLD_RADIUS`] plots away,
+/// reads 0). Fitted on seeds 1-9 (docs/CALIBRATION.md, "Layer 1's `lost`").
+pub const CIV_LOST: [[(i32, i32); 4]; 2] = [[(124, 394), (42, 110), (22, 107), (14, 14)], [(124, 394), (64, 313), (25, 222), (24, 24)]];
+
+/// The same for the bands, by their soonest stack's `eta` (the forecast of the bands' stacks,
+/// [`forecast::Hold::band_now`]).
+pub const BAND_LOST: [(i32, i32); 4] = [(63, 606), (11, 155), (6, 157), (4, 4)];
+
+/// Layer 1's estimate of one of our cities (docs/AI_ARCHITECTURE.md, 4.3), per mille: the attack
+/// from the directional-approach baseline ([`threat::Approach`]: each hostile owner's soonest stack
+/// within [`threat::APPROACH_TURNS`] turns, by its eta and heading), the battle from the rules'
+/// forecast of the stacks within reach of it ([`forecast::holds`]), the civilizations and the bands
+/// apart ([`CIV_LOST`], [`BAND_LOST`]); owners independent. Read by the ledger
+/// (`predict::oracle`); computed for every city each turn it costs more than the game itself
+/// (docs/CALIBRATION.md, "Layer 1's `lost`"), so a gate that reads it needs a bound first.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CityThreat {
+    /// The soonest civilization stack: turns until it can stand next to the city, and whether a
+    /// stack of an owner at that eta heads for it.
+    pub civ_eta: Option<i32>,
+    pub civ_heading: bool,
+    /// Civilizations with a stack in reach.
+    pub civ_owners: i32,
+    /// The bands' soonest stack.
+    pub band_eta: Option<i32>,
+    /// The battle: the worst of the civilizations' / the bands' stacks that can strike within
+    /// [`forecast::HOLD_STRIKE_TURNS`] takes the city, as the garrison stands and with the units of
+    /// ours that arrive first (0: none in the forecast's reach).
+    pub civ_fall: i32,
+    pub civ_fall_reinforced: i32,
+    pub band_fall: i32,
+    pub band_fall_reinforced: i32,
+    /// Lost within [`LOST_HORIZON`] to a civilization / to the bands, as the garrison stands.
+    pub p_civ: i32,
+    pub p_band: i32,
+    /// Lost within [`LOST_HORIZON`] to anyone, as the garrison stands / reinforced.
+    pub lost: i32,
+    pub lost_reinforced: i32,
+}
+
+impl CityThreat {
+    /// Anything hostile in reach of the baseline.
+    pub fn seen(&self) -> bool {
+        self.civ_eta.is_some() || self.band_eta.is_some()
+    }
+}
+
+/// A level `(at 0, at 1000)` of [`CIV_LOST`] or [`BAND_LOST`] at forecast `fall` (per mille).
+fn along(level: (i32, i32), fall: i32) -> i64 {
+    level.0 as i64 + (level.1 - level.0) as i64 * fall.clamp(0, 1000) as i64 / 1000
+}
+
+/// Layer 1's estimate for our city `c` ([`CityThreat`]) from the turn's approach baseline `a`
+/// (`threat::Approach::of` for the city's owner). The battle is forecast only when a stack can
+/// strike within [`forecast::HOLD_STRIKE_TURNS`]: every stack in the forecast's reach when a
+/// civilization's is, else the bands' alone ([`forecast::holds_bands`]).
+pub fn city_threat(g: &Game, cache: Option<&Cache>, flood: &mut Flood, a: &threat::Approach, c: CityId) -> CityThreat {
+    let mut out = CityThreat::default();
+    let owners = a.owners(c);
+    // Per civilization: (eta, heading).
+    let mut civs: Vec<(i32, bool)> = Vec::new();
+    for (&o, &(eta, heading, _)) in &owners {
+        let eta = eta.clamp(0, threat::APPROACH_TURNS);
+        if g.player_is_barbarian(o) {
+            out.band_eta = Some(out.band_eta.map_or(eta, |e: i32| e.min(eta)));
+            continue;
+        }
+        civs.push((eta, heading || eta == 0));
+        if out.civ_eta.is_none_or(|e| eta < e) {
+            out.civ_eta = Some(eta);
+            out.civ_heading = heading || eta == 0;
+        } else if out.civ_eta == Some(eta) {
+            out.civ_heading |= heading;
+        }
+    }
+    out.civ_owners = civs.len() as i32;
+    let strike = |e: Option<i32>| e.is_some_and(|e| e <= forecast::HOLD_STRIKE_TURNS);
+    if strike(out.civ_eta) || strike(out.band_eta) {
+        let h = if strike(out.civ_eta) { forecast::holds(g, cache, flood, c) } else { forecast::holds_bands(g, cache, flood, c) };
+        (out.civ_fall, out.civ_fall_reinforced, out.band_fall, out.band_fall_reinforced) = (h.civ_now, h.civ_reinforced, h.band_now, h.band_reinforced);
+    }
+    // Lost to the civilizations (owners independent) and to the bands, at the given falls.
+    let lost_at = |civ_fall: i32, band_fall: i32| -> (i64, i64) {
+        let none_civ = civs.iter().fold(1000i64, |none, &(eta, heading)| none * (1000 - along(CIV_LOST[heading as usize][eta as usize], civ_fall)) / 1000);
+        let band = out.band_eta.map_or(0, |eta| along(BAND_LOST[eta as usize], band_fall));
+        (1000 - none_civ, band)
+    };
+    let (civ, band) = lost_at(out.civ_fall, out.band_fall);
+    (out.p_civ, out.p_band) = (civ as i32, band as i32);
+    out.lost = (1000 - (1000 - civ) * (1000 - band) / 1000) as i32;
+    let (civ_r, band_r) = lost_at(out.civ_fall_reinforced, out.band_fall_reinforced);
+    out.lost_reinforced = (1000 - (1000 - civ_r) * (1000 - band_r) / 1000) as i32;
+    out
+}
+
+// -------------------------------------------------------------------------------------------
 // The gates
 // -------------------------------------------------------------------------------------------
 
@@ -84,7 +196,12 @@ pub fn incoming(g: &Game, cache: Option<&Cache>, flood: &mut Flood, t: &Threats,
 /// 3 plots (`production::local_threat`) exceeds 1.5 times its garrison's defense power
 /// (`production::garrison`), or the city is besieged; the shortfall is the threat beyond that
 /// defense, at least 1. `civ_war`: at war with a civilization (the ledger's context).
-/// Phase 1c: `lost_reinforced` at or above a bar.
+///
+/// Phase 1c measured this gate on Layer 1's [`CityThreat::lost`] (in peril at 7.6% or more, or
+/// besieged: as often as this one) and did not keep it: a little better as an alarm at the same
+/// rate on fresh seeds, but at its firings the cities it added were lost as often with the
+/// defenders it sent, the cities it dropped a little more often, its games lost more cities, and
+/// its games took 1.9 times the CPU (docs/AI_LOG.md, "The peril gate on Layer 1's `lost`").
 ///
 /// With telemetry on and a threat in sight, records the ledger's `peril` (in peril says the city
 /// is lost) and the rules' forecast of the same question beside it (`predict::holds2`).
@@ -123,11 +240,7 @@ pub fn peril(g: &Game, cache: Option<&Cache>, flood: &mut Flood, p: PlayerId, c:
 /// barbarians no longer counted as a threat").
 /// Phase 1c: `lost` under a bar.
 pub(crate) fn garrison_holds(g: &Game, p: PlayerId, plot: PlotIdx, threat: i32, defense: i32) -> bool {
-    let held = g.at_war(g.players[p].team, g.barbarian_team())
-        && threat <= defense
-        && crate::economy::marginal_unit_cost_x100(g, p, true) > 0
-        && !civ_enemy_near(g, p, plot, 3)
-        && !rival_city_near(g, p, plot, 8);
+    let held = garrison_holds_answer(g, p, plot, threat, defense);
     // Prediction ledger (docs/CALIBRATION.md): with a threat in sight, "holds" says the city is
     // not lost.
     if threat > 0 && g.telemetry.on() {
@@ -147,6 +260,15 @@ pub(crate) fn garrison_holds(g: &Game, p: PlayerId, plot: PlotIdx, threat: i32, 
         }
     }
     held
+}
+
+/// [`garrison_holds`]'s answer, not recorded.
+pub(crate) fn garrison_holds_answer(g: &Game, p: PlayerId, plot: PlotIdx, threat: i32, defense: i32) -> bool {
+    g.at_war(g.players[p].team, g.barbarian_team())
+        && threat <= defense
+        && crate::economy::marginal_unit_cost_x100(g, p, true) > 0
+        && !civ_enemy_near(g, p, plot, 3)
+        && !rival_city_near(g, p, plot, 8)
 }
 
 /// A unit of a civilization we are at war with within `range` plots, fog included

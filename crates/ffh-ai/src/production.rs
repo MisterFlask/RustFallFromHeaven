@@ -108,7 +108,7 @@ pub(crate) fn own_order(g: &Game, c: CityId) -> Option<&ffh_core::structs::Order
 }
 
 /// The unit city `c` trains for itself next ([`own_order`]), if that is a unit.
-fn own_production_unit(g: &Game, c: CityId) -> Option<UnitType> {
+pub(crate) fn own_production_unit(g: &Game, c: CityId) -> Option<UnitType> {
     own_order(g, c).filter(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 >= 0).map(|o| UnitType::from_usize(o.data1 as usize))
 }
 

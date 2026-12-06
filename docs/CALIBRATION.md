@@ -90,6 +90,7 @@ estimate of the turn they strike. Kinds that should be scored at the moment of t
 | `invasion` | `naval::invasion_fleet_waits` (switch `INVASION`), when the assault fleet sails | `CityCapturedBy` the invader, 10 turns | the forecast's chance the army aboard, landed on the plan's landing plot, takes the city on its next turn against the garrison and its support (`invasion::take`); score the same per mille; ctx the city's `x`, `y`, the force, ships, escorts, support | always |
 | `lost2_as_is`, `lost2_reinforced` | the same cities | `CityLost`, 10 turns | the chance of an attack within 10 turns x the forecast of the expected force against the garrison as it stands / reinforced; score the forecast (per mille); by answer | – |
 | `approach3`, `approach6`, `approach10` | the same cities (`predict::incoming`, `FFH_AI_SHADOW_THREAT=1`) | `CityAttackedBy { team: None }`, 3 / 6 / 10 turns | the directional-approach baseline (`threat::Approach`): per owner, its soonest stack able to stand next to the city within 3 turns, a level by `eta` and heading; ctx `eta`, `heading`, `incoming` (threat.rs's pct); by answer (section "P3") | – |
+| `oracle_lost`, `oracle_lost_reinforced` | `View::analyze` (`predict::oracle`), once per player-turn: every city with a hostile stack in reach of the directional-approach baseline; by answer | `CityLost`, 10 turns | Layer 1's `oracle::city_threat` as the garrison stands / reinforced; ctx its parts (`civ_eta`, `civ_heading`, `civ_owners`, `band_eta`, `p_civ`, `p_band`, the falls) and `x`, `y`; the decision `oracle` / `cities` traces today's gates beside it (section "Layer 1's `lost`") | – |
 
 Beside each of these, the rules' battle forecast (`forecast.rs`, below) answers the same question
 as its own kind, with the same outcome and horizon and the old decision's `acted` (the AI still
@@ -970,3 +971,77 @@ of the game's time against 50-83%. The forecasts belong to the other half, the c
 falls when attacked, where `forecast::holds` already forecasts the stacks within 2 turns of a
 threatened city ("P4" for how far that half orders the losses). threat.rs stays in the ledger as
 the benchmark until a decision reads one of them.
+
+## Layer 1's `lost` (`oracle::city_threat`, 2026-12-06)
+
+docs/AI_ARCHITECTURE.md, 4.3 and Phase 1c: the chance a city of ours is lost within 10 turns, both
+questions of 4.2 together.
+
+**The estimator.** The attack: per hostile owner with a stack that can stand next to the city
+within 3 turns (`threat::Approach`, section "P3"), its soonest stack's `eta` (0-3) and whether a
+stack at that eta heads for the city (the city is its soonest of ours; `eta` 0 always heads). The
+battle: the rules' forecast of the stacks within reach (`forecast::holds`: each enemy stack within
+`HOLD_RADIUS` that can strike within `HOLD_STRIKE_TURNS`, and each owner's stacks together), its
+worst fall read apart for the civilizations' stacks and for the bands' (`Hold::civ_now`,
+`Hold::band_now` and their reinforced twins), forecast only when a stack can strike within 2 turns
+(the bands' stacks alone, `forecast::holds_bands`, when no civilization's can). Each
+civilization's chance of taking the city is a level by heading and `eta` read along the
+civilizations' fall (`oracle::CIV_LOST`: at fall 0, at fall 1000), the bands' a level by `eta`
+along theirs (`BAND_LOST`); owners independent, `lost = 1 - (1 - civ) x (1 - band)`.
+`lost_reinforced` is the same at the reinforced falls. A city with no hostile stack in reach is
+not answered.
+
+**The ledger and the trace** (`predict::oracle`, from `View::analyze`, once per player-turn,
+telemetry only): `oracle_lost` and `oracle_lost_reinforced` (`CityLost`, 10 turns, by answer;
+ctx: the parts below), and a decision `oracle` / `cities` whose `alts` hold, for every city with
+a stack in reach or a threat within 3 plots, the parts of the estimate beside the inputs and
+answers of today's gates (`peril`, `garrison_endangered` within 2 and 3 plots, `garrison_holds`,
+the threat, the garrison, the turns to train a defender; the row layout is in `predict::oracle`'s
+comment). With the trace a gate can be compared with today's on the same city player-turns.
+
+**The fit** (seeds 1-9, the trace, 34,246 city player-turns with a hostile stack in reach):
+per cell, least squares of "this owner took the city within 10 turns" (the bands: any band) on
+its class's fall (0 when its stack is 3 turns away). n, the rate, and the level fitted:
+
+| | eta 0 | eta 1 | eta 2 | eta 3 |
+|---|---|---|---|---|
+| a civilization, heading | 1,618, 15.0%, (124, 394) | 2,064, 8.0%, (64, 313) | 1,438, 3.5%, (25, 222) | 1,808, 2.4%, 24 |
+| a civilization, elsewhere | – | 561, 4.5%, (42, 110) | 1,481, 2.5%, (22, 107) | 3,403, 1.4%, 14 |
+| the bands | 4,895, 8.7%, (63, 606) | 5,625, 1.3%, (11, 155) | 6,802, 0.7%, (6, 157) | 11,041, 0.4%, 4 |
+
+**On fresh seeds** (701-712, 300 turns, six civs, Standard; the base games' trace, 45,925 city
+player-turns with a hostile stack in reach, 3.8% lost within 10 turns):
+
+| `lost` | n | predicted | lost |
+|---|---|---|---|
+| 0-9 | 42,703 | 2.2% | 2.2% |
+| 10-19 | 2,238 | 13.8% | 14.0% |
+| 20-29 | 415 | 24.7% | 40.5% |
+| 30-39 | 257 | 35.2% | 47.9% |
+| 40-49 | 73 | 44.2% | 50.7% |
+| 50-59 | 74 | 56.0% | 55.4% |
+| 60-69 | 141 | 61.4% | 63.8% |
+| 70-79 | 20 | 74.4% | 70.0% |
+| 80-89 | 4 | 83.9% | 100% |
+
+Skill +0.137, AUC 0.781 (in sample, seeds 1-9: +0.110, 0.763); it reads low from 20% to 49%.
+Apart: civilizations in reach (11,699) +0.137, 0.777; the bands alone (34,226) +0.098, 0.685. The
+forecast adds to the attack baseline for both: with every fall set to 0 (each level its cell's
+rate, refitted) the civilizations' skill is +0.105 and AUC 0.758, the bands' -0.003 and 0.650 (in
+all +0.074, 0.753). Section "P4" found a civilization's pct unused; per owner, along a level by
+`eta`, it orders their losses too.
+
+In the ledger, by answer: the base games recorded provisional levels; the games that acted on
+the peril gate (below) recorded the fitted ones: `oracle_lost` 6,660 answers, predicted 6.1%,
+observed 9.3%, skill +0.22, low in the middle (10-49%: 1,075 answers, 13-44% predicted, 21-55%
+observed); `oracle_lost_reinforced` +0.22. In the base games `holds2_now` scored -0.04 and
+`holds2_reinforced` +0.12 on the cities with a threat in sight.
+
+**Cost** (telemetry off, seeds 1-12, computed for every city of every civilization each turn
+and not acted on, so the games are the same): game CPU 1.76 times the base on seeds 1-7 (median of the per-seed ratios, 1.25-3.65; 210 -> 497 s in all; the rest of seeds 1-12 still running at the time of writing), in the same games. The forecasts of the battle are the
+cost. It runs only with telemetry on; a gate that reads it needs its own bound first.
+
+**As a gate.** `View::peril` on `lost` (in peril at 7.6%, or besieged) was measured and not kept
+(docs/AI_LOG.md, "The peril gate on Layer 1's `lost`"): at today's rate of alarms on the fresh
+seeds, right 17.9% of the time against 17.2%, covering 55.7% of the losing turns against 53.6%;
+at its firings the cities it added were lost as often with the defenders it sent.

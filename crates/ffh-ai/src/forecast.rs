@@ -107,6 +107,9 @@ pub struct Cache {
     /// The game turn the incoming-attack estimate was last recorded (`predict::incoming`: once
     /// per player-turn).
     pub incoming_turn: Cell<Option<i32>>,
+    /// The game turn Layer 1's estimate was last recorded (`predict::oracle`: once per
+    /// player-turn).
+    pub oracle_turn: Cell<Option<i32>>,
 }
 
 impl Cache {
@@ -459,6 +462,13 @@ pub struct Hold {
     pub union_now: i32,
     pub single_reinforced: i32,
     pub union_reinforced: i32,
+    /// The same worst of single stacks and unions, the bands' stacks alone (barbarian owners) and
+    /// the civilizations' alone (0 without one): Layer 1 reads the bands' battle
+    /// (`oracle::city_threat`).
+    pub band_now: i32,
+    pub band_reinforced: i32,
+    pub civ_now: i32,
+    pub civ_reinforced: i32,
     /// Our units that would have to come (those that arrive before the soonest stack strikes).
     pub reinforcements: Vec<UnitId>,
     /// Turns until the soonest stack can attack (0: on its next turn).
@@ -502,7 +512,7 @@ pub(crate) fn raider(g: &Game, p: PlayerId, u: UnitId) -> bool {
 /// [`HOLD_RADIUS`] grouped by plot and owner, each with the first plot next to the city its
 /// slowest unit reaches (the reach flood, as that unit moves, with full moves on its turn) and
 /// the turns it takes; the soonest [`HOLD_MAX_STACKS`].
-fn stacks_near(g: &Game, flood: &mut Flood, p: PlayerId, cp: PlotIdx) -> Vec<Stack> {
+fn stacks_near(g: &Game, flood: &mut Flood, p: PlayerId, cp: PlotIdx, bands_only: bool) -> Vec<Stack> {
     let (cx, cy) = g.map.xy(cp);
     let mut groups: BTreeMap<(PlotIdx, PlayerId), Vec<UnitId>> = BTreeMap::new();
     for dx in -HOLD_RADIUS..=HOLD_RADIUS {
@@ -512,7 +522,7 @@ fn stacks_near(g: &Game, flood: &mut Flood, p: PlayerId, cp: PlotIdx) -> Vec<Sta
                 continue;
             }
             for &u in &g.map.plots[q].units {
-                if raider(g, p, u) {
+                if raider(g, p, u) && (!bands_only || g.player_is_barbarian(g.units[u].owner)) {
                     groups.entry((q, g.units[u].owner)).or_default().push(u);
                 }
             }
@@ -542,7 +552,14 @@ fn stacks_near(g: &Game, flood: &mut Flood, p: PlayerId, cp: PlotIdx) -> Vec<Sta
 
 /// The city of ours `city` against the enemy stacks near it (module comment, [`Hold`]).
 pub fn holds(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
-    holds_in(g, cache, flood, city, false)
+    holds_in(g, cache, flood, city, false, false)
+}
+
+/// [`holds`] against the bands' stacks alone (barbarian owners): the battle half of Layer 1's
+/// estimate for the bands (`oracle::city_threat`; a civilization's attack is read by whether it
+/// comes, docs/CALIBRATION.md, "P4").
+pub fn holds_bands(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
+    holds_in(g, cache, flood, city, false, true)
 }
 
 /// [`holds`] with each attack pressing on as the rules allow ([`forecast_assault`]: each battle
@@ -550,13 +567,13 @@ pub fn holds(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -
 /// `ENGAGEMENT_ASSAULT_BATTLES` battles a turn) instead of each unit once in the auto formation
 /// ([`forecast_turn`]): the ledger's `holds3_*` beside `holds2_*` (docs/CALIBRATION.md, "P4").
 pub fn holds_pressing(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
-    holds_in(g, cache, flood, city, true)
+    holds_in(g, cache, flood, city, true, false)
 }
 
-fn holds_in(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId, pressing: bool) -> Hold {
+fn holds_in(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId, pressing: bool, bands_only: bool) -> Hold {
     let p = g.cities[city].owner;
     let cp = g.city_plot(city);
-    let stacks = stacks_near(g, flood, p, cp);
+    let stacks = stacks_near(g, flood, p, cp, bands_only);
     if stacks.is_empty() {
         return Hold::default();
     }
@@ -603,6 +620,13 @@ fn holds_in(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId, pr
         f.map(|f| f.falls_permille)
     };
     let (mut single_now, mut single_reinforced, mut any) = (0, 0, false);
+    // The worst by the owners' class: (bands now, bands reinforced, civilizations now, reinforced).
+    let mut class = [0i32; 4];
+    let mut note = |owner: PlayerId, now: i32, reinforced: i32| {
+        let k = if g.player_is_barbarian(owner) { 0 } else { 2 };
+        class[k] = class[k].max(now);
+        class[k + 1] = class[k + 1].max(reinforced);
+    };
     for s in &stacks {
         let attack = [(s.units.clone(), s.from)];
         let Some(now) = fall(&attack, &[]) else { continue };
@@ -611,6 +635,7 @@ fn holds_in(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId, pr
         let help = by(s.turns);
         let reinforced = if help.is_empty() { now } else { fall(&attack, &help).unwrap_or(now) };
         single_reinforced = single_reinforced.max(reinforced);
+        note(s.owner, now, reinforced);
     }
     if !any {
         return Hold { forecasts, ..Hold::default() };
@@ -635,6 +660,7 @@ fn holds_in(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId, pr
             union_now = union_now.max(now);
             let reinforced = if help.is_empty() { now } else { fall(&attacks, &help).unwrap_or(now) };
             union_reinforced = union_reinforced.max(reinforced);
+            note(o, now, reinforced);
         }
     }
     Hold {
@@ -645,6 +671,10 @@ fn holds_in(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId, pr
         union_now,
         single_reinforced,
         union_reinforced,
+        band_now: class[0],
+        band_reinforced: class[1],
+        civ_now: class[2],
+        civ_reinforced: class[3],
         reinforcements: by(turns),
         turns,
         stacks: stacks.len() as i32,

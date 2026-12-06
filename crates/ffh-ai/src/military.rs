@@ -954,6 +954,11 @@ fn defend_city(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotId
         return false;
     };
     crate::trace!(g, p, "stack {:?} defends city at {:?}", grp, g.map.xy(r.plot));
+    // (Telemetry: the city defended and the stack's units, for the peril gate at its firings.)
+    g.tel_decision(p, "military", "defend_city", if r.plot == here { "hold" } else { "move" }, g.groups[grp].units.len() as i64, || {
+        let (x, y) = g.map.xy(r.plot);
+        format!("{{\"x\":{x},\"y\":{y},\"turns\":{}}}", r.turns)
+    });
     if r.plot == here {
         hold(g, grp);
     } else {

@@ -32,6 +32,77 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The peril gate on Layer 1's `lost` (2026-12-06; Phase 1c, the first gate of 4.5: not kept)
+
+docs/AI_ARCHITECTURE.md, 4.5: `View::peril` (which cities defenders move to, and what the cards,
+casters, rituals and invasions hold back for) re-expressed as a bar on Layer 1's estimate. The
+estimate, `oracle::city_threat` (docs/CALIBRATION.md, "Layer 1's `lost`"), is the chance the city
+is lost within 10 turns: the attack from the directional-approach baseline, the battle from the
+rules' forecast, civilizations and bands apart, fitted on seeds 1-9. The gate: in peril when
+`lost` is 7.6% or more, or the city is besieged (the bar at which it fires as often as today's
+rule on seeds 1-9: 4,157 city player-turns against 4,196). It read `lost` as the garrison stands,
+not `lost_reinforced` as the table proposed: the units the reinforced forecast counts on are the
+ones this gate sends. Measured behind a switch on fresh seeds 701-712 (300 turns, six civs,
+Standard), each run with the `oracle` trace, which records both gates' answers for every city
+with a hostile stack in reach.
+
+1. **Why it made sense.** Today's rule compares a weighted attack power within 3 plots with 1.5
+   times the garrison's defense power; it does not know whether a stack is coming, or whether the
+   garrison holds it. As an alarm at the same rate, on the base games' trace (46,459 city
+   player-turns, 215 cities lost): today's 5,453 alarms were right 17.2% of the time and covered
+   53.6% of the turns a city was lost within 10 turns (166 of the 215 losses had one in the 10
+   turns before); `lost` or besieged at the same count 17.9% and 55.7% (178 of 215). In sample
+   (seeds 1-9): 21.1% / 53.4% against 22.8% / 57.7%. The two disagree mostly on who is near:
+   today's rule alone fires for cities with a band next to them that the forecast says hold
+   (seeds 1-9: 794 city player-turns, 5.4% lost) or a turn away (419, 5.3%); `lost` alone for
+   cities a civilization's stack heads for, next to them or a turn away (547, 11.2%; 253, 14.6%).
+2. **What the games showed.**
+   - *At its firings* (each run's own trace; base: today's rule acts, new: `lost` acts):
+
+     | City player-turns | base: n, defended, lost within 10 (episodes) | new: n, defended, lost within 10 (episodes) |
+     |---|---|---|
+     | only `lost` fires | 1,937, 0%, 9.7% (819, 8.8%) | 1,918, 26.9%, 9.6% (761, 9.1%) |
+     | only today's rule fires | 2,348, 43.4%, 7.4% (687, 9.3%) | 2,824, 0%, 8.0% (873, 10.1%) |
+     | both | 3,105, 43.1%, 24.6% (832, 21.3%) | 3,852, 46.1%, 25.2% (1,033, 23.7%) |
+
+     (Defended: a stack's `DefendCity` job chose the city that turn; an episode is a city's
+     consecutive turns in one row.) The cities it added were lost as often with its defenders
+     (9.6%) as without them (9.7%): it sent a stack on a quarter of their turns, against 43% for
+     today's alarms. The cities it dropped were lost a little more often (7.4% -> 8.0%).
+   - *Where the losses are.* Of the 215 base losses seen in the trace, 164 came after both rules
+     had fired, 13 after `lost` alone, 2 after today's rule alone, 36 after neither (the new run:
+     230, 6, 5, 45). The rule that names the cities is not where the cities are lost: both name
+     them, and the defence that follows does not hold them.
+   - *Broad, in diverged games and not the criterion.* Cities of civilizations conquered by
+     civilizations 108 -> 138, by the bands 53 -> 83; more in 9 of the 12 games.
+   - *Cost* (seeds 1-12, telemetry off, each seed's two games back to back): game CPU 1.87 times
+     the base (median of the per-seed ratios, 0.58-4.92; 361 -> 703 s in all), the slowest turn
+     of the median game 0.7 -> 1.4 s. The estimate alone, computed every turn and not acted on
+     (the same games): game CPU 1.76 times the base on seeds 1-7 (median of the per-seed ratios, 1.25-3.65; 210 -> 497 s in all; the rest of seeds 1-12 still running at the time of writing), in the same games. The forecasts of the battle are the cost: every city a
+     stack can strike within 2 turns, every civilization's turn.
+   No guardrail or probe was played: the gate was not kept.
+3. **What it implies.** The estimate is sound (fresh seeds: skill +0.137, AUC 0.781 over every
+   city with a stack in reach; the forecast adds to the attack baseline for both owners), but a
+   better list of cities in peril barely moves the alarm at the same rate, and at the firings
+   the defenders it sent did not hold the cities it added. The losses are in cities both rules
+   name; what fails there is the defence (which stacks go, and whether they are enough: the
+   allocator's `lost_with`, section 6), not the alarm. Any gate on `lost` also needs its own
+   bound first: the battle forecasts each turn cost far more than the 10% a turn's decision may
+   take. The estimator and its ledger stay (`oracle_lost`, `oracle_lost_reinforced`, the `oracle`
+   trace, telemetry only).
+
+   **The emergency switch left for a later step.** As an alarm on the same fresh seeds, `lost`
+   (12,222 city player-turns with a threat within 2 plots) did better than today's
+   `garrison_endangered` at the same rate: 4,758 alarms right 18.2% against 17.0%, covering 78.6%
+   of the losing turns against 73.4% (in sample, seeds 1-9: 20.9% / 67.3% against 22.8% / 73.1%).
+   It was not moved, because the switch is not decided by that test alone: `production::emergency`
+   only re-asks `production::decide` (or `governor::decide`), whose own garrison step (the same
+   `garrison_endangered`, the quota, the second defender) picks the defender, and the governor's
+   yield asks the same of governed cities; moved alone, the gate changes when a city asks again,
+   not what it builds. The three move together, with the estimate's `eta` against the turns to
+   train a defender (4.5), and only once the estimate has a bound on its cost: the switch runs
+   before the turn's view, for every city under a threat, every turn.
+
 ## Happiness and health by the citizens they unblock (2026-12-06; Phase 4b, buildings: kept)
 
 Phase 4b's first domain (docs/AI_ARCHITECTURE.md, section 5.3): building values derived from the
