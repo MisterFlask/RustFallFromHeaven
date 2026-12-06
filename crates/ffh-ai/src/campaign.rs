@@ -1228,6 +1228,16 @@ fn ring_attacks(g: &Game, p: PlayerId, tp: PlotIdx, units: &[UnitId]) -> crate::
     out
 }
 
+/// The squad the rules send when `p` orders an attack from `from` on `tp` naming none: the
+/// strongest of the squads there of the units that can attack it (docs/ENGAGEMENTS.md, "Squads").
+fn fighting_squad(g: &Game, p: PlayerId, from: PlotIdx, tp: PlotIdx) -> Vec<UnitId> {
+    use ffh_core::engagement::{HitCtx, Side, WarTest};
+    let pool = g.engage_attackers(p, from, tp, WarTest::AtWar);
+    let ctx = HitCtx::new(from, tp);
+    let squads = g.engage_attacking_squads(from, &pool, &ctx);
+    g.engage_strongest_squad(&squads, Side::Attacker, &ctx).map_or_else(Vec::new, |i| squads[i].units())
+}
+
 /// The strike's attacks on the forecast (switch `FORECAST`): under engagements an order from a
 /// plot is one battle of every unit of ours there that can attack (the auto formation, which
 /// holds no hero back; the rest in reserve for the next order), so the order of single attackers
@@ -1237,8 +1247,8 @@ fn ring_attacks(g: &Game, p: PlayerId, tp: PlotIdx, units: &[UnitId]) -> crate::
 /// first; the strike starts at [`strike_bar`] ([`DECISIVE_BAR`] for a probe) and goes on while the
 /// rest takes the city at that bar, or at `military::TRADE_BAR` with more of theirs expected to
 /// fall than ours (worn defenders heal if we stop). Each battle is ordered from the first plot,
-/// by the unit there best able to take the city (no combat limit, then the strongest). Returns
-/// the battles ordered.
+/// by a unit of the squad the rules send from there (so a battle that empties the city enters
+/// it), the one best able to take the city. Returns the battles ordered.
 fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 {
     let p = v.p;
     let team = v.team;
@@ -1346,9 +1356,23 @@ fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 
             let all: Vec<UnitId> = attacks.iter().flat_map(|a| a.0.iter().copied()).collect();
             crate::magic::bless(g, v, tp, &all);
         }
-        // The battle of the first plot, ordered by the unit there best able to take the city.
+        // The battle of the first plot. The order names no squad, so the rules send the plot's
+        // strongest ([`fighting_squad`]), and move the ordering unit's group in when the battle
+        // leaves the city with no defender (a unit of it that fought, whatever its moves left).
+        // So a unit of that squad orders: a launcher, the one best able to take the city (no
+        // combat limit, then the strongest); else, the squad being another stack's, its own best.
+        // Ordered by a unit outside the squad, a battle that emptied the city left it standing
+        // empty, the orderer without moves (docs/AI_LOG.md, "The strike on the pressing-on
+        // forecast"). Neither a siege engine whose order would be a bombard nor a caster that
+        // marches with the stack orders.
         let from = attacks[0].1;
-        let Some(u) = launchers.iter().copied().filter(|&u| g.units.contains(u) && g.unit_plot(u) == from).max_by_key(|&u| (g.units[u].combat_limit, attack_power(g, u), std::cmp::Reverse(u))) else { break };
+        let squad = fighting_squad(g, p, from, tp);
+        let on_from = |u: UnitId| g.units.contains(u) && g.unit_plot(u) == from;
+        let best = |u: UnitId| (g.units[u].combat_limit, attack_power(g, u), std::cmp::Reverse(u));
+        let launcher = launchers.iter().copied().filter(|&u| on_from(u) && squad.contains(&u)).max_by_key(|&u| best(u));
+        let of_squad = || squad.iter().copied().filter(|&u| on_from(u) && !done.contains(&u) && !attack_would_bombard(g, u, op.city) && !crate::magic::spared_caster(g, u)).max_by_key(|&u| best(u));
+        let any = || launchers.iter().copied().filter(|&u| on_from(u)).max_by_key(|&u| best(u));
+        let Some(u) = launcher.or_else(of_squad).or_else(any) else { break };
         crate::trace!(g, p, "  battle from {:?}: {} units, ordered by {}", g.map.xy(from), attacks[0].0.len(), g.d.units[g.units[u].unit_type].base.type_);
         if g.units[u].group.is_some_and(|grp| g.groups[grp].units.len() > 1) {
             g.unit_join_group(u, None, true);
