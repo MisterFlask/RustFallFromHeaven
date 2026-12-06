@@ -1252,7 +1252,13 @@ pub const FORECAST_MAX_ASSAULT_BATTLES: usize = 24;
 /// out of memory): at most [`FORECAST_MAX_ASSAULT_COPIES`] such plans kept at once (when full, they
 /// are dropped and made again when needed) and [`FORECAST_MAX_ASSAULT_COPIES_MADE`] made in all.
 /// The plans with the same summons share one copy, from the forecast's memo of the copies it made
-/// (`SummonCopies`, which keeps [`FORECAST_MAX_ASSAULT_COPIES`] as well; the waves keep one too).
+/// (`SummonCopies`, which keeps [`FORECAST_MAX_ASSAULT_COPIES`] as well; the waves keep one too),
+/// so the last bound counts the plans with summons, not the copies (a forecast makes at most a
+/// few). A run that needs a plan past a bound ends where it stands, counted as the city not
+/// falling, so a forecast cut short reads low: 6% of the AI's assault forecasts, 39% of those of
+/// 30 attackers or more (docs/AI_LOG.md, "The copy bound counts the copies": playing them out took
+/// 4% more of a game's CPU and longer slowest turns, and took the same cities for the same losses
+/// at the decisions it moved; not kept).
 pub const FORECAST_MAX_ASSAULT_PLANS: usize = 256;
 pub const FORECAST_MAX_ASSAULT_COPIES: usize = 2;
 pub const FORECAST_MAX_ASSAULT_COPIES_MADE: usize = 24;
