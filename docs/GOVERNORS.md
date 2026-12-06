@@ -124,7 +124,10 @@ experience modifiers, there is no bench, and nothing is assigned.
    the best city's production; else, at war with a civilization, the building that trains siege
    engines while no city can train one (Siege Workshop), in the most productive city;
 3. the best building by the city AI's value per turn of production, weighted by the role (up to
-   +50% for a building whose flavors are all ones the role weighs 5);
+   +50% for a building whose flavors are all ones the role weighs 5); in that value a happiness or
+   health is worth the citizen it lets work, from the growth at which the city's cap binds, within
+   the AI's horizon (since 2026-12-06: docs/AI_LOG.md, "Happiness and health by the citizens they
+   unblock"; before, fixed tiers by how near the cap the city was);
 4. a missionary, for a role that weighs religion, while the state religion misses our cities;
 5. the process the role prefers (research, gold or culture).
 
