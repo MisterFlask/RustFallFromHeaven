@@ -1610,7 +1610,7 @@ whose promotions are automatic is refused, "Promotions are automatic in a commis
 in a city that can be an origin; `cargo` absent or null: none, else `[bonus | null, bonus | null]`
 by name or index; the rules' reason otherwise, `RouteRefusal::text`),
 `dissolve_route {route}` (a route of yours; another's: `not_owner`), `refit_route {unit, route,
-cargo}` (a Caravan of yours in no route, in the route's origin; the rules' `unit_refit_refusal`), `city_sally {city, posture}` (a city's sally posture, docs/RAIDS.md section 4:
+cargo}` (a Caravan of yours in no route, in the route's origin; the rules' `unit_refit_refusal`), `raze_city {city}` (the Armageddon ending, docs/ARMAGEDDON_ENDING.md: raze a city of yours; `cannot` with the reason of the city query's `ending.raze.why`), `city_sally {city, posture}` (a city's sally posture, docs/RAIDS.md section 4:
 `posture` `Never`, `Favoured` or `Always`, by name, any case; another player's city: `not_owner`;
 `invalid` for another name), `city_waypoint {city, to}` (this game's
 waypoints, docs/ARMIES.md: `to` null (none), `{"army": id}` (an army or fleet of yours) or
@@ -2256,3 +2256,20 @@ A method added to `ffh_core::Controller` fails `tests/drift.rs` until `human::PO
 equals not answering yet is **deferred** (record it, answer at the control point with a
 command); one where "no answer" loses information is **blocking** (`HumanController::block`
 with a `Decision`); AI work Civ4 also runs for humans goes to the advisor.
+
+## The Armageddon ending
+
+docs/ARMAGEDDON_ENDING.md; `view/armageddon.rs`, staged save `armageddon`, screenshots
+`tools/armageddon-shots.mjs`.
+
+- **The counter** in the top bar shows the turns left once Armageddon has begun (`100 67 turns
+  left`). Its tooltip (`me.doom.ending`: `{began, turns_left, timer, lines, lifeboats, you,
+  reminders}`) adds, under the counter's calculation: before 100, what comes at 75 and 100 and
+  the turn limit; after, the timer and the lifeboats standing; the lifeboats (sites before 100),
+  each `{kind, city, x, y, holder, razed, note}`; how the human wins (`you`); and the
+  Armageddon and Lifeboat reminders.
+- **The city screen** has an Armageddon section (`ending`: `{lifeboat, raze}`, null without
+  either): the city's lifeboat line, and for a civilization that razes its own cities the
+  button Raze city (`raze`: `{enabled, why}`), asked first, sending `raze_city`.
+- **The game over screen** names every winner (`status.over.winner_teams`; `winner_team` is the
+  first) or `No winner`.

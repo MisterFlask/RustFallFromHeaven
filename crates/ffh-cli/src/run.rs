@@ -673,7 +673,12 @@ pub fn describe_outcome(g: &Game, outcome: &Outcome) -> String {
         Outcome::TurnLimit => "no decision before the turn limit".to_string(),
         Outcome::Victory { turn, winner, victory } => format!(
             "game over at turn {turn}: {} by {}",
-            winner.map_or("no single winner".to_string(), team_name),
+            // Several teams win the Armageddon ending together, or none (docs/ARMAGEDDON_ENDING.md).
+            match (g.winners.len(), winner) {
+                (0, None) => "no winner".to_string(),
+                (0 | 1, Some(w)) => team_name(*w),
+                _ => g.winners.iter().copied().map(team_name).collect::<Vec<_>>().join(", "),
+            },
             victory.map_or("time".to_string(), |v| g.d.victories[v].base.type_.clone())
         ),
         Outcome::LastStanding { turn, team } => format!("last civ standing at turn {turn}: {}", team_name(*team)),

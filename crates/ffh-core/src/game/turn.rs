@@ -1744,14 +1744,14 @@ mod tests {
         let mut g = game(3);
         let d = g.d;
         let time = d.t::<VictoryType>("VICTORY_TIME");
-        let score = d.t::<VictoryType>("VICTORY_SCORE");
         let conquest = d.t::<VictoryType>("VICTORY_CONQUEST");
         let t0 = TeamId(0);
 
-        // end score: no max turns -> invalid, but reported as an end-score victory
+        // The turn limit's, the mortal and the demonic victories are decided by the ending
+        // (armageddon.rs), never team by team.
         assert_eq!(g.test_victory_team(time, t0), (false, true));
-        // target score: no target score
-        assert_eq!(g.test_victory_team(score, t0), (false, false));
+        assert_eq!(g.test_victory_team(d.t::<VictoryType>("VICTORY_MORTAL"), t0), (false, false));
+        assert_eq!(g.test_victory_team(d.t::<VictoryType>("VICTORY_DEMONIC"), t0), (false, false));
         // conquest: needs cities, and no other alive non-vassal team with cities
         assert_eq!(g.test_victory_team(conquest, t0), (false, false));
         g.teams[t0].num_cities = 2;
@@ -1761,15 +1761,6 @@ mod tests {
         assert_eq!(g.test_victory_team(conquest, t0), (true, false));
         g.setup.victories[conquest] = false;
         assert_eq!(g.test_victory_team(conquest, t0), (false, false));
-
-        // end score: the best team score after max turns
-        g.setup.max_turns = 10;
-        g.elapsed_game_turns = 10;
-        g.team_score[t0] = 100;
-        g.team_score[TeamId(1)] = 100;
-        assert_eq!(g.test_victory_team(time, t0), (false, true));
-        g.team_score[TeamId(1)] = 99;
-        assert_eq!(g.test_victory_team(time, t0), (true, true));
     }
 
     #[test]

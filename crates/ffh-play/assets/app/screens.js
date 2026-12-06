@@ -594,7 +594,9 @@ export function gameOver(st) {
       ],
     });
   }
-  const won = over.winner_team !== null && over.winner_team !== undefined && mine && over.winner_team === mine.team;
+  // The winners: several teams at Armageddon's end (`winner_teams`), one otherwise.
+  const winners = over.winner_teams?.length ? over.winner_teams : over.winner_team !== null && over.winner_team !== undefined ? [over.winner_team] : [];
+  const won = !!mine && winners.includes(mine.team);
   const title = won ? "Victory!" : mine?.alive === false ? "Your civilization has fallen" : "The game is over";
   const rows = [];
   if (mine) rows.push({ name: `${mine.name} (you)`, score: mine.score, alive: mine.alive });
@@ -608,7 +610,7 @@ export function gameOver(st) {
         `turn ${st.turn}`,
       ].filter(Boolean).join(" · ")
     : [
-        over.winner_team !== null && over.winner_team !== undefined ? `Winner: ${teamName(over.winner_team)}` : "No winner",
+        winners.length ? `Winner${winners.length > 1 ? "s" : ""}: ${winners.map(teamName).join(", ")}` : "No winner",
         over.victory !== null && over.victory !== undefined ? `${dname("VictoryType", over.victory)} victory` : null,
         `turn ${st.turn}`,
       ].filter(Boolean).join(" · ");

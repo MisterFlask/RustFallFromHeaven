@@ -115,6 +115,8 @@ pub enum Command {
     /// Raids (docs/RAIDS.md, section 4): city `city`'s sally posture (`posture`: `Never`,
     /// `Favoured` or `Always`, `Sally::name`).
     CitySally { city: CityId, posture: ffh_core::raid::Sally },
+    /// Raze one's own city (docs/ARMAGEDDON_ENDING.md: the demonic side only).
+    RazeCity { city: CityId },
     /// Waypoints (docs/ARMIES.md): city `city`'s waypoint, an army of the human's or a plot
     /// (`to`; `None`: none), for the units it trains from now on.
     CityWaypoint { city: CityId, to: Option<WaypointTo> },
@@ -526,6 +528,7 @@ pub const COMMAND_NAMES: &[&str] = &[
     "empire_order",
     "empire_order_remove",
     "city_sally",
+    "raze_city",
     "city_waypoint",
     "research",
     "update_civics",
@@ -594,6 +597,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("empire_order", &["city", "order", "data"]),
     ("empire_order_remove", &["city", "index"]),
     ("city_sally", &["city", "posture"]),
+    ("raze_city", &["city"]),
     ("city_waypoint", &["city", "to"]),
     ("research", &["tech", "shift"]),
     ("update_civics", &["civics"]),
@@ -832,6 +836,7 @@ impl Command {
             Command::EmpireOrder { .. } => "empire_order",
             Command::EmpireOrderRemove { .. } => "empire_order_remove",
             Command::CitySally { .. } => "city_sally",
+            Command::RazeCity { .. } => "raze_city",
             Command::CityWaypoint { .. } => "city_waypoint",
             Command::Research { .. } => "research",
             Command::UpdateCivics { .. } => "update_civics",
@@ -964,6 +969,7 @@ impl Command {
             }
             "empire_order_remove" => Command::EmpireOrderRemove { city: j.req("city")?, index: j.req("index")? },
             "city_sally" => Command::CitySally { city: j.req("city")?, posture: sally_field(j)? },
+            "raze_city" => Command::RazeCity { city: j.req("city")? },
             "city_waypoint" => Command::CityWaypoint { city: j.req("city")?, to: waypoint_field(j)? },
             "research" => Command::Research { tech: names::opt_field(d, j, "tech")?, shift: flag("shift")? },
             "update_civics" => Command::UpdateCivics { civics: names::list_field(d, j, "civics")? },
@@ -1095,6 +1101,7 @@ impl Command {
             Command::EmpireOrder { city, order, data } => j.with("city", *city).with("order", Json::idx(*order)).with("data", *data),
             Command::EmpireOrderRemove { city, index } => j.with("city", *city).with("index", *index),
             Command::CitySally { city, posture } => j.with("city", *city).with("posture", posture.name()),
+            Command::RazeCity { city } => j.with("city", *city),
             Command::CityWaypoint { city, to } => j.with("city", *city).with("to", to.map_or(Json::Null, |t| t.to_json())),
             Command::Research { tech, shift } => j.with("tech", Json::opt_idx(*tech)).with("shift", *shift),
             Command::UpdateCivics { civics } => j.with("civics", Json::Arr(civics.iter().map(|&c| Json::idx(c)).collect())),
@@ -1536,6 +1543,13 @@ fn apply_army(g: &mut Game, h: PlayerId, c: &Command) -> Result<(), CmdErr> {
         Command::EmpireOrder { city, order, data } => g.city_push_empire_order(h, *city, *order, *data, -1),
         Command::EmpireOrderRemove { city, index } => g.city_remove_empire_order(h, *city, *index as usize),
         Command::CitySally { city, posture } => g.city_set_sally(h, *city, *posture),
+        Command::RazeCity { city } => {
+            if g.player_raze_own(h, *city) {
+                Ok(())
+            } else {
+                Err("The city cannot be razed.")
+            }
+        }
         Command::CityWaypoint { city, to } => {
             let wp = to.and_then(|t| t.resolve(g));
             g.city_set_waypoint(h, *city, wp)
@@ -2111,6 +2125,14 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
 
         Command::CitySally { city, .. } => {
             city_of(g, h, *city)?;
+            Plan::Apply(Action::Army(cmd.clone()))
+        }
+
+        Command::RazeCity { city } => {
+            city_of(g, h, *city)?;
+            if let Some(r) = g.player_raze_own_refusal(h, *city) {
+                return Err(cannot(crate::view::armageddon::raze_own_refusal_text(r)));
+            }
             Plan::Apply(Action::Army(cmd.clone()))
         }
 
@@ -3170,6 +3192,7 @@ mod tests {
             Command::EmpireOrderRemove { city: CityId(2), index: 1 },
             Command::CitySally { city: CityId(2), posture: ffh_core::raid::Sally::Always },
             Command::CitySally { city: CityId(0), posture: ffh_core::raid::Sally::Never },
+            Command::RazeCity { city: CityId(3) },
             Command::CityWaypoint { city: CityId(2), to: Some(WaypointTo::Army(ArmyId(3))) },
             Command::CityWaypoint { city: CityId(2), to: Some(WaypointTo::Plot(14, 9)) },
             Command::CityWaypoint { city: CityId(2), to: None },

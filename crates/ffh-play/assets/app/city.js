@@ -588,6 +588,30 @@ function sallyView(c, reload) {
   );
 }
 
+/** The city's part of the Armageddon ending (docs/ARMAGEDDON_ENDING.md; the city query's
+ *  `ending`): its lifeboat line and, for a civilization that razes its own cities, Raze city
+ *  (asked first; `raze_city`), disabled with its reason. Null when the city has neither. */
+function endingView(c, close) {
+  const e = c.ending;
+  if (!e) return null;
+  const raze = e.raze;
+  const onRaze = async () => {
+    const ok = await ask("Raze city", `Raze ${c.name}? The city is destroyed.${e.lifeboat ? " It is a lifeboat." : ""}`, [
+      { label: "Raze", value: true, danger: true },
+      { label: "Cancel", value: null },
+    ], { tag: "raze-city" });
+    if (ok && (await run({ c: "raze_city", city: c.id }))) close();
+  };
+  return h(
+    "section.section.ending",
+    { "aria-label": "Armageddon" },
+    h("h4", "Armageddon"),
+    e.lifeboat ? h("p.ending-lifeboat", e.lifeboat) : null,
+    raze ? h("button.raze-city.danger", { disabled: !raze.enabled, title: raze.why ?? "Destroy this city.", onclick: onRaze }, "Raze city") : null,
+    raze && !raze.enabled && raze.why ? h("p.small.dim", raze.why) : null,
+  );
+}
+
 /** The city screen's Guards chip (`Guards 4/5 · Wall Guard`), or null without guards: its tooltip
  *  the count, the growth's calculation (calc.js), the muster's line, and the Guard reminder. */
 function guardsChip(g) {
@@ -1013,7 +1037,7 @@ function screen(c, { task, choose, remove, overlay, tap, reload, close }) {
   const garrison = garrisonView(c);
   const waypoint = waypointView(c, reload, close);
   // The sally posture beside the garrison (docs/RAIDS.md, section 4).
-  const right = h("div.city-col", productionView(c, choose, remove, tap), manageView(c, task), garrison || waypoint ? h("div.section.garrison-section", garrison, waypoint) : null, sallyView(c, reload), governanceView(c, reload));
+  const right = h("div.city-col", productionView(c, choose, remove, tap), manageView(c, task), garrison || waypoint ? h("div.section.garrison-section", garrison, waypoint) : null, sallyView(c, reload), endingView(c, close), governanceView(c, reload));
   return [summaryView(c, reload, overlay), h("div.city-cols", left, right)];
 }
 

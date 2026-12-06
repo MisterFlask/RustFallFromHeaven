@@ -21,6 +21,9 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_WORLD_RITUAL", &["limit 1 in progress per player", "one in progress per player", "cost doubles after each completion", "doubles the next cost", "doubles its next cost", "all players are notified", "every player is told"]),
     // The Armageddon counter (docs/CARDS.md, section 4).
     ("KEYWORD_ARMAGEDDON_COUNTER", &["100 over 300 turns", "raised or lowered by"]),
+    // The Armageddon ending (docs/ARMAGEDDON_ENDING.md).
+    ("KEYWORD_ARMAGEDDON", &["the counter no longer changes", "a timer of 100 turns", "held by a neutral garrison"]),
+    ("KEYWORD_LIFEBOAT", &["a city that survives armageddon", "a razed lifeboat is gone for good", "counts for its master"]),
     ("KEYWORD_ARMAGEDDON_CARD", &["each 10-point threshold", "within 5 of its threshold", "reaches its threshold"]),
     // Trade (docs/TRADE.md, section 9).
     // Inspiration (docs/PORTING.md, "Inspiration").

@@ -157,7 +157,12 @@ pub fn card_json(v: &Viewer, card: TechType) -> Json {
 /// reminder boxes of the Armageddon counter and the Armageddon card.
 pub fn doom_json(v: &Viewer) -> Json {
     let g = v.g;
-    doom_json_with(g, |i| v.reveal || g.doom_slot_known(v.h, i))
+    let mut j = doom_json_with(g, |i| v.reveal || g.doom_slot_known(v.h, i));
+    if j != Json::Null {
+        // The ending (docs/ARMAGEDDON_ENDING.md): the timer, the lifeboats, how the human wins.
+        j.set("ending", crate::view::armageddon::ending_json(v));
+    }
+    j
 }
 
 /// [`doom_json`] with `known(i)`: whether the viewer knows slot `i`'s card.

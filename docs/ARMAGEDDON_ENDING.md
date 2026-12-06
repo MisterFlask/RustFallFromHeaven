@@ -1,10 +1,13 @@
 # The Armageddon ending and the lifeboats: design brief
 
-Status: design only (2026-11-14, the owner's design). Nothing is built. This file records the
-purpose, the rules as ruled, what was considered and dropped, and what is still open.
+Status: built in the main game (2026-12-06), except the AI, which does not know the ending yet
+(Open, 1). The rules are in `crates/ffh-core/src/armageddon.rs` (tests:
+`crates/ffh-core/tests/armageddon.rs`), the client's part in
+`crates/ffh-play/src/view/armageddon.rs` (docs/HUMAN.md, "The Armageddon ending"). This file
+records the purpose, the rules as ruled, what was considered and dropped, and what is still open.
 
-Not FFH2: it replaces most of FFH2's victory conditions. When built it is in every game, not
-behind an option, and its changes are listed in docs/PORTING.md ("Changes from FFH2").
+Not FFH2: it replaces most of FFH2's victory conditions. It is in every game, not behind an
+option, and its changes are listed in docs/PORTING.md ("Changes from FFH2").
 
 ## Purpose
 
@@ -39,7 +42,8 @@ each player needs, in place of everyone attacking whoever is ahead.
 - **Conquest at any time** (the owner's ruling, 2026-12-06): a civilization wins the moment
   every other civilization is eliminated or its vassal, before 100 or during the timer,
   whatever else is happening.
-- **Razing one's own cities.** Only the Infernals and the Sheaim can.
+- **Razing one's own cities.** Only the Infernals, the Sheaim and the civilization of
+  Hyborem's Contract can.
 - **Turn 400 without Armageddon.** If turn 400 comes and the counter has not reached 100: the
   Elohim win, if the Elohim are in the game; otherwise the highest score wins (never a
   vassal: see Vassals). If the counter reaches 100 on turn 400 itself, Armageddon resolves first.
@@ -98,9 +102,16 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
 |---|---|---|
 | The Infernals | no | yes |
 | The Sheaim | yes | yes |
-| The owner of the world wonder Hyborem's Contract | yes | yes |
+| The civilization that completed Hyborem's Contract | no | yes |
 | Everyone else | yes | no |
 
+- **Hyborem's Contract** (the owner's ruling, 2026-12-06) is a ritual, not a wonder: it
+  belongs to the civilization that completed it, cannot be captured, and cannot be undone. That
+  civilization wins the demonic victory only, never the mortal one, and can raze its own
+  cities. As built: one in the world, 800 production, requires the Ashen Veil as state religion
+  and the Infernals in the game, not for the Infernals themselves.
+- **Conquest** (every other civilization eliminated or a vassal) wins at any time, during the
+  timer too. Domination and the cultural victory are off once the counter reaches 100.
 - **Nobody wins** if the last lifeboat is razed and no surviving civilization has access to
   the demonic victory. This is deliberate.
 - There are no other victory conditions for angels or demons (no score comparison, no
@@ -177,9 +188,33 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
    rule that the AI does not pursue the Tower or the Altar was written when they were
    solitaire victories and needs the owner's revision then.
 2. **The bonuses of the Tower and the Altar:** what they are.
-3. **Hyborem's Contract:** its cost and requirements, and whether its owner can also raze
-   their own cities as the Infernals and the Sheaim can.
-4. **Carcosa's bridges:** how many and how wide. Narrow bridges favour the holder strongly.
+3. **Hyborem's Contract:** ruled (see Winning). Its cost of 800 is a first value.
+4. **Carcosa's bridges:** built as up to four, one tile wide, to the nearest landmasses of 20
+   tiles or more within 8 tiles; ships pass through a bridge tile. Narrow bridges favour the
+   holder strongly.
 5. **The timer's length:** whether it also scales with player count.
 6. **Tuning:** the Elohim's draining against a world that raises the counter; the size of
    Carcosa's garrison.
+
+## As built: the choices not in the rulings
+
+- **The numbers.** The timer is a third of the doom clock (100 turns at Normal, 67 Quick); the
+  turn limit is the doom clock plus the timer (400 at Normal, 268 Quick). Carcosa has
+  population 6 and a garrison of 8 of the barbarians' best land unit, is revealed to everyone,
+  and cannot be razed for the first 30% of the timer.
+- **Carcosa's site** is chosen when it rises, as far from the capitals as it can be: open sea
+  two tiles from any coast, near a landmass; else any water; else unowned land; else owned land.
+- **A lifeboat is a place.** The Tower's and the final Altar's cities become lifeboat sites
+  when the wonder is built and lifeboats at 100; a captured lifeboat stays one; a razed one is
+  gone. Lifeboats can change hands by any means cities can, trade included.
+- **A vassal's lifeboat counts for its master.** A lifeboat held by the barbarians (Carcosa's
+  garrison) counts for nobody. When the timer runs out with no holder, nobody wins.
+- **Hyborem at 75** arrives on unowned land far from the capitals, at war with nobody. The
+  game option that removes Hyborem and Basium removes this too. With the counter switched off
+  by its option there is no Armageddon, and the turn limit decides.
+- **The turn limit** without Armageddon: the Elohim win if they are in the game and not a
+  vassal; else the highest score (ties win together). Open, 0 is not built.
+- **Razing one's own city** (the Infernals, the Sheaim, the Contract's civilization): not the
+  last city, not while Carcosa is protected if it is Carcosa, not with city razing off.
+- **The demonic victory is tested at the end of the game turn,** so the turn the last lifeboat
+  is razed plays out.

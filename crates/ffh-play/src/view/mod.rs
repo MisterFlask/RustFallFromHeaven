@@ -16,6 +16,7 @@
 //!   [`data`] (the static tables, with [`improvement_help`]), [`text`] (`text`, `ascii`,
 //!   `inspect`); [`help`] writes the help texts (what a tech, a building, ... does).
 
+pub mod armageddon;
 pub mod armies;
 pub mod battles;
 pub mod cards;
@@ -155,7 +156,7 @@ pub fn status(v: &Viewer, ctx: &Ctx) -> Json {
     let g = v.g;
     // Observed (autorun), a victory leaves the game EXTENDED: it is over for the observer.
     let decided = g.game_state == GameStateType::GAMESTATE_OVER || (ctx.observe.is_some() && g.game_state != GameStateType::GAMESTATE_ON);
-    let over = decided.then(|| crate::jobj! { "winner_team" => g.winner, "victory" => Json::opt_idx(g.victory) });
+    let over = decided.then(|| crate::jobj! { "winner_team" => g.winner, "winner_teams" => g.winners.clone(), "victory" => Json::opt_idx(g.victory) });
     crate::jobj! {
         "phase" => phase_name(g, v.h, ctx.decision.is_some(), ctx.observe),
         "turn" => g.game_turn(),

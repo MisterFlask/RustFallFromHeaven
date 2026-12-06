@@ -305,7 +305,9 @@ fn building_classes() {
     assert_eq!(building_class("BUILDINGCLASS_CIV_BUILDING1").default_building_index, None);
 
     let mastery = building_class("BUILDINGCLASS_TOWER_OF_MASTERY");
-    assert_eq!(mastery.victory_threshold[d().t::<VictoryType>("VICTORY_TOWER_OF_MASTERY")], 1);
+    // No victory of its own: a lifeboat of the Armageddon ending (docs/ARMAGEDDON_ENDING.md).
+    assert_eq!(mastery.victory_threshold.iter().sum::<i32>(), 0);
+    assert!(d().buildings[bt("BUILDING_TOWER_OF_MASTERY")].lifeboat && d().buildings[bt("BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL")].lifeboat);
     assert_eq!(mastery.max_player_instances, 1);
     assert_eq!(gl.victory_threshold.iter().sum::<i32>(), 0);
 }
