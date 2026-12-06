@@ -1986,7 +1986,8 @@ least, provided:
 - no treaty holds with it;
 - the raid war can be declared on it;
 - the party's raid walk finds a countryside plot of it now (`traits::raid_spot`: the walk's own
-  choice of city and plot, a pure function, within 8 turns). The least liked such neighbour is
+  choice of city and plot, a pure function, within the raid war's quiet window,
+  `RAID_WAR_QUIET_TURNS` turns: `raid_wars::walk_turns`). The least liked such neighbour is
   chosen, and the party sets out the same turn (`raid_set_out`, `party` / `sets_out`).
 
 One army is the raiding party (`raid_wars::party`): the first small army on the enemy's land or
@@ -1999,6 +2000,9 @@ declared parties that never arrived could not set out; after it, 1 (2026-12-05, 
 "The raiding party's walk"). Only the leader of the raider team has one. It plays first in
 `military::army`, before the adjacent targets and the hunt (`party_turn`):
 - Units of no army in its group (a scout, a hero) leave it at home: each would be a squad more.
+- No other army's group takes its units (`military::merge_here`): taken, the party was dissolved
+  on its way and its raid war ended quiet. It still takes other armies' units at home, which
+  leave it again there; when one has become its head it loses the turn (left so: see below).
 - It walks to the countryside of the enemy city whose forecast take is largest
   (`traits::raid_walk`, the Raiders' walk generalised), a turn at a time. The plot it set out for
   is kept while it passes: the group's mission AI (`MISSIONAI_GUARD_BONUS`, which no other AI code
@@ -2043,6 +2047,25 @@ raid wars declared instead of 66. The party stood on the land in 30 of them, as 
 that is 55% of declarations instead of 45%. 14 ended quiet instead of 25. The largest
 remaining cause is the danger test: once at war, every plot chosen from the peacetime view was
 refused in 11 wars (docs/AI_LOG.md, "The raiding party's walk").
+
+Continued (2026-12-06, seeds 1-12 and 101-112, against `02ffaec`; docs/AI_LOG.md, "The raiding
+party's walk, continued"). Counted by the first block of each declared party that never stood on
+the land, the danger test stopped 4 of 30, not 11; still walking (12, 8 of them overtaken by an
+escalation) and no longer the party (8) come first.
+- Reading the war's view at the declaration (`View` with the declaration's enemies) was measured
+  and not kept. On the base's games it would have refused 8 parties that arrived for the 3 it
+  caught. Played, the 3 parties it still saw stopped for danger met the target's units that
+  walked up within 2 turns of the declaration, which no view at the declaration sees.
+- The walk's reach is the quiet window read from the rules (`walk_turns`). The walk's estimate
+  runs long: 7 of the 13 parties sent to plots 9 turns away stood on the land, in 5-7 turns.
+- `merge_here` leaves the party's units out (2 of the 24 games: in one the party stood on the
+  land instead of dissolving, 3 takes and 51 gold). Keeping the party from taking units was
+  measured and not kept: in 2 of its 13 firings the base's lost turn had put an army of 6-8 units
+  in the place of a party of 1-2, which arrived and took nothing. The party is the first small
+  army ready at home, not the strongest.
+
+Guardrail (`ab.sh`, seeds 1-12): only seed 12 plays out differently; at turn 100 military 12.6 ->
+12.5, cities 4.2 -> 4.1, research 37.5 -> 36.9.
 
 Against the base (master `649fa029`, the same 64 games):
 

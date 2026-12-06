@@ -32,6 +32,133 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The raiding party's walk, continued (2026-12-06; `merge_here` keeps off the party's units: kept; the walk's reach from the rules: kept, a no-op; the war's view at the declaration and the party not taking units: not kept)
+
+The three causes the previous entry left, one change each, in its own commit. Throwaway trace
+(seeds 1-12, 6 civs, standard maps, 300 turns, telemetry on), base `02ffaec`; each change judged
+at the turns it fired, then checked on seeds 101-112.
+
+A recount on the base, by the first thing that stopped each declared party that never stood on
+the enemy's land. Of 55 raid wars the rule declared, the declared party stood on the land in 25
+and some party in 30; 12 ended quiet, 23 by peace, 19 escalated, 1 at the cap; 82 takes, 1006
+gold. The 30 declared parties that never arrived:
+
+| first block | parties | the war ended |
+|---|---|---|
+| still walking | 12 | 8 escalated, 2 quiet, 1 peace, 1 cap |
+| no longer the party (the walk's tag cleared by another order, or the army split) | 8 | 3 escalated, 3 peace, 2 quiet |
+| every plot refused for danger | 4 | 4 quiet |
+| destroyed or gone | 3 | 2 quiet, 1 escalated |
+| held in an invested city of ours | 2 | 1 quiet, 1 escalated |
+| taken by `DefendCity` | 1 | escalated |
+
+The danger test, 11 in the previous entry (a looser count), first stopped 4 parties.
+
+**1. The declaration under the war's view (dropped).**
+1. *Why it made sense.* Once at war the target's units are danger, and a plot chosen from the
+   peacetime view is refused (docs/AI_ARCHITECTURE.md, 1.3). Built: `View::declaring` (the
+   view's header and the enemies of the war the declaration makes, its cascade included
+   (`team_wars_after_declaring`), with their danger); `declare_raid` tried each small army ready
+   at home under it, and the party set out under it.
+2. *What the games showed.* The estimator first, on the base's games: the war's view refuses
+   every plot in 17 of the 55 declarations. It catches the 3 parties stopped for danger at home
+   (all ended quiet; the fourth was refused on the war's last turn, 6 turns into its walk), but 8 of the 17 it refuses stood on the land: precision 3 in 17 (18%). Of
+   the 38 it passes, 22 arrived and none was stopped for danger. Built and played: the first
+   party's plot was refused for the war's danger 16 times. Another party passed once; 15 times
+   that target was not declared on that turn. Declared 55 -> 46, a party on the land 30 -> 26,
+   quiet 12 -> 13, first stopped for danger 4 -> 3. All 3 stopped on plots with no danger at the
+   declaration: the target's units walked up within 2 turns. (Takes 82 -> 95 and gold 1006 ->
+   1167 come from games that had diverged; not judged on.)
+3. *What it implies.* The danger that stops a party is the target's answer to the declaration,
+   not what stands there when it is made. The war's view cannot see it, and it refuses parties
+   that would have arrived. What is left is the party's answer once on its way: the walk gives up
+   at the first refusal. Reverted.
+
+**2. The walk against the quiet window (kept as a no-op).**
+1. *Why it made sense.* 34 of 66 plots were 8-9 turns away, against a quiet window the previous
+   entry put at 7 turns.
+2. *What the games showed.* The window is 8 turns of moves. A raid war declared on turn T with no
+   squad on the other's land ends at the end of turn T + 7: the quiet count runs at the end of
+   every turn, the declaration's included, and the party sets out on T. The walk's estimate
+   (`reach::Flood`, turns to the plot) does not predict arrival:
+
+   | turns to the plot at the declaration | 1-3 | 4 | 5 | 6 | 7 | 8 | 9 |
+   |---|---|---|---|---|---|---|---|
+   | declared | 2 | 7 | 9 | 6 | 7 | 11 | 13 |
+   | the declared party stood on the land | 2 | 1 | 5 | 2 | 3 | 5 | 7 |
+   | ended quiet | 0 | 1 | 1 | 2 | 1 | 3 | 4 |
+
+   The 7 parties sent 9 turns out that arrived took 5-7 turns: the land comes before the plot.
+   The 4 of them that ended quiet were stopped by danger (2), by losing the party (1), and by
+   being destroyed (1). Of the 12 quiet endings, 2 were still walking: an 8-turn plot, and a
+   6-turn plot whose slowest unit needed 10 turns (the flood runs at the head unit's pace; 13 of
+   the 55 declared groups had a slower unit). The slowest unit's pace is no better a bar: of the
+   8 parties it put past the window, 3 arrived. A shorter reach drops arrivals and saves no quiet
+   ending.
+3. *What it implies.* Kept only the reach read from the rules (`raid_wars::walk_turns` =
+   `RAID_WAR_QUIET_TURNS`, 8; the raid waypoint keeps its 2 turns more), so the window and the
+   reach cannot drift apart. Games unchanged.
+
+**3. `merge_here` and the party (the party's units: kept; the party taking units: not kept).**
+1. *Why it made sense.* `military::merge_here` (the Merge job, which runs before the party's turn
+   in `military::army`) moves fresh army units on the plot into the acting group. The previous
+   entry saw it take the party's fresh unit into another army's group 7 times.
+2. *What the games showed.* Built first both ways (the party neither gives nor takes), then the
+   first half alone. It fired both ways:
+   - Given: another army's group took the party's units on its way out. The trace counted 27
+     such unit moves in 3 of seeds 1-12 and 13 in 3 of seeds 101-112, but most of them were the
+     party taking: as units joined the party at home it was no longer a small army, `party`
+     named another army, and that army's units came next on the list. The second build
+     separates them: real gives in 2 games, seed 12 at turn 80 (5 units) and seed 103 at turn
+     138. The previous entry's 7 may have counted the same way.
+   - Taken: at home the party took another army's units, which `party_turn` sends out of the
+     group again at home; when one had become the group's head, the party lost its turn (job
+     Idle). The first difference in 13 games.
+
+   At the firings (base / new):
+   - seed 12, given: the party dissolved and the war ended quiet / it stood on the land at turn
+     86, 3 takes and 51 gold, and the war escalated 10 turns in;
+   - seed 103, given: the same quiet ending (the party dissolved another way: its army split and
+     its walk's tag was cleared);
+   - taken, 10 games (seeds 2, 3, 4, 6, 102, 104, 105, 107, 109, 112): the same ending of the war
+     under way;
+   - seed 5, taken: 4 takes and 32 gold / 5 and 40;
+   - seed 11 at turn 141 and seed 111 at turn 149, taken: the base's party lost its turn, and an
+     army of 8 units, of 6 in the other, became the party (3 takes and 36 gold; 5 takes and 25
+     gold, then escalated). With the change the declared party of 1-2 units set out on time,
+     stood on the land the same turn or 2 turns earlier, and took nothing.
+
+   Over the games, which diverge after the first firing:
+
+   | | base | both halves | gives alone |
+   |---|---|---|---|
+   | seeds 1-12: declared / a party on the land / quiet | 55 / 30 / 12 | 51 / 26 / 14 | 57 / 31 / 12 |
+   | seeds 1-12: takes / gold | 82 / 1006 | 75 / 952 | 91 / 1214 |
+   | seeds 101-112: declared / a party on the land / quiet | 37 / 20 / 13 | 34 / 16 / 11 | 38 / 20 / 13 |
+   | seeds 101-112: takes / gold | 65 / 735 | 54 / 604 | 65 / 735 |
+   | games that differ from the base | | 15 of 24 | 2 of 24 |
+3. *What it implies.* Kept: the party's units stay its own (`merge_here` leaves them out while a
+   raid war is on). Not kept: the party not taking. It does what it is for, the declared party
+   keeps its turn, but at its firings it made 7 takes and 53 gold fewer than the base, whose lost
+   turn handed the party's role to a bigger army. The party is the first small army ready at
+   home, not the strongest one: that is where the fix belongs, and with it the party should stop
+   taking units it drops again.
+
+Guardrail (`tools/agents/ab.sh`, the kept changes against `02ffaec`, seeds 1-12, 300 turns): only
+seed 12 plays out differently. At turn 100, military 12.6 -> 12.5, cities 4.2 -> 4.1, techs 13.3
+-> 13.4, research 37.5 -> 36.9. Over the 12 games, cities taken by civs 228 -> 219, by barbarians
+71 -> 81, eliminations 85 -> 83, all of it from the one game. Flat. With both halves of change 3
+(7 games differ): at turn 100 military 12.7, cities 4.1, research 37.9; cities taken by
+barbarians 83, eliminations 77.
+
+Next, by count: parties still walking when an escalation overtook the raid war (8); parties that
+stopped being the party, their walk's tag cleared by another order or their army split (8); the
+party's answer to danger on its way (4); parties held in an invested city (2); and which army is
+the party (the first small army ready at home, not the strongest: seeds 11 and 111). Also seen, not
+counted: the defence the declaration counts includes units of no army, which leave the group at
+home; `raid_set_out` moves other armies' units in the group along at the declaration; and the
+walk's flood runs at the head unit's pace (13 of 55 groups had a slower unit).
+
 ## The back row past tier 1 (2026-12-05; measured, not kept)
 
 docs/AI_ARCHITECTURE.md, Phase 2, "the back row by formation row at any tier": let
