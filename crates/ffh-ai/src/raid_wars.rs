@@ -83,6 +83,16 @@ pub(crate) fn party_candidate(g: &Game, p: PlayerId) -> Option<ArmyId> {
     small_armies(g, p).into_iter().find(|&a| ready_at_home(g, p, a))
 }
 
+/// How far the raiding party looks for its plot, in turns of walking (`reach::Flood`'s count): the
+/// raid war's quiet window, `RAID_WAR_QUIET_TURNS` (docs/RAIDS.md, 13.8). A raid war declared on
+/// turn T with no squad of either side on the other's land ends at the end of turn T + quiet - 1;
+/// the plot lies inside the enemy's land, which the party enters before it. Counted on 2026-12-06
+/// (docs/AI_LOG.md, "The raiding party's walk, continued"): 7 of 13 parties sent to plots 9 turns
+/// away stood on the land within the window, so a shorter reach would drop arrivals.
+pub(crate) fn walk_turns(g: &Game) -> i32 {
+    g.d.defines.raid_war_quiet_turns
+}
+
 /// Whether army `a` of team `team` stands on a raid enemy's land or is on its way there (its
 /// group's first mission a move to such a plot).
 fn out_raiding(g: &Game, team: TeamId, a: ArmyId) -> bool {
@@ -250,9 +260,9 @@ pub(crate) fn party_turn(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) ->
     };
     let acted = if let Some(wc) = raid_wp {
         let wp_only = move |g: &Game, _: &View, c: CityId| c == wc && g.cities.contains(c) && g.team_in_raid_war(team, g.players[g.cities[c].owner].team);
-        crate::traits::raid_walk(g, v, grp, u, 10, &wp_only) || crate::traits::raid_walk(g, v, grp, u, 8, &enemy_city)
+        crate::traits::raid_walk(g, v, grp, u, walk_turns(g) + 2, &wp_only) || crate::traits::raid_walk(g, v, grp, u, walk_turns(g), &enemy_city)
     } else {
-        crate::traits::raid_walk(g, v, grp, u, 8, &enemy_city)
+        crate::traits::raid_walk(g, v, grp, u, walk_turns(g), &enemy_city)
     };
     if acted {
         if !abroad {
