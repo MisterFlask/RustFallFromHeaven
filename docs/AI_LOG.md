@@ -32,6 +32,142 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The defence step on Layer 1's `lost` (2026-12-06; Phase 1c, section 4.5: the read bounded, the step not kept)
+
+docs/AI_ARCHITECTURE.md, 4.5 and Build status row 1c. Three readers pick the defender together,
+and all three read `oracle::garrison_endangered`:
+- the emergency switch (`production::emergency`);
+- the ladder's garrison step (`production::decide` step 1);
+- the governor's garrison step (`governor::decide` step 1) and its yield (`defender_first`).
+
+This entry re-expresses all three on Layer 1's `lost`, comparing the soonest strike's eta with
+the turns to train a defender, once the estimate's cost had a bound.
+
+Setup: seeds 1-12 / 1-24, 300 turns, six civs, Standard, telemetry off, base `f3bb2c9`. The
+shared host was loaded (4-8 on 4 slots), so every cost below is a ratio within the same game or
+within a pair.
+
+1. **Why it made sense.** On fresh seeds, `lost` was the better alarm at today's rate within 2
+   plots (the peril gate's entry below). It was not moved there for two reasons: the three
+   readers pick the defender together, and the estimate computed every turn cost 1.71 times the
+   game's CPU.
+   - *Where the cost was.* Measured with `FFH_THREAT_COST=oracle ffh bench`: Layer 1's estimate
+     of every city before each civilization's turn, in the same games. It cost 0.694 of the
+     game's own time (median of the per-seed ratios; 472 s against 502 s in all).
+     - 54% of it (257 s) was copies of the game, which battle plans with summons or on-kill units
+       play in. Each forecast kept its own memo of 2 copies, and the waves' plans thrashed it.
+       Seeds 1 and 9, with Ravenous Werewolves, were the worst.
+     - The bands' forecasts took 356 s; a union of one band's stacks took 22-35 ms.
+     - The approach baseline took 0.2%. The floods for the stacks and the reinforcements took
+       little.
+     - Almost nothing repeats across turns (the forecast seed holds the turn), so a memo across
+       turns saves nothing. Within one pass, 45-63% of the copies had been made before.
+   - *The bound.*
+     - The copies of a pass are shared (`ForecastCopies`: at most 8 kept, the least recently
+       used dropped; the answers are the same). The estimate of every city fell to 0.303 of the
+       game's own time (0.21-0.36). Copies made fell from 18,235 to 5,111 on seeds 1, 4, 6
+       and 9.
+     - The read the step needs is `oracle::defence`. It computes only what decides the bar:
+       - No forecast when the approach decides it: `lost` at a fall of 0 is at or above the
+         bar, or `lost` at a fall of 1000 is under it.
+       - No forecast when the eta is not before the turns to train.
+       - Otherwise, the garrison as it stands (no reinforcement), on 10 runs (`DEFENCE_RUNS`),
+         stopping at the first forecast that reaches the bar (`forecast::HoldAsk`).
+     - Read once per player-turn for every city, it costs 0.083 of the game's own time
+       (0.038-0.206; 0.119 in all). The slowest turn of the median game is 207 ms and the worst
+       0.98 s (`FFH_THREAT_COST=defence`). The same read on 40 runs costs 0.128.
+   - *The estimator is unchanged.* Measured on fresh seeds 701-712, replayed on this base:
+     53,301 city player-turns with a stack in reach, 4.47% of them lost within 10 turns.
+
+     | `lost` | skill | AUC |
+     |---|---|---|
+     | as built | +0.140 | 0.793 |
+     | refitted on seeds 1-9, 40 runs | +0.139 | 0.794 |
+     | refitted on seeds 1-9, 10 runs | +0.138 | 0.793 |
+
+     At the bar, 10 runs and 40 runs give different answers on 66 of 34,479 city player-turns
+     (seeds 1-9) and on 103 of 53,301 (seeds 701-712).
+2. **What the games showed.**
+   - *The alarm.*
+     - The rule fires when the city has no defender. It also fires when `lost` is at or above
+       64 per mille and the soonest stack's eta (a civilization's or a band's) is before the
+       turns to train the city's defender. Otherwise the city waits, which is fine when a
+       defender started a turn later still stands in time.
+     - The bar was fitted on seeds 1-9 at the rate of today's switch (within 2 plots).
+     - A band next to the city that the forecast says cannot take it reads 63 (`BAND_LOST`).
+       So a bar of 63 or less fires on 23% of the rows. The rate within 3 plots (16%) falls
+       inside that cluster at 63, so one bar serves all three readers.
+     - On seeds 701-712 (40 runs; the 10-run read as built fires on 6,312 rows, is right on
+       18.8% of them and precedes 259 of the losses):
+
+       | alarm | alarms (share of rows) | right | losses with an alarm in the 10 turns before |
+       |---|---|---|---|
+       | the step | 6,402 (12.0%) | 18.9% | 259 of 308 |
+       | today's switch | 6,062 (11.4%) | 20.5% | 256 of 308 |
+       | the step without the eta test | 6,746 | 18.6% | 260 of 308 |
+
+   - *The wiring* was behind a throwaway switch, since removed.
+     - The emergency switch read the alarm only where it could change what follows. A city
+       already training a fighter, with no muster pick to drop, kept its build.
+     - The ladder's step 1 fired when the city had no defender, or on the alarm with soldiers
+       under the quota plus 2.
+     - The governor's step 1 and `defender_first` fired when the city had no defender, or on
+       the alarm.
+     - A per-player-turn memo held the approach baseline and the turn's forecasts. Its key was
+       every unit's plot, the wars and the cities. It was exact: a save resumed with a fresh AI
+       plays the same.
+   - *At its firings* (seeds 1-6, the step's own games).
+     - The two rules disagreed on the emergency switch's rows: the step alone fired on 477 and
+       today's rule alone on 2,448. Most of the latter were a band next to a city that the
+       forecast says holds.
+     - I forked 94 of these firings at the start of the turn: no fighter in training, spread
+       over each game, 10 turns, 6 rolls a side (`tools/ai-branch.sh --rolls 6`).
+
+     | | firings | city lost within 10 turns (rolls, on / off) | defenders at the end | the owner's army | gold |
+     |---|---|---|---|---|---|
+     | the step alone fires | 48 | 22 of 288 / 22 of 288 | +0.37 a firing | +2.7 a firing | -23 a firing |
+     | today's rule alone fires | 46 | 15 of 276 / 12 of 276 | -0.33 | +0.1 | +7 |
+
+     Where the step adds an alarm, it trains defenders and spends gold on them, and the city is
+     lost as often. Where it drops one, the city is lost about as often.
+   - *Guardrail* (`tools/agents/ab.sh`, seeds 1-24, against `f3bb2c9`):
+     - Cities captured from civilizations: 373 -> 373. By the barbarians: 112 -> 112. From
+       them: 132 -> 133.
+     - Cities razed: 39 -> 26. Wars declared: 541 -> 531. Eliminations: 51 -> 47.
+     - Military at turns 100 / 200 / 300: 13.4 / 22.5 / 37.6 -> 12.1 / 23.1 / 42.0.
+   - *Probes* (seeds 1-12, the probe in slot 0). These 12 games do not settle either probe.
+     - The Rush (Hippus) held 88 -> 56 cities at turn 300: fewer in 8 games, more in 3. Cities
+       captured from civilizations in its games: 244 -> 245.
+     - The Horde (Doviello) held 63 -> 82: more in 6 games, fewer in 2. Captures: 189 -> 195.
+   - *Cost.*
+     - Shadow mode: a throwaway mode that made the step's reads where the step makes them but
+       did not act on them (identical checksums). Game CPU was 1.17 times the base (median of
+       the per-seed ratios, 1.02-1.54; +26% in all). The slowest turn of the median game went
+       from 0.58 s to 0.89 s. That is twice the pass's 8%.
+     - A game makes 18,700-23,200 reads (seeds 1, 5 and 11), and the approach baseline is
+       rebuilt 2,700 times (0.7-1.1 s).
+     - Each read makes its own copies of the game: 1,357 on seed 1, against 1,258 for the
+       whole pass on seed 1 with the copies shared. The game changes between the readers, so they cannot share
+       one `ForecastCopies`.
+     - Acting, in games that diverged: 1.18 (0.68-3.13).
+3. **What it implies.**
+   - **The bound.** A gate can read `lost` once a player-turn for every city within the 10%
+     bound (8% median, `oracle::defence`). Read separately at each decision, as this step reads
+     it, it costs 17%. Two ways to wire it within the bound:
+     - The readers share one pass a turn. Compute every city's alarm once, at the emergency
+       switch, with the copies shared. The later readers take those answers while the state
+       they read is unchanged, under the memo's key.
+     - Fewer readers.
+   - **The step, not kept.** At its firings the step moved defenders and gold, not the cities
+     lost. That is the peril gate's result again: the losses are in cities where both rules
+     fire. What fails there is the defence that follows (which stacks go and whether they are
+     enough, the allocator's `lost_with`, section 6), not the alarm.
+   - **What stays.**
+     - The estimate (ledger only) and its shared copies.
+     - The bounded read, as an instrument.
+     - `FFH_THREAT_COST=oracle` and `=defence`.
+     - Today's `garrison_endangered` in all three readers.
+
 ## Civics by what they do (2026-12-06; Phase 4b, civics; measured, not kept; Military State's outright kept)
 
 docs/AI_ARCHITECTURE.md, Phase 4b, civics. `empire::civic_value` rests on the XML `iAIWeight` a

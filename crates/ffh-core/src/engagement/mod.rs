@@ -42,7 +42,7 @@ pub use arrange::Place;
 pub use engage::{damage_from_hp, engage_verdict, hp_from_damage, BattleEffect, EngageOutcome, SideTally};
 pub use formation::{BattleRng, FighterIdx, Ground, GroundRule, Pair, RuleReach, Side};
 pub use pick::WarTest;
-pub use preview::{AttackVerdicts, EngagePreview, Forecast, ForecastSight, ForecastTurn, PreviewFighter, PreviewInput, PreviewSquad, PreviewSummon};
+pub use preview::{AttackVerdicts, EngagePreview, Forecast, ForecastCopies, ForecastSight, ForecastTurn, PreviewFighter, PreviewInput, PreviewSquad, PreviewSummon};
 pub use report::EngageResult;
 pub use shore::{ShoreShip, ShoreShot};
 pub use slots::Slots;

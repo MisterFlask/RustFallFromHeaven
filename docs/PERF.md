@@ -134,6 +134,52 @@ Left: copies outside the assault. The single-battle forecasts get no memo, and t
 copies only within one call. After the change, copies made outside the assault took 31 s over 12
 games (5,381 copies of 5.8 ms).
 
+## Done (December 2026): Layer 1's estimate every turn
+
+Layer 1's `lost` (`oracle::city_threat`) for every city, computed every turn, cost 1.71 times the
+game's CPU (docs/CALIBRATION.md, "Layer 1's `lost`"). It ran only with telemetry, so no gate could
+read it.
+
+`FFH_THREAT_COST=oracle ffh bench` times the estimate for every city of the player before each
+civilization's turn and reports it against the game's own time, in the same games. It used seeds
+1-12, Standard, 6 civs, 300 turns, telemetry off, on base `f3bb2c9`.
+- The estimate took 0.694 of the game's own time (median of the per-seed ratios; 472 s against
+  502 s in all).
+- 54% of that (257 s) was copies of the game for battle plans with summons or on-kill units.
+  Each waves forecast kept its own `SummonCopies` memo of 2, and the plans of one band's union
+  thrashed it. 45-63% of a pass's copies had been made before in the same pass.
+- The bands' forecasts took 356 s; a union took 22-35 ms.
+- The approach baseline took 0.2%.
+- Repeats across turns were about none, because the forecast seed holds the turn.
+
+The changes:
+
+| change | where |
+|---|---|
+| the copies are shared across one pass: `ForecastCopies` borrows the game, keeps 8 copies and drops the least recently used; `predict::oracle` makes one per pass | `engagement/preview.rs` (`engage_forecast_waves_shared`), `ffh-ai/src/forecast.rs` (`holds_ask`) |
+| a forecast's own memo keeps the copy it found again, rather than the older one | `engagement/preview.rs` (`SummonCopies`) |
+| `forecast::HoldAsk`: a forecast for the bands only, the garrison as it stands, fewer runs, and an early stop once a forecast decides the caller's question (unions first) | `ffh-ai/src/forecast.rs` |
+| `oracle::defence`: the read a gate on `lost` needs. It skips the forecast where the approach decides the bar, and otherwise reads 10 runs and stops at the bar. | `ffh-ai/src/oracle.rs` |
+
+The answers are the same.
+
+| | ratio to the game's own time: median (range; all games) | slowest turn of the pass: median game (worst) | copies made, seeds 1, 4, 6, 9 |
+|---|---|---|---|
+| `city_threat`, its own copies | 0.694 (0.94 in all) | | 18,235 |
+| `city_threat`, shared copies | 0.303 (0.21-0.36; 0.290) | 346 ms (1.27 s) | 5,111 |
+| `defence`, 40 runs, bar 100 | 0.128 (0.066-0.236) | | |
+| `defence`, 10 runs, bar 64 | 0.083 (0.038-0.206; 0.119) | 207 ms (0.98 s) | |
+
+Over the 12 seeds, the shared pass made 8,355 copies and found 24,465 again.
+
+Read separately at each of three decisions (the defence step, measured and not kept) rather than
+once a pass, the same read cost 1.17 times the game's CPU. That was measured in the same games
+(1.02-1.54; +26% in all), and the slowest turn of the median game went from 0.58 s to 0.89 s.
+Each read made its own copies, and the approach baseline was rebuilt about 2,700 times a game.
+
+Checked: `ab.sh` seeds 1-12 against `f3bb2c9` played the same 12 games (identical checksums),
+and the test suite passed.
+
 ## Open: same game
 
 Rough shares of the CPU before the changes above; a share of what is left is larger.

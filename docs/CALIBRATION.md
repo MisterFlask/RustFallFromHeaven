@@ -1113,3 +1113,68 @@ first.
 (docs/AI_LOG.md, "The peril gate on Layer 1's `lost`"): at today's rate of alarms on the fresh
 seeds, right 17.9% of the time against 17.2%, covering 55.7% of the losing turns against 53.6%;
 at its firings the cities it added were lost as often with the defenders it sent.
+
+### The bound and the defence read (2026-12-06)
+
+docs/AI_LOG.md, "The defence step on Layer 1's `lost`".
+
+**The instrument.** `FFH_THREAT_COST=oracle ffh bench ...` (telemetry off) times
+`oracle::city_threat` for every city of the player before each civilization's turn, with one
+`ForecastCopies` for the pass. It reports:
+- the cities answered and those with the battle forecast;
+- the forecasts played;
+- the copies of the game made and found again;
+- the median and slowest game turn of the pass;
+- the split between the approach baseline and the cities' forecasts.
+
+`FFH_THREAT_COST=defence` times `oracle::defence` the same way and counts its alarms. Both are
+reported against the game's own time, in the same games (identical checksums).
+
+**Cost**, as ratios to the game's own time (seeds 1-12, median of the per-seed ratios):
+
+| | median | range | all games | slowest turn of the pass (median game / worst) |
+|---|---|---|---|---|
+| `city_threat`, each forecast with its own copies (as above) | 0.694 | | 472 s / 502 s | |
+| `city_threat`, copies shared (`ForecastCopies`) | 0.303 | 0.21-0.36 | 0.290 | 346 ms / 1.27 s |
+| `defence`, 40 runs, bar 100 | 0.128 | 0.066-0.236 | | |
+| `defence` as built (10 runs, bar 64) | 0.083 | 0.038-0.206 | 0.119 | 207 ms / 0.98 s |
+
+The shared copies give the same answers. On seeds 1, 4, 6 and 9 they cut the copies made from
+18,235 to 5,111.
+
+**The estimator's skill on seeds 701-712**, replayed on base `f3bb2c9`: 53,301 city player-turns
+with a stack in reach, 4.47% of them lost within 10 turns. The table above used the earlier
+base's 45,925 rows.
+
+| `lost` | skill | AUC |
+|---|---|---|
+| as built | +0.140 | 0.793 |
+| refitted on seeds 1-9, 40 runs | +0.139 | 0.794 |
+| refitted on seeds 1-9, 10 runs | +0.138 | 0.793 |
+
+So 10 runs keep the estimator's skill.
+
+**The defence read** (`oracle::defence`). It fires when the city has no defender. It also fires
+when `lost` is at or above `DEFENCE_LOST` = 64 and the soonest strike's eta is before the turns
+to train the city's defender.
+
+How it saves work:
+- It skips the forecast when `lost` at a fall of 0 already reaches the bar, or `lost` at a fall
+  of 1000 stays under it.
+- Otherwise it forecasts the garrison as it stands on `DEFENCE_RUNS` = 10 runs, stopping at the
+  first forecast that reaches the bar.
+
+Its answers differ from 40 runs on 66 of 34,479 rows (seeds 1-9) and 103 of 53,301 (701-712).
+
+The bar is set at the rate of today's emergency switch. A band at eta 0 with a fall of 0 reads
+exactly 63, so a bar of 63 or less fires on 23% of the rows.
+
+On 701-712, 40 runs:
+
+| alarm | fires | right | losses preceded |
+|---|---|---|---|
+| `defence` | 6,402 (12.0%) | 18.9% | 259 of 308 |
+| `garrison_endangered` within 2 plots | 6,062 (11.4%) | 20.5% | 256 of 308 |
+| within 3 plots | 8,971 (16.8%) | 16.3% | 261 of 308 |
+
+The 10-run read as built fires on 6,312 (11.8%), with 18.8% right and 259 losses preceded.
