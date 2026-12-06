@@ -17,6 +17,9 @@ no lifeboat standing.
 The ending is a place on the map, so the last act of a game is a war over cities, which the
 rules already know how to run.
 
+The goal for the endgame (the owner, 2026-12-06): coalitions and enemies that emerge from what
+each player needs, in place of everyone attacking whoever is ahead.
+
 ## Before the counter reaches 100
 
 - **Victories.** Conquest, domination and culture win the game as they do now. There is no
@@ -24,9 +27,11 @@ rules already know how to run.
 - **The Tower of Mastery and the Altar of the Luonnotar** do not win the game. Each gives its
   owner substantial military or economic bonuses, and completing either raises the Armageddon
   counter by 20. Their cities are lifeboats once the counter reaches 100 (below).
-- **The counter.** It rises by 1 every fourth turn. The mechanics already in the game that
-  raise or lower it stay. The Elohim may lower it as far as they are able. Nothing else forces
-  it to 100.
+- **The counter.** The doom clock stands (the owner's ruling, 2026-12-06; docs/PORTING.md,
+  "The doom clock"): the clock alone brings the counter to 100 by turn 300 at Normal speed. It
+  replaces this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. The
+  mechanics already in the game that raise or lower the counter stay. The Elohim may lower it
+  as far as they are able, until it reaches 100.
 - **Hyborem** rises when the counter reaches 50, if nobody has summoned him by then.
 - **Razing one's own cities.** Only the Infernals and the Sheaim can.
 - **Turn 400 without Armageddon.** If turn 400 comes and the counter has not reached 100: the
@@ -35,6 +40,8 @@ rules already know how to run.
 
 ## When the counter reaches 100
 
+- The ending is irreversible (the owner's ruling, 2026-12-06): from then on nothing lowers
+  the counter or stops the timer.
 - A timer of 100 turns starts.
 - Every victory condition other than the two below switches off.
 - **Carcosa rises.** A tile of water becomes a small landmass, joined to the major landmasses
@@ -127,8 +134,8 @@ raze any other city. There are no special razing rules beyond Carcosa's first 30
 - **A religious lifeboat** (a holy city whose faith reaches a share of the world).
 - **Special angel and demon conditions:** the Mercurians winning by killing Hyborem and
   outscoring the Infernals; the demons needing to outscore the angels' team.
-- **A prophecy of omens** to drive the counter, and a turn by which the counter is forced to
-  100. The drift of 1 every fourth turn and the existing mechanics drive it.
+- **A prophecy of omens** to drive the counter. (A turn by which the counter is forced to 100
+  was dropped here too, and came back as the doom clock.)
 - **Razing a lifeboat taking several turns.** Carcosa's 30 turns of protection and its
   garrison are the only protection.
 - **All vassal oaths ending at 100,** and the further vassal ideas (a seat earned by
@@ -139,7 +146,14 @@ raze any other city. There are no special razing rules beyond Carcosa's first 30
 
 ## Open
 
-1. **The AI.** Deferred by the owner's decision; it is to be taught this ending. CLAUDE.md's
+0. **Who wins at turn 400 without Armageddon** (the owner's proposal, 2026-12-06, not yet
+   ruled): the Elohim and the non-Elohim player with the highest score, so that the Elohim
+   have a natural ally in whoever leads. It would replace "the Elohim and their strongest
+   vassal". With the doom clock, this result needs the counter lowered by more than the clock
+   and every other source raise it, for the whole game; what in the game lowers it today is a
+   few single effects, so the result needs a repeatable way to lower the counter.
+1. **The AI.** Deferred by the owner's decision (held again 2026-12-06, while the AI is being
+   revised); it is to be taught this ending. CLAUDE.md's
    rule that the AI does not pursue the Tower or the Altar was written when they were
    solitaire victories and needs the owner's revision then.
 2. **The bonuses of the Tower and the Altar:** what they are.
