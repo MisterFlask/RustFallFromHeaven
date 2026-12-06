@@ -32,6 +32,90 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Happiness and health by the citizens they unblock (2026-12-06; Phase 4b, buildings: kept)
+
+Phase 4b's first domain (docs/AI_ARCHITECTURE.md, section 5.3): building values derived from the
+rules. Counted first, with a throwaway probe that logged every building choice of the governor and
+the ladder with each candidate's terms of `generic_building_value` and the city's state (seeds
+1-12, 6 civs, standard maps, Quick, 300 turns, base `7794856`): 4,299 choices (governor 3,580,
+interleave 703, strained 16), 4,251 reproduced from the log. A decision "rests on" a term when the
+choice changes without it.
+
+| candidate failure | counted | verdict |
+|---|---|---|
+| happiness points the cap does not bind within the horizon (20 turns at Quick) | 323 choices carry such points, 133 rest on them: Public Baths 89, Inn 16, Carnival 11, Theatre 6; turns 165/200/261 (quartiles) | derived |
+| health points likewise | 359 carry, 187 rest: Herbalist 53, Harbor 51, Granary 32, Smokehouse 32, Temple of Leaves 10; turns 103/168/252 | derived |
+| an angry citizen priced 180 (the tier) against the plot it would work, ~620 on a 2/1/1 plot | the other side of the same tiers | derived |
+| food and food kept in a city at its happy cap | 74 rest on them (Smokehouse 37, Granary 33, Breeding Pit 4) | left: food is the next quantity |
+| fortifications scored 0 | none: 3,440 candidates, none at 0 or less; Palisade 446 and Walls 621 chosen (25% of the choices), every one decided by the guard and defense terms | not a failure of this kind: a demand (section 7.2), not an economic value |
+| commerce split by the sliders and city modifiers instead of the fixed 8/9/4/1 | changes 0 of 4,251 choices | none |
+| culture as plots for short borders | the border term (150 a culture point, cheap culture buildings, level 1 or less) reads `commerce_change`; the culture buildings carry `obsolete_safe_commerce_change` (the Monument's 2), so only the Freak Show reads it. 87 choices in cities that will have more citizens than workable plots within the horizon, whose culture will not reach the next level within it, where that level adds unowned plots; in 72 a Monument would have reached it within the horizon and was not chosen (Walls 14, Inn 10, Public Baths 7) | left: the next quantity after food |
+
+**The change (kept).** `valuation::happiness_points` and `health_points` replace the tiers in
+`generic_building_value` and `mana::node_value`, on the building scale's own weights:
+1. *Why it made sense.* A happiness or health point is worth the citizen it lets work, from the turn
+   the cap binds; the tiers priced every point by the room now, a cap 40 turns off at 35 and an
+   angry citizen at 180.
+2. *What it does.* The horizon is `H_BASE` 30 turns at Normal scaled by `construct_percent` (20 at
+   Quick). A happiness point binds now for an angry citizen (worth its best unworked plot; it
+   already eats), else at growth `room + k` from the rules' growth thresholds at the city's
+   surplus (at the cap, the surplus its governor grows it at, `governor_food_context`); it counts
+   the share of the horizon left from then: a grown citizen's plot less its food. A health point
+   is the food an unhealthy citizen eats (200), from the growth that makes one, and nothing while
+   the happiness cap stops the city first. A 2/1/1 plot: an angry citizen made content 620, a
+   grown one at full share 220, a health point binding now 200.
+3. *What the games showed.* With a switch (off for every civilization the games are the base's,
+   checksums equal on all 12 seeds), 633 choices differ in 85 civ-games (572 governor, 61
+   interleave; turns 144/195/259). By the term that moved: health 282, both 192, happiness 159.
+   The derived side takes more happiness where a citizen is angry (54) or at the cap (42) and less
+   where 3 or more content citizens are to spare (30); more health where a citizen is unhealthy
+   (55) and less where the cap is 3 or more away (107) or the happy cap comes first. Most common
+   (tier -> derived): Herbalist -> Granary 34, Library -> Carnival 20, Market -> Carnival 19,
+   Public Baths -> Inn 19, Granary -> Monument 18, Harbor -> Inn 17, Public Baths -> Walls 16.
+   - At the firings: each civ-game's first firing (85) and first happiness firing (66), saved the
+     turn before and resumed 31 turns with the switch on for that civilization against off for
+     everyone, telemetry in both to check the firing: 148 of 150 reproduced (the off side logged
+     the same choice, the on side took the other). A choice logged at turn T is made at the turn
+     boundary, before a save at turn T: a save at T already holds it, and resumes from it never
+     differ there. On - off, per fork:
+     - Happiness firings (65), with an angry citizen in the city (22): the city's angry citizens
+       -0.10 a turn over 10 turns (t -1.8), -0.23 over 30 (t -3.6), its population +0.10 (t 1.3),
+       food +0.33 (t 1.2), commerce +0.57 (t 1.5); the player's angry citizens -0.49 (t -2.8),
+       culture +1.8 a turn (t 3.4), population +0.20 (t 1.2). Without one (37): the city flat over
+       10 turns; over 30 its food surplus -0.24 (t -1.9) and the player's food -1.0 (t -1.7),
+       population -0.25 (t -1.3).
+     - Health firings (60, mostly Herbalist -> Granary): the city over 10 turns food +0.11 (t 1.8),
+       buildings -0.10 (t -1.8; the Granary costs 120 hammers, the Herbalist 90); over 30
+       population +0.02, food +0.01, production +0.08, buildings +0.14 (t 1.5), unhealthy -0.02;
+       the player's population -0.07 (t -1.2), culture +0.25 (t 2.1).
+     - All first firings (83): the city over 30 turns population +0.05 (t 2.4), angry -0.04 (t
+       -2.5), buildings +0.13 (t 1.5); the player's angry -0.10 (t -2.2), culture +0.34 (t 1.9).
+   - Guardrail (`ab.sh`, the six starting civilizations summed, paired by seed): seeds 1-12 turn
+     100 population 119.5 -> 113.1 (t -2.0), turn 200 230.4 -> 190.1 (t -2.2; seed 11 alone -206,
+     9 cities lost), production 272.5 -> 237.0 (t -2.4), turn 300 population 318.7 -> 294.8 (t
+     -1.1), techs 325.7 -> 317.6 (t -1.0). Fresh seeds 13-24: turn 100 population 119.7 -> 127.6
+     (t 1.3), turn 200 196.2 -> 213.2 (t 0.9), turn 300 306.8 -> 322.5 (t 0.6), techs 330.0 ->
+     333.6, cities 41.2 -> 44.6. Happiness alone on seeds 1-12: turn 100 unchanged in 10 seeds,
+     turn 200 population -11.1 (t -2.3), turn 300 -11.7 (t -1.1), techs +4.4. Flat over the 24
+     seeds. Speed unchanged (seed 3, 150 turns back to back: 57.5 -> 49.0 ms a turn).
+4. *What it implies.* The derived values fix the counted failures where they fire: anger falls
+   where it was, and the health points no longer buy Herbalists for caps 40 turns off. The firings
+   without an angry citizen lean slightly against food (t -1.3 to -1.9), and the tier's health
+   points had been propping up the growth buildings: Granary, Smokehouse and Harbor carry their
+   resources' health, and their food kept is priced `food_kept x food / 4` (40 points for 20% at 8
+   food, where 20% of a growth's food at a surplus of 3 is 0.6 food a turn, ~120). Food as the
+   citizen it grows (food kept included) is the next quantity; then culture as plots, which also
+   replaces the dead border term.
+
+Scales (a hammer = 100): building points price a hammer 150, a food 200 (133), a commerce 70 (47),
+a gold 80 (53), a beaker 90 (60), a culture point 40 (27). The derived values sit on that scale (no
+new one): an angry citizen made content on a 2/1/1 plot 620 (413: 4.1 hammers a turn), a grown
+citizen at full share 220 (147), a health point now 200 (133), against the tiers' 180/100/35
+(120/67/23) and 120/60/20 (80/40/13). In civic points (a point a turn) the same citizen is 2 x 20
++ 15 + 9 = 64; the civic scale's 4 (commerce from percentages), 9 (an improvement's commerce) and 15
+(a gold of upkeep) stand to building points at x17.5, x7.8 and x5.3 against x10 for food and
+hammers, the mismatch the civic counterfactual must reconcile.
+
 ## The copy bound counts the copies (2026-12-06; not kept)
 
 docs/AI_ARCHITECTURE.md, Phase 1c, after its cost bound (the entry below). The assault forecast's

@@ -54,14 +54,8 @@ fn copy_value(g: &Game, p: PlayerId, bonus: BonusType, have: bool) -> i32 {
             v += info.research_modifier * research * crate::valuation::BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_RESEARCH.idx()] / 10;
             v += -info.maintenance_modifier * g.cities[c].maintenance.max(0) / 100 * gold_value / 100;
             v += info.great_people_rate_modifier * g.cities[c].population / 4;
-            if info.happiness != 0 {
-                let room = g.city_happy_level(c) - g.city_unhappy_level(c, 0);
-                v += info.happiness * crate::valuation::happiness_value(room);
-            }
-            if info.health != 0 {
-                let room = g.city_good_health(c) - g.city_bad_health(c, false, 0);
-                v += info.health * crate::valuation::health_value(room);
-            }
+            v += crate::valuation::happiness_points(g, c, info.happiness);
+            v += crate::valuation::health_points(g, c, info.health);
         }
         let n = pl.cities.len() as i32;
         v += info.heal_change * 2 * n;

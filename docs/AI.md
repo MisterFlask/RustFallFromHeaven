@@ -358,7 +358,11 @@ counters, war success, war plans) that the diplomacy below reads.
    engines whenever a stack is camped at a city it cannot take; in peacetime army and
    buildings alternate;
 10. buildings by marginal value per production turn (yields, commerce, culture for a new
-    city, happiness and health when capped, maintenance savings, specialists, experience,
+    city, happiness and health by the citizens they let work where the city's cap binds within
+    the horizon, 20 turns at Quick (`valuation::happiness_points`, `health_points`: an angry
+    citizen's plot now, a grown citizen's plot less its food or an unhealthy citizen's food from
+    the growth that hits the cap; docs/AI_LOG.md "Happiness and health by the citizens they
+    unblock"), maintenance savings, specialists, experience,
     ...; a world wonder outside the top third of our cities by production only if it is done
     within the wonder slot's 2 x cities + 1 turns, `TOP_CITIES`); casters; missionaries;
     projects that do not need dedicated logic;

@@ -1711,30 +1711,23 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         v += culture.min(3) * 150;
     }
 
-    // Happiness and health, worth a citizen when the city is at its cap.
-    let happy_room = g.city_happy_level(c) - g.city_unhappy_level(c, 0);
+    // Happiness and health: the citizens they let work where the city's cap binds within the
+    // horizon (docs/AI_ARCHITECTURE.md, section 5.3).
     let mut happy = info.happiness + info.area_happiness + info.global_happiness + info.state_religion_happiness * i32::from(info.state_religion.is_some());
     for bonus in d.bonuses.keys() {
         if info.bonus_happiness_changes[bonus] != 0 && g.city_has_bonus(c, bonus) {
             happy += info.bonus_happiness_changes[bonus];
         }
     }
-    if happy != 0 {
-        let per = crate::valuation::happiness_value(happy_room);
-        v += happy * per;
-    }
+    v += crate::valuation::happiness_points(g, c, happy);
     v += (info.area_happiness * 30 + info.global_happiness * 50) * (n_cities - 1).max(0);
-    let health_room = g.city_good_health(c) - g.city_bad_health(c, false, 0);
     let mut health = info.health + info.area_health + info.global_health;
     for bonus in d.bonuses.keys() {
         if info.bonus_health_changes[bonus] != 0 && g.city_has_bonus(c, bonus) {
             health += info.bonus_health_changes[bonus];
         }
     }
-    if health != 0 {
-        let per = crate::valuation::health_value(health_room);
-        v += health * per;
-    }
+    v += crate::valuation::health_points(g, c, health);
     // Specialists slots in a big city.
     let slots: i32 = info.specialist_count.iter().sum();
     v += slots * 15 * (pop - 4).clamp(0, 8);

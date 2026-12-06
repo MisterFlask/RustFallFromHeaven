@@ -571,8 +571,9 @@ impl Game {
     }
 
     /// What city `c` wants from food (see [`FoodContext`]). `placing` citizens are about to be
-    /// placed; growth room is limited by the good tiles left for them.
-    fn governor_food_context(&self, c: CityId, placing: i32) -> FoodContext {
+    /// placed; growth room is limited by the good tiles left for them. (Also read by the AI's
+    /// derived values: the surplus the governor grows a city at, `ffh_ai::valuation`.)
+    pub fn governor_food_context(&self, c: CityId, placing: i32) -> FoodContext {
         let city = &self.cities[c];
         let owner = city.owner;
         let population = city.population;
