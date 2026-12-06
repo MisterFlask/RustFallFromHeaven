@@ -32,6 +32,42 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The tier-1 back row without healers (2026-12-05; kept)
+
+Found in "The back row past tier 1" below: `production::back_row_unit` gave the squads' tier-1 back
+places to the Mender (`UNIT_NOVICE`) and the Malakim's Lightbringer, healers. Now it leaves out a
+unit whose action from the row it prefers is a heal (`GameData::engage_kind`, from the unit's rows
+in the data, not its name). Counted on seeds 1-12 (Quick, 300 turns, six civs, Standard) against
+the build with "The governor's yield to defense", both with throwaway telemetry (the units new in
+each city with their unit AI; each engagement's unit types, tiers and foe); the lab is `ffh
+battles`, 400 runs a setup.
+
+1. **Why it made sense.** A healer in the middle or rear row heals and deals no damage. The lab,
+   squads against Warriors in the open: five Warriors against five win 50.5%; three Warriors with
+   two Menders 22.8%, with two Slingers 55.0%, with two Mystics 62.3%, with a Mender and a Slinger
+   35.3%; three places (Warriors against three, 49.5%): a Mender 41.5%, a Slinger 62.3%, a Mystic
+   47.3%. In a forest (Slingers at half) two Menders 22.8%, two Slingers 23.0%, two Mystics 62.3%:
+   never worse than the Menders. In the games the healers had 150 of the 796 back-row units trained
+   with the attack AI (138 Menders, 12 Lightbringers; 514 Slingers, 131 Mystics). Of 1,931 AI
+   attacks whose attackers were all tier 1, 168 had a healer: at cities 25, which took the city
+   12.0% of the time where squads without one took it 29-30%, losing 0.92 attackers a battle
+   against 0.58-0.79; in the field against barbarians and civilizations 51, won 70.6% against
+   78-79%; 25 healers lost.
+2. **What the games showed.** Healers trained with the attack AI 150 -> 6 (other paths); Slingers
+   514 -> 498, Mystics 131 -> 133 (the games diverge: attack units 7,289 -> 6,949). Attacks with a
+   healer 168 -> 108, 83 of them by turn 50, mostly the starting squads' (a Mender or a
+   Lightbringer beside Militia), 85 against animals, 7 at cities. Squads with a Slinger or a
+   Mystic: at cities 128 attacks, took the city 31.2% (29.1% before); in the field against
+   barbarians and civilizations 301, won 69.1% (78.3% before), against a harder mix (70%
+   barbarians against 58%): squads of the same make-up (one Slinger) won 69.5% against 78.3%, so
+   the gap is the foes, not the back row; front-only squads 78.4% / 78.9%. The guardrail
+   (`ab.sh`, seeds 1-12, at turn 300, before / after): cities 3.9 / 3.8, population 26.1 / 24.6,
+   techs 33.7 / 36.5, military 28.3 / 25.8; cities captured from civilizations 196 / 198, by
+   barbarians 79 / 75; eliminated 67 / 66. Nothing broad.
+3. **What it implies.** The rule's candidates are now what the lab says helps a tier-1 squad. A
+   healer may still pay where battles are long (several rounds, a siege), not in the AI's tier-1
+   fights; it would come from the formation for the target, not from `back_row_unit`.
+
 ## The governor's yield to defense (2026-12-05; kept)
 
 docs/AI_ARCHITECTURE.md, Phase 2: the governor undid its own defence yield (`governor>governor_yield`

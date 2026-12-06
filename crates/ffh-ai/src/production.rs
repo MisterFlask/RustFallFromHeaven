@@ -1436,8 +1436,8 @@ pub fn best_unit(g: &Game, c: CityId, role: Role) -> Option<UnitType> {
 /// and in training, from 0): [`best_unit`], except that while that is a tier-1 unit the back-row
 /// share of each squad's places is a tier-1 back-row unit ([`back_row_unit`]), so early squads
 /// stand 2+1 at size 3, 2+2 at size 4, and 3+2 at size 5. Ad hoc (docs/EARLY_UNITS.md,
-/// "Tier-1 roots"): the Slinger, the Mystic and the Mender are weaker than a Warrior by the
-/// power `best_unit` weighs, so it never picks them on its own. Past tier 1 every place gets
+/// "Tier-1 roots"): the Slinger and the Mystic are weaker than a Warrior by the power
+/// `best_unit` weighs, so it never picks them on its own. Past tier 1 every place gets
 /// `best_unit`: a back row at any tier was measured and not kept (docs/AI_LOG.md, "The back row
 /// past tier 1").
 pub(crate) fn attacker_unit(g: &Game, c: CityId, role: Role, attackers: i32) -> Option<UnitType> {
@@ -1452,9 +1452,13 @@ pub(crate) fn attacker_unit(g: &Game, c: CityId, role: Role, attackers: i32) -> 
     Some(best)
 }
 
-/// A tier-1 fighter whose preferred row is not the front (the Slinger, the Apprentice, the
-/// Novice; not a scout, a caster that builds nodes or a hero) that city `c` can train, the one
-/// its owner has fewest of, so the squads get a mix of them.
+/// A tier-1 fighter whose preferred row is not the front (the Slinger, the Mystic; not a
+/// scout, a caster that builds nodes or a hero) that city `c` can train, the one its owner has
+/// fewest of, so the squads get a mix of them. Not a healer: a unit whose action from the row it
+/// prefers is a heal (`GameData::engage_kind`; the Mender and the Lightbringer) deals no damage
+/// from there, and in the battle lab 3 Warriors and 2 Menders beat 5 Warriors 22.8% of the time,
+/// where 5 Warriors win 50.5%, with 2 Slingers 55% and 2 Mystics 62% (docs/AI_LOG.md, "The
+/// tier-1 back row without healers").
 fn back_row_unit(g: &Game, c: CityId) -> Option<UnitType> {
     let d = g.d;
     let cands: Vec<UnitType> = d
@@ -1470,6 +1474,7 @@ fn back_row_unit(g: &Game, c: CityId) -> Option<UnitType> {
                 && !siege_engine(info)
                 && !matches!(info.default_unit_ai_type, Some(UnitAIType::UNITAI_EXPLORE) | Some(UnitAIType::UNITAI_MAGE))
                 && info.engage_row_order.is_some_and(|o| o[0] != 0)
+                && d.engage_kind(u) != ActionKind::Heal
                 && g.city_offers_unit(c, u)
                 && g.city_can_train(c, u, false, false, false, false)
         })
@@ -1830,6 +1835,28 @@ mod tests {
         let threat = local_threat(&g, p, plot, 3);
         assert!(threat > power * 3 / 2, "threat {threat} against the guards' {power}");
         assert!(trains_garrison(&g, c), "soldiers beside the guards");
+    }
+
+    /// The tier-1 back row takes no healer (a heal from the row it prefers): a city that can train
+    /// the Mender gets a Slinger, though its owner has Slingers and no Mender.
+    #[test]
+    fn the_tier1_back_row_takes_no_healer() {
+        let mut g = crate::testkit::one_landmass_game(43);
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let d = g.d;
+        let civ = g.player_get_civilization_type(p).expect("a civilization");
+        let unit_of = |class: &str| d.civ_unit(civ, d.t::<UnitClassType>(class)).expect("the civilization's unit of the class");
+        let herbalist = d.civ_building(civ, d.t::<BuildingClassType>("BUILDINGCLASS_HERBALIST")).expect("a Herbalist");
+        g.city_set_num_real_building(c, herbalist, 1);
+        let (mender, slinger) = (unit_of("UNITCLASS_NOVICE"), unit_of("UNITCLASS_SLINGER"));
+        assert_eq!(d.engage_kind(mender), ActionKind::Heal);
+        assert!(g.city_can_train(c, mender, false, false, false, false) && g.city_can_train(c, slinger, false, false, false, false));
+        for _ in 0..2 {
+            g.player_init_unit(p, slinger, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        let u = back_row_unit(&g, c).expect("a back-row unit");
+        assert_eq!(u, slinger, "{}", d.units[u].base.type_);
     }
 
     #[test]

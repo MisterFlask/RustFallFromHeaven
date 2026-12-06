@@ -378,14 +378,19 @@ dearer. A national unit whose class's units alive and in production in other cit
 its limit is weighed at the over-limit price (`production::national_turns`): the rules price it
 by the units alive only, so before this several cities each started one at the normal cost and
 paid 500% when the others finished (early Skirmishers by fives, at 250 hammers each).
-The tier-1 back-row units (the Slinger, the Apprentice, the Novice, the Lightbringer:
-docs/EARLY_UNITS.md, "Tier-1 roots") never win that weighing against the Warrior, so the attacker
+The tier-1 back-row units (the Slinger and the Mystic, `UNIT_APPRENTICE`: docs/EARLY_UNITS.md,
+"Tier-1 roots") never win that weighing against the Warrior, so the attacker
 steps (the barbarian force, the army interleave, `campaign::army_choice`) go through
 `production::attacker_unit`: while the best attacker is tier 1, the back share of each squad's
 places (counting attackers alive and in training: 1 of 3, 2 of 4, 2 of 5) is the back-row unit
 the player has fewest of, trained with the attack AI so they march with the Warriors. Ad hoc, not
-measured as a decision. Past tier 1 every place gets the best attacker: a back row at any tier
-was measured and not kept (docs/AI_LOG.md, "The back row past tier 1", 2026-12-05). Picked as
+measured as a decision. Not a healer (a heal from the row the unit prefers, `GameData::engage_kind`:
+the Mender, `UNIT_NOVICE`, and the Malakim's Lightbringer), since 2026-12-05: it deals no damage
+from there, and the healers had 19% of the back places; in the battle lab three Warriors and two
+Menders beat five Warriors 22.8% of the time (two Slingers 55%, two Mystics 62%), and in the games
+squads with a healer took a city in 12% of their tier-1 assaults against 30% (docs/AI_LOG.md, "The
+tier-1 back row without healers"). Past tier 1 every place gets the best attacker: a back row at
+any tier was measured and not kept (docs/AI_LOG.md, "The back row past tier 1", 2026-12-05). Picked as
 `best_unit` picks, the back place gets a unit a tier or more below the best attacker in half the
 asks (archers fail its unit-AI test, so casters remain); a back row of the front's tier wins even
 fights in the open in the battle lab but loses city assaults, and three in four asks are for
