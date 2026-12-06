@@ -223,10 +223,23 @@ impl Default for RunConfig {
     }
 }
 
+/// The CPU time this thread has used: on Linux the first field of `/proc/thread-self/schedstat`
+/// (nanoseconds on the CPU); zero where it cannot be read. An instrument for the turn-time
+/// budget on a loaded host (docs/PERF.md), where a turn's wall clock also counts the time other
+/// processes held the CPU; it never feeds back into the game.
+pub fn thread_cpu() -> Duration {
+    std::fs::read_to_string("/proc/thread-self/schedstat")
+        .ok()
+        .and_then(|s| s.split_whitespace().next()?.parse::<u64>().ok())
+        .map_or(Duration::ZERO, Duration::from_nanos)
+}
+
 /// Per-turn record for reports and determinism checks.
 pub struct TurnStat {
     pub turn: i32,
     pub elapsed: Duration,
+    /// The turn's CPU time on this thread ([`thread_cpu`]; zero where it cannot be read).
+    pub cpu: Duration,
     pub checksum: i32,
     pub units: usize,
     pub cities: usize,
@@ -583,6 +596,7 @@ pub fn play(g: &mut Game, cfg: &RunConfig, mut on_turn: impl FnMut(&Game, &TurnS
     let end_turn = g.game_turn() + cfg.turns;
     let mut turn = g.game_turn();
     let mut t0 = Instant::now();
+    let mut c0 = thread_cpu();
     // Safety net against a stuck turn (a player that never finishes): C++ would hang too.
     let mut updates_this_turn = 0u64;
     while g.game_state == GameStateType::GAMESTATE_ON && g.game_turn() < end_turn {
@@ -600,7 +614,8 @@ pub fn play(g: &mut Game, cfg: &RunConfig, mut on_turn: impl FnMut(&Game, &TurnS
             inject_crusade_call(g);
         }
         if g.game_turn() != turn {
-            let stat = TurnStat { turn, elapsed: t0.elapsed(), checksum: g.calculate_sync_checksum(), units: g.units.len(), cities: g.cities.len() };
+            let (elapsed, cpu) = (t0.elapsed(), thread_cpu().saturating_sub(c0));
+            let stat = TurnStat { turn, elapsed, cpu, checksum: g.calculate_sync_checksum(), units: g.units.len(), cities: g.cities.len() };
             if cfg.verbose {
                 println!(
                     "turn {:4}  {:8.2} ms  units {:5}  cities {:4}  checksum {:08x}",
@@ -618,6 +633,7 @@ pub fn play(g: &mut Game, cfg: &RunConfig, mut on_turn: impl FnMut(&Game, &TurnS
             }
             turn = g.game_turn();
             t0 = Instant::now();
+            c0 = thread_cpu();
             updates_this_turn = 0;
             if cfg.until_supremacy && g.game_state == GameStateType::GAMESTATE_ON {
                 if let Some(o) = tracker.observe(g) {

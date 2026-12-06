@@ -895,12 +895,14 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
     let play_s = t.elapsed().as_secs_f64();
     let n = stats.len().max(1) as f64;
     let slowest = stats.iter().map(|s| s.elapsed.as_secs_f64() * 1000.0).fold(0.0, f64::max);
+    let cpu_ms: Vec<f64> = stats.iter().map(|s| s.cpu.as_secs_f64() * 1000.0).collect();
+    let slowest_cpu = cpu_ms.iter().copied().fold(0.0, f64::max);
     let eliminated = g.player_ids().into_iter().filter(|&p| g.players[p].ever_alive && !g.players[p].alive && p != barb && !g.player_is_host_slot(p)).count();
     let snaps_json: Vec<String> = snaps.iter().map(|(t, s, _)| format!("\"{t}\":{s}")).collect();
     let world_json: Vec<String> = snaps.iter().map(|(t, _, w)| format!("\"{t}\":{w}")).collect();
     let elim_json: Vec<String> = civ_ev.iter().filter_map(|(p, e)| e.elim_turn.map(|t| format!("\"{}\":{t}", p.0))).collect();
     println!(
-        "{{\"score_version\":2,\"seed\":{},\"civs\":{},\"world\":\"{}\",\"turns\":{},\"setup_ms\":{:.1},\"ms_per_turn\":{:.2},\"slowest_ms\":{:.1},\"checksum\":\"{:08x}\",\"captured_civ\":{},\"captured_from_barb\":{},\"captured_by_barb\":{},\"handed_over\":{},\"destroyed\":{},\"founded\":{},\"wars_declared\":{},\"peace_made\":{},\"raids_declared\":{},\"raids_ended\":{},\"eliminated\":{},\"outcome\":{},\"final_turn\":{},\"eliminated_at\":{{{}}},\"snapshots\":{{{}}},\"world_at\":{{{}}}{}}}",
+        "{{\"score_version\":2,\"seed\":{},\"civs\":{},\"world\":\"{}\",\"turns\":{},\"setup_ms\":{:.1},\"ms_per_turn\":{:.2},\"slowest_ms\":{:.1},\"cpu_ms_per_turn\":{:.2},\"slowest_cpu_ms\":{:.1},\"checksum\":\"{:08x}\",\"captured_civ\":{},\"captured_from_barb\":{},\"captured_by_barb\":{},\"handed_over\":{},\"destroyed\":{},\"founded\":{},\"wars_declared\":{},\"peace_made\":{},\"raids_declared\":{},\"raids_ended\":{},\"eliminated\":{},\"outcome\":{},\"final_turn\":{},\"eliminated_at\":{{{}}},\"snapshots\":{{{}}},\"world_at\":{{{}}}{}}}",
         cfg.seed,
         cfg.civs,
         cfg.world,
@@ -908,6 +910,8 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
         setup_ms,
         play_s * 1000.0 / n,
         slowest,
+        cpu_ms.iter().sum::<f64>() / n,
+        slowest_cpu,
         stats.last().map_or(0, |s| s.checksum) as u32,
         ev.captured_civ,
         ev.captured_from_barb,
