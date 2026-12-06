@@ -35,8 +35,8 @@ each player needs, in place of everyone attacking whoever is ahead.
 - **Hyborem** rises when the counter reaches 50, if nobody has summoned him by then.
 - **Razing one's own cities.** Only the Infernals and the Sheaim can.
 - **Turn 400 without Armageddon.** If turn 400 comes and the counter has not reached 100: the
-  Elohim and their strongest vassal win, if the Elohim are in the game; otherwise the highest
-  score wins. If the counter reaches 100 on turn 400 itself, Armageddon resolves first.
+  Elohim win, if the Elohim are in the game; otherwise the highest score wins (never a
+  vassal: see Vassals). If the counter reaches 100 on turn 400 itself, Armageddon resolves first.
 
 ## When the counter reaches 100
 
@@ -69,7 +69,6 @@ raze any other city. There are no special razing rules beyond Carcosa's first 30
 - **Mortal victory.** Hold at least one lifeboat when the timer runs out.
   - Only the holder wins. Allies do not.
   - The Mercurians are always on a team, and their teammate shares their victory.
-  - The Elohim take one vassal along.
   - A lifeboat held as a Kuriotates settlement counts.
 - **Demonic victory.** The last lifeboat is razed. The game ends at that moment. Because of
   Carcosa's protection this cannot come before turn 31 of the timer.
@@ -91,11 +90,13 @@ raze any other city. There are no special razing rules beyond Carcosa's first 30
 
 ## Vassals
 
-- Oaths do not end when the counter reaches 100.
-- After the counter reaches 100, a vassal may break free and declare war on its master.
-- What vassalage is for under this ending: a beaten civilization keeps its cities, rebuilds
-  under protection, and can then make its own bid for a lifeboat, which needs one city held
-  at one moment and not a large empire.
+The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
+(docs/VASSALS.md). It replaces this brief's first vassal rules: a vassal breaking free after
+100 to bid for a lifeboat, and the Elohim taking one vassal along.
+
+- **A vassal always loses,** whatever it holds and however the game ends. This covers the
+  Elohim's vassals too.
+- **Nothing happens to oaths at 100.** They do not end, and a vassal cannot break free.
 
 ## How the civilizations fit
 
@@ -148,8 +149,7 @@ raze any other city. There are no special razing rules beyond Carcosa's first 30
 
 0. **Who wins at turn 400 without Armageddon** (the owner's proposal, 2026-12-06, not yet
    ruled): the Elohim and the non-Elohim player with the highest score, so that the Elohim
-   have a natural ally in whoever leads. It would replace "the Elohim and their strongest
-   vassal". With the doom clock, this result needs the counter lowered by more than the clock
+   have a natural ally in whoever leads. A vassal is never that player. With the doom clock, this result needs the counter lowered by more than the clock
    and every other source raise it, for the whole game; what in the game lowers it today is a
    few single effects, so the result needs a repeatable way to lower the counter.
 1. **The AI.** Deferred by the owner's decision (held again 2026-12-06, while the AI is being
@@ -162,8 +162,8 @@ raze any other city. There are no special razing rules beyond Carcosa's first 30
 4. **Carcosa's site:** which water tile (far from every capital is the working assumption),
    whether the site is known before it rises, and how many and how wide the bridges are.
    Narrow bridges favour the holder strongly.
-5. **The Elohim's vassal:** which one they take along when they have several (at turn 400 it
-   is the strongest).
+5. **A lifeboat in a vassal's hands:** whether it counts as its master's, or as nobody's
+   until the master takes the city himself.
 6. **The timer's length:** whether 100 turns scales with player count or game speed.
 7. **Tuning:** the Elohim's draining against a world that raises the counter; the size of
    Carcosa's garrison.
