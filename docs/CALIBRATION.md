@@ -634,6 +634,72 @@ Open: the go-on gate against the forecast that started the strike (above); the a
 `engage_forecast_if` keep the auto formation; the field attacks and the field armies' group
 assault (`military::assault_forecast`) still read the waves.
 
+### P1c, continued: the bounds, the go-on gate and the 60-89% bins (2026-12-06)
+
+docs/AI_ARCHITECTURE.md, Phase 1c, after the strike moved onto `strike3` (above). Three
+questions, each answered from the games before anything changed: what the forecast's bounds do to
+the estimate, what the go-on gate stops and what came of it, and why the strikes started at 60-89%
+took the city a third to a half of the time. Seeds 1-12 (300 turns, six civs, Standard), with
+throwaway builds that play the same games; docs/AI_LOG.md, "Cut runs left out of the assault
+forecast" and "The go-on gate and the strike's 60-89%, counted; the launcher rejoins its stack".
+
+**The bounds (changed).** Where a call had a run cut short by `FORECAST_MAX_ASSAULT_PLANS` or
+`FORECAST_MAX_ASSAULT_COPIES_MADE` (272 of 2,084 assault calls, 13%; almost all by the copy
+bound), the estimate counted the cut run as the city not falling: 230 per mille low against the
+same call re-run without bounds (absolute error 234). A cut run is now left out: 9 per mille high
+(absolute 58); verdicts at a bar that differ from the unbounded 89 -> 28. The last paragraph of
+"Cost" above no longer holds: a run the plan bound stops is not counted.
+
+**The go-on gate (kept as it reads).** On the rule above: 342 strikes, 72 stopped by the gate, the
+rest of the assault then forecast at a median 50 per mille (quartiles 0 and 333). Pressing on at
+the stops was forecast to take 12.7 cities for 354 attackers lost; the striker took 17 of the
+cities the next turn and 38 within 10 turns, its 50 strikes again within 10 turns taking 33 at 182
+lost (5.5 a city). Each strike start that went was played again on copies of the game (other
+battle rolls), 40 times pressing on while any unit could attack and 16 times gated as the strike
+is (227 starts; cities taken per mille, attackers lost a start):
+
+| forecast at the start (260 runs) | n | forecast | pressed on | gated | real | lost: pressed / gated / real |
+|---|---|---|---|---|---|---|
+| 0-599 | 42 | 73 | 98 | 61 | 24 | 4.46 / 0.72 / 0.52 |
+| 600-899 | 36 | 761 | 586 | 422 | 444 | 6.79 / 2.47 / 2.33 |
+| 900-989 | 38 | 956 | 803 | 733 | 711 | 4.28 / 2.94 / 2.68 |
+| 990-1000 | 111 | 999 | 982 | 954 | 955 | 2.47 / 2.20 / 2.32 |
+
+The gated plays reproduce the real strikes. At 600-899 the gate gives up 164 per mille of cities
+for 4.3 attackers a start, 26 attackers a city where the restrikes paid 5.5.
+
+**The 60-89% bins: the strike broke up its stack (changed).** Selection (the decision's 20-60
+runs against 260 runs of the same start) is under 20 per mille. The forecast reads high against
+the rules pressing on from the same state, 761 -> 586 at 600-899 and 956 -> 803 at 900-989; the
+gate takes the rest (586 -> 422, 803 -> 733). The excess is not in a battle (the model's first
+battle against the real one, 1,450 battles: won 795 / 790 per mille against soldiers, 636 / 643
+against guards alone; attackers and defenders lost within 0.03), nor in healing (2 of 4,994
+defenders rose in HP between steps) or rotation (the defending squad held the same survivors in
+810 of 886 pairs): it is in the continuation. Across a battle the next step's estimate fell 65
+per mille on average at 650-899 after the first battle and 37 after a later one (900-1000: -7,
+-16).
+- A commissioned army's deal (dealt once in a run, where the rules deal the freshest each
+  battle) is not it: re-dealt in each run, the forecast moved at 19 of 181 starts and rose.
+- Plans made from the run's own state (a run plans every battle from the game's state at the
+  call) are a quarter of it: planned from the run's survivors, 764 -> 690 at 600-899 against 583
+  pressed on, 956 -> 952 at 900-989 against 818, most of it in stacks of 11 units or more.
+- The rest was the strike's own split: it orders each battle by a unit taken out of its stack,
+  and the army sync at the battle's end makes that one-unit group an army with a squad of its
+  own, so each battle took the best unit out of the squad the forecast fields and the later
+  battles fought as fragments. The launcher now rejoins its stack after the battle. On the same
+  seeds (199 starts; forecast / pressed on / gated / real): 600-899 783 / 647 / 536 / 474,
+  900-989 958 / 893 / 816 / 818, 990-1000 1000 / 961 / 913 / 903; the gap to pressing on 175 ->
+  136 and 153 -> 65, attackers lost pressing on against the forecast +35% -> +18%. 7 of the 10
+  misses at 990-1000 are the hole below (2 of 5 before); without them 969 against 972.
+
+Open: plans from the run's own state (the quarter above; the cost is in the plans, so not free);
+the 24 of 649 rejoins refused (3.7%) by the stack's mark for separation (`ai_force_separate`, which
+this AI never clears); a city emptied of every defender a battle meets but standing (4-5 units the
+AI's defender count holds, unidentified): the launcher cannot move in, the forecast has nothing to
+fight and the gate stops (4 strikes in the base games, 9 with the rejoin; the striker took the city
+the next turn in 12 of the 13); the group assault's later battles split their launcher the same
+way.
+
 ### P4: `holds2` in the middle (2026-12-06)
 
 docs/AI_ARCHITECTURE.md, 4.4: "`holds2`'s answers between 10% and 90% barely order outcomes". The

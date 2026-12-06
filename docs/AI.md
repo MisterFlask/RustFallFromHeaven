@@ -1151,7 +1151,14 @@ order), by a unit of the squad the rules send from there (`fighting_squad`), the
 take the city: the rules move the ordering unit's group in when the battle leaves the city with no
 defender, and a unit outside the squad did not fight and moves in only with moves left (in the
 base 60% of the battles were ordered so, and 10 emptied cities stood empty; docs/AI_LOG.md, "The
-strike on the pressing-on forecast"); the old code is kept for the switch's off side. A
+strike on the pressing-on forecast"); the old code is kept for the switch's off side. The
+ordering unit leaves its stack to order alone and rejoins it after the battle (2026-12-06): left
+alone, the army sync at the battle's end made it an army and a squad of its own, so each battle
+took the best unit out of the squad the forecast fields and the later battles fought as fragments
+(at 600-899 the forecast read 175 per mille above the rules pressing on from the same state, 136
+with the rejoin; at 900-989 153, then 65). The go-on gate, counted at its stops, reads as it
+should and is kept (docs/AI_LOG.md, "The go-on gate and the strike's 60-89%, counted; the
+launcher rejoins its stack"). A
 group assault's next battles (the units the first battle left) are ordered by a unit that can still
 attack, out of its group: the group's own order did nothing once half of it had fought, while the
 forecast counted the reserve. Cost: a first look at 20 runs (`FAST_RUNS`), the full 60 only within

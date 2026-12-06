@@ -111,7 +111,11 @@ moves the strikes the AI forecast under 10% that took the city out of that bin. 
 decides on it since 2026-12-06 (docs/AI_LOG.md, "The strike on the pressing-on forecast"). Its
 bounds in memory and time (`FORECAST_MAX_ASSAULT_PLANS`, `FORECAST_MAX_ASSAULT_COPIES_MADE`) cut
 a run that needs a battle plan past them short; such a run is left out of the forecast (2026-12-06;
-before, it counted as the city not falling). Open:
+before, it counted as the city not falling). The strike orders each battle by a unit taken out of
+its stack, which rejoins the stack after the battle (2026-12-06): left alone through the army
+sync at the battle's end, it stood in an army and a squad of its own, and the assault fought as
+fragments of the squads the forecast fields (docs/AI_LOG.md, "The go-on gate and the strike's
+60-89%, counted; the launcher rejoins its stack"). Open:
 the AI's other decisions still read the forecast of a turn (`engage_forecast_waves`, each unit
 once, a plot's units as one force in the auto formation): the field attacks and the field armies'
 group assault.
