@@ -32,7 +32,13 @@ each player needs, in place of everyone attacking whoever is ahead.
   replaces this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. The
   mechanics already in the game that raise or lower the counter stay. The Elohim may lower it
   as far as they are able, until it reaches 100.
-- **Hyborem** rises when the counter reaches 50, if nobody has summoned him by then.
+- **Hyborem** is summoned when the counter reaches 75, if nobody has summoned him by then,
+  whatever else is happening (the owner's ruling, 2026-12-06; it was 50). **(default)** With
+  no summoner he arrives as he does when summoned, on unowned land as far as possible from
+  every capital; on owned land if there is none.
+- **Conquest at any time** (the owner's ruling, 2026-12-06): a civilization wins the moment
+  every other civilization is eliminated or its vassal, before 100 or during the timer,
+  whatever else is happening.
 - **Razing one's own cities.** Only the Infernals and the Sheaim can.
 - **Turn 400 without Armageddon.** If turn 400 comes and the counter has not reached 100: the
   Elohim win, if the Elohim are in the game; otherwise the highest score wins (never a
@@ -43,10 +49,14 @@ each player needs, in place of everyone attacking whoever is ahead.
 - The ending is irreversible (the owner's ruling, 2026-12-06): from then on nothing lowers
   the counter or stops the timer.
 - A timer of 100 turns starts.
-- Every victory condition other than the two below switches off.
+- Every victory condition other than the two below and conquest (above) switches off.
 - **Carcosa rises.** A tile of water becomes a small landmass, joined to the major landmasses
   by small land bridges. Ships can pass the bridges. Carcosa is a city, and it is the default
   lifeboat: it exists even if nobody built any other.
+  - **The site** (the owner's ruling, 2026-12-06): a water tile. On a map with no water
+    tile to use, unowned land. If there is no unowned land either, owned land (unlikely).
+    **(default)** The site is chosen when Carcosa rises, as far as possible from every
+    capital, and nobody knows it before then.
   - It starts with a neutral garrison. Whoever takes it first holds it; no rule protects it
     from the nearest fast army.
   - It cannot be razed for the first 30 turns of the timer.
@@ -63,6 +73,16 @@ each player needs, in place of everyone attacking whoever is ahead.
 
 A lifeboat is a city like others: it can be captured, and anyone can raze one as they could
 raze any other city. There are no special razing rules beyond Carcosa's first 30 turns.
+
+Defaults, by the owner's leave (2026-12-06), open to change when they play badly:
+
+- **A lifeboat can be given or traded** like any other city, during the timer too. A second
+  lifeboat is worth nothing to hold, so a spare is what a holder can pay an ally with.
+- **A lifeboat a vassal holds counts as its master's.** The vassal itself still loses.
+- **The timer ends and no civilization that can win the mortal victory holds a lifeboat**
+  (Carcosa still neutral, or every lifeboat in the Infernals' hands and standing): nobody wins.
+- **Game speed.** The turn limit and the timer scale with the doom clock: at Normal the clock
+  is 300 turns, the limit 400 and the timer 100; the others in proportion.
 
 ## Winning
 
@@ -159,11 +179,7 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 2. **The bonuses of the Tower and the Altar:** what they are.
 3. **Hyborem's Contract:** its cost and requirements, and whether its owner can also raze
    their own cities as the Infernals and the Sheaim can.
-4. **Carcosa's site:** which water tile (far from every capital is the working assumption),
-   whether the site is known before it rises, and how many and how wide the bridges are.
-   Narrow bridges favour the holder strongly.
-5. **A lifeboat in a vassal's hands:** whether it counts as its master's, or as nobody's
-   until the master takes the city himself.
-6. **The timer's length:** whether 100 turns scales with player count or game speed.
-7. **Tuning:** the Elohim's draining against a world that raises the counter; the size of
+4. **Carcosa's bridges:** how many and how wide. Narrow bridges favour the holder strongly.
+5. **The timer's length:** whether it also scales with player count.
+6. **Tuning:** the Elohim's draining against a world that raises the counter; the size of
    Carcosa's garrison.
