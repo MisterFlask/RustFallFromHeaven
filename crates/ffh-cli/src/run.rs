@@ -846,6 +846,23 @@ mod tests {
         }
     }
 
+    /// A game's scratch copy (`Game::scratch_copy`, the copy a battle forecast makes its summons
+    /// in) is the game a save and a load make: the same save bytes and checksum, a played game.
+    #[test]
+    fn a_scratch_copy_is_the_loaded_save() {
+        let cfg = RunConfig { seed: 7, civs: 3, world: "WORLDSIZE_TINY".into(), turns: 40, ..RunConfig::default() };
+        let (mut g, _) = new_game(&cfg);
+        autoplay(&mut g, &cfg);
+        let bytes = g.save();
+        let copy = g.scratch_copy();
+        assert!(copy.save() == bytes, "the copy saves as the game");
+        let loaded = Game::load(g.d, &bytes).unwrap();
+        assert_eq!(copy.calculate_sync_checksum(), loaded.calculate_sync_checksum());
+        assert_eq!(copy.controllers.len(), loaded.controllers.len());
+        assert_eq!(copy.units.next_id(), loaded.units.next_id());
+        assert!(!copy.telemetry.on());
+    }
+
     /// The checksum at each turn boundary of game `g` until turn `turns` ends.
     fn boundary_checksums(g: &mut Game, turns: i32) -> Vec<(i32, i32)> {
         let mut out = Vec::new();
