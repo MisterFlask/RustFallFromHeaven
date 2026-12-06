@@ -126,7 +126,9 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
         v += info.capital_yield_modifier[i] * yw[i];
     }
     for i in 0..CommerceType::NUM {
-        v += info.commerce_modifier[i] * pl.commerce_rate[i].max(0) / 25;
+        // `Player::commerce_rate` is stored x100: a commerce point the modifier adds or takes is
+        // 4 civic points, as a trade route's commerce is (`caravans::civic_value`).
+        v += info.commerce_modifier[i] * pl.commerce_rate[i].max(0) / 2500;
         v += info.capital_commerce_modifier[i];
     }
     v += info.largest_city_happiness * 20 + info.extra_health * 15 * n;

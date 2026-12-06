@@ -685,6 +685,20 @@ Variants measured on the same seeds and dropped: the weight only for cities at t
 (legacy +2.6%, pop +7.7%: the same direction, weaker everywhere), the weight kept while at war or
 preparing one (legacy +1.5%, pop +4.6%; no power gained by running Conquest at war).
 
+**Commerce percentages in plain commerce (`empire::civic_value`; 2026-12-06).** A civic's commerce
+modifier (Liberty's +100% culture, Republic's and Foreign Trade's +20%, City States' -20%,
+Consumption's and Mercantilism's +20% gold, ...) is priced at 4 civic points for each commerce
+point it adds or takes at today's rate, the scale a trade route's commerce has
+(`caravans::civic_value`): `commerce_modifier * commerce_rate / 2500`, `Player::commerce_rate`
+being stored x100. Until 2026-12-06 the term divided by 25, so a commerce point cost 400 points
+(27 gold a turn of upkeep at the weight 15) and a civic's commerce percentages outweighed its
+upkeep, maintenance and XML weight. Counted on seeds 1-12 (Quick, 300 turns, 6 civs), the fix
+changed the outcome of 1,338 of 3,046 civics reviews on 130 civ-games, mostly an empire that now
+takes City States over Aristocracy or Republic, Agrarianism over Foreign Trade, Religion over
+Consumption or Liberty; over 30 turns at its firings maintenance fell 5 gold a turn, the gold
+rate and the research share rose, beakers held, and commerce and culture fell (docs/AI_LOG.md,
+"Commerce percentages in plain commerce").
+
 ## Research (`research.rs`, `tech_plan.rs`)
 
 Score = value / (turns to research + 4), with one level of lookahead (children at a quarter of
@@ -2123,9 +2137,15 @@ marching recruits").
   plus the saving at the gold weight), so it is adopted at the next civics review and kept while it
   saves anything; otherwise it is valued by its other terms (nothing valued FFH2's free units it
   lost). Pricing the saving as an ordinary term without the outright was measured and not kept
-  (docs/AI_LOG.md, "The civic cliff"): the civic then loses to its -25% culture, which
-  `civic_value`'s commerce-modifier term charges at 100 times its commerce (it reads
-  `Player::commerce_rate`, stored x100), and the empires paid three times the curve's gold.
+  (docs/AI_LOG.md, "The civic cliff"): the civic then lost to its -25% culture, which
+  `civic_value`'s commerce-modifier term charged at 100 times its commerce (it read
+  `Player::commerce_rate`, stored x100, until 2026-12-06), and the empires paid three times the
+  curve's gold. Measured again with that term fixed and not kept (docs/AI_LOG.md, "Military State
+  without its outright, the commerce term fixed"): the civic then loses to the other Labor civics'
+  XML weight (Arete and Caste System 300 a city, Guilds 500, Military State none) unless its
+  saving passes 160 to 270 gold a turn at 8 cities, and to Apprenticeship and Tribalism on small
+  savings; adopted 57 -> 37 times on seeds 1-12, the curve's gold 32,481 -> 56,893, techs -2.1
+  by turn 300 at the civ-games where it changed the choice.
   `armies::commissions` (each turn under the civic): a commission held by an army no longer worth
   one (a lone unit left, disbanding, city defenders only) and with no pool picks goes back; the
   main army holds one, the smallest commissioned army (one mustering nothing first) giving its own
@@ -4617,10 +4637,10 @@ its loan general is fighting. None of this runs in the default game, so it moves
     Mobility I outscores Combat I for a unit that is not a defender.
   - *Civics and religion* (`empire.rs`): `civic_value` does not read a civic's great people
     rate, building and feature happiness, free unit upkeep, hurry types, specialist limits,
-    conscription or anarchy length; its commerce-modifier term reads `Player::commerce_rate`
-    (stored x100) as plain commerce, so a civic's commerce percentages weigh 100 times what they
-    should (docs/AI_LOG.md, "The civic cliff"); the state religion is the one most of our cities
-    hold, never what it gives or the alignment it sets.
+    conscription or anarchy length, nor the victory goal (a culture goal prices a culture point
+    as any player does); its scales disagree (a commerce point from a percentage 4 points, a raw
+    commerce point on an improvement 9, a gold of upkeep 15); the state religion is the one most
+    of our cities hold, never what it gives or the alignment it sets.
   - *Magic*: every battle-only spell is worth the same when a caster picks a sphere
     (`BATTLE_SPELL_WORTH`; choosing by role was tried, docs/AI_LOG.md); priests are trained only
     as garrison candidates; `ai_weight_war` on eight spells is read by nothing.

@@ -32,6 +32,126 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Military State without its outright, the commerce term fixed (2026-12-06; not kept)
+
+"The civic cliff" below, again on top of "Commerce percentages in plain commerce": remove
+`valuation::COMMISSION_OUTRIGHT` and price the commissions' saving (`armies::commission_saving`)
+at the civic gold weight as an ordinary term (`v + saving * gold_w`). Judged as that entry was:
+seeds 1-12 (Quick, Standard, 300 turns, 6 civs), with throwaway telemetry that asked every reader
+of `civic_value` both ways (with and without the outright, the commerce term fixed on both sides).
+
+1. **Why it made sense.** The cliff's measurement found the civic losing to its own -25% culture,
+   charged 100 times over; with that fixed, the saving was expected to price the civic in most
+   reviews where its commissions pay. On the games with the outright, 79 of 3,056 civics reviews
+   end differently without it, on 31 civ-games, from turn 141, median turn 267; 291 reviews had a
+   saving above 0. Military State held where it would go to Arete 23 times, Caste System 19, Guilds
+   4, Apprenticeship 2; adopted where the review would keep Apprenticeship (17), Tribalism (7) or
+   another Labor civic (7). The saving at those reviews: 6 / 15 / 36 gold a turn at the quartiles,
+   688 at most. The other readers: research chose another tech at 6 of 3,495 choices,
+   `finance::escape_tech` answered differently at its 4 calls; no early review, council vote,
+   election or civic deal price moved.
+2. **What the games showed.** At the 31 civ-games, the 25 turns after the first firing, with ->
+   without the outright, per civ-game: Military State held 20.9 -> 4.5 turns, commissions 3.6 ->
+   0.8; the upkeep curve's gold 0.7 -> 26.6 a turn (t 2.2), unit costs 34.6 -> 56.7 (t 1.8),
+   civic upkeep 2.2 a turn lower; research share 65.2% -> 59.1% (t -1.6), gold rate +2.7 -> -2.7
+   (t -2.0), treasury -36 (t -1.3), beakers -18 (t -0.8), turns on strike 0 -> 0.5; soldiers 50
+   -> 46 (t -1.9); anarchy -0.5 turns (t -4.2). To turn 300: techs -2.1 (t -2.3), turns on strike
+   +1.3 (t 2.1), soldiers -5.6 (t -2.3). Whole games: the curve's gold over all civilizations
+   32,481 -> 56,893, player-turns past the allowance 796 -> 1,351, turns on strike 235 -> 377;
+   Military State adopted 57 -> 37 times, held 3,230 -> 1,986 player-turns. Worse at its firings:
+   not kept.
+
+   Why it loses now, from the reviews' own values (the Labor civic chosen without the outright
+   against Military State without it, median gap): Arete by 2,127 points (saving 15 gold a
+   turn), Caste System by 1,186 (saving 45), Guilds by 4,378 (saving 221): their XML weight
+   (`ai_weight` a city: Arete and Caste System 300, Guilds 500; Military State none) is 20 to 33
+   gold a turn a city at the weight 15, so at 8 cities the saving must pass 160 to 270 gold a turn.
+   Against Apprenticeship (gap 107, saving 1) and Tribalism (gap 0, saving 6) the saving is below
+   the switch gain (`CIVIC_SWITCH_GAIN`, 100). And the saving measured at the first firing (15.3
+   gold a turn on average over the 31 civ-games) was below what the curve then cost without the
+   civic (26.6 a turn over the next 25 turns): one turn's saving understated it.
+3. **What it implies.** The culture term was not the only weight between the saving and the
+   civic: the Labor civics' XML weights are. Removing the outright needs those weights replaced by
+   what the civics do (4b's derived values: docs/AI_ARCHITECTURE.md), and a saving that looks
+   ahead to the army the empire is building, not one turn's. `COMMISSION_OUTRIGHT` stays.
+
+## Commerce percentages in plain commerce (2026-12-06; kept)
+
+`empire::civic_value` priced a civic's commerce modifiers `commerce_modifier * commerce_rate / 25`
+with `Player::commerce_rate` stored x100 (found in "The civic cliff" below): a commerce point a
+civic adds or takes cost 400 civic points, the price of 27 gold a turn of upkeep at the weight 15.
+The term now divides by 2,500, 4 points a commerce point, the scale it was written for and the one
+a trade route's commerce has (`caravans::civic_value`). Counted on seeds 1-12 (Quick, Standard,
+300 turns, 6 civs) with throwaway telemetry that asked every reader of `civic_value` both ways
+(its games matched the base's checksums).
+
+A grep of `ffh-ai` for other x100 values read as plain found none: the other readers of x100
+values (`victory::culture_turns`' culture and rate, `finance::maintenance_base_x100`,
+`civic_maintenance_x100` at the gold weight over 100, the trade routes' `route_pay_total_x100` and
+`route_worth_x100`, `economy::can_afford_unit_at`, `crusade::gold_per_strength_x100`, the events'
+`player_get_commerce_rate`) divide by 100 or compare like with like. `research::tech_value`'s
+`route_worth_x100 / 2` is a weight on the research scale (50 a route's commerce point), not a units
+error; left as it is.
+
+1. **Why it made sense (the firings).** On the base's games, 1,338 of 3,046 civics reviews would
+   end differently (130 of the 147 civ-games that reviewed civics): 969 where the base keeps its
+   civics and the fix would revolt, 67 the reverse, 302 where both revolt to different civics;
+   from turn 5, quartiles 177 / 220 / 261. By option (current: base's outcome / the fix's):
+   Aristocracy kept / City States 741 (City States' -20% culture was charged 400 points a culture
+   point), Foreign Trade kept / Agrarianism 355 (its +20% culture), Consumption kept / Religion 248
+   (its +20% gold), Republic kept / Aristocracy 150 and / City States 92, Religion to Consumption /
+   kept 60, Liberty kept / Religion 56, City States to Aristocracy / kept 54, Religion kept /
+   Nationhood 52 (13 civ-games, from turn 7), Despotism to Aristocracy / City States 38. Most by
+   the Malakim (266), Ljosalfar (153) and Bannor (133). The other readers: research chose another
+   tech at 79 of 3,386 choices; `finance::escape_tech` answered differently at all 194 calls (the
+   base's answer was mostly the tech to Mercantilism, whose +20% gold the term overpriced);
+   `finance::civics_due` at all 347 (the fix would review early); council votes 4 of 116,
+   elections 2 of 57; no civic deal was priced.
+2. **What the games showed.**
+   - At the firings: each firing civ-game's first firing, saved the turn before with the base
+     build and resumed 30 turns with each build (both start their AI fresh from the save), the
+     firing civilization's numbers, fix - base, paired over the forks (62 of the 130 played; the
+     decision differs in every one). Over 10 turns: maintenance -4.7 gold a turn (t -8.4), gold
+     rate +1.7 (t 4.3), research share +2.8 points (t 4.6), commerce -4.6 (t -5.3), culture -3.1
+     a turn (t -3.2), beakers -1.7 (t -1.5); angry citizens, revolutions and anarchy flat. Over 30
+     turns: maintenance -5.1 (t -9.4), gold rate +0.9 (t 2.8), treasury +16 (t 1.4), research
+     share +2.9 points (t 3.4), beakers -0.3 (t -0.1), techs +0.16 (t 0.8), culture -4.7 a turn
+     (t -2.8), commerce -4.0 (t -2.6), anarchy -0.2 (t -1.8), angry citizens -0.08 (t -1.3). By
+     kind: Aristocracy to City States (31 forks) commerce -6.2 and maintenance -6.0 a turn
+     (Aristocracy's farms give +2 commerce, City States cuts maintenance twice as deep), beakers
+     0, gold rate +0.6, culture -3.1; the same with Apprenticeship to Tribalism (11) treasury +45,
+     beakers -8.4, techs +0.8; Religion to Nationhood (10) flat but for a revolution more (+0.9).
+   - The played games, from each firing civ-game's first firing to turn 300 (100 civ-games, base
+     -> fix, per civ-game): techs gained +2.1 (t 1.9), maintenance -4.0 gold a turn (t -3.9),
+     revolutions -1.2 (t -6.5), culture -42.5 a turn (t -4.2), angry citizens flat, turns on strike
+     +0.45 (t 1.9).
+   - Whole games, every civilization: research 90.3 -> 99.4 beakers a turn, techs at turn 300
+     37.7 -> 39.5, gold rate +0.73 -> +1.21 a turn, maintenance 9.65 -> 7.40, culture 50.0 -> 24.1
+     a turn, revolutions 585 -> 436, anarchy turns 522 -> 392, angry citizens 0.750 -> 0.739,
+     turns on strike 208 -> 235 (on 11 civ-games -> 13; the largest 115 in the base, 84 in the
+     fix). The civics held at turn 300: Republic 54 -> 0, Liberty 37 -> 2, Foreign Trade 56 -> 2,
+     City States 13 -> 94. Cultural victories by turn 300 2 -> 0 (the same Lanun, 9 and 26 turns
+     from theirs in the fix's games, take Liberty later, once their culture is high); culture as
+     the victory goal at turn 300 in 11 games -> 2.
+   - The guardrail (`tools/agents/ab.sh`, base 677a161, seeds 1-12, 300 turns, Standard, 6 civs;
+     `ab_compare.py`, per-civ means, paired t over seeds): military at turn 100 12.6 -> 12.1
+     (t -0.8); cities lost to barbarians 6.75 -> 7.25 a game (t 0.4), taken by civilizations 14.9
+     -> 14.1 (t -0.5); eliminations 5.7 -> 4.0 a game (t -1.8); research 22.1 -> 20.0 beakers at
+     turn 100 (t -2.5), 95 -> 88 at 200 (t -0.6), 112 -> 124 at 300 (t 0.6); culture at turn 300
+     -57% (t -5.6). The turn-100 research fell as much at civilizations with no firing by then
+     (61, -1.7 beakers each) as at those with one (15, -1.7): the games' divergence, not the
+     firings. Flat on the guardrail's terms. Also moved: wars declared 54.6 -> 29.6 a game (t
+     -2.2) and peace made alike, most in the seeds with the most vassals (seed 9: 193 -> 60),
+     cities handed to vassals 78 -> 27; no war decision reads a civic, and this was not followed.
+3. **What it implies.** A units fix: kept. Culture falls where the base bought it at a hundred
+   times its price; nothing in `civic_value` reads the victory goal, so a civilization going for
+   a cultural victory prices a culture point as any other does (docs/AI.md, Known gaps). The
+   scales left in `civic_value` disagree: 4 points a commerce point from a percentage, 9 a raw
+   commerce point from an improvement, 15 a gold of upkeep (40 broke); Aristocracy's farms (-1
+   food, +2 commerce) come out at -2 a farm, which is why City States, with twice its distance
+   maintenance cut, now wins most governments. That is 4b's work (docs/AI_ARCHITECTURE.md), not
+   changed here.
+
 ## The back row past tier 1 (2026-12-05; measured, not kept)
 
 docs/AI_ARCHITECTURE.md, Phase 2, "the back row by formation row at any tier": let
