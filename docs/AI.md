@@ -1157,7 +1157,14 @@ order), by a unit of the squad the rules send from there (`fighting_squad`), the
 take the city: the rules move the ordering unit's group in when the battle leaves the city with no
 defender, and a unit outside the squad did not fight and moves in only with moves left (in the
 base 60% of the battles were ordered so, and 10 emptied cities stood empty; docs/AI_LOG.md, "The
-strike on the pressing-on forecast"); the old code is kept for the switch's off side. A
+strike on the pressing-on forecast"); the old code is kept for the switch's off side. The
+ordering unit leaves its stack to order alone and rejoins it after the battle (2026-12-06): left
+alone, the army sync at the battle's end made it an army and a squad of its own, so each battle
+took the best unit out of the squad the forecast fields and the later battles fought as fragments
+(at 600-899 the forecast read 175 per mille above the rules pressing on from the same state, 136
+with the rejoin; at 900-989 153, then 65). The go-on gate, counted at its stops, reads as it
+should and is kept (docs/AI_LOG.md, "The go-on gate and the strike's 60-89%, counted; the
+launcher rejoins its stack"). A
 group assault's next battles (the units the first battle left) are ordered by a unit that can still
 attack, out of its group: the group's own order did nothing once half of it had fought, while the
 forecast counted the reserve. Cost: a first look at 20 runs (`FAST_RUNS`), the full 60 only within
@@ -1166,7 +1173,10 @@ under 25% of the defenders' (`HOPELESS_PCT`). The assault forecast costs 90-170 
 large ring (its battle plans, not its runs: fewer runs did not save time), the waves 5-12 ms; on
 seeds 1-12 the strike's assault forecasts took 12 s of a 300-turn game, a third of the base's
 game time, most of it the phase's ring test, played every turn the ring stands next to the city
-(docs/AI_LOG.md, "The strike on the pressing-on forecast"; open). Left on `combat_sim`: the
+(docs/AI_LOG.md, "The strike on the pressing-on forecast"; open). A run of the assault forecast
+cut short by its bounds on plans and copies is left out of the estimate (2026-12-06; it had
+counted as the city not falling, so the large assaults read 230 per mille low where cut, 13% of
+the calls; docs/AI_LOG.md, "Cut runs left out of the assault forecast"). Left on `combat_sim`: the
 march and gather decisions (`ok_all`, `ok_near`), the one-turn concentration test, the casters'
 share of a decisive strike, the hunt's target pre-filter in `hunt` before the stack is next to it
 (judged as if from its staging plot), and the war gate. Measured: "The improvement scheme", item 3.

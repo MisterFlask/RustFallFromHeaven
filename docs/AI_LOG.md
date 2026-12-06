@@ -32,6 +32,208 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The go-on gate and the strike's 60-89%, counted; the launcher rejoins its stack (2026-12-06; Phase 1c; the gate kept as it reads, the rejoin kept)
+
+docs/AI_ARCHITECTURE.md, Phase 1c; docs/CALIBRATION.md, "P1c, continued". After the strike moved
+onto `strike3` (the entry "The strike on the pressing-on forecast", below), its starts at 60-89%
+took the city 33-44% of the time, and 44 of the 49 acted misses at 60% or more were strikes the
+go-on gate stopped. Two questions, answered from the games before any bar moved: what the gate
+stops on and what came of it, and where the 60-89% over-confidence comes from. Seeds 1-12 (300
+turns, six civs, Standard), on the rule of the entry below (cut runs left out), with throwaway
+builds that log each strike step and, at each strike start that went, play the strike again on
+copies of the game (other battle rolls): 40 times pressing on while any unit can attack (`x_play`
+with no gate) and 16 times gated as the strike is.
+
+1. **The gate's stops.** 342 strikes; 72 were stopped by the gate (after 1 battle 27, 2: 15, 3:
+   10, 4 or more: 20), the rest of the assault forecast at a median 50 per mille (quartiles 0
+   and 333; 10 of the 72 at 500 or more). Pressing on at those stops was forecast to take 12.7
+   cities for 354 attackers lost and 268 defenders killed. What came of them: the striker took
+   17 of the cities the next turn, 33 within 3 turns and 38 within 10 (anyone: 21, 38, 44); 50
+   were struck again within 10 turns, and those strikes fought 362 battles, lost 182, killed 284
+   and took 33 cities (5.5 lost a city taken). Of the 10 stopped at 500-649, 4 fell to the
+   striker the next turn and 6 within 10 turns.
+2. **Pressed on against gated, from the same start** (227 starts in 12 games; by the forecast at
+   the start, 260 runs; cities taken per mille, attackers lost a start):
+
+   | forecast | n | forecast | pressed on | gated | the real strike | lost: forecast / pressed / gated / real |
+   |---|---|---|---|---|---|---|
+   | 0-599 | 42 | 73 | 98 | 61 | 24 | 2.68 / 4.46 / 0.72 / 0.52 |
+   | 600-899 | 36 | 761 | 586 | 422 | 444 | 5.53 / 6.79 / 2.47 / 2.33 |
+   | 900-989 | 38 | 956 | 803 | 733 | 711 | 3.01 / 4.28 / 2.94 / 2.68 |
+   | 990-1000 | 111 | 999 | 982 | 954 | 955 | 1.94 / 2.47 / 2.20 / 2.32 |
+
+   The gated plays reproduce the real strikes (422 / 444, 733 / 711, 954 / 955). At 600-899 the
+   gate gives up 164 per mille of cities to save 4.3 attackers a start: 26 attackers for each
+   city pressing on would have added, against 5.5 a city for the restrikes after a stop. The
+   counts point at no bar: the gate stops where pressing on is dear, and the city mostly falls
+   to the next strike. **Kept as it reads.**
+3. **The 60-89% over-confidence, decomposed** (the starts by the forecast at 260 runs):
+   - *Selection* (the decision's own estimate, 20-60 runs, against the 260 runs of the same
+     start): 780 against 761 at 600-899, 950 against 956 at 900-989: under 20 per mille.
+   - *The forecast against the rules pressing on from the same state*: 761 -> 586 at 600-899,
+     956 -> 803 at 900-989, with 23-42% more attackers lost than forecast. This is the
+     over-confidence of the estimate as the strike acts on it.
+   - *The gate*: 586 -> 422 and 803 -> 733, the rest of the gap to what the strikes took.
+4. **Where the excess is not.** Not in a battle: the model's first battle from a step's state
+   against the real battle that followed (1,450 battles) won 795 / 790 per mille against
+   soldiers and 636 / 643 against guards alone, with attackers lost 0.32 / 0.34 and 0.46 / 0.46,
+   defenders 1.20 / 1.23 and 0.86 / 0.86. Not in the defenders between battles: 2 of 4,994
+   defender pairs rose in HP between steps, and the defending squad after a battle held the same
+   survivors 810 of 886 times (rotated 67). It is in the continuation: across one battle the
+   strike's next estimate (made from the real state the battle left) fell 65 per mille on
+   average at 650-899 after the first battle (29 steps) and 37 after a later one (82), where a
+   calibrated estimate does not move on average (900-1000: -7 and -16). Two causes in the
+   forecast, ruled out or small (throwaway builds):
+   - *A commissioned army's deal, refuted.* The rules deal a commissioned army's battle squad
+     afresh each battle, the freshest units first (`squad_deal`); the forecast dealt it once.
+     Re-dealing in each run from the run's own battles and damage (8 games, 181 starts) changed
+     the forecast at 19 starts, all of commissioned armies, and raised it (600-989: 830 -> 880,
+     pressed on 630); the gap is in the stacks with no commissioned army (872 forecast, 708
+     pressed on, 46 of 60 starts). The lab's two-squad gap (`ffh battles`, eight Axemen on six
+     Archers: forecast 960, rules 868) is the lab's press-on rule (it names the squad that
+     fought, where the AI names none).
+   - *Plans made from the run's own state, a quarter.* A run plays every battle after the first
+     on plans made from the game's state at the call (the attacking squad, both formations, the
+     defending squad), the run's damage carried only into the fighting. Planning each battle
+     from the run's own survivors (6 games, 187 starts): 764 -> 690 at 600-899 against 583
+     pressed on, 956 -> 952 at 900-989 against 818; most of it in stacks of 11 or more units
+     (757 -> 648 against 502).
+5. **The cause: the strike broke up its own stack.** A trace of one strike (seed 8, turn 235,
+   forecast 833; pressed on, it took the city in 5 of 12 plays) showed each battle's launcher in
+   a new squad of its own after the battle, and the later battles fielding lone units. The strike
+   takes the unit that orders a battle out of its stack to order it alone
+   (`unit_join_group(u, None)`); the rules' army sync at the battle's end (`player_army_sync`,
+   apply.rs step 10: each group is an army, the oldest group with units of an army keeps it)
+   gives that one-unit group a new army, and squads follow armies. So each battle took the best
+   unit out of the squad the forecast fields, and an assault the forecast played as the stack's
+   squads fought as fragments: the forecast described the stack the AI had, and the strike
+   changed it. **The fix:** after the battle the launcher rejoins its stack (both alive on the
+   plot it attacked from) and the army sync runs again (`strike_forecast`; the old code on the
+   switch's off side keeps the split).
+6. **The rejoin at its firings** (the same 12 games with the fix and the same throwaway
+   telemetry):
+   - *What it does.* 649 rejoins: 625 back in the stack (96%; 485 of them in the stack's army as
+     tagged), 24 refused (3.7%): by elimination the stack's mark for separation
+     (`ai_force_separate`, set by the rules when a group's head leaves and the next head has
+     another AI type; this AI never clears it, so a marked group takes no unit again; the heal
+     split in `military.rs` already steers around it). Open.
+   - *The forecast against the rules pressing on* (199 starts; by the forecast at 260 runs;
+     forecast / pressed / gated / real, per mille): 600-899 (19 starts) 783 / 647 / 536 / 474,
+     was 761 / 586 / 422 / 444; 900-989 (33) 958 / 893 / 816 / 818, was 956 / 803 / 733 / 711;
+     990-1000 (103) 1000 / 961 / 913 / 903, was 999 / 982 / 954 / 955. The gap to pressing on
+     closes from 175 to 136 and from 153 to 65; attackers lost pressing on, against the
+     forecast, over every start: +18% (+35% before). At 990-1000, 7 of the 10 misses are the
+     hole of item 7 (2 of 5 in the base); without them 969 taken against 972.
+   - *Paired first firings* (each game the same up to its first rejoin; the strike it fired in,
+     from its first step to 10 turns after, on both sides): cities taken 12 -> 11, turns to the
+     taking 5 -> 0 (summed), attackers lost 42 -> 34, battles 85 -> 63, defenders killed 67 ->
+     65, retaken within 10 turns 2 -> 2. The city not taken (seed 4, turn 93, forecast 950):
+     8 lost and 6 of 8 defenders killed, where the split took it the next turn for 7 lost.
+   - *Every strike* (before turn 290): 217 -> 184 strikes, cities taken 145 -> 125 (668 -> 679
+     per mille of strikes), attackers lost a city taken 3.08 -> 2.86, battles a strike 5.1 -> 4.6,
+     retaken within 10 turns 16 -> 12 (110 -> 96 per mille of the cities).
+   - *Guardrail* (`ab.sh`, seeds 1-12, 300 turns, against bae3bf1): turn 100 the same (alive
+     74/76, military 13.1 -> 12.6); cities taken from civilizations by civilizations 179 -> 170,
+     by barbarians 73 -> 83; eliminated 53 -> 62; wars 336 -> 445; research at turn 200 123.5 ->
+     127.1, at 300 268.7 -> 232.6; seed 3 ended in a conquest at turn 256. No clear break (more
+     wars and eliminations, fewer cities taken between civilizations). *Probes* (seeds 1-12,
+     300 turns; they strike with the same code): Rush alive at the end 7 -> 9 of 12, cities 5.0
+     -> 5.6, one conquest win (seed 2, turn 275); Horde alive 11 -> 11, cities 7.8 -> 7.2.
+     *Cost* (telemetry off, CPU time of the game, median of the per-seed ratios): 1.03 of the
+     base, 7% more in all, a median 89 ms a turn (base 94); the games diverge, and the dearest
+     (seed 9, 1.82) declared three times the wars (17 -> 53). The AI's own declarations in the
+     telemetry games: 244 -> 283 (total war 75 -> 101), up in 8 of the 12 games (not traced
+     further). In the guardrail the rise is broad, not one seed: wars declared up in 10 of the 12
+     games (median +9.5 a game), peace made with them (292 -> 361), where the cut-run guardrail
+     before it was flat (up in 3, median 0). Open: trace which declarations the rejoin adds and
+     whether they are the war/peace cycles of the civic fix's entry.
+7. **A hole in the gate: the city emptied of what a battle meets.** Every strike that stopped on
+   no forecast (4 in the base games, 9 with the fix) stopped after a battle that left no defender
+   the engagement meets (result Taken) while the city stood with 4-5 units the AI's defender
+   count holds (`unit_can_defend`; not identified: the engagement leaves out units that do not
+   fight on land and battle summons). The launcher could not move in
+   (`plot_get_num_visible_enemy_defenders` above 0), the forecast had nothing to fight, and the
+   gate reads that as a stop. The striker took the city the next turn in 12 of the 13 (the
+   other: another player that turn); of the 7 such strikes replayed from their start, pressing on
+   (a unit with moves ordered in) took the city in every play in 4. Open: go in where the rules
+   see no defender to fight and the city stands.
+8. **What it implies.** The gate reads what it should: at its stops pressing on is dear. The
+   60-89% over-confidence was mostly the strike's doing, not the forecast's: the estimate was of
+   the stack the AI had, and the action broke that stack up. What remains at 600-899 (783
+   against 647, 19 starts) is the runs' plans made at the call (a quarter of the old gap) and
+   the refused rejoins. The group assault's later battles split their launcher the same way
+   (`military.rs`, on the waves forecast) and keep doing so; any split that leaves a unit beside
+   its stack through a battle makes it an army of its own.
+
+## Cut runs left out of the assault forecast (2026-12-06; Phase 1c; kept)
+
+docs/AI_ARCHITECTURE.md, Phase 1c; the correction the entry "The copy bound counts the copies"
+(below) left to try. The assault forecast (`engage_forecast_assault_staged`) ends a run that needs
+a battle plan past its bounds (`FORECAST_MAX_ASSAULT_PLANS` 256,
+`FORECAST_MAX_ASSAULT_COPIES_MADE` 24), and counted that run as the city not falling, with the
+losses of the battles it had played. Now a run cut short is left out: the chances and losses are over the runs played to their end
+(with none, a forecast of nothing: no fall, no loss; not seen). Measured on seeds 1-12 (300
+turns, six civs, Standard) with a throwaway build that kept both tallies of every assault call
+and, on each call with a run cut, played it again without bounds (200 runs, the same seed), and
+traced each strike phase and step under both rules; acting on the old rule it played master's
+games, and the clean build plays the throwaway's games on the new rule.
+
+1. **Why it made sense.** Scored first as an estimator, against the unbounded re-runs. Acting on
+   the old rule, 272 of 2,084 assault calls had a run cut (13%: the ring test 116 of 635, the
+   strike's first step 59 of 397, its later steps 97 of 1,052), almost all by the copy bound
+   (4,441 runs, the plan bound 61); a median 65% of a cut call's runs were cut, none all of them.
+   On the cut calls the old rule read 230 per mille low on average (absolute 234), leaving them
+   out 9 high (absolute 58). By bin of the estimate, the old rule's 10-49% held calls the
+   unbounded forecast put at 60-75%; the new rule's bins sit near the diagonal with some upward
+   bias at 50-89% (60-89%: 645 / 756 / 848 against 609 / 710 / 755), the runs that end early
+   being the shorter assaults. A verdict at a bar against the unbounded: the old rule wrong on 89
+   calls (every one no where the re-run said yes), the new on 28 (12 no, 19 yes, per bar); the
+   trade test wrong 42 -> 15 times. In the new rule's own games (12 games, 147 cut calls of 1,895)
+   the same: old -297, new +19 (absolute 62); the 32 cut strike starts were forecast 487 per mille
+   on average (unbounded 480) and 14 took the city.
+2. **What the games showed.**
+   - *The firings* (a strike phase or step that the two rules decide differently, traced beside
+     the acting one): 9 of the 12 games changed (3, 4 and 5 the same; seed 6 changed at a
+     decision the trace does not cover, the gather/step-in choice of the ring). Each changed game
+     is the same up to its first firing, so those come in pairs (that city, the actor, the firing
+     to 10 turns after; seed 5's firing at turn 300 left out):
+
+     | Seed, turn | Old rule | New rule | Old: lost, killed, taken | New: lost, killed, taken |
+     |---|---|---|---|---|
+     | 1, 227 | stopped (on the trade) | pressed on | 0, 6, no | 0, 4, no |
+     | 2, 171 | waited (15%) | struck (75%) | 4, 9, next turn | 5, 10, that turn |
+     | 7, 169 | waited (48%) | struck (66%) | 9, 15, in 2 turns | 8, 15, that turn |
+     | 8, 231 | stopped (28%) | pressed on (77%) | 0, 2, in 3 turns (retaken next turn) | 1, 0, no (barbarians took it that turn) |
+     | 9, 246 | struck (on the trade) | held | 1, 4, no (another took it) | 7, 11, next turn |
+     | 10, 267 | waited (45%) | struck (100%) | 2, 4, next turn | 0, 4, that turn |
+     | 11, 180 | stopped (20%) | pressed on (31%, the trade) | 3, 4, no | 2, 4, that turn |
+     | 12, 202 | waited (13%) | struck (100%) | 1, 7, next turn | 2, 6, that turn |
+
+     In all: cities taken 5 -> 6, 8 -> 1 turns after the firing in all, attackers lost 20 -> 25,
+     defenders killed 51 -> 54, retaken within 10 turns 1 -> 0. Over all firings (unpaired, the
+     games parting after the first) the new rule's go where the old held took 6 cities in 7
+     episodes at 48 lost (one assault of 40 units on 20 defenders lost 21), the old rule's hold
+     where the new would have gone 5 in 6 at 20 lost, 10 turns on.
+   - *All strikes* (the games part, so not a measure of the rule): fought 257 -> 227, cities
+     taken 161 -> 150, attackers lost 468 -> 466 (2.91 -> 3.11 a city). `strike3` (the ledger,
+     12 -> 11 / 12 games): its 0-9% bin 3.8% -> 0.7% observed (acted 13.7% -> under 1%: the cut
+     calls had read near 0), skill +0.56 -> +0.63.
+   - *The probes* (slot 0, seeds 1-12, 300 turns, telemetry off): the Rush (Hippus) alive at
+     turn 300 in 7 / 7 games, 4.8 -> 5.0 cities, score share 114 -> 118 per mille (11 of 12
+     games end with the same cities; seed 8 4 -> 6); the Horde (Doviello) alive in 11 / 11, 7.8
+     -> 7.8 cities, share 168 -> 165.
+   - *Guardrail* (`tools/agents/ab.sh`, seeds 1-12, 300 turns; 3 games the same): at turn 300
+     cities 5.4 -> 5.8, population 36.1 -> 39.0, techs 49.6 -> 52.1, military 39.6 -> 38.7;
+     captured civ from civ 185 -> 179, eliminated 45 -> 53. Nothing collapsed.
+   - *Cost*: none added (the same runs and plans are played; only the tallies change). Game CPU
+     (user and system, telemetry off, seeds 1-12, both builds launched together) 0.89 of the
+     base (median of the per-seed ratios, 0.62-1.12); in the three games that stay the same 0.89,
+     0.99 and 0.90, which is the measurement's noise.
+3. **What it implies.** The bias of the bounds is gone from the decisions at no cost: the new
+   rule moves about one strike decision a game, and at its firings took the same cities a turn
+   sooner for about the same losses. Its own bias is small and upward where it matters (cut calls
+   at 60-89% read 40-90 per mille high), the assaults whose runs end early being the shorter ones.
+
 ## Food and culture by what they grow (2026-12-06; Phase 4b, buildings: kept)
 
 Phase 4b's second step in the buildings domain (docs/AI_ARCHITECTURE.md, section 5.3): a

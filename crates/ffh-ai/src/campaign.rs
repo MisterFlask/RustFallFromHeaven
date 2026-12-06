@@ -1250,7 +1250,8 @@ fn fighting_squad(g: &Game, p: PlayerId, from: PlotIdx, tp: PlotIdx) -> Vec<Unit
 /// goes on while the rest takes the city at that bar, or at `military::TRADE_BAR` with more of
 /// theirs expected to fall than ours (worn defenders heal if we stop). Each battle is ordered
 /// from the first plot, by a unit of the squad the rules send from there (so a battle that
-/// empties the city enters it), the one best able to take the city. Returns the battles ordered.
+/// empties the city enters it), the one best able to take the city, out of its stack for the
+/// order and back in after the battle. Returns the battles ordered.
 fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 {
     let p = v.p;
     let team = v.team;
@@ -1376,7 +1377,14 @@ fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 
         let any = || launchers.iter().copied().filter(|&u| on_from(u)).max_by_key(|&u| best(u));
         let Some(u) = launcher.or_else(of_squad).or_else(any) else { break };
         crate::trace!(g, p, "  battle from {:?}: {} units, ordered by {}", g.map.xy(from), attacks[0].0.len(), g.d.units[g.units[u].unit_type].base.type_);
-        if g.units[u].group.is_some_and(|grp| g.groups[grp].units.len() > 1) {
+        // Out of its stack to order alone, and back in after the battle: the rules' army sync at
+        // the battle's end makes each group an army (the oldest group keeps the army), so a
+        // launcher left alone would stand in an army and a squad of its own for the rest of the
+        // assault, and each battle would take the best unit out of the squad the forecast sends
+        // (docs/AI_LOG.md, "The go-on gate and the strike's 60-89%, counted; the launcher
+        // rejoins its stack").
+        let stack = g.units[u].group.filter(|&grp| g.groups[grp].units.len() > 1);
+        if stack.is_some() {
             g.unit_join_group(u, None, true);
         }
         let Some(grp) = g.units[u].group else { break };
@@ -1398,6 +1406,12 @@ fn strike_forecast(g: &mut Game, v: &mut View, op: &Op, pool: &[UnitId]) -> i32 
         }
         if g.units.contains(u) && g.battle_report_next == battles {
             done.push(u);
+        }
+        if let Some(stack) = stack.filter(|&s| alive(g, s) && g.group_plot(s) == Some(from)) {
+            if g.units.contains(u) && !g.unit_is_dead(u) && g.unit_plot(u) == from && g.units[u].group != Some(stack) {
+                g.unit_join_group(u, Some(stack), false);
+                g.player_army_sync(p);
+            }
         }
     }
     fights
