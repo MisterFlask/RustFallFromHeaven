@@ -716,6 +716,20 @@ Consumption or Liberty; over 30 turns at its firings maintenance fell 5 gold a t
 rate and the research share rose, beakers held, and commerce and culture fell (docs/AI_LOG.md,
 "Commerce percentages in plain commerce").
 
+**Civics derived from the rules: measured, not kept (Phase 4b, 2026-12-06).** Every term of
+`civic_value` derived city by city from the rules (civic points as building points over 10, the
+XML weight left only for a council's membership civic) changed 1,836 of 2,961 civics reviews on
+seeds 1-12 and looked good over 30 turns at its firings (production and culture up, techs flat),
+but over the whole game the empires shrank and went to war more often (turn 200 population -32%,
+techs -13.5%, wars declared +45%). The XML weights stand for three things the rules cannot price:
+the government decides who runs the cities (a governed civic the AI's governors, Despotism and
+God King the AI by hand: `governor::wants_governors`; derived, God King outbid City States and two
+thirds of the civs ran their cities by hand), a civic's food over the whole time it is held (the
+derived food is near 0 at a happy cap: Conquest adopted, Agrarianism dropped), and the war a
+civic pays for (Conquest's free experience and Nationhood's military production pulled toward
+war). With food at its weight and the government on its XML weight the fresh seeds 13-24 still
+lost (turn 300 techs -24.5%, t -3.6). docs/AI_LOG.md, "Civics by what they do".
+
 ## Research (`research.rs`, `tech_plan.rs`)
 
 Score = value / (turns to research + 4), with one level of lookahead (children at a quarter of
@@ -2210,7 +2224,11 @@ marching recruits").
   XML weight (Arete and Caste System 300 a city, Guilds 500, Military State none) unless its
   saving passes 160 to 270 gold a turn at 8 cities, and to Apprenticeship and Tribalism on small
   savings; adopted 57 -> 37 times on seeds 1-12, the curve's gold 32,481 -> 56,893, techs -2.1
-  by turn 300 at the civ-games where it changed the choice.
+  by turn 300 at the civ-games where it changed the choice. Measured a third time on civic values
+  derived from the rules (docs/AI_LOG.md, "Civics by what they do") and not kept: the civic then
+  loses to Caste System's and Apprenticeship's specialists and workers, and at 32 firings over 10
+  turns unit costs rose 38 gold a turn (t 3.5), the research share fell 11.8 points (t -4.6),
+  techs 0.53 (t -3.6) and soldiers 1.44 (t -2.0): the saving is a floor of what the civic is worth.
   `armies::commissions` (each turn under the civic): a commission held by an army no longer worth
   one (a lone unit left, disbanding, city defenders only) and with no pool picks goes back; the
   main army holds one, the smallest commissioned army (one mustering nothing first) giving its own

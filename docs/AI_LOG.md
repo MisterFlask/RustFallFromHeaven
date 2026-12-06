@@ -32,6 +32,120 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Civics by what they do (2026-12-06; Phase 4b, civics; measured, not kept; Military State's outright kept)
+
+docs/AI_ARCHITECTURE.md, Phase 4b, civics. `empire::civic_value` rests on the XML `iAIWeight` a
+city and on hand constants (a commerce at 4 or 9 points, a gold of upkeep at 15 or 40, a food at
+20, a yield modifier at 3 points a percent per ten citizens, a free specialist 30 a city, a happy
+point 20 a city), and Military State wins its option outright while its commissions save gold
+(`COMMISSION_OUTRIGHT`), because without it the Labor civics' XML weights outbid the saving (the
+entry "Military State without its outright, the commerce term fixed", below). The attempt: derive
+every term from the rules, then drop the outright. Seeds 1-12 (Quick, Standard, 6 civs, 300
+turns) with a throwaway build that, at every civics review, asked the review both ways (the old
+value and the derived one) and again with each term left out. The code is not on master; it is
+described here so that a later attempt can start from it.
+
+1. **Why it made sense.** Counted on the base games: 2,961 reviews in 128 civ-games, 485
+   revolutions. The outcome rested on the XML weight in 1,719 reviews, on the leader's favourite in
+   339, on the hysteresis in 336, upkeep and maintenance 230, the outright 140, food 139, commerce
+   88, military production 20, happiness 19, production 2. The XML weight decided more than every
+   rule-based term together, and the rules' own terms used scales that did not agree: a raw
+   commerce 9 points on an improvement, 4 from a percentage, a gold 15, a food 20 against about 2
+   a food a turn in the derived building points. The outright decided 140 reviews in 33 civ-games
+   (saving quartiles 15 / 55 / 136 points, at most 300); without it Military State lost to Caste
+   System (124, by a median 1,572 points against a saving of 990), Apprenticeship (12) and Guilds
+   (4).
+2. **What was derived.** Civic points as building points over 10: a hammer a turn 15, a commerce
+   7, a gold 8 (16 strained: the building scale's gold), a beaker 9, a culture point 4; food,
+   happiness, health and culture through the derived building points (`food_points`,
+   `happiness_points`, `health_points`, `victory_culture_points`). City by city: the improvements
+   each city works, the yield modifiers on its base yields (the capital's too), the food its
+   citizens eat, Conquest's food surplus into the unit a city trains, the hammers military
+   production adds to the unit a city trains, the commerce percentages on its base commerce, the
+   specialists' extra commerce, happiness and health (largest cities, state and other religions,
+   buildings, features, garrison), free specialists and the specialists a civic makes valid (the
+   city's worst jobs swapped while its food holds). For the empire: upkeep and the maintenance
+   change at the gold weight, the trade routes a civic adds only while the routes fill their limit
+   (counted whether or not they did, Agrarianism -> Foreign Trade took 1,252 reviews), the foreign
+   routes a no-foreign-trade civic closes, worker speed as the hammers of the workers it saves
+   over the horizon. A held civic counted what dropping it would cost. Kept as judgments: the XML
+   weight for a council's membership civic, the leader's favourite, free experience and war
+   weariness. On the base games 1,836 of the 2,961 reviews would end differently, in all 128
+   civ-games: Agrarianism kept -> Conquest 719, Religion -> Nationhood 613, Agrarianism -> Foreign
+   Trade 463, Religion -> Consumption 453, City States -> God King 410, City States -> Aristocracy
+   199, Apprenticeship -> Military State 154. Prices seen: Agrarianism's food a median 0 (cities
+   capped), its production -60; God King's +50% capital production 90-105 against City States'
+   maintenance about 38; Caste System's workers 110-170, its specialists 150 to over 1,000.
+3. **At the firings.** Save/resume forks the turn before the first changed choice of each
+   civ-game, 30 turns on, the derived values on for that civ (everyone else on the old values)
+   against off; 110 of 128 forks reproduced. On minus off per fork, over 10 turns: production
+   +1.01 a turn (t 4.2), culture +1.00 (t 2.0), maintenance +0.30 (t 3.5), food surplus -0.35
+   (t -4.2), research share -1.35 points (t -3.8), beakers -1.58 (t -2.6), soldiers +0.19 (t
+   3.2). Over 30 turns: production +1.17 (t 4.9), culture +1.13 (t 2.0), buildings +0.57 (t 3.0),
+   gold rate +0.20 (t 1.4), research share -1.9 points (t -3.8), techs +0.03 (t 0.3), population
+   -0.18 (t -2.6), food surplus -0.21 (t -2.2). By kind: Religion -> Nationhood (24 forks)
+   population +0.18 (t 3.0); Agrarianism -> Decentralization (12) food -0.51 (t -3.2); City
+   States -> Despotism and others (9) production +2.0 (t 3.2), research share -3.4 points. Over
+   30 turns it looked like a fair trade of a little food and research for production and culture.
+4. **The guardrail: what 30 turns did not show.** Every civ on it, `ab.sh` seeds 1-12: at turn
+   200 population -32% (t -3.1), techs -13.5% (t -2.7), power -28% (t -5.3), wars declared +45%
+   (t 2.4), civs eliminated 2.25 -> 3.50 a game (t 2.3); seeds 13-24 at turn 300 techs -22% (t
+   -3.4), population -33% (t -3.2), wars +89% (t 6.0). Three causes found:
+   - **The government decides who runs the cities.** Under City States and Aristocracy
+     (`governed`) every city has a governor; under Despotism and God King the AI runs its cities
+     by hand (`governor::wants_governors`). The XML weights (City States and Aristocracy 300 a
+     city, God King -300, Despotism -1,000) keep the AI governed: at turn 200, 103 of 107 civs in
+     the base, 36 of 126 on the derived values (God King's capital production outbid City States'
+     maintenance). The hand-run civs had 3.3 cities and 15 citizens at turn 200 against the
+     governed ones' 7.8 and 34.
+   - **A civic's food is a lasting flow.** The derived food (the growth it brings within the
+     horizon, nothing at a happy cap) priced Agrarianism's +1 food a farm at a median 0 against
+     its -1 hammer, and Conquest's food surplus into units at a fraction of its hammers. On seeds
+     1-4 by turn 200 (with the government on its XML weight): Conquest adopted 25 times (base 0),
+     Agrarianism 6 (base 33).
+   - **The military terms pull toward war civics.** With both fixed (food at 20 a food a turn, the
+     government option on its XML weight), seeds 13-24 by turn 200 still adopted Conquest 16 times
+     (base 0), Nationhood 21 (base 0), Military State 15 (base 10), and Religion 8 (base 17):
+     Conquest's free experience (30 points) outbids its food loss while few cities train units at
+     the review, which they then do; Nationhood's +10% military production and -25% war weariness
+     outbid Religion's happiness while the caps do not bind.
+   Variants (seeds 1-12, turn 200 against the base): food at its weight alone, population -27%
+   (t -1.9), wars +87% (t 3.6), still mostly hand-run; the government on its XML weight alone,
+   wars +9% (t 0.4), population -25% (t -2.5), research -35% (t -2.0); both, population -9.4% (t
+   -0.7), techs -2.7% (t -0.4), research -18.6% (t -1.4), and at turn 300 techs -7.9% (t -0.9).
+   Both on the fresh seeds 13-24 did not hold: at turn 300 techs -24.5% (t -3.6), population
+   -33.5% (t -3.4), commerce -40% (t -3.1), research share -11.9 points (t -4.3), wars declared
+   +41% (t 2.7), cities captured +20% (t 2.2). Not kept.
+5. **The outright: not kept either way.** In games on the derived values the outright decided 49
+   reviews in 23 civ-games (turns 209 / 247 / 270; savings 6 / 15 / 36 gold, at most 230);
+   without it Military State lost to Caste System (30, by a median 387 points against a saving
+   of 224) and Apprenticeship (17, 342). Played at 32 spaced firings (all reproduced), outright
+   off minus on, over 10 turns: unit costs +38 gold a turn (t 3.5), research share -11.8 points
+   (t -4.6), beakers -42 (t -2.3), techs -0.53 (t -3.6), soldiers -1.44 (t -2.0), culture +89
+   (t 3.3). Over 30 turns: gold rate -5.4 (t -2.4), unit costs +26.5 (t 3.6), treasury -32 (t
+   -2.5), research share -6.9 points (t -4.4), soldiers -2.1 (t -2.2), techs -0.22 (t -0.6). The
+   saving at the firing is the unit-cost rise at once, which grows for about 5 turns (the empires
+   still muster) before the AI disbands: the saving is a floor of what the civic is worth, not
+   its price. `COMMISSION_OUTRIGHT` stays.
+6. **Probes and cost.** Not run: no version passed the guardrail (the Rush and Horde probes were
+   started on the last variant and stopped). The derived value costs one pass over a player's
+   cities per civic at a review (every 10 turns); `ab.sh`'s milliseconds a turn moved 0.80 to
+   1.20 times the base's with the host's load, no signal.
+
+What it implies: firings over 30 turns judged each switch on its own and missed what compounds
+(an empire that stops growing, is run by the weaker city runner, or goes to war more often); a
+domain that changes what runs the empire needs the whole-game guardrail before the firings are
+believed, and the next attempt should run it first, variant by variant. Three things the rules
+cannot price stand behind the XML weights: which of the AI's city runners a government gives
+(a question for the AI's own machinery: is the hand-run path worth keeping, docs/GOVERNORS.md),
+a civic's food as a flow over the whole time it is held (the derived food is a building's
+marginal food over the horizon, and a cap that binds now), and what the AI will do with a civic
+that pays for war (Conquest's food rule bites only once cities train units; Nationhood's and
+Conquest's terms are the military's own judgments, section 5.3). A next attempt can derive the
+economy terms one option at a time, keep the XML weight where those three apply, and guardrail
+each option on 24 seeds. Military State's saving is a floor of its worth, so its outright stays
+until the musters it enables are priced.
+
 ## The go-on gate and the strike's 60-89%, counted; the launcher rejoins its stack (2026-12-06; Phase 1c; the gate kept as it reads, the rejoin kept)
 
 docs/AI_ARCHITECTURE.md, Phase 1c; docs/CALIBRATION.md, "P1c, continued". After the strike moved
