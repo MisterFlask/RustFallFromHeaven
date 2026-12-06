@@ -77,10 +77,13 @@ with a hostile stack in reach.
      civilizations 108 -> 138, by the bands 53 -> 83; more in 9 of the 12 games.
    - *Cost* (seeds 1-12, telemetry off, each seed's two games back to back): game CPU 1.87 times
      the base (median of the per-seed ratios, 0.58-4.92; 361 -> 703 s in all), the slowest turn
-     of the median game 0.7 -> 1.4 s. The estimate alone, computed every turn and not acted on
-     (the same games): game CPU 1.76 times the base on seeds 1-7 (median of the per-seed ratios, 1.25-3.65; 210 -> 497 s in all; the rest of seeds 1-12 still running at the time of writing), in the same games. The forecasts of the battle are the cost: every city a
-     stack can strike within 2 turns, every civilization's turn.
-   No guardrail or probe was played: the gate was not kept.
+     of the median game 0.7 -> 1.4 s. The estimate alone, computed every turn and not acted on:
+     game CPU 1.71 times the base (median of the per-seed ratios, 1.12-3.65; 365 -> 781 s in
+     all), in the same games (identical checksums). The forecasts of the battle are the cost:
+     every city a stack can strike within 2 turns, every civilization's turn.
+   No guardrail or probe was played for the gate, which was not kept. The estimator as kept
+   (telemetry only) plays the same games as the base: `ab.sh`, seeds 1-12, 12 of 12 checksums
+   identical.
 3. **What it implies.** The estimate is sound (fresh seeds: skill +0.137, AUC 0.781 over every
    city with a stack in reach; the forecast adds to the attack baseline for both owners), but a
    better list of cities in peril barely moves the alarm at the same rate, and at the firings

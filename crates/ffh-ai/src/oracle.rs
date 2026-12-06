@@ -104,7 +104,7 @@ pub const BAND_LOST: [(i32, i32); 4] = [(63, 606), (11, 155), (6, 157), (4, 4)];
 /// within [`threat::APPROACH_TURNS`] turns, by its eta and heading), the battle from the rules'
 /// forecast of the stacks within reach of it ([`forecast::holds`]), the civilizations and the bands
 /// apart ([`CIV_LOST`], [`BAND_LOST`]); owners independent. Read by the ledger
-/// (`predict::oracle`); computed for every city each turn it costs more than the game itself
+/// (`predict::oracle`); computed for every city each turn it adds 0.7 times the game's own CPU
 /// (docs/CALIBRATION.md, "Layer 1's `lost`"), so a gate that reads it needs a bound first.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CityThreat {

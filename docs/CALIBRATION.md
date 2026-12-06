@@ -1038,8 +1038,10 @@ observed); `oracle_lost_reinforced` +0.22. In the base games `holds2_now` scored
 `holds2_reinforced` +0.12 on the cities with a threat in sight.
 
 **Cost** (telemetry off, seeds 1-12, computed for every city of every civilization each turn
-and not acted on, so the games are the same): game CPU 1.76 times the base on seeds 1-7 (median of the per-seed ratios, 1.25-3.65; 210 -> 497 s in all; the rest of seeds 1-12 still running at the time of writing), in the same games. The forecasts of the battle are the
-cost. It runs only with telemetry on; a gate that reads it needs its own bound first.
+and not acted on, so the games are the same, with identical checksums): game CPU 1.71 times the
+base (median of the per-seed ratios, 1.12-3.65; 365 -> 781 s in all). The forecasts of the
+battle are the cost. It runs only with telemetry on; a gate that reads it needs its own bound
+first.
 
 **As a gate.** `View::peril` on `lost` (in peril at 7.6%, or besieged) was measured and not kept
 (docs/AI_LOG.md, "The peril gate on Layer 1's `lost`"): at today's rate of alarms on the fresh
