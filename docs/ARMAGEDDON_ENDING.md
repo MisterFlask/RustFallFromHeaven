@@ -49,8 +49,10 @@ rules already know how to run.
 - Carcosa.
 - The city of the Tower of Mastery.
 - The city of the Altar of the Luonnotar.
-- The most legendary city: the legendary city with the most culture, while it is still
-  legendary. If it is razed, the title does not pass to another city.
+- The most legendary city: the legendary city with the most culture on the turn the counter
+  reaches 100, while it is still legendary. The title is locked then (the owner's ruling,
+  2026-12-06): it never passes to another city, whether that city later overtakes it or the
+  holder is razed. If no city is legendary on that turn, the game has no legendary lifeboat.
 
 A lifeboat is a city like others: it can be captured, and anyone can raze one as they could
 raze any other city. There are no special razing rules beyond Carcosa's first 30 turns.
