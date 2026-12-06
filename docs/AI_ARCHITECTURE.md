@@ -948,12 +948,12 @@ and 4.
    saved per-player plan in `ffh-core` be acceptable?
 2. **Phase order** (proposed: section 10, "Order"). Layer 1 first because placement and production
    read it; the local fixes alongside. Confirm, or bring the valuation forward?
-3. **Turn-time budget** (open). docs/AI.md records about 24 ms a turn (October, small map, Normal,
+3. **Turn-time budget** (decided by the owner, 2026-12-06: the proposed budget below, with its 10% rule). docs/AI.md records about 24 ms a turn (October, small map, Normal,
    another machine). One run on 2026-12-05 (seed 4, standard map, Quick, telemetry off) took 123 ms.
    These are not comparable. Phase 0 times the base (telemetry off); the budget for Layer 1 and the
    attack estimate is then set against it.
 
-   **Proposed** (2026-12-06, from Phase 0's timing base; the owner decides). The 123 ms and the
+   **Decided** (proposed 2026-12-06 from Phase 0's timing base; adopted by the owner the same day). The 123 ms and the
    24 ms measure different things: one wall-clock game on a loaded host against four games in
    parallel on a quiet one, at different speeds. The base now, in CPU time on this host (Quick,
    telemetry off, the whole turn; the AI controller is 80-90% of it):
