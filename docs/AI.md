@@ -357,12 +357,18 @@ counters, war success, war plans) that the diplomacy below reads.
    collateral -- not mobility), a third of it siege engines at war, and a couple of siege
    engines whenever a stack is camped at a city it cannot take; in peacetime army and
    buildings alternate;
-10. buildings by marginal value per production turn (yields, commerce, culture for a new
-    city, happiness and health by the citizens they let work where the city's cap binds within
-    the horizon, 20 turns at Quick (`valuation::happiness_points`, `health_points`: an angry
-    citizen's plot now, a grown citizen's plot less its food or an unhealthy citizen's food from
-    the growth that hits the cap; docs/AI_LOG.md "Happiness and health by the citizens they
-    unblock"), maintenance savings, specialists, experience,
+10. buildings by marginal value per production turn (yields, commerce, happiness and health by
+    the citizens they let work where the city's cap binds within the horizon, 20 turns at Quick
+    (`valuation::happiness_points`, `health_points`: an angry citizen's plot now, a grown
+    citizen's plot less its food or an unhealthy citizen's food from the growth that hits the
+    cap; docs/AI_LOG.md "Happiness and health by the citizens they unblock"); the city's own
+    food and food kept by the citizens they grow sooner within the horizon, nothing while a cap
+    stops the city (`valuation::food_points`, `food_kept_points`; a Lighthouse's food on the
+    water plots worked counts); culture by the plots its city's next border level adds where
+    the citizens lack plots as good, from the turn the culture brings that level
+    (`valuation::border_points`), or, in a city a cultural victory needs, by the commerce the
+    culture slider spends for it (`valuation::victory_culture_points`; docs/AI_LOG.md "Food
+    and culture by what they grow"), maintenance savings, specialists, experience,
     ...; a world wonder outside the top third of our cities by production only if it is done
     within the wonder slot's 2 x cities + 1 turns, `TOP_CITIES`); casters; missionaries;
     projects that do not need dedicated logic;

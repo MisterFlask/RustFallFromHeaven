@@ -127,7 +127,12 @@ experience modifiers, there is no bench, and nothing is assigned.
    +50% for a building whose flavors are all ones the role weighs 5); in that value a happiness or
    health is worth the citizen it lets work, from the growth at which the city's cap binds, within
    the AI's horizon (since 2026-12-06: docs/AI_LOG.md, "Happiness and health by the citizens they
-   unblock"; before, fixed tiers by how near the cap the city was);
+   unblock"; before, fixed tiers by how near the cap the city was); the city's food and food kept
+   are worth the citizens they grow sooner within the horizon, nothing at a cap, and culture the
+   plots of the next border level where the citizens lack plots, or in a city a cultural victory
+   needs the commerce the culture slider spends for it (since 2026-12-06: docs/AI_LOG.md, "Food
+   and culture by what they grow"; before, a food 200, food kept `food_kept x food / 4`, and a
+   border term no culture building reached);
 4. a missionary, for a role that weighs religion, while the state religion misses our cities;
 5. the process the role prefers (research, gold or culture).
 
