@@ -29,7 +29,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 
-use ffh_core::engagement::{Forecast, ForecastSight, ForecastTurn, Side, WarTest};
+use ffh_core::engagement::{Forecast, ForecastCopies, ForecastSight, ForecastTurn, Side, WarTest};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
@@ -208,7 +208,7 @@ enum Mode {
 
 #[allow(clippy::too_many_arguments)]
 fn forecast_in(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extras: &[UnitId], runs: i32, when: ForecastTurn, war: WarTest) -> Option<Forecast> {
-    forecast_staged(g, cache, mode, attacks, target, extras, &[runs], when, war, &|_| false).pop().flatten()
+    forecast_staged(g, cache, None, mode, attacks, target, extras, &[runs], when, war, &|_| false).pop().flatten()
 }
 
 /// The forecasts of `attacks` with `stages[0]` runs, then, while `go_on` says so of the last one,
@@ -216,8 +216,10 @@ fn forecast_in(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<Unit
 /// `cache` under its own key. The assault plays the stages it does not find in the cache in one
 /// call of the rules ([`Game::engage_forecast_assault_staged`]: its battle plans, most of its cost,
 /// made once); the other modes play each stage on its own. `None` for a refused stage, the last.
+/// `copies`: the copies of the game the waves' plans share with the other forecasts of a pass
+/// ([`ForecastCopies`]; the same forecasts).
 #[allow(clippy::too_many_arguments)]
-fn forecast_staged(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extras: &[UnitId], stages: &[i32], when: ForecastTurn, war: WarTest, go_on: &dyn Fn(&Forecast) -> bool) -> Vec<Option<Forecast>> {
+fn forecast_staged(g: &Game, cache: Option<&Cache>, copies: Option<&ForecastCopies>, mode: Mode, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extras: &[UnitId], stages: &[i32], when: ForecastTurn, war: WarTest, go_on: &dyn Fn(&Forecast) -> bool) -> Vec<Option<Forecast>> {
     // Canonical inputs: the same units in any order are the same battle.
     let mut seen: Vec<UnitId> = Vec::new();
     let mut att: Vec<(Vec<UnitId>, PlotIdx)> = Vec::new();
@@ -240,7 +242,10 @@ fn forecast_staged(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<
     let play = |from: &[i32]| -> Vec<Option<Forecast>> {
         let one = |runs: i32| match mode {
             Mode::One => g.engage_forecast_if(&att[0].0, att[0].1, target, &ext, runs, ForecastSight::Defender, when).ok(),
-            Mode::Waves => g.engage_forecast_waves_war(&att, target, &ext, runs, ForecastSight::Defender, when, war).ok(),
+            Mode::Waves => match copies {
+                Some(c) => g.engage_forecast_waves_shared(&att, target, &ext, runs, ForecastSight::Defender, when, war, c).ok(),
+                None => g.engage_forecast_waves_war(&att, target, &ext, runs, ForecastSight::Defender, when, war).ok(),
+            },
             Mode::Assault => unreachable!(),
         };
         if mode == Mode::Assault {
@@ -433,7 +438,7 @@ fn decide_in(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<UnitId
     }
     let near = |f: &Forecast| bars.iter().any(|&b| (f.falls_permille - b).abs() < RECHECK_MARGIN);
     // (One call of the rules for both looks of an assault: its plans made once.)
-    let mut looks = forecast_staged(g, cache, mode, attacks, target, &[], &[FAST_RUNS, RUNS], ForecastTurn::Now, WarTest::AtWar, &|f| near(f) || checked.is_some()).into_iter();
+    let mut looks = forecast_staged(g, cache, None, mode, attacks, target, &[], &[FAST_RUNS, RUNS], ForecastTurn::Now, WarTest::AtWar, &|f| near(f) || checked.is_some()).into_iter();
     let fast = looks.next().flatten()?;
     if near(&fast) || checked.is_some() {
         let full = looks.next().flatten();
@@ -552,14 +557,39 @@ fn stacks_near(g: &Game, flood: &mut Flood, p: PlayerId, cp: PlotIdx, bands_only
 
 /// The city of ours `city` against the enemy stacks near it (module comment, [`Hold`]).
 pub fn holds(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
-    holds_in(g, cache, flood, city, false, false)
+    holds_in(g, cache, None, flood, city, HoldAsk::default())
+}
+
+/// What a defensive forecast ([`holds_ask`]) plays.
+#[derive(Clone, Copy, Default)]
+pub struct HoldAsk<'a> {
+    /// Each attack pressing on ([`holds_pressing`]).
+    pub pressing: bool,
+    /// The bands' stacks alone ([`holds_bands`]).
+    pub bands_only: bool,
+    /// The garrison as it stands only: no reinforcement searched or forecast (the answer's
+    /// `*_reinforced` read as it stands, `reinforcements` empty).
+    pub now_only: bool,
+    /// Stop once this says the worst falls so far (bands, civilizations; as it stands) are enough
+    /// for the caller (a bar already reached): the answer is then a lower bound. The unions are
+    /// forecast first (one player's stacks together, mostly the worst).
+    pub enough: Option<&'a dyn Fn(i32, i32) -> bool>,
+    /// The runs of each forecast (0: [`HOLD_RUNS`]).
+    pub runs: i32,
+}
+
+/// [`holds`] as `ask` says, with the copies of the game its forecasts' plans make their summons in
+/// shared with the other forecasts of a pass over the same game ([`ForecastCopies`]: Layer 1's
+/// estimate of every city, `oracle::city_threat`; the same answer).
+pub fn holds_ask(g: &Game, cache: Option<&Cache>, copies: &ForecastCopies, flood: &mut Flood, city: CityId, ask: HoldAsk) -> Hold {
+    holds_in(g, cache, Some(copies), flood, city, ask)
 }
 
 /// [`holds`] against the bands' stacks alone (barbarian owners): the battle half of Layer 1's
 /// estimate for the bands (`oracle::city_threat`; a civilization's attack is read by whether it
 /// comes, docs/CALIBRATION.md, "P4").
 pub fn holds_bands(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
-    holds_in(g, cache, flood, city, false, true)
+    holds_in(g, cache, None, flood, city, HoldAsk { bands_only: true, ..HoldAsk::default() })
 }
 
 /// [`holds`] with each attack pressing on as the rules allow ([`forecast_assault`]: each battle
@@ -567,13 +597,13 @@ pub fn holds_bands(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: Cit
 /// `ENGAGEMENT_ASSAULT_BATTLES` battles a turn) instead of each unit once in the auto formation
 /// ([`forecast_turn`]): the ledger's `holds3_*` beside `holds2_*` (docs/CALIBRATION.md, "P4").
 pub fn holds_pressing(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
-    holds_in(g, cache, flood, city, true, false)
+    holds_in(g, cache, None, flood, city, HoldAsk { pressing: true, ..HoldAsk::default() })
 }
 
-fn holds_in(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId, pressing: bool, bands_only: bool) -> Hold {
+fn holds_in(g: &Game, cache: Option<&Cache>, copies: Option<&ForecastCopies>, flood: &mut Flood, city: CityId, ask: HoldAsk) -> Hold {
     let p = g.cities[city].owner;
     let cp = g.city_plot(city);
-    let stacks = stacks_near(g, flood, p, cp, bands_only);
+    let stacks = stacks_near(g, flood, p, cp, ask.bands_only);
     if stacks.is_empty() {
         return Hold::default();
     }
@@ -603,7 +633,7 @@ fn holds_in(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId, pr
         })
         .collect();
     near.sort();
-    near.truncate(REINFORCE_K);
+    near.truncate(if ask.now_only { 0 } else { REINFORCE_K });
     let mut arrive: Vec<(UnitId, i32)> = Vec::new();
     for &(_, u) in &near {
         let r = flood.run_until(g, u, last, false, |r| r.plot == cp);
@@ -613,56 +643,68 @@ fn holds_in(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId, pr
     }
     let by = |t: i32| -> Vec<UnitId> { arrive.iter().filter(|&&(_, at)| at <= t).map(|&(u, _)| u).collect() };
     let mut forecasts = 0;
+    let runs = if ask.runs > 0 { ask.runs } else { HOLD_RUNS };
     // Each attack: its battles one after another (the stack's pool, then its reserve).
     let mut fall = |attacks: &[(Vec<UnitId>, PlotIdx)], extras: &[UnitId]| -> Option<i32> {
         forecasts += 1;
-        let f = if pressing { forecast_assault(g, cache, attacks, cp, extras, HOLD_RUNS, ForecastTurn::Next) } else { forecast_turn(g, cache, attacks, cp, extras, HOLD_RUNS, ForecastTurn::Next) };
+        let f = if ask.pressing {
+            forecast_assault(g, cache, attacks, cp, extras, runs, ForecastTurn::Next)
+        } else {
+            forecast_staged(g, cache, copies, Mode::Waves, attacks, cp, extras, &[runs], ForecastTurn::Next, WarTest::AtWar, &|_| false).pop().flatten()
+        };
         f.map(|f| f.falls_permille)
     };
-    let (mut single_now, mut single_reinforced, mut any) = (0, 0, false);
     // The worst by the owners' class: (bands now, bands reinforced, civilizations now, reinforced).
     let mut class = [0i32; 4];
-    let mut note = |owner: PlayerId, now: i32, reinforced: i32| {
+    let note = |class: &mut [i32; 4], owner: PlayerId, now: i32, reinforced: i32| {
         let k = if g.player_is_barbarian(owner) { 0 } else { 2 };
         class[k] = class[k].max(now);
         class[k + 1] = class[k + 1].max(reinforced);
     };
-    for s in &stacks {
-        let attack = [(s.units.clone(), s.from)];
-        let Some(now) = fall(&attack, &[]) else { continue };
-        any = true;
-        single_now = single_now.max(now);
-        let help = by(s.turns);
-        let reinforced = if help.is_empty() { now } else { fall(&attack, &help).unwrap_or(now) };
-        single_reinforced = single_reinforced.max(reinforced);
-        note(s.owner, now, reinforced);
-    }
-    if !any {
-        return Hold { forecasts, ..Hold::default() };
-    }
-    // The union of one player's stacks: each from its own approach, the soonest first, once the
-    // last has come (the reinforcements that arrive by then).
-    let (mut union_now, mut union_reinforced) = (single_now, single_reinforced);
+    // The attacks: each stack alone, then the union of one player's stacks (each from its own
+    // approach, the soonest first, once the last has come; the reinforcements that arrive by
+    // then). With `enough`, the unions first.
     let owners: Vec<PlayerId> = {
         let mut o: Vec<PlayerId> = stacks.iter().map(|s| s.owner).collect();
         o.sort();
         o.dedup();
         o
     };
-    for o in owners {
+    let singles = stacks.iter().map(|s| (vec![(s.units.clone(), s.from)], s.owner, s.turns, false));
+    let unions = owners.iter().filter_map(|&o| {
         let mine: Vec<&Stack> = stacks.iter().filter(|s| s.owner == o).collect();
-        if mine.len() < 2 {
+        (mine.len() >= 2).then(|| (mine.iter().map(|s| (s.units.clone(), s.from)).collect::<Attacks>(), o, mine.iter().map(|s| s.turns).max().unwrap_or(0), true))
+    });
+    let attacks: Vec<(Attacks, PlayerId, i32, bool)> = if ask.enough.is_some() { unions.chain(singles).collect() } else { singles.chain(unions).collect() };
+    let (mut single_now, mut single_reinforced, mut union_now, mut union_reinforced) = (0, 0, 0, 0);
+    let mut any = false;
+    for (attack, owner, turns, union) in &attacks {
+        // (A union counts once a stack alone could be forecast: without `enough` none is
+        // forecast when none could.)
+        if *union && !any && ask.enough.is_none() {
             continue;
         }
-        let attacks: Attacks = mine.iter().map(|s| (s.units.clone(), s.from)).collect();
-        let help = by(mine.iter().map(|s| s.turns).max().unwrap_or(0));
-        if let Some(now) = fall(&attacks, &[]) {
+        let Some(now) = fall(attack, &[]) else { continue };
+        let help = by(*turns);
+        let reinforced = if help.is_empty() { now } else { fall(attack, &help).unwrap_or(now) };
+        if *union {
             union_now = union_now.max(now);
-            let reinforced = if help.is_empty() { now } else { fall(&attacks, &help).unwrap_or(now) };
             union_reinforced = union_reinforced.max(reinforced);
-            note(o, now, reinforced);
+        } else {
+            any = true;
+            single_now = single_now.max(now);
+            single_reinforced = single_reinforced.max(reinforced);
+        }
+        note(&mut class, *owner, now, reinforced);
+        if ask.enough.is_some_and(|f| f(class[0], class[2])) {
+            any = true;
+            break;
         }
     }
+    if !any {
+        return Hold { forecasts, ..Hold::default() };
+    }
+    let (union_now, union_reinforced) = (union_now.max(single_now), union_reinforced.max(single_reinforced));
     Hold {
         threat: true,
         p_fall_now: single_now.max(union_now),

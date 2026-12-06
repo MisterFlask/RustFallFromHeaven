@@ -218,19 +218,48 @@ struct Plan {
 }
 
 /// The copies of the game a forecast of several battles made its battles' summons in
-/// ([`Game::engage_plan_finish`]), by the summons called: a memo within one forecast. A copy is the
-/// whole game ([`Game::scratch_copy`]), the most of what a battle plan with summons costs, and the
-/// battles of one forecast (the same squads against the defenders left, a wave after another)
-/// mostly call the same summons, whose copy is then the same: the same game, the same units made
-/// in it. At most `keep` copies are kept (the oldest dropped first); a plan holds its own.
+/// ([`Game::engage_plan_finish`]), by the summons called: a memo within one forecast, or shared by
+/// the forecasts of one pass over the same game ([`ForecastCopies`]). A copy is the whole game
+/// ([`Game::scratch_copy`]), the most of what a battle plan with summons costs, and the battles of
+/// one forecast (the same squads against the defenders left, a wave after another) mostly call the
+/// same summons, whose copy is then the same: the same game, the same units made in it. At most
+/// `keep` copies are kept (the least recently used dropped first); a plan holds its own.
 struct SummonCopies {
     keep: usize,
     kept: Vec<(Vec<SummonCall>, Rc<Game>, Vec<CalledUnit>)>,
+    /// Copies made, and found in the memo.
+    made: i64,
+    found: i64,
 }
 
 impl SummonCopies {
     fn new(keep: usize) -> RefCell<SummonCopies> {
-        RefCell::new(SummonCopies { keep, kept: Vec::new() })
+        RefCell::new(SummonCopies { keep, kept: Vec::new(), made: 0, found: 0 })
+    }
+}
+
+/// The copies of the game that the battle plans of several forecasts of one game make their
+/// summons in, shared ([`Game::engage_forecast_waves_shared`]): the forecasts of a pass over the
+/// game that does not change it (the AI's estimate of each of its cities, `ffh_ai::oracle`) call
+/// the same summons again and again (the city's casters against each stack in reach, the stack's
+/// against the garrison as it stands and reinforced), and a copy made for the same summons of the
+/// same game is the same copy. It borrows the game, so the game cannot change while it lives; a
+/// forecast of another game is refused (a panic). At most [`FORECAST_SHARED_COPIES`] are kept.
+/// Sharing changes no forecast: only which copies are made again.
+pub struct ForecastCopies<'g> {
+    game: &'g Game,
+    memo: RefCell<SummonCopies>,
+}
+
+impl<'g> ForecastCopies<'g> {
+    pub fn new(game: &'g Game) -> ForecastCopies<'g> {
+        ForecastCopies { game, memo: SummonCopies::new(FORECAST_SHARED_COPIES) }
+    }
+
+    /// The copies made, and found again (a forecast's own memo counts too).
+    pub fn counts(&self) -> (i64, i64) {
+        let m = self.memo.borrow();
+        (m.made, m.found)
     }
 }
 
@@ -394,7 +423,16 @@ impl Game {
             let setup = self.engage_setup_plan(ctx, def_plan, formation.clone(), view.candidates.clone(), &[])?;
             return Ok(Plan { def_number, squads: Vec::new(), squad: 0, pool, formation, auto, def_formation, view, setup, scratch: None, summons });
         }
-        let kept = copies.and_then(|c| c.borrow().kept.iter().find(|k| k.0 == summons).map(|k| (k.1.clone(), k.2.clone())));
+        // Found: the copy becomes the most recently used.
+        let kept = copies.and_then(|c| {
+            let mut c = c.borrow_mut();
+            let i = c.kept.iter().position(|k| k.0 == summons)?;
+            let k = c.kept.remove(i);
+            let out = (k.1.clone(), k.2.clone());
+            c.kept.push(k);
+            c.found += 1;
+            Some(out)
+        });
         let (scratch, made) = match kept {
             Some(k) => k,
             None => {
@@ -407,6 +445,7 @@ impl Game {
                         c.kept.remove(0);
                     }
                     c.kept.push((summons.clone(), scratch.clone(), made.clone()));
+                    c.made += 1;
                 }
                 (scratch, made)
             }
@@ -788,6 +827,20 @@ impl Game {
     /// they would be fought once that war is declared (the AI's estimate of an attack it has not
     /// declared yet: an invasion it weighs before choosing the war).
     pub fn engage_forecast_waves_war(&self, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extra_defenders: &[UnitId], runs: i32, sight: ForecastSight, when: ForecastTurn, war: WarTest) -> Result<Forecast, &'static str> {
+        self.engage_forecast_waves_in(attacks, target, extra_defenders, runs, sight, when, war, None)
+    }
+
+    /// [`Game::engage_forecast_waves_war`] with the copies of the game its plans make their summons
+    /// in shared with the other forecasts of `copies`' pass ([`ForecastCopies`]): the same forecast,
+    /// made again only for summons none of them called. Panics when `copies` is another game's.
+    #[allow(clippy::too_many_arguments)]
+    pub fn engage_forecast_waves_shared(&self, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extra_defenders: &[UnitId], runs: i32, sight: ForecastSight, when: ForecastTurn, war: WarTest, copies: &ForecastCopies) -> Result<Forecast, &'static str> {
+        assert!(std::ptr::eq(copies.game, self), "ForecastCopies of another game");
+        self.engage_forecast_waves_in(attacks, target, extra_defenders, runs, sight, when, war, Some(copies))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn engage_forecast_waves_in(&self, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extra_defenders: &[UnitId], runs: i32, sight: ForecastSight, when: ForecastTurn, war: WarTest, shared: Option<&ForecastCopies>) -> Result<Forecast, &'static str> {
         let froms: Vec<PlotIdx> = attacks.iter().map(|a| a.1).collect();
         let p = self.engage_forecast_check(attacks.iter().flat_map(|a| a.0.iter().copied()), &froms, target, sight)?;
         // The battles: each attack's pool in formations, every unit once.
@@ -818,7 +871,8 @@ impl Game {
         }
         let force: Vec<UnitId> = waves[0].formation.iter().map(|q| q.unit).collect();
         let view0 = self.engage_forecast_view(p, target, &force, extra_defenders, war);
-        let made_copies = SummonCopies::new(FORECAST_MAX_ASSAULT_COPIES);
+        let own_copies = SummonCopies::new(FORECAST_MAX_ASSAULT_COPIES);
+        let made_copies = shared.map_or(&own_copies, |s| &s.memo);
         // The plan of battle `w` against the defenders `alive` (in `view0`'s order); `None`:
         // nobody to fight.
         let plan_of = |w: usize, alive: &[UnitId], gone: &[UnitId]| -> Option<(Plan, Vec<BattleEffect>)> {
@@ -826,7 +880,7 @@ impl Game {
             let view = DefView { candidates: alive.to_vec(), on_plot: view0.on_plot.iter().copied().filter(|u| !gone.contains(u)).collect(), declared: view0.declared.clone() };
             let def_owner = alive.first().map(|&u| self.units[u].owner);
             let slots = self.engage_squad_slots_for(p, def_owner);
-            let plan = self.engage_plan_finish(wave.ctx, slots, wave.pool.clone(), wave.formation.clone(), wave.formation.clone(), view, Some(&made_copies)).ok()?;
+            let plan = self.engage_plan_finish(wave.ctx, slots, wave.pool.clone(), wave.formation.clone(), wave.formation.clone(), view, Some(made_copies)).ok()?;
             let pre = plan.scratch.as_deref().unwrap_or(self).engage_pre_battle(&plan.setup);
             Some((plan, pre))
         };
@@ -1280,6 +1334,12 @@ pub const FORECAST_MAX_ASSAULT_BATTLES: usize = 24;
 pub const FORECAST_MAX_ASSAULT_PLANS: usize = 256;
 pub const FORECAST_MAX_ASSAULT_COPIES: usize = 2;
 pub const FORECAST_MAX_ASSAULT_COPIES_MADE: usize = 24;
+
+/// At most this many copies of the game kept by a [`ForecastCopies`] (the least recently used
+/// dropped first). On the AI's estimate of every city before each civilization's turn (seeds 1,
+/// 4, 6 and 9, 300 turns) the shared memo made 5,111 copies where each forecast's own made 18,235
+/// (docs/PERF.md, "Layer 1's estimate every turn").
+pub const FORECAST_SHARED_COPIES: usize = 8;
 
 /// When a hypothetical attack ([`Game::engage_forecast_if`]) is made: the attackers that stand on
 /// the plot it comes from attack with what they have left this turn, or on their next turn.
