@@ -32,6 +32,75 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Cut runs left out of the assault forecast (2026-12-06; Phase 1c; kept)
+
+docs/AI_ARCHITECTURE.md, Phase 1c; the correction the entry "The copy bound counts the copies"
+(below) left to try. The assault forecast (`engage_forecast_assault_staged`) ends a run that needs
+a battle plan past its bounds (`FORECAST_MAX_ASSAULT_PLANS` 256,
+`FORECAST_MAX_ASSAULT_COPIES_MADE` 24), and counted that run as the city not falling, with the
+losses of the battles it had played. Now a run cut short is left out: the chances and losses are over the runs played to their end
+(with none, a forecast of nothing: no fall, no loss; not seen). Measured on seeds 1-12 (300
+turns, six civs, Standard) with a throwaway build that kept both tallies of every assault call
+and, on each call with a run cut, played it again without bounds (200 runs, the same seed), and
+traced each strike phase and step under both rules; acting on the old rule it played master's
+games, and the clean build plays the throwaway's games on the new rule.
+
+1. **Why it made sense.** Scored first as an estimator, against the unbounded re-runs. Acting on
+   the old rule, 272 of 2,084 assault calls had a run cut (13%: the ring test 116 of 635, the
+   strike's first step 59 of 397, its later steps 97 of 1,052), almost all by the copy bound
+   (4,441 runs, the plan bound 61); a median 65% of a cut call's runs were cut, none all of them.
+   On the cut calls the old rule read 230 per mille low on average (absolute 234), leaving them
+   out 9 high (absolute 58). By bin of the estimate, the old rule's 10-49% held calls the
+   unbounded forecast put at 60-75%; the new rule's bins sit near the diagonal with some upward
+   bias at 50-89% (60-89%: 645 / 756 / 848 against 609 / 710 / 755), the runs that end early
+   being the shorter assaults. A verdict at a bar against the unbounded: the old rule wrong on 89
+   calls (every one no where the re-run said yes), the new on 28 (12 no, 19 yes, per bar); the
+   trade test wrong 42 -> 15 times. In the new rule's own games (12 games, 147 cut calls of 1,895)
+   the same: old -297, new +19 (absolute 62); the 32 cut strike starts were forecast 487 per mille
+   on average (unbounded 480) and 14 took the city.
+2. **What the games showed.**
+   - *The firings* (a strike phase or step that the two rules decide differently, traced beside
+     the acting one): 9 of the 12 games changed (3, 4 and 5 the same; seed 6 changed at a
+     decision the trace does not cover, the gather/step-in choice of the ring). Each changed game
+     is the same up to its first firing, so those come in pairs (that city, the actor, the firing
+     to 10 turns after; seed 5's firing at turn 300 left out):
+
+     | Seed, turn | Old rule | New rule | Old: lost, killed, taken | New: lost, killed, taken |
+     |---|---|---|---|---|
+     | 1, 227 | stopped (on the trade) | pressed on | 0, 6, no | 0, 4, no |
+     | 2, 171 | waited (15%) | struck (75%) | 4, 9, next turn | 5, 10, that turn |
+     | 7, 169 | waited (48%) | struck (66%) | 9, 15, in 2 turns | 8, 15, that turn |
+     | 8, 231 | stopped (28%) | pressed on (77%) | 0, 2, in 3 turns (retaken next turn) | 1, 0, no (barbarians took it that turn) |
+     | 9, 246 | struck (on the trade) | held | 1, 4, no (another took it) | 7, 11, next turn |
+     | 10, 267 | waited (45%) | struck (100%) | 2, 4, next turn | 0, 4, that turn |
+     | 11, 180 | stopped (20%) | pressed on (31%, the trade) | 3, 4, no | 2, 4, that turn |
+     | 12, 202 | waited (13%) | struck (100%) | 1, 7, next turn | 2, 6, that turn |
+
+     In all: cities taken 5 -> 6, 8 -> 1 turns after the firing in all, attackers lost 20 -> 25,
+     defenders killed 51 -> 54, retaken within 10 turns 1 -> 0. Over all firings (unpaired, the
+     games parting after the first) the new rule's go where the old held took 6 cities in 7
+     episodes at 48 lost (one assault of 40 units on 20 defenders lost 21), the old rule's hold
+     where the new would have gone 5 in 6 at 20 lost, 10 turns on.
+   - *All strikes* (the games part, so not a measure of the rule): fought 257 -> 227, cities
+     taken 161 -> 150, attackers lost 468 -> 466 (2.91 -> 3.11 a city). `strike3` (the ledger,
+     12 -> 11 / 12 games): its 0-9% bin 3.8% -> 0.7% observed (acted 13.7% -> under 1%: the cut
+     calls had read near 0), skill +0.56 -> +0.63.
+   - *The probes* (slot 0, seeds 1-12, 300 turns, telemetry off): the Rush (Hippus) alive at
+     turn 300 in 7 / 7 games, 4.8 -> 5.0 cities, score share 114 -> 118 per mille (11 of 12
+     games end with the same cities; seed 8 4 -> 6); the Horde (Doviello) alive in 11 / 11, 7.8
+     -> 7.8 cities, share 168 -> 165.
+   - *Guardrail* (`tools/agents/ab.sh`, seeds 1-12, 300 turns; 3 games the same): at turn 300
+     cities 5.4 -> 5.8, population 36.1 -> 39.0, techs 49.6 -> 52.1, military 39.6 -> 38.7;
+     captured civ from civ 185 -> 179, eliminated 45 -> 53. Nothing collapsed.
+   - *Cost*: none added (the same runs and plans are played; only the tallies change). Game CPU
+     (user and system, telemetry off, seeds 1-12, both builds launched together) 0.89 of the
+     base (median of the per-seed ratios, 0.62-1.12); in the three games that stay the same 0.89,
+     0.99 and 0.90, which is the measurement's noise.
+3. **What it implies.** The bias of the bounds is gone from the decisions at no cost: the new
+   rule moves about one strike decision a game, and at its firings took the same cities a turn
+   sooner for about the same losses. Its own bias is small and upward where it matters (cut calls
+   at 60-89% read 40-90 per mille high), the assaults whose runs end early being the shorter ones.
+
 ## Happiness and health by the citizens they unblock (2026-12-06; Phase 4b, buildings: kept)
 
 Phase 4b's first domain (docs/AI_ARCHITECTURE.md, section 5.3): building values derived from the
