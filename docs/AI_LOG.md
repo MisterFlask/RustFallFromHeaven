@@ -32,6 +32,108 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Food and culture by what they grow (2026-12-06; Phase 4b, buildings: kept)
+
+Phase 4b's second step in the buildings domain (docs/AI_ARCHITECTURE.md, section 5.3): a
+building's food and food kept priced as the citizens they grow, its culture as the plots of the
+city's next border level, or, where the plan is a cultural victory, by what the victory pays for
+culture. Counted first with the throwaway probe of the previous step (every building choice of the
+governor and the ladder with each candidate's terms and the city's state; seeds 1-12, 6 civs,
+standard maps, Quick, 300 turns, base `c1a56a6`; with the derived terms off the games are the
+base's, checksums equal on all 12 seeds): 4,337 choices (governor 3,568, interleave 751, strained
+18), 4,289 reproduced from the log.
+
+| candidate failure | counted | verdict |
+|---|---|---|
+| food a turn at 200 a food, whatever the city's growth | 60 choices rest on it, all Breeding Pits (its +2 food); cities with room grow at a surplus of 0/1/2 (quartiles), threshold 14/18/21 | derived |
+| food kept at `food_kept x food / 4` | 255 rest on it (Granary 154, Smokehouse 92, Breeding Pit 9); 128 of the 311 resting on food or food kept are at a cap (happy 86, angry 16, health 26) | derived |
+| the border term (150 a culture point, `commerce_change` only) | rests 0 choices: dead, as the previous step found; the culture weight alone (40 a point) carries 393 (Monument 265) | derived |
+| culture under a cultural-victory plan priced as anywhere | 215 choices under the plan in 3 civ-games (seed 9 player 5, seeds 11 and 12 player 1), 43 in the cities the victory needs | derived |
+| a Lighthouse's food (`sea_plot_yield_change`) read by nothing | found while deriving food: a food on each water plot worked, priced 0 | priced with the food |
+
+**The change (kept).** `valuation::food_points`, `food_kept_points` and `border_points`, with
+`victory_culture_points`, replace the food weight, the food-kept term and the border term in
+`generic_building_value`:
+1. *Why it made sense.* A food a turn is worth the citizen it grows, sooner; food kept the
+   growths after the next, sooner; neither anything while a cap stops the city (section 5.3, as
+   happiness and health already are). Culture is worth the plots the next border level adds to a
+   city whose citizens lack plots, and in the cities a cultural victory needs, what the victory
+   would otherwise pay for it.
+2. *What it does.* Food: the city's growths within the horizon (20 turns at Quick) from the rules'
+   thresholds, the food it has stored and the food it keeps (`growth_times`), while the caps leave
+   room; the `k`-th growth is worth the `k`-th best plot no citizen works (or the default
+   specialist) less the food it eats, one level deep (its own food at the food weight), over the
+   share of the horizon left from its turn; a food a turn (`building_food`: flat, modifier,
+   resource food, and a Lighthouse's food on the water plots worked) is the difference at the
+   surplus with it, food kept the difference with the kept share raised. Culture
+   (`building_culture_x100`: flat culture and culture modifier at the city's modifiers): the
+   unowned workable plots at the next level's culture distance, from the turn the added culture
+   reaches the level's threshold, as the citizens at work (now and at each growth) take the best
+   plots; nothing in occupation, at the last level, or when the city's plots suffice. In a city a
+   cultural victory needs (`victory::culture_city`: the plan's goal, among the cities nearest
+   legendary), a culture point is the commerce the culture slider spends for it, 70 / the city's
+   culture modifier, in place of the border term.
+3. *What the games showed.* Prices at the candidates: a food a turn in a city with room 21 on
+   average (quartiles 0/2/28; 39 where it prices anything), 0 at a cap, against 200; a Granary's
+   20% kept 4 with room (0 at a cap) against 39 (55 at a cap): with a surplus of 1 the second
+   growth falls past the horizon. Culture in a level-1 city whose next ring holds unowned plots
+   27 a culture point on average, 73 where it prices anything (quartiles 15/45/98), on top of
+   the culture weight's 40; in a victory city 51 (quartiles 30/51/60). The derived food changes
+   297 choices in 67 civ-games (Granary -> Herbalist 77, Smokehouse -> Herbalist 32, Breeding
+   Pit -> Monument 13, Granary -> Archery Range 12, Smokehouse -> a process 12, Breeding Pit ->
+   Walls 12; at a cap 130, with room 167; turns 71/101/158); the derived culture 138 in 51
+   civ-games (Palisade -> Monument 30, Elder Council -> Monument 29, Walls -> Monument 16,
+   Market -> Monument 11; the victory's 13, mostly to a Theatre; turns 105/150/193).
+   - At the firings, each quantity on its own (the other off for everyone): each civ-game's first
+     firing and its first in each group, saved the turn before and resumed 31 turns with the
+     quantity on for that civilization against off for everyone, telemetry in both to check the
+     firing. On - off, per fork:
+     - Food (101 forks, 97 reproduced; the 4 others chose a process on the derived side, which
+       the probe does not log): the city over 10 turns population -0.03 (t -2.5), food surplus
+       -0.16 (t -5.0), production -0.12 (t -2.5); over 30 turns population -0.01 (t -0.5), food
+       -0.02, production -0.01, food stored -10.7 (t -14.2, the Granaries' 20% not kept),
+       buildings -0.11 (t -1.0); the player over 30 turns population +0.03, food +0.15, cities
+       +0.12 (t 2.2). At a cap (38) and with room (59) alike: flat over 30 turns. The city fell
+       on both sides in 2 forks, on each side alone in 1.
+     - Borders (51 forks, the first per civ-game, 49 reproduced): over 30 turns the city's
+       culture level +0.71 (t 7.1), its workable plots +2.8 (t 6.9), what its citizens work +127
+       points (t 3.4), production +0.52 a turn (t 4.0), food +0.25 (t 2.0); the player's
+       production +0.73 (t 3.4), culture +0.89 (t 7.2), buildings +0.69 (t 3.1), population
+       +0.09 (t 1.5). The city fell on both sides in 7 forks, on the base side only in 1.
+     - The cultural victory (all 13 firings, two civ-games, overlapping): the player over 30
+       turns commerce +18.7 a turn (t 3.4), beakers +39 (t 2.8: the culture the buildings make
+       lets the plan's slider fall), culture +19 (t 1.2), population -2.6 (t -2.5), production
+       -2.9 (t -2.5; Theatres over Tax Offices, Command Posts and a Smokehouse).
+   - Guardrail (`ab.sh`, the six starting civilizations summed, paired by seed): seeds 1-12 turn
+     100 population 115.2 -> 124.1 (t 2.3), food 280 -> 306 (t 3.0), commerce 220 -> 245 (t
+     3.2); turn 200 population 211 -> 220 (t 0.5), angry citizens 5.8 -> 2.6 (t -2.4); turn 300
+     population 290 -> 322 (t 1.6), techs 316 -> 326 (t 1.0), culture 430 -> 494 a turn (t
+     1.0). Fresh seeds 13-24: turn 100 population 127.7 -> 130.1 (t 0.5); turn 200 208 -> 236
+     (t 1.6), gold 844 -> 764 (t -2.4); turn 300 327 -> 346 (t 0.8), techs 335 -> 333 (t -0.2),
+     research 2,738 -> 2,146 (t -1.4), cities 43.8 -> 45.1. Flat to better. Time: from the same
+     save the new prices run 0.13% (seed 3, turn 93) and 0.5% (seed 11, turn 282, under a
+     cultural-victory plan) more instructions over 3 turns (callgrind). The guardrail's games
+     took longer: time a turn 107 -> 132 ms and 124 -> 141 ms on the shared host (load 4-11),
+     median per-seed ratio 1.12 and 1.10, 17 of 24 seeds slower, both ways by seed (seed 5 67
+     -> 98, seed 14 108 -> 67, seed 12 116 -> 260): the games differ (larger populations), the
+     prices themselves cost little; not timed on a quiet host.
+4. *What it implies.* Within the horizon a Granary's food kept is worth almost nothing to the
+   AI's cities, which grow at a surplus of 1 or 2: the second growth after it comes past 20
+   turns, and the forks lose no citizen in 30 turns without it (the stored food is what goes).
+   The previous step's "food kept priced 3x low" read it as a steady flow; the horizon reads it
+   as the growths it brings sooner. Culture as plots fires where the border term was meant to and
+   pays at once in plots, production and culture. The victory's price fires rarely (13 choices in
+   12 games) and buys what its plan wants, culture and the slider freed, at some production.
+
+Scales (a hammer = 100): building points price a hammer 150, a commerce 70 (47), a culture point
+40 (27). A food a turn was 200 (133); derived, 21 on average with room (14) and 0 at a cap; a
+Granary's food kept 4 (3) against 39 (26). A culture point is worth its 40 plus, in a level-1
+city whose next ring holds unowned plots, 73 where it prices anything (49), or in a victory city
+51 (34) in place of the plots. In civic points (a point a turn) a food is 20 and a commerce from a
+percentage 4, an improvement's 9, a gold of upkeep 15; the building scale counts a lasting point
+ten times, so the derived food (2 a point a turn at 21) now sits below the civic scale's
+commerce, the mismatch the civic counterfactual (section 5.4) must reconcile.
+
 ## The peril gate on Layer 1's `lost` (2026-12-06; Phase 1c, the first gate of 4.5: not kept)
 
 docs/AI_ARCHITECTURE.md, 4.5: `View::peril` (which cities defenders move to, and what the cards,

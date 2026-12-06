@@ -1688,11 +1688,19 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     let yw = crate::valuation::BUILDING_YIELD_WEIGHTS;
     let rates = [food, prod, comm];
     let mut v = 0;
+    let fi = YieldType::YIELD_FOOD.idx();
     for i in 0..YieldType::NUM {
-        v += info.yield_change[i] * yw[i] * 10;
-        v += info.yield_modifier[i] * rates[i] * yw[i] / 10;
+        // The city's own food is priced below, by the citizens it grows.
+        if i != fi {
+            v += info.yield_change[i] * yw[i] * 10;
+            v += info.yield_modifier[i] * rates[i] * yw[i] / 10;
+        }
         v += info.global_yield_modifier[i] * rates[i] * yw[i] * n_cities.min(8) / 20;
     }
+    // Food and food kept: the citizens they grow sooner within the horizon
+    // (docs/AI_ARCHITECTURE.md, section 5.3).
+    v += crate::valuation::food_points(g, c, crate::valuation::building_food(g, c, info));
+    v += crate::valuation::food_kept_points(g, c, info.food_kept);
     let cw = crate::valuation::BUILDING_COMMERCE_WEIGHTS;
     for i in 0..CommerceType::NUM {
         let rate = g.city_commerce_rate(c, CommerceType::from_usize(i)).max(0);
@@ -1705,11 +1713,10 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     }
     // Seeing the Armageddon cards ahead (the Orrery): no AI reads it yet; a little.
     v += info.doom_sight * 50;
-    // Culture: border growth matters in a new city (cheap culture buildings only).
-    let culture = info.commerce_change[CommerceType::COMMERCE_CULTURE.idx()];
-    if culture > 0 && info.production_cost <= 120 && city.culture_level.map_or(true, |l| l.i() <= 1) {
-        v += culture.min(3) * 150;
-    }
+    // Culture: the plots of the next border level, or what a cultural victory pays for it in the
+    // cities it needs (docs/AI_ARCHITECTURE.md, section 5.3).
+    let culture = crate::valuation::building_culture_x100(g, c, info);
+    v += crate::valuation::victory_culture_points(g, c, culture).unwrap_or_else(|| crate::valuation::border_points(g, c, culture));
 
     // Happiness and health: the citizens they let work where the city's cap binds within the
     // horizon (docs/AI_ARCHITECTURE.md, section 5.3).
@@ -1760,7 +1767,9 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     for bonus in d.bonuses.keys() {
         if info.bonus_yield_change[bonus] != [0; YieldType::NUM] && g.city_has_bonus(c, bonus) {
             for i in 0..YieldType::NUM {
-                v += info.bonus_yield_change[bonus][i] * yw[i] * 10;
+                if i != fi {
+                    v += info.bonus_yield_change[bonus][i] * yw[i] * 10;
+                }
             }
         }
     }
@@ -1770,8 +1779,6 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     v += info.guard_muster_change * 2;
     v += info.military_production_modifier * prod / 4;
     v += crate::caravans::building_value(g, c, info); // trade routes (docs/TRADE.md)
-    // Granary-like food storage: worth more while the city grows.
-    v += info.food_kept * food.min(12) / 4;
     v += info.worker_speed_modifier / 2;
     // Maintenance savings are gold (80 per gold per turn, more when short of gold).
     let gold_value = crate::valuation::gold_value(crate::valuation::GoldScale::Building, financial_trouble(g, p));
