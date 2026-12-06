@@ -29,12 +29,14 @@
 //!
 //! # Judgment parameters that remain (section 5.5)
 //!
-//! - **The horizon** (`H_BASE`): none today. A flow is priced at a fixed weight, not over a number
-//!   of turns: building points count a lasting point a turn at ten times its weight, the other
-//!   scales at the weight itself, and nothing scales with the game speed. (The production ladder
-//!   divides a building's points by its turns to build plus 3, which is a cost, not a horizon.) The
-//!   one economic horizon in the AI is `events::PERMANENT_TURNS`, 50 turns at Normal scaled by the
-//!   speed's `victory_delay_percent`, on the random events' own gold scale; it stays there.
+//! - **The horizon** ([`H_BASE`]): 30 turns at Normal, scaled by the speed's `construct_percent`
+//!   (20 at Quick; [`horizon`]), for the values Phase 4b derives from the rules: an effect that
+//!   starts later counts for the share of the horizon left when it starts. No value reads it yet:
+//!   a flow is priced at a fixed weight, not over a number of turns (building points count a
+//!   lasting point a turn at ten times its weight, the other scales at the weight itself). (The
+//!   production ladder divides a building's points by its turns to build plus 3, which is a cost,
+//!   not a horizon.) The random events keep their own horizon, `events::PERMANENT_TURNS`, 50 turns
+//!   at Normal scaled by the speed's `victory_delay_percent`, on their own gold scale.
 //! - **The research rate** (beakers against hammers): implied by the tables, 9 : 15 in building
 //!   points ([`BUILDING_COMMERCE_WEIGHTS`] research against [`BUILDING_YIELD_WEIGHTS`] production:
 //!   a beaker is 0.6 of a hammer; `mana::node_value` prices a research modifier at the same 9). The
@@ -63,7 +65,25 @@
 //! - The per-field terms of `production::building_value` and `empire::civic_value` (specialists,
 //!   great people, experience, happiness in other cities, ...), and the military's own scales.
 
+use ffh_core::game::Game;
+use ffh_core::ids::*;
 use ffh_data::*;
+
+// ---------------------------------------------------------------------------------------------
+// The horizon (section 5.5)
+// ---------------------------------------------------------------------------------------------
+
+/// The horizon at Normal speed, in turns (section 5.5's `H_BASE`): how far ahead a value derived
+/// from the rules looks for an effect that starts later (a happiness or health cap that binds at
+/// a coming growth). An effect that starts after it is worth nothing now: the building can be
+/// built when it is needed.
+pub const H_BASE: i32 = 30;
+
+/// The horizon at this game's speed, in turns: [`H_BASE`] scaled by the speed's
+/// `construct_percent` (20 at Quick).
+pub fn horizon(g: &Game) -> i32 {
+    (H_BASE * g.d.game_speeds[g.game_speed_type()].construct_percent / 100).max(1)
+}
 
 // ---------------------------------------------------------------------------------------------
 // Building points (`production::building_value`)
@@ -104,6 +124,55 @@ pub fn health_value(room: i32) -> i32 {
     } else {
         20
     }
+}
+
+/// The turns city `c` takes to grow `j` citizens past its size now at a food surplus of
+/// `surplus` a turn: the rules' growth thresholds, less the food the city keeps after each growth
+/// (`max_food_kept_percent`, a Granary's), from the food it has stored. 0 for `j <= 0`; `None`
+/// when it does not grow (a surplus of 0 or less, a city that ignores food).
+pub fn growth_turns(g: &Game, c: CityId, j: i32, surplus: i32) -> Option<i32> {
+    if j <= 0 {
+        return Some(0);
+    }
+    if surplus <= 0 {
+        return None;
+    }
+    let city = &g.cities[c];
+    let (mut food, mut turns) = (city.food, 0);
+    for k in 0..j {
+        let threshold = g.player_get_growth_threshold(city.owner, city.population + k);
+        turns += ((threshold - food).max(0) + surplus - 1) / surplus;
+        food = threshold * city.max_food_kept_percent / 100;
+    }
+    Some(turns)
+}
+
+/// What one more citizen at work in city `c` is worth, in building points: the yields of the best
+/// plot it could work that no citizen works now, or of the default specialist, at
+/// [`BUILDING_YIELD_WEIGHTS`]. A citizen the city `grown` eats its food (the rules' consumption of
+/// one more citizen, at the food weight); an angry citizen made content already eats.
+pub fn citizen_points(g: &Game, c: CityId, grown: bool) -> i32 {
+    let d = g.d;
+    let city = &g.cities[c];
+    let worth = |y: &[i32; YieldType::NUM]| -> i32 { (0..YieldType::NUM).map(|i| y[i] * BUILDING_YIELD_WEIGHTS[i] * 10).sum() };
+    let mut best = opt_from_i32::<SpecialistType>(d.defines.default_specialist).map_or(0, |s| {
+        let y: [i32; YieldType::NUM] = std::array::from_fn(|i| g.player_specialist_yield(city.owner, s, YieldType::from_usize(i)));
+        worth(&y)
+    });
+    for i in 0..g.city_num_city_plots(c).max(0) as usize {
+        if i == ffh_core::defs::CITY_HOME_PLOT || city.working_plot[i] {
+            continue;
+        }
+        let Some(q) = g.city_index_plot(c, i) else { continue };
+        if g.city_can_work(c, q) {
+            best = best.max(worth(&g.map.plots[q].yields));
+        }
+    }
+    if grown {
+        let eats = g.city_food_consumption(c, false, 1) - g.city_food_consumption(c, false, 0);
+        best -= eats * BUILDING_YIELD_WEIGHTS[YieldType::YIELD_FOOD.idx()] * 10;
+    }
+    best.max(0)
 }
 
 // ---------------------------------------------------------------------------------------------
