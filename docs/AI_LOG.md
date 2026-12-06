@@ -32,6 +32,58 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The attack estimate on fresh seeds, its cost, and `holds2`'s middle (2026-12-06; ledger only)
+
+docs/AI_ARCHITECTURE.md, Phase 1b, P2-P4; docs/CALIBRATION.md, "P2", "P3", "P4". No decision reads
+anything here; `forecast::holds` (read by `world_rituals::locked`) is unchanged. Games: seeds 1-6
+(the levels' seeds, again) and fresh seeds 102, 103, 105, 106, 300 turns, six civs, Standard,
+`FFH_AI_SHADOW_THREAT=1`, base 690ba75 (seed 101 killed for memory at turn 241 on the shared host,
+104 stopped unfinished); cost paired in process with telemetry off on seeds 101 and 102.
+
+1. **Why it made sense.** `threat.rs`'s levels (`P_TARGET`, `P_NEXT`, ..., `P_BARBARIAN`) were
+   read off seeds 1-16 and never checked elsewhere; it cost 2.8 times the game's own time; and
+   `holds2`'s answers between 10% and 90% barely ordered the losses. Before any gate reads either
+   half of the defensive question, each had to hold on fresh seeds within a turn's budget.
+2. **What the games showed.**
+   - *P2, barbarians.* Rated 1% for any city a barbarian stack reaches; bands attack a city they
+     stand next to on the trade since 2026-12-01, after the levels were read: 43-59% within the
+     horizon for a stack one move from the city (2,619 player-turns on the fresh seeds), 11-19%
+     for any in reach. That slice is the whole of the ledger's negative skill (`incoming3/6/10`
+     -0.12 / -0.23 / -0.41 on the fresh seeds; without a barbarian stack +0.14 / +0.16 / +0.10).
+     `P_BARBARIAN` is now 57 / 8 / 4 / 2 by the barbarians' soonest stack (0 / 1 / 2 / 3+ turns,
+     read off seeds 1-6): skill on an attack by anyone within 3 / 6 / 10 turns +0.00 / -0.01 /
+     -0.03 -> +0.26 / +0.24 / +0.22 on the fresh seeds' trace (40,325 city player-turns).
+   - *P2, civilizations.* On seeds 1-6 the near cells hold (target taken next turn: 41-59% within
+     3-10 turns against 40); on the fresh seeds, with more war, they run 1.2-1.5 times the rule
+     (60-62%), and the cells the rule puts at 1% hold 3-26% (target 3+ turns out), 2.5-13% (next
+     city 3+ turns out), 3-4% (reached, not taken). Refit, 0.02-0.03 of skill more.
+   - *P3.* A directional baseline (`threat::Approach`: per owner, its soonest stack within 3 turns,
+     a level by eta and heading read off seeds 1-6, no forecast) scores on the fresh seeds'
+     civilization attacks within 3 / 6 / 10 turns +0.127 / +0.149 / +0.133 against threat.rs's
+     +0.131 / +0.116 / +0.080 (refit +0.157 / +0.138 / +0.111), at the same AUC (0.97 / 0.90 /
+     0.81), for 0.24-0.70 ms a player-turn (0.4-0.8% of the game's own time). threat.rs's forecasts,
+     each now screened with 10 battles first and the reinforcement search skipped where the city
+     holds as it stands: 389 -> 141 ms a player-turn on seed 101 (229% -> 83%), 28.4 -> 15.2 ms on
+     seed 102 (94% -> 50%), with the same answers (seed 101 every tenth of 9,610 city player-turns;
+     seed 102 3 of 10,795 attack answers). What is left is the battle plans of large armies.
+   - *P4.* `holds2` within 10-89: AUC 0.58 (188 answers), observed 33-56% with no trend. 40% of
+     those answers saw no attack within 10 turns (3 of 75 cities lost); a civilization's attack
+     within 0-1 turns took the city at any pct (23 of 25); a band's was ordered by it (lost 12% at
+     0-9 to 68% at 90-100); attacks 2-10 turns later took 33-47% of the 0-9 bin's cities. Pressing
+     on (`holds3`) orders the middle no better (0.56-0.60) and over-predicts (skill -0.73 / -0.26);
+     multiplying by the chance of an attack by eta does nothing (0.741 -> 0.744); reading the two
+     attackers apart (a civilization's stacks: the chance of a loss by their turns; a band's: the
+     chance it attacks x the pct) lifts AUC 0.741 -> 0.791 and skill -0.04 -> +0.12.
+3. **What it implies.** The attack half is cheap and the expensive one buys nothing on it: Layer
+   1's chance of an attack should be the baseline (refit with the rules' changes, barbarians and
+   civilizations apart), and the forecasts kept for the battle half, where `forecast::holds`
+   already runs for the cities within 2 turns. The battle half is not what `holds2`'s middle
+   lacks: a civilization's attack is the loss, a band's battle is what the forecast orders. The
+   barbarians' level moved with a rules change (the bands' city attacks): any level read off games
+   must be re-read when the rules it counts change. Not done: `lost2`'s battle half for bands (the
+   force forecast as waves takes 26% of the cities it rates 50-59% with the new levels; bands
+   fight one battle a turn and do not press on).
+
 ## The strike on the pressing-on forecast (2026-12-06; kept)
 
 docs/AI_ARCHITECTURE.md, Phase 1c, the first gate: two changes to the strike

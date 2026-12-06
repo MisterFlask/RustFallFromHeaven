@@ -89,6 +89,7 @@ estimate of the turn they strike. Kinds that should be scored at the moment of t
 | `incoming3`, `incoming6`, `incoming10` | `View::analyze` (`predict::incoming`), once per player-turn: every city with a hostile stack in reach, and at war with a civilization every other city too (pct 0); by answer | `CityAttackedBy { team: None }`, 3 / 6 / 10 turns | `threat::incoming`'s chance of an attack within the horizon | – |
 | `invasion` | `naval::invasion_fleet_waits` (switch `INVASION`), when the assault fleet sails | `CityCapturedBy` the invader, 10 turns | the forecast's chance the army aboard, landed on the plan's landing plot, takes the city on its next turn against the garrison and its support (`invasion::take`); score the same per mille; ctx the city's `x`, `y`, the force, ships, escorts, support | always |
 | `lost2_as_is`, `lost2_reinforced` | the same cities | `CityLost`, 10 turns | the chance of an attack within 10 turns x the forecast of the expected force against the garrison as it stands / reinforced; score the forecast (per mille); by answer | – |
+| `approach3`, `approach6`, `approach10` | the same cities (`predict::incoming`, `FFH_AI_SHADOW_THREAT=1`) | `CityAttackedBy { team: None }`, 3 / 6 / 10 turns | the directional-approach baseline (`threat::Approach`): per owner, its soonest stack able to stand next to the city within 3 turns, a level by `eta` and heading; ctx `eta`, `heading`, `incoming` (threat.rs's pct); by answer (section "P3") | – |
 
 Beside each of these, the rules' battle forecast (`forecast.rs`, below) answers the same question
 as its own kind, with the same outcome and horizon and the old decision's `acted` (the AI still
@@ -102,6 +103,7 @@ acts on the old estimate, so the pairs are scored on identical events):
 | `assault3`, `strike3` | `assault2`, `strike2` (recorded by `predict::city2` after them) | the city falls in the turn's battles with the attackers pressing on as the rules allow (`forecast::assault_pressing`), every unit of ours that can attack from the plots the `*2` kind's units stand on (`forecast::ring`); ctx `p2` (the `*2` kind's pct), `launchers` (pressing on, the `*2` kind's units alone), `ring_waves` (the ring, every unit once), per mille, which part the causes apart (section "P1" below) |
 | `attack3` | `attack2` (recorded after it) | the same battle scored as the outcome is (`forecast::attack_verdict`): the chance the unit's side takes or clears the plot and the unit stands, over the chance of an answer (it stands, the battle undecided: void); ctx `won`, `lost` (per mille), `p2` |
 | `holds2_now`, `holds2_reinforced` | `peril` (each city with a threat in sight; `garrison_holds` asks the same question of the same cities and is not repeated) | the city falls to the worst of the enemy stacks within reach and the union of one player's stacks, as the garrison stands / with the units of ours that arrive first; by answer |
+| `holds3_now`, `holds3_reinforced` | `holds2_*` (recorded after them) | the same with each attack pressing on as the rules allow (`forecast::holds_pressing`); ctx `now3`, `reinforced3` beside `now`, `reinforced` (section "P4") |
 
 `Sim::p_fall` (`combat_sim.rs`) is the product over the defenders of the simulation's chance each
 has fallen, treated as independent: the simulation's own idea of "every defender falls", which
@@ -632,6 +634,65 @@ Open: the go-on gate against the forecast that started the strike (above); the a
 `engage_forecast_if` keep the auto formation; the field attacks and the field armies' group
 assault (`military::assault_forecast`) still read the waves.
 
+### P4: `holds2` in the middle (2026-12-06)
+
+docs/AI_ARCHITECTURE.md, 4.4: "`holds2`'s answers between 10% and 90% barely order outcomes". The
+games of P2 (fresh seeds 102, 103, 105, 106; the fits on seeds 1-6); for each answer, whether
+another player attacked the city (a battle or duel at its plot, or its capture) within the 10
+turns, and when, and whether the city's owners in reach were barbarians.
+
+| `holds2_now` | n | predicted | lost | attacked: n, lost | not attacked: n, lost |
+|---|---|---|---|---|---|
+| 0-9 | 1073 | 0% | 7% | 261, 29% | 812, 0% |
+| 10-19 | 30 | 14% | 17% | 18, 22% | 12, 8% |
+| 20-29 | 39 | 23% | 36% | 23, 61% | 16, 0% |
+| 30-39 | 26 | 33% | 35% | 15, 53% | 11, 9% |
+| 40-49 | 23 | 44% | 39% | 15, 60% | 8, 0% |
+| 50-59 | 16 | 54% | 56% | 12, 75% | 4, 0% |
+| 60-69 | 12 | 62% | 33% | 7, 43% | 5, 20% |
+| 70-79 | 13 | 72% | 38% | 8, 62% | 5, 0% |
+| 80-89 | 29 | 85% | 38% | 15, 73% | 14, 0% |
+| 90-100 | 92 | 98% | 51% | 55, 84% | 37, 3% |
+
+The count: within 10-89, AUC (lost against held) 0.58 for `holds2_now` (188 answers) and 0.59 for
+`holds2_reinforced` (112); observed 33-56% from 20% to 89% with no trend (`now`). The cause, in the events:
+
+- **Whether an attack comes at all.** 40% of the answers in 10-89 (75 of 188) see no attack within
+  10 turns, and 3 of those cities are lost. The pct says nothing about whether one comes: AUC
+  (attacked against not) within 10-89 0.50 and 0.47. `holds2` answers the battle if the
+  stacks it sees attack now; the outcome also asks whether they do.
+- **Who attacks.** A civilization's attack within 0-1 turns took the city at every pct (23 of 25,
+  75-100% in each bin from 0-9 to 90-100: the attacker chose the moment by its own forecast,
+  pressing on, with what had arrived). A band's attack within 0-1 turns is ordered by the pct:
+  lost 12% (0-9, 102 attacks), 19% (10-29), 53% (30-49), 58% (50-69), 58% (70-89), 68% (90-100).
+- **When.** Attacks 2-10 turns after the answer took the city 33-47% of the time from the 0-9 bin
+  (153 attacks): a force other than the one forecast.
+- Among the attacked the pct orders the losses better: AUC within 10-89 0.64 (`now`), 0.65
+  (`reinforced`).
+
+What does not fix it:
+
+- **Pressing on** (`holds3_*`, `forecast::holds_pressing`, the attacks as the rules allow them):
+  within 10-89 AUC 0.56 and 0.60 over 579 and 477 answers, and it over-predicts (skill -0.73 and
+  -0.26 against -0.04 and +0.11; `holds3_now` observed 13-26% from 10% to 89%). The battle half
+  is not what the middle lacks.
+- **The chance of an attack by eta**, fitted on seeds 1-6 by the owners (civilization or barbarian)
+  and the turns until the soonest stack can strike (0-2): `holds2` x that chance keeps the AUC
+  (0.744 against 0.741 overall, 0.59 against 0.58 within 10-89).
+- What does help is to read the two attackers apart: a civilization's threat as the chance a
+  civilization takes a city with its stacks that close (seeds 1-6: 24% / 8% / 6% for 0 / 1 / 2
+  turns, the pct unused), a band's as the chance it attacks by eta (65% / 12% / 12%) x the pct:
+  AUC 0.741 -> 0.791 (`now`) and 0.731 -> 0.801 (`reinforced`), skill -0.04 -> +0.12 and +0.11 ->
+  +0.14, within 10-89 0.60 and 0.58. So the forecast orders the bands' battles, and for a
+  civilization's stacks the question is whether it attacks, which is the attack estimate's half
+  (section "P3").
+
+Nothing changed in `forecast::holds` (read by `world_rituals::locked`; a change would be an AI
+change to measure at its firings): the middle is not a fault of the battle forecast it gives. For
+Layer 1's `lost`: the attack half (the baseline of "P3") for civilizations and barbarians apart,
+composed with `holds`, the battle half, for the bands; for a civilization's stacks the chance it
+attacks is nearly the chance of the loss (23 of its 25 attacks within 0-1 turns took the city).
+
 ## Incoming attacks (`threat.rs`)
 
 The second half of the defensive question: will a stack attack this city, when, and with what.
@@ -651,28 +712,34 @@ Recorded in the ledger only; **no decision uses it**, and with telemetry off non
   reaches, the rules' forecast (`forecast_turn`, `ForecastTurn::Next`, `TARGET_RUNS` = 20) of the
   army gathered there by each arrival turn (at most `MAX_STEPS` = 3 steps; all the units that have
   arrived, from the approach of the biggest stack) against the garrison as it stands, until it takes
-  the city with at least `TAKE_BAR` = 50%: `take_turns`. No forecast for barbarians.
+  the city with at least `TAKE_BAR` = 50%: `take_turns`. No forecast for barbarians. Since P3 each
+  forecast is first a screen of `SCREEN_RUNS` = 10 battles, played in full only when the screen is
+  within `TAKE_MARGIN` = 30 points of the bar.
 - **The rule**, percent chance that an owner attacks a city within `h` turns: the city it can take
   soonest is its target (ties: the better chance, the nearer city). Target taken at turn `w < h`:
   `P_TARGET` (40) x (2/3)^w; another city it takes (the army walks on to the next): `P_NEXT` (25) x
   (2/3)^w; a city beyond the forecast ones of an owner with a target counts as one it takes, from
   the later of the turn it reaches it and the target's turn. Taken only at `w >= h`: `P_LATE` (1).
-  Reached within `h` and not taken: `P_REACH` (1). Any city a barbarian stack reaches within `h`:
-  `P_BARBARIAN` (1). A city's chance: at least one owner attacks (owners independent). The levels
-  were read off the attacks per category in seeds 1-16 (the table below) and not checked on other
-  seeds.
+  Reached within `h` and not taken: `P_REACH` (1). A city a barbarian stack reaches within `h`:
+  `P_BARBARIAN` by the turns of the barbarians' soonest stack, 57 / 8 / 4 / 2 for 0 / 1 / 2 / 3+
+  turns (1 for any before P2: the bands did not attack cities then). A city's chance: at least one
+  owner attacks (owners independent). The civilizations' levels were read off the attacks per
+  category in seeds 1-16 (the table below), the barbarians' off seeds 1-6 (section "P2", which
+  checks both on fresh seeds).
 - **`threat::incoming(g, cache, flood, threats, city) -> Incoming`**: `p_attacked_within` for
   `HORIZONS` = [1, 3, 6, 10] turns; `turns_until` (the soonest an owner takes it, else the soonest
   stack next to it); `force` (each expected stack with its approach and turns: the owners that take
   it, their stacks there by then; else every stack in reach); `p_lost_as_is` (the worst single
-  owner's army against the garrison, `CITY_RUNS` = 40) and `p_lost_reinforced` (the same with our
-  units that reach the city by `turns_until`: the nearest `REINFORCE_K` = 8 within the best-case
-  distance, each flooded to the city); counts of owners, stacks, takers; the rule's category.
+  owner's army against the garrison, `CITY_RUNS` = 40, after a screen that says neither always nor
+  never) and `p_lost_reinforced` (the same with our units that reach the city by `turns_until`: the
+  nearest `REINFORCE_K` = 8 within the best-case distance, each flooded to the city; not searched
+  when `p_lost_as_is` is 0); counts of owners, stacks, takers; the rule's category.
 - No memory: only what is in sight this turn. With `FOG_SIGHT` on (the default) the AI sees enemy
   units through fog, so the cost of no memory is in stealth and units not yet built (below).
 
 The shadow predictions of this section are recorded only with `FFH_AI_SHADOW_THREAT=1`
-(set it in the environment of `calibration.py`; the games inherit it): as built the estimator costs about 2.8 times the game's own time.
+(set it in the environment of `calibration.py`; the games inherit it): as built the estimator cost
+about 2.8 times the game's own time, after P3's screens 0.5-0.8 times (section "P3").
 
 The recording (`predict::incoming`) also writes, with events on, one `decision` event `threat`
 per player-turn whose `alts` holds every city's estimate (and the land military of civilizations
@@ -753,3 +820,153 @@ with telemetry off: about 10 ms per player-turn, **about 2.8 times the game's ow
 the 10% a per-turn decision could afford**. Before a decision reads it: the forecasts of the target
 choice at fewer runs or only when an owner's army changes, one reverse flood from each city for the
 reinforcements instead of one flood per unit, and the per-player stacks shared within a game turn.
+
+After P3's screens (below): seed 101, 141 ms a player-turn (83% of the game's own time; 389 ms,
+229%, before); seed 102, 15.2 ms (50%; 28.4 ms, 94%, before).
+
+### P2: the levels on fresh seeds (2026-12-06)
+
+docs/AI_ARCHITECTURE.md, 4.4. Games: the levels' own seeds 1-6 played again at this revision, and
+fresh seeds 102, 103, 105 and 106 (seed 101 was killed for memory on the shared host at turn 241,
+104 was stopped unfinished), 300 turns, 6 civs, Standard, `FFH_AI_SHADOW_THREAT=1`, the estimator
+as built (690ba75). Read two ways: the ledger as `calibration.py` reports it (by answer; the
+incoming kinds record no acted or declined, so the slices are the ctx: `barbarian`, a barbarian
+stack among the owners in reach, and `ctx.kind`, the rule's category), and the `threat` trace,
+every city every player-turn (40,325 city player-turns on the fresh seeds, 59,957 on seeds 1-6),
+the attacks split by who made them.
+
+The ledger on the fresh seeds (N / predicted / observed / skill; seeds 1-16 before: skill +0.26,
++0.27, +0.24 and +0.25, +0.24):
+
+| Kind | all | no barbarian stack | a barbarian stack |
+|---|---|---|---|
+| `incoming3` | 7466 / 1.2% / 15.4% / -0.12 | 2166 / 1.3% / 3.0% / +0.14 | 5300 / 1.1% / 20.5% / -0.20 |
+| `incoming6` | 4971 / 2.1% / 23.9% / -0.23 | 1432 / 2.3% / 5.6% / +0.16 | 3539 / 2.0% / 31.3% / -0.38 |
+| `incoming10` | 3585 / 2.6% / 33.5% / -0.41 | 920 / 3.1% / 10.0% / +0.10 | 2665 / 2.4% / 41.6% / -0.62 |
+| `lost2_as_is` | 2699 / 1.7% / 7.0% / +0.14 | 887 / 2.2% / 8.5% / +0.13 | 1812 / 1.5% / 6.3% / +0.15 |
+| `lost2_reinforced` | 2596 / 0.7% / 6.0% / +0.10 | 840 / 0.8% / 6.9% / +0.08 | 1756 / 0.7% / 5.6% / +0.12 |
+
+Reliability of `incoming6` (n / observed): 0-9 4729/23%, 10-19 143/31%, 20-29 49/53%, 30-39 8/50%,
+40-49 30/83%, 50-59 8/88%; without a barbarian stack 0-9 3%, 10-19 18%, 20-29 39%, 40-49 77%.
+Ordered, under-confident by about 2 above the near-zero bin, and that bin holds 30% attacks in the
+barbarian slice (3,407 answers).
+
+Per category (the trace: each civilization's (owner, city) pair and player-turn, the rate that
+owner attacks the city within `h`; fresh seeds, seeds 1-6 in brackets; the rule's level last):
+
+| Category | n (fresh) | h 3 | h 6 | h 10 | rule h 3 / 6 / 10 |
+|---|---|---|---|---|---|
+| target, w 0 | 53 | 60% (41%) | 62% (54%) | 62% (59%) | 40 |
+| target, w 1 | 64 | 31% (17%) | 33% (24%) | 33% (27%) | 26 |
+| target, w 2 | 95 | 20% (18%) | 25% (22%) | 30% (25%) | 17 |
+| target, w 3 | 123 | 14% (7%) | 22% (12%) | 26% (15%) | 1 / 11 / 11 |
+| target, w 4 | 110 | 6% (6%) | 16% (15%) | 20% (19%) | 1 / 7 / 7 |
+| target, w 5 | 112 | 3% (2%) | 5% (5%) | 5% (9%) | 1 / 4 / 4 |
+| target, w 6+ | 220 | 4% (2%) | 8% (3%) | 9% (4%) | 1 / 1 / 2 |
+| next, w 1 | 18 | 11% (10%) | 11% (15%) | 17% (22%) | 16 |
+| next, w 2 | 55 | 4% (5%) | 6% (11%) | 9% (14%) | 10 |
+| next, w 3 | 143 | 3.5% (3.0%) | 11% (6%) | 13% (11%) | 1 / 6 / 6 |
+| next, w 6+ | 489 | 2.5% (1.3%) | 3.7% (2.8%) | 6.3% (4.0%) | 1 |
+| reach, within `h` | 3333-8164 | 4.3% (2.3%) | 3.2% (1.4%) | 3.3% (1.5%) | 1 |
+| barbarian, within `h` | 8091-17734 | 17% (19%) | 11% (11%) | 12% (11%) | 1 |
+| barbarian, eta 0 | 2619 | 43% (55%) | 46% (57%) | 49% (59%) | 1 |
+| barbarian, eta 1 | 2499 | 7% (5%) | 10% (8%) | 14% (11%) | 1 |
+| barbarian, eta 2 | 2973 | 2% (2%) | 4% (4%) | 8% (6%) | 1 |
+| barbarian, eta 3 | 2398 | 1.0% (0.5%) | 2.4% (2.3%) | 4.8% (4.5%) | 0 / 1 / 1 |
+
+- **Barbarians: the levels do not hold, on any seed.** A barbarian stack in reach was rated 1%;
+  bands now attack a city they stand next to when the trade favours them (docs/BARBARIANS.md,
+  2026-12-01, after the levels were read): 43-59% within `h` for a stack that can attack on its
+  next turn, 11-19% for any in reach. Barbarian stacks are in reach of most threatened cities, so
+  this slice is the whole of the ledger's negative skill (the slice without one keeps +0.10 to
+  +0.16). Fixed in the ledger (cfc8270): `P_BARBARIAN` is 57 / 8 / 4 / 2 by the turns of the
+  barbarians' soonest stack (0 / 1 / 2 / 3+, within `h`), read off seeds 1-6 at `h` = 6. On the
+  fresh seeds' trace the chance of an attack by anyone within 3 / 6 / 10 turns goes from skill
+  +0.00 / -0.01 / -0.03 to +0.26 / +0.24 / +0.22 (AUC 0.86 / 0.77 / 0.74 to 0.92 / 0.89 / 0.86).
+  The levels are a little high on the fresh seeds (eta 0: 46% against 57% at `h` 6): that bin
+  (2,581 player-turns at 57%) observed 43-50%.
+- **Civilizations: the near cells hold on the levels' seeds, not on fresh ones.** On seeds 1-6 at
+  this revision target w 0-2 and next w 1-2 sit near the rule (w 0: 41-59% against 40). On the
+  fresh seeds, which had more war (an attack by a civilization within 3 turns on 0.74% of city
+  player-turns, 0.43% on seeds 1-6), the target cells run 1.2-1.5 times the rule (w 0: 60-62%),
+  and the cells the rule puts at 1% carry real rates on both sets: target w 3-6+ 3-26%, next w 3+
+  2.5-13%, reach 3.2-4.3% (x3-4). Refit per horizon on seeds 1-6 (target and next by w, reach,
+  barbarians by eta) the categories gain 0.02-0.03 of skill on the fresh seeds' civilization
+  attacks at the same AUC (+0.157 / +0.138 / +0.111 against +0.131 / +0.116 / +0.080 at 3 / 6 / 10
+  turns); the baseline of P3, with no forecast, scores as well. Not refit: P3.
+- `lost2_*` keeps its skill (+0.10 to +0.14) but is under-confident several times over above the
+  near-zero bin (`lost2_reinforced` 10-19: 27 answers, 59% lost; 20-49: 34, 91%). With the
+  barbarians' levels fixed it moves the wrong way on the trace (`lost2_as_is` skill +0.065 ->
+  +0.032 over 20,964 city player-turns with a force): a band's expected force is forecast as every
+  unit once in waves, and in the 50-59% bin it takes 26% of its cities (359 player-turns); bands
+  fight one battle a turn on the trade and do not press on (docs/BARBARIANS.md).
+
+### P3: the cost, and the directional baseline (2026-12-06)
+
+docs/AI_ARCHITECTURE.md, 4.4.
+
+**The instrument.** `FFH_THREAT_COST=1 ffh bench ...` (telemetry off) times, before each
+civilization's turn, `threat::Threats::of` (the stacks and the target choice), `threat::incoming`
+for every city of the player with a fresh turn `Cache` (the force and the reinforcements), and
+`threat::Approach` (the baseline), and reports each against the game's own time
+(`crates/ffh-cli/src/threat_cost.rs`, `run::Timed::before_turn`). For the paired measurement below
+a throwaway copy of the old estimator was timed beside the new one on the same states, in the same
+process, with the answers compared; the shared host was loaded (load 4-8 on its 4 slots), and the
+pairing keeps the ratios under load.
+
+**The baseline** (`threat::Approach`, kinds `approach3/6/10`): per hostile owner, its soonest stack
+that can stand next to the city within `APPROACH_TURNS` = 3 turns (the flood of `Threats::of`'s
+stacks), `eta` and `heading` (the city is that stack's soonest city of ours); a civilization's
+chance is `APPROACH_LEVELS[h][heading][eta]`, read off seeds 1-6 per horizon (`h` 6: heading 14 /
+7 / 2 / 2, away 14 / 2 / 2 / 0 for `eta` 0-3), a barbarian's `P_BARBARIAN` by `eta`; owners
+independent. No forecast, no army, no target. (The games above recorded it with provisional
+levels; it is scored here on the trace with the fitted ones.)
+
+**Skill** on the fresh seeds' trace (40,325 city player-turns; the refit and the baseline fitted on
+seeds 1-6; on the second question every column has the barbarians by `eta`):
+
+| Question, `h` | threat.rs as built | threat.rs refit | baseline |
+|---|---|---|---|
+| attacked by a civilization, 3 | +0.131, AUC 0.961 | +0.157, 0.968 | +0.127, 0.968 |
+| ... 6 | +0.116, 0.900 | +0.138, 0.901 | +0.149, 0.902 |
+| ... 10 | +0.080, 0.816 | +0.111, 0.817 | +0.133, 0.809 |
+| attacked by anyone, 3 | +0.259, 0.924 | +0.272, 0.935 | +0.259, 0.933 |
+| ... 6 | +0.241, 0.890 | +0.245, 0.899 | +0.249, 0.902 |
+| ... 10 | +0.215, 0.860 | +0.224, 0.865 | +0.230, 0.867 |
+
+The forecasts buy nothing measurable on the attack question: the baseline matches threat.rs at 3
+turns and passes it at 6 and 10 (on seeds 1-6, in sample, threat.rs refit leads by 0.01-0.03).
+threat.rs reaches higher (within 6 turns: 46 civilization player-turns at 40-59%, 74-88% attacked;
+the baseline has 7 above 40%), the baseline orders more cities lower down (1,176 at 10-39%, 23-50%
+attacked, against threat.rs's 326).
+
+**Cost** (telemetry off, per player-turn, share of the game's own time; paired, same states):
+
+| | seed 101 (2,471 player-turns, a long war) | seed 102 (2,559) |
+|---|---|---|
+| game's own time | 169.7 ms | 30.1 ms |
+| threat.rs as built: stacks and target choice | 146.6 ms (86%) | 4.6 ms (15%) |
+| ... the force and the reinforcements | 242.2 ms (143%) | 23.8 ms (79%) |
+| threat.rs screened: stacks and target choice | 92.6 ms (55%) | 4.0 ms (13%) |
+| ... the force and the reinforcements | 48.2 ms (28%) | 11.2 ms (37%) |
+| the baseline | 0.70 ms (0.4%) | 0.24 ms (0.8%) |
+
+The optimizations applied (85c7c09): every forecast is first a screen of 10 battles (the
+forecast's seed does not depend on the runs, so a screen is the first battles of the full one),
+played in full only when the target choice's screen is within 30 points of the 50% bar or a
+force's screen says neither always nor never; the reinforcements (up to 8 floods and a forecast a
+city) are not searched when the force takes nothing as the garrison stands. Seed 101: floods for
+the reinforcements 48,167 -> 1,880, forecasts of the force 14,253 -> 8,495 (screens included).
+Answers: seed 101 identical in every tenth of the attack chances and of `lost2` over 9,610 city
+player-turns; seed 102 3 of 10,795 attack answers differ (one tenth per horizon), `lost2` tenths 3
+and 1. Not applied: one reverse flood a city (the reinforcement floods left are 0.8 a player-turn)
+and the stacks shared within a game turn (6.4 floods a player-turn at about 77 microseconds each):
+neither is where the time is. What is left is the forecasts of large armies (seed 101: 160 ms a
+target-choice forecast, the battle plans, as for the assault forecast in "P1c"), 0.5-0.8 times the
+game's own time: still far above a per-turn decision's 10%.
+
+**Recommendation.** For the chance of an attack, the baseline: as good on fresh seeds at about 1%
+of the game's time against 50-83%. The forecasts belong to the other half, the chance the city
+falls when attacked, where `forecast::holds` already forecasts the stacks within 2 turns of a
+threatened city ("P4" for how far that half orders the losses). threat.rs stays in the ledger as
+the benchmark until a decision reads one of them.
