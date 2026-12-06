@@ -2139,7 +2139,12 @@ marching recruits").
   (docs/AI_LOG.md, "The civic cliff"): the civic then lost to its -25% culture, which
   `civic_value`'s commerce-modifier term charged at 100 times its commerce (it read
   `Player::commerce_rate`, stored x100, until 2026-12-06), and the empires paid three times the
-  curve's gold.
+  curve's gold. Measured again with that term fixed and not kept (docs/AI_LOG.md, "Military State
+  without its outright, the commerce term fixed"): the civic then loses to the other Labor civics'
+  XML weight (Arete and Caste System 300 a city, Guilds 500, Military State none) unless its
+  saving passes 160 to 270 gold a turn at 8 cities, and to Apprenticeship and Tribalism on small
+  savings; adopted 57 -> 37 times on seeds 1-12, the curve's gold 32,481 -> 56,893, techs -2.1
+  by turn 300 at the civ-games where it changed the choice.
   `armies::commissions` (each turn under the civic): a commission held by an army no longer worth
   one (a lone unit left, disbanding, city defenders only) and with no pool picks goes back; the
   main army holds one, the smallest commissioned army (one mustering nothing first) giving its own

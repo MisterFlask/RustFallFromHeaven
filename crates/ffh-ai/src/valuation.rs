@@ -174,7 +174,10 @@ pub const CIVIC_SWITCH_GAIN: i32 = 100;
 /// measured and not kept (docs/AI_LOG.md, "The civic cliff"): `civic_value`'s commerce-modifier
 /// term then read `Player::commerce_rate`, stored x100, as plain commerce, so the civic's -25%
 /// culture outweighed its saving and the empires paid three times the curve's gold. That term is
-/// in plain commerce since 2026-12-06 (docs/AI_LOG.md, "Commerce percentages in plain commerce").
+/// in plain commerce since 2026-12-06 (docs/AI_LOG.md, "Commerce percentages in plain commerce");
+/// measured again then and not kept (docs/AI_LOG.md, "Military State without its outright, the
+/// commerce term fixed"): the civic loses to the other Labor civics' XML weight (Arete and Caste
+/// System 300 a city, Guilds 500), and the empires paid nearly twice the curve's gold.
 pub const COMMISSION_OUTRIGHT: i32 = 100_000;
 
 // ---------------------------------------------------------------------------------------------

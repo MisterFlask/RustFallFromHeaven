@@ -32,6 +32,49 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Military State without its outright, the commerce term fixed (2026-12-06; not kept)
+
+"The civic cliff" below, again on top of "Commerce percentages in plain commerce": remove
+`valuation::COMMISSION_OUTRIGHT` and price the commissions' saving (`armies::commission_saving`)
+at the civic gold weight as an ordinary term (`v + saving * gold_w`). Judged as that entry was:
+seeds 1-12 (Quick, Standard, 300 turns, 6 civs), with throwaway telemetry that asked every reader
+of `civic_value` both ways (with and without the outright, the commerce term fixed on both sides).
+
+1. **Why it made sense.** The cliff's measurement found the civic losing to its own -25% culture,
+   charged 100 times over; with that fixed, the saving was expected to price the civic in most
+   reviews where its commissions pay. On the games with the outright, 79 of 3,056 civics reviews
+   end differently without it, on 31 civ-games, from turn 141, median turn 267; 291 reviews had a
+   saving above 0. Military State held where it would go to Arete 23 times, Caste System 19, Guilds
+   4, Apprenticeship 2; adopted where the review would keep Apprenticeship (17), Tribalism (7) or
+   another Labor civic (7). The saving at those reviews: 6 / 15 / 36 gold a turn at the quartiles,
+   688 at most. The other readers: research chose another tech at 6 of 3,495 choices,
+   `finance::escape_tech` answered differently at its 4 calls; no early review, council vote,
+   election or civic deal price moved.
+2. **What the games showed.** At the 31 civ-games, the 25 turns after the first firing, with ->
+   without the outright, per civ-game: Military State held 20.9 -> 4.5 turns, commissions 3.6 ->
+   0.8; the upkeep curve's gold 0.7 -> 26.6 a turn (t 2.2), unit costs 34.6 -> 56.7 (t 1.8),
+   civic upkeep 2.2 a turn lower; research share 65.2% -> 59.1% (t -1.6), gold rate +2.7 -> -2.7
+   (t -2.0), treasury -36 (t -1.3), beakers -18 (t -0.8), turns on strike 0 -> 0.5; soldiers 50
+   -> 46 (t -1.9); anarchy -0.5 turns (t -4.2). To turn 300: techs -2.1 (t -2.3), turns on strike
+   +1.3 (t 2.1), soldiers -5.6 (t -2.3). Whole games: the curve's gold over all civilizations
+   32,481 -> 56,893, player-turns past the allowance 796 -> 1,351, turns on strike 235 -> 377;
+   Military State adopted 57 -> 37 times, held 3,230 -> 1,986 player-turns. Worse at its firings:
+   not kept.
+
+   Why it loses now, from the reviews' own values (the Labor civic chosen without the outright
+   against Military State without it, median gap): Arete by 2,127 points (saving 15 gold a
+   turn), Caste System by 1,186 (saving 45), Guilds by 4,378 (saving 221): their XML weight
+   (`ai_weight` a city: Arete and Caste System 300, Guilds 500; Military State none) is 20 to 33
+   gold a turn a city at the weight 15, so at 8 cities the saving must pass 160 to 270 gold a turn.
+   Against Apprenticeship (gap 107, saving 1) and Tribalism (gap 0, saving 6) the saving is below
+   the switch gain (`CIVIC_SWITCH_GAIN`, 100). And the saving measured at the first firing (15.3
+   gold a turn on average over the 31 civ-games) was below what the curve then cost without the
+   civic (26.6 a turn over the next 25 turns): one turn's saving understated it.
+3. **What it implies.** The culture term was not the only weight between the saving and the
+   civic: the Labor civics' XML weights are. Removing the outright needs those weights replaced by
+   what the civics do (4b's derived values: docs/AI_ARCHITECTURE.md), and a saving that looks
+   ahead to the army the empire is building, not one turn's. `COMMISSION_OUTRIGHT` stays.
+
 ## Commerce percentages in plain commerce (2026-12-06; kept)
 
 `empire::civic_value` priced a civic's commerce modifiers `commerce_modifier * commerce_rate / 25`
