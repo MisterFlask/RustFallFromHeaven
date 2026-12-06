@@ -25,10 +25,12 @@
 //!   ones (not among the soonest [`MAX_CANDIDATES`]) of an owner with a target counts as one it
 //!   can take, from the turn it reaches it or takes the target, the later. Either after the
 //!   horizon (`w >= h`): [`P_LATE`]. A city it reaches within `h` and cannot take: [`P_REACH`];
-//!   later: 0. A barbarian owner: [`P_BARBARIAN`] for a city a stack reaches within `h`
-//!   (barbarians seldom assault a city, whatever they could take), else 0, with no forecast. A
-//!   city's chance is that of one owner at least attacking it (owners independent). The levels
-//!   were read off the attacks of 16 games by category (docs/CALIBRATION.md).
+//!   later: 0. A barbarian owner, with no forecast: [`P_BARBARIAN`] by the turns its soonest
+//!   stack takes to stand next to the city, if within `h`, else 0 (a band standing next to a city
+//!   attacks it when the trade favours it, docs/BARBARIANS.md; one further away seldom comes). A
+//!   city's chance is that of one owner at least attacking it (owners independent). The
+//!   civilizations' levels were read off the attacks of 16 games by category, the barbarians'
+//!   off seeds 1-6 after the bands' city attacks (docs/CALIBRATION.md, "P2").
 //! - [`incoming`]: the city's estimate ([`Incoming`]): the chance it is attacked within each of
 //!   [`HORIZONS`], the turns until the soonest expected attack, the expected force (the owners'
 //!   armies that can take it, by the turn they can; failing those, every stack that reaches it),
@@ -89,8 +91,14 @@ pub const DECAY: (i32, i32) = (2, 3);
 pub const P_LATE: i32 = 1;
 /// ... a city reached within the horizon that the owner cannot take ...
 pub const P_REACH: i32 = 1;
-/// ... and any city a barbarian stack reaches within it.
-pub const P_BARBARIAN: i32 = 1;
+/// ... and a city a barbarian stack reaches within it, by the turns it takes to stand next to it
+/// (0: it can attack on its next turn; 3 and more: the last).
+pub const P_BARBARIAN: [i32; 4] = [57, 8, 4, 2];
+
+/// [`P_BARBARIAN`] for a barbarian stack `turns` turns from standing next to the city.
+fn barbarian_level(turns: i32) -> i32 {
+    P_BARBARIAN[turns.clamp(0, P_BARBARIAN.len() as i32 - 1) as usize]
+}
 
 /// One of our cities a stack can reach: the plot next to it it attacks from, and the turns to
 /// stand there (0: it can attack on its next turn).
@@ -192,7 +200,7 @@ impl Force {
         let decay = |p: i32, w: i32| (0..w.max(0)).fold(p, |p, _| p * DECAY.0 / DECAY.1.max(1));
         let reached = self.cities[i].turns < h;
         match self.kind(i) {
-            Kind::Barbarian => if reached { P_BARBARIAN } else { 0 },
+            Kind::Barbarian => if reached { barbarian_level(self.cities[i].turns) } else { 0 },
             Kind::Reach => if reached { P_REACH } else { 0 },
             k => {
                 let w = self.when(i).unwrap_or(0);
@@ -571,14 +579,18 @@ pub fn incoming(g: &Game, cache: Option<&Cache>, flood: &mut Flood, t: &Threats,
 
 /// The baseline floods each hostile stack this many turns (a city it reaches later: no answer).
 pub const APPROACH_TURNS: i32 = 3;
-/// The baseline's levels, percent: the chance an owner attacks a city within a horizon when its
-/// soonest stack stands next to it in `eta` turns (`eta` below the horizon), indexed
-/// `[heading][eta]`: `heading` when the city is that stack's soonest city of ours (ties
-/// included: the direction it is walking), else another city it also reaches. Read off the
-/// attacks of seeds 1-12 (docs/CALIBRATION.md, "P3").
-pub const APPROACH_LEVELS: [[i32; 4]; 2] = [[25, 17, 11, 7], [40, 27, 18, 12]];
-/// An owner whose stack reaches the city only at the horizon or after.
-pub const APPROACH_LATE: i32 = 1;
+/// The baseline's levels, percent: the chance a civilization attacks a city within each of
+/// [`HORIZONS`] when its soonest stack can stand next to the city in `eta` turns, indexed
+/// `[horizon][heading][eta]`: `heading` when the city is that stack's soonest city of ours (ties
+/// included: the direction it is walking), else another city it also reaches (`eta` 0 is always
+/// heading). A barbarian owner: [`P_BARBARIAN`] by `eta` within the horizon, as in the rule. Read
+/// off the attacks of seeds 1-6 (docs/CALIBRATION.md, "P3").
+pub const APPROACH_LEVELS: [[[i32; 4]; 2]; 4] = [
+    [[5, 0, 0, 0], [5, 1, 0, 0]],
+    [[8, 1, 0, 0], [8, 4, 1, 0]],
+    [[14, 2, 2, 0], [14, 7, 2, 2]],
+    [[18, 5, 3, 2], [18, 11, 4, 3]],
+];
 
 /// The directional-approach baseline of one player's turn ([`Approach::of`]): the hostile stacks
 /// that can stand next to a city of ours within [`APPROACH_TURNS`] turns, and nothing else: no
@@ -615,7 +627,7 @@ impl Approach {
 
     /// The baseline's chance that city `c` is attacked within each horizon: per owner, its soonest
     /// stack to stand next to the city, at the level of [`APPROACH_LEVELS`] (a barbarian owner:
-    /// [`P_BARBARIAN`]); owners independent, as in [`incoming`].
+    /// [`P_BARBARIAN`] by its eta); owners independent, as in [`incoming`].
     pub fn city(&self, g: &Game, c: CityId) -> ApproachCity {
         let mut out = ApproachCity::default();
         // Per owner: (soonest eta, heading at that eta, units).
@@ -643,12 +655,10 @@ impl Approach {
         for (k, &h) in HORIZONS.iter().enumerate() {
             let mut none = 1000i64;
             for (&o, &(eta, heading, _)) in &by_owner {
-                let level = if eta >= h {
-                    APPROACH_LATE
-                } else if g.player_is_barbarian(o) {
-                    P_BARBARIAN
+                let level = if g.player_is_barbarian(o) {
+                    if eta < h { barbarian_level(eta) } else { 0 }
                 } else {
-                    APPROACH_LEVELS[heading as usize][eta.clamp(0, 3) as usize]
+                    APPROACH_LEVELS[k][heading as usize][eta.clamp(0, 3) as usize]
                 };
                 none = none * (100 - level) as i64 / 100;
             }
