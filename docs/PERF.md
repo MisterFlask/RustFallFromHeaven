@@ -87,6 +87,53 @@ the `pathValid` memo, and a second copy of a ported function); skipping feature 
 features no neighbour has and the cultural-owner city loop for a lone non-vassal team (about 1%
 together by samples, not measurable).
 
+## Done (December 2026): the battle forecasts' copies of the game
+
+Phase 1c (docs/AI_ARCHITECTURE.md) put the strike on the assault forecast
+(`engage_forecast_assault`) and raised the games' CPU by about a third. A throwaway wall-clock
+profile of master `5eaa0e4` (seeds 1, 3, 4, 8, 9, 11; Standard, 6 civs, 300 turns, telemetry off;
+331 s inside the games) found the battle forecasts at 60% of it: the assault forecasts 108 s,
+the waves 80 s, the single-battle forecasts 11 s. Of the assault's 108 s, 73 s went to copies of
+the game: a battle plan whose battle calls summons plays them in a copy of the whole game, made
+by a save and a load (19.6 ms each, 3,745 of them). Building a plan otherwise took about 0.2 ms
+(the defender's squad pick, the set-up), and sampling the 184,000 battles took 2 s. A forecast
+also built every plan twice when the AI looked again with more runs (175 second looks, 21 s).
+
+Three changes, the same games (below):
+
+| change | where |
+|---|---|
+| a copy of the game by cloning its saved fields, the same as a save and a load (`Game::scratch_copy`; a test checks the saved bytes) | `save/mod.rs` |
+| the plans of one forecast that call the same summons share one copy (`SummonCopies`, a memo of 2 within one call; 82% of the copies were the same as one made before) | `engagement/preview.rs` |
+| the 20-run look and the 60-run look of an assault in one call, the plans made once (`engage_forecast_assault_staged`, `forecast::forecast_staged`) | `engagement/preview.rs`, `ffh-ai/src/forecast.rs` |
+
+Timing: `ffh stats`, seeds 1-24, Standard, 6 civs, 300 turns, Quick, telemetry off. Each game
+held one CPU slot, the base and the change of a seed run next to each other. The host load was
+4.0-10.8 (median 7.6) on 4 cores, so a turn's wall clock ran 1.1-1.5 times its CPU time
+(median game).
+
+| | base `5eaa0e4` | change `8c7ddea` | before 1c `7794856` (seeds 1-12) |
+|---|---|---|---|
+| CPU a game, median (sum of 24) | 41.4 s (1,134 s) | 29.2 s (705 s) | 32.5 s |
+| change / base, median of the 24 per-seed ratios | | 0.642 (0.38-1.00) | |
+| slowest turn, wall clock: median game (worst) | 3.6 s (13.0 s) | 0.76 s (4.0 s) | 1.3 s (4.0 s) |
+
+Seeds 9 and 4, one change at a time: the second looks in one call took 101.7 -> 84.3 s and
+51.2 -> 51.1 s; adding the shared copies took them to 58.2 s and 30.4 s; adding the copy by
+cloning took them to 53.8 s and 29.1 s. Huge maps (`ffh autoplay`, 300 turns), base -> change:
+11 civs, seed 1, 207 -> 100 s (slowest turn 118 s -> 10.5 s); 18 civs, seed 3 (H1), 437 -> 266 s
+(turns over 5 s: 23 -> 2).
+
+Checked: `perf-ab.sh same` IDENTICAL on D1, D3 and D4, and on soak games 22 and 24 (save hashes
+too). Soak 25 panics at turn 275 on both builds, a vassal open-borders invariant, not this change.
+The `ffh stats` output apart from its timings (every snapshot, event and outcome) was identical
+on all 24 seeds, and the two Huge games were identical turn by turn (units, cities). The guardrail
+(`ab.sh`, seeds 1-12) showed the same games; the test suite passed.
+
+Left: copies outside the assault. The single-battle forecasts get no memo, and the waves share
+copies only within one call. After the change, copies made outside the assault took 31 s over 12
+games (5,381 copies of 5.8 ms).
+
 ## Open: same game
 
 Rough shares of the CPU before the changes above; a share of what is left is larger.
