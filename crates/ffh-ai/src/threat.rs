@@ -14,7 +14,9 @@
 //!   soonest [`MAX_CANDIDATES`]), the rules' forecast of the army gathered there by each arrival
 //!   turn in turn ([`ForecastTurn::Next`], the garrison as it stands, every unit that has arrived
 //!   from the approach of the biggest stack), until it takes the city with at least [`TAKE_BAR`]:
-//!   `take_turns`, the turn the owner can take it.
+//!   `take_turns`, the turn the owner can take it. Each forecast is a screen of [`SCREEN_RUNS`]
+//!   battles first, played in full ([`TARGET_RUNS`]) only when the screen is within
+//!   [`TAKE_MARGIN`] of the bar.
 //! - **The rule** (transparent; the levels in percent are the chance the owner attacks the city
 //!   within a horizon of `h` turns): the city the owner can take soonest (ties: the better chance,
 //!   then the nearer city) is its target. A target it can take at turn `w < h`:
@@ -31,7 +33,9 @@
 //!   [`HORIZONS`], the turns until the soonest expected attack, the expected force (the owners'
 //!   armies that can take it, by the turn they can; failing those, every stack that reaches it),
 //!   and the forecast of that force against the garrison as it stands and with our units that can
-//!   get there before it (`p_lost_as_is`, `p_lost_reinforced`).
+//!   get there before it (`p_lost_as_is`, `p_lost_reinforced`; each a screen first, in full only
+//!   when the screen says neither always nor never; our units are not searched when the city
+//!   holds as it stands).
 //!
 //! No memory: only what is in sight this turn (state would have to live in `Game`). Pure and
 //! deterministic; nothing decides on it yet: it is recorded in the prediction ledger
@@ -55,10 +59,19 @@ pub const HORIZONS: [i32; 4] = [1, 3, 6, 10];
 pub const MAX_CANDIDATES: usize = 4;
 /// At most this many forecasts of an owner's army gathering at one city (the arrival turns).
 pub const MAX_STEPS: usize = 3;
-/// Battles played per forecast of an army against a candidate (the target choice).
+/// Battles played per forecast of an army against a candidate (the target choice) ...
 pub const TARGET_RUNS: i32 = 20;
-/// Battles played per forecast of a city's expected force (`p_lost_*`).
+/// Battles played per forecast of a city's expected force (`p_lost_*`) ...
 pub const CITY_RUNS: i32 = 40;
+/// ... each first played with this many battles, a screen (the forecast's seed does not depend on
+/// the runs, so these are the first battles of the full one): a target choice's screen further
+/// than [`TAKE_MARGIN`] from [`TAKE_BAR`], and a city's screen that says always or never, are
+/// kept (docs/CALIBRATION.md, "P3"). The screens of one army at one city are the same forecast in
+/// the target choice and in the city's expected force, played once (the turn's [`Cache`]).
+pub const SCREEN_RUNS: i32 = 10;
+/// A target choice's screen this close to [`TAKE_BAR`] (per mille; about two standard errors of
+/// a 10-run estimate of an even chance) is played again with [`TARGET_RUNS`].
+pub const TAKE_MARGIN: i32 = 300;
 /// An owner can take a city when its forecast is at least this (per mille).
 pub const TAKE_BAR: i32 = 500;
 /// Plots a unit can cover per move at best (roads): bounds where a stack can come from.
@@ -216,6 +229,19 @@ fn army_takes(g: &Game, cache: Option<&Cache>, units: &[UnitId], from: PlotIdx, 
     forecast_turn(g, cache, &attack, g.city_plot(city), extras, runs, ForecastTurn::Next).map_or(-1, |f| f.falls_permille)
 }
 
+/// [`army_takes`] first with [`SCREEN_RUNS`] battles, then with `runs` when `again` says so of the
+/// screen's answer; `forecasts` counts both.
+#[allow(clippy::too_many_arguments)]
+fn army_takes_screened(g: &Game, cache: Option<&Cache>, units: &[UnitId], from: PlotIdx, city: CityId, extras: &[UnitId], runs: i32, again: impl Fn(i32) -> bool, forecasts: &mut i32) -> i32 {
+    *forecasts += 1;
+    let screen = army_takes(g, cache, units, from, city, extras, SCREEN_RUNS);
+    if screen < 0 || !again(screen) {
+        return screen;
+    }
+    *forecasts += 1;
+    army_takes(g, cache, units, from, city, extras, runs)
+}
+
 /// The hostile stacks that can stand next to a city of `p` within `turns` turns (module comment):
 /// what [`Threats::of`] and [`Approach::of`] read. Stacks with no city of `p` in reach are counted
 /// in `far`; `floods` counts the floods run.
@@ -368,8 +394,7 @@ impl Threats {
                         let units: Vec<UnitId> = here.iter().flat_map(|a| out.stacks[a.1].units.iter().copied()).collect();
                         // From the approach of the biggest stack there (ties: the soonest).
                         let Some(&&(_, _, from)) = here.iter().max_by_key(|a| (out.stacks[a.1].units.len(), std::cmp::Reverse(a.0), std::cmp::Reverse(a.1))) else { continue };
-                        out.forecasts += 1;
-                        oc.p_take = army_takes(g, cache, &units, from, oc.city, &[], TARGET_RUNS);
+                        oc.p_take = army_takes_screened(g, cache, &units, from, oc.city, &[], TARGET_RUNS, |s| (s - TAKE_BAR).abs() < TAKE_MARGIN, &mut out.forecasts);
                         if oc.p_take >= TAKE_BAR {
                             oc.take_turns = Some(t);
                             break;
@@ -411,10 +436,11 @@ pub struct Incoming {
     pub takes: bool,
     /// The forecast of `force` (gathered on the approach of its biggest stack) attacking the
     /// garrison as it stands, and with our units that can arrive before the soonest attack (per
-    /// mille; 0 without a force).
+    /// mille; 0 without a force). Each first a screen ([`SCREEN_RUNS`]), played in full when it
+    /// says neither always nor never.
     pub p_lost_as_is: i32,
     pub p_lost_reinforced: i32,
-    /// Those units.
+    /// Those units (not searched when the city holds as it stands: `p_lost_as_is` 0).
     pub reinforcements: Vec<UnitId>,
     /// Owners with a stack in reach of the city, stacks in reach, and owners that can take it.
     pub owners: i32,
@@ -483,16 +509,21 @@ pub fn incoming(g: &Game, cache: Option<&Cache>, flood: &mut Flood, t: &Threats,
         by_owner
             .values()
             .map(|units| {
-                *forecasts += 1;
                 // Each owner from its own biggest stack's approach.
                 let own_from = force.iter().filter(|x| units.contains(&x.0[0])).max_by_key(|x| (x.0.len(), std::cmp::Reverse(x.2))).map_or(from, |x| x.1);
-                army_takes(g, cache, units, own_from, city, extras, CITY_RUNS).max(0)
+                army_takes_screened(g, cache, units, own_from, city, extras, CITY_RUNS, |s| s > 0 && s < 1000, forecasts).max(0)
             })
             .max()
             .unwrap_or(0)
     };
     let mut forecasts = 0;
     out.p_lost_as_is = worst(&[], &mut forecasts);
+    // Nothing falls as the garrison stands: our units coming change nothing.
+    if out.p_lost_as_is == 0 {
+        out.forecasts = forecasts;
+        out.force = force;
+        return out;
+    }
     // Reinforcements: our units that could stand in the city before the soonest attack, the
     // nearest [`REINFORCE_K`] of those within the best-case distance, each flooded to it.
     let p = g.cities[city].owner;
