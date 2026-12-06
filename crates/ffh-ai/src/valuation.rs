@@ -4,16 +4,19 @@
 //! `mana.rs`, `empire.rs`, `finance.rs`, `workers.rs`, `values.rs`, `trade.rs`, `magic.rs` and
 //! `code_effects.rs`, moved here with every number unchanged. The decisions stay where they were;
 //! they read their rates from here. Every rate is a judgment, not derived from the rules, except
-//! where Phase 4b has derived one (section 5.3): so far happiness and health in building points.
+//! where Phase 4b has derived one (section 5.3): so far happiness, health and a city's own food
+//! (food kept included) in building points.
 //!
 //! The AI prices economic effects on five scales, one per family of decisions. The scales are not
 //! comparable with each other:
 //! - **Building points** (`production::building_value`): what a building is worth in a city. A
 //!   lasting change of one point a turn counts at ten times its weight: a food a turn is 200, a
 //!   hammer 150, a commerce 70 ([`BUILDING_YIELD_WEIGHTS`]); a gold 80, a beaker 90, a culture
-//!   point 40, an espionage point 10 ([`BUILDING_COMMERCE_WEIGHTS`]). One more happiness or
-//!   health is derived from the rules on the same weights: the citizen it lets work, from the
-//!   turn the city's cap binds, over the [`horizon`] ([`happiness_points`], [`health_points`]).
+//!   point 40, an espionage point 10 ([`BUILDING_COMMERCE_WEIGHTS`]). Derived from the rules on
+//!   the same weights, over the [`horizon`]: one more happiness or health, the citizen it lets
+//!   work from the turn the city's cap binds ([`happiness_points`], [`health_points`]); a
+//!   building's food in its city and its food kept, the citizens they grow sooner
+//!   ([`food_points`], [`food_kept_points`]).
 //!   Mana nodes (`mana::node_value`), terraforming (`magic::terraform_value`) and a building's
 //!   terrain change (`code_effects::terrain_value`) are priced on this scale.
 //! - **Civic points** (`empire::civic_value`, which also prices council votes and civic deals): a
@@ -31,8 +34,9 @@
 //! # Judgment parameters that remain (section 5.5)
 //!
 //! - **The horizon** ([`H_BASE`]): 30 turns at Normal, scaled by the speed's `construct_percent`
-//!   (20 at Quick; [`horizon`]). Read so far only by [`happiness_points`] and [`health_points`]:
-//!   an effect that starts later (a cap that binds at a coming growth) counts for the share of the
+//!   (20 at Quick; [`horizon`]). Read so far only by the derived building points
+//!   ([`happiness_points`], [`health_points`], [`food_points`], [`food_kept_points`]): an effect
+//!   that starts later (a cap that binds at a coming growth, a growth) counts for the share of the
 //!   horizon left when it starts, and nothing past it. Every other flow is still priced at a fixed
 //!   weight: building points count a lasting point a turn at ten times its weight, the other
 //!   scales at the weight itself. (The production ladder divides a building's points by its turns
@@ -114,14 +118,59 @@ pub fn growth_turns(g: &Game, c: CityId, j: i32, surplus: i32) -> Option<i32> {
     if surplus <= 0 {
         return None;
     }
+    growth_times(g, c, j, surplus, g.cities[c].max_food_kept_percent).last().copied()
+}
+
+/// The turns from now at which city `c`'s next `n` growths come at a food surplus of `surplus` a
+/// turn (more than 0) and `kept` percent of a growth's food kept after it ([`growth_turns`]'s
+/// steps, each growth's turn).
+fn growth_times(g: &Game, c: CityId, n: i32, surplus: i32, kept: i32) -> Vec<i32> {
     let city = &g.cities[c];
     let (mut food, mut turns) = (city.food, 0);
-    for k in 0..j {
-        let threshold = g.player_get_growth_threshold(city.owner, city.population + k);
-        turns += ((threshold - food).max(0) + surplus - 1) / surplus;
-        food = threshold * city.max_food_kept_percent / 100;
-    }
-    Some(turns)
+    (0..n.max(0))
+        .map(|k| {
+            let threshold = g.player_get_growth_threshold(city.owner, city.population + k);
+            turns += ((threshold - food).max(0) + surplus - 1) / surplus;
+            food = threshold * kept / 100;
+            turns
+        })
+        .collect()
+}
+
+/// What a citizen working yields `y` gives, in building points: each yield at
+/// [`BUILDING_YIELD_WEIGHTS`], counted ten times as a lasting change is.
+fn yield_points(y: &[i32; YieldType::NUM]) -> i32 {
+    (0..YieldType::NUM).map(|i| y[i] * BUILDING_YIELD_WEIGHTS[i] * 10).sum()
+}
+
+/// What the default specialist gives in city `c`, in building points ([`yield_points`]).
+fn specialist_points(g: &Game, c: CityId) -> i32 {
+    let owner = g.cities[c].owner;
+    opt_from_i32::<SpecialistType>(g.d.defines.default_specialist).map_or(0, |s| {
+        let y: [i32; YieldType::NUM] = std::array::from_fn(|i| g.player_specialist_yield(owner, s, YieldType::from_usize(i)));
+        yield_points(&y)
+    })
+}
+
+/// The plots city `c` can work now, by what each gives ([`yield_points`]), best first: those no
+/// citizen works (`worked` false), or all of them (`worked` true).
+fn plot_points(g: &Game, c: CityId, worked: bool) -> Vec<i32> {
+    let city = &g.cities[c];
+    let mut out: Vec<i32> = (0..g.city_num_city_plots(c).max(0) as usize)
+        .filter(|&i| i != ffh_core::defs::CITY_HOME_PLOT && (worked || !city.working_plot[i]))
+        .filter_map(|i| g.city_index_plot(c, i))
+        .filter(|&q| g.city_can_work(c, q))
+        .map(|q| yield_points(&g.map.plots[q].yields))
+        .collect();
+    out.sort_unstable_by(|a, b| b.cmp(a));
+    out
+}
+
+/// The food one more citizen of city `c` eats, in building points (the rules' consumption at the
+/// food weight of [`BUILDING_YIELD_WEIGHTS`]).
+fn citizen_food_points(g: &Game, c: CityId) -> i32 {
+    let eats = g.city_food_consumption(c, false, 1) - g.city_food_consumption(c, false, 0);
+    eats * BUILDING_YIELD_WEIGHTS[YieldType::YIELD_FOOD.idx()] * 10
 }
 
 /// What one more citizen at work in city `c` is worth, in building points: the yields of the best
@@ -129,27 +178,86 @@ pub fn growth_turns(g: &Game, c: CityId, j: i32, surplus: i32) -> Option<i32> {
 /// [`BUILDING_YIELD_WEIGHTS`]. A citizen the city `grown` eats its food (the rules' consumption of
 /// one more citizen, at the food weight); an angry citizen made content already eats.
 pub fn citizen_points(g: &Game, c: CityId, grown: bool) -> i32 {
-    let d = g.d;
-    let city = &g.cities[c];
-    let worth = |y: &[i32; YieldType::NUM]| -> i32 { (0..YieldType::NUM).map(|i| y[i] * BUILDING_YIELD_WEIGHTS[i] * 10).sum() };
-    let mut best = opt_from_i32::<SpecialistType>(d.defines.default_specialist).map_or(0, |s| {
-        let y: [i32; YieldType::NUM] = std::array::from_fn(|i| g.player_specialist_yield(city.owner, s, YieldType::from_usize(i)));
-        worth(&y)
-    });
-    for i in 0..g.city_num_city_plots(c).max(0) as usize {
-        if i == ffh_core::defs::CITY_HOME_PLOT || city.working_plot[i] {
-            continue;
-        }
-        let Some(q) = g.city_index_plot(c, i) else { continue };
-        if g.city_can_work(c, q) {
-            best = best.max(worth(&g.map.plots[q].yields));
+    let best = plot_points(g, c, false).first().copied().unwrap_or(0).max(specialist_points(g, c));
+    let eats = if grown { citizen_food_points(g, c) } else { 0 };
+    (best - eats).max(0)
+}
+
+/// The growths city `c` has before its happiness or health cap stops it: the content citizens to
+/// spare (none counted when the city knows no unhappiness) and the health to spare, the smaller.
+fn growth_room(g: &Game, c: CityId) -> i32 {
+    let happy = if g.city_is_no_unhappiness(c) { i32::MAX } else { g.city_happy_level(c) - g.city_unhappy_level(c, 0) };
+    happy.min(g.city_good_health(c) - g.city_bad_health(c, false, 0))
+}
+
+/// What city `c`'s growth over the [`horizon`] is worth, in building points, at a food surplus of
+/// `surplus` a turn and `kept` percent of a growth's food kept: each growth the citizen it grows
+/// (the `k`-th growth the `k`-th best plot no citizen works, or the default specialist, less the
+/// food it eats; one level deep: its own food at the food weight) over the share of the horizon
+/// left from its turn ([`growth_times`]); growths only while the caps leave room ([`growth_room`]):
+/// a citizen past the happiness cap is angry and does not work, one past the health cap eats a
+/// food more, as [`happiness_points`] and [`health_points`] price them.
+fn growth_points(g: &Game, c: CityId, surplus: i32, kept: i32) -> i32 {
+    let room = growth_room(g, c);
+    if surplus <= 0 || room <= 0 {
+        return 0;
+    }
+    let h = horizon(g);
+    let plots = plot_points(g, c, false);
+    let (spec, eats) = (specialist_points(g, c), citizen_food_points(g, c));
+    let times = growth_times(g, c, room.min(h), surplus, kept);
+    times.iter().take_while(|&&t| t < h).enumerate().map(|(k, &t)| (plots.get(k).copied().unwrap_or(0).max(spec) - eats).max(0) * horizon_share(g, Some(t)) / 100).sum()
+}
+
+/// The food a turn a building adds to city `c` now: its flat food, its food modifier on the city's
+/// food, its food from the resources the city has (`bonus_yield_change`), and its food on the water
+/// plots the city's citizens work (`sea_plot_yield_change`, a Lighthouse's). Read by
+/// `production::generic_building_value`.
+pub fn building_food(g: &Game, c: CityId, info: &BuildingInfo) -> i32 {
+    let fi = YieldType::YIELD_FOOD.idx();
+    let mut n = info.yield_change[fi] + info.yield_modifier[fi] * g.city_yield_rate(c, YieldType::YIELD_FOOD).max(0) / 100;
+    for (bonus, change) in info.bonus_yield_change.iter_enumerated() {
+        if change[fi] != 0 && g.city_has_bonus(c, bonus) {
+            n += change[fi];
         }
     }
-    if grown {
-        let eats = g.city_food_consumption(c, false, 1) - g.city_food_consumption(c, false, 0);
-        best -= eats * BUILDING_YIELD_WEIGHTS[YieldType::YIELD_FOOD.idx()] * 10;
+    if info.sea_plot_yield_change[fi] != 0 {
+        let city = &g.cities[c];
+        let water = (0..g.city_num_city_plots(c).max(0) as usize)
+            .filter(|&i| i != ffh_core::defs::CITY_HOME_PLOT && city.working_plot[i])
+            .filter_map(|i| g.city_index_plot(c, i))
+            .filter(|&q| g.plot_is_water(q))
+            .count() as i32;
+        n += info.sea_plot_yield_change[fi] * water;
     }
-    best.max(0)
+    n
+}
+
+/// What `n` more food a turn (less, when negative) is worth in city `c`, in building points
+/// (docs/AI_ARCHITECTURE.md, section 5.3; until 2026-12-06 200 a food, the food weight of
+/// [`BUILDING_YIELD_WEIGHTS`] counted ten times): the citizens it grows sooner over the
+/// [`horizon`] ([`growth_points`] at the city's surplus now and with `n` more). Nothing while the
+/// happiness or health cap stops the city. Read by `production::generic_building_value`.
+pub fn food_points(g: &Game, c: CityId, n: i32) -> i32 {
+    if n == 0 {
+        return 0;
+    }
+    let (s, kept) = (g.city_food_difference(c, true), g.cities[c].max_food_kept_percent);
+    growth_points(g, c, s + n, kept) - growth_points(g, c, s, kept)
+}
+
+/// What `kept` more percent of a growth's food kept after it (a Granary's `food_kept`) is worth in
+/// city `c`, in building points (section 5.3; until 2026-12-06 `food_kept x food / 4`, the food
+/// rate capped at 12): every growth after the next one comes sooner, the citizens it grows over
+/// the [`horizon`] ([`growth_points`] at the city's surplus now, with the food it keeps and with
+/// `kept` more). Nothing while the happiness or health cap stops the city. Read by
+/// `production::generic_building_value`.
+pub fn food_kept_points(g: &Game, c: CityId, kept: i32) -> i32 {
+    if kept == 0 {
+        return 0;
+    }
+    let (s, now) = (g.city_food_difference(c, true), g.cities[c].max_food_kept_percent);
+    growth_points(g, c, s, (now + kept).clamp(0, 100)) - growth_points(g, c, s, now)
 }
 
 /// The share of the horizon (percent) an effect that starts in `turns` turns covers: all of it
@@ -381,5 +489,80 @@ mod tests {
         let (g, c) = city_with_room(0, 0);
         assert_eq!(health_points(&g, c, 1), 0, "the happiness cap holds the city first");
         assert_eq!(horizon(&g), H_BASE * g.d.game_speeds[g.game_speed_type()].construct_percent / 100);
+    }
+
+    /// [`city_with_room`], every land plot of its work area a cottage on grassland (2 food, 1
+    /// commerce: a grown citizen gives a commerce more than it eats), its citizens at work.
+    fn growing_city(happy: i32, health: i32) -> (Game, CityId) {
+        let (mut g, c) = city_with_room(happy, health);
+        let cottage = g.d.t::<ImprovementType>("IMPROVEMENT_COTTAGE");
+        for i in 0..g.city_num_city_plots(c) as usize {
+            if let Some(q) = g.city_index_plot(c, i).filter(|&q| i != ffh_core::defs::CITY_HOME_PLOT && !g.plot_is_water(q)) {
+                g.plot_set_improvement_type(q, Some(cottage));
+            }
+        }
+        g.city_assign_working_plots(c);
+        (g, c)
+    }
+
+    /// A food a turn is worth the citizens it grows sooner within the horizon, and nothing while
+    /// the happiness or the health cap stops the city; food kept likewise, from the second growth.
+    #[test]
+    fn food_is_worth_the_citizens_it_grows() {
+        let (g, c) = growing_city(4, 4);
+        let surplus = g.city_food_difference(c, true);
+        assert!(surplus > 0, "surplus {surplus}");
+        let grown = citizen_points(&g, c, true);
+        assert!(grown > 0);
+        let one = food_points(&g, c, 1);
+        assert!(one > 0, "a growing city grows sooner");
+        assert!(one <= 4 * grown, "at most the citizens it has room for, over the whole horizon");
+        assert_eq!(food_points(&g, c, 1), growth_points(&g, c, surplus + 1, g.cities[c].max_food_kept_percent) - growth_points(&g, c, surplus, g.cities[c].max_food_kept_percent));
+        assert!(food_points(&g, c, -1) <= 0);
+        assert!(food_kept_points(&g, c, 20) >= 0);
+        let (g, c) = city_with_room(0, 4);
+        assert_eq!((food_points(&g, c, 2), food_kept_points(&g, c, 20)), (0, 0), "the happiness cap stops the city");
+        let (g, c) = city_with_room(4, 0);
+        assert_eq!((food_points(&g, c, 2), food_kept_points(&g, c, 20)), (0, 0), "the health cap stops the city");
+    }
+
+    /// A Lighthouse's food is a food on each water plot the city's citizens work.
+    #[test]
+    fn a_lighthouse_feeds_the_water_plots_worked() {
+        let mut g = crate::testkit::one_landmass_game(43);
+        let c = g.player_init_city(PlayerId(0), 6, 3, true, true);
+        g.city_set_population(c, 2);
+        let n = g.city_num_city_plots(c) as usize;
+        for i in 0..n {
+            if g.cities[c].working_plot[i] {
+                g.city_set_working_plot(c, i, false);
+            }
+        }
+        let water: Vec<usize> = (1..n).filter(|&i| g.city_index_plot(c, i).is_some_and(|q| g.plot_is_water(q))).collect();
+        assert!(water.len() >= 2, "a coastal city");
+        let lighthouse = g.d.t::<BuildingType>("BUILDING_LIGHTHOUSE");
+        assert_eq!(building_food(&g, c, &g.d.buildings[lighthouse]), 0, "no water plot worked");
+        g.city_set_working_plot(c, water[0], true);
+        g.city_set_working_plot(c, water[1], true);
+        assert_eq!(building_food(&g, c, &g.d.buildings[lighthouse]), 2);
+    }
+
+    /// Food kept shortens the growths after the next one: worth nothing to a city with room for one
+    /// growth only, something to one with room for several that come within the horizon.
+    #[test]
+    fn food_kept_shortens_the_growths_after_the_next() {
+        let (g, c) = city_with_room(1, 5);
+        assert_eq!(food_kept_points(&g, c, 20), 0, "one growth only: its food is stored already");
+        let (mut g, c) = growing_city(6, 6);
+        g.cities[c].food = 0;
+        let s = g.city_food_difference(c, true);
+        assert!(s > 0, "surplus {s}");
+        let times = growth_times(&g, c, 3, s, 0);
+        let kept = growth_times(&g, c, 3, s, 50);
+        assert_eq!(times[0], kept[0], "the next growth needs the food it needs");
+        assert!(kept[1] < times[1] && kept[2] < times[2], "surplus {s}: {times:?} against {kept:?}");
+        if kept[1] < horizon(&g) {
+            assert!(food_kept_points(&g, c, 50) > 0);
+        }
     }
 }
