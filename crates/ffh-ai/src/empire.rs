@@ -103,8 +103,53 @@ fn research(g: &mut Game, p: PlayerId) {
     }
 }
 
-/// Value of running `civic` (AI heuristic).
+/// Whether the civics of civic option `option` (its type name) are valued from the rules
+/// ([`derived_value`]; Phase 4b, civics, one option at a time: docs/AI_LOG.md). The others keep
+/// their XML weight and hand constants ([`old_value`]).
+fn derived_option(option: &str) -> bool {
+    matches!(option, "CIVICOPTION_LABOR")
+}
+
+/// Value of running `civic` (AI heuristic), in civic points.
 pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
+    let d = g.d;
+    let info = &d.civics[civic];
+    let derived = info.civic_option_type.is_some_and(|o| derived_option(&d.civic_options[o].base.type_));
+    let gold_w = civic_gold_weight(g, p, derived);
+    let v = if derived { derived_value(g, p, civic, gold_w) } else { old_value(g, p, civic, gold_w) };
+    let v = crate::ext::civic_value(g, p, civic, v); // the cards (docs/CARDS.md), civ-mechanics
+    // The military civic (docs/MUSTER.md, section 9): while the soldiers' upkeep curve costs gold
+    // its commissions would lift (or lift now, held), it wins its category outright; otherwise it
+    // is valued by its other terms (its FFH2 free units are gone, and nothing here valued them).
+    if info.commissions {
+        let saving = crate::armies::commission_saving(g, p);
+        if saving > 0 {
+            return v.max(0) + crate::valuation::COMMISSION_OUTRIGHT + saving * gold_w;
+        }
+    }
+    v
+}
+
+/// A gold a turn in civic points: on the civic scale ([`valuation::gold_value`], the finance
+/// guard's when larger); derived, the building scale's over [`valuation::CIVIC_POINT`], strained
+/// as the finance state says.
+///
+/// [`valuation::gold_value`]: crate::valuation::gold_value
+/// [`valuation::CIVIC_POINT`]: crate::valuation::CIVIC_POINT
+fn civic_gold_weight(g: &Game, p: PlayerId, derived: bool) -> i32 {
+    use crate::valuation as val;
+    let broke = crate::economy::spend_pct(g, p) < 50;
+    let f = crate::finance::state(g, p);
+    if derived {
+        let strained = broke || f.flexible && (f.research_pct < 50 || f.structural());
+        val::gold_value(val::GoldScale::Building, strained) / val::CIVIC_POINT
+    } else {
+        val::gold_value(val::GoldScale::Civic, broke).max(crate::finance::gold_value(&f)) // bankruptcy-guard
+    }
+}
+
+/// The value of the options not derived: the XML weight and hand constants.
+fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let d = g.d;
     let info = &d.civics[civic];
     let pl = &g.players[p];
@@ -115,10 +160,8 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     // Its XML weight (700 a city) outbid every other economy civic, so most civs ran it and their
     // cities stalled; it gets none, and is valued like any civic by its other terms.
     let mut v = if info.military_food_production { 0 } else { info.ai_weight * n.max(1) };
-    if let Some(l) = pl.personality_type.map(|l| &d.leader_heads[l]) {
-        if l.favorite_civic == Some(civic) {
-            v += 300 + 50 * n;
-        }
+    if pl.personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic)) {
+        v += 300 + 50 * n;
     }
     let yw = crate::valuation::CIVIC_YIELD_MODIFIER_WEIGHTS;
     for i in 0..YieldType::NUM {
@@ -140,15 +183,12 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     v += crate::caravans::civic_value(g, p, info.trade_routes, info.coastal_trade_routes); // trade routes (docs/TRADE.md)
     v += info.worker_speed_modifier / 2 + info.military_production_modifier / 2;
     v -= info.war_weariness_modifier / 4;
-    let broke = crate::economy::spend_pct(g, p) < 50;
-    let gold_w = crate::valuation::gold_value(crate::valuation::GoldScale::Civic, broke);
-    let gold_w = gold_w.max(crate::finance::gold_value(&crate::finance::state(g, p))); // bankruptcy-guard
     v -= g.player_get_single_civic_upkeep(p, Some(civic), true) * gold_w;
     // City maintenance (the cities' distance and number-of-cities parts) and FfH's AI-only build bans.
     v -= crate::finance::civic_maintenance_x100(g, p, civic) * gold_w / 100 + crate::finance::civic_penalty(g, p, civic); // bankruptcy-guard
     // Happiness from garrisons (FfH God King / BtS Hereditary Rule), worth most to capped cities.
-    let capped = pl.cities.iter().filter(|&&c| g.city_happy_level(c) - g.city_unhappy_level(c, 0) <= 0).count() as i32;
     if info.happy_per_military_unit != 0 {
+        let capped = pl.cities.iter().filter(|&&c| g.city_happy_level(c) - g.city_unhappy_level(c, 0) <= 0).count() as i32;
         v += info.happy_per_military_unit * 2 * (40 * capped + 10 * (n - capped));
     }
     // A civic's food per citizen replaces the default each citizen eats (`city_food_consumption`).
@@ -174,15 +214,214 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     for k in 0..CommerceType::NUM {
         v += info.specialist_extra_commerce[k] * pl.cities.iter().map(|&c| g.cities[c].specialist_population).sum::<i32>() * 8;
     }
-    let v = crate::ext::civic_value(g, p, civic, v); // the cards (docs/CARDS.md), civ-mechanics
-    // The military civic (docs/MUSTER.md, section 9): while the soldiers' upkeep curve costs gold
-    // its commissions would lift (or lift now, held), it wins its category outright; otherwise it
-    // is valued by its other terms (its FFH2 free units are gone, and nothing here valued them).
-    if info.commissions {
-        let saving = crate::armies::commission_saving(g, p);
-        if saving > 0 {
-            return v.max(0) + crate::valuation::COMMISSION_OUTRIGHT + saving * gold_w;
+    v
+}
+
+/// The value derived from the rules (docs/AI_ARCHITECTURE.md, section 5.3; Phase 4b, civics), in
+/// civic points (a point a turn on the building scale over `valuation::CIVIC_POINT`): what the
+/// civic changes in each city ([`city_value`]), its gold (upkeep, city maintenance), its trade
+/// routes, its worker speed. Kept from the old value: the XML weight where the rules cannot price
+/// the civic (a council's membership is diplomacy; a government decides who runs the cities,
+/// docs/GOVERNORS.md; Slavery's and Arete's hurrying is not priced), the leader's favourite, and
+/// the military's own judgments (experience, war weariness: section 5.3 leaves military power out).
+/// For a civic held, what dropping it would cost; for any other, what adopting it would bring.
+fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
+    use crate::valuation as val;
+    let d = g.d;
+    let info = &d.civics[civic];
+    let pl = &g.players[p];
+    let n = pl.cities.len() as i32;
+    let held = pl.civics.iter().any(|&c| c == Some(civic));
+    let council = d.vote_sources.iter().any(|vs| vs.civic == Some(civic));
+    let government = d.civics.iter().any(|o| o.governed && o.civic_option_type == info.civic_option_type);
+    let hurry = matches!(info.base.type_.as_str(), "CIVIC_SLAVERY" | "CIVIC_ARETE");
+    let mut v = if council || government || hurry { info.ai_weight * n.max(1) } else { 0 };
+    if pl.personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic)) {
+        v += 300 + 50 * n;
+    }
+    let wc = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()];
+    let wp = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
+    let mut cw = val::BUILDING_COMMERCE_WEIGHTS;
+    cw[CommerceType::COMMERCE_GOLD.idx()] = gold_w;
+    // The state religion the civic's religion terms apply to: ours, or the one we would adopt.
+    let state = g.player_get_state_religion(p).or_else(|| {
+        (info.state_religion || pl.state_religion_count > 0).then(|| d.religions.keys().filter(|&r| pl.has_religion_count[r] > 0).max_by_key(|&r| (religion_value(g, p, r), std::cmp::Reverse(r)))).flatten()
+    });
+    for &c in &pl.cities {
+        v += city_value(g, c, info, state, held, &cw);
+    }
+    // Gold: the civic's upkeep, its change to city maintenance; FfH's AI-only build bans.
+    v -= g.player_get_single_civic_upkeep(p, Some(civic), true) * gold_w;
+    v -= crate::finance::civic_maintenance_x100(g, p, civic) * gold_w / 100;
+    v -= crate::finance::civic_penalty(g, p, civic) * wc / val::CIVIC_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()];
+    // Trade routes (docs/TRADE.md): their commerce, while the routes fill their limit.
+    v += crate::caravans::civic_route_commerce_x100(g, p, info, held) * wc / 100;
+    // Worker speed: as many more workers as the speed adds, at a worker's hammers over the horizon.
+    if info.worker_speed_modifier != 0 {
+        let hammers: i32 = pl.units.iter().filter(|&&u| g.unit_is_worker(u)).map(|&u| g.player_get_production_needed_unit(p, g.units[u].unit_type)).sum();
+        v += info.worker_speed_modifier * hammers * wp / 100 / val::horizon(g);
+    }
+    v + info.free_experience * 15 - info.war_weariness_modifier / 4
+}
+
+/// What `info` changes in city `c`, in civic points: the yields (the improvements worked, the
+/// yield modifiers, the food each citizen eats), the military
+/// production on the unit trained, the commerce modifiers, the specialists' commerce, the
+/// happiness and health, the specialists ([`specialist_value`]).
+fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>, held: bool, cw: &[i32; CommerceType::NUM]) -> i32 {
+    use crate::valuation as val;
+    let d = g.d;
+    let city = &g.cities[c];
+    let wp = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
+    let wc = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()];
+    let capital = g.city_is_capital(c);
+    let mut v = 0;
+    let mut y = [0i32; YieldType::NUM];
+    if info.improvement_yield_changes.iter().any(|ch| ch.iter().any(|&x| x != 0)) {
+        let team = g.players[city.owner].team;
+        for k in 0..NUM_CITY_PLOTS {
+            if k == CITY_HOME_PLOT || !city.working_plot[k] {
+                continue;
+            }
+            let Some(q) = g.city_index_plot(c, k) else { continue };
+            let Some(imp) = g.map.plots[q].improvement_type else { continue };
+            for i in 0..YieldType::NUM {
+                y[i] += plot_change(g, q, YieldType::from_usize(i), info.improvement_yield_changes[imp][i], held, team);
+            }
         }
+    }
+    for i in 0..YieldType::NUM {
+        let m = info.yield_modifier[i] + if capital { info.capital_yield_modifier[i] } else { 0 };
+        y[i] += m * city.base_yield_rate[i] / 100;
+    }
+    // A civic's food per citizen replaces the default each citizen eats (`city_food_consumption`).
+    if info.food_consumption_per_population != 0 {
+        y[0] += (d.defines.food_consumption_per_population - info.food_consumption_per_population) * city.population;
+    }
+    let training = g.city_production_unit(c);
+    v += civic_food_value(g, c, y[0], held) + y[1] * wp + y[2] * wc;
+    // Military production: the hammers it adds to the unit the city trains now.
+    if training.is_some_and(|u| d.units[u].attack_rating() > 0) {
+        let mut m = info.military_production_modifier;
+        if state.is_some_and(|r| city.has_religion[r]) {
+            m += info.state_religion_unit_production_modifier;
+        }
+        v += m * g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp / 100;
+    }
+    // Commerce: the percentages on the city's base commerce, the specialists' extra commerce.
+    let specialists: i32 = d.specialists.keys().map(|s| city.specialist_count[s] + city.free_specialist_count[s]).sum();
+    for k in 0..CommerceType::NUM {
+        let m = info.commerce_modifier[k] + if capital { info.capital_commerce_modifier[k] } else { 0 };
+        let added = m * g.city_base_commerce_rate_times100(c, CommerceType::from_usize(k)) / 100;
+        let extra = info.specialist_extra_commerce[k] * specialists * 100;
+        v += if k == CommerceType::COMMERCE_CULTURE.idx() { val::civic_culture(g, c, added) + val::civic_culture(g, c, extra) } else { added * cw[k] / 100 + extra * cw[k] / 100 };
+    }
+    // Happiness and health: the largest cities', the religions', the buildings', the features',
+    // the garrison's.
+    let mut happy = if g.city_find_population_rank(c) <= d.worlds[g.setup.world_size].target_num_cities { info.largest_city_happiness } else { 0 };
+    for r in d.religions.keys().filter(|&r| city.has_religion[r]) {
+        happy += if Some(r) == state { info.state_religion_happiness } else { info.non_state_religion_happiness };
+    }
+    let mut health = info.extra_health;
+    if let Some(civ) = g.player_get_civilization_type(city.owner) {
+        for (class, &h) in info.building_happiness_changes.iter_enumerated() {
+            let hl = info.building_health_changes[class];
+            if (h != 0 || hl != 0) && d.civ_building(civ, class).is_some_and(|b| d.building_family_members(b).into_iter().any(|m| g.city_num_active_building(c, m) > 0)) {
+                happy += h;
+                health += hl;
+            }
+        }
+    }
+    if info.feature_happiness_changes.iter().any(|&x| x != 0) {
+        for i in 0..NUM_CITY_PLOTS {
+            if let Some(f) = g.city_index_plot(c, i).and_then(|q| g.map.plots[q].feature_type) {
+                happy += info.feature_happiness_changes[f];
+            }
+        }
+    }
+    happy += info.happy_per_military_unit * city.military_happiness_units;
+    v + val::civic_happiness(g, c, happy, held) + val::civic_health(g, c, health, held) + specialist_value(g, c, info, held)
+}
+
+/// What a civic's `ch` to yield `i` of the improvement on plot `q` changes there: the rules keep a
+/// yield at 0 or more (`plot_calculate_yield`), so a farm without hammers loses none to
+/// Agrarianism's -1. For a civic `held` (its change in the plot's yield now), what dropping it
+/// would take away, or give back up to the plot's own yield.
+fn plot_change(g: &Game, q: PlotIdx, i: YieldType, ch: i32, held: bool, team: TeamId) -> i32 {
+    if ch == 0 {
+        return 0;
+    }
+    let cur = g.map.plots[q].yields[i.idx()];
+    if !held {
+        (cur + ch).max(0) - cur
+    } else if ch > 0 || cur > 0 {
+        ch.min(cur)
+    } else {
+        -(-ch).min(g.plot_calculate_nature_yield(q, i, Some(team), false).max(0))
+    }
+}
+
+/// What `n` food a turn (less, when negative) a civic brings city `c` is worth, in civic points:
+/// the growth it brings over the horizon (`valuation::civic_food`), and at least a hammer a food.
+/// At a happy or health cap the growth is nothing, but the citizens trade a food for about a hammer
+/// there (the citizen governor works a tile with a food less and more of the rest), and a civic is
+/// held for longer than the cap binds.
+fn civic_food_value(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
+    if n == 0 {
+        return 0;
+    }
+    let grow = crate::valuation::civic_food(g, c, n, held);
+    let hammers = n * crate::valuation::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
+    if n > 0 { grow.max(hammers) } else { grow.min(hammers) }
+}
+
+/// What a civic's specialists are worth in city `c`, in civic points (a specialist's yields and
+/// commerce at the building scale's weights): its free specialists, each the best specialist the
+/// city may run with it; and the specialists it makes valid, where the city's citizens work jobs
+/// worth less, worst first, while the city's food holds. For a civic `held`, what dropping it
+/// would cost: the specialists of those kinds the city runs past its own slots, each at what it
+/// gives over the best job left (the best plot no one works, or the default specialist).
+fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
+    use crate::valuation as val;
+    let d = g.d;
+    let city = &g.cities[c];
+    let p = city.owner;
+    let valid: Vec<SpecialistType> = d.specialists.keys().filter(|&s| info.specialist_valid[s] && (held || !g.city_is_specialist_valid(c, s, 1))).collect();
+    if info.free_specialist == 0 && valid.is_empty() {
+        return 0;
+    }
+    let points = |s: SpecialistType| -> i32 {
+        let y: i32 = (0..YieldType::NUM).map(|i| g.player_specialist_yield(p, s, YieldType::from_usize(i)) * val::BUILDING_YIELD_WEIGHTS[i]).sum();
+        let cm: i32 = (0..CommerceType::NUM).map(|k| (g.player_specialist_commerce(p, s, CommerceType::from_usize(k)) + info.specialist_extra_commerce[k]) * val::BUILDING_COMMERCE_WEIGHTS[k]).sum();
+        y + cm
+    };
+    let job = |y: [i32; YieldType::NUM]| -> i32 { (0..YieldType::NUM).map(|i| y[i] * val::BUILDING_YIELD_WEIGHTS[i]).sum() };
+    let best_any = d.specialists.keys().filter(|&s| g.city_is_specialist_valid(c, s, 1) || info.specialist_valid[s]).map(points).max().unwrap_or(0);
+    let mut v = info.free_specialist * best_any;
+    let Some(best) = valid.iter().map(|&s| points(s)).max() else { return v };
+    let plots = (0..g.city_num_city_plots(c).max(0) as usize).filter(|&i| i != CITY_HOME_PLOT).filter_map(|i| g.city_index_plot(c, i).map(|q| (i, q)));
+    if held {
+        let over: i32 = valid.iter().map(|&s| (city.specialist_count[s] - city.max_specialist_count[s]).max(0)).sum();
+        if over > 0 {
+            let default = opt_from_i32::<SpecialistType>(d.defines.default_specialist).map_or(0, points);
+            let alt = plots.filter(|&(i, q)| !city.working_plot[i] && g.city_can_work(c, q)).map(|(_, q)| job(g.map.plots[q].yields)).max().unwrap_or(0).max(default);
+            v += over * (best - alt).max(0);
+        }
+        return v;
+    }
+    let mut jobs: Vec<(i32, i32)> = plots.filter(|&(i, _)| city.working_plot[i]).map(|(_, q)| (job(g.map.plots[q].yields), g.map.plots[q].yields[0])).collect();
+    for s in d.specialists.keys() {
+        let food = g.player_specialist_yield(p, s, YieldType::YIELD_FOOD);
+        jobs.extend(std::iter::repeat((points(s), food)).take(city.specialist_count[s].max(0) as usize));
+    }
+    jobs.sort_unstable();
+    let mut food = g.city_food_difference(c, true);
+    for (pts, f) in jobs {
+        if pts >= best || food - f < 0 {
+            break;
+        }
+        food -= f;
+        v += best - pts;
     }
     v
 }
@@ -327,6 +566,39 @@ fn sliders(g: &mut Game, p: PlayerId) {
 mod tests {
     use super::*;
     use crate::testkit::one_landmass_game;
+
+    /// A civic's food is worth the growth it brings, and at least a hammer a food: at the happy
+    /// cap, where the growth is nothing, the citizens trade the food for other yields.
+    #[test]
+    fn a_civic_food_is_worth_at_least_a_hammer() {
+        let hammer = crate::valuation::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
+        let (g, c) = crate::valuation::tests::city_with_room(0, 4);
+        assert_eq!(crate::valuation::civic_food(&g, c, 2, false), 0, "the happiness cap stops the city");
+        assert_eq!(civic_food_value(&g, c, 2, false), 2 * hammer);
+        assert_eq!(civic_food_value(&g, c, -2, false), -2 * hammer);
+        assert_eq!(civic_food_value(&g, c, 0, false), 0);
+    }
+
+    /// A civic's change to an improvement's yield stops at 0, as the rules keep the yield: a plot
+    /// without hammers loses none to a -1; held, dropping the civic gives back only what the plot
+    /// has of its own.
+    #[test]
+    fn a_civic_takes_no_yield_below_zero() {
+        let g = one_landmass_game(43);
+        let team = g.players[PlayerId(0)].team;
+        let prod = YieldType::YIELD_PRODUCTION;
+        let plots: Vec<PlotIdx> = (0..g.map.num_plots()).map(|i| PlotIdx(i as u32)).filter(|&q| !g.plot_is_water(q)).collect();
+        let bare = plots.iter().copied().find(|&q| g.map.plots[q].yields[prod.idx()] == 0 && g.plot_calculate_nature_yield(q, prod, Some(team), false) <= 0).expect("a plot without hammers");
+        assert_eq!(plot_change(&g, bare, prod, -1, false, team), 0, "adopted: nothing to lose");
+        assert_eq!(plot_change(&g, bare, prod, -1, true, team), 0, "held: nothing to give back");
+        assert_eq!(plot_change(&g, bare, prod, 2, false, team), 2);
+        let hill = plots.iter().copied().find(|&q| q != bare).expect("a second land plot");
+        let mut g = g;
+        g.map.plots[hill].yields[prod.idx()] = 2;
+        assert_eq!(plot_change(&g, hill, prod, -1, false, team), -1);
+        assert_eq!(plot_change(&g, hill, prod, -1, true, team), -1);
+        assert_eq!(plot_change(&g, hill, prod, 1, true, team), 1);
+    }
 
     /// Sacrifice the Weak's food per citizen replaces the default: each citizen more is worth the
     /// food it saves.

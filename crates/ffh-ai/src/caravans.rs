@@ -789,6 +789,34 @@ pub fn civic_value(g: &Game, p: PlayerId, routes: i32, coastal: i32) -> i32 {
     n * route_worth_x100(g, p) * 4 / 100
 }
 
+/// The commerce (x100 a turn) a civic's routes are worth to player `p` (Phase 4b, civics): the
+/// routes it adds (`trade_routes`, and `coastal_trade_routes` when `p` has a coastal city) only
+/// while `p`'s routes fill its limit, as many as it has cities that may still be an origin, at
+/// what its routes pay ([`route_worth_x100`]); the foreign routes a no-foreign-trade civic closes,
+/// at what they pay. For a civic `held`, what dropping it would cost: the routes past the limit
+/// without it.
+pub fn civic_route_commerce_x100(g: &Game, p: PlayerId, info: &CivicInfo, held: bool) -> i32 {
+    let mut v = 0;
+    let has_coast = g.players[p].cities.iter().any(|&c| g.cities.contains(c) && g.city_is_route_coastal(c));
+    let k = info.trade_routes + if has_coast { info.coastal_trade_routes } else { 0 };
+    if k != 0 {
+        let limit = g.player_route_limit(p) + if has_coast { g.player_coastal_route_extra(p) } else { 0 };
+        let used = g.player_routes_used(p);
+        let n = if held {
+            (used - (limit - k)).clamp(0, k.max(0))
+        } else {
+            let origins = g.players[p].cities.iter().filter(|&&c| g.cities.contains(c) && !g.cities[c].outpost && g.city_origin_used(c) < g.city_origin_limit(c)).count() as i32;
+            if used >= limit { k.min(origins) } else { 0 }
+        };
+        v += n * route_worth_x100(g, p);
+    }
+    if info.no_foreign_trade {
+        let foreign: i32 = g.player_routes(p).into_iter().filter(|&r| g.cities.contains(g.routes[r].destination) && g.cities[g.routes[r].destination].owner != p).map(|r| route_pays(g, r)).sum();
+        v -= foreign;
+    }
+    v
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

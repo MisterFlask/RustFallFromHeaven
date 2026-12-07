@@ -5,7 +5,7 @@
 //! `code_effects.rs`, moved here with every number unchanged. The decisions stay where they were;
 //! they read their rates from here. Every rate is a judgment, not derived from the rules, except
 //! where Phase 4b has derived one (section 5.3): so far happiness, health, a city's own food (food
-//! kept included) and culture in building points.
+//! kept included) and culture in building points, and the civics of the derived civic options.
 //!
 //! The AI prices economic effects on five scales, one per family of decisions. The scales are not
 //! comparable with each other:
@@ -21,9 +21,14 @@
 //!   slider spends for it ([`victory_culture_points`]).
 //!   Mana nodes (`mana::node_value`), terraforming (`magic::terraform_value`) and a building's
 //!   terrain change (`code_effects::terrain_value`) are priced on this scale.
-//! - **Civic points** (`empire::civic_value`, which also prices council votes and civic deals): a
-//!   yield a turn on a worked improvement ([`CIVIC_YIELD_WEIGHTS`]), a yield modifier
-//!   ([`CIVIC_YIELD_MODIFIER_WEIGHTS`]), a gold a turn of upkeep ([`gold_value`]).
+//! - **Civic points** (`empire::civic_value`, which also prices council votes and civic deals).
+//!   Derived (the options `empire::derived_option` names, since 2026-12-07): building points
+//!   over [`CIVIC_POINT`], a point a turn counted once (a hammer 15, a commerce 7, a gold 8 or 16
+//!   strained, a beaker 9); happiness, health, food and culture through the derived building
+//!   points ([`civic_happiness`], [`civic_health`], [`civic_food`], [`civic_culture`]), a civic's
+//!   food at least a hammer a food (`empire::civic_food_value`). The others (`empire::old_value`):
+//!   a yield a turn on a worked improvement ([`CIVIC_YIELD_WEIGHTS`]), a yield modifier
+//!   ([`CIVIC_YIELD_MODIFIER_WEIGHTS`]), a gold a turn of upkeep ([`gold_value`]), the XML weight.
 //! - **Worker points** (`workers::build_value`, `workers::clearing_value`): a yield a turn on a
 //!   plot, food by what the working city needs ([`worker_food_weight`]), production
 //!   ([`WORKER_PRODUCTION_WEIGHT`]), commerce rising as the research share falls
@@ -38,9 +43,11 @@
 //! - **The horizon** ([`H_BASE`]): 30 turns at Normal, scaled by the speed's `construct_percent`
 //!   (20 at Quick; [`horizon`]). Read so far only by the derived building points
 //!   ([`happiness_points`], [`health_points`], [`food_points`], [`food_kept_points`],
-//!   [`border_points`]): an effect that starts later (a cap that binds at a coming growth, a
-//!   growth, a border level) counts for the share of the horizon left when it starts, and nothing
-//!   past it. Every other flow is still priced at a fixed
+//!   [`border_points`]) and through them the derived civic points (a civic held three horizons
+//!   was measured and changed few choices: docs/AI_LOG.md, "Civics one option at a time"; a
+//!   civic's worker speed is spread over it too): an effect that starts later (a cap that binds
+//!   at a coming growth, a growth, a border level) counts for the share of the horizon left when
+//!   it starts, and nothing past it. Every other flow is still priced at a fixed
 //!   weight: building points count a lasting point a turn at ten times its weight, the other
 //!   scales at the weight itself. (The production ladder divides a building's points by its turns
 //!   to build plus 3, which is a cost, not a horizon.) The random events keep their own horizon,
@@ -471,6 +478,48 @@ pub const CIVIC_YIELD_WEIGHTS: [i32; YieldType::NUM] = [20, 15, 9];
 /// (`empire::civic_value`).
 pub const CIVIC_YIELD_MODIFIER_WEIGHTS: [i32; YieldType::NUM] = [3, 3, 2];
 
+/// Building points to a civic point: the civic scale counts a point a turn once, the building scale
+/// ten times (a hammer a turn is 15 civic points, 150 building points).
+pub const CIVIC_POINT: i32 = 10;
+
+/// What a civic's `n` happiness in city `c` is worth in civic points ([`happiness_points`]):
+/// for a civic `held`, what losing it would cost; for any other, what gaining it would bring.
+pub fn civic_happiness(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
+    if n == 0 {
+        return 0;
+    }
+    (if held { -happiness_points(g, c, -n) } else { happiness_points(g, c, n) }) / CIVIC_POINT
+}
+
+/// [`civic_happiness`] for health ([`health_points`]).
+pub fn civic_health(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
+    if n == 0 {
+        return 0;
+    }
+    (if held { -health_points(g, c, -n) } else { health_points(g, c, n) }) / CIVIC_POINT
+}
+
+/// [`civic_happiness`] for food a turn ([`food_points`]).
+pub fn civic_food(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
+    if n == 0 {
+        return 0;
+    }
+    (if held { -food_points(g, c, -n) } else { food_points(g, c, n) }) / CIVIC_POINT
+}
+
+/// What `added` culture (x100 a turn, less when negative) in city `c` is worth in civic points:
+/// the culture weight of [`BUILDING_COMMERCE_WEIGHTS`], or in a city a cultural victory needs the
+/// commerce the slider would spend for it ([`victory_culture_points`]).
+pub fn civic_culture(g: &Game, c: CityId, added: i32) -> i32 {
+    if added == 0 {
+        return 0;
+    }
+    match victory_culture_points(g, c, added.abs()) {
+        Some(v) => added.signum() * v / CIVIC_POINT,
+        None => added * BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_CULTURE.idx()] / 100,
+    }
+}
+
 /// The civic hysteresis: the summed gain in civic points over the current civics' values a
 /// revolution must exceed (`ext::civic_cadence` for `empire::civics`; a Spiritual leader's is
 /// the trait's), and the gain one cheaper civic must exceed over the current one for a structural
@@ -543,12 +592,12 @@ pub const STATIC_YIELD_WEIGHTS: [i32; YieldType::NUM] = [30, 25, 12];
 pub const STATIC_YIELD_MODIFIER_WEIGHTS: [i32; YieldType::NUM] = [2, 3, 2];
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A city of ours of size 3 on the test landmass, its happiness and health room set to
     /// `happy` and `health` (content citizens and health to spare).
-    fn city_with_room(happy: i32, health: i32) -> (Game, CityId) {
+    pub(crate) fn city_with_room(happy: i32, health: i32) -> (Game, CityId) {
         let mut g = crate::testkit::one_landmass_game(43);
         let c = g.player_init_city(PlayerId(0), 6, 5, true, true);
         g.city_set_population(c, 3);
