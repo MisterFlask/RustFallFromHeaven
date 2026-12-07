@@ -162,7 +162,10 @@ base on seeds 1-24, at turn 200 and the last turn ("All four, on the new base", 
      slot, base and change back to back, the order alternating by seed): median per-seed ratio
      1.09 (0.72-1.80); CPU a turn, median game 60.6 -> 65.1 ms; slowest turn, median game 227 ->
      277 ms, worst 410 -> 409 ms. Within the budget (Standard, 6 civs: 100 ms a turn, slowest turn
-     1 s median and 2 s worst) and under the 10% that would bring its own bound.
+     1 s median and 2 s worst). The 1.09 is a ratio of whole games, whose lengths differ by seed;
+     a turn, the median per-seed ratio is 1.113, over the 10% that brings its own bound, and the
+     spread (0.72-1.81) follows how the games diverge, so it cannot settle 10% either way. The
+     civic reviews' own cost on fixed saves is not measured (first review round).
 3. **What it implies.** Kept on judgment, the owner's rule for a change that is right on its face
    and that the numbers cannot confirm (docs/AI.md, "How AI changes are checked"): no option's guardrail is
    massively negative, Labor and Government are flat, the four together are better at turn 200
@@ -178,6 +181,30 @@ base on seeds 1-24, at turn 200 and the last turn ("All four, on the new base", 
    captures with all four (Military State 26 civs, Nationhood 10, Conquest 10: the war civics the
    derivation leaves to the military's judgment); research at turn 300 (per-seed median -13%).
    `COMMISSION_OUTRIGHT` stays (Military State's saving is a floor of its worth).
+4. **After the first review round (merged on judgment, 2026-12-07).**
+   - *Code fixed after the measurements above, not re-measured as a whole.* A held civic's trade
+     routes are worth nothing to drop (the rules read the route limit only when a route is
+     established; a held Foreign Trade had carried up to 838 points for routes that do not end);
+     a civic's new route slots count from when a Caravan fills them (`caravans::route_fill_turns`;
+     at 34 Agrarianism -> Foreign Trade forks the slots barely filled while the farms' food went,
+     population -1.9, t -3.4); Slavery and Arete lost their XML hurry weight, like Caste System,
+     Guilds and Military State; a held Scholarship's extra research is counted once; `old_value`
+     keeps the base's Conquest rule. The guardrails and firings above are from before these.
+   - *The firings are not the sample written above.* They were cut to the first 40 in (seed,
+     player, turn) order: Economy's and Cultural Values' come from seeds 1-4 (one from 5),
+     Labor's from 1-8; 15 of the 40 Economy and Cultural Values forks are spawned civs with 1-3
+     cities, and 3-4 start at turn 270 or later (their 30 turns cut short). Economy's forks ran on
+     the variant with Conquest on its old value. Redraw them across seeds 1-12, spawned civs apart.
+   - *Economy is kept despite a measured population loss* (down in 18 of 24 seeds), and the
+     chain its firings point to is health, not only food: `valuation::health_points` gives a
+     civic's health nothing unless the cap binds within the 20-turn horizon, so Agrarianism's +1
+     and Guardian of Nature's +5 read about 0 at adoption; food has a held-civic floor
+     (`civic_food_value`), health and happiness have none. Fork the kept variant and read
+     population, health and food at its firings next.
+   - *Other readers now on the derived scale:* research's civic term
+     (`((new - current) / 4).clamp(0, 2000)`) falls to about 0 for the Labor, Economy and Cultural
+     Values techs, and the card hooks' fixed bonuses (`cards_economy.rs`), calibrated against the
+     XML weights, now decide options. Not counted.
 
 ## City guards after a change of owner (2026-12-06; a rules change, and the AI's head count kept)
 
