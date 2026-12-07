@@ -366,8 +366,16 @@ async function answerPopups(log = true) {
     const has = (sel) => b.eval(`!!document.querySelector(${JSON.stringify(`#modals .backdrop:not(.under) ${sel}`)})`);
     if (await has(".modal.decision")) await click("#modals .modal.decision button.option:not([disabled])");
     else if (await has("button.tech.can-now[data-tech]")) {
-      await click("#modals .backdrop:not(.under) button.tech.can-now[data-tech]");
-      await click('#modals .backdrop:not(.under) button[data-tech-action="research"]:not([disabled])');
+      await clickSteady("#modals .backdrop:not(.under) button.tech.can-now[data-tech]");
+      // The click selects the tech and its inspector offers Research. Wait for it rather than
+      // clicking at once: on a loaded host a popup restored after a load can come on top
+      // between the two clicks, or the click can be read as the second press of the selected
+      // tech and research it outright (empire.js); either way the top popup no longer shows
+      // the tree, and the loop answers what is on top next.
+      const research = '#modals .backdrop:not(.under) button[data-tech-action="research"]:not([disabled])';
+      const tree = "#modals .backdrop:not(.under) button.tech.can-now[data-tech]";
+      await until2(`!!document.querySelector(${JSON.stringify(research)}) || !document.querySelector(${JSON.stringify(tree)})`, "the clicked tech's Research button, or the tree answered");
+      if (await b.eval(`!!document.querySelector(${JSON.stringify(research)})`)) await click(research);
     }
     else if (await has("button.build[data-order]:not([disabled])")) await click("#modals .backdrop:not(.under) button.build[data-order]:not([disabled])");
     else if (await has("button.option:not([disabled])")) await click("#modals .backdrop:not(.under) button.option:not([disabled])");
