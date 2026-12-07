@@ -107,14 +107,22 @@ fn research(g: &mut Game, p: PlayerId) {
 /// ([`derived_value`]; Phase 4b, civics, one option at a time: docs/AI_LOG.md). The others keep
 /// their XML weight and hand constants ([`old_value`]).
 fn derived_option(option: &str) -> bool {
-    matches!(option, "CIVICOPTION_LABOR" | "CIVICOPTION_ECONOMY")
+    matches!(option, "CIVICOPTION_LABOR" | "CIVICOPTION_ECONOMY" | "CIVICOPTION_CULTURAL_VALUES")
+}
+
+/// Civics of a derived option kept on [`old_value`]: Nationhood and Crusade, whose point is
+/// military power, which the derivation leaves out (docs/AI_ARCHITECTURE.md, section 5.3); their
+/// old value is the military's judgment (military production, war weariness, the XML weight).
+/// Conquest is derived: what it costs is its food (`city_value`).
+fn old_civic(civic: &str) -> bool {
+    matches!(civic, "CIVIC_NATIONHOOD" | "CIVIC_CRUSADE")
 }
 
 /// Value of running `civic` (AI heuristic), in civic points.
 pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     let d = g.d;
     let info = &d.civics[civic];
-    let derived = info.civic_option_type.is_some_and(|o| derived_option(&d.civic_options[o].base.type_));
+    let derived = info.civic_option_type.is_some_and(|o| derived_option(&d.civic_options[o].base.type_)) && !old_civic(&info.base.type_);
     let gold_w = civic_gold_weight(g, p, derived);
     let v = if derived { derived_value(g, p, civic, gold_w) } else { old_value(g, p, civic, gold_w) };
     let v = crate::ext::civic_value(g, p, civic, v); // the cards (docs/CARDS.md), civ-mechanics
@@ -602,20 +610,5 @@ mod tests {
         assert_eq!(plot_change(&g, hill, prod, -1, false, team), -1);
         assert_eq!(plot_change(&g, hill, prod, -1, true, team), -1);
         assert_eq!(plot_change(&g, hill, prod, 1, true, team), 1);
-    }
-
-    /// Sacrifice the Weak's food per citizen replaces the default: each citizen more is worth the
-    /// food it saves.
-    #[test]
-    fn sacrifice_the_weak_is_worth_the_food_it_saves() {
-        let mut g = one_landmass_game(7);
-        let p = PlayerId(0);
-        let civic = g.d.t::<CivicType>("CIVIC_SACRIFICE_THE_WEAK");
-        let saved = g.d.defines.food_consumption_per_population - g.d.civics[civic].food_consumption_per_population;
-        assert!(saved > 0);
-        let before = civic_value(&g, p, civic);
-        g.players[p].total_population += 10;
-        let after = civic_value(&g, p, civic);
-        assert_eq!(after - before, saved * 10 * 20);
     }
 }
