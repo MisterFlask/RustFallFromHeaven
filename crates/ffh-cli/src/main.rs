@@ -19,6 +19,7 @@
 //!                                    turn: one branch of `tools/ai-branch.sh` (branch.rs);
 //!                                    --reseed K: a reproducible other continuation (the game RNG
 //!                                    rehashed with K); --summary: one JSON line of final values
+//!                                    (a player's also: its city events since the fork)
 //!
 //! Options: --seed N  --civs N  --size WORLDSIZE_X  --turns N  --report N (per-player report
 //! every N turns)  --option GAMEOPTION_X (repeatable; or --options A,B as ffh-stress)  --until-supremacy (stop at a victory, the

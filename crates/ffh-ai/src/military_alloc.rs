@@ -137,6 +137,10 @@ struct Cand {
     power: i32,
     /// Its saved mission guards this city.
     tagged: bool,
+    /// Soldiers of a city of ours: that city and its soldiers (their last one stays).
+    from: Option<(CityId, i32)>,
+    /// Where it stood (the instrument).
+    at: PlotIdx,
 }
 
 /// A job as the plan filled it.
@@ -240,8 +244,22 @@ pub fn plan(g: &Game, v: &mut View) {
     // The survival jobs, the city most likely lost first.
     alarms.sort_by_key(|(c, _, price, _, _)| (std::cmp::Reverse(price.lost), *c));
     let mut taken: BTreeSet<GroupId> = BTreeSet::new();
+    // The soldiers the jobs before drew from each city of ours: its last soldier stays across the
+    // jobs too (each job's candidates counted only their own draws).
+    let mut sent: BTreeMap<CityId, i32> = BTreeMap::new();
     for (c, cp, price, cands, first) in alarms {
-        let mut offered: Vec<&Cand> = cands.iter().filter(|x| x.source.offered() && !taken.contains(&x.grp)).collect();
+        let mut room: BTreeMap<CityId, i32> = BTreeMap::new();
+        let mut offered: Vec<&Cand> = Vec::new();
+        for x in cands.iter().filter(|x| x.source.offered() && !taken.contains(&x.grp)) {
+            if let (Source::GarrisonSpare, Some((o, soldiers))) = (x.source, x.from) {
+                let r = room.entry(o).or_insert_with(|| soldiers - 1 - sent.get(&o).copied().unwrap_or(0));
+                if *r < x.units.len() as i32 {
+                    continue;
+                }
+                *r -= x.units.len() as i32;
+            }
+            offered.push(x);
+        }
         offered.sort_by_key(|x| (!x.tagged, x.turns, std::cmp::Reverse(x.power), x.grp));
         offered.truncate(MAX_GROUPS);
         let with = |k: usize| -> Vec<(UnitId, i32)> { offered[..k].iter().flat_map(|x| x.units.iter().map(|&u| (u, x.turns))).collect() };
@@ -283,6 +301,11 @@ pub fn plan(g: &Game, v: &mut View) {
         let units: Vec<UnitId> = chosen.map(|(k, _)| offered[..k].iter().flat_map(|x| x.units.iter().copied()).collect()).unwrap_or_default();
         if let Some((k, _)) = chosen {
             taken.extend(offered[..k].iter().map(|x| x.grp));
+            for x in &offered[..k] {
+                if let (Source::GarrisonSpare, Some((o, _))) = (x.source, x.from) {
+                    *sent.entry(o).or_insert(0) += x.units.len() as i32;
+                }
+            }
         }
         // The instrument: the price, the units in reach by where they stood, and with all of them.
         if tel {
@@ -314,7 +337,7 @@ pub fn plan(g: &Game, v: &mut View) {
                     .b("besieged", g.city_siege_counts(c))
                     .i("pop", g.cities[c].population as i64)
                     .raw("by", &format!("{{{by}}}"))
-                    .raw("chosen", &format!("[{}]", offered[..chosen.map_or(0, |(k, _)| k)].iter().map(|x| format!("[{},{},\"{}\"]", x.units.len(), x.turns, x.source.name())).collect::<Vec<_>>().join(",")))
+                    .raw("chosen", &format!("[{}]", offered[..chosen.map_or(0, |(k, _)| k)].iter().map(|x| { let (ax, ay) = g.map.xy(x.at); format!("[{},{},\"{}\",{ax},{ay}]", x.units.len(), x.turns, x.source.name()) }).collect::<Vec<_>>().join(",")))
                     .end()
             });
         }
@@ -341,7 +364,8 @@ fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut cr
     let (cx, cy) = g.map.xy(cp);
     let area = g.map.plots[cp].area;
     let mut out: Vec<Cand> = Vec::new();
-    // Soldiers already counted out of each city (its last soldier stays).
+    // Soldiers already counted out of each city for this job (its last soldier stays; across the
+    // jobs, `plan` counts them again).
     let mut drawn: BTreeMap<CityId, i32> = BTreeMap::new();
     for &grp in &g.players[p].groups {
         let Some(head) = g.group_get_head_unit(grp) else { continue };
@@ -383,9 +407,11 @@ fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut cr
             continue;
         }
         let Some(turns) = flood.arrival(g, slow, crate::forecast::HOLD_STRIKE_TURNS, cp) else { continue };
+        let mut from = None;
         let source = match (source, garrison_in) {
             (Source::GarrisonSpare, Some(o)) => {
                 let soldiers = crate::production::garrison(g, p, g.city_plot(o)).2;
+                from = Some((o, soldiers));
                 let d = drawn.entry(o).or_insert(0);
                 if soldiers - *d - units.len() as i32 >= 1 {
                     *d += units.len() as i32;
@@ -398,7 +424,7 @@ fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut cr
         };
         let power = units.iter().map(|&u| crate::view::defense_power(g, u)).sum();
         let tagged = g.groups[grp].ai_mission_ai_type == Some(MissionAIType::MISSIONAI_GUARD_CITY) && g.group_ai_get_mission_ai_plot(grp) == Some(cp);
-        out.push(Cand { grp, units, turns, source, power, tagged });
+        out.push(Cand { grp, units, turns, source, power, tagged, from, at });
     }
     out.sort_by_key(|x| (x.turns, std::cmp::Reverse(x.power), x.grp));
     out
@@ -514,6 +540,43 @@ mod tests {
         let job = v.alloc.jobs.iter().find(|j| j.job == Job::DefendCity(a)).expect("a job for the city");
         assert_eq!(job.price.lost, job.price.ceiling, "{:?}", job.price);
         assert!(!job.units.is_empty() && job.units.iter().all(|u| ours.contains(u)), "{:?}", job.units);
+    }
+
+    /// Two empty cities of ours (6, 5) and (12, 5), each with an enemy warrior two plots beyond
+    /// it, and between them our city (8, 5), struck by nobody, with two soldiers: a warrior in
+    /// reach of the first only and a horseman in reach of both. Each job alone counts one of
+    /// them spare; between them the jobs draw one, and the city keeps its last soldier.
+    #[test]
+    fn a_city_keeps_its_last_soldier_across_jobs() {
+        let mut g = crate::testkit::one_landmass_game(4);
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let a = g.player_init_city(p0, 6, 5, true, true);
+        let x = g.player_init_city(p0, 8, 5, true, true);
+        let b = g.player_init_city(p0, 12, 5, true, true);
+        g.player_init_city(p1, 16, 8, true, true);
+        crate::testkit::remove_guards(&mut g);
+        let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        g.team_meet(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        let (w, h) = (g.d.t::<UnitType>("UNIT_WARRIOR"), g.d.t::<UnitType>("UNIT_HORSEMAN"));
+        g.player_init_unit(p1, w, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        g.player_init_unit(p1, w, 14, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let slow = g.player_init_unit(p0, w, 8, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let fast = g.player_init_unit(p0, h, 8, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        for u in g.players[p0].units.clone() {
+            g.units[u].moves = 0;
+        }
+        let mut v = crate::view::View::new(&g, p0);
+        let spare = |v: &mut crate::view::View, c: CityId| -> Vec<UnitId> {
+            let cp = g.city_plot(c);
+            candidates(&g, p0, &v.campaign, &mut v.flood, cp, &[a, b], false).into_iter().filter(|x| x.source == Source::GarrisonSpare).flat_map(|x| x.units).collect()
+        };
+        assert_eq!(spare(&mut v, a), vec![slow], "the warrior is spare for the first city");
+        assert_eq!(spare(&mut v, b), vec![fast], "the horseman is spare for the second");
+        let mut v = crate::view::View::new(&g, p0);
+        plan(&g, &mut v);
+        let drawn: Vec<UnitId> = [slow, fast].into_iter().filter(|u| v.alloc.of_unit.contains_key(u)).collect();
+        assert_eq!(drawn.len(), 1, "one soldier of the city at {:?} drawn: {drawn:?}", (g.cities[x].x, g.cities[x].y));
     }
 
     /// Nothing hostile in reach: no job.

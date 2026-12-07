@@ -23,7 +23,11 @@
 //!       `--summary` prints, instead of the lines, one JSON line at the end: `turn`,
 //!       `fork_turn`, `reseed`, `checksum`, `game_on` and `values`, a flat object
 //!       `"SPEC FIELD": value` of each watch's final values (numbers, strings, booleans); a
-//!       `player:` watch also has `d_FIELD`, the change since the fork.
+//!       `player:` watch also has `d_FIELD`, the change since the fork, and the player's city
+//!       events since the fork, counted turn by turn as `ffh stats` counts them:
+//!       `lost_barb` / `taken_barb` (cities lost to the barbarians, captured or razed, and taken
+//!       from them) and `lost_civ` / `taken_civ` (the same with civilizations; for the
+//!       barbarian player, its cities lost to and taken from civilizations).
 //!
 //! `tools/ai-branch.sh` runs the pair and shows them side by side; with `--rolls N` it resumes
 //! each branch N times (`--reseed 1..N --summary`) and tabulates the distributions
@@ -307,6 +311,48 @@ fn facts(g: &Game, w: &Watch, area_players: &[PlayerId]) -> Vec<(String, Val)> {
     v
 }
 
+/// A player's city events since the fork (`--summary`), as `ffh stats` counts them.
+#[derive(Copy, Clone, Default)]
+struct CityEvents {
+    /// Cities lost to the barbarians: captured, or razed with a barbarian unit on the ruins.
+    lost_barb: i64,
+    /// Cities captured from the barbarians.
+    taken_barb: i64,
+    /// Cities lost to a civilization: captured, or razed with its unit on the ruins.
+    lost_civ: i64,
+    /// Cities captured from a civilization.
+    taken_civ: i64,
+}
+
+/// Count the city events between two looks at the owners, as `ffh stats` does
+/// (`stats::city_changes`; a hand-over to a vassal is no event).
+fn count_city_events(g: &Game, before: &std::collections::BTreeMap<PlotIdx, PlayerId>, now: &std::collections::BTreeMap<PlotIdx, PlayerId>, events: &mut std::collections::BTreeMap<PlayerId, CityEvents>) {
+    use crate::stats::CityChange;
+    let barb = g.barbarian_player();
+    for change in crate::stats::city_changes(g, before, now) {
+        // The new owner (a razer takes nothing), and who it was taken by.
+        let (old, by, new) = match change {
+            CityChange::Razed { old, razer: Some(r) } => (old, r, None),
+            CityChange::Captured { old, new } => (old, new, Some(new)),
+            CityChange::Razed { razer: None, .. } | CityChange::HandedOver => continue,
+        };
+        let lost = events.entry(old).or_default();
+        if by == barb {
+            lost.lost_barb += 1;
+        } else {
+            lost.lost_civ += 1;
+        }
+        if let Some(new) = new {
+            let taken = events.entry(new).or_default();
+            if old == barb {
+                taken.taken_barb += 1;
+            } else {
+                taken.taken_civ += 1;
+            }
+        }
+    }
+}
+
 /// `--reseed K`: the game RNG's new state, a hash (splitmix64's finalizer) of its state and K.
 /// Deterministic; different K give different states.
 fn reseeded(seed: u32, k: u64) -> u32 {
@@ -377,12 +423,20 @@ pub fn cmd_resume(args: &[String]) {
     };
     print(&g);
     let cfg = run::RunConfig { turns: 1, ..run::RunConfig::default() };
+    // The city events since the fork, per player (`--summary`'s `lost_barb` .. `taken_civ`).
+    let mut owners = crate::stats::city_owners(&g);
+    let mut events: std::collections::BTreeMap<PlayerId, CityEvents> = std::collections::BTreeMap::new();
     for _ in 0..turns {
         if g.game_state != GameStateType::GAMESTATE_ON {
             break;
         }
         run::play(&mut g, &cfg, |_, _| {});
         print(&g);
+        if summary {
+            let now = crate::stats::city_owners(&g);
+            count_city_events(&g, &owners, &now, &mut events);
+            owners = now;
+        }
     }
     if !summary {
         println!("t{} checksum {:08x}", g.game_turn(), g.calculate_sync_checksum() as u32);
@@ -394,10 +448,16 @@ pub fn cmd_resume(args: &[String]) {
         for (k, v) in &now {
             vals.push(format!("{}: {}", json_str(&format!("{spec} {k}")), v.json()));
         }
-        if let Watch::Player(_) = w {
+        if let Watch::Player(p) = *w {
             for (k, v) in &now {
                 if let (Val::Num(a), Some((_, Val::Num(b)))) = (v, fork.iter().find(|(fk, _)| fk == k)) {
                     vals.push(format!("{}: {}", json_str(&format!("{spec} d_{k}")), a - b));
+                }
+            }
+            if p.idx() < g.players.len() {
+                let e = events.get(&p).copied().unwrap_or_default();
+                for (k, n) in [("lost_barb", e.lost_barb), ("taken_barb", e.taken_barb), ("lost_civ", e.lost_civ), ("taken_civ", e.taken_civ)] {
+                    vals.push(format!("{}: {n}", json_str(&format!("{spec} {k}"))));
                 }
             }
         }
