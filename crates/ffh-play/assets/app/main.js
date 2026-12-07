@@ -930,6 +930,7 @@ async function boot() {
     rightClick: (x, y, ev) => (cataclysm.isCataclysm() ? cataclysm.handleRightClick(x, y) : units.rightClick(x, y, ev)),
     // What a controller's A on the selection's own plot does next (gamepad.js's legend).
     hereStep: (x, y) => (cataclysm.isCataclysm() ? cataclysm.hereStep(x, y) : units.hereStep(x, y)),
+    goes: (x, y) => (cataclysm.isCataclysm() ? cataclysm.goes(x, y) : units.goes(x, y)),
     // A battle's marker (engagement combat): its watch screen.
     battleClick: (b) => openReport(b.id, { report: !b.has_log }),
     // A sea's name or badge on the Sea layer (docs/NAVAL.md 10): its panel.

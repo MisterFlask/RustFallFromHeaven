@@ -325,7 +325,7 @@ replaces the mouse:
 | | |
 |---|---|
 | tap | as a left click: select your units, open your city, show a plot (with the plot's tooltip, above the finger). On the selection's own plot: its next group there and, after the last, your city there (a finger has no double click to open a city that holds units by; with several groups the tap after the city is the first group again) |
-| tap a plot, tap it again | with units selected, on any plot but theirs: the first tap shows the way there (the path, its turns, the attack odds: the right click's preview, which a finger cannot hover), a second tap on the same plot moves or attacks. Panning, or a tap anywhere else, drops the preview and the move it offered. On your turn a plot holding other units of yours is such a plot too (a stack is joined, a city that holds units entered): its preview ends with the button **Select these units**, which selects them instead, as the tap does with nothing selected |
+| tap a plot, tap it again | with units selected, on any plot but theirs: the first tap shows the way there (the path, its turns, the attack odds: the right click's preview, which a finger cannot hover), a second tap on the same plot moves or attacks. Panning, or a tap anywhere else, drops the preview and the move it offered. On your turn a plot holding other units of yours is such a plot too (a stack is joined, a city that holds units entered): its preview ends with the button **Select these units**, which selects them instead, as the tap does with nothing selected. A move that cannot be is not offered: where the preview finds no path (`No path`, or why an army is held) to units or a city of yours, the second tap is the tap on them (it selects them, or opens the city); and a selection that cannot move at all (a city guard among it, or no unit with any movement: `state.js` `immobileUnits`) gets no preview, each of its taps being the tap with nothing selected |
 | drag, pinch | pan; zoom through the renderer's steps about the fingers (two fingers also pan) |
 | ×, Cancel | deselect (the panel's head); leave a plot pick (its hint) |
 | "Tap:" | in the build prompt, the city screen and the tech tree: what a tap on a build or a tech does (build now, add to the queue, put first; research now, add to the queue): Shift- and Ctrl-click with a mouse (the tech tree, the build prompt and the city screen offer it to a mouse too, as "Click:") |
@@ -380,12 +380,16 @@ or column for either. The hover is redone when the selection changes, since what
 says and what A does there depend on it. The legend at the bottom of the map says what A does, so
 the move's line in the tooltip is the move alone, `Move: 2 turns` (a mouse gets
 `· right-click to go`, a finger `· tap again to go`), and another player's stack offers
-`A: Squads… in the tile panel` (a finger: `Tap: Squads…`; neither while units are selected, when A
-and the tap are the selection's move there).
+`A: Squads… in the tile panel` (a finger: `Tap: Squads…`; neither while units that can move are
+selected, when A and the tap are the selection's move there).
 
-With units selected A always moves them, so they can join another stack of ours or enter a city
-of ours that holds units. To select other units while some are selected: LB or RB, or B (deselect)
-and then A on them. On the selection's own plot A selects the plot's next group and, after the
+With units selected A moves them wherever they can go, so they can join another stack of ours or
+enter a city of ours that holds units. To select other units while some are selected: LB or RB, or
+B (deselect) and then A on them. Where A is no move it is the click (`units.js` `goes`, which the
+legend follows): a selection that cannot move at all (a city guard among it, or no unit with any
+movement) selects with A on every plot, and gets no move preview under any pointer (the `path`
+query is not asked for it); and where the cursor's preview found no path to units or a city of
+ours, A selects them or opens the city. On the selection's own plot A selects the plot's next group and, after the
 last, opens our city there (`units.js` `click`, `state.js` `plotClickStep`: a controller has no
 double click to open a city that holds units by); with several groups the A after the city is the
 first group again. A finger's tap follows the same rules ("Phones and touch screens" above), and
@@ -424,7 +428,7 @@ cursor, beside the plot when it would cover it.
 |---|---|
 | left stick, D-pad | move the cursor |
 | right stick | pan the view (the cursor comes to its centre when the pan leaves it out of view) |
-| A | a plot pick: pick the cursor's plot. Units selected, on our turn, the cursor on any plot but theirs: go there or attack (the right-click's move, its preview was the cursor's hover), onto units or a city of ours as onto any other plot. Else the click: select the units there (on the selection's plot: its next group, then our city there), open our city, show the plot |
+| A | a plot pick: pick the cursor's plot. Units selected that can move, on our turn, the cursor on any plot but theirs: go there or attack (the right-click's move, its preview was the cursor's hover), onto units or a city of ours as onto any other plot, unless the preview found no path to them. Else the click: select the units there (on the selection's plot: its next group, then our city there), open our city, show the plot |
 | B | back: as Esc (leave a plot pick, close the dialog, clear the selection) |
 | X | on the map as Space: skip the unit, or end the turn when nothing waits; in a dialog, the menu or around the map: show or hide the focused button's details (its tooltip) |
 | Y | the interface: the card unfolds with the focus on the selection's first order, scrolled into view (else End turn) |
@@ -432,13 +436,14 @@ cursor, beside the plot when it would cover it.
 | LT, RT | zoom out and in, about the cursor |
 | Start | End turn (its checks as the button's) |
 | Back | the menu (☰), with the focus on its buttons |
-| a stick's click | centre on the selection (C) |
+| a stick's click | on a plot with a battle's marker: open the battle (watched, or its report when only the summary is kept: what a click on the marker does; a controller cannot aim at the marker inside its plot). Else centre on the selection (C) |
 
 In the mode a legend at the bottom of the map says what the buttons do now (`pad.js` `prompts`,
-tested in `assets/test/pad.test.mjs`): on the map `A Go` (units selected, the cursor off their
-plot), on the selection's own plot `A Next group` or `A City` (what A does there next), else
-`A Select`, with a selection `B Deselect` and `X Skip`, `Y Orders` (`Y Interface`
-with nothing selected) and `LB RB Units`; in a plot pick `A Pick` and `B Cancel`; around the map
+tested in `assets/test/pad.test.mjs`): on the map `A Go` (A is the selection's move to the
+cursor's plot), on the selection's own plot `A Next group` or `A City` (what A does there next),
+else `A Select`, with a selection `B Deselect` and `X Skip`, `Y Orders` (`Y Interface`
+with nothing selected), `LB RB Units`, and on a plot with a battle's marker `RS Battle`; in a plot
+pick `A Pick` and `B Cancel`; around the map
 (after Y) `A Press` and `B Map`; in the menu `A Open` and `B Close`; in a dialog `A Select` and
 `B Back`, at the dialog's bottom left. Where the focused button has a tooltip that is not showing
 the legend adds `X Details`, and `X Hide` while it shows. The battle screens and the title screen
@@ -2076,7 +2081,9 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   tap on a free plot previews the move ("tap again to go") without moving and a second tap
   moves (later, with the city founded: a tap on a plot holding other units of ours previews the
   move there too, its **Select these units** button selects them, a second tap on the city sends
-  the move into it, and taps on the selection's own plot open the city after its groups), a
+  the move into it, or selects its units when the preview found no path (the `path` query's reply
+  changed on its way, `web-lib.mjs` `withNoPath`); a city guard selected, one tap on other units
+  of ours selects them; and taps on the selection's own plot open the city after its groups), a
   two-finger pinch zooms in and out, the settler's Found button, the research popup's
   tap modes, "Add to queue" in the production popup (the queue grows, the popup stays), the city
   screen from the Cities list (the whole-screen dialog with its plot grid, within the screen),
@@ -2100,7 +2107,10 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   focus on its buttons, the D-pad moves it and B closes the menu, the D-pad walks the cursor to a
   plot holding other units of ours (the prompts still offering A Go) and A sends the selection's
   move there instead of selecting them, A on our city that holds units selects them and again
-  (the prompts offering A Next group, then A City) opens the city, Start ends the turn (the end-turn
+  (the prompts offering A Next group, then A City) opens the city, a city guard selected is offered
+  A Select on other units of ours (no move previewed) and A selects them, with no path to units of
+  ours A selects them too, on a plot with a battle's marker (one put there) the prompts offer RS
+  Battle and a stick's click opens it, Start ends the turn (the end-turn
   check's dialog takes the focus; the D-pad reaches "End turn anyway" and A answers it), and a tap
   ends the mode. Any console error, page error, failed request or HTTP error fails it.
 * `web-orient-smoke.mjs [--seed 3] [--out DIR] [--assets DIR] [--headed]`, against one

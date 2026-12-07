@@ -186,6 +186,12 @@ export function hereStep(x, y) {
   return step.city ? "city" : step.group !== selectedSquadId ? "next" : "same";
 }
 
+/** Whether a controller's A on plot (x, y) is the selected squad's move there (units.js `goes`):
+ *  it can still move, on our turn, and it is not there. Else A is the click. */
+export function goes(x, y) {
+  return !!S.sel && tapMoves(x, y, false);
+}
+
 function selectSquad(sq) {
   armed = null;
   selectedSquadId = sq.id;

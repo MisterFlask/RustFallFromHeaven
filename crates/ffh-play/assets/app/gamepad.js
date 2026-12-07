@@ -369,10 +369,17 @@ function runMap(s, e, dt) {
         openMenu();
         break;
       case BTN.ls:
-      case BTN.rs:
+      case BTN.rs: {
+        // On a plot with a battle's marker: the battle (a mouse clicks the marker itself).
+        const battle = battleHere();
+        if (battle) {
+          v.h.battleClick(battle);
+          break;
+        }
         if (S.sel) setCursor({ x: S.sel.x, y: S.sel.y });
         key("c", { code: "KeyC" });
         break;
+      }
     }
   }
   // The camera moved (a glide, a zoom, the stick): the cursor and the tooltip follow the plot.
@@ -382,12 +389,20 @@ function runMap(s, e, dt) {
   }
 }
 
-/** A at plot (x, y): in a plot pick, picks it; with units selected, on our turn, on any plot but
- *  their own, the right-click's move (or attack: its preview was the cursor's hover), onto units
- *  or a city of ours as onto any other plot (B deselects first to select what is there); else the
- *  click (select the units there; on the selection's plot its next group and, after the last, our
- *  city there: units.js `click`; open our city; show the plot). Keep in step with pad.js
- *  `prompts`. */
+/** The battle whose marker is on the cursor's plot (a stick's click opens it), or null: none
+ *  there, or a plot pick is on. */
+function battleHere() {
+  if (!P.cursor || !P.view.h.battleClick || units.currentMode()) return null;
+  return P.view.battleOnPlot(P.cursor.x, P.cursor.y);
+}
+
+/** A at plot (x, y): in a plot pick, picks it; where it is the selection's move (the map's
+ *  `goes` handler, units.js `goes`: units selected that can move, on our turn, on any plot but
+ *  their own), the right-click's move (or attack: its preview was the cursor's hover), onto units
+ *  or a city of ours as onto any other plot unless the preview found no path to them (B deselects
+ *  first to select what is there); else the click (select the units there; on the selection's
+ *  plot its next group and, after the last, our city there: units.js `click`; open our city; show
+ *  the plot). Keep in step with pad.js `prompts`. */
 function act(x, y) {
   const h = P.view.h;
   const ev = { pointerType: "pad" };
@@ -395,7 +410,7 @@ function act(x, y) {
   // A sea's buoy on the HD-2D map's Sea layer, with nothing selected: the sea's panel.
   const sea = S.sel ? null : P.view.seaAtPlot?.(x, y);
   if (sea !== null && sea !== undefined && h.seaClick) return h.seaClick(sea);
-  if (S.sel && S.status?.phase === "human" && !(S.sel.x === x && S.sel.y === y)) return h.rightClick?.(x, y, ev);
+  if (h.goes?.(x, y)) return h.rightClick?.(x, y, ev);
   h.click?.(x, y, ev);
 }
 
@@ -657,7 +672,8 @@ function updateLegend() {
     const sel = !!S.sel;
     // On the selection's own plot: what A does there next (truthy: "city", "next" or "same").
     const here = map && sel && !!P.cursor && S.sel.x === P.cursor.x && S.sel.y === P.cursor.y && (P.view.h.hereStep?.(P.cursor.x, P.cursor.y) ?? "same");
-    list = prompts({ kind, pick, sel, here, human: S.status?.phase === "human", details: map ? null : details() });
+    const go = map && !!P.cursor && !!P.view.h.goes?.(P.cursor.x, P.cursor.y);
+    list = prompts({ kind, pick, sel, here, go, battle: map && !!battleHere(), details: map ? null : details() });
   }
   const inset = P.view?.insets?.bottom ?? 0;
   const k = list.length ? `${inset}|${list.map((p) => p.join(":")).join("|")}` : "";

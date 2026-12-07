@@ -185,3 +185,27 @@ export async function shownCalc(page) {
 export async function hideTip(page) {
   await page.evaluate(() => document.querySelectorAll(".richtip, .tip-side").forEach((b) => (b.hidden = true)));
 }
+
+/** While `f` runs, the `path` queries of Playwright page `page` answer that there is no path (the
+ *  server's reply, changed on its way): what the client does where its selection cannot go. */
+export async function withNoPath(page, f) {
+  const handler = async (route) => {
+    let j = null;
+    try {
+      j = JSON.parse(route.request().postData() ?? "");
+    } catch {
+      /* not a query */
+    }
+    if (j?.k !== "q" || j.q !== "path") return route.continue();
+    const res = await route.fetch();
+    const body = await res.json();
+    if (body?.r) Object.assign(body.r, { ok: false, turns: null, nodes: [] });
+    await route.fulfill({ response: res, json: body });
+  };
+  await page.route("**/api", handler);
+  try {
+    await f();
+  } finally {
+    await page.unroute("**/api", handler);
+  }
+}
