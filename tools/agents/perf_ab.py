@@ -48,7 +48,7 @@ SETS = {'quick': ['D1', 'D3'], 'dev': ['D1', 'D2', 'D3', 'D4'], 'val': ['V1', 'V
 SETS['all'] = SETS['dev'] + SETS['val']
 # Human-slot games whose human civilization lives to the end (seed, size, civ).
 SOAKS = [('22', 'standard', 'bannor'), ('25', 'small', 'sheaim'), ('24', 'large', 'malakim')]
-TURN_LINE = re.compile(r'^turn +(\d+) +[0-9.]+ ms ')
+TURN_LINE = re.compile(r'^turn +(\d+) +[0-9.]+ ms (?: cpu +[0-9.]+ ms )?')
 
 
 def resolve(x, bins):

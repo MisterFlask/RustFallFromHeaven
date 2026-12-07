@@ -20,7 +20,7 @@ use crate::ids::*;
 use crate::log::{Audience, GameLog, LogEntry, LogMark, LogTag, RitualNews};
 use crate::map::Map;
 use crate::player::Player;
-use crate::plot::Plot;
+use crate::plot::{Plot, Plots};
 use crate::plot_group::PlotGroup;
 use crate::rng::Rng;
 use crate::setup::{GameSetup, PlayerSetup, SlotStatus};
@@ -710,6 +710,27 @@ persist_struct!(Plot {
     found_disabled, python_active, min_level, plot_counter, portal_exit_x, portal_exit_y,
     temp_terrain_timer, real_terrain_type, grafted, sea, sea_ice,
 });
+
+/// The map's plots, saved as a `Vec<Plot>` (the same bytes).
+impl Persist for Plots {
+    fn write(&self, w: &mut Writer) {
+        w.len(self.len());
+        for p in self {
+            p.write(w);
+        }
+    }
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        Ok(Plots::from(Vec::<Plot>::read(r)?))
+    }
+    fn grow(&mut self, slots: &super::io::Slots) {
+        for p in self.iter_mut() {
+            p.grow(slots);
+        }
+    }
+    fn fresh(_: Option<&Self>) -> Option<Self> {
+        Some(Plots::default())
+    }
+}
 
 persist_struct!(Area {
     id, num_tiles, num_owned_tiles, num_river_edges, num_units, num_cities, total_population,

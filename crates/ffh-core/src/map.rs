@@ -12,7 +12,7 @@ use crate::defs::*;
 use crate::game::Game;
 use crate::ids::*;
 use crate::path::{FinderCtx, FinderKind, PathNode, ASNL_ADDCLOSED};
-use crate::plot::Plot;
+use crate::plot::{Plot, Plots};
 use crate::slab::Slab;
 use crate::utils::estimate_direction;
 use ffh_data::*;
@@ -97,7 +97,7 @@ pub struct Map {
     /// C++ `m_paiNumBonusOnLand` (`getNumBonusesOnLand` / `changeNumBonusesOnLand`).
     pub num_bonus_on_land: IdxVec<BonusType, i32>,
     /// C++ `m_pMapPlots`: `plots[y * grid_width + x]`; index with a `PlotIdx` (`plots[p]`).
-    pub plots: Vec<Plot>,
+    pub plots: Plots,
     /// C++ `m_areas` (`FFreeListTrashArray<CvArea>`). Ids are never reused; iteration is in
     /// id (= creation) order. C++ iterates by slot and would reuse a deleted area's slot, but
     /// its only `deleteArea` call (`setPlotType`) is dead code (see `plot_set_plot_type`) and
@@ -127,7 +127,7 @@ impl Default for Map {
             wrap_y: init.wrap_y,
             num_bonus: IdxVec::new(),
             num_bonus_on_land: IdxVec::new(),
-            plots: Vec::new(),
+            plots: Plots::default(),
             areas: Slab::new(),
             pirate_cove_types: Vec::new(),
             seas: Vec::new(),
@@ -142,7 +142,7 @@ impl Map {
     pub fn new(d: &GameData, init: &MapInitData, num_players: usize, num_teams: usize) -> Map {
         let w = init.grid_w.max(0);
         let h = init.grid_h.max(0);
-        let mut plots = Vec::with_capacity((w * h) as usize);
+        let mut plots = Plots::with_capacity((w * h) as usize);
         for i in 0..w * h {
             plots.push(Plot::new(d, i % w, i / w, num_players, num_teams));
         }

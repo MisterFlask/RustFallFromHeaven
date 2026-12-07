@@ -43,18 +43,17 @@ impl Game {
         let mut upgrade_available = false;
         let mut upgrade_unavailable = false;
 
-        for unit_class in d.unit_classes.keys() {
-            if d.units[unit].upgrade_unit_class[unit_class] {
-                if let Some(loop_unit) = d.civ_unit(self.city_civilization_type(c), unit_class) {
-                    upgrade_found = true;
+        // (The classes `unit` upgrades to, listed at load: `GameData::upgrade_classes`.)
+        for &unit_class in &d.upgrade_classes[unit] {
+            if let Some(loop_unit) = d.civ_unit(self.city_civilization_type(c), unit_class) {
+                upgrade_found = true;
 
-                    match self.city_all_upgrades_available(c, loop_unit, upgrade_count + 1) {
-                        Some(temp_unit) => {
-                            upgrade_unit = Some(temp_unit);
-                            upgrade_available = true;
-                        }
-                        None => upgrade_unavailable = true,
+                match self.city_all_upgrades_available(c, loop_unit, upgrade_count + 1) {
+                    Some(temp_unit) => {
+                        upgrade_unit = Some(temp_unit);
+                        upgrade_available = true;
                     }
+                    None => upgrade_unavailable = true,
                 }
             }
         }

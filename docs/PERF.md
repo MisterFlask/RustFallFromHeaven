@@ -22,7 +22,8 @@ docs/AI.md), `ffh-stress`, `ffh-play soak`, and the AI turns of the browser clie
 4. **Timing**: `tools/agents/perf-ab.sh time` holds every CPU slot and the build lock, alternates
    the two builds and reports the child's CPU time. Whole runs drift by 5-20% between sessions on
    this host (contention that `steal` does not show): compare builds only within one session, by
-   the median of the per-round ratios. `tools/perf-stacks.py` reads `perf` call stacks (only the
+   the median of the per-round ratios. `ffh stats`, `ffh bench` and `ffh autoplay` report each
+   turn's CPU time beside its wall clock (the turn-time budget is read in it). `tools/perf-stacks.py` reads `perf` call stacks (only the
    cpu-clock event exists in this VM; `apt-get install linux-tools-6.8.0-31-generic` provides
    `/usr/lib/linux-tools-6.8.0-31/perf`).
 
@@ -156,7 +157,7 @@ The changes:
 
 | change | where |
 |---|---|
-| the copies are shared across one pass: `ForecastCopies` borrows the game, keeps 8 copies and drops the least recently used; `predict::oracle` makes one per pass | `engagement/preview.rs` (`engage_forecast_waves_shared`), `ffh-ai/src/forecast.rs` (`holds_ask`) |
+| the copies are shared across one pass: `ForecastCopies` borrows the game, keeps 8 copies and drops the least recently used; `predict::oracle` makes one per pass | `engagement/preview.rs` (`engage_forecast_waves_shared`, since folded into `engage_forecast_waves_staged`), `ffh-ai/src/forecast.rs` (`holds_ask`) |
 | a forecast's own memo keeps the copy it found again, rather than the older one | `engagement/preview.rs` (`SummonCopies`) |
 | `forecast::HoldAsk`: a forecast for the bands only, the garrison as it stands, fewer runs, and an early stop once a forecast decides the caller's question (unions first) | `ffh-ai/src/forecast.rs` |
 | `oracle::defence`: the read a gate on `lost` needs. It skips the forecast where the approach decides the bar, and otherwise reads 10 runs and stops at the bar. | `ffh-ai/src/oracle.rs` |
@@ -179,6 +180,88 @@ Each read made its own copies, and the approach baseline was rebuilt about 2,700
 
 Checked: `ab.sh` seeds 1-12 against `f3bb2c9` played the same 12 games (identical checksums),
 and the test suite passed.
+
+## Done (December 2026): the turn-time budget
+
+The budget (docs/AI_ARCHITECTURE.md, open question 3, adopted by the owner on 2026-12-06):
+Standard, 6 civs, at most 100 ms of CPU a turn (the median game of seeds 1-24), its slowest turn
+at most 1 s in the median game and 2 s in the worst; Huge, 18 civs (H1: seed 3, 300 turns), at
+most 1 s a turn, its slowest turn at most 5 s, no turn over 5 s.
+
+**The instrument.** `ffh stats` (`cpu_ms_per_turn`, `slowest_cpu_ms`), `ffh bench` and
+`ffh autoplay` (each turn's line and the summary, with the turns over 1 s and over 5 s) now
+report the CPU time of each turn, the thread's own (`/proc/thread-self/schedstat`), beside the
+wall clock. On this loaded host a game's wall clock ran 1.0-2.4 times its CPU time, and a single
+slowest turn up to about 3 times (seed 9's base: 2.26 s against 0.76 s), so the CPU time is the
+figure an A/B can compare. The budget as adopted reads the slowest turns in wall clock; both are
+given below and the budget is met either way. Reading it in CPU time is a proposal for the owner
+(docs/AI_ARCHITECTURE.md, open question 3). `perf_ab.py same` ignores the new field of the turn lines.
+
+**The base.** Master `84c1fba` with the instrument, alone (seeds 1-24, Standard, 6 civs, 300
+turns, Quick, telemetry off, one CPU slot a game; load 1.4-9.8; H1 by `ffh bench`):
+
+| | base `84c1fba` | budget | |
+|---|---|---|---|
+| Standard: CPU a turn, median game | 92.7 ms | 100 ms | within |
+| Standard: slowest turn, CPU: median game (worst) | 664 ms (2,493 ms, seed 24) | 1 s (2 s) | worst over; 8 of 24 games over 1 s |
+| H1: CPU a turn | 947 ms | 1 s | within |
+| H1: slowest turn, CPU (turns over 5 s) | 11,985 ms (2) | 5 s (0) | over |
+
+A profile of the base (seed 9, its slowest game: 62.9 s of CPU) put 45.6% of the samples in the
+field rule's waves forecasts (`forecast::decide_turn`: hunt, `attack_adjacent`, garrison) and
+40.3% in battle plans (`engage_plan_finish`). Inside those: the copies of the game a plan with
+summons plays them in 13.3%, and dropping them about 12% (cloning and dropping every plot's heap
+vectors: `Map::clone` 10.7%, the plots' drop 10.8%); each fighter's battle spells 12.8% (every
+spell of the game scanned, for each fighter of each plan); the defender's squad pick 19.0%; the
+bands' single-battle forecasts (`units::band_goes`) 10.7%. A second look of the waves (60 runs
+where the first 20 fall within 200 per mille of a bar) made every plan and copy again.
+
+The changes, each giving the same answers:
+
+| change | where |
+|---|---|
+| the map's plots copied on write: `Plots` holds each plot behind a reference count and copies it when it is first written, so a copy of the game (`Game::scratch_copy`) shares the plots it does not change instead of cloning and dropping them all (the saved bytes are the same) | `plot/mod.rs`, `map.rs`, `save/state.rs` |
+| the waves' 20-run and 60-run looks in one call, the plans made once and the first runs not played again (`engage_forecast_waves_staged`, as the assault's staged forecast) | `engagement/preview.rs`, `ffh-ai/src/forecast.rs` |
+| a fighter's battle spells read from the spells that can be one (`GameData::battle_spells`) | `ffh-data/src/lib.rs` |
+| the movement specialty's test, asked by every move cost (`specialty_fast_plot`): the plot's owner first, then only the team's cities | `city/specialties.rs` |
+| the promotions' battle values read per fighter and per pair from the promotions that have one (`GameData::battle_promotions`), and the classes a unit upgrades to (`GameData::upgrade_classes`) for `city_all_upgrades_available` | `ffh-data/src/lib.rs`, `engagement/stats.rs`, `arms.rs`, `more_cards.rs`, `city/production.rs` |
+
+After the first three, the same seed's profile had the copies at 4.0% and their drop at about 2%,
+the battle spells at 1.8% and the waves at 30.4%; the specialty test then took 6.7%, the
+promotion scans about 4% and the upgrade test 3.4%, which the last two changes cut.
+
+Timing: base and change of each seed back to back, one CPU slot a game (`ffh stats`, seeds
+1-24, as above; load 4.0-8.9, median 7.9), and H1 by `ffh autoplay` back to back:
+
+| | base `84c1fba` | change | budget |
+|---|---|---|---|
+| Standard: CPU a game, median (sum of 24) | 26.6 s (724 s) | 21.1 s (529 s) | |
+| change / base, median of the 24 per-seed ratios | | 0.774 (0.56-0.95; 0.730 in all) | |
+| Standard: CPU a turn, median game | 88.9 ms | 69.7 ms | 100 ms |
+| Standard: slowest turn, CPU: median game (worst) | 678 ms (2,789 ms; 6 games over 1 s) | 289 ms (580 ms; none over 1 s) | 1 s (2 s) |
+| Standard: slowest turn, wall clock: median game (worst) | 907 ms (5,576 ms) | 428 ms (1,464 ms) | |
+| H1: CPU of the game; a turn | 280.8 s; 933 ms | 206.7 s (0.736); 686 ms | 1 s |
+| H1: slowest turn, CPU (turns over 5 s; over 1 s) | 12,007 ms, turn 199 (1; 143) | 3,789 ms, turn 178 (0; 101) | 5 s (0) |
+| H1: a turn; slowest turn, wall clock | 937 ms; 12,059 ms | 738 ms; 4,036 ms (none over 5 s) | 1 s; 5 s (0) |
+
+**The worst turns.** On Standard every game's slowest turn is now under 0.6 s of CPU (seed 24's
+2.79 s -> 0.58 s). On H1 the slowest turn after the changes (turn 178, 3.8 s of CPU; 4.6 s of
+wall clock in the base) is the rules' own (a profile of that turn from a save): the Sundering
+gives birth to a civilization from released cities (`ffh::cards::world::birth`, 52% of the turn:
+each released city's change of hands runs the game-wide plot-group update, and the techs it
+gives update sight), and an AI's change of state religion runs that update again (20%). The
+game-wide plot-group updates are 53% of the turn; the forecasts are 3%.
+
+Checked: the `ffh stats` output other than its timings identical on all 24 seeds (every snapshot,
+event and outcome); the H1 game identical turn by turn (units, cities, checksum, every crusade);
+the test suite; `ffh data` 0 warnings.
+
+Left: the defender's squad pick builds the attackers' fighters and the pair table again for each
+squad it tries (16.6% of seed 9's samples after the first three changes; `squads.rs`); path
+searches 17% of them; on large maps the game-wide plot-group updates a change of hands or of
+religion runs (incremental plot groups, "Open: changes play" below; the released cities of a birth
+could also share one update, an order of the rules to check first). The browser client
+(WebAssembly) is not measured here.
 
 ## Open: same game
 

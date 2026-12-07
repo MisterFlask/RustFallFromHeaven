@@ -71,7 +71,7 @@ impl Game {
             let unit = &self.units[u];
             let a = &mut setup.fighters[i].arms;
             a.first_pass = d.units[unit.unit_type].engage_first_pass;
-            for p in d.promotions.keys().filter(|&p| unit.has_promotion[p]) {
+            for p in d.battle_promotions.iter().copied().filter(|&p| unit.has_promotion[p]) {
                 let info = &d.promotions[p];
                 a.first_melee_pattern = a.first_melee_pattern.or(info.first_melee_pattern);
                 a.heal_behind = a.heal_behind.max(info.heal_behind.max(0) * 100);
@@ -180,7 +180,7 @@ impl Game {
     pub fn unit_attack_damage_type(&self, u: UnitId) -> Option<DamageType> {
         let d = self.d;
         let unit = &self.units[u];
-        d.promotions.keys().filter(|&p| unit.has_promotion[p]).find_map(|p| d.promotions[p].attack_damage_type).or(d.units[unit.unit_type].attack_damage_type)
+        d.battle_promotions.iter().copied().filter(|&p| unit.has_promotion[p]).find_map(|p| d.promotions[p].attack_damage_type).or(d.units[unit.unit_type].attack_damage_type)
     }
 
     /// Unit `u`'s physical attack base `own` (x100) against `opponent`: cut by the opponent's

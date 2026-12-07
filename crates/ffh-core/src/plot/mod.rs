@@ -1,6 +1,6 @@
 //! Port of `CvPlot` (CvPlot.h / CvPlot.cpp): one map tile.
 //!
-//! Plots live in `Game::map.plots` (`Vec<Plot>`, indexable by [`PlotIdx`]); every
+//! Plots live in `Game::map.plots` ([`Plots`], indexable by [`PlotIdx`]); every
 //! rules method of CvPlot is an `impl Game` method `plot_*` taking the `PlotIdx`
 //! first, split by topic:
 //!
@@ -25,6 +25,7 @@ pub mod terrain;
 pub mod units;
 
 use std::ops::{Index, IndexMut};
+use std::sync::Arc;
 
 use crate::ids::*;
 use ffh_data::*;
@@ -283,6 +284,122 @@ impl IndexMut<PlotIdx> for Vec<Plot> {
     }
 }
 
+/// The map's plots (`Map::plots`, `plots[y * grid_width + x]`), each shared until it is written:
+/// a clone of the map shares every plot and copies one when either side writes it (copy on
+/// write, `Arc::make_mut`). A battle forecast's copy of the game (`Game::scratch_copy`,
+/// engagement/preview.rs) writes only the plots its summons are made on and see, so it no
+/// longer copies the whole map, which was most of what such a copy cost (a plot holds about 15
+/// per-player and per-team arrays). Those copies are made from a borrowed game and dropped
+/// before it can change again, so the game's own writes find each plot unshared and copy
+/// nothing. Reads and writes look like a `Vec<Plot>`'s: index with a [`PlotIdx`] (or a
+/// `usize`), `iter`, `iter_mut`, `len`. Saved as a `Vec<Plot>` (the same bytes).
+#[derive(Clone, Default)]
+pub struct Plots(Vec<Arc<Plot>>);
+
+impl Plots {
+    #[inline]
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    #[inline]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    #[inline]
+    pub fn push(&mut self, p: Plot) {
+        self.0.push(Arc::new(p));
+    }
+
+    #[inline]
+    pub fn get(&self, i: usize) -> Option<&Plot> {
+        self.0.get(i).map(|p| &**p)
+    }
+
+    #[inline]
+    pub fn first(&self) -> Option<&Plot> {
+        self.get(0)
+    }
+
+    #[inline]
+    pub fn iter(&self) -> impl DoubleEndedIterator<Item = &Plot> + ExactSizeIterator + Clone {
+        self.0.iter().map(|p| &**p)
+    }
+
+    /// Every plot for writing (each copied first if it is shared).
+    #[inline]
+    pub fn iter_mut(&mut self) -> impl DoubleEndedIterator<Item = &mut Plot> + ExactSizeIterator {
+        self.0.iter_mut().map(Arc::make_mut)
+    }
+
+    pub fn with_capacity(n: usize) -> Plots {
+        Plots(Vec::with_capacity(n))
+    }
+}
+
+impl std::fmt::Debug for Plots {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_list().entries(self.iter()).finish()
+    }
+}
+
+impl From<Vec<Plot>> for Plots {
+    fn from(v: Vec<Plot>) -> Plots {
+        Plots(v.into_iter().map(Arc::new).collect())
+    }
+}
+
+impl FromIterator<Plot> for Plots {
+    fn from_iter<I: IntoIterator<Item = Plot>>(it: I) -> Plots {
+        Plots(it.into_iter().map(Arc::new).collect())
+    }
+}
+
+impl<'a> IntoIterator for &'a Plots {
+    type Item = &'a Plot;
+    type IntoIter = std::iter::Map<std::slice::Iter<'a, Arc<Plot>>, fn(&'a Arc<Plot>) -> &'a Plot>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter().map(|p| &**p)
+    }
+}
+
+impl Index<usize> for Plots {
+    type Output = Plot;
+    #[inline]
+    #[track_caller]
+    fn index(&self, i: usize) -> &Plot {
+        &self.0[i]
+    }
+}
+
+/// A write copies the plot first if a copy of the map shares it.
+impl IndexMut<usize> for Plots {
+    #[inline]
+    #[track_caller]
+    fn index_mut(&mut self, i: usize) -> &mut Plot {
+        Arc::make_mut(&mut self.0[i])
+    }
+}
+
+/// `self.map.plots[p]` with a [`PlotIdx`].
+impl Index<PlotIdx> for Plots {
+    type Output = Plot;
+    #[inline]
+    #[track_caller]
+    fn index(&self, p: PlotIdx) -> &Plot {
+        &self.0[p.idx()]
+    }
+}
+
+impl IndexMut<PlotIdx> for Plots {
+    #[inline]
+    #[track_caller]
+    fn index_mut(&mut self, p: PlotIdx) -> &mut Plot {
+        Arc::make_mut(&mut self.0[p.idx()])
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -300,6 +417,19 @@ mod tests {
         assert_eq!(p.invisible_visibility_count[TeamId(0)].len(), 3);
         assert_eq!(p.build_progress.len(), 5);
         assert_eq!(p.revealed_owner[TeamId(1)], None);
+    }
+
+    /// A clone shares the plots until one side writes one: the write copies that plot only.
+    #[test]
+    fn plots_copy_on_write() {
+        let mut a: Plots = (0..3).map(|i| Plot::with_counts(i, 0, 0, 0, 0, 0, 0)).collect();
+        let mut b = a.clone();
+        b[PlotIdx(1)].recon_count += 1;
+        assert_eq!((a[PlotIdx(1)].recon_count, b[PlotIdx(1)].recon_count), (0, 1));
+        assert!(Arc::ptr_eq(&a.0[0], &b.0[0]) && !Arc::ptr_eq(&a.0[1], &b.0[1]));
+        a[0].recon_count = 5;
+        assert_eq!((a[0].recon_count, b[0].recon_count), (5, 0));
+        assert_eq!(a.iter().map(|p| p.x).collect::<Vec<_>>(), vec![0, 1, 2]);
     }
 
     #[test]
