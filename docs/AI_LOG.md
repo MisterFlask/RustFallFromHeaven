@@ -32,6 +32,47 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The turn-time budget, timed and met (2026-12-07; Phase 0, open question 3; kept)
+
+docs/AI_ARCHITECTURE.md, open question 3 (the budget the owner adopted on 2026-12-06) and
+docs/PERF.md, "Done (December 2026): the turn-time budget". Speed-ups only: the same games.
+Timing: `ffh stats`, seeds 1-24, Standard, 6 civs, 300 turns, Quick, telemetry off, base and
+change of a seed back to back, one CPU slot each (load 4.0-8.9, median 7.9), in CPU time (the
+games now report each turn's); H1 (seed 3, Huge, 18 civs, 300 turns) by `ffh autoplay`, back to
+back. Base: master `84c1fba` with the CPU instrument.
+
+1. **Why it made sense.** The base, timed alone against the budget: Standard 92.7 ms of CPU a
+   turn (median game; budget 100 ms) and a slowest turn of 664 ms in the median game (1 s), but
+   2.49 s at worst (2 s; 8 of 24 games had a turn over 1 s); H1 947 ms a turn (1 s), but a
+   slowest turn of 12.0 s and 1-2 turns over 5 s (5 s, none). A profile of the slowest Standard
+   game (seed 9) put 46% of its CPU in the field rule's waves forecasts and 40% in battle plans;
+   of those, the copies of the game a plan with summons plays them in, and their drop, about 25%
+   (most of it every plot's heap vectors cloned and freed), each fighter's battle spells 13%
+   (every spell scanned), and a second look with more runs that made every plan again.
+2. **What the games showed.**
+   - *The changes*: the map's plots copied on write (a copy of the game shares the plots it does
+     not change), the waves' two looks in one call (the plans made once), the battle spells,
+     the promotions' battle values and the upgrade classes listed at load, and the movement
+     specialty's test reading the plot's owner first.
+   - *Standard*: game CPU, change / base, median of the 24 per-seed ratios 0.774 (0.56-0.95;
+     0.730 in all); CPU a turn 88.9 -> 69.7 ms in the median game; slowest turn 678 -> 289 ms in
+     the median game, 2.79 -> 0.58 s at worst; games with a turn over 1 s 6 -> 0 (this session).
+   - *H1*: 280.8 -> 206.7 s of CPU (0.736), 933 -> 686 ms a turn, slowest turn 12.0 -> 3.8 s,
+     turns over 5 s 1 -> 0, over 1 s 143 -> 101.
+   - *The same games*: the `ffh stats` output other than its timings identical on all 24 seeds,
+     and the H1 game identical turn by turn (units, cities, checksum, every crusade).
+   - *The worst turn left* (H1 turn 178, 3.8 s; 4.6 s of wall clock in the base) is the rules':
+     the Sundering's birth of a civilization from released cities (52% of the turn) and an AI's
+     change of state religion (20%), both through the game-wide plot-group update (53% of the
+     turn); the forecasts are 3% of it.
+3. **What it implies.** The budget holds with room: 30% on Standard (69.7 of 100 ms), about 30%
+   on H1's turn and a quarter of its slowest turn. Layer 1's estimates and the attack estimate
+   can be paid from that room, under the 10% rule. The next costs are the defender's squad pick
+   (it builds the attackers' fighters and pairs again for each squad it tries; 17% of seed 9's
+   samples), path searches (17%), and on large maps the game-wide plot-group updates, which a
+   change of hands or of religion runs once per city or player. The browser client is not
+   measured.
+
 ## The defence step on Layer 1's `lost` (2026-12-06; Phase 1c, section 4.5: the read bounded, the step not kept)
 
 docs/AI_ARCHITECTURE.md, 4.5 and Build status row 1c. Three readers pick the defender together,

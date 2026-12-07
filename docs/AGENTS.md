@@ -101,7 +101,8 @@ rules for performance changes and `tools/perf-stacks.py` for reading profiles.
   content of arguments naming files. Only runs that exit 0 are stored; stdin is /dev/null.
   Identical runs started at the same time are played once (the others wait for it).
 - A cached result is byte-identical to the run that produced it. Fresh runs of the same game
-  differ only in their timing fields (`setup_ms`, `ms_per_turn`, `slowest_ms` of `ffh stats`):
+  differ only in their timing fields (`setup_ms`, `ms_per_turn`, `slowest_ms`, `cpu_ms_per_turn`,
+  `slowest_cpu_ms` of `ffh stats`):
   cached games keep their original timings (the report says how many games came from the cache),
   so judge speed with `ffh bench`, not with cached metrics.
 - Not cached: `bench`, `serve`, `agent`, anything with `--out` (writes a file). Copied binaries

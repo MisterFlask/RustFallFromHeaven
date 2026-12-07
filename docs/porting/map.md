@@ -65,7 +65,8 @@ front with the values the C++ getters return for a `NULL` array (0, false, `None
   None off-map or for `INVALID_PLOT_COORD`); `Map::plot_idx(x, y)` = in-bounds lookup without
   wrapping; `Map::plot_soren(x, y)` = `plotSorenINLINE`; `Map::xy(p)` = (`getX`, `getY`);
   `Map::plot_ids()` = `for (iI = 0; iI < numPlotsINLINE(); iI++) plotByIndexINLINE(iI)`;
-  `map::coord_range` = `coordRange`. `self.map.plots[p]` indexes with a `PlotIdx`.
+  `map::coord_range` = `coordRange`. `self.map.plots[p]` indexes with a `PlotIdx` (`Plots`: a plot is copied when first written
+  after a copy of the map).
 - **Overloads.** `isAdjacentToArea(int)` / `isAdjacentToArea(const CvArea*)` ->
   `plot_is_adjacent_to_area`; `updatePlotGroup()` -> `plot_update_plot_group`,
   `updatePlotGroup(PlayerTypes, bool)` -> `plot_update_plot_group_player`;

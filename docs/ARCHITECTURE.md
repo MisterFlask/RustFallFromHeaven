@@ -41,7 +41,9 @@ Rust uses one owning root, `Game`, with id-keyed storage:
   mid-game: "Players added mid-game" below). One team slot per player slot, of the same id.
 - `units`, `cities`, `groups`, `plot_groups`, `deals`: `Slab`s keyed by
   never-reused ids. Owners keep ordered id lists (`Player::units`, ...).
-- `map`: plots in a flat `Vec` (index `y * width + x`), areas in a `Slab`.
+- `map`: plots in a flat list (`Plots`, index `y * width + x`; each plot shared on copy and
+  copied when written, so a scratch copy of the game shares the plots it does not change), areas
+  in a `Slab`.
 - `d: &'static GameData`: immutable data, loaded once per process.
 
 C++ methods become `impl Game` methods prefixed by class (`unit_can_move_into(u, ..)`),
