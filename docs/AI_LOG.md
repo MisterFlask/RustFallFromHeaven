@@ -166,9 +166,15 @@ A war is one pair of teams, from the declaration to the peace or turn 300.
        | the winner's cities, on - off (t) | +0.50 (1.9) | -0.05 (-0.2) |
        | rolls in which the winner gained a city, on / off | 16 / 10 of 24 | 14 / 15 of 20 |
        | the enemy's power, on - off (t) | -18 (-3.5) | -8 (-0.5) |
+       | rolls in which the enemy lost a city, on / off | 6 / 10 of 24 | 8 / 4 of 20 |
+       | the enemy's cities, on - off (t) | -0.33 (-1.1) | -0.40 (-1.5) |
 
-       The gain is all at the ring. Where the army was still marching, the case the rule is
-       named for, the forks show none.
+       The split is undecided. The winner's count of cities (every city it holds, founded or
+       taken from anyone, `branch.rs`) puts the gain at the ring. The enemy's, the side the war
+       is held against, reads the other way: at the ring it lost a city in fewer rolls with the
+       rule than without, and while marching in twice as many. With 5-6 firings a side, neither
+       reading is a mechanism; counting the winner's captures from that enemy at the same forks
+       would be (second review round, not done). The rule is not limited to either case.
    - *What the rule overrides at the ring.* It is read before the cash-out's at-gates test
      (`fight_on`, docs/AI.md "Peace by the forces at the front": the tribute against what the
      army at their gates is worth), and `under_way` answers an eta of 0 whenever the lead stack
@@ -306,8 +312,9 @@ A war is one pair of teams, from the declaration to the peace or turn 300.
      do not show a measurable gain:
      - at its 11 firings the winner's cities rose 0.25 (t 1.3); the enemy's cities (-0.36,
        t -1.8) and power (-13, t -2.0) are two of about 16 values compared over 11 firings;
-     - the gain is all at the 6 firings with the army at the ring (the winner's cities +0.50,
-       t 1.9); at the 5 where it was marching, none (-0.05, t -0.2);
+     - split by where the army stood the readings disagree: the winner's cities put the gain at
+       the 6 firings at the ring (+0.50, t 1.9; marching -0.05), the enemy's losses put it at the
+       5 where it marched (a city lost in 8 / 4 of 20 rolls; at the ring 6 / 10 of 24);
      - over whole games the counted failure did not move: the declarer's cash-out ended 22 of
        kinds 1 and 2, 21 before (the planner's wars that took a city 50 -> 55, peace with no
        city 55 -> 54).
@@ -336,6 +343,13 @@ A war is one pair of teams, from the declaration to the peace or turn 300.
      offer, 5 of the 8 such wars on the rebased seeds 1-24 remain: at 3 the operation was no
      longer under way when the offer came, at 2 the enemy had become the winner (by
      `end_war_val_seen`, which swings with the forces at the front) and cashed out itself.
+   - **After the second review round (unmeasured, merged on judgment).** The hold in the bare
+     peace branch now refuses with a margin of 0, so `prices::give_price` answers "they will not
+     end that war" instead of quoting a tribute the paid branch would refuse; a third party can no
+     longer buy, through `TRADE_PEACE`, the peace the winner refuses its enemy. It can change the
+     rare game in which a civilization brokers that peace; no test pins the case yet. The
+     review's other ask, counting the winner's captures from that enemy at the eta-split forks,
+     is open.
      Neither is a missing check; both follow the estimators' disagreement at the ring (point 2,
      "What the rule overrides at the ring").
    - **The enemy's army at our cities** is left out of the march on; whether holding is right

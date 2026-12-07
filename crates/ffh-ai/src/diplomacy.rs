@@ -1764,7 +1764,9 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         let at_gates = !losing && forces_pct(g, team, their_team) <= 66;
         let accept = !winning && !at_gates || counter >= 60;
         if accept && marches_on(g, p, team, their_team, &plan, tel) {
-            return OfferVerdict { accept: false, margin: Some(margin as i32), why: Some(MARCH_ON_REFUSAL.into()) };
+            // No tribute buys this peace (the paid branch above refuses it at any margin), so the
+            // margin reads 0: `prices::PeaceParts::price` then quotes no price for it.
+            return OfferVerdict { accept: false, margin: Some(0), why: Some(MARCH_ON_REFUSAL.into()) };
         }
         let why = if counter >= 60 {
             "war longer than 60 turns"

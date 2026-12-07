@@ -2014,9 +2014,10 @@ army at our cities (the march on acts only for a winner, yields to `want_peace` 
 being lost, and ends at 30 turns).
 
 Kept on judgment: no measurable gain. At its 11 firings, over 30 turns, the winner held 0.25 more
-cities (t 1.3) and the enemy 0.36 fewer (t -1.8); the army, gold and research were flat. The gain
-is all at the 6 firings with the army at the ring (+0.50 cities, t 1.9); at the 5 where it was
-marching, none (-0.05). Over whole games the declarer's cash-out still ended 22 of the wars whose
+cities (t 1.3) and the enemy 0.36 fewer (t -1.8); the army, gold and research were flat. Split
+by where the army stood (6 firings at the ring, 5 marching) the readings disagree: the winner's
+cities put the gain at the ring (+0.50, t 1.9; marching -0.05), the enemy's lost cities put it
+where the army marched (8 / 4 of 20 rolls on / off; at the ring 6 / 10 of 24). Over whole games the declarer's cash-out still ended 22 of the wars whose
 army never reached or never attacked a city (21 before). The hold on the enemy's offer, measured
 on the rebased lineage at its 6 firings: the winner's cities +0.04, the enemy's -0.54 (t -2.0).
 Still open:
