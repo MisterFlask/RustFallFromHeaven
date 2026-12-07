@@ -511,6 +511,19 @@ forks this matched an off side resumed from the same save, value for value.
      one-sided seed by seed, and the Horde probe leans the same way (above). Not examined: whether
      it is the early dip (fewer improvements and a smaller army at turn 100, where the barbarians
      press). Count the barbarian captures by turn and by the city's defenders before tuning.
+   - *Next 4 (second review round, not done): an improvement's commerce at the flat 7.* The
+     derived value prices commerce at the building table's 7 a point, 8 worker points a turn,
+     while the same branch's `valuation::gold_points` makes a gold worth 80-90 building points
+     (up to 180 in a broke empire) and section 5.5 a beaker 0.6 of a hammer, 10.8 worker points.
+     The old weight was 11, 22 at 0% research. By the branch's own rates an improvement's
+     commerce is at least 22% too cheap and does not read the finance state. That fits the
+     readings: commerce -0.40 a turn at the firings (t -2.1), turn-100 research -14% (t -2.24) on
+     the moved base, techs lower on 17 of 24 seeds. Merged on judgment with this open (owner's
+     policy, 2026-12-07): price an improvement's commerce through the empire's slider (research
+     share x the beaker rate, gold share x `gold_points`, culture at its column) and measure it
+     before tuning anything else here. The review also asks for tests that pin `gold_points`
+     (80 at the slider top, 90 x r / gm below it, twice the base at an empty reserve) and
+     `improvement_value`'s rules-read parts (a Fallow owner's food 0, a cleared feature's yields).
    - *Chops* still weigh the feature's yields with the old weights
      (`valuation::worker_food_weight`, `worker_commerce_weight`): 616 decisions.
    - *Instruments kept:* `ffh resume --save-at T1,.. --save-to PREFIX`. The plot facts of
