@@ -174,8 +174,9 @@
   },
   // City guards (docs/SIEGES.md): the wall buildings' and the guard types' help and the city
   //     screen's Guards chip name it (crates/ffh-play/src/view/help/building.rs, unit.rs,
-  //     view/guards.rs); the numbers in the reminder are CITY_GUARDS and 100 /
-  //     GUARD_MUSTER_PERCENT (a test checks them).
+  //     view/guards.rs); the numbers in the reminder are CITY_GUARDS, 100 /
+  //     GUARD_MUSTER_PERCENT, GUARD_MUSTER_HP_PERCENT and GUARD_CONQUEST_HP_PERCENT (a test
+  //     checks them).
   {
     "type": "KEYWORD_GUARD",
     "description": "TXT_KEY_KEYWORD_GUARD",

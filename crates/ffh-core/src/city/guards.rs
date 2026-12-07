@@ -1,17 +1,21 @@
-//! City guards (docs/SIEGES.md; the owner's decision, 2026-11-30): every city has a squad of
-//! guards, real units of a type set by its wall building, that never leave it.
+//! City guards (docs/SIEGES.md; the owner's decisions, 2026-11-30 and 2026-12-06): every city has
+//! a squad of guards, real units of a type set by its wall building, that never leave it.
 //!
 //! - **Their type** ([`Game::city_guard_type`]): the highest-ranked (`UnitInfo::city_guard`) of the
 //!   default guard type (rank 1, found at load) and the `guard_unit` of each building the city has.
 //! - **Founding** ([`Game::city_fill_guards`]): a city that is founded (no change of owner) starts
-//!   with `CITY_GUARDS` guards, whole.
-//! - **A change of owner, razing, a player's death** ([`Game::city_remove_guards`]): the guards are
-//!   removed without any kill effect ([`Game::unit_remove_quietly`]); the new owner's city starts
-//!   with none and its muster at 0.
+//!   with its full squad ([`Game::city_guard_cap`]), whole.
+//! - **A change of owner** ([`Game::city_guards_after_owner_change`], [`OwnerChange`]): the old
+//!   owner's guards are removed without any kill effect ([`Game::city_remove_guards`],
+//!   [`Game::unit_remove_quietly`]) and the new owner's city gets its full squad of its type at
+//!   once: whole after a peaceful change, at `GUARD_CONQUEST_HP_PERCENT` of their HP after a
+//!   conquest; its muster at 0. Razing and a player's death remove the guards the same way.
 //! - **Muster** (the city's turn, [`Game::city_do_guards`]): a city short of guards that is not
 //!   occupied and not besieged (a besieged port with its harbour open: at `PORT_SIEGE_HEAL_PERCENT`
 //!   of the rate) adds `GUARD_MUSTER_PERCENT` plus its buildings' `guard_muster_change` to
-//!   `City::guard_muster`; each 100 is one guard of its type, created whole. A full squad has 0.
+//!   `City::guard_muster`; each 100 is one guard of its type, created at `GUARD_MUSTER_HP_PERCENT`
+//!   of its HP. A full squad has 0. Guards heal by the usual rule (`unit_heal_rate`: none while
+//!   their city is besieged).
 //! - **Type change** ([`Game::city_sync_guard_type`]): the living guards become the city's type,
 //!   each keeping its damage, at once when the city is not besieged, else at its first turn that
 //!   is not. No upgrade: it costs nothing.
@@ -31,6 +35,22 @@ pub enum MusterStop {
     Occupation,
     /// It is besieged and its harbour is not open.
     Besieged,
+}
+
+/// How a city changed owner, for its new owner's guard squad (docs/SIEGES.md, "A change of
+/// owner"; the owner's decision, 2026-12-06). `player_acquire_city` names it from its `conquest`
+/// flag; the hand-overs of a city just conquered name [`OwnerChange::Conquest`] themselves
+/// (`player_acquire_city_as`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OwnerChange {
+    /// No conquest (a culture revolt, a trade or gift, a liberation, a vote, a vassal's transfer
+    /// or formation, a capitulation, a crusade's dissolution, a spell, card or event): the full
+    /// squad, whole.
+    Peaceful,
+    /// Taken by military action, or handed on at the capture (to a vassal, to a vassal formed of
+    /// it, to its liberation player, to a crusade's victim or a loan general's borrower): the full
+    /// squad at `GUARD_CONQUEST_HP_PERCENT` of their HP.
+    Conquest,
 }
 
 /// A city's muster as its next turn runs it ([`Game::city_guard_muster`]).
@@ -111,8 +131,8 @@ impl Game {
         self.players[p].units.iter().filter(|&&u| self.units.contains(u) && self.unit_is_city_guard(u)).count() as i32
     }
 
-    /// Creates one guard of type `unit_type` in city `c` with `damage` (the unit's damage, in
-    /// percent of its max HP), in the guards' group, asleep. `None` if a creation hook killed it.
+    /// Creates one guard of type `unit_type` in city `c` with `damage` (the unit's damage, of
+    /// `MAX_HIT_POINTS`: a percent of its HP in a battle), in the guards' group, asleep. `None` if a creation hook killed it.
     fn city_create_guard(&mut self, c: CityId, unit_type: UnitType, damage: i32) -> Option<UnitId> {
         let owner = self.cities[c].owner;
         let (x, y) = (self.cities[c].x, self.cities[c].y);
@@ -144,14 +164,27 @@ impl Game {
         places.min(self.d.defines.city_guards).max(1)
     }
 
+    /// The damage (of `MAX_HIT_POINTS`) of a guard created with `hp_percent` of its HP left (at
+    /// least 1 HP).
+    fn guard_damage_at(&self, hp_percent: i32) -> i32 {
+        let max = self.d.defines.max_hit_points;
+        max - (max * hp_percent.clamp(0, 100) / 100).max(1)
+    }
+
     /// Fills city `c`'s guard squad ([`Game::city_guard_cap`]) with whole guards of its type, and
     /// sets its muster to 0 (a founding; the Free City Charter).
     pub fn city_fill_guards(&mut self, c: CityId) {
+        self.city_fill_guards_at(c, 0);
+    }
+
+    /// Fills city `c`'s guard squad with guards of its type, each created with `damage`, and sets
+    /// its muster to 0.
+    fn city_fill_guards_at(&mut self, c: CityId, damage: i32) {
         let t = self.city_guard_type(c);
         let full = self.city_guard_cap(c);
         let mut n = self.city_guard_units(c).len() as i32;
         while n < full {
-            if self.city_create_guard(c, t, 0).is_none() || !self.cities.contains(c) {
+            if self.city_create_guard(c, t, damage).is_none() || !self.cities.contains(c) {
                 return;
             }
             n += 1;
@@ -159,8 +192,19 @@ impl Game {
         self.cities[c].guard_muster = 0;
     }
 
-    /// Removes city `c`'s guards without any kill effect (a change of owner, razing) and sets its
-    /// muster to 0.
+    /// The new owner's guard squad of city `c`, which has just changed hands by `change` (module
+    /// comment): full, of its type, whole after a peaceful change, at `GUARD_CONQUEST_HP_PERCENT`
+    /// of their HP after a conquest; its muster at 0.
+    pub fn city_guards_after_owner_change(&mut self, c: CityId, change: OwnerChange) {
+        let damage = match change {
+            OwnerChange::Peaceful => 0,
+            OwnerChange::Conquest => self.guard_damage_at(self.d.defines.guard_conquest_hp_percent),
+        };
+        self.city_fill_guards_at(c, damage);
+    }
+
+    /// Removes city `c`'s guards without any kill effect (the old owner's at a change of owner,
+    /// razing) and sets its muster to 0.
     pub fn city_remove_guards(&mut self, c: CityId) {
         for u in self.city_guard_units(c) {
             self.unit_remove_quietly(u);
@@ -214,8 +258,9 @@ impl Game {
         }
         self.cities[c].guard_muster += rate;
         let t = self.city_guard_type(c);
+        let damage = self.guard_damage_at(self.d.defines.guard_muster_hp_percent);
         while self.cities[c].guard_muster >= 100 && n < full {
-            if self.city_create_guard(c, t, 0).is_none() || !self.cities.contains(c) {
+            if self.city_create_guard(c, t, damage).is_none() || !self.cities.contains(c) {
                 return;
             }
             self.cities[c].guard_muster -= 100;

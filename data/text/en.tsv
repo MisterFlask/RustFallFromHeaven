@@ -15039,7 +15039,7 @@ TXT_KEY_KEYWORD_BAND_REMINDER	Barbarian units that spawn together and fight as o
 TXT_KEY_KEYWORD_COMMISSION	Commission
 TXT_KEY_KEYWORD_COMMISSION_REMINDER	Held by an army. Given and taken back at will.\nCovers 4 squads (up to 20 places). Covered soldiers do not count against the soldier allowance.\nMusters from the pool: every city gives 30% of its production.\nSquads are formed at each battle.\nSoldiers are promoted automatically. Arcane casters and heroes are not.
 TXT_KEY_KEYWORD_GUARD	Guard
-TXT_KEY_KEYWORD_GUARD_REMINDER	Every city has a guard squad matching its owner's squad size (up to 5). Their type is set by its Palace or wall building.\nCannot leave the city. No upkeep.\nDefend when no other squad in the city can.\nHP, defence, and magic defence grow with city defence.\nA fallen guard returns every 2 turns unless the city is besieged.
+TXT_KEY_KEYWORD_GUARD_REMINDER	Every city has a guard squad matching its owner's squad size (up to 5). Their type is set by its Palace or wall building.\nCannot leave the city. No upkeep.\nDefend when no other squad in the city can.\nHP, defence, and magic defence grow with city defence.\nA fallen guard returns every 2 turns at 25% HP unless the city is besieged.\nA city that changes owner gets a full squad: at 10% HP if conquered, otherwise at full HP.
 TXT_KEY_KEYWORD_MANA	Mana
 TXT_KEY_KEYWORD_MANA_REMINDER	A mana resource counts for the owner of its plot once the owner knows its technology. It needs no improvement and no route. Its plot takes no improvement.
 TXT_KEY_KEYWORD_INSPIRED	Inspired

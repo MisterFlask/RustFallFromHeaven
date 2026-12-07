@@ -1,10 +1,12 @@
 //! City guards (docs/SIEGES.md): every city's squad of guard units, on situations built by hand
-//! on a flat map: founding, the type its buildings set, the type change, the muster (siege, open
-//! harbour, occupation), a change of owner and razing, what a guard cannot do or be, upkeep, the
+//! on a flat map: founding, the type its buildings set, the type change, the muster (at low HP;
+//! siege, open harbour, occupation), a change of owner (peaceful: the full squad whole; a
+//! conquest: the full squad weak) and razing, what a guard cannot do or be, upkeep, the
 //! no-defender anger, Starvation and healing, the barbarians' density counts, the guard squad and
-//! a save.
+//! saves.
 
 use ffh_core::army::{SquadBody, SquadDest};
+use ffh_core::city::guards::MusterStop;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::map::{Map, MapInitData};
@@ -237,6 +239,10 @@ fn the_muster_makes_a_guard_every_two_turns_and_stops_under_siege() {
         counts.push((w.guards().len(), w.g.cities[c].guard_muster));
     }
     assert_eq!(counts, vec![(1, 50), (2, 0), (2, 50), (3, 0), (3, 0)]);
+    // Each mustered guard comes at GUARD_MUSTER_HP_PERCENT of its HP; the one that stayed is whole.
+    let mut hps: Vec<i32> = w.guards().iter().map(|&u| w.g.unit_curr_hit_points(u)).collect();
+    hps.sort();
+    assert_eq!(hps, vec![muster_hp(&w.g), muster_hp(&w.g), w.g.d.defines.max_hit_points]);
     // Besieged (no harbour): nothing.
     w.g.unit_remove_quietly(w.guards()[0]);
     w.war();
@@ -288,39 +294,172 @@ fn an_occupied_city_musters_none() {
     assert_eq!((w.guards().len(), w.g.cities[c].guard_muster), (2, 0));
 }
 
-/// The old owner's guards are gone without any kill effect; the new owner's city has none.
-fn check_changed_hands(w: &World, plot: PlotIdx, old: PlayerId, new: PlayerId, units_new_before: usize, fallen_before: usize) -> CityId {
-    let c = w.g.map.plots[plot].plot_city.expect("the city stands");
-    assert_eq!(w.g.cities[c].owner, new);
-    assert!(w.g.city_guard_units(c).is_empty(), "none for the new owner");
-    assert_eq!(w.g.cities[c].guard_muster, 0);
-    assert_eq!(w.g.player_num_city_guards(old), 0);
-    assert!(w.g.map.plots[plot].units.iter().all(|&u| !w.g.unit_is_city_guard(u)));
-    assert_eq!(w.g.players[new].units.len(), units_new_before, "nothing captured");
-    assert_eq!(w.g.players[old].fallen.len(), fallen_before, "no fallen record");
-    c
+/// The HP of a guard created at `percent` of its HP.
+fn hp_at(g: &Game, percent: i32) -> i32 {
+    let max = g.d.defines.max_hit_points;
+    (max * percent / 100).max(1)
 }
 
+/// The HP of a guard the muster creates (`GUARD_MUSTER_HP_PERCENT`).
+fn muster_hp(g: &Game) -> i32 {
+    hp_at(g, g.d.defines.guard_muster_hp_percent)
+}
+
+/// The HP of each guard of a conquered city's new squad (`GUARD_CONQUEST_HP_PERCENT`).
+fn conquest_hp(g: &Game) -> i32 {
+    hp_at(g, g.d.defines.guard_conquest_hp_percent)
+}
+
+/// The old owner's guards are gone without any kill effect; the new owner's city has its full
+/// squad of its type, each guard with `hp` HP, and its muster at 0. Returns the city and the new
+/// owner's other units on its plot (a culture revolt's free defenders, FFH2's rule).
+fn check_changed_hands(w: &World, plot: PlotIdx, old: PlayerId, new: PlayerId, units_new_before: usize, fallen_before: usize, hp: i32) -> (CityId, usize) {
+    let c = w.g.map.plots[plot].plot_city.expect("the city stands");
+    assert_eq!(w.g.cities[c].owner, new);
+    let guards = w.g.city_guard_units(c);
+    assert_eq!(guards.len() as i32, w.g.city_guard_cap(c), "the new owner's full squad");
+    let t = w.g.city_guard_type(c);
+    for &u in &guards {
+        assert_eq!((w.g.units[u].owner, w.g.units[u].unit_type, w.g.unit_curr_hit_points(u)), (new, t, hp));
+    }
+    let group = w.g.units[guards[0]].group;
+    assert!(guards.iter().all(|&u| w.g.units[u].group == group), "one group");
+    assert_eq!(w.g.cities[c].guard_muster, 0);
+    // The old owner keeps only the guards of the cities it still has.
+    let kept: usize = w.g.players[old].cities.iter().map(|&o| w.g.city_guard_units(o).len()).sum();
+    assert_eq!(w.g.player_num_city_guards(old) as usize, kept);
+    assert!(w.g.map.plots[plot].units.iter().filter(|&&u| w.g.unit_is_city_guard(u)).all(|&u| w.g.units[u].owner == new));
+    let others = w.g.map.plots[plot].units.iter().filter(|&&u| w.g.units[u].owner == new && !w.g.unit_is_city_guard(u)).count();
+    assert_eq!(w.g.players[new].units.len(), units_new_before + guards.len() + others, "nothing captured: the new squad only");
+    assert_eq!(w.g.players[old].fallen.len(), fallen_before, "no fallen record");
+    (c, others)
+}
+
+/// A peaceful change of owner (a trade, a change with neither conquest nor trade, a gift, a
+/// culture revolt's transfer) gives the new owner's city its full squad of its type, whole, at
+/// once, however hurt or few the old owner's guards were.
 #[test]
-fn conquest_trade_and_flip_leave_no_guards_and_the_new_owner_musters() {
-    for how in ["conquest", "trade", "flip"] {
+fn a_peaceful_change_of_owner_gives_the_full_squad_whole() {
+    for how in ["trade", "flip", "gift", "revolt"] {
         let mut w = world();
-        let c = w.city;
+        let c = w.g.player_init_city(w.p0, 12, 5, true, true);
+        w.build(c, "BUILDING_WALLS");
         w.g.city_set_population(c, 5);
+        for u in w.g.city_guard_units(c) {
+            w.g.units[u].damage = 60;
+        }
+        w.g.unit_remove_quietly(w.g.city_guard_units(c)[0]);
         let plot = w.g.city_plot(c);
         let (units_before, fallen_before) = (w.g.players[w.p1].units.len(), w.g.players[w.p0].fallen.len());
-        if how == "conquest" {
-            w.war();
+        match how {
+            "trade" => w.g.player_acquire_city(w.p1, c, false, true, true),
+            "flip" => w.g.player_acquire_city(w.p1, c, false, false, true),
+            "gift" => w.g.city_do_task(c, TaskType::TASK_GIFT, w.p1.0 as i32, -1, false, false, false, false),
+            _ => w.g.plot_set_owner(plot, Some(w.p1), true, true),
         }
-        w.g.player_acquire_city(w.p1, c, how == "conquest", how == "trade", true);
-        let new = check_changed_hands(&w, plot, w.p0, w.p1, units_before, fallen_before);
-        w.g.city_set_occupation_timer(new, 0);
-        w.g.city_do_guards(new);
-        w.g.city_do_guards(new);
-        let guards = w.g.city_guard_units(new);
-        assert_eq!(guards.len(), 1, "{how}: the new owner musters");
-        assert_eq!(w.g.units[guards[0]].owner, w.p1);
+        let (new, others) = check_changed_hands(&w, plot, w.p0, w.p1, units_before, fallen_before, w.g.d.defines.max_hit_points);
+        // (Only a culture revolt adds units: its free defenders, beside the squad.)
+        assert_eq!(others > 0, how == "revolt", "{how}: {others} other units");
+        assert_eq!(w.g.city_guard_type(new), w.g.d.t::<UnitType>("UNIT_WALL_GUARD"), "{how}: the walls' type");
+        assert_eq!(w.g.city_guard_muster(new).stopped, Some(MusterStop::Full), "{how}");
     }
+}
+
+/// A conquest gives the new owner's city its full squad at `GUARD_CONQUEST_HP_PERCENT`; the
+/// occupation stops the muster, so a guard killed during it returns only after it ends (at the
+/// muster's HP).
+#[test]
+fn a_conquest_gives_the_full_squad_weak_and_the_occupation_holds_the_muster() {
+    let mut w = world();
+    let c = w.g.player_init_city(w.p0, 12, 5, true, true);
+    w.g.city_set_population(c, 5);
+    let plot = w.g.city_plot(c);
+    let (units_before, fallen_before) = (w.g.players[w.p1].units.len(), w.g.players[w.p0].fallen.len());
+    w.war();
+    w.g.player_acquire_city(w.p1, c, true, false, true);
+    let (new, others) = check_changed_hands(&w, plot, w.p0, w.p1, units_before, fallen_before, conquest_hp(&w.g));
+    assert_eq!(others, 0);
+    assert!(conquest_hp(&w.g) * 10 <= w.g.d.defines.max_hit_points, "extremely weak");
+    assert!(w.g.city_is_occupation(new));
+    let full = w.g.city_guard_cap(new) as usize;
+    let dead = w.g.city_guard_units(new)[0];
+    w.g.unit_kill(dead, false, None);
+    for _ in 0..3 {
+        w.g.city_do_guards(new);
+    }
+    assert_eq!((w.g.city_guard_units(new).len(), w.g.cities[new].guard_muster), (full - 1, 0));
+    assert_eq!(w.g.city_guard_muster(new).stopped, Some(MusterStop::Occupation));
+    w.g.city_set_occupation_timer(new, 0);
+    w.g.city_do_guards(new);
+    w.g.city_do_guards(new);
+    let mut hps: Vec<i32> = w.g.city_guard_units(new).iter().map(|&u| w.g.unit_curr_hit_points(u)).collect();
+    hps.sort();
+    let mut want = vec![conquest_hp(&w.g); full - 1];
+    want.push(muster_hp(&w.g));
+    assert_eq!(hps, want, "the occupation over, the fallen guard returns at the muster's HP");
+}
+
+/// Weak guards (a conquest's, the muster's) do not heal while their city is besieged, and heal
+/// as any unit in its own city once it is not.
+#[test]
+fn weak_guards_heal_only_once_the_siege_ends() {
+    let mut w = world();
+    let c = w.g.player_init_city(w.p0, 12, 5, true, true);
+    w.g.city_set_population(c, 5);
+    let plot = w.g.city_plot(c);
+    w.war();
+    w.g.player_acquire_city(w.p1, c, true, false, true);
+    let new = w.g.map.plots[plot].plot_city.unwrap();
+    let weak = w.g.city_guard_units(new);
+    let enemy = w.unit(w.p0, "UNIT_WARRIOR", 13, 5);
+    assert!(w.g.city_is_besieged(new));
+    for &u in &weak {
+        assert_eq!(w.g.unit_heal_rate(u, plot), 0);
+        w.g.unit_do_heal(u);
+        assert_eq!(w.g.unit_curr_hit_points(u), conquest_hp(&w.g), "no healing while besieged");
+    }
+    w.g.unit_kill(enemy, false, None);
+    assert!(!w.g.city_is_besieged(new));
+    for &u in &weak {
+        let rate = w.g.unit_heal_rate(u, plot);
+        assert!(rate > 0);
+        w.g.unit_do_heal(u);
+        assert_eq!(w.g.unit_curr_hit_points(u), conquest_hp(&w.g) + rate, "heals once the siege ends");
+    }
+}
+
+/// Barbarian cities follow the same rules: founded whole, mustered at low HP, conquered weak,
+/// revolted to whole (at the barbarians' squad size).
+#[test]
+fn barbarian_cities_follow_the_same_rules() {
+    let mut w = world();
+    let barbarian = w.g.barbarian_player();
+    let max = w.g.d.defines.max_hit_points;
+    let bc = w.g.player_init_city(barbarian, 20, 5, true, true);
+    w.g.city_set_population(bc, 5);
+    assert!(w.g.city_guard_units(bc).iter().all(|&u| w.g.unit_curr_hit_points(u) == max), "founded whole");
+    w.g.unit_remove_quietly(w.g.city_guard_units(bc)[0]);
+    w.g.city_do_guards(bc);
+    w.g.city_do_guards(bc);
+    let hps: Vec<i32> = w.g.city_guard_units(bc).iter().map(|&u| w.g.unit_curr_hit_points(u)).collect();
+    assert_eq!(hps.iter().filter(|&&h| h == muster_hp(&w.g)).count(), 1, "mustered at low HP: {hps:?}");
+    let plot = w.g.city_plot(bc);
+    w.g.player_acquire_city(w.p0, bc, true, false, true);
+    let taken = w.g.map.plots[plot].plot_city.expect("kept");
+    assert_eq!(w.g.cities[taken].owner, w.p0);
+    let guards = w.g.city_guard_units(taken);
+    assert_eq!(guards.len() as i32, w.g.city_guard_cap(taken));
+    assert!(guards.iter().all(|&u| w.g.unit_curr_hit_points(u) == conquest_hp(&w.g)), "conquered weak");
+    assert_eq!(w.g.player_num_city_guards(barbarian), 0);
+    let c2 = w.g.player_init_city(w.p0, 30, 5, true, true);
+    let plot2 = w.g.city_plot(c2);
+    w.g.plot_set_owner(plot2, Some(barbarian), true, true);
+    let revolted = w.g.map.plots[plot2].plot_city.expect("stands");
+    assert_eq!(w.g.cities[revolted].owner, barbarian);
+    let guards = w.g.city_guard_units(revolted);
+    assert_eq!(guards.len() as i32, w.g.city_guard_cap(revolted));
+    assert_eq!(w.g.city_guard_cap(revolted), w.g.barbarian_band_size().min(w.g.d.defines.city_guards).max(1));
+    assert!(guards.iter().all(|&u| w.g.unit_curr_hit_points(u) == max), "revolted whole");
 }
 
 #[test]
@@ -487,6 +626,43 @@ fn a_save_keeps_the_guards_their_squad_and_the_muster() {
     }
     let s = w.g.units[w.guards()[0]].squad.unwrap();
     assert_eq!(g2.squads[s].body, SquadBody::Guard(w.city));
+}
+
+/// A save in the middle of a conquered city's occupation keeps its weak guards' damage and its
+/// stopped muster; the resumed game plays on as the original (the muster after the occupation,
+/// the healing out of siege).
+#[test]
+fn a_save_keeps_a_conquered_citys_weak_guards() {
+    let mut w = world();
+    let c = w.g.player_init_city(w.p0, 12, 5, true, true);
+    w.g.city_set_population(c, 5);
+    let plot = w.g.city_plot(c);
+    w.war();
+    w.g.player_acquire_city(w.p1, c, true, false, true);
+    let new = w.g.map.plots[plot].plot_city.unwrap();
+    w.g.unit_kill(w.g.city_guard_units(new)[0], false, None);
+    w.g.city_do_guards(new);
+    w.g.player_army_sync(w.p1);
+    let mut g2 = Game::load(w.g.d, &w.g.save()).expect("a save of this build");
+    let guards = w.g.city_guard_units(new);
+    assert_eq!(g2.city_guard_units(new), guards);
+    for &u in &guards {
+        assert_eq!(g2.units[u].damage, w.g.units[u].damage);
+        assert_eq!(g2.unit_curr_hit_points(u), conquest_hp(&w.g));
+        assert_eq!((g2.units[u].group, g2.units[u].squad), (w.g.units[u].group, w.g.units[u].squad));
+    }
+    assert_eq!(g2.city_guard_muster(new), w.g.city_guard_muster(new));
+    for g in [&mut w.g, &mut g2] {
+        g.city_set_occupation_timer(new, 0);
+        g.city_do_guards(new);
+        g.city_do_guards(new);
+        for u in g.city_guard_units(new) {
+            g.unit_do_heal(u);
+        }
+    }
+    let hp = |g: &Game| g.city_guard_units(new).iter().map(|&u| (u, g.units[u].damage)).collect::<Vec<_>>();
+    assert_eq!(hp(&g2), hp(&w.g), "the resumed game plays on as the original");
+    assert_eq!(g2.city_guard_units(new).len() as i32, g2.city_guard_cap(new));
 }
 
 #[test]

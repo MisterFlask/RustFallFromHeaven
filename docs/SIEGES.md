@@ -29,18 +29,22 @@ the field's Sentinels (`battle_sentinels`, `battle_sentinel_defense`) and every 
 Code: `crates/ffh-core/src/city/guards.rs` (what a guard is, the city's guard type, founding,
 change of owner, muster, type change, and the exemptions' helpers: `unit_is_city_guard`,
 `city_guard_units`, `unit_guard_city`, `city_guard_defense`, `city_guard_type`, `city_fill_guards`,
-`city_remove_guards`, `city_do_guards`, `city_sync_guard_type`, `player_num_city_guards`);
+`city_guards_after_owner_change` and `OwnerChange`, `city_remove_guards`, `city_do_guards`,
+`city_sync_guard_type`, `player_num_city_guards`);
 `crates/ffh-core/src/engagement/siege.rs` (the siege test, the bombard's damage);
 `crates/ffh-core/src/army/squad.rs` (the body `SquadBody::Guard`); `unit_heal_rate`, `unit_bombard`,
 `city_is_bombardable`, `city_bombard_hurts`, `group_get_bombard_turns`, the city's turn and
-`player_acquire_city`. Data: the guard unit types and the unit key `city_guard` (`units.jsonc`),
-`guard_unit` and `guard_muster_change` on buildings, `CITY_GUARDS`, `GUARD_MUSTER_PERCENT` and
+`player_acquire_city` / `player_acquire_city_as`. Data: the guard unit types and the unit key
+`city_guard` (`units.jsonc`), `guard_unit` and `guard_muster_change` on buildings, `CITY_GUARDS`,
+`GUARD_MUSTER_PERCENT`, `GUARD_MUSTER_HP_PERCENT`, `GUARD_CONQUEST_HP_PERCENT` and
 `SIEGE_BOMBARD_FLOOR_PERCENT` (`rules_defines.jsonc`). The exemptions are written where each
 rule lives (`unit_can_move`, the refusals `ScrapRefusal` / `UpgradeRefusal` / `LoadRefusal` /
 `SpellRefusal::CityGuard`, `unit_is_immune_to_capture`, `unit_heal_rate`,
 `player_calculate_unit_cost_breakdown`, `city_no_military_percent_anger`, the barbarians'
 counts in `game/world.rs`), each naming the guards. Tests: `crates/ffh-core/tests/guards.rs`
-(the life cycle and every exemption), `crates/ffh-core/src/engagement/siege_tests.rs` (guards in
+(the life cycle, each kind of change of owner, the weak guards' healing and save, and every
+exemption), `crates/ffh-core/tests/capture_vassal.rs` and `tests/crusade.rs` (the hand-overs at a
+capture), `crates/ffh-core/src/engagement/siege_tests.rs` (guards in
 a battle and under a bombard), `crates/ffh-core/tests/sieges.rs`, `crates/ffh-data/tests/guards.rs`;
 the harness checks the guards' invariants every turn of every stress game
 (`ffh_harness::check`: a guard stands on a city of its owner, in no army, at most `CITY_GUARDS`
@@ -81,21 +85,59 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   Treant Guard. The Free City Charter's building: Wall Guard.
 - **Founding.** A city that is founded (a settler, a barbarian city the rules create, any other
   founding that is no change of owner) starts with all its guards (`city_guard_cap`), whole.
-- **A change of owner** (conquest, trade, gift, culture flip, liberation, a vassal's hand-over, a
-  spell): the old owner's guards are removed without any kill effect (no kill event, no capture,
-  no XP, no fallen record for Resurrection); the new owner's city starts with **none** and its
-  muster progress at 0. The one exception is the Free City Charter, which fills the new Free
-  City's guard squad at once **(default)** (docs/CARDS.md). A razed or destroyed city's guards are
-  removed the same way.
-- **Muster** (`City::guard_muster`). At the city's turn, when the city has fewer than
-  `CITY_GUARDS` guards, is not in occupation (`city_is_occupation`) and is not besieged
-  (`city_is_besieged`), its muster progress grows by `GUARD_MUSTER_PERCENT` (50) plus its
-  buildings' `guard_muster_change`; for every 100 reached one guard of the city's type is created
-  whole and the progress loses 100. So one guard every 2 turns, five in 10; the Legendary Palisade
-  (+50) and the Free City Charter's building (+50) give one every turn. A full squad has progress
-  0. A besieged port whose harbour is open musters at `PORT_SIEGE_HEAL_PERCENT` (50) of the rate.
-  An occupied city musters none, so a conquered city has no guards until its occupation ends;
-  guards a city already has when it falls into disorder stay.
+- **A change of owner** (the owner's decision, 2026-12-06: "Cities that flip starting with town
+  guards: yes, if it was flipped by culture or other peaceful means; if conquered, the town guards
+  should exist but be extremely weak"; until then the new owner's city started with none): the old
+  owner's guards are removed without any kill effect (no kill event, no capture, no XP, no fallen
+  record for Resurrection), and the new owner's city gets its **full squad** (`city_guard_cap` of
+  its new owner) of the city's guard type at once (`city_guards_after_owner_change`, once
+  `player_acquire_city` has restored its buildings), its muster progress at 0:
+  - **peaceful** (`OwnerChange::Peaceful`): every guard whole, however hurt or few the old owner's
+    were;
+  - **a conquest** (`OwnerChange::Conquest`): every guard at `GUARD_CONQUEST_HP_PERCENT` (10) of
+    its HP (6 of a Town Guard's 60, 9 of a walled city's grown 87). They heal by the usual rule
+    (`unit_heal_rate`): none while the city is besieged, else as any unit in its own city (its
+    occupation leaves `CITY_HEAL_RATE` and no building's heal: about 20% a turn).
+
+  Every path through `player_acquire_city` is one of the two (`player_acquire_city` names it from
+  its `conquest` flag; the hand-overs at a capture name it themselves, `player_acquire_city_as`):
+
+  | Path | Code | Guards |
+  |---|---|---|
+  | A unit takes the city in battle or walks into it | `unit_set_xy` (`player_pick_conquered_city_owner`) | conquest |
+  | Handed on at the capture: Give to a vassal of the old owner's civilization, Form a vassal of it (docs/VASSALS.md, section 5) | `player_give_conquered_city`, `player_form_capture_vassal` | conquest |
+  | Handed on at the capture: a human conqueror's Gift to the liberation player | `apply_conquered_city_answer` (`city_gift`) | conquest |
+  | Handed on at the capture: a crusade Host's capture to its victim, a loan general's to its borrower (docs/CRUSADE.md) | `crusade_after_city_acquired` | conquest |
+  | A liberation at a conquest (`TASK_LIBERATE` with its conquest flag; no caller in play) | `city_liberate(c, true)` | conquest |
+  | A culture revolt | `plot_do_culture` (`plot_set_owner`) | peaceful |
+  | A gift, a deal's city (`TRADE_CITIES`), a liberation | `TASK_GIFT` (`city_gift`), `TASK_LIBERATE`, `city_liberate` | peaceful |
+  | A vote's Assign City | `process_vote` | peaceful |
+  | A master's transfer to its vassal, a vassal formed of one's own cities, a capitulation into a puppet (docs/VASSALS.md) | `player_transfer_city_to_vassal`, `player_form_vassal`, `team_absorb_capitulation` | peaceful |
+  | A crusade's dissolution: the draft, the unclaimed cities, a loan general's spoils (docs/CRUSADE.md) | `crusade/dissolve.rs`, `loan_hand_over_spoils` | peaceful |
+  | A spell: Convert City (Basium, Rantine), Disrupt (the owner's culture at 0), the world spells Cultural Annexation and Purchase Charter (cards) | `spells_a.rs`, `cards/world_spells.rs` | peaceful |
+  | A new civilization of a city: a card's birth (the Sundering, the new-civilization cards, the Free City Charter), FFH2's `formEmpire` events, Hyborem's Whisper | `cards/world.rs` (`release_city`), `cf_form_empire`, `hyborems_whisper` | peaceful |
+
+  The Free City Charter keeps its rule (docs/CARDS.md): once its Wall of Stone and Charter stand,
+  the new Free City's squad is made again, whole, of Wall Guards at once, besieged or not
+  **(default)**. A razed or destroyed city's guards are removed the same way, and none are made.
+  A city guard takes no city (`unit_set_xy`): it never moves and is only made in its own city, so
+  this only stops a team at war with itself (a test's state) from having the new owner's squad
+  take its own city again, without end.
+- **Muster** (`City::guard_muster`). At the city's turn, when the city has fewer than its full
+  squad, is not in occupation (`city_is_occupation`) and is not besieged (`city_is_besieged`), its
+  muster progress grows by `GUARD_MUSTER_PERCENT` (50) plus its buildings' `guard_muster_change`;
+  for every 100 reached one guard of the city's type is created at `GUARD_MUSTER_HP_PERCENT` (25)
+  of its HP (the owner's decision, 2026-12-06: "town guards in general should respawn at low
+  health and begin healing once the town is no longer under siege"; until then it came whole) and
+  the progress loses 100. So one guard every 2 turns, five in 10; the Legendary Palisade (+50) and
+  the Free City Charter's building (+50) give one every turn. A mustered guard heals by the usual
+  rule: about 20% a turn in a city with no healing building, so whole in about 4 turns, and none
+  while the city is besieged. A full squad has progress 0. A besieged port whose harbour is open
+  musters at `PORT_SIEGE_HEAL_PERCENT` (50) of the rate. An occupied city musters none: a
+  conquered city's squad is full (and weak), and a guard killed during its occupation returns
+  only once the occupation ends **(default)**; guards a city already has when it falls into
+  disorder stay. Founding is no muster: a founded city's squad is whole. Barbarian cities follow
+  the same rules (their squad the barbarians' band size).
 - **Type change** (a wall built, bought or lost, a Wall of Stone ending): the living guards become
   the city's current type, each keeping its damage percent, at once when the city is not
   besieged, else at the first city turn on which it is not besieged (an open harbour does not
@@ -154,6 +196,10 @@ Every battle is one squad against one squad, 5 places a side on 3 lanes (the own
 `SquadBody::Guard(city)`, ranked after the garrison and before loose units; no other unit (hero,
 summon, garrison unit) can be put in it, and it is always Auto (the auto formation): the squad
 commands that move, rehome, switch off Auto or sort a squad refuse or skip guards **(default)**.
+**Soldiers do not fight in the guards' squad** (the owner's decision, 2026-12-06, asked after
+docs/AI_LOG.md, "The undefended barbarian falls, counted", found 330 of 454 siege battles were a
+lone soldier or two fighting before the guards): a soldier in a city fights in its own squad
+(its garrison's, its army's or a loose one), before the guards, as before. No rule changed.
 
 - **Guards fight last.** A squad made only of guards defends only when no other squad of the
   defenders on the plot can fight: the soldiers fight first, in the order the rule already gives
@@ -162,8 +208,9 @@ commands that move, rehome, switch off Auto or sort a squad refuse or skip guard
 - In a battle guards are ordinary fighters: placed by the auto formation, knocked back, healed,
   feared and hit like any unit. Nothing stands on top of the defending squad.
 - A guard squad never attacks and is never part of the city's sally force (docs/RAIDS.md).
-- A city with no guard and no soldier left (one just taken, before its occupation ends) falls to
-  the first unit that moves in, as any undefended city.
+- A city with no guard and no soldier left (its guards all killed, none mustered yet) falls to
+  the first unit that moves in, as any undefended city. A city just taken has its weak squad
+  (above, "A change of owner"): the next attacker has to win a battle against it.
 
 ## Siege
 
@@ -185,7 +232,8 @@ Fortress halves the damage they take from bombards, BOMBARD and SHOOT (`guard_ra
   loses `CITY_HEAL_RATE` and the city's buildings' heal **(default)**. Its own extra heal
   (promotions, a race's regeneration) and the medics on and beside the plot still work.
 - **Guards do not heal** and **fallen guards do not return**: no muster and no change of guard
-  type while the city is besieged.
+  type while the city is besieged. A guard the muster created (at `GUARD_MUSTER_HP_PERCENT`) or a
+  conquered city's weak squad (at `GUARD_CONQUEST_HP_PERCENT`) begins healing once the siege ends.
 - **A port relieved by sea** (docs/NAVAL.md, 4.5): a besieged city whose harbour is open (a sea it
   touches is not closed to its team) heals its units by half the city's own heal
   (`PORT_SIEGE_HEAL_PERCENT`), and its guards heal and muster at that share of their rate; besieged
@@ -220,8 +268,9 @@ the living and the full count, each living guard's HP left, the growth, the must
 - **The keyword Guard** (`KEYWORD_GUARD`, data/json/keywords.jsonc), its reminder a line a rule:
   `Every city has 5 guards. Their type is set by its wall building.` / `Cannot leave the city. No
   upkeep.` / `Defend when no other squad in the city can.` / `HP, defence, and magic defence grow
-  with city defence.` / `A fallen guard returns every 2 turns unless the city is besieged.` (the
-  numbers are the defines'; `crates/ffh-play/tests/keywords.rs` compares them).
+  with city defence.` / `A fallen guard returns every 2 turns at 25% HP unless the city is
+  besieged.` / `A city that changes owner gets a full squad: at 10% HP if conquered, otherwise at
+  full HP.` (the numbers are the defines'; `crates/ffh-play/tests/keywords.rs` compares them).
 - **The wall buildings' help**: `Guards: Wall Guard (HP 60, attack 30, defence 30)` (the type's
   sheet), `+25% city defence`, `-25% bombard damage to this city (not from gunpowder units)`; a
   building with a muster bonus `Guard muster: +50% per turn`. A guard type's help: `Guard of a

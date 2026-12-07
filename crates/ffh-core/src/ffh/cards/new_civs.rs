@@ -290,8 +290,9 @@ fn spell_free_city_charter(g: &mut Game, caster: UnitId, _call: &PyCall) {
         let building = g.city_building_variant(city, d.t::<BuildingType>(building));
         g.city_set_num_real_building(city, building, 1);
     }
-    // City guards (docs/SIEGES.md): the one change of owner that keeps a full squad, of Wall
-    // Guards.
+    // City guards (docs/SIEGES.md): the peaceful change of owner gave the full squad, whole; the
+    // Charter's is of Wall Guards at once, besieged or not (a new squad, no type change).
+    g.city_remove_guards(city);
     g.city_fill_guards(city);
 }
 

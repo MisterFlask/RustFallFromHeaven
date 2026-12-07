@@ -1046,7 +1046,7 @@ impl Game {
         }
 
         let team = self.players[p].team;
-        Some(self.player_found_vassal(p, civ, leader, &chosen, team, p, true, "formed"))
+        Some(self.player_found_vassal(p, civ, leader, &chosen, team, p, true, "formed", crate::city::guards::OwnerChange::Peaceful))
     }
 
     /// The new vassal of `holder` made of `cities` (its own, each once), under `leader` of `civ`:
@@ -1058,9 +1058,10 @@ impl Game {
     /// `culture_from` in it, on its plot and on the plots it works (`working_city`) becomes the
     /// new player's, and `culture_from`'s there becomes 0 (in the city too when `culture_from` is
     /// not `holder`; `holder`'s own culture on those plots then stays). With `units_pass`, the
-    /// land units of `holder` in a city but heroes pass with it. `tel_kind`: the telemetry key.
+    /// land units of `holder` in a city but heroes pass with it. `tel_kind`: the telemetry key;
+    /// `owner_change`: the change of owner the cities' new guards follow (docs/SIEGES.md).
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn player_found_vassal(&mut self, holder: PlayerId, civ: CivilizationType, leader: LeaderHeadType, cities: &[CityId], techs_from: TeamId, culture_from: PlayerId, units_pass: bool, tel_kind: &'static str) -> PlayerId {
+    pub(crate) fn player_found_vassal(&mut self, holder: PlayerId, civ: CivilizationType, leader: LeaderHeadType, cities: &[CityId], techs_from: TeamId, culture_from: PlayerId, units_pass: bool, tel_kind: &'static str, owner_change: crate::city::guards::OwnerChange) -> PlayerId {
         let d = self.d;
         let p = holder;
         let chosen = cities;
@@ -1138,7 +1139,7 @@ impl Game {
                 self.unit_convert(nu, u);
             }
 
-            self.player_acquire_city(new_player, c, false, true, false);
+            self.player_acquire_city_as(new_player, c, false, true, false, owner_change);
 
             let city = self.map.plots[plot].plot_city;
             if let Some(city) = city {

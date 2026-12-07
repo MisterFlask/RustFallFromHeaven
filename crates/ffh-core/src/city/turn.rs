@@ -542,13 +542,7 @@ impl Game {
                 self.player_disband(owner, c);
             }
 
-            TaskType::TASK_GIFT => {
-                if opt_to_i32(self.city_liberation_player(c, false)) == data1 {
-                    self.city_liberate(c, false);
-                } else {
-                    self.player_acquire_city(PlayerId::from_usize(data1 as usize), c, false, true, true);
-                }
-            }
+            TaskType::TASK_GIFT => self.city_gift(c, data1, crate::city::guards::OwnerChange::Peaceful),
 
             TaskType::TASK_LIBERATE => self.city_liberate(c, data1 != 0),
 
@@ -1686,9 +1680,29 @@ impl Game {
         }
     }
 
+    /// TASK_GIFT: city `c` goes to player `data1`, a liberation when it is the city's liberation
+    /// player (`c` dangles afterwards). Its new guards follow `owner_change` (docs/SIEGES.md): the
+    /// conqueror's Gift answer hands on a city just conquered ([`OwnerChange::Conquest`]).
+    ///
+    /// [`OwnerChange::Conquest`]: crate::city::guards::OwnerChange::Conquest
+    pub(crate) fn city_gift(&mut self, c: CityId, data1: i32, owner_change: crate::city::guards::OwnerChange) {
+        if opt_to_i32(self.city_liberation_player(c, false)) == data1 {
+            self.city_liberate_as(c, false, owner_change);
+        } else {
+            self.player_acquire_city_as(PlayerId::from_usize(data1 as usize), c, false, true, true, owner_change);
+        }
+    }
+
     /// C++ `CvCity::liberate` (CvCity.cpp:14169-14228): gives the city to
-    /// `city_liberation_player` (`CvPlayer::acquireCity`; `c` dangles afterwards).
+    /// `city_liberation_player` (`CvPlayer::acquireCity`; `c` dangles afterwards). Its new guards
+    /// (docs/SIEGES.md): a liberation at a conquest (`conquest`) hands on a city just conquered.
     pub fn city_liberate(&mut self, c: CityId, conquest: bool) {
+        use crate::city::guards::OwnerChange;
+        self.city_liberate_as(c, conquest, if conquest { OwnerChange::Conquest } else { OwnerChange::Peaceful });
+    }
+
+    /// [`Self::city_liberate`] with the change of owner its new guards follow.
+    fn city_liberate_as(&mut self, c: CityId, conquest: bool, owner_change: crate::city::guards::OwnerChange) {
         let d = self.d;
         let plot = self.city_plot(c);
         let player = self.city_liberation_player(c, conquest);
@@ -1705,7 +1719,7 @@ impl Game {
         let to = self.audience_revealed_city(c);
         self.log.msg_to(turn, to, || format!("{} liberated: player {} -> player {}", d.text.name(&self.cities[c].name), owner, player));
 
-        self.player_acquire_city(player, c, false, true, true);
+        self.player_acquire_city_as(player, c, false, true, true, owner_change);
         // `c` dangles from here on.
         self.players[player].ai_memory_count[owner][MemoryType::MEMORY_LIBERATED_CITIES] += 1;
 

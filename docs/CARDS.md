@@ -647,7 +647,7 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | P18 Founding of the Dawn Knights | Prophet | built (batch B4) |
 | P19 The Fey Court Awakens | Prophet | built (batch B4) |
 | M07 The Condottieri Free State | Merchant | built (batch B4) |
-| Free City Charter (reworked) | Engineer | built (batch B4; since 2026-11-30 its building has `guard_unit: UNIT_WALL_GUARD`, `guard_muster_change` 50 (a guard every turn) and `defender_defense` 50, and the spell fills the new Free City's guard squad at once, the one exception to a new owner starting with none **(default)**; its garrison transfer never moves guards) |
+| Free City Charter (reworked) | Engineer | built (batch B4; since 2026-11-30 its building has `guard_unit: UNIT_WALL_GUARD`, `guard_muster_change` 50 (a guard every turn) and `defender_defense` 50, and the spell makes the new Free City's guard squad again, whole, of Wall Guards at once, besieged or not **(default)**; since 2026-12-06 every peaceful change of owner gives a whole squad, docs/SIEGES.md; its garrison transfer never moves guards) |
 | Mirror Colony | Sage | built (batch B4) |
 | Rite of the Necropolis | Prophet [evil or neutral: `card_block_alignment` good] | built (batch B8; its cities start with two Pyre Zombies each) |
 | Wake the Hill Clans | Engineer | built (batch B8; the hills: 6 or more within 3 plots of its first city) |

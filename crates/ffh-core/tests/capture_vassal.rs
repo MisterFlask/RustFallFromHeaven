@@ -135,6 +135,17 @@ fn last_message(g: &Game, p: PlayerId) -> String {
     g.log.entries.iter().rev().find(|e| e.player == Some(p.0)).map(|e| e.text.clone()).unwrap_or_default()
 }
 
+/// City `c`'s guards (docs/SIEGES.md): its owner's full squad, each guard with `percent` of its
+/// HP (a conquest's `GUARD_CONQUEST_HP_PERCENT`, 100 after a peaceful change).
+fn assert_guards(g: &Game, c: CityId, percent: i32) {
+    let guards = g.city_guard_units(c);
+    assert_eq!(guards.len() as i32, g.city_guard_cap(c), "the full squad");
+    let hp = (g.d.defines.max_hit_points * percent / 100).max(1);
+    for &u in &guards {
+        assert_eq!((g.units[u].owner, g.unit_curr_hit_points(u)), (g.cities[c].owner, hp));
+    }
+}
+
 #[test]
 fn the_question_comes_before_the_losses() {
     let mut w = world(ConqueredCityChoice::Keep);
@@ -206,6 +217,9 @@ fn form_passes_the_city_at_once_to_a_new_vassal() {
     assert!(w.g.team_is_has_tech(vt, Some(theirs)), "the old owner's techs");
     assert!(!w.g.team_is_has_tech(vt, Some(ours)), "not the conqueror's");
     assert!(w.g.units.contains(warrior) && w.g.units[warrior].owner == P0 && !w.g.units[warrior].death_delay, "the conqueror's units stay");
+    // A city just conquered, handed on: the conquest's weak guards, the new vassal's.
+    assert_guards(&w.g, c, d.defines.guard_conquest_hp_percent);
+    assert_eq!(w.g.player_num_city_guards(P0), w.g.city_guard_cap(w.g.players[P0].cities[0]), "the conqueror's own city's only");
     let name = d.text.name(&w.g.cities[c].name).to_string();
     let leader_name = d.text.name(&d.leader_heads[w.g.player_get_leader_type(v).unwrap()].base.description).to_string();
     let short = d.text.name(&d.civilizations[civ1].short_description_key).to_string();
@@ -278,6 +292,7 @@ fn with_a_vassal_of_that_civilization_give_is_the_option() {
     assert_eq!(buildings(&w.g, c), full);
     assert_eq!(w.g.cities[c].culture[v], culture_before);
     assert_eq!(w.g.cities[c].culture[P1], 0);
+    assert_guards(&w.g, c, w.g.d.defines.guard_conquest_hp_percent);
     let name = w.g.d.text.name(&w.g.cities[c].name).to_string();
     let (leader, short) = (w.g.player_get_name(v), w.g.player_get_civilization_short_description(v));
     assert_eq!(last_message(&w.g, P0), format!("{name} passes to {leader} of the {short}, your vassal."));
@@ -323,6 +338,9 @@ fn a_capitulation_passes_to_the_puppet() {
     assert!(!w.g.units.contains(field) || w.g.units[field].death_delay, "the rest are lost");
     assert!(!w.g.deals.ids().into_iter().any(|dl| w.g.deals[dl].first_player == P1 || w.g.deals[dl].second_player == P1), "no deal of it left");
     assert!(w.g.teams[vt].vassal[t0], "the puppet stays the vassal");
+    for plot in plots {
+        assert_guards(&w.g, city_at(&w.g, plot), 100);
+    }
     let short = w.g.player_get_civilization_short_description(v);
     let name = w.g.player_get_name(v);
     assert_eq!(last_message(&w.g, P0), format!("The {short} capitulate: their cities pass to {name} of the {short}, your vassal."));

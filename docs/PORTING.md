@@ -91,6 +91,24 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **A city that changes owner keeps a guard squad; mustered guards come weak** (the owner's
+  decision, 2026-12-06: "if it was flipped by culture or other peaceful means [it starts with town
+  guards]; if conquered, the town guards should exist but be extremely weak (and town guards in
+  general should respawn at low health and begin healing once the town is no longer under
+  siege)"; docs/SIEGES.md, "A change of owner"). Before, a city whose owner changed lost its
+  guards and started with none. Now the old owner's guards are removed as before and the new
+  owner gets the full squad (`city_guard_cap`) of the city's guard type at once: whole after a
+  peaceful change (a culture revolt, a trade or gift, a liberation, a vote, a vassal's hand-over or
+  capitulation, a crusade's end, a spell, card or new civilization), at `GUARD_CONQUEST_HP_PERCENT`
+  (10) of their HP after a conquest (a unit taking the city, and the hand-overs at the capture: Give
+  and Form to a vassal, the Gift to its old owner, a crusade's return to its victim or borrower).
+  A guard the muster makes comes at `GUARD_MUSTER_HP_PERCENT` (25) of its HP. Weak guards heal by
+  the usual rule: not while the city is besieged (unless a port's harbour is open), then a guard's
+  heal rate a turn. Occupation still stops the muster **(default)**; a founded city's squad is
+  whole as before; barbarian cities follow the same rules; the Free City Charter still gives Wall
+  Guards at once, whole. Soldiers still do not fight in the guards' squad (the owner's decision,
+  no change). A city guard takes no city (`unit_set_xy`): only a team at war with itself, a state
+  the rules reach only in a test, made a new owner's guards take their own city.
 - **The Armageddon ending replaces most victories** (docs/ARMAGEDDON_ENDING.md; the owner's
   design, built 2026-12-06). FFH2's Tower of Mastery, Altar of the Luonnotar, religious and
   score victories are gone; the victories are conquest (at any time), domination and cultural
@@ -187,8 +205,9 @@ went wrong", below.)
   has a guard squad of up to five guards, real units of a type set by its wall building (Town
   Guard; Palisade Guard with a Palisade; Wall Guard with Walls or a Wall of Stone; the Living
   Walls' Treant Guard). FFH2 has no such units. What differs from FFH2:
-  - free defenders: a city is founded with five, a city whose owner changes loses its guards and
-    starts with none, and a city musters one every 2 turns while not occupied and not besieged
+  - free defenders: a city is founded with five, a city whose owner changes gets a full squad of
+    its own (whole after a peaceful change, at 10% HP after a conquest; 2026-12-06, above), and a
+    city musters one, at 25% HP, every 2 turns while not occupied and not besieged
     (`GUARD_MUSTER_PERCENT` 50, plus the buildings' `guard_muster_change`); guards are never trained;
   - immovable and bound to their city: they never move, attack, sally, upgrade or join an army,
     and are never captured or converted;

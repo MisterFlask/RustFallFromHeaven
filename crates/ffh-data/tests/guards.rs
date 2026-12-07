@@ -106,6 +106,10 @@ fn the_tiers_and_the_muster() {
 fn the_defines() {
     let x = &d().defines;
     assert_eq!((x.city_guards, x.guard_muster_percent), (5, 50));
+    // The owner's decision of 2026-12-06: a mustered guard comes weak, a conquered city's squad
+    // extremely weak (docs/SIEGES.md).
+    assert_eq!((x.guard_muster_hp_percent, x.guard_conquest_hp_percent), (25, 10));
+    assert!(0 < x.guard_conquest_hp_percent && x.guard_conquest_hp_percent < x.guard_muster_hp_percent && x.guard_muster_hp_percent < 100);
     assert!(x.city_guards <= x.engagement_squad_places);
     assert_eq!((x.engagement_squad_places_base, x.engagement_squad_places), (3, 5));
     assert_eq!((x.barbarian_band_size, x.barbarian_band_turns, x.barbarian_band_max), (3, 40, 5));

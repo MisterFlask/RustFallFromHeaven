@@ -188,6 +188,12 @@
   // GUARD_MUSTER_PERCENT: the muster progress a city short of guards makes at its turn while it
   //      is not besieged or occupied (plus its buildings' guard_muster_change); each 100 is a guard
   "GUARD_MUSTER_PERCENT": 50,
+  // GUARD_MUSTER_HP_PERCENT: the HP a guard the muster creates has, in percent of its max HP (it
+  //      heals by the usual rule: none while its city is besieged)
+  "GUARD_MUSTER_HP_PERCENT": 25,
+  // GUARD_CONQUEST_HP_PERCENT: the HP each guard of a conquered city's new squad has, in percent of
+  //      its max HP (a peaceful change of owner gives the squad whole)
+  "GUARD_CONQUEST_HP_PERCENT": 10,
   // SIEGE_BOMBARD_FLOOR_PERCENT: a bombard never takes a soldier in the city below this percent
   //      of its HP (a city's guards have no floor)
   "SIEGE_BOMBARD_FLOOR_PERCENT": 50,

@@ -1103,10 +1103,15 @@ played: neither variant was kept.
   garrison they lack has to come from elsewhere (3a), and the nearby units matched the band in 9
   of 44.
 - The lone soldier: 330 of the 454 siege battles were a soldier or two fighting before the
-  guards, alone. Whether a soldier in a city fights in the guards' squad is a rules question for
+  guards, alone. Whether a soldier in a city fights in the guards' squad was a rules question for
   the owner (docs/SIEGES.md); for the AI, a soldier trained during a siege buys one battle.
+  **Decided (2026-12-06): no.** Soldiers do not fight in the guards' squad; no rule changed
+  (docs/SIEGES.md, "Squads").
 - The 16 cities that changed owner without conquest (14 revolted in from the barbarians) and
-  fell back within 6 turns without guards are a rules question too.
+  fell back within 6 turns without guards were a rules question too. **Decided (2026-12-06):** a
+  city that changes owner peacefully gets its full squad whole; a conquered one gets it at 10% HP;
+  a mustered guard comes at 25% HP and heals once the siege ends (docs/SIEGES.md, "A change of
+  owner"; the entry "City guards after a change of owner" above).
 
 ## The attack estimate on fresh seeds, its cost, and `holds2`'s middle (2026-12-06; ledger only)
 

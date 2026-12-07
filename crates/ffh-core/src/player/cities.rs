@@ -14,6 +14,7 @@
 
 
 use crate::log::{LogMark, LogTag};
+use crate::city::guards::OwnerChange;
 use crate::city::City;
 use crate::controller::{CaptureVassalOffer, ConqueredCityChoice};
 use crate::defs::NUM_CITY_PLOTS;
@@ -106,10 +107,11 @@ fn apply_conquered_city_answer(g: &mut Game, p: PlayerId, c: CityId, answer: Opt
         }
         Some((ConqueredCityChoice::Gift, Some(to))) => {
             // CvMessageControl::sendDoTask(TASK_GIFT, eHighestCulturePlayer): CvNetDoTask finds
-            // the city among the (human) owner's cities.
+            // the city among the (human) owner's cities. Its guards (docs/SIEGES.md): a city just
+            // conquered, handed on, gets the conquest's.
             g.ev_city_acquired_and_kept(p, c);
             if g.cities.contains(c) && g.cities[c].owner == p {
-                g.city_do_task(c, TaskType::TASK_GIFT, to.i(), -1, false, false, false, false);
+                g.city_gift(c, to.i(), OwnerChange::Conquest);
             }
         }
         _ => {
@@ -301,8 +303,8 @@ impl Game {
         // This game's governors (docs/GOVERNORS.md): its owner's mode. A city that changed hands
         // goes to its governor once its state is restored (`city_governance_acquired`).
         self.city_governance_init(city, !is_acquired);
-        // City guards (docs/SIEGES.md): a city founded starts with all its guards; one that
-        // changed hands with none (it musters them).
+        // City guards (docs/SIEGES.md): a city founded starts with all its guards, whole; one that
+        // changes hands gets its squad once its buildings are restored (`player_acquire_city_as`).
         if !is_acquired && self.cities.contains(city) {
             self.city_fill_guards(city);
         }
@@ -312,8 +314,19 @@ impl Game {
 
     /// C++ `CvPlayer::acquireCity(pCity, bConquest, bTrade, bUpdatePlotGroups)`: transfers
     /// `old_city` to `p` (kills it and re-creates it with the carried-over state); on
-    /// conquest the raze decision goes to the controller (C++ `AI_conquerCity`) or a popup.
+    /// conquest the raze decision goes to the controller (C++ `AI_conquerCity`) or a popup. The
+    /// new owner's guards (docs/SIEGES.md): a conquest's at `GUARD_CONQUEST_HP_PERCENT`, any other
+    /// change's whole ([`Self::player_acquire_city_as`]).
     pub fn player_acquire_city(&mut self, p: PlayerId, old_city: CityId, conquest: bool, trade: bool, update_plot_groups: bool) {
+        let owner_change = if conquest { OwnerChange::Conquest } else { OwnerChange::Peaceful };
+        self.player_acquire_city_as(p, old_city, conquest, trade, update_plot_groups, owner_change);
+    }
+
+    /// [`Self::player_acquire_city`] with the change of owner its guards follow named: the
+    /// hand-overs of a city just conquered (to a vassal, a vassal formed of it, its liberation
+    /// player, a crusade's victim or a loan general's borrower) are no conquest of their own but
+    /// give the conquest's squad ([`OwnerChange::Conquest`]).
+    pub(crate) fn player_acquire_city_as(&mut self, p: PlayerId, old_city: CityId, conquest: bool, trade: bool, update_plot_groups: bool, owner_change: OwnerChange) {
         let d = self.d;
         let team = self.players[p].team;
 
@@ -677,6 +690,12 @@ impl Game {
             }
 
             self.map_verify_unit_valid_plot();
+        }
+
+        // City guards (docs/SIEGES.md, "A change of owner"): the new owner's full squad of the
+        // city's type (its buildings restored above), whole or at the conquest's HP.
+        if self.cities.contains(new_city) {
+            self.city_guards_after_owner_change(new_city, owner_change);
         }
 
         let old_team = self.players[old_owner].team;

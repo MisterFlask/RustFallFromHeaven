@@ -143,7 +143,14 @@ fn a_civilization_of_eight_cities_loses_its_two_farthest_to_a_faction_of_its_own
     // Exactly its 2 warriors: the parent is left with only its hero, which never defects.
     let units: Vec<UnitId> = g.map.plots[plots[1]].units.clone();
     assert_eq!(units.iter().filter(|&&u| g.units[u].owner == np && g.units[u].unit_type == warrior).count(), 2, "with its garrison");
-    assert_eq!(g.players[np].units.len(), 2, "no unit defects: the parent has only its hero");
+    assert_eq!(soldiers(&g, np).len(), 2, "no unit defects: the parent has only its hero");
+    // A peaceful change of owner: each seceded city has its full guard squad, whole (docs/SIEGES.md).
+    for &q in &plots {
+        let c = g.map.plots[q].plot_city.unwrap();
+        let guards = g.city_guard_units(c);
+        assert_eq!(guards.len() as i32, g.city_guard_cap(c));
+        assert!(guards.iter().all(|&u| g.units[u].owner == np && g.units[u].damage == 0));
+    }
     assert!(g.units.contains(hero) && g.units[hero].owner == p0, "the hero stays with the parent");
 
     // Independent, at peace, -4 both ways, its parent's techs (not its cards), met who its parent met.
@@ -340,6 +347,11 @@ fn field_army(g: &mut Game, target: PlotIdx, from: i32, n: usize) -> Vec<UnitId>
     plots[..n].iter().map(|&q| warrior(g, PlayerId(0), q)).collect()
 }
 
+/// Player `p`'s units but its cities' guards (a seceded city gets its own squad, docs/SIEGES.md).
+fn soldiers(g: &Game, p: PlayerId) -> Vec<UnitId> {
+    g.players[p].units.iter().copied().filter(|&u| !g.unit_is_city_guard(u)).collect()
+}
+
 fn owned_by(g: &Game, u: UnitId, p: PlayerId) -> bool {
     g.units.contains(u) && g.units[u].owner == p
 }
@@ -357,8 +369,8 @@ fn the_nearest_units_defect_up_to_the_seceded_share_of_the_parents_strength() {
     assert_eq!(g.city_plot(capital), target);
     // 12 warriors after the split (no garrison went), 2 of 8 cities seceded: 3 warriors' worth.
     assert_eq!(12 * s * 2 / 8, 3 * s);
-    assert_eq!(g.players[np].units.len(), 3, "3 defect");
-    for &u in &g.players[np].units {
+    assert_eq!(soldiers(&g, np).len(), 3, "3 defect");
+    for u in soldiers(&g, np) {
         assert_eq!(g.unit_plot(u), target, "in the faction's capital");
         assert_eq!(g.d.type_name(g.units[u].unit_type), "UNIT_WARRIOR");
     }
@@ -413,7 +425,7 @@ fn the_last_unit_in_a_city_of_the_parent_stays() {
         let stayed = guards.iter().filter(|&&u| owned_by(&g, u, p0)).count();
         assert_eq!(stayed, 1, "{in_city} in the city: one stays");
         // 11 + `in_city` warriors x 2/8: 3 defect, a guard first when one may go.
-        assert_eq!(g.players[np].units.len(), 3);
+        assert_eq!(soldiers(&g, np).len(), 3);
         let far_gone = far.iter().filter(|&&u| !g.units.contains(u)).count();
         assert_eq!(far_gone, 3 - (in_city - 1), "the rest from the nearest far units");
         assert!(far[..far_gone].iter().all(|&u| !g.units.contains(u)), "nearest first");
@@ -434,7 +446,7 @@ fn a_faction_never_ends_stronger_than_its_parent() {
         let army = field_army(&mut g, target, 1, 8);
         let np = world::next_player(&g);
         sd::fire_sundering(&mut g, 0);
-        assert_eq!(g.players[np].units.len(), garrison + expected, "garrison {garrison}");
+        assert_eq!(soldiers(&g, np).len(), garrison + expected, "garrison {garrison}");
         assert_eq!(army.iter().filter(|&&u| owned_by(&g, u, p0)).count(), 8 - expected);
         assert!(g.crusade_military_strength(np) <= g.crusade_military_strength(p0));
     }
@@ -455,7 +467,7 @@ fn a_defector_leaves_its_army_and_the_game_saves() {
     let np = world::next_player(&g);
     sd::fire_sundering(&mut g, 0);
     // 12 warriors x 2/8: 3 defect, all from the army.
-    assert_eq!(g.players[np].units.len(), 3);
+    assert_eq!(soldiers(&g, np).len(), 3);
     let left: Vec<UnitId> = members.iter().copied().filter(|&u| g.units.contains(u)).collect();
     assert_eq!(left.len(), 1);
     assert_eq!(g.army_units(a), left, "the army keeps the one left");

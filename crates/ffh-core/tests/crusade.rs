@@ -399,6 +399,11 @@ fn a_victims_recaptured_city_returns_at_once_and_never_enters_the_pool() {
     g.unit_set_xy(hu, 3, 10, false);
     let city = g.map.plots[g.map.plot_idx(3, 10).unwrap()].plot_city.unwrap();
     assert_eq!(g.cities[city].owner, B, "returned to the victim at once");
+    // Its guards (docs/SIEGES.md): a city just conquered, handed on, has the conquest's squad.
+    let weak = (g.d.defines.max_hit_points * g.d.defines.guard_conquest_hp_percent / 100).max(1);
+    let guards = g.city_guard_units(city);
+    assert_eq!(guards.len() as i32, g.city_guard_cap(city));
+    assert!(guards.iter().all(|&u| g.unit_curr_hit_points(u) == weak), "the conquest's weak guards");
     assert!(g.players[host].cities.is_empty());
     g.crusade_dissolve(id, Dissolution::Objective);
     assert_eq!(g.crusade_reports.last().unwrap().pool, 0, "never entered the pool");
