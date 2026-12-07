@@ -31,6 +31,10 @@ use crate::view::View;
 /// research (`research::siege_offense`), so both read the same notion of clear superiority.
 pub(crate) const TOTAL_WAR_RATIO: i64 = 140;
 
+/// Turns of war after which a winner sells the war (the cash-out) even while its army is on its
+/// way ([`crate::campaign::under_way`]): ten turns before peace can be made, then the march.
+const MARCH_ON_TURNS: i32 = 30;
+
 /// The terms of [`relation`] (what each is, and its value), in its order; they sum to it. The
 /// human's diplomacy screen shows them as the reasons of an attitude.
 pub fn relation_parts(g: &Game, p: PlayerId, other: PlayerId) -> Vec<(&'static str, i32)> {
@@ -352,6 +356,18 @@ pub fn manage(g: &mut Game, v: &View) {
         let quiet = !wanted && quiet_war(g, team, enemy);
         if !wanted && !winner_initiated && !quiet {
             continue;
+        }
+        // Do not sell a war whose army is on its way: the cash-out after ten turns sold wars
+        // declared with the army a march away from their cities before it arrived (the war's
+        // stacks committed to a city of theirs, the force covering it, the ring two plots out
+        // within reach). Not past `MARCH_ON_TURNS` of war.
+        if winner_initiated && !wanted && !quiet && g.teams[team].ai_at_war_counter[enemy] <= MARCH_ON_TURNS {
+            if let Some((city, eta)) = crate::campaign::under_way(g, p, enemy) {
+                crate::trace!(g, p, "fights on against team {:?}: its army marches on {} ({} turns from it)", enemy, g.cities[city].name, eta);
+                let counter = g.teams[team].ai_at_war_counter[enemy] as i64;
+                g.tel_decision(p, "peace", &format!("team {}", enemy.0), "march_on", eta as i64, || Obj::new().i("city", city.0 as i64).i("counter", counter).i("eta", eta as i64).end());
+                continue;
+            }
         }
         let item = TradeData { item_type: TradeableItem::TRADE_PEACE_TREATY, data: 0, offering: false, hidden: false };
         if !can_talk(g, p, other) || !g.player_can_trade_item(p, other, &item, true) || !g.player_can_trade_item(other, p, &item, true) {

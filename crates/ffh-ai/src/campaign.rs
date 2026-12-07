@@ -940,6 +940,50 @@ pub fn tagged(g: &Game, grp: GroupId) -> Option<PlotIdx> {
     g.group_ai_get_mission_ai_plot(grp)
 }
 
+/// Turns within which the stacks of an operation under way ([`under_way`]) reach the assembly
+/// ring of its target (the flood of [`approach`]).
+pub(crate) const MARCH_TURNS: i32 = 12;
+
+/// Our operation against `enemy` is under way (diplomacy's cash-out, docs/AI.md "Diplomacy"):
+/// the campaign's target is a city of theirs, the force on its landmass covers it, the stacks
+/// committed to it hold the force it needs, and the nearest of them reaches the ring two plots
+/// from it within [`MARCH_TURNS`] turns. The target city and those turns (0: there). A pure
+/// read of the game: the operation of this turn's plan, as [`choose_target`] chooses it.
+pub(crate) fn under_way(g: &Game, p: PlayerId, enemy: TeamId) -> Option<(CityId, i32)> {
+    let (cand, need, feasible) = choose_target(g, p)?;
+    if !cand.civ || !feasible || g.players[g.cities[cand.city].owner].team != enemy {
+        return None;
+    }
+    let (tx, ty) = g.map.xy(cand.plot);
+    let mut lead: Option<(i32, UnitId)> = None;
+    let mut committed = 0;
+    for &grp in &g.players[p].groups {
+        if tagged(g, grp) != Some(cand.plot) {
+            continue;
+        }
+        let Some(h) = g.group_get_head_unit(grp) else { continue };
+        committed += g.groups[grp].units.iter().filter(|&&u| fights(g, u)).count() as i32;
+        let d = g.plot_distance(g.units[h].x, g.units[h].y, tx, ty);
+        if lead.map_or(true, |(b, bu)| (d, h) < (b, bu)) {
+            lead = Some((d, h));
+        }
+    }
+    let (d, h) = lead?;
+    if committed < need {
+        return None;
+    }
+    if d <= 2 {
+        return Some((cand.city, 0));
+    }
+    let on_ring = |r: &crate::reach::Reached| {
+        let (rx, ry) = g.map.xy(r.plot);
+        g.plot_distance(rx, ry, tx, ty) == 2 && g.map.plots[r.plot].plot_city.is_none()
+    };
+    let mut flood = crate::reach::Flood::default();
+    let reach = flood.run_nearest(g, h, MARCH_TURNS, false, |r| on_ring(&r));
+    reach.iter().filter(|r| on_ring(r)).map(|r| r.turns).min().map(|t| (cand.city, t))
+}
+
 /// Move the group to `dest`; when the rules find no path, to the reached plot nearest it.
 fn go(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, dest: PlotIdx, tp: PlotIdx) {
     let here = g.unit_plot(u);

@@ -32,6 +32,180 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## War and peace churn, counted; the march on (2026-12-07; Phase 2; kept)
+
+docs/AI.md, Diplomacy, "The march on". The wars between civilizations that end in peace with no
+city changing hands, counted and sorted, and the largest failure among them measured with a fix.
+
+Setup: seeds 1-12, 300 turns, Quick, Standard, six civs, base `84c1fba4`. The wars were read from
+telemetry with a throwaway instrument on a scratch branch (checksums unchanged). It records:
+- each war's cause and each peace's cause;
+- per war and turn, the declarer's operation and the distance of its army.
+
+A war is one pair of teams, from the declaration to the peace or turn 300.
+
+1. **Why it made sense.**
+   - *The wars.* There were 289 wars between civilizations. By how they began:
+
+     | how it began | wars | a city changed hands | peace, no city | open at turn 300 | a side died |
+     |---|---|---|---|---|---|
+     | the planner, war of expansion | 77 | 36 | 34 | 6 | 1 |
+     | the planner, dogpile | 37 | 14 | 21 | 1 | 1 |
+     | a vassal or master joins its partner's war | 65 | 7 | 32 | 14 | 12 |
+     | declared on the target's vassal or master too | 43 | 7 | 21 | 12 | 3 |
+     | inherited by a vassal agreement | 19 | 2 | 8 | 5 | 4 |
+     | a raid war escalated | 18 | 5 | 13 | 0 | 0 |
+     | other (deals, a pact, a hired war) | 30 | 5 | 15 | 2 | 8 |
+
+     - The joined wars end mostly with their partner's peace (29 of the 32 that ended in peace
+       with no city). They cost little: the side that joined lost 17 units, the other 27.
+     - The planner's wars (114) are the wars this AI chose:
+       - 50 took or lost a city. The declarer took 76 cities, the target 4.
+       - 55 ended in peace with no city, after 11 turns at the median. The declarer lost 173
+         units and killed 217, and took 1,485 gold in tribute.
+       - 7 were open at turn 300; in 2 a side died.
+   - *The planner's wars by what the declarer's army did.* "At their city" means 3 or more of
+     its units within 2 plots of one of the target's cities.
+
+     | kind | wars | units lost, declarer / target | tribute to the declarer | how they ended |
+     |---|---|---|---|---|
+     | 1. the army never at their city | 31 | 78 / 63 | 620 | the declarer's cash-out 11, quiet war 8, a vassal agreement 5, open 4, a partner's peace 2, the declarer's peace 1 |
+     | 2. at their city, no attack on it | 26 | 125 / 139 | 725 | the declarer's cash-out 10, a vassal agreement 6, the target's cash-out 3, open 3, a partner's peace 2, the target died 1, the declarer's peace 1 |
+     | 3. attacked a city, took none | 7 | 34 / 74 | 140 | a vassal agreement 3, other 4 |
+     | 4. took a city | 48 | 387 / 882 | 430 | a vassal agreement 17, the target died 15, the declarer's cash-out 8, other 8 |
+     | 4b. lost a city | 2 | 37 / 9 | -170 | |
+
+     Kinds 1 and 2 are the counted failure: 57 of the 114 wars. In them the declarer lost 203
+     units and killed 202. Their largest ending is the declarer's own cash-out (21): the winner
+     sold, after ten turns, a war it was winning, before its army reached or attacked a city.
+   - *The cash-outs.* Over every path, 51 cash-outs were accepted:
+     - by the army's record: 20 never at their city, 20 at their city with no attack, 8 after
+       taking a city, 2 after an attack, 1 after losing one;
+     - 26 of them for nothing (a white peace, the tribute 0).
+   - *Kind 1's cause is the declaration.* A war is declared once the army is staged within 3
+     plots of our city nearest the target's cities (or after 40 turns of waiting: 9 of kind 1's
+     31, 6 of the 48 that took a city). The war of expansion reaches a target up to 16 plots from
+     that city.
+     - At the median, kind 1's operation targeted a city 14.5 plots from our nearest city, and
+       its army stood 12.5 plots from it at the declaration. In the wars that took a city, both
+       were 6.0.
+     - In kind 1, 19 armies never came within 2 plots of the target, 11 had no path to it at
+       some point, and 7 overseas wars had no operation.
+     - Every war that took a city had its army within 2 plots of one by its tenth turn (48 of
+       48), the turn the cash-out may begin.
+     - Wars that took a city, by the army's distance from the target at the declaration:
+
+       | plots | 0-3 | 4-6 | 7-9 | 10-14 | 15+ | no army |
+       |---|---|---|---|---|---|---|
+       | took a city | 25 of 47 | 16 of 26 | 3 of 13 | 2 of 15 | 2 of 5 | 0 of 8 |
+
+     - The same, by the planner's reach (our nearest city to theirs):
+
+       | reach | 0-6 | 7-11 | 12-16 | overseas |
+       |---|---|---|---|---|
+       | took a city | 37 of 67 | 7 of 16 | 4 of 22 | 0 of 9 |
+
+   - The fix measured here takes the ending: no cash-out while the operation is under way. It
+     is the operation's own test that "Wars: no peace sold before the war is decided" below
+     (2026-10-21) asked for in place of a turn count. The cause at the declaration is left open
+     (point 3).
+2. **What the games showed.**
+   - *The rule* (`campaign::under_way`, read by `diplomacy::manage`). It applies to a winner
+     that would offer the cash-out, after more than 10 and at most 30 turns of war
+     (`MARCH_ON_TURNS`). The winner does not offer it while its operation against that enemy is
+     under way:
+     - the campaign's target (`choose_target`) is a city of theirs, and feasible;
+     - the stacks committed to it (`MISSIONAI_ASSAULT`) hold the force it needs;
+     - the nearest of them reaches the ring 2 plots from it within 12 turns (`MARCH_TURNS`, the
+       flood of `approach`).
+
+     Telemetry `peace` / `march_on`. It was measured behind a switch, since removed.
+   - *At its firings.* 30 of the 51 accepted cash-outs had stacks committed against the enemy.
+     - I forked each on the turn of the cash-out: saved at the turn before, 30 turns, 4 rolls a
+       side, the rule on against off (`tools/ai-branch.sh`).
+     - The rule fired at 12. By the army's record, 7 were at their city with no attack, 3 never
+       there, and 2 after a city taken. By how the war began: 5 wars of expansion, 2 dogpiles, 4
+       escalated raid wars, 1 other.
+     - The other 18 were not under way: the target not theirs or infeasible, the committed force
+       under the need, or the ring beyond 12 turns (not broken down).
+
+     | per firing, over 30 turns | on | off | difference (t over the 12 firings) |
+     |---|---|---|---|
+     | the winner's cities | +1.15 | +0.92 | +0.23 (1.3) |
+     | rolls in which the winner gained a city | 32 of 48 | 27 of 48 | |
+     | the enemy's cities | -0.15 | +0.19 | -0.33 (-1.8) |
+     | the enemy's army (units) | +7.8 | +10.0 | -2.2 (-1.5) |
+     | the enemy's power | +63 | +75 | -12 (-1.9) |
+     | the winner's army (units) | +9.4 | +9.3 | +0.1 (0.1) |
+     | the winner's power | +52 | +57 | -5.5 (-0.6) |
+     | the winner's gold | +57 | +50 | +7 (0.4) |
+     | the winner's research | +73 | +72 | +1.5 (0.1) |
+     | the winner's wars at the end | 0.46 | 0.88 | -0.42 (-1.1) |
+
+     - The winner's cities rose at 6 firings, held at 2 and fell at 4 (by 0.25-0.75 a firing).
+       The enemy's fell at 6, held at 3 and rose at 3.
+     - The war held is paid for: the army, gold and research are flat.
+     - Off, the winner is at more wars 30 turns later (0.88 against 0.46): the war it sold is
+       not its last.
+   - *The war count, the same seeds with the rule* (instrumented; 6 of the 12 games identical,
+     the checksums those of the uninstrumented games):
+     - It fired in about 35 wars, on 104 player-turns. Most held the war 1-2 turns, with the army
+       already at the ring (an eta of 0).
+     - Wars between civilizations: 289 -> 259. The planner's: 114 -> 119, of which:
+       - a city changed hands in 50 -> 55 (the declarer took 76 -> 80, the target 4 -> 9);
+       - peace with no city in 55 -> 54; open at turn 300 in 7 -> 6;
+       - the median length was 11.5 -> 14 turns.
+     - By kind: never at their city 31 -> 33, at their city with no attack 26 -> 26, attacked
+       7 -> 5, took a city 48 -> 53.
+     - The declarer's cash-out still ended 22 of kinds 1 and 2 (21 before). The rule holds the
+       war while the army marches; it does not stop a war from being sold once the army stands
+       at the city and does not attack, nor one whose army never set out.
+   - *Guardrail* (`tools/agents/ab.sh`, seeds 1-24, 300 turns, against `84c1fba4`). 12 of the 24
+     games are identical.
+     - Cities captured from civilizations: 373 -> 363. By the barbarians: 112 -> 127. From
+       them: 132 -> 143.
+     - Wars declared: 541 -> 505. Peace treaties: 472 -> 450. Raid wars: 155 -> 115.
+       Eliminations: 51 -> 53.
+     - At turn 300: cities 5.4 -> 5.5, population 37.9 -> 38.5, techs 51.4 -> 51.2, military
+       37.6 -> 38.4, research 302 -> 323. At turn 200, research 148.8 -> 136.0.
+   - *Probes* (seeds 1-12, the probe in slot 0). Neither probe falls.
+     - The Rush (Hippus) held 88 -> 93 cities at turn 300: more in 2 games, fewer in none, 8
+       games identical. Cities captured from civilizations in its games: 244 -> 240.
+     - The Horde (Doviello) held 63 -> 81: more in 5 games, fewer in 1, 4 identical. Captures:
+       189 -> 202.
+   - *Cost.* Each seed was played with the base and the change back to back in one CPU slot.
+     - Game CPU was 0.978 of the base (the median of the per-seed ratios); 734 s -> 711 s in all.
+     - The median game took 87 -> 92 ms a turn (the budget is 100).
+     - The slowest turn: 863 -> 824 ms in the median game; 3.48 s -> 4.86 s at the worst
+       (seed 13, a game that diverged).
+     - Slowest turns are host noise at this load. Seed 16, an identical game, went 2.03 s
+       -> 3.65 s; seed 24, identical too, 3.48 s -> 2.09 s.
+     - The read runs only on a winner's cash-out turns: one `choose_target` and one 12-turn
+       flood.
+3. **What it implies.**
+   - **The march on, kept on its firings.** A cash-out held while the army marches turns into a
+     city at some of its firings, and the enemy is weaker 30 turns on; the war costs no more. It
+     is the operation's own test in place of a turn count. Over whole games it moves the count
+     little (the planner's wars that took a city 50 -> 55, peace with no city 55 -> 54): most of
+     the churn is in kinds 1 and 2, which it does not reach. Past 30 turns of war the cash-out
+     goes ahead as before.
+   - **Kind 1's cause is open: the declaration with the army far from its target.** Of the
+     planner's 31 wars where the army never reached their city, the rule fired at 1 (and at 2
+     escalated raid wars like them). Most of the others were not under way: infeasible, without
+     a path, or not committed. Two candidates, each to be judged at its firings by forks at the
+     declaration:
+     - declare only with the army within about 6 plots of the operation's target, marching to
+       the border before the war;
+     - a shorter land reach for the war of expansion. At 12-16 plots it took a city in 4 of 22
+       wars, and overseas in 0 of 9.
+   - **Kind 2: the army at their city that does not attack** (26 of the planner's wars; 7 of the
+     12 firings were wars like them). The rule keeps those wars open; whether the army then
+     attacks is the strike's question (Phase 1c, "The go-on gate and the strike's 60-89%").
+   - **The cash-out for nothing** (26 of 51): a winner ending a war for a white peace when the
+     loser cannot pay. Whether it should is open.
+   - **The joined wars** (a vassal or master joining its partner's war, 65 of the 289) end with
+     their partner's peace and cost little; nothing to fix there.
+
 ## City guards after a change of owner (2026-12-06; a rules change, and the AI's head count kept)
 
 The owner answered the two rules questions of "The undefended barbarian falls, counted" (below):

@@ -1986,6 +1986,25 @@ bare peace offer is refused while our army stands there with three times theirs.
 expert's test the 30-turn rule lacked (docs/AI_LOG.md, "Wars"): sell the war when the next city
 is out of reach, fight on when it is close.
 
+**The march on (`campaign::under_way`; 2026-12-07).** The cash-out may begin after ten turns of
+war, and it sold wars whose army was still on its way. Of the 114 wars the planner declared on
+seeds 1-12, 31 never had the army at a city of theirs and 26 had it there without an attack; the
+declarer's own cash-out ended 21 of them (docs/AI_LOG.md, "War and peace churn, counted; the
+march on"). A winner now does not offer the cash-out while its operation against that enemy is
+under way, up to 30 turns of war (`MARCH_ON_TURNS`):
+- the campaign's target (`choose_target`) is a city of theirs, and feasible;
+- the stacks committed to it (`MISSIONAI_ASSAULT`) hold the force it needs;
+- the nearest of them reaches the ring 2 plots from the target within 12 turns (`MARCH_TURNS`,
+  the flood of `approach`).
+
+At its 12 firings, over 30 turns, the winner held 0.23 more cities and the enemy 0.33 fewer;
+the army, gold and research were flat. Over whole games it moves the count little (the
+planner's wars that took a city 50 -> 55, peace with no city 55 -> 54). Telemetry: `peace` /
+`march_on`. Still open: wars
+declared with the army far from its target. A war is declared once the army is staged at our
+city nearest theirs, up to 16 plots from the target; a war declared from 10 or more plots took a
+city 4 times in 20.
+
 **Quiet wars end (`quiet_war`; once switch `QUIET_PEACE`).** More Naval AI makes peace in a war of
 10+ turns where nothing happens and no stack is moving (`AI_doWar`). Here: past 15 turns, less
 than two attacks' worth of war success on both sides, no army of ours near their cities nor of
