@@ -32,10 +32,13 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
-## War and peace churn, counted; the march on (2026-12-07; Phase 2; kept)
+## War and peace churn, counted; the march on (2026-12-07; Phase 2; kept on judgment)
 
 docs/AI.md, Diplomacy, "The march on". The wars between civilizations that end in peace with no
 city changing hands, counted and sorted, and the largest failure among them measured with a fix.
+The fix is kept on judgment: at its firings and over whole games it showed no measurable gain
+(point 3). A second review round extended it to the enemy's peace offer (point 2, "The hold on
+the enemy's offer"), measured on the rebased lineage.
 
 Setup: seeds 1-12, 300 turns, Quick, Standard, six civs, base `84c1fba4`. The wars were read from
 telemetry with a throwaway instrument on a scratch branch (checksums unchanged). It records:
@@ -78,10 +81,12 @@ A war is one pair of teams, from the declaration to the peace or turn 300.
      Kinds 1 and 2 are the counted failure: 57 of the 114 wars. In them the declarer lost 203
      units and killed 202. Their largest ending is the declarer's own cash-out (21): the winner
      sold, after ten turns, a war it was winning, before its army reached or attacked a city.
-   - *The cash-outs.* Over every path, 51 cash-outs were accepted:
+   - *The cash-outs.* Over every path, 51 accepted cash-outs ended wars (20 more ended raid
+     wars):
      - by the army's record: 20 never at their city, 20 at their city with no attack, 8 after
        taking a city, 2 after an attack, 1 after losing one;
-     - 26 of them for nothing (a white peace, the tribute 0).
+     - 30 of them for nothing: the deal carried only the peace treaty (21 carried gold). First
+       written as 26.
    - *Kind 1's cause is the declaration.* A war is declared once the army is staged within 3
      plots of our city nearest the target's cities (or after 40 turns of waiting: 9 of kind 1's
      31, 6 of the 48 that took a city). The war of expansion reaches a target up to 16 plots from
@@ -153,10 +158,48 @@ A war is one pair of teams, from the declaration to the peace or turn 300.
      - The war held is paid for: the army, gold and research are flat.
      - Off, the winner is at more wars 30 turns later (0.91 against 0.45): the war it sold is
        not its last.
+     - **By where the army stood** (the eta in each fork's one-turn check). At 6 firings the
+       lead stack already stood at the ring (an eta of 0); at 5 it was 2-6 turns out.
+
+       | per firing, over 30 turns | eta 0 (6 firings) | eta 2-6 (5 firings) |
+       |---|---|---|
+       | the winner's cities, on - off (t) | +0.50 (1.9) | -0.05 (-0.2) |
+       | rolls in which the winner gained a city, on / off | 16 / 10 of 24 | 14 / 15 of 20 |
+       | the enemy's power, on - off (t) | -18 (-3.5) | -8 (-0.5) |
+
+       The gain is all at the ring. Where the army was still marching, the case the rule is
+       named for, the forks show none.
+   - *What the rule overrides at the ring.* It is read before the cash-out's at-gates test
+     (`fight_on`, docs/AI.md "Peace by the forces at the front": the tribute against what the
+     army at their gates is worth), and `under_way` answers an eta of 0 whenever the lead stack
+     is within 2 plots of the target. So with the committed force at the ring the rule decides
+     in place of that test, for up to 30 turns of war, and never weighs the tribute. At 4 of the
+     6 eta-0 forks the base had sold the war for nothing; with a tribute of 0, `fight_on` lets a
+     sale through only when the forces at the front show no edge. The two estimators disagree
+     there. Read with a throwaway instrument on the rebased lineage (the march on on
+     `e93cb0c9`, seeds 1-24, 143 firings in 35 wars, checksums unchanged):
+     - at 90 of the 143 firings the at-gates test would have held the war anyway (67 at the
+       ring, 23 marching); the rule changed the decision at 53: 35 at the ring, 18 marching;
+     - at 12 of the 35 at the ring, the tribute paid for the edge the front showed;
+     - at the other 23 the front showed no edge. At 16 of them 1-4 of our units stood within 2
+       plots of their city: the lead stack at the ring, the rest of the committed force still on
+       its way, which `under_way` counts and the front does not. At the other 7 their army stood
+       at our cities in like numbers (8-10 of theirs against 9-12 of ours).
+     - The enemy's army at our cities, which the front weighs, is left out of the march on
+       (their army was at our cities at 16 of the 53 changed decisions). The rule acts only for
+       a winner (peace worth more to the enemy, a value that weighs their front against ours),
+       yields once the war is being lost (`want_peace`, by war success), and ends at 30 turns.
+       That is the reason it is left out; whether holding is right where their army stands at
+       our cities in like numbers (7 of the 35 at the ring) was not measured on its own.
    - *The war count, the same seeds with the rule* (instrumented; 6 of the 12 games identical,
      the checksums those of the uninstrumented games):
-     - It fired in 21 wars (a winner and an enemy), on 82 player-turns. In 11 of them it held
-       the war 1-2 turns; at 60 of the 82 the army was already at the ring (an eta of 0).
+     - It fired in 21 wars (a winner and an enemy), on 82 player-turns. In 11 of them it fired
+       on 1-2 turns only; at 60 of the 82 the army was already at the ring (an eta of 0).
+     - Its firings did not always hold the war. In 6 of the 24 wars with firings where neither
+       side was a vassal, the enemy's own peace offer, taken by the winner, ended the war within
+       a turn of a firing (4 of them white peaces; in 1 the enemy had become the winner and was
+       paid): the rule read only the winner's own offer. Some of the wars that fired on 1-2
+       turns only are these, and they are the reason for the hold on the enemy's offer below.
      - First counted as 35 wars and 104 player-turns, with the rule read before the deal's
        check. 22 of those turns (in 15 wars, 14 of them wholly) offered no peace: the winner
        was a vassal at 15, the enemy at 5, and the check failed otherwise at 2. Read after the
@@ -164,12 +207,18 @@ A war is one pair of teams, from the declaration to the peace or turn 300.
      - Wars between civilizations: 289 -> 259. The planner's: 114 -> 119, of which:
        - a city changed hands in 50 -> 55 (the declarer took 76 -> 80, the target 4 -> 9);
        - peace with no city in 55 -> 54; open at turn 300 in 7 -> 6;
-       - the median length was 11.5 -> 14 turns.
+       - the median length was 11 -> 12 turns, a war that ended in a side's death ending
+         there (11.5 -> 14 when such a war is counted to turn 300, as first written); for the
+         wars that ended in peace with no city, 11 -> 12.
      - By kind: never at their city 31 -> 33, at their city with no attack 26 -> 26, attacked
        7 -> 5, took a city 48 -> 53.
-     - The declarer's cash-out still ended 22 of kinds 1 and 2 (21 before). The rule holds the
-       war while the army marches; it does not stop a war from being sold once the army stands
-       at the city and does not attack, nor one whose army never set out.
+     - The declarer's cash-out still ended 22 of kinds 1 and 2 (21 before): the counted failure
+       did not move. The rule holds a war up to 30 turns of war, mostly with the committed force
+       already at the ring (60 of 82 firings at an eta of 0). A war is sold as before once the
+       stacks committed to the target fall under the force it needs, when its army never set
+       out, or past 30 turns.
+     - Accepted cash-outs that ended wars: 51 -> 42 (20 -> 20 ended raid wars); those for
+       nothing (the deal only the treaty) 30 -> 19.
    - *Guardrail* (`tools/agents/ab.sh`, seeds 1-24, 300 turns, against `84c1fba4`). 12 of the 24
      games are identical.
      - Cities captured from civilizations: 373 -> 363. By the barbarians: 112 -> 127. From
@@ -178,11 +227,18 @@ A war is one pair of teams, from the declaration to the peace or turn 300.
        Eliminations: 51 -> 53.
      - At turn 300: cities 5.4 -> 5.5, population 37.9 -> 38.5, techs 51.4 -> 51.2, military
        37.6 -> 38.4, research 302 -> 323. At turn 200, research 148.8 -> 136.0.
-   - *Probes* (seeds 1-12, the probe in slot 0). Neither probe falls.
+   - *Probes* (seeds 1-12, the probe in slot 0). They do not settle either way: 12 games, most
+     of them diverged in the Horde's.
      - The Rush (Hippus) held 88 -> 93 cities at turn 300: more in 2 games, fewer in none, 8
        games identical. Cities captured from civilizations in its games: 244 -> 240.
+       Eliminations: 43 -> 47.
      - The Horde (Doviello) held 63 -> 81: more in 5 games, fewer in 1, 4 identical. Captures:
-       189 -> 202.
+       189 -> 202. Eliminations: 26 -> 34.
+     - A probe that gains reads as the standard AI faring worse against it (docs/PROBES.md).
+       But the Horde makes peace as the standard AI does (`probes.rs`, `peace_stance`), so the
+       rule fires for the probe itself: in seed 3, played again with the rebased build, the
+       Horde fired it on 4 turns (81-84, eta 4 -> 1). Its gain cannot be told apart from its
+       own march on; neither probe is read as a verdict.
    - *Cost.* Each seed was played with the base and the change back to back in one CPU slot.
      - Game CPU was 0.978 of the base (the median of the per-seed ratios); 734 s -> 711 s in all.
      - The median game took 87 -> 92 ms a turn (the budget is 100).
@@ -192,13 +248,76 @@ A war is one pair of teams, from the declaration to the peace or turn 300.
        -> 3.65 s; seed 24, identical too, 3.48 s -> 2.09 s.
      - The read runs only on a winner's cash-out turns: one `choose_target` and one 12-turn
        flood.
+   - *The hold on the enemy's offer* (second review round). Measured on "the rebased lineage":
+     base `3d8c827c`, the march on and its first fix rebased onto `e93cb0c9` (before the guards
+     rules change, onto which the branch was rebased afterwards). Other streams' changes
+     between `84c1fba4` and `e93cb0c9` make these different games; on them every game ends in a
+     victory around turn 233.
+     - Why: the march on stopped only the winner's own offer, and `judge_offer` still took the
+       enemy's. Instrumented, seeds 1-24 (checksums unchanged): of the 35 wars with firings, 8
+       ended within a turn of a firing by the enemy's accepted peace (5 of 16 on seeds 1-12, 4
+       of those white peaces). At 3 of the 8 the operation was still under way at the offer
+       and the receiver still the winner. At 3 `under_way` no longer held when the offer came
+       (the stacks had moved or fallen under the force). At 2 the enemy had become the winner
+       and cashed out itself.
+     - The rule (`diplomacy::marches_on`, in `judge_offer`'s peace branch): a winner (peace
+       worth more to the enemy, `end_war_val_seen`) that does not want peace, in a war that is
+       not quiet and at most 30 turns old, refuses a peace, bare or paid, while its operation
+       against them is under way. It is read only where the peace would be taken. Telemetry
+       `peace` / `march_on_refused`. The refusal reuses the probes' reason text ("war continues
+       while a city of yours can be taken"), so it adds no player-visible text.
+     - Over the 24 instrumented games it would have refused 6 accepted peaces: 3 in those 8
+       wars, 2 on the tenth turn of war (before a winner may cash out, so before its own march
+       on could fire), and 1 other.
+     - At those 6 firings (forked at the offer: the march on alone against the hold, 30 turns,
+       4 rolls a side):
+
+       | per firing, over 30 turns | on - off (t over the 6 firings) |
+       |---|---|
+       | the winner's cities | +0.04 (0.1) |
+       | rolls in which the winner gained a city | 11 against 7, of 24 |
+       | the enemy's cities | -0.54 (-2.0) |
+       | the enemy's army (units) | -4.1 (-2.4) |
+       | the enemy's power | -43 (-2.0) |
+       | the winner's army (units) | -2.0 (-0.6) |
+       | the winner's gold | -35 (-1.1) |
+       | the winner's research | -21 (-0.8) |
+
+     - The same 12 seeds with the hold, telemetry on: it fired on 6 player-turns in 3 games, the
+       3 games that changed. Wars with firings that the enemy's peace ended within a turn: 5 ->
+       4. Wars between civilizations 202 -> 202; a city changed hands in 59 -> 56; peace with
+       no city in 77 -> 79.
+     - Guardrail (seeds 1-24, the march on alone against the hold, each seed's two games back
+       to back in one CPU slot): 19 of 24 games identical. Cities captured from civilizations
+       276 -> 280; wars declared 406 -> 394; peace treaties 294 -> 278; eliminations 30 -> 29.
+       At turn 200: cities 4.6 -> 4.5, techs 31.4 -> 31.1, research 119 -> 115.
+     - Probes (seeds 1-12, against the march on alone): no verdict, as above. The Rush: 10 games
+       identical, its cities at turn 200 63 -> 63, captures 216 -> 217, eliminations 42 -> 42.
+       The Horde: 9 identical, its cities 63 -> 65 (more in 1 game, fewer in 1), captures
+       159 -> 155, eliminations 19 -> 18.
+     - Cost: game CPU 0.971 of the base (the median of the per-seed ratios). The median game
+       took 58.6 -> 56.6 ms of CPU a turn; the slowest turn 245 -> 224 ms in the median game,
+       447 -> 551 ms at the worst. The read runs only when a peace offer would be accepted.
+     - Kept on judgment: the same hold from either side of the offer. At its 6 firings it shows
+       no gain for the winner (+0.04 cities) and an enemy that is weaker 30 turns on, at a
+       little of the winner's gold; nothing is far off the base.
 3. **What it implies.**
-   - **The march on, kept on its firings.** A cash-out held while the army marches turns into a
-     city at some of its firings, and the enemy is weaker 30 turns on; the war costs no more. It
-     is the operation's own test in place of a turn count. Over whole games it moves the count
-     little (the planner's wars that took a city 50 -> 55, peace with no city 55 -> 54): most of
-     the churn is in kinds 1 and 2, which it does not reach. Past 30 turns of war the cash-out
-     goes ahead as before.
+   - **The march on, kept on judgment** (docs/AI.md, "How AI changes are checked"). The numbers
+     do not show a measurable gain:
+     - at its 11 firings the winner's cities rose 0.25 (t 1.3); the enemy's cities (-0.36,
+       t -1.8) and power (-13, t -2.0) are two of about 16 values compared over 11 firings;
+     - the gain is all at the 6 firings with the army at the ring (the winner's cities +0.50,
+       t 1.9); at the 5 where it was marching, none (-0.05, t -0.2);
+     - over whole games the counted failure did not move: the declarer's cash-out ended 22 of
+       kinds 1 and 2, 21 before (the planner's wars that took a city 50 -> 55, peace with no
+       city 55 -> 54).
+
+     It is kept because a winner should not sell a war that its committed force is about to
+     fight, the operation's own test is the one the 2026-10-21 entry asked for in place of a
+     turn count, and the war held costs no more (army, gold and research flat at the firings).
+     Past 30 turns of war the cash-out goes ahead as before. It does not weigh the tribute
+     against the city the operation will take; the at-gates test does, and the march on
+     pre-empts it at the ring.
    - **Kind 1's cause is open: the declaration with the army far from its target.** Of the
      planner's 31 wars where the army never reached their city, the rule fired at 1 (and at 2
      escalated raid wars like them). Most of the others were not under way: infeasible, without
@@ -211,14 +330,24 @@ A war is one pair of teams, from the declaration to the peace or turn 300.
    - **Kind 2: the army at their city that does not attack** (26 of the planner's wars; 7 of the
      11 firings were wars like them). The rule keeps those wars open; whether the army then
      attacks is the strike's question (Phase 1c, "The go-on gate and the strike's 60-89%").
-   - **The cash-out for nothing** (26 of 51): a winner ending a war for a white peace when the
-     loser cannot pay. Whether it should is open.
+   - **The cash-out for nothing** (30 of 51; 19 of 42 with the rule): a winner ending a war for
+     a white peace when the loser cannot pay. Whether it should is open.
+   - **Wars the enemy's peace still ends right after a firing.** With the hold on the enemy's
+     offer, 5 of the 8 such wars on the rebased seeds 1-24 remain: at 3 the operation was no
+     longer under way when the offer came, at 2 the enemy had become the winner (by
+     `end_war_val_seen`, which swings with the forces at the front) and cashed out itself.
+     Neither is a missing check; both follow the estimators' disagreement at the ring (point 2,
+     "What the rule overrides at the ring").
+   - **The enemy's army at our cities** is left out of the march on; whether holding is right
+     where it stands there in like numbers (7 of the 35 decisions changed at the ring on the
+     rebased seeds 1-24) is open.
    - **A master's peace while the army marches on its vassal's city.** Peace with a master ends
      the war with its vassals too (`team_make_peace`), but the rule reads a target of the
-     enemy's own team only, so that cash-out goes ahead. With the rule on seeds 1-12, 2 of 62
-     accepted cash-outs were such (one pair of teams in seed 3; the vassal the Court of Mammon,
-     its city the campaign's target). Left open for its count: reading the enemy's vassals'
-     cities as theirs would change these few.
+     enemy's own team only, so that cash-out goes ahead. With the rule on seeds 1-12, 2 of the 42
+     accepted cash-outs that ended wars were such: one pair of teams in seed 3, the vassal the
+     Court of Mammon, its city the campaign's target (first written as 2 of 62, which counted
+     the 20 that ended raid wars). Left open for its count: reading the enemy's vassals' cities
+     as theirs would change these few.
    - **The joined wars** (a vassal or master joining its partner's war, 65 of the 289) end with
      their partner's peace and cost little; nothing to fix there.
 

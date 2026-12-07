@@ -1986,27 +1986,50 @@ bare peace offer is refused while our army stands there with three times theirs.
 expert's test the 30-turn rule lacked (docs/AI_LOG.md, "Wars"): sell the war when the next city
 is out of reach, fight on when it is close.
 
-**The march on (`campaign::under_way`; 2026-12-07).** The cash-out may begin after ten turns of
-war, and it sold wars whose army was still on its way. Of the 114 wars the planner declared on
-seeds 1-12, 31 never had the army at a city of theirs and 26 had it there without an attack; the
-declarer's own cash-out ended 21 of them (docs/AI_LOG.md, "War and peace churn, counted; the
-march on"). A winner now does not offer the cash-out while its operation against that enemy is
-under way, up to 30 turns of war (`MARCH_ON_TURNS`):
+**The march on (`campaign::under_way`; 2026-12-07; kept on judgment).** The cash-out may begin
+after ten turns of war, and it sold wars whose army was still on its way. Of the 114 wars the
+planner declared on seeds 1-12, 31 never had the army at a city of theirs and 26 had it there
+without an attack; the declarer's own cash-out ended 21 of them (docs/AI_LOG.md, "War and peace
+churn, counted; the march on"). A winner that does not want peace now neither offers the cash-out
+nor takes the enemy's peace while its operation against that enemy is under way, up to 30 turns
+of war (`MARCH_ON_TURNS`):
 - the campaign's target (`choose_target`) is a city of theirs, and feasible;
 - the stacks committed to it (`MISSIONAI_ASSAULT`) hold the force it needs;
 - the nearest of them reaches the ring 2 plots from the target within 12 turns (`MARCH_TURNS`,
-  the flood of `approach`).
+  the flood of `approach`), or stands within 2 plots of it already (an eta of 0).
 
-It is read only where the peace could be offered (after `can_talk` and the treaty's trade
-check: a vassal makes no peace of its own). At its 11 firings, over 30 turns, the winner held
-0.25 more cities and the enemy 0.36 fewer; the army, gold and research were flat. Over whole
-games it moves the count little (the planner's wars that took a city 50 -> 55, peace with no
-city 55 -> 54). Telemetry: `peace` / `march_on`. Still open:
+It holds both ways. `manage` does not offer the cash-out (read only where the peace could be
+offered: after `can_talk` and the treaty's trade check, so a vassal makes no peace of its own),
+and `judge_offer` refuses the enemy's peace, bare or paid (`marches_on`: a winner, by
+`end_war_val_seen`, that does not want peace, in a war that is not quiet; read only where the
+peace would be taken; the reason shown is the probes' "war continues while a city of yours can
+be taken"). Telemetry: `peace` / `march_on` and `march_on_refused`.
+
+It is read before the cash-out's at-gates test ("Peace by the forces at the front", `fight_on`),
+so with the committed force at the ring it decides in that test's place and never weighs the
+tribute. Most firings are there (60 of 82 on seeds 1-12). The two estimators disagree at the
+ring: the front counts the units within 2 plots of their city now and their army at our cities,
+`under_way` the whole committed force and the lead stack's distance, and leaves out the enemy's
+army at our cities (the march on acts only for a winner, yields to `want_peace` once the war is
+being lost, and ends at 30 turns).
+
+Kept on judgment: no measurable gain. At its 11 firings, over 30 turns, the winner held 0.25 more
+cities (t 1.3) and the enemy 0.36 fewer (t -1.8); the army, gold and research were flat. The gain
+is all at the 6 firings with the army at the ring (+0.50 cities, t 1.9); at the 5 where it was
+marching, none (-0.05). Over whole games the declarer's cash-out still ended 22 of the wars whose
+army never reached or never attacked a city (21 before). The hold on the enemy's offer, measured
+on the rebased lineage at its 6 firings: the winner's cities +0.04, the enemy's -0.54 (t -2.0).
+Still open:
 - wars declared with the army far from its target. A war is declared once the army is staged at
   our city nearest theirs, up to 16 plots from the target; a war declared from 10 or more plots
   took a city 4 times in 20;
 - a master's peace while the army marches on its vassal's city: the peace ends that war too,
-  but the rule reads only the enemy's own cities (2 of 62 accepted cash-outs on seeds 1-12).
+  but the rule reads only the enemy's own cities (2 of the 42 accepted cash-outs that ended
+  wars on seeds 1-12);
+- whether holding is right where the enemy's army stands at our cities in like numbers (7 of the
+  35 decisions the rule changed at the ring on seeds 1-24 of the rebased lineage);
+- wars the enemy's peace still ends right after a firing because the operation is no longer
+  under way at the offer, or the enemy has become the winner (5 of 8 such wars on seeds 1-24).
 
 **Quiet wars end (`quiet_war`; once switch `QUIET_PEACE`).** More Naval AI makes peace in a war of
 10+ turns where nothing happens and no stack is moving (`AI_doWar`). Here: past 15 turns, less

@@ -31,9 +31,13 @@ use crate::view::View;
 /// research (`research::siege_offense`), so both read the same notion of clear superiority.
 pub(crate) const TOTAL_WAR_RATIO: i64 = 140;
 
-/// Turns of war after which a winner sells the war (the cash-out) even while its army is on its
-/// way ([`crate::campaign::under_way`]): ten turns before peace can be made, then the march.
+/// Turns of war after which a winner sells the war (the cash-out), or takes the enemy's peace,
+/// even while its operation against them is under way ([`crate::campaign::under_way`]): ten
+/// turns before peace can be made, then the march.
 const MARCH_ON_TURNS: i32 = 30;
+
+/// Why [`judge_offer`] refuses a peace while the march on holds ([`marches_on`]).
+const MARCH_ON_REFUSAL: &str = "war continues while a city of yours can be taken";
 
 /// The terms of [`relation`] (what each is, and its value), in its order; they sum to it. The
 /// human's diplomacy screen shows them as the reasons of an attitude.
@@ -1459,6 +1463,26 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
     counter >= 40 && success < their_success * 2 + 20 || counter >= 80
 }
 
+/// The march on, for a peace offered to us (docs/AI.md, "The march on"): the hold [`manage`]
+/// puts on a winner's own cash-out holds on the enemy's offer too, or the enemy's peace would
+/// end the war the winner keeps open. A winner (peace worth more to them than to us,
+/// [`end_war_val_seen`]) that does not want peace ([`want_peace`]), in a war that is not quiet
+/// ([`quiet_war`]) and at most [`MARCH_ON_TURNS`] turns old, takes no peace, bare or paid, while
+/// its operation against them is under way ([`crate::campaign::under_way`]). Read only where the
+/// peace would be taken; `tel` records the refusal.
+fn marches_on(g: &Game, p: PlayerId, team: TeamId, enemy: TeamId, plan: &crate::victory::Plan, tel: bool) -> bool {
+    let counter = g.teams[team].ai_at_war_counter[enemy];
+    if counter > MARCH_ON_TURNS || end_war_val_seen(g, enemy, team) <= end_war_val_seen(g, team, enemy) || want_peace(g, team, enemy, plan) || quiet_war(g, team, enemy) {
+        return false;
+    }
+    let Some((city, eta)) = crate::campaign::under_way(g, p, enemy) else { return false };
+    if tel {
+        crate::trace!(g, p, "refuses peace with team {:?}: its army marches on {} ({} turns from it)", enemy, g.cities[city].name, eta);
+        g.tel_decision(p, "peace", &format!("team {}", enemy.0), "march_on_refused", eta as i64, || Obj::new().i("city", city.0 as i64).i("counter", counter as i64).i("eta", eta as i64).end());
+    }
+    true
+}
+
 /// C++ `AI_considerOffer` equivalent: accept peace when the war is not going our way or has
 /// lasted long, open borders with friends, and gifts. The answer of [`judge_offer`].
 pub fn consider_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData], we_give: &[TradeData]) -> bool {
@@ -1725,6 +1749,9 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         // (the test above) -- never fall through to accept a peace in which we also hand something
         // over.
         if margin >= 0 || we_give.iter().any(|t| t.item_type != TradeableItem::TRADE_PEACE_TREATY) {
+            if margin >= 0 && marches_on(g, p, team, their_team, &plan, tel) {
+                return OfferVerdict { accept: false, margin: Some(margin as i32), why: Some(MARCH_ON_REFUSAL.into()) };
+            }
             return on_value(margin);
         }
         // A BARE peace (we give nothing but the treaty) still ends on plain willingness: we take it
@@ -1736,6 +1763,9 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         let losing = their_success > success + 10 && ours * 10 < theirs * 12;
         let at_gates = !losing && forces_pct(g, team, their_team) <= 66;
         let accept = !winning && !at_gates || counter >= 60;
+        if accept && marches_on(g, p, team, their_team, &plan, tel) {
+            return OfferVerdict { accept: false, margin: Some(margin as i32), why: Some(MARCH_ON_REFUSAL.into()) };
+        }
         let why = if counter >= 60 {
             "war longer than 60 turns"
         } else if accept {
