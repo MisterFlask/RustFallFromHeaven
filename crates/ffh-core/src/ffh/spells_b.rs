@@ -1446,6 +1446,11 @@ fn spell_steal(g: &mut Game, caster: UnitId, _call: &PyCall) {
         let Some(u) = unit else { continue };
         if g.unit_get_team(u) != team {
             for promotion in d.promotions.keys() {
+                // The war a theft starts can kill this unit or the caster (Python went on with a
+                // dead unit's handle): nothing is left to steal from or for.
+                if !g.units.contains(u) || !g.units.contains(caster) {
+                    break;
+                }
                 if g.units[u].has_promotion[promotion] && d.promotions[promotion].equipment {
                     if g.soren_rand_num(100, "Steal") <= 20 {
                         let (p, p2) = (g.units[caster].owner, g.units[u].owner);
@@ -1458,9 +1463,15 @@ fn spell_steal(g: &mut Game, caster: UnitId, _call: &PyCall) {
             }
         }
     }
+    if !g.units.contains(caster) {
+        return;
+    }
     if let Some(city) = g.map.plots[plot].plot_city {
         if g.city_team(city) != team {
             for building in d.buildings.keys() {
+                if !g.units.contains(caster) {
+                    return;
+                }
                 if g.cities[city].num_real_building[building] > 0 && d.buildings[building].equipment {
                     if g.soren_rand_num(100, "Steal") <= 20 {
                         // Python quirk: war on the owner of `pUnit`, the last unit of the loop
