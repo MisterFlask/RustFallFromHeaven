@@ -514,15 +514,16 @@ pub(crate) fn raider(g: &Game, p: PlayerId, u: UnitId) -> bool {
     !(g.map.plots[at].plot_city.is_some() && unit.ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE))
 }
 
-/// The stacks that threaten the city on `cp` (module comment): enemy units within
-/// [`HOLD_RADIUS`] grouped by plot and owner, each with the first plot next to the city its
-/// slowest unit reaches (the reach flood, as that unit moves, with full moves on its turn) and
-/// the turns it takes; the soonest [`HOLD_MAX_STACKS`].
-fn stacks_near(g: &Game, flood: &mut Flood, p: PlayerId, cp: PlotIdx, bands_only: bool) -> Vec<Stack> {
+/// The stacks that threaten the city on `cp` (module comment): enemy units within `radius` plots
+/// ([`HOLD_RADIUS`] unless a [`HoldAsk`] widens it) grouped by plot and owner, each with the first
+/// plot next to the city its slowest unit reaches within `strike_turns` turns (the reach flood, as
+/// that unit moves, with full moves on its turn) and the turns it takes; the soonest
+/// [`HOLD_MAX_STACKS`].
+fn stacks_near(g: &Game, flood: &mut Flood, p: PlayerId, cp: PlotIdx, bands_only: bool, radius: i32, strike_turns: i32) -> Vec<Stack> {
     let (cx, cy) = g.map.xy(cp);
     let mut groups: BTreeMap<(PlotIdx, PlayerId), Vec<UnitId>> = BTreeMap::new();
-    for dx in -HOLD_RADIUS..=HOLD_RADIUS {
-        for dy in -HOLD_RADIUS..=HOLD_RADIUS {
+    for dx in -radius..=radius {
+        for dy in -radius..=radius {
             let Some(q) = g.plot_xy(cx, cy, dx, dy) else { continue };
             if q == cp {
                 continue;
@@ -546,7 +547,7 @@ fn stacks_near(g: &Game, flood: &mut Flood, p: PlayerId, cp: PlotIdx, bands_only
         } else {
             let Some(&slow) = units.iter().min_by_key(|&&u| (g.unit_max_moves(u), u)) else { continue };
             let moves = g.unit_max_moves(slow).max(1);
-            let Some(r) = flood.run_moves(g, slow, moves, 0, HOLD_STRIKE_TURNS, false).into_iter().find(|r| next_to(r.plot)) else { continue };
+            let Some(r) = flood.run_moves(g, slow, moves, 0, strike_turns, false).into_iter().find(|r| next_to(r.plot)) else { continue };
             (r.plot, r.turns)
         };
         out.push(Stack { units, owner, from, turns });
@@ -577,6 +578,12 @@ pub struct HoldAsk<'a> {
     pub enough: Option<&'a dyn Fn(i32, i32) -> bool>,
     /// The runs of each forecast (0: [`HOLD_RUNS`]).
     pub runs: i32,
+    /// The stacks within this many plots count (0: [`HOLD_RADIUS`]) ...
+    pub radius: i32,
+    /// ... that can stand next to the city within this many of their turns (0:
+    /// [`HOLD_STRIKE_TURNS`]): the fortification read sees the stacks in sight
+    /// (`oracle::on_arrival`).
+    pub strike_turns: i32,
 }
 
 /// [`holds`] as `ask` says, with the copies of the game its forecasts' plans make their summons in
@@ -604,7 +611,9 @@ pub fn holds_pressing(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: 
 fn holds_in(g: &Game, cache: Option<&Cache>, copies: Option<&ForecastCopies>, flood: &mut Flood, city: CityId, ask: HoldAsk) -> Hold {
     let p = g.cities[city].owner;
     let cp = g.city_plot(city);
-    let stacks = stacks_near(g, flood, p, cp, ask.bands_only);
+    let radius = if ask.radius > 0 { ask.radius } else { HOLD_RADIUS };
+    let strike_turns = if ask.strike_turns > 0 { ask.strike_turns } else { HOLD_STRIKE_TURNS };
+    let stacks = stacks_near(g, flood, p, cp, ask.bands_only, radius, strike_turns);
     if stacks.is_empty() {
         return Hold::default();
     }

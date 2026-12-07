@@ -139,9 +139,12 @@ pub fn push(g: &mut Game, c: CityId, choice: Choice, w: Writer) {
 /// Once per turn (C++ `CvCityAI::AI_doTurn` sets production dirty on danger): a city under
 /// threat that is not building a defender switches to one (the progress on the old item is
 /// kept by the rules). The switch clears the queue and asks [`decide`] again, whose garrison rule
-/// has the last word: a city switches only when `decide` would put a fighter first. Before, a city whose garrison `decide` found full (`needed + 2` defenders)
+/// has the last word: a city switches only when `decide` would put a fighter first, or the guards'
+/// upgrade the forecasts put before the soldier (`fortify.rs`). Before, a city whose garrison `decide` found full (`needed + 2` defenders)
 /// was switched every turn and re-picked the same building: an Illian city with six defenders
 /// chose its Temple of the Hand seven times in ten turns, losing the rest of its queue each time.
+/// Then the fortification asked alone (`fortify.rs`): a city it fires for puts its guards' upgrade
+/// in front of the build under way.
 pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
     // A settler waiting in port for a ship that nobody builds: the port builds one now.
     if let Some(q) = crate::naval::settler_waiting(g, p) {
@@ -180,23 +183,34 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
             // A long build in a city that should have a second defender by now (decide puts
             // the defender first).
             let exposed = g.game_turn() > 30 && defenders < 2 && second_defender_wanted(g, p, c, plot, defenders, local_threat(g, p, plot, 3), defense);
-            if exposed && !building_fighter && g.city_production_turns_left(c) > 3 && !g.player_is_barbarian(p) && best_unit(g, c, Role::Defense).is_some() && switch_gets_fighter(ai, g, c) {
+            if exposed && !building_fighter && g.city_production_turns_left(c) > 3 && !g.player_is_barbarian(p) && best_unit(g, c, Role::Defense).is_some() && switch_gets_defence(ai, g, c) {
                 crate::trace!(g, p, "{}: second defender first", g.cities[c].name);
                 clear_own_orders(g, c, Writer::Emergency);
                 choose_by(ai, g, c, Writer::Emergency);
+                continue;
             }
-            continue;
-        }
-        if building_fighter || !endangered {
-            continue;
-        }
-        if !switch_gets_fighter(ai, g, c) {
+        } else if endangered && !building_fighter {
+            if switch_gets_defence(ai, g, c) {
+                crate::trace!(g, p, "{} under threat {} (defense {}): switching to defense", g.cities[c].name, threat, defense);
+                clear_own_orders(g, c, Writer::Emergency);
+                choose_by(ai, g, c, Writer::Emergency);
+                continue;
+            }
             crate::trace!(g, p, "{} under threat {} (defense {}, {} defenders): its garrison holds, the build goes on", g.cities[c].name, threat, defense, defenders);
-            continue;
         }
-        crate::trace!(g, p, "{} under threat {} (defense {}): switching to defense", g.cities[c].name, threat, defense);
-        clear_own_orders(g, c, Writer::Emergency);
-        choose_by(ai, g, c, Writer::Emergency);
+        // The guards' upgrade (`fortify.rs`, asked alone): it holds the city meaningfully better
+        // against the stacks in sight and finishes before they can stand next to it, so it goes in
+        // front of the build under way (which stays queued behind it). One at a time: not while
+        // the city builds a guard-upgrading building, nor a fighter.
+        let rank = g.d.units[g.city_guard_type(c)].city_guard;
+        let fortifying = own_order(g, c).is_some_and(|o| o.order_type == OrderType::ORDER_CONSTRUCT && o.data1 >= 0 && g.d.buildings[BuildingType::from_usize(o.data1 as usize)].guard_unit.is_some_and(|u| g.d.units[u].city_guard > rank));
+        if !building_fighter && !fortifying && !crate::ext::city_locked(g, c) {
+            if let Some(f) = crate::ext::defence_demand(g, c, None) {
+                crate::trace!(g, p, "{}: {} first (lost {} -> {} by the stacks in sight in {} turns)", g.cities[c].name, g.d.buildings[f.building].base.type_, f.lost, f.lost_with, f.eta);
+                g.tel_decision(p, "production", &g.d.buildings[f.building].base.type_, "fortify_switch", 0, String::new);
+                push(g, c, Choice::Construct(f.building), Writer::Emergency);
+            }
+        }
     }
 }
 
@@ -210,10 +224,15 @@ fn decide_city(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
     }
 }
 
-/// Would clearing city `c`'s queue get a fighter: does [`decide_city`] put one first? (It does not
-/// read the queue.)
-fn switch_gets_fighter(ai: &Ai, g: &Game, c: CityId) -> bool {
-    matches!(decide_city(ai, g, c), Some((Choice::Train(u, _), _)) if g.d.units[u].attack_rating() > 0)
+/// Would clearing city `c`'s queue get a defence: does [`decide_city`] put a fighter first, or the
+/// guards' upgrade the forecasts put before the soldier (`fortify.rs`) that the city is not
+/// building already? ([`decide_city`] does not read the queue.)
+fn switch_gets_defence(ai: &Ai, g: &Game, c: CityId) -> bool {
+    match decide_city(ai, g, c) {
+        Some((Choice::Train(u, _), _)) => g.d.units[u].attack_rating() > 0,
+        Some((Choice::Construct(b), why)) => (why == "fortify_building" || why == "governor_fortify") && !own_order(g, c).is_some_and(|o| o.order_type == OrderType::ORDER_CONSTRUCT && o.data1 == b.i()),
+        _ => false,
+    }
 }
 
 /// Last resort when the priority list found nothing: the cheapest useful building, else the
@@ -713,6 +732,11 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     let guards_exposed = ctx.threat > 0 && ctx.soldiers == 0 && ctx.threat * 2 >= ctx.defense;
     if ctx.defenders == 0 || guards_exposed || (ctx.threat > 0 && ctx.defense * 3 / 2 < ctx.threat && ctx.soldiers < needed + 2) {
         if let Some(u) = best_unit(g, c, Role::Defense) {
+            // The guards' upgrade before the soldier where the forecasts say it holds better
+            // (`fortify.rs`: Layer 1's `lost` with each, at the arrival of the stacks in sight).
+            if let Some(f) = crate::ext::defence_demand(g, c, Some(u)) {
+                return Some((Choice::Construct(f.building), "fortify_building"));
+            }
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "garrison"));
         }
     }
@@ -736,6 +760,9 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // A second defender before more settlers once the barbarians are about.
     if second_defender_wanted(g, p, c, plot, ctx.defenders, ctx.threat, ctx.defense) && !crate::ext::skips_second_defender(g, p) {
         if let Some(u) = best_unit(g, c, Role::Defense) {
+            if let Some(f) = crate::ext::defence_demand(g, c, Some(u)) {
+                return Some((Choice::Construct(f.building), "fortify_building"));
+            }
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "second_defender"));
         }
     }
@@ -844,8 +871,18 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
     if ctx.defenders < needed {
         if let Some(u) = best_unit(g, c, Role::Defense) {
+            if let Some(f) = crate::ext::defence_demand(g, c, Some(u)) {
+                return Some((Choice::Construct(f.building), "fortify_building"));
+            }
             let why = if ctx.defenders >= needed - rival { "rival_defender" } else { "defender_quota" };
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), why));
+        }
+    }
+    // The guards' upgrade against the stacks in sight, the garrison in place (`fortify.rs`). A
+    // governed city's governor asks it itself (`governor::decide`).
+    if !governed {
+        if let Some(f) = crate::ext::defence_demand(g, c, None) {
+            return Some((Choice::Construct(f.building), "fortify_building"));
         }
     }
     // A probe's army and buildings (probes.rs).
@@ -1432,6 +1469,29 @@ pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<Build
         }
     }
     best.map(|(b, _)| b)
+}
+
+/// City `c`'s next guard-upgrading building (docs/SIEGES.md, "Guards"): of the buildings whose
+/// guard type ranks above its guards' type now (`Game::city_guard_type`), the one it can build
+/// now that it finishes soonest (ties: the higher rank, then the lower building type), with its
+/// turns to build. (A governed city's empire-order buildings are left out: wonders and palaces.)
+pub(crate) fn guard_upgrade(g: &Game, c: CityId) -> Option<(BuildingType, i32)> {
+    let d = g.d;
+    let rank = d.units[g.city_guard_type(c)].city_guard;
+    let mut best: Option<(i32, i32, BuildingType)> = None;
+    for &b in &d.guard_unit_buildings {
+        let b = g.city_building_variant(c, b);
+        let Some(u) = d.buildings[b].guard_unit else { continue };
+        let r = d.units[u].city_guard;
+        if r <= rank || !building_allowed(g, c, b) || g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) || !g.city_can_construct(c, b, false, false, false) {
+            continue;
+        }
+        let turns = g.city_production_turns_left_building(c, b, 0).max(1);
+        if best.is_none_or(|(t, br, bb)| (turns, -r, b) < (t, -br, bb)) {
+            best = Some((turns, r, b));
+        }
+    }
+    best.map(|(t, _, b)| (b, t))
 }
 
 /// Defense strength of a unit type in a city (FfH units have a separate defense value).

@@ -47,7 +47,8 @@ pub enum Writer {
     Production,
     /// `production::emergency`: a ship for a settler waiting in port; a city in danger switching
     /// to a defender (its own orders cleared and chosen again; a city run by hand drops its muster
-    /// picks first, `armies::drop_muster_picks`).
+    /// picks first, `armies::drop_muster_picks`); a city's guards' upgrade put in front of its
+    /// build (`fortify.rs`).
     Emergency,
     /// `production::trouble_rebuild`: an economy building in financial trouble.
     TroubleRebuild,

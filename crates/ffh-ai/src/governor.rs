@@ -69,8 +69,17 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
     let second = prod::second_defender_wanted(g, p, c, plot, defenders, threat, defense) && !crate::ext::skips_second_defender(g, p);
     if endangered || defenders < needed || second {
         if let Some(u) = prod::best_unit(g, c, Role::Defense) {
+            // The guards' upgrade before the soldier where the forecasts say it holds better
+            // (`fortify.rs`).
+            if let Some(f) = crate::ext::defence_demand(g, c, Some(u)) {
+                return Some((Choice::Construct(f.building), "governor_fortify"));
+            }
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "governor_garrison"));
         }
+    }
+    // The guards' upgrade against the stacks in sight, the garrison in place (`fortify.rs`).
+    if let Some(f) = crate::ext::defence_demand(g, c, None) {
+        return Some((Choice::Construct(f.building), "governor_fortify"));
     }
 
     // A probe's army and buildings (probes.rs).
@@ -483,7 +492,7 @@ fn defender_first(g: &Game, c: CityId) -> bool {
     let plot = g.city_plot(c);
     let (defenders, defense, soldiers) = prod::garrison(g, p, plot);
     let threat = prod::local_threat(g, p, plot, 3);
-    crate::oracle::garrison_endangered(defenders, defense, soldiers, threat) && matches!(decide(g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)))
+    crate::oracle::garrison_endangered(defenders, defense, soldiers, threat) && matches!(decide(g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)) | Some((Choice::Construct(_), "governor_fortify")))
 }
 
 /// The AI's empire priorities (at most `GOVERNOR_MAX_PRIORITIES`), set when they change
