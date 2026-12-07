@@ -28,7 +28,7 @@
 //!   improvements, processes, the gold kept and saved, settlers, the war bar, summons).
 //!
 //! The order within each list is the order the calls had before the registry, so the games are
-//! the same (2026-12-06; docs/AI_LOG.md, "Extension points for content and probes").
+//! the same (2026-12-07; docs/AI_LOG.md, "Extension points for content and probes").
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;

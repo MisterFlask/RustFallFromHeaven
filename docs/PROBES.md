@@ -113,25 +113,30 @@ war preparation `probe_rush` / `probe_horde`, with war reasons `probe rush: ...`
 
 ## Hooks
 
-Each is a call into `probes.rs`; nothing else in the AI knows about probes.
+Each is a decision override registered in `crates/ffh-ai/src/ext.rs` (docs/AI_ARCHITECTURE.md,
+section 8): a function at a named decision that answers `None` (standard) or the value to use
+with its reason. Nothing else in the AI knows about probes. When one fires, telemetry records the
+decision `override` (`FFH_TELEMETRY=1`): the point as the choice, the reason as the rule
+(`probe_rush`, `probe_horde`, `probe_turtle`, `probe_expand`; the production reasons above for
+`military_build`, `probe_rush_attacker` for `research`).
 
-| Where | What | `probes.rs` |
-|---|---|---|
-| `lib.rs` `telemetry_intents` | intent `probe` | `probe`, `name` |
-| `production.rs` `decide` | garrison quota, its caps when broke | `garrison_need`, `keeps_garrison` |
-| | second defender | `skips_second_defender` |
-| | settlers | `settlers_allowed` |
-| | army and buildings, after the garrison quota | `production` |
-| | army target and campaign force | `small_army` |
-| `governor.rs` `decide` (governed cities: most of the AI's) | garrison, second defender, army and buildings | `garrison_need`, `keeps_garrison`, `skips_second_defender`, `production` |
-| `governor.rs` `empire_cities` | cities that take the ladder's choices (settlers) as empire orders | `empire_cities` |
-| `units.rs` `garrison_quota` | placement quota | `garrison_need` |
-| `expansion.rs` `settler_choice` | settlers at a time, city size | `settler_limits` |
-| `sites.rs` `compute` | lowest site value | `site_min_value` |
-| `research.rs` `choose` | the Rush's research | `research` |
-| `diplomacy.rs` `manage` | peace sought or refused; the probe's war preparation and declaration | `peace_stance`, `manage_war` |
-| `diplomacy.rs` `judge_offer` | peace offered; war bribes | `accept_peace`, `declares_wars` |
-| `finance.rs` `disband_military` | no disbanding for upkeep (Rush, Horde, Turtle) | `keeps_army` |
+| Where | What | `ext.rs` point | `probes.rs` |
+|---|---|---|---|
+| `lib.rs` `telemetry_intents` | intent `probe` | `intents` | `intent` |
+| `production.rs` `decide` | garrison quota, its caps when broke | `garrison_quota`, `keeps_garrison` | `garrison_need`, `keeps_garrison` |
+| | second defender | `skips_second_defender` | `skips_second_defender` |
+| | settlers | `settlers_allowed` | `settlers_allowed` |
+| | army and buildings, after the garrison quota | `military_build` | `production` |
+| | army target and campaign force | `small_army` | `small_army` |
+| `governor.rs` `decide` (governed cities: most of the AI's) | garrison, second defender, army and buildings | `garrison_quota`, `keeps_garrison`, `skips_second_defender`, `military_build` | `garrison_need`, `keeps_garrison`, `skips_second_defender`, `production` |
+| `governor.rs` `empire_cities` | cities that take the ladder's choices (settlers) as empire orders | `empire_cities` | `empire_cities` |
+| `units.rs` `garrison_quota` | placement quota | `garrison_quota` | `garrison_need` |
+| `expansion.rs` `settler_choice` | settlers at a time, city size | `settler_limits` | `settler_limits` |
+| `sites.rs` `compute` | lowest site value | `site_min_value` | `site_min_value` |
+| `research.rs` `choose` | the Rush's research | `research` | `research` |
+| `diplomacy.rs` `manage` | peace sought or refused; the probe's war preparation and declaration | `peace`, `war` | `peace_stance`, `manage_war` |
+| `diplomacy.rs` `judge_offer` | peace offered; war bribes | `accept_peace`, `declares_wars` | `accept_peace`, `declares_wars` |
+| `finance.rs` `disband_military` | no disbanding for upkeep (Rush, Horde, Turtle) | `keeps_army` | `keeps_army` |
 
 ## Running a probe against the standard AI
 

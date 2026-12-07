@@ -47,6 +47,29 @@ researches is still rare, and several Directed world spells have AI timings that
 entry says so). Units and spells that only the barbarians have are graded by how the barbarian AI
 uses them.
 
+## Coverage (R7)
+
+This inventory is the coverage report of docs/AI_ARCHITECTURE.md's R7: a report of the entities
+the AI's classifiers do not reach, not a failing test. Read from the summary above: 141 entities
+are Unused and 90 Incidental (231 of 782), and 156 Partial; the 69 Directed ones have logic that
+names them or their kind.
+
+Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) that logic enters the generic AI
+only through the extension points of `crates/ffh-ai/src/ext.rs` (docs/AI.md, "Where content and
+probes enter"), so a Directed entity's own play is found from its point: a job generator (world
+spells, rituals, the Khazad's tunnels), a demand generator (a civilization's units and buildings,
+the cards' units), a decision override, an executor (a civilization's or card's unit) or a value
+term. R2 asks that entity names stay in content modules. Counted on 2026-12-07 (string literals of
+type names, `"UNIT_..."`, `"TECH_..."`, ..., on the non-test code lines of `crates/ffh-ai/src`):
+156 distinct names in the 36 content modules (`civs/`, `traits.rs`, the cards, world spells and
+rituals, `lanun_khazad.rs`, `sea_ice.rs`; the probes name none), and 142 in 15 generic modules:
+`code_effects.rs` 42 (the buildings whose effects the rules implement in code), `tech_plan.rs` 34
+(FfH's per-civilization beelines), `magic.rs` 26, `victory.rs` 15, `workers.rs` 12,
+`production.rs` 8 (rituals and the hero promotion), `campaign.rs` 5 (the conqueror drive),
+`casting.rs`, `finance.rs`, `governor.rs` and `research.rs` 2 each, `casters.rs`, `mana.rs`,
+`prices.rs` and `unflagged.rs` 1 each. Those are the names a later move takes behind a point;
+when an AI change adds a name, it adds it to a content module and registers the point.
+
 ## What the inventory shows
 
 The patterns that recur across many entries (each entry gives its own case):

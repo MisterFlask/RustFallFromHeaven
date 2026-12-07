@@ -30,6 +30,7 @@ built on their leanings where they have one and reported where they do not.
 | 5a | one writer of city orders, refactor | done, a routing refactor (the same calls, with the same arguments, at the same moments): `production_alloc.rs` holds every call `ffh-ai` makes to the rules' order API (`city_push_order`, `city_push_empire_order`, `city_pop_order`, `city_remove_empire_order`, `army_muster`, `army_muster_remove`, `player_set_city_governed`, `cf_barb_city_production`; `city_clear_order_queue` in unit tests only), each tagged with its writer: 14 writers in 10 modules, not the four of section 1.3 (`Production`, `Emergency`, `TroubleRebuild` in `production.rs`; `Governor`, `GovernorYield`, `Governance` in `governor.rs`; `MainArmy`, `MusterPick` in `armies.rs`; `Caravan`; `Expansion`; `Ritual` in `world_rituals.rs`; `CardRitual`, `WorldSpell`, `CardUnits` in four card modules; docs/AI.md, "Who writes city orders"). The conflict count is new: telemetry `order_write` decisions, `vital_signs.py` section 11 (a player-turn: a city's writes between two of its productions). Base, seeds 1-6, 300 turns (90 civ-games): 12,055 writes; 9,406 city player-turns written, 1,096 (11.7%) by more than one writer; 1,072 conflicts (11.9 per civ-game), 196 orders undone and 876 heads taken. By pair (the first writer undid or took the head from the second's order): `governor>production` 690 heads (an empire order ahead of the governor's choice made at the last production); `governor_yield>emergency` 81 undone (both switch the endangered governed city to its defender in the same turn: the defender `emergency` pushed is cleared and pushed again); `emergency>production` 78 undone, 2 heads; `main_army>production` 32 heads; `governor>expansion` 30 heads; `governor>governor_yield` 28 heads (`governor::turn` puts an empire field unit back ahead of what `yield_to_defense` just chose, turn after turn while the city stays endangered; fixed in Phase 2, AI_LOG "The governor's yield to defense"); 19 smaller pairs, 131 conflicts in all (`expansion>production` 27, `caravan>production` 25, `governor_yield>production` 21, `trouble_rebuild>production` 14, `ritual>production` 12, ...) |
 | 5b | demands | not started (needs 1, 4). Section 7.5 recounted (2026-12-06; docs/AI_LOG.md, "The undefended barbarian falls, counted"; base `7794856`, seeds 1-12): 60 cities taken by barbarians, 16 of them guardless after changing owner without conquest at most 6 turns before. Of the other 44, the guards were full at the first engagement in 42, a defender led the queue at the fall in 43, and survival had fired within 20 turns in 26; of 454 siege battles, 330 wiped out a lone soldier or two (a soldier defends before the guards), and the owner's units within 5 plots matched the band in 9. `FortifyBuilding` (the guard upgrade, mostly the Palisade), measured in two variants, not kept: before the soldier in an endangered city, the firing episodes that ended in a fall to barbarians went 6.5% -> 8.6%; once the garrison is in place near barbarians, 3.3% -> 3.7%, with Walls displaced. The per-episode rate it rested on (Palisade Guards 1%, Town Guards 11%) was confounded; the demand needs Layer 1's `lost_with_building` |
 | 6 | offline tuning | not started (optional) |
+| 8 | extension points, refactor | done (2026-12-07; docs/AI_LOG.md, "Extension points for content and probes"; section 8): `ext.rs` holds every point where content (`civs/`, `traits.rs`, `cards*.rs`, `world_spells.rs`, `world_rituals.rs`, `lanun_khazad.rs`, `sea_ice.rs`) and the probes enter the generic AI, each a const list read by one function: 4 job generators, 7 demand generators, 20 decision overrides (`Override { value, why }`, telemetry `override` when one fires; the probes' 15, Raiders/Aggressive raid wars, Tolerant's kept conquests, Spiritual's civic cadence, the cards' free promotion and resource) and the probe intent, 10 executors, 20 value terms. Recounted on the base (`84c1fba4`; code lines of the generic modules naming a content or probe item, tests apart): 84 lines in 17 modules into content, 22 in 9 into the probes; after: 5 lines in 2 modules (the raiding walk housed in `traits.rs`), 0 into the probes. The same games: seeds 1-12 (300 turns, Quick, Standard, six civs) and the four probes on 3 seeds each: `ffh stats` output and save hashes at the end (and at 100/200 on seeds 1-12) identical; CPU change / base, median of 24 per-game ratios 0.967 |
 
 **Found while refactoring, left for the behaviour halves** (a fix changes play):
 - **A heal split drops a stack out of its operation for the rest of the turn** (3a). In one of our
@@ -197,7 +198,9 @@ Confirmed on `6dd01b94`:
 - **Content reaches in from everywhere.** About 74 calls in 18 modules go into the content modules
   (`civs/`, the `cards_*` files, `traits.rs`, `world_spells.rs`, `world_rituals.rs`,
   `lanun_khazad.rs`), and 22 calls in 9 modules go into the probes (counted on code lines, by
-  module path).
+  module path). Recounted for Phase 8 (base `84c1fba4`, imported names included, `sea_ice.rs`
+  added): 84 code lines in 17 modules, and 22 in 9; since Phase 8 they go through `ext.rs`
+  (section 8).
 
 ### 1.4 What this justifies
 
@@ -328,7 +331,7 @@ A layer with no counted failure behind its behaviour half gets only its refactor
 | Army against economy | ladder steps with thresholds | bounded demands from estimates and plans; no exchange rate |
 | Field armies | one operation, a per-group chain | jobs filled in priority to the oracle's bar; concentration first |
 | Production | a 12-step ladder; four modules call the order API | one writer; demands with quantities (incl. fortifications & enablers); survival bar first |
-| Content and probes | about 95 calls from across the AI | registered extension points |
+| Content and probes | about 95 calls from across the AI (since Phase 8: `ext.rs`) | registered extension points |
 
 ## 4. Layer 1: estimates on the rules' code (`oracle.rs`)
 
@@ -802,11 +805,11 @@ Survival, fortifications and commitments read Layer 1's probabilities. Compositi
 squad cap, rows and the forecast. Economy reads section 5's derived values. A new building, unit or
 project needs no code unless it is a new kind of demand (R5).
 
-## 8. Extension points for content, flavor and probes (proposed)
+## 8. Extension points for content, flavor and probes (built: the refactor, 2026-12-07)
 
-Today about 74 calls in 18 modules go into the content modules, and 22 calls in 9 modules go into
-the probes. Proposed: content contributes through a small set of registered points, each a list
-read in one place:
+Before: about 74 calls in 18 modules went into the content modules, and 22 calls in 9 modules into
+the probes (recounted for the refactor: 84 code lines in 17 modules, 22 in 9). Content contributes
+through a small set of registered points, each a list read in one place:
 
 - **Job generators** (Layer 3a): a civilization's or card's own objectives (the Khazad's tunnels,
   a world spell's target).
@@ -820,6 +823,31 @@ read in one place:
 Content keeps its names inside its own module (R2). The move to registries is a refactor (2.4).
 docs/ENTITIES.md's
 inventory becomes the coverage report of R7.
+
+**Status (2026-12-07; docs/AI_LOG.md, "Extension points for content and probes").** Built as a
+refactor in `crates/ffh-ai/src/ext.rs` (docs/AI.md, "Where content and probes enter"): each
+point is a `const` slice of function pointers (non-capturing closures adapt a signature), read by
+one function of the same name; the generic modules call only the readers. 61 lists: 4 job
+generators (`start_turn`, `empire_turn`, `content_turn`: the nine card batches in their old
+order, the world rituals, the Lanun and Khazad; `end_turn`), 7 demand generators, 20 decision
+overrides (the probes' 15 at the points they used; Raiders' and Aggressive's raid wars,
+Tolerant's kept conquests, Spiritual's civic cadence; the cards' free promotion and resource),
+10 executors and 20 value terms (chained, as `civs` then `traits`, or summed), plus the probe
+intent. An override returns `Override { value, why }`; a fired one is the telemetry decision
+`override` (the point as the choice, the reason as the rule), so a probe's or a trait's
+departures from the standard AI are counted where they happen. Every list keeps the order of
+the calls it replaced: the games are the same (seeds 1-12 and the four probes on 3 seeds each:
+`ffh stats` output and save hashes identical; CPU 0.967 of the base, median per game).
+
+Not moved, left for the behaviour halves or a later pure move:
+- the raiding walk (`traits::raid_spot`, `raid_walk`, `raid_spot_tag`, `raid_set_out`), generic
+  code housed in `traits.rs` that `diplomacy::declare_raid` and `raid_wars.rs` call (5 lines);
+- the strike bar (`campaign::bold_striker`, from leader data inside `campaign.rs`), named in this
+  section as an override; `campaign.rs` is Phase 3b's;
+- entity names in generic modules (R2): 142 distinct type strings in 15 generic modules, most in
+  `code_effects.rs` (42: the rules' coded building effects), `tech_plan.rs` (34: FfH's
+  beelines), `magic.rs` (26), `victory.rs` (15) and `workers.rs` (12); content modules hold 156
+  in 36 (docs/ENTITIES.md, "Coverage").
 
 ## 9. The turn (`Ai::play_turn`, proposed order)
 

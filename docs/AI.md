@@ -226,6 +226,34 @@ barbarians -26% (-1.4), military +5% (1.4); legacy -2.8% (-1.4), research -5.3% 
 reuses it to score city sites. The rules also keep the C++ team AI counters (war/peace
 counters, war success, war plans) that the diplomacy below reads.
 
+## Where content and probes enter (`ext.rs`)
+
+Content -- the civilizations (`civs/`), the leader traits (`traits.rs`), the great-person cards
+(`cards.rs`, `cards_*.rs`), the world spells and rituals (`world_spells.rs`, `world_rituals.rs`,
+`lanun_khazad.rs`, `sea_ice.rs`) -- and the probes (`probes.rs`) enter the generic AI only
+through `crates/ffh-ai/src/ext.rs` (docs/AI_ARCHITECTURE.md, section 8; since 2026-12-07). Each
+extension point is a list of functions read by one function there; the generic modules call the
+readers, never a content or probe module, and content keeps its names (units, techs,
+civilizations, traits) inside its own module. Five kinds:
+
+| Kind | Points | Read where |
+|---|---|---|
+| Job generators | `start_turn`, `empire_turn`, `content_turn` (the card batches, the world rituals, the Lanun and Khazad), `end_turn` (cards, sea ice) | the phases of `play_turn` below |
+| Demand generators | `city_demand`, `army_demand`, `city_locked`, `tech_goals`, `arcane_path`, `summon_spheres`, `research_needs` | `production::decide`, `governor.rs`, `expansion.rs`, `tech_plan.rs`, `research.rs` |
+| Decision overrides | `garrison_quota`, `keeps_garrison`, `skips_second_defender`, `settlers_allowed`, `settler_limits`, `site_min_value`, `empire_cities`, `small_army`, `military_build`, `keeps_army`, `research`, `peace`, `accept_peace`, `declares_wars`, `war` (the probes); `raid_wars`, `keeps_conquests`, `civic_cadence` (traits); `free_promotion`, `free_bonus` (cards) | at the named decision |
+| Executors | `group`, `sea_worker`, `field_job`, `before_army`, `after_army`, `great_person`, `keeps_job`, `may_cast`, `own_spell`, `own_unit` | `units.rs`, `workers.rs`, `military.rs`, `casting.rs`, `magic.rs`, `mana.rs` |
+| Value terms | chained: building, civic, tech, promotion, spell, site, node, bonus trade, religion stickiness, upgrade reserve; summed: building and improvement terms, processes, the gold floor and target, extra settlers, the war bar's attack bonus, peace summons; the summon factor; build values | the generic value it adjusts |
+
+A decision override returns `Override { value, why }`: the value put in place of the standard
+one and its reason. When one fires, telemetry records the decision `override` (the point as the
+choice, the reason as the rule: `probe_rush`, `raiders`, `spiritual`, `card_economy`, ...).
+A new system adds its entries to these lists, not conditionals to the central modules (R5). Each
+list keeps the order the calls had before, so the move played the same games (docs/AI_LOG.md,
+"Extension points for content and probes"). Not yet moved: the raiding walk the raid wars share
+with the Raiders trait (`traits::raid_spot`, `raid_walk`, called from `diplomacy.rs` and
+`raid_wars.rs`; generic code housed in `traits.rs`), and the conqueror's strike bar
+(`campaign::bold_striker`, a leader-data drive inside `campaign.rs`).
+
 ## A turn (`play_turn`)
 
 1. **Empire** (`empire.rs`): research when the queue is empty (a broke empire first
@@ -2896,9 +2924,10 @@ it.
 
 Each civilization has a module in `crates/ffh-ai/src/civs/` implementing `CivPlay`, whose
 methods default to "nothing special"; a civilization without logic of its own is a documented
-stub naming what was tried. The generic AI calls the hooks at fixed points (marked
-`// civ-mechanics`): `production` (after the settler step), `turn` (once per turn before units
-move), `unit` (a group's orders before its role logic), `sea_worker`, `spell_value` (the
+stub naming what was tried. The hooks are registered in `ext.rs` ("Where content and probes
+enter"; marked `// civ-mechanics` there), and the generic AI reads them at fixed points:
+`production` (after the settler step), `turn` (once per turn before units move), `unit` (a
+group's orders before its role logic), `sea_worker`, `spell_value` (the
 end-of-turn spell choice; 0 = not cast there), `building_value`, `tech_value`, `promotion_value`,
 `civic_value`, `site_value` and `tech_goals` (the research plan's civilization part:
 `tech_plan.rs`). Every hook dispatches on `civs::civ`, so a game without a
@@ -3463,8 +3492,9 @@ The rules apply every trait's effect by themselves (free promotions, cheaper civ
 (Industrious), civic upkeep (Organized), upgrade prices (Ingenuity), combat odds (the free
 promotions). What it did not do was play to them. `traits.rs` adds the decisions a trait calls for
 (the owner's decision, 2026-10-26: this is flavour as much as strength, so a trait's play is kept
-whatever the win rate does, and a drop is investigated as a flaw to fix). The hooks are marked
-`// trait-play`:
+whatever the win rate does, and a drop is investigated as a flaw to fix). The hooks are registered
+in `ext.rs` (marked `// trait-play`; Spiritual's civic cadence, Raiders' and Aggressive's raid wars
+and Tolerant's kept conquests are decision overrides there):
 
 | trait | leaders | play |
 |---|---|---|

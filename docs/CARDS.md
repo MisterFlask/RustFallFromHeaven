@@ -56,7 +56,7 @@ religion spreads); `sacrifice_caster` uses the great person up.
 - Each card's own content needs its own AI use. That goes in `ffh-ai`, next to the system it
   belongs to (production, casting, research). A card batch's own AI (when to cast its world
   spells and at what, which rituals to build) goes in a module of its own, `ffh-ai/src/cards_<batch>.rs`,
-  with its turn function added to `cards::TURNS` (run once a turn, after the empire decisions).
+  with its turn function added to `ext::CONTENT_TURN` (run once a turn, after the empire decisions).
   A rules change is not gated on the AI (CLAUDE.md, "AI changes").
 
 ## 2. A card's files
@@ -205,7 +205,7 @@ help):
 
 The battle effects are in `crates/ffh-core/src/engagement/arms.rs` (the set-up, `Game`) and
 `engagement/formation/arms_cards.rs` (the resolver, a fighter's `Arms`); their AI in
-`crates/ffh-ai/src/cards_battle_arms.rs`. `cards::end_turn` (`END_TURNS`) runs a batch's AI once the
+`crates/ffh-ai/src/cards_battle_arms.rs`. `ext::end_turn` (`END_TURN`) runs a batch's AI once the
 player's units have moved (the Siege Colossus bombards then, so its stack is not held back).
 
 A card's improvement comes after the game's own (`GameData::own_improvements`). Map generation

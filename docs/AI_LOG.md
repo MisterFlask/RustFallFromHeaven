@@ -32,6 +32,65 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Extension points for content and probes (2026-12-07; Phase 8, a refactor: the same games)
+
+docs/AI_ARCHITECTURE.md, section 8 and Build status row 8. Content (the civilizations, the leader
+traits, the great-person cards, the world spells and rituals, the Lanun and Khazad, the sea ice)
+and the probes now enter the generic AI only through `crates/ffh-ai/src/ext.rs` (docs/AI.md,
+"Where content and probes enter"). Base `84c1fba4`. Seeds 1-12, 300 turns, Quick, Standard, six
+civs, telemetry off; the four probes on seeds 1 and 2 in slot 0 (`--civ CIVILIZATION_HIPPUS`,
+`FFH_AI_PROBE_<P>_ONLY=HIPPUS`) and on seed 3 for every civilization (`ALL`).
+
+1. **Why it made sense.** Content reached into the central modules from everywhere, so a new
+   civilization, card or probe meant one more conditional there (R5), and nothing recorded when
+   a probe or a trait set a decision aside. Recounted on the base (code lines of a generic module
+   naming a content or probe item, by path or by an imported name; tests apart): 84 lines in 17
+   modules into the content modules (`production.rs` 15, `units.rs` 12, `lib.rs` 10,
+   `diplomacy.rs` and `empire.rs` 7, `magic.rs` 5, `casting.rs`, `raid_wars.rs` and `research.rs`
+   3, ...) and 22 lines in 9 modules into the probes (`production.rs` 6, `governor.rs` 5,
+   `diplomacy.rs` 4, ...). Section 1.3 had 74 in 18 by module path alone.
+2. **What the games showed.**
+   - *The move.* 61 lists in five kinds, each a `const` slice of function pointers read by one
+     function: 4 job generators, 7 demand generators, 20 decision overrides (`Override { value,
+     why }`), 10 executors, 20 value terms, and the probe intent. Every list keeps the order of
+     the calls it replaced (the nine card batches' turns, `civs` before `traits` in a chained
+     value, the first content demand that the governor does not build). Two sums changed their
+     order, exactly (integers): `magic::school_tech_value` is added before the chained tech terms,
+     and the summon factor is a product fold from 1/1. After the move: 5 lines in 2 modules name
+     content (the raiding walk housed in `traits.rs`, below) and none names a probe.
+   - *The same games.* All 24 games are the same. The `ffh stats` output (its timing fields
+     aside: `setup_ms`, `ms_per_turn`, `slowest_ms`) is identical, and so is the save's sha256 at
+     the end (turn 300; seed 2 ends at 243, so turn 242) on the 12 standard seeds and the 12
+     probe games, and at turns 100 and 200 on the 12 standard seeds (48 save pairs). The sync
+     checksum agreed too, but it is weak (64 of the 94 saved ones end in `00`) and decided nothing.
+   - *Telemetry on plays them too.* `FFH_TELEMETRY=1` (seeds 1 and 2, the four probes on seed 1):
+     the `ffh stats` output without its telemetry section is the base's.
+   - *Firings* (the new telemetry decision `override`: the point as the choice, the reason as the
+     rule; the same runs). A standard game: `civic_cadence` 199-256 (a Spiritual leader's review,
+     every time it is consulted), `raid_wars` 28-45 (Raiders, Aggressive). The probes, seed 1:
+     Rush `garrison_quota` 26,357, `military_build` 312 (311 army, 1 building), `settlers_allowed`
+     198, `peace` 197, `war` 188, `keeps_army` 87, `accept_peace` 27, `research` 12; Horde
+     `military_build` 213, `war` 171, `keeps_army` 166; Turtle `garrison_quota` 36,621, `war` 299,
+     `small_army` 278, `keeps_garrison` 204, `peace` 153, `keeps_army` 142, `military_build` 70;
+     Expand `garrison_quota` 3,989, `settler_limits` 570, `war` 389, `site_min_value` 344,
+     `empire_cities` 154, `peace` 65. Each counts the times the probe's or trait's answer replaced
+     the standard one. Most come from slot 0; the rest from a Hippus player created later in
+     the game (from turn 158-176), which the probe's variable names too.
+   - *Cost.* User and system CPU of the fresh 300-turn `ffh save` runs (not cached), the base and the
+     change of each game back to back in one CPU slot, alternating which went first: the median
+     of the 24 per-game ratios is 0.967 (0.864-1.167), 709 s against 682 s in all. No rise: the
+     calls through a slice of function pointers cost less than the host's noise.
+3. **What it implies.** A new system enters through these lists (a job, a demand, an override
+   with its reason, an executor, a value term), not through the central modules, and its
+   departures from the standard AI are counted where they fire. Reordering a list is a behaviour
+   change, as reordering the ladder is (section 7.2). The garrison quota is consulted per city
+   and per call, so the Rush and the Turtle add 26-37 thousand `override` events to a game's
+   events file (`FFH_TELEMETRY_FILE`); counted, not trimmed. Left: the raiding walk
+   (`traits::raid_spot`, `raid_walk`, `raid_spot_tag`, `raid_set_out`), generic code that
+   `diplomacy::declare_raid` and `raid_wars.rs` call, a pure move to `raids.rs`; the strike bar
+   (`campaign::bold_striker`), an override to register with Phase 3b's `campaign.rs`; and 142
+   entity names in 15 generic modules (docs/ENTITIES.md, "Coverage").
+
 ## The defence step on Layer 1's `lost` (2026-12-06; Phase 1c, section 4.5: the read bounded, the step not kept)
 
 docs/AI_ARCHITECTURE.md, 4.5 and Build status row 1c. Three readers pick the defender together,
