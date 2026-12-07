@@ -155,8 +155,18 @@ impl Game {
         }).count() as i32
     }
 
+    /// Whether plot `p` is in the cultural radius of a city of `team` with the movement specialty,
+    /// on `team`'s land. Every move cost asks it, so the plot's owner is tested first (most plots a
+    /// path search enters are not the team's) and only the team's cities are read.
     pub fn specialty_fast_plot(&self, p: PlotIdx, team: TeamId) -> bool {
-        self.cities.iter().any(|(_, c)| c.specialty == Some(MOVEMENT) && self.players[c.owner].team == team && self.map.plots[p].owner.is_some_and(|o| self.players[o].team == team) && self.plot_distance(c.x, c.y, self.map.xy(p).0, self.map.xy(p).1) <= c.culture_level.map_or(0, |l| l.idx() as i32))
+        if !self.map.plots[p].owner.is_some_and(|o| self.players[o].team == team) {
+            return false;
+        }
+        let (x, y) = self.map.xy(p);
+        self.players.iter().filter(|pl| pl.team == team).flat_map(|pl| pl.cities.iter()).any(|&c| {
+            let c = &self.cities[c];
+            c.specialty == Some(MOVEMENT) && self.plot_distance(c.x, c.y, x, y) <= c.culture_level.map_or(0, |l| l.idx() as i32)
+        })
     }
 }
 
