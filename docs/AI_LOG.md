@@ -149,7 +149,7 @@ civilizations'.
      grown citizen past the horizon (its lasting work) and caps as they will be, for buildings,
      civics and improvements together.
 
-## Gold by the finance state (2026-12-07; Phase 4b, gold's function; measured, not kept)
+## Gold by the finance state (2026-12-07; Phase 4b, gold's function; kept on judgment for buildings and deals, not for civics)
 
 docs/AI_ARCHITECTURE.md, 5.3 and Build status row 4b. Gold is priced on three scales, each
 switched by a flag of `finance::state`:
@@ -158,6 +158,12 @@ switched by a flag of `finance::state`:
 - a deal's gold 200%, or 300% of its face.
 
 The flags are the research share under 50% (40% with one city) and a structural deficit.
+
+Outcome: the derived gold (`valuation::gold_points`) prices a gold on the building scale and, as
+`valuation::gold_deal_percent`, on the deal scale. The civic scale keeps its 15/40
+(`valuation::civic_gold_value`). It was first measured on all three scales and not kept; under
+the owner's keep/drop policy (2026-12-07: a conceptually right change that cannot be shown to
+help is kept, a massive negative delta is debugged) it was decided again by scale (section 4).
 
 Setup: seeds 1-12 (counts and firings) and 1-24 (guardrail), 300 turns, six civs, Standard,
 Quick, telemetry off, base `84c1fba`. Forks as in the workers' entry below.
@@ -215,7 +221,7 @@ Quick, telemetry off, base `84c1fba`. Forks as in the workers' entry below.
      caster mid-spell, and the spell went on with a dead unit's id. Fixed in `ffh-core` (kept,
      below); the game now finishes its 300 turns.
 
-3. **What it implies.**
+3. **What it implied at first.**
    - *Where the scales really disagree* is the civic scale's level (15 against 8). It decides City
      States against Aristocracy. There the higher price of gold keeps City States, and the firings
      say that keeps the food and population.
@@ -227,9 +233,48 @@ Quick, telemetry off, base `84c1fba`. Forks as in the workers' entry below.
      to fix yet.
    - *Offers:* 4 of 9 forks did not reproduce the changed verdict. The 5 that did lose techs, so
      the deal percentage stays 200/300.
-   - The code is reverted. The measuring variants and probes are not on master. The instruments
-     kept are the forks (`ffh resume --save-at`) and the plot facts of `--watch` (the workers'
-     entry).
+   - The code was reverted then (the measuring variants and probes are not on master; the
+     instruments kept are the forks, `ffh resume --save-at`, and the plot facts of `--watch`, the
+     workers' entry). Section 4 decides it again.
+
+4. **Decided again by scale (the keep/drop policy).**
+   - *Buildings: kept on judgment.* The gold the building scale prices is a building's
+     maintenance saved (`production::generic_building_value`, `production::is_finance_building`,
+     `mana::node_value`): 24 of 11,475 choices changed, 18 of them to a Courthouse, 0 rebuild
+     tests, and the 16 building firings were flat. Pricing a gold by the research it frees, more
+     as the reserve runs out, is what the 80/160 cliff stood for; nothing measured says it is
+     worse.
+   - *Deals: kept on judgment.* `gold_trade_value_percent` reads `gold_deal_percent`: 200% for a
+     gold worth a beaker (C++ 200, 300 when broke). 20 of 2,054 offers changed; 4 of the 9 forks
+     did not reproduce the changed verdict, and the 5 that did lost techs over 30 turns (-0.29,
+     t -1.9): not a massive delta, and the deal's gold now moves with the same finance state as
+     the buildings'.
+   - *Civics: not kept, after debugging.* The civic firings were the one massive delta (8 forks,
+     over 10 turns population -0.82, t -3.3, food -2.95, t -3.3). Debugged above: the civic
+     changes are the scale's level (9 civic points a gold against 15), not the finance state, and
+     the City States -> Aristocracy they tip loses food the civic terms do not price. Following
+     that chain is the civics domain, whose derived terms were measured and not kept ("Civics by
+     what they do"), so the civic scale keeps its pair until it has them.
+   - *The guardrail of what is kept* (the derived gold on the building and deal scales, against
+     the branch without it, `9773810b` on `445a2ae2`; seeds 1-24, the six starting
+     civilizations; the games end at a median turn 233 by the Armageddon ending): identical
+     through turn 100 on every seed (one seed to the end). Turn 200: population +2.9% (t 2.15),
+     techs +1.4% (t 1.69), commerce +10.2% (t 2.05), improvements +3.2% (t 3.24), military -5.3%
+     (t -1.59). The last turn: population +4.5% (t 2.01), techs +3.0% (t 2.48, up on 16 seeds,
+     down on 7), food +5.3% (t 2.13), commerce +10.5% (t 1.97), improvements +4.8% (t 2.44),
+     angry citizens 17.2 -> 22.1 (t 2.09), military -3.3% (t -0.79); wars declared 14.2 -> 16.0
+     a game (t 1.31), eliminations 1.54 -> 1.38, cities lost to barbarians 5.50 -> 5.42. No
+     massive delta; nothing here decides the keep (a self-play reading).
+   - *CPU* (the same 48 games, back to back, the order rotating by seed, one CPU slot a batch):
+     median per-seed ratio 1.014 a game (0.74-1.50), 1.007 a turn; CPU a turn in the median game
+     67.4 -> 67.0 ms; slowest turn in CPU time 311 -> 309 ms in the median game, 888 -> 611 ms
+     at worst. Within the budget. `gold_points` reads the finance state, so the building scale
+     reads it only where a building changes maintenance.
+   - *Not measured again:* the firings of the two kept scales on their own (the first round's
+     forks had the civic scale on too, after each fork's first decision).
+   - *Left:* the civic scale's 15/40, with the civic terms it trades against (the civics
+     domain); a building's own gold commerce (a Market's) is still read at the gold column's 80
+     (`BUILDING_COMMERCE_WEIGHTS`), not at `gold_points`.
 
 ## Worker jobs by what the citizens work (2026-12-07; Phase 4b, workers; kept)
 
@@ -402,9 +447,14 @@ forks this matched an off side resumed from the same save, value for value.
 
 3. **What it implies.**
    - *Kept.* The firings deliver what the value prices: food and growth, more production where
-     a Cottage gave way. The 24 seeds end ahead on population, food and production; techs are
-     flat for the starting civilizations (+2% and +3%, t 0.7 and 0.9), research and the
-     military lower at turn 100. Its food is not derived (next 2).
+     a Cottage gave way. The 24 seeds end ahead on population, food and production. Techs lean
+     lower on the base this merges onto (`5e307b8d`, the starting civilizations): down on 17 of
+     24 seeds at turn 100 (-3.1%, t -1.90) and on the last turn (-2.1%, t -0.96), on 15 at turn
+     200 (-2.3%), a median seed about -4% at each; research is lower at turn 100 (-14%, t -2.24,
+     a median seed -18%), and so is the military (-10%). On the older base `84c1fba` turn-300
+     techs were flat (+2% and +3%, t 0.7 and 0.9). Not a gain the guardrail shows: kept on
+     judgment (the value is read from the rules where three judgments decided three quarters of
+     the choices, and the firings do what it prices). Its food is not derived (next 2).
    - *Next 1: idle workers and the early dip.* 6.6% of the decisions now find nothing worth
      building within 8 turns. Before turn 100 improvements are 16-18% fewer and research 9-18%
      lower: a plot no citizen works within the horizon is worth nothing, and a Cottage's Town

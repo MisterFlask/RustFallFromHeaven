@@ -32,11 +32,10 @@ pub fn gold_item(amount: i32) -> TradeData {
     TradeData { item_type: TradeableItem::TRADE_GOLD, data: amount, offering: false, hidden: false }
 }
 
-/// C++ `AI_goldTradeValuePercent`: 200, or 300 when our finances are stretched (we value gold more
-/// when broke; `valuation::gold_value` on the deal scale). `AI_isFinancialTrouble` is the
-/// simplified `production::financial_trouble`.
+/// C++ `AI_goldTradeValuePercent` (200, or 300 when broke): `valuation::gold_deal_percent`, 200%
+/// for a gold worth a beaker, from the finance state (Phase 4b, gold's function).
 pub fn gold_trade_value_percent(g: &Game, p: PlayerId) -> i32 {
-    crate::valuation::gold_value(crate::valuation::GoldScale::DealPercent, crate::production::financial_trouble(g, p))
+    crate::valuation::gold_deal_percent(g, p)
 }
 
 /// C++ `AI_goldPerTurnTradeVal`: gold-per-turn valued over a peace-treaty's length, in the same

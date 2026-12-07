@@ -141,7 +141,7 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     v += info.worker_speed_modifier / 2 + info.military_production_modifier / 2;
     v -= info.war_weariness_modifier / 4;
     let broke = crate::economy::spend_pct(g, p) < 50;
-    let gold_w = crate::valuation::gold_value(crate::valuation::GoldScale::Civic, broke);
+    let gold_w = crate::valuation::civic_gold_value(broke);
     let gold_w = gold_w.max(crate::finance::gold_value(&crate::finance::state(g, p))); // bankruptcy-guard
     v -= g.player_get_single_civic_upkeep(p, Some(civic), true) * gold_w;
     // City maintenance (the cities' distance and number-of-cities parts) and FfH's AI-only build bans.

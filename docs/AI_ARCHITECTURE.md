@@ -550,7 +550,8 @@ Each is named in `valuation.rs`, stated in game terms, and listed here once buil
 - `H_BASE`: the horizon in turns at Normal, scaled by the speed.
 - The research rate: beakers against hammers.
 - The civic hysteresis: the gain over the anarchy's cost required to switch.
-- The reserve turns below which gold's value starts to rise.
+- The reserve turns below which gold's value starts to rise (Phase 4b, gold's function: the
+  horizon, on the building and deal scales; `valuation::gold_points`).
 - A lasting food flow where the horizon cannot price it: an improvement's food (Phase 4b, workers)
   is the flat building weight, every turn, at a cap too. Priced by the growths it brings within
   the horizon, or only until today's caps stop the city, it lost a sixth to a third of the
@@ -562,9 +563,11 @@ horizon (a flow is priced at a fixed weight; building points count a lasting poi
 times; since Phase 4b's first domain `H_BASE` is 30 turns at Normal, 20 at Quick, read only by
 the derived happiness and health, since its second by the derived food, food kept and border
 culture, and since the workers by the derived improvement value, `valuation::horizon`); research 9 : 15 against production in building points (a beaker 0.6 of a hammer);
-`CIVIC_SWITCH_GAIN` 100 civic points (40 for a Spiritual leader), the anarchy not weighed; no
-reserve turns (gold's value switches on the research share; a value rising as the reserve turns
-fall, measured in Phase 4b, was not kept: docs/AI_LOG.md, "Gold by the finance state").
+`CIVIC_SWITCH_GAIN` 100 civic points (40 for a Spiritual leader), the anarchy not weighed; reserve
+turns the horizon on the building and deal scales (gold rises from the research it frees as the
+reserve at the target share falls below the horizon, `valuation::gold_points`, kept on judgment),
+none on the civic scale (15/40 on the research share: docs/AI_LOG.md, "Gold by the finance
+state").
 
 The decision bars of sections 4.5 and 6 (probabilities) are listed with their layers.
 

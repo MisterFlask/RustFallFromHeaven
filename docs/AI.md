@@ -659,14 +659,18 @@ single hook tagged `bankruptcy-guard`:
   20% research or less. It overrides the research plan (`tech_plan.rs`; see Research for the
   combinations measured).
 - **Civics** (`empire::civic_value`, `empire::civics`): upkeep and maintenance are valued at
-  the broke rate (40 points per gold, `valuation::gold_value`) as soon as the deficit is
+  the broke rate (40 points per gold, `valuation::civic_gold_value`) as soon as the deficit is
   structural, maintenance from the cities' actual distance and number-of-cities parts;
   Aristocracy is charged for the cottages FfH's AI-only `canBuild` bans under it once Education
   is near; a structural deficit re-checks civics outside the 10-turn cadence when a cheaper civic
-  would win. One gold value derived from the finance state for buildings, civics and deals (the
-  research a gold frees, rising as the reserve turns fall) was measured in Phase 4b and not
-  kept: its civic firings (City States to Aristocracy) lost food and population (docs/AI_LOG.md,
-  "Gold by the finance state").
+  would win. Since Phase 4b's gold function, buildings (the maintenance a building saves) and
+  deals price a gold by the finance state (`valuation::gold_points`: the research a gold frees
+  at the empire's research and gold modifiers, 80 with the slider at its top, rising up to
+  twice as the treasury's reserve at the target share runs out within the horizon;
+  `valuation::gold_deal_percent`, 200% for a gold worth a beaker), kept on judgment. The civic
+  scale keeps 15/40: at the building scale's level its firings (City States to Aristocracy) lost
+  food and population, the food Aristocracy costs being unpriced (docs/AI_LOG.md, "Gold by the
+  finance state").
 - **Unit support** (`empire::disband`, `finance::disband_military`; once switch `KEEP_UNITS`): built
   units are kept, by More Naval AI's rule (C++ `CvPlayerAI::AI_doMilitary` /
   `AI_disbandUnit`), brought back by the owner's decision. At peace, while costs take more than
@@ -1942,7 +1946,7 @@ willingness (take a bare peace unless clearly winning, and always past a 60-turn
 stays as the fallback, so even/stalemated wars still resolve and research is not starved.
 **Deliberate deviation from the C++ quirk:** `AI_doDiplo` adds tribute gold at *face* value because
 the proposing AI implements the deal unilaterally; here AI-AI deals are judged by the *recipient's*
-`consider_offer`, whose `deal_val` scales gold by `gold_trade_value_percent` (200-300%), so face-value
+`consider_offer`, whose `deal_val` scales gold by `gold_trade_value_percent` (`valuation::gold_deal_percent`: a median 200%), so face-value
 gold would read as overpriced and always be refused. `peace_tribute` instead builds the gold that is
 *worth* the gap under `deal_val` (the `AI_counterPropose` scaling), so the deal balances for the
 judge. Cities-as-tribute are omitted (`AI_cityTradeVal` unported): ceding a city for peace is not
@@ -2059,7 +2063,7 @@ shrine (a gold a turn for every city in the world with the religion), a missiona
 ours to convert goes to a foreign city it may enter -- a civ at peace whose borders are open to us,
 whose civics let the religion in -- cities without a religion first (the spread is then almost
 sure), within 15 turns. Production weighs one such missionary like a building worth the shrine's
-gold (`MISSIONARY_ABROAD_VALUE`, 60 of `building_value`'s 80 a gold (`valuation::gold_value`), for
+gold (`MISSIONARY_ABROAD_VALUE`, 60 of the 80 a gold the building scale had before Phase 4b's gold function, for
 the odds of failing on the way) against the best building, while such a city lies within 15 plots
 on the landmass. It almost never fires: the shrine comes late (after turn 300, a Great Prophet's
 work), open borders are rare by then, and a building nearly always outscores a gold a turn.

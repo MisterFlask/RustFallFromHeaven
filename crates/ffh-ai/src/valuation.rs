@@ -5,10 +5,10 @@
 //! `code_effects.rs`, moved here with every number unchanged. The decisions stay where they were;
 //! they read their rates from here. Every rate is a judgment, not derived from the rules, except
 //! where Phase 4b has derived one (section 5.3): so far happiness, health, a city's own food (food
-//! kept included) and culture in building points, and an improvement in worker points (its food
-//! still at the flat weight, a judgment). Gold's function was derived and measured, and not kept
-//! (docs/AI_LOG.md, "Gold by the finance state"): the three scales below keep their pairs of
-//! values.
+//! kept included) and culture in building points, an improvement in worker points (its food
+//! still at the flat weight, a judgment), and a gold on the building and deal scales
+//! ([`gold_points`], from the finance state; kept on judgment, docs/AI_LOG.md, "Gold by the
+//! finance state"). The civic scale keeps its pair of values for a gold ([`civic_gold_value`]).
 //!
 //! The AI prices economic effects on five scales, one per family of decisions. The scales are not
 //! comparable with each other:
@@ -26,7 +26,7 @@
 //!   terrain change (`code_effects::terrain_value`) are priced on this scale.
 //! - **Civic points** (`empire::civic_value`, which also prices council votes and civic deals): a
 //!   yield a turn on a worked improvement ([`CIVIC_YIELD_WEIGHTS`]), a yield modifier
-//!   ([`CIVIC_YIELD_MODIFIER_WEIGHTS`]), a gold a turn of upkeep ([`gold_value`]).
+//!   ([`CIVIC_YIELD_MODIFIER_WEIGHTS`]), a gold a turn of upkeep ([`civic_gold_value`]).
 //! - **Worker points** (`workers::build_value`, `workers::clearing_value`): a hammer a turn is
 //!   [`WORKER_PRODUCTION_WEIGHT`] (18). An improvement is derived from the rules (Phase 4b,
 //!   workers): what the plot's working city's citizens work with it over what they work without
@@ -41,7 +41,7 @@
 //! - **Static points** (`values::StaticValues::building_value`, read by research): a building's
 //!   worth from its data alone ([`STATIC_YIELD_WEIGHTS`], [`STATIC_YIELD_MODIFIER_WEIGHTS`]).
 //! - **Deal points** (`trade::deal_val`, `prices.rs`): a gold in a deal, in percent of its face
-//!   value ([`gold_value`] on [`GoldScale::DealPercent`]).
+//!   value ([`gold_deal_percent`]: 200% for a gold worth a beaker).
 //!
 //! # Judgment parameters that remain (section 5.5)
 //!
@@ -72,14 +72,11 @@
 //!   `ext::civic_cadence`), and per option for a structural deficit's early review
 //!   (`finance::civics_due`). The anarchy's length is not weighed. A Spiritual leader (no anarchy)
 //!   switches at 40 (`ext::civic_cadence`, a trait's override).
-//! - **The reserve turns of the gold function**: none today. Gold's value switches on the research
-//!   share (research and culture, `economy::spend_pct`), not on the turns of reserve left
-//!   ([`gold_value`]: below 40% with a movable slider and more than one city on the building and
-//!   deal scales; below 50%, or a structural deficit, on the civic scale);
-//!   `finance::Finance::reserve_turns` is only traced. One function of the finance state (the
-//!   research a gold frees at the slider, rising up to twice as the treasury's turns of reserve at
-//!   the target share fall below the horizon) was measured in Phase 4b and not kept
-//!   (docs/AI_LOG.md, "Gold by the finance state").
+//! - **The reserve turns of the gold function** ([`gold_points`]): a gold rises from the research
+//!   it frees by the share of the [`horizon`] the treasury's reserve at the target research share
+//!   falls short of, up to twice; on the building and deal scales. The civic scale still switches
+//!   on the research share ([`civic_gold_value`]: below 50%, or a structural deficit);
+//!   `finance::Finance::reserve_turns` is only traced.
 //!
 //! # Exchange rates still outside this module
 //!
@@ -440,38 +437,72 @@ pub fn health_points(g: &Game, c: CityId, n: i32) -> i32 {
 // Gold
 // ---------------------------------------------------------------------------------------------
 
-/// The scale a gold is priced on ([`gold_value`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum GoldScale {
-    /// Building points for a gold a turn (maintenance saved: `production::generic_building_value`,
-    /// `production::is_finance_building`, `mana::node_value`). 80, the gold column of
-    /// [`BUILDING_COMMERCE_WEIGHTS`] counted ten times; doubled when strained. The callers pass
-    /// `production::financial_trouble` (the research slider can move, research and culture take
-    /// under 40% of the commerce, more than one city).
-    Building,
-    /// Civic points for a gold a turn of upkeep or maintenance (`empire::civic_value`, also the
-    /// commission saving). 15, 40 when strained. `civic_value` passes a research and culture share
-    /// under 50% (`economy::spend_pct`) and takes the larger of that and `finance::gold_value`,
-    /// which passes a movable slider with a share under 50% or a structural deficit.
-    Civic,
-    /// Deal points for a gold, in percent of its face value (C++ `AI_goldTradeValuePercent`:
-    /// `trade::gold_trade_value_percent`, read by `trade::deal_val`, `prices.rs`, `crusade.rs`,
-    /// `diplomacy.rs`). 200, 300 when strained; the caller passes `production::financial_trouble`.
-    DealPercent,
+/// A beaker a turn in building points ([`BUILDING_COMMERCE_WEIGHTS`]'s research column, 90): the
+/// research rate of section 5.5, the judgment a gold is read against ([`gold_points`]).
+pub fn gold_beaker_points() -> i32 {
+    BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_RESEARCH.idx()] * 10
 }
 
-/// What a gold is worth on `scale`, by whether the treasury is `strained` (each scale's callers
-/// decide that from the finance state as they did before; see [`GoldScale`]). Each scale switches
-/// between two values: a cliff, to become one continuous function of `finance::state` (section
-/// 5.3).
-pub fn gold_value(scale: GoldScale, strained: bool) -> i32 {
-    match (scale, strained) {
-        (GoldScale::Building, false) => 80,
-        (GoldScale::Building, true) => 160,
-        (GoldScale::Civic, false) => 15,
-        (GoldScale::Civic, true) => 40,
-        (GoldScale::DealPercent, false) => 200,
-        (GoldScale::DealPercent, true) => 300,
+/// What a gold a turn is worth to `p` in building points, from its finances (Phase 4b, gold's
+/// function; docs/AI_LOG.md, "Gold by the finance state"). Where the research slider can move
+/// up, a gold more a turn moves it: the beakers it makes at the empire's research modifiers over
+/// its gold modifiers (commerce-weighted over its cities), at [`gold_beaker_points`] a beaker. At
+/// its top (research and culture take everything) or with no slider, a gold more is kept: the
+/// gold column (80). Rising as the treasury's reserve runs out at the target research share
+/// (`finance::Finance::deficit`): by the share of the [`horizon`] the deficit would go unpaid, up
+/// to twice the base with nothing in reserve. Read where a building saves maintenance
+/// (`production::generic_building_value`, `production::is_finance_building`,
+/// `mana::node_value`) and, on the deal scale, by [`gold_deal_percent`].
+pub fn gold_points(g: &Game, p: PlayerId) -> i32 {
+    let f = crate::finance::state(g, p);
+    let pl = &g.players[p];
+    let culture = pl.commerce_percent[CommerceType::COMMERCE_CULTURE.idx()];
+    let research = pl.commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()];
+    let base = if !f.flexible || research + culture >= 100 {
+        BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_GOLD.idx()] * 10
+    } else {
+        let (mut r, mut gm) = (0i64, 0i64);
+        for &c in &pl.cities {
+            let y = g.city_yield_rate(c, YieldType::YIELD_COMMERCE).max(0) as i64;
+            r += y * g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_RESEARCH) as i64;
+            gm += y * g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_GOLD) as i64;
+        }
+        if r > 0 && gm > 0 {
+            (gold_beaker_points() as i64 * r / gm) as i32
+        } else {
+            gold_beaker_points()
+        }
+    };
+    let deficit = f.deficit();
+    if deficit <= 0 {
+        return base;
+    }
+    let h = horizon(g);
+    let reserve = (f.gold / deficit).clamp(0, h);
+    base + base * (h - reserve) / h
+}
+
+/// A gold in a deal, in percent of its face value (C++ `AI_goldTradeValuePercent`:
+/// `trade::gold_trade_value_percent`, read by `trade::deal_val`, `prices.rs`, `crusade.rs`,
+/// `diplomacy.rs`): 200% for a gold worth a beaker, [`gold_points`] against
+/// [`gold_beaker_points`] (C++ 200, or 300 when broke).
+pub fn gold_deal_percent(g: &Game, p: PlayerId) -> i32 {
+    200 * gold_points(g, p) / gold_beaker_points()
+}
+
+/// Civic points for a gold a turn of upkeep or maintenance (`empire::civic_value`, also the
+/// commission saving): 15, or 40 when `strained`. `civic_value` passes a research and culture
+/// share under 50% (`economy::spend_pct`) and takes the larger of that and `finance::gold_value`,
+/// which passes a movable slider with a share under 50% or a structural deficit. Not
+/// [`gold_points`]: a gold at the building scale's level (9 civic points against 15) tipped
+/// City States into Aristocracy, whose lost food the civic terms do not price (docs/AI_LOG.md,
+/// "Gold by the finance state"), so the civic scale keeps its pair until the civics domain
+/// derives the terms it trades against.
+pub fn civic_gold_value(strained: bool) -> i32 {
+    if strained {
+        40
+    } else {
+        15
     }
 }
 
