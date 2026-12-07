@@ -35,10 +35,12 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
 ## City guards after a change of owner (2026-12-06; a rules change, and the AI's head count kept)
 
 The owner answered the two rules questions of "The undefended barbarian falls, counted" (below):
-soldiers do not fight in the guards' squad (no change); a city that changes owner peacefully
-gets its full squad whole, a conquered one gets it at 10% HP (`GUARD_CONQUEST_HP_PERCENT`), and a
-mustered guard comes at 25% HP (`GUARD_MUSTER_HP_PERCENT`) and heals once the siege ends
-(docs/SIEGES.md, "A change of owner"; docs/PORTING.md). The AI's change that came with it:
+soldiers do not fight in the guards' squad (no change); a city that flips (a culture revolt, a
+spell, a new civilization) gets its full squad whole, a conquered one gets it at 10% HP
+(`GUARD_CONQUEST_HP_PERCENT`), and a mustered guard comes at 25% HP (`GUARD_MUSTER_HP_PERCENT`)
+and heals once the siege ends (docs/SIEGES.md, "A change of owner"; docs/PORTING.md). After
+review (2026-12-07, below): a hand-over passes the old squad on as it stood **(default)**, and a
+new squad is made without a move's effects. The AI's change that came with it:
 `production::guard_counts`, a guard counts as a defender by head only at half its HP or more.
 
 Setup: seeds 1-12, 300 turns, six civs, Standard, telemetry on (the `acquire` events), base
@@ -100,6 +102,37 @@ the capture does not count.
    conquered city had no guards at all. A garrison quota read from the city's danger and the
    guards' HP (Layer 1's `lost` for the city as it stands) is the general version; 3b's allocator
    is where it belongs.
+
+**After review (2026-12-07): two rules fixes, re-counted.** The review found two holes in the
+rules as measured above. (1) The new owner's guards were created as moving units, ahead of
+`plot_set_owner`'s FFH2 rule that kills the old owner's enemy units in a revolted city: in a
+culture revolt to an enemy (every barbarian city that revolts to a civilization with its
+garrison inside) the first guard withdrew the old owner's soldiers to the next tile, so the city
+started besieged by its own former garrison and its guards could neither heal nor muster; it
+also captured workers and charged war weariness. A guard is now made without a move's effects.
+(2) Every hand-over gave a whole squad, so a conqueror could Keep a city (10% guards) and pass it
+on at once by Transfer to vassal, Liberate or a deal, and the receiver got a whole squad; a
+besieged city with no guards was restocked whole the same way. A hand-over now passes the old
+squad on as it stood (each guard with its damage, the muster's progress; no guard made, none
+healed). The same seeds and setup with both fixes ("fixed"; "final" as above):
+
+| path | final: kept, fell in 6 (20) | fixed |
+|---|---|---|
+| conquest, civilization of a civilization | 104, 6 (15) | 99, 6 (14) |
+| conquest of a barbarian city | 34, 1 | 33, 1 |
+| conquest by the barbarians | 34, 3 | 37, 4 |
+| hand-over at the capture | 8, 2 | 5, 2 |
+| trade between civilizations | 40, 0 (3) | 40, 0 (3) |
+| no conquest, no trade, from the barbarians | 20, 0 (1) | 21, 0 (1) |
+| no conquest, no trade, between civilizations | 61, 1 (2) | 61, 1 (2) |
+
+(Razed at once: final 17, fixed 15.) Every path moved within its noise; a civilization's
+conquests that fell again within 20 turns stay at 14%. The fixes are rules fixes, not tuned on
+these counts: the counts show the AI change still does its job under them. The telemetry's `how`
+names only conquest, trade or neither, so a hand-over and a vote's or card's flip with the trade
+flag share the "trade" row. Each fix has its situation test in `crates/ffh-core/tests/guards.rs`
+(`a_new_squad_arrives_without_a_moves_effects`, `a_hand_over_passes_the_squad_on_as_it_stood`,
+`a_hand_over_neither_restocks_nor_heals_the_squad`).
 
 ## The turn-time budget, timed and met (2026-12-07; Phase 0, open question 3; kept)
 
@@ -1178,9 +1211,10 @@ played: neither variant was kept.
   (docs/SIEGES.md, "Squads").
 - The 16 cities that changed owner without conquest (14 revolted in from the barbarians) and
   fell back within 6 turns without guards were a rules question too. **Decided (2026-12-06):** a
-  city that changes owner peacefully gets its full squad whole; a conquered one gets it at 10% HP;
-  a mustered guard comes at 25% HP and heals once the siege ends (docs/SIEGES.md, "A change of
-  owner"; the entry "City guards after a change of owner" above).
+  city that flips (a culture revolt, a spell, a new civilization) gets its full squad whole; a
+  conquered one gets it at 10% HP; a mustered guard comes at 25% HP and heals once the siege
+  ends; a hand-over passes the old squad on as it stood (default, 2026-12-07) (docs/SIEGES.md, "A
+  change of owner"; the entry "City guards after a change of owner" above).
 
 ## The attack estimate on fresh seeds, its cost, and `holds2`'s middle (2026-12-06; ledger only)
 
