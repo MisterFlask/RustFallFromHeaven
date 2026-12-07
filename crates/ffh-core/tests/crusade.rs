@@ -379,6 +379,76 @@ fn unspent_budgets_are_paid_from_wealth_pro_rata_when_short() {
     assert_eq!(g.players[barb].cities.len(), 2);
 }
 
+/// Hurt every guard of the Host's cities by two thirds of its HP; returns each city's tile (a city
+/// passed on is a new city) with the damage its guards took.
+fn hurt_host_guards(g: &mut Game, host: PlayerId) -> Vec<((i32, i32), i32)> {
+    let mut hurt = Vec::new();
+    for c in g.players[host].cities.clone() {
+        let guards = g.city_guard_units(c);
+        assert!(!guards.is_empty());
+        let d = g.unit_max_hit_points(guards[0]) * 2 / 3;
+        for u in guards {
+            g.unit_set_damage(u, d, None);
+        }
+        hurt.push(((g.cities[c].x, g.cities[c].y), d));
+    }
+    hurt
+}
+
+/// The cities a dissolution passes on are hand-overs (docs/SIEGES.md): each keeps its squad as it
+/// stood, hurt guards and all, and no guard is made (a flip would give a whole squad). Returns
+/// their new owners.
+fn assert_guards_kept(g: &Game, hurt: &[((i32, i32), i32)], host: PlayerId) -> Vec<PlayerId> {
+    let mut owners = Vec::new();
+    for &((x, y), d) in hurt {
+        let c = g.map.plots[g.map.plot_idx(x, y).unwrap()].plot_city.expect("the city stands");
+        assert_ne!(g.cities[c].owner, host, "the city was passed on");
+        let guards = g.city_guard_units(c);
+        assert!(!guards.is_empty(), "the squad passed on");
+        assert!(guards.iter().all(|&u| g.units[u].damage == d), "each guard keeps its damage");
+        owners.push(g.cities[c].owner);
+    }
+    owners
+}
+
+#[test]
+fn a_dissolutions_drafted_and_unclaimed_cities_keep_their_guards_as_they_stood() {
+    // Drafted (the default picks) and unclaimed (no picks: to the barbarians, there is no victim).
+    for picks in [None, Some(vec![])] {
+        let drafted = picks.is_none();
+        let mut g = game(Arc::new(Script { picks, ..Default::default() }));
+        let id = call(&mut g, &[A, B]);
+        let host = host_of(&g, id);
+        credit_both(&mut g, id, 2, 6);
+        host_takes_target_cities(&mut g, host);
+        if drafted {
+            g.players[host].gold = 101; // as in the budgets test: every city is drafted
+        }
+        let hurt = hurt_host_guards(&mut g, host);
+        g.crusade_dissolve(id, Dissolution::Term);
+        let owners = assert_guards_kept(&g, &hurt, host);
+        if drafted {
+            assert!(owners.iter().all(|&o| o == A || o == B), "drafted by the lenders: {owners:?}");
+        } else {
+            assert!(owners.iter().all(|&o| o == g.barbarian_player()), "unclaimed: {owners:?}");
+        }
+    }
+}
+
+#[test]
+fn a_loans_spoils_keep_their_guards_as_they_stood() {
+    let (mut g, _) = loan_game();
+    unit(&mut g, A, "UNIT_WARRIOR", 3, 4);
+    let s = g.crusade_unit_force(g.players[A].units[0]);
+    let id = propose(&mut g, A, s, 20);
+    let host = host_of(&g, id);
+    host_takes_target_cities(&mut g, host);
+    let hurt = hurt_host_guards(&mut g, host);
+    g.crusade_dissolve(id, Dissolution::Term);
+    let owners = assert_guards_kept(&g, &hurt, host);
+    assert!(owners.iter().all(|&o| o == B), "the borrower has the spoils");
+}
+
 #[test]
 fn a_victims_recaptured_city_returns_at_once_and_never_enters_the_pool() {
     let mut g = game(Arc::new(Script { picks: Some(vec![]), ..Default::default() }));

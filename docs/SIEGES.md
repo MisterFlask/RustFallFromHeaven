@@ -294,9 +294,10 @@ the living and the full count, each living guard's HP left, the growth, the must
   `Every city has a guard squad matching its owner's squad size (up to 5). Their type is set by
   its Palace or wall building.` / `Cannot leave the city. No upkeep.` / `Defend when no other
   squad in the city can.` / `HP, defence, and magic defence grow with city defence.` / `A fallen
-  guard returns every 2 turns at 25% HP unless the city is besieged.` / `A city that changes owner
-  gets a full squad: at 10% HP if conquered, at full HP if it revolts or flips.` / `A city given,
-  traded, liberated, or passed to a vassal keeps its guards as they are.` (the numbers are the
+  guard returns every 2 turns at 25% HP unless the city is besieged.` / `A conquered city gets a full
+  squad at 10% HP.` / `A city that revolts or changes sides by a spell, card, vote, or event gets a
+  full squad at full HP.` / `A city given, traded, liberated, or passed to a vassal keeps its
+  guards as they are.` (the numbers are the
   defines'; `crates/ffh-play/tests/keywords.rs` compares them).
 - **The wall buildings' help**: `Guards: Wall Guard (HP 60, attack 30, defence 30)` (the type's
   sheet), `+25% city defence`, `-25% bombard damage to this city (not from gunpowder units)`; a

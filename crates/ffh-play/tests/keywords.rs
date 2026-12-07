@@ -155,9 +155,10 @@ fn the_guard_reminder_holds_the_defines_numbers() {
     assert!(df.guard_muster_percent > 0 && 100 % df.guard_muster_percent == 0, "{}", df.guard_muster_percent);
     assert!(r.contains(&format!("up to {}", df.city_guards)), "{r}");
     assert!(r.contains(&format!("A fallen guard returns every {} turns at {}% HP unless the city is besieged.", 100 / df.guard_muster_percent, df.guard_muster_hp_percent)), "{r}");
-    assert!(r.contains(&format!("A city that changes owner gets a full squad: at {}% HP if conquered, at full HP if it revolts or flips.", df.guard_conquest_hp_percent)), "{r}");
+    assert!(r.contains(&format!("A conquered city gets a full squad at {}% HP.", df.guard_conquest_hp_percent)), "{r}");
+    assert!(r.contains("A city that revolts or changes sides by a spell, card, vote, or event gets a full squad at full HP."), "{r}");
     assert!(r.contains("A city given, traded, liberated, or passed to a vassal keeps its guards as they are."), "{r}");
-    assert_eq!(r.lines().count(), 7, "one rule a line: {r}");
+    assert_eq!(r.lines().count(), 8, "one rule a line: {r}");
     assert_eq!(ffh_play::view::keywords::name(d, k), "Guard");
 }
 
