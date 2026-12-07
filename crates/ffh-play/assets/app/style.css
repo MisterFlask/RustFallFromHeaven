@@ -1745,7 +1745,7 @@ body.pad-mode.pad-over .pad-legend, html.iso body.pad-mode.pad-over div.pad-lege
 .pad-legend kbd.pad-key-b { border-color: #e0503c; }
 .pad-legend kbd.pad-key-x { border-color: #4f8fe0; }
 .pad-legend kbd.pad-key-y { border-color: #e0b040; }
-.pad-legend kbd.pad-key-lb, .pad-legend kbd.pad-key-rb { width: auto; min-width: 22px; padding: 0 3px; border-radius: 5px; border-color: #9aa3b5; font-size: 9px; }
+.pad-legend kbd.pad-key-lb, .pad-legend kbd.pad-key-rb, .pad-legend kbd.pad-key-rs { width: auto; min-width: 22px; padding: 0 3px; border-radius: 5px; border-color: #9aa3b5; font-size: 9px; }
 /* Start and Back on the buttons they press. */
 body.pad-mode #end-turn, body.pad-mode #btn-menu { position: relative; overflow: visible; }
 body.pad-mode #end-turn::after, body.pad-mode #btn-menu::after {

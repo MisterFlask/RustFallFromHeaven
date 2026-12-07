@@ -357,3 +357,16 @@ test("a click on a plot of ours: the group that waits, the next group, and for o
   // The city is not offered from elsewhere: the first tap there selects.
   assert.deepEqual(step([7, 8], [], null, { city: true }), { group: 7 });
 });
+
+test("a selection that cannot move: a city guard among it, or no unit with any movement", () => {
+  const no = St.immobileUnits;
+  assert.equal(no([{ max_moves: 0 }]), true);
+  assert.equal(no([{ max_moves: 0 }, { max_moves: 0 }]), true);
+  // A unit that moved this turn still has its movement: its move is an order for later turns.
+  assert.equal(no([{ max_moves: 2, moves: 0 }]), false);
+  assert.equal(no([{ max_moves: 0 }, { max_moves: 1 }]), false);
+  // A city guard takes no move, and neither does a selection with one.
+  assert.equal(no([{ max_moves: 1, guard: true }]), true);
+  assert.equal(no([{ max_moves: 1 }, { max_moves: 1, guard: true }]), true);
+  assert.equal(no([]), false);
+});

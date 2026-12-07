@@ -6,7 +6,9 @@
 // screen (no sideways scroll, End turn and the map in view, the bottom panel folded), the menu
 // button opens the screens and a tap on the map only closes it, a tap selects a unit, a first tap
 // on a plot previews the move (the tooltip says "tap again") and a second tap moves there (a plot
-// holding other units of ours too, whose preview has a button that selects them instead; taps on
+// holding other units of ours too, whose preview has a button that selects them instead, and
+// whose second tap selects them when the preview found no path; a selection that cannot move
+// previews nothing: its tap on other units of ours selects them; taps on
 // the selection's own plot go through its groups and then open the city there), a
 // two-finger pinch zooms in and out, the settler founds a city from its button, the research and
 // production popups offer their tap modes and "Add to queue" appends while the popup stays, the
@@ -26,7 +28,7 @@
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, parseArgs, findBin, tempDir, startServer, until, skipped } from "./web-lib.mjs";
+import { ROOT, parseArgs, findBin, tempDir, startServer, until, skipped, withNoPath } from "./web-lib.mjs";
 
 let args;
 try {
@@ -261,9 +263,11 @@ async function run(pw, bin, phone) {
     await page.tap(".modal.city-screen .modal-head .close");
     step("the city screen");
 
-    // One finger has neither a right button nor a double click. With units selected, a tap on a
-    // plot holding other units of ours previews the move there, as on any other plot; the
-    // preview's button selects those units instead; a second tap goes.
+    // One finger has neither a right button nor a double click. A selection that cannot move (the
+    // city's guards) has no move to preview: a tap on other units of ours selects them at once.
+    // With units selected that can move, a tap on a plot holding other units of ours previews the
+    // move there, as on any other plot; the preview's button selects those units instead; a
+    // second tap goes, unless the preview found no path: then it selects them.
     const city = await ev(() => { const S = window.ffh.S; const c = S.view.cities.find((c) => c.owner === S.view.me.player); return c ? { x: c.x, y: c.y } : null; });
     check(city, "no city of ours");
     const away = await ev((id) => { const u = window.ffh.S.units.get(id); return { x: u.x, y: u.y }; }, unit.id);
@@ -272,27 +276,59 @@ async function run(pw, bin, phone) {
     check((await groupsAt(city)) > 0, "the city holds no units of ours");
     const selAt = (p) => ev(([x, y]) => { const s = window.ffh.S.sel; return !!s && s.x === x && s.y === y; }, [p.x, p.y]);
     const tipShows = (re) => wait((src) => { const t = document.querySelector("#mapwrap .tooltip"); return !t.hidden && new RegExp(src).test(t.textContent); }, re.source, `the tooltip saying ${re}`);
-    /** Selects a unit of ours in the city (the selection the taps below start from). */
-    const selectInCity = async () => {
-      await ev(([x, y]) => { const S = window.ffh.S; window.ffh.units.select([S.view.units.find((u) => u.owner === S.view.me.player && u.x === x && u.y === y).id]); }, [city.x, city.y]);
+    /** Selects a unit of ours in the city (the selection the taps below start from): a city
+     *  guard (`guard`), which cannot move, else the first there. */
+    const selectInCity = async ({ guard = false } = {}) => {
+      const ok = await ev(([x, y, guard]) => {
+        const S = window.ffh.S;
+        const u = S.view.units.find((u) => u.owner === S.view.me.player && u.x === x && u.y === y && (!guard || u.guard));
+        if (u) window.ffh.units.select([u.id]);
+        return !!u;
+      }, [city.x, city.y, guard]);
+      check(ok, guard ? "the city has no guard" : "the city holds no unit of ours");
       await wait(([x, y]) => { const s = window.ffh.S.sel; return !!s && s.x === x && s.y === y; }, [city.x, city.y], "the city's units selected");
     };
+    const moves = (from) => cmds.slice(from).filter((c) => c.c === "move");
     await page.waitForTimeout(500);
     await ev((c) => window.ffh.mapView.centerOn(Math.round((c[0].x + c[1].x) / 2), Math.round((c[0].y + c[1].y) / 2), { animate: false }), [city, away]);
     await page.waitForTimeout(250);
-    await selectInCity();
+    // The city's guard: no move, so the tap is the click.
+    await selectInCity({ guard: true });
+    let sent = cmds.length;
     await tapPlot(away.x, away.y);
-    // (The preview is the move's line, or why the city's unit cannot go there.)
-    await wait(() => { const t = document.querySelector("#mapwrap .tooltip"); return !t.hidden && !!t.querySelector(".tip-path:not(.pending), .tip-held") && !!t.querySelector("button.tip-select"); }, null, "the move's preview onto units of ours, with its button to select them");
-    check(await selAt(city), "a tap on other units of ours changed the selection");
+    await wait((id) => window.ffh.S.sel?.units.includes(id), unit.id, "a tap on other units of ours, the selection unable to move, selects them");
+    check(!moves(sent).length, "a selection that cannot move sent a move");
+    step("a selection that cannot move: a tap on other units of ours selects them");
+    // The unit that can move: the preview onto the city's units, and its button.
+    await tapPlot(city.x, city.y);
+    await wait(() => { const t = document.querySelector("#mapwrap .tooltip"); return !t.hidden && /tap again to go/.test(t.textContent) && !!t.querySelector("button.tip-select"); }, null, "the move's preview onto units of ours, with its button to select them");
+    check(await selAt(away), "a tap on other units of ours changed the selection");
     await shot("06b-onto-ours");
     await page.tap("#mapwrap .tooltip button.tip-select");
-    await wait((id) => window.ffh.S.sel?.units.includes(id), unit.id, "the preview's button selects the units there");
+    await wait(([x, y]) => { const s = window.ffh.S.sel; return !!s && s.x === x && s.y === y; }, [city.x, city.y], "the preview's button selects the units there");
     check(await ev(() => document.querySelector("#mapwrap .tooltip").hidden), "the preview stays after its button");
+    // No path there (the `path` query's reply, changed on its way): the second tap selects them.
+    const selectAway = async () => {
+      await ev((id) => window.ffh.units.select([id]), unit.id);
+      await wait((id) => window.ffh.S.sel?.units.includes(id), unit.id, "the unit outside the city selected");
+    };
+    await selectAway();
+    sent = cmds.length;
+    await withNoPath(page, async () => {
+      await tapPlot(city.x, city.y);
+      await wait(() => { const t = document.querySelector("#mapwrap .tooltip"); return !t.hidden && /No path/.test(t.querySelector(".tip-held")?.textContent ?? "") && !!t.querySelector("button.tip-select"); }, null, "No path in the preview onto units of ours");
+      check(await selAt(away), "the first tap on units of ours out of reach changed the selection");
+      await tapPlot(city.x, city.y);
+      await wait(([x, y]) => { const s = window.ffh.S.sel; return !!s && s.x === x && s.y === y; }, [city.x, city.y], "the second tap on units of ours out of reach selects them");
+    });
+    check(!moves(sent).length, "a move with no path was sent");
+    step("no path to units of ours: the second tap selects them");
+    // A path: the second tap goes.
+    await selectAway();
     await tapPlot(city.x, city.y);
     await tipShows(/tap again to go/);
     check(await selAt(away), "a tap on the city changed the selection");
-    const sent = cmds.length;
+    sent = cmds.length;
     await tapPlot(city.x, city.y);
     await until(() => cmds.slice(sent).some((c) => c.c === "move" && c.x === city.x && c.y === city.y && c.units.includes(unit.id)), "the second tap moves the selection into the city", 10000);
     step("tap other units of ours: the move's preview, its Select button; tap again: the move");

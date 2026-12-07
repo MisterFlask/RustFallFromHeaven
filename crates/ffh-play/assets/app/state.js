@@ -181,6 +181,13 @@ export function ownUnitsAt(x, y) {
   return unitsAt(x, y).filter((u) => u.owner === h);
 }
 
+/** Whether a selection of `units` (the view's units of ours) cannot move at all: a city guard
+ *  among them (the server refuses the selection's move), or none with any movement. Its move is
+ *  offered nowhere (units.js `click`, `goes`). */
+export function immobileUnits(units) {
+  return units.length > 0 && (units.some((u) => !!u.guard) || units.every((u) => u.max_moves === 0));
+}
+
 /** What a click on a plot holding units of ours selects (units.js `click`, cataclysm.js
  *  `handleClick`): `{group}`, or `{city: true}` (open our city there instead). `groups`: the
  *  plot's groups in order; `ready`: the groups that wait for orders; `current`: the selected

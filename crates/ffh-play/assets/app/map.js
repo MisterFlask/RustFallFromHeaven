@@ -87,8 +87,8 @@ export function ownerColor(p) {
 
 export class MapView {
   /** `wrap`: the element holding `canvas.map`, `canvas.minimap` and `.tooltip`; `handlers`:
-   *  `click(x, y, ev)`, `rightClick(x, y, ev)`, `hereStep(x, y)`, `hover(x, y, ev)` (x null when off the map),
-   *  `dblclick(x, y, ev)`. */
+   *  `click(x, y, ev)`, `rightClick(x, y, ev)`, `hereStep(x, y)`, `goes(x, y)`, `hover(x, y, ev)` (x null when off the map),
+   *  `dblclick(x, y, ev)`, `battleClick(battle)`, `seaClick(sea)`. */
   constructor(wrap, handlers) {
     this.wrap = wrap;
     this.canvas = wrap.querySelector("canvas.map");
@@ -1690,6 +1690,12 @@ export class MapView {
       if (ground && ground.x === b.x && ground.y === b.y) return b;
     }
     return null;
+  }
+
+  /** The battle whose marker is on plot (x, y) (`overlay.battles`, one a plot), or null: what a
+   *  controller's stick click opens there (gamepad.js), drawn or not at this zoom. */
+  battleOnPlot(x, y) {
+    return this.overlay.battles?.find((b) => b.x === x && b.y === y) ?? null;
   }
 
   /** The battle markers (engagement combat, `overlay.battles`: the viewer's battles of this turn

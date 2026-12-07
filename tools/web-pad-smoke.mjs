@@ -16,7 +16,10 @@
 // menu with the focus on its buttons, the D-pad moves it and B closes the menu; on a plot holding
 // other units of ours the prompts still offer A Go, and A sends the selection's move there
 // instead of selecting them; A on a city of ours that holds units selects them, and again (the
-// prompts saying A Next group, then A City) opens the city; Start ends the
+// prompts saying A Next group, then A City) opens the city; a selection that cannot move (the
+// city's guards) is offered A Select on other units of ours, and A selects them; where the path
+// preview finds no path to units of ours, A selects them too; on a plot with a battle's marker the
+// prompts offer RS Battle and a stick's click opens the battle; Start ends the
 // turn, the end-turn check's dialog taking the focus and A on "End turn anyway" answering it; a
 // finger on the screen ends the mode. It fails on any console error, page error, failed request or
 // HTTP error, and saves screenshots for review.
@@ -30,7 +33,7 @@
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, parseArgs, findBin, tempDir, startServer, until, skipped } from "./web-lib.mjs";
+import { ROOT, parseArgs, findBin, tempDir, startServer, until, skipped, withNoPath } from "./web-lib.mjs";
 
 let args;
 try {
@@ -90,7 +93,7 @@ function installPad() {
   };
 }
 
-const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, up: 12, down: 13, left: 14, right: 15 };
+const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, ls: 10, rs: 11, up: 12, down: 13, left: 14, right: 15 };
 
 async function run(pw, bin) {
   const problems = [];
@@ -401,7 +404,8 @@ async function run(pw, bin) {
     // there is still the move, not their selection (B, or LB and RB, change the selection).
     const sel = await ev(() => { const s = window.ffh.S.sel; return s ? { units: [...s.units], x: s.x, y: s.y } : null; });
     check(sel, "no selection before the move onto units of ours");
-    const ours = await ev((sel) => {
+    /** The nearest plot on screen, besides selection `sel`'s, that holds units of ours. */
+    const oursNear = (sel) => ev((sel) => {
       const S = window.ffh.S;
       const mv = window.ffh.mapView;
       const r = mv.canvas.getBoundingClientRect();
@@ -416,6 +420,7 @@ async function run(pw, bin) {
       }
       return best;
     }, sel);
+    const ours = await oursNear(sel);
     check(ours, "no other plot with units of ours on screen");
     await walk(ours);
     await wait(() => /Go/.test(document.querySelector(".pad-legend")?.textContent ?? ""), null, "the prompts offer A Go on a plot with units of ours");
@@ -459,6 +464,62 @@ async function run(pw, bin) {
     await wait(() => !document.querySelector(".modal.city-screen"), null, "B closes the city screen");
     await wait(() => { const c = document.querySelector(".pad-cursor"); return c && !c.hidden; }, null, "the map's cursor after the city screen");
     step(`A on a city holding units: selected, then the city (press ${cityAt + 1})`);
+
+    // A selection that cannot move (the city's guards) has no move: on other units of ours the
+    // prompts offer A Select, the tooltip previews no move, and A selects them.
+    const moves = (from) => cmds.slice(from).filter((c) => c.c === "move");
+    const selNow = () => ev(() => { const s = window.ffh.S.sel; return s ? { units: [...s.units], x: s.x, y: s.y } : null; });
+    const selAt = (p) => wait(([x, y]) => { const s = window.ffh.S.sel; return !!s && s.x === x && s.y === y; }, [p.x, p.y], `the selection on (${p.x}, ${p.y})`);
+    const legendSays = (re, what) => wait((src) => new RegExp(src).test(document.querySelector(".pad-legend")?.textContent ?? ""), re.source, what);
+    check(await ev(() => { const S = window.ffh.S; const u = S.view.units.find((u) => u.owner === S.view.me.player && u.guard); if (u) window.ffh.units.select([u.id]); return !!u; }), "no city guard of ours");
+    await selAt(town);
+    const guards = await selNow();
+    const other = await oursNear(guards);
+    check(other, "no plot with units of ours besides the city on screen");
+    await walk(other);
+    await legendSays(/A\s*Select/, "the prompts offer A Select to a selection that cannot move");
+    await page.waitForTimeout(400);
+    check(await ev(() => !document.querySelector("#mapwrap .tooltip .tip-path, #mapwrap .tooltip .tip-held")), "a selection that cannot move is shown a move's preview");
+    let before = cmds.length;
+    await press(B.a);
+    await selAt(other);
+    check(!moves(before).length, "a selection that cannot move sent a move");
+    step("a selection that cannot move: A on other units of ours selects them");
+
+    // No path to units of ours (the `path` query's reply, changed on its way): the tooltip says
+    // so, the prompts offer A Select, and A selects them instead of sending a move.
+    before = cmds.length;
+    await withNoPath(page, async () => {
+      await walk(town);
+      await wait(() => /No path/.test(document.querySelector("#mapwrap .tooltip .tip-held")?.textContent ?? ""), null, "No path in the tooltip");
+      await legendSays(/A\s*Select/, "the prompts offer A Select where there is no path to units of ours");
+      await press(B.a);
+      await selAt(town);
+    });
+    check(!moves(before).length, "a move with no path was sent");
+    step("no path to units of ours: A selects them");
+
+    // A battle's marker on the cursor's plot (one put there, opening nothing): the prompts offer
+    // RS Battle and a stick's click opens it; without one the click centres on the selection.
+    await ev(() => {
+      const mv = window.ffh.mapView;
+      const h = mv.overlay.hover;
+      window.__battles = { orig: mv.h.battleClick, before: mv.overlay.battles ?? null, opened: [] };
+      mv.h.battleClick = (b) => window.__battles.opened.push(b.id);
+      mv.setOverlay({ battles: [{ x: h.x, y: h.y, id: 77, kind: "won", title: "Battle #77", has_log: true }] });
+    });
+    await legendSays(/RS\s*Battle/, "the prompts offer RS Battle on a plot with a battle's marker");
+    await shot("07d-battle-prompt");
+    await press(B.rs);
+    await wait(() => window.__battles.opened.length === 1 && window.__battles.opened[0] === 77, null, "RS opens the battle of the cursor's plot");
+    await press(B.ls);
+    await wait(() => window.__battles.opened.length === 2, null, "LS opens the battle of the cursor's plot");
+    await ev(() => window.ffh.mapView.setOverlay({ battles: window.__battles.before }));
+    await wait(() => !/Battle/.test(document.querySelector(".pad-legend")?.textContent ?? ""), null, "no RS Battle without a marker");
+    await press(B.rs);
+    await page.waitForTimeout(250);
+    check(await ev(() => { const b = window.__battles; window.ffh.mapView.h.battleClick = b.orig; return b.opened.length === 2; }), "RS opened a battle on a plot without a marker");
+    step("RS on a battle's marker: the battle");
 
     // Start: End turn; its check's dialog takes the focus, A on "End turn anyway" answers it.
     const turn = await ev(() => window.ffh.S.status.turn);

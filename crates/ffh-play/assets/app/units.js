@@ -3,7 +3,7 @@
 // modes (go-to, route-to, range attack: pick a plot), grouping, and cycling over the ready groups.
 
 import * as api from "./api.js";
-import { S, emit, on, dname, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, plotClickStep, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind } from "./state.js";
+import { S, emit, on, dname, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, plotClickStep, immobileUnits, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind } from "./state.js";
 import * as K from "./hotkeys.js";
 import { h, fill, toast, toastNode, coarse, errorText } from "./dom.js";
 import { ask, openModal } from "./modals.js";
@@ -397,7 +397,10 @@ export function viewChanged() {
  *    plot's preview), a second tap on the same plot goes. A plot holding units of ours is such a
  *    plot too on our turn (a stack is joined, a city entered); its tooltip has a button that
  *    selects them instead (`showTip`). (A controller's A there is the move at once: gamepad.js
- *    `act` sends the right-click.)
+ *    `act` sends the right-click when `goes` says so.)
+ *  * a move that cannot be is not offered: a selection that cannot move (`immobile`) takes each
+ *    tap as the click it is, and where the preview found no path to units or a city of ours the
+ *    second tap is the click on them (`noWayToOurs`).
  *  * on the selection's own plot a city of ours opens after the plot's last group
  *    (`plotClickStep`). */
 export function click(x, y, ev) {
@@ -417,16 +420,18 @@ export function click(x, y, ev) {
   }
   const own = ownUnitsAt(x, y);
   const here = !!S.sel && S.sel.x === x && S.sel.y === y;
-  if (touch && S.sel && !here && (!own.length || S.status?.phase === "human")) {
+  if (touch && S.sel && !here && !immobile() && (!own.length || S.status?.phase === "human")) {
     const key = `${unitsKey(S.sel.units)}@${x},${y}`;
     if (armed !== key) {
       armed = key;
       return;
     }
     armed = null;
-    mapView.clearHover();
-    moveTo(x, y);
-    return;
+    if (!noWayToOurs(x, y)) {
+      mapView.clearHover();
+      moveTo(x, y);
+      return;
+    }
   }
   armed = null;
   if (own.length) {
@@ -455,6 +460,30 @@ export function click(x, y, ev) {
 /** Whether pointer event `ev` is of a pointer with one button (`click`). */
 function oneButton(ev) {
   return ev?.pointerType === "touch" || ev?.pointerType === "pad";
+}
+
+/** Whether the selection cannot move at all (state.js `immobileUnits`). Its move is offered
+ *  nowhere: no path preview, no first tap of a finger's two, no Go of a controller's A. */
+function immobile() {
+  return immobileUnits((S.sel?.units ?? []).map((id) => S.units.get(id)).filter(Boolean));
+}
+
+/** Whether the selection's previewed move to (x, y) found no path (the `path` query answered so
+ *  for the hovered plot: an army held in an invested city, a plot out of reach) while the plot
+ *  holds units or a city of ours: the press of a pointer with one button there is then the click
+ *  on them, the move being none. False until the preview has answered. */
+function noWayToOurs(x, y) {
+  if (!hover || hover.x !== x || hover.y !== y || !preview.path || preview.path.ok) return false;
+  const city = cityAt(x, y);
+  return ownUnitsAt(x, y).length > 0 || (!!city && city.owner === me()?.player);
+}
+
+/** Whether a controller's A on plot (x, y) is the selection's move there (gamepad.js `act`, and
+ *  its legend's Go): units selected, our turn, another plot than theirs, and a move that can be
+ *  (`immobile`, `noWayToOurs`). Else A is the click. */
+export function goes(x, y) {
+  if (!S.sel || observing() || S.status?.phase !== "human" || (S.sel.x === x && S.sel.y === y)) return false;
+  return !immobile() && !noWayToOurs(x, y);
 }
 
 /** What a click on plot (x, y), which holds units of ours, selects (state.js `plotClickStep`):
@@ -907,7 +936,7 @@ async function loadPreview(x, y) {
       api.query("plot", sel ? { x, y, units: sel.units } : { x, y }).then((r) => still() && (preview.plot = r)).catch(() => {}),
     );
   }
-  if (sel && S.status?.phase === "human" && !(sel.x === x && sel.y === y)) {
+  if (pathExpected(x, y)) {
     jobs.push(
       api.query("path", { units: sel.units, x, y }).then((r) => {
         if (!still()) return;
@@ -933,10 +962,10 @@ async function loadPreview(x, y) {
   showTip();
 }
 
-/** A path preview is asked for (x, y): units selected, the human's phase, another plot (the
- *  condition under which loadPreview queries the path). */
+/** A path preview is asked for (x, y): units selected that can move (`immobile`), the human's
+ *  phase, another plot (the condition under which loadPreview queries the path and the odds). */
 function pathExpected(x, y) {
-  return Boolean(S.sel && S.status?.phase === "human" && !(S.sel.x === x && S.sel.y === y));
+  return Boolean(S.sel && S.status?.phase === "human" && !(S.sel.x === x && S.sel.y === y) && !immobile());
 }
 
 /** The force lines of the plot tooltip (stacks.js; the HD-2D stack tag's number and triangles):
@@ -1099,13 +1128,13 @@ function showTip() {
     if (rest) lines.push(h("div.dim", `and ${rest} more`));
     lines.push(...forceLines(rows, x, y));
     // Another player's stack: a click (A, with a controller) opens the tile panel, whose Squads…
-    // shows its squads. Not said to a finger or a controller with units selected: the tap and A
-    // are their move there (`click`).
+    // shows its squads. Not said to a finger or a controller with units selected that can move:
+    // the tap and A are their move there (`click`).
     const one = !!(mapView?.pad || mapView?.touch);
-    if (units.some((u) => u.owner !== me()?.player) && !ownUnitsAt(x, y).length && !(one && S.sel)) lines.push(h("div.dim.tip-squads-hint", `${mapView?.pad ? "A" : mapView?.touch ? "Tap" : "Click"}: Squads… in the tile panel`));
+    if (units.some((u) => u.owner !== me()?.player) && !ownUnitsAt(x, y).length && !(one && S.sel && !immobile())) lines.push(h("div.dim.tip-squads-hint", `${mapView?.pad ? "A" : mapView?.touch ? "Tap" : "Click"}: Squads… in the tile panel`));
     // A finger's move preview onto units of ours (`click`): the tap that would have selected them
     // is the move's first tap, so a button selects them.
-    if (mapView?.touch && !mapView.pad && S.sel && S.status?.phase === "human" && !(S.sel.x === x && S.sel.y === y) && ownUnitsAt(x, y).length) {
+    if (mapView?.touch && !mapView.pad && pathExpected(x, y) && ownUnitsAt(x, y).length) {
       lines.push(h("button.small.tip-select", { type: "button", onclick: () => selectAt(x, y) }, "Select these units"));
     }
   }
