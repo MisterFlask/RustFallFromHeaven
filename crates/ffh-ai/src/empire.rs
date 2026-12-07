@@ -403,11 +403,13 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
     if info.free_specialist == 0 && valid.is_empty() {
         return 0;
     }
-    let points = |s: SpecialistType| -> i32 {
+    // A specialist's points, with the civic's extra commerce (`extra`) or without it.
+    let points_with = |s: SpecialistType, extra: bool| -> i32 {
         let y: i32 = (0..YieldType::NUM).map(|i| g.player_specialist_yield(p, s, YieldType::from_usize(i)) * val::BUILDING_YIELD_WEIGHTS[i]).sum();
-        let cm: i32 = (0..CommerceType::NUM).map(|k| (g.player_specialist_commerce(p, s, CommerceType::from_usize(k)) + info.specialist_extra_commerce[k]) * val::BUILDING_COMMERCE_WEIGHTS[k]).sum();
+        let cm: i32 = (0..CommerceType::NUM).map(|k| (g.player_specialist_commerce(p, s, CommerceType::from_usize(k)) + if extra { info.specialist_extra_commerce[k] } else { 0 }) * val::BUILDING_COMMERCE_WEIGHTS[k]).sum();
         y + cm
     };
+    let points = |s: SpecialistType| points_with(s, true);
     let job = |y: [i32; YieldType::NUM]| -> i32 { (0..YieldType::NUM).map(|i| y[i] * val::BUILDING_YIELD_WEIGHTS[i]).sum() };
     let best_any = d.specialists.keys().filter(|&s| g.city_is_specialist_valid(c, s, 1) || info.specialist_valid[s]).map(points).max().unwrap_or(0);
     let mut v = info.free_specialist * best_any;
@@ -416,6 +418,8 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
     if held {
         let over: i32 = valid.iter().map(|&s| (city.specialist_count[s] - city.max_specialist_count[s]).max(0)).sum();
         if over > 0 {
+            // (The civic's extra commerce on these specialists is `city_value`'s, as on the others.)
+            let best = valid.iter().map(|&s| points_with(s, false)).max().unwrap_or(0);
             let default = opt_from_i32::<SpecialistType>(d.defines.default_specialist).map_or(0, points);
             let alt = plots.filter(|&(i, q)| !city.working_plot[i] && g.city_can_work(c, q)).map(|(_, q)| job(g.map.plots[q].yields)).max().unwrap_or(0).max(default);
             v += over * (best - alt).max(0);
