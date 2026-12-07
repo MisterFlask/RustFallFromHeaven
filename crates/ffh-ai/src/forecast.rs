@@ -557,6 +557,14 @@ fn stacks_near(g: &Game, flood: &mut Flood, p: PlayerId, cp: PlotIdx, bands_only
     out
 }
 
+/// The turns until the soonest enemy stack within `radius` plots of our city `city` can stand next
+/// to it, within `strike_turns` turns (`None`: none): the reach of a [`HoldAsk`] with that radius
+/// and those turns, without its forecasts (the soonest stack's eta its [`Hold::turns`] reads).
+pub fn soonest_stack(g: &Game, flood: &mut Flood, city: CityId, radius: i32, strike_turns: i32) -> Option<i32> {
+    let p = g.cities[city].owner;
+    stacks_near(g, flood, p, g.city_plot(city), false, radius, strike_turns).first().map(|s| s.turns)
+}
+
 /// The city of ours `city` against the enemy stacks near it (module comment, [`Hold`]).
 pub fn holds(g: &Game, cache: Option<&Cache>, flood: &mut Flood, city: CityId) -> Hold {
     holds_in(g, cache, None, flood, city, HoldAsk::default())

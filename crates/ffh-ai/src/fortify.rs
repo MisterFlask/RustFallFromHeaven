@@ -17,12 +17,21 @@
 //! soldier's read is `lost` with it standing in the city in its own squad (soldiers do not fight
 //! in the guards' squad, docs/SIEGES.md), counted only if it is trained before the soonest stack
 //! arrives; the building goes first only when its `lost` is lower. Elsewhere the building is
-//! asked alone, after the garrison quota.
+//! asked alone: after the garrison quota, and each turn by `production::emergency`, which puts it
+//! in front of the build under way.
 //!
 //! **Bounds.** One demand per city, for its next upgrade only. None in a city that is besieged (its
 //! guards' type change waits for the siege's end), none when the building does not finish before
 //! the soonest stack in sight can stand next to the city, none for a gain under [`FORTIFY_GAIN`].
-//! The forecasts run only once those cheap tests pass.
+//!
+//! **Cost.** The forecasts run only once the cheap tests pass: an upgrade within
+//! `oracle::FORTIFY_TURNS` turns, a hostile unit within `oracle::FORTIFY_RADIUS` plots, and the
+//! upgrade finished before the soonest stack's eta (`oracle::arrival_eta`, the reach alone). The
+//! copies of the game are made only when the read as it stands is at least [`FORTIFY_GAIN`] above
+//! its floor (`lost` at falls of 0, which no building goes under). Asked by every city every turn
+//! (`production::emergency`), the demand cost 13.6% of the game's CPU in the games it did not
+//! change before those two tests, 1.2% after (docs/AI_LOG.md, "The fortification demand on
+//! `lost_with_building`").
 
 use ffh_core::engagement::ForecastCopies;
 use ffh_core::game::Game;
@@ -77,15 +86,24 @@ pub fn demand(g: &Game, c: CityId, soldier: Option<UnitType>) -> Option<Fortify>
     if turns > oracle::FORTIFY_TURNS || !raider_in_sight(g, p, c) {
         return None;
     }
-    let copies = ForecastCopies::new(g);
+    // It finishes before the soonest stack in sight can stand next to the city (the reach alone).
     let mut flood = Flood::default();
-    let now = oracle::on_arrival(g, &copies, &mut flood, c);
-    // It finishes before the soonest stack in sight can stand next to the city.
-    let eta = now.eta?;
-    if turns > eta {
+    if turns > oracle::arrival_eta(g, &mut flood, c)? {
         return None;
     }
-    let (base, with) = oracle::lost_with_building_from(g, &mut flood, c, &now, building);
+    let copies = ForecastCopies::new(g);
+    let now = oracle::on_arrival(g, &copies, &mut flood, c);
+    let eta = now.eta?;
+    // No building reads under the floor (`lost` at falls of 0): a read that cannot fall by the
+    // gain asks for no copy. (The guards by the eta are never fewer nor of a lower rank than now.)
+    if now.lost - now.floor < FORTIFY_GAIN {
+        return None;
+    }
+    let base = oracle::lost_by_eta(g, &mut flood, c, &now);
+    if base.lost - base.floor < FORTIFY_GAIN {
+        return None;
+    }
+    let with = oracle::lost_with(g, &mut flood, c, &now, Change::Building(building));
     if base.lost - with.lost < FORTIFY_GAIN {
         return None;
     }

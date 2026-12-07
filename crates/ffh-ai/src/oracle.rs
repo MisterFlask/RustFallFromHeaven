@@ -323,6 +323,8 @@ pub struct Arrival {
     /// Lost within [`LOST_HORIZON`] once they stand next to the city: [`BAND_LOST`] and
     /// [`CIV_LOST`] at `eta` 0 (heading) along those falls; owners independent.
     pub lost: i32,
+    /// `lost` at falls of 0 against the same owners: the least any garrison reads.
+    pub floor: i32,
 }
 
 /// The guards of city `c` in copy `s` as the rules make them `eta` turns on (the type change of
@@ -399,11 +401,19 @@ pub fn on_arrival(g: &Game, copies: &ForecastCopies, flood: &mut Flood, c: CityI
         return Arrival::default();
     }
     let band = h.owners.iter().any(|&o| g.player_is_barbarian(o));
-    let civs = h.owners.iter().filter(|&&o| !g.player_is_barbarian(o)).count();
-    let civ = if civs > 0 { along(CIV_LOST[1][0], h.civ_now) } else { 0 };
-    let band_lost = if band { along(BAND_LOST[0], h.band_now) } else { 0 };
-    let lost = 1000 - (1000 - civ) * (1000 - band_lost) / 1000;
-    Arrival { eta: Some(h.turns), band_fall: h.band_now, civ_fall: h.civ_now, lost: lost as i32 }
+    let civs = h.owners.iter().any(|&o| !g.player_is_barbarian(o));
+    let lost = |civ_fall: i32, band_fall: i32| {
+        let civ = if civs { along(CIV_LOST[1][0], civ_fall) } else { 0 };
+        let band_lost = if band { along(BAND_LOST[0], band_fall) } else { 0 };
+        (1000 - (1000 - civ) * (1000 - band_lost) / 1000) as i32
+    };
+    Arrival { eta: Some(h.turns), band_fall: h.band_now, civ_fall: h.civ_now, lost: lost(h.civ_now, h.band_now), floor: lost(0, 0) }
+}
+
+/// The turns until the soonest hostile stack [`on_arrival`] reads can stand next to our city `c`
+/// (`None`: none in sight), from the reach alone: no forecast.
+pub fn arrival_eta(g: &Game, flood: &mut Flood, c: CityId) -> Option<i32> {
+    forecast::soonest_stack(g, flood, c, FORTIFY_RADIUS, FORTIFY_TURNS)
 }
 
 /// [`on_arrival`] with `change` made ([`changed_copy`]), on the guards as the rules make them by
@@ -431,10 +441,17 @@ pub fn lost_with_building(g: &Game, copies: &ForecastCopies, flood: &mut Flood, 
 
 /// [`lost_with_building`] from the read as it stands, `now` (a stack in sight).
 pub fn lost_with_building_from(g: &Game, flood: &mut Flood, c: CityId, now: &Arrival, b: BuildingType) -> (Arrival, Arrival) {
-    let eta = now.eta.unwrap_or(0);
-    let base = if guards_change_by(g, c, eta) { lost_with(g, flood, c, now, Change::None) } else { now.clone() };
-    let with = lost_with(g, flood, c, now, Change::Building(b));
-    (base, with)
+    (lost_by_eta(g, flood, c, now), lost_with(g, flood, c, now, Change::Building(b)))
+}
+
+/// The read without a change, with the guards as the rules make them by the soonest stack's eta
+/// ([`lost_with`] `Change::None`), or `now` itself when they will not change by then.
+pub fn lost_by_eta(g: &Game, flood: &mut Flood, c: CityId, now: &Arrival) -> Arrival {
+    if guards_change_by(g, c, now.eta.unwrap_or(0)) {
+        lost_with(g, flood, c, now, Change::None)
+    } else {
+        now.clone()
+    }
 }
 
 // -------------------------------------------------------------------------------------------
