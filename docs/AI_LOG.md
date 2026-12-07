@@ -32,6 +32,75 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## City guards after a change of owner (2026-12-06; a rules change, and the AI's head count kept)
+
+The owner answered the two rules questions of "The undefended barbarian falls, counted" (below):
+soldiers do not fight in the guards' squad (no change); a city that changes owner peacefully
+gets its full squad whole, a conquered one gets it at 10% HP (`GUARD_CONQUEST_HP_PERCENT`), and a
+mustered guard comes at 25% HP (`GUARD_MUSTER_HP_PERCENT`) and heals once the siege ends
+(docs/SIEGES.md, "A change of owner"; docs/PORTING.md). The AI's change that came with it:
+`production::guard_counts`, a guard counts as a defender by head only at half its HP or more.
+
+Setup: seeds 1-12, 300 turns, six civs, Standard, telemetry on (the `acquire` events), base
+`84c1fba` (no guards after a change of owner), "rules" (the rules change alone) and "final" (with
+the head count). Paths from the telemetry's `how`: a conquest (by a civilization of a
+civilization's city, of a barbarian city, or by the barbarians), a hand-over at the capture (Give,
+Form, Gift, a crusade's return: a trade in the same turn from the conqueror), a trade between
+civilizations (deals, gifts, vassal transfers, crusades, cards), and a change with neither
+(culture revolts, spells, events, new civilizations), from the barbarians or between
+civilizations. "Fell again": the city changed owner again within 6 (20) turns; its hand-over at
+the capture does not count.
+
+| path | base: kept, fell in 6 (20) | rules | final |
+|---|---|---|---|
+| conquest, civilization of a civilization | 118, 6 (10) | 122, 10 (23) | 104, 6 (15) |
+| conquest of a barbarian city | 44, 4 | 52, 1 | 34, 1 |
+| conquest by the barbarians | 64, 18 | 59, 13 | 34, 3 |
+| hand-over at the capture | 9, 2 | 7, 2 | 8, 2 |
+| trade between civilizations | 39, 0 (2) | 39, 0 (1) | 40, 0 (3) |
+| no conquest, no trade, from the barbarians | 26, 10 (11) | 29, 0 (5) | 20, 0 (1) |
+| no conquest, no trade, between civilizations | 42, 2 (3) | 62, 0 (4) | 61, 1 (2) |
+
+(Razed at once, not counted as kept: base 20, rules 15, final 17.)
+
+1. **Why it made sense.** The rules change answers the 16 cities of the earlier count that
+   changed owner without a conquest and fell back within 6 turns without guards: here 10 of 26
+   cities revolting in from the barbarians fell back to them within 6 turns at the base, none of
+   29 with a whole squad. A conquest's squad at 10% HP gives the AI's head count (`garrison().0`,
+   the garrison quota in `units::garrison_unit`) 5 defenders where it had 0: `GarrisonFill` no
+   longer fired on a city just taken, the quota looked met, and the conquering soldiers walked
+   on. With the rules change alone, a civilization's conquest fell again within 20 turns 23 times
+   of 122 (19%), against 10 of 118 at the base.
+2. **What the games showed.** With the head count, a guard under half its HP adds its power (as
+   before, scaled by its HP) but no head, so a conquered city counts no defender for about 2
+   turns out of siege: the conquering unit holds it and the city trains a defender first, as it
+   did with no guards. Conquests that fell again: within 6 turns 10 of 122 -> 6 of 104, within 20
+   turns 23 of 122 -> 15 of 104 (19% -> 14%; the base, with no guards, 8.5%). Garrison picks did
+   not rise (production `garrison` 345 -> 342, the governor's 1,915 -> 1,767 in diverged games).
+   The barbarians took fewer cities in the final games (65 -> 38; on seeds 1-24 without
+   telemetry, base 112 -> final 83), but one seed of the rules run had 25 of its 65, so that
+   count is noisy at 12 games. The guardrail at 100/200/300 (cities, population, techs, military)
+   moved within the seeds' spread.
+   - *CPU* (seeds 1-24, telemetry off, base and final back to back on one CPU slot each): the
+     median of the per-seed ratios is 0.970 (median game 27.7 s -> 29.3 s of CPU, 92 -> 98 ms a
+     turn; all 24 games 779 s -> 756 s).
+   - *Stress*: `ffh-stress run`, seeds 1-4, 150 turns, the rules' bookkeeping cross-checked every
+     turn (`FFH_STRESS_CHECK=1`, the guards' invariants included): no failure.
+   - *Probes* (docs/PROBES.md; the probe in slot 0, seeds 1-6, 300 turns, the rules change alone
+     against the final, so only the head count differs). Rush (Hippus): it won 4 of 6 against
+     the standard AI with the rules alone and 0 of 6 with the head count (sign test p 0.125;
+     share at 300 2,465 -> 1,082, t -1.85); it took 43 cities (31 from civilizations) -> 30 (25)
+     and lost 14 -> 22. Horde (Clan of Embers): share 2,378 -> 2,269 (t -0.20), wins 3 -> 4 of
+     6, cities taken 33 -> 42, lost 14 -> 15. The probes play the same head count in their own
+     conquests, so the Rush result mixes its victims holding better with its own conquering
+     units staying behind; the two are not separated here.
+3. **What it implies.** Kept. A conquered city's soldiers still leave once its guards are at half
+   HP and the quota counts them, so a city taken at the front is held by guards at half strength
+   for a few turns: 15 of 104 still fell again within 20 turns, against 10 of 118 when a
+   conquered city had no guards at all. A garrison quota read from the city's danger and the
+   guards' HP (Layer 1's `lost` for the city as it stands) is the general version; 3b's allocator
+   is where it belongs.
+
 ## The turn-time budget, timed and met (2026-12-07; Phase 0, open question 3; kept)
 
 docs/AI_ARCHITECTURE.md, open question 3 (the budget the owner adopted on 2026-12-06) and
