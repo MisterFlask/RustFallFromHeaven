@@ -382,6 +382,17 @@ forks this matched an off side resumed from the same save, value for value.
      (t 2.23), food +15.3% (t 2.38), production +17.3% (t 2.72), techs -2.1% (t -0.96), research
      -18.6% (t -1.58), angry citizens 8.6 -> 18.6 (t 3.04); cities lost to barbarians 3.88 ->
      4.83 a game (t 1.06), eliminations 1.29 -> 1.67 (t 1.30).
+   - *Probes* (the turn-100 military is lower, so docs/PROBES.md's check: Rush and Horde in slot
+     0 forced to the Hippus, seeds 1-6, telemetry on, base `e93cb0c9` (the games of `5e307b8d`)
+     against the change; the probe plays the change's economy too, so this reads the pair, not
+     the standard AI alone; N = 6):
+     - Rush: it took 5.8 cities a game on the base and 3.0 with the change, was eliminated in 2
+       of 6 games (0 on the base), and ended with 3.0 cities against 7.0; across the games
+       cities taken civ from civ 112 -> 90, eliminations 23 -> 10. The lower early military did
+       not open the standard AI to an early rush.
+     - Horde: it took 2.5 cities a game against 1.8 and lost 2.2 against 3.3 (7.8 cities at the
+       end against 6.3); across the games cities taken civ from civ 103 -> 74, eliminations
+       17 -> 14, cities taken by barbarians 13 -> 26 (the guardrail's lean, above).
    - *Fallow* (the review's finding): an owner that ignores food (the Infernals) gets no food
      from its plots (`plot_calculate_yield`), but the improvement's yield change
      (`plot_calculate_improvement_yield_change`) has no such test, so the value counted a
