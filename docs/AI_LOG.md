@@ -32,6 +32,198 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The military allocator's defence job (2026-12-07; Phase 3b: the job not kept, the heal split's continuity kept)
+
+docs/AI_ARCHITECTURE.md, section 6 and Build status row 3b. The allocator's first job: a city of
+ours in danger, defended with groups from elsewhere, priced by Layer 1's `lost` against
+`lost_with`. The main operation stays today's single operation. The code as measured is commit
+`9acefb65` (`military_alloc.rs`, two throwaway switches `ALLOC` and `SPLIT`; measured before its
+rebase, on `84c1fba`).
+
+Setup: seeds 1-12, 300 turns, six civs, Standard, base `84c1fba`. The shared host had 4 CPU slots
+and was loaded, so every cost below is a ratio within the same game or within a pair.
+
+1. **Why it made sense.**
+   - *Where it came from.* In 46 of 124 lost cities the owner had more strength outside the city
+     than the captor had at it (section 6.6). Phase 1c's alarm steps moved defenders and gold, not
+     the cities lost. The losses were in cities where both alarms fire, so what fails is which
+     stacks go and whether they are enough (the defence step's entry below).
+   - *The job.* A city of ours whose `lost` is at or above the alarm's bar (64 per mille,
+     `DEFENCE_LOST`) is a job.
+     - The groups offered are field armies, groups of an operation still gathering, and garrison
+       units above the city's quota. They must stand in the city within the forecast's 2 turns
+       (`HOLD_STRIKE_TURNS`).
+     - `lost_with` is Layer 1's forecast with those units arriving on the turns the flood gives.
+     - The job is filled to the bar with the fewest groups (prefixes 1, half, all), and skipped
+       when the best gain is under 16 per mille.
+     - The cities most likely lost go first, and a group serves one job.
+   - *The count first.* The plan was made in shadow on the base's behaviour: every alarm city
+     priced, nothing acted on. Seeds 1-12: 5,685 alarm city-turns, 1,077 of them lost within 10
+     turns.
+
+     | the plan | rows | lost within 10 turns | median gain (per mille) | units sent |
+     |---|---|---|---|---|
+     | filled to the bar | 199 | 53 (26.6%) | 151 | 551 |
+     | short of it | 41 | 15 (36.6%) | 109 | 128 |
+     | groups in reach, no gain | 1,523 | 189 (12.4%) | 0 | 0 |
+     | no group in reach | 3,922 | 820 (20.9%) | 0 | 0 |
+
+     - The units in reach in time were mostly not offered. 18,023 units were in operations
+       already marching, 12,328 in the alarm city itself, and 3,316 in the garrisons of other
+       struck cities. Field armies had 4,679, gathering operations 2,837, and garrison spares 847.
+     - 239 cities fell, not counting Hosts (71 to barbarians):
+
+       | the last alarm in the 10 turns before the fall | falls |
+       |---|---|
+       | no group in reach | 147 |
+       | no gain | 30 |
+       | filled | 8 |
+       | short | 2 |
+       | no alarm | 52 |
+
+     - In 41 of those falls an alarm in the 10 turns before had an offered gain of 16 or more.
+       With every unit in reach counted (marching operations and struck garrisons included), it
+       was 95. That is the job's reach before it is built: at most 41 falls in 12 games.
+2. **What the games showed.**
+   - *The wiring.*
+     - The allocator ran before today's peril rule (`defend_city`), in the same link of the
+       chain.
+     - A drawn group decides again each turn. The unit driver does not ask a group walking under
+       a mission again. In the first version only 96 of 237 planned groups moved (41%). After the
+       fix, 207 of 268 did (77%).
+     - Two fixes in the price:
+       - The flood's `Reached.turns` is the turn a unit can act from a plot. A defender stands
+         in the city on the turn it enters it, `(cost - 1) / moves` (`Flood::arrival`).
+       - A city with no defender has no battle to forecast, and the stack walks in. Its refused
+         forecast now read as a fall.
+   - *At its firings.* Thirty firings: every other of 60 spread over seeds 1-12. Of these, 26
+     were filled and 4 short. The groups drawn were from an operation still gathering in 15,
+     field armies in 10 and garrison spares in 5. Each was forked on the turn before, played
+     for 10 turns, with 3 rolls a side.
+
+     | | on | off | on - off (t) |
+     |---|---|---|---|
+     | the city lost within 10 turns (rolls) | 27 of 90 | 29 of 90 | |
+     | defenders in the city at the end | 6.06 | 5.47 | +0.59 (1.9) |
+     | the owner's cities, change over the 10 turns | -0.36 | -0.36 | 0.00 (0.0) |
+     | the owner's army, change over the 10 turns | -2.70 | -3.13 | +0.43 (1.0) |
+     | the owner's power, change over the 10 turns | | | +2.0 (0.9) |
+
+     - In 7 of the 30 firings the two branches were the same game in every roll: 4 of the 10
+       that drew field armies, 3 of the 15 that drew a gathering operation, none of the 5 with
+       garrison spares.
+     - Two of the field firings traced: the allocator sent the same group that `defend_city`
+       sends one call later.
+     - Where the games diverged, the city was lost about as often.
+   - *Whole games* (telemetry on, both switches off against both on, 11 games compared; seed 11
+     is listed under "Found" below).
+     - Falls went from 218 to 262, and to barbarians from 64 to 115. Seed 2 alone went from 27
+       to 77, 69 of them to barbarians: a barbarian snowball in a diverged game.
+     - Without seed 2, falls went from 191 to 185 and to barbarians from 56 to 46.
+     - Razes went from 20 to 26.
+     - Army-turns idle at war fell from 18.7% to 16.4% (the new `army_job` telemetry, section
+       6.6).
+   - *Cost* (`FFH_THREAT_COST=alloc`). The plan was made as if acting, before each civilization's
+     turn, on the base's games.
+     - On seeds 1-6 it took 9.4% to 35.9% of the game's own time, a median of 11.6%. The plans
+       of a game's slowest turn took 166-582 ms.
+     - It played 0.7-1.5 forecasts a player-turn. In the count, 86% of the cities priced with a
+       group in reach ended with no gain.
+     - In whole games, which diverged, the median per-seed CPU ratio was 1.136 (15 seeds,
+       0.66-3.18).
+     - Pricing the alarm first and stopping at the bar (`lost_reaches`) took 7-19% off seeds 1,
+       2, 3 and 6 (seed 1: 44.2% to 35.9%) with the same jobs. The numbers above include it.
+   - *The heal split's continuity* (`SPLIT`). In one of our cities, a stack whose head unit is
+     hurt splits, and the healthy part leaves in a new group. That group was in no operation
+     until the next turn's plan (AI_ARCHITECTURE, "Found while refactoring").
+     - It now joins the stack's operation, with the stack's saved mission. It fired 194 times in
+       11 games.
+     - At 24 firings (every other of 48, 10 turns, 3 rolls), the branches were the same game in 10.
+
+       | the owner, a firing | army | units | cities | gold | research |
+       |---|---|---|---|---|---|
+       | on - off | +0.36 (t 2.1) | +0.42 (t 2.4) | 0.00 | -5.4 (t -1.5) | +4.6 (t 1.1) |
+
+   - *Guardrail, the kept change* (`tools/agents/ab.sh`, seeds 1-24, against `84c1fba`; 1 of
+     the 24 games unchanged). Summed over the six starting civilizations, at turn 300:
+
+     | | base | the heal split kept | games more / fewer |
+     |---|---|---|---|
+     | cities | 1,048 | 1,035 | 7 / 13 |
+     | techs | 7,588 | 7,648 | 10 / 12 |
+     | research | 55,084 | 52,586 | 9 / 13 |
+     | gold | 28,533 | 25,532 | 13 / 9 |
+     | score | 198,065 | 198,079 | 12 / 10 |
+
+     - Cities captured from civilizations 373 -> 375, from the barbarians 132 -> 129, by them
+       112 -> 113. Razed 39 -> 44.
+     - Wars declared 541 -> 582, eliminations 51 -> 58, cities handed to a vassal 19 -> 27.
+     - `ai_metrics.py`'s per-player averages fall more (techs 51.4 -> 46.9 at turn 300)
+       because they also count the players that joined during the game, mostly small: 206
+       against 185 (121 against 104 alive).
+   - *Probes, the kept change* (seeds 1-12, the probe in slot 0, at turn 300). The probes play
+     the same military code, so the first two rows have the change on both sides. In the last
+     two, only the standard AIs have it (the measured commit, `FFH_AI_SPLIT_OFF` naming the
+     probe's civilization, the allocator off).
+
+     | probe | the probe's cities | games more / fewer | its captures from civilizations | the standard AIs' cities | their cities lost to civilizations |
+     |---|---|---|---|---|---|
+     | Rush (Hippus), both | 88 -> 92 | 5 / 6 | 53 -> 51 | 356 -> 335 | 152 -> 172 |
+     | Horde (Doviello), both | 63 -> 92 | 9 / 2 | 28 -> 41 | 456 -> 434 | 119 -> 136 |
+     | Rush, the standard AIs only (11 games) | 81 -> 80 | 5 / 4 | 50 -> 51 | 325 -> 303 | 145 -> 158 |
+     | Horde, the standard AIs only | 63 -> 74 | 7 / 3 | 28 -> 32 | 456 -> 446 | 119 -> 144 |
+
+     - With both switches off the measured commit plays the base's game (seed 1, the same
+       checksum).
+     - In the Rush row with the standard AIs only, seed 2 ended at turn 285 in a standard AI's
+       conquest; the row counts the other 11 games. At turn 200, with all 12 games, the probe
+       held 70 -> 70 cities and took 41 -> 46.
+     - Against an unchanged probe, the standard AIs lost 13 and 25 more cities to civilizations.
+       The probe took 1 and 4 of them, so most went to the other standard AIs.
+     - Cities captured between civilizations rose from 189 to 219 in the Horde's games. In the
+       guardrail they were flat (373 -> 375).
+     - The heal split keeps more of an operation pressing, on every side.
+     - The Horde's cities moved by 11-29, within what these 12 games showed for earlier changes
+       (63 -> 82 for the defence step below). The Rush did not move.
+   - *CPU, the kept change* (seeds 1-12, each seed's base and new games back to back, both
+     played, telemetry off).
+     - The median per-seed CPU ratio was 0.958 (0.60-1.09). The games diverge, so the ratio is
+       the games' own spread. On seed 6 the game is the same, and the ratio is 1.002.
+     - The median game: 100.9 ms of CPU a turn for the base, 92.6 ms with the change.
+     - Slowest turn (wall clock on the loaded host): 1.0 s for the base and 0.7 s with the
+       change, the median game; the worst 2.65 s and 1.89 s.
+3. **What it implies.**
+   - **The job, not kept.** Its plan costs more than the 10% bound, and no bound was built, so
+     it cannot be kept on judgment (CLAUDE.md, "AI changes"). Placed ahead of `defend_city`, it
+     mostly sends what `defend_city` sends, and what only it reaches did not change the cities
+     lost at its firings. A bound would buy a second defence rule beside the first. The code was
+     reverted.
+   - **Where the falls are.** 147 of the 239 falls had no group to offer within 2 turns. For
+     those, placement within the forecast's horizon has nothing to move. What is left is the
+     garrison the city trains and keeps (production, 5b), or a stack 3 or more turns out,
+     beyond the horizon.
+   - **The right version** (AI_ARCHITECTURE, Build status 3b, next steps):
+     - Replace `defend_city`; do not run ahead of it. One rule then sends the defence, and the
+       comparison is the allocator's groups against the peril rule's.
+     - Price on the defence read's shared pass (`oracle::defence`, 8% of the game's own time).
+       Do not forecast again per job.
+     - Price the operations already marching and the struck garrisons (`lost_without`). They
+       hold most of the strength in reach.
+   - **Kept.**
+     - The heal split's continuity, without its switch. It fixes a defect found in 3a, and at
+       its firings the owner keeps more of its army. It costs no CPU, and the guardrail and the
+       probes stay within their noise.
+     - To watch: against both probes the standard AIs took more cities from each other.
+     - The `army_job` telemetry (6.6: army-turns by job, at war or not).
+   - **Found.**
+     - `ffh save --to-turn T` saves turn T played, so a fork at the firing's own turn has made
+       the decision in both branches. The first 16 forks of the allocator were the same game on
+       both sides for this reason. The tools' docs now say so (docs/AI.md, "Forks").
+     - Seed 11 panicked at turn 259 with the allocator on, a dangling unit id in caravan
+       movement (`player_move_caravans` → `unit_set_xy` → `unit_is_cargo` after a city
+       acquisition by a Mirror-cast caravan). The base build hit a crash in caravan movement
+       on seed 11 of the Horde probe (an entry below); the rules engine's, not the AI's.
+
 ## City guards after a change of owner (2026-12-06; a rules change, and the AI's head count kept)
 
 The owner answered the two rules questions of "The undefended barbarian falls, counted" (below):
@@ -2325,7 +2517,6 @@ turns, governed cities first) and sent its directly ruled cities' attackers to i
    queue entries. Waypoints keep the one useful part (a city's units go to an army on the map)
    under ordinary orders the player can override. The AI now places empire unit orders for its
    main army in governed cities and gathers the units by its own movement (docs/AI.md, "Armies").
-
 
 ## Houses over a civilization's own cities (2026-11-21; a rules change, not measured)
 

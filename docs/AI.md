@@ -1148,13 +1148,17 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    stack healed where it stood when one unit was over 35% damage and it was safe): in one of
    our cities the wounded (20%+ damage, the field rule's threshold, so a stack leaves a city only
    in a state the field rule accepts: with More Naval AI's 30% it walked out and back each turn,
-   "Forks of the healing rule" below) split off and heal while the rest go on; in the field
+   "Forks of the healing rule" below) split off and heal while the rest go on (when the head is
+   the wounded one, the healthy part leaves in a new group that keeps the stack's operation and
+   its saved mission: docs/AI_LOG.md, "The military allocator's defence job"); in the field
    a stack committed to a siege stops only when more than half of it is hurt (20%+ damage), and
    only where healing is better than 10% a turn (our land or a city, not neutral or enemy land),
    else it walks into a city of ours within two turns or onto our land within one, else it
    carries on; a loose stack heals where it stands for one unit over 35%, as before (walking it
    home let raiders run: Round 7b); never a stack about to strike;
-7. defend a city of ours in peril within 5 turns (not a stack marching on a siege);
+7. defend a city of ours in peril within 5 turns (not a stack marching on a siege; Layer 3's
+   allocator, groups drawn to a city by `lost_with` ahead of this rule, was measured and not
+   kept: docs/AI_LOG.md, "The military allocator's defence job");
 8. escort a settler that asks for one (single units);
 9. its siege operation (below), if the stack is committed to one: at war (or while preparing
    one) always; against a barbarian city once the force is gathered, or to step back from it;
