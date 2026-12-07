@@ -1,7 +1,7 @@
 # The Armageddon ending and the lifeboats: design brief
 
-Status: built in the main game (2026-12-06), except the AI, which does not know the ending yet
-(Open, 1). The rules are in `crates/ffh-core/src/armageddon.rs` (tests:
+Status: built in the main game (2026-12-06); the AI plays it since 2026-12-07 (docs/AI.md,
+"The Armageddon ending"; Open, 1 for what it does not do). The rules are in `crates/ffh-core/src/armageddon.rs` (tests:
 `crates/ffh-core/tests/armageddon.rs`), the client's part in
 `crates/ffh-play/src/view/armageddon.rs` (docs/HUMAN.md, "The Armageddon ending"). This file
 records the purpose, the rules as ruled, what was considered and dropped, and what is still open.
@@ -183,10 +183,11 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
    have a natural ally in whoever leads. A vassal is never that player. With the doom clock, this result needs the counter lowered by more than the clock
    and every other source raise it, for the whole game; what in the game lowers it today is a
    few single effects, so the result needs a repeatable way to lower the counter.
-1. **The AI.** Deferred by the owner's decision (held again 2026-12-06, while the AI is being
-   revised); it is to be taught this ending. CLAUDE.md's
-   rule that the AI does not pursue the Tower or the Altar was written when they were
-   solitaire victories and needs the owner's revision then.
+1. **The AI** plays the ending after 100 (docs/AI.md, "The Armageddon ending"). Not done: it
+   does not prepare before 100, does not build the Tower or the Altar for their lifeboats
+   (docs/AI.md's rule that it does not pursue them was written when they were solitaire
+   victories and needs the owner's revision), never completes Hyborem's Contract, and does not
+   cross the sea for a lifeboat it has no land route to.
 2. **The bonuses of the Tower and the Altar:** what they are.
 3. **Hyborem's Contract:** ruled (see Winning). Its cost of 800 is a first value.
 4. **Carcosa's bridges:** built as up to four, one tile wide, to the nearest landmasses of 20
@@ -200,7 +201,10 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 
 - **The numbers.** The timer is a third of the doom clock (100 turns at Normal, 67 Quick); the
   turn limit is the doom clock plus the timer (400 at Normal, 268 Quick). Carcosa has
-  population 6 and a garrison of 8 of the barbarians' best land unit, is revealed to everyone,
+  population 6 and a garrison of 8 of the best defender among the ordinary land units a
+  living civilization can train when it rises (not a hero or a limited unit, nothing only
+  summoned or loosed by an Armageddon card; until 2026-12-07 it was the strongest unit that
+  had ever existed, often a Horseman or Acheron), is revealed to everyone,
   and cannot be razed for the first 30% of the timer.
 - **Carcosa's site** is chosen when it rises, as far from the capitals as it can be: open sea
   two tiles from any coast, near a landmass; else any water; else unowned land; else owned land.
@@ -218,3 +222,6 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
   last city, not while Carcosa is protected if it is Carcosa, not with city razing off.
 - **The demonic victory is tested at the end of the game turn,** so the turn the last lifeboat
   is razed plays out.
+- **Known corner, not solved:** a demonic civilization whose last city is the last lifeboat
+  cannot raze it (no one razes their own last city), so that game runs the timer out and
+  nobody wins.

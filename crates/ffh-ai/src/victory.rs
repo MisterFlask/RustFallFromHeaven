@@ -35,6 +35,8 @@ pub enum Goal {
     Domination,
     Conquest,
     Altar,
+    /// The Armageddon ending (`ending.rs`): a lifeboat held, or a holder's to take or raze.
+    Lifeboat,
 }
 
 /// A condition and the estimated turns until a civ fulfils it.
@@ -119,7 +121,9 @@ const FAR: i32 = 10_000;
 
 /// Game turns left before the time limit (`FAR` without one).
 pub fn turns_left(g: &Game) -> i32 {
-    if g.max_turns() > 0 {
+    if let Some(left) = g.armageddon_turns_left() {
+        left
+    } else if g.max_turns() > 0 {
         (g.max_turns() - g.elapsed_game_turns).max(0)
     } else {
         FAR
@@ -499,9 +503,11 @@ pub fn races(g: &Game, p: PlayerId) -> Vec<Race> {
             out.push(Race { goal, eta });
         }
     };
+    // Once the counter has reached 100 the cultural victory and domination are off.
+    let before = !g.armageddon_began();
     add(Goal::Tower, tower_eta(g, p));
-    add(Goal::Culture, culture_eta(g, p));
-    add(Goal::Domination, domination_eta(g, p));
+    add(Goal::Culture, culture_eta(g, p).filter(|_| before));
+    add(Goal::Domination, domination_eta(g, p).filter(|_| before));
     add(Goal::Conquest, conquest_eta(g, p));
     add(Goal::Altar, altar_eta(g, p));
     out
@@ -536,6 +542,10 @@ fn shares(g: &Game, team: TeamId) -> (i64, i64) {
 /// Is `p` planning for a victory yet: from [`start_turn`], or from half of it when our team
 /// holds 1.5x the share of the world of the next team.
 pub fn active(g: &Game, p: PlayerId) -> bool {
+    // (The ending decides the game from the turn the counter reaches 100.)
+    if g.armageddon_began() {
+        return true;
+    }
     let start = start_turn(g);
     let turn = g.game_turn();
     if turn >= start {
@@ -561,6 +571,10 @@ pub fn plan_ours(g: &Game, p: PlayerId) -> Plan {
         return Plan::default();
     }
     let left = turns_left(g);
+    // The ending: a lifeboat we hold is our victory, due when the timer runs out.
+    if crate::ending::stance(g, p) == crate::ending::Stance::Hold {
+        return Plan { ours: Some(Race { goal: Goal::Lifeboat, eta: left }), rival: None };
+    }
     // The Tower of Mastery and the Altar of the Luonnotar are never our goal (the owner's
     // decision, 2026-10-21: solitaire victories); a rival close to one is still stopped (`plan`).
     let ours = races(g, p)
@@ -589,6 +603,10 @@ pub fn plan(g: &Game, p: PlayerId) -> Plan {
     }
     let left = turns_left(g);
     let ours = plan_ours(g, p).ours;
+    // The ending: the holder of the lifeboat we want is the rival to stop, whatever else.
+    if let Some(q) = crate::ending::rival(g, p) {
+        return Plan { ours, rival: Some((q, Race { goal: Goal::Lifeboat, eta: left })) };
+    }
     let team = pl.team;
     let horizon = threat_horizon(g);
     let mut rival: Option<(PlayerId, Race)> = None;
@@ -741,7 +759,7 @@ pub fn production(g: &Game, c: CityId, urgent_only: bool) -> Option<crate::produ
             let b = d.civ_building(civ, *s.altar_stages.last()?)?;
             g.city_can_construct(c, b, false, false, false).then_some(Choice::Construct(b))
         }
-        Goal::Domination | Goal::Conquest => None,
+        Goal::Domination | Goal::Conquest | Goal::Lifeboat => None,
     }
 }
 
@@ -870,5 +888,7 @@ pub fn rival_city_bonus(g: &Game, plan: &Plan, c: CityId) -> i32 {
         }
         // Their land and people: every city counts, the big ones most (city_value already).
         Goal::Domination | Goal::Conquest => 500,
+        // Its lifeboat is valued for every lifeboat alike (`ending::city_bonus`, in the campaign).
+        Goal::Lifeboat => 0,
     }
 }

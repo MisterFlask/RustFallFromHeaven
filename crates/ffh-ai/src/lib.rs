@@ -44,6 +44,7 @@ pub mod crusade;
 pub mod diplomacy;
 pub mod economy;
 pub mod empire;
+pub mod ending;
 pub mod events;
 pub mod expansion;
 pub mod finance;
@@ -200,10 +201,14 @@ impl Controller for Ai {
         if !v.barbarian {
             if trace_on(p) {
                 trace!(g, p, "{}", victory::describe(g, p, &victory::plan(g, p)));
+                if g.armageddon_began() {
+                    trace!(g, p, "{}", ending::describe(g, p));
+                }
             }
             if g.telemetry.on() {
                 telemetry_intents(g, p);
             }
+            ending::raze_own(g, p);
             empire::manage(g, p);
             production::emergency(self, g, p);
             production::trouble_rebuild(self, g, p);

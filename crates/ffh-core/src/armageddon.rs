@@ -582,7 +582,7 @@ impl Game {
         self.city_set_population(c, CARCOSA_POPULATION);
         self.armageddon.lifeboats.push(Lifeboat { kind: LifeboatKind::Carcosa, building: None, plot: site, razed: false });
         let d = self.d;
-        let unit = self.best_land_unit.or_else(|| d.ty::<UnitType>("UNIT_WARRIOR"));
+        let unit = self.carcosa_garrison_unit();
         if let Some(unit) = unit {
             for _ in 0..CARCOSA_GARRISON {
                 self.player_init_unit(barbarian, unit, sx, sy, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
@@ -633,6 +633,26 @@ impl Game {
         }
         let Some(best) = can.iter().map(|&t| self.team_score[t]).max() else { return Vec::new() };
         can.into_iter().filter(|&t| self.team_score[t] == best).collect()
+    }
+
+    /// The unit of Carcosa's garrison: the best defender among the ordinary land units a living
+    /// civilization can train now (no hero, no limited class, nothing only summoned or loosed
+    /// by an Armageddon card), ties to the lower type; the Warrior when there is none.
+    pub fn carcosa_garrison_unit(&self) -> Option<UnitType> {
+        let d = self.d;
+        let players: Vec<PlayerId> = self.civ_player_ids().filter(|&p| self.players[p].alive && !self.player_is_barbarian(p) && !self.players[p].cities.is_empty()).collect();
+        d.units
+            .keys()
+            .filter(|&u| {
+                let info = &d.units[u];
+                info.domain_type == Some(DomainType::DOMAIN_LAND)
+                    && info.defense_rating() > 0
+                    && info.unit_class_type.is_some_and(|uc| !crate::utils::is_limited_unit_class(d, uc))
+                    && info.production_cost > 0
+                    && players.iter().any(|&p| self.player_can_train(p, u, false, false, false))
+            })
+            .max_by_key(|&u| (d.units[u].defense_rating(), d.units[u].rating(), std::cmp::Reverse(u)))
+            .or_else(|| d.ty::<UnitType>("UNIT_WARRIOR"))
     }
 
     /// The ending's victories, tested each game turn after the others (`test_victory`): with the

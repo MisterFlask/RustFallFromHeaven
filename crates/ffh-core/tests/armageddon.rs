@@ -451,3 +451,22 @@ fn with_no_sea_to_rise_from_carcosa_takes_unowned_land() {
     assert_eq!(g.map.plot_ids().filter(|&q| !g.plot_is_water(q)).count(), land_before);
     assert!(g.city_is_lifeboat(c));
 }
+
+/// Carcosa's garrison is an ordinary unit a living civilization can train, not the strongest
+/// unit that ever walked the world (a Horseman loosed by an Armageddon card, a hero).
+#[test]
+fn carcosas_garrison_is_an_ordinary_trainable_unit() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    let d = g.d;
+    g.best_land_unit = Some(d.t::<UnitType>("UNIT_WRATH"));
+    begin(&mut g);
+    let unit = g.carcosa_garrison_unit().expect("a garrison unit");
+    let info = &d.units[unit];
+    assert_ne!(unit, d.t::<UnitType>("UNIT_WRATH"));
+    assert!(info.production_cost > 0 && info.defense_rating() > 0, "{}", info.base.type_);
+    assert!(!ffh_core::utils::is_limited_unit_class(d, info.unit_class_type.unwrap()), "{}", info.base.type_);
+    assert!(g.civ_player_ids().any(|p| g.player_can_train(p, unit, false, false, false)), "{}", info.base.type_);
+    let c = carcosa(&g);
+    let garrison: Vec<UnitType> = g.map.plots[g.city_plot(c)].units.iter().map(|&u| g.units[u].unit_type).collect();
+    assert!(garrison.iter().filter(|&&u| u == unit).count() >= ffh_core::armageddon::CARCOSA_GARRISON, "{garrison:?}");
+}

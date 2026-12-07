@@ -632,7 +632,8 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         food_surplus: g.city_yield_rate(c, YieldType::YIELD_FOOD) - g.city_food_consumption(c, false, 0),
         production: g.city_yield_rate(c, YieldType::YIELD_PRODUCTION),
         happy_room: g.city_happy_level(c) - g.city_unhappy_level(c, 0),
-        at_war: civ_enemies_at_war(g, p) || crate::diplomacy::preparing_target(g, pl.team).is_some(),
+        // (The ending: a lifeboat to take puts production on a war footing, `ending.rs`.)
+        at_war: civ_enemies_at_war(g, p) || crate::diplomacy::preparing_target(g, pl.team).is_some() || crate::ending::musters(g, p),
         broke: financial_trouble(g, p),
         afford: false,
     };
@@ -824,6 +825,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
             needed = needed.min(1 + i32::from(ctx.capital));
         }
         needed += crate::victory::guard(g, c); // victory-pursuit
+        needed += crate::ending::guard(g, c);
     }
     if ctx.defenders < needed {
         if let Some(u) = best_unit(g, c, Role::Defense) {

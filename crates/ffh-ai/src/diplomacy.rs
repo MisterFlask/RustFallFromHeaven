@@ -764,7 +764,7 @@ fn still_a_target(g: &Game, p: PlayerId, target: TeamId, plan: &crate::victory::
     let bar = war_bar(g, p);
     let mut why = "gone";
     for q in g.player_ids().into_iter().filter(|&q| g.players[q].alive && g.players[q].team == target) {
-        if (plan.rival.is_some_and(|(r, _)| r == q) && victory_target(g, p, q, 150).is_some()) || (crate::victory::wants_conquest(plan) && victory_target(g, p, q, 100).is_some()) {
+        if (plan.rival.is_some_and(|(r, race)| r == q && victory_target(g, p, q, rival_ratio(race)).is_some())) || (crate::victory::wants_conquest(plan) && victory_target(g, p, q, 100).is_some()) {
             return Ok(());
         }
         match territory_check(g, p, &bar, q, true) {
@@ -1104,15 +1104,25 @@ fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64) -> Opt
     Some(ours * 100 / theirs - dist as i64 * 6)
 }
 
+/// How much stronger than us (their defense in percent of our power) a rival may be and still
+/// be attacked for its victory: 150, and far more for a lifeboat ([`crate::ending::WAR_RATIO`]).
+fn rival_ratio(race: crate::victory::Race) -> i64 {
+    if race.goal == crate::victory::Goal::Lifeboat {
+        crate::ending::WAR_RATIO
+    } else {
+        150
+    }
+}
+
 fn victory_war(g: &Game, p: PlayerId, plan: &crate::victory::Plan) -> Option<(TeamId, &'static str)> {
     let broke = crate::production::financial_trouble(g, p);
     if broke && g.player_calculate_gold_rate(p) < 0 {
         return None;
     }
     let ok = |other: PlayerId, ratio_pct: i64| victory_target(g, p, other, ratio_pct);
-    if let Some((q, _)) = plan.rival {
-        if ok(q, 150).is_some() {
-            return Some((g.players[q].team, "a rival close to victory"));
+    if let Some((q, race)) = plan.rival {
+        if ok(q, rival_ratio(race)).is_some() {
+            return Some((g.players[q].team, if race.goal == crate::victory::Goal::Lifeboat { "a lifeboat" } else { "a rival close to victory" }));
         }
     }
     if !crate::victory::wants_conquest(plan) {
@@ -1912,6 +1922,9 @@ pub fn reconsider_deals(g: &mut Game, p: PlayerId) {
 
 /// C++ `AI_conquerCity`: raze small, distant conquests we could not hold.
 pub fn raze_conquered_city(g: &Game, p: PlayerId, c: CityId) -> bool {
+    if let Some(raze) = crate::ending::raze_captured(g, p, c) {
+        return raze;
+    }
     let city = &g.cities[c];
     if city.population > 2 || g.player_is_barbarian(p) || crate::traits::keeps_conquests(g, p) { // trait-play
         return false;
