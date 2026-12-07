@@ -119,38 +119,48 @@ A war is one pair of teams, from the declaration to the peace or turn 300.
      - the nearest of them reaches the ring 2 plots from it within 12 turns (`MARCH_TURNS`, the
        flood of `approach`).
 
-     Telemetry `peace` / `march_on`. It was measured behind a switch, since removed.
+     Telemetry `peace` / `march_on`. It was measured behind a switch, since removed. It is read
+     only where the peace could be offered: after the deal's own check (`can_talk` and the peace
+     treaty tradeable both ways; a vassal makes no peace of its own), so a turn where no peace
+     could be made is not counted as a firing.
    - *At its firings.* 30 of the 51 accepted cash-outs had stacks committed against the enemy.
      - I forked each on the turn of the cash-out: saved at the turn before, 30 turns, 4 rolls a
        side, the rule on against off (`tools/ai-branch.sh`).
-     - The rule fired at 12. By the army's record, 7 were at their city with no attack, 3 never
-       there, and 2 after a city taken. By how the war began: 5 wars of expansion, 2 dogpiles, 4
+     - The rule fired at 11. By the army's record, 7 were at their city with no attack, 3 never
+       there, and 1 after a city taken. By how the war began: 4 wars of expansion, 2 dogpiles, 4
        escalated raid wars, 1 other.
-     - The other 18 were not under way: the target not theirs or infeasible, the committed force
+     - The other 19 were not under way: the target not theirs or infeasible, the committed force
        under the need, or the ring beyond 12 turns (not broken down).
+     - A twelfth firing was counted at first (seed 5, turn 141): the one-turn check matched a
+       trace line of a stack that "marches on with its wounded", not the rule. The table is from
+       the 11 forks played again with the final build (the switch removed) against the base.
 
-     | per firing, over 30 turns | on | off | difference (t over the 12 firings) |
+     | per firing, over 30 turns | on | off | difference (t over the 11 firings) |
      |---|---|---|---|
-     | the winner's cities | +1.15 | +0.92 | +0.23 (1.3) |
-     | rolls in which the winner gained a city | 32 of 48 | 27 of 48 | |
-     | the enemy's cities | -0.15 | +0.19 | -0.33 (-1.8) |
-     | the enemy's army (units) | +7.8 | +10.0 | -2.2 (-1.5) |
-     | the enemy's power | +63 | +75 | -12 (-1.9) |
-     | the winner's army (units) | +9.4 | +9.3 | +0.1 (0.1) |
-     | the winner's power | +52 | +57 | -5.5 (-0.6) |
-     | the winner's gold | +57 | +50 | +7 (0.4) |
-     | the winner's research | +73 | +72 | +1.5 (0.1) |
-     | the winner's wars at the end | 0.46 | 0.88 | -0.42 (-1.1) |
+     | the winner's cities | +1.20 | +0.95 | +0.25 (1.3) |
+     | rolls in which the winner gained a city | 30 of 44 | 25 of 44 | |
+     | the enemy's cities | -0.16 | +0.20 | -0.36 (-1.8) |
+     | the enemy's army (units) | +6.7 | +9.1 | -2.4 (-1.6) |
+     | the enemy's power | +60 | +73 | -13 (-2.0) |
+     | the winner's army (units) | +8.7 | +8.6 | +0.1 (0.1) |
+     | the winner's power | +45 | +51 | -6 (-0.6) |
+     | the winner's gold | +66 | +58 | +8 (0.4) |
+     | the winner's research | +76 | +74 | +1.7 (0.1) |
+     | the winner's wars at the end | 0.45 | 0.91 | -0.45 (-1.1) |
 
-     - The winner's cities rose at 6 firings, held at 2 and fell at 4 (by 0.25-0.75 a firing).
-       The enemy's fell at 6, held at 3 and rose at 3.
+     - The winner's cities rose at 6 firings (by 0.25-1.25 a firing), held at 1 and fell at 4
+       (by 0.25-0.75). The enemy's fell at 6, held at 2 and rose at 3.
      - The war held is paid for: the army, gold and research are flat.
-     - Off, the winner is at more wars 30 turns later (0.88 against 0.46): the war it sold is
+     - Off, the winner is at more wars 30 turns later (0.91 against 0.45): the war it sold is
        not its last.
    - *The war count, the same seeds with the rule* (instrumented; 6 of the 12 games identical,
      the checksums those of the uninstrumented games):
-     - It fired in about 35 wars, on 104 player-turns. Most held the war 1-2 turns, with the army
-       already at the ring (an eta of 0).
+     - It fired in 21 wars (a winner and an enemy), on 82 player-turns. In 11 of them it held
+       the war 1-2 turns; at 60 of the 82 the army was already at the ring (an eta of 0).
+     - First counted as 35 wars and 104 player-turns, with the rule read before the deal's
+       check. 22 of those turns (in 15 wars, 14 of them wholly) offered no peace: the winner
+       was a vassal at 15, the enemy at 5, and the check failed otherwise at 2. Read after the
+       check, the 12 games are the same (checksums equal).
      - Wars between civilizations: 289 -> 259. The planner's: 114 -> 119, of which:
        - a city changed hands in 50 -> 55 (the declarer took 76 -> 80, the target 4 -> 9);
        - peace with no city in 55 -> 54; open at turn 300 in 7 -> 6;
@@ -199,10 +209,16 @@ A war is one pair of teams, from the declaration to the peace or turn 300.
      - a shorter land reach for the war of expansion. At 12-16 plots it took a city in 4 of 22
        wars, and overseas in 0 of 9.
    - **Kind 2: the army at their city that does not attack** (26 of the planner's wars; 7 of the
-     12 firings were wars like them). The rule keeps those wars open; whether the army then
+     11 firings were wars like them). The rule keeps those wars open; whether the army then
      attacks is the strike's question (Phase 1c, "The go-on gate and the strike's 60-89%").
    - **The cash-out for nothing** (26 of 51): a winner ending a war for a white peace when the
      loser cannot pay. Whether it should is open.
+   - **A master's peace while the army marches on its vassal's city.** Peace with a master ends
+     the war with its vassals too (`team_make_peace`), but the rule reads a target of the
+     enemy's own team only, so that cash-out goes ahead. With the rule on seeds 1-12, 2 of 62
+     accepted cash-outs were such (one pair of teams in seed 3; the vassal the Court of Mammon,
+     its city the campaign's target). Left open for its count: reading the enemy's vassals'
+     cities as theirs would change these few.
    - **The joined wars** (a vassal or master joining its partner's war, 65 of the 289) end with
      their partner's peace and cost little; nothing to fix there.
 

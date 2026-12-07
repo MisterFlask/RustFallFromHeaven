@@ -1997,13 +1997,16 @@ under way, up to 30 turns of war (`MARCH_ON_TURNS`):
 - the nearest of them reaches the ring 2 plots from the target within 12 turns (`MARCH_TURNS`,
   the flood of `approach`).
 
-At its 12 firings, over 30 turns, the winner held 0.23 more cities and the enemy 0.33 fewer;
-the army, gold and research were flat. Over whole games it moves the count little (the
-planner's wars that took a city 50 -> 55, peace with no city 55 -> 54). Telemetry: `peace` /
-`march_on`. Still open: wars
-declared with the army far from its target. A war is declared once the army is staged at our
-city nearest theirs, up to 16 plots from the target; a war declared from 10 or more plots took a
-city 4 times in 20.
+It is read only where the peace could be offered (after `can_talk` and the treaty's trade
+check: a vassal makes no peace of its own). At its 11 firings, over 30 turns, the winner held
+0.25 more cities and the enemy 0.36 fewer; the army, gold and research were flat. Over whole
+games it moves the count little (the planner's wars that took a city 50 -> 55, peace with no
+city 55 -> 54). Telemetry: `peace` / `march_on`. Still open:
+- wars declared with the army far from its target. A war is declared once the army is staged at
+  our city nearest theirs, up to 16 plots from the target; a war declared from 10 or more plots
+  took a city 4 times in 20;
+- a master's peace while the army marches on its vassal's city: the peace ends that war too,
+  but the rule reads only the enemy's own cities (2 of 62 accepted cash-outs on seeds 1-12).
 
 **Quiet wars end (`quiet_war`; once switch `QUIET_PEACE`).** More Naval AI makes peace in a war of
 10+ turns where nothing happens and no stack is moving (`AI_doWar`). Here: past 15 turns, less
