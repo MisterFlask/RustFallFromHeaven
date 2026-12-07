@@ -242,7 +242,7 @@ civilizations, traits) inside its own module. Five kinds:
 | Demand generators | `city_demand`, `army_demand`, `city_locked`, `tech_goals`, `arcane_path`, `summon_spheres`, `research_needs` | `production::decide`, `expansion.rs`, `tech_plan.rs`, `research.rs` |
 | Decision overrides | `garrison_quota`, `keeps_garrison`, `skips_second_defender`, `settlers_allowed`, `settler_limits`, `site_min_value`, `empire_cities`, `small_army`, `military_build`, `keeps_army`, `research`, `peace`, `accept_peace`, `declares_wars`, `war` (the probes); `raid_wars`, `keeps_conquests`, `civic_cadence` (traits); `free_promotion`, `free_bonus` (cards) | at the named decision |
 | Executors | `group`, `sea_worker`, `field_job`, `before_army`, `after_army`, `great_person`, `keeps_job`, `may_cast`, `own_spell`, `own_unit` | `units.rs`, `workers.rs`, `military.rs`, `casting.rs`, `magic.rs`, `mana.rs` |
-| Value terms | chained: building, civic, tech, promotion, spell, site, node, bonus trade, religion stickiness, upgrade reserve; summed: building and improvement terms, processes, the gold floor and target, extra settlers, the war bar's attack bonus, peace summons; the summon factor; build values | the generic value it adjusts |
+| Value terms | chained: building, civic, tech, promotion, spell, site, node, bonus trade, religion stickiness, upgrade reserve; summed: building terms (the improvement terms, Financial's alone, went with Phase 4b's derived worker value), processes, the gold floor and target, extra settlers, the war bar's attack bonus, peace summons; the summon factor; build values | the generic value it adjusts |
 
 A decision override returns `Override { value, why }`: the value put in place of the standard
 one and its reason. Each time a point is asked and an entry answers, telemetry records the
@@ -663,7 +663,10 @@ single hook tagged `bankruptcy-guard`:
   structural, maintenance from the cities' actual distance and number-of-cities parts;
   Aristocracy is charged for the cottages FfH's AI-only `canBuild` bans under it once Education
   is near; a structural deficit re-checks civics outside the 10-turn cadence when a cheaper civic
-  would win.
+  would win. One gold value derived from the finance state for buildings, civics and deals (the
+  research a gold frees, rising as the reserve turns fall) was measured in Phase 4b and not
+  kept: its civic firings (City States to Aristocracy) lost food and population (docs/AI_LOG.md,
+  "Gold by the finance state").
 - **Unit support** (`empire::disband`, `finance::disband_military`; once switch `KEEP_UNITS`): built
   units are kept, by More Naval AI's rule (C++ `CvPlayerAI::AI_doMilitary` /
   `AI_disbandUnit`), brought back by the owner's decision. At peace, while costs take more than
@@ -1090,11 +1093,21 @@ improvements worked per civilization 6.1 / 25.6 / 34.9 at turns 100 / 200 / 300 
 barbarians 334 (crews 173). The civilizations under a governed civic at turn 200 (384 of 434)
 work 27.3 improvements with 5.9 workers: their workers come from empire orders.
 
-A worker floods 8 turns of reach and scores every (plot, build) in our cities' radius:
-yield change weighted by the working city's needs (food while it can grow, production,
-commerce; cottages at two thirds of their grown yield), plus the value of connecting a
-resource; worked plots count fully, others at 60%; existing improvements are replaced only
-for a clear gain and never one that connects a resource. Roads come from a per-turn plan:
+A worker floods 8 turns of reach and scores every (plot, build) in our cities' radius. An
+improvement is worth what the plot's working city's citizens work with it over what they work
+without it, from the turn it is done (travel and build time) to the horizon (20 turns at
+Quick), growing as the rules grow it while worked (a Cottage's stages at the game's speed), its
+yields as the rules give them (the cleared feature gone, a Financial leader's threshold), in
+building points read at the hammer's rate (`workers::improvement_value`,
+`valuation::plot_change_points`; Phase 4b, 2026-12-07, docs/AI_LOG.md, "Worker jobs by what the
+citizens work"): a plot no citizen would work within the horizon is worth nothing, where it
+used to count at 60%, and a Cottage's town counts only for the turns it is worked as one. Until
+then: yield change weighted by the working city's needs (food while it can grow, production,
+commerce; cottages at two thirds of their grown yield), worked plots fully, others at 60%. A
+connected resource adds its value; existing improvements are replaced only for a clear gain
+and never one that connects a resource. A chop (a feature removed for its hammers) still
+weighs the feature's lost yields by the old needs weights (`valuation::worker_food_weight`,
+`worker_commerce_weight`). Roads come from a per-turn plan:
 the next missing plot between two of our cities on the same landmass, and links from improved
 resources. Score / (travel + build time). Workers flee when enemies can reach them and skip
 plots under danger. FfH's AI-only build bans (`CvGameUtils.canBuild`) are respected: no forts,
@@ -3513,7 +3526,7 @@ and Tolerant's kept conquests are decision overrides there):
 | Arcane (adepts +20% experience) | Thessa, Valledia, Dain, Tya, Perpentach, Faeryl, Tebryn | a caster corps of (cities + 2) / 3, or with Sorcery one for every four field units if more (`MAGE_ARMY`), trained in the most productive city whose garrison holds, its Mage Guild first (`civs::casters_up_to`, the civilizations' unique casters' helper); research toward Sorcery once the economy's tier 2 is in (`ARCANE_PATH`; "Spellcasting", "Magic civilizations") |
 | Summoner (summons +1 turn, Combat I; since 2026-11-05 Summoner's Bond: +50% HP, attack, defence, magic and magic defence) | Keelyn, Tebryn, Os-Gabella, Malchavic, Hyborem | a bigger caster corps, (cities + 2) / 2, or with Sorcery one for every four field units if more, and the Arcane leaders' research path ("Magic civilizations"); research toward its Adepts (the techs the Adept and its Mage Guild need, Knowledge of the Ether: +1500 once researchable, +500 on the way); its casters value a summoning sphere (a mana sphere opening a summon any civilization may cast: Death I-III, Fire II-III, Air/Earth/Water III, ...) at 1.5x + 60, a temporary summon at 1.5x (it lasted a turn longer; since 2026-11-05 for its Bond), and raise lasting summons (Raise Skeleton) at peace too while the army is short of its peacetime target and a unit is affordable (others only at war); without a mana whose Mage-level spell summons a creature (Death: Spectre, Entropy: Pit Beast, Law: Einherjar, Ice: Ice Elemental; Keelyn's Balseraphs start with Mind, Chaos and Air), it goes for one first (once switch `SUMMON_MANA`, 2026-10-28): its node on our raw mana is worth 3000 more (`mana::node_value`; nodes run 1000-3000), so research takes the node's tech first and the first node goes to it; it is worth 20 more in a trade (two happy resources on `AI_bonusVal`'s scale: the AI pays its own valuation in gold); and its casters value the sphere's first promotion (Entropy I before Entropy II) like a summoning one |
 | Philosophical (great people +100%) | Einion, Cardith, Cassiel, Koun, Dain, Alexis, Judecca, Gosea | the great-people emphasis (`EMPHASIZE_GREAT_PEOPLE`) on its best great-people cities, 1 + cities / 8, size 4+, only cities that can employ a specialist making great people; a city is replaced only by one half as good again |
-| Financial (+1 commerce on plots with 2+) | Garrim, Beeri, Kandros, Hannah, Rhoanna, Flauros, Dumannios | workers count the extra commerce an improvement brings at the threshold (`plot_calculate_improvement_yield_change` leaves it out), on an unimproved plot a city of ours works, weighted as the yields are (the improvement 1, its grown form 2) |
+| Financial (+1 commerce on plots with 2+) | Garrim, Beeri, Kandros, Hannah, Rhoanna, Flauros, Dumannios | workers count the extra commerce an improvement brings at the threshold (`plot_calculate_improvement_yield_change` leaves it out); since Phase 4b's workers (2026-12-07) inside the derived improvement value (`workers::improvement_value`), for each stage the citizens would work, no longer a hook of its own |
 | Industrious (limited wonders +50% production) | Capria, Tethira, Beeri, Arturus, Sandalphon, Cassiel, Os-Gabella, Statius | limited wonders (world, team and national) are worth 1.5x |
 | Aggressive (Combat I) | Basium, Kandros, Tasunke, Charadon, Duin, Weevil, Sheelba, Hafgan, Volanna, Alexis, Mahon, Averax, Ouzza | once its home landmass is full (`naval::home_is_full`), the war bar counts the free Combat I: the power edge it needs over a target is divided by 1.2 and its best trainable attacker counts 20% stronger against a city's defenders (the power rating and a unit type's strength leave the promotion out) |
 | Ingenuity (upgrades at half price) | Basium, Arturus, Kandros, Mahala | upgrades keep half the gold reserve |
@@ -4549,8 +4562,9 @@ only, against opponents without it, and reports that player's wins and share.
   (`FFH_AI_<NAME>_ONLY=ALL`) and off (`FFH_AI_<NAME>_OFF=ALL`). It prints the watched facts turn by
   turn for both, `*` marking the lines that differ, and with `--trace P` keeps player P's decision
   trace of each branch. Watches (`ffh resume --watch`): `city:X,Y` (owner, size, defenders and
-  their health, defense damage), `player:P` (cities, units, army, power, research, gold, wars),
-  `area:X,Y,R` (each player's units within R plots: count, health, types), `unit:ID`.
+  their health, defense damage), `player:P` (cities, units, army, power, research, gold, wars,
+  and the economy, below), `area:X,Y,R` (each player's units within R plots: count, health,
+  types), `unit:ID`, `plot:X,Y`.
 - Pick T a turn or two before the firing (the trace line's turn), the watches on what the
   behaviour should change (the stack's area, the city it besieges, the hero's id), N the
   behaviour's horizon. Combat is random and the dice part ways at the fork, so one continuation
@@ -4577,7 +4591,17 @@ only, against opponents without it, and reports that player's wins and share.
   plays on exactly as the game it was saved from (same checksums). `--reseed K` replaces the game
   RNG's state (`soren_rand`) by a hash of it and K: a reproducible other continuation of the same
   position. `--summary` prints one JSON line at the end instead of the per-turn lines: each
-  watch's final values, and for `player:` the change since the fork (`d_cities`, ...).
+  watch's final values, and for `player:` the change since the fork (`d_cities`, ...); with
+  `--per-turn` also one such line at the fork and after each turn. `player:P` also reports the
+  economy (citizens, food, food surplus, production, commerce, improvements worked, gold rate,
+  techs, beakers, research share, costs, culture rate), and `plot:X,Y` watches a plot (its
+  improvement, yields, worked, and its working city's size and yields).
+- Many forks of one game: `ffh save FILE --to-turn 1` then `ffh resume FILE --turns N --summary
+  --per-turn --save-at T1,T2,.. --save-to PREFIX [--watch ..]` plays the base game once, saves
+  `PREFIX<T>.ffhsave` at the start of each listed turn, and its per-turn lines are every fork's
+  off branch; each fork then resumes only its on branch. Phase 4b's worker and gold forks were
+  run this way (the base game's turns matched the off branches resumed from saves value for
+  value on 16 forks).
 
 - `ffh stats --seed N --at T1,T2,.. [--every N]` plays one game and prints one JSON line:
   per-civ snapshots after the given numbers of turns played (and always at the end), game-wide

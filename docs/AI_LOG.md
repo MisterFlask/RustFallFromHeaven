@@ -32,6 +32,222 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Gold by the finance state (2026-12-07; Phase 4b, gold's function; measured, not kept)
+
+docs/AI_ARCHITECTURE.md, 5.3 and Build status row 4b. Gold is priced on three scales, each
+switched by a flag of `finance::state`:
+- building points 80, or 160 when the finance is tight;
+- civic points 15, or 40;
+- a deal's gold 200%, or 300% of its face.
+
+The flags are the research share under 50% (40% with one city) and a structural deficit.
+
+Setup: seeds 1-12 (counts and firings) and 1-24 (guardrail), 300 turns, six civs, Standard,
+Quick, telemetry off, base `84c1fba`. Forks as in the workers' entry below.
+
+1. **Why it made sense.**
+   - *How often the scales disagree.* Over 26,216 player-turns, the building and deal flag was up
+     on 1,237 (4.7%) and the civic flag on 2,930 (11.2%). They disagreed on 1,693 (6.5%), always
+     the civic flag up alone:
+     - the share under 50% with more than one city: 848;
+     - the share under 40% with one city: 324;
+     - a structural deficit alone: 317;
+     - both: 157, and 47 with one city.
+   - *The levels disagree too.* The civic scale's 15 is a hammer's civic weight. The building
+     scale's 80 is 0.53 of a hammer, 8 on the civic scale.
+   - *The derived function.* A gold is worth the research it frees at the margin: 80 building
+     points with the slider at its top (or not flexible), else 90 x the player's commerce at its
+     research modifiers over its commerce at its gold modifiers. It rises as the reserve
+     (gold / deficit, 0 to the horizon) falls: `base + base x (H - reserve) / H`. Civic points
+     are building points / 10; a deal's percentage is 200 x the value / 90.
+   - *The values it gives.* Building points: median 90 (quartiles 80/90/92, 39-311). Civic: 9
+     (8/9/9, 3-31). Deal: 200% (177/200/204, 86-691). With the civic flag alone up the median is
+     103; with both, 123.
+
+2. **Why it did not hold in the games.**
+   - *Decisions changed* (seeds 1-12, each against the base's):
+     - building choices: 24 of 11,475, in 16 civ-games, 18 of them to a Courthouse;
+     - rebuild tests: 0 of 772;
+     - civic reviews: 22 of 2,961, in 10 civ-games, all City States -> Aristocracy;
+     - offers: 20 of 2,054 (897 with gold), in 9 civ-games.
+   - *The civic changes are the scale, not the finance state.* The civic scale at the building
+     scale's level (8, or 16 when tight; the flags unchanged) changes the same 22 reviews. The
+     flags of the building scale on the civic scale change 8.
+   - *Firings.* The first changed decision of each civ-game, from a save the turn before, the
+     function on for that civilization only: 29 of 35 forks reproduced (16 buildings, 8 civics,
+     5 offers; 6 did not reproduce the change).
+     - All 29, over 10 turns: research share -1.69 points (t -2.8), population -0.21 (t -2.1),
+       food -0.71 a turn (t -2.0). Over 30 turns: population -0.63 (t -1.9), food -1.78
+       (t -1.9), production -0.68 (t -1.8), culture +2.35 (t 2.0), techs -0.08 (t -1.2).
+     - Civics (8; Aristocracy for City States), over 10 turns: population -0.82 (t -3.3), food
+       -2.95 (t -3.3), research share -5.0 points (t -3.6), commerce +14.0 (t 1.8), culture +4.4
+       (t 2.2). Over 30 turns: population -2.26 (t -2.2), food -5.73 (t -2.1), production -2.40
+       (t -2.1), techs -0.26 (t -1.4).
+     - Buildings (16): flat (over 30 turns techs +0.07, t 1.5; costs -0.47, t -1.8).
+     - Offers (5), over 10 turns: beakers -86 (t -1.8). Over 30 turns: techs -0.29 (t -1.9), gold
+       -48 (t -1.6), gold a turn +7.2 (t 1.7).
+   - *Guardrail* (the function for all, seeds 1-24, against the base): identical to the base
+     through turn 100 on every seed. Seeds 6 and 11 stayed identical to the end.
+     - Turn 200: seeds 1-12 techs -3.0% (t -1.15), buildings +4.7% (t 2.92); 13-24 techs -1.2%,
+       research +13.6% (t 2.19), cities -0.9% (t -2.19).
+     - Turn 300: seeds 1-12 techs -3.1% (t -0.67), population +1.8%, gold +16.7% (t 2.05), angry
+       citizens +79% (t 1.66); 13-24 techs +6.6% (t 2.83), workers +15.8% (t 5.30), food -6.9%
+       (t -2.12), angry citizens +35%.
+     - No direction across the two halves.
+   - *Seed 23 crashed* with the function on: the war a theft starts (`spell_steal`) killed the
+     caster mid-spell, and the spell went on with a dead unit's id. Fixed in `ffh-core` (kept,
+     below); the game now finishes its 300 turns.
+
+3. **What it implies.**
+   - *Where the scales really disagree* is the civic scale's level (15 against 8). It decides City
+     States against Aristocracy. There the higher price of gold keeps City States, and the firings
+     say that keeps the food and population.
+   - *The civic scale does work the derived value does not explain.* A derived gold must come
+     with the civic terms it trades against (Aristocracy's lost food, the governor). That is the
+     civics domain, one option at a time (the "Civics by what they do" entry).
+   - *The finance state's rise* fires where nothing else decides. 0 rebuild tests and 24
+     building choices changed, so the reserve-turns judgment (section 5.5) has no counted failure
+     to fix yet.
+   - *Offers:* 4 of 9 forks did not reproduce the changed verdict. The 5 that did lose techs, so
+     the deal percentage stays 200/300.
+   - The code is reverted. The measuring variants and probes are not on master. The instruments
+     kept are the forks (`ffh resume --save-at`) and the plot facts of `--watch` (the workers'
+     entry).
+
+## Worker jobs by what the citizens work (2026-12-07; Phase 4b, workers; kept)
+
+docs/AI_ARCHITECTURE.md, 5.3 and Build status row 4b. `workers::build_value` priced an
+improvement by its yield change, weighted by the working city's needs:
+- food 22-30 a point while the city can grow, hammers 18, commerce 11 split by the research
+  share;
+- a Cottage at two thirds of its grown Town;
+- a plot no citizen works at 60%;
+- plus 100 and half the resource's value for connecting a resource.
+
+It ignored when the improvement would be done.
+
+Setup: seeds 1-12 (counts and firings) and 1-24 (guardrail), 300 turns, six civs, Standard,
+Quick, telemetry off, base `84c1fba`.
+
+The forks: `ffh resume --summary --per-turn --save-at T1,.. --save-to PREFIX` plays one base game
+per seed and saves it at every fork's turn. Each fork resumes from its save with the change on
+for one civilization only, and the base game's turns after the save are the off side. On 16
+forks this matched an off side resumed from the same save, value for value.
+
+1. **Why it made sense.**
+   - *What the AI built.* 32,445 worker decisions on seeds 1-12: 25,918 improvements, 5,911
+     roads, 616 chops. Cottage 9,684, Farm 4,284, Mine 4,061, Windmill 1,943, Plantation 1,664,
+     Pasture 1,331, Fishing Boats 1,070, Lumbermill 679, Camp 615.
+   - *What decided it.* Each term replaced by its alternative, and the decisions that change:
+     - the 60% for unworked plots (counted in full): 8,996 (27.7%, in 105 civ-games);
+     - the Cottage at its grown Town: 8,537 (26.3%: Cottage -> Mine 2,857, -> Farm 1,872,
+       -> Lumbermill 1,346);
+     - the building scale's ratio (20 : 15 : 7, at the hammer's 18: 24 : 18 : 8): 8,053 (24.8%:
+       Cottage -> Farm 2,785, -> Mine 1,784);
+     - travel and build time: 5,959 (18.4%);
+     - the resource connection: 4,283 (13.2%);
+     - food at a flat 22, not by the city's need: 3,224 (9.9%);
+     - commerce by the research share: 1,415 (4.4%);
+     - the Financial threshold: 243 (0.7%, 9 civ-games).
+   - Three judgments, none read from the rules, each decided a quarter of the choices: an
+     unworked plot's worth, what a Cottage grows into, and the yield ratio. The worker scale
+     (commerce 11 to a hammer's 18) did not match the building scale (7 to 15).
+
+2. **What happened when it fired.**
+   - *The value.* `workers::improvement_value` reads two things, in building points at the
+     hammer's rate (`valuation::building_to_worker_points`):
+     - `valuation::city_work`: the city's citizens on their best plots now, and one more for each
+       growth before the happy and health caps, from the turn the improvement is done (travel and
+       build time) to the horizon (20 turns at Quick);
+     - `plot_change_points`: the worked plots' yields with the improvement against without, as
+       the rules give them. A Cottage grows through its stages while worked, at the game's speed.
+       A cleared feature's yield is gone. The Financial leader's threshold commerce is included.
+   - A plot no citizen would work within the horizon is worth nothing. The resource connection
+     keeps its +100 and half the resource's value (judgment). A resource connector is never
+     replaced, and the churn bar of 60 is unchanged. The Financial threshold term
+     (`traits::threshold_value`, the only entry of Phase 8's improvement terms in `ext.rs`) went
+     with the old value, and the extension point with it.
+   - *Decisions changed:* 16,582 of 32,445 (51.1%), in 114 civ-games:
+     - Cottage -> Farm 4,238; Cottage -> Mine 1,204; Cottage -> Lumbermill 1,100;
+     - Cottage -> nothing within 8 turns 1,580 (an improvement -> nothing 2,152 in all);
+     - Farm -> a Farm elsewhere 1,341; Mine -> Farm 1,026; Windmill -> Farm 628;
+     - a road -> an improvement 531; an improvement -> a chop 497.
+   - *Firings.* The first changed decision of each civ-game, 30 turns: 112 of 114 forks
+     reproduced it.
+     - Over 10 turns, the player: food +0.14 a turn (t 1.6), food surplus +0.10 (t 1.9),
+       commerce -0.25 (t -2.4), improvements worked -0.07 (t -2.3). The plot the new value chose:
+       food +0.25 (t 4.5), commerce +0.10 (t 3.0), production +0.14 (t 2.1). The plot the old
+       value chose: production -0.25 (t -5.1), commerce -0.29 (t -5.1).
+     - Over 30 turns, the player: food +0.49 (t 2.6), food surplus +0.14 (t 2.2), population
+       +0.10 (t 1.7), commerce -0.40 (t -2.1), gold a turn -0.43 (t -1.7), improvements worked
+       -0.14 (t -2.4), production +0.09 (t 0.5), techs +0.01 (t 0.3). The old plot's city: size
+       +0.13 (t 2.9), food +0.52 (t 3.7).
+     - Cottage -> a production improvement (20): over 30 turns production +1.77 (t 4.5), food
+       +0.73 (t 3.6), population +0.27 (t 2.6), techs -0.09 (t -2.0), gold a turn -1.43 (t -1.6).
+     - Something -> Farm (23): the new Farm's food +0.84 (t 4.7); production -1.18 (t -3.3),
+       improvements worked -0.34 (t -2.6).
+     - Cottage -> Farm (10): over 10 turns food +0.96 (t 3.2), food surplus +0.49 (t 3.0).
+     - Nothing within 8 turns (11): over 30 turns food +1.36 (t 1.7), population +0.37 (t 1.6).
+   - *Guardrail* (the value for all, seeds 1-24, against the base; seeds 1-12 had 11 games, seed
+     5 crashed before the fix below):
+
+     | | seeds 1-12 | seeds 13-24 |
+     |---|---|---|
+     | turn 100, improvements | -15.8% (t -5.00) | -17.7% (t -7.07) |
+     | turn 100, research | -9.3% (t -0.81) | -18.0% (t -2.94) |
+     | turn 100, techs | -0.4% (t -0.15) | -5.6% (t -2.05) |
+     | turn 200, population | +15.0% (t 2.12) | +16.1% (t 2.73) |
+     | turn 200, production | +12.9% (t 2.03) | +18.9% (t 3.03) |
+     | turn 200, food | +14.9% (t 2.32) | +19.4% (t 3.24) |
+     | turn 200, angry citizens | 5.6 -> 13.3 (t 3.07) | 5.8 -> 12.8 (t 2.12) |
+     | turn 300, population | +25.4% (t 3.97) | +16.6% (t 2.67) |
+     | turn 300, production | +12.8% (t 2.49) | +22.7% (t 2.56) |
+     | turn 300, food | +28.0% (t 3.75) | +24.0% (t 3.24) |
+     | turn 300, techs | +3.1% (t 0.58) | +9.0% (t 2.31) |
+     | turn 300, improvements | -5.7% (t -1.19) | -11.3% (t -2.34) |
+     | turn 300, angry citizens | 8.3 -> 27.2 (t 2.33) | 11.1 -> 30.8 (t 3.07) |
+
+   - *Seed 5 crashed* with the value on: a unit that captured a city died in the capture
+     (`unit_set_xy`), and the move went on with its id. Fixed in `ffh-core`: `unit_set_xy`
+     returns when the capture killed the unit, and `spell_steal` stops when its war killed the
+     caster or the target (the gold entry above). Both guards fire only where the game panicked
+     before. Seed 5 now finishes its 300 turns.
+   - *CPU* (`ffh stats`, seeds 1-24, base and change back to back, one CPU slot a batch; the
+     cleaned code plays the guardrail's games, checksums equal on 23 seeds and seed 5 its fixed
+     game):
+     - median per-seed ratio 1.074 (0.65-7.70), under the 10% rule;
+     - CPU a game, median 29.0 -> 34.1 s (97 -> 114 ms a turn: the median game is over the
+       100 ms budget);
+     - slowest turn (wall clock), median game 1.27 -> 1.80 s, worst 3.7 -> 9.9 s.
+     - *The value's own cost is about 1% of a game.* Flat `perf` profiles of seeds 6, 8, 10 and
+       22: the workers' and the valuation's functions take 0.5-0.6% of the base's CPU and
+       0.9-1.5% of the change's, +0.17 to +0.37 s a game.
+     - *The rest is the games.* Larger empires: the rules' own code +3.5 to +4.8 s a game. More
+       battles: engagements +2.0 and +2.3 s on seeds 6 and 22. Memory copies, the battle
+       forecasts' copies of the game, +3.7 to +3.9 s on seeds 8 and 22.
+     - *Seed 10* takes 7.7 times the base's CPU (177 s, slowest turn 8.4 s). 121 s of it are
+       memory copies: the forecasts' cost in that game, not the worker code.
+
+3. **What it implies.**
+   - *Kept.* The firings deliver what the value prices: food and growth, more production where
+     a Cottage gave way. The 24 seeds end ahead on population, food, production and techs.
+   - *Next 1: idle workers and the early dip.* 6.6% of the decisions now find nothing worth
+     building within 8 turns. Before turn 100 improvements are 16-18% fewer and research 9-18%
+     lower: a plot no citizen works within the horizon is worth nothing, and a Cottage's Town
+     beyond it is not priced. The next step values a plot's work beyond the horizon (the
+     citizens the city will have) and a Cottage's maturity, not a flat discount.
+   - *Next 2: angry citizens* are 2-3 times the base's by turns 200-300. Growth into the happy
+     cap is not priced: `city_work` stops at the cap, but the food the Farms add grows the city
+     past it. This is happiness's domain (the buildings' "Happiness and health by the citizens
+     they unblock" entry).
+   - *Chops* still weigh the feature's yields with the old weights
+     (`valuation::worker_food_weight`, `worker_commerce_weight`): 616 decisions.
+   - *Instruments kept:* `ffh resume --save-at T1,.. --save-to PREFIX`. The plot facts of
+     `--watch plot:X,Y`: the plot's improvement and yields, whether it is worked, and its city's
+     size, food, surplus, production and commerce. The player's economy facts: population,
+     food, production, commerce, improvements worked, gold a turn, techs, beakers, research
+     share, costs, culture. And `--per-turn`.
+
 ## City guards after a change of owner (2026-12-06; a rules change, and the AI's head count kept)
 
 The owner answered the two rules questions of "The undefended barbarian falls, counted" (below):
@@ -139,6 +355,7 @@ the seeds' spread (cities 4.5/4.9/5.4 -> 4.6/5.0/5.4, military 13.4/22.5/37.6 ->
 13.1/22.5/37.4); the barbarians took 112 civilization cities -> 89. The median of the per-seed
 CPU ratios is 0.966 (median game 32.1 s -> 32.7 s of CPU on a busier host than the first pair,
 107 -> 109 ms a turn; all 24 games 906 s -> 855 s), within the 10% rule.
+
 
 ## The turn-time budget, timed and met (2026-12-07; Phase 0, open question 3; kept)
 
