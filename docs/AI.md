@@ -588,8 +588,12 @@ many defenders beyond the barbarian and capital quotas our cities hold, and wher
   The quota counts the city's guards (the owner's rule, 2026-11-30; docs/SIEGES.md):
   `production::garrison` returns the defenders on the plot with the guards, their power (a guard's
   grown by the city's defence, as a battle grows it) and the soldiers among them, and
-  `units::garrison_quota` adds the guards to the defenders that chose the city. A city whose guards
-  meet its quota trains and keeps no soldier for it. Under a threat above what the garrison's power
+  `units::garrison_quota` adds the guards to the defenders that chose the city. A guard counts by
+  head only at half its HP or more (`production::guard_counts`, since 2026-12-06): a conquered
+  city's squad (10% HP) and a guard the muster made (25%) add their power but no head until they
+  have healed, so the conquering unit holds the city (`GarrisonFill`) and the city trains a
+  defender first, as when such a city had no guards (docs/AI_LOG.md, "City guards after a change of
+  owner"). A city whose guards meet its quota trains and keeps no soldier for it. Under a threat above what the garrison's power
   holds, the emergency still trains soldiers: its head-count cap counts soldiers only
   (`production::decide` step 1, up to the quota plus 2; a governed city's governor trains them
   without a cap while `oracle::garrison_endangered` holds, since 2026-12-05).

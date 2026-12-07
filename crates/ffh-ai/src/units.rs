@@ -552,8 +552,9 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     let here = g.unit_plot(u);
     if let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) {
-        // (The quota counts the city's guards, the owner's rule: they hold it without orders.)
-        let have = v.garrison.get(&c).copied().unwrap_or(0) + g.city_guard_units(c).len() as i32;
+        // (The quota counts the city's guards, the owner's rule: they hold it without orders; a
+        // weak one only once it has healed, `production::guard_counts`.)
+        let have = v.garrison.get(&c).copied().unwrap_or(0) + crate::production::counted_guards(g, c);
         let invested = g.city_siege_counts(c);
         let quota = garrison_quota(g, v, c);
         if ((have >= quota || invested) && crate::oracle::sortie_ok(g, p, here, u) && attack_adjacent(g, v, grp, u, 800, "sortie")) || have < quota || invested {
@@ -575,7 +576,7 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     for &c in &g.players[p].cities {
         let cp = g.city_plot(c);
         let have = if cp == here {
-            v.garrison.get(&c).copied().unwrap_or(0) + g.city_guard_units(c).len() as i32
+            v.garrison.get(&c).copied().unwrap_or(0) + crate::production::counted_guards(g, c)
         } else {
             garrison(g, p, cp).0 + v.garrison_incoming.get(&c).copied().unwrap_or(0)
         };

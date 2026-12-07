@@ -880,8 +880,9 @@ fn queued_attack(g: &mut Game, v: &View, grp: GroupId) -> bool {
     true
 }
 
-/// [`JobKind::GarrisonFill`]: an undefended city of ours (a fresh one, typically founded by the
-/// settler we escorted) takes the unit as its first garrison.
+/// [`JobKind::GarrisonFill`]: an undefended city of ours (no soldier and no guard at half its HP or
+/// more, [`crate::production::guard_counts`]: typically one just conquered, its squad weak) takes
+/// the unit as its first garrison.
 fn garrison_fill(g: &mut Game, v: &mut View, u: UnitId, here: PlotIdx) -> bool {
     let p = v.p;
     let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) else { return false };

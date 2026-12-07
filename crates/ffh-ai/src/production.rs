@@ -274,10 +274,22 @@ fn besieging(g: &Game, p: PlayerId) -> bool {
     })
 }
 
+/// Whether city guard `u` counts as a defender by head: at half its HP or more. A conquered
+/// city's squad (at `GUARD_CONQUEST_HP_PERCENT`) and a mustered guard (at `GUARD_MUSTER_HP_PERCENT`)
+/// count once they have healed (docs/SIEGES.md); their power counts as it is.
+pub fn guard_counts(g: &Game, u: UnitId) -> bool {
+    g.units[u].damage * 2 <= g.d.defines.max_hit_points
+}
+
+/// City `c`'s guards that count as defenders by head ([`guard_counts`]).
+pub fn counted_guards(g: &Game, c: CityId) -> i32 {
+    g.city_guard_units(c).into_iter().filter(|&u| guard_counts(g, u)).count() as i32
+}
+
 /// Our units on the city plot able to defend it, their summed defense power, and how many of them
 /// are soldiers (no city guard). The count and the power include the city's guards (docs/SIEGES.md;
 /// the owner's rule: the garrison quota counts them), a guard's power grown by the city's
-/// defence as a battle grows it.
+/// defence as a battle grows it; a weak guard ([`guard_counts`]) adds its power but no head.
 pub fn garrison(g: &Game, p: PlayerId, plot: PlotIdx) -> (i32, i32, i32) {
     let mut n = 0;
     let mut power = 0;
@@ -293,10 +305,11 @@ pub fn garrison(g: &Game, p: PlayerId, plot: PlotIdx) -> (i32, i32, i32) {
             continue;
         }
         if matches!(unit.ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER) | Some(UnitAIType::UNITAI_CITY_SPECIAL)) || info.only_defensive {
-            n += 1;
             if g.unit_is_city_guard(u) {
+                n += i32::from(guard_counts(g, u));
                 power += crate::view::defense_power(g, u) * (100 + g.unit_guard_growth(u)) / 100;
             } else {
+                n += 1;
                 soldiers += 1;
                 power += crate::view::defense_power(g, u);
             }
@@ -1834,6 +1847,31 @@ mod tests {
         let threat = local_threat(&g, p, plot, 3);
         assert!(threat > power * 3 / 2, "threat {threat} against the guards' {power}");
         assert!(trains_garrison(&g, c), "soldiers beside the guards");
+    }
+
+    /// A weak guard (a conquered city's squad, a mustered guard) adds its power but no head until it
+    /// has healed to half its HP: a city whose guards are all weak counts no defender and trains one.
+    #[test]
+    fn weak_guards_count_no_head_until_healed() {
+        let mut g = crate::testkit::one_landmass_game(43);
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let plot = g.city_plot(c);
+        let (_, whole, _) = garrison(&g, p, plot);
+        let guards = g.city_guard_units(c);
+        let max = g.d.defines.max_hit_points;
+        for &u in &guards {
+            g.units[u].damage = max - max * g.d.defines.guard_conquest_hp_percent / 100;
+        }
+        let (n, weak, soldiers) = garrison(&g, p, plot);
+        assert_eq!((n, soldiers, counted_guards(&g, c)), (0, 0, 0));
+        assert!(weak > 0 && weak < whole, "power {weak} of {whole}");
+        assert!(trains_garrison(&g, c), "no defender by head: the city trains one");
+        for &u in &guards {
+            g.units[u].damage = max / 2;
+        }
+        assert_eq!((garrison(&g, p, plot).0, counted_guards(&g, c)), (guards.len() as i32, guards.len() as i32));
+        assert!(!trains_garrison(&g, c), "healed to half: the guards meet the quota again");
     }
 
     /// The tier-1 back row takes no healer (a heal from the row it prefers): a city that can train

@@ -428,7 +428,9 @@ A rules change is not gated on the AI (CLAUDE.md, "AI changes"); what it does:
 With the guards (2026-12-01; `crates/ffh-ai`, each ad hoc as a rules change allows):
 - **Its own garrison.** The garrison quota counts the city's guards (the owner's rule):
   `production::garrison` returns the defenders with the guards, their power (a guard's grown by
-  the city's defence) and the soldiers among them; `units::garrison_quota` adds the guards. A city
+  the city's defence) and the soldiers among them; `units::garrison_quota` adds the guards. A guard
+  under half its HP (a conquered city's squad, a mustered guard, one hurt in battle) adds its
+  power but no head (`production::guard_counts`, 2026-12-06). A city
   whose guards meet its quota trains and keeps no soldier for it; under a threat above what its
   garrison's power holds it still trains soldiers (the emergency's head-count cap counts soldiers
   only).
