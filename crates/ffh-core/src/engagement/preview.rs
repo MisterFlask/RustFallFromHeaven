@@ -239,7 +239,7 @@ impl SummonCopies {
 }
 
 /// The copies of the game that the battle plans of several forecasts of one game make their
-/// summons in, shared ([`Game::engage_forecast_waves_shared`]): the forecasts of a pass over the
+/// summons in, shared ([`Game::engage_forecast_waves_staged`]): the forecasts of a pass over the
 /// game that does not change it (the AI's estimate of each of its cities, `ffh_ai::oracle`) call
 /// the same summons again and again (the city's casters against each stack in reach, the stack's
 /// against the garrison as it stands and reinforced), and a copy made for the same summons of the
@@ -827,20 +827,38 @@ impl Game {
     /// they would be fought once that war is declared (the AI's estimate of an attack it has not
     /// declared yet: an invasion it weighs before choosing the war).
     pub fn engage_forecast_waves_war(&self, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extra_defenders: &[UnitId], runs: i32, sight: ForecastSight, when: ForecastTurn, war: WarTest) -> Result<Forecast, &'static str> {
-        self.engage_forecast_waves_in(attacks, target, extra_defenders, runs, sight, when, war, None)
+        let mut out = self.engage_forecast_waves_in(attacks, target, extra_defenders, &[runs], sight, when, war, None, &|_| false)?;
+        Ok(out.pop().expect("one forecast for one stage"))
     }
 
-    /// [`Game::engage_forecast_waves_war`] with the copies of the game its plans make their summons
-    /// in shared with the other forecasts of `copies`' pass ([`ForecastCopies`]): the same forecast,
-    /// made again only for summons none of them called. Panics when `copies` is another game's.
+    /// [`Game::engage_forecast_waves_war`] played in stages, as
+    /// [`Game::engage_forecast_assault_staged`]: the forecast after `stages[0]` runs and, while
+    /// `go_on` says so of the last one, after `stages[1]` runs, and so on. A stage's forecast is the
+    /// one a call with its runs returns (the runs do not change the forecast's seed, so a shorter
+    /// forecast is the first runs of a longer one); the battle plans, most of the cost, are made
+    /// once for all the stages, and the runs of an earlier stage are not played again. `copies`:
+    /// the copies of the game its plans make their summons in, shared with the other forecasts of
+    /// `copies`' pass ([`ForecastCopies`]: the same forecasts, made again only for summons none of
+    /// them called; panics when it is another game's); `None`: the forecast's own. One forecast
+    /// per stage played; `stages` is read as non-decreasing and at least 1.
     #[allow(clippy::too_many_arguments)]
-    pub fn engage_forecast_waves_shared(&self, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extra_defenders: &[UnitId], runs: i32, sight: ForecastSight, when: ForecastTurn, war: WarTest, copies: &ForecastCopies) -> Result<Forecast, &'static str> {
-        assert!(std::ptr::eq(copies.game, self), "ForecastCopies of another game");
-        self.engage_forecast_waves_in(attacks, target, extra_defenders, runs, sight, when, war, Some(copies))
+    pub fn engage_forecast_waves_staged(&self, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extra_defenders: &[UnitId], stages: &[i32], sight: ForecastSight, when: ForecastTurn, war: WarTest, copies: Option<&ForecastCopies>, go_on: &dyn Fn(&Forecast) -> bool) -> Result<Vec<Forecast>, &'static str> {
+        if let Some(c) = copies {
+            assert!(std::ptr::eq(c.game, self), "ForecastCopies of another game");
+        }
+        self.engage_forecast_waves_in(attacks, target, extra_defenders, stages, sight, when, war, copies, go_on)
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn engage_forecast_waves_in(&self, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extra_defenders: &[UnitId], runs: i32, sight: ForecastSight, when: ForecastTurn, war: WarTest, shared: Option<&ForecastCopies>) -> Result<Forecast, &'static str> {
+    fn engage_forecast_waves_in(&self, attacks: &[(Vec<UnitId>, PlotIdx)], target: PlotIdx, extra_defenders: &[UnitId], stages: &[i32], sight: ForecastSight, when: ForecastTurn, war: WarTest, shared: Option<&ForecastCopies>, go_on: &dyn Fn(&Forecast) -> bool) -> Result<Vec<Forecast>, &'static str> {
+        let stages: Vec<i32> = stages
+            .iter()
+            .scan(1, |at_least, &r| {
+                *at_least = r.max(*at_least);
+                Some(*at_least)
+            })
+            .collect();
+        let Some(&total) = stages.last() else { return Ok(Vec::new()) };
         let froms: Vec<PlotIdx> = attacks.iter().map(|a| a.1).collect();
         let p = self.engage_forecast_check(attacks.iter().flat_map(|a| a.0.iter().copied()), &froms, target, sight)?;
         // The battles: each attack's pool in formations, every unit once.
@@ -889,11 +907,11 @@ impl Game {
         let mut plans: std::collections::BTreeMap<(usize, Vec<UnitId>), Option<(Plan, Vec<BattleEffect>)>> = std::collections::BTreeMap::new();
         plans.insert((0, view0.candidates.clone()), Some(first));
         let mut rng = Rng::new(seed);
-        let runs = runs.max(1);
         // Per unit: (side, fell, escaped, committed in some run).
         let mut stat: std::collections::BTreeMap<UnitId, (Side, i64, i64)> = std::collections::BTreeMap::new();
         let (mut wiped, mut falls, mut repulsed, mut won) = (0i64, 0i64, 0i64, 0i64);
-        for _ in 0..runs {
+        let mut out: Vec<Forecast> = Vec::new();
+        for played in 1..=total {
             let mut ov = UnitOverlay::with_declared(view0.declared.as_ref());
             let mut alive: Vec<UnitId> = view0.candidates.clone();
             let mut gone: Vec<UnitId> = Vec::new();
@@ -965,25 +983,35 @@ impl Game {
             if !fell_plot && last[0] {
                 repulsed += 1;
             }
+            // The stages these runs complete.
+            let mut stop = false;
+            while out.len() < stages.len() && stages[out.len()] == played {
+                let r = played as i64;
+                let per_mille = |k: i64| (k * 1000 / r) as i32;
+                let side_sum = |side: Side, k: usize| -> i32 { (stat.values().filter(|e| e.0 == side).map(|e| if k == 1 { e.1 } else { e.2 }).sum::<i64>() * 100 / r) as i32 };
+                let order = waves.iter().flat_map(|w| w.formation.iter().map(|q| q.unit)).chain(view0.candidates.iter().copied());
+                let per = order.filter_map(|u| stat.get(&u).map(|e| PreviewFighter { unit: u, side: e.0, fall_pct: (e.1 * 100 / r) as i32, escape_pct: (e.2 * 100 / r) as i32 })).collect();
+                let f = Forecast {
+                    runs: played,
+                    wiped_permille: per_mille(wiped),
+                    falls_permille: per_mille(falls),
+                    repulsed_permille: per_mille(repulsed),
+                    won_permille: per_mille(won),
+                    lost_x100: [side_sum(Side::Attacker, 1), side_sum(Side::Defender, 1)],
+                    escaped_x100: [side_sum(Side::Attacker, 2), side_sum(Side::Defender, 2)],
+                    per,
+                };
+                stop = out.len() + 1 == stages.len() || !go_on(&f);
+                out.push(f);
+                if stop {
+                    break;
+                }
+            }
+            if stop {
+                break;
+            }
         }
-        let r = runs as i64;
-        let per_mille = |k: i64| (k * 1000 / r) as i32;
-        let side_sum = |side: Side, k: usize| -> i32 { (stat.values().filter(|e| e.0 == side).map(|e| if k == 1 { e.1 } else { e.2 }).sum::<i64>() * 100 / r) as i32 };
-        let order: Vec<UnitId> = waves.iter().flat_map(|w| w.formation.iter().map(|q| q.unit)).chain(view0.candidates.iter().copied()).collect();
-        let per = order
-            .into_iter()
-            .filter_map(|u| stat.get(&u).map(|e| PreviewFighter { unit: u, side: e.0, fall_pct: (e.1 * 100 / r) as i32, escape_pct: (e.2 * 100 / r) as i32 }))
-            .collect();
-        Ok(Forecast {
-            runs,
-            wiped_permille: per_mille(wiped),
-            falls_permille: per_mille(falls),
-            repulsed_permille: per_mille(repulsed),
-            won_permille: per_mille(won),
-            lost_x100: [side_sum(Side::Attacker, 1), side_sum(Side::Defender, 1)],
-            escaped_x100: [side_sum(Side::Attacker, 2), side_sum(Side::Defender, 2)],
-            per,
-        })
+        Ok(out)
     }
 
     /// The forecast of a turn's assault on `target` (docs/ENGAGEMENTS.md, "Pressing on at a city:

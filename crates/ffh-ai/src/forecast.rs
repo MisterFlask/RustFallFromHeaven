@@ -213,9 +213,11 @@ fn forecast_in(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<Unit
 
 /// The forecasts of `attacks` with `stages[0]` runs, then, while `go_on` says so of the last one,
 /// with `stages[1]` runs, and so on: each the forecast [`forecast_in`] gives with its runs, through
-/// `cache` under its own key. The assault plays the stages it does not find in the cache in one
-/// call of the rules ([`Game::engage_forecast_assault_staged`]: its battle plans, most of its cost,
-/// made once); the other modes play each stage on its own. `None` for a refused stage, the last.
+/// `cache` under its own key. The waves and the assault play the stages they do not find in the
+/// cache in one call of the rules ([`Game::engage_forecast_waves_staged`],
+/// [`Game::engage_forecast_assault_staged`]: the battle plans, most of the cost, made once, and the
+/// runs of a stage not played again by the next); one battle plays each stage on its own. `None`
+/// for a refused stage, the last.
 /// `copies`: the copies of the game the waves' plans share with the other forecasts of a pass
 /// ([`ForecastCopies`]; the same forecasts).
 #[allow(clippy::too_many_arguments)]
@@ -238,18 +240,17 @@ fn forecast_staged(g: &Game, cache: Option<&Cache>, copies: Option<&ForecastCopi
     let mut ext: Vec<UnitId> = extras.iter().copied().filter(|u| !seen.contains(u)).collect();
     ext.sort();
     ext.dedup();
-    // The stages `from` on (one call of the rules for the assault), each `None` when refused.
+    // The stages `from` on (one call of the rules for the waves and the assault), each `None` when
+    // refused.
     let play = |from: &[i32]| -> Vec<Option<Forecast>> {
-        let one = |runs: i32| match mode {
-            Mode::One => g.engage_forecast_if(&att[0].0, att[0].1, target, &ext, runs, ForecastSight::Defender, when).ok(),
-            Mode::Waves => match copies {
-                Some(c) => g.engage_forecast_waves_shared(&att, target, &ext, runs, ForecastSight::Defender, when, war, c).ok(),
-                None => g.engage_forecast_waves_war(&att, target, &ext, runs, ForecastSight::Defender, when, war).ok(),
-            },
-            Mode::Assault => unreachable!(),
+        let one = |runs: i32| g.engage_forecast_if(&att[0].0, att[0].1, target, &ext, runs, ForecastSight::Defender, when).ok();
+        let staged = match mode {
+            Mode::One => None,
+            Mode::Waves => Some(g.engage_forecast_waves_staged(&att, target, &ext, from, ForecastSight::Defender, when, war, copies, go_on)),
+            Mode::Assault => Some(g.engage_forecast_assault_staged(&att, target, &ext, from, ForecastSight::Defender, when, war, go_on)),
         };
-        if mode == Mode::Assault {
-            return g.engage_forecast_assault_staged(&att, target, &ext, from, ForecastSight::Defender, when, war, go_on).map_or_else(|_| vec![None], |v| v.into_iter().map(Some).collect());
+        if let Some(staged) = staged {
+            return staged.map_or_else(|_| vec![None], |v| v.into_iter().map(Some).collect());
         }
         let mut out = Vec::new();
         for &runs in from {
@@ -437,7 +438,7 @@ fn decide_in(g: &Game, cache: Option<&Cache>, mode: Mode, attacks: &[(Vec<UnitId
         return None;
     }
     let near = |f: &Forecast| bars.iter().any(|&b| (f.falls_permille - b).abs() < RECHECK_MARGIN);
-    // (One call of the rules for both looks of an assault: its plans made once.)
+    // (One call of the rules for both looks of the waves or an assault: the plans made once.)
     let mut looks = forecast_staged(g, cache, None, mode, attacks, target, &[], &[FAST_RUNS, RUNS], ForecastTurn::Now, WarTest::AtWar, &|f| near(f) || checked.is_some()).into_iter();
     let fast = looks.next().flatten()?;
     if near(&fast) || checked.is_some() {
