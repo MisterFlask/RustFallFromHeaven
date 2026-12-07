@@ -1178,3 +1178,70 @@ On 701-712, 40 runs:
 | within 3 plots | 8,971 (16.8%) | 16.3% | 261 of 308 |
 
 The 10-run read as built fires on 6,312 (11.8%), with 18.8% right and 259 losses preceded.
+
+### The fortification read (`oracle::lost_with_building`, 2026-12-07)
+
+docs/AI_LOG.md, "The fortification demand on `lost_with_building`".
+
+**The read.** `oracle::on_arrival` reads Layer 1's `lost` at the arrival of the hostile stacks in
+sight:
+- the stacks within `FORTIFY_RADIUS` (6) plots that can stand next to the city within
+  `FORTIFY_TURNS` (6) turns, each owner's together;
+- the rules' forecast of each against the garrison as it stands (`forecast::holds_ask`,
+  `now_only`, `FORTIFY_RUNS` 20 runs);
+- read at `eta` 0 with heading (`CIV_LOST[1][0]`, `BAND_LOST[0]`): the chance the city is lost
+  if they come.
+
+`lost_with_building` reads it twice on copies of the game, both with the guards as the rules
+make them by the soonest stack's eta (the muster's guards counted): without the building, and
+with it (the guards of the type it gives, at their HP, grown by its city defence).
+
+**Setup.** Seeds 1-12, 300 turns (the games end at a victory between turns 221 and 239), six
+civs, Standard, on base `1c9c37e0`'s games (the read logged, not acted on: identical checksums).
+Each civilization's city is logged at its first call of each turn: 29,449 city-turns with a stack
+in sight. 14,517 of them (the F rows) also had a guard upgrade it could build. The outcome is
+the city falling within 20 turns.
+
+**By eta** (every city-turn with a stack in sight; `lost` as it stands):
+
+| `lost` read | eta 0 | eta 1-2 | eta 3-4 | eta 5+ |
+|---|---|---|---|---|
+| under 100 (6.3%) | 2,930: 7.6% | 7,428: 2.2% | 5,533: 2.0% | 2,764: 1.4% |
+| 100-199 (13-15%) | 1,963: 14.1% | 3,636: 5.5% | 1,532: 2.9% | 486: 2.5% |
+| 200-399 (32-34%) | 514: 33.1% | 706: 15.7% | 296: 10.8% | 68: 11.8% |
+| 400+ (56%) | 458: 44.1% | 737: 13.7% | 333: 13.2% | 65: 0% |
+
+At eta 0 the read is calibrated, but for 400+. Further out it is a conditional: the stacks often
+do not come, and the falls run at a quarter to a third of the read. The order holds within each
+eta. The demand compares two reads at the same eta, so it reads the conditional (the city
+when they come), not a chance of falling.
+
+**The F rows, by the read the outcome went with.** City-turns; episodes are a city's consecutive
+turns, counted by their first row:
+
+| read | upgrade not built before the first attack: rows, fell; episodes, fell | built before it (within 20 turns): `lost_with`, rows, fell; episodes, fell |
+|---|---|---|
+| 0-99 | 6,998, 4.8%; 659, 8.2% | 1,495, 1.3%; 224, 0.9% |
+| 100-149 | 2,061, 8.5%; 463, 11.2% | 511, 1.8%; 122, 3.3% |
+| 150-199 | 1,167, 8.8%; 233, 15.0% | 214, 4.2%; 59, 3.4% |
+| 200-299 | 275, 17.8%; 151, 22.5% | 46, 8.7%; 30, 6.7% |
+| 300-399 | 621, 29.8%; 203, 31.0% | 79, 11.4%; 32, 9.4% |
+| 400+ | 962, 26.4%; 151, 33.1% | 88, 15.9%; 23, 13.0% |
+
+Where the upgrade stood before the first attack, the outcome ran a quarter to a half of the
+`lost_with` read at the row. The read once it stood (`lost` as it stands at its first turn) was
+7.8%, 5.3%, 9.2%, 8.4%, 13.1% and 26.6% by the same buckets. Both are confounded: a city that had
+the time to build it before the attack is one the stacks reached late.
+
+The strict read (`oracle::city_threat`, the approach with its 3-plot, 2-turn forecast) on the same
+rows reads under 10% on 13,057 of them (1.9% mean) where 8.5% of the episodes fell. It is
+calibrated at the top (400+: 57.7% read, 69.2% of 65 episodes fell), but it does not see the far
+stacks the building has time for.
+
+**Where the demand fires** (the upgrade finishes before the eta and lowers the read by 50 per
+mille or more): 86 rows, 39 episodes, a mean read of 35% without it and 19% with it. In 12 of
+those episodes the base games built the upgrade before the first attack anyway; none fell.
+Of the 27 others, 1 fell within 20 turns. The demand fires on far stacks; most of them do not
+come.
+
+**Noise.** 20 runs. `lost_with` reads above `lost` (the building worse) on 66 of 14,517 rows.
