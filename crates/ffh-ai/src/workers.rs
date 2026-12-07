@@ -420,8 +420,14 @@ fn improvement_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: Buil
                 cur
             }
         });
+        // An owner that ignores food (Fallow) gets none from its plots (the rules'
+        // `plot_calculate_yield`), whatever the improvement's yield change says.
+        let fallow = g.players[p].ignore_food;
         let points = |i: ImprovementType| -> i32 {
             let y: [i32; YieldType::NUM] = std::array::from_fn(|y| {
+                if fallow && y == YieldType::YIELD_FOOD.idx() {
+                    return 0;
+                }
                 let r = raw[y] - old_change[y] - cleared[y] + g.plot_calculate_improvement_yield_change(plot, i, YieldType::from_usize(y), Some(p), false, false);
                 (r + if ths[y] > 0 && r >= ths[y] { extra } else { 0 }).max(0)
             });

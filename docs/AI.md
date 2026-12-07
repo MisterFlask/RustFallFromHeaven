@@ -1101,7 +1101,12 @@ yields as the rules give them (the cleared feature gone, a Financial leader's th
 building points read at the hammer's rate (`workers::improvement_value`,
 `valuation::plot_change_points`; Phase 4b, 2026-12-07, docs/AI_LOG.md, "Worker jobs by what the
 citizens work"): a plot no citizen would work within the horizon is worth nothing, where it
-used to count at 60%, and a Cottage's town counts only for the turns it is worked as one. Until
+used to count at 60%, and a Cottage's town counts only for the turns it is worked as one. A Fallow
+owner's plots give no food, and its cities do not grow by food. The food is not derived: the flat
+building weight (200 a food a turn), every turn, at a cap too, about ten times what a building's
+food in the same city is priced; the growths it brings within the horizon, or the flat weight only
+until today's caps stop the city, were measured and not kept (docs/AI_LOG.md, "Worker food by the
+growths it brings, or to the cap": the cities ended 29% and 15% smaller). Until
 then: yield change weighted by the working city's needs (food while it can grow, production,
 commerce; cottages at two thirds of their grown yield), worked plots fully, others at 60%. A
 connected resource adds its value; existing improvements are replaced only for a clear gain

@@ -5,9 +5,10 @@
 //! `code_effects.rs`, moved here with every number unchanged. The decisions stay where they were;
 //! they read their rates from here. Every rate is a judgment, not derived from the rules, except
 //! where Phase 4b has derived one (section 5.3): so far happiness, health, a city's own food (food
-//! kept included) and culture in building points, and an improvement in worker points. Gold's
-//! function was derived and measured, and not kept (docs/AI_LOG.md, "Gold by the finance state"):
-//! the three scales below keep their pairs of values.
+//! kept included) and culture in building points, and an improvement in worker points (its food
+//! still at the flat weight, a judgment). Gold's function was derived and measured, and not kept
+//! (docs/AI_LOG.md, "Gold by the finance state"): the three scales below keep their pairs of
+//! values.
 //!
 //! The AI prices economic effects on five scales, one per family of decisions. The scales are not
 //! comparable with each other:
@@ -31,8 +32,10 @@
 //!   workers): what the plot's working city's citizens work with it over what they work without
 //!   it, from the turn it is done, growing while worked (a Cottage's stages), in building points
 //!   over the [`horizon`] ([`city_work`], [`plot_change_points`]), read at the hammer's rate
-//!   ([`building_to_worker_points`]); nothing for a plot no citizen works within the horizon. A
-//!   chop still weighs the yields its feature took a turn: food by what the working city needs
+//!   ([`building_to_worker_points`]); nothing for a plot no citizen works within the horizon. Its
+//!   food is not derived: the flat building weight, every turn (a judgment; the derived pricings
+//!   were measured and not kept, [`plot_change_points`]). A chop still weighs the yields its
+//!   feature took a turn: food by what the working city needs
 //!   ([`worker_food_weight`]), commerce rising as the research share falls
 //!   ([`worker_commerce_weight`]). A resource connected adds `player_ai_bonus_val` (a judgment).
 //! - **Static points** (`values::StaticValues::building_value`, read by research): a building's
@@ -53,6 +56,11 @@
 //!   to build plus 3, which is a cost, not a horizon.) The random events keep their own horizon,
 //!   `events::PERMANENT_TURNS`, 50 turns at Normal scaled by the speed's `victory_delay_percent`,
 //!   on their own gold scale.
+//! - **An improvement's food** ([`plot_change_points`]): the flat food weight a turn, at a cap
+//!   too, where a building's food is derived ([`food_points`]). The horizon prices a lasting food
+//!   flow near 0 (a median of 0 worker points for the food of 4,341 improvement choices, against
+//!   23 at the flat weight), and a cap read at today's happiness and health ignores the caps that
+//!   rise later; both derivations lost a sixth to a third of the population over 24 seeds.
 //! - **The research rate** (beakers against hammers): implied by the tables, 9 : 15 in building
 //!   points ([`BUILDING_COMMERCE_WEIGHTS`] research against [`BUILDING_YIELD_WEIGHTS`] production:
 //!   a beaker is 0.6 of a hammer; `mana::node_value` prices a research modifier at the same 9). The
@@ -558,7 +566,12 @@ pub fn city_work(g: &Game, c: CityId) -> CityWork {
     let city = &g.cities[c];
     let h = horizon(g);
     let s = g.city_food_difference(c, true);
-    let grows = if s > 0 { growth_times(g, c, growth_room(g, c).clamp(0, h), s, city.max_food_kept_percent) } else { Vec::new() };
+    // An owner that ignores food: its cities do not grow by food (the rules skip `doGrowth`).
+    let grows = if s > 0 && !g.players[city.owner].ignore_food {
+        growth_times(g, c, growth_room(g, c).clamp(0, h), s, city.max_food_kept_percent)
+    } else {
+        Vec::new()
+    };
     CityWork {
         plots: plot_points(g, c, true),
         spec: specialist_points(g, c),
@@ -583,6 +596,13 @@ pub fn plot_yield_points(y: &[i32; YieldType::NUM]) -> i32 {
 /// it, summed over the turns from `start` to the horizon and divided by the horizon, so a lasting
 /// point a turn on a plot worked from now is worth its weight counted ten times, as building
 /// points count it. Nothing for a plot no citizen would work within the horizon.
+///
+/// Food here is a judgment, not derived: the flat [`BUILDING_YIELD_WEIGHTS`] food (200 a food a
+/// turn), every turn, at a cap too, about ten times what [`food_points`] gives a building's food in
+/// the same city. Priced by the growths it brings within the horizon (as [`food_points`] does), or
+/// at the flat weight only until the caps stop the city, the AI built Mines and Cottages for Farms
+/// and its cities ended 29% and 15% smaller (docs/AI_LOG.md, "Worker food by the growths it
+/// brings, or to the cap").
 pub fn plot_change_points(cw: &CityWork, old: Option<i32>, stages: &[(i32, i32)], start: i32) -> i32 {
     let h = cw.h;
     if start >= h || stages.is_empty() {
