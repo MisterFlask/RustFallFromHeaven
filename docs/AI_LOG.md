@@ -41,10 +41,11 @@ review both ways (`CIVPROBE` lines: the old value and the derived one, per term)
 one option or all of them on the derived values. `empire::civic_value` now derives the civics of
 four options from the rules (`derived_value`, `city_value`, `specialist_value`; the scales as
 yesterday: civic points are building points over 10); the Membership civics, Nationhood and
-Crusade keep the old value (`old_value`). Each option is its own commit. All of it was measured
-before the Armageddon ending reached the branch: since then the Quick games of seeds 1-4 end by
-it at turns 222-248, with or without this change, so the turn-300 checkpoints below need a new
-base before they are compared again.
+Crusade keep the old value (`old_value`). Each option is its own commit. The options were
+measured on base `8eabc88c`, before the Armageddon ending reached the branch; since then every
+game of seeds 1-24 ends by it (the mortal victory) at turns 206-248, with or without this change.
+The final state (the four commits rebased onto `e93cb0c9`) was guardrailed again against that
+base on seeds 1-24, at turn 200 and the last turn ("All four, on the new base", below).
 
 1. **Why it made sense.** The XML weight decided 1,719 of the base's 2,961 reviews, and it was
    most of what each civic was worth: Religion a median 841 old against 2 derived, Caste System
@@ -84,6 +85,8 @@ base before they are compared again.
      population +0.7 (t 1.5), buildings +2.0 (t 1.6), gold +35 (t 1.7), culture -4.8 (t -2.9), techs
      -0.1 (t -0.5). Guardrail flat: turn 300 techs -4.1% (t -1.1), population -0.9% (t -0.3),
      commerce -4.5% (t -0.5); civs eliminated 2.12 -> 2.42 (t 0.9), cities captured +10% (t 1.6).
+     Per seed: population at turn 200 up in 12 of 24 seeds (median ratio 0.98; seed 18 0.79, seed
+     2 1.30); techs at turn 300 down in 15 of 23 (median 0.96; seed 12 0.68, seed 14 1.39).
    - **Economy** (Agrarianism 300 a city, Guardian of Nature 1,000, Conquest's food). Changes:
      Agrarianism -> Foreign Trade 355, Agrarianism -> Conquest 124, Agrarianism -> Decentralization
      101, Guardian of Nature -> Foreign Trade 73 and -> Agrarianism 42. 40 forks (Conquest still on
@@ -97,7 +100,12 @@ base before they are compared again.
      is held; its hammers into units left out as military power): turn 300 population -7.2% (t
      -1.8), techs -4.5% (t -1.2), production -5.8% (t -1.2), turn 200 population -4.7% (t -0.9);
      events flat (wars 22.5 -> 21.8). Conquest is still held by 12 of 47 civs at turn 300 (seeds
-     1-6; 7 at turn 200), beside Foreign Trade 16 and Agrarianism 16.
+     1-6; 7 at turn 200), beside Foreign Trade 16 and Agrarianism 16. Per seed (Conquest
+     derived): population at turn 200 down in 18 of 24 seeds (median ratio 0.92; seed 3 0.50, seed
+     21 1.68), at turn 300 down in 16 of 23 (median 0.86); techs at turn 300 down in 16 of 23
+     (median 0.96). The population loss is broad, not one seed's (Agrarianism's food given up for
+     Foreign Trade's commerce), and slight; with Conquest on the old value it was the same at
+     turn 200 (18 of 24 down, median 0.91).
    - **Cultural Values** (Religion 200 a city dropped; Nationhood and Crusade on the old value).
      Changes: Religion -> Consumption 380, Religion -> Nationhood 331, Religion -> Liberty 39,
      Religion -> Pacifism 35, Scholarship -> Liberty 17 and -> Consumption 16. Without a state
@@ -105,12 +113,19 @@ base before they are compared again.
      (population +0.07, t 1.6); over 30 turns cities +0.05 (t 1.8), maintenance +0.07 (t 2.0),
      soldiers +0.26 (t 1.7), techs -0.05. Guardrail mixed: turn 200 techs +9.2% (t 1.5), production
      +6.3% (t 1.3); turn 300 research -14% (t -1.5), culture +65% (t 2.1), soldiers +11% (t 1.8);
-     civs eliminated 2.12 -> 2.67 (t 1.8), wars declared +18% (t 1.3).
+     civs eliminated 2.12 -> 2.67 (t 1.8), wars declared +18% (t 1.3). Per seed: population at
+     turn 200 up in 14 of 24 seeds (median ratio 1.01; seed 2 0.61, seed 7 2.04); techs at turn
+     300 down in 12 of 22 (median 0.99), research down in 12 (median 0.90), culture up in 14
+     (median 1.16); wars declared up in 14 seeds (median +4), cities captured up in 16, civs
+     eliminated up in 13.
    - **Government** (the XML weight kept). Changes: City States -> Aristocracy 24, Aristocracy ->
      City States 20. 18 forks, 16 reproduced; over 10 turns maintenance +4.7 gold (t 2.8), food -3.3
      (t -2.1), production -2.1 (t -1.9), culture +22 (t 1.3); over 30 turns maintenance +3.9 (t
      2.5), food -3.6 (t -1.5), techs -0.5 (t -1.1). Guardrail flat (4 of 24 games identical): turn
      300 population +3.8% (t 1.1), commerce +8.3% (t 1.0), culture +22% (t 1.4); events flat.
+     Per seed: population at turn 200 the same in 12 of 24 seeds, up in 6, down in 6 (seed 6 0.77,
+     seed 19 1.16); techs at turn 300 up in 8 of 22, down in 10 (median 1.00; seed 17 0.81, seed 20
+     1.21).
    - **Membership**: 0 of 2,961 reviews changed; its XML weight is the council's diplomacy, left.
    - **All four** (what is kept): turn 200 techs +7.6% (t 1.7), research +17.6% (t 1.5), commerce
      +16.9% (t 1.6), population -3.6% (t -0.7); turn 300 population -2.4% (t -0.4), techs -0.3% (t
@@ -120,7 +135,20 @@ base before they are compared again.
      cultural victory (turn 281; the base none). Held at turn 300 (seeds 1-6, 54 civs): City States
      40, Aristocracy 14; Consumption 18, Liberty 12, Nationhood 10; Military State 26, Caste System
      14, Apprenticeship 11; Foreign Trade 26, Agrarianism 15, Conquest 10. The culture is Liberty's
-     +100% and Foreign Trade's +20% on the civs that dropped Religion.
+     +100% and Foreign Trade's +20% on the civs that dropped Religion. Per seed: population at
+     turn 200 down in 15 of 24 seeds (median ratio 0.92; seed 13 0.57, seed 7 1.54), techs at turn
+     200 up in 12 (median 1.02), techs at turn 300 down in 12 of 22 (median 0.96); cities captured
+     from civs up in 17 seeds (median +3.5).
+   - **All four, on the new base** (the final state: the four commits rebased onto `e93cb0c9`,
+     against it, seeds 1-24; every game ends by the Armageddon ending, turns 206-248 on both sides,
+     232 on average, so turn 200 and the last turn are read; the turn-100 snapshots are the old
+     measurements' on both sides). Yesterday's failure (turn 200 population -32%, techs -13.5%,
+     wars +45%) is not back: turn 200 population -0.2% (t -0.0; up in 13 of 24 seeds, median ratio
+     1.01; seed 13 0.55, seed 14 1.70), techs +4.2% (t 0.7; up in 12, median 1.03), research +28%
+     (t 3.1), commerce +24% (t 3.0), cities +5.2% (t 1.7); at the last turn population -0.2%, techs
+     +3.5% (t 0.8), research +14% (t 1.1; per-seed median 1.35). Events: wars declared 16.8 ->
+     17.9 (+6.7%, t 0.5), peace made +21% (t 1.5), cities captured from civs +23% (t 2.3) and from
+     barbarians +49% (t 2.1), civs eliminated 1.29 -> 1.54 (t 0.8).
    - **Probes** (seeds 1-12, all four against the base; the probe in slot 0): Rush (Hippus) at turn
      300 7.3 -> 7.1 cities, 13.5% -> 12.8% of the cities, eliminated 0 -> 1 (a seed where it held 1
      city); Horde (Doviello) 5.2 -> 6.2 cities, 9.1% -> 11.2%, eliminated 1 -> 2. Within the
@@ -128,12 +156,21 @@ base before they are compared again.
    - **CPU** (`ffh stats`, seeds 1-24, each game one slot, base and change per seed): median of
      the per-seed ratios 0.994 (0.64-2.93); median game 28.8 -> 35.4 s, sum 822 -> 897 s. The
      derived value is one pass over a player's cities per civic at a review (every 10 turns); the
-     spread is the games played (seed 2, 2.9 times, declared 36 wars against 25).
+     spread is the games played (seed 2, 2.9 times, declared 36 wars against 25). Measured on the
+     four together, not per option: each option's derivation is part of that pass, at the same
+     reviews. Again on the new base (the final state against `e93cb0c9`, seeds 1-24, each game one
+     slot, base and change back to back, the order alternating by seed): median per-seed ratio
+     1.09 (0.72-1.80); CPU a turn, median game 60.6 -> 65.1 ms; slowest turn, median game 227 ->
+     277 ms, worst 410 -> 409 ms. Within the budget (Standard, 6 civs: 100 ms a turn, slowest turn
+     1 s median and 2 s worst) and under the 10% that would bring its own bound.
 3. **What it implies.** Kept on judgment, the owner's rule for a change that is right on its face
    and that the numbers cannot confirm (docs/AI.md, "How AI changes are checked"): no option's guardrail is
    massively negative, Labor and Government are flat, the four together are better at turn 200
-   and flat at turn 300, and the XML weights they replace priced a civic at 200 to 1,000 points a
-   city for nothing the rules do. What stays open, counted above: Conquest (its hammers into units
+   and flat at turn 300 (on the new base flat to better at turn 200 and at the end), and the XML
+   weights they replace priced a civic at 200 to 1,000 points a city for nothing the rules do.
+   What stays open, counted above: Economy's population (slightly down in most seeds: the food a
+   civic brings over the turns it is held is priced as the building horizon's growth, or a hammer
+   a food); Conquest (its hammers into units
    are not priced, and 10-12 of 47-54 civs still hold it; its food rule is priced as if the cities
    always trained units); Nationhood and Crusade on the old scale beside derived civics (Nationhood
    held by 10-17 civs, wins where Religion is worth only its upkeep); culture tripled at turn 300

@@ -796,7 +796,10 @@ hurrying; Nationhood and Crusade keep the old value (their point is military pow
 Government are flat over 24 seeds; Economy is slightly down at turn 300 (population -7%, t -1.8);
 Cultural Values is mixed (turn 200 techs +9%, turn 300 research -14%, culture +65%); the four
 together are up at turn 200 (techs +7.6%, t 1.7) and flat at turn 300 (techs -0.3%), with culture
-tripled (Liberty, Foreign Trade) and more cities captured (+21%, t 2.7). Kept on judgment; open:
+tripled (Liberty, Foreign Trade) and more cities captured (+21%, t 2.7). On the new base (games
+ended by the Armageddon ending; seeds 1-24) the four together at turn 200: population -0.2%, techs
++4.2%, research +28% (t 3.1), wars declared +6.7%; CPU a turn +9% (median per-seed ratio), 65 ms
+in the median game. Kept on judgment; open: Economy's population (down in most seeds, slightly),
 Conquest's hammers, Nationhood on the old scale, culture's price, the war civics.
 docs/AI_LOG.md, "Civics one option at a time".
 
