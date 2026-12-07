@@ -226,8 +226,10 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
 /// civic changes in each city ([`city_value`]), its gold (upkeep, city maintenance), its trade
 /// routes, its worker speed. Kept from the old value: the XML weight where the rules cannot price
 /// the civic (a council's membership is diplomacy; a government decides who runs the cities,
-/// docs/GOVERNORS.md; Slavery's and Arete's hurrying is not priced), the leader's favourite, and
-/// the military's own judgments (experience, war weariness: section 5.3 leaves military power out).
+/// docs/GOVERNORS.md), the leader's favourite, and the military's own judgments (experience, war
+/// weariness: section 5.3 leaves military power out). Not priced: hurrying (gold under Arete,
+/// Caste System, Guilds and Military State, population under Slavery; against Tribalism and
+/// Apprenticeship only), the great people rate, enslavement.
 /// For a civic held, what dropping it would cost; for any other, what adopting it would bring.
 fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     use crate::valuation as val;
@@ -238,8 +240,7 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let held = pl.civics.iter().any(|&c| c == Some(civic));
     let council = d.vote_sources.iter().any(|vs| vs.civic == Some(civic));
     let government = d.civics.iter().any(|o| o.governed && o.civic_option_type == info.civic_option_type);
-    let hurry = matches!(info.base.type_.as_str(), "CIVIC_SLAVERY" | "CIVIC_ARETE");
-    let mut v = if council || government || hurry { info.ai_weight * n.max(1) } else { 0 };
+    let mut v = if council || government { info.ai_weight * n.max(1) } else { 0 };
     if pl.personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic)) {
         v += 300 + 50 * n;
     }
