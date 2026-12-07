@@ -379,6 +379,10 @@ the move's line in the tooltip is the move alone, `Move: 2 turns` (a mouse gets
 `· right-click to go`, a finger `· tap again to go`), and another player's stack offers
 `A: Squads… in the tile panel`.
 
+With units selected A always moves them, so they can join another stack of ours or enter a city
+of ours that holds units. To select other units while some are selected: LB or RB, or B (deselect)
+and then A on them.
+
 **The screen follows what the player is doing** (a phone on its side: the isometric and HD-2D
 interface; `pad.js` `activity`, the body's classes `pad-command` and `pad-target`, the rules in
 `iso.css`). With a controller nothing on screen is a button to tap, so what shows is what the
@@ -412,7 +416,7 @@ cursor, beside the plot when it would cover it.
 |---|---|
 | left stick, D-pad | move the cursor |
 | right stick | pan the view (the cursor comes to its centre when the pan leaves it out of view) |
-| A | a plot pick: pick the cursor's plot. Units selected, none of ours there: go there or attack (the right-click's move, its preview was the cursor's hover). Else the click: select the units there (again: the next group), open our city, show the plot |
+| A | a plot pick: pick the cursor's plot. Units selected, on our turn, the cursor on any plot but theirs: go there or attack (the right-click's move, its preview was the cursor's hover), onto units or a city of ours as onto any other plot. Else the click: select the units there (on the selection's plot: its next group), open our city, show the plot |
 | B | back: as Esc (leave a plot pick, close the dialog, clear the selection) |
 | X | on the map as Space: skip the unit, or end the turn when nothing waits; in a dialog, the menu or around the map: show or hide the focused button's details (its tooltip) |
 | Y | the interface: the card unfolds with the focus on the selection's first order, scrolled into view (else End turn) |
@@ -423,8 +427,8 @@ cursor, beside the plot when it would cover it.
 | a stick's click | centre on the selection (C) |
 
 In the mode a legend at the bottom of the map says what the buttons do now (`pad.js` `prompts`,
-tested in `assets/test/pad.test.mjs`): on the map `A Go` (units selected, none of ours on the
-cursor's plot) or `A Select`, with a selection `B Deselect` and `X Skip`, `Y Orders` (`Y Interface`
+tested in `assets/test/pad.test.mjs`): on the map `A Go` (units selected, the cursor off their
+plot) or `A Select`, with a selection `B Deselect` and `X Skip`, `Y Orders` (`Y Interface`
 with nothing selected) and `LB RB Units`; in a plot pick `A Pick` and `B Cancel`; around the map
 (after Y) `A Press` and `B Map`; in the menu `A Open` and `B Close`; in a dialog `A Select` and
 `B Back`, at the dialog's bottom left. Where the focused button has a tooltip that is not showing
@@ -2081,7 +2085,9 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   the cursor to a free plot (the move's line the tooltip's first, the prompts offering A Go, nothing
   over the cursor) and A moves the unit there, Y gives the focus to the interface and B gives it back to the map, Back
   opens the menu with the
-  focus on its buttons, the D-pad moves it and B closes the menu, Start ends the turn (the end-turn
+  focus on its buttons, the D-pad moves it and B closes the menu, the D-pad walks the cursor to a
+  plot holding other units of ours (the prompts still offering A Go) and A sends the selection's
+  move there instead of selecting them, Start ends the turn (the end-turn
   check's dialog takes the focus; the D-pad reaches "End turn anyway" and A answers it), and a tap
   ends the mode. Any console error, page error, failed request or HTTP error fails it.
 * `web-orient-smoke.mjs [--seed 3] [--out DIR] [--assets DIR] [--headed]`, against one

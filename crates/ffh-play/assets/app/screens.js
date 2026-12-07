@@ -702,7 +702,7 @@ function keysTable() {
     ["Controller (press any button to enable; tap the screen to disable)", ""],
     ["Left stick, D-pad", "move the map cursor; navigate buttons in dialogs and menus; in a list, stays in the list"],
     ["Right stick", "pan the map; scroll in dialogs"],
-    ["A", "at the cursor: select units, open your city, or inspect a tile; with units selected, move or attack; during tile targeting, confirm. In a dialog: press the button"],
+    ["A", "at the cursor: select units, open your city, or inspect a tile; with units selected, move or attack (also onto your own units or city; B deselects first to select them); during tile targeting, confirm. In a dialog: press the button"],
     ["B", "back: cancel tile targeting, close a dialog, or deselect"],
     ["X", "skip unit (with none selected: end the turn when no units need orders); in a dialog or on the interface: show or hide the focused button's details"],
     ["Y", "open the selection's orders; with nothing selected, the interface's buttons (B returns to the map)"],

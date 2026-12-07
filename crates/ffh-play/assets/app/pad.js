@@ -228,16 +228,16 @@ export function activity({ kind, sel = false, pick = false, last = null } = {}) 
 
 /** The button prompts shown in the controller's mode, as [key, label] pairs ("A", "B", "X", "Y",
  *  "LB RB"), for `state` = {kind: the layer's kind (gamepad.js `scopeNow`), pick: a plot pick is on,
- *  sel: units are selected, own: units of ours stand on the cursor's plot, human: it is our turn,
+ *  sel: units are selected, here: the cursor is on the selection's plot, human: it is our turn,
  *  details: in a layer, "show" when the focused element has a tooltip not showing, "hide" when it
  *  is showing, null when it has none (X shows or hides it)}. On the map they say what gamepad.js
  *  `act` and the map's buttons do there; keep them in step. */
-export function prompts({ kind, pick = false, sel = false, own = false, human = false, details = null } = {}) {
+export function prompts({ kind, pick = false, sel = false, here = false, human = false, details = null } = {}) {
   const x = details === "show" ? [["X", "Details"]] : details === "hide" ? [["X", "Hide"]] : [];
   switch (kind) {
     case "map": {
       if (pick) return [["A", "Pick"], ["B", "Cancel"]];
-      const out = [["A", sel && human && !own ? "Go" : "Select"]];
+      const out = [["A", sel && human && !here ? "Go" : "Select"]];
       if (sel) out.push(["B", "Deselect"], ["X", "Skip"]);
       out.push(["Y", sel ? "Orders" : "Interface"], ["LB RB", "Units"]);
       return out;
