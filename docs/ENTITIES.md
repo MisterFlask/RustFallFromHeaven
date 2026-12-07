@@ -54,9 +54,12 @@ the AI's classifiers do not reach, not a failing test. Read from the summary abo
 are Unused and 90 Incidental (231 of 782), and 156 Partial; the 69 Directed ones have logic that
 names them or their kind.
 
-Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) that logic enters the generic AI
-only through the extension points of `crates/ffh-ai/src/ext.rs` (docs/AI.md, "Where content and
-probes enter"), so a Directed entity's own play is found from its point: a job generator (world
+Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) the content modules' logic
+enters the generic AI only through the extension points of `crates/ffh-ai/src/ext.rs` (docs/AI.md,
+"Where content and probes enter"), so a Directed entity played by a content module is found from
+its point. Directed entities whose play is the generic AI's own (settlers and workers, siege
+engines, transports, great people, the Siege Workshop) have no point: their names sit in the
+generic modules counted below. The points are a job generator (world
 spells, rituals, the Khazad's tunnels), a demand generator (a civilization's units and buildings,
 the cards' units), a decision override, an executor (a civilization's or card's unit) or a value
 term. R2 asks that entity names stay in content modules. Counted on 2026-12-07 (string literals of

@@ -239,20 +239,26 @@ civilizations, traits) inside its own module. Five kinds:
 | Kind | Points | Read where |
 |---|---|---|
 | Job generators | `start_turn`, `empire_turn`, `content_turn` (the card batches, the world rituals, the Lanun and Khazad), `end_turn` (cards, sea ice) | the phases of `play_turn` below |
-| Demand generators | `city_demand`, `army_demand`, `city_locked`, `tech_goals`, `arcane_path`, `summon_spheres`, `research_needs` | `production::decide`, `governor.rs`, `expansion.rs`, `tech_plan.rs`, `research.rs` |
+| Demand generators | `city_demand`, `army_demand`, `city_locked`, `tech_goals`, `arcane_path`, `summon_spheres`, `research_needs` | `production::decide`, `expansion.rs`, `tech_plan.rs`, `research.rs` |
 | Decision overrides | `garrison_quota`, `keeps_garrison`, `skips_second_defender`, `settlers_allowed`, `settler_limits`, `site_min_value`, `empire_cities`, `small_army`, `military_build`, `keeps_army`, `research`, `peace`, `accept_peace`, `declares_wars`, `war` (the probes); `raid_wars`, `keeps_conquests`, `civic_cadence` (traits); `free_promotion`, `free_bonus` (cards) | at the named decision |
 | Executors | `group`, `sea_worker`, `field_job`, `before_army`, `after_army`, `great_person`, `keeps_job`, `may_cast`, `own_spell`, `own_unit` | `units.rs`, `workers.rs`, `military.rs`, `casting.rs`, `magic.rs`, `mana.rs` |
 | Value terms | chained: building, civic, tech, promotion, spell, site, node, bonus trade, religion stickiness, upgrade reserve; summed: building and improvement terms, processes, the gold floor and target, extra settlers, the war bar's attack bonus, peace summons; the summon factor; build values | the generic value it adjusts |
 
 A decision override returns `Override { value, why }`: the value put in place of the standard
-one and its reason. When one fires, telemetry records the decision `override` (the point as the
-choice, the reason as the rule: `probe_rush`, `raiders`, `spiritual`, `card_economy`, ...).
+one and its reason. Each time a point is asked and an entry answers, telemetry records the
+decision `override` (the point as the choice, the reason as the rule: `probe_rush`, `raiders`,
+`spiritual`, `card_economy`, ...; docs/TELEMETRY.md). That counts answers, not departures: an
+answer can equal the standard value.
 A new system adds its entries to these lists, not conditionals to the central modules (R5). Each
 list keeps the order the calls had before, so the move played the same games (docs/AI_LOG.md,
 "Extension points for content and probes"). Not yet moved: the raiding walk the raid wars share
 with the Raiders trait (`traits::raid_spot`, `raid_walk`, called from `diplomacy.rs` and
 `raid_wars.rs`; generic code housed in `traits.rs`), and the conqueror's strike bar
-(`campaign::bold_striker`, a leader-data drive inside `campaign.rs`).
+(`campaign::bold_striker`, a leader-data drive inside `campaign.rs`). Trait and civilization
+play still keyed on names inside generic modules is not behind a point either: Agnostic and
+Barbarian in `tech_plan.rs`, Adaptive in `events.rs`, Fallow in `workers.rs`, the civilizations
+and Aggressive in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage") counts. The
+"only through `ext.rs`" above holds for the content modules' own logic, not yet for these.
 
 ## A turn (`play_turn`)
 

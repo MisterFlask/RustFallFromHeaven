@@ -834,8 +834,9 @@ overrides (the probes' 15 at the points they used; Raiders' and Aggressive's rai
 Tolerant's kept conquests, Spiritual's civic cadence; the cards' free promotion and resource),
 10 executors and 20 value terms (chained, as `civs` then `traits`, or summed), plus the probe
 intent. An override returns `Override { value, why }`; a fired one is the telemetry decision
-`override` (the point as the choice, the reason as the rule), so a probe's or a trait's
-departures from the standard AI are counted where they happen. Every list keeps the order of
+`override` (the point as the choice, the reason as the rule), so every answer a probe or a
+trait gives is counted at its point (answers when asked, not departures: some equal the
+standard value). Every list keeps the order of
 the calls it replaced: the games are the same (seeds 1-12 and the four probes on 3 seeds each:
 `ffh stats` output and save hashes identical; CPU 0.967 of the base, median per game).
 

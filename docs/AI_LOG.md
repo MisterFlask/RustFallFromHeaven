@@ -73,16 +73,21 @@ civs, telemetry off; the four probes on seeds 1 and 2 in slot 0 (`--civ CIVILIZA
      `military_build` 213, `war` 171, `keeps_army` 166; Turtle `garrison_quota` 36,621, `war` 299,
      `small_army` 278, `keeps_garrison` 204, `peace` 153, `keeps_army` 142, `military_build` 70;
      Expand `garrison_quota` 3,989, `settler_limits` 570, `war` 389, `site_min_value` 344,
-     `empire_cities` 154, `peace` 65. Each counts the times the probe's or trait's answer replaced
-     the standard one. Most come from slot 0; the rest from a Hippus player created later in
+     `empire_cities` 154, `peace` 65. Each counts the times a point was asked and the probe or
+     trait answered, not departures from the standard AI: some answers equal the standard (the
+     Rush's quota of 1 in a city that needed 1), and `raid_wars` and `keeps_garrison` are asked
+     before the other tests of their decision. (These figures were taken before the review fix
+     that asks the production ladder's `garrison_quota` only for an ungoverned city; a governed
+     city had asked it there and again through its governor.) Most come from slot 0; the rest from a Hippus player created later in
      the game (from turn 158-176), which the probe's variable names too.
    - *Cost.* User and system CPU of the fresh 300-turn `ffh save` runs (not cached), the base and the
      change of each game back to back in one CPU slot, alternating which went first: the median
      of the 24 per-game ratios is 0.967 (0.864-1.167), 709 s against 682 s in all. No rise: the
      calls through a slice of function pointers cost less than the host's noise.
 3. **What it implies.** A new system enters through these lists (a job, a demand, an override
-   with its reason, an executor, a value term), not through the central modules, and its
-   departures from the standard AI are counted where they fire. Reordering a list is a behaviour
+   with its reason, an executor, a value term), not through the central modules, and every
+   answer it gives is counted at its point (answers, not departures: filtering them by whether
+   the value differs from the standard is left for when a question needs it). Reordering a list is a behaviour
    change, as reordering the ladder is (section 7.2). The garrison quota is consulted per city
    and per call, so the Rush and the Turtle add 26-37 thousand `override` events to a game's
    events file (`FFH_TELEMETRY_FILE`); counted, not trimmed. Left: the raiding walk

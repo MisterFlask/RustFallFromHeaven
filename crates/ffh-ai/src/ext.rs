@@ -407,12 +407,13 @@ pub fn war(g: &mut Game, p: PlayerId) -> bool {
 /// Who declares raid wars (`diplomacy::declare_raid`; standard: nobody).
 const RAID_WARS: &[fn(&Game, PlayerId) -> Option<Override<bool>>] = &[crate::traits::raid_wars];
 
-/// The reason player `p` declares raid wars ([`RAID_WARS`]), or `None`: it does not.
+/// The reason player `p` declares raid wars ([`RAID_WARS`]), or `None`: it does not (standard:
+/// no; an entry answering `false` is recorded and keeps the standard).
 pub fn raid_wars(g: &Game, p: PlayerId) -> Option<&'static str> {
     let o = RAID_WARS.iter().find_map(|f| f(g, p))?;
     let why = o.why;
-    fired(g, p, "raid_wars", o, 1);
-    Some(why)
+    let value = o.value;
+    fired(g, p, "raid_wars", o, i64::from(value)).then_some(why)
 }
 
 /// Whether a player keeps every city it conquers (`diplomacy::raze_conquered_city`).

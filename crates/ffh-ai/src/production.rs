@@ -680,12 +680,15 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
             needed += 1;
         }
     }
-    // A probe's garrison (probes.rs): one defender for the Rush and the Expand, a multiple for the Turtle.
-    needed = crate::ext::garrison_quota(g, p, needed, true);
     // A governed city's garrison is its governor's: the ladder asks for the defenders it trains.
-    if governed {
-        needed = crate::governor::garrison_need(g, c, ctx.threat, held);
-    }
+    // Otherwise a probe's garrison (probes.rs): one defender for the Rush and the Expand, a
+    // multiple for the Turtle. (Asked only where its answer is used, so the `override` firing
+    // is counted once.)
+    needed = if governed {
+        crate::governor::garrison_need(g, c, ctx.threat, held)
+    } else {
+        crate::ext::garrison_quota(g, p, needed, true)
+    };
 
     // 1. Missing or overwhelmed garrison.
     // Fortified defenders in a city fight at about 1.5x their strength. (Overwhelmed: the
