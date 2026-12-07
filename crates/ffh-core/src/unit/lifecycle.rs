@@ -1151,6 +1151,11 @@ impl Game {
                     // C++ `if (NO_PLAYER != eNewOwner)`: `pickConqueredCityOwner` always names a player.
                     let new_owner = self.player_pick_conquered_city_owner(owner, new_city);
                     self.player_acquire_city(new_owner, new_city, true, false, true); // will delete the city
+                    // The capture can kill the unit that took the city (C++ goes on with a dead
+                    // unit's pointer): nothing of it is left to place.
+                    if !self.units.contains(u) {
+                        return;
+                    }
                 }
             }
 
