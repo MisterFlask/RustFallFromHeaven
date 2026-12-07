@@ -132,7 +132,13 @@ these counts: the counts show the AI change still does its job under them. The t
 names only conquest, trade or neither, so a hand-over and a vote's or card's flip with the trade
 flag share the "trade" row. Each fix has its situation test in `crates/ffh-core/tests/guards.rs`
 (`a_new_squad_arrives_without_a_moves_effects`, `a_hand_over_passes_the_squad_on_as_it_stood`,
-`a_hand_over_neither_restocks_nor_heals_the_squad`).
+`a_hand_over_neither_restocks_nor_heals_the_squad`). Guardrail and CPU on seeds 1-24 (telemetry
+off; base `8eabc88c`, the branch's base with only docs after `84c1fba`, and the fixed build back
+to back on one CPU slot each): cities, population, techs and military at 100/200/300 moved within
+the seeds' spread (cities 4.5/4.9/5.4 -> 4.6/5.0/5.4, military 13.4/22.5/37.6 ->
+13.1/22.5/37.4); the barbarians took 112 civilization cities -> 89. The median of the per-seed
+CPU ratios is 0.966 (median game 32.1 s -> 32.7 s of CPU on a busier host than the first pair,
+107 -> 109 ms a turn; all 24 games 906 s -> 855 s), within the 10% rule.
 
 ## The turn-time budget, timed and met (2026-12-07; Phase 0, open question 3; kept)
 
