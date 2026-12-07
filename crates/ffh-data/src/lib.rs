@@ -83,6 +83,10 @@ macro_rules! game_data {
             /// Derived at load (docs/CARDS.md, "New data keys"): the promotions with a battle kit
             /// (`PromotionInfo::kit`), in id order.
             pub kit_promotions: Vec<PromotionType>,
+            /// Derived at load: the spells [`GameData::engage_battle_spells`] can pick (an
+            /// illusion, a charm, a heal or an attack, and not a Wonder's outcome), in id order.
+            /// It reads only these instead of every spell, for each fighter of each battle plan.
+            pub battle_spells: Vec<SpellType>,
         }
 
         /// (data file, registry class) for every info table, in load order.
@@ -109,7 +113,7 @@ macro_rules! game_data {
                 )*
                 let defines = Defines::from_map(&define_map);
                 // (derived tables are filled by `GameData::derive`)
-                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), guard_muster_buildings: Vec::new(), guard_unit_buildings: Vec::new(), default_guard_unit: None, bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), kit_promotions: Vec::new() }
+                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), guard_muster_buildings: Vec::new(), guard_unit_buildings: Vec::new(), default_guard_unit: None, bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), kit_promotions: Vec::new(), battle_spells: Vec::new() }
             }
 
             /// Everything loaded, one `(name, Debug text)` line per table entry, in a fixed order
@@ -471,6 +475,8 @@ impl GameData {
         self.kit_promotions = self.promotions.keys().filter(|&p| self.promotions[p].kit.any()).collect();
         self.check_perk_traits();
         self.derive_engagements();
+        // (After `derive_engagements`, which marks the Wonders' outcomes.)
+        self.battle_spells = self.spells.keys().filter(|&s| Self::is_battle_spell(&self.spells[s])).collect();
         self.tech_research_bonuses = IdxVec::from_elem(Vec::new(), self.techs.len());
         for i in self.improvements.keys() {
             let info = &self.improvements[i];
@@ -787,7 +793,8 @@ impl GameData {
         // Its battle magic (docs/CARDS.md): the spells its promotions teach (`battle_spell`),
         // whatever their own prerequisites, and whether it casts damage spells only.
         let magic = self.unit_battle_magic(unit_type, &has_promotion);
-        for s in self.spells.keys() {
+        // (Only the spells of a kind picked below: `battle_spells`, in id order like every spell.)
+        for &s in &self.battle_spells {
             let spell = &self.spells[s];
             let meets = spell.promotion_prereq1.map_or(true, &has_promotion)
                 && spell.promotion_prereq2.map_or(true, &has_promotion)
@@ -826,6 +833,20 @@ impl GameData {
             out.heal = None;
         }
         out
+    }
+
+    /// Whether [`GameData::engage_battle_spells`] can pick `spell` for some caster: not a Wonder's
+    /// outcome (cast through the Wonder only), and of one of the kinds it sorts into
+    /// [`BattleSpells`] (an illusion, a charm, a heal, an attack). The list `battle_spells`.
+    fn is_battle_spell(spell: &SpellInfo) -> bool {
+        !spell.wonder_outcome
+            && (spell.battle_illusions.is_some()
+                || spell.battle_charm.is_some()
+                || spell.battle_heal > 0
+                || spell.damage > 0
+                || spell.battle_only
+                || spell.battle_power > 0
+                || !spell.battle_wonder.is_empty())
     }
 
     /// The battle magic of a unit of type `unit_type` holding the promotions `has_promotion`
