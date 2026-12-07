@@ -107,7 +107,7 @@ fn research(g: &mut Game, p: PlayerId) {
 /// ([`derived_value`]; Phase 4b, civics, one option at a time: docs/AI_LOG.md). The others keep
 /// their XML weight and hand constants ([`old_value`]).
 fn derived_option(option: &str) -> bool {
-    matches!(option, "CIVICOPTION_LABOR" | "CIVICOPTION_ECONOMY" | "CIVICOPTION_CULTURAL_VALUES")
+    matches!(option, "CIVICOPTION_LABOR" | "CIVICOPTION_ECONOMY" | "CIVICOPTION_CULTURAL_VALUES" | "CIVICOPTION_GOVERNMENT")
 }
 
 /// Civics of a derived option kept on [`old_value`]: Nationhood and Crusade, whose point is
