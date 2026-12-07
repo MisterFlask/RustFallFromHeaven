@@ -1,5 +1,5 @@
 //! The AI's use of the decks' UI batch of cards (docs/CARDS.md; their rules are
-//! `ffh_core::ffh::cards::deck_ui`), once a turn from `cards::turn`:
+//! `ffh_core::ffh::cards::deck_ui`), once a turn from `ext::content_turn`:
 //!
 //! - **Starmetal Meteor:** cast while the player has no Mithril, on a plot that is or will be its
 //!   land: its own plots first, then the unowned plots in its cities' radius; plots without a

@@ -116,7 +116,7 @@ pub(crate) fn own_production_unit(g: &Game, c: CityId) -> Option<UnitType> {
 /// item, as the rules keep it): the player's empire orders at its front stay (docs/GOVERNORS.md).
 pub(crate) fn clear_own_orders(g: &mut Game, c: CityId, w: Writer) {
     // (A world ritual under way stays: taken off, it would be abandoned.)
-    if crate::world_rituals::locked(g, c) {
+    if crate::ext::city_locked(g, c) {
         return;
     }
     alloc::clear_own(g, w, c);
@@ -125,7 +125,7 @@ pub(crate) fn clear_own_orders(g: &mut Game, c: CityId, w: Writer) {
 /// `choice` goes first in city `c`'s queue (behind its empire orders), written by `w`.
 pub fn push(g: &mut Game, c: CityId, choice: Choice, w: Writer) {
     // (Nothing goes in front of a world ritual under way: it would be abandoned.)
-    if crate::world_rituals::locked(g, c) {
+    if crate::ext::city_locked(g, c) {
         return;
     }
     match choice {
@@ -147,7 +147,7 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
     if let Some(q) = crate::naval::settler_waiting(g, p) {
         if let Some(c) = g.map.plots[q].plot_city.filter(|&c| g.cities[c].owner == p) {
             let building_ship = g.city_production_unit(c).is_some_and(|u| crate::naval::is_transport_type(&g.d.units[u]));
-            if !building_ship && !crate::world_rituals::locked(g, c) && crate::naval::num_transports(g, p) == 0 && local_threat(g, p, q, 2) == 0 {
+            if !building_ship && !crate::ext::city_locked(g, c) && crate::naval::num_transports(g, p) == 0 && local_threat(g, p, q, 2) == 0 {
                 if let Some(u) = best_unit(g, c, Role::Transport) {
                     crate::trace!(g, p, "{}: a ship for the waiting settler", g.cities[c].name);
                     alloc::push(g, Writer::Emergency, c, OrderType::ORDER_TRAIN, u.i(), UnitAIType::UNITAI_SETTLER_SEA.i(), false, false, false, false);
@@ -681,7 +681,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         }
     }
     // A probe's garrison (probes.rs): one defender for the Rush and the Expand, a multiple for the Turtle.
-    needed = crate::probes::garrison_need(g, p, needed, true);
+    needed = crate::ext::garrison_quota(g, p, needed, true);
     // A governed city's garrison is its governor's: the ladder asks for the defenders it trains.
     if governed {
         needed = crate::governor::garrison_need(g, c, ctx.threat, held);
@@ -717,7 +717,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
 
     // A second defender before more settlers once the barbarians are about.
-    if second_defender_wanted(g, p, c, plot, ctx.defenders, ctx.threat, ctx.defense) && !crate::probes::skips_second_defender(g, p) {
+    if second_defender_wanted(g, p, c, plot, ctx.defenders, ctx.threat, ctx.defense) && !crate::ext::skips_second_defender(g, p) {
         if let Some(u) = best_unit(g, c, Role::Defense) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "second_defender"));
         }
@@ -745,13 +745,12 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
 
     // 3. Settlers while good sites remain in reach.
-    let settler = if crate::probes::settlers_allowed(g, p) { crate::expansion::settler_choice(ai, g, c, ctx.p, ctx.threat, ctx.defense) } else { SettlerPlan::No }; // early-expansion
+    let settler = if crate::ext::settlers_allowed(g, p) { crate::expansion::settler_choice(ai, g, c, ctx.p, ctx.threat, ctx.defense) } else { SettlerPlan::No }; // early-expansion
     if let SettlerPlan::Now(choice) = settler {
         return Some((choice, "settler"));
     }
-    if let Some(choice) = crate::civs::production(ai, g, c, ctx.threat).filter(|ch| !governor_builds(ch)) { return Some((choice, "civ_mechanics")); } // civ-mechanics
-    if let Some(choice) = crate::traits::production(g, c, ctx.threat).filter(|ch| !governor_builds(ch)) { return Some((choice, "trait_play")); } // trait-play
-    if let Some(choice) = crate::cards_economy::production(g, c, ctx.threat, ctx.at_war).filter(|ch| !governor_builds(ch)) { return Some((choice, "card_economy")); } // the cards (docs/CARDS.md)
+    let ask = crate::ext::CityAsk { c, threat: ctx.threat, at_war: ctx.at_war };
+    if let Some(choice) = crate::ext::city_demand(ai, g, &ask, |ch| !governor_builds(ch)) { return Some(choice); } // civ-mechanics, trait-play, the cards (docs/CARDS.md)
     // An assault fleet (transport + attackers) for an overseas enemy city we can take.
     if safe && crate::naval::is_coastal_city(g, c) {
         if let Some(choice) = crate::naval::assault_production(g, c) {
@@ -816,7 +815,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // 4. Extra defenders up to the quota (a broke empire keeps one per city unless threatened).
     // A governed city's quota is its governor's as it stands.
     if !governed {
-        let keeps_garrison = crate::probes::keeps_garrison(g, p);
+        let keeps_garrison = crate::ext::keeps_garrison(g, p);
         if ctx.broke && ctx.threat == 0 && !keeps_garrison {
             needed = needed.min(1 + i32::from(ctx.capital));
         }
@@ -832,7 +831,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         }
     }
     // A probe's army and buildings (probes.rs).
-    if let Some(choice) = crate::probes::production(g, c, ctx.threat).filter(|(ch, _)| !governor_builds(ch)) {
+    if let Some(choice) = crate::ext::military_build(g, c, ctx.threat, |ch| !governor_builds(ch)) {
         return Some(choice);
     }
 
@@ -895,7 +894,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
 
     // 8. Army target (larger at war, or shaped by a vassal's mandate).
     let mut army_target = army_target_for(ctx.n_cities, mil_flavor);
-    let small_army = crate::probes::small_army(g, p);
+    let small_army = crate::ext::small_army(g, p);
     let team = g.players[p].team;
     let vassal_mandate = g.team_is_a_vassal(team).then(|| g.teams[team].vassal_mandate);
     let mut afford_army = ctx.afford;
@@ -939,8 +938,8 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
     // The great-person cards' units (docs/CARDS.md).
     if afford_army {
-        if let Some(choice) = crate::cards_map_rules::production(g, c, ctx.threat).filter(|ch| !governor_builds(ch)) {
-            return Some((choice, "card_unit"));
+        if let Some(choice) = crate::ext::army_demand(ai, g, &ask, |ch| !governor_builds(ch)) {
+            return Some(choice);
         }
     }
     if !economy_vassal && (((ctx.at_war || vassal_mandate == Some(ffh_core::vassals::VassalMandate::Mobilize)) && army_short && siege * 3 < attackers + 1) || (siege < 2 && besieging(g, p) && afford_army)) {
@@ -1083,7 +1082,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         }
         let m = &d.processes[pr].production_to_commerce_modifier;
         let v = m[CommerceType::COMMERCE_RESEARCH.idx()] * 2 + m[CommerceType::COMMERCE_GOLD.idx()] * 2 + m[CommerceType::COMMERCE_CULTURE.idx()];
-        let v = v + crate::cards_economy::process_value(g, c, pr); // Muster (docs/CARDS.md)
+        let v = v + crate::ext::process_terms(g, c, pr); // Muster (docs/CARDS.md)
         if best_process.map_or(true, |(_, s)| v > s) {
             best_process = Some((pr, v));
         }
@@ -1668,9 +1667,7 @@ fn is_economy_building(g: &Game, c: CityId, b: BuildingType, threat: i32) -> boo
 /// What building `b` is worth in city `c`: the generic estimate, then the civilization's own
 /// (civs/, e.g. a unique building whose effect lives in Python).
 pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 {
-    let v = crate::civs::building_value(g, c, b, generic_building_value(g, c, b, threat)); // civ-mechanics
-    let v = crate::cards_economy::building_value(g, c, b, v); // the cards (docs/CARDS.md)
-    crate::traits::building_value(g, c, b, v) // trait-play
+    crate::ext::building_value(g, c, b, generic_building_value(g, c, b, threat)) // civ-mechanics, the cards (docs/CARDS.md), trait-play
 }
 
 /// The generic part of [`building_value`].
@@ -1789,10 +1786,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     // Gate's creatures, ...).
     v += crate::code_effects::building_value(g, c, b, threat);
     // The great-person cards' buildings (docs/CARDS.md).
-    v += crate::cards_map_rules::building_value(g, c, b, threat);
-    v += crate::cards_battle_arms::building_value(g, c, b, threat);
-    v += crate::cards_world_spells_2::building_value(g, c, b, threat);
-    v += crate::cards_battle_more::building_value(g, c, b, threat);
+    v += crate::ext::building_terms(g, c, b, threat);
     if let Some(l) = g.players[p].personality_type.map(|l| &d.leader_heads[l]) {
         if info.building_class_type.is_some() && (l.favorite_early_wonder == info.building_class_type || l.favorite_late_wonder == info.building_class_type) {
             v += 400;

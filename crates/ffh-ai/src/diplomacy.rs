@@ -343,7 +343,7 @@ pub fn manage(g: &mut Game, v: &View) {
         let winner_initiated = their_want > our_want && g.teams[team].ai_at_war_counter[enemy] > 10 && !victory_war && !press_conquest(g, team, enemy);
         // A probe's peace (probes.rs): the Turtle and the Expand seek it, the Rush fights on while
         // it can take a city.
-        let stance = crate::probes::peace_stance(g, p, enemy);
+        let stance = crate::ext::peace(g, p, enemy);
         if stance == Some(false) {
             continue;
         }
@@ -434,7 +434,7 @@ pub fn manage(g: &mut Game, v: &View) {
         return;
     }
     // A probe's wars (probes.rs): its own targets and declarations, or none.
-    if crate::probes::manage_war(g, p) {
+    if crate::ext::war(g, p) {
         return;
     }
 
@@ -542,15 +542,8 @@ pub fn manage(g: &mut Game, v: &View) {
 /// sets out the same turn. Called on the turns the war of expansion is considered, when no target
 /// passes its bar. True if it declared.
 fn declare_raid(g: &mut Game, p: PlayerId) -> bool {
-    use crate::traits::{has, Trait};
     let team = g.players[p].team;
-    let why = if has(g, p, Trait::Raiders) {
-        "raiders"
-    } else if has(g, p, Trait::Aggressive) {
-        "aggressive"
-    } else {
-        return false;
-    };
+    let Some(why) = crate::ext::raid_wars(g, p) else { return false };
     let barb = g.barbarian_team();
     if g.team_ids().any(|o| o != team && o != barb && g.team_is_alive(o) && g.teams[team].at_war[o]) || preparing_target(g, team).is_some() {
         return false;
@@ -658,7 +651,7 @@ pub(crate) fn war_bar(g: &Game, p: PlayerId) -> WarBar {
     let broke = crate::production::financial_trouble(g, p);
     let war_rand = leader.map_or(150, |l| l.max_war_rand);
     // An Aggressive leader's fighters are a fifth stronger than the power rating says (trait-play).
-    let need_ratio = ((80 + war_rand as i64 / 4).clamp(85, 180) + if broke { 30 } else { 0 }) * 100 / (100 + crate::traits::attack_bonus_pct(g, p) as i64);
+    let need_ratio = ((80 + war_rand as i64 / 4).clamp(85, 180) + if broke { 30 } else { 0 }) * 100 / (100 + crate::ext::attack_bonus_pct(g, p) as i64);
     WarBar {
         need_ratio,
         spare_friends: war_rand > 80,
@@ -951,7 +944,7 @@ pub(crate) fn best_trainable_attack(g: &Game, p: PlayerId) -> Option<(i32, bool)
         siege |= info.bombard_rate > 0;
     }
     // An Aggressive leader's fighters start with Combat I (trait-play).
-    let best_attack = best_attack * (100 + crate::traits::attack_bonus_pct(g, p)) / 100;
+    let best_attack = best_attack * (100 + crate::ext::attack_bonus_pct(g, p)) / 100;
     Some((best_attack, siege))
 }
 
@@ -1651,7 +1644,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
     if has_peace(they_give) && has_peace(we_give) {
         // A probe's peace (probes.rs): whether it makes peace; what it would give of the priced
         // kinds is still weighed below.
-        if let Some(yes) = crate::probes::accept_peace(g, p, their_team) {
+        if let Some(yes) = crate::ext::accept_peace(g, p, their_team) {
             if !yes || !gives_priced {
                 return because(yes, if yes { "peace accepted" } else { "war continues while a city of yours can be taken" });
             }
@@ -1735,7 +1728,7 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
     if let Some(war_item) = we_give.iter().find(|t| t.item_type == TradeableItem::TRADE_WAR) {
         let target = TeamId(war_item.data as u8);
         // A probe that declares no wars (probes.rs).
-        if !crate::probes::declares_wars(g, p) {
+        if !crate::ext::declares_wars(g, p) {
             return no("declares no wars");
         }
         // One war at a time (DENIAL_TOO_MANY_WARS).
@@ -1913,7 +1906,7 @@ pub fn reconsider_deals(g: &mut Game, p: PlayerId) {
 /// C++ `AI_conquerCity`: raze small, distant conquests we could not hold.
 pub fn raze_conquered_city(g: &Game, p: PlayerId, c: CityId) -> bool {
     let city = &g.cities[c];
-    if city.population > 2 || g.player_is_barbarian(p) || crate::traits::keeps_conquests(g, p) { // trait-play
+    if city.population > 2 || g.player_is_barbarian(p) || crate::ext::keeps_conquests(g, p) { // trait-play
         return false;
     }
     let (x, y) = (city.x, city.y);

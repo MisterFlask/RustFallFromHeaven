@@ -53,7 +53,7 @@ pub fn gold_per_turn_trade_val(g: &Game, p: PlayerId, gpt: i32) -> i32 {
 /// less), by the resource's data `ai_trade_modifier`, halved if `other` is our non-capitulated
 /// vassal, and spread over a treaty's length.
 pub fn bonus_trade_val(g: &Game, p: PlayerId, bonus: BonusType, other: PlayerId, change: i32) -> i32 {
-    let mut v = crate::traits::bonus_trade_value(g, p, bonus, change, g.player_ai_bonus_val(p, bonus, change)); // trait-play
+    let mut v = crate::ext::bonus_trade_value(g, p, bonus, change, g.player_ai_bonus_val(p, bonus, change)); // trait-play
     let cities = g.players[p].num_cities().min(g.players[other].num_cities());
     v = v * ((cities + 3) * 30) / 100;
     v = v * (g.d.bonuses[bonus].ai_trade_modifier + 100).max(0) / 100;
@@ -208,7 +208,7 @@ pub fn max_gold_trade(g: &Game, p: PlayerId, other: PlayerId) -> i32 {
     let mut buffer = -g.player_calculate_gold_rate(p) * 12;
     buffer = buffer * g.d.game_speeds[g.game_speed_type()].research_percent / 100;
     // Gold a civilization keeps (the Khazad's vault level) is not traded.
-    let gold = g.players[p].gold - crate::civs::gold_floor(g, p);
+    let gold = g.players[p].gold - crate::ext::gold_floor(g, p);
     max = max.min(gold - buffer).min(gold);
     let remainder = g.d.defines.diplomacy_value_remainder.max(1);
     max -= max.rem_euclid(remainder);

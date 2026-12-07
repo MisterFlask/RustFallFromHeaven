@@ -269,7 +269,7 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
         }
     }
     // A Rush probe researches toward a stronger attacker (probes.rs).
-    if let Some(t) = crate::probes::research(g, p) {
+    if let Some(t) = crate::ext::research(g, p) {
         return Some(t);
     }
     let ctx = make_ctx(g, p);
@@ -494,7 +494,7 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, trace: bool) -> Vec<(TechType, i
     }
     // A great person holds a card whose needs we lack (docs/DECKS.md): the card is worth a great
     // person, so its needs pull research, one researchable step at a time.
-    for t in crate::cards::needed_techs(g, p) {
+    for t in crate::ext::research_needs(g, p) {
         if g.player_can_research(p, t) {
             let turns = crate::tech_plan::effective_left(g, p, t) / rate;
             out.push((t, CARD_SCORE * (turns + 4) / 1000));
@@ -785,9 +785,9 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
             }
         }
     }
-    let value = crate::civs::tech_value(g, p, t, value); // civ-mechanics
+    // (Every term adds to the value: the caster school's comes before content's, `ext::tech_value`.)
     let value = crate::magic::school_tech_value(g, p, t, value);
-    crate::traits::tech_value(g, p, t, value).max(1) // trait-play
+    crate::ext::tech_value(g, p, t, value).max(1) // civ-mechanics, trait-play
 }
 
 #[cfg(test)]

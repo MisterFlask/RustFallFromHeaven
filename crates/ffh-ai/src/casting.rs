@@ -90,12 +90,12 @@ pub fn castable_spells(g: &Game, u: UnitId) -> Vec<SpellType> {
                 // the ones we have logic for are cast by it (`unflagged.rs`).
                 && s.allow_ai
                 // The cards' world spells and spells cast at a distance have their own AI
-                // (docs/CARDS.md, `cards::TURNS`); a great person discovers its card through
-                // `cards::great_person_card`.
+                // (docs/CARDS.md, `ext::content_turn`); a great person discovers its card through
+                // its executor (`ext::great_person`).
                 && !s.once
                 && s.target.is_none()
         })
-        .filter(|&(sp, _)| sp != crate::cards::discover_spell(d))
+        .filter(|&(sp, _)| !crate::ext::own_spell(d, sp))
         .map(|(s, _)| s)
         .filter(|&s| g.unit_can_cast(u, s, false))
         .collect()
@@ -371,12 +371,12 @@ fn choose_spell_from(g: &Game, u: UnitId, castable: &[SpellType]) -> Option<Spel
     let mut best: Option<SpellType> = None;
     let mut best_value = 0;
     for &spell in castable {
-        if !crate::world_spells::ready(g, g.units[u].owner, spell) {
+        if !crate::ext::may_cast(g, g.units[u].owner, spell) {
             continue;
         }
         // Civilization-specific values (civs/: e.g. Luchuirp units in our cities leave a Golden
         // Hammer to become an Engineer).
-        let value = crate::civs::spell_value(g, u, spell, ffh_value(g, u, spell));
+        let value = crate::ext::spell_value(g, u, spell, ffh_value(g, u, spell));
         if value > best_value {
             best_value = value;
             best = Some(spell);

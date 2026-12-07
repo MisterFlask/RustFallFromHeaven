@@ -66,7 +66,7 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
     // and up to its quota.
     let needed = garrison_need(g, c, threat, held);
     let endangered = crate::oracle::garrison_endangered(defenders, defense, soldiers, threat);
-    let second = prod::second_defender_wanted(g, p, c, plot, defenders, threat, defense) && !crate::probes::skips_second_defender(g, p);
+    let second = prod::second_defender_wanted(g, p, c, plot, defenders, threat, defense) && !crate::ext::skips_second_defender(g, p);
     if endangered || defenders < needed || second {
         if let Some(u) = prod::best_unit(g, c, Role::Defense) {
             return Some((Choice::Train(u, UnitAIType::UNITAI_CITY_DEFENSE), "governor_garrison"));
@@ -74,7 +74,7 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
     }
 
     // A probe's army and buildings (probes.rs).
-    if let Some((choice, why)) = crate::probes::production(g, c, threat) {
+    if let Some((choice, why)) = crate::ext::military_build(g, c, threat, |_| true) {
         return Some((choice, why));
     }
 
@@ -121,7 +121,7 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
 /// garrison does not hold is in sight, the rival civilizations' (`defense::rival_defenders`), the
 /// role's defenders, one more near a barbarian lair or near barbarians the garrison does not hold;
 /// at most one when the empire cannot afford another unit and nothing threatens the city (unless a
-/// probe keeps its garrison); then a probe's garrison (`probes::garrison_need`). The AI's ladder
+/// probe keeps its garrison); then a probe's garrison (`ext::garrison_quota`). The AI's ladder
 /// uses this quota for its governed cities, so that it asks for a defender only when the governor
 /// trains one.
 pub(crate) fn garrison_need(g: &Game, c: CityId, threat: i32, held: bool) -> i32 {
@@ -132,11 +132,11 @@ pub(crate) fn garrison_need(g: &Game, c: CityId, threat: i32, held: bool) -> i32
     if prod::barbarian_lair_near(g, p, plot, 3) || !held && prod::barbarians_near(g, p, plot, 3) {
         needed += 1;
     }
-    if !crate::economy::can_afford_unit(g, p, true, prod::civ_enemies_at_war(g, p)) && threat == 0 && !crate::probes::keeps_garrison(g, p) {
+    if !crate::economy::can_afford_unit(g, p, true, prod::civ_enemies_at_war(g, p)) && threat == 0 && !crate::ext::keeps_garrison(g, p) {
         needed = needed.min(1);
     }
     // A probe's garrison (probes.rs).
-    crate::probes::garrison_need(g, p, needed, true)
+    crate::ext::garrison_quota(g, p, needed, true)
 }
 
 /// The building governed city `c` builds ahead of its ranked buildings because it opens units
@@ -284,7 +284,7 @@ pub(crate) fn empire_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
     let capital = g.players[p].capital_city.filter(|&c| ok(c));
     let mut rest: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&c| ok(c) && Some(c) != capital).collect();
     rest.sort_by_key(|&c| (std::cmp::Reverse(g.city_yield_rate(c, YieldType::YIELD_PRODUCTION)), c));
-    capital.into_iter().chain(rest).take(crate::probes::empire_cities(g, p, EMPIRE_CITIES)).collect()
+    capital.into_iter().chain(rest).take(crate::ext::empire_cities(g, p, EMPIRE_CITIES)).collect()
 }
 
 /// In each of [`empire_cities`] with no empire order queued, the AI's own production choice (the

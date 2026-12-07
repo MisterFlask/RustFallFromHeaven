@@ -60,7 +60,7 @@ fn types(d: &GameData) -> &'static [Option<SpellType>] {
     T.get_or_init(|| CARDS.iter().map(|(name, _)| d.ty::<SpellType>(name)).collect())
 }
 
-/// The batch's turn (`cards::TURNS`): each spell whose card our team knows and that we have not
+/// The batch's turn (`ext::content_turn`): each spell whose card our team knows and that we have not
 /// cast.
 pub fn turn(g: &mut Game, v: &View) {
     if v.barbarian {

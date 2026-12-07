@@ -26,7 +26,7 @@ use crate::view::View;
 /// The world spells cast as soon as they can be.
 const AT_ONCE: [&str; 3] = ["SPELL_RITE_OF_THE_NECROPOLIS", "SPELL_WAKE_THE_HILL_CLANS", "SPELL_CALL_THE_AIFON"];
 
-/// The batch's turn (`cards::TURNS`).
+/// The batch's turn (`ext::content_turn`).
 pub fn turn(g: &mut Game, v: &View) {
     if v.barbarian {
         return;

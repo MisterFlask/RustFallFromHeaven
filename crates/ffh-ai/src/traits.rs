@@ -54,6 +54,7 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
+use crate::ext::Override;
 use crate::production::Choice;
 use crate::units::{alive, move_to, push};
 use crate::view::{defense_power, View};
@@ -390,29 +391,32 @@ fn pillage_walk(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotI
 // ----------------------------------------------------------------------------
 
 /// How often player `p` reconsiders its civics (turns) and the summed civic value a change must
-/// gain: every 10 turns at `valuation::CIVIC_SWITCH_GAIN` (100; a revolution costs anarchy), a
-/// Spiritual leader every 2 at 40.
-pub fn civic_cadence(g: &Game, p: PlayerId) -> (i32, i32) {
-    if has(g, p, Trait::Spiritual) {
-        (2, 40)
-    } else {
-        (10, crate::valuation::CIVIC_SWITCH_GAIN)
-    }
+/// gain (`ext::civic_cadence`; the standard: every 10 turns at `valuation::CIVIC_SWITCH_GAIN`, 100,
+/// as a revolution costs anarchy): a Spiritual leader every 2 at 40.
+pub fn civic_cadence(g: &Game, p: PlayerId) -> Option<Override<(i32, i32)>> {
+    has(g, p, Trait::Spiritual).then_some(Override::new((2, 40), "spiritual"))
 }
 
-/// The weight of keeping the current state religion (a conversion costs anarchy): 15, or 5 for
-/// a Spiritual leader (no anarchy; only against flip-flopping).
-pub fn religion_stickiness(g: &Game, p: PlayerId) -> i32 {
+/// The weight of keeping the current state religion (`ext::religion_stickiness`; the standard's
+/// `value`, 15, as a conversion costs anarchy): 5 for a Spiritual leader (no anarchy; only against
+/// flip-flopping).
+pub fn religion_stickiness(g: &Game, p: PlayerId, value: i32) -> i32 {
     if has(g, p, Trait::Spiritual) {
         5
     } else {
-        15
+        value
     }
 }
 
 // ----------------------------------------------------------------------------
 // Arcane and Summoner: casters
 // ----------------------------------------------------------------------------
+
+/// Does `p` prefer the summoning sphere on the arcane path (`tech_plan`'s sphere tech, Necromancy
+/// first among equals: Death's Raise Skeleton and the Spectre): a Summoner.
+pub fn summon_spheres(g: &Game, p: PlayerId) -> bool {
+    has(g, p, Trait::Summoner)
+}
 
 /// Does `p` take the arcane path: a magic leader (Arcane or Summoner)
 /// heads for Sorcery once the economy's tier 2 is in (`tech_plan`), with the sphere tech its mana
@@ -812,9 +816,21 @@ pub fn upgrade_reserve(g: &Game, p: PlayerId, reserve: i32) -> i32 {
 }
 
 /// A Tolerant leader keeps every city it conquers (Assimilation: its civilization's buildings
-/// and units become ours to build).
-pub fn keeps_conquests(g: &Game, p: PlayerId) -> bool {
-    has(g, p, Trait::Tolerant)
+/// and units become ours to build; `ext::keeps_conquests`).
+pub fn keeps_conquests(g: &Game, p: PlayerId) -> Option<Override<bool>> {
+    has(g, p, Trait::Tolerant).then_some(Override::new(true, "tolerant"))
+}
+
+/// Who declares raid wars (`ext::raid_wars`, `diplomacy::declare_raid`), and why: a Raiders leader
+/// (its raids take double), else an Aggressive one.
+pub fn raid_wars(g: &Game, p: PlayerId) -> Option<Override<bool>> {
+    if has(g, p, Trait::Raiders) {
+        Some(Override::new(true, "raiders"))
+    } else if has(g, p, Trait::Aggressive) {
+        Some(Override::new(true, "aggressive"))
+    } else {
+        None
+    }
 }
 
 /// Settlers an Expansive leader builds at a time beyond the generic number: 1.

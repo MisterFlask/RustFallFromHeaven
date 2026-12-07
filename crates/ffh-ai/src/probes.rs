@@ -30,8 +30,10 @@
 //!   settlers at a time, from smaller cities), one defender per city while sites remain, no wars
 //!   declared, every peace taken; with no site left it plays standard.
 //!
-//! Hooks (each a call into this module; nothing else in the AI knows about probes):
-//! - `lib.rs` `telemetry_intents`: the intent `probe` ([`name`]), so game records say who was one;
+//! Hooks: decision overrides registered in `ext.rs` (nothing else in the AI knows about probes);
+//! each answers `None` (standard) or an [`Override`] with its reason (`probe_rush`, ...), recorded
+//! as the telemetry decision `override` when it fires. The decision points that consult them:
+//! - `lib.rs` `telemetry_intents`: the intent `probe` ([`intent`]), so game records say who was one;
 //! - `production.rs` `decide` (a directly ruled city): the garrison quota ([`garrison_need`],
 //!   [`keeps_garrison`]), the second defender ([`skips_second_defender`]), settlers
 //!   ([`settlers_allowed`]), the army and buildings ([`production`], after the garrison quota), the
@@ -57,6 +59,7 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
+use crate::ext::Override;
 use crate::production::{best_unit, count_ai, Choice, Role};
 use crate::switches::Switch;
 
@@ -136,9 +139,34 @@ pub fn name(pr: Probe) -> &'static str {
     }
 }
 
-/// Does `p` declare wars at all (a Turtle or an Expand probe does not)?
-pub fn declares_wars(g: &Game, p: PlayerId) -> bool {
-    !matches!(probe(g, p), Some(Probe::Turtle | Probe::Expand))
+/// The reason a probe's overrides give (telemetry: `ext::Override`).
+fn why(pr: Probe) -> &'static str {
+    match pr {
+        Probe::Rush => "probe_rush",
+        Probe::Horde => "probe_horde",
+        Probe::Turtle => "probe_turtle",
+        Probe::Expand => "probe_expand",
+    }
+}
+
+/// `value` as probe `pr`'s override.
+fn over<T>(pr: Probe, value: T) -> Option<Override<T>> {
+    Some(Override::new(value, why(pr)))
+}
+
+/// The intent `probe` in telemetry, so game records say who was one (`ext::intents`).
+pub fn intent(g: &Game, p: PlayerId) {
+    if let Some(pr) = probe(g, p) {
+        g.tel_intent(p, "probe", || name(pr).to_string());
+    }
+}
+
+/// Does `p` declare wars at all (a Turtle or an Expand probe does not)? `None`: as standard.
+pub fn declares_wars(g: &Game, p: PlayerId) -> Option<Override<bool>> {
+    match probe(g, p)? {
+        pr @ (Probe::Turtle | Probe::Expand) => over(pr, false),
+        _ => None,
+    }
 }
 
 /// At war with a civilization, or preparing a war.
@@ -154,46 +182,54 @@ fn war_footing(g: &Game, p: PlayerId) -> bool {
 /// The Turtle's floor is trained only while one more unit is affordable at
 /// [`ARMY_RESEARCH_FLOOR_PCT`] (beyond it the rules disband units for the deficit), and kept in
 /// place once trained (`production == false`: the placement's quota).
-pub fn garrison_need(g: &Game, p: PlayerId, standard: i32, production: bool) -> i32 {
+pub fn garrison_need(g: &Game, p: PlayerId, standard: i32, production: bool) -> Option<Override<i32>> {
     match probe(g, p) {
-        Some(Probe::Turtle) if !production || army_affordable(g, p) => (standard * TURTLE_GARRISON_MULT).max(TURTLE_GARRISON_MIN),
-        Some(Probe::Rush) => 1,
-        Some(Probe::Expand) if expanding(g, p) => 1,
-        _ => standard,
+        Some(pr @ Probe::Turtle) if !production || army_affordable(g, p) => over(pr, (standard * TURTLE_GARRISON_MULT).max(TURTLE_GARRISON_MIN)),
+        Some(pr @ Probe::Rush) => over(pr, 1),
+        Some(pr @ Probe::Expand) if expanding(g, p) => over(pr, 1),
+        _ => None,
     }
 }
 
 /// Does `p` keep its whole garrison when it is broke or cannot afford one more unit at the
 /// standard's research share (the standard cuts it to one a city)? The Turtle does while one more
 /// unit is affordable at [`ARMY_RESEARCH_FLOOR_PCT`].
-pub fn keeps_garrison(g: &Game, p: PlayerId) -> bool {
-    probe(g, p) == Some(Probe::Turtle) && army_affordable(g, p)
+pub fn keeps_garrison(g: &Game, p: PlayerId) -> Option<Override<bool>> {
+    if probe(g, p) == Some(Probe::Turtle) && army_affordable(g, p) {
+        over(Probe::Turtle, true)
+    } else {
+        None
+    }
 }
 
 /// How many governed cities take the AI's own production ladder as empire orders (settlers come
 /// only so), given the standard's number: the Expand, every one.
-pub fn empire_cities(g: &Game, p: PlayerId, standard: usize) -> usize {
+pub fn empire_cities(g: &Game, p: PlayerId, _standard: usize) -> Option<Override<usize>> {
     if probe(g, p) == Some(Probe::Expand) && expanding(g, p) {
-        usize::MAX
+        over(Probe::Expand, usize::MAX)
     } else {
-        standard
+        None
     }
 }
 
 /// No second defender in the capital and near barbarians: the Rush, and the Expand while it settles.
-pub fn skips_second_defender(g: &Game, p: PlayerId) -> bool {
+pub fn skips_second_defender(g: &Game, p: PlayerId) -> Option<Override<bool>> {
     match probe(g, p) {
-        Some(Probe::Rush) => true,
-        Some(Probe::Expand) => expanding(g, p),
-        _ => false,
+        Some(pr @ Probe::Rush) => over(pr, true),
+        Some(pr @ Probe::Expand) if expanding(g, p) => over(pr, true),
+        _ => None,
     }
 }
 
 /// May `p` train settlers? The Rush stops once it has a target: at war or preparing one, or with
 /// [`RUSH_MIN_CITIES`] cities and a civilization it can reach by land (between its wars too: a
 /// settler in production when the first target is chosen is the most it adds).
-pub fn settlers_allowed(g: &Game, p: PlayerId) -> bool {
-    probe(g, p) != Some(Probe::Rush) || !(war_footing(g, p) || g.players[p].cities.len() >= RUSH_MIN_CITIES && nearest_target(g, p).is_some())
+pub fn settlers_allowed(g: &Game, p: PlayerId) -> Option<Override<bool>> {
+    if probe(g, p) == Some(Probe::Rush) && (war_footing(g, p) || g.players[p].cities.len() >= RUSH_MIN_CITIES && nearest_target(g, p).is_some()) {
+        over(Probe::Rush, false)
+    } else {
+        None
+    }
 }
 
 /// An Expand probe with sites left on its landmasses (`naval::home_is_full` is the standard's own
@@ -204,20 +240,26 @@ fn expanding(g: &Game, p: PlayerId) -> bool {
 
 /// The field army is the small force that clears raiders (the Turtle): no army target beyond it,
 /// no campaign force.
-pub fn small_army(g: &Game, p: PlayerId) -> bool {
-    probe(g, p) == Some(Probe::Turtle)
+pub fn small_army(g: &Game, p: PlayerId) -> Option<Override<bool>> {
+    if probe(g, p) == Some(Probe::Turtle) {
+        over(Probe::Turtle, true)
+    } else {
+        None
+    }
 }
 
 /// The army and buildings of a probe's city, after the standard ladder's garrison, settlers,
-/// civilization items and unit-enabling buildings: `None` lets the standard ladder go on.
-pub fn production(g: &Game, c: CityId, threat: i32) -> Option<(Choice, &'static str)> {
+/// civilization items and unit-enabling buildings (the reason: production's), as `ext`'s
+/// `military_build` override: `None` lets the standard ladder go on.
+pub fn production(g: &Game, c: CityId, threat: i32) -> Option<Override<Choice>> {
     let p = g.cities[c].owner;
-    match probe(g, p)? {
+    let (choice, why) = match probe(g, p)? {
         Probe::Rush => rush_production(g, c),
         Probe::Horde => horde_production(g, c),
         Probe::Turtle => defensive_building(g, c, threat).map(|b| (Choice::Construct(b), "probe_turtle_defense")),
         Probe::Expand => None,
-    }
+    }?;
+    Some(Override::new(choice, why))
 }
 
 /// A deterministic per-city, per-turn draw in 0..100 (no RNG: the AI draws none).
@@ -341,21 +383,21 @@ fn defensive_building(g: &Game, c: CityId, threat: i32) -> Option<BuildingType> 
 
 /// Settlers at a time and the smallest city that builds one, given the standard's (`max_settlers`,
 /// `min_pop`) and the sites on the city's landmass.
-pub fn settler_limits(g: &Game, p: PlayerId, max_settlers: i32, min_pop: i32, area_sites: i32) -> (i32, i32) {
+pub fn settler_limits(g: &Game, p: PlayerId, (max_settlers, min_pop): (i32, i32), area_sites: i32) -> Option<Override<(i32, i32)>> {
     if probe(g, p) != Some(Probe::Expand) {
-        return (max_settlers, min_pop);
+        return None;
     }
     // One settler for every site in reach, as many as we have cities.
     let n_cities = g.players[p].cities.len() as i32;
-    (max_settlers.max(n_cities.max(1).min(area_sites)), min_pop.min(EXPAND_MIN_POP))
+    over(Probe::Expand, (max_settlers.max(n_cities.max(1).min(area_sites)), min_pop.min(EXPAND_MIN_POP)))
 }
 
 /// The lowest value of a site `p` settles, given the standard's.
-pub fn site_min_value(g: &Game, p: PlayerId, standard: i32) -> i32 {
+pub fn site_min_value(g: &Game, p: PlayerId, standard: i32) -> Option<Override<i32>> {
     if probe(g, p) == Some(Probe::Expand) {
-        (standard * EXPAND_SITE_VALUE_PCT / 100).max(1)
+        over(Probe::Expand, (standard * EXPAND_SITE_VALUE_PCT / 100).max(1))
     } else {
-        standard
+        None
     }
 }
 
@@ -403,7 +445,7 @@ fn has_unit_resources(g: &Game, p: PlayerId, u: UnitType) -> bool {
 /// The Rush's research: toward the cheapest (in research left) land attacker at least
 /// [`RUSH_ATTACK_STEP_PCT`] as strong as our best trainable one, the next tech on its path we can
 /// research now. `None`: the standard choice (no probe, or no such attacker).
-pub fn research(g: &Game, p: PlayerId) -> Option<TechType> {
+pub fn research(g: &Game, p: PlayerId) -> Option<Override<TechType>> {
     if probe(g, p) != Some(Probe::Rush) {
         return None;
     }
@@ -451,7 +493,7 @@ pub fn research(g: &Game, p: PlayerId) -> Option<TechType> {
     let next = techs.iter().copied().filter(|&t| g.player_can_research(p, t)).min_by_key(|&t| (crate::tech_plan::effective_left(g, p, t), t))?;
     crate::trace!(g, p, "probe rush: research {} toward {} ({} beakers left)", d.techs[next].base.type_, d.units[u].base.type_, cost);
     g.tel_decision(p, "research", &d.techs[next].base.type_, "probe_rush_attacker", cost, String::new);
-    Some(next)
+    Some(Override::new(next, "probe_rush_attacker"))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -461,17 +503,23 @@ pub fn research(g: &Game, p: PlayerId) -> Option<TechType> {
 /// What `p` does about peace with `enemy` in `diplomacy::manage`: `Some(true)` seeks it (the
 /// Turtle and the Expand), `Some(false)` fights on (the Rush while it can take a city), `None` as
 /// standard.
-pub fn peace_stance(g: &Game, p: PlayerId, enemy: TeamId) -> Option<bool> {
+pub fn peace_stance(g: &Game, p: PlayerId, enemy: TeamId) -> Option<Override<bool>> {
     match probe(g, p)? {
-        Probe::Turtle | Probe::Expand => Some(true),
-        Probe::Rush => rush_fights_on(g, p, enemy).then_some(false),
+        pr @ (Probe::Turtle | Probe::Expand) => over(pr, true),
+        pr @ Probe::Rush => {
+            if rush_fights_on(g, p, enemy) {
+                over(pr, false)
+            } else {
+                None
+            }
+        }
         Probe::Horde => None,
     }
 }
 
 /// Does `p` take a peace `their_team` offers? `Some(true)`: the Turtle and the Expand take every
 /// one; `Some(false)`: the Rush refuses while it can take a city; `None`: as standard.
-pub fn accept_peace(g: &Game, p: PlayerId, their_team: TeamId) -> Option<bool> {
+pub fn accept_peace(g: &Game, p: PlayerId, their_team: TeamId) -> Option<Override<bool>> {
     peace_stance(g, p, their_team)
 }
 
@@ -497,9 +545,18 @@ fn rush_fights_on(g: &Game, p: PlayerId, enemy: TeamId) -> bool {
 }
 
 /// A probe's wars, in `diplomacy::manage` once `p` (a team leader) is at peace with every
-/// civilization: `true` when the probe has decided (the standard's war preparation is skipped).
-pub fn manage_war(g: &mut Game, p: PlayerId) -> bool {
-    let Some(pr) = probe(g, p) else { return false };
+/// civilization: `Some` when the probe has decided (the standard's war preparation is skipped).
+pub fn manage_war(g: &mut Game, p: PlayerId) -> Option<Override<bool>> {
+    let pr = probe(g, p)?;
+    if managed_war(g, p, pr) {
+        over(pr, true)
+    } else {
+        None
+    }
+}
+
+/// [`manage_war`] for probe `pr`: true when it has decided.
+fn managed_war(g: &mut Game, p: PlayerId, pr: Probe) -> bool {
     let team = g.players[p].team;
     let preparing = crate::diplomacy::preparing_target(g, team);
     match pr {
@@ -676,6 +733,9 @@ fn horde_declare(g: &mut Game, p: PlayerId, t: TeamId) {
 
 /// Does `p` keep its army whatever its upkeep (`finance::disband_military` skipped)? The probes
 /// that live by their army: the Rush, the Horde and the Turtle's garrisons.
-pub fn keeps_army(g: &Game, p: PlayerId) -> bool {
-    matches!(probe(g, p), Some(Probe::Rush | Probe::Horde | Probe::Turtle))
+pub fn keeps_army(g: &Game, p: PlayerId) -> Option<Override<bool>> {
+    match probe(g, p)? {
+        pr @ (Probe::Rush | Probe::Horde | Probe::Turtle) => over(pr, true),
+        Probe::Expand => None,
+    }
 }

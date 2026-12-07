@@ -69,14 +69,14 @@ fn at_war(g: &Game, p: PlayerId) -> bool {
 // ---------------------------------------------------------------------------------------------
 // The turn: Trading Posts.
 
-/// Once a turn, after the empire decisions ([`crate::cards::turn`]).
+/// Once a turn, after the empire decisions ([`crate::ext::content_turn`]).
 pub fn turn(g: &mut Game, v: &View) {
     trading_posts(g, v);
     // A Paymaster in a stack (not its head) buys too, and so does every unit of the Court.
     buyers(g, v.p);
 }
 
-/// Once our units have moved ([`crate::cards::end_turn`]): the Court of Mammon's units that came
+/// Once our units have moved ([`crate::ext::end_turn`]): the Court of Mammon's units that came
 /// next to an enemy buy.
 pub fn end_turn(g: &mut Game, p: PlayerId) {
     if is_court(g, p) {

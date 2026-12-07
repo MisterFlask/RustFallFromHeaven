@@ -5,7 +5,7 @@
 //! civilization play exactly as before (same checksums), and `FFH_AI_CIV_OFF` turns a
 //! civilization's logic off for measurement ([`enabled`]).
 //!
-//! Hooks and where the generic AI calls them:
+//! Hooks (registered in `ext.rs`, whose readers the generic AI calls) and where they are read:
 //! - [`production`]: `production::decide`, right after the settler step;
 //! - [`turn`]: once per turn in `play_turn`, after the empire, diplomacy and the view, before any
 //!   unit moves (empire-level actions: world spells, rituals, ...);

@@ -71,7 +71,7 @@ fn types(d: &GameData) -> &'static Types {
 /// A foreign city within this many plots makes a hill a frontier hill.
 const CAIRN_FRONTIER: i32 = 5;
 
-/// Once a turn (`cards::TURNS`): the Gilded Legion's choice, the Cairn Golems, the Bastion, then
+/// Once a turn (`ext::content_turn`): the Gilded Legion's choice, the Cairn Golems, the Bastion, then
 /// one training order.
 pub fn turn(g: &mut Game, v: &View) {
     if v.barbarian {

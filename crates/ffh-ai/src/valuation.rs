@@ -53,9 +53,9 @@
 //!   in worker points (at a research share of 50% or more), 12 : 25 in static points.
 //! - **The civic hysteresis**: [`CIVIC_SWITCH_GAIN`], 100 civic points of summed gain over the
 //!   current civics' values before a revolution (`empire::civics`, through
-//!   `traits::civic_cadence`), and per option for a structural deficit's early review
+//!   `ext::civic_cadence`), and per option for a structural deficit's early review
 //!   (`finance::civics_due`). The anarchy's length is not weighed. A Spiritual leader (no anarchy)
-//!   switches at 40 (`traits::civic_cadence`, a trait's override).
+//!   switches at 40 (`ext::civic_cadence`, a trait's override).
 //! - **The reserve turns of the gold function**: none today. Gold's value switches on the research
 //!   share (research and culture, `economy::spend_pct`), not on the turns of reserve left
 //!   ([`gold_value`]: below 40% with a movable slider and more than one city on the building and
@@ -472,7 +472,7 @@ pub const CIVIC_YIELD_WEIGHTS: [i32; YieldType::NUM] = [20, 15, 9];
 pub const CIVIC_YIELD_MODIFIER_WEIGHTS: [i32; YieldType::NUM] = [3, 3, 2];
 
 /// The civic hysteresis: the summed gain in civic points over the current civics' values a
-/// revolution must exceed (`traits::civic_cadence` for `empire::civics`; a Spiritual leader's is
+/// revolution must exceed (`ext::civic_cadence` for `empire::civics`; a Spiritual leader's is
 /// the trait's), and the gain one cheaper civic must exceed over the current one for a structural
 /// deficit to review civics early (`finance::civics_due`). The anarchy's length is not weighed.
 pub const CIVIC_SWITCH_GAIN: i32 = 100;

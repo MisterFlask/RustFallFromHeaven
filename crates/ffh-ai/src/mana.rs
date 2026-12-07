@@ -36,7 +36,7 @@ pub fn is_mana(d: &GameData, b: BonusType) -> bool {
 /// over our cities (see the module doc).
 pub fn node_value(g: &Game, p: PlayerId, bonus: BonusType) -> i32 {
     let v = copy_value(g, p, bonus, g.player_has_bonus(p, bonus));
-    crate::traits::node_value(g, p, bonus, v) // trait-play
+    crate::ext::node_value(g, p, bonus, v) // trait-play
 }
 
 /// [`node_value`] before the traits' term, as if we had (`have`) or lacked a node of `bonus`.
@@ -147,7 +147,7 @@ pub fn is_arcane(d: &GameData, t: UnitType) -> bool {
     adept.is_some()
         && info.unit_combat_type == adept
         && !info.prereq_civ.is_some_and(|c| c.i() == d.defines.barbarian_civilization)
-        && !crate::cards_battle_magic::trains_for_itself(d, t)
+        && !crate::ext::own_unit(d, t)
 }
 
 /// Could we train a caster (an arcane unit with the mage's default AI; its techs, the Mage Guild

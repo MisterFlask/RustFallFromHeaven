@@ -193,7 +193,7 @@ pub fn build_value(g: &Game, p: PlayerId, plot: PlotIdx, imp: ImprovementType) -
 // -------------------------------------------------------------------------------------------
 // The turn.
 
-/// The batch's turn (`cards::TURNS`).
+/// The batch's turn (`ext::content_turn`).
 pub fn turn(g: &mut Game, v: &View) {
     if v.barbarian {
         return;

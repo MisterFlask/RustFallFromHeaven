@@ -242,7 +242,7 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
                 // stack escorts it; docs/CARDS.md.)
                 Role::Worker => {
                     g.group_get_head_unit(grp).is_some_and(|h| crate::workers::worker_in_danger(g, v, g.unit_plot(h)))
-                        && !crate::cards_map_rules::escorted_siege_work(g, grp)
+                        && !crate::ext::keeps_job(g, grp)
                 }
                 // So does a Caravan bound for its origin (caravans.rs: the best offer changes).
                 _ => g.group_get_head_unit(grp).is_some_and(|h| crate::caravans::replans(g, h)),
@@ -328,8 +328,7 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         if crate::naval::in_boats(g, v, grp, head) || crate::warships::to_port(g, v, grp, head) {
             continue;
         }
-        if !v.barbarian && crate::civs::unit(ai, g, v, grp, head) { continue; } // civ-mechanics
-        if !v.barbarian && crate::cards_economy::unit(g, v, grp, head) { continue; } // the cards (docs/CARDS.md)
+        if !v.barbarian && crate::ext::group(ai, g, v, grp, head) { continue; } // civ-mechanics, the cards (docs/CARDS.md)
         // Govannon teaches (`casters::govannon`).
         if !v.barbarian && crate::casters::govannon(g, v, grp, head) {
             continue;
@@ -372,7 +371,7 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             Role::Naval | Role::Other => hold(g, grp),
         }
         if role == Role::Army && !v.barbarian {
-            crate::traits::after_army(g, v, grp); // trait-play
+            crate::ext::after_army(g, v, grp); // trait-play
             for (c, ng) in crate::magic::leave_stack(g, v, grp) {
                 if alive(g, ng) && g.units.contains(c) && g.group_ready_to_move(ng, false) {
                     caster(g, v, ng, c);
@@ -427,7 +426,7 @@ fn upkeep(g: &mut Game, u: UnitId) {
     }
     if let Some((target, _)) = best {
         // Keep a reserve for a few turns of deficit; defenders first.
-        let reserve = crate::traits::upgrade_reserve(g, p, 20 + 3 * g.players[p].cities.len() as i32) + crate::civs::gold_floor(g, p); // trait-play
+        let reserve = crate::ext::upgrade_reserve(g, p, 20 + 3 * g.players[p].cities.len() as i32) + crate::ext::gold_floor(g, p); // trait-play
         let defender = matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER));
         // A school caster's upgrade (an Adept that becomes a Mage) opens its second circle of
         // spells: it pays like a defender's (magic.rs, "The caster school").
@@ -505,10 +504,7 @@ pub fn best_promotion(g: &Game, u: UnitId) -> Option<PromotionType> {
         if !g.unit_can_promote(u, Some(promo), None) {
             continue;
         }
-        let v = crate::civs::promotion_value(g, u, promo, promotion_value(g, u, promo)); // civ-mechanics
-        let v = crate::traits::promotion_value(g, u, promo, v); // trait-play
-        let v = crate::cards_battle_magic::promotion_value(g, u, promo, v); // the battle cards (docs/CARDS.md)
-        let v = crate::cards_battle_more::promotion_value(g, u, promo, v);
+        let v = crate::ext::promotion_value(g, u, promo, promotion_value(g, u, promo)); // civ-mechanics, trait-play, the battle cards (docs/CARDS.md)
         if best.map_or(true, |(_, b)| v > b) {
             best = Some((promo, v));
         }
@@ -545,7 +541,7 @@ pub(crate) fn garrison_quota(g: &Game, v: &View, c: CityId) -> i32 {
     q += v.rival_def.get(&c).copied().unwrap_or(0);
     // A probe's garrison (probes.rs): the Turtle keeps a multiple of it in every city (above the
     // cap), the Rush and the Expand one.
-    let probe_q = crate::probes::garrison_need(g, v.p, q, false);
+    let probe_q = crate::ext::garrison_quota(g, v.p, q, false);
     if probe_q > q {
         return probe_q;
     }
@@ -1052,8 +1048,8 @@ fn great_person(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     // The deck (docs/DECKS.md): discover the card it holds, or keep it (in the capital) while
     // its needs are near.
-    let card_plan = crate::cards::great_person_card(g, u);
-    if card_plan == crate::cards::CardPlan::Discovered {
+    let card_plan = crate::ext::great_person(g, u);
+    if card_plan == crate::ext::GreatPerson::Used {
         return;
     }
     if crate::victory::great_work(g, v, grp, u) { return; } // victory-pursuit
@@ -1073,7 +1069,7 @@ fn great_person(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         }
         return;
     }
-    if card_plan == crate::cards::CardPlan::Wait {
+    if card_plan == crate::ext::GreatPerson::Wait {
         hold(g, grp);
         return;
     }

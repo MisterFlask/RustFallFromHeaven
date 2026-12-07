@@ -350,13 +350,10 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
         if pl.improvement_type == Some(imp) {
             return 0;
         }
-        // The great-person cards' improvements (docs/CARDS.md).
-        if let Some(value) = crate::cards_map_rules::build_value(g, p, plot, imp) {
+        // The great-person cards' improvements (docs/CARDS.md); a card's battle improvement (the
+        // Trench), where our units hold.
+        if let Some(value) = crate::ext::build_value(g, p, plot, build, imp) {
             return value;
-        }
-        // A card's battle improvement (the Trench): where our units hold.
-        if let Some(v) = crate::cards_battle_arms::build_value(g, p, plot, build) {
-            return v;
         }
         // What the working city needs.
         let city = pl.working_city.filter(|&c| g.cities[c].owner == p);
@@ -388,7 +385,7 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
             }
             let old = old_yields[y];
             value += (new - old) * weights[y];
-            value += crate::traits::threshold_value(g, p, plot, y, old, now, grown, weights[y]); // trait-play
+            value += crate::ext::improvement_terms(g, p, plot, y, old, now, grown, weights[y]); // trait-play
             new_total += pl.yields[y] - old + new;
         }
         // A plot nobody would work (total yield 2 or less) is not worth improving.
@@ -563,7 +560,7 @@ pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: boo
             return;
         }
     }
-    if sea && crate::civs::sea_worker(g, v, grp, u) { return; } // civ-mechanics
+    if sea && crate::ext::sea_worker(g, v, grp, u) { return; } // civ-mechanics
     let ut = g.units[u].unit_type;
     // Builds with an improvement, a route, or hammers from a cleared feature (a chop).
     let builds: Vec<BuildType> = g

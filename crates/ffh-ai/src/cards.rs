@@ -10,42 +10,10 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
-/// The AI's use of the cards' content, once a turn after the empire decisions: each batch of
-/// cards adds its turn function to [`TURNS`] (world spells to cast, rituals to start, ...).
-/// Content the generic AI already handles (units and buildings it values by their stats) needs
-/// nothing here.
-pub fn turn(g: &mut Game, v: &crate::view::View) {
-    for f in TURNS {
-        f(g, v);
-    }
-}
-
-/// Each card batch's AI turn function.
-const TURNS: &[fn(&mut Game, &crate::view::View)] = &[
-    crate::cards_map_rules::turn, // batch B9: the map and movement cards
-    crate::cards_world_spells::turn, // batch B3: the card world spells
-    crate::cards_deck_ui::turn, // batch B0: the deck UI's three targeted cards
-    crate::cards_battle_magic::turn, // batch B1: the battle magic cards
-    crate::cards_new_civs::turn, // batch B4: the new civilizations
-    crate::cards_economy::turn, // batch B10: the economy cards
-    crate::cards_world_spells_2::turn, // batch B7: the second card world spells and the rituals
-    crate::cards_new_civs_2::turn, // batch B8: the new civilizations, second batch
-    crate::cards_battle_more::turn, // batch B6: the battle cards, second batch
-];
-
-/// The cards' content that acts once the player's units have moved this turn (a unit's own action
-/// that must not hold its stack back): each batch's function in [`END_TURNS`].
-pub fn end_turn(g: &mut Game, p: PlayerId) {
-    for f in END_TURNS {
-        f(g, p);
-    }
-}
-
-/// Each card batch's end-of-turn function.
-const END_TURNS: &[fn(&mut Game, PlayerId)] = &[
-    crate::cards_battle_arms::end_turn,
-    crate::cards_economy::end_turn, // the Court of Mammon's Buy Out (batch B8's Infernal Gate)
-];
+// The cards' content acts through the extension points (`ext.rs`): each batch's turn in
+// `ext::content_turn`, its end of turn in `ext::end_turn`, its values, demands and executors in
+// their lists there. Content the generic AI already handles (units and buildings it values by
+// their stats) needs nothing.
 
 /// How many turns a great person waits for its card's needs.
 const WAIT_TURNS: i32 = 30;

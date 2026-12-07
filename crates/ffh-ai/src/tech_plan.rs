@@ -141,8 +141,8 @@ pub fn goals(g: &Game, p: PlayerId) -> Vec<Goal> {
     let pl = &g.players[p];
     let team = pl.team;
     let n = Names { g, team };
-    // The civilization's own research (`civs::tech_goals`; none with `FFH_AI_CIV_OFF`).
-    let civ = crate::civs::tech_goals(g, p);
+    // The civilization's own research (`ext::tech_goals`; none with `FFH_AI_CIV_OFF`).
+    let civ = crate::ext::tech_goals(g, p);
     let leader = pl.personality_type.map(|l| &d.leader_heads[l]);
     let has_trait = |name: &str| d.ty::<TraitType>(name).is_some_and(|tr| pl.traits[tr]);
 
@@ -216,7 +216,7 @@ pub fn goals(g: &Game, p: PlayerId) -> Vec<Goal> {
                 }
             }
             Step::ArcaneSorcery => {
-                if crate::traits::arcane_path(g, p) && !n.has("TECH_SORCERY") {
+                if crate::ext::arcane_path(g, p) && !n.has("TECH_SORCERY") {
                     if let Some(t) = sphere_tech(g, p, &n) {
                         push(&d.techs[t].base.type_, "arcane");
                     }
@@ -244,7 +244,7 @@ fn sphere_tech(g: &Game, p: PlayerId, n: &Names) -> Option<TechType> {
     if SPHERES.iter().any(|t| n.has(t)) {
         return None;
     }
-    let summoner = crate::traits::has(g, p, crate::traits::Trait::Summoner);
+    let summoner = crate::ext::summon_spheres(g, p);
     SPHERES
         .iter()
         .enumerate()
@@ -282,8 +282,8 @@ fn religion_preferences(g: &Game, p: PlayerId, n: &Names) -> Vec<TechType> {
     let leader = pl.personality_type.map(|l| &d.leader_heads[l]);
     let mut prefs: Vec<TechType> = Vec::new();
     // Civ lore religions first (the dwarves' Runes of Kilmorph, the elves' Fellowship of Leaves:
-    // `civs::tech_goals`).
-    prefs.extend(crate::civs::tech_goals(g, p).religion.and_then(|t| n.tech(t)));
+    // `ext::tech_goals`).
+    prefs.extend(crate::ext::tech_goals(g, p).religion.and_then(|t| n.tech(t)));
     // The leader's favourite religions, when the data sets them (FfH leaves these NONE by default).
     if let Some(r) = leader.and_then(|l| l.favorite_early_religion) {
         prefs.extend(d.religions[r].tech_prereq);

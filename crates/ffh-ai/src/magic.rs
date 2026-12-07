@@ -877,7 +877,7 @@ fn summon_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> i32 {
             if info.permanent_unit_create || g.plot_distance(x, y, tx, ty) != 1 {
                 return 0;
             }
-            let (num, den) = crate::traits::summon_turns(g, p); // trait-play
+            let (num, den) = crate::ext::summon_factor(g, p); // trait-play
             summon_strike(g, p, ut, tp) * n * num / den
         }
         Ctx::Turn { v } => {
@@ -885,7 +885,7 @@ fn summon_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> i32 {
                 // A unit for good (it pays support like any other): while at war or with enemies
                 // about.
                 let near = v.danger_at(here) > 0 || v.at_war();
-                return if near { strength * 10 * n } else { crate::traits::peace_summon(g, p, strength, n) }; // trait-play
+                return if near { strength * 10 * n } else { crate::ext::peace_summon(g, p, strength, n) }; // trait-play
             }
             // It attacks what `casting::summons_attack` picks: of the plots with enemies next to a
             // plot it reaches with moves left (its own moves, the caster's way of moving), the one
@@ -922,7 +922,7 @@ fn summon_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> i32 {
                     }
                 }
             }
-            let (num, den) = crate::traits::summon_turns(g, p); // trait-play
+            let (num, den) = crate::ext::summon_factor(g, p); // trait-play
             best.map_or(0, |(_, value)| value) * 4 / 5 * n * num / den
         }
     }
@@ -982,11 +982,11 @@ pub fn choose_turn_spell(g: &Game, v: &View, u: UnitId) -> Option<(SpellType, i3
 pub fn choose_turn_spell_from(g: &Game, v: &View, u: UnitId, castable: &[SpellType]) -> Option<(SpellType, i32)> {
     let mut best: Option<(SpellType, i32)> = None;
     for &s in castable {
-        if !crate::world_spells::ready(g, g.units[u].owner, s) {
+        if !crate::ext::may_cast(g, g.units[u].owner, s) {
             continue;
         }
         let value = turn_value(g, v, u, s).unwrap_or_else(|| crate::casting::ffh_value(g, u, s));
-        let value = crate::civs::spell_value(g, u, s, value);
+        let value = crate::ext::spell_value(g, u, s, value);
         if value > best.map_or(0, |(_, b)| b) {
             best = Some((s, value));
         }

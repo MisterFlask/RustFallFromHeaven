@@ -845,7 +845,7 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         if hunt(g, v, grp, u) {
             break 'chain JobKind::Intercept;
         }
-        if crate::traits::raid(g, v, grp, u) { break 'chain JobKind::TraitRaid; } // trait-play
+        if crate::ext::field_job(g, v, grp, u) { break 'chain JobKind::TraitRaid; } // trait-play
         // A barbarian operation's stack still gathering, with nothing left to hunt.
         if crate::campaign::act(g, v, grp, u, false) {
             break 'chain JobKind::Besiege;
@@ -900,7 +900,7 @@ fn garrison_fill(g: &mut Game, v: &mut View, u: UnitId, here: PlotIdx) -> bool {
 /// stack pillages before its orders (`traits::before_army`). True only when the group is gone.
 fn merge(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
     merge_here(g, v, grp, here);
-    crate::traits::before_army(g, v, grp); // trait-play
+    crate::ext::before_army(g, v, grp); // trait-play
     !alive(g, grp)
 }
 

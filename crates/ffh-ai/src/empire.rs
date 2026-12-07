@@ -36,7 +36,7 @@ fn hurry(g: &mut Game, p: PlayerId) {
     let at_war = crate::production::civ_enemies_at_war(g, p) || crate::diplomacy::preparing_target(g, g.players[p].team).is_some();
     let reserve = 30 + 5 * g.players[p].cities.len() as i32;
     // Gold a civilization keeps (the Khazad's vault level) is not spent.
-    let reserve = reserve + crate::civs::gold_floor(g, p);
+    let reserve = reserve + crate::ext::gold_floor(g, p);
     for c in g.players[p].cities.clone() {
         // (A field unit ordered for the army goes to the army: not the city's emergency.)
         let for_army = g.cities[c].order_queue.first().is_some_and(|o| crate::armies::is_army_order(g, o));
@@ -174,8 +174,7 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     for k in 0..CommerceType::NUM {
         v += info.specialist_extra_commerce[k] * pl.cities.iter().map(|&c| g.cities[c].specialist_population).sum::<i32>() * 8;
     }
-    let v = crate::cards_economy::civic_value(g, p, civic, v); // the cards (docs/CARDS.md)
-    let v = crate::civs::civic_value(g, p, civic, v); // civ-mechanics
+    let v = crate::ext::civic_value(g, p, civic, v); // the cards (docs/CARDS.md), civ-mechanics
     // The military civic (docs/MUSTER.md, section 9): while the soldiers' upkeep curve costs gold
     // its commissions would lift (or lift now, held), it wins its category outright; otherwise it
     // is valued by its other terms (its FFH2 free units are gone, and nothing here valued them).
@@ -199,7 +198,7 @@ fn civics(g: &mut Game, p: PlayerId) {
         return;
     }
     // Re-evaluate at most every 10 turns per player (staggered), as revolutions cost anarchy.
-    let (period, min_gain) = crate::traits::civic_cadence(g, p); // trait-play
+    let (period, min_gain) = crate::ext::civic_cadence(g, p, (10, crate::valuation::CIVIC_SWITCH_GAIN)); // trait-play
     if (g.game_turn() + p.0 as i32) % period != 0 && !crate::finance::civics_due(g, p) { // bankruptcy-guard
         return;
     }
@@ -271,7 +270,7 @@ fn religion(g: &mut Game, p: PlayerId) {
         }
         let mut v = religion_value(g, p, r);
         if current == Some(r) {
-            v += crate::traits::religion_stickiness(g, p); // conversion costs anarchy (trait-play)
+            v += crate::ext::religion_stickiness(g, p, 15); // conversion costs anarchy (trait-play)
         }
         if best.map_or(true, |(_, b)| v > b) {
             best = Some((r, v));
@@ -294,10 +293,10 @@ fn sliders(g: &mut Game, p: PlayerId) {
     }
     let gold = g.players[p].gold;
     // Gold a civilization keeps (the Khazad's vault level) does not pay a deficit either.
-    let reserve = 20 + 5 * g.players[p].cities.len() as i32 + crate::civs::gold_floor(g, p);
+    let reserve = 20 + 5 * g.players[p].cities.len() as i32 + crate::ext::gold_floor(g, p);
     // A civilization that saves (the Khazad's vaults) keeps a gold rate that reaches its target
     // in about 20 turns, but never below 30% research for it.
-    let target = crate::civs::gold_target(g, p);
+    let target = crate::ext::gold_target(g, p);
     let saving = if target > gold { (target - gold + 19) / 20 } else { 0 };
     let mut culture = crate::victory::culture_slider(g, p); // victory-pursuit
     loop {

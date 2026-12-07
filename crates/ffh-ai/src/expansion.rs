@@ -106,7 +106,7 @@ pub fn settler_choice(ai: &Ai, g: &Game, c: CityId, p: PlayerId, threat: i32, de
             None => No,
         };
     }
-    let mut max_settlers = (((ctx.n_cities + 1) / 2).max(1) + crate::traits::extra_settlers(g, p)).min(area_sites); // trait-play
+    let mut max_settlers = (((ctx.n_cities + 1) / 2).max(1) + crate::ext::extra_settlers(g, p)).min(area_sites); // trait-play
     // C++ AI_chooseProduction: no settlers while in financial trouble.
     if ctx.broke && crate::economy::spend_pct(g, p) < 20 {
         return No;
@@ -119,7 +119,7 @@ pub fn settler_choice(ai: &Ai, g: &Game, c: CityId, p: PlayerId, threat: i32, de
     // its happy cap gains nothing from growing, so it builds settlers at once.
     let min_pop = if ctx.happy_room <= 0 { 1 } else if ctx.food_surplus >= 3 { 4 } else { 3 };
     // An Expand probe: more settlers at a time, from smaller cities (probes.rs).
-    let (max_settlers, min_pop) = crate::probes::settler_limits(g, p, max_settlers, min_pop, area_sites);
+    let (max_settlers, min_pop) = crate::ext::settler_limits(g, p, (max_settlers, min_pop), area_sites);
     if settlers >= max_settlers {
         return No;
     }
@@ -182,7 +182,7 @@ pub fn prepare_escorts(g: &mut Game, p: PlayerId) {
         }
         let Some(u) = escort_unit(g, c) else { continue };
         // (Nothing goes in front of a world ritual under way.)
-        let append = building_settler || crate::world_rituals::locked(g, c);
+        let append = building_settler || crate::ext::city_locked(g, c);
         crate::trace!(g, p, "{}: escort {} for the settler", g.cities[c].name, g.d.units[u].base.type_);
         crate::production_alloc::push(g, crate::production_alloc::Writer::Expansion, c, OrderType::ORDER_TRAIN, u.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, append, false);
     }

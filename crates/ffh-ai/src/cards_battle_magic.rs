@@ -49,7 +49,7 @@ pub fn trains_for_itself(d: &GameData, t: UnitType) -> bool {
     tt.homunculus == Some(t) || tt.army_units.contains(&t)
 }
 
-/// Once a turn (`cards::TURNS`): the familiars, then one training order.
+/// Once a turn (`ext::content_turn`): the familiars, then one training order.
 pub fn turn(g: &mut Game, v: &crate::view::View) {
     let p = v.p;
     familiars(g, p);

@@ -1,5 +1,5 @@
 //! The AI's use of batch B7's cards (docs/CARDS.md; the rules are
-//! `ffh_core::ffh::cards::world_spells_2`), once a turn from `cards::turn`, before the units move.
+//! `ffh_core::ffh::cards::world_spells_2`), once a turn from `ext::content_turn`, before the units move.
 //! The moments are the ones an expert would pick; the choices are ad hoc (CLAUDE.md, "AI changes":
 //! the cards are a rules change).
 //!
@@ -37,7 +37,7 @@ pub const DECREE_MIN_PLOTS: usize = 8;
 /// The most turns a city takes to finish a ritual the AI starts.
 pub const RITUAL_MAX_TURNS: i32 = 8;
 
-/// The batch's turn (`cards::TURNS`).
+/// The batch's turn (`ext::content_turn`).
 pub fn turn(g: &mut Game, v: &View) {
     let p = v.p;
     if v.barbarian || !g.players[p].alive {

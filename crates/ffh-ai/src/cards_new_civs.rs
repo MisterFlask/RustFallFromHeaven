@@ -29,7 +29,7 @@ pub const FREE_CITY_ODDS: i32 = 2;
 /// The defenders a city with a Mirror Gate should hold.
 pub const GATE_GARRISON: usize = 2;
 
-/// The batch's turn (`cards::TURNS`).
+/// The batch's turn (`ext::content_turn`).
 pub fn turn(g: &mut Game, v: &View) {
     if v.barbarian {
         return;

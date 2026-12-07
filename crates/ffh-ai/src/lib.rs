@@ -44,6 +44,7 @@ pub mod crusade;
 pub mod diplomacy;
 pub mod economy;
 pub mod empire;
+pub mod ext;
 pub mod events;
 pub mod expansion;
 pub mod finance;
@@ -178,7 +179,7 @@ impl Controller for Ai {
         let seen = self.played.lock().unwrap().insert(p, turn) == Some(turn);
         let first_call = !seen && !g.players[p].units.iter().any(|&u| g.units.contains(u) && g.unit_has_moved(u));
         if first_call {
-            lanun_khazad::delve_travel(g, p); // units take the Khazad's tunnels before they play
+            ext::start_turn(g, p); // units take the Khazad's tunnels before they play
         }
         // The first call's empire decisions read only the view's header (diplomacy, offers, the
         // exposure diagnostic), and the view is rebuilt after them: analyse it now only when the
@@ -228,13 +229,10 @@ impl Controller for Ai {
             v.forecasts = forecasts;
             v.analyze(g);
             vassals::direct_vassals(g, p, military::war_target(g, &v));
-            civs::turn(self, g, &mut v); // civ-mechanics
-            traits::turn(g, &v); // trait-play
+            ext::empire_turn(self, g, &mut v); // civ-mechanics, trait-play
             governor::turn(self, g, p); // governed cities: priorities, empire orders (docs/GOVERNORS.md)
             armies::prepare(g, p); // garrisons, main army target size, commissions (docs/ARMIES.md)
-            cards::turn(g, &v); // the great-person cards' content: world spells, rituals (docs/CARDS.md)
-            world_rituals::turn(g, &v); // the civilization's world ritual (docs/CARDS.md)
-            lanun_khazad::turn(g, &v); // the Lanun's storm, the Khazad's tunnels (docs/CARDS.md)
+            ext::content_turn(self, g, &mut v); // the cards, the world ritual, the Lanun's storm and the Khazad's tunnels (docs/CARDS.md)
             outposts::turn(g, p); // outposts raised to cities (docs/NAVAL.md, 9.2)
             caravans::turn(self, g, p); // a Caravan for a trade route (docs/TRADE.md, section 8)
         }
@@ -248,10 +246,7 @@ impl Controller for Ai {
             armies::reinforce(g, p); // muster stationary main army and place remaining empire orders
         }
         squads::turn(g, p); // and for the battles it defends
-        if !v.barbarian {
-            cards::end_turn(g, p); // the cards' content that acts once the units have moved
-        }
-        sea_ice::end_turn(g, p); // Icebreak near our cities (ffh_core world_ritual_spells::illians)
+        ext::end_turn(g, p, v.barbarian); // content that acts once the units have moved; Icebreak near our cities
         casting::end_turn(g, &v);
         // Spells may have summoned units or used moves: make sure nothing is left ready.
         units::finalize(g, p);
@@ -388,7 +383,7 @@ impl Controller for Ai {
     }
 
     fn choose_free_promotion(&self, g: &Game, p: PlayerId, _u: UnitId, options: &[PromotionType]) -> Option<PromotionType> {
-        cards_economy::choose_free_promotion(g, p, options)
+        ext::free_promotion(g, p, options)
     }
 
     /// This game's commissions (docs/MUSTER.md, section 8): a commissioned army's soldier takes
@@ -398,7 +393,7 @@ impl Controller for Ai {
     }
 
     fn choose_free_bonus(&self, g: &Game, p: PlayerId, _c: CityId, _b: BuildingType, options: &[BonusType]) -> Option<BonusType> {
-        cards_economy::choose_free_bonus(g, p, options)
+        ext::free_bonus(g, p, options)
     }
 }
 
@@ -420,7 +415,5 @@ fn telemetry_intents(g: &Game, p: PlayerId) {
     g.tel_intent(p, "finance", || finance.to_string());
     let team = g.players[p].team;
     g.tel_intent(p, "war_prep", || diplomacy::preparing_target(g, team).map_or_else(|| "none".to_string(), |t| format!("team {}", t.0)));
-    if let Some(pr) = probes::probe(g, p) {
-        g.tel_intent(p, "probe", || probes::name(pr).to_string());
-    }
+    ext::intents(g, p);
 }
