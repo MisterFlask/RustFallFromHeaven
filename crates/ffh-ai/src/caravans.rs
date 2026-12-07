@@ -789,26 +789,25 @@ pub fn civic_value(g: &Game, p: PlayerId, routes: i32, coastal: i32) -> i32 {
     n * route_worth_x100(g, p) * 4 / 100
 }
 
-/// The commerce (x100 a turn) a civic's routes are worth to player `p` (Phase 4b, civics): the
-/// routes it adds (`trade_routes`, and `coastal_trade_routes` when `p` has a coastal city) only
-/// while `p`'s routes fill its limit, as many as it has cities that may still be an origin, at
-/// what its routes pay ([`route_worth_x100`]); the foreign routes a no-foreign-trade civic closes,
-/// at what they pay. For a civic `held`, what dropping it would cost: the routes past the limit
-/// without it.
+/// The commerce (x100 a turn) a civic's routes are worth to player `p` (Phase 4b, civics).
+/// Adopted: the routes it adds (`trade_routes`, and `coastal_trade_routes` when `p` has a coastal
+/// city), only while `p`'s routes fill its limit (a slot no route fills is worth nothing yet): the
+/// slots it leaves free over the routes `p` has, as many as `p` has cities that may still be an
+/// origin, at what its routes pay ([`route_worth_x100`]). Held: nothing for them, as the rules read
+/// the limit only when a route is established (docs/TRADE.md, 3.1): the routes past the limit
+/// without it stay. A no-foreign-trade civic: less the foreign routes it closes, at what they pay
+/// (held, those it keeps closed, which reopen when it is dropped).
 pub fn civic_route_commerce_x100(g: &Game, p: PlayerId, info: &CivicInfo, held: bool) -> i32 {
     let mut v = 0;
     let has_coast = g.players[p].cities.iter().any(|&c| g.cities.contains(c) && g.city_is_route_coastal(c));
     let k = info.trade_routes + if has_coast { info.coastal_trade_routes } else { 0 };
-    if k != 0 {
+    if k > 0 && !held {
         let limit = g.player_route_limit(p) + if has_coast { g.player_coastal_route_extra(p) } else { 0 };
         let used = g.player_routes_used(p);
-        let n = if held {
-            (used - (limit - k)).clamp(0, k.max(0))
-        } else {
+        if used >= limit {
             let origins = g.players[p].cities.iter().filter(|&&c| g.cities.contains(c) && !g.cities[c].outpost && g.city_origin_used(c) < g.city_origin_limit(c)).count() as i32;
-            if used >= limit { k.min(origins) } else { 0 }
-        };
-        v += n * route_worth_x100(g, p);
+            v += (limit + k - used).clamp(0, k).min(origins) * route_worth_x100(g, p);
+        }
     }
     if info.no_foreign_trade {
         let foreign: i32 = g.player_routes(p).into_iter().filter(|&r| g.cities.contains(g.routes[r].destination) && g.cities[g.routes[r].destination].owner != p).map(|r| route_pays(g, r)).sum();
@@ -847,6 +846,40 @@ mod tests {
         let t = g.caravan_unit_type().unwrap();
         let (x, y) = (g.cities[c].x, g.cities[c].y);
         g.player_init_unit(p, t, x, y, Some(UnitAIType::UNITAI_UNKNOWN), None)
+    }
+
+    /// A civic's routes (Foreign Trade's) are worth their pay adopted only while the routes fill
+    /// the limit, and nothing held: the rules read the limit only when a route is established, so
+    /// the routes past the limit without the civic stay when it is dropped.
+    #[test]
+    fn a_civic_route_slot_is_worth_a_route_only_adopted_and_filling_the_limit() {
+        let (mut g, p, cities) = three_cities();
+        let d = g.d;
+        let ft = &d.civics[d.t::<CivicType>("CIVIC_FOREIGN_TRADE")];
+        assert!(ft.trade_routes > 0 && !ft.no_foreign_trade);
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, false), 0, "no route yet: the slots it adds are not needed");
+        let limit = g.player_route_limit(p) + g.player_coastal_route_extra(p);
+        assert_eq!(limit, 2);
+        for (o, d) in [(cities[0], cities[1]), (cities[1], cities[2])] {
+            let u = caravan_at(&mut g, p, o);
+            g.unit_establish_route(u, d, [None, None]).unwrap();
+        }
+        // The limit filled, one city (the third) may still be an origin: one route more.
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, false), route_worth_x100(&g, p));
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, true), 0, "held: dropping it ends no route");
+        // A route past the limit (as the civic's slot leaves when it is dropped): the civic adopted
+        // again only gives that slot back.
+        g.players[p].trade_routes += 1;
+        let u = caravan_at(&mut g, p, cities[2]);
+        g.unit_establish_route(u, cities[0], [None, None]).unwrap();
+        g.players[p].trade_routes -= 1;
+        assert_eq!(g.player_routes_used(p), limit + 1);
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, true), 0);
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, false), 0, "every city is an origin already");
+        g.cities[cities[0]].extra_trade_routes += 1;
+        let has_coast = cities.iter().any(|&c| g.city_is_route_coastal(c));
+        let k = ft.trade_routes + if has_coast { ft.coastal_trade_routes } else { 0 };
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, false), (k - 1).min(1) * route_worth_x100(&g, p));
     }
 
     #[test]
