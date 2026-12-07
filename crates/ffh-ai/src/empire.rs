@@ -107,7 +107,7 @@ fn research(g: &mut Game, p: PlayerId) {
 /// ([`derived_value`]; Phase 4b, civics, one option at a time: docs/AI_LOG.md). The others keep
 /// their XML weight and hand constants ([`old_value`]).
 fn derived_option(option: &str) -> bool {
-    matches!(option, "CIVICOPTION_LABOR")
+    matches!(option, "CIVICOPTION_LABOR" | "CIVICOPTION_ECONOMY")
 }
 
 /// Value of running `civic` (AI heuristic), in civic points.
@@ -155,11 +155,7 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let pl = &g.players[p];
     let n = pl.cities.len() as i32;
     let pop = pl.total_population;
-    // Conquest (`bMilitaryFoodProduction`): a city training a military unit puts its whole food
-    // surplus into the unit and stops growing, and production trains units most of the time.
-    // Its XML weight (700 a city) outbid every other economy civic, so most civs ran it and their
-    // cities stalled; it gets none, and is valued like any civic by its other terms.
-    let mut v = if info.military_food_production { 0 } else { info.ai_weight * n.max(1) };
+    let mut v = info.ai_weight * n.max(1);
     if pl.personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic)) {
         v += 300 + 50 * n;
     }
@@ -265,7 +261,7 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
 }
 
 /// What `info` changes in city `c`, in civic points: the yields (the improvements worked, the
-/// yield modifiers, the food each citizen eats), the military
+/// yield modifiers, the food each citizen eats, Conquest's food into units), the military
 /// production on the unit trained, the commerce modifiers, the specialists' commerce, the
 /// happiness and health, the specialists ([`specialist_value`]).
 fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>, held: bool, cw: &[i32; CommerceType::NUM]) -> i32 {
@@ -299,6 +295,14 @@ fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>
         y[0] += (d.defines.food_consumption_per_population - info.food_consumption_per_population) * city.population;
     }
     let training = g.city_production_unit(c);
+    // Conquest (`military_food_production`): a city training a military unit puts its food
+    // surplus into the unit and stops growing. The food is lost in every city with a surplus, as
+    // the cities train units much of the time a civic is held (counted at the cities training one
+    // at the review, the rule looked free between wars, and a third of the civs ran Conquest and
+    // stopped growing); its hammers go to military power, which the derivation leaves out.
+    if info.military_food_production {
+        y[0] -= (g.city_yield_rate(c, YieldType::YIELD_FOOD) - g.city_food_consumption(c, false, 0)).max(0);
+    }
     v += civic_food_value(g, c, y[0], held) + y[1] * wp + y[2] * wc;
     // Military production: the hammers it adds to the unit the city trains now.
     if training.is_some_and(|u| d.units[u].attack_rating() > 0) {
