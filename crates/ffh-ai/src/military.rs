@@ -816,8 +816,7 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
             Healed::Done => break 'chain JobKind::Heal,
             Healed::Continue(ng, nu) => (grp, u) = (ng, nu),
         }
-        // The allocator's defence first (military_alloc.rs), then today's peril rule.
-        if crate::military_alloc::defend(g, v, grp, here) || defend_city(g, v, grp, u, here) {
+        if defend_city(g, v, grp, u, here) {
             break 'chain JobKind::DefendCity;
         }
         if escort(g, v, grp, u, here) {
@@ -1179,15 +1178,14 @@ fn heal(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> Healed {
             g.unit_join_group(o, Some(ng), true);
         }
         let (heal_grp, go_grp, go_head) = if head_wounded { (grp, ng, first) } else { (ng, grp, u) };
-        // The healthy part that leaves in a new group stays in the stack's operation, with its
-        // saved mission (docs/AI_ARCHITECTURE.md, 6.2 step 3: continuity).
-        if go_grp == ng && crate::switches::SPLIT.on(g, p) {
+        // The healthy part that leaves in a new group (the head is the wounded one) stays in the
+        // stack's operation, with its saved mission (docs/AI_ARCHITECTURE.md, 6.2 step 3:
+        // continuity); otherwise it is in no operation until the next turn's plan.
+        if go_grp == ng && alive(g, ng) {
             if let Some(i) = v.campaign.op_of(grp) {
                 v.campaign.ops[i].groups.push(ng);
                 let (mission, plot) = (g.groups[grp].ai_mission_ai_type, g.group_ai_get_mission_ai_plot(grp));
-                if alive(g, ng) {
-                    g.group_ai_set_mission_ai(ng, mission, plot, None);
-                }
+                g.group_ai_set_mission_ai(ng, mission, plot, None);
                 g.tel_decision(p, "military", "heal_split_kept", "op", g.groups[ng].units.len() as i64, String::new);
             }
         }
