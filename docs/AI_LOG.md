@@ -276,7 +276,7 @@ Quick, telemetry off, base `84c1fba`. Forks as in the workers' entry below.
      domain); a building's own gold commerce (a Market's) is still read at the gold column's 80
      (`BUILDING_COMMERCE_WEIGHTS`), not at `gold_points`.
 
-## Worker jobs by what the citizens work (2026-12-07; Phase 4b, workers; kept)
+## Worker jobs by what the citizens work (2026-12-07; Phase 4b, workers; kept on judgment)
 
 docs/AI_ARCHITECTURE.md, 5.3 and Build status row 4b. `workers::build_value` priced an
 improvement by its yield change, weighted by the working city's needs:
@@ -388,6 +388,19 @@ forks this matched an off side resumed from the same save, value for value.
      returns when the capture killed the unit, and `spell_steal` stops when its war killed the
      caster or the target (the gold entry above). Both guards fire only where the game panicked
      before. Seed 5 now finishes its 300 turns.
+   - *The counters of the unit killed in its capture* (the review's finding). The move had
+     already taken the unit off its old plot, and its death took it off that plot's area, power,
+     AI-unit, animal, outside-unit and sight counts a second time. `unit_set_xy` now does the old
+     plot's bookkeeping only for a unit in that plot's list (only `unit_set_xy` adds units to a
+     plot or takes them off, and the harness already checks that every live unit is in its
+     plot's list, so only the capture's window changes). `ffh-harness`'s invariants now recount
+     each area's units, units a player and animals a player from the live units. `ffh-stress`
+     with the check every turn, seeds 1-12 (the branch): no area count failed; seeds 1-4, 8, 9
+     and 11 finished, and seeds 5, 6, 7, 10 and 12 stopped on the vassal invariants (a vassal's
+     peace or open borders disagreeing with its master's, turns 160-251). Those predate the
+     branch: on `445a2ae2` seeds 5 and 12 stop on the same open-borders invariant (turns 270 and
+     222). Not done: the capture that killed its unit was never identified in these games, so no
+     situation test reproduces it and the new invariant has not been seen to fire on it.
    - *CPU* (`ffh stats`, seeds 1-24, base and change back to back, one CPU slot a batch; the
      cleaned code plays the guardrail's games, checksums equal on 23 seeds and seed 5 its fixed
      game):
@@ -428,16 +441,36 @@ forks this matched an off side resumed from the same save, value for value.
      -18.6% (t -1.58), angry citizens 8.6 -> 18.6 (t 3.04); cities lost to barbarians 3.88 ->
      4.83 a game (t 1.06), eliminations 1.29 -> 1.67 (t 1.30).
    - *Probes* (the turn-100 military is lower, so docs/PROBES.md's check: Rush and Horde in slot
-     0 forced to the Hippus, seeds 1-6, telemetry on, base `e93cb0c9` (the games of `5e307b8d`)
-     against the change; the probe plays the change's economy too, so this reads the pair, not
-     the standard AI alone; N = 6):
-     - Rush: it took 5.8 cities a game on the base and 3.0 with the change, was eliminated in 2
-       of 6 games (0 on the base), and ended with 3.0 cities against 7.0; across the games
-       cities taken civ from civ 112 -> 90, eliminations 23 -> 10. The lower early military did
-       not open the standard AI to an early rush.
-     - Horde: it took 2.5 cities a game against 1.8 and lost 2.2 against 3.3 (7.8 cities at the
-       end against 6.3); across the games cities taken civ from civ 103 -> 74, eliminations
-       17 -> 14, cities taken by barbarians 13 -> 26 (the guardrail's lean, above).
+     0, telemetry on, base `e93cb0c9` (the games of `5e307b8d`) against the change).
+     - *The first reading* (N = 6, the probe forced to the Hippus) *read the pair, not the
+       standard AI:* the probe played the change's economy too, so the Rush's 3.0 cities taken
+       against 5.8 did not say the standard AI held better (the review's finding). The Rush's
+       turn-50 army there was 19% smaller with the change; held on the old value it is 15%
+       smaller in the same six games, so most of that was the game around it.
+     - *The probe held on the old value:* in the change's arm a throwaway switch
+       (`FFH_AI_WORKERS_DERIVED_OFF=<the probe's civilization>`, the base's value verbatim; not
+       on the branch) keeps the probe on the base's value, so only the five standard AIs differ.
+       Seeds 1-6, the probe forced to the Hippus and to the Ljosalfar: N = 12. With the switch
+       off for every player the switch build plays the base's games (checksums equal on seeds 1
+       and 2, and on the Rush's seed 1); with no switch, the change's.
+     - *Rush:* it took 4.83 cities a game on the base and 3.42 with the change (t -1.14; up on 6
+       games, down on 6), lost 1.83 and 1.83, and ended with 5.17 against 3.92; eliminated once
+       in each arm. Its turn-50 army is the same (17.3 against 16.2), the standard AIs' a little
+       larger (29.7 -> 31.3, t 1.73), and by turn 100 the standard AIs field 57.3 -> 65.6 units
+       (+14%, t 2.00, up in 8 of 12): attacked early, the change arms more. They lost 12.3 ->
+       12.8 cities a game to civilizations (t 0.36) and 2.25 -> 1.75 to barbarians; eliminations
+       35 -> 26 across the games (t -1.15), cities taken by barbarians 45 -> 31 (t -1.80).
+     - *Horde:* it took 2.17 cities a game against 3.08 (t 1.51; up in 8, down in 2), lost 2.00
+       against 1.17 (t -1.97), and ended with 7.17 against 8.17; eliminated once on the base,
+       never with the change. The standard AIs' military is flat (turn 100 67.4 -> 66.0, t -0.35),
+       their turn-100 improvements and research lower (-9%, t -1.75; -20%, t -1.45). They lost
+       9.17 -> 10.25 cities a game to civilizations (t 1.57) and 2.25 -> 3.17 to barbarians
+       (t 1.27); eliminations 33 -> 22 across the games (t -3.19), cities taken by barbarians
+       33 -> 47 (t 1.28).
+     - *Read together:* the lower peacetime military at turn 100 does not open the standard AI to
+       an early rush (attacked, it out-arms the Rush), and the Horde leans better against it,
+       about one more city a game, not significant at N = 12. Neither is a massive delta; the
+       Horde's lean and the barbarians' are next 3.
    - *Fallow* (the review's finding): an owner that ignores food (the Infernals) gets no food
      from its plots (`plot_calculate_yield`), but the improvement's yield change
      (`plot_calculate_improvement_yield_change`) has no such test, so the value counted a
@@ -454,7 +487,8 @@ forks this matched an off side resumed from the same save, value for value.
      a median seed -18%), and so is the military (-10%). On the older base `84c1fba` turn-300
      techs were flat (+2% and +3%, t 0.7 and 0.9). Not a gain the guardrail shows: kept on
      judgment (the value is read from the rules where three judgments decided three quarters of
-     the choices, and the firings do what it prices). Its food is not derived (next 2).
+     the choices, and the firings do what it prices); the probes with the probe held on the old
+     value show no opening to an early rush. Its food is not derived (next 2).
    - *Next 1: idle workers and the early dip.* 6.6% of the decisions now find nothing worth
      building within 8 turns. Before turn 100 improvements are 16-18% fewer and research 9-18%
      lower: a plot no citizen works within the horizon is worth nothing, and a Cottage's Town
@@ -470,6 +504,13 @@ forks this matched an off side resumed from the same save, value for value.
      (the growths within the horizon, the flat weight to the cap) were measured and not kept: the
      cities ended 29% and 15% smaller (the entry above, "Worker food by the growths it brings, or
      to the cap"). The flat food stays, a judgment.
+   - *Next 3: barbarian losses and eliminations lean higher* (the moved base, seeds 1-24; the
+     review's finding). Cities taken by barbarians 3.88 -> 4.83 a game (t 1.06; up on 12 seeds,
+     down on 6), the starting civilizations' 84 -> 105 in all (up on 14 of 24, down on 6);
+     eliminations 1.29 -> 1.67 a game (t 1.30; up on 12, down on 6). Not significant, but
+     one-sided seed by seed, and the Horde probe leans the same way (above). Not examined: whether
+     it is the early dip (fewer improvements and a smaller army at turn 100, where the barbarians
+     press). Count the barbarian captures by turn and by the city's defenders before tuning.
    - *Chops* still weigh the feature's yields with the old weights
      (`valuation::worker_food_weight`, `worker_commerce_weight`): 616 decisions.
    - *Instruments kept:* `ffh resume --save-at T1,.. --save-to PREFIX`. The plot facts of
