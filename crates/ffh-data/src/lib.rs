@@ -87,6 +87,15 @@ macro_rules! game_data {
             /// illusion, a charm, a heal or an attack, and not a Wonder's outcome), in id order.
             /// It reads only these instead of every spell, for each fighter of each battle plan.
             pub battle_spells: Vec<SpellType>,
+            /// Derived at load: the promotions with a battle value the engagement reads per
+            /// fighter or per pair (`damage_vs`, `resist_vs`, `armor`, `armor_piercing`, `pursuit`,
+            /// `attack_damage_type`, `first_melee_pattern`, `heal_behind`, `damage_vs_guards`,
+            /// `naval_damage_vs`), in id order. Those reads scan this short list instead of every
+            /// promotion.
+            pub battle_promotions: Vec<PromotionType>,
+            /// Derived at load: for each unit type, the unit classes it upgrades to
+            /// (`UnitInfo::upgrade_unit_class`), in class id order.
+            pub upgrade_classes: IdxVec<UnitType, Vec<UnitClassType>>,
         }
 
         /// (data file, registry class) for every info table, in load order.
@@ -113,7 +122,7 @@ macro_rules! game_data {
                 )*
                 let defines = Defines::from_map(&define_map);
                 // (derived tables are filled by `GameData::derive`)
-                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), guard_muster_buildings: Vec::new(), guard_unit_buildings: Vec::new(), default_guard_unit: None, bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), kit_promotions: Vec::new(), battle_spells: Vec::new() }
+                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), guard_muster_buildings: Vec::new(), guard_unit_buildings: Vec::new(), default_guard_unit: None, bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), kit_promotions: Vec::new(), battle_spells: Vec::new(), battle_promotions: Vec::new(), upgrade_classes: IdxVec::new() }
             }
 
             /// Everything loaded, one `(name, Debug text)` line per table entry, in a fixed order
@@ -473,6 +482,8 @@ impl GameData {
             self.promotions.keys().filter(|&p| self.promotions[p].promotion_combat_mod > 0).collect();
         self.magic_promotions = self.promotions.keys().filter(|&p| self.promotions[p].magic.any()).collect();
         self.kit_promotions = self.promotions.keys().filter(|&p| self.promotions[p].kit.any()).collect();
+        self.battle_promotions = self.promotions.keys().filter(|&p| Self::is_battle_promotion(&self.promotions[p])).collect();
+        self.upgrade_classes = IdxVec::from_fn(self.units.len(), |u| self.unit_classes.keys().filter(|&c| self.units[u].upgrade_unit_class[c]).collect());
         self.check_perk_traits();
         self.derive_engagements();
         // (After `derive_engagements`, which marks the Wonders' outcomes.)
@@ -838,6 +849,20 @@ impl GameData {
     /// Whether [`GameData::engage_battle_spells`] can pick `spell` for some caster: not a Wonder's
     /// outcome (cast through the Wonder only), and of one of the kinds it sorts into
     /// [`BattleSpells`] (an illusion, a charm, a heal, an attack). The list `battle_spells`.
+    /// Whether promotion `p` has a value of [`Self::battle_promotions`].
+    fn is_battle_promotion(p: &PromotionInfo) -> bool {
+        p.damage_vs.iter().any(|&v| v != 0)
+            || p.resist_vs.iter().any(|&v| v != 0)
+            || p.armor != 0
+            || p.armor_piercing
+            || p.pursuit
+            || p.attack_damage_type.is_some()
+            || p.first_melee_pattern.is_some()
+            || p.heal_behind != 0
+            || p.damage_vs_guards != 0
+            || p.naval_damage_vs.iter().any(|&v| v != 0)
+    }
+
     fn is_battle_spell(spell: &SpellInfo) -> bool {
         !spell.wonder_outcome
             && (spell.battle_illusions.is_some()

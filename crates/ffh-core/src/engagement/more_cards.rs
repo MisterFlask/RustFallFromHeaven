@@ -56,7 +56,7 @@ impl Game {
     pub fn unit_damage_vs_guards(&self, u: UnitId) -> i32 {
         let d = self.d;
         let unit = &self.units[u];
-        d.units[unit.unit_type].damage_vs_guards + d.promotions.keys().filter(|&p| unit.has_promotion[p]).map(|p| d.promotions[p].damage_vs_guards).sum::<i32>()
+        d.units[unit.unit_type].damage_vs_guards + d.battle_promotions.iter().copied().filter(|&p| unit.has_promotion[p]).map(|p| d.promotions[p].damage_vs_guards).sum::<i32>()
     }
 
     /// Whether the committed units `units[range]` that do not sit out beat drums (War Drums): the
@@ -112,7 +112,7 @@ impl Game {
         }
         let Some(class) = d.units[self.units[other].unit_type].unit_class_type else { return 100 };
         let unit = &self.units[u];
-        let more: i32 = d.promotions.keys().filter(|&p| unit.has_promotion[p]).map(|p| d.promotions[p].naval_damage_vs[class]).sum();
+        let more: i32 = d.battle_promotions.iter().copied().filter(|&p| unit.has_promotion[p]).map(|p| d.promotions[p].naval_damage_vs[class]).sum();
         (100 + more).max(0)
     }
 }

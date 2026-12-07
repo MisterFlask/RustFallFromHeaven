@@ -375,7 +375,7 @@ impl Game {
     pub fn unit_engage_damage_vs(&self, u: UnitId, c: Option<UnitCombatType>) -> i32 {
         let Some(c) = c else { return 0 };
         let unit = &self.units[u];
-        self.d.units[unit.unit_type].damage_vs[c] + self.d.promotions.keys().filter(|&p| unit.has_promotion[p]).map(|p| self.d.promotions[p].damage_vs[c]).sum::<i32>()
+        self.d.units[unit.unit_type].damage_vs[c] + self.d.battle_promotions.iter().copied().filter(|&p| unit.has_promotion[p]).map(|p| self.d.promotions[p].damage_vs[c]).sum::<i32>()
     }
 
     /// Unit `u`'s resistance to damage from unit combat `c` (percent less; its type's `resist_vs`
@@ -383,25 +383,25 @@ impl Game {
     pub fn unit_engage_resist_vs(&self, u: UnitId, c: Option<UnitCombatType>) -> i32 {
         let Some(c) = c else { return 0 };
         let unit = &self.units[u];
-        self.d.units[unit.unit_type].resist_vs[c] + self.d.promotions.keys().filter(|&p| unit.has_promotion[p]).map(|p| self.d.promotions[p].resist_vs[c]).sum::<i32>()
+        self.d.units[unit.unit_type].resist_vs[c] + self.d.battle_promotions.iter().copied().filter(|&p| unit.has_promotion[p]).map(|p| self.d.promotions[p].resist_vs[c]).sum::<i32>()
     }
 
     /// Unit `u`'s armor: HP off each physical hit on it (its type's and its promotions').
     pub fn unit_engage_armor(&self, u: UnitId) -> i32 {
         let unit = &self.units[u];
-        self.d.units[unit.unit_type].armor + self.d.promotions.keys().filter(|&p| unit.has_promotion[p]).map(|p| self.d.promotions[p].armor).sum::<i32>()
+        self.d.units[unit.unit_type].armor + self.d.battle_promotions.iter().copied().filter(|&p| unit.has_promotion[p]).map(|p| self.d.promotions[p].armor).sum::<i32>()
     }
 
     /// Unit `u`'s hits ignore armor (its type's or a promotion's `armor_piercing`).
     pub fn unit_engage_piercing(&self, u: UnitId) -> bool {
         let unit = &self.units[u];
-        self.d.units[unit.unit_type].armor_piercing || self.d.promotions.keys().any(|p| unit.has_promotion[p] && self.d.promotions[p].armor_piercing)
+        self.d.units[unit.unit_type].armor_piercing || self.d.battle_promotions.iter().any(|&p| unit.has_promotion[p] && self.d.promotions[p].armor_piercing)
     }
 
     /// Unit `u`'s hits cannot be withdrawn from (its type's or a promotion's `pursuit`).
     pub fn unit_engage_pursuit(&self, u: UnitId) -> bool {
         let unit = &self.units[u];
-        self.d.units[unit.unit_type].pursuit || self.d.promotions.keys().any(|p| unit.has_promotion[p] && self.d.promotions[p].pursuit)
+        self.d.units[unit.unit_type].pursuit || self.d.battle_promotions.iter().any(|&p| unit.has_promotion[p] && self.d.promotions[p].pursuit)
     }
 
     /// Unit `u`'s magic (`magic`) or magic defence in a battle, x100: its sheet's plus its own
