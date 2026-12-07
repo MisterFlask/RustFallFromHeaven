@@ -385,8 +385,9 @@ function runMap(s, e, dt) {
 /** A at plot (x, y): in a plot pick, picks it; with units selected, on our turn, on any plot but
  *  their own, the right-click's move (or attack: its preview was the cursor's hover), onto units
  *  or a city of ours as onto any other plot (B deselects first to select what is there); else the
- *  click (select the units there, on the selection's plot its next group, open our city, show the
- *  plot). Keep in step with pad.js `prompts`. */
+ *  click (select the units there; on the selection's plot its next group and, after the last, our
+ *  city there: units.js `click`; open our city; show the plot). Keep in step with pad.js
+ *  `prompts`. */
 function act(x, y) {
   const h = P.view.h;
   const ev = { pointerType: "pad" };
@@ -654,7 +655,8 @@ function updateLegend() {
     const map = kind === "map";
     const pick = map && !!units.currentMode();
     const sel = !!S.sel;
-    const here = map && sel && !!P.cursor && S.sel.x === P.cursor.x && S.sel.y === P.cursor.y;
+    // On the selection's own plot: what A does there next (truthy: "city", "next" or "same").
+    const here = map && sel && !!P.cursor && S.sel.x === P.cursor.x && S.sel.y === P.cursor.y && (P.view.h.hereStep?.(P.cursor.x, P.cursor.y) ?? "same");
     list = prompts({ kind, pick, sel, here, human: S.status?.phase === "human", details: map ? null : details() });
   }
   const inset = P.view?.insets?.bottom ?? 0;

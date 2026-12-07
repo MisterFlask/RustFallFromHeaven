@@ -161,7 +161,12 @@ test("the prompts say what the buttons do in each layer", () => {
   // moves.
   const go = prompts({ kind: "map", sel: true, human: true });
   assert.deepEqual(go, [["A", "Go"], ["B", "Deselect"], ["X", "Skip"], ["Y", "Orders"], ["LB RB", "Units"]]);
-  // On the selection's own plot, or not our turn: A selects.
+  // On the selection's own plot: the plot's next group, then our city there; with neither, or
+  // when it is not our turn, A selects.
+  assert.equal(prompts({ kind: "map", sel: true, human: true, here: "next" })[0][1], "Next group");
+  assert.equal(prompts({ kind: "map", sel: true, human: true, here: "city" })[0][1], "City");
+  assert.equal(prompts({ kind: "map", sel: true, human: false, here: "city" })[0][1], "City");
+  assert.equal(prompts({ kind: "map", sel: true, human: true, here: "same" })[0][1], "Select");
   assert.equal(prompts({ kind: "map", sel: true, human: true, here: true })[0][1], "Select");
   assert.equal(prompts({ kind: "map", sel: true, human: false })[0][1], "Select");
   assert.deepEqual(keys(prompts({ kind: "map", sel: true })), ["A", "B", "X", "Y", "LB RB"]);

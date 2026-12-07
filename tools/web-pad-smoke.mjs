@@ -15,7 +15,8 @@
 // there; Y gives the focus to the selection's card and B gives it back to the map; Back opens the
 // menu with the focus on its buttons, the D-pad moves it and B closes the menu; on a plot holding
 // other units of ours the prompts still offer A Go, and A sends the selection's move there
-// instead of selecting them; Start ends the
+// instead of selecting them; A on a city of ours that holds units selects them, and again (the
+// prompts saying A Next group, then A City) opens the city; Start ends the
 // turn, the end-turn check's dialog taking the focus and A on "End turn anyway" answering it; a
 // finger on the screen ends the mode. It fails on any console error, page error, failed request or
 // HTTP error, and saves screenshots for review.
@@ -424,6 +425,40 @@ async function run(pw, bin) {
     await press(B.a);
     await until(() => cmds.slice(sent).some((c) => c.c === "move" && c.x === ours.x && c.y === ours.y && JSON.stringify(c.units) === JSON.stringify(sel.units)), "A on a plot with units of ours moves the selection there", 10000);
     step("A onto a plot with units of ours: the move");
+
+    // A city of ours that holds units: A selects them, then (the cursor on the selection's own
+    // plot) goes through the plot's groups and opens the city; the prompts say which.
+    const town = await ev(() => { const S = window.ffh.S; const c = S.view.cities.find((c) => c.owner === S.view.me.player); return c ? { x: c.x, y: c.y } : null; });
+    check(town, "no city of ours");
+    const groups = await ev(([x, y]) => { const S = window.ffh.S; return [...new Set(S.view.units.filter((u) => u.owner === S.view.me.player && u.x === x && u.y === y).map((u) => u.group))].length; }, [town.x, town.y]);
+    check(groups > 0, "the city holds no units of ours");
+    await press(B.b);
+    await wait(() => !window.ffh.S.sel, null, "B: nothing selected");
+    await walk(town);
+    const legend = () => ev(() => document.querySelector(".pad-legend")?.textContent ?? "");
+    await wait(() => /Select/.test(document.querySelector(".pad-legend")?.textContent ?? ""), null, "the prompts offer A Select on the city");
+    await press(B.a);
+    await wait(([x, y]) => { const s = window.ffh.S.sel; return !!s && s.x === x && s.y === y; }, [town.x, town.y], "A selects the city's units");
+    check(!(await ev(() => !!document.querySelector(".modal.city-screen"))), "the A that selects the city's units opens the city");
+    let cityAt = 0;
+    for (let i = 1; i <= groups && !cityAt; i++) {
+      await wait(() => /A\s*(City|Next group)/.test(document.querySelector(".pad-legend")?.textContent ?? ""), null, "the prompts offer A City or A Next group on the selection's plot");
+      const says = await legend();
+      if (/A\s*City/.test(says)) await shot("07c-city-prompt");
+      await press(B.a);
+      if (/A\s*City/.test(says)) {
+        await wait(() => !!document.querySelector(".modal.city-screen"), null, "A City opens the city screen");
+        cityAt = i;
+      } else {
+        await page.waitForTimeout(250);
+        check(!(await ev(() => !!document.querySelector(".modal.city-screen"))), "A Next group opened the city");
+      }
+    }
+    check(cityAt, `${groups} presses of A on the city's plot do not open it`);
+    await press(B.b);
+    await wait(() => !document.querySelector(".modal.city-screen"), null, "B closes the city screen");
+    await wait(() => { const c = document.querySelector(".pad-cursor"); return c && !c.hidden; }, null, "the map's cursor after the city screen");
+    step(`A on a city holding units: selected, then the city (press ${cityAt + 1})`);
 
     // Start: End turn; its check's dialog takes the focus, A on "End turn anyway" answers it.
     const turn = await ev(() => window.ffh.S.status.turn);

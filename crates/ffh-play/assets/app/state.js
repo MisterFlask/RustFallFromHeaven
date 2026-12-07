@@ -181,6 +181,21 @@ export function ownUnitsAt(x, y) {
   return unitsAt(x, y).filter((u) => u.owner === h);
 }
 
+/** What a click on a plot holding units of ours selects (units.js `click`, cataclysm.js
+ *  `handleClick`): `{group}`, or `{city: true}` (open our city there instead). `groups`: the
+ *  plot's groups in order; `ready`: the groups that wait for orders; `current`: the selected
+ *  group when the selection stands on this plot, else null. The selection elsewhere: the first
+ *  group that waits, else the first. On the selection's plot: the group after the current one,
+ *  round and round. With `city` (a city of ours is there and the pointer has no double click to
+ *  open it by: a finger, a controller) the city comes after the last group; with several groups,
+ *  the step after the city (`cityShown`: the last step here opened it) is the first group again. */
+export function plotClickStep(groups, ready, current, { city = false, cityShown = false } = {}) {
+  const i = current === null || current === undefined ? -1 : groups.indexOf(current);
+  if (i < 0) return { group: groups.find((g) => ready.includes(g)) ?? groups[0] };
+  if (i === groups.length - 1 && city && !(cityShown && groups.length > 1)) return { city: true };
+  return { group: groups[(i + 1) % groups.length] };
+}
+
 /** The city on a plot (from the map's `city` array, then the view's list), or null. */
 export function cityAt(x, y) {
   if (S.map) {

@@ -87,7 +87,7 @@ export function ownerColor(p) {
 
 export class MapView {
   /** `wrap`: the element holding `canvas.map`, `canvas.minimap` and `.tooltip`; `handlers`:
-   *  `click(x, y, ev)`, `rightClick(x, y, ev)`, `hover(x, y, ev)` (x null when off the map),
+   *  `click(x, y, ev)`, `rightClick(x, y, ev)`, `hereStep(x, y)`, `hover(x, y, ev)` (x null when off the map),
    *  `dblclick(x, y, ev)`. */
   constructor(wrap, handlers) {
     this.wrap = wrap;
