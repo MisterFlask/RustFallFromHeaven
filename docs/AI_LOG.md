@@ -1052,6 +1052,108 @@ forks this matched an off side resumed from the same save, value for value.
      food, production, commerce, improvements worked, gold a turn, techs, beakers, research
      share, costs, culture. And `--per-turn`.
 
+## The fortification demand on `lost_with_building` (2026-12-07; Phase 5b, `FortifyBuilding`; kept on judgment)
+
+**What was built.** Layer 1's `oracle::lost_with_building(c, b)`: the city's `lost` at the arrival
+of the hostile stacks in sight, read twice on copies of the game:
+- the stacks within 6 plots that can stand next to the city within 6 turns;
+- the rules' forecast of each (20 runs) against the guards as the rules make them by the soonest
+  stack's eta;
+- without building `b`, and with it: the guards of the type it gives, at their HP, grown by its
+  city defence.
+
+The `FortifyBuilding` demand (`fortify.rs`, registered in `ext.rs` as a defence demand) asks for
+the city's next guard upgrade when it lowers that `lost` by 50 per mille or more and finishes
+before the soonest stack's eta.
+
+Where the ladder or the governor would train a soldier, the soldier's `lost` (standing in its own
+squad, if trained by the eta) decides which goes first. Otherwise the demand is asked alone, after
+the garrison steps and each turn by `production::emergency`, which puts the upgrade in front of
+the build under way.
+
+The calibration's tables are in docs/CALIBRATION.md, "The fortification read".
+
+**Setup.** Base `1c9c37e0`; six civs, Standard, 300 turns (every game ended at a victory between
+turns 203 and 251).
+- Seeds 1-12 with telemetry and a throwaway log of every city each turn. The base side ran the
+  demand without acting on it: its games are the base's (identical checksums).
+- Seeds 1-24 for the guardrail and the CPU.
+- The Rush probe (Hippus in slot 0) on seeds 1-6.
+
+The final version plays the same games as the measured one on all 24 seeds. It only adds the cost
+bound below.
+
+1. **Why it made sense.** The undefended barbarian falls (below, "counted") left a demand for the
+   guards' upgrade that rests on a read of its effect. Two variants built on a per-episode fall
+   rate (Palisade Guards 1%, Town Guards 11%) were not kept, and that rate was confounded.
+   - An upgrade retypes the whole squad: Town Guards (20/20) become Palisade Guards (30/30), and
+     the Palisade adds +10 city defence, for 40 hammers.
+   - Section 5's purely economic values give such a building little weight.
+2. **What happened at its firings.**
+   - *The read.* At eta 0 it is calibrated: read under 10%, 7.6% fell within 20 turns; 13-15%,
+     14.1%; 32-34%, 33.1%; 56%, 44.1%. For stacks further out it is a conditional: the falls run
+     at a quarter to a third of the read, because most of those stacks do not come. The order
+     holds within every eta.
+   - *Where the base built the upgrade before the first attack anyway* (by its predicted
+     `lost_with`), 0.9-13% of the episodes fell.
+   - *Where it did not* (by its `lost`), 8.2-33% fell.
+   - *The strict read* (Layer 1's approach, 3 plots and 2 turns) is calibrated at the top but
+     reads 1.9% where 8.5% of the episodes fell: it does not see the far stacks a building has
+     time for.
+   - *Firings, seeds 1-12.* The base would have fired 42 times in 21 episodes (39 Palisades,
+     3 Walls). The demand fired 27 times in 26 episodes (20 Palisades, 7 Walls), about two a game:
+     20 by the emergency switch, 5 at a city's choice, 2 before a soldier.
+
+     The base built the upgrade before the first attack in 17 of its 21 episodes; the demand's
+     games did in 20 of 26. A first version without the emergency switch fired 11 times in 12
+     games. Its answer at the survival step also stopped the emergency's switch to a soldier
+     (`switch_gets_fighter` read only a fighter); `switch_gets_defence` now reads both.
+   - *Before the soldier.* Of the 86 base rows where the upgrade would finish in time and gain
+     50, the soldier could be trained by the eta in 70. Its read was as good or better in 64 of
+     those: it fights first. The building beat it in 6.
+   - *Falls within 20 (30) turns of a firing.*
+     - Base: 1 (1) to barbarians and 0 (0) to civilizations, of 21.
+     - The demand: 1 (1) and 2 (2), of 26. Both falls to civilizations were in episodes whose
+       Walls did not stand before the attack (reads 606 -> 415 and 394 -> 286).
+     - All falls in the 12 games: to civilizations 121 -> 122, to barbarians 40 -> 40.
+   - *The guards at the first attack after a firing:* base Town 4, Palisade 2, Wall 1 (7 attacked);
+     the demand Palisade 5, Wall 2, Palace 1, Town 2 (10 attacked).
+   - *Guardrail* (seeds 1-24, civilizations pooled, per seed paired; 8 games identical):
+     - Turn 100: cities 701 -> 700, population 3,143 -> 3,124, techs 2,237 -> 2,242, military
+       2,012 -> 1,986 (each t within ±1.8).
+     - Turn 200: cities 1,207 -> 1,231 (t +1.14), population 6,440 -> 6,707 (13 seeds up, 2 down,
+       t +3.09), techs 8,683 -> 8,819 (t +1.66), military 5,961 -> 6,171 (t +1.51).
+     - At the end: all four +1.6% to +2.6%, each t within ±1.7.
+     - Nothing fell.
+   - *Rush probe* (Hippus, seeds 1-6, 2 games identical):
+     - The probe won 1 -> 1 (the same game) and held 28 -> 31 cities at the end.
+     - It took 22 -> 24 cities from civilizations and lost 18 -> 14.
+     - The standard AI lost 98 -> 92 cities to civilizations and 14 -> 14 to barbarians.
+     - Neutral at this size.
+   - *CPU* (seeds 1-24, telemetry off, base and change of each seed back to back in one CPU slot,
+     the order alternating).
+     - As first built, the demand was asked by every city every turn and read its stacks before
+       testing the eta. The median of the per-seed ratios was 1.115 (1.136 on the 8 identical
+       games, which is the cost of the reads alone), over the +10% budget.
+     - Two tests before the forecasts brought it to 1.041 (0.92-1.22; per turn 1.060; 1.012 on the
+       identical games; all 24 games 337 -> 355 s):
+       - the soonest stack's eta from the reach alone (`oracle::arrival_eta`; 75% of the rows
+         with a stack in sight and an upgrade within 6 turns finish after it);
+       - no copies when the read is less than the gain above its floor (`lost` at falls of 0).
+3. **What it implies.**
+   - The demand does what it says at its firings: more cities met their first attack with
+     upgraded guards. But it fires about twice a game, mostly on stacks that do not come, and the
+     base built the upgrade anyway in most of its episodes. Its effect on falls cannot be told
+     from these counts.
+   - Kept on judgment (the owner's policy of 2026-12-07): conceptually right, no negative delta,
+     within the CPU budget. Self-play win rates were not read.
+   - The soldier almost always reads better at the survival step. The demand's place is the alone
+     ask, while the garrison holds and the stacks are still out of reach.
+   - Next:
+     - A read of whether the stacks come (`on_arrival` along `eta`, as `CIV_LOST` is) would make
+       the 50 per mille a chance of falling rather than a conditional.
+     - The Walls need Masonry: the research side of the fortification is untouched.
+
 ## City guards after a change of owner (2026-12-06; a rules change, and the AI's head count kept)
 
 The owner answered the two rules questions of "The undefended barbarian falls, counted" (below):

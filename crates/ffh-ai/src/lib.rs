@@ -50,6 +50,7 @@ pub mod events;
 pub mod expansion;
 pub mod finance;
 pub mod forecast;
+pub mod fortify;
 pub mod invasion;
 pub mod lanun_khazad;
 pub mod magic;

@@ -285,6 +285,176 @@ pub fn defence(g: &Game, cache: Option<&Cache>, copies: &ForecastCopies, flood: 
 }
 
 // -------------------------------------------------------------------------------------------
+// The fortifications: `lost` with a building or a soldier (section 4.3, Layer 3b's demand)
+// -------------------------------------------------------------------------------------------
+
+/// The fortification read sees the hostile stacks within this many plots of the city (a raider in
+/// sight) ...
+pub const FORTIFY_RADIUS: i32 = 6;
+/// ... that can stand next to it within this many of their turns.
+pub const FORTIFY_TURNS: i32 = 6;
+/// The runs of each of its forecasts. The read and its counterfactual play the same battles with
+/// the same seeds where the formations are the same (a guard retyped keeps its unit and place), so
+/// their difference is steadier than either.
+pub const FORTIFY_RUNS: i32 = 20;
+
+/// What a counterfactual read ([`lost_with`]) changes in its copy of the game.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Change {
+    /// Nothing: the city as it stands at the arrival.
+    None,
+    /// Guard-upgrading or defensive building `b` stands in the city.
+    Building(BuildingType),
+    /// A soldier of this type stands in the city, whole (it fights in its own squad, docs/SIEGES.md).
+    Soldier(UnitType),
+}
+
+/// Layer 1's `lost` for our city `c` at the arrival of the stacks in sight, as it stands or with a
+/// [`Change`] ([`lost_with`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Arrival {
+    /// Turns until the soonest stack in sight can stand next to the city (`None`: none in sight).
+    pub eta: Option<i32>,
+    /// The worst fall (per mille) of the bands' / the civilizations' stacks in sight, each attacking
+    /// on its arrival the garrison as it will stand then ([`forecast::holds_ask`], as it stands, no
+    /// reinforcement).
+    pub band_fall: i32,
+    pub civ_fall: i32,
+    /// Lost within [`LOST_HORIZON`] once they stand next to the city: [`BAND_LOST`] and
+    /// [`CIV_LOST`] at `eta` 0 (heading) along those falls; owners independent.
+    pub lost: i32,
+    /// `lost` at falls of 0 against the same owners: the least any garrison reads.
+    pub floor: i32,
+}
+
+/// The guards of city `c` in copy `s` as the rules make them `eta` turns on (the type change of
+/// `Game::city_do_guards` once the city is not besieged, then the muster of each of those turns: a
+/// missing guard at `GUARD_MUSTER_HP_PERCENT`). A guard retyped where its old type fights as the new
+/// one (the same unit combat) keeps its unit, so its battles keep their seeds.
+fn guards_by(s: &mut Game, c: CityId, eta: i32) {
+    if !s.city_is_besieged(c) {
+        let t = s.city_guard_type(c);
+        for u in s.city_guard_units(c) {
+            let old = s.units[u].unit_type;
+            if old != t && s.d.units[old].unit_combat_type == s.d.units[t].unit_combat_type {
+                s.units[u].unit_type = t;
+            }
+        }
+        // (Another unit combat: the rules' type change, a new unit keeping the old one's damage.)
+        s.city_sync_guard_type(c);
+    }
+    // (A stack at `eta` 0 strikes before the city's next turn.)
+    for _ in 0..eta {
+        if !s.cities.contains(c) {
+            return;
+        }
+        s.city_do_guards(c);
+    }
+}
+
+/// Whether the read on `g` as it stands differs from the read at the arrival `eta` turns on: the
+/// city's guards are short and its muster adds one by then, or their type waits for a siege's end.
+fn guards_change_by(g: &Game, c: CityId, eta: i32) -> bool {
+    let t = g.city_guard_type(c);
+    let guards = g.city_guard_units(c);
+    if !g.city_is_besieged(c) && guards.iter().any(|&u| g.units[u].unit_type != t) {
+        return true;
+    }
+    let m = g.city_guard_muster(c);
+    m.turns.is_some_and(|turns| turns <= eta)
+}
+
+/// A copy of `g` (`Game::scratch_copy`, never the game itself) with `change` made in our city `c`
+/// and its guards as the rules make them `eta` turns on ([`guards_by`]). A building is set without
+/// a first build's effects (`city_set_num_real_building_timed`): its city defence grows the guards
+/// at once, and the guards take the type it gives unless the city is besieged (the type change
+/// waits for the siege's end, docs/SIEGES.md).
+pub fn changed_copy(g: &Game, c: CityId, change: Change, eta: i32) -> Game {
+    let mut s = g.scratch_copy();
+    let owner = s.cities[c].owner;
+    match change {
+        Change::None => {}
+        Change::Building(b) => {
+            let turn = s.game_turn();
+            s.city_set_num_real_building_timed(c, b, 1, false, Some(owner), turn);
+        }
+        Change::Soldier(u) => {
+            let (x, y) = (s.cities[c].x, s.cities[c].y);
+            s.player_init_unit(owner, u, x, y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+    }
+    if s.cities.contains(c) {
+        guards_by(&mut s, c, eta);
+    }
+    s
+}
+
+/// Layer 1's `lost` for our city `c` at the arrival of the stacks in sight ([`Arrival`]): each
+/// hostile stack within [`FORTIFY_RADIUS`] plots that can stand next to the city within
+/// [`FORTIFY_TURNS`] turns (and each owner's stacks together) attacks on its arrival the garrison
+/// as it stands ([`forecast::holds_ask`], [`FORTIFY_RUNS`] runs, no reinforcement), read at
+/// `eta` 0. Pure: the forecasts play on `g` (or a copy of it), never on its RNG.
+pub fn on_arrival(g: &Game, copies: &ForecastCopies, flood: &mut Flood, c: CityId) -> Arrival {
+    let ask = HoldAsk { now_only: true, runs: FORTIFY_RUNS, radius: FORTIFY_RADIUS, strike_turns: FORTIFY_TURNS, ..HoldAsk::default() };
+    let h = forecast::holds_ask(g, None, copies, flood, c, ask);
+    if !h.threat {
+        return Arrival::default();
+    }
+    let band = h.owners.iter().any(|&o| g.player_is_barbarian(o));
+    let civs = h.owners.iter().any(|&o| !g.player_is_barbarian(o));
+    let lost = |civ_fall: i32, band_fall: i32| {
+        let civ = if civs { along(CIV_LOST[1][0], civ_fall) } else { 0 };
+        let band_lost = if band { along(BAND_LOST[0], band_fall) } else { 0 };
+        (1000 - (1000 - civ) * (1000 - band_lost) / 1000) as i32
+    };
+    Arrival { eta: Some(h.turns), band_fall: h.band_now, civ_fall: h.civ_now, lost: lost(h.civ_now, h.band_now), floor: lost(0, 0) }
+}
+
+/// The turns until the soonest hostile stack [`on_arrival`] reads can stand next to our city `c`
+/// (`None`: none in sight), from the reach alone: no forecast.
+pub fn arrival_eta(g: &Game, flood: &mut Flood, c: CityId) -> Option<i32> {
+    forecast::soonest_stack(g, flood, c, FORTIFY_RADIUS, FORTIFY_TURNS)
+}
+
+/// [`on_arrival`] with `change` made ([`changed_copy`]), on the guards as the rules make them by
+/// the soonest stack's eta; `now` is the read as it stands (the same stacks: the copy holds the
+/// same units). `Change::None` gives the read with the guards by the eta (the muster's guards
+/// counted).
+pub fn lost_with(g: &Game, flood: &mut Flood, c: CityId, now: &Arrival, change: Change) -> Arrival {
+    let Some(eta) = now.eta else { return now.clone() };
+    let s = changed_copy(g, c, change, eta);
+    let copies = ForecastCopies::new(&s);
+    on_arrival(&s, &copies, flood, c)
+}
+
+/// The read the fortification demand compares (docs/AI_ARCHITECTURE.md, 4.3 and 7.2): Layer 1's
+/// `lost` for our city `c` at the arrival of the stacks in sight, as the guards will stand then
+/// without building `b` ([`lost_with`] `Change::None`, or `now` when the guards will not change),
+/// and if guard-upgrading or defensive building `b` stood there: the guards of the type the
+/// building gives at their HP (a guard mustered by then at the muster's HP), grown by the
+/// building's city defence. `(without, with)`, per mille; `None` with no stack in sight.
+pub fn lost_with_building(g: &Game, copies: &ForecastCopies, flood: &mut Flood, c: CityId, b: BuildingType) -> Option<(Arrival, Arrival)> {
+    let now = on_arrival(g, copies, flood, c);
+    now.eta?;
+    Some(lost_with_building_from(g, flood, c, &now, b))
+}
+
+/// [`lost_with_building`] from the read as it stands, `now` (a stack in sight).
+pub fn lost_with_building_from(g: &Game, flood: &mut Flood, c: CityId, now: &Arrival, b: BuildingType) -> (Arrival, Arrival) {
+    (lost_by_eta(g, flood, c, now), lost_with(g, flood, c, now, Change::Building(b)))
+}
+
+/// The read without a change, with the guards as the rules make them by the soonest stack's eta
+/// ([`lost_with`] `Change::None`), or `now` itself when they will not change by then.
+pub fn lost_by_eta(g: &Game, flood: &mut Flood, c: CityId, now: &Arrival) -> Arrival {
+    if guards_change_by(g, c, now.eta.unwrap_or(0)) {
+        lost_with(g, flood, c, now, Change::None)
+    } else {
+        now.clone()
+    }
+}
+
+// -------------------------------------------------------------------------------------------
 // The gates
 // -------------------------------------------------------------------------------------------
 
