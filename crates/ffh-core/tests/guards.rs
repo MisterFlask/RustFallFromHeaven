@@ -1,9 +1,9 @@
 //! City guards (docs/SIEGES.md): every city's squad of guard units, on situations built by hand
 //! on a flat map: founding, the type its buildings set, the type change, the muster (at low HP;
-//! siege, open harbour, occupation), a change of owner (peaceful: the full squad whole; a
-//! conquest: the full squad weak) and razing, what a guard cannot do or be, upkeep, the
-//! no-defender anger, Starvation and healing, the barbarians' density counts, the guard squad and
-//! saves.
+//! siege, open harbour, occupation), a change of owner (a flip: the full squad whole; a conquest:
+//! the full squad weak; a hand-over: the squad as it stood; made without a move's effects) and
+//! razing, what a guard cannot do or be, upkeep, the no-defender anger, Starvation and healing,
+//! the barbarians' density counts, the guard squad and saves.
 
 use ffh_core::army::{SquadBody, SquadDest};
 use ffh_core::city::guards::MusterStop;
@@ -335,12 +335,12 @@ fn check_changed_hands(w: &World, plot: PlotIdx, old: PlayerId, new: PlayerId, u
     (c, others)
 }
 
-/// A peaceful change of owner (a trade, a change with neither conquest nor trade, a gift, a
-/// culture revolt's transfer) gives the new owner's city its full squad of its type, whole, at
-/// once, however hurt or few the old owner's guards were.
+/// A flip (a change of owner with neither conquest nor hand-over: a spell's or event's, a vote's
+/// or card's with the trade flag, a culture revolt's) gives the new owner's city its full squad of
+/// its type, whole, at once, however hurt or few the old owner's guards were.
 #[test]
-fn a_peaceful_change_of_owner_gives_the_full_squad_whole() {
-    for how in ["trade", "flip", "gift", "revolt"] {
+fn a_flip_gives_the_full_squad_whole() {
+    for how in ["flip", "trade flag", "revolt"] {
         let mut w = world();
         let c = w.g.player_init_city(w.p0, 12, 5, true, true);
         w.build(c, "BUILDING_WALLS");
@@ -352,9 +352,8 @@ fn a_peaceful_change_of_owner_gives_the_full_squad_whole() {
         let plot = w.g.city_plot(c);
         let (units_before, fallen_before) = (w.g.players[w.p1].units.len(), w.g.players[w.p0].fallen.len());
         match how {
-            "trade" => w.g.player_acquire_city(w.p1, c, false, true, true),
             "flip" => w.g.player_acquire_city(w.p1, c, false, false, true),
-            "gift" => w.g.city_do_task(c, TaskType::TASK_GIFT, w.p1.0 as i32, -1, false, false, false, false),
+            "trade flag" => w.g.player_acquire_city(w.p1, c, false, true, true),
             _ => w.g.plot_set_owner(plot, Some(w.p1), true, true),
         }
         let (new, others) = check_changed_hands(&w, plot, w.p0, w.p1, units_before, fallen_before, w.g.d.defines.max_hit_points);
@@ -363,6 +362,147 @@ fn a_peaceful_change_of_owner_gives_the_full_squad_whole() {
         assert_eq!(w.g.city_guard_type(new), w.g.d.t::<UnitType>("UNIT_WALL_GUARD"), "{how}: the walls' type");
         assert_eq!(w.g.city_guard_muster(new).stopped, Some(MusterStop::Full), "{how}");
     }
+}
+
+/// The damage of each of city `c`'s guards, least first.
+fn damages(g: &Game, c: CityId) -> Vec<i32> {
+    let mut d: Vec<i32> = g.city_guard_units(c).iter().map(|&u| g.units[u].damage).collect();
+    d.sort_unstable();
+    d
+}
+
+/// A hand-over (a gift, a liberation, a master's transfer to its vassal) passes the old squad on
+/// as it stood: one guard of the city's type for each of the old owner's, each with its damage, and
+/// the muster's progress. It makes no guard and heals none; nothing is captured.
+#[test]
+fn a_hand_over_passes_the_squad_on_as_it_stood() {
+    for how in ["gift", "liberation", "vassal"] {
+        let mut w = world();
+        let c = w.g.player_init_city(w.p0, 12, 5, true, true);
+        w.g.city_set_population(c, 5);
+        let guards = w.g.city_guard_units(c);
+        w.g.units[guards[0]].damage = 60;
+        w.g.units[guards[1]].damage = 30;
+        w.g.unit_remove_quietly(guards[2]);
+        w.build(c, "BUILDING_WALLS");
+        w.g.cities[c].guard_muster = 30;
+        let plot = w.g.city_plot(c);
+        let (t0, t1) = (w.g.players[w.p0].team, w.g.players[w.p1].team);
+        let (mut units_before, fallen_before) = (w.g.players[w.p1].units.len(), w.g.players[w.p0].fallen.len());
+        match how {
+            "gift" => w.g.city_do_task(c, TaskType::TASK_GIFT, w.p1.0 as i32, -1, false, false, false, false),
+            "liberation" => {
+                // Player 1, with a capital and most of the city's culture, is its liberation player.
+                w.g.player_init_city(w.p1, 22, 5, true, true);
+                w.g.city_set_culture_times100(c, w.p1, 1_000_000, false, false);
+                assert_eq!(w.g.city_liberation_player(c, false), Some(w.p1));
+                units_before = w.g.players[w.p1].units.len();
+                w.g.city_do_task(c, TaskType::TASK_LIBERATE, 0, -1, false, false, false, false);
+            }
+            _ => {
+                w.g.team_assign_vassal(t0, t1, false);
+                w.g.player_transfer_city_to_vassal(w.p0, w.p1, c).expect("a vassal transfer");
+            }
+        }
+        let new = w.g.map.plots[plot].plot_city.expect("the city stands");
+        assert_eq!(w.g.cities[new].owner, w.p1, "{how}");
+        assert_eq!(damages(&w.g, new), vec![30, 60], "{how}: each guard with its damage");
+        let wall = w.g.d.t::<UnitType>("UNIT_WALL_GUARD");
+        assert!(w.g.city_guard_units(new).iter().all(|&u| w.g.units[u].owner == w.p1 && w.g.units[u].unit_type == wall), "{how}");
+        assert_eq!(w.g.cities[new].guard_muster, 30, "{how}: the muster goes on");
+        assert_eq!(w.g.player_num_city_guards(w.p0) as usize, w.guards().len(), "{how}: the old owner's are gone");
+        assert_eq!(w.g.players[w.p1].units.len(), units_before + 2, "{how}: nothing captured");
+        assert_eq!(w.g.players[w.p0].fallen.len(), fallen_before, "{how}: no fallen record");
+    }
+}
+
+/// A hand-over neither restocks nor heals a squad: a besieged city with no guard left passes with
+/// none (its muster stopped by the siege), and a city just conquered passes its weak squad on, also
+/// to a vassal it is handed to at once.
+#[test]
+fn a_hand_over_neither_restocks_nor_heals_the_squad() {
+    let mut w = world();
+    let (t0, t1) = (w.g.players[w.p0].team, w.g.players[w.p1].team);
+    w.g.team_assign_vassal(t0, t1, false);
+    let barbarian = w.g.barbarian_player();
+    // Besieged by a barbarian, every guard dead.
+    let c = w.g.player_init_city(w.p0, 12, 5, true, true);
+    let plot = w.g.city_plot(c);
+    w.unit(barbarian, "UNIT_WARRIOR", 13, 5);
+    for u in w.g.city_guard_units(c) {
+        w.g.unit_kill(u, false, None);
+    }
+    assert!(w.g.city_is_besieged(c));
+    w.g.player_transfer_city_to_vassal(w.p0, w.p1, c).expect("a vassal transfer");
+    let new = w.g.map.plots[plot].plot_city.unwrap();
+    assert_eq!(w.g.cities[new].owner, w.p1);
+    assert!(w.g.city_is_besieged(new), "still besieged");
+    assert!(w.g.city_guard_units(new).is_empty(), "no guard made");
+    assert_eq!(w.g.city_guard_muster(new).stopped, Some(MusterStop::Besieged));
+    // Just conquered (a barbarian city), then handed to the vassal at once.
+    let bc = w.g.player_init_city(barbarian, 24, 5, true, true);
+    w.g.city_set_population(bc, 5);
+    let bplot = w.g.city_plot(bc);
+    w.g.player_acquire_city(w.p0, bc, true, false, true);
+    let taken = w.g.map.plots[bplot].plot_city.expect("kept");
+    assert_eq!(w.g.cities[taken].owner, w.p0);
+    let weak = damages(&w.g, taken);
+    assert_eq!(weak.len() as i32, w.g.city_guard_cap(taken));
+    w.g.player_transfer_city_to_vassal(w.p0, w.p1, taken).expect("a vassal transfer");
+    let passed = w.g.map.plots[bplot].plot_city.unwrap();
+    assert_eq!(w.g.cities[passed].owner, w.p1);
+    assert_eq!(damages(&w.g, passed), weak, "the conquest's weak squad passes on");
+    assert!(w.g.city_guard_units(passed).iter().all(|&u| w.g.unit_curr_hit_points(u) == conquest_hp(&w.g)));
+}
+
+/// A new squad is made without a move's effects on the city's plot: a culture revolt to an enemy
+/// kills the old owner's units in the city (FFH2's rule), a barbarian garrison too, with nothing
+/// captured and no war weariness or war success; a flip at war leaves them standing as they were.
+#[test]
+fn a_new_squad_arrives_without_a_moves_effects() {
+    for how in ["revolt", "flip"] {
+        let mut w = world();
+        let c = w.g.player_init_city(w.p0, 12, 5, true, true);
+        w.g.city_set_population(c, 5);
+        let plot = w.g.city_plot(c);
+        w.war();
+        let warrior = w.unit(w.p0, "UNIT_WARRIOR", 12, 5);
+        let worker = w.unit(w.p0, "UNIT_WORKER", 12, 5);
+        let (t0, t1) = (w.g.players[w.p0].team, w.g.players[w.p1].team);
+        let war = |g: &Game| (g.teams[t0].war_weariness[t1], g.teams[t1].war_weariness[t0], g.teams[t0].ai_war_success[t1], g.teams[t1].ai_war_success[t0]);
+        let before = war(&w.g);
+        let p1_before = w.g.players[w.p1].units.clone();
+        if how == "revolt" {
+            w.g.plot_set_owner(plot, Some(w.p1), true, true);
+        } else {
+            w.g.player_acquire_city(w.p1, c, false, false, true);
+        }
+        let new = w.g.map.plots[plot].plot_city.expect("the city stands");
+        assert_eq!(w.g.city_guard_units(new).len() as i32, w.g.city_guard_cap(new), "{how}");
+        let gone = |u: UnitId| !w.g.units.contains(u) || w.g.units[u].death_delay;
+        if how == "revolt" {
+            assert!(gone(warrior) && gone(worker), "revolt: the old owner's units are killed");
+        } else {
+            for u in [warrior, worker] {
+                assert!(!gone(u) && w.g.units[u].owner == w.p0 && w.g.unit_plot(u) == plot, "flip: they stand");
+            }
+        }
+        let worker_type = w.g.d.t::<UnitType>("UNIT_WORKER");
+        let new_units: Vec<UnitId> = w.g.players[w.p1].units.iter().copied().filter(|u| !p1_before.contains(u)).collect();
+        assert!(new_units.iter().all(|&u| w.g.units[u].unit_type != worker_type), "{how}: nothing captured");
+        assert_eq!(war(&w.g), before, "{how}: no war weariness or war success");
+    }
+    // A barbarian city's garrison, at its revolt to a civilization.
+    let mut w = world();
+    let barbarian = w.g.barbarian_player();
+    let bc = w.g.player_init_city(barbarian, 20, 5, true, true);
+    w.g.city_set_population(bc, 3);
+    let plot = w.g.city_plot(bc);
+    let garrison = [w.unit(barbarian, "UNIT_WARRIOR", 20, 5), w.unit(barbarian, "UNIT_WARRIOR", 20, 5)];
+    w.g.plot_set_owner(plot, Some(w.p0), true, true);
+    assert!(garrison.iter().all(|&u| !w.g.units.contains(u) || w.g.units[u].death_delay), "the barbarians are killed");
+    let new = w.g.map.plots[plot].plot_city.unwrap();
+    assert!(!w.g.city_is_besieged(new));
 }
 
 /// A conquest gives the new owner's city its full squad at `GUARD_CONQUEST_HP_PERCENT`; the

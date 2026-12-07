@@ -107,11 +107,11 @@ fn apply_conquered_city_answer(g: &mut Game, p: PlayerId, c: CityId, answer: Opt
         }
         Some((ConqueredCityChoice::Gift, Some(to))) => {
             // CvMessageControl::sendDoTask(TASK_GIFT, eHighestCulturePlayer): CvNetDoTask finds
-            // the city among the (human) owner's cities. Its guards (docs/SIEGES.md): a city just
-            // conquered, handed on, gets the conquest's.
+            // the city among the (human) owner's cities. (A hand-over: the conquest's weak squad
+            // passes on, docs/SIEGES.md.)
             g.ev_city_acquired_and_kept(p, c);
             if g.cities.contains(c) && g.cities[c].owner == p {
-                g.city_gift(c, to.i(), OwnerChange::Conquest);
+                g.city_do_task(c, TaskType::TASK_GIFT, to.i(), -1, false, false, false, false);
             }
         }
         _ => {
@@ -315,17 +315,18 @@ impl Game {
     /// C++ `CvPlayer::acquireCity(pCity, bConquest, bTrade, bUpdatePlotGroups)`: transfers
     /// `old_city` to `p` (kills it and re-creates it with the carried-over state); on
     /// conquest the raze decision goes to the controller (C++ `AI_conquerCity`) or a popup. The
-    /// new owner's guards (docs/SIEGES.md): a conquest's at `GUARD_CONQUEST_HP_PERCENT`, any other
-    /// change's whole ([`Self::player_acquire_city_as`]).
+    /// new owner's guards (docs/SIEGES.md): a conquest's full at `GUARD_CONQUEST_HP_PERCENT`, any
+    /// other change's full and whole (a flip); the hand-overs pass the old squad on instead
+    /// ([`Self::player_acquire_city_as`]).
     pub fn player_acquire_city(&mut self, p: PlayerId, old_city: CityId, conquest: bool, trade: bool, update_plot_groups: bool) {
-        let owner_change = if conquest { OwnerChange::Conquest } else { OwnerChange::Peaceful };
+        let owner_change = if conquest { OwnerChange::Conquest } else { OwnerChange::Flip };
         self.player_acquire_city_as(p, old_city, conquest, trade, update_plot_groups, owner_change);
     }
 
-    /// [`Self::player_acquire_city`] with the change of owner its guards follow named: the
-    /// hand-overs of a city just conquered (to a vassal, a vassal formed of it, its liberation
-    /// player, a crusade's victim or a loan general's borrower) are no conquest of their own but
-    /// give the conquest's squad ([`OwnerChange::Conquest`]).
+    /// [`Self::player_acquire_city`] with the change of owner its guards follow named: a city
+    /// passed on by its owner or by the rules that hold it (a gift, a deal, a liberation, a
+    /// vassal's transfer or formation, a capitulation, a crusade's dissolution, every hand-over at
+    /// a capture) is [`OwnerChange::HandOver`]: its squad passes on as it stood.
     pub(crate) fn player_acquire_city_as(&mut self, p: PlayerId, old_city: CityId, conquest: bool, trade: bool, update_plot_groups: bool, owner_change: OwnerChange) {
         let d = self.d;
         let team = self.players[p].team;
@@ -357,7 +358,9 @@ impl Game {
         }
 
         // City guards (docs/SIEGES.md): the old owner's guards go without any kill effect, before
-        // the foreign immobile units below are killed.
+        // the foreign immobile units below are killed (a hand-over passes on their squad as it
+        // stood: `old_squad`).
+        let old_squad = if owner_change == OwnerChange::HandOver { self.city_old_squad(old_city) } else { Default::default() };
         self.city_remove_guards(old_city);
 
         // C++ copies the plot's unit list first (`oldUnits`).
@@ -692,10 +695,11 @@ impl Game {
             self.map_verify_unit_valid_plot();
         }
 
-        // City guards (docs/SIEGES.md, "A change of owner"): the new owner's full squad of the
-        // city's type (its buildings restored above), whole or at the conquest's HP.
+        // City guards (docs/SIEGES.md, "A change of owner"): the new owner's squad of the city's
+        // type (its buildings restored above): a conquest's full and weak, a flip's full and
+        // whole, a hand-over's the old squad as it stood.
         if self.cities.contains(new_city) {
-            self.city_guards_after_owner_change(new_city, owner_change);
+            self.city_guards_after_owner_change(new_city, owner_change, &old_squad);
         }
 
         let old_team = self.players[old_owner].team;

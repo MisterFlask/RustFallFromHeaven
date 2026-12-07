@@ -998,8 +998,11 @@ impl Game {
         // (its caster's plot, which may hold an enemy city or units its caster coexists with: an
         // invisible Giant Spider's Baby Spider in a city) without a move's effects there: it
         // captures no city or unit, pushes no unit out, pops no goody, destroys no lair, razes
-        // nothing and sets off no improvement's or feature's effect.
-        let arrives = !self.calling_summons;
+        // nothing and sets off no improvement's or feature's effect. So does a city guard
+        // (docs/SIEGES.md): it is made in its city and never moves in, so a change of owner's new
+        // squad leaves the units on the plot to the change's own rules (a culture revolt kills the
+        // old owner's enemies there) and takes no city.
+        let arrives = !self.calling_summons && !self.unit_is_city_guard(u);
 
         if let Some(np) = new_plot {
             if let Some(transport) = self.unit_transport(u) {
@@ -1135,11 +1138,8 @@ impl Game {
             if let Some(new_city) = self.map.plots[np].plot_city.filter(|_| arrives) {
                 let city_team = self.city_team(new_city);
                 // docs/RAIDS.md, section 13: no city changes hands in a raid war (a unit set on
-                // its plot by a spell or a forced move takes nothing). A city guard takes no city:
-                // it never moves, and is only made in its own city (a change of owner makes the
-                // new owner's squad, which must not take the city again).
-                if !self.unit_is_city_guard(u)
-                    && self.unit_is_enemy(u, Some(city_team), None)
+                // its plot by a spell or a forced move takes nothing).
+                if self.unit_is_enemy(u, Some(city_team), None)
                     && !self.unit_can_coexist_with_enemy_unit(u, Some(city_team))
                     && self.unit_can_fight(u)
                     && !self.team_in_raid_war(self.players[owner].team, city_team)

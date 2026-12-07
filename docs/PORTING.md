@@ -97,18 +97,28 @@ went wrong", below.)
   general should respawn at low health and begin healing once the town is no longer under
   siege)"; docs/SIEGES.md, "A change of owner"). Before, a city whose owner changed lost its
   guards and started with none. Now the old owner's guards are removed as before and the new
-  owner gets the full squad (`city_guard_cap`) of the city's guard type at once: whole after a
-  peaceful change (a culture revolt, a trade or gift, a liberation, a vote, a vassal's hand-over or
-  capitulation, a crusade's end, a spell, card or new civilization), at `GUARD_CONQUEST_HP_PERCENT`
-  (10) of their HP after a conquest (a unit taking the city, and the hand-overs at the capture: Give
-  and Form to a vassal, the Gift to its old owner, a crusade's return to its victim or borrower).
+  owner's city gets a squad of the city's guard type at once:
+  - **a conquest** (a unit taking the city): the full squad (`city_guard_cap`) at
+    `GUARD_CONQUEST_HP_PERCENT` (10) of their HP;
+  - **a flip** (a culture revolt, a vote's Assign City, a spell, a card's or event's new
+    civilization): the full squad, whole;
+  - **a hand-over** (a gift, a deal's city, a liberation, a master's transfer to its vassal, a
+    vassal formed of one's own cities, a capitulation into a puppet, a crusade's dissolution or a
+    loan general's spoils, and the hand-overs at a capture: Give and Form to a vassal, the Gift to
+    its liberation player, a crusade's return to its victim or borrower) **(default,
+    2026-12-07)**: the old squad as it stood, each guard keeping its damage, with its muster
+    progress. A hand-over makes no guard and heals none, so passing a city on cannot restock a
+    besieged city or make a conquered city's weak squad whole.
+
   A guard the muster makes comes at `GUARD_MUSTER_HP_PERCENT` (25) of its HP. Weak guards heal by
   the usual rule: not while the city is besieged (unless a port's harbour is open), then a guard's
   heal rate a turn. Occupation still stops the muster **(default)**; a founded city's squad is
   whole as before; barbarian cities follow the same rules; the Free City Charter still gives Wall
   Guards at once, whole. Soldiers still do not fight in the guards' squad (the owner's decision,
-  no change). A city guard takes no city (`unit_set_xy`): only a team at war with itself, a state
-  the rules reach only in a test, made a new owner's guards take their own city.
+  no change). A guard is made on its city's plot without a move's effects (`unit_set_xy`, as a
+  battle's summons): it pushes out or captures no unit, takes no city and sets off no
+  improvement's or feature's move effect, so a culture revolt to an enemy still kills the old
+  owner's units in the city (FFH2's rule) rather than the new squad capturing or withdrawing them.
 - **The Armageddon ending replaces most victories** (docs/ARMAGEDDON_ENDING.md; the owner's
   design, built 2026-12-06). FFH2's Tower of Mastery, Altar of the Luonnotar, religious and
   score victories are gone; the victories are conquest (at any time), domination and cultural
@@ -205,8 +215,9 @@ went wrong", below.)
   has a guard squad of up to five guards, real units of a type set by its wall building (Town
   Guard; Palisade Guard with a Palisade; Wall Guard with Walls or a Wall of Stone; the Living
   Walls' Treant Guard). FFH2 has no such units. What differs from FFH2:
-  - free defenders: a city is founded with five, a city whose owner changes gets a full squad of
-    its own (whole after a peaceful change, at 10% HP after a conquest; 2026-12-06, above), and a
+  - free defenders: a city is founded with five, a city whose owner changes gets a squad of its
+    own (a conquest's full at 10% HP, a flip's full and whole, a hand-over's the old squad as it
+    stood; 2026-12-06 and 2026-12-07, above), and a
     city musters one, at 25% HP, every 2 turns while not occupied and not besieged
     (`GUARD_MUSTER_PERCENT` 50, plus the buildings' `guard_muster_change`); guards are never trained;
   - immovable and bound to their city: they never move, attack, sally, upgrade or join an army,

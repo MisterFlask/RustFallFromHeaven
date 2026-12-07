@@ -145,7 +145,7 @@ fn every_keyword_mark_names_a_keyword() {
 
 /// The Guard reminder's numbers are the defines: `CITY_GUARDS` guards, one back every
 /// 100 / `GUARD_MUSTER_PERCENT` turns at `GUARD_MUSTER_HP_PERCENT` HP, a conquered city's squad at
-/// `GUARD_CONQUEST_HP_PERCENT`.
+/// `GUARD_CONQUEST_HP_PERCENT`; a hand-over's line.
 #[test]
 fn the_guard_reminder_holds_the_defines_numbers() {
     let d = ffh_data::global();
@@ -155,8 +155,9 @@ fn the_guard_reminder_holds_the_defines_numbers() {
     assert!(df.guard_muster_percent > 0 && 100 % df.guard_muster_percent == 0, "{}", df.guard_muster_percent);
     assert!(r.contains(&format!("up to {}", df.city_guards)), "{r}");
     assert!(r.contains(&format!("A fallen guard returns every {} turns at {}% HP unless the city is besieged.", 100 / df.guard_muster_percent, df.guard_muster_hp_percent)), "{r}");
-    assert!(r.contains(&format!("A city that changes owner gets a full squad: at {}% HP if conquered, otherwise at full HP.", df.guard_conquest_hp_percent)), "{r}");
-    assert_eq!(r.lines().count(), 6, "one rule a line: {r}");
+    assert!(r.contains(&format!("A city that changes owner gets a full squad: at {}% HP if conquered, at full HP if it revolts or flips.", df.guard_conquest_hp_percent)), "{r}");
+    assert!(r.contains("A city given, traded, liberated, or passed to a vassal keeps its guards as they are."), "{r}");
+    assert_eq!(r.lines().count(), 7, "one rule a line: {r}");
     assert_eq!(ffh_play::view::keywords::name(d, k), "Guard");
 }
 

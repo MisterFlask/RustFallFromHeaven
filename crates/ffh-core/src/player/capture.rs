@@ -185,9 +185,9 @@ impl Game {
     /// building rolled). The culture of `culture_from` in it, on its plot and on the plots of its
     /// radius it works or that no other city works becomes `to`'s, and `culture_from`'s there
     /// becomes 0; `holder`'s own culture on those plots and on the 8 around it stays (a trade
-    /// would clear it). Its new guards follow `owner_change` (docs/SIEGES.md): a city just
-    /// conquered and handed on gets the conquest's squad. Returns the new city.
-    pub(crate) fn city_pass_intact(&mut self, holder: PlayerId, to: PlayerId, c: CityId, culture_from: PlayerId, owner_change: OwnerChange) -> Option<CityId> {
+    /// would clear it). A hand-over (docs/SIEGES.md): its guard squad passes on as it stood.
+    /// Returns the new city.
+    pub(crate) fn city_pass_intact(&mut self, holder: PlayerId, to: PlayerId, c: CityId, culture_from: PlayerId) -> Option<CityId> {
         let plot = self.city_plot(c);
         let (cx, cy) = self.map.xy(plot);
         let radius = self.city_free_radius_plots(c);
@@ -204,7 +204,7 @@ impl Game {
             }
         }
         let city_culture = self.cities[c].culture[culture_from];
-        self.player_acquire_city_as(to, c, false, true, false, owner_change);
+        self.player_acquire_city_as(to, c, false, true, false, OwnerChange::HandOver);
         let new_city = self.map.plots[plot].plot_city.filter(|&n| self.cities.contains(n) && self.cities[n].owner == to);
         if let Some(n) = new_city {
             self.city_set_culture_times100(n, to, city_culture, false, false);
@@ -231,7 +231,7 @@ impl Game {
 
     /// Conqueror `p` gives city `c`, just conquered intact, to its vassal `v` (of the old owner
     /// `old_owner`'s civilization): it passes at once ([`Self::city_pass_intact`]) with the old
-    /// owner's culture and the conquest's guards (docs/SIEGES.md).
+    /// owner's culture and the conquest's weak guards (a hand-over, docs/SIEGES.md).
     pub(crate) fn player_give_conquered_city(&mut self, p: PlayerId, v: PlayerId, c: CityId, old_owner: PlayerId) {
         if self.log.enabled {
             let turn = self.game_turn();
@@ -240,14 +240,15 @@ impl Game {
             self.log.msg_marked(turn, Some(p), at, LogMark::City, LogTag::None, || format!("{name} passes to {leader} of the {civ}, your vassal."));
         }
         self.tel_vassal_count(p, "given", 1);
-        self.city_pass_intact(p, v, c, old_owner, OwnerChange::Conquest);
+        self.city_pass_intact(p, v, c, old_owner);
     }
 
     /// Conqueror `p` forms a new vassal of the old owner `old_owner`'s civilization of city `c`,
     /// just conquered intact (docs/VASSALS.md, 5.2): [`Self::player_found_vassal`] under a leader
     /// by the Sundering's chooser, with the old owner's team's techs and the old owner's culture;
-    /// `p`'s units stay its own; the conquest's guards (docs/SIEGES.md). The new player, or `None`
-    /// when no leader is free any more (the city stays `p`'s).
+    /// `p`'s units stay its own; the conquest's weak guards pass on (a hand-over,
+    /// docs/SIEGES.md). The new player, or `None` when no leader is free any more (the city stays
+    /// `p`'s).
     pub(crate) fn player_form_capture_vassal(&mut self, p: PlayerId, c: CityId, old_owner: PlayerId) -> Option<PlayerId> {
         let d = self.d;
         let civ = self.player_get_civilization_type(old_owner)?;
@@ -255,7 +256,7 @@ impl Game {
         let name = d.text.name(&self.cities[c].name).to_string();
         let at = (self.cities[c].x, self.cities[c].y);
         let o_team = self.players[old_owner].team;
-        let v = self.player_found_vassal(p, civ, leader, &[c], o_team, old_owner, false, "formed_capture", OwnerChange::Conquest);
+        let v = self.player_found_vassal(p, civ, leader, &[c], o_team, old_owner, false, "formed_capture");
         // The rule's own check (the harness's invariant; docs/VASSALS.md 5.8).
         assert!(
             self.teams[self.players[v].team].vassal[self.players[p].team] && self.player_get_civilization_type(v) == Some(civ),
@@ -318,7 +319,7 @@ impl Game {
                     let nu = self.player_init_unit(puppet, t, x, y, ai, None);
                     self.unit_convert(nu, u);
                 }
-                self.city_pass_intact(q, puppet, c, q, OwnerChange::Peaceful);
+                self.city_pass_intact(q, puppet, c, q);
             }
             for u in self.players[q].units.clone() {
                 if self.units.contains(u) && !self.units[u].death_delay {

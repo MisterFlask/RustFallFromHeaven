@@ -605,7 +605,7 @@ impl Game {
         }
         let name = self.d.text.name(&self.cities[city].name).to_string();
         let at = (self.cities[city].x, self.cities[city].y);
-        self.city_pass_intact(master, vassal, city, master, crate::city::guards::OwnerChange::Peaceful);
+        self.city_pass_intact(master, vassal, city, master);
         self.vassals_sync_resources();
         self.vassals_clean_waypoints();
         let turn = self.game_turn();

@@ -29,7 +29,8 @@ the field's Sentinels (`battle_sentinels`, `battle_sentinel_defense`) and every 
 Code: `crates/ffh-core/src/city/guards.rs` (what a guard is, the city's guard type, founding,
 change of owner, muster, type change, and the exemptions' helpers: `unit_is_city_guard`,
 `city_guard_units`, `unit_guard_city`, `city_guard_defense`, `city_guard_type`, `city_fill_guards`,
-`city_guards_after_owner_change` and `OwnerChange`, `city_remove_guards`, `city_do_guards`,
+`city_guards_after_owner_change`, `OwnerChange` and `OldSquad` (`city_old_squad`),
+`city_remove_guards`, `city_do_guards`,
 `city_sync_guard_type`, `player_num_city_guards`);
 `crates/ffh-core/src/engagement/siege.rs` (the siege test, the bombard's damage);
 `crates/ffh-core/src/army/squad.rs` (the body `SquadBody::Guard`); `unit_heal_rate`, `unit_bombard`,
@@ -89,40 +90,63 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   guards: yes, if it was flipped by culture or other peaceful means; if conquered, the town guards
   should exist but be extremely weak"; until then the new owner's city started with none): the old
   owner's guards are removed without any kill effect (no kill event, no capture, no XP, no fallen
-  record for Resurrection), and the new owner's city gets its **full squad** (`city_guard_cap` of
-  its new owner) of the city's guard type at once (`city_guards_after_owner_change`, once
-  `player_acquire_city` has restored its buildings), its muster progress at 0:
-  - **peaceful** (`OwnerChange::Peaceful`): every guard whole, however hurt or few the old owner's
-    were;
-  - **a conquest** (`OwnerChange::Conquest`): every guard at `GUARD_CONQUEST_HP_PERCENT` (10) of
-    its HP (6 of a Town Guard's 60, 9 of a walled city's grown 87). They heal by the usual rule
+  record for Resurrection), and the new owner's city gets its squad of the city's guard type at
+  once (`city_guards_after_owner_change`, once `player_acquire_city` has restored its buildings),
+  by how the city changed hands (`OwnerChange`):
+  - **a conquest** (`OwnerChange::Conquest`): its **full squad** (`city_guard_cap` of its new
+    owner), every guard at `GUARD_CONQUEST_HP_PERCENT` (10) of its HP (6 of a Town Guard's 60, 9 of
+    a walled city's grown 87), its muster progress at 0. They heal by the usual rule
     (`unit_heal_rate`): none while the city is besieged, else as any unit in its own city (its
-    occupation leaves `CITY_HEAL_RATE` and no building's heal: about 20% a turn).
+    occupation leaves `CITY_HEAL_RATE` and no building's heal: about 20% a turn);
+  - **a flip** (`OwnerChange::Flip`: the city changes sides by culture or other peaceful means it
+    was not handed over by): its **full squad, whole**, however hurt or few the old owner's guards
+    were, its muster progress at 0;
+  - **a hand-over** (`OwnerChange::HandOver`: its owner, or the rules that hold it, passes the city
+    on) **(default, 2026-12-07)**: **the old squad as it stood** (`OldSquad`, read before the old
+    guards are removed): one guard of the city's type for each of the old owner's, each with its
+    damage (the least hurt first, up to the new owner's squad size), and its muster progress (0
+    when the squad is full). A hand-over makes no guard and heals none; the muster refills the
+    squad afterwards by its usual rule (a city handed over in its occupation keeps it: the trade
+    carries the timer over). So passing a city on cannot restock a besieged city that has lost its
+    guards, nor make a just-conquered city's weak squad whole: the conquest's weak guards pass on
+    as they are, at a capture or any turn after it. (Until 2026-12-07 every hand-over gave the
+    full squad whole, and the hand-overs at a capture the conquest's; the review of this change
+    found a conqueror could Keep a city, then pass it on at once by a path of its own (Transfer to
+    vassal, Liberate, a deal) and the receiver got a whole squad.)
 
-  Every path through `player_acquire_city` is one of the two (`player_acquire_city` names it from
-  its `conquest` flag; the hand-overs at a capture name it themselves, `player_acquire_city_as`):
+  Every path through `player_acquire_city` is one of the three (`player_acquire_city` names a
+  conquest or a flip from its `conquest` flag; the hand-overs name theirs,
+  `player_acquire_city_as`):
 
   | Path | Code | Guards |
   |---|---|---|
   | A unit takes the city in battle or walks into it | `unit_set_xy` (`player_pick_conquered_city_owner`) | conquest |
-  | Handed on at the capture: Give to a vassal of the old owner's civilization, Form a vassal of it (docs/VASSALS.md, section 5) | `player_give_conquered_city`, `player_form_capture_vassal` | conquest |
-  | Handed on at the capture: a human conqueror's Gift to the liberation player | `apply_conquered_city_answer` (`city_gift`) | conquest |
-  | Handed on at the capture: a crusade Host's capture to its victim, a loan general's to its borrower (docs/CRUSADE.md) | `crusade_after_city_acquired` | conquest |
-  | A liberation at a conquest (`TASK_LIBERATE` with its conquest flag; no caller in play) | `city_liberate(c, true)` | conquest |
-  | A culture revolt | `plot_do_culture` (`plot_set_owner`) | peaceful |
-  | A gift, a deal's city (`TRADE_CITIES`), a liberation | `TASK_GIFT` (`city_gift`), `TASK_LIBERATE`, `city_liberate` | peaceful |
-  | A vote's Assign City | `process_vote` | peaceful |
-  | A master's transfer to its vassal, a vassal formed of one's own cities, a capitulation into a puppet (docs/VASSALS.md) | `player_transfer_city_to_vassal`, `player_form_vassal`, `team_absorb_capitulation` | peaceful |
-  | A crusade's dissolution: the draft, the unclaimed cities, a loan general's spoils (docs/CRUSADE.md) | `crusade/dissolve.rs`, `loan_hand_over_spoils` | peaceful |
-  | A spell: Convert City (Basium, Rantine), Disrupt (the owner's culture at 0), the world spells Cultural Annexation and Purchase Charter (cards) | `spells_a.rs`, `cards/world_spells.rs` | peaceful |
-  | A new civilization of a city: a card's birth (the Sundering, the new-civilization cards, the Free City Charter), FFH2's `formEmpire` events, Hyborem's Whisper | `cards/world.rs` (`release_city`), `cf_form_empire`, `hyborems_whisper` | peaceful |
+  | A gift, a deal's city (`TRADE_CITIES`), a liberation (`TASK_LIBERATE`, or `TASK_GIFT` to the liberation player) | `TASK_GIFT`, `city_liberate` | hand-over |
+  | A master's transfer to its vassal, a vassal formed of one's own cities, a capitulation into a puppet (docs/VASSALS.md) | `player_transfer_city_to_vassal`, `player_form_vassal` (`player_found_vassal`), `team_absorb_capitulation` (`city_pass_intact`) | hand-over |
+  | Handed on at the capture: Give to a vassal of the old owner's civilization, Form a vassal of it (docs/VASSALS.md, section 5), a human conqueror's Gift to the liberation player | `player_give_conquered_city`, `player_form_capture_vassal`, `apply_conquered_city_answer` (`TASK_GIFT`) | hand-over (the conquest's weak squad passes on) |
+  | Handed on at the capture: a crusade Host's capture to its victim, a loan general's to its borrower (docs/CRUSADE.md) | `crusade_after_city_acquired` | hand-over (the same) |
+  | A crusade's dissolution: the draft, the unclaimed cities, a loan general's spoils (docs/CRUSADE.md) | `crusade/dissolve.rs`, `loan_hand_over_spoils` | hand-over |
+  | A culture revolt | `plot_do_culture` (`plot_set_owner`) | flip |
+  | A vote's Assign City | `process_vote` | flip |
+  | A spell: Convert City (Basium, Rantine), Disrupt (the owner's culture at 0), the world spells Cultural Annexation and Purchase Charter (cards) | `spells_a.rs`, `cards/world_spells.rs` | flip |
+  | A new civilization of a city: a card's birth (the Sundering, the new-civilization cards, the Free City Charter), FFH2's `formEmpire` events, Hyborem's Whisper | `cards/world.rs` (`release_city`), `cf_form_empire`, `hyborems_whisper` | flip |
 
   The Free City Charter keeps its rule (docs/CARDS.md): once its Wall of Stone and Charter stand,
   the new Free City's squad is made again, whole, of Wall Guards at once, besieged or not
   **(default)**. A razed or destroyed city's guards are removed the same way, and none are made.
-  A city guard takes no city (`unit_set_xy`): it never moves and is only made in its own city, so
-  this only stops a team at war with itself (a test's state) from having the new owner's squad
-  take its own city again, without end.
+
+  **A new squad is made, it does not move in** (2026-12-07): every guard is created on its city's
+  plot without a move's effects there (`unit_set_xy`, as a battle's summons are): it pushes out or
+  captures no unit, takes no city, pops no goody and sets off no improvement's or feature's effect
+  (a Guardian's gargoyles, a Necrototem's fear). So the units on the plot are left to the change's
+  own rules: a culture revolt to an enemy of the old owner still kills the old owner's units in
+  the city (FFH2's rule, `plot_set_owner`), nothing captured and no war weariness, and a spell's
+  flip at war leaves them standing as on the base. (Before this, the new owner's first guard
+  arrived as a moving unit: in a revolt to an enemy it withdrew the old owner's soldiers to the
+  next tile, captured its workers, charged war weariness and war success, and the city started
+  besieged by its own former garrison; at a war with itself, a test's state, the new squad took its
+  own city again without end. Founded and mustered guards are made the same way; their city's plot
+  holds no enemy, so for them only the improvements' and features' move effects are gone.)
 - **Muster** (`City::guard_muster`). At the city's turn, when the city has fewer than its full
   squad, is not in occupation (`city_is_occupation`) and is not besieged (`city_is_besieged`), its
   muster progress grows by `GUARD_MUSTER_PERCENT` (50) plus its buildings' `guard_muster_change`;
@@ -149,7 +173,8 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
 
 **What a guard cannot do.**
 
-- **It never moves or is moved**, whatever its moves (a Haste does not make it ready): it never
+- **It never moves or is moved**, whatever its moves (a Haste does not make it ready), and is made
+  without a move's effects (above, "A change of owner"): it never
   attacks out, sallies, withdraws or flees, and is not pushed, bumped, teleported or carried; an
   effect that moves every unit of a city's plot skips guards. It cannot be loaded, gifted,
   disbanded, upgraded (by gold or a spell), given a mission or automation, or join a group, an
@@ -266,11 +291,13 @@ the living and the full count, each living guard's HP left, the growth, the must
   be upgraded.`, `City guards cannot join an army.`, `City guards hold their own squad.`, `City
   guards cast no spells.`, `City guards take no orders.`
 - **The keyword Guard** (`KEYWORD_GUARD`, data/json/keywords.jsonc), its reminder a line a rule:
-  `Every city has 5 guards. Their type is set by its wall building.` / `Cannot leave the city. No
-  upkeep.` / `Defend when no other squad in the city can.` / `HP, defence, and magic defence grow
-  with city defence.` / `A fallen guard returns every 2 turns at 25% HP unless the city is
-  besieged.` / `A city that changes owner gets a full squad: at 10% HP if conquered, otherwise at
-  full HP.` (the numbers are the defines'; `crates/ffh-play/tests/keywords.rs` compares them).
+  `Every city has a guard squad matching its owner's squad size (up to 5). Their type is set by
+  its Palace or wall building.` / `Cannot leave the city. No upkeep.` / `Defend when no other
+  squad in the city can.` / `HP, defence, and magic defence grow with city defence.` / `A fallen
+  guard returns every 2 turns at 25% HP unless the city is besieged.` / `A city that changes owner
+  gets a full squad: at 10% HP if conquered, at full HP if it revolts or flips.` / `A city given,
+  traded, liberated, or passed to a vassal keeps its guards as they are.` (the numbers are the
+  defines'; `crates/ffh-play/tests/keywords.rs` compares them).
 - **The wall buildings' help**: `Guards: Wall Guard (HP 60, attack 30, defence 30)` (the type's
   sheet), `+25% city defence`, `-25% bombard damage to this city (not from gunpowder units)`; a
   building with a muster bonus `Guard muster: +50% per turn`. A guard type's help: `Guard of a

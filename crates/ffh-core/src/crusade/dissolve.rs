@@ -299,7 +299,8 @@ impl Game {
                 } else {
                     budgets[i] -= value as i64;
                 }
-                self.player_acquire_city(p, c, false, true, true);
+                // A hand-over (docs/SIEGES.md): the city's guard squad passes on as it stood.
+                self.player_acquire_city_as(p, c, false, true, true, crate::city::guards::OwnerChange::HandOver);
                 if let Some(r) = report.lenders.iter_mut().find(|r| r.player == p) {
                     r.cities += 1;
                     r.spoils += value - over as i32;
@@ -328,7 +329,7 @@ impl Game {
                 continue;
             }
             let to = victim.unwrap_or_else(|| self.barbarian_player());
-            self.player_acquire_city(to, c, false, true, true);
+            self.player_acquire_city_as(to, c, false, true, true, crate::city::guards::OwnerChange::HandOver);
         }
     }
 }

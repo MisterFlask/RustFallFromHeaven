@@ -7,9 +7,13 @@
 //!   with its full squad ([`Game::city_guard_cap`]), whole.
 //! - **A change of owner** ([`Game::city_guards_after_owner_change`], [`OwnerChange`]): the old
 //!   owner's guards are removed without any kill effect ([`Game::city_remove_guards`],
-//!   [`Game::unit_remove_quietly`]) and the new owner's city gets its full squad of its type at
-//!   once: whole after a peaceful change, at `GUARD_CONQUEST_HP_PERCENT` of their HP after a
-//!   conquest; its muster at 0. Razing and a player's death remove the guards the same way.
+//!   [`Game::unit_remove_quietly`]) and the new owner's city gets its squad of its type at once:
+//!   after a conquest the full squad at `GUARD_CONQUEST_HP_PERCENT` of their HP; after a flip (a
+//!   culture revolt, a spell, a vote, a new civilization) the full squad whole, its muster at 0;
+//!   after a hand-over (a gift, a deal, a liberation, a vassal's transfer or formation, a
+//!   capitulation, a crusade's dissolution, any hand-over at a capture) the old squad as it stood,
+//!   each guard keeping its damage, and its muster progress ([`OldSquad`]): a hand-over makes no
+//!   guard and heals none. Razing and a player's death remove the guards the same way.
 //! - **Muster** (the city's turn, [`Game::city_do_guards`]): a city short of guards that is not
 //!   occupied and not besieged (a besieged port with its harbour open: at `PORT_SIEGE_HEAL_PERCENT`
 //!   of the rate) adds `GUARD_MUSTER_PERCENT` plus its buildings' `guard_muster_change` to
@@ -20,7 +24,8 @@
 //!   each keeping its damage, at once when the city is not besieged, else at its first turn that
 //!   is not. No upgrade: it costs nothing.
 //! - Guards are created by the rules only (never trained), with `UNITAI_CITY_DEFENSE`, in one
-//!   selection group of their own, asleep, on the city's plot.
+//!   selection group of their own, asleep, on the city's plot, without a move's effects there
+//!   (`unit_set_xy`: no unit pushed out or captured, no city taken).
 
 use crate::game::Game;
 use crate::ids::*;
@@ -38,19 +43,32 @@ pub enum MusterStop {
 }
 
 /// How a city changed owner, for its new owner's guard squad (docs/SIEGES.md, "A change of
-/// owner"; the owner's decision, 2026-12-06). `player_acquire_city` names it from its `conquest`
-/// flag; the hand-overs of a city just conquered name [`OwnerChange::Conquest`] themselves
-/// (`player_acquire_city_as`).
+/// owner"; the owner's decision, 2026-12-06, and the hand-over's default). `player_acquire_city`
+/// names a conquest or a flip from its `conquest` flag; the hand-overs name
+/// [`OwnerChange::HandOver`] themselves (`player_acquire_city_as`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OwnerChange {
-    /// No conquest (a culture revolt, a trade or gift, a liberation, a vote, a vassal's transfer
-    /// or formation, a capitulation, a crusade's dissolution, a spell, card or event): the full
-    /// squad, whole.
-    Peaceful,
-    /// Taken by military action, or handed on at the capture (to a vassal, to a vassal formed of
-    /// it, to its liberation player, to a crusade's victim or a loan general's borrower): the full
-    /// squad at `GUARD_CONQUEST_HP_PERCENT` of their HP.
+    /// Taken by military action: the full squad at `GUARD_CONQUEST_HP_PERCENT` of their HP.
     Conquest,
+    /// Passed on by its owner or by the rules that hold it (a gift, a deal's city, a liberation,
+    /// a master's transfer to its vassal, a vassal formed of one's own cities, a capitulation
+    /// into a puppet, a crusade's dissolution or a loan general's spoils, and every hand-over at
+    /// a capture): the old squad as it stood ([`OldSquad`]).
+    HandOver,
+    /// Changed sides by culture or other peaceful means it was not handed over by (a culture
+    /// revolt, a vote's Assign City, a spell, a card's or event's new civilization): the full
+    /// squad, whole.
+    Flip,
+}
+
+/// The old owner's guard squad of a city as it stood when the city changed owner, read before the
+/// guards are removed: what a hand-over ([`OwnerChange::HandOver`]) passes on.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OldSquad {
+    /// Each living guard's damage (of `MAX_HIT_POINTS`), least hurt first.
+    pub damage: Vec<i32>,
+    /// Its muster progress (`City::guard_muster`).
+    pub muster: i32,
 }
 
 /// A city's muster as its next turn runs it ([`Game::city_guard_muster`]).
@@ -192,15 +210,38 @@ impl Game {
         self.cities[c].guard_muster = 0;
     }
 
+    /// City `c`'s guard squad as it stands ([`OldSquad`]), for a change of owner to pass on.
+    pub fn city_old_squad(&self, c: CityId) -> OldSquad {
+        let mut damage: Vec<i32> = self.city_guard_units(c).iter().map(|&u| self.units[u].damage).collect();
+        damage.sort_unstable();
+        OldSquad { damage, muster: self.cities[c].guard_muster }
+    }
+
     /// The new owner's guard squad of city `c`, which has just changed hands by `change` (module
-    /// comment): full, of its type, whole after a peaceful change, at `GUARD_CONQUEST_HP_PERCENT`
-    /// of their HP after a conquest; its muster at 0.
-    pub fn city_guards_after_owner_change(&mut self, c: CityId, change: OwnerChange) {
-        let damage = match change {
-            OwnerChange::Peaceful => 0,
-            OwnerChange::Conquest => self.guard_damage_at(self.d.defines.guard_conquest_hp_percent),
-        };
-        self.city_fill_guards_at(c, damage);
+    /// comment), of its type: after a conquest full, at `GUARD_CONQUEST_HP_PERCENT` of their HP;
+    /// after a flip full and whole (muster 0 for both); after a hand-over `old` as it stood, one
+    /// guard for each of the old owner's (the least hurt first, up to the new squad's size), each
+    /// with its damage, and its muster progress (0 when the squad is full).
+    pub fn city_guards_after_owner_change(&mut self, c: CityId, change: OwnerChange, old: &OldSquad) {
+        match change {
+            OwnerChange::Flip => self.city_fill_guards_at(c, 0),
+            OwnerChange::Conquest => self.city_fill_guards_at(c, self.guard_damage_at(self.d.defines.guard_conquest_hp_percent)),
+            OwnerChange::HandOver => {
+                let t = self.city_guard_type(c);
+                let full = self.city_guard_cap(c) as usize;
+                let mut n = self.city_guard_units(c).len();
+                for &damage in &old.damage {
+                    if n >= full {
+                        break;
+                    }
+                    if self.city_create_guard(c, t, damage).is_none() || !self.cities.contains(c) {
+                        return;
+                    }
+                    n += 1;
+                }
+                self.cities[c].guard_muster = if n >= full { 0 } else { old.muster };
+            }
+        }
     }
 
     /// Removes city `c`'s guards without any kill effect (the old owner's at a change of owner,

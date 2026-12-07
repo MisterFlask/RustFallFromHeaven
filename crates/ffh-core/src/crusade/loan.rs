@@ -334,7 +334,8 @@ impl Game {
         for c in self.players[host].cities.clone() {
             if self.cities.contains(c) {
                 report.pool += self.crusade_city_value(c);
-                self.player_acquire_city(to, c, false, true, true);
+                // A hand-over (docs/SIEGES.md): the city's guard squad passes on as it stood.
+                self.player_acquire_city_as(to, c, false, true, true, crate::city::guards::OwnerChange::HandOver);
             }
         }
     }

@@ -284,8 +284,8 @@ impl Game {
         let Some(victim) = self.crusades[idx].victim.filter(|&v| self.players[v].alive) else { return };
         let loan = matches!(self.crusades[idx].kind, CrusadeKind::Loan { .. });
         if loan || self.crusade_is_victim_city(idx, c) {
-            // Its guards (docs/SIEGES.md): a city just conquered, handed on, gets the conquest's.
-            self.player_acquire_city_as(victim, c, false, true, true, crate::city::guards::OwnerChange::Conquest);
+            // A hand-over (docs/SIEGES.md): the conquest's weak squad passes on.
+            self.player_acquire_city_as(victim, c, false, true, true, crate::city::guards::OwnerChange::HandOver);
             let turn = self.game_turn();
             let id = self.crusades[idx].id;
             self.log.msg(turn, Some(victim), || format!("Crusade {}: a city taken by the Host was handed over", id.0));
