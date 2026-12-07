@@ -318,7 +318,10 @@ function runMap(s, e, dt) {
   if (!v.map) return;
   if (!P.cursor) setCursor(v.center(), { reveal: false });
   if (e.dir && P.cursor) {
-    const next = cursorStep(P.cursor, e.dir, v.map, (x, y) => v.screenOf(x, y));
+    // By the plots' places for a step, not where they are drawn: a hill stands higher on the
+    // HD-2D map's screen and its columns lean with the perspective, which would turn a step off
+    // its row or column.
+    const next = cursorStep(P.cursor, e.dir, v.map, (x, y) => v.stepOf(x, y));
     if (next) setCursor(next);
   }
   if (s.pan) {

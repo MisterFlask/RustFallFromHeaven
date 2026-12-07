@@ -348,8 +348,8 @@ async function run(pw, bin) {
           const mv = window.ffh.mapView;
           const h = mv.overlay.hover;
           if (!h || (h.x === tg.x && h.y === tg.y)) return null;
-          const a = mv.screenOf(h.x, h.y);
-          const b = mv.screenOf(tg.x, tg.y);
+          const a = mv.stepOf(h.x, h.y);
+          const b = mv.stepOf(tg.x, tg.y);
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           // The screen axis with more to go.

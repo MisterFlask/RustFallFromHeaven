@@ -373,7 +373,10 @@ choice applies again.
 On the map the mode has a cursor, a ring on a plot. The cursor hovers its plot as the mouse does:
 the outline, the plot's tooltip, and with units selected the way there with its turns and attack
 odds. The stick and the D-pad move it plot by plot by screen direction, in every renderer,
-repeating while held. The hover is redone when the selection changes, since what the tooltip
+repeating while held. The step is picked by the plots' places without what leans them on screen
+(`MapView.stepOf`), not by where they are drawn: on the HD-2D map a hill stands higher and the
+columns lean with the perspective away from the view's middle, and a step must not leave its row
+or column for either. The hover is redone when the selection changes, since what the tooltip
 says and what A does there depend on it. The legend at the bottom of the map says what A does, so
 the move's line in the tooltip is the move alone, `Move: 2 turns` (a mouse gets
 `· right-click to go`, a finger `· tap again to go`), and another player's stack offers

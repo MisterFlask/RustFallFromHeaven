@@ -802,6 +802,15 @@ export class MapView {
     if (!s || s.x < r.x0 + m || s.y < r.y0 + m || s.x > r.x1 - m || s.y > r.y1 - m) this.centerOn(x, y);
   }
 
+  /** The place of plot (x, y) for a step by screen direction (the controller's cursor, pad.js
+   *  `cursorStep`): as `screenOf`, without what turns a neighbour in the same row or column off
+   *  the screen's axes (the HD-2D map's terrain height and perspective). Only the differences
+   *  between two plots' places mean anything. */
+  stepOf(x, y) {
+    if (!this.map) return null;
+    return this.r3d ? this.r3d.stepOf(x, y) : this.screenOf(x, y);
+  }
+
   /** The centre of plot (x, y) on the canvas (CSS pixels), the copy nearest the centre. */
   screenOf(x, y) {
     if (!this.map) return null;
