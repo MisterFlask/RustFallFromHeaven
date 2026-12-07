@@ -191,8 +191,11 @@ most 1 s a turn, its slowest turn at most 5 s, no turn over 5 s.
 **The instrument.** `ffh stats` (`cpu_ms_per_turn`, `slowest_cpu_ms`), `ffh bench` and
 `ffh autoplay` (each turn's line and the summary, with the turns over 1 s and over 5 s) now
 report the CPU time of each turn, the thread's own (`/proc/thread-self/schedstat`), beside the
-wall clock. On this loaded host a turn's wall clock ran 1.1-1.6 times its CPU time, so the
-budget is read in CPU time. `perf_ab.py same` ignores the new field of the turn lines.
+wall clock. On this loaded host a game's wall clock ran 1.0-2.4 times its CPU time, and a single
+slowest turn up to about 3 times (seed 9's base: 2.26 s against 0.76 s), so the CPU time is the
+figure an A/B can compare. The budget as adopted reads the slowest turns in wall clock; both are
+given below and the budget is met either way. Reading it in CPU time is a proposal for the owner
+(docs/AI_ARCHITECTURE.md, open question 3). `perf_ab.py same` ignores the new field of the turn lines.
 
 **The base.** Master `84c1fba` with the instrument, alone (seeds 1-24, Standard, 6 civs, 300
 turns, Quick, telemetry off, one CPU slot a game; load 1.4-9.8; H1 by `ffh bench`):
@@ -239,6 +242,7 @@ Timing: base and change of each seed back to back, one CPU slot a game (`ffh sta
 | Standard: slowest turn, wall clock: median game (worst) | 907 ms (5,576 ms) | 428 ms (1,464 ms) | |
 | H1: CPU of the game; a turn | 280.8 s; 933 ms | 206.7 s (0.736); 686 ms | 1 s |
 | H1: slowest turn, CPU (turns over 5 s; over 1 s) | 12,007 ms, turn 199 (1; 143) | 3,789 ms, turn 178 (0; 101) | 5 s (0) |
+| H1: a turn; slowest turn, wall clock | 937 ms; 12,059 ms | 738 ms; 4,036 ms (none over 5 s) | 1 s; 5 s (0) |
 
 **The worst turns.** On Standard every game's slowest turn is now under 0.6 s of CPU (seed 24's
 2.79 s -> 0.58 s). On H1 the slowest turn after the changes (turn 178, 3.8 s of CPU; 4.6 s of

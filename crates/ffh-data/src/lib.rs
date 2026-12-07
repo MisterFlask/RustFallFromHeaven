@@ -846,10 +846,8 @@ impl GameData {
         out
     }
 
-    /// Whether [`GameData::engage_battle_spells`] can pick `spell` for some caster: not a Wonder's
-    /// outcome (cast through the Wonder only), and of one of the kinds it sorts into
-    /// [`BattleSpells`] (an illusion, a charm, a heal, an attack). The list `battle_spells`.
-    /// Whether promotion `p` has a value of [`Self::battle_promotions`].
+    /// Whether promotion `p` has a value of [`Self::battle_promotions`]. Keep in step with the
+    /// nine per-fighter and per-pair battle reads of promotions: a new battle field is added here.
     fn is_battle_promotion(p: &PromotionInfo) -> bool {
         p.damage_vs.iter().any(|&v| v != 0)
             || p.resist_vs.iter().any(|&v| v != 0)
@@ -863,6 +861,10 @@ impl GameData {
             || p.naval_damage_vs.iter().any(|&v| v != 0)
     }
 
+    /// Whether [`GameData::engage_battle_spells`] can pick `spell` for some caster: not a Wonder's
+    /// outcome (cast through the Wonder only), and of one of the kinds it sorts into
+    /// [`BattleSpells`] (an illusion, a charm, a heal, an attack). The list `battle_spells`. Keep
+    /// in step with the if-chain of `engage_battle_spells`: a new battle kind is added here.
     fn is_battle_spell(spell: &SpellInfo) -> bool {
         !spell.wonder_outcome
             && (spell.battle_illusions.is_some()
