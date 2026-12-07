@@ -27,10 +27,6 @@
 //!   summon ([`summon_mana`]).
 //! - **Philosophical** (great people +100%): the great-people emphasis in its best great-people
 //!   city, one more per eight cities ([`turn`]).
-//! - **Financial** (+1 commerce on plots with 2 or more): no hook of its own since Phase 4b's
-//!   workers: the derived improvement value (`workers::improvement_value`) reads the plot's
-//!   yields with the extra commerce the rules add at the threshold, for every stage of the
-//!   improvement the citizens would work.
 //! - **Industrious** (limited wonders +50% production): wonders are worth half again as much
 //!   ([`building_value`]).
 //! - **Aggressive** (Combat I for its fighters): once its home land is full, the war bar counts
@@ -41,7 +37,10 @@
 //! - **Expansive** (+3 health a city): one more settler at a time ([`extra_settlers`]).
 //!
 //! Passive, nothing to decide: Charismatic, Creative, Defender, Organized, Magic Resistant
-//! (their effects reach every decision that reads the game). Played elsewhere: Adaptive
+//! (their effects reach every decision that reads the game), and Financial (+1 commerce on plots
+//! with 2 or more) since Phase 4b's workers: the derived improvement value
+//! (`workers::improvement_value`) reads the threshold's extra commerce from the rules for every
+//! player, so the switch below has no Financial entry. Played elsewhere: Adaptive
 //! (`events.rs`), Agnostic and Barbarian (`tech_plan.rs`), Fallow (`workers.rs`), Sprawling
 //! (`civs/kuriotates.rs`).
 //!
@@ -69,7 +68,6 @@ pub enum Trait {
     Arcane,
     Summoner,
     Philosophical,
-    Financial,
     Industrious,
     Aggressive,
     Ingenuity,
@@ -77,13 +75,12 @@ pub enum Trait {
     Expansive,
 }
 
-const NAMES: [(&str, Trait); 11] = [
+const NAMES: [(&str, Trait); 10] = [
     ("RAIDERS", Trait::Raiders),
     ("SPIRITUAL", Trait::Spiritual),
     ("ARCANE", Trait::Arcane),
     ("SUMMONER", Trait::Summoner),
     ("PHILOSOPHICAL", Trait::Philosophical),
-    ("FINANCIAL", Trait::Financial),
     ("INDUSTRIOUS", Trait::Industrious),
     ("AGGRESSIVE", Trait::Aggressive),
     ("INGENUITY", Trait::Ingenuity),
