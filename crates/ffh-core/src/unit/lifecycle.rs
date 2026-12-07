@@ -1062,7 +1062,12 @@ impl Game {
             }
         }
 
-        let old_plot = self.unit_plot_opt(u);
+        // The plot the unit stands on, if it is in that plot's list. A unit killed by the city it
+        // captures (below) already has its new plot's coordinates but was never added to that
+        // plot, and its move already took it off its old one: its death takes nothing off either.
+        // (C++ goes on to add the dead unit to the plot and its counts, so they end balanced with
+        // a dead unit listed.)
+        let old_plot = self.unit_plot_opt(u).filter(|&op| self.map.plots[op].units.contains(&u));
 
         if let Some(op) = old_plot {
             self.plot_remove_unit(op, u);
@@ -1151,6 +1156,12 @@ impl Game {
                     // C++ `if (NO_PLAYER != eNewOwner)`: `pickConqueredCityOwner` always names a player.
                     let new_owner = self.player_pick_conquered_city_owner(owner, new_city);
                     self.player_acquire_city(new_owner, new_city, true, false, true); // will delete the city
+                    // The capture can kill the unit that took the city (C++ goes on with a dead
+                    // unit's pointer): nothing of it is left to place, and its death took nothing
+                    // off this plot it was never added to (`old_plot` above).
+                    if !self.units.contains(u) {
+                        return;
+                    }
                 }
             }
 

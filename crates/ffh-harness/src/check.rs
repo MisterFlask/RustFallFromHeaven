@@ -273,6 +273,38 @@ pub fn check(g: &Game) {
             }
         }
     }
+    // Area unit counters (C++ `CvArea::m_iNumUnits`, `m_aiUnitsPerPlayer`,
+    // `m_aiAnimalsPerPlayer`): the live units on the area's plots, by owner. A unit counted twice
+    // or never (a move that ends with the unit dead) drifts these, and the barbarians' spawn
+    // counts read them.
+    {
+        let n_areas = g.map.areas.ids().iter().map(|a| a.idx() + 1).max().unwrap_or(0);
+        let mut units = vec![vec![0i32; g.num_players()]; n_areas];
+        let mut animals = vec![vec![0i32; g.num_players()]; n_areas];
+        for (u, unit) in g.units.iter() {
+            let Some(plot) = g.map.plot_xy(unit.x, unit.y) else { continue };
+            let Some(a) = g.map.plots[plot].area else { continue };
+            units[a.idx()][unit.owner.idx()] += 1;
+            if g.unit_is_animal(u) {
+                animals[a.idx()][unit.owner.idx()] += 1;
+            }
+        }
+        for a in g.map.areas.ids() {
+            let area = &g.map.areas[a];
+            let total: i32 = units[a.idx()].iter().sum();
+            if area.num_units != total {
+                fail(format!("area {a:?} num_units {} != {total}", area.num_units));
+            }
+            for p in g.player_ids() {
+                if area.units_per_player[p] != units[a.idx()][p.idx()] {
+                    fail(format!("area {a:?} units_per_player[{}] {} != {}", p.0, area.units_per_player[p], units[a.idx()][p.idx()]));
+                }
+                if area.animals_per_player[p] != animals[a.idx()][p.idx()] {
+                    fail(format!("area {a:?} animals_per_player[{}] {} != {}", p.0, area.animals_per_player[p], animals[a.idx()][p.idx()]));
+                }
+            }
+        }
+    }
     for (grp, group) in g.groups.iter() {
         for &u in &group.units {
             if !g.units.contains(u) {
