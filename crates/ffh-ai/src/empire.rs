@@ -163,7 +163,9 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let pl = &g.players[p];
     let n = pl.cities.len() as i32;
     let pop = pl.total_population;
-    let mut v = info.ai_weight * n.max(1);
+    // Conquest (`bMilitaryFoodProduction`) gets no XML weight here (700 a city outbid every other
+    // economy civic, and the cities of the civs that ran it stalled); derived, its food is priced.
+    let mut v = if info.military_food_production { 0 } else { info.ai_weight * n.max(1) };
     if pl.personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic)) {
         v += 300 + 50 * n;
     }
