@@ -26,6 +26,10 @@ impl Game {
     /// [`Self::city_is_auto_raze`] of city `c` once player `p` has conquered it: One City
     /// Challenge reads the conqueror, not the old owner.
     pub fn player_conquest_is_auto_raze(&self, p: PlayerId, c: CityId) -> bool {
+        // Carcosa while it cannot be razed (docs/ARMAGEDDON_ENDING.md).
+        if self.city_raze_protected(c) {
+            return false;
+        }
         if !self.is_option(GameOptionType::GAMEOPTION_NO_CITY_RAZING) && (self.cities[c].highest_population == 1 || self.max_city_elimination() > 0) {
             return true;
         }
@@ -35,6 +39,9 @@ impl Game {
     /// [`Self::player_can_raze`] of city `c` once player `p` has conquered it (the city keeps its
     /// culture through the conquest, so the culture test reads the same).
     pub fn player_could_raze_conquest(&self, p: PlayerId, c: CityId) -> bool {
+        if self.city_raze_protected(c) {
+            return false;
+        }
         if self.player_conquest_is_auto_raze(p, c) {
             return true;
         }

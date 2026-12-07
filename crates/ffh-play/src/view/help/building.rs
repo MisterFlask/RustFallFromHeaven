@@ -97,6 +97,8 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         // ---- the Armageddon deck (docs/CARDS.md) ----
         global_counter_commerce,
         doom_sight,
+        // ---- the Armageddon ending (docs/ARMAGEDDON_ENDING.md) ----
+        lifeboat,
         // ---- the cards (docs/CARDS.md) ----
         train_units,
         free_bonus_choices,
@@ -522,6 +524,10 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
             h.push_str(NEWLINE);
             h.push_str(&format!("[ICON_BULLET]{:+}{} per 10 points of the Armageddon counter", v, COMMERCE_ICONS[i]));
         }
+    }
+    // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): the rule is the keyword's reminder.
+    if *lifeboat {
+        add(&mut h, "TXT_KEY_BUILDING_LIFEBOAT", &[Arg::N(ffh_core::armageddon::LIFEBOAT_COUNTER)]);
     }
     if *doom_sight > 0 {
         h.push_str(NEWLINE);
@@ -1174,9 +1180,9 @@ mod tests {
         );
         // The Demon's Altar: the Ashen Veil as state religion, a Temple of the Veil in the city.
         says("BUILDING_DEMONS_ALTAR", &["Requires the Ashen Veil state religion", "Requires Temple of the Veil", "Allows you to sacrifice"]);
-        // A coastal building, a victory's, a civilization's own.
+        // A coastal building, a lifeboat's, a civilization's own.
         says("BUILDING_HARBOR", &["+50% pay of the [KW=KEYWORD_ROUTE]route[\\KW] from this city.", "Requires a coastal city (water of at least 10 tiles)"]);
-        says("BUILDING_TOWER_OF_MASTERY", &["Tower of Mastery Victory must be Enabled", "Requires Tower of Alteration (1 Total)"]);
+        says("BUILDING_TOWER_OF_MASTERY", &["Its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\\KW]", "Requires Tower of Alteration (1 Total)"]);
         says("BUILDING_ADVENTURERS_GUILD", &["Unique Building for Grigori"]);
         says("BUILDING_HARBOR_LANUN", &["Unique Building for Lanun", "Replaces Harbor"]);
         // A unique building's units are its civilization's: the Luchuirp's Training Yard trains

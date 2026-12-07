@@ -761,3 +761,31 @@ test("every resource's map marker has its own art", async () => {
     owner.set(key, t);
   }
 });
+
+test("the controller's cursor steps along rows and columns, whatever the hills and the perspective (map3d.js stepOf)", async () => {
+  const { MapHd2d, DEFAULT_ZOOM } = await import("../app/r3d/hd2d/index.js");
+  const { DEFAULTS_HD2D } = await import("../app/r3d/hd2d/config.js");
+  const { cursorStep } = await import("../app/pad.js");
+  const map = { w: 64, h: 40, wrap_x: false, wrap_y: false };
+  // A phone on its side, the camera on (30, 14); hills on a checkerboard.
+  const hill = (x, y) => ((x + y) % 2 === 0 ? 0.45 : 0);
+  const r3d = Object.assign(Object.create(MapHd2d.prototype), { cfg: DEFAULTS_HD2D, ts: DEFAULT_ZOOM, top: 0, view: { vw: 844, vh: 390, map, cam: { cx: 30.5, cy: 14.5 } }, world: { plotHeight: hill } });
+  const dirs = { right: [1, 0, 1, 0], left: [-1, 0, -1, 0], up: [0, -1, 0, 1], down: [0, 1, 0, -1] };
+  const step = (of, from, [sx, sy]) => cursorStep(from, { x: sx, y: sy }, map, (x, y) => of.call(r3d, x, y));
+  let drawnOff = 0;
+  // From the view's middle out to its left edge (the columns lean most there).
+  for (let x = 26; x <= 31; x++) {
+    for (let y = 13; y <= 16; y++) {
+      for (const [name, [sx, sy, dx, dy]] of Object.entries(dirs)) {
+        const want = { x: x + dx, y: y + dy };
+        assert.deepEqual(step(MapHd2d.prototype.stepOf, { x, y }, [sx, sy]), want, `${name} from ${x},${y}`);
+        const drawn = step(MapHd2d.prototype.screenOf, { x, y }, [sx, sy]);
+        if (!drawn || drawn.x !== want.x || drawn.y !== want.y) drawnOff++;
+      }
+    }
+  }
+  // Where the plots are drawn would not do: the hills' height turns steps off their row.
+  assert.ok(drawnOff > 0, "the drawn places step along rows and columns too: stepOf is not needed");
+  // A diagonal goes to the diagonal neighbour.
+  assert.deepEqual(step(MapHd2d.prototype.stepOf, { x: 28, y: 14 }, [1, -1]), { x: 29, y: 15 });
+});

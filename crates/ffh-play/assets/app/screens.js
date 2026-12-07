@@ -594,7 +594,9 @@ export function gameOver(st) {
       ],
     });
   }
-  const won = over.winner_team !== null && over.winner_team !== undefined && mine && over.winner_team === mine.team;
+  // The winners: several teams at Armageddon's end (`winner_teams`), one otherwise.
+  const winners = over.winner_teams?.length ? over.winner_teams : over.winner_team !== null && over.winner_team !== undefined ? [over.winner_team] : [];
+  const won = !!mine && winners.includes(mine.team);
   const title = won ? "Victory!" : mine?.alive === false ? "Your civilization has fallen" : "The game is over";
   const rows = [];
   if (mine) rows.push({ name: `${mine.name} (you)`, score: mine.score, alive: mine.alive });
@@ -608,7 +610,7 @@ export function gameOver(st) {
         `turn ${st.turn}`,
       ].filter(Boolean).join(" · ")
     : [
-        over.winner_team !== null && over.winner_team !== undefined ? `Winner: ${teamName(over.winner_team)}` : "No winner",
+        winners.length ? `Winner${winners.length > 1 ? "s" : ""}: ${winners.map(teamName).join(", ")}` : "No winner",
         over.victory !== null && over.victory !== undefined ? `${dname("VictoryType", over.victory)} victory` : null,
         `turn ${st.turn}`,
       ].filter(Boolean).join(" · ");
@@ -688,8 +690,8 @@ export function stuckScreen(st) {
 function keysTable() {
   const touch = [
     ["Touch", ""],
-    ["Tap", "select units (tap again for the next group), open your city, or inspect a tile"],
-    ["Tap a tile, tap it again", "with units selected: first tap previews the path (turns, combat odds), second tap moves"],
+    ["Tap", "select units (tap again for the next group, then your city there), open your city, or inspect a tile"],
+    ["Tap a tile, tap it again", "with units selected: first tap previews the path (turns, combat odds), second tap moves; on your own units the preview's Select these units button selects them instead"],
     ["Drag, pinch", "pan and zoom the map; tap the minimap to center"],
     ["☰, ▾, ×", "screens and files; collapse the unit panel; deselect"],
     ["Tap: …", "in the city, research, and tech screens: choose what tapping does (now, add to queue, or put first), equivalent to Shift- or Ctrl-click"],
@@ -700,7 +702,7 @@ function keysTable() {
     ["Controller (press any button to enable; tap the screen to disable)", ""],
     ["Left stick, D-pad", "move the map cursor; navigate buttons in dialogs and menus; in a list, stays in the list"],
     ["Right stick", "pan the map; scroll in dialogs"],
-    ["A", "at the cursor: select units, open your city, or inspect a tile; with units selected, move or attack; during tile targeting, confirm. In a dialog: press the button"],
+    ["A", "at the cursor: select units, open your city, or inspect a tile; with units selected, move or attack (also onto your own units or city; B deselects first to select them), and on their own tile select the next group, then open your city there; during tile targeting, confirm. In a dialog: press the button"],
     ["B", "back: cancel tile targeting, close a dialog, or deselect"],
     ["X", "skip unit (with none selected: end the turn when no units need orders); in a dialog or on the interface: show or hide the focused button's details"],
     ["Y", "open the selection's orders; with nothing selected, the interface's buttons (B returns to the map)"],

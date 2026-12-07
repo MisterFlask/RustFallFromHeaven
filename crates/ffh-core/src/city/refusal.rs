@@ -316,6 +316,10 @@ pub enum PyCreateRefusal {
     InQueueElsewhere(CityId),
     /// The Tithe without a living named rival.
     NoTitheRival,
+    /// Hyborem's Contract without this state religion (the Ashen Veil).
+    StateReligion(ReligionType),
+    /// Hyborem's Contract with no living Infernals.
+    NoInfernals,
 }
 
 /// Why a city cannot create a project: [`crate::game::Game::city_create_refusal`] (C++

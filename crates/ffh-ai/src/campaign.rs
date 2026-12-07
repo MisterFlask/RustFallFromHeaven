@@ -164,6 +164,7 @@ fn city_value(g: &Game, p: PlayerId, c: CityId, dist: i32, plan: &crate::victory
     let team = g.players[p].team;
     let mut v = 400 + city.population * 100 + city.num_world_wonders * 300;
     v += crate::victory::rival_city_bonus(g, plan, c); // victory-pursuit
+    v += crate::ending::city_bonus(g, p, c);
     if g.d.religions.keys().any(|r| g.get_holy_city(r) == Some(c)) {
         v += 400;
     }
@@ -212,6 +213,7 @@ fn candidates(g: &Game, p: PlayerId) -> (Vec<Cand>, bool) {
     let civ = !war.is_empty() || preparing.is_some();
     let plan = if civ { crate::victory::plan(g, p) } else { crate::victory::Plan::default() }; // victory-pursuit
     let ours: Vec<(i32, i32, Option<AreaId>)> = g.players[p].cities.iter().map(|&c| (g.cities[c].x, g.cities[c].y, g.map.plots[g.city_plot(c)].area)).collect();
+    let lifeboats = crate::ending::targets(g, p);
     let mut out = Vec::new();
     for pl in g.players.iter() {
         if !pl.alive || pl.cities.is_empty() {
@@ -219,10 +221,16 @@ fn candidates(g: &Game, p: PlayerId) -> (Vec<Cand>, bool) {
         }
         // (The Clan of Embers starts at peace with the barbarians.)
         let ok = if civ { war.contains(&pl.team) || preparing == Some(pl.team) } else { pl.team == barb && g.at_war(team, barb) };
-        if !ok {
+        // The ending: a lifeboat under the neutral garrison (Carcosa) is a target in a war too.
+        let neutral_lifeboats = pl.team == barb && g.at_war(team, barb) && !lifeboats.is_empty();
+        if !ok && !neutral_lifeboats {
             continue;
         }
         for &c in &pl.cities {
+            let lifeboat = lifeboats.contains(&c);
+            if !ok && !lifeboat {
+                continue;
+            }
             let cp = g.city_plot(c);
             let is_wp = assault_wp == Some(c);
             if !is_wp && !g.map.plots[cp].revealed[team] {
@@ -231,7 +239,7 @@ fn candidates(g: &Game, p: PlayerId) -> (Vec<Cand>, bool) {
             let (cx, cy) = (g.cities[c].x, g.cities[c].y);
             let area = g.map.plots[cp].area;
             let Some(dist) = ours.iter().filter(|o| o.2 == area).map(|&(x, y, _)| g.plot_distance(x, y, cx, cy)).min() else { continue };
-            let max_dist = if is_wp { 40 } else if civ { 20 } else { 14 };
+            let max_dist = if is_wp { 40 } else if lifeboat { crate::ending::REACH } else if civ { 20 } else { 14 };
             if dist > max_dist {
                 continue;
             }
@@ -240,7 +248,7 @@ fn candidates(g: &Game, p: PlayerId) -> (Vec<Cand>, bool) {
             // 0-1 defenders in their first 20 turns, 2 by turn 30, 3 by 60, 5 by 100).
             let n_def = if visible {
                 visible_defenders(g, team, cp).len() as i32
-            } else if civ {
+            } else if civ && pl.team != barb {
                 (2 + g.cities[c].population / 5).min(5)
             } else {
                 (1 + (g.game_turn() - g.cities[c].game_turn_acquired) / 25).clamp(1, 6)
@@ -347,7 +355,7 @@ fn choose_target(g: &Game, p: PlayerId) -> Option<(Cand, i32, bool)> {
         let need = need_for(g, team, &c, &force);
         // Within reach: twice the force we have at war; four more units than we have against
         // barbarians (production builds toward the target, but not without end).
-        let reach = if civ { force.len() as i32 * 2 + 2 } else { force.len() as i32 + 4 };
+        let reach = if civ || crate::ending::is_target(g, p, c.city) { force.len() as i32 * 2 + 2 } else { force.len() as i32 + 4 };
         if need <= reach {
             return Some((c, need, need <= force.len() as i32));
         }
@@ -370,7 +378,7 @@ fn choose_target(g: &Game, p: PlayerId) -> Option<(Cand, i32, bool)> {
     }
     let (c, need, feasible, _) = best?;
     // A barbarian town far beyond the force we have and can build: leave it alone.
-    if !civ && need > force_on(g, p, g.map.plots[c.plot].area).len() as i32 + 4 {
+    if !civ && !crate::ending::is_target(g, p, c.city) && need > force_on(g, p, g.map.plots[c.plot].area).len() as i32 + 4 {
         return None;
     }
     Some((c, need, feasible))
@@ -1668,7 +1676,8 @@ pub fn needed_force(g: &Game, p: PlayerId) -> Option<Force> {
     let mut attackers = rough_need(c.n_def);
     let siege = if c.n_def >= 3 || walls >= 25 { (c.n_def / 2).clamp(1, 3) } else { 0 };
     attackers -= siege;
-    attackers = attackers.min(if civ { 16 } else { 10 });
+    // (A lifeboat is worth everything we can build: `ending.rs`.)
+    attackers = attackers.min(if crate::ending::is_target(g, p, c.city) { crate::ending::FORCE_CAP } else if civ { 16 } else { 10 });
     let team = g.players[p].team;
     let defense = visible_defenders(g, team, c.plot).iter().map(|&d| g.unit_max_combat_str(d, Some(c.plot), None, None)).max().unwrap_or(0);
     let target = Some(g.players[g.cities[c.city].owner].team);
@@ -1689,11 +1698,14 @@ fn useful_attacker(g: &Game, u: UnitType, defense: i32) -> bool {
 /// (alive or in training).
 pub fn army_choice(g: &Game, c: CityId, attackers: i32, siege: i32, afford: bool) -> Option<Choice> {
     let p = g.cities[c].owner;
-    if !afford || g.player_is_barbarian(p) {
+    // The ending: a civilization without the lifeboat it needs builds for it as for a war,
+    // whatever its treasury says (nothing it saves outlasts the timer).
+    let ending = crate::ending::musters(g, p);
+    if !afford && !ending || g.player_is_barbarian(p) {
         return None;
     }
     let f = needed_force(g, p)?;
-    let war = candidates_war(g, p);
+    let war = candidates_war(g, p) || ending;
     // In peacetime the army takes every other slot (buildings matter too).
     if !war && (g.game_turn() + c.0 as i32) % 2 != 0 {
         return None;

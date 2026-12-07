@@ -1,10 +1,13 @@
 # The Armageddon ending and the lifeboats: design brief
 
-Status: design only (2026-11-14, the owner's design). Nothing is built. This file records the
-purpose, the rules as ruled, what was considered and dropped, and what is still open.
+Status: built in the main game (2026-12-06); the AI plays it since 2026-12-07 (docs/AI.md,
+"The Armageddon ending"; Open, 1 for what it does not do). The rules are in `crates/ffh-core/src/armageddon.rs` (tests:
+`crates/ffh-core/tests/armageddon.rs`), the client's part in
+`crates/ffh-play/src/view/armageddon.rs` (docs/HUMAN.md, "The Armageddon ending"). This file
+records the purpose, the rules as ruled, what was considered and dropped, and what is still open.
 
-Not FFH2: it replaces most of FFH2's victory conditions. When built it is in every game, not
-behind an option, and its changes are listed in docs/PORTING.md ("Changes from FFH2").
+Not FFH2: it replaces most of FFH2's victory conditions. It is in every game, not behind an
+option, and its changes are listed in docs/PORTING.md ("Changes from FFH2").
 
 ## Purpose
 
@@ -17,6 +20,9 @@ no lifeboat standing.
 The ending is a place on the map, so the last act of a game is a war over cities, which the
 rules already know how to run.
 
+The goal for the endgame (the owner, 2026-12-06): coalitions and enemies that emerge from what
+each player needs, in place of everyone attacking whoever is ahead.
+
 ## Before the counter reaches 100
 
 - **Victories.** Conquest, domination and culture win the game as they do now. There is no
@@ -24,22 +30,37 @@ rules already know how to run.
 - **The Tower of Mastery and the Altar of the Luonnotar** do not win the game. Each gives its
   owner substantial military or economic bonuses, and completing either raises the Armageddon
   counter by 20. Their cities are lifeboats once the counter reaches 100 (below).
-- **The counter.** It rises by 1 every fourth turn. The mechanics already in the game that
-  raise or lower it stay. The Elohim may lower it as far as they are able. Nothing else forces
-  it to 100.
-- **Hyborem** rises when the counter reaches 50, if nobody has summoned him by then.
-- **Razing one's own cities.** Only the Infernals and the Sheaim can.
+- **The counter.** The doom clock stands (the owner's ruling, 2026-12-06; docs/PORTING.md,
+  "The doom clock"): the clock alone brings the counter to 100 by turn 300 at Normal speed. It
+  replaces this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. The
+  mechanics already in the game that raise or lower the counter stay. The Elohim may lower it
+  as far as they are able, until it reaches 100.
+- **Hyborem** is summoned when the counter reaches 75, if nobody has summoned him by then,
+  whatever else is happening (the owner's ruling, 2026-12-06; it was 50). **(default)** With
+  no summoner he arrives as he does when summoned, on unowned land as far as possible from
+  every capital; on owned land if there is none.
+- **Conquest at any time** (the owner's ruling, 2026-12-06): a civilization wins the moment
+  every other civilization is eliminated or its vassal, before 100 or during the timer,
+  whatever else is happening.
+- **Razing one's own cities.** Only the Infernals, the Sheaim and the civilization of
+  Hyborem's Contract can.
 - **Turn 400 without Armageddon.** If turn 400 comes and the counter has not reached 100: the
-  Elohim and their strongest vassal win, if the Elohim are in the game; otherwise the highest
-  score wins. If the counter reaches 100 on turn 400 itself, Armageddon resolves first.
+  Elohim win, if the Elohim are in the game; otherwise the highest score wins (never a
+  vassal: see Vassals). If the counter reaches 100 on turn 400 itself, Armageddon resolves first.
 
 ## When the counter reaches 100
 
+- The ending is irreversible (the owner's ruling, 2026-12-06): from then on nothing lowers
+  the counter or stops the timer.
 - A timer of 100 turns starts.
-- Every victory condition other than the two below switches off.
+- Every victory condition other than the two below and conquest (above) switches off.
 - **Carcosa rises.** A tile of water becomes a small landmass, joined to the major landmasses
   by small land bridges. Ships can pass the bridges. Carcosa is a city, and it is the default
   lifeboat: it exists even if nobody built any other.
+  - **The site** (the owner's ruling, 2026-12-06): a water tile. On a map with no water
+    tile to use, unowned land. If there is no unowned land either, owned land (unlikely).
+    **(default)** The site is chosen when Carcosa rises, as far as possible from every
+    capital, and nobody knows it before then.
   - It starts with a neutral garrison. Whoever takes it first holds it; no rule protects it
     from the nearest fast army.
   - It cannot be razed for the first 30 turns of the timer.
@@ -49,18 +70,29 @@ rules already know how to run.
 - Carcosa.
 - The city of the Tower of Mastery.
 - The city of the Altar of the Luonnotar.
-- The most legendary city: the legendary city with the most culture, while it is still
-  legendary. If it is razed, the title does not pass to another city.
+- The most legendary city: the legendary city with the most culture on the turn the counter
+  reaches 100, while it is still legendary. The title is locked then (the owner's ruling,
+  2026-12-06): it never passes to another city, whether that city later overtakes it or the
+  holder is razed. If no city is legendary on that turn, the game has no legendary lifeboat.
 
 A lifeboat is a city like others: it can be captured, and anyone can raze one as they could
 raze any other city. There are no special razing rules beyond Carcosa's first 30 turns.
+
+Defaults, by the owner's leave (2026-12-06), open to change when they play badly:
+
+- **A lifeboat can be given or traded** like any other city, during the timer too. A second
+  lifeboat is worth nothing to hold, so a spare is what a holder can pay an ally with.
+- **A lifeboat a vassal holds counts as its master's.** The vassal itself still loses.
+- **The timer ends and no civilization that can win the mortal victory holds a lifeboat**
+  (Carcosa still neutral, or every lifeboat in the Infernals' hands and standing): nobody wins.
+- **Game speed.** The turn limit and the timer scale with the doom clock: at Normal the clock
+  is 300 turns, the limit 400 and the timer 100; the others in proportion.
 
 ## Winning
 
 - **Mortal victory.** Hold at least one lifeboat when the timer runs out.
   - Only the holder wins. Allies do not.
   - The Mercurians are always on a team, and their teammate shares their victory.
-  - The Elohim take one vassal along.
   - A lifeboat held as a Kuriotates settlement counts.
 - **Demonic victory.** The last lifeboat is razed. The game ends at that moment. Because of
   Carcosa's protection this cannot come before turn 31 of the timer.
@@ -70,9 +102,16 @@ raze any other city. There are no special razing rules beyond Carcosa's first 30
 |---|---|---|
 | The Infernals | no | yes |
 | The Sheaim | yes | yes |
-| The owner of the world wonder Hyborem's Contract | yes | yes |
+| The civilization that completed Hyborem's Contract | no | yes |
 | Everyone else | yes | no |
 
+- **Hyborem's Contract** (the owner's ruling, 2026-12-06) is a ritual, not a wonder: it
+  belongs to the civilization that completed it, cannot be captured, and cannot be undone. That
+  civilization wins the demonic victory only, never the mortal one, and can raze its own
+  cities. As built: one in the world, 800 production, requires the Ashen Veil as state religion
+  and the Infernals in the game, not for the Infernals themselves.
+- **Conquest** (every other civilization eliminated or a vassal) wins at any time, during the
+  timer too. Domination and the cultural victory are off once the counter reaches 100.
 - **Nobody wins** if the last lifeboat is razed and no surviving civilization has access to
   the demonic victory. This is deliberate.
 - There are no other victory conditions for angels or demons (no score comparison, no
@@ -82,11 +121,13 @@ raze any other city. There are no special razing rules beyond Carcosa's first 30
 
 ## Vassals
 
-- Oaths do not end when the counter reaches 100.
-- After the counter reaches 100, a vassal may break free and declare war on its master.
-- What vassalage is for under this ending: a beaten civilization keeps its cities, rebuilds
-  under protection, and can then make its own bid for a lifeboat, which needs one city held
-  at one moment and not a large empire.
+The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
+(docs/VASSALS.md). It replaces this brief's first vassal rules: a vassal breaking free after
+100 to bid for a lifeboat, and the Elohim taking one vassal along.
+
+- **A vassal always loses,** whatever it holds and however the game ends. This covers the
+  Elohim's vassals too.
+- **Nothing happens to oaths at 100.** They do not end, and a vassal cannot break free.
 
 ## How the civilizations fit
 
@@ -125,8 +166,8 @@ raze any other city. There are no special razing rules beyond Carcosa's first 30
 - **A religious lifeboat** (a holy city whose faith reaches a share of the world).
 - **Special angel and demon conditions:** the Mercurians winning by killing Hyborem and
   outscoring the Infernals; the demons needing to outscore the angels' team.
-- **A prophecy of omens** to drive the counter, and a turn by which the counter is forced to
-  100. The drift of 1 every fourth turn and the existing mechanics drive it.
+- **A prophecy of omens** to drive the counter. (A turn by which the counter is forced to 100
+  was dropped here too, and came back as the doom clock.)
 - **Razing a lifeboat taking several turns.** Carcosa's 30 turns of protection and its
   garrison are the only protection.
 - **All vassal oaths ending at 100,** and the further vassal ideas (a seat earned by
@@ -137,17 +178,50 @@ raze any other city. There are no special razing rules beyond Carcosa's first 30
 
 ## Open
 
-1. **The AI.** Deferred by the owner's decision; it is to be taught this ending. CLAUDE.md's
-   rule that the AI does not pursue the Tower or the Altar was written when they were
-   solitaire victories and needs the owner's revision then.
+0. **Who wins at turn 400 without Armageddon** (the owner's proposal, 2026-12-06, not yet
+   ruled): the Elohim and the non-Elohim player with the highest score, so that the Elohim
+   have a natural ally in whoever leads. A vassal is never that player. With the doom clock, this result needs the counter lowered by more than the clock
+   and every other source raise it, for the whole game; what in the game lowers it today is a
+   few single effects, so the result needs a repeatable way to lower the counter.
+1. **The AI** plays the ending after 100 (docs/AI.md, "The Armageddon ending"). Not done: it
+   does not prepare before 100, does not build the Tower or the Altar for their lifeboats
+   (docs/AI.md's rule that it does not pursue them was written when they were solitaire
+   victories and needs the owner's revision), never completes Hyborem's Contract, and does not
+   cross the sea for a lifeboat it has no land route to.
 2. **The bonuses of the Tower and the Altar:** what they are.
-3. **Hyborem's Contract:** its cost and requirements, and whether its owner can also raze
-   their own cities as the Infernals and the Sheaim can.
-4. **Carcosa's site:** which water tile (far from every capital is the working assumption),
-   whether the site is known before it rises, and how many and how wide the bridges are.
-   Narrow bridges favour the holder strongly.
-5. **The Elohim's vassal:** which one they take along when they have several (at turn 400 it
-   is the strongest).
-6. **The timer's length:** whether 100 turns scales with player count or game speed.
-7. **Tuning:** the Elohim's draining against a world that raises the counter; the size of
+3. **Hyborem's Contract:** ruled (see Winning). Its cost of 800 is a first value.
+4. **Carcosa's bridges:** built as up to four, one tile wide, to the nearest landmasses of 20
+   tiles or more within 8 tiles; ships pass through a bridge tile. Narrow bridges favour the
+   holder strongly.
+5. **The timer's length:** whether it also scales with player count.
+6. **Tuning:** the Elohim's draining against a world that raises the counter; the size of
    Carcosa's garrison.
+
+## As built: the choices not in the rulings
+
+- **The numbers.** The timer is a third of the doom clock (100 turns at Normal, 67 Quick); the
+  turn limit is the doom clock plus the timer (400 at Normal, 268 Quick). Carcosa has
+  population 6 and a garrison of 8 of the best defender among the ordinary land units a
+  living civilization can train when it rises (not a hero or a limited unit, nothing only
+  summoned or loosed by an Armageddon card; until 2026-12-07 it was the strongest unit that
+  had ever existed, often a Horseman or Acheron), is revealed to everyone,
+  and cannot be razed for the first 30% of the timer.
+- **Carcosa's site** is chosen when it rises, as far from the capitals as it can be: open sea
+  two tiles from any coast, near a landmass; else any water; else unowned land; else owned land.
+- **A lifeboat is a place.** The Tower's and the final Altar's cities become lifeboat sites
+  when the wonder is built and lifeboats at 100; a captured lifeboat stays one; a razed one is
+  gone. Lifeboats can change hands by any means cities can, trade included.
+- **A vassal's lifeboat counts for its master.** A lifeboat held by the barbarians (Carcosa's
+  garrison) counts for nobody. When the timer runs out with no holder, nobody wins.
+- **Hyborem at 75** arrives on unowned land far from the capitals, at war with nobody. The
+  game option that removes Hyborem and Basium removes this too. With the counter switched off
+  by its option there is no Armageddon, and the turn limit decides.
+- **The turn limit** without Armageddon: the Elohim win if they are in the game and not a
+  vassal; else the highest score (ties win together). Open, 0 is not built.
+- **Razing one's own city** (the Infernals, the Sheaim, the Contract's civilization): not the
+  last city, not while Carcosa is protected if it is Carcosa, not with city razing off.
+- **The demonic victory is tested at the end of the game turn,** so the turn the last lifeboat
+  is razed plays out.
+- **Known corner, not solved:** a demonic civilization whose last city is the last lifeboat
+  cannot raze it (no one razes their own last city), so that game runs the timer out and
+  nobody wins.

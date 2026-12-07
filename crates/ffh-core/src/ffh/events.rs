@@ -160,15 +160,11 @@ const VICTORY_CIV_TROPHIES: [(&str, &str); 21] = [
 ];
 
 /// onVictory: victory type -> trophy.
-const VICTORY_TYPE_TROPHIES: [(&str, &str); 8] = [
-    ("VICTORY_ALTAR_OF_THE_LUONNOTAR", "TROPHY_VICTORY_ALTAR_OF_THE_LUONNOTAR"),
+const VICTORY_TYPE_TROPHIES: [(&str, &str); 4] = [
     ("VICTORY_CONQUEST", "TROPHY_VICTORY_CONQUEST"),
     ("VICTORY_CULTURAL", "TROPHY_VICTORY_CULTURAL"),
     ("VICTORY_DOMINATION", "TROPHY_VICTORY_DOMINATION"),
-    ("VICTORY_RELIGIOUS", "TROPHY_VICTORY_RELIGIOUS"),
-    ("VICTORY_SCORE", "TROPHY_VICTORY_SCORE"),
     ("VICTORY_TIME", "TROPHY_VICTORY_TIME"),
-    ("VICTORY_TOWER_OF_MASTERY", "TROPHY_VICTORY_TOWER_OF_MASTERY"),
 ];
 
 impl Game {
@@ -1012,6 +1008,9 @@ impl Game {
         }
         let player = self.cities[c].owner;
         let plot = self.city_plot(c);
+        // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): the Tower of Mastery and the final
+        // Altar of the Luonnotar raise the counter and make their city a lifeboat.
+        self.armageddon_building_built(c, building);
         // (Any tier of the building: docs/SUITABILITY.md.)
         let is = |name: &str| d.same_building(building, d.t::<BuildingType>(name));
 
@@ -1572,7 +1571,7 @@ impl Game {
         }
 
         let Some(best_plot) = best_plot else { return };
-        self.infernals_arrive(p, best_plot, true);
+        self.infernals_arrive(Some(p), best_plot, true);
     }
 
     /// The Infernals arrive at `plot`, beside `patron` (the Infernal Pact's founder), as a new player (`add_player_advanced`), which
@@ -1581,22 +1580,29 @@ impl Game {
     /// attitude toward it, with Hyborem and his host. By the Pact (`pact`) they are played by the
     /// patron's controller and a human patron is offered control of them; otherwise by the new
     /// slot's own (the AI's).
-    pub fn infernals_arrive(&mut self, patron: PlayerId, plot: PlotIdx, pact: bool) -> PlayerId {
+    ///
+    /// With no patron (docs/ARMAGEDDON_ENDING.md: Hyborem summoned by the counter) they know the
+    /// world's techs (`world_techs`), join no war and are the AI's.
+    pub fn infernals_arrive(&mut self, patron: Option<PlayerId>, plot: PlotIdx, pact: bool) -> PlayerId {
         let d = self.d;
-        let p = patron;
         let best_plot = plot;
+        let world_techs = if patron.is_none() { crate::ffh::cards::world::world_techs(self) } else { Vec::new() };
         let hyborem = d.t::<LeaderHeadType>("LEADER_HYBOREM");
         let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
         let infernal_player = self.add_player_advanced(None, hyborem, infernal);
-        if pact {
+        if let (true, Some(p)) = (pact, patron) {
             // The new civilization is played by its creator's controller (one AI per side in head-to-head games; the same controller otherwise).
             self.controllers[infernal_player] = self.controllers[p].clone();
         }
-        let founder_team = self.players[p].team;
+        let founder_team = patron.map(|p| self.players[p].team);
         let infernal_team = self.players[infernal_player].team;
         for tech in d.techs.keys() {
             // Not in FFH2: a card stays its discoverer's (docs/CARDS.md).
-            if self.team_is_has_tech(founder_team, Some(tech)) && d.techs[tech].card.is_none() {
+            let known = match founder_team {
+                Some(ft) => self.team_is_has_tech(ft, Some(tech)) && d.techs[tech].card.is_none(),
+                None => world_techs.contains(&tech),
+            };
+            if known {
                 self.team_set_has_tech(infernal_team, tech, true, Some(infernal_player), true, false);
             }
         }
@@ -1608,12 +1614,14 @@ impl Game {
         for loop_team in self.team_ids() {
             if loop_team != barbarian_team
                 && self.team_is_alive(loop_team)
-                && self.teams[founder_team].at_war[loop_team]
+                && founder_team.is_some_and(|ft| self.teams[ft].at_war[loop_team])
             {
                 self.team_declare_war(infernal_team, loop_team, false, Some(WarPlanType::WARPLAN_LIMITED));
             }
         }
-        self.players[infernal_player].ai_attitude_extra[p] += 4;
+        if let Some(p) = patron {
+            self.players[infernal_player].ai_attitude_extra[p] += 4;
+        }
         // Card: The Infernal Gate Opens (docs/CARDS.md): -4 attitude between the Infernals and the
         // Court of Mammon, when it is in play.
         new_civs_2::court_infernal_grudge(self, infernal_player);
@@ -1647,7 +1655,7 @@ impl Game {
         }
         // `if gc.getPlayer(iPlayer).isHuman()`: the TXT_KEY_POPUP_CONTROL_INFERNAL popup, whose
         // `reassignPlayer` callback moves the human to the Infernals on "yes" (button 0).
-        if pact {
+        if let (true, Some(p)) = (pact, patron) {
             self.ev_offer_control(p, infernal_player);
         }
         infernal_player

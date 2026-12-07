@@ -170,22 +170,25 @@ fn play(s: &Settings, g: &mut Game) {
     }
 }
 
-/// Consistency of a finished game: a game that is over has a victory and a winner (C++
-/// `setWinner` + `setGameState`), except at max turns when no civ team has the best score alone
-/// (C++ `testVictory`: no time victory, then `GAMESTATE_EXTENDED`/`OVER` with no winner).
+/// Consistency of a finished game: a game that is over has a victory, and its first winner is
+/// `winner`. The ending's victories and the turn limit's may have no winner at all
+/// (docs/ARMAGEDDON_ENDING.md: no lifeboat holder, no demonic civilization alive); the others
+/// always have one. With the turn limit's victory off, the game ends at the limit with neither.
 fn check_end(g: &Game) {
     if g.game_state == GameStateType::GAMESTATE_ON {
         return;
     }
-    if g.victory.is_none() && g.max_turns() > 0 && g.elapsed_game_turns >= g.max_turns() {
-        let barbarian = g.players[g.barbarian_player()].team;
-        let mut scores: Vec<i32> = g.team_ids().filter(|&t| t != barbarian && g.team_is_alive(t)).map(|t| g.team_score[t]).collect();
-        scores.sort_unstable_by(|a, b| b.cmp(a));
-        assert!(scores.is_empty() || (scores.len() >= 2 && scores[0] == scores[1]), "max turns reached, best team score {scores:?} alone, but no time victory");
-        println!("NOTE\tmax turns reached with no civ team alive or a tie for the best team score {scores:?}: no winner (as in C++)");
+    let Some(v) = g.victory else {
+        assert!(g.max_turns() > 0 && g.elapsed_game_turns >= g.max_turns(), "game over without a victory: {}", end_state(g));
+        assert!(g.winner.is_none() && g.winners.is_empty(), "a winner without a victory: {}", end_state(g));
         return;
+    };
+    assert_eq!(g.winner, g.winners.first().copied(), "winner and winners disagree: {}", end_state(g));
+    let info = &g.d.victories[v];
+    if g.winners.is_empty() {
+        assert!(info.mortal || info.demonic || info.end_score, "a victory without a winner: {}", end_state(g));
+        println!("NOTE\tthe game ended with no winner: {}", end_state(g));
     }
-    assert!(g.victory.is_some() && g.winner.is_some(), "game over without a victory/winner: {}", end_state(g));
 }
 
 pub fn run_caught(s: &Settings) -> Outcome {

@@ -922,6 +922,10 @@ impl Game {
 
     /// C++ `CvPlayer::canRaze(pCity)` (also Python `canRazeCity`).
     pub fn player_can_raze(&self, p: PlayerId, city: CityId) -> bool {
+        // Carcosa while it cannot be razed (docs/ARMAGEDDON_ENDING.md).
+        if self.city_raze_protected(city) {
+            return false;
+        }
         if !self.city_is_auto_raze(city) {
             if self.is_option(GameOptionType::GAMEOPTION_NO_CITY_RAZING) {
                 return false;
@@ -943,11 +947,16 @@ impl Game {
 
     /// C++ `CvPlayer::raze(pCity)`: memories, FFH global counter and equipment units, then `disband`.
     pub fn player_raze(&mut self, p: PlayerId, city: CityId) {
-        let d = self.d;
-
         if !self.player_can_raze(p, city) {
             return;
         }
+        self.player_raze_unchecked(p, city);
+    }
+
+    /// [`Game::player_raze`] without its test: a conqueror's razing, and a demonic civilization's
+    /// razing of a city of its own (`player_raze_own`, docs/ARMAGEDDON_ENDING.md).
+    pub(crate) fn player_raze_unchecked(&mut self, p: PlayerId, city: CityId) {
+        let d = self.d;
 
         debug_assert!(self.cities[city].owner == p);
         if self.telemetry.on() {

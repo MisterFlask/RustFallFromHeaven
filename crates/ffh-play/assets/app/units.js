@@ -3,7 +3,7 @@
 // modes (go-to, route-to, range attack: pick a plot), grouping, and cycling over the ready groups.
 
 import * as api from "./api.js";
-import { S, emit, on, dname, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind } from "./state.js";
+import { S, emit, on, dname, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, plotClickStep, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind } from "./state.js";
 import * as K from "./hotkeys.js";
 import { h, fill, toast, toastNode, coarse, errorText } from "./dom.js";
 import { ask, openModal } from "./modals.js";
@@ -144,6 +144,9 @@ let waypoints = null;
 /** Touch: the plot a first tap previewed a move to, as `units@x,y` (a second tap there sends
  *  the move: a finger has neither hover nor a right button), else null. */
 let armed = null;
+/** A finger or a controller: the selection and plot whose city the last click on the selection's
+ *  own plot opened, as `units@x,y` (`plotClickStep`'s `cityShown`), else null. */
+let cityStep = null;
 /** Hover previews: the plot, and the replies. */
 let hover = null;
 let hoverTimer = null;
@@ -385,10 +388,18 @@ export function viewChanged() {
 }
 
 /** A click on plot (x, y): picks the plot in an interface mode, else selects the units there
- *  (again on the same plot: the next group there), else opens the city or shows the plot. A tap
- *  (`ev.pointerType` "touch", after the map showed the plot's preview) with units selected on a
- *  plot without units of ours is the right-click's move, in two taps: the first shows the way
- *  (path, turns, attack odds: the tooltip), a second tap on the same plot goes. */
+ *  (again on the same plot: the next group there), else opens the city or shows the plot.
+ *
+ *  A pointer with one button (a finger: `ev.pointerType` "touch"; a controller's A: "pad",
+ *  gamepad.js) has neither a right button to move by nor a double click to open a city by, so:
+ *  * with units selected, a tap on any plot but theirs is the right-click's move, in two taps:
+ *    the first shows the way (path, turns, attack odds: the tooltip, after the map showed the
+ *    plot's preview), a second tap on the same plot goes. A plot holding units of ours is such a
+ *    plot too on our turn (a stack is joined, a city entered); its tooltip has a button that
+ *    selects them instead (`showTip`). (A controller's A there is the move at once: gamepad.js
+ *    `act` sends the right-click.)
+ *  * on the selection's own plot a city of ours opens after the plot's last group
+ *    (`plotClickStep`). */
 export function click(x, y, ev) {
   const touch = ev?.pointerType === "touch";
   if (mode) {
@@ -405,7 +416,8 @@ export function click(x, y, ev) {
     return;
   }
   const own = ownUnitsAt(x, y);
-  if (touch && S.sel && !own.length) {
+  const here = !!S.sel && S.sel.x === x && S.sel.y === y;
+  if (touch && S.sel && !here && (!own.length || S.status?.phase === "human")) {
     const key = `${unitsKey(S.sel.units)}@${x},${y}`;
     if (armed !== key) {
       armed = key;
@@ -419,14 +431,12 @@ export function click(x, y, ev) {
   armed = null;
   if (own.length) {
     if (touch) mapView.clearHover();
-    const groups = [...new Set(own.map((u) => u.group))];
-    let g = groups.find((gr) => readyGroups().includes(gr)) ?? groups[0];
-    if (S.sel && S.sel.x === x && S.sel.y === y && groups.length > 1) {
-      const i = groups.indexOf(currentGroup());
-      g = groups[(i + 1) % groups.length];
-    }
-    if (ev?.shiftKey) select(own.map((u) => u.id));
-    else selectGroup(g);
+    if (ev?.shiftKey) return select(own.map((u) => u.id));
+    const step = ownPlotStep(x, y, oneButton(ev));
+    if (step.city) {
+      cityStep = `${unitsKey(S.sel.units)}@${x},${y}`;
+      emit("open-city", step.city.id);
+    } else selectGroup(step.group);
     return;
   }
   const city = cityAt(x, y);
@@ -440,6 +450,41 @@ export function click(x, y, ev) {
   syncOverlay();
   emit("selection");
   renderPlotInfo(x, y, before);
+}
+
+/** Whether pointer event `ev` is of a pointer with one button (`click`). */
+function oneButton(ev) {
+  return ev?.pointerType === "touch" || ev?.pointerType === "pad";
+}
+
+/** What a click on plot (x, y), which holds units of ours, selects (state.js `plotClickStep`):
+ *  `{group}`, or `{city}` (the city of ours there, opened instead) for a pointer with one button
+ *  (`one`) on the selection's own plot after its last group. */
+function ownPlotStep(x, y, one) {
+  const groups = [...new Set(ownUnitsAt(x, y).map((u) => u.group))];
+  const here = !!S.sel && S.sel.x === x && S.sel.y === y;
+  const c = one && here ? cityAt(x, y) : null;
+  const city = c && c.owner === me()?.player ? c : null;
+  const step = plotClickStep(groups, readyGroups(), here ? currentGroup() : null, { city: !!city, cityShown: !!S.sel && cityStep === `${unitsKey(S.sel.units)}@${x},${y}` });
+  return step.city ? { city } : step;
+}
+
+/** What a controller's A on the selection's own plot (x, y) does next, for its legend (pad.js
+ *  `prompts`): "city" (opens our city there), "next" (selects the plot's next group) or "same"
+ *  (nothing else there to select); null on any other plot. */
+export function hereStep(x, y) {
+  if (!S.sel || S.sel.x !== x || S.sel.y !== y) return null;
+  const step = ownPlotStep(x, y, true);
+  return step.city ? "city" : step.group !== currentGroup() ? "next" : "same";
+}
+
+/** Selects the units of ours on plot (x, y), as a click with nothing selected does (the button
+ *  of a finger's move preview onto them, `showTip`). */
+function selectAt(x, y) {
+  const groups = [...new Set(ownUnitsAt(x, y).map((u) => u.group))];
+  if (!groups.length) return;
+  mapView.clearHover();
+  selectGroup(plotClickStep(groups, readyGroups(), null).group);
 }
 
 /** A right-click on (x, y): move the selection there (Shift: add a waypoint). Under engagement
@@ -1054,8 +1099,15 @@ function showTip() {
     if (rest) lines.push(h("div.dim", `and ${rest} more`));
     lines.push(...forceLines(rows, x, y));
     // Another player's stack: a click (A, with a controller) opens the tile panel, whose Squads…
-    // shows its squads.
-    if (units.some((u) => u.owner !== me()?.player) && !ownUnitsAt(x, y).length) lines.push(h("div.dim.tip-squads-hint", `${mapView?.pad ? "A" : mapView?.touch ? "Tap" : "Click"}: Squads… in the tile panel`));
+    // shows its squads. Not said to a finger or a controller with units selected: the tap and A
+    // are their move there (`click`).
+    const one = !!(mapView?.pad || mapView?.touch);
+    if (units.some((u) => u.owner !== me()?.player) && !ownUnitsAt(x, y).length && !(one && S.sel)) lines.push(h("div.dim.tip-squads-hint", `${mapView?.pad ? "A" : mapView?.touch ? "Tap" : "Click"}: Squads… in the tile panel`));
+    // A finger's move preview onto units of ours (`click`): the tap that would have selected them
+    // is the move's first tap, so a button selects them.
+    if (mapView?.touch && !mapView.pad && S.sel && S.status?.phase === "human" && !(S.sel.x === x && S.sel.y === y) && ownUnitsAt(x, y).length) {
+      lines.push(h("button.small.tip-select", { type: "button", onclick: () => selectAt(x, y) }, "Select these units"));
+    }
   }
   // The located messages of the latest turn here (combats, cities taken): what happened on
   // this plot while the AIs moved.

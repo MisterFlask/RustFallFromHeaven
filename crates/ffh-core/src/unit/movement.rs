@@ -285,7 +285,9 @@ impl Game {
                 if !self.plot_is_water(plot) && !self.unit_can_move_all_terrain(u) {
                     // Card: Canal Locks (docs/CARDS.md): ships enter a canal unless it is in the
                     // land of a civ at war with them.
-                    if (!self.plot_is_friendly_city(plot, u, true) || !self.plot_is_coastal_land(plot, -1)) && !self.unit_can_use_canal(u, plot) {
+                    // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): ships pass Carcosa's land
+                    // bridges.
+                    if (!self.plot_is_friendly_city(plot, u, true) || !self.plot_is_coastal_land(plot, -1)) && !self.unit_can_use_canal(u, plot) && !self.plot_is_carcosa_bridge(plot) {
                         return false;
                     }
                 }

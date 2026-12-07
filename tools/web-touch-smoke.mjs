@@ -5,7 +5,9 @@
 // fallback, and the one look phones must support), upright (390x844) and on its side (844x390): the page fits the
 // screen (no sideways scroll, End turn and the map in view, the bottom panel folded), the menu
 // button opens the screens and a tap on the map only closes it, a tap selects a unit, a first tap
-// on a plot previews the move (the tooltip says "tap again") and a second tap moves there, a
+// on a plot previews the move (the tooltip says "tap again") and a second tap moves there (a plot
+// holding other units of ours too, whose preview has a button that selects them instead; taps on
+// the selection's own plot go through its groups and then open the city there), a
 // two-finger pinch zooms in and out, the settler founds a city from its button, the research and
 // production popups offer their tap modes and "Add to queue" appends while the popup stays, the
 // city screen opens from the Cities list as a whole-screen dialog with the plot grid, the tech
@@ -74,6 +76,17 @@ async function run(pw, bin, phone) {
     page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
     page.on("requestfailed", (r) => r.failure()?.errorText !== "net::ERR_ABORTED" && problems.push(`request failed: ${r.url()} ${r.failure()?.errorText ?? ""}`));
     page.on("response", (r) => r.status() >= 400 && problems.push(`HTTP ${r.status()}: ${r.url()}`));
+    // The commands the page sends (`POST /api`, `{k: "cmd", c, ...}`), in order.
+    const cmds = [];
+    page.on("request", (r) => {
+      if (r.method() !== "POST") return;
+      try {
+        const j = JSON.parse(r.postData() ?? "");
+        if (j?.k === "cmd") cmds.push(j);
+      } catch {
+        /* not a command */
+      }
+    });
     const ev = (f, a) => page.evaluate(f, a);
     const wait = (f, a, what, ms = 15000) => until(() => ev(f, a), what, ms);
     const shot = (n) => page.screenshot({ path: path.join(OUT, `${phone.name}-${n}.png`) });
@@ -141,8 +154,20 @@ async function run(pw, bin, phone) {
     await ev((u) => window.ffh.mapView.centerOn(u.x, u.y, { animate: false }), unit);
     await page.waitForTimeout(250);
     const at = (x, y) => ev(([x, y]) => { const mv = window.ffh.mapView; const r = mv.canvas.getBoundingClientRect(); const s = mv.screenOf(x, y); return { x: r.left + s.x, y: r.top + s.y }; }, [x, y]);
+    /** A tap on plot (x, y): at its centre, or (a city's plate lies over a neighbour's centre, and
+     *  a tap on the plate's mark only shows the mark's tooltip) at a point of it clear of plates. */
     const tapPlot = async (x, y) => {
-      const p = await at(x, y);
+      const p = await ev(([x, y]) => {
+        const mv = window.ffh.mapView;
+        const r = mv.canvas.getBoundingClientRect();
+        const s = mv.screenOf(x, y);
+        for (const [dx, dy] of [[0, 0], [0, -0.2], [0.2, 0], [-0.2, 0], [0, 0.2], [0.2, -0.2], [-0.2, -0.2]]) {
+          const e = { clientX: r.left + s.x + dx * s.ts, clientY: r.top + s.y + dy * s.ts * 0.5, pointerType: "touch" };
+          const at = mv.plotAt(e);
+          if (at?.x === x && at?.y === y && !mv.plateAt(e)) return { x: e.clientX, y: e.clientY };
+        }
+        return { x: r.left + s.x, y: r.top + s.y };
+      }, [x, y]);
       await page.touchscreen.tap(p.x, p.y);
     };
     for (let i = 0; i < 3 && !(await ev((id) => window.ffh.S.sel?.units.includes(id), unit.id)); i++) {
@@ -235,6 +260,58 @@ async function run(pw, bin, phone) {
     await shot("06-city-screen");
     await page.tap(".modal.city-screen .modal-head .close");
     step("the city screen");
+
+    // One finger has neither a right button nor a double click. With units selected, a tap on a
+    // plot holding other units of ours previews the move there, as on any other plot; the
+    // preview's button selects those units instead; a second tap goes.
+    const city = await ev(() => { const S = window.ffh.S; const c = S.view.cities.find((c) => c.owner === S.view.me.player); return c ? { x: c.x, y: c.y } : null; });
+    check(city, "no city of ours");
+    const away = await ev((id) => { const u = window.ffh.S.units.get(id); return { x: u.x, y: u.y }; }, unit.id);
+    check(away.x !== city.x || away.y !== city.y, "the unit that moved is in the city");
+    const groupsAt = (p) => ev(([x, y]) => { const S = window.ffh.S; return [...new Set(S.view.units.filter((u) => u.owner === S.view.me.player && u.x === x && u.y === y).map((u) => u.group))].length; }, [p.x, p.y]);
+    check((await groupsAt(city)) > 0, "the city holds no units of ours");
+    const selAt = (p) => ev(([x, y]) => { const s = window.ffh.S.sel; return !!s && s.x === x && s.y === y; }, [p.x, p.y]);
+    const tipShows = (re) => wait((src) => { const t = document.querySelector("#mapwrap .tooltip"); return !t.hidden && new RegExp(src).test(t.textContent); }, re.source, `the tooltip saying ${re}`);
+    /** Selects a unit of ours in the city (the selection the taps below start from). */
+    const selectInCity = async () => {
+      await ev(([x, y]) => { const S = window.ffh.S; window.ffh.units.select([S.view.units.find((u) => u.owner === S.view.me.player && u.x === x && u.y === y).id]); }, [city.x, city.y]);
+      await wait(([x, y]) => { const s = window.ffh.S.sel; return !!s && s.x === x && s.y === y; }, [city.x, city.y], "the city's units selected");
+    };
+    await page.waitForTimeout(500);
+    await ev((c) => window.ffh.mapView.centerOn(Math.round((c[0].x + c[1].x) / 2), Math.round((c[0].y + c[1].y) / 2), { animate: false }), [city, away]);
+    await page.waitForTimeout(250);
+    await selectInCity();
+    await tapPlot(away.x, away.y);
+    // (The preview is the move's line, or why the city's unit cannot go there.)
+    await wait(() => { const t = document.querySelector("#mapwrap .tooltip"); return !t.hidden && !!t.querySelector(".tip-path:not(.pending), .tip-held") && !!t.querySelector("button.tip-select"); }, null, "the move's preview onto units of ours, with its button to select them");
+    check(await selAt(city), "a tap on other units of ours changed the selection");
+    await shot("06b-onto-ours");
+    await page.tap("#mapwrap .tooltip button.tip-select");
+    await wait((id) => window.ffh.S.sel?.units.includes(id), unit.id, "the preview's button selects the units there");
+    check(await ev(() => document.querySelector("#mapwrap .tooltip").hidden), "the preview stays after its button");
+    await tapPlot(city.x, city.y);
+    await tipShows(/tap again to go/);
+    check(await selAt(away), "a tap on the city changed the selection");
+    const sent = cmds.length;
+    await tapPlot(city.x, city.y);
+    await until(() => cmds.slice(sent).some((c) => c.c === "move" && c.x === city.x && c.y === city.y && c.units.includes(unit.id)), "the second tap moves the selection into the city", 10000);
+    step("tap other units of ours: the move's preview, its Select button; tap again: the move");
+
+    // Taps on the selection's own plot go through its groups, then open our city there.
+    await page.waitForTimeout(500);
+    await selectInCity();
+    const taps = await groupsAt(city);
+    let opened = 0;
+    for (let i = 1; i <= taps && !opened; i++) {
+      await tapPlot(city.x, city.y);
+      await page.waitForTimeout(350);
+      if (await ev(() => !!document.querySelector(".modal.city-screen"))) opened = i;
+      else check(await selAt(city), "a tap on the city's plot left its units unselected");
+    }
+    check(opened, `${taps} taps on a city holding units, its units selected, do not open it`);
+    await page.tap(".modal.city-screen .modal-head .close");
+    await wait(() => !document.querySelector(".modal.city-screen"), null, "the city screen closed");
+    step(`taps on the city: its groups, then the city (tap ${opened})`);
 
     // The tech tree from the menu; a tab opens the bottom panel.
     await page.tap("#btn-menu");

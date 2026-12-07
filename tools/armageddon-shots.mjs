@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+// Screenshots of the Armageddon ending (docs/ARMAGEDDON_ENDING.md; CLAUDE.md, "Show UI changes in
+// a screenshot"): the HD-2D map (`?renderer=hd2d&force3d=1`; SwiftShader here unless --gpu),
+// crops at deviceScaleFactor 2.
+//
+//   node tools/armageddon-shots.mjs --bin <built>/ffh-play [--out docs/shots/armageddon]
+//                                   [--assets crates/ffh-play/assets] [--gpu]
+//
+// `stage armageddon` (the Sheaim, the counter just at 100, the capital the most legendary city):
+// - counter.png: the top bar's counter with the turns left, and its tooltip (the timer, the
+//   lifeboats and their holders, how the human wins, the Armageddon and Lifeboat reminders);
+// - city.png: the capital's Armageddon section (its lifeboat line, Raze city);
+// - raze.png: the Raze city question;
+// - carcosa.png: Carcosa on the map with its bridges.
+
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { ROOT, parseArgs, findBin, tempDir, startServer, stage, until, skipped, chromiumLaunch } from "./web-lib.mjs";
+
+const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", gpu: "flag" });
+const OUT = path.resolve(args.out ?? path.join(ROOT, "docs", "shots", "armageddon"));
+const ASSETS = path.resolve(args.assets ?? path.join(ROOT, "crates", "ffh-play", "assets"));
+const VIEW = { width: 1100, height: 1000 };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const frame = () => (args.gpu ? 2500 : 30000);
+let errors = 0;
+
+async function loadPlaywright() {
+  try {
+    return await import("playwright");
+  } catch {
+    /* not installed locally */
+  }
+  const require = createRequire(import.meta.url);
+  const roots = [path.join(path.dirname(process.execPath), "..", "lib", "node_modules"), ...(process.env.NODE_PATH ?? "").split(path.delimiter).filter(Boolean)];
+  for (const r of roots) {
+    try {
+      return require(require.resolve("playwright", { paths: [r] }));
+    } catch {
+      /* next */
+    }
+  }
+  return null;
+}
+
+async function shoot(page, r, name) {
+  const x = Math.max(0, Math.floor(r.x));
+  const y = Math.max(0, Math.floor(r.y));
+  const w = Math.min(Math.ceil(r.w), VIEW.width - x);
+  const h = Math.min(Math.ceil(r.h), VIEW.height - y);
+  fs.mkdirSync(OUT, { recursive: true });
+  await page.screenshot({ path: path.join(OUT, name), clip: { x, y, width: w, height: h }, timeout: 300000 });
+  console.log(`${name}: ${w} x ${h} CSS px`);
+}
+
+async function boxOf(page, sels, pad = 8) {
+  const r = await page.evaluate((sels) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const s of sels) {
+      for (const e of document.querySelectorAll(s)) {
+        const b = e.getBoundingClientRect();
+        if (!b.width || !b.height) continue;
+        x0 = Math.min(x0, b.left), y0 = Math.min(y0, b.top), x1 = Math.max(x1, b.right), y1 = Math.max(y1, b.bottom);
+      }
+    }
+    return x0 === Infinity ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }, sels);
+  if (!r) throw new Error(`nothing shown for ${sels.join(", ")}`);
+  return { x: r.x - pad, y: r.y - pad, w: r.w + pad * 2, h: r.h + pad * 2 };
+}
+
+const tipText = (page) => page.evaluate(() => [...document.querySelectorAll(".tooltip:not([hidden]), .tip-side:not([hidden])")].map((t) => t.innerText).join("\n | "));
+
+async function main() {
+  const pw = await loadPlaywright();
+  if (!pw) return skipped("playwright is not installed");
+  const bin = findBin(args.bin);
+  const saves = tempDir("ffh-armageddon-shots-");
+  const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
+  const st = await stage(bin, "armageddon", path.join(saves, "staged"));
+  const server = await startServer({ bin, saves, extra: ["--load", st.save, "--assets", ASSETS] });
+  try {
+    const page = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 2 });
+    page.on("pageerror", (e) => (errors++, console.error(`page error: ${e.message}`)));
+    page.on("console", (m) => m.type() === "error" && (errors++, console.error(`console: ${m.text()}`)));
+    await page.goto(`${server.url}/?renderer=hd2d&force3d=1`);
+    await until(() => page.evaluate(() => !!(window.ffh?.ready && window.ffh.S.view && window.ffh.S.map && window.ffh.S.status?.phase === "human")), "the staged game", 240000, 250);
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("Escape");
+      await sleep(250);
+    }
+    await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
+
+    // The counter and its tooltip.
+    const chip = await boxOf(page, [".stat.armageddon"], 0);
+    await page.mouse.move(chip.x + chip.w / 2 - 3, chip.y + chip.h / 2);
+    await page.mouse.move(chip.x + chip.w / 2, chip.y + chip.h / 2);
+    await until(() => page.evaluate(() => /Lifeboats standing/.test(document.querySelector(".tooltip:not([hidden])")?.textContent ?? "")), "the counter's tooltip", 30000, 250);
+    await sleep(800);
+    await shoot(page, await boxOf(page, [".stat.armageddon", ".tooltip:not([hidden])", ".tip-side:not([hidden])"], 8), "counter.png");
+    console.log(await tipText(page));
+    await page.mouse.move(2, 500);
+    await sleep(400);
+
+    // Carcosa on the map.
+    const [cx, cy] = st.carcosa;
+    for (let i = 0; i < 2; i++) {
+      await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y, { animate: false }), [cx, cy]);
+      await sleep(frame());
+    }
+    const p = await page.evaluate(([x, y]) => {
+      const mv = window.ffh.mapView;
+      const r = mv.wrap.getBoundingClientRect();
+      const q = mv.screenOf(x, y);
+      return q ? { x: r.left + q.x, y: r.top + q.y } : null;
+    }, [cx, cy]);
+    if (p) await shoot(page, { x: p.x - 330, y: p.y - 260, w: 660, h: 480 }, "carcosa.png");
+
+    // The capital's Armageddon section, then the question.
+    await page.evaluate((id) => window.ffh.emit("open-city", id), st.capital);
+    await until(() => page.evaluate(() => !!document.querySelector(".section.ending")), "the city's Armageddon section", 60000);
+    await page.evaluate(() => document.querySelector(".section.ending").scrollIntoView({ block: "center" }));
+    await sleep(1200);
+    await shoot(page, await boxOf(page, [".section.ending"], 10), "city.png");
+    console.log(await page.evaluate(() => document.querySelector(".section.ending").innerText));
+    await page.evaluate(() => document.querySelector(".section.ending button.raze-city").click());
+    await until(() => page.evaluate(() => [...document.querySelectorAll(".modal")].some((m) => /Raze .*\? The city is destroyed/.test(m.textContent))), "the Raze question", 15000);
+    await sleep(600);
+    await page.evaluate(() => [...document.querySelectorAll(".modal")].filter((m) => /The city is destroyed/.test(m.textContent)).pop().setAttribute("data-shot", "raze"));
+    await shoot(page, await boxOf(page, ['[data-shot="raze"]'], 8), "raze.png");
+    await page.close();
+  } finally {
+    await server.stop();
+    await browser.close();
+  }
+  if (errors) {
+    console.error(`${errors} console/page errors`);
+    process.exit(1);
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

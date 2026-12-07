@@ -4,13 +4,8 @@
 //
 // Victory Infos
 [
-  {
-    "type": "VICTORY_SCORE",
-    "description": "TXT_KEY_VICTORY_SCORE",
-    "civilopedia": "TXT_KEY_VICTORY_SCORE_PEDIA",
-    "target_score": true,
-    "permanent": true
-  },
+  // The turn limit without Armageddon (docs/ARMAGEDDON_ENDING.md): the Elohim, or else the
+  // highest score.
   {
     "type": "VICTORY_TIME",
     "description": "TXT_KEY_VICTORY_TIME",
@@ -38,20 +33,18 @@
     "city_culture": "CULTURELEVEL_LEGENDARY",
     "num_culture_cities": 3
   },
+  // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): decided by the lifeboats, never by the
+  // conditions above.
   {
-    "type": "VICTORY_RELIGIOUS",
-    "description": "TXT_KEY_VICTORY_RELIGIOUS",
-    "civilopedia": "TXT_KEY_VICTORY_CULTURAL_PEDIA",
-    "religion_percent": 80
+    "type": "VICTORY_MORTAL",
+    "description": "TXT_KEY_VICTORY_MORTAL",
+    "civilopedia": "TXT_KEY_VICTORY_MORTAL_PEDIA",
+    "mortal": true
   },
   {
-    "type": "VICTORY_TOWER_OF_MASTERY",
-    "description": "TXT_KEY_VICTORY_TOWER_OF_MASTERY",
-    "civilopedia": "TXT_KEY_VICTORY_TOWER_OF_MASTERY_PEDIA"
-  },
-  {
-    "type": "VICTORY_ALTAR_OF_THE_LUONNOTAR",
-    "description": "TXT_KEY_VICTORY_ALTAR_OF_THE_LUONNOTAR",
-    "civilopedia": "TXT_KEY_VICTORY_ALTAR_OF_THE_LUONNOTAR_PEDIA"
+    "type": "VICTORY_DEMONIC",
+    "description": "TXT_KEY_VICTORY_DEMONIC",
+    "civilopedia": "TXT_KEY_VICTORY_DEMONIC_PEDIA",
+    "demonic": true
   }
 ]

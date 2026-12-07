@@ -103,7 +103,11 @@ set by the UX pass of 2026-11-26:
   how the game ends). The menu and the F keys name those screens; the classic game's advisors that
   have no counterpart are hidden while a Cataclysm game is open.
 - **Touch**: a tap selects, a second tap on the same tile moves or attacks (the map sends no
-  right-click from a finger).
+  right-click from a finger). With a squad picked that can still move, a tile holding other squads
+  of ours is a tile to move to as well (the first tap's tooltip has **Select this squad**, which
+  selects there instead), and taps on the picked squad's own tile go through its squads and then
+  open our city there, as in the classic game (docs/HUMAN.md, "Phones and touch screens"). A
+  controller's A follows the same rules.
 - **Text is bare** (CLAUDE.md, "Rules text and tooltips"): labels, numbers, the rule.
 - **Rules text and game-noun reminders are separated** (`cataclysm_tips.js`, matching
   `docs/PLAY_DESIGN.md` 4.8): every Cataclysm tooltip (including Reinforce, Upgrade, Formation cells,

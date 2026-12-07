@@ -5,6 +5,7 @@
 //! See `CLAUDE.md` for porting conventions.
 
 pub mod area;
+pub mod armageddon;
 pub mod army;
 pub mod casus_belli;
 pub mod governors;

@@ -521,6 +521,8 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
         // Raids (docs/RAIDS.md, section 8): the raid on the city and its sally posture.
         "raid" => crate::view::raids::city(v, c),
         "sally" => crate::view::raids::sally(v, c),
+        // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): its lifeboat line, razing one's own.
+        "ending" => crate::view::armageddon::city_json(v, c),
         // Named seas (docs/NAVAL.md, 4.4 and 10): the harbour, open or blockaded (null on no sea).
         "harbour" => crate::view::seas::harbour_json(v, c),
         "maintenance" => g.city_maintenance(c),

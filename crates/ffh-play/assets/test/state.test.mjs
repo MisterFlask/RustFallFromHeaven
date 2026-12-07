@@ -335,3 +335,25 @@ test("located messages make one map marker per plot, the strongest kind there", 
     ],
   );
 });
+
+test("a click on a plot of ours: the group that waits, the next group, and for one button the city after the last", () => {
+  const step = St.plotClickStep;
+  // The selection elsewhere: the first group that waits for orders, else the first.
+  assert.deepEqual(step([7, 8, 9], [8, 9], null), { group: 8 });
+  assert.deepEqual(step([7, 8, 9], [], null), { group: 7 });
+  // On the selection's plot: round the groups (a mouse: no city, it has the double click).
+  assert.deepEqual(step([7, 8, 9], [8], 7), { group: 8 });
+  assert.deepEqual(step([7, 8, 9], [8], 9), { group: 7 });
+  assert.deepEqual(step([7], [], 7), { group: 7 });
+  // A group that is not on the plot is no current one.
+  assert.deepEqual(step([7, 8], [], 5), { group: 7 });
+  // A finger, a controller: our city after the last group, then the first group again.
+  assert.deepEqual(step([7, 8, 9], [], 8, { city: true }), { group: 9 });
+  assert.deepEqual(step([7, 8, 9], [], 9, { city: true }), { city: true });
+  assert.deepEqual(step([7, 8, 9], [], 9, { city: true, cityShown: true }), { group: 7 });
+  // One group: the city every time (nothing else to select there).
+  assert.deepEqual(step([7], [], 7, { city: true }), { city: true });
+  assert.deepEqual(step([7], [], 7, { city: true, cityShown: true }), { city: true });
+  // The city is not offered from elsewhere: the first tap there selects.
+  assert.deepEqual(step([7, 8], [], null, { city: true }), { group: 7 });
+});

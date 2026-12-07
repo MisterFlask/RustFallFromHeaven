@@ -568,6 +568,15 @@ export class Map3D {
     return mx + Math.round((this.view.cam.cx - mx) / map.w) * map.w;
   }
 
+  /** The place of plot (x, y) for a step by screen direction (MapView `stepOf`): the ground seen
+   *  from straight above, in screen axes (the camera has no yaw: east is right, north is up).
+   *  Where a plot is drawn (`screenOf`) has its terrain's height and the perspective in it: a hill
+   *  stands higher, and away from the view's middle the columns lean, so a neighbour in the same
+   *  row or column is not straight along the screen's axes. */
+  stepOf(x, y) {
+    return { x: this.nearX(x + 0.5), y: -(y + 0.5) };
+  }
+
   screenOf(x, y) {
     const cam = this.camera();
     const h = this.world ? this.world.plotHeight(x, y) : 0;

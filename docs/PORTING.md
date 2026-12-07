@@ -91,6 +91,20 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **The Armageddon ending replaces most victories** (docs/ARMAGEDDON_ENDING.md; the owner's
+  design, built 2026-12-06). FFH2's Tower of Mastery, Altar of the Luonnotar, religious and
+  score victories are gone; the victories are conquest (at any time), domination and cultural
+  (until the counter reaches 100), the turn limit's, and the ending's two. At 100 the counter
+  stops, a timer starts (100 turns at Normal), and Carcosa rises as a neutral city. Whoever
+  holds a lifeboat (Carcosa, the Tower of Mastery's city, the final Altar's city, the most
+  legendary city at 100) when the timer runs out wins, several civilizations together; if every
+  lifeboat is razed, the Infernals, the Sheaim and the civilization of Hyborem's Contract (a new
+  ritual) win; vassals never win; a game can end with no winner. Hyborem is summoned at 75 if
+  nobody has summoned him. The Tower and the final Altar each add 20 to the counter when built.
+  The Infernals, the Sheaim and the Contract's civilization can raze their own cities. The turn
+  limit is the doom clock plus the timer (400 turns at Normal, 268 Quick; FFH2: 690 and 480),
+  and at it the Elohim win if in the game, else the highest score. The AI does not know the
+  ending yet: its Tower and Altar estimates are silent.
 - **Quick is the default game speed** (the owner's decision, 2026-12-04): a new game, the
   new-game screen, `ffh` (`stats`, `autoplay`, `bench`), `ffh-stress` and the soak start at
   `GAMESPEED_QUICK` (FFH2's default was Normal) unless a speed is given (`--speed`, the screen's

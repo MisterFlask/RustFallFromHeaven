@@ -113,6 +113,10 @@ impl Game {
         // Not in C++: the Armageddon deck (docs/DECKS.md): its cards are revealed and fired.
         self.doom_do_turn();
 
+        // Not in C++: the Armageddon ending (docs/ARMAGEDDON_ENDING.md): Hyborem at 75, and at
+        // 100 the timer, the lifeboats and Carcosa.
+        self.armageddon_do_turn();
+
         // Not in C++: the cards' timed area effects that end with this turn (docs/CARDS.md: the
         // Weather Engine, the Pillar of Dawn) are dropped.
         self.area_effects_do_turn();
@@ -1125,6 +1129,7 @@ impl Game {
     pub fn set_winner(&mut self, new_winner: Option<TeamId>, new_victory: Option<VictoryType>) {
         if self.winner != new_winner || self.victory != new_victory {
             self.winner = new_winner;
+            self.winners = new_winner.into_iter().collect();
             self.victory = new_victory;
 
             if self.victory.is_some() {
@@ -1142,6 +1147,13 @@ impl Game {
                 self.ev_victory(w, v);
             }
         }
+    }
+
+    /// The game ends with `winners` (every one of them wins; none: nobody does) by `victory`
+    /// (docs/ARMAGEDDON_ENDING.md). `Game::winner` is the first.
+    pub fn set_winners(&mut self, winners: Vec<TeamId>, victory: VictoryType) {
+        self.set_winner(winners.first().copied(), Some(victory));
+        self.winners = winners;
     }
 
     /// C++ `CvGame::setGameState(eNewValue)`. (End-game popups and screens are UI.)
@@ -1168,6 +1180,16 @@ impl Game {
 
         let d = self.d;
         let info = &d.victories[victory];
+
+        // This game's (docs/ARMAGEDDON_ENDING.md): the turn limit's result and the ending's two
+        // victories are decided by `armageddon_test_victory`, and once the counter has reached
+        // 100 only conquest is left of the others.
+        if info.end_score || info.mortal || info.demonic {
+            return (false, info.end_score);
+        }
+        if self.armageddon_began() && !info.conquest {
+            return (false, false);
+        }
 
         let mut valid = self.is_victory_valid(victory);
         let mut end_score = false;
@@ -1406,7 +1428,14 @@ impl Game {
             self.set_winner(Some(team), Some(victory));
         }
 
-        if self.victory.is_none() && self.max_turns() > 0 && self.elapsed_game_turns >= self.max_turns() && !end_score {
+        // The Armageddon ending's victories and the turn limit's (docs/ARMAGEDDON_ENDING.md).
+        self.armageddon_test_victory();
+        let _ = end_score;
+        let time_valid = self.d.victories.keys().any(|v| self.d.victories[v].end_score && self.is_victory_valid(v));
+
+        // The turn limit with its victory off: the game ends with no winner (C++). The limit does
+        // not end a game whose timer is running.
+        if self.victory.is_none() && !self.armageddon_began() && self.max_turns() > 0 && self.elapsed_game_turns >= self.max_turns() && !time_valid {
             if self.ai_auto_play > 0 || self.autorun {
                 self.set_game_state(GameStateType::GAMESTATE_EXTENDED);
             } else {
@@ -1715,14 +1744,14 @@ mod tests {
         let mut g = game(3);
         let d = g.d;
         let time = d.t::<VictoryType>("VICTORY_TIME");
-        let score = d.t::<VictoryType>("VICTORY_SCORE");
         let conquest = d.t::<VictoryType>("VICTORY_CONQUEST");
         let t0 = TeamId(0);
 
-        // end score: no max turns -> invalid, but reported as an end-score victory
+        // The turn limit's, the mortal and the demonic victories are decided by the ending
+        // (armageddon.rs), never team by team.
         assert_eq!(g.test_victory_team(time, t0), (false, true));
-        // target score: no target score
-        assert_eq!(g.test_victory_team(score, t0), (false, false));
+        assert_eq!(g.test_victory_team(d.t::<VictoryType>("VICTORY_MORTAL"), t0), (false, false));
+        assert_eq!(g.test_victory_team(d.t::<VictoryType>("VICTORY_DEMONIC"), t0), (false, false));
         // conquest: needs cities, and no other alive non-vassal team with cities
         assert_eq!(g.test_victory_team(conquest, t0), (false, false));
         g.teams[t0].num_cities = 2;
@@ -1732,15 +1761,6 @@ mod tests {
         assert_eq!(g.test_victory_team(conquest, t0), (true, false));
         g.setup.victories[conquest] = false;
         assert_eq!(g.test_victory_team(conquest, t0), (false, false));
-
-        // end score: the best team score after max turns
-        g.setup.max_turns = 10;
-        g.elapsed_game_turns = 10;
-        g.team_score[t0] = 100;
-        g.team_score[TeamId(1)] = 100;
-        assert_eq!(g.test_victory_team(time, t0), (false, true));
-        g.team_score[TeamId(1)] = 99;
-        assert_eq!(g.test_victory_team(time, t0), (true, true));
     }
 
     #[test]

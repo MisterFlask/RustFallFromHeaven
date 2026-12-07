@@ -2000,3 +2000,41 @@ pub fn mana(dir: &Path) -> Result<Json, String> {
     let paths = s.save("mana").map_err(|e| format!("save: {e:?}"))?;
     Ok(crate::jobj! { "stage" => "mana", "save" => paths.save.display().to_string(), "air" => crate::jarr![ax, ay], "fire" => crate::jarr![fx, fy], "worker" => worker, "turn" => s.g.game_turn() })
 }
+
+/// `stage armageddon` (docs/ARMAGEDDON_ENDING.md): a duel (seed 11, turn 4, the Sheaim: the
+/// demonic side, so their cities show Raze city) where the human's capital is legendary and has
+/// a second city beside it, and the counter has just reached 100: Armageddon under way, Carcosa
+/// risen, the capital locked as the most legendary city. `capital` and `second` are the human's
+/// cities, `carcosa` Carcosa's tile.
+pub fn armageddon(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_SHEAIM"))?;
+    let h = s.human;
+    let g = &mut s.g;
+    let capital = g.players[h].capital_city.ok_or("no capital")?;
+    let (cx, cy) = (g.cities[capital].x, g.cities[capital].y);
+    let site = g
+        .map
+        .plot_ids()
+        .filter(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].plot_type != PlotType::PLOT_PEAK && g.map.plots[q].plot_city.is_none())
+        .filter(|&q| g.map.plots[q].owner.is_none_or(|o| o == h))
+        .map(|q| (g.map.xy(q), q))
+        .filter(|&((x, y), _)| (3..=5).contains(&g.plot_distance(cx, cy, x, y)))
+        .min_by_key(|&((x, y), q)| (g.plot_distance(cx, cy, x, y), q))
+        .ok_or("no site for a second city")?;
+    let ((sx, sy), _) = site;
+    let second = g.player_init_city(h, sx, sy, true, true);
+    let legendary = g.culture_threshold(d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY"));
+    g.city_set_culture(capital, h, legendary, true, true);
+    g.global_counter = g.global_counter_limit;
+    g.armageddon_do_turn();
+    if !g.armageddon_began() {
+        return Err("Armageddon did not begin".into());
+    }
+    let carcosa = g.armageddon.lifeboats.iter().find(|l| l.kind == ffh_core::armageddon::LifeboatKind::Carcosa).map(|l| g.map.xy(l.plot)).ok_or("Carcosa did not rise")?;
+    if !g.city_is_lifeboat(capital) {
+        return Err("the legendary capital is no lifeboat".into());
+    }
+    let paths = s.save("armageddon").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "armageddon", "save" => paths.save.display().to_string(), "capital" => capital, "second" => second, "carcosa" => crate::jarr![carcosa.0, carcosa.1], "turn" => s.g.game_turn() })
+}

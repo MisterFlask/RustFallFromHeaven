@@ -13,7 +13,10 @@
 // prompt's on a build, A answering each; then RB selects a unit; the
 // D-pad moves the map's cursor (the plot's hover: its tooltip starts with the move, the prompts offer A Go), A moves the unit
 // there; Y gives the focus to the selection's card and B gives it back to the map; Back opens the
-// menu with the focus on its buttons, the D-pad moves it and B closes the menu; Start ends the
+// menu with the focus on its buttons, the D-pad moves it and B closes the menu; on a plot holding
+// other units of ours the prompts still offer A Go, and A sends the selection's move there
+// instead of selecting them; A on a city of ours that holds units selects them, and again (the
+// prompts saying A Next group, then A City) opens the city; Start ends the
 // turn, the end-turn check's dialog taking the focus and A on "End turn anyway" answering it; a
 // finger on the screen ends the mode. It fails on any console error, page error, failed request or
 // HTTP error, and saves screenshots for review.
@@ -106,6 +109,17 @@ async function run(pw, bin) {
       page.on("pageerror", (e) => problems.push(`${name} page error: ${e.message}`));
       page.on("requestfailed", (r) => r.failure()?.errorText !== "net::ERR_ABORTED" && problems.push(`${name} request failed: ${r.url()} ${r.failure()?.errorText ?? ""}`));
       page.on("response", (r) => r.status() >= 400 && problems.push(`${name} HTTP ${r.status()}: ${r.url()}`));
+      // The commands the page sends (`POST /api`, `{k: "cmd", c, ...}`), in order.
+      const cmds = [];
+      page.on("request", (r) => {
+        if (r.method() !== "POST") return;
+        try {
+          const j = JSON.parse(r.postData() ?? "");
+          if (j?.k === "cmd") cmds.push(j);
+        } catch {
+          /* not a command */
+        }
+      });
       const ev = (f, a) => page.evaluate(f, a);
       const wait = (f, a, what, ms = 15000) => until(() => ev(f, a), what, ms);
       /** A press of button `b`: down for a few frames, then up. */
@@ -118,7 +132,7 @@ async function run(pw, bin) {
       await page.goto(`${server.url}/?renderer=iso`);
       await wait(() => window.ffh?.ready && window.ffh.S.view && window.ffh.mapView.iso, null, "the game and the isometric map", 30000);
       await page.waitForTimeout(600);
-      return { ctx, page, ev, wait, press, step: (m) => console.log(`web-pad-smoke [${name}]: ${m}`), shot: (n) => page.screenshot({ path: path.join(OUT, `${name}-${n}.png`) }) };
+      return { ctx, page, ev, wait, press, cmds, step: (m) => console.log(`web-pad-smoke [${name}]: ${m}`), shot: (n) => page.screenshot({ path: path.join(OUT, `${name}-${n}.png`) }) };
     };
 
     // A computer: the pad changes nothing.
@@ -167,7 +181,7 @@ async function run(pw, bin) {
 
     // A phone with a controller.
     const t = await open("phone", { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-    const { ev, wait, press, step, shot, page } = t;
+    const { ev, wait, press, step, shot, page, cmds } = t;
     check(await ev(() => matchMedia("(pointer: coarse)").matches), "the emulated phone has no coarse pointer");
     check(!(await ev(() => document.body.classList.contains("pad-mode"))), "the controller's mode is on before a pad");
     const sel0 = await ev(() => JSON.stringify(window.ffh.S.sel));
@@ -328,22 +342,26 @@ async function run(pw, bin) {
       return null;
     }, [unit.x, unit.y]);
     check(target, "no free land plot near the unit on screen");
-    for (let i = 0; i < 8; i++) {
-      const d = await ev((tg) => {
-        const mv = window.ffh.mapView;
-        const h = mv.overlay.hover;
-        if (!h || (h.x === tg.x && h.y === tg.y)) return null;
-        const a = mv.screenOf(h.x, h.y);
-        const b = mv.screenOf(tg.x, tg.y);
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        // The screen axis with more to go.
-        return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
-      }, target);
-      if (!d) break;
-      await press(B[d]);
-    }
-    check(await ev((tg) => { const h = window.ffh.mapView.overlay.hover; return h?.x === tg.x && h?.y === tg.y; }, target), "the D-pad does not bring the cursor to the plot");
+    /** The D-pad walks the map's cursor to plot `tg`. */
+    const walk = async (tg) => {
+      for (let i = 0; i < 16; i++) {
+        const d = await ev((tg) => {
+          const mv = window.ffh.mapView;
+          const h = mv.overlay.hover;
+          if (!h || (h.x === tg.x && h.y === tg.y)) return null;
+          const a = mv.stepOf(h.x, h.y);
+          const b = mv.stepOf(tg.x, tg.y);
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          // The screen axis with more to go.
+          return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
+        }, tg);
+        if (!d) break;
+        await press(B[d]);
+      }
+      check(await ev((tg) => { const h = window.ffh.mapView.overlay.hover; return h?.x === tg.x && h?.y === tg.y; }, tg), "the D-pad does not bring the cursor to the plot");
+    };
+    await walk(target);
     await wait(() => { const tip = document.querySelector("#mapwrap .tooltip"); return !tip.hidden && /^Move: /.test(tip.querySelector(".tip-path:not(.pending)")?.textContent ?? ""); }, null, "the move's preview at the cursor");
     const over1 = await overCursor();
     check(!over1.tip && !over1.reminders && !over1.card, "the move's preview covers the cursor");
@@ -378,6 +396,69 @@ async function run(pw, bin) {
     await press(B.b);
     await wait(() => !document.body.classList.contains("menu-open"), null, "B closes the menu");
     step("Back, D-pad, B");
+
+    // A plot holding other units of ours (the city's, or the unit that left): with units selected A
+    // there is still the move, not their selection (B, or LB and RB, change the selection).
+    const sel = await ev(() => { const s = window.ffh.S.sel; return s ? { units: [...s.units], x: s.x, y: s.y } : null; });
+    check(sel, "no selection before the move onto units of ours");
+    const ours = await ev((sel) => {
+      const S = window.ffh.S;
+      const mv = window.ffh.mapView;
+      const r = mv.canvas.getBoundingClientRect();
+      const me = S.view.me?.player;
+      let best = null;
+      for (const u of S.view.units) {
+        if (u.owner !== me || sel.units.includes(u.id) || (u.x === sel.x && u.y === sel.y)) continue;
+        const s = mv.screenOf(u.x, u.y);
+        if (!s || !document.elementFromPoint(r.left + s.x, r.top + s.y)?.matches("canvas.map")) continue;
+        const d = Math.max(Math.abs(u.x - sel.x), Math.abs(u.y - sel.y));
+        if (!best || d < best.d) best = { x: u.x, y: u.y, d };
+      }
+      return best;
+    }, sel);
+    check(ours, "no other plot with units of ours on screen");
+    await walk(ours);
+    await wait(() => /Go/.test(document.querySelector(".pad-legend")?.textContent ?? ""), null, "the prompts offer A Go on a plot with units of ours");
+    await wait(() => { const tip = document.querySelector("#mapwrap .tooltip"); return !tip.hidden && !!tip.querySelector(".tip-path:not(.pending), .tip-held"); }, null, "the move's preview on a plot with units of ours");
+    await shot("07b-go-onto-ours");
+    const sent = cmds.length;
+    await press(B.a);
+    await until(() => cmds.slice(sent).some((c) => c.c === "move" && c.x === ours.x && c.y === ours.y && JSON.stringify(c.units) === JSON.stringify(sel.units)), "A on a plot with units of ours moves the selection there", 10000);
+    step("A onto a plot with units of ours: the move");
+
+    // A city of ours that holds units: A selects them, then (the cursor on the selection's own
+    // plot) goes through the plot's groups and opens the city; the prompts say which.
+    const town = await ev(() => { const S = window.ffh.S; const c = S.view.cities.find((c) => c.owner === S.view.me.player); return c ? { x: c.x, y: c.y } : null; });
+    check(town, "no city of ours");
+    const groups = await ev(([x, y]) => { const S = window.ffh.S; return [...new Set(S.view.units.filter((u) => u.owner === S.view.me.player && u.x === x && u.y === y).map((u) => u.group))].length; }, [town.x, town.y]);
+    check(groups > 0, "the city holds no units of ours");
+    await press(B.b);
+    await wait(() => !window.ffh.S.sel, null, "B: nothing selected");
+    await walk(town);
+    const legend = () => ev(() => document.querySelector(".pad-legend")?.textContent ?? "");
+    await wait(() => /Select/.test(document.querySelector(".pad-legend")?.textContent ?? ""), null, "the prompts offer A Select on the city");
+    await press(B.a);
+    await wait(([x, y]) => { const s = window.ffh.S.sel; return !!s && s.x === x && s.y === y; }, [town.x, town.y], "A selects the city's units");
+    check(!(await ev(() => !!document.querySelector(".modal.city-screen"))), "the A that selects the city's units opens the city");
+    let cityAt = 0;
+    for (let i = 1; i <= groups && !cityAt; i++) {
+      await wait(() => /A\s*(City|Next group)/.test(document.querySelector(".pad-legend")?.textContent ?? ""), null, "the prompts offer A City or A Next group on the selection's plot");
+      const says = await legend();
+      if (/A\s*City/.test(says)) await shot("07c-city-prompt");
+      await press(B.a);
+      if (/A\s*City/.test(says)) {
+        await wait(() => !!document.querySelector(".modal.city-screen"), null, "A City opens the city screen");
+        cityAt = i;
+      } else {
+        await page.waitForTimeout(250);
+        check(!(await ev(() => !!document.querySelector(".modal.city-screen"))), "A Next group opened the city");
+      }
+    }
+    check(cityAt, `${groups} presses of A on the city's plot do not open it`);
+    await press(B.b);
+    await wait(() => !document.querySelector(".modal.city-screen"), null, "B closes the city screen");
+    await wait(() => { const c = document.querySelector(".pad-cursor"); return c && !c.hidden; }, null, "the map's cursor after the city screen");
+    step(`A on a city holding units: selected, then the city (press ${cityAt + 1})`);
 
     // Start: End turn; its check's dialog takes the focus, A on "End turn anyway" answers it.
     const turn = await ev(() => window.ffh.S.status.turn);

@@ -324,8 +324,8 @@ replaces the mouse:
 
 | | |
 |---|---|
-| tap | as a left click: select your units (again: the next group there), open your city, show a plot (with the plot's tooltip, above the finger) |
-| tap a plot, tap it again | with units selected, on a plot without units of yours: the first tap shows the way there (the path, its turns, the attack odds: the right click's preview, which a finger cannot hover), a second tap on the same plot moves or attacks. Panning, or a tap anywhere else, drops the preview and the move it offered. To move onto your own units (a stack, a garrisoned city), use Go to |
+| tap | as a left click: select your units, open your city, show a plot (with the plot's tooltip, above the finger). On the selection's own plot: its next group there and, after the last, your city there (a finger has no double click to open a city that holds units by; with several groups the tap after the city is the first group again) |
+| tap a plot, tap it again | with units selected, on any plot but theirs: the first tap shows the way there (the path, its turns, the attack odds: the right click's preview, which a finger cannot hover), a second tap on the same plot moves or attacks. Panning, or a tap anywhere else, drops the preview and the move it offered. On your turn a plot holding other units of yours is such a plot too (a stack is joined, a city that holds units entered): its preview ends with the button **Select these units**, which selects them instead, as the tap does with nothing selected |
 | drag, pinch | pan; zoom through the renderer's steps about the fingers (two fingers also pan) |
 | ×, Cancel | deselect (the panel's head); leave a plot pick (its hint) |
 | "Tap:" | in the build prompt, the city screen and the tech tree: what a tap on a build or a tech does (build now, add to the queue, put first; research now, add to the queue): Shift- and Ctrl-click with a mouse (the tech tree, the build prompt and the city screen offer it to a mouse too, as "Click:") |
@@ -373,11 +373,23 @@ choice applies again.
 On the map the mode has a cursor, a ring on a plot. The cursor hovers its plot as the mouse does:
 the outline, the plot's tooltip, and with units selected the way there with its turns and attack
 odds. The stick and the D-pad move it plot by plot by screen direction, in every renderer,
-repeating while held. The hover is redone when the selection changes, since what the tooltip
+repeating while held. The step is picked by the plots' places without what leans them on screen
+(`MapView.stepOf`), not by where they are drawn: on the HD-2D map a hill stands higher and the
+columns lean with the perspective away from the view's middle, and a step must not leave its row
+or column for either. The hover is redone when the selection changes, since what the tooltip
 says and what A does there depend on it. The legend at the bottom of the map says what A does, so
 the move's line in the tooltip is the move alone, `Move: 2 turns` (a mouse gets
 `· right-click to go`, a finger `· tap again to go`), and another player's stack offers
-`A: Squads… in the tile panel`.
+`A: Squads… in the tile panel` (a finger: `Tap: Squads…`; neither while units are selected, when A
+and the tap are the selection's move there).
+
+With units selected A always moves them, so they can join another stack of ours or enter a city
+of ours that holds units. To select other units while some are selected: LB or RB, or B (deselect)
+and then A on them. On the selection's own plot A selects the plot's next group and, after the
+last, opens our city there (`units.js` `click`, `state.js` `plotClickStep`: a controller has no
+double click to open a city that holds units by); with several groups the A after the city is the
+first group again. A finger's tap follows the same rules ("Phones and touch screens" above), and
+so do both in a Cataclysm game (`cataclysm.js` `handleClick`).
 
 **The screen follows what the player is doing** (a phone on its side: the isometric and HD-2D
 interface; `pad.js` `activity`, the body's classes `pad-command` and `pad-target`, the rules in
@@ -412,7 +424,7 @@ cursor, beside the plot when it would cover it.
 |---|---|
 | left stick, D-pad | move the cursor |
 | right stick | pan the view (the cursor comes to its centre when the pan leaves it out of view) |
-| A | a plot pick: pick the cursor's plot. Units selected, none of ours there: go there or attack (the right-click's move, its preview was the cursor's hover). Else the click: select the units there (again: the next group), open our city, show the plot |
+| A | a plot pick: pick the cursor's plot. Units selected, on our turn, the cursor on any plot but theirs: go there or attack (the right-click's move, its preview was the cursor's hover), onto units or a city of ours as onto any other plot. Else the click: select the units there (on the selection's plot: its next group, then our city there), open our city, show the plot |
 | B | back: as Esc (leave a plot pick, close the dialog, clear the selection) |
 | X | on the map as Space: skip the unit, or end the turn when nothing waits; in a dialog, the menu or around the map: show or hide the focused button's details (its tooltip) |
 | Y | the interface: the card unfolds with the focus on the selection's first order, scrolled into view (else End turn) |
@@ -423,8 +435,9 @@ cursor, beside the plot when it would cover it.
 | a stick's click | centre on the selection (C) |
 
 In the mode a legend at the bottom of the map says what the buttons do now (`pad.js` `prompts`,
-tested in `assets/test/pad.test.mjs`): on the map `A Go` (units selected, none of ours on the
-cursor's plot) or `A Select`, with a selection `B Deselect` and `X Skip`, `Y Orders` (`Y Interface`
+tested in `assets/test/pad.test.mjs`): on the map `A Go` (units selected, the cursor off their
+plot), on the selection's own plot `A Next group` or `A City` (what A does there next), else
+`A Select`, with a selection `B Deselect` and `X Skip`, `Y Orders` (`Y Interface`
 with nothing selected) and `LB RB Units`; in a plot pick `A Pick` and `B Cancel`; around the map
 (after Y) `A Press` and `B Map`; in the menu `A Open` and `B Close`; in a dialog `A Select` and
 `B Back`, at the dialog's bottom left. Where the focused button has a tooltip that is not showing
@@ -1610,7 +1623,7 @@ whose promotions are automatic is refused, "Promotions are automatic in a commis
 in a city that can be an origin; `cargo` absent or null: none, else `[bonus | null, bonus | null]`
 by name or index; the rules' reason otherwise, `RouteRefusal::text`),
 `dissolve_route {route}` (a route of yours; another's: `not_owner`), `refit_route {unit, route,
-cargo}` (a Caravan of yours in no route, in the route's origin; the rules' `unit_refit_refusal`), `city_sally {city, posture}` (a city's sally posture, docs/RAIDS.md section 4:
+cargo}` (a Caravan of yours in no route, in the route's origin; the rules' `unit_refit_refusal`), `raze_city {city}` (the Armageddon ending, docs/ARMAGEDDON_ENDING.md: raze a city of yours; `cannot` with the reason of the city query's `ending.raze.why`), `city_sally {city, posture}` (a city's sally posture, docs/RAIDS.md section 4:
 `posture` `Never`, `Favoured` or `Always`, by name, any case; another player's city: `not_owner`;
 `invalid` for another name), `city_waypoint {city, to}` (this game's
 waypoints, docs/ARMIES.md: `to` null (none), `{"army": id}` (an army or fleet of yours) or
@@ -2061,7 +2074,10 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   End turn on screen, the map's clear part at least 30% of the height, the report folded), the ☰
   menu (every button on screen; a tap on the map only closes it), a tap selects a unit, a first
   tap on a free plot previews the move ("tap again to go") without moving and a second tap
-  moves, a two-finger pinch zooms in and out, the settler's Found button, the research popup's
+  moves (later, with the city founded: a tap on a plot holding other units of ours previews the
+  move there too, its **Select these units** button selects them, a second tap on the city sends
+  the move into it, and taps on the selection's own plot open the city after its groups), a
+  two-finger pinch zooms in and out, the settler's Found button, the research popup's
   tap modes, "Add to queue" in the production popup (the queue grows, the popup stays), the city
   screen from the Cities list (the whole-screen dialog with its plot grid, within the screen),
   the tech tree from the menu, a tab opens the report, and End turn through the gate to the next
@@ -2081,7 +2097,10 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   the cursor to a free plot (the move's line the tooltip's first, the prompts offering A Go, nothing
   over the cursor) and A moves the unit there, Y gives the focus to the interface and B gives it back to the map, Back
   opens the menu with the
-  focus on its buttons, the D-pad moves it and B closes the menu, Start ends the turn (the end-turn
+  focus on its buttons, the D-pad moves it and B closes the menu, the D-pad walks the cursor to a
+  plot holding other units of ours (the prompts still offering A Go) and A sends the selection's
+  move there instead of selecting them, A on our city that holds units selects them and again
+  (the prompts offering A Next group, then A City) opens the city, Start ends the turn (the end-turn
   check's dialog takes the focus; the D-pad reaches "End turn anyway" and A answers it), and a tap
   ends the mode. Any console error, page error, failed request or HTTP error fails it.
 * `web-orient-smoke.mjs [--seed 3] [--out DIR] [--assets DIR] [--headed]`, against one
@@ -2256,3 +2275,20 @@ A method added to `ffh_core::Controller` fails `tests/drift.rs` until `human::PO
 equals not answering yet is **deferred** (record it, answer at the control point with a
 command); one where "no answer" loses information is **blocking** (`HumanController::block`
 with a `Decision`); AI work Civ4 also runs for humans goes to the advisor.
+
+## The Armageddon ending
+
+docs/ARMAGEDDON_ENDING.md; `view/armageddon.rs`, staged save `armageddon`, screenshots
+`tools/armageddon-shots.mjs`.
+
+- **The counter** in the top bar shows the turns left once Armageddon has begun (`100 67 turns
+  left`). Its tooltip (`me.doom.ending`: `{began, turns_left, timer, lines, lifeboats, you,
+  reminders}`) adds, under the counter's calculation: before 100, what comes at 75 and 100 and
+  the turn limit; after, the timer and the lifeboats standing; the lifeboats (sites before 100),
+  each `{kind, city, x, y, holder, razed, note}`; how the human wins (`you`); and the
+  Armageddon and Lifeboat reminders.
+- **The city screen** has an Armageddon section (`ending`: `{lifeboat, raze}`, null without
+  either): the city's lifeboat line, and for a civilization that razes its own cities the
+  button Raze city (`raze`: `{enabled, why}`), asked first, sending `raze_city`.
+- **The game over screen** names every winner (`status.over.winner_teams`; `winner_team` is the
+  first) or `No winner`.

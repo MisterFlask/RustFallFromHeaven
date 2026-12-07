@@ -107,10 +107,10 @@ export class Edges {
 
 /** The plot the map's cursor moves to from `from` ({x, y}) in screen direction `dir` ({x, y}, y
  *  down): of its eight neighbours (`map`: {w, h, wrap_x, wrap_y}), the one whose place on screen
- *  (`screenOf(x, y)` -> {x, y} CSS px, as MapView's) lies nearest that direction, within 45
- *  degrees of it; null when none does (the map's edge). The pick is by screen place, so it is
- *  right in each renderer's projection (the flat map's squares, the isometric diamonds, the 3D
- *  map's perspective). */
+ *  (`screenOf(x, y)` -> {x, y} in screen axes, MapView's `stepOf`) lies nearest that direction,
+ *  within 45 degrees of it; null when none does (the map's edge). The pick is by screen place, so
+ *  it is right in each renderer's layout (the flat map's squares, the isometric diamonds, the
+ *  HD-2D map's rows and columns). */
 export function cursorStep(from, dir, map, screenOf) {
   const here = screenOf(from.x, from.y);
   if (!here) return null;
@@ -228,16 +228,18 @@ export function activity({ kind, sel = false, pick = false, last = null } = {}) 
 
 /** The button prompts shown in the controller's mode, as [key, label] pairs ("A", "B", "X", "Y",
  *  "LB RB"), for `state` = {kind: the layer's kind (gamepad.js `scopeNow`), pick: a plot pick is on,
- *  sel: units are selected, own: units of ours stand on the cursor's plot, human: it is our turn,
+ *  sel: units are selected, here: the cursor is on the selection's plot, and then what A does
+ *  there (units.js `hereStep`: "city" opens our city, "next" selects the plot's next group, else
+ *  nothing more), human: it is our turn,
  *  details: in a layer, "show" when the focused element has a tooltip not showing, "hide" when it
  *  is showing, null when it has none (X shows or hides it)}. On the map they say what gamepad.js
  *  `act` and the map's buttons do there; keep them in step. */
-export function prompts({ kind, pick = false, sel = false, own = false, human = false, details = null } = {}) {
+export function prompts({ kind, pick = false, sel = false, here = false, human = false, details = null } = {}) {
   const x = details === "show" ? [["X", "Details"]] : details === "hide" ? [["X", "Hide"]] : [];
   switch (kind) {
     case "map": {
       if (pick) return [["A", "Pick"], ["B", "Cancel"]];
-      const out = [["A", sel && human && !own ? "Go" : "Select"]];
+      const out = [["A", here === "city" ? "City" : here === "next" ? "Next group" : sel && human && !here ? "Go" : "Select"]];
       if (sel) out.push(["B", "Deselect"], ["X", "Skip"]);
       out.push(["Y", sel ? "Orders" : "Interface"], ["LB RB", "Units"]);
       return out;

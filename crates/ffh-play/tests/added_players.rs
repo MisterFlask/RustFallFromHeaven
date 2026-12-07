@@ -57,7 +57,7 @@ fn civilizations_born_mid_game_play_turns_and_survive_a_reload() {
         assert_eq!(p, expected);
         born.push(p);
     }
-    let infernals = s.g.infernals_arrive(h, sites[BIRTHS.len()], false);
+    let infernals = s.g.infernals_arrive(Some(h), sites[BIRTHS.len()], false);
     born.push(infernals);
 
     let n = start + born.len();

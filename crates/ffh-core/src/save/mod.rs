@@ -247,7 +247,10 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 85: Inspiration replaces the research paths (docs/PORTING.md, "Inspiration"):
 ///   `Player::inspired`, `Player::inspired_window`, `Player::inspired_before` in;
 ///   `Player::research_path` out.
-pub const FORMAT_VERSION: u32 = 85;
+/// - 86: the Armageddon ending (docs/ARMAGEDDON_ENDING.md): `Game::winners`, `Game::armageddon`;
+///   the victories of the data are the turn limit, conquest, domination, culture, mortal and
+///   demonic.
+pub const FORMAT_VERSION: u32 = 86;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -439,6 +442,7 @@ impl Game {
             handicap,
             best_land_unit,
             winner,
+            winners,
             victory,
             game_state,
             script_data,
@@ -496,6 +500,7 @@ impl Game {
             next_crusade_id,
             crusade_reports,
             doom,
+            armageddon,
             area_effects,
             delves,
             ritual_sight,
@@ -563,6 +568,7 @@ impl Game {
             handicap: handicap.clone(),
             best_land_unit: best_land_unit.clone(),
             winner: winner.clone(),
+            winners: winners.clone(),
             victory: victory.clone(),
             game_state: game_state.clone(),
             script_data: script_data.clone(),
@@ -620,6 +626,7 @@ impl Game {
             next_crusade_id: next_crusade_id.clone(),
             crusade_reports: crusade_reports.clone(),
             doom: doom.clone(),
+            armageddon: armageddon.clone(),
             area_effects: area_effects.clone(),
             delves: delves.clone(),
             ritual_sight: ritual_sight.clone(),
@@ -698,6 +705,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
         handicap,
         best_land_unit,
         winner,
+        winners,
         victory,
         game_state,
         script_data,
@@ -755,6 +763,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
         next_crusade_id,
         crusade_reports,
         doom,
+        armageddon,
         area_effects,
         delves,
         ritual_sight,
@@ -822,6 +831,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
     handicap.grow(slots);
     best_land_unit.grow(slots);
     winner.grow(slots);
+    winners.grow(slots);
     victory.grow(slots);
     game_state.grow(slots);
     script_data.grow(slots);
@@ -877,6 +887,7 @@ pub(crate) fn grow_game(g: &mut Game, slots: Slots) {
     next_crusade_id.grow(slots);
     crusade_reports.grow(slots);
     doom.grow(slots);
+    armageddon.grow(slots);
     area_effects.grow(slots);
     delves.grow(slots);
     ritual_sight.grow(slots);
@@ -946,6 +957,7 @@ fn write_game(g: &Game, w: &mut Writer) {
         handicap,
         best_land_unit,
         winner,
+        winners,
         victory,
         game_state,
         script_data,
@@ -1003,6 +1015,7 @@ fn write_game(g: &Game, w: &mut Writer) {
         next_crusade_id,
         crusade_reports,
         doom,
+        armageddon,
         area_effects,
         delves,
         ritual_sight,
@@ -1069,6 +1082,7 @@ fn write_game(g: &Game, w: &mut Writer) {
     handicap.write(w);
     best_land_unit.write(w);
     winner.write(w);
+    winners.write(w);
     victory.write(w);
     game_state.write(w);
     script_data.write(w);
@@ -1126,6 +1140,7 @@ fn write_game(g: &Game, w: &mut Writer) {
     next_crusade_id.write(w);
     crusade_reports.write(w);
     doom.write(w);
+    armageddon.write(w);
     area_effects.write(w);
     delves.write(w);
     ritual_sight.write(w);
@@ -1197,6 +1212,7 @@ fn read_game(d: &'static GameData, r: &mut Reader<'_>) -> Result<Game, LoadError
         handicap: Persist::read(r)?,
         best_land_unit: Persist::read(r)?,
         winner: Persist::read(r)?,
+        winners: Persist::read(r)?,
         victory: Persist::read(r)?,
         game_state: Persist::read(r)?,
         script_data: Persist::read(r)?,
@@ -1254,6 +1270,7 @@ fn read_game(d: &'static GameData, r: &mut Reader<'_>) -> Result<Game, LoadError
         next_crusade_id: Persist::read(r)?,
         crusade_reports: Persist::read(r)?,
         doom: Persist::read(r)?,
+        armageddon: Persist::read(r)?,
         area_effects: Persist::read(r)?,
         delves: Persist::read(r)?,
         ritual_sight: Persist::read(r)?,

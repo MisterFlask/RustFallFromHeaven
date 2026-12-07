@@ -338,6 +338,8 @@ export function renderTop() {
       { tip: () => doomTip(m), role: "group", "aria-label": `Armageddon counter ${m.armageddon}` },
       look.art || iso ? uiIcon("armageddon", m.armageddon, 16) : h("span.icon", "☄"),
       big(m.armageddon),
+      // Armageddon (docs/ARMAGEDDON_ENDING.md): the turns left on its timer.
+      m.doom?.ending?.began ? h("span.doom-timer", ` ${turns(m.doom.ending.turns_left)} left`) : null,
     ),
   ];
   const mana = m.mana.filter((x) => x.count > 0);
@@ -574,7 +576,28 @@ export function doomTip(m) {
       known && s.card && s.help ? h("div.doom-help", markup(s.help)) : null,
     );
   });
-  return [head, calcTip(d.calc), h("div.doom-slots", rows), remindersNode(d.reminders)];
+  return [head, calcTip(d.calc), endingNode(d.ending), h("div.doom-slots", rows), remindersNode(d.reminders), remindersNode(d.ending?.reminders)];
+}
+
+/** The ending's part of the counter's tooltip (`doom.ending`, docs/ARMAGEDDON_ENDING.md): its
+ *  lines (the timer, or what comes at 75 and 100), the lifeboats (a site before 100) with their
+ *  holders, and how the human wins. */
+export function endingNode(e) {
+  if (!e) return null;
+  const boats = (e.lifeboats ?? []).map((b) =>
+    h(
+      `div.doom-boat${b.razed ? ".razed" : ""}`,
+      h("span.doom-boat-kind", b.kind),
+      b.razed ? h("span.warn", " · razed") : h("span", ` · ${b.city ?? "no city"}${b.holder ? ` · ${b.holder}` : ""}`),
+      b.note ? h("span.dim", ` · ${b.note}`) : null,
+    ),
+  );
+  return h(
+    "div.doom-ending",
+    (e.lines ?? []).map((l) => h("div", l)),
+    boats.length ? h("div.doom-boats", h("div.doom-boats-head", e.began ? "Lifeboats" : "Lifeboat sites"), boats) : null,
+    e.you ? h("div.doom-you", e.you) : null,
+  );
 }
 
 /** The top bar's gold tooltip: the treasury and where the gold rate comes from. */

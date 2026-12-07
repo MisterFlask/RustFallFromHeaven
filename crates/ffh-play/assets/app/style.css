@@ -247,6 +247,9 @@ html.art #top .sep { display: block; }
   box-shadow: 0 0 0 1px var(--c-void);
 }
 .tooltip[hidden] { display: none; }
+/* A button in the map's tooltip (a finger's move preview onto units of ours selects them instead:
+   units.js `showTip`, cataclysm.js `showCatTip`): the one part of the tooltip that takes a tap. */
+#mapwrap .tooltip .tip-select { pointer-events: auto; display: block; margin-top: 6px; min-height: 40px; padding: 4px 14px; }
 /* The map's own tooltip (a city plate's mark, plates.js): its reminder boxes below its lines. */
 #mapwrap .tooltip > .tip-reminders { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
 .tip-title { color: var(--c-vellum); }
@@ -545,6 +548,13 @@ button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-
 .doom-slot.hidden { opacity: 0.6; }
 .doom-slot.fired .doom-card { text-decoration: line-through; }
 .doom-slot .doom-help { margin-left: 2.5em; font-size: 0.92em; }
+.doom-ending { margin: 4px 0; padding: 4px 0; border-top: 1px solid var(--line, #5558); border-bottom: 1px solid var(--line, #5558); }
+.doom-boats { margin: 3px 0; }
+.doom-boats-head, .doom-boat-kind { font-weight: bold; }
+.doom-boat.razed .doom-boat-kind { text-decoration: line-through; }
+.doom-you { margin-top: 3px; }
+.stat.armageddon .doom-timer { font-size: 0.85em; color: var(--bad, #e66); }
+.section.ending .ending-lifeboat { margin: 2px 0 6px; }
 .army-line { margin: 4px 0; }
 .army-list { display: grid; gap: 8px; }
 .army-card { border: 1px solid var(--c-iron); padding: 6px 8px; }

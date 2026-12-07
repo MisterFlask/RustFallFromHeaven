@@ -29,6 +29,17 @@
     "description": "TXT_KEY_KEYWORD_ARMAGEDDON_CARD",
     "reminder": "TXT_KEY_KEYWORD_ARMAGEDDON_CARD_REMINDER"
   },
+  // The Armageddon ending (docs/ARMAGEDDON_ENDING.md).
+  {
+    "type": "KEYWORD_ARMAGEDDON",
+    "description": "TXT_KEY_KEYWORD_ARMAGEDDON",
+    "reminder": "TXT_KEY_KEYWORD_ARMAGEDDON_REMINDER"
+  },
+  {
+    "type": "KEYWORD_LIFEBOAT",
+    "description": "TXT_KEY_KEYWORD_LIFEBOAT",
+    "reminder": "TXT_KEY_KEYWORD_LIFEBOAT_REMINDER"
+  },
   // Trade (docs/TRADE.md, section 9): the help lines of the route keys (techs, civics, buildings)
   //     and the Caravan's name it.
   {

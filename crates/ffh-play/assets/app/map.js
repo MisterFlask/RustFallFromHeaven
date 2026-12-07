@@ -87,7 +87,7 @@ export function ownerColor(p) {
 
 export class MapView {
   /** `wrap`: the element holding `canvas.map`, `canvas.minimap` and `.tooltip`; `handlers`:
-   *  `click(x, y, ev)`, `rightClick(x, y, ev)`, `hover(x, y, ev)` (x null when off the map),
+   *  `click(x, y, ev)`, `rightClick(x, y, ev)`, `hereStep(x, y)`, `hover(x, y, ev)` (x null when off the map),
    *  `dblclick(x, y, ev)`. */
   constructor(wrap, handlers) {
     this.wrap = wrap;
@@ -800,6 +800,15 @@ export class MapView {
     const r = this.clearRect();
     const m = this.cam.ts * (r.x0 || r.y0 || r.x1 < this.vw || r.y1 < this.vh ? 1 : 2);
     if (!s || s.x < r.x0 + m || s.y < r.y0 + m || s.x > r.x1 - m || s.y > r.y1 - m) this.centerOn(x, y);
+  }
+
+  /** The place of plot (x, y) for a step by screen direction (the controller's cursor, pad.js
+   *  `cursorStep`): as `screenOf`, without what turns a neighbour in the same row or column off
+   *  the screen's axes (the HD-2D map's terrain height and perspective). Only the differences
+   *  between two plots' places mean anything. */
+  stepOf(x, y) {
+    if (!this.map) return null;
+    return this.r3d ? this.r3d.stepOf(x, y) : this.screenOf(x, y);
   }
 
   /** The centre of plot (x, y) on the canvas (CSS pixels), the copy nearest the centre. */

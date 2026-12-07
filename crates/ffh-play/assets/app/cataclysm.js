@@ -5,7 +5,7 @@
 // defensively, so an older server's view still draws.
 
 import * as api from "./api.js";
-import { S } from "./state.js";
+import { S, plotClickStep } from "./state.js";
 import { h, fill } from "./dom.js";
 import { plotIndex } from "./tiles.js";
 import { leaderPortrait, PORTRAIT } from "./portraits.js";
@@ -24,6 +24,9 @@ let selectedMemberId = null;
 let mapViewRef = null;
 /** The plot a first tap armed (touch): a second tap there moves or attacks. */
 let armed = null;
+/** A finger or a controller: the squad and plot whose city the last click on the selected squad's
+ *  own plot opened, as `squad@x,y` (state.js `plotClickStep`'s `cityShown`), else null. */
+let cityStep = null;
 
 const catCmd = (cmd) => screens.catCmd(cmd);
 
@@ -152,40 +155,81 @@ export function openCataclysmScreen(name) {
 // ---------------------------------------------------------------------------------------------
 // Map input
 
-/** A click (or a tap: `ev.pointerType === "touch"`) on plot (x, y). An own squad there is
- *  selected (the next one on a second click), an own city opens. With a finger, a tap on another
- *  plot while the selected squad can move arms it (its tooltip is up: map.js shows it on the tap),
- *  and a second tap there does what a right-click does; an own city is such a plot too. */
+/** Whether the selected squad can be sent to plot (x, y) by a finger's two taps: it can still
+ *  move, on our turn, and it is not there. `picked`: only a squad the player selected, not the
+ *  default one (a plot holding squads of ours: with nothing picked the tap selects there). */
+function tapMoves(x, y, picked) {
+  const sq = selectedSquad();
+  return !!sq && (!picked || sq.id === selectedSquadId) && sq.moves_left > 0 && S.status?.phase === "human" && !(sq.x === x && sq.y === y);
+}
+
+/** What a click on plot (x, y), which holds squads of ours (`sqs`), selects (state.js
+ *  `plotClickStep`): `{group: a squad's id}`, or `{city}` (our city there, opened instead) for a
+ *  pointer with one button (`one`: a finger, a controller's A) on the selected squad's own plot
+ *  after its last squad. */
+function squadStep(data, sqs, x, y, one) {
+  const here = sqs.some((s) => s.id === selectedSquadId);
+  const c = one && here ? citiesOf(data).find((q) => q.x === x && q.y === y) : null;
+  const city = c && c.owner === myId() ? c : null;
+  const step = plotClickStep(sqs.map((s) => s.id), [], here ? selectedSquadId : null, { city: !!city, cityShown: cityStep === `${selectedSquadId}@${x},${y}` });
+  return step.city ? { city } : step;
+}
+
+/** What a controller's A on the selection's own plot (x, y) does next, for its legend (units.js
+ *  `hereStep`): "city", "next" or "same"; null on any other plot. */
+export function hereStep(x, y) {
+  const data = cat();
+  if (!data || !S.sel || S.sel.x !== x || S.sel.y !== y) return null;
+  const sqs = squadsOf(data).filter((s) => s.x === x && s.y === y && s.owner === myId());
+  if (!sqs.length) return null;
+  const step = squadStep(data, sqs, x, y, true);
+  return step.city ? "city" : step.group !== selectedSquadId ? "next" : "same";
+}
+
+function selectSquad(sq) {
+  armed = null;
+  selectedSquadId = sq.id;
+  selectedMemberId = null;
+  syncSelectionToMap(sq);
+  renderCataclysmPanel();
+}
+
+/** A click (or a tap: `ev.pointerType === "touch"`; a controller's A: "pad") on plot (x, y). An
+ *  own squad there is selected (the next one on a second click), an own city opens. A pointer
+ *  with one button has neither a right button nor a double click, as in the classic game
+ *  (units.js `click`): with a finger, a tap on another plot while the selected squad can move
+ *  arms it (its tooltip is up: map.js shows it on the tap), and a second tap there does what a
+ *  right-click does; an own city and a plot holding squads of ours are such plots too (the
+ *  tooltip's button selects those squads instead, `showCatTip`). On the selected squad's own plot
+ *  our city opens after the plot's last squad. */
 export function handleClick(x, y, ev) {
   const data = cat();
   if (!data) return false;
+  const touch = ev?.pointerType === "touch";
   const sqs = squadsOf(data).filter((s) => s.x === x && s.y === y && s.owner === myId());
-  if (sqs.length) {
-    armed = null;
-    const curIdx = sqs.findIndex((s) => s.id === selectedSquadId);
-    const pick = sqs[(curIdx + 1) % sqs.length];
-    selectedSquadId = pick.id;
-    selectedMemberId = null;
-    syncSelectionToMap(pick);
-    renderCataclysmPanel();
-    return true;
-  }
-  // A finger, with a squad that can still move: the two-tap move comes before opening a city, as
-  // in the classic game (units.js `click`), so that a squad can enter its own city by touch. The
-  // city opens from its panel (or by this tap when no squad can move).
-  if (ev?.pointerType === "touch") {
-    const sq = selectedSquad();
-    if (sq && sq.moves_left > 0 && S.status?.phase === "human" && !(sq.x === x && sq.y === y)) {
-      if (armed && armed.x === x && armed.y === y) {
-        armed = null;
-        mapViewRef?.hideTip();
-        handleRightClick(x, y);
-        return true;
-      }
-      armed = { x, y };
-      showCatTip();
+  // A finger, with a squad that can still move: the two-tap move comes before selecting a squad
+  // there or opening a city, so that a squad can join another or enter its own city by touch.
+  if (touch && tapMoves(x, y, sqs.length > 0)) {
+    if (armed && armed.x === x && armed.y === y) {
+      armed = null;
+      mapViewRef?.hideTip();
+      handleRightClick(x, y);
       return true;
     }
+    armed = { x, y };
+    showCatTip();
+    return true;
+  }
+  if (sqs.length) {
+    const step = squadStep(data, sqs, x, y, touch || ev?.pointerType === "pad");
+    if (step.city) {
+      armed = null;
+      cityStep = `${selectedSquadId}@${x},${y}`;
+      open.city(step.city.id);
+      return true;
+    }
+    selectSquad(sqs.find((s) => s.id === step.group) ?? sqs[0]);
+    return true;
   }
   const city = citiesOf(data).find((c) => c.x === x && c.y === y);
   if (city && city.owner === myId()) {
@@ -412,7 +456,12 @@ function showCatTip() {
     line(`Attack forecast (${f.runs} runs): plot taken ${f.plot_falls_pct}% · your squad wiped ${f.attackers_wiped_pct}%`, ".cat-tip-forecast");
     line(`Units lost on average: yours ${round1(f.expected_att_lost)}, theirs ${round1(f.expected_def_lost)}`, ".cat-tip-forecast");
   }
-  if (armed && armed.x === x && armed.y === y) line("Tap again: move or attack.", ".dim");
+  if (armed && armed.x === x && armed.y === y) {
+    line("Tap again: move or attack.", ".dim");
+    // The tap that would have selected a squad of ours here is the move's first tap (`handleClick`).
+    const mine = data ? squadsOf(data).filter((q) => q.x === x && q.y === y && q.owner === myId()) : [];
+    if (mine.length) lines.push(h("button.small.tip-select", { type: "button", onclick: () => (mapViewRef?.clearHover(), selectSquad(mine[0])) }, mine.length === 1 ? "Select this squad" : "Select these squads"));
+  }
   const rem = remindersNode(extractCatReminders(rawTexts, [], dict));
   if (rem) lines.push(rem);
   mapViewRef.showTip(lines);

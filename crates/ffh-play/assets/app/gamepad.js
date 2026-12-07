@@ -29,7 +29,7 @@
 // the screen that say nothing about moving a unit leave while units are selected (iso.css).
 
 import { readPad, anyInput, standard, Edges, BTN, cursorStep, focusStep, shownIn, activity, prompts } from "./pad.js";
-import { S, on, ownUnitsAt } from "./state.js";
+import { S, on } from "./state.js";
 import * as units from "./units.js";
 import { coarse } from "./dom.js";
 import { hasTip, tipOwner, showTip, hide as hideTip } from "./tips.js";
@@ -318,7 +318,10 @@ function runMap(s, e, dt) {
   if (!v.map) return;
   if (!P.cursor) setCursor(v.center(), { reveal: false });
   if (e.dir && P.cursor) {
-    const next = cursorStep(P.cursor, e.dir, v.map, (x, y) => v.screenOf(x, y));
+    // By the plots' places for a step, not where they are drawn: a hill stands higher on the
+    // HD-2D map's screen and its columns lean with the perspective, which would turn a step off
+    // its row or column.
+    const next = cursorStep(P.cursor, e.dir, v.map, (x, y) => v.stepOf(x, y));
     if (next) setCursor(next);
   }
   if (s.pan) {
@@ -379,9 +382,12 @@ function runMap(s, e, dt) {
   }
 }
 
-/** A at plot (x, y): in a plot pick, picks it; with units selected and none of ours there, the
- *  right-click's move (or attack: its preview was the cursor's hover); else the click (select
- *  the units there, open our city, show the plot). */
+/** A at plot (x, y): in a plot pick, picks it; with units selected, on our turn, on any plot but
+ *  their own, the right-click's move (or attack: its preview was the cursor's hover), onto units
+ *  or a city of ours as onto any other plot (B deselects first to select what is there); else the
+ *  click (select the units there; on the selection's plot its next group and, after the last, our
+ *  city there: units.js `click`; open our city; show the plot). Keep in step with pad.js
+ *  `prompts`. */
 function act(x, y) {
   const h = P.view.h;
   const ev = { pointerType: "pad" };
@@ -389,7 +395,7 @@ function act(x, y) {
   // A sea's buoy on the HD-2D map's Sea layer, with nothing selected: the sea's panel.
   const sea = S.sel ? null : P.view.seaAtPlot?.(x, y);
   if (sea !== null && sea !== undefined && h.seaClick) return h.seaClick(sea);
-  if (S.sel && S.status?.phase === "human" && !ownUnitsAt(x, y).length) return h.rightClick?.(x, y, ev);
+  if (S.sel && S.status?.phase === "human" && !(S.sel.x === x && S.sel.y === y)) return h.rightClick?.(x, y, ev);
   h.click?.(x, y, ev);
 }
 
@@ -649,8 +655,9 @@ function updateLegend() {
     const map = kind === "map";
     const pick = map && !!units.currentMode();
     const sel = !!S.sel;
-    const own = map && sel && !pick && !!P.cursor && ownUnitsAt(P.cursor.x, P.cursor.y).length > 0;
-    list = prompts({ kind, pick, sel, own, human: S.status?.phase === "human", details: map ? null : details() });
+    // On the selection's own plot: what A does there next (truthy: "city", "next" or "same").
+    const here = map && sel && !!P.cursor && S.sel.x === P.cursor.x && S.sel.y === P.cursor.y && (P.view.h.hereStep?.(P.cursor.x, P.cursor.y) ?? "same");
+    list = prompts({ kind, pick, sel, here, human: S.status?.phase === "human", details: map ? null : details() });
   }
   const inset = P.view?.insets?.bottom ?? 0;
   const k = list.length ? `${inset}|${list.map((p) => p.join(":")).join("|")}` : "";

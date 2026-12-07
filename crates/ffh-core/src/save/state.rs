@@ -457,6 +457,10 @@ persist_struct!(PackedBuilding { building, count, original_owner, original_time 
 persist_struct!(PackedCity { name, origin, population, buildings, tiers });
 
 persist_struct!(Doom { dealt, slots });
+use crate::armageddon::{Armageddon, Lifeboat, LifeboatKind};
+persist_enum!(LifeboatKind { 0 => Carcosa, 1 => Wonder, 2 => Legendary });
+persist_struct!(Lifeboat { kind, building, plot, razed });
+persist_struct!(Armageddon { lifeboats, began, timer, bridges, hyborem_done });
 persist_enum!(AreaEffectKind { 0 => Blizzard, 1 => Storm, 2 => Fog, 3 => PillarOfDawn, 4 => RagingSeas });
 persist_struct!(AreaEffect { kind, owner, plot, radius, until, moved });
 persist_enum!(SpellTarget { 0 => Plot(t), 1 => City(c), 2 => Unit(u), 3 => Player(p), 4 => Choice(i) });

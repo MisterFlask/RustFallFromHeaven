@@ -288,6 +288,22 @@ impl Game {
                 return Some(PyCreateRefusal::Civilization(illians));
             }
         }
+        // Hyborem's Contract (docs/ARMAGEDDON_ENDING.md): the Ashen Veil as state religion, the
+        // Infernals alive, and not for the Infernals themselves.
+        if is("PROJECT_HYBOREMS_CONTRACT") {
+            let infernal = d.ty::<CivilizationType>("CIVILIZATION_INFERNAL");
+            if let Some(i) = infernal.filter(|&i| self.player_get_civilization_type(owner) == Some(i)) {
+                return Some(PyCreateRefusal::Civilization(i));
+            }
+            if let Some(veil) = d.ty::<ReligionType>("RELIGION_THE_ASHEN_VEIL") {
+                if self.player_get_state_religion(owner) != Some(veil) {
+                    return Some(PyCreateRefusal::StateReligion(veil));
+                }
+            }
+            if !self.civ_player_ids().any(|q| self.players[q].alive && infernal.is_some() && self.player_get_civilization_type(q) == infernal) {
+                return Some(PyCreateRefusal::NoInfernals);
+            }
+        }
         // Cards: the Weather Engine, the Tidecall of Danalin (docs/CARDS.md): not while the city
         // holds the ritual's charge; the Tidecall in coastal cities only.
         if let Some(r) = crate::ffh::cards::world_spells_2::create_refusal(self, c, project) {

@@ -10,8 +10,10 @@
 // - the Help: the Cataclysm topics, none of the classic game's;
 // - the map tooltip over the capital (this mode's, not the classic game's);
 // - research chosen and turns ended with Enter;
-// - an emulated phone: the Strain chip first in the top bar, and a squad moved with two taps on a
-//   tile (the map sends no right-click from a finger).
+// - an emulated phone: the Strain chip first in the top bar, taps on the picked squad's own tile
+//   open our city there after its squads, a tap on another squad of ours arms the move there (the
+//   tooltip's button selects that squad instead), and a squad moved with two taps on a tile (the
+//   map sends no right-click from a finger).
 // No console error, no page error, no failed request, no "undefined" / "NaN" / "[object" in any
 // screen's text.
 //
@@ -271,6 +273,56 @@ async function main() {
     });
     check(sq, "a squad with moves left");
     await sleep(args.gpu ? 2500 : 10000);
+    // One finger has neither a right button nor a double click (cataclysm.js `handleClick`): taps
+    // on the picked squad's own tile go through the tile's squads and then open our city there;
+    // with a squad picked that can move, a tap on a tile holding another squad of ours arms the
+    // move there, and the tooltip's button selects that squad instead.
+    const rules = await phone.evaluate(async (sq) => {
+      const c = window.ffh.cataclysm;
+      const S = window.ffh.S;
+      const me = S.view.me.player;
+      const d = S.view.cataclysm;
+      const tap = { pointerType: "touch" };
+      const mine = d.squads.filter((s) => s.owner === me);
+      const out = { squads: mine.length, city: null, other: null };
+      const here = mine.filter((s) => s.x === sq.x && s.y === sq.y);
+      if (d.cities.some((q) => q.owner === me && q.x === sq.x && q.y === sq.y)) {
+        const modals = () => document.querySelectorAll("#modals .modal").length;
+        const m0 = modals();
+        let taps = 0;
+        while (taps < here.length && modals() === m0) {
+          c.handleClick(sq.x, sq.y, tap);
+          taps++;
+          await new Promise((r) => setTimeout(r, 400));
+        }
+        out.city = { taps, squads: here.length, opened: modals() > m0 };
+      }
+      const other = mine.find((s) => s.x !== sq.x || s.y !== sq.y);
+      if (other) {
+        // (A mouse's click picks the squad again, whatever the taps above left selected.)
+        c.clearSelection();
+        c.handleClick(sq.x, sq.y);
+        const picked = JSON.stringify(S.sel);
+        window.ffh.mapView.hoverPlot(other.x, other.y);
+        c.handleClick(other.x, other.y, tap);
+        const button = document.querySelector("#mapwrap .tooltip button.tip-select");
+        out.other = { kept: JSON.stringify(S.sel) === picked, button: button?.textContent ?? null };
+        button?.click();
+        out.other.selected = S.sel?.x === other.x && S.sel?.y === other.y;
+        c.clearSelection();
+        c.handleClick(sq.x, sq.y);
+      }
+      return out;
+    }, sq);
+    // (The game starts with a squad in the capital and another outside it.)
+    check(rules.city, "the squad with moves left stands in no city of ours");
+    check(rules.city.opened, `${rules.city.taps} taps on the picked squad's own city (${rules.city.squads} squads there) did not open it`);
+    await phone.keyboard.press("Escape");
+    await sleep(500);
+    check(rules.other, `no squad of ours on another tile (${rules.squads} squads)`);
+    check(rules.other.kept && /^Select th/.test(rules.other.button ?? ""), `a tap on another squad of ours: selection kept ${rules.other.kept}, button "${rules.other.button}"`);
+    check(rules.other.selected, "the tooltip's button did not select the squad there");
+    log(`the phone's taps: the city after ${rules.city.taps} of ${rules.city.squads} squads; another squad: armed, then selected by the button`);
     let moved = false;
     for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
       // Where that tile is on the screen: the map's own picking, scanned over the part of the
