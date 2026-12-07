@@ -28,6 +28,8 @@ pub struct View {
     pub target_claims: Vec<(PlotIdx, GroupId)>,
     /// This turn's siege operation (siege-campaigns; built on the first army decision).
     pub campaign: crate::campaign::Plan,
+    /// This turn's military allocation (`military_alloc.rs`; made on the first call of the turn).
+    pub alloc: crate::military_alloc::Plan,
     /// This turn's amphibious invasion target, if any (an overseas enemy city we can take by
     /// shipping an army across water; `naval::amphibious_target`).
     pub amphibious: Option<crate::naval::Amph>,
@@ -148,6 +150,7 @@ impl View {
             targets: Vec::new(),
             target_claims: Vec::new(),
             campaign: Default::default(),
+            alloc: Default::default(),
             amphibious: None,
             garrison: BTreeMap::new(),
             garrison_incoming: BTreeMap::new(),

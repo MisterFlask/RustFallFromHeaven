@@ -64,6 +64,14 @@ pub static WARSHIPS: Switch = Switch::new("WARSHIPS");
 /// predicted) and from the same positions it took fewer cities than the old rule (docs/AI_LOG.md).
 pub static INVASION: Switch = Switch::off_by_default("INVASION");
 
+/// The military allocator's defence (`military_alloc.rs`): cities at Layer 1's alarm defended
+/// with units from elsewhere, priced by `lost_with`. Off: today's chain alone (the plan is still
+/// recorded with telemetry on).
+pub static ALLOC: Switch = Switch::new("ALLOC");
+/// A heal split keeps the stack's operation (`military::heal`): the healthy part that leaves in a
+/// new group stays in the operation its stack was in this turn, with its saved mission.
+pub static SPLIT: Switch = Switch::new("SPLIT");
+
 /// The names environment variable `var` lists, comma-separated: trimmed, upper-cased, `prefix`
 /// (`CIVILIZATION_`, `TRAIT_`) taken off. `None` when it is unset or lists nothing.
 pub fn env_list(var: &str, prefix: &str) -> Option<Vec<String>> {

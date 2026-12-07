@@ -6,7 +6,8 @@
 //! (and what follows from it).
 //!
 //!   ffh save FILE --to-turn T [run options]
-//!       play the game the run options describe (as `ffh stats` does) to the start of turn T and
+//!       play the game the run options describe (as `ffh stats` does) to the turn boundary at
+//!       game turn T (every player's moves of turn T made; a resume plays turn T+1 first) and
 //!       write it to FILE;
 //!   ffh resume FILE --turns N [--watch SPEC]... [--reseed K] [--summary]
 //!       load FILE, give every player the AI (fresh, as after any load), play N turns and print

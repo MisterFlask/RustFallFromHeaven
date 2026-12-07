@@ -4551,7 +4551,9 @@ only, against opponents without it, and reports that player's wins and share.
   trace of each branch. Watches (`ffh resume --watch`): `city:X,Y` (owner, size, defenders and
   their health, defense damage), `player:P` (cities, units, army, power, research, gold, wars),
   `area:X,Y,R` (each player's units within R plots: count, health, types), `unit:ID`.
-- Pick T a turn or two before the firing (the trace line's turn), the watches on what the
+- Pick T a turn or two before the firing (the trace line's turn): the save holds turn T played
+  (`ffh resume` plays turn T+1 first), so a fork at the firing's own turn has the decision made
+  in both branches already and they play on alike. The watches on what the
   behaviour should change (the stack's area, the city it besieges, the hero's id), N the
   behaviour's horizon. Combat is random and the dice part ways at the fork, so one continuation
   can be luck: roll each fork (`--rolls`, below), look at a few firings, and read the traces for

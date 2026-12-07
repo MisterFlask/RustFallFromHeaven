@@ -278,7 +278,10 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
         let raid_land = !v.barbarian
             && g.groups[grp].units.iter().all(|&o| !g.unit_has_moved(o))
             && g.group_get_head_unit(grp).is_some_and(|h| crate::raid_wars::off_limits(g, p, grp, g.unit_plot(h)));
-        if g.groups[grp].force_update || replan || sleeping_settler || adrift || raid_land {
+        // A group the military allocator sends to a city decides again: one walking under an
+        // order is not asked otherwise (military_alloc.rs).
+        let drawn = v.alloc.job_of(g, grp).is_some();
+        if g.groups[grp].force_update || replan || sleeping_settler || adrift || raid_land || drawn {
             // Settlers re-plan every turn (danger and sites change).
             g.groups[grp].force_update = false;
             g.group_clear_mission_queue(grp);
@@ -551,6 +554,10 @@ pub(crate) fn garrison_quota(g: &Game, v: &View, c: CityId) -> i32 {
 fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     let here = g.unit_plot(u);
+    // Drawn by the military allocator to a city in danger (military_alloc.rs).
+    if crate::military_alloc::defend_garrison(g, v, grp, u, here) {
+        return;
+    }
     if let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) {
         // (The quota counts the city's guards, the owner's rule: they hold it without orders; a
         // weak one only once it has healed, `production::guard_counts`.)

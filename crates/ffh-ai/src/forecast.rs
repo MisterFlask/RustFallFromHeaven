@@ -577,6 +577,10 @@ pub struct HoldAsk<'a> {
     pub enough: Option<&'a dyn Fn(i32, i32) -> bool>,
     /// The runs of each forecast (0: [`HOLD_RUNS`]).
     pub runs: i32,
+    /// The reinforcements to forecast, each of our units with the turns it takes to stand in the
+    /// city (0: this turn), instead of the nearest ones found within [`REINFORCE_RADIUS`]: Layer
+    /// 1's `lost_with` (`oracle::lost_with`, the military allocator's price of a defence).
+    pub with: Option<&'a [(UnitId, i32)]>,
 }
 
 /// [`holds`] as `ask` says, with the copies of the game its forecasts' plans make their summons in
@@ -613,11 +617,12 @@ fn holds_in(g: &Game, cache: Option<&Cache>, copies: Option<&ForecastCopies>, fl
     // Reinforcements: our units near the city that can defend, the nearest first; each with the
     // turns it takes to stand in the city (this turn: 0).
     let (cx, cy) = g.map.xy(cp);
+    let search = !ask.now_only && ask.with.is_none();
     let mut near: Vec<(i32, UnitId)> = g.players[p]
         .units
         .iter()
         .copied()
-        .filter(|&u| g.units.contains(u))
+        .filter(|&u| search && g.units.contains(u))
         .filter_map(|u| {
             let unit = &g.units[u];
             let at = g.unit_plot_opt(u)?;
@@ -634,8 +639,8 @@ fn holds_in(g: &Game, cache: Option<&Cache>, copies: Option<&ForecastCopies>, fl
         })
         .collect();
     near.sort();
-    near.truncate(if ask.now_only { 0 } else { REINFORCE_K });
-    let mut arrive: Vec<(UnitId, i32)> = Vec::new();
+    near.truncate(REINFORCE_K);
+    let mut arrive: Vec<(UnitId, i32)> = ask.with.map(|w| w.to_vec()).unwrap_or_default();
     for &(_, u) in &near {
         let r = flood.run_until(g, u, last, false, |r| r.plot == cp);
         if let Some(r) = r.last().filter(|r| r.plot == cp) {
@@ -646,6 +651,10 @@ fn holds_in(g: &Game, cache: Option<&Cache>, copies: Option<&ForecastCopies>, fl
     let mut forecasts = 0;
     let runs = if ask.runs > 0 { ask.runs } else { HOLD_RUNS };
     // Each attack: its battles one after another (the stack's pool, then its reserve).
+    // A city with nothing of ours on it that can defend (no guard: a city that changed owner
+    // without a conquest has none) has nobody for the rules' battle to fight: an enemy stack next
+    // to it walks in. Its forecast is refused, and the city falls.
+    let empty = !g.map.plots[cp].units.iter().any(|&u| g.units[u].owner == p && g.unit_can_defend(u, None));
     let mut fall = |attacks: &[(Vec<UnitId>, PlotIdx)], extras: &[UnitId]| -> Option<i32> {
         forecasts += 1;
         let f = if ask.pressing {
@@ -653,7 +662,11 @@ fn holds_in(g: &Game, cache: Option<&Cache>, copies: Option<&ForecastCopies>, fl
         } else {
             forecast_staged(g, cache, copies, Mode::Waves, attacks, cp, extras, &[runs], ForecastTurn::Next, WarTest::AtWar, &|_| false).pop().flatten()
         };
-        f.map(|f| f.falls_permille)
+        match f {
+            Some(f) => Some(f.falls_permille),
+            None if empty && extras.is_empty() => Some(1000),
+            None => None,
+        }
     };
     // The worst by the owners' class: (bands now, bands reinforced, civilizations now, reinforced).
     let mut class = [0i32; 4];

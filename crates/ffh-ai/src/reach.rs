@@ -118,6 +118,17 @@ impl Flood {
         self.flood(g, u, max_moves, spent, max_turns, allow_enemy_target, stop)
     }
 
+    /// The turn unit `u` stands on `target` (0: this turn), within `max_turns`, else `None`. A
+    /// unit that spends its last move of a turn entering `target` stands there that turn, where
+    /// [`Reached::turns`] counts the turn it can act from there (the next one): a defender walking
+    /// into a city is there for the enemy's turn (the military allocator, `military_alloc.rs`).
+    pub fn arrival(&mut self, g: &Game, u: UnitId, max_turns: i32, target: PlotIdx) -> Option<i32> {
+        let reach = self.run_until(g, u, max_turns, false, |r| r.plot == target);
+        reach.last().filter(|r| r.plot == target)?;
+        let max_moves = g.unit_max_moves(u).max(1);
+        Some((self.cost[target.idx()] - 1).max(0) / max_moves)
+    }
+
     /// [`Flood::run`] that stops after the plots arrived at on the first turn any plot `pred`
     /// accepts is arrived at: everything a minimum over the accepted plots keyed by `turns` first
     /// can choose (the prefix of `run` holding all accepted plots of the fewest turns).
