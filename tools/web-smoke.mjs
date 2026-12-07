@@ -1659,12 +1659,27 @@ async function stagedCards(bin, saves) {
   await click(`${TOP} .modal-buttons button.primary`);
   await until2(spent(st.legacy), "Legacy of Kings cast");
   // Starmetal Meteor: a plot picked on the map (one with no unit around, so no figure covers it).
-  await click(`#world-actions button.world-action[data-spell="${st.meteor}"]`);
-  await until2(`document.body.classList.contains("picking")`, "the target pick");
-  const at = await S(`(() => { const a = S.view.me.world_actions.find((x) => x.spell === ${st.meteor}); const near = (t) => [...S.units.values()].some((u) => Math.abs(u.x - t.at[0]) <= 1 && Math.abs(u.y - t.at[1]) <= 1); return (a.targets.find((t) => !near(t)) ?? a.targets[0]).at; })()`);
-  const p = await plotPos(at[0], at[1]);
-  await b.mouse(p.x, p.y);
-  await dialog("Cast Starmetal Meteor?");
+  // On a loaded host a late refresh of the selection after the last cast can leave the pick before
+  // the click lands (units.js: a selection leaves any mode), and the click then only hovers the
+  // map. The pick is then entered again, at most three times. (The pick also ends when the click
+  // lands, just before the confirmation comes up, so only a confirmation that does not come while
+  // the pick has ended is retried.)
+  const meteorTitle = "Cast Starmetal Meteor?";
+  const asked = `[...document.querySelectorAll("#modals .backdrop:not(.under) .modal h2")].some((e) => e.textContent === ${q(meteorTitle)})`;
+  for (let tries = 1; ; tries++) {
+    await click(`#world-actions button.world-action[data-spell="${st.meteor}"]`);
+    await until2(`document.body.classList.contains("picking")`, "the target pick");
+    const at = await S(`(() => { const a = S.view.me.world_actions.find((x) => x.spell === ${st.meteor}); const near = (t) => [...S.units.values()].some((u) => Math.abs(u.x - t.at[0]) <= 1 && Math.abs(u.y - t.at[1]) <= 1); return (a.targets.find((t) => !near(t)) ?? a.targets[0]).at; })()`);
+    const p = await plotPos(at[0], at[1]);
+    await b.mouse(p.x, p.y);
+    try {
+      await until2(asked, `the dialog ${meteorTitle}`, 15000);
+      break;
+    } catch (e) {
+      if (tries >= 3 || (await b.eval(`document.body.classList.contains("picking")`))) throw e;
+      console.log(`web-smoke: the meteor's pick had ended before the click (try ${tries}); picking again`);
+    }
+  }
   await click(`${TOP} .modal-buttons button.primary`);
   await until2(spent(st.meteor), "Starmetal Meteor cast");
   await shot("card-spells-spent");
