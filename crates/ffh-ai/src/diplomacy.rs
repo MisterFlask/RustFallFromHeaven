@@ -2054,8 +2054,10 @@ mod tests {
         let v = judge_offer(&g, us, them, &[], &gold(10), false);
         assert!(!v.accept && v.why.as_deref().is_some_and(|w| w.contains("no further demands")), "{v:?}");
         assert_eq!(max_extorted(&g, us, them), Ok(4 * tier - asked), "what it paid counts against the next");
-        // A gift worth at least two tiers to them.
-        g.implement_proposal(them, us, &gold(tier), &[]);
+        // A gift worth at least two tiers to them, at the gold's deal percentage (200% for a gold
+        // worth a beaker; less with the research slider at its top).
+        let pct = crate::trade::gold_trade_value_percent(&g, us);
+        g.implement_proposal(them, us, &gold((2 * tier * 100 + pct - 1) / pct), &[]);
         assert!(g.gifts_value(us, them) >= 2 * tier);
         assert!(attitude_parts(&g, us, them).iter().any(|&(why, n)| why == "gifts" && n >= 2), "{:?}", attitude_parts(&g, us, them));
     }
