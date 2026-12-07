@@ -64,6 +64,13 @@ and the AI was only ever measured against itself.
 - **An AI change is never kept or dropped on the standard AI's win rate or share against copies
   of itself.** That number is zero-sum, noisy at any affordable sample, and falls when every
   civilization conquers better. Do not measure it to decide.
+- **When the numbers cannot decide, judgment does** (the owner's decision, 2026-12-07). An AI
+  change that is conceptually right (it does what an expert would, on a sound estimate or a
+  fixed bug) but cannot be shown to improve results measurably is kept, not reverted, with a
+  note in docs/AI_LOG.md saying it was kept on judgment and what the measurements showed, so it
+  can be debugged and fixed later. A change that makes results massively worse (the guardrail
+  or its firings far off the base) is debugged before it is kept or dropped: find the cause
+  (step 5), do not revert on the number alone.
 
 **The baseline is Quick speed** (the default game speed since 2026-12-04; docs/PORTING.md):
 measure at the default unless the change is about speed. Turn counts and results in this file and

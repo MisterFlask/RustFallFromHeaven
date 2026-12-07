@@ -113,6 +113,9 @@ Full AI design principles, the 7-step measurement loop, and probe rules live in 
   counted failures in played games, validate estimators before building decisions on them, judge
   behaviours at their firings, follow exposed chains, and test military changes against probes
   (`docs/PROBES.md`) rather than copies of itself.
+- **No measurable gain is no reason to revert** (owner, 2026-12-07): a conceptually right AI
+  change that cannot be shown to help is kept with a note in `docs/AI_LOG.md`; a massive negative
+  delta is debugged before keeping or dropping (docs/AI.md, "How AI changes are checked").
 
 ## Rules text and tooltips
 
