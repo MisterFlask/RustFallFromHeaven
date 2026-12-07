@@ -618,9 +618,10 @@ pub fn play(g: &mut Game, cfg: &RunConfig, mut on_turn: impl FnMut(&Game, &TurnS
             let stat = TurnStat { turn, elapsed, cpu, checksum: g.calculate_sync_checksum(), units: g.units.len(), cities: g.cities.len() };
             if cfg.verbose {
                 println!(
-                    "turn {:4}  {:8.2} ms  units {:5}  cities {:4}  checksum {:08x}",
+                    "turn {:4}  {:8.2} ms  cpu {:8.2} ms  units {:5}  cities {:4}  checksum {:08x}",
                     stat.turn,
                     stat.elapsed.as_secs_f64() * 1000.0,
+                    stat.cpu.as_secs_f64() * 1000.0,
                     stat.units,
                     stat.cities,
                     stat.checksum as u32
