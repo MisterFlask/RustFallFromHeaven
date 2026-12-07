@@ -32,7 +32,174 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The military allocator's defence job, bounded (2026-12-07; Phase 3b: kept on judgment)
+
+The entry below this one measured the job and dropped it: its plan cost 9.4-35.9% of the game's
+own time, with no bound. This revisit bounds it, tries it in place of the peril rule
+(`defend_city`) and ahead of it, and keeps the second on judgment. Base `db717bfe` (the job not
+kept), before the rebase onto the city guards after a change of owner (`1c9c37e0`). Since
+`5e307b8d` the games end by `VICTORY_MORTAL` at turns 203-249, so the checkpoints are turns 100
+and 200. The shared host had 4 CPU slots and was loaded, so every cost is a ratio
+within the same game or within a pair.
+
+1. **Why it made sense.**
+   - *The job.* It is the same as in the entry below: a city of ours at Layer 1's alarm,
+     defended with field stacks, groups of an operation still gathering, and garrison spares
+     that stand in it within the forecast's 2 turns, priced by `lost_with`.
+   - *The bound, exact.* `lost_with` is never under the floor no defence lowers
+     (`oracle::lost_bounds`). So a city whose `lost` is under the floor plus `MIN_GAIN` (16 per
+     mille) cannot gain enough from any group. The alarm is `max(BAR, floor + MIN_GAIN)`, and
+     `oracle::lost_reaches` prices it first, stopping at that bar.
+   - *The order of the screen.*
+     1. The struck cities: a ceiling at the bar.
+     2. The groups in reach, with only the offered ones flooded. A city with none offered is
+        left before any forecast.
+     3. The alarm (`lost_reaches`).
+     4. `lost_with` with all of the groups.
+     5. The prefixes.
+   - *Its cost* (`FFH_THREAT_COST=alloc`, seeds 1-6, the plan made before each civilization's
+     turn on the base's games):
+     - 6.6-12.0% of the game's own time, a median of 6.75% (9.4-35.9%, median 11.6%, before).
+     - Each stage, in seconds a game: the approach 0.46-0.70; the struck cities and their groups
+       0.13-0.21; the alarm 0.40-1.01; `lost_with` 0.01-0.26; the prefixes 0.05 at most.
+     - 0.5-0.9 forecasts a player-turn. The plans of a game's slowest turn took 21-132 ms
+       (166-582 ms before).
+2. **What the games showed.**
+   - *In place of the peril rule* (the first version, not kept).
+     - The plan decided for the cities it priced. No other stack was sent to a city it filled,
+       and a group it priced with no gain was held. Seeds 1-12: 163 holds, 133 at filled cities
+       and 30 at cities with no gain.
+     - At 30 send firings (forked, 10 turns, 3 rolls) the city was lost 27 of 90 on and 29 of
+       90 off.
+     - At 12 hold firings, where the plan sent nothing, the city was lost 22 of 36 on and 18 of
+       36 off. The owner's cities changed by -0.19 a firing (t -1.2).
+     - The cities it filled read `lost_with` 63, a band's floor at the city, and later fell to
+       bigger bands. 19 of 64 cities lost to the barbarians had a hold in the 10 turns before.
+     - Its guardrail read more cities lost to the barbarians (87 -> 137). The pairs below show
+       that the base's own games read low there, so that rise is not evidence against it.
+     - It was dropped on its holds. Bands come in waves past the forecast's 2 turns, and holding
+       a stack back on that read saved nothing at its firings.
+   - *Ahead of the peril rule* (kept). The plan's groups go to their city one link ahead of
+     `defend_city`, which sends the other stacks as before. No group is decided twice, and no
+     stack is held back.
+   - *The count* (seeds 1-12, telemetry on):
+
+     | the plan | city-turns |
+     |---|---|
+     | filled to the bar | 179 |
+     | short of it | 51 |
+     | groups in reach, no gain | 104 |
+     | no group in reach | 762 |
+
+     - 546 units were sent. By where the groups stood: field 133, gathering operations 120,
+       garrison spares 18.
+     - The plan put their arrival this turn for 140, in 1 turn for 85, and in 2 turns for 46.
+   - *At its firings.* Thirty firings: every other send episode, spread over seeds 1-12. Of
+     these, 20 were filled and 10 short. The groups drawn were field stacks in 19, from a
+     gathering operation in 7, and garrison spares (alone or with a gathering operation) in 4.
+     Each was forked on the turn before and played with 3 rolls a side.
+
+     | | on | off | on - off (t) |
+     |---|---|---|---|
+     | the city lost within 10 turns (rolls) | 42 of 90 | 43 of 90 | |
+     | defenders in the city after 10 turns | 5.59 | 5.23 | +0.36 (2.0) |
+     | the owner's cities, change over the 10 turns | -0.28 | -0.28 | 0.00 (0.0) |
+     | the owner's army, change over the 10 turns | +2.14 | +1.93 | +0.21 (0.5) |
+     | the owner's units, change over the 10 turns | +2.40 | +2.16 | +0.24 (0.6) |
+     | the city lost within 3 turns (rolls) | 22 of 90 | 23 of 90 | |
+     | defenders in the city after 3 turns | 5.13 | 4.82 | +0.31 (1.7) |
+
+     - The 3-turn rows measure the time to arrive: the firing's turn and the 2 after it, the
+       forecast's horizon.
+     - In 9 of the 30 firings the branches were the same game in every roll. That was 7 of the
+       19 field firings, 2 of the 7 from gathering operations, and none with garrison spares.
+       There the plan sent the group the peril rule sends.
+   - *Guardrail* (seeds 1-24, against `db717bfe`; 1 of the 24 games unchanged). Summed over
+     the six starting civilizations, at turn 200:
+
+     | | base | the job | games more / fewer |
+     |---|---|---|---|
+     | cities | 962 | 969 | 10 / 6 |
+     | population | 5,502 | 5,442 | 9 / 12 |
+     | techs | 5,151 | 5,093 | 7 / 13 |
+     | research | 30,578 | 24,944 | 7 / 14 |
+     | gold | 21,407 | 20,965 | 7 / 14 |
+     | score | 195,450 | 193,608 | 8 / 13 |
+
+     - Cities captured from civilizations went from 269 to 297, from the barbarians 113 to 147,
+       and by them 87 to 140 (seed 2: 5 to 31).
+     - Razed 20 -> 27, wars declared 403 -> 353, eliminations 31 -> 36.
+     - Techs, the median of the per-seed ratios: 0.993. Research: 0.917.
+   - *Debugged: the base's games, not the job.* Each seed's base game was saved at turn 30, well
+     before the plan's first sends (turn 52 at the earliest on seeds 1-12). It was played to turn
+     200 twice with the job on and twice off. The rolls pair (`--reseed 1` and `2` on both
+     sides). 48 pairs, 6 of them the same game:
+
+     | from the base's turn 30 to turn 200 | on | off | pairs on more / fewer | t |
+     |---|---|---|---|---|
+     | the barbarians' cities | 269 | 285 | 14 / 18 | -1.0 |
+     | the six civilizations' cities | 1,963 | 1,918 | 21 / 18 | 1.7 |
+     | research | 50,226 | 55,122 | 15 / 27 | -1.3 |
+     | gold | 46,034 | 48,932 | 17 / 25 | -1.3 |
+     | army | 17,806 | 17,545 | 23 / 18 | 0.9 |
+     | wars | 180 | 205 | 18 / 20 | -0.8 |
+
+     - The base's own games read 122 barbarian cities and 30,578 research at turn 200. Their
+       rolls from turn 30 read 142.5 and 27,561 for each set of 24 with the job off (134.5 and
+       25,113 with it on).
+     - So the base's games on these seeds are a lucky draw: fewer barbarian cities and more
+       research than the same code reaches from the same turn-30 positions. Any change that
+       moves the games falls back toward the rolls' average, and a whole-game guardrail reads
+       that as the change's.
+     - Seeds 2 and 16, with 5 rolls a side from the same turn 30: the barbarians held 8.8 cities
+       on and 9.0 off (seed 2), and 6.6 on and 6.8 off (seed 16). The base's own games held 6
+       and 6.
+   - *Probes* (seeds 1-12, the probe in slot 0, the job off for the probe's civilization; at
+     turn 200):
+
+     | probe | the probe's cities | games more / fewer | its captures from civilizations | the standard AIs' cities | their cities lost to civilizations |
+     |---|---|---|---|---|---|
+     | Rush (Hippus) | 73 -> 71 | 5 / 5 | 48 -> 49 | 321 -> 309 | 130 -> 133 |
+     | Horde (Doviello) | 66 -> 62 | 3 / 6 | 20 -> 27 | 393 -> 394 | 81 -> 86 |
+
+     Cities taken by the barbarians went from 46 to 41 (Rush) and from 43 to 50 (Horde; seed
+     11: 10 to 16).
+   - *CPU* (seeds 1-24, each seed's base and new games back to back, both played, telemetry
+     off).
+     - The median per-seed CPU ratio was 1.064 (0.879-1.262); all games, 1.077. The games
+       diverge, so the ratio includes their own spread.
+     - With the switch off, the measured build played the base's game (seed 7, the same
+       checksum). Without the switch, the kept build plays the measured games (seeds 4 and 7).
+3. **What it implies.**
+   - **Kept, on judgment.** It is bounded: its plan takes 6.75% of the game's own time, and the
+     median game's CPU ratio is 1.064, under the 10% bound. At its firings it loses no more
+     cities, and it puts more defenders in the city by the forecast's horizon (+0.31, t 1.7). The
+     guardrail's rise in barbarian captures is the base's games, not the job: from the same
+     positions the barbarians held fewer cities with it on (269 against 285). The switch
+     `ALLOC` is removed.
+   - **To watch.** From the same positions, research (-8.9%, t -1.3) and gold (-5.9%, t -1.3)
+     at turn 200 lean lower with the job, and cities (+2.3%, t 1.7) higher. These are within
+     these games' noise, but research falls in both guardrails (-25.5% with the first version)
+     and in the pairs.
+   - **Not done twice.** Where it sends the group the peril rule sends (7 of 19 field firings),
+     the peril rule is not asked about that group. Deciding in place of the peril rule for a
+     whole city held stacks back from cities that then fell.
+   - **Found.**
+     - A whole-game guardrail on seeds 1-24 compares a change's diverged games with the base's
+       particular games, which read low in barbarian captures and high in research at turn 200.
+       The pairs from the base's turn-30 save (`ffh save --to-turn 30`, then `ai-branch.sh
+       --save ... --turns 170 --rolls 2`) compare the change with the base from the same
+       positions. They are the check for a guardrail delta that a few seeds carry.
+     - The measured build's base output was garbage-collected mid-run (`cache-gc`, 12 outputs a
+       profile). A timing run then failed on every base game in 0.1 s with exit code 1, and no
+       error showed. Rebuilding the same commit gave the same key.
+   - **Next** (AI_ARCHITECTURE, Build status 3b): price on the defence read's shared pass. Price
+     the operations already marching and the struck garrisons (`lost_without`). A horizon past
+     2 turns needs Layer 1 to see bands in waves.
+
 ## The military allocator's defence job (2026-12-07; Phase 3b: the job not kept, the heal split's continuity kept)
+
+Revisited in the entry above: bounded, and kept on judgment ahead of the peril rule.
 
 docs/AI_ARCHITECTURE.md, section 6 and Build status row 3b. The allocator's first job: a city of
 ours in danger, defended with groups from elsewhere, priced by Layer 1's `lost` against
@@ -2517,6 +2684,7 @@ turns, governed cities first) and sent its directly ruled cities' attackers to i
    queue entries. Waypoints keep the one useful part (a city's units go to an army on the map)
    under ordinary orders the player can override. The AI now places empire unit orders for its
    main army in governed cities and gathers the units by its own movement (docs/AI.md, "Armies").
+
 
 ## Houses over a civilization's own cities (2026-11-21; a rules change, not measured)
 

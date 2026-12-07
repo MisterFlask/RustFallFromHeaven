@@ -1156,9 +1156,13 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    else it walks into a city of ours within two turns or onto our land within one, else it
    carries on; a loose stack heals where it stands for one unit over 35%, as before (walking it
    home let raiders run: Round 7b); never a stack about to strike;
-7. defend a city of ours in peril within 5 turns (not a stack marching on a siege; Layer 3's
-   allocator, groups drawn to a city by `lost_with` ahead of this rule, was measured and not
-   kept: docs/AI_LOG.md, "The military allocator's defence job");
+7. defend a city of ours: first the military allocator's job (`military_alloc.rs`), a city at
+   Layer 1's alarm that draws field stacks, gathering operations' groups and garrison spares
+   standing in it within 2 turns, the fewest that bring its `lost_with` under the bar; its
+   groups go there and are not asked again below. Then the peril rule for the other stacks: a
+   city of ours in peril within 5 turns (not a stack marching on a siege). The allocator in
+   place of the peril rule for the cities it priced lost more cities where it held stacks back
+   (docs/AI_LOG.md, "The military allocator's defence job, bounded");
 8. escort a settler that asks for one (single units);
 9. its siege operation (below), if the stack is committed to one: at war (or while preparing
    one) always; against a barbarian city once the force is gathered, or to step back from it;

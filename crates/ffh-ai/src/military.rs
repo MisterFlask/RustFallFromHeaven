@@ -816,7 +816,9 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
             Healed::Done => break 'chain JobKind::Heal,
             Healed::Continue(ng, nu) => (grp, u) = (ng, nu),
         }
-        if defend_city(g, v, grp, u, here) {
+        // The allocator's defence (military_alloc.rs): its groups go where its plan sends them;
+        // the peril rule sends the other stacks.
+        if crate::military_alloc::defend(g, v, grp, here) || defend_city(g, v, grp, u, here) {
             break 'chain JobKind::DefendCity;
         }
         if escort(g, v, grp, u, here) {
@@ -949,7 +951,8 @@ fn attack_adjacent(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx, hurt
 }
 
 /// [`JobKind::DefendCity`]: a city of ours in peril within a few turns: defend it (unless the
-/// stack is on its way to a siege, campaign.rs, and no city in peril is besieged).
+/// stack is on its way to a siege, campaign.rs, and no city in peril is besieged). The groups the
+/// military allocator sends have gone to their city one link earlier (`military_alloc::defend`).
 fn defend_city(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) -> bool {
     let p = v.p;
     let urgent_siege = v.peril.iter().any(|&(q, _)| g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c)));

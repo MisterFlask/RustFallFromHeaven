@@ -181,6 +181,24 @@ Each read made its own copies, and the approach baseline was rebuilt about 2,700
 Checked: `ab.sh` seeds 1-12 against `f3bb2c9` played the same 12 games (identical checksums),
 and the test suite passed.
 
+## Done (December 2026): the military allocator's plan
+
+The allocator's defence job (`ffh-ai/src/military_alloc.rs`; docs/AI_LOG.md, "The military
+allocator's defence job, bounded") prices a city by Layer 1's forecast with the groups it could
+send. Its first version cost 9.4-35.9% of the game's own time (median 11.6%), over the 10% that
+a change brings its own bound for. `FFH_THREAT_COST=alloc ffh bench` times its plan before each
+civilization's turn, on a view of its own, carried out by nobody.
+
+| change | where |
+|---|---|
+| the alarm at its exact gain bound: `lost_with` is never under the floor no defence lowers, so the alarm is `max(BAR, floor + MIN_GAIN)`, read by `oracle::lost_reaches` (stopping at the bar) before any `lost_with` | `ffh-ai/src/military_alloc.rs`, `ffh-ai/src/oracle.rs` |
+| only the groups offered are flooded, and a city with none offered is left before any forecast | `military_alloc::candidates` |
+
+- The plan took 6.6-12.0% of the game's own time on seeds 1-6 (median 6.75%). The plans of a
+  game's slowest turn took 21-132 ms (166-582 ms before).
+- Whole games on seeds 1-24, base and new back to back: the median per-seed CPU ratio was 1.064
+  (0.879-1.262). The games diverge, so the ratio includes their own spread.
+
 ## Done (December 2026): the turn-time budget
 
 The budget (docs/AI_ARCHITECTURE.md, open question 3, adopted by the owner on 2026-12-06):
