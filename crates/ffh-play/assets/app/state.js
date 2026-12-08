@@ -18,6 +18,9 @@ export const S = {
   groups: new Map(),
   cities: new Map(),
   players: new Map(),
+  /** The owners of the units in the view, by name (the view's `owners`): `{id, leader, civ}`,
+   *  `leader` null for the barbarians. */
+  owners: new Map(),
   unitsAt: new Map(),
   /** The selection: own units on one plot, `{units: [ids], x, y}` or null. */
   sel: null,
@@ -113,6 +116,7 @@ export function setView(view) {
   S.groups = new Map();
   S.cities = new Map();
   S.players = new Map();
+  S.owners = new Map();
   S.unitsAt = new Map();
   if (!view) return;
   for (const u of view.units) {
@@ -124,6 +128,7 @@ export function setView(view) {
   for (const g of view.groups) S.groups.set(g.id, g);
   for (const c of view.cities) S.cities.set(c.id, c);
   for (const p of view.players) S.players.set(p.id, p);
+  for (const o of view.owners ?? []) S.owners.set(o.id, o);
 }
 
 export function setMap(map) {
@@ -214,11 +219,19 @@ export function cityAt(x, y) {
   return null;
 }
 
-/** A player's name: "you", a met player's leader name, or "Player N". */
+/** A player's name: "you", the leader's name of a met player or of one whose units are in sight,
+ *  or "Player N". */
 export function playerName(p) {
   const m = me();
   if (m && p === m.player) return m.name ?? "you";
-  return S.players.get(p)?.name ?? `Player ${p}`;
+  return S.players.get(p)?.name ?? S.owners.get(p)?.leader ?? `Player ${p}`;
+}
+
+/** The lines the map labels a stack of `p`'s with: its leader and its civilization ("Cassiel",
+ *  "Grigori"), the barbarians' civilization alone; [] for an owner the view does not name. */
+export function ownerLines(p) {
+  const o = S.owners.get(p);
+  return o ? [o.leader, o.civ].filter(Boolean) : [];
 }
 
 export function isBarbarian(p) {

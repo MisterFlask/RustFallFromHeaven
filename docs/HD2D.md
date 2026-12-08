@@ -1371,14 +1371,20 @@ as owned. What was built for it:
   vassal or master, a defensive pact; an enemy's red with crossed swords -- at war with you, or a
   barbarian); the stack's **force** (`stackForce`: the sum of its units' `force`, the rules'
   `Game::unit_force`, docs/UNIT_STATS.md section 10 -- the number crusades and loans count in, a
-  healthy Axeman's 40; a stack without force, a settler or a caravan, keeps its unit code); on an
+  healthy Axeman's 40; a stack without force, a settler, a worker or a caravan, shows none and no
+  unit code: the owner's brief, 2026-12-07, ownership and force only); on an
   enemy's, one to three triangles for its **threat** (`threatOf`: its force F against R, the
   largest force of yours within 3 plots, a city of yours with no unit counting as 0 -- three when
   F is at least 2R, two when at least R, one when at least R/2, none below that or with nothing of
   yours in range); on your own, its state at the right end (ready a green disc, spent a hollow
   ring, resting its letter, a promotion the gold arrow). Below 60 px the shield pin carries the
-  force, its outline the relation, the triangles above it, and a green dot at its corner on a
-  stack of yours that waits for orders. The threat compares forces only: no
+  force (blank without force), its outline the relation, the triangles above it, and a green dot
+  at its corner on a stack of yours that waits for orders; beside it a small plate rimmed in the
+  owner's colour names the **owner**: the leader over the civilization, the barbarians'
+  civilization alone (the view's `owners`, a hidden-nationality unit's owner being the
+  barbarians). A plate goes right of its shield, else left; one that would cover another shield or
+  plate is left out, the selected stack's placed first, then enemies', other foreign stacks',
+  yours last. The threat compares forces only: no
   walls, ground or formation (the battle forecast is the estimate of a fight). The plot tooltip
   gives the numbers: `Force: 144.` (the stack's total only), then `Your strongest force within 3 plots: 30.`
   and `Threat: 3 of 3 (144 ÷ 30 = 4.8).` What a force and a threat are is said once, in the

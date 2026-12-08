@@ -602,7 +602,7 @@ stack shows its top unit with up to two of its company behind it (at a city, at 
   trees and buildings; city plates (size, name, capital star; an enemy's red, with crossed swords),
   stack tags (the owner's colour, the relation, the stack's force, an enemy's threat, an own
   stack's state: docs/HD2D.md §9b) and health; below 60 px a plot a shield pin in the owner's
-  colour carrying the force; a pin with its art over each resource.
+  colour carrying the force, with the owner's leader and civilization on a plate beside it; a pin with its art over each resource.
 * Units walk between plots (a short glide with a step bob, then keep facing their heading, turned at
   most 100° from the camera); nothing moves under `prefers-reduced-motion`.
 
