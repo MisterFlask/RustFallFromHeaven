@@ -512,6 +512,24 @@ export function squads(data) {
   return { map, view, focus: [7.5, 4.6] };
 }
 
+/** The civilizations' dyes on the shared figures (hd2d/civdye.js): the same squad -- three
+ *  swordsmen, a ranger and a mage, figures shared by every civilization -- for eight
+ *  civilizations, in two rows of four on open grassland, each on its owner's land. Framed with
+ *  `renderer=hd2d&ts=110`. */
+export const DYE_CIVS = ["BANNOR", "SHEAIM", "LANUN", "LJOSALFAR", "ILLIANS", "MALAKIM", "GRIGORI", "CLAN_OF_EMBERS"];
+export function dyes(data) {
+  const rows = Array.from({ length: 6 }, () => "............");
+  const spots = DYE_CIVS.map((_, k) => [1 + (k % 4) * 3, k < 4 ? 1 : 4]);
+  const owners = spots.map(([x, y], k) => [x - 1, y - 1, x + 1, y + 1, k]);
+  const squad = [["UNIT_SWORDSMAN", 0, 0], ["UNIT_SWORDSMAN", 0, 1], ["UNIT_SWORDSMAN", 0, 2], ["UNIT_RANGER", 1, 3], ["UNIT_MAGE", 1, 4]];
+  const units = spots.flatMap(([x, y], owner) => squad.map(([type, rank, cell]) => ({ owner, type, x, y, stand: { rank, cell } })));
+  return {
+    map: buildMap(data, rows, { owners }),
+    view: buildView(data, { players: DYE_CIVS.map((c) => ({ civ: `CIVILIZATION_${c}` })), units }),
+    focus: [5.5, 3],
+  };
+}
+
 /** Tribal villages, hilltop sites, exposed mountain flanks and mana-producing landmarks. */
 export function sites(data) {
   const rows = Array.from({ length: 9 }, () => Array(14).fill("."));

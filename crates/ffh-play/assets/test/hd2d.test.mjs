@@ -17,6 +17,7 @@ const { SPRITES } = await import("../app/iso/sprites.js");
 const { CARDS, GROUNDS, IMPROVEMENTS, RESOURCES } = await import("../app/r3d/hd2d/art/index.js");
 const { unitSpriteKeys, civShortName } = await import("../app/iso.js");
 const { stackFigures } = await import("../app/stacks.js");
+const { dyeFor } = await import("../app/r3d/hd2d/civdye.js");
 const { dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
 const { IDLE, IDLE_FRAME, idleCard } = await import("../app/r3d/hd2d/sprites.js");
 const { plotMoods, moodEmitters, M, CIV_MOOD, RELIGION_MOOD, combine } = await import("../app/r3d/hd2d/mood.js");
@@ -24,13 +25,14 @@ const { CLIFF } = await import("../app/r3d/hd2d/config.js");
 const { riverPoints, riverLevel, riverFall } = await import("../app/r3d/scene.js");
 
 /** The atlas as the dressing sees it (hd2d/sprites.js SpriteAtlas): the PNG sprites, their owners'
- *  variants (`key@css`, recoloured as they load) and the banners, which are drawn by code in the
- *  browser. */
-const plain = (k) => k.split("@")[0];
+ *  variants (`key@css`, recoloured as they load), their civilizations' dyes (`key~civ`) and the
+ *  banners, which are drawn by code in the browser. */
+const plain = (k) => k.split(/[@~]/)[0];
 const atlas = {
   has: (k) => Object.hasOwn(SPRITES, plain(k)) || Object.hasOwn(CARDS, plain(k)) || k.startsWith("banner:"),
   info: (k) => SPRITES[plain(k)] ?? CARDS[plain(k)] ?? { w: 40, h: 150, box: [0, 0, 40, 150] },
   owned: (k, css) => `${k}@${css}`,
+  dyed: (k, civ) => `${k}~${civ}`,
   put() {},
 };
 
@@ -184,7 +186,11 @@ const figuresOf = (list, st) => {
   const ids = new Set(st.units.map((u) => String(u.id)));
   return list.filter((r) => !r.banner && ids.has(r.uid));
 };
-const spriteOf = (u) => unitSpriteKeys(u.type, civShortName(u.owner)).find((k) => atlas.has(k));
+const spriteOf = (u) => {
+  const civ = civShortName(u.owner);
+  const key = unitSpriteKeys(u.type, civ).find((k) => atlas.has(k));
+  return dyeFor(key, civ) ? atlas.dyed(key, civ) : key;
+};
 
 test("a stack without squads is one figure, its head, under its owner's banner", () => {
   const s = hd2d(data);

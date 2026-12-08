@@ -735,6 +735,17 @@ colour of a city's lit windows (amber by default); by day there is no ground poo
 - **Unit cloth**: an atlas unit's main cloth accent (its red, blue, purple or olive) is converted
   to the owner slots `#` (field, the lighter half of the ramp) and `%` (shade); figures whose colour
   is their identity (demons, angels, ghosts, animals, siege engines, ships) keep their own colours.
+- **Civilization dyes** (the HD-2D map and the battle screen, 2026-12-08): about a third of the M7
+  unit art is drawn per civilization (`unit_<civ>_<type>`: warriors, axemen, adepts, horsemen,
+  settlers, workers). The shared troops and civilians (`civdye.js` `DYED`: swordsman, archer, mage,
+  knight, priest, scout, ranger and some 50 more) are dyed in their owner's civilization's two
+  colours as they load (`CIV_DYES`, picked from each civilization's own figures): the figure's main
+  cloth hue takes the main colour, keeping its shading; any other lit, saturated cloth the second.
+  Skin, leather, wood and gold (hues 12-62) and the dark shading ramp are left alone, so a figure
+  with no cloth (the archer, the paladin) looks the same for every civilization. Monsters,
+  animals, named heroes, elementals, ships, siege engines, equipment, a faith's clergy and the
+  races drawn as such (lizardmen, goblins, frostlings) are not dyed. Review scene:
+  `r3d-lab lab.html?scene=dyes&renderer=hd2d&ts=110`.
 
 ---
 
