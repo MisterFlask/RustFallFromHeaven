@@ -46610,5 +46610,1057 @@
   "fit": 60,
   "prompt": "prompts/assets/ui_spa09.txt",
   "anchors": []
+ },
+ "ui_civic_despotism": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_despotism.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_despotism_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_despotism_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_city_states": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_city_states.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_city_states_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_city_states_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_god_king": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_god_king.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "1",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_god_king_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_god_king_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "1",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_aristocracy": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_aristocracy.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_aristocracy_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_aristocracy_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_theocracy": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_theocracy.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_theocracy_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_theocracy_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_republic": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_republic.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_republic_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_republic_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_religion": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_religion.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_religion_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_religion_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_pacifism": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_pacifism.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_pacifism_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_pacifism_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_nationhood": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_nationhood.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "1",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_nationhood_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_nationhood_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "1",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_sacrifice_the_weak": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_sacrifice_the_weak.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_sacrifice_the_weak_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_sacrifice_the_weak_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_social_order": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_social_order.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_social_order_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_social_order_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_consumption": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_consumption.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_consumption_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_consumption_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_scholarship": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_scholarship.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_scholarship_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_scholarship_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_liberty": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_liberty.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "1",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_liberty_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_liberty_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "1",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_crusade": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_crusade.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_crusade_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_crusade_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_tribalism": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_tribalism.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_tribalism_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_tribalism_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics01",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics01.txt",
+  "anchors": []
+ },
+ "ui_civic_apprenticeship": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_apprenticeship.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_apprenticeship_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_apprenticeship_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_slavery": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_slavery.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_slavery_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_slavery_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_arete": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_arete.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_arete_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_arete_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_military_state": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_military_state.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_military_state_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_military_state_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_caste_system": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_caste_system.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_caste_system_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_caste_system_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_guilds": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_guilds.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_guilds_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_guilds_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_decentralization": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_decentralization.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_decentralization_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_decentralization_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_agrarianism": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_agrarianism.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_agrarianism_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_agrarianism_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_conquest": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_conquest.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "1",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_conquest_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_conquest_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "1",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_mercantilism": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_mercantilism.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_mercantilism_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_mercantilism_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_foreign_trade": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_foreign_trade.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_foreign_trade_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_foreign_trade_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_guardian_of_nature": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_guardian_of_nature.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_guardian_of_nature_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_guardian_of_nature_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_no_membership": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_no_membership.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_no_membership_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_no_membership_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_overcouncil": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_overcouncil.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_overcouncil_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_overcouncil_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_undercouncil": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_undercouncil.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_undercouncil_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_undercouncil_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_revolution": {
+  "kind": "ui_icon",
+  "file": "ui/ui_revolution.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_revolution_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_revolution_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics02",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics02.txt",
+  "anchors": []
+ },
+ "ui_civic_stoicism": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_stoicism.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics03",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics03.txt",
+  "anchors": []
+ },
+ "ui_civic_stoicism_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_stoicism_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics03",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics03.txt",
+  "anchors": []
+ },
+ "ui_civic_gold_standard": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_gold_standard.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics03",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics03.txt",
+  "anchors": []
+ },
+ "ui_civic_gold_standard_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_gold_standard_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics03",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics03.txt",
+  "anchors": []
+ },
+ "ui_civic_magocracy": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_magocracy.png",
+  "size": [
+   96,
+   96
+  ],
+  "sheet": "civics03",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 88,
+  "prompt": "prompts/assets/ui_civics03.txt",
+  "anchors": [],
+  "source_key": "civic_magocracy_c"
+ },
+ "ui_civic_magocracy_s": {
+  "kind": "ui_icon",
+  "file": "ui/ui_civic_magocracy_s.png",
+  "size": [
+   64,
+   64
+  ],
+  "sheet": "civics03",
+  "round": "r1",
+  "variant": "2",
+  "pixel": 0,
+  "fit": 60,
+  "prompt": "prompts/assets/ui_civics03.txt",
+  "anchors": [],
+  "source_key": "civic_magocracy_c"
  }
 }
