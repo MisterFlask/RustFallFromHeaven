@@ -1286,8 +1286,9 @@ pub fn trouble_rebuild(ai: &Ai, g: &mut Game, p: PlayerId) {
 fn is_finance_building(g: &Game, c: CityId, b: BuildingType, threat: i32) -> bool {
     let info = &g.d.buildings[b];
     let p = g.cities[c].owner;
-    let gold_value = crate::valuation::gold_value(crate::valuation::GoldScale::Building, financial_trouble(g, p));
-    let savings = -info.maintenance_modifier * g.cities[c].maintenance.max(0) / 100 * gold_value / 100;
+    // Maintenance savings are gold (`valuation::gold_points`, read only where there are any).
+    let maintenance = g.cities[c].maintenance.max(0);
+    let savings = if info.maintenance_modifier != 0 && maintenance > 0 { -info.maintenance_modifier * maintenance / 100 * crate::valuation::gold_points(g, p) / 100 } else { 0 };
     let ev = economy_value(g, c, b) + savings.max(0);
     ev > 0 && ev * 2 >= building_value(g, c, b, threat).max(1)
 }
@@ -1860,9 +1861,12 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     v += info.military_production_modifier * prod / 4;
     v += crate::caravans::building_value(g, c, info); // trade routes (docs/TRADE.md)
     v += info.worker_speed_modifier / 2;
-    // Maintenance savings are gold (80 per gold per turn, more when short of gold).
-    let gold_value = crate::valuation::gold_value(crate::valuation::GoldScale::Building, financial_trouble(g, p));
-    v += -info.maintenance_modifier * g.cities[c].maintenance.max(0) / 100 * gold_value / 100;
+    // Maintenance savings are gold (`valuation::gold_points`: the research a gold frees, more as
+    // the reserve runs out; read only where there are any).
+    let maintenance = g.cities[c].maintenance.max(0);
+    if info.maintenance_modifier != 0 && maintenance > 0 {
+        v += -info.maintenance_modifier * maintenance / 100 * crate::valuation::gold_points(g, p) / 100;
+    }
     v += info.heal_rate_change * 2;
     v += info.ai_weight;
     // Effects the rules implement in code, not in the data (the Warrens' copies, the Planar

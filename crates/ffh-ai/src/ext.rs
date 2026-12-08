@@ -706,17 +706,6 @@ pub fn bonus_trade_value(g: &Game, p: PlayerId, bonus: BonusType, change: i32, v
     BONUS_TRADE_VALUE.iter().fold(value, |v, f| f(g, p, bonus, change, v))
 }
 
-/// What an improvement's yield `y` on plot `q` adds beyond its yields at the weight `w`
-/// (`workers::build_value`; `old` the plot's yield, `now` the improvement's, `grown` its grown
-/// form's).
-const IMPROVEMENT_TERMS: &[fn(&Game, PlayerId, PlotIdx, usize, i32, i32, Option<i32>, i32) -> i32] = &[crate::traits::threshold_value];
-
-/// The sum of [`IMPROVEMENT_TERMS`].
-#[allow(clippy::too_many_arguments)]
-pub fn improvement_terms(g: &Game, p: PlayerId, q: PlotIdx, y: usize, old: i32, now: i32, grown: Option<i32>, w: i32) -> i32 {
-    IMPROVEMENT_TERMS.iter().map(|f| f(g, p, q, y, old, now, grown, w)).sum()
-}
-
 /// A content improvement's value on plot `q`, in place of the generic estimate
 /// (`workers::build_value`): the great-person cards' improvements, a card's battle improvement.
 const BUILD_VALUE: &[fn(&Game, PlayerId, PlotIdx, BuildType, ImprovementType) -> Option<i32>] = &[

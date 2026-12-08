@@ -2325,9 +2325,13 @@ async function warStart(bin) {
     await b.eval(`document.getElementById("ng-debug").open = true`);
     await click("#ng-war");
     await until2(`/turn \\d+/.test(document.getElementById("ng-war-note")?.textContent ?? "")`, "the search's progress", 60000);
-    await waitHuman("the war start", 120000);
+    // The start can open on a decision (an ally's request for troops): answered after the
+    // message is read, before the player's turn.
+    await until2(`(() => { const S = window.ffh.S; return S.status && (S.status.phase === "human" || S.status.phase === "decision"); })()`, "the war start", 120000);
     await until2(`document.getElementById("title-screen").hidden`, "the title screen to go");
     await until2(`[...document.querySelectorAll("#toasts .toast")].some((t) => /is about to attack your/.test(t.textContent))`, "the war start's message");
+    await answerPopups(false);
+    await waitHuman("the war start's turn");
     const dirs = fs.readdirSync(saves).filter((f) => fs.existsSync(path.join(saves, f, "war-start.ffhsave")));
     if (dirs.length !== 1) throw new Error(`the war start's save: ${fs.readdirSync(saves)}`);
     await shot("war-start");
