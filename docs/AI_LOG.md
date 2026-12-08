@@ -698,7 +698,103 @@ leaves every checksum unchanged).
    switch no longer churns, and the games, probe and CPU are neutral. The targeted failures do not
    move, and at about two firings a game they cannot be shown to.
 
+## The military allocator's defence job: the barbarian captures, counted (2026-12-08; Phase 3b review: kept on judgment)
+
+The review of the entry below blocked the keep: the guardrail's cities captured by the barbarians
+rose 87 -> 140, and the entry's pairs counted barbarian cities held at turn 200, not captures.
+The job is now on `claude/gallant-lovelace-3avf5k` (from `20518bc7`, with the Phase 5b
+fortification demand: its counterfactual read is `oracle::lost_changed`, the allocator's keeps
+`oracle::lost_with`). Measured with a throwaway switch `ALLOC` (off: the plan made and recorded
+with telemetry on, not carried out), so both sides are one binary; removed again.
+
+1. **Why it made sense.** The job and its bound are unchanged (the entry below). The review fix
+   of `20518bc7` is in: a city's last soldier stays across the plan's jobs (a plan-wide count of
+   the soldiers each source city gave), with a test.
+2. **What the games showed.**
+   - *The captures from the same positions.* Each seed's game (1-24, the job off) saved at turn
+     30, before any send; each save played to turn 200 with the job on and off, rolls 1 and 2
+     paired (`ffh resume --reseed K --summary`, whose `player:` watches now count `lost_barb`,
+     `taken_barb`, `lost_civ`, `taken_civ` since the fork). 48 pairs, 4 the same game. Summed over
+     the six civilizations:
+
+     | from turn 30 to turn 200 | on | off | pairs on more / fewer | t |
+     |---|---|---|---|---|
+     | cities lost to the barbarians | 184 | 176 | 13 / 16 | 0.5 |
+     | cities taken from the barbarians | 165 | 168 | 17 / 14 | -0.2 |
+     | cities lost to civilizations | 442 | 466 | 14 / 22 | -1.3 |
+     | cities taken from civilizations | 283 | 317 | 17 / 22 | -1.9 |
+     | cities at turn 200 | 1,912 | 1,968 | 17 / 20 | -1.5 |
+
+     A pair's difference in barbarian captures is heavy-tailed: one civilization falling apart
+     gives 8 or more (seed 1 roll 2: 19 against 11; seed 13 roll 2: 16 against 8; seed 24 roll
+     1: 18 against 14).
+   - *The falls, followed* (`FFH_TELEMETRY_FILE` on `ffh resume`, new: a save holds no
+     telemetry). Of each civilization's cities lost to the barbarians, by what the plan did for
+     their owner in the 10 turns before (off: what it would have done):
+
+     | | on | off |
+     |---|---|---|
+     | cities lost to the barbarians | 184 | 175 |
+     | the city at the alarm | 179 | 168 |
+     | the city's own job filled (groups sent to it) | 55 | 57 |
+     | a group drawn to another city from within 3 plots | 13 | 9 |
+     | ... from within 5 plots | 28 | 18 |
+     | a soldier drawn out of the city itself | 1 | 0 |
+
+     Nearly every fall came after an alarm at that city, with the job on or not. Falls after
+     the city's own job (the bands coming past the forecast's 2 turns) are the same on and off.
+     Falls near a group drawn to another city are a few more with the job on (+10 within 5
+     plots, of 184), about the whole difference, and small: the plan draws the same number of
+     groups on and off (field 635 and 635 unit-turns, gathering operations 604 and 590, garrison
+     spares 62 and 48).
+   - *The whole-game guardrail on this branch* (seeds 1-24, one binary, the job on against off;
+     2 of 24 games the same): cities captured by the barbarians 142 -> 125 (7 more / 9 fewer,
+     t -1.0), taken from them 154 -> 141, captured from civilizations 310 -> 360 (16 / 5, t 2.5),
+     eliminations 46 -> 46. At turn 200 the civilizations' cities 1,201 -> 1,220, research
+     32,326 -> 33,132, gold 37,043 -> 34,298 (t -1.0).
+   - *Where 87 -> 140 came from.* Its games are build `5fbe8045` (the run cache), the measured
+     build before the rebase onto `1c9c37e0` (a conquered city's guards at 10% HP, a rules
+     change). The committed `93ec67c5` plays other games on every seed. Seeds 1-24: `db717bfe`
+     87 (played again: the same games as recorded), `5fbe8045` 140 (seed 2: 31, against 5 in
+     the base), `93ec67c5` 86 and its base `1c9c37e0` 78 (both played). The rise was one build's draw,
+     carried by one seed, and is not in the code that was kept.
+   - *Probes* (seeds 1-12, the probe in slot 0 with the job off, the job on for the standard
+     AIs against off for everyone; at turn 200):
+
+     | probe | the probe's cities | games more / fewer | its captures from civilizations | the standard AIs' cities | their cities lost to civilizations |
+     |---|---|---|---|---|---|
+     | Rush (Hippus) | 38 -> 50 | 5 / 2 | 25 -> 33 | 328 -> 312 | 109 -> 115 |
+     | Horde (Doviello) | 63 -> 63 | 4 / 3 | 17 -> 26 | 392 -> 380 | 86 -> 104 |
+
+     Captured by the barbarians: 56 -> 62 (Rush), 71 -> 60 (Horde). The probes' captures rise
+     in a few games (Rush seeds 2 and 6, +5 each; Horde seed 8, +7) and fall in others (Horde
+     seed 1, -4); per seed, t 1.0 (Rush) and 0.9 (Horde).
+3. **What it implies.**
+   - **Kept, on judgment.** The +60% in barbarian captures is not the job's: from the same
+     turn-30 positions it loses 184 cities to the barbarians against 176 (t 0.5), the whole-game
+     guardrail on the kept code reads 125 against 142, and the recorded 140 is a pre-rebase
+     build's games, 26 of the 53 from seed 2. The falls near groups it drew to other cities
+     (+10 within 5 plots) are the one place it could cost cities to the barbarians; they are
+     within the noise.
+   - **To watch.** Against the probes the standard AIs lose more cities to the probe with the
+     job (Rush 25 -> 33 taken, Horde 17 -> 26; in the entry below 48 -> 49 and 20 -> 27): the
+     same direction twice for the Horde, not significant either time. From turn 30 the
+     civilizations take fewer cities from each other with it (283 against 317, t -1.9), while
+     the whole games take more (310 -> 360): conquest moves both ways.
+   - **Found.**
+     - A guardrail's build must be the commit's: the entry below checked "the kept build plays
+       the measured games" on seeds 4 and 7 before a rebase onto a rules change, and every
+       game changed after it.
+     - The entry's turn-30 pairs counted barbarian cities held at turn 200 (269 on, 285 off):
+       holdings, not captures. A capture count needs the city events (`ffh resume --summary`).
+   - **Next** (AI_ARCHITECTURE, Build status 3b): the probes' captures with the job, read at
+     their firings (which groups the plan drew when the probe struck); a group drawn from within
+     a few plots of another of our cities that bands reach past the forecast's 2 turns.
+
 ## The military allocator's defence job, bounded (2026-12-07; Phase 3b: kept on judgment)
+
+Corrected 2026-12-08 by the entry above ("the barbarian captures, counted"): the guardrail's
+barbarian captures were not explained here, and the firing table counted the captor's defenders.
 
 The entry below this one measured the job and dropped it: its plan cost 9.4-35.9% of the game's
 own time, with no bound. This revisit bounds it, tries it in place of the peril rule
@@ -767,13 +863,13 @@ within the same game or within a pair.
 
      | | on | off | on - off (t) |
      |---|---|---|---|
-     | the city lost within 10 turns (rolls) | 42 of 90 | 43 of 90 | |
-     | defenders in the city after 10 turns | 5.59 | 5.23 | +0.36 (2.0) |
+     | the city not the owner's after 10 turns (rolls) | 42 of 90 | 43 of 90 | |
+     | the owner's defenders in the city after 10 turns | 3.67 | 3.34 | +0.32 (1.6) |
      | the owner's cities, change over the 10 turns | -0.28 | -0.28 | 0.00 (0.0) |
      | the owner's army, change over the 10 turns | +2.14 | +1.93 | +0.21 (0.5) |
      | the owner's units, change over the 10 turns | +2.40 | +2.16 | +0.24 (0.6) |
-     | the city lost within 3 turns (rolls) | 22 of 90 | 23 of 90 | |
-     | defenders in the city after 3 turns | 5.13 | 4.82 | +0.31 (1.7) |
+     | the city not the owner's after 3 turns (rolls) | 22 of 90 | 23 of 90 | |
+     | the owner's defenders in the city after 3 turns | 4.24 | 4.02 | +0.22 (1.4) |
 
      - The 3-turn rows measure the time to arrive: the firing's turn and the 2 after it, the
        forecast's horizon.
@@ -793,10 +889,12 @@ within the same game or within a pair.
      | score | 195,450 | 193,608 | 8 / 13 |
 
      - Cities captured from civilizations went from 269 to 297, from the barbarians 113 to 147,
-       and by them 87 to 140 (seed 2: 5 to 31).
+       and by them 87 to 140 (seed 2: 5 to 31). This build was the one before the rebase onto
+       `1c9c37e0`; the committed one plays other games (the entry above).
      - Razed 20 -> 27, wars declared 403 -> 353, eliminations 31 -> 36.
      - Techs, the median of the per-seed ratios: 0.993. Research: 0.917.
-   - *Debugged: the base's games, not the job.* Each seed's base game was saved at turn 30, well
+   - *Barbarian cities held, not captures* (corrected by the entry above: these pairs did not
+     count captures, so they did not explain the rise). Each seed's base game was saved at turn 30, well
      before the plan's first sends (turn 52 at the earliest on seeds 1-12). It was played to turn
      200 twice with the job on and twice off. The rolls pair (`--reseed 1` and `2` on both
      sides). 48 pairs, 6 of them the same game:
@@ -813,10 +911,9 @@ within the same game or within a pair.
      - The base's own games read 122 barbarian cities and 30,578 research at turn 200. Their
        rolls from turn 30 read 142.5 and 27,561 for each set of 24 with the job off (134.5 and
        25,113 with it on).
-     - So the base's games on these seeds are a lucky draw: fewer barbarian cities and more
-       research than the same code reaches from the same turn-30 positions. Any change that
-       moves the games falls back toward the rolls' average, and a whole-game guardrail reads
-       that as the change's.
+     - So the base's games on these seeds read fewer barbarian cities and more research than
+       the same code reaches from the same turn-30 positions. This was read as the
+       explanation of the captures; it is about cities held at turn 200, not captures.
      - Seeds 2 and 16, with 5 rolls a side from the same turn 30: the barbarians held 8.8 cities
        on and 9.0 off (seed 2), and 6.6 on and 6.8 off (seed 16). The base's own games held 6
        and 6.
@@ -835,13 +932,14 @@ within the same game or within a pair.
      - The median per-seed CPU ratio was 1.064 (0.879-1.262); all games, 1.077. The games
        diverge, so the ratio includes their own spread.
      - With the switch off, the measured build played the base's game (seed 7, the same
-       checksum). Without the switch, the kept build plays the measured games (seeds 4 and 7).
+       checksum). Without the switch, the kept build plays the measured games (seeds 4 and 7):
+       true of that build; the commit, rebased onto `1c9c37e0`, plays other games.
 3. **What it implies.**
    - **Kept, on judgment.** It is bounded: its plan takes 6.75% of the game's own time, and the
      median game's CPU ratio is 1.064, under the 10% bound. At its firings it loses no more
-     cities, and it puts more defenders in the city by the forecast's horizon (+0.31, t 1.7). The
-     guardrail's rise in barbarian captures is the base's games, not the job: from the same
-     positions the barbarians held fewer cities with it on (269 against 285). The switch
+     cities, and it puts more of the owner's defenders in the city by the forecast's horizon
+     (+0.22, t 1.4). The guardrail's rise in barbarian captures was not explained here (the
+     pairs counted cities held, not captures); the entry above counts the captures. The switch
      `ALLOC` is removed.
    - **To watch.** From the same positions, research (-8.9%, t -1.3) and gold (-5.9%, t -1.3)
      at turn 200 lean lower with the job, and cities (+2.3%, t 1.7) higher. These are within
