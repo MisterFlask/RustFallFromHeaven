@@ -168,8 +168,8 @@ body[data-phase="running"] #phase { animation: breathe 2.8s ease-in-out infinite
 .stat { white-space: nowrap; display: inline-flex; align-items: center; gap: calc(var(--u) * 2); }
 .stat > span:not(.num) + .num { margin-left: 3px; }
 .stat .icon.gold { color: var(--c-ochre); }
-.stat.research, .stat.inspired { background: none; border: 1px solid transparent; padding: 1px 6px; }
-.stat.research:hover, .stat.inspired:hover { border-color: var(--line); }
+.stat.research, .stat.inspired, button.stat.armageddon { background: none; border: 1px solid transparent; padding: 1px 6px; }
+.stat.research:hover, .stat.inspired:hover, button.stat.armageddon:hover { border-color: var(--line); }
 .stat .icon.inspired-star { color: var(--inspired); }
 .bar { display: inline-block; width: 52px; height: 6px; background: var(--c-iron); overflow: hidden; margin-left: 4px; box-shadow: 0 0 0 1px var(--c-void); }
 .bar .fill { display: block; height: 100%; background: var(--c-frost); }
@@ -543,17 +543,34 @@ button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-
 .world-action.spent { opacity: 0.55; }
 .cards-known { margin: 4px 0; }
 .cards-known .card-name { text-decoration: underline dotted; cursor: help; }
-.doom-slots { margin: 4px 0; }
-.doom-slot .doom-at { display: inline-block; min-width: 2.5em; font-weight: bold; }
-.doom-slot.hidden { opacity: 0.6; }
-.doom-slot.fired .doom-card { text-decoration: line-through; }
-.doom-slot .doom-help { margin-left: 2.5em; font-size: 0.92em; }
-.doom-ending { margin: 4px 0; padding: 4px 0; border-top: 1px solid var(--line, #5558); border-bottom: 1px solid var(--line, #5558); }
+.stat.armageddon .doom-timer { font-size: 0.85em; color: var(--warn); }
+/* The Armageddon screen (armageddon.js): a summary, then the deck in two columns (one on a narrow
+   window); the dialog's body scrolls, so nothing runs past the window. */
+.armageddon-screen .modal-body { display: flex; flex-direction: column; gap: 10px; }
+.doom-summary { display: flex; flex-direction: column; gap: 3px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.doom-counter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--em); }
+.doom-bar { display: inline-block; width: 160px; max-width: 100%; height: 8px; background: var(--c-iron); box-shadow: 0 0 0 1px var(--c-void); }
+.doom-bar-fill { display: block; height: 100%; background: var(--c-crimson); }
+.doom-calc { color: var(--dim); }
 .doom-boats { margin: 3px 0; }
 .doom-boats-head, .doom-boat-kind { font-weight: bold; }
 .doom-boat.razed .doom-boat-kind { text-decoration: line-through; }
-.doom-you { margin-top: 3px; }
-.stat.armageddon .doom-timer { font-size: 0.85em; color: var(--bad, #e66); }
+.doom-you { color: var(--em); }
+.doom-summary .kw-chips { margin-top: 4px; }
+.doom-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px; align-items: start; }
+.doom-col { min-width: 0; }
+.doom-col h3 { margin: 0 0 4px; }
+.doom-entry { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 0 8px; align-items: baseline; padding: 5px 0 6px; border-top: 1px solid var(--line); overflow-wrap: break-word; }
+.doom-entry-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.doom-entry .doom-at { font-weight: bold; color: var(--em); }
+.doom-entry .doom-card { color: var(--em); }
+.doom-entry .doom-tag { font-size: 0.88em; color: var(--dim); }
+.doom-entry.revealed .doom-tag { color: var(--warn); }
+.doom-entry .doom-help { margin-top: 2px; font-size: 0.92em; }
+.doom-hidden { padding-top: 5px; border-top: 1px solid var(--line); color: var(--dim); }
+@media (max-width: 720px) {
+  .doom-cols { grid-template-columns: minmax(0, 1fr); }
+}
 .section.ending .ending-lifeboat { margin: 2px 0 6px; }
 .army-line { margin: 4px 0; }
 .army-list { display: grid; gap: 8px; }

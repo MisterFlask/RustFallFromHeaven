@@ -18,6 +18,8 @@ import { battleLine, battleLinks } from "./engagements.js";
 import { castTargeted, openPlacement, currentMode } from "./units.js";
 import { casterLine, castsDue } from "./ritual_rows.js";
 import { modalOpen } from "./modals.js";
+import { openArmageddonScreen } from "./armageddon.js";
+import { deckSections, nextCardLine } from "./armageddon_view.js";
 import { renderRituals } from "./rituals.js";
 import { isCataclysm, renderCataclysmTop } from "./cataclysm.js";
 
@@ -333,9 +335,13 @@ export function renderTop() {
         }),
     ),
     sep(),
+    // The Armageddon counter: a click opens the Armageddon screen (armageddon.js) once the deck is
+    // dealt; before the deal, or with the counter off, it is only the number.
     h(
-      "span.stat.armageddon",
-      { tip: () => doomTip(m), role: "group", "aria-label": `Armageddon counter ${m.armageddon}` },
+      m.doom ? "button.stat.armageddon" : "span.stat.armageddon",
+      m.doom
+        ? { id: "armageddon-button", tip: () => doomTip(m), "aria-label": `Armageddon counter ${m.armageddon}`, onclick: () => openArmageddonScreen() }
+        : { tip: () => doomTip(m), role: "group", "aria-label": `Armageddon counter ${m.armageddon}` },
       look.art || iso ? uiIcon("armageddon", m.armageddon, 16) : h("span.icon", "☄"),
       big(m.armageddon),
       // Armageddon (docs/ARMAGEDDON_ENDING.md): the turns left on its timer.
@@ -556,48 +562,22 @@ function placeButton(a, name, yours) {
   );
 }
 
-/** The Armageddon counter's tooltip: the counter, and the Armageddon deck's slots as the player
- *  knows them (`me.doom`, docs/CARDS.md): a slot's card once revealed (or seen ahead), with its
- *  effect; fired slots marked; the others hidden. Under the title, the counter's change a turn
- *  (`doom.calc`); beside it, the reminder boxes of the counter and the cards (`doom.reminders`). */
+/** The Armageddon counter's tooltip, short: the counter, its change a turn (`doom.calc`), the
+ *  timer once Armageddon has begun, and the next slot of the Armageddon deck to fire. The deck,
+ *  the ending and the keywords' reminders are on the Armageddon screen (armageddon.js), which a
+ *  click on the counter opens. */
 export function doomTip(m) {
   const d = m.doom;
   const head = h("div.tip-title", `Armageddon counter: ${m.armageddon}`);
   if (!d?.slots?.length) return [head, h("div.dim", "Cards: not dealt yet.")];
-  const STATES = { fired: "fired", revealed: "revealed", seen: "seen ahead", hidden: "hidden" };
-  const rows = d.slots.map((s) => {
-    const known = s.state !== "hidden";
-    const name = !known ? "Hidden" : s.card ? `${s.name}${s.stages > 1 ? ` (stage ${s.stage + 1} of ${s.stages})` : ""}` : "No card";
-    return h(
-      `div.doom-slot.${s.state}`,
-      h("span.doom-at", String(s.threshold)),
-      h("span.doom-card", name),
-      known ? h("span.dim", ` · ${STATES[s.state] ?? s.state}`) : null,
-      known && s.card && s.help ? h("div.doom-help", markup(s.help)) : null,
-    );
-  });
-  return [head, calcTip(d.calc), endingNode(d.ending), h("div.doom-slots", rows), remindersNode(d.reminders), remindersNode(d.ending?.reminders)];
-}
-
-/** The ending's part of the counter's tooltip (`doom.ending`, docs/ARMAGEDDON_ENDING.md): its
- *  lines (the timer, or what comes at 75 and 100), the lifeboats (a site before 100) with their
- *  holders, and how the human wins. */
-export function endingNode(e) {
-  if (!e) return null;
-  const boats = (e.lifeboats ?? []).map((b) =>
-    h(
-      `div.doom-boat${b.razed ? ".razed" : ""}`,
-      h("span.doom-boat-kind", b.kind),
-      b.razed ? h("span.warn", " · razed") : h("span", ` · ${b.city ?? "no city"}${b.holder ? ` · ${b.holder}` : ""}`),
-      b.note ? h("span.dim", ` · ${b.note}`) : null,
-    ),
-  );
-  return h(
-    "div.doom-ending",
-    (e.lines ?? []).map((l) => h("div", l)),
-    boats.length ? h("div.doom-boats", h("div.doom-boats-head", e.began ? "Lifeboats" : "Lifeboat sites"), boats) : null,
-    e.you ? h("div.doom-you", e.you) : null,
-  );
+  const e = d.ending;
+  return [
+    head,
+    calcTip(d.calc),
+    e?.began ? (e.lines ?? []).map((l) => h("div", l)) : null,
+    h("div", nextCardLine(deckSections(d.slots).next) ?? "Every card has been played."),
+    h("div.tip-hint", "Click: the Armageddon screen (the cards played and to come, the lifeboats)."),
+  ];
 }
 
 /** The top bar's gold tooltip: the treasury and where the gold rate comes from. */

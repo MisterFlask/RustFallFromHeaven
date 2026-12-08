@@ -415,10 +415,15 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `puf_is_enemy_w
   change the difference), through `change_global_counter` (doubled by the double-counter option,
   nothing with the counter off). `clock_turns` is `CLOCK_TURNS` (300) x the speed's
   `victory_delay_percent` / 100: alone it fills the counter at turn 300 at Normal. The counter's
-  tooltip shows its change a turn, worked out (`doom_clock_calc`, sent as `me.doom.calc`:
-  `Per turn: 100 ÷ 300 turns = +0.33.`). How the counter and the cards work is reminder text, in
-  boxes beside the tooltip (keywords `KEYWORD_ARMAGEDDON_COUNTER` and `KEYWORD_ARMAGEDDON_CARD`,
-  sent as `me.doom.reminders`), never in its body.
+  tooltip is short: the counter, its change a turn, worked out (`doom_clock_calc`, sent as
+  `me.doom.calc`: `Per turn: 100 ÷ 300 turns = +0.33.`), the timer once Armageddon has begun,
+  and the next card. A click on the counter opens the **Armageddon screen** (`armageddon.js`): the
+  counter and its change, what comes at 75 and 100 (or the timer), the lifeboats, how the human
+  wins; then the deck in two columns, *Coming up* (the cards the human knows, revealed or seen
+  ahead, with their effects; the slots face down) and *Played* (the fired slots, with their
+  effects). How the counter and the cards work is reminder text (keywords
+  `KEYWORD_ARMAGEDDON_COUNTER` and `KEYWORD_ARMAGEDDON_CARD`, sent as `me.doom.reminders`), shown
+  as chips on the screen, never in its body.
 - **The cards** are code: `doom::CARDS` holds FFH2's events (Blight, the Four Horsemen as one
   chain, Hellfire, Wrath, Apocalypse), and `doom_cards::CARDS` the new ones. Each card has a key
   `DOOM_<NAME>`, its thresholds, what each stage does, and an optional condition. Its text is
