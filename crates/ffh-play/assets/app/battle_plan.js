@@ -6,6 +6,7 @@
 
 import { h, toast } from "./dom.js";
 import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, rowsLine, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine } from "./battle_log.js";
+import { sideBadge } from "./banner.js";
 import { loadArt, unitXY, figBox, pic, faceFlip, headChip, uiIcon, btn, add, groundLine, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
 
@@ -199,10 +200,10 @@ export function frame(ctx, _dt, now) {
   ctx.stage.draw(sc);
 }
 
-/** Frame coordinates of a pointer event. */
+/** The field's (world) coordinates of a pointer event, through the stage's camera. */
 function framePoint(ev) {
   const r = P.ctx.stage.canvas.getBoundingClientRect();
-  return [((ev.clientX - r.left) * FRAME_W) / r.width, ((ev.clientY - r.top) * FRAME_H) / r.height];
+  return P.ctx.stage.toWorld([((ev.clientX - r.left) * FRAME_W) / r.width, ((ev.clientY - r.top) * FRAME_H) / r.height]);
 }
 
 function figUnder(x, y) {
@@ -330,28 +331,36 @@ function render(ctx) {
   add(
     ui,
     pnl(
-      "tl",
-      h("div.bt-h3.bt-title", uiIcon("attack", 16), ` Attack ${where}`),
-      h("div.bt-h3.you", pv.sides?.[me]?.label ?? "Your army"),
-      h("div.small.dim", `${used} of ${pv.slots[me].total}${pv.slots[me].river_only ? ` (+${pv.slots[me].river_only} river)` : ""} slots · ${pv.lanes[me]} lanes`),
-      // A squad's places do not change (frontage is gone); an old plan's changes still read.
-      (pv.slots[me].changes ?? []).some((c) => c.delta) ? h("div.small.dim", { title: "Why this many slots" }, slotSum(pv.slots[me])) : null,
-      assaultEl(pv),
-      squadLines(ctx),
+      "tl.bt-sidepnl",
+      sideBadge(pv.sides?.[me]),
+      h(
+        "div.bt-sidebody",
+        h("div.bt-h3.bt-title", uiIcon("attack", 16), ` Attack ${where}`),
+        h("div.bt-h3.you", pv.sides?.[me]?.label ?? "Your army"),
+        h("div.small.dim", `${used} of ${pv.slots[me].total}${pv.slots[me].river_only ? ` (+${pv.slots[me].river_only} river)` : ""} slots · ${pv.lanes[me]} lanes`),
+        // A squad's places do not change (frontage is gone); an old plan's changes still read.
+        (pv.slots[me].changes ?? []).some((c) => c.delta) ? h("div.small.dim", { title: "Why this many slots" }, slotSum(pv.slots[me])) : null,
+        assaultEl(pv),
+        squadLines(ctx),
+      ),
     ),
   );
   // ---- top right: their side, the ground
   add(
     ui,
     pnl(
-      "tr",
-      h("div.bt-h3.them", pv.sides?.[1 - me]?.label ?? where),
-      h("div.small.dim", `${slotsUsed(P.def, F)} of ${pv.slots[1 - me].total} slots · ${pv.lanes[1 - me]} lanes`),
-      defSquadLine(),
-      theirsOut.length
-        ? h("div.bt-row.wrap.small", { title: pv.plot?.city ? "In a city, defenders hold out until none are left" : "Losing the battle pushes them back with the line" }, h("span.dim", `${theirsOut.length} more waiting on the tile`), theirsOut.slice(0, 8).map((f) => tipped(f, headChip(f, pv.sides, { w: 22, h: 22, flip: true }))))
-        : null,
-      groundLine(pv.ground, pv.plot, pv.params),
+      "tr.bt-sidepnl.right",
+      sideBadge(pv.sides?.[1 - me], { right: true }),
+      h(
+        "div.bt-sidebody",
+        h("div.bt-h3.them", pv.sides?.[1 - me]?.label ?? where),
+        h("div.small.dim", `${slotsUsed(P.def, F)} of ${pv.slots[1 - me].total} slots · ${pv.lanes[1 - me]} lanes`),
+        defSquadLine(),
+        theirsOut.length
+          ? h("div.bt-row.wrap.small", { title: pv.plot?.city ? "In a city, defenders hold out until none are left" : "Losing the battle pushes them back with the line" }, h("span.dim", `${theirsOut.length} more waiting on the tile`), theirsOut.slice(0, 8).map((f) => tipped(f, headChip(f, pv.sides, { w: 22, h: 22, flip: true }))))
+          : null,
+        groundLine(pv.ground, pv.plot, pv.params),
+      ),
     ),
   );
   // ---- bottom left: the pool's other units (what the auto formation left out), the rule
@@ -474,10 +483,11 @@ function forecastPanel(ctx, { mineIn, theirsIn, theirsOut }) {
 // ---------------------------------------------------------------------------------------------
 // Hooks for the screenshot and smoke scripts
 
-/** Client coordinates of a frame point. */
+/** Client coordinates of a field (world) point, through the stage's camera. */
 function clientOf(x, y) {
   const r = P.ctx.stage.canvas.getBoundingClientRect();
-  return { x: r.left + (x * r.width) / FRAME_W, y: r.top + (y * r.height) / FRAME_H };
+  const [fx, fy] = P.ctx.stage.toFrame([x, y]);
+  return { x: r.left + (fx * r.width) / FRAME_W, y: r.top + (fy * r.height) / FRAME_H };
 }
 
 /** Offsets in [-1, 1], from the middle out. */

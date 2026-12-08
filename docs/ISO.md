@@ -394,8 +394,8 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   Middle, Front | Front, Middle, Rear), lanes are rows (lane 0 at the top, the same lane at the
   same height on both sides), a no-man's-land between the two fronts with the gold contact line
   down its middle. Each side's block is a parallelogram leaning outward toward the viewer (a lane
-  lower down stands 18 px further from the centre). The fronts are 72 px apart at lane 0, the
-  columns 112 px wide, the lanes 88 px apart with up to 3 lanes, 74 with 4, 58 with more. The
+  lower down stands 18 px further from the centre). The fronts are 64 px apart at lane 0, the
+  columns 100 px wide (72 and 112 until the 5-place squads made the lines short, 2026-12-07), the lanes 88 px apart with up to 3 lanes, 74 with 4, 58 with more. The
   M7 sprites face only the two lower diagonals: on the isometric diamond this replaced, the
   defender's strike frames pointed away from its target and a blow across lanes crossed the
   crowded centre.
@@ -405,8 +405,11 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   way to grey so the units are the most saturated thing on it; the ground off the field a little
   darker and falling off into the dark; a warm pool of light on the field (the two blocks and the
   no-man's-land); the canvas masked to a wide ellipse (iso.css), so no edge of it shows on any
-  screen. A side's cells are told by their outline (Azure yours, Gules theirs) and the units'
-  rings, not by a wash over the ground. A wood's trees stand round the field on its plot's half,
+  screen. A side's cells are told by their outline and the units' rings in its player's colour
+  (the map's borders and banners; 2026-12-07, Azure yours and Gules theirs before), not by a wash
+  over the ground; each side's standard (the map's banner, `banner.js`) stands behind its rear
+  rank, in the middle lane (the defender's in the bottom lane at a city), its flag flying away
+  from the enemy. A wood's trees stand round the field on its plot's half,
   thinning out toward the seam, each darkened as the ground under it; the city stands behind the
   defender's rear column, at the right. A unit stands on a soft shadow in a thin ring; its HP bar
   has a dark frame (the part a blow took shows in cream for 380 ms, then shrinks away over
@@ -416,17 +419,27 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   the ground under its dimmed ring.
 * **The panels are on one grid**: four corners, each 420 px wide and 8 px from the frame's edges
   (`.bt-tl`, `.bt-tr`, `.bt-bl`, `.bt-br`), as tall as their content (the bottom ones at most 290 px,
-  which the log's panel fills); between the top two, the plaque during the battle ("Pass N" in a one-round battle, the round and pass in a battle of more) and the
+  which the log's panel fills; while the battle is watched the log is a ticker 112 px tall, its
+  last lines, until it is opened); the sides' panels on the plan and the battle lead with the
+  side's flag and its leader's portrait (`banner.js` `sideBadge`), mirrored on the right;
+  between the top two, the plaque during the battle ("Pass N" in a one-round battle, the round and pass in a battle of more) and the
   result's banner at its end and on the report.
 * **The close-up** (2026-11-29, the owner's pick: crits and kills only): on a melee crit or kill
   the fighting pair is drawn at 2x for the held beat, the only clean enlargement of the pixel art
   (`battle_snap.js`); the field stays at 1x under its shade, the pair's HP bars stand under its
   feet at 2x, the damage number above the struck's head at its usual size.
+* **The camera** (2026-12-07): the plan and the report show the whole field at 1x; the battle is
+  watched closer, at 1.5x (4/3 at a city, moved toward it so the city stays in), after a 0.9 s
+  move in from 1x (`battle_stage.js` `watchCam`, `battle_watch.js` `camAt`). The world (the
+  field's coordinates) is drawn through `Stage.base` under the camera; the canvas is supersampled
+  so an art pixel is a whole number of canvas pixels at that zoom (`superOf`: 2 at 1.5x, 3 at
+  4/3), and the close-up's limits are the panels' edges taken through the camera
+  (`battle_snap.js` `zoomLimits`). The canvas's mask is wider while watching.
 * **Two text sizes**: 20 px for titles, names, values and buttons, 15 px for everything else. No
   text is at Herald's 10 px but the chance to fall on the canvas.
 
-Open: on phones the frame is still only scaled down; no fixture has five lanes or more, so the
-58 px spacing has not been seen; a unit with a death strip leaves a body where it fell and one
+Open: on phones the frame is still only scaled down; the squads stand on 3 lanes (5 places), so
+the spacing of 4 lanes and more is only reached by old logs; a unit with a death strip leaves a body where it fell and one
 without leaves remains, two different looks for the fallen.
 
 ### Phones

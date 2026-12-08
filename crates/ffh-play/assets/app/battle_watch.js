@@ -9,19 +9,31 @@
 // Time: the replay's clock runs at the speed (ms at 1x) and stops while the replay is paused in
 // the middle of an action (the action freezes there); between actions it runs on, so a death
 // started before a pause plays out. The breathing and the idle strips run on the page's clock.
+//
+// The frame (the reframing of 2026-12-07): the screen opens on the plan's whole field at 1x and the
+// camera moves in over CAM_MS of replay time, before the first action, to WATCH_ZOOM (1.5; 4/3 at a
+// city) with the field centred between the side panels and the ticker (battle_stage.js `watchCam`); the log is a
+// ticker of its last lines in the bottom left, opened to the whole log by its button (the choice
+// kept with the battle preferences). Each side's panel shows its flag and its leader's portrait.
 
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
 import { initialState, applyEvent, logLines, viewerSide, resultWords, fates, headOf, uname, PRESS_ON } from "./battle_log.js";
-import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, figOf, pixGlyph, GLYPH, btn, add, partsEl, CHUNK } from "./battle_stage.js";
-import { Snap, breath, LEAD } from "./battle_snap.js";
+import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, figOf, pixGlyph, GLYPH, btn, add, partsEl, CHUNK, CAM_1X, WATCH_ZOOM, watchCam, camLerp } from "./battle_stage.js";
+import { Snap, breath, LEAD, zoomLimits } from "./battle_snap.js";
+import { sideBadge, ownerColor, darken } from "./banner.js";
 
 export const NAME = "watch";
+/** The zoom the screen is watched at (battle.js `fit` supersamples the canvas for it). */
+export const ZOOM = WATCH_ZOOM;
+
+/** The camera's move in at the start (ms of replay time at 1x): the first action waits for it. */
+const CAM_MS = 900;
 
 const SPEEDS = [1, 2, 4, 8];
 
 // `manual`: the clock moves only by `dev.advance` (the clips' frames), not by the page's frames.
-const W = { ctx: null, log: null, F: null, me: 0, lines: [], st: null, disp: null, vis: [], fx: [], pend: [], cur: null, i: 0, clock: 0, wall: 0, snap: null, playing: true, stepping: false, speed: 2, done: false, doneAt: 0, autoReport: false, ready: false, anim: null, logEl: null, shown: 0, manual: false };
+const W = { cam: null, camMs: 0, camT0: 0, ctx: null, log: null, F: null, me: 0, lines: [], st: null, disp: null, vis: [], fx: [], pend: [], cur: null, i: 0, clock: 0, wall: 0, snap: null, playing: true, stepping: false, speed: 2, done: false, doneAt: 0, autoReport: false, ready: false, anim: null, logEl: null, shown: 0, manual: false };
 
 export async function enter(ctx, log) {
   W.ctx = ctx;
@@ -33,6 +45,12 @@ export async function enter(ctx, log) {
   await loadArt({ fighters: log.fighters, plot: log.plot, from: log.from, sides: log.sides });
   if (W.log !== log) return;
   ctx.stage.setBoard(log);
+  W.cam = watchCam(ctx.stage.G, !!log.plot?.city);
+  if (ctx.stage.zoom !== W.cam.z) {
+    ctx.stage.zoom = W.cam.z;
+    ctx.refit?.();
+  }
+  W.camMs = ctx.reduced() ? 0 : CAM_MS;
   W.anim = animated(log.sides);
   W.lines = logLines(log);
   // 1x by default: the snap's beats are timed at 1x (the spike the owner chose played at 1x)
@@ -70,7 +88,26 @@ function snapEnv(ctx, log) {
     leftArt: (b) => figOf(W.F[b], sides).left,
     bar: (b) => (W.disp.status[b] === "on" ? barOf(b, W.clock) : null),
     reduced: () => ctx.reduced(),
+    // the close-up stays clear of the panels: the frame's, under the camera, the bottom ones' top
+    // as laid out now (the ticker, or the whole log opened)
+    limits: () => zoomLimits(ctx.stage.cam, panelsTop()),
   };
+}
+
+/** The top of the bottom panels (frame px), as laid out now. */
+function panelsTop() {
+  const tops = [...(W.ctx?.ui?.querySelectorAll(".bt-bl, .bt-br") ?? [])].map((el) => el.offsetTop).filter((t) => t > 0);
+  return tops.length ? Math.min(...tops) : 502;
+}
+
+/** The camera at replay time `now`: from the whole field at 1x to the watch's, eased, over
+ *  `CAM_MS` from the start (a battle replayed from a later event is already there). */
+function camAt(now) {
+  if (!W.cam) return CAM_1X;
+  const u = W.camMs > 0 ? Math.max(0, Math.min(1, (now - W.camT0) / W.camMs)) : 1;
+  if (u >= 1) return W.cam;
+  const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  return camLerp(CAM_1X, W.cam, e);
 }
 
 /** Back to the state after the first `n` events, at once (no motion). */
@@ -90,6 +127,9 @@ function reset(n) {
   W.doneAt = W.done ? W.wall - 5000 : 0;
   W.autoReport = false;
   W.shown = 0;
+  // replayed from a later event: the camera is already in; from the start, it moves in from now
+  if (n > 0) W.camMs = 0;
+  W.camT0 = W.clock;
 }
 
 /** Fighter `b`'s HP bar at replay time `now`: with the HP it showed before its last blow (`was`)
@@ -210,7 +250,8 @@ function finish(wall, auto) {
 function tick(now) {
   settle(now);
   if (!W.cur) {
-    if (W.playing && !W.done) beginEvent(now);
+    // the first action waits for the camera to move in
+    if (W.playing && !W.done && (W.i > 0 || now >= W.camT0 + W.camMs)) beginEvent(now);
     return;
   }
   if (!W.cur.applied && now >= W.cur.impact) applyImpact(now);
@@ -249,6 +290,7 @@ export function frame(ctx, dt, now) {
 function draw(ctx, now, wall) {
   const sides = W.log.sides;
   const G = ctx.stage.G;
+  ctx.stage.setCam(camAt(now));
   const figs = [];
   for (const f of W.F) {
     const pos = W.st.pos[f.b];
@@ -322,14 +364,56 @@ function draw(ctx, now, wall) {
 /** A panel; `at`: its place (`tl`, `tr`, `bl`, `br`: the frame's corners). */
 const pnl = (at, ...children) => h(`div.bt-pnl.bt-${at}`, ...children);
 
+/** A side's strength bar: its player's colour, lighter at the top; Azure or Gules without one. */
+function barFill(s, them) {
+  const p = s?.player;
+  if (p === null || p === undefined) return them ? "linear-gradient(#ff8d7a,#c8272b)" : "linear-gradient(#8fb6ff,#3356b6)";
+  const c = ownerColor(p);
+  return `linear-gradient(${c}, ${darken(c, 0.6)})`;
+}
+
 function sideBox(side) {
   const L = W.log;
   const label = L.sides?.[side]?.label ?? (side === W.me ? "You" : "Them");
+  const right = side !== W.me;
   return pnl(
-    side === W.me ? "tl" : "tr",
-    h("div.bt-row.wrap", { style: { rowGap: "0" } }, h(`span.bt-h3.${side === W.me ? "you" : "them"}`, label), h(`span.dim#bt-n${side}`)),
-    h("div.bt-sbar", h(`i#bt-sb${side}`, { style: { background: side === W.me ? "linear-gradient(#8fb6ff,#3356b6)" : "linear-gradient(#ff8d7a,#c8272b)" } })),
+    `${right ? "tr" : "tl"}.bt-sidepnl${right ? ".right" : ""}`,
+    sideBadge(L.sides?.[side], { right }),
+    h(
+      "div.bt-sidebody",
+      h("div.bt-row.wrap", { style: { rowGap: "0" } }, h(`span.bt-h3.${right ? "them" : "you"}`, label), h(`span.dim#bt-n${side}`)),
+      h("div.bt-sbar", h(`i#bt-sb${side}`, { style: { background: barFill(L.sides?.[side], right) } })),
+    ),
   );
+}
+
+/** The log's panel: a ticker of its last lines, or (opened) the whole log in the bottom left's
+ *  column; its button switches, and the choice is kept. */
+function logPanel() {
+  const open = !!W.ctx.prefs.get("logOpen", false);
+  const toggle = btn(open ? "Less" : "More", {
+    cls: "sm",
+    key: "log",
+    title: open ? "Show the last lines only [L]" : "Show the whole log [L]",
+    onclick: () => toggleLog(),
+  });
+  return pnl(
+    `bl.${open ? "bt-col" : "bt-ticker"}#bt-logpnl`,
+    h(
+      "div.bt-row",
+      h("span.bt-h4", { title: "The number before a line is its unit's speed" }, "Battle log"),
+      open ? h("span.dim.small", "the number before a line is its unit's speed") : null,
+      h("span", { style: { flex: "1" } }),
+      toggle,
+    ),
+    W.logEl,
+  );
+}
+
+function toggleLog() {
+  W.ctx.prefs.set("logOpen", !W.ctx.prefs.get("logOpen", false));
+  document.getElementById("bt-logpnl")?.replaceWith(logPanel());
+  W.logEl.scrollTop = W.logEl.scrollHeight;
 }
 
 function renderUI(ctx) {
@@ -339,7 +423,7 @@ function renderUI(ctx) {
   add(ui, sideBox(W.me), sideBox(1 - W.me));
   add(ui, h("div.bt-pnl.bt-mid.bt-phase#bt-head", { "aria-live": "polite" }));
   W.logEl = h("ol.bt-log#bt-log", { "aria-live": "polite" });
-  add(ui, pnl("bl.bt-col", h("div.bt-row.wrap", { style: { rowGap: "0" } }, h("span.bt-h4", "Battle log"), h("span.dim.small", "the number before a line is its unit's speed")), W.logEl));
+  add(ui, logPanel());
   add(ui, pnl("br", { style: { padding: "6px 12px" } }, h("div#bt-ctl")));
   W.shown = 0;
   syncLog();
@@ -415,6 +499,7 @@ export function key(ctx, ev) {
   else if (ev.key === "ArrowRight") control("step");
   else if (ev.key === "Escape" || ev.key === "Enter") control("skip");
   else if ("1234".includes(ev.key) && ev.key.length === 1) setSpeed(SPEEDS[Number(ev.key) - 1]);
+  else if (ev.key.toLowerCase() === "l" && !ev.ctrlKey && !ev.metaKey && !ev.altKey) toggleLog();
   else if (ev.key.toUpperCase() === PRESS_ON.key && !ev.ctrlKey && !ev.metaKey && !ev.altKey && pressOn()) control("press");
   else return false;
   return true;
@@ -497,6 +582,8 @@ export const dev = {
   freeze(n, ms) {
     if (!W.ready) return null;
     reset(Math.max(0, Math.min(n, W.log.events.length)));
+    // the moment framed as watched: the camera already in
+    W.camMs = 0;
     renderUI(W.ctx);
     W.playing = true;
     tick(W.clock);
