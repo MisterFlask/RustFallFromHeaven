@@ -23,8 +23,9 @@ cargo build --release
 ```
 
 The page opens on the title screen: the HD-2D map as a picture (a scene of a played game, rendered
-by the HD-2D renderer), drifting slowly, falling to Hell as a slow time-lapse while the screen is up (a
-burning front spreads over it in about a minute and a half, then holds; `title_doom.js`, a WebGL pass
+by the HD-2D renderer, with Basium standing on a meadow), drifting slowly, falling to Hell as a slow time-lapse while the screen is up (a
+burning front, already over a third of the picture when the screen opens, spreads over the rest in
+about a minute and then holds; Basium keeps his colours; `title_doom.js`, a WebGL pass
 over the picture, off under reduced motion or a software WebGL), and the main menu:
 **Continue** (the newest save or autosave, by its time), **New game**, **Load game**, **Options**
 and **How to play** (the help at its first topic). With a game running the title screen goes; the menu's Main menu button
