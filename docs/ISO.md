@@ -405,9 +405,12 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   way to grey so the units are the most saturated thing on it; the ground off the field a little
   darker and falling off into the dark; a warm pool of light on the field (the two blocks and the
   no-man's-land); the canvas masked to a wide ellipse (iso.css), so no edge of it shows on any
-  screen. A side's cells are told by their outline and the units' rings in its player's colour
-  (the map's borders and banners; 2026-12-07, Azure yours and Gules theirs before), not by a wash
-  over the ground; each side's standard (the map's banner, `banner.js`) stands behind its rear
+  screen. A side's cells are told by their outline and the units' rings in its battle colour
+  (battle_stage.js `sideColors`, 2026-12-08): the colour its figures wear, its civilization's dye
+  (civdye.js), so an army is known by its coats; a colour too dark to read is skipped and the second
+  side takes its next choice (its second dye, its player's colour) where the two would look alike.
+  The same colour flies on its standard and its panel's flag and fills its strength bar. Not by a
+  wash over the ground; each side's standard (the map's banner, `banner.js`) stands behind its rear
   rank, in the middle lane (the defender's in the bottom lane at a city), its flag flying away
   from the enemy. A wood's trees stand round the field on its plot's half,
   thinning out toward the seam, each darkened as the ground under it; the city stands behind the

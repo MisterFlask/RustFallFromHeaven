@@ -332,7 +332,7 @@ function render(ctx) {
     ui,
     pnl(
       "tl.bt-sidepnl",
-      sideBadge(pv.sides?.[me]),
+      sideBadge(pv.sides?.[me], { color: ctx.stage.cols[me][0] }),
       h(
         "div.bt-sidebody",
         h("div.bt-h3.bt-title", uiIcon("attack", 16), ` Attack ${where}`),
@@ -350,7 +350,7 @@ function render(ctx) {
     ui,
     pnl(
       "tr.bt-sidepnl.right",
-      sideBadge(pv.sides?.[1 - me], { right: true }),
+      sideBadge(pv.sides?.[1 - me], { right: true, color: ctx.stage.cols[1 - me][0] }),
       h(
         "div.bt-sidebody",
         h("div.bt-h3.them", pv.sides?.[1 - me]?.label ?? where),

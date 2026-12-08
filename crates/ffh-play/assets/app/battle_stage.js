@@ -21,7 +21,8 @@ import { unitSpriteKeys, ISO_TABLES } from "./iso.js";
 import { tyName, tyIdx, ROWS, groundTags } from "./battle_log.js";
 import { KEY_POSES } from "./key_poses.js";
 import { civDye, dyeFor } from "./r3d/hd2d/civdye.js";
-import { bannerOf, ownerColor, darken, BANNER_FOOT } from "./banner.js";
+import { bannerIn, ownerColor, darken, rgbOf, BANNER_FOOT } from "./banner.js";
+import { CIV_DYES } from "./r3d/hd2d/civdye.js";
 
 export const FRAME_W = 1280;
 export const FRAME_H = 800;
@@ -66,16 +67,42 @@ export const COLORS = {
   gules: ["#d4433b", "#8a1c1c"],
 };
 
-/** Each side's colours for its rings, its bars' underline and its standard: its player's colour (the
- *  map's borders and banners) and that colour darkened; the side's Azure or Gules where the side has
- *  no player. */
+/** A colour's lightness for the eye, 0-1. */
+const lightness = ([r, g, b]) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+/** How far apart two colours look (RGB, weighted for the eye; 0-~3). */
+const apart = ([r1, g1, b1], [r2, g2, b2]) => Math.hypot(2 * (r1 - r2), 4 * (g1 - g2), 3 * (b1 - b2)) / 255;
+/** Below this lightness a ring or a flag sinks into the ground's shade. */
+const MIN_LIGHT = 0.17;
+/** Two sides closer than this would be told apart by their figures' faces only. */
+const MIN_APART = 1.2;
+
+/** A side's candidate colours, best first: its civilization's dye (what its figures wear, civdye.js:
+ *  its main colour, then its second), then its player's colour (the map's borders), then its Azure or
+ *  Gules. The civilization shown is the one the figures show (`shown_civ`: a disguise holds). */
+function colorChoices(s, ally) {
+  const civ = civShort(s?.shown_civ ?? s?.civ);
+  const p = s?.player;
+  return [
+    ...(civ && Object.hasOwn(CIV_DYES, civ) ? CIV_DYES[civ] : []),
+    ...(p === null || p === undefined ? [] : [ownerColor(p)]),
+    ...(ally ? COLORS.azure : COLORS.gules),
+  ];
+}
+
+/** Each side's colours for its rings, its outline, its bars, its standard and its flag: the colour
+ *  its figures wear (its civilization's dye) and that colour darkened, so an army is known by its
+ *  coats. A colour too dark to read on the ground is skipped, and the second side takes its next
+ *  choice where its first would be hard to tell from the first side's (two red civilizations, or one
+ *  civilization's civil war). */
 export function sideColors(sides, me) {
-  return [0, 1].map((side) => {
-    const p = sides?.[side]?.player;
-    if (p === null || p === undefined) return side === me ? COLORS.azure : COLORS.gules;
-    const c = ownerColor(p);
-    return [c, darken(c, 0.5)];
-  });
+  const pick = (side, avoid) =>
+    colorChoices(sides?.[side], side === me).find((c) => {
+      const rgb = rgbOf(c);
+      return lightness(rgb) >= MIN_LIGHT && (!avoid || apart(rgb, avoid) >= MIN_APART);
+    }) ?? (side === me ? COLORS.azure[0] : COLORS.gules[0]);
+  const c0 = pick(0, null);
+  const c1 = pick(1, rgbOf(c0));
+  return [c0, c1].map((c) => [c, darken(c, 0.5)]);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -756,9 +783,7 @@ export class Stage {
   standard(s) {
     const g = this.g;
     const side = s.standard;
-    const p = this.model?.sides?.[side]?.player;
-    if (p === null || p === undefined) return;
-    const im = bannerOf(p);
+    const im = bannerIn(this.cols[side][0]);
     g.save();
     g.fillStyle = "#05040c";
     g.globalAlpha = 0.3;

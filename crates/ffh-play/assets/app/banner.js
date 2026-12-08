@@ -1,7 +1,7 @@
-// A player's banner (compose.py draw_banner): a pole 96 art px tall with a swallow-tailed flag in
-// the owner's colour and a gold charge, its base at the canvas's (4, 95). The isometric map plants
-// it by cities and stacks (iso.js); the battle screens plant one behind each side's line and show
-// its flag in the sides' panels (battle_stage.js, battle_watch.js, battle_plan.js).
+// A banner (compose.py draw_banner): a pole 96 art px tall with a swallow-tailed flag in a colour
+// and a gold charge, its base at the canvas's (4, 95). The isometric map plants it by cities and
+// stacks in the owner's colour (iso.js); the battle screens plant one behind each side's line and
+// show its flag in the sides' panels, in the side's battle colour (battle_stage.js `sideColors`).
 
 import * as T from "./tiles.js";
 import { S, me, isBarbarian } from "./state.js";
@@ -25,12 +25,18 @@ export function ownerColor(p) {
   return T.playerColor(p, isBarbarian(p));
 }
 
-/** A colour (#rgb, #rrggbb, rgb(...) or hsl(...), as tiles.js gives) darkened to `k`. */
-export function darken(css, k) {
+/** A CSS colour (#rgb, #rrggbb, rgb(...) or hsl(...), as tiles.js gives) as [r, g, b]. */
+export function rgbOf(css) {
   const c = canvas(1, 1).getContext("2d");
   c.fillStyle = css;
   c.fillRect(0, 0, 1, 1);
   const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+  return [r, g, b];
+}
+
+/** A colour darkened to `k`. */
+export function darken(css, k) {
+  const [r, g, b] = rgbOf(css);
   return `rgb(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)})`;
 }
 
@@ -67,7 +73,11 @@ const BANNERS = new Map();
 
 /** Player `p`'s banner canvas (1x), made on first use. */
 export function bannerOf(p) {
-  const fg = ownerColor(p);
+  return bannerIn(ownerColor(p));
+}
+
+/** The banner in colour `fg` (1x), made on first use. */
+export function bannerIn(fg) {
   let c = BANNERS.get(fg);
   if (!c) {
     c = drawBanner(fg, darken(fg, 0.45));
@@ -76,14 +86,14 @@ export function bannerOf(p) {
   return c;
 }
 
-/** Player `p`'s flag for a panel: the top of the banner (its finial and flag), drawn `k` CSS px an
- *  art px, unsmoothed. */
-export function flagChip(p, { k = 1, title = null } = {}) {
+/** A flag in colour `fg` for a panel: the top of the banner (its finial and flag), drawn `k` CSS
+ *  px an art px, unsmoothed. */
+export function flagChip(fg, { k = 1, title = null } = {}) {
   const H = 52;
   const el = h("canvas.bt-flag", { "aria-hidden": "true", title });
   el.width = BANNER_W;
   el.height = H;
-  el.getContext("2d").drawImage(bannerOf(p), 0, 0, BANNER_W, H, 0, 0, BANNER_W, H);
+  el.getContext("2d").drawImage(bannerIn(fg), 0, 0, BANNER_W, H, 0, 0, BANNER_W, H);
   el.style.width = `${BANNER_W * k}px`;
   el.style.height = `${H * k}px`;
   return el;
@@ -99,11 +109,13 @@ export function sideLeader(side) {
   return pl?.leader ?? null;
 }
 
-/** A battle side's badge for its panel: its player's flag and its leader's portrait (each left out
- *  when there is none); `right`: mirrored, for the panel on the right. */
-export function sideBadge(side, { right = false, size = 52 } = {}) {
+/** A battle side's badge for its panel: its flag in `color` (the side's battle colour) and its
+ *  leader's portrait (each left out when there is none); `right`: mirrored, for the panel on the
+ *  right. */
+export function sideBadge(side, { right = false, size = 52, color = null } = {}) {
   const p = side?.player;
-  const flag = p === null || p === undefined ? null : flagChip(p);
+  const fg = color ?? (p === null || p === undefined ? null : ownerColor(p));
+  const flag = fg ? flagChip(fg) : null;
   const leader = sideLeader(side);
   const port = leader === null ? null : leaderPortrait(leader, { size });
   if (!flag && !port) return null;

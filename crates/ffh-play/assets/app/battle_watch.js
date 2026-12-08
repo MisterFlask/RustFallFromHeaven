@@ -21,7 +21,7 @@ import { withCalc } from "./calc.js";
 import { initialState, applyEvent, logLines, viewerSide, resultWords, fates, headOf, uname, PRESS_ON } from "./battle_log.js";
 import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, figOf, pixGlyph, GLYPH, btn, add, partsEl, CHUNK, CAM_1X, WATCH_ZOOM, watchCam, camLerp } from "./battle_stage.js";
 import { Snap, breath, LEAD, zoomLimits } from "./battle_snap.js";
-import { sideBadge, ownerColor, darken } from "./banner.js";
+import { sideBadge, darken } from "./banner.js";
 
 export const NAME = "watch";
 /** The zoom the screen is watched at (battle.js `fit` supersamples the canvas for it). */
@@ -364,11 +364,9 @@ function draw(ctx, now, wall) {
 /** A panel; `at`: its place (`tl`, `tr`, `bl`, `br`: the frame's corners). */
 const pnl = (at, ...children) => h(`div.bt-pnl.bt-${at}`, ...children);
 
-/** A side's strength bar: its player's colour, lighter at the top; Azure or Gules without one. */
-function barFill(s, them) {
-  const p = s?.player;
-  if (p === null || p === undefined) return them ? "linear-gradient(#ff8d7a,#c8272b)" : "linear-gradient(#8fb6ff,#3356b6)";
-  const c = ownerColor(p);
+/** A side's strength bar: its battle colour (battle_stage.js `sideColors`), lighter at the top. */
+function barFill(side) {
+  const c = W.ctx.stage.cols[side][0];
   return `linear-gradient(${c}, ${darken(c, 0.6)})`;
 }
 
@@ -378,11 +376,11 @@ function sideBox(side) {
   const right = side !== W.me;
   return pnl(
     `${right ? "tr" : "tl"}.bt-sidepnl${right ? ".right" : ""}`,
-    sideBadge(L.sides?.[side], { right }),
+    sideBadge(L.sides?.[side], { right, color: W.ctx.stage.cols[side][0] }),
     h(
       "div.bt-sidebody",
       h("div.bt-row.wrap", { style: { rowGap: "0" } }, h(`span.bt-h3.${right ? "them" : "you"}`, label), h(`span.dim#bt-n${side}`)),
-      h("div.bt-sbar", h(`i#bt-sb${side}`, { style: { background: barFill(L.sides?.[side], right) } })),
+      h("div.bt-sbar", h(`i#bt-sb${side}`, { style: { background: barFill(side) } })),
     ),
   );
 }
