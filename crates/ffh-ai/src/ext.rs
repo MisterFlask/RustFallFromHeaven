@@ -174,6 +174,22 @@ pub fn army_demand(ai: &Ai, g: &Game, a: &CityAsk, ok: impl Fn(&Choice) -> bool)
     ARMY_DEMAND.iter().find_map(|&(f, why)| f(ai, g, a).filter(|ch| ok(ch)).map(|ch| (ch, why)))
 }
 
+/// A fortification a city's defence asks of its production (docs/AI_ARCHITECTURE.md, 7.2): given
+/// the soldier the asking step would train instead (`None`: asked alone), a building whose forecast
+/// beats it.
+pub type DefenceDemand = fn(&Game, CityId, Option<UnitType>) -> Option<crate::fortify::Fortify>;
+
+/// The defence's demands: the `FortifyBuilding` demand (`fortify::demand`, the guards' next
+/// upgrade on Layer 1's `lost_with_building`). Asked by `production::decide` and
+/// `governor::decide` at their garrison steps (with the soldier) and after them (alone).
+const DEFENCE_DEMAND: &[DefenceDemand] = &[crate::fortify::demand];
+
+/// The first of [`DEFENCE_DEMAND`]'s answers for city `c`, `soldier` the defender the asking step
+/// would train instead.
+pub fn defence_demand(g: &Game, c: CityId, soldier: Option<UnitType>) -> Option<crate::fortify::Fortify> {
+    DEFENCE_DEMAND.iter().find_map(|f| f(g, c, soldier))
+}
+
 /// A city whose queue a demand holds (nothing goes in front of it, nothing is taken off it): a
 /// world ritual under way (`world_rituals::locked`).
 const CITY_LOCKED: &[fn(&Game, CityId) -> bool] = &[crate::world_rituals::locked];

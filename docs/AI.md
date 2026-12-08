@@ -283,7 +283,11 @@ and Aggressive in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage
    three times its defense alternated a Courthouse and an Elder Council 21 times in 30 turns, now it
    builds the Courthouse. Whether a full garrison should still grow under such a threat is a
    question for `decide`'s rule: the directly ruled city's ladder keeps the cap; a governed city's
-   governor has none since 2026-12-05 (docs/AI_LOG.md, "The governor's yield to defense"). Measured with the contact fix ("Generic gaps"), every AI with both
+   governor has none since 2026-12-05 (docs/AI_LOG.md, "The governor's yield to defense"). Since
+   2026-12-07 a switch also happens when `decide` puts the guards' upgrade before its soldier
+   (the fortification demand, "Cities"), and a city that does not switch is asked the demand alone:
+   if it fires, the upgrade goes in front of the build under way, which stays queued
+   (`fortify_switch`). Measured with the contact fix ("Generic gaps"), every AI with both
    against every AI without (`EMERGENCY_DECIDE`, `CONTACT`): legacy at turns 300 / 400 1080 / 1585
    -> 1076 / 1598 (seeds 1-32) and 1090 / 1605 -> 1084 / 1609 (fresh 44001-44048); peace treaties
    437 -> 395 and 569 -> 538 (no deals with a Crusader or a player that cannot be contacted),
@@ -356,7 +360,8 @@ and Aggressive in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage
 **Production** (`production.rs`) is a priority list, evaluated when a city's queue empties
 (a process at the head is re-decided every turn, so a city is never idle):
 
-1. no defender, or a garrison overwhelmed by the visible threat -> best defender;
+1. no defender, or a garrison overwhelmed by the visible threat -> best defender (or the guards'
+   upgrade first where the forecasts say it holds better: the fortification demand below);
 2. the first worker once there is something to improve; a transport for a settler waiting in
    port (also forced to the head of that city's queue by `emergency`), a sea explorer while
    our land is full and nothing is known overseas, work boats for unimproved sea resources;
@@ -419,6 +424,26 @@ and Aggressive in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage
     finishes within `ELITE_MAX_TURNS` (20): spare production as army quality rather than half
     its worth in gold;
 12. a process.
+
+**The fortification demand** (`FortifyBuilding`, `fortify.rs`, registered in `ext.rs` as a
+defence demand; docs/AI_ARCHITECTURE.md 7.2, Phase 5b, 2026-12-07; docs/AI_LOG.md "The
+fortification demand on `lost_with_building`"). A city's next guard upgrade
+(`production::guard_upgrade`: the building whose guard type ranks above its guards' now, the
+soonest built, mostly the Palisade, then the Walls) is demanded when:
+- a hostile stack is within `oracle::FORTIFY_RADIUS` (6) plots;
+- the upgrade finishes within `oracle::FORTIFY_TURNS` (6) turns and before the soonest stack in
+  sight can stand next to the city;
+- `oracle::lost_with_building` says it lowers Layer 1's `lost` at their arrival by
+  `FORTIFY_GAIN` (50 per mille) or more: the rules' forecast of those stacks against the guards
+  as they will stand by then, without the building and with it (the guards of the type it gives,
+  grown by its city defence), each on a copy of the game.
+
+Where steps 1, 3 and 7 would train a soldier, the demand is asked with that soldier (`lost` with
+it standing in the city, in its own squad, if trained by the eta), and the building goes first
+only when its `lost` is lower. Otherwise it is asked alone after step 7 (why `fortify_building`),
+and by the emergency switch each turn (`fortify_switch`; "Emergency production" above). One at
+a time; none in a besieged city (its guards' type change waits for the siege's end). It fires
+about twice a game (seeds 1-12).
 
 Nothing left to build: workers, then field units (never garrisons a broke treasury would
 scrap); when no more units are affordable, the strongest one whatever it costs, not a national
@@ -2554,7 +2579,9 @@ the AI's), the AI's empire priorities, and the AI's empire orders.
 
 - **The governor's production** (`decide`, called by `production::choose` for a governed city): the
   garrison the city's danger asks for (`garrison_need`: one defender, the threat's, the rival
-  civilizations', the role's); a building that opens units, by the ladder's own rules
+  civilizations', the role's), or before its soldier the guards' upgrade where the forecasts say it
+  holds better, and after it the upgrade asked alone (the fortification demand, "Cities"; why
+  `governor_fortify`, which in a city whose garrison is endangered also drops its empire orders, `defender_first`); a building that opens units, by the ladder's own rules
   (`unit_building`: `production::enabler_building` in a safe city of size 2, else
   `casters::caster_building`, else at war `campaign::siege_building`; such a building is worth
   nothing to `building_value`, so until 2026-11-24 no governor chose one); the best building by `building_value` per turn
