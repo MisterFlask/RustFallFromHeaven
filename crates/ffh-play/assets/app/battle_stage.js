@@ -876,18 +876,24 @@ export class Stage {
       g.font = "10px Herald, Georgia, serif";
       g.textAlign = "left";
       g.textBaseline = "middle";
+      // the forecast's chance the unit falls: a skull, then the number
       const tw = Math.ceil(g.measureText(f.odds).width);
       const px = x + w + 4;
+      const sk = SKULL[0].length;
       g.fillStyle = f.oddsHot ? "rgba(70, 12, 10, 0.88)" : "rgba(7, 8, 20, 0.82)";
       g.beginPath();
-      g.roundRect(px, y - 3, tw + 8, 12, 3);
+      g.roundRect(px, y - 3, tw + sk + 10, 12, 3);
       g.fill();
       g.fillStyle = f.oddsHot ? "#ffb4a8" : "#e8ecf6";
-      g.fillText(f.odds, px + 4, y + 3.5);
+      SKULL.forEach((row, r) => [...row].forEach((c, k) => c === "#" && g.fillRect(px + 4 + k, y - 1 + r, 1, 1)));
+      g.fillText(f.odds, px + sk + 6, y + 3.5);
     }
     g.restore();
   }
 }
+
+/** The skull before a fall chance (art px). */
+const SKULL = [".#####.", "#######", "#..#..#", "#..#..#", "###.###", ".#####.", ".#.#.#."];
 
 /** The hit box of a figure at (x, y) (the screens' pointer tests). */
 export function figBox(f, x, y) {

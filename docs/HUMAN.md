@@ -1141,7 +1141,7 @@ dark round it, with its scenery: the trees of a forest or jungle, the city behin
 rear column, hills on a hill; how it looks: docs/ISO.md, "The battle screens"): **the plan** (both lines as each side's battle tactic arranges them, theirs as you
 know it, and both tactics named ("Tactic: Charge", its rules as the tooltip; docs/TACTICS.md);
 the board is never edited by hand: it takes no drags, a click on it moves nobody, and there is
-no Auto-arrange; each unit's HP bar and its chance to fall; a tooltip over a unit says what it
+no Auto-arrange; each unit's HP bar and its chance to fall (a skull and the percent, the chip red over 50%); a tooltip over a unit says what it
 is: A, Dv, HP, speed, its actions in each row and whom they reach, its spell, its specials, its
 chance to fall, that it starves (in an invested city, docs/SIEGES.md); the pool's units its tactic left out of the line listed, with
 where the tactics are set (the Armies screen, the city screen); the slots and lanes of each side
