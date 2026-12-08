@@ -45,7 +45,7 @@
 //                 "Improvement" (improvement: the
 //                 attacker, on a plot whose improvement narrows it: a card's Trench), delta}
 //   lanes: [attacker's lanes, defender's lanes]
-//   sides: [SideSnap, SideSnap]: {player, shown_player, civ, label, lanes, ordered (its formation was given by
+//   sides: [SideSnap, SideSnap]: {player, shown_player, civ, leader (its leader, for the side panels' portrait), label, lanes, ordered (its formation was given by
 //     the rules' caller (the lab, tests), not the auto formation's)} (`player`: the real one on the viewer's side, the one the viewer saw on the
 //     other: hidden nationality)
 //   fighters: [Fighter]: both lines, and the units of both sides on the two plots that stayed out of them (the
@@ -103,7 +103,7 @@
 // Battle summary (`battle_reports` -> {reports: [summary], newest first}; the view's `battles`, this game turn's
 //   and the last; the turn report's `engagements`; the `engage` reply's `battle`): {id, turn, x, y, from: {x, y}, place
 //   (the city's name, or null), city, viewer_side, plot_taken, city_captured, rounds, defenders_left, has_log (false:
-//   only the summary is kept), sides: [{player, civ, label, slots, lanes, used (the slots its line filled),
+//   only the summary is kept), sides: [{player, civ, leader, label, slots, lanes, used (the slots its line filled),
 //   committed, lost (fell), lost_types: [[unit_type, n]], escaped, sat_out, standing}]}. A game-log message about a
 //   battle carries `kind: "engagement"` and `report` (its id).
 //

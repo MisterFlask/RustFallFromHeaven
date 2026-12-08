@@ -874,6 +874,24 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle .bt-br { overflow-y: auto; }
 #battle .bt-fcbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 #battle .bt-col { height: 290px; }
+/* the watch screen's log as a ticker: its last three lines under its title (battle_watch.js
+   `logPanel`), opened to the column above */
+#battle .bt-ticker { height: 112px; }
+#battle .bt-ticker ol.bt-log { overflow-y: hidden; }
+/* the watch screen's sides: the flag and the leader's portrait beside the name and the bar,
+   mirrored on the right */
+#battle .bt-sidepnl { display: flex; align-items: center; gap: 10px; }
+#battle .bt-sidepnl.right { flex-direction: row-reverse; }
+#battle[data-screen="watch"] .bt-sidepnl.right .bt-row { justify-content: flex-end; }
+#battle .bt-sidebody { flex: 1 1 auto; min-width: 0; }
+#battle .bt-badge { display: flex; align-items: flex-end; gap: 6px; flex: none; }
+#battle canvas.bt-flag { display: block; image-rendering: pixelated; }
+#battle img.leader-portrait { display: block; border: 2px solid #8a6420; border-image: none; background: rgba(1, 8, 30, 0.55); }
+/* watched closer, the field reaches further out: the canvas dissolves nearer its edges */
+#battle[data-screen="watch"] canvas.bt-stage {
+  -webkit-mask-image: radial-gradient(ellipse 62% 64% at 50% 47%, #000 80%, transparent 100%);
+  mask-image: radial-gradient(ellipse 62% 64% at 50% 47%, #000 80%, transparent 100%);
+}
 #battle .bt-mid { left: 640px; top: 8px; transform: translateX(-50%); text-align: center; }
 #battle .bt-sub { font-size: 15px; line-height: 18px; color: var(--b-dim); }
 #battle .bt-end { justify-content: flex-end; }

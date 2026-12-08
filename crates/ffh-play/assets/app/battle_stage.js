@@ -21,6 +21,7 @@ import { unitSpriteKeys, ISO_TABLES } from "./iso.js";
 import { tyName, tyIdx, ROWS, groundTags } from "./battle_log.js";
 import { KEY_POSES } from "./key_poses.js";
 import { civDye, dyeFor } from "./r3d/hd2d/civdye.js";
+import { bannerOf, ownerColor, darken, BANNER_FOOT } from "./banner.js";
 
 export const FRAME_W = 1280;
 export const FRAME_H = 800;
@@ -64,6 +65,67 @@ export const COLORS = {
   azure: ["#4a74d8", "#17368a"],
   gules: ["#d4433b", "#8a1c1c"],
 };
+
+/** Each side's colours for its rings, its bars' underline and its standard: its player's colour (the
+ *  map's borders and banners) and that colour darkened; the side's Azure or Gules where the side has
+ *  no player. */
+export function sideColors(sides, me) {
+  return [0, 1].map((side) => {
+    const p = sides?.[side]?.player;
+    if (p === null || p === undefined) return side === me ? COLORS.azure : COLORS.gules;
+    const c = ownerColor(p);
+    return [c, darken(c, 0.5)];
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// The camera: which part of the field the frame shows, and how large. World point (cx, cy) is
+// drawn at frame point (fx, fy), `z` frame px an art px. The plan and the report see the whole
+// field at 1x (`CAM_1X`); the battle is watched closer (`watchCam`), at a scale the canvas's
+// supersampling turns into whole device pixels (battle.js `fit`), so the pixel art stays sharp.
+
+export const CAM_1X = Object.freeze({ z: 1, cx: 640, cy: 400, fx: 640, fy: 400 });
+
+/** How close the battle is watched: 3 device px an art px under the usual supersampling of 2. A
+ *  battle at a city is watched at `WATCH_ZOOM_CITY` (4 device px an art px at 3), so the city
+ *  behind the defenders stays in the frame. */
+export const WATCH_ZOOM = 1.5;
+export const WATCH_ZOOM_CITY = 4 / 3;
+
+/** The frame's band the watched field is fitted into: under the top panels, over the ticker. */
+export const WATCH_BAND = { top: 92, bottom: 688 };
+
+/** The watch screen's camera for geometry `G`: the field (its top lane's heads to its bottom edge)
+ *  centred in `WATCH_BAND`, at `WATCH_ZOOM`; at a city (`city`) at `WATCH_ZOOM_CITY`, moved
+ *  toward the city. */
+export function watchCam(G, city = false) {
+  const top = G.y0 - 116;
+  const bottom = G.y0 + (G.L - 0.5) * G.pitch + 10;
+  return { z: city ? WATCH_ZOOM_CITY : WATCH_ZOOM, cx: G.cx + (city ? 60 : 0), cy: (top + bottom) / 2, fx: FRAME_W / 2, fy: (WATCH_BAND.top + WATCH_BAND.bottom) / 2 };
+}
+
+/** The canvas's supersampling for zoom `z` on a screen of `px` device px a frame px: a whole
+ *  number of canvas pixels an art pixel (`n * z` whole), at least `px` where that stays at most
+ *  4 (else the browser scales the rest up). */
+export function superOf(z, px) {
+  const den = Math.abs(z * 3 - Math.round(z * 3)) < 1e-6 && !Number.isInteger(z * 2) ? 3 : Number.isInteger(z) ? 1 : 2;
+  const cap = den === 1 ? 3 : den === 2 ? 4 : 3;
+  let n = den;
+  while (n < px - 0.01 && n + den <= cap) n += den;
+  return n;
+}
+
+/** The camera `u` (0..1) of the way from `a` to `b`. */
+export function camLerp(a, b, u) {
+  const m = (k) => a[k] + (b[k] - a[k]) * u;
+  return { z: m("z"), cx: m("cx"), cy: m("cy"), fx: m("fx"), fy: m("fy") };
+}
+
+/** World point `p` as a frame point under camera `cam`. */
+export const camToFrame = (cam, [x, y]) => [cam.fx + (x - cam.cx) * cam.z, cam.fy + (y - cam.cy) * cam.z];
+
+/** Frame point `p` as a world point under camera `cam`. */
+export const camToWorld = (cam, [x, y]) => [cam.cx + (x - cam.fx) / cam.z, cam.cy + (y - cam.fy) / cam.z];
 
 // ---------------------------------------------------------------------------------------------
 // Images
@@ -231,7 +293,7 @@ export function geom(lanes) {
  *  shift a lane, the middle of the lanes' feet and the highest the top lane's may stand; `lift`
  *  how far the light reaches above the field (the top lane's figures stand into it); `label` how
  *  far above the bottom edge the ranks' names stand (between the bottom lane's rings and it). */
-const FIELD = { gap: 72, colW: 112, shear: 18, y0: 357, top: 246, lift: 64, label: 9 };
+const FIELD = { gap: 64, colW: 100, shear: 18, y0: 357, top: 246, lift: 64, label: 9 };
 
 const tileTL = (G, d, l) => [G.ox + (d - l) * 96 - 96, G.oy + (d + l) * 48];
 
@@ -446,11 +508,18 @@ function sceneryOf(G, plot, from, sides) {
       out.push({ key, x, y, base: y + 96 });
     }
   if (city) out.push(city);
-  return out.map((s) => {
+  // each side's standard, behind its rear rank: in the middle lane, or, behind a city's defenders,
+  // in the bottom lane (the city stands behind the top ones)
+  const standards = [0, 1].map((side) => {
+    const lane = side === 1 && city ? G.lanes[1] - 0.75 : (G.lanes[side] - 1) / 2;
+    const [x, y] = fieldPt(G, side, lane, 2.75, 4);
+    return { standard: side, x: Math.round(x), base: Math.round(y) };
+  });
+  return [...out.map((s) => {
     // sunk into the falloff: the dark of the ground under it, in steps
     const a = darkAt(G, s.x + 96, s.y + 64) * (s.city ? 0.8 : 1);
     return { ...s, dark: Math.round(a * 5) / 5 };
-  });
+  }), ...standards];
 }
 
 const TREE_PAD = 24;
@@ -471,8 +540,27 @@ export class Stage {
     this.model = null;
     this.G = geom([2, 2]);
     this.scenery = [];
-    /** The viewer's side: its rings and cells are Azure, the other side's Gules. */
+    /** The viewer's side: its cells are Azure, the other side's Gules. */
     this.me = 0;
+    /** Each side's colours (`sideColors`): its player's. */
+    this.cols = [COLORS.azure, COLORS.gules];
+    /** The camera (`CAM_1X`, `watchCam`), and the zoom the screen shown watches at (battle.js
+     *  `fit` supersamples the canvas for it). */
+    this.cam = CAM_1X;
+    this.zoom = 1;
+  }
+
+  /** Sets the camera. */
+  setCam(cam) {
+    this.cam = cam ?? CAM_1X;
+  }
+
+  /** World point `p` on the frame, and back (the screens' pointer tests and tooltips). */
+  toFrame(p) {
+    return camToFrame(this.cam, p);
+  }
+  toWorld(p) {
+    return camToWorld(this.cam, p);
   }
 
   /** Supersamples the canvas `n` times (1-3): every drawing stays in frame coordinates under
@@ -486,10 +574,12 @@ export class Stage {
     this.g.imageSmoothingEnabled = false;
   }
 
-  /** Sets the base transform: frame coordinates, offset by (dx, dy) frame px. */
+  /** Sets the base transform: world coordinates under the camera, offset by (dx, dy) world px. */
   base(dx = 0, dy = 0) {
     const n = this.n;
-    this.g.setTransform(n, 0, 0, n, n * dx, n * dy);
+    const { z, cx, cy, fx, fy } = this.cam;
+    const k = n * z;
+    this.g.setTransform(k, 0, 0, k, n * (fx - cx * z) + k * dx, n * (fy - cy * z) + k * dy);
   }
 
   /** The board of `model` ({plot, from, sides, lanes}); kept while the model's ground and lanes
@@ -497,7 +587,8 @@ export class Stage {
   setBoard(model) {
     this.model = model;
     this.G = geom(model.lanes);
-    const key = JSON.stringify([model.plot, model.from, model.lanes, this.me]);
+    this.cols = sideColors(model.sides, this.me);
+    const key = JSON.stringify([model.plot, model.from, model.lanes, this.me, model.sides?.map((s) => s?.player ?? null)]);
     if (key === this.boardKey && this.board) return;
     this.boardKey = key;
     this.board = this.buildBoard();
@@ -507,7 +598,7 @@ export class Stage {
   /** The ground, lit as a diorama: tiles over the whole frame (the attacker's plot's terrain on
    *  its half, the defender's on the other), the ground off the field a little darker and falling
    *  off into the dark towards the frame's edges, a warm pool of light on the field; each side's
-   *  block of cells outlined in its colour, the contact line between the fronts in gold. */
+   *  block of cells outlined in its player's colour, the contact line between the fronts in gold. */
   buildBoard() {
     const { plot, from } = this.model;
     const G = this.G;
@@ -557,7 +648,7 @@ export class Stage {
     // the sides' blocks: a faint tint, cream hairlines between the cells, the outline in the side's colour
     for (const side of [0, 1]) {
       const B = blockOf(G, side);
-      const col = (side === this.me ? COLORS.azure : COLORS.gules)[0];
+      const col = this.cols[side][0];
       g.save();
       path(B.corners);
       g.globalAlpha = LIGHT.tint;
@@ -609,7 +700,7 @@ export class Stage {
     const g = this.g;
     const G = this.G;
     g.save();
-    g.font = "15px Herald, Georgia, serif";
+    g.font = `${15 / this.cam.z}px Herald, Georgia, serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     for (const side of [0, 1])
@@ -626,7 +717,7 @@ export class Stage {
         g.fillStyle = "#05040c";
         g.fillText(t, x + 1, y + 1);
         g.globalAlpha = 0.92;
-        g.fillStyle = side === this.me ? "#bcd0ff" : "#ffc2b8";
+        g.fillStyle = "#f3ead2";
         g.fillText(t, x, y);
       }
     g.restore();
@@ -642,8 +733,9 @@ export class Stage {
    *  `{type: "float", x, y, text, kind ("dmg", "crit", "heal", "miss"), t}`, `t` its progress 0..1. */
   draw(sc) {
     const g = this.g;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.base();
-    g.clearRect(0, 0, FRAME_W, FRAME_H);
     if (!this.board) return;
     if (sc.shake) this.base(Math.round(sc.shake[0]), Math.round(sc.shake[1]));
     g.drawImage(this.board, 0, 0);
@@ -654,7 +746,8 @@ export class Stage {
     const items = [...this.scenery.map((s) => ({ s, base: s.base })), ...figs.filter((f) => !f.fallen).map((f) => ({ f, base: f.y }))];
     items.sort((a, b) => a.base - b.base);
     for (const it of items) {
-      if (it.s) {
+      if (it.s?.standard !== undefined) this.standard(it.s);
+      else if (it.s) {
         const im = IMG.get(it.s.key);
         if (im) g.drawImage(darkImage(it.s.key, im, it.s.dark), it.s.x, it.s.y + 128 - im.height - (it.s.city ? 10 : 0));
       } else this.fig(it.f);
@@ -664,10 +757,35 @@ export class Stage {
     for (const e of sc.fx ?? []) drawFx(g, e);
   }
 
-  /** A unit's ground mark: a soft contact shadow, then its side's ring with a faint fill. */
+  /** A side's standard (`buildScenery`): its player's banner, planted behind its rear rank on a
+   *  soft shadow. */
+  standard(s) {
+    const g = this.g;
+    const side = s.standard;
+    const p = this.model?.sides?.[side]?.player;
+    if (p === null || p === undefined) return;
+    const im = bannerOf(p);
+    g.save();
+    g.fillStyle = "#05040c";
+    g.globalAlpha = 0.3;
+    g.beginPath();
+    g.ellipse(s.x + 2, s.base + 1, 11, 4, 0, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha = 1;
+    // the flag flies away from the enemy: the attacker's toward the left
+    if (side === 0) {
+      g.translate(s.x + BANNER_FOOT[0], 0);
+      g.scale(-1, 1);
+      g.drawImage(im, 0, s.base - BANNER_FOOT[1]);
+    } else g.drawImage(im, s.x - BANNER_FOOT[0], s.base - BANNER_FOOT[1]);
+    g.restore();
+  }
+
+  /** A unit's ground mark: a soft contact shadow, then its side's ring (its player's colour) with a
+   *  faint fill. */
   ring(f) {
     const g = this.g;
-    const [c0, c1] = f.side === this.me ? COLORS.azure : COLORS.gules;
+    const [c0, c1] = this.cols[f.side];
     const w = f.large ? 70 : 34;
     const h = f.large ? 30 : 15;
     const a = f.ringAlpha ?? f.alpha ?? 1;
@@ -733,7 +851,7 @@ export class Stage {
       g.fillStyle = HP_LIGHT[col] ?? "rgba(255, 255, 255, 0.45)";
       g.fillRect(x, y, fw, 1);
     }
-    g.fillStyle = (f.side === this.me ? COLORS.azure : COLORS.gules)[0];
+    g.fillStyle = this.cols[f.side][0];
     g.fillRect(x, y + 5, w, 1);
     if (f.odds && f.odds !== "0%") {
       g.font = "10px Herald, Georgia, serif";

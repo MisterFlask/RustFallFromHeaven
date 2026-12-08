@@ -54,39 +54,59 @@ const KIND = { strike: "Strike", charge: "Charge", stab: "Stab", shoot: "Shoot",
 const SPELL = { maelstrom: "SPELL_MAELSTROM", snowfall: "SPELL_SNOWFALL" };
 const TERRAIN = { grassland: "TERRAIN_GRASS", plains: "TERRAIN_PLAINS", desert: "TERRAIN_DESERT", tundra: "TERRAIN_TUNDRA", marsh: "TERRAIN_MARSH" };
 
-const ATT = { player: 0, shown_player: 0, civ: "CIVILIZATION_GRIGORI", label: "1st Army", army: 3, garrison_of: null };
+const ATT = { player: 0, shown_player: 0, civ: "CIVILIZATION_GRIGORI", leader: "LEADER_CARDITH", label: "1st Army", army: 3, garrison_of: null };
 const CITY = { id: 7, name: "Strages", owner: 1, size: 6, defense_pct: 50 };
+
+/** The sides' pools: each puts 5 places in its line (the rules' largest squad, a large unit 2) and
+ *  keeps a unit or two out of it, of roles already in the line so the auto formation picks the line
+ *  shown. */
+const U = Sc.UNITS;
+const lv = (u, level) => ({ ...u, level });
+const POOLS = {
+  field: {
+    att: [lv(U.champion(), 4), U.elephant(), U.longbow(), U.mage(), U.catapult(), U.axeman(), U.axeman()],
+    def: [U.hillgiant(), lv(U.swordsman(), 2), U.longbow(), U.adept(), U.archer(), U.hunter()],
+  },
+  forest: {
+    att: [lv(U.champion(), 4), U.longbow(), U.mage(), U.priest(), U.assassin(), U.axeman()],
+    def: [lv(U.ranger(), 3), U.archer(), U.disciple(), U.horsearcher(), U.hunter(), U.archer()],
+  },
+  city: {
+    att: [lv(U.champion(), 4), U.longbow(), U.catapult(), U.mage(), U.axeman(), U.catapult(), U.axeman()],
+    def: [lv(U.ranger(), 3), U.archer(), U.adept(), U.archer(), U.axeman(), U.axeman()],
+  },
+};
 
 const SCENARIOS = {
   field: {
-    sc: Sc.SCENARIOS.open,
-    text: "The 1st Army (Grigori) meets a Calabim host on open grassland: 12 units for 10 slots against 11.",
-    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", label: "Calabim host", army: 9, garrison_of: null },
+    sc: { ...Sc.SCENARIOS.open, ...POOLS.field },
+    text: "The 1st Army (Grigori) meets a Calabim host on open grassland: five places a side, a Hill Giant filling two.",
+    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Calabim host", army: 9, garrison_of: null },
   },
   forest: {
-    sc: Sc.SCENARIOS.forest,
+    sc: { ...Sc.SCENARIOS.forest, ...POOLS.forest },
     text: "The 1st Army attacks a Calabim warband holding a forest: arrows deal half, no flanking.",
-    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", label: "Calabim warband", army: 11, garrison_of: null },
+    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Calabim warband", army: 11, garrison_of: null },
   },
   hills: {
-    sc: { ...Sc.SCENARIOS.forest, ground: { terrain: "plains", feature: "none", hills: true, city: false, cityDef: 50 } },
+    sc: { ...Sc.SCENARIOS.forest, ...POOLS.forest, ground: { terrain: "plains", feature: "none", hills: true, city: false, cityDef: 50 } },
     text: "The 1st Army attacks a Calabim warband on a hill: the attackers deal 25% less, the defenders' arrows 25% more.",
-    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", label: "Calabim warband", army: 11, garrison_of: null },
+    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Calabim warband", army: 11, garrison_of: null },
   },
   raid: {
     sc: {
       ground: { terrain: "plains", feature: "none", hills: false, city: true, cityDef: 20 },
-      att: Sc.SCENARIOS.city.att,
-      def: [Sc.UNITS.archer(), Sc.UNITS.axeman(), Sc.UNITS.disciple()],
+      att: POOLS.city.att,
+      def: [U.archer(), U.axeman(), U.disciple()],
     },
     text: "The 1st Army storms Strages, held by three units behind walls at 20%: the city should fall.",
-    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", label: "Strages", army: null, garrison_of: CITY.id },
+    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Strages", army: null, garrison_of: CITY.id },
     city: { ...CITY, defense_pct: 20, size: 3 },
   },
   city: {
-    sc: Sc.SCENARIOS.city,
-    text: "The 1st Army assaults Strages, a Calabim city behind walls at 50%: the walls cost two slots; their arrows strike the first attacker as it comes in.",
-    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", label: "Strages", army: null, garrison_of: CITY.id },
+    sc: { ...Sc.SCENARIOS.city, ...POOLS.city },
+    text: "The 1st Army assaults Strages, a Calabim city behind walls at 50%: their arrows strike the first attacker as it comes in.",
+    def: { player: 1, shown_player: 1, civ: "CIVILIZATION_CALABIM", leader: "LEADER_FLAUROS", label: "Strages", army: null, garrison_of: CITY.id },
     defStrike: { pct: 15 },
   },
 };
@@ -94,18 +114,15 @@ const SCENARIOS = {
 // ---------------------------------------------------------------------------------------------
 // The set-up
 
+/** A side's places and lanes: the rules' squad at its largest (ENGAGEMENT_SQUAD_PLACES, docs/ENGAGEMENTS.md,
+ *  "The field"): 5 places on 3 lanes, whatever the ground. */
+const PLACES = 5;
+const LANES = 3;
+
 function groundOf(g, city = CITY) {
-  const fr = En.frontage(g);
+  const fr = { ...En.frontage(g), slots: { att: PLACES, def: PLACES }, lanes: { att: LANES, def: LANES } };
   const terrain = TERRAIN[g.terrain];
   const forest = g.feature === "forest" || g.feature === "jungle";
-  const change = (side) => {
-    const out = [];
-    if (g.hills) out.push({ src: "Hills", delta: -2 });
-    if (forest) out.push({ src: "Feature", feature: `FEATURE_${g.feature.toUpperCase()}`, delta: -2 });
-    else if (!g.hills) out.push({ src: "Terrain", terrain, delta: En.TERRAINS[g.terrain].slots });
-    if (side === 0 && g.city) out.push({ src: "CityDefense", pct: g.cityDef, next_at: (Math.floor(g.cityDef / 25) + 1) * 25, delta: -Math.floor(g.cityDef / 25) });
-    return out;
-  };
   // Each rule with its reach as the host sends it (the rules' `GroundRule::reach`): the side
   // (null: both), the action kinds (null: all), the first round only.
   const rule = (kind, pct, side, kinds, first_round = false) => ({ kind, pct, side, kinds, first_round });
@@ -121,7 +138,7 @@ function groundOf(g, city = CITY) {
     plot,
     from: { x: 30, y: 18, terrain: "TERRAIN_GRASS", feature: null, hills: false, river_crossing: false, city: null },
     ground: { city: fr.ground.city, forest: fr.ground.forest, hills: fr.ground.hills, flanking: fr.ground.flanking, rules },
-    slots: [fr.slots.att, fr.slots.def].map((total, side) => ({ base: 8, changes: change(side), total, river_only: 0 })),
+    slots: [fr.slots.att, fr.slots.def].map((total) => ({ base: total, changes: [], total, river_only: false })),
     lanes: [fr.lanes.att, fr.lanes.def],
   };
 }
@@ -163,8 +180,10 @@ function fighterOf(u, side, b, unit, owner) {
     actions,
     bonus_action: (u.tier ?? 0) >= 4 || !!u.hero,
     spell: u.role === "arcane" && u.spell ? SPELL[u.spell] : null,
-    dodge: R.dodge ?? 0,
-    crit_bonus: R.critBonus ?? 0,
+    // the prototype's miss and crit chances (10 each) and its roles' dodge and crit bonus
+    accuracy: 90,
+    evasion: R.dodge ?? 0,
+    crit: 10 + (R.critBonus ?? 0),
     anti_flank: !!R.guard,
     withdraw_pct: u.wd ?? 0,
     combat_limit: u.lim ?? 100,
@@ -249,7 +268,7 @@ function logOf(key, def, F, sc, g, seed, { id, defStrike }) {
   if (defStrike) {
     // The walls' archers strike the first attacker in the front row as it comes in (the
     // prototype has no opening: the strike's damage is its start damage, the event says so).
-    const striker = F.find((f) => f.side === 1 && f.lane !== null && f.role === "COMBATROLE_ARCHER");
+    const striker = F.find((f) => f.side === 1 && f.lane !== null && sc.def[f.b - sc.att.length]?.role === "archer");
     const target = F.filter((f) => f.side === 0 && f.row === 0).sort((a, b) => a.lane - b.lane)[0];
     damage[target.b] = defStrike.pct;
     const hp = Math.round((target.max_hp * (100 - defStrike.pct)) / 100);
@@ -324,6 +343,7 @@ function logOf(key, def, F, sc, g, seed, { id, defStrike }) {
     sides: [ATT, def].map((s, side) => ({
       player: s.player,
       civ: s.civ,
+      leader: s.leader,
       label: s.label,
       slots: g.slots[side].total,
       lanes: g.lanes[side],
