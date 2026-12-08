@@ -497,8 +497,9 @@ missing ("Needs Astronomy."). Units in a transport are listed under it.
 On the isometric and HD-2D maps the selection's card has a portrait for every selected unit, and
 a click on one opens that unit's card (the owner's request, 2026-11-29: "give portraits for all
 the units in the description widget and allow the user to click on one to see all its
-characteristics"; `units.js` `renderCard`). Every unit of the plot is drawn once: the selected
-ones in the card, the others in the strip. Several units selected:
+characteristics"; `units.js` `renderCard`). Several selected: the selected units in the card, the
+others in the strip; one selected: every unit of the plot in the strip, the selected one lit.
+Several units selected:
 in place of one unit's portrait and numbers, a gallery of the selected units' portraits (each its
 figure on the painted meadow, with its health, a pip for its moves, a mark for a promotion
 waiting or what it is doing; a unit aboard dashed), grouped by squad under the squads' numerals,
@@ -508,9 +509,13 @@ title, its portrait, its numbers and its promotions' seals. A click on a portrai
 on the focused one; on a phone, where the big portrait is hidden, the name line's `details`)
 opens that unit's Unit Card in a dialog (`openUnitCard`, below); Ctrl-click on a gallery tile
 takes the unit out of the selection, and dragging it onto another squad's group moves it there.
-The plot's other units of yours (not selected) are a strip of icons standing over the card, as
-Civ4's unit buttons (click: its group; Ctrl-click: add it; drag onto another squad), inside the
-card under the gallery on a phone, labelled `Not selected`; no strip when every unit is selected.
+The plot's units of yours are a strip of icons standing over the card, as Civ4's unit buttons
+(click: its group; Ctrl-click: add it; drag onto another squad), inside the card under the gallery
+on a phone. With one unit selected the strip holds all of them, grouped by squad with the units in
+no squad after the squads, the selected one lit, labelled `Here` (2026-12-07, the owner's report:
+with an escorted settler selected, the strip showed its squad and not the settler); with several,
+the ones not selected, labelled `Not selected`. No strip when the plot holds one unit of yours or
+every unit is selected.
 A portrait's or a chip's tooltip is short: the unit's name, `Level L · m/M moves` (with
 `· H% health` when it is hurt), and what a click does (`Click: its card. Ctrl-click: take it out
 of the selection.`, `Click: select its group. Ctrl-click: add it to the selection.`; `Tap: ...`

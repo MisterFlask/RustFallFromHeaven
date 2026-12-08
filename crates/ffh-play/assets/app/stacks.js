@@ -1,6 +1,6 @@
 // The stacks on the map, computed without the DOM (tested by assets/test/stacks.test.mjs): each
 // tile's stack (head unit and its state: docs/ART.md 10.1, drawn by the HD-2D and 3D maps' dressing;
-// the units of its squad the HD-2D map draws as figures), the units' moves since the last view (the isometric map's move slide),
+// the units of its squad and those in no squad beside it, which the HD-2D map draws as figures), the units' moves since the last view (the isometric map's move slide),
 // and a stack's force, its owner's relation to the viewer and its threat (the HD-2D stack tags).
 
 /** Civ4's activities as the art's state marks (ui/mark_<state>). Fortified units sleep in C++
@@ -56,15 +56,26 @@ export function stackHead(units, me, selected, data) {
   return headUnit(units, me, selected, (u) => unitRating(data, u));
 }
 
-/** The units drawn for a stack whose head is `head` (`headUnit`): the units of the head's squad
- *  (those on the tile with its `stand.rank`), ordered by their cell; a head that stands in no squad
- *  (a ship, a worker, a carried unit) alone. So an unselected stack shows its strongest squad, and
- *  one with a unit selected shows that unit's squad, or that unit alone. */
-export function stackFigures(units, head) {
+/** At most this many units in no squad stand with a stack's figures (`stackFigures`). */
+export const LOOSE_FIGURES = 3;
+
+/** The units drawn for a stack whose head is `head` (`headUnit`): a squad, then the units in no
+ *  squad that stand beside it. The squad is the head's (the units on the tile with its
+ *  `stand.rank`), or, for a head in no squad, the tile's front squad (the lowest rank), ordered by
+ *  their cell. The units in no squad (a settler, a worker, a great person) follow, up to
+ *  LOOSE_FIGURES of them: the head first when it is one, then in the view's order. Only units for
+ *  which `beside(u)` holds stand together (the HD-2D map: land units that are not carried); a head
+ *  for which it does not (a ship, a carried unit) is drawn alone. So a settler with an escort shows
+ *  beside it whichever of them is selected, and an unselected stack shows its strongest squad. */
+export function stackFigures(units, head, beside = (u) => u.transport === null || u.transport === undefined) {
   if (!head) return [];
-  if (!head.stand) return [head];
-  const rank = head.stand.rank;
-  return units.filter((u) => u.stand && u.stand.rank === rank).sort((a, b) => a.stand.cell - b.stand.cell);
+  if (!beside(head)) return [head];
+  let rank = head.stand ? head.stand.rank : null;
+  if (rank === null) for (const u of units) if (u.stand && beside(u) && (rank === null || u.stand.rank < rank)) rank = u.stand.rank;
+  const squad = rank === null ? [] : units.filter((u) => u.stand && u.stand.rank === rank).sort((a, b) => a.stand.cell - b.stand.cell);
+  const loose = units.filter((u) => !u.stand && u !== head && beside(u));
+  if (!head.stand) loose.unshift(head);
+  return squad.concat(loose.slice(0, LOOSE_FIGURES));
 }
 
 /** Whether an own stack is ready (the maps' ready dot): with its head selected, whether the head can

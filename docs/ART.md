@@ -854,7 +854,8 @@ survey zoom only the chip is drawn. This is the references' "1 Rome" label.
   unit; else the front unit of the strongest squad on the tile (of the units that stand in a squad,
   the lowest rank, then the lowest cell: docs/ENGAGEMENTS.md "Squads"); else, on a tile with no
   squad, your unit that can move, or the best defender of a foreign stack. The HD-2D map draws the
-  head's whole squad, one figure per unit (docs/HD2D.md, "Squads and banners").
+  head's whole squad, one figure per unit, and the land units in no squad beside it (docs/HD2D.md,
+  "Squads and banners").
 - **Overlays** (`units/stack.js`), in the corners and on the top edge: the count chip (top-left,
   top-right in a city), a gold hero pip beside it, a 12x1 health bar in a void frame on the top edge
   (only when hurt or selected: cream above 50%, ochre from 25%, crimson below), state marks

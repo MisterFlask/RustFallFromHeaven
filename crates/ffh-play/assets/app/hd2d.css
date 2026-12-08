@@ -378,6 +378,7 @@ html.iso.hd2d button.action.tile:hover:not([disabled]) { box-shadow: 0 2px 4px r
 /* The plot's units: small rounded tiles. */
 html.iso.hd2d button.unit-chip { border: 2px solid #8a5f1e; border-radius: 7px; background: linear-gradient(180deg, rgba(75, 51, 30, 0.94), rgba(42, 26, 14, 0.94)); background-clip: padding-box; box-shadow: 0 0 0 1px var(--hd-outline); }
 html.iso.hd2d button.unit-chip:hover:not([disabled]) { border-color: var(--hd-gold-lt); background: linear-gradient(180deg, rgba(100, 69, 41, 0.95), rgba(58, 37, 19, 0.95)); background-clip: padding-box; box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow); }
+html.iso.hd2d button.unit-chip.selected { border-color: var(--hd-gold-lt); background: linear-gradient(180deg, rgba(120, 84, 40, 0.96), rgba(66, 42, 18, 0.96)); background-clip: padding-box; box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow); }
 html.iso.hd2d .iso-seal { box-shadow: 0 0 0 1px var(--hd-outline); }
 html.iso.hd2d .iso-seal:not(.bad) { background: radial-gradient(circle at 35% 30%, #3f6fae, #173563); }
 html.iso.hd2d .strip-num { background: rgba(35, 22, 12, 0.95); border-radius: 3px; }
