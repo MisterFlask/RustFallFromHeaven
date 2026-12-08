@@ -1604,6 +1604,9 @@ loop {
 `move`, `mission`, `do_command`, `join_group`, `auto_mission`, `push_order`, `pop_order`,
 `do_task`, `army_form {units}`, `army_split {units}`, `army_join {units, army}`,
 `army_garrison {units}`, `army_rename {army, name}`, `army_disband {army}`, `army_upgrade {army}`,
+`bind_summon {units, spell}` (docs/ENGAGEMENTS.md, "Summons": `spell` a battle summon `SpellType`,
+by name or index, binds it to the units that know it; null releases their summons; refused with
+"bound already", "no caster here knows this summon" or "no summon to release"),
 `army_tactic {army, tactic}` and `garrison_tactic {city, tactic}` (battle tactics, docs/TACTICS.md:
 `tactic` a `BattleTacticType`, by name (`"TACTIC_CHARGE"`) or index; the army, or the city's
 garrison, fights in it from the start of your next turn (`tactic_next` until then; setting the

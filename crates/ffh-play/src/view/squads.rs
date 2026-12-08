@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use ffh_core::army::{SquadBody, SquadLayout};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
+use ffh_data::UnitType;
 
 use crate::json::Json;
 use crate::view::{city_name, Viewer};
@@ -54,12 +55,21 @@ impl Stand {
     }
 }
 
+/// Where the listed units stand ([`stands`]) and the bound summons of the listed casters
+/// (`ffh_core::army::SummonCell`, by caster: its type and stand, in the caster's squad's rank).
+#[derive(Default)]
+pub struct Stands {
+    pub units: BTreeMap<UnitId, Stand>,
+    pub summons: BTreeMap<UnitId, Vec<(UnitType, Stand)>>,
+}
+
 /// Where each of `units` (the view's unit list) that stands in a squad stands: the layouts as the
 /// rules have them now ([`Game::squad_layouts_at`], once per owner and plot), every owner's squads
 /// on a plot ranked together by the summed attack rating of their listed units (a large unit
 /// counts double; ties: owners by id, then the layouts' order). Units of a squad not in `units`
-/// count for nothing; a squad with no listed unit takes no rank. Units in no squad are absent.
-pub fn stands(v: &Viewer, units: &[UnitId]) -> BTreeMap<UnitId, Stand> {
+/// count for nothing; a squad with no listed unit takes no rank. Units in no squad are absent. A
+/// listed caster's bound summons stand in its squad's free cells, drawn with it.
+pub fn stands(v: &Viewer, units: &[UnitId]) -> Stands {
     let g = v.g;
     let listed: BTreeSet<UnitId> = units.iter().copied().collect();
     // Each plot with a listed squad unit, and its owners there (ascending).
@@ -71,10 +81,11 @@ pub fn stands(v: &Viewer, units: &[UnitId]) -> BTreeMap<UnitId, Stand> {
             }
         }
     }
-    let mut out = BTreeMap::new();
+    let mut out = Stands::default();
     for (plot, owners) in at {
-        // (strength, [(unit, cell, large)]) of each squad with a listed unit, in the rules' order.
-        let mut ranked: Vec<(i64, Vec<(UnitId, u8, bool)>)> = Vec::new();
+        // (strength, [(unit, cell, large)], its listed casters' summons) of each squad with a
+        // listed unit, in the rules' order.
+        let mut ranked: Vec<(i64, Vec<(UnitId, u8, bool)>, Vec<ffh_core::army::SummonCell>)> = Vec::new();
         for p in owners {
             for l in g.squad_layouts_at(p, plot) {
                 let members: Vec<(UnitId, u8, bool)> = l.units().into_iter().filter(|(u, _)| listed.contains(u)).map(|(u, c)| (u, c, g.unit_engage_large(u))).collect();
@@ -82,14 +93,19 @@ pub fn stands(v: &Viewer, units: &[UnitId]) -> BTreeMap<UnitId, Stand> {
                     continue;
                 }
                 let strength = members.iter().map(|&(u, _, large)| g.unit_attack_rating(u) as i64 * (1 + large as i64)).sum();
-                ranked.push((strength, members));
+                let summons = g.squad_summon_cells(&l).into_iter().filter(|s| listed.contains(&s.caster)).collect();
+                ranked.push((strength, members, summons));
             }
         }
         // Stable: ties keep the rules' order.
-        ranked.sort_by_key(|(s, _)| std::cmp::Reverse(*s));
-        for (rank, (_, members)) in ranked.into_iter().enumerate() {
+        ranked.sort_by_key(|(s, _, _)| std::cmp::Reverse(*s));
+        for (rank, (_, members, summons)) in ranked.into_iter().enumerate() {
             for (u, cell, large) in members {
-                out.insert(u, Stand { rank: rank as u32, cell, large });
+                out.units.insert(u, Stand { rank: rank as u32, cell, large });
+            }
+            for s in summons {
+                let stand = Stand { rank: rank as u32, cell: s.cell, large: g.d.units[s.unit_type].large };
+                out.summons.entry(s.caster).or_default().push((s.unit_type, stand));
             }
         }
     }
@@ -117,7 +133,13 @@ fn layout_json(g: &Game, owner: PlayerId, l: &SquadLayout, num: u32) -> Json {
         SquadBody::Guard(c) => g.city_guard_cap(c),
         _ => g.player_squad_places(owner),
     };
-    let places: i32 = l.units().iter().map(|&(u, _)| 1 + g.unit_engage_large(u) as i32).sum();
+    // (A caster's bound summons take places of its squad: `Game::unit_squad_place_cost`.)
+    let places: i32 = l.units().iter().map(|&(u, _)| g.unit_squad_place_cost(u)).sum();
+    let summons: Vec<Json> = g
+        .squad_summon_cells(l)
+        .into_iter()
+        .map(|s| crate::jobj! { "cell" => s.cell, "type" => Json::idx(s.unit_type), "caster" => s.caster, "large" => g.d.units[s.unit_type].large })
+        .collect();
     crate::jobj! {
         "id" => l.squad,
         "num" => num,
@@ -131,13 +153,15 @@ fn layout_json(g: &Game, owner: PlayerId, l: &SquadLayout, num: u32) -> Json {
         "places" => places,
         "max_places" => max_places,
         "cells" => Json::Arr(l.cells.iter().map(|&c| Json::from(c)).collect()),
+        // Its casters' bound summons where its battles call them (docs/ENGAGEMENTS.md, "Summons").
+        "summons" => Json::Arr(summons),
     }
 }
 
 /// The human's squads on `plot` (all of its bodies there, or only `body`'s), in the rules' order:
 /// `[{id, num, body (its label), kind ("army" | "garrison" | "guard" | "loose"), army, city, auto, dealt, places,
 /// max_places, cells (9 unit ids or null, row * 3 + lane, row 0 the front; a large unit in both
-/// of its cells)}]`. Empty for a plot the human has no squads on (or another player's units).
+/// of its cells), summons ([{cell, type, caster, large}]: its casters' bound summons)}]`. Empty for a plot the human has no squads on (or another player's units).
 pub fn plot_squads(v: &Viewer, plot: PlotIdx, body: Option<SquadBody>) -> Json {
     let g = v.g;
     let layouts = g.squad_layouts_at(v.h, plot);

@@ -417,6 +417,21 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
         push("spell", enabled, command_cmd(units, CommandType::COMMAND_CAST, k, -1), extra);
     }
 
+    // Bound summons (docs/ENGAGEMENTS.md, "Summons"): one button per summon the selection's
+    // casters know, the strongest first: Release for one bound to every caster that knows it,
+    // else Bind. Neither takes a move or the turn's cast.
+    for (s, bound) in summon_choices(g, v.h, units) {
+        let (label, spell, bind) = if bound {
+            ("Release", None, "Your casters lose this [KW=KEYWORD_BOUND_SUMMON]bound summon[\\KW] until you bind one again.")
+        } else {
+            ("Bind", Some(s), "Your casters' [KW=KEYWORD_BOUND_SUMMON]bound summon[\\KW] becomes this one.")
+        };
+        // (Named for its unit: "Bind: Air Elemental".)
+        let name = d.spells[s].create_unit_type.map_or_else(|| crate::names::display(d, s).to_string(), |t| crate::names::display(d, t).to_string());
+        let extra = crate::jobj! { "spell" => Json::idx(s), "label" => format!("{label}: {name}"), "bind" => bind, "bound" => bound };
+        push("spell", true, Command::BindSummon { units: units.to_vec(), spell }.to_json(), extra);
+    }
+
     // Promotions.
     for p in d.promotions.keys() {
         let k = p.idx() as i32;
@@ -491,6 +506,26 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
 /// `targets` of `caster` ([`crate::view::cards::targets_json`]), `why` when it cannot be cast
 /// (`can`: the caster can cast it now, whatever its target), and a `cast_at` command at its first
 /// target (the client puts the picked one in). Returns whether it is enabled, and the command.
+/// The summons the casters among `units` (player `h`'s) know, the strongest first, each with
+/// whether it is bound to every one of them that knows it.
+fn summon_choices(g: &Game, h: PlayerId, units: &[UnitId]) -> Vec<(SpellType, bool)> {
+    let mut out: Vec<(SpellType, bool)> = Vec::new();
+    for &u in units {
+        if !g.units.contains(u) || g.units[u].owner != h {
+            continue;
+        }
+        for s in g.unit_known_summons(u) {
+            let bound = g.unit_bound_summon(u) == Some(s);
+            match out.iter_mut().find(|(t, _)| *t == s) {
+                Some(e) => e.1 &= bound,
+                None => out.push((s, bound)),
+            }
+        }
+    }
+    out.sort_by_key(|&(s, _)| std::cmp::Reverse(g.d.battle_summon_strength(s)));
+    out
+}
+
 fn targeted_action(v: &Viewer, caster: UnitId, s: SpellType, can: bool, targets: &[ffh_core::structs::SpellTarget], extra: &mut Json) -> (bool, Json) {
     let g = v.g;
     let kind = g.d.spells[s].target.expect("a targeted spell");

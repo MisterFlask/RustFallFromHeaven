@@ -52,7 +52,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ffh_data::{ActionKind, ROWS};
+use ffh_data::{ActionKind, SpellType, UnitType, ROWS};
 
 use crate::engagement::formation::{kind_pick_order, Side};
 use crate::army::ArmyDomain;
@@ -165,6 +165,16 @@ impl SquadLayout {
         let lanes: &[u8] = if size > 1 { &[0, 1] } else { &[1, 0, 2] };
         lanes.iter().map(|&l| row as u8 * SQUAD_LANES + l).find(|&c| self.fits(c, size))
     }
+}
+
+/// A bound summon as its caster's squad shows it ([`Game::squad_summon_cells`]).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct SummonCell {
+    pub caster: UnitId,
+    pub spell: SpellType,
+    pub unit_type: UnitType,
+    /// Its cell (a large one's first), `row * SQUAD_LANES + lane`.
+    pub cell: u8,
 }
 
 /// Where [`Game::squad_move`] puts a unit.
@@ -319,6 +329,36 @@ impl Game {
     /// The cells unit `u` fills in a squad: 2 for a large unit.
     fn squad_size(&self, u: UnitId) -> i32 {
         1 + self.d.units[self.units[u].unit_type].large as i32
+    }
+
+    /// Where the bound summons of layout `l`'s casters stand in it (docs/ENGAGEMENTS.md,
+    /// "Summons"), as its battles call them: those not lost this turn, the strongest first (then
+    /// their casters' cells), each in a free cell of the rows of its rank order, the lanes nearest
+    /// its caster's first (then the lower). A summon with no free cell is not shown.
+    pub fn squad_summon_cells(&self, l: &SquadLayout) -> Vec<SummonCell> {
+        let mut wants: Vec<(UnitId, u8, SpellType)> = Vec::new();
+        for (u, c) in l.units() {
+            if self.units.contains(u) {
+                for s in self.unit_battle_summons(u) {
+                    wants.push((u, c, s));
+                }
+            }
+        }
+        wants.sort_by_key(|&(_, c, s)| (std::cmp::Reverse(self.d.battle_summon_strength(s)), c));
+        let mut grid = l.clone();
+        let mut out = Vec::new();
+        for (caster, c, spell) in wants {
+            let Some(ty) = self.d.spells[spell].create_unit_type else { continue };
+            let size = 1 + self.d.units[ty].large as i32;
+            let near = c % SQUAD_LANES;
+            let mut lanes: Vec<u8> = (0..SQUAD_LANES).collect();
+            lanes.sort_by_key(|&x| ((x as i32 - near as i32).abs(), x));
+            let cell = self.d.engage_row_order(ty).iter().map(|&r| r.min(ROWS - 1) as u8).flat_map(|r| lanes.iter().map(move |&x| r * SQUAD_LANES + x)).find(|&cell| grid.fits(cell, size));
+            let Some(cell) = cell else { continue };
+            grid.put(caster, cell, size);
+            out.push(SummonCell { caster, spell, unit_type: ty, cell });
+        }
+        out
     }
 
     /// The places unit `u` takes in a squad of player `p`'s size: its own cells and the places

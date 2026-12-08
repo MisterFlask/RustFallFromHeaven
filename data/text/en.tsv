@@ -14983,6 +14983,8 @@ TXT_KEY_PROJECT_RITUAL_WORLDBREAK	Ritual: Worldbreak
 TXT_KEY_PROJECT_RITUAL_WORLDBREAK_HELP	On completion: Triggers Worldbreak.
 TXT_KEY_KEYWORD_AURA	Aura
 TXT_KEY_KEYWORD_AURA_REMINDER	Never cast.\nAt the start of your turn, your units on the caster's tile gain its effect.\nThe effect lasts until your next turn.
+TXT_KEY_KEYWORD_BOUND_SUMMON	Bound summon
+TXT_KEY_KEYWORD_BOUND_SUMMON_REMINDER	Stands with its caster and moves with it. Takes no orders and costs no upkeep.\nJoins every battle of its caster at full health, in a free place of its squad.\nIf it falls, it returns at the start of your next turn.\nA caster with no summon bound uses its strongest.
 TXT_KEY_KEYWORD_RITUAL	Ritual
 TXT_KEY_KEYWORD_RITUAL_REMINDER	Switching production loses all progress.\nCannot be hurried with gold.\nReveals this city's tile to all players while in production.
 TXT_KEY_KEYWORD_WORLD_RITUAL	World Ritual

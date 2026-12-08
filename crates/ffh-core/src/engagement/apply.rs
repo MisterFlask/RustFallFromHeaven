@@ -124,6 +124,9 @@ impl Game {
             spared = crate::ffh::cards::economy::spare_saved(r, &saved);
             &spared
         };
+        // A bound summon that falls is lost until its owner's next turn (summons.rs).
+        let fell: Vec<UnitId> = (0..n).filter(|&i| r.killed(i)).map(|i| e.units[i]).collect();
+        self.engage_summons_fell(&fell);
         // Card: Rite of the Necropolis (docs/CARDS.md): the living units this battle kills on the
         // Necropolis's land, counted before they die; they rise as its Pyre Zombies after it.
         let risers = crate::ffh::cards::new_civs_2::necropolis_risers(self, to, r.kills.iter().map(|k| e.units[k.victim]));

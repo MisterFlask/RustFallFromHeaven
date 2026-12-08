@@ -43,6 +43,11 @@ spell (Enchanted Blade, Rust, ...: no caster casts it); the Summoner's 3/2 on a 
 through the rules (`Game::unit_squad_place_cost`), so the AI's armies leave them room without a
 decision of their own. Not done: the AI's attack odds still count no summon (docs/ENGAGEMENTS.md).
 
+Bound summons (same day; docs/ENGAGEMENTS.md, "Summons"): the AI binds nothing, so each caster uses
+its strongest summon (the rules' default), as before; a summon that falls is absent from that
+caster's battles until its owner's next turn, which `unit_battle_summons` already reports to the
+AI's estimates. No AI decision was added.
+
 ## War and peace churn, counted; the march on (2026-12-07; Phase 2; kept on judgment)
 
 docs/AI.md, Diplomacy, "The march on". The wars between civilizations that end in peace with no

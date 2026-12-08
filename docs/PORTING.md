@@ -91,6 +91,14 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **Bound summons** (the owner's decisions, 2026-12-08; docs/ENGAGEMENTS.md, "Summons"): a
+  caster uses exactly one summon, bound to it: its strongest by default, the one its owner binds on
+  the unit panel (Bind, at no move or cast), none once released (Release). It keeps its automatic
+  battle spells beside it. The summon is drawn standing with its caster on the map (glowing, in the
+  squad's cells its battles call it into) and on the squad board, takes no orders, costs no upkeep
+  and is never attacked apart from its caster; it joins each of the caster's battles at full health,
+  and one that falls is gone until its owner's next turn. In FFH2 a summon was cast each turn as a
+  map unit with a duration. Save format 88.
 - **Spells without micromanagement** (the owner's decisions, 2026-12-08: combat spells part of
   combat, summons a unit in each of the caster's battles, non-combat spells without buffing units
   one by one). Combat spells and battle summons were already so (docs/ENGAGEMENTS.md, "Battle

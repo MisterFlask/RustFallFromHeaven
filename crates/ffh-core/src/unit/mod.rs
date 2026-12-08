@@ -624,6 +624,13 @@ pub struct Unit {
     /// Not in C++: the promotions an aura gave it at its owner's last turn start
     /// (`Game::player_sync_auras`), which the next sync takes back when no caster gives them.
     pub aura_promotions: Vec<PromotionType>,
+    /// Not in C++: the summon spell its owner bound to this caster (docs/ENGAGEMENTS.md,
+    /// "Summons"); `None`: its strongest (`Game::unit_bound_summon`).
+    pub bound_summon: Option<SpellType>,
+    /// Not in C++: its owner released its summon; it calls none until one is bound again.
+    pub summon_released: bool,
+    /// Not in C++: its summon fell in a battle; it is back at its owner's next turn.
+    pub summon_lost: bool,
 }
 
 impl Unit {
@@ -818,6 +825,9 @@ impl Unit {
             wounds: 0,
             route: None,
             aura_promotions: Vec::new(),
+            bound_summon: None,
+            summon_released: false,
+            summon_lost: false,
         }
     }
 }

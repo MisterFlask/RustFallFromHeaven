@@ -1449,7 +1449,8 @@ function ownHelp(a) {
     const card = a.card !== undefined && a.card !== null ? effectsOf("TechType", a.card) : "";
     // Explore Lair: the odds for the selected units (view/explore.rs).
     const explore = a.explore ? exploreFull(a.explore, dname) : "";
-    return [card, effectsOf("SpellType", a.spell) || a.help || "", explore].filter(Boolean).join("[NEWLINE]");
+    // Bind or Release a bound summon (docs/ENGAGEMENTS.md, "Summons"): its line first.
+    return [a.bind ?? "", card, effectsOf("SpellType", a.spell) || a.help || "", explore].filter(Boolean).join("[NEWLINE]");
   }
   if (a.kind === "promotion") return effectsOf("PromotionType", a.promotion);
   if (a.kind === "upgrade") return effectsOf("UnitType", a.unit);
@@ -1570,6 +1571,18 @@ function describe(a) {
 function cardBadge(u) {
   if (u.card === null || u.card === undefined) return null;
   return h("span.badge.card", { tip: infoTip("TechType", u.card, { title: `Card: ${dname("TechType", u.card)}` }) }, `card: ${dname("TechType", u.card)}`);
+}
+
+/** A caster's bound summon (docs/ENGAGEMENTS.md, "Summons"; the view's `summon`): its unit and
+ *  count, "fallen" until the owner's next turn; its tooltip the summon spell's help. */
+function summonBadge(u, prefix = "summon: ") {
+  const s = u.summon;
+  if (!s) return null;
+  const n = s.n > 1 ? ` ×${s.n}` : "";
+  const what = s.type !== null && s.type !== undefined ? dname("UnitType", s.type) : dname("SpellType", s.spell);
+  const text = `${prefix}${what}${n}${s.lost ? " (fallen)" : ""}`;
+  const title = `Bound summon: ${what}${n}${s.lost ? ". Fallen: returns at the start of your next turn" : ""}`;
+  return h(s.lost ? "span.badge.summon.warn" : "span.badge.summon", { tip: infoTip("SpellType", s.spell, { title }) }, text);
 }
 
 /** The promotions with Wounded first (a hero's long row of seals may not all show). */
@@ -1785,6 +1798,7 @@ function stateChips(u) {
     automationBadge(u),
     armyBadge(u),
     u.summon_turns ? h("span.badge", `${u.summon_turns} turns left`) : null,
+    summonBadge(u),
     u.cargo?.length ? h("span.badge", `${u.cargo.length} aboard`) : null,
     u.transport !== null && u.transport !== undefined ? h("span.badge", "aboard") : null,
     act ? h("span.badge", humanize(act)) : null,
@@ -2047,6 +2061,7 @@ function unitRow(u, selected) {
       squadBadge(u),
       roleBadge(u),
       u.summon_turns ? h("span.badge", { title: "A summoned unit: turns left" }, `${u.summon_turns}t`) : null,
+      summonBadge(u),
       u.cargo?.length ? h("span.badge", { title: "Units on board" }, `${u.cargo.length} aboard`) : null,
       cardBadge(u),
     ),
@@ -2154,6 +2169,9 @@ export function renderPanel() {
   if (engage && !isoSkin()) status.push(engage);
   const army = armyLine();
   if (army) status.push(army);
+  // Bound summons (docs/ENGAGEMENTS.md, "Summons"): the selected casters' summons.
+  const summons = S.sel.units.map((id) => S.units.get(id)).filter((u) => u?.summon);
+  if (summons.length) status.push(h("div.summon-line", "Bound summon: ", summons.map((u) => summonBadge(u, ""))));
   // Waypoints (docs/ARMIES.md): a selected unit on its way ("Waypoint: the 2nd Army (3 turns)").
   const wpLine = S.sel.units.map((id) => details.get(id)?.waypoint_line).find(Boolean);
   if (wpLine) status.push(h("div.waypoint-line", { title: "Giving any manual order cancels the waypoint." }, wpLine.text));

@@ -546,14 +546,27 @@ it is called to, not on the map for some turns.
   creates a temporary land unit with a stat sheet and strength that is not a missile: Summon Air,
   Earth, Fire, Ice and Water Elemental, Aurealis, Balor, Djinn, Einherjar, Mistform, Pit Beast,
   Sand Lion, Spectre and Wraith, Create Puppet and Loki's. It is never cast on the map
-  (`unit_can_cast` refuses it). Lasting summons (Raise Skeleton, Summon Tiger and Treant, Graft
+  (`unit_can_cast` refuses it): it is bound (below). Lasting summons (Raise Skeleton, Summon Tiger and Treant, Graft
   Flesh, the Kraken), the missiles (Breathe Fire, the Barge's Fireball), the Floating Eye and Sever
   stay map spells.
+- **The bound summon** (the owner's decision, 2026-12-08: a caster uses exactly one summon,
+  alongside its automatic battle spells; `Game::unit_bound_summon`): a caster's summon is bound to
+  it. Its owner picks it on the unit panel (Bind: one button per summon the caster knows,
+  `Command::BindSummon`, `Game::player_bind_summon`), else the caster uses its strongest; Release
+  leaves it with none until one is bound again. Binding takes no move or cast (`Unit::bound_summon`,
+  `Unit::summon_released`; a bound summon the caster no longer knows falls back to its strongest).
+  It is never a unit of the map: it takes no orders, costs no upkeep and cannot be attacked apart
+  from its caster, and it is drawn standing with its caster in the cells its battles call it into
+  (`Game::squad_summon_cells`; the view's `summon_figures`, glowing on the HD-2D map; the squad
+  board's dashed tokens; the unit panel's "summon:" badge, the `KEYWORD_BOUND_SUMMON` reminder). It
+  starts every battle at full health; one that falls (`Game::engage_summons_fell`) is lost until
+  its owner's next turn (`Unit::summon_lost`, cleared by `Game::player_restore_summons` with the
+  auras), its places still kept.
 - **Who calls one** (`Game::unit_battle_summons`): every committed unit, on either side, that knows
   a battle summon (its promotion, unit, unit class, unit combat and religion prerequisites as for
   battle spells, the spell's civilization and its Python requirement: the Sand Lion's desert)
-  calls its strongest one (`GameData::battle_summons`: the summoned type's attack plus defence plus
-  ten times its typed strength, then its HP, then the lower id) `Game::unit_summon_count` times:
+  calls its bound summon (by default its strongest: `GameData::battle_summons`: the summoned type's attack plus defence plus
+  ten times its typed strength, then its HP, then the lower id), unless it is lost, `Game::unit_summon_count` times:
   twice with Twincast, twice for a caster of a Summoner leader (the trait's `summon_multiplier`, the
   owner's decision of 2026-12-08), four times with both. A summon calls none.
 - **How many and where** (`Game::engage_summon_calls`, at the set-up, after both formations): summons

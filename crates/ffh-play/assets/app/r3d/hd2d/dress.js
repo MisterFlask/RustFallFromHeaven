@@ -289,6 +289,9 @@ export const SQUAD = {
   city: 0.8,
 };
 
+/** How much a caster's bound summon glows (stacks.js summonFigures): marked as a summon. */
+const SUMMON_GLOW = 0.6;
+
 /** Where each figure of a squad stands (`figs`: units with the view's `stand`, as stacks.js
  *  stackFigures gives them): one `{ ox, oz, row, scale }` per figure, in `figs`' order -- offsets
  *  from the stack's spot (x east, z toward the camera), the drawn row (0 the front) and the figure's
@@ -1290,7 +1293,8 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       const ground = Math.max(SEA, standHeight(world, mx, my, 0.06));
       const y = f.dom === "DOMAIN_SEA" ? SEA - DRAFT : f.dom === "DOMAIN_AIR" ? ground + 0.12 : ground;
       const fcss = teamCss(f.u.owner);
-      const r = card(f.key, f.art, PX.unit * p.scale * k, mx, y, -my, { shadow: true, team: fcss === css ? team : hexRgb(cssHex(fcss)), bias: (onCity ? BIAS.garrison : BIAS.unit) + (p.row === 0 ? SQUAD.front : (frontOz - p.oz) * k * SQUAD.lift), id: idOf(`u${top.id}`), phase: hashf(f.u.id, 3) });
+      // (A caster's bound summon glows: it is the caster's, not a unit of its own.)
+      const r = card(f.key, f.art, PX.unit * p.scale * k, mx, y, -my, { shadow: true, team: fcss === css ? team : hexRgb(cssHex(fcss)), bias: (onCity ? BIAS.garrison : BIAS.unit) + (p.row === 0 ? SQUAD.front : (frontOz - p.oz) * k * SQUAD.lift), id: idOf(`u${top.id}`), phase: hashf(f.u.id, 3), glow: f.u.summon ? SUMMON_GLOW : 0 });
       // (Keyed by the unit: each unit's figure walks when that unit moves, map3d.js startTweens.)
       r.uid = String(f.u.id);
       r.ground = f.dom !== "DOMAIN_SEA" && f.dom !== "DOMAIN_AIR";

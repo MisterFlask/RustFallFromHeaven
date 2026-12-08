@@ -65,6 +65,7 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_COMMISSION", &["given and taken back at will", "do not count against the soldier allowance", "promoted automatically"]),
     // Auras (docs/PORTING.md, "Spells without micromanagement").
     ("KEYWORD_AURA", &["on the caster's tile gain", "until your next turn"]),
+    ("KEYWORD_BOUND_SUMMON", &["moves with it", "at full health", "returns at the start"]),
 ];
 
 /// The forbidden pieces of every keyword: its fragments and each sentence of its reminder text.

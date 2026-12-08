@@ -73,27 +73,121 @@ pub struct CalledUnit {
 const ON_KILL_MAX: usize = 2;
 
 impl Game {
-    /// The battle summons unit `u` calls into its battles (module comment): its strongest battle
-    /// summon, twice with Twincast; none for a summon called into a battle.
-    pub fn unit_battle_summons(&self, u: UnitId) -> Vec<SpellType> {
+    /// The battle summons unit `u` knows, the strongest first: its prerequisites as for its
+    /// battle spells, the spell's civilization and its Python requirement as on the map (the Sand
+    /// Lion's desert under its caster). None for a summon called into a battle.
+    pub fn unit_known_summons(&self, u: UnitId) -> Vec<SpellType> {
         let unit = &self.units[u];
         if unit.battle_summon {
             return Vec::new();
         }
         let civ = self.player_get_civilization_type(unit.owner);
         let known = self.d.battle_summons(unit.unit_type, |p| unit.has_promotion[p], unit.religion, civ);
-        // The spell's Python requirement as on the map (the Sand Lion's desert under its caster).
-        let best = known.into_iter().find(|&s| self.d.spells[s].py_requirement.is_empty() || self.unit_plot_opt(u).is_some() && self.py_can_cast(u, s));
-        match best {
+        known.into_iter().filter(|&s| self.d.spells[s].py_requirement.is_empty() || self.unit_plot_opt(u).is_some() && self.py_can_cast(u, s)).collect()
+    }
+
+    /// The summon bound to caster `u` (module comment): the one its owner bound while it knows it,
+    /// else its strongest; none once released.
+    pub fn unit_bound_summon(&self, u: UnitId) -> Option<SpellType> {
+        if self.units[u].summon_released {
+            return None;
+        }
+        let known = self.unit_known_summons(u);
+        match self.units[u].bound_summon {
+            Some(s) if known.contains(&s) => Some(s),
+            _ => known.first().copied(),
+        }
+    }
+
+    /// The bound summons of caster `u` ([`Game::unit_bound_summon`], [`Game::unit_summon_count`]
+    /// times), whether or not they fell this turn.
+    fn unit_bound_summons(&self, u: UnitId) -> Vec<SpellType> {
+        match self.unit_bound_summon(u) {
             Some(s) => vec![s; self.unit_summon_count(u).max(1) as usize],
             None => Vec::new(),
         }
     }
 
-    /// The places unit `u`'s battle summons fill ([`Game::unit_battle_summons`]; a large one 2),
-    /// which a squad keeps free for them ([`Game::unit_squad_place_cost`]).
+    /// The summons unit `u` calls into its battles now (module comment): its bound summons, none
+    /// while they are lost (fallen this turn).
+    pub fn unit_battle_summons(&self, u: UnitId) -> Vec<SpellType> {
+        if self.units[u].summon_lost {
+            return Vec::new();
+        }
+        self.unit_bound_summons(u)
+    }
+
+    /// The places unit `u`'s bound summons fill (a large one 2), which a squad keeps free for them
+    /// ([`Game::unit_squad_place_cost`]), lost or not.
     pub fn unit_summon_places(&self, u: UnitId) -> i32 {
-        self.unit_battle_summons(u).iter().filter_map(|&s| self.d.spells[s].create_unit_type).map(|t| 1 + self.d.units[t].large as i32).sum()
+        self.unit_bound_summons(u).iter().filter_map(|&s| self.d.spells[s].create_unit_type).map(|t| 1 + self.d.units[t].large as i32).sum()
+    }
+
+    /// Why player `p` cannot bind summon `spell` to `units` (or, `None`, release their summons):
+    /// none of them is its own living caster that knows it (and not bound to it now), or none
+    /// has a summon to release.
+    pub fn player_bind_summon_refusal(&self, p: PlayerId, units: &[UnitId], spell: Option<SpellType>) -> Option<&'static str> {
+        let own = |u: &&UnitId| self.units.contains(**u) && self.units[**u].owner == p && !self.unit_is_dead(**u);
+        let changes = units.iter().filter(own).any(|&u| match spell {
+            Some(s) => self.unit_known_summons(u).contains(&s) && (self.unit_bound_summon(u) != Some(s) || self.units[u].bound_summon != Some(s)),
+            None => self.unit_bound_summon(u).is_some(),
+        });
+        if changes {
+            return None;
+        }
+        Some(match spell {
+            Some(s) if units.iter().filter(own).any(|&u| self.unit_bound_summon(u) == Some(s)) => "bound already",
+            Some(_) => "no caster here knows this summon",
+            None => "no summon to release",
+        })
+    }
+
+    /// Player `p` binds summon `spell` to each of `units` that knows it (its summons from now on;
+    /// a different one's replaced), or (`None`) releases their summons (none until one is bound
+    /// again). Takes no moves or cast: the binding is the caster's standing order.
+    pub fn player_bind_summon(&mut self, p: PlayerId, units: &[UnitId], spell: Option<SpellType>) -> Result<(), &'static str> {
+        if let Some(why) = self.player_bind_summon_refusal(p, units, spell) {
+            return Err(why);
+        }
+        for &u in units {
+            if !self.units.contains(u) || self.units[u].owner != p || self.unit_is_dead(u) {
+                continue;
+            }
+            match spell {
+                Some(s) if self.unit_known_summons(u).contains(&s) => {
+                    self.units[u].bound_summon = Some(s);
+                    self.units[u].summon_released = false;
+                }
+                Some(_) => {}
+                None => {
+                    self.units[u].bound_summon = None;
+                    self.units[u].summon_released = true;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// At player `p`'s turn start, its casters' fallen summons are back (module comment).
+    pub fn player_restore_summons(&mut self, p: PlayerId) {
+        for u in self.players[p].units.clone() {
+            if self.units.contains(u) {
+                self.units[u].summon_lost = false;
+            }
+        }
+    }
+
+    /// The casters whose summons the battle killed (`killed`: the battle's victims): their
+    /// summons are lost until their owners' next turns.
+    pub(crate) fn engage_summons_fell(&mut self, killed: &[UnitId]) {
+        for &u in killed {
+            if !self.units.contains(u) || !self.units[u].battle_summon {
+                continue;
+            }
+            if let Some(c) = self.units[u].summoner.filter(|&c| self.units.contains(c)) {
+                self.units[c].summon_lost = true;
+            }
+        }
     }
 
     /// The units the battle of `att` (the attacker's formation) against `candidates` on `ctx`

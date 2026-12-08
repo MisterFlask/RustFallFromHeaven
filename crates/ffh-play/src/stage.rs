@@ -1646,6 +1646,44 @@ pub fn auras(dir: &Path) -> Result<Json, String> {
     Ok(crate::jobj! { "stage" => "auras", "save" => paths.save.display().to_string(), "capital" => capital, "caster" => caster, "axeman" => axeman, "x" => cx, "y" => cy })
 }
 
+/// Bound summons (docs/ENGAGEMENTS.md, "Summons"): a duel (seed 11, turn 4) with an Archmage of
+/// Fire and Air (its strongest summon, the Fire Elemental, bound by default) and two Axemen on
+/// open flat land (no feature) within two tiles of the human's capital, one army.
+pub fn summons(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_BANNOR"))?;
+    let h = s.human;
+    let g = &mut s.g;
+    let capital = *g.players[h].cities.first().ok_or("no capital")?;
+    let (cx, cy) = (g.cities[capital].x, g.cities[capital].y);
+    let open = |g: &ffh_core::game::Game, x: i32, y: i32| {
+        g.map.plot_xy(x, y).is_some_and(|p| !g.plot_is_water(p) && !g.plot_is_peak(p) && g.map.plots[p].plot_city.is_none() && g.map.plots[p].units.is_empty() && g.map.plots[p].feature_type.is_none() && !g.plot_is_hills(p))
+    };
+    let (x, y) = (-2..=2)
+        .flat_map(|dy| (-2..=2).map(move |dx| (dx, dy)))
+        .filter(|&(dx, dy)| (dx, dy) != (0, 0))
+        .map(|(dx, dy)| (cx + dx, cy + dy))
+        .find(|&(x, y)| open(g, x, y))
+        .ok_or("no open plot near the capital")?;
+    let caster = g.player_init_unit(h, d.t::<UnitType>("UNIT_ARCHMAGE"), x, y, None, None);
+    for n in ["PROMOTION_FIRE1", "PROMOTION_FIRE2", "PROMOTION_FIRE3", "PROMOTION_AIR1", "PROMOTION_AIR2", "PROMOTION_AIR3"] {
+        g.unit_set_has_promotion(caster, d.t::<PromotionType>(n), true);
+    }
+    let a1 = g.player_init_unit(h, d.t::<UnitType>("UNIT_AXEMAN"), x, y, None, None);
+    let a2 = g.player_init_unit(h, d.t::<UnitType>("UNIT_AXEMAN"), x, y, None, None);
+    // (Research set: no tech choice over the map.)
+    if let Some(t) = g.d.techs.keys().find(|&t| g.player_can_research(h, t)) {
+        g.player_push_research(h, t, true);
+    }
+    g.army_form(h, &[caster, a1, a2]).map_err(|e| format!("army: {e}"))?;
+    g.player_army_sync(h);
+    if g.unit_bound_summon(caster).is_none() {
+        return Err("the staged caster has no summon".into());
+    }
+    let paths = s.save("summons").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "summons", "save" => paths.save.display().to_string(), "caster" => caster, "axeman" => a1, "x" => x, "y" => y })
+}
+
 /// Vassals (docs/VASSALS.md, section 4): a duel (seed 11, turn 4) where the human holds five
 /// cities (its capital and four more on the best free sites), for the Form a vassal picker.
 pub fn vassals(dir: &Path) -> Result<Json, String> {

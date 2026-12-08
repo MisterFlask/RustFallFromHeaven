@@ -178,6 +178,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false }) {
         ),
       );
     });
+    tokens.push(...summonTokens(s, unitOf));
     const labels = ROWS.map((r, i) => h("div.sq-rlab", { style: { gridRow: String(i + 1), gridColumn: "1" } }, r));
     return h(
       `div.sq-card${ticked.has(s.id) ? ".sel" : ""}`,
@@ -240,6 +241,29 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false }) {
   return root;
 }
 
+/** The bound summons of squad `s`'s casters (docs/ENGAGEMENTS.md, "Summons"; the view's
+ *  `summons`) as tokens in their cells: marked, not dragged (they go where their caster goes). */
+function summonTokens(s, unitOf) {
+  return (s.summons ?? []).map((m) => {
+    const row = Math.floor(m.cell / LANES);
+    const span = m.large ? 2 : 1;
+    const caster = unitOf(m.caster);
+    const name = dname("UnitType", m.type);
+    const by = caster ? caster.name ?? dname("UnitType", caster.type) : "its caster";
+    return h(
+      "div.sq-summon",
+      {
+        "aria-label": `${name}, bound summon of ${by}, ${ROWS[row].toLowerCase()}, lane ${(m.cell % LANES) + 1}`,
+        title: `Bound summon of ${by}: it joins each of its caster's battles here.`,
+        class: span > 1 ? "large" : "",
+        style: { gridRow: String(row + 1), gridColumn: `${(m.cell % LANES) + 2} / span ${span}` },
+      },
+      unitFigure(m.type, caster?.owner ?? null, span > 1 ? 40 : 30) ?? h("span.sq-abbr", name.slice(0, 2)),
+      h("span.sq-lv", "S"),
+    );
+  });
+}
+
 /** The cells and units of squad `s` on its grid (the read-only board's): each unit once (a large
  *  unit over its two cells), its level on it, its card as its tooltip. */
 function readOnlyGrid(s, unitOf) {
@@ -276,6 +300,7 @@ function readOnlyGrid(s, unitOf) {
     );
   });
   const labels = ROWS.map((r, i) => h("div.sq-rlab", { style: { gridRow: String(i + 1), gridColumn: "1" } }, r));
+  tokens.push(...summonTokens(s, unitOf));
   return h("div.sq-grid", labels, cells, tokens);
 }
 

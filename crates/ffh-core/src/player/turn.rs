@@ -420,6 +420,7 @@ impl Game {
         // This game's auras (docs/PORTING.md, "Spells without micromanagement"): after the units'
         // turns, whose promotions expire.
         self.player_sync_auras(p);
+        self.player_restore_summons(p);
 
         // AI: AI_doTurnUnitsPost() (AI promotions, FfH auto-spellcasting of human units with an
         // auto-cast spell, BETTER AI regrouping and mage casting) -- left to the controller.
