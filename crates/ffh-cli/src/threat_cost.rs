@@ -6,6 +6,11 @@
 //! game plays as without the instrument (its checksum is the same), and its own time is the run's
 //! time less theirs.
 //!
+//! `FFH_THREAT_COST=alloc`: the military allocator's plan instead (`ffh_ai::military_alloc`, made
+//! again on a view of its own after the operations the AI makes first, their own time not
+//! counted, and carried out by nobody), with its jobs and forecasts. The game's own time includes
+//! the AI's own plan.
+//!
 //! `FFH_THREAT_COST=oracle`: Layer 1's estimate of every city instead (`ffh_ai::oracle::city_threat`
 //! after `threat::Approach`, as `predict::oracle` computes it; docs/CALIBRATION.md, "Layer 1's
 //! `lost`"), with its forecasts, the copies of the game they made and found again, and the slowest
@@ -64,11 +69,13 @@ pub struct ThreatCost {
     oracle_only: bool,
     /// The defence step's read instead (`FFH_THREAT_COST=defence`, `ffh_ai::oracle::defence`).
     defence: bool,
+    /// The military allocator's plan instead (`FFH_THREAT_COST=alloc`).
+    alloc: bool,
 }
 
 impl ThreatCost {
     pub fn new(mode: &str) -> ThreatCost {
-        ThreatCost { totals: Mutex::new(Totals::default()), oracle_only: mode == "oracle" || mode == "defence", defence: mode == "defence" }
+        ThreatCost { totals: Mutex::new(Totals::default()), oracle_only: mode == "oracle" || mode == "defence" || mode == "alloc", defence: mode == "defence", alloc: mode == "alloc" }
     }
 
     pub fn total(&self) -> Duration {
@@ -93,6 +100,24 @@ impl ThreatCost {
             t.seen[p.idx()] = turn;
         }
         let cities: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&c| g.cities.contains(c)).collect();
+        if self.alloc {
+            let mut v = ffh_ai::view::View::new(g, p);
+            v.forecasts = Cache::default().for_turn(turn);
+            ffh_ai::campaign::plan(g, &mut v);
+            let t0 = Instant::now();
+            ffh_ai::military_alloc::plan(g, &mut v);
+            let time = t0.elapsed();
+            let mut t = self.totals.lock().unwrap();
+            t.calls += 1;
+            t.oracle.time += time;
+            t.oracle.forecasts += v.forecasts.calls.get();
+            t.oracle_played += v.forecasts.played.get();
+            t.oracle_cities += cities.len() as i64;
+            t.oracle_alarms += v.alloc.jobs.len() as i64;
+            t.oracle_forecast += v.alloc.of_unit.len() as i64;
+            *t.oracle_turns.entry(turn).or_default() += time;
+            return;
+        }
         if self.oracle_only {
             let cache = Cache::default().for_turn(turn);
             let copies = ForecastCopies::new(g);
@@ -187,6 +212,24 @@ impl ThreatCost {
                 x.forecasts as f64 / n
             )
         };
+        if self.alloc {
+            let mut turns: Vec<Duration> = t.oracle_turns.values().copied().collect();
+            turns.sort();
+            let ms = |d: Option<&Duration>| d.map_or(0.0, |d| d.as_secs_f64() * 1000.0);
+            return vec![
+                format!("threat cost: {} player-turns; the game's own time {:.2} s ({:.3} ms a player-turn)", t.calls, own, own * 1000.0 / n),
+                line("alloc (military_alloc::plan)", &t.oracle),
+                format!(
+                    "threat cost alloc: {} cities, {} jobs filled, {} units sent; forecasts played {}; a game turn: median {:.2} ms, slowest {:.1} ms",
+                    t.oracle_cities,
+                    t.oracle_alarms,
+                    t.oracle_forecast,
+                    t.oracle_played,
+                    ms(turns.get(turns.len() / 2)),
+                    ms(turns.last())
+                ),
+            ];
+        }
         if self.oracle_only {
             let mut turns: Vec<Duration> = t.oracle_turns.values().copied().collect();
             turns.sort();

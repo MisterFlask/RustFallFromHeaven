@@ -56,6 +56,7 @@ pub mod lanun_khazad;
 pub mod magic;
 pub mod mana;
 pub mod military;
+pub mod military_alloc;
 pub mod naval;
 pub mod offers;
 pub mod oracle;
@@ -244,6 +245,7 @@ impl Controller for Ai {
         }
         if !v.barbarian {
             campaign::plan(g, &mut v);
+            military_alloc::plan(g, &mut v);
             casting::barrage(g, &v);
         }
         squads::turn(g, p); // squads of one sorted before the turn's attacks (docs/ENGAGEMENTS.md)

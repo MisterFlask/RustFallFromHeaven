@@ -6,10 +6,11 @@
 #                      [--turns N] [--rolls R] [--trace P] [--out DIR] [--keep NAME]
 #                      [run options: --civs N --size WORLDSIZE_X ...] -- WATCH...
 #
-# Plays seed S (as `ffh stats` does, run options included) to the start of turn T with the
-# behaviour on, saves it, then resumes the save twice for N turns (default 10): the behaviour on
-# (FFH_AI_<NAME>_ONLY=ALL) and off (FFH_AI_<NAME>_OFF=ALL). Up to the fork the branches are the
-# same game. Prints each WATCH (`ffh resume --watch`: city:X,Y, player:P, area:X,Y,R, unit:ID)
+# Plays seed S (as `ffh stats` does, run options included) through turn T with the behaviour on
+# (a resume plays turn T+1 first: fork before the firing's turn), saves it, then resumes the save
+# twice for N turns (default 10): the behaviour on (FFH_AI_<NAME>_ONLY=ALL) and off
+# (FFH_AI_<NAME>_OFF=ALL). Up to the fork the branches are the
+# same game. Prints each WATCH (`ffh resume --watch`: city:X,Y, player:P, area:X,Y,R, unit:ID, plot:X,Y)
 # turn by turn for both, marking the lines that differ; with --trace P, also writes player P's
 # decision trace (FFH_AI_TRACE) of each branch to the output directory. DIR is a build output
 # (`tools/agents/build-tree.sh --bins ffh`). Find the firings first: the behaviour's trace lines

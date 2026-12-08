@@ -103,14 +103,14 @@ pub fn demand(g: &Game, c: CityId, soldier: Option<UnitType>) -> Option<Fortify>
     if base.lost - base.floor < FORTIFY_GAIN {
         return None;
     }
-    let with = oracle::lost_with(g, &mut flood, c, &now, Change::Building(building));
+    let with = oracle::lost_changed(g, &mut flood, c, &now, Change::Building(building));
     if base.lost - with.lost < FORTIFY_GAIN {
         return None;
     }
     let mut out = Fortify { building, turns, eta, lost: base.lost, lost_with: with.lost, lost_soldier: None };
     if let Some(u) = soldier {
         // The soldier counts if it stands before the soonest stack arrives.
-        let lost_soldier = if g.city_production_turns_left_unit(c, u, 0) <= eta { oracle::lost_with(g, &mut flood, c, &now, Change::Soldier(u)).lost } else { base.lost };
+        let lost_soldier = if g.city_production_turns_left_unit(c, u, 0) <= eta { oracle::lost_changed(g, &mut flood, c, &now, Change::Soldier(u)).lost } else { base.lost };
         out.lost_soldier = Some(lost_soldier);
         if with.lost >= lost_soldier {
             return None;

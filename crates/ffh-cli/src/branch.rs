@@ -6,14 +6,20 @@
 //! (and what follows from it).
 //!
 //!   ffh save FILE --to-turn T [run options]
-//!       play the game the run options describe (as `ffh stats` does) to the start of turn T and
+//!       play the game the run options describe (as `ffh stats` does) to the turn boundary at
+//!       game turn T (every player's moves of turn T made; a resume plays turn T+1 first) and
 //!       write it to FILE;
-//!   ffh resume FILE --turns N [--watch SPEC]... [--reseed K] [--summary]
+//!   ffh resume FILE --turns N [--watch SPEC]... [--reseed K] [--summary [--per-turn]]
+//!          [--save-at T1,T2,.. --save-to PREFIX]
 //!       load FILE, give every player the AI (fresh, as after any load), play N turns and print
 //!       one line per watch and turn. SPEC is `city:X,Y` (the city there: owner, size, defenders
 //!       and their health, defense damage), `player:P` (cities, units, army, power, research,
-//!       gold, wars), `area:X,Y,R` (every player's units within R plots: count, health, types) or
-//!       `unit:ID` (alive?, where, health, experience).
+//!       gold, wars; citizens, the cities' food, food surplus, production and commerce,
+//!       improvements worked, gold rate, techs, beakers spent and banked, research share, costs,
+//!       culture rate), `area:X,Y,R` (every player's units within R plots: count, health,
+//!       types), `unit:ID` (alive?, where, health, experience) or `plot:X,Y` (its improvement,
+//!       yields and whether it is worked; the size and yields of the city whose work area holds
+//!       it, and that city's owner).
 //!       `--reseed K` (an integer) replaces the game RNG's state after loading by a hash of that
 //!       state and K, so that K = 0, 1, 2.. play different, reproducible continuations of the
 //!       same position: combat and every other die roll part ways at once. Only `soren_rand` is
@@ -22,7 +28,17 @@
 //!       `--summary` prints, instead of the lines, one JSON line at the end: `turn`,
 //!       `fork_turn`, `reseed`, `checksum`, `game_on` and `values`, a flat object
 //!       `"SPEC FIELD": value` of each watch's final values (numbers, strings, booleans); a
-//!       `player:` watch also has `d_FIELD`, the change since the fork.
+//!       `player:` watch also has `d_FIELD`, the change since the fork, and the player's city
+//!       events since the fork, counted turn by turn as `ffh stats` counts them:
+//!       `lost_barb` / `taken_barb` (cities lost to the barbarians, captured or razed, and taken
+//!       from them) and `lost_civ` / `taken_civ` (the same with civilizations; for the
+//!       barbarian player, its cities lost to and taken from civilizations).
+//!       With `--per-turn` it first prints one such line (`turn`, `values`) at the fork and after
+//!       each turn.
+//!       `--save-at` writes the game at each listed turn boundary to `PREFIX<turn>.ffhsave`,
+//!       as `ffh save --to-turn` would: one played game gives the saves of many forks, and its
+//!       `--per-turn` lines are their off branches (a resumed save plays on as the game it was
+//!       saved from).
 //!
 //! `tools/ai-branch.sh` runs the pair and shows them side by side; with `--rolls N` it resumes
 //! each branch N times (`--reseed 1..N --summary`) and tabulates the distributions
@@ -80,6 +96,7 @@ enum Watch {
     Player(PlayerId),
     Area(i32, i32, i32),
     Unit(UnitId),
+    Plot(i32, i32),
 }
 
 fn parse_watch(spec: &str) -> Watch {
@@ -90,7 +107,8 @@ fn parse_watch(spec: &str) -> Watch {
         ("player", [p]) => Watch::Player(PlayerId(*p as u8)),
         ("area", [x, y, r]) => Watch::Area(*x, *y, *r),
         ("unit", [u]) => Watch::Unit(UnitId(*u as u32)),
-        _ => fail(format!("--watch {spec}: city:X,Y | player:P | area:X,Y,R | unit:ID")),
+        ("plot", [x, y]) => Watch::Plot(*x, *y),
+        _ => fail(format!("--watch {spec}: city:X,Y | player:P | area:X,Y,R | unit:ID | plot:X,Y")),
     }
 }
 
@@ -163,6 +181,10 @@ fn show(g: &Game, w: &Watch) -> String {
                 })
                 .collect();
             format!("area {x},{y},{r}: {}", if parts.is_empty() { "empty".to_string() } else { parts.join("; ") })
+        }
+        Watch::Plot(x, y) => {
+            let vals: Vec<String> = facts(g, w, &[]).into_iter().map(|(k, v)| format!("{k} {}", v.json())).collect();
+            format!("plot {x},{y}: {}", vals.join(" "))
         }
         Watch::Unit(u) => {
             if !g.units.contains(u) {
@@ -271,6 +293,37 @@ fn facts(g: &Game, w: &Watch, area_players: &[PlayerId]) -> Vec<(String, Val)> {
             v.push(("research".into(), Num(if alive { g.player_calculate_research_rate(p, None) as i64 } else { 0 })));
             v.push(("gold".into(), Num(if alive { pl.gold as i64 } else { 0 })));
             v.push(("wars".into(), Num(wars as i64)));
+            // The economy: citizens, the cities' yields, improvements worked, gold.
+            let (mut food, mut surplus, mut prod, mut commerce, mut impr) = (0i64, 0i64, 0i64, 0i64, 0i64);
+            for &c in &pl.cities {
+                food += g.city_yield_rate(c, YieldType::YIELD_FOOD) as i64;
+                surplus += g.city_food_difference(c, true) as i64;
+                prod += g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) as i64;
+                commerce += g.city_yield_rate(c, YieldType::YIELD_COMMERCE) as i64;
+                for i in 0..ffh_core::defs::NUM_CITY_PLOTS {
+                    if let Some(q) = g.city_index_plot(c, i) {
+                        let plot = &g.map.plots[q];
+                        if plot.working_city == Some(c) && plot.improvement_type.is_some() && plot.owner == Some(p) && g.plot_is_being_worked(q) {
+                            impr += 1;
+                        }
+                    }
+                }
+            }
+            v.push(("pop".into(), Num(if alive { pl.total_population as i64 } else { 0 })));
+            v.push(("food".into(), Num(food)));
+            v.push(("food_surplus".into(), Num(surplus)));
+            v.push(("prod".into(), Num(prod)));
+            v.push(("commerce".into(), Num(commerce)));
+            v.push(("impr_worked".into(), Num(impr)));
+            v.push(("gold_rate".into(), Num(if alive { g.player_calculate_gold_rate(p) as i64 } else { 0 })));
+            // Research: techs known, beakers spent on them and banked, the slider; costs; culture.
+            let known: Vec<TechType> = g.d.techs.keys().filter(|&t| g.teams[team].has_tech[t]).collect();
+            let spent: i64 = known.iter().map(|&t| g.team_get_research_cost(team, t) as i64).sum::<i64>() + g.d.techs.keys().filter(|&t| !g.teams[team].has_tech[t]).map(|t| g.teams[team].research_progress[t] as i64).sum::<i64>();
+            v.push(("techs".into(), Num(known.len() as i64)));
+            v.push(("beakers".into(), Num(spent)));
+            v.push(("research_pct".into(), Num(pl.commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] as i64)));
+            v.push(("costs".into(), Num(if alive { g.player_calculate_inflated_costs(p) as i64 } else { 0 })));
+            v.push(("culture".into(), Num(if alive { g.player_get_commerce_rate(p, CommerceType::COMMERCE_CULTURE) as i64 } else { 0 })));
         }
         Watch::Area(x, y, r) => {
             let mut by: std::collections::BTreeMap<PlayerId, (i64, i64)> = area_players.iter().map(|&p| (p, (0, 0))).collect();
@@ -289,6 +342,23 @@ fn facts(g: &Game, w: &Watch, area_players: &[PlayerId]) -> Vec<(String, Val)> {
                 v.push((format!("p{} health", p.0), Num(h)));
             }
         }
+        Watch::Plot(x, y) => {
+            // The plot (its improvement, yields, worked) and the city whose work area holds it.
+            let Some(q) = g.map.plot_xy(x, y) else { return v };
+            let plot = &g.map.plots[q];
+            v.push(("improvement".into(), Str(plot.improvement_type.map_or_else(|| "none".to_string(), |i| g.d.improvements[i].base.type_.trim_start_matches("IMPROVEMENT_").to_string()))));
+            for (i, k) in ["food", "prod", "commerce"].iter().enumerate() {
+                v.push((format!("plot_{k}"), Num(plot.yields[i] as i64)));
+            }
+            v.push(("worked".into(), Bool(g.plot_is_being_worked(q))));
+            let c = plot.working_city.filter(|&c| g.cities.contains(c));
+            v.push(("city_size".into(), Num(c.map_or(0, |c| g.cities[c].population as i64))));
+            v.push(("city_food".into(), Num(c.map_or(0, |c| g.city_yield_rate(c, YieldType::YIELD_FOOD) as i64))));
+            v.push(("city_food_surplus".into(), Num(c.map_or(0, |c| g.city_food_difference(c, true) as i64))));
+            v.push(("city_prod".into(), Num(c.map_or(0, |c| g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) as i64))));
+            v.push(("city_commerce".into(), Num(c.map_or(0, |c| g.city_yield_rate(c, YieldType::YIELD_COMMERCE) as i64))));
+            v.push(("city_owner".into(), Str(c.map_or_else(|| "none".to_string(), |c| format!("p{}", g.cities[c].owner.0)))));
+        }
         Watch::Unit(u) => {
             let alive = g.units.contains(u);
             v.push(("alive".into(), Bool(alive)));
@@ -304,6 +374,48 @@ fn facts(g: &Game, w: &Watch, area_players: &[PlayerId]) -> Vec<(String, Val)> {
         }
     }
     v
+}
+
+/// A player's city events since the fork (`--summary`), as `ffh stats` counts them.
+#[derive(Copy, Clone, Default)]
+struct CityEvents {
+    /// Cities lost to the barbarians: captured, or razed with a barbarian unit on the ruins.
+    lost_barb: i64,
+    /// Cities captured from the barbarians.
+    taken_barb: i64,
+    /// Cities lost to a civilization: captured, or razed with its unit on the ruins.
+    lost_civ: i64,
+    /// Cities captured from a civilization.
+    taken_civ: i64,
+}
+
+/// Count the city events between two looks at the owners, as `ffh stats` does
+/// (`stats::city_changes`; a hand-over to a vassal is no event).
+fn count_city_events(g: &Game, before: &std::collections::BTreeMap<PlotIdx, PlayerId>, now: &std::collections::BTreeMap<PlotIdx, PlayerId>, events: &mut std::collections::BTreeMap<PlayerId, CityEvents>) {
+    use crate::stats::CityChange;
+    let barb = g.barbarian_player();
+    for change in crate::stats::city_changes(g, before, now) {
+        // The new owner (a razer takes nothing), and who it was taken by.
+        let (old, by, new) = match change {
+            CityChange::Razed { old, razer: Some(r) } => (old, r, None),
+            CityChange::Captured { old, new } => (old, new, Some(new)),
+            CityChange::Razed { razer: None, .. } | CityChange::HandedOver => continue,
+        };
+        let lost = events.entry(old).or_default();
+        if by == barb {
+            lost.lost_barb += 1;
+        } else {
+            lost.lost_civ += 1;
+        }
+        if let Some(new) = new {
+            let taken = events.entry(new).or_default();
+            if old == barb {
+                taken.taken_barb += 1;
+            } else {
+                taken.taken_civ += 1;
+            }
+        }
+    }
 }
 
 /// `--reseed K`: the game RNG's new state, a hash (splitmix64's finalizer) of its state and K.
@@ -324,10 +436,18 @@ pub fn cmd_resume(args: &[String]) {
     let mut watches = Vec::new();
     let mut reseed: Option<u64> = None;
     let mut summary = false;
+    let mut per_turn = false;
+    let mut save_at: Vec<i32> = Vec::new();
+    let mut save_to: Option<String> = None;
     let mut i = 1;
     while i < args.len() {
         if args[i] == "--summary" {
             summary = true;
+            i += 1;
+            continue;
+        }
+        if args[i] == "--per-turn" {
+            per_turn = true;
             i += 1;
             continue;
         }
@@ -339,6 +459,8 @@ pub fn cmd_resume(args: &[String]) {
                 specs.push(val);
             }
             "--reseed" => reseed = Some(val.parse().unwrap_or_else(|_| fail("--reseed K: a non-negative integer"))),
+            "--save-at" => save_at = val.split(',').map(|t| t.trim().parse().unwrap_or_else(|_| fail("--save-at T1,T2,..: turns"))).collect(),
+            "--save-to" => save_to = Some(val),
             o => fail(format!("ffh resume: unknown option {o}")),
         }
         i += 2;
@@ -368,20 +490,52 @@ pub fn cmd_resume(args: &[String]) {
     let at_fork: Vec<Vec<(String, Val)>> = watches.iter().zip(&area_players).map(|(w, ap)| facts(&g, w, ap)).collect();
     let print = |g: &Game| {
         if summary {
+            if per_turn {
+                let vals: Vec<String> = specs
+                    .iter()
+                    .zip(&watches)
+                    .zip(&area_players)
+                    .flat_map(|((spec, w), ap)| facts(g, w, ap).into_iter().map(move |(k, v)| format!("{}: {}", json_str(&format!("{spec} {k}")), v.json())))
+                    .collect();
+                println!("{{\"turn\": {}, \"values\": {{{}}}}}", g.game_turn(), vals.join(", "));
+            }
             return;
         }
         for w in &watches {
             println!("t{} {}", g.game_turn(), show(g, w));
         }
     };
+    if !save_at.is_empty() && save_to.is_none() {
+        fail("--save-at needs --save-to PREFIX");
+    }
+    // `--save-at`: the game at each listed turn boundary, written to PREFIX<turn>.ffhsave as
+    // `ffh save --to-turn` would write it (many fork points from one played game).
+    let save_here = |g: &Game| {
+        if let Some(prefix) = &save_to {
+            if save_at.contains(&g.game_turn()) {
+                let f = format!("{prefix}{}.ffhsave", g.game_turn());
+                std::fs::write(&f, g.save()).unwrap_or_else(|e| fail(format!("ffh resume --save-to {f}: {e}")));
+            }
+        }
+    };
     print(&g);
+    save_here(&g);
     let cfg = run::RunConfig { turns: 1, ..run::RunConfig::default() };
+    // The city events since the fork, per player (`--summary`'s `lost_barb` .. `taken_civ`).
+    let mut owners = crate::stats::city_owners(&g);
+    let mut events: std::collections::BTreeMap<PlayerId, CityEvents> = std::collections::BTreeMap::new();
     for _ in 0..turns {
         if g.game_state != GameStateType::GAMESTATE_ON {
             break;
         }
         run::play(&mut g, &cfg, |_, _| {});
         print(&g);
+        save_here(&g);
+        if summary {
+            let now = crate::stats::city_owners(&g);
+            count_city_events(&g, &owners, &now, &mut events);
+            owners = now;
+        }
     }
     if !summary {
         println!("t{} checksum {:08x}", g.game_turn(), g.calculate_sync_checksum() as u32);
@@ -393,10 +547,16 @@ pub fn cmd_resume(args: &[String]) {
         for (k, v) in &now {
             vals.push(format!("{}: {}", json_str(&format!("{spec} {k}")), v.json()));
         }
-        if let Watch::Player(_) = w {
+        if let Watch::Player(p) = *w {
             for (k, v) in &now {
                 if let (Val::Num(a), Some((_, Val::Num(b)))) = (v, fork.iter().find(|(fk, _)| fk == k)) {
                     vals.push(format!("{}: {}", json_str(&format!("{spec} d_{k}")), a - b));
+                }
+            }
+            if p.idx() < g.players.len() {
+                let e = events.get(&p).copied().unwrap_or_default();
+                for (k, n) in [("lost_barb", e.lost_barb), ("taken_barb", e.taken_barb), ("lost_civ", e.lost_civ), ("taken_civ", e.taken_civ)] {
+                    vals.push(format!("{}: {n}", json_str(&format!("{spec} {k}"))));
                 }
             }
         }

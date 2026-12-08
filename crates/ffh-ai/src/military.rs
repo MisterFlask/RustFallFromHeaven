@@ -816,7 +816,9 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
             Healed::Done => break 'chain JobKind::Heal,
             Healed::Continue(ng, nu) => (grp, u) = (ng, nu),
         }
-        if defend_city(g, v, grp, u, here) {
+        // The allocator's defence (military_alloc.rs): its groups go where its plan sends them;
+        // the peril rule sends the other stacks.
+        if crate::military_alloc::defend(g, v, grp, here) || defend_city(g, v, grp, u, here) {
             break 'chain JobKind::DefendCity;
         }
         if escort(g, v, grp, u, here) {
@@ -863,6 +865,12 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         JobKind::Idle
     };
     crate::trace!(g, v.p, "stack {:?} (from {:?}): turn spent on {:?}", grp, g.map.xy(here), job);
+    // (Telemetry: the army-turns by the job they went to, at war with a civilization or not;
+    // docs/AI_ARCHITECTURE.md, 6.6.)
+    if g.telemetry.on() {
+        let n = if alive(g, grp) { g.groups[grp].units.len() as i64 } else { 0 };
+        g.tel_decision(v.p, "army_job", &format!("{job:?}"), if v.at_war() { "war" } else { "peace" }, n, String::new);
+    }
 }
 
 /// [`JobKind::QueuedAttack`]: a group attack the rules queued (AI follow-through), when it fights.
@@ -943,7 +951,8 @@ fn attack_adjacent(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx, hurt
 }
 
 /// [`JobKind::DefendCity`]: a city of ours in peril within a few turns: defend it (unless the
-/// stack is on its way to a siege, campaign.rs, and no city in peril is besieged).
+/// stack is on its way to a siege, campaign.rs, and no city in peril is besieged). The groups the
+/// military allocator sends have gone to their city one link earlier (`military_alloc::defend`).
 fn defend_city(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) -> bool {
     let p = v.p;
     let urgent_siege = v.peril.iter().any(|&(q, _)| g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c)));
@@ -1172,6 +1181,17 @@ fn heal(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> Healed {
             g.unit_join_group(o, Some(ng), true);
         }
         let (heal_grp, go_grp, go_head) = if head_wounded { (grp, ng, first) } else { (ng, grp, u) };
+        // The healthy part that leaves in a new group (the head is the wounded one) stays in the
+        // stack's operation, with its saved mission (docs/AI_ARCHITECTURE.md, 6.2 step 3:
+        // continuity); otherwise it is in no operation until the next turn's plan.
+        if go_grp == ng && alive(g, ng) {
+            if let Some(i) = v.campaign.op_of(grp) {
+                v.campaign.ops[i].groups.push(ng);
+                let (mission, plot) = (g.groups[grp].ai_mission_ai_type, g.group_ai_get_mission_ai_plot(grp));
+                g.group_ai_set_mission_ai(ng, mission, plot, None);
+                g.tel_decision(p, "military", "heal_split_kept", "op", g.groups[ng].units.len() as i64, String::new);
+            }
+        }
         crate::trace!(g, p, "stack {:?}: {} wounded split off to heal in {:?}", grp, wounded.len(), g.map.xy(here));
         g.tel_decision(p, "military", "heal_split", "heal", wounded.len() as i64, String::new);
         if alive(g, heal_grp) && can_heal(g, heal_grp) {
