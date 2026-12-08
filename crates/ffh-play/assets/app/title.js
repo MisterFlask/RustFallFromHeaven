@@ -48,6 +48,10 @@ let picture = null;
 let actions = null;
 /** "loading" (the client connects), "menu" (no game), "game" (opened over a running game). */
 let mode = "loading";
+
+/** The game's name (FFH2 is the original team's name for their own sequels) and its subtitle. */
+const TITLE = "Erebus Goes To Hell";
+const SUBTITLE = "A reconstruction of Fall From Heaven II";
 let visible = false;
 
 /** Callbacks of the menu (main.js): `newGame()`, `load()`, `keys()`, `options()`, `loadSave(name)`. */
@@ -61,7 +65,8 @@ export function initTitle(handlers) {
     h("div.title-shade", { "aria-hidden": "true" }),
     h(
       "div.title-column",
-      h("div.title-logo.pending", { role: "heading", "aria-level": "1" }, h("span.title-logo-text", "Fall from Heaven")),
+      h("div.title-logo.pending", { role: "heading", "aria-level": "1" }, h("span.title-logo-text", TITLE)),
+      h("p.title-subtitle", SUBTITLE),
       h("nav.title-menu", { "aria-label": "Main menu" }),
       h("p.title-status", { "aria-live": "polite" }),
     ),
@@ -89,7 +94,7 @@ export function titleArt() {
   const logo = el?.querySelector(".title-logo");
   if (!logo || !look.art || logo.querySelector(".ui-ptext")) return;
   const u = window.innerWidth < 700 ? 4 : window.innerWidth < 1400 ? 6 : 8;
-  const span = UI.textSpan(look.art, "Fall from Heaven", { font: "vigil", u, dpr: look.dpr, cls: "title-logo-px" });
+  const span = UI.textSpan(look.art, TITLE, { font: "vigil", u, dpr: look.dpr, cls: "title-logo-px" });
   logo.replaceChildren(span);
   logo.classList.remove("pending");
   renderMenu();
