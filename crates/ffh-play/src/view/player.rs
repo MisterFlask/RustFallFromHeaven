@@ -52,6 +52,7 @@ pub fn techs(v: &Viewer) -> Json {
     let h = v.h;
     let depths = tech_depths(d);
     let current = g.player_get_current_research(h);
+    let seafaring = d.ty::<TechType>("TECH_SEAFARING");
     let out = d.techs.keys().map(|t| {
         let info = &d.techs[t];
         let has = g.teams[v.team].has_tech[t];
@@ -83,7 +84,9 @@ pub fn techs(v: &Viewer) -> Json {
             // (`inspired_target`), or in the chain of one (`inspired`: researched faster).
             "inspired" => g.player_is_inspired(h, t),
             "inspired_target" => !has && g.players[h].inspired.contains(&t),
-            "disabled" => info.disable,
+            // Off the tree: disabled in the data, or a tech the human lacks and its civilization
+            // can never research (Seafaring for all but the Lanun).
+            "disabled" => info.disable || (!has && never_for_civ(g, h, t, seafaring)),
             // What it brings the human (C++ `setTechHelp`), for the research screens' tooltips.
             "help" => help,
             "unlocks" => if has {
@@ -111,6 +114,17 @@ pub fn techs(v: &Viewer) -> Json {
         "techs" => Json::Arr(out.collect()),
         "inspiration" => inspiration(v),
         "lanes" => tech_lanes(v),
+    }
+}
+
+/// Whether player `p` can never research `t` because of its civilization: a tech its
+/// civilization is barred from, or Seafaring outside the Lanun (the rules' `cannotResearch`).
+fn never_for_civ(g: &Game, p: PlayerId, t: TechType, seafaring: Option<TechType>) -> bool {
+    use ffh_core::player::economy::EverResearchRefusal as R;
+    match g.player_ever_research_refusal(p, t) {
+        Some(R::Civilization(_)) => true,
+        Some(R::Script) => seafaring == Some(t),
+        _ => false,
     }
 }
 

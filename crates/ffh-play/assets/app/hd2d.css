@@ -323,7 +323,7 @@ html.iso.hd2d #phase .turn { font-weight: 700; color: #fff4dc; }
 html.iso.hd2d #phase .turn .dim { color: #fff4dc; }
 /* The bar's prompt: italic and underlined, research in sky blue. */
 html.iso.hd2d #empire .stat.research .warn { color: #86c8ea; font-style: italic; text-decoration: underline; text-decoration-color: rgba(134, 200, 234, 0.55); text-underline-offset: 3px; }
-html.iso.hd2d #empire :is(.stat.research, .stat.inspired) { border: 0; border-radius: 6px; }
+html.iso.hd2d #empire :is(.stat.research, .stat.inspired, button.stat.armageddon) { border: 0; border-radius: 6px; }
 /* Inspiration's mark (style.css --inspired), lighter on the brown panels. */
 html.iso.hd2d { --inspired: #c4a0f0; }
 html.iso.hd2d #empire :is(.num, .stat) { font-variant-numeric: lining-nums tabular-nums; }

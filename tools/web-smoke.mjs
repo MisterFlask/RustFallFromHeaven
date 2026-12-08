@@ -26,8 +26,8 @@
 // opening the unit's card in a dialog), the secretary general's election
 // popup (`stage election`);
 // crusades (`stage crusade`: the call popup, lending with the war confirmation, the Crusades
-// screen, a loan proposed); the decks (`stage cards`: the Armageddon deck's slots in the counter's
-// tooltip, a great person's card and its Discover action, card spells cast at a trait picked from
+// screen, a loan proposed); the decks (`stage cards`: the counter's tooltip, the Armageddon deck's slots
+// on the Armageddon screen its click opens, a great person's card and its Discover action, card spells cast at a trait picked from
 // a list and at a plot picked on the map). The debug start at war (its progress, the game at the attacked
 // civilization, the message, the start's save). It
 // fails on any console error, page error, failed
@@ -1631,18 +1631,25 @@ async function stagedDiplomacy(bin, saves) {
   steps.push("leader moments (stage diplomacy): first contact, war declared, then a refusal to talk");
 }
 
-/** The decks (docs/CARDS.md), `stage cards`: the Armageddon counter's tooltip lists the deck's 10
- *  slots (30 revealed); a Great Bard's card in the unit panel, its Discover action named for the
+/** The decks (docs/CARDS.md), `stage cards`: the Armageddon counter's tooltip names the next card,
+ *  and a click on the counter opens the Armageddon screen with the deck's 10 slots (30 revealed),
+ *  inside the window; a Great Bard's card in the unit panel, its Discover action named for the
  *  card and disabled (its need missing); Legacy of Kings cast at a trait picked from a list, and
  *  Starmetal Meteor at a plot picked on the map, each confirmed, then shown spent. */
 async function stagedCards(bin, saves) {
   const st = await loadStaged(bin, saves, "cards");
-  const counter = "#empire .stat.armageddon";
+  const counter = "#empire button.stat.armageddon";
   await until2(`!!document.querySelector(${q(counter)})`, "the Armageddon counter");
   await b.eval(`(() => { const e = document.querySelector(${q(counter)}); const r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent("mouseenter", { clientX: r.left + 2, clientY: r.top + 2 })); })()`);
-  await until2(`document.querySelectorAll(".tooltip.richtip:not([hidden]) .doom-slot").length === 10 && !!document.querySelector(".tooltip.richtip:not([hidden]) .doom-slot.revealed")`, "the Armageddon deck's slots in the counter's tooltip");
-  await shot("armageddon-deck");
+  await until2(`/Next card: /.test(document.querySelector(".tooltip.richtip:not([hidden])")?.textContent ?? "")`, "the next card in the counter's tooltip");
   await b.eval(`document.querySelector(${q(counter)}).dispatchEvent(new MouseEvent("mouseleave"))`);
+  await click(counter);
+  await dialog("Armageddon");
+  const screen = `${TOP} .modal.armageddon-screen`;
+  await until2(`document.querySelectorAll(${q(`${screen} [data-threshold]`)}).length === 10 && !!document.querySelector(${q(`${screen} .doom-entry.revealed[data-threshold="30"]`)})`, "the Armageddon deck's slots on the Armageddon screen");
+  await until2(`(() => { const r = document.querySelector(${q(screen)}).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })()`, "the Armageddon screen inside the window");
+  await shot("armageddon-deck");
+  await closeDialog("Armageddon");
   await selectUnit(st.bard);
   await until2(`/Card: Anointed Champion/.test(document.querySelector("#unit-panel .card-line")?.textContent ?? "")`, "the held card in the unit panel");
   const discover = '#unit-panel button.action[data-type="SPELL_DISCOVER_CARD"]';
@@ -1683,7 +1690,7 @@ async function stagedCards(bin, saves) {
   await click(`${TOP} .modal-buttons button.primary`);
   await until2(spent(st.meteor), "Starmetal Meteor cast");
   await shot("card-spells-spent");
-  steps.push("the decks (stage cards): the Armageddon deck's slots in the counter's tooltip; a Great Bard's card and its Discover action; Legacy of Kings cast at a trait from a list, Starmetal Meteor at a plot picked on the map");
+  steps.push("the decks (stage cards): the counter's tooltip, the Armageddon deck's slots on the Armageddon screen; a Great Bard's card and its Discover action; Legacy of Kings cast at a trait from a list, Starmetal Meteor at a plot picked on the map");
 }
 
 /** Selects the group of unit `u` with a click on its plot. */
