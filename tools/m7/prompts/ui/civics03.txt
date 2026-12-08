@@ -1,0 +1,16 @@
+civic_magocracy: a tall wizard's staff topped with a glowing violet crystal
+civic_stoicism: a calm stone face in profile with closed eyes
+civic_gold_standard: a stack of gold bars stamped with a small crown
+civic_magocracy_b: a pointed wizard's hat above an open spellbook
+civic_stoicism_b: a weathered stone pillar standing firm against wind lines
+civic_gold_standard_b: a single large gold coin stamped with a crown
+civic_magocracy_c: a crown resting on a closed spellbook, a violet star above it
+civic_stoicism_c: a grey mountain peak with a calm closed eye carved into it
+civic_gold_standard_c: a gold coin on a hammer's anvil with a small sword above
+civic_magocracy_d: a violet crystal orb on a golden stand with sparkles
+civic_stoicism_d: a sturdy round shield with a calm closed eye on it
+civic_gold_standard_d: a balance scale weighing a gold bar against a hammer
+civic_magocracy_e: a crossed wand and quill above a violet rune
+civic_stoicism_e: a single tall stone menhir with a small laurel sprig
+civic_gold_standard_e: an open treasury vault door showing gold bars
+civic_spare: a rolled royal decree scroll with a red wax seal

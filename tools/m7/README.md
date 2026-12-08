@@ -68,6 +68,15 @@ draws). Changes made here since the package arrived:
   `cut --smooth` (no 2 px re-grid, files at twice the display size); `--style pixel|modern|glyph`
   are the other styles tried. The lists of every building, promotion family and mana sphere are
   written by `prompts/ui/all_icons.py`. With the pixel style's magenta key, soft glows turn pink.
+- **Civic icons** (2026-12-08): `prompts/ui/civics01.txt` and `civics02.txt` list one icon per civic
+  of `civics.jsonc` (`civic_<type>`, CIVIC_ dropped, lower case) and the Revolution button's
+  `revolution`; `civics03.txt` holds the three card civics (Magocracy, Stoicism, Gold Standard), five
+  ideas each (`_b`..`_e`), of which the shipped Magocracy is `civic_magocracy_c`, renamed on accept
+  (its manifest entry keeps `source_key`). Make them like
+  the shipped set: `ui.py sheet --name civics01 --style minimal`, `ui.py cut --name civics01 --smooth`,
+  `ui.py accept ...`, then `m7.py export`. The client (`isoui.js` `isoCivicIcon`) draws a civic's icon
+  on the civics screen's buttons and wherever a tech unlocks it, and keeps the generic `civics` icon
+  for a civic without one.
 - **Leader portraits** (`leaders.py`, docs/ISO.md section 9): a head-and-shoulders bust of every
   leader a game can have (each civilization's leaders, the barbarian, one hooded stranger for the
   random choices), described in `prompts/leaders/<key>.txt` (the model knows none of them) after
