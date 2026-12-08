@@ -138,21 +138,20 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     v
 }
 
-/// A gold a turn in civic points: on the civic scale ([`valuation::gold_value`], the finance
-/// guard's when larger); derived, the building scale's over [`valuation::CIVIC_POINT`], strained
-/// as the finance state says.
+/// A gold a turn in civic points: on the civic scale ([`valuation::civic_gold_value`], the
+/// finance guard's when larger); derived, the building scale's gold from the finance state
+/// ([`valuation::gold_points`]) over [`valuation::CIVIC_POINT`].
 ///
-/// [`valuation::gold_value`]: crate::valuation::gold_value
+/// [`valuation::civic_gold_value`]: crate::valuation::civic_gold_value
+/// [`valuation::gold_points`]: crate::valuation::gold_points
 /// [`valuation::CIVIC_POINT`]: crate::valuation::CIVIC_POINT
 fn civic_gold_weight(g: &Game, p: PlayerId, derived: bool) -> i32 {
     use crate::valuation as val;
-    let broke = crate::economy::spend_pct(g, p) < 50;
-    let f = crate::finance::state(g, p);
     if derived {
-        let strained = broke || f.flexible && (f.research_pct < 50 || f.structural());
-        val::gold_value(val::GoldScale::Building, strained) / val::CIVIC_POINT
+        val::gold_points(g, p) / val::CIVIC_POINT
     } else {
-        val::gold_value(val::GoldScale::Civic, broke).max(crate::finance::gold_value(&f)) // bankruptcy-guard
+        let broke = crate::economy::spend_pct(g, p) < 50;
+        val::civic_gold_value(broke).max(crate::finance::gold_value(&crate::finance::state(g, p))) // bankruptcy-guard
     }
 }
 
