@@ -20,6 +20,7 @@ import { SPRITES } from "./iso/sprites.js";
 import { unitSpriteKeys, ISO_TABLES } from "./iso.js";
 import { tyName, tyIdx, ROWS, groundTags } from "./battle_log.js";
 import { KEY_POSES } from "./key_poses.js";
+import { civDye, dyeFor } from "./r3d/hd2d/civdye.js";
 
 export const FRAME_W = 1280;
 export const FRAME_H = 800;
@@ -70,14 +71,21 @@ export const COLORS = {
 const IMG = new Map();
 const PENDING = new Map();
 
-function loadImage(key, url) {
+/** Picture ids for the silhouette caches: an image's URL, a dyed canvas's key. */
+const SRC = new WeakMap();
+const srcOf = (im) => im.src ?? SRC.get(im);
+
+/** Image `key` from `url`, dyed in civilization `dye`'s colours (civdye.js) when given. */
+function loadImage(key, url, dye = null) {
   if (IMG.has(key)) return Promise.resolve(IMG.get(key));
   if (PENDING.has(key)) return PENDING.get(key);
   const p = new Promise((resolve) => {
     const im = new Image();
     im.onload = () => {
-      IMG.set(key, im);
-      resolve(im);
+      const out = dye ? dyedImage(im, dye) : im;
+      if (dye) SRC.set(out, key);
+      IMG.set(key, out);
+      resolve(out);
     };
     im.onerror = () => {
       console.warn("battle: missing art", url);
@@ -92,6 +100,25 @@ function loadImage(key, url) {
 
 const sprite = (key) => (SPRITES[key] ? loadImage(key, spriteUrl(key)) : Promise.resolve(null));
 
+/** `im` on a canvas, dyed in civilization `civ`'s colours. */
+function dyedImage(im, civ) {
+  const c = document.createElement("canvas");
+  c.width = im.width;
+  c.height = im.height;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height);
+  civDye(d.data, civ);
+  g.putImageData(d, 0, 0);
+  return c;
+}
+
+/** An image key of figure `fig`'s art (`id`), its dye's variant when the figure is dyed. */
+const dyedKey = (fig, id) => (fig.dye ? `${id}~${fig.dye}` : id);
+
+/** Figure `fig`'s sprite, dyed when it is. */
+const figSprite = (fig) => (SPRITES[fig.key] ? loadImage(dyedKey(fig, fig.key), spriteUrl(fig.key), fig.dye) : Promise.resolve(null));
+
 /** The civilization's short name (`calabim`) of a side's `civ` (index or type name). */
 function civShort(civ) {
   const n = tyName("CivilizationType", civ);
@@ -100,7 +127,8 @@ function civShort(civ) {
 
 const FIGS = new WeakMap();
 
-/** A fighter's art: its M7 sprite key, its anim-sprint set (or null) and its facing. */
+/** A fighter's art: its M7 sprite key, its civilization's dye (civdye.js) or null, its anim-sprint
+ *  set (or null) and its facing. */
 export function figOf(f, sides) {
   let fig = FIGS.get(f);
   if (fig) return fig;
@@ -117,7 +145,7 @@ export function figOf(f, sides) {
   if (own) keys.unshift(`unit_${own.replace(/^UNIT_/, "").toLowerCase()}`);
   const key = keys.find((k) => SPRITES[k]) ?? "unit_swordsman";
   const short = key.replace(/^unit_/, "");
-  fig = { key, anim: ANIM_SETS[short] ? short : null, short, poses: new Set(KEY_POSES[short] ?? []), card: (own && UNIT_CARDS[own]) || null, left: FACES_LEFT.has(short) };
+  fig = { key, dye: dyeFor(key, civ), anim: ANIM_SETS[short] ? short : null, short, poses: new Set(KEY_POSES[short] ?? []), card: (own && UNIT_CARDS[own]) || null, left: FACES_LEFT.has(short) };
   FIGS.set(f, fig);
   return fig;
 }
@@ -170,9 +198,9 @@ export function loadArt({ fighters, plot, from, sides }) {
   if (plot?.city) jobs.push(sprite(cityKey(plot, sides)));
   for (const f of fighters) {
     const fig = figOf(f, sides);
-    jobs.push(sprite(fig.key));
-    if (fig.anim) for (const a of Object.keys(ANIMS)) jobs.push(loadImage(`anim:${fig.anim}:${a}`, animUrl(fig.anim, a)));
-    for (const k of fig.poses) jobs.push(loadImage(`pose:${fig.short}:${k}`, poseUrl(fig.short, k)));
+    jobs.push(figSprite(fig));
+    if (fig.anim) for (const a of Object.keys(ANIMS)) jobs.push(loadImage(dyedKey(fig, `anim:${fig.anim}:${a}`), animUrl(fig.anim, a), fig.dye));
+    for (const k of fig.poses) jobs.push(loadImage(dyedKey(fig, `pose:${fig.short}:${k}`), poseUrl(fig.short, k), fig.dye));
   }
   for (const c of IMPACT_CARDS) for (const l of ["back", "front"]) jobs.push(loadImage(`fx:${c}:${l}`, fxUrl(c, l)));
   return Promise.all(jobs);
@@ -756,15 +784,15 @@ export function pic(f, sides, anim = null, ms = 0, loop = false) {
   const fig = figOf(f, sides);
   if (anim && fig.poses.has(anim)) {
     // a big unit's pose has a bigger canvas: the feet at its bottom centre, 2 px up, as on the 160 x 128 one
-    const im = IMG.get(`pose:${fig.short}:${anim}`);
+    const im = IMG.get(dyedKey(fig, `pose:${fig.short}:${anim}`));
     if (im) return { im, sx: 0, w: im.width, h: im.height, ax: im.width / 2, ay: im.height - 2, anim };
   }
   if (anim && fig.anim) {
-    const im = IMG.get(`anim:${fig.anim}:${anim}`);
+    const im = IMG.get(dyedKey(fig, `anim:${fig.anim}:${anim}`));
     if (im) return { im, sx: frameAt(ms, ANIMS[anim], loop) * ANIM_FRAME.w, w: ANIM_FRAME.w, h: ANIM_FRAME.h, ax: ANIM_FRAME.ax, ay: ANIM_FRAME.ay, anim };
   }
-  let im = IMG.get(fig.key);
-  if (im && fig.scale) im = scaledImage(fig.key, im, fig.scale);
+  let im = IMG.get(dyedKey(fig, fig.key));
+  if (im && fig.scale) im = scaledImage(dyedKey(fig, fig.key), im, fig.scale);
   return im ? { im, sx: 0, w: im.width, h: im.height, ax: im.width / 2, ay: im.height - 2 } : null;
 }
 
@@ -799,7 +827,7 @@ const SIL = new Map();
 
 /** The picture's silhouette in `color` (a flash, a glow, an outline), cached. */
 export function silhouette(p, flip, color) {
-  const key = `${p.im.src}|${p.sx}|${flip}|${color}`;
+  const key = `${srcOf(p.im)}|${p.sx}|${flip}|${color}`;
   let c = SIL.get(key);
   if (c) return c;
   c = document.createElement("canvas");
@@ -913,7 +941,7 @@ const BLOCKS = new Map();
  *  the dissolve (0..1: from the top of the picture down, ragged by a hash), and the picture drawn
  *  plain and in ash; cached per picture. */
 function blocksOf(p, flip) {
-  const key = `${p.im.src}|${p.sx}|${flip}`;
+  const key = `${srcOf(p.im)}|${p.sx}|${flip}`;
   let B = BLOCKS.get(key);
   if (B) return B;
   const c = document.createElement("canvas");
@@ -1097,7 +1125,8 @@ function headOf(key, im) {
 /** A head-and-shoulders crop of fighter `f`'s sprite (a portrait chip at 1x), drawn once the
  *  sprite has loaded. */
 export function headChip(f, sides, { w = 32, h = 30, dead = false, flip = false } = {}) {
-  const key = figOf(f, sides).key;
+  const fig = figOf(f, sides);
+  const key = dyedKey(fig, fig.key);
   const c = document.createElement("canvas");
   c.className = `bt-head${dead ? " dead" : ""}`;
   c.width = w;
@@ -1105,7 +1134,7 @@ export function headChip(f, sides, { w = 32, h = 30, dead = false, flip = false 
   c.style.width = `${w}px`;
   c.style.height = `${h}px`;
   c.setAttribute("aria-hidden", "true");
-  sprite(key).then((im) => {
+  figSprite(fig).then((im) => {
     if (!im) return;
     const { cx, y0 } = headOf(key, im);
     const g = c.getContext("2d");

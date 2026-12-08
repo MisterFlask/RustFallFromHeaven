@@ -9,6 +9,7 @@
 
 import { SPRITES } from "../../iso/sprites.js";
 import { ownerBand } from "../../iso.js";
+import { civDye } from "./civdye.js";
 import { CARDS } from "./art/index.js";
 import { ATTR } from "../gl.js";
 
@@ -189,13 +190,13 @@ function canvas(w, h) {
   return c;
 }
 
-/** Image `im` with its owner-colour band in `css`, on a canvas. */
-function recoloured(im, css) {
+/** Image `im` recoloured by `paint` (RGBA pixels, in place), on a canvas. */
+function recoloured(im, paint) {
   const c = canvas(im.width, im.height);
   const g = c.getContext("2d", { willReadFrequently: true });
   g.drawImage(im, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height);
-  ownerBand(d.data, css);
+  paint(d.data);
   g.putImageData(d, 0, 0);
   return c;
 }
@@ -219,7 +220,8 @@ export class SpriteAtlas {
     /** layer -> the 256-square canvas uploaded there (kept for a re-upload when the array grows). */
     this.sources = [];
     this.drawn = new Map();
-    /** An owner's variant (`key@css`, `owned`) -> { key, css }. */
+    /** A recoloured variant -- an owner's (`key@css`, `owned`) or a civilization's dye
+     *  (`key~civ`, `dyed`) -> { key, paint }. */
     this.base = new Map();
     this.pending = 0;
     this.waiters = [];
@@ -256,7 +258,15 @@ export class SpriteAtlas {
    *  stock saturated blue) turned to `css` as it loads. Returns the variant's key. */
   owned(key, css) {
     const id = `${key}@${css}`;
-    if (!this.base.has(id)) this.base.set(id, { key, css });
+    if (!this.base.has(id)) this.base.set(id, { key, paint: (p) => ownerBand(p, css) });
+    return id;
+  }
+
+  /** Sprite `key` dyed in civilization `civ`'s colours (civdye.js) as it loads. Returns the
+   *  variant's key. */
+  dyed(key, civ) {
+    const id = `${key}~${civ}`;
+    if (!this.base.has(id)) this.base.set(id, { key, paint: (p) => civDye(p, civ) });
     return id;
   }
 
@@ -338,7 +348,7 @@ export class SpriteAtlas {
     const im = new Image();
     im.src = new URL(Object.hasOwn(CARDS, src) ? `./art/${src}.png` : `../../iso/${src}.png`, import.meta.url).href;
     im.decode()
-      .then(() => this.store(e, b ? recoloured(im, b.css) : im))
+      .then(() => this.store(e, b ? recoloured(im, b.paint) : im))
       .catch(() => {
         e.failed = true;
         console.warn(`hd2d: sprite ${key} did not load`);
@@ -367,7 +377,7 @@ export class SpriteAtlas {
           const g = c.getContext("2d", { willReadFrequently: true });
           g.drawImage(im, 2 * l * w, 0, w, h, 0, 0, w, h);
           g.drawImage(im, (2 * l + 1) * w, 0, w, h, 0, h, w, h);
-          const src = b ? recoloured(c, b.css) : c;
+          const src = b ? recoloured(c, b.paint) : c;
           this.sources[e.layer + l] = src;
           this.upload(e.layer + l, src);
         }

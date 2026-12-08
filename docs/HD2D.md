@@ -232,6 +232,10 @@ column of each sphere).
   neck and back rise a pixel, the tail flicks, the rider breathes, the hooves stay planted); the
   strips are shipped, not the rig. A test checks that every strip's frame 0 is its sprite, pixel
   for pixel, so a sprite exported again needs its strip made again.
+* **Civilization dyes** (`civdye.js`; docs/ART.md §7.4): a shared unit figure of a civilization
+  with a dye is loaded as its variant `key~civ` (`SpriteAtlas.dyed`, the same mechanism as an
+  owner's `key@css`), its cloth recoloured on the CPU before upload, idle strip included. Each civ
+  in play adds a layer (two for an idle strip) per shared troop type it fields.
 * **Cards**: one instanced quad per card, its base point on the ground. It faces the camera
   (`lean` 1; 0 stands it upright, foreshortened by the pitch), so a sprite keeps the proportions it
   was drawn with. Its **depth is an upright card's** at the same base (the vertex shader puts the
