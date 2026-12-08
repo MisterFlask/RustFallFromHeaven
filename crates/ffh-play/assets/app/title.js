@@ -51,7 +51,6 @@ export function initTitle(handlers) {
     h(
       "div.title-column",
       h("div.title-logo.pending", { role: "heading", "aria-level": "1" }, h("span.title-logo-text", "Fall from Heaven")),
-      h("p.title-tagline", "Turn-based fantasy strategy: build a civilization, master the spheres of magic, and decide whether the world ends."),
       h("nav.title-menu", { "aria-label": "Main menu" }),
       h("p.title-status", { "aria-live": "polite" }),
     ),

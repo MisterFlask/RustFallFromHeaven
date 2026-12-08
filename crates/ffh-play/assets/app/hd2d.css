@@ -295,7 +295,6 @@ html.iso.hd2d button.title-item.primary:hover:not([disabled]) {
 }
 html.iso.hd2d button.title-item[disabled] { background: var(--hd-fill-off); background-clip: padding-box; box-shadow: none; }
 html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 17px; line-height: 20px; }
-html.iso.hd2d .title-tagline { color: var(--hd-dim); font-size: 19px; line-height: 24px; font-style: italic; }
 
 /* --- the advisors' rail: a column of gold-rimmed tiles a few px in from the left edge; the one
    pointed at opens into its label (iso.css) --------------------------------------------------- */
