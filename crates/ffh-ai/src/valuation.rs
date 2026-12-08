@@ -159,27 +159,45 @@ fn growth_times(g: &Game, c: CityId, n: i32, surplus: i32, kept: i32) -> Vec<i32
 /// What a citizen working yields `y` gives, in building points: each yield at
 /// [`BUILDING_YIELD_WEIGHTS`], counted ten times as a lasting change is.
 fn yield_points(y: &[i32; YieldType::NUM]) -> i32 {
-    (0..YieldType::NUM).map(|i| y[i] * BUILDING_YIELD_WEIGHTS[i] * 10).sum()
+    weighted_yield_points(y, &FLAT_YIELD_POINTS)
+}
+
+/// [`BUILDING_YIELD_WEIGHTS`] counted ten times: the building points of a lasting yield a turn.
+const FLAT_YIELD_POINTS: [i32; YieldType::NUM] = [BUILDING_YIELD_WEIGHTS[0] * 10, BUILDING_YIELD_WEIGHTS[1] * 10, BUILDING_YIELD_WEIGHTS[2] * 10];
+
+/// Yields `y` at `w` building points a yield a turn.
+fn weighted_yield_points(y: &[i32; YieldType::NUM], w: &[i32; YieldType::NUM]) -> i32 {
+    (0..YieldType::NUM).map(|i| y[i] * w[i]).sum()
 }
 
 /// What the default specialist gives in city `c`, in building points ([`yield_points`]).
 fn specialist_points(g: &Game, c: CityId) -> i32 {
+    specialist_points_at(g, c, &FLAT_YIELD_POINTS)
+}
+
+/// [`specialist_points`] at `w` building points a yield.
+fn specialist_points_at(g: &Game, c: CityId, w: &[i32; YieldType::NUM]) -> i32 {
     let owner = g.cities[c].owner;
     opt_from_i32::<SpecialistType>(g.d.defines.default_specialist).map_or(0, |s| {
         let y: [i32; YieldType::NUM] = std::array::from_fn(|i| g.player_specialist_yield(owner, s, YieldType::from_usize(i)));
-        yield_points(&y)
+        weighted_yield_points(&y, w)
     })
 }
 
 /// The plots city `c` can work now, by what each gives ([`yield_points`]), best first: those no
 /// citizen works (`worked` false), or all of them (`worked` true).
 fn plot_points(g: &Game, c: CityId, worked: bool) -> Vec<i32> {
+    plot_points_at(g, c, worked, &FLAT_YIELD_POINTS)
+}
+
+/// [`plot_points`] at `w` building points a yield.
+fn plot_points_at(g: &Game, c: CityId, worked: bool, w: &[i32; YieldType::NUM]) -> Vec<i32> {
     let city = &g.cities[c];
     let mut out: Vec<i32> = (0..g.city_num_city_plots(c).max(0) as usize)
         .filter(|&i| i != ffh_core::defs::CITY_HOME_PLOT && (worked || !city.working_plot[i]))
         .filter_map(|i| g.city_index_plot(c, i))
         .filter(|&q| g.city_can_work(c, q))
-        .map(|q| yield_points(&g.map.plots[q].yields))
+        .map(|q| weighted_yield_points(&g.map.plots[q].yields, w))
         .collect();
     out.sort_unstable_by(|a, b| b.cmp(a));
     out
@@ -458,27 +476,32 @@ pub fn gold_points(g: &Game, p: PlayerId) -> i32 {
     let pl = &g.players[p];
     let culture = pl.commerce_percent[CommerceType::COMMERCE_CULTURE.idx()];
     let research = pl.commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()];
-    let base = if !f.flexible || research + culture >= 100 {
-        BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_GOLD.idx()] * 10
-    } else {
-        let (mut r, mut gm) = (0i64, 0i64);
+    let (mut r, mut gm) = (0i64, 0i64);
+    if f.flexible && research + culture < 100 {
         for &c in &pl.cities {
             let y = g.city_yield_rate(c, YieldType::YIELD_COMMERCE).max(0) as i64;
             r += y * g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_RESEARCH) as i64;
             gm += y * g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_GOLD) as i64;
         }
-        if r > 0 && gm > 0 {
-            (gold_beaker_points() as i64 * r / gm) as i32
-        } else {
-            gold_beaker_points()
-        }
+    }
+    gold_points_of(f.flexible && research + culture < 100, r, gm, f.deficit(), f.gold, horizon(g))
+}
+
+/// [`gold_points`] from what it reads: whether the slider can move research up (`movable`), the
+/// empire's commerce at its research and at its gold modifiers (`r`, `gm`), the deficit a turn at
+/// the target research share, the treasury and the horizon.
+fn gold_points_of(movable: bool, r: i64, gm: i64, deficit: i32, gold: i32, h: i32) -> i32 {
+    let base = if !movable {
+        BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_GOLD.idx()] * 10
+    } else if r > 0 && gm > 0 {
+        (gold_beaker_points() as i64 * r / gm) as i32
+    } else {
+        gold_beaker_points()
     };
-    let deficit = f.deficit();
     if deficit <= 0 {
         return base;
     }
-    let h = horizon(g);
-    let reserve = (f.gold / deficit).clamp(0, h);
+    let reserve = (gold / deficit).clamp(0, h);
     base + base * (h - reserve) / h
 }
 
@@ -580,11 +603,31 @@ pub fn worker_commerce_weight(research_pct: i32) -> i32 {
     }
 }
 
+/// What a commerce a turn in city `c` is worth, in building points: the commerce goes through its
+/// owner's slider (`commerce_percent`) and the city's commerce modifiers, research at the beaker
+/// rate ([`gold_beaker_points`]), gold at `gold` ([`gold_points`], read once by the caller),
+/// culture and espionage at their columns of [`BUILDING_COMMERCE_WEIGHTS`]. Read by an
+/// improvement's value ([`city_work`]); the building scale keeps its flat commerce column.
+pub fn commerce_points(g: &Game, c: CityId, gold: i32) -> i32 {
+    let pct = &g.players[g.cities[c].owner].commerce_percent;
+    let total: i64 = (0..CommerceType::NUM)
+        .map(|k| {
+            let ct = CommerceType::from_usize(k);
+            let w = if ct == CommerceType::COMMERCE_GOLD { gold } else { BUILDING_COMMERCE_WEIGHTS[k] * 10 };
+            pct[k] as i64 * g.city_total_commerce_rate_modifier(c, ct) as i64 * w as i64
+        })
+        .sum();
+    (total / 10_000) as i32
+}
+
 /// What city `c`'s citizens work over the [`horizon`], read once for many plots of the city
 /// ([`city_work`], [`plot_change_points`]): every plot it can work now by what it gives
-/// ([`yield_points`], best first), the default specialist, the citizens at work now, and the turns
-/// of its growths within the horizon before its caps (at its food surplus now).
+/// ([`CityWork::points`], best first), the default specialist, the citizens at work now, and the
+/// turns of its growths within the horizon before its caps (at its food surplus now).
 pub struct CityWork {
+    /// Building points a yield a turn: food and production at [`BUILDING_YIELD_WEIGHTS`],
+    /// commerce through the slider ([`commerce_points`]).
+    w: [i32; YieldType::NUM],
     plots: Vec<i32>,
     spec: i32,
     working: i32,
@@ -592,8 +635,16 @@ pub struct CityWork {
     h: i32,
 }
 
-/// [`CityWork`] for city `c`.
-pub fn city_work(g: &Game, c: CityId) -> CityWork {
+impl CityWork {
+    /// The points of plot yields `y` for this city's work.
+    pub fn points(&self, y: &[i32; YieldType::NUM]) -> i32 {
+        weighted_yield_points(y, &self.w)
+    }
+}
+
+/// [`CityWork`] for city `c`, a gold a turn worth `gold` building points to its owner
+/// ([`gold_points`]).
+pub fn city_work(g: &Game, c: CityId, gold: i32) -> CityWork {
     let city = &g.cities[c];
     let h = horizon(g);
     let s = g.city_food_difference(c, true);
@@ -603,18 +654,16 @@ pub fn city_work(g: &Game, c: CityId) -> CityWork {
     } else {
         Vec::new()
     };
+    let mut w = FLAT_YIELD_POINTS;
+    w[YieldType::YIELD_COMMERCE.idx()] = commerce_points(g, c, gold);
     CityWork {
-        plots: plot_points(g, c, true),
-        spec: specialist_points(g, c),
+        plots: plot_points_at(g, c, true, &w),
+        spec: specialist_points_at(g, c, &w),
         working: city.population - g.city_angry_population(c, 0),
         grows: grows.into_iter().filter(|&t| t < h).collect(),
         h,
+        w,
     }
-}
-
-/// The points of plot yields `y` for city work ([`yield_points`]).
-pub fn plot_yield_points(y: &[i32; YieldType::NUM]) -> i32 {
-    yield_points(y)
 }
 
 /// What changing one plot of a city ([`CityWork`]) is worth, in building points
@@ -843,7 +892,7 @@ mod tests {
     /// grows while worked counts its next stage from the turn it reaches it.
     #[test]
     fn a_changed_plot_is_worth_what_the_citizens_work_with_it() {
-        let cw = |plots: Vec<i32>, working: i32, grows: Vec<i32>| CityWork { plots, spec: 100, working, grows, h: 20 };
+        let cw = |plots: Vec<i32>, working: i32, grows: Vec<i32>| CityWork { w: FLAT_YIELD_POINTS, plots, spec: 100, working, grows, h: 20 };
         // Two citizens on plots of 600 and 500; a plot of 400 unworked.
         let city = cw(vec![600, 500, 400], 2, vec![]);
         assert_eq!(plot_change_points(&city, Some(500), &[(0, 650)], 0), 150, "worked now: +150 a turn, all the horizon");
@@ -858,5 +907,38 @@ mod tests {
         assert_eq!(plot_change_points(&city, Some(500), &[(0, 550), (4, 600)], 0), (50 * 20 + 50 * 16) / 20);
         assert_eq!(plot_change_points(&city, Some(400), &[(0, 450), (4, 900)], 0), 0, "unworked, it never grows");
         assert_eq!(building_to_worker_points(BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()] * 10), WORKER_PRODUCTION_WEIGHT);
+    }
+
+    /// A gold is the gold column (80) with the slider at its top or fixed; below it, the beakers it
+    /// frees (90 x the commerce at the research modifiers over the commerce at the gold
+    /// modifiers); rising as the reserve runs out, to twice the base with nothing in reserve.
+    #[test]
+    fn a_gold_is_the_research_it_frees_more_as_the_reserve_runs_out() {
+        let gold_col = BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_GOLD.idx()] * 10;
+        assert_eq!(gold_col, 80);
+        assert_eq!(gold_beaker_points(), 90);
+        assert_eq!(gold_points_of(false, 150, 100, 0, 0, 20), 80, "the slider at its top");
+        assert_eq!(gold_points_of(true, 150, 100, 0, 0, 20), 90 * 150 / 100, "below it: 90 x r / gm");
+        assert_eq!(gold_points_of(true, 0, 0, 0, 0, 20), 90, "no commerce: a beaker");
+        assert_eq!(gold_points_of(true, 100, 100, 5, 0, 20), 180, "an empty reserve: twice");
+        assert_eq!(gold_points_of(false, 0, 0, 5, 0, 20), 160);
+        assert_eq!(gold_points_of(true, 100, 100, 5, 50, 20), 90 + 90 * 10 / 20, "half the horizon in reserve");
+        assert_eq!(gold_points_of(true, 100, 100, 5, 500, 20), 90, "the horizon in reserve");
+
+        // In a game: one city of ours without buildings, no deficit.
+        let (mut g, c) = city_with_room(3, 3);
+        let p = PlayerId(0);
+        g.player_set_commerce_percent(p, CommerceType::COMMERCE_RESEARCH, 100);
+        assert!(g.player_is_commerce_flexible(p, CommerceType::COMMERCE_RESEARCH));
+        assert_eq!(crate::finance::state(&g, p).deficit(), 0);
+        assert_eq!(gold_points(&g, p), 80, "the slider at its top");
+        assert_eq!(gold_deal_percent(&g, p), 200 * 80 / 90);
+        assert_eq!(commerce_points(&g, c, 80), 90, "every commerce a beaker");
+        g.player_set_commerce_percent(p, CommerceType::COMMERCE_RESEARCH, 60);
+        assert_eq!(g.players[p].commerce_percent[CommerceType::COMMERCE_GOLD.idx()], 40);
+        assert_eq!(gold_points(&g, p), 90, "no modifiers: a gold frees a beaker");
+        assert_eq!(gold_deal_percent(&g, p), 200);
+        assert_eq!(commerce_points(&g, c, 90), (60 * 90 + 40 * 90) / 100);
+        assert_eq!(commerce_points(&g, c, 160), (60 * 90 + 40 * 160) / 100, "the gold share at the gold's worth");
     }
 }
