@@ -3,8 +3,9 @@
 // stand-ins (iso.js unitSpriteKeys), an improvement's and a resource's by kind -- and the mode's own
 // art (hd2d/art: prop cards, the town kit), placed on the 3D renderer's ground. A stack is the squad
 // of its head unit (stacks.js stackFigures: the strongest squad on the plot, or the selected unit's),
-// one figure per unit standing in its formation (`squadSpots`), under the owner's banner; a unit in
-// no squad (a ship, a worker) is one figure; a city is a town composed of the
+// one figure per unit standing in its formation (`squadSpots`), with the land units in no squad (a
+// settler, a worker) in a file beside it, under the owner's banner; a ship or a carried unit is one
+// figure; a city is a town composed of the
 // kit's cards (§5c: its landmark, houses, towers and walls); a standing improvement and a resource
 // are cards (a tribal village is five huts). The 3D models of what these replace are not placed (`claims`, read by
 // ../dress.js); forests, rocks, fields, flat improvements and the land stay the 3D renderer's.
@@ -296,21 +297,29 @@ export const SQUAD = {
  *  side in lane order, centred, one cell `dx` wide each (a large unit two, standing at their middle).
  *  A row whose cells would line up with the drawn row in front of it is shifted by half a cell,
  *  alternately right and left, so the figures behind show between the shoulders of those in front.
- *  A figure without a stand counts as the front row. */
+ *  Figures without a stand (units in no squad: a settler, a worker) stand, beside a squad, in a file
+ *  at its right, the first in the front row and each next one a row further back, the odd ones half
+ *  a cell to the left where that row leaves room (so they show between the shoulders too), the
+ *  squad and its file then centred together; with no squad, side by side as one front row. */
 export function squadSpots(figs) {
   if (figs.length <= 1) return figs.map(() => ({ ox: 0, oz: 0, row: 0, scale: SQUAD.small.scale }));
   const width = (f) => (f.stand?.large ? 2 : 1);
+  const formed = figs.some((f) => f.stand);
+  const inFile = (f) => formed && !f.stand;
   const rowOf = (f) => (f.stand ? Math.floor(f.stand.cell / 3) : 0);
   const laneOf = (f) => (f.stand ? f.stand.cell % 3 : 0);
   const cells = figs.reduce((n, f) => n + width(f), 0);
   const { dx, dz, scale } = cells <= SQUAD.cells ? SQUAD.small : SQUAD.big;
-  const rows = [...new Set(figs.map(rowOf))].sort((a, b) => a - b);
-  const R = rows.length;
+  const rows = [...new Set(figs.filter((f) => !inFile(f)).map(rowOf))].sort((a, b) => a - b);
+  const file = figs.map((f, k) => [f, k]).filter(([f]) => inFile(f));
+  const R = Math.max(rows.length, file.length);
+  // (Offsets in cells until the end, then times `dx`; `edge`: each drawn row's right end.)
   const out = new Array(figs.length);
+  const edge = [];
   // (The phase, in cells, of the drawn row in front: where its cells' middles fall, mod one cell.)
   let phase = 0;
   rows.forEach((row, d) => {
-    const members = figs.map((f, k) => [f, k]).filter(([f]) => rowOf(f) === row).sort((a, b) => laneOf(a[0]) - laneOf(b[0]) || a[1] - b[1]);
+    const members = figs.map((f, k) => [f, k]).filter(([f]) => !inFile(f) && rowOf(f) === row).sort((a, b) => laneOf(a[0]) - laneOf(b[0]) || a[1] - b[1]);
     const W = members.reduce((n, [f]) => n + width(f), 0);
     // A centred row of W cells has its cells' middles at a whole cell (W odd) or half a cell (even).
     let shift = 0;
@@ -321,10 +330,22 @@ export function squadSpots(figs) {
     let at = -W / 2;
     for (const [f, k] of members) {
       const w = width(f);
-      out[k] = { ox: (at + w / 2 + shift) * dx, oz, row: d, scale: scale * (d === 0 ? 1 : SQUAD.rear) };
+      out[k] = { ox: at + w / 2 + shift, oz, row: d, scale: scale * (d === 0 ? 1 : SQUAD.rear) };
       at += w;
     }
+    edge[d] = W / 2 + shift;
   });
+  if (file.length) {
+    const right = Math.max(...edge);
+    file.forEach(([, k], d) => {
+      const ox = Math.max(right + 0.5 - (d % 2) * 0.5, (edge[d] ?? -Infinity) + 0.5);
+      out[k] = { ox, oz: ((R - 1) / 2 - d) * dz, row: d, scale: scale * (d === 0 ? 1 : SQUAD.rear) };
+    });
+    const lo = Math.min(...out.map((p, k) => p.ox - width(figs[k]) / 2));
+    const hi = Math.max(...out.map((p, k) => p.ox + width(figs[k]) / 2));
+    for (const p of out) p.ox -= (lo + hi) / 2;
+  }
+  for (const p of out) p.ox *= dx;
   return out;
 }
 
@@ -1232,10 +1253,12 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       const info = S.data?.tables?.UnitType?.[u.art ?? u.type];
       return info ? tname("DomainType", info.domain) : null;
     };
-    // One figure per unit of the head's squad (stacks.js stackFigures), each its own sprite; one the
+    // One figure per unit of the head's squad and of the units in no squad beside it (stacks.js
+    // stackFigures: land units that are not carried stand together), each its own sprite; one the
     // atlas has no sprite for is left out.
+    const beside = (u) => (u.transport === null || u.transport === undefined) && domOf(u) === "DOMAIN_LAND";
     const figs = [];
-    for (const f of stackFigures(units, top)) {
+    for (const f of stackFigures(units, top, beside)) {
       const key = first(atlas, unitSpriteKeys(f.art ?? f.type, civShortName(f.owner)));
       if (key) figs.push({ u: f, key, art: atlas.info(key), dom: domOf(f) });
     }

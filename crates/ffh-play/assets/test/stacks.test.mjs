@@ -61,7 +61,7 @@ test("the unit every map draws for a stack: stackHead rates units by their type'
   assert.equal(St.stackHead([], 0, [], data), null);
 });
 
-test("a stack with squads: its head is the strongest squad's front unit, its figures that squad", () => {
+test("a stack with squads: its head is the strongest squad's front unit, its figures that squad and the units in no squad", () => {
   const info = { 1: { combat: "MELEE", rating: 30 }, 2: { combat: "MELEE", rating: 60 }, 3: { combat: "NONE", rating: 0 } };
   const ctx = (extra = {}) => ({ me: 0, selected: [], activity: () => "ACTIVITY_AWAKE", unitInfo: (t) => info[t], automated: () => false, ...extra });
   // Rank 1 (the weaker squad): 30, 31; rank 0: 40 (middle row), 41 (front, lane 1), 42 (front, lane
@@ -77,17 +77,19 @@ test("a stack with squads: its head is the strongest squad's front unit, its fig
   // Unselected: the strongest squad's front unit (lowest rank, then cell), not the unit that can move.
   let st = St.stackState(units, ctx());
   assert.equal(st.head.id, 42);
-  assert.deepEqual(St.stackFigures(units, st.head).map((u) => u.id), [42, 41, 40], "rank 0, by cell");
+  assert.deepEqual(St.stackFigures(units, st.head).map((u) => u.id), [42, 41, 40, 50], "rank 0 by cell, then the worker beside it");
   assert.equal(st.state.moves, true, "some own unit here can move");
   assert.equal(st.state.selected, false);
-  // A unit of the weaker squad selected: it leads, and its squad is drawn.
+  // A unit of the weaker squad selected: it leads, and its squad is drawn, the worker beside it.
   st = St.stackState(units, ctx({ selected: [31] }));
   assert.equal(st.head.id, 31);
-  assert.deepEqual(St.stackFigures(units, st.head).map((u) => u.id), [30, 31]);
+  assert.deepEqual(St.stackFigures(units, st.head).map((u) => u.id), [30, 31, 50]);
   assert.equal(st.state.moves, false, "the selected head's moves");
-  // A selected unit without a stand (the worker among the soldiers): it alone.
+  // A selected unit without a stand (the worker among the soldiers): the strongest squad still
+  // stands, the worker beside it (a settler and its escort show whichever is selected).
   st = St.stackState(units, ctx({ selected: [50] }));
-  assert.deepEqual(St.stackFigures(units, st.head).map((u) => u.id), [50]);
+  assert.equal(st.head.id, 50);
+  assert.deepEqual(St.stackFigures(units, st.head).map((u) => u.id), [42, 41, 40, 50]);
   assert.equal(st.state.moves, true);
   // Nothing on the tile can move.
   const spent = units.map((u) => ({ ...u, moves: 0 }));
@@ -95,13 +97,38 @@ test("a stack with squads: its head is the strongest squad's front unit, its fig
   // The squad rule holds for a foreign tile too (before the strongest-unit rule).
   const foreign = [{ id: 60, owner: 1, type: 2, stand: { rank: 1, cell: 0 } }, { id: 61, owner: 1, type: 1, stand: { rank: 0, cell: 2 } }];
   assert.equal(St.stackState(foreign, ctx()).head.id, 61);
-  // A tile without any stand behaves as before: the own unit that can move, it alone drawn.
+  // A tile without any stand: the own unit that can move leads, the others beside it.
   const plain = [{ id: 70, owner: 0, type: 1, moves: 0 }, { id: 71, owner: 0, type: 1, moves: 60 }];
   st = St.stackState(plain, ctx());
   assert.equal(st.head.id, 71);
-  assert.deepEqual(St.stackFigures(plain, st.head).map((u) => u.id), [71]);
+  assert.deepEqual(St.stackFigures(plain, st.head).map((u) => u.id), [71, 70]);
   assert.equal(st.state.moves, true);
   assert.deepEqual(St.stackFigures([], null), []);
+});
+
+test("the units in no squad beside a stack's squad: at most LOOSE_FIGURES, only those that stand beside", () => {
+  const squad = [
+    { id: 1, owner: 0, stand: { rank: 0, cell: 1 } },
+    { id: 2, owner: 0, stand: { rank: 0, cell: 0 } },
+  ];
+  const loose = [10, 11, 12, 13, 14].map((id) => ({ id, owner: 0 }));
+  const ids = (us) => us.map((u) => u.id);
+  // More than LOOSE_FIGURES workers: the first ones in the view's order, the squad by cell first.
+  assert.equal(St.LOOSE_FIGURES, 3);
+  assert.deepEqual(ids(St.stackFigures([...squad, ...loose], squad[1])), [2, 1, 10, 11, 12]);
+  // The selected one among them always stands, first of them.
+  assert.deepEqual(ids(St.stackFigures([...squad, ...loose], loose[4])), [2, 1, 14, 10, 11]);
+  // A ship, or a unit it carries, does not stand beside the land units: drawn alone when it leads,
+  // left out when it does not.
+  const ship = { id: 20, owner: 0, sea: true };
+  const cargo = { id: 21, owner: 0, transport: 20 };
+  const beside = (u) => !u.sea && (u.transport === null || u.transport === undefined);
+  assert.deepEqual(ids(St.stackFigures([...squad, ship, cargo, loose[0]], ship, beside)), [20]);
+  assert.deepEqual(ids(St.stackFigures([...squad, ship, cargo, loose[0]], squad[1], beside)), [2, 1, 10]);
+  assert.deepEqual(ids(St.stackFigures([...squad, cargo], cargo)), [21], "a carried unit (the default rule)");
+  // A worker selected on a tile whose only squad does not stand beside it: the worker alone.
+  const sunk = squad.map((u) => ({ ...u, sea: true }));
+  assert.deepEqual(ids(St.stackFigures([...sunk, loose[0]], loose[0], beside)), [10]);
 });
 
 test("marks from Civ4's activities", () => {

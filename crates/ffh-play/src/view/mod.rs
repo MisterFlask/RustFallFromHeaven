@@ -527,6 +527,11 @@ pub fn reinforced_line(n: i32) -> String {
 /// unit that stands in a squad also carries `stand` (`{rank, cell, large}`: where the map draws
 /// it, [`squads::stands`]).
 pub fn units(v: &Viewer) -> Json {
+    units_json(v, &seen_units(v))
+}
+
+/// The ids [`units`] lists.
+fn seen_units(v: &Viewer) -> Vec<UnitId> {
     let g = v.g;
     let mut ids: Vec<UnitId> = g.players[v.h].units.clone();
     for (u, unit) in g.units.iter() {
@@ -534,7 +539,28 @@ pub fn units(v: &Viewer) -> Json {
             ids.push(u);
         }
     }
-    let stands = squads::stands(v, &ids);
+    ids
+}
+
+/// The owners of the units the human sees, as the map names them beside their stacks
+/// (r3d/hud.js): `[{id, leader, civ}]` in player order, the owner as the view gives it (a unit of
+/// hidden nationality is the barbarians'), `leader` null for the barbarians, who have none.
+fn unit_owners(v: &Viewer, ids: &[UnitId]) -> Json {
+    let g = v.g;
+    let owners: std::collections::BTreeSet<PlayerId> = ids.iter().map(|&u| v.unit_owner(u)).collect();
+    Json::Arr(
+        owners
+            .into_iter()
+            .map(|p| {
+                let leader = (!g.player_is_barbarian(p)).then(|| crate::view::player_name(g, p));
+                crate::jobj! { "id" => p, "leader" => leader, "civ" => g.player_get_civilization_short_description(p) }
+            })
+            .collect(),
+    )
+}
+
+fn units_json(v: &Viewer, ids: &[UnitId]) -> Json {
+    let stands = squads::stands(v, ids);
     Json::Arr(
         ids.iter()
             .map(|&u| {
@@ -581,6 +607,7 @@ pub fn groups(v: &Viewer) -> Json {
 pub fn view(v: &Viewer, ctx: &Ctx) -> Json {
     let g = v.g;
     let view_version = crate::query::UiState::lock(ctx.ui).view_version as i64;
+    let seen = seen_units(v);
     crate::jobj! {
         "view_version" => view_version,
         "turn" => g.game_turn(),
@@ -590,7 +617,9 @@ pub fn view(v: &Viewer, ctx: &Ctx) -> Json {
         "players" => players_brief(v),
         "vassals_count" => g.player_vassals(v.h).len() as i32,
         "cities" => cities(v),
-        "units" => units(v),
+        "units" => units_json(v, &seen),
+        // Who owns the units listed, by name (the map's labels beside the far-zoom pins).
+        "owners" => unit_owners(v, &seen),
         "groups" => groups(v),
         // This game's armies: the human's armies.
         "armies" => armies::armies(v),

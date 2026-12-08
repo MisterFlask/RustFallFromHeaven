@@ -204,7 +204,7 @@ test("a stack without squads is one figure, its head, under its owner's banner",
   assert.deepEqual(dressSpriteUnits(w, s.map, atlas).list, list);
 });
 
-test("a stack with squads shows its strongest squad: one figure per unit, in formation", () => {
+test("a stack with squads shows its strongest squad, the units in no squad beside it: one figure per unit, in formation", () => {
   const s = squads(data);
   const w = scene(s);
   const { list, stacks } = dressSpriteUnits(w, s.map, atlas);
@@ -214,24 +214,45 @@ test("a stack with squads shows its strongest squad: one figure per unit, in for
     const want = stackFigures(st.units, st.top);
     const figures = figuresOf(list, st);
     counts[`${st.x},${st.y}`] = figures.length;
-    assert.deepEqual(figures.map((r) => r.uid), want.map((u) => String(u.id)), "the figures are the head's squad, one per unit");
+    assert.deepEqual(figures.map((r) => r.uid), want.map((u) => String(u.id)), "the figures are the head's squad and the units beside it, one per unit");
     want.forEach((u, n) => assert.equal(figures[n].key, spriteOf(u), "each its own type's sprite"));
     assert.equal(list.filter((r) => r.banner && r.uid === `${st.top.id}:b`).length, 1, "one banner");
     // Front rows nearer the camera than the rows behind; no two figures on one spot.
     const row = (u) => (u.stand ? Math.floor(u.stand.cell / 3) : 0);
     for (let a = 0; a < want.length; a++) {
       for (let b = 0; b < want.length; b++) {
-        if (row(want[a]) < row(want[b])) assert.ok(figures[a].z > figures[b].z, "the front row before the rows behind");
+        if (want[a].stand && want[b].stand && row(want[a]) < row(want[b])) assert.ok(figures[a].z > figures[b].z, "the front row before the rows behind");
         if (a < b) assert.ok(Math.hypot(figures[a].x - figures[b].x, figures[a].z - figures[b].z) > 0.05, "two figures on one spot");
       }
     }
     assert.ok(st.reach >= 0 && (want.length > 1 || st.reach === 0));
   }
   // Every stack as the scene lays them out (scenes.js squads).
-  assert.deepEqual(counts, { "1,6": 1, "3,6": 2, "5,6": 3, "7,6": 5, "9,6": 6, "1,3": 3, "3,3": 3, "5,3": 4, "7,3": 1, "12,6": 6, "12,3": 2 });
-  // On the two-squad tile only the stronger squad (rank 0) stands; its weaker squad and its worker not.
+  assert.deepEqual(counts, { "1,6": 1, "3,6": 2, "5,6": 4, "7,6": 5, "9,6": 6, "1,3": 3, "3,3": 4, "5,3": 4, "7,3": 1, "12,6": 6, "12,3": 2 });
+  // On the two-squad tile the stronger squad (rank 0) stands with the worker beside it; the weaker
+  // squad not.
   const two = stacks.find((st) => st.x === 3 && st.y === 3);
-  assert.ok(figuresOf(list, two).every((r) => two.units.find((u) => String(u.id) === r.uid).stand.rank === 0));
+  const unitOf = (st, r) => st.units.find((u) => String(u.id) === r.uid);
+  assert.ok(figuresOf(list, two).every((r) => !unitOf(two, r).stand || unitOf(two, r).stand.rank === 0));
+  assert.equal(figuresOf(list, two).filter((r) => !unitOf(two, r).stand).length, 1, "the worker stands");
+  // The escorted settler stands in the front row at the squad's right, and so it does when selected
+  // (the squad stays).
+  const esc = stacks.find((st) => st.x === 5 && st.y === 6);
+  const settlerAt = (figs) => figs.find((r) => !unitOf(esc, r).stand);
+  let figs = figuresOf(list, esc);
+  assert.ok(figs.every((r) => r === settlerAt(figs) || r.x < settlerAt(figs).x), "at the squad's right");
+  assert.ok(Math.abs(settlerAt(figs).z - figs[0].z) < 1e-9, "in the front row");
+  const settler = esc.units.find((u) => !u.stand);
+  St.S.sel = { units: [settler.id], x: 5, y: 6 };
+  try {
+    const picked = dressSpriteUnits(w, s.map, atlas);
+    const st = picked.stacks.find((q) => q.x === 5 && q.y === 6);
+    assert.equal(st.top.id, settler.id, "the selected settler leads");
+    figs = figuresOf(picked.list, st);
+    assert.equal(figs.length, 4, "its escort stands with it");
+  } finally {
+    St.S.sel = null;
+  }
   // A large unit takes two cells' width: the War Elephant (cells 0-1) and the swordsman (cell 2) of
   // a four-cell squad stand a cell and a half apart.
   const ele = stacks.find((st) => st.x === 1 && st.y === 3);
@@ -279,9 +300,20 @@ test("squadSpots: rows centred, front nearest the camera, each row's figures sid
   // A large unit is two cells wide, standing at their middle.
   p = squadSpots([f(0, true), f(2)]);
   assert.ok(near(p[0].ox, -S3.dx / 2) && near(p[1].ox, S3.dx));
-  // A figure without a stand counts as the front row.
-  p = squadSpots([{}, f(4)]);
-  assert.ok(p[0].row === 0 && p[1].row === 1);
+  // Figures without a stand beside a squad: a file at its right, the first in the front row, the
+  // next a row back and half a cell left where its row leaves room; the whole centred on the spot.
+  p = squadSpots([f(0), f(1), f(2), {}]);
+  assert.ok(p.slice(0, 3).every((q) => q.row === 0) && p[3].row === 0, "the squad's row and the file's first");
+  [-1.5, -0.5, 0.5, 1.5].forEach((x, k) => assert.ok(near(p[k].ox, x * SB.dx), `${k}: ${p[k].ox / SB.dx}`));
+  p = squadSpots([f(0), f(1), f(2), {}, {}]);
+  assert.ok(p[4].row === 1 && near(p[3].oz - p[4].oz, SB.dz), "the next one a row back");
+  assert.ok(near(p[3].ox - p[4].ox, SB.dx / 2), "half a cell left: between the shoulders");
+  const lo = Math.min(...p.map((q) => q.ox)), hi = Math.max(...p.map((q) => q.ox));
+  assert.ok(near(lo + hi, 0), "centred");
+  // Without a squad, the figures in no squad stand side by side in one front row.
+  p = squadSpots([{}, {}, {}]);
+  assert.ok(p.every((q) => q.row === 0 && near(q.oz, 0)));
+  [-S3.dx, 0, S3.dx].forEach((x, k) => assert.ok(near(p[k].ox, x)));
 });
 
 test("the figures that breathe have their idle strips, and stand where their sprites would", () => {

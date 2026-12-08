@@ -262,14 +262,20 @@ column of each sphere).
   exactly as the isometric map chooses it: `iso.js` `unitSpriteKeys`, so every unit type and every
   civilization's own look works). No unit is drawn twice. The squad is the head unit's
   (`stacks.js` `stackFigures`): the strongest squad on the plot (rank 0 of the view's `stand`), or,
-  with a unit selected, that unit's squad. A unit in no squad (a ship, a worker, a settler, a
-  carried unit) is one figure, so a lone worker or a selected worker among soldiers shows alone.
+  with a unit selected, that unit's squad (a selected unit in no squad: the strongest squad). The
+  land units in no squad on the plot (a settler, a worker, a great person) stand beside it, up to 3
+  (`LOOSE_FIGURES`; the selected one first), so a settler and its escort both show whichever is
+  selected (2026-12-07, the owner's report: an escorted settler was invisible on the map). A ship
+  or a carried unit does not stand with land units: selected, it is drawn alone.
   Where the figures stand (`squadSpots`, constants `SQUAD`): only the formation's non-empty rows
   are drawn, the front row nearest the camera, each further row one step behind, the rows centred in
   depth on the stack's spot. A row's figures stand side by side in lane order, centred, one cell
   wide each; a large unit is two cells wide and stands at their middle. A row whose cells would line
   up with the drawn row in front of it is shifted by half a cell, alternately right and left, so the
-  figures behind show between the shoulders of those in front. A squad of up to three cells: a cell
+  figures behind show between the shoulders of those in front. The units in no squad stand in a
+  file at the squad's right, the first in the front row, each next one a row back and half a cell
+  left where that row leaves room; the squad and its file are centred together. With no squad they
+  stand side by side as one front row. A squad of up to three cells: a cell
   0.21 wide, a row 0.17 deep, figures at full scale; of four or more: 0.18, 0.18, figures at 0.9
   (tuned on `scene=squads`: with rows closer than that the rear row hid behind the front one).
   Rows behind the front are drawn at 94% of its scale, and stand nearer the eye in depth by 0.7 of
@@ -1090,9 +1096,10 @@ another).
 * Browser smoke test (`tools/web-smoke.mjs`): a `?renderer=hd2d` step — the frame is drawn and not
   blank, the sprites load and the units stand as cards, 3D → HD-2D → art.
 * Node tests: `assets/test/hd2d.test.mjs` (every unit type has a sprite; a stack without squads is
-  its head alone, one with squads its strongest squad, one figure per unit with its own sprite, the
+  its head alone, one with squads its strongest squad with the units in no squad beside it (an
+  escorted settler, selected or not), one figure per unit with its own sprite, the
   front row before the rows behind, no two on one spot, a large unit two cells wide, one banner,
-  deterministic, on `scene=squads`; `squadSpots`' rows and stagger; cities, buildings and resources are claimed
+  deterministic, on `scene=squads`; `squadSpots`' rows, stagger and file; cities, buildings and resources are claimed
   as cards, a city a town of the kit's cards at the props' density in its owner's colour; towns
   grow with their size, walled ones have walls, a gate and towers, deterministic; the houses round
   a town are its own; nothing stands on, and no mood comes from, an unrevealed plot).
@@ -1364,14 +1371,20 @@ as owned. What was built for it:
   vassal or master, a defensive pact; an enemy's red with crossed swords -- at war with you, or a
   barbarian); the stack's **force** (`stackForce`: the sum of its units' `force`, the rules'
   `Game::unit_force`, docs/UNIT_STATS.md section 10 -- the number crusades and loans count in, a
-  healthy Axeman's 40; a stack without force, a settler or a caravan, keeps its unit code); on an
+  healthy Axeman's 40; a stack without force, a settler, a worker or a caravan, shows none and no
+  unit code: the owner's brief, 2026-12-07, ownership and force only); on an
   enemy's, one to three triangles for its **threat** (`threatOf`: its force F against R, the
   largest force of yours within 3 plots, a city of yours with no unit counting as 0 -- three when
   F is at least 2R, two when at least R, one when at least R/2, none below that or with nothing of
   yours in range); on your own, its state at the right end (ready a green disc, spent a hollow
   ring, resting its letter, a promotion the gold arrow). Below 60 px the shield pin carries the
-  force, its outline the relation, the triangles above it, and a green dot at its corner on a
-  stack of yours that waits for orders. The threat compares forces only: no
+  force (blank without force), its outline the relation, the triangles above it, and a green dot
+  at its corner on a stack of yours that waits for orders; beside it a small plate rimmed in the
+  owner's colour names the **owner**: the leader over the civilization, the barbarians'
+  civilization alone (the view's `owners`, a hidden-nationality unit's owner being the
+  barbarians). A plate goes right of its shield, else left; one that would cover another shield or
+  plate is left out, the selected stack's placed first, then enemies', other foreign stacks',
+  yours last. The threat compares forces only: no
   walls, ground or formation (the battle forecast is the estimate of a fight). The plot tooltip
   gives the numbers: `Force: 144.` (the stack's total only), then `Your strongest force within 3 plots: 30.`
   and `Threat: 3 of 3 (144 ÷ 30 = 4.8).` What a force and a threat are is said once, in the

@@ -6,7 +6,7 @@
 // The Sea layer itself is in the world (sealayer.js); here only its cut lanes' labels, the wear
 // pips, the harbour marks on the plates, and the boxes a hover or a click finds a sea by.
 
-import { S, me, dname, tname } from "../state.js";
+import { S, me, dname, tname, ownerLines } from "../state.js";
 import * as T from "../tiles.js";
 import { manaSchool, manaColour, manaInk, MANA_SPHERES } from "../mana-art.js";
 import { CATALOG } from "./assets/catalog.js";
@@ -275,9 +275,11 @@ function drawHudParts(r3d, cam) {
 
   // Zoomed far out the figures are too small to tell apart: each stack also gets a counter, a
   // small shield in its owner's colour on a stem over the figure (the strategy map's pieces),
-  // carrying the stack's force; its outline says the relation, triangles over an enemy's its threat.
+  // carrying the stack's force (blank for a stack without force); its outline says the relation,
+  // triangles over an enemy's its threat. Beside it, its owner by name (`drawOwnerLabels`).
   if (ts < 60) {
     const k = Math.max(0, Math.min(1, (60 - ts) / 16));
+    const pins = [];
     g.textAlign = "center";
     g.textBaseline = "middle";
     for (const s of r3d.stacks ?? []) {
@@ -285,19 +287,19 @@ function drawHudParts(r3d, cam) {
       if (!a) continue;
       const base = r3d.project(cam, [r3d.nearX(a.x), a.y + a.height, a.z]);
       if (!inView(base)) continue;
-      // A shield in the owner's colour on a stem, carrying the stack's force (the unit type when it
-      // has none: settlers, caravans, empty transports).
+      // A shield in the owner's colour on a stem, carrying the stack's force (nothing when it has
+      // none: settlers, workers, caravans, empty transports).
       const rel = relOf(s.top.owner);
       const F = stackForce(s.units);
       const r = 7 + 4 * k;
       const x = base.x, y = base.y - 9 - 6 * k;
       // Cataclysm: the squads' summed power (cataclysm.js `stackLabel`, set on the MapView) in place of the force.
       const catLabel = v.stackLabel?.(s.x, s.y) ?? null;
-      const ab = catLabel ?? (F > 0 ? forceShort(F) : T.abbrev(dname("UnitType", s.top.type)));
+      const ab = catLabel ?? (F > 0 ? forceShort(F) : "");
       // The shield is as wide as its text needs: two characters fit its own width, a longer
       // force widens it (the text keeps its size).
       g.font = `700 ${Math.round(r * 1.15)}px ${FONT}`;
-      const rw = Math.max(r, g.measureText(ab).width / 2 + 3);
+      const rw = Math.max(r, ab ? g.measureText(ab).width / 2 + 3 : 0);
       g.globalAlpha = 0.7 + 0.3 * k;
       g.strokeStyle = "rgba(15,10,8,0.85)";
       g.lineWidth = 1.5;
@@ -318,16 +320,18 @@ function drawHudParts(r3d, cam) {
       g.lineWidth = s.picked || rel === "enemy" ? 2 : rel === "ally" ? 1.6 : 1.2;
       g.stroke();
       const level = rel === "enemy" && catLabel === null ? threatAt(s, F) : 0;
+      const sz = Math.max(5, Math.round(r * 0.7));
       if (level) {
-        const sz = Math.max(5, Math.round(r * 0.7));
         const tw = level * sz + (level - 1) * 2;
         threatTriangles(g, x - tw / 2, y - r - 3 - sz * 0.45, level, sz);
       }
-      g.lineWidth = 2;
-      g.strokeStyle = "rgba(12,8,6,0.9)";
-      g.fillStyle = "#f8f2e4";
-      g.strokeText(ab, x, y + 1);
-      g.fillText(ab, x, y + 1);
+      if (ab) {
+        g.lineWidth = 2;
+        g.strokeStyle = "rgba(12,8,6,0.9)";
+        g.fillStyle = "#f8f2e4";
+        g.strokeText(ab, x, y + 1);
+        g.fillText(ab, x, y + 1);
+      }
       // An own stack that waits for orders: a green dot at the shield's corner (the tag's ready
       // disc, at this zoom; a resting or spent stack has none).
       const resting = s.mark === "fortify" || s.mark === "sleep" || s.mark === "sentry" || s.mark === "heal";
@@ -341,7 +345,13 @@ function drawHudParts(r3d, cam) {
         g.stroke();
       }
       g.globalAlpha = 1;
+      pins.push({
+        s, x, y, rw, r, rel, alpha: 0.7 + 0.3 * k,
+        // The shield's box, its corner dot and its threat's triangles with it.
+        box: [x - rw - 4, y - r - (level ? 3 + sz : 4), x + rw + 4, y + r * 1.5],
+      });
     }
+    drawOwnerLabels(g, pins, Math.round(10 + k));
   }
 
   // City plates: under the settlement, toward the camera; over the far-zoom counters (a city's
@@ -525,7 +535,7 @@ function drawHudParts(r3d, cam) {
     }
     // The stack's tag (60 px a plot and up; below, the far-zoom shield): who owns it (a block of
     // the owner's colour at the left end), friend or enemy (the body and rim; an enemy's crossed
-    // swords), how big (its force; the unit type for a stack without force), how big a problem
+    // swords), how big (its force; nothing for a stack without force), how big a problem
     // (an enemy's threat, stacks.js threatOf: 0-3 triangles), and an own stack's state at the
     // right end. Cataclysm: the squads' summed power (cataclysm.js `stackLabel`, set on the
     // MapView) in place of the force and the threat.
@@ -533,7 +543,7 @@ function drawHudParts(r3d, cam) {
     const rel = relOf(top.owner);
     const F = stackForce(s.units);
     const catLabel = v.stackLabel?.(s.x, s.y) ?? null;
-    const text = catLabel ?? (F > 0 ? forceShort(F) : T.abbrev(dname("UnitType", top.type)));
+    const text = catLabel ?? (F > 0 ? forceShort(F) : "");
     const level = rel === "enemy" && catLabel === null ? threatAt(s, F) : 0;
     const fs = Math.max(11, Math.min(15, Math.round(ts * 0.14)));
     g.font = `700 ${fs}px ${FONT}`;
@@ -666,6 +676,82 @@ function drawYields(r3d, cam, g, inView) {
         g.fillText(String(yl[j]), p.x + (j - 1) * slot, p.y + 0.5);
       }
     }
+  }
+}
+
+/** The far zoom's owner labels: beside each stack's shield (`pins`: `{s, x, y, rw, r, rel, alpha,
+ *  box}`, `box` the shield's `[x0, y0, x1, y1]`) a small plate naming its owner, the leader over the
+ *  civilization (the barbarians' civilization alone: they have no leader), rimmed in the owner's
+ *  colour; right of the shield, else left of it. A plate that would cover another shield or plate
+ *  is left out (its shield's colour still says whose it is): the picked stack's placed first, then
+ *  an enemy's, another foreign one's, then yours. `fs`: the leader's font size in px. */
+function drawOwnerLabels(g, pins, fs) {
+  const PRIO = { enemy: 1, peace: 2, ally: 2, own: 3 };
+  const order = pins.map((p, i) => [p.s.picked ? 0 : (PRIO[p.rel] ?? 2), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const taken = new RectGrid();
+  for (const p of pins) taken.add(p.box);
+  const lh = fs + 2;
+  g.textAlign = "left";
+  g.textBaseline = "middle";
+  for (const [, i] of order) {
+    const p = pins[i];
+    const lines = ownerLines(p.s.top.owner);
+    if (!lines.length) continue;
+    const two = lines.length > 1;
+    const fonts = lines.map((_, j) => (j === 0 && two ? `600 ${fs}px ${FONT}` : `400 ${fs - (two ? 1 : 0)}px ${FONT}`));
+    let tw = 0;
+    lines.forEach((t, j) => {
+      g.font = fonts[j];
+      tw = Math.max(tw, g.measureText(t).width);
+    });
+    const w = Math.ceil(tw) + 8, h = lines.length * lh + 3;
+    const y0 = Math.round(p.y + p.r * 0.25 - h / 2);
+    const right = [p.x + p.rw + 5, y0, p.x + p.rw + 5 + w, y0 + h];
+    const left = [p.x - p.rw - 5 - w, y0, p.x - p.rw - 5, y0 + h];
+    const at = !taken.hits(right, p.box) ? right : !taken.hits(left, p.box) ? left : null;
+    if (!at) continue;
+    taken.add(at);
+    g.globalAlpha = p.alpha;
+    roundRect(g, at[0], at[1], w, h, 3);
+    g.fillStyle = "rgba(18,14,12,0.82)";
+    g.fill();
+    g.strokeStyle = p.s.picked ? PICKED_RIM : p.s.team;
+    g.lineWidth = p.s.picked ? 1.6 : 1.1;
+    g.stroke();
+    lines.forEach((t, j) => {
+      g.font = fonts[j];
+      g.fillStyle = j === 0 ? INK : "#c8b89a";
+      g.fillText(t, at[0] + 4, at[1] + 2 + lh * (j + 0.5));
+    });
+    g.globalAlpha = 1;
+  }
+}
+
+/** Screen rectangles (`[x0, y0, x1, y1]`) bucketed in 64 px cells, to ask cheaply whether a new
+ *  one overlaps any of them. */
+class RectGrid {
+  constructor() {
+    this.cells = new Map();
+  }
+  *keys([x0, y0, x1, y1]) {
+    for (let cy = Math.floor(y0 / 64); cy <= Math.floor(y1 / 64); cy++) {
+      for (let cx = Math.floor(x0 / 64); cx <= Math.floor(x1 / 64); cx++) yield `${cx},${cy}`;
+    }
+  }
+  add(r) {
+    for (const key of this.keys(r)) {
+      const c = this.cells.get(key);
+      c ? c.push(r) : this.cells.set(key, [r]);
+    }
+  }
+  /** Whether `r` overlaps a rectangle held other than `own` (its own shield's). */
+  hits(r, own = null) {
+    for (const key of this.keys(r)) {
+      for (const o of this.cells.get(key) ?? []) {
+        if (o !== own && r[0] < o[2] && o[0] < r[2] && r[1] < o[3] && o[1] < r[3]) return true;
+      }
+    }
+    return false;
   }
 }
 
