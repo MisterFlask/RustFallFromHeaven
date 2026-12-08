@@ -55,9 +55,9 @@ pub struct TraitInfo {
     pub free_promotion: IdxVec<PromotionType, bool>,
     /// C++ `isFreePromotionUnitCombat(i)`: unit combats that receive [`Self::free_promotion`].
     pub free_promotion_unit_combat: IdxVec<UnitCombatType, bool>,
-    /// This game's: the promotion every unit a spell of its leader's units summons gets
-    /// (`Game::unit_summon`): the Summoner trait's Summoner's Bond.
-    pub summon_promotion: Option<PromotionType>,
+    /// This game's: its leader's casters summon this many times the units of each summon (the
+    /// Summoner trait's 2; `Game::unit_summon_count`). 0 or 1: no change.
+    pub summon_multiplier: i32,
     /// This game's (docs/CARDS.md, the Condottieri Free State): its player buys the production of
     /// units at this many gold per hammer left, whatever its civics (`unit_rush_gold`, also a
     /// civic's: Gold Standard; 0: no).
@@ -139,7 +139,7 @@ pub fn read_trait(rd: &Rd) -> TraitInfo {
         commerce_modifier: rd.commerces("commerce_modifiers"),
         free_promotion: rd.pairs_bool("free_promotions"),
         free_promotion_unit_combat: rd.pairs_bool("free_promotion_unit_combats"),
-        summon_promotion: rd.rf::<PromotionType>("summon_promotion"),
+        summon_multiplier: rd.int("summon_multiplier"),
         unit_rush_gold: rd.int("unit_rush_gold"),
         house_perk_tier: rd.int("house_perk_tier"),
         house_perk_family: rd.string("house_perk_family"),

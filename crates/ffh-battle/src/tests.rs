@@ -1164,7 +1164,7 @@ fn order_from(home: u8) -> [u8; ROWS] {
 }
 
 fn cand(pick_order: i32, home_row: u8, value: i64) -> Candidate {
-    Candidate { pick_order, row_order: order_from(home_row), large: false, value, healthy: true, river: true }
+    Candidate { pick_order, row_order: order_from(home_row), large: false, value, healthy: true, river: true, reserve: 0 }
 }
 
 #[test]
@@ -1325,7 +1325,7 @@ fn proto_scenario(key: &str) -> (Formation, Vec<String>) {
             .iter()
             .map(|u| {
                 let r = &PROTO_ROLES[u.role];
-                Candidate { pick_order: r.8, row_order: order_from(r.9), large: u.large, value: (u.str_ * (100 + 10 * (u.level - 1))) as i64, healthy: true, river: true }
+                Candidate { pick_order: r.8, row_order: order_from(r.9), large: u.large, value: (u.str_ * (100 + 10 * (u.level - 1))) as i64, healthy: true, river: true, reserve: 0 }
             })
             .collect();
         let tag = if side == Side::Attacker { "att" } else { "def" };
@@ -1635,6 +1635,7 @@ fn the_auto_formation_places_each_unit_once_inside_the_grid() {
                 value: 1 + r(100) as i64,
                 healthy: r(100) < 80,
                 river: r(100) < 80,
+                reserve: 0,
             })
             .collect();
         let lanes = 2 + r(5) as u8;

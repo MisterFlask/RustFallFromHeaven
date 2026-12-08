@@ -788,18 +788,6 @@ pub fn attack_bonus_pct(g: &Game, p: PlayerId) -> i32 {
     ATTACK_BONUS_PCT.iter().map(|f| f(g, p)).sum()
 }
 
-/// The factor (numerator, denominator) on what a player's temporary summon is worth
-/// (`magic::summon_value`), which the summon's fight estimate by its unit type leaves out.
-const SUMMON_FACTOR: &[fn(&Game, PlayerId) -> (i32, i32)] = &[crate::traits::summon_turns];
-
-/// The product of [`SUMMON_FACTOR`] for player `p`.
-pub fn summon_factor(g: &Game, p: PlayerId) -> (i32, i32) {
-    SUMMON_FACTOR.iter().fold((1, 1), |(n, d), f| {
-        let (fn_, fd) = f(g, p);
-        (n * fn_, d * fd)
-    })
-}
-
 /// What a lasting summon of `strength`, cast `n` at a time, is worth to a player at peace with no
 /// enemy about (`magic::summon_value`; the generic value is 0 then).
 const PEACE_SUMMON: &[fn(&Game, PlayerId, i32, i32) -> i32] = &[crate::traits::peace_summon];

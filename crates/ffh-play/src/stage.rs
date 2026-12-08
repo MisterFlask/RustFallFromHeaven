@@ -1621,6 +1621,31 @@ pub fn heroes(dir: &Path) -> Result<Json, String> {
     Ok(crate::jobj! { "stage" => "heroes", "save" => paths.save.display().to_string(), "capital" => capital, "wounded" => wounded, "caster" => caster, "x" => cx, "y" => cy })
 }
 
+/// Auras (docs/PORTING.md, "Spells without micromanagement"): a saved game at a human control
+/// point (turn 4 of a duel as the Bannor, seed 11) where an Adept with Body I, Spirit I and
+/// Enchantment I (`caster`) stands in the capital with two Axemen (`axeman` the first), its auras
+/// (Haste, Courage) given to them; Enchanted Blade is Wonder's only.
+pub fn auras(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_BANNOR"))?;
+    let h = s.human;
+    let g = &mut s.g;
+    let capital = *g.players[h].cities.first().ok_or("no capital")?;
+    let (cx, cy) = (g.cities[capital].x, g.cities[capital].y);
+    let caster = g.player_init_unit(h, d.t::<UnitType>("UNIT_ADEPT"), cx, cy, None, None);
+    for n in ["PROMOTION_CHANNELING1", "PROMOTION_BODY1", "PROMOTION_SPIRIT1", "PROMOTION_ENCHANTMENT1"] {
+        g.unit_set_has_promotion(caster, d.t::<PromotionType>(n), true);
+    }
+    let axeman = g.player_init_unit(h, d.t::<UnitType>("UNIT_AXEMAN"), cx, cy, None, None);
+    g.player_init_unit(h, d.t::<UnitType>("UNIT_AXEMAN"), cx, cy, None, None);
+    g.player_sync_auras(h);
+    if !g.units[axeman].has_promotion[d.t::<PromotionType>("PROMOTION_HASTED")] {
+        return Err("the staged aura gave nothing".into());
+    }
+    let paths = s.save("auras").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "auras", "save" => paths.save.display().to_string(), "capital" => capital, "caster" => caster, "axeman" => axeman, "x" => cx, "y" => cy })
+}
+
 /// Vassals (docs/VASSALS.md, section 4): a duel (seed 11, turn 4) where the human holds five
 /// cities (its capital and four more on the best free sites), for the Form a vassal picker.
 pub fn vassals(dir: &Path) -> Result<Json, String> {

@@ -2004,8 +2004,8 @@ impl Game {
     }
 
     /// onCityDoTurn, Hall of Mirrors: an illusion copy of the last enemy unit (at war) seen next
-    /// to the city appears in the city for 3 turns (FFH2: 5 with the Summoner trait; here the
-    /// Summoner's copy has Summoner's Bond instead).
+    /// to the city appears in the city for 3 turns (FFH2: 5 with the Summoner trait; the
+    /// Summoner trait doubles a caster's summons instead).
     ///
     /// The building tiers (docs/SUITABILITY.md): the copy lasts 2/3/5/6/6 turns; the Legendary
     /// copies enemies up to 2 plots away.
@@ -2034,15 +2034,14 @@ impl Game {
                 let new_unit = self.player_init_unit(p, unit_type, x, y, None, Some(DirectionType::DIRECTION_NORTH));
                 self.unit_set_has_promotion(new_unit, d.t::<PromotionType>("PROMOTION_ILLUSION"), true);
                 // `setDuration`: field (docs/porting/unit.md).
-                // FFH2: 5 turns for a Summoner. This game's Summoner trait makes summons stronger
-                // instead (Summoner's Bond; docs/PORTING.md, "Balance").
+                // FFH2: 5 turns for a Summoner; this game's Summoner trait doubles a caster's
+                // summons instead (docs/PORTING.md, "Balance"), which these copies are not.
                 self.units[new_unit].duration = match tier {
                     BuildingTierType::LESSER => 2,
                     BuildingTierType::FINE => 5,
                     BuildingTierType::GRAND | BuildingTierType::LEGENDARY => 6,
                     _ => 3,
                 };
-                self.unit_add_summon_promotions(new_unit);
             }
         }
     }

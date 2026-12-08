@@ -536,25 +536,22 @@ fn a_battle_spell_takes_the_place_of_the_attacks() {
     assert!(kinds(&w, priest).contains(&Heal), "{:?}", kinds(&w, priest));
 }
 
-/// The Summoner trait (the owner's decision, 2026-11-05): every unit a spell of its leader's units
-/// summons gets Summoner's Bond (+50% HP, attack, defence, magic and magic defence); another
-/// leader's summons do not.
+/// The Summoner trait (the owner's decision, 2026-12-08): a Summoner leader's casters summon twice
+/// as many units, on the map and in battle; another leader's summon one. Summons get no bonus.
 #[test]
-fn a_summoner_s_summons_are_much_stronger() {
-    let mut hp = Vec::new();
-    for (civ, leader, bound) in [("CIVILIZATION_SHEAIM", "LEADER_TEBRYN", true), ("CIVILIZATION_BANNOR", "LEADER_CAPRIA", false)] {
+fn a_summoner_summons_twice_as_many() {
+    for (civ, leader, n) in [("CIVILIZATION_SHEAIM", "LEADER_TEBRYN", 2), ("CIVILIZATION_BANNOR", "LEADER_CAPRIA", 1)] {
         let mut w = world_of(civ, leader);
         let (p0, from) = (w.p0, w.from);
         let mage = w.unit(p0, "UNIT_MAGE", from);
         w.promote(mage, "PROMOTION_DEATH1");
         w.promote(mage, "PROMOTION_DEATH2");
-        let before = w.g.players[p0].units.clone();
+        assert_eq!(w.g.unit_summon_count(mage), n, "{leader}");
         let spell = w.g.d.t::<SpellType>("SPELL_SUMMON_SPECTRE");
+        assert_eq!(w.g.unit_battle_summons(mage), vec![spell; n as usize], "{leader}");
+        let before = w.g.players[p0].units.clone();
         w.g.unit_cast(mage, spell);
-        let spectre = *w.g.players[p0].units.iter().find(|u| !before.contains(u)).expect("a Spectre");
-        let bond = w.g.d.t::<PromotionType>("PROMOTION_SUMMONERS_BOND");
-        assert_eq!(w.g.units[spectre].has_promotion[bond], bound, "{leader}");
-        hp.push((w.g.unit_engage_max_hp(spectre), w.g.unit_stat(spectre, StatType::Attack)));
+        let made = w.g.players[p0].units.iter().filter(|u| !before.contains(u)).count();
+        assert_eq!(made, n as usize, "{leader}");
     }
-    assert!(hp[0].0 > hp[1].0 && hp[0].1 > hp[1].1, "{hp:?}");
 }

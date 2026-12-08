@@ -91,6 +91,35 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **Spells without micromanagement** (the owner's decisions, 2026-12-08: combat spells part of
+  combat, summons a unit in each of the caster's battles, non-combat spells without buffing units
+  one by one). Combat spells and battle summons were already so (docs/ENGAGEMENTS.md, "Battle
+  spells", "Summons"); what changed:
+  - **Summons stand in the squad's places** (docs/ENGAGEMENTS.md, "Summons"). A battle's summons
+    fill the places its committed units leave free; `ENGAGEMENT_SUMMON_EXTRA_SLOTS` (2 places a
+    side beyond the squad) is gone. A squad keeps its casters' summons' places free
+    (`Game::unit_squad_place_cost`: a caster takes 1 place plus 1 per summon, 2 for a large one,
+    at most the squad's places), in the auto formation, auto-sort, a commissioned army's deal, a
+    unit's arrival and a hand move; upkeep and muster count units as before.
+  - **The Summoner trait doubles a caster's summons** (new trait key `summon_multiplier`, 2), on
+    the map (Raise Skeleton, Summon Treant: `create_unit_num`) and in battle, times Twincast's 2.
+    Summoner's Bond (+50% HP, attack, defence, magic and magic defence on its summons, 2026-11-05)
+    and the trait key `summon_promotion` are gone, and with them the AI's 3/2 on a Summoner's
+    summons (`summon_turns`). Wonder's creatures and the Hall of Mirrors' copies get nothing from
+    the trait.
+  - **Stack buffs are auras** (new spell key `aura`, keyword Aura): Haste, Courage, Loyalty,
+    Regeneration, Fair Winds, Shadowwalk, Flaming Arrows and Poisoned Blade are never cast. At the
+    end of its owner's units' turn every caster that knows one gives its promotion to each unit of
+    its owner on its tile that the spell would affect (its immunities, the promotion's unit
+    combats), until the next turn (`Game::player_sync_auras`, `unit/auras.rs`; `Unit::aura_promotions`
+    records what an aura gave, so a promotion from elsewhere is never taken back). The AI's
+    `haste_march` is gone.
+  - **Buffs a battle charm replaced are Wonder's only** (new spell key `wonder_only`): Enchanted
+    Blade (Keen Edge), Rust (Corrode), Dance of Blades (Wild Edge), Blur (Shadow Veil), Stoneskin
+    (Stone Ward), Slow (Chill), Valor (Aegis), Charm Person (Daze, Confusion), Blinding Light and
+    Mutation are cast by no unit; the map's Wonder still casts them. The AI values them at 0.
+  Save format 87.
+
 - **"No City Flipping From Culture" also stops Loki's Disrupt from converting a city** (2026-12-08).
   Disrupt takes a city once its owner's culture there reaches 0, which is a peaceful flip from
   culture; FFH2 converted it whatever the option. With the option on, Disrupt still adds the
@@ -1650,7 +1679,8 @@ flag.
   civ held 1-10 national units past the old limit at the end of every game (the Bannor of seed 7
   11 Paladins and 7 Berserkers), all after turn 400, when tier 4 arrives in these games.
 
-- **The Summoner trait makes summons much stronger** (2026-11-05; `traits.jsonc`, a new trait key
+- **The Summoner trait makes summons much stronger** (superseded 2026-12-08: it doubles a
+  caster's summons instead, "Spells without micromanagement" above) (2026-11-05; `traits.jsonc`, a new trait key
   `summon_promotion`). Every unit a spell of a Summoner leader's units summons (temporary or
   lasting, a puppet too) gets the new `PROMOTION_SUMMONERS_BOND`: +50% HP, attack, defence, magic
   and magic defence. FFH2's Summoner gave its summons a turn more (`iSummonDuration` 1) and its
@@ -1666,7 +1696,8 @@ flag.
   Water Elemental, Aurealis, Balor, Djinn, Einherjar, Mistform, Pit Beast, Sand Lion, Spectre and
   Wraith, Create Puppet and Loki's) are no longer cast on the map. Every committed unit that knows
   one calls its strongest into each battle it fights, on either side (twice with Twincast), within
-  `ENGAGEMENT_SUMMON_EXTRA_SLOTS` (2) slots a side beyond its committed units, in free cells near
+  `ENGAGEMENT_SUMMON_EXTRA_SLOTS` (2) slots a side beyond its committed units (since 2026-12-08:
+  in the squad's free places, "Spells without micromanagement" above), in free cells near
   its caster; the summon is a real unit made as the spell made it (summon perks, copied promotions,
   the Summoner's Bond) and leaves the game after the battle, before the result (a plot whose last
   defenders were summons falls). It shares no battle XP. FFH2's summons lasted a turn on the map

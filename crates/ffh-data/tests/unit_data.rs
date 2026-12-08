@@ -53,10 +53,10 @@ fn table_sizes() {
     assert_eq!(own(d.units.len(), "units"), 334);
     assert_eq!(own(d.unit_classes.len(), "unit_classes"), 255);
     // 261 and this game's PROMOTION_SPIRIT_GUIDE2 (docs/SUITABILITY.md) and
-    // PROMOTION_SUMMONERS_BOND (the Summoner trait's), less Extension I and II (docs/ENGAGEMENTS.md,
+    // PROMOTION_SUMMONERS_BOND (the Summoner trait's, since removed: the trait doubles summons), less Extension I and II (docs/ENGAGEMENTS.md,
     // "Summons"), and this game's PROMOTION_WOUNDED (a hero's Wounds, docs/PORTING.md), and the
     // three caravan guards (docs/TRADE.md).
-    assert_eq!(own(d.promotions.len(), "promotions"), 265);
+    assert_eq!(own(d.promotions.len(), "promotions"), 264);
     // 267 and this game's SPELL_FIREBALL_BARGE, 40 sphere spells in battle and Wonder's 10
     // outcomes (docs/ENGAGEMENTS.md, "Battle spells").
     // (Less Mother Lode, River of Blood, Wild Hunt, Gifts of Nantosuelta and Arcane Lacuna, and

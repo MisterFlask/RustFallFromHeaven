@@ -813,7 +813,7 @@ pub fn planned_soften(g: &Game, tp: PlotIdx, defs: &[UnitId], casters: &[UnitId]
     casters.dedup();
     for c in casters {
         let p = g.units[c].owner;
-        let twin = if g.unit_is_twincast(c) { 2 } else { 1 };
+        let twin = g.unit_summon_count(c);
         let mut best: Option<(i32, Vec<i32>)> = None;
         for s in known(g, c) {
             let info = &d.spells[s];
@@ -864,7 +864,7 @@ fn summon_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> i32 {
     let info = &d.spells[spell];
     let Some(ut) = info.create_unit_type else { return 0 };
     let p = g.units[caster].owner;
-    let n = info.create_unit_num * if g.unit_is_twincast(caster) { 2 } else { 1 };
+    let n = info.create_unit_num * g.unit_summon_count(caster);
     let uinfo = &d.units[ut];
     let strength = uinfo.attack_rating() / 10;
     let here = g.unit_plot(caster);
@@ -877,8 +877,7 @@ fn summon_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> i32 {
             if info.permanent_unit_create || g.plot_distance(x, y, tx, ty) != 1 {
                 return 0;
             }
-            let (num, den) = crate::ext::summon_factor(g, p); // trait-play
-            summon_strike(g, p, ut, tp) * n * num / den
+            summon_strike(g, p, ut, tp) * n
         }
         Ctx::Turn { v } => {
             if info.permanent_unit_create {
@@ -922,8 +921,7 @@ fn summon_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> i32 {
                     }
                 }
             }
-            let (num, den) = crate::ext::summon_factor(g, p); // trait-play
-            best.map_or(0, |(_, value)| value) * 4 / 5 * n * num / den
+            best.map_or(0, |(_, value)| value) * 4 / 5 * n
         }
     }
 }
@@ -1112,63 +1110,6 @@ fn cast_phases(g: &mut Game, v: &View, tp: PlotIdx, attackers: &[UnitId], phases
         }
     }
     g.players[p].sum_sui_mode = was;
-}
-
-/// A cast worth less than this at the end of the turn gives way to Haste for a marching stack.
-const HASTE_RESERVE: i32 = 30;
-
-/// Haste for a stack of our operations about to march on: a caster in
-/// group `grp` that knows a spell giving our units on its plot an extra move (Haste) casts it
-/// when that raises the stack's pace -- every unit with the fewest moves left gains one (a siege
-/// engine, which Haste does not reach, holds the stack back) -- and its best cast at the end of
-/// the turn is worth less than [`HASTE_RESERVE`]. An expert's Mages march with the army and haste
-/// it toward the city: two plots a turn instead of one, before the defenders gather. Before, Haste
-/// was the free cast at the end of the turn, after the stack had moved, and worth nothing. True if
-/// it was cast.
-pub fn haste_march(g: &mut Game, v: &View, grp: GroupId) -> bool {
-    let p = v.p;
-    if !enabled(g, p) || !crate::units::alive(g, grp) {
-        return false;
-    }
-    let d = g.d;
-    let units = g.groups[grp].units.clone();
-    let mut best: Option<(UnitId, SpellType)> = None;
-    for &c in &units {
-        if g.units[c].has_casted || g.units[c].death_delay {
-            continue;
-        }
-        for s in known(g, c) {
-            let i = &d.spells[s];
-            if !i.allow_ai || i.buff_caster_only || !adds(i).any(|pr| d.promotions[pr].moves_change > 0) || !g.unit_can_cast(c, s, false) {
-                continue;
-            }
-            best = Some((c, s));
-            break;
-        }
-        if best.is_some() {
-            break;
-        }
-    }
-    let Some((caster, spell)) = best else { return false };
-    let info = &d.spells[spell];
-    let denom = d.defines.move_denominator.max(1);
-    let gain = |t: UnitId| {
-        if g.unit_is_immune_to_spell(t, caster, spell) {
-            return 0;
-        }
-        adds(info).filter(|&pr| takes(g, t, pr)).map(|pr| d.promotions[pr].moves_change * denom).sum::<i32>()
-    };
-    let before = units.iter().map(|&t| g.unit_moves_left(t)).min().unwrap_or(0);
-    let after = units.iter().map(|&t| g.unit_moves_left(t) + gain(t)).min().unwrap_or(0);
-    if after <= before || before <= 0 {
-        return false;
-    }
-    let reserve = choose_turn_spell(g, v, caster).map_or(0, |(_, val)| val);
-    if reserve >= HASTE_RESERVE {
-        return false;
-    }
-    cast(g, caster, spell, "march", after - before);
-    true
 }
 
 /// The summons player `p` just made (unit ids are never reused: those above `newest`) attack
@@ -1673,7 +1614,8 @@ const BATTLE_SPELL_WORTH: i32 = 80;
 /// spell like a good building.
 pub fn spell_worth(d: &GameData, s: SpellType) -> i32 {
     let info = &d.spells[s];
-    if !info.allow_ai || info.global || info.ability {
+    if !info.allow_ai || info.global || info.ability || info.wonder_outcome {
+        // (A Wonder-only spell, docs/PORTING.md "Spells without micromanagement": no unit casts it.)
         return 0;
     }
     if info.battle_only {
@@ -2000,9 +1942,9 @@ mod tests {
         // blessing that lasts beats one that does not; a curse that takes weapons is worth a
         // caster.
         assert!(worth(d, "SPELL_FIREBALL") > worth(d, "SPELL_HASTE"));
-        assert!(worth(d, "SPELL_ENCHANTED_BLADE") > worth(d, "SPELL_DANCE_OF_BLADES"));
-        assert!(worth(d, "SPELL_RUST") >= 60);
-        assert!(worth(d, "SPELL_ENCHANTED_BLADE") >= 60);
+        // A sphere buff a battle charm replaced is the map Wonder's only: no caster's.
+        assert_eq!(worth(d, "SPELL_ENCHANTED_BLADE"), 0);
+        assert_eq!(worth(d, "SPELL_RUST"), 0);
         // World spells and abilities are not valued here.
         assert_eq!(worth(d, "SPELL_RALLY"), 0);
         assert_eq!(worth(d, "SPELL_TAKE_GOLDEN_HAMMER_UNIT"), 0);

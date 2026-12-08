@@ -1904,11 +1904,20 @@ pub struct Candidate {
     /// It may fill the river slots (`bRiver`: it crosses rivers freely): only such units fill the
     /// slots above `ordinary` ([`auto_arrange`]).
     pub river: bool,
+    /// Places it keeps free beyond its own cells for the units it brings into the battle (a
+    /// caster's summons); the selection counts them, at most the slots less its own size.
+    pub reserve: i32,
 }
 
 impl Candidate {
     fn size(&self) -> i32 {
         1 + self.large as i32
+    }
+
+    /// The places it takes in the selection: its size and its reserve, at most `slots` (it always
+    /// fits on its own).
+    fn places(&self, slots: i32) -> i32 {
+        (self.size() + self.reserve.max(0)).min(slots.max(self.size()))
     }
 
     /// Its value for the order of choice (a large unit's counts double).
@@ -2051,11 +2060,12 @@ fn arrange_select(cands: &[Candidate], slots: i32, ordinary: i32) -> Vec<usize> 
     }
     for i in first.into_iter().chain(rest) {
         let c = &cands[i];
-        if used + c.size() <= slots && (c.river || non_river + c.size() <= ordinary) {
+        let n = c.places(slots);
+        if used + n <= slots && (c.river || non_river + n <= ordinary) {
             chosen.push(i);
-            used += c.size();
+            used += n;
             if !c.river {
-                non_river += c.size();
+                non_river += n;
             }
         }
     }

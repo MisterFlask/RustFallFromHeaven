@@ -2121,10 +2121,9 @@ fn spell_wonder(g: &mut Game, caster: UnitId, _call: &PyCall) {
         }
         if let Some(unit) = unit {
             let new_unit = g.player_init_unit(p, unit, px, py, None, SOUTH);
-            // FFH2: 2 turns for a Summoner. This game's Summoner trait makes summons stronger
-            // instead (Summoner's Bond; docs/PORTING.md, "Balance").
+            // FFH2: 2 turns for a Summoner; this game's Summoner trait doubles a caster's summons
+            // instead (docs/PORTING.md, "Balance"), which Wonder's creatures are not.
             g.units[new_unit].duration = 1;
-            g.unit_add_summon_promotions(new_unit);
         }
     }
 }

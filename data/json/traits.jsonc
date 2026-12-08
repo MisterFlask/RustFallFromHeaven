@@ -162,10 +162,10 @@
     "short_description": "TXT_KEY_TRAIT_SUMMONER_SHORT",
     "max_anarchy": -1,
     "max_cities": -1,
-    // This game's (the owner's decision, 2026-11-05): its summons are much stronger. FFH2 gave
-    // its summons a turn more (summon_duration 1) and its adepts the Summoner promotion (their
-    // summons with Combat I).
-    "summon_promotion": "PROMOTION_SUMMONERS_BOND"
+    // This game's (the owner's decision, 2026-12-08): its casters summon twice as many units
+    // (2 for 1; Summoner's Bond, +50% stats, until then). FFH2 gave its summons a turn more
+    // (summon_duration 1) and its adepts the Summoner promotion (their summons with Combat I).
+    "summon_multiplier": 2
   },
   {
     "type": "TRAIT_DEFENDER",

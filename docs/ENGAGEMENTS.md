@@ -402,7 +402,8 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
   Crown of Brilliance. Snowfall and Ring of Flames, which also change the land, stay map spells
   (and are their casters' damage spells in a battle: Snowfall with its own power, Ring of Flames
   at 100 with a splash). The other map spells of the spheres (the summons, Haste, Wall of Stone,
-  ...) stay as they were. The Arcane Barge, a ship, keeps a Fireball of its own
+  ...) stayed as they were; since 2026-12-08 the stack buffs are auras and the buffs a battle charm
+  replaced are Wonder's only (docs/PORTING.md, "Spells without micromanagement"). The Arcane Barge, a ship, keeps a Fireball of its own
   (`SPELL_FIREBALL_BARGE`), the missile.
 - BOMBARD: the backmost unit of each enemy lane; physical, `ENGAGEMENT_BOMBARD_MISS_PERCENT` (15)
   more miss; never crits.
@@ -552,18 +553,27 @@ it is called to, not on the map for some turns.
   a battle summon (its promotion, unit, unit class, unit combat and religion prerequisites as for
   battle spells, the spell's civilization and its Python requirement: the Sand Lion's desert)
   calls its strongest one (`GameData::battle_summons`: the summoned type's attack plus defence plus
-  ten times its typed strength, then its HP, then the lower id), twice with Twincast. A summon calls
-  none.
-- **How many and where** (`Game::engage_summon_calls`, at the set-up, after both formations): a side
-  calls at most `ENGAGEMENT_SUMMON_EXTRA_SLOTS` (2) slots of summons beyond its committed units (a
-  large summon, the Earth Elemental, counts 2), the strongest summons first, then the caster's
-  place in the engagement's order; each in a free cell of its side's grid (the lanes formula leaves
-  room for two: `(slots + 2) / 3`), in the rows of its rank order, the lanes nearest its caster's
-  first. One with no free cell is not called. No RNG; the defender's are planned on its auto
-  formation.
+  ten times its typed strength, then its HP, then the lower id) `Game::unit_summon_count` times:
+  twice with Twincast, twice for a caster of a Summoner leader (the trait's `summon_multiplier`, the
+  owner's decision of 2026-12-08), four times with both. A summon calls none.
+- **How many and where** (`Game::engage_summon_calls`, at the set-up, after both formations): summons
+  stand in the squad's places like any unit (the owner's decision, 2026-12-08; until then a side
+  called up to `ENGAGEMENT_SUMMON_EXTRA_SLOTS`, 2, beyond its squad). A side calls summons into the
+  places its committed units leave (its squad's places, `Slots::max`, less theirs; a large summon,
+  the Earth Elemental, takes 2), the strongest summons first, then the caster's place in the
+  engagement's order; each in a free cell of its side's 3 x 3 grid, in the rows of its rank order,
+  the lanes nearest its caster's first. One with no free place or cell is not called. No RNG; the
+  defender's are planned on its auto formation.
+- **A squad keeps its summons' places** (`Game::unit_squad_place_cost`, `Game::unit_summon_places`):
+  wherever a squad's places are counted (the squad layout's arrival and kept units, auto-sort's
+  bins, a commissioned army's deal, a hand move or swap, the client's move check, and the auto
+  formation's selection through `Candidate::reserve`), a caster takes its own places plus its
+  summons', at most the squad's places (a caster always fits alone). So a caster with one summon
+  takes 2 of a squad's 5 places, a Summoner's caster 3. The grid's cells are the units' own; upkeep,
+  muster and commissions count units only.
 - **The units** (`Game::engage_call_summons`): each summon is a real unit made on its caster's plot
   as the spell made it on the map (`Game::unit_init_summon`: its summoner, a duration, the caster's
-  summon perks or, Create Puppet, its promotions, the spell's promotion, the Summoner's Bond), marked
+  summon perks or, Create Puppet, its promotions, the spell's promotion), marked
   `Unit::battle_summon` (no attacker pool or defence picks it). It arrives without a move's effects
   on the plot (`Game::calling_summons`): it captures no city or unit, pushes no unit out and pops no
   goody, even where its caster stands among enemies it coexists with (a hidden, invisible Giant
@@ -1105,7 +1115,8 @@ The spec (the owner's, revision 4) holds; these were left open and are decided s
   if they turn out too weak); battle spells are done ("Battle spells" above); summons in battle,
   units created on a kill and the end of Extension I and II are done ("Summons" above). The Summoner
   trait is a large bonus to its summons' strength, not more turns (done: Summoner's Bond, +50% HP,
-  attack, defence, magic and magic defence; docs/PORTING.md, "Balance").
+  attack, defence, magic and magic defence; docs/PORTING.md, "Balance"; replaced 2026-12-08: the
+  trait doubles a caster's summons, docs/PORTING.md "Spells without micromanagement").
 - The summons' open points: Wonder's creatures and the Black Mirror's and Hall of Mirrors' copies
   are still map summons with a duration; the plan's figures do not show the summons (the forecast
   panel lists them); the AI's attack odds count none.

@@ -450,6 +450,7 @@ persist_struct!(Unit {
     ai_suicide_summon, ai_allowed_perm_defense, ai_allowed_patrol, ai_allowed_explore, army, waypoint,
     squad, squad_cell, fought_turn, fought, stat_flat, stat_pct, attacks_made, assault, battle_heal_turn, xp_carry, lent, card, packed_city,
     battle_summon, sea_turns, sea_out_of_range, intercepted, shore_fired, reinforced, wounds, route,
+    aura_promotions,
 });
 
 use crate::ffh::cards::map_rules::{PackedBuilding, PackedCity};

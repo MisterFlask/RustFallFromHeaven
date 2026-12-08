@@ -25,6 +25,7 @@ macro_rules! term {
 pub(crate) use term;
 
 mod actions;
+mod auras;
 mod combat;
 #[cfg(test)]
 mod duel_reference;
@@ -620,6 +621,9 @@ pub struct Unit {
     /// This game's trade (docs/TRADE.md): the route this unit is a caravan of. Set only by the
     /// trade rules (`trade.rs`); a unit in a route takes no order.
     pub route: Option<RouteId>,
+    /// Not in C++: the promotions an aura gave it at its owner's last turn start
+    /// (`Game::player_sync_auras`), which the next sync takes back when no caster gives them.
+    pub aura_promotions: Vec<PromotionType>,
 }
 
 impl Unit {
@@ -813,6 +817,7 @@ impl Unit {
             reinforced: 0,
             wounds: 0,
             route: None,
+            aura_promotions: Vec::new(),
         }
     }
 }

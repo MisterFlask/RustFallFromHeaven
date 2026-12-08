@@ -1284,8 +1284,14 @@ pub struct SpellInfo {
     /// `battle_illusions`: illusory soldiers it puts on its caster's side in a battle (docs/CARDS.md).
     pub battle_illusions: Option<BattleIllusions>,
     /// Derived (`GameData::derive`): one of a `battle_wonder`'s outcomes, cast only through it, so
-    /// no unit knows it as its own battle spell.
+    /// no unit knows it as its own battle spell; or, the data's `wonder_only`, a map spell no unit
+    /// casts any more that the map's Wonder (`spellWonder`) still casts (the sphere buffs a battle
+    /// charm replaced, docs/PORTING.md "Spells without micromanagement").
     pub wonder_outcome: bool,
+    /// `aura`: never cast; at the start of its owner's turn its caster gives its promotions to
+    /// each unit of its owner on its tile that the spell would affect, until the owner's next turn
+    /// (`Game::player_sync_auras`; docs/PORTING.md, "Spells without micromanagement").
+    pub aura: bool,
     /// Derived (`GameData::derive`): a battle summon (docs/ENGAGEMENTS.md, "Summons"): a spell
     /// that creates a temporary land unit that can fight (`create_unit_type`, not
     /// `permanent_unit_create`, not a missile). Its caster calls the unit into each of its
@@ -1429,7 +1435,8 @@ pub fn read_spell(rd: &Rd) -> SpellInfo {
         battle_charm: read_battle_charm(rd, &rd.string("type")),
         battle_wonder: rd.pair_list_int::<SpellType>("battle_wonder"),
         battle_illusions: read_battle_illusions(rd, &rd.string("type")),
-        wonder_outcome: false,
+        wonder_outcome: rd.bool("wonder_only"),
+        aura: rd.bool("aura"),
         battle_summon: false,
         dispel: rd.bool("dispel"),
         push: rd.bool("push"),

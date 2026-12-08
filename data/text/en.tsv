@@ -11201,7 +11201,6 @@ TXT_KEY_PROMOTION_STRONG	Strong
 TXT_KEY_PROMOTION_SUBDUE_ANIMAL	Subdue Animal
 TXT_KEY_PROMOTION_SUBDUE_BEASTS	Subdue Beasts
 TXT_KEY_PROMOTION_SUMMONER	Summoner
-TXT_KEY_PROMOTION_SUMMONERS_BOND	Summoner's Bond
 TXT_KEY_PROMOTION_SUMMON_PERK	[ICON_BULLET]Grants the %s1_promotion promotion to summoned units
 TXT_KEY_PROMOTION_SUMMON_PERK_HEADER	[ICON_BULLET]Grants the following to summoned units
 TXT_KEY_PROMOTION_SUN1	Sun I
@@ -14982,6 +14981,8 @@ TXT_KEY_PROJECT_RITUAL_THE_CULL	Ritual: The Cull
 TXT_KEY_PROJECT_RITUAL_THE_CULL_HELP	On completion: Cast The Cull.
 TXT_KEY_PROJECT_RITUAL_WORLDBREAK	Ritual: Worldbreak
 TXT_KEY_PROJECT_RITUAL_WORLDBREAK_HELP	On completion: Triggers Worldbreak.
+TXT_KEY_KEYWORD_AURA	Aura
+TXT_KEY_KEYWORD_AURA_REMINDER	Never cast.\nAt the start of your turn, your units on the caster's tile gain its effect.\nThe effect lasts until your next turn.
 TXT_KEY_KEYWORD_RITUAL	Ritual
 TXT_KEY_KEYWORD_RITUAL_REMINDER	Switching production loses all progress.\nCannot be hurried with gold.\nReveals this city's tile to all players while in production.
 TXT_KEY_KEYWORD_WORLD_RITUAL	World Ritual

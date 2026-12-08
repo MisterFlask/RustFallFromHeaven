@@ -7,17 +7,19 @@
 //! - **Who** ([`Game::unit_battle_summons`]): every committed unit that knows a battle summon (its
 //!   prerequisites as for its battle spells, the spell's civilization and its Python requirement:
 //!   the Sand Lion's desert) calls its strongest one
-//!   ([`ffh_data::GameData::battle_summons`]), twice with Twincast. A summon calls nothing.
-//! - **How many and where** ([`Game::engage_summon_calls`]): each side calls at most
-//!   `ENGAGEMENT_SUMMON_EXTRA_SLOTS` slots of summons (a large one counts 2) beyond the units it
-//!   commits, the strongest summons first (then the caster's place in the engagement's order),
-//!   each in a free cell of its side's grid: the rows of its rank order, the lanes nearest its
-//!   caster's first (then the lower). A summon with no free cell is not called. Deterministic, no
-//!   RNG; the defender's summons are planned on its auto formation, as the battle forms it.
+//!   ([`ffh_data::GameData::battle_summons`]) [`Game::unit_summon_count`] times: twice with
+//!   Twincast, twice for a Summoner leader's caster (both: 4). A summon calls nothing.
+//! - **How many and where** ([`Game::engage_summon_calls`]): summons stand in the squad's places
+//!   (the owner's decision, 2026-12-08: no extra slots): each side calls summons into the places
+//!   its committed units leave free (a large one takes 2), the strongest summons first (then the
+//!   caster's place in the engagement's order), each in a free cell of its side's grid: the rows
+//!   of its rank order, the lanes nearest its caster's first (then the lower). A summon with no
+//!   free place or cell is not called. A squad keeps its casters' summons' places free
+//!   ([`Game::unit_squad_place_cost`]). Deterministic, no RNG; the defender's summons are planned
+//!   on its auto formation, as the battle forms it.
 //! - **The units** ([`Game::engage_call_summons`]): each summon is a real unit made on its
 //!   caster's plot as the spell would make it (`Game::unit_init_summon`: its summoner, its
-//!   duration, the caster's summon perks or promotions, the spell's promotion, the Summoner's
-//!   Bond), without a move's effects on what is there (no city or unit captured or pushed out),
+//!   duration, the caster's summon perks or promotions, the spell's promotion), without a move's effects on what is there (no city or unit captured or pushed out),
 //!   marked [`crate::unit::Unit::battle_summon`] (no pool or defence picks it), and
 //!   committed to the battle like any unit (the morale check, the opening, XP for none: it shares
 //!   no XP).
@@ -83,9 +85,15 @@ impl Game {
         // The spell's Python requirement as on the map (the Sand Lion's desert under its caster).
         let best = known.into_iter().find(|&s| self.d.spells[s].py_requirement.is_empty() || self.unit_plot_opt(u).is_some() && self.py_can_cast(u, s));
         match best {
-            Some(s) => vec![s; 1 + self.unit_is_twincast(u) as usize],
+            Some(s) => vec![s; self.unit_summon_count(u).max(1) as usize],
             None => Vec::new(),
         }
+    }
+
+    /// The places unit `u`'s battle summons fill ([`Game::unit_battle_summons`]; a large one 2),
+    /// which a squad keeps free for them ([`Game::unit_squad_place_cost`]).
+    pub fn unit_summon_places(&self, u: UnitId) -> i32 {
+        self.unit_battle_summons(u).iter().filter_map(|&s| self.d.spells[s].create_unit_type).map(|t| 1 + self.d.units[t].large as i32).sum()
     }
 
     /// The units the battle of `att` (the attacker's formation) against `candidates` on `ctx`
@@ -120,7 +128,7 @@ impl Game {
                     taken.push((l + 1, r));
                 }
             };
-            // The summons: the strongest first, within the extra slots.
+            // The summons: the strongest first, within the places the committed units leave.
             let mut wants: Vec<(usize, Place, SpellType)> = Vec::new();
             for (k, p) in sorted.iter().enumerate() {
                 for s in self.unit_battle_summons(p.unit) {
@@ -128,7 +136,8 @@ impl Game {
                 }
             }
             wants.sort_by_key(|&(k, _, s)| (std::cmp::Reverse(self.d.battle_summon_strength(s)), k));
-            let mut budget = self.d.defines.engagement_summon_extra_slots;
+            let used: i32 = sorted.iter().map(|p| self.unit_engage_size(p.unit)).sum();
+            let mut budget = slots.max(side) - used;
             let first = out.len();
             for (_, caster, spell) in wants {
                 let Some(ty) = self.d.spells[spell].create_unit_type else { continue };

@@ -1462,7 +1462,9 @@ fn squad_move_check(g: &Game, h: PlayerId, u: UnitId, squad: Option<SquadId>, ce
     if rehome {
         g.squad_rehome_check(h, u, target.body).map_err(cannot)?;
     }
-    let places = |l: &ffh_core::army::SquadLayout| -> i32 { l.units().iter().map(|&(x, _)| squad_size(g, x) as i32).sum() };
+    // Places, not cells: a caster takes its summons' places too.
+    let places = |l: &ffh_core::army::SquadLayout| -> i32 { l.units().iter().map(|&(x, _)| g.unit_squad_place_cost(x)).sum() };
+    let cap = g.player_squad_places(h);
     let Some(c) = cell else {
         // The first free cell of its rows in its rank order (the centre lane first).
         let lanes: &[u8] = if size > 1 { &[0, 1] } else { &[1, 0, 2] };
@@ -1472,9 +1474,16 @@ fn squad_move_check(g: &Game, h: PlayerId, u: UnitId, squad: Option<SquadId>, ce
     let mut occupants: Vec<UnitId> = (0..size).filter_map(|k| target.cells[(c + k) as usize]).filter(|&x| x != u).collect();
     occupants.dedup();
     match occupants.as_slice() {
-        [] if i != from && places(target) + size as i32 > g.player_squad_places(h) => Err(cannot("that squad is full")),
+        [] if i != from && places(target) + g.unit_squad_place_cost(u) > cap => Err(cannot("that squad is full")),
         [] => Ok(()),
-        &[o] if !rehome && squad_size(g, o) == size && target.cell_of(o) == Some(c) && squad_accepts(g, layouts[from].body, o) => Ok(()),
+        &[o] if !rehome && squad_size(g, o) == size && target.cell_of(o) == Some(c) && squad_accepts(g, layouts[from].body, o) => {
+            let (cu, co) = (g.unit_squad_place_cost(u), g.unit_squad_place_cost(o));
+            if i != from && (places(target) - co + cu > cap || places(&layouts[from]) - cu + co > cap) {
+                Err(cannot("that squad is full"))
+            } else {
+                Ok(())
+            }
+        }
         _ => Err(cannot("there is no room in that cell")),
     }
 }

@@ -1779,7 +1779,8 @@ mod tests {
             }
         }
         // (+208 pairs and +326 in all: this game's PROMOTION_SPIRIT_GUIDE2, docs/SUITABILITY.md;
-        // +326 in all and no pair: PROMOTION_SUMMONERS_BOND, which no unit combat allows;
+        // +326 in all and no pair: PROMOTION_SUMMONERS_BOND, which no unit combat allows (-326
+        // since it was removed, docs/ENGAGEMENTS.md "Summons");
         // +1 pair: Formation, free on the Phalanx's class (docs/UNIT_ROLES.md), on the Nullstone
         // Golem, which has no unit combat; -37 pairs and -654 in all: Extension I and II gone,
         // docs/ENGAGEMENTS.md, "Summons"; -1 pair and -783 in all: the Worker, the Mud Golem (its
@@ -1791,7 +1792,7 @@ mod tests {
         // roots". The Colonist was removed; +310 pairs and +530 in all: the three city guard types
         // in, the Sentinel out, docs/SIEGES.md; +213 pairs and +530 in all: Palace Guard and
         // Militia, docs/SIEGES.md, docs/START.md.)
-        assert_eq!((n, own_promotions * own_units), (27321, 88510));
+        assert_eq!((n, own_promotions * own_units), (27321, 88510 - 334));
     }
 
     #[test]

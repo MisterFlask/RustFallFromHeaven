@@ -493,7 +493,6 @@ fn engagement_defines() {
     let x = &d().defines;
     assert_eq!((x.engagement_squad_places_base, x.engagement_squad_places, x.engagement_defense_pick_runs), (3, 5, 6));
     assert_eq!((x.engagement_forest_stab_percent, x.engagement_open_large_percent, x.engagement_rough_large_percent, x.engagement_wading_speed_penalty), (150, 120, 75, 6));
-    assert_eq!(x.engagement_summon_extra_slots, 2);
     // Sieges (docs/SIEGES.md).
     assert_eq!((x.guard_muster_percent, x.siege_bombard_floor_percent, x.city_guards), (50, 50, 5));
     // The owner's choice: an even-strength hit takes 20 HP (three kill a frontline unit: one round

@@ -705,10 +705,11 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
             line(b, d, key, &[Arg::N(n)]);
         }
     }
-    // The spells it allows (those whose first promotion it is; not the pedia's hidden ones).
+    // The spells it allows (those whose first promotion it is; not the pedia's hidden ones, not
+    // a Wonder-only spell, which no unit casts, and not an aura: its own line below).
     for s in d.spells.keys() {
         let spell = &d.spells[s];
-        if spell.promotion_prereq1 != Some(p) || spell.base.graphical_only {
+        if spell.promotion_prereq1 != Some(p) || spell.base.graphical_only || spell.wonder_outcome || spell.aura {
             continue;
         }
         match spell.promotion_prereq2 {
@@ -755,6 +756,17 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     // can choose: races, equipment, the effects of spells and the like (`iMinLevel` -1), those
     // behind a tech nobody can research (Never) and those for no unit combat (only a unit that
     // starts with one may have it, and it has it then).
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): the auras it gives its
+    // unit (Body I: Haste), never cast.
+    for &a in &d.aura_spells {
+        let spell = &d.spells[a];
+        if spell.promotion_prereq1 != Some(p) {
+            continue;
+        }
+        let gives: Vec<String> = [spell.add_promotion_type1, spell.add_promotion_type2, spell.add_promotion_type3].into_iter().flatten().map(|q| display(d, q).into_owned()).collect();
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET][KW=KEYWORD_AURA]Aura[\\KW]: {} (gives {})", display(d, a), gives.join(", ")));
+    }
     let chosen_by_none = *min_level == -1 || *race || *equipment || tech_prereq.is_some_and(|t| d.techs[t].disable && d.techs[t].card.is_none()) || !unit_combat.iter().any(|&c| c);
     if chosen_by_none {
         return finish(std::mem::take(b));
