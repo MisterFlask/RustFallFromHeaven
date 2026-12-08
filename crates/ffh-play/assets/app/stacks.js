@@ -62,17 +62,31 @@ export const LOOSE_FIGURES = 3;
 /** The units drawn for a stack whose head is `head` (`headUnit`): a squad, then the units in no
  *  squad that stand beside it. The squad is the head's (the units on the tile with its
  *  `stand.rank`), or, for a head in no squad, the tile's front squad (the lowest rank), ordered by
- *  their cell. The units in no squad (a settler, a worker, a great person) follow, up to
+ *  their cell, its casters' bound summons among them (`summonFigures`). The units in no squad (a settler, a worker, a great person) follow, up to
  *  LOOSE_FIGURES of them: the head first when it is one, then in the view's order. Only units for
  *  which `beside(u)` holds stand together (the HD-2D map: land units that are not carried); a head
  *  for which it does not (a ship, a carried unit) is drawn alone. So a settler with an escort shows
  *  beside it whichever of them is selected, and an unselected stack shows its strongest squad. */
+/** The bound summons the squad of `rank` shows (the view's `summon_figures` of its casters,
+ *  docs/ENGAGEMENTS.md "Summons"): figures of their own, `summon: true`, standing in their cells,
+ *  each with a negative id of its own (its caster's, its number) for the drawn card. */
+export function summonFigures(units, rank) {
+  const out = [];
+  for (const u of units) {
+    (u.summon_figures ?? []).forEach((f, k) => {
+      if (f.stand.rank !== rank) return;
+      out.push({ id: -(u.id * 8 + k + 1), owner: u.owner, type: f.type, x: u.x, y: u.y, transport: u.transport, stand: f.stand, summon: true, summoner: u.id });
+    });
+  }
+  return out;
+}
+
 export function stackFigures(units, head, beside = (u) => u.transport === null || u.transport === undefined) {
   if (!head) return [];
   if (!beside(head)) return [head];
   let rank = head.stand ? head.stand.rank : null;
   if (rank === null) for (const u of units) if (u.stand && beside(u) && (rank === null || u.stand.rank < rank)) rank = u.stand.rank;
-  const squad = rank === null ? [] : units.filter((u) => u.stand && u.stand.rank === rank).sort((a, b) => a.stand.cell - b.stand.cell);
+  const squad = rank === null ? [] : units.filter((u) => u.stand && u.stand.rank === rank).concat(summonFigures(units, rank)).sort((a, b) => a.stand.cell - b.stand.cell);
   const loose = units.filter((u) => !u.stand && u !== head && beside(u));
   if (!head.stand) loose.unshift(head);
   return squad.concat(loose.slice(0, LOOSE_FIGURES));

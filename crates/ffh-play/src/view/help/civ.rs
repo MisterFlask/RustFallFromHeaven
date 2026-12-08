@@ -73,7 +73,7 @@ pub fn trait_help(d: &GameData, t: TraitType, civ: Option<CivilizationType>) -> 
         commerce_modifier,
         free_promotion,
         free_promotion_unit_combat,
-        summon_promotion,
+        summon_multiplier,
         unit_rush_gold,
         // The perk traits' keys (docs/ROLLED_PERKS.md): nothing applies a perk, and a perk is no
         // leader's trait and never selectable, so no help shows them.
@@ -260,9 +260,10 @@ pub fn trait_help(d: &GameData, t: TraitType, civ: Option<CivilizationType>) -> 
             add(&mut b, key, &[Arg::N(n)]);
         }
     }
-    // This game's (the Summoner trait's Summoner's Bond).
-    if let Some(p) = summon_promotion {
-        b.push_str(&format!("{NEWLINE}[ICON_BULLET]Units summoned by spells start with the [LINK=literal]{}[\\LINK] promotion", display(d, *p)));
+    // This game's (the Summoner trait: twice the summons).
+    if *summon_multiplier > 1 {
+        let times = if *summon_multiplier == 2 { "twice".to_string() } else { format!("{summon_multiplier} times") };
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]Casters summon {times} as many units"));
     }
     // This game's (docs/CARDS.md, the Condottieri Free State).
     if *unit_rush_gold > 0 {
@@ -465,17 +466,17 @@ mod tests {
         assert!(civ.contains("[ICON_BULLET]Warcry (charge: Ritual: Warcry, base cost 100)"), "{civ}");
     }
 
-    /// The Infernal Gate's Court of Mammon (docs/CARDS.md): its help shows its rules.
+    /// The Falling of the Wings' Scorched Host (docs/CARDS.md): its help shows its rules.
     #[test]
-    fn the_court_of_mammon_says_what_it_brings() {
+    fn the_scorched_host_says_what_it_brings() {
         let d = ffh_data::global();
-        let court = d.t::<CivilizationType>("CIVILIZATION_COURT_OF_MAMMON");
-        let civ = civ_help(d, court);
-        for part in ["Fallow", "Mammon's Coin", "Buy Out", "Manes", "Aurivane"] {
+        let host = d.t::<CivilizationType>("CIVILIZATION_SCORCHED_HOST");
+        let civ = civ_help(d, host);
+        for part in ["Bhall's Brand", "Cinder Angel", "Ashen Seraph", "Pyre", "Flames", "Sariel"] {
             assert!(civ.contains(part), "{part}: {civ}");
         }
-        let leader = leader_help(d, d.t::<LeaderHeadType>("LEADER_AURIVANE"), Some(court));
-        for part in ["Avaricious", "Buys units at 2 gold per hammer left", "Organized", "Evil"] {
+        let leader = leader_help(d, d.t::<LeaderHeadType>("LEADER_SARIEL"), Some(host));
+        for part in ["Iconoclast", "Charismatic", "Evil"] {
             assert!(leader.contains(part), "{part}: {leader}");
         }
     }

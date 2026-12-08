@@ -176,16 +176,17 @@ fn the_large_units() {
     large.sort_unstable();
     // The spec's (Hill Giant, the elephants, the dragons, every golem, the Treant), the units of
     // that size class (the giant heroes Gurid, Margalard and Wilboman, Barnaxus, the War Machine,
-    // the Earth Elemental and the War Tortoise), and the Large Angels (Basium, Herald, Ophanim,
-    // Repentant Angel, Seraph and Sphener: half the angelic roster).
+    // the Earth Elemental and the War Tortoise), the Large Angels (Basium, Herald, Ophanim,
+    // Repentant Angel, Seraph and Sphener: half the angelic roster), and the Large Demons
+    // (Hyborem and the Pit Beast).
     assert_eq!(
         large,
         [
             "UNIT_ABASHI", "UNIT_ACHERON", "UNIT_BARNAXUS", "UNIT_BASIUM", "UNIT_BONE_GOLEM", "UNIT_CLOCKWORK_GOLEM", "UNIT_DRIFA",
             "UNIT_EARTH_ELEMENTAL", "UNIT_ELEPHANT", "UNIT_EURABATRES", "UNIT_FLESH_GOLEM", "UNIT_GURID", "UNIT_HERALD", "UNIT_HILL_GIANT",
-            "UNIT_IRON_GOLEM", "UNIT_MARGALARD", "UNIT_MITHRIL_GOLEM", "UNIT_MUD_GOLEM", "UNIT_NULLSTONE_GOLEM", "UNIT_OPHANIM", "UNIT_REPENTANT_ANGEL",
-            "UNIT_SERAPH", "UNIT_SPHENER", "UNIT_TREANT", "UNIT_WAR_ELEPHANT", "UNIT_WAR_MACHINE", "UNIT_WAR_TORTOISE", "UNIT_WILBOMAN",
-            "UNIT_WOOD_GOLEM",
+            "UNIT_HYBOREM", "UNIT_IRON_GOLEM", "UNIT_MARGALARD", "UNIT_MITHRIL_GOLEM", "UNIT_MUD_GOLEM", "UNIT_NULLSTONE_GOLEM", "UNIT_OPHANIM",
+            "UNIT_PIT_BEAST", "UNIT_REPENTANT_ANGEL", "UNIT_SERAPH", "UNIT_SPHENER", "UNIT_TREANT", "UNIT_WAR_ELEPHANT",
+            "UNIT_WAR_MACHINE", "UNIT_WAR_TORTOISE", "UNIT_WILBOMAN", "UNIT_WOOD_GOLEM",
         ]
     );
     // Every golem, every elephant; all of them fight on land.
@@ -493,7 +494,6 @@ fn engagement_defines() {
     let x = &d().defines;
     assert_eq!((x.engagement_squad_places_base, x.engagement_squad_places, x.engagement_defense_pick_runs), (3, 5, 6));
     assert_eq!((x.engagement_forest_stab_percent, x.engagement_open_large_percent, x.engagement_rough_large_percent, x.engagement_wading_speed_penalty), (150, 120, 75, 6));
-    assert_eq!(x.engagement_summon_extra_slots, 2);
     // Sieges (docs/SIEGES.md).
     assert_eq!((x.guard_muster_percent, x.siege_bombard_floor_percent, x.city_guards), (50, 50, 5));
     // The owner's choice: an even-strength hit takes 20 HP (three kill a frontline unit: one round

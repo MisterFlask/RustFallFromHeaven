@@ -52,7 +52,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ffh_data::{ActionKind, ROWS};
+use ffh_data::{ActionKind, SpellType, UnitType, ROWS};
 
 use crate::engagement::formation::{kind_pick_order, Side};
 use crate::army::ArmyDomain;
@@ -165,6 +165,16 @@ impl SquadLayout {
         let lanes: &[u8] = if size > 1 { &[0, 1] } else { &[1, 0, 2] };
         lanes.iter().map(|&l| row as u8 * SQUAD_LANES + l).find(|&c| self.fits(c, size))
     }
+}
+
+/// A bound summon as its caster's squad shows it ([`Game::squad_summon_cells`]).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct SummonCell {
+    pub caster: UnitId,
+    pub spell: SpellType,
+    pub unit_type: UnitType,
+    /// Its cell (a large one's first), `row * SQUAD_LANES + lane`.
+    pub cell: u8,
 }
 
 /// Where [`Game::squad_move`] puts a unit.
@@ -321,9 +331,49 @@ impl Game {
         1 + self.d.units[self.units[u].unit_type].large as i32
     }
 
-    /// The places the units of `layout` fill.
+    /// Where the bound summons of layout `l`'s casters stand in it (docs/ENGAGEMENTS.md,
+    /// "Summons"), as its battles call them: those not lost this turn, the strongest first (then
+    /// their casters' cells), each in a free cell of the rows of its rank order, the lanes nearest
+    /// its caster's first (then the lower). A summon with no free cell is not shown.
+    pub fn squad_summon_cells(&self, l: &SquadLayout) -> Vec<SummonCell> {
+        let mut wants: Vec<(UnitId, u8, SpellType)> = Vec::new();
+        for (u, c) in l.units() {
+            if self.units.contains(u) {
+                for s in self.unit_battle_summons(u) {
+                    wants.push((u, c, s));
+                }
+            }
+        }
+        wants.sort_by_key(|&(_, c, s)| (std::cmp::Reverse(self.d.battle_summon_strength(s)), c));
+        let mut grid = l.clone();
+        let mut out = Vec::new();
+        for (caster, c, spell) in wants {
+            let Some(ty) = self.d.spells[spell].create_unit_type else { continue };
+            let size = 1 + self.d.units[ty].large as i32;
+            let near = c % SQUAD_LANES;
+            let mut lanes: Vec<u8> = (0..SQUAD_LANES).collect();
+            lanes.sort_by_key(|&x| ((x as i32 - near as i32).abs(), x));
+            let cell = self.d.engage_row_order(ty).iter().map(|&r| r.min(ROWS - 1) as u8).flat_map(|r| lanes.iter().map(move |&x| r * SQUAD_LANES + x)).find(|&cell| grid.fits(cell, size));
+            let Some(cell) = cell else { continue };
+            grid.put(caster, cell, size);
+            out.push(SummonCell { caster, spell, unit_type: ty, cell });
+        }
+        out
+    }
+
+    /// The places unit `u` takes in a squad of player `p`'s size: its own cells and the places
+    /// its battle summons will fill ([`Game::unit_summon_places`]: a summon stands in its caster's
+    /// squad, docs/ENGAGEMENTS.md "Summons"), at most the squad's places (a caster always fits on
+    /// its own). The cells it fills on the grid are its own ([`Game::squad_size`]).
+    pub fn unit_squad_place_cost(&self, u: UnitId) -> i32 {
+        let own = self.squad_size(u);
+        let cap = self.player_squad_places(self.units[u].owner);
+        (own + self.unit_summon_places(u)).min(cap.max(own))
+    }
+
+    /// The places the units of `layout` take (their summons' places too).
     fn squad_layout_places(&self, layout: &SquadLayout) -> i32 {
-        layout.units().iter().map(|&(u, _)| self.squad_size(u)).sum()
+        layout.units().iter().map(|&(u, _)| self.unit_squad_place_cost(u)).sum()
     }
 
     /// The auto formation of `units` as a squad (the rules' auto formation, as a defender, its
@@ -416,7 +466,8 @@ impl Game {
             let mut places = 0;
             for &u in &by_squad[&s] {
                 let size = self.squad_size(u);
-                if places + size > cap {
+                let cost = self.unit_squad_place_cost(u);
+                if places + cost > cap {
                     arriving.push(u);
                     continue;
                 }
@@ -428,7 +479,7 @@ impl Game {
                     }
                     layout.put(u, cell, size);
                 }
-                places += size;
+                places += cost;
                 kept.push(u);
             }
             if !sq.hand_set {
@@ -472,7 +523,7 @@ impl Game {
             pool.iter().map(|&u| (self.squad_kind_class(u), (self.unit_fought_this_turn(u), self.units[u].damage, u))).collect();
         keyed.sort();
         // 2. Auto-sort's snake dealing: the first squad's share of each kind.
-        let places: i32 = pool.iter().map(|&u| self.squad_size(u)).sum();
+        let places: i32 = pool.iter().map(|&u| self.unit_squad_place_cost(u)).sum();
         let k = ((places + cap - 1) / cap).max(1) as usize;
         let order: Vec<UnitId> = keyed.iter().map(|&(_, (_, _, u))| u).collect();
         let bins = self.squad_snake_bins(&order, k, cap);
@@ -484,7 +535,7 @@ impl Game {
         let mut taken: Vec<UnitId> = Vec::new();
         let mut used = 0;
         for &(class, (_, _, u)) in &keyed {
-            let size = self.squad_size(u);
+            let size = self.unit_squad_place_cost(u);
             match share.get_mut(&class) {
                 Some(left) if *left > 0 && used + size <= cap => {
                     *left -= 1;
@@ -498,7 +549,7 @@ impl Game {
         let mut rest: Vec<(i32, i32, UnitId)> = keyed.iter().map(|&(_, f)| f).filter(|f| !taken.contains(&f.2)).collect();
         rest.sort();
         for (_, _, u) in rest {
-            let size = self.squad_size(u);
+            let size = self.unit_squad_place_cost(u);
             if used + size <= cap {
                 used += size;
                 taken.push(u);
@@ -522,7 +573,7 @@ impl Game {
         let mut fill = vec![0i32; k];
         let (mut i, mut dir) = (0usize, 1i32);
         for &u in order {
-            let size = self.squad_size(u);
+            let size = self.unit_squad_place_cost(u);
             // The next bin in snake order with room (there is always one: k bins hold them).
             let mut tries = 0;
             while fill[i] + size > cap && tries < 2 * k {
@@ -546,6 +597,7 @@ impl Game {
     /// pool of the first commissioned army (in `pools`) it reaches in the bodies' order.
     fn squad_arrive(&self, layouts: &mut Vec<SquadLayout>, u: UnitId, plot: PlotIdx, pools: &mut BTreeMap<ArmyId, Vec<UnitId>>, cap: i32) {
         let size = self.squad_size(u);
+        let cost = self.unit_squad_place_cost(u);
         let best = self.unit_engage_row_order(u)[0].min(ROWS - 1);
         for i in 0..layouts.len() {
             let l = &layouts[i];
@@ -557,7 +609,7 @@ impl Game {
                 }
                 continue;
             }
-            if !self.squad_body_accepts(l.body, u, plot) || self.squad_layout_places(l) + size > cap {
+            if !self.squad_body_accepts(l.body, u, plot) || self.squad_layout_places(l) + cost > cap {
                 continue;
             }
             // A city's guards stand in one squad (docs/SIEGES.md): one arrives in any free cell of
@@ -745,7 +797,7 @@ impl Game {
                     if (0..size as u8).any(|k| target.cells[(cell + k) as usize].is_some()) {
                         return Err("there is no room in that cell");
                     }
-                    if self.squad_layout_places(target) + size > self.player_squad_places(p) {
+                    if self.squad_layout_places(target) + self.unit_squad_place_cost(u) > self.player_squad_places(p) {
                         return Err("that squad is full");
                     }
                     self.squad_rehome(p, u, body)?;
@@ -755,7 +807,7 @@ impl Game {
                 occupants.dedup();
                 match occupants.as_slice() {
                     [] => {
-                        if s != from && self.squad_layout_places(target) + size > self.player_squad_places(p) {
+                        if s != from && self.squad_layout_places(target) + self.unit_squad_place_cost(u) > self.player_squad_places(p) {
                             return Err("that squad is full");
                         }
                     }
@@ -763,6 +815,16 @@ impl Game {
                         let fits = self.squad_size(o) == size && target.cell_of(o) == Some(cell) && self.squad_body_accepts(self.squads[from].body, o, plot);
                         if !fits {
                             return Err("there is no room in that cell");
+                        }
+                        // A swap between two squads keeps each within its places (a caster takes
+                        // its summons' places too).
+                        if s != from {
+                            let (cu, co) = (self.unit_squad_place_cost(u), self.unit_squad_place_cost(o));
+                            let source = layouts.iter().find(|l| l.squad == Some(from)).map_or(0, |l| self.squad_layout_places(l));
+                            let cap = self.player_squad_places(p);
+                            if self.squad_layout_places(target) - co + cu > cap || source - cu + co > cap {
+                                return Err("that squad is full");
+                            }
                         }
                         self.units[o].squad = Some(from);
                         self.units[o].squad_cell = from_cell;
@@ -875,7 +937,7 @@ impl Game {
             let mut ids: Vec<SquadId> = chosen.iter().filter(|l| l.body == body).filter_map(|l| l.squad).collect();
             ids.sort();
             let pool: Vec<UnitId> = chosen.iter().filter(|l| l.body == body).flat_map(|l| l.units().into_iter().map(|(u, _)| u)).collect();
-            let places: i32 = pool.iter().map(|&u| self.squad_size(u)).sum();
+            let places: i32 = pool.iter().map(|&u| self.unit_squad_place_cost(u)).sum();
             let k = ((places + cap - 1) / cap).max(1) as usize;
             let mut keyed: Vec<((bool, i32), i64, UnitId)> = pool.iter().map(|&u| (self.squad_kind_class(u), -(self.engage_a_alone(u, Side::Defender, &ctx) as i64), u)).collect();
             keyed.sort();

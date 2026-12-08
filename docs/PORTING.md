@@ -91,6 +91,43 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **Bound summons** (the owner's decisions, 2026-12-08; docs/ENGAGEMENTS.md, "Summons"): a
+  caster uses exactly one summon, bound to it: its strongest by default, the one its owner binds on
+  the unit panel (Bind, at no move or cast), none once released (Release). It keeps its automatic
+  battle spells beside it. The summon is drawn standing with its caster on the map (glowing, in the
+  squad's cells its battles call it into) and on the squad board, takes no orders, costs no upkeep
+  and is never attacked apart from its caster; it joins each of the caster's battles at full health,
+  and one that falls is gone until its owner's next turn. In FFH2 a summon was cast each turn as a
+  map unit with a duration. Save format 88.
+- **Spells without micromanagement** (the owner's decisions, 2026-12-08: combat spells part of
+  combat, summons a unit in each of the caster's battles, non-combat spells without buffing units
+  one by one). Combat spells and battle summons were already so (docs/ENGAGEMENTS.md, "Battle
+  spells", "Summons"); what changed:
+  - **Summons stand in the squad's places** (docs/ENGAGEMENTS.md, "Summons"). A battle's summons
+    fill the places its committed units leave free; `ENGAGEMENT_SUMMON_EXTRA_SLOTS` (2 places a
+    side beyond the squad) is gone. A squad keeps its casters' summons' places free
+    (`Game::unit_squad_place_cost`: a caster takes 1 place plus 1 per summon, 2 for a large one,
+    at most the squad's places), in the auto formation, auto-sort, a commissioned army's deal, a
+    unit's arrival and a hand move; upkeep and muster count units as before.
+  - **The Summoner trait doubles a caster's summons** (new trait key `summon_multiplier`, 2), on
+    the map (Raise Skeleton, Summon Treant: `create_unit_num`) and in battle, times Twincast's 2.
+    Summoner's Bond (+50% HP, attack, defence, magic and magic defence on its summons, 2026-11-05)
+    and the trait key `summon_promotion` are gone, and with them the AI's 3/2 on a Summoner's
+    summons (`summon_turns`). Wonder's creatures and the Hall of Mirrors' copies get nothing from
+    the trait.
+  - **Stack buffs are auras** (new spell key `aura`, keyword Aura): Haste, Courage, Loyalty,
+    Regeneration, Fair Winds, Shadowwalk, Flaming Arrows and Poisoned Blade are never cast. At the
+    end of its owner's units' turn every caster that knows one gives its promotion to each unit of
+    its owner on its tile that the spell would affect (its immunities, the promotion's unit
+    combats), until the next turn (`Game::player_sync_auras`, `unit/auras.rs`; `Unit::aura_promotions`
+    records what an aura gave, so a promotion from elsewhere is never taken back). The AI's
+    `haste_march` is gone.
+  - **Buffs a battle charm replaced are Wonder's only** (new spell key `wonder_only`): Enchanted
+    Blade (Keen Edge), Rust (Corrode), Dance of Blades (Wild Edge), Blur (Shadow Veil), Stoneskin
+    (Stone Ward), Slow (Chill), Valor (Aegis), Charm Person (Daze, Confusion), Blinding Light and
+    Mutation are cast by no unit; the map's Wonder still casts them. The AI values them at 0.
+  Save format 87.
+
 - **"No City Flipping From Culture" also stops Loki's Disrupt from converting a city** (2026-12-08).
   Disrupt takes a city once its owner's culture there reaches 0, which is a peaceful flip from
   culture; FFH2 converted it whatever the option. With the option on, Disrupt still adds the
@@ -1520,18 +1557,22 @@ flag.
     - *The Brood* (30, then 50): a Spider Nest, a lair of Baby Spiders, appears in each of the three
       largest unowned forest regions; at 50 each nest still standing becomes a city of the Brood,
       with Giant Spiders (60 hammers for it) and the Spider Queen.
-    - *The Infernal Gate Opens* (60; the owner's design, 2026-11-08): the Court of Mammon, an evil
-      infernal faction of its own (not Hyborem's), arrives on the best free site within 4 plots of
-      the borders of the civilization with the most gold, without a founder: Aurivane (its hero),
-      two Champions, two Longbowmen, two Settlers, a Worker, two Manes and 200 gold. Its leader is
-      Avaricious (+100% gold, buys units at 2 gold per hammer under any civic) and Organized; its
-      land units Buy Out as the Paymaster does. It has the Infernals' population rules (Fallow,
-      cities of 3 with Demonic Citizens, no Manes from its razed cities, the Beast of Agares costs
-      its cities nothing, the Blight and the Pestilence spare its cities), and shares the Manes of
-      the evil dead with them: each Manes goes to whichever of the two is in play with a city, or
-      to one of them at random while both are (a draw only then). -4 attitude between it and the
-      Infernals, both ways. Not under the No Hyborem or Basium option's rule: the Court is not
-      Hyborem.
+    - *The Falling of the Wings* (60; replaces the Court of Mammon, 2026-12-05): the Scorched Host,
+      Bhall's fallen seraphim (evil), descends on the best free site within 4 plots of the borders
+      of the civilization holding the most holy cities (ties: most cities of its state religion,
+      then largest population), without a founder: a size-3 walled capital surrounded by Flames
+      (+5 Armageddon counter), Sariel (flying Fire-affinity hero), two Cinder Angels (replaces
+      Champion; requires Iron Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs
+      replacing Berserker, national limit 4), two Longbowmen, a Settler, a Worker, and 200 gold. Its
+      leader is Iconoclast (agnostic, +100% pillaging gold, -50% upgrade cost) and Charismatic; its
+      land units bear Bhall's Brand (Fire immune, +15 Fire attack, +35% vs. Demons). Normal city
+      growth (no Fallow or Manes; the Infernals keep all evil-dead Manes). The Pyre spawns
+      `max(1, pop / 3)` Cinder Angels in its capital whenever any city is razed (+1 if razed by the
+      Host, +1 per holy city) and 1 Cinder Angel whenever the Host kills a non-summoned Demon or
+      Angel; pillaging, winning a field battle, or razing a city ignites Flames; its cities purge
+      every religion (+1 Cinder Angel and +2 counter per purged or razed holy city). Mutual -6
+      attitude with the Infernals and the Mercurians, -4 toward Good civilizations, and +2 with the
+      Clan of Embers. Not under No Hyborem or Basium.
     - *The Sundering* (90, sharing the slot with Wrath; the owner's design, 2026-11-08): every
       civilization with more than 3 cities and a capital (not the Sheaim, the Infernals, the
       barbarians or crusade Hosts) loses the quarter of its cities farthest from its capital
@@ -1650,7 +1691,8 @@ flag.
   civ held 1-10 national units past the old limit at the end of every game (the Bannor of seed 7
   11 Paladins and 7 Berserkers), all after turn 400, when tier 4 arrives in these games.
 
-- **The Summoner trait makes summons much stronger** (2026-11-05; `traits.jsonc`, a new trait key
+- **The Summoner trait makes summons much stronger** (superseded 2026-12-08: it doubles a
+  caster's summons instead, "Spells without micromanagement" above) (2026-11-05; `traits.jsonc`, a new trait key
   `summon_promotion`). Every unit a spell of a Summoner leader's units summons (temporary or
   lasting, a puppet too) gets the new `PROMOTION_SUMMONERS_BOND`: +50% HP, attack, defence, magic
   and magic defence. FFH2's Summoner gave its summons a turn more (`iSummonDuration` 1) and its
@@ -1666,7 +1708,8 @@ flag.
   Water Elemental, Aurealis, Balor, Djinn, Einherjar, Mistform, Pit Beast, Sand Lion, Spectre and
   Wraith, Create Puppet and Loki's) are no longer cast on the map. Every committed unit that knows
   one calls its strongest into each battle it fights, on either side (twice with Twincast), within
-  `ENGAGEMENT_SUMMON_EXTRA_SLOTS` (2) slots a side beyond its committed units, in free cells near
+  `ENGAGEMENT_SUMMON_EXTRA_SLOTS` (2) slots a side beyond its committed units (since 2026-12-08:
+  in the squad's free places, "Spells without micromanagement" above), in free cells near
   its caster; the summon is a real unit made as the spell made it (summon perks, copied promotions,
   the Summoner's Bond) and leaves the game after the battle, before the result (a plot whose last
   defenders were summons falls). It shares no battle XP. FFH2's summons lasted a turn on the map

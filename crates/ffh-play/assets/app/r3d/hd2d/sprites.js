@@ -9,6 +9,7 @@
 
 import { SPRITES } from "../../iso/sprites.js";
 import { ownerBand } from "../../iso.js";
+import { civDye } from "./civdye.js";
 import { CARDS } from "./art/index.js";
 import { ATTR } from "../gl.js";
 
@@ -30,6 +31,7 @@ export const IDLE = {
   unit_amurites_warrior: "amurites_warrior",
   unit_amurites_worker: "amurites_worker",
   unit_axeman: "axeman",
+  unit_balor: "balor",
   unit_balseraphs_adept: "balseraphs_adept",
   unit_balseraphs_horseman: "balseraphs_horseman",
   unit_balseraphs_settler: "balseraphs_settler",
@@ -50,6 +52,7 @@ export const IDLE = {
   unit_calabim_settler: "calabim_settler",
   unit_calabim_worker: "calabim_worker",
   unit_champion: "champion",
+  unit_chaos_marauder: "chaos_marauder",
   unit_clan_of_embers_axeman: "clan_of_embers_axeman",
   unit_clan_of_embers_settler: "clan_of_embers_settler",
   unit_clan_of_embers_warrior: "clan_of_embers_warrior",
@@ -58,6 +61,7 @@ export const IDLE = {
   unit_doviello_horseman: "doviello_horseman",
   unit_doviello_settler: "doviello_settler",
   unit_doviello_worker: "doviello_worker",
+  unit_eidolon: "eidolon",
   unit_elohim_adept: "elohim_adept",
   unit_elohim_axeman: "elohim_axeman",
   unit_elohim_horseman: "elohim_horseman",
@@ -73,6 +77,7 @@ export const IDLE = {
   unit_grigori_warrior: "grigori_warrior",
   unit_grigori_worker: "grigori_worker",
   unit_guybrush: "guybrush",
+  unit_hellhound: "hellhound",
   unit_herald: "herald",
   unit_hippus_adept: "hippus_adept",
   unit_hippus_axeman: "hippus_axeman",
@@ -88,6 +93,7 @@ export const IDLE = {
   unit_illians_settler: "illians_settler",
   unit_illians_warrior: "illians_warrior",
   unit_illians_worker: "illians_worker",
+  unit_imp: "imp",
   unit_infernal_axeman: "infernal_axeman",
   unit_infernal_horseman: "infernal_horseman",
   unit_infernal_settler: "infernal_settler",
@@ -123,6 +129,8 @@ export const IDLE = {
   unit_malakim_settler: "malakim_settler",
   unit_malakim_warrior: "malakim_warrior",
   unit_malakim_worker: "malakim_worker",
+  unit_manes: "manes",
+  unit_mardero: "mardero",
   unit_maros: "maros",
   unit_mercurians_adept: "mercurians_adept",
   unit_mercurians_axeman: "mercurians_axeman",
@@ -133,6 +141,7 @@ export const IDLE = {
   unit_ophanim: "ophanim",
   unit_paladin: "paladin",
   unit_phalanx: "phalanx",
+  unit_pit_beast: "pit_beast",
   unit_repentant_angel: "repentant_angel",
   unit_seraph: "seraph",
   unit_settler: "settler",
@@ -150,12 +159,14 @@ export const IDLE = {
   unit_sidar_worker: "sidar_worker",
   unit_skeleton: "skeleton",
   unit_sphener: "sphener",
+  unit_succubus: "succubus",
   unit_svartalfar_adept: "svartalfar_adept",
   unit_svartalfar_horseman: "svartalfar_horseman",
   unit_svartalfar_settler: "svartalfar_settler",
   unit_svartalfar_warrior: "svartalfar_warrior",
   unit_svartalfar_worker: "svartalfar_worker",
   unit_swordsman: "swordsman",
+  unit_tar_demon: "tar_demon",
   unit_warrior: "warrior",
   unit_worker: "worker",
 };
@@ -189,13 +200,13 @@ function canvas(w, h) {
   return c;
 }
 
-/** Image `im` with its owner-colour band in `css`, on a canvas. */
-function recoloured(im, css) {
+/** Image `im` recoloured by `paint` (RGBA pixels, in place), on a canvas. */
+function recoloured(im, paint) {
   const c = canvas(im.width, im.height);
   const g = c.getContext("2d", { willReadFrequently: true });
   g.drawImage(im, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height);
-  ownerBand(d.data, css);
+  paint(d.data);
   g.putImageData(d, 0, 0);
   return c;
 }
@@ -219,7 +230,8 @@ export class SpriteAtlas {
     /** layer -> the 256-square canvas uploaded there (kept for a re-upload when the array grows). */
     this.sources = [];
     this.drawn = new Map();
-    /** An owner's variant (`key@css`, `owned`) -> { key, css }. */
+    /** A recoloured variant -- an owner's (`key@css`, `owned`) or a civilization's dye
+     *  (`key~civ`, `dyed`) -> { key, paint }. */
     this.base = new Map();
     this.pending = 0;
     this.waiters = [];
@@ -256,7 +268,15 @@ export class SpriteAtlas {
    *  stock saturated blue) turned to `css` as it loads. Returns the variant's key. */
   owned(key, css) {
     const id = `${key}@${css}`;
-    if (!this.base.has(id)) this.base.set(id, { key, css });
+    if (!this.base.has(id)) this.base.set(id, { key, paint: (p) => ownerBand(p, css) });
+    return id;
+  }
+
+  /** Sprite `key` dyed in civilization `civ`'s colours (civdye.js) as it loads. Returns the
+   *  variant's key. */
+  dyed(key, civ) {
+    const id = `${key}~${civ}`;
+    if (!this.base.has(id)) this.base.set(id, { key, paint: (p) => civDye(p, civ) });
     return id;
   }
 
@@ -338,7 +358,7 @@ export class SpriteAtlas {
     const im = new Image();
     im.src = new URL(Object.hasOwn(CARDS, src) ? `./art/${src}.png` : `../../iso/${src}.png`, import.meta.url).href;
     im.decode()
-      .then(() => this.store(e, b ? recoloured(im, b.css) : im))
+      .then(() => this.store(e, b ? recoloured(im, b.paint) : im))
       .catch(() => {
         e.failed = true;
         console.warn(`hd2d: sprite ${key} did not load`);
@@ -367,7 +387,7 @@ export class SpriteAtlas {
           const g = c.getContext("2d", { willReadFrequently: true });
           g.drawImage(im, 2 * l * w, 0, w, h, 0, 0, w, h);
           g.drawImage(im, (2 * l + 1) * w, 0, w, h, 0, h, w, h);
-          const src = b ? recoloured(c, b.css) : c;
+          const src = b ? recoloured(c, b.paint) : c;
           this.sources[e.layer + l] = src;
           this.upload(e.layer + l, src);
         }

@@ -87,6 +87,11 @@ macro_rules! game_data {
             /// illusion, a charm, a heal or an attack, and not a Wonder's outcome), in id order.
             /// It reads only these instead of every spell, for each fighter of each battle plan.
             pub battle_spells: Vec<SpellType>,
+            /// Derived at load: the aura spells (`SpellInfo::aura`), in id order.
+            pub aura_spells: Vec<SpellType>,
+            /// Derived at load: the battle summons (`SpellInfo::battle_summon`), in id order
+            /// ([`GameData::battle_summons`] reads only these: a squad's places ask it per unit).
+            pub battle_summon_spells: Vec<SpellType>,
             /// Derived at load: the promotions with a battle value the engagement reads per
             /// fighter or per pair (`damage_vs`, `resist_vs`, `armor`, `armor_piercing`, `pursuit`,
             /// `attack_damage_type`, `first_melee_pattern`, `heal_behind`, `damage_vs_guards`,
@@ -122,7 +127,7 @@ macro_rules! game_data {
                 )*
                 let defines = Defines::from_map(&define_map);
                 // (derived tables are filled by `GameData::derive`)
-                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), guard_muster_buildings: Vec::new(), guard_unit_buildings: Vec::new(), default_guard_unit: None, bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), kit_promotions: Vec::new(), battle_spells: Vec::new(), battle_promotions: Vec::new(), upgrade_classes: IdxVec::new() }
+                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), guard_muster_buildings: Vec::new(), guard_unit_buildings: Vec::new(), default_guard_unit: None, bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), kit_promotions: Vec::new(), battle_spells: Vec::new(), aura_spells: Vec::new(), battle_summon_spells: Vec::new(), battle_promotions: Vec::new(), upgrade_classes: IdxVec::new() }
             }
 
             /// Everything loaded, one `(name, Debug text)` line per table entry, in a fixed order
@@ -488,6 +493,8 @@ impl GameData {
         self.derive_engagements();
         // (After `derive_engagements`, which marks the Wonders' outcomes.)
         self.battle_spells = self.spells.keys().filter(|&s| Self::is_battle_spell(&self.spells[s])).collect();
+        self.aura_spells = self.spells.keys().filter(|&s| self.spells[s].aura).collect();
+        self.battle_summon_spells = self.spells.keys().filter(|&s| self.spells[s].battle_summon).collect();
         self.tech_research_bonuses = IdxVec::from_elem(Vec::new(), self.techs.len());
         for i in self.improvements.keys() {
             let info = &self.improvements[i];
@@ -738,8 +745,9 @@ impl GameData {
     pub fn battle_summons(&self, unit_type: UnitType, has_promotion: impl Fn(PromotionType) -> bool, religion: Option<ReligionType>, civ: Option<CivilizationType>) -> Vec<SpellType> {
         let info = &self.units[unit_type];
         let mut out: Vec<SpellType> = self
-            .spells
-            .keys()
+            .battle_summon_spells
+            .iter()
+            .copied()
             .filter(|&s| {
                 let spell = &self.spells[s];
                 spell.battle_summon

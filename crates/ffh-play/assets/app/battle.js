@@ -20,7 +20,7 @@ import { h, toast, errorText } from "./dom.js";
 import { installFrames } from "./isoui.js";
 import { installIsoFont } from "./isofont.js";
 import { battleToast, prefs } from "./engagements.js";
-import { Stage, btn, FRAME_W, FRAME_H } from "./battle_stage.js";
+import { Stage, btn, FRAME_W, FRAME_H, CAM_1X, superOf } from "./battle_stage.js";
 import * as planScreen from "./battle_plan.js";
 import * as watchScreen from "./battle_watch.js";
 import * as reportScreen from "./battle_report.js";
@@ -63,6 +63,8 @@ const ctx = {
   toPlan: (opts) => show(planScreen, opts),
   toWatch: (log) => show(watchScreen, log),
   toReport: (log) => show(reportScreen, log),
+  /** The stage's zoom changed (`Stage.zoom`): the canvas supersampled for it. */
+  refit: () => fit(),
   close: () => closeBattle(),
   /** The plan's attack made: its reply (`{log, press_on}`) and the squad it attacked with (an id;
    *  null: the engine's choice), for the battle's screens. */
@@ -102,6 +104,10 @@ function show(screen, ...args) {
   B.ui.replaceChildren();
   B.screen = screen;
   B.root.dataset.screen = screen.NAME;
+  // every screen opens on the whole field at 1x; the watch screen moves in (battle_watch.js)
+  B.stage.setCam(CAM_1X);
+  B.stage.zoom = screen.ZOOM ?? 1;
+  fit();
   return screen.enter(ctx, ...args);
 }
 
@@ -127,7 +133,9 @@ function mount() {
 /** Fits the 1280 x 800 frame to the viewport: scaled by `k` (its panels and the stage keep the
  *  frame's coordinates) and centred; the canvas supersampled `n` times so the pixel art stays sharp
  *  under that scale and the device's pixel ratio (`n` exactly `k * dpr`: shown pixelated; else the
- *  browser scales the integer-scaled picture down smoothly). */
+ *  browser scales the integer-scaled picture down smoothly). Under the watch screen's zoom
+ *  (`Stage.zoom`: 1.5, 4/3 at a city) an art pixel is a whole number of the canvas's pixels
+ *  (battle_stage.js `superOf`). */
 function fit() {
   if (!B.root) return;
   const W = window.innerWidth;
@@ -139,7 +147,7 @@ function fit() {
   f.left = `${Math.round((W - FRAME_W * k) / 2)}px`;
   f.top = `${Math.round((H - FRAME_H * k) / 2)}px`;
   const px = k * (window.devicePixelRatio || 1);
-  const n = Math.min(3, Math.max(1, Math.ceil(px - 0.01)));
+  const n = superOf(B.stage.zoom, px);
   B.stage.setScale(n);
   B.stage.canvas.style.imageRendering = Math.abs(n - px) <= 0.01 ? "pixelated" : "auto";
 }

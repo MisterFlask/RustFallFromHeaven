@@ -991,12 +991,7 @@ fn go(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, dest: PlotIdx, tp: Pl
         hold_or_raid(g, v, grp, tp);
         return;
     }
-    // Farther than the stack walks this turn: our casters haste it (`magic::haste_march`).
-    let ((hx, hy), (dx, dy)) = (g.map.xy(here), g.map.xy(dest));
-    let pace = g.groups[grp].units.iter().map(|&o| g.unit_moves_left(o)).min().unwrap_or(0) / g.d.defines.move_denominator.max(1);
-    if g.plot_distance(hx, hy, dx, dy) > pace {
-        crate::magic::haste_march(g, v, grp);
-    }
+    // (Haste is an aura since 2026-12-08: the stack already has it at the turn's start.)
     march(g, grp, dest, tp);
     if alive(g, grp) && g.group_ready_to_move(grp, false) && g.units.contains(u) && g.unit_moves_left(u) > 0 {
         // No path: the reached plot nearest the destination.
@@ -1046,10 +1041,6 @@ fn approach(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, op: &Op, ring: 
     match best {
         Some(r) if r.plot == here => hold_or_raid(g, v, grp, op.plot),
         Some(r) => {
-            // Not there this turn: our casters haste the stack (`magic::haste_march`).
-            if r.turns >= 1 {
-                crate::magic::haste_march(g, v, grp);
-            }
             march(g, grp, r.plot, op.plot);
             finish(g, grp);
         }

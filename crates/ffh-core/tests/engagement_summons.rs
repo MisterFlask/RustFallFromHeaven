@@ -1,7 +1,9 @@
 //! A caster's summons in its battles (docs/ENGAGEMENTS.md, "Summons"): a temporary summon spell is
 //! never cast on the map; its unit fights in each of its caster's battles, on either side, beside
-//! the caster (in its squad), within the side's extra summon slots, and is gone once the battle is over; Twincast
-//! calls two; the preview shows the summons and changes nothing.
+//! the caster (in its squad), in the places its squad leaves free (a squad keeps its casters'
+//! summons' places), and is gone once the battle is over; Twincast calls two; the preview shows the
+//! summons and changes nothing. The summon is bound to its caster: its strongest by default, the
+//! one its owner binds, none once released; one that falls is back at its owner's next turn.
 //!
 //! Every test asserts what holds in every battle (no seed's story).
 
@@ -151,6 +153,13 @@ fn an_attacking_caster_calls_its_summon_and_it_is_gone_after() {
     assert_eq!(r.sides[0].committed, 3, "the mage, the axeman and the summon");
     assert_eq!(w.count("UNIT_AIR_ELEMENTAL"), 0, "the summon is the battle's only");
     assert!(w.g.units.iter().all(|(_, u)| !u.battle_summon), "no summon outlives its battle");
+    // A summon that fell is lost until its owner's next turn; one that stood is not.
+    let fell = r.log.as_ref().expect("a log").fighters.iter().any(|f| f.unit_type == w.g.d.t::<UnitType>("UNIT_AIR_ELEMENTAL") && matches!(f.fate, Some(ffh_core::engagement::report::LogFate::Fell { .. })));
+    if w.g.units.contains(mage) {
+        assert_eq!(w.g.units[mage].summon_lost, fell);
+        w.g.player_restore_summons(p0);
+        assert!(!w.g.units[mage].summon_lost);
+    }
     // A summon shares no XP and is no defender: the plot falls on the real units' result alone.
     if r.outcome.plot_taken {
         assert_eq!(r.outcome.defenders_left, 0);
@@ -169,7 +178,7 @@ fn a_defending_caster_summons_and_its_summon_does_not_hold_the_plot() {
     let reports = w.attack(axemen[0]);
     assert_eq!(reports[0].sides[0].committed, 5);
     let r = &reports[0];
-    assert_eq!(fighters(&w.g, r, "UNIT_EARTH_ELEMENTAL", Side::Defender), 1, "the Earth Elemental, large: the side's two extra slots");
+    assert_eq!(fighters(&w.g, r, "UNIT_EARTH_ELEMENTAL", Side::Defender), 1, "the Earth Elemental, large: two of the mage's squad's free places");
     assert_eq!(w.count("UNIT_EARTH_ELEMENTAL"), 0);
     // A lost battle pushes the mage back: only it can be left, if it won or had nowhere to go.
     let mage_here = w.g.units.contains(mage) && !w.g.unit_is_dead(mage) && w.g.unit_plot(mage) == to;
@@ -177,26 +186,53 @@ fn a_defending_caster_summons_and_its_summon_does_not_hold_the_plot() {
 }
 
 #[test]
-fn twincast_calls_two_within_the_extra_slots() {
+fn twincast_calls_two_in_the_squad_s_free_places() {
     let mut w = world();
     let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
     let archmage = w.unit(p0, "UNIT_ARCHMAGE", from);
     w.promote(archmage, &["PROMOTION_FIRE1", "PROMOTION_FIRE2", "PROMOTION_FIRE3", "PROMOTION_AIR1", "PROMOTION_AIR2", "PROMOTION_AIR3", "PROMOTION_TWINCAST"]);
     let fire = w.g.d.t::<SpellType>("SPELL_SUMMON_FIRE_ELEMENTAL");
     assert_eq!(w.g.unit_battle_summons(archmage), vec![fire, fire], "its strongest summon, twice");
-    // A second summoner on the side finds the two extra slots taken.
+    assert_eq!(w.g.unit_summon_places(archmage), 2);
+    assert_eq!(w.g.unit_squad_place_cost(archmage), 3, "itself and its two summons' places");
     let mage = w.unit(p0, "UNIT_MAGE", from);
     w.promote(mage, &["PROMOTION_WATER1", "PROMOTION_WATER2", "PROMOTION_WATER3"]);
-    // (One army, one squad: both casters are army units since 2026-11-29.)
+    // (One army, one squad of 5 places: 3 for the archmage, 2 for the mage.)
     w.army(p0, &[archmage, mage]);
+    assert_eq!(w.g.units[mage].squad, w.g.units[archmage].squad, "one squad");
     w.unit(p1, "UNIT_WARRIOR", to);
     let reports = w.attack(archmage);
     let r = &reports[0];
-    let n_fire = fighters(&w.g, r, "UNIT_FIRE_ELEMENTAL", Side::Attacker);
-    let n_water = fighters(&w.g, r, "UNIT_WATER_ELEMENTAL", Side::Attacker);
-    assert_eq!(n_fire + n_water, 2, "two extra slots a side: {n_fire} fire, {n_water} water");
-    assert_eq!(n_water, 1, "the strongest summons first: the Water Elemental, then a Fire Elemental");
+    assert_eq!(fighters(&w.g, r, "UNIT_FIRE_ELEMENTAL", Side::Attacker), 2);
+    assert_eq!(fighters(&w.g, r, "UNIT_WATER_ELEMENTAL", Side::Attacker), 1);
+    assert_eq!(r.sides[0].committed, 5, "the squad's five places");
     assert_eq!(w.count("UNIT_FIRE_ELEMENTAL") + w.count("UNIT_WATER_ELEMENTAL"), 0);
+}
+
+#[test]
+fn a_squad_keeps_its_caster_s_summon_places_free() {
+    let mut w = world();
+    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+    let mut units: Vec<UnitId> = (0..4).map(|_| w.unit(p0, "UNIT_AXEMAN", from)).collect();
+    let mage = w.unit(p0, "UNIT_MAGE", from);
+    w.promote(mage, &["PROMOTION_AIR1", "PROMOTION_AIR2", "PROMOTION_AIR3"]);
+    units.push(mage);
+    // Five units, six places (the mage and its Air Elemental): two squads.
+    w.army(p0, &units);
+    let squad = w.g.units[mage].squad;
+    let with_mage: usize = units.iter().filter(|&&u| w.g.units[u].squad == squad).count();
+    assert!(with_mage <= 4, "the mage's squad leaves its summon's place: {with_mage} units");
+    let squads: std::collections::BTreeSet<_> = units.iter().map(|&u| w.g.units[u].squad).collect();
+    assert_eq!(squads.len(), 2);
+    w.unit(p1, "UNIT_WARRIOR", to);
+    let reports = w.attack(mage);
+    let r = &reports[0];
+    let summons = fighters(&w.g, r, "UNIT_AIR_ELEMENTAL", Side::Attacker);
+    let fought_with_mage = r.log.as_ref().expect("a log").fighters.iter().any(|f| f.unit == mage && f.place.is_some());
+    if fought_with_mage {
+        assert_eq!(summons, 1, "the summon takes the place its squad kept");
+    }
+    assert!(r.sides[0].committed <= 5, "never beyond the squad's places");
 }
 
 #[test]
@@ -311,4 +347,54 @@ fn a_summon_made_in_an_enemy_city_does_not_take_it() {
     let now = w.g.map.plots[to].plot_city.expect("the city stands");
     assert_ne!(w.g.cities[now].owner, barbarian, "no summon took the city");
     assert!(w.g.units.iter().all(|(_, u)| !u.battle_summon), "no summon outlives its battle");
+}
+
+#[test]
+fn a_caster_binds_one_summon_its_owner_chooses_and_releases_it() {
+    let mut w = world();
+    let (p0, p1, from) = (w.p0, w.p1, w.from);
+    let archmage = w.unit(p0, "UNIT_ARCHMAGE", from);
+    w.promote(archmage, &["PROMOTION_FIRE1", "PROMOTION_FIRE2", "PROMOTION_FIRE3", "PROMOTION_AIR1", "PROMOTION_AIR2", "PROMOTION_AIR3"]);
+    let d = w.g.d;
+    let (fire, air, water) = (d.t::<SpellType>("SPELL_SUMMON_FIRE_ELEMENTAL"), d.t::<SpellType>("SPELL_SUMMON_AIR_ELEMENTAL"), d.t::<SpellType>("SPELL_SUMMON_WATER_ELEMENTAL"));
+    assert_eq!(w.g.unit_known_summons(archmage), vec![fire, air], "the strongest first");
+    assert_eq!(w.g.unit_bound_summon(archmage), Some(fire), "its strongest by default");
+    // Its owner binds another: that one from now on, and only once.
+    w.g.player_bind_summon(p0, &[archmage], Some(air)).expect("bound");
+    assert_eq!(w.g.unit_battle_summons(archmage), vec![air]);
+    assert_eq!(w.g.player_bind_summon(p0, &[archmage], Some(air)), Err("bound already"));
+    assert!(w.g.player_bind_summon(p0, &[archmage], Some(water)).is_err(), "one it does not know");
+    assert!(w.g.player_bind_summon(p1, &[archmage], Some(fire)).is_err(), "another player's caster");
+    // Released: no summon and no place kept, until one is bound again.
+    w.g.player_bind_summon(p0, &[archmage], None).expect("released");
+    assert_eq!(w.g.unit_bound_summon(archmage), None);
+    assert!(w.g.unit_battle_summons(archmage).is_empty());
+    assert_eq!(w.g.unit_summon_places(archmage), 0);
+    assert!(w.g.player_bind_summon(p0, &[archmage], None).is_err(), "nothing to release");
+    w.g.player_bind_summon(p0, &[archmage], Some(fire)).expect("bound again");
+    assert_eq!(w.g.unit_battle_summons(archmage), vec![fire]);
+}
+
+#[test]
+fn a_lost_summon_keeps_its_place_and_returns_at_the_owner_s_turn() {
+    let mut w = world();
+    let (p0, from) = (w.p0, w.from);
+    let axeman = w.unit(p0, "UNIT_AXEMAN", from);
+    let mage = w.unit(p0, "UNIT_MAGE", from);
+    w.promote(mage, &["PROMOTION_AIR1", "PROMOTION_AIR2", "PROMOTION_AIR3"]);
+    w.army(p0, &[axeman, mage]);
+    let air = w.g.d.t::<SpellType>("SPELL_SUMMON_AIR_ELEMENTAL");
+    // The squad shows the summon in a cell its units leave free.
+    let plot = w.g.unit_plot(mage);
+    let layout = w.g.squad_layouts_at(p0, plot).into_iter().find(|l| l.cell_of(mage).is_some()).expect("the mage's squad");
+    let cells = w.g.squad_summon_cells(&layout);
+    assert_eq!(cells.len(), 1);
+    assert_eq!((cells[0].caster, cells[0].spell), (mage, air));
+    assert!(layout.cells[cells[0].cell as usize].is_none(), "a free cell");
+    w.g.units[mage].summon_lost = true;
+    assert!(w.g.unit_battle_summons(mage).is_empty(), "no summon while it is lost");
+    assert_eq!(w.g.unit_summon_places(mage), 1, "its place is kept");
+    assert!(w.g.squad_summon_cells(&layout).is_empty());
+    w.g.player_restore_summons(p0);
+    assert_eq!(w.g.unit_battle_summons(mage), vec![air]);
 }

@@ -23,7 +23,9 @@ cargo build --release
 ```
 
 The page opens on the title screen: the HD-2D map as a picture (a scene of a played game, rendered
-by the HD-2D renderer), drifting slowly, and the main menu:
+by the HD-2D renderer), drifting slowly, falling to Hell as a slow time-lapse while the screen is up (a
+burning front spreads over it in about a minute and a half, then holds; `title_doom.js`, a WebGL pass
+over the picture, off under reduced motion or a software WebGL), and the main menu:
 **Continue** (the newest save or autosave, by its time), **New game**, **Load game**, **Options**
 and **How to play** (the help at its first topic). With a game running the title screen goes; the menu's Main menu button
 (the map icon) brings it back with Resume (or `Esc`). The new-game screen lists the civilizations
@@ -1176,7 +1178,10 @@ close-up, the owner's pick of 2026-11-29: crits and kills only, on every strike 
 in a 9 v 9; a cut to 2x on the contact frame and a cut back when the return starts, the pair, its
 marks and the impact frame scaled about the middle of the pair, moved down or in as far as its
 heads and the number need to clear the panels, its HP bars under its feet at 2x; splash targets,
-ranged blows and reduced motion stay at 1x); the camera never zooms; an HP bar shows the part a blow took in cream for
+ranged blows and reduced motion stay at 1x); the camera moves once (2026-12-07): the screen opens on the
+plan's whole field at 1x and eases in over 0.9 s, before the first action, to 1.5x (4/3 at a city, moved
+toward the city so it stays in the frame), the field between the side panels and the log; a battle
+replayed from a later event, and reduced motion, start there; an HP bar shows the part a blow took in cream for
 380 ms, then it shrinks away over 240 ms; CRITICAL and SLAIN under the numbers; a miss is a dodge with a whiff, a heal glows, a shot or a spell arrives
 as a streak while its shooter stays on its cell, a bombard lunges and its blow lands as one held
 image (the impact card, `app/fx`: the rubble arrives fast over the target, brakes hard, holds and
@@ -1184,7 +1189,8 @@ fades, larger over a splash's group; anim-sprint/ANIMATING_UNITS.md, "Impact car
 ranger stays on his cell and his hawk strikes for him (his card), splash targets snap together, a knock-back eases
 back a row on the return, an escape leaves after it; no shake, no impact frame and no close-up
 under reduced motion; each side's
-standing units; the log beside it under pass headers ("Pass N": a battle is one round; round and pass headers in a battle of more rounds, Cataclysm's), a unit's speed before its line,
+standing units, with its flag and its leader's portrait; the log beside it, a ticker of its last
+lines (More, or `L`, opens it whole; the choice is kept), under pass headers ("Pass N": a battle is one round; round and pass headers in a battle of more rounds, Cataclysm's), a unit's speed before its line,
 an action's line on its contact frame (a starving side's line before the battle, "Starving: Axeman,
 Archer: -25% damage dealt.", with "starving" over each of them; each side's tactic under its
 name); play/pause `Space` (the action freezes where it is), step
@@ -1604,6 +1610,9 @@ loop {
 `move`, `mission`, `do_command`, `join_group`, `auto_mission`, `push_order`, `pop_order`,
 `do_task`, `army_form {units}`, `army_split {units}`, `army_join {units, army}`,
 `army_garrison {units}`, `army_rename {army, name}`, `army_disband {army}`, `army_upgrade {army}`,
+`bind_summon {units, spell}` (docs/ENGAGEMENTS.md, "Summons": `spell` a battle summon `SpellType`,
+by name or index, binds it to the units that know it; null releases their summons; refused with
+"bound already", "no caster here knows this summon" or "no summon to release"),
 `army_tactic {army, tactic}` and `garrison_tactic {city, tactic}` (battle tactics, docs/TACTICS.md:
 `tactic` a `BattleTacticType`, by name (`"TACTIC_CHARGE"`) or index; the army, or the city's
 garrison, fights in it from the start of your next turn (`tactic_next` until then; setting the

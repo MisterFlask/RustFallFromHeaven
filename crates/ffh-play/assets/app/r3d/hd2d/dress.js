@@ -20,6 +20,7 @@ import * as T from "../../tiles.js";
 import { stackState, stackFigures } from "../../stacks.js";
 import { isBarbarian } from "../../state.js";
 import { unitSpriteKeys, civShortName, ISO_TABLES } from "../../iso.js";
+import { dyeFor } from "./civdye.js";
 import { hashf, hash32, rng, noise2 } from "../noise.js";
 import { SEA, DRAFT, FEAT, KIND, GROUND, RIVER_BANK, RIVER_HALF } from "../world.js";
 import { CARDS, IMPROVEMENTS, RESOURCES } from "./art/index.js";
@@ -288,6 +289,9 @@ export const SQUAD = {
   lift: 0.6,
   city: 0.8,
 };
+
+/** How much a caster's bound summon glows (stacks.js summonFigures): marked as a summon. */
+const SUMMON_GLOW = 0.6;
 
 /** Where each figure of a squad stands (`figs`: units with the view's `stand`, as stacks.js
  *  stackFigures gives them): one `{ ox, oz, row, scale }` per figure, in `figs`' order -- offsets
@@ -1259,7 +1263,10 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     const beside = (u) => (u.transport === null || u.transport === undefined) && domOf(u) === "DOMAIN_LAND";
     const figs = [];
     for (const f of stackFigures(units, top, beside)) {
-      const key = first(atlas, unitSpriteKeys(f.art ?? f.type, civShortName(f.owner)));
+      // (A shared figure in its civilization's dye, civdye.js.)
+      const civ = civShortName(f.owner);
+      const found = first(atlas, unitSpriteKeys(f.art ?? f.type, civ));
+      const key = found && dyeFor(found, civ) ? atlas.dyed(found, civ) : found;
       if (key) figs.push({ u: f, key, art: atlas.info(key), dom: domOf(f) });
     }
     if (!figs.length) continue;
@@ -1290,7 +1297,8 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       const ground = Math.max(SEA, standHeight(world, mx, my, 0.06));
       const y = f.dom === "DOMAIN_SEA" ? SEA - DRAFT : f.dom === "DOMAIN_AIR" ? ground + 0.12 : ground;
       const fcss = teamCss(f.u.owner);
-      const r = card(f.key, f.art, PX.unit * p.scale * k, mx, y, -my, { shadow: true, team: fcss === css ? team : hexRgb(cssHex(fcss)), bias: (onCity ? BIAS.garrison : BIAS.unit) + (p.row === 0 ? SQUAD.front : (frontOz - p.oz) * k * SQUAD.lift), id: idOf(`u${top.id}`), phase: hashf(f.u.id, 3) });
+      // (A caster's bound summon glows: it is the caster's, not a unit of its own.)
+      const r = card(f.key, f.art, PX.unit * p.scale * k, mx, y, -my, { shadow: true, team: fcss === css ? team : hexRgb(cssHex(fcss)), bias: (onCity ? BIAS.garrison : BIAS.unit) + (p.row === 0 ? SQUAD.front : (frontOz - p.oz) * k * SQUAD.lift), id: idOf(`u${top.id}`), phase: hashf(f.u.id, 3), glow: f.u.summon ? SUMMON_GLOW : 0 });
       // (Keyed by the unit: each unit's figure walks when that unit moves, map3d.js startTweens.)
       r.uid = String(f.u.id);
       r.ground = f.dom !== "DOMAIN_SEA" && f.dom !== "DOMAIN_AIR";

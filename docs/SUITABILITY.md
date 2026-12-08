@@ -326,7 +326,7 @@ Notes on these tiers:
 - **Kuriotates resources.** The Tailor's and Jeweler's free resource is the same at every tier
   below Legendary; a resource can't be halved. Their Lesser tier loses half the gold instead.
 - **Hall of Mirrors durations.** The same with the Summoner trait since 2026-11-05 (FFH2 gave a
-  Summoner's copies 5 turns, the tiers 3/8/10): a Summoner's copies have Summoner's Bond instead
+  Summoner's copies 5 turns, the tiers 3/8/10): a Summoner's copies had Summoner's Bond instead (until 2026-12-08: now nothing)
   (docs/PORTING.md, "Balance").
 
 ## 5. Wonders: cost only

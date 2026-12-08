@@ -43,7 +43,7 @@ Work Boat have no capture class and are destroyed. A captured Settler becomes a 
 Pioneer becomes a Worker.
 
 **Grants**, as in FFH2: the goody hut's Worker, the handicaps' free workers for the AI, the
-Mercurian Gate's two, the Infernals' one, a barbarian-freed city's, the Court of Mammon's and the
+Mercurian Gate's two, the Infernals' one, a barbarian-freed city's, the Scorched Host's and the
 Patrians' (cards); Maponos's Cradle makes a Worker when no city site is free. The Doviello turn a
 Worker into a Beastman (a cast); the barbarian world spell turns workers into wolves; the Crusade
 civic forbids Workers and Work Boats.

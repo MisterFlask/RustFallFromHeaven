@@ -67,6 +67,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         battle_charm,
         battle_wonder,
         wonder_outcome,
+        aura,
         battle_summon,
         battle_illusions,
         push: _,
@@ -270,13 +271,13 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]Cast only as an outcome of Wonder");
     }
-    if *battle_summon {
-        if let Some(u) = create_unit_type {
-            b.push_str(NEWLINE);
-            b.push_str(&format!("[ICON_BULLET]Battle summon: the caster calls a {} into each battle it fights; it leaves after the battle", display(d, *u)));
-        }
+    if *aura {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET]Cannot be cast on the map");
+        b.push_str("[ICON_BULLET][KW=KEYWORD_AURA]Aura[\\KW]");
+    }
+    if *battle_summon {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET][KW=KEYWORD_BOUND_SUMMON]Bound summon[\\KW]: not cast; bind it on the caster's unit panel");
     }
     if *battle_only {
         b.push_str(NEWLINE);

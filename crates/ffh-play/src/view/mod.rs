@@ -472,6 +472,17 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
         j.set("activity", grp.filter(|&gr| g.groups.contains(gr)).map(|gr| Json::idx(g.groups[gr].activity_type)));
         j.set("transport", unit.transport_unit);
         j.set("summon_turns", (unit.duration > 0).then_some(unit.duration));
+        // Its bound summon (docs/ENGAGEMENTS.md, "Summons"): `{spell, type, n, lost, chosen}`
+        // (`chosen`: bound by the player, not its strongest by default), or null.
+        if let Some(sp) = g.unit_bound_summon(u) {
+            j.set("summon", crate::jobj! {
+                "spell" => Json::idx(sp),
+                "type" => Json::opt_idx(g.d.spells[sp].create_unit_type),
+                "n" => g.unit_summon_count(u).max(1),
+                "lost" => unit.summon_lost,
+                "chosen" => unit.bound_summon == Some(sp),
+            });
+        }
         // A great person's card (docs/CARDS.md).
         j.set("card", Json::opt_idx(unit.card));
         // This game's armies (docs/ARMIES.md): its army, or the city whose garrison it is in.
@@ -565,8 +576,13 @@ fn units_json(v: &Viewer, ids: &[UnitId]) -> Json {
         ids.iter()
             .map(|&u| {
                 let mut j = unit_json(v, u);
-                if let Some(s) = stands.get(&u) {
+                if let Some(s) = stands.units.get(&u) {
                     j.set("stand", s.json());
+                }
+                // Its bound summons as its squad shows them (docs/ENGAGEMENTS.md, "Summons"):
+                // the map draws them with it.
+                if let Some(list) = stands.summons.get(&u) {
+                    j.set("summon_figures", Json::Arr(list.iter().map(|(t, s)| crate::jobj! { "type" => Json::idx(*t), "stand" => s.json() }).collect()));
                 }
                 j
             })

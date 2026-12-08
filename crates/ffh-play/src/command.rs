@@ -61,6 +61,9 @@ pub enum Command {
     /// A fleet's standing order (docs/NAVAL.md, 7.2): none, Patrol of a sea, Escort of an army
     /// or a group.
     ArmyStation { army: ArmyId, station: ffh_core::army::Station },
+    /// Binds summon `spell` to the casters among `units` that know it, or (`None`) releases
+    /// their summons (docs/ENGAGEMENTS.md, "Summons").
+    BindSummon { units: Vec<UnitId>, spell: Option<SpellType> },
     /// The Muster order (docs/MUSTER.md, section 3): land army `army`, in a city of the human's,
     /// takes the order with `units` (unit types the city trains into it, in order), or adds them
     /// to the order it holds. All are placed or none (`Game::army_muster`).
@@ -530,6 +533,7 @@ pub const COMMAND_NAMES: &[&str] = &[
     "city_sally",
     "raze_city",
     "city_waypoint",
+    "bind_summon",
     "research",
     "update_civics",
     "percent_change",
@@ -599,6 +603,7 @@ pub const COMMAND_FIELDS: &[(&str, &[&str])] = &[
     ("city_sally", &["city", "posture"]),
     ("raze_city", &["city"]),
     ("city_waypoint", &["city", "to"]),
+    ("bind_summon", &["units", "spell"]),
     ("research", &["tech", "shift"]),
     ("update_civics", &["civics"]),
     ("percent_change", &["commerce", "change"]),
@@ -818,6 +823,7 @@ impl Command {
             Command::ArmyDisband { .. } => "army_disband",
             Command::ArmyUpgrade { .. } => "army_upgrade",
             Command::ArmyStation { .. } => "army_station",
+            Command::BindSummon { .. } => "bind_summon",
             Command::ArmyMuster { .. } => "army_muster",
             Command::ArmyMusterRemove { .. } => "army_muster_remove",
             Command::ArmyCommission { .. } => "army_commission",
@@ -938,6 +944,7 @@ impl Command {
             "army_disband" => Command::ArmyDisband { army: j.req("army")? },
             "army_upgrade" => Command::ArmyUpgrade { army: j.req("army")? },
             "army_station" => Command::ArmyStation { army: j.req("army")?, station: station_field(j)? },
+            "bind_summon" => Command::BindSummon { units: j.req("units")?, spell: names::opt_field(d, j, "spell")? },
             "army_muster" => Command::ArmyMuster { army: j.req("army")?, units: names::list_field(d, j, "units")? },
             "army_muster_remove" => Command::ArmyMusterRemove { army: j.req("army")?, index: j.req("index")? },
             "army_commission" => Command::ArmyCommission { army: j.req("army")? },
@@ -1080,6 +1087,7 @@ impl Command {
             Command::ArmyRename { army, name } => j.with("army", *army).with("name", name.as_str()),
             Command::ArmyDisband { army } | Command::ArmyUpgrade { army } => j.with("army", *army),
             Command::ArmyStation { army, station } => j.with("army", *army).with("station", station_json(*station)),
+            Command::BindSummon { units, spell } => j.with("units", units.clone()).with("spell", Json::opt_idx(*spell)),
             Command::ArmyMuster { army, units } => j.with("army", *army).with("units", Json::Arr(units.iter().map(|&u| Json::idx(u)).collect())),
             Command::ArmyMusterRemove { army, index } => j.with("army", *army).with("index", *index),
             Command::ArmyCommission { army } | Command::ArmyDecommission { army } => j.with("army", *army),
@@ -1462,7 +1470,9 @@ fn squad_move_check(g: &Game, h: PlayerId, u: UnitId, squad: Option<SquadId>, ce
     if rehome {
         g.squad_rehome_check(h, u, target.body).map_err(cannot)?;
     }
-    let places = |l: &ffh_core::army::SquadLayout| -> i32 { l.units().iter().map(|&(x, _)| squad_size(g, x) as i32).sum() };
+    // Places, not cells: a caster takes its summons' places too.
+    let places = |l: &ffh_core::army::SquadLayout| -> i32 { l.units().iter().map(|&(x, _)| g.unit_squad_place_cost(x)).sum() };
+    let cap = g.player_squad_places(h);
     let Some(c) = cell else {
         // The first free cell of its rows in its rank order (the centre lane first).
         let lanes: &[u8] = if size > 1 { &[0, 1] } else { &[1, 0, 2] };
@@ -1472,9 +1482,16 @@ fn squad_move_check(g: &Game, h: PlayerId, u: UnitId, squad: Option<SquadId>, ce
     let mut occupants: Vec<UnitId> = (0..size).filter_map(|k| target.cells[(c + k) as usize]).filter(|&x| x != u).collect();
     occupants.dedup();
     match occupants.as_slice() {
-        [] if i != from && places(target) + size as i32 > g.player_squad_places(h) => Err(cannot("that squad is full")),
+        [] if i != from && places(target) + g.unit_squad_place_cost(u) > cap => Err(cannot("that squad is full")),
         [] => Ok(()),
-        &[o] if !rehome && squad_size(g, o) == size && target.cell_of(o) == Some(c) && squad_accepts(g, layouts[from].body, o) => Ok(()),
+        &[o] if !rehome && squad_size(g, o) == size && target.cell_of(o) == Some(c) && squad_accepts(g, layouts[from].body, o) => {
+            let (cu, co) = (g.unit_squad_place_cost(u), g.unit_squad_place_cost(o));
+            if i != from && (places(target) - co + cu > cap || places(&layouts[from]) - cu + co > cap) {
+                Err(cannot("that squad is full"))
+            } else {
+                Ok(())
+            }
+        }
         _ => Err(cannot("there is no room in that cell")),
     }
 }
@@ -1513,6 +1530,7 @@ fn apply_army(g: &mut Game, h: PlayerId, c: &Command) -> Result<(), CmdErr> {
         Command::ArmyDisband { army } => g.army_disband(h, *army),
         Command::ArmyUpgrade { army } => g.army_upgrade_all(h, *army).map(|_| ()),
         Command::ArmyStation { army, station } => g.army_set_station(h, *army, *station),
+        Command::BindSummon { units, spell } => g.player_bind_summon(h, units, *spell),
         // The Muster order (docs/MUSTER.md): the rules' refusals are sentences of their own.
         Command::ArmyMuster { army, units } => return g.army_muster(h, *army, units, None).map_err(cannot),
         Command::ArmyMusterRemove { army, index } => return g.army_muster_remove(h, *army, *index as usize).map_err(cannot),
@@ -1928,6 +1946,16 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             let plot = g.army_units_plot(h, units).map_err(cannot)?;
             if g.army_plot(*army) != Some(plot) {
                 return Err(cannot("the army is not on their plot"));
+            }
+            Plan::Apply(Action::Army(cmd.clone()))
+        }
+
+        Command::BindSummon { units, spell } => {
+            if units.is_empty() {
+                return Err(cannot("no units"));
+            }
+            if let Some(why) = g.player_bind_summon_refusal(h, units, *spell) {
+                return Err(cannot(why));
             }
             Plan::Apply(Action::Army(cmd.clone()))
         }
@@ -3198,6 +3226,8 @@ mod tests {
             Command::CityWaypoint { city: CityId(2), to: None },
             Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Raid(CityId(4)) },
             Command::ArmyStation { army: ArmyId(1), station: ffh_core::army::Station::Muster(CityId(4)) },
+            Command::BindSummon { units: vec![UnitId(3)], spell: Some(SpellType(4)) },
+            Command::BindSummon { units: vec![UnitId(3)], spell: None },
             Command::Research { tech: None, shift: false },
             Command::Research { tech: Some(TechType(3)), shift: true },
             Command::UpdateCivics { civics: vec![CivicType(1), CivicType(5)] },

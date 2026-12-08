@@ -240,6 +240,8 @@ pub fn spell_refusal_text(g: &Game, u: UnitId, spell: SpellType, r: SpellRefusal
         SpellRefusal::InBoats => "No casting in boats.".to_string(),
         SpellRefusal::CityGuard => "City guards cast no spells.".to_string(),
         SpellRefusal::BattleOnly => "Cast in battle only.".to_string(),
+        SpellRefusal::Aura => "An aura: never cast; its effect starts each turn.".to_string(),
+        SpellRefusal::WonderOnly => "Cast only as an outcome of Wonder.".to_string(),
         SpellRefusal::Promotion(p) => format!("Requires the {} promotion.", display(d, p)),
         SpellRefusal::UnitClass(c) => format!("Only a {} casts it.", display(d, c)),
         SpellRefusal::Unit(t) => format!("Only a {} casts it.", display(d, t)),

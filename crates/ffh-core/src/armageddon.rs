@@ -92,7 +92,8 @@ pub struct Sides {
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum RazeOwnRefusal {
     NotOwner,
-    /// Only the Infernals, the Sheaim and the civilization of Hyborem's Contract raze their own.
+    /// Only the Infernals, the Scorched Host, the Sheaim and the civilization of Hyborem's
+    /// Contract raze their own.
     NotDemonic,
     /// The game option without city razing.
     NoCityRazing,
@@ -246,13 +247,13 @@ impl Game {
         self.contract_project().is_some_and(|p| self.teams[t].project_count[p] > 0)
     }
 
-    /// How player `p`'s civilization can win the ending: the Infernals the demonic way only, the
-    /// Sheaim either way, a civilization of Hyborem's Contract the demonic way only, everyone
-    /// else the mortal way.
+    /// How player `p`'s civilization can win the ending: the Infernals and the Scorched Host the
+    /// demonic way only, the Sheaim either way, a civilization of Hyborem's Contract the demonic
+    /// way only, everyone else the mortal way.
     pub fn player_sides(&self, p: PlayerId) -> Sides {
         let d = self.d;
         let c = self.player_get_civilization_type(p);
-        if c.is_some() && c == civ(d, "CIVILIZATION_INFERNAL") {
+        if c.is_some() && (c == civ(d, "CIVILIZATION_INFERNAL") || c == civ(d, "CIVILIZATION_SCORCHED_HOST")) {
             return Sides { mortal: false, demonic: true };
         }
         if self.team_has_contract(self.players[p].team) {
@@ -306,8 +307,9 @@ impl Game {
         None
     }
 
-    /// Player `p` razes its own city `c` (the Infernals, the Sheaim, Hyborem's Contract): as a
-    /// conqueror's razing, whatever its culture there. Returns whether it was razed.
+    /// Player `p` razes its own city `c` (the Infernals, the Scorched Host, the Sheaim,
+    /// Hyborem's Contract): as a conqueror's razing, whatever its culture there. Returns whether
+    /// it was razed.
     pub fn player_raze_own(&mut self, p: PlayerId, c: CityId) -> bool {
         if self.player_raze_own_refusal(p, c).is_some() {
             return false;

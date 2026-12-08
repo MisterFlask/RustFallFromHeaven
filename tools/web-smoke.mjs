@@ -257,7 +257,11 @@ async function cdpBrowser(exe, problems) {
       ws.close();
       proc.kill("SIGKILL");
       await new Promise((r) => (proc.exitCode !== null ? r() : proc.once("exit", r)));
-      fs.rmSync(profile, { recursive: true, force: true });
+      try {
+        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+      } catch {
+        /* a Chromium helper process was still flushing the temp profile */
+      }
     },
   };
 }
@@ -1087,6 +1091,7 @@ async function empireScreens() {
       }
       await b.key("Escape");
       await until2(`document.querySelector(${q(`${TOP} .ti-tray`)})?.classList.contains("hidden")`, "Esc closed the inspector tray while keeping the tech tree open");
+      await new Promise((r) => setTimeout(r, 200));
     }
     await click(`${TOP} button[data-tech-action="research"]:not([disabled])`);
     await until2(`(() => { const r = window.ffh.S.view.me.research; return !!r && r.tech === ${tech}; })()`, "the research picked in the tech tree");

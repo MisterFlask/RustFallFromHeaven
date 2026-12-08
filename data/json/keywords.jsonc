@@ -203,5 +203,17 @@
     "type": "KEYWORD_INSPIRED",
     "description": "TXT_KEY_KEYWORD_INSPIRED",
     "reminder": "TXT_KEY_KEYWORD_INSPIRED_REMINDER"
+  },
+  // Spells without micromanagement (docs/PORTING.md): a sphere buff that is never cast.
+  {
+    "type": "KEYWORD_AURA",
+    "description": "TXT_KEY_KEYWORD_AURA",
+    "reminder": "TXT_KEY_KEYWORD_AURA_REMINDER"
+  },
+  // A caster's summon (docs/ENGAGEMENTS.md, "Summons"): in its battles only, drawn with it.
+  {
+    "type": "KEYWORD_BOUND_SUMMON",
+    "description": "TXT_KEY_KEYWORD_BOUND_SUMMON",
+    "reminder": "TXT_KEY_KEYWORD_BOUND_SUMMON_REMINDER"
   }
 ]

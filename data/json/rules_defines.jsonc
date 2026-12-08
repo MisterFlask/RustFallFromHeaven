@@ -91,8 +91,6 @@
   // DEFENSE_PICK_RUNS: battles the defender's choice of squad plays per squad it can field (on a
   //      private RNG; the squad with the best result for the defender fights)
   "ENGAGEMENT_DEFENSE_PICK_RUNS": 6,
-  // SUMMON_EXTRA_SLOTS: summons a side may add in battle beyond its slots (phase 7)
-  "ENGAGEMENT_SUMMON_EXTRA_SLOTS": 2,
   // BASE_DAMAGE: B in a hit's expected damage B x A / (A + Dv), in HP, before the action's
   //      percentages (an even hit takes 20 HP; three of them kill a frontline unit)
   "ENGAGEMENT_BASE_DAMAGE": 40,

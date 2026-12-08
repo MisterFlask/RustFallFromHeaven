@@ -182,8 +182,10 @@ test("Wading in words: a speed for the whole battle, or (a saved report's) first
 });
 
 test("slots: the sum in words and the cap", () => {
-  const s = FIXTURES.city.preview.slots[0];
+  // an old plan's changes still read (a squad's places no longer change with the ground)
+  const s = { base: 6, changes: [{ src: "Terrain", terrain: "TERRAIN_PLAINS", delta: 2 }], total: 8, river_only: 0 };
   assert.equal(L.slotSum(s), "6 slots + 2 for plains = 8");
+  assert.equal(L.slotSum(FIXTURES.city.preview.slots[0]), "5 slots = 5");
   assert.equal(L.slotCap({ total: 6, river_only: 2 }), 8);
 });
 
@@ -333,7 +335,7 @@ test("a formation's cells: a large unit's two, the slots", () => {
   const pv = FIXTURES.field.preview;
   const F = pv.fighters;
   const place = L.placeOf(F, 0);
-  assert.equal(L.slotsUsed(place, F), 10, "the auto formation fills the slots");
+  assert.equal(L.slotsUsed(place, F), 5, "the auto formation fills the squad's 5 places");
   assert.equal(L.formationKey(L.formationOf(place, F)), L.formationKey(L.formationOf(place, F).reverse()));
   const grid = L.gridOf(place, F, pv.lanes[0]);
   // every cell of the grid holds at most one unit, a large one two side by side

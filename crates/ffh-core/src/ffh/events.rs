@@ -419,11 +419,6 @@ impl Game {
             for building in INFERNAL_CITY_BUILDINGS {
                 self.city_set_num_real_building(c, d.t::<BuildingType>(building), 1);
             }
-        } else if new_civs_2::infernal_population(d, self.player_get_civilization_type(p)) {
-            // Card: The Infernal Gate Opens (docs/CARDS.md): the Court of Mammon's cities start as
-            // the Infernals' do as far as their population goes (3, Demonic Citizens).
-            self.city_set_population(c, 3);
-            self.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_DEMONIC_CITIZENS"), 1);
         }
 
         if self.player_get_civilization_type(p) == Some(d.t::<CivilizationType>("CIVILIZATION_BARBARIAN")) {
@@ -462,37 +457,34 @@ impl Game {
     }
 
     /// `cityRazed` -> `onCityRazed` (city still exists when called): the dead rise according to
-    /// the alignment of the city's founder (Manes for the Infernals, Angels for the Mercurians).
-    pub fn ev_city_razed(&mut self, c: CityId, _p: PlayerId) {
+    /// the alignment of the city's founder (Manes for the Infernals, Angels for the Mercurians),
+    /// and the Scorched Host raises Cinder Angels from the Pyre.
+    pub fn ev_city_razed(&mut self, c: CityId, p: PlayerId) {
         let d = self.d;
         // `city.findHighestCulture()` is only used by the commented-out Partisans event.
         let angel = d.t::<UnitType>("UNIT_ANGEL");
         let manes = d.t::<UnitType>("UNIT_MANES");
+        let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
         let mercurians = d.t::<CivilizationType>("CIVILIZATION_MERCURIANS");
         let original_owner = self.cities[c].original_owner;
 
         // Each `range(..)` is evaluated once, when its loop starts (a gifted Manes may grow a
-        // city of the receiving player). Card: The Infernal Gate Opens (docs/CARDS.md): each Manes
-        // goes to the Infernals or the Court of Mammon (`manes_civ`), and a city the Court founded
-        // gives none, as an Infernal one.
+        // city of the receiving player).
         if self.players[original_owner].alignment == Some(d.t::<AlignmentType>("ALIGNMENT_EVIL"))
-            && !new_civs_2::infernal_population(d, self.player_get_civilization_type(original_owner))
+            && self.player_get_civilization_type(original_owner) != Some(infernal)
         {
             for _ in 0..self.cities[c].population {
                 let (plot, owner) = (self.city_plot(c), self.cities[c].owner);
-                let civ = new_civs_2::manes_civ(self);
-                self.cf_gift_unit(manes, civ, 0, Some(plot), Some(owner));
+                self.cf_gift_unit(manes, infernal, 0, Some(plot), Some(owner));
             }
         }
 
         if self.players[original_owner].alignment == Some(d.t::<AlignmentType>("ALIGNMENT_NEUTRAL")) {
             for _ in 0..py_div(self.cities[c].population, 4) + 1 {
                 let (plot, owner) = (self.city_plot(c), self.cities[c].owner);
-                let civ = new_civs_2::manes_civ(self);
-                self.cf_gift_unit(manes, civ, 0, Some(plot), Some(owner));
+                self.cf_gift_unit(manes, infernal, 0, Some(plot), Some(owner));
                 let (plot, owner) = (self.city_plot(c), self.cities[c].owner);
-                let civ = new_civs_2::manes_civ(self);
-                self.cf_gift_unit(manes, civ, 0, Some(plot), Some(owner));
+                self.cf_gift_unit(manes, infernal, 0, Some(plot), Some(owner));
                 let (plot, owner) = (self.city_plot(c), self.cities[c].owner);
                 self.cf_gift_unit(angel, mercurians, 0, Some(plot), Some(owner));
             }
@@ -505,12 +497,15 @@ impl Game {
             }
         }
 
+        // Card: The Falling of the Wings (docs/CARDS.md): razed cities feed the Scorched Host's Pyre.
+        new_civs_2::scorched_on_city_razed(self, c, p);
+
         // Scenario: sf.onCityRazed(city, iPlayer).
     }
 
     /// `cityAcquired` -> `onCityAcquired` (`c` is the new city): Infernal cities lose the
     /// Obsidian Gate when taken; Infernal conquerors convert the city (Ashen Veil, buildings).
-    pub fn ev_city_acquired(&mut self, old_owner: PlayerId, p: PlayerId, c: CityId, _conquest: bool, _trade: bool) {
+    pub fn ev_city_acquired(&mut self, old_owner: PlayerId, p: PlayerId, c: CityId, _conquest: bool, trade: bool) {
         let d = self.d;
         let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
 
@@ -524,17 +519,19 @@ impl Game {
             for building in INFERNAL_CITY_BUILDINGS {
                 self.city_set_num_real_building(c, d.t::<BuildingType>(building), 1);
             }
-        } else if new_civs_2::infernal_population(d, self.player_get_civilization_type(p)) {
-            // Card: The Infernal Gate Opens (docs/CARDS.md): the Court of Mammon's conquests take
-            // Demonic Citizens, as the Infernals' do.
-            self.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_DEMONIC_CITIZENS"), 1);
+        } else if trade {
+            // Traded cities skip `ev_city_acquired_and_kept`; purge religions here for the Scorched Host.
+            new_civs_2::scorched_purge_city_religions(self, c);
         }
 
         // Scenario: sf.onCityAcquired(..).
     }
 
-    /// `cityAcquiredAndKept` -> `onCityAcquiredAndKept`: logging only.
-    pub fn ev_city_acquired_and_kept(&mut self, _p: PlayerId, _c: CityId) {}
+    /// `cityAcquiredAndKept` -> `onCityAcquiredAndKept`: the Scorched Host purges every religion
+    /// from cities it keeps (razed conquests keep their holy-city status for `ev_city_razed`).
+    pub fn ev_city_acquired_and_kept(&mut self, _p: PlayerId, c: CityId) {
+        new_civs_2::scorched_purge_city_religions(self, c);
+    }
 
     /// `cityLost` -> `onCityLost`: logging only.
     pub fn ev_city_lost(&mut self, _c: CityId) {}
@@ -546,7 +543,7 @@ impl Game {
     pub fn ev_city_growth(&mut self, _c: CityId, _p: PlayerId) {}
 
     /// `cityDoTurn` -> `onCityDoTurn`: Citadel of Light, Hall of Mirrors, Eyes and Ears Network,
-    /// Planar Gate, Infernal/Mercurian religion purity, Shrine of Sirona, the Dragon's Horde.
+    /// Planar Gate, Infernal/Mercurian/Scorched Host religion purity, Shrine of Sirona, the Dragon's Horde.
     pub fn ev_city_do_turn(&mut self, c: CityId, _p: PlayerId) {
         let d = self.d;
         let plot = self.city_plot(c);
@@ -585,6 +582,9 @@ impl Game {
         {
             self.city_set_has_religion(c, veil, false, true, true);
         }
+
+        // Card: The Falling of the Wings (docs/CARDS.md): Scorched Host cities purge every religion.
+        new_civs_2::scorched_purge_city_religions(self, c);
 
         if self.cities[c].num_real_building[d.t::<BuildingType>("BUILDING_SHRINE_OF_SIRONA")] > 0 {
             self.players[p].feat_accomplished[FeatType::FEAT_HEAL_UNIT_PER_TURN] = true;
@@ -717,8 +717,7 @@ impl Game {
         let (x, y) = (self.cities[c].x, self.cities[c].y);
 
         if self.units[u].unit_type == d.t::<UnitType>("UNIT_BEAST_OF_AGARES") {
-            // Card: The Infernal Gate Opens (docs/CARDS.md): nor in a city of the Court of Mammon.
-            if !new_civs_2::infernal_population(d, Some(self.city_civilization_type(c))) {
+            if self.city_civilization_type(c) != d.t::<CivilizationType>("CIVILIZATION_INFERNAL") {
                 let mut pop = self.cities[c].population - 4;
                 if pop <= 1 {
                     pop = 1;
@@ -922,15 +921,12 @@ impl Game {
                 || self.units[u].has_promotion[d.t::<PromotionType>("PROMOTION_DEATH1")]
                 || self.units[u].has_promotion[d.t::<PromotionType>("PROMOTION_ENTROPY1")]
             {
-                // Card: The Infernal Gate Opens (docs/CARDS.md): each Manes goes to the Infernals
-                // or the Court of Mammon (`manes_civ`).
                 let manes = d.t::<UnitType>("UNIT_MANES");
+                let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
                 let plot = self.unit_plot(u);
-                let civ = new_civs_2::manes_civ(self);
-                self.cf_gift_unit(manes, civ, 0, Some(plot), Some(p));
+                self.cf_gift_unit(manes, infernal, 0, Some(plot), Some(p));
                 let plot = self.unit_plot(u);
-                let civ = new_civs_2::manes_civ(self);
-                self.cf_gift_unit(manes, civ, 0, Some(plot), Some(p));
+                self.cf_gift_unit(manes, infernal, 0, Some(plot), Some(p));
             }
 
             // (The Python tests the unit combat before the civilization; both are pure.)
@@ -980,8 +976,10 @@ impl Game {
     /// `unitPromoted` -> `onUnitPromoted`: logging only.
     pub fn ev_unit_promoted(&mut self, _u: UnitId, _promotion: PromotionType) {}
 
-    /// `unitPillage` -> `onUnitPillage`: logging only.
-    pub fn ev_unit_pillage(&mut self, _u: UnitId, _improvement: Option<ImprovementType>, _route: Option<RouteType>, _p: PlayerId) {}
+    /// `unitPillage` -> `onUnitPillage`: the Scorched Host ignites Flames on pillaged tiles.
+    pub fn ev_unit_pillage(&mut self, u: UnitId, _improvement: Option<ImprovementType>, _route: Option<RouteType>, _p: PlayerId) {
+        new_civs_2::scorched_on_pillage(self, u);
+    }
 
     /// `unitSpreadReligionAttempt` -> `onUnitSpreadReligionAttempt`: does nothing.
     pub fn ev_unit_spread_religion_attempt(&mut self, _u: UnitId, _religion: ReligionType, _success: bool) {}
@@ -1622,9 +1620,9 @@ impl Game {
         if let Some(p) = patron {
             self.players[infernal_player].ai_attitude_extra[p] += 4;
         }
-        // Card: The Infernal Gate Opens (docs/CARDS.md): -4 attitude between the Infernals and the
-        // Court of Mammon, when it is in play.
-        new_civs_2::court_infernal_grudge(self, infernal_player);
+        // Card: The Falling of the Wings (docs/CARDS.md): -6 attitude between the Infernals and
+        // the Scorched Host, when it is in play.
+        new_civs_2::scorched_diplomacy(self, infernal_player);
 
         let (x, y) = self.map.xy(best_plot);
         let north = Some(DirectionType::DIRECTION_NORTH);
@@ -1696,6 +1694,9 @@ impl Game {
         for unit in MERCURIAN_GATE_UNITS {
             self.player_init_unit(mercurian_player, d.t::<UnitType>(unit), x, y, None, Some(DirectionType::DIRECTION_NORTH));
         }
+        // Card: The Falling of the Wings (docs/CARDS.md): -6 attitude between the Mercurians and
+        // the Scorched Host, when it is in play.
+        new_civs_2::scorched_diplomacy(self, mercurian_player);
         // `if pPlayer.isHuman()`: the TXT_KEY_POPUP_CONTROL_MERCURIANS popup.
         self.ev_offer_control(player, mercurian_player);
     }
@@ -2004,8 +2005,8 @@ impl Game {
     }
 
     /// onCityDoTurn, Hall of Mirrors: an illusion copy of the last enemy unit (at war) seen next
-    /// to the city appears in the city for 3 turns (FFH2: 5 with the Summoner trait; here the
-    /// Summoner's copy has Summoner's Bond instead).
+    /// to the city appears in the city for 3 turns (FFH2: 5 with the Summoner trait; the
+    /// Summoner trait doubles a caster's summons instead).
     ///
     /// The building tiers (docs/SUITABILITY.md): the copy lasts 2/3/5/6/6 turns; the Legendary
     /// copies enemies up to 2 plots away.
@@ -2034,15 +2035,14 @@ impl Game {
                 let new_unit = self.player_init_unit(p, unit_type, x, y, None, Some(DirectionType::DIRECTION_NORTH));
                 self.unit_set_has_promotion(new_unit, d.t::<PromotionType>("PROMOTION_ILLUSION"), true);
                 // `setDuration`: field (docs/porting/unit.md).
-                // FFH2: 5 turns for a Summoner. This game's Summoner trait makes summons stronger
-                // instead (Summoner's Bond; docs/PORTING.md, "Balance").
+                // FFH2: 5 turns for a Summoner; this game's Summoner trait doubles a caster's
+                // summons instead (docs/PORTING.md, "Balance"), which these copies are not.
                 self.units[new_unit].duration = match tier {
                     BuildingTierType::LESSER => 2,
                     BuildingTierType::FINE => 5,
                     BuildingTierType::GRAND | BuildingTierType::LEGENDARY => 6,
                     _ => 3,
                 };
-                self.unit_add_summon_promotions(new_unit);
             }
         }
     }

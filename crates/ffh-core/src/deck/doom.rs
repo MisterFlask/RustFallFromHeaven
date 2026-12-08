@@ -407,7 +407,7 @@ mod tests {
             (30, &["DOOM_BLIGHT", "DOOM_BROOD", "DOOM_SCALED_KINGDOM", "DOOM_SEA_RECEDES"]),
             (40, &["DOOM_FOUR_HORSEMEN", "DOOM_VOLCANIC_SPRING", "DOOM_WEREWOLF_MOON"]),
             (50, &["DOOM_BLADE_RETURNS"]),
-            (60, &["DOOM_INFERNAL_GATE"]),
+            (60, &["DOOM_SCORCHED_HOST"]),
             (70, &[]),
             (80, &["DOOM_HELLFIRE", "DOOM_SKY_FALLS"]),
             (90, &["DOOM_SUNDERING", "DOOM_WRATH"]),

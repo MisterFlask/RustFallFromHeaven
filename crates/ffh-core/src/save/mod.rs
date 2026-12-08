@@ -250,7 +250,11 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 86: the Armageddon ending (docs/ARMAGEDDON_ENDING.md): `Game::winners`, `Game::armageddon`;
 ///   the victories of the data are the turn limit, conquest, domination, culture, mortal and
 ///   demonic.
-pub const FORMAT_VERSION: u32 = 86;
+/// - 87: spells without micromanagement (docs/PORTING.md): `Unit::aura_promotions`; the Summoner
+///   trait's `summon_multiplier` (Summoner's Bond gone).
+/// - 88: bound summons (docs/ENGAGEMENTS.md, "Summons"): `Unit::bound_summon`,
+///   `Unit::summon_released`, `Unit::summon_lost`.
+pub const FORMAT_VERSION: u32 = 88;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

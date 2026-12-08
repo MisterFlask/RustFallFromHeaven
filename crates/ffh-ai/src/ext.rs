@@ -125,7 +125,6 @@ pub fn content_turn(ai: &Ai, g: &mut Game, v: &mut View) {
 /// and whether the barbarians play it too.
 const END_TURN: &[(fn(&mut Game, PlayerId), bool)] = &[
     (crate::cards_battle_arms::end_turn, false),
-    (crate::cards_economy::end_turn, false), // the Court of Mammon's Buy Out (batch B8's Infernal Gate)
     (crate::sea_ice::end_turn, true), // Icebreak near our cities
 ];
 
@@ -775,18 +774,6 @@ const ATTACK_BONUS_PCT: &[fn(&Game, PlayerId) -> i32] = &[crate::traits::attack_
 /// The sum of [`ATTACK_BONUS_PCT`] for player `p`.
 pub fn attack_bonus_pct(g: &Game, p: PlayerId) -> i32 {
     ATTACK_BONUS_PCT.iter().map(|f| f(g, p)).sum()
-}
-
-/// The factor (numerator, denominator) on what a player's temporary summon is worth
-/// (`magic::summon_value`), which the summon's fight estimate by its unit type leaves out.
-const SUMMON_FACTOR: &[fn(&Game, PlayerId) -> (i32, i32)] = &[crate::traits::summon_turns];
-
-/// The product of [`SUMMON_FACTOR`] for player `p`.
-pub fn summon_factor(g: &Game, p: PlayerId) -> (i32, i32) {
-    SUMMON_FACTOR.iter().fold((1, 1), |(n, d), f| {
-        let (fn_, fd) = f(g, p);
-        (n * fn_, d * fd)
-    })
 }
 
 /// What a lasting summon of `strength`, cast `n` at a time, is worth to a player at peace with no

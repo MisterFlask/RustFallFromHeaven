@@ -127,37 +127,6 @@ fn a_fire_mage_keeps_its_fireball_for_the_battle() {
 }
 
 #[test]
-fn an_adept_blesses_its_stack_rather_than_hasting_it() {
-    let d = ffh_data::global();
-    let mut g = one_landmass_game(12);
-    let us = PlayerId(0);
-    if !magic::enabled(&g, us) {
-        return;
-    }
-    g.player_found(us, 4, 5);
-    // An adept that knows Enchanted Blade and Haste, with three axemen, in our city; no enemy
-    // anywhere near.
-    let adept = g.player_init_unit(us, d.t::<UnitType>("UNIT_ADEPT"), 4, 5, Some(UnitAIType::UNITAI_MAGE), None);
-    give(&mut g, adept, &["PROMOTION_ENCHANTMENT1", "PROMOTION_BODY1"]);
-    let axes: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(us, d.t::<UnitType>("UNIT_AXEMAN"), 4, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
-    let blade = d.t::<SpellType>("SPELL_ENCHANTED_BLADE");
-    let haste = d.t::<SpellType>("SPELL_HASTE");
-    assert!(g.unit_can_cast(adept, blade, false) && g.unit_can_cast(adept, haste, false));
-    let v = View::new(&g, us);
-    let (spell, _) = magic::choose_turn_spell(&g, &v, adept).expect("the adept casts something");
-    assert_eq!(d.spells[spell].base.type_, "SPELL_ENCHANTED_BLADE", "a lasting blessing for the stack, not a move it will not use");
-    magic::cast(&mut g, adept, spell, "test", 0);
-    let eb = d.t::<PromotionType>("PROMOTION_ENCHANTED_BLADE");
-    assert!(axes.iter().all(|&a| g.units[a].has_promotion[eb]), "every axeman on the plot is blessed");
-    // Next quiet turn: nothing worth casting by what it does (Haste is gone before our units
-    // would use it; `casting::end_turn` then leaves the cast to FfH's own choice).
-    g.units[adept].has_casted = false;
-    let v = View::new(&g, us);
-    let next = magic::choose_turn_spell(&g, &v, adept);
-    assert!(next.map_or(true, |(s, _)| s != haste), "Haste is worth nothing at the end of a quiet turn");
-}
-
-#[test]
 fn a_summon_attacks_only_at_fair_odds() {
     let d = ffh_data::global();
     let mut g = one_landmass_game(13);
@@ -521,43 +490,4 @@ fn a_besieged_city_gets_its_wall_of_stone() {
     }
     let besieged = magic::turn_value(&g, &View::new(&g, us), adept, wall).expect("Wall of Stone is understood");
     assert!(besieged > quiet && besieged >= 15, "the wall is worth more under threat ({quiet} -> {besieged})");
-}
-
-#[test]
-fn a_mage_hastes_its_marching_stack_unless_a_catapult_holds_it_back() {
-    let d = ffh_data::global();
-    let mut g = one_landmass_game(22);
-    let us = PlayerId(0);
-    if !magic::enabled(&g, us) {
-        // FFH_AI_MAGIC_OFF names our civilization: nothing to test.
-        return;
-    }
-    g.player_found(us, 3, 5);
-    let stack = |g: &mut Game, x: i32, siege: bool| {
-        let mage = g.player_init_unit(us, d.t::<UnitType>("UNIT_MAGE"), x, 5, Some(UnitAIType::UNITAI_WARWIZARD), None);
-        give(g, mage, &["PROMOTION_BODY1"]);
-        let grp = g.units[mage].group.expect("a group");
-        let mut units = vec![mage];
-        for _ in 0..3 {
-            units.push(g.player_init_unit(us, d.t::<UnitType>("UNIT_AXEMAN"), x, 5, Some(UnitAIType::UNITAI_ATTACK), None));
-        }
-        if siege {
-            units.push(g.player_init_unit(us, d.t::<UnitType>("UNIT_CATAPULT"), x, 5, Some(UnitAIType::UNITAI_ATTACK_CITY), None));
-        }
-        for &o in &units[1..] {
-            g.unit_join_group(o, Some(grp), false);
-        }
-        (grp, units)
-    };
-    let (grp, units) = stack(&mut g, 8, false);
-    let pace = |g: &Game, units: &[UnitId]| units.iter().map(|&o| g.unit_moves_left(o)).min().unwrap();
-    let before = pace(&g, &units);
-    let v = View::new(&g, us);
-    assert!(magic::haste_march(&mut g, &v, grp), "the mage hastes its stack");
-    assert!(pace(&g, &units) > before, "the stack moves farther this turn");
-    let (grp2, units2) = stack(&mut g, 12, true);
-    let before2 = pace(&g, &units2);
-    let v = View::new(&g, us);
-    assert!(!magic::haste_march(&mut g, &v, grp2), "a catapult, which Haste does not reach, holds the stack back");
-    assert_eq!(pace(&g, &units2), before2);
 }

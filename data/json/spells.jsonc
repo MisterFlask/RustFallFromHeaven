@@ -251,7 +251,9 @@
     "button": "Art/Interface/Buttons/Promotions/Blessed.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): a battle charm replaced it; Wonder only.
     "type": "SPELL_BLINDING_LIGHT",
+    "wonder_only": true,
     "description": "TXT_KEY_SPELL_BLINDING_LIGHT",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_SUN2",
@@ -283,7 +285,9 @@
     "button": "Art/Interface/Buttons/Spells/Bloom.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): a battle charm replaced it; Wonder only.
     "type": "SPELL_BLUR",
+    "wonder_only": true,
     "description": "TXT_KEY_SPELL_BLUR",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_SHADOW1",
@@ -399,7 +403,9 @@
     "button": "Art/Interface/Buttons/Units/Air Elemental.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): a battle charm replaced it; Wonder only.
     "type": "SPELL_CHARM_PERSON",
+    "wonder_only": true,
     "description": "TXT_KEY_SPELL_CHARM_PERSON",
     "civilopedia": "TXT_KEY_SPELL_CHARM_PERSON_PEDIA",
     "promotion_prereq1": "PROMOTION_MIND2",
@@ -564,7 +570,9 @@
     "button": "Art/Interface/Buttons/Promotions/Rusted.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): an aura, never cast.
     "type": "SPELL_COURAGE",
+    "aura": true,
     "description": "TXT_KEY_SPELL_COURAGE",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_SPIRIT1",
@@ -775,7 +783,9 @@
     "button": "Art/Interface/Buttons/Spells/Curedisease.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): a battle charm replaced it; Wonder only.
     "type": "SPELL_DANCE_OF_BLADES",
+    "wonder_only": true,
     "description": "TXT_KEY_SPELL_DANCE_OF_BLADES",
     "civilopedia": "TXT_KEY_SPELL_DANCE_OF_BLADES_PEDIA",
     "promotion_prereq1": "PROMOTION_CHAOS1",
@@ -1022,7 +1032,9 @@
     "button": "Art/Interface/Buttons/Promotions/Spellstaff.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): a battle charm replaced it; Wonder only.
     "type": "SPELL_ENCHANTED_BLADE",
+    "wonder_only": true,
     "description": "TXT_KEY_SPELL_ENCHANTED_BLADE",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_ENCHANTMENT1",
@@ -1229,7 +1241,9 @@
     "button": "Art/Interface/Buttons/Spells/Explore Lair.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): an aura, never cast.
     "type": "SPELL_FAIR_WINDS",
+    "aura": true,
     "description": "TXT_KEY_SPELL_FAIR_WINDS",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_AIR1",
@@ -1338,7 +1352,9 @@
     "button": "Art/Interface/Buttons/Units/Fire Elemental.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): an aura, never cast.
     "type": "SPELL_FLAMING_ARROWS",
+    "aura": true,
     "description": "TXT_KEY_SPELL_FLAMING_ARROWS",
     "civilopedia": "TXT_KEY_SPELL_FLAMING_ARROWS_PEDIA",
     "promotion_prereq1": "PROMOTION_ENCHANTMENT2",
@@ -1566,7 +1582,9 @@
     "button": "Art/Interface/Buttons/Units/Skeleton.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): an aura, never cast.
     "type": "SPELL_HASTE",
+    "aura": true,
     "description": "TXT_KEY_SPELL_HASTE",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_BODY1",
@@ -1919,7 +1937,9 @@
     "button": "Art/Interface/Buttons/Units/Lich.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): an aura, never cast.
     "type": "SPELL_LOYALTY",
+    "aura": true,
     "description": "TXT_KEY_SPELL_LOYALTY",
     "civilopedia": "TXT_KEY_SPELL_LOYALTY_PEDIA",
     "promotion_prereq1": "PROMOTION_LAW1",
@@ -2035,7 +2055,9 @@
     "button": "Art/Interface/Buttons/Promotions/Morale.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): a battle charm replaced it; Wonder only.
     "type": "SPELL_MUTATION",
+    "wonder_only": true,
     "description": "TXT_KEY_SPELL_MUTATION",
     "civilopedia": "TXT_KEY_SPELL_MUTATION_PEDIA",
     "help": "TXT_KEY_SPELL_MUTATION_HELP",
@@ -2129,7 +2151,9 @@
     "button": "Art/Interface/Buttons/Improvements/Pirate Cove.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): an aura, never cast.
     "type": "SPELL_POISONED_BLADE",
+    "aura": true,
     "description": "TXT_KEY_SPELL_POISONED_BLADE",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_NATURE2",
@@ -2326,7 +2350,9 @@
     "button": "Art/Interface/Buttons/Units/Mercenary.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): an aura, never cast.
     "type": "SPELL_REGENERATION",
+    "aura": true,
     "description": "TXT_KEY_SPELL_REGENERATION",
     "civilopedia": "TXT_KEY_SPELL_REGENERATION_PEDIA",
     "promotion_prereq1": "PROMOTION_BODY2",
@@ -2555,7 +2581,9 @@
     "button": "Art/Interface/Buttons/Promotions/Spellstaff.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): a battle charm replaced it; Wonder only.
     "type": "SPELL_RUST",
+    "wonder_only": true,
     "description": "TXT_KEY_SPELL_RUST",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_ENTROPY1",
@@ -2665,7 +2693,9 @@
     "button": "Art/Interface/Buttons/Units/Severed Soul.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): an aura, never cast.
     "type": "SPELL_SHADOWWALK",
+    "aura": true,
     "description": "TXT_KEY_SPELL_SHADOWWALK",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_SHADOW2",
@@ -2765,7 +2795,9 @@
     "button": "Art/Interface/Buttons/Spells/Slave Trade Sell.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): a battle charm replaced it; Wonder only.
     "type": "SPELL_SLOW",
+    "wonder_only": true,
     "description": "TXT_KEY_SPELL_SLOW",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_ICE1",
@@ -2968,7 +3000,9 @@
     "button": "Art/Interface/Buttons/Spells/Raging Seas.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): a battle charm replaced it; Wonder only.
     "type": "SPELL_STONESKIN",
+    "wonder_only": true,
     "description": "TXT_KEY_SPELL_STONESKIN",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_EARTH2",
@@ -4326,7 +4360,9 @@
     "button": "Art/Interface/Buttons/Units/Spectre.dds"
   },
   {
+    // This game's (docs/PORTING.md, "Spells without micromanagement"): a battle charm replaced it; Wonder only.
     "type": "SPELL_VALOR",
+    "wonder_only": true,
     "description": "TXT_KEY_SPELL_VALOR",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "promotion_prereq1": "PROMOTION_LAW3",

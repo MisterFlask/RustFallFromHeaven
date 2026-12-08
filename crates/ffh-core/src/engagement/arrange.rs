@@ -82,6 +82,8 @@ impl Game {
                 value: value(u),
                 healthy: 100 - self.units[u].damage >= min_hp,
                 river: side == Side::Defender || self.unit_is_river(u),
+                // Its battle summons stand in its squad's places (summons.rs).
+                reserve: self.unit_summon_places(u),
             });
             units.push(u);
         }

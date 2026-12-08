@@ -33,7 +33,7 @@
 // pixel a frame pixel, with their shadows, afterimages and marks (the impact frame's cut-outs and
 // wedges too), about the midpoint of their feet, moved only as far as keeps them, their HP bars
 // (under their feet through it) and the number clear of the panels; the return cuts them back to
-// 1x. Splash targets stay at 1x on their cells. The camera never zooms: the field stays as it is,
+// 1x. Splash targets stay at 1x on their cells. The close-up never moves the camera: the field stays,
 // only the pair is drawn larger. Under reduced motion nothing shakes, no impact frame flashes and
 // nothing is drawn larger. No narrator's line (the owner's call; the spike had one on crits and
 // kills).
@@ -57,7 +57,7 @@
 // node (assets/test/battle_snap.test.mjs); the drawing needs a canvas.
 
 import { kindOf, kindKey, dmgText } from "./battle_log.js";
-import { drawPicX, leanTurn, silhouette, impactPic, STRIKE_HIT, FRAME_W, FRAME_H } from "./battle_stage.js";
+import { drawPicX, leanTurn, silhouette, impactPic, camToWorld, STRIKE_HIT, FRAME_W, FRAME_H } from "./battle_stage.js";
 
 /** ms of stillness before a ranged action's or a heal's contact frame (the snap needs a still
  *  frame to contrast with). */
@@ -349,6 +349,17 @@ export function stageOf(e, at, seed, card = null) {
  *  right of LX1), and the top panels' lower edge, which the damage number stays under (NUM). */
 export const ZOOM = { H: 100, HL: 135, HW: 22, HWL: 35, TOP: 135, X0: 40, X1: 1240, BAR: 22, LOW: 502, LX0: 428, LX1: 852, NUM: 84 };
 
+/** The close-up's limits (`ZOOM`'s X0, X1, TOP, LOW, LX0, LX1, NUM: frame px) as field (world)
+ *  coordinates under camera `cam` (battle_stage.js), with the bottom panels' top at frame px `low`
+ *  (the watch screen's ticker is lower than the plan's panels); the figures' sizes stay `ZOOM`'s
+ *  (art px). Without a camera, `ZOOM` itself. */
+export function zoomLimits(cam = null, low = ZOOM.LOW) {
+  if (!cam) return low === ZOOM.LOW ? ZOOM : { ...ZOOM, LOW: low };
+  const X = (x) => camToWorld(cam, [x, 0])[0];
+  const Y = (y) => camToWorld(cam, [0, y])[1];
+  return { ...ZOOM, X0: X(ZOOM.X0), X1: X(ZOOM.X1), LX0: X(ZOOM.LX0), LX1: X(ZOOM.LX1), TOP: Y(ZOOM.TOP), NUM: Y(ZOOM.NUM), LOW: Y(low) };
+}
+
 /** Whether plan `P` is a close-up: a melee crit or kill, never under reduced motion (`reduced`). */
 export const closeUp = (P, reduced = false) => !reduced && !!(P?.snap && P.melee && P.shade);
 
@@ -360,7 +371,7 @@ export const zmap = (Z, p) => [Z.ax + Z.ox + 2 * (p[0] - Z.ax), Z.ay + Z.oy + 2 
  *  shifted by `[ox, oy]` (whole frame px) only as far as keeps them, at their held places and where
  *  the hold leaves them (the creep, the knock), inside x X0..X1, their heads no higher than TOP,
  *  and their bars, under their feet, off the bottom panels (which win over TOP). */
-export function zoomOf(S, reduced = false) {
+export function zoomOf(S, reduced = false, L = ZOOM) {
   if (!S || !closeUp(S.P, reduced)) return null;
   const rs = [...S.roles.values()];
   const a = rs.find((r) => r.actor);
@@ -384,10 +395,10 @@ export function zoomOf(S, reduced = false) {
   const x0 = Math.min(...box.map((b) => b.x0));
   const x1 = Math.max(...box.map((b) => b.x1));
   // whole frame px, rounded inward
-  const ox = x0 < ZOOM.X0 ? Math.ceil(ZOOM.X0 - x0) : x1 > ZOOM.X1 ? Math.floor(ZOOM.X1 - x1) : 0;
-  let oy = Math.max(0, Math.ceil(ZOOM.TOP - Math.min(...box.map((b) => b.top))));
-  const low = box.filter((b) => b.x0 + ox < ZOOM.LX0 || b.x1 + ox > ZOOM.LX1);
-  if (low.length) oy = Math.min(oy, Math.floor(ZOOM.LOW - 4 - Math.max(...low.map((b) => b.bot))));
+  const ox = x0 < L.X0 ? Math.ceil(L.X0 - x0) : x1 > L.X1 ? Math.floor(L.X1 - x1) : 0;
+  let oy = Math.max(0, Math.ceil(L.TOP - Math.min(...box.map((b) => b.top))));
+  const low = box.filter((b) => b.x0 + ox < L.LX0 || b.x1 + ox > L.LX1);
+  if (low.length) oy = Math.min(oy, Math.floor(L.LOW - 4 - Math.max(...low.map((b) => b.bot))));
   return { ...Z, ox, oy };
 }
 
@@ -521,7 +532,8 @@ export class Snap {
       return { x, y, large: env.large(b), field: env.onField(b), max: maxOf(b) };
     };
     const S = stageOf(e, at, (seq + 1) * 7919 + (e.actor ?? 0) * 131 + 17, card);
-    if (S) this.cur = { e, t0: now + P.impact, ...S, Z: zoomOf(S, env.reduced()) };
+    const L = env.limits?.() ?? ZOOM;
+    if (S) this.cur = { e, t0: now + P.impact, ...S, L, Z: zoomOf(S, env.reduced(), L) };
     return P;
   }
 
@@ -1093,7 +1105,7 @@ export class Snap {
       const lift = (r.large ? 136 : 120) + (z ? (r.large ? ZOOM.HL : ZOOM.H) : 0);
       let ty = qy - lift - 10 * ph.c + C.dir[1] * dr;
       // the popped number's top no higher than the top panels' edge
-      if (z) ty = Math.max(ty, ZOOM.NUM + size);
+      if (z) ty = Math.max(ty, (C.L?.NUM ?? ZOOM.NUM) + size);
       g.save();
       g.globalAlpha = alpha;
       g.translate(Math.round(qx + C.dir[0] * dr), Math.round(ty));

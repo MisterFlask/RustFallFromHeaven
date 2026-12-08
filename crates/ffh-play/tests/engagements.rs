@@ -54,7 +54,7 @@ fn int(j: &Json, key: &str) -> i64 {
 const LOG: &[&str] = &[
     "v", "id", "turn", "viewer_side", "plot", "from", "ground", "params", "slots", "lanes", "sides", "fighters", "pairs", "events", "after", "forecast", "outcome", "summary",
 ];
-const SIDE: &[&str] = &["player", "shown_player", "civ", "label", "lanes", "ordered"];
+const SIDE: &[&str] = &["player", "shown_player", "civ", "leader", "label", "lanes", "ordered"];
 const FIGHTER: &[&str] = &[
     "b", "unit", "illusion", "summoner", "on_kill", "unit_type", "name", "owner", "side", "lane", "row", "large", "level", "xp", "hero", "promotions", "max_hp", "hp_start", "hp_battle", "speed",
     "first_strikes", "chance_first_strikes", "rolled_first_strikes", "actions", "bonus_action", "spell", "accuracy", "evasion", "crit", "anti_flank", "flanker", "withdraw_pct",
@@ -67,7 +67,7 @@ const PARAMS: &[&str] = &["rounds", "bolt_pct", "splash_pct", "first_strike_spee
 const OUTCOME: &[&str] = &["result", "rounds", "plot_taken", "city_captured", "moved_in", "defenders_left", "pushed", "hp_lost", "loser", "decided_by", "calc", "lines_down", "sides"];
 const LINE: &[&str] = &["committed", "sat_out", "fallen", "escaped", "standing"];
 const SUMMARY: &[&str] = &["id", "turn", "x", "y", "from", "place", "city", "viewer_side", "result", "rounds", "plot_taken", "city_captured", "defenders_left", "pushed", "hp_lost", "loser", "decided_by", "has_log", "sides"];
-const SUMMARY_SIDE: &[&str] = &["player", "civ", "label", "slots", "lanes", "used", "committed", "sat_out", "lost", "lost_types", "escaped", "standing", "shore"];
+const SUMMARY_SIDE: &[&str] = &["player", "civ", "leader", "label", "slots", "lanes", "used", "committed", "sat_out", "lost", "lost_types", "escaped", "standing", "shore"];
 const PLAN: &[&str] = &[
     "plot", "from", "ground", "params", "slots", "lanes", "sides", "fighters", "formation", "auto_formation", "squads", "squad", "def_squad", "reserve", "def_formation", "def_reserve", "summons",
     "starving", "shore", "shore_unseen", "forecast", "assault", "declare_war", "plunder", "errors",

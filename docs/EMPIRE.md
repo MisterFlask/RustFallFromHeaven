@@ -154,7 +154,7 @@ it was before 2026-11-09 (docs/WORKS.md, "What went with the workers").
 - The Lanun's Pirate Cove: a Work Boat's cast again (a crews' build now).
 - Slaves build again, at half a Worker's rate (they add 25 to a city's crews now).
 - Grants of workers: the goody hut's, the handicaps' free starting workers (the eras' cannot
-  return: eras were removed on 2026-11-10), the Mercurian Gate's two, the Infernals' one, a barbarian-freed city's, the Court of Mammon's and the
+  return: eras were removed on 2026-11-10), the Mercurian Gate's two, the Infernals' one, a barbarian-freed city's, the Scorched Host's and the
   Patrians' (cards). Maponos's Cradle makes a Worker when no city site is free.
 - The Doviello's Worker to Beastman cast; the barbarian world spell that turns workers into
   wolves; the Crusade civic forbidding Workers and Work Boats; a captured Settler becoming a

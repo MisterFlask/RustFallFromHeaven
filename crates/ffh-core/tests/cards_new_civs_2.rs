@@ -1,6 +1,6 @@
 //! Batch B8's cards (docs/CARDS.md, section 5): Rite of the Necropolis, Wake the Hill Clans, the
 //! Usurper's Crown, Oath of Fealty and Call the Aifon (world spells), and the Armageddon cards The
-//! Scaled Kingdom, The Brood and The Infernal Gate Opens (the Court of Mammon). Each test builds its
+//! Scaled Kingdom, The Brood and The Falling of the Wings (the Scorched Host). Each test builds its
 //! situation by hand on a generated duel map, casts the world spell through the rules (`unit_can_cast`, `unit_cast`,
 //! `unit_cast_at`) or fires the Armageddon card, and checks what it makes and the rules it brings.
 
@@ -696,16 +696,16 @@ fn the_brood_nests_in_the_forests_and_hatches_where_a_nest_still_stands() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// A22 The Infernal Gate Opens: the Court of Mammon.
+// A22 The Falling of the Wings: the Scorched Host.
 
 impl World {
-    /// Fires the Infernal Gate: the Court of Mammon's player.
-    fn court(&mut self) -> PlayerId {
-        assert!(nc::valid_infernal_gate(&self.g));
+    /// Fires The Falling of the Wings: the Scorched Host's player.
+    fn scorched(&mut self) -> PlayerId {
+        assert!(nc::valid_scorched_host(&self.g));
         let np = world::next_player(&self.g);
-        nc::fire_infernal_gate(&mut self.g, 0);
+        nc::fire_scorched_host(&mut self.g, 0);
         assert!(self.g.players[np].alive);
-        assert_eq!(self.civ(np), "CIVILIZATION_COURT_OF_MAMMON");
+        assert_eq!(self.civ(np), "CIVILIZATION_SCORCHED_HOST");
         np
     }
 
@@ -718,177 +718,242 @@ impl World {
         assert_eq!(self.civ(np), "CIVILIZATION_INFERNAL");
         np
     }
-
-    /// A city of `p`'s on a free site of the land away from every city.
-    fn city_away(&mut self, p: PlayerId) -> CityId {
-        let taken: Vec<PlotIdx> = self.g.player_ids().flat_map(|q| self.g.players[q].cities.clone()).map(|c| self.g.city_plot(c)).collect();
-        self.city(p, &taken)
-    }
 }
 
 #[test]
-fn the_infernal_gate_brings_the_court_of_mammon_beside_the_richest_civilization() {
+fn the_scorched_host_descends_beside_the_most_holy_civilization() {
     let mut w = world();
     let d = w.g.d;
     let c0 = w.city(w.p0, &[]);
-    w.city(w.p1, &[w.g.city_plot(c0)]);
-    // The most gold; ties to the lower id.
-    w.g.players[w.p0].gold = 100;
-    w.g.players[w.p1].gold = 100;
-    assert_eq!(nc::court_patron(&w.g), Some(w.p0));
-    w.g.players[w.p1].gold = 300;
-    assert_eq!(nc::court_patron(&w.g), Some(w.p1));
-    // Hyborem's option does not touch Mammon's court.
-    w.g.setup.options[GameOptionType::GAMEOPTION_NO_HYBOREM_OR_BASIUM] = true;
-    let site = nc::court_site(&w.g, w.p1).unwrap();
-    assert!(world::within_range_of_borders(&w.g, w.p1, site, nc::COURT_RANGE), "beside it");
-    assert!(world::free_site(&w.g, site, None), "a free site");
-    let np = w.court();
+    let c1 = w.city(w.p1, &[w.g.city_plot(c0)]);
+    // Ties with no holy cities break by population, then lower id.
+    w.g.city_set_population(c0, 2);
+    w.g.city_set_population(c1, 2);
+    assert_eq!(nc::scorched_target(&w.g), Some(w.p0));
+    // Holding a holy city overrides everything else.
+    let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+    w.g.set_holy_city(order, Some(c1), false);
+    assert_eq!(nc::scorched_target(&w.g), Some(w.p1));
 
-    assert_eq!(w.g.player_get_leader_type(np), Some(d.t::<LeaderHeadType>("LEADER_AURIVANE")));
+    // Hyborem's option does not block the Scorched Host.
+    w.g.setup.options[GameOptionType::GAMEOPTION_NO_HYBOREM_OR_BASIUM] = true;
+    let site = nc::scorched_site(&w.g, w.p1).unwrap();
+    assert!(world::within_range_of_borders(&w.g, w.p1, site, nc::SCORCHED_RANGE), "beside target");
+    assert!(world::free_site(&w.g, site, None), "a free site");
+    let ac_before = w.g.get_global_counter();
+    let np = w.scorched();
+
+    assert_eq!(w.g.player_get_leader_type(np), Some(d.t::<LeaderHeadType>("LEADER_SARIEL")));
     assert_eq!(w.g.players[np].alignment, Some(AlignmentType::ALIGNMENT_EVIL));
-    assert!(w.g.players[np].cities.is_empty(), "it arrives without a city");
-    let hero = w.hero(np, "UNIT_AURIVANE");
+    assert!(w.g.get_global_counter() >= ac_before + nc::SCORCHED_ARRIVAL_COUNTER, "+5 Armageddon counter");
+    // Size-3 walled capital at site with Palace (Pyre-Throne) and normal food growth (not Fallow).
+    assert_eq!(w.g.players[np].cities.len(), 1);
+    let cap = w.g.players[np].cities[0];
+    assert_eq!(w.g.city_plot(cap), site);
+    assert_eq!(w.g.cities[cap].population, nc::SCORCHED_CAPITAL_POP);
+    assert!(w.has_class(cap, "BUILDINGCLASS_WALLS"));
+    assert!(w.has_class(cap, "BUILDINGCLASS_PALACE"));
+    assert!(!w.g.players[np].ignore_food, "not Fallow");
+    assert!(!w.has_class(cap, "BUILDINGCLASS_DEMONIC_CITIZENS"));
+
+    // Meteor impact: passable adjacent non-city land ignites into Flames.
+    let flames = d.t::<FeatureType>("FEATURE_FLAMES");
+    let (sx, sy) = w.g.map.xy(site);
+    let lit = (-1..=1)
+        .flat_map(|dx| (-1..=1).map(move |dy| (dx, dy)))
+        .filter(|&(dx, dy)| dx != 0 || dy != 0)
+        .filter_map(|(dx, dy)| w.g.plot_xy(sx, sy, dx, dy))
+        .any(|q| w.g.map.plots[q].feature_type == Some(flames));
+    assert!(lit, "arrival ignites Flames around the capital");
+
+    // Starting army, hero, traits, and Bhall's Brand promotion.
+    let hero = w.hero(np, "UNIT_SARIEL");
     assert_eq!(w.g.unit_plot(hero), site);
-    for (unit, n) in [("UNIT_CHAMPION", 2), ("UNIT_LONGBOWMAN", 2), ("UNIT_SETTLER", 2), ("UNIT_MANES", 2)] {
+    assert!(w.has(hero, "PROMOTION_FLYING") && w.has(hero, "PROMOTION_DEMON") && w.has(hero, "PROMOTION_FIRE2"));
+    for (unit, n) in [("UNIT_CINDER_ANGEL", 2), ("UNIT_LONGBOWMAN", 2), ("UNIT_SETTLER", 1), ("UNIT_WORKER", 1)] {
         let units = w.units_of(np, unit);
         assert_eq!(units.len(), n, "{unit}");
-        assert!(units.iter().all(|&u| w.g.unit_plot(u) == site), "{unit} at the site");
+        assert!(units.iter().all(|&u| w.g.unit_plot(u) == site), "{unit} at capital");
     }
-    for &u in &w.g.players[np].units {
-        assert!(w.has(u, "PROMOTION_MAMMONS_COIN"), "every land unit may buy out");
+    let land_units: Vec<UnitId> = w.g.players[np].units.iter().copied().filter(|&u| w.g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND).collect();
+    assert!(!land_units.is_empty());
+    for u in land_units {
+        assert!(w.has(u, "PROMOTION_SCORCHED_WING"), "every land unit bears Bhall's Brand");
+        assert_eq!(w.g.unit_get_damage_type_resist(u, DamageType::DAMAGE_FIRE), 100, "immune to Fire");
     }
-    assert!(w.g.players[np].gold >= nc::COURT_GOLD);
-    for t in ["TRAIT_FALLOW", "TRAIT_AVARICIOUS"] {
+    assert!(w.g.players[np].gold >= nc::SCORCHED_GOLD);
+    for t in ["TRAIT_ICONOCLAST", "TRAIT_CHARISMATIC"] {
         assert!(w.g.players[np].traits[d.t::<TraitType>(t)], "{t}");
     }
-    assert!(w.g.players[np].ignore_food, "Fallow");
-    assert_eq!(w.g.player_unit_rush_gold(np), 2);
+    assert!(w.g.players[np].agnostic, "Iconoclast is agnostic");
+    assert_eq!(w.g.players[np].pillaging_gold, 100, "double pillaging gold");
+    assert_eq!(w.g.players[np].upgrade_cost_modifier, -50, "half upgrade cost");
+
+    // Cinder Angels cannot train Ashen Seraphs directly, and ascend to Ashen Seraphs at level 4.
+    let cinder = w.units_of(np, "UNIT_CINDER_ANGEL")[0];
+    let seraph = d.t::<UnitType>("UNIT_ASHEN_SERAPH");
+    assert!(!w.g.city_can_train(cap, seraph, false, false, false, false), "Ashen Seraph is upgrade-only");
+    assert!(!w.g.unit_can_upgrade(cinder, Some(seraph), false), "needs level 4");
+    w.g.units[cinder].level = 4;
+    w.g.players[np].gold = 500;
+    assert!(w.g.unit_can_upgrade(cinder, Some(seraph), false), "level 4 Cinder Angel ascends to Ashen Seraph");
     let civ = w.g.player_get_civilization_type(np).unwrap();
     assert!(!d.civilizations[civ].playable && !d.civilizations[civ].ai_playable, "no game starts with it");
     assert_eq!(w.g.players[np].parent, None);
-
-    // Its cities start as the Infernals' do: size 3, Demonic Citizens.
-    let (x, y) = w.g.map.xy(site);
-    w.g.player_found(np, x, y);
-    let c = w.g.map.plots[site].plot_city.expect("its city");
-    assert_eq!(w.g.cities[c].population, 3);
-    assert!(w.has_class(c, "BUILDINGCLASS_DEMONIC_CITIZENS"));
-    assert!(w.has_class(c, "BUILDINGCLASS_PALACE"));
 }
 
 #[test]
-fn the_infernal_pact_brings_the_infernals_with_the_court_in_play_and_before_it() {
-    // The Court first, then the Pact.
+fn the_scorched_host_feuds_with_infernals_and_mercurians_without_splitting_manes() {
+    // Scorched Host first, then Infernal Pact.
     let mut w = world();
     let c0 = w.city(w.p0, &[]);
     w.city(w.p1, &[w.g.city_plot(c0)]);
-    let court = w.court();
+    let host = w.scorched();
     let infernals = w.pact(w.p0);
-    assert_eq!(w.g.players[court].ai_attitude_extra[infernals], nc::COURT_INFERNAL_ATTITUDE);
-    assert_eq!(w.g.players[infernals].ai_attitude_extra[court], nc::COURT_INFERNAL_ATTITUDE);
+    assert_eq!(w.g.players[host].ai_attitude_extra[infernals], nc::SCORCHED_INFERNAL_ATTITUDE);
+    assert_eq!(w.g.players[infernals].ai_attitude_extra[host], nc::SCORCHED_INFERNAL_ATTITUDE);
     assert_eq!(w.g.players[infernals].ai_attitude_extra[w.p0], 4, "the Pact's founder");
+    assert!(!w.g.at_war(w.g.players[host].team, w.g.players[infernals].team), "no war is forced");
 
-    // The Pact first, then the Court.
+    // Infernal Pact first, then Scorched Host; plus Mercurian Gate grudge and Good attitude.
     let mut w = world();
+    let d = w.g.d;
     let c0 = w.city(w.p0, &[]);
     w.city(w.p1, &[w.g.city_plot(c0)]);
     let infernals = w.pact(w.p1);
-    let court = w.court();
-    assert_eq!(w.g.players[court].ai_attitude_extra[infernals], nc::COURT_INFERNAL_ATTITUDE);
-    assert_eq!(w.g.players[infernals].ai_attitude_extra[court], nc::COURT_INFERNAL_ATTITUDE);
-    assert_eq!(w.g.players[court].ai_attitude_extra[w.p1], 0);
-    assert!(!w.g.at_war(w.g.players[court].team, w.g.players[infernals].team), "no war is forced");
-}
+    let host = w.scorched();
+    assert_eq!(w.g.players[host].ai_attitude_extra[infernals], nc::SCORCHED_INFERNAL_ATTITUDE);
+    assert_eq!(w.g.players[infernals].ai_attitude_extra[host], nc::SCORCHED_INFERNAL_ATTITUDE);
+    assert_eq!(w.g.players[host].alignment_attitude[AlignmentType::ALIGNMENT_GOOD], nc::SCORCHED_GOOD_ATTITUDE);
 
-#[test]
-fn the_manes_of_the_evil_dead_go_to_the_court_or_the_infernals() {
-    let mut w = world();
-    let d = w.g.d;
-    let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
-    let court_civ = nc::court_civ(d).unwrap();
-    let c0 = w.city(w.p0, &[]);
-    w.city(w.p1, &[w.g.city_plot(c0)]);
-    // Neither in play: the Infernals, without a draw.
-    let rng = w.g.soren_rand.clone();
-    assert_eq!(nc::manes_civ(&mut w.g), infernal);
-    assert_eq!(w.g.soren_rand, rng, "no draw");
-    // The Court alone with a city: the Court, without a draw.
-    let court = w.court();
-    let rng = w.g.soren_rand.clone();
-    assert_eq!(nc::manes_civ(&mut w.g), infernal, "the Court has no city yet");
-    assert_eq!(w.g.soren_rand, rng, "no draw");
-    w.city_away(court);
-    let rng = w.g.soren_rand.clone();
-    assert_eq!(nc::manes_civ(&mut w.g), court_civ);
-    assert_eq!(w.g.soren_rand, rng, "no draw");
-    // A dying unit of the Ashen Veil gifts the Court its Manes (or the population they make).
-    let size = |g: &Game, p: PlayerId| -> i32 { g.players[p].cities.iter().map(|&c| g.cities[c].population).sum::<i32>() + g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == d.t::<UnitType>("UNIT_MANES")).count() as i32 };
-    let before = size(&w.g, court);
+    // Mercurians arriving after the Scorched Host also get the mutual -6 grudge.
+    let mercurian_gate = d.t::<BuildingType>("BUILDING_MERCURIAN_GATE");
+    let merc = world::next_player(&w.g);
+    w.g.city_set_num_real_building(c0, mercurian_gate, 1);
+    w.g.ev_building_built(c0, mercurian_gate);
+    assert_eq!(w.civ(merc), "CIVILIZATION_MERCURIANS");
+    assert_eq!(w.g.players[host].ai_attitude_extra[merc], nc::SCORCHED_MERCURIAN_ATTITUDE);
+    assert_eq!(w.g.players[merc].ai_attitude_extra[host], nc::SCORCHED_MERCURIAN_ATTITUDE);
+
+    // Evil dead go solely to the Infernals, never to the Scorched Host.
     let veil = d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
     let at = w.g.city_plot(c0);
     let (x, y) = w.g.map.xy(at);
-    for _ in 0..10 {
+    let host_manes_before = w.units_of(host, "UNIT_MANES").len();
+    for _ in 0..5 {
         let u = w.g.player_init_unit(w.p0, d.t::<UnitType>("UNIT_WARRIOR"), x, y, None, None);
         w.g.units[u].religion = Some(veil);
         w.g.unit_kill(u, false, Some(w.p1));
     }
-    assert!(size(&w.g, court) > before, "the Court took Manes");
-    // Both in play: one of the two each time, drawn.
-    let infernals = w.pact(w.p0);
-    w.city_away(infernals);
-    let mut got = Vec::new();
-    for _ in 0..64 {
-        let rng = w.g.soren_rand.clone();
-        got.push(nc::manes_civ(&mut w.g));
-        assert_ne!(w.g.soren_rand, rng, "one draw");
-    }
-    assert!(got.contains(&infernal) && got.contains(&court_civ));
-    assert!(got.iter().all(|&c| c == infernal || c == court_civ));
-    // A city the Court founded gives no Manes when razed, as an Infernal one.
-    assert!(nc::infernal_population(d, Some(court_civ)) && nc::infernal_population(d, Some(infernal)));
-    assert!(!nc::infernal_population(d, w.g.player_get_civilization_type(w.p0)));
+    assert_eq!(w.units_of(host, "UNIT_MANES").len(), host_manes_before, "Scorched Host receives no Manes");
 }
 
 #[test]
-fn a_court_unit_buys_out_an_enemy_unit() {
+fn the_pyre_spawns_cinder_angels_from_razed_cities_and_flames_the_ruins() {
+    let mut w = world();
+    let d = w.g.d;
+    let c0 = w.city(w.p0, &[]);
+    let c1 = w.city(w.p1, &[w.g.city_plot(c0)]);
+    let host = w.scorched();
+    let cap_plot = w.g.city_plot(w.g.players[host].cities[0]);
+    let before = w.units_of(host, "UNIT_CINDER_ANGEL").len();
+
+    // Another civilization razing a size-6 city spawns 6 / 3 = 2 Cinder Angels in the Host's capital.
+    w.g.city_set_population(c0, 6);
+    w.g.player_raze(w.p0, c0);
+    assert_eq!(w.units_of(host, "UNIT_CINDER_ANGEL").len(), before + 2, "2 from size-6 city razed by another civ");
+
+    // The Scorched Host razing a size-6 holy city spawns 2 + 1 (razer) + 1 (holy) = 4 Cinder Angels,
+    // adds +2 Armageddon counter for the holy city, and ignites Flames on the ruins.
+    let target_city = w.city(host, &[w.g.city_plot(c1), cap_plot]);
+    w.g.cities[target_city].original_owner = w.p1;
+    let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+    w.g.set_holy_city(order, Some(target_city), false);
+    w.g.city_set_population(target_city, 6);
+    let target_plot = w.g.city_plot(target_city);
+    let before2 = w.units_of(host, "UNIT_CINDER_ANGEL").len();
+    let ac_before = w.g.get_global_counter();
+    assert!(w.g.player_can_raze(host, target_city));
+    w.g.player_raze(host, target_city);
+    assert_eq!(w.units_of(host, "UNIT_CINDER_ANGEL").len(), before2 + 4, "2 base + 1 razer + 1 holy");
+    assert!(w.g.get_global_counter() >= ac_before + nc::SCORCHED_HOLY_PURGE_COUNTER, "+2 AC for razed holy city");
+    assert_eq!(w.g.map.plots[target_plot].feature_type, Some(d.t::<FeatureType>("FEATURE_FLAMES")), "ruins burn with Flames");
+}
+
+#[test]
+fn scorched_host_battle_kills_feed_the_pyre_and_ignite_flames() {
     let mut w = world();
     let d = w.g.d;
     let c0 = w.city(w.p0, &[]);
     w.city(w.p1, &[w.g.city_plot(c0)]);
-    let court = w.court();
-    let spell = w.spell("SPELL_COURT_BUY_OUT");
-    let buyer = w.units_of(court, "UNIT_CHAMPION")[0];
-    let here = w.g.unit_plot(buyer);
-    let (x, y) = w.g.map.xy(here);
-    let next = (0..8).find_map(|i| {
-        let q = w.g.plot_xy(x, y, [1, -1, 0, 0, 1, 1, -1, -1][i], [0, 0, 1, -1, 1, -1, 1, -1][i])?;
-        (!w.g.plot_is_water(q) && w.g.map.plots[q].units.is_empty() && w.g.map.plots[q].plot_city.is_none()).then_some(q)
-    });
-    let next = next.expect("a land plot next to the Court");
-    let (nx, ny) = w.g.map.xy(next);
-    let axeman = d.t::<UnitType>("UNIT_AXEMAN");
-    let t = w.g.player_init_unit(w.p0, axeman, nx, ny, None, None);
-    assert!(!w.g.unit_can_cast_at(buyer, spell, SpellTarget::Unit(t)), "not at peace");
-    let (tc, t0) = (w.g.players[court].team, w.g.players[w.p0].team);
-    w.g.teams[tc].at_war[t0] = true;
-    w.g.teams[t0].at_war[tc] = true;
-    let price = w.g.unit_buy_out_price(t).unwrap();
-    w.g.players[court].gold = price + 10;
-    assert!(w.g.unit_can_cast_at(buyer, spell, SpellTarget::Unit(t)));
-    // The Paymaster's spell is the Paymaster's; the Court's needs the Court.
-    assert!(!w.g.unit_can_cast(buyer, w.spell("SPELL_BUY_OUT"), false));
-    let (cx, cy) = w.g.map.xy(w.g.city_plot(c0));
-    let enemy = w.g.player_init_unit(w.p0, axeman, cx, cy, None, None);
-    w.g.unit_set_has_promotion(enemy, d.t::<PromotionType>("PROMOTION_MAMMONS_COIN"), true);
-    assert!(!w.g.unit_can_cast(enemy, spell, false), "only while the Court owns it");
-    w.g.unit_kill(enemy, false, None);
+    let host = w.scorched();
+    let (th, t0) = (w.g.players[host].team, w.g.players[w.p0].team);
+    w.g.team_meet(th, t0, false);
+    w.g.team_declare_war(th, t0, false, None);
 
-    w.g.unit_cast_at(buyer, spell, SpellTarget::Unit(t));
-    assert!(!w.g.units.contains(t) || w.g.units[t].death_delay, "the unit it was is gone");
-    assert_eq!(w.g.players[court].gold, 10);
-    let bought = w.units_of(court, "UNIT_AXEMAN");
-    assert_eq!(bought.len(), 1);
-    assert_eq!(w.g.unit_plot(bought[0]), here);
-    assert!(w.units_of(w.p0, "UNIT_AXEMAN").iter().all(|&u| w.g.units[u].death_delay));
+    // Two adjacent flat open tiles for a clean field battle.
+    let block = w.block(2, 1, &[]);
+    let (a, b) = (block[0], block[1]);
+    let (ax, ay) = w.g.map.xy(a);
+    let (bx, by) = w.g.map.xy(b);
+    let sariel = w.hero(host, "UNIT_SARIEL");
+    w.g.unit_set_xy(sariel, ax, ay, true);
+    w.g.units[sariel].moves = 0;
+
+    // Non-summoned Demon victim (Imp) and summoned Demon victim (duration > 0), both nearly dead
+    // so Sariel cleanly wins and slays both in one engagement.
+    let imp = w.g.player_init_unit(w.p0, d.t::<UnitType>("UNIT_IMP"), bx, by, None, None);
+    let summon = w.g.player_init_unit(w.p0, d.t::<UnitType>("UNIT_IMP"), bx, by, None, None);
+    w.g.unit_set_damage(imp, d.defines.max_hit_points - 1, None);
+    w.g.unit_set_damage(summon, d.defines.max_hit_points - 1, None);
+    w.g.units[summon].duration = 1;
+    let before = w.units_of(host, "UNIT_CINDER_ANGEL").len();
+
+    let grp = w.g.units[sariel].group.unwrap();
+    w.g.group_attack(grp, bx, by, MOVE_DIRECT_ATTACK);
+    assert!(
+        (!w.g.units.contains(imp) || w.g.units[imp].death_delay)
+            && (!w.g.units.contains(summon) || w.g.units[summon].death_delay),
+        "Sariel slew both Imps"
+    );
+    assert_eq!(w.units_of(host, "UNIT_CINDER_ANGEL").len(), before + 1, "only non-summoned Demon feeds the Pyre");
+    assert_eq!(w.g.map.plots[b].feature_type, Some(d.t::<FeatureType>("FEATURE_FLAMES")), "field win ignites Flames");
+}
+
+#[test]
+fn scorched_host_purges_religions_and_pillage_ignites_flames() {
+    let mut w = world();
+    let d = w.g.d;
+    let c0 = w.city(w.p0, &[]);
+    let c1 = w.city(w.p1, &[w.g.city_plot(c0)]);
+    let host = w.scorched();
+
+    // Keeping a captured holy city purges all religions once, spawns 1 Cinder Angel, and adds +2 AC.
+    let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+    let leaves = d.t::<ReligionType>("RELIGION_FELLOWSHIP_OF_LEAVES");
+    w.g.set_holy_city(order, Some(c0), false);
+    w.g.set_holy_city(leaves, Some(c1), false);
+    w.g.city_set_has_religion(c0, leaves, true, false, false);
+    let before = w.units_of(host, "UNIT_CINDER_ANGEL").len();
+    let ac_before = w.g.get_global_counter();
+    w.g.cities[c0].owner = host;
+    w.g.ev_city_acquired_and_kept(host, c0);
+    assert!(!w.g.cities[c0].has_religion[order] && !w.g.cities[c0].has_religion[leaves], "every religion purged");
+    assert_eq!(w.g.get_holy_city(order), None, "holy city cleared");
+    assert_eq!(w.units_of(host, "UNIT_CINDER_ANGEL").len(), before + 1, "+1 Cinder Angel for purged holy city");
+    assert!(w.g.get_global_counter() >= ac_before + nc::SCORCHED_HOLY_PURGE_COUNTER, "+2 AC for purged holy city");
+    // Running city turn afterward does not double-count.
+    w.g.ev_city_do_turn(c0, host);
+    assert_eq!(w.units_of(host, "UNIT_CINDER_ANGEL").len(), before + 1, "no double count");
+
+    // Pillaging ignites Flames.
+    let block = w.block(1, 1, &[]);
+    let plot = block[0];
+    let (x, y) = w.g.map.xy(plot);
+    let farm = d.t::<ImprovementType>("IMPROVEMENT_FARM");
+    w.g.plot_set_improvement_type(plot, Some(farm));
+    let angel = w.units_of(host, "UNIT_CINDER_ANGEL")[0];
+    w.g.unit_set_xy(angel, x, y, true);
+    w.g.ev_unit_pillage(angel, Some(farm), None, host);
+    assert_eq!(w.g.map.plots[plot].feature_type, Some(d.t::<FeatureType>("FEATURE_FLAMES")), "pillage ignites Flames");
 }

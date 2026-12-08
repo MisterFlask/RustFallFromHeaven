@@ -42,8 +42,8 @@ each player needs, in place of everyone attacking whoever is ahead.
 - **Conquest at any time** (the owner's ruling, 2026-12-06): a civilization wins the moment
   every other civilization is eliminated or its vassal, before 100 or during the timer,
   whatever else is happening.
-- **Razing one's own cities.** Only the Infernals, the Sheaim and the civilization of
-  Hyborem's Contract can.
+- **Razing one's own cities.** Only the Infernals, the Scorched Host, the Sheaim, and the
+  civilization of Hyborem's Contract can.
 - **Turn 400 without Armageddon.** If turn 400 comes and the counter has not reached 100: the
   Elohim win, if the Elohim are in the game; otherwise the highest score wins (never a
   vassal: see Vassals). If the counter reaches 100 on turn 400 itself, Armageddon resolves first.
@@ -101,6 +101,7 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
 | Who | Mortal | Demonic |
 |---|---|---|
 | The Infernals | no | yes |
+| The Scorched Host | no | yes |
 | The Sheaim | yes | yes |
 | The civilization that completed Hyborem's Contract | no | yes |
 | Everyone else | yes | no |
@@ -218,8 +219,9 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
   by its option there is no Armageddon, and the turn limit decides.
 - **The turn limit** without Armageddon: the Elohim win if they are in the game and not a
   vassal; else the highest score (ties win together). Open, 0 is not built.
-- **Razing one's own city** (the Infernals, the Sheaim, the Contract's civilization): not the
-  last city, not while Carcosa is protected if it is Carcosa, not with city razing off.
+- **Razing one's own city** (the Infernals, the Scorched Host, the Sheaim, the Contract's
+  civilization): not the last city, not while Carcosa is protected if it is Carcosa, not with
+  city razing off.
 - **The demonic victory is tested at the end of the game turn,** so the turn the last lifeboat
   is razed plays out.
 - **Known corner, not solved:** a demonic civilization whose last city is the last lifeboat

@@ -152,6 +152,7 @@ export const KEY_POSES = {
   "guybrush": ["attack", "hit"],
   "harlequin": ["attack", "hit"],
   "hawk": ["attack", "hit"],
+  "hellhound": ["attack", "hit"],
   "hemah": ["attack", "hit"],
   "herald": ["attack", "hit"],
   "herne": ["attack", "hit"],

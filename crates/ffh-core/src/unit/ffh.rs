@@ -49,6 +49,10 @@ pub enum SpellRefusal {
     CityGuard,
     /// Cast in a formation battle only (a battle spell, a battle summon).
     BattleOnly,
+    /// An aura: never cast, its effect is on the caster's tile at each turn's start.
+    Aura,
+    /// Cast only as an outcome of Wonder (a sphere buff a battle charm replaced).
+    WonderOnly,
     /// The caster needs this promotion.
     Promotion(PromotionType),
     /// Only a unit of this class casts it.
@@ -381,6 +385,15 @@ impl Game {
         // battles only (docs/ENGAGEMENTS.md, "Summons").
         if info.battle_summon {
             return Some(SpellRefusal::BattleOnly);
+        }
+        // This game's (docs/PORTING.md, "Spells without micromanagement"): an aura is never cast
+        // (`Game::player_sync_auras`), and a sphere buff a battle charm replaced is the map
+        // Wonder's only.
+        if info.aura {
+            return Some(SpellRefusal::Aura);
+        }
+        if info.wonder_outcome {
+            return Some(SpellRefusal::WonderOnly);
         }
         // Change from FFH2: C++ refuses a spell without `bAllowAI` to every AI player. That is AI
         // policy, applied by the AIs themselves (ffh-ai casts such a spell only where it has logic
@@ -1117,10 +1130,7 @@ impl Game {
             self.units[u].delayed_spell_target = None;
         }
         if info.create_unit_type.is_some() {
-            let mut unit_num = info.create_unit_num;
-            if self.unit_is_twincast(u) {
-                unit_num *= 2;
-            }
+            let unit_num = info.create_unit_num * self.unit_summon_count(u);
             for _ in 0..unit_num {
                 if !self.units.contains(u) {
                     return;
@@ -1598,24 +1608,23 @@ impl Game {
         if let Some(promotion) = how.promotion {
             self.unit_set_has_promotion(summon, promotion, true);
         }
-        self.unit_add_summon_promotions(summon);
         summon
     }
 
-    /// This game's: summon `u` gets its owner's traits' summon promotions (the Summoner trait's
-    /// Summoner's Bond; the owner's decision, 2026-11-05), whatever the spell copied or passed on.
-    /// Every summon takes them: a spell's ([`Game::unit_summon`]), Wonder's creatures, the Hall of
-    /// Mirrors' illusions.
-    pub fn unit_add_summon_promotions(&mut self, u: UnitId) {
+    /// This game's: how many units caster `u` makes for each unit a summon spell makes (a map
+    /// summon's `create_unit_num`, a battle summon's one): doubled by Twincast and multiplied by
+    /// its owner's traits' `summon_multiplier` (the Summoner trait's 2; the owner's decision,
+    /// 2026-12-08, in place of Summoner's Bond).
+    pub fn unit_summon_count(&self, u: UnitId) -> i32 {
         let d = self.d;
         let owner = self.units[u].owner;
+        let mut n = 1 + self.unit_is_twincast(u) as i32;
         for t in d.traits.keys() {
-            if self.players[owner].traits[t] {
-                if let Some(promotion) = d.traits[t].summon_promotion {
-                    self.unit_set_has_promotion(u, promotion, true);
-                }
+            if self.players[owner].traits[t] && d.traits[t].summon_multiplier > 1 {
+                n *= d.traits[t].summon_multiplier;
             }
         }
+        n
     }
 
     /// C++ `CvUnit::isImmuneToSpell` (CvUnit.cpp:15197-15245).
