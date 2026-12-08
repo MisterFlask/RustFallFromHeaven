@@ -471,6 +471,9 @@ impl Game {
         if self.city_is_capital(c) {
             return Some("The capital cannot be packed up.");
         }
+        if self.city_raze_protected(c) {
+            return Some("Carcosa cannot be packed up.");
+        }
         if self.d.religions.keys().any(|r| self.city_is_holy_city(c, r)) {
             return Some("A holy city cannot be packed up.");
         }

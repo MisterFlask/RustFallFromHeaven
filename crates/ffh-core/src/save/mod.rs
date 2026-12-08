@@ -254,7 +254,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   trait's `summon_multiplier` (Summoner's Bond gone).
 /// - 88: bound summons (docs/ENGAGEMENTS.md, "Summons"): `Unit::bound_summon`,
 ///   `Unit::summon_released`, `Unit::summon_lost`.
-pub const FORMAT_VERSION: u32 = 88;
+/// - 89: GAMEOPTION_NO_HYBOREM_OR_BASIUM removed (game options renumbered).
+pub const FORMAT_VERSION: u32 = 89;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

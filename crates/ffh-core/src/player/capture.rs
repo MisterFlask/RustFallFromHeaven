@@ -27,7 +27,7 @@ impl Game {
     /// [`Self::city_is_auto_raze`] of city `c` once player `p` has conquered it: One City
     /// Challenge reads the conqueror, not the old owner.
     pub fn player_conquest_is_auto_raze(&self, p: PlayerId, c: CityId) -> bool {
-        // Carcosa while it cannot be razed (docs/ARMAGEDDON_ENDING.md).
+        // Carcosa can never be razed (docs/ARMAGEDDON_ENDING.md).
         if self.city_raze_protected(c) {
             return false;
         }

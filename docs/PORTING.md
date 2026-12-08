@@ -166,11 +166,14 @@ went wrong", below.)
   design, built 2026-12-06). FFH2's Tower of Mastery, Altar of the Luonnotar, religious and
   score victories are gone; the victories are conquest (at any time), domination and cultural
   (until the counter reaches 100), the turn limit's, and the ending's two. At 100 the counter
-  stops, a timer starts (100 turns at Normal), and Carcosa rises as a neutral city. Whoever
-  holds a lifeboat (Carcosa, the Tower of Mastery's city, the final Altar's city, the most
-  legendary city at 100) when the timer runs out wins, several civilizations together; if every
-  lifeboat is razed, the Infernals, the Sheaim and the civilization of Hyborem's Contract (a new
-  ritual) win; vassals never win; a game can end with no winner. Hyborem is summoned at 75 if
+  stops, a timer starts (100 turns at Normal), and Carcosa rises, held by the Infernals (a new
+  Infernal civilization if none is alive; since 2026-12-08, the owner's ruling: until then a
+  neutral garrison held it). Carcosa can never be razed, traded or given away. Whoever holds a
+  lifeboat (Carcosa, the Tower of Mastery's city, the final Altar's city, the most legendary city
+  at 100) when the timer runs out wins, several civilizations together; if no civilization that
+  can win that way holds one, the Infernals, the Scorched Host, the Sheaim and the civilization
+  of Hyborem's Contract (a new ritual) win (until 2026-12-08: when the last lifeboat was razed,
+  at once); vassals never win; a game can end with no winner. Hyborem is summoned at 75 if
   nobody has summoned him. The Tower and the final Altar each add 20 to the counter when built.
   The Infernals, the Sheaim and the Contract's civilization can raze their own cities. The turn
   limit is the doom clock plus the timer (400 turns at Normal, 268 Quick; FFH2: 690 and 480),
@@ -1572,7 +1575,7 @@ flag.
       Angel; pillaging, winning a field battle, or razing a city ignites Flames; its cities purge
       every religion (+1 Cinder Angel and +2 counter per purged or razed holy city). Mutual -6
       attitude with the Infernals and the Mercurians, -4 toward Good civilizations, and +2 with the
-      Clan of Embers. Not under No Hyborem or Basium.
+      Clan of Embers.
     - *The Sundering* (90, sharing the slot with Wrath; the owner's design, 2026-11-08): every
       civilization with more than 3 cities and a capital (not the Sheaim, the Infernals, the
       barbarians or crusade Hosts) loses the quarter of its cities farthest from its capital
@@ -1809,6 +1812,10 @@ flag.
   - **AI rule exemptions:** AI No Building Requirements and AI No Minimum Levels: the AI plays by
     the rules a human does (a unit with a minimum level is never trained; barbarians still skip
     the prerequisite building of a unit).
+- **No "No Hyborem or Basium" option** (the owner's decision, 2026-12-08: it added nothing;
+  save format 89). `GAMEOPTION_NO_HYBOREM_OR_BASIUM` (FFH2's "Compact Enforced") is gone: the
+  Infernals and the Mercurians can always enter the game (the Infernal Pact, the Mercurian Gate,
+  Hyborem at 75), and the Armageddon ending always has Infernals to hold Carcosa.
 - **No advanced start, no espionage** (the owner's request, 2026-11-10: no switch without a
   reason to exist; save format 32). A default game plays as before.
   - **`GAMEOPTION_ADVANCED_START` is gone**, and the advanced-start subsystem with it: no game

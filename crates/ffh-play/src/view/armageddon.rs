@@ -32,9 +32,9 @@ pub fn sides_text(g: &Game, p: PlayerId) -> String {
     }
     let s = g.player_sides(p);
     match (s.mortal, s.demonic) {
-        (true, true) => "You win by holding a lifeboat when the timer runs out, or when every lifeboat is razed.",
+        (true, true) => "You win by holding a lifeboat when the timer runs out. If nobody who wins that way holds one, you win with the demonic side.",
         (true, false) => "You win by holding a lifeboat when the timer runs out.",
-        (false, true) => "You win when every lifeboat is razed. Holding one does not win.",
+        (false, true) => "You win if nobody who wins by holding a lifeboat holds one when the timer runs out. Holding one does not win.",
         (false, false) => "You cannot win.",
     }
     .to_string()
@@ -57,7 +57,7 @@ pub fn ending_json(v: &Viewer) -> Json {
         }
         None => {
             lines.push(format!("At {ARMAGEDDON_COUNTER}: Armageddon begins, for {}.", turns(g.armageddon_timer_turns())));
-            if !a.hyborem_done && !g.is_option(GameOptionType::GAMEOPTION_NO_HYBOREM_OR_BASIUM) {
+            if !a.hyborem_done {
                 lines.push(format!("At {HYBOREM_COUNTER}: Hyborem is summoned, if nobody has summoned him."));
             }
             if g.max_turns() > 0 {
@@ -66,7 +66,6 @@ pub fn ending_json(v: &Viewer) -> Json {
             }
         }
     }
-    let protected = g.carcosa_protected_turns();
     let lifeboats = a.lifeboats.iter().map(|l| {
         let (x, y) = g.map.xy(l.plot);
         let city = g.map.plots[l.plot].plot_city.filter(|&c| g.cities.contains(c) && !l.razed);
@@ -82,7 +81,7 @@ pub fn ending_json(v: &Viewer) -> Json {
             }
             None => String::new(),
         };
-        let note = if l.kind == LifeboatKind::Carcosa && !l.razed && protected > 0 { format!("Cannot be razed for {}.", turns(protected)) } else { String::new() };
+        let note = if l.kind == LifeboatKind::Carcosa && !l.razed { "Cannot be razed.".to_string() } else { String::new() };
         crate::jobj! {
             "kind" => kind_label(g, l.kind, l.building),
             "city" => city.map(|c| crate::view::city_name(g, c)),
@@ -112,7 +111,7 @@ pub fn raze_own_refusal_text(r: RazeOwnRefusal) -> String {
         RazeOwnRefusal::NotDemonic => "Only the Infernals, the Scorched Host, the Sheaim, and a civilization of Hyborem's Contract raze their own cities.".to_string(),
         RazeOwnRefusal::NoCityRazing => "City razing is off in this game.".to_string(),
         RazeOwnRefusal::LastCity => "Your last city cannot be razed.".to_string(),
-        RazeOwnRefusal::CarcosaProtected(n) => format!("Carcosa cannot be razed for {}.", turns(n)),
+        RazeOwnRefusal::Carcosa => "Carcosa cannot be razed.".to_string(),
     }
 }
 
@@ -126,7 +125,7 @@ pub fn city_json(v: &Viewer, c: CityId) -> Json {
     let lifeboat = site.map(|l| {
         let label = kind_label(g, l.kind, l.building);
         if g.armageddon_began() {
-            let protected = if l.kind == LifeboatKind::Carcosa && g.carcosa_protected_turns() > 0 { format!(" Cannot be razed for {}.", turns(g.carcosa_protected_turns())) } else { String::new() };
+            let protected = if l.kind == LifeboatKind::Carcosa { " Cannot be razed.".to_string() } else { String::new() };
             format!("Lifeboat ({label}).{protected}")
         } else {
             format!("Lifeboat at {ARMAGEDDON_COUNTER} ({label}).")

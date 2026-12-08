@@ -447,7 +447,7 @@ impl Game {
                                     && self.cities[city].num_revolts[cultural_owner] >= self.d.defines.num_warning_revolts);
 
                             if flips {
-                                if self.is_option(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE) && self.players[cultural_owner].human {
+                                if self.is_option(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE) && self.players[cultural_owner].human && !self.city_raze_protected(city) {
                                     self.city_kill(city, true);
                                 } else {
                                     self.plot_set_owner(p, Some(cultural_owner), true, true); // will delete city

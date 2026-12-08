@@ -750,7 +750,7 @@ impl Game {
                 self.unit_set_weapons(u);
             }
             if self.unit_is_barbarian(u) && info.auto_raze && self.map.plots[plot].owner == Some(self.units[u].owner) {
-                if let Some(city) = self.map.plots[plot].plot_city {
+                if let Some(city) = self.map.plots[plot].plot_city.filter(|&c| !self.city_raze_protected(c)) {
                     self.city_kill(city, true);
                     // C++ keeps using `this` (a unit bumped to death by the razing would be
                     // a use-after-free there).

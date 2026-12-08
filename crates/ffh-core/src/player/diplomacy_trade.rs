@@ -347,6 +347,11 @@ impl Game {
             TradeableItem::TRADE_CITIES => {
                 let city_traded = player_city(self, p, item.data);
 
+                // Carcosa changes hands only by conquest (docs/ARMAGEDDON_ENDING.md).
+                if city_traded.is_some_and(|c| self.city_raze_protected(c)) {
+                    return false;
+                }
+
                 if let Some(c) = city_traded {
                     if self.city_liberation_player(c, false) == Some(who_to) {
                         return true;

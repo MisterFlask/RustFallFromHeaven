@@ -46,6 +46,10 @@ impl Game {
         // This game's: a plot reshaped is no longer Sea Ice (its freezing sets the flag after).
         self.map.plots[p].sea_ice = false;
 
+        // Carcosa's plot stays land (docs/ARMAGEDDON_ENDING.md: it can never be destroyed).
+        if plot_type == PlotType::PLOT_OCEAN && self.map.plots[p].plot_city.is_some_and(|c| self.cities.contains(c) && self.city_raze_protected(c)) {
+            return;
+        }
         if erase && (self.map.plots[p].plot_type == PlotType::PLOT_OCEAN || plot_type == PlotType::PLOT_OCEAN) {
             self.plot_erase(p);
         }

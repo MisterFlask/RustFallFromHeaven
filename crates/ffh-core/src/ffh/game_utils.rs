@@ -97,11 +97,6 @@ impl Game {
             }
         }
         if t("BUILDING_MERCURIAN_GATE") {
-            if let Some(o) = d.ty::<GameOptionType>("GAMEOPTION_NO_HYBOREM_OR_BASIUM") {
-                if self.is_option(o) {
-                    return Some(PyConstructRefusal::GameOption(o));
-                }
-            }
             if let Some(veil) = d.ty::<ReligionType>("RELIGION_THE_ASHEN_VEIL") {
                 if self.player_get_state_religion(owner) == Some(veil) {
                     return Some(PyConstructRefusal::StateReligion(veil));

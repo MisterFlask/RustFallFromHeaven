@@ -1319,19 +1319,17 @@ impl Game {
             }
         }
 
-        if !self.is_option(GameOptionType::GAMEOPTION_NO_HYBOREM_OR_BASIUM) {
-            let infernal_pact = d.t::<TechType>("TECH_INFERNAL_PACT");
-            if tech == infernal_pact {
-                if let Some(player) = p {
-                    let mut count = 0;
-                    for loop_team in self.team_ids() {
-                        if self.team_is_has_tech(loop_team, Some(infernal_pact)) {
-                            count += 1;
-                        }
+        let infernal_pact = d.t::<TechType>("TECH_INFERNAL_PACT");
+        if tech == infernal_pact {
+            if let Some(player) = p {
+                let mut count = 0;
+                for loop_team in self.team_ids() {
+                    if self.team_is_has_tech(loop_team, Some(infernal_pact)) {
+                        count += 1;
                     }
-                    if count == 1 {
-                        self.ev_infernal_pact(player);
-                    }
+                }
+                if count == 1 {
+                    self.ev_infernal_pact(player);
                 }
             }
         }
@@ -1584,6 +1582,48 @@ impl Game {
     pub fn infernals_arrive(&mut self, patron: Option<PlayerId>, plot: PlotIdx, pact: bool) -> PlayerId {
         let d = self.d;
         let best_plot = plot;
+        let infernal_player = self.infernals_new_player(patron, pact);
+
+        let (x, y) = self.map.xy(best_plot);
+        let north = Some(DirectionType::DIRECTION_NORTH);
+        let promotion = |name: &str| d.t::<PromotionType>(name);
+        let units: [(&str, &[&str]); 12] = [
+            ("UNIT_HYBOREM", &["PROMOTION_IMMORTAL"]),
+            ("UNIT_LONGBOWMAN", &["PROMOTION_MOBILITY1"]),
+            ("UNIT_LONGBOWMAN", &["PROMOTION_MOBILITY1"]),
+            ("UNIT_CHAMPION", &["PROMOTION_IRON_WEAPONS", "PROMOTION_MOBILITY1"]),
+            ("UNIT_CHAMPION", &["PROMOTION_IRON_WEAPONS", "PROMOTION_MOBILITY1"]),
+            ("UNIT_WORKER", &["PROMOTION_DEMON"]),
+            ("UNIT_IMP", &["PROMOTION_MOBILITY1"]),
+            ("UNIT_MANES", &[]),
+            ("UNIT_MANES", &[]),
+            ("UNIT_MANES", &[]),
+            ("UNIT_SETTLER", &["PROMOTION_STARTING_SETTLER", "PROMOTION_DEMON"]),
+            ("UNIT_SETTLER", &["PROMOTION_STARTING_SETTLER", "PROMOTION_DEMON"]),
+        ];
+        for (i, (unit, promotions)) in units.into_iter().enumerate() {
+            let new_unit = self.player_init_unit(infernal_player, d.t::<UnitType>(unit), x, y, None, north);
+            for &name in promotions {
+                self.unit_set_has_promotion(new_unit, promotion(name), true);
+            }
+            if i == 0 {
+                // Hyborem: `newUnit1.setHasCasted(true)` (field).
+                self.units[new_unit].has_casted = true;
+            }
+        }
+        // `if gc.getPlayer(iPlayer).isHuman()`: the TXT_KEY_POPUP_CONTROL_INFERNAL popup, whose
+        // `reassignPlayer` callback moves the human to the Infernals on "yes" (button 0).
+        if let (true, Some(p)) = (pact, patron) {
+            self.ev_offer_control(p, infernal_player);
+        }
+        infernal_player
+    }
+
+    /// The Infernals' new player, as they arrive ([`Self::infernals_arrive`]; also Carcosa's
+    /// holder when no Infernals live, docs/ARMAGEDDON_ENDING.md): it knows its patron's techs, or
+    /// the world's with no patron; makes peace with the barbarians; joins its patron's wars.
+    pub fn infernals_new_player(&mut self, patron: Option<PlayerId>, pact: bool) -> PlayerId {
+        let d = self.d;
         let world_techs = if patron.is_none() { crate::ffh::cards::world::world_techs(self) } else { Vec::new() };
         let hyborem = d.t::<LeaderHeadType>("LEADER_HYBOREM");
         let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
@@ -1623,39 +1663,6 @@ impl Game {
         // Card: The Falling of the Wings (docs/CARDS.md): -6 attitude between the Infernals and
         // the Scorched Host, when it is in play.
         new_civs_2::scorched_diplomacy(self, infernal_player);
-
-        let (x, y) = self.map.xy(best_plot);
-        let north = Some(DirectionType::DIRECTION_NORTH);
-        let promotion = |name: &str| d.t::<PromotionType>(name);
-        let units: [(&str, &[&str]); 12] = [
-            ("UNIT_HYBOREM", &["PROMOTION_IMMORTAL"]),
-            ("UNIT_LONGBOWMAN", &["PROMOTION_MOBILITY1"]),
-            ("UNIT_LONGBOWMAN", &["PROMOTION_MOBILITY1"]),
-            ("UNIT_CHAMPION", &["PROMOTION_IRON_WEAPONS", "PROMOTION_MOBILITY1"]),
-            ("UNIT_CHAMPION", &["PROMOTION_IRON_WEAPONS", "PROMOTION_MOBILITY1"]),
-            ("UNIT_WORKER", &["PROMOTION_DEMON"]),
-            ("UNIT_IMP", &["PROMOTION_MOBILITY1"]),
-            ("UNIT_MANES", &[]),
-            ("UNIT_MANES", &[]),
-            ("UNIT_MANES", &[]),
-            ("UNIT_SETTLER", &["PROMOTION_STARTING_SETTLER", "PROMOTION_DEMON"]),
-            ("UNIT_SETTLER", &["PROMOTION_STARTING_SETTLER", "PROMOTION_DEMON"]),
-        ];
-        for (i, (unit, promotions)) in units.into_iter().enumerate() {
-            let new_unit = self.player_init_unit(infernal_player, d.t::<UnitType>(unit), x, y, None, north);
-            for &name in promotions {
-                self.unit_set_has_promotion(new_unit, promotion(name), true);
-            }
-            if i == 0 {
-                // Hyborem: `newUnit1.setHasCasted(true)` (field).
-                self.units[new_unit].has_casted = true;
-            }
-        }
-        // `if gc.getPlayer(iPlayer).isHuman()`: the TXT_KEY_POPUP_CONTROL_INFERNAL popup, whose
-        // `reassignPlayer` callback moves the human to the Infernals on "yes" (button 0).
-        if let (true, Some(p)) = (pact, patron) {
-            self.ev_offer_control(p, infernal_player);
-        }
         infernal_player
     }
 

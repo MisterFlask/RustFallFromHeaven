@@ -945,7 +945,7 @@ impl Game {
 
     /// C++ `CvPlayer::canRaze(pCity)` (also Python `canRazeCity`).
     pub fn player_can_raze(&self, p: PlayerId, city: CityId) -> bool {
-        // Carcosa while it cannot be razed (docs/ARMAGEDDON_ENDING.md).
+        // Carcosa can never be razed (docs/ARMAGEDDON_ENDING.md).
         if self.city_raze_protected(city) {
             return false;
         }

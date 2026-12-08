@@ -3,11 +3,11 @@
 //! (docs/AI.md, "How AI changes are checked": a rules change gets something reasonable).
 //!
 //! Each civilization has a [`Stance`]: it holds a lifeboat and keeps it, it seeks one, or (the
-//! Infernals, a civilization of Hyborem's Contract) it wants every lifeboat razed. The stance
-//! feeds the machinery that already stops a rival near victory (`victory::plan`'s rival: the
-//! wars, the refused peace, the campaign's target) and adds what that lacks: Carcosa under its
-//! neutral garrison as a campaign target, the lifeboat's guard, what to do with a captured
-//! lifeboat, and the demonic side razing its own.
+//! Infernals, a civilization of Hyborem's Contract) it wants no lifeboat in a mortal's hands when
+//! the timer runs out: it razes the lifeboats it takes and guards Carcosa, which cannot be razed.
+//! The stance feeds the machinery that already stops a rival near victory (`victory::plan`'s
+//! rival: the wars, the refused peace, the campaign's target) and adds what that lacks: the
+//! lifeboat's guard, what to do with a captured lifeboat, and the demonic side razing its own.
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -35,7 +35,7 @@ pub const REACH: i32 = 40;
 /// the holder is more than this much stronger (with nothing else to win, the bar is low).
 pub const WAR_RATIO: i64 = 400;
 
-/// Is the team of `p` one that wins only the demonic way?
+/// Is `p` one that wins only the demonic way?
 fn demonic_only(g: &Game, p: PlayerId) -> bool {
     let s = g.player_sides(p);
     s.demonic && !s.mortal
@@ -108,21 +108,27 @@ pub fn city_bonus(g: &Game, p: PlayerId, c: CityId) -> i32 {
     }
 }
 
-/// Extra defenders city `c` keeps: a lifeboat its owner holds on to.
+/// Extra defenders city `c` keeps: a lifeboat its owner holds on to, or Carcosa in the demonic
+/// side's hands (it cannot be razed, so they win only by keeping it from the mortals).
 pub fn guard(g: &Game, c: CityId) -> i32 {
-    if g.armageddon_began() && g.city_is_lifeboat(c) && stance(g, g.cities[c].owner) == Stance::Hold {
+    if !g.armageddon_began() || !g.city_is_lifeboat(c) {
+        return 0;
+    }
+    let st = stance(g, g.cities[c].owner);
+    if st == Stance::Hold || (st == Stance::Destroy && g.city_raze_protected(c)) {
         LIFEBOAT_GUARD
     } else {
         0
     }
 }
 
-/// A captured lifeboat: razed by the demonic side, kept by everyone else. None for another city.
+/// A captured lifeboat: razed by the demonic side (but Carcosa, which nobody can raze), kept by
+/// everyone else. None for another city.
 pub fn raze_captured(g: &Game, p: PlayerId, c: CityId) -> Option<bool> {
     if !g.armageddon_began() || !g.city_is_lifeboat(c) || g.player_is_barbarian(p) {
         return None;
     }
-    Some(demonic_only(g, p))
+    Some(demonic_only(g, p) && !g.city_raze_protected(c))
 }
 
 /// The demonic side razes the lifeboats it holds once no other is left to take: they are its
