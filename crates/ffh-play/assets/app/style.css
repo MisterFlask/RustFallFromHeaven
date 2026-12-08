@@ -1273,6 +1273,7 @@ button.ti-spine:hover { background: rgba(240, 180, 67, 0.1); color: var(--c-gold
 .civic-option { display: flex; flex-direction: column; gap: 3px; }
 .civic-option h4 { margin-top: 0; display: flex; align-items: center; gap: 4px; }
 button.civic { display: flex; justify-content: space-between; align-items: center; gap: 6px; text-align: left; }
+button.civic .civic-text { display: contents; }
 button.civic.current { border-color: var(--c-olive); background: var(--c-moss-dk); }
 button.civic.chosen { border-color: var(--c-bone); background: var(--c-coal); color: var(--c-vellum); }
 .civic-summary { margin-top: 10px; }

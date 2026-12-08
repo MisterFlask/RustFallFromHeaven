@@ -718,8 +718,12 @@ html.iso .cplot { font: 400 20px/22px var(--iso-font); }
 html.iso .cplot .yields { flex-direction: column; align-items: flex-start; gap: 0; }
 html.iso .cplot .ccity { position: absolute; top: 0; left: 4px; }
 html.iso .city-cols { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); }
-html.iso button.civic { display: flex; flex-direction: column; align-items: flex-start; gap: 0; text-align: left; }
-html.iso button.civic > :not(:first-child) { color: var(--iso-dim); font-weight: 400; }
+/* A civic: its own icon (when it has one) at left, its name over its upkeep. */
+html.iso button.civic { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; }
+html.iso button.civic .civic-icon { flex: none; }
+html.iso button.civic .civic-text { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; }
+html.iso button.civic .civic-text > :not(:first-child) { color: var(--iso-dim); font-weight: 400; }
+html.iso button.civic[disabled] .civic-icon { opacity: 0.45; filter: grayscale(0.7); }
 html.iso .civics { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 html.iso .modal[data-tag="keys"] { width: min(900px, 100%); }
 html.iso button.build { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; justify-items: start; text-align: left; }

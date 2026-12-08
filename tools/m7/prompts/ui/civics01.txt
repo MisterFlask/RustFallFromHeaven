@@ -1,0 +1,16 @@
+civic_despotism: a heavy iron crown with sharp spikes resting on a clenched fist
+civic_city_states: three small separate stone towers side by side, each with its own pennant
+civic_god_king: a golden crowned head seen from the front with a radiant sunburst halo behind it
+civic_aristocracy: a jewelled noble's coronet resting on a red velvet cushion with tassels
+civic_theocracy: a tall priest's mitre bearing a golden holy star
+civic_republic: a stone ballot urn with a rolled scroll being dropped into it
+civic_religion: an open holy book with a lit candle standing beside it
+civic_pacifism: a white dove in flight carrying a green olive branch
+civic_nationhood: a large waving banner on a tall pole planted in the ground
+civic_sacrifice_the_weak: a curved ritual dagger above a grey altar stone with a red drop
+civic_social_order: a balanced pair of golden scales
+civic_consumption: a brimming golden goblet beside a roast leg of meat
+civic_scholarship: a feather quill crossing an unrolled parchment scroll
+civic_liberty: a broken iron shackle with its chain snapped in two
+civic_crusade: a sword pointing up crossed with a pennant bearing a holy star
+civic_tribalism: a carved wooden tribal totem mask with feathers on top

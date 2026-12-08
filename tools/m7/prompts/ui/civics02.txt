@@ -1,0 +1,16 @@
+civic_apprenticeship: a wooden training dummy with a small wooden sword stuck in it
+civic_slavery: a closed iron shackle on a heavy chain with a coiled whip
+civic_arete: a green laurel wreath encircling a shining golden star
+civic_military_state: a crested soldier's helmet above two crossed spears
+civic_caste_system: a stepped pyramid of three distinct tiers in three colours
+civic_guilds: a crossed hammer and tongs over a small heraldic shield
+civic_decentralization: four short arrows pointing outward from an empty centre in four directions
+civic_agrarianism: a golden wheat sheaf with a sickle leaning against it
+civic_conquest: a war banner planted on a hilltop with a sword stuck in the ground beside it
+civic_mercantilism: a closed treasure chest bound in iron with a padlock and gold coins
+civic_foreign_trade: a small merchant sailing ship with a gold coin above its sail
+civic_guardian_of_nature: a green oak leaf on a round wooden shield
+civic_no_membership: an empty high-backed chair
+civic_overcouncil: a round council table with a radiant golden sun rising above it
+civic_undercouncil: a round council table with a violet crescent moon and a watching eye above it
+revolution: two curved arrows chasing each other in a circle around a small crown

@@ -9,7 +9,7 @@ import { h, toast, typeIconOf, tapModes, coarse, padMode, errorText } from "./do
 import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
 import { render as markup } from "./markup.js";
-import { isoSkin, isoIcon, unlockIcon } from "./isoui.js";
+import { isoSkin, isoIcon, isoCivicIcon, unlockIcon } from "./isoui.js";
 import { infoTip } from "./infotips.js";
 import { remindersNode } from "./keywords.js";
 import { withCalc } from "./calc.js";
@@ -1037,8 +1037,13 @@ export async function openCivics() {
                 load();
               },
             },
-            h("span", dname("CivicType", x.civic)),
-            h("span.dim", `${x.upkeep} gold${x.current ? " · now" : ""}`),
+            // Its own icon under the HD-2D skin, beside its name and upkeep.
+            isoSkin() ? isoCivicIcon(x.civic, { px: 32, cls: "civic-icon" }) : null,
+            h(
+              "span.civic-text",
+              h("span", dname("CivicType", x.civic)),
+              h("span.dim", `${x.upkeep} gold${x.current ? " · now" : ""}`),
+            ),
           );
         }),
       ),
@@ -1055,9 +1060,10 @@ export async function openCivics() {
         )
       : h("div.civic-summary.dim", `Upkeep ${c.upkeep} gold per turn.${c.anarchy ? ` Anarchy: ${turns(c.anarchy)}.` : ""}${c.revolution_timer ? ` Next revolution in ${turns(c.revolution_timer)}.` : ""} Pick civics to see the change.`);
     m.setBody(h("div.civics", columns), summary);
+    const revolutionIcon = isoSkin() ? isoIcon("revolution", { px: 16 }) : null;
     m.setButtons([
       {
-        label: "Revolution!",
+        label: revolutionIcon ? [revolutionIcon, " Revolution!"] : "Revolution!",
         primary: true,
         disabled: !p?.valid,
         onClick: async () => {

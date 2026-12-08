@@ -116,6 +116,13 @@ export function isoBuildingIcon(type, { px = 32, title, cls } = {}) {
   return isoIcon(`building_${type.replace(/^BUILDING_/, "").toLowerCase()}`, { px, title, cls });
 }
 
+/** A civic's own M7 icon (`ui_civic_<type>`, CIVIC_ dropped, lower case; `civic` a CivicType index or
+ *  name) at `px` CSS px, or null when it has none. */
+export function isoCivicIcon(civic, { px = 32, title, cls } = {}) {
+  const t = typeof civic === "number" ? tname("CivicType", civic) : civic;
+  return t ? isoIcon(`civic_${String(t).replace(/^CIVIC_/, "").toLowerCase()}`, { px, title, cls }) : null;
+}
+
 const ROMAN = ["", "I", "II", "III", "IV", "V"];
 
 /** The promotions whose seal is another's icon (they have none of their own). */
@@ -227,7 +234,7 @@ export function actionIcon(a, px = 40) {
 
 /** The icon of something a tech unlocks (the `techs` query's `unlocks`: `kind` "units",
  *  "builds", "buildings", "religions", "civics" or "mana", `type` its index), 32 CSS px: a unit's
- *  map figure, a build's map sprite, a mana sphere's deposit sprite, a building's or a religion's icon of the 2D art (as the city screen
+ *  map figure, a build's map sprite, a mana sphere's deposit sprite, a civic's own icon, a building's or a religion's icon of the 2D art (as the city screen
  *  lists them), else the interface icon of its kind. */
 export function unlockIcon(kind, type) {
   if (kind === "units") {
@@ -244,6 +251,9 @@ export function unlockIcon(kind, type) {
     return isoIcon(b.icon, { px: 32 });
   } else if (kind === "buildings" || kind === "religions") {
     const art = typeIconOf(kind === "buildings" ? "building" : "religion", type, 16);
+    if (art) return art;
+  } else if (kind === "civics") {
+    const art = isoCivicIcon(type, { px: 32 });
     if (art) return art;
   } else if (kind === "mana") {
     // A mana sphere that counts from the tech: its deposit's map sprite.
