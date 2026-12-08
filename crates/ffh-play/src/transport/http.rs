@@ -99,6 +99,7 @@ pub const ASSETS: &[(&str, &str, &str)] = &[
     ("app/explore.js", JS, include_str!("../../assets/app/explore.js")),
     ("app/screens.js", JS, include_str!("../../assets/app/screens.js")),
     ("app/title.js", JS, include_str!("../../assets/app/title.js")),
+    ("app/title_doom.js", JS, include_str!("../../assets/app/title_doom.js")),
     ("app/hud.js", JS, include_str!("../../assets/app/hud.js")),
     ("app/hotkeys.js", JS, include_str!("../../assets/app/hotkeys.js")),
     ("app/gamepad.js", JS, include_str!("../../assets/app/gamepad.js")),

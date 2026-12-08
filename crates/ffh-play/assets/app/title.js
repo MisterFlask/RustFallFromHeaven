@@ -2,30 +2,41 @@
 // there is no game (Continue, New game, Load game, How to play, Options), fades out when a game is
 // running, and comes back from the game menu's "Main menu" (then with Resume). Behind it, the HD-2D
 // map (docs/HD2D.md) as a picture (`title/hd2d.webp`: a scene of a played game rendered by the
-// HD-2D renderer, borders off; docs/HD2D.md §7), drifting slowly; prefers-reduced-motion keeps it
-// still. A picture, not the live renderer: the front page needs no game and compiles no shaders.
+// HD-2D renderer, borders off; docs/HD2D.md §7), drifting slowly, and over it the world falling to
+// Hell as a slow time-lapse (title_doom.js: one small shader over the picture); prefers-reduced-
+// motion keeps it still. A picture, not the live map renderer: the front page needs no game.
 
 import * as api from "./api.js";
 import { S } from "./state.js";
 import { h } from "./dom.js";
 import { look, UI } from "./look.js";
 import { saveTurn, whenText } from "./screens.js";
+import { titleDoom } from "./title_doom.js";
 
 /** The backdrop's picture. */
 const BACKDROP = new URL("./title/hd2d.webp", import.meta.url).href;
 
-/** The backdrop: the picture, its drift (style.css `title-drift`) paused while the screen is hidden. */
+/** The backdrop: the picture, its drift (style.css `title-drift`) and the time-lapse of the world
+ *  falling to Hell over it (title_doom.js, where WebGL runs in hardware and motion is welcome),
+ *  paused while the screen is hidden. */
 class Backdrop {
   constructor(el) {
     this.el = el;
+    try {
+      this.doom = titleDoom(el, el.querySelector("img.title-picture"));
+    } catch {
+      this.doom = null;
+    }
   }
 
   start() {
     this.el.classList.add("drifting");
+    this.doom?.start();
   }
 
   stop() {
     this.el.classList.remove("drifting");
+    this.doom?.stop();
   }
 }
 
@@ -51,7 +62,6 @@ export function initTitle(handlers) {
     h(
       "div.title-column",
       h("div.title-logo.pending", { role: "heading", "aria-level": "1" }, h("span.title-logo-text", "Fall from Heaven")),
-      h("p.title-tagline", "Turn-based fantasy strategy: build a civilization, master the spheres of magic, and decide whether the world ends."),
       h("nav.title-menu", { "aria-label": "Main menu" }),
       h("p.title-status", { "aria-live": "polite" }),
     ),
