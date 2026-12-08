@@ -11585,7 +11585,7 @@ TXT_KEY_SPELL_DISPEL	[ICON_BULLET]Removes beneficial spell effects from enemy un
 TXT_KEY_SPELL_DISPEL_MAGIC	Dispel Magic
 TXT_KEY_SPELL_DISPEL_MAGIC_HELP	[ICON_BULLET]Removes dispellable promotions from units within 2 plots
 TXT_KEY_SPELL_DISRUPT	Disrupt
-TXT_KEY_SPELL_DISRUPT_HELP	[ICON_BULLET]Causes unhappiness and decreases the culture of the city[NEWLINE][ICON_BULLET]Can Convert cities without culture
+TXT_KEY_SPELL_DISRUPT_HELP	[ICON_BULLET]Causes unhappiness and decreases the culture of the city[NEWLINE][ICON_BULLET]Converts a city whose owner has no culture left in it (not with No City Flipping From Culture)
 TXT_KEY_SPELL_DIVINE_RETRIBUTION	Divine Retribution
 TXT_KEY_SPELL_DIVINE_RETRIBUTION_HELP	[ICON_BULLET]Does Damage to all the worlds Demonic and Undead units
 TXT_KEY_SPELL_DOMINATION	Domination

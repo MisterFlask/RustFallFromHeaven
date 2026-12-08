@@ -365,6 +365,8 @@ html.iso.hd2d .iso-gallery.dense button.unit-chip.portrait:hover:not([disabled])
 }
 html.iso .iso-gallery button.unit-chip.portrait:hover:not([disabled]) { border-color: var(--iso-gold-lt); box-shadow: 0 0 0 2px #0c0703, 0 0 6px rgba(255, 229, 140, 0.7); }
 html.iso button.unit-chip.cargo { border-style: dashed; }
+/* The strip's selected unit (one selected: the strip holds every unit of the plot). */
+html.iso button.unit-chip.selected { border-color: var(--iso-gold-lt); box-shadow: 0 0 0 1px #0c0703, 0 0 6px rgba(255, 229, 140, 0.75); }
 html.iso .unit-chip .figure { margin-bottom: 6px; image-rendering: auto; }
 html.iso .unit-chip .chip-abbr { margin: auto; color: #fff8e4; }
 html.iso .unit-chip .chip-hp { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 4px; background: #0c0703; }

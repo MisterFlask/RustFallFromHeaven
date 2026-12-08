@@ -143,7 +143,9 @@ async function main() {
   if (q.get("targets")) view.overlay.targets = pts("targets");
   if (q.get("path")) view.overlay.path = { ok: true, attack: q.get("attack") === "1", declare_war_team: null, nodes: pts("path").map(([x, y], k) => ({ x, y, turns: k })) };
   if (q.get("select") && view.overlay.sel) {
-    const here = S.view.units.filter((u) => u.x === view.overlay.sel.x && u.y === view.overlay.sel.y);
+    // (`select=1`: every unit on the plot; `select=UNIT_SETTLER`: the units of that type there.)
+    const only = q.get("select").startsWith("UNIT_") ? q.get("select") : null;
+    const here = S.view.units.filter((u) => u.x === view.overlay.sel.x && u.y === view.overlay.sel.y && (!only || S.data.tables.UnitType[u.type]?.type === only));
     S.sel = { units: here.map((u) => u.id), x: view.overlay.sel.x, y: view.overlay.sel.y };
     view.overlay.units = S.sel.units;
   }

@@ -1937,7 +1937,7 @@ function automated(u) {
  *  the painted meadow; a click opens its card, Ctrl-click takes it out of the selection), else a
  *  chip of the strip (the units not selected: a click selects its group, Ctrl-click adds it). Its
  *  tooltip is short (`shortTip`); the whole card is the gallery's dialog. */
-function unitChip(u, { portrait = false, px = portrait ? 48 : 34 } = {}) {
+function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = false } = {}) {
   const name = u.name ?? dname("UnitType", u.type);
   const act = activityOf(u);
   const mark = u.promo_ready
@@ -1953,8 +1953,9 @@ function unitChip(u, { portrait = false, px = portrait ? 48 : 34 } = {}) {
     `button.unit-chip${portrait ? ".portrait" : ""}`,
     {
       "data-unit": u.id,
-      class: u.transport !== null && u.transport !== undefined ? "cargo" : undefined,
+      class: [u.transport !== null && u.transport !== undefined ? "cargo" : "", selected ? "selected" : ""].filter(Boolean).join(" ") || undefined,
       "aria-label": portrait ? `${name}: its unit card` : name,
+      "aria-pressed": portrait ? undefined : selected ? "true" : "false",
       tip: () => shortTip(u, portrait ? (touchy() ? "Tap: its card." : TILE_HINT) : touchy() ? "Tap: select its group." : CHIP_HINT),
       onclick: portrait ? (ev) => pickTile(u, ev) : (ev) => pickUnit(u, ev),
     },
@@ -2211,9 +2212,10 @@ export function renderPanel() {
  *  `openUnitCard`), its name and its numbers two by two with its promotions' seals under them.
  *  Several selected: a gallery of their portraits, grouped by squad (a click on one opens its
  *  card). Then the stack's buttons over its orders as icon tiles, over a description of the one
- *  pointed at (spells, promotions and upgrades as labelled buttons under them). The plot's other
- *  units of ours (not selected) are a strip of icons over the card (Civ4's); on a small screen the
- *  strip stays in the card, under the gallery (iso.css). */
+ *  pointed at (spells, promotions and upgrades as labelled buttons under them). The plot's units of
+ *  ours are a strip of icons over the card (Civ4's): with one selected all of them, it lit; with
+ *  several, the ones not selected. On a small screen the strip stays in the card, under the gallery
+ *  (iso.css). */
 function renderCard({ own, ordered, r, details, lead, promotions, tools, status, hint, way, others, x, y }) {
   const city = cityAt(x, y);
   if (city && city.owner === me()?.player) focusOn(city.id);
@@ -2265,8 +2267,12 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
   const portraits = !one && selected.length ? grouped(selected, (u) => unitChip(withDetails(u), { portrait: true, px: dense ? 34 : 48 })) : null;
   const gallery = portraits ? h(`div.iso-gallery${dense ? ".dense" : ""}`, { role: "group", "aria-label": "The selected units" }, portraits.nodes) : null;
   if (gallery && portraits.squads) wireStripDrag(gallery);
-  const chips = rest.length ? grouped(rest, (u) => unitChip(withDetails(u))) : null;
-  const strip = chips ? h("div.iso-strip", { role: "group", "aria-label": "The units here not selected" }, h("span.strip-label", "Not selected"), chips.nodes) : null;
+  // With one unit selected (its portrait), the strip holds every unit of the plot, the selected one
+  // lit, so a unit in no squad (a settler) shows beside the squads it stands with; with several
+  // (the gallery), the others.
+  const stripUnits = one ? (ordered.length > 1 ? ordered : []) : rest;
+  const chips = stripUnits.length ? grouped(stripUnits, (u) => unitChip(withDetails(u), { selected: S.sel.units.includes(u.id) })) : null;
+  const strip = chips ? h("div.iso-strip", { role: "group", "aria-label": one ? "The units here" : "The units here not selected" }, h("span.strip-label", one ? "Here" : "Not selected"), chips.nodes) : null;
   if (strip && chips.squads) wireStripDrag(strip);
   const tiles = [];
   const listed = [];

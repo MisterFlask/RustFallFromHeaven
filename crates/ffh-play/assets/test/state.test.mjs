@@ -23,6 +23,11 @@ const view = {
     { id: 2, team: 1, name: "Hyborem", barbarian: false },
     { id: 7, team: 7, name: "Barbarian", barbarian: true },
   ],
+  owners: [
+    { id: 2, leader: "Hyborem", civ: "Infernal" },
+    { id: 6, leader: "Cassiel", civ: "Grigori" },
+    { id: 7, leader: null, civ: "Barbarians" },
+  ],
   cities: [{ id: 4, owner: 0, x: 3, y: 3, name: "Home", capital: true }],
   units: [
     { id: 10, owner: 0, type: 0, x: 3, y: 3, group: 100 },
@@ -63,6 +68,12 @@ test("view lookups", () => {
   assert.equal(St.playerName(0), "Cardith");
   assert.equal(St.playerName(2), "Hyborem");
   assert.equal(St.playerName(5), "Player 5");
+  // A player not met whose units are in sight: named by the view's owners.
+  assert.equal(St.playerName(6), "Cassiel");
+  // The map's owner labels: leader and civilization, the barbarians' civilization alone.
+  assert.deepEqual(St.ownerLines(2), ["Hyborem", "Infernal"]);
+  assert.deepEqual(St.ownerLines(7), ["Barbarians"]);
+  assert.deepEqual(St.ownerLines(5), []);
   assert.equal(St.teamName(1), "Basium & Hyborem");
   assert.equal(St.teamName(0), "your team");
   assert.equal(St.teamName(9), "Team 9");

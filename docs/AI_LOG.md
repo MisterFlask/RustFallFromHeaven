@@ -538,14 +538,12 @@ base on seeds 1-24, at turn 200 and the last turn ("All four, on the new base", 
      (`((new - current) / 4).clamp(0, 2000)`) falls to about 0 for the Labor, Economy and Cultural
      Values techs, and the card hooks' fixed bonuses (`cards_economy.rs`), calibrated against the
      XML weights, now decide options. Not counted.
-   - *Held off master (2026-12-07).* Alone against `1c9c37e0` (seeds 1-8) the cities captured by
-     barbarians fell 27 -> 20, eliminations 11 -> 4, turn-200 research +14%. But it fails
-     `ffh-play`'s `t1_scripted_bot_games`: on seed 3 the Balseraphs' Loki casts Disrupt
-     (`spell_disrupt`, a peaceful flip) on 5 of the bot's cities in turns 94-117, and the
-     barbarians (at war with everyone from turn 0) take the last two by turn 149, so the STEADY game
-     ends a turn early. No rule changed; the games did. Whether STEADY should also shut out Disrupt
-     against the human (or the test read a peaceful elimination as a valid end) is the decision
-     to take before this goes to master.
+   - *On master (2026-12-08).* Alone against `1c9c37e0` (seeds 1-8) the cities captured by
+     barbarians fell 27 -> 20, eliminations 11 -> 4, turn-200 research +14%. It first failed
+     `ffh-play`'s `t1_scripted_bot_games`: on seed 3 the Balseraphs' Loki cast Disrupt on 5 of the
+     bot's cities in an always-peace game. Disrupt's conversion is a flip from culture, so No City
+     Flipping From Culture now stops it (a rules change, docs/PORTING.md) and the tests' STEADY
+     options set that option.
    - *Merged with the gold's function (2026-12-07, on the dev branch past master):* the derived
      options read a gold as `valuation::gold_points` over `CIVIC_POINT` (the building scale's gold
      from the finance state, 8 at the slider's top and more in a deficit) in place of the 80 / 160

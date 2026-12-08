@@ -1420,7 +1420,9 @@ fn spell_disrupt(g: &mut Game, caster: UnitId, _call: &PyCall) {
     if rnd != 0 {
         g.city_change_culture(c, p2, -rnd, true, true);
     }
-    if g.city_culture(c, p2) < 1 {
+    // Change from FFH2: the conversion is a flip from culture, so "No City Flipping From
+    // Culture" stops it too (the culture loss and the anger stay; docs/PORTING.md).
+    if g.city_culture(c, p2) < 1 && !g.is_option(GameOptionType::GAMEOPTION_NO_CITY_FLIPPING) {
         g.player_acquire_city(p, c, false, false, true);
         g.players[p2].ai_attitude_extra[p] -= 4;
     }

@@ -492,6 +492,8 @@ export function squads(data) {
     ...at(1, 6, [["UNIT_WARRIOR", 0, 1]]),
     ...at(3, 6, [["UNIT_SWORDSMAN", 0, 1], ["UNIT_ARCHER", 0, 4]]),
     ...at(5, 6, [["UNIT_AXEMAN", 0, 0], ["UNIT_SWORDSMAN", 0, 1], ["UNIT_WARRIOR", 0, 2]]),
+    // A settler escorted by that squad: it stands in no squad, in a file at the squad's right.
+    { owner: 0, type: "UNIT_SETTLER", x: 5, y: 6 },
     ...at(7, 6, [["UNIT_SWORDSMAN", 0, 0], ["UNIT_AXEMAN", 0, 1], ["UNIT_SWORDSMAN", 0, 2], ["UNIT_ARCHER", 0, 3], ["UNIT_ARCHER", 0, 4]]),
     ...at(9, 6, [["UNIT_HORSEMAN", 0, 0], ["UNIT_AXEMAN", 0, 1], ["UNIT_CHARIOT", 0, 2], ["UNIT_ARCHER", 0, 6], ["UNIT_ADEPT", 0, 7], ["UNIT_LONGBOWMAN", 0, 8]]),
     ...at(1, 3, [["UNIT_WAR_ELEPHANT", 0, 0, true], ["UNIT_SWORDSMAN", 0, 2], ["UNIT_ARCHER", 0, 4]]),
