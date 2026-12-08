@@ -6,10 +6,11 @@
 //!   at [`HYBOREM_COUNTER`] if nobody has summoned him.
 //! - **At 100** ([`Game::armageddon_begin`]): the ending is irreversible (the counter no longer
 //!   moves), a timer starts, the most legendary city is locked as a lifeboat, and Carcosa rises.
-//!   Only conquest stays of the other victories.
-//! - **The end** ([`Game::armageddon_test_victory`]): the mortal victory to every team that holds
-//!   a lifeboat when the timer runs out; the demonic victory once no lifeboat stands; at the
-//!   turn limit without Armageddon, the Elohim, or else the highest score.
+//!   Only conquest stays of the other victories. Carcosa rises for the Infernals (created if none
+//!   live) and can never be razed.
+//! - **The end** ([`Game::armageddon_test_victory`]): when the timer runs out, the mortal victory
+//!   to every team that holds a lifeboat; if none does, the demonic victory to the demonic side;
+//!   at the turn limit without Armageddon, the Elohim, or else the highest score.
 //!
 //! A lifeboat is a plot: the city standing on it is the lifeboat, whoever owns it, until a city
 //! there is destroyed.
@@ -29,11 +30,9 @@ pub const LIFEBOAT_COUNTER: i32 = 20;
 /// The timer is the doom clock's length divided by this (100 turns at Normal), and the turn
 /// limit the clock's length plus the timer (400 at Normal).
 pub const TIMER_DIVISOR: i32 = 3;
-/// The share of the timer, in percent, during which Carcosa cannot be razed (30 turns of 100).
-pub const CARCOSA_PROTECTED_PERCENT: i32 = 30;
 /// Carcosa's population when it rises (above 1: a city that never grew is razed when taken).
 pub const CARCOSA_POPULATION: i32 = 6;
-/// Carcosa's neutral garrison: this many of the best land unit in the world.
+/// Carcosa's garrison, the Infernals': this many of the best land unit in the world.
 pub const CARCOSA_GARRISON: usize = 8;
 /// Carcosa is joined to at most this many landmasses.
 pub const CARCOSA_BRIDGES: usize = 4;
@@ -84,7 +83,8 @@ pub struct Armageddon {
 pub struct Sides {
     /// Wins by holding a lifeboat when the timer runs out.
     pub mortal: bool,
-    /// Wins when the last lifeboat is razed.
+    /// Wins when the timer runs out and no civilization that can win the mortal victory holds a
+    /// lifeboat.
     pub demonic: bool,
 }
 
@@ -99,8 +99,8 @@ pub enum RazeOwnRefusal {
     NoCityRazing,
     /// Its last city.
     LastCity,
-    /// Carcosa, for this many more turns.
-    CarcosaProtected(i32),
+    /// Carcosa, which nobody can raze.
+    Carcosa,
 }
 
 fn civ(d: &GameData, name: &str) -> Option<CivilizationType> {
@@ -129,15 +129,6 @@ impl Game {
     /// The turns left on the timer (0 on its last turn's end); `None` before 100.
     pub fn armageddon_turns_left(&self) -> Option<i32> {
         self.armageddon.began.map(|b| (b + self.armageddon.timer - self.game_turn()).max(0))
-    }
-
-    /// The turns for which Carcosa still cannot be razed (0: it can be, or the timer has not
-    /// started).
-    pub fn carcosa_protected_turns(&self) -> i32 {
-        match self.armageddon.began {
-            Some(b) => (b + self.armageddon.timer * CARCOSA_PROTECTED_PERCENT / 100 - self.game_turn()).max(0),
-            None => 0,
-        }
     }
 
     // ------------------------------------------------------------------ lifeboats
@@ -175,14 +166,16 @@ impl Game {
         self.armageddon.lifeboats.iter().any(|l| !l.razed && l.kind == LifeboatKind::Carcosa && l.plot == plot)
     }
 
-    /// Carcosa while it cannot be razed (the first part of the timer).
+    /// A city nobody can raze, destroy, move, trade or give away: Carcosa. It changes hands only
+    /// by conquest (or a culture flip).
     pub fn city_raze_protected(&self, c: CityId) -> bool {
-        self.carcosa_protected_turns() > 0 && self.city_is_carcosa(c)
+        self.city_is_carcosa(c)
     }
 
     /// The team a lifeboat on `plot` counts for: its city's owner's team, or that team's master
-    /// when it is a vassal (a vassal never wins; what it holds is its master's). `None` for the
-    /// barbarians' (Carcosa's neutral garrison) and with no city.
+    /// when it is a vassal that could win the mortal victory itself (a vassal never wins; what it
+    /// holds is its master's). A demonic-only vassal's lifeboat stays its own, so it counts for
+    /// nobody's mortal victory. `None` for the barbarians' and with no city.
     pub fn lifeboat_holder(&self, plot: PlotIdx) -> Option<TeamId> {
         let c = self.map.plots[plot].plot_city.filter(|&c| self.cities.contains(c))?;
         let owner = self.cities[c].owner;
@@ -190,6 +183,9 @@ impl Game {
             return None;
         }
         let team = self.players[owner].team;
+        if !self.player_sides(owner).mortal {
+            return Some(team);
+        }
         Some(self.team_master(team).unwrap_or(team))
     }
 
@@ -295,14 +291,14 @@ impl Game {
         if !self.player_sides(p).demonic {
             return Some(RazeOwnRefusal::NotDemonic);
         }
+        if self.city_raze_protected(c) {
+            return Some(RazeOwnRefusal::Carcosa);
+        }
         if self.is_option(GameOptionType::GAMEOPTION_NO_CITY_RAZING) {
             return Some(RazeOwnRefusal::NoCityRazing);
         }
         if self.players[p].num_cities() <= 1 {
             return Some(RazeOwnRefusal::LastCity);
-        }
-        if self.city_raze_protected(c) {
-            return Some(RazeOwnRefusal::CarcosaProtected(self.carcosa_protected_turns()));
         }
         None
     }
@@ -336,6 +332,12 @@ impl Game {
         }
     }
 
+    /// The living Infernals (the first, with several).
+    pub fn infernal_player(&self) -> Option<PlayerId> {
+        let infernal = civ(self.d, "CIVILIZATION_INFERNAL")?;
+        self.civ_player_ids().find(|&p| self.players[p].alive && self.player_get_civilization_type(p) == Some(infernal))
+    }
+
     /// Has a civilization of the Infernals ever been in this game?
     fn infernals_ever(&self) -> bool {
         let infernal = civ(self.d, "CIVILIZATION_INFERNAL");
@@ -365,11 +367,11 @@ impl Game {
         candidates.map(|q| (self.nearest_distance(q, &capitals), std::cmp::Reverse(q))).max().map(|(_, q)| q.0)
     }
 
-    /// Hyborem is summoned with no summoner, if the Infernals were never in the game (and the
-    /// option without them is off): they arrive on unowned land as far as possible from every
-    /// capital, or on owned land if there is none, knowing the world's techs.
+    /// Hyborem is summoned with no summoner, if the Infernals were never in the game: they arrive
+    /// on unowned land as far as possible from every capital, or on owned land if there is none,
+    /// knowing the world's techs.
     fn armageddon_summon_hyborem(&mut self) {
-        if self.is_option(GameOptionType::GAMEOPTION_NO_HYBOREM_OR_BASIUM) || self.infernals_ever() {
+        if self.infernals_ever() {
             return;
         }
         if civ(self.d, "CIVILIZATION_INFERNAL").is_none() {
@@ -392,7 +394,7 @@ impl Game {
         self.armageddon.timer = self.armageddon_timer_turns();
         let timer = self.armageddon.timer;
         self.log.msg_to(turn, Audience::Everyone, || {
-            format!("Armageddon. The world ends in {timer} turns. Hold a lifeboat when the timer runs out to win; the demonic side wins if every lifeboat is razed.")
+            format!("Armageddon. The world ends in {timer} turns. Hold a lifeboat when the timer runs out to win; if nobody who can win that way holds one, the demonic side wins.")
         });
 
         // The most legendary city, locked now.
@@ -499,7 +501,8 @@ impl Game {
 
     /// Carcosa rises: its site and the water around it become a small landmass, joined by land
     /// bridges one tile wide (which ships may enter) to the nearest major landmasses; the city is
-    /// founded there for the barbarians, with a garrison, and shown to everyone.
+    /// founded there for the Infernals (a new Infernal player when none live), with a garrison,
+    /// and shown to everyone.
     pub fn carcosa_rise(&mut self) {
         let Some((site, water)) = self.carcosa_site() else { return };
         let (sx, sy) = self.map.xy(site);
@@ -574,21 +577,25 @@ impl Game {
             self.armageddon.bridges = bridges;
         }
 
-        // The city, the barbarians': a neutral garrison holds it until somebody takes it.
-        let barbarian = self.barbarian_player();
-        let c = self.player_init_city(barbarian, sx, sy, true, true);
+        // The city, the Infernals': their garrison holds it until somebody takes it.
+        let Some(holder) = self.infernal_player().or_else(|| civ(self.d, "CIVILIZATION_INFERNAL").map(|_| self.infernals_new_player(None, false))) else { return };
+        let c = self.player_init_city(holder, sx, sy, true, true);
         if !self.cities.contains(c) {
             return;
         }
         self.cities[c].name = "Carcosa".to_string();
         self.city_set_population(c, CARCOSA_POPULATION);
         self.armageddon.lifeboats.push(Lifeboat { kind: LifeboatKind::Carcosa, building: None, plot: site, razed: false });
-        let d = self.d;
         let unit = self.carcosa_garrison_unit();
         if let Some(unit) = unit {
             for _ in 0..CARCOSA_GARRISON {
-                self.player_init_unit(barbarian, unit, sx, sy, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+                self.player_init_unit(holder, unit, sx, sy, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
             }
+        }
+        // Founded outside its owner's turn: a governed city chooses its production at once, so
+        // that it never reaches a turn's end without (as `city_governance_acquired`).
+        if self.cities.contains(c) && self.city_is_governed(c) && !self.players[holder].turn_active && self.cities[c].order_queue.is_empty() {
+            self.city_choose_production(c, None, None, None, false, false);
         }
 
         // Everyone sees where it is.
@@ -601,9 +608,8 @@ impl Game {
             }
         }
         let turn = self.game_turn();
-        let protected = self.carcosa_protected_turns();
         self.log.msg_to_at(turn, Audience::Everyone, (sx, sy), LogMark::City, || {
-            format!("Carcosa rises{}. It is a lifeboat, held by a neutral garrison; it cannot be razed for {protected} turns.", if water { " from the sea" } else { "" })
+            format!("Carcosa rises{}. It is a lifeboat, held by the Infernals. It cannot be razed.", if water { " from the sea" } else { "" })
         });
     }
 
@@ -618,7 +624,8 @@ impl Game {
         out
     }
 
-    /// The teams that win the demonic victory when the last lifeboat falls, in team order.
+    /// The teams that win the demonic victory when the timer runs out and nobody wins the mortal
+    /// one, in team order.
     pub fn demonic_winners(&self) -> Vec<TeamId> {
         self.civ_team_ids().filter(|&t| self.team_can_win(t) && self.team_sides(t).demonic).collect()
     }
@@ -658,8 +665,9 @@ impl Game {
     }
 
     /// The ending's victories, tested each game turn after the others (`test_victory`): with the
-    /// counter at 100, the demonic victory once no lifeboat stands, the mortal victory when the
-    /// timer has run out; without it, the turn limit's.
+    /// counter at 100, when the timer has run out, the mortal victory to the lifeboats' holders,
+    /// or the demonic victory if there are none (nobody wins if no demonic civilization is left);
+    /// without it, the turn limit's.
     pub fn armageddon_test_victory(&mut self) {
         if self.victory.is_some() {
             return;
@@ -667,17 +675,17 @@ impl Game {
         let d = self.d;
         let find = |f: fn(&VictoryInfo) -> bool| d.victories.keys().find(|&v| f(&d.victories[v]) && self.is_victory_valid(v));
         if let Some(began) = self.armageddon.began {
-            if self.lifeboats_standing().is_empty() {
-                if let Some(v) = find(|i| i.demonic) {
+            if self.game_turn() >= began + self.armageddon.timer {
+                let mortal = self.mortal_winners();
+                if !mortal.is_empty() {
+                    if let Some(v) = find(|i| i.mortal) {
+                        self.set_winners(mortal, v);
+                    }
+                } else if let Some(v) = find(|i| i.demonic) {
                     let winners = self.demonic_winners();
                     self.set_winners(winners, v);
-                    return;
-                }
-            }
-            if self.game_turn() >= began + self.armageddon.timer {
-                if let Some(v) = find(|i| i.mortal) {
-                    let winners = self.mortal_winners();
-                    self.set_winners(winners, v);
+                } else if let Some(v) = find(|i| i.mortal) {
+                    self.set_winners(Vec::new(), v);
                 }
             }
             return;

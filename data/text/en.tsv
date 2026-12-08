@@ -7869,8 +7869,6 @@ TXT_KEY_GAME_OPTION_NO_GLOBAL_COUNTER	Hallowed Ground
 TXT_KEY_GAME_OPTION_NO_GLOBAL_COUNTER_HELP	Removes the Armageddon Counter from the game
 TXT_KEY_GAME_OPTION_NO_GOODY_HUTS	No Tribal Villages
 TXT_KEY_GAME_OPTION_NO_GOODY_HUTS_HELP	Random map generator does not place any tribal villages ("goody huts") on the map
-TXT_KEY_GAME_OPTION_NO_HYBOREM_OR_BASIUM	Compact Enforced
-TXT_KEY_GAME_OPTION_NO_HYBOREM_OR_BASIUM_HELP	The Infernal and the Mercurians will never enter the game
 TXT_KEY_GAME_OPTION_NO_LAIRS	No Lairs
 TXT_KEY_GAME_OPTION_NO_LAIRS_HELP	No lairs will be created on the map
 TXT_KEY_GAME_OPTION_NO_ORTHUS	No Orthus
@@ -15051,11 +15049,11 @@ TXT_KEY_VICTORY_TIME_PEDIA	The turn limit (400 turns at Normal speed) comes befo
 TXT_KEY_VICTORY_MORTAL	Mortal
 TXT_KEY_VICTORY_MORTAL_PEDIA	Hold a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] when Armageddon's timer runs out.\nEvery civilization that holds one wins. Allies do not.\nNot for the Infernals, the Scorched Host, or a civilization of Hyborem's Contract.
 TXT_KEY_VICTORY_DEMONIC	Demonic
-TXT_KEY_VICTORY_DEMONIC_PEDIA	Every [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] is razed. The game ends at once.\nThe Infernals, the Scorched Host, the Sheaim, and a civilization of Hyborem's Contract win together.\nWith none of them alive, nobody wins.
+TXT_KEY_VICTORY_DEMONIC_PEDIA	Armageddon's timer runs out and no civilization that can win the Mortal victory holds a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW].\nThe Infernals, the Scorched Host, the Sheaim, and a civilization of Hyborem's Contract win together.\nWith none of them alive, nobody wins.
 TXT_KEY_KEYWORD_LIFEBOAT	Lifeboat
-TXT_KEY_KEYWORD_LIFEBOAT_REMINDER	A city that survives Armageddon.\nLifeboats: Carcosa, the Tower of Mastery's city, the final Altar of the Luonnotar's city, and the legendary city with the most culture when the counter reaches 100.\nA civilization that holds a lifeboat when the timer runs out wins. A vassal's lifeboat counts for its master.\nA razed lifeboat is gone for good. If every lifeboat is razed, the demonic side wins.
+TXT_KEY_KEYWORD_LIFEBOAT_REMINDER	A city that survives Armageddon.\nLifeboats: Carcosa, the Tower of Mastery's city, the final Altar of the Luonnotar's city, and the legendary city with the most culture when the counter reaches 100.\nA civilization that holds a lifeboat when the timer runs out wins. A vassal's lifeboat counts for its master.\nA razed lifeboat is gone for good. Carcosa cannot be razed.\nIf no civilization that can win by holding a lifeboat holds one when the timer runs out, the demonic side wins.
 TXT_KEY_KEYWORD_ARMAGEDDON	Armageddon
-TXT_KEY_KEYWORD_ARMAGEDDON_REMINDER	Begins when the Armageddon counter reaches 100. The counter no longer changes.\nA timer of 100 turns starts (67 Quick, 150 Epic, 300 Marathon).\nCarcosa rises: a lifeboat held by a neutral garrison. It cannot be razed for the first 30% of the timer.\nDomination and cultural victories are off. Conquest stays on.
+TXT_KEY_KEYWORD_ARMAGEDDON_REMINDER	Begins when the Armageddon counter reaches 100. The counter no longer changes.\nA timer of 100 turns starts (67 Quick, 150 Epic, 300 Marathon).\nCarcosa rises: a lifeboat held by the Infernals (a new Infernal civilization if none is alive). It cannot be razed, traded or given away.\nDomination and cultural victories are off. Conquest stays on.
 TXT_KEY_BUILDING_LIFEBOAT	[ICON_BULLET]On completion: +%d1 to the Armageddon Counter\n[ICON_BULLET]Its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW]
 TXT_KEY_PROJECT_HYBOREMS_CONTRACT	Hyborem's Contract
-TXT_KEY_PROJECT_HYBOREMS_CONTRACT_HELP	Requires the Ashen Veil as state religion and the Infernals in the game.\nOn completion, permanently:\n[ICON_BULLET]You win only the Demonic victory, with the Infernals, the Scorched Host, and the Sheaim: every [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] razed.\n[ICON_BULLET]You cannot win by holding a lifeboat.\n[ICON_BULLET]You can raze your own cities.
+TXT_KEY_PROJECT_HYBOREMS_CONTRACT_HELP	Requires the Ashen Veil as state religion and the Infernals in the game.\nOn completion, permanently:\n[ICON_BULLET]You win only the Demonic victory, with the Infernals, the Scorched Host, and the Sheaim: nobody who can win by holding a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] holds one when the timer runs out.\n[ICON_BULLET]You cannot win by holding a lifeboat.\n[ICON_BULLET]You can raze your own cities.

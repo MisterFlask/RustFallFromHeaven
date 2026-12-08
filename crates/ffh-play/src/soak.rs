@@ -685,9 +685,6 @@ pub fn spawn_civ(game: &SoakGame, civ: CivilizationType) -> Result<(Vec<u8>, Pla
     let d = ffh_data::global();
     let ng = &game.ng;
     ng.validate(d)?;
-    if ng.options.iter().any(|&o| d.type_name(o) == "GAMEOPTION_NO_HYBOREM_OR_BASIUM") {
-        return Err("GAMEOPTION_NO_HYBOREM_OR_BASIUM: Infernals and Mercurians never appear".into());
-    }
     let mut o = SetupOptions::new(d, ng.opponents + 1, "WORLDSIZE_SMALL", ng.seed);
     o.world_size = ng.world;
     o.game_speed = ng.speed;

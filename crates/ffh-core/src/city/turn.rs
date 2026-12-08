@@ -1738,7 +1738,8 @@ impl Game {
     /// [`Self::city_liberation_player`] of city `c` as if `owner` owned it (a conquest's question
     /// is asked before the city changes hands, docs/VASSALS.md section 5).
     pub fn city_liberation_player_as(&self, c: CityId, owner: PlayerId, conquest: bool) -> Option<PlayerId> {
-        if self.player_get_capital_city(owner) == Some(c) {
+        // Carcosa changes hands only by conquest (docs/ARMAGEDDON_ENDING.md).
+        if self.player_get_capital_city(owner) == Some(c) || self.city_raze_protected(c) {
             return None;
         }
 
@@ -1815,7 +1816,7 @@ impl Game {
 
     /// C++ `CvCity::isAutoRaze` (CvCity.cpp:14382-14410).
     pub fn city_is_auto_raze(&self, c: CityId) -> bool {
-        // Carcosa while it cannot be razed (docs/ARMAGEDDON_ENDING.md).
+        // Carcosa can never be razed (docs/ARMAGEDDON_ENDING.md).
         if self.city_raze_protected(c) {
             return false;
         }

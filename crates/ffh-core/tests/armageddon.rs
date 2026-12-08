@@ -2,7 +2,7 @@
 //! civilizations by hand (cities on the best free sites of a generated map, no starting units),
 //! sets the counter, and asks the rules.
 
-use ffh_core::armageddon::{LifeboatKind, RazeOwnRefusal, CARCOSA_PROTECTED_PERCENT, LIFEBOAT_COUNTER};
+use ffh_core::armageddon::{LifeboatKind, RazeOwnRefusal, LIFEBOAT_COUNTER};
 use ffh_core::ffh::cards::world;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -106,6 +106,11 @@ fn victory(g: &Game, name: &str) -> Option<VictoryType> {
     Some(g.d.t::<VictoryType>(name))
 }
 
+/// The living Infernals' player.
+fn infernals(g: &Game) -> PlayerId {
+    g.infernal_player().expect("the Infernals are alive")
+}
+
 #[test]
 fn at_100_the_timer_starts_carcosa_rises_and_the_counter_stops() {
     // A map with a sea: the test map's own water is ten lake tiles.
@@ -127,13 +132,15 @@ fn at_100_the_timer_starts_carcosa_rises_and_the_counter_stops() {
 
     let c = carcosa(&g);
     assert_eq!(g.cities[c].name, "Carcosa");
-    assert!(g.player_is_barbarian(g.cities[c].owner), "a neutral garrison holds it");
+    let infernal = g.d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
+    assert_eq!(g.player_get_civilization_type(g.cities[c].owner), Some(infernal), "the Infernals hold it");
     assert!(g.cities[c].population > 1, "it is not razed when taken");
     let plot = g.city_plot(c);
     assert!(g.map.plots[plot].units.len() >= ffh_core::armageddon::CARCOSA_GARRISON);
     assert!(g.city_is_lifeboat(c));
     assert_eq!(g.lifeboats_standing().len(), 1);
-    assert_eq!(g.lifeboat_holder(plot), None, "the barbarians' lifeboat counts for nobody");
+    assert_eq!(g.lifeboat_holder(plot), Some(g.players[g.cities[c].owner].team));
+    assert!(g.mortal_winners().is_empty(), "the Infernals' lifeboat wins nobody the mortal victory");
 
     // It rose from the sea, with land around it, joined to a landmass by bridges ships may enter.
     assert!(g.map.plot_ids().filter(|&q| g.plot_is_water(q)).count() < water_before);
@@ -177,27 +184,36 @@ fn at_100_the_timer_starts_carcosa_rises_and_the_counter_stops() {
 }
 
 #[test]
-fn carcosa_cannot_be_razed_for_the_first_part_of_the_timer() {
+fn carcosa_can_never_be_razed_traded_or_given_away() {
     let mut g = game(&[SHEAIM, BANNOR], 2);
     begin(&mut g);
     let c = carcosa(&g);
-    let protected = g.armageddon.timer * CARCOSA_PROTECTED_PERCENT / 100;
-    assert_eq!(g.carcosa_protected_turns(), protected);
-    assert!(protected > 0);
+    // The Infernals hold it and cannot raze it, nor anyone who takes it.
+    let h = infernals(&g);
+    assert_eq!(g.cities[c].owner, h);
+    assert_eq!(g.player_raze_own_refusal(h, c), Some(RazeOwnRefusal::Carcosa));
+    assert!(!g.player_could_raze_conquest(PlayerId(0), c));
     // The Sheaim take it.
     let p = PlayerId(0);
     g.player_acquire_city(p, c, false, true, true);
     let c = carcosa(&g);
     assert_eq!(g.cities[c].owner, p);
+    // Not on the last turn of the timer either.
+    g.setup.game_turn = g.armageddon.began.unwrap() + g.armageddon.timer - 1;
     assert!(!g.player_can_raze(p, c));
     assert!(!g.player_could_raze_conquest(PlayerId(1), c));
     assert!(!g.city_is_auto_raze(c));
-    assert_eq!(g.player_raze_own_refusal(p, c), Some(RazeOwnRefusal::CarcosaProtected(protected)));
+    assert_eq!(g.player_raze_own_refusal(p, c), Some(RazeOwnRefusal::Carcosa));
     assert!(!g.player_raze_own(p, c));
-    // After it, the Sheaim may raze their own Carcosa.
-    g.setup.game_turn += protected;
-    assert_eq!(g.carcosa_protected_turns(), 0);
-    assert_eq!(g.player_raze_own_refusal(p, c), None);
+    // Not traded, given back or packed up.
+    let item = ffh_core::structs::TradeData { item_type: TradeableItem::TRADE_CITIES, data: c.0 as i32, offering: false, hidden: false };
+    assert!(!g.player_can_trade_item(p, PlayerId(1), &item, false));
+    assert_eq!(g.city_liberation_player(c, false), None);
+    assert!(g.city_pack_up_refusal(c).is_some());
+    // Nor sunk.
+    let plot = g.city_plot(c);
+    g.plot_set_plot_type(plot, PlotType::PLOT_OCEAN, true);
+    assert!(!g.plot_is_water(plot) && g.cities.contains(c));
 }
 
 #[test]
@@ -240,14 +256,18 @@ fn several_holders_win_together_and_nobody_wins_with_no_holder() {
     g.test_victory();
     assert_eq!(g.winners, vec![team(&g, 0), team(&g, 2)]);
 
-    // The Tower's city razed, Carcosa still the barbarians': the game ends and nobody wins.
+    // The Tower's city razed, Carcosa still the Infernals': no mortal holds a lifeboat, so the
+    // demonic side wins (the Infernals and the Sheaim).
     let p = nobody.cities[tower_city].owner;
     nobody.player_disband(p, tower_city);
     assert_eq!(nobody.lifeboats_standing().len(), 1);
     run_out(&mut nobody);
     nobody.test_victory();
-    assert_eq!(nobody.victory, victory(&nobody, "VICTORY_MORTAL"));
-    assert!(nobody.winners.is_empty() && nobody.winner.is_none());
+    assert_eq!(nobody.victory, victory(&nobody, "VICTORY_DEMONIC"));
+    let h = infernals(&nobody);
+    let mut demons = vec![team(&nobody, 2), nobody.players[h].team];
+    demons.sort();
+    assert_eq!(nobody.winners, demons);
     assert_ne!(nobody.game_state, GameStateType::GAMESTATE_ON);
 }
 
@@ -264,6 +284,18 @@ fn a_vassal_never_wins_and_its_lifeboat_is_its_masters() {
     run_out(&mut g);
     g.test_victory();
     assert_eq!(g.winners, vec![master]);
+}
+
+#[test]
+fn the_infernals_lifeboat_never_counts_for_a_master() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    begin(&mut g);
+    let h = infernals(&g);
+    let (master, vassal) = (team(&g, 0), g.players[h].team);
+    g.team_assign_vassal(master, vassal, false);
+    assert!(g.team_is_a_vassal(vassal));
+    assert_eq!(g.lifeboat_holder(g.city_plot(carcosa(&g))), Some(vassal));
+    assert!(g.mortal_winners().is_empty());
 }
 
 #[test]
@@ -291,43 +323,76 @@ fn the_most_legendary_city_is_locked_at_100() {
 }
 
 #[test]
-fn the_demonic_side_wins_when_the_last_lifeboat_is_razed() {
+fn the_demonic_side_wins_when_no_mortal_holds_a_lifeboat_at_the_end() {
     let mut g = game(&[BANNOR, ELVES, SHEAIM], 2);
     begin(&mut g);
     // Hyborem came at 75, summoned by nobody: the Infernals are the demonic side with the Sheaim.
-    let infernal = g.d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
-    let hyborem = g.player_ids().find(|&p| g.player_get_civilization_type(p) == Some(infernal)).expect("Hyborem came");
-    let demons = vec![team(&g, 2), g.players[hyborem].team];
+    let hyborem = infernals(&g);
+    let mut demons = vec![team(&g, 2), g.players[hyborem].team];
+    demons.sort();
     assert_eq!(g.demonic_winners(), demons);
     let sides = g.player_sides(PlayerId(2));
     assert!(sides.mortal && sides.demonic, "the Sheaim win either way");
     let sides = g.player_sides(PlayerId(0));
     assert!(sides.mortal && !sides.demonic);
 
-    // A lifeboat still stands: no demonic victory.
+    // Nothing before the timer runs out, though no mortal holds a lifeboat.
     g.test_victory();
     assert_eq!(g.victory, None);
+    let mut taken = fork(&g);
     let mut none_left = fork(&g);
-    let c = carcosa(&g);
-    let barbarian = g.cities[c].owner;
-    g.player_disband(barbarian, c);
-    assert!(g.lifeboats_standing().is_empty());
+    run_out(&mut g);
     g.test_victory();
     assert_eq!(g.victory, victory(&g, "VICTORY_DEMONIC"));
     assert_eq!(g.winners, demons);
 
-    // With no civilization of the demonic side alive, nobody wins.
+    // A mortal holds Carcosa when the timer runs out: the mortal victory, and the demons lose.
+    let c = carcosa(&taken);
+    taken.player_acquire_city(PlayerId(0), c, false, true, true);
+    run_out(&mut taken);
+    taken.test_victory();
+    assert_eq!(taken.victory, victory(&taken, "VICTORY_MORTAL"));
+    assert_eq!(taken.winners, vec![team(&taken, 0)]);
+
+    // With no civilization of the demonic side alive (Carcosa in the barbarians' hands), nobody
+    // wins.
+    let c = carcosa(&none_left);
+    let barbarian = none_left.barbarian_player();
+    none_left.player_acquire_city(barbarian, c, false, true, true);
     for p in [PlayerId(2), hyborem] {
         for c in none_left.players[p].cities.clone() {
             none_left.city_kill(c, true);
         }
         none_left.player_set_alive(p, false);
     }
-    let c = carcosa(&none_left);
-    none_left.player_disband(barbarian, c);
+    run_out(&mut none_left);
     none_left.test_victory();
     assert_eq!(none_left.victory, victory(&none_left, "VICTORY_DEMONIC"));
     assert!(none_left.winners.is_empty());
+}
+
+#[test]
+fn with_no_infernals_alive_at_100_new_ones_are_given_carcosa() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    let infernal = g.d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
+    let count = |g: &Game| g.player_ids().filter(|&p| g.players[p].alive && g.player_get_civilization_type(p) == Some(infernal)).count();
+    // Hyborem's summoning at 75 already passed (as if the Infernals came and were destroyed).
+    g.armageddon.hyborem_done = true;
+    assert_eq!(count(&g), 0);
+    begin(&mut g);
+    assert_eq!(count(&g), 1);
+    let c = carcosa(&g);
+    let h = g.cities[c].owner;
+    assert_eq!(g.player_get_civilization_type(h), Some(infernal));
+    assert!(g.players[h].alive);
+    assert_eq!(g.players[h].cities, vec![c]);
+    assert!(g.map.plots[g.city_plot(c)].units.len() >= ffh_core::armageddon::CARCOSA_GARRISON);
+
+    // With the Infernals alive, they are given it: no second Infernal civilization.
+    let mut g = game(&[BANNOR, ELVES], 2);
+    begin(&mut g);
+    assert_eq!(count(&g), 1);
+    assert_eq!(g.cities[carcosa(&g)].owner, infernals(&g));
 }
 
 #[test]
@@ -416,10 +481,13 @@ fn after_100_only_conquest_is_left_of_the_other_victories() {
     assert!(g.test_victory_team(culture, team(&g, 0)).0, "three legendary cities win before 100");
     begin(&mut g);
     assert!(!g.test_victory_team(culture, team(&g, 0)).0);
-    // Every other civilization a vassal: conquest, timer or not.
+    // Every other civilization a vassal, the Infernals who hold Carcosa too: conquest, timer or not.
     assert!(!g.test_victory_team(conquest, team(&g, 0)).0);
     let (master, vassal) = (team(&g, 0), team(&g, 1));
     g.team_assign_vassal(master, vassal, false);
+    assert!(!g.test_victory_team(conquest, team(&g, 0)).0, "the Infernals stand");
+    let infernal_team = g.players[infernals(&g)].team;
+    g.team_assign_vassal(master, infernal_team, false);
     assert!(g.test_victory_team(conquest, team(&g, 0)).0);
     g.test_victory();
     assert_eq!((g.victory, g.winners.clone()), (Some(conquest), vec![master]));
@@ -479,7 +547,7 @@ fn the_scorched_host_is_the_demonic_side_only_and_razes_its_own_cities() {
     let civ = d.t::<CivilizationType>("CIVILIZATION_SCORCHED_HOST");
     let host = g.player_ids().find(|&p| g.players[p].alive && g.player_get_civilization_type(p) == Some(civ)).expect("Scorched Host alive");
 
-    // Demonic-only victory: cannot win by holding a lifeboat, wins when every lifeboat is razed.
+    // Demonic-only victory: cannot win by holding a lifeboat, wins when no mortal holds one.
     let sides = g.player_sides(host);
     assert!(!sides.mortal && sides.demonic, "Scorched Host is demonic-only");
     assert!(g.demonic_winners().contains(&g.players[host].team));
@@ -493,20 +561,15 @@ fn the_scorched_host_is_the_demonic_side_only_and_razes_its_own_cities() {
     run_out(&mut g);
     assert!(g.mortal_winners().is_empty(), "Scorched Host cannot win the mortal victory");
 
-    // Once Carcosa's protection ends, the Scorched Host can raze its own captured Carcosa,
-    // igniting Flames on the ruins and triggering the demonic victory.
+    // It can raze its own cities, never Carcosa; and holding it at the end, it wins the demonic
+    // victory (no mortal holds a lifeboat).
     let carcosa_city = carcosa(&raze_game);
-    let carcosa_plot = raze_game.city_plot(carcosa_city);
     raze_game.player_acquire_city(host, carcosa_city, false, true, true);
     let carcosa_city = carcosa(&raze_game);
-    assert!(matches!(raze_game.player_raze_own_refusal(host, carcosa_city), Some(RazeOwnRefusal::CarcosaProtected(_))));
-    let prot = raze_game.carcosa_protected_turns();
-    raze_game.setup.game_turn += prot;
-    raze_game.elapsed_game_turns += prot;
-    assert_eq!(raze_game.player_raze_own_refusal(host, carcosa_city), None);
-    assert!(raze_game.player_raze_own(host, carcosa_city));
-    assert_eq!(raze_game.map.plots[carcosa_plot].feature_type, Some(d.t::<FeatureType>("FEATURE_FLAMES")));
-    assert!(raze_game.lifeboats_standing().is_empty());
+    assert_eq!(raze_game.player_raze_own_refusal(host, carcosa_city), Some(RazeOwnRefusal::Carcosa));
+    let other = raze_game.players[host].cities.iter().copied().find(|&c| c != carcosa_city).expect("another city");
+    assert_eq!(raze_game.player_raze_own_refusal(host, other), None);
+    run_out(&mut raze_game);
     raze_game.test_victory();
     assert_eq!(raze_game.victory, victory(&raze_game, "VICTORY_DEMONIC"));
     assert!(raze_game.winners.contains(&raze_game.players[host].team));

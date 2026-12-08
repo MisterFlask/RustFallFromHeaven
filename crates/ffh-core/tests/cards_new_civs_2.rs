@@ -735,8 +735,6 @@ fn the_scorched_host_descends_beside_the_most_holy_civilization() {
     w.g.set_holy_city(order, Some(c1), false);
     assert_eq!(nc::scorched_target(&w.g), Some(w.p1));
 
-    // Hyborem's option does not block the Scorched Host.
-    w.g.setup.options[GameOptionType::GAMEOPTION_NO_HYBOREM_OR_BASIUM] = true;
     let site = nc::scorched_site(&w.g, w.p1).unwrap();
     assert!(world::within_range_of_borders(&w.g, w.p1, site, nc::SCORCHED_RANGE), "beside target");
     assert!(world::free_site(&w.g, site, None), "a free site");

@@ -65,27 +65,17 @@ fn give_carcosa(g: &mut Game, p: PlayerId) -> CityId {
     carcosa(g)
 }
 
-/// The Infernals, summoned when the counter passed 75, with their first city founded (they
-/// arrive with settlers).
-fn infernals(g: &mut Game) -> PlayerId {
-    let infernal = g.d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
-    let h = g.player_ids().find(|&p| g.players[p].alive && g.player_get_civilization_type(p) == Some(infernal)).expect("Hyborem came");
-    if g.players[h].cities.is_empty() {
-        let taken: Vec<PlotIdx> = g.cities.ids().into_iter().map(|c| g.city_plot(c)).collect();
-        let land: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q) && g.map.plots[q].owner.is_none()).collect();
-        let site = world::best_sites(g, &land, 1, None, &taken)[0];
-        let (x, y) = g.map.xy(site);
-        g.player_init_city(h, x, y, true, true);
-    }
-    h
+/// The Infernals, summoned when the counter passed 75: Carcosa is theirs when it rises.
+fn infernals(g: &Game) -> PlayerId {
+    g.infernal_player().expect("Hyborem came")
 }
 
-/// Past the turns in which Carcosa cannot be razed.
-fn past_protection(g: &mut Game) {
-    let n = g.carcosa_protected_turns();
-    g.setup.game_turn += n;
-    g.elapsed_game_turns += n;
-    assert_eq!(g.carcosa_protected_turns(), 0);
+/// A second lifeboat: the Elves' capital, legendary when the counter reaches 100.
+fn legendary_capital(g: &mut Game) -> CityId {
+    let capital = g.players[ELVES].capital_city.unwrap();
+    let legendary = g.culture_threshold(g.d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY"));
+    g.city_set_culture(capital, ELVES, legendary, true, true);
+    capital
 }
 
 #[test]
@@ -100,22 +90,25 @@ fn nothing_before_the_counter_reaches_100() {
 }
 
 #[test]
-fn everyone_seeks_carcosa_under_its_neutral_garrison() {
+fn everyone_seeks_carcosa_from_the_infernals() {
     let mut g = game();
     begin(&mut g);
     let c = carcosa(&g);
+    let h = infernals(&g);
+    assert_eq!(g.cities[c].owner, h);
     for p in [BANNOR, ELVES, SHEAIM] {
         assert_eq!(ending::stance(&g, p), Stance::Seek, "{p:?}");
         assert_eq!(ending::targets(&g, p), vec![c]);
         assert!(ending::musters(&g, p), "it builds an army for the lifeboat");
         assert!(ending::city_bonus(&g, p, c) > 0);
-        // Nobody to go to war with: the garrison is the barbarians'.
-        assert_eq!(ending::rival(&g, p), None);
+        // The Infernals are the civilization to go to war with.
+        assert_eq!(ending::rival(&g, p), Some(h));
     }
-    // The Infernals win only with every lifeboat razed.
-    let h = infernals(&mut g);
+    // The Infernals win only if no mortal holds a lifeboat: they guard Carcosa, which they cannot
+    // raze, and have nothing else to take.
     assert_eq!(ending::stance(&g, h), Stance::Destroy);
-    assert_eq!(ending::targets(&g, h), vec![c]);
+    assert!(ending::targets(&g, h).is_empty());
+    assert!(ending::guard(&g, c) > 0);
     // An ordinary city is nobody's target.
     let other = g.players[BANNOR].cities[0];
     assert_eq!(ending::city_bonus(&g, ELVES, other), 0);
@@ -144,46 +137,53 @@ fn the_holder_keeps_its_lifeboat_and_the_others_come_for_it() {
         assert_eq!(plan.rival.map(|(q, r)| (q, r.goal)), Some((BANNOR, Goal::Lifeboat)));
         assert_eq!(victory::rival_team(&g, &plan), Some(g.players[BANNOR].team));
     }
-    let h = infernals(&mut g);
+    // The Infernals, Carcosa lost, with a city of their own (Hyborem arrives with settlers) come
+    // for it.
+    let h = infernals(&g);
+    let taken: Vec<PlotIdx> = g.cities.ids().into_iter().map(|c| g.city_plot(c)).collect();
+    let land: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q) && g.map.plots[q].owner.is_none()).collect();
+    let site = world::best_sites(&g, &land, 1, None, &taken)[0];
+    let (x, y) = g.map.xy(site);
+    g.player_init_city(h, x, y, true, true);
+    assert_eq!(ending::targets(&g, h), vec![c]);
     assert_eq!(ending::rival(&g, h), Some(BANNOR));
 }
 
 #[test]
 fn a_captured_lifeboat_is_kept_by_mortals_and_razed_by_the_demonic_side() {
     let mut g = game();
+    let capital = legendary_capital(&mut g);
     begin(&mut g);
-    let c = carcosa(&g);
-    let h = infernals(&mut g);
-    assert_eq!(ending::raze_captured(&g, BANNOR, c), Some(false));
+    assert!(g.city_is_lifeboat(capital));
+    let h = infernals(&g);
+    assert_eq!(ending::raze_captured(&g, BANNOR, capital), Some(false));
     // The Sheaim win either way: they keep a lifeboat they take.
-    assert_eq!(ending::raze_captured(&g, SHEAIM, c), Some(false));
-    assert_eq!(ending::raze_captured(&g, h, c), Some(true));
-    assert!(ffh_ai::diplomacy::raze_conquered_city(&g, h, c));
-    assert!(!ffh_ai::diplomacy::raze_conquered_city(&g, BANNOR, c));
+    assert_eq!(ending::raze_captured(&g, SHEAIM, capital), Some(false));
+    assert_eq!(ending::raze_captured(&g, h, capital), Some(true));
+    // Carcosa cannot be razed: the demonic side keeps it.
+    let c = give_carcosa(&mut g, BANNOR);
+    assert_eq!(ending::raze_captured(&g, h, c), Some(false));
+    assert!(!ffh_ai::diplomacy::raze_conquered_city(&g, h, c));
     // Another city is the usual question.
     assert_eq!(ending::raze_captured(&g, h, g.players[BANNOR].cities[0]), None);
 }
 
 #[test]
-fn the_demonic_side_razes_its_own_lifeboat_last() {
+fn the_demonic_side_razes_the_lifeboats_it_holds_once_none_is_left_to_take() {
     let mut g = game();
-    // A second lifeboat: the Elves' capital, legendary when the counter reaches 100.
-    let capital = g.players[ELVES].capital_city.unwrap();
-    let legendary = g.culture_threshold(g.d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY"));
-    g.city_set_culture(capital, ELVES, legendary, true, true);
+    let capital = legendary_capital(&mut g);
     begin(&mut g);
-    assert!(g.city_is_lifeboat(capital));
-    let h = infernals(&mut g);
-    let c = give_carcosa(&mut g, h);
-    past_protection(&mut g);
+    let h = infernals(&g);
+    let c = carcosa(&g);
     assert_eq!(ending::stance(&g, h), Stance::Destroy);
-    // The Elves' lifeboat still stands: Carcosa is the Infernals' own city until it is the last.
+    // The Elves' lifeboat is still theirs: the Infernals' own lifeboats wait.
     assert_eq!(ending::targets(&g, h), vec![capital]);
-    ending::raze_own(&mut g, h);
-    assert!(g.cities.contains(c) && g.city_is_lifeboat(c), "kept while another lifeboat is left to take");
-    // The Elves' lifeboat goes: nothing is left to take, and the Infernals raze their own.
-    g.city_kill(capital, true);
+    // The Infernals take it: nothing is left to take, and they raze it; Carcosa stays.
+    g.player_acquire_city(h, capital, false, true, true);
+    let capital = g.players[h].cities.iter().copied().find(|&x| x != c).expect("the captured lifeboat");
     assert!(ending::targets(&g, h).is_empty());
     ending::raze_own(&mut g, h);
-    assert!(g.lifeboats_standing().is_empty(), "the last lifeboat is razed");
+    assert!(!g.cities.contains(capital), "the captured lifeboat is razed");
+    assert!(g.cities.contains(c) && g.city_is_lifeboat(c), "Carcosa cannot be razed");
+    assert_eq!(g.lifeboats_standing().len(), 1);
 }

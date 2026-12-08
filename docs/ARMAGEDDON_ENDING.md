@@ -1,6 +1,7 @@
 # The Armageddon ending and the lifeboats: design brief
 
-Status: built in the main game (2026-12-06); the AI plays it since 2026-12-07 (docs/AI.md,
+Status: built in the main game (2026-12-06); Carcosa held by the Infernals and the demonic
+victory at the timer's end since 2026-12-08 (the owner's ruling); the AI plays it since 2026-12-07 (docs/AI.md,
 "The Armageddon ending"; Open, 1 for what it does not do). The rules are in `crates/ffh-core/src/armageddon.rs` (tests:
 `crates/ffh-core/tests/armageddon.rs`), the client's part in
 `crates/ffh-play/src/view/armageddon.rs` (docs/HUMAN.md, "The Armageddon ending"). This file
@@ -14,8 +15,8 @@ option, and its changes are listed in docs/PORTING.md ("Changes from FFH2").
 More than one player can win a game, but not everyone can. When the Armageddon counter reaches
 100 the world is ending, and the winners are those who hold one of a few safe cities, the
 *lifeboats*, when the timer runs out. Lifeboats are scarce and only their holders win, so most
-players are left behind: a lifeboat dynamic. A demonic side wins the opposite way, by leaving
-no lifeboat standing.
+players are left behind: a lifeboat dynamic. A demonic side wins the opposite way: the
+Hell-aligned civilizations win if and only if no mortal wins (the owner's ruling, 2026-12-08).
 
 The ending is a place on the map, so the last act of a game is a war over cities, which the
 rules already know how to run.
@@ -36,9 +37,10 @@ each player needs, in place of everyone attacking whoever is ahead.
   mechanics already in the game that raise or lower the counter stay. The Elohim may lower it
   as far as they are able, until it reaches 100.
 - **Hyborem** is summoned when the counter reaches 75, if nobody has summoned him by then,
-  whatever else is happening (the owner's ruling, 2026-12-06; it was 50). **(default)** With
-  no summoner he arrives as he does when summoned, on unowned land as far as possible from
-  every capital; on owned land if there is none.
+  whatever else is happening (the owner's ruling, 2026-12-06; it was 50). There is no game
+  option without Hyborem and Basium (the owner's ruling, 2026-12-08: it added nothing).
+  **(default)** With no summoner he arrives as he does when summoned, on unowned land as far as
+  possible from every capital; on owned land if there is none.
 - **Conquest at any time** (the owner's ruling, 2026-12-06): a civilization wins the moment
   every other civilization is eliminated or its vassal, before 100 or during the timer,
   whatever else is happening.
@@ -61,9 +63,12 @@ each player needs, in place of everyone attacking whoever is ahead.
     tile to use, unowned land. If there is no unowned land either, owned land (unlikely).
     **(default)** The site is chosen when Carcosa rises, as far as possible from every
     capital, and nobody knows it before then.
-  - It starts with a neutral garrison. Whoever takes it first holds it; no rule protects it
-    from the nearest fast army.
-  - It cannot be razed for the first 30 turns of the timer.
+  - **It rises for the Infernals** (the owner's ruling, 2026-12-08), with a garrison of theirs.
+    If no Infernals are alive, a new Infernal civilization is created and given it. The mortals
+    take it from the demons, which makes the Infernals everyone's enemy at the end.
+  - **It can never be razed** (the owner's ruling, 2026-12-08), by anyone, the Infernals
+    included; nor traded, given away, packed up or sunk. It changes hands by conquest (or a
+    culture flip).
 
 ## Lifeboats
 
@@ -76,15 +81,17 @@ each player needs, in place of everyone attacking whoever is ahead.
   holder is razed. If no city is legendary on that turn, the game has no legendary lifeboat.
 
 A lifeboat is a city like others: it can be captured, and anyone can raze one as they could
-raze any other city. There are no special razing rules beyond Carcosa's first 30 turns.
+raze any other city, except Carcosa, which nobody can raze.
 
 Defaults, by the owner's leave (2026-12-06), open to change when they play badly:
 
 - **A lifeboat can be given or traded** like any other city, during the timer too. A second
   lifeboat is worth nothing to hold, so a spare is what a holder can pay an ally with.
-- **A lifeboat a vassal holds counts as its master's.** The vassal itself still loses.
-- **The timer ends and no civilization that can win the mortal victory holds a lifeboat**
-  (Carcosa still neutral, or every lifeboat in the Infernals' hands and standing): nobody wins.
+- **A lifeboat a vassal holds counts as its master's.** The vassal itself still loses. A
+  vassal of the demonic side only (the Infernals as someone's vassal) keeps its lifeboat for
+  itself: it counts for no master's mortal victory.
+- **Carcosa cannot be traded or given** (2026-12-08), unlike the other lifeboats: otherwise the
+  Infernals could hand the mortal victory to a friend.
 - **Game speed.** The turn limit and the timer scale with the doom clock: at Normal the clock
   is 300 turns, the limit 400 and the timer 100; the others in proportion.
 
@@ -94,8 +101,10 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
   - Only the holder wins. Allies do not.
   - The Mercurians are always on a team, and their teammate shares their victory.
   - A lifeboat held as a Kuriotates settlement counts.
-- **Demonic victory.** The last lifeboat is razed. The game ends at that moment. Because of
-  Carcosa's protection this cannot come before turn 31 of the timer.
+- **Demonic victory.** The timer runs out and no civilization that can win the mortal victory
+  holds a lifeboat (the owner's ruling, 2026-12-08). Every civilization that can win the demonic
+  way wins together, the Sheaim included. It replaces the first rule (the last lifeboat razed,
+  the game ending at once), which an unrazeable Carcosa makes impossible.
 - **Who can win which way.**
 
 | Who | Mortal | Demonic |
@@ -113,8 +122,8 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
   and the Infernals in the game, not for the Infernals themselves.
 - **Conquest** (every other civilization eliminated or a vassal) wins at any time, during the
   timer too. Domination and the cultural victory are off once the counter reaches 100.
-- **Nobody wins** if the last lifeboat is razed and no surviving civilization has access to
-  the demonic victory. This is deliberate.
+- **Nobody wins** if no mortal holds a lifeboat when the timer runs out and no civilization of
+  the demonic side survives. This is deliberate.
 - There are no other victory conditions for angels or demons (no score comparison, no
   "kill Hyborem"). The reason to summon the angels is to fight the demons. Because players
   choose whether to play those civilizations, the design does not need to balance their
@@ -148,7 +157,7 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 
 - **The last turn decides.** A lifeboat captured on the final turn of the timer counts for its
   captor, even if another civilization held it for the 99 turns before. Not to be solved.
-- **Carcosa goes to whoever reaches it first** after beating the garrison.
+- **Carcosa goes to whoever takes it from the Infernals first.**
 - **The Elohim can drain the counter without limit.** The drift and the other civilizations'
   actions are what oppose them.
 
@@ -169,8 +178,13 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
   outscoring the Infernals; the demons needing to outscore the angels' team.
 - **A prophecy of omens** to drive the counter. (A turn by which the counter is forced to 100
   was dropped here too, and came back as the doom clock.)
-- **Razing a lifeboat taking several turns.** Carcosa's 30 turns of protection and its
-  garrison are the only protection.
+- **Razing a lifeboat taking several turns.** Carcosa cannot be razed at all; the other
+  lifeboats have no protection.
+- **Carcosa under a neutral (barbarian) garrison, razeable after 30% of the timer, and the
+  demonic victory at the last lifeboat's razing** (the first rules, 2026-12-06 to 12-08). With
+  the Infernals holding Carcosa, razing it at once would have won the demons most games; with
+  it unrazeable, the demonic victory moved to the timer's end.
+- **The option without Hyborem and Basium** (FFH2's "Compact Enforced"): removed 2026-12-08.
 - **All vassal oaths ending at 100,** and the further vassal ideas (a seat earned by
   contribution, the vassal as heir, absorption, a pledge to a contender, a "survived" result
   between winning and losing).
@@ -205,25 +219,24 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
   population 6 and a garrison of 8 of the best defender among the ordinary land units a
   living civilization can train when it rises (not a hero or a limited unit, nothing only
   summoned or loosed by an Armageddon card; until 2026-12-07 it was the strongest unit that
-  had ever existed, often a Horseman or Acheron), is revealed to everyone,
-  and cannot be razed for the first 30% of the timer.
+  had ever existed, often a Horseman or Acheron), the Infernals' units, and is revealed to
+  everyone. The Infernals given it are the first living Infernal player; a new one (when none
+  lives) knows the world's techs, is the AI's, is at peace with the barbarians and at war with
+  nobody, and holds only Carcosa.
 - **Carcosa's site** is chosen when it rises, as far from the capitals as it can be: open sea
   two tiles from any coast, near a landmass; else any water; else unowned land; else owned land.
 - **A lifeboat is a place.** The Tower's and the final Altar's cities become lifeboat sites
   when the wonder is built and lifeboats at 100; a captured lifeboat stays one; a razed one is
   gone. Lifeboats can change hands by any means cities can, trade included.
-- **A vassal's lifeboat counts for its master.** A lifeboat held by the barbarians (Carcosa's
-  garrison) counts for nobody. When the timer runs out with no holder, nobody wins.
-- **Hyborem at 75** arrives on unowned land far from the capitals, at war with nobody. The
-  game option that removes Hyborem and Basium removes this too. With the counter switched off
+- **A vassal's lifeboat counts for its master**, unless the vassal wins only the demonic way. A
+  lifeboat held by the barbarians counts for nobody. When the timer runs out with no mortal
+  holder, the demonic side wins; with no demonic civilization alive either, nobody.
+- **Hyborem at 75** arrives on unowned land far from the capitals, at war with nobody. With
+  the counter switched off
   by its option there is no Armageddon, and the turn limit decides.
 - **The turn limit** without Armageddon: the Elohim win if they are in the game and not a
   vassal; else the highest score (ties win together). Open, 0 is not built.
 - **Razing one's own city** (the Infernals, the Scorched Host, the Sheaim, the Contract's
-  civilization): not the last city, not while Carcosa is protected if it is Carcosa, not with
-  city razing off.
-- **The demonic victory is tested at the end of the game turn,** so the turn the last lifeboat
-  is razed plays out.
-- **Known corner, not solved:** a demonic civilization whose last city is the last lifeboat
-  cannot raze it (no one razes their own last city), so that game runs the timer out and
-  nobody wins.
+  civilization): not the last city, never Carcosa, not with city razing off.
+- **Both victories are tested when the timer runs out** (at the end of the game turn): the
+  mortal one first; the demonic one only if it has no winner.

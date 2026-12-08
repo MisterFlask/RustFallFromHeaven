@@ -1264,7 +1264,7 @@ spell allows the AI).
 
 ### Mercurian Gate (`BUILDING_MERCURIAN_GATE`)
 *World wonder · 600 hammers · Fanaticism, not in the capital, not with Ashen Veil as state
-religion, not with No Hyborem or Basium · every civilization*
+religion · every civilization*
 
 **What it does.** On completion the units in the city are moved out and a new player appears on
 the builder's team: the Mercurians led by Basium, with Basium, a Settler, six Angels and two

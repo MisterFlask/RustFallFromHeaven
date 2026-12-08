@@ -4453,16 +4453,18 @@ Nothing happens before the counter reaches 100. From then on each civilization h
   (`ending::guard`, beside `victory::guard`).
 - **Seek**: it can win by holding a lifeboat and holds none. Every lifeboat it does not hold is
   a target.
-- **Destroy**: the Infernals and a civilization of Hyborem's Contract. Every lifeboat not
-  already held by another such civilization is a target.
+- **Destroy**: the Infernals, the Scorched Host and a civilization of Hyborem's Contract: they
+  win only if no mortal holds a lifeboat when the timer runs out. Every lifeboat not already
+  held by another such civilization is a target; Carcosa, which they hold when it rises and
+  cannot raze, keeps 3 more defenders (`ending::guard`).
 - **None**: a vassal (it cannot win), a civilization with no city.
 
 What a target does, through the machinery that already stops a rival near victory:
 
 - **The campaign** (`campaign::candidates`): a lifeboat is worth 6000 more than another city
-  and is a candidate up to 40 tiles from our cities. Carcosa under its neutral garrison is a
-  candidate during a war with a civilization too (barbarian towns otherwise are not), and is
-  not dropped for needing more than we have.
+  and is a candidate up to 40 tiles from our cities, and is not dropped for needing more than we
+  have. (Since 2026-12-08 Carcosa rises for the Infernals, so the mortals' first target is a
+  civilization's city: its holder is the plan's rival from the start.)
 - **Production**: a civilization with a target is on a war footing (`Ctx::at_war`), builds
   attackers whatever its treasury says, and builds toward up to 30 of them (16 against a
   civilization's city, 10 against a barbarian town).
@@ -4471,14 +4473,14 @@ What a target does, through the machinery that already stops a rival near victor
   bar is lower: the war is declared unless the holder's defense is more than four times our
   power (`ending::WAR_RATIO`; 1.5 times for another rival).
 - **A captured lifeboat** is kept by a mortal civilization (the Sheaim included) and razed by
-  the demonic side (`ending::raze_captured`).
-- **Its own lifeboat** the demonic side razes once no other is left to take
-  (`ending::raze_own`): it is its own city until then.
+  the demonic side, except Carcosa, which nobody can raze (`ending::raze_captured`).
+- **Its own lifeboats** the demonic side razes once no other is left to take
+  (`ending::raze_own`): they are its own cities until then. Carcosa it keeps.
 - Once 100 is reached the planner drops culture and domination (the rules turn them off) and
   counts the timer as the turns left.
 
-Played, 32 games of six civilizations at Quick (`ffh autoplay --seed 1..32 --civs 6`,
-2026-12-07): every game ran the timer out; in 11 a civilization held Carcosa and won, in 21
+Played under the first rules (Carcosa neutral, the demonic victory at the last razing), 32
+games of six civilizations at Quick (`ffh autoplay --seed 1..32 --civs 6`, 2026-12-07): every game ran the timer out; in 11 a civilization held Carcosa and won, in 21
 nobody held a lifeboat, and in none was the last lifeboat razed. Carcosa was the only lifeboat
 in all of them (no Tower, no final Altar, no legendary city at 100). In the traced games the
 civilization that took Carcosa had a city within about ten tiles of it; the others then named

@@ -161,12 +161,6 @@
     "visible": true
   },
   {
-    "type": "GAMEOPTION_NO_HYBOREM_OR_BASIUM",
-    "description": "TXT_KEY_GAME_OPTION_NO_HYBOREM_OR_BASIUM",
-    "help": "TXT_KEY_GAME_OPTION_NO_HYBOREM_OR_BASIUM_HELP",
-    "visible": true
-  },
-  {
     "type": "GAMEOPTION_NO_LAIRS",
     "description": "TXT_KEY_GAME_OPTION_NO_LAIRS",
     "help": "TXT_KEY_GAME_OPTION_NO_LAIRS_HELP",
