@@ -1106,7 +1106,10 @@ async function empireScreens() {
   const lanes = await b.eval(`[...document.querySelectorAll(${q(`${TOP} .tree-lane-name`)})].map((e) => e.title)`);
   if (!lanes.some((n) => /^arcane$/i.test(n))) throw new Error(`the tech lanes' names: ${lanes.join(", ")}`);
   if (await b.eval(`!!document.querySelector("#doctrine-button, [data-paths], [data-path]")`)) throw new Error("a doctrine control is still drawn");
-  const insp = await b.eval(`(async () => { const t = await window.ffh.api.query("techs"); return { insp: t.inspiration, targets: t.techs.filter((x) => x.inspired_target).map((x) => x.tech) }; })()`);
+  const insp = await b.eval(`(async () => { const t = await window.ffh.api.query("techs"); return { insp: t.inspiration, targets: t.techs.filter((x) => x.inspired_target).map((x) => x.tech), sped: t.techs.filter((x) => !x.has && !x.disabled && x.research_mods?.inspired).map((x) => x.tech) }; })()`);
+  // Every tech Inspiration multiplies is lit (the violet look), and no other.
+  const lit = await b.eval(`[...document.querySelectorAll(${q(`${TOP} button.tech:is(.inspired, .inspired-target)`)})].map((e) => Number(e.dataset.tech)).sort((a, b) => a - b)`);
+  if (JSON.stringify(lit) !== JSON.stringify([...insp.sped].sort((a, b) => a - b))) throw new Error(`the lit techs ${JSON.stringify(lit)} are not those Inspiration multiplies ${JSON.stringify(insp.sped)}`);
   if (!insp.insp || !Number.isInteger(insp.insp.next)) throw new Error(`the techs query's inspiration: ${JSON.stringify(insp.insp)}`);
   // (The line's aria-label is its text: its tech names are buttons, which the bitmap look letters.)
   const line = await b.eval(`document.querySelector(${q(`${TOP} .inspiration-line`)}).getAttribute("aria-label")`);
