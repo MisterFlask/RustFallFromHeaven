@@ -26,13 +26,15 @@ pub fn new_game(seed: u32) -> NewGame {
 /// barbarian spawns (`GAMEOPTION_NO_BARBARIANS`), lairs and goody huts (`GAMEOPTION_NO_LAIRS`,
 /// `GAMEOPTION_NO_GOODY_HUTS`: exploring them releases barbarians whatever
 /// `GAMEOPTION_NO_BARBARIANS` says), the Guardian's Gargoyles (`GAMEOPTION_NO_UNIQUE_IMPROVEMENTS`)
-/// or Orthus (`GAMEOPTION_NO_ORTHUS`, turn 75 on normal speed). Random events still run (the
+/// or Orthus (`GAMEOPTION_NO_ORTHUS`, turn 75 on normal speed), and no city flips from culture,
+/// Loki's Disrupt included (`GAMEOPTION_NO_CITY_FLIPPING`). Random events still run (the
 /// decisions they raise are part of what the tests cover); the few that spawn barbarians did not
 /// end any of 40 150-turn soak games. A test that wants a war or a barbarian sets it up by hand.
 /// Tests built on such games assert what the rules do with the situation they set up, never how
 /// a particular seed's game turns out (CLAUDE.md, Workflow).
-pub const STEADY: [GameOptionType; 6] = [
+pub const STEADY: [GameOptionType; 7] = [
     GameOptionType::GAMEOPTION_ALWAYS_PEACE,
+    GameOptionType::GAMEOPTION_NO_CITY_FLIPPING,
     GameOptionType::GAMEOPTION_NO_BARBARIANS,
     GameOptionType::GAMEOPTION_NO_LAIRS,
     GameOptionType::GAMEOPTION_NO_GOODY_HUTS,

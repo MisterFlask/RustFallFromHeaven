@@ -998,14 +998,14 @@ and 4.
    | Huge, 18 civs (H1): CPU a turn | 1.46 s | 0.89 s | 0.93 s | 0.69 s | 1 s | within |
    | Huge, 18 civs: slowest turn (turns over 5 s) | 28.6 s (23), wall clock | 6.7 s (2), wall clock | 12.0 s (1), CPU | 3.8 s (0), CPU | 5 s (0) | within |
 
-   The budget as adopted reads the slowest turns in wall clock; the last two columns give them in
-   CPU time (`slowest_cpu_ms` of `ffh stats`; the games now report each turn's). Read in wall
-   clock, as adopted, the speed-ups meet it too: Standard 0.91 s (5.6 s) in the base and 0.43 s
-   (1.46 s) after; H1 12.1 s and 4.0 s, no turn over 5 s, 937 and 738 ms a turn. Reading the
-   budget in CPU time is a proposal for the owner, not yet its definition: on the loaded shared
-   host a game's wall clock ran 1.0-2.4 times its CPU time, and a single slowest turn up to about
-   3 times (seed 9's base: 2.26 s against 0.76 s), so wall clock there measures the other agents'
-   load as much as the game. The last two columns are one session, base and change of a seed back to back
+   The budget is read in CPU time, every line of it (decided 2026-12-08, the owner leaving the
+   call to the agents: `cpu_ms_per_turn` and `slowest_cpu_ms` of `ffh stats`; the games report
+   each turn's). On the loaded shared host a game's wall clock ran 1.0-2.4 times its CPU time,
+   and a single slowest turn up to about 3 times (seed 9's base: 2.26 s against 0.76 s), so wall
+   clock there measures the other agents' load as much as the game. Before that, the slowest
+   turns were read in wall clock; read that way the speed-ups met the budget too: Standard
+   0.91 s (5.6 s) in the base and 0.43 s (1.46 s) after; H1 12.1 s and 4.0 s, no turn over 5 s,
+   937 and 738 ms a turn. The last two columns are one session, base and change of a seed back to back
    (docs/PERF.md, "Done (December 2026): the turn-time budget").
 
    The rule that goes with it: a change that raises the games' CPU by more than 10% (median of the

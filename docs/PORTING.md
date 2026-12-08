@@ -91,6 +91,12 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **"No City Flipping From Culture" also stops Loki's Disrupt from converting a city** (2026-12-08).
+  Disrupt takes a city once its owner's culture there reaches 0, which is a peaceful flip from
+  culture; FFH2 converted it whatever the option. With the option on, Disrupt still adds the
+  hurry anger and lowers the culture, and the city stays its owner's. Found when a 150-turn
+  always-peace test game lost 5 of the human's cities to an AI's Loki; the test games now set the
+  option (`crates/ffh-play/tests/common`, `STEADY`).
 - **A city that changes owner keeps a guard squad; mustered guards come weak** (the owner's
   decision, 2026-12-06: "if it was flipped by culture or other peaceful means [it starts with town
   guards]; if conquered, the town guards should exist but be extremely weak (and town guards in
