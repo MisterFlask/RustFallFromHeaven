@@ -832,3 +832,28 @@ fn land_mana_shows_whether_it_counts() {
     s.g.plot_set_owner(fire, Some(rival), true, true);
     assert_eq!(state(&s, fire), None);
 }
+
+/// The tech tree leaves out Seafaring (`disabled`) for every civilization but the Lanun, and
+/// shows it to any civilization that holds it.
+#[test]
+fn seafaring_is_off_the_tree_outside_the_lanun() {
+    let d = ffh_data::global();
+    let seafaring = d.t::<TechType>("TECH_SEAFARING");
+    let disabled = |s: &Session| {
+        let techs = s.query(&Query::Techs).unwrap();
+        let e = techs.get("techs").and_then(Json::as_arr).unwrap().iter().find(|t| t.get("tech").and_then(Json::as_i64) == Some(seafaring.idx() as i64)).unwrap().clone();
+        e.get("disabled").and_then(Json::as_bool).unwrap()
+    };
+    for (civ, off) in [("CIVILIZATION_LANUN", false), ("CIVILIZATION_BANNOR", true)] {
+        let mut ng = common::steady_duel(5);
+        ng.civ = Some(d.t::<CivilizationType>(civ));
+        let mut s = Session::new_game(&ng, Arc::new(AdvisorAnswerer), SessionOptions::default()).unwrap();
+        assert_eq!(s.advance(&mut |_| {}), Stop::Human);
+        assert_eq!(disabled(&s), off, "{civ}");
+        if off {
+            let team = s.g.players[s.human].team;
+            s.g.team_set_has_tech(team, seafaring, true, Some(s.human), false, false);
+            assert!(!disabled(&s), "{civ} holding Seafaring sees it");
+        }
+    }
+}

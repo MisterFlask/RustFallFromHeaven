@@ -6,7 +6,8 @@
 //! (and what follows from it).
 //!
 //!   ffh save FILE --to-turn T [run options]
-//!       play the game the run options describe (as `ffh stats` does) to the start of turn T and
+//!       play the game the run options describe (as `ffh stats` does) to the turn boundary at
+//!       game turn T (every player's moves of turn T made; a resume plays turn T+1 first) and
 //!       write it to FILE;
 //!   ffh resume FILE --turns N [--watch SPEC]... [--reseed K] [--summary [--per-turn]]
 //!          [--save-at T1,T2,.. --save-to PREFIX]
@@ -27,12 +28,18 @@
 //!       `--summary` prints, instead of the lines, one JSON line at the end: `turn`,
 //!       `fork_turn`, `reseed`, `checksum`, `game_on` and `values`, a flat object
 //!       `"SPEC FIELD": value` of each watch's final values (numbers, strings, booleans); a
-//!       `player:` watch also has `d_FIELD`, the change since the fork. With `--per-turn` it
-//!       first prints one such line (`turn`, `values`) at the fork and after each turn.
-//!       `--save-at` writes the game at the start of each listed turn to `PREFIX<turn>.ffhsave`,
+//!       `player:` watch also has `d_FIELD`, the change since the fork, and the player's city
+//!       events since the fork, counted turn by turn as `ffh stats` counts them:
+//!       `lost_barb` / `taken_barb` (cities lost to the barbarians, captured or razed, and taken
+//!       from them) and `lost_civ` / `taken_civ` (the same with civilizations; for the
+//!       barbarian player, its cities lost to and taken from civilizations).
+//!       With `--per-turn` it first prints one such line (`turn`, `values`) at the fork and after
+//!       each turn.
+//!       `--save-at` writes the game at each listed turn boundary to `PREFIX<turn>.ffhsave`,
 //!       as `ffh save --to-turn` would: one played game gives the saves of many forks, and its
 //!       `--per-turn` lines are their off branches (a resumed save plays on as the game it was
-//!       saved from).
+//!       saved from). `FFH_TELEMETRY_FILE=PATH` writes the telemetry events from the fork on
+//!       (a save holds none).
 //!
 //! `tools/ai-branch.sh` runs the pair and shows them side by side; with `--rolls N` it resumes
 //! each branch N times (`--reseed 1..N --summary`) and tabulates the distributions
@@ -370,6 +377,48 @@ fn facts(g: &Game, w: &Watch, area_players: &[PlayerId]) -> Vec<(String, Val)> {
     v
 }
 
+/// A player's city events since the fork (`--summary`), as `ffh stats` counts them.
+#[derive(Copy, Clone, Default)]
+struct CityEvents {
+    /// Cities lost to the barbarians: captured, or razed with a barbarian unit on the ruins.
+    lost_barb: i64,
+    /// Cities captured from the barbarians.
+    taken_barb: i64,
+    /// Cities lost to a civilization: captured, or razed with its unit on the ruins.
+    lost_civ: i64,
+    /// Cities captured from a civilization.
+    taken_civ: i64,
+}
+
+/// Count the city events between two looks at the owners, as `ffh stats` does
+/// (`stats::city_changes`; a hand-over to a vassal is no event).
+fn count_city_events(g: &Game, before: &std::collections::BTreeMap<PlotIdx, PlayerId>, now: &std::collections::BTreeMap<PlotIdx, PlayerId>, events: &mut std::collections::BTreeMap<PlayerId, CityEvents>) {
+    use crate::stats::CityChange;
+    let barb = g.barbarian_player();
+    for change in crate::stats::city_changes(g, before, now) {
+        // The new owner (a razer takes nothing), and who it was taken by.
+        let (old, by, new) = match change {
+            CityChange::Razed { old, razer: Some(r) } => (old, r, None),
+            CityChange::Captured { old, new } => (old, new, Some(new)),
+            CityChange::Razed { razer: None, .. } | CityChange::HandedOver => continue,
+        };
+        let lost = events.entry(old).or_default();
+        if by == barb {
+            lost.lost_barb += 1;
+        } else {
+            lost.lost_civ += 1;
+        }
+        if let Some(new) = new {
+            let taken = events.entry(new).or_default();
+            if old == barb {
+                taken.taken_barb += 1;
+            } else {
+                taken.taken_civ += 1;
+            }
+        }
+    }
+}
+
 /// `--reseed K`: the game RNG's new state, a hash (splitmix64's finalizer) of its state and K.
 /// Deterministic; different K give different states.
 fn reseeded(seed: u32, k: u64) -> u32 {
@@ -433,6 +482,12 @@ pub fn cmd_resume(args: &[String]) {
     if std::env::var("FFH_LOG").is_ok() {
         g.log.enabled = true;
     }
+    // FFH_TELEMETRY_FILE=<path>: every event from the fork on, one JSON object per line (a save
+    // holds no telemetry; docs/TELEMETRY.md).
+    if let Ok(f) = std::env::var("FFH_TELEMETRY_FILE") {
+        let file = std::fs::File::create(&f).unwrap_or_else(|e| fail(format!("FFH_TELEMETRY_FILE {f}: {e}")));
+        g.telemetry = ffh_core::telemetry::Telemetry::new(Some(Box::new(std::io::BufWriter::new(file))));
+    }
     if let Some(k) = reseed {
         let s = reseeded(g.soren_rand.seed(), k);
         g.soren_rand.reseed(s);
@@ -460,7 +515,7 @@ pub fn cmd_resume(args: &[String]) {
     if !save_at.is_empty() && save_to.is_none() {
         fail("--save-at needs --save-to PREFIX");
     }
-    // `--save-at`: the game at the start of each listed turn, written to PREFIX<turn>.ffhsave as
+    // `--save-at`: the game at each listed turn boundary, written to PREFIX<turn>.ffhsave as
     // `ffh save --to-turn` would write it (many fork points from one played game).
     let save_here = |g: &Game| {
         if let Some(prefix) = &save_to {
@@ -473,6 +528,9 @@ pub fn cmd_resume(args: &[String]) {
     print(&g);
     save_here(&g);
     let cfg = run::RunConfig { turns: 1, ..run::RunConfig::default() };
+    // The city events since the fork, per player (`--summary`'s `lost_barb` .. `taken_civ`).
+    let mut owners = crate::stats::city_owners(&g);
+    let mut events: std::collections::BTreeMap<PlayerId, CityEvents> = std::collections::BTreeMap::new();
     for _ in 0..turns {
         if g.game_state != GameStateType::GAMESTATE_ON {
             break;
@@ -480,7 +538,13 @@ pub fn cmd_resume(args: &[String]) {
         run::play(&mut g, &cfg, |_, _| {});
         print(&g);
         save_here(&g);
+        if summary {
+            let now = crate::stats::city_owners(&g);
+            count_city_events(&g, &owners, &now, &mut events);
+            owners = now;
+        }
     }
+    g.telemetry.flush();
     if !summary {
         println!("t{} checksum {:08x}", g.game_turn(), g.calculate_sync_checksum() as u32);
         return;
@@ -491,10 +555,16 @@ pub fn cmd_resume(args: &[String]) {
         for (k, v) in &now {
             vals.push(format!("{}: {}", json_str(&format!("{spec} {k}")), v.json()));
         }
-        if let Watch::Player(_) = w {
+        if let Watch::Player(p) = *w {
             for (k, v) in &now {
                 if let (Val::Num(a), Some((_, Val::Num(b)))) = (v, fork.iter().find(|(fk, _)| fk == k)) {
                     vals.push(format!("{}: {}", json_str(&format!("{spec} d_{k}")), a - b));
+                }
+            }
+            if p.idx() < g.players.len() {
+                let e = events.get(&p).copied().unwrap_or_default();
+                for (k, n) in [("lost_barb", e.lost_barb), ("taken_barb", e.taken_barb), ("lost_civ", e.lost_civ), ("taken_civ", e.taken_civ)] {
+                    vals.push(format!("{}: {n}", json_str(&format!("{spec} {k}"))));
                 }
             }
         }

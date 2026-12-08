@@ -144,11 +144,11 @@ pub fn state(g: &Game, p: PlayerId) -> Finance {
 // Civics
 // ---------------------------------------------------------------------------------------------
 
-/// Value of one gold per turn in `empire::civic_value` points (`valuation::civic_gold_value`):
-/// strained for an empire that has pushed research below half to pay its bills, and already
-/// before the slider has fallen when the deficit is structural.
+/// Value of one gold per turn in `empire::civic_value` points (`valuation::gold_value` on the
+/// civic scale): strained for an empire that has pushed research below half to pay its bills,
+/// and already before the slider has fallen when the deficit is structural.
 pub fn gold_value(f: &Finance) -> i32 {
-    crate::valuation::civic_gold_value(f.flexible && (f.research_pct < 50 || f.structural()))
+    crate::valuation::gold_value(crate::valuation::GoldScale::Civic, f.flexible && (f.research_pct < 50 || f.structural()))
 }
 
 /// City maintenance (x100 gold per turn, before inflation) split into the two parts civics

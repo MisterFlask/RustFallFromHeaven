@@ -1129,6 +1129,9 @@ docs/AI_LOG.md, "The defence step on Layer 1's `lost`".
 
 `FFH_THREAT_COST=defence` times `oracle::defence` the same way and counts its alarms. Both are
 reported against the game's own time, in the same games (identical checksums).
+`FFH_THREAT_COST=alloc` times the military allocator's plan (`military_alloc::plan`, made again
+on a view of its own after the operations, carried out by nobody) and counts its jobs, the units
+it sends, and its forecasts (docs/PERF.md, "the military allocator's plan").
 
 **Cost**, as ratios to the game's own time (seeds 1-12, median of the per-seed ratios):
 
@@ -1245,3 +1248,6 @@ Of the 27 others, 1 fell within 20 turns. The demand fires on far stacks; most o
 come.
 
 **Noise.** 20 runs. `lost_with` reads above `lost` (the building worse) on 66 of 14,517 rows.
+That count was made with the two reads unpaired: the building's type change remade the guards on
+the copy, so its battles had other seeds. Since the review (2026-12-08) the guards are retyped
+in place and both reads play the same battles. Not remeasured.

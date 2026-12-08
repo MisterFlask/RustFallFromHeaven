@@ -84,8 +84,9 @@ the same tree, with "Later", and closes on a pick) with its progress bar and tur
 techs while some are drawn and not known ("★ Inspired 3"; its tooltip names them and the turn of
 the next draw, a click opens the tech tree; docs/PORTING.md, "Inspiration"), the commerce split by its
 icons (click it for the sliders), the Armageddon eclipse (its corona reddens at 50, 75 and 100)
-with the counter (its tooltip lists the Armageddon deck's slots, 10 to 100: a slot's card once it
-is revealed, or seen ahead, with its effect; fired slots marked; the others hidden), mana by sphere, anarchy, golden age, Stasis, idle AI-controlled groups, score
+with the counter (its tooltip gives the change a turn and the next card; a click opens the Armageddon
+screen: the cards played, the cards to come once revealed or seen ahead, with their effects, the
+slots still face down, the lifeboats and how you win; its body scrolls inside the window), mana by sphere, anarchy, golden age, Stasis, idle AI-controlled groups, score
 (your share of the world, docs/SCORE.md, with the fair share in its tooltip); each number has a
 tooltip naming it and an accessible name ("Research rate 100%", "Armageddon counter 0", "Mana 3",
 "Score: 66.7% of the world"); the gold's tooltip
@@ -729,8 +730,11 @@ one it is a capstone of), a tech of none in the band of most of its neighbours (
 with none), the bands ordered to keep the lines between them short; in a band each column's techs
 sit level with their prerequisites, so a line runs straight. Alternating stripes mark the bands,
 each named in the gap above it at the left edge (held there while the tree scrolls). Inspiration:
-an Inspired tech has a lilac outline and a ★, a tech on the way to one a thin lilac outline, both
-in the legend while Inspired techs are left; the head's line names the Inspired techs (each a link
+every tech whose research Inspiration multiplies (an Inspired tech and the techs on the way to one)
+is lit violet: a violet wash over its state's colours, a lilac rim, a glow that breathes and a
+band of light that crosses it every few seconds, a column after the one before (still under
+"reduce motion"); an Inspired tech also has a glowing ★. The legend has the ★ ("Inspired") and the
+violet ("Inspiration: research x3") while Inspired techs are left; the head's line names the Inspired techs (each a link
 to it in the tree, with its chain's turns) and the turn of the next draw ("Next Inspired draw: turn
 N" before the first), its "Inspired" pointing to the keyword's reminder; the details sidebar says
 "★ Inspired" or "Inspired: on the way to X", and the research multipliers "Inspired ×3". The prerequisite lines are faint, those between two bands fainter, and a
@@ -2158,7 +2162,7 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   met), the cities list (`F1`), the keys (`?`), the go-to mode (`G`, `Esc`), the map layers, the
   inspector, debug reveal, an AI autoplay turn and a 5,000-turn one stopped from the top bar, the spectator mode (play, pause, step, stop),
   and the trade screen (`stage trade`: 7 gold offered and accepted); the decks (`stage cards`: the
-  Armageddon deck's slots in the counter's tooltip, a Great Bard's card in the unit panel and its
+  Armageddon deck's slots on the Armageddon screen a click on the counter opens, inside the window, a Great Bard's card in the unit panel and its
   Discover action named for the card, Legacy of Kings cast at a trait picked from a list and
   Starmetal Meteor at a plot picked on the map, each confirmed); and the classic interface on
   the flat map, which those steps drive: the art loads, the interface has its bitmap type and

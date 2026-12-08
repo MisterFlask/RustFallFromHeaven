@@ -6,9 +6,18 @@
 //   node tools/armageddon-shots.mjs --bin <built>/ffh-play [--out docs/shots/armageddon]
 //                                   [--assets crates/ffh-play/assets] [--gpu]
 //
+// `stage cards` (the Armageddon deck dealt, the card at 30 revealed):
+// - deck-tip.png: the top bar's counter and its tooltip (the change a turn, the next card);
+// - deck.png: the Armageddon screen a click on the counter opens (the cards to come, face down,
+//   played; the lifeboat sites, how the human wins, the keywords);
+// - deck-narrow.png: the same screen in a small window (700 x 560), its body scrolled to the end:
+//   the screen stays inside the window.
+// - deck-played.png: the screen after the counter is set to 25 and the turn ended: the cards at
+//   10 and 20 played.
 // `stage armageddon` (the Sheaim, the counter just at 100, the capital the most legendary city):
 // - counter.png: the top bar's counter with the turns left, and its tooltip (the timer, the
-//   lifeboats and their holders, how the human wins, the Armageddon and Lifeboat reminders);
+//   lifeboats standing, the next card);
+// - screen.png: the Armageddon screen (the timer, the lifeboats and their holders, every card played);
 // - city.png: the capital's Armageddon section (its lifeboat line, Raze city);
 // - raze.png: the Raze city question;
 // - carcosa.png: Carcosa on the map with its bridges.
@@ -72,35 +81,99 @@ async function boxOf(page, sels, pad = 8) {
 
 const tipText = (page) => page.evaluate(() => [...document.querySelectorAll(".tooltip:not([hidden]), .tip-side:not([hidden])")].map((t) => t.innerText).join("\n | "));
 
+/** A page on staged game `st`, ready for the human's turn, its popups and toasts gone. */
+async function openGame(browser, bin, saves, st) {
+  const server = await startServer({ bin, saves, extra: ["--load", st.save, "--assets", ASSETS] });
+  const page = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 2 });
+  page.on("pageerror", (e) => (errors++, console.error(`page error: ${e.message}`)));
+  page.on("console", (m) => m.type() === "error" && (errors++, console.error(`console: ${m.text()}`)));
+  await page.goto(`${server.url}/?renderer=hd2d&force3d=1`);
+  await until(() => page.evaluate(() => !!(window.ffh?.ready && window.ffh.S.view && window.ffh.S.map && window.ffh.S.status?.phase === "human")), "the staged game", 240000, 250);
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press("Escape");
+    await sleep(250);
+  }
+  await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
+  return { page, server };
+}
+
+/** The counter's tooltip, once its text matches `re`, shot with the counter as `name`. */
+async function counterTip(page, re, name) {
+  const chip = await boxOf(page, [".stat.armageddon"], 0);
+  await page.mouse.move(chip.x + chip.w / 2 - 3, chip.y + chip.h / 2);
+  await page.mouse.move(chip.x + chip.w / 2, chip.y + chip.h / 2);
+  await until(() => page.evaluate((src) => new RegExp(src).test(document.querySelector(".tooltip:not([hidden])")?.textContent ?? ""), re.source), "the counter's tooltip", 30000, 250);
+  await sleep(800);
+  await shoot(page, await boxOf(page, [".stat.armageddon", ".tooltip:not([hidden])", ".tip-side:not([hidden])"], 8), name);
+  console.log(await tipText(page));
+  await page.mouse.move(2, 500);
+  await sleep(400);
+}
+
+/** The Armageddon screen, opened by a click on the counter, shot as `name`. */
+async function openScreen(page, name) {
+  await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
+  await page.click("#empire button.stat.armageddon");
+  await until(() => page.evaluate(() => !!document.querySelector(".modal.armageddon-screen .doom-cols")), "the Armageddon screen", 30000, 250);
+  await page.mouse.move(2, 2);
+  await sleep(800);
+  await shoot(page, await boxOf(page, [".modal.armageddon-screen"], 2), name);
+  console.log(await page.evaluate(() => document.querySelector(".modal.armageddon-screen").innerText));
+}
+
 async function main() {
   const pw = await loadPlaywright();
   if (!pw) return skipped("playwright is not installed");
   const bin = findBin(args.bin);
   const saves = tempDir("ffh-armageddon-shots-");
   const browser = await pw.chromium.launch(chromiumLaunch(!!args.gpu));
-  const st = await stage(bin, "armageddon", path.join(saves, "staged"));
-  const server = await startServer({ bin, saves, extra: ["--load", st.save, "--assets", ASSETS] });
-  try {
-    const page = await browser.newPage({ viewport: VIEW, deviceScaleFactor: 2 });
-    page.on("pageerror", (e) => (errors++, console.error(`page error: ${e.message}`)));
-    page.on("console", (m) => m.type() === "error" && (errors++, console.error(`console: ${m.text()}`)));
-    await page.goto(`${server.url}/?renderer=hd2d&force3d=1`);
-    await until(() => page.evaluate(() => !!(window.ffh?.ready && window.ffh.S.view && window.ffh.S.map && window.ffh.S.status?.phase === "human")), "the staged game", 240000, 250);
-    for (let i = 0; i < 6; i++) {
+  // The deck mid-game: the tooltip, the screen, the screen in a small window.
+  {
+    const st = await stage(bin, "cards", path.join(saves, "cards"));
+    const { page, server } = await openGame(browser, bin, saves, st);
+    try {
+      await counterTip(page, /Next card: /, "deck-tip.png");
+      await openScreen(page, "deck.png");
+      await page.setViewportSize({ width: 700, height: 560 });
+      await sleep(600);
+      const fit = await page.evaluate(() => {
+        const m = document.querySelector(".modal.armageddon-screen");
+        const r = m.getBoundingClientRect();
+        const body = m.querySelector(".modal-body");
+        body.scrollTop = body.scrollHeight;
+        return { inside: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth, scrolls: body.scrollHeight > body.clientHeight, w: r.width, h: r.height };
+      });
+      console.log(`small window: the screen ${fit.w} x ${fit.h}, inside: ${fit.inside}, its body scrolls: ${fit.scrolls}`);
+      if (!fit.inside) (errors++, console.error("the Armageddon screen runs past a 700 x 560 window"));
+      await sleep(400);
+      await shoot(page, { x: 0, y: 0, w: 700, h: 560 }, "deck-narrow.png");
+      // Cards played: the counter set to 25 (the debug command) and the turn ended fire the slots
+      // at 10 and 20; the card at 30 stays revealed.
       await page.keyboard.press("Escape");
-      await sleep(250);
+      await page.setViewportSize(VIEW);
+      await page.evaluate(async () => {
+        await window.ffh.api.cmd("set_armageddon", { value: 25 });
+        await window.ffh.api.cmd("end_turn", { force: true });
+      });
+      const fired = () => page.evaluate(() => window.ffh.S.status?.phase === "human" && (window.ffh.S.view?.me?.doom?.slots ?? []).filter((s) => s.state === "fired").length >= 2);
+      await until(fired, "the slots at 10 and 20 fired", 240000, 500);
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press("Escape");
+        await sleep(300);
+      }
+      await openScreen(page, "deck-played.png");
+      await page.close();
+    } finally {
+      await server.stop();
     }
-    await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
-
-    // The counter and its tooltip.
-    const chip = await boxOf(page, [".stat.armageddon"], 0);
-    await page.mouse.move(chip.x + chip.w / 2 - 3, chip.y + chip.h / 2);
-    await page.mouse.move(chip.x + chip.w / 2, chip.y + chip.h / 2);
-    await until(() => page.evaluate(() => /Lifeboats standing/.test(document.querySelector(".tooltip:not([hidden])")?.textContent ?? "")), "the counter's tooltip", 30000, 250);
-    await sleep(800);
-    await shoot(page, await boxOf(page, [".stat.armageddon", ".tooltip:not([hidden])", ".tip-side:not([hidden])"], 8), "counter.png");
-    console.log(await tipText(page));
-    await page.mouse.move(2, 500);
+  }
+  const st = await stage(bin, "armageddon", path.join(saves, "staged"));
+  const { page, server } = await openGame(browser, bin, saves, st);
+  try {
+    // The counter and its tooltip, then the screen.
+    await counterTip(page, /Lifeboats standing/, "counter.png");
+    await openScreen(page, "screen.png");
+    await page.keyboard.press("Escape");
     await sleep(400);
 
     // Carcosa on the map.

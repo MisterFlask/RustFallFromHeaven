@@ -48,7 +48,7 @@ fn copy_value(g: &Game, p: PlayerId, bonus: BonusType, have: bool) -> i32 {
     // The bonus's effects: in full for the first node, again for each further one where the
     // modifiers count every copy.
     if !have || info.modifier_per_bonus {
-        let gold_value = if info.maintenance_modifier != 0 { crate::valuation::gold_points(g, p) } else { 0 };
+        let gold_value = crate::valuation::gold_value(crate::valuation::GoldScale::Building, crate::production::financial_trouble(g, p));
         for &c in &pl.cities {
             let research = g.city_commerce_rate(c, CommerceType::COMMERCE_RESEARCH).max(0);
             v += info.research_modifier * research * crate::valuation::BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_RESEARCH.idx()] / 10;

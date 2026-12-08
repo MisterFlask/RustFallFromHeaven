@@ -4,7 +4,7 @@
 //! prices of what the AI gives to its side of a deal; `trade::item_value` shows them.
 //!
 //! The scale is the deal's (`trade::deal_val`): 1 gold is `trade::gold_trade_value_percent` / 100
-//! points (a median 2, by the finance state: `valuation::gold_deal_percent`), `tribute::GIFT_TIER` is
+//! points (2 for most), `tribute::GIFT_TIER` is
 //! 150. Every price is rounded down to a multiple of `diplomacy_value_remainder` (10). Maps are
 //! valued in `trade::deal_val` itself ([`map_value`]), on either side of a deal.
 

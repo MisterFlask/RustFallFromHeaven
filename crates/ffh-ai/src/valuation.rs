@@ -5,11 +5,7 @@
 //! `code_effects.rs`, moved here with every number unchanged. The decisions stay where they were;
 //! they read their rates from here. Every rate is a judgment, not derived from the rules, except
 //! where Phase 4b has derived one (section 5.3): so far happiness, health, a city's own food (food
-//! kept included) and culture in building points, an improvement in worker points (its food
-//! still at the flat weight, a judgment), a gold on the building and deal scales
-//! ([`gold_points`], from the finance state; kept on judgment, docs/AI_LOG.md, "Gold by the
-//! finance state"), and the civics of the derived civic options. The civic scale's options not
-//! derived keep their pair of values for a gold ([`civic_gold_value`]).
+//! kept included) and culture in building points, and the civics of the derived civic options.
 //!
 //! The AI prices economic effects on five scales, one per family of decisions. The scales are not
 //! comparable with each other:
@@ -27,66 +23,50 @@
 //!   terrain change (`code_effects::terrain_value`) are priced on this scale.
 //! - **Civic points** (`empire::civic_value`, which also prices council votes and civic deals).
 //!   Derived (the options `empire::derived_option` names, since 2026-12-07): building points
-//!   over [`CIVIC_POINT`], a point a turn counted once (a hammer 15, a commerce 7, a beaker 9, a
-//!   gold [`gold_points`] over [`CIVIC_POINT`]: 8 at the slider's top, more in a deficit);
-//!   happiness, health, food and culture through the derived building points
-//!   ([`civic_happiness`], [`civic_health`], [`civic_food`], [`civic_culture`]), a civic's food
-//!   at least a hammer a food (`empire::civic_food_value`). The others (`empire::old_value`): a
-//!   yield a turn on a worked improvement ([`CIVIC_YIELD_WEIGHTS`]), a yield modifier
-//!   ([`CIVIC_YIELD_MODIFIER_WEIGHTS`]), a gold a turn of upkeep ([`civic_gold_value`]), the XML
-//!   weight.
-//! - **Worker points** (`workers::build_value`, `workers::clearing_value`): a hammer a turn is
-//!   [`WORKER_PRODUCTION_WEIGHT`] (18). An improvement is derived from the rules (Phase 4b,
-//!   workers): what the plot's working city's citizens work with it over what they work without
-//!   it, from the turn it is done, growing while worked (a Cottage's stages), in building points
-//!   over the [`horizon`] ([`city_work`], [`plot_change_points`]), read at the hammer's rate
-//!   ([`building_to_worker_points`]); nothing for a plot no citizen works within the horizon. Its
-//!   food is not derived: the flat building weight, every turn (a judgment; the derived pricings
-//!   were measured and not kept, [`plot_change_points`]). A chop still weighs the yields its
-//!   feature took a turn: food by what the working city needs
-//!   ([`worker_food_weight`]), commerce rising as the research share falls
-//!   ([`worker_commerce_weight`]). A resource connected adds `player_ai_bonus_val` (a judgment).
+//!   over [`CIVIC_POINT`], a point a turn counted once (a hammer 15, a commerce 7, a gold 8 or 16
+//!   strained, a beaker 9); happiness, health, food and culture through the derived building
+//!   points ([`civic_happiness`], [`civic_health`], [`civic_food`], [`civic_culture`]), a civic's
+//!   food at least a hammer a food (`empire::civic_food_value`). The others (`empire::old_value`):
+//!   a yield a turn on a worked improvement ([`CIVIC_YIELD_WEIGHTS`]), a yield modifier
+//!   ([`CIVIC_YIELD_MODIFIER_WEIGHTS`]), a gold a turn of upkeep ([`gold_value`]), the XML weight.
+//! - **Worker points** (`workers::build_value`, `workers::clearing_value`): a yield a turn on a
+//!   plot, food by what the working city needs ([`worker_food_weight`]), production
+//!   ([`WORKER_PRODUCTION_WEIGHT`]), commerce rising as the research share falls
+//!   ([`worker_commerce_weight`]).
 //! - **Static points** (`values::StaticValues::building_value`, read by research): a building's
 //!   worth from its data alone ([`STATIC_YIELD_WEIGHTS`], [`STATIC_YIELD_MODIFIER_WEIGHTS`]).
 //! - **Deal points** (`trade::deal_val`, `prices.rs`): a gold in a deal, in percent of its face
-//!   value ([`gold_deal_percent`]: 200% for a gold worth a beaker).
+//!   value ([`gold_value`] on [`GoldScale::DealPercent`]).
 //!
 //! # Judgment parameters that remain (section 5.5)
 //!
 //! - **The horizon** ([`H_BASE`]): 30 turns at Normal, scaled by the speed's `construct_percent`
 //!   (20 at Quick; [`horizon`]). Read so far only by the derived building points
 //!   ([`happiness_points`], [`health_points`], [`food_points`], [`food_kept_points`],
-//!   [`border_points`]), the derived improvement ([`plot_change_points`]) and through the
-//!   building points the derived civic points (a civic held three horizons was measured and
-//!   changed few choices: docs/AI_LOG.md, "Civics one option at a time"; a civic's worker speed
-//!   is spread over it too): an effect that starts later (a cap that binds at a coming growth, a
-//!   growth, a border level) counts for the share of the horizon left when it starts, and nothing
-//!   past it. Every other flow is still priced at a fixed
+//!   [`border_points`]) and through them the derived civic points (a civic held three horizons
+//!   was measured and changed few choices: docs/AI_LOG.md, "Civics one option at a time"; a
+//!   civic's worker speed is spread over it too): an effect that starts later (a cap that binds
+//!   at a coming growth, a growth, a border level) counts for the share of the horizon left when
+//!   it starts, and nothing past it. Every other flow is still priced at a fixed
 //!   weight: building points count a lasting point a turn at ten times its weight, the other
 //!   scales at the weight itself. (The production ladder divides a building's points by its turns
 //!   to build plus 3, which is a cost, not a horizon.) The random events keep their own horizon,
 //!   `events::PERMANENT_TURNS`, 50 turns at Normal scaled by the speed's `victory_delay_percent`,
 //!   on their own gold scale.
-//! - **An improvement's food** ([`plot_change_points`]): the flat food weight a turn, at a cap
-//!   too, where a building's food is derived ([`food_points`]). The horizon prices a lasting food
-//!   flow near 0 (a median of 0 worker points for the food of 4,341 improvement choices, against
-//!   23 at the flat weight), and a cap read at today's happiness and health ignores the caps that
-//!   rise later; both derivations lost a sixth to a third of the population over 24 seeds.
 //! - **The research rate** (beakers against hammers): implied by the tables, 9 : 15 in building
 //!   points ([`BUILDING_COMMERCE_WEIGHTS`] research against [`BUILDING_YIELD_WEIGHTS`] production:
 //!   a beaker is 0.6 of a hammer; `mana::node_value` prices a research modifier at the same 9). The
 //!   other scales weigh commerce, not beakers, against production: 9 : 15 in civic points, 11 : 18
-//!   in worker points for a chop (at a research share of 50% or more; an improvement reads the
-//!   building points' 7 : 15), 12 : 25 in static points.
+//!   in worker points (at a research share of 50% or more), 12 : 25 in static points.
 //! - **The civic hysteresis**: [`CIVIC_SWITCH_GAIN`], 100 civic points of summed gain over the
 //!   current civics' values before a revolution (`empire::civics`, through
 //!   `ext::civic_cadence`), and per option for a structural deficit's early review
 //!   (`finance::civics_due`). The anarchy's length is not weighed. A Spiritual leader (no anarchy)
 //!   switches at 40 (`ext::civic_cadence`, a trait's override).
-//! - **The reserve turns of the gold function** ([`gold_points`]): a gold rises from the research
-//!   it frees by the share of the [`horizon`] the treasury's reserve at the target research share
-//!   falls short of, up to twice; on the building and deal scales. The civic scale still switches
-//!   on the research share ([`civic_gold_value`]: below 50%, or a structural deficit);
+//! - **The reserve turns of the gold function**: none today. Gold's value switches on the research
+//!   share (research and culture, `economy::spend_pct`), not on the turns of reserve left
+//!   ([`gold_value`]: below 40% with a movable slider and more than one city on the building and
+//!   deal scales; below 50%, or a structural deficit, on the civic scale);
 //!   `finance::Finance::reserve_turns` is only traced.
 //!
 //! # Exchange rates still outside this module
@@ -448,72 +428,38 @@ pub fn health_points(g: &Game, c: CityId, n: i32) -> i32 {
 // Gold
 // ---------------------------------------------------------------------------------------------
 
-/// A beaker a turn in building points ([`BUILDING_COMMERCE_WEIGHTS`]'s research column, 90): the
-/// research rate of section 5.5, the judgment a gold is read against ([`gold_points`]).
-pub fn gold_beaker_points() -> i32 {
-    BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_RESEARCH.idx()] * 10
+/// The scale a gold is priced on ([`gold_value`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GoldScale {
+    /// Building points for a gold a turn (maintenance saved: `production::generic_building_value`,
+    /// `production::is_finance_building`, `mana::node_value`). 80, the gold column of
+    /// [`BUILDING_COMMERCE_WEIGHTS`] counted ten times; doubled when strained. The callers pass
+    /// `production::financial_trouble` (the research slider can move, research and culture take
+    /// under 40% of the commerce, more than one city).
+    Building,
+    /// Civic points for a gold a turn of upkeep or maintenance (`empire::civic_value`, also the
+    /// commission saving). 15, 40 when strained. `civic_value` passes a research and culture share
+    /// under 50% (`economy::spend_pct`) and takes the larger of that and `finance::gold_value`,
+    /// which passes a movable slider with a share under 50% or a structural deficit.
+    Civic,
+    /// Deal points for a gold, in percent of its face value (C++ `AI_goldTradeValuePercent`:
+    /// `trade::gold_trade_value_percent`, read by `trade::deal_val`, `prices.rs`, `crusade.rs`,
+    /// `diplomacy.rs`). 200, 300 when strained; the caller passes `production::financial_trouble`.
+    DealPercent,
 }
 
-/// What a gold a turn is worth to `p` in building points, from its finances (Phase 4b, gold's
-/// function; docs/AI_LOG.md, "Gold by the finance state"). Where the research slider can move
-/// up, a gold more a turn moves it: the beakers it makes at the empire's research modifiers over
-/// its gold modifiers (commerce-weighted over its cities), at [`gold_beaker_points`] a beaker. At
-/// its top (research and culture take everything) or with no slider, a gold more is kept: the
-/// gold column (80). Rising as the treasury's reserve runs out at the target research share
-/// (`finance::Finance::deficit`): by the share of the [`horizon`] the deficit would go unpaid, up
-/// to twice the base with nothing in reserve. Read where a building saves maintenance
-/// (`production::generic_building_value`, `production::is_finance_building`,
-/// `mana::node_value`) and, on the deal scale, by [`gold_deal_percent`].
-pub fn gold_points(g: &Game, p: PlayerId) -> i32 {
-    let f = crate::finance::state(g, p);
-    let pl = &g.players[p];
-    let culture = pl.commerce_percent[CommerceType::COMMERCE_CULTURE.idx()];
-    let research = pl.commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()];
-    let base = if !f.flexible || research + culture >= 100 {
-        BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_GOLD.idx()] * 10
-    } else {
-        let (mut r, mut gm) = (0i64, 0i64);
-        for &c in &pl.cities {
-            let y = g.city_yield_rate(c, YieldType::YIELD_COMMERCE).max(0) as i64;
-            r += y * g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_RESEARCH) as i64;
-            gm += y * g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_GOLD) as i64;
-        }
-        if r > 0 && gm > 0 {
-            (gold_beaker_points() as i64 * r / gm) as i32
-        } else {
-            gold_beaker_points()
-        }
-    };
-    let deficit = f.deficit();
-    if deficit <= 0 {
-        return base;
-    }
-    let h = horizon(g);
-    let reserve = (f.gold / deficit).clamp(0, h);
-    base + base * (h - reserve) / h
-}
-
-/// A gold in a deal, in percent of its face value (C++ `AI_goldTradeValuePercent`:
-/// `trade::gold_trade_value_percent`, read by `trade::deal_val`, `prices.rs`, `crusade.rs`,
-/// `diplomacy.rs`): 200% for a gold worth a beaker, [`gold_points`] against
-/// [`gold_beaker_points`] (C++ 200, or 300 when broke).
-pub fn gold_deal_percent(g: &Game, p: PlayerId) -> i32 {
-    200 * gold_points(g, p) / gold_beaker_points()
-}
-
-/// Civic points for a gold a turn of upkeep or maintenance (`empire::civic_value`, also the
-/// commission saving): 15, or 40 when `strained`. `civic_value` passes a research and culture
-/// share under 50% (`economy::spend_pct`) and takes the larger of that and `finance::gold_value`,
-/// which passes a movable slider with a share under 50% or a structural deficit. Not
-/// [`gold_points`]: a gold at the building scale's level (9 civic points against 15) tipped
-/// City States into Aristocracy, whose lost food the civic terms do not price (docs/AI_LOG.md,
-/// "Gold by the finance state"), so the civic scale keeps its pair until the civics domain
-/// derives the terms it trades against.
-pub fn civic_gold_value(strained: bool) -> i32 {
-    if strained {
-        40
-    } else {
-        15
+/// What a gold is worth on `scale`, by whether the treasury is `strained` (each scale's callers
+/// decide that from the finance state as they did before; see [`GoldScale`]). Each scale switches
+/// between two values: a cliff, to become one continuous function of `finance::state` (section
+/// 5.3).
+pub fn gold_value(scale: GoldScale, strained: bool) -> i32 {
+    match (scale, strained) {
+        (GoldScale::Building, false) => 80,
+        (GoldScale::Building, true) => 160,
+        (GoldScale::Civic, false) => 15,
+        (GoldScale::Civic, true) => 40,
+        (GoldScale::DealPercent, false) => 200,
+        (GoldScale::DealPercent, true) => 300,
     }
 }
 
@@ -598,11 +544,13 @@ pub const COMMISSION_OUTRIGHT: i32 = 100_000;
 // Worker points (`workers::build_value`, `workers::clearing_value`)
 // ---------------------------------------------------------------------------------------------
 
+/// Worker points for one point a turn of food on a plot whose working city (C++ `getWorkingCity`,
+/// the city whose work area holds it) is not ours.
+pub const WORKER_FOOD_WEIGHT_NO_CITY: i32 = 20;
+
 /// Worker points for one point a turn of food to the plot's working city of ours, with food
 /// `surplus` and `happy_room` content citizens to spare: 30 while it can grow and grows slowly
-/// (surplus under 2), 22 while it can grow, 12 at its happy cap. Since Phase 4b's workers read
-/// only by a chop (`workers::clearing_value`: the yields the cleared feature took with it); an
-/// improvement is priced by what the citizens work ([`plot_change_points`]).
+/// (surplus under 2), 22 while it can grow, 12 at its happy cap.
 pub fn worker_food_weight(surplus: i32, happy_room: i32) -> i32 {
     if surplus < 2 && happy_room > 0 {
         30
@@ -623,120 +571,13 @@ pub const WORKER_COMMERCE_WEIGHT: i32 = 11;
 
 /// Worker points for one point a turn of commerce at research share `research_pct`: commerce
 /// matters more to an empire that cannot afford its research, rising from
-/// [`WORKER_COMMERCE_WEIGHT`] at 50% to twice it at 0%. Read by a chop, as
-/// [`worker_food_weight`].
+/// [`WORKER_COMMERCE_WEIGHT`] at 50% to twice it at 0%.
 pub fn worker_commerce_weight(research_pct: i32) -> i32 {
     if research_pct < 50 {
         WORKER_COMMERCE_WEIGHT * (200 - 2 * research_pct) / 100
     } else {
         WORKER_COMMERCE_WEIGHT
     }
-}
-
-/// What city `c`'s citizens work over the [`horizon`], read once for many plots of the city
-/// ([`city_work`], [`plot_change_points`]): every plot it can work now by what it gives
-/// ([`yield_points`], best first), the default specialist, the citizens at work now, and the turns
-/// of its growths within the horizon before its caps (at its food surplus now).
-pub struct CityWork {
-    plots: Vec<i32>,
-    spec: i32,
-    working: i32,
-    grows: Vec<i32>,
-    h: i32,
-}
-
-/// [`CityWork`] for city `c`.
-pub fn city_work(g: &Game, c: CityId) -> CityWork {
-    let city = &g.cities[c];
-    let h = horizon(g);
-    let s = g.city_food_difference(c, true);
-    // An owner that ignores food: its cities do not grow by food (the rules skip `doGrowth`).
-    let grows = if s > 0 && !g.players[city.owner].ignore_food {
-        growth_times(g, c, growth_room(g, c).clamp(0, h), s, city.max_food_kept_percent)
-    } else {
-        Vec::new()
-    };
-    CityWork {
-        plots: plot_points(g, c, true),
-        spec: specialist_points(g, c),
-        working: city.population - g.city_angry_population(c, 0),
-        grows: grows.into_iter().filter(|&t| t < h).collect(),
-        h,
-    }
-}
-
-/// The points of plot yields `y` for city work ([`yield_points`]).
-pub fn plot_yield_points(y: &[i32; YieldType::NUM]) -> i32 {
-    yield_points(y)
-}
-
-/// What changing one plot of a city ([`CityWork`]) is worth, in building points
-/// (docs/AI_ARCHITECTURE.md, section 5.3): the plot gives `old` points now (`None`: the city
-/// cannot work it now) and, from `start` turns on (the change's travel and build time), the points
-/// of `stages`, each reached once the plot has been worked the turns it gives (an improvement
-/// that grows while worked: a Cottage, then a Hamlet, ...; the first stage at 0). Each turn the
-/// city's citizens at work (now, and one more at each growth) take the best plots it can work, or
-/// the default specialist; the change is worth what they work with it over what they work without
-/// it, summed over the turns from `start` to the horizon and divided by the horizon, so a lasting
-/// point a turn on a plot worked from now is worth its weight counted ten times, as building
-/// points count it. Nothing for a plot no citizen would work within the horizon.
-///
-/// Food here is a judgment, not derived: the flat [`BUILDING_YIELD_WEIGHTS`] food (200 a food a
-/// turn), every turn, at a cap too, about ten times what [`food_points`] gives a building's food in
-/// the same city. Priced by the growths it brings within the horizon (as [`food_points`] does), or
-/// at the flat weight only until the caps stop the city, the AI built Mines and Cottages for Farms
-/// and its cities ended 29% and 15% smaller (docs/AI_LOG.md, "Worker food by the growths it
-/// brings, or to the cap").
-pub fn plot_change_points(cw: &CityWork, old: Option<i32>, stages: &[(i32, i32)], start: i32) -> i32 {
-    let h = cw.h;
-    if start >= h || stages.is_empty() {
-        return 0;
-    }
-    let spec = cw.spec;
-    let top = |list: &[i32], n: i32| -> i32 { (0..n.max(0) as usize).map(|k| list.get(k).copied().unwrap_or(0).max(spec)).sum() };
-    let mut rest = cw.plots.clone();
-    if let Some(o) = old {
-        if let Some(i) = rest.iter().position(|&x| x == o) {
-            rest.remove(i);
-        }
-    }
-    let lists: Vec<Vec<i32>> = stages
-        .iter()
-        .map(|&(_, v)| {
-            let mut l = rest.clone();
-            let at = l.iter().position(|&x| x < v).unwrap_or(l.len());
-            l.insert(at, v);
-            l
-        })
-        .collect();
-    let (mut stage, mut worked, mut total) = (0usize, 0, 0);
-    let mut n = cw.working + cw.grows.iter().filter(|&&t| t <= start).count() as i32;
-    let mut next = cw.grows.iter().position(|&t| t > start).unwrap_or(cw.grows.len());
-    for t in start..h {
-        while next < cw.grows.len() && cw.grows[next] <= t {
-            n += 1;
-            next += 1;
-        }
-        total += top(&lists[stage], n) - top(&cw.plots, n);
-        // The plot is worked this turn when it ranks among the citizens' plots: it grows.
-        let v = stages[stage].1;
-        if v > spec && (lists[stage].iter().filter(|&&x| x > v).count() as i32) < n {
-            worked += 1;
-            if stage + 1 < stages.len() && worked >= stages[stage + 1].0 {
-                stage += 1;
-            }
-        }
-    }
-    total / h
-}
-
-/// Building points of a hammer a turn ([`BUILDING_YIELD_WEIGHTS`] counted ten times) against
-/// worker points ([`WORKER_PRODUCTION_WEIGHT`]): a derived improvement value
-/// ([`plot_change_points`]) is read on the worker scale at the hammer's rate, so that roads,
-/// chops, resource connections and the cards' improvements, priced in worker points, compare
-/// with it.
-pub fn building_to_worker_points(points: i32) -> i32 {
-    points * WORKER_PRODUCTION_WEIGHT / (BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()] * 10)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -888,28 +729,5 @@ pub(crate) mod tests {
         let fledgling = CultureLevelType::from_usize(2);
         g.city_set_culture_level(c, Some(fledgling), true);
         assert_eq!(border_points(&g, c, 200), 0, "the next level adds no plot of the work area");
-    }
-
-    /// A changed plot is worth what the city's citizens work with it over what they work without
-    /// it, from the turn it is done, over the horizon: in full on a plot worked now, nothing on a
-    /// plot no citizen takes, from its growth on a plot the next citizen takes; an improvement that
-    /// grows while worked counts its next stage from the turn it reaches it.
-    #[test]
-    fn a_changed_plot_is_worth_what_the_citizens_work_with_it() {
-        let cw = |plots: Vec<i32>, working: i32, grows: Vec<i32>| CityWork { plots, spec: 100, working, grows, h: 20 };
-        // Two citizens on plots of 600 and 500; a plot of 400 unworked.
-        let city = cw(vec![600, 500, 400], 2, vec![]);
-        assert_eq!(plot_change_points(&city, Some(500), &[(0, 650)], 0), 150, "worked now: +150 a turn, all the horizon");
-        assert_eq!(plot_change_points(&city, Some(500), &[(0, 650)], 10), 75, "done halfway");
-        assert_eq!(plot_change_points(&city, Some(500), &[(0, 650)], 20), 0, "done at the horizon");
-        assert_eq!(plot_change_points(&city, Some(400), &[(0, 450)], 0), 0, "no citizen works it");
-        assert_eq!(plot_change_points(&city, Some(400), &[(0, 700)], 0), 200, "it takes a citizen from the 500");
-        // A growth at turn 5 puts the third citizen on it.
-        let grows = cw(vec![600, 500, 400], 2, vec![5]);
-        assert_eq!(plot_change_points(&grows, Some(400), &[(0, 450)], 0), 50 * 15 / 20);
-        // A cottage-like plot: 50 more once worked 4 turns.
-        assert_eq!(plot_change_points(&city, Some(500), &[(0, 550), (4, 600)], 0), (50 * 20 + 50 * 16) / 20);
-        assert_eq!(plot_change_points(&city, Some(400), &[(0, 450), (4, 900)], 0), 0, "unworked, it never grows");
-        assert_eq!(building_to_worker_points(BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()] * 10), WORKER_PRODUCTION_WEIGHT);
     }
 }

@@ -155,7 +155,8 @@ fn arcane_units(g: &Game) -> BTreeMap<UnitId, Arcane> {
     out
 }
 
-fn city_owners(g: &Game) -> BTreeMap<PlotIdx, PlayerId> {
+/// Each city's owner, by its plot.
+pub(crate) fn city_owners(g: &Game) -> BTreeMap<PlotIdx, PlayerId> {
     let mut m = BTreeMap::new();
     for p in g.player_ids() {
         for &c in &g.players[p].cities {
@@ -163,6 +164,41 @@ fn city_owners(g: &Game) -> BTreeMap<PlotIdx, PlayerId> {
         }
     }
     m
+}
+
+/// What became of a city between two looks at the owners (`city_owners`, compared turn by turn:
+/// a city captured and recaptured within one turn is not seen). Shared by `ffh stats` and
+/// `ffh resume --summary` (`branch.rs`), so both count the same events.
+pub(crate) enum CityChange {
+    /// The city is gone; `razer`: the owner of a foreign unit standing on the ruins.
+    Razed { old: PlayerId, razer: Option<PlayerId> },
+    /// A new owner by capture (the barbarians' included).
+    Captured { old: PlayerId, new: PlayerId },
+    /// A hand-over to a vassal, not a capture: a vassal of one's own cities, or a capitulation
+    /// into a puppet (docs/VASSALS.md, 5.4).
+    HandedOver,
+}
+
+/// The cities of `before` that are gone or have a new owner in `now` (both `city_owners`), by plot.
+pub(crate) fn city_changes(g: &Game, before: &BTreeMap<PlotIdx, PlayerId>, now: &BTreeMap<PlotIdx, PlayerId>) -> Vec<CityChange> {
+    let barb = g.barbarian_player();
+    let mut out = Vec::new();
+    for (&plot, &old) in before {
+        match now.get(&plot) {
+            None => {
+                let razer = g.map.plots[plot].units.iter().map(|&u| g.units[u].owner).find(|&o| o != old);
+                out.push(CityChange::Razed { old, razer });
+            }
+            Some(&new) if new != old => {
+                let vassal = new != barb
+                    && old != barb
+                    && (g.teams[g.players[new].team].vassal[g.players[old].team] || g.players[old].absorbed_by == Some(new));
+                out.push(if vassal { CityChange::HandedOver } else { CityChange::Captured { old, new } });
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 /// Pairs of alive civilization teams, and those with open borders (docs/TRADE.md, section 10).
@@ -757,12 +793,11 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
         // turns played (turn 99 completed in a game started at turn 0 -> "100").
         let played = stat.turn + 1 - start_turn;
         let now = city_owners(g);
-        for (&plot, &old) in &owners {
-            match now.get(&plot) {
-                None => {
+        for change in city_changes(g, &owners, &now) {
+            match change {
+                CityChange::Razed { old, razer } => {
                     ev.destroyed += 1;
                     // Razed: credit the owner of a foreign unit standing on the ruins.
-                    let razer = g.map.plots[plot].units.iter().map(|&u| g.units[u].owner).find(|&o| o != old);
                     match razer {
                         Some(r) => {
                             civ_ev.entry(r).or_default().razed += 1;
@@ -776,26 +811,20 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
                         None => civ_ev.entry(old).or_default().lost_other += 1,
                     }
                 }
-                Some(&new) if new != old => {
+                CityChange::Captured { old, new } => {
                     if new == barb {
                         ev.captured_by_barb += 1;
                         civ_ev.entry(old).or_default().lost_barb += 1;
                     } else if old == barb {
                         ev.captured_from_barb += 1;
                         civ_ev.entry(new).or_default().taken_barb += 1;
-                    } else if g.teams[g.players[new].team].vassal[g.players[old].team]
-                        || g.players[old].absorbed_by == Some(new)
-                    {
-                        // A hand-over to a vassal, not a capture: a vassal of one's own cities, or
-                        // a capitulation into a puppet (docs/VASSALS.md, 5.4).
-                        ev.handed_over += 1;
                     } else {
                         ev.captured_civ += 1;
                         civ_ev.entry(new).or_default().taken_civ += 1;
                         civ_ev.entry(old).or_default().lost_civ += 1;
                     }
                 }
-                _ => {}
+                CityChange::HandedOver => ev.handed_over += 1,
             }
         }
         for (plot, &p) in &now {

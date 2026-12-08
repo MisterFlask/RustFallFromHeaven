@@ -242,7 +242,7 @@ civilizations, traits) inside its own module. Five kinds:
 | Demand generators | `city_demand`, `army_demand`, `city_locked`, `tech_goals`, `arcane_path`, `summon_spheres`, `research_needs` | `production::decide`, `expansion.rs`, `tech_plan.rs`, `research.rs` |
 | Decision overrides | `garrison_quota`, `keeps_garrison`, `skips_second_defender`, `settlers_allowed`, `settler_limits`, `site_min_value`, `empire_cities`, `small_army`, `military_build`, `keeps_army`, `research`, `peace`, `accept_peace`, `declares_wars`, `war` (the probes); `raid_wars`, `keeps_conquests`, `civic_cadence` (traits); `free_promotion`, `free_bonus` (cards) | at the named decision |
 | Executors | `group`, `sea_worker`, `field_job`, `before_army`, `after_army`, `great_person`, `keeps_job`, `may_cast`, `own_spell`, `own_unit` | `units.rs`, `workers.rs`, `military.rs`, `casting.rs`, `magic.rs`, `mana.rs` |
-| Value terms | chained: building, civic, tech, promotion, spell, site, node, bonus trade, religion stickiness, upgrade reserve; summed: building terms (the improvement terms, Financial's alone, went with Phase 4b's derived worker value), processes, the gold floor and target, extra settlers, the war bar's attack bonus, peace summons; the summon factor; build values | the generic value it adjusts |
+| Value terms | chained: building, civic, tech, promotion, spell, site, node, bonus trade, religion stickiness, upgrade reserve; summed: building and improvement terms, processes, the gold floor and target, extra settlers, the war bar's attack bonus, peace summons; the summon factor; build values | the generic value it adjusts |
 
 A decision override returns `Override { value, why }`: the value put in place of the standard
 one and its reason. Each time a point is asked and an entry answers, telemetry records the
@@ -684,18 +684,11 @@ single hook tagged `bankruptcy-guard`:
   20% research or less. It overrides the research plan (`tech_plan.rs`; see Research for the
   combinations measured).
 - **Civics** (`empire::civic_value`, `empire::civics`): upkeep and maintenance are valued at
-  the broke rate (40 points per gold, `valuation::civic_gold_value`) as soon as the deficit is
+  the broke rate (40 points per gold, `valuation::gold_value`) as soon as the deficit is
   structural, maintenance from the cities' actual distance and number-of-cities parts;
   Aristocracy is charged for the cottages FfH's AI-only `canBuild` bans under it once Education
   is near; a structural deficit re-checks civics outside the 10-turn cadence when a cheaper civic
-  would win. Since Phase 4b's gold function, buildings (the maintenance a building saves) and
-  deals price a gold by the finance state (`valuation::gold_points`: the research a gold frees
-  at the empire's research and gold modifiers, 80 with the slider at its top, rising up to
-  twice as the treasury's reserve at the target share runs out within the horizon;
-  `valuation::gold_deal_percent`, 200% for a gold worth a beaker), kept on judgment. The civic
-  scale keeps 15/40: at the building scale's level its firings (City States to Aristocracy) lost
-  food and population, the food Aristocracy costs being unpriced (docs/AI_LOG.md, "Gold by the
-  finance state").
+  would win.
 - **Unit support** (`empire::disband`, `finance::disband_military`; once switch `KEEP_UNITS`): built
   units are kept, by More Naval AI's rule (C++ `CvPlayerAI::AI_doMilitary` /
   `AI_disbandUnit`), brought back by the owner's decision. At peace, while costs take more than
@@ -1150,26 +1143,11 @@ improvements worked per civilization 6.1 / 25.6 / 34.9 at turns 100 / 200 / 300 
 barbarians 334 (crews 173). The civilizations under a governed civic at turn 200 (384 of 434)
 work 27.3 improvements with 5.9 workers: their workers come from empire orders.
 
-A worker floods 8 turns of reach and scores every (plot, build) in our cities' radius. An
-improvement is worth what the plot's working city's citizens work with it over what they work
-without it, from the turn it is done (travel and build time) to the horizon (20 turns at
-Quick), growing as the rules grow it while worked (a Cottage's stages at the game's speed), its
-yields as the rules give them (the cleared feature gone, a Financial leader's threshold), in
-building points read at the hammer's rate (`workers::improvement_value`,
-`valuation::plot_change_points`; Phase 4b, 2026-12-07, docs/AI_LOG.md, "Worker jobs by what the
-citizens work"): a plot no citizen would work within the horizon is worth nothing, where it
-used to count at 60%, and a Cottage's town counts only for the turns it is worked as one. A Fallow
-owner's plots give no food, and its cities do not grow by food. The food is not derived: the flat
-building weight (200 a food a turn), every turn, at a cap too, about ten times what a building's
-food in the same city is priced; the growths it brings within the horizon, or the flat weight only
-until today's caps stop the city, were measured and not kept (docs/AI_LOG.md, "Worker food by the
-growths it brings, or to the cap": the cities ended 29% and 15% smaller). Until
-then: yield change weighted by the working city's needs (food while it can grow, production,
-commerce; cottages at two thirds of their grown yield), worked plots fully, others at 60%. A
-connected resource adds its value; existing improvements are replaced only for a clear gain
-and never one that connects a resource. A chop (a feature removed for its hammers) still
-weighs the feature's lost yields by the old needs weights (`valuation::worker_food_weight`,
-`worker_commerce_weight`). Roads come from a per-turn plan:
+A worker floods 8 turns of reach and scores every (plot, build) in our cities' radius:
+yield change weighted by the working city's needs (food while it can grow, production,
+commerce; cottages at two thirds of their grown yield), plus the value of connecting a
+resource; worked plots count fully, others at 60%; existing improvements are replaced only
+for a clear gain and never one that connects a resource. Roads come from a per-turn plan:
 the next missing plot between two of our cities on the same landmass, and links from improved
 resources. Score / (travel + build time). Workers flee when enemies can reach them and skip
 plots under danger. FfH's AI-only build bans (`CvGameUtils.canBuild`) are respected: no forts,
@@ -1223,13 +1201,21 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    stack healed where it stood when one unit was over 35% damage and it was safe): in one of
    our cities the wounded (20%+ damage, the field rule's threshold, so a stack leaves a city only
    in a state the field rule accepts: with More Naval AI's 30% it walked out and back each turn,
-   "Forks of the healing rule" below) split off and heal while the rest go on; in the field
+   "Forks of the healing rule" below) split off and heal while the rest go on (when the head is
+   the wounded one, the healthy part leaves in a new group that keeps the stack's operation and
+   its saved mission: docs/AI_LOG.md, "The military allocator's defence job"); in the field
    a stack committed to a siege stops only when more than half of it is hurt (20%+ damage), and
    only where healing is better than 10% a turn (our land or a city, not neutral or enemy land),
    else it walks into a city of ours within two turns or onto our land within one, else it
    carries on; a loose stack heals where it stands for one unit over 35%, as before (walking it
    home let raiders run: Round 7b); never a stack about to strike;
-7. defend a city of ours in peril within 5 turns (not a stack marching on a siege);
+7. defend a city of ours: first the military allocator's job (`military_alloc.rs`), a city at
+   Layer 1's alarm that draws field stacks, gathering operations' groups and garrison spares
+   standing in it within 2 turns, the fewest that bring its `lost_with` under the bar; its
+   groups go there and are not asked again below. Then the peril rule for the other stacks: a
+   city of ours in peril within 5 turns (not a stack marching on a siege). The allocator in
+   place of the peril rule for the cities it priced lost more cities where it held stacks back
+   (docs/AI_LOG.md, "The military allocator's defence job, bounded");
 8. escort a settler that asks for one (single units);
 9. its siege operation (below), if the stack is committed to one: at war (or while preparing
    one) always; against a barbarian city once the force is gathered, or to step back from it;
@@ -1999,7 +1985,7 @@ willingness (take a bare peace unless clearly winning, and always past a 60-turn
 stays as the fallback, so even/stalemated wars still resolve and research is not starved.
 **Deliberate deviation from the C++ quirk:** `AI_doDiplo` adds tribute gold at *face* value because
 the proposing AI implements the deal unilaterally; here AI-AI deals are judged by the *recipient's*
-`consider_offer`, whose `deal_val` scales gold by `gold_trade_value_percent` (`valuation::gold_deal_percent`: a median 200%), so face-value
+`consider_offer`, whose `deal_val` scales gold by `gold_trade_value_percent` (200-300%), so face-value
 gold would read as overpriced and always be refused. `peace_tribute` instead builds the gold that is
 *worth* the gap under `deal_val` (the `AI_counterPropose` scaling), so the deal balances for the
 judge. Cities-as-tribute are omitted (`AI_cityTradeVal` unported): ceding a city for peace is not
@@ -2162,7 +2148,7 @@ shrine (a gold a turn for every city in the world with the religion), a missiona
 ours to convert goes to a foreign city it may enter -- a civ at peace whose borders are open to us,
 whose civics let the religion in -- cities without a religion first (the spread is then almost
 sure), within 15 turns. Production weighs one such missionary like a building worth the shrine's
-gold (`MISSIONARY_ABROAD_VALUE`, 60 of the 80 a gold the building scale had before Phase 4b's gold function, for
+gold (`MISSIONARY_ABROAD_VALUE`, 60 of `building_value`'s 80 a gold (`valuation::gold_value`), for
 the odds of failing on the way) against the best building, while such a city lies within 15 plots
 on the landmass. It almost never fires: the shrine comes late (after turn 300, a Great Prophet's
 work), open borders are rare by then, and a building nearly always outscores a gold a turn.
@@ -3636,7 +3622,7 @@ and Tolerant's kept conquests are decision overrides there):
 | Arcane (adepts +20% experience) | Thessa, Valledia, Dain, Tya, Perpentach, Faeryl, Tebryn | a caster corps of (cities + 2) / 3, or with Sorcery one for every four field units if more (`MAGE_ARMY`), trained in the most productive city whose garrison holds, its Mage Guild first (`civs::casters_up_to`, the civilizations' unique casters' helper); research toward Sorcery once the economy's tier 2 is in (`ARCANE_PATH`; "Spellcasting", "Magic civilizations") |
 | Summoner (summons +1 turn, Combat I; since 2026-11-05 Summoner's Bond: +50% HP, attack, defence, magic and magic defence) | Keelyn, Tebryn, Os-Gabella, Malchavic, Hyborem | a bigger caster corps, (cities + 2) / 2, or with Sorcery one for every four field units if more, and the Arcane leaders' research path ("Magic civilizations"); research toward its Adepts (the techs the Adept and its Mage Guild need, Knowledge of the Ether: +1500 once researchable, +500 on the way); its casters value a summoning sphere (a mana sphere opening a summon any civilization may cast: Death I-III, Fire II-III, Air/Earth/Water III, ...) at 1.5x + 60, a temporary summon at 1.5x (it lasted a turn longer; since 2026-11-05 for its Bond), and raise lasting summons (Raise Skeleton) at peace too while the army is short of its peacetime target and a unit is affordable (others only at war); without a mana whose Mage-level spell summons a creature (Death: Spectre, Entropy: Pit Beast, Law: Einherjar, Ice: Ice Elemental; Keelyn's Balseraphs start with Mind, Chaos and Air), it goes for one first (once switch `SUMMON_MANA`, 2026-10-28): its node on our raw mana is worth 3000 more (`mana::node_value`; nodes run 1000-3000), so research takes the node's tech first and the first node goes to it; it is worth 20 more in a trade (two happy resources on `AI_bonusVal`'s scale: the AI pays its own valuation in gold); and its casters value the sphere's first promotion (Entropy I before Entropy II) like a summoning one |
 | Philosophical (great people +100%) | Einion, Cardith, Cassiel, Koun, Dain, Alexis, Judecca, Gosea | the great-people emphasis (`EMPHASIZE_GREAT_PEOPLE`) on its best great-people cities, 1 + cities / 8, size 4+, only cities that can employ a specialist making great people; a city is replaced only by one half as good again |
-| Financial (+1 commerce on plots with 2+) | Garrim, Beeri, Kandros, Hannah, Rhoanna, Flauros, Dumannios | workers count the extra commerce an improvement brings at the threshold (`plot_calculate_improvement_yield_change` leaves it out); since Phase 4b's workers (2026-12-07) inside the derived improvement value (`workers::improvement_value`), for each stage the citizens would work and for every player, no longer a hook of its own: `FFH_AI_TRAIT_OFF` has no Financial entry |
+| Financial (+1 commerce on plots with 2+) | Garrim, Beeri, Kandros, Hannah, Rhoanna, Flauros, Dumannios | workers count the extra commerce an improvement brings at the threshold (`plot_calculate_improvement_yield_change` leaves it out), on an unimproved plot a city of ours works, weighted as the yields are (the improvement 1, its grown form 2) |
 | Industrious (limited wonders +50% production) | Capria, Tethira, Beeri, Arturus, Sandalphon, Cassiel, Os-Gabella, Statius | limited wonders (world, team and national) are worth 1.5x |
 | Aggressive (Combat I) | Basium, Kandros, Tasunke, Charadon, Duin, Weevil, Sheelba, Hafgan, Volanna, Alexis, Mahon, Averax, Ouzza | once its home landmass is full (`naval::home_is_full`), the war bar counts the free Combat I: the power edge it needs over a target is divided by 1.2 and its best trainable attacker counts 20% stronger against a city's defenders (the power rating and a unit type's strength leave the promotion out) |
 | Ingenuity (upgrades at half price) | Basium, Arturus, Kandros, Mahala | upgrades keep half the gold reserve |
@@ -4675,7 +4661,9 @@ only, against opponents without it, and reports that player's wins and share.
   their health, defense damage), `player:P` (cities, units, army, power, research, gold, wars,
   and the economy, below), `area:X,Y,R` (each player's units within R plots: count, health,
   types), `unit:ID`, `plot:X,Y`.
-- Pick T a turn or two before the firing (the trace line's turn), the watches on what the
+- Pick T a turn or two before the firing (the trace line's turn): the save holds turn T played
+  (`ffh resume` plays turn T+1 first), so a fork at the firing's own turn has the decision made
+  in both branches already and they play on alike. The watches on what the
   behaviour should change (the stack's area, the city it besieges, the hero's id), N the
   behaviour's horizon. Combat is random and the dice part ways at the fork, so one continuation
   can be luck: roll each fork (`--rolls`, below), look at a few firings, and read the traces for
@@ -4701,17 +4689,7 @@ only, against opponents without it, and reports that player's wins and share.
   plays on exactly as the game it was saved from (same checksums). `--reseed K` replaces the game
   RNG's state (`soren_rand`) by a hash of it and K: a reproducible other continuation of the same
   position. `--summary` prints one JSON line at the end instead of the per-turn lines: each
-  watch's final values, and for `player:` the change since the fork (`d_cities`, ...); with
-  `--per-turn` also one such line at the fork and after each turn. `player:P` also reports the
-  economy (citizens, food, food surplus, production, commerce, improvements worked, gold rate,
-  techs, beakers, research share, costs, culture rate), and `plot:X,Y` watches a plot (its
-  improvement, yields, worked, and its working city's size and yields).
-- Many forks of one game: `ffh save FILE --to-turn 1` then `ffh resume FILE --turns N --summary
-  --per-turn --save-at T1,T2,.. --save-to PREFIX [--watch ..]` plays the base game once, saves
-  `PREFIX<T>.ffhsave` at the start of each listed turn, and its per-turn lines are every fork's
-  off branch; each fork then resumes only its on branch. Phase 4b's worker and gold forks were
-  run this way (the base game's turns matched the off branches resumed from saves value for
-  value on 16 forks).
+  watch's final values, and for `player:` the change since the fork (`d_cities`, ...).
 
 - `ffh stats --seed N --at T1,T2,.. [--every N]` plays one game and prints one JSON line:
   per-civ snapshots after the given numbers of turns played (and always at the end), game-wide

@@ -32,10 +32,11 @@ pub fn gold_item(amount: i32) -> TradeData {
     TradeData { item_type: TradeableItem::TRADE_GOLD, data: amount, offering: false, hidden: false }
 }
 
-/// C++ `AI_goldTradeValuePercent` (200, or 300 when broke): `valuation::gold_deal_percent`, 200%
-/// for a gold worth a beaker, from the finance state (Phase 4b, gold's function).
+/// C++ `AI_goldTradeValuePercent`: 200, or 300 when our finances are stretched (we value gold more
+/// when broke; `valuation::gold_value` on the deal scale). `AI_isFinancialTrouble` is the
+/// simplified `production::financial_trouble`.
 pub fn gold_trade_value_percent(g: &Game, p: PlayerId) -> i32 {
-    crate::valuation::gold_deal_percent(g, p)
+    crate::valuation::gold_value(crate::valuation::GoldScale::DealPercent, crate::production::financial_trouble(g, p))
 }
 
 /// C++ `AI_goldPerTurnTradeVal`: gold-per-turn valued over a peace-treaty's length, in the same
@@ -223,10 +224,9 @@ pub fn max_gold_trade(g: &Game, p: PlayerId, other: PlayerId) -> i32 {
 /// Deviation from the C++ `AI_doDiplo` quirk (deliberate, recorded in docs/AI.md): the original
 /// adds gold at FACE value to its own value balance (CvPlayerAI.cpp:863) because the proposing AI
 /// then implements the deal unilaterally. Here AI-AI deals are judged by the *recipient's*
-/// `consider_offer`, whose `deal_val` scales gold by `gold_trade_value_percent`
-/// (`valuation::gold_deal_percent`, a median 200%). Built at face value the gold would read
-/// mispriced by that factor and the recipient would refuse, so the feature would not fire. We
-/// therefore build the gold that is *worth* the remaining gap under
+/// `consider_offer`, whose `deal_val` scales gold by `gold_trade_value_percent` (200-300%). Built at
+/// face value the gold would read as 2-3x overpriced and the recipient would always refuse, so the
+/// feature would never fire. We therefore build the gold that is *worth* the remaining gap under
 /// `deal_val` -- the `AI_counterPropose` scaling (CvPlayerAI.cpp:7182) -- so the deal balances for
 /// the judge. Returns the items the loser adds to their side of the deal.
 pub fn peace_tribute(g: &Game, winner: PlayerId, loser: PlayerId, want: i32) -> Vec<TradeData> {
