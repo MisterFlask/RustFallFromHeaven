@@ -383,8 +383,8 @@ pub struct Birth {
     pub release: Vec<CityId>,
     /// A unit that stays its owner's in a released city (the caster).
     pub keep: Option<UnitId>,
-    /// Units that arrive on a plot of their own, without a city (the Court of Mammon: its settlers
-    /// found its cities), after the cities' units.
+    /// Units that arrive on a plot of their own, without a city (e.g. settlers that found cities
+    /// after arrival), after the cities' units.
     pub camp: Option<(PlotIdx, Vec<NewUnit>)>,
     /// Its hero, in its capital (without a city, in its [`Birth::camp`]).
     pub hero: Option<NewUnit>,

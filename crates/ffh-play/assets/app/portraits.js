@@ -18,7 +18,7 @@ export const PORTRAIT = { large: 192, medium: 80, small: 40 };
 const PORTRAIT_ALIASES = {
   LEADER_AURELIAN: "valledia", LEADER_HALRIC: "sabathiel", LEADER_AINE: "amelanchier", LEADER_VESK: "hannah",
   LEADER_BURGOMASTER: "cardith", LEADER_LICH_PRINCE: "tebryn", LEADER_THRUMM: "charadon", LEADER_USURPER: "decius",
-  LEADER_DEEP_MOTHER: "falamar", LEADER_SLITHERKING: "sheelba", LEADER_SPIDER_QUEEN: "faeryl", LEADER_AURIVANE: "flauros",
+  LEADER_DEEP_MOTHER: "falamar", LEADER_SLITHERKING: "sheelba", LEADER_SPIDER_QUEEN: "faeryl", LEADER_SARIEL: "basium",
   // The Sundering's minor leaders (docs/CARDS.md section 4): the random portrait for now.
   ...Object.fromEntries([
     "TETHIRA", "KANE", "THESSALONICA", "SHEKINAH", "KOUN", "OSTANES", "ULDANOR", "TYA", "DUIN", "FURIA", "MELISANDRE",

@@ -466,17 +466,17 @@ mod tests {
         assert!(civ.contains("[ICON_BULLET]Warcry (charge: Ritual: Warcry, base cost 100)"), "{civ}");
     }
 
-    /// The Infernal Gate's Court of Mammon (docs/CARDS.md): its help shows its rules.
+    /// The Falling of the Wings' Scorched Host (docs/CARDS.md): its help shows its rules.
     #[test]
-    fn the_court_of_mammon_says_what_it_brings() {
+    fn the_scorched_host_says_what_it_brings() {
         let d = ffh_data::global();
-        let court = d.t::<CivilizationType>("CIVILIZATION_COURT_OF_MAMMON");
-        let civ = civ_help(d, court);
-        for part in ["Fallow", "Mammon's Coin", "Buy Out", "Manes", "Aurivane"] {
+        let host = d.t::<CivilizationType>("CIVILIZATION_SCORCHED_HOST");
+        let civ = civ_help(d, host);
+        for part in ["Bhall's Brand", "Cinder Angel", "Ashen Seraph", "Pyre", "Flames", "Sariel"] {
             assert!(civ.contains(part), "{part}: {civ}");
         }
-        let leader = leader_help(d, d.t::<LeaderHeadType>("LEADER_AURIVANE"), Some(court));
-        for part in ["Avaricious", "Buys units at 2 gold per hammer left", "Organized", "Evil"] {
+        let leader = leader_help(d, d.t::<LeaderHeadType>("LEADER_SARIEL"), Some(host));
+        for part in ["Iconoclast", "Charismatic", "Evil"] {
             assert!(leader.contains(part), "{part}: {leader}");
         }
     }

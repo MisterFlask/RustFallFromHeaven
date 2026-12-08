@@ -1557,18 +1557,22 @@ flag.
     - *The Brood* (30, then 50): a Spider Nest, a lair of Baby Spiders, appears in each of the three
       largest unowned forest regions; at 50 each nest still standing becomes a city of the Brood,
       with Giant Spiders (60 hammers for it) and the Spider Queen.
-    - *The Infernal Gate Opens* (60; the owner's design, 2026-11-08): the Court of Mammon, an evil
-      infernal faction of its own (not Hyborem's), arrives on the best free site within 4 plots of
-      the borders of the civilization with the most gold, without a founder: Aurivane (its hero),
-      two Champions, two Longbowmen, two Settlers, a Worker, two Manes and 200 gold. Its leader is
-      Avaricious (+100% gold, buys units at 2 gold per hammer under any civic) and Organized; its
-      land units Buy Out as the Paymaster does. It has the Infernals' population rules (Fallow,
-      cities of 3 with Demonic Citizens, no Manes from its razed cities, the Beast of Agares costs
-      its cities nothing, the Blight and the Pestilence spare its cities), and shares the Manes of
-      the evil dead with them: each Manes goes to whichever of the two is in play with a city, or
-      to one of them at random while both are (a draw only then). -4 attitude between it and the
-      Infernals, both ways. Not under the No Hyborem or Basium option's rule: the Court is not
-      Hyborem.
+    - *The Falling of the Wings* (60; replaces the Court of Mammon, 2026-12-05): the Scorched Host,
+      Bhall's fallen seraphim (evil), descends on the best free site within 4 plots of the borders
+      of the civilization holding the most holy cities (ties: most cities of its state religion,
+      then largest population), without a founder: a size-3 walled capital surrounded by Flames
+      (+5 Armageddon counter), Sariel (flying Fire-affinity hero), two Cinder Angels (replaces
+      Champion; requires Iron Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs
+      replacing Berserker, national limit 4), two Longbowmen, a Settler, a Worker, and 200 gold. Its
+      leader is Iconoclast (agnostic, +100% pillaging gold, -50% upgrade cost) and Charismatic; its
+      land units bear Bhall's Brand (Fire immune, +15 Fire attack, +35% vs. Demons). Normal city
+      growth (no Fallow or Manes; the Infernals keep all evil-dead Manes). The Pyre spawns
+      `max(1, pop / 3)` Cinder Angels in its capital whenever any city is razed (+1 if razed by the
+      Host, +1 per holy city) and 1 Cinder Angel whenever the Host kills a non-summoned Demon or
+      Angel; pillaging, winning a field battle, or razing a city ignites Flames; its cities purge
+      every religion (+1 Cinder Angel and +2 counter per purged or razed holy city). Mutual -6
+      attitude with the Infernals and the Mercurians, -4 toward Good civilizations, and +2 with the
+      Clan of Embers. Not under No Hyborem or Basium.
     - *The Sundering* (90, sharing the slot with Wrath; the owner's design, 2026-11-08): every
       civilization with more than 3 cities and a capital (not the Sheaim, the Infernals, the
       barbarians or crusade Hosts) loses the quarter of its cities farthest from its capital

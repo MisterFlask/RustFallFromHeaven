@@ -125,7 +125,6 @@ pub fn content_turn(ai: &Ai, g: &mut Game, v: &mut View) {
 /// and whether the barbarians play it too.
 const END_TURN: &[(fn(&mut Game, PlayerId), bool)] = &[
     (crate::cards_battle_arms::end_turn, false),
-    (crate::cards_economy::end_turn, false), // the Court of Mammon's Buy Out (batch B8's Infernal Gate)
     (crate::sea_ice::end_turn, true), // Icebreak near our cities
 ];
 

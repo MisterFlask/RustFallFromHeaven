@@ -1045,9 +1045,11 @@ impl Game {
         //FfH: End Add
 
         // Report this event
+        let plot = self.city_plot(city);
         self.ev_city_razed(city, p);
 
         self.player_disband(p, city);
+        crate::ffh::cards::new_civs_2::scorched_after_raze(self, plot, p);
     }
 
     /// C++ `CvPlayer::disband(pCity)`.

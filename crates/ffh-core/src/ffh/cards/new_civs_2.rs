@@ -13,13 +13,14 @@
 //! - **Oath of Fealty** (Merchant, II): an enemy a third as strong becomes the caster's vassal.
 //! - **Call the Aifon** (Merchant, II): the Aifon, the caster's vassal on an unowned coast
 //!   ([`aifon_sites`]); their land units walk on water (the civilization's `unit_promotion`).
-//! - **A04 The Scaled Kingdom** (Armageddon, 30), **A06 The Brood** (30, 50) and **A22 The Infernal
-//!   Gate Opens** (60): their `valid` and `fire` functions, listed in `deck::doom_cards::CARDS`. Their
-//!   civilizations have no founder ([`Birth::wild`]): the AI plays them, and they know the world's
-//!   techs. The Infernal Gate brings the Court of Mammon (the owner's design, 2026-11-08), an
-//!   infernal faction of its own beside the richest civilization: the Infernals' population rules
-//!   ([`infernal_population`]), the Manes of the evil dead shared with them ([`manes_civ`]), the
-//!   Paymaster's Buy Out for its land units, -4 attitude with the Infernals.
+//! - **A04 The Scaled Kingdom** (Armageddon, 30), **A06 The Brood** (30, 50) and **A22 The Falling
+//!   of the Wings** (60): their `valid` and `fire` functions, listed in `deck::doom_cards::CARDS`.
+//!   Their civilizations have no founder ([`Birth::wild`]): the AI plays them, and they know the
+//!   world's techs. The Falling of the Wings brings the Scorched Host (Bhall's fallen seraphim),
+//!   an iconoclastic evil demon faction descending beside the civilization holding the most holy
+//!   cities: normal city growth (no Manes), Cinder Angels spawned by the Pyre from razed cities
+//!   and slain demons or angels, Flames ignited on scorched tiles, religions purged from its
+//!   cities, and deep grudges with the Infernals and the Mercurians.
 
 use crate::log::{Audience};
 use std::cmp::Reverse;
@@ -65,12 +66,26 @@ pub const BROOD_NESTS: usize = 3;
 pub const BROOD_FOREST_PLOTS: usize = 8;
 /// The Giant Spiders the Brood starts with.
 pub const BROOD_SPIDERS: usize = 6;
-/// How far from the richest civilization's borders the Court of Mammon arrives (the Infernal Gate).
-pub const COURT_RANGE: i32 = 4;
-/// The Court of Mammon's gold when it arrives.
-pub const COURT_GOLD: i32 = 200;
-/// The attitude modifier between the Court of Mammon and the Infernals, both ways.
-pub const COURT_INFERNAL_ATTITUDE: i32 = -4;
+/// How far from the target civilization's borders the Scorched Host descends.
+pub const SCORCHED_RANGE: i32 = 4;
+/// The Scorched Host's starting gold.
+pub const SCORCHED_GOLD: i32 = 200;
+/// Starting population of the Scorched Host's capital.
+pub const SCORCHED_CAPITAL_POP: i32 = 3;
+/// Armageddon counter points added when the Scorched Host descends.
+pub const SCORCHED_ARRIVAL_COUNTER: i32 = 5;
+/// Armageddon counter points added per holy city purged or razed by the Scorched Host.
+pub const SCORCHED_HOLY_PURGE_COUNTER: i32 = 2;
+/// Population per Cinder Angel spawned from a razed city (minimum 1).
+pub const SCORCHED_PYRE_POP_DIVISOR: i32 = 3;
+/// Mutual attitude modifier between the Scorched Host and the Infernals.
+pub const SCORCHED_INFERNAL_ATTITUDE: i32 = -6;
+/// Mutual attitude modifier between the Scorched Host and the Mercurians.
+pub const SCORCHED_MERCURIAN_ATTITUDE: i32 = -6;
+/// Attitude modifier of the Scorched Host toward Good civilizations.
+pub const SCORCHED_GOOD_ATTITUDE: i32 = -4;
+/// Mutual attitude modifier between the Scorched Host and the Clan of Embers.
+pub const SCORCHED_CLAN_ATTITUDE: i32 = 2;
 
 /// The forest features (the Brood's regions).
 const FORESTS: [&str; 3] = ["FEATURE_FOREST", "FEATURE_FOREST_ANCIENT", "FEATURE_FOREST_NEW"];
@@ -644,12 +659,12 @@ pub fn fire_brood(g: &mut Game, stage: usize) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// A22 The Infernal Gate Opens (Armageddon, 60): the Court of Mammon.
+// A22 The Falling of the Wings (Armageddon, 60): the Scorched Host.
 
-/// The Court of Mammon's civilization.
-pub fn court_civ(d: &GameData) -> Option<CivilizationType> {
+/// The Scorched Host's civilization.
+pub fn scorched_civ(d: &GameData) -> Option<CivilizationType> {
     static C: OnceLock<Option<CivilizationType>> = OnceLock::new();
-    civ_named(d, &C, "CIVILIZATION_COURT_OF_MAMMON")
+    civ_named(d, &C, "CIVILIZATION_SCORCHED_HOST")
 }
 
 /// The Infernals' civilization (Hyborem's).
@@ -658,100 +673,324 @@ pub fn infernal_civ(d: &GameData) -> Option<CivilizationType> {
     civ_named(d, &C, "CIVILIZATION_INFERNAL")
 }
 
-/// Card: The Infernal Gate Opens. Do the Infernals' population rules apply to civilization `civ`?
-/// The Infernals' and the Court of Mammon's: their cities start at size 3 with Demonic Citizens, a
-/// city they founded gives no Manes when razed, the Beast of Agares costs their cities no
-/// population, the Blight and the Pestilence make their cities no unhealthier (Fallow is the
-/// civilizations' trait, data).
-pub fn infernal_population(d: &GameData, civ: Option<CivilizationType>) -> bool {
-    civ.is_some() && (civ == infernal_civ(d) || civ == court_civ(d))
+/// The Mercurians' civilization (Basium's).
+fn mercurian_civ(d: &GameData) -> Option<CivilizationType> {
+    static C: OnceLock<Option<CivilizationType>> = OnceLock::new();
+    civ_named(d, &C, "CIVILIZATION_MERCURIANS")
 }
 
-/// Is a player of `civ` alive with a city (one `cf_gift_unit` gives to)?
-fn in_play_with_city(g: &Game, civ: Option<CivilizationType>) -> bool {
-    civ.is_some() && g.player_ids().any(|q| g.players[q].alive && g.player_get_civilization_type(q) == civ && g.players[q].num_cities() > 0)
+/// The Clan of Embers' civilization.
+fn clan_civ(d: &GameData) -> Option<CivilizationType> {
+    static C: OnceLock<Option<CivilizationType>> = OnceLock::new();
+    civ_named(d, &C, "CIVILIZATION_CLAN_OF_EMBERS")
 }
 
-/// Card: The Infernal Gate Opens. The civilization a Manes of the evil dead goes to
-/// (`cf_gift_unit`): the Infernals or the Court of Mammon, whichever is in play with a city; while
-/// both are, one of the two, drawn with the game RNG (one draw, only then: a game without the
-/// Court keeps its random sequence); the Infernals when neither is.
-pub fn manes_civ(g: &mut Game) -> CivilizationType {
+/// Is `p` a living Scorched Host player?
+pub fn is_scorched_host(g: &Game, p: PlayerId) -> bool {
+    g.players[p].alive && scorched_civ(g.d).is_some_and(|c| g.player_get_civilization_type(p) == Some(c))
+}
+
+/// Every living Scorched Host player with at least one city (player id order).
+fn living_scorched_hosts(g: &Game) -> Vec<PlayerId> {
+    let Some(scorched) = scorched_civ(g.d) else { return Vec::new() };
+    g.player_ids()
+        .filter(|&p| g.players[p].alive && g.player_get_civilization_type(p) == Some(scorched) && !g.players[p].cities.is_empty())
+        .collect()
+}
+
+/// Card: The Falling of the Wings. After `p` arrives (the Scorched Host by the card, the Infernals
+/// by the Infernal Pact, or the Mercurians by the Mercurian Gate): sets the mutual attitude
+/// modifiers between the Scorched Host and the Infernals (-6), the Mercurians (-6), and the Clan
+/// of Embers (+2). No war is forced.
+pub fn scorched_diplomacy(g: &mut Game, p: PlayerId) {
     let d = g.d;
-    let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
-    let Some(court) = court_civ(d) else { return infernal };
-    match (in_play_with_city(g, Some(infernal)), in_play_with_city(g, Some(court))) {
-        (false, true) => court,
-        (true, true) if g.soren_rand_num(2, "Manes of Mammon") == 1 => court,
-        _ => infernal,
-    }
-}
-
-/// Card: The Infernal Gate Opens. After `p` arrives (the Court of Mammon by the card, the Infernals
-/// by the Infernal Pact): -4 attitude between it and every living player of the other faction, both
-/// ways (`ai_attitude_extra`; no war is forced).
-pub fn court_infernal_grudge(g: &mut Game, p: PlayerId) {
-    let d = g.d;
-    let (court, infernal) = (court_civ(d), infernal_civ(d));
-    if court.is_none() || infernal.is_none() {
-        return;
-    }
+    let Some(scorched) = scorched_civ(d) else { return };
+    let (infernal, mercurian, clan) = (infernal_civ(d), mercurian_civ(d), clan_civ(d));
     let civ = g.player_get_civilization_type(p);
-    let other = if civ == court {
-        infernal
-    } else if civ == infernal {
-        court
-    } else {
-        return;
-    };
-    for q in g.player_ids() {
-        if q != p && g.players[q].alive && g.player_get_civilization_type(q) == other {
-            g.players[p].ai_attitude_extra[q] += COURT_INFERNAL_ATTITUDE;
-            g.players[q].ai_attitude_extra[p] += COURT_INFERNAL_ATTITUDE;
+    let pairs: &[(Option<CivilizationType>, i32)] = &[
+        (infernal, SCORCHED_INFERNAL_ATTITUDE),
+        (mercurian, SCORCHED_MERCURIAN_ATTITUDE),
+        (clan, SCORCHED_CLAN_ATTITUDE),
+    ];
+    if civ == Some(scorched) {
+        for q in g.player_ids() {
+            if q == p || !g.players[q].alive {
+                continue;
+            }
+            let qciv = g.player_get_civilization_type(q);
+            if let Some(&(_, delta)) = pairs.iter().find(|&&(other, _)| other.is_some() && qciv == other) {
+                g.players[p].ai_attitude_extra[q] += delta;
+                g.players[q].ai_attitude_extra[p] += delta;
+            }
+        }
+    } else if let Some(&(_, delta)) = pairs.iter().find(|&&(other, _)| other.is_some() && civ == other) {
+        for q in g.player_ids() {
+            if q != p && g.players[q].alive && g.player_get_civilization_type(q) == Some(scorched) {
+                g.players[p].ai_attitude_extra[q] += delta;
+                g.players[q].ai_attitude_extra[p] += delta;
+            }
         }
     }
 }
 
-/// The civilization the Court of Mammon arrives beside: the one with the most gold that has a city
-/// (ties: the lower player id).
-pub fn court_patron(g: &Game) -> Option<PlayerId> {
-    world::civ_players(g).into_iter().filter(|&p| !g.players[p].cities.is_empty()).max_by_key(|&p| (g.players[p].gold, Reverse(p)))
+/// Ignites `FEATURE_FLAMES` on passable non-city land `plot` (does nothing on water, peaks,
+/// impassable tiles, or cities). Returns true when Flames were placed.
+pub fn ignite_flames(g: &mut Game, plot: PlotIdx) -> bool {
+    let Some(flames) = g.d.ty::<FeatureType>("FEATURE_FLAMES") else { return false };
+    if g.plot_is_water(plot)
+        || g.plot_is_peak(plot)
+        || g.plot_is_impassable(plot)
+        || g.map.plots[plot].plot_city.is_some()
+        || g.map.plots[plot].feature_type == Some(flames)
+    {
+        return false;
+    }
+    g.plot_set_feature_type(plot, Some(flames));
+    true
 }
 
-/// Where the Court arrives beside `patron`: the best free site (unowned) within [`COURT_RANGE`]
-/// plots of its borders.
-pub fn court_site(g: &Game, patron: PlayerId) -> Option<PlotIdx> {
-    let near = world::land_near_borders(g, patron, COURT_RANGE);
+/// Spawns `count` Cinder Angels in `host`'s capital (or first living city).
+pub fn scorched_spawn_cinder_angels(g: &mut Game, host: PlayerId, count: usize) {
+    if count == 0 || !g.players[host].alive {
+        return;
+    }
+    let Some(cinder) = g.d.ty::<UnitType>("UNIT_CINDER_ANGEL") else { return };
+    let cap = g
+        .player_get_capital_city(host)
+        .or_else(|| g.players[host].cities.iter().copied().find(|&c| g.cities.contains(c)));
+    let Some(c) = cap else { return };
+    let (x, y) = (g.cities[c].x, g.cities[c].y);
+    for _ in 0..count {
+        g.player_init_unit(host, cinder, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
+    }
+    let turn = g.game_turn();
+    let city_name = g.cities[c].name.clone();
+    let noun = if count == 1 { "Cinder Angel rises" } else { "Cinder Angels rise" };
+    g.log.msg(turn, Some(host), || format!("{count} {noun} from the Pyre in {city_name}."));
+}
+
+/// Card: The Falling of the Wings (The Pyre). Called from `ev_city_razed` while city `c` still
+/// exists: every living Scorched Host with a city gains `max(1, pop / 3)` Cinder Angels in its
+/// capital, `+1` extra if it was the razer, and `+1` per holy city destroyed; if the Scorched Host
+/// was the razer, each destroyed holy city also raises the Armageddon counter by 2.
+pub fn scorched_on_city_razed(g: &mut Game, c: CityId, razer: PlayerId) {
+    let hosts = living_scorched_hosts(g);
+    if hosts.is_empty() {
+        return;
+    }
+    let pop = g.cities[c].population;
+    let base = (pop / SCORCHED_PYRE_POP_DIVISOR).max(1) as usize;
+    let holy_count = g.d.religions.keys().filter(|&r| g.get_holy_city(r) == Some(c)).count();
+    let razer_is_host = is_scorched_host(g, razer);
+    for host in hosts {
+        let mut count = base + holy_count;
+        if host == razer {
+            count += 1;
+        }
+        scorched_spawn_cinder_angels(g, host, count);
+    }
+    if razer_is_host && holy_count > 0 {
+        let change = world::counter_change_for_points(g, SCORCHED_HOLY_PURGE_COUNTER * holy_count as i32);
+        if change != 0 {
+            g.change_global_counter(change);
+        }
+    }
+}
+
+/// Card: The Falling of the Wings (Scorched Earth). Called after `player_disband` finishes razing
+/// a city at `plot`: when the razer is the Scorched Host, ignites `FEATURE_FLAMES` on the ruins
+/// and passable non-city adjacent land tiles.
+pub fn scorched_after_raze(g: &mut Game, plot: PlotIdx, razer: PlayerId) {
+    if !is_scorched_host(g, razer) {
+        return;
+    }
+    for q in plots_within(g, plot, 1) {
+        ignite_flames(g, q);
+    }
+}
+
+/// Card: The Falling of the Wings (Scorched Earth). Called from `ev_unit_pillage`: when a Scorched
+/// Host unit pillages a tile, ignites `FEATURE_FLAMES` there.
+pub fn scorched_on_pillage(g: &mut Game, u: UnitId) {
+    if !g.units.contains(u) {
+        return;
+    }
+    let owner = g.units[u].owner;
+    if !is_scorched_host(g, owner) {
+        return;
+    }
+    if let Some(plot) = g.unit_plot_opt(u) {
+        ignite_flames(g, plot);
+    }
+}
+
+/// Card: The Falling of the Wings (Iconoclasm). Purges every religion from city `c` when owned by
+/// the Scorched Host. Any purged holy city loses its holy status, spawns 1 Cinder Angel in the
+/// Host's capital, and raises the Armageddon counter by 2.
+pub fn scorched_purge_city_religions(g: &mut Game, c: CityId) {
+    if !g.cities.contains(c) {
+        return;
+    }
+    let owner = g.cities[c].owner;
+    if !is_scorched_host(g, owner) {
+        return;
+    }
+    let religions: Vec<ReligionType> = g.d.religions.keys().filter(|&r| g.cities[c].has_religion[r]).collect();
+    if religions.is_empty() {
+        return;
+    }
+    let mut holy_purged = 0usize;
+    for r in religions {
+        let was_holy = g.get_holy_city(r) == Some(c);
+        if was_holy {
+            g.set_holy_city(r, None, false);
+            holy_purged += 1;
+        }
+        g.city_set_has_religion(c, r, false, true, true);
+    }
+    if holy_purged > 0 {
+        let change = world::counter_change_for_points(g, SCORCHED_HOLY_PURGE_COUNTER * holy_purged as i32);
+        if change != 0 {
+            g.change_global_counter(change);
+        }
+        scorched_spawn_cinder_angels(g, owner, holy_purged);
+    }
+}
+
+/// Card: The Falling of the Wings (The Pyre). Before a battle's victims are deleted
+/// (`engagement/apply.rs`): counts per Scorched Host killer how many non-summoned enemy Demons or
+/// Angels it killed. Returns `(host, count)` pairs in player id order.
+pub fn scorched_battle_pyre(g: &Game, kills: impl Iterator<Item = (UnitId, UnitId)>) -> Vec<(PlayerId, usize)> {
+    let Some(scorched) = scorched_civ(g.d) else { return Vec::new() };
+    let (Some(demon), Some(angel)) = (g.d.ty::<PromotionType>("PROMOTION_DEMON"), g.d.ty::<PromotionType>("PROMOTION_ANGEL")) else {
+        return Vec::new();
+    };
+    let mut counts: Vec<(PlayerId, usize)> = Vec::new();
+    for (ku, vu) in kills {
+        if !g.units.contains(ku) || !g.units.contains(vu) {
+            continue;
+        }
+        let kp = g.units[ku].owner;
+        if !g.players[kp].alive || g.player_get_civilization_type(kp) != Some(scorched) || g.units[vu].owner == kp {
+            continue;
+        }
+        if g.units[vu].duration != 0 {
+            continue;
+        }
+        if g.units[vu].has_promotion[demon] || g.units[vu].has_promotion[angel] {
+            if let Some(entry) = counts.iter_mut().find(|(p, _)| *p == kp) {
+                entry.1 += 1;
+            } else {
+                counts.push((kp, 1));
+            }
+        }
+    }
+    counts.sort_by_key(|&(p, _)| p);
+    counts
+}
+
+/// Card: The Falling of the Wings. After a battle at `to` settles (`engagement/apply.rs`): spawns
+/// the Pyre's Cinder Angels from [`scorched_battle_pyre`], and ignites `FEATURE_FLAMES` at `to`
+/// when a Scorched Host player won the battle outside a city.
+pub fn scorched_after_battle(g: &mut Game, pyre: &[(PlayerId, usize)], winning_owners: impl Iterator<Item = PlayerId>, to: PlotIdx, in_city: bool) {
+    for &(host, count) in pyre {
+        scorched_spawn_cinder_angels(g, host, count);
+    }
+    if !in_city && winning_owners.into_iter().any(|p| is_scorched_host(g, p)) {
+        ignite_flames(g, to);
+    }
+}
+
+/// The civilization the Scorched Host descends beside: the living civilization with a city holding
+/// the most holy cities; ties broken by most cities following its state religion (or any religion
+/// if none), then largest total population, then lower player id.
+pub fn scorched_target(g: &Game) -> Option<PlayerId> {
+    let d = g.d;
+    world::civ_players(g)
+        .into_iter()
+        .filter(|&p| !g.players[p].cities.is_empty())
+        .max_by_key(|&p| {
+            let holy_cities = d.religions.keys().filter(|&r| g.get_holy_city(r).is_some_and(|c| g.cities[c].owner == p)).count();
+            let state_rel = g.player_get_state_religion(p);
+            let rel_cities = g.players[p]
+                .cities
+                .iter()
+                .filter(|&&c| {
+                    g.cities.contains(c)
+                        && match state_rel {
+                            Some(r) => g.cities[c].has_religion[r],
+                            None => d.religions.keys().any(|r| g.cities[c].has_religion[r]),
+                        }
+                })
+                .count();
+            let total_pop: i32 = g.players[p].cities.iter().filter(|&&c| g.cities.contains(c)).map(|&c| g.cities[c].population).sum();
+            (holy_cities, rel_cities, total_pop, Reverse(p))
+        })
+}
+
+/// Where the Scorched Host descends beside `target`: the best free site (unowned) within
+/// [`SCORCHED_RANGE`] plots of its borders.
+pub fn scorched_site(g: &Game, target: PlayerId) -> Option<PlotIdx> {
+    let near = world::land_near_borders(g, target, SCORCHED_RANGE);
     world::best_sites(g, &near, 1, None, &[]).first().copied()
 }
 
-/// The Court of Mammon is played with a free site beside the richest civilization.
-pub fn valid_infernal_gate(g: &Game) -> bool {
-    court_civ(g.d).is_some() && court_patron(g).is_some_and(|p| court_site(g, p).is_some())
+/// The Scorched Host is played with a free site beside its target civilization.
+pub fn valid_scorched_host(g: &Game) -> bool {
+    scorched_civ(g.d).is_some() && scorched_target(g).is_some_and(|p| scorched_site(g, p).is_some())
 }
 
-/// The Court of Mammon arrives on the best free site beside the civilization with the most gold
-/// ([`court_patron`], [`court_site`]), without a founder (the AI plays it; it knows the world's
-/// techs): Aurivane, two Champions, two Longbowmen, two Settlers, a Worker and two Manes, with
-/// [`COURT_GOLD`] gold; -4 attitude between it and the Infernals ([`court_infernal_grudge`]).
-pub fn fire_infernal_gate(g: &mut Game, _: usize) {
+/// The Scorched Host descends on the best free site beside the civilization holding the most holy
+/// cities ([`scorched_target`], [`scorched_site`]), without a founder (the AI plays it; it knows
+/// the world's techs and Iron Working): a size-3 walled capital surrounded by Flames, Sariel, two
+/// Cinder Angels, two Longbowmen, a Settler, a Worker, and [`SCORCHED_GOLD`] gold; +5 Armageddon
+/// counter; mutual grudges with the Infernals (-6) and Mercurians (-6), -4 toward Good, and +2
+/// with the Clan of Embers.
+pub fn fire_scorched_host(g: &mut Game, _: usize) {
     let d = g.d;
-    if !valid_infernal_gate(g) {
+    if !valid_scorched_host(g) {
         return;
     }
-    let (Some(court), Some(patron)) = (court_civ(d), court_patron(g)) else { return };
-    let Some(site) = court_site(g, patron) else { return };
-    let mut b = Birth::wild(court, d.t("LEADER_AURIVANE"));
-    let settler = NewUnit { unit: d.t("UNIT_SETTLER"), promotions: vec![d.t("PROMOTION_STARTING_SETTLER")] };
-    let mut units = vec![unit(d, "UNIT_CHAMPION"), unit(d, "UNIT_CHAMPION"), unit(d, "UNIT_LONGBOWMAN"), unit(d, "UNIT_LONGBOWMAN")];
-    units.extend([settler.clone(), settler, unit(d, "UNIT_WORKER"), unit(d, "UNIT_MANES"), unit(d, "UNIT_MANES")]);
-    b.camp = Some((site, units));
-    b.hero = Some(unit(d, "UNIT_AURIVANE"));
-    b.gold = COURT_GOLD;
+    let (Some(scorched), Some(target)) = (scorched_civ(d), scorched_target(g)) else { return };
+    let Some(site) = scorched_site(g, target) else { return };
+    let mut b = Birth::wild(scorched, d.t("LEADER_SARIEL"));
+    let mut cap = city(
+        d,
+        site,
+        &["BUILDING_WALLS"],
+        &["UNIT_CINDER_ANGEL", "UNIT_CINDER_ANGEL", "UNIT_LONGBOWMAN", "UNIT_LONGBOWMAN", "UNIT_WORKER"],
+    );
+    cap.units.push(NewUnit { unit: d.t("UNIT_SETTLER"), promotions: vec![d.t("PROMOTION_STARTING_SETTLER")] });
+    b.found = vec![cap];
+    b.hero = Some(unit(d, "UNIT_SARIEL"));
+    b.techs = tech_with_prereqs(d, d.t("TECH_IRON_WORKING"));
+    b.gold = SCORCHED_GOLD;
+    b.alignment_attitude = Some((AlignmentType::ALIGNMENT_GOOD, SCORCHED_GOOD_ATTITUDE));
     let np = world::birth(g, &b);
-    court_infernal_grudge(g, np);
+    for c in g.players[np].cities.clone() {
+        if g.cities[c].population < SCORCHED_CAPITAL_POP {
+            g.city_set_population(c, SCORCHED_CAPITAL_POP);
+        }
+    }
+    scorched_diplomacy(g, np);
+    // Meteor impact: ignite Flames on unowned or newly claimed passable adjacent land with no rival units.
+    for q in plots_within(g, site, 1) {
+        if q == site {
+            continue;
+        }
+        let pl = &g.map.plots[q];
+        let safe_owner = pl.owner.is_none() || pl.owner == Some(np);
+        let no_rivals = pl.units.iter().all(|&u| g.units[u].owner == np);
+        if safe_owner && no_rivals {
+            ignite_flames(g, q);
+        }
+    }
+    let change = world::counter_change_for_points(g, SCORCHED_ARRIVAL_COUNTER);
+    if change != 0 {
+        g.change_global_counter(change);
+    }
     let turn = g.game_turn();
-    let by = g.player_get_civilization_description(patron);
-    let to = g.audience_met(g.players[patron].team);
-    g.log.msg_to(turn, to, || format!("The Infernal Gate opens beside {by}: the Court of Mammon arrives."));
+    let by = g.player_get_civilization_description(target);
+    let to = g.audience_met(g.players[target].team);
+    g.log.msg_to(turn, to, || format!("The sky splits in fire beside {by}: the Scorched Host descends."));
 }

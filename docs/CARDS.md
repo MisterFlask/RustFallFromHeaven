@@ -171,7 +171,7 @@ help):
 | spells | `battle_illusions` `{count, hp}` | Illusory Host | illusory soldiers cast with the caster's first spell action (below) |
 | spells | `battle_charm` `"rows": "REAR"`, `"skip"` | Lullaby of Ceridwen | a charm or hex on the side's rearmost row in use; a hex that makes the fighters it lands on skip their next action; cast as the battle opens, as every charm and hex (docs/ENGAGEMENTS.md, "Battle spells") |
 | civilizations | `unit_promotion` | The Fey Court Awakens, Founding of the Dawn Knights | a promotion every land unit of the civilization gets when it is created (`unit_init`) |
-| traits, civics | `unit_rush_gold` | The Condottieri Free State (a trait), Gold Standard (a civic), the Court of Mammon (a trait) | its player buys units at this many gold per hammer left, under any Labor civic (the most its traits and civics give; the gold hurry, `player_unit_rush_gold`) |
+| traits, civics | `unit_rush_gold` | The Condottieri Free State (a trait), Gold Standard (a civic) | its player buys units at this many gold per hammer left, under any Labor civic (the most its traits and civics give; the gold hurry, `player_unit_rush_gold`) |
 | buildings | `defender_defense` | Free City Charter | percent more defence for the units fighting in the city (the most of its buildings; an engagement's defence terms) |
 | techs | `card_block_alignment` | Font of Rebirth | players of this alignment do not draw the card (a [good or neutral] card blocks evil; section 1) |
 | buildings | `train_units` `[{unit, cost, bonus, national}]` | Beast Market, Elemental Foundry | the city trains each unit (one without a cost of its own) at `cost`, where it has `bonus`; past `national` units of the class, each costs `NATIONAL_UNIT_OVER_LIMIT_COST_PERCENT` |
@@ -445,8 +445,8 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `puf_is_enemy_w
   the Four Horsemen's chain reaches (a test checks this); slot 10 has none. A slot's cards share
   it evenly (a test checks the lists): 20 the Wild Awakens; 30 four ways (Blight, the Sea
   Recedes, the Scaled Kingdom, the Brood, which then takes 50); 40 three ways (Volcanic Spring,
-  Werewolf Moon, the Horsemen, who then take 50-70); 50 the Blade Returns; 60 the Infernal Gate
-  Opens; 80 two ways (Hellfire, the Sky Falls); 90 two ways (Wrath, the Sundering); 100 two ways
+  Werewolf Moon, the Horsemen, who then take 50-70); 50 the Blade Returns; 60 the Falling of the
+  Wings; 80 two ways (Hellfire, the Sky Falls); 90 two ways (Wrath, the Sundering); 100 two ways
   (Apocalypse, the Long Night).
 - **Crater** (`TERRAIN_CRATER`, defined in `cards/doom_sky_falls.jsonc`): what The Sky Falls
   leaves. In each struck city (largest first) half of its work radius's land plots, rounded down,
@@ -463,28 +463,30 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `puf_is_enemy_w
 - **Cut cards** (the owner's call, 2026-11-08): The Godless Age, The Gathering, The Twilight of
   the Gods, The Lairs Deepen and The Second Sun are gone, with their rules and text.
 - **Civilizations of the deck** (batch B8, `ffh/cards/new_civs_2.rs`): the Scaled Kingdom (30),
-  the Brood (its nests at 30, the civilization at 50 where a nest still stands) and the Infernal
-  Gate (60: the Court of Mammon, below). They are born as section 6 says, without a founder
+  the Brood (its nests at 30, the civilization at 50 where a nest still stands) and the Falling of
+  the Wings (60: the Scorched Host, below). They are born as section 6 says, without a founder
   (`Birth::wild`), each in a player slot added for it.
-- **The Court of Mammon** (the Infernal Gate, the owner's design of 2026-11-08; its data in
-  `doom_infernal_gate.jsonc`): an evil infernal faction of Mammon's, not Hyborem's, and no part of
-  the Infernal Pact (which is FFH2's again). It arrives without a city (`Birth::camp`) on the best
-  free site within 4 plots of the borders of the civilization with the most gold (`court_patron`:
-  ties to the lower id; `court_site`): Aurivane (its hero), two Champions, two Longbowmen, two
-  Settlers, two Manes, 200 gold. Its leader is Avaricious (`TRAIT_AVARICIOUS`: +100% gold,
-  `unit_rush_gold` 2) and Organized; every land unit of it has Mammon's Coin (its civilization's
-  `unit_promotion`), whose Buy Out (`SPELL_COURT_BUY_OUT`, while the Court owns the unit) is the
-  Paymaster's spell (`cards/economy.rs`'s callbacks and price). **Population:** the Infernals' rules
-  are the Court's (`infernal_population`: Fallow, its civilization trait; cities of 3 with Demonic
-  Citizens, `ev_city_built`, `ev_city_acquired`; no Manes from a city it founded, `ev_city_razed`;
-  the Beast of Agares costs its cities no population; the Blight and the Pestilence spare its
-  cities), and the Manes of the evil dead (`cf_gift_unit` from `ev_city_razed` and
-  `ev_unit_killed`) go to one of the two (`manes_civ`): the one in play with a city, else, while
-  both are, one drawn with the game RNG (one `soren_rand_num`, only then). The AI plays its Manes
-  as the Infernals' (`civs`: they walk home and join cities) and buys with every unit
-  (`cards_economy`, at the start of its turn and once its units have moved). -4 attitude between
-  it and the Infernals, both ways, set when the second of them arrives (`court_infernal_grudge`;
-  no war is forced). It is played with a free site beside the richest civilization.
+- **The Scorched Host** (The Falling of the Wings, replacing the Court of Mammon, 2026-12-05; its
+  data in `doom_scorched_host.jsonc`): Bhall's fallen seraphim, an evil iconoclastic demon
+  civilization (not Hyborem's, and no part of the Infernal Pact). It descends beside the
+  civilization holding the most holy cities (`scorched_target`: ties by state-religion cities,
+  total population, then lower id; `scorched_site`: best free site within 4 plots of its borders),
+  founding a size-3 walled capital surrounded by `FEATURE_FLAMES` (+5 Armageddon counter) with
+  Sariel (its flying Fire-affinity hero), two Cinder Angels (replaces Champion, requires Iron
+  Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs replacing Berserker,
+  national limit 4), two Longbowmen, a Settler, a Worker, and 200 gold. Its leader is Iconoclast
+  (`TRAIT_ICONOCLAST`: `agnostic`, `+100%` pillaging gold, `-50%` upgrade cost) and Charismatic;
+  every land unit bears Bhall's Brand (`PROMOTION_SCORCHED_WING`: Fire immune, `+15` Fire attack,
+  `+35%` vs. Demons). Its cities grow normally (no Fallow or Manes; the Infernals keep all
+  evil-dead Manes). **The Pyre:** any razed city spawns `max(1, pop / 3)` Cinder Angels in its
+  capital (`+1` extra if razed by the Host, `+1` per destroyed holy city; `+2` counter per holy
+  city razed by the Host), and killing a non-summoned Demon or Angel in battle spawns 1 Cinder
+  Angel (`scorched_battle_pyre`, `scorched_after_battle`). **Scorched Earth & Iconoclasm:**
+  pillaging (`ev_unit_pillage`), winning a field battle (`engagement/apply.rs`), or razing a city
+  (`scorched_after_raze`) ignites `FEATURE_FLAMES`; its cities purge every religion
+  (`scorched_purge_city_religions`: `+1` Cinder Angel and `+2` counter per purged holy city).
+  Mutual -6 attitude with the Infernals and Mercurians, -4 toward Good civilizations, and +2 with
+  the Clan of Embers (`scorched_diplomacy`; no war forced).
 - **The Sundering** (90, the owner's design of 2026-11-08; `ffh/cards/sundering.rs`, its text
   and invented leaders in `doom_sundering.jsonc`): in player id order, every living civilization
   (`world::civ_players`: not the barbarians, minor civilizations or crusade Hosts; not the Sheaim
@@ -661,7 +663,7 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | Call the Aifon | Merchant | built (batch B8; four Axemen and two Archers) |
 | A04 The Scaled Kingdom (30) | Armageddon | built (batch B8) |
 | A06 The Brood (30, 50) | Armageddon | built (batch B8; not played without barbarians) |
-| A22 The Infernal Gate Opens (60) | Armageddon | built (batch B8; reworked 2026-11-08: the Court of Mammon, beside the richest civilization; no tie to the Infernal Pact) |
+| A22 The Falling of the Wings (60) | Armageddon | built (batch B8; replaced Court of Mammon 2026-12-05: the Scorched Host, beside the civilization with the most holy cities; no tie to the Infernal Pact) |
 | The Sundering (90) | Armageddon | built (the owner's design, 2026-11-08; `doom_sundering.jsonc`: six invented minor leaders, 18 of FFH2's scenario leaders repurposed; the card-born civilizations do not split) |
 
 | P17 Sanctified Steel (`prophet_sanctified_steel`) | Prophet | built (no religion needed in the city) |
@@ -699,8 +701,8 @@ too) use it, and later cards can.
   nobody's vassal and knows the world's techs (`world::world_techs`: those at least half the
   civilizations' teams know, never a card), with `techs` (the Scaled Kingdom's Animal Handling).
 - **What it starts with** (`Birth`): the cities it founds at given plots (`NewCity`: the first its
-  capital, each with its buildings and units), or units on a plot without a city (`camp`: the Court
-  of Mammon's, whose settlers found its cities; its hero stands there), or cities it takes over
+  capital, each with its buildings and units), or units on a plot without a city (`camp`: settlers
+  that found its cities; its hero stands there), or cities it takes over
   from their owner (`release`: a trade, so they keep their buildings, with their culture and
   garrison: the owner's land combat units in them but heroes and the caster), a hero in its
   capital, every tech its parent's team knows but the cards (and `techs`), a state religion in all
@@ -724,16 +726,16 @@ too) use it, and later cards can.
   mana rules), with no unit, no city within `MIN_CITY_RANGE`, unowned; the best are taken by the
   land, bonuses, water and fresh water in their radius.
 - **Its own rules** are data where they can be: a civilization's `unit_promotion` (the Fey
-  Glamour, the Dawn Vow, the Aifon's Water Walking, the Scaled Kingdom's Swampborn, the Court of
-  Mammon's Coin), a civilization trait (`civ_trait`: the Free Companies', the Necropolis's and the
-  Court of Mammon's Fallow), a palace's
+  Glamour, the Dawn Vow, the Aifon's Water Walking, the Scaled Kingdom's Swampborn, the Scorched
+  Host's Bhall's Brand), a civilization trait (`civ_trait`: the Free Companies' and the
+  Necropolis's Fallow), a palace's
   `free_building` (the Patrians' Mage Guilds), unique units in its `units` (the Hill Clans' Hill
-  Giant and the Brood's Giant Spider are their own versions of classes whose default nobody
-  trains), `hills_yield_change` (the Hill Clans). What data cannot say is a rule hooked where it
+  Giant, the Brood's Giant Spider, and the Scorched Host's Cinder Angel and Ashen Seraph),
+  `hills_yield_change` (the Hill Clans). What data cannot say is a rule hooked where it
   lives (section 2), each naming its card: the Necropolis's risen dead (the living units a battle
   on its land kills rise as its Pyre Zombies, there or in its nearest city:
-  `engagement/apply.rs`); the Court of Mammon's share of the Infernals' population rules
-  (`new_civs_2::infernal_population`, `manes_civ`; section 4).
+  `engagement/apply.rs`); the Scorched Host's Pyre, Scorched Earth Flames, and religion-purging
+  Iconoclasm (`new_civs_2::scorched_*`; section 4).
 - **Art:** a new leader shows an existing leader's portrait and a new unit an existing unit's
   sprite (`PORTRAIT_ALIASES` in `crates/ffh-play/assets/app/portraits.js`, `UNIT_ALIASES` in
   `iso.js`).

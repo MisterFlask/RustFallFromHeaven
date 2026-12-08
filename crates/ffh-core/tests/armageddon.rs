@@ -470,3 +470,45 @@ fn carcosas_garrison_is_an_ordinary_trainable_unit() {
     let garrison: Vec<UnitType> = g.map.plots[g.city_plot(c)].units.iter().map(|&u| g.units[u].unit_type).collect();
     assert!(garrison.iter().filter(|&&u| u == unit).count() >= ffh_core::armageddon::CARCOSA_GARRISON, "{garrison:?}");
 }
+
+#[test]
+fn the_scorched_host_is_the_demonic_side_only_and_razes_its_own_cities() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    let d = g.d;
+    ffh_core::ffh::cards::new_civs_2::fire_scorched_host(&mut g, 0);
+    let civ = d.t::<CivilizationType>("CIVILIZATION_SCORCHED_HOST");
+    let host = g.player_ids().find(|&p| g.players[p].alive && g.player_get_civilization_type(p) == Some(civ)).expect("Scorched Host alive");
+
+    // Demonic-only victory: cannot win by holding a lifeboat, wins when every lifeboat is razed.
+    let sides = g.player_sides(host);
+    assert!(!sides.mortal && sides.demonic, "Scorched Host is demonic-only");
+    assert!(g.demonic_winners().contains(&g.players[host].team));
+
+    begin(&mut g);
+    let mut raze_game = fork(&g);
+
+    // Holding Carcosa when the timer runs out does not grant a mortal victory.
+    let carcosa_city = carcosa(&g);
+    g.player_acquire_city(host, carcosa_city, false, true, true);
+    run_out(&mut g);
+    assert!(g.mortal_winners().is_empty(), "Scorched Host cannot win the mortal victory");
+
+    // Once Carcosa's protection ends, the Scorched Host can raze its own captured Carcosa,
+    // igniting Flames on the ruins and triggering the demonic victory.
+    let carcosa_city = carcosa(&raze_game);
+    let carcosa_plot = raze_game.city_plot(carcosa_city);
+    raze_game.player_acquire_city(host, carcosa_city, false, true, true);
+    let carcosa_city = carcosa(&raze_game);
+    assert!(matches!(raze_game.player_raze_own_refusal(host, carcosa_city), Some(RazeOwnRefusal::CarcosaProtected(_))));
+    let prot = raze_game.carcosa_protected_turns();
+    raze_game.setup.game_turn += prot;
+    raze_game.elapsed_game_turns += prot;
+    assert_eq!(raze_game.player_raze_own_refusal(host, carcosa_city), None);
+    assert!(raze_game.player_raze_own(host, carcosa_city));
+    assert_eq!(raze_game.map.plots[carcosa_plot].feature_type, Some(d.t::<FeatureType>("FEATURE_FLAMES")));
+    assert!(raze_game.lifeboats_standing().is_empty());
+    raze_game.test_victory();
+    assert_eq!(raze_game.victory, victory(&raze_game, "VICTORY_DEMONIC"));
+    assert!(raze_game.winners.contains(&raze_game.players[host].team));
+}
+

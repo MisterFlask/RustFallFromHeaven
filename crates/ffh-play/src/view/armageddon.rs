@@ -109,7 +109,7 @@ pub fn ending_json(v: &Viewer) -> Json {
 pub fn raze_own_refusal_text(r: RazeOwnRefusal) -> String {
     match r {
         RazeOwnRefusal::NotOwner => "Not your city.".to_string(),
-        RazeOwnRefusal::NotDemonic => "Only the Infernals, the Sheaim, and a civilization of Hyborem's Contract raze their own cities.".to_string(),
+        RazeOwnRefusal::NotDemonic => "Only the Infernals, the Scorched Host, the Sheaim, and a civilization of Hyborem's Contract raze their own cities.".to_string(),
         RazeOwnRefusal::NoCityRazing => "City razing is off in this game.".to_string(),
         RazeOwnRefusal::LastCity => "Your last city cannot be razed.".to_string(),
         RazeOwnRefusal::CarcosaProtected(n) => format!("Carcosa cannot be razed for {}.", turns(n)),
