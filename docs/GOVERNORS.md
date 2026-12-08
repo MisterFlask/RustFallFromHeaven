@@ -194,8 +194,14 @@ history of docs/HOUSES.md and docs/CULTURE.md).
   call as the human's command (`player_set_city_governed`, from `Controller::choose_city_governance`
   after its civics change and in its turn before its cities produce); a city it gains is handed
   over at once (`Controller::govern_gained_city`). That is what the rules made it do until
-  2026-11-21, so AI games play as before (the same checksums over 200 turns, seeds 1-4). Whether
-  the AI should govern from the first turn, or keep some cities by hand, is not measured.
+  2026-11-21, so AI games play as before (the same checksums over 200 turns, seeds 1-4). Governing
+  every city from the first turn whatever the government was measured on 2026-12-07 (seeds 1-12,
+  a throwaway switch; docs/AI_LOG.md, "Civics one option at a time") and not taken: on the base
+  civic values turn 200 population -13% (t -2.9), research -23%, buildings -15% (t -2.0), then
+  turn 300 population +6%, commerce +28% (t 3.2); on civic values that kept civs in Despotism
+  and God King, turn 200 population -14% and techs -19% (t -2.0), turn 300 population -25% (t
+  -2.6). The AI's hand-run cities do better early than the governors, and the AI's government
+  civics keep their XML weight, which keeps it governed once City States or Aristocracy is known.
 
 ## Open points for the owner
 

@@ -132,6 +132,9 @@ fn culture_near_legendary_is_pursued() {
     }
     // The empire puts commerce into culture, and the culture slider is not taken for a
     // shortfall (research and culture count together: nothing is disbanded for it).
+    // (A treasury that pays for the slider: the empire the played turns leave may run a deficit
+    // that no slider pays, and then the culture slider rightly goes to the deficit.)
+    g.players[p].gold = 1000;
     assert!(victory::culture_slider(&g, p) > 0);
     ffh_ai::empire::manage(&mut g, p);
     let culture = g.players[p].commerce_percent[CommerceType::COMMERCE_CULTURE.idx()];

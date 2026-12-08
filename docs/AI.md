@@ -729,6 +729,8 @@ of the 107 Conquest cities training units showed food +0 over a positive raw sur
 turn into hammers), against none outside Conquest. The weight is dropped for such civics, which are
 then valued by their other terms like any civic (FfH's own `AI_civicValue` penalises the food rule
 only below 30 population; this AI's production ladder keeps the rule active far more often).
+Since 2026-12-07 the Economy civics are derived from the rules, Conquest's food rule priced as
+its food surplus lost in every city with one ("Civics derived one option at a time", below).
 
 Measured against the AI before it (6 civs, standard map; t is the paired t over seeds):
 
@@ -774,6 +776,32 @@ derived food is near 0 at a happy cap: Conquest adopted, Agrarianism dropped), a
 civic pays for (Conquest's free experience and Nationhood's military production pulled toward
 war). With food at its weight and the government on its XML weight the fresh seeds 13-24 still
 lost (turn 300 techs -24.5%, t -3.6). docs/AI_LOG.md, "Civics by what they do".
+
+**Civics derived one option at a time (Phase 4b, 2026-12-07; kept on judgment).** The civics of
+Labor, Economy, Cultural Values and Government are valued from the rules
+(`empire::derived_value`, `city_value`, `specialist_value`; civic points are building points over
+`valuation::CIVIC_POINT`), each option its own change, each guardrailed on seeds 1-24 against the
+base. City by city: the improvements worked (a yield stops at 0: `plot_change`), the yield
+modifiers, the food each citizen eats, Conquest's food surplus lost in every city with one, the
+military production on the unit trained, the commerce percentages and the specialists' commerce,
+happiness and health (`valuation::civic_happiness` / `civic_health`), free and newly valid
+specialists; a civic's food is worth at least a hammer a food (`civic_food_value`: at a happy cap
+the citizens trade the food for other yields). For the empire: upkeep and maintenance at the
+building scale's gold (strained as the finance state says), the trade routes a civic adds while
+the routes fill their limit (`caravans::civic_route_commerce_x100`), worker speed. The XML weight
+stays where the rules cannot price the civic: the government (it decides who runs the cities:
+governed civics the AI's governors, Despotism and God King by hand; governing every city measured
+worse, docs/GOVERNORS.md), a council's membership (Membership, not derived), Slavery's and Arete's
+hurrying; Nationhood and Crusade keep the old value (their point is military power). Labor and
+Government are flat over 24 seeds; Economy is slightly down at turn 300 (population -7%, t -1.8);
+Cultural Values is mixed (turn 200 techs +9%, turn 300 research -14%, culture +65%); the four
+together are up at turn 200 (techs +7.6%, t 1.7) and flat at turn 300 (techs -0.3%), with culture
+tripled (Liberty, Foreign Trade) and more cities captured (+21%, t 2.7). On the new base (games
+ended by the Armageddon ending; seeds 1-24) the four together at turn 200: population -0.2%, techs
++4.2%, research +28% (t 3.1), wars declared +6.7%; CPU +9% a game and +11% a turn (median per-seed ratios), 65 ms
+a turn in the median game, unbounded. Kept on judgment; open: Economy's population (down in most seeds, slightly),
+Conquest's hammers, Nationhood on the old scale, culture's price, the war civics.
+docs/AI_LOG.md, "Civics one option at a time".
 
 ## Research (`research.rs`, `tech_plan.rs`)
 

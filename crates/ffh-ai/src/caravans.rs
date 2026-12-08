@@ -789,6 +789,71 @@ pub fn civic_value(g: &Game, p: PlayerId, routes: i32, coastal: i32) -> i32 {
     n * route_worth_x100(g, p) * 4 / 100
 }
 
+/// The turns from a route slot freed now to a route paying in it, and between two slots filled
+/// one after the other, as `p` fills them ([`ask`]): half the plan-turn period ([`FREE_EVERY`]),
+/// the Caravan's training in the quickest of `p`'s cities that may be an origin and can train one,
+/// then its first leg at the caravans' pace (`CARAVAN_MOVE` a turn) along the mean path cost of
+/// `p`'s routes (a plot without a route cost now at `CARAVAN_COST_LAND`; nothing with no route
+/// to read); the next slot half a period and a training later (one Caravan in training at a time).
+/// The walk to the origin is left out. `None` when no such city can train a Caravan.
+pub fn route_fill_turns(g: &Game, p: PlayerId) -> Option<(i32, i32)> {
+    let t = g.caravan_unit_type()?;
+    let train = g.players[p]
+        .cities
+        .iter()
+        .copied()
+        .filter(|&c| g.cities.contains(c) && !g.cities[c].outpost && g.city_origin_used(c) < g.city_origin_limit(c) && g.city_can_train(c, t, false, false, false, false))
+        .map(|c| g.city_production_turns_left_unit(c, t, 0).max(1))
+        .min()?;
+    let d = &g.d.defines;
+    let team = g.players[p].team;
+    let costs: Vec<i32> = g
+        .player_routes(p)
+        .into_iter()
+        .filter(|&r| g.routes[r].path.len() > 1)
+        .map(|r| g.routes[r].path[1..].iter().map(|&q| g.plot_route_cost(team, q).unwrap_or(d.caravan_cost_land)).sum())
+        .collect();
+    let leg = if costs.is_empty() { 0 } else { (costs.iter().sum::<i32>() / costs.len() as i32 + d.caravan_move.max(1) - 1) / d.caravan_move.max(1) };
+    let wait = FREE_EVERY / 2;
+    Some((wait + train + leg, (wait + train).max(1)))
+}
+
+/// The commerce (x100 a turn) a civic's routes are worth to player `p` (Phase 4b, civics): the
+/// route slots it adds (`trade_routes`, and `coastal_trade_routes` when `p` has a coastal city)
+/// that `p` fills within the horizon (`valuation::horizon`), each at what `p`'s routes pay
+/// ([`route_worth_x100`]) for the share of the horizon left once its route pays
+/// ([`route_fill_turns`]). The slots fill in order, the free ones first: adopted, the civic's
+/// come after the slots free now; held, they are the last of the limit, and dropping it closes
+/// only those of them still free (the rules read the limit only when a route is established,
+/// docs/TRADE.md 3.1: the routes past the limit without it stay). Only as many slots as `p` has
+/// cities that may still be an origin. A no-foreign-trade civic: less the foreign routes it closes,
+/// at what they pay (held, those it keeps closed, which reopen when it is dropped).
+pub fn civic_route_commerce_x100(g: &Game, p: PlayerId, info: &CivicInfo, held: bool) -> i32 {
+    let mut v = 0;
+    let has_coast = g.players[p].cities.iter().any(|&c| g.cities.contains(c) && g.city_is_route_coastal(c));
+    let k = info.trade_routes + if has_coast { info.coastal_trade_routes } else { 0 };
+    if k > 0 {
+        let limit = g.player_route_limit(p) + if has_coast { g.player_coastal_route_extra(p) } else { 0 };
+        // The civic's slots in fill order: from the routes free without it to those free with it
+        // (a route past the limit takes one of them).
+        let free = limit - g.player_routes_used(p);
+        let (lo, hi) = if held { (free - k, free) } else { (free, free + k) };
+        let origins = g.players[p].cities.iter().filter(|&&c| g.cities.contains(c) && !g.cities[c].outpost && g.city_origin_used(c) < g.city_origin_limit(c)).count() as i32;
+        let (from, to) = (lo.max(0), hi.max(0).min(origins));
+        if from < to {
+            if let Some((first, next)) = route_fill_turns(g, p) {
+                let (h, worth) = (crate::valuation::horizon(g), route_worth_x100(g, p));
+                v += (from..to).map(|i| worth * (h - first - i * next).max(0) / h).sum::<i32>();
+            }
+        }
+    }
+    if info.no_foreign_trade {
+        let foreign: i32 = g.player_routes(p).into_iter().filter(|&r| g.cities.contains(g.routes[r].destination) && g.cities[g.routes[r].destination].owner != p).map(|r| route_pays(g, r)).sum();
+        v -= foreign;
+    }
+    v
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -819,6 +884,66 @@ mod tests {
         let t = g.caravan_unit_type().unwrap();
         let (x, y) = (g.cities[c].x, g.cities[c].y);
         g.player_init_unit(p, t, x, y, Some(UnitAIType::UNITAI_UNKNOWN), None)
+    }
+
+    /// A civic's route slots (Foreign Trade's) are worth what a route pays for the share of the
+    /// horizon left once a Caravan fills them, in fill order (the free slots first), as many as
+    /// cities may still be an origin; held, only its slots still free (dropping it ends no route).
+    #[test]
+    fn a_civic_route_slot_is_worth_a_route_from_when_it_is_filled() {
+        let (mut g, p, cities) = three_cities();
+        let d = g.d;
+        let ft = &d.civics[d.t::<CivicType>("CIVIC_FOREIGN_TRADE")];
+        assert!(ft.trade_routes > 0 && !ft.no_foreign_trade);
+        let has_coast = cities.iter().any(|&c| g.city_is_route_coastal(c));
+        let k = ft.trade_routes + if has_coast { ft.coastal_trade_routes } else { 0 };
+        let h = crate::valuation::horizon(&g);
+        let slot = |g: &Game, i: i32| {
+            let (first, next) = route_fill_turns(g, p).expect("the cities can train a Caravan");
+            assert!(first >= next && next >= 1);
+            route_worth_x100(g, p) * (h - first - i * next).max(0) / h
+        };
+        let limit = g.player_route_limit(p) + g.player_coastal_route_extra(p);
+        assert_eq!(limit, 2);
+        // The third city has a Caravan all but trained: its slot fills within the horizon.
+        let t = g.caravan_unit_type().unwrap();
+        let slow = route_fill_turns(&g, p).unwrap();
+        g.cities[cities[2]].unit_production[t] = g.city_production_needed_unit(cities[2], t) - 1;
+        let quick = route_fill_turns(&g, p).unwrap();
+        assert!(quick.0 < slow.0 && quick.0 < h, "{quick:?} {slow:?}");
+        // No route yet: the civic's slot comes after the two free ones (the third city's).
+        let queued = civic_route_commerce_x100(&g, p, ft, false);
+        assert_eq!(queued, slot(&g, 2));
+        for (o, d) in [(cities[0], cities[1]), (cities[1], cities[2])] {
+            let u = caravan_at(&mut g, p, o);
+            g.unit_establish_route(u, d, [None, None]).unwrap();
+        }
+        // The limit filled, one city (the third) may still be an origin: one slot, filled first.
+        let first = civic_route_commerce_x100(&g, p, ft, false);
+        assert_eq!(first, slot(&g, 0));
+        assert!(first > 0 && first < route_worth_x100(&g, p), "a slot pays only once filled");
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, true), 0, "held, every slot filled: dropping it ends no route");
+        // Held with its slots still free: dropping it closes them.
+        g.players[p].trade_routes += ft.trade_routes;
+        g.players[p].coastal_trade_routes += ft.coastal_trade_routes;
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, true), slot(&g, 0), "the third city's slot, its last origin");
+        // A route past the limit (as the civic's slot leaves when it is dropped): held or adopted
+        // again, no slot is free and no city may be an origin.
+        let u = caravan_at(&mut g, p, cities[2]);
+        g.unit_establish_route(u, cities[0], [None, None]).unwrap();
+        g.players[p].trade_routes -= ft.trade_routes;
+        g.players[p].coastal_trade_routes -= ft.coastal_trade_routes;
+        assert_eq!(g.player_routes_used(p), limit + 1);
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, true), 0);
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, false), 0, "every city is an origin already");
+        g.cities[cities[0]].extra_trade_routes += 1;
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, false), (k - 1).min(1) * slot(&g, 0));
+        // No city can train a Caravan: no slot is filled.
+        let team = g.players[p].team;
+        let cartography = g.d.t::<TechType>("TECH_CARTOGRAPHY");
+        g.team_set_has_tech(team, cartography, false, Some(p), false, false);
+        assert_eq!(route_fill_turns(&g, p), None);
+        assert_eq!(civic_route_commerce_x100(&g, p, ft, false), 0);
     }
 
     #[test]
