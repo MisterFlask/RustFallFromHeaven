@@ -4,10 +4,11 @@
 //! The same routine moves the AI's workers, a human's automated ones (`automation.rs`), and the
 //! workers a governed civic automates, the AI's and a human's alike (docs/EMPIRE.md, section 6).
 //!
-//! A build's value is the yield change of its improvement weighted by what the working city
-//! needs (food while it can grow, production, commerce; improvements that grow, like cottages,
-//! count their grown yield in part), plus the value of a resource it connects; plots being
-//! worked now count fully, others at a discount. Roads come from a per-turn plan
+//! An improvement's value is what its plot's city's citizens work with it over what they work
+//! without it, from the turn it is done to the horizon ([`improvement_value`]: food at the flat
+//! weight, half at a cap; commerce through the empire's slider; a Cottage's stages while worked),
+//! plus the value of a resource it connects; nothing for a plot no citizen works within the
+//! horizon. Roads come from a per-turn plan
 //! ([`road_plan`]): the next missing road plot between two unconnected cities of ours, and
 //! plots that would link an improved resource to its city. FfH's AI-only build bans
 //! (`CvGameUtils.canBuild`) are respected: no forts, no farms for Fallow civs, no workshops
