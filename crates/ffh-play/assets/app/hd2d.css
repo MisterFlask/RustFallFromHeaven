@@ -269,7 +269,7 @@ html.iso.hd2d .title-logo::before {
 }
 /* (On one line beside the picture, as the pixel logo stood; wrapped in a phone's column.) */
 @media (min-width: 761px) { html.iso.hd2d .title-logo { white-space: nowrap; } }
-@media (max-width: 760px) { html.iso.hd2d .title-logo { font-size: 38px; } }
+@media (max-width: 760px) { html.iso.hd2d .title-logo { font-size: 38px; text-wrap: balance; } }
 html.iso.hd2d .title-subtitle { color: var(--hd-gold-lt); text-shadow: 0 2px 0 rgba(23, 13, 5, 0.9); }
 /* The shade the menu stands on: the wood's dark brown, not the isometric skin's navy. */
 html.iso.hd2d .title-shade {
