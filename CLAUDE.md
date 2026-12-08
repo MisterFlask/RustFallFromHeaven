@@ -1,7 +1,6 @@
 # ffh2-rs: Fall from Heaven 2 (0.41) ported to Rust
 
-Port of the FFH2 0.41 Civ4 base mod to Rust, now evolving into its own game (plus the Cataclysm
-sibling engine in `crates/cataclysm-*`). The initial C++/Python rules port is complete; the AI is
+Port of the FFH2 0.41 Civ4 base mod to Rust, now evolving into its own game. The initial C++/Python rules port is complete; the AI is
 new. FFH2 0.41 is the starting point, not an invariant.
 
 - **What is merged** is what git says (`git log origin/master`). Planned work lives in `TODO.md`;
@@ -16,7 +15,7 @@ new. FFH2 0.41 is the starting point, not an invariant.
 ```
 data/json/            Game data: JSON with comments, one file per info table (docs/DATA.md)
 data/text/            English text (en.tsv: TXT_KEY -> string) and leader barks (barks.md)
-crates/ffh-battle     Pure 3x3 Ogre Battle formation combat resolver (shared by ffh-core & cataclysm-core)
+crates/ffh-battle     Pure 3x3 Ogre Battle formation combat resolver (used by ffh-core)
 crates/ffh-data       data/json -> typed info tables (GameData)
 crates/ffh-core       Rules engine (Game, map, players/teams, units/cities/groups, ffh/ rules)
 crates/ffh-ai         AI players (new design; docs/AI.md)
@@ -26,8 +25,6 @@ crates/ffh-harness    Shared runner infra: child processes, worker pool, panic c
 crates/ffh-stress     `ffh-stress` binary: settings-matrix crash/invariant testing
 crates/ffh-play       `ffh-play`: human play session, JSONL agent, HTTP server & browser client
 crates/ffh-web        WebAssembly build of the engine + static site page side (docs/WEB.md)
-crates/cataclysm-core Standalone command-in/event-out 4X engine (depends only on ffh-battle; docs/CATACLYSM.md)
-crates/cataclysm-ai   Cataclysm AI player strictly via cataclysm_core::Command
 tools/                Checks, smoke tests, screenshot scripts, art/music pipelines, agents/ (docs/AGENTS.md)
 docs/                 Design, architecture, AI, UI, renderer, and per-system docs
 anim-sprint/          M7 unit sprite animations (its own project; anim-sprint/ANIMATING_UNITS.md)
@@ -44,7 +41,6 @@ anim-sprint/          M7 unit sprite animations (its own project; anim-sprint/AN
 | AI design, measurement loop, history, probes & telemetry | `docs/AI.md`, `docs/AI_LOG.md`, `docs/PROBES.md`, `docs/AUTOPSY.md`, `docs/CALIBRATION.md`, `docs/TELEMETRY.md`, `docs/AI_ONLY_RULES.md` |
 | Human client, UI design, tooltips & static web site | `docs/PLAY_DESIGN.md`, `docs/HUMAN.md`, `docs/WEB.md` |
 | HD-2D / 3D renderer, verification tiers, art, music, animations | `docs/HD2D.md`, `docs/R3D.md` (§10.2 for verification), `docs/ISO.md`, `docs/ART.md`, `docs/MUSIC.md`, `anim-sprint/ANIMATING_UNITS.md` |
-| Cataclysm engine | `docs/CATACLYSM.md` |
 | Performance & parallel multi-agent builds | `docs/PERF.md`, `docs/AGENTS.md` (includes Fable/Opus delegation & shared build cache) |
 
 ## Hard rules

@@ -3,20 +3,6 @@
 version = 4
 
 [[package]]
-name = "cataclysm-ai"
-version = "0.1.0"
-dependencies = [
- "cataclysm-core",
-]
-
-[[package]]
-name = "cataclysm-core"
-version = "0.1.0"
-dependencies = [
- "ffh-battle",
-]
-
-[[package]]
 name = "ffh-ai"
 version = "0.1.0"
 dependencies = [
@@ -77,8 +63,6 @@ dependencies = [
 name = "ffh-play"
 version = "0.1.0"
 dependencies = [
- "cataclysm-ai",
- "cataclysm-core",
  "ffh-ai",
  "ffh-battle",
  "ffh-core",

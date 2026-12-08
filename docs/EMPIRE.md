@@ -741,7 +741,7 @@ What goes with them:
 *Note:* the removal fits the test of section 1. After the one pick, a House asks for attention
 (its opinion) and offers no decision. By the same test a vassal gets no opinion to tend (7.6).
 
-Kept: the minor leaders; the perk traits in the data; Cataclysm's own Houses, a separate ruleset.
+Kept: the minor leaders; the perk traits in the data.
 
 ## 12. Open points for the owner
 

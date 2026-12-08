@@ -564,8 +564,7 @@ flag.
   assault's first battle only. One battle never took a defended city (0 in 400); pressing on, a
   squad with an edge takes an unwalled one in 48 to 76% of turns, a walled one in 4.5%.
 - **One-round battles, half the HP** (the owner's decision, 2026-11-29; docs/ENGAGEMENTS.md, "One
-  round, half the HP"). A formation battle is one round (`ENGAGEMENT_ROUNDS` 2 -> 1; Cataclysm's
-  battles keep two), and every unit's stat sheet HP is halved, rounded half up (a frontline unit
+  round, half the HP"). A formation battle is one round (`ENGAGEMENT_ROUNDS` 2 -> 1), and every unit's stat sheet HP is halved, rounded half up (a frontline unit
   120 -> 60, a large one 180 -> 90, the Sentinel 100 -> 50; the cards' units likewise). Why:
   battles are half as long to watch; the same share of an army falls, since a battle's hits are
   halved with the HP (an even hit still takes 20 HP: three kill a frontline unit, six did); speed
@@ -583,8 +582,7 @@ flag.
   (round 2); `round_percent` is `pass_percent` (the same values by pass); the Templar heals the ally
   behind 10 HP after the first pass (20 at each round's end); `ENGAGEMENT_MISSILE_PERCENT` 50 -> 25
   and a ship's shore fire half a SHOOT hit; `ENGAGEMENT_HILLS_ATTACKER_PERCENT` 85 -> 75 (an edge
-  compounds less in one round: measured, it keeps the hills where they were); Cataclysm's river
-  crossings take the wading rule too. Unchanged: base damage, heals, armor, first strikes,
+  compounds less in one round: measured, it keeps the hills where they were). Unchanged: base damage, heals, armor, first strikes,
   Wardance, the Spellsword, the Sentinels' rule, the hits that are a percent of max HP (the
   defensive strike, the Thunderhead Tower, the Halo). The balance lab has a ground word `river`.
   (Sentinels were replaced by city guards on 2026-11-30: docs/SIEGES.md.)

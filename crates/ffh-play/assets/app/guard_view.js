@@ -2,14 +2,12 @@
 // client. The view's city tiles and the city query carry `guards` (`{type, name, alive, of, hp,
 // max_hp, defense, muster: {percent, per_turn, turns, stopped, text}}`, view/guards.rs; the city
 // query adds `text`, `calc` and `reminders`). The HD-2D plate draws a pip a guard place under the
-// city's name (a living guard's filled by its HP left, a fallen one's an empty outline); Cataclysm's
-// cities still send `sentinels` (HP left each, 0 breached), drawn by the same pips. The city screen
+// city's name (a living guard's filled by its HP left, a fallen one's an empty outline). The city screen
 // shows a chip (`Guards 4/5 · Wall Guard`), the plot tooltip a count (`, Guards 4/5`).
 // Pure: no DOM and no state, so the node tests read it.
 
 /** The pips under `city`'s plate (a view city tile): `[{pct, fallen}]`, one a guard place (the
- *  living guards' HP left in percent, then a fallen pip for each missing guard), or, for a
- *  Cataclysm city, one a Sentinel (`fallen` false: a breached one is drawn empty). [] for none. */
+ *  living guards' HP left in percent, then a fallen pip for each missing guard). [] for none. */
 export function platePips(city) {
   const g = city?.guards;
   if (g && Array.isArray(g.hp)) {
@@ -17,11 +15,10 @@ export function platePips(city) {
     for (let i = out.length; i < (g.of ?? 0); i++) out.push({ pct: 0, fallen: true });
     return out;
   }
-  if (Array.isArray(city?.sentinels)) return city.sentinels.map((p) => ({ pct: Math.max(0, Math.min(100, p)), fallen: false }));
   return [];
 }
 
-/** A pip's fill colour by its HP left (the Sentinel pips' colours); null for a fallen guard's
+/** A pip's fill colour by its HP left; null for a fallen guard's
  *  (an outline only). */
 export function pipColour(pip) {
   if (pip.fallen) return null;

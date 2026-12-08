@@ -1393,8 +1393,7 @@ as owned. What was built for it:
   gives the numbers: `Force: 144.` (the stack's total only), then `Your strongest force within 3 plots: 30.`
   and `Threat: 3 of 3 (144 ÷ 30 = 4.8).` What a force and a threat are is said once, in the
   reminder boxes beside the tooltip (the keywords Force and Threat, keywords.jsonc). Every unit
-  with an ATK or a DEF has a force, so a caravan counts in its stack's. Cataclysm games keep their
-  own label on the same plate.
+  with an ATK or a DEF has a force, so a caravan counts in its stack's.
   The flat and isometric maps keep their badge.
 * **City plates**: an enemy's city has a red body and the crossed swords after its name.
 * **Resource pins** (hud.js `resourceMarker`): from 36 px a plot up, at every closer zoom (they
@@ -1413,7 +1412,7 @@ as owned. What was built for it:
   whose move is an attack is red (0.20, 0.75). The client asks once a selection and a view; the
   plots go in the marks texture's blue channel (128, an attack 255); a target's mark replaces the
   reach's on its plot; the marks are drawn only while the selection stands where they were asked
-  for. Only the HD-2D map draws them, and a Cataclysm game has none.
+  for. Only the HD-2D map draws them.
 
 Checked with `tools/r3d-huge.mjs` (a Huge map fully revealed: 10.7 s of the 30 s limit under
 SwiftShader).

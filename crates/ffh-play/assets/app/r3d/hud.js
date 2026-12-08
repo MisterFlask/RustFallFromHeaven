@@ -293,9 +293,7 @@ function drawHudParts(r3d, cam) {
       const F = stackForce(s.units);
       const r = 7 + 4 * k;
       const x = base.x, y = base.y - 9 - 6 * k;
-      // Cataclysm: the squads' summed power (cataclysm.js `stackLabel`, set on the MapView) in place of the force.
-      const catLabel = v.stackLabel?.(s.x, s.y) ?? null;
-      const ab = catLabel ?? (F > 0 ? forceShort(F) : "");
+      const ab = F > 0 ? forceShort(F) : "";
       // The shield is as wide as its text needs: two characters fit its own width, a longer
       // force widens it (the text keeps its size).
       g.font = `700 ${Math.round(r * 1.15)}px ${FONT}`;
@@ -319,7 +317,7 @@ function drawHudParts(r3d, cam) {
       g.strokeStyle = s.picked ? "#fff2a8" : rel === "enemy" ? RELATION_STYLE.enemy[1] : rel === "ally" ? RELATION_STYLE.ally[1] : "rgba(15,10,8,0.9)";
       g.lineWidth = s.picked || rel === "enemy" ? 2 : rel === "ally" ? 1.6 : 1.2;
       g.stroke();
-      const level = rel === "enemy" && catLabel === null ? threatAt(s, F) : 0;
+      const level = rel === "enemy" ? threatAt(s, F) : 0;
       const sz = Math.max(5, Math.round(r * 0.7));
       if (level) {
         const tw = level * sz + (level - 1) * 2;
@@ -446,7 +444,7 @@ function drawHudParts(r3d, cam) {
       g.setLineDash([]);
     }
     // City guards (guard_view.js): a pip a guard place, filled by a living guard's HP left, an
-    // empty outline for a fallen one (Cataclysm's Sentinels the same way, from `sentinels`).
+    // empty outline for a fallen one.
     const pips = platePips(city);
     if (pips.length) {
       const tw2 = Math.max(5, fs * 0.5);
@@ -537,14 +535,12 @@ function drawHudParts(r3d, cam) {
     // the owner's colour at the left end), friend or enemy (the body and rim; an enemy's crossed
     // swords), how big (its force; nothing for a stack without force), how big a problem
     // (an enemy's threat, stacks.js threatOf: 0-3 triangles), and an own stack's state at the
-    // right end. Cataclysm: the squads' summed power (cataclysm.js `stackLabel`, set on the
-    // MapView) in place of the force and the threat.
+    // right end.
     if (ts < 60) continue;
     const rel = relOf(top.owner);
     const F = stackForce(s.units);
-    const catLabel = v.stackLabel?.(s.x, s.y) ?? null;
-    const text = catLabel ?? (F > 0 ? forceShort(F) : "");
-    const level = rel === "enemy" && catLabel === null ? threatAt(s, F) : 0;
+    const text = F > 0 ? forceShort(F) : "";
+    const level = rel === "enemy" ? threatAt(s, F) : 0;
     const fs = Math.max(11, Math.min(15, Math.round(ts * 0.14)));
     g.font = `700 ${fs}px ${FONT}`;
     g.textAlign = "left";

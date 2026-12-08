@@ -23,10 +23,9 @@ hits are halved with the HP (an even hit still takes 20 HP: three kill a frontli
 speed counts for more, since a unit killed before it acts has lost all of its battle. What
 happened once a round still happens once a round (once a battle now); what was tied to round 1 or
 to a round's boundary was re-cut:
-`ENGAGEMENT_ROUNDS` 2 -> 1 (the resolver still loops over rounds: Cataclysm, docs/CATACLYSM.md,
-keeps two through `Params::default()`, with its own HP); `ENGAGEMENT_CHARGE_BONUS` 100 -> 50, for
+`ENGAGEMENT_ROUNDS` 2 -> 1 (the resolver still loops over rounds; `Params::default()` keeps two); `ENGAGEMENT_CHARGE_BONUS` 100 -> 50, for
 the whole battle; wading is a speed penalty for the whole battle (`ENGAGEMENT_WADING_SPEED_PENALTY`,
-6; `ENGAGEMENT_WADING_PERCENT` is gone; Cataclysm's river crossings take it too: the ground's rule
+6; `ENGAGEMENT_WADING_PERCENT` is gone; the ground's rule
 is the resolver's); `ENGAGEMENT_HILLS_ATTACKER_PERCENT` 85 -> 75 (an edge compounds less in one
 round: the measurement below); the Trench's attacker hits 80% for the whole battle (60% in
 round 1); the Moat and the Fog hold melee and shots in the first pass (`hold_melee_passes`,
@@ -437,7 +436,7 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
   in that reach are taken first.
 
 **Order.** `ENGAGEMENT_ROUNDS` (1) round (3 until 2026-11-21, 2 until 2026-11-29, the owner's
-decisions; the resolver loops over rounds, and Cataclysm's battles have two); in it, after the
+decisions; the resolver loops over rounds); in it, after the
 opening casts (round 0: the charms and hexes, above), pass k (k from 1 to the most actions any unit
 on the field has from its row at the round's start) lets every unit on the field with at least k
 actions from its current row act once. Within a pass the faster act first, equal speeds by a coin
@@ -840,7 +839,7 @@ The view (`ffh-play`'s `view/battles.rs`) shapes it as JSON for the battle scree
 the battle shows (the opening's units that sat out, defensive strikes and charms and hexes at round
 0, then the actions), `after` the post-battle steps; the stages, the morale rolls that passed and the
 end are left out (the outcome says how it ended). `params` (the log's and the preview's) carries the
-rule values the screens word, among them `rounds`, the rules' rounds a battle (1; 2 in Cataclysm's):
+rule values the screens word, among them `rounds`, the rules' rounds a battle (1):
 a one-round battle is worded in passes, without rounds (the plaque and the log read "Pass N"); the
 ground's rules carry their reach, wading's as its speed ("The ground"). Writing it draws no random number and
 changes no state: the same engagement with and without it leaves the same RNG and the same game

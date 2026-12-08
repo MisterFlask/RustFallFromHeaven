@@ -13,7 +13,7 @@
 ## Crates
 
 ```
-ffh-battle     Pure 3x3 Ogre Battle formation combat resolver (shared by ffh-core and cataclysm-core; docs/ENGAGEMENTS.md).
+ffh-battle     Pure 3x3 Ogre Battle formation combat resolver (used by ffh-core; docs/ENGAGEMENTS.md).
 ffh-data       data/json -> typed info tables (GameData). No game state.
 ffh-core       Rules engine. Owns all mutable game state (Game). Deterministic.
 ffh-ai         Controllers (the new AI). Reads state, issues the same calls a human UI would.
@@ -23,8 +23,6 @@ ffh-harness    What the game runners share: child processes, worker pool, panic 
 ffh-stress     `ffh-stress` binary: AI games over a matrix of game settings, crashes caught per game.
 ffh-play       Human play: a session that drives one human slot through ports of the C++ input paths.
 ffh-web        ffh-play's web host compiled to WebAssembly, and the static site's page side (docs/WEB.md).
-cataclysm-core Deterministic command-in / event-out 4X engine built from scratch (depends only on ffh-battle; docs/CATACLYSM.md).
-cataclysm-ai   AI player for Cataclysm, strictly through cataclysm_core::Command (docs/CATACLYSM.md).
 ```
 
 `ffh-core` must stay free of OS dependencies (no filesystem/threads/clock in the

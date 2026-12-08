@@ -193,8 +193,7 @@ export function immobileUnits(units) {
   return units.length > 0 && (units.some((u) => !!u.guard) || units.every((u) => u.max_moves === 0));
 }
 
-/** What a click on a plot holding units of ours selects (units.js `click`, cataclysm.js
- *  `handleClick`): `{group}`, or `{city: true}` (open our city there instead). `groups`: the
+/** What a click on a plot holding units of ours selects (units.js `click`): `{group}`, or `{city: true}` (open our city there instead). `groups`: the
  *  plot's groups in order; `ready`: the groups that wait for orders; `current`: the selected
  *  group when the selection stands on this plot, else null. The selection elsewhere: the first
  *  group that waits, else the first. On the selection's plot: the group after the current one,

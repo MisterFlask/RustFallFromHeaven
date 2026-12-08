@@ -37,7 +37,7 @@
 //     percent of the hit on the target, ENGAGEMENT_SPLASH_PERCENT), first_strike_speed (speed a first strike adds,
 //     ENGAGEMENT_FIRST_STRIKE_SPEED), extra_action_tier and extra_actions (a type of that tier or above, and a hero,
 //     act extra_actions more times in its best row: ENGAGEMENT_EXTRA_ACTION_TIER, ENGAGEMENT_EXTRA_ACTIONS), rounds (the
-//     rules' number of rounds a battle: 1 in the main game, 2 in Cataclysm's; absent: more than one, as in the dev
+//     rules' number of rounds a battle: 1; absent: more than one, as in the dev
 //     fixture)}: the rule values the screens word (absent: the words leave the numbers out; a one-round battle is
 //     worded in passes, without rounds: `oneRound`)
 //   slots: [SideSlots, SideSlots] (attacker, defender): {base, changes: [SlotChange], total, river_only}
@@ -50,7 +50,7 @@
 //     other: hidden nationality)
 //   fighters: [Fighter]: both lines, and the units of both sides on the two plots that stayed out of them (the
 //     attacker's pool, the defenders' reserve the viewer sees: `lane` null):
-//     {b, unit, sentinel (Cataclysm's only: a Sentinel of the defended city, its wall section, no unit), illusion (an
+//     {b, unit, illusion (an
 //      illusory soldier of the battle: no unit, out of the line until an event's `entered` brings it in; it holds no
 //      field, so the fates leave it out; docs/CARDS.md), summoner (b of the fighter that called it into the battle: a
 //      summon's caster, or the unit whose kill may create it; null: none), on_kill (a unit a kill may create: out of
@@ -88,7 +88,7 @@
 //        skip), entered?: [{unit, lane, row, hp}] (the fighters that enter the field with it: illusions cast, which are
 //        fighters with no cell before, or a fighter brought back by a heal; docs/CARDS.md)}; a card's Templar heals after a
 //        round's first pass (pass 1); an event at a round's end (pass 0 in a round from 1) may still come in
-//        Cataclysm's logs
+//        a battle of more rounds (the dev fixture)
 //   outcome: {plot_taken, city_captured (the city as the attacker's: its id changes with its owner; null), rounds
 //     (fought), defenders_left (on the plot after the battle, in the line or not), pushed (the defender's units a
 //     lost battle pushed back), hp_lost: [attacker, defender] (centi-HP), loser (the side index that lost; null:

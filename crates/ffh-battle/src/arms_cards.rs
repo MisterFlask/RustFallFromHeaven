@@ -245,7 +245,7 @@ mod tests {
         let out = resolve(&b, &mut Mid);
         let shots: Vec<(u8, Option<Note>)> = out.events.iter().filter(|e| e.actor == 0).map(|e| (e.pass, e.note)).collect();
         assert_eq!(shots, [(1, Some(Note::Held)), (2, None)]);
-        // Held passes count in round 1 only (Cataclysm's second round acts in full).
+        // Held passes count in round 1 only (a second round acts in full).
         assert!(!b.arms_held(0, K::Shoot, 2, 1));
     }
 

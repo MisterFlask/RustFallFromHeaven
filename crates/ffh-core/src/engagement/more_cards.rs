@@ -41,7 +41,7 @@ impl Game {
         let k = self.unit_battle_kit(u);
         f.kit = Kit {
             shield: k.shield.clamp(0, 100),
-            // (The resolver's arrows against fixed fighters are Cataclysm's: no unit here has them.)
+            // (No unit here has the resolver's arrows against fixed fighters.)
             shots_at_walls: false,
             drums: k.drums.max(0),
             charge_anywhere: k.charge_anywhere,

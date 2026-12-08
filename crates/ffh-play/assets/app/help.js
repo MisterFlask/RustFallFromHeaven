@@ -2,22 +2,19 @@
 // decision at hand. Its topics are listed at its left, the chosen one's article at its right. The
 // top bar's ? (and the ? key) opens it at the keys; a dialog's (i) (modals.js `help`) opens it at
 // that dialog's topic, over the dialog, which is there again when the help closes. Modules add
-// their topics with `addHelp` (crusade.js, screens.js). A topic belongs to one game mode: the
-// classic game's (no `mode`) or the Cataclysm mode's (`mode: "cataclysm"`, cataclysm_help.js), and
-// the display lists those of the game that is open (the classic ones when no game is).
+// their topics with `addHelp` (crusade.js, screens.js).
 
 import { h } from "./dom.js";
 import { openModal } from "./modals.js";
 import { S } from "./state.js";
 
-/** The topics in the order they are listed: `{id, group, title, body, order, mode}`, `body()`
+/** The topics in the order they are listed: `{id, group, title, body, order}`, `body()`
  *  making the article's nodes; `order` (default 50) sorts them, ties in the order they were added. */
 const topics = [];
 
-/** The topics of the open game's mode. */
+/** The topics the display lists. */
 function shown() {
-  const cataclysm = S.view?.mode === "cataclysm";
-  return topics.filter((t) => (t.mode === "cataclysm") === cataclysm);
+  return topics;
 }
 
 /** Adds topic `{id, group, title, body, order?}` (a second one with the same id replaces the

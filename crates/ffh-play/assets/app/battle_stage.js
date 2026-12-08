@@ -132,12 +132,6 @@ const FIGS = new WeakMap();
 export function figOf(f, sides) {
   let fig = FIGS.get(f);
   if (fig) return fig;
-  // A city's Sentinel (docs/SIEGES.md): its wall section, the watchtower's art scaled to a figure.
-  if (f.sentinel && SPRITES.bld_watchtower) {
-    fig = { key: "bld_watchtower", anim: null, short: null, poses: new Set(), card: null, left: false, scale: 0.55 };
-    FIGS.set(f, fig);
-    return fig;
-  }
   const civ = civShort(sides?.[f.side]?.shown_civ ?? sides?.[f.side]?.civ);
   const t = tyIdx("UnitType", f.unit_type);
   const keys = t >= 0 ? unitSpriteKeys(t, civ) : [];

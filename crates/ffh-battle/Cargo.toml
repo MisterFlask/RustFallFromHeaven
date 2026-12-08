@@ -1,6 +1,6 @@
 [package]
 name = "ffh-battle"
-description = "Pure 3x3 Ogre Battle-style formation battle resolver shared by classic FFH2 and Cataclysm"
+description = "Pure 3x3 Ogre Battle-style formation battle resolver used by ffh-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

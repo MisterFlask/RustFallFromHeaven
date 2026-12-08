@@ -21,13 +21,7 @@ test("a pip a guard place: the living by their HP left, the fallen as outlines",
   assert.deepEqual(G.platePips(null), []);
 });
 
-test("Cataclysm's Sentinels draw on the same pips", () => {
-  assert.deepEqual(G.platePips({ sentinels: [100, 0] }), [{ pct: 100, fallen: false }, { pct: 0, fallen: false }]);
-  // A city with guards draws its guards, whatever else it sends.
-  assert.equal(G.platePips({ guards: walls, sentinels: [100] }).length, 5);
-});
-
-test("a pip's colour: the Sentinel pips' by HP left, none for a fallen guard", () => {
+test("a pip's colour by HP left, none for a fallen guard", () => {
   assert.equal(G.pipColour({ pct: 100, fallen: false }), "#c8b89a");
   assert.equal(G.pipColour({ pct: 51, fallen: false }), "#c8b89a");
   assert.equal(G.pipColour({ pct: 50, fallen: false }), "#d88a3a");

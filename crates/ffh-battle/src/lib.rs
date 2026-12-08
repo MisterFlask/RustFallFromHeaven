@@ -6,7 +6,7 @@
 //! ([`lanes_for`] its slots). A [`Fighter`] holds one cell, a large one two cells side by side in
 //! one row (lanes `l` and `l + 1`), and is the front or back unit of both its lanes.
 //!
-//! **Order.** A battle is `rounds` rounds (the game's one, Cataclysm's two). In each, pass k
+//! **Order.** A battle is `rounds` rounds (the game's one). In each, pass k
 //! (from 1 to the most actions any unit has from its row at the round's start) lets every unit on
 //! the field with at least k actions from its current row act once. Within a pass the faster act
 //! first (speed: the unit's, plus `first_strike_speed` per first strike and per chance first
@@ -384,7 +384,7 @@ pub struct Params {
 
 impl Default for Params {
     /// The spec's values (revision 4; two rounds, as `ENGAGEMENT_ROUNDS` was from 2026-11-21 to
-    /// 2026-11-29: Cataclysm's battles). The game reads its own from the defines.
+    /// 2026-11-29). The game reads its own from the defines.
     fn default() -> Params {
         Params {
             base_damage: 40,
@@ -561,7 +561,7 @@ pub struct Fighter {
     pub heal_pct: Option<i32>,
     /// Siege Hunger: this fighter cannot receive healing of any kind.
     pub healing_blocked: bool,
-    /// Its hits' damage in rounds 1, 2 and 3 and later, in percent (Cataclysm's; the game sets
+    /// Its hits' damage in rounds 1, 2 and 3 and later, in percent (the game sets
     /// `pass_pct`).
     pub round_pct: [i32; ROWS],
     /// Its hits' damage in a round's pass 1, pass 2 and pass 3 and later, in percent

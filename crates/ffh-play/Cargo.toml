@@ -19,5 +19,3 @@ ffh-data = { path = "../ffh-data" }
 ffh-core = { path = "../ffh-core" }
 ffh-ai = { path = "../ffh-ai" }
 ffh-harness = { path = "../ffh-harness" }
-cataclysm-core = { path = "../cataclysm-core" }
-cataclysm-ai = { path = "../cataclysm-ai" }
