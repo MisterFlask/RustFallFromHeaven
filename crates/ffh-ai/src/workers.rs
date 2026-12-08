@@ -4,10 +4,11 @@
 //! The same routine moves the AI's workers, a human's automated ones (`automation.rs`), and the
 //! workers a governed civic automates, the AI's and a human's alike (docs/EMPIRE.md, section 6).
 //!
-//! A build's value is the yield change of its improvement weighted by what the working city
-//! needs (food while it can grow, production, commerce; improvements that grow, like cottages,
-//! count their grown yield in part), plus the value of a resource it connects; plots being
-//! worked now count fully, others at a discount. Roads come from a per-turn plan
+//! An improvement's value is what its plot's city's citizens work with it over what they work
+//! without it, from the turn it is done to the horizon ([`improvement_value`]: food at the flat
+//! weight, half at a cap; commerce through the empire's slider; a Cottage's stages while worked),
+//! plus the value of a resource it connects; nothing for a plot no citizen works within the
+//! horizon. Roads come from a per-turn plan
 //! ([`road_plan`]): the next missing road plot between two unconnected cities of ours, and
 //! plots that would link an improved resource to its city. FfH's AI-only build bans
 //! (`CvGameUtils.canBuild`) are respected: no forts, no farms for Fallow civs, no workshops
@@ -228,13 +229,17 @@ pub fn road_plan(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
 }
 
 /// What [`build_value`] reads that does not depend on the build: the commerce weight (the
-/// player's sliders), the food weight of each working city, and the yields of the current
+/// player's sliders) and the food weight of each working city (a chop's), what each working
+/// city's citizens work over the horizon (an improvement's), and the yields of the current
 /// improvement of the plot being scored. Filled on first use during one worker's search, which
 /// changes nothing in the game.
 struct ValueCx {
     commerce_w: i32,
     food_w: Vec<(CityId, i32)>,
     old: Option<(PlotIdx, [i32; YieldType::NUM])>,
+    work: Vec<(CityId, crate::valuation::CityWork)>,
+    /// What a gold a turn is worth to the player (`valuation::gold_points`), read once.
+    gold: Option<i32>,
 }
 
 impl ValueCx {
@@ -242,7 +247,7 @@ impl ValueCx {
         // Commerce matters more to an empire that cannot afford its research.
         let research = crate::economy::spend_pct(g, p);
         let commerce_w = crate::valuation::worker_commerce_weight(research);
-        ValueCx { commerce_w, food_w: Vec::new(), old: None }
+        ValueCx { commerce_w, food_w: Vec::new(), old: None, work: Vec::new(), gold: None }
     }
 
     /// What working city `c` needs: food while it can grow.
@@ -255,6 +260,19 @@ impl ValueCx {
         let w = crate::valuation::worker_food_weight(surplus, happy_room);
         self.food_w.push((c, w));
         w
+    }
+
+    /// What city `c`'s citizens work over the horizon (`valuation::city_work`), read once.
+    fn work(&mut self, g: &Game, c: CityId) -> &crate::valuation::CityWork {
+        let i = match self.work.iter().position(|(o, _)| *o == c) {
+            Some(i) => i,
+            None => {
+                let gold = *self.gold.get_or_insert_with(|| crate::valuation::gold_points(g, g.cities[c].owner));
+                self.work.push((c, crate::valuation::city_work(g, c, gold)));
+                self.work.len() - 1
+            }
+        };
+        &self.work[i].1
     }
 
     /// The yields player `p` gets from the improvement on `plot` now (0 without one).
@@ -336,8 +354,9 @@ fn clearing_value(g: &Game, p: PlayerId, plot: PlotIdx, build: BuildType, f: Fea
     Some(value)
 }
 
-/// Value of performing `build` on `plot` for player `p` (0 = not worth it).
-fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType, cx: &mut ValueCx) -> i32 {
+/// Value of performing `build` on `plot` for player `p` (0 = not worth it), done `start` turns
+/// from now (the worker's travel and the build's time).
+fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType, start: i32, cx: &mut ValueCx) -> i32 {
     let d = g.d;
     let info = &d.builds[build];
     let pl = &g.map.plots[plot];
@@ -355,64 +374,7 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
         if let Some(value) = crate::ext::build_value(g, p, plot, build, imp) {
             return value;
         }
-        // What the working city needs.
-        let city = pl.working_city.filter(|&c| g.cities[c].owner == p);
-        let (food_w, prod_w) = match city {
-            Some(c) => (cx.food_weight(g, c), crate::valuation::WORKER_PRODUCTION_WEIGHT),
-            None => (crate::valuation::WORKER_FOOD_WEIGHT_NO_CITY, crate::valuation::WORKER_PRODUCTION_WEIGHT),
-        };
-        // Improvements that grow (cottages) count their grown form for two thirds.
-        let mut last = imp;
-        for _ in 0..4 {
-            match d.improvements[last].improvement_upgrade {
-                Some(next) if next != imp => last = next,
-                _ => break,
-            }
-        }
-        let weights = [food_w, prod_w, cx.commerce_w];
-        let old_yields = cx.old_yields(g, p, plot);
-        let mut value = 0;
-        let mut new_total = 0;
-        for y in 0..YieldType::NUM {
-            let yt = YieldType::from_usize(y);
-            let now = g.plot_calculate_improvement_yield_change(plot, imp, yt, Some(p), false, false);
-            let mut new = now;
-            let mut grown = None;
-            if last != imp {
-                let gy = g.plot_calculate_improvement_yield_change(plot, last, yt, Some(p), false, false);
-                grown = Some(gy);
-                new = (new + 2 * gy) / 3;
-            }
-            let old = old_yields[y];
-            value += (new - old) * weights[y];
-            value += crate::ext::improvement_terms(g, p, plot, y, old, now, grown, weights[y]); // trait-play
-            new_total += pl.yields[y] - old + new;
-        }
-        // A plot nobody would work (total yield 2 or less) is not worth improving.
-        if new_total <= 2 && pl.bonus_type.is_none() {
-            return 0;
-        }
-        if let Some(b) = pl.bonus_type {
-            let revealed = d.bonuses[b].tech_reveal.map_or(true, |t| g.team_is_has_tech(v.team, Some(t)));
-            let traded_now = pl.improvement_type.is_some_and(|o| d.improvements[o].improvement_bonus[b].bonus_trade);
-            if revealed && d.improvements[imp].improvement_bonus[b].bonus_trade && !traded_now {
-                value += 100 + g.player_ai_bonus_val(p, b, 1).min(400) / 2;
-            } else if revealed && traded_now {
-                // Never replace the improvement that connects a resource with one that does not.
-                return 0;
-            }
-        }
-        if value <= 0 {
-            return 0;
-        }
-        let worked = g.plot_is_being_worked(plot);
-        if !worked {
-            value = value * 6 / 10;
-        }
-        if pl.improvement_type.is_some() && value < 60 {
-            return 0; // do not churn improvements
-        }
-        value
+        improvement_value(g, v, p, plot, build, imp, start, cx)
     } else if info.route.is_some() {
         if pl.route_type.is_some() {
             return 0;
@@ -420,6 +382,110 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
         v.roads.iter().find(|(q, _)| *q == plot).map_or(0, |&(_, val)| val)
     } else {
         0
+    }
+}
+
+/// [`build_value`] of an improvement, derived from the rules (docs/AI_ARCHITECTURE.md, section
+/// 5.3; Phase 4b, workers; docs/AI_LOG.md, "Worker jobs by what the citizens work"): what the
+/// plot's working city of ours works with the improvement over what it works without it, over the
+/// horizon (`valuation::plot_change_points`): the plot's yields as the rules give them with the
+/// improvement (the feature the build clears gone, a Financial leader's extra yield at its
+/// threshold), from the turn it is done (`start`: the worker's travel and the build's time),
+/// growing as the rules grow it while worked (a Cottage's upgrade time at the game's speed),
+/// worked when it ranks among the plots the city's citizens work (now, and one more citizen at
+/// each growth before the city's caps); read on the worker scale at a hammer's rate
+/// (`valuation::building_to_worker_points`). Nothing for a plot no citizen of ours would work
+/// within the horizon. A resource it connects adds its value (a judgment: the resource's worth to
+/// the empire); an improvement that connects a resource is never replaced by one that does not,
+/// nor any improvement for less than 60.
+#[allow(clippy::too_many_arguments)]
+fn improvement_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType, imp: ImprovementType, start: i32, cx: &mut ValueCx) -> i32 {
+    let d = g.d;
+    let pl = &g.map.plots[plot];
+    let mut value = 0;
+    if let Some(c) = pl.working_city.filter(|&c| g.cities[c].owner == p) {
+        let old_change = cx.old_yields(g, p, plot);
+        let yields = PlotYields::new(g, p, plot, build, old_change);
+        let cw = cx.work(g, c);
+        let points = |i: ImprovementType| -> i32 { cw.points(&yields.with(g, i)) };
+        let h = crate::valuation::horizon(g);
+        let mut stages = vec![(0, points(imp))];
+        let (mut cur, mut at) = (imp, 0);
+        for _ in 0..4 {
+            let Some(next) = d.improvements[cur].improvement_upgrade.filter(|&n| n != imp) else { break };
+            at += g.plot_get_upgrade_time_left(plot, cur, Some(p)).max(1);
+            if start + at >= h {
+                break;
+            }
+            stages.push((at, points(next)));
+            cur = next;
+        }
+        let old = g.city_can_work(c, plot).then(|| cw.points(&pl.yields));
+        let bp = crate::valuation::plot_change_points(cw, old, &stages, start);
+        value = crate::valuation::building_to_worker_points(bp);
+    }
+    if let Some(b) = pl.bonus_type {
+        let revealed = d.bonuses[b].tech_reveal.map_or(true, |t| g.team_is_has_tech(v.team, Some(t)));
+        let traded_now = pl.improvement_type.is_some_and(|o| d.improvements[o].improvement_bonus[b].bonus_trade);
+        if revealed && d.improvements[imp].improvement_bonus[b].bonus_trade && !traded_now {
+            value += 100 + g.player_ai_bonus_val(p, b, 1).min(400) / 2;
+        } else if revealed && traded_now {
+            // Never replace the improvement that connects a resource with one that does not.
+            return 0;
+        }
+    }
+    if value <= 0 || pl.improvement_type.is_some() && value < 60 {
+        return 0; // do not churn improvements
+    }
+    value
+}
+
+/// The yields `p` would get from a plot with another improvement, as the rules give them
+/// ([`improvement_value`]): the plot's yields now less its improvement's (`old_change`) and the
+/// feature `build` clears, plus the new improvement's yield change, a Financial leader's extra
+/// yield where the result reaches its threshold, and no food for an owner that ignores food.
+struct PlotYields {
+    plot: PlotIdx,
+    p: PlayerId,
+    /// The plot's yields without its improvement, the cleared feature or a threshold's extra.
+    base: [i32; YieldType::NUM],
+    ths: [i32; YieldType::NUM],
+    extra: i32,
+    fallow: bool,
+}
+
+impl PlotYields {
+    fn new(g: &Game, p: PlayerId, plot: PlotIdx, build: BuildType, old_change: [i32; YieldType::NUM]) -> PlotYields {
+        let team = g.players[p].team;
+        let mut cleared = [0; YieldType::NUM];
+        if cleared_feature(g, p, plot, build).is_some() {
+            for (y, slot) in cleared.iter_mut().enumerate() {
+                let yt = YieldType::from_usize(y);
+                *slot = g.plot_calculate_nature_yield(plot, yt, Some(team), false) - g.plot_calculate_nature_yield(plot, yt, Some(team), true);
+            }
+        }
+        let extra = g.d.defines.extra_yield;
+        let ths = g.players[p].extra_yield_threshold;
+        let now = &g.map.plots[plot].yields;
+        let base = std::array::from_fn(|y| {
+            // The plot's yields before a threshold's extra yield, now.
+            let raw = if ths[y] > 0 && now[y] >= ths[y] + extra { now[y] - extra } else { now[y] };
+            raw - old_change[y] - cleared[y]
+        });
+        // An owner that ignores food (Fallow) gets none from its plots (the rules'
+        // `plot_calculate_yield`), whatever the improvement's yield change says.
+        PlotYields { plot, p, base, ths, extra, fallow: g.players[p].ignore_food }
+    }
+
+    /// The plot's yields with improvement `imp`.
+    fn with(&self, g: &Game, imp: ImprovementType) -> [i32; YieldType::NUM] {
+        std::array::from_fn(|y| {
+            if self.fallow && y == YieldType::YIELD_FOOD.idx() {
+                return 0;
+            }
+            let r = self.base[y] + g.plot_calculate_improvement_yield_change(self.plot, imp, YieldType::from_usize(y), Some(self.p), false, false);
+            (r + if self.ths[y] > 0 && r >= self.ths[y] { self.extra } else { 0 }).max(0)
+        })
     }
 }
 
@@ -520,12 +586,12 @@ fn best_build(
             if !bans.allowed(g, q, b) || !allow(g, q, b) || !g.unit_can_build(u, q, b, false) {
                 continue;
             }
-            let value = build_value(g, v, p, q, b, cx);
+            // The build's time on this plot (a feature to clear first takes longer).
+            let time = g.plot_get_build_time(q, b).max(1) / work_rate;
+            let value = build_value(g, v, p, q, b, r.turns + time, cx);
             if value <= 0 {
                 continue;
             }
-            // The build's time on this plot (a feature to clear first takes longer).
-            let time = g.plot_get_build_time(q, b).max(1) / work_rate;
             let score = value as i64 * 100 / (r.turns as i64 * 2 + time as i64 + 3);
             if best.map_or(true, |(_, _, s)| score > s) {
                 best = Some((q, b, score));
@@ -777,6 +843,42 @@ mod tests {
         let reach_sea = vec![crate::reach::Reached { plot: sea_outer, turns: 0 }];
         let picked_sea = best_build(&g, &v, wb, true, &reach_sea, &[build_fish], &bans, &mut cx, &|_, _, _| true);
         assert!(matches!(picked_sea, Some((q, b, _)) if q == sea_outer && b == build_fish), "outer sea bonus improved: {picked_sea:?}");
+    }
+
+    /// An improvement's yields as the rules give them: a Farm on grassland at the plot's yields
+    /// plus its own; with the forest a Farm clears, without the forest's yields; for an owner
+    /// that ignores food, no food however much the improvement adds.
+    #[test]
+    fn an_improvements_yields_are_the_rules_yields() {
+        let (mut g, _) = game();
+        let d = g.d;
+        let farm = d.t::<ImprovementType>("IMPROVEMENT_FARM");
+        let build_farm = d.t::<BuildType>("BUILD_FARM");
+        let food = YieldType::YIELD_FOOD.idx();
+        let q = g.map.plot_xy(6, 5).unwrap();
+        // Corn: the Farm's food without fresh water (the test land has none).
+        g.map.plots[q].bonus_type = Some(d.t::<BonusType>("BONUS_CORN"));
+        g.plot_update_yield(q);
+        let now = g.map.plots[q].yields;
+        let change: [i32; YieldType::NUM] = std::array::from_fn(|y| g.plot_calculate_improvement_yield_change(q, farm, YieldType::from_usize(y), Some(P0), false, false));
+        assert!(change[food] > 0, "a Farm adds food: {change:?}");
+        let with = PlotYields::new(&g, P0, q, build_farm, [0; YieldType::NUM]).with(&g, farm);
+        assert_eq!(with, std::array::from_fn(|y| now[y] + change[y]), "the plot's yields and the Farm's");
+
+        // A forest the Farm clears takes its yields with it.
+        let forest = d.t::<FeatureType>("FEATURE_FOREST");
+        g.plot_set_feature_type(q, Some(forest));
+        assert_eq!(cleared_feature(&g, P0, q, build_farm), Some(forest), "the Farm clears the forest");
+        assert_ne!(g.map.plots[q].yields, now, "the forest changes the plot's yields");
+        let cleared = PlotYields::new(&g, P0, q, build_farm, [0; YieldType::NUM]).with(&g, farm);
+        assert_eq!(cleared, with, "the yields without the forest, with the Farm");
+
+        // An owner that ignores food gets none from the Farm.
+        g.plot_set_feature_type(q, None);
+        g.players[P0].ignore_food = true;
+        let fallow = PlotYields::new(&g, P0, q, build_farm, [0; YieldType::NUM]).with(&g, farm);
+        assert_eq!(fallow[food], 0, "no food for a Fallow owner");
+        assert_eq!(&fallow[1..], &with[1..], "the other yields unchanged");
     }
 }
 

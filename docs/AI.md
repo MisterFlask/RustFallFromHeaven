@@ -1143,11 +1143,32 @@ improvements worked per civilization 6.1 / 25.6 / 34.9 at turns 100 / 200 / 300 
 barbarians 334 (crews 173). The civilizations under a governed civic at turn 200 (384 of 434)
 work 27.3 improvements with 5.9 workers: their workers come from empire orders.
 
-A worker floods 8 turns of reach and scores every (plot, build) in our cities' radius:
-yield change weighted by the working city's needs (food while it can grow, production,
-commerce; cottages at two thirds of their grown yield), plus the value of connecting a
-resource; worked plots count fully, others at 60%; existing improvements are replaced only
-for a clear gain and never one that connects a resource. Roads come from a per-turn plan:
+A worker floods 8 turns of reach and scores every (plot, build) in our cities' radius. An
+improvement is worth what the plot's working city's citizens work with it over what they work
+without it, from the turn it is done (travel and build time) to the horizon (20 turns at
+Quick), growing as the rules grow it while worked (a Cottage's stages at the game's speed), its
+yields as the rules give them (the cleared feature gone, a Financial leader's threshold), in
+building points read at the hammer's rate (`workers::improvement_value`,
+`valuation::plot_change_points`; Phase 4b, 2026-12-07, docs/AI_LOG.md, "Worker jobs by what the
+citizens work"): a plot no citizen would work within the horizon is worth nothing, where it
+used to count at 60%, and a Cottage's town counts only for the turns it is worked as one. A Fallow
+owner's plots give no food, and its cities do not grow by food. A commerce goes through the
+empire's slider and the city's commerce modifiers (`valuation::commerce_points`: research at the
+beaker rate, gold at `gold_points`). The food is not derived: the flat building weight (200 a food
+a turn), every turn, and half that (`FOOD_POINTS_AT_CAP`) in a city its caps stop, five to ten
+times what a building's food in the same city is priced; the growths it brings within the
+horizon, or the flat weight only until today's caps stop the city, were measured and not kept
+(docs/AI_LOG.md, "Worker food by the growths it brings, or to the cap": the cities ended 29% and
+15% smaller). The commerce at the building table's flat 70 and the full food at a cap traded
+Cottages and Mines for Farms, and the cities that fell to barbarians earlier for want of soldiers
+rose 78 -> 130 over 24 seeds; with both priced, 78 -> 93 (docs/AI_LOG.md, "Worker jobs by what
+the citizens work", 2026-12-08). Until
+then: yield change weighted by the working city's needs (food while it can grow, production,
+commerce; cottages at two thirds of their grown yield), worked plots fully, others at 60%. A
+connected resource adds its value; existing improvements are replaced only for a clear gain
+and never one that connects a resource. A chop (a feature removed for its hammers) still
+weighs the feature's lost yields by the old needs weights (`valuation::worker_food_weight`,
+`worker_commerce_weight`). Roads come from a per-turn plan:
 the next missing plot between two of our cities on the same landmass, and links from improved
 resources. Score / (travel + build time). Workers flee when enemies can reach them and skip
 plots under danger. FfH's AI-only build bans (`CvGameUtils.canBuild`) are respected: no forts,
