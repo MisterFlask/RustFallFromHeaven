@@ -38,7 +38,8 @@
 //!       `--save-at` writes the game at each listed turn boundary to `PREFIX<turn>.ffhsave`,
 //!       as `ffh save --to-turn` would: one played game gives the saves of many forks, and its
 //!       `--per-turn` lines are their off branches (a resumed save plays on as the game it was
-//!       saved from).
+//!       saved from). `FFH_TELEMETRY_FILE=PATH` writes the telemetry events from the fork on
+//!       (a save holds none).
 //!
 //! `tools/ai-branch.sh` runs the pair and shows them side by side; with `--rolls N` it resumes
 //! each branch N times (`--reseed 1..N --summary`) and tabulates the distributions
@@ -481,6 +482,12 @@ pub fn cmd_resume(args: &[String]) {
     if std::env::var("FFH_LOG").is_ok() {
         g.log.enabled = true;
     }
+    // FFH_TELEMETRY_FILE=<path>: every event from the fork on, one JSON object per line (a save
+    // holds no telemetry; docs/TELEMETRY.md).
+    if let Ok(f) = std::env::var("FFH_TELEMETRY_FILE") {
+        let file = std::fs::File::create(&f).unwrap_or_else(|e| fail(format!("FFH_TELEMETRY_FILE {f}: {e}")));
+        g.telemetry = ffh_core::telemetry::Telemetry::new(Some(Box::new(std::io::BufWriter::new(file))));
+    }
     if let Some(k) = reseed {
         let s = reseeded(g.soren_rand.seed(), k);
         g.soren_rand.reseed(s);
@@ -537,6 +544,7 @@ pub fn cmd_resume(args: &[String]) {
             owners = now;
         }
     }
+    g.telemetry.flush();
     if !summary {
         println!("t{} checksum {:08x}", g.game_turn(), g.calculate_sync_checksum() as u32);
         return;

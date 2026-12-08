@@ -9,7 +9,8 @@ players the same way, because the rules record the actions and each AI only adds
 It only observes. Recording draws no random number and changes no game state, and nothing
 reads it back during play, so a game plays the same with it on or off. The test
 `crates/ffh-ai/tests/telemetry.rs` checks that every turn's checksum and the final save are
-identical. Telemetry is not saved; a loaded game has it off.
+identical. Telemetry is not saved; a loaded game has it off (`ffh resume` turns it on from the
+fork with `FFH_TELEMETRY_FILE`).
 
 ## Turning it on
 
