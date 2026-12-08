@@ -1245,3 +1245,6 @@ Of the 27 others, 1 fell within 20 turns. The demand fires on far stacks; most o
 come.
 
 **Noise.** 20 runs. `lost_with` reads above `lost` (the building worse) on 66 of 14,517 rows.
+That count was made with the two reads unpaired: the building's type change remade the guards on
+the copy, so its battles had other seeds. Since the review (2026-12-08) the guards are retyped
+in place and both reads play the same battles. Not remeasured.

@@ -641,6 +641,63 @@ bound below.
        the 50 per mille a chance of falling rather than a conditional.
      - The Walls need Masonry: the research side of the fortification is untouched.
 
+**Review** (2026-12-08; adversarial, on code and record). Base master `8e5fa94c`; "as built" is
+master with the three commits' code (`c6caca64`), "fixed" adds the two fixes below. Six civs,
+Standard, 300 turns; seeds 1-24 for the guardrail, seeds 1-12 with telemetry and a measurement-only
+log of every answer of the demand with its city (not committed; on master's games the log alone
+leaves every checksum unchanged).
+
+1. **Two findings survived, both fixed.**
+   - *The counterfactual played other battles.* Setting the building on the copy
+     (`city_set_num_real_building_timed`) runs the rules' guard type change, which makes new
+     guard units. A forecast's seed is drawn from its units (`Game::engage_forecast_seed`), so the
+     read with the building never played the battles of the read without it, against what
+     `FORTIFY_RUNS` claimed. Now the guards take the building's type in place first
+     (`oracle::retype_guards`; test `the_counterfactual_keeps_the_guards_units`). 2 of 24 games
+     change; firings on seeds 1-12 24 -> 31 (seed 11: 5 -> 12).
+   - *The upgrade under way read as none.* `production::guard_upgrade` asked `city_can_construct`
+     without `continue`, which refuses a building already in the queue. While a city built its
+     upgrade, the demand saw the next one or none, so an endangered city's emergency switch read a
+     soldier from `decide`, cleared the queue, and the second ask put the same upgrade back (seed
+     11, turn 225: Palisade cleared and pushed again). Now a queued upgrade counts, with the
+     production put into it (test `a_queued_palisade_is_still_demanded`). The same games on all 24
+     seeds; firings 31 -> 25: six were such re-pushes.
+2. **Findings that did not survive.**
+   - Determinism: the plots, stacks (`BTreeMap`) and guard buildings (`Vec`) iterate in a fixed
+     order, the math is integer, the forecasts never draw on the game's RNG.
+   - The copies: `scratch_copy` has telemetry off and no controllers, the `Flood`'s memo is per run.
+     The tests check that the game keeps its guards and has no Palisade.
+   - Save and resume: the demand keeps no state.
+   - The floor test (`now.lost - now.floor`) assumes the guards by the eta read no worse than now.
+     The forecast is not strictly monotone, but the test only bounds the cost.
+3. **The record, rechecked** (seeds 1-12 unless said; the record was on `1c9c37e0`).
+   - *Firings:* as built 24 in 24 episodes, fixed 25 in 25 (22 Palisades, 3 Walls). About two a
+     game, as recorded.
+   - *Falls within 20 turns of a firing:* 2 of 24 and 2 of 25, both to barbarians, the same two
+     cities. One built its Palisade and fell 9 turns later to 4 attackers. The other got its
+     Palisade at turn 196, lost it two turns later to a soldier (the emergency switch, on a
+     fresh read in which the building no longer won), got it again at 224, built it, and fell at
+     turn 239. The record had 1 to barbarians and 2 to civilizations, of 26. On master, the demand logged and not acted on: 43 episodes, 3 fell.
+   - *The counted failures it targets, barbarian falls:* telemetry `city_fell` master 44, as built
+     46, fixed 45; to civilizations 121 -> 114 -> 114. Seeds 1-24 (`ai_metrics`): barbarians took
+     87 -> 89 -> 88, civilizations 295 -> 287 -> 286. They do not move, as the record said
+     (40 -> 40).
+   - *Guardrail* (seeds 1-24, fixed against master, 8 games identical): turn 100 cities 703 -> 702,
+     population 3,144 -> 3,125 (t -1.55), military 2,016 -> 1,990 (t -1.79); turn 200 population
+     6,410 -> 6,570 (t +2.21); at the end every total within |t| 0.8. Neutral.
+   - *Rush probe* (Hippus, seeds 1-6, fixed against master, 2 games identical): the probe won
+     1 -> 1 (the same game), held 34 -> 35 cities, took 28 -> 31 and lost 11 -> 12; the standard
+     AI lost 105 -> 101 cities to civilizations and 12 -> 13 to barbarians. Neutral.
+   - *CPU* (`perf-ab.sh time`, seed 1, 8 civs, 400 turns, 3 rounds): fixed against master 1.042,
+     against as built 0.989. The recorded 1.041 holds.
+   - *Calibration:* not recomputed (the per-city-turn log was not kept). The record says the read
+     is calibrated at eta 0. docs/CALIBRATION.md says so too, but not for 400+ (56% read, 44.1%
+     fell). Its noise count (`lost_with` above `lost` on 66 of 14,517 rows) was made with the
+     battles unpaired (the first finding) and was not remeasured.
+4. **Decision.** Kept on judgment, with both fixes. The reads are now paired as designed, the
+   switch no longer churns, and the games, probe and CPU are neutral. The targeted failures do not
+   move, and at about two firings a game they cannot be shown to.
+
 ## City guards after a change of owner (2026-12-06; a rules change, and the AI's head count kept)
 
 The owner answered the two rules questions of "The undefended barbarian falls, counted" (below):

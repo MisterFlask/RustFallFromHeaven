@@ -180,6 +180,40 @@ mod tests {
         assert!(guards.iter().all(|&u| g.units[u].unit_type == g.d.t::<UnitType>("UNIT_TOWN_GUARD")));
     }
 
+    /// A Palisade already in the queue, behind another build, is still the next upgrade, with the
+    /// production put into it: the demand does not depend on the queue (the emergency switch asks
+    /// `decide` whether clearing the queue gets a defence).
+    #[test]
+    fn a_queued_palisade_is_still_demanded() {
+        let (mut g, c) = threatened_city(2, "UNIT_WARRIOR", 4, 3);
+        let b = palisade_in(&mut g, c, 1);
+        let alone = demand(&g, c, None).expect("the demand");
+        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+        g.city_push_order(c, OrderType::ORDER_TRAIN, warrior.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, true, true);
+        g.city_push_order(c, OrderType::ORDER_CONSTRUCT, b.i(), -1, false, false, true, true);
+        assert_eq!(g.city_first_building_order(c, b), Some(1));
+        assert_eq!(crate::production::guard_upgrade(&g, c), Some((b, 1)));
+        assert_eq!(demand(&g, c, None), Some(alone));
+    }
+
+    /// The read with the Palisade plays on a copy whose guards are the same units, retyped in
+    /// place (the forecast's seed is drawn from its units: the read and its counterfactual play
+    /// the same battles), each at its damage.
+    #[test]
+    fn the_counterfactual_keeps_the_guards_units() {
+        let (mut g, c) = threatened_city(2, "UNIT_WARRIOR", 4, 3);
+        let b = palisade_in(&mut g, c, 1);
+        let guards = g.city_guard_units(c);
+        let hurt = guards[0];
+        g.units[hurt].damage = 30;
+        let s = oracle::changed_copy(&g, c, Change::Building(b), 0);
+        assert_eq!(s.city_num_building(c, b), 1);
+        assert_eq!(s.city_guard_units(c), guards);
+        let palisade_guard = g.d.t::<UnitType>("UNIT_PALISADE_GUARD");
+        assert!(guards.iter().all(|&u| s.units[u].unit_type == palisade_guard));
+        assert_eq!(s.units[hurt].damage, 30);
+    }
+
     /// The same threat with a Palisade that finishes after the stack can stand next to the city
     /// (three turns against two), or in more than `oracle::FORTIFY_TURNS`: no demand.
     #[test]

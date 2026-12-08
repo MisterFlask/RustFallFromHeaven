@@ -1475,6 +1475,9 @@ pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<Build
 /// guard type ranks above its guards' type now (`Game::city_guard_type`), the one it can build
 /// now that it finishes soonest (ties: the higher rank, then the lower building type), with its
 /// turns to build. (A governed city's empire-order buildings are left out: wonders and palaces.)
+/// One in the city's queue counts as it stands, with the production put into it: the answer does
+/// not depend on the queue, so the emergency switch, which asks `decide` whether clearing the
+/// queue gets a defence, does not clear the upgrade under way to put it back.
 pub(crate) fn guard_upgrade(g: &Game, c: CityId) -> Option<(BuildingType, i32)> {
     let d = g.d;
     let rank = d.units[g.city_guard_type(c)].city_guard;
@@ -1483,10 +1486,12 @@ pub(crate) fn guard_upgrade(g: &Game, c: CityId) -> Option<(BuildingType, i32)> 
         let b = g.city_building_variant(c, b);
         let Some(u) = d.buildings[b].guard_unit else { continue };
         let r = d.units[u].city_guard;
-        if r <= rank || !building_allowed(g, c, b) || g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) || !g.city_can_construct(c, b, false, false, false) {
+        if r <= rank || !building_allowed(g, c, b) || g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) || !g.city_can_construct(c, b, true, false, false) {
             continue;
         }
-        let turns = g.city_production_turns_left_building(c, b, 0).max(1);
+        // (The rules count the production put into a building at its first place in the queue.)
+        let num = g.city_first_building_order(c, b).map_or(0, |i| i as i32);
+        let turns = g.city_production_turns_left_building(c, b, num).max(1);
         if best.is_none_or(|(t, br, bb)| (turns, -r, b) < (t, -br, bb)) {
             best = Some((turns, r, b));
         }

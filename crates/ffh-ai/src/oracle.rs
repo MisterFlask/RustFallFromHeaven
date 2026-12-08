@@ -329,17 +329,12 @@ pub struct Arrival {
 
 /// The guards of city `c` in copy `s` as the rules make them `eta` turns on (the type change of
 /// `Game::city_do_guards` once the city is not besieged, then the muster of each of those turns: a
-/// missing guard at `GUARD_MUSTER_HP_PERCENT`). A guard retyped where its old type fights as the new
-/// one (the same unit combat) keeps its unit, so its battles keep their seeds.
+/// missing guard at `GUARD_MUSTER_HP_PERCENT`), the type change in place where it can be
+/// ([`retype_guards`]).
 fn guards_by(s: &mut Game, c: CityId, eta: i32) {
     if !s.city_is_besieged(c) {
         let t = s.city_guard_type(c);
-        for u in s.city_guard_units(c) {
-            let old = s.units[u].unit_type;
-            if old != t && s.d.units[old].unit_combat_type == s.d.units[t].unit_combat_type {
-                s.units[u].unit_type = t;
-            }
-        }
+        retype_guards(s, c, t);
         // (Another unit combat: the rules' type change, a new unit keeping the old one's damage.)
         s.city_sync_guard_type(c);
     }
@@ -349,6 +344,19 @@ fn guards_by(s: &mut Game, c: CityId, eta: i32) {
             return;
         }
         s.city_do_guards(c);
+    }
+}
+
+/// City `c`'s guards in copy `s` whose type fights as `t` (the same unit combat) become `t` in
+/// place, each keeping its unit, place and damage. The rules' type change makes new units, and a
+/// forecast's seed is drawn from its units' ids (`Game::engage_forecast_seed`): retyped in place,
+/// a read and its counterfactual play the same battles (`FORTIFY_RUNS`).
+fn retype_guards(s: &mut Game, c: CityId, t: UnitType) {
+    for u in s.city_guard_units(c) {
+        let old = s.units[u].unit_type;
+        if old != t && s.d.units[old].unit_combat_type == s.d.units[t].unit_combat_type {
+            s.units[u].unit_type = t;
+        }
     }
 }
 
@@ -375,6 +383,14 @@ pub fn changed_copy(g: &Game, c: CityId, change: Change, eta: i32) -> Game {
     match change {
         Change::None => {}
         Change::Building(b) => {
+            // The guards take the type it gives in place first: the building's own type change
+            // would make new guards, whose battles have other seeds than the read without it.
+            let rank = s.d.units[s.city_guard_type(c)].city_guard;
+            if let Some(t) = s.d.buildings[b].guard_unit.filter(|&t| s.d.units[t].city_guard > rank) {
+                if !s.city_is_besieged(c) {
+                    retype_guards(&mut s, c, t);
+                }
+            }
             let turn = s.game_turn();
             s.city_set_num_real_building_timed(c, b, 1, false, Some(owner), turn);
         }
