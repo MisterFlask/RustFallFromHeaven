@@ -730,8 +730,11 @@ one it is a capstone of), a tech of none in the band of most of its neighbours (
 with none), the bands ordered to keep the lines between them short; in a band each column's techs
 sit level with their prerequisites, so a line runs straight. Alternating stripes mark the bands,
 each named in the gap above it at the left edge (held there while the tree scrolls). Inspiration:
-an Inspired tech has a lilac outline and a ★, a tech on the way to one a thin lilac outline, both
-in the legend while Inspired techs are left; the head's line names the Inspired techs (each a link
+every tech whose research Inspiration multiplies (an Inspired tech and the techs on the way to one)
+is lit violet: a violet wash over its state's colours, a lilac rim, a glow that breathes and a
+band of light that crosses it every few seconds, a column after the one before (still under
+"reduce motion"); an Inspired tech also has a glowing ★. The legend has the ★ ("Inspired") and the
+violet ("Inspiration: research x3") while Inspired techs are left; the head's line names the Inspired techs (each a link
 to it in the tree, with its chain's turns) and the turn of the next draw ("Next Inspired draw: turn
 N" before the first), its "Inspired" pointing to the keyword's reminder; the details sidebar says
 "★ Inspired" or "Inspired: on the way to X", and the research multipliers "Inspired ×3". The prerequisite lines are faint, those between two bands fainter, and a

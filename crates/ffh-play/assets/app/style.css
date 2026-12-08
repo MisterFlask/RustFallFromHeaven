@@ -492,12 +492,44 @@ button.option small { color: var(--dim); }
 .perk-rule { display: block; white-space: normal; }
 button.option > .perk { width: 100%; }
 button.option.current { border-color: var(--c-olive); background: var(--c-moss-dk); }
-/* Inspiration (docs/PORTING.md, "Inspiration"): in the tech tree an Inspired tech has a star and a
-   thick outline, a tech on the way to one a thin outline; the header's line names them. */
-button.tech.inspired { outline: 1px solid var(--inspired); outline-offset: 2px; }
-button.tech.inspired-target { outline: 2px solid var(--inspired); outline-offset: 2px; }
+/* Inspiration (docs/PORTING.md, "Inspiration"): in the tech tree every tech it speeds (an Inspired
+   tech and the techs on the way to one) is lit violet over its state's colours: a wash (::before,
+   under the content), a lilac rim and a glow that breathes, and a band of light (::after) that
+   crosses it every 3.8 s, a column after the one before (--insp-delay, empire.js); an Inspired
+   tech also has a star; the header's line names them. Still under prefers-reduced-motion. */
+.tree button.tech:is(.inspired, .inspired-target) {
+  isolation: isolate; outline: none;
+  box-shadow: 0 0 0 1px rgba(16, 8, 3, 0.9), 0 0 0 3px #b48cf0, 0 0 14px 3px rgba(160, 100, 255, 0.45);
+  animation: insp-breathe 3.8s ease-in-out var(--insp-delay, 0s) infinite;
+}
+.tree button.tech:is(.inspired, .inspired-target)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(130% 100% at 0% 0%, rgba(210, 175, 255, 0.42), rgba(150, 95, 240, 0.16) 45%, rgba(110, 60, 200, 0) 75%),
+    linear-gradient(180deg, rgba(125, 72, 215, 0.32), rgba(62, 30, 125, 0.34));
+  box-shadow: inset 0 1px 0 rgba(240, 225, 255, 0.4);
+}
+.tree button.tech:is(.inspired, .inspired-target)::after {
+  content: ""; position: absolute; top: -30%; bottom: -30%; left: 0; width: 38%; pointer-events: none;
+  background: linear-gradient(100deg, rgba(240, 225, 255, 0) 0%, rgba(240, 225, 255, 0.1) 30%, rgba(252, 244, 255, 0.7) 50%, rgba(240, 225, 255, 0.1) 70%, rgba(240, 225, 255, 0) 100%);
+  mix-blend-mode: screen; transform: translateX(-160%) skewX(-20deg);
+  animation: insp-sheen 3.8s cubic-bezier(0.45, 0.05, 0.35, 1) var(--insp-delay, 0s) infinite;
+}
+.tree button.tech:is(.inspired, .inspired-target):not(.can-now):not(.researching) .tech-name { color: #f4eaff; }
+@keyframes insp-breathe {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(16, 8, 3, 0.9), 0 0 0 3px #b48cf0, 0 0 14px 3px rgba(160, 100, 255, 0.45); }
+  50% { box-shadow: 0 0 0 1px rgba(16, 8, 3, 0.9), 0 0 0 3px #cba8ff, 0 0 24px 6px rgba(170, 110, 255, 0.7); }
+}
+@keyframes insp-sheen {
+  0%, 52% { transform: translateX(-160%) skewX(-20deg); }
+  100% { transform: translateX(330%) skewX(-20deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree button.tech:is(.inspired, .inspired-target) { animation: none; }
+  .tree button.tech:is(.inspired, .inspired-target)::after { display: none; }
+}
 button.tech.inspired-target .tech-name { max-width: calc(100% - 22px); }
-button.tech .tech-inspired { position: absolute; top: 2px; right: 5px; color: var(--inspired); font: 700 13px/16px sans-serif; }
+button.tech .tech-inspired { position: absolute; top: 1px; right: 6px; color: #f6edff; font: 700 16px/18px sans-serif; text-shadow: 0 0 3px #d9b8ff, 0 0 8px #a46cff, 0 0 14px #7c3cff; }
 button.tech .tech-queue + .tech-inspired { right: 22px; }
 .inspired-label { color: var(--inspired); }
 button.link.inspired-tech { color: var(--inspired); }
@@ -1036,8 +1068,8 @@ button.tech.later .tech-name { color: var(--c-stone); }
 .tree-swatch.can { background: #4a3a14; border-color: var(--c-gold); }
 .tree-swatch.queued { background: #1d3050; border-color: var(--c-frost); border-style: dashed; }
 .tree-swatch.later { background: #18223a; border-color: #3a4560; }
-.tree-swatch.inspired { outline: 1px solid var(--inspired); outline-offset: 1px; }
-.tree-swatch.inspired-target { width: auto; height: auto; border: 0; color: var(--inspired); font: 700 12px/12px sans-serif; }
+.tree-swatch.inspired { background: linear-gradient(180deg, #8a5ad8, #3e1e7d); border-color: #b48cf0; box-shadow: 0 0 5px rgba(160, 100, 255, 0.65); }
+.tree-swatch.inspired-target { width: auto; height: auto; border: 0; color: #f6edff; font: 700 12px/12px sans-serif; text-shadow: 0 0 3px #d9b8ff, 0 0 7px #a46cff; }
 
 /* Right-hand Selected Tech Details sidebar (.ti-sidebar) and recursive inspector tray (.ti-tray). */
 .ti-sidebar {

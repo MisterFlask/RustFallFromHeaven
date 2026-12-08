@@ -609,9 +609,10 @@ export async function openTechTree({ popup = false } = {}) {
             costLabel(x.cost),
             mult ? h("span.tech-mult", mult) : null,
           ].filter(Boolean).flatMap((e, i) => (i ? [h("span.sep", "·"), e] : [e]));
-      // Inspiration: one of the Inspired techs (a badge), or on the way to one (an outline).
-      const inspired = x.has ? "" : x.inspired_target ? "inspired-target" : x.inspired ? "inspired" : "";
-      return h(
+      // Inspiration: every tech it speeds is lit violet (style.css); an Inspired tech also has a
+      // badge. A tech whose research takes the Inspired multiplier is one of them by its mods too.
+      const inspired = x.has ? "" : x.inspired_target ? "inspired-target" : x.inspired || x.research_mods?.inspired ? "inspired" : "";
+      const box = h(
         "button.tech",
         {
           class: [state, x.can_research && !x.has ? "can-now" : "", inspired, x.tech === selectedTech ? "selected" : ""].filter(Boolean).join(" "),
@@ -667,6 +668,9 @@ export async function openTechTree({ popup = false } = {}) {
         bar ? h("span.tech-bar", h("span", { style: { width: `${pct}%` } })) : null,
         bar ? h("span.tech-pct", `${pct}%`) : null,
       );
+      // The band of light crosses the lit techs a column after the one before, left to right.
+      if (inspired) box.style.setProperty("--insp-delay", `${((x.depth * 0.35) % 3.8).toFixed(2)}s`);
+      return box;
     });
 
     const bands = lanes.map((ln, i) => {
@@ -930,7 +934,8 @@ export async function openTechTree({ popup = false } = {}) {
         h("span.tree-swatch-item", h("span.tree-swatch.queued"), "Queued"),
         h("span.tree-swatch-item", h("span.tree-swatch.later"), "Locked"),
         inspiredLeft(insp).length ? h("span.tree-swatch-item", h("span.tree-swatch.inspired-target", "★"), "Inspired") : null,
-        inspiredLeft(insp).length ? h("span.tree-swatch-item", h("span.tree-swatch.inspired"), "On the way to an Inspired tech") : null,
+        // Violet: every tech Inspiration speeds, the Inspired ones (★) and those on the way to one.
+        inspiredLeft(insp).length ? h("span.tree-swatch-item", h("span.tree-swatch.inspired"), `Inspiration: research ${times(100 + insp.percent)}`) : null,
         h("span.tree-swatch-item.line-key", "— Required (AND)"),
         h("span.tree-swatch-item.line-key", "┄ Any one (OR)"),
       ),
