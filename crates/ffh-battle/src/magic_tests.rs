@@ -98,9 +98,9 @@ fn an_abjurer_wards_its_side_and_ends_the_enemy_charms() {
     let f = battle(vec![hexer, frontline(Side::Attacker, 1, 0), abjurer, frontline(Side::Defender, 1, 0)]);
     let mut run = Run::new(&f, true);
     // The hex lands on no one; the charm lands on the hexer's side.
-    run.charm(0, 7, f.fighters[0].charms[0].1, Event { round: 1, pass: 1, actor: 0, kind: K::Spell, spell: None, target: None, hits: vec![], heal: None, knocked: None, note: None, entered: vec![] });
+    run.charm(0, 7, f.fighters[0].charms[0].1, Event { round: 1, pass: 1, actor: 0, kind: K::Spell, spell: None, target: None, hits: vec![], heal: None, knocked: None, note: None, entered: vec![], charmed: vec![] });
     assert_eq!(run.s.taken_mod[2..], [0, 0], "warded");
-    run.charm(0, 8, f.fighters[0].charms[1].1, Event { round: 1, pass: 2, actor: 0, kind: K::Spell, spell: None, target: None, hits: vec![], heal: None, knocked: None, note: None, entered: vec![] });
+    run.charm(0, 8, f.fighters[0].charms[1].1, Event { round: 1, pass: 2, actor: 0, kind: K::Spell, spell: None, target: None, hits: vec![], heal: None, knocked: None, note: None, entered: vec![], charmed: vec![] });
     assert_eq!(run.s.dmg_mod[..2], [40, 40]);
     run.magic_pass(1);
     assert_eq!(run.s.dmg_mod[..2], [40, 40], "the first pass");
@@ -252,7 +252,7 @@ fn a_spellbreakers_hit_dispels() {
     buffed.magic.bare = Some(Bare { a_pct: 50, dv_pct: 100, md_pct: 100, speed: -2 });
     let f = battle(vec![breaker, buffed]);
     let mut run = Run::new(&f, false);
-    run.charm(1, 5, BattleCharm { damage: 30, ..BattleCharm::default() }, Event { round: 1, pass: 1, actor: 1, kind: K::Spell, spell: None, target: None, hits: vec![], heal: None, knocked: None, note: None, entered: vec![] });
+    run.charm(1, 5, BattleCharm { damage: 30, ..BattleCharm::default() }, Event { round: 1, pass: 1, actor: 1, kind: K::Spell, spell: None, target: None, hits: vec![], heal: None, knocked: None, note: None, entered: vec![], charmed: vec![] });
     assert_eq!(run.s.dmg_mod[1], 30);
     let before = run.magic_hit_pct(1, 0, K::Strike);
     let speed = run.s.speed[1];

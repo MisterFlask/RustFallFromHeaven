@@ -510,7 +510,10 @@ of 23.
   units have which pose. A unit with only one of the two poses falls back to a lean for the other. A pose larger than
   160x128 (a big unit) is drawn with its feet at its own bottom centre, 2 px up.
 - `IMPACT_CARDS` in `app/battle_snap.js`: by staged action kind, `{ Bombard: "rubble" }`. Every bombard lands as the
-  rubble for now (cannons too). For spells, key them by the spell. Add the card's name to `IMPACT_CARDS` in
+  rubble for now (cannons too). Spells are keyed by their look instead (`app/battle_spellfx.js` `FX`: fire, frost,
+  lightning, death, holy, nature, water, arcane, starfall): `app/fx/spell_<look>_back.png`, `_front.png` (the card,
+  which appears in place on each unit struck, no flight) and `_proj.png` (the projectile, drawn facing right), listed
+  in `SPELL_CARDS` in `app/battle_stage.js`. A look without them is drawn (its flight and impact marks). Add the card's name to `IMPACT_CARDS` in
   `battle_stage.js` as well (the list of files it loads).
 - `UNIT_CARDS` in `app/battle_stage.js`, by unit type: `{ UNIT_RANGER: "hawk" }`. A unit with a card of its own lands
   every blow as it, and its blows are staged as shots: it stays on its cell (stepping 6 px into the release) instead of

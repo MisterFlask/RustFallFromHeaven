@@ -1182,8 +1182,20 @@ ranged blows and reduced motion stay at 1x); the camera moves once (2026-12-07):
 plan's whole field at 1x and eases in over 0.9 s, before the first action, to 1.5x (4/3 at a city, moved
 toward the city so it stays in the frame), the field between the side panels and the log; a battle
 replayed from a later event, and reduced motion, start there; an HP bar shows the part a blow took in cream for
-380 ms, then it shrinks away over 240 ms; CRITICAL and SLAIN under the numbers; a miss is a dodge with a whiff, a heal glows, a shot or a spell arrives
-as a streak while its shooter stays on its cell, a bombard lunges and its blow lands as one held
+380 ms, then it shrinks away over 240 ms; CRITICAL and SLAIN under the numbers; a miss is a dodge with a whiff, a heal glows, a shot arrives
+as a streak while its shooter stays on its cell; a damage spell winds up for 0.34 s on its caster's cell (a
+sigil opens under it and its element gathers to its hand), flies by its look (the view's `spell_fx`: the damage
+type's element, else the sphere's; a fireball arcs, an ice lance or a wave goes through the line, a skull weaves,
+a vine lashes out, lightning forks from target to target, holy light and stars come from the sky) and lands as
+its element on each unit it struck (flames, ice shards, a bolt from above, rising souls, a pillar of light,
+thorns, a splash, a star; an impact card in `app/fx/spell_<look>_*.png` when there is one,
+anim-sprint/lib/spell_fx.py); a charm or hex cast as the battle opens winds up the same way and lands on every
+unit it charmed at once (a ring and motes rising for a charm, closing down and sinking for a hex, the spell's
+icon over each), its name and effect over them ("Quicken", "+10 evasion, +5 speed"), its line in the log
+("Mage casts Quicken on Champion, War Elephant: +10 evasion, +5 speed."), and each unit keeps a mark left of
+its HP bar while it lasts, which is the rest of the battle (a hex that only makes its units skip actions wears
+off with their last skip; an arrow up in the spell's colour, an arrow down for a hex;
+`battle_spellfx.js`); a bombard lunges and its blow lands as one held
 image (the impact card, `app/fx`: the rubble arrives fast over the target, brakes hard, holds and
 fades, larger over a splash's group; anim-sprint/ANIMATING_UNITS.md, "Impact cards and key poses"), a
 ranger stays on his cell and his hawk strikes for him (his card), splash targets snap together, a knock-back eases
@@ -1204,7 +1216,8 @@ theirs. The
 modules: `battle.js` (the overlay, the keys, the sources; the viewer's preferences are kept by
 `engagements.js`),
 `battle_plan.js`, `battle_watch.js` (the replay's clock and timeline), `battle_snap.js` (the
-snap: each action's timing plan, roles, poses and drawing over the stage), `battle_report.js`,
+snap: each action's timing plan, roles, poses and drawing over the stage), `battle_spellfx.js` (the
+spells' looks, windups, flights, impacts and charm marks), `battle_report.js`,
 `battle_stage.js` (the battlefield, the figures and the effects; the anim-sprint strips in
 `app/anim/`), and the pure `battle_log.js` (the protocol's shapes in its header, a formation's
 cells, the log folded into states and lines, the words of the rules by their codes); `battle_fixture.js` is the fixture, made by `assets/test/make_battle_fixtures.mjs`

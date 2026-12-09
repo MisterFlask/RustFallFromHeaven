@@ -136,7 +136,7 @@ function reset(n) {
  *  and the ms since that blow landed at the display's pace (`since`), for the stage's delayed
  *  chunk. */
 function barOf(b, now) {
-  const bar = { hp: W.disp.hp[b], max: W.F[b].max_hp * 100 };
+  const bar = { hp: W.disp.hp[b], max: W.F[b].max_hp * 100, charms: W.st.charms?.[b] ?? [] };
   const c = W.vis[b].chunk;
   if (c) Object.assign(bar, { was: c.was, since: shown(now - c.at) });
   return bar;
@@ -205,7 +205,10 @@ function applyImpact(now) {
   if (e.knocked && knockFrom) W.vis[e.knocked.unit].knock = { from: knockFrom, at: now };
   // Starvation (docs/SIEGES.md): the units starving in an invested city say so.
   if (e.kind === "Starvation") for (const b of e.units ?? []) float(b, "starving", "miss", now);
-  else if (e.kind !== "Afraid" && e.kind !== "Cast" && e.kind !== "ShoreFire" && !e.hits?.length && !e.heal) float(e.actor, e.note === "Held" ? "held back" : e.note === "NoOneHurt" || e.kind === "Heal" ? "no one to heal" : "no target", "miss", now);
+  else if (e.charm && !e.hits?.length && !e.heal) {
+    // a charm that landed on no one (a warded side)
+    if (!e.charmed?.length) float(e.actor, "no effect", "miss", now);
+  } else if (e.kind !== "Afraid" && e.kind !== "Cast" && e.kind !== "ShoreFire" && !e.hits?.length && !e.heal) float(e.actor, e.note === "Held" ? "held back" : e.note === "NoOneHurt" || e.kind === "Heal" ? "no one to heal" : "no target", "miss", now);
   settle(now);
   syncLog();
   syncTop();

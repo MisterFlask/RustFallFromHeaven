@@ -15,7 +15,9 @@
 //! `{kind: "DefStrike", actor, target, hits: [{target, dmg, miss}]}` for a defensive strike), then
 //! every action of the battle as `{round, pass, actor, kind (an action kind: "Strike", ...), spell,
 //! target, hits: [{target, dmg, expected, r, crit, miss, killed, withdrew, splash}], heal: {target,
-//! amount, r}, knocked: {unit, from, to}, note}` (fighters by their index in `fighters`); `after`,
+//! amount, r}, knocked: {unit, from, to}, note, fx, charm, charmed}` (fighters by their index in
+//! `fighters`; `fx` a spell's look, `charm` and `charmed` a charm's or hex's numbers and the
+//! fighters it landed on: `action_json`); `after`,
 //! the post-battle steps (XP, heals, kill effects, flight, the move in). The engine's stages, the
 //! morale rolls that passed and the battle's end stay out (the outcome says how it ended).
 //!
@@ -511,9 +513,79 @@ fn hit_json(h: &Hit) -> Json {
     }
 }
 
-/// An action of the battle (module comment): `kind` its action kind as fought.
-fn action_json(e: &Event) -> Json {
+/// How spell `s` looks on the battle screen (`assets/app/battle_spellfx.js`): its damage type's
+/// element (`fire`, `frost`, `lightning`, `death`, `holy`, `nature`), else its sphere's, by its first
+/// promotion prerequisite (`PROMOTION_<SPHERE><tier>`: `body`, `law`, `water`, ...), a Wonder
+/// outcome's own, else `arcane`.
+pub fn spell_fx(d: &GameData, s: SpellType) -> String {
+    let name = d.type_name(s);
+    let wonder = match name {
+        "SPELL_WONDER_STARFALL" => Some("starfall"),
+        "SPELL_WONDER_THUNDERCLAP" => Some("lightning"),
+        "SPELL_WONDER_SMITE" => Some("holy"),
+        "SPELL_WONDER_BLESSING" => Some("spirit"),
+        "SPELL_WONDER_SANCTUARY" => Some("law"),
+        "SPELL_WONDER_DOOM" => Some("entropy"),
+        "SPELL_WONDER_RENEWAL" => Some("life"),
+        "SPELL_WONDER_TIME_WARP" => Some("body"),
+        "SPELL_WONDER_BACKFIRE" | "SPELL_WONDER_BUTTERFLIES" => Some("chaos"),
+        _ => None,
+    };
+    if let Some(w) = wonder {
+        return w.to_string();
+    }
+    let info = &d.spells[s];
+    let sphere = info.promotion_prereq1.map(|p| d.type_name(p).trim_start_matches("PROMOTION_").trim_end_matches(|c: char| c.is_ascii_digit()).to_lowercase());
+    let element = info.damage_type.map(|t| d.type_name(t)).and_then(|t| match t {
+        "DAMAGE_FIRE" => Some("fire"),
+        "DAMAGE_COLD" => Some("frost"),
+        "DAMAGE_LIGHTNING" => Some("lightning"),
+        "DAMAGE_DEATH" | "DAMAGE_UNHOLY" => Some("death"),
+        "DAMAGE_HOLY" => Some("holy"),
+        "DAMAGE_POISON" => Some("nature"),
+        // physical: by the sphere (Water's waves), else arcane
+        _ => None,
+    });
+    match (element, sphere.as_deref()) {
+        (Some(e), _) => e.to_string(),
+        (None, Some("ice")) => "frost".to_string(),
+        (None, Some("air")) => "lightning".to_string(),
+        (None, Some("sun")) => "holy".to_string(),
+        (None, Some(s)) if !s.is_empty() => s.to_string(),
+        _ => "arcane".to_string(),
+    }
+}
+
+/// A charm's or hex's numbers (`BattleCharm`): `{enemy, damage, taken, accuracy, evasion, crit,
+/// speed, skip}`, its side and what it adds (percent for damage and taken, points for the rest).
+fn charm_json(c: &BattleCharm) -> Json {
     crate::jobj! {
+        "enemy" => c.enemy,
+        "damage" => c.damage,
+        "taken" => c.taken,
+        "accuracy" => c.accuracy,
+        "evasion" => c.evasion,
+        "crit" => c.crit,
+        "speed" => c.speed,
+        "skip" => c.skip,
+    }
+}
+
+/// An action of the battle (module comment): `kind` its action kind as fought; `fx` a spell's look
+/// (`spell_fx`; the magic bolt's `arcane`); a charm or hex (a spell with no hit and no heal) its
+/// `charm` (`charm_json`) and the fighters it landed on (`charmed`).
+fn action_json(g: &Game, e: &Event) -> Json {
+    let spell = e.spell.map(|s| SpellType::from_usize(s as usize));
+    let fx = match (spell, e.kind) {
+        (Some(s), _) => Some(spell_fx(g.d, s)),
+        (None, ActionKind::Spell) => Some("arcane".to_string()),
+        _ => None,
+    };
+    let charm = spell.and_then(|s| g.d.spells[s].battle_charm).filter(|_| e.hits.is_empty() && e.heal.is_none());
+    crate::jobj! {
+        "fx" => fx,
+        "charm" => charm.as_ref().map(charm_json),
+        "charmed" => idxs(&e.charmed),
         "round" => e.round,
         "pass" => e.pass,
         "actor" => e.actor,
@@ -573,14 +645,14 @@ fn log_events(g: &Game, log: &[LogEvent]) -> (Vec<Json>, Vec<Json>) {
                     CastEffect::Damage(hits) => hits.iter().map(|&(b, dmg)| crate::jobj! { "target" => b, "dmg" => dmg }).collect(),
                     _ => Vec::new(),
                 };
-                let j = j.with("actor", *caster).with("spell", Json::idx(*spell)).with("targets", idxs(targets)).with("effect", cast_effect_json(effect)).with("hits", Json::Arr(hits));
+                let j = j.with("actor", *caster).with("spell", Json::idx(*spell)).with("fx", spell_fx(g.d, *spell)).with("targets", idxs(targets)).with("effect", cast_effect_json(effect)).with("hits", Json::Arr(hits));
                 if post {
                     after.push(j)
                 } else {
                     events.push(j)
                 }
             }
-            LogEvent::Action(a) => events.push(action_json(a)),
+            LogEvent::Action(a) => events.push(action_json(g, a)),
             LogEvent::End { .. } => {}
             LogEvent::Heal { unit, amount, source } => after.push(k("Heal").with("unit", *unit).with("amount", *amount).with("source", heal_source_json(source))),
             LogEvent::Xp { unit, amount, from } => after.push(k("Xp").with("unit", *unit).with("amount", *amount).with("from", Json::Arr(from.iter().map(xp_source_json).collect()))),
@@ -1185,8 +1257,9 @@ mod tests {
             knocked: Some(Knock { unit: 3, from: 0, to: 1 }),
             note: None,
             entered: vec![],
+            charmed: vec![],
         };
-        let heal = Event { round: 2, pass: 1, actor: 4, kind: ActionKind::Heal, spell: None, target: Some(0), hits: Vec::new(), heal: Some(Heal { target: 0, amount: 900, r: 110 }), knocked: None, note: None, entered: vec![] };
+        let heal = Event { round: 2, pass: 1, actor: 4, kind: ActionKind::Heal, spell: None, target: Some(0), hits: Vec::new(), heal: Some(Heal { target: 0, amount: 900, r: 110 }), knocked: None, note: None, entered: vec![], charmed: vec![] };
         let log = vec![
             LogEvent::Stage { stage: Stage::PreBattle },
             LogEvent::Cast { caster: 4, spell, targets: vec![0, 1], effect: CastEffect::Damage(vec![(0, 500), (1, 700)]) },

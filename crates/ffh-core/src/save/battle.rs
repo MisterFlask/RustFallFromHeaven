@@ -112,7 +112,7 @@ persist_enum!(LogEvent {
     31 => Starvation { units, dealt_pct },
     32 => ShoreFire { ship, owner, side, hits },
 });
-persist_struct!(Event { round, pass, actor, kind, spell, target, hits, heal, knocked, note, entered });
+persist_struct!(Event { round, pass, actor, kind, spell, target, hits, heal, knocked, note, entered, charmed });
 persist_struct!(Entry { unit, lane, row, hp });
 persist_struct!(Hit { target, dmg, expected, r, crit, miss, killed, withdrew, splash });
 persist_struct!(Heal { target, amount, r });
@@ -284,6 +284,7 @@ mod tests {
                 knocked: Some(Knock { unit: 1, from: 0, to: 1 }),
                 note: None,
                 entered: vec![],
+                charmed: vec![],
             }),
             LogEvent::Action(Event {
                 round: 2,
@@ -297,10 +298,11 @@ mod tests {
                 knocked: None,
                 note: None,
                 entered: vec![],
+                charmed: vec![],
             }),
-            LogEvent::Action(Event { round: 3, pass: 1, actor: 2, kind: ActionKind::Heal, spell: None, target: Some(3), hits: vec![], heal: Some(Heal { target: 3, amount: 1700, r: 85 }), knocked: None, note: None, entered: vec![] }),
-            LogEvent::Action(Event { round: 3, pass: 2, actor: 2, kind: ActionKind::Heal, spell: None, target: None, hits: vec![], heal: None, knocked: None, note: Some(Note::NoOneHurt), entered: vec![] }),
-            LogEvent::Action(Event { round: 3, pass: 3, actor: 5, kind: ActionKind::Bombard, spell: None, target: None, hits: vec![], heal: None, knocked: None, note: Some(Note::NoTarget), entered: vec![] }),
+            LogEvent::Action(Event { round: 3, pass: 1, actor: 2, kind: ActionKind::Heal, spell: None, target: Some(3), hits: vec![], heal: Some(Heal { target: 3, amount: 1700, r: 85 }), knocked: None, note: None, entered: vec![], charmed: vec![] }),
+            LogEvent::Action(Event { round: 3, pass: 2, actor: 2, kind: ActionKind::Heal, spell: None, target: None, hits: vec![], heal: None, knocked: None, note: Some(Note::NoOneHurt), entered: vec![], charmed: vec![] }),
+            LogEvent::Action(Event { round: 3, pass: 3, actor: 5, kind: ActionKind::Bombard, spell: None, target: None, hits: vec![], heal: None, knocked: None, note: Some(Note::NoTarget), entered: vec![], charmed: vec![] }),
             LogEvent::End { rounds: 3, down: [false, true] },
             LogEvent::Heal { unit: 0, amount: 1200, source: HealSource::Medic { b: Some(6), unit_type: UnitType(9), adjacent: false } },
             LogEvent::Heal { unit: 0, amount: 2400, source: HealSource::Medic { b: None, unit_type: UnitType(9), adjacent: true } },
@@ -312,7 +314,7 @@ mod tests {
             LogEvent::MoveIn { units: vec![5], city: Some(CityId(3)) },
         ]);
         for kind in ActionKind::ALL {
-            events.push(LogEvent::Action(Event { round: 1, pass: 1, actor: 3, kind, spell: None, target: Some(0), hits: vec![], heal: None, knocked: None, note: None, entered: vec![] }));
+            events.push(LogEvent::Action(Event { round: 1, pass: 1, actor: 3, kind, spell: None, target: Some(0), hits: vec![], heal: None, knocked: None, note: None, entered: vec![], charmed: vec![] }));
         }
         for kind in [
             KillKind::Capture(UnitType(1)),

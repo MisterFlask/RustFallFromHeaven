@@ -170,6 +170,7 @@ impl Run<'_> {
                 knocked: None,
                 note: None,
                 entered: Vec::new(),
+                charmed: Vec::new(),
             };
             self.push(ev);
         }

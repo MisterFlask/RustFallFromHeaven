@@ -86,7 +86,9 @@
 //        what the target lost), heal?: {target, amount}, knocked?: {unit, from, to} (rows), note?: "NoTarget" |
 //        "NoOneHurt" | "Held" (a melee action spent: a card's Moat) | "Skipped" (the actor skips the action: a hex's
 //        skip), entered?: [{unit, lane, row, hp}] (the fighters that enter the field with it: illusions cast, which are
-//        fighters with no cell before, or a fighter brought back by a heal; docs/CARDS.md)}; a card's Templar heals after a
+//        fighters with no cell before, or a fighter brought back by a heal; docs/CARDS.md), fx? (a spell's look:
+//        battle_spellfx.js `FX`), charm? ({enemy, damage, taken, accuracy, evasion, crit, speed, skip}: a charm's or
+//        hex's numbers; a spell with no hit), charmed? ([b]: the fighters it landed on)}; a card's Templar heals after a
 //        round's first pass (pass 1); an event at a round's end (pass 0 in a round from 1) may still come in
 //        a battle of more rounds (the dev fixture)
 //   outcome: {plot_taken, city_captured (the city as the attacker's: its id changes with its owner; null), rounds
@@ -133,6 +135,7 @@
 //   SpellType, CivilizationType.
 // ---------------------------------------------------------------------------------------------
 
+import { charmEffect } from "./battle_spellfx.js";
 import { info, tname, tidx, dname } from "./state.js";
 import { humanize } from "./tiles.js";
 
@@ -588,12 +591,14 @@ export function initialState(log) {
     hp: log.fighters.map((f) => f.hp_start),
     status: log.fighters.map((f) => (inLine(f) ? "on" : "out")),
     pos: log.fighters.map((f) => (inLine(f) ? { lane: f.lane, row: f.row } : null)),
+    // the charms and hexes on each unit: [{fx, hex}]
+    charms: log.fighters.map(() => []),
   };
 }
 
 /** A copy of state `st`. */
 export function cloneState(st) {
-  return { hp: st.hp.slice(), status: st.status.slice(), pos: st.pos.map((p) => (p ? { ...p } : null)) };
+  return { hp: st.hp.slice(), status: st.status.slice(), pos: st.pos.map((p) => (p ? { ...p } : null)), charms: (st.charms ?? st.hp.map(() => [])).map((c) => c.map((x) => ({ ...x }))) };
 }
 
 /** Folds event `e` into state `st` (in place); `F`: the fighters (for their max HP). */
@@ -615,6 +620,17 @@ export function applyEvent(st, e, F) {
     }
   }
   if (e.heal) st.hp[e.heal.target] = Math.min(F[e.heal.target].max_hp * 100, st.hp[e.heal.target] + e.heal.amount);
+  // a charm lasts the battle; one that only makes its units skip actions wears off with their last skip
+  if (e.charm && st.charms) {
+    const c = e.charm;
+    const only = !(c.damage || c.taken || c.accuracy || c.evasion || c.crit || c.speed);
+    for (const b of e.charmed ?? []) st.charms[b]?.push({ fx: e.fx ?? "arcane", hex: !!c.enemy, skips: only ? c.skip || 0 : null });
+  }
+  if (e.note === "Skipped" && st.charms?.[e.actor]) {
+    const cs = st.charms[e.actor];
+    const k = cs.findIndex((c) => c.skips > 0);
+    if (k >= 0 && --cs[k].skips <= 0) cs.splice(k, 1);
+  }
   if (e.knocked && st.pos[e.knocked.unit]) st.pos[e.knocked.unit] = { ...st.pos[e.knocked.unit], row: e.knocked.to };
   for (const x of e.entered ?? []) {
     st.status[x.unit] = "on";
@@ -866,7 +882,14 @@ export function logLines(log) {
       out.push({ i, parts, speed });
       return;
     }
-    if (e.heal) {
+    if (e.charm && !e.hits?.length && !e.heal) {
+      // a charm or hex: whom it landed on and what it adds
+      parts.push(who(e.actor), t(` casts ${spellName(e.spell)}`));
+      if (e.charmed?.length) {
+        e.charmed.forEach((b, k) => parts.push(t(k ? ", " : " on "), who(b)));
+        parts.push(t(": "), t(charmEffect(e.charm), e.charm.enemy ? "bt-n" : "bt-n heal"), t("."));
+      } else parts.push(t(": no unit affected.", "dim"));
+    } else if (e.heal) {
       parts.push(who(e.actor), t(" heals "), who(e.heal.target), t(" "), t(`+${dmgText(e.heal.amount)}`, "bt-n heal"));
     } else if (e.hits?.length && e.hits[0].miss) {
       parts.push(who(e.actor), t(` ${K.verb} `), who(e.hits[0].target), t(" and misses", "dim"));

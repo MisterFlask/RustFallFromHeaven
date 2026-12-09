@@ -229,6 +229,7 @@ impl<'a> Run<'a> {
                     knocked: None,
                     note: None,
                     entered: Vec::new(),
+                    charmed: Vec::new(),
                 };
                 self.charm(h, id, c, ev);
             }
@@ -281,7 +282,7 @@ impl<'a> Run<'a> {
         }
         self.s.mx.skip[h] -= 1;
         let kind = self.f.actions_at(h, self.s.row[h]).kind;
-        let ev = Event { round: self.round, pass: self.pass, actor: h as FighterIdx, kind, spell: None, target: None, hits: Vec::new(), heal: None, knocked: None, note: Some(Note::Skipped), entered: Vec::new() };
+        let ev = Event { round: self.round, pass: self.pass, actor: h as FighterIdx, kind, spell: None, target: None, hits: Vec::new(), heal: None, knocked: None, note: Some(Note::Skipped), entered: Vec::new(), charmed: Vec::new() };
         self.push(ev);
         true
     }

@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import * as S from "../app/battle_snap.js";
 import { STRIKE_HIT, ANIMS, figOf, faceFlip, leanTurn, geom, cellXY } from "../app/battle_stage.js";
 import { FIXTURES } from "../app/battle_fixture.js";
+import { WIND } from "../app/battle_spellfx.js";
 
 const events = Object.values(FIXTURES).flatMap((fx) => fx.logs.flatMap((l) => l.log.events));
 const hit = (o = {}) => ({ target: 1, dmg: 1500, ...o });
@@ -34,7 +35,8 @@ test("the timing plan by kind (ms at 1x): a dash-in for melee, a hit-stop by the
   assert.deepEqual(plan(ev("Strike", [hit()])), [70, 66, 746, 240, 160, 1216]);
   assert.deepEqual(plan(ev("Charge", [hit()])), [70, 66, 746, 240, 160, 1216]);
   assert.deepEqual(plan(ev("Shoot", [hit()])), [20, 53, 673, 240, 160, 1093]);
-  assert.deepEqual(plan(ev("Spell", [hit(), hit({ target: 2 })])), [20, 53, 673, 240, 160, 1093]);
+  // a damage spell winds up first (battle_spellfx.js)
+  assert.deepEqual(plan(ev("Spell", [hit(), hit({ target: 2 })])), [340, 53, 673, 240, 160, 1413]);
   assert.deepEqual(plan(ev("Bombard", [hit()])), [20, 53, 813, 240, 160, 1233]);
   assert.deepEqual(plan(ev("Strike", [hit({ crit: true })])), [70, 130, 1180, 280, 160, 1690]);
   assert.deepEqual(plan(ev("Strike", [hit({ crit: true, killed: true })])), [70, 130, 1280, 280, 440, 2070]);
@@ -80,7 +82,7 @@ test("every fixture action holds 0.48 to 1.28 s; a crit or a kill holds longer t
     if (!P.snap) continue;
     assert.ok(P.hold >= 480 && P.hold <= 1280, `hold ${P.hold}`);
     assert.ok(P.stop >= 0 && P.stop <= 130 && P.stop < P.hold, `stop ${P.stop}`);
-    assert.equal(P.impact, P.melee ? S.PRE : S.LEAD);
+    assert.equal(P.impact, P.melee ? S.PRE : P.spell ? WIND : S.LEAD);
     assert.equal(P.end, P.impact + P.hold + P.ret + P.rest);
     assert.ok(P.ret >= 220 && P.ret <= 280, "a quarter-second ease back");
     assert.ok(P.shake >= 0 && P.shake <= 10, `shake ${P.shake}`);

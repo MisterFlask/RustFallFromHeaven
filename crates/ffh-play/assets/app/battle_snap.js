@@ -56,8 +56,9 @@
 // close-up, the roles, their places and their poses, the shake, the close-up's fit) are tested in
 // node (assets/test/battle_snap.test.mjs); the drawing needs a canvas.
 
-import { kindOf, kindKey, dmgText } from "./battle_log.js";
-import { drawPicX, leanTurn, silhouette, impactPic, camToWorld, STRIKE_HIT, FRAME_W, FRAME_H } from "./battle_stage.js";
+import { kindOf, kindKey, dmgText, spellName } from "./battle_log.js";
+import { drawPicX, leanTurn, silhouette, impactPic, spellPic, camToWorld, STRIKE_HIT, FRAME_W, FRAME_H, SPELL_CARDS } from "./battle_stage.js";
+import { WIND, fxOf, isCharm, charmEffect, windOf, handOf, sigil, gather, flight, impact, charmMark } from "./battle_spellfx.js";
 
 /** ms of stillness before a ranged action's or a heal's contact frame (the snap needs a still
  *  frame to contrast with). */
@@ -81,7 +82,9 @@ const FLINCH_MS = { hold: 140, back1: 260, back2: 380 };
  *  without one arrives as a streak. */
 export const IMPACT_CARDS = { Bombard: "rubble" };
 /** The impact card plan `P` lands with (the actor's own, else its kind's), or null. */
-export const impactOf = (P) => (P?.snap && P.ranged ? P.card ?? IMPACT_CARDS[P.kind] ?? null : null);
+export const impactOf = (P) => (P?.snap && P.ranged ? P.card ?? (P.spell && SPELL_CARDS.includes(P.fx) ? `spell_${P.fx}` : null) ?? IMPACT_CARDS[P.kind] ?? null : null);
+/** Whether card `card` appears in place on its target (a spell's: it does not fly in). */
+const stillCard = (card) => typeof card === "string" && card.startsWith("spell_");
 /** Cards drawn facing right, mirrored for a blow toward the left. */
 const DIRECTED_CARDS = new Set(["hawk"]);
 /** How the card arrives (ms at 1x): its approach decays as exp(-t / BRAKE), so it covers most of
@@ -143,6 +146,11 @@ export const stagedKind = (e) => (e.kind === "DefStrike" ? "Shoot" : kindKey(e.k
 export function planOf(e, card = null, max = null) {
   if (e.kind === "Afraid" || e.kind === "Building" || e.kind === "ShoreFire" || e.kind === "Starvation") return { snap: false, impact: 300, end: 800 };
   const hits = e.hits ?? [];
+  // a charm or hex: the windup, then it lands on every unit it charmed at once (battle_spellfx.js)
+  if (isCharm(e) && e.charmed?.length) {
+    const [hold, ret, rest] = [1000, 240, 200];
+    return { snap: true, kind: "Spell", charm: true, hex: !!e.charm.enemy, fx: e.fx ?? "arcane", spell: true, card: null, melee: false, ranged: false, heal: false, crit: false, kill: false, miss: false, escape: false, shade: false, hurt: 0, pre: WIND, stop: 0, hold, ret, rest, shake: 0, kn: 0, impact: WIND, fates: WIND + hold + ret, end: WIND + hold + ret + rest };
+  }
   if (!hits.length && !e.heal) return { snap: false, impact: 120, end: 520 };
   const kind = stagedKind(e);
   const K = kindOf(kind);
@@ -150,6 +158,8 @@ export function planOf(e, card = null, max = null) {
   const meleeKind = !heal && !!K.melee;
   const melee = meleeKind && !card;
   const ranged = !melee && !heal;
+  // a damage spell winds up, then flies (battle_spellfx.js)
+  const spell = kind === "Spell" && ranged && !card;
   const crit = hits.some((h) => h.crit && !h.miss);
   const kill = hits.some((h) => h.killed);
   const miss = hits.length > 0 && hits.every((h) => h.miss);
@@ -174,9 +184,9 @@ export function planOf(e, card = null, max = null) {
   hold += stop;
   const shake = !blow ? 0 : Math.min(10, 2 + 6 * hurt + (crit ? 3 : 0) + (kill ? 2 : 0));
   const kn = 5 + 14 * hurt + (crit ? 5 : 0) + (kill ? 4 : 0);
-  const pre = melee ? PRE : 0;
-  const impact = melee ? PRE : LEAD;
-  return { snap: true, kind, card: heal ? null : card, melee, ranged, heal, crit, kill, miss, escape, shade: crit || kill, hurt, pre, stop, hold, ret, rest, shake, kn, impact, fates: impact + hold + ret, end: impact + hold + ret + rest };
+  const pre = melee ? PRE : spell ? WIND : 0;
+  const impact = melee ? PRE : spell ? WIND : LEAD;
+  return { snap: true, kind, card: heal ? null : card, spell, fx: spell ? e.fx ?? "arcane" : null, melee, ranged, heal, crit, kill, miss, escape, shade: crit || kill, hurt, pre, stop, hold, ret, rest, shake, kn, impact, fates: impact + hold + ret, end: impact + hold + ret + rest };
 }
 
 /** How hard hit `h` is, 0..1: its damage over the target's maximum HP `max` (0.3 when that is
@@ -239,6 +249,10 @@ export function rolesOf(e, card = null) {
     const kind = P.heal ? "healer" : P.melee ? "melee" : { Shoot: "shoot", Bombard: "bombard", Spell: "spell" }[P.kind] ?? "shoot";
     roles.set(e.actor, { b: e.actor, kind, actor: true, primary: false, knock: false, h: null });
   }
+  if (P.charm) {
+    e.charmed.forEach((b, n) => roles.set(b, { b, kind: P.hex ? "hexed" : "charmed", actor: false, primary: n === 0, knock: false, h: null }));
+    return roles;
+  }
   const list = P.heal ? [{ target: e.heal.target, heal: e.heal.amount }] : e.hits;
   list.forEach((h, n) => {
     const kind = h.heal !== undefined ? "healed" : h.miss ? "miss" : h.withdrew ? "escape" : h.killed ? "kill" : "hit";
@@ -286,7 +300,7 @@ export function stageOf(e, at, seed, card = null) {
   if (across) [dx, dy] = [tAt.x > A.x ? 1 : -1, 0];
   if (ar && ar.actor) {
     if (across) [ar.off, ar.creep] = [[tAt.x - dx * 10 - dx * sep - A.x, tAt.y + 1 - A.y], [dx * 6, 0]];
-    else if (P.heal) [ar.off, ar.creep] = [[0, -4], [0, -2]];
+    else if (P.heal || P.charm) [ar.off, ar.creep] = [[0, -4], [0, -2]];
     else if (P.kind === "Bombard") [ar.off, ar.creep] = [[dx * 10, dy * 10], [dx * 5, dy * 5]];
     // one whose own card strikes (the ranger loosing his hawk) steps into it
     else if (P.card) [ar.off, ar.creep] = [[dx * 6, dy * 6], [dx * 3, dy * 3]];
@@ -294,7 +308,8 @@ export function stageOf(e, at, seed, card = null) {
   }
   for (const r of roles.values()) {
     if (r.actor) continue;
-    if (r.kind === "healed") [r.off, r.creep] = [[0, -3], [0, -3]];
+    if (r.kind === "healed" || r.kind === "charmed") [r.off, r.creep] = [[0, -3], [0, -3]];
+    else if (r.kind === "hexed") [r.off, r.creep] = [[0, 2], [0, 1]];
     else if (r.kind === "miss" || r.kind === "escape") {
       const nx = -dy * dodgeSign;
       const ny = dx * dodgeSign;
@@ -314,12 +329,12 @@ export function stageOf(e, at, seed, card = null) {
   const contact = P.melee ? [lerp(tx, ax, 0.22), lerp(ty, ay, 0.22) - 50] : [tx, ty - 46];
   // sparks off the contact; embers, dust or motes drifting through the hold
   const sparks = [];
-  const nS = P.miss || P.heal ? 0 : Math.round(6 + 10 * P.hurt) + (P.crit ? 6 : 0);
+  const nS = P.miss || P.heal || P.charm ? 0 : Math.round(6 + 10 * P.hurt) + (P.crit ? 6 : 0);
   for (const r of roles.values()) {
-    if (r.actor || r.kind === "miss" || r.kind === "healed" || r.kind === "escape") continue;
+    if (r.actor || r.kind === "miss" || r.kind === "healed" || r.kind === "escape" || r.kind === "charmed" || r.kind === "hexed") continue;
     const c = r.primary ? contact : [held(r)[0], held(r)[1] - 46];
     // the impact card is the blow: no sparks over it
-    const k = impactOf(P) ? 0 : r.primary ? nS : Math.ceil(nS / 2);
+    const k = impactOf(P) || P.spell ? 0 : r.primary ? nS : Math.ceil(nS / 2);
     for (let s = 0; s < k; s++) {
       const a = Math.atan2(dy, dx) + (R() - 0.5) * 2.4;
       const v = 260 + R() * 320;
@@ -339,7 +354,7 @@ export function stageOf(e, at, seed, card = null) {
     const B = rng(seed ^ 0x5bd1e995);
     for (let s = 0; s < 18; s++) burst.push({ a: ((s + 0.2 + 0.6 * B()) / 18) * Math.PI * 2, w: 0.012 + 0.04 * B(), r0: 14 + 30 * B() });
   }
-  return { P, roles, dir: [dx, dy], A: [A.x, A.y], T: [tAt.x, tAt.y], contact, sparks, motes, tone, dodgeSign, tilt, path: ar ? ar.off : [0, 0], burst };
+  return { P, roles, dir: [dx, dy], A: [A.x, A.y], T: [tAt.x, tAt.y], contact, sparks, motes, tone, dodgeSign, tilt, path: ar ? ar.off : [0, 0], burst, seed };
 }
 
 /** The close-up's fit (frame px, at 1x): a figure taken as H px tall (HL a large one) and HW px
@@ -406,8 +421,10 @@ export function zoomOf(S, reduced = false, L = ZOOM) {
  *  the dust of a miss, else embers. `rgb` the flare's, `light` a glow's, `motes` the drift's. */
 export function toneOf(e, P = planOf(e)) {
   if (P.heal) return { rgb: "125, 255, 176", light: "#a8ffcc", motes: ["#a8ffcc", "#e6fff0", "#7dffb0"] };
+  // a spell's, by its look (battle_spellfx.js: fire's orange, frost's pale blue, ...)
   if (P.kind === "Spell") {
-    return e.spell !== null && e.spell !== undefined ? { rgb: "140, 235, 255", light: "#9feeff", motes: ["#9feeff", "#e0fbff", "#5cc8ff"] } : { rgb: "205, 165, 255", light: "#d8b8ff", motes: ["#d8b8ff", "#f4eaff", "#a77cff"] };
+    const st = fxOf(e);
+    return { rgb: st.rgb, light: st.light, dark: st.dark, motes: st.motes };
   }
   if (P.miss) return { rgb: "217, 205, 176", light: "#efe6d0", motes: ["#d9cdb0", "#bfb299", "#efe6d0"] };
   if (P.kind === "Bombard") return { rgb: "200, 180, 150", light: "#efe6d0", motes: ["#d9cdb0", "#c9a46a", "#a3804d", "#efe6d0"] };
@@ -436,7 +453,9 @@ export function poseOf(r, ph, animated, tone = null, keys = null) {
     case "spell":
     case "healer": {
       const col = tone?.light ?? (r.kind === "healer" ? "#a8ffcc" : "#d8b8ff");
-      Object.assign(p, { scale: 1 + 0.05 * k, glow: k > 0.4 ? col : null, tint: col, tintA: (0.35 - 0.2 * c) * k });
+      // through a windup the glow builds
+      const kk = ph.pre ? ph.u : k;
+      Object.assign(p, { scale: 1 + 0.05 * kk, glow: kk > 0.4 ? col : null, tint: col, tintA: (0.35 - 0.2 * c) * kk });
       break;
     }
     case "hit":
@@ -457,6 +476,12 @@ export function poseOf(r, ph, animated, tone = null, keys = null) {
       break;
     case "healed":
       Object.assign(p, { glow: k > 0.4 ? "#7dffb0" : null, tint: "#7dffb0", tintA: (0.3 - 0.15 * c) * k });
+      break;
+    case "charmed":
+      Object.assign(p, { glow: k > 0.4 ? tone?.light ?? "#ffffff" : null, tint: tone?.light ?? "#ffffff", tintA: (0.32 - 0.16 * c) * k });
+      break;
+    case "hexed":
+      Object.assign(p, { tint: tone?.dark ?? "#2a1238", tintA: (0.45 - 0.2 * c) * k, lean: -0.05 * k });
       break;
   }
   // a key pose replaces the lean: the one frame held for the whole snap, the return included
@@ -575,7 +600,7 @@ export class Snap {
   drawOver(stage, now, wall) {
     const ph = this.phase(now);
     if (!ph) return;
-    if (ph.pre) return this.drawDash(stage, ph, wall);
+    if (ph.pre) return this.cur.P.melee ? this.drawDash(stage, ph, wall) : this.drawWindup(stage, ph, wall);
     const C = this.cur;
     const g = stage.g;
     const [sx, sy] = (this.shake(now) ?? [0, 0]).map(Math.round);
@@ -629,6 +654,41 @@ export class Snap {
     stage.base(sx, sy);
     this.drawTexts(g, ph, Z);
     g.restore();
+  }
+
+  /** A spell's windup (battle_spellfx.js): the caster on its cell, a sigil opening under it and
+   *  its element gathering to its hand, then the spell's flight to its targets. */
+  drawWindup(stage, ph, wall) {
+    const C = this.cur;
+    const ar = C.roles.get(C.e.actor);
+    if (!ar) return;
+    const g = stage.g;
+    const st = fxOf(C.e);
+    const { g: w, f } = windOf(ph.u);
+    const tw = ph.u * C.P.pre;
+    g.save();
+    stage.base();
+    sigil(pixLayer(0, 0), g, ar.home[0], ar.home[1], 10 + 22 * w, Math.min(1, w * 2), tw, st);
+    blit(stage);
+    stage.base();
+    const { pic, po } = this.dashPic(ar, ph, wall);
+    if (pic) this.drawFig(stage, g, ar, pic, ar.home, po, breath(ar.b, this.env.side(ar.b), wall), 1, null);
+    const h = pixLayer(0, 0);
+    const hand = handOf(ar.home, C.dir);
+    gather(h, g, st, ar.home, hand, w, tw, C.seed);
+    if (f > 0 && !C.P.charm) flight(h, g, st, hand, this.torsos(), C.dir, f, tw, { proj: spellPic(C.P.fx, "proj") }, C.seed, this.sky());
+    blit(stage);
+    g.restore();
+  }
+
+  /** The torsos of the units the staged action strikes, the first's first, as they stand. */
+  torsos() {
+    return [...this.cur.roles.values()].filter((r) => !r.actor && r.kind !== "miss" && r.kind !== "escape").sort((a, b) => b.primary - a.primary).map((r) => [r.home[0], r.home[1] - 46]);
+  }
+
+  /** Where light and stars come down from: well over the highest staged head. */
+  sky() {
+    return Math.min(...[...this.cur.roles.values()].map((r) => r.home[1])) - 300;
   }
 
   /** The dash-in: the actor alone, in its cut pose, from its cell to its place along
@@ -710,6 +770,22 @@ export class Snap {
     const card = impactOf(C.P);
     const im = card ? impactPic(card, layer) : null;
     if (!im) return;
+    // a spell's card is simply there on each unit it strikes, grown in over a few frames
+    if (stillCard(card)) {
+      g.save();
+      g.imageSmoothingEnabled = false;
+      g.globalAlpha = ph.hold ? 1 : ph.k;
+      const grow = layer === "back" ? 1 : ph.t < 60 ? 0.7 + (0.3 * ph.t) / 60 : 1;
+      for (const r of C.roles.values()) {
+        if (r.actor || r.kind === "miss" || r.kind === "escape") continue;
+        const [fx, fy] = this.heldAt(r, ph);
+        const w = Math.round(im.width * grow * (r.primary ? 1 : 0.75));
+        const h = Math.round(im.height * grow * (r.primary ? 1 : 0.75));
+        g.drawImage(im, Math.round(fx - w / 2), Math.round(fy + 2 - h), w, h);
+      }
+      g.restore();
+      return;
+    }
     const first = [...C.roles.values()].find((r) => !r.actor && r.primary);
     const struck = [...C.roles.values()].filter((r) => !r.actor && r.kind !== "miss" && r.kind !== "escape").map((r) => this.heldAt(r, ph));
     const big = cardScale(struck);
@@ -898,7 +974,20 @@ export class Snap {
     // the shot, already arriving as a streak (on the trajectory the flight had: arrows arc low,
     // stones high, spells flat)
     const card = impactOf(P);
-    if (P.ranged && !card && mine) {
+    // a spell's: the caster's sigil fading under it, then the element on each target
+    if ((P.spell || P.charm) && mine && ar) sigil(g, soft, ar.home[0], ar.home[1], 32, 1 - ph.c * 0.7 - (ph.hold ? 0 : ph.q), tm + P.pre, fxOf(C.e));
+    if (P.spell || P.charm) {
+      const st = fxOf(C.e);
+      const top = this.sky();
+      const icon = P.charm ? spellPic(P.fx, "icon", C.e.spell) : null;
+      for (const r of C.roles.values()) {
+        if (r.actor || !own(r.primary)) continue;
+        const [px, py] = this.heldAt(r, ph);
+        if (P.charm) charmMark(g, soft, st, px, py, tm, fade, P.hex, icon, C.seed + r.b * 31);
+        else if (r.kind !== "miss" && r.kind !== "escape") impact(g, soft, st, px, py, tm, fade, r.primary, !!card, C.seed + r.b * 31, top);
+      }
+    }
+    if (P.ranged && !card && mine && !P.spell) {
       const kind = P.kind;
       const arc = kind === "Bombard" ? 150 : kind === "Shoot" ? 60 : 30;
       const [x0, y0] = [C.A[0], C.A[1] - 64];
@@ -989,7 +1078,7 @@ export class Snap {
             crescent(g, c[0] + dx * drift, c[1] + dy * drift, ang, R0, big ? 10 : 8, "#ffffff", aFade);
           }
         }
-      } else if (r.kind !== "miss" && !card) {
+      } else if (r.kind !== "miss" && !card && !P.spell && !P.charm) {
         // a flare that blooms on the cut and slowly opens
         const col = C.tone.rgb;
         const rr = (r.primary ? 26 : 18) + 18 * ph.c;
@@ -1029,7 +1118,7 @@ export class Snap {
       }
     }
     // the star on the contact through the hit-stop
-    if (ph.stop && mine) star(g, C.contact[0], C.contact[1], Math.atan2(dy, dx), P.crit ? 30 : 14 + 10 * P.hurt);
+    if (ph.stop && mine && !P.charm) star(g, C.contact[0], C.contact[1], Math.atan2(dy, dx), P.crit ? 30 : 14 + 10 * P.hurt);
     // sparks: out fast from the release, then coasting (drag), so the hold keeps moving
     if (C.sparks.length && !ph.stop) {
       const tau = 0.09;
@@ -1063,6 +1152,24 @@ export class Snap {
     g.restore();
   }
 
+  /** A charm's words over the units it landed on: the spell's name, its effect under it. */
+  drawCharmText(g, ph, alpha, pop) {
+    const C = this.cur;
+    const st = fxOf(C.e);
+    const rs = [...C.roles.values()].filter((r) => !r.actor).map((r) => this.heldAt(r, ph));
+    if (!rs.length) return;
+    const x = rs.reduce((a, p) => a + p[0], 0) / rs.length;
+    // over the highest head, kept under the top panels
+    const y = Math.max(Math.min(...rs.map((p) => p[1])) - 176 - 8 * ph.c, (C.L?.NUM ?? ZOOM.NUM) + 28);
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(Math.round(x), Math.round(y));
+    g.scale(pop, pop);
+    inked(g, spellName(C.e.spell), 0, 0, 24, st.light);
+    inked(g, charmEffect(C.e.charm), 0, 18, 13, C.P.hex ? "#ffb4a8" : "#c8ffd8");
+    g.restore();
+  }
+
   /** The numbers over the targets: the damage (CRITICAL, SLAIN under it), miss, escapes, a heal;
    *  under close-up `Z`, the primary's at its usual size over its scaled head, kept under the top
    *  panels. */
@@ -1077,6 +1184,11 @@ export class Snap {
     g.save();
     g.textAlign = "center";
     g.lineJoin = "round";
+    if (P.charm) {
+      this.drawCharmText(g, ph, alpha, pop);
+      g.restore();
+      return;
+    }
     for (const r of C.roles.values()) {
       if (r.actor) continue;
       const [px, py] = this.heldAt(r, ph);
@@ -1128,6 +1240,16 @@ export class Snap {
     }
     g.restore();
   }
+}
+
+/** Text `text` at (x, y) in `size` px, `col`, inked. */
+function inked(g, text, x, y, size, col) {
+  g.font = `700 ${size}px ${FONT}`;
+  g.lineWidth = Math.max(3, Math.round(size / 4));
+  g.strokeStyle = "rgba(8, 6, 18, 0.92)";
+  g.strokeText(text, x, y);
+  g.fillStyle = col;
+  g.fillText(text, x, y);
 }
 
 /** The slash on its first frames: a thin bright line across where crescent `R` at

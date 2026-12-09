@@ -255,7 +255,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 88: bound summons (docs/ENGAGEMENTS.md, "Summons"): `Unit::bound_summon`,
 ///   `Unit::summon_released`, `Unit::summon_lost`.
 /// - 89: GAMEOPTION_NO_HYBOREM_OR_BASIUM removed (game options renumbered).
-pub const FORMAT_VERSION: u32 = 89;
+/// - 90: a battle event's `charmed` (the fighters a charm or hex landed on).
+pub const FORMAT_VERSION: u32 = 90;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

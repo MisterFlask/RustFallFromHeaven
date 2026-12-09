@@ -20,6 +20,7 @@ import { SPRITES } from "./iso/sprites.js";
 import { unitSpriteKeys, ISO_TABLES } from "./iso.js";
 import { tyName, tyIdx, ROWS, groundTags } from "./battle_log.js";
 import { KEY_POSES } from "./key_poses.js";
+import { FX } from "./battle_spellfx.js";
 import { civDye, dyeFor } from "./r3d/hd2d/civdye.js";
 import { bannerIn, ownerColor, darken, rgbOf, BANNER_FOOT } from "./banner.js";
 import { CIV_DYES } from "./r3d/hd2d/civdye.js";
@@ -47,6 +48,10 @@ export const ANIMS = {
 // `hit` (held while it is struck).
 /** The impact cards the client ships (each a `back` layer, drawn behind the target, and a `front`). */
 export const IMPACT_CARDS = ["rubble", "hawk"];
+/** The spell looks (battle_spellfx.js `FX`) with art of their own in app/fx: a projectile and an
+ *  impact card (`spell_<fx>_proj|back|front.png`, anim-sprint/lib/spell_fx.py). The others are
+ *  drawn. */
+export const SPELL_CARDS = [];
 /** Units whose every blow lands as their own impact card, by unit type: the ranger's hawk strikes
  *  for him (he stays on his cell, as a shooter does). */
 const UNIT_CARDS = { UNIT_RANGER: "hawk" };
@@ -286,6 +291,7 @@ export function loadArt({ fighters, plot, from, sides }) {
     for (const k of fig.poses) jobs.push(loadImage(dyedKey(fig, `pose:${fig.short}:${k}`), poseUrl(fig.short, k), fig.dye));
   }
   for (const c of IMPACT_CARDS) for (const l of ["back", "front"]) jobs.push(loadImage(`fx:${c}:${l}`, fxUrl(c, l)));
+  for (const c of SPELL_CARDS) for (const l of ["back", "front", "proj"]) jobs.push(loadImage(`fx:spell_${c}:${l}`, fxUrl(`spell_${c}`, l)));
   return Promise.all(jobs);
 }
 
@@ -872,6 +878,17 @@ export class Stage {
     }
     g.fillStyle = this.cols[f.side][0];
     g.fillRect(x, y + 5, w, 1);
+    // the charms (an arrow up) and hexes (an arrow down) on it, in their spells' colours, left of
+    // the bar (battle_spellfx.js)
+    (b.charms ?? []).slice(0, 4).forEach((c, i) => {
+      const st = FX[c.fx] ?? FX.arcane;
+      const cx = x - 6 - i * 7;
+      g.fillStyle = "#070814";
+      g.fillRect(cx - 3, y - 2, 7, 7);
+      g.fillStyle = c.hex ? "#ff8a78" : st.light;
+      for (let r = 0; r < 3; r++) g.fillRect(cx - r, c.hex ? y + r : y + 2 - r, 1 + 2 * r, 1);
+      g.fillRect(cx, c.hex ? y - 1 : y + 3, 1, 1);
+    });
     if (f.odds && f.odds !== "0%") {
       g.font = "10px Herald, Georgia, serif";
       g.textAlign = "left";
@@ -959,6 +976,21 @@ function scaledImage(key, im, k) {
 
 /** Layer `layer` ("back" or "front") of impact card `card`, or null (not loaded, or missing). */
 export const impactPic = (card, layer) => IMG.get(`fx:${card}:${layer}`) ?? null;
+
+/** A spell's picture, or null: `layer` "proj" the projectile of look `fx` (SPELL_CARDS), "icon"
+ *  spell `spell`'s own M7 icon (`ui_spell_<type>`), loaded on the first ask. */
+export function spellPic(fx, layer, spell = null) {
+  if (layer === "icon") {
+    const t = spell === null || spell === undefined ? null : tyName("SpellType", spell);
+    let key = t ? `ui_spell_${String(t).replace(/^SPELL_/, "").toLowerCase()}` : null;
+    // a spell without an icon of its own shows its sphere's
+    if (!key || !SPRITES[key]) key = fx ? `ui_promo_${fx === "frost" ? "ice" : fx === "holy" ? "sun" : fx}` : null;
+    if (!key || !SPRITES[key]) return null;
+    if (!IMG.has(key)) sprite(key);
+    return IMG.get(key) ?? null;
+  }
+  return SPELL_CARDS.includes(fx) ? IMG.get(`fx:spell_${fx}:${layer}`) ?? null : null;
+}
 
 /** The last frame of the death animation (the fallen), or null when it has none. */
 export function deadPic(f, sides) {

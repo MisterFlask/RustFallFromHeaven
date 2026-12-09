@@ -1089,6 +1089,8 @@ pub struct Event {
     pub note: Option<Note>,
     /// Card: the fighters that enter the field with it.
     pub entered: Vec<Entry>,
+    /// A charm's or hex's: the fighters it landed on (empty for every other action).
+    pub charmed: Vec<FighterIdx>,
 }
 
 /// What became of a fighter.
@@ -1612,6 +1614,7 @@ impl<'a> Run<'a> {
             knocked: None,
             note: None,
             entered: Vec::new(),
+            charmed: Vec::new(),
         };
         self.spell_now = None;
         if f.arms_held(h, kind, round, self.pass) {
@@ -1751,6 +1754,7 @@ impl<'a> Run<'a> {
         }
         ev.spell = Some(id);
         ev.target = on.first().map(|&t| t as FighterIdx);
+        ev.charmed = on.iter().map(|&t| t as FighterIdx).collect();
         if on.is_empty() {
             ev.note = Some(Note::NoTarget);
         }

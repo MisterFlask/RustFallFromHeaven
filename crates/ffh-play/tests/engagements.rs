@@ -83,10 +83,10 @@ const KINDS: &[&str] = &["Strike", "Charge", "Stab", "Shoot", "Spell", "Bombard"
 const EVENTS: &[(&str, &[&str])] = &[
     ("Afraid", &["round", "pass", "kind", "actor", "target"]),
     ("DefStrike", &["round", "pass", "kind", "actor", "target", "hits", "chance", "roll", "pct"]),
-    ("Cast", &["round", "pass", "kind", "actor", "spell", "targets", "effect", "hits"]),
+    ("Cast", &["round", "pass", "kind", "actor", "spell", "fx", "targets", "effect", "hits"]),
     ("Starvation", &["round", "pass", "kind", "units", "dealt_pct"]),
 ];
-const ACTION: &[&str] = &["round", "pass", "actor", "kind", "spell", "target", "hits", "heal", "knocked", "note", "entered"];
+const ACTION: &[&str] = &["round", "pass", "actor", "kind", "spell", "target", "hits", "heal", "knocked", "note", "entered", "fx", "charm", "charmed"];
 /// Each kind of `after` with its members.
 const AFTER: &[(&str, &[&str])] = &[
     ("Heal", &["kind", "unit", "amount", "source"]),
@@ -95,7 +95,7 @@ const AFTER: &[(&str, &[&str])] = &[
     ("Flee", &["kind", "unit", "to"]),
     ("PushBack", &["kind", "units", "to"]),
     ("MoveIn", &["kind", "units", "city"]),
-    ("Cast", &["kind", "actor", "spell", "targets", "effect", "hits"]),
+    ("Cast", &["kind", "actor", "spell", "fx", "targets", "effect", "hits"]),
 ];
 
 /// The staged engagement (the smoke test's): the plan with its forecast, the attack through
