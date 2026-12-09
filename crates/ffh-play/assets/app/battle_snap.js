@@ -86,7 +86,7 @@ export const impactOf = (P) => (P?.snap && P.ranged ? P.card ?? (P.spell && SPEL
 /** Whether card `card` appears in place on its target (a spell's: it does not fly in). */
 const stillCard = (card) => typeof card === "string" && card.startsWith("spell_");
 /** Cards drawn facing right, mirrored for a blow toward the left. */
-const DIRECTED_CARDS = new Set(["hawk", "arrows", "javelin"]);
+const DIRECTED_CARDS = new Set(["hawk", "arrows", "javelin", "sling", "musket"]);
 
 /** The caption over the field while event `e` acts: the attack's name, or null for a plain strike or
  *  shot (a defensive strike is a shot) and for a charm (its name is over the units it lands on). */

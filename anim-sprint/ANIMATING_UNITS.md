@@ -532,27 +532,29 @@ of 23.
   rakes under the talons were tried and dropped: the owner found the card stronger without them. A unit without an
   attack pose keeps its sprite (the lizardman ranger's art still shows its hawk on its shoulder).
 - `RANGED_CARDS` in `app/battle_stage.js`, by unit type: the card a unit's shots and bombards (only those) land as:
-  `arrows` for the 14 bow and crossbow units, `javelin` for the javelin thrower, `cannonshot` for the two cannons. A
-  horse archer's charge stays a charge.
+  `arrows` for the 14 bow and crossbow units, `javelin` for the javelin thrower, `sling` for the two slingers and the
+  fawn, `musket` for the arquebus and Teutorix, `cannonshot` for the two cannons, `ram` for the battering ram. A horse
+  archer's charge stays a charge.
 - `DIRECTED_CARDS` in `app/battle_snap.js`: cards drawn facing right or down-right (the hawk, the arrows, the
-  javelins), mirrored about their own centre for a blow toward the left. The rubble is not directed.
+  javelins, the sling stones, the musket ball), mirrored about their own centre for a blow toward the left. The rubble is not directed.
 - `crates/ffh-play/build.rs` embeds `app/pose` and `app/fx` (the server and the static site); new files there need
   nothing else. The timings live in `planOf` (the hold by kind) and `CARD` (the arrival).
 
 **Key frames still to make** (the plan of 5 November 2026; tick them off here). In battle, a unit with neither strips
 nor key poses still leans its sprite, and a shot or a spell still arrives as a streak. In order:
 
-1. ~~*Impact cards for the spells*~~: done for five looks (9 December 2026; `lib/gemini_cards.py`): fire (a fire
+1. ~~*Impact cards for the spells*~~: done for nine looks (9 December 2026; `lib/gemini_cards.py`): fire (a fire
    burst), frost (ice shards in a snow burst), lightning (a bolt striking down), death (a sickly miasma with a skull's
-   shape in it) and holy (a pillar of light), keyed by the spell's look, not its name. Still open: nature, water,
-   arcane (the magic bolt: a small lilac burst) and starfall, which are drawn.
+   shape in it), holy (a pillar of light), nature (thorny vines bursting up), water (a crashing wave), arcane (a violet
+   star in a ring of runes; the magic bolt's look) and starfall (a falling star), keyed by the spell's look, not its
+   name. The other looks (body, chaos, earth and so on: charms and hexes for now) have none.
 2. ~~*The ranger's hawk*~~: done (5 November 2026; `UNIT_CARDS` above). Still open: his `hit` pose (he leans), and
    the same for the beastmaster and the hunter if their art carries a bird.
    The scout has an attack pose too (a sword lunge; prompt only, above).
-3. *Shots:* ~~arrows~~ and ~~javelins~~ done (9 December 2026; `RANGED_CARDS`). Still open: a sling stone (dwarven
-   slinger, the fawn) and a musket's smoke and flash (arquebus, Teutorix).
-4. *The other siege cards:* ~~the cannons' shot~~ done (9 December 2026). Still open: the battering ram (splintered
-   timbers). The catapult and the trebuchet keep the rubble.
+3. ~~*Shots*~~: done (9 December 2026; `RANGED_CARDS`): arrows, javelins, sling stones (the slingers, the fawn) and
+   a musket ball's flash and smoke (the arquebus, Teutorix).
+4. ~~*The other siege cards*~~: done (9 December 2026): the cannons' shot and the battering ram's blow (splintered
+   timbers, stone and dust). The catapult and the trebuchet keep the rubble.
 5. ~~*Key poses (`attack`, `hit`) for every unit*~~: done (5 November 2026): all 353 land units without strips, by
    sprite sheets (`lib/pose_sheet.py`, above), reviewed by eye at small scale; `app/key_poses.js` lists them. Still
    open: a closer pass for misses (redo a unit with `lib/prompt_pose.py` locally, or its sheet), and the ships.

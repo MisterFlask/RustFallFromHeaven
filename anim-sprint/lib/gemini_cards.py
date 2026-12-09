@@ -16,7 +16,7 @@ behind the target) and `<card>_front.png` (over it): the grey smoke of a firebal
 behind, everything else in front. The kept raws are committed (palette PNGs), so `cut` is reproducible.
 
 The spell cards are named by the spell's look (battle_spellfx.js `FX`): `spell_fire` lands for every fire
-spell, and so on. The shot and cannon cards are given to units in battle_stage.js (`RANGED_CARDS`)."""
+spell, and so on. The shot, cannon and ram cards are given to units in battle_stage.js (`RANGED_CARDS`)."""
 import argparse
 import json
 import subprocess
@@ -55,11 +55,26 @@ CARDS = {
                     "shape of a grinning skull, a few drips and bubbles, dithered edges.", {"w": 84}, "front"),
     "spell_holy": ("a narrow vertical pillar of holy golden-white light slamming down from the top edge onto the ground, hard-edged pixel "
                    "bands, a ring of short golden rays and small four-point stars bursting at its foot.", {"h": 128}, "front"),
+    "spell_nature": ("a cluster of thick thorny green vines and brambles bursting up out of the ground and whipping upward, sharp "
+                     "pale thorns, a few bright green leaves torn loose, clods of brown earth thrown up at the base.", {"w": 96}, "front"),
+    "spell_water": ("a crashing wave of deep blue water slamming down onto the ground and splashing outward, white foam crests, "
+                    "round droplets flung in an arc, a low ring of spray at the base.", {"w": 100}, "front"),
+    "spell_arcane": ("a burst of violet arcane force: a big eight-pointed magic star of pale lilac light with a white core, a ring of "
+                     "small floating runes and sharp violet sparks scattering outward, standing just above the ground.", {"w": 92}, "front"),
+    "spell_starfall": ("a small falling star plummeting straight down from the top edge onto the ground, a white-hot five-point star "
+                       "with a long tapering lilac and pale violet tail above it, a crater burst of white and violet star sparks "
+                       "where it lands.", {"h": 128}, "front"),
     "arrows": ("three wooden arrows with grey fletching that have just struck, stuck at a slant into the ground and the air where a body "
                "would stand, all pointing down and to the right as if shot from the upper left, a small puff of dust and two splinters "
                "where they hit.", {"w": 90}, "front"),
     "javelin": ("two heavy javelins with leaf-shaped iron heads that have just struck at a steep slant, shafts quivering (two short motion "
                 "lines), a small burst of dust and three white impact sparks at the points.", {"w": 90}, "front"),
+    "sling": ("three round grey sling stones that have just struck, flying down and to the right as if slung from the upper left, "
+              "each with two short speed lines behind it, a small puff of dust and a few chips of stone where they hit.", {"w": 80}, "front"),
+    "musket": ("a lead musket ball striking at chest height from the left: a bright white and yellow spark burst with a few hot "
+               "splinters thrown right, a thin streak behind the ball, and a small puff of grey gunpowder smoke.", {"w": 80}, "smoke"),
+    "ram": ("the shock of a heavy battering ram's blow: a burst of broken wooden planks and splinters, chunks of grey stone and a "
+            "thick cloud of chunky grey-brown dust thrown outward, two curved white shockwave arcs at the centre.", {"w": 100}, "smoke"),
     "cannonshot": ("a black iron cannonball blasting into the ground: a flash of orange fire, a fan of thrown dirt clods and splinters, and "
                    "a thick billow of chunky grey gunpowder smoke behind it.", {"w": 100}, "smoke"),
 }

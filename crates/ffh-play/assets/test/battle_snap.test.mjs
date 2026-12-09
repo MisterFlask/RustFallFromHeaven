@@ -319,6 +319,9 @@ test("ranged cards: a unit's shots and bombards land as its card, its other blow
   assert.equal(figOf({ side: 0, unit_type: "UNIT_LONGBOWMAN" }, null).shot, "arrows");
   assert.equal(figOf({ side: 0, unit_type: "UNIT_JAVELIN_THROWER" }, null).shot, "javelin");
   assert.equal(figOf({ side: 0, unit_type: "UNIT_CANNON" }, null).shot, "cannonshot");
+  assert.equal(figOf({ side: 0, unit_type: "UNIT_SLINGER" }, null).shot, "sling");
+  assert.equal(figOf({ side: 0, unit_type: "UNIT_ARQUEBUS" }, null).shot, "musket");
+  assert.equal(figOf({ side: 0, unit_type: "UNIT_BATTERING_RAM" }, null).shot, "ram");
   assert.equal(figOf({ side: 0, unit_type: "UNIT_CATAPULT" }, null).shot, null, "the catapult keeps the rubble");
   const env = { feet: (b) => [100 + 300 * b, 200], onField: () => true, large: () => false, side: (b) => b, bar: () => null, reduced: () => false, card: () => null, shot: () => "arrows" };
   const snap = new S.Snap(env);
@@ -327,15 +330,16 @@ test("ranged cards: a unit's shots and bombards land as its card, its other blow
   // a horse archer's charge is still a charge
   const P = snap.begin(ev("Charge", [hit()]), 0, 1);
   assert.deepEqual([P.melee, S.impactOf(P), snap.cur.caption], [true, null, "Charge"]);
-  // a spell's card is its look's (battle_stage.js SPELL_CARDS), drawn in place; the magic bolt has none
+  // a spell's card is its look's (battle_stage.js SPELL_CARDS), drawn in place; the magic bolt looks arcane; a look without one has none
   assert.equal(S.impactOf(S.planOf(ev("Spell", [hit()], { fx: "fire" }))), "spell_fire");
-  assert.equal(S.impactOf(S.planOf(ev("Spell", [hit()], { fx: "arcane" }))), null);
+  assert.equal(S.impactOf(S.planOf(ev("Spell", [hit()]))), "spell_arcane");
+  assert.equal(S.impactOf(S.planOf(ev("Spell", [hit()], { fx: "chaos" }))), null);
 });
 
 test("impact cards: a bombard lands as the rubble card, with no streak, flare or sparks; a splash's larger, over the group", () => {
   assert.equal(S.impactOf(S.planOf(ev("Bombard", [hit()]))), "rubble");
   assert.equal(S.impactOf(S.planOf(ev("Bombard", [hit({ dmg: 0, miss: true })]))), "rubble", "a miss lands beside the dodge");
-  for (const k of ["Shoot", "Spell", "Strike"]) assert.equal(S.impactOf(S.planOf(ev(k, [hit()]))), null, `${k} has no card`);
+  for (const k of ["Shoot", "Strike"]) assert.equal(S.impactOf(S.planOf(ev(k, [hit()]))), null, `${k} has no card`);
   const at = (b) => ({ x: [100, 400, 460][b], y: [200, 300, 340][b], large: false });
   const st = S.stageOf(ev("Bombard", [hit(), hit({ target: 2 })]), at, 1);
   // the siege engine lunges toward its target (a shooter recoils)

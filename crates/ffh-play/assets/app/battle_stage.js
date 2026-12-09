@@ -47,17 +47,18 @@ export const ANIMS = {
 // sprite, `attack` (held while it strikes, shoots, bombards or casts, when it has no strips) and
 // `hit` (held while it is struck).
 /** The impact cards the client ships (each a `back` layer, drawn behind the target, and a `front`). */
-export const IMPACT_CARDS = ["rubble", "hawk", "arrows", "javelin", "cannonshot"];
+export const IMPACT_CARDS = ["rubble", "hawk", "arrows", "javelin", "cannonshot", "sling", "musket", "ram"];
 /** The spell looks (battle_spellfx.js `FX`) with an impact card of their own in app/fx
  *  (`spell_<fx>_back|front.png`, anim-sprint/lib/gemini_cards.py), and those with a projectile
  *  (`spell_<fx>_proj.png`, anim-sprint/lib/spell_fx.py). The others are drawn. */
-export const SPELL_CARDS = ["fire", "frost", "lightning", "death", "holy"];
+export const SPELL_CARDS = ["fire", "frost", "lightning", "death", "holy", "nature", "water", "arcane", "starfall"];
 export const SPELL_PROJS = [];
 /** Units whose every blow lands as their own impact card, by unit type: the ranger's hawk strikes
  *  for him (he stays on his cell, as a shooter does). */
 const UNIT_CARDS = { UNIT_RANGER: "hawk" };
 /** The cards units' shots and bombards land as, by unit type (anim-sprint/lib/gemini_cards.py): the bows'
- *  and crossbows' arrows, the javelin thrower's javelins, the cannons' shot. Their other actions (a
+ *  and crossbows' arrows, the javelin thrower's javelins, the
+ *  slingers' stones, the arquebus's ball, the cannons' shot, the battering ram's blow. Their other actions (a
  *  horse archer's charge) are staged as usual; a bombard without one lands as the rubble. */
 const RANGED_CARDS = {
   ...Object.fromEntries(
@@ -66,6 +67,12 @@ const RANGED_CARDS = {
   UNIT_JAVELIN_THROWER: "javelin",
   UNIT_CANNON: "cannonshot",
   UNIT_DWARVEN_CANNON: "cannonshot",
+  UNIT_SLINGER: "sling",
+  UNIT_DWARVEN_SLINGER: "sling",
+  UNIT_FAWN: "sling",
+  UNIT_ARQUEBUS: "musket",
+  UNIT_TEUTORIX: "musket",
+  UNIT_BATTERING_RAM: "ram",
 };
 /** ms from the start of the strike strip to its blow (the frame the hit lands on). */
 export const STRIKE_HIT = 430;
