@@ -1,9 +1,14 @@
-"""OpenAI image wrapper for the sprint, with a spend ledger.
+"""Image-model wrapper (OpenAI, or Google Gemini / Nano Banana 3) with a spend ledger.
 
   python tools/imggen.py gen  --tag M6/units --model gpt-image-1.5 --prompt "..." --out a.png
   python tools/imggen.py edit --tag M7/units --model gpt-image-1.5 --image ref.png --image crop.png \
                               --prompt "..." --out b.png [--mask m.png] [--input-fidelity high]
   python tools/imggen.py spend          # totals per tag
+  python tools/imggen.py models         # Gemini image models the GEMINI_API_KEY can use
+
+--model gemini-nano-banana-3 (any model starting with gemini or nano-banana) uses lib/gemini.py and
+GEMINI_API_KEY instead of OPENAI_API_KEY: same flags, except --quality, --mask, --input-fidelity and
+--stream are ignored, --size also takes 1K/2K/4K/8K (with --aspect W:H), and --n makes N calls.
 
 Common options: --size 1024x1024|1536x1024|1024x1536|auto  --quality low|medium|high|auto
                 --background transparent|opaque|auto  --n N  --prompt-file f.txt
@@ -19,6 +24,9 @@ slower models run past such a cutoff otherwise). Only the final image is saved.
 import argparse, base64, json, os, sys, time
 from pathlib import Path
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gemini
 
 ROOT = Path(__file__).resolve().parent.parent  # package root: spend.jsonl lives here
 LEDGER = ROOT / "spend.jsonl"
@@ -46,6 +54,8 @@ def area_factor(size):
 
 
 def estimate(model, size, quality, n, n_images):
+    if gemini.is_gemini(model):
+        return gemini.estimate(model, size, n, n_images)
     _, pi, po = price(model)
     out = OUT_TOKENS.get(quality or "auto", 4160) * area_factor(size) * n
     return out * po / 1e6 + n_images * 6000 * pi / 1e6 + 0.002
@@ -70,6 +80,8 @@ def spent(prefix=None):
 def cost_from_usage(model, usage, fallback):
     if not usage:
         return fallback
+    if gemini.is_gemini(model):
+        return gemini.cost(model, usage)
     pt, pi, po = price(model)
     det = usage.get("input_tokens_details") or {}
     txt = det.get("text_tokens", usage.get("input_tokens", 0) if not det else 0)
@@ -94,6 +106,8 @@ def read_stream(r):
 
 
 def call(kind, model, prompt, size, quality, background, n, images, mask, input_fidelity, extra, stream=0):
+    if gemini.is_gemini(model):
+        return gemini.call(kind, model, prompt, size, quality, background, n, images, mask, input_fidelity, extra, stream)
     headers = {"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"]}
     params = {"model": model, "prompt": prompt, "n": n}
     opt = {"size": size, "quality": quality, "background": background, "moderation": "low",
@@ -148,7 +162,7 @@ def call(kind, model, prompt, size, quality, background, n, images, mask, input_
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["gen", "edit", "spend"])
+    ap.add_argument("cmd", choices=["gen", "edit", "spend", "models"])
     ap.add_argument("--tag")
     ap.add_argument("--model", default="gpt-image-1.5")
     ap.add_argument("--prompt"); ap.add_argument("--prompt-file")
@@ -160,11 +174,15 @@ def main():
     ap.add_argument("--mask")
     ap.add_argument("--input-fidelity", default=None)
     ap.add_argument("--out")
+    ap.add_argument("--aspect", default=None, help="Gemini only: aspect ratio W:H with --size 1K/2K/4K/8K")
     ap.add_argument("--stream", type=int, default=0, help="streamed response with N partial images (1-3; needs --n 1)")
     a = ap.parse_args()
     if a.stream and a.n != 1:
         raise SystemExit("--stream needs --n 1")
 
+    if a.cmd == "models":
+        gemini.models()
+        return
     if a.cmd == "spend":
         by = {}
         for r in ledger():
@@ -179,7 +197,8 @@ def main():
     prompt = a.prompt or Path(a.prompt_file).read_text(encoding="utf-8")
     est = estimate(a.model, a.size, a.quality, a.n, len(a.image))
     res, err, latency, rl_wait, dropped = call(a.cmd, a.model, prompt, a.size, a.quality, a.background, a.n,
-                                               a.image, a.mask, a.input_fidelity, None, a.stream)
+                                               a.image, a.mask, a.input_fidelity,
+                                               {"aspect_ratio": a.aspect} if a.aspect else None, a.stream)
     usage = (res or {}).get("usage")
     usd = cost_from_usage(a.model, usage, est) if res else 0.0
     files = []

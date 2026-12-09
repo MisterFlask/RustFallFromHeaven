@@ -112,9 +112,39 @@ draws). Changes made here since the package arrived:
 ```bash
 pip install pillow numpy scipy requests
 export OPENAI_API_KEY=sk-...                 # PowerShell: $env:OPENAI_API_KEY="sk-..."
+export GEMINI_API_KEY=...                    # only for --model gemini-* (Nano Banana 3)
 cd ffh-art-mode-m7
 python m7.py unit --name unit_test --desc "a test" --dry-run   # prints prompt + image list, no API call
 ```
+
+### Google Gemini: Nano Banana 3
+
+Any `--model` starting with `gemini` or `nano-banana` goes to `lib/gemini.py` instead of OpenAI. It works
+with `imggen.py`, `m7.py`, `leaders.py` and `ui.py` alike, and needs `GEMINI_API_KEY` (no OpenAI key).
+
+```bash
+python lib/imggen.py models     # image models this key can use; the default is marked
+python lib/imggen.py gen --tag test/gemini --model gemini-nano-banana-3 --size 1K --aspect 16:9 \
+    --prompt "..." --out work/test/a.png
+python leaders.py gen --keys alexis --n 3 --model gemini-nano-banana-3
+```
+
+How it differs from the OpenAI path (checked against the live API on 9 Dec 2026):
+- `--size` takes `1024x1024`-style sizes as before, or `1K`/`2K`/`4K`/`8K`; only these four take `--aspect W:H`.
+- `--background transparent` gives a PNG with real alpha. The ledger row's `meta.no_alpha` is true if it
+  didn't. Other images come back as JPEG; they are always saved as PNG.
+- `--n N` makes N calls, one image each (the model refuses more than one candidate per call).
+- `--quality`, `--mask`, `--input-fidelity` and `--stream` are ignored and listed in `dropped_params`.
+- Reference images (`--image`) are sent inline ahead of the prompt; there is no separate edit endpoint.
+- Measured: 1,120 image tokens per image at 1K or 1024x1024, 1,680 at 2K, 7–13 s per call (38 s for two
+  edits with the unit anchor sheet). The model also thinks before drawing: 575–2,900 thought tokens per call.
+- **Cost.** `GEMINI_PRICE` in `lib/gemini.py` sets image output at $30 per 1M tokens, which gives the
+  expected $0.034 per 1K image and $0.050 per 2K image. The API returns no prices, so the input and
+  thinking rates ($2 and $12 per 1M) are pessimistic guesses. Thinking can double a call's logged cost.
+  Correct the rates from the Google billing page when it is known.
+
+**Agents:** send every image you make this way to the owner in chat (a downscaled JPEG or PNG composite is fine,
+transparent sprites on magenta), so it can be seen on a phone.
 
 **Spend.** Every call is logged in `spend.jsonl` under a tag (`m7/units`, `ui/leaders`, ...), its cost
 estimated from the API's token usage and the price table in `lib/imggen.py` (deliberately pessimistic).
@@ -423,7 +453,7 @@ python m7.py feature --name feat_jungle --width 186 \
   - If art still gets damaged, the art itself is near-#FF00FF. Re-prompt with violet and rose-pink, or use `--key '#00ffff'`.
 - **Sprite floats above its anchor:** `m7.py` re-trims and re-places after clean-up; the geometry check reports `bottom_row`.
 - **Fake checkerboard background:** M7 never uses `--background transparent`. Always flat magenta (or `--key`).
-- **A model call fails:** `lib/imggen.py` retries on 429 and 5xx errors and drops unsupported parameters on a 400. Check `work/<name>/calls.jsonl` and `spend.jsonl`.
+- **A model call fails:** `lib/imggen.py` (and `lib/gemini.py`) retries on 429 and 5xx errors and drops unsupported parameters on a 400. Check `work/<name>/calls.jsonl` and `spend.jsonl`.
 
 ## Provenance
 

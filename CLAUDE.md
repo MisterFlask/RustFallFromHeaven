@@ -125,6 +125,14 @@ Full AI design principles, the 7-step measurement loop, and probe rules live in 
 - **Calculated numbers show their math** (`docs/PLAY_DESIGN.md` §4.9): write breakdown lines next
   to the formula in `ffh-core` (`*_calc`), send as `calc`, and render via `app/calc.js`.
 
+## Generating images
+
+- `tools/m7/lib/imggen.py` (and `m7.py`, `leaders.py`, `ui.py` on top of it) calls the image models.
+  `--model gemini-nano-banana-3` uses Google's Nano Banana 3 with `GEMINI_API_KEY`; the default
+  OpenAI models use `OPENAI_API_KEY`. Usage and differences are in `tools/m7/README.md` ("Google Gemini: Nano Banana 3").
+- **Send every image you generate to the owner in chat** (`SendUserFile`, display `render`), downscaled
+  and with transparent sprites shown on a flat colour, so it can be seen on a phone.
+
 ## Show UI changes in a screenshot
 
 - **HD-2D is the primary renderer; isometric is deprecated and frozen pending removal**
