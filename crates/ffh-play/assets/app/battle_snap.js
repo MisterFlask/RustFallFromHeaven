@@ -58,7 +58,7 @@
 
 import { kindOf, kindKey, dmgText, spellName } from "./battle_log.js";
 import { drawPicX, leanTurn, silhouette, impactPic, spellPic, camToWorld, STRIKE_HIT, FRAME_W, FRAME_H, SPELL_CARDS } from "./battle_stage.js";
-import { WIND, fxOf, isCharm, charmEffect, windOf, handOf, sigil, gather, flight, impact, charmMark } from "./battle_spellfx.js";
+import { WIND, fxOf, isCharm, charmEffect, windOf, handOf, ring, orb, gather, flight, impact, charmMark } from "./battle_spellfx.js";
 
 /** ms of stillness before a ranged action's or a heal's contact frame (the snap needs a still
  *  frame to contrast with). */
@@ -86,7 +86,16 @@ export const impactOf = (P) => (P?.snap && P.ranged ? P.card ?? (P.spell && SPEL
 /** Whether card `card` appears in place on its target (a spell's: it does not fly in). */
 const stillCard = (card) => typeof card === "string" && card.startsWith("spell_");
 /** Cards drawn facing right, mirrored for a blow toward the left. */
-const DIRECTED_CARDS = new Set(["hawk"]);
+const DIRECTED_CARDS = new Set(["hawk", "arrows", "javelin"]);
+
+/** The caption over the field while event `e` acts: the attack's name, or null for a plain strike or
+ *  shot (a defensive strike is a shot) and for a charm (its name is over the units it lands on). */
+export function captionOf(e) {
+  if (!e || e.kind === "DefStrike" || isCharm(e)) return null;
+  const k = kindKey(e.kind);
+  if (k === "Spell") return spellName(e.spell);
+  return k === "Strike" || k === "Shoot" || k === "None" ? null : k;
+}
 /** How the card arrives (ms at 1x): its approach decays as exp(-t / BRAKE), so it covers most of
  *  the way in the first two frames and then all but stops; it starts ARRIVE px back along the line
  *  of the blow and RISE px up, a third larger (GROW), trailing ghosts while it is still fast, then
@@ -519,6 +528,8 @@ function clean(p) {
 }
 
 const FONT = "Herald, Georgia, serif";
+/** Where the caption's plaque stands (frame px: its centre), under the top panels. */
+const CAPTION = { x: FRAME_W / 2, y: 112 };
 
 /** How role `r` is drawn on the impact frame (`flat`): the attacker an ink cut-out, the struck
  *  white ones edged in `col`, the rest as they are (null). */
@@ -530,7 +541,8 @@ function solidOf(r, flat, col) {
 export class Snap {
   /** `env`, the watch screen's battle: `feet(b)` -> [x, y] (its cell now, the knock-backs so far
    *  included), `onField(b)`, `large(b)`, `side(b)`, `pic(b, anim, ms, loop)` -> a picture (its
-   *  sprite when it has no such strip) or null, `animated(b)`, `flip(b)` (drawn mirrored),
+   *  sprite when it has no such strip) or null, `animated(b)`, `card(b)` (the impact card every blow
+   *  of its lands as) and `shot(b)` (the one its shots and bombards land as), `flip(b)` (drawn mirrored),
    *  `leftArt(b)` (its art faces left: a lean follows the way it faces as drawn, `leanTurn`),
    *  `bar(b)` -> `{hp, max}` (null: no bar), `reduced()` (reduced motion). */
   constructor(env) {
@@ -546,8 +558,10 @@ export class Snap {
   /** Stages event `e`, the log's `seq`th, starting at replay time `now`; returns its plan
    *  (`planOf`: times after `now`). */
   begin(e, now, seq) {
-    const card = e.actor !== null && e.actor !== undefined ? this.env.card?.(e.actor) ?? null : null;
     const env = this.env;
+    const actor = e.actor !== null && e.actor !== undefined ? e.actor : null;
+    const ranged = stagedKind(e) === "Shoot" || stagedKind(e) === "Bombard";
+    const card = actor === null ? null : env.card?.(actor) ?? (ranged ? env.shot?.(actor) : null) ?? null;
     const maxOf = (b) => (b !== null && b !== undefined ? env.bar(b)?.max ?? null : null);
     const P = planOf(e, card, maxOf(primaryOf(e)));
     this.cur = null;
@@ -558,7 +572,7 @@ export class Snap {
     };
     const S = stageOf(e, at, (seq + 1) * 7919 + (e.actor ?? 0) * 131 + 17, card);
     const L = env.limits?.() ?? ZOOM;
-    if (S) this.cur = { e, t0: now + P.impact, ...S, L, Z: zoomOf(S, env.reduced(), L) };
+    if (S) this.cur = { e, t0: now + P.impact, ...S, L, Z: zoomOf(S, env.reduced(), L), caption: captionOf(e) };
     return P;
   }
 
@@ -600,14 +614,18 @@ export class Snap {
   drawOver(stage, now, wall) {
     const ph = this.phase(now);
     if (!ph) return;
-    if (ph.pre) return this.cur.P.melee ? this.drawDash(stage, ph, wall) : this.drawWindup(stage, ph, wall);
+    if (ph.pre) {
+      if (this.cur.P.melee) this.drawDash(stage, ph, wall);
+      else this.drawWindup(stage, ph, wall);
+      return this.drawCaption(stage, ph);
+    }
     const C = this.cur;
     const g = stage.g;
     const [sx, sy] = (this.shake(now) ?? [0, 0]).map(Math.round);
     // the impact frame: the opening of a crit's or a kill's hit-stop
     const flat = C.P.shade && ph.t < Math.min(C.P.stop, 80) && !this.env.reduced();
     const Z = this.zoom(ph);
-    if (Z) return this.drawClose(stage, ph, wall, sx, sy, flat, Z);
+    if (Z) return this.drawClose(stage, ph, wall, sx, sy, flat, Z), this.drawCaption(stage, ph);
     g.save();
     stage.base();
     if (flat) this.drawBurst(stage, g, sx, sy);
@@ -623,6 +641,53 @@ export class Snap {
     this.drawMarks(pixLayer(sx, sy), ph, g);
     blit(stage);
     this.drawTexts(g, ph);
+    g.restore();
+    this.drawCaption(stage, ph);
+  }
+
+  /** The attack's name (`captionOf`) on a plaque at the top of the field, from the action's start
+   *  through its hold: it pops in, holds and fades over the return. In frame coordinates. */
+  drawCaption(stage, ph) {
+    const text = this.cur.caption;
+    if (!text) return;
+    const g = stage.g;
+    const n = stage.n || 1;
+    // ms since the action began: into its windup or dash-in, else from its lead
+    const since = ph.pre ? ph.u * this.cur.P.pre : this.cur.P.pre + ph.t;
+    const pop = since < 110 ? 1.25 - 0.25 * ease.outBack(since / 110) : 1;
+    g.save();
+    g.setTransform(n, 0, 0, n, 0, 0);
+    g.globalAlpha = ph.pre || ph.hold ? Math.min(1, since / 60) : ph.k;
+    g.font = `700 26px ${FONT}`;
+    const w = Math.ceil(g.measureText(text).width) + 56;
+    const hh = 22;
+    g.translate(CAPTION.x, CAPTION.y);
+    g.scale(pop, pop);
+    // a plaque like the panels': navy, a gold edge, pointed ends, a fine inner line
+    g.beginPath();
+    g.moveTo(-w / 2 - 14, 0);
+    g.lineTo(-w / 2, -hh);
+    g.lineTo(w / 2, -hh);
+    g.lineTo(w / 2 + 14, 0);
+    g.lineTo(w / 2, hh);
+    g.lineTo(-w / 2, hh);
+    g.closePath();
+    g.fillStyle = "rgba(12, 18, 52, 0.94)";
+    g.fill();
+    g.lineWidth = 3;
+    g.strokeStyle = "#d9ae4f";
+    g.stroke();
+    g.lineWidth = 1;
+    g.strokeStyle = "rgba(255, 230, 160, 0.45)";
+    g.strokeRect(-w / 2 + 6, -hh + 5, w - 12, 2 * hh - 10);
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.lineJoin = "round";
+    g.lineWidth = 5;
+    g.strokeStyle = "rgba(8, 6, 18, 0.95)";
+    g.strokeText(text, 0, 1);
+    g.fillStyle = "#ffe7a6";
+    g.fillText(text, 0, 1);
     g.restore();
   }
 
@@ -656,8 +721,11 @@ export class Snap {
     g.restore();
   }
 
-  /** A spell's windup (battle_spellfx.js): the caster on its cell, a sigil opening under it and
-   *  its element gathering to its hand, then the spell's flight to its targets. */
+  /** A spell's windup (battle_spellfx.js; the owner's pick of 2026-12-09, "rune ring + charge orb"):
+   *  the field dims; a rune ring draws itself round the caster's feet; the caster lifts and raises its
+   *  hands, its element gathering to them as an orb swells there, crackling; at the flight's start the
+   *  orb collapses into a flare and the spell flies to its targets (a charm, which does not fly, lands
+   *  on the flare). */
   drawWindup(stage, ph, wall) {
     const C = this.cur;
     const ar = C.roles.get(C.e.actor);
@@ -666,16 +734,32 @@ export class Snap {
     const st = fxOf(C.e);
     const { g: w, f } = windOf(ph.u);
     const tw = ph.u * C.P.pre;
+    const [fx, fy] = ar.home;
+    const lift = Math.round(6 * ease.out(Math.min(1, w / 0.9)));
+    const A = [fx, fy - lift];
     g.save();
+    // the field drops a little into the dark (none under reduced motion: no flashes)
+    if (!this.env.reduced()) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = `rgba(6, 4, 18, ${0.26 * ease.out(Math.min(1, ph.u / 0.3))})`;
+      g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+    }
     stage.base();
-    sigil(pixLayer(0, 0), g, ar.home[0], ar.home[1], 10 + 22 * w, Math.min(1, w * 2), tw, st);
+    ring(pixLayer(0, 0), g, fx, fy, w, tw, st);
     blit(stage);
     stage.base();
-    const { pic, po } = this.dashPic(ar, ph, wall);
-    if (pic) this.drawFig(stage, g, ar, pic, ar.home, po, breath(ar.b, this.env.side(ar.b), wall), 1, null);
+    // idle, then its attack pose (its hands raised) under a growing glow
+    const raised = w >= 0.35 ? (w - 0.35) / 0.65 : -1;
+    let pic = null;
+    let po = { anim: null, ms: 0, lean: 0, scale: 1, tint: null, tintA: 0, glow: null };
+    if (raised >= 0) ({ pic, po } = this.dashPic(ar, ph, wall));
+    if (raised >= 0 && po.anim === "attack") Object.assign(po, { tint: st.light, tintA: 0.35 * raised, glow: raised > 0.3 ? st.light : null });
+    if (!pic) pic = this.env.pic(ar.b, this.env.animated(ar.b) ? "idle" : null, wall + ar.b * 137, true);
+    if (pic) this.drawFig(stage, g, ar, pic, A, po, breath(ar.b, this.env.side(ar.b), wall), 1, null);
     const h = pixLayer(0, 0);
-    const hand = handOf(ar.home, C.dir);
-    gather(h, g, st, ar.home, hand, w, tw, C.seed);
+    const hand = handOf(A, C.dir);
+    gather(h, g, st, A, hand, w, tw, C.seed);
+    orb(h, g, st, hand, w, f, tw, C.seed);
     if (f > 0 && !C.P.charm) flight(h, g, st, hand, this.torsos(), C.dir, f, tw, { proj: spellPic(C.P.fx, "proj") }, C.seed, this.sky());
     blit(stage);
     g.restore();
@@ -974,8 +1058,8 @@ export class Snap {
     // the shot, already arriving as a streak (on the trajectory the flight had: arrows arc low,
     // stones high, spells flat)
     const card = impactOf(P);
-    // a spell's: the caster's sigil fading under it, then the element on each target
-    if ((P.spell || P.charm) && mine && ar) sigil(g, soft, ar.home[0], ar.home[1], 32, 1 - ph.c * 0.7 - (ph.hold ? 0 : ph.q), tm + P.pre, fxOf(C.e));
+    // a spell's: the caster's rune ring fading under it, then the element on each target
+    if ((P.spell || P.charm) && mine && ar) ring(g, soft, ar.home[0], ar.home[1], 1, tm + P.pre, fxOf(C.e), 1 - ph.c * 0.7 - (ph.hold ? 0 : ph.q));
     if (P.spell || P.charm) {
       const st = fxOf(C.e);
       const top = this.sky();

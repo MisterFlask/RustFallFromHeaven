@@ -501,6 +501,15 @@ of 23.
   (the rubble is 100×92; its stones cover the lower body and the head shows above). A fire pillar or an explosion can
   instead come from one image-model call, as the spike's did, shrunk to this pixel size and keyed. Put the card in
   front of the target where it covers it and behind where it frames it.
+- **Image-model cards** (9 December 2026; `lib/gemini_cards.py`): the five spell cards (fire, frost, lightning,
+  death, holy) and the arrows, javelins and cannon shot came from Nano Banana 3, one call each, with the rubble over a
+  knight at 6x as the only reference image (`spellfx/gemini/ref_rubble.png`) and a prompt naming its pixel size and
+  shading: every one of 16 trial calls matched the sprites' grid and outline well enough to ship, at about $0.06 and
+  15 s a call. It answers with real transparency. `cut` samples the raw at its block centres (a box shrink smears the
+  model's coarse pixels) down to about the target's size (100 px across, 128 tall for the pillars) and splits a card
+  with smoke into two layers by colour (grey mid-tones behind the target, the fire and the ball in front). The kept
+  raws are committed as palette PNGs, so the cut is reproducible. What to watch: arrows read as clutter at six shafts
+  (three ship), and a card as big as the target hides it (the miasma, drawn smaller, at 84 px).
 - **What failed in the prototype:** the first dust was round blobs and read as a teddy bear's head. Plumes (blobs
   stretched upward, with noise on the edge) read as dust. Stones shrunk below about 80% of the drawing lose their
   outlines: draw them at the size they show.
@@ -509,11 +518,11 @@ of 23.
 - `KEY_POSES` in `app/key_poses.js` (written by `lib/pose_batch.py install`, from the files in `app/pose`): which
   units have which pose. A unit with only one of the two poses falls back to a lean for the other. A pose larger than
   160x128 (a big unit) is drawn with its feet at its own bottom centre, 2 px up.
-- `IMPACT_CARDS` in `app/battle_snap.js`: by staged action kind, `{ Bombard: "rubble" }`. Every bombard lands as the
-  rubble for now (cannons too). Spells are keyed by their look instead (`app/battle_spellfx.js` `FX`: fire, frost,
+- `IMPACT_CARDS` in `app/battle_snap.js`: by staged action kind, `{ Bombard: "rubble" }`: a bombard without a card of
+  its unit's lands as the rubble. Spells are keyed by their look instead (`app/battle_spellfx.js` `FX`: fire, frost,
   lightning, death, holy, nature, water, arcane, starfall): `app/fx/spell_<look>_back.png`, `_front.png` (the card,
   which appears in place on each unit struck, no flight) and `_proj.png` (the projectile, drawn facing right), listed
-  in `SPELL_CARDS` in `app/battle_stage.js`. A look without them is drawn (its flight and impact marks). Add the card's name to `IMPACT_CARDS` in
+  in `SPELL_CARDS` (the cards) and `SPELL_PROJS` (the projectiles) in `app/battle_stage.js`. A look without them is drawn (its flight and impact marks). Add the card's name to `IMPACT_CARDS` in
   `battle_stage.js` as well (the list of files it loads).
 - `UNIT_CARDS` in `app/battle_stage.js`, by unit type: `{ UNIT_RANGER: "hawk" }`. A unit with a card of its own lands
   every blow as it, and its blows are staged as shots: it stays on its cell (stepping 6 px into the release) instead of
@@ -522,28 +531,28 @@ of 23.
   below). The card is the hawk's own strike frame diving talons first, with loose feathers behind the target. Claw
   rakes under the talons were tried and dropped: the owner found the card stronger without them. A unit without an
   attack pose keeps its sprite (the lizardman ranger's art still shows its hawk on its shoulder).
-- `DIRECTED_CARDS` in `app/battle_snap.js`: cards drawn facing right (the hawk), mirrored about their own centre for a
-  blow toward the left. The rubble is not directed.
+- `RANGED_CARDS` in `app/battle_stage.js`, by unit type: the card a unit's shots and bombards (only those) land as:
+  `arrows` for the 14 bow and crossbow units, `javelin` for the javelin thrower, `cannonshot` for the two cannons. A
+  horse archer's charge stays a charge.
+- `DIRECTED_CARDS` in `app/battle_snap.js`: cards drawn facing right or down-right (the hawk, the arrows, the
+  javelins), mirrored about their own centre for a blow toward the left. The rubble is not directed.
 - `crates/ffh-play/build.rs` embeds `app/pose` and `app/fx` (the server and the static site); new files there need
   nothing else. The timings live in `planOf` (the hold by kind) and `CARD` (the arrival).
 
 **Key frames still to make** (the plan of 5 November 2026; tick them off here). In battle, a unit with neither strips
 nor key poses still leans its sprite, and a shot or a spell still arrives as a streak. In order:
 
-1. *Impact cards for the spells* (the abrupt kind: on the target at once, no travel; needs the in-place option
-   above). Every caster in battle casts one of these, so each card is seen often. Fireball: a fire burst. Maelstrom: a
-   lightning bolt striking down. Ring of Flames: a ring of flame pillars. Snowfall and Greater Snowfall: ice shards in a
-   snow burst. Contagion and Wither: a sickly miasma with a skull's shape in it. Crown of Brilliance: a pillar of holy
-   light. The magic bolt (casters without a battle spell): a small lilac arcane burst. Key them by `e.spell` (the log
-   names it; the bolt has none).
+1. ~~*Impact cards for the spells*~~: done for five looks (9 December 2026; `lib/gemini_cards.py`): fire (a fire
+   burst), frost (ice shards in a snow burst), lightning (a bolt striking down), death (a sickly miasma with a skull's
+   shape in it) and holy (a pillar of light), keyed by the spell's look, not its name. Still open: nature, water,
+   arcane (the magic bolt: a small lilac burst) and starfall, which are drawn.
 2. ~~*The ranger's hawk*~~: done (5 November 2026; `UNIT_CARDS` above). Still open: his `hit` pose (he leans), and
    the same for the beastmaster and the hunter if their art carries a bird.
    The scout has an attack pose too (a sword lunge; prompt only, above).
-3. *Shots:* arrows (archer, longbowman, crossbowman, marksman and the like: a sheaf of shafts striking), a thrown
-   javelin (javelin thrower), a sling stone (dwarven slinger) and a musket's smoke and flash (arquebus). One per
-   kind of missile, keyed by the shooter's unit. 14 archer units.
-4. *The other siege cards:* the cannon and dwarven cannon (an iron shot's burst: smoke and a flash of fire), the
-   battering ram (splintered timbers). The trebuchet keeps the rubble. Key them by the actor's unit.
+3. *Shots:* ~~arrows~~ and ~~javelins~~ done (9 December 2026; `RANGED_CARDS`). Still open: a sling stone (dwarven
+   slinger, the fawn) and a musket's smoke and flash (arquebus, Teutorix).
+4. *The other siege cards:* ~~the cannons' shot~~ done (9 December 2026). Still open: the battering ram (splintered
+   timbers). The catapult and the trebuchet keep the rubble.
 5. ~~*Key poses (`attack`, `hit`) for every unit*~~: done (5 November 2026): all 353 land units without strips, by
    sprite sheets (`lib/pose_sheet.py`, above), reviewed by eye at small scale; `app/key_poses.js` lists them. Still
    open: a closer pass for misses (redo a unit with `lib/prompt_pose.py` locally, or its sheet), and the ships.

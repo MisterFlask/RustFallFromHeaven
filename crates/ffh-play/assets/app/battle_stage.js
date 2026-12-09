@@ -47,14 +47,26 @@ export const ANIMS = {
 // sprite, `attack` (held while it strikes, shoots, bombards or casts, when it has no strips) and
 // `hit` (held while it is struck).
 /** The impact cards the client ships (each a `back` layer, drawn behind the target, and a `front`). */
-export const IMPACT_CARDS = ["rubble", "hawk"];
-/** The spell looks (battle_spellfx.js `FX`) with art of their own in app/fx: a projectile and an
- *  impact card (`spell_<fx>_proj|back|front.png`, anim-sprint/lib/spell_fx.py). The others are
- *  drawn. */
-export const SPELL_CARDS = [];
+export const IMPACT_CARDS = ["rubble", "hawk", "arrows", "javelin", "cannonshot"];
+/** The spell looks (battle_spellfx.js `FX`) with an impact card of their own in app/fx
+ *  (`spell_<fx>_back|front.png`, anim-sprint/lib/gemini_cards.py), and those with a projectile
+ *  (`spell_<fx>_proj.png`, anim-sprint/lib/spell_fx.py). The others are drawn. */
+export const SPELL_CARDS = ["fire", "frost", "lightning", "death", "holy"];
+export const SPELL_PROJS = [];
 /** Units whose every blow lands as their own impact card, by unit type: the ranger's hawk strikes
  *  for him (he stays on his cell, as a shooter does). */
 const UNIT_CARDS = { UNIT_RANGER: "hawk" };
+/** The cards units' shots and bombards land as, by unit type (anim-sprint/lib/gemini_cards.py): the bows'
+ *  and crossbows' arrows, the javelin thrower's javelins, the cannons' shot. Their other actions (a
+ *  horse archer's charge) are staged as usual; a bombard without one lands as the rubble. */
+const RANGED_CARDS = {
+  ...Object.fromEntries(
+    ["ARCHER", "ARCHER_SCORPION_CLAN", "LONGBOWMAN", "FIREBOW", "CROSSBOWMAN", "FLURRY", "MARKSMAN", "ARTHENDAIN", "FROSTLING_ARCHER", "HORSE_ARCHER", "CAMEL_ARCHER", "CENTAUR_ARCHER", "FYRDWELL", "LIZARDMAN_RANGER"].map((u) => [`UNIT_${u}`, "arrows"]),
+  ),
+  UNIT_JAVELIN_THROWER: "javelin",
+  UNIT_CANNON: "cannonshot",
+  UNIT_DWARVEN_CANNON: "cannonshot",
+};
 /** ms from the start of the strike strip to its blow (the frame the hit lands on). */
 export const STRIKE_HIT = 430;
 const ANIM_FRAME = { w: 160, h: 128, ax: 80, ay: 126 };
@@ -233,7 +245,7 @@ export function figOf(f, sides) {
   if (own) keys.unshift(`unit_${own.replace(/^UNIT_/, "").toLowerCase()}`);
   const key = keys.find((k) => SPRITES[k]) ?? "unit_swordsman";
   const short = key.replace(/^unit_/, "");
-  fig = { key, dye: dyeFor(key, civ), anim: ANIM_SETS[short] ? short : null, short, poses: new Set(KEY_POSES[short] ?? []), card: (own && UNIT_CARDS[own]) || null, left: FACES_LEFT.has(short) };
+  fig = { key, dye: dyeFor(key, civ), anim: ANIM_SETS[short] ? short : null, short, poses: new Set(KEY_POSES[short] ?? []), card: (own && UNIT_CARDS[own]) || null, shot: (own && RANGED_CARDS[own]) || null, left: FACES_LEFT.has(short) };
   FIGS.set(f, fig);
   return fig;
 }
@@ -246,6 +258,9 @@ export const keyPoses = (sides) => (f) => figOf(f, sides).poses;
 
 /** Fighter `f`'s own impact card (its blows land as it, from its cell), or null. */
 export const unitCard = (sides) => (f) => figOf(f, sides).card;
+
+/** The card fighter `f`'s shots and bombards land as (`RANGED_CARDS`), or null. */
+export const unitShot = (sides) => (f) => figOf(f, sides).shot;
 
 const DRY = /PLAINS|DESERT|BURNING_SANDS|BROKEN_LANDS|FIELDS_OF_PERDITION|CRATER/;
 const COLD = /TUNDRA|SNOW/;
@@ -291,7 +306,8 @@ export function loadArt({ fighters, plot, from, sides }) {
     for (const k of fig.poses) jobs.push(loadImage(dyedKey(fig, `pose:${fig.short}:${k}`), poseUrl(fig.short, k), fig.dye));
   }
   for (const c of IMPACT_CARDS) for (const l of ["back", "front"]) jobs.push(loadImage(`fx:${c}:${l}`, fxUrl(c, l)));
-  for (const c of SPELL_CARDS) for (const l of ["back", "front", "proj"]) jobs.push(loadImage(`fx:spell_${c}:${l}`, fxUrl(`spell_${c}`, l)));
+  for (const c of SPELL_CARDS) for (const l of ["back", "front"]) jobs.push(loadImage(`fx:spell_${c}:${l}`, fxUrl(`spell_${c}`, l)));
+  for (const c of SPELL_PROJS) jobs.push(loadImage(`fx:spell_${c}:proj`, fxUrl(`spell_${c}`, "proj")));
   return Promise.all(jobs);
 }
 
@@ -977,7 +993,7 @@ function scaledImage(key, im, k) {
 /** Layer `layer` ("back" or "front") of impact card `card`, or null (not loaded, or missing). */
 export const impactPic = (card, layer) => IMG.get(`fx:${card}:${layer}`) ?? null;
 
-/** A spell's picture, or null: `layer` "proj" the projectile of look `fx` (SPELL_CARDS), "icon"
+/** A spell's picture, or null: `layer` "proj" the projectile of look `fx` (SPELL_PROJS), "icon"
  *  spell `spell`'s own M7 icon (`ui_spell_<type>`), loaded on the first ask. */
 export function spellPic(fx, layer, spell = null) {
   if (layer === "icon") {
@@ -989,7 +1005,7 @@ export function spellPic(fx, layer, spell = null) {
     if (!IMG.has(key)) sprite(key);
     return IMG.get(key) ?? null;
   }
-  return SPELL_CARDS.includes(fx) ? IMG.get(`fx:spell_${fx}:${layer}`) ?? null : null;
+  return (layer === "proj" ? SPELL_PROJS : SPELL_CARDS).includes(fx) ? IMG.get(`fx:spell_${fx}:${layer}`) ?? null : null;
 }
 
 /** The last frame of the death animation (the fallen), or null when it has none. */

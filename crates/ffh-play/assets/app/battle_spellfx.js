@@ -2,12 +2,15 @@
 // lands, by its look (`e.fx`, the view's `spell_fx`: the damage type's element, else the sphere's).
 //
 // A damage spell is staged in three beats on the snap's timeline (battle_snap.js): a short
-// **windup** before the contact frame (`WIND` ms at 1x: a sigil opens under the caster and its
-// element gathers to its hand), the **flight** in the windup's last part (`FLY`: a fireball arcs,
+// **windup** before the contact frame (`WIND` ms at 1x: the field dims, a rune ring draws itself
+// round the caster's feet, the caster lifts and raises its hands, its element gathers to them as an
+// orb swells there, crackling, and collapses into a flare as the spell leaves; the owner's pick of
+// 2026-12-09), the **flight** in the windup's last part (`FLY`: a fireball arcs,
 // an ice lance flies straight, a skull weaves, a vine lashes out, a wave rolls along the ground,
 // lightning forks only at the end, holy light and falling stars come from the sky), then the
-// **impact** on each target through the held beat: an impact card (app/fx/spell_<fx>_back|front.png,
-// anim-sprint/lib/spell_fx.py) when the battle has one, over drawn marks of the element (flames,
+// **impact** on each target through the held beat: an impact card (app/fx/spell_<fx>_back|front.png:
+// fire, frost, lightning, death and holy, anim-sprint/lib/gemini_cards.py) when the battle has one,
+// over drawn marks of the element (flames,
 // ice shards, a bolt from above, rising souls, a pillar of light, thorns, a splash, a star).
 //
 // A charm or hex (a spell with no hit: `e.charm`, `e.charmed`) is cast with the same windup and
@@ -22,8 +25,8 @@
 
 /** ms of a spell's windup at 1x, from its start to its contact frame, and the flight's share of
  *  its end. */
-export const WIND = 340;
-export const FLY = 0.38;
+export const WIND = 460;
+export const FLY = 0.34;
 
 /** The looks. `rgb` the light's colour, `light` a glow, `dark` the shadow's, `motes` the drift;
  *  `gather` how the windup draws its element in, `travel` how it flies, `impact` how it lands.
@@ -75,12 +78,12 @@ export function charmEffect(c) {
  *  (0 until its start, 0..1 through it). */
 export function windOf(u) {
   const s = 1 - FLY;
-  return { g: Math.min(1, u / s), f: u <= s ? 0 : (u - s) / FLY };
+  return { g: Math.min(1, u / s), f: u <= s ? 0 : Math.min(1, (u - s) / FLY) };
 }
 
 /** Where a spell leaves its caster: its raised hand, a little toward the enemy (`dir`), at feet
  *  `A`. */
-export const handOf = (A, dir) => [A[0] + dir[0] * 14, A[1] - 68];
+export const handOf = (A, dir) => [A[0] + dir[0] * 28, A[1] - 52];
 
 /** Point `k` (0..1) along the flight of `travel` from `a` to `b` (the torsos): an arc rises, a wisp
  *  weaves, a wave keeps to the ground, the rest fly straight. */
@@ -122,44 +125,104 @@ function rnd(seed) {
 
 const px = (v) => Math.round(v);
 
-/** A sigil on the ground at feet (x, y): a ring of radius `r` squashed to the ground, two dashed
- *  rings turning opposite ways, `n` ticks; `a` its alpha, `t` ms (the turning). */
-export function sigil(g, soft, x, y, r, a, t, st) {
-  if (a <= 0 || r < 2) return;
+/** The rune ring the windup draws round the caster's feet (x, y) at its gather `w` (0..1), `t` ms
+ *  in: a pool of light, then two dotted rings drawing themselves round from the front, and six runes
+ *  riding the outer one once it is half drawn; at alpha `a` (it fades under the caster through the
+ *  hold). Hard pixels on `g`, the light on `soft`. */
+export function ring(g, soft, x, y, w, t, st, a = 1) {
+  if (w <= 0 || a <= 0) return;
   soft.save();
-  soft.globalAlpha = 0.45 * a;
-  const gr = soft.createRadialGradient(x, y, 2, x, y, r * 1.3);
-  gr.addColorStop(0, `rgba(${st.rgb}, 0.7)`);
+  soft.globalAlpha = a;
+  soft.globalCompositeOperation = "lighter";
+  soft.translate(x, y);
+  soft.scale(1, 0.36);
+  const gr = soft.createRadialGradient(0, 0, 2, 0, 0, 64);
+  gr.addColorStop(0, `rgba(${st.rgb}, ${0.55 * Math.min(1, w)})`);
   gr.addColorStop(1, `rgba(${st.rgb}, 0)`);
   soft.fillStyle = gr;
-  soft.beginPath();
-  soft.ellipse(x, y, r * 1.3, r * 0.5, 0, 0, TAU);
-  soft.fill();
+  soft.fillRect(-64, -64, 128, 128);
   soft.restore();
   g.save();
   g.globalAlpha = a;
-  g.strokeStyle = st.light;
-  g.lineWidth = 2;
-  g.beginPath();
-  g.ellipse(px(x), px(y), r, r * 0.36, 0, 0, TAU);
-  g.stroke();
-  g.lineWidth = 1;
-  g.strokeStyle = `rgb(${st.rgb})`;
-  g.setLineDash([5, 4]);
-  g.lineDashOffset = -t / 30;
-  g.beginPath();
-  g.ellipse(px(x), px(y), r * 0.72, r * 0.26, 0, 0, TAU);
-  g.stroke();
-  g.lineDashOffset = t / 24;
-  g.beginPath();
-  g.ellipse(px(x), px(y), r * 1.12, r * 0.4, 0, 0, TAU);
-  g.stroke();
-  g.setLineDash([]);
-  // the ticks round the ring
-  g.fillStyle = st.light;
-  for (let i = 0; i < 8; i++) {
-    const q = (i / 8) * TAU + t / 700;
-    g.fillRect(px(x + Math.cos(q) * r) - 1, px(y + Math.sin(q) * r * 0.36) - 1, 3, 3);
+  const dot = (dx, dy, col) => ((g.fillStyle = col), g.fillRect(px(x + dx) - 1, px(y + dy) - 1, 2, 2));
+  const drawn = Math.min(1, w / 0.6) * TAU;
+  for (const [rx, ry, col, step] of [[RING.rx, RING.ry, st.light, 0.035], [RING.rx - 8, RING.ry - 3, `rgba(${st.rgb}, 0.8)`, 0.05]]) {
+    for (let a = 0; a < drawn; a += step) dot(Math.cos(Math.PI / 2 + a) * rx, Math.sin(Math.PI / 2 + a) * ry, col);
+  }
+  if (w > 0.3) {
+    for (let i = 0; i < 6; i++) {
+      const q = t / 260 + (i * TAU) / 6;
+      const rx = Math.cos(q) * (RING.rx - 4);
+      const ry = Math.sin(q) * (RING.ry - 1.5);
+      dot(rx, ry - 2, "#ffffff");
+      for (const o of [-2, 0, 2]) dot(rx + o, ry, st.light);
+    }
+  }
+  g.restore();
+}
+
+/** The rune ring's radii (px): it rings a unit's cell. */
+export const RING = { rx: 34, ry: 12 };
+
+/** The orb that swells in the caster's hand `h` through the gather (`w` 0..1, from 0.3), crackling
+ *  from halfway, and at the flight's start (`f`) collapses into a four-point flare, `t` ms in. A disc
+ *  of the element's colours with an ink rim and a white core, on `g`; its light on `soft`. */
+export function orb(g, soft, st, h, w, f, t, seed) {
+  const c = f > 0 ? Math.min(1, f / 0.3) : 0;
+  const r = f > 0 ? 10 * (1 - c) : w < 0.3 ? 0 : 2 + 8 * (1 - (1 - (w - 0.3) / 0.7) ** 2);
+  soft.save();
+  soft.globalCompositeOperation = "lighter";
+  const rr = 26 + 30 * Math.min(1, w);
+  const gr = soft.createRadialGradient(h[0], h[1], 1, h[0], h[1], rr);
+  gr.addColorStop(0, `rgba(${st.rgb}, ${0.75 * Math.min(1, w) * (1 - 0.6 * c)})`);
+  gr.addColorStop(1, `rgba(${st.rgb}, 0)`);
+  soft.fillStyle = gr;
+  soft.fillRect(h[0] - rr, h[1] - rr, 2 * rr, 2 * rr);
+  soft.restore();
+  g.save();
+  const disc = (rad, col) => {
+    const R2 = Math.round(rad);
+    g.fillStyle = col;
+    for (let y = -R2; y <= R2; y += 2) {
+      const half = Math.round(Math.sqrt(Math.max(0, R2 * R2 - y * y)));
+      g.fillRect(px(h[0] - half), px(h[1] + y), 2 * half || 2, 2);
+    }
+  };
+  if (r >= 1) {
+    disc(r + 2, "#0b0816");
+    disc(r, st.motes[2] ?? st.light);
+    disc(r * 0.7, st.light);
+    disc(r * 0.35, "#ffffff");
+  }
+  // crackle off it, a new set every 40 ms
+  if (w > 0.5 && f === 0) {
+    const R = rnd(seed + Math.floor(t / 40) * 101);
+    g.fillStyle = "#ffffff";
+    for (let i = 0; i < 3; i++) {
+      let [x, y] = h;
+      let a = R() * TAU;
+      for (let s = 0; s < 3; s++) {
+        const nx = x + Math.cos(a) * (r + 5);
+        const ny = y + Math.sin(a) * (r + 5);
+        for (let k = 0; k <= 1; k += 0.15) g.fillRect(px(x + (nx - x) * k), px(y + (ny - y) * k), 2, 2);
+        [x, y] = [nx, ny];
+        a += (R() - 0.5) * 1.6;
+      }
+    }
+  }
+  // the flare: two crossed diamonds, white on an ink edge, growing as the orb collapses
+  if (f > 0 && f < 0.6) {
+    const s = 6 + 40 * c;
+    const fw = Math.max(2, s * 0.14);
+    g.globalAlpha = f < 0.4 ? 1 : 1 - (f - 0.4) / 0.2;
+    g.translate(px(h[0]), px(h[1]));
+    g.rotate(Math.PI / 4);
+    const dia = (a, b) => (g.beginPath(), g.moveTo(a, 0), g.lineTo(0, b), g.lineTo(-a, 0), g.lineTo(0, -b), g.closePath());
+    g.strokeStyle = "#0b0816";
+    g.lineWidth = 2;
+    for (const [a, b] of [[s, fw], [fw, s]]) (dia(a, b), g.stroke());
+    g.fillStyle = "#ffffff";
+    for (const [a, b] of [[s, fw], [fw, s]]) (dia(a, b), g.fill());
   }
   g.restore();
 }

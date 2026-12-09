@@ -19,7 +19,7 @@
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
 import { initialState, applyEvent, logLines, viewerSide, resultWords, fates, headOf, uname, PRESS_ON } from "./battle_log.js";
-import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, figOf, pixGlyph, GLYPH, btn, add, partsEl, CHUNK, CAM_1X, WATCH_ZOOM, watchCam, camLerp } from "./battle_stage.js";
+import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, CHUNK, CAM_1X, WATCH_ZOOM, watchCam, camLerp } from "./battle_stage.js";
 import { Snap, breath, LEAD, zoomLimits } from "./battle_snap.js";
 import { sideBadge, darken } from "./banner.js";
 
@@ -84,6 +84,7 @@ function snapEnv(ctx, log) {
     animated: (b) => W.anim(W.F[b]),
     keys: (b) => keyPoses(sides)(W.F[b]),
     card: (b) => (W.F[b] ? unitCard(sides)(W.F[b]) : null),
+    shot: (b) => (W.F[b] ? unitShot(sides)(W.F[b]) : null),
     flip: (b) => faceFlip(W.F[b], sides),
     leftArt: (b) => figOf(W.F[b], sides).left,
     bar: (b) => (W.disp.status[b] === "on" ? barOf(b, W.clock) : null),

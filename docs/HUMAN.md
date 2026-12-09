@@ -1183,13 +1183,18 @@ plan's whole field at 1x and eases in over 0.9 s, before the first action, to 1.
 toward the city so it stays in the frame), the field between the side panels and the log; a battle
 replayed from a later event, and reduced motion, start there; an HP bar shows the part a blow took in cream for
 380 ms, then it shrinks away over 240 ms; CRITICAL and SLAIN under the numbers; a miss is a dodge with a whiff, a heal glows, a shot arrives
-as a streak while its shooter stays on its cell; a damage spell winds up for 0.34 s on its caster's cell (a
-sigil opens under it and its element gathers to its hand), flies by its look (the view's `spell_fx`: the damage
+as a streak while its shooter stays on its cell (a bow's or crossbow's lands as arrows, a javelin thrower's as
+javelins, a cannon's as its shot: `RANGED_CARDS`); every action but a plain strike or shot names itself on a
+plaque at the top of the field, from its start through its hold ("Charge", "Bombard", "Fireball", "Magic
+bolt"; a charm's name is over its units instead); a damage spell winds up for 0.46 s on its caster's cell (the
+field dims, a rune ring draws itself round its feet, it lifts and raises its hands, its element gathers to them
+as an orb swells and crackles there, and the orb collapses into a flare as the spell leaves; the owner's pick of
+2026-12-09 from four wind-ups tried), flies by its look (the view's `spell_fx`: the damage
 type's element, else the sphere's; a fireball arcs, an ice lance or a wave goes through the line, a skull weaves,
 a vine lashes out, lightning forks from target to target, holy light and stars come from the sky) and lands as
 its element on each unit it struck (flames, ice shards, a bolt from above, rising souls, a pillar of light,
-thorns, a splash, a star; an impact card in `app/fx/spell_<look>_*.png` when there is one,
-anim-sprint/lib/spell_fx.py); a charm or hex cast as the battle opens winds up the same way and lands on every
+thorns, a splash, a star; an impact card in `app/fx/spell_<look>_*.png` when there is one:
+fire, frost, lightning, death and holy, anim-sprint/lib/gemini_cards.py); a charm or hex cast as the battle opens winds up the same way and lands on every
 unit it charmed at once (a ring and motes rising for a charm, closing down and sinking for a hex, the spell's
 icon over each), its name and effect over them ("Quicken", "+10 evasion, +5 speed"), its line in the log
 ("Mage casts Quicken on Champion, War Elephant: +10 evasion, +5 speed."), and each unit keeps a mark left of

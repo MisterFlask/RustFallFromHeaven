@@ -36,7 +36,7 @@ test("the timing plan by kind (ms at 1x): a dash-in for melee, a hit-stop by the
   assert.deepEqual(plan(ev("Charge", [hit()])), [70, 66, 746, 240, 160, 1216]);
   assert.deepEqual(plan(ev("Shoot", [hit()])), [20, 53, 673, 240, 160, 1093]);
   // a damage spell winds up first (battle_spellfx.js)
-  assert.deepEqual(plan(ev("Spell", [hit(), hit({ target: 2 })])), [340, 53, 673, 240, 160, 1413]);
+  assert.deepEqual(plan(ev("Spell", [hit(), hit({ target: 2 })])), [460, 53, 673, 240, 160, 1533]);
   assert.deepEqual(plan(ev("Bombard", [hit()])), [20, 53, 813, 240, 160, 1233]);
   assert.deepEqual(plan(ev("Strike", [hit({ crit: true })])), [70, 130, 1180, 280, 160, 1690]);
   assert.deepEqual(plan(ev("Strike", [hit({ crit: true, killed: true })])), [70, 130, 1280, 280, 440, 2070]);
@@ -303,6 +303,33 @@ test("a unit's own card: the ranger's strike is his hawk, landing from his cell,
   // without a card a strike stays melee; a heal ignores the card
   assert.equal(S.planOf(e).melee, true);
   assert.equal(S.planOf(HEAL, "hawk").card, null);
+});
+
+test("captions: the attack's name over the field for all but a plain strike or shot", () => {
+  assert.equal(S.captionOf(ev("Spell", [hit()])), "Magic bolt");
+  assert.equal(S.captionOf(ev("Charge", [hit()])), "Charge");
+  assert.equal(S.captionOf(ev("Bombard", [hit()])), "Bombard");
+  assert.equal(S.captionOf(ev("Stab", [hit()])), "Stab");
+  for (const k of ["Strike", "Shoot", "DefStrike"]) assert.equal(S.captionOf(ev(k, [hit()])), null, k);
+  // a charm's name is over the units it lands on instead
+  assert.equal(S.captionOf(ev("Spell", [], { charm: { enemy: false }, charmed: [1] })), null);
+});
+
+test("ranged cards: a unit's shots and bombards land as its card, its other blows as usual; a spell lands as its look's", () => {
+  assert.equal(figOf({ side: 0, unit_type: "UNIT_LONGBOWMAN" }, null).shot, "arrows");
+  assert.equal(figOf({ side: 0, unit_type: "UNIT_JAVELIN_THROWER" }, null).shot, "javelin");
+  assert.equal(figOf({ side: 0, unit_type: "UNIT_CANNON" }, null).shot, "cannonshot");
+  assert.equal(figOf({ side: 0, unit_type: "UNIT_CATAPULT" }, null).shot, null, "the catapult keeps the rubble");
+  const env = { feet: (b) => [100 + 300 * b, 200], onField: () => true, large: () => false, side: (b) => b, bar: () => null, reduced: () => false, card: () => null, shot: () => "arrows" };
+  const snap = new S.Snap(env);
+  assert.equal(S.impactOf(snap.begin(ev("Shoot", [hit()]), 0, 0)), "arrows");
+  assert.equal(snap.cur.caption, null);
+  // a horse archer's charge is still a charge
+  const P = snap.begin(ev("Charge", [hit()]), 0, 1);
+  assert.deepEqual([P.melee, S.impactOf(P), snap.cur.caption], [true, null, "Charge"]);
+  // a spell's card is its look's (battle_stage.js SPELL_CARDS), drawn in place; the magic bolt has none
+  assert.equal(S.impactOf(S.planOf(ev("Spell", [hit()], { fx: "fire" }))), "spell_fire");
+  assert.equal(S.impactOf(S.planOf(ev("Spell", [hit()], { fx: "arcane" }))), null);
 });
 
 test("impact cards: a bombard lands as the rubble card, with no streak, flare or sparks; a splash's larger, over the group", () => {
