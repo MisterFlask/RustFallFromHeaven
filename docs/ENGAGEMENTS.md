@@ -263,7 +263,8 @@ it had, so every battle played the same (same seeds, same game checksums). Those
 
 Since then (each recorded in docs/PORTING.md, "Changes from FFH2"): the recon units that do not
 stab strike twice from the front and shoot once from the middle and the rear, and prefer the
-middle row, then the front, then the rear (2026-11-06).
+middle row, then the front, then the rear (2026-11-06); the Battering Ram fights as a melee unit
+(2 strike / 1 strike / 1 strike, front first) instead of bombarding from the back (2026-12-09).
 
 A unit's numbers (HP, attack, defence, magic, magic defence, accuracy, evasion, crit, speed) are its
 own stat sheet's (docs/UNIT_STATS.md; below). The sheets began as the roles' old values (HP as it

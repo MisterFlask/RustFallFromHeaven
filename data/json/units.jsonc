@@ -2321,8 +2321,8 @@
   {
     "type": "UNIT_BATTERING_RAM",
     "stats": {"hp": 40, "attack": 10, "defense": 6, "magic": 0, "magic_defense": 4, "accuracy": 85, "evasion": 0, "crit": 10, "speed": 1},
-    "engage_rows": [{"action": "NONE"}, {"action": "BOMBARD", "count": 1}, {"action": "BOMBARD", "count": 2}],
-    "engage_row_order": ["REAR", "MIDDLE", "FRONT"],
+    "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
+    "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
     "class": "UNITCLASS_BATTERING_RAM",
     "unit_combat": "UNITCOMBAT_SIEGE",
     "domain": "DOMAIN_LAND",

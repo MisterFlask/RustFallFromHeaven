@@ -524,7 +524,8 @@ of 23.
   which appears in place on each unit struck, no flight) and `_proj.png` (the projectile, drawn facing right), listed
   in `SPELL_CARDS` (the cards) and `SPELL_PROJS` (the projectiles) in `app/battle_stage.js`. A look without them is drawn (its flight and impact marks). Add the card's name to `IMPACT_CARDS` in
   `battle_stage.js` as well (the list of files it loads).
-- `UNIT_CARDS` in `app/battle_stage.js`, by unit type: `{ UNIT_RANGER: "hawk" }`. A unit with a card of its own lands
+- `UNIT_CARDS` in `app/battle_stage.js`, by unit type: `{ UNIT_RANGER: "hawk", UNIT_BATTERING_RAM: "ram" }` (the ram fights as a melee unit since
+  2026-12-09; its card is its own head driving in). A unit with a card of its own lands
   every blow as it, and its blows are staged as shots: it stays on its cell (stepping 6 px into the release) instead of
   lunging across the field, and its strike's timing stays a strike's. The ranger's hawk is the first. His attack
   pose is his arm raised and flung toward the target, hand open, the hawk just launched (`lib/ranger_launch.py`,
@@ -533,7 +534,7 @@ of 23.
   attack pose keeps its sprite (the lizardman ranger's art still shows its hawk on its shoulder).
 - `RANGED_CARDS` in `app/battle_stage.js`, by unit type: the card a unit's shots and bombards (only those) land as:
   `arrows` for the 14 bow and crossbow units, `javelin` for the javelin thrower, `sling` for the two slingers and the
-  fawn, `musket` for the arquebus and Teutorix, `cannonshot` for the two cannons, `ram` for the battering ram. A horse
+  fawn, `musket` for the arquebus and Teutorix, `cannonshot` for the two cannons. A horse
   archer's charge stays a charge.
 - `DIRECTED_CARDS` in `app/battle_snap.js`: cards drawn facing right or down-right (the hawk, the arrows, the
   javelins, the sling stones, the musket ball, the ram), mirrored about their own centre for a blow toward the left. The rubble is not directed.

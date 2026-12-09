@@ -321,7 +321,8 @@ test("ranged cards: a unit's shots and bombards land as its card, its other blow
   assert.equal(figOf({ side: 0, unit_type: "UNIT_CANNON" }, null).shot, "cannonshot");
   assert.equal(figOf({ side: 0, unit_type: "UNIT_SLINGER" }, null).shot, "sling");
   assert.equal(figOf({ side: 0, unit_type: "UNIT_ARQUEBUS" }, null).shot, "musket");
-  assert.equal(figOf({ side: 0, unit_type: "UNIT_BATTERING_RAM" }, null).shot, "ram");
+  // the battering ram strikes as a melee unit: its every blow is its card, as the ranger's hawk
+  assert.deepEqual([figOf({ side: 0, unit_type: "UNIT_BATTERING_RAM" }, null).card, figOf({ side: 0, unit_type: "UNIT_BATTERING_RAM" }, null).shot], ["ram", null]);
   assert.equal(figOf({ side: 0, unit_type: "UNIT_CATAPULT" }, null).shot, null, "the catapult keeps the rubble");
   const env = { feet: (b) => [100 + 300 * b, 200], onField: () => true, large: () => false, side: (b) => b, bar: () => null, reduced: () => false, card: () => null, shot: () => "arrows" };
   const snap = new S.Snap(env);

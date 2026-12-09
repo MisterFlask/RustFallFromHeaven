@@ -1184,8 +1184,8 @@ toward the city so it stays in the frame), the field between the side panels and
 replayed from a later event, and reduced motion, start there; an HP bar shows the part a blow took in cream for
 380 ms, then it shrinks away over 240 ms; CRITICAL and SLAIN under the numbers; a miss is a dodge with a whiff, a heal glows, a shot arrives
 as a streak while its shooter stays on its cell (a bow's or crossbow's lands as arrows, a javelin thrower's as
-javelins, a slinger's as stones, an arquebus's as a musket ball's flash, a cannon's as its shot, a battering ram's
-as splintered timber: `RANGED_CARDS`); every action but a plain strike or shot names itself on a
+javelins, a slinger's as stones, an arquebus's as a musket ball's flash, a cannon's as its shot: `RANGED_CARDS`; a battering
+ram stays on its cell too, and every blow of its lands as its iron-capped head driving in: `UNIT_CARDS`); every action but a plain strike or shot names itself on a
 plaque at the top of the field, from its start through its hold ("Charge", "Bombard", "Fireball", "Magic
 bolt"; a charm's name is over its units instead); a damage spell winds up for 0.46 s on its caster's cell (the
 field dims, a rune ring draws itself round its feet, it lifts and raises its hands, its element gathers to them

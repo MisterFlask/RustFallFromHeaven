@@ -91,6 +91,11 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **The Battering Ram fights as a melee unit** (the owner's decision, 2026-12-09): in a formation
+  battle it strikes twice from the front row and once from the middle or the rear, and prefers the
+  front, as the melee units do; it used to bombard from the back (the siege engines' rows). It is
+  still a siege unit everywhere else: its unit combat, its bombard of a city's guards (rate 25) and
+  how it is made (a Khazad melee unit in a forest, with Engineering) are unchanged.
 - **Bound summons** (the owner's decisions, 2026-12-08; docs/ENGAGEMENTS.md, "Summons"): a
   caster uses exactly one summon, bound to it: its strongest by default, the one its owner binds on
   the unit panel (Bind, at no move or cast), none once released (Release). It keeps its automatic
