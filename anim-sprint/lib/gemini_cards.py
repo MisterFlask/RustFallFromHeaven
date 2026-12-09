@@ -73,8 +73,10 @@ CARDS = {
               "each with two short speed lines behind it, a small puff of dust and a few chips of stone where they hit.", {"w": 80}, "front"),
     "musket": ("a lead musket ball striking at chest height from the left: a bright white and yellow spark burst with a few hot "
                "splinters thrown right, a thin streak behind the ball, and a small puff of grey gunpowder smoke.", {"w": 80}, "smoke"),
-    "ram": ("the shock of a heavy battering ram's blow: a burst of broken wooden planks and splinters, chunks of grey stone and a "
-            "thick cloud of chunky grey-brown dust thrown outward, two curved white shockwave arcs at the centre.", {"w": 100}, "smoke"),
+    "ram": ("a battering ram's blow from the left: the blunt iron-capped head of a thick wooden log ram (only its front end, "
+            "entering from the left edge, pointing right) slamming into the spot where a body would stand, a burst of broken "
+            "wooden splinters, chips of grey stone and chunky grey-brown dust thrown out to the right and up. No arcs, no "
+            "shockwave lines, no horns.", {"w": 100}, "smoke"),
     "cannonshot": ("a black iron cannonball blasting into the ground: a flash of orange fire, a fan of thrown dirt clods and splinters, and "
                    "a thick billow of chunky grey gunpowder smoke behind it.", {"w": 100}, "smoke"),
 }

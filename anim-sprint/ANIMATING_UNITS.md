@@ -536,7 +536,7 @@ of 23.
   fawn, `musket` for the arquebus and Teutorix, `cannonshot` for the two cannons, `ram` for the battering ram. A horse
   archer's charge stays a charge.
 - `DIRECTED_CARDS` in `app/battle_snap.js`: cards drawn facing right or down-right (the hawk, the arrows, the
-  javelins, the sling stones, the musket ball), mirrored about their own centre for a blow toward the left. The rubble is not directed.
+  javelins, the sling stones, the musket ball, the ram), mirrored about their own centre for a blow toward the left. The rubble is not directed.
 - `crates/ffh-play/build.rs` embeds `app/pose` and `app/fx` (the server and the static site); new files there need
   nothing else. The timings live in `planOf` (the hold by kind) and `CARD` (the arrival).
 
@@ -553,8 +553,8 @@ nor key poses still leans its sprite, and a shot or a spell still arrives as a s
    The scout has an attack pose too (a sword lunge; prompt only, above).
 3. ~~*Shots*~~: done (9 December 2026; `RANGED_CARDS`): arrows, javelins, sling stones (the slingers, the fawn) and
    a musket ball's flash and smoke (the arquebus, Teutorix).
-4. ~~*The other siege cards*~~: done (9 December 2026): the cannons' shot and the battering ram's blow (splintered
-   timbers, stone and dust). The catapult and the trebuchet keep the rubble.
+4. ~~*The other siege cards*~~: done (9 December 2026): the cannons' shot and the battering ram's blow (its iron-capped
+   head driving in from the left, splinters, stone and dust; a first try with white shock arcs read as tusks). The catapult and the trebuchet keep the rubble.
 5. ~~*Key poses (`attack`, `hit`) for every unit*~~: done (5 November 2026): all 353 land units without strips, by
    sprite sheets (`lib/pose_sheet.py`, above), reviewed by eye at small scale; `app/key_poses.js` lists them. Still
    open: a closer pass for misses (redo a unit with `lib/prompt_pose.py` locally, or its sheet), and the ships.
