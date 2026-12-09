@@ -41,7 +41,7 @@ anim-sprint/          M7 unit sprite animations (its own project; anim-sprint/AN
 | AI design, measurement loop, history, probes & telemetry | `docs/AI.md`, `docs/AI_LOG.md`, `docs/PROBES.md`, `docs/AUTOPSY.md`, `docs/CALIBRATION.md`, `docs/TELEMETRY.md`, `docs/AI_ONLY_RULES.md` |
 | Human client, UI design, tooltips & static web site | `docs/PLAY_DESIGN.md`, `docs/HUMAN.md`, `docs/WEB.md` |
 | HD-2D / 3D renderer, verification tiers, art, music, animations | `docs/HD2D.md`, `docs/R3D.md` (§10.2 for verification), `docs/ISO.md`, `docs/ART.md`, `docs/MUSIC.md`, `anim-sprint/ANIMATING_UNITS.md` |
-| Performance & parallel multi-agent builds | `docs/PERF.md`, `docs/AGENTS.md` (includes Fable/Opus delegation & shared build cache) |
+| Performance & parallel multi-agent builds | `docs/PERF.md`, `docs/AGENTS.md` (shared build cache; when a Fable model delegates to Opus) |
 
 ## Hard rules
 
@@ -71,7 +71,6 @@ anim-sprint/          M7 unit sprite animations (its own project; anim-sprint/AN
 
 ## Workflow & merge gate
 
-- Work in small, compiling steps with clear commit messages.
 - **No seed-story tests.** Never assert how an AI game turns out for a seed (wins, captures,
   eliminations). Tests that advance turns use a steady game (`common::STEADY` in
   `crates/ffh-play/tests`) and assert only seed-independent invariants; situation tests build their

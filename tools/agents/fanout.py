@@ -109,11 +109,11 @@ def cmd_prepare(a):
     print('\njob %s: %d seeds over %d workers, commit %s on %s' % (
         job, len(seeds), len(workers), commit[:12], branch))
     print('start one sibling cloud session per worker: create_session(source_url=<this repo>,')
-    print('source_revision=%s), and send it a prompt like this (it MUST run in the foreground):' % branch)
+    print('source_revision=%s), and send it a prompt like this (the command runs in the foreground):' % branch)
     for w in workers:
         print('\n  # worker %d: seeds %s (%d) -- result branch %s' % (
             w['worker'], w['seeds'], w['count'], w['result_branch']))
-        print('  Run this one command in the FOREGROUND and wait for it to finish in this turn (do')
+        print('  Run this one command in the foreground and wait for it to finish in this turn (do')
         print('  not background it); then report its final stderr line. Do not edit files or open a PR:')
         print('      %s' % w['command'])
     print('\nthen: tools/agents/fanout.sh collect --job %s --bin <local-build-dir>/ffh' % job)
