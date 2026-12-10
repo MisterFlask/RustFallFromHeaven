@@ -65,26 +65,6 @@ fn role(g: &Game, name: &str) -> CityRoleType {
     g.d.t::<CityRoleType>(name)
 }
 
-/// Every key building class of `role` in city `c` at `tier`.
-fn set_role_tier(g: &mut Game, c: CityId, role: CityRoleType, tier: BuildingTierType) {
-    for k in g.d.city_roles[role].key_buildings.clone() {
-        g.cities[c].building_tiers[k] = tier;
-    }
-}
-
-/// Every key building class of every role in city `c` Standard.
-fn all_standard(g: &mut Game, c: CityId) {
-    for r in g.d.city_roles.keys() {
-        set_role_tier(g, c, r, BuildingTierType::STANDARD);
-    }
-}
-
-/// Whether city `c`'s civilization can build every key building class of `role`.
-fn builds_all(g: &Game, c: CityId, role: CityRoleType) -> bool {
-    let civ = g.city_civilization_type(c);
-    g.d.city_roles[role].key_buildings.iter().all(|&k| g.d.civ_building(civ, k).is_some())
-}
-
 /// A player-0 governed game: `n` cities under Aristocracy.
 fn governed_game(n: usize) -> (Game, Vec<CityId>) {
     let (mut g, cities) = game(n);
@@ -93,19 +73,9 @@ fn governed_game(n: usize) -> (Game, Vec<CityId>) {
 }
 
 #[test]
-fn city_roles_have_four_generic_key_buildings_each_none_in_two_roles() {
+fn six_city_roles_and_two_governed_civics() {
     let d = ffh_data::global();
     assert_eq!(d.city_roles.len(), 6);
-    let mut seen = std::collections::BTreeSet::new();
-    for r in d.city_roles.keys() {
-        let keys = &d.city_roles[r].key_buildings;
-        assert_eq!(keys.len(), 4, "{}", d.city_roles[r].base.type_);
-        for &k in keys {
-            assert!(seen.insert(k), "{:?} in two roles", k);
-            assert!(!ffh_core::utils::is_limited_wonder_class(d, k), "{:?} is a wonder", k);
-            assert!(d.building_classes[k].rolls_tier, "{:?} has tiers", k);
-        }
-    }
     let governed: Vec<&str> = d.civics.iter().filter(|c| c.governed).map(|c| c.base.type_.as_str()).collect();
     assert_eq!(governed, ["CIVIC_CITY_STATES", "CIVIC_ARISTOCRACY"]);
 }
@@ -181,8 +151,6 @@ fn a_city_taken_back_drops_its_roles_emphasis() {
     let (mut g, cities) = governed_game(2);
     let c = cities[1];
     let production = role(&g, "ROLE_PRODUCTION");
-    all_standard(&mut g, c);
-    set_role_tier(&mut g, c, production, BuildingTierType::LEGENDARY);
     g.player_set_city_role(P0, c, production).unwrap();
     let wanted = g.d.city_roles[production].emphasizes.clone();
     assert!(!wanted.is_empty() && wanted.iter().all(|&e| g.cities[c].ai_emphasize[e]));
@@ -234,9 +202,6 @@ fn barbarian_cities_are_never_governed() {
 fn a_mixed_empire_counts_its_governed_cities_only() {
     let (mut g, cities) = game(7);
     government(&mut g, P0, "CIVIC_REPUBLIC");
-    for &c in &cities {
-        all_standard(&mut g, c);
-    }
     // Five of seven governed: with fewer than six governed cities no role is expected without a
     // priority (seven cities, two run by hand).
     for &c in &cities[..5] {
@@ -259,33 +224,23 @@ fn a_mixed_empire_counts_its_governed_cities_only() {
 }
 
 #[test]
-fn the_role_proposal_follows_suitability_and_priorities() {
+fn the_role_proposal_is_the_first_priority_role() {
     let (mut g, cities) = governed_game(2);
     let c = cities[1];
-    let (growth, research) = (role(&g, "ROLE_GROWTH"), role(&g, "ROLE_RESEARCH"));
-    assert!(builds_all(&g, c, research), "the test's civilization builds every research class");
-    all_standard(&mut g, c);
-    set_role_tier(&mut g, c, research, BuildingTierType::GRAND);
-    assert_eq!(g.city_role_suitability(c, research), 200);
-    assert_eq!(g.city_role_suitability(c, growth), 100);
-    assert_eq!(g.city_role_proposal(c), research);
-    // A priority weighs a role more: Commerce and Research at Fine tie (the first role, Research,
-    // wins), and Commerce wins as a priority (150 * 130%).
-    let commerce = role(&g, "ROLE_COMMERCE");
-    assert!(builds_all(&g, c, commerce));
-    set_role_tier(&mut g, c, research, BuildingTierType::FINE);
-    set_role_tier(&mut g, c, commerce, BuildingTierType::FINE);
+    let (research, commerce) = (role(&g, "ROLE_RESEARCH"), role(&g, "ROLE_COMMERCE"));
+    let first = g.d.city_roles.keys().next().unwrap();
+    // No priority: the first role.
     g.player_set_governor_priorities(P0, vec![]).unwrap();
-    assert_eq!(g.city_role_proposal(c), research);
-    assert_eq!(g.city_role(c), Some(research));
+    assert_eq!(g.city_role_proposal(c), first);
+    assert_eq!(g.city_role(c), Some(first));
+    // A priority: that role, and the city follows its proposal.
     g.player_set_governor_priorities(P0, vec![commerce]).unwrap();
     assert_eq!(g.city_role_proposal(c), commerce);
     assert_eq!(g.city_role(c), Some(commerce), "the city follows its proposal");
-    // Ties go to the first role.
-    all_standard(&mut g, c);
-    g.player_set_governor_priorities(P0, vec![]).unwrap();
-    assert_eq!(g.city_role_proposal(c), g.d.city_roles.keys().next().unwrap());
-    assert_eq!(g.city_role(c), g.d.city_roles.keys().next());
+    // Two priorities: the first in role order, whatever order they were set in.
+    g.player_set_governor_priorities(P0, vec![commerce, research]).unwrap();
+    assert_eq!(g.city_role_proposal(c), research);
+    assert_eq!(g.city_role(c), Some(research));
 }
 
 #[test]
@@ -299,23 +254,20 @@ fn priorities_are_at_most_two_and_distinct() {
 }
 
 #[test]
-fn a_role_the_player_chooses_needs_the_suitability() {
+fn the_player_may_choose_any_role_for_a_governed_city() {
     let (mut g, cities) = governed_game(2);
     let c = cities[1];
-    let (research, garrison, commerce) = (role(&g, "ROLE_RESEARCH"), role(&g, "ROLE_GARRISON"), role(&g, "ROLE_COMMERCE"));
-    assert!(builds_all(&g, c, garrison) && builds_all(&g, c, commerce) && builds_all(&g, c, research));
-    all_standard(&mut g, c);
-    set_role_tier(&mut g, c, research, BuildingTierType::GRAND);
-    set_role_tier(&mut g, c, garrison, BuildingTierType::LESSER);
-    g.player_set_governor_priorities(P0, vec![]).unwrap();
+    let (research, commerce) = (role(&g, "ROLE_RESEARCH"), role(&g, "ROLE_COMMERCE"));
+    g.player_set_governor_priorities(P0, vec![research]).unwrap();
     assert_eq!(g.city_role(c), Some(research));
-    // Lesser everywhere: 50%, refused.
-    assert_eq!(g.player_set_city_role(P0, c, garrison), Err("Role requires suitability 75%."));
-    assert_eq!(g.city_role(c), Some(research));
-    // Standard: 100%, accepted and kept against the proposal.
+    for r in g.d.city_roles.keys() {
+        assert_eq!(g.player_check_city_role(P0, c, r), Ok(()));
+    }
+    // Chosen against the proposal: kept.
     g.player_set_city_role(P0, c, commerce).unwrap();
     assert_eq!(g.city_role(c), Some(commerce));
     assert!(g.cities[c].role_overridden);
+    g.player_set_governor_priorities(P0, vec![]).unwrap();
     g.player_set_governor_priorities(P0, vec![research]).unwrap();
     assert_eq!(g.city_role(c), Some(commerce), "a chosen role is kept when the priorities change");
     // Choosing the proposal lets the role follow it again.
@@ -328,34 +280,22 @@ fn a_role_the_player_chooses_needs_the_suitability() {
 }
 
 #[test]
-fn diagnoses_name_unfilled_roles_poor_fits_and_slow_orders() {
+fn diagnoses_name_unfilled_priority_roles() {
     let (mut g, cities) = governed_game(2);
     let c = cities[1];
     let (research, commerce) = (role(&g, "ROLE_RESEARCH"), role(&g, "ROLE_COMMERCE"));
-    assert!(builds_all(&g, c, commerce));
-    for &x in &cities {
-        all_standard(&mut g, x);
-        set_role_tier(&mut g, x, research, BuildingTierType::GRAND);
-    }
-    g.player_set_governor_priorities(P0, vec![commerce]).unwrap();
-    // Commerce at 100 * 130% < Research at 200%: Research everywhere, Commerce unfilled.
+    g.player_set_governor_priorities(P0, vec![research, commerce]).unwrap();
+    // Research (first in role order) everywhere: Commerce unfilled.
     assert!(cities.iter().all(|&x| g.city_role(x) == Some(research)));
     assert_eq!(g.player_governor_diagnoses(P0), vec![GovDiagnosis::RoleUnfilled(commerce)]);
-    // Commerce chosen for a city that suits it at 87%: filled, and a poor fit.
-    let keys = g.d.city_roles[commerce].key_buildings.clone();
-    g.cities[c].building_tiers[keys[0]] = BuildingTierType::LESSER;
-    let s = g.city_role_suitability(c, commerce);
-    assert_eq!(s, (50 + 300) / 4);
+    // Commerce chosen for a city: filled.
     g.player_set_city_role(P0, c, commerce).unwrap();
-    assert_eq!(g.player_governor_diagnoses(P0), vec![GovDiagnosis::PoorFit { city: c, role: commerce, suitability: s }]);
+    assert_eq!(g.player_governor_diagnoses(P0), vec![]);
 }
 
 #[test]
 fn every_role_is_expected_from_six_governed_cities() {
-    let (mut g, cities) = governed_game(6);
-    for &c in &cities {
-        all_standard(&mut g, c);
-    }
+    let (mut g, _) = governed_game(6);
     g.player_set_governor_priorities(P0, vec![]).unwrap();
     let first = g.d.city_roles.keys().next().unwrap();
     let unfilled: Vec<GovDiagnosis> = g.d.city_roles.keys().filter(|&r| r != first).map(GovDiagnosis::RoleUnfilled).collect();
@@ -481,7 +421,6 @@ fn governors_v2_survive_a_save() {
     let c = cities[1];
     let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
     let research = role(&g, "ROLE_RESEARCH");
-    all_standard(&mut g, c);
     g.player_set_governor_priorities(P0, vec![research]).unwrap();
     let commerce = role(&g, "ROLE_COMMERCE");
     g.player_set_city_role(P0, c, commerce).unwrap();

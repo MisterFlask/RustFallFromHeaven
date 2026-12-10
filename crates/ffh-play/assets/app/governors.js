@@ -4,9 +4,9 @@
 // Under City States and Aristocracy every city, the capital included, is governed. Under any other
 // government a city is run by hand until the player hands it to a governor, and the player takes
 // it back at will (`govern_city`); an empire may be mixed. A governed city has a role (proposed
-// from its building tiers, or chosen by the player when it suits the city well enough), and its
-// governor builds by it. The player sets up to two empire priorities (roles that weigh more in the
-// proposals) and places empire orders in governed cities: a unit, a wonder, a palace or a ritual,
+// from the empire priorities, or chosen by the player), and its governor builds by it. The player
+// sets up to two empire priorities (the proposal is the first of them in role order) and places
+// empire orders in governed cities: a unit, a wonder, a palace or a ritual,
 // ahead of the governor's choice. The `governors` query has the screen; `empire_items` and
 // `empire_cities` the order's two steps; the buttons send `govern_city`, `govern_role`,
 // `govern_priorities`, `empire_order` and `empire_order_remove`, which the server checks.
@@ -23,13 +23,6 @@ import { addHelp } from "./help.js";
 /** The numbers of the rules as the last `governors` query gave them (null before one). */
 let rules = null;
 
-/** The Standard tier's suitability for every role ("100%": its `core_effect_percent` in the served
- *  data), or "full" when it is not served. */
-function standardSuitability() {
-  const t = (S.data?.tables?.BuildingTierType ?? []).find((x) => x.type === "BUILDINGTIER_STANDARD");
-  return typeof t?.core_effect_percent === "number" ? `${t.core_effect_percent}%` : "full";
-}
-
 addHelp({
   id: "governors",
   group: "Game options",
@@ -40,9 +33,9 @@ addHelp({
     h(
       "ul",
       h("li", "A governor chooses what the city builds and which yields its citizens favour, by the city's role: Growth, Research, Commerce, Culture, Garrison or Production."),
-      h("li", `Standard buildings give every role ${standardSuitability()} suitability. The proposed role follows your empire priorities.`),
-      h("li", `You may choose another role for a city if its suitability is ${rules ? `${rules.min}%` : "high enough"} or more. Choosing the proposed role again lets the role follow the proposal.`),
-      h("li", `Priorities: ${rules ? `up to ${rules.max} roles` : "the roles you pick"} weigh ${rules ? `+${rules.weight}%` : "more"} in every city's proposal.`),
+      h("li", `Proposed role: your first priority in role order, else ${firstRole()}.`),
+      h("li", "You may choose any role for a governed city. Choosing the proposed role again makes the role follow your priorities."),
+      h("li", `Priorities: ${rules ? `up to ${rules.max} roles` : "the roles you pick"}.`),
     ),
     h("h4", "Empire orders"),
     h(
@@ -56,6 +49,11 @@ addHelp({
  *  Standard), as the city screen shows tiers. */
 function tierSel(t) {
   return t === null || t === undefined || t === 1 ? "" : `.tier-${t}`;
+}
+
+/** The first role ("Growth"): the proposal when no priority is set. */
+function firstRole() {
+  return dname("CityRoleType", 0);
 }
 
 /** "Research (proposed)" or "Research (overruled)" for a governed city. */
@@ -109,7 +107,7 @@ export function governanceView(c, reload) {
   return h(
     "div.section.governance",
     h("h4", "Governance"),
-    h("p", `Governed. Role: ${roleLabel(k)}${k.suitability !== null && k.suitability !== undefined ? `, suitability ${k.suitability}%` : ""}.`),
+    h("p", `Governed. Role: ${roleLabel(k)}.`),
     k.civics_govern ? h("p.dim", `${gov}: every city is run by a governor.`) : null,
     toggle ? h("div.row", toggle) : null,
   );
@@ -121,8 +119,6 @@ function diagnosisLine(x, go) {
   switch (x.kind) {
     case "role_unfilled":
       return h("li", `No city has role ${dname("CityRoleType", x.role)}.`);
-    case "poor_fit":
-      return h("li", city(), `: role ${dname("CityRoleType", x.role)} at suitability ${x.suitability}%.`);
     case "slow_order":
       return h("li", city(), `: ${x.order !== null && x.order !== undefined ? orderName(x.order, x.type) : "order"} takes ${turns(x.turns)}.`);
     default:
@@ -144,15 +140,6 @@ function orderLine(c, o, act) {
 /** The role card of governed city `c` (the `governors` query's). */
 function roleCard(c, r, act, go) {
   const k = c.card;
-  const keys = k.key_buildings.map((b) =>
-    h(
-      "li",
-      { title: b.none ? "Your civilization cannot build it." : `Core effect: ${b.effect}%` },
-      h("span", `${dname("BuildingClassType", b.class)}: `),
-      b.none ? h("span.dim", "cannot build") : h("span", "available"),
-    ),
-  );
-  const current = k.roles.find((x) => x.role === c.role);
   const others = k.roles
     .filter((x) => x.role !== c.role)
     .map((x) =>
@@ -161,10 +148,10 @@ function roleCard(c, r, act, go) {
         {
           "data-role": x.role,
           disabled: !x.allowed,
-          title: x.allowed ? `Switch to ${dname("CityRoleType", x.role)}${x.role === c.proposal ? " (the proposal)" : ""}. Now: ${dname("CityRoleType", c.role)} ${current?.suitability ?? "-"}%.` : (x.why ?? ""),
+          title: x.allowed ? `Switch to ${dname("CityRoleType", x.role)}${x.role === c.proposal ? " (the proposal: follows your priorities)" : ""}.` : (x.why ?? ""),
           onclick: () => act({ c: "govern_role", city: c.city, role: x.role }),
         },
-        `${dname("CityRoleType", x.role)} ${x.suitability}%`,
+        dname("CityRoleType", x.role),
       ),
     );
   const plan = k.plan.length ? `Plan: ${k.plan.map((b) => dname("BuildingType", b)).join(", ")}` : "Plan: none.";
@@ -177,8 +164,7 @@ function roleCard(c, r, act, go) {
       c.capital ? h("span.dim", " (capital)") : null,
       r.civics_govern ? null : governToggle({ ...c, civics_govern: false }, c.city, act.reload),
     ),
-    h("div.role-line", h("span", "Role: "), h("b", dname("CityRoleType", c.role)), h("span.dim", ` (${c.role_overridden ? "overruled" : "proposed"}), suitability ${c.suitability}%`)),
-    h("ul.role-keys", keys),
+    h("div.role-line", h("span", "Role: "), h("b", dname("CityRoleType", c.role)), h("span.dim", ` (${c.role_overridden ? "overruled" : "proposed"})`)),
     h("div.role-others", h("span.dim", "Other roles: "), others),
     h("div.role-plan.dim", plan),
     k.orders.length ? h("ul.role-orders", k.orders.map((o) => orderLine(c, o, act))) : null,
@@ -199,7 +185,7 @@ export async function openGovernors({ openCity } = {}) {
       return;
     }
     if (m.closed) return;
-    rules = { min: r.min_suitability, max: r.max_priorities, weight: r.priority_weight };
+    rules = { max: r.max_priorities };
     const act = async (cmd) => {
       await run(cmd);
       load();
@@ -253,7 +239,7 @@ export async function openGovernors({ openCity } = {}) {
       mode,
       h("h4", "Priorities"),
       h("div.priorities", toggles),
-      h("p.dim", `Priority: +${r.priority_weight}% weight in role proposals. At most ${r.max_priorities}.`),
+      h("p.dim", `At most ${r.max_priorities}. Proposed role: the first priority in this list, else ${firstRole()}.`),
       h("h4", "Diagnoses"),
       diagnoses,
       h(

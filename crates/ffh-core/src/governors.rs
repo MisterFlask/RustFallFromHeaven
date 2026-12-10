@@ -11,9 +11,8 @@
 //!
 //! **Roles.** A governed city has a role (`city_roles.jsonc`), which its governor runs it by: the
 //! role's flavors weigh what it builds and its emphasis is the citizens'. The role is the city's
-//! proposal ([`Game::city_role_proposal`]: the role its building tiers suit best, the owner's
-//! empire priorities weighing more) unless the player chose another one for it, which needs a
-//! suitability of `GOVERNOR_ROLE_MIN_SUITABILITY` ([`Game::player_set_city_role`]).
+//! proposal ([`Game::city_role_proposal`]: the first of the owner's empire priorities) unless the
+//! player chose another one for it ([`Game::player_set_city_role`]).
 //!
 //! **Production.** A governed city's production is the governor's (the controller's production
 //! choice). The player places empire orders there ([`Game::city_push_empire_order`]: a unit, a
@@ -35,9 +34,6 @@ pub enum GovDiagnosis {
     /// No governed city has this role: one of the player's priorities, or any role once the
     /// player governs 6 cities or more.
     RoleUnfilled(CityRoleType),
-    /// A city whose role the player chose suits it less than a Standard city would (`suitability`
-    /// under 100).
-    PoorFit { city: CityId, role: CityRoleType, suitability: i32 },
     /// A governed city whose first empire order has more than 30 turns left.
     SlowOrder { city: CityId, turns: i32 },
 }
@@ -130,55 +126,21 @@ impl Game {
     // Roles
     // ---------------------------------------------------------------------------------------
 
-    /// How well city `c`'s building tiers suit `role`, in percent: the mean, over the role's key
-    /// building classes its civilization can build at all, of its tier's core effect for the
-    /// class (`BuildingTierInfo::core_effect_percent`); 100 when it can build none of them.
-    pub fn city_role_suitability(&self, c: CityId, role: CityRoleType) -> i32 {
-        let d = self.d;
-        let civ = self.city_civilization_type(c);
-        let (mut sum, mut n) = (0, 0);
-        for &class in &d.city_roles[role].key_buildings {
-            if d.civ_building(civ, class).is_none() {
-                continue;
-            }
-            sum += d.building_tiers[self.city_tier(c, class)].core_effect_percent;
-            n += 1;
-        }
-        if n == 0 {
-            100
-        } else {
-            sum / n
-        }
-    }
-
-    /// The role city `c` would be given: the one with the highest suitability, weighed
-    /// `100 + GOVERNOR_PRIORITY_WEIGHT` percent for one of its owner's priorities (ties: the
-    /// first role).
+    /// The role city `c` would be given: the first of its owner's priorities in role order, else
+    /// the first role.
     pub fn city_role_proposal(&self, c: CityId) -> CityRoleType {
-        let p = self.cities[c].owner;
-        let priorities = &self.players[p].governor_priorities;
-        let weight = self.d.defines.governor_priority_weight;
-        self.d
-            .city_roles
-            .keys()
-            .max_by_key(|&r| {
-                let bonus = if priorities.contains(&r) { weight } else { 0 };
-                (self.city_role_suitability(c, r) * (100 + bonus), std::cmp::Reverse(r))
-            })
-            .expect("a city role")
+        let priorities = &self.players[self.cities[c].owner].governor_priorities;
+        self.d.city_roles.keys().find(|r| priorities.contains(r)).or_else(|| self.d.city_roles.keys().next()).expect("a city role")
     }
 
-    /// Whether player `p` may choose `role` for city `c` (else why not): its governed city, with a
-    /// suitability of `GOVERNOR_ROLE_MIN_SUITABILITY` for the role (the proposal is always allowed).
+    /// Whether player `p` may choose `role` for city `c` (else why not): any role for its governed
+    /// city.
     pub fn player_check_city_role(&self, p: PlayerId, c: CityId, role: CityRoleType) -> GovResult {
         if !self.cities.contains(c) || self.cities[c].owner != p || !self.city_is_governed(c) {
             return Err("Not a governed city of yours.");
         }
         if role.idx() >= self.d.city_roles.len() {
             return Err("No such role.");
-        }
-        if role != self.city_role_proposal(c) && self.city_role_suitability(c, role) < self.d.defines.governor_role_min_suitability {
-            return Err("Role requires suitability 75%.");
         }
         Ok(())
     }
@@ -197,8 +159,7 @@ impl Game {
         let turn = self.game_turn();
         let city = self.d.text.name(&self.cities[c].name).to_string();
         let name = self.d.text.name(&self.d.city_roles[role].base.description).to_string();
-        let suitability = self.city_role_suitability(c, role);
-        self.log.msg_at(turn, Some(p), (self.cities[c].x, self.cities[c].y), || format!("{city}: role {name} (suitability {suitability}%)."));
+        self.log.msg_at(turn, Some(p), (self.cities[c].x, self.cities[c].y), || format!("{city}: role {name}."));
         Ok(())
     }
 
@@ -261,8 +222,7 @@ impl Game {
 
     /// What player `p`'s governed cities need its attention for: roles of its priorities no
     /// governed city has (every role with `ALL_ROLES_FROM_CITIES` governed cities or more), cities
-    /// whose chosen role suits them under 100%, cities whose first empire order has more than 30
-    /// turns left. Roles in their order, then cities by id.
+    /// whose first empire order has more than 30 turns left. Roles in their order, then cities by id.
     pub fn player_governor_diagnoses(&self, p: PlayerId) -> Vec<GovDiagnosis> {
         let d = self.d;
         let mut governed = self.player_governed_cities(p);
@@ -273,17 +233,6 @@ impl Game {
         for r in d.city_roles.keys() {
             if !filled.contains(&r) && (all || self.players[p].governor_priorities.contains(&r)) {
                 out.push(GovDiagnosis::RoleUnfilled(r));
-            }
-        }
-        for &c in &governed {
-            if !self.cities[c].role_overridden {
-                continue;
-            }
-            if let Some(role) = self.city_role(c) {
-                let suitability = self.city_role_suitability(c, role);
-                if suitability < 100 {
-                    out.push(GovDiagnosis::PoorFit { city: c, role, suitability });
-                }
             }
         }
         for &c in &governed {

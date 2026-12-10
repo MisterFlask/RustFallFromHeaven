@@ -840,8 +840,9 @@ flag.
   every city by hand and every other government governed every city.) The AI governs every city
   unless its government is Despotism or God King, as the rules made it do before.
   A governed city has a role (Growth, Research, Commerce, Culture, Garrison, Production), proposed
-  from its building tiers of the role's four key buildings and the owner's up to two empire
-  priorities; the player may overrule it with any role the city has 75% suitability for. Its
+  from the owner's up to two empire priorities (until 2026-12-10 also from its building tiers of
+  the role's four key buildings, its "suitability", removed with the tiers); the player may
+  overrule it with any role. Its
   governor (no name or trait since 2026-11-18; no modifiers) builds it; the
   player places only empire orders there (any unit, wonders, palaces, rituals), ahead of the
   governor's choice. Settlers, wonders, palaces and rituals are no longer forbidden in governed

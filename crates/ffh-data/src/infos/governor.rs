@@ -20,9 +20,6 @@ pub struct CityRoleInfo {
     pub emphasizes: Vec<EmphasizeType>,
     /// Added to the city's garrison quota.
     pub defenders: i32,
-    /// The generic building classes that carry the role: a city's suitability for it is its
-    /// tiers' core effect for them (`Game::city_role_suitability`).
-    pub key_buildings: Vec<BuildingClassType>,
 }
 
 pub fn read_city_role(rd: &Rd) -> CityRoleInfo {
@@ -31,6 +28,5 @@ pub fn read_city_role(rd: &Rd) -> CityRoleInfo {
         flavor_value: rd.pairs_int("flavors", 0),
         emphasizes: rd.ref_list("emphasizes"),
         defenders: rd.int("defenders"),
-        key_buildings: rd.ref_list("key_buildings"),
     }
 }

@@ -32,47 +32,25 @@ pub fn order_json(g: &Game, c: CityId, i: usize) -> Json {
     }
 }
 
-/// The role card of governed city `c`: every role with its suitability and whether the human may
-/// choose it (`why` not), the current role's key buildings with the city's tier of each (`none`:
-/// its civilization cannot build the class), the governor's plan (`ffh_ai::governor::plan`), the
+/// The role card of governed city `c`: every role with whether the human may choose it (`why`
+/// not), the governor's plan (`ffh_ai::governor::plan`), the
 /// city's empire orders, and the governor's own order (`governor_order`: the first
 /// order behind them, or null).
 fn role_card(v: &Viewer, c: CityId) -> Json {
     let g = v.g;
     let d = g.d;
-    let civ = g.city_civilization_type(c);
     let roles: Vec<Json> = d
         .city_roles
         .keys()
         .map(|r| {
             let why = g.player_check_city_role(v.h, c, r).err();
-            crate::jobj! { "role" => Json::idx(r), "suitability" => g.city_role_suitability(c, r), "allowed" => why.is_none(), "why" => why }
+            crate::jobj! { "role" => Json::idx(r), "allowed" => why.is_none(), "why" => why }
         })
         .collect();
-    let keys: Vec<Json> = g
-        .city_role(c)
-        .map(|role| {
-            d.city_roles[role]
-                .key_buildings
-                .iter()
-                .map(|&k| {
-                    let none = d.civ_building(civ, k).is_none();
-                    crate::jobj! {
-                        "class" => Json::idx(k),
-                        "building" => g.city_building_for_class(c, k).map(Json::idx),
-                        "tier" => Json::idx(g.city_tier(c, k)),
-                        "effect" => d.building_tiers[g.city_tier(c, k)].core_effect_percent,
-                        "none" => none,
-                    }
-                })
-                .collect()
-        })
-        .unwrap_or_default();
     let lead = g.city_lead_orders(c);
     let q = &g.cities[c].order_queue;
     crate::jobj! {
         "roles" => Json::Arr(roles),
-        "key_buildings" => Json::Arr(keys),
         "plan" => Json::Arr(ffh_ai::governor::plan(g, c, 3).into_iter().map(Json::idx).collect()),
         "orders" => Json::Arr((0..lead).map(|i| order_json(g, c, i)).collect()),
         "governor_order" => (lead < q.len()).then(|| order_json(g, c, lead)),
@@ -95,7 +73,6 @@ fn city_json(v: &Viewer, c: CityId, card: bool) -> Json {
         "role" => g.city_role(c).map(Json::idx),
         "role_overridden" => city.role_overridden,
         "proposal" => governed.then(|| Json::idx(g.city_role_proposal(c))),
-        "suitability" => g.city_role(c).map(|r| g.city_role_suitability(c, r)),
         "production" => g.city_yield_rate(c, YieldType::YIELD_PRODUCTION),
         "population" => city.population,
     };
@@ -121,7 +98,6 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
 fn diagnosis_json(g: &Game, d: &GovDiagnosis) -> Json {
     match *d {
         GovDiagnosis::RoleUnfilled(r) => crate::jobj! { "kind" => "role_unfilled", "role" => Json::idx(r) },
-        GovDiagnosis::PoorFit { city, role, suitability } => crate::jobj! { "kind" => "poor_fit", "city" => city, "name" => city_name(g, city), "role" => Json::idx(role), "suitability" => suitability },
         GovDiagnosis::SlowOrder { city, turns } => {
             let o = g.cities[city].order_queue.iter().find(|o| o.empire);
             crate::jobj! {
@@ -133,7 +109,7 @@ fn diagnosis_json(g: &Game, d: &GovDiagnosis) -> Json {
 }
 
 /// `governors`: the Governors screen. The government and whether its civics govern every city
-/// (`civics_govern`), how many cities are governed, the priorities (with their weight) and the
+/// (`civics_govern`), how many cities are governed, the priorities (at most `max_priorities`) and the
 /// diagnoses (of the governed cities), and every city of the human's (the capital first; a
 /// governed city with its role card; each with `toggle_why`).
 pub fn screen(v: &Viewer) -> Json {
@@ -145,9 +121,7 @@ pub fn screen(v: &Viewer) -> Json {
         "government" => government(g, h).map(Json::idx),
         "civics_govern" => g.player_civics_govern(h),
         "governed" => g.player_governed_cities(h).len(),
-        "min_suitability" => g.d.defines.governor_role_min_suitability,
         "max_priorities" => g.d.defines.governor_max_priorities,
-        "priority_weight" => g.d.defines.governor_priority_weight,
         "priorities" => Json::Arr(g.players[h].governor_priorities.iter().map(|&r| Json::idx(r)).collect()),
         "diagnoses" => Json::Arr(g.player_governor_diagnoses(h).iter().map(|x| diagnosis_json(g, x)).collect()),
         "cities" => Json::Arr(cities.iter().map(|&c| city_json(v, c, true)).collect()),

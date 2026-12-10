@@ -102,8 +102,8 @@ pub enum Command {
     /// Auto-sort (`Game::squad_auto_sort`): the units of `squads` (on one plot) dealt into as few
     /// squads as hold them, each body's apart, all Auto.
     SquadSort { squads: Vec<SquadId> },
-    /// This game's governors (docs/GOVERNORS.md): governed city `city` is run for `role` (the
-    /// proposal, or a role of suitability `GOVERNOR_ROLE_MIN_SUITABILITY` and more).
+    /// This game's governors (docs/GOVERNORS.md): governed city `city` is run for `role` (any
+    /// role; the proposal makes the role follow the priorities again).
     GovernRole { city: CityId, role: CityRoleType },
     /// The empire priorities (at most `GOVERNOR_MAX_PRIORITIES` roles, distinct).
     GovernPriorities { roles: Vec<CityRoleType> },

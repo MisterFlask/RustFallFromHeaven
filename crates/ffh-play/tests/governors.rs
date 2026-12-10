@@ -191,40 +191,18 @@ fn a_governed_government_gives_every_city_a_role_card_and_roles_and_priorities_a
         assert!(flag(&e, "governed"), "{e}");
         let card = e.get("card").expect("a role card");
         assert_eq!(arr(card, "roles").len(), n_roles, "{card}");
-        assert_eq!(arr(card, "key_buildings").len(), 4, "{card}");
         assert!(card.get("plan").and_then(Json::as_arr).is_some(), "{card}");
     }
     // The city screen's governance names the role.
     let gv = view::governors::city(&Viewer::new(&g, H, false), b);
     assert!(flag(&gv, "governed") && gv.get("role").and_then(Json::as_i64).is_some(), "{gv}");
 
-    // Roles: every role Standard, then one Lesser: below 75% it cannot be chosen (the card says why).
-    for k in g.d.building_classes.keys() {
-        g.cities[b].building_tiers[k] = BuildingTierType::STANDARD;
-    }
-    let low = g
-        .d
-        .city_roles
-        .keys()
-        .find(|&r| {
-            let civ = g.city_civilization_type(b);
-            g.d.city_roles[r].key_buildings.iter().any(|&k| g.d.civ_building(civ, k).is_some())
-        })
-        .expect("a role the city's civilization builds for");
-    for k in g.d.city_roles[low].key_buildings.clone() {
-        g.cities[b].building_tiers[k] = BuildingTierType::LESSER;
-    }
-    assert!(g.city_role_suitability(b, low) < 75);
-    if g.city_role_proposal(b) != low {
-        let why = refused(run(&mut g, &Command::GovernRole { city: b, role: low }));
-        assert!(why.contains("75%"), "{why}");
-        let card = screen_city(&g, b).get("card").cloned().unwrap();
-        let entry = arr(&card, "roles").into_iter().find(|x| int(x, "role") == low.idx() as i64).unwrap();
-        assert!(!flag(&entry, "allowed") && entry.get("why").and_then(Json::as_str).is_some_and(|s| s.contains("75%")), "{entry}");
-    }
-    // Another role at 100%: chosen, overruled; the proposal again: proposed.
+    // Roles: every role may be chosen; another than the proposal is overruled, the proposal again
+    // proposed.
+    let card = screen_city(&g, b).get("card").cloned().unwrap();
+    assert!(arr(&card, "roles").iter().all(|x| flag(x, "allowed") && x.get("why") == Some(&Json::Null)), "{card}");
     let proposal = g.city_role_proposal(b);
-    let other = g.d.city_roles.keys().find(|&r| r != proposal && g.city_role_suitability(b, r) >= 75).expect("another role");
+    let other = g.d.city_roles.keys().find(|&r| r != proposal).expect("another role");
     run(&mut g, &Command::GovernRole { city: b, role: other }).unwrap();
     let e = screen_city(&g, b);
     assert_eq!((int(&e, "role"), flag(&e, "role_overridden")), (other.idx() as i64, true), "{e}");

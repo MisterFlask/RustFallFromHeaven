@@ -22,7 +22,7 @@ cities was the same micromanagement in another form.
 | Part | What | Status |
 |---|---|---|
 | 1 | who runs cities: no cap, no bench; since 2026-11-21 governed civics govern every city, under the others the owner chooses city by city | done |
-| 2 | city roles from building tiers, empire priorities, diagnoses, overrule | done |
+| 2 | city roles from the empire priorities, diagnoses, overrule (role suitability from building tiers removed 2026-12-10) | done |
 | 3 | governors as characters: a name and one judgment trait | removed 2026-11-18 (below) |
 | 4 | empire orders: units, wonders, palaces and rituals at a chosen city | done |
 | 5 | governors that differ by civic (Republic, Theocracy, City States, Aristocracy) | retired 2026-11-21: governors are mandatory only where a government is about them (below) |
@@ -31,7 +31,7 @@ Code: rules `crates/ffh-core/src/governors.rs` (the hand-over and take-back
 `player_set_city_governed`; hooks: `player_set_civics`, `player_init_city`, `city_kill`, the
 player turn, the production queue in `city/turn.rs`; the controller's `choose_city_governance` and
 `govern_gained_city`); the command `govern_city {city, governed}` (`crates/ffh-play`); data
-`data/json/city_roles.jsonc` (`ffh-data` `infos/governor.rs`), the civics' `governed`, the tiers' `core_effect_percent` (`infos/building.rs`), tuning
+`data/json/city_roles.jsonc` (`ffh-data` `infos/governor.rs`), the civics' `governed`, tuning
 `data/json/rules_defines.jsonc` (`GOVERNOR_*`); AI `crates/ffh-ai/src/governor.rs` (which of its
 cities it governs, what a governor builds, its plan, the AI's priorities and empire orders); UI
 `crates/ffh-play/src/view/governors.rs`, `assets/app/governors.js`, the city screen's toggle
@@ -74,43 +74,29 @@ King +25% distance maintenance (was +10%) and +30% city-count maintenance (new).
 
 **Roles.** A governed city has one role: Growth, Research, Commerce, Culture, Garrison or
 Production (`city_roles.jsonc`). A role has the city AI's flavors it weighs, the citizen emphasis
-it sets, the defenders it adds to the garrison, and four key building classes:
+it sets and the defenders it adds to the garrison.
 
-| Role | Key buildings |
-|---|---|
-| Growth | Granary, Smokehouse, Harbor, Aqueduct |
-| Research | Library, Elder Council, Alchemy Lab, Mage Guild |
-| Commerce | Market, Moneychanger, Gambling House, Tax Office |
-| Culture | Monument, Pagan Temple, Theatre, Carnival |
-| Garrison | Palisade, Walls, Training Yard, Archery Range |
-| Production | Forge, Shipyard, Command Post, Siege Workshop |
+- *The proposal*: the first of the owner's priority roles in role order, else Growth (the first
+  role). A city takes the proposal when it becomes governed, when it changes hands and when its
+  owner's priorities change.
+- *Overruling*: the player may give a governed city any role. The city keeps that role until the
+  player changes it; choosing the proposal ends the overrule. Overruling has no cost.
 
-- *Suitability* of a city for a role: the mean of its tiers' core effect (Lesser 50, Standard 100,
-  Fine 150, Grand 200, Legendary 200; docs/SUITABILITY.md) over the role's key buildings that its
-  civilization can build. So 100% is a city of Standard buildings.
-- *The proposal*: the role with the highest suitability, a priority role's counted at +30%
-  (`GOVERNOR_PRIORITY_WEIGHT`). A city takes the proposal when it becomes governed, when it changes
-  hands and when its owner's priorities change.
-- *Overruling*: the player may give a governed city any role it has at least 75% suitability for
-  (`GOVERNOR_ROLE_MIN_SUITABILITY`). The city keeps that role until the player changes it; choosing
-  the proposal ends the overrule. Overruling has no cost of its own: its price is the difference
-  in suitability, which is what the city's buildings of that role will be worth.
-
-Status 2026-12-10: building tiers were retired for city perks on 2026-11-15 (docs/SUITABILITY.md,
-docs/SPECIALTIES.md): every city's tiers are Standard (`city_roll_building_tiers`), so in play every
-role's suitability is 100%. The proposal is then the first priority role in role order, else
-Growth (the first role); any role may be chosen; and the diagnosis of an overruled city under 100%
-never fires. The rules above still compute suitability from the tiers (the tests set tiers by
-hand).
+Removed 2026-12-10 (the owner: "we retired all suitability, delete it"): a city's *suitability*
+for a role, the mean of its building tiers' core effect over the role's four key building classes
+(the proposal was the role of highest suitability, a priority's counted +30%,
+`GOVERNOR_PRIORITY_WEIGHT`; an overrule needed 75%, `GOVERNOR_ROLE_MIN_SUITABILITY`; an overruled
+city under 100% was a diagnosis). The tiers had been retired for city specialties on 2026-11-15
+(docs/SPECIALTIES.md), every city Standard and every suitability 100%, so play did not change.
 
 A role has no modifier of its own. It decides what the governor builds first among the buildings
 it ranks (after the garrison and a building that opens units: "What a governor builds") and what
-the citizens work; the tiers decide what that is worth.
+the citizens work.
 
 **Empire priorities.** A player names up to two roles (`GOVERNOR_MAX_PRIORITIES`) as priorities.
-They weigh in every proposal of a governed city (above). The game reports diagnoses over the
+They decide every proposal of a governed city (above). The game reports diagnoses over the
 governed cities only: a priority role no governed city has (every role, with six or more governed
-cities); an overruled city under 100% suitability for its role; an empire order more than 30 turns
+cities); an empire order more than 30 turns
 from done. In a mixed empire the cities run by hand count for none of them.
 
 **Governors.** A governor is not a character: it has no name and no trait. Named governors (a name
@@ -182,15 +168,13 @@ history of docs/HOUSES.md and docs/CULTURE.md).
 ## Decided beyond the design's text
 
 - **No hand-run core under a governed civic, the capital included.** What a hand-run capital was for
-  (settlers, wonders, rituals) is done by empire orders at any city, so a wonder's tier still made
-  "which city builds it" a choice (docs/SUITABILITY.md, section 5; with the tiers retired on
-  2026-11-15 a city perk does, such as Master Builders: docs/SPECIALTIES.md).
+  (settlers, wonders, rituals) is done by empire orders at any city; a city specialty such as
+  Master Builders makes "which city builds it" a choice (docs/SPECIALTIES.md).
 - **Roles are the old profiles.** The six profiles became the six roles; the role belongs to the
   city, not to the governor.
-- **One number prices an overrule**: the suitability, shown for every role on the city's card.
 - **Adopting a governed civic gives one message**, not one per city. Handing a city over or taking
   it back by hand gives none (the screen shows it).
-- **Choosing the proposal is always allowed**, under 75% too, so an overrule can always be ended.
+- **Choosing the proposal ends an overrule**, so an overrule can always be ended.
 - **A city that changes hands** is run by hand under its new owner (governed under a governed
   civic, with a new governor and a fresh proposal); its old role is not kept.
 - **Handing over and taking back is one rule each way**: the queue rule of "Handed over" and
@@ -227,9 +211,6 @@ history of docs/HOUSES.md and docs/CULTURE.md).
 - **The size costs of Despotism and God King** were raised on 2026-11-10 to price ruling by hand;
   ruling by hand is now the default of four governments (Despotism, God King, Republic, Theocracy),
   and only those two pay for it.
-- **Suitability ignores the site**: a landlocked city's Production suitability counts its Shipyard
-  and its Growth suitability its Harbor. Key buildings the city can never build should probably be
-  left out. (Moot while every city's tiers are Standard: "Roles", status note.)
 - **A great-people role**, and whether every role should have an empire-level output shown.
 - **The AI's wonders.** With empire orders the AIs build about 60% more world wonders by turn 300
   than before the change (8 seeds; docs/AI.md, "Governors"); founding, captures and army sizes are
