@@ -16,9 +16,12 @@ for Fireball, Maelstrom, Wither, Contagion and Crown of Brilliance (battle spell
 the bound summons and auras (2026-12-08), the Wonder-only spells, Resurrection, and the AI text
 of every `bAllowAI` 0 spell (since 2026-10-27 the rules no longer refuse them to AI players;
 Arena Battle, Kidnap, Wane, Sacrifice, Repair and Teach Spellcasting have AI logic of their own).
-The table counts the grades as the entries give them. The prose and AI grades of the other
-entries were written at `dd4bd0f` (2026-10-22) and not re-verified against formation battles
-(docs/ENGAGEMENTS.md) or the Phase 8 AI; a "strength N" in them is FFH2's.
+Also current: Bless, Blaze (Flesh Golem), Lichdom, Raise Skeleton, Summon Tiger and Summon
+Treant (sheets in place of strength; the duel-order strike that sends raised units in first runs
+only where `military::forecast_on` is off, the barbarians), and every backticked `ffh-ai` name in
+the file resolves. The table counts the grades as the entries give them. The prose and AI grades
+of the other entries were written at `dd4bd0f` (2026-10-22) and not re-verified against formation
+battles (docs/ENGAGEMENTS.md) or the Phase 8 AI; a "strength N" or an "N/N" in them is FFH2's.
 
 ## Sphere spells (arcane)
 
@@ -58,8 +61,8 @@ Fireball's worth for an adept, `magic::promotion_value`).
 *Sphere spell (divine), Channeling II and Divine, caster of the Order · blesses the caster's stack · Confessor, Sphener*
 
 **What it does.** Every living unit in the caster's tile of an adept, archer, beast, disciple,
-melee, mounted or recon type that lacks it gains Blessed: +1 holy strength and +20% against
-demons. Blessed is dispellable and is removed after the unit's next combat.
+melee, mounted or recon type that lacks it gains Blessed: +10 holy attack and +20% against
+demons. Blessed is dispellable and is removed after the unit's next battle.
 
 **Playing it well.** A free strike buff from the Order's priests: cast it on the attack stack the
 turn it attacks, above all against demons (Infernals, Sheaim summons) and against undead, whom
@@ -68,7 +71,7 @@ blessed between battles; an enemy's Dispel Magic or Revelation takes it away.
 
 **AI: Valued.** `magic::understood` (it adds a promotion), Bless phase (Blessed's `iAIWeight` is
 100). Before a strike each attacker in the caster's stack counts its holy point as a share of its
-strength, times 50 hit points (`magic::attack_value` through `promo_pct`); at the end of the turn
+attack, times 50 hit points (`magic::attack_value` through `promo_pct`); at the end of the turn
 `magic::ours_worth` counts the same share plus a tenth of the weight, halved because combat
 removes it, for every unit lacking it. `magic::caster_target` may walk the caster to a stack that
 lacks it. The +20% against demons is not counted (`promo_pct` reads no combat-type bonuses).
@@ -317,7 +320,7 @@ marches with strike stacks. `spell_worth` 5.
 ### Graft Flesh (`SPELL_GRAFT_FLESH`)
 *Sphere spell, Body III · summons a Flesh Golem for good · one per caster with Body III · archmages with Body III*
 
-**What it does.** Creates a permanent Flesh Golem (`UNIT_FLESH_GOLEM`, 6/6, a golem), which cannot
+**What it does.** Creates a permanent Flesh Golem (`UNIT_FLESH_GOLEM`, attack and defense 60, 90 HP, a golem), which cannot
 move for 2 turns. The rules allow as many Flesh Golems as the player has units with Body III. Other
 units can later be sacrificed into it to raise its strength (Add to Flesh Golem).
 
@@ -329,8 +332,9 @@ alive, since it is your only one per caster.
 at the end of the turn it is worth its strength x 10 (60) while the player is at war or an enemy
 threatens the caster's tile (`magic::summon_value`), so an archmage casts it at war and the golem
 joins the army (summons are created with `UNITAI_ATTACK`). `magic::raised` marks Flesh Golems as
-units summoned for good, which a strike spends right after its collateral attackers
-(`campaign::strike`). Add to Flesh Golem is `bAllowAI` 0, so the AI's golems never grow.
+units summoned for good, which the duel-order strike spends right after its collateral attackers,
+but that order runs only where `military::forecast_on` is off (the barbarians); a civilization's
+strike orders whole battles (`campaign::strike_forecast`). Add to Flesh Golem is `bAllowAI` 0, so the AI's golems never grow.
 `spell_worth` 90.
 
 ### Haste (`SPELL_HASTE`)
@@ -398,16 +402,16 @@ game, docs/AI.md "Spellcasting"). `spell_worth` 40.
 ### Lichdom (`SPELL_LICHDOM`)
 *Sphere spell, Death III · the caster becomes a Lich · at most 4 Liches · archmages with Death III*
 
-**What it does.** The caster turns into a Lich (`UNIT_LICH`: 5/5 with +2 death strength, an arcane
+**What it does.** The caster turns into a Lich (`UNIT_LICH`: attack 50 +20 death, defense 25, an arcane
 unit with the Undead race, national limit 4), keeping its level, experience and promotions; it
 cannot move for a turn. Python requirement (`reqLichdom`): not a Flesh Golem, a puppet or a hero,
 and fewer than 4 Liches. Undead are immune to death and poison damage and to fear, resist unholy
 50%, but take 50% extra holy damage, and are no longer alive.
 
-**Playing it well.** An archmage's last upgrade: +2 death strength and immunity to Wither, Charm
-and the death spells of other necromancers. The price is weakness to holy damage (Destroy Undead,
-Crown of Brilliance, Bless, holy units) and the loss of every living-only blessing (Haste,
-Regeneration, Courage, Valor). Worth it for an evil caster in the field; risky against the Order or
+**Playing it well.** An archmage's last upgrade: +20 death attack and immunity to death damage
+(Wither's and other necromancers' death spells) and fear. The price is weakness to holy damage
+(Destroy Undead, Crown of Brilliance, Sun's battle spells, holy units) and the loss of every
+living-only aura (Haste, Regeneration, Courage). Worth it for an evil caster in the field; risky against the Order or
 the Empyrean.
 
 **AI: Valued.** `magic::understood` (it adds a promotion and converts). The Undead promotion adds
@@ -462,20 +466,20 @@ Poisoned Blade: +1 poison strength, for good (it is not dispellable).
 ### Raise Skeleton (`SPELL_RAISE_SKELETON`)
 *Sphere spell, Death I (with Channeling I) · a Skeleton for good · one per unit with Death I and Channeling I · three on a Graveyard · adepts with Death I; Vampires, Death Knights*
 
-**What it does.** Creates a permanent Skeleton (`UNIT_SKELETON`, 2/2 with +1 death strength,
+**What it does.** Creates a permanent Skeleton (`UNIT_SKELETON`, attack 20 +10 death, defense 20,
 undead), which cannot move for 2 turns. The rules allow as many Skeletons as the player has units
 with Death I and Channeling I. Python (`spellRaiseSkeleton`): cast on a Graveyard, it removes the
 Graveyard and raises two more Skeletons.
 
 **Playing it well.** Free fodder: every Death adept, Vampire and Death Knight keeps a Skeleton,
-which soaks first attacks in front of the stack and throws itself at city defenders before the
-real attackers. Raise them on Graveyards for three at once. They upkeep like any unit.
+a cheap front-row body that takes hits meant for the squad's better units. Raise them on Graveyards for three at once. They upkeep like any unit.
 
 **AI: Valued.** `magic::understood` (a summon). Never cast before a strike (a lasting summon); at
 the end of the turn worth 30 (strength x 10) while at war or with an enemy threatening the caster
 (`magic::summon_value`), so Death casters keep their Skeleton at war. Skeletons have their own rule
-in a strike: `magic::raised` marks them, and `campaign::strike` sends them in right after the
-collateral attackers (docs/AI.md, "Summons and skeletons": in two replays, 15 and 10 skeleton
+in the duel-order strike: `magic::raised` marks them, and `campaign::strike` sends them in right after the
+collateral attackers where `military::forecast_on` is off (since the forecast strike, only the
+barbarians; docs/AI.md, "Summons and skeletons": in two replays, 15 and 10 skeleton
 attacks where the old order made 1 and 8). Graveyards are not sought out. `spell_worth` 45.
 
 ### Regeneration (`SPELL_REGENERATION`)
@@ -827,7 +831,7 @@ stealth, an elemental with Nomad.
 ### Summon Tiger (`SPELL_SUMMON_TIGER`)
 *Sphere spell (divine), Channeling II and Divine, caster of the Fellowship of Leaves · a Tiger for good · one per such caster · Priest of Leaves, Yvain*
 
-**What it does.** Creates a permanent Tiger (`UNIT_TIGER`): a 4/4 animal with 2 moves, -25% city
+**What it does.** Creates a permanent Tiger (`UNIT_TIGER`): an animal of attack and defense 40 with 2 moves, -25% city
 attack and no defensive bonuses; it cannot move for 2 turns. As many Tigers as units able to cast it.
 
 **Playing it well.** A free early fast unit for every Leaves priest: escort and picket duty,
@@ -841,7 +845,7 @@ good (`magic::raised`). `spell_worth` 60.
 ### Summon Treant (`SPELL_SUMMON_TREANT`)
 *Sphere spell (divine), Channeling III and Divine, caster of the Fellowship of Leaves · a Treant for good · in a Forest or Ancient Forest · one per such caster · High Priest of Leaves, Yvain*
 
-**What it does.** Creates a permanent Treant (`UNIT_TREANT`): 10/10, 1 move, an elemental with
+**What it does.** Creates a permanent Treant (`UNIT_TREANT`): attack and defense 100, 90 HP, 1 move, an elemental with
 Woodsman I and II, vulnerable to fire; the caster must stand in a Forest or an Ancient Forest.
 
 **Playing it well.** A free tier-4 defender and attacker for forest empires: Treants hold forest
