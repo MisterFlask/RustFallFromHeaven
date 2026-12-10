@@ -141,11 +141,12 @@ plot to the destination's, 8 directions, by plot entered:
 
 ### 4.2 The guard
 
-The Caravan has a stat sheet of its own (strength 3; it only defends). Its guard grows with what
+The Caravan has a stat sheet of its own (HP 60, Defense 30, Magic Defense 30, no Attack; it only
+defends). Its guard grows with what
 its owner can field: at each start of its owner's turn it holds the promotions
 `PROMOTION_CARAVAN_GUARD_2` to `_4` up to the highest tier (`UnitInfo::tier`) of an army unit its
-route's origin city can train **(default)**; each raises its strength and its sheet's Defense
-and HP. It gains no experience and takes no other promotion.
+route's origin city can train **(default)**; each adds 10 Defense, 10 Magic Defense and a third
+to its HP. It gains no experience and takes no other promotion.
 
 On land an attack on its plot is a formation battle (docs/ENGAGEMENTS.md) in which it stands as
 a loose squad, beside whatever else defends the plot; on water it fights the duel, behind any
@@ -360,7 +361,8 @@ and `refits`, the command `refit_route`, each caravan's cargo line and escorts, 
 `Brings:`, `army_station` with `escort_caravan` for a land army or a fleet, the Escort actions and
 the Armies screen's selectors, the escort's line and why it waits (derived in the view from the
 route's slot), the plunder in the battle plan, a unit's `art` type (a caravan on water drawn with
-the Galley's figure, on land with the Settler's: an alias in the sprite lookup). The pay with the
+the Galley's figure, on land with the Settler's: an alias in the sprite lookup; its own land
+figure since 2026-11-24, section 13). The pay with the
 chosen cargos is computed in the client (trade_view.js `cargoPay`) from the halves the view sends,
 by the rule of `route_pay`. An attack on a plot holding another
 player's caravan shows the plunder in the attack preview and the battle plan, and `Attacking
@@ -474,8 +476,9 @@ All three are built (2026-11-21).
   Cartography, a rule outside trade, left as it is. (Measured while Houses were vassal players that
   could not sign them; those were removed on 2026-11-21, and the Houses that followed, with no
   borders or routes of their own, on 2026-11-28.)
-- **Art.** The Caravan has no sprite of its own: the Settler's figure on land, the Galley's on
-  water; the unit card's portrait is the land figure.
+- **Art.** Status 2026-12-10: the Caravan has its own figure on land since 2026-11-24
+  (`unit_caravan.png`, commit `fe06219f`; the Settler's is its fallback alias); on water it is
+  still drawn with the Galley's (`view/trade.rs`, `unit_art`).
 - **Strategic resources as quantities** (docs/DECKS.md, "Stockpiles"): caravans would carry the
   amounts. A later system; resources stay on or off here.
 

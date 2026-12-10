@@ -367,6 +367,12 @@ would break, and buildings that can't be built normally.
 
 ## 7. How it is built
 
+Status 2026-12-10: `city_roll_building_tiers` (called from `city_init`) now sets every class to
+Standard without a random draw, so no city holds a non-Standard variant. The data, family lookups,
+invariant, interface code and tests below are still in the code (the tests check that new cities
+are all Standard, `new_cities_use_standard_buildings_without_random_tiers`, and set tiers by hand
+for the rest).
+
 - **Data.** `data/json/building_tiers.jsonc`: the five tiers (`BuildingTierType`, order fixed),
   their weights and wonder cost percents. `data/json/building_variants.jsonc`: 276 variants of 69
   buildings, each `variant_of` a Standard building at `variant_tier`; the loader lays each over a

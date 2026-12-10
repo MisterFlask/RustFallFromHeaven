@@ -7,7 +7,7 @@ owner's own reference sheets (section 10.2); nothing is taken from Civ4 or FfH2.
 renderer is outside this guide: its art and its rules are the M7 package's (docs/ISO.md).
 
 **Status (2026-10-31): the map this guide describes is retired.** The client's maps are the HD-2D
-map (docs/HD2D.md) and its fallback, the isometric one (docs/ISO.md); the 2D pixel-art map
+map (docs/HD2D.md) and its fallback, the deprecated isometric one (docs/ISO.md); the 2D pixel-art map
 (`artmap.js`) is gone. What remains of this guide in the client is the interface (the ui set's
 frames, bitmap type and icons), worn by the flat debug map, and the title screen; its map sections
 (terrain, units, cities on the map) are a record of that renderer.
@@ -1490,12 +1490,14 @@ build time).
 
 ### 16.1 Coverage
 
-1013 sprites (978 groups) in 19 source files. Units: 325 types, 298 exact (81 atlas figures and
-161 composed ones, some with variant remaps), 20 by their base unit, 7 by a category rule, all of
-them figures in the new look. Terrains 14/14, hills and peaks 10 each (4 deliberately none),
-features 20/20, bonuses 58/58, improvements 79 exact (2 none), civilizations 23/23, city styles 22
-(+1 category), religions 7/7, buildings 90 exact (80 by class icon), promotions 30 exact (231 by
-category), unit combats 10/10, specialists 11/11.
+1014 sprites (979 groups) in 19 source files (`node tools/validate.mjs -v`, 2026-12-10). Units:
+372 types, 303 exact (81 atlas figures and 161 composed ones, some with variant remaps), 24 by
+their base unit, 45 by a category rule (the units added since the revamp), all of them figures in
+the new look. Terrains 15/15; hills 11 and peaks 10 exact of 15 (4 each deliberately none, one
+peak by category); features 20/20, bonuses 58/58, improvements 79 exact of 89 (8 by category,
+2 none), civilizations 23 exact of 34 (11 by category), city styles 22 exact of 34 (12 by
+category), religions 7/7, buildings 90 exact of 209 (119 by class icon), promotions 31 exact of
+313 (282 by category), unit combats 10/10, specialists 11/11.
 
 ### 16.2 What is new, what is kept
 

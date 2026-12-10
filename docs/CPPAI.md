@@ -29,7 +29,7 @@ asks for a comparison. Keep it compiling with minimal mechanical fixes when ffh-
 - Code comments: `// C++ quirk:` the DLL's behaviour kept as is; `// FIX:` a clear DLL bug fixed
   (24, e.g. the gold-traded decay that grew instead of shrinking, a pirate-cove spell id that did
   not exist, barbarians pillaging their own plot); `// PORT ADAPT:` a sensible equivalent where
-  ffh-core differs (73, mostly NULL/NO_X arguments and guards where the C++ would crash).
+  ffh-core differs (68, mostly NULL/NO_X arguments and guards where the C++ would crash).
   AI-to-AI deals (`AI_doDiplo`, `AI_doPeace`) ask the other player's controller first when it is
   not this AI (the DLL signs them at once).
 

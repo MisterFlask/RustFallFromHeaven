@@ -61,8 +61,9 @@ tools/agents/ab.sh --seeds 1-12 --turns 300 --at 100,200,300 --jobs 4
 tools/agents/ab.sh --base <rev> --new <rev-or-worktree-dir> --out $DIR <ai_metrics.py args..>
 ```
 
-`ab.sh` builds the base (default: where your branch forked from master) and the new side (default:
-this worktree, uncommitted files included) with `--bins ffh`, runs `ai_metrics.py` on both with the
+`ab.sh` builds the base (default: `$FFH2_BASE`, else the commit the harness created this worktree
+from, else the merge-base of HEAD and master) and the new side (default: this worktree,
+uncommitted files included) with `--bins ffh`, runs `ai_metrics.py` on both with the
 same arguments and prints the base report, then the new one. The base side's games are usually
 already in the run cache. Manually:
 
@@ -81,8 +82,8 @@ tools/agents/perf-ab.sh time --rounds 3           # interleaved CPU timing (seed
 tools/agents/perf-ab.sh time --config H1          # the 18-civ huge map
 ```
 
-`perf-ab.sh` (`perf_ab.py`) takes `--base` and `--new` like `ab.sh` (a revision, a worktree or a
-build output dir; default: the merge-base with master, and this worktree). `same` plays each
+`perf-ab.sh` (`perf_ab.py`) takes `--base` and `--new` before the subcommand (a revision, a
+worktree or a build output dir; default: the merge-base with master, and this worktree). `same` plays each
 config of a set with both builds through the run cache and the CPU slots and compares every
 turn's sync checksum, units and cities and the final summary; `--soak` adds 3 human-slot games
 (`ffh-play soak run`) compared by checksum and final save hash. `time` holds every CPU slot and

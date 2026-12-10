@@ -1,7 +1,8 @@
 # Entities: every unit, building and spell, what it does, how to play it, how the AI uses it
 
-An inventory of the game's entities, assembled in the entities sprint (2026-10-22): every unit (325),
-building (170), spell (267) and project (17) in the vendored data, each with what it does in the
+An inventory of the game's entities, assembled in the entities sprint (2026-10-22): every unit (325
+then, 334 at `cc57295`), building (170), spell (267 then, 320 now) and project (17 then, 39 now: the
+21 world rituals are entries of spells.md) in the game data, each with what it does in the
 rules, what using it well looks like for a player, and how far the AI uses it, judged from the
 code (no games were played for it). The entries are in three files:
 
@@ -11,7 +12,12 @@ code (no games were played for it). The entries are in three files:
 | [`entities/buildings.md`](entities/buildings.md) | city buildings, national and world wonders, buildings no city can build (palaces, granted and spell-made), projects and rituals |
 | [`entities/spells.md`](entities/spells.md) | sphere spells, world spells, unit, hero, religion and civilization spells, abilities |
 
-The facts are as of commit `dd4bd0f` (master, 2026-10-22). Rules and AI change; when an entry and
+The facts are as of commit `cc57295` (master, 2026-12-10) for the list of entries, every land
+unit's header stats, and the entries each file's "Currency" note names (the battle spells, bound
+summons, auras, Wonder-only spells, the `bAllowAI` 0 spells' AI, crime, routes, guards, lifeboat
+wonders, the buildings `code_effects.rs` values, and the entries whose sheet showed a rules
+change); the prose and AI grades of the other entries are as of `dd4bd0f` (master, 2026-10-22)
+and predate formation battles, city guards, squads and the Phase 8 AI. Rules and AI change; when an entry and
 the game disagree, the game is right, and the entry is out of date. The live source for what an
 entity does is its help text (`ffh-play`, `crates/ffh-play/src/view/help/`, ports of C++
 `CvGameTextMgr`), which is built from the same tables; the live source for the AI is
@@ -30,16 +36,20 @@ models, FfH's spell terms), described below so they can be checked against the c
 new commit and diff them: the entities whose sheet changed are the entries to revisit
 (`B=$(tools/agents/build-rev.sh <rev>)`, then `tools/entity_facts.py --bin $B/ffh-play --out DIR`).
 An AI change that names an entity, or changes a valuation below, should update its entries and the
-summary.
+summary. The script's AI lines (as of `cc57295`) do not know battle spells, auras or bound
+summons, which they report as "never cast by the generic choice" or by FfH's terms; nor
+`code_effects.rs` or the route keys among the building values. Read those entries' AI from the
+code. The refresh to `cc57295` diffed the sheets of `dd4bd0f` (generated with the script of
+`663d12de`, the commit that added it) and `cc57295`.
 
 ## Summary
 
 | File | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [units](entities/units.md) | 328 | 26 | 109 | 62 | 35 | 19 | 77 |
-| [buildings and projects](entities/buildings.md) | 187 | 13 | 49 | 37 | 18 | 40 | 30 |
-| [spells](entities/spells.md) | 267 | 30 | 61 | 57 | 37 | 82 | 0 |
-| all | 782 | 69 | 219 | 156 | 90 | 141 | 107 |
+| [units](entities/units.md) | 334 | 27 | 106 | 63 | 37 | 19 | 82 |
+| [buildings and projects](entities/buildings.md) | 188 | 14 | 65 | 32 | 15 | 32 | 30 |
+| [spells](entities/spells.md) | 321 | 38 | 96 | 55 | 37 | 75 | 20 |
+| all | 843 | 79 | 267 | 150 | 89 | 126 | 132 |
 
 Each file opens with the same table by section. Read the grades as how much of an entity the code
 can use, not as how often it shows up in games: a Valued unit behind a tech the AI rarely
@@ -50,9 +60,10 @@ uses them.
 ## Coverage (R7)
 
 This inventory is the coverage report of docs/AI_ARCHITECTURE.md's R7: a report of the entities
-the AI's classifiers do not reach, not a failing test. Read from the summary above: 141 entities
-are Unused and 90 Incidental (231 of 782), and 156 Partial; the 69 Directed ones have logic that
-names them or their kind.
+the AI's classifiers do not reach, not a failing test. Read from the summary above: 126 entities
+are Unused and 89 Incidental (215 of 843), and 150 Partial; the 79 Directed ones have logic that
+names them or their kind (counted as the entries give them at `cc57295`; most grades were not
+re-verified since `dd4bd0f`, see the as-of note above).
 
 Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) the content modules' logic
 enters the generic AI only through the extension points of `crates/ffh-ai/src/ext.rs` (docs/AI.md,
@@ -75,7 +86,17 @@ when an AI change adds a name, it adds it to a content module and registers the 
 
 ## What the inventory shows
 
-The patterns that recur across many entries (each entry gives its own case):
+The patterns that recur across many entries (each entry gives its own case), as found at
+`dd4bd0f` (2026-10-22). Since then: `code_effects.rs` (2026-10-27) values the code effects of 19
+buildings (the golem workshops, the Chancel of Guardians, the Cave of Ancestors, the Planar Gate,
+the Warrens, ...); the rules no longer refuse `bAllowAI` 0 spells to AI players (2026-10-27: ffh-ai
+keeps them out, `casting::castable_spells`, and casts Arena Battle, Sacrifice, Wane and Kidnap by
+their own logic); the Mystic (`UNIT_APPRENTICE`, 2026-12-01) is an arcane unit that needs only an
+Elder Council; land units fight formation battles with stat sheets (docs/ENGAGEMENTS.md), and the
+sphere damage spells are battle spells (2026-11-05); summons are bound to their casters and join
+their battles, and the aura spells are never cast (2026-12-08); routes replaced trade routes
+(docs/TRADE.md); the Tower of Mastery and the Altar of the Luonnotar win nothing (2026-12-06,
+lifeboat wonders); crime is gone. The items below that those changes touch are history.
 
 **Most civilizations never get arcane casters.** Adepts need a Mage Guild in the training city.
 The guild has no field the building value reads (value 0), `production::enabler_building` takes
@@ -188,11 +209,14 @@ the details; none of these was measured here, and docs/AI_LOG.md lists related a
    lost wins; its log entry says why).
 6. **The pre-strike reserve**: compare strike values with a reserve on the same scale (dragons,
    Wonder, Domination, Resurrection), and value Wonder by the enemies around.
-7. **Summon strength** as the rules will make it (affinity, Strong).
-8. **Lairs**: an explore decision (a rules decision first: Explore Lair is `bAllowAI` 0).
+7. **Summon strength** as the rules will make it (affinity, Strong). Superseded: summons are
+   bound to their casters and fight in their battles (2026-12-08), and the AI's attacks read the
+   rules' forecast, which includes them.
+8. **Lairs**: an explore decision (Explore Lair is `bAllowAI` 0; since 2026-10-27 that is the
+   AI's to apply, not a rules refusal).
 9. **Equipment**: give items to the unit they suit and fetch them; Rebuild Barnaxus (worth -1).
 10. **Unique buildings and rituals** valued by their effect (golem workshops, Cave of Ancestors,
-    Samhain, The Deepening).
+    Samhain, The Deepening). Built for the buildings: `code_effects.rs` (2026-10-27).
 11. **City spells under threat** (Wall of Stone), **Earthquake** next to the target only,
     **`promo_pct`'s defense field**, **Dispel Magic** that can undo our own mana node.
 12. **Great people**: the Academy, trade missions, lightbulbing where they stand.
@@ -240,7 +264,7 @@ it both count, and the weaker of the two decides):
 | **Valued** | No logic of its own, but the generic valuation sees what the entity is for: it is built, trained or cast for its main effect. |
 | **Partial** | The AI gets or uses it, but its valuation misses a main part of what it does (a building whose effect is a free promotion or lives in Python; a unit trained for its strength whose abilities go unused; a spell cast for a flat weight whatever the situation). |
 | **Incidental** | The AI has it only as a by-product: an upgrade, an early fallback build, a flat AI weight with no reason behind it, a unit the rules hand it. Nothing in the AI decides to get it for its effect. |
-| **Unused** | A player could use it; the AI never does: the rules refuse AI casts (`bAllowAI` 0), its value is always 0, no production role takes it, it is excluded on purpose, or it needs something the AI never does. |
+| **Unused** | A player could use it; the AI never does: ffh-ai keeps its `bAllowAI` 0 spells out (`casting::castable_spells`), its value is always 0, no production role takes it, it is excluded on purpose, or it needs something the AI never does. |
 | **Not an AI choice** | There is no decision for the AI to make about getting it: the rules give it, place it or swap it themselves (palaces in the first city, the Dwarven Vault stages by the treasury, items dropped when their holder dies, animals and barbarian units, heroes and units an event, ritual or other civilization's arrival creates). Unlike Unused, nothing is being left on the table; the entry says how the AI handles the unit or building once it has one. |
 
 ## How the AI gets and uses entities
@@ -265,7 +289,7 @@ is affordable); **missionaries** (one at a time, for the state religion, while a
 lacks it); attackers to the army target; the best building; a project; a process.
 
 Each unit step asks `production::best_unit(city, role)`, which takes only the units the city's
-civilization has for their class (`city_offers_unit`) and that the rules let it train
+civilization has for their class (`Game::city_offers_unit`) and that the rules let it train
 (`city_can_train`), and whose type passes `production::role_ok` for the role:
 
 | Role | A unit qualifies when (`role_ok`) | Scored by (`best_unit`) |
@@ -311,7 +335,7 @@ from the unit's AI type, set by production when it trains the unit, or its defau
 | Role | Default AI types | What it does |
 |---|---|---|
 | Settler | `SETTLE`, or `bFound` | `expansion::settler`: to the best reachable site with an escort, overseas by transport |
-| Laborer | `WORKER` (the Worker, the Mud Golem, the Pioneer, the Slave) | `units::laborer` (docs/WORKS.md; the workers' AI: docs/AI.md) |
+| Worker | `WORKER` (the Worker, the Mud Golem, the Pioneer, the Slave) | `workers::worker` (docs/WORKS.md; the workers' AI: docs/AI.md) |
 | Garrison | `CITY_DEFENSE`, `CITY_COUNTER`, `CITY_SPECIAL` | fills the city that most needs a defender, fortifies |
 | Army | any other unit with base strength or defense above 0 (the `_` branch: `ATTACK`, `ATTACK_CITY`, `COLLATERAL`, `COUNTER`, `RESERVE`, `PILLAGE`, `FEASTING`, ...); a unit whose strength is all damage types (Lightning Elemental) falls to Other | `military::army`: merge into stacks, attack what it can beat, heal, defend cities in peril, escort settlers, the siege operation (`campaign.rs`: gather, march, strike), hunt barbarians and animals |
 | Explorer | `EXPLORE` | reveal the land and goody huts one safe turn at a time, then join the army |
@@ -354,14 +378,17 @@ A building is built through these paths:
    | `SpecialistCounts`, `iFreeSpecialist`, `iGreatPeopleRateChange`, `iGreatPeopleRateModifier` | slots x15 x (population - 4, 0-8); free specialist 120; great people points 40 |
    | `iDefense` | /2, x6 under threat |
    | `iExperience`, `UnitCombatFreeExperiences` (up to 4), `DomainFreeExperiences` (land only), `iMilitaryProductionModifier` | by the city's production |
-   | `iTradeRoutes`, `iFoodKept`, `iWorkerSpeedModifier`, `iMaintenanceModifier`, `iHealRateChange`, `iAIWeight` | 60 a route; food kept by the food rate; maintenance saved as gold (80, 160 when short) |
+   | `iTradeRoutes`, `iCoastalTradeRoutes`, `iTradeRouteModifier` (since the routes, 2026-11-21: `caravans::building_value`) | a route at what one of our routes pays now (20 a commerce); the pay percent of the routes from the city |
+   | `iFoodKept`, `iWorkerSpeedModifier`, `iMaintenanceModifier`, `iHealRateChange`, `iAIWeight` | food kept by the food rate; maintenance saved as gold (80, 160 when short) |
    | leader favourites | +300 for the leader's `FavoriteWonder`, +400 for its `iFavoriteEarlyWonder`/`iFavoriteLateWonder` class |
 
    Everything else a building does is invisible to it: free resources (`FreeBonus`, including the
    mana of the palaces and many wonders), free promotions (`FreePromotion`,
    `bApplyFreePromotionOnMove`), religion spread, shrine commerce, specialist yields and commerce,
    sea plot yields, resource-based modifiers, free techs, golden ages, the Armageddon counter,
-   spell resistance, war weariness, and every effect that lives in Python. A building whose
+   spell resistance, war weariness, and every effect that lives in Python, except the 19 buildings
+whose code effects `code_effects.rs` values on the same scale (since 2026-10-27: copies,
+experience, promotions, summons, siege effects, terrain, free units). A building whose
    value is 0 or less is never chosen by this path; after Writing a city always has a process to
    fall back on, so a building with no value is not built at all (before it, `production::fallback`
    builds the quickest building the city can construct, whatever its value).
@@ -370,12 +397,15 @@ A building is built through these paths:
 3. **Victory pursuit** (`victory::production`): for a cultural victory, culture buildings and
    wonders in the cities nearest legendary (by `building_culture`: flat culture and culture %
    only), else the culture process. The code also has branches for the Tower of Mastery (the five
-   towers) and the Altar of the Luonnotar (the final altar), but neither is ever the
-   AI's own goal: `victory::plan_ours` drops them (`3041631`, the owner's decision, 2026-10-21:
-   solitaire victories); a rival close to one is still a war target (`victory::plan`,
-   `rival_city_bonus`). So no AI builds the towers or the altar.
-4. **Civilization hooks** (`civs::building_value`): the Clan of Embers' Warrens is the only
-   building valued by name.
+   towers) and the Altar of the Luonnotar (the final altar); `victory::plan_ours` dropped them
+   (`3041631`, the owner's decision, 2026-10-21: solitaire victories), and since 2026-12-06 neither
+   is a victory (docs/ARMAGEDDON_ENDING.md: lifeboat wonders), so `tower_eta` and `altar_eta`
+   estimate nothing and no rival is a target for them. The Armageddon ending's lifeboats are
+   `ending.rs`'s (the `Lifeboat` goal).
+4. **Civilization hooks** (`civs::building_value`): until 2026-10-27 the Clan of Embers' Warrens
+   was the only building valued by name; `code_effects.rs` values it now.
+   **Fortification** (`fortify.rs`, a demand): a city whose forecast against the hostile stacks
+   in sight improves enough with its next guard-upgrading building (Palisade, Walls) builds it.
 5. **Great people** (`units::great_person_build`): a Great Prophet (or Bard, Sage, Merchant) builds
    a shrine (a building with `HolyCity` and `GlobalReligionCommerce`) in a holy city of ours; an
    Engineer rushes a world or national wonder a city is building. No other building is built by a
@@ -390,8 +420,22 @@ first city whose queue empties and finds one worth it starts it).
 
 ### Spells
 
-Every AI cast goes through the rules' `unit_can_cast`, which refuses spells with `bAllowAI` 0 to AI
-players, plus the AI-only conditions some `req*` functions keep (docs/AI_ONLY_RULES.md, A2).
+Every AI cast goes through the rules' `unit_can_cast`, plus the AI-only conditions some `req*`
+functions keep (docs/AI_ONLY_RULES.md, A2). Until 2026-10-27 `unit_can_cast` refused spells with
+`bAllowAI` 0 to AI players; now `casting::castable_spells` keeps them out of the generic casting,
+and only named logic casts the few it has (`unflagged.rs`: Sacrifice; `civs/balseraphs.rs`:
+Arena Battle; `civs/sidar.rs`: Wane; `civs/svartalfar.rs`: Kidnap; docs/PORTING.md, "A spell's
+`bAllowAI` is the AIs' to apply").
+
+- **Battle spells** (2026-11-05; docs/ENGAGEMENTS.md, "Battle spells"): a caster's damage spell,
+  heal and charm are cast in its formation battles, never on the map; the AI values each it knows
+  at a flat 80 (`magic::spell_worth`) and `magic::combat_caster` sends a caster that knows one
+  with the stack. Wonder's outcomes and the Wonder-only spells are worth 0 and refused on the map.
+- **Bound summons and auras** (2026-12-08; docs/PORTING.md, "Bound summons", "Spells without
+  micromanagement"): the temporary summon spells are never cast on the map; their summons join
+  the caster's battles, and the AI's attack decisions read the rules' forecast, which includes
+  them. The aura spells (Haste, Courage, Loyalty, Regeneration, Fair Winds, Shadowwalk, Flaming
+  Arrows, Poisoned Blade) are never cast; `Game::player_sync_auras` applies them.
 
 - **End of the turn** (`casting::end_turn`, every unit of the player): the best spell by
   `magic::choose_turn_spell` (below); when nothing is worth casting by it, FfH's own choice
@@ -423,13 +467,16 @@ players, plus the AI-only conditions some `req*` functions keep (docs/AI_ONLY_RU
   end-of-turn value (`cast_phases`' reserve); when that best is a spell `magic.rs` does not model,
   the reserve is FfH's value, on a larger scale than hit points, so such a caster rarely casts
   before an attack (a dragon's Breathe Fire holds about 600 next to an enemy).
-- **World spells** (`bGlobal`, once a game): cast by the same choices once `world_spells::ready`
-  allows (FfH's AI-only timing, moved out of the rules, with three expert moments: Arcane Lacuna,
-  Worldbreak, Religious Fervor); the Sidar hold Into the Mist for a war (`civs/sidar.rs`).
+- **World spells** (`bGlobal`): since 2026-11-11 each comes with a completion of its
+  civilization's repeatable world ritual (docs/CARDS.md, "World rituals"), and since 2026-11-12
+  takes effect at the completion; `world_spells::ready` and `world_spells::expert_moment` decide
+  when the AI starts the ritual (FfH's AI-only timing, moved out of the rules; Into the Mist for a
+  war or at 60 units).
 - **Civilization hooks** (`civs::spell_value`, `civs::turn`, `civs::unit`): Calabim Feast and Gift
   Vampirism, Clan of Embers For the Horde and Rantine's Convert City, Doviello slave upgrades,
-  Luchuirp Golden Hammers, Bannor Recruit, Balseraphs Loki's Disrupt, Infernal
-  Manes (Add to City), Sidar Into the Mist.
+  Luchuirp Golden Hammers, Bannor Recruit, Balseraphs Loki's Disrupt and Arena Battle, Infernal
+  Manes (Add to City), Sidar Wane, Svartalfar Kidnap; Govannon's Teach Spellcasting
+  (`casters::govannon`) and Resurrection (`casting::resurrect`).
 - **Casters**: promoted toward the spheres whose spells they can cast (`magic::promotion_value`,
   `magic::spell_worth`); moved by `magic::caster_target`. The AI trains casters only through the
   caster step of production and `civs::unique_casters`; no AI builds a Mage Guild for its own sake

@@ -23,7 +23,7 @@ CI rebuilds and redeploys the site on every push to `master` (except pushes that
 **Cross-origin isolation.** While the engine runs (an end of turn while the AI players move, or a
 move of yours that conquers a city), the page still needs answers: the status, queries, and the
 player's answer to a blocking decision raised inside that rules call (keep or raze a conquered
-city, a free tech, a religion, an offer, city or settlement: docs/HUMAN.md). With
+city, a free tech, an offer, a loan: docs/HUMAN.md, "Decisions and popups"). With
 `SharedArrayBuffer` and `Atomics.wait` the worker can take those requests while the engine
 runs, and that needs a cross-origin-isolated page (`Cross-Origin-Opener-Policy: same-origin`,
 `Cross-Origin-Embedder-Policy: require-corp`). GitHub Pages cannot send headers, so `coi-sw.js`
@@ -51,7 +51,7 @@ query's engagement fields; docs/HUMAN.md lists them) go through the web host's `
 every other request, and the battle screens (the plan, the watched battle, the report) are client
 files the site carries. A battle's log is part of the save (the current and previous turn's battles and the
 last few), so it comes back with an IndexedDB save. The site smoke asks the engine for
-`battle_reports` and a `battle_log` in its game (the option off); the battle screens on a real
+`battle_reports` and for the `battle_log` of a battle that does not exist (answered `gone`); the battle screens on a real
 engagement are `tools/web-smoke.mjs`'s (against `ffh-play serve`, the same client and protocol).
 
 ## The site's files
@@ -97,8 +97,10 @@ node tools/web-site-smoke.mjs --site /tmp/ffh-site --serve --port 8000
   workers (isolation) need a secure context.
 - `web-site-smoke.mjs` serves the site below `/RustFallFromHeaven/` as Pages does, with no
   isolation headers, so the service worker has to make the page isolated; then it waits for the
-  engine, starts a new game on a tiny map (seed 5), checks the art draws the map, asks the engine
-  for the engagement queries (`battle_reports`, `battle_log`: the option is off), ends 3 turns
+  engine, starts a new game on a tiny map (seed 5, 2 opponents, medium sea), checks the default
+  renderer (the HD-2D map, or its isometric fallback where WebGL2 renders in software), switches
+  to the flat map and checks the classic interface, asks the engine for the engagement queries
+  (`battle_reports`, `battle_log`), ends 3 turns
   (popups answered), saves, reloads with `?renderer=iso` (a fresh engine: the save must come
   back from IndexedDB), loads the save, checks the isometric renderer draws, and ends a turn. Any
   page error, console error, failed request or HTTP error fails it; screenshots go to `--out`
@@ -115,17 +117,19 @@ node tools/web-site-smoke.mjs --site /tmp/ffh-site --serve --port 8000
 ## Deployment (CI)
 
 `.github/workflows/ffh-pages.yml` (repository root), on a push to `master` that touches
-anything outside `anim-sprint/`, or the workflow, and by hand (Actions -> "ffh2-rs web" -> Run workflow):
+anything outside `anim-sprint/`, and by hand (Actions -> "ffh2-rs web" -> Run workflow):
 
-1. **build**: checkout, Rust stable with `wasm32-unknown-unknown`, `tools/web-site.sh _site`, node 22 and
+1. **test** (in parallel): the commit gate (CLAUDE.md): `cargo build --release && cargo test
+   --release`, `ffh data` with 0 warnings, and `tools/web-check.sh`.
+2. **build**: checkout, Rust stable with `wasm32-unknown-unknown`, `tools/web-site.sh _site`, node 22 and
    Playwright's Chromium, the smoke test twice (service-worker isolation; `--no-sw`, the
    fallback), then the artifact `site`. Screenshots of a failed smoke test are kept as the run's
    artifact `web-site-smoke`. A failure stops the deployment: the site keeps the last good build.
-2. **classic** (in parallel): the classic site (below), restored from the cache or built and
+3. **classic** (in parallel): the classic site (below), restored from the cache or built and
    smoke-tested below `/RustFallFromHeaven/classic/`; the artifact `classic-site`.
-3. **pages**: the main site with the classic one in `classic/`, checked (both sites there, each
+4. **pages**: the main site with the classic one in `classic/`, checked (both sites there, each
    with its own saves database), then the Pages artifact.
-4. **deploy**: `actions/deploy-pages` to the `github-pages` environment; only for `master` (a run
+5. **deploy**: after **pages** and **test**, `actions/deploy-pages` to the `github-pages` environment; only for `master` (a run
    by hand on another branch builds and tests the site without deploying it).
 
 Runs are serialized (concurrency group `pages`, a newer push waits). A full run takes a few

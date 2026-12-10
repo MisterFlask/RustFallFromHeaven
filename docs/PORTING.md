@@ -96,6 +96,13 @@ went wrong", below.)
   front, as the melee units do; it used to bombard from the back (the siege engines' rows). It is
   still a siege unit everywhere else: its unit combat, its bombard of a city's guards (rate 25) and
   how it is made (a Khazad melee unit in a forest, with Engineering) are unchanged.
+- **Large angels and demons** (2026-11-27 and 2026-12-08; `units.jsonc`): Basium, the Repentant
+  Angel, the Herald, the Seraph, the Ophanim, the Sphener, Hyborem and the Pit Beast are large
+  units (`large`: two cells of a squad), their stat sheets raised to match (Hyborem 90 HP, attack
+  and defence 100, armor 2; the Pit Beast 90 HP, attack 70, defence 60), with attack patterns of
+  their own (Basium, the Seraph, Hyborem and the Pit Beast cleave, the Ophanim tramples, the Herald
+  volleys, the Sphener's heal sweeps); their `power` and `asset` values rose with them. The other
+  angels (the Angel, the Valkyrie, the Angel of Death, the Einherjar, Brigit) stay one cell.
 - **Bound summons** (the owner's decisions, 2026-12-08; docs/ENGAGEMENTS.md, "Summons"): a
   caster uses exactly one summon, bound to it: its strongest by default, the one its owner binds on
   the unit panel (Bind, at no move or cast), none once released (Release). It keeps its automatic
@@ -236,11 +243,11 @@ went wrong", below.)
   attacks for 0.17 to 0.62 units.
 - **Barbarians set out in bands sized by the turn** (the owner's decision, 2026-11-29: "have barbs
   start arriving in groups tuned to the turn number"; docs/BARBARIANS.md). A band is barbarian land
-  units on one plot, one group and one squad. Its size is `BARBARIAN_BAND_SIZE` (4; 2 until
-  2026-11-30, below) up to the first
+  units on one plot, one group and one squad. Its size is `BARBARIAN_BAND_SIZE` (3 since
+  2026-12-01; 2 until 2026-11-30, then 4: below) up to the first
   barbarian turn, one more every `BARBARIAN_BAND_TURNS` (40, scaled by the speed's `barb_percent`)
-  turns after it, at most `BARBARIAN_BAND_MAX` (5) and a squad's places: at Noble and Normal speed 4
-  from turn 35, 5 from 75. FFH2 made every barbarian unit singly. Three
+  turns after it, at most `BARBARIAN_BAND_MAX` (5) and a squad's places (`ENGAGEMENT_SQUAD_PLACES`):
+  at Noble and Normal speed, with the size of 3, 3 from turn 35, 4 from 75, 5 from 115. FFH2 made every barbarian unit singly. Three
   sources, each making FFH2's number of units in expectation:
   the wilderness spawn (`create_barbarian_units`) makes whole bands only, of `min(size, the area's
   quota)` units, when the area lacks that many (`max(1, (needed / 6 + 1) / n)` bands a turn; FFH2
@@ -261,12 +268,15 @@ went wrong", below.)
   barbarians, to perhaps 4 at the start"; docs/BARBARIANS.md), with the city guards (below):
   `BARBARIAN_BAND_SIZE` 2 -> 4, `BARBARIAN_BAND_TURNS` 40 and `BARBARIAN_BAND_MAX` 5 unchanged, so
   4 until the first barbarian turn + 39, then 5. Lairs of non-animals spawn fours at a quarter of
-  the chance. Not measured in games yet.
+  the chance. Not measured in games yet. (Back to 3 on 2026-12-01 with the squad size
+  progression, above: 3, then 4, then 5.)
 - **City guards replace Sentinels** (the owner's decision, 2026-11-30; docs/SIEGES.md). Every city
   has a guard squad of up to five guards, real units of a type set by its wall building (Town
   Guard; Palisade Guard with a Palisade; Wall Guard with Walls or a Wall of Stone; the Living
   Walls' Treant Guard). FFH2 has no such units. What differs from FFH2:
-  - free defenders: a city is founded with five, a city whose owner changes gets a squad of its
+  - free defenders: a city is founded with a full squad (`city_guard_cap`: its owner's squad
+    places, 3 to 5 since 2026-12-01, at most `CITY_GUARDS` 5; a barbarian city's, the band
+    size), a city whose owner changes gets a squad of its
     own (a conquest's full at 10% HP, a flip's full and whole, a hand-over's the old squad as it
     stood; 2026-12-06 and 2026-12-07, above), and a
     city musters one, at 25% HP, every 2 turns while not occupied and not besieged
@@ -341,7 +351,8 @@ went wrong", below.)
   barbarians only the Slinger, the Mercurians none of the three. Create Puppet needs Channeling I.
   The tier-1 units of the Scout's class (Scout, Goblin, Scorpion Clan Goblin) deal +75% damage to
   adepts and disciples and attack them first. The Warrior keeps both its upgrades. Why these
-  numbers: a squad has 5 places on 3 lanes, so five Warriors stand 3 in front and 2 behind, and a
+  numbers (the HP above are before the halving of the same day, "One-round battles, half the HP"
+  below: the Slinger has 40, the Novice 35): a squad has 5 places on 3 lanes, so five Warriors stand 3 in front and 2 behind, and a
   back-row unit has to beat that fourth and fifth Warrior. Versions scaled down from tier 2 did not
   (the lab, 3 Warriors and 2 of the unit against 5 Warriors, 200 battles a matchup, net share of HP:
   a Slinger at attack 20 -6.1, the old Lightbringer for everyone -10.6, an Adept at two thirds
@@ -624,7 +635,8 @@ flag.
   unit left on the field. Fewer units fall per attack, so a held plot or city takes more attacks.
   A unit's third `round_percent` value no longer applies (the Berserker, Balor, Brujah, Circle of
   Urd and Clockwork Golem ramp 110/130/150 and now reach 130); a one-round hold (the Moat's) now
-  covers half the battle. Saves are unaffected (the rule is data).
+  covers half the battle. Saves are unaffected (the rule is data). (One round since 2026-11-29:
+  "One-round battles, half the HP" above.)
 
 - **Lair exploration: choose between two results** (the owner's decision, 2026-11-14).
   Ordinary, epic and event-triggered explorations keep their category roll, then offer two
@@ -953,7 +965,8 @@ flag.
   (every army, garrison and the barbarians start and stay in it unless changed), so battles of
   armies in Line play as before. A change takes effect at the start of the owner's next turn; a new
   army takes the tactic of the body most of its units came from, a city that changes hands goes back
-  to Line. Save format 28.
+  to Line. Save format 28. **Retired 2026-11-21** with the squads (above, "Squads; frontage gone"):
+  `battle_tactics.jsonc` is gone, and every Auto squad is arranged as Line was (docs/TACTICS.md).
 - **Supply lines: added, then removed** (docs/SUPPLY.md). Added 2026-11-10 (the owner's design):
   every army outside its owner's borders needed a supply line over land to a city or a ship of its
   team within a budget; cut, it was hungry (no healing), then starving (HP lost, less damage
@@ -2031,7 +2044,10 @@ could never run them.
   (re-choose production after a tech) is omitted; the AI spell casting before `groupAttack`
   (`AI_DirectDamageCast`, `AI_SummonCast`, `AI_BuffCast`) is omitted from the rules (ffh-ai casts
   before its own attacks: `magic::before_attack`, docs/AI.md "Spellcasting"); `CvUnit::found`'s
-  `isUnitAllowedPermDefense` conversion (CvUnitAI bookkeeping) is omitted.
+  `isUnitAllowedPermDefense` conversion (CvUnitAI bookkeeping) is omitted. The rules call
+  `Controller::hook` (`AiHook`) where C++ made these calls (`PlayerTurnSephi`, `NowHasTech`,
+  `GroupAttackSpells`, ...): ffh-ai does nothing there; the C++ AI benchmark (ffh-cppai) runs
+  them, so in its games `favorite_religion` is set.
 
 **Game score (user decision: the score measures relative success)**
 
@@ -2173,14 +2189,17 @@ that no player chooses):
   FFH2's alone. Presentation only.
 
 - Human popups whose rules answer can be deferred are answered at the next control point, as in
-  C++: production, events, diplomatic votes, the research popup.
-- Free tech, keep/raze/disband and elections are answered during the rules call that raises them
-  (C++ shows the free tech and election popups later; keep/raze is immediate there too).
-- The keep/raze and disband popups share one modal (the controller cannot tell them apart); there
-  is no gift button.
+  C++: production, events, diplomatic votes, elections (ffh-core keeps the secretary's selection
+  until the human answers `election`), the research popup.
+- Free tech and keep/raze/disband are answered during the rules call that raises them (C++ shows
+  the free tech popup later; keep/raze is immediate there too).
+- A conquered city's question (keep, raze, return it to its liberation player, form or give it to
+  a vassal: `ConqueredCityQuestion`) and the disband popup are separate decisions.
 - Commands are applied only when no human group is busy; the exe's automatic end of turn (when
   nothing is left to move) is not ported: the human ends the turn.
-- Automated and FfH AI-controlled human units idle (no `update_automated_group` AI yet).
+- Automated and FfH AI-controlled human units are moved by the advisor AI
+  (`Controller::update_automated_group`, ffh-ai `automation.rs`); FfH's `AUTOMATE_TERRAFORMING`
+  is not ported: such a group skips its turn.
 
 ## Porting conventions (historical reference)
 
@@ -2297,13 +2316,13 @@ FFH2 Python talked to the DLL through `Cy*` wrappers (`CyUnit`, `CyCity`, `CyPla
 
 ## Next steps
 
-1. **Save/load**: done (`crates/ffh-core/src/save/`, `Game::save` / `Game::load`; resume test in
-   `crates/ffh-ai/tests/save_resume.rs`). Scenarios (world-builder saves + ScenarioFunctions.py) are out
-   of scope for now; the focus is the sandbox game.
-2. **Controller hooks** for the remaining rules-side stand-ins: the barbarian city defender
-   (`AI_bestUnitAI`) and the favorite religion (`AI_doFavoriteReligion`). (`confirm_settlement`,
-   Kuriotates `BUTTONPOPUP_CONFIRMSETTLEMENT`, was built and then removed with the question,
-   2026-11-20.)
-3. **AI quality**: see `docs/AI.md` for the current AI and its known gaps.
-4. Keep the stress matrix green after rules changes (`ffh-stress batch --matrix all`, also on the
+1. **A controller hook** for the remaining rules-side stand-in: the barbarian city defender
+   (`AI_bestUnitAI`; the city's conscript unit stands in, `player/cities.rs`). (The favorite
+   religion, `AI_doFavoriteReligion`, is reached through `Controller::hook`,
+   `AiHook::PlayerTurnSephi`, and run by ffh-cppai only. `confirm_settlement`, Kuriotates
+   `BUTTONPOPUP_CONFIRMSETTLEMENT`, was built and then removed with the question, 2026-11-20.
+   Save/load is built: `crates/ffh-core/src/save/`, docs/ARCHITECTURE.md "Saved games".
+   Scenarios are out of scope.)
+2. **AI quality**: see `docs/AI.md` for the current AI and its known gaps.
+3. Keep the stress matrix green after rules changes (`ffh-stress batch --matrix all`, also on the
    checked build).

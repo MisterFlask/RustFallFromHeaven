@@ -3,7 +3,7 @@
 The AI decides on estimates: this stack takes that city, this garrison holds, this attack wins,
 we can take their cities. The prediction ledger records each estimate as a prediction about
 something the rules decide, lets the rules resolve it, and scores it, so that any estimator can
-be measured as a predictor before a decision is built on it (CLAUDE.md, "How AI changes are
+be measured as a predictor before a decision is built on it (docs/AI.md, "How AI changes are
 checked", step 3).
 
 It is part of telemetry (docs/TELEMETRY.md): on only when telemetry is on, it draws no random
@@ -197,7 +197,7 @@ or more from its mean predicted pct (the acted slice, or the whole for kinds wit
 
 ## The battle forecast (`forecast.rs`)
 
-An estimator built on the rules' own battle code (CLAUDE.md, step 3: "prefer an estimator that runs
+An estimator built on the rules' own battle code (docs/AI.md, step 3: "prefer an estimator that runs
 the rules' own code"): the engagement preview's forecast (`Game::engage_preview`, docs/ENGAGEMENTS.md,
 "The attack preview") made for battles that are not on the board yet. Measured here against the
 old estimators. The AI's attack decisions read it since switch `FORECAST` (docs/AI.md, "On the
@@ -252,7 +252,10 @@ same game with telemetry on and off.
   battle with a unit pressing on is not struck by the city's buildings; the battles go on until
   the plot falls, nobody can attack, or `FORECAST_MAX_ASSAULT_BATTLES` = 24. Elsewhere each unit
   fights once, as in the waves. Plans are built once per (entry, formation, defenders left).
-  Ledger only (`strike3`, `assault3`): no decision reads it. Test
+  Ledger only (`strike3`, `assault3`): no decision reads it. (Status 2026-12-10: since 2026-12-06
+  the strike decides on it, in stages: `engage_forecast_assault_staged` makes the plans once and
+  plays more runs only where the first look is close to a bar, read through
+  `forecast::decide_assault`; section "P1c".) Test
   `the_forecast_of_an_assault_presses_on` (5 Champions in one squad take a guarded city the
   waves never take; units with their battles spent there this turn do not; the same Champions
   in five one-unit squads take it less often; elsewhere, one squad, within sampling of the
@@ -276,6 +279,9 @@ battles (waves).
   (`engage_forecast_assault`); `ring(g, p, units, target)`: every unit of ours that can attack
   from the plots `units` stand on, by plot; `attack_verdict(g, units, u, from, target)`: unit
   `u`'s attack as the ledger scores it (`engage_forecast_if_verdicts`; not cached). Ledger only.
+- `decide_turn`, `decide_assault` (switch `FORECAST`): the forecast an attack decision reads, the
+  waves or the assault pressing on, played with `FAST_RUNS` first and again with `RUNS` when the
+  chance the plot falls is within `RECHECK_MARGIN` of one of the decision's bars.
 - `Est`: `p_take` (the plot falls), `p_wipe`, `p_repulsed` (per mille), own and enemy losses
   (x100), committed fighters per side.
 - `holds(g, cache, flood, city) -> Hold`: the enemy units the owner sees (`known_threat`; at war,
@@ -765,7 +771,10 @@ attacks is nearly the chance of the loss (23 of its 25 attacks within 0-1 turns 
 The second half of the defensive question: will a stack attack this city, when, and with what.
 Recorded in the ledger only; **no decision uses it**, and with telemetry off none of it runs
 (`ffh stats` gives the same checksum before and after, with telemetry on or off: checked on seeds
-1-4, 300 turns).
+1-4, 300 turns). (Status 2026-12-10: still true of `threat::incoming`; its directional baseline,
+`threat::Approach` of section "P3", is now read by Layer 1's `oracle::city_threat` and `lost_with`,
+on which the military allocator's defence job acts: section "Layer 1's `lost`",
+docs/AI_ARCHITECTURE.md, phase 3b.)
 
 ### The estimator (`crates/ffh-ai/src/threat.rs`)
 
@@ -801,8 +810,8 @@ Recorded in the ledger only; **no decision uses it**, and with telemetry off non
   never) and `p_lost_reinforced` (the same with our units that reach the city by `turns_until`: the
   nearest `REINFORCE_K` = 8 within the best-case distance, each flooded to the city; not searched
   when `p_lost_as_is` is 0); counts of owners, stacks, takers; the rule's category.
-- No memory: only what is in sight this turn. With `FOG_SIGHT` on (the default) the AI sees enemy
-  units through fog, so the cost of no memory is in stealth and units not yet built (below).
+- No memory: only what is in sight this turn. The AI sees enemy units through fog (switch
+  `FOG_SIGHT` until it was kept and removed; docs/AI.md, "Fog of war"), so the cost of no memory is in stealth and units not yet built (below).
 
 The shadow predictions of this section are recorded only with `FFH_AI_SHADOW_THREAT=1`
 (set it in the environment of `calibration.py`; the games inherit it): as built the estimator cost

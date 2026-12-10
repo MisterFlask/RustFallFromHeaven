@@ -3,8 +3,7 @@
 A probe is the standard AI (`crates/ffh-ai`) with a few of its priorities overridden so that it
 pushes one strategic direction as hard as it can and neglects the rest (the owner's decision,
 2026-11-10): an early rush, one unit line massed, settling without pause, a turtle that only
-researches, casters and summons above all, pillaging and cutting supply, culture, a religion spread
-everywhere. Built: Rush, Horde, Turtle, Expand; build another when a question needs it.
+researches, casters and summons above all, pillaging, culture, a religion spread everywhere. Built: Rush, Horde, Turtle, Expand; build another when a question needs it.
 
 - **What they are for.** (a) Balance: a strategy that wins far more or far less than the standard
   AI when pushed to the limit is a candidate overpowered or underpowered strategy, in the rules or
@@ -24,7 +23,7 @@ everywhere. Built: Rush, Horde, Turtle, Expand; build another when a question ne
   when to declare war), not a second AI. Every override is consulted at one of the standard AI's own
   decision points, and everything a probe does not override plays as standard. Nothing names a unit,
   tech, building or civilization, and no turn number is fixed: attackers and defenders are what
-  `production::best_unit` picks by the rules' strengths, targets come from the reach and power
+  `production::best_unit` picks by the rules' ratings, targets come from the reach and power
   helpers of `diplomacy.rs`, readiness from `combat_sim`. Every tuning number is a named constant at
   the top of `probes.rs`. Probes are measuring tools: they do not play in the released game unless
   (c) above makes one a civilization's play, and no test asserts how their games go.

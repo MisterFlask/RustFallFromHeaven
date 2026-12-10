@@ -12,21 +12,24 @@ length of the C++ function bodies the file holds.
 | Rust file | Topic | C++ lines | methods | ported |
 |---|---|---:|---:|---:|
 | `player/mod.rs` | struct `Player`, `Player::new` (reset), `player_init`, score-history helpers | 763 | 2 | 2 |
-| `player/turn.rs` | turn flow and turn-loop unit checks, alive/turn-active state, identity and names, score/population, space launch, forming a vassal of own cities (a new player; FFH2 colonies), CvPlayerAI hooks | 1526 | 49 | 49 |
-| `player/start.rs` | initial state, free starting units, starting area/plot, advanced start | 2029 | 23 | 23 |
-| `player/cities.rs` | city/plot-group lists, found/acquire/raze/disband, city names, capital, counts over cities, goody huts | 1843 | 34 | 34 |
-| `player/units.rs` | unit/group lists and lifecycle, train/construct/create checks and production costs, class counts, building effects, hurry, worker builds/routes, free promotions, golden-age/great-people units, combat experience, group cycle | 2039 | 63 | 63 |
-| `player/economy.rs` | city-update helpers, totals, unit cost/supply, inflation, gold, commerce, research (rate, queue, progress), golden age, yields, trade routes, corporations flags, happiness/health, specialists, growth | 2084 | 115 | 115 |
-| `player/civics_religion.rs` | civics/revolution/upkeep, anarchy, state religion and conversion, holy cities, corporations, vote sources, FFH traits and hidden civics/religions | 2046 | 63 | 63 |
-| `player/diplomacy_trade.rs` | contact, diplomacy events, trade items/denials, deals, bonuses, foreign trade, espionage, CvPlayerAI peacetime values | 2586 | 43 | 43 |
+| `player/turn.rs` | turn flow and turn-loop unit checks, alive/turn-active state, identity and names, score/population, space launch, forming a vassal of own cities (a new player; FFH2 colonies), CvPlayerAI hooks | 1526 | 49 | 46 |
+| `player/start.rs` | initial state, free starting units, starting area/plot, advanced start (removed) | 2029 | 23 | 12 |
+| `player/cities.rs` | city/plot-group lists, found/acquire/raze/disband, city names, capital, counts over cities, goody huts | 1843 | 34 | 32 |
+| `player/units.rs` | unit/group lists and lifecycle, train/construct/create checks and production costs, class counts, building effects, hurry, worker builds/routes, free promotions, golden-age/great-people units, combat experience, group cycle | 2039 | 63 | 61 |
+| `player/economy.rs` | city-update helpers, totals, unit cost/supply, inflation, gold, commerce, research (rate, queue, progress), golden age, yields, trade routes, corporations flags, happiness/health, specialists, growth | 2084 | 115 | 104 |
+| `player/civics_religion.rs` | civics/revolution/upkeep, anarchy, state religion and conversion, holy cities, corporations, vote sources, FFH traits and hidden civics/religions | 2046 | 63 | 60 |
+| `player/diplomacy_trade.rs` | contact, diplomacy events, trade items/denials, deals, bonuses, foreign trade, espionage (removed), CvPlayerAI peacetime values | 2586 | 43 | 25 |
 | `player/events.rs` | random events: triggered data, weights, options, costs, quests/expiry, event bookkeeping | 2808 | 29 | 29 |
-| **total** | | **17724** | **421** | **421** |
+| **total** | | **17724** | **421** | **371** |
 
-Methods = 420 `impl Game` fns `player_*` plus `Player::new`.
+Methods = 420 `impl Game` fns `player_*` plus `Player::new` at the audit; "ported" leaves out the 50 rows since marked
+removed (no callers, eras, advanced start, espionage, Civ4's trade routes, rank caches).
 
 Other CvPlayer.cpp functions: 305 trivial getters/setters became `Player` field accesses (1740 C++ lines),
 32 list-plumbing functions became Vec/Slab operations (128 lines), and 72 UI/graphics/network/serialization
-functions were skipped (2689 lines, of which `read`/`write` are 983). `Player` has 221 fields.
+functions were skipped (2689 lines, of which `read`/`write` are 983). `Player` has 242 fields (the eras, advanced-start, espionage and AI
+bonus-value members are gone; 25 are this game's own: armies, muster, governors, tributes, vassals, inspiration,
+world rituals, the fallen, ...).
 
 ## Conventions used
 
@@ -42,16 +45,17 @@ functions were skipped (2689 lines, of which `read`/`write` are 983). `Player` h
   -> `UnitId`, `CvArea*`/area ids -> `AreaId`; `-1`/`NO_X` arguments and results -> `Option`. Cost functions that use
   -1 as "not possible" keep the i32 sentinel. Coordinates stay `x, y: i32` as in C++.
 - Civic arrays (`CivicTypes*`) -> `&IdxVec<CivicOptionType, Option<CivicType>>` (`Option<&..>` where C++ accepts NULL).
-- `AdvancedStartActionTypes` and `DiploEventTypes` are not generated; they are Rust enums `AdvancedStartAction`
-  (`start.rs`) and `DiploEvent` (`diplomacy_trade.rs`), re-exported from `player`.
-- FFH `CvGame::isOption` hard-locks NO_ESPIONAGE on: never read `setup.option(..)` directly in rules code; use
-  `is_option(..)` (the CvGame port).
+- `DiploEventTypes` is not generated; it is the Rust enum `DiploEvent` (`diplomacy_trade.rs`), re-exported from
+  `player`. (`AdvancedStartActionTypes` went with advanced start.)
+- Read game options through `is_option(..)` (the CvGame port), not `setup.option(..)`. (FFH's `CvGame::isOption`
+  hard-locked NO_ESPIONAGE on; that option is gone with espionage.)
 - `Player::new` reproduces `reset()`; the cross-player part of `reset` (other players' `gold_per_turn_by_player[p]`,
-  espionage weights against `p`'s team, CvPlayerAI per-player arrays) belongs to `player_init`.
+  CvPlayerAI per-player arrays) belongs to `player_init`.
 - Per-owner lists (`units`, `cities`, `groups`, `plot_groups`) are in creation order; objects live in the `Game`
   slabs. Use `player_add_*`/`player_delete_*` so both stay consistent. `capital_city` may name a deleted city: read it
   through `player_get_capital_city`.
-- The 7 score histories (`m_mapScoreHistory` ..) are `Vec<i32>` indexed by turn: `turn_history` / `set_turn_history`.
+- The 6 score histories (`m_mapScoreHistory` ..; the espionage history went with espionage) are `Vec<i32>` indexed by
+  turn: `turn_history` / `set_turn_history`.
 
 ### CvPlayerAI state used by rules (plain `Player` fields)
 
@@ -73,7 +77,7 @@ functions were skipped (2689 lines, of which `read`/`write` are 983). `Player` h
 | `AI_makeProductionDirty` | `player_ai_make_production_dirty` (turn.rs) |
 
 AI decisions called by CvPlayer (`AI_conquerCity`, `AI_chooseResearch`, `AI_chooseFreeTech`, `AI_chooseEvent`,
-`AI_diploVote`, `AI_doAdvancedStart`, `AI_*Trade` denials, `AI_unitValue`, `AI_foundValue`, ...) go through
+`AI_diploVote`, `AI_*Trade` denials, `AI_unitValue`, `AI_foundValue`, ...) go through
 `self.controller(p)` or are omitted with a `// AI:` comment, per CLAUDE.md.
 
 ## `player/mod.rs` -- 763 C++ lines
@@ -145,7 +149,7 @@ Turn flow and turn-loop unit checks, alive/turn-active state, identity and names
 
 ## `player/start.rs` -- 2029 C++ lines
 
-Initial state, free starting units, starting area/plot, advanced start.
+Initial state, free starting units, starting area/plot (advanced start removed).
 
 | Rust | C++ | C++ lines | count | status |
 |---|---|---|---:|---|
@@ -161,16 +165,16 @@ Initial state, free starting units, starting area/plot, advanced start.
 | `player_find_best_found_value` | `CvPlayer::findBestFoundValue` | 3482-3502 | 21 | **ported** |
 | `player_get_starting_plot` | `CvPlayer::getStartingPlot` | 8431-8434 | 4 | **ported** |
 | `player_set_starting_plot` | `CvPlayer::setStartingPlot` | 8437-8473 | 37 | **ported** |
-| `player_do_advanced_start_action` | `CvPlayer::doAdvancedStartAction` | 14890-15431 | 542 | **ported** |
-| `player_get_advanced_start_unit_cost` | `CvPlayer::getAdvancedStartUnitCost` | 15437-15604 | 168 | **ported** |
-| `player_get_advanced_start_city_cost` | `CvPlayer::getAdvancedStartCityCost` | 15610-15706 | 97 | **ported** |
-| `player_get_advanced_start_pop_cost` | `CvPlayer::getAdvancedStartPopCost` | 15712-15757 | 46 | **ported** |
-| `player_get_advanced_start_culture_cost` | `CvPlayer::getAdvancedStartCultureCost` | 15763-15807 | 45 | **ported** |
-| `player_get_advanced_start_building_cost` | `CvPlayer::getAdvancedStartBuildingCost` | 15813-15923 | 111 | **ported** |
-| `player_get_advanced_start_route_cost` | `CvPlayer::getAdvancedStartRouteCost` | 15929-16031 | 103 | **ported** |
-| `player_get_advanced_start_improvement_cost` | `CvPlayer::getAdvancedStartImprovementCost` | 16037-16167 | 131 | **ported** |
-| `player_get_advanced_start_tech_cost` | `CvPlayer::getAdvancedStartTechCost` | 16173-16310 | 138 | **ported** |
-| `player_get_advanced_start_visibility_cost` | `CvPlayer::getAdvancedStartVisibilityCost` | 16316-16384 | 69 | **ported** |
+| — | `CvPlayer::doAdvancedStartAction` | 14890-15431 | 542 | removed (advanced start removed, docs/PORTING.md) |
+| — | `CvPlayer::getAdvancedStartUnitCost` | 15437-15604 | 168 | removed (advanced start removed, docs/PORTING.md) |
+| — | `CvPlayer::getAdvancedStartCityCost` | 15610-15706 | 97 | removed (advanced start removed, docs/PORTING.md) |
+| — | `CvPlayer::getAdvancedStartPopCost` | 15712-15757 | 46 | removed (advanced start removed, docs/PORTING.md) |
+| — | `CvPlayer::getAdvancedStartCultureCost` | 15763-15807 | 45 | removed (advanced start removed, docs/PORTING.md) |
+| — | `CvPlayer::getAdvancedStartBuildingCost` | 15813-15923 | 111 | removed (advanced start removed, docs/PORTING.md) |
+| — | `CvPlayer::getAdvancedStartRouteCost` | 15929-16031 | 103 | removed (advanced start removed, docs/PORTING.md) |
+| — | `CvPlayer::getAdvancedStartImprovementCost` | 16037-16167 | 131 | removed (advanced start removed, docs/PORTING.md) |
+| — | `CvPlayer::getAdvancedStartTechCost` | 16173-16310 | 138 | removed (advanced start removed, docs/PORTING.md) |
+| — | `CvPlayer::getAdvancedStartVisibilityCost` | 16316-16384 | 69 | removed (advanced start removed, docs/PORTING.md) |
 | `player_get_new_city_production_value` | `CvPlayer::getNewCityProductionValue` | 21809-21840 | 32 | **ported** |
 
 ## `player/cities.rs` -- 1843 C++ lines
@@ -305,7 +309,7 @@ City-update helpers, totals, unit cost/supply, inflation, gold, commerce, resear
 | `player_update_corporation` | `CvPlayer::updateCorporation` | 3260-3267 | 8 | **ported** |
 | — | `CvPlayer::updateCityPlotYield` | 3270-3279 | 10 | removed (no callers) |
 | `player_update_city_sight` | `CvPlayer::updateCitySight` | 3282-3291 | 10 | **ported** |
-| `player_update_trade_routes` | `CvPlayer::updateTradeRoutes` | 3294-3344 | 51 | **ported** |
+| — | `CvPlayer::updateTradeRoutes` | 3294-3344 | 51 | removed (caravan trade routes replace Civ4's, docs/TRADE.md) |
 | `player_choose_tech` | `CvPlayer::chooseTech` | 3444-3453 | 10 | **ported** |
 | `player_calculate_total_yield` | `CvPlayer::calculateTotalYield` | 6762-6774 | 13 | **ported** |
 | — | `CvPlayer::calculateTotalCityHappiness` | 6777-6789 | 13 | removed (no callers) |
@@ -398,9 +402,9 @@ City-update helpers, totals, unit cost/supply, inflation, gold, commerce, resear
 | `player_do_gold` | `CvPlayer::doGold` | 13576-13634 | 59 | **ported** |
 | `player_do_research` | `CvPlayer::doResearch` | 13637-13688 | 52 | **ported** |
 | `player_verify_gold_commerce_percent` | `CvPlayer::verifyGoldCommercePercent` | 16454-16465 | 12 | **ported** |
-| `player_invalidate_population_rank_cache` | `CvPlayer::invalidatePopulationRankCache` | 21160-21168 | 9 | **ported** |
-| `player_invalidate_yield_rank_cache` | `CvPlayer::invalidateYieldRankCache` | 21170-21178 | 9 | **ported** |
-| `player_invalidate_commerce_rank_cache` | `CvPlayer::invalidateCommerceRankCache` | 21180-21188 | 9 | **ported** |
+| — | `CvPlayer::invalidatePopulationRankCache` | 21160-21168 | 9 | removed (ranks are computed when asked) |
+| — | `CvPlayer::invalidateYieldRankCache` | 21170-21178 | 9 | removed (ranks are computed when asked) |
+| — | `CvPlayer::invalidateCommerceRankCache` | 21180-21188 | 9 | removed (ranks are computed when asked) |
 | `player_get_growth_threshold` | `CvPlayer::getGrowthThreshold` | 21842-21864 | 23 | **ported** |
 | `player_get_tech_free_unit` | `CvPlayer::getTechFreeUnit` | 21875-21895 | 21 | **ported** |
 | `player_is_has_tech` | `CvPlayer::isHasTech` | 23059-23062 | 4 | **ported** |
@@ -478,7 +482,7 @@ Civics/revolution/upkeep, anarchy, state religion and conversion, holy cities, c
 
 ## `player/diplomacy_trade.rs` -- 2586 C++ lines
 
-Contact, diplomacy events, trade items/denials, deals, bonuses, foreign trade, espionage, CvPlayerAI peacetime values.
+Contact, diplomacy events, trade items/denials, deals, bonuses, foreign trade, CvPlayerAI peacetime values (espionage removed).
 
 | Rust | C++ | C++ lines | count | status |
 |---|---|---|---:|---|
@@ -503,25 +507,25 @@ Contact, diplomacy events, trade items/denials, deals, bonuses, foreign trade, e
 | `player_kill_all_deals` | `CvPlayer::killAllDeals` | 4834-4846 | 13 | **ported** |
 | `player_change_bonus_export` | `CvPlayer::changeBonusExport` | 11712-11733 | 22 | **ported** |
 | `player_change_bonus_import` | `CvPlayer::changeBonusImport` | 11744-11765 | 22 | **ported** |
-| `player_do_espionage_points` | `CvPlayer::doEspionagePoints` | 13690-13718 | 29 | **ported** |
-| `player_get_espionage_spending` | `CvPlayer::getEspionageSpending` | 13720-13822 | 103 | **ported** |
-| `player_can_do_espionage_mission` | `CvPlayer::canDoEspionageMission` | 13824-13869 | 46 | **ported** |
-| `player_get_espionage_mission_cost` | `CvPlayer::getEspionageMissionCost` | 13871-13887 | 17 | **ported** |
-| `player_get_espionage_mission_base_cost` | `CvPlayer::getEspionageMissionBaseCost` | 13889-14285 | 397 | **ported** |
-| `player_get_espionage_mission_cost_modifier` | `CvPlayer::getEspionageMissionCostModifier` | 14288-14397 | 110 | **ported** |
-| `player_do_espionage_mission` | `CvPlayer::doEspionageMission` | 14400-14857 | 458 | **ported** |
-| `player_set_espionage_spending_weight_against_team` | `CvPlayer::setEspionageSpendingWeightAgainstTeam` | 14866-14880 | 15 | **ported** |
-| `player_change_espionage_spending_weight_against_team` | `CvPlayer::changeEspionageSpendingWeightAgainstTeam` | 14882-14888 | 7 | **ported** |
+| — | `CvPlayer::doEspionagePoints` | 13690-13718 | 29 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::getEspionageSpending` | 13720-13822 | 103 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::canDoEspionageMission` | 13824-13869 | 46 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::getEspionageMissionCost` | 13871-13887 | 17 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::getEspionageMissionBaseCost` | 13889-14285 | 397 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::getEspionageMissionCostModifier` | 14288-14397 | 110 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::doEspionageMission` | 14400-14857 | 458 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::setEspionageSpendingWeightAgainstTeam` | 14866-14880 | 15 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::changeEspionageSpendingWeightAgainstTeam` | 14882-14888 | 7 | removed (espionage removed, docs/PORTING.md) |
 | `player_can_have_trade_routes_with` | `CvPlayer::canHaveTradeRoutesWith` | 21590-21623 | 34 | **ported** |
-| `player_can_steal_tech` | `CvPlayer::canStealTech` | 21625-21636 | 12 | **ported** |
-| `player_can_force_civics` | `CvPlayer::canForceCivics` | 21638-21641 | 4 | **ported** |
-| `player_can_force_religion` | `CvPlayer::canForceReligion` | 21643-21646 | 4 | **ported** |
-| `player_can_spy_destroy_unit` | `CvPlayer::canSpyDestroyUnit` | 21648-21666 | 19 | **ported** |
-| `player_can_spy_bribe_unit` | `CvPlayer::canSpyBribeUnit` | 21668-21705 | 38 | **ported** |
-| `player_can_spy_destroy_building` | `CvPlayer::canSpyDestroyBuilding` | 21707-21721 | 15 | **ported** |
-| `player_can_spy_destroy_project` | `CvPlayer::canSpyDestroyProject` | 21723-21759 | 37 | **ported** |
+| — | `CvPlayer::canStealTech` | 21625-21636 | 12 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::canForceCivics` | 21638-21641 | 4 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::canForceReligion` | 21643-21646 | 4 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::canSpyDestroyUnit` | 21648-21666 | 19 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::canSpyBribeUnit` | 21668-21705 | 38 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::canSpyDestroyBuilding` | 21707-21721 | 15 | removed (espionage removed, docs/PORTING.md) |
+| — | `CvPlayer::canSpyDestroyProject` | 21723-21759 | 37 | removed (espionage removed, docs/PORTING.md) |
 | `player_force_peace` | `CvPlayer::forcePeace` | 21761-21776 | 16 | **ported** |
-| `player_can_spies_enter_borders` | `CvPlayer::canSpiesEnterBorders` | 21778-21792 | 15 | **ported** |
+| — | `CvPlayer::canSpiesEnterBorders` | 21778-21792 | 15 | removed (espionage removed, docs/PORTING.md) |
 | `player_is_no_diplomacy_with_enemies` | `CvPlayer::isNoDiplomacyWithEnemies` | 23007-23014 | 8 | **ported** |
 | `player_ai_change_peacetime_trade_value` | `CvPlayerAI::AI_changePeacetimeTradeValue` (CvPlayerAI.cpp) | 11671-11720 | 50 | **ported** |
 | `player_ai_change_peacetime_grant_value` | `CvPlayerAI::AI_changePeacetimeGrantValue` (CvPlayerAI.cpp) | 11731-11780 | 50 | **ported** |
@@ -577,7 +581,6 @@ use the field. `change*` = `+=` (C++ asserts on the sign are debug-only).
 | `getTotalLandScored` | `total_land_scored` |
 | `getGold`, `setGold`, `changeGold` | `gold` |
 | `getGoldPerTurn` | `gold_per_turn` |
-| `getAdvancedStartPoints`, `setAdvancedStartPoints`, `changeAdvancedStartPoints` | `advanced_start_points` |
 | `getGoldenAgeTurns` | `golden_age_turns` |
 | `getNumUnitGoldenAges`, `changeNumUnitGoldenAges` | `num_unit_golden_ages` |
 | `getStrikeTurns`, `changeStrikeTurns` | `strike_turns` |
@@ -727,10 +730,7 @@ use the field. `change*` = `+=` (C++ asserts on the sign are debug-only).
 | `updatePowerHistory` | `set_turn_history(&mut power_history, turn, v)` |
 | `getCultureHistory` | `turn_history(&culture_history, turn)` |
 | `updateCultureHistory` | `set_turn_history(&mut culture_history, turn, v)` |
-| `getEspionageHistory` | `turn_history(&espionage_history, turn)` |
-| `updateEspionageHistory` | `set_turn_history(&mut espionage_history, turn, v)` |
 | `getScriptData`, `setScriptData` | `script_data` |
-| `getEspionageSpendingWeightAgainstTeam` | `espionage_spending_weight_against_team[t]` |
 | `isAdaptive`, `setAdaptive` | `adaptive` |
 | `isAgnostic`, `setAgnostic` | `agnostic` |
 | `isAssimilation`, `setAssimilation` | `assimilation` |
@@ -881,7 +881,8 @@ timers, caches, city sites) belong to the AI crate.
 ## Porting notes (C++ quirks seen while reading)
 
 - `reset()` declares a local `bool m_bSumSuiMode = false;`, so the member is never reset (`Player::new` uses false).
-- `processBuilding`: `bChange` is uninitialized when `iChange == 0`, and the FFH `changeResistEnemyModify` / `changeResistModify` calls are not multiplied by `iChange` (removing a building adds the modifier again).
+- `processBuilding`: `bChange` is uninitialized when `iChange == 0`, and the FFH `changeResistEnemyModify` / `changeResistModify` calls are not multiplied by `iChange` (removing a building adds the modifier again). Not kept: here they are
+  multiplied by `change` (2026-10-28), so removal undoes them.
 - `changeFreeBuildingCount`: after the Sephi "tolerant cities" fix the original `setNumFreeBuilding(eIndex, 1)` call is still there, so the fix has no effect when the count goes 0 -> 1.
 - `killGoldenAgeUnits(pUnitAlive)` dereferences `pUnitAlive` in the distance loop even though NULL is accepted earlier.
 - `getResearchTurnsLeft`: `getResearchTurnsLeftTimes100` returns MAX_INT when nothing is researched; `MAX_INT + 99` overflows (ported with `wrapping_add`).

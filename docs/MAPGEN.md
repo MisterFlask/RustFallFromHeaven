@@ -140,13 +140,17 @@ in the order `attempt` runs them (`Gen::<stage>`):
    (35% Highland; 15% and 45% Rocky). Every habitable plot of a landmass stays reachable over
    habitable land: blocking peaks become hills.
 10. **Drainage and rivers** (`rivers`). Rivers run on plot corners. Each corner drains to the sea
-    by the cheapest path: an edge costs 10..17, ×4 beside a peak, blocked between two peaks,
-    1/3 along a river border; so rivers leave a ridge through its passes. River mouths are wet
-    corners at random, 6+ apart, entered at cost 0; any other wet corner costs `MOUTH_ENTRY_COST`
-    (110, about 8 edges), so the land drains through few mouths in large basins. Flow is summed
+    by the cheapest path: an edge costs 10..70 (10 plus noise below `RIVER_NOISE`, 61), ×4 beside a
+    peak, blocked between two peaks, 1/3 along a river border; so rivers leave a ridge through its
+    passes. Rivers meander: an edge that continues the straight run below it costs 6 more per edge
+    of that run (`RIVER_STRAIGHT_COST`), and a run past 6 edges (`RIVER_MAX_RUN`) is taken only
+    where nothing else drains. River mouths are wet corners at random, 6+ apart, entered at cost 0;
+    any other wet corner costs `MOUTH_ENTRY_COST` (320, about 8 edges of average cost), so the land
+    drains through few mouths in large basins. Flow is summed
     downstream from moisture; a river is drawn where the flow is in the top 7% of the land plot
     count (at least 8), along every river border, and on one edge of every capital; downstream of
-    a river is river. Every river ends in water (floor F6).
+    a river is river. A last pass cuts any straight run past `RIVER_RUN_LIMIT` (7) edges, with
+    everything upstream of the cut. Every river ends in water (floor F6).
 11. **Ground and cover** (`ground_cover`). Each plot takes its region's biome, mixed at borders
     (35% within 1 plot, 15% within 2). Ground by biome and moisture (Grassland 25% Plains,
     Woodland 40% Plains, Jungle 12% Marsh, ...); a homeland's harsh biome is softened (Desert and

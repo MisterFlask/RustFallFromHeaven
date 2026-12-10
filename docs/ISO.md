@@ -185,7 +185,7 @@ Everything below is in `tools/m7/roster/` with its exact prompt in `tools/m7/pro
 - **Settlements and buildings:** city village, town and castle (one plot each), the 2x2 city;
   cottage, hamlet, fort, watchtower, lumbermill, windmill, workshop, mine, camp, lair, ruins,
   graveyard, goblin fort, harbor; the mage guild and temple of leaves (not on the map yet).
-- **Units (373):** the first 56 (settler, worker, warrior, scout, hunter, archer, crossbowman, axeman,
+- **Units (444):** the first 56 (settler, worker, warrior, scout, hunter, archer, crossbowman, axeman,
   swordsman, phalanx, champion, adept, mage, archmage, disciple, priest, paladin, druid, assassin, great
   person, commander, goblin, lizardman, skeleton; horseman, knight, chariot, war elephant, catapult,
   trireme, frigate, workboat; wolf, bear, lion, giant spider, griffon, werewolf, demon, manes, the four
@@ -203,7 +203,11 @@ Everything below is in `tools/m7/roster/` with its exact prompt in `tools/m7/pro
   Wizard, Ogre, the golems ...: drawn before their civilization's look of the class), the spell
   effects (fireball, meteor, eye, shade, severed soul, guardian vines), the puppets, the Caravan
   (a covered wagon), the Colonist, the Sentinel, Brigit held and Rosier Oathtaker. The older left-facing sprites
-  (ogre, hyborem, priest of leaves and a few others) were left as they are.
+  (the priest of leaves, the lich, the hill giant and others: battle_stage.js `FACES_LEFT`) were
+  left as they are. Six angels made Large
+  (Basium, Herald, Ophanim, Repentant Angel, Seraph, Sphener; 2026-11-27) and eleven demons (Balor,
+  Chaos Marauder, Eidolon, Hellhound, Hyborem, Imp, Manes, Mardero, Pit Beast, Succubus, Tar Demon;
+  2026-12-08) were drawn again, with idle strips for the HD-2D map (docs/HD2D.md §5).
 - **Civilization looks (2026-10-28):** each civilization's own warrior, axeman, adept, worker,
   settler and horseman (`unit_<civ>_<type>`, 107 sprites): the generic unit's pose and props kept
   (its 3x upscale passed as the last image), restyled in the people's race, colours and one or two
@@ -416,7 +420,8 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   thinning out toward the seam, each darkened as the ground under it; the city stands behind the
   defender's rear column, at the right. A unit stands on a soft shadow in a thin ring; its HP bar
   has a dark frame (the part a blow took shows in cream for 380 ms, then shrinks away over
-  240 ms), and the plan's chance to fall sits beside it on a dark pill (not drawn at 0%). The
+  240 ms), and the plan's chance to fall sits beside it on a dark pill, led by a small skull so it is not read
+as health (not drawn at 0%). The
   ranks' names are written inside the bottom lane's cells, just above the grid's bottom edge, at
   15 px. A unit without a death strip leaves its remains where it fell: a dark flat silhouette on
   the ground under its dimmed ring.

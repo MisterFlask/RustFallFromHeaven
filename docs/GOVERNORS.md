@@ -31,7 +31,7 @@ Code: rules `crates/ffh-core/src/governors.rs` (the hand-over and take-back
 `player_set_city_governed`; hooks: `player_set_civics`, `player_init_city`, `city_kill`, the
 player turn, the production queue in `city/turn.rs`; the controller's `choose_city_governance` and
 `govern_gained_city`); the command `govern_city {city, governed}` (`crates/ffh-play`); data
-`data/json/city_roles.jsonc`, the civics' `governed`, the tiers' `core_effect_percent` (`ffh-data` `infos/governor.rs`), tuning
+`data/json/city_roles.jsonc` (`ffh-data` `infos/governor.rs`), the civics' `governed`, the tiers' `core_effect_percent` (`infos/building.rs`), tuning
 `data/json/rules_defines.jsonc` (`GOVERNOR_*`); AI `crates/ffh-ai/src/governor.rs` (which of its
 cities it governs, what a governor builds, its plan, the AI's priorities and empire orders); UI
 `crates/ffh-play/src/view/governors.rs`, `assets/app/governors.js`, the city screen's toggle
@@ -96,6 +96,13 @@ it sets, the defenders it adds to the garrison, and four key building classes:
   the proposal ends the overrule. Overruling has no cost of its own: its price is the difference
   in suitability, which is what the city's buildings of that role will be worth.
 
+Status 2026-12-10: building tiers were retired for city perks on 2026-11-15 (docs/SUITABILITY.md,
+docs/SPECIALTIES.md): every city's tiers are Standard (`city_roll_building_tiers`), so in play every
+role's suitability is 100%. The proposal is then the first priority role in role order, else
+Growth (the first role); any role may be chosen; and the diagnosis of an overruled city under 100%
+never fires. The rules above still compute suitability from the tiers (the tests set tiers by
+hand).
+
 A role has no modifier of its own. It decides what the governor builds first among the buildings
 it ranks (after the garrison and a building that opens units: "What a governor builds") and what
 the citizens work; the tiers decide what that is worth.
@@ -114,14 +121,14 @@ docs/HOUSES.md and went with them on 2026-11-28, `governor_names.jsonc` included
 experience modifiers, there is no bench, and nothing is assigned.
 
 **What a governor builds** (ffh-ai `governor.rs`, for the human's cities and the AI's alike):
-1. the garrison the city's danger asks for (the city AI's quota and the role's defenders; against a Foment Revolt or Flip City aimed at the city, defenders up to three; while the city has no defender or the enemy within 3 tiles overwhelms its garrison, `oracle::garrison_endangered`, one more defender each time, with no cap since 2026-12-05: before, it stopped at the quota plus 2);
+1. the garrison the city's danger asks for (the city AI's quota and the role's defenders; while the city has no defender or the enemy within 3 tiles overwhelms its garrison, `oracle::garrison_endangered`, one more defender each time, with no cap since 2026-12-05: before, it stopped at the quota plus 2);
 2. a building that opens units (since 2026-11-24; such a building has no value of its own, and a
    governed city cannot be ordered to build one, so before this no governed city got one): the
    building that lets the city train a defender or attacker a third better than its best now, in
    a city of size 2 or more whose garrison holds, built within 20 turns, until half the empire's
    cities have that building (Training Yard, Archery Range, Stable, Hunting Lodge...); else the
    building that trains casters while no city has one (Mage Guild), in a city with at least half
-   the best city's production; else, at war with a civilization, the building that trains siege
+   the best city's production; else, at war with a civilization or preparing one, the building that trains siege
    engines while no city can train one (Siege Workshop), in the most productive city;
 3. the best building by the city AI's value per turn of production, weighted by the role (up to
    +50% for a building whose flavors are all ones the role weighs 5); in that value a happiness or
@@ -175,8 +182,9 @@ history of docs/HOUSES.md and docs/CULTURE.md).
 ## Decided beyond the design's text
 
 - **No hand-run core under a governed civic, the capital included.** What a hand-run capital was for
-  (settlers, wonders, rituals) is done by empire orders at any city, so a wonder's tier still makes
-  "which city builds it" a choice (docs/SUITABILITY.md, section 5).
+  (settlers, wonders, rituals) is done by empire orders at any city, so a wonder's tier still made
+  "which city builds it" a choice (docs/SUITABILITY.md, section 5; with the tiers retired on
+  2026-11-15 a city perk does, such as Master Builders: docs/SPECIALTIES.md).
 - **Roles are the old profiles.** The six profiles became the six roles; the role belongs to the
   city, not to the governor.
 - **One number prices an overrule**: the suitability, shown for every role on the city's card.
@@ -221,7 +229,7 @@ history of docs/HOUSES.md and docs/CULTURE.md).
   and only those two pay for it.
 - **Suitability ignores the site**: a landlocked city's Production suitability counts its Shipyard
   and its Growth suitability its Harbor. Key buildings the city can never build should probably be
-  left out.
+  left out. (Moot while every city's tiers are Standard: "Roles", status note.)
 - **A great-people role**, and whether every role should have an empire-level output shown.
 - **The AI's wonders.** With empire orders the AIs build about 60% more world wonders by turn 300
   than before the change (8 seeds; docs/AI.md, "Governors"); founding, captures and army sizes are

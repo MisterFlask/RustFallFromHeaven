@@ -20,8 +20,8 @@ wall building raises the city's last line.
 **For a reader who knew the Sentinels.** Until 2026-11-30 a city with a wall building had two
 Sentinels: not units, but fighters the engagement added at set-up in fixed front-row cells on top
 of the defending squad, intercepting SHOOT and SPELL down their lanes, repaired by the city at 10%
-a turn, breached rather than killed. A city without walls had none. Now every city has five
-guards, real units that stand in their own squad, fight last, die and are mustered again; the
+a turn, breached rather than killed. A city without walls had none. Now every city has a squad
+of guards (up to five, its owner's squad size), real units that stand in their own squad, fight last, die and are mustered again; the
 wall building sets their type. `UNIT_SENTINEL`, the buildings' `sentinels`, `SENTINEL_REPAIR_PERCENT`,
 the field's Sentinels (`battle_sentinels`, `battle_sentinel_defense`) and every interception and
 "Sentinels first" rule are gone.
@@ -216,8 +216,9 @@ same way.
 
 ## Squads
 
-Every battle is one squad against one squad, 5 places a side on 3 lanes (the owner's decision,
-2026-11-21; docs/ENGAGEMENTS.md, "Squads"). A city's guards stand in their own squad, the body
+Every battle is one squad against one squad, up to its team's squad places a side (3, 4 at
+Warfare, 5 at Military Strategy) on 3 lanes (the owner's decision, 2026-11-21; the sizes
+2026-12-01; docs/ENGAGEMENTS.md, "Squads"). A city's guards stand in their own squad, the body
 `SquadBody::Guard(city)`, ranked after the garrison and before loose units; no other unit (hero,
 summon, garrison unit) can be put in it, and it is always Auto (the auto formation): the squad
 commands that move, rehome, switch off Auto or sort a squad refuse or skip guards **(default)**.
@@ -270,8 +271,8 @@ Fortress halves the damage they take from bombards, BOMBARD and SHOOT (`guard_ra
 `assets/app/guard_view.js`; the view's city entries and the city query send `guards`: the type,
 the living and the full count, each living guard's HP left, the growth, the muster):
 
-- **On the map** (the HD-2D plate, `r3d/hud.js`): a row of five pips under the city's name, one a
-  guard: filled by the guard's HP left (orange at half or less), a hollow outline for a fallen
+- **On the map** (the HD-2D plate, `r3d/hud.js`): a row of pips under the city's name, one a
+  place of its full squad: filled by the guard's HP left (orange at half or less), a hollow outline for a fallen
   one. A besieged city's plate is ringed in red, as before. The plot tooltip says `Guards 4/5`
   after the city's size and lists the guards with the other units; the stack tag's Force counts
   them, each grown by the city's defence (`Base 30 × 125% city defence = 38.`).

@@ -109,28 +109,34 @@ asks its decisions through `Controller` methods, and is described in its own doc
 
 | System | Module | State | Doc |
 |---|---|---|---|
-| Armies, waypoints, squads, fleets | `army/` | `Game::armies`, `Unit::army`, `City::waypoint`, `Unit::waypoint` | ARMIES.md |
-| Engagement combat (land battles) | `engagement/` | `Game::battle_reports` | ENGAGEMENTS.md, TACTICS.md, SIEGES.md |
+| Armies, waypoints, squads, fleets, muster | `army/` | `Game::armies`, `Game::squads`, `Unit::army`, `City::waypoint`, `Unit::waypoint` | ARMIES.md, MUSTER.md |
+| Engagement combat (land battles) | `engagement/`, the `ffh-battle` crate | `Game::battle_reports`, `Game::squads` | ENGAGEMENTS.md, SIEGES.md |
 | Crusades and loans | `crusade/` | `Game::crusades`, `crusade_reports` | CRUSADE.md |
 | The Armageddon deck | `deck/` | `Game::doom` | DECKS.md |
+| The Armageddon ending and the lifeboats | `armageddon.rs` | `Game::armageddon` | ARMAGEDDON_ENDING.md |
 | The cards' content | `ffh/cards/`, `ffh/world_rituals*`, `ffh/world_ritual_spells/` | `Game::area_effects`, `delves`, fields on the objects | CARDS.md |
 | Governors | `governors.rs` | fields on `City`, `Player` | GOVERNORS.md |
 | Workers under the governed civics | `workers.rs` | `SelectionGroup::automate_type` | WORKS.md |
 | The sea: range, boats, wear, seas, lanes, outposts | `naval.rs`, `seas.rs`, `outposts.rs` | `Map::seas`, fields on `Unit`, `City` | NAVAL.md |
 | City specialties | `city/specialties.rs` | fields on `City` | SPECIALTIES.md |
 | Gifts and demands | `tribute.rs` | `Player::tributes` | HUMAN.md, "Deals" |
+| Trade routes and caravans | `trade/` | `Game::routes`, fields on `Player`, `City`, `Unit` | TRADE.md |
+| Raids, raid wars, casus belli | `raid.rs`, `raid_war.rs`, `casus_belli.rs` | `City::sally`, `Team::raid_war`, `Team::casus_belli` | RAIDS.md |
+| Vassal mandates and the blob | `vassals.rs` | `Team::vassal_mandate`, fields on `Team`, `Player` | VASSALS.md |
 
 How they attach to the ported rules:
 
 - **Turn processing calls each system by name**, one line each with its place in the order
-  explained: the game turn in `game/turn.rs` (`crusade_do_turn`, `doom_do_turn`,
-  `area_effects_do_turn`, `seas_refresh_all`), the player turn in `player/turn.rs` (army sync,
-  waypoints, governance, city sieges, sea), a city's death in `city/turn.rs`.
+  explained: the game turn in `game/turn.rs` (`crusade_do_turn`, `doom_clock_tick`,
+  `doom_do_turn`, `armageddon_do_turn`, `area_effects_do_turn`, `seas_refresh_all`), the player
+  turn in `player/turn.rs` (army sync, waypoints, governance, vassals, raids, city sieges, trade
+  pay, sea), a city's death in `city/turn.rs`.
 - **Passive effects are data.** A card that only uses existing effect keys is a data file;
   spells and Armageddon cards are found by name through registries (`ffh/cards/mod.rs`,
   `deck/doom_cards.rs`), like the ported Python callbacks (`ffh/dispatch.rs`).
-- **The battle resolver is pure** (`engagement/formation/` never reads `Game`): the engine
-  builds its inputs, it returns the outcome, and the engine applies it.
+- **The battle resolver is pure** (the `ffh-battle` crate, re-exported by
+  `engagement/formation.rs`, never sees `Game`): the engine builds its inputs, it returns the
+  outcome, and the engine applies it.
 - **A rule is asked in one place.** The convention for a capability a system changes (may this
   unit enter this plot, is this attack a battle, is this city a port, do these teams have a
   truce): one `Game` method that the ported predicate, the path finder, the AI and the views all
@@ -216,10 +222,11 @@ without changing the rules engine:
 - **Browser client.** `crates/ffh-play/assets/` (embedded with `include_str!`, served by
   `ffh-play serve`, and copied into the static site): vanilla ES modules, no build step and no
   external code. It only renders what the engine computes (fog, legal actions, odds, paths,
-  turns) and sends the same commands as the agent. The map has three renderers (Tools → Options,
-  or `?renderer=`): the HD-2D map, the default (`r3d/hd2d/` on the WebGL2 3D renderer `r3d/`,
-  docs/HD2D.md, docs/R3D.md), loaded on demand, which falls back to the isometric 2.5D map
-  (`iso.js`, docs/ISO.md) where it cannot run; and the flat, sprite-less debugging map, drawn on a
+  turns) and sends the same commands as the agent. The map has three renderers (`look.js`,
+  `?renderer=`): the HD-2D map, the default (`r3d/hd2d/` on the WebGL2 3D renderer `r3d/`,
+  docs/HD2D.md, docs/R3D.md), loaded on demand; the isometric 2.5D map (`iso.js`, docs/ISO.md),
+  deprecated and no longer an Options choice, drawn only where the HD-2D map cannot run or with
+  `?renderer=iso`; and the flat, sprite-less debugging map (the other Options choice), drawn on a
   `<canvas>` in offscreen chunks redrawn where the map changed, in the classic interface of the
   pixel art (docs/ART.md). Checked by `tests/web.rs` (files and
   imports), and with node by `tools/web-check.sh`, `tools/web-api-smoke.mjs`, the
@@ -244,8 +251,10 @@ removed, renamed or reordered leaders, changes to every other table, and layout 
   a loaded game starts with it empty and fills it on demand, to the same values.
 - Not saved: `d`, `controllers` (a loaded game has `NullController`s: the caller re-attaches
   its controllers, as after `Game::new`), `map_script` (only used by `game_init`),
-  `telemetry` (observation only, docs/TELEMETRY.md; off in a loaded game) and the path finders
-  (scratch storage for searches).
+  `telemetry` (observation only, docs/TELEMETRY.md; off in a loaded game), `combat_notes` (a
+  debugging record, off after a load), the path finders (scratch storage for searches), and the
+  markers that are empty or false between rules calls (`spell_target`, `dying`, `escorting`,
+  `calling_summons`). The list is `save/mod.rs`'s module comment.
 - Resume guarantee: a game saved at a turn boundary (`Game::at_turn_boundary()`: no player's
   turn active, so the next `update()` starts the next game turn) or right after `game_init`,
   loaded with fresh controllers and continued, plays out exactly like the uninterrupted game

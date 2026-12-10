@@ -16,14 +16,17 @@ was compared line by line with the C++ in the audit wave.
 | Rust file | C++ functions | C++ lines | Rust methods | ported |
 |---|---:|---:|---:|---:|
 | `unit/mod.rs` | 1 (`reset`) | 214 | `Unit::new` | yes |
-| `unit/lifecycle.rs` | 35 | 2100 | 35 | 35 |
+| `unit/lifecycle.rs` | 35 | 2100 | 35 | 34 |
 | `unit/movement.rs` | 68 | 1706 | 68 | 68 |
 | `unit/combat.rs` | 51 | 3180 | 51 | 51 |
-| `unit/promotions.rs` | 141 | 1974 | 141 | 141 |
+| `unit/promotions.rs` | 141 | 1974 | 141 | 138 |
 | `unit/actions.rs` | 46 | 1940 | 46 | 46 |
-| `unit/missions.rs` | 52 | 1883 | 52 | 52 |
+| `unit/missions.rs` | 52 | 1883 | 52 | 44 |
 | `unit/ffh.rs` | 98 | 2406 | 98 | 98 |
-| **total** | 492 | 15403 | 491 | 491 |
+| **total** | 492 | 15403 | 491 | 479 |
+
+"Rust methods" is the count at the audit; "ported" leaves out the 12 rows since marked removed
+(no callers, espionage).
 
 Plus 124 trivial C++ accessors that are plain field access (556 lines) and 60 excluded
 functions (1454 lines), listed at the end.
@@ -117,8 +120,8 @@ CvUnit movement: territory/area entry, `canMoveInto`, `move`, paths, loading and
 
 | C++ function | C++ lines | count | Rust method | status |
 |---|---|---:|---|---|
-| `CvUnit::getPathEndTurnPlot` | CvUnit.cpp:2914-2917 | 4 | `unit_get_path_end_turn_plot` | ported |
-| `CvUnit::generatePath` | CvUnit.cpp:2920-2923 | 4 | `unit_generate_path` | ported |
+| `CvUnit::getPathEndTurnPlot` | CvUnit.cpp:2914-2917 | 4 | `GroupPath::end_turn_plot` | ported (read from `unit_find_path`'s result) |
+| `CvUnit::generatePath` | CvUnit.cpp:2920-2923 | 4 | `unit_find_path` (returns `Option<GroupPath>`, see `group_find_path`) | ported |
 | `CvUnit::canEnterTerritory` | CvUnit.cpp:2926-2987 | 62 | `unit_can_enter_territory` | ported |
 | `CvUnit::canEnterArea` | CvUnit.cpp:2990-3009 | 20 | `unit_can_enter_area` | ported |
 | `CvUnit::getDeclareWarMove` | CvUnit.cpp:3013-3057 | 45 | `unit_get_declare_war_move` | ported |
@@ -292,8 +295,8 @@ CvUnit promotions, experience and levels, leaders (great generals), upgrades, an
 | `CvUnit::currHitPoints` | CvUnit.cpp:8935-8938 | 4 | `unit_curr_hit_points` | ported |
 | `CvUnit::isHurt` | CvUnit.cpp:8941-8944 | 4 | `unit_is_hurt` | ported |
 | `CvUnit::isDead` | CvUnit.cpp:8947-8950 | 4 | `unit_is_dead` | ported |
-| `CvUnit::baseCombatStr` | CvUnit.cpp:8958-8971 | 14 | `unit_attack_rating` | replaced: land units have no strength (docs/UNIT_STATS.md, section 10) |
-| `CvUnit::baseCombatStrDefense` | CvUnit.cpp:8979-8987 | 9 | `unit_defense_rating` | replaced (as above) |
+| `CvUnit::baseCombatStr` | CvUnit.cpp:8958-8971 | 14 | `unit_attack_rating` (`unit/ffh.rs`) | replaced: land units have no strength (docs/UNIT_STATS.md, section 10) |
+| `CvUnit::baseCombatStrDefense` | CvUnit.cpp:8979-8987 | 9 | `unit_defense_rating` (`unit/ffh.rs`) | replaced (as above) |
 | `CvUnit::isFortifyable` | CvUnit.cpp:10016-10024 | 9 | `unit_is_fortifyable` | ported |
 | `CvUnit::fortifyModifier` | CvUnit.cpp:10027-10044 | 18 | `unit_fortify_modifier` | ported |
 | `CvUnit::experienceNeeded` | CvUnit.cpp:10047-10065 | 19 | `unit_experience_needed` | ported |
@@ -447,7 +450,7 @@ CvUnit commands and actions: `canDoCommand`/`doCommand`, automation, scrap/gift,
 
 ## unit/missions.rs -- 52 C++ functions, 1883 C++ lines
 
-CvUnit missions: spy actions (sabotage, destroy, steal plans, infiltrate, espionage), found a city, spread religion/corporation, great people (join, construct, discover, hurry, trade, great work, golden age) and worker builds.
+CvUnit missions: spy actions (sabotage, destroy, steal plans; infiltrate and espionage are removed with espionage), found a city, spread religion/corporation, great people (join, construct, discover, hurry, trade, great work, golden age) and worker builds.
 
 | C++ function | C++ lines | count | Rust method | status |
 |---|---|---:|---|---|
@@ -488,14 +491,14 @@ CvUnit missions: spy actions (sabotage, destroy, steal plans, infiltrate, espion
 | `CvUnit::getGreatWorkCulture` | CvUnit.cpp:7208-7225 | 18 | `unit_get_great_work_culture` | ported |
 | `CvUnit::canGreatWork` | CvUnit.cpp:7228-7253 | 26 | `unit_can_great_work` | ported |
 | `CvUnit::greatWork` | CvUnit.cpp:7256-7292 | 37 | `unit_great_work` | ported |
-| `CvUnit::getEspionagePoints` | CvUnit.cpp:7295-7305 | 11 | `unit_get_espionage_points` | ported |
-| `CvUnit::canInfiltrate` | CvUnit.cpp:7307-7339 | 33 | `unit_can_infiltrate` | ported |
-| `CvUnit::infiltrate` | CvUnit.cpp:7342-7361 | 20 | `unit_infiltrate` | ported |
-| `CvUnit::canEspionage` | CvUnit.cpp:7364-7423 | 60 | `unit_can_espionage` | ported |
-| `CvUnit::espionage` | CvUnit.cpp:7425-7488 | 64 | `unit_espionage` | ported |
-| `CvUnit::testSpyIntercepted` | CvUnit.cpp:7490-7556 | 67 | `unit_test_spy_intercepted` | ported |
-| `CvUnit::getSpyInterceptPercent` | CvUnit.cpp:7558-7585 | 28 | `unit_get_spy_intercept_percent` | ported |
-| `CvUnit::isIntruding` | CvUnit.cpp:7587-7602 | 16 | `unit_is_intruding` | ported |
+| `CvUnit::getEspionagePoints` | CvUnit.cpp:7295-7305 | 11 | — | removed (espionage removed, docs/PORTING.md) |
+| `CvUnit::canInfiltrate` | CvUnit.cpp:7307-7339 | 33 | — | removed (espionage removed, docs/PORTING.md) |
+| `CvUnit::infiltrate` | CvUnit.cpp:7342-7361 | 20 | — | removed (espionage removed, docs/PORTING.md) |
+| `CvUnit::canEspionage` | CvUnit.cpp:7364-7423 | 60 | — | removed (espionage removed, docs/PORTING.md) |
+| `CvUnit::espionage` | CvUnit.cpp:7425-7488 | 64 | — | removed (espionage removed, docs/PORTING.md) |
+| `CvUnit::testSpyIntercepted` | CvUnit.cpp:7490-7556 | 67 | — | removed (espionage removed, docs/PORTING.md) |
+| `CvUnit::getSpyInterceptPercent` | CvUnit.cpp:7558-7585 | 28 | — | removed (espionage removed, docs/PORTING.md) |
+| `CvUnit::isIntruding` | CvUnit.cpp:7587-7602 | 16 | — | removed (espionage removed, docs/PORTING.md) |
 | `CvUnit::canGoldenAge` | CvUnit.cpp:7604-7620 | 17 | `unit_can_golden_age` | ported |
 | `CvUnit::goldenAge` | CvUnit.cpp:7623-7643 | 21 | `unit_golden_age` | ported |
 | `CvUnit::canBuild` | CvUnit.cpp:7646-7679 | 34 | `unit_can_build` | ported |
@@ -593,8 +596,8 @@ FfH2 additions to CvUnit: spells (`canCast`, `cast`, ...), summons, damage types
 | `CvUnit::changeWorkRateModify` | CvUnit.cpp:15848-15854 | 7 | `unit_change_work_rate_modify` | ported |
 | `CvUnit::isResisted` | CvUnit.cpp:15856-15866 | 11 | `unit_is_resisted` | ported |
 | `CvUnit::getResistChance` | CvUnit.cpp:15868-15895 | 28 | `unit_get_resist_chance` | ported |
-| `CvUnit::changeBaseCombatStr` | CvUnit.cpp:15897-15900 | 4 | `unit_change_base_combat_str` | ported |
-| `CvUnit::changeBaseCombatStrDefense` | CvUnit.cpp:15902-15905 | 4 | `unit_change_base_combat_str_defense` | ported |
+| `CvUnit::changeBaseCombatStr` | CvUnit.cpp:15897-15900 | 4 | `unit_change_attack_points` | replaced: attack points, not strength (docs/UNIT_STATS.md, section 10) |
+| `CvUnit::changeBaseCombatStrDefense` | CvUnit.cpp:15902-15905 | 4 | `unit_change_defense_points` | replaced (as above) |
 | `CvUnit::getExtraSpellMove` | CvUnit.cpp:16090-16104 | 15 | `unit_get_extra_spell_move` | ported |
 | `CvUnit::doDamage` | CvUnit.cpp:16106-16204 | 99 | `unit_do_damage` | ported |
 | `CvUnit::doEscape` | CvUnit.cpp:16261-16267 | 7 | `unit_do_escape` | ported |
@@ -696,7 +699,7 @@ FfH2 additions to CvUnit: spells (`canCast`, `cast`, ...), summons, damage types
 | `CvUnit::getExtraUnitCombatModifier` | CvUnit.cpp:13190-13195 | `unit.extra_unit_combat_modifier[unit_combat]` |
 | `CvUnit::isHasPromotion` | CvUnit.cpp:13402-13407 | `unit.has_promotion[promotion]` |
 | `CvUnit::setBaseCombatStr` | CvUnit.cpp:8953-8956 | `unit_change_attack_points` (no strength field) |
-| `CvUnit::setBaseCombatStrDefense` | CvUnit.cpp:8974-8977 | `unit.base_combat_defense` |
+| `CvUnit::setBaseCombatStrDefense` | CvUnit.cpp:8974-8977 | `unit_change_defense_points` (no strength field) |
 | `CvUnit::combatLimit` | CvUnit.cpp:9787-9795 | `unit.combat_limit` |
 | `CvUnit::cargoSpace` | CvUnit.cpp:10573-10576 | `unit.cargo_capacity` |
 | `CvUnit::getAutoSpellCast` | CvUnit.cpp:16872-16875 | `unit.auto_spell_cast` |
@@ -814,8 +817,11 @@ FfH2 additions to CvUnit: spells (`canCast`, `cast`, ...), summons, damage types
 
 ## Unit struct notes
 
-- 140 fields: one per gameplay data member of `CvUnit` (131 of the 139 in CvUnit.h:984-1140,
-  in declaration order), plus 9 `ai_*` fields for the `CvUnitAI` members that rules code reads
+- 167 fields: one per gameplay data member of `CvUnit` (129 of the 139 in CvUnit.h:984-1140,
+  in declaration order; `m_iBaseCombat` / `m_iBaseCombatDefense` went with land strength,
+  docs/UNIT_STATS.md section 10), 29 fields of this game's own rules (armies and squads,
+  engagements, the stat sheet's `stat_flat` / `stat_pct`, seas, caravan routes, auras, bound
+  summons, ...), plus 9 `ai_*` fields for the `CvUnitAI` members that rules code reads
   or writes (`ai_control` is FfH's `m_iAIControl`, a `CvUnit` member): `m_eUnitAIType` (`ai_type`,
   `Option` because it is NO_UNITAI between `reset` and `AI_init`, and `setXY` checks that),
   `m_iBirthmark` (set from the "AI Unit Birthmark" sync rand in `AI_init`), `m_iGroupflag`,

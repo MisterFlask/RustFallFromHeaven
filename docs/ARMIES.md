@@ -139,9 +139,10 @@ city's garrison is not counted up to one squad, so a squad in every city is free
 Under Military State a player holds commissions (2, plus 1 per 3 cities) and gives them to land
 armies at will. A commissioned army:
 
-- is not counted by the curve, up to 20 places (4 squads);
+- is not counted by the curve, up to 4 of its owner's squads (12 to 20 places as squad sizes
+  grow with technology, docs/ENGAGEMENTS.md, "The field");
 - musters from the pool: every city gives 30% of its production while its picks are unfinished,
-  the unit still trained by the city it stands in, up to the commission's 20 places;
+  the unit still trained by the city it stands in, up to the commission's places;
 - has no squads of its own: one squad is dealt at each battle (docs/MUSTER.md, section 7);
 - has its soldiers promoted automatically (not its arcane casters and heroes).
 
@@ -243,9 +244,10 @@ and hungers with the city (docs/SIEGES.md).
   gathers units before they set out would be a next step if lone units are picked off too often.
 
 **The start** (2026-11-29; the home squad removed 2026-11-30; docs/START.md): every player that
-starts the game begins with one army on its starting plot, the 1st Army (its field squad, five
-attack units), one Auto squad. It is the only army formed during setup. Its capital is held by
-the city's Town Guards from the turn it is founded. (From 2026-11-29 to 2026-11-30 a home squad of
+starts the game begins with one army on its starting plot, the 1st Army (its field squad, three
+attack units since 2026-12-01: two Militia and one unit of its civilization), one Auto squad. It
+is the only army formed during setup. Its capital is held by the city's Palace Guards (the Palace's
+guard type) from the turn it is founded. (From 2026-11-29 to 2026-11-30 a home squad of
 five city-defense units was a second army, the 1st, beside the field squad's 2nd.)
 
 ## AI (summary; docs/AI.md "Armies")
@@ -263,10 +265,10 @@ then the best city attacker (`armies::reinforcement_unit`). New attackers are ga
 campaign's own movement; an idle field stack on the main army's landmass walks to it
 (`armies::join_main_army`, `military::army`'s last resort). The AI sets no waypoints. A city
 defender that walked to another of its cities joins that city's garrison. The starting field
-squad, its only army, plays as one field stack (docs/START.md); its capital is held by its Town
+squad, its only army, plays as one field stack (docs/START.md); its capital is held by its Palace
 Guards.
 Its garrison quota counts a city's guards (docs/AI.md, "Garrisons"; docs/SIEGES.md, "AI"): a city
-whose five guards meet the quota trains and keeps no garrison unit, and trains soldiers only under
+whose guards meet the quota trains and keeps no garrison unit, and trains soldiers only under
 a threat above what its guards hold.
 
 Mages and recon units in its armies (2026-11-29): a caster that marches with a stack is in its

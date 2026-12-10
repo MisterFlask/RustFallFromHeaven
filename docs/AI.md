@@ -158,8 +158,9 @@ refresh it); the C++ AI never had one either -- `CvPlayerAI::AI_getPlotDanger`,
 `CvPlot::getNumVisibleEnemyDefenders` and `AI_findTargetCity` read through fog and skip only
 units whose invisibility type hides them (`CvUnit::isInvisible`).
 
-- **Threats to us: fog included** (`view::known_threat`, once switch `FOG_SIGHT`): the danger map
-  (`View::danger`: settler and escort risk, workers fleeing, healing, explorers, casters,
+- **Threats to us: fog included** (`view::known_threat`, once switch `FOG_SIGHT`; "once switch"
+  here and below names a measurement switch since removed, its behaviour kept; `switches.rs` holds
+  the current ones): the danger map (`View::danger`: settler and escort risk, workers fleeing, healing, explorers, casters,
   assembly plots), a city's local threat (`production::local_threat`: cities in peril,
   emergency defenders, the garrison quota, settlers held at home, units kept from disbanding),
   barbarians and civ enemies near a city (`production::barbarians_near`, `oracle::civ_enemy_near`),
@@ -170,7 +171,7 @@ units whose invisibility type hides them (`CvUnit::isInvisible`).
 - **What we attack: fog included** (`view::sees_units`, once switch `FOG_ATTACK`): a city's garrison
   on any revealed plot (`combat_sim::visible_defenders`, the siege and amphibious planners, the
   war gate's `diplomacy::city_best_defense`), hunting targets (`military::find_targets`),
-  opportune and empty-city captures (`military::opportune`, `CAPTURE`); stealthed units left
+  opportune and empty-city captures (`military::opportune`, once switch `CAPTURE`); stealthed units left
   out. (With the switch off, as measured below, only what was visible counted, and the war gate
   assumed in the fog the best defender the owner could train; that path was removed with the
   switch, 2026-11-10.) The pathing checks (`plot_is_visible_enemy_unit_for_unit`) are the rules' and unchanged.
@@ -239,10 +240,10 @@ civilizations, traits) inside its own module. Five kinds:
 | Kind | Points | Read where |
 |---|---|---|
 | Job generators | `start_turn`, `empire_turn`, `content_turn` (the card batches, the world rituals, the Lanun and Khazad), `end_turn` (cards, sea ice) | the phases of `play_turn` below |
-| Demand generators | `city_demand`, `army_demand`, `city_locked`, `tech_goals`, `arcane_path`, `summon_spheres`, `research_needs` | `production::decide`, `expansion.rs`, `tech_plan.rs`, `research.rs` |
-| Decision overrides | `garrison_quota`, `keeps_garrison`, `skips_second_defender`, `settlers_allowed`, `settler_limits`, `site_min_value`, `empire_cities`, `small_army`, `military_build`, `keeps_army`, `research`, `peace`, `accept_peace`, `declares_wars`, `war` (the probes); `raid_wars`, `keeps_conquests`, `civic_cadence` (traits); `free_promotion`, `free_bonus` (cards) | at the named decision |
+| Demand generators | `city_demand`, `army_demand`, `defence_demand` (the fortification demand), `city_locked`, `tech_goals`, `arcane_path`, `summon_spheres`, `research_needs` | `production::decide`, `governor::decide`, `expansion.rs`, `tech_plan.rs`, `research.rs` |
+| Decision overrides | `garrison_quota`, `keeps_garrison`, `skips_second_defender`, `settlers_allowed`, `settler_limits`, `site_min_value`, `empire_cities`, `small_army`, `military_build`, `keeps_army`, `research`, `peace`, `accept_peace`, `declares_wars`, `war` (the probes); `raid_wars`, `keeps_conquests`, `civic_cadence` (traits); `free_promotion`, `free_bonus` (cards); `intents` (the probe a player plays, telemetry only) | at the named decision |
 | Executors | `group`, `sea_worker`, `field_job`, `before_army`, `after_army`, `great_person`, `keeps_job`, `may_cast`, `own_spell`, `own_unit` | `units.rs`, `workers.rs`, `military.rs`, `casting.rs`, `magic.rs`, `mana.rs` |
-| Value terms | chained: building, civic, tech, promotion, spell, site, node, bonus trade, religion stickiness, upgrade reserve; summed: building and improvement terms, processes, the gold floor and target, extra settlers, the war bar's attack bonus, peace summons; the summon factor; build values | the generic value it adjusts |
+| Value terms | chained: building, civic, tech, promotion, spell, site, node, bonus trade, religion stickiness, upgrade reserve; summed: building terms, processes, the gold floor and target, extra settlers, the war bar's attack bonus, peace summons; build values (a content improvement's value in place of the generic one) | the generic value it adjusts |
 
 A decision override returns `Override { value, why }`: the value put in place of the standard
 one and its reason. Each time a point is asked and an entry answers, telemetry records the
@@ -302,7 +303,7 @@ and Aggressive in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage
    plan, escort requests. O(enemy units x reach^2 + our cities). Built after diplomacy, since
    war declarations change it; steps 1-3 read only its header (`View::header`: who we are at
    war with), so the turn analyses it once (`View::analyze`).
-5. **Units** (`units.rs`): promotions and upgrades first, for every unit (switch
+5. **Units** (`units.rs`): promotions and upgrades first, for every unit (once switch
    `PROMOTE_ALL`, as C++ `AI_doTurnUnitsPost` promotes every unit; before it only a group's head,
    before it acted, and units that get no orders, so a unit inside a marching stack waited for its
    promotions until a strike took it out of the stack; measured on fresh seeds 9501-9540 against
@@ -416,7 +417,7 @@ and Aggressive in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage
     culture slider spends for it (`valuation::victory_culture_points`; docs/AI_LOG.md "Food
     and culture by what they grow"), maintenance savings, specialists, experience,
     ...; a world wonder outside the top third of our cities by production only if it is done
-    within the wonder slot's 2 x cities + 1 turns, `TOP_CITIES`); casters; missionaries;
+    within the wonder slot's 2 x cities + 1 turns, once switch `TOP_CITIES`); casters; missionaries;
     projects that do not need dedicated logic;
 11. with nothing left to build and one more unit's upkeep affordable, an elite national unit
     (the best attacker of a national class whose limit is a price: past it, the unit costs
@@ -684,7 +685,7 @@ single hook tagged `bankruptcy-guard`:
   20% research or less. It overrides the research plan (`tech_plan.rs`; see Research for the
   combinations measured).
 - **Civics** (`empire::civic_value`, `empire::civics`): upkeep and maintenance are valued at
-  the broke rate (40 points per gold, `valuation::gold_value`) as soon as the deficit is
+  the broke rate (40 points per gold, `finance::gold_value`, `valuation::civic_gold_value`) as soon as the deficit is
   structural, maintenance from the cities' actual distance and number-of-cities parts;
   Aristocracy is charged for the cottages FfH's AI-only `canBuild` bans under it once Education
   is near; a structural deficit re-checks civics outside the 10-turn cadence when a cheaper civic
@@ -1242,7 +1243,7 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    one) always; against a barbarian city once the force is gathered, or to step back from it;
 10. keep its Raid order, if its army holds one, while the guard would stay in ("Raids" below);
 11. hunt the best barbarian/animal/lair target within 6 turns it can take (entering an empty
-   lair destroys it; an empty enemy city at war within 2 turns is walked into, `CAPTURE`);
+   lair destroys it; an empty enemy city at war within 2 turns is walked into, once switch `CAPTURE`);
 12. join a bigger stack within 3 turns, else raid the enemy city whose countryside it stands on
    ("Raids" below), else hold in the nearest city.
 
@@ -1351,7 +1352,7 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
   `SIEGE_BOMBARD_TURNS`); `campaign`, `military::field_sim`, the crusade Host's objective and
   `warships` read the same model.
   The force covers the city when every defender is 70% sure to be dead (60% for the
-  conquerors, `BOLD_STRIKE`); committing to *march* wants a reserve, every defender 90% sure
+  conquerors, once switch `BOLD_STRIKE`); committing to *march* wants a reserve, every defender 90% sure
   (so stacks do not advance understrength), but a committed force already positioned next to
   or beside the city *strikes at acceptable odds* -- it expects to clear the defenders without
   keeping that reserve (round 7h) -- rather than retreating to muster an overwhelming force
@@ -1450,14 +1451,15 @@ plot falls or the odds turn bad, and moves in.
   ship out of range, or a warship carrying nothing worn above half the maximum, makes for port
   first (`warships::to_port`). Invasions go only at a coast whose lane is open
   (`naval::way_in_range`).
-- **Outposts** (docs/NAVAL.md, phase 4, 9.4; `outposts.rs`, a rules change's AI): a safe port
-  trains a Colonist when an outpost site exists (off the capital's landmass, its water in range, a
-  resource we lack, a far-shore resource or a mana node within its 8 plots), no colonist of ours is
-  alive or in training, we hold fewer than 3 outposts and at least 3 cities; the colonist sails there in boats when the
-  lane from the site is open and no enemy patrol or warship is seen on the way, and founds it; an
-  outpost at full size with an open lane is raised while at peace with three times the cost in
-  gold. Warships guard the seas our outposts' lanes pass through (`warships.rs`). Not built: carrying a colonist by
-  transport, a garrison sent to an outpost.
+- **Outposts** (docs/NAVAL.md, phase 4, 9.4; `outposts.rs`, a rules change's AI): an outpost
+  at full size with an open lane is raised to a city while at peace with every civilization and
+  holding three times the cost in gold, one a turn (`outposts::turn`). Warships guard the seas our
+  outposts' lanes pass through (`warships::guard`). The AI founds no outposts since the Colonist
+  was removed (2026-11-29, `6fcd804a`; Settlers can found them by rule, but the settler logic
+  looks only for city sites); until then a safe port trained a Colonist for an outpost site (a
+  resource we lacked, a far-shore resource or a mana node within its 8 plots; at most 3 outposts,
+  from 3 cities) and it sailed there when the lane was open. Not built: a garrison sent to an
+  outpost.
 
 - **Fleets** (docs/NAVAL.md, phase 3, 7.3): the AI's ship groups become fleets through the rules'
   sync (a ship at sea is a fleet of its own). `warships.rs` gives a fleet the Patrol standing order
@@ -1514,8 +1516,8 @@ plot falls or the odds turn bad, and moves in.
     forecast as fought once it is declared
     (`WarTest::DeclareWar`, threaded through `Game::engage_forecast_waves_war`). Beyond the army we
     have, the force is our candidates scaled by the defenders over the forecast's kills
-    (`EXTRAP_PCT` 125%). The garrison is read where the AI may read it (`view::sees_units`: with
-    `FOG_ATTACK`, the default, every revealed plot); unseen, there is no plan. The landing plot is
+    (`EXTRAP_PCT` 125%). The garrison is read where the AI may read it (`view::sees_units`: every
+    revealed plot, once switch `FOG_ATTACK`); unseen, there is no plan. The landing plot is
     a land plot beside the city, free of other teams' units we see, beside water of a sea the port
     is on that the most restricted transport in port reaches, the best ground for us.
   - *The fleet* carries that force in one wave: the room missing in our assault transports (alive
@@ -1630,7 +1632,7 @@ Every barbarian sea unit (`Role::Naval`, `Transport`, `SeaExplore`) plays [`barb
    ship on a sea resource of ours. Order: loaded transports, other prizes, best odds. Each attack is
    recorded in the prediction ledger, kind `sea_attack` (`AttackWon`, this turn; ctx `src`
    kill/gang/barbarian, `prize`).
-3. *Escort*: while an invasion is on (`naval::amphibious_target`, switch `FLEET`), the warships
+3. *Escort*: while an invasion is on (`naval::amphibious_target`; once switch `FLEET`), the warships
    without cargo room nearest the staging port, one per `ESCORT_PER_TRANSPORTS` (2) assault
    transports and at most `ESCORT_SHARE_PCT` (50%) of them, wait there awake;
    `naval::fleet_waits` takes the idle warships in port along when the fleet sails.
@@ -1839,7 +1841,7 @@ but not yet a measurable protection: the gating (late Honor, peace with everyone
 threatened civs from signing. Levers if it should bite: research Honor when threatened, or a
 rules change to the trading prerequisite.
 
-**Vassal states (`vassals.rs`).** The owner's decision, 2026-10-21 (CLAUDE.md, "AI changes"):
+**Vassal states (`vassals.rs`).** The owner's decision, 2026-10-21 ("AI changes" above):
 what an expert does once the game has gone against it. The rules (Code of Laws for the master
 since 2026-11-28, Feudalism before; permanent, docs/VASSALS.md; a
 vassal joins its master's wars and the master its vassal's, a capitulation makes peace) were
@@ -1865,7 +1867,7 @@ ported; the judgement is here. Only what a human could see is read.
 - **A vassal of its own cities** (`form_own`, 2026-11-28; docs/VASSALS.md section 4): not under a
   governed civic, in financial trouble (`production::financial_trouble`) and keeping at least 4
   cities, it forms a vassal of its 3 costliest cities in maintenance, the capital left out. A
-  rules change's first AI (CLAUDE.md, "How AI changes are checked"): not measured as a behaviour.
+  rules change's first AI ("How AI changes are checked" above): not measured as a behaviour.
 - **A conquered city and the vassals of its civilization** (`capture_choice`, 2026-11-28;
   docs/VASSALS.md section 5): a conqueror not under a governed civic, in financial trouble or with
   at least 7 cities (`VASSAL_MIN_CITIES` + `FORM_KEEP`, where `form_own` fires) gives the city to
@@ -1875,6 +1877,13 @@ ported; the judgement is here. Only what a human could see is read.
   `capture_vassal` (`give` / `form`, why `financial_trouble` / `many_cities`). Its choice to
   capitulate and a master's to accept are unchanged: they do not look at the puppet a capitulation
   would pass to (5.4). A rules change's first AI: not measured as a behaviour.
+- **Directing its vassals** (`direct_vassals`, every turn; docs/VASSALS.md section 6.4): an AI
+  master sets each vassal's mandate to Mobilize while at full war or preparing one, Economy in
+  financial trouble, Steady otherwise; its conquest wars on while at war or preparing, its raid
+  wars off; and, at full war, Assault on the master's war target (`military::war_target`). A
+  vassal follows its mandate in production (step 8 of `production::decide`: Economy fields no
+  army, Mobilize the wartime target at peace), finance (Mobilize keeps its field army, Economy
+  trims it) and its campaigns (none of conquest with conquest wars off or under Economy).
 
 Measured with `FFH_AI_VASSAL_OFF` (the switch, removed 2026-11-10), full games of ffh-ai only:
 off, a player neither sought nor agreed to vassalage, and as the master took a vassal only when
@@ -1916,7 +1925,7 @@ top: a resource's trade value (scaled by the smaller of the two empires, the dat
 `AITradeModifier`, over a treaty's length), a deal's total gold-equivalent value (`deal_val`, techs
 via the research-cost proxy since `AI_techTradeVal` is unported), gold valuation (worth more when
 broke) and the gold caps (a research buffer plus an already-traded-to limit), and the give-refusal
-(`bonus_trade`: never to our worst enemy, nor a resource they already have, nor a strategic /
+(`bonus_trade_denial`: never to our worst enemy, nor a resource they already have, nor a strategic /
 happiness / health resource to a civ we do not like enough -- one step more generous toward a civ
 of our alignment or favourite religion). `consider_offer` (`judge_offer`) values a deal of
 technologies, resources, gold, gold per turn, a war on a third party and maps, the kinds `deal_val`
@@ -2169,7 +2178,7 @@ shrine (a gold a turn for every city in the world with the religion), a missiona
 ours to convert goes to a foreign city it may enter -- a civ at peace whose borders are open to us,
 whose civics let the religion in -- cities without a religion first (the spread is then almost
 sure), within 15 turns. Production weighs one such missionary like a building worth the shrine's
-gold (`MISSIONARY_ABROAD_VALUE`, 60 of `building_value`'s 80 a gold (`valuation::gold_value`), for
+gold (`MISSIONARY_ABROAD_VALUE`, 60 of `building_value`'s 80 a gold (`valuation::gold_points`), for
 the odds of failing on the way) against the best building, while such a city lies within 15 plots
 on the landmass. It almost never fires: the shrine comes late (after turn 300, a Great Prophet's
 work), open borders are rare by then, and a building nearly always outscores a gold a turn.
@@ -2540,7 +2549,7 @@ its length) until 10 turns after it closed (`Route::closed_since`), 0 from then,
 it closed for war with the destination's owner. One whose first caravan has not arrived counts what
 it will pay at its length.
 
-**The Caravan with no route** (`units::play`, beside the Colonist): on plan turns, in the plan's
+**The Caravan with no route** (`units::play`): on plan turns, in the plan's
 origin it establishes the route with its cargo (dissolving the one it replaces in the same decision,
 after checking the destination still passes). Elsewhere it walks there: an ordinary land move, only
 to origins on its own landmass that it has a unit path to, kept between plan turns. With no plan it
@@ -2733,9 +2742,17 @@ choices per civ in 300 turns), economy-positive throughout and no regression.
 **Since 2026-11-09 the temporary summons are battle summons** (docs/ENGAGEMENTS.md, "Summons"):
 a caster's summon is called into each of its battles by the rules and is never cast on the map, so
 what follows about casting temporary summons and sending them at targets (`casting::summons_attack`,
-`SUMMON_SPEND`, the Summon phase before a strike) now applies only to the map's remaining temporary
+once switch `SUMMON_SPEND`, the Summon phase before a strike) now applies only to the map's remaining temporary
 units (Wonder's creatures, the Black Mirror's and Hall of Mirrors' copies) and to the lasting
 summons; the AI's valuation of summoning spheres stands (their summons now fight in every battle).
+
+**Since 2026-12-08 the stack buffs are auras and the charmed buffs are Wonder-only** (docs/PORTING.md,
+"Spells without micromanagement"): Haste, Courage, Loyalty, Regeneration, Fair Winds, Shadowwalk,
+Flaming Arrows and Poisoned Blade are never cast (a caster gives their promotions to our units on
+its plot each turn), and Enchanted Blade, Rust, Dance of Blades, Blur, Stoneskin, Slow, Valor, Charm
+Person, Blinding Light and Mutation come only from Wonder (`spell_worth` gives them 0). The AI
+followed mechanically: no AI casts them, and Haste on the march and the Summoner's summon factor
+went. Where the text below casts or values those spells, it describes the AI before that change.
 
 FfH's own AI casts by fixed priorities: at the end of every turn the best spell by
 `CvUnit::chooseSpell`'s weights, then a buff, then a summon when an enemy is in reach
@@ -2808,8 +2825,8 @@ turn, to move casters and to promote them:
   threatened city); a player with an apprentice a level short of its upgrade
   researches the upgrade's tech (+300 for each such apprentice, up to five, and +100 on the techs
   on the way: `magic::school_tech_value`) and pays for the upgrade with a defender's gold reserve
-  (`units::upgrade`).
-- **Casters in the stacks** (`CASTER_STACKS`, 2026-10-27): a caster going to an operation
+  (`units::upkeep`, `magic::apprentice`).
+- **Casters in the stacks** (once switch `CASTER_STACKS`, 2026-10-27): a caster going to an operation
   (`magic::strike_target`) joins a committed stack of it with four fighters or more where it
   stands, before or after its sheltered step, and marches with it from then on
   (`magic::stack_to_join`, `join_stack`): the stack guards it and carries it to the city at the
@@ -2825,7 +2842,7 @@ turn, to move casters and to promote them:
   are left in it (a strike takes the attackers out of their stacks, a battle kills them), and takes
   its own orders at once; a group a
   caster heads splits at the start of the turn. Inside a stack it never heads, it gets
-  its promotions at the start of the turn (`units::play`, also without `PROMOTE_ALL`). A stack
+  its promotions at the start of the turn (`units::play`). A stack
   moves at its slowest unit's pace: a caster slows a mounted stack.
 - **Promotions** (`units::promotion_value`): a sphere is worth the spells it opens, plus half of
   those the next promotion of the sphere opens (a quarter for an adept, which gets Channeling II only
@@ -2843,9 +2860,9 @@ turn, to move casters and to promote them:
   since 2026-11-06, docs/ENGAGEMENTS.md, the same); a caster with any spell in battle
   (`Game::unit_engage_battle_spells`: a damage spell, heal, charm or hex; not the magic bolt) is a
   combat caster, which marches with the army, and one with a damage spell in battle
-  (`Game::unit_engage_spell`) a damage caster, which `MAGIC_WAR` counts. The Arcane Barge's Fireball (the missile) is
+  (`Game::unit_engage_spell`) a damage caster, which the war gate counts ("War with Mages" below). The Arcane Barge's Fireball (the missile) is
   cast as FfH's AI casts summons.
-- **Summons spent** (`casting::summon_target`, `SUMMON_SPEND`; More Naval AI's
+- **Summons spent** (`casting::summon_target`, once switch `SUMMON_SPEND`; More Naval AI's
   `AI_summonAttackMove`, which attacks at any odds): a temporary summon that will be gone before it
   could act again (duration 1: every summon on the turn it is cast; an Einherjar or Pit Beast a
   kill kept on its next turn, which then attacks before our other units move; until 2026-11-05 a
@@ -2857,7 +2874,7 @@ turn, to move casters and to promote them:
   defenders heal before anything of ours could use the damage (a Summoner's summon at the start of
   our turn may weaken a city our stacks then strike). Permanent summons are never spent. The
   end-of-turn value of a summon spell counts the same fights.
-- **Govannon** (the Amurites' hero; `casters::govannon`, `TEACH_SPELLS`; More Naval AI's
+- **Govannon** (the Amurites' hero; `casters::govannon`, once switch `TEACH_SPELLS`; More Naval AI's
   `AI_Govannonmove`): Teach Spellcasting gives every unit of ours on his plot (not animals or
   birds) his first-level spheres and Channeling I; its value is the spells those spheres open for
   each unit
@@ -2910,11 +2927,11 @@ and the casters in the stacks come with this AI's spellcasting, their own switch
 `FFH_AI_TRACE_CAST=1` prints every AI cast (turn, player, civilization, unit, spell, where,
 value), every strike (our arcane casters within two plots of the city, Mages anywhere) and every
 caster joining or leaving a stack. Tests:
-`crates/ffh-ai/tests/magic.rs` (a mage Fireballs a city before the stack attacks; an adept
-blesses its stack with Enchanted Blade, and values Haste at nothing on a quiet turn; a fresh
-summon attacks a Warrior but not a Champion; a Spectre walks two plots to a wounded Warrior, and
-is worth nothing next to a city it cannot hurt; an apprentice stays home, and a Mage steps only
-beside our units), `magic::tests` (the worth table's order) and
+`crates/ffh-ai/tests/magic.rs` (a mage softens a city before the stack attacks, and a Fire or Air
+mage keeps its Fireball or Maelstrom for the battle; a fresh summon attacks only a fight it has a
+chance in, unless it is about to expire and covers no one; a Spectre walks two plots to a wounded
+Warrior; Donal recruits once in a big city; a sphere's technology is valued by our deposits;
+Govannon teaches his spheres; an apprentice stays home, and a Mage steps only beside our units), `magic::tests` (the worth table's order) and
 `campaign::tests::a_mage_in_the_stack_does_not_attack` (the strike takes the city without the
 Mage in its stack, and a stack whose only unit left to attack is the Mage holds).
 
@@ -2963,9 +2980,11 @@ immune to fire, and their damage at the end of the turn came after every attack 
 in seed 10 the Amurites' Wizards fireballed the stack at a city's gates turn after turn while the
 city fell. Seven behaviours, each with a switch (`switches.rs`); the versions that failed and the ideas
 that did not hold (spheres chosen by the caster's role, mana bought for its sphere, Mages sent to
-threatened cities) are in docs/AI_LOG.md, "Magic civilizations":
+threatened cities) are in docs/AI_LOG.md, "Magic civilizations". (Status 2026-12-10: the seven
+switches were removed on 2026-11-10 with their behaviours kept, `151be0e8`; Haste on the march was
+removed on 2026-12-08.)
 
-- **The arcane path** (`ARCANE_PATH`, `traits::arcane_path`, `tech_plan`): an Arcane or Summoner
+- **The arcane path** (`ARCANE_PATH`, `traits::arcane_path` through `ext::arcane_path`, `tech_plan`): an Arcane or Summoner
   leader heads for Sorcery once the economy's tier 2 is in, with Knowledge of the Ether and a
   sphere tech on the way (the one whose nodes our raw mana makes worth most, Necromancy first among
   equals for a Summoner); the Amurites' own plan did so, the other magic leaders reached Sorcery by
@@ -2981,7 +3000,7 @@ threatened cities) are in docs/AI_LOG.md, "Magic civilizations":
   keep their time, and the summons spend themselves on a city only as at the end of the turn. A
   summon's estimated fight counts the defender's resistance to its damage types
   (`magic::summon_fight`): a Fireball is all fire, and was sent at Fire Elementals.
-- **Casters in the force** (`CASTER_FORCE`, `magic::planned_soften`, `campaign::covers_with`): the
+- **Casters in the force** (`CASTER_FORCE`, `magic::planned_soften`, `combat_sim::covers_with`): the
   estimates that decide when an operation's stacks march, step in and strike count the hit points
   the casters marching with them should take from the defenders (each its best damage spell or
   temporary summon, each cast on the defenders as the casts before left them). They can make a
@@ -3022,9 +3041,9 @@ threatened cities) are in docs/AI_LOG.md, "Magic civilizations":
 
 `FFH_AI_TRACE` shows the casters' count in the force (`casters count on ...`, with the planned
 damage) and the probes (`strike on ...: 0 attacks, holds`); `FFH_AI_TRACE_CAST` shows the barrage
-(`ctx=barrage`) and the Haste on the march (`ctx=march`), and `magic war: our casters make ... cities takeable` the war gate. Tests: `crates/ffh-ai/tests/magic.rs` (a Fireball does nothing to a Fire
+(`ctx=barrage`; until 2026-12-08 also the Haste on the march, `ctx=march`), and `magic war: our casters make ... cities takeable` the war gate. Tests: `crates/ffh-ai/tests/magic.rs` (a Fireball does nothing to a Fire
 Elemental; the barrage softens the stack at our gates before our units move; the force estimate
-counts a Mage's Fireball once; a besieged city gets its Wall of Stone; a Mage hastes its marching stack unless a catapult holds it back).
+counts a Mage's damage spells; a besieged city gets its Wall of Stone; the Haste test went with Haste on the march).
 
 Measured with each of the four civilizations forced into slot 0, full games, the same binary on
 both sides, the switches on for the forced civilization only (`FFH_AI_<NAME>_ONLY={civ}`) against
@@ -3069,13 +3088,14 @@ enter"; marked `// civ-mechanics` there), and the generic AI reads them at fixed
 `production` (after the settler step), `turn` (once per turn before units move), `unit` (a
 group's orders before its role logic), `sea_worker`, `spell_value` (the
 end-of-turn spell choice; 0 = not cast there), `building_value`, `tech_value`, `promotion_value`,
-`civic_value`, `site_value` and `tech_goals` (the research plan's civilization part:
-`tech_plan.rs`). Every hook dispatches on `civs::civ`, so a game without a
+`civic_value`, `site_value`, `gold_target` and `gold_floor` (the treasury kept: the Khazad's
+vaults), and `tech_goals` (the research plan's civilization part: `tech_plan.rs`). Every hook dispatches on `civs::civ`, so a game without a
 civilization that has logic plays exactly as before (same checksum), and
 `FFH_AI_CIV_OFF=CIVILIZATION_X` (comma-separated, `X` alone, or `all`) makes a civilization play
-as a generic one: the measurement switch. `civs/world_spell.rs` holds a world spell for a chosen
-moment (`spell_value` returns 0 for it and the `turn` hook casts it once the rules and the AI's
-default timing allow it). The research flavours of `tech_plan.rs` (FfH's per-civilization
+as a generic one: the measurement switch. `civs/world_spell.rs` holds the civilizations'
+world-spell helpers (which spell, war or its preparation, a targeted cast through one of our
+units); since 2026-11-12 no world spell is held for a moment: an untargeted one takes effect when
+its ritual completes, whose start `world_spells::ready_for_ritual` times ("World spells: AI timing"). The research flavours of `tech_plan.rs` (FfH's per-civilization
 beelines) are hooks too (`tech_goals`), under the switch since 2026-10-28; what remains outside
 `civs/` mirrors the rules (the Doviello's and Illians' snow kept from Scorch, the rules' own
 AI-only `reqScorch`) or is a flavor drive (`campaign::conqueror`).
@@ -3461,8 +3481,9 @@ FfH 0.41 timed the AI's world spells in the rules, as AI-only branches of the sp
 requirements (`if pPlayer.isHuman() == False:` in `CvSpellInterface.py` `req*`). Those are AI
 policy, so the port took them out of the rules (docs/PORTING.md, "Changes from FFH2"; a human's
 requirements were never affected) and the AI applies them itself: `world_spells::ready` holds
-FfH's condition per spell, and `casting::choose_spell` and the held casts (`civs/world_spell.rs`)
-cast a world spell only once it holds. The move alone changes no AI game (every playable
+FfH's condition per spell, and `casting::choose_spell` (through `ext::may_cast`) casts a world
+spell only once it holds (until 2026-11-12 the held casts of `civs/world_spell.rs` too; since, the
+ritual's start, `ready_for_ritual`). The move alone changes no AI game (every playable
 civilization forced, two fresh seeds each, full games: the same checksums before and after).
 
 FfH's conditions, the AI's default timing: Legends, Rally, River of Blood and Gifts of
@@ -3640,10 +3661,10 @@ and Tolerant's kept conquests are decision overrides there):
 |---|---|---|
 | Raiders (pillaged gold +100%, Commando) | Decius, Basium, Amelanchier, Hannah, Tasunke, Mahala, Weevil, Faeryl, Sallos | a stack no operation needs raids (docs/RAIDS.md, section 9): on a raidable enemy countryside it takes the Raid order (`raids::at_hold`); else it walks to the countryside within two turns of the enemy city (at war, not stripped) whose forecast take is largest, on a plot whose danger is under two thirds of its defense, two plots or more from the city where there is one, and takes the order on arrival; with no such city, to the best enemy improvement within two turns the rules let it pillage (fields are raided, not pillaged: docs/RAIDS.md, section 7), under the same danger test and not next to an enemy city. An army stack at war pillages the pillageable enemy improvement it stands on with one unit (taken out of the stack and back), before its orders when that costs no march (no operation needs the stack and no city of ours is in peril, or every unit has a move to spare) and after them while it holds; the land within two plots of the city our war operation is taking is spared (it is ours once the city falls). The generic AI pillages nothing; every AI army raids from its hold points (`raids.rs`). |
 | Spiritual (no anarchy) | Capria, Varn, Arendel, Jonas, Hyborem, Lethe | civics every 2 turns at a summed gain of 40 (others every 10 at 100); keeping the state religion weighs 5 instead of 15 |
-| Arcane (adepts +20% experience) | Thessa, Valledia, Dain, Tya, Perpentach, Faeryl, Tebryn | a caster corps of (cities + 2) / 3, or with Sorcery one for every four field units if more (`MAGE_ARMY`), trained in the most productive city whose garrison holds, its Mage Guild first (`civs::casters_up_to`, the civilizations' unique casters' helper); research toward Sorcery once the economy's tier 2 is in (`ARCANE_PATH`; "Spellcasting", "Magic civilizations") |
-| Summoner (summons +1 turn, Combat I; 2026-11-05 Summoner's Bond: +50% HP, attack, defence, magic and magic defence; since 2026-12-08 twice the summons, counted by `Game::unit_summon_count`) | Keelyn, Tebryn, Os-Gabella, Malchavic, Hyborem | a bigger caster corps, (cities + 2) / 2, or with Sorcery one for every four field units if more, and the Arcane leaders' research path ("Magic civilizations"); research toward its Adepts (the techs the Adept and its Mage Guild need, Knowledge of the Ether: +1500 once researchable, +500 on the way); its casters value a summoning sphere (a mana sphere opening a summon any civilization may cast: Death I-III, Fire II-III, Air/Earth/Water III, ...) at 1.5x + 60, a temporary summon at 1.5x (it lasted a turn longer; 2026-11-05 to 2026-12-08 for its Bond; since, twice by its count), and raise lasting summons (Raise Skeleton) at peace too while the army is short of its peacetime target and a unit is affordable (others only at war); without a mana whose Mage-level spell summons a creature (Death: Spectre, Entropy: Pit Beast, Law: Einherjar, Ice: Ice Elemental; Keelyn's Balseraphs start with Mind, Chaos and Air), it goes for one first (once switch `SUMMON_MANA`, 2026-10-28): its node on our raw mana is worth 3000 more (`mana::node_value`; nodes run 1000-3000), so research takes the node's tech first and the first node goes to it; it is worth 20 more in a trade (two happy resources on `AI_bonusVal`'s scale: the AI pays its own valuation in gold); and its casters value the sphere's first promotion (Entropy I before Entropy II) like a summoning one |
+| Arcane (adepts +20% experience) | Thessa, Valledia, Dain, Tya, Perpentach, Faeryl, Tebryn | a caster corps of (cities + 2) / 3, or with Sorcery one for every four field units if more (once switch `MAGE_ARMY`), trained in the most productive city whose garrison holds, its Mage Guild first (`civs::casters_up_to`, the civilizations' unique casters' helper); research toward Sorcery once the economy's tier 2 is in (once switch `ARCANE_PATH`; "Spellcasting", "Magic civilizations") |
+| Summoner (since 2026-12-08 twice the summons, counted by `Game::unit_summon_count`; before, FFH2's summons +1 turn and Combat I, and from 2026-11-05 Summoner's Bond: +50% HP, attack, defence, magic and magic defence) | Keelyn, Tebryn, Os-Gabella, Malchavic, Hyborem | a bigger caster corps, (cities + 2) / 2, or with Sorcery one for every four field units if more, and the Arcane leaders' research path ("Magic civilizations"); research toward its Adepts (the techs the Adept and its Mage Guild need, Knowledge of the Ether: +1500 once researchable, +500 on the way); its casters value a summoning sphere (a mana sphere opening a summon any civilization may cast: Death I-III, Fire II-III, Air/Earth/Water III, ...) at 1.5x + 60, a temporary summon at 1.5x (it lasted a turn longer; 2026-11-05 to 2026-12-08 for its Bond; since, twice by its count), and raise lasting summons (Raise Skeleton) at peace too while the army is short of its peacetime target and a unit is affordable (others only at war); without a mana whose Mage-level spell summons a creature (Death: Spectre, Entropy: Pit Beast, Law: Einherjar, Ice: Ice Elemental; Keelyn's Balseraphs start with Mind, Chaos and Air), it goes for one first (once switch `SUMMON_MANA`, 2026-10-28): its node on our raw mana is worth 3000 more (`mana::node_value`, `traits::SUMMON_NODE`; nodes run 1000-3000), so research takes the node's tech first (and, until nodes stopped being built on 2026-11-29, the first node went to it); it is worth 20 more in a trade (two happy resources on `AI_bonusVal`'s scale: the AI pays its own valuation in gold); and its casters value the sphere's first promotion (Entropy I before Entropy II) like a summoning one |
 | Philosophical (great people +100%) | Einion, Cardith, Cassiel, Koun, Dain, Alexis, Judecca, Gosea | the great-people emphasis (`EMPHASIZE_GREAT_PEOPLE`) on its best great-people cities, 1 + cities / 8, size 4+, only cities that can employ a specialist making great people; a city is replaced only by one half as good again |
-| Financial (+1 commerce on plots with 2+) | Garrim, Beeri, Kandros, Hannah, Rhoanna, Flauros, Dumannios | workers count the extra commerce an improvement brings at the threshold (`plot_calculate_improvement_yield_change` leaves it out), on an unimproved plot a city of ours works, weighted as the yields are (the improvement 1, its grown form 2) |
+| Financial (+1 commerce on plots with 2+) | Garrim, Beeri, Kandros, Hannah, Rhoanna, Flauros, Dumannios | no hook of its own since Phase 4b (2026-12-07): the workers' derived improvement value (`workers::improvement_value`) reads the threshold's extra commerce from the rules for every player. Until then workers counted it on an unimproved plot a city of ours works (`traits::threshold_value`; `plot_calculate_improvement_yield_change` leaves it out) |
 | Industrious (limited wonders +50% production) | Capria, Tethira, Beeri, Arturus, Sandalphon, Cassiel, Os-Gabella, Statius | limited wonders (world, team and national) are worth 1.5x |
 | Aggressive (Combat I) | Basium, Kandros, Tasunke, Charadon, Duin, Weevil, Sheelba, Hafgan, Volanna, Alexis, Mahon, Averax, Ouzza | once its home landmass is full (`naval::home_is_full`), the war bar counts the free Combat I: the power edge it needs over a target is divided by 1.2 and its best trainable attacker counts 20% stronger against a city's defenders (the power rating and a unit type's strength leave the promotion out) |
 | Ingenuity (upgrades at half price) | Basium, Arturus, Kandros, Mahala | upgrades keep half the gold reserve |
@@ -3788,7 +3809,7 @@ player win more: the AI is not too timid in sieges, and fewer cities changing ha
 faithful simulation (round 7g) is a matter of flavor. Kept: `STRIKE_AT_PHASE` for every
 civilization (a consistency fix, neutral), `BOLD_STRIKE` for the conquerors only
 (`campaign::conqueror`: the Clan of Embers, the Doviello, the Bannor, Aggressive leaders;
-CLAUDE.md, "Conquest and domination are a flavor drive").
+"What the AI is": "Conquest and domination are a flavor drive").
 
 ### Round 7g (2026-10-25): the simulation for every attack
 
@@ -4391,7 +4412,9 @@ growth is -- a settler site, or the cities of a weaker civ nearby -- and take it
 whether or not it raises their win rate. Today the planner is civ-agnostic and in practice picks culture or nothing (conquest
 needs twice all rivals' power, domination 66% of the land: neither qualifies before it is nearly
 won), so this is an ongoing comparison of settling against conquering a weaker neighbour, from
-the early game on, not a bias on the victory estimates.
+the early game on, not a bias on the victory estimates. (Status 2026-12-10: what exists of it is
+the conquerors' bolder strike bar, `campaign::conqueror` / `bold_striker` (round 7h), and the
+Aggressive leaders' war bar ("Leader traits"); the drive itself is still open.)
 
 Measured on full games (seeds 1-24, 6 civs, standard map, normal speed, to the rules' end;
 `victory_check.py`); economy per alive civ, at turns 400 / 500 (one game was over by 500):
@@ -4503,7 +4526,8 @@ Each of these gained on seeds 1-96 and was re-measured on reserved seeds (801-94
   seeds: captures -5.8%, legacy -1.0%, every |t| < 1.4; full games flat. With the Mobility value
   cut from 60 to 20 a move for non-explorers as well: seeds 1-96 captures +23% (t 2.3); fresh
   seeds legacy -1.7%, techs -2.7% (t -1.8), research slider -4.7% (t -2.4), eliminations +20%.
-  The promotion gap is real but costs nothing measurable.
+  The promotion gap is real but costs nothing measurable. (Status 2026-12-10: every unit is
+  promoted since, once switch `PROMOTE_ALL`: "A turn", step 5.)
 - **Value the building effects `building_value` ignores**: the Lighthouse's sea-plot food, the
   Harbor's and Inn's trade-route modifier, the Brewery's, Tailor's and Jeweler's free happiness
   resource (Lighthouses 2 -> 29 and Breweries 0 -> 15 over four games). Seeds 1-80 with the
@@ -4564,7 +4588,7 @@ casts before attacks per strike 1.37 -> 1.81, Channeling II+ summons and damage 
 
 ## The improvement scheme (2026-11-10)
 
-How the AI is improved from here (CLAUDE.md, "AI changes", is the rule; this is the plan and what
+How the AI is improved from here ("How AI changes are checked" above is the rule; this is the plan and what
 it has found). The rules and the numbers of this game will keep changing, so the effort goes into
 what survives that: instruments that read facts from the rules, and estimators that run the
 rules' own code. Behaviours come second, chosen from what the instruments count, and are the
@@ -4674,7 +4698,7 @@ player's edge too: `civ_ab.py --civ all --new-env FFH_AI_<NAME>_ONLY={civ}` give
 only, against opponents without it, and reports that player's wins and share.
 
 **Forks**: a behaviour judged at its firings, the main tool for an AI change's local effect
-(CLAUDE.md, "AI changes").
+("How AI changes are checked", step 4).
 - `tools/ai-branch.sh --bin $B --seed S --turn T --switch NAME [--turns N] [--trace P] -- WATCH..`
   plays seed S (as `ffh stats` does; run options after the script's own) to the start of turn T
   with the behaviour on, saves it, and resumes the save twice for N turns, the switch forced on
@@ -4817,7 +4841,10 @@ only, against opponents without it, and reports that player's wins and share.
   civilizations (`ALL` or `1`: every one; names with or without `CIVILIZATION_`, any case). The
   module switches `FFH_AI_MAGIC_OFF` and `FFH_AI_CIV_OFF` (`_ONLY` works for them too) and
   `FFH_AI_TRAIT_CIVS` are read the same way (`switches::env_list`), and `FFH_AI_TRAIT_OFF` lists
-  traits in the same form; the probes are off-by-default switches (docs/PROBES.md).
+  traits in the same form; the probes are off-by-default switches (`FFH_AI_PROBE_RUSH_ONLY`,
+  `_HORDE_`, `_TURTLE_`, `_EXPAND_`; docs/PROBES.md). The behaviours under measurement now
+  (`switches.rs`, 2026-12-10): `FORECAST` (attacks on the battle forecast, on), `WARSHIPS` (on) and
+  `INVASION` (off by default: `FFH_AI_INVASION_ONLY`).
   **Settled behaviours have no switch** (the owner's call, 2026-11-10): every generic switch of
   the rounds below (`FOG_SIGHT`, `FOG_ATTACK`, `CAPTURE`, `PRECIOUS`, `VASSAL`, `COUNCIL`,
   `CULTURE`, `ARMIES`, `SUPPLY`, `GOVERNORS`, the magic package's `CASTER_SCHOOL` ... `HASTE_MARCH`
@@ -4931,7 +4958,7 @@ Where MNAI does something this AI does not, ranked by expected worth (each untri
    fleets wait for the landing force and sail escorted, `AI_assaultSeaMove`; heroes and veterans
    attack only at their odds, `AI_getBestGroupAttacker` (round 7b); Govannon's Teach
    Spellcasting (round 7a). Sanctuary and March of the Trees at 1.5x the enemy's power: tried,
-   off by default (round 7a).
+   off by default (round 7a), removed with its switch `WS_LOSING_WAR` on 2026-11-10.
 
 ## Crusades and loans (`crusade.rs`)
 
@@ -4944,7 +4971,7 @@ its loan general is fighting. None of this runs in the default game, so it moves
 
 - **FFH2 rules the AI does not use, or uses without reading what they are for** (a code audit,
   2026-11-24, at `ee70e2c3`; read in the code, not counted in games, so each is a candidate for
-  the work list once its situation is counted: CLAUDE.md, "AI changes", steps 1 and 2). What the
+  the work list once its situation is counted: "How AI changes are checked", steps 1 and 2). What the
   audit found wrong and fixed is in docs/AI_LOG.md ("FFH2 rules the AI used wrongly").
   - *Rituals.* `production::best_project` builds a ritual with an `ai_weight` only when a city has
     no building left, and skips Samhain, The Draw and Purge the Unfaithful, which nothing else
@@ -4969,7 +4996,12 @@ its loan general is fighting. None of this runs in the default game, so it moves
     conscription or anarchy length, nor the victory goal (a culture goal prices a culture point
     as any player does); its scales disagree (a commerce point from a percentage 4 points, a raw
     commerce point on an improvement 9, a gold of upkeep 15); the state religion is the one most
-    of our cities hold, never what it gives or the alignment it sets.
+    of our cities hold, never what it gives or the alignment it sets. (Status 2026-12-10: since
+    Phase 4b, 2026-12-07, the Labor, Economy, Cultural Values and Government civics but Nationhood
+    and Crusade are valued from the rules on the building scale, building and feature happiness
+    included, `empire::derived_value` (Finance, "Civics derived one option at a time"); the
+    other options keep the old scales. The religion choice, `empire::religion_value`, adds the
+    leader's favourite and a holy city to the count of our cities.)
   - *Magic*: every battle-only spell is worth the same when a caster picks a sphere
     (`BATTLE_SPELL_WORTH`; choosing by role was tried, docs/AI_LOG.md); priests are trained only
     as garrison candidates; `ai_weight_war` on eight spells is read by nothing.
@@ -4984,7 +5016,7 @@ its loan general is fighting. None of this runs in the default game, so it moves
   leaning to the cultural victory, Charismatic ones promoting for the faster levels. Raiders
   pillage where they stand and raid nearby; they do not yet send fast units deep into enemy land.
 - **Fewer cities change hands with the faithful simulation (round 7g).** With `SIM_FAITHFUL` and
-  `FIELD_SIM` every civilization took 14% fewer civ cities (t -1.8) and 11% fewer barbarian towns
+  `FIELD_SIM` (switches since removed, their behaviour kept) every civilization took 14% fewer civ cities (t -1.8) and 11% fewer barbarian towns
   in 300 turns, and declared 11% fewer wars, at no cost to anyone's win rate: the AI no longer
   strikes on an estimate that was optimistic, and waits for a force that takes the city. Round 7h
   recovers part of it (strikes at the strike phase's odds for all; 60% for the conquerors, whose
@@ -4999,14 +5031,16 @@ its loan general is fighting. None of this runs in the default game, so it moves
   against councils off). The AI plays the rules as they are; whether forced wars should be this
   cheap to pass is the owner's balance question. Not done: a member that would be dragged into a
   war it cannot fight leaving the council (changing its membership civic) before the vote.
-- **Quiet wars end, then a new one is prepared (round 7c).** `QUIET_PEACE` ends wars where
-  nothing happens; late in full games the economy is a little lower with it (legacy at turn 500
+- **Quiet wars end, then a new one is prepared (round 7c).** Quiet-war peace (once switch
+  `QUIET_PEACE`) ends wars where nothing happens; late in full games the economy is a little lower with it (legacy at turn 500
   -3.2%, t -2.2, on development seeds; -1.2%, t -1.6, on fresh ones). Untested hypothesis: the
   peace frees the one-war-at-a-time gate, and the civ prepares (builds an army for) another war
   where the phony one cost it nothing.
 - **Vassals never leave.** A vassal that has recovered stays one. FfH's AI cancels the agreement
   when `AI_vassalTrade` would now refuse it. Masters do nothing for their vassals beyond the war
-  joining the rules impose (Diplomacy, "Vassal states").
+  joining the rules impose (Diplomacy, "Vassal states"). (Status 2026-12-10: no longer an AI gap.
+  Vassals are permanent by rule since 2026-11-28, docs/VASSALS.md section 2, and AI masters direct
+  their vassals' mandates, wars and waypoints since 2026-12-02: "Vassal states", `direct_vassals`.)
 
 - Naval: warships fight, blockade and guard (Naval, "Warships"), but escorts almost never sail with
   a fleet (`naval::fleet_waits` takes only ships without cargo room, and every warship after the
@@ -5180,7 +5214,8 @@ its loan general is fighting. None of this runs in the default game, so it moves
   82%->88%, units lost in failed strikes 116->51 over 96 seeds, economy flat; the war-execution
   lever the war-conversion gap above points at) and `origin/handoff/ai3b-kuriotates-tuning`
   (Kuriotates settlements without the research collapse: +54 legacy score, t 2.3, over 80 games;
-  possibly superseded by `civs/kuriotates.rs`).
+  possibly superseded by `civs/kuriotates.rs`). (Status 2026-12-10: neither branch is on origin
+  any more; `odds.rs` exists on no branch the repository holds.)
 - Victories: nearly every decided game is a cultural victory. The Tower of Mastery needs 16
   manas, which the AI neither seeks in trades nor conquers for (and it does not pursue the Tower
   any more, the owner's decision); Great Prophets lightbulb instead of building the six altar
@@ -5195,15 +5230,16 @@ its loan general is fighting. None of this runs in the default game, so it moves
   that happens to know Spring or Scorch), trading for the mana a sphere needs, and a Mage sent to
   the city whose siege it would turn (sending it to the threatened city killed the casters with
   the cities: docs/AI_LOG.md, "Magic civilizations"). Most of a Mage's turns at peace still go to
-  FfH's free cast (Haste, Dance of Blades), and the barrage fires about 8 times a game: the casts
+  FfH's free cast (Haste, Dance of Blades; since 2026-12-08 neither is cast: Haste is an aura, Dance
+  of Blades Wonder-only, "Spellcasting"), and the barrage fires about 8 times a game: the casts
   that matter come at the end of the turn and in strikes. A
   lasting summon is an army unit with no plan of its own; world spells keep their own timing
   (`world_spells.rs`), and the defensive ones (Sanctuary, March of the Trees) wait for FfH's two
   wars: a losing war was the wrong moment without an estimate of the invasion coming
   (docs/AI_LOG.md). Civilization mechanics handled and tried: "Civilization-specific"
-  and docs/AI_LOG.md (Infernal and Mercurian projects, Khazad vaults and Armageddon rituals have
-  no logic; the Sheaim's Planar Gates are valued by their creatures, "Cities", effects in the
+  and docs/AI_LOG.md (Infernal and Mercurian projects and Armageddon rituals have
+  no logic; the Khazad vaults have since, `civs/khazad.rs`; the Sheaim's Planar Gates are valued by their creatures, "Cities", effects in the
   rules' code).
-  Casters march to the front in the stacks (`CASTER_STACKS`); a player with two operations at once
+  Casters march to the front in the stacks (once switch `CASTER_STACKS`); a player with two operations at once
   spreads them over both, and a stack too small to join leaves them on their own, so half the
   strikes still find no Mage within range.

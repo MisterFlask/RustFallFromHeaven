@@ -4,10 +4,21 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 
 | Section | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [Sphere spells (arcane)](#sphere-spells-arcane) | 72 |  | 42 | 17 | 8 | 5 |  |
-| [World spells](#world-spells) | 23 | 21 |  | 2 |  |  |  |
-| [Unit, hero, religion and civilization spells](#unit-hero-religion-and-civilization-spells) | 47 | 4 | 9 | 7 | 5 | 22 |  |
-| [Abilities](#abilities) | 127 | 7 | 10 | 31 | 24 | 55 |  |
+| [Sphere spells (arcane)](#sphere-spells-arcane) | 72 | 1 | 35 | 16 | 6 | 4 | 10 |
+| [Battle spells](#battle-spells) | 50 |  | 40 |  |  |  | 10 |
+| [World spells](#world-spells) | 24 | 22 |  | 2 |  |  |  |
+| [Unit, hero, religion and civilization spells](#unit-hero-religion-and-civilization-spells) | 48 | 7 | 11 | 6 | 6 | 18 |  |
+| [Abilities](#abilities) | 127 | 8 | 10 | 31 | 25 | 53 |  |
+
+**Currency (2026-12-10, `cc57295`).** Current at `cc57295`: the list of entries (320 spells, and
+the Luchuirp's Upgrade ritual, which has no spell), the Battle spells section (added), the entries
+for Fireball, Maelstrom, Wither, Contagion and Crown of Brilliance (battle spells since 2026-11-05),
+the bound summons and auras (2026-12-08), the Wonder-only spells, Resurrection, and the AI text
+of every `bAllowAI` 0 spell (since 2026-10-27 the rules no longer refuse them to AI players;
+Arena Battle, Kidnap, Wane, Sacrifice, Repair and Teach Spellcasting have AI logic of their own).
+The table counts the grades as the entries give them. The prose and AI grades of the other
+entries were written at `dd4bd0f` (2026-10-22) and not re-verified against formation battles
+(docs/ENGAGEMENTS.md) or the Phase 8 AI; a "strength N" in them is FFH2's.
 
 ## Sphere spells (arcane)
 
@@ -39,7 +50,7 @@ an enemy city (Ljosalfar, Fellowship of Leaves lands) and set them burning to st
 production and defense bonuses, or clear jungle without workers. The fire does not respect
 borders, so keep it away from your own woods; Spring and Snowfall put fires out.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`). Its
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply"). Its
 `magic::spell_worth` is 0, so Fire I is taken only for what Fire II opens (a quarter of
 Fireball's worth for an adept, `magic::promotion_value`).
 
@@ -64,24 +75,16 @@ lacks it. The +20% against demons is not counted (`promo_pct` reads no combat-ty
 `spell_worth` 70.
 
 ### Blinding Light (`SPELL_BLINDING_LIGHT`)
-*Sphere spell, Sun II · range 1 · enemy units immobile for 2 turns · resistable, +30% · mages with Sun II; the Radiant Guard and Ratha have Sun II from birth*
+*Sphere spell, Sun II · Wonder's only, no unit casts it · range 1 · enemy units immobile for 2 turns · resistable, +30% · mages with Sun II; the Radiant Guard and Ratha have Sun II from birth*
 
-**What it does.** Every enemy unit within one tile (team and neutral units are immune) that fails
+**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every enemy unit within one tile (team and neutral units are immune) that fails
 its resist roll cannot move or attack for 2 turns; it still defends. Resistance is 20% plus 5 per
 level plus this spell's 30, less the caster's Channeling II and III (10 each) and Metamagic
 (5 each), +10 in a city: about half of a fresh enemy stack resists a mage.
 
-**Playing it well.** Freeze the stack that is about to hit your city, or the relief force and
-counter-attackers around a city you are besieging, so it cannot retreat or strike back while you
-kill it. Its resist chance makes it a spell for big stacks; veterans and garrisons shrug it off.
-Units already immobile are wasted targets.
+**Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map.
 
-**AI: Valued.** `magic::understood` (`iImmobileTurns`), Soften phase. At the end of the turn every
-enemy in range that can attack and is not already immobile is worth a flat 50 hit points times
-its chance to fail the roll (`magic::reached_value`); before a strike only enemies off the
-target's plot count, 10 each, so it is cast there mainly to pin reinforcements. The flat value
-ignores the enemy's strength: a Warrior pinned counts as much as a Dragon. `casting::end_turn`
-runs over every unit, so a Radiant Guard casts it too. `spell_worth` 80.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Bloom (`SPELL_BLOOM`)
 *Sphere spell (divine), Channeling II and Divine, caster of the Fellowship of Leaves · New Forest on the caster's tile · inside own borders · takes 2 turns · Priest of Leaves, Yvain*
@@ -103,95 +106,58 @@ wherever it stands whenever nothing else scores more than 10, a future farm incl
 still for two turns. Nothing sends a priest anywhere to plant; `spell_worth` 0.
 
 ### Blur (`SPELL_BLUR`)
-*Sphere spell, Shadow I (with Channeling I) · the caster's stack becomes immune to first strikes and defensive strikes · about half a chance a turn to wear off*
+*Sphere spell, Shadow I (with Channeling I) · Wonder's only, no unit casts it · the caster's stack becomes immune to first strikes and defensive strikes · about half a chance a turn to wear off*
 
-**What it does.** Every unit in the caster's tile of a listed combat type (adept, animal, archer,
+**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Shadow Veil, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every unit in the caster's tile of a listed combat type (adept, animal, archer,
 beast, disciple, melee, mounted, naval, recon) gains Blur: immune to first strikes and to
 defensive strikes. Each turn it has a 51% chance to wear off.
 
-**Playing it well.** Cast on attackers about to hit first-strike defenders (archers in a city,
-Stoneskinned or Dance of Blades units, Longbowmen behind walls) so their free first-strike rounds
-vanish. It is a short buff: cast it the turn you attack, not in advance.
+**Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Shadow Veil, does its job in a battle.
 
-**AI: Incidental.** `magic::understood`, Bless phase, but `promo_pct` counts the first strikes a
-promotion gives, not immunity to them, so its value is 0 both before a strike (below the 5-point
-floor) and at the end of the turn. It is cast only as FfH's filler (`casting::choose_spell`:
-Blur's weight, 50) when nothing else has a value, typically on a quiet turn when it does nothing.
-`spell_worth` 5.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Charm Person (`SPELL_CHARM_PERSON`)
-*Sphere spell, Mind II · range 1 · living enemy units cannot attack · resistable, +20% · mages with Mind II; the Succubus (Mind II from birth)*
+*Sphere spell, Mind II · Wonder's only, no unit casts it · range 1 · living enemy units cannot attack · resistable, +20% · mages with Mind II; the Succubus (Mind II from birth)*
 
-**What it does.** Every living enemy unit within one tile that fails its resist roll gains
+**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Daze and Confusion, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every living enemy unit within one tile that fails its resist roll gains
 Charmed: it cannot attack (it still defends and moves). Charmed wears off with a 21% chance each
 turn and is dispellable. (Loyalty's help promises 20% more resistance to it; nothing in the
 rules applies that.)
 
-**Playing it well.** A defensive spell: when an enemy stack parks next to your city or stack,
-charm it so most of it cannot strike next turn, then hit it while it is helpless. It does nothing
-against defenders (charmed units defend normally), so it is no siege tool, and undead, golems and
-elementals are immune.
+**Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Daze and Confusion, does its job in a battle.
 
-**AI: Valued.** `magic::understood`, Soften phase. At the end of the turn every enemy in range that
-can attack is worth 60% of its hit points times its chance to fail the roll (Charmed makes it
-defensive only, `promo_pct` gives -100%); before a strike it is worth nothing (charmed defenders
-still defend), which is right. It is cast at the end of the turn on threatening enemies within one
-tile. `spell_worth` 80 makes Mind II a good pick for mages.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Courage (`SPELL_COURAGE`)
-*Sphere spell, Spirit I (with Channeling I) · lasting blessing of the caster's stack · adepts with Spirit I, Corlindale*
+*Sphere spell, Spirit I (with Channeling I) · aura, never cast · lasting blessing of the caster's stack · adepts with Spirit I, Corlindale*
 
-**What it does.** Every living unit in the caster's tile (adept, animal, archer, disciple, melee,
+**What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every living unit in the caster's tile (adept, animal, archer, disciple, melee,
 mounted, recon) that lacks it gains Courage: immune to fear, and it heals the units on its tile
 10% extra a turn. It lasts until dispelled.
 
-**Playing it well.** Cheap insurance for an army facing Spectres, Wraiths and other Fear units
-(feared units may refuse to attack them), and a small medic effect for a stack that heals in the
-field. Cast it once on the main stack and on garrisons; Hope gives it to units in a city for free.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. A Spirit caster with the army makes it immune to fear and heals the units on its tile faster.
 
-**AI: Partial.** `magic::understood`, Bless phase, but it adds no strength: worth 0 before a
-strike, and at the end of the turn `magic::ours_worth` gives each unit lacking it a tenth of the
-weight (5) plus up to 10 for its own damage (the heal). It is lasting, so `magic::caster_target`
-walks a Spirit caster to a stack where those values reach 15. The fear immunity, its real point,
-is not valued. `spell_worth` 5.
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; nothing walks a caster to the units it would help). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `iAIWeight` / 10, since it adds no strength.
 
 ### Crown of Brilliance (`SPELL_CROWN_OF_BRILLANCE`)
-*Sphere spell (divine), Channeling III and Divine, caster of the Empyrean · range 1 · 30 holy damage to 60% · the caster gains Crown of Brilliance · Luridus, Chalid Astrakein*
+*Sphere spell (divine), Channeling III and Divine, caster of the Empyrean · battle spell: holy damage, power 100, splash · cast only in a formation battle · Luridus, Chalid Astrakein*
 
-**What it does.** Damages every enemy unit within one tile with 30 holy damage (no further than
-60% damage), and the caster gains Crown of Brilliance: it sees invisible units and casts the spell
-again at the start of each of its turns, hitting everything around it again, until the crown
-wears off (a 26% chance each turn). It cannot be cast while the caster wears the crown.
+**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): the caster's damage spell in a formation battle, holy damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, with each of its SPELL actions; never cast on the map, so FFH2's crown (a repeated area hit and sight of invisible units) no longer applies.
 
-**Playing it well.** A walking holy aura for the Empyrean's best priest or Chalid: put on the crown
-next to an enemy stack or city and it keeps softening every adjacent enemy for several turns, more
-so undead (-50% holy resistance) and demons (-25%); angels are immune. It also exposes invisible
-units around the caster. Keep the
-caster in a strong stack, since it has to stand next to the enemy.
+**Playing it well.** Holy damage: strongest against undead (-50% holy resistance) and demons (-25%); angels are immune. Keep the priest in the middle or rear row of a strong squad.
 
-**AI: Partial.** `magic::understood` (damage), Soften phase. Its value is one hit on the enemies
-in range (`magic::expected_damage`, at full weight on a strike's target, 60% or 20% on other
-enemies at the end of the turn); the crown counts nothing (`ours_worth` of a promotion that
-expires is its defense, here 0), so the repeated hits and the sight of invisible units, most of
-the spell, go unvalued. Its high priests are reached only by upgrade (`iMinLevel` 6).
-`spell_worth` 75.
+**AI: Valued.** Cast by the rules in its caster's battles; the AI values it at `magic::spell_worth`'s flat 80 for a battle spell. Its high priests are reached only by upgrade (`min_level` 6).
 
 ### Dance of Blades (`SPELL_DANCE_OF_BLADES`)
-*Sphere spell, Chaos I (with Channeling I) · +1 first strike to the caster's stack until the next turn · adepts with Chaos I, Loki, Gaelan*
+*Sphere spell, Chaos I (with Channeling I) · Wonder's only, no unit casts it · +1 first strike to the caster's stack until the next turn · adepts with Chaos I, Loki, Gaelan*
 
-**What it does.** Every unit in the caster's tile of a listed type (adept, animal, archer, beast,
+**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Wild Edge, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every unit in the caster's tile of a listed type (adept, animal, archer, beast,
 disciple, melee, mounted, recon) that lacks it gains one extra first strike; the promotion always
 wears off at the start of the caster's next turn.
 
-**Playing it well.** Cast it the turn a stack attacks, or at the end of the turn on a stack that
-expects to be attacked: one first strike is a free combat round for every unit of the stack. It
-is the Chaos adept's bread-and-butter spell.
+**Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Wild Edge, does its job in a battle.
 
-**AI: Valued.** `magic::understood`, Bless phase. Before a strike each attacker counts its first
-strike as 10% of strength, worth 5 hit points, so a stack of attackers makes it worth casting; at
-the end of the turn `magic::ours_worth` counts the defense it adds through the enemies' turn, in
-full where a visible enemy can strike and a quarter elsewhere. It is excluded from
-`magic::caster_target`'s lasting blessings, as it expires. `spell_worth` 35.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Destroy Undead (`SPELL_DESTROY_UNDEAD`)
 *Sphere spell, Life II · range 1 · 30 holy damage to every undead unit, no limit · mages with Life II; Arthendain (Life II from birth)*
@@ -291,78 +257,46 @@ neither `casting::end_turn` (one cast a unit, then the next unit) nor `magic::ca
 units that have cast) asks for a second spell. `spell_worth` 15.
 
 ### Enchanted Blade (`SPELL_ENCHANTED_BLADE`)
-*Sphere spell, Enchantment I (with Channeling I) · +20% strength to the melee units of the caster's stack · lasting · adepts with Enchantment I, Bambur*
+*Sphere spell, Enchantment I (with Channeling I) · Wonder's only, no unit casts it · +20% strength to the melee units of the caster's stack · lasting · adepts with Enchantment I, Bambur*
 
-**What it does.** Every melee unit in the caster's tile that lacks it gains Enchanted Blade: +20%
+**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Keen Edge, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every melee unit in the caster's tile that lacks it gains Enchanted Blade: +20%
 strength, attacking and defending, until dispelled; it also removes Rusted. (The promotion's
 iCombatPercentDefense of 20 is never applied by the rules; its +20% strength already counts on
 defense.)
 
-**Playing it well.** The best early sphere spell for a melee army: one Enchantment adept walks with
-the stack and blesses each new axeman or champion once, for good. It counters Rust directly. Cast
-it on garrisons too, and keep a Metamagic-armed enemy (Dispel Magic) in mind.
+**Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Keen Edge, does its job in a battle.
 
-**AI: Valued.** `magic::understood`, Bless phase. Before a strike each melee attacker counts 20%
-of strength, 10 hit points; at the end of the turn `magic::ours_worth` counts 20% plus a tenth of
-the weight (30) for every melee unit lacking it, and `magic::caster_target` walks Enchantment
-casters to the melee stacks that lack it. The ffh-ai test
-`an_adept_blesses_its_stack_rather_than_hasting_it` checks exactly this choice over Haste.
-`spell_worth` 100, so Enchantment I is among an adept's best promotions with Enchantment mana.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Fair Winds (`SPELL_FAIR_WINDS`)
-*Sphere spell, Air I (with Channeling I) · ships in the caster's tile: +1 move, +25% withdrawal · 6% a turn to wear off · adepts with Air I*
+*Sphere spell, Air I (with Channeling I) · aura, never cast · ships in the caster's tile: +1 move, +25% withdrawal · 6% a turn to wear off · adepts with Air I*
 
-**What it does.** Every naval unit in the caster's tile that lacks it gains Fair Winds: one more
+**What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every naval unit in the caster's tile that lacks it gains Fair Winds: one more
 move and +25% withdrawal chance, with a 6% chance each turn to wear off. It does nothing for land
 units.
 
-**Playing it well.** For sea powers, the Lanun above all: an adept aboard or in port blesses the
-fleet before an invasion or a long crossing; it lasts many turns. Otherwise Air I is mostly a step
-toward Maelstrom and the Air Elemental.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. Put an Air adept aboard the fleet: its ships get the extra move and withdrawal on every turn it sails with them.
 
-**AI: Incidental.** `magic::understood`, Bless phase, but `promo_pct` counts neither moves nor
-withdrawal and the promotion expires, so `magic.rs` values it at 0. It is cast as FfH's filler
-(`casting::choose_spell`, about 160 by the caster's own promotion value of it) when a ship shares
-the caster's tile and nothing else has a value. Because it adds a weighted promotion,
-`magic::combat_caster` counts an Air I adept as a combat caster, which then marches with land
-strike stacks where Fair Winds has no target. `spell_worth` 5.
+**AI: Incidental.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; nothing walks a caster to the units it would help). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `iAIWeight` / 10, since it adds no strength.
 
 ### Fireball (`SPELL_FIREBALL`)
-*Sphere spell, Fire II · summons one Fireball for a turn · mages with Fire II; Meshabber, the Disciple of Acheron, the Son of the Inferno and the Arcane Barge have Fire II from birth*
+*Sphere spell, Fire II · battle spell: fire damage, power 100, splash · cast only in a formation battle · mages with Fire II; Meshabber, the Disciple of Acheron and the Son of the Inferno have Fire II from birth*
 
-**What it does.** Summons a temporary Fireball (`UNIT_FIREBALL`): 4 fire strength, flying, it
-ignores terrain and first strikes, deals collateral damage (50, up to 4 units, to 30% at most),
-and bombards city defenses by 10% a turn. Its death causes no war weariness. Like every temporary
-summon it vanishes at the start of the caster's next turn (later with the Summoner trait).
+**What it does.** Since 2026-11-05 (the owner's decision) a battle spell ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): the Fire II caster's damage spell in a formation battle, cast with each of its SPELL actions (in place of its strikes and shots, in every row) at the backmost unit of an enemy lane, fire damage at 100% of a hit with a 50% splash on the target's neighbours; it never misses or crits. It is never cast on the map. FFH2's Fireball summoned a temporary Fireball missile (`UNIT_FIREBALL`), which only Wonder and the Arcane Barge's own Fireball (`SPELL_FIREBALL_BARGE`) summon now. A caster with Fire III casts Firestorm instead (more output).
 
-**Playing it well.** The mage's siege tool: cast it next to a stack or a city before your
-attackers go in, so its collateral and bombard soften every defender for free; several mages
-each turn replace catapults. It cannot take a city by itself and dies against anything strong,
-which costs nothing.
+**Playing it well.** The first splash damage spell: from the middle or the rear row a Fire II mage hits a back-row unit and its neighbours with every action, so it pays most against a full enemy formation. Fire damage: units with fire resistance (demons, fire elementals) take less.
 
-**AI: Valued.** `magic.rs` models it (`magic::understood`: a summon): before an attack it is a
-Summon-phase cast by a caster next to the target, valued by the fight and collateral it would
-deal (`magic::summon_fight`), and the Fireball attacks at once (`magic::summons_attack`); at the
-end of the turn it is cast only if the Fireball reaches an enemy it beats at 5% or better
-(`magic::summon_value`; it then attacks through `casting::summons_attack`). Casters take Fire I/II
-for it (`magic::promotion_value`). The limit is having casters: the AI trains few
-(`production::decide` caster step). `spell_worth` 120.
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights. Casters take Fire II for it at `magic::spell_worth`'s flat 80 for a battle spell (`BATTLE_SPELL_WORTH`), and a caster that knows a battle spell marches with the operation's stack (`magic::combat_caster`). The limit is having casters: the AI trains few (`production::decide` caster step).
 
 ### Flaming Arrows (`SPELL_FLAMING_ARROWS`)
-*Sphere spell, Enchantment II · +1 fire strength to the archers of the caster's stack · lasting · mages with Enchantment II*
+*Sphere spell, Enchantment II · aura, never cast · +1 fire strength to the archers of the caster's stack · lasting · mages with Enchantment II*
 
-**What it does.** Every archer unit in the caster's tile that lacks it gains Flaming Arrows: +1
+**What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every archer unit in the caster's tile that lacks it gains Flaming Arrows: +1
 fire strength, until dispelled.
 
-**Playing it well.** Archers are a city's defenders: a mage that walks the garrisons once raises
-every Longbowman and Archer for good, and fire damage bites Treants and other fire-vulnerable
-units. Less useful for a melee army; pair it with Enchanted Blade in mixed stacks.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. An Enchantment II caster with the archers gives each a point of fire attack.
 
-**AI: Valued.** As Enchanted Blade, for archers: before a strike each archer attacker counts its
-fire point as a share of its strength, at the end of the turn `magic::ours_worth` counts the
-share plus a tenth of the weight for each archer lacking it, and `magic::caster_target` walks the
-mage to garrisons and stacks of archers without it. `spell_worth` 100, which also lifts
-Enchantment I for adepts (a quarter of it).
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; nothing walks a caster to the units it would help). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by the fire point it adds (a blessing on a stack, lasting).
 
 ### Floating Eye (`SPELL_FLOATING_EYE`)
 *Sphere spell, Metamagic I · summons a Floating Eye for a turn · adepts with Metamagic I*
@@ -400,21 +334,14 @@ units summoned for good, which a strike spends right after its collateral attack
 `spell_worth` 90.
 
 ### Haste (`SPELL_HASTE`)
-*Sphere spell, Body I (with Channeling I) · +1 move to our living units in the caster's tile until the next turn · removes Slow · adepts with Body I; Vampires, Brujah and Losha Valas*
+*Sphere spell, Body I (with Channeling I) · aura, never cast · +1 move to our living units in the caster's tile until the next turn · removes Slow · adepts with Body I; Vampires, Brujah and Losha Valas*
 
-**What it does.** Every living unit of our team in the caster's tile that lacks it gains Hasted:
+**What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every living unit of our team in the caster's tile that lacks it gains Hasted:
 one more move this turn (it always wears off at the start of the next turn). It also removes Slow.
 
-**Playing it well.** Mobility on the turn it matters: cast it before moving a stack so it can
-reach and attack a target one tile farther, escape a counter-attack, or let 1-move units attack
-and still retreat into a city. Useless on a turn the stack does not move.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. The extra move lets 1-move units reach a target one tile farther or attack and still step back; it removes Slow.
 
-**AI: Incidental.** `magic::understood`, Bless phase, but moves are not strength: `magic.rs`
-values it at 0 before a strike and at the end of the turn ("Haste's move adds nothing", docs/AI.md),
-except +10 for each of our units it cures of Slow. Since the AI casts after moving, it is cast as
-FfH's filler on quiet turns (`casting::choose_spell`, about 110 by the caster's own promotion value
-of it); the round-5 Amurite casters spent over 95% of their casts on Haste and Regeneration
-(docs/AI_LOG.md, "Casters through a Mage Guild"). Nothing casts it before a move. `spell_worth` 5.
+**AI: Incidental.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; nothing walks a caster to the units it would help). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `iAIWeight` / 10 (moves are not strength); `haste_march`, which hasted stacks before a move, is gone.
 
 ### Hellfire (`SPELL_HELLFIRE`)
 *Sphere spell (divine), Channeling III and Divine, caster of the Ashen Veil · creates a Hellfire on the caster's tile · Infernals only · Profane*
@@ -490,73 +417,47 @@ of turn with nothing worth more. The immunities and the holy weakness are not we
 `spell_worth` is 0, so Death III is chosen for Summon Wraith, not for this.
 
 ### Loyalty (`SPELL_LOYALTY`)
-*Sphere spell, Law I (with Channeling I) · our units in the caster's tile cannot be captured · lasting · adepts with Law I, Chalid Astrakein*
+*Sphere spell, Law I (with Channeling I) · aura, never cast · our units in the caster's tile cannot be captured · lasting · adepts with Law I, Chalid Astrakein*
 
-**What it does.** Every unit of our team in the caster's tile (adept, animal, archer, beast,
+**What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every unit of our team in the caster's tile (adept, animal, archer, beast,
 disciple, melee, mounted, recon) that lacks it gains Loyalty until dispelled: immune to capture,
 which also stops conversion after a lost fight and betrayal.
 
-**Playing it well.** Insurance for valuable units against capture and conversion effects: heroes,
-high-level veterans, units fighting enemies whose combat converts or enslaves. Otherwise Law I is a
-step toward the Host of the Einherjar and Valor.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. A Law caster with a stack keeps its units from being captured.
 
-**AI: Partial.** `magic::understood`, Bless phase, but it adds no strength: 0 before a strike, and
-at the end of the turn a tenth of the weight (5) for each unit lacking it (`magic::ours_worth`).
-As a lasting blessing it draws a Law caster to stacks of three or more units without it
-(`magic::caster_target`, 15 at least). What it protects against is not valued. `spell_worth` 5.
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; nothing walks a caster to the units it would help). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `iAIWeight` / 10, since it adds no strength.
 
 ### Maelstrom (`SPELL_MAELSTROM`)
-*Sphere spell, Air II · range 2 · 15 lightning damage to 30% · hits every unit around but the caster's tile · mages with Air II*
+*Sphere spell, Air II · battle spell: lightning damage, power 100, splash · cast only in a formation battle · mages with Air II*
 
-**What it does.** Every unit within two tiles, except those on the caster's own tile, takes about
-15 lightning damage (the rules' damage roll less its resistance: twice its defense, twice its
-level, a quarter of its city's defense, its lightning resistance), never past 30% damage. No unit
-is immune by side: ours and neutrals are hit, and damaging a neutral unit on its own land declares
-war. Bronze and Iron Weapons carry -25% lightning resistance.
+**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): the Air II caster's damage spell in a formation battle, lightning damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, with each of its SPELL actions; never cast on the map. FFH2's Maelstrom struck every unit within two tiles. Bronze and Iron Weapons carry -25% lightning resistance.
 
-**Playing it well.** The widest area spell before Snowfall: from two tiles away it softens an
-entire enemy stack or a city garrison at once, and several mages stack its 30% cap. Pull your own
-units onto the caster's tile or out of range first, and do not cast it near a neighbour's units.
+**Playing it well.** The Air line's middle step: its splash outdoes Shock's Volley against a packed formation; Air III's Chain Lightning (150, Volley) replaces it.
 
-**AI: Valued.** `magic::understood` (damage), Soften phase: the expected damage on each unit in
-range (`magic::expected_damage`, the rules' formula), at full weight on a strike's target and 40%
-on other enemies, 60% or 20% at the end of the turn (enemies that can attack us or not), our own
-units twice against, and never cast when a neutral unit would be hurt (`magic::reached_value`
-returns nothing). `spell_worth` 45.
+**AI: Valued.** Cast by the rules in its caster's battles; the AI takes Air II for it at `magic::spell_worth`'s flat 80 for a battle spell (`BATTLE_SPELL_WORTH`).
 
 ### Mutation (`SPELL_MUTATION`)
-*Sphere spell, Chaos II · random mutations for the living units of the caster's stack · once per unit · mages with Chaos II*
+*Sphere spell, Chaos II · Wonder's only, no unit casts it · random mutations for the living units of the caster's stack · once per unit · mages with Chaos II*
 
-**What it does.** Every living unit in the caster's tile (listed combat types) that has not been
+**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every living unit in the caster's tile (listed combat types) that has not been
 mutated gains Mutated, and with it each of 23 mutation promotions with a 9% chance: good ones
 (Combat I, Blitz, Strong, Heroic Strength and Defense, Mobility I, Stoneskin, Regeneration,
 resistances, Immune to Disease, Amphibious, Sentry, Empower I...), bad ones (Weak, Diseased,
 Withered, Vulnerable to Fire) and trade-offs (Heavy, Light).
 
-**Playing it well.** A gamble with a positive expectation: mutate cheap units and fresh stacks
-before a war, not the hero you cannot afford to see Weak or Withered. Each unit can only be
-mutated once, so do it early in a unit's life.
+**Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map.
 
-**AI: Incidental.** `magic::understood`, but Mutated has neither strength nor weight, so
-`magic.rs` values it at 0 everywhere. FfH's filler gives it 1 (the floor of the caster's promotion
-value), so it is cast only when no other castable spell has a value, which for a Chaos caster
-means a turn when Dance of Blades cannot be cast (a second Chaos caster in a stack already
-dancing). The random promotions are never weighed. `spell_worth` 0.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Poisoned Blade (`SPELL_POISONED_BLADE`)
-*Sphere spell, Nature II · +1 poison strength to the recon units of the caster's stack · lasting · mages with Nature II*
+*Sphere spell, Nature II · aura, never cast · +1 poison strength to the recon units of the caster's stack · lasting · mages with Nature II*
 
-**What it does.** Every recon unit in the caster's tile that lacks it (not neutral units) gains
+**What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every recon unit in the caster's tile that lacks it (not neutral units) gains
 Poisoned Blade: +1 poison strength, for good (it is not dispellable).
 
-**Playing it well.** Recon lines (Hunters, Rangers, Assassins, Beastmasters) get a permanent
-damage-type point, a large share of their strength; bless them once when they come out. Undead,
-golems and elementals are immune to poison, so it is wasted against them.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. A Nature II caster with recon units gives each a point of poison attack.
 
-**AI: Valued.** As Flaming Arrows, for recon units: the poison point as a share of strength before
-a strike (attackers) and at the end of the turn (units lacking it, plus a tenth of the weight),
-and `magic::caster_target` walks the caster to recon units without it. The AI's recon units are
-mostly explorers, so targets are few. `spell_worth` 100.
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; nothing walks a caster to the units it would help). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by the poison point it adds (a blessing on a stack, lasting).
 
 ### Raise Skeleton (`SPELL_RAISE_SKELETON`)
 *Sphere spell, Death I (with Channeling I) · a Skeleton for good · one per unit with Death I and Channeling I · three on a Graveyard · adepts with Death I; Vampires, Death Knights*
@@ -578,21 +479,15 @@ collateral attackers (docs/AI.md, "Summons and skeletons": in two replays, 15 an
 attacks where the old order made 1 and 8). Graveyards are not sought out. `spell_worth` 45.
 
 ### Regeneration (`SPELL_REGENERATION`)
-*Sphere spell, Body II · faster healing for the living units of the caster's stack · gone when healed · mages with Body II*
+*Sphere spell, Body II · aura, never cast · faster healing for the living units of the caster's stack · gone when healed · mages with Body II*
 
-**What it does.** Every living unit in the caster's tile (listed combat types) that lacks it
+**What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every living unit in the caster's tile (listed combat types) that lacks it
 gains Regeneration: it heals even while moving and 10% extra a turn wherever it is, and loses the
 promotion once fully healed.
 
-**Playing it well.** Keep a wounded army moving: cast it after a battle so the stack heals while
-marching to the next city instead of sitting for turns. Pointless on healthy units.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. A Body II caster with a wounded stack heals it faster, even in enemy land.
 
-**AI: Valued.** `magic::understood`, Bless phase (worth 0 before a strike, as it adds no
-strength). At the end of the turn `magic::ours_worth` counts, for each damaged unit lacking it, the
-healing it brings (up to 10) plus a tenth of the weight; on an unhurt unit it is worth 0.
-It is not a lasting blessing for `magic::caster_target`. `magic.rs` casts it where there are wounds;
-on a quiet turn it can still be FfH's filler (the caster's promotion value of it, about 50), as for
-the round-5 Amurite casters that cast it most turns (docs/AI_LOG.md). `spell_worth` 5.
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; nothing walks a caster to the units it would help). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `iAIWeight` / 10, since it adds no strength.
 
 ### Repair (`SPELL_REPAIR`)
 *Ability (sphere-gated), Enchantment I and Dwarven · heals golems, ships and siege engines in the tile by 20 · Bambur, Khazad and Luchuirp casters with Enchantment I*
@@ -605,33 +500,23 @@ is cast even where magic is forbidden.
 Enchantment adept with the golem stack puts them back into the fight every turn. Also mends
 catapults and ships between sieges.
 
-**AI: Unused.** An ability (`bAbility`), so `magic.rs` does not model it, and FfH's terms
-(`casting::ffh_value`) have nothing for a Python heal: its value is 0, and its `iAIWeightWar` 50
-is not read. No AI caster ever repairs. `spell_worth` 0.
+**AI: Valued.** An ability, valued by the generic casting through FfH's terms plus `casting::repair_value`: half the hit points it restores (up to 20 each) to our golems, ships and siege engines on the caster's tile. A Dwarven Enchantment caster with a damaged golem stack repairs it.
 
 ### Resurrection (`SPELL_RESSURECTION`)
-*Sphere spell, Life III · brings back the civilization's dead hero · takes 7 turns · archmages with Life III*
+*Sphere spell, Life III · brings back a unit of ours that died in the last 20 turns · takes 7 turns · target: a choice of the dead · archmages with Life III*
 
-**What it does.** Python (`spellRessurection`, `reqRessurection`): after 7 turns in which the caster
-cannot move, recreates the civilization's hero (Donal, Govannon, Loki, Losha Valas, Hyborem... one
-for each of 18 civilizations) on its tile, without equipment. It can be cast only when that hero
-has been built and is dead everywhere, and no other unit of ours is already casting it.
+**What it does.** Since 2026-11-21 (the owner's decision; docs/PORTING.md, "Heroes return after they die"; `unit/fallen.rs`): the caster chooses one of its civilization's units that died by harm (a battle, a spell's damage) in the last 20 turns (scaled to the game speed), not a hero, a summon, equipment or a unit with an instance limit; after 7 turns in which the caster cannot move, it returns on the caster's tile with its promotions and experience. A captured unit is not remembered. FFH2's spell recreated the civilization's dead hero; heroes now return to the capital on their own 15 turns after they die.
 
-**Playing it well.** A dead tier-4 hero is a huge loss; an archmage with Life III gets it back for
-7 turns of inaction. Cast it in a safe city, since the caster is helpless for the whole delay.
+**Playing it well.** Bring back the veteran the last battle cost, a high-level unit or an expensive one, from a safe city: the caster is helpless for the seven turns.
 
-**AI: Partial.** Not modelled by `magic.rs` (Python only); FfH's terms are its `iAIWeight` 300, so
-a Life III caster casts it at the first end of turn it is castable, wherever it stands, even next
-to enemies, and is frozen for 7 turns. Its `spell_worth` is 0, so Life III is never chosen for it.
-While it is castable its 300 is the caster's end-of-turn reserve, so that caster casts nothing
-before strikes (`magic::cast_phases`).
+**AI: Directed.** `casting::resurrect`, first in the end-of-turn casting: a Life III caster standing in one of our cities brings back the most valuable dead unit (its cost plus 20 a level) of cost 60 or more or level 3 or more; elsewhere, or with no such unit, it does not cast. Its `spell_worth` is 0, so Life III is never chosen for it.
 
 ### Resurrection (`SPELL_RESSURECTION_GRAVEYARD`)
 *Sphere spell, Life III · raises a Champion from a Graveyard on the caster's tile · archmages with Life III*
 
 **What it does.** Python (`spellRessurectionGraveyard`): creates the civilization's Champion with
-0 to 29 experience and removes the Graveyard; no delay. (Its help text repeats the hero line of
-the other Resurrection; the Python makes a Champion.)
+0 to 29 experience and removes the Graveyard; no delay. (Its help text repeats the other
+Resurrection's line, a dead unit returned; the Python makes a Champion.)
 
 **Playing it well.** Graveyards are rare (a random event places them); a Life archmage turns one
 into a free tier-3 unit with some experience. The alternatives on the same tile: Sanctify makes a
@@ -661,38 +546,25 @@ area (400), so it is cast whenever castable on otherwise quiet turns. `spell_wor
 ### Ring of Flames (`SPELL_RING_OF_FLAMES`)
 *Sphere spell (divine), Channeling II and Divine, caster of the Ashen Veil · range 1 · 15 fire damage to 40% · sets nearby forests on fire · Ritualist, Profane*
 
-**What it does.** Every unit within one tile but the caster's own takes about 15 fire damage, never
-past 40%; no side is immune, so ours and neutrals burn too (a neutral unit hurt on its own land
-means war). Python (`spellRingofFlames`): each adjacent forest, jungle or new forest without a
-permanent improvement has a 21% chance to catch fire.
+**What it does.** Every unit within one tile but the caster's own takes about 15 fire damage, never past 40%; no side is immune, so ours and neutrals burn too (a neutral unit hurt on its own land means war). Python (`spellRingofFlames`): each adjacent forest, jungle or new forest without a permanent improvement has a 21% chance to catch fire. In a formation battle it is also its caster's damage spell ("Battle spells" below): fire damage at 100% of a hit with a 50% splash.
 
 **Playing it well.** The Ashen Veil priest's softening spell: step next to an enemy stack or city
 and burn every adjacent defender before the attack. The forest fires can spread into your own
 lands, and it hurts your own units around the caster: keep the stack on the caster's tile.
 
-**AI: Valued.** As Maelstrom: `magic::expected_damage` on every unit in range (the rules' formula,
-fire resistance included, to the 40% cap), Soften phase, our units twice against, never when a
-neutral would be hurt. The forest fires are not counted. `spell_worth` 30.
+**AI: Valued.** On the map: `magic::expected_damage` on every unit in range (the rules' formula, fire resistance included, to the 40% cap), Soften phase, our units twice against, never when a neutral would be hurt. The forest fires are not counted. In battle the rules cast it. `spell_worth` 30.
 
 ### Rust (`SPELL_RUST`)
-*Sphere spell, Entropy I (with Channeling I) · range 1 · enemy melee units -10% strength, and every enemy loses its bronze, iron and mithril weapons · resistable, +20% · adepts with Entropy I, Mardero*
+*Sphere spell, Entropy I (with Channeling I) · Wonder's only, no unit casts it · range 1 · enemy melee units -10% strength, and every enemy loses its bronze, iron and mithril weapons · resistable, +20% · adepts with Entropy I, Mardero*
 
-**What it does.** Each enemy unit within one tile (team and neutral units are immune) that fails
+**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Corrode, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Each enemy unit within one tile (team and neutral units are immune) that fails
 its resist roll gains Rusted if it is a melee unit (-10% strength, removed in a city with a Forge
 and by Enchanted Blade) and loses its Bronze, Iron and Mithril Weapons promotions (+1, +2 and +4
 strength): each effect rolls the resist separately.
 
-**Playing it well.** The best anti-army spell of the first tier: an iron-armed axeman or champion
-loses 2 of its 5 or 8 strength, more with mithril, before your attack. Cast it on the city or stack
-you are about to hit; the weapons come back only when the unit returns to one of its own cities
-that has the metal, so an army in the field stays disarmed. Useless against beasts and units
-without weapons.
+**Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Corrode, does its job in a battle.
 
-**AI: Valued.** `magic::understood` (it adds and removes promotions), Soften phase. Before a strike
-each defender on the target counts its lost weapons and Rusted as their share of its defense, times
-its health and its chance to fail the roll (`magic::reached_value`); at the end of the turn the same
-on the attack strength of enemies in range that can strike. `spell_worth` 100 (a ffh-ai test holds it
-at 60 or more), so Entropy I is among an adept's best promotions with Entropy mana.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Sanctify (`SPELL_SANCTIFY`)
 *Sphere spell, Life I (with Channeling I) · cleanses hell terrain around the caster, or removes City Ruins or a Graveyard to lower the Armageddon counter · adepts with Life I; Devout, Sphener, Yvain*
@@ -731,22 +603,16 @@ quarter of the yield gain as a turn of building value on a tile one of our citie
 an enemy's plains is never valued. `spell_worth` 20.
 
 ### Shadowwalk (`SPELL_SHADOWWALK`)
-*Sphere spell, Shadow II · the caster's stack ignores city building defense when attacking, immune to defensive strikes · a quarter chance a turn to wear off · mages with Shadow II*
+*Sphere spell, Shadow II · aura, never cast · the caster's stack ignores city building defense when attacking, immune to defensive strikes · a quarter chance a turn to wear off · mages with Shadow II*
 
-**What it does.** Every unit in the caster's tile of a listed type (adept, animal, archer, beast,
+**What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every unit in the caster's tile of a listed type (adept, animal, archer, beast,
 disciple, melee, mounted, recon) that lacks it gains Shadowwalk: it ignores the defense of walls
 and other buildings when it attacks a city, and is immune to defensive strikes. It has a 26%
 chance to wear off each turn.
 
-**Playing it well.** A wall-breaker without catapults: cast on the attack stack next to a
-fortified city and the walls (and Wall of Stone) stop counting for every attacker. It does not
-remove the defenders' own fortification bonus, so pair it with Earthquake or siege.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. A Shadow II caster with a siege stack lets its attackers ignore the city's building defense.
 
-**AI: Valued.** `magic::understood`, Bless phase. Before a strike on a city each attacker counts the
-building defense it would ignore (`promo_pct` with `bIgnoreBuildingDefense`: the city's defense
-with buildings less without) times 50, often the best blessing against a walled city; at the end of
-the turn it is worth 0 (it expires and adds no defense), so off strikes it is only FfH's filler.
-`spell_worth` 15, which cannot see building defense, so Shadow II is rarely chosen for it.
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; nothing walks a caster to the units it would help). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `iAIWeight` / 10, since it adds no strength.
 
 ### Shield of Faith (`SPELL_SHIELD_OF_FAITH`)
 *Sphere spell (divine), Channeling II and Divine, caster of the Runes of Kilmorph · +10% strength to the caster's stack · lasting · Stonewarden, Runekeeper*
@@ -766,37 +632,26 @@ counts 30% instead of 10% (a field unit takes the better of attack and defense),
 (145) reads it too.
 
 ### Slow (`SPELL_SLOW`)
-*Sphere spell, Ice I (with Channeling I) · range 1 · enemy units -1 move · resistable · adepts with Ice I; the Priest and High Priest of Winter*
+*Sphere spell, Ice I (with Channeling I) · Wonder's only, no unit casts it · range 1 · enemy units -1 move · resistable · adepts with Ice I; the Priest and High Priest of Winter*
 
-**What it does.** Each enemy unit within one tile that fails its resist roll gains Slow (-1 move,
+**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Chill, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Each enemy unit within one tile that fails its resist roll gains Slow (-1 move,
 a 31% chance each turn to wear off) and loses Hasted. A one-move unit slowed cannot move or attack
 until it wears off.
 
-**Playing it well.** Pins slow enemies next to you: a slowed axeman stack cannot reach your city
-next turn or escape your counter-attack. Weak against cavalry and two-move units, which only lose
-half their reach.
+**Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Chill, does its job in a battle.
 
-**AI: Valued.** `magic::understood`, Soften phase. At the end of the turn every one-move enemy in
-range that can attack is worth 30 hit points times its chance to fail the roll (stopped until it
-wears off); faster enemies, and every target before a strike, are worth nothing, since moves are
-not strength. It is therefore cast at the end of the turn, against slow attackers next to the
-caster. `spell_worth` 60.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Snowfall (`SPELL_SNOWFALL`)
 *Sphere spell, Ice III · range 1 · 40 cold damage to 80% · turns the land around to snow for 3 to 8 turns · archmages with Ice III*
 
-**What it does.** Every unit within one tile but the caster's own takes about 40 cold damage,
-never past 80%; no side is immune (a neutral hurt on its own land means war). Python
-(`spellSnowfall`): every land tile within one, the caster's included, that is not snow becomes snow
-for 3 to 8 turns, and fires there go out.
+**What it does.** On the map: every unit within one tile but the caster's own takes about 40 cold damage, never past 80%; no side is immune (a neutral hurt on its own land means war). Python (`spellSnowfall`): every land tile within one, the caster's included, that is not snow becomes snow for 3 to 8 turns, and fires there go out. In a formation battle it is also its caster's damage spell ("Battle spells" below): cold damage at 150% of a hit with a 50% splash, with each SPELL action.
 
 **Playing it well.** The strongest damage spell of the spheres: next to an enemy city it nearly
 kills every defender, and the temporary snow strips the yields of the tiles around it for several
 turns. Keep your own units on the caster's tile, and remember it freezes your own tiles too.
 
-**AI: Valued.** As Maelstrom: `magic::expected_damage` on every unit in range (to the 80% cap),
-Soften phase, our units twice against, never when a neutral would be hurt; with the largest damage
-of any sphere spell it usually wins the Soften phase. The snow is not counted. `spell_worth` 80.
+**AI: Valued.** On the map, as Maelstrom was: `magic::expected_damage` on every unit in range (to the 80% cap), Soften phase, our units twice against, never when a neutral would be hurt; with the largest damage of any map sphere spell it usually wins the Soften phase. The snow is not counted. In battle the rules cast it. `spell_worth` 80.
 
 ### Spring (`SPELL_SPRING`)
 *Sphere spell, Water I (with Channeling I) · desert to plains on the caster's tile · puts out fires around · adepts with Water I*
@@ -815,135 +670,100 @@ worked tile, 52 otherwise, `magic::terraform_value`), and `magic::caster_target`
 to such tiles, one each. Putting out fires is not valued. `spell_worth` 20.
 
 ### Stoneskin (`SPELL_STONESKIN`)
-*Sphere spell, Earth II · the caster gains Stoneskin: +2 defense, +3 first strikes, 50% elemental resistance · removed after combat · mages with Earth II*
+*Sphere spell, Earth II · Wonder's only, no unit casts it · the caster gains Stoneskin: +2 defense, +3 first strikes, 50% elemental resistance · removed after combat · mages with Earth II*
 
-**What it does.** The caster gains Stoneskin: +2 defense strength, three first strikes, and 50%
+**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Stone Ward, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: The caster gains Stoneskin: +2 defense strength, three first strikes, and 50%
 resistance to cold, death, fire, holy, lightning, poison and unholy damage, until its next combat.
 
-**Playing it well.** Self-protection for the mage that walks with the army: it makes the caster a
-far harder target for counter-attacks and enemy spells. Recast it after every fight.
+**Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Stone Ward, does its job in a battle.
 
-**AI: Valued.** `magic::understood`, Bless phase (counted before a strike only when the caster
-itself attacks). At the end of the turn `magic::ours_worth` counts the better of its attack and
-defense share (the 2 defense and the first strikes) plus a tenth of the weight, halved because
-combat removes it: about 45 for a Mage, so a caster that lacks it recasts it whenever nothing better
-is on offer. The resistances are not counted. `spell_worth` 80.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Summon Air Elemental (`SPELL_SUMMON_AIR_ELEMENTAL`)
-*Sphere spell, Air III · summons one Air Elemental for a turn · archmages with Air III*
+*Sphere spell, Air III · bound summon: one Air Elemental in each of the caster's battles · archmages with Air III*
 
-**What it does.** Summons a temporary Air Elemental (`UNIT_AIR_ELEMENTAL`): 5 strength and +2
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Air Elemental (`UNIT_AIR_ELEMENTAL`): 5 strength and +2
 lightning, 2 moves, flying, immune to lightning, +1 lightning strength per Air mana its owner
 has, and it creates a Lightning Elemental when it wins a fight. It vanishes at the start of the
 caster's next turn.
 
-**Playing it well.** A fast striker that crosses water and terrain: it reaches targets two tiles
-away and each win leaves a Lightning Elemental to strike again. Strong with several Air nodes.
+**Playing it well.** A Air Elemental is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball: a Summon-phase cast by a caster next to a strike's target, valued by
-the fight `magic::summon_fight` estimates from its base 7 strength, and at the end of the turn only
-when it reaches an enemy it beats at 5% or better. The mana affinity and the Lightning Elementals
-are not counted. `spell_worth` 140.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 140.
 
 ### Summon Aurealis (`SPELL_SUMMON_AUREALIS`)
-*Sphere spell, Sun III · summons one Aurealis for a turn · archmages with Sun III*
+*Sphere spell, Sun III · bound summon: one Aurealis in each of the caster's battles · archmages with Sun III*
 
-**What it does.** Summons a temporary Aurealis (`UNIT_AUREALIS`): 6 strength, 1 move, an elemental,
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Aurealis (`UNIT_AUREALIS`): 6 strength, 1 move, an elemental,
 with +2 fire strength per Sun mana its owner has (the only summon with affinity 2).
 
-**Playing it well.** Weak without Sun mana and excellent with it: a Sun-node empire turns it into
-one of the strongest summons. It must be cast next to its target, having one move.
+**Playing it well.** A Aurealis is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Partial.** As Fireball, but `magic::summon_fight` reads only the base 6 strength, so the Sun
-affinity, the reason to cast it, is not seen: the AI casts it as a 6-strength unit (only next to the
-target before a strike, at the end of the turn on an enemy it beats at 5% or better).
-`spell_worth` 120.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 120.
 
 ### Summon Balor (`SPELL_SUMMON_BALOR`)
-*Sphere spell (divine), Channeling III and Divine, caster of the Ashen Veil · summons one Balor for a turn · Profane*
+*Sphere spell (divine), Channeling III and Divine, caster of the Ashen Veil · bound summon: one Balor in each of the caster's battles · Profane*
 
-**What it does.** Summons a temporary Balor (`UNIT_BALOR`): 7/3 with +4 unholy strength, a demon,
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Balor (`UNIT_BALOR`): 7/3 with +4 unholy strength, a demon,
 resistant to fire, with Stigmata (stronger as the Armageddon counter rises).
 
-**Playing it well.** The Ashen Veil's heaviest hitter: 11 attack strength every turn for free, more
-late in an Armageddon game. Cast it next to the city or stack to hit; holy damage and demon-slaying
-units are its bane.
+**Playing it well.** A Balor is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball, from its base 11 attack strength (Stigmata not counted): a Summon-phase
-cast next to a strike's target, and at the end of the turn when it reaches an enemy it beats at 5%
-or better. Its high priests come only by upgrade. `spell_worth` 200, the cap.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 200.
 
 ### Summon Djinn (`SPELL_SUMMON_DJINN`)
-*Sphere spell, Metamagic III · summons one Djinn for a turn · archmages with Metamagic III*
+*Sphere spell, Metamagic III · bound summon: one Djinn in each of the caster's battles · archmages with Metamagic III*
 
-**What it does.** Summons a temporary Djinn (`UNIT_DJINN`): 1 strength, 2 moves, an elemental,
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Djinn (`UNIT_DJINN`): 1 strength, 2 moves, an elemental,
 with +1 strength for every mana resource of every kind its owner has (as fire, cold, lightning,
 death or unholy strength for the mana with a damage type).
 
-**Playing it well.** Worthless to a small empire and the strongest summon of a mana-rich one: count
-your mana before taking Metamagic III for it. Its two moves let it strike from a safe distance.
+**Playing it well.** A Djinn is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Partial.** As Fireball, but `magic::summon_fight` reads the Djinn's base strength of 1, so it
-almost never finds a fight at 5% and `magic.rs` almost never casts it, however much mana the
-player has. FfH's filler casts it (strength x 100) when an enemy is within its two moves and nothing
-else has a value; it then attacks only at 5% real odds (`casting::summons_attack`). `spell_worth` 20,
-the lowest of the third-tier summons.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 20.
 
 ### Summon Earth Elemental (`SPELL_SUMMON_EARTH_ELEMENTAL`)
-*Sphere spell, Earth III · summons one Earth Elemental for a turn · archmages with Earth III*
+*Sphere spell, Earth III · bound summon: one Earth Elemental in each of the caster's battles · archmages with Earth III*
 
-**What it does.** Summons a temporary Earth Elemental (`UNIT_EARTH_ELEMENTAL`): 11/11, 1 move, an
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Earth Elemental (`UNIT_EARTH_ELEMENTAL`): 11/11, 1 move, an
 elemental, +1 strength per Earth mana.
 
-**Playing it well.** The heavy siege summon: 11 strength attacks a city's best defender every turn
-for free. It has one move, so the archmage must stand next to the target; protect it there.
+**Playing it well.** A Earth Elemental is a free extra fighter in every battle its caster fights, at full health each time, but it costs two of the squad's places (a large unit): bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball, from its base 11 strength: a Summon-phase cast by an archmage next to a
-strike's target, and at the end of the turn when it reaches an enemy it beats at 5% or better. The
-Earth affinity is not counted. `spell_worth` 200, the cap.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 200.
 
 ### Summon Fire Elemental (`SPELL_SUMMON_FIRE_ELEMENTAL`)
-*Sphere spell, Fire III · summons one Fire Elemental for a turn · archmages with Fire III, the Son of the Inferno*
+*Sphere spell, Fire III · bound summon: one Fire Elemental in each of the caster's battles · archmages with Fire III, the Son of the Inferno*
 
-**What it does.** Summons a temporary Fire Elemental (`UNIT_FIRE_ELEMENTAL`): 6 strength and +3
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Fire Elemental (`UNIT_FIRE_ELEMENTAL`): 6 strength and +3
 fire, 2 moves, collateral damage (50, up to 4 units, to 30%), immune to fire, +1 fire strength per
 Fire mana; it cannot enter ice.
 
-**Playing it well.** The Fireball's big brother: a 9-strength attacker with collateral that softens
-a whole stack, from two tiles away. Fire-immune, fire-resistant and elemental defenders blunt it.
+**Playing it well.** A Fire Elemental is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball, from its base 9 strength, with its collateral damage counted on up to
-four other defenders (`magic::summon_fight`). docs/AI.md ("Summons and skeletons"): once summons
-attacked what they reach this turn, the Fire Elementals cast by FfH's rule that attacked rose from
-19% to 59%. `spell_worth` 200.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 200.
 
 ### Summon Host of the Einherjar (`SPELL_SUMMON_EINHERJAR`)
-*Sphere spell, Law II · summons one Host of the Einherjar for a turn · mages with Law II*
+*Sphere spell, Law II · bound summon: one Host of the Einherjar in each of the caster's battles · mages with Law II*
 
-**What it does.** Summons a temporary Host of the Einherjar (`UNIT_EINHERJAR`): 3/3 with +2 holy, an
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Host of the Einherjar (`UNIT_EINHERJAR`): 3/3 with +2 holy, an
 angel and a disciple unit; each fight it wins adds a turn to its life (`iDurationFromCombat`). It
 can use the Sacrifice ability (not for the AI).
 
-**Playing it well.** Cast it against weak units it can chain-kill: every win keeps it another turn,
-so a Host fed on workers, scouts and wounded units lasts. Its holy strength bites hardest on undead
-(-50% holy resistance) and demons (-25%).
+**Playing it well.** A Host of the Einherjar is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball, from its base 5 strength: a Summon-phase cast next to a strike's target,
-and at the end of the turn when it reaches an enemy it beats at 5% or better. The extra turns it
-earns are not counted (a temporary summon is valued as one fight). `spell_worth` 100.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 100.
 
 ### Summon Ice Elemental (`SPELL_SUMMON_ICE_ELEMENTAL`)
-*Sphere spell, Ice II · summons one Ice Elemental for a turn · mages with Ice II*
+*Sphere spell, Ice II · bound summon: one Ice Elemental in each of the caster's battles · mages with Ice II*
 
-**What it does.** Summons a temporary Ice Elemental (`UNIT_ICE_ELEMENTAL`): 2 strength and +2
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Ice Elemental (`UNIT_ICE_ELEMENTAL`): 2 strength and +2
 cold, 1 move, +10% on tundra and +20% on snow, immune to cold, vulnerable to fire, +1 cold strength
 per Ice mana; it cannot enter desert or Burning Sands.
 
-**Playing it well.** Weak without Ice mana, decent with two or three nodes and on snow; mostly a step
-toward Snowfall. Use it to finish wounded units next to the mage.
+**Playing it well.** A Ice Elemental is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball, from its base 4 strength, so it is cast only where it finds a weak or
-wounded target (5% at least); terrain and affinity bonuses are not counted. `spell_worth` 80.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 80.
 
 ### Summon Kraken (`SPELL_SUMMON_KRAKEN`)
 *Sphere spell (divine), Channeling III and Divine, caster of the Octopus Overlords · a Kraken for good · next to water · one per such caster · Speaker*
@@ -963,62 +783,46 @@ and that role holds (there is no naval combat logic): it waits where it was crea
 `spell_worth` 200.
 
 ### Summon Mistform (`SPELL_SUMMON_MISTFORM`)
-*Sphere spell, Shadow III · summons one Mistform for a turn · archmages with Shadow III*
+*Sphere spell, Shadow III · bound summon: one Mistform in each of the caster's battles · archmages with Shadow III*
 
-**What it does.** Summons a temporary Mistform (`UNIT_MISTFORM`): 6/6, 2 moves, an elemental,
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Mistform (`UNIT_MISTFORM`): 6/6, 2 moves, an elemental,
 invisible and of hidden nationality (it can attack units of players we are at peace with), and it
 ignores city building defense.
 
-**Playing it well.** An invisible assassin: strike wounded units, workers and walled cities without
-being seen, or hit a rival you are not at war with without declaring war. Revelation and units that
-see invisible expose it.
+**Playing it well.** A Mistform is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball, from its base 6 strength: cast next to a strike's target or at the end
-of the turn on an enemy it beats at 5% or better. Only enemies at war are targets
-(`magic::summon_fight`, `casting::summon_target`), so the hidden nationality and the ignored walls
-go unused or unvalued. `spell_worth` 120.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 120.
 
 ### Summon Pit Beast (`SPELL_SUMMON_PIT_BEAST`)
-*Sphere spell, Entropy II · summons one Pit Beast for a turn · mages with Entropy II*
+*Sphere spell, Entropy II · bound summon: one Pit Beast in each of the caster's battles · mages with Entropy II*
 
-**What it does.** Summons a temporary Pit Beast (`UNIT_PIT_BEAST`): 4/4 with +1 unholy, a demon and a
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Pit Beast (`UNIT_PIT_BEAST`): 4/4 with +1 unholy, a demon and a
 beast unit; each fight it wins adds a turn to its life.
 
-**Playing it well.** As the Einherjar for evil mages: feed it weak targets to keep it alive. Holy
-damage and demon slayers kill it.
+**Playing it well.** A Pit Beast is a free extra fighter in every battle its caster fights, at full health each time, but it costs two of the squad's places (a large unit): bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball, from its base 5 strength; the turns it earns are not counted.
-`spell_worth` 100, which also lifts Entropy I (a quarter of it).
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 100.
 
 ### Summon Sand Lion (`SPELL_SUMMON_SAND_LION`)
-*Civilization spell of the spheres, Channeling II, Malakim arcane units · summons one Sand Lion for a turn · on desert or Burning Sands only*
+*Civilization spell of the spheres, Channeling II, Malakim arcane units · bound summon: one Sand Lion in each of the caster's battles · on desert or Burning Sands only*
 
-**What it does.** Python requirement (`reqSandLion`): the caster stands on desert or Burning Sands.
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Python requirement (`reqSandLion`): the caster stands on desert or Burning Sands.
 Summons a temporary Sand Lion (`UNIT_SAND_LION`): 5/5 with +1 fire, 3 moves, +40% on desert, sees
 stealth, an elemental with Nomad.
 
-**Playing it well.** The Malakim mage's own summon, with no sphere needed: 3 moves and the desert
-bonus make it a raider that hits from far and deep in the Malakim's deserts. Position mages on
-desert tiles near the front.
+**Playing it well.** A Sand Lion is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball, from its base 6 strength, when a Malakim mage happens to stand on
-desert or Burning Sands; nothing moves mages to deserts for it, and the desert bonus is not counted.
-`spell_worth` 120.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 120.
 
 ### Summon Spectre (`SPELL_SUMMON_SPECTRE`)
-*Sphere spell, Death II · summons one Spectre for a turn · mages with Death II; Vampires and Death Knights can learn it*
+*Sphere spell, Death II · bound summon: one Spectre in each of the caster's battles · mages with Death II; Vampires and Death Knights can learn it*
 
-**What it does.** Summons a temporary Spectre (`UNIT_SPECTRE`): 3/3, 2 moves, undead, with Fear
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Spectre (`UNIT_SPECTRE`): 3/3, 2 moves, undead, with Fear
 (living units may refuse to attack it).
 
-**Playing it well.** A weak but quick striker for finishing wounded units and workers up to two
-tiles away; its Fear and undead immunities make it awkward to kill. Better as a step toward the
-Wraith.
+**Playing it well.** A Spectre is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball, from its base 3 strength. docs/AI.md ("Summons and skeletons"): before
-summons attacked what they reach this turn, the Spectres FfH's rule cast for an enemy two plots away
-never attacked (84 of 84); now `magic::summon_value` counts a fight two plots away, and an ffh-ai
-test has a Spectre walk two plots to a wounded Warrior. `spell_worth` 60.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 60.
 
 ### Summon Tiger (`SPELL_SUMMON_TIGER`)
 *Sphere spell (divine), Channeling II and Divine, caster of the Fellowship of Leaves · a Tiger for good · one per such caster · Priest of Leaves, Yvain*
@@ -1049,28 +853,24 @@ stand in a forest (nothing walks it to one); the Treant joins the army as a unit
 `spell_worth` 150.
 
 ### Summon Water Elemental (`SPELL_SUMMON_WATER_ELEMENTAL`)
-*Sphere spell, Water III · summons one Water Elemental for a turn · archmages with Water III*
+*Sphere spell, Water III · bound summon: one Water Elemental in each of the caster's battles · archmages with Water III*
 
-**What it does.** Summons a temporary Water Elemental (`UNIT_WATER_ELEMENTAL`): 8/8, 1 move, an
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Water Elemental (`UNIT_WATER_ELEMENTAL`): 8/8, 1 move, an
 elemental with Water Walking (it fights on land and on water), +1 cold strength per Water mana.
 
-**Playing it well.** A strong all-round summon that can also strike ships and coastal stacks from
-the sea. Like the Earth Elemental it needs the archmage next to its target.
+**Playing it well.** A Water Elemental is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball, from its base 8 strength; at the end of the turn `magic::summon_value`
-looks only at land targets for a land unit, so its use against ships is not seen. `spell_worth` 160.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200). `spell_worth` 160.
 
 ### Summon Wraith (`SPELL_SUMMON_WRAITH`)
-*Sphere spell, Death III · summons one Wraith for a turn · archmages with Death III*
+*Sphere spell, Death III · bound summon: one Wraith in each of the caster's battles · archmages with Death III*
 
-**What it does.** Summons a temporary Wraith (`UNIT_WRAITH`): 6/6 with +3 death, 2 moves, undead,
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): Summons a temporary Wraith (`UNIT_WRAITH`): 6/6 with +3 death, 2 moves, undead,
 with Fear and Vile Touch.
 
-**Playing it well.** The necromancer's striker: 9 strength from two tiles away, which living
-defenders may refuse to fight. Undead, elementals and golems ignore its death damage.
+**Playing it well.** A Wraith is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Valued.** As Fireball, from its base 9 strength (Fear and Vile Touch not counted). It is Death
-III's best spell by `spell_worth` (180), so archmages with Death mana take Death III for it.
+**AI: Valued.** No AI decision: the rules call its casters' bound summon (their strongest; the AI never binds or releases one) into their battles, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). The AI gets it through the sphere promotion, valued by `magic::spell_worth` at the summon's attack rating (20 a point of attack / 10, half again with collateral damage, at most 200).
 
 ### Treetop Defense (`SPELL_TREETOP_DEFENCE`)
 *Sphere spell, Nature I (with Channeling I) · our units in the caster's forest become fully fortified · in a Forest or Ancient Forest · adepts with Nature I, Yvain, Druids*
@@ -1119,14 +919,14 @@ declares war on neutrals it hurts on their land.
 **Playing it well.** A coastal devastation spell for the Overlords: strike a harbour city's garrison
 and the fishing boats, towns and mines along the shore; mind your own ships.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (it reaches the AI only through Wonder's
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (it reaches the AI only through Wonder's
 random casts). `spell_worth` 0.
 
 ### Unyielding Order (`SPELL_UNYIELDING_ORDER`)
 *Sphere spell (divine), Channeling III and Divine, caster of the Order · creates Unyielding Order in our city · lost when the caster leaves · Prior, Sphener*
 
 **What it does.** Creates the Unyielding Order building in the caster's city (our own, inside our
-borders): no unhappiness, -100% maintenance, -10 crime (crime only gates some random events). Python
+borders): no unhappiness, -100% maintenance. Python
 (`spellUnyieldingOrder`): it also ends the city's revolt timer and takes 9 turns off its hurry
 anger. Removed when no unit there can cast it.
 
@@ -1140,19 +940,15 @@ unhappiness, its main effect, and the Python are not valued. `magic::upkeep_valu
 in the city once it is built. Priors come only by upgrade. `spell_worth` 40.
 
 ### Valor (`SPELL_VALOR`)
-*Sphere spell, Law III · lasting blessing of the caster's stack: +1 experience per combat, +10% spell resistance · archmages with Law III*
+*Sphere spell, Law III · Wonder's only, no unit casts it · lasting blessing of the caster's stack: +1 experience per combat, +10% spell resistance · archmages with Law III*
 
-**What it does.** Every living unit in the caster's tile (adept, archer, disciple, melee, mounted,
+**What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Aegis, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every living unit in the caster's tile (adept, archer, disciple, melee, mounted,
 recon) that lacks it gains Valor until dispelled: one extra experience point from every combat and
 +10% resistance to spells.
 
-**Playing it well.** A veteran-maker for the main army: a stack that fights often levels much faster,
-and the resistance helps against enemy curses. Cast it on new units joining the army.
+**Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Aegis, does its job in a battle.
 
-**AI: Partial.** `magic::understood`, Bless phase, but no strength: 0 before a strike, and at the end
-of the turn a tenth of the weight (10) for each unit lacking it; as a lasting blessing it draws a Law
-archmage to stacks without it (`magic::caster_target`). The experience and resistance are not
-valued. `spell_worth` 10.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Vitalize (`SPELL_VITALIZE`)
 *Sphere spell, Nature III · improves the terrain of the caster's tile · on our own land · archmages with Nature III*
@@ -1201,39 +997,501 @@ mage casts it once when nothing better is on offer; the AI's movement then uses 
 `spell_worth` 10.
 
 ### Wither (`SPELL_WITHER`)
-*Sphere spell, Entropy III · range 1 · 10 death damage to 40% and Withered on living enemies · resistable · archmages with Entropy III*
+*Sphere spell, Entropy III · battle spell: hex, enemy side, +20% damage taken, -10 accuracy · cast only in a formation battle · archmages with Entropy III*
 
-**What it does.** Each living enemy unit within one tile that fails its resist roll takes about 10
-death damage (to 40%) and gains Withered: -10% strength, 20% less healing a turn, half the
-experience from combat (dispellable).
+**What it does.** Since 2026-11-06 (the owner's decision) a battle hex ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives every enemy on the field +20% damage taken and -10 accuracy for the battle. It is never cast on the map, so FFH2's death damage and Withered promotion no longer apply.
 
-**Playing it well.** A lasting curse more than a damage spell: a withered army heals slowly and fights
-weaker until dispelled, so cast it on the stack you will grind down over several turns. Undead and
-elementals are immune.
+**Playing it well.** The Entropy III caster's opening hex: every hit its side lands that battle does a fifth more, which pays most against a full enemy squad. A caster casts one charm or hex a battle, the highest tier's, so it wins over a lower sphere's.
 
-**AI: Valued.** `magic::understood` (damage and a curse), Soften phase: the expected damage, plus at
-the end of the turn Withered's -10% on the attack of enemies that can strike us. Before a strike the
-curse on the defenders counts nothing: `promo_pct` reads the promotion's defense field (absent) for
-defense, while the rules' -10% strength also lowers defense. `spell_worth` 20.
+**AI: Valued.** Cast by the rules in its caster's battles; the AI takes Entropy III for it at `magic::spell_worth`'s flat 80 for a battle spell (`BATTLE_SPELL_WORTH`).
 
 ### Wonder (`SPELL_WONDER`)
 *Sphere spell, Chaos III · 3 to 5 random effects · archmages with Chaos III*
 
-**What it does.** Python (`spellWonder`): 3 to 5 draws from 66 effects, most of them another spell
-cast on the spot without its requirements (Blaze, Bless, Blinding Light, Charm Person, Maelstrom,
-Earthquake, Fireball, every elemental summon, Tsunami, Snowfall...), some unique: a Kraken, Tiger,
-Treant or Spiderkin for a turn, Penguins or Mushrooms on the tile, hell terrain spread or cleansed
-around, the caster losing its race. Its damage spells hit our own and neutral units, and
-Earthquake, Scorch or a neutral hurt on its land can declare war.
+**What it does.** On the map, Python (`spellWonder`): 3 to 5 draws from 66 effects, most of them another spell cast on the spot without its requirements (Blaze, Bless, Blinding Light, Charm Person, Maelstrom, Earthquake, Fireball, every elemental summon, Tsunami, Snowfall...), some unique: a Kraken, Tiger, Treant or Spiderkin for a turn, Penguins or Mushrooms on the tile, hell terrain spread or cleansed around, the caster losing its race. Its damage spells hit our own and neutral units, and Earthquake, Scorch or a neutral hurt on its land can declare war. Since 2026-12-08 the sphere buffs a battle charm replaced (Enchanted Blade, Rust, Blur, Slow and the rest) are Wonder's only: no unit casts them, the map's Wonder still does. In a formation battle (since 2026-11-06, the owner's request) it is its caster's damage spell, before any other: each SPELL action rolls one of ten outcomes by weight ("Battle spells" below, the `SPELL_WONDER_*` entries): damage (Starfall, Thunderclap, Smite), a heal (Renewal), a charm or hex (Blessing, Sanctuary, Doom, Time Warp), Backfire or nothing (Butterflies).
 
 **Playing it well.** A gamble for a Chaos archmage in the middle of an enemy army, where most
 outcomes hurt them: cast it inside enemy territory, away from your own units and from neighbours at
 peace.
 
-**AI: Partial.** Not modelled by `magic.rs` (Python only); FfH's terms are its `iAIWeight` 300, more
-than any ordinary value, so a Chaos III archmage casts it at the end of every turn wherever it
-stands, near our own units or a neutral border alike. That 300 is also its end-of-turn reserve in
-`magic::cast_phases`, so such a caster never casts anything before a strike. `spell_worth` 0.
+**AI: Partial.** On the map it is not modelled by `magic.rs` (Python only); FfH's terms are its `iAIWeight` 300, more than any ordinary value, so a Chaos III archmage casts it at the end of every turn wherever it stands, near our own units or a neutral border alike. That 300 is also its end-of-turn reserve in `magic::cast_phases`, so such a caster never casts anything before a strike. In battle the rules roll it. `magic::spell_worth` gives it at least a battle spell's 80.
+
+## Battle spells
+
+This game's (the owner's decisions, 2026-11-05 and 2026-11-06; docs/ENGAGEMENTS.md, "Battle
+spells"): every sphere has a battle spell at each of its three promotions but a few at II, cast
+only in a formation battle, never on the map (`battle_only`; `unit_can_cast` refuses it). A
+caster's battle spells (`Game::unit_battle_spells`) are its **damage spell** (of those it knows
+with a battle power, a Wonder first, then the most output, `GameData::battle_spell_output`), cast
+with every SPELL action in place of its strikes and shots; its strongest **heal**, cast in place of
+the damage spell when an ally is missing at least half of it; and one **charm or hex**, cast as
+the battle opens at no action, the first by the highest sphere tier, then by id, and only of a tier
+no lower than its damage spell's (so a caster of several spheres casts one charm or hex a battle,
+never a second sphere's lower one). A percentage of damage dealt or taken multiplies each hit
+before armor; accuracy, evasion, crit and speed are points (speed orders the passes). A caster
+with magic and no battle spell casts the magic bolt (60%, one target). The map spells that only
+dealt damage became battle spells too (Fireball, Maelstrom, Wither, Contagion, Crown of
+Brilliance; their entries are above and below); Snowfall and Ring of Flames stay map spells and
+are their casters' damage spells in a battle. Wonder's outcomes (`SPELL_WONDER_*`) are battle-only
+spells no unit knows: each Wonder cast in a battle rolls one by weight.
+
+How the AI uses them: there is nothing to decide in a battle; the rules cast them for every
+player. The AI's part is getting them: `magic::promotion_value` values a sphere promotion by the
+best `magic::spell_worth` of the spells it opens, and `spell_worth` gives every battle spell a
+flat 80 (`BATTLE_SPELL_WORTH`, the old Fireball missile's worth), whatever its power, pattern or
+charm; a caster that knows one counts as a combat caster that marches with the operation's stack
+(`magic::combat_caster`, `magic::strike_target`). The card promotions that change a caster's battle
+spells are valued apart (`cards_battle_magic::promotion_value`).
+
+### Aegis (`SPELL_AEGIS`)
+*Battle spell, Law III · charm: own side, -20% damage taken · cast only in a formation battle*
+
+**What it does.** A Law III charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own side on the field -20% damage taken for the battle. Never cast on the map.
+
+**Playing it well.** It reaches every unit of the side on the field as it is cast, so it pays most in a full squad.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Law III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Battle Hymn (`SPELL_BATTLE_HYMN`)
+*Battle spell, Spirit I · charm: own side, +5% damage dealt, +10 accuracy · cast only in a formation battle*
+
+**What it does.** A Spirit I charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own side on the field +5% damage dealt and +10 accuracy for the battle. Never cast on the map.
+
+**Playing it well.** It reaches every unit of the side on the field as it is cast, so it pays most in a full squad.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Spirit I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Bramble Snare (`SPELL_BRAMBLE_SNARE`)
+*Battle spell, Nature II · hex: enemy front row, +15% damage taken, -20 evasion, -4 speed · cast only in a formation battle*
+
+**What it does.** A Nature II hex (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives the enemy front row on the field +15% damage taken, -20 evasion and -4 speed for the battle (the front row as it stands then). Never cast on the map.
+
+**Playing it well.** It weakens only the enemy's front row as the battle opens: the units your strikers reach first.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Nature II for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Chain Lightning (`SPELL_CHAIN_LIGHTNING`)
+*Battle spell, Air III · lightning damage, power 150, Volley · cast only in a formation battle*
+
+**What it does.** The Air III caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for lightning damage at 150% of a hit (the caster's magic against the target's magic defence, less the target's lightning resistance), with Volley: the backmost unit of each lane beside the target's at 50% of the hit; it never misses or crits. Never cast on the map.
+
+**Playing it well.** The strongest Volley: against a full formation each cast hits three lanes' back units, which is where the enemy's archers and casters stand.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Air III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Chill (`SPELL_CHILL`)
+*Battle spell, Ice I · hex: enemy front row, +5% damage taken, -15 evasion, -3 speed · cast only in a formation battle*
+
+**What it does.** A Ice I hex (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives the enemy front row on the field +5% damage taken, -15 evasion and -3 speed for the battle (the front row as it stands then). Never cast on the map.
+
+**Playing it well.** It weakens only the enemy's front row as the battle opens: the units your strikers reach first.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Ice I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Confusion (`SPELL_CONFUSION`)
+*Battle spell, Mind III · hex: enemy side, -20 accuracy, -3 speed · cast only in a formation battle*
+
+**What it does.** A Mind III hex (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives the enemy side on the field -20 accuracy and -3 speed for the battle. Never cast on the map.
+
+**Playing it well.** It weakens every enemy on the field as the battle opens, whoever your units reach.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Mind III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Corrode (`SPELL_CORRODE`)
+*Battle spell, Entropy I · hex: enemy front row, +20% damage taken · cast only in a formation battle*
+
+**What it does.** A Entropy I hex (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives the enemy front row on the field +20% damage taken for the battle (the front row as it stands then). Never cast on the map.
+
+**Playing it well.** It weakens only the enemy's front row as the battle opens: the units your strikers reach first.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Entropy I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Daze (`SPELL_DAZE`)
+*Battle spell, Mind I · hex: enemy side, -10 accuracy · cast only in a formation battle*
+
+**What it does.** A Mind I hex (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives the enemy side on the field -10 accuracy for the battle. Never cast on the map.
+
+**Playing it well.** It weakens every enemy on the field as the battle opens, whoever your units reach.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Mind I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Death Grip (`SPELL_DEATH_GRIP`)
+*Battle spell, Death II · death damage, power 150, one target · cast only in a formation battle*
+
+**What it does.** The Death II caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for death damage at 150% of a hit (the caster's magic against the target's magic defence, less the target's death resistance), one target; it never misses or crits. Never cast on the map.
+
+**Playing it well.** A heavier single-target death spell; keep it for living enemies (undead and golems resist death).
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Death II for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Deluge (`SPELL_DELUGE`)
+*Battle spell, Water III · physical damage, power 150, Pierce · cast only in a formation battle*
+
+**What it does.** The Water III caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for physical damage at 150% of a hit (the caster's magic against the target's magic defence, less the target's physical resistance), with Pierce: every other unit in the target's lane at 50% of the hit; it never misses or crits. Never cast on the map.
+
+**Playing it well.** The Water line's end: 150% with Pierce along the target's lane, physical damage.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Water III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Disjunction (`SPELL_DISJUNCTION`)
+*Battle spell, Metamagic III · hex: enemy side, -20% damage dealt · cast only in a formation battle*
+
+**What it does.** A Metamagic III hex (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives the enemy side on the field -20% damage dealt for the battle. Never cast on the map.
+
+**Playing it well.** It weakens every enemy on the field as the battle opens, whoever your units reach.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Metamagic III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Exaltation (`SPELL_EXALTATION`)
+*Battle spell, Spirit III · charm: own side, +10% damage dealt, +20 accuracy, +30 crit · cast only in a formation battle*
+
+**What it does.** A Spirit III charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own side on the field +10% damage dealt, +20 accuracy and +30 crit for the battle. Never cast on the map.
+
+**Playing it well.** It reaches every unit of the side on the field as it is cast, so it pays most in a full squad.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Spirit III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Finger of Death (`SPELL_FINGER_OF_DEATH`)
+*Battle spell, Death III · death damage, power 200, one target · cast only in a formation battle*
+
+**What it does.** The Death III caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for death damage at 200% of a hit (the caster's magic against the target's magic defence, less the target's death resistance), one target; it never misses or crits. Never cast on the map.
+
+**Playing it well.** The heaviest single hit a sphere gives (200%): it kills a hurt back-row unit outright; useless against death-immune undead.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Death III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Firebolt (`SPELL_FIREBOLT`)
+*Battle spell, Fire I · fire damage, power 120, one target · cast only in a formation battle*
+
+**What it does.** The Fire I caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for fire damage at 120% of a hit (the caster's magic against the target's magic defence, less the target's fire resistance), one target; it never misses or crits. Never cast on the map.
+
+**Playing it well.** Double the magic bolt on one target: an early mage's best answer to a single strong back-row unit. Fire II's Fireball replaces it once known (its splash outputs more).
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Fire I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Firestorm (`SPELL_FIRESTORM`)
+*Battle spell, Fire III · fire damage, power 150, splash · cast only in a formation battle*
+
+**What it does.** The Fire III caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for fire damage at 150% of a hit (the caster's magic against the target's magic defence, less the target's fire resistance), with a 50% splash on the target's neighbours (beside it in its row, in front and behind in its lane); it never misses or crits. Never cast on the map.
+
+**Playing it well.** The Fire line's end: 150% with a splash, the best damage spell against a packed formation; casters with Fire III cast nothing else.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Fire III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Flare (`SPELL_FLARE`)
+*Battle spell, Sun I · holy damage, power 120, one target · cast only in a formation battle*
+
+**What it does.** The Sun I caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for holy damage at 120% of a hit (the caster's magic against the target's magic defence, less the target's holy resistance), one target; it never misses or crits. Never cast on the map.
+
+**Playing it well.** Holy damage on one target: strong against demons and undead that resist fire and cold less well than holy (check the target's resistances).
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Sun I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Frost Lance (`SPELL_FROST_LANCE`)
+*Battle spell, Ice II · cold damage, power 100, Pierce · cast only in a formation battle*
+
+**What it does.** The Ice II caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for cold damage at 100% of a hit (the caster's magic against the target's magic defence, less the target's cold resistance), with Pierce: every other unit in the target's lane at 50% of the hit; it never misses or crits. Never cast on the map.
+
+**Playing it well.** Pierce: each cast also hits every other unit in the target's lane, so it reaches the front units shielding the back one.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Ice II for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Grave Touch (`SPELL_GRAVE_TOUCH`)
+*Battle spell, Death I · death damage, power 120, one target · cast only in a formation battle*
+
+**What it does.** The Death I caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for death damage at 120% of a hit (the caster's magic against the target's magic defence, less the target's death resistance), one target; it never misses or crits. Never cast on the map.
+
+**Playing it well.** Death damage on one target; living units without death resistance take it in full, undead resist it.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Death I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Healing Light (`SPELL_HEALING_LIGHT`)
+*Battle spell, Life II · heal 80, Sweep · cast only in a formation battle*
+
+**What it does.** The Life II caster's heal in a formation battle: a SPELL action is cast as this heal, in place of the caster's damage spell, when an ally on the field is missing at least half of it; it heals the most hurt ally (itself included) 80% of a hit and every other hurt ally in that unit's row for 50% of the heal (Sweep). A caster knows its strongest heal. Never cast on the map.
+
+**Playing it well.** Put the Life caster behind a full front row: one cast heals the most hurt unit and the others hurt in its row.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Life II for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Hold the Line (`SPELL_HOLD_THE_LINE`)
+*Battle spell, Law I · charm: own front row, -15% damage taken · cast only in a formation battle*
+
+**What it does.** A Law I charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own front row on the field -15% damage taken for the battle (the front row as it stands then). Never cast on the map.
+
+**Playing it well.** It helps only the front row (row 0 as the battle opens), so put the units that strike from the front there; the sphere's tier-III charm reaches the whole side.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Law I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Keen Edge (`SPELL_KEEN_EDGE`)
+*Battle spell, Enchantment I · charm: own front row, +20% damage dealt · cast only in a formation battle*
+
+**What it does.** A Enchantment I charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own front row on the field +20% damage dealt for the battle (the front row as it stands then). Never cast on the map.
+
+**Playing it well.** It helps only the front row (row 0 as the battle opens), so put the units that strike from the front there; the sphere's tier-III charm reaches the whole side.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Enchantment I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Mend (`SPELL_MEND`)
+*Battle spell, Life I · heal 68 · cast only in a formation battle*
+
+**What it does.** The Life I caster's heal in a formation battle: a SPELL action is cast as this heal, in place of the caster's damage spell, when an ally on the field is missing at least half of it; it heals the most hurt ally (itself included) 68% of a hit. A caster knows its strongest heal. Never cast on the map.
+
+**Playing it well.** A single heal of 68%: it keeps one front-line unit standing; Life II's Healing Light also heals the rest of its row.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Life I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Nightfall (`SPELL_NIGHTFALL`)
+*Battle spell, Shadow III · charm: own side, -10% damage taken, +25 evasion · cast only in a formation battle*
+
+**What it does.** A Shadow III charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own side on the field -10% damage taken and +25 evasion for the battle. Never cast on the map.
+
+**Playing it well.** It reaches every unit of the side on the field as it is cast, so it pays most in a full squad.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Shadow III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Quake (`SPELL_QUAKE`)
+*Battle spell, Earth III · hex: enemy side, +10% damage taken, -20 evasion, -3 speed · cast only in a formation battle*
+
+**What it does.** A Earth III hex (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives the enemy side on the field +10% damage taken, -20 evasion and -3 speed for the battle. Never cast on the map.
+
+**Playing it well.** It weakens every enemy on the field as the battle opens, whoever your units reach.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Earth III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Quicken (`SPELL_QUICKEN`)
+*Battle spell, Body I · charm: own front row, +10 evasion, +5 speed · cast only in a formation battle*
+
+**What it does.** A Body I charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own front row on the field +10 evasion and +5 speed for the battle (the front row as it stands then). Never cast on the map.
+
+**Playing it well.** It helps only the front row (row 0 as the battle opens), so put the units that strike from the front there; the sphere's tier-III charm reaches the whole side.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Body I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Restoration (`SPELL_RESTORATION`)
+*Battle spell, Life III · heal 130, Sweep · cast only in a formation battle*
+
+**What it does.** The Life III caster's heal in a formation battle: a SPELL action is cast as this heal, in place of the caster's damage spell, when an ally on the field is missing at least half of it; it heals the most hurt ally (itself included) 130% of a hit and every other hurt ally in that unit's row for 50% of the heal (Sweep). A caster knows its strongest heal. Never cast on the map.
+
+**Playing it well.** The strongest heal (130% with Sweep): a Life III caster can keep a squad's front row standing through a battle against a stronger force.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Life III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Runeblades (`SPELL_RUNEBLADES`)
+*Battle spell, Enchantment III · charm: own side, +35% damage dealt · cast only in a formation battle*
+
+**What it does.** A Enchantment III charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own side on the field +35% damage dealt for the battle. Never cast on the map.
+
+**Playing it well.** It reaches every unit of the side on the field as it is cast, so it pays most in a full squad.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Enchantment III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Shadow Veil (`SPELL_SHADOW_VEIL`)
+*Battle spell, Shadow I · charm: own front row, +15 evasion · cast only in a formation battle*
+
+**What it does.** A Shadow I charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own front row on the field +15 evasion for the battle (the front row as it stands then). Never cast on the map.
+
+**Playing it well.** It helps only the front row (row 0 as the battle opens), so put the units that strike from the front there; the sphere's tier-III charm reaches the whole side.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Shadow I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Shock (`SPELL_SHOCK`)
+*Battle spell, Air I · lightning damage, power 80, Volley · cast only in a formation battle*
+
+**What it does.** The Air I caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for lightning damage at 80% of a hit (the caster's magic against the target's magic defence, less the target's lightning resistance), with Volley: the backmost unit of each lane beside the target's at 50% of the hit; it never misses or crits. Never cast on the map.
+
+**Playing it well.** The weakest damage spell (80%), but each cast also reaches the next lanes: it outdoes the magic bolt (60%, one target) against a full formation, less so against one or two units.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Air I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Solar Wrath (`SPELL_SOLAR_WRATH`)
+*Battle spell, Sun III · holy damage, power 140, splash · cast only in a formation battle*
+
+**What it does.** The Sun III caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for holy damage at 140% of a hit (the caster's magic against the target's magic defence, less the target's holy resistance), with a 50% splash on the target's neighbours (beside it in its row, in front and behind in its lane); it never misses or crits. Never cast on the map.
+
+**Playing it well.** Holy damage with a splash: the best spell against a massed undead or demon army.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Sun III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Stone Ward (`SPELL_STONESKIN_WARD`)
+*Battle spell, Earth II · charm: own front row, -25% damage taken · cast only in a formation battle*
+
+**What it does.** A Earth II charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own front row on the field -25% damage taken for the battle (the front row as it stands then). Never cast on the map.
+
+**Playing it well.** It helps only the front row (row 0 as the battle opens), so put the units that strike from the front there; the sphere's tier-III charm reaches the whole side.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Earth II for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Sunburst (`SPELL_SUNBURST`)
+*Battle spell, Sun II · holy damage, power 100, Volley · cast only in a formation battle*
+
+**What it does.** The Sun II caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for holy damage at 100% of a hit (the caster's magic against the target's magic defence, less the target's holy resistance), with Volley: the backmost unit of each lane beside the target's at 50% of the hit; it never misses or crits. Never cast on the map.
+
+**Playing it well.** The Sun line's Volley; against undead and demon squads it is the Sun mage's main weapon until Solar Wrath.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Sun II for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Surge (`SPELL_SURGE`)
+*Battle spell, Body III · charm: own side, +20 evasion, +6 speed · cast only in a formation battle*
+
+**What it does.** A Body III charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own side on the field +20 evasion and +6 speed for the battle. Never cast on the map.
+
+**Playing it well.** It reaches every unit of the side on the field as it is cast, so it pays most in a full squad.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Body III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Thornlash (`SPELL_THORNLASH`)
+*Battle spell, Nature I · poison damage, power 120, one target · cast only in a formation battle*
+
+**What it does.** The Nature I caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for poison damage at 120% of a hit (the caster's magic against the target's magic defence, less the target's poison resistance), one target; it never misses or crits. Never cast on the map.
+
+**Playing it well.** Poison on one target: good against living units, wasted on undead and golems (immune to poison).
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Nature I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Tidal Surge (`SPELL_TIDAL_SURGE`)
+*Battle spell, Water II · physical damage, power 90, Pierce · cast only in a formation battle*
+
+**What it does.** The Water II caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for physical damage at 90% of a hit (the caster's magic against the target's magic defence, less the target's physical resistance), with Pierce: every other unit in the target's lane at 50% of the hit; it never misses or crits. Never cast on the map.
+
+**Playing it well.** As Wave, stronger: physical, so plate-armored units shrug off part of it.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Water II for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Tremor (`SPELL_TREMOR`)
+*Battle spell, Earth I · hex: enemy front row, +5% damage taken, -15 evasion, -2 speed · cast only in a formation battle*
+
+**What it does.** A Earth I hex (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives the enemy front row on the field +5% damage taken, -15 evasion and -2 speed for the battle (the front row as it stands then). Never cast on the map.
+
+**Playing it well.** It weakens only the enemy's front row as the battle opens: the units your strikers reach first.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Earth I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Ward (`SPELL_WARD`)
+*Battle spell, Metamagic I · charm: own side, -10% damage taken · cast only in a formation battle*
+
+**What it does.** A Metamagic I charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own side on the field -10% damage taken for the battle. Never cast on the map.
+
+**Playing it well.** It reaches every unit of the side on the field as it is cast, so it pays most in a full squad.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Metamagic I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Wave (`SPELL_WAVE`)
+*Battle spell, Water I · physical damage, power 70, Pierce · cast only in a formation battle*
+
+**What it does.** The Water I caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for physical damage at 70% of a hit (the caster's magic against the target's magic defence, less the target's physical resistance), with Pierce: every other unit in the target's lane at 50% of the hit; it never misses or crits. Never cast on the map.
+
+**Playing it well.** Physical damage (armor cuts it) at 70% with Pierce: weak alone, but it reaches a whole lane.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Water I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Wild Edge (`SPELL_WILD_EDGE`)
+*Battle spell, Chaos I · charm: own front row, +35 crit · cast only in a formation battle*
+
+**What it does.** A Chaos I charm (docs/ENGAGEMENTS.md, "Battle spells"): as the battle opens, at no action, the caster gives its own front row on the field +35 crit for the battle (the front row as it stands then). Never cast on the map.
+
+**Playing it well.** It helps only the front row (row 0 as the battle opens), so put the units that strike from the front there; the sphere's tier-III charm reaches the whole side.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Chaos I for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
+
+### Wonder: Backfire (`SPELL_WONDER_BACKFIRE`)
+*Wonder outcome, weight 1 in 18 · charm: own side, -15 accuracy · cast only in a formation battle*
+
+**What it does.** One of the outcomes a Wonder cast rolls in a battle (1 in 18): a charm cast as the caster's own, on its own side on the field as it is cast, for the rest of the battle: -15 accuracy. No unit knows it (`wonder_outcome`).
+
+**Playing it well.** The roll's one bad outcome for the caster's own side (1 in 18): accept it as Wonder's cost.
+
+**AI: Not an AI choice.** The rules roll it when a caster with Wonder casts in a battle; `magic::spell_worth` gives it 0 (`wonder_outcome`), and the AI values Wonder itself at least at the flat 80 of a battle spell.
+
+### Wonder: Blessing (`SPELL_WONDER_BLESSING`)
+*Wonder outcome, weight 2 in 18 · charm: own side, +20% damage dealt, +10 accuracy · cast only in a formation battle*
+
+**What it does.** One of the outcomes a Wonder cast rolls in a battle (2 in 18): a charm cast as the caster's own, on its own side on the field as it is cast, for the rest of the battle: +20% damage dealt and +10 accuracy. No unit knows it (`wonder_outcome`).
+
+**Playing it well.** Wonder cannot be steered: its outcomes average well (most of the weight is damage, healing or a charm on its own side), and Backfire and Butterflies cost the cast.
+
+**AI: Not an AI choice.** The rules roll it when a caster with Wonder casts in a battle; `magic::spell_worth` gives it 0 (`wonder_outcome`), and the AI values Wonder itself at least at the flat 80 of a battle spell.
+
+### Wonder: Butterflies (`SPELL_WONDER_BUTTERFLIES`)
+*Wonder outcome, weight 1 in 18 · charm: own side, nothing · cast only in a formation battle*
+
+**What it does.** One of the outcomes a Wonder cast rolls in a battle (1 in 18): nothing happens; the battle log names it. No unit knows it (`wonder_outcome`).
+
+**Playing it well.** A wasted cast (1 in 18); Wonder's other outcomes make up for it.
+
+**AI: Not an AI choice.** The rules roll it when a caster with Wonder casts in a battle; `magic::spell_worth` gives it 0 (`wonder_outcome`), and the AI values Wonder itself at least at the flat 80 of a battle spell.
+
+### Wonder: Doom (`SPELL_WONDER_DOOM`)
+*Wonder outcome, weight 2 in 18 · hex: enemy side, +20% damage taken, -10 evasion · cast only in a formation battle*
+
+**What it does.** One of the outcomes a Wonder cast rolls in a battle (2 in 18): a hex cast as the caster's own, on the enemy side on the field as it is cast, for the rest of the battle: +20% damage taken and -10 evasion. No unit knows it (`wonder_outcome`).
+
+**Playing it well.** Wonder cannot be steered: its outcomes average well (most of the weight is damage, healing or a charm on its own side), and Backfire and Butterflies cost the cast.
+
+**AI: Not an AI choice.** The rules roll it when a caster with Wonder casts in a battle; `magic::spell_worth` gives it 0 (`wonder_outcome`), and the AI values Wonder itself at least at the flat 80 of a battle spell.
+
+### Wonder: Renewal (`SPELL_WONDER_RENEWAL`)
+*Wonder outcome, weight 2 in 18 · heal 120, Sweep · cast only in a formation battle*
+
+**What it does.** One of the outcomes a Wonder cast rolls in a battle (2 in 18): a heal of 120% of a hit on the most hurt ally on the field and every other hurt ally in that unit's row for 50% of the heal (Sweep); with no ally hurt it does nothing. No unit knows it (`wonder_outcome`).
+
+**Playing it well.** Wonder cannot be steered: its outcomes average well (most of the weight is damage, healing or a charm on its own side), and Backfire and Butterflies cost the cast.
+
+**AI: Not an AI choice.** The rules roll it when a caster with Wonder casts in a battle; `magic::spell_worth` gives it 0 (`wonder_outcome`), and the AI values Wonder itself at least at the flat 80 of a battle spell.
+
+### Wonder: Sanctuary (`SPELL_WONDER_SANCTUARY`)
+*Wonder outcome, weight 2 in 18 · charm: own side, -20% damage taken · cast only in a formation battle*
+
+**What it does.** One of the outcomes a Wonder cast rolls in a battle (2 in 18): a charm cast as the caster's own, on its own side on the field as it is cast, for the rest of the battle: -20% damage taken. No unit knows it (`wonder_outcome`).
+
+**Playing it well.** Wonder cannot be steered: its outcomes average well (most of the weight is damage, healing or a charm on its own side), and Backfire and Butterflies cost the cast.
+
+**AI: Not an AI choice.** The rules roll it when a caster with Wonder casts in a battle; `magic::spell_worth` gives it 0 (`wonder_outcome`), and the AI values Wonder itself at least at the flat 80 of a battle spell.
+
+### Wonder: Smite (`SPELL_WONDER_SMITE`)
+*Wonder outcome, weight 2 in 18 · no damage type, power 300, one target · cast only in a formation battle*
+
+**What it does.** One of the outcomes a Wonder cast rolls in a battle (2 in 18): a damage spell cast as the caster's own, at 300% of a hit, one target; it has no damage type, so no resistance cuts it. Like every SPELL action it hits the backmost unit of an enemy lane, never misses and never crits. No unit knows it (`wonder_outcome`); the battle log names it.
+
+**Playing it well.** Wonder cannot be steered: its outcomes average well (most of the weight is damage, healing or a charm on its own side), and Backfire and Butterflies cost the cast.
+
+**AI: Not an AI choice.** The rules roll it when a caster with Wonder casts in a battle; `magic::spell_worth` gives it 0 (`wonder_outcome`), and the AI values Wonder itself at least at the flat 80 of a battle spell.
+
+### Wonder: Starfall (`SPELL_WONDER_STARFALL`)
+*Wonder outcome, weight 3 in 18 · no damage type, power 170, splash · cast only in a formation battle*
+
+**What it does.** One of the outcomes a Wonder cast rolls in a battle (3 in 18): a damage spell cast as the caster's own, at 170% of a hit, a 50% splash on the target's neighbours (beside it in its row, in front and behind in its lane); it has no damage type, so no resistance cuts it. Like every SPELL action it hits the backmost unit of an enemy lane, never misses and never crits. No unit knows it (`wonder_outcome`); the battle log names it.
+
+**Playing it well.** Wonder cannot be steered: its outcomes average well (most of the weight is damage, healing or a charm on its own side), and Backfire and Butterflies cost the cast.
+
+**AI: Not an AI choice.** The rules roll it when a caster with Wonder casts in a battle; `magic::spell_worth` gives it 0 (`wonder_outcome`), and the AI values Wonder itself at least at the flat 80 of a battle spell.
+
+### Wonder: Thunderclap (`SPELL_WONDER_THUNDERCLAP`)
+*Wonder outcome, weight 2 in 18 · no damage type, power 200, Volley · cast only in a formation battle*
+
+**What it does.** One of the outcomes a Wonder cast rolls in a battle (2 in 18): a damage spell cast as the caster's own, at 200% of a hit, Volley: the backmost unit of each lane beside the target's at 50% of the hit; it has no damage type, so no resistance cuts it. Like every SPELL action it hits the backmost unit of an enemy lane, never misses and never crits. No unit knows it (`wonder_outcome`); the battle log names it.
+
+**Playing it well.** Wonder cannot be steered: its outcomes average well (most of the weight is damage, healing or a charm on its own side), and Backfire and Butterflies cost the cast.
+
+**AI: Not an AI choice.** The rules roll it when a caster with Wonder casts in a battle; `magic::spell_worth` gives it 0 (`wonder_outcome`), and the AI values Wonder itself at least at the flat 80 of a battle spell.
+
+### Wonder: Time Warp (`SPELL_WONDER_TIME_WARP`)
+*Wonder outcome, weight 1 in 18 · charm: own side, +15 evasion, +6 speed · cast only in a formation battle*
+
+**What it does.** One of the outcomes a Wonder cast rolls in a battle (1 in 18): a charm cast as the caster's own, on its own side on the field as it is cast, for the rest of the battle: +15 evasion and +6 speed. No unit knows it (`wonder_outcome`).
+
+**Playing it well.** Wonder cannot be steered: its outcomes average well (most of the weight is damage, healing or a charm on its own side), and Backfire and Butterflies cost the cast.
+
+**AI: Not an AI choice.** The rules roll it when a caster with Wonder casts in a battle; `magic::spell_worth` gives it 0 (`wonder_outcome`), and the AI values Wonder itself at least at the flat 80 of a battle spell.
+
+### Wrath of the Wild (`SPELL_WRATH_OF_THE_WILD`)
+*Battle spell, Nature III · poison damage, power 160, Cleave · cast only in a formation battle*
+
+**What it does.** The Nature III caster's damage spell in a formation battle (docs/ENGAGEMENTS.md, "Battle spells"): each of its SPELL actions, which take the place of its strikes and shots in every row, hits the backmost unit of an enemy lane for poison damage at 160% of a hit (the caster's magic against the target's magic defence, less the target's poison resistance), with Cleave: the front unit of each lane beside the target's at 60% of the hit; it never misses or crits. Never cast on the map.
+
+**Playing it well.** Poison with Cleave: against a living enemy line it also hits the front units of the lanes beside the target's.
+
+**AI: Valued.** No AI decision casts it: the rules cast it in every battle its caster fights (see the section's opening). The AI takes Nature III for it at `magic::spell_worth`'s flat 80 (`BATTLE_SPELL_WORTH`), the same for every battle spell whatever it does.
 
 ## World spells
 
@@ -1310,7 +1568,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** Cast it when the army for a war is built, the turn before you declare or the turn you do. Your stacks then march unseen: the enemy can neither attack them nor count them. Each unit opens its first fight with an extra first strike, and hidden workers and settlers are safe from barbarians meanwhile. Cast too early, the army spends its invisibility on barbarians before the war.
 
-**AI: Directed.** FfH's condition is 40 units (`world_spells::ready`). `civs/sidar.rs` holds the spell: its `spell_value` returns 0, so the end-of-turn choice never casts it. Its turn hook casts it through `civs/world_spell.rs::cast` (a city defender first, so the army keeps its turn) when the Sidar are at war with a civilization or preparing a war and the 40-unit gate holds, or at 60 units with no war. Fresh seeds: the hold changed the cast in 15 of 64 games, share at the end +126 (t 1.81) (docs/AI.md, "Kept"). Once the units are hidden, the AI plays them as usual. Nothing keeps them out of fights to stay hidden, or picks targets that gain from the first strike.
+**AI: Directed.** FfH's condition is 40 units (`world_spells::ready`). Since world spells take effect at their ritual's completion (2026-11-12), `world_spells::expert_moment` starts the ritual when the Sidar are at war with a civilization or preparing a war, or at 60 units with no war, so the army marches unseen when the war comes. Fresh seeds, when `civs/sidar.rs` held the cast itself: the hold changed the cast in 15 of 64 games, share at the end +126 (t 1.81) (docs/AI.md, "Kept"). Once the units are hidden, the AI plays them as usual. Nothing keeps them out of fights to stay hidden, or picks targets that gain from the first strike.
 
 ### Legends (`SPELL_LEGENDS`)
 *World spell, Kuriotates · once a game · any Kuriotates unit · AI weight 300*
@@ -1470,11 +1728,11 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Add to Flesh Golem (`SPELL_ADD_TO_FLESH_GOLEM`)
 *Unit spell · any unit in a stack with our Flesh Golem, not immortal or immune to magic · the caster dies · not for the AI (`bAllowAI` 0)*
 
-**What it does.** The caster dies, and the Flesh Golem in its stack takes its promotions. Channeling, Divine, racial and resource-based promotions, the sphere promotions that need Channeling II or III, and equipment do not pass. If the caster's strength (or defense) is higher than the golem's, the golem's strength (or defense) rises by 1.
+**What it does.** The caster dies, and the Flesh Golem in its stack takes its promotions. Channeling, Divine, racial and resource-based promotions, the sphere promotions that need Channeling II or III, and equipment do not pass. If the caster's attack (or defense) rating is higher than the golem's, the golem gains 10 attack (or defense) points (FfH: +1 strength).
 
-**Playing it well.** The Flesh Golem, raised by Graft Flesh, is a unit you grow. Feed it obsolete veterans whose promotions are worth keeping (Combat, Mobility, Shock, Woodsman), and the strongest units you can spare for the +1 strength, until a single golem carries a whole army's promotions. Do not feed it units whose value is a race or equipment: those do not pass.
+**Playing it well.** The Flesh Golem, raised by Graft Flesh, is a unit you grow. Feed it obsolete veterans whose promotions are worth keeping (Combat, Mobility, Shock, Woodsman), and the strongest units you can spare for the +10 attack and defense, until a single golem carries a whole army's promotions. Do not feed it units whose value is a race or equipment: those do not pass.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`), so AI Flesh Golems stay as they were raised.
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply"), so AI Flesh Golems stay as they were raised.
 
 ### Burning Blood (`SPELL_BURNING_BLOOD`)
 *Unit spell · Moroi (the Calabim Axeman) · caster only · not for the AI (`bAllowAI` 0)*
@@ -1483,7 +1741,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** Use it for a decisive turn of attacks, a Moroi with Blitz taking two or three fights against a weakened stack. Do not keep a blooded Moroi around after the fight, or it may turn barbarian inside your stack.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`).
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
 ### Call Blizzard (`SPELL_CALL_BLIZZARD`)
 *Priest spell · Priest of Winter (Illians) · needs a Blizzard on an adjacent plot, and neither a Blizzard nor an Ancient Forest on the caster's · AI weight 50*
@@ -1508,7 +1766,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** Half of a teleport: a Divided Soul (the Sidar Hunter) casts Sever Soul, sends the flying Severed Soul ahead as a scout, and then calls itself over to it. It moves a recon unit across water or mountains, or into position behind the lines, in one turn.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`).
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
 ### Call of the Grave (`SPELL_CALL_OF_THE_GRAVE`)
 *Horseman spell · Ars Moriendi (an Armageddon unit of the barbarians) · range 2 · AI weight 0*
@@ -1526,34 +1784,34 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** Two archmage spells in one turn: two Meteor Swarms, or two big summons, at the moment that decides a battle. Spend the citizens of a large city that has unhappy citizens to spare, not of your capital.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`).
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
 ### Contagion (`SPELL_CONTAGION`)
-*Hero spell · Mary Morbus (an event unit) · range 1 · resistable · living units not on our team*
+*Hero spell · Mary Morbus (an event unit) · battle spell: death damage, power 100, splash · cast only in a formation battle*
 
-**What it does.** Every living unit not on our team within one plot (not on the caster's own plot) takes death damage, about 10 on average (a roll of 5-14, then two draws of up to that), less its resistance, to at most 40%. It also gains Plagued: -60% strength and -20% healing a turn until cured. The damage and the curse each roll separately for resistance. Mary Morbus comes from the alchemy-lab event, when the experiments are continued.
+**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" above; docs/ENGAGEMENTS.md, "Battle spells"): Mary's damage spell in a formation battle, death damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, cast with each of her SPELL actions in place of her strikes (she is given a caster's magic: 110% of her attack). It is never cast on the map, so FFH2's area damage and Plagued no longer apply. Mary Morbus comes from the alchemy-lab event, when the experiments are continued.
 
-**Playing it well.** Mary walks next to an enemy stack or city and cuts its strength by more than half in one cast; your attackers then fight 40%-strength defenders. Cure Disease, medics and units that are not alive counter it. It hits neutral units too, and damaging them can start a war (C++ `doDamage`).
+**Playing it well.** Mary fights from the back of a squad and hits a back-row unit and its neighbours with every action; death damage, so undead and golems resist it.
 
-**AI: Valued.** `magic.rs` models it (damage and an added promotion, `magic::understood`). Before an attack it is a Soften-phase cast valued by the damage and the strength the Plagued defenders lose, times the chance they do not resist (`magic::before_attack`). At the end of the turn it is valued the same way on the enemies that can reach us. A cast that would hurt a neutral is ruled out (`magic::reached_value`). Mary plays as an army unit, so she casts when her stack takes her within two plots of a strike's target. Choosing the event answer that creates her is left to `events::choose`.
+**AI: Valued.** No AI decision: the rules cast it in Mary's battles; she plays as an army unit. Choosing the event answer that creates her is left to `events::choose`.
 
 ### Create Puppet (`SPELL_CREATE_PUPPET`)
-*Arcane spell, Balseraphs · any Balseraphs arcane unit · summons one Puppet until our next turn · AI weight 1000*
+*Arcane spell, Balseraphs · Balseraph arcane units with Channeling I · bound summon: one Puppet in each of the caster's battles · AI weight 1000*
 
-**What it does.** It summons a Puppet (2/2, 1 move) that copies the caster's promotions (not equipment or race) and has the Puppet promotion: -20% strength, not alive, -10 to spell damage, +20% to its targets' magic resistance. Copied sphere promotions let it cast the caster's spells. Like every temporary summon, it is gone at the start of our next turn.
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): It summons a Puppet (2/2, 1 move) that copies the caster's promotions (not equipment or race) and has the Puppet promotion: -20% strength, not alive, -10 to spell damage, +20% to its targets' magic resistance. Copied sphere promotions let it cast the caster's spells. Like every temporary summon, it is gone at the start of our next turn.
 
-**Playing it well.** A disposable copy of your mage: send the puppet forward to cast where the mage would be in danger, at the front, next to an enemy stack, or for risky spells such as Domination or Wonder. It is also a free fighter or blocker for a turn. The mage itself stays safe in the second line.
+**Playing it well.** A Puppet is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Partial.** `magic.rs` values it as a summon (`magic::summon_value`, the fight it would take) and adds the flat `iAIWeight` of 1000 (`magic::turn_value`). So every Balseraphs caster creates a puppet at the end of every turn, whatever the situation, and before an attack a caster casts only what is worth more than that (`magic::cast_phases` reserve). The puppet attacks at once if it beats a target at 5% or better (`casting::summons_attack`), and otherwise dies unused. It is created after the turn's units have moved, so it never casts its copied spells. Valuing it as a plain summon instead of the 1000 lost share (docs/AI_LOG.md, "Tried in development").
+**AI: Valued.** No AI decision: the rules call it into the battles of a Balseraph arcane caster with Channeling I (the spell needs it since 2026-11-29: the Mystic has none) when it is that caster's strongest summon, and the AI's attacks are decided on the rules' battle forecast, which makes the summons as the battle will (docs/ENGAGEMENTS.md, "Summons"). Its `iAIWeight` of 1000, which made every Balseraph caster cast it every turn in FFH2's rules, no longer applies: a battle summon is never cast.
 
 ### Create Puppet (`SPELL_CREATE_PUPPET_LOKI`)
-*Hero spell · Loki (Balseraphs) · summons one Puppet until our next turn · AI weight 1000*
+*Hero spell · Loki (Balseraphs) · bound summon: one Puppet in each of the caster's battles · AI weight 1000*
 
-**What it does.** As Create Puppet (`SPELL_CREATE_PUPPET`), for Loki: the puppet (`UNIT_PUPPET_LOKI`, 2/2, with the Puppet promotion) copies Loki's promotions, including his Chaos I and Mind I spells.
+**What it does.** Since 2026-11-09 a battle summon and since 2026-12-08 a bound summon (the owner's decisions; docs/ENGAGEMENTS.md, "Summons"; docs/PORTING.md, "Bound summons"): it is never cast on the map. A caster uses exactly one summon, its strongest by default or the one bound on its unit panel (Bind, Release); the summon is drawn standing with its caster, takes no orders, costs no upkeep and cannot be attacked apart from it, and joins each of the caster's battles at full health in a free place of its squad (the caster keeps a place for it), twice with Twincast or for a Summoner leader's caster; after the battle it leaves, and one that falls is gone until its owner's next turn. The text below, written for FFH2's map summon, describes the unit (its strength figures are FFH2's; the unit's entry has its sheet): As Create Puppet (`SPELL_CREATE_PUPPET`), for Loki: the puppet (`UNIT_PUPPET_LOKI`, 2/2, with the Puppet promotion) copies Loki's promotions, including his Chaos I and Mind I spells.
 
-**Playing it well.** Loki's puppet can carry his Dance of Blades or Inspiration where Loki should not go, or take a hit for him. His own turns are better spent on Disrupt in a weak foreign city.
+**Playing it well.** A Puppet is a free extra fighter in every battle its caster fights, at full health each time, but it costs one of the squad's places: bind it when it is the caster's best summon for the fight ahead, and release it when the place is worth more to a trained unit. One that falls is back on its owner's next turn.
 
-**AI: Partial.** As Create Puppet: worth its summon value plus 1000 at the end of the turn, so Loki makes a puppet every turn that `civs/balseraphs.rs` does not spend on Disrupt (the census: 230 puppets per Loki, docs/AI.md "Unique units in play"). A puppet that cannot win a fight at 5% or better dies unused.
+**AI: Valued.** As Create Puppet: the rules call Loki's puppet into his battles; it is never cast, so its `iAIWeight` of 1000 no longer applies. Loki's own play (Disrupt) is `civs/balseraphs.rs`'s.
 
 ### Crush (`SPELL_CRUSH`)
 *Druid spell · Dwarven Druid (Khazad and Luchuirp Druid) · range 2 · AI weight 0*
@@ -1576,11 +1834,11 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Disrupt (`SPELL_DISRUPT`)
 *Hero spell · Loki (Balseraphs) · in a city of another team · AI weight 50*
 
-**What it does.** The city gets 2 turns of hurry anger, and its owner loses 0-2 of its culture there. If the owner's culture in the city falls below 1, the city becomes the Balseraphs' without war (acquired), and its owner's attitude toward them drops by 4. Loki may enter any territory.
+**What it does.** The city gets 2 turns of hurry anger, and its owner loses 0-2 of its culture there. If the owner's culture in the city falls below 1, the city becomes the Balseraphs' without war (acquired), and its owner's attitude toward them drops by 4. With No City Flipping From Culture the city never changes hands; the anger and culture loss stay (a change from FFH2). Loki may enter any territory.
 
 **Playing it well.** Loki steals cities without war: pick new or low-culture cities of rivals that produce no culture, especially newly founded or captured ones, and cast every turn until they flip. A city that produces any culture practically never falls, since its culture grows about as fast as Disrupt drains it (one point a turn on average). Each flip costs attitude with a civilization that is still at peace with you.
 
-**AI: Directed.** `civs/balseraphs.rs` (`Balseraphs::unit`, `loki`): at peace with every civilization, Loki goes to the nearest reachable (12 turns) revealed city of a civilization we are not at war with, where the owner's culture is below 20 and its culture rate is 0, and he casts Disrupt there every turn. That took 1-10 cities a game in traced games, and the logic was kept on fresh seeds (wins 9.4% -> 23.4%, docs/AI.md "Result on fresh seeds"). The end-of-turn choice would never pick it: Create Puppet's 1000 outbids its weight of 50. At war, or hurt (more than 20 damage), Loki moves as a caster instead.
+**AI: Directed.** `civs/balseraphs.rs` (`Balseraphs::unit`, `loki`): at peace with every civilization, Loki goes to the nearest reachable (12 turns) revealed city of a civilization we are not at war with, where the owner's culture is below 20 and its culture rate is 0, and he casts Disrupt there every turn. That took 1-10 cities a game in traced games, and the logic was kept on fresh seeds (wins 9.4% -> 23.4%, docs/AI.md "Result on fresh seeds"). The end-of-turn choice never picked it while Create Puppet's 1000 outbid its weight of 50 (Create Puppet is a bound summon, never cast on the map, since 2026-12-08). At war, or hurt (more than 20 damage), Loki moves as a caster instead.
 
 ### Drown (`SPELL_DROWN`)
 *Religious spell · a Warrior-class unit (Warrior, Bloodpet, the Doviello's) · Octopus Overlords state religion and a Temple of the Overlords in the city · 60 gold*
@@ -1607,7 +1865,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** A free long jump across the map for scouts, settlers or an army, wherever map generation placed a Portal pair. Check where it leads before sending a valuable unit.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`).
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
 ### Entertain (`SPELL_ENTERTAIN`)
 *Hero spell · Loki (Balseraphs) · in a city · AI weight 50*
@@ -1616,7 +1874,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** Ends a city's unhappiness for two turns in a pinch, or milks gold from rivals' big cities while Loki waits for a Disrupt target.
 
-**AI: Unused.** It lives in Python and keeps FfH's flat weight of 50. But Loki's end-of-turn choice is always won by Create Puppet (summon value plus 1000), which he can cast unless an enemy shares his plot, and his turn hook casts only Disrupt (`civs/balseraphs.rs`). So in practice Entertain is never cast.
+**AI: Incidental.** It lives in Python and keeps FfH's flat weight of 50, so the end-of-turn choice (`casting::end_turn`, FfH's `casting::choose_spell` when nothing `magic.rs` models is worth more) casts it whenever Loki ends a turn in a city where it is allowed, whether or not the city needs happiness. Until 2026-12-08 Create Puppet's 1000 always won that choice, so it was never cast; a bound summon is never cast. His turn hook casts only Disrupt (`civs/balseraphs.rs`).
 
 ### Escape (`SPELL_ESCAPE`)
 *Unit spell · Chanter (the Amurite Assassin) · not for the barbarians · AI weight 0*
@@ -1644,6 +1902,15 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 **Playing it well.** Bring a cheap Bloodpet (the Calabim Warrior) along with a vampire stack as a healing ration: after a hard fight, feed and fight on.
 
 **AI: Incidental.** FfH's terms give it its flat `iAIWeight` of 10. The rules' AI-only gate allows it only at 20 damage or more (docs/AI_ONLY_RULES.md, A2). It is cast at the end of the turn when a wounded vampire happens to share a plot with a Bloodpet and nothing is worth more. Nothing brings Bloodpets to vampires.
+
+### Fireball (`SPELL_FIREBALL_BARGE`)
+*Unit spell · the Arcane Barge · summons a Fireball missile for one turn · AI weight 0*
+
+**What it does.** Since 2026-11-05 the Arcane Barge's own spell: it summons a Fireball (`UNIT_FIREBALL`), FFH2's Fire II missile, a flying fire attacker with collateral damage that bombards city defenses and dies when it attacks. Fire II's Fireball became a land battle spell, which a ship never fights, so the Barge keeps the missile.
+
+**Playing it well.** Sail next to an enemy coastal city or a stack on the shore and send a Fireball each turn before your landing: it softens the defenders and the walls.
+
+**AI: Partial.** `magic.rs` values the summon's fight (`magic::summon_value`) before an attack and at the end of the turn, but it models a land summon on land targets only, and the AI never trains the Arcane Barge (see its entry in units.md), so it is rarely cast.
 
 ### Gift Vampirism (`SPELL_GIFT_VAMPIRISM`)
 *Vampire spell · a unit with Vampirism · living units of ours of level 6 or more (a Moroi at level 4) on its plot*
@@ -1679,7 +1946,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** A last charge: use it on units that are doomed anyway, or on cheap fodder, for one turn of all-out attacks.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`).
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
 ### Impersonate Leader (`SPELL_IMPERSONATE_LEADER`)
 *Hero spell · Gibbon Goetia (Council of Esus hero) · in a city of a civilization run by the AI · the caster dies · not for the AI (`bAllowAI` 0)*
@@ -1688,7 +1955,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** For a human against AI rivals: take over a rival for a few turns to make peace, gift cities and units, trade away its gold and techs, or wreck its production queues.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`).
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
 ### Ira Unleashed (`SPELL_IRA_UNLEASHED`)
 *Horseman spell · Avatar of Wrath (an Armageddon unit of the barbarians) · up to 4 Ira per player · AI weight 300*
@@ -1700,13 +1967,13 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 **AI: Partial.** The barbarians cast by FfH's terms (`magic::enabled` is false for them): the Python effect is not valued, so the spell is worth its flat `iAIWeight` of 300, and the barbarians' end-of-turn choice (`casting::choose_spell`) casts it whenever they have fewer than four Ira. That is the right use, reached by the weight rather than by any reasoning; the Ira then fight with the barbarians' army (`military::army`).
 
 ### Kidnap (`SPELL_KIDNAP`)
-*Recon spell, Svartalfar · a Svartalfar recon unit · in a city of another team that holds a settled great person · not for the AI (`bAllowAI` 0)*
+*Recon spell, Svartalfar · a Svartalfar recon unit · in a city of another team that holds a settled great person · `bAllowAI` 0*
 
-**What it does.** The caster tries to steal a settled great person (a Great Prophet, Artist, Merchant, Engineer or Scientist specialist) from the city, with a chance of 8% per point of its base strength, at most 95%. On success, the city loses that specialist and the caster's owner gets the great person as a unit. On failure, the caster is either sent to its capital (51%) or killed, and its owner declares war on the city's owner.
+**What it does.** The caster tries to steal a settled great person (a Great Prophet, Artist, Merchant, Engineer or Scientist specialist) from the city, with a chance of 8% per 10 points of its attack (FfH's 8% per point of strength), at most 95%. On success, the city loses that specialist and the caster's owner gets the great person as a unit. On failure, the caster is either sent to its capital (51%) or killed, and its owner declares war on the city's owner.
 
 **Playing it well.** Use strong recon units (Shadows, assassins at high strength) on rivals' great-person cities, the holy and wonder cities full of settled prophets and engineers. A success takes a rival's great person and gives it to you. A failure means war, so try it only on a rival you are ready to fight.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`).
+**AI: Directed.** `bAllowAI` 0 keeps it from the generic casting (`casting::castable_spells`); `civs/svartalfar.rs::kidnap` casts it as the opening of a prepared war. A lone recon unit with attack 40 or more walks (within 10 turns) into a city of the team we prepare war against that has settled great people, once the war is near (two thirds of the army the declaration waits for, or 25 turns of preparation). `kidnapper` trains the strongest such recon unit in our most productive city when we have none.
 
 ### Mask (`SPELL_MASK`)
 *Recon spell · a recon unit of the Council of Esus · Deception · alone in its group, not cargo and carrying none · not for the AI (`bAllowAI` 0)*
@@ -1715,7 +1982,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** The Esus agent's disguise: pillage, kill settlers and workers, or snipe wounded units of a rival you are at peace with, without the diplomatic cost. A masked unit cannot stack with others, so it works alone.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`).
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
 ### Mesmerize Animal (`SPELL_MEZMERIZE_ANIMAL`)
 *Recon spell · Satyr (Fellowship of Leaves, from a Fawn at level 4) · range 1 · resistable · AI weight 50*
@@ -1787,7 +2054,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** A gamble with a one-in-ten death. Read it with an expendable unit (a puppet or a cheap carrier), never with a hero.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`).
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
 ### Recruit (`SPELL_RECRUIT`)
 *Hero spell · a unit with Recruiter (Donal Lugh of the Bannor; the Great Commander) · in a city · once*
@@ -1868,16 +2135,16 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** Govannon turns soldiers into casters: give him several sphere-I promotions (Body for Haste, Enchantment for Enchanted Blade, Fire, Death for Raise Skeleton), then stack him with an army and cast. Every melee unit in the stack can then bless itself or summon.
 
-**AI: Unused.** Its Python effect is not modelled and its `iAIWeight` is 0, so FfH's terms value it at 0 and it is never cast. docs/AI.md ("Unique units in play") notes it as a known gap: Govannon never casts Teach Spellcasting.
+**AI: Directed.** FfH values it at 0 (all Python). `casters::govannon` casts it where it teaches most: here if `magic::teach_value` is 40 or more (about a Combat I), else at the stack or city of ours (within 10 turns, on our land, no enemy in sight) worth most for the walk. With nothing worth teaching he fights as a hero.
 
 ### Wane (`SPELL_WANE`)
-*Unit spell, Sidar · a living Sidar unit of level 6 or more, not an animal, beast or immortal · up to 4 Shades · not for the AI (`bAllowAI` 0)*
+*Unit spell, Sidar · a living Sidar unit of level 6 or more, not an animal, beast or immortal · up to 4 Shades · `bAllowAI` 0*
 
 **What it does.** The unit becomes a Shade (2/2, at most four per player). A Shade can join a city as a Great Bard, Sage, Merchant or Engineer specialist.
 
 **Playing it well.** Retire veterans that have outlived their usefulness into super specialists: four extra great-person specialists in your best cities. Defend those cities well, since the specialists are lost with them.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit_can_cast`).
+**AI: Directed.** `bAllowAI` 0 keeps it from the generic casting (`casting::castable_spells`); `civs/sidar.rs::wane` retires one level 6+ unit a turn, only with no war on or prepared, from one of our cities whose garrison can spare it (heroes, limited classes and casters stay). The Shade is then played as a great person (`UNITAI_SCIENTIST`).
 
 ### Whiteout (`SPELL_WHITEOUT`)
 *Recon spell, Illians · an Illian Assassin on snow · caster only · AI weight 50*
@@ -1960,7 +2227,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** Feed the arena with slaves: a slave that wins becomes a Warrior with experience, one that loses was a 60-hammer worker, and the happiness comes either way. Use it in a city one face short, and to promote a melee unit only when losing it costs little.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse every AI cast (`unit/ffh.rs::unit_can_cast`).
+**AI: Directed.** `bAllowAI` 0 keeps it from the generic casting (`casting::castable_spells`); `civs/balseraphs.rs::arena` casts it each turn in every Arena city with an unhappy citizen and no games running (happiness timer 0): a Slave first, else the cheapest tier-1 unit that cannot defend or that the garrison can spare (`units::garrison_quota`).
 
 ### Breathe Fire (`SPELL_BREATH_FIRE`)
 *Ability · caster: a dragon (Dragon promotion: Abashi, Eurabatres, Drifa, Acheron) · summons a Meteor for one attack*
@@ -2199,7 +2466,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Found Temple of the Order (`SPELL_FOUND_TEMPLE_OF_THE_ORDER`)
 *Ability · caster: a Confessor (Priest of the Order, 120 hammers) · in any city · sacrifices the caster · creates a Temple of the Order and spreads the Order · bAllowAI 0*
 
-**What it does.** As Found Temple of Kilmorph, for the Temple of the Order (+20% culture, +10% military production, -5 crime, +1 happiness with Incense, two Priest slots) and the Order; a Temple of the Order also doubles Donal's Recruit in that city.
+**What it does.** As Found Temple of Kilmorph, for the Temple of the Order (+20% culture, +10% military production, +1 happiness with Incense, two Priest slots) and the Order; a Temple of the Order also doubles Donal's Recruit in that city.
 
 **Playing it well.** As Found Temple of Kilmorph; for the Order, put the temple where Crusaders will be trained or where Donal will recruit.
 
@@ -2346,7 +2613,7 @@ the plot, for Take X (unit)), or a free tech (`spellOpenChest`, `ffh/spells_b.rs
 for three turns far from home. Bring the unit that should carry an item along, so it can take what
 comes out the same turn. One result in seven is a tech, which makes an early chest worth a detour.
 
-**AI: Unused.** `bAllowAI` 0: the rules refuse the cast to AI players (`unit_can_cast`), and nothing
+**AI: Unused.** `bAllowAI` 0: ffh-ai never casts it (`casting::castable_spells`; the rules no longer refuse it to AI players), and nothing
 in `ffh-ai` walks a unit to a chest, so an AI's chests stay where the rules put them.
 
 ### Pirate Cove (`SPELL_PIRATE_COVE`)
@@ -2507,7 +2774,7 @@ building.
 unit stuck in a quiet city), not for anything that still fights: below level 6 the research is
 small.
 
-**AI: Unused.** `bAllowAI` 0.
+**AI: Incidental.** `bAllowAI` 0 keeps it from the generic casting (`casting::castable_spells`). `unflagged.rs::sacrifice` casts it only on a unit the AI is disbanding anyway (finance, bankruptcy) that stands in a Demons' Altar city and can be sacrificed: the research is a by-product of the scrap.
 
 ### Sacrifice (`SPELL_SACRIFICE_PYRE`)
 *Ability · an Angel on the Pyre of the Seraphic · the unit dies for good · `bAllowAI` 0*

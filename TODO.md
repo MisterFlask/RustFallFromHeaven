@@ -5,20 +5,6 @@ entry per item: what it is, the decisions already made, what is still open, and 
 hold the detail. Open work on a built area lives in that area's doc (CLAUDE.md). Remove an entry
 when its work is merged (the area doc then describes it as built).
 
-## Vet the area docs' open lists
-
-The area docs hold about 20 sections of open work, many probably stale. Check each entry against
-the code and mark it done, still open, or dropped; delete the stale ones; move what the owner
-wants done next into this file.
-
-- Known gaps: docs/AI.md, docs/HUMAN.md, docs/CRUSADE.md
-- Open: docs/ENGAGEMENTS.md, docs/SIEGES.md, docs/TACTICS.md, docs/PERF.md (two sections)
-- Open points or questions for the owner: docs/ARMIES.md, docs/WORKS.md, docs/GOVERNORS.md,
-  docs/EARLY_UNITS.md, docs/UNIT_ROLES.md, docs/STATS_CONTENT.md, docs/ART.md 16.4,
-  docs/DECKS.md 8.4
-- Other: "Next steps" in docs/PORTING.md, the "Not built"
-  notes in docs/NAVAL.md
-
 ## Mages and recon units: functions from promotions
 
 The owner's direction (2026-11-29): "game plan is to give them both in or out of combat
@@ -82,9 +68,10 @@ line when it is merged.
   workers' return and their automation under City States and Aristocracy are built. Over 64
   games cities taken by barbarians rise from 173 to 334, mostly cities whose army was away or
   thin. For the AI's work list (CLAUDE.md, "AI changes"): count it, then fix it there.
-- **What a vassal gives its master, and the player's hand on it** (sections 7.5 and 7.6). The
-  permanent vassals and the vassals of own cities are built (docs/VASSALS.md). Open: a separate
-  team or the master's; a payoff; levers; a master that becomes a vassal frees its own.
+- **A vassal's team** (sections 7.5 and 12). What a vassal gives its master and the player's
+  levers (7.6: tribute, mandates, spare resources and mana) were built on 2026-12-01
+  (docs/VASSALS.md, section 6). Open: a vassal as a separate team or a member of the master's;
+  whether a master that becomes a vassal still frees its own.
 - **Captured cities and puppets: the defaults await the owner's word** (section 9;
   docs/VASSALS.md, section 5). A captured city forms a vassal at once and a capitulation passes
   to the puppet: built. On defaults: one puppet per civilization, a human may capitulate into
@@ -150,7 +137,10 @@ To reconcile:
 
 The owner's rule (2026-11-20; docs/PLAY_DESIGN.md 4.9): a number the rules calculate shows its
 calculation in a tooltip. Built for the Armageddon counter's change a turn (hud.js), a hero's
-Wounds (units.js) and a battle's verdict (battle_report.js, battle_watch.js). A survey of the
+Wounds (units.js) and a battle's verdict (battle_report.js, battle_watch.js); since then also for
+the Raid order's take and a raided city's loss (units.js, city.js), the city's guards (city.js),
+the muster pool, commissions and soldiers (armies.js), vassal tribute and military (vassals.js),
+and the gold breakdown's lines that carry one (empire.js). A survey of the
 client (2026-11-20) found these without one, most looked at first (file:function in
 `crates/ffh-play/assets/app/`):
 

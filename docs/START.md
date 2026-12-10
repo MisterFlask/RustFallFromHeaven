@@ -5,8 +5,9 @@ changed 2026-11-30 and 2026-12-01): every player that starts the game at turn 0 
 squad of three tier-1 units** (2 Militia + 1 civilization-flavored unit), the field squad, beside
 its Settler, so that formation battles (docs/ENGAGEMENTS.md) are part of the game from the first
 turns without saturating the early marginal value of training Warriors. The Militia (`UNIT_MILITIA`,
-strength 2, untrainable in cities, upgrades to Warrior) holds the front row; the backliner is a
-Slinger, Mystic, Mender, or Scout (docs/EARLY_UNITS.md, "Tier-1 roots").
+attack and defense 20 against a Warrior's 30, untrainable in cities, upgrades to Warrior) holds
+the front row; the backliner is a Slinger, Mystic, Mender, or Scout (docs/EARLY_UNITS.md,
+"Tier-1 roots").
 
 **2026-12-01: 3-unit Militia starting squads and Palace Guards** (the owner's decision). Squad
 sizes now start at 3 (`ENGAGEMENT_SQUAD_PLACES_BASE`) and unlock to 4 at Warfare and 5 at Military
@@ -104,8 +105,8 @@ guards cost no upkeep at all (docs/SIEGES.md). The define is read only by `playe
 
 ## The AI
 
-Ad hoc, not gated on results (CLAUDE.md, "How AI changes are checked"). The intent: the capital
-is held by its Town Guards; the field squad hunts (the start den, animals), escorts the first
+Ad hoc, not gated on results (docs/AI.md, "How AI changes are checked"). The intent: the capital
+is held by its Palace Guards; the field squad hunts (the start den, animals), escorts the first
 settlers and garrisons the new cities.
 
 - **No home squad.** Until 2026-11-30 the home squad, an army of city-defense units, was released
@@ -120,8 +121,9 @@ settlers and garrisons the new cities.
   When it is away, the city trains an escort as before (`expansion::prepare_escorts`).
 - **The capital's guards are its garrison.** The garrison quota counts a city's guards
   (`production::garrison`, docs/SIEGES.md, "AI"), so the capital trains no garrison unit while its
-  five Town Guards meet the quota, and `military::army`'s step for a city without a garrison (a
-  fighter turned into its garrison) does not take a unit of the field squad.
+  Palace Guards meet the quota, and `military::army`'s step for a city without a garrison
+  (`JobKind::GarrisonFill`: a fighter turned into its garrison) does not take a unit of the field
+  squad.
 
 ## Measured (100 turns, seeds 1-6, 6 civilizations, small map)
 
@@ -193,7 +195,8 @@ its master's wars, so the count of wars overstates the change; the cities taken 
 units and `army_size` counts them, so the need of FFH2's days (4 + half the cities of each side,
 at most 14) was met almost from the start: on the same games the AI declared 100 wars for 62
 cities taken, 0.62 a war against 0.93 before. The need counts a squad more (4 + 5 + half the
-cities of each side, still at most 14): 90 wars for 78 cities, 0.87 a war.
+cities of each side, still at most 14): 90 wars for 78 cities, 0.87 a war. Since the 3-unit squads
+(2026-12-01) the squad counted is the player's squad size (`player_squad_places`, 3 to 5).
 
 **An all-in rush from the start** (docs/PROBES.md: the Rush probe with its two-city gate lowered
 to one in a scratch build, slot 0, 8 seeds each as the Hippus and the Ljosalfar, against the
@@ -206,13 +209,14 @@ capital, the rush does not pay. A human rushing is not measured.
 
 - **A human's rush.** Measured in the lab before 2026-11-30: a city held by a full squad was never
   taken in a turn by two squads; held by 2 or 3 units it fell 97-100% of the time. Every city now
-  has five guards from its founding; the lab's lines of five Town Guards against a starting field
-  squad (docs/SIEGES.md, "Measured": taken in 74%) are the nearest measurement. Nothing here
+  has a full guard squad (its owner's squad size, 3 to 5) from its founding; the lab's lines of
+  five Town Guards against a starting field squad (docs/SIEGES.md, "Measured": taken in 74%) are
+  the nearest measurement. Nothing here
   measures a human taking an AI's city.
 - **Barbarians arrive in bands** since 2026-11-29 (docs/BARBARIANS.md): several units on one
-  plot, one group and one squad, 4 at first (2 until 2026-11-30) and 5 from the 40th turn of
-  barbarian activity (Normal speed),
-  from all three sources: the wilderness spawns whole bands, a lair of non-animals spawns a band
+  plot, one group and one squad, 3 at first (`BARBARIAN_BAND_SIZE`; 2 until 2026-11-30, then 4
+  until 2026-12-01), one more every 40 turns of barbarian activity (Normal speed), at most 5, from
+  all three sources: the wilderness spawns whole bands, a lair of non-animals spawns a band
   at its chance divided by the band's size, and a barbarian city's raiders muster in the city
   until they are a band. Animal dens and ships still give single units.
 - **The defender's squad pick** (docs/ENGAGEMENTS.md, "Squads") compares losses in sum, so a
@@ -224,11 +228,11 @@ capital, the rush does not pay. A human rushing is not measured.
 
 `crates/ffh-data/tests/start_squads.rs` (the kits, who has none, no Warrior left among the free
 units, the upkeep define), `crates/ffh-core/tests/start_squads.rs` (the army on the starting plot
-for a human and an AI seat, its unit AI, one Auto squad with Warriors in front, a save, a player
+for a human and an AI seat, its unit AI, one Auto squad with its two Militia in front, a save, a player
 added later gets none, a killed army's name is free again). The AI's test of the home squad
 (`the_capital_keeps_its_home_squad`) went with it.
 Their names since 2026-11-30: in ffh-data `every_playable_civilization_has_one_squad_it_can_field`,
-`the_kits`, `who_has_none`, `the_upkeep_allowance_covers_the_squad` (`INITIAL_BASE_FREE_UNITS` 9);
+`the_kits`, `who_has_none`, `the_upkeep_allowance_covers_the_squad` (`INITIAL_BASE_FREE_UNITS` 7);
 in ffh-core `every_start_has_one_squad_on_its_plot`,
 `one_army_and_the_capital_founded_with_its_guards`, `a_save_keeps_the_squads`,
 `a_player_entering_later_gets_none`, `killed_starting_units_leave_no_army_names_taken`.

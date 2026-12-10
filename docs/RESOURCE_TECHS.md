@@ -352,7 +352,7 @@ Read in the code and data on 2026-12-02 by the review's fact-checks; read again 
 | A gate on a share of the world | none. Every resource requirement is "has it" and is checked when construction starts. The nearest: new Adepts get free sphere promotions at 2 / 3 / 4 copies of a mana |
 | A limited unit | `max_player_instances` on the unit class (soft: 500% past it), `hard_limit` to make it hard. Static data: no per-player raise |
 | A hero | the Hero promotion; one per world today (`max_global_instances`); returns 15 turns after death; stands outside armies |
-| A large unit | `large`: two cells side by side, two of a squad's 3 to 5 places. 29 units have it, the War Elephant among them |
+| A large unit | `large`: two cells side by side, two of a squad's 3 to 5 places. 29 units have it, the War Elephant among them (31 in `units.jsonc` since Hyborem and the Pit Beast became Large, 2026-12-08) |
 | Battle actions and patterns | per row: STRIKE, CHARGE, SHOOT, BOMBARD, SPELL, HEAL, STAB; patterns TRAMPLE (the unit behind the target), SWEEP (the target's row), PIERCE (the target's lanes), VOLLEY and CLEAVE (the lanes beside). A unit acts by the row it stands in; a battle is one round of passes |
 | Battle keys on a unit or promotion | `armor`, `armor_piercing`, `withdrawal_prob`, `pursuit` (in the code, used by no unit), `charge_anywhere` (a charge in forest and hills), `fear` and `immune_to_fear` (a morale roll before the battle), `battle_immune` (spells, charms, hexes), `battle_shield`, `target_preference` (by unit combat: the Assassin prefers adepts and disciples), `damage_type_resists`, `combat_heal_percent` (heal on a kill), `battle_summon` (into free cells at set-up, 2 a side), `UnitCreateFromCombat` (a unit from a kill, 2 a creator) |
 | A building's effects | `guard_unit` (the city's guard type), `guard_muster_change`, `free_promotion` and `free_promotion_choices` for units trained in the city, `trade_routes`, `no_unhealthy_population`, `bombard_range` on a unit (the Siege Colossus card only) |
@@ -360,9 +360,9 @@ Read in the code and data on 2026-12-02 by the review's fact-checks; read again 
 
 No hook; each needs a new rule: a promotion given to every existing unit of a class; a raid take
 that depends on the raiding unit (the take is per raid, split among the armies); land attrition in
-enemy borders (attrition is naval only); a guard above the cap (clamped to the guard squad's 5
-places); a per-player soldier allowance (`SOLDIER_ALLOWANCE` is one define, and 2% to 4% of AIs
-pass it by turn 200); healing under siege; healing by damage dealt; stripping charms on a hit;
+enemy borders (attrition is naval only); a guard above the cap (clamped to the guard squad's
+places: the owner's squad size, 3 to 5); a per-player soldier allowance (`SOLDIER_ALLOWANCE` is
+one define, and 2% to 4% of AIs pass it by turn 200); healing under siege; healing by damage dealt; stripping charms on a hit;
 "cannot be flanked"; sea range from one port; an attack by a unit in its own boats (a unit a
 transport ship carries can attack, at the amphibious penalty that the `amphib` promotion removes;
 `docs/NAVAL.md` 3.2); a bonus for attacking from a ship; sight around a Caravan's
@@ -762,9 +762,11 @@ Not drafted and fit as fuel by count (4 copies on a Standard map): Dye, Cotton.
 3. **Widen waves 1 and 2** with the entries of 4.5: Gold (wave 1), Sugar and Whale (wave 2),
    and Wine (wave 1) once it has a direction.
 4. **The hell entries** (Nightmare, Sheut Stone, Razorweed, Gulagarm) with the Armageddon ending
-   (`docs/ARMAGEDDON_ENDING.md`): Hyborem's rise at 50 puts hell terrain in every game if it
-   founds Infernal land as the Pact does (the brief does not say). Until some rule puts Infernal
-   land on the map, the hell fuels do not exist (section 8.4).
+   (`docs/ARMAGEDDON_ENDING.md`). Status 2026-12-10: built (2026-12-06), Hyborem's rise comes at 75,
+   not 50: if nobody has summoned him, the Infernals arrive on unowned land with the Pact's host,
+   two Settlers among it (`armageddon_summon_hyborem`, `crates/ffh-core/src/armageddon.rs`), and
+   Infernal-owned land turns hellish (`cf_do_hell_terrain`). Until Infernal land is on the map,
+   the hell fuels do not exist (section 8.4).
 5. **Fill the six open places** of the decided ~20 (4.6 names two fuels nobody drafted).
 
 ## 8. Measured (2026-12-02)
@@ -892,7 +894,9 @@ in every game (median turn 273). Hell terrain spreads only from plots already he
 entropy-node flare event and one result of the Wonder spell. No Infernal player was in any game:
 the Infernals come only to the founder of the Infernal Pact (`Game::infernals_arrive`), and the
 deck's Infernal Gate card founds the Court of Mammon, a civilization of its own whose land does
-not turn.
+not turn. (Status 2026-12-10, after these games: the Scorched Host card replaced the Infernal Gate
+on 2026-12-08, and since 2026-12-06 the Infernals arrive in every game at AC 75 if nobody summoned
+them before; section 7, item 4. Not measured here.)
 
 The spread also keeps hell off Good land at any counter (it reaches Ashen Veil land always, Evil
 land from 50, Neutral land from 75, unowned land above 25), and a hell plot in the hands of an
@@ -976,8 +980,8 @@ In the order the review would ask them. Each has the review's recommendation; no
 3. **Wave 3's draft fuels cannot be used today.** Four are hell forms that existed in no game to
    turn 300; Mithril and Gunpowder need techs no civilization had. *Recommended:* wave 3 deals
    Incense and Reagents now; the hell entries join it when a rule puts Infernal land in every
-   game, as Hyborem's rise at 50 would if he arrives with land (section 7); Mithril and Gunpowder
-   are cut.
+   game, as Hyborem's rise would if he arrives with land (section 7: built since, at 75);
+   Mithril and Gunpowder are cut.
 4. **Is a windfall acceptable?** For some fuels one civilization already owns the plots for
    tier 2 when the tech comes, in a third of games or more (Wine at AC 25: 38%; Ivory at AC 50:
    36%; Sugar at AC 50: 49%), and pays only the research. The others' answer is to

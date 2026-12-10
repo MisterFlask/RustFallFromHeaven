@@ -81,8 +81,8 @@ standing as such are a separate spec; this reuses what the council already has.
 
 **Lending.** `crusade_lend(id, lender, units)`: each unit becomes the Host's where it stands
 (`initUnit` + `convert`, experience kept exactly) and carries a `LentRecord` (lender, strength at
-handover, turn). Lendable: combat land units, not temporary (no summons), not aboard or carrying
-anything. A civ's first transfer declares war on the target through the normal path; a civ that
+handover, turn). Lendable: combat land units, not temporary (no summons), not a city's guard, not aboard or
+carrying anything. A civ's first transfer declares war on the target through the normal path; a civ that
 could not legally declare that war cannot lend (`LendError::CannotDeclareWar`). Lending is allowed
 until dissolution, by called civs and **volunteers** alike (open question 5: yes). Units cannot be
 recalled, and a lender whose units serve against the target cannot trade a peace treaty with it
@@ -186,15 +186,14 @@ is cancelled.
 
 ## Human play
 
-`ffh-play` (docs/HUMAN.md, "Crusades"): the new-game setup's `crusades` flag (the *Crusades* box
-of the browser's new-game screen); the commands `crusade_answer` (pledge or refuse a call),
+`ffh-play` (docs/HUMAN.md, "Crusades"): the commands `crusade_answer` (pledge or refuse a call),
 `crusade_lend` (lend units; at peace with the target it asks to declare the war first) and
 `propose_loan` (borrow or lend, with paired trade items; the AI accepts, refuses or counters);
 calls wait in `pending.crusade_calls` and count in the end-turn gate; the `crusades` query; the
 draft pick and loan offers are blocking decisions. The browser's crusade UI is made for the
 HD-2D map, the default, and its floating interface (the classic interface shares it): a call is
 a popup with the target's leader (pledge, refuse, then the lend dialog); the advisors' rail has a
-*Crusades* button in a game with crusades, marked while a call waits (calls, lending, past
+*Crusades* button (every game), marked while a call waits (calls, lending, past
 crusades, the Host's banner colour, *Show the Host* / *Show the target* bringing the camera
 there); troops are an item of the trade screen (the `trade` query's `troops`), each side, and
 adding them opens the troops screen where you pick the units you send (or the strength you ask

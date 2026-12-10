@@ -1,9 +1,10 @@
 # Unit roles: levers for diverse compositions
 
 **Status: built** (2026-11-06; the owner: "implement this; tune numbers as needed"). The levers
-of section 2 that are marked engine are built but L7 (reach), L9 (interception), crit immunity,
-L17 (knock-back) and L16 (charms, docs/EARLY_UNITS.md); section 9 has the values as built and what
-the balance lab measured. Sections 0 to 8 are the proposal as written (2026-11-06: battles of
+of section 2 that are marked engine are built but L7 (reach), L9 (interception, beyond anti-flank
+and the Shieldbearer card's shield, docs/CARDS.md), crit immunity and L17 (knock-back); L16
+(charms and hexes) was built with the casters' sphere spells (docs/EARLY_UNITS.md section 2,
+section 9 below). Section 9 has the values as built and what the balance lab measured. Sections 0 to 8 are the proposal as written (2026-11-06: battles of
 three rounds, twice today's HP and a +100% first-round charge; since 2026-11-29 a battle is one
 round, every unit has half the HP and the charge deals +50% over the battle, docs/ENGAGEMENTS.md,
 "One round, half the HP", so their numbers by round, their HP and the charge's weight are the
@@ -231,14 +232,24 @@ the siege is in the lab.
 
 ## 7. Open questions for the owner
 
+The owner's answer was to implement the proposal (2026-11-06, the status above); section 9 has
+what was built for each.
+
 1. L1/L2: keep them as A and D percentages (flattened, section 1) or add damage multipliers?
+   (Built: `damage_vs` and `resist_vs` damage multipliers, next to the old percentages.)
 2. The early Guard: the Hunter as anti-cavalry skirmisher, Formation on the Axeman, or a new unit?
+   (Built: both, the Hunter +75% against mounted units and Formation +50% damage to and
+   resistance against them.)
 3. Which attack patterns (2.3) to build: volley, pierce, sweep, cleave, trample, heal row.
-4. Flat armour (L11): yes or no, and how much.
+   (Built: all of them; a heal's SWEEP is the heal row.)
+4. Flat armour (L11): yes or no, and how much. (Built: `armor` 2 to 4 and `armor_piercing`.)
 5. Siege engines in the field: keep them weak (their place is the siege), or give them a sweep?
+   (Built: kept weak, no sweep; +100% against city guards and large units.)
 6. The ground: should hills stay stronger than walls?
 7. The late duplicates (Crossbowman, Marksman, Arquebus): three roles as above, or fewer units?
-8. HP by tier (L14) for P6, or armour and patterns only?
+   (Built: three roles, section 9.)
+8. HP by tier (L14) for P6, or armour and patterns only? (Armour and patterns built; HP is not
+   by tier.)
 
 ## 8. Build order (if accepted)
 
@@ -293,7 +304,7 @@ default unit's, a stat change to the default unit only):
 | High Priest Of Kilmorph, High Priest Of Leaves, High Priest Of The Empyrean, High Priest Of The Order, High Priest Of The Overlords, High Priest Of The Veil, High Priest Of Winter | rows strike 1 / heal 2 sweep / heal 2 sweep; heal 70% |
 | Formation (promotion) | damage +50% Mounted; resistance +50% Mounted |
 
-Defines: ENGAGEMENT_HILLS_ATTACKER_PERCENT 85, ENGAGEMENT_SWEEP_PERCENT 50 (ENGAGEMENT_BOLT_PERCENT 80, back to 60 with the sphere spells)
+Defines: ENGAGEMENT_HILLS_ATTACKER_PERCENT 85 (75 again since one-round battles, 2026-11-29: docs/ENGAGEMENTS.md, "One round, half the HP"), ENGAGEMENT_SWEEP_PERCENT 50 (ENGAGEMENT_BOLT_PERCENT 80, back to 60 with the sphere spells)
 
 Differences from the proposal, from the lab: the Hunter keeps one shot from the middle (two made
 eight Hunters the best squad on every ground early); the Crusader gets no free Formation (it took
@@ -394,7 +405,7 @@ pairs pay (above 0 by 2 standard errors): early charms +3 to +8 in both contexts
 and +2.9 next to Firebolt; mid +4.8 to +18; late +9 to +39.
 
 **Open:** the remaining unbeaten squads above; the auto formation's chargers; the engine levers
-not built (reach, interception, crit immunity, knock-back); the AI does not yet choose squads by
+not built (reach, interception beyond anti-flank and the Shieldbearer, crit immunity, knock-back); the AI does not yet choose squads by
 these roles (it values the new promotion keys when it promotes, and counts a caster with any battle
 spell as one that marches with the army); a caster's damage type chosen against each target's
 resistances.

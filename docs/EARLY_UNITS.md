@@ -1,7 +1,7 @@
 # Early units: recon in any row, sphere-I battle magic, trained creatures
 
-**Status: proposal** (2026-11-06), for the owner to mark up. Sections 1 and 2 are built (with the
-differences their sections give); section 3 is not. It follows the
+**Status: proposal** (2026-11-06), for the owner to mark up. Sections 1 and 2 and the tier-1 roots
+are built (with the differences their sections give); sections 3 and 4 are not. It follows the
 owner's direction of 2026-11-06: more variety in the early unit lineup, arcane units that matter
 before Sorcery, recon units that fight from the front and the back (the Ogre Battle 64 Valkyrie
 pattern), and trained creatures, which also bring large units early. Values marked **(default)**
@@ -35,7 +35,7 @@ Adept's spheres do not reach battles:
   +2 battle speed), Rust (-10%) and Courage (immune to Fear's morale check). The others do
   nothing in a battle.
 
-**Large units** (2 slots, 90 HP; 180 until the HP was halved, 2026-11-29) exist, but early ones are rare: the Luchuirp's Wood Golem and Mud
+**Large units** (2 slots, 150% HP: 90 for most, the War Elephant 75; 180 and 150 until the HP was halved, 2026-11-29) exist, but early ones are rare: the Luchuirp's Wood Golem and Mud
 Golem, and the War Elephant.
 
 **Production.** Early cities have no spare production: in 8 AI games on master, no city was on
@@ -60,7 +60,7 @@ docs/ENGAGEMENTS.md ("Battle spells"), the lab that tuned them in docs/UNIT_ROLE
 Differences from this proposal: the damage spells are 120 for one target (Shock 80 in a VOLLEY,
 Wave 70 in a PIERCE), since at 80 they were barely better than the bolt; every sphere has a charm,
 hex, heal or damage spell without the summon and denial pieces (E3, E5): Earth's Tremor is a hex
-(-15 evasion, -1 speed on the enemy front row), Death's Grave Touch a damage spell, Mind's Daze -10
+(-15 evasion, -2 speed and 5% more damage taken on the enemy front row), Death's Grave Touch a damage spell, Mind's Daze -10
 accuracy on the enemy side, Ice's Chill a hex only; charms are stat changes of their own (damage
 dealt and taken, accuracy, evasion, crit, speed), not the promotions' `stat_changes`; Law's Hold
 the Line is -15% damage taken (no knock-back immunity), Spirit's Battle Hymn +5% damage and +10
@@ -70,7 +70,10 @@ with a SPELL action, none in the last round), then its damage spell (the most ou
 when an ally is hurt enough. Several spheres II have a stronger spell (Tidal
 Surge, Sunburst, Death Grip, Frost Lance, Stone Ward, Bramble Snare, Healing Light), and the map
 spells that only dealt damage became battle spells (Wither, Contagion, Crown of Brilliance, as
-Maelstrom before them). The map spells stay as they are. The AI counts a caster with any battle
+Maelstrom before them). The map spells stayed as they were until 2026-12-08: since then the map
+buffs a battle charm replaced (Enchanted Blade, Rust, Dance of Blades, Blur, Slow and others) are
+Wonder's only, and Haste, Courage, Loyalty and Fair Winds are auras (docs/PORTING.md, "Spells
+without micromanagement"). The AI counts a caster with any battle
 spell as one that marches with the army and values each battle spell a sphere opens as Fireball's.
 
 **Rules (as proposed):**
@@ -186,8 +189,9 @@ no tech, no resource, and no instance limit.
 exceptions: the Grigori no Novice (agnostic, as they have no Disciple: `units` sets the class to
 NONE); the Mercurians none of the three (they have no Warrior and no Scout either); the barbarians
 the Slinger only (they have no Adept and no Disciple). The Infernals have their Warrior and Scout,
-so they train all three (their Apprentice upgrades to their Adept, the Imp; the Doviello's and the
-Clan of Embers' to the Shaman).
+so they train the Slinger and the Apprentice (their Apprentice upgrades to their Adept, the Imp; the
+Doviello's and the Clan of Embers' to the Shaman), but no Novice since it needs a Herbalist
+(2026-12-01, above), which they cannot build. The Calabim train no Apprentice (no Elder Council).
 
 **AI** (not gated on it, CLAUDE.md). `power` and `asset`: the Slinger 3 and 1 (the Warrior's, at
 its cost), the Apprentice 3 and 2, the Novice 2 and 1 (the Lightbringer's). Its unit choice
@@ -195,8 +199,9 @@ its cost), the Apprentice 3 and 2, the Novice 2 and 1 (the Lightbringer's). Its 
 Warrior by the attack or city defence it weighs, at the same or a higher cost (the Apprentice's
 `ai_weight` of -1 breaks the tie of equal attack and equal build turns for the Warrior), so the
 Warrior stays its defender and attacker. `production::attacker_unit` trains them for the back
-places: while the best attacker is tier 1, the fourth and fifth of every five attackers (alive and
-in training) are the tier-1 back-row unit the player has fewest of, with the attack AI, so they
+places: while the best attacker is tier 1, the attackers past the first half of each squad's
+places (alive and in training; the third of three, the fourth and fifth of five, by the owner's
+squad size since 2026-12-02) are the tier-1 back-row unit the player has fewest of, with the attack AI, so they
 march with the Warriors and the auto formation stands them behind (the cheapest first on a tie:
 the Slinger). Not the Mender or the Lightbringer since 2026-12-05: a healer deals no damage from
 the back rows, and three Warriors with two Menders beat five Warriors 22.8% of the time in the
@@ -285,9 +290,9 @@ casters in a stack, combining them in a battle, and an AI that stacks them.
 ## 5. Open questions for the owner
 
 1. (Decided and built: recon rows 2 strike / 1 shoot / 1 shoot, preferring the middle row.)
-2. Sphere-I damage: power 80 on one target?
-3. Charms on the front row (as above) or the whole side?
-4. The table of battle effects: any to change.
+2. (Built: sphere-I damage at 120 on one target, Shock and Wave less with a pattern; section 2.)
+3. (Built: each charm or hex names its rows, the front row or the whole side; section 2.)
+4. (Built with the differences section 2 gives.)
 5. Creatures: the list; Enchantment's Wood Golem is also the Luchuirp's own unit (Sculptor's
    Studio): keep both, or give Enchantment another creature.
 6. A mana creature's limit: the player's own nodes, or every source of that mana including trade?

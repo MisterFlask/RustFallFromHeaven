@@ -29,8 +29,8 @@ each player needs, in place of everyone attacking whoever is ahead.
 - **Victories.** Conquest, domination and culture win the game as they do now. There is no
   religious victory, no time victory and no score victory.
 - **The Tower of Mastery and the Altar of the Luonnotar** do not win the game. Each gives its
-  owner substantial military or economic bonuses, and completing either raises the Armageddon
-  counter by 20. Their cities are lifeboats once the counter reaches 100 (below).
+  owner substantial military or economic bonuses (not built yet: Open, 2), and completing either
+  raises the Armageddon counter by 20. Their cities are lifeboats once the counter reaches 100 (below).
 - **The counter.** The doom clock stands (the owner's ruling, 2026-12-06; docs/PORTING.md,
   "The doom clock"): the clock alone brings the counter to 100 by turn 300 at Normal speed. It
   replaces this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. The

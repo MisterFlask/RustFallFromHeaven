@@ -10,6 +10,15 @@ half up (120 -> 60, 180 -> 90, 100 -> 50, 80 -> 40, 70 -> 35, 60 -> 30; the Sent
 docs/ENGAGEMENTS.md, "One round, half the HP"). The damage of a hit (below) is unchanged.
 The Sentinel in these tables is gone: Sentinels were replaced by city guards on 2026-11-30
 (docs/SIEGES.md, which has the guard types' sheets).
+Status 2026-12-10: these tables are the record of 2026-11-05, not today's sheets; the data
+(`data/json/units.jsonc`) is. Sheets changed after the pass: the Phalanx (ATK 90, DEF 130), the
+Immortal (ATK 110) and the casters' speed (Adept and Mage 5, Archmage 4; docs/UNIT_ROLES.md
+section 9); the magic of Meshabber, Mary Morbus and Auric Ascended (docs/UNIT_STATS.md section 7);
+the Basium, Seraph, Ophanim, Herald, Repentant Angel and Sphener (large, 2026-11-27) and the
+Hyborem and Pit Beast (large, 2026-12-08), with higher ATK, DEF and MDEF. Units added since
+(the Slinger, the Mystic, the Mender, the Militia, the Caravan, the city guards) are not in the
+tables; docs/EARLY_UNITS.md ("Tier-1 roots") and docs/SIEGES.md give most of their sheets. Running
+`tools/stats_draft.py --apply` again would redraft the magic defence of the sheets changed since.
 
 ## What the pass does
 
@@ -142,7 +151,8 @@ promotions or a race:
 - Hit points, attack and defence are untouched: should tiers or races differ there too (for
   example more HP for heavy infantry, less for skirmishers)?
 - Combat I-V give casters +10% magic (+5% on day one; +20% to a spell's A before unit stats).
-- Heals stay `40 x 50%`: scale them with magic?
+- Heals stay `40 x 50%`: scale them with magic? (Since 2026-11-06 each healer has its own heal
+  percentage, 45% to 80%, docs/UNIT_ROLES.md section 9; none scales with magic.)
 - Heroes get +5 ACC, +5 CRIT, +20% MDEF from the Hero promotion; give some their own sheets?
 
 ## The units

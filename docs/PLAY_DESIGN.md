@@ -16,7 +16,7 @@ This is the design of `crates/ffh-play`, implemented phase by phase (§7); the s
 | Art client | done | The browser client draws with the original pixel art of `web/art` (docs/ART.md): `build.rs` and `src/transport/art_files.rs` embed its modules and sprite bundle, served at `/art/`; `assets/app/look.js` (loading, the ui set's chrome, bitmap type, icons); cities in the view carry `walls`. The art's map (`artmap.js`, a chunk cache drawn by a worker) was retired on 2026-10-31 for the HD-2D map (docs/HD2D.md) and its isometric fallback; the art's interface stays, on the flat debug map (`?renderer=flat`). See "The look" and "The map" in docs/HUMAN.md. |
 | Observer mode | done | An observed game: an AI-only game watched by a spectator, for finding the AI's bad play and handing it to the AI's developers (docs/HUMAN.md, "Watching the AI"). `NewGame::observe` / `setup::build_observed_game` (the game `ffh autoplay` builds, checked at every turn boundary by `ffh-cli`'s `observed_games_are_the_autoplay_games_flags_quote`), `Session` observing (stops at turn boundaries; `end_turn` / `autoplay` play turns, nothing else is accepted; `set_viewer`, session op `follow`; every player's messages; the sidecar's `observe` and `setup`; an AI-only save loads observed); `flag.rs` (session ops `flag` / `flags`, `flags.jsonl`, the replay's start save pinned in `flags/`); `ffh-play observe`, `replay --to-turn`; `BUILD_COMMIT` (`build.rs`, status `build`); ffh-core log entries carry the plot of combats and captures (`LogEntry::at`, not saved) and the attacker's odds; the client's spectator bar (pace, follow, flag), read-only clicks, the stack line and the AI's role and orders in the plot panel, the turn's fight markers, armies on the minimap and on the art chart steps, the Flags tab; `tests/observe.rs`. Supersedes deviation (1) of P6 for new games: Tools → Spectate in a human game is unchanged. |
 | Polish pass | done | Beside the isometric interface (docs/ISO.md): `assets/app/title.js`, the title screen (an isometric island from the iso sprites, since 2026-11-17 a rendered HD-2D picture, `assets/app/title/hd2d.webp`; Continue, New game, Load game, Options, Keys; shown while the client connects and with no game, Main menu over a game); the new-game screen's civilization list with banners and leader cards with portraits; the load screen (a row per save with its turn and time: the `saves` listing carries `modified`); the tech tree's era stripes and prerequisite path on hover; the minimap's uncharted hatch; toasts capped at four, click to dismiss; the 2D look's hover state (ui/button_hover kept its fill), drop-downs and checkboxes; the page's title and favicon. Then: the research chooser shows what each tech unlocks as icons (the `techs` query's `unlocks`), Delete is the unit's last order in a danger frame, the isometric city panel fits a laptop's height (its yields three to a row by their icons, no picture under 860 px), the builds' names in `data` lose their `[LINK]` tags, and on phones the menu sheet's labels and End turn's "(n open)" fit. No rule, save or command changed. |
-| P7 | not started | Each item needs another crate's owner (§7 P7). |
+| P7 | mostly done | Built (status 2026-12-10, §7 P7): ffh-ai's `update_automated_group` (`automation.rs`; the automate buttons shown, terraforming not), AI offers to humans (`offers.rs`: peace, resources), and the ffh-core hooks `ai_choose_research`, `disband_acquired_city`, `conquered_city_choice` (the gift, now Return), election deferral, log recipients (`LogEntry::audience`) and `take_control`. Open: the log marker at a slot move (item 6) and the optional popup queue (item 7). |
 
 **Starting point.** The design starts from the **web** design, which had the highest total score: 8.5 + 7.5 + 7 = 23, against 21.5 for tui and 21.5 for engine-first. It grafts on the ideas the judges recommended (§11 lists every disagreement and how it was resolved).
 
@@ -186,6 +186,8 @@ Notes on `settle` and `EndTurn`:
 | `keep_captured_unit`, `accept_unit` | the human keeps or accepts without asking | `true` |
 | `attitude(&g, p, towards)` | `CvPlayerAI::AI_getAttitude` is computed for humans too | `advisor.attitude` (a pure function of state) |
 | `update_automated_group` | `CvSelectionGroupAI::AI_update` | `advisor.update_automated_group` |
+
+*Status 2026-12-10:* the table is the original design; `human::POLICIES` is the policy as built. Since then `choose_election` is **Deferred** (ffh-core keeps a human secretary's selection; command `election`), `ai_choose_research` (the :1262 site, Advisor) replaced the research-site rule, the conquest popup is `conquered_city_choice` (Blocking: Keep, Raze, Return, Form a vassal, Give to a vassal) beside `disband_acquired_city` (Blocking, Keep / Disband), `consider_offer` is reached by ffh-ai's offers (`offers.rs`), and later hooks are Blocking (`take_control`, `crusade_draft_pick`, `consider_loan`, `choose_lair_outcome`), Deferred (`crusade_pledge`) or Advisor (`govern_cities`, `choose_promotion`, `choose_loan_units`, `hook`, `assign_working_plots`). No decision asks about a religion.
 
 **What the human answers at a control point.** These are derived pending items, each answered with a journaled command:
 
@@ -359,6 +361,8 @@ Several mutators `expect` on valid input.
 ---
 
 ## 3. Engine-side API (library `ffh_play`)
+
+*Status 2026-12-10:* the sketch below is the design's; the code has grown past it (more `Command`, `Query`, `DecisionKind` and `Pending` members: docs/HUMAN.md lists them), `choose_election` is deferred rather than a `DecisionKind::Election`, and `guard.rs` / `QueryGuard` are gone (§2.5). The source is the reference.
 
 ```rust
 // setup.rs
@@ -582,7 +586,7 @@ Every command is validated before any rules call (§2.8).
 
 ### 4.6 Queries
 
-All queries are pure, run under `QueryGuard` and follow the allow-list.
+All queries are pure and follow the allow-list (the `QueryGuard` they ran under is gone since 2026-10-28: §2.5).
 
 | `q` | Returns |
 |---|---|
@@ -802,25 +806,28 @@ in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the
 
 ### 5.2 Deferred
 
+*Status 2026-12-10:* automation, the four human-only hooks, AI offers, vassal and capitulation flows, colony split and cancelling deals are built (below); the rest of this list is still open.
+
 * **Automation** (worker, network, city, explore, missionary) and **FfH AI-controlled human units.** These need ffh-ai `update_automated_group` (phase 7). Until then:
   * the buttons are hidden;
   * AI-controlled units sit idle, and the top bar shows an "N AI-controlled units idle" warning;
   * this is listed in docs/HUMAN.md.
+  *(Built: ffh-ai `automation.rs`; the automate actions are offered, all but terraforming; the top bar counts automated groups to move.)*
 * **Human-only hooks that have no hook in core yet** (phase 7):
-  * the Kuriotates city/settlement choice (a human Kuriotates city stays at radius 2 and is not a settlement, as documented in PORTING.md);
-  * the raze popup's gift button;
-  * telling disband apart from raze;
-  * the Mercurian/Infernal "take control" choice (`reassignPlayer`).
+  * the Kuriotates city/settlement choice (a human Kuriotates city stays at radius 2 and is not a settlement, as documented in PORTING.md); *(the question is gone: a new Kuriotates city's settlement status follows the rules, docs/PORTING.md "Kuriotates settlements are cities of radius 1")*
+  * the raze popup's gift button; *(built: `conquered_city_choice`, Return)*
+  * telling disband apart from raze; *(built: `disband_acquired_city`)*
+  * the Mercurian/Infernal "take control" choice (`reassignPlayer`). *(built: `take_control`)*
 * **More diplomacy:**
-  * AI-initiated offers, demands and tribute to humans (needs ffh-ai);
-  * counter-proposals ("what would you want?");
-  * vassal and capitulation flows;
-  * colony split;
-  * cancelling deals (`deal_kill`; nice to have).
+  * AI-initiated offers, demands and tribute to humans (needs ffh-ai); *(offers built: peace, resources, vassalage, allied loans; no demands or tribute requests)*
+  * counter-proposals ("what would you want?"); *(open; `trade_answer` tells what a deal would get)*
+  * vassal and capitulation flows; *(built: docs/VASSALS.md)*
+  * colony split; *(built as `form_vassal`, docs/VASSALS.md section 4)*
+  * cancelling deals (`deal_kill`; nice to have). *(built: `cancel_deal`)*
 * **Help texts in a city's or a unit's context.** The static help of every table is ported (`src/view/help/`, docs/HUMAN.md "Help."), and the tech help reads the player; a building's or project's numbers in a given city (`setBuildingHelp` with `pCity`) and a given unit's help (`setUnitHelp` with a unit) are not ported (the unit panel shows a unit's own numbers).
-* **Less common interface modes:** range attack, air strike, recon, paradrop, airlift, nuke. Also scenarios, worldbuilder, hot seat, network play (advanced start and espionage are not in the game).
-* **Presentation:** watching AI moves (never through SHOW_*), sounds, art, graphs, replays, the victory progress screen beyond scores, and localization.
-* **Spectator mode** (an AI-only game with a god view and pause/step) is phase 6 optional.
+* **Less common interface modes:** range attack, air strike, recon, paradrop, airlift, nuke. Also scenarios, worldbuilder, hot seat, network play (advanced start and espionage are not in the game). *(The interface modes are offered as `target` actions with their valid plots, `view/units.rs` `TARGET_MISSIONS`; the rest stays out.)*
+* **Presentation:** watching AI moves (never through SHOW_*), sounds, art, graphs, replays, the victory progress screen beyond scores, and localization. *(Built: the art, docs/ART.md and docs/HD2D.md; music, docs/MUSIC.md; watching the AI in an observed game, turn by turn, docs/HUMAN.md "Watching the AI". Open: sound effects, graphs, replays, the victory progress screen, localization.)*
+* **Spectator mode** (an AI-only game with a god view and pause/step) is phase 6 optional. *(Built: Tools → Spectate and observed games.)*
 
 ---
 
@@ -906,7 +913,7 @@ Each phase is independently testable and committable. `cargo build --release && 
 * **As built (done).**
   * `json.rs` (std only). `Json { Null, Bool, Int(i64), Float(f64), Str, Arr, Obj(Vec<(String, Json)>) }`: objects keep insertion order, so output is deterministic (journal byte-equality). The parser is strict RFC 8259 and, because its input comes from clients, also rejects **duplicate keys** and nesting deeper than 128; a lone surrogate escape decodes to U+FFFD; integer literals that fit are `Int`, other numbers `Float`. Integers are `i64`: there is no `u64` conversion (a value above `i64::MAX` would come back as a lossy float; hashes go as hex strings), and `usize` converts within `0..=i64::MAX`. The writer escapes `"`, `\`, control characters, U+2028/U+2029; non-finite floats become `null`. Builders: `jobj!`, `jarr!`, `Json::set/with/push`, `Json::idx/opt_idx` (type index, `null` for none), `From` for integers, strings, `Option`, `Vec` and the ffh-core entity ids. Typed getters for command decoding: `req::<T>`, `opt::<T>` (absent or `null` = none), `get_or`, `req_str`, `req_arr`, ... via `FromJson` (integers range-checked; entity ids; `Vec<T>`), all returning a `FieldError` that names the field ("field `units`: expected ..., got ..."). `to_pretty()` for people.
   * `names.rs`. `Named` trait (kind name, count, name, lookup, text key) for all **62 info tables** (`ffh_data::INFO_FILES`), the **6 GlobalTypes lists** without a table (flavors, art styles, city sizes, contacts, diplomacy powers, directions) and the **15 hard-coded C++ enums** that have `NAMES` but no XML (activity, area AI, cardinal direction, control, feat, game state, interface message, mission AI, order, player option, plot, probability, task, tradeable item, war plan). `KINDS` lists them with type-erased accessors (for `/api/data`, `inspect`, the CLI). `decode::<T>` accepts a type name or an index in range; `decode_opt` also takes `null`/`-1` as none; `field`, `opt_field`, `list_field` decode object members. `PlayerVoteTypes` (not an index type) has `decode_player_vote`, which accepts only what the C++ DIPLOVOTE popup can send: `YES`/`NO`/`NEVER`/`ABSTAIN` (C++ or short name, or the values -2, -3, -5, -4) or a **team id** in `0..MAX_CIV_TEAMS` (a non-negative `PlayerVoteTypes` is a team, used only in team votes); the internal `NO_PLAYER_VOTE` (-1) and `NO_PLAYER_VOTE_CHECKED` (-6) are refused. Which choices a given vote offers is the P1 `vote` command's check (§4.5). ffh-core's `PlayerVote::team()` reads a vote value as a team (ffh-play's own `voted_team` went with the rules fixes). Type names are unique across all kinds (tested), so a bare name is never ambiguous.
-  * **Text.** The vendored text (`data/text/en.tsv`, `tools/vendor_xml.py`) holds FfH2's own text merged over the stock BtS/Civ4 English text it inherits (the base → Warlords → BtS layers, civilopedia left out; FfH2 overrides, so its own strings are unchanged). So descriptions inherited from BtS (e.g. `TXT_KEY_UNIT_WARRIOR` → "Warrior") now resolve to the real text, not a humanized type name; `names::display` falls back to a humanized name (`UNIT_WARRIOR` → "Warrior") only when a key is truly absent or empty. `display` is the description as ffh-data's `Text::name` reads it (C++ `getDescription()`, form 0), with Civ4 markup kept (`VOTE_LIBERTY` → "Global Civic: Liberty"): FfH2's own English entries have no grammatical forms (no `<Text>`/`<Gender>`), so a name is the whole text and its 11 descriptions with a ':' are all prose; a few inherited stock entries (the vanilla civ adjectives, `<Text>American:Americans</Text>`) do use forms, and `Text::name` reads form 0. (Before the rules fixes `Text::name` cut at the first ':' and `display` read the text with `Text::get`.) A description with an unfilled placeholder (the two Somnium memories, `%D1: "..."`) also falls back to the type name.
+  * **Text.** The vendored text (`data/text/en.tsv`, written by `tools/vendor_xml.py` until the data became JSON on 2026-11-05, docs/DATA.md) holds FfH2's own text merged over the stock BtS/Civ4 English text it inherits (the base → Warlords → BtS layers, civilopedia left out; FfH2 overrides, so its own strings are unchanged). So descriptions inherited from BtS (e.g. `TXT_KEY_UNIT_WARRIOR` → "Warrior") now resolve to the real text, not a humanized type name; `names::display` falls back to a humanized name (`UNIT_WARRIOR` → "Warrior") only when a key is truly absent or empty. `display` is the description as ffh-data's `Text::name` reads it (C++ `getDescription()`, form 0), with Civ4 markup kept (`VOTE_LIBERTY` → "Global Civic: Liberty"): FfH2's own English entries have no grammatical forms (no `<Text>`/`<Gender>`), so a name is the whole text and its 11 descriptions with a ':' are all prose; a few inherited stock entries (the vanilla civ adjectives, `<Text>American:Americans</Text>`) do use forms, and `Text::name` reads form 0. (Before the rules fixes `Text::name` cut at the first ':' and `display` read the text with `Text::get`.) A description with an unfilled placeholder (the two Somnium memories, `%D1: "..."`) also falls back to the type name.
   * Binary: `ffh-play kinds`, `ffh-play names [KIND] [--pretty]`, `ffh-play lookup NAME|KIND:INDEX ..` (debugging aids; the §6.1 subcommands arrive with their phases).
   * Tests: `json.rs` unit tests (round trip compact and pretty, escaping, numbers, strings and surrogates, structural errors with positions, duplicate keys, depth limit, typed getters and their messages); `tests/names.rs` (every kind × every index: name, lookup, decode by name / index, out-of-range and wrong-type errors, display; coverage checked against `INFO_FILES`, the `info_ids!` list in registry.rs and every `NAMES` array in enums.rs, so a new table or enum without a `KINDS` entry fails; registry names equal the hard-coded `NAMES` where both exist); `tests/cli.rs` (binary smoke test).
 
@@ -1135,18 +1142,18 @@ Each phase is independently testable and committable. `cargo build --release && 
 
 **P7 — coordinated follow-ups.** Each one needs its owner's agreement and is its own commit.
 * **ffh-ai owners** (also the "improve the AI" fallback task):
-  * `Controller::update_automated_group` for AUTOMATE_BUILD, NETWORK, CITY, EXPLORE and RELIGION, and for FfH AI-control groups (no automate type, so it falls back to the military/army logic). It must always leave the group a mission (SKIP as fallback). Place it in a new `src/automation.rs` plus a one-method impl in `lib.rs` to keep the conflict surface small. Then un-hide the automate buttons.
-  * Optional AI→human offers (peace when losing, resource trades; technology is in no deal) through `g.controller(h).consider_offer(..)`, which `HumanController` already turns into a modal.
+  * `Controller::update_automated_group` for AUTOMATE_BUILD, NETWORK, CITY, EXPLORE and RELIGION, and for FfH AI-control groups (no automate type, so it falls back to the military/army logic). It must always leave the group a mission (SKIP as fallback). Place it in a new `src/automation.rs` plus a one-method impl in `lib.rs` to keep the conflict surface small. Then un-hide the automate buttons. **Built** (`ffh-ai/src/automation.rs`; the automate actions are in the `group` query, all but `AUTOMATE_TERRAFORMING`, whose FfH Python AI is not ported).
+  * Optional AI→human offers (peace when losing, resource trades; technology is in no deal) through `g.controller(h).consider_offer(..)`, which `HumanController` already turns into a modal. **Built** (`ffh-ai/src/offers.rs`: peace and resource offers on each leader's contact cadence; `vassals.rs` offers vassalage or capitulation the same way).
 * **ffh-core hooks**, each a defaulted Controller method plus one call site and a policy entry:
-  1. `ai_choose_research` for the economy.rs:1262 site (default: `choose_research`). Removes the research-mark rule.
-  2. `disband_acquired_city` for `disband_city_popup` (default: `raze_conquered_city`).
+  1. `ai_choose_research` for the economy.rs:1262 site (default: `choose_research`). Removes the research-mark rule. **Built** (policy Advisor; the research mark is gone).
+  2. `disband_acquired_city` for `disband_city_popup` (default: `raze_conquered_city`). **Built** (`DecisionKind::DisbandCity`).
   3. `confirm_settlement(g, p, c) -> Option<bool>` for Kuriotates (built; removed 2026-11-20 with
      the question: docs/PORTING.md, "Kuriotates settlements are cities of radius 1").
-  4. The raze gift option.
-  5. Election deferral (keep the selection when `None`).
+  4. The raze gift option. **Built** as `conquered_city_choice` with `ConqueredCityQuestion` (Keep, Raze, Return to the liberation player, Form a vassal, Give to a vassal; `DecisionKind::KeepCity`).
+  5. Election deferral (keep the selection when `None`). **Built** (votes.rs keeps a human secretary's selection; policy Deferred; command `election`).
   6. (Recipients done: each untagged entry carries its `Audience`, and `LogFog` is gone; the marker at the slot move is still open.) Log recipients: tag each `log.msg` with who C++ sends it to (a player, or a recipient rule such as "met both teams" / "revealed the city" / "voting members" / "everyone" with its ids), so `LogFog` (`view/fog.rs`) stops matching message texts and the event world news (held back today) reach the players who met the event's player. With it (P2 review), a marker entry at `reassign_player_advanced` (old and new slot), so the session splits the log of an `update()` in which FfH moved the human exactly at the move (today it drains such an update for the new slot, F23).
   7. Only if testers find timing differences: engine-first's opt-in C++ popup queue (`takes_popups`, `Player::popups`, save format bump).
-  8. (P2) The founder's "take control" popup after the Infernal Pact and the Mercurian Gate (`reassignPlayer`), e.g. `take_control(g, p, new) -> Option<bool>` (default: no). Until then the soak reaches these civilizations through take-over.
+  8. (P2) The founder's "take control" popup after the Infernal Pact and the Mercurian Gate (`reassignPlayer`), e.g. `take_control(g, p, new) -> Option<bool>` (default: no). Until then the soak reaches these civilizations through take-over. **Built** as `take_control(g, p, new) -> bool` (`DecisionKind::TakeControl`).
 * **Notes for other owners** (found in the P0 review and the P2 soak; not edited here):
   * (P2) ffh-core `reassign_player_advanced` does not move the active player (F23; details and repro under P2's "As built"); the session does it after the rules call. **Fixed** (rules fixes): ffh-core moves it; the session asserts it.
   * (P2 review) ffh-core `is_building_class_maxed_out`'s `debug_assert!` panics the checked build when a human takes the Syliven's Perfect Lyre out of a city and drops it again (details, repro and a suggested fix under P2's "As built"); ffh-ai moves the Lyre back and forth on a human slot. **Fixed** (rules fixes): C++ re-counts the wonder the same way, so the assertion is a `// C++ quirk:` comment now; the ffh-ai behaviour stands.
@@ -1230,7 +1237,7 @@ All run with `cargo test --release -p ffh-play`. None needs node or the network.
     * AI time per turn in a bot-human game is within 10% of `ffh bench` on the same seed;
     * command latency (execute + settle + view) is under 50 ms on a standard map at turn 200;
     * a view build on a huge map is under 10 ms;
-    * QueryGuard overhead is under 1 ms.
+    * QueryGuard overhead is under 1 ms (dropped with the guard on 2026-10-28, §2.5; the bench reports the status query instead).
 
     As built (P6, `tests/bench.rs`, `src/bench.rs`): all four, plus the session's overhead on one trajectory: its own work against the `update()` time inside its runs (budget +10%; P6 review), and the bare `Game::update()` loop, the session and the session with autosaves timed whole, interleaved (reported: separate runs vary by a quarter or more on a loaded host); see P6 "As built" for the method and the figures.
 14. **Optional JS** (`tools/web-check.sh`): `node --check assets/js/*.js` and `node --test assets/test/*.mjs`. As built (P5): the modules are `assets/app/*.js`, the tests `assets/test/*.test.mjs`; `--smoke` also runs the node smoke client `tools/web-api-smoke.mjs` (20 turns against `ffh-play serve` through the client's `api.js`, a staged decision, save and load), `--browser` item 15. `cargo test` checks the client's files without node (`tests/web.rs`: every file embedded as on disk, every reference and import resolves).
@@ -1250,8 +1257,8 @@ All run with `cargo test --release -p ffh-play`. None needs node or the network.
 | **The `Controller` trait changes** under concurrent edits. | Every method implemented explicitly; T9 drift test; docs/HUMAN.md checklist ("a new hook needs a human policy: deferred or blocking"). |
 | **Mid-turn resume depends on ffh-ai cache discipline**, which is being edited concurrently. | Human in slot 0; turn-boundary autosaves (already guaranteed); T3 in CI catches regressions; the contract is stated in ARCHITECTURE.md. |
 | **Timing deviations** for blocking decisions. | Keep/raze is immediate in C++ too. A free tech or an election is answered during processing rather than at the human's next turn start. Documented in PORTING.md; phase-7 hooks or the popup queue fix it if testers care. |
-| **Automation and FfH AI-controlled units idle** (F15). | Automation is hidden; an "AI-controlled units idle" warning is shown; phase-7 request to ffh-ai (also the fallback "improve the AI" task). |
-| **No AI-initiated diplomacy**: a human at war must propose peace. | `propose_deal` with a peace treaty; the `consider_offer` modal is already wired. |
+| **Automation and FfH AI-controlled units idle** (F15). | Automation is hidden; an "AI-controlled units idle" warning is shown; phase-7 request to ffh-ai (also the fallback "improve the AI" task). *Resolved: ffh-ai `automation.rs` (P7).* |
+| **No AI-initiated diplomacy**: a human at war must propose peace. | `propose_deal` with a peace treaty; the `consider_offer` modal is already wired. *Resolved: ffh-ai `offers.rs` offers peace and resources (P7).* |
 | **About 4.6k lines of hand-written JS**, checked by agents only headless (F21). | The engine computes everything (legal actions, odds, turns, fog), so the client is a renderer. ES modules with one concern each; node syntax and pure-module tests; a node smoke client; a headless-Chromium smoke test with screenshots (console errors fail it); the JSONL agent exposes the same capabilities for headless verification; `--assets` live-edit mode for the human tester. |
 | **Thin messages** (F14). | Diff-based turn report; event effect summaries; the help texts (`src/view/help/`, ports of `CvGameTextMgr`'s static help); inspector. Add `log.msg` sites upstream incrementally (no rules effect). |
 | **Settle or auto-moves spinning on a stuck group.** | `settle` capped at 10k slices; AutoMoves at most once per control episode; the 200k-slice watchdog with ffh-cli-style diagnostics. |
@@ -1262,6 +1269,8 @@ All run with `cargo test --release -p ffh-play`. None needs node or the network.
 ---
 
 ## 10. What docs say after this work
+
+*Status 2026-12-10:* the plan as written; since then the gift (Return), the disband question and the election deferral were built and the Kuriotates question removed (§7 P7), and the `QueryGuard` contract is gone (§2.5).
 
 **docs/PORTING.md**, "Changes from FFH2", new "Human play" items:
 * Human popups whose rules answer can be deferred are answered at the next control point, as in C++: production, events, diplomatic votes, the research popup.

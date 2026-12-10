@@ -127,13 +127,14 @@ workers the human then moved by hand. Section 6 answers the second half.
 
 - **Fields are raided through their city, not pillaged** (docs/RAIDS.md, section 7). **Decided**:
   "pillaging has always been annoying". The raid rules do not depend on who improves the land.
-  One definition is worded by the crews: a field is an improvement of a build with `city` in
-  `builds.jsonc`. The same improvements are fields when a worker builds them.
+  One definition was worded by the crews: a field was an improvement of a build with `city` in
+  `builds.jsonc`. As built, it is the improvements' `field` mark in `improvements.jsonc` (and
+  what such an improvement grows into), whoever built it (docs/WORKS.md, "Fields").
 
 ### 5.2 Soldiers stop building
 
 **Leaning** ("I think remove instances of soldiers building stuff; let's leave that to workers").
-Today an army unit builds roads and forts where it stands (docs/WORKS.md, "Field works"). Removing
+Then an army unit built roads and forts where it stood (docs/WORKS.md, "History"). Removing
 that has these consequences:
 
 - The cards' builds go back to workers: Siege Lines, Canal Locks, Wayside Shrines and Trench (the
@@ -146,7 +147,7 @@ that has these consequences:
 ### 5.3 What returns with the workers
 
 **Proposed** (the owner was shown this list and answered only 5.1 and 5.2): each goes back to what
-it was before 2026-11-09 (docs/WORKS.md, "What went with the workers").
+it was before 2026-11-09 (docs/WORKS.md, "History").
 
 - Units: the Worker, the Luchuirp's Mud Golem (for their +50% crew rate), the Work Boat (for the
   crews' Fishing Boats and Whaling Boats), the Pioneers card's national worker (for its +100% crew
@@ -164,7 +165,7 @@ it was before 2026-11-09 (docs/WORKS.md, "What went with the workers").
 
 ### 5.4 What to expect
 
-Not measured for the return. The removal's own measurement (docs/WORKS.md, "Measures": 8 games,
+Not measured for the return. The removal's own measurement (docs/WORKS.md, "Measures (2026-11-09)": 8 games,
 crews at rate 50 against workers) showed that free crews put the workers' hammers into settlers
 and soldiers: military units at turn 200 went from 22.2 to 30.1 a civilization, wars declared
 from 25 to 48, cities captured from 29 to 70. Some of that goes back.
@@ -175,7 +176,8 @@ It trains, moves and guards workers again. Where to start from: the crews' build
 (`crates/ffh-ai/src/workers.rs`, `choose_crew_build`) is the old worker valuation; the worker
 automations (`AUTOMATE_BUILD`, `NETWORK`, `CITY`) and the human's use of them were built before
 the removal (`crates/ffh-ai/src/automation.rs` and `crates/ffh-play/tests/automation.rs` at
-`3d3922af^`).
+`3d3922af^`). Status 2026-12-10: built; the crews' `choose_crew_build` is gone, and
+`crates/ffh-ai/src/workers.rs` moves the AI's workers and every automated one (docs/AI.md).
 
 The return is written onto three weeks of later work (squads, raids, supply, trade, the sea), not
 reverted: `3d3922af` is a guide to what to restore. Measured on 2026-11-28: 600 commits on master
@@ -248,7 +250,7 @@ priorities, and a specialist type and a military type per city.
 **Built** on 2026-11-28: vassal agreements and capitulation open at Code of Laws, a vassal is
 permanent, and a player forms a vassal of its own cities. docs/VASSALS.md has the rules as built
 and docs/PORTING.md the changes. 7.1 to 7.3 below describe the rules before that and the plan;
-7.4 to 7.6 stay open.
+7.4 and 7.5 stay open; 7.6 was built on 2026-12-01.
 
 Its games (64 seeds, 300 turns, against the commit before): the AI formed 53 vassals of 159 of
 its own cities. All 53 were alive at turn 300 and held 217 cities; they had lost 25 cities, 17 to
@@ -267,7 +269,8 @@ What the build found:
 - On a master team of several members, one member's death frees the vassal while the team lives.
   Not fixed.
 - The land units in the chosen cities pass to the vassal with them; heroes and ships stay.
-- The cards gated on Feudalism (Oath of Fealty, Client Kingdom) still need Feudalism.
+- The cards gated on Feudalism (Oath of Fealty) still need Feudalism. (Client Kingdom is a
+  design in docs/DECKS.md, not a card in the data.)
 
 ### 7.1 As built before 2026-11-28
 
@@ -368,7 +371,7 @@ the mandatory answer again. The owner's nearest word on it is section 10 (no tec
   one bloc (no third-party contact/trades with vassals, cascading open borders, shared 2-squad
   raid-war cap, vassals never initiate wars/raids or escalate on their own).
 - **Palace mana** is non-tradeable and never flows from vassals; **spare resources and spare
-  map-node mana** flow automatically from each vassal to its master (vassal keeps 1 copy).
+  non-palace mana** flow automatically from each vassal to its master (vassal keeps 1 copy).
 - **Commerce tribute**: 10% of vassal commerce per turn under `Economy` or `Steady`, 0% under
   `Mobilize` (added at empire level to the master, split by sliders).
 - **Coarse control and military visibility**: `Economy`/`Steady`/`Mobilize` mandates (no pushback),
@@ -750,7 +753,8 @@ Kept: the minor leaders; the perk traits in the data.
 2. The edges of forced automation (6.1) were built as proposed: Automate under every civic;
    workers stay automated on leaving the civic. Open only if one should change.
 3. A vassal as a separate team or a member of the master's (7.5).
-4. What a vassal gives its master, and the player's levers over it (7.6).
+4. What a vassal gives its master, and the player's levers over it (7.6): built on 2026-12-01
+   on the owner's decisions (docs/VASSALS.md, section 6). Open only where one should change.
 5. Whether maintenance under Theocracy, Republic and Magocracy rises enough to make releasing
    cities worth it (4).
 6. The raid war (8) was built on defaults: open only where one should change. Among them, the
@@ -777,7 +781,7 @@ Kept: the minor leaders; the perk traits in the data.
 
 **Proposed.** Each part is a rules change of its own: recorded in docs/PORTING.md ("Changes from
 FFH2"), with a save format bump where state changes, and with an AI that does something
-reasonable with it (CLAUDE.md, "How AI changes are checked").
+reasonable with it (docs/AI.md, "How AI changes are checked").
 
 1. Tech trading off (10): built 2026-11-28.
 2. Houses removed (11): built 2026-11-28.

@@ -12,8 +12,10 @@ Phases **P0** (skeleton: JSON, type names), **P1** (session core, in-process API
 city screen, civics, religion, sliders, diplomacy and trade, tech tree, Civ4's hotkeys and unit
 cycle, map layers, the testing tools, the spectator mode, map deltas; `ffh-play bench`) are done.
 You can play in a browser (`ffh-play serve`, below); a script or an LLM can play a whole game
-headless with `ffh-play agent` (JSON lines over stdin/stdout). What is left (P7) needs other
-crates' owners: see "Known gaps" and the status table at the top of `docs/PLAY_DESIGN.md`.
+headless with `ffh-play agent` (JSON lines over stdin/stdout). P7 (the hooks and AI work other
+crates owned: automation, AI offers, the conquest, disband, election and take-control
+questions) is mostly done; what is left is in "Known gaps" and the status table at the top of
+`docs/PLAY_DESIGN.md`.
 
 ## Playing in the browser
 
@@ -184,8 +186,8 @@ the range it gives (`Range: 12 plots.`). **Outposts** (docs/NAVAL.md, phase 4; `
 the dashes flowing to the home port (on the HD-2D map a ribbon on the water; on the others with the
 shared line code, `app/linedraw.js`, as trade routes are drawn); a cut lane breaks where it enters
 the sea that cuts it, the rest of it to the port dotted, with the break's mark (a ring and a cross) and
-`Cut: 3` (the turns before your outpost starves); others' lanes over the plots you have revealed. The Colonist's action (and the
-Settler's second) is **Found outpost**, its tooltip the site rule and, when it cannot, the reason
+`Cut: 3` (the turns before your outpost starves); others' lanes over the plots you have revealed. A Settler's second action (after
+Build City; any unit that founds cities has it) is **Found outpost**, its tooltip the site rule and, when it cannot, the reason
 (`An outpost must be on another landmass than your capital's.`). An outpost's city screen has no
 production: `Lane: open, to Ithralia (14 plots).` / `Lane: cut in Sirens' Water, turn 2 of 5.` /
 `No lane to a home port in range, turn 2 of 5.` / `Starved: -1 population a turn, not a port.` and
@@ -1485,7 +1487,8 @@ cargo build --release
 ./target/release/ffh-play serve [GAME] [--port 8642] [--bind ADDR] [--assets DIR]
 ./target/release/ffh-play stage capture|attack|automoves|load|trade|...|rituals|rituals-pending|rituals-hurry|raid-order|raid-overrun|raid-contested DIR
 ./target/release/ffh-play bench [--quick] [--seed N] [--turns T] [--runs R] [--world W] [--opponents N] [--ffh PATH] [--json]
-    GAME: [--saves DIR | --no-saves] [--autosaves N] [--setup JSON] [--seed N] [--opponents N] [--world W]
+./target/release/ffh-play export-site OUT [--data DIR]  # the static site's client and data (docs/WEB.md)
+    GAME: [--saves DIR | --no-saves] [--autosaves N] [--setup JSON] [--seed N] [--opponents N] [--world W] [--map NAME]
           [--civ C] [--leader L] [--handicap H] [--speed S] [--new] [--no-game] [--load SAVE]
           [--take-over SAVE --player P] [--panic-at T]
 ```
@@ -1543,7 +1546,7 @@ cargo build --release
   `load`: a warrior and two triremes in a coastal city, loading asks which trireme; `trade`: a
   civilization met at peace, Currency known and 100 gold each, so the trade tables hold gold;
   `diplomacy`: an AI leader's first contact and war declaration, shown as leader moments on load;
-  `engagement`: armies and engagement combat on, an army of two Axemen, an Archer, a Horseman and
+  `engagement`: an army of two Axemen, an Archer, a Horseman and
   a Warrior next to an AI city at war held by two Warriors and an Archer: attacking it opens the
   battle plan, and the battle takes the city; `cards`: the decks in play (docs/CARDS.md), the
   Starmetal Meteor and Legacy of Kings cards known (their world spells in the top bar), a Great
@@ -1578,10 +1581,9 @@ cargo build --release
   runs (and after a failure, for the repro). For a checked build (debug assertions and overflow
   checks): `CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true
   cargo build --release --target-dir target/checked -p ffh-play`, then run
-  `target/checked/release/ffh-play soak ...`. A checked build stops long games on an ffh-core
-  debug assertion when the Syliven's Perfect Lyre is taken out of a city and dropped again
-  (reported; design §7 P2): `soak run --seed 9 --size tiny --civ bannor --speed quick --turns 400`
-  at turn 276. Release builds play on.
+  `target/checked/release/ffh-play soak ...`. (The ffh-core assertion that once stopped checked
+  builds when Syliven's Perfect Lyre was taken out of a city and dropped again is not ported as
+  an assertion: `Game::is_building_class_maxed_out`.)
 
 ## The session (library API)
 
@@ -1704,7 +1706,10 @@ squads on one plot into as few squads as hold them, each Auto; refused with the 
 "that squad is full", "there is no room in that cell", "that unit is already a squad of its
 own", "the squads must stand on one plot", ...), `research`, `update_civics`, `percent_change`,
 `convert`, `declare_war`,
-`propose_deal`, `event`, `vote`, `set_option`, `auto_moves`, `end_turn`, `autoplay`, `cast_at {unit,
+`propose_deal`, `event`, `vote`, `election {selection, option}` (the secretary general's pick
+among a selection's resolutions, null for none), `choose_specialty {city, option}` (a city perk
+from the city's offers, docs/SPECIALTIES.md; the turn does not end while one is open), `set_option`,
+`auto_moves`, `end_turn`, `autoplay`, `cast_at {unit,
 spell, target, confirmed}` (a spell cast at a distance, docs/CARDS.md: `target` is `{"plot": {"x":
 x, "y": y}}`, `{"city": id}`, `{"unit": id}`, `{"player": id}` or `{"choice": n}`, one of the
 `targets` its action lists; a world or card spell answers `{"confirm": {"kind": "cast_global"}}`
@@ -1789,8 +1794,9 @@ its error); `accept` is null for a human.
 
 Not Civ4 (docs/CRUSADE.md): part of every game. A council's war resolution calls its members to lend
 units to a crusade's own AI player (its Host) instead of declaring war for them, and civs can
-lend units to an ally's war (allied loans). Strengths are combat strength x100 (scaled by health:
-a healthy warrior is 200), as the `crusades` query counts them.
+lend units to an ally's war (allied loans). Strengths are force (`Game::unit_force`: the better of
+attack and defence with the general combat bonus, x10, scaled by health; an Axeman at full health
+is 400), as the `crusades` query counts them.
 
 * A call waits in `pending.crusade_calls` (`crusade`, `source`: the council, `target` team,
   `obligation`, what you can lend, `deadline`, `end`), counts in the end-turn gate
@@ -1848,7 +1854,7 @@ Errors: `invalid`, `not_owner`, `gone`, `busy`.
 | `q` | Reply |
 |---|---|
 | `status` | phase (`human`, `running`, `decision`, `over`; over the transports also `stuck`, `no_game`, `crashed` with the report), turn, year, you, the active players, the open decision, the winner, `view_version` (changes whenever the view does: a command, a decision opening or closing, debug reveal), `ai_auto_play` (the AI autoplay's turns left, 0 when off; observed, the turns left to play), `observe` (an observed game: `human` is the player the view follows, phase `human` means stopped at a turn boundary), `build` (the commit the binary was built from), and over the transports `game {dir, journal, autosave}` |
-| `pending` | open events (with each option's effects), votes, research needed, idle cities, promotions, ready groups, idle AI-controlled groups, crusade calls |
+| `pending` | city perks to choose (`specialties`, docs/SPECIALTIES.md), open events (with each option's effects), votes, the secretary general's elections, research needed, idle cities, promotions, ready groups, idle AI-controlled groups, crusade calls, a world spell due (`cast_due`), the raid cap's lines (`raid_cap`) |
 | `view` | `me` (gold and rate, research, sliders, civics, score, Armageddon counter, the Armageddon deck as you know it (`doom`: null before the deal; else `counter` and `slots`, each `{threshold, state}`, `state` `fired`, `revealed`, `seen` (ahead) or `hidden`, and for a known slot `card` (its key, null for an empty slot), `name`, `help`, `stage`, `stages`), mana, Stasis, the player options, AI autoplay, `world_actions` (the world spell and the cards' world spells: `once`, `cast`, `why`, `caster_where` (`in`/`near` your nearest city, null without one), and for a spell cast at a distance `target_kind` and `targets`; `place_on_charge` for a world spell the player places, with `place` while its charge is held: `label`, `completed`, `pick`, `later`, `hint`, `title`, and a `place` command), `sea_range` (your team's range at sea, null while it has no city: docs/NAVAL.md)), the players you met, the cities you revealed (each `sea_port`: a port of your team; `harbour`: `{state, besieged, text}` or null on no sea; `siege`; `raid`: `{state, label, text, percent, raiders, lost, gold, calc}` or null, docs/RAIDS.md section 8), the units you see (yours with `boats`, in boats now, and `wear`, a warship's wear in percent), your groups (`ready`: some unit can move, as `pending.ready_groups`; `selectable`: every unit can, what Civ4's cycle selects; `automated`; `automation_locked`: the rule's text for a worker under a governed civic, else null), `group_cycle` (your groups in Civ4's cycle order) and `has_auto_unit`, `seas` (named seas you have revealed a plot of: `{id, name, x, y, plots, state, badge, control, ours, theirs, party}`), `pending`, `log_next`; with armies (null without), `armies` (your armies and fleets, each with `domain` `land` or `sea`; a fleet as the `armies` query's `fleets`; each: `id`, `name`, `group`, `units`, `held` (in an invested city: why it moves only to attack, docs/SIEGES.md; else null),
 `x`, `y`, `tactic` and `tactic_next` (its battle tactic and the one from your
 next turn, `BattleTacticType`), `waypoint_cities` (the cities whose waypoint it is, `{city, name}`) and `waypoint_units` (the units on their way to it: ids), `disband_to`, and `upgrades` with their `upgrade_price`; a land army's `station` (`kind` `none`, `raid`,
@@ -1869,12 +1875,13 @@ given one or holds one)); and each unit's `army`, `garrison`, `army_unit` and `w
 | `plot {x,y,units?,squads?}` | a plot as you know it (`min_level` when units below a level cannot enter; `mana_state` on a plot of yours with a sphere's mana: `counts`, or `requires <tech>`); while visible also yields, defence, culture and the units (under debug reveal each with `ai_type`, the AI's role, and `missions`, its group's orders); with `squads`, every owner's squads there as `[{player, squads}]` (the read-only squad board of a stack; units you cannot see leave their cells empty). On a lair or goody hut, `explore`: the odds for the first of `units` (the selection) that is yours (`view/explore.rs`, below "Lair and goody hut odds") |
 | `group {units}` | the units in detail and the actions: `mission`, `target` (an interface mode, `mode`: go-to, route-to for workers, range attack, the air modes; needs a plot), `command`, `load`, `spell` (a spell cast at a distance: `target_kind`, `targets` `[{target, at, label, info?}]` (`at` is also set on a choice that is a plot's option) and a `cast_at` command; the Discover action of a great person holding a card: `label` "Discover: <card>", `card`, and `why` while it cannot be cast), `promotion`, `upgrade`, `army` (this game's armies: `army` the action, `label`, `help`), each `enabled` or not, each with its `cmd`; a build's `turns` and `cost`; for a worker under a governed civic (docs/WORKS.md) every mission, target, load, automate and command action but Delete, Cast, Promotion, Upgrade and Gift is disabled with `why` the rule (`City States: workers are automated.`), its automations and Stop automation listed so; a great person's unit carries `card_detail` (its card's `tech`, `suit`, `band`, `alignment`, `religion`, `needs` and `needs_one_of` (`{tech, known}`), `known`, `discoverable`, `why`), and every unit of yours in the view its `card`; a unit on its way to a waypoint has its `waypoint_line` (`{name, eta, text}`: "Waypoint: the 2nd Army (3 turns)", `eta` null and "no way" when there is none now); each unit's `sea` (docs/NAVAL.md section 10; null for a land unit on land): `boats`, `range` (its plot's steps from your nearest port), `of` (your team's range, null without a range rule), `out`, `wear`, `turns` (its turns at sea, warships), `free_turns` and `lines` (the panel's words). A unit in boats is offered only skip, sleep, sentry, go-to and the commands the rules leave it the selection's `held` (then no actions). `squads`: your squads on the selection's plot (docs/ENGAGEMENTS.md, "Squads"), in the rules' order, each `{id, num (its number within its body there), body (the army's name, "<city> garrison" or "Loose"), kind ("army", "garrison", "loose"), army, city, auto, places, max_places, cells (9 unit ids or null, row * 3 + lane, row 0 the front; a large unit in both its cells)}`; the Armies screen's army carries its own squads the same way, and every unit of yours in the view its `squad` (`{id, num, cell, auto, dealt}`, null in none). A squad's `dealt` (also in each `squads` entry) is true on a commissioned army's squad (docs/MUSTER.md, section 7): formed at each battle, the squad commands refuse it; a commissioned army's other units are in no squad. A unit whose promotions are automatic is offered no `promotion`. |
 | `path {units,x,y}` | the path preview: nodes with the turn of arrival and moves left, total turns, a war it would declare, whether it ends in an attack; `held` (a held army's move out of an invested city that is no attack: the refusal's words); `sea` (docs/NAVAL.md section 10), null when the path neither goes in boats nor out of range: `boats_from` (the first node index where a selected land unit would be in boats: water where no ship of its team has room for it; 0 when it is in boats now), `boats_moves` (water plots a turn), `boats_turns` (the turns from the first water node's turn of arrival to the last's), `out_from` (the first revealed water node out of your range for a selection the range rule applies to there), `attrition`, `strength` and `lines` (the preview's words; phase 2 adds the seas entered where an enemy you see patrols, and for an attack on a coastal city its harbour; `sea` is then not null) |
+| `reach {units}` | the plots the selection reaches this turn (`plots`, `[x, y]`; `path` to each found in one turn, among the plots you have revealed, out to 8 rings) and those of them whose move is an attack (`attacks`); nothing for a selection that cannot move |
 | `sea {id, units}` | a named sea's panel (docs/NAVAL.md 10; a sea you have revealed a plot of, else `gone`): `name`, `x`, `y`, `plots_text`, `state`, `badge`, `control`, `ours`, `theirs`, `hold`, `sides` (`{label, own, strength, ships, note, party}`), `now`, `if_they` / `if_you` (`{title, lines}` or null), `send` (with warships of yours among `units`: `{label, here, turns, x, y, result, units, enabled, why}`; else null) |
 | `place_menu {spell, x, y}` | a placed world spell's menu on a plot (`view/place.rs`; refused for a plot that is not one of its targets now): `title`, `x`, `y`, `where`, `rows` (one per mana type: `target`, `bonus`, `name`, `owned` ("You own: N."), `passive` (lines; empty: none), `promotions` (tier I to III: `promotion`, `type`, `name`, `tier`, `needs`, `free`, `spells` `[{spell, name, help}]`)) |
 | `route_offers {unit}` | Trade's Establish dialog of a Caravan of yours (docs/TRADE.md 9): `{unit, origin, enabled, why, limits, offers: [{city, name, owner, civ, foreign, length, pay_x100, pay, dest_pay_x100, seas: [{id, name, state, text}], text, segments, cargo: {options: [{bonus, name, class, premium, only_copy, text, warn}], preselect, halves} | null, cmd}], empty, refits: [{route, title, line, why, cargo, cmd}]}`, by pay; a unit that is not a Caravan is `invalid`. The view's `trade` (`{limits, routes, into, lines}`), the units' `caravan` and the city query's `routes` carry the rest. |
 | `seas` | the Seas screen: `{seas: [{id, name, x, y, state, badge, control, ours, theirs, enemy, ports, lanes, lanes_cut}]}` |
-| `combat {units,x,y}` | the attack preview: attacker, defender, odds of winning and of retreating (per mille), strengths, the modifiers of both sides. Under engagement combat, for land units attacking a land plot that holds a defender: `engagement: true`, `defenders` (their number), `declare_war_team` and `on_arrival`. An attack the selection can launch now (the plot is next to it and some unit on its plot can attack the plot now): `on_arrival: false`, `valid: true`, `pool` the units on its plot that can (other armies and the garrison there included). Otherwise (a go-to that ends in an attack, units that have used their moves or their attack): `on_arrival: true`, the duel's `valid` and odds kept, `pool` the selected units that could fight there once they can attack it. The duel's odds and strengths of the strongest pair stay beside them (the forecast of a battle is `engage_preview`'s). Ships, air units and the option off: the duel's preview. The sea (docs/NAVAL.md): each side's details carry `sea_wear` (a warship's wear, negative percent), and `defender_in_boats` with `embarked_strength` says the defender fights in boats |
-| `engage_preview {army \| units \| from, to, squad?}` | engagement combat: the plan of an attack (the battle screens' plan) by `squad` (else the strongest squad that can attack; `squads`: the attacking squads that can, `{squad, number, body, formation}`; `squad`: the index of the one the plan fights with; `def_squad`: `{squad, number}`, the defenders' squad as the real fight picks it), in the battle log's shapes (`assets/app/battle_log.js`'s header lists what the screens read): `plot` and `from`, the `ground` and its rules, `params` (the rule values the screens word), both sides' `slots` and why and their `lanes`, `sides`, `fighters` (the pool, then the defenders you see, each in its cell or `lane` null: its A and Dv, HP, speed, actions per row, spell, dodge, crit bonus, size and specials), `formation` (the attacking squad in its cells), `auto_formation` (the strongest squad's), `reserve` (the pool's units not in it), `def_formation` and `def_reserve` (the defending squad in its cells, as the real fight picks it, and the rest on the plot), `starving` (`[{b, pct}]`: the fighters you see starving in an invested city, docs/SIEGES.md, and the percent change of the damage they deal), `forecast` (`runs` battles of the real resolver on a private RNG seeded from the plan, never the game's: `lost_x100` and `escaped_x100` per side, `line_wiped_permille`, `plot_falls_permille`, `attackers_wiped_permille`, `attackers_win_permille` (the defenders lose the battle), and `per` fighter its `fall_pct` and `escape_pct`), `declare_war` (the team the attack declares war on), `errors`. A squad that cannot attack there gets the plan of the strongest squad, `forecast` null and why in `errors`; a plot you do not see, one not next to the attackers, or an attack the rules refuse has no plan: the reply is `errors` and `declare_war` alone. Refused without the option |
+| `combat {units,x,y}` | the attack preview: attacker, defender, odds of winning and of retreating (per mille), strengths, the modifiers of both sides. Under engagement combat, for land units attacking a land plot that holds a defender: `engagement: true`, `defenders` (their number), `declare_war_team` and `on_arrival`. An attack the selection can launch now (the plot is next to it and some unit on its plot can attack the plot now): `on_arrival: false`, `valid: true`, `pool` the units on its plot that can (other armies and the garrison there included). Otherwise (a go-to that ends in an attack, units that have used their moves or their attack): `on_arrival: true`, the duel's `valid` and odds kept, `pool` the selected units that could fight there once they can attack it. The duel's odds and strengths of the strongest pair stay beside them (the forecast of a battle is `engage_preview`'s). Ships and air units: the duel's preview. The sea (docs/NAVAL.md): each side's details carry `sea_wear` (a warship's wear, negative percent), and `defender_in_boats` with `embarked_strength` says the defender fights in boats |
+| `engage_preview {army \| units \| from, to, squad?}` | engagement combat: the plan of an attack (the battle screens' plan) by `squad` (else the strongest squad that can attack; `squads`: the attacking squads that can, `{squad, number, body, formation}`; `squad`: the index of the one the plan fights with; `def_squad`: `{squad, number}`, the defenders' squad as the real fight picks it), in the battle log's shapes (`assets/app/battle_log.js`'s header lists what the screens read): `plot` and `from`, the `ground` and its rules, `params` (the rule values the screens word), both sides' `slots` and why and their `lanes`, `sides`, `fighters` (the pool, then the defenders you see, each in its cell or `lane` null: its A and Dv, HP, speed, actions per row, spell, dodge, crit bonus, size and specials), `formation` (the attacking squad in its cells), `auto_formation` (the strongest squad's), `reserve` (the pool's units not in it), `def_formation` and `def_reserve` (the defending squad in its cells, as the real fight picks it, and the rest on the plot), `starving` (`[{b, pct}]`: the fighters you see starving in an invested city, docs/SIEGES.md, and the percent change of the damage they deal), `forecast` (`runs` battles of the real resolver on a private RNG seeded from the plan, never the game's: `lost_x100` and `escaped_x100` per side, `line_wiped_permille`, `plot_falls_permille`, `attackers_wiped_permille`, `attackers_win_permille` (the defenders lose the battle), and `per` fighter its `fall_pct` and `escape_pct`), `declare_war` (the team the attack declares war on), `errors`. A squad that cannot attack there gets the plan of the strongest squad, `forecast` null and why in `errors`; a plot you do not see, one not next to the attackers, or an attack the rules refuse has no plan: the reply is `errors` and `declare_war` alone. |
 | `battle_log {report}` | engagement combat: a battle's report with its full log as the battle screens replay it (`report` is the report's id: `id` is the envelope's): `battle_log.js`'s header lists every member (among them `tactics`, each side's battle tactic, and a starving side's `Starvation` event before the battle). Only for a battle you fought on a side (or under debug reveal), while its log is kept (the current and previous turn's battles and the last `ENGAGEMENT_REPORT_LOGS_KEPT`): else `gone`. Your side shows its real owners, the other side the owners you saw (hidden nationality). `events` are what the battle shows (the opening at round 0: units that sat out afraid, defensive strikes; then every action, one unit at a time, with its hits, heals, knock-backs and escapes), `after` what it did after (XP, heals, kill effects, flight, the move in), `outcome` whether the plot fell and each side's line by fate |
 | `battle_reports` | engagement combat: `{reports}`, your kept battle reports as summaries, newest first (`battle_log.js`'s header lists a summary: where, when, the sides with what each committed and lost, the outcome, `has_log`) |
 | `city {city}` | the city screen of one of your cities: plots (with `can_work`, and `can_alter`: a click on it does something, `do_task TASK_CHANGE_WORKING_PLOT`, the rules' `city_can_alter_working_plot`; the centre automates the citizens), specialists (with `plus` and `minus`: what `do_task TASK_CHANGE_SPECIALIST` accepts now), yields, `commerces` (each with its `rate`, the empire's `percent` and its parts: `rates`, `specialists`, `buildings`, `religions`, `empire`, `process`, `modifier`), `next_worker` (who a click on a plot the city does not work takes: `{idle}`, `{specialist}` or `{plot}`; null for nobody), happiness, health, buildings, hurry, emphasis, queue (a muster pick, docs/MUSTER.md, with `muster`, its army's name, and `muster_army`), the buildable list with cost and turns and, for an entry that cannot be started now (`enabled` false), `why`: the first check of the rules' gate that refuses it (ffh-core's `city::refusal`, worded in `view::refusal`: `Cities: 1 of 8.`, `Requires Bronze Working.`, `Requires Copper in this city.`, `Already in the production queue.`, `Requires a unit of level 6: highest is 1.`), shown in the entry's tooltip; `army_garrison` (the units of its garrison: ids); `waypoint` (docs/ARMIES.md, "Waypoints": `kind` `none`, `army` with `army`, or `plot` with `x`, `y`; its `name`; `governed`: only the units of empire orders follow it; `choices`: the armies and fleets it may name now, `{army, name, fleet}`); `governance` (docs/GOVERNORS.md: the city's entry of the `governors` query without the card, with `government`, `civics_govern` and `toggle_why`, the reason `govern_city` would refuse the toggle). Raids (docs/RAIDS.md, section 8): `raid` (as the view's city tiles') and `sally` (`{posture, options: [{name, label, text}], rule}`). |
@@ -1936,16 +1943,19 @@ second draw excludes all copies of the first result. The odds treat the RNG as u
 Civ4 answers some rules questions with popups for a human. `ffh-play` keeps the C++ timing:
 
 * **Deferred** (answered at your next control point, like an unanswered C++ popup): choosing
-  production for an idle city, events, diplomatic votes, the research choice. They are listed by
-  `pending()` and answered with `push_order`, `event`, `vote`, `research`. An event popup is
+  production for an idle city, events, diplomatic votes, the secretary general's election, the
+  research choice, a city perk (docs/SPECIALTIES.md). They are listed by `pending()` and answered
+  with `push_order`, `event`, `vote`, `election`, `research`, `choose_specialty`. An event popup is
   checked when it is shown (it is dropped if none of its choices is possible then); once shown
   it stays until you answer it, even while your own actions make its choices impossible for a
   while (C++ event popups are modal). Ending the turn with
   any open needs `force`; then open events are dropped, votes stay (they abstain after Civ4's
   extra turn) and empty research takes Civ4's automatic pick after turn 4.
 * **Blocking** (answered during the rules call that asks, through the session's `Answerer`):
-  a free tech, keeping or abandoning an acquired city, the secretary general's election, a deal
-  offered to you, founding a religion. Each offers the C++ popup's options and the advisor's
+  a free tech, keeping, razing, returning or making a vassal of a conquered city, keeping or
+  disbanding a city acquired otherwise, taking control of the Infernals or Mercurians you
+  summoned, a deal or an allied loan offered to you, a crusade's spoils draft, a free promotion
+  or resource (the cards), a lair's outcome (`decision.rs`, `DecisionKind`). Each offers the C++ popup's options and the advisor's
   pick. A decision's `reminders` (`[{key, name, text, with}]`) are the keywords it names, shown as
   chips under its text.
   An answerer that implements `ask_with` can run the queries meanwhile (through the
@@ -2056,7 +2066,7 @@ These hold for every request and reply of the protocol (design §4.1):
   hard-coded C++ enums included (an `activity` is `2`, not `"ACTIVITY_SLEEP"`); `ffh-play names`
   (later `/api/data`) maps them back. Where a type is optional, `null` or `-1` means none. A name
   of the wrong kind is refused (`unknown UnitType "TECH_X"`).
-* **Kinds** with names: all 61 info tables, the 6 GlobalTypes lists without a table, and 15
+* **Kinds** with names: all 66 info tables, the 6 GlobalTypes lists without a table, and 15
   hard-coded C++ enums (activities, orders, tasks, player options, tradeable items, ...).
 * **Vote choices** are what the Civ4 vote popup offers: `YES`, `NO`, `NEVER`, `ABSTAIN` (also
   `PLAYER_VOTE_YES`, ..., or the values -2, -3, -5, -4), or, in a team vote (secretary general,
@@ -2097,7 +2107,8 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   deltas, markup, state and Civ4's group cycle, the hotkeys, the tech tree's layout, the API layer
   against a fake `fetch`, the battle screens' log folding, log lines, a formation's cells, the
   tactics' names, a starving side's line and the ground's words over the battle fixture, the watch screen's snap: each action's timing plan,
-  the shade, the roles and their poses) are tested in `crates/ffh-play/assets/test/*.test.mjs`.
+  the shade, the roles and their poses) are tested in `crates/ffh-play/assets/test/*.test.mjs`,
+  and the static site's page side in `crates/ffh-web/site/test/*.test.mjs` (docs/WEB.md).
 * `web-api-smoke.mjs [--turns 20] [--seed 5] [--world WORLDSIZE_TINY] [--opponents 2] [--url URL]
   [--keep] [--verbose]` starts `target/release/ffh-play serve --port 0` (or `--bin`), checks the
   page and its modules are served, plays the turns as the page does (popups, research,
@@ -2285,16 +2296,21 @@ did.
   such slot: it is an AI-only game.
 * An observed game shows the units' moves turn by turn: what moved during a turn shows at its
   end, with the turn's fights and captures marked on the map (not each move as it happens).
-* Located messages: only combat (killed, died attacking, fled, withdrew) and cities captured or
-  razed carry their plot; the other messages are listed without one.
+* Located messages: combat (killed, died attacking, fled, withdrew), cities captured or razed, and
+  the messages of the systems added since FFH2 (armies and muster, sieges, raids, trade, outposts
+  and the sea, cards and world rituals, Armageddon's lifeboats) carry their plot; FFH2's other
+  messages (city turns, events, diplomacy, techs) are listed without one.
 * The keys of the interface modes (go to, route to, the targeted missions) are written into
-  ffh-play from Civ4's `CIV4InterfaceModeInfos.xml` (not vendored); the other orders' keys are read
-  from the vendored XML.
+  ffh-play from Civ4's `CIV4InterfaceModeInfos.xml` (`view/hotkeys.rs`, `INTERFACE_MODES`; not in
+  the game data); the other orders' keys are read from the game data (`data/json`: missions,
+  commands, builds and automations).
 * The autosave at each turn boundary adds about half to the time of an AI turn on a standard
   map (`ffh-play bench`: `Game::save` and the file write, about 7-8 ms a turn against 17 ms of
   `update()`); it is the session's largest cost (its other work is about 0.2%).
-* AI players never offer you deals or ask anything (ffh-ai) except allied loans (crusade games);
-  you propose. The trade screen shows
+* AI players offer you only peace (at war for more than 10 turns, when they want it), a resource
+  trade (ffh-ai `offers.rs`, each on its leader's contact cadence), becoming your vassal or
+  capitulating (`vassals.rs`) and allied loans (crusades); they make no demands or other
+  requests (Civ4's other `AI_doDiplo` contacts). The trade screen shows
   an AI's whole gold and gold rate as what it can give (Civ4's AI caps it; that AI code is not
   ported), and Civ4's AI refusals ("we don't want to trade that") are mostly not ported either.
 * A path preview for part of a stack uses the whole stack's speed (`approximate: true`).
@@ -2302,18 +2318,8 @@ did.
   improvement, not the one you last saw).
 * Automated groups do not count as ready.
 * Civ4 ends your turn by itself when nothing is left to move; here you always end it.
-* Messages Civ4 sends only to some players (wars between others, captured or razed cities) are
-  recognized by their text and shown under Civ4's condition (you met both teams, you revealed
-  the city); event world news are not shown yet, as their sender is not recorded. When FfH moves
-  you to another slot during the turn processing, the old slot's messages from just before the
-  move are lost (the log has no marker at the move yet, design P7).
-* A checked build (debug assertions) panics in ffh-core when the Syliven's Perfect Lyre is taken
-  out of a city (a human-only spell) and dropped again: the wonder is counted as built once more
-  each time (as in C++, which only asserts). Reported to ffh-core's owners; release builds play
-  on.
-* Human-only popups without a rules hook (Kuriotates settlements, the raze popup's gift button,
-  telling disband from raze, taking control of the Infernals or Mercurians you summoned): see
-  design §5.2 and P7. To play the Infernals or Mercurians, take over their slot from an AI save.
+* When FfH moves you to another slot during the turn processing, the old slot's messages from
+  just before the move are lost (the log has no marker at the move yet, design P7).
 
 ## Checklist: a new `Controller` hook
 

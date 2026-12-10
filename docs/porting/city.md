@@ -13,12 +13,15 @@ Each file was compared line by line with the C++ in the audit wave. Citizen-assi
 
 | file | C++ lines | methods | ported |
 |---|---:|---:|---:|
-| `production.rs` | 2149 | 89 | 89 |
-| `turn.rs` | 2446 | 29 | 29 |
-| `citizens.rs` | 2355 | 124 | 124 |
-| `buildings.rs` | 1896 | 70 | 70 |
-| `yields_culture.rs` | 1902 | 103 | 103 |
-| **total** | 10748 | 415 | 415 |
+| `production.rs` | 2149 | 89 | 86 |
+| `turn.rs` | 2446 | 29 | 28 |
+| `citizens.rs` | 2355 | 124 | 123 |
+| `buildings.rs` | 1896 | 70 | 65 |
+| `yields_culture.rs` | 1902 | 103 | 89 |
+| **total** | 10748 | 415 | 391 |
+
+"ported" leaves out the 24 methods since removed (no callers, crime, espionage, Civ4's trade
+routes, rank caches); their rows say so.
 
 `city_area` covers two C++ functions (`area()` and `getArea()`), so the C++ function count is one
 higher than the Rust method count.
@@ -46,11 +49,9 @@ higher than the Rust method count.
 - **`&self` vs `&mut self`** follows what the C++ body does, not only its `const`:
   `hasShrine`, `canContinueProduction` and `getProductionExperience` are non-const in C++ but
   pure, so they take `&self`. Anything that writes state or draws from the RNG is `&mut self`.
-  `invalidate*RankCache` keep `&mut self` (non-const in C++).
-- **Rank caches.** C++ caches `findPopulationRank` / `find*RateRank` in `mutable` members written
-  from `const` methods. In `City` they are `CacheI32` / `CacheBool` (`Cell`-like `get`/`set`,
-  backed by relaxed atomics so `Game` stays `Sync`), so these methods keep `&self`. The cache is
-  real state (a stale value would be observable), so port the caching, not a recomputation.
+- **Ranks.** C++ caches `findPopulationRank` / `find*RateRank` in `mutable` members written
+  from `const` methods. Here they are computed when asked (`&self`, no cache; reads write
+  nothing), so the rank-cache members and `invalidate*RankCache` are gone.
 - **Ported bodies** follow the C++ line by line but omit `FAssert`s, UI dirty bits
   (`setInfoDirty`, `setLayoutDirty`, interface dirty bits, `plotAction(PUF_makeInfoBarDirty)`)
   and other pure UI. `AI_setAssignWorkDirty(true)` is `city.ai_assign_work_dirty = true`.
@@ -72,15 +73,18 @@ higher than the Rust method count.
 
 ## The `City` struct (`mod.rs`)
 
-183 fields: 174 of `CvCity`'s 179 data members (C++ order and names, `m_iFooBar` -> `foo_bar`)
-and 9 `CvCityAI` bookkeeping fields. Omitted members are pure graphics/UI: `m_bWallOverride`,
-`m_bInfoDirty`, `m_bLayoutDirty`, `m_kWallOverridePoints`, `m_iCitySizeBoost` (only used by
-`getVisibleBuildings`).
+195 fields: 160 of `CvCity`'s 179 data members (C++ order and names, `m_iFooBar` -> `foo_bar`),
+9 `CvCityAI` bookkeeping fields, and 26 fields of this game's own rules (`legion_civ`, the
+siege and guard fields, and the block after the AI fields: waypoint, governors, specialties,
+building tiers, outposts, raids, ...). Omitted members that are pure graphics/UI:
+`m_bWallOverride`, `m_bInfoDirty`, `m_bLayoutDirty`, `m_kWallOverridePoints`,
+`m_iCitySizeBoost` (only used by `getVisibleBuildings`). Members gone with removed rules:
+crime, Civ4's trade routes (`trade_route`, `trade_cities`), espionage
+(`espionage_happiness_counter`, `espionage_defense_modifier`, `espionage_visibility`) and the
+eight rank-cache members.
 
 Notable representations: `maintenance`, `commerce_rate` and `culture` hold the C++ times-100
-values; `trade_cities: Vec<Option<CityId>>` (`MAX_TRADE_ROUTES` slots; read through
-`city_trade_city`, which drops ids of cities that no longer exist, like C++ `getCity(IDInfo)`);
-`order_queue: Vec<OrderData>` head first (`City::head_order()`); `building_original_owner:
+values; `order_queue: Vec<OrderData>` head first (`City::head_order()`); `building_original_owner:
 IdxVec<BuildingType, Option<PlayerId>>`, `building_original_time` uses `MIN_INT` for none;
 `civ: Option<CivilizationType>` is FFH's `m_iCiv` (`getTrueCivilizationType` /
 `setCivilizationType`). FFH's `m_iCrime` is gone (no crime in this game).
@@ -115,7 +119,7 @@ bumps the culture emphasize count, which only the AI reads).
 
 ### `production.rs`
 
-89 methods, all ported; 2149 lines of C++.
+89 methods: 86 ported, 3 removed; 2149 lines of C++.
 
 | C++ function | C++ lines (CvCity.cpp) | count | Rust | status |
 |---|---|---:|---|---|
@@ -211,7 +215,7 @@ bumps the culture emphasize count, which only the AI reads).
 
 ### `turn.rs`
 
-29 methods, all ported; 2446 lines of C++.
+29 methods: 28 ported, 1 removed; 2446 lines of C++.
 
 | C++ function | C++ lines (CvCity.cpp) | count | Rust | status |
 |---|---|---:|---|---|
@@ -247,7 +251,7 @@ bumps the culture emphasize count, which only the AI reads).
 
 ### `citizens.rs`
 
-124 methods, all ported; 2355 lines of C++.
+124 methods: 123 ported, 1 removed; 2355 lines of C++.
 
 | C++ function | C++ lines (CvCity.cpp) | count | Rust | status |
 |---|---|---:|---|---|
@@ -378,7 +382,7 @@ bumps the culture emphasize count, which only the AI reads).
 
 ### `buildings.rs`
 
-70 methods, all ported; 1896 lines of C++.
+70 methods: 65 ported, 5 removed; 1896 lines of C++.
 
 | C++ function | C++ lines (CvCity.cpp) | count | Rust | status |
 |---|---|---:|---|---|
@@ -455,7 +459,7 @@ bumps the culture emphasize count, which only the AI reads).
 
 ### `yields_culture.rs`
 
-103 methods, all ported; 1902 lines of C++.
+103 methods: 89 ported, 14 removed; 1902 lines of C++.
 
 | C++ function | C++ lines (CvCity.cpp) | count | Rust | status |
 |---|---|---:|---|---|
@@ -509,11 +513,11 @@ bumps the culture emphasize count, which only the AI reads).
 | `changeYieldRateModifier(YieldTypes eIndex, int iChange)` | 8143-8167 | 25 | `city_change_yield_rate_modifier` | ported |
 | `changePowerYieldRateModifier(YieldTypes eIndex, int iChange)` | 8178-8202 | 25 | `city_change_power_yield_rate_modifier` | ported |
 | `changeBonusYieldRateModifier(YieldTypes eIndex, int iChange)` | 8213-8237 | 25 | `city_change_bonus_yield_rate_modifier` | ported |
-| `totalTradeModifier(CvCity* pOtherCity) const` | 8248-8277 | 30 | `city_total_trade_modifier` | ported |
-| `getPopulationTradeModifier() const` | 8279-8282 | 4 | `city_population_trade_modifier` | ported |
-| `getPeaceTradeModifier(TeamTypes eTeam) const` | 8284-8302 | 19 | `city_peace_trade_modifier` | ported |
-| `getBaseTradeProfit(CvCity* pCity) const` | 8304-8314 | 11 | `city_base_trade_profit` | ported |
-| `calculateTradeProfit(CvCity* pCity) const` | 8316-8324 | 9 | `city_calculate_trade_profit` | ported |
+| `totalTradeModifier(CvCity* pOtherCity) const` | 8248-8277 | 30 | -- | removed (caravan trade routes replace Civ4's, docs/TRADE.md) |
+| `getPopulationTradeModifier() const` | 8279-8282 | 4 | -- | removed (caravan trade routes) |
+| `getPeaceTradeModifier(TeamTypes eTeam) const` | 8284-8302 | 19 | -- | removed (caravan trade routes) |
+| `getBaseTradeProfit(CvCity* pCity) const` | 8304-8314 | 11 | -- | removed (caravan trade routes) |
+| `calculateTradeProfit(CvCity* pCity) const` | 8316-8324 | 9 | -- | removed (caravan trade routes) |
 | `calculateTradeYield(YieldTypes eIndex, int iTradeProfit) const` | 8327-8337 | 11 | `city_calculate_trade_yield` | ported |
 | `setTradeYield(YieldTypes eIndex, int iNewValue)` | 8340-8356 | 17 | `city_set_trade_yield` | ported |
 | `getExtraSpecialistYield(YieldTypes eIndex, SpecialistTypes eSpecialist) const` | 8367-8374 | 8 | `city_extra_specialist_yield` | ported |
@@ -546,21 +550,21 @@ bumps the culture emphasize count, which only the AI reads).
 | `changeCultureTimes100(PlayerTypes eIndex, int iChange, bool bPlots, bool bUpdatePlotGroups)` | 9213-9216 | 4 | `city_change_culture_times100` | ported |
 | `getRevoltTestProbability() const` | 9235-9253 | 19 | `city_revolt_test_probability` | ported |
 | `isRevealed(TeamTypes eIndex, bool bDebug) const` | 9290-9303 | 14 | `city_is_revealed` | ported |
-| `setEspionageVisibility(TeamTypes eIndex, bool bNewValue, bool bUpdatePlotGroups)` | 9345-9358 | 14 | `city_set_espionage_visibility` | ported |
-| `updateEspionageVisibility(bool bUpdatePlotGroups)` | 9360-9404 | 45 | `city_update_espionage_visibility` | ported |
+| `setEspionageVisibility(TeamTypes eIndex, bool bNewValue, bool bUpdatePlotGroups)` | 9345-9358 | 14 | -- | removed (espionage removed, docs/PORTING.md) |
+| `updateEspionageVisibility(bool bUpdatePlotGroups)` | 9360-9404 | 45 | -- | removed (espionage removed) |
 | `setHasReligion(ReligionTypes eIndex, bool bNewValue, bool bAnnounce, bool bArrows)` | 10688-10810 | 123 | `city_set_has_religion` | ported |
 | `processVoteSourceBonus(VoteSourceTypes eVoteSource, bool bActive)` | 10813-10876 | 64 | `city_process_vote_source_bonus` | ported |
-| `getTradeCity(int iIndex) const` | 10996-11001 | 6 | `city_trade_city` | ported |
-| `getTradeRoutes() const` | 11004-11017 | 14 | `city_trade_routes` | ported |
-| `clearTradeRoutes()` | 11020-11036 | 17 | `city_clear_trade_routes` | ported |
-| `updateTradeRoutes()` | 11040-11123 | 84 | `city_update_trade_routes` | ported |
+| `getTradeCity(int iIndex) const` | 10996-11001 | 6 | -- | removed (caravan trade routes replace Civ4's, docs/TRADE.md) |
+| `getTradeRoutes() const` | 11004-11017 | 14 | -- | removed (caravan trade routes) |
+| `clearTradeRoutes()` | 11020-11036 | 17 | -- | removed (caravan trade routes) |
+| `updateTradeRoutes()` | 11040-11123 | 84 | -- | removed (caravan trade routes) |
 | `doCulture()` | 11803-11817 | 15 | `city_do_culture` | ported |
 | `doPlotCulture(bool bUpdate, PlayerTypes ePlayer, int iCultureRate)` | 11820-11886 | 67 | `city_do_plot_culture` | ported |
 | `doReligion()` | 12145-12215 | 71 | `city_do_religion` | ported |
 | `hasShrine(ReligionTypes eReligion)` | 13693-13711 | 19 | `city_has_shrine` | ported |
-| `invalidatePopulationRankCache()` | 13713-13716 | 4 | `city_invalidate_population_rank_cache` | ported |
-| `invalidateYieldRankCache(YieldTypes eYield)` | 13718-13735 | 18 | `city_invalidate_yield_rank_cache` | ported |
-| `invalidateCommerceRankCache(CommerceTypes eCommerce)` | 13737-13752 | 16 | `city_invalidate_commerce_rank_cache` | ported |
+| `invalidatePopulationRankCache()` | 13713-13716 | 4 | -- | removed (ranks are computed when asked) |
+| `invalidateYieldRankCache(YieldTypes eYield)` | 13718-13735 | 18 | -- | removed (ranks are computed when asked) |
+| `invalidateCommerceRankCache(CommerceTypes eCommerce)` | 13737-13752 | 16 | -- | removed (ranks are computed when asked) |
 | `getExtraSpecialistCommerce(CommerceTypes eIndex) const` | 14720-14728 | 9 | `city_extra_specialist_commerce` | ported |
 | `getExtraSpecialistCommerce(CommerceTypes eIndex, SpecialistTypes eSpecialist) const` | 14730-14733 | 4 | `city_extra_specialist_commerce_by_specialist` | ported |
 
@@ -596,7 +600,6 @@ bits aside) are field accesses on `self.cities[c]`. A `changeFoo(iChange)` of th
 | `hurry_anger_modifier` | `getHurryAngerModifier` |
 | `heal_rate` | `getHealRate`, `changeHealRate` |
 | `espionage_health_counter` | `getEspionageHealthCounter`, `changeEspionageHealthCounter` |
-| `espionage_happiness_counter` | `getEspionageHappinessCounter`, `changeEspionageHappinessCounter` |
 | `fresh_water_good_health` | `getFreshWaterGoodHealth` |
 | `fresh_water_bad_health` | `getFreshWaterBadHealth` |
 | `feature_good_health` | `getFeatureGoodHealth` |
@@ -687,9 +690,7 @@ bits aside) are field accesses on `self.cities[c]`. A `changeFoo(iChange)` of th
 | `culture` | `getCultureTimes100` |
 | `num_revolts` | `getNumRevolts`, `changeNumRevolts` |
 | `ever_owned` | `isEverOwned`, `setEverOwned` |
-| `trade_route` | `isTradeRoute`, `setTradeRoute` |
 | `revealed` | `setRevealed` |
-| `espionage_visibility` | `getEspionageVisibility` |
 | `name` | `getNameKey` |
 | `script_data` | `getScriptData`, `setScriptData` |
 | `no_bonus` | `getNoBonusCount` |
@@ -714,7 +715,6 @@ bits aside) are field accesses on `self.cities[c]`. A `changeFoo(iChange)` of th
 | `unit_combat_free_experience` | `getUnitCombatFreeExperience`, `changeUnitCombatFreeExperience` |
 | `free_promotion_count` | `getFreePromotionCount`, `changeFreePromotionCount` |
 | `specialist_free_experience` | `getSpecialistFreeExperience`, `changeSpecialistFreeExperience` |
-| `espionage_defense_modifier` | `getEspionageDefenseModifier`, `changeEspionageDefenseModifier` |
 | `working_plot` | `isWorkingPlot` |
 | `num_real_building` | `getNumRealBuilding` |
 | `num_free_building` | `getNumFreeBuilding` |
@@ -750,7 +750,9 @@ bits aside) are field accesses on `self.cities[c]`. A `changeFoo(iChange)` of th
   clears the AI bookkeeping fields again after `init` has run (e.g. an
   `ai_choose_production_dirty` set by `setPopulation` for an AI owner).
 - `setPlotRadius`: the loop that frees worked outer plots tests `iNewValue < getPlotRadius()`
-  after `m_iPlotRadius = iNewValue`, so it never runs.
+  after `m_iPlotRadius = iNewValue`, so it never runs. Not kept: `city_set_plot_radius` tests
+  before the assignment (2026-10-28), so a shrinking city stops working plots outside its radius,
+  and it also moves the plots' city-radius counts.
 - `setNumFreeBuilding` calls `processBuilding(eIndex, iNewValue - iOldNumBuilding)` (new free
   count minus old total count), not the change in `getNumBuilding` (kept as is).
 - `AI_getEmphasizeCommerceCount` returns `count > 0` (a bool as int); `AI_isEmphasizeCommerce`
@@ -761,8 +763,10 @@ bits aside) are field accesses on `self.cities[c]`. A `changeFoo(iChange)` of th
   health setter).
 - `processBuilding` adds the building's `ModifyGlobalCounter` to the FFH global counter without
   multiplying by `iChange`, so removing such a building raises the counter again; `kill`
-  subtracts it explicitly before removing each building. `kill` also clears trade routes
-  (UNOFFICIAL_PATCH).
+  subtracts it explicitly before removing each building. Not kept: here the change is
+  multiplied by `change` (2026-10-28), so removal undoes it and `city_kill_as` subtracts
+  nothing. `kill` also clears trade routes (UNOFFICIAL_PATCH); here `routes_on_city_gone` ends
+  this game's caravan routes (docs/TRADE.md, 3.4).
 - `doGrowth` halts growth through `AI_stopGrowth` for every owner (humans set the emphasize
   flags with `TASK_SET_EMPHASIZE`).
 - `getProductionModifier(UnitTypes)` is not clamped at 0 in FFH (the building / project

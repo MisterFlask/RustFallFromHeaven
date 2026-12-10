@@ -4,11 +4,23 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 
 | Section | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [City buildings](#city-buildings) | 68 | 2 | 41 | 16 | 2 | 7 |  |
-| [World wonders](#world-wonders) | 30 |  | 5 | 14 | 9 | 2 |  |
-| [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 |  | 3 | 2 | 1 | 7 | 21 |
+| [City buildings](#city-buildings) | 68 | 3 | 50 | 12 | 2 | 1 |  |
+| [World wonders](#world-wonders) | 30 |  | 10 | 12 | 6 | 2 |  |
+| [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 |  | 5 | 3 | 1 | 4 | 21 |
 | [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 38 | 9 |  | 5 | 2 | 13 | 9 |
-| [Projects and rituals](#projects-and-rituals) | 17 | 2 |  |  | 4 | 11 |  |
+| [Projects and rituals](#projects-and-rituals) | 18 | 2 |  |  | 4 | 12 |  |
+
+**Currency (2026-12-10, `cc57295`).** Current at `cc57295`: the list of entries (Hyborem's
+Contract added; the 21 world rituals are in spells.md), crime removed from every entry (no crime
+since `64585a09`), the route buildings (docs/TRADE.md: route origins and route pay, valued by
+`caravans::building_value`), the guard buildings (Palisade, Walls, Wall of Stone and the palaces,
+docs/SIEGES.md; the fortification demand, `fortify.rs`), the Tower of Mastery, the four towers and
+the Altar of the Luonnotar (lifeboat wonders, no victory, since 2026-12-06), Birthright Regained,
+the Stable, Elder Council and Herbalist, the Blasting Workshop and the Arena, and the AI of the 19
+buildings `code_effects.rs` values (since 2026-10-27). The table counts the grades as the entries
+give them. The prose and AI grades of the other entries were written at `dd4bd0f` (2026-10-22)
+and not re-verified against the Phase 8 AI; claims there that a building is "never built" were
+not re-measured.
 
 ## City buildings
 
@@ -26,10 +38,7 @@ extra first strike: a stack of Wood or Iron Golems can arrive next to a city bef
 reacts, and a hidden Clockwork Golem lands its collateral first. It pairs with the Blasting
 Workshop and the Pallens Engine in the same city. Elsewhere it is 180 hammers for nothing.
 
-**AI: Unused.** No field it has is read by `production::generic_building_value` (value 0), no
-other path names it, and Necromancy comes after Writing in the AI's research plan (`tech_plan.rs`
-puts Writing before Mysticism), when a city always has a process to fall back on, so it is never
-built (docs/AI.md lists it among the unique content no AI used).
+**AI: Valued.** Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Hidden for the golems trained there, at 15% of their hammers. Until then no field it has was read (value 0) and it was never built (docs/AI.md listed it among the unique content no AI used); how often it is built now is not measured.
 
 ### Adventurers' Guild (`BUILDING_ADVENTURERS_GUILD`)
 *Unique building, Grigori · 120 hammers · Currency · +2 Adventurer points, +25% great people, +2 XP for land units*
@@ -115,8 +124,9 @@ and the happiness covers a city at its cap; do not send units you cannot afford 
 **AI: Partial.** Built only through `production::enabler_building` (the Swordsman's 4 is exactly
 a third above a Warrior's 3; its own value is 0), `campaign::siege_building` (for the Berserker,
 when no city of ours can train a siege unit), or before Writing as `production::fallback`'s
-quickest building. Arena Battle has no `bAllowAI`, so the rules refuse it to AI players
-(`unit_can_cast`): the AI never fights in its arenas.
+quickest building. Arena Battle is `bAllowAI` 0, kept from the generic casting, but
+`civs/balseraphs.rs::arena` stages games in each Arena city with an unhappy citizen: a slave
+first, else a spare tier-1 unit.
 
 ### Asylum (`BUILDING_ASYLUM`)
 *Religious building, Octopus Overlords · 150 hammers · Mind Stapling, the Overlords in the city and as state religion*
@@ -141,29 +151,26 @@ training its army there.
 ### Basilica (`BUILDING_BASILICA`)
 *Religious building, the Order · 200 hammers · Religious Law, the Order in the city and as state religion*
 
-**What it does.** -40% maintenance in the city, -10 crime, +1 Great Commander point; +1 happy
+**What it does.** -40% maintenance in the city, +1 Great Commander point; +1 happy
 with Social Order. It stacks with the Courthouse.
 
 **Playing it well.** An Order state's second courthouse: worth it in the far, costly cities of a
-wide empire, where 40% of the maintenance is several gold a turn, and not in the capital. Crime
-only matters for the crime-gated random events (bandits, theft, assassination at 10-35 crime).
+wide empire, where 40% of the maintenance is several gold a turn, and not in the capital.
 
 **AI: Valued.** The maintenance saving is read as gold (80 a gold, 160 when finances are short)
-and the commander point at 40 (`production::generic_building_value`); crime is not read.
+and the commander point at 40 (`production::generic_building_value`).
 
 ### Blasting Workshop (`BUILDING_BLASTING_WORKSHOP`)
 *Unique building, Luchuirp · 120 hammers · Sorcery and Fire mana in the city · a golem workshop*
 
 **What it does.** Every unit with the Golem promotion finished in the city gets Fire II
-(`ev_unit_built`), which lets it cast Fireball. Nothing else.
+(`ev_unit_built`). Since 2026-11-05 Fire II's Fireball is a battle spell, cast only with a
+stat sheet's SPELL actions, and golems have none: the promotion gives a golem nothing in battle.
 
-**Playing it well.** The strongest of the three golem workshops: every golem out of the city
-becomes its own artillery, casting a Fireball before the stack attacks. Build it in the golem city
-once a Fire node is connected, together with the Training Yard line there.
+**Playing it well.** In FFH2 the strongest of the three golem workshops (every golem its own
+artillery); here its Fire II does nothing for a golem's battles, so it is not worth building.
 
-**AI: Unused.** Value 0 (no read field) and no other path names it; Sorcery comes after Writing,
-so it is never built (listed as unused in docs/AI.md). A golem with Fire II would cast Fireball like any of our units
-near a target (`magic::before_attack` takes every unit within two plots that can cast).
+**AI: Valued.** Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Fire II for the golems trained there, at 15% of their hammers, though Fire II does nothing in a golem's battle (above). Until then its value was 0 and it was never built (docs/AI.md: unused); how often it is built now is not measured.
 
 ### Breeding Pit (`BUILDING_BREEDING_PIT`)
 *Unique building, Calabim · 120 hammers · no tech · +2 food, 20% food kept, +1 unhealthiness*
@@ -205,9 +212,7 @@ for each type of mana the city has (`ev_unit_built`). The Amurite palace alone g
 trains Adepts, before the caster wave. Three or four free experience is a promotion's worth on
 every Adept, a sphere level sooner.
 
-**AI: Unused.** Value 0 and no other path names it; Sorcery is after Writing, so it is never
-built (docs/AI.md: unused). The Amurites do build the Mage Guild and train casters
-(`civs::unique_casters`), without the Cave.
+**AI: Valued.** Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the experience per mana for the adepts trained there, weighted twice (a caster's levels open its spheres). Until then its value was 0 and it was never built (docs/AI.md: unused); how often it is built now is not measured.
 
 ### Chancel of Guardians (`BUILDING_CHANCEL_OF_GUARDIANS`)
 *Unique building, Elohim · 120 hammers · Priesthood · +25% defense*
@@ -219,8 +224,7 @@ built (docs/AI.md: unused). The Amurites do build the Mage Guild and train caste
 cities and let others break on them. Build it in border cities and train garrisons there, where
 one defender in five gets the Defensive promotion for free.
 
-**AI: Partial.** The 25% is read like Walls (12 points, 75 under threat in
-`production::generic_building_value`: small, so it comes late); the promotion chance is not seen.
+**AI: Valued.** The 25% is read like Walls (12 points, 75 under threat in `production::generic_building_value`); since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the promotion chance on the units trained there.
 
 ### Citadel of Light (`BUILDING_CITADEL_OF_LIGHT`)
 *Unique building, Malakim · 240 hammers · Sorcery · +5% defense and a self-firing fire attack*
@@ -234,10 +238,7 @@ jungle there catches fire about one time in five.
 siege stack every turn and keeps raiders off the improvements. Build it in frontier cities facing
 a likely enemy; it does nothing in the interior.
 
-**AI: Partial.** Only the 5% defense is read (2 points, 15 under threat), so it is built late, as
-a last positive building; the burning is not seen. docs/AI_LOG.md ("Malakim Citadel of Light")
-records a try at valuing it in frontier cities that changed nothing because the Malakim AI never
-researched Sorcery then.
+**AI: Valued.** The 5% defense is read (2 points, 15 under threat); since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the burning is worth 600 while the city is threatened, half (at war) or a quarter (at peace) in a city near a rival civilization, less elsewhere. docs/AI_LOG.md ("Malakim Citadel of Light") records an earlier try in frontier cities that changed nothing because the Malakim AI never researched Sorcery then.
 
 ### Command Post (`BUILDING_COMMAND_POST`)
 *City building · 180 hammers · Military Strategy and an Organized leader · +20% military production, +2 XP for land units*
@@ -257,17 +258,17 @@ AI's Great Commanders do not construct it (`units::great_person_build` builds on
 ### Courthouse (`BUILDING_COURTHOUSE`)
 *City building · 120 hammers · Code of Laws · every civilization but the Calabim (Governor's Manor) · -40% maintenance*
 
-**What it does.** -40% maintenance in the city, -10 crime, +1 happy with Social Order. Organized
+**What it does.** -40% maintenance in the city, +1 happy with Social Order. Organized
 leaders build it at double speed.
 
 **Playing it well.** The answer to FfH's high city maintenance: build it first in distant and
 large cities, where 40% is several gold a turn, and early in a wide empire. In a capital or a
-small nearby city it can wait. Lower crime keeps the bandit and theft events away.
+small nearby city it can wait.
 
 **AI: Valued.** The maintenance saved is read as gold (80 a gold, 160 when finances are short) in
 `production::generic_building_value`, and it counts in a strained empire's escape research
 (`finance::escape_tech`: a tech whose building would cut the empire's maintenance, counted at
-half, by 3 gold or more), which makes Code of Laws the way out of a deficit. Crime is not read.
+half, by 3 gold or more), which makes Code of Laws the way out of a deficit.
 
 ### Demons' Altar (`BUILDING_DEMONS_ALTAR`)
 *Religious building, Ashen Veil · 150 hammers · Infernal Pact, a Temple of the Veil, the Veil in the city and as state religion*
@@ -282,9 +283,7 @@ for a war against a religious enemy (Scourge is +40% against every religion's di
 use the sacrifice for veterans too damaged or obsolete to keep. Its unhappiness makes it a poor pick
 anywhere else.
 
-**AI: Unused.** The only field the generic value reads is its -1 happiness, so its value is
-always negative and it is never built (Infernal Pact is long after Writing). The Sacrifice ability
-has no `bAllowAI`, so the AI could not use it anyway.
+**AI: Partial.** The generic value reads its -1 happiness; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code (+2 experience for demons trained there), which outweighs it only in a city that trains demons. A unit the AI disbands in its city is sacrificed on it (`unflagged::sacrifice`).
 
 ### Desert Shrine (`BUILDING_DESERT_SHRINE`)
 *Unique building, Malakim (replaces the Pagan Temple) · 100 hammers · Mysticism*
@@ -300,15 +299,15 @@ in: their disciples (and the religion's temple units) start two points closer to
 trains disciples). A culture building for `victory::production`.
 
 ### Dungeon (`BUILDING_DUNGEON`)
-*City building · 160 hammers · Masonry · -10 crime, -25% war weariness*
+*City building · 160 hammers · Masonry · -25% war weariness*
 
-**What it does.** -10 crime and -25% war weariness in the city. One choice of the Order-Veil
+**What it does.** -25% war weariness in the city. One choice of the Order-Veil
 religious strife event needs a dungeon.
 
 **Playing it well.** Rarely worth it: build one in a big city that suffers war weariness in a long
-war, or in a city whose crime triggers bandit, theft or assassination events (10-35 crime).
+war.
 
-**AI: Incidental.** Neither crime nor war weariness is read, so its value is 0 and the building
+**AI: Incidental.** War weariness is not read, so its value is 0 and the building
 step never picks it; Masonry comes early, though, so before Writing a city with nothing else to do
 can build it as `production::fallback`'s quickest building.
 
@@ -330,8 +329,8 @@ It does not open the Iron Golem (the Luchuirp's), whatever its class says.
 ### Elder Council (`BUILDING_ELDER_COUNCIL`)
 *City building · 60 hammers · Mysticism · every civilization but the Calabim · +2 research, a Sage slot*
 
-**What it does.** +2 research and a Sage slot. Philosophical leaders build it at double speed.
-Every Infernal city gets one for free.
+**What it does.** +2 research and a Sage slot; needed to train the Mystic (`UNIT_APPRENTICE`,
+2026-12-01). Philosophical leaders build it at double speed. Every Infernal city gets one for free.
 
 **Playing it well.** The cheapest research there is: 60 hammers for 2 beakers pays back fast in
 any city, and the Sage slot is an early source of Great Sages. Build it early in the capital and
@@ -339,7 +338,8 @@ second cities.
 
 **AI: Valued.** The flat research (18 points a beaker) and the slot are read, and as a research
 building it is economy (`production::is_economy_building`), so it is built early and ahead of
-surplus army when finances are strained.
+surplus army when finances are strained. `production::enabler_building` also builds it for the
+Mystic where that unit is a third better than the city's best.
 
 ### Forge (`BUILDING_FORGE`)
 *City building · 250 hammers · Smelting · every civilization but the Khazad (Dwarven Smithy) · +25% hammers*
@@ -360,13 +360,13 @@ connected.
 ### Gambling House (`BUILDING_GAMBLING_HOUSE`)
 *City building · 200 hammers · Mathematics · +3 gold, +1 happy per 10% gold rate*
 
-**What it does.** +3 gold, +1 happy for every 10% of the gold rate, +10% maintenance, +10 crime.
+**What it does.** +3 gold, +1 happy for every 10% of the gold rate, +10% maintenance.
 It costs a quarter under the Gambling Ring resolution, and a Sheaim Planar Gate in the city can
 call Revelers.
 
 **Playing it well.** A happiness building for an empire that runs a high gold rate: at 50% gold it
-is +5 happy, more than any temple. An empire on full research gets little from it; the crime and
-maintenance make it a bad pick in small far cities.
+is +5 happy, more than any temple. An empire on full research gets little from it; the
+maintenance makes it a bad pick in small far cities.
 
 **AI: Partial.** The +3 gold is read (and the extra maintenance as a cost), but not the happiness
 per gold rate (`CommerceHappinesses`), its main effect; whatever happiness it gives depends on the
@@ -376,7 +376,7 @@ slider the finance logic leaves. The AI never proposes or votes for the Gambling
 ### Governor's Manor (`BUILDING_GOVERNORS_MANOR`)
 *Unique building, Calabim (replaces the Courthouse) · 180 hammers · Code of Laws · -20% maintenance, hammers from unhappiness*
 
-**What it does.** -20% maintenance, -10 crime, -25% war weariness, +1 hammer for every unhappy
+**What it does.** -20% maintenance, -25% war weariness, +1 hammer for every unhappy
 citizen, +1 unhappiness, +1 happy with Social Order; needed to train Vampires. Organized leaders
 build it at double speed.
 
@@ -404,17 +404,16 @@ is slow enough that 20% is a real saving. In small, food-poor cities a Smokehous
 the resource (`production::generic_building_value`).
 
 ### Grigori Tavern (`BUILDING_TAVERN_GRIGORI`)
-*Unique building, Grigori (replaces the Tavern) · 250 hammers · Mercantilism · +1 trade route, +1 Adventurer point*
+*Unique building, Grigori (replaces the Tavern) · 250 hammers · Mercantilism · +1 route from the city, +1 Adventurer point*
 
-**What it does.** The Tavern with an Adventurer point instead of a Bard point: +1 trade route,
-+25% trade route yield, +10% maintenance, +5 crime, +1 Adventurer point, +1 happy with
+**What it does.** The Tavern with an Adventurer point instead of a Bard point: the city can be the origin of 1 more
+route (docs/TRADE.md), +25% pay of the routes from it, +10% maintenance, +1 Adventurer point, +1 happy with
 Consumption.
 
 **Playing it well.** As the Tavern, in the core commerce cities; for the Grigori it also feeds
 their Adventurers, so pair it with the Adventurers' Guild.
 
-**AI: Valued.** The trade route (60), the great people point (40) and the maintenance cost are
-read; the 25% trade route yield and the crime are not.
+**AI: Valued.** The route keys (`caravans::building_value`, docs/TRADE.md: one more route at what one of our routes pays now, and the pay percent of the routes from the city), the great people point (40) and the maintenance cost are read.
 
 ### Grove (`BUILDING_GROVE`)
 *City building · 300 hammers · Feral Bond · opens Druids and Beastmasters*
@@ -442,34 +441,35 @@ with the Summoner trait).
 city gets a free copy of it to strike back with, which costs nothing when it dies. The stronger the
 enemy's units, the better the copy.
 
-**AI: Partial.** Only the +1 happy is read (`production::generic_building_value`), so it is built
-as a happiness building; the illusions are not seen; the copies play by their unit type's default AI
-(`units::role_of`) for the turns they last.
+**AI: Valued.** The +1 happy is read (`production::generic_building_value`), and since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the illusions are worth 450 while the city is threatened, less near a rival or at war, a tenth elsewhere at peace. The copies play by their unit type's default AI (`units::role_of`) for the turns they last.
 
 ### Harbor (`BUILDING_HARBOR`)
-*City building · 120 hammers · Fishing, a coastal city · every civilization but the Lanun (Sea Haven) · +50% trade route yield*
+*City building · 120 hammers · Fishing, a coastal city · every civilization but the Lanun (Sea Haven) · +50% route pay*
 
-**What it does.** +50% trade route yield and +1 health from Clam, Crab and Fish. Expansive leaders
+**What it does.** +50% pay of the routes from the city (docs/TRADE.md) and +1 health from Clam, Crab and Fish. Expansive leaders
 build it at double speed. (It gives no food on water tiles; the Lighthouse does.)
 
-**Playing it well.** A trade building for coastal cities with good trade routes (overseas and
-foreign routes, big partners), and a health building where seafood is worked.
+**Playing it well.** A trade building for coastal cities that are the origin of a good route (long,
+foreign, big partners), and a health building where seafood is worked.
 
-**AI: Partial.** Only the seafood health is read, and only where the city has those resources:
-elsewhere its value is 0 and it is not built (before Writing, `production::fallback` can still
-pick it as the quickest building). The trade route yield, its main effect, is
+**AI: Valued.** The seafood health is read where the city has those resources, and since the
+routes (2026-11-21) the route pay percent is too (`caravans::building_value`, docs/TRADE.md: one more route at what one of our routes pays now, and the pay percent of the routes from the city): its main effect, worth what the
+routes from the city pay (one route's pay when it has none). Before, the old trade route yield was
 not read; valuing it was tried and not kept (docs/AI.md, "Value the building effects
 `building_value` ignores").
 
 ### Herbalist (`BUILDING_HERBALIST`)
 *City building · 90 hammers · Agriculture · every civilization but the Infernal · +1 health, faster healing*
 
-**What it does.** +1 health, +1 health from Reagents, units in the city heal 10% more a turn.
+**What it does.** +1 health, +1 health from Reagents, units in the city heal 10% more a turn;
+needed to train the Mender (`UNIT_NOVICE`) and the Lightbringer (2026-12-01).
 
 **Playing it well.** A cheap early health building, and a hospital for the city where wounded
 stacks return; build it before the city hits its health cap.
 
-**AI: Valued.** Health and healing are both read (`production::generic_building_value`).
+**AI: Valued.** Health and healing are both read (`production::generic_building_value`), and
+`production::enabler_building` builds it for the Mender or Lightbringer where one is a third better
+than the city's best.
 
 ### Hunting Lodge (`BUILDING_HUNTING_LODGE`)
 *City building · 100 hammers · Hunting · opens the recon line*
@@ -502,16 +502,16 @@ attackers, if no city has one, the most productive city builds it to train Medic
 (`civs/grigori.rs`, `medic`).
 
 ### Inn (`BUILDING_INN`)
-*City building · 250 hammers · Trade · +1 trade route, faster healing*
+*City building · 250 hammers · Trade · +1 route from the city, faster healing*
 
-**What it does.** +1 trade route, +25% trade route yield, units heal 25% more a turn, +1 happy from
-Wine, +5 crime.
+**What it does.** The city can be the origin of 1 more route (docs/TRADE.md), +25% pay of the
+routes from it, units heal 25% more a turn, +1 happy from Wine.
 
 **Playing it well.** A commerce building for well-connected cities (coastal, on a road net with
 foreign partners), and a healing stop on the way to the front; a wine city gets a face as well.
 
-**AI: Valued.** The trade route (60), the healing and the wine happiness are read; the 25% trade
-route yield and the crime are not (`production::generic_building_value`).
+**AI: Valued.** The route keys (`caravans::building_value`, docs/TRADE.md: one more route at what one of our routes pays now, and the pay percent of the routes from the city), the healing and the wine happiness are read
+(`production::generic_building_value`).
 
 ### Jeweler (`BUILDING_JEWELER`)
 *Unique building, Kuriotates · 120 hammers · Smelting · a free Jewelry resource*
@@ -547,16 +547,17 @@ research values Writing by it (`research::tech_value`). That it opens the two wo
 valued.
 
 ### Lighthouse (`BUILDING_LIGHTHOUSE`)
-*City building · 160 hammers · Sailing, a coastal city · +1 food on water tiles, +1 trade route*
+*City building · 160 hammers · Sailing, a coastal city · +1 food on water tiles, +1 route from the city*
 
-**What it does.** +1 food on every water tile the city works and +1 trade route; needed for the
+**What it does.** +1 food on every water tile the city works, and the city can be the origin of 1
+more route (docs/TRADE.md); needed for the
 Great Lighthouse. Organized leaders build it at double speed.
 
 **Playing it well.** The growth building of a coastal city: with it a coast tile (1 food, 2 commerce)
 feeds its own worker, so a city with many water tiles can grow on them and work coast for
 commerce. Build it early in such cities.
 
-**AI: Partial.** Only the trade route is read (60 points); the water food, its main effect, is not
+**AI: Partial.** Only the route key is read (`caravans::building_value`); the water food, its main effect, is not
 (`SeaPlotYieldChanges`), so it ranks low and is rarely built: valuing the food took Lighthouses
 from 2 to 29 over four games in a measured try that was not kept (docs/AI.md, "Value the building
 effects `building_value` ignores").
@@ -582,7 +583,7 @@ and so Adepts, only in a city it captured with one.
 ### Market (`BUILDING_MARKET`)
 *City building · 60 hammers · Festivals · every civilization · +3 gold, a Merchant slot*
 
-**What it does.** +3 gold, -1 research, +5 crime, a Merchant slot, +1 happy with Consumption and
+**What it does.** +3 gold, -1 research, a Merchant slot, +1 happy with Consumption and
 with Mercantilism. Financial leaders build it at double speed.
 
 **Playing it well.** Cheap gold for any city, the earliest fix for a strained treasury; the
@@ -590,7 +591,7 @@ research loss is small. With Consumption or Mercantilism it is also a happiness 
 
 **AI: Valued.** The gold, the research loss and the slot are read (`production::generic_building_value`);
 as a gold building it is economy (`is_economy_building`) and comes ahead of surplus army when
-finances are strained. Crime and the civic happiness are not read.
+finances are strained. The civic happiness is not read.
 
 ### Money Changer (`BUILDING_MONEYCHANGER`)
 *City building · 250 hammers · Currency · every civilization · +25% gold*
@@ -620,17 +621,17 @@ culture building, not as a border pop. For a cultural victory it is one of the c
 `victory::production` builds.
 
 ### Obsidian Gate (`BUILDING_OBSIDIAN_GATE`)
-*City building · 300 hammers · Pass Through the Ether · airlift and +1 trade route*
+*City building · 300 hammers · Pass Through the Ether · airlift and +1 route from the city*
 
-**What it does.** The city can airlift one land unit a turn to any city of its team and has +1
-trade route. Every Infernal city has one for free; it is lost when an Infernal city is taken. A
+**What it does.** The city can airlift one land unit a turn to any city of its team (Gate Travel), and the
+city can be the origin of 1 more route (docs/TRADE.md). Every Infernal city has one for free; it is lost when an Infernal city is taken. A
 Sheaim Planar Gate in the city can call a Minotaur.
 
 **Playing it well.** A late network for moving defenders between fronts: two or three gates in
-the border cities and the military core let one army answer two wars. The trade route alone is
+the border cities and the military core let one army answer two wars. The route alone is
 not worth 300 hammers.
 
-**AI: Partial.** Only the trade route is read (60 points), plus, for Thessa, +400 as a favourite
+**AI: Partial.** Only the route key is read (`caravans::building_value`), plus, for Thessa, +400 as a favourite
 wonder through the C++ index quirk (her late wonder, a building, read as a class index lands on
 this class). The AI never airlifts.
 
@@ -648,16 +649,18 @@ in the capital speeds the first prophet for a shrine. With incense it is also a 
 and it is a culture building for `victory::production`.
 
 ### Palisade (`BUILDING_PALISADE`)
-*City building · 40 hammers · no tech · +10% defense*
+*City building · 40 hammers · no tech · +10% defense, Palisade Guards*
 
-**What it does.** +10% defense (not against gunpowder). Defender leaders build it at double speed;
-Supplies can build it.
+**What it does.** +10% defense (not against gunpowder). The city's guards become Palisade Guards
+(rank 2, the Warrior's sheet, over the Town Guard; docs/SIEGES.md). Defender leaders build it at
+double speed; Supplies can build it.
 
 **Playing it well.** The first defense of a city facing barbarians or an early rush, for 40
 hammers; Walls replace its role later. Not worth it in safe interior cities.
 
-**AI: Valued.** The 10% is read, weakly (5 points, 30 under threat), so it is built when nothing
-better is left, and quickly when a city is threatened.
+**AI: Directed.** The 10% is read, weakly (5 points, 30 under threat), so it is built when nothing
+better is left. The fortification demand (`fortify.rs`, `oracle::lost_with_building`) builds it
+first in a city whose forecast against the hostile stacks in sight improves enough with its guards.
 
 ### Pallens Engine (`BUILDING_PALLENS_ENGINE`)
 *Unique building, Luchuirp · 180 hammers · Divination and Sun mana in the city · a golem workshop*
@@ -669,8 +672,7 @@ better is left, and quickly when a city is threatened.
 illusions): a few golems with Perfect Sight in each stack stop ambushes. Build it only if those
 enemies are in the game and a Sun node feeds the golem city.
 
-**AI: Unused.** Value 0 and no other path names it; Divination is after Writing, so it is never
-built (docs/AI.md: unused).
+**AI: Valued.** Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: its promotion for the golems trained there, at 15% of their hammers. Until then its value was 0 and it was never built (docs/AI.md: unused); how often it is built now is not measured.
 
 ### Planar Gate (`BUILDING_PLANAR_GATE`)
 *Unique building, Sheaim · 300 hammers · Knowledge of the Ether · summons planar creatures*
@@ -686,13 +688,12 @@ rises).
 (Carnival, Gambling House, Public Baths and a Mage Guild are all ordinary city buildings), and
 push the Armageddon counter, which the Sheaim want anyway: the creatures are free units.
 
-**AI: Unused.** Value 0 and no other path names it, so it is never built; valuing it by its
-creatures was tried and changed nothing, built 0.1 a game (docs/AI_LOG.md, "Sheaim Planar Gate").
+**AI: Valued.** Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the creatures its city's buildings would summon (`summons_value`). An earlier try at valuing it by its creatures changed nothing, built 0.1 a game (docs/AI_LOG.md, "Sheaim Planar Gate"); how often it is built now is not measured.
 
 ### Public Baths (`BUILDING_PUBLIC_BATHS`)
 *City building · 150 hammers · Sanitation · every civilization but the Infernal · +3 happy, +1 unhealthiness*
 
-**What it does.** +3 happy, -1 health, +5 crime. A Sheaim Planar Gate in the city can call a
+**What it does.** +3 happy, -1 health. A Sheaim Planar Gate in the city can call a
 Succubus.
 
 **Playing it well.** The big happiness building of the classical age: three faces for 150 hammers
@@ -737,7 +738,7 @@ corrects.
 ### Sea Haven (`BUILDING_HARBOR_LANUN`)
 *Unique building, Lanun (replaces the Harbor) · 90 hammers · Fishing, a coastal city · cheaper and better than the Harbor*
 
-**What it does.** The Harbor (+50% trade route yield, +1 health from Clam, Crab, Fish) plus -10%
+**What it does.** The Harbor (+50% route pay, +1 health from Clam, Crab, Fish) plus -10%
 maintenance and +25% production of water units; needed for the Lanun's Boarding Party (5/5,
 Boarding: their Champion). Expansive leaders build it at double speed.
 
@@ -745,7 +746,7 @@ Boarding: their Champion). Expansive leaders build it at double speed.
 navy, and it is where Boarding Parties and ships are built.
 
 **AI: Partial.** The maintenance saving and the seafood health are read, so it has a small value
-everywhere; the trade route yield and the naval production are not. The Boarding Party can bring
+everywhere, and so is the route pay percent (`caravans::building_value`); the naval production is not. The Boarding Party can bring
 it through `production::enabler_building` while the city's best defender is a Warrior (5 against
 3.75 in a city).
 
@@ -795,16 +796,16 @@ city that grows fast, otherwise later than everything else.
 (`production::generic_building_value`).
 
 ### Smugglers' Port (`BUILDING_SMUGGLERS_PORT`)
-*City building · 120 hammers · a coastal city and the Smuggling Ring resolution · +25% gold, +1 trade route*
+*City building · 120 hammers · a coastal city and the Smuggling Ring resolution · +25% gold, +1 route from the city*
 
-**What it does.** +25% gold, a Merchant slot, +1 trade route, +10 crime. The rules allow it only
+**What it does.** +25% gold, a Merchant slot, 1 more route from the city. The rules allow it only
 while the player is under the Smuggling Ring (an Undercouncil resolution, `py_cannot_construct`);
-the Smugglers random event (a coastal city with 30 crime) can grant one.
+the Smugglers random event (a coastal city) can grant one.
 
 **Playing it well.** A strong gold building for a coastal Undercouncil member: propose the Smuggling
-Ring when you have many ports. Expect crime events in those cities.
+Ring when you have many ports.
 
-**AI: Incidental.** The generic value would read it (gold %, slot, trade route), but in an AI-only
+**AI: Incidental.** The generic value would read it (gold %, slot, route), but in an AI-only
 game the Smuggling Ring never passes: ffh-ai neither picks elections nor votes
 (`Controller::choose_election` and `diplo_vote` keep their defaults: no election, abstain), so the
 AI cannot build it. It can get one from the Smugglers event, whose choice values a granted
@@ -813,7 +814,7 @@ building at twice its hammers (`events::choose`).
 ### Stable (`BUILDING_STABLE`)
 *City building · 100 hammers · Horseback Riding · every civilization but the Kuriotates and the Clan of Embers · opens the mounted line*
 
-**What it does.** Needed to train Horsemen, Horse Archers and Knights and their civilization
+**What it does.** Needed to train Horsemen, Horse Archers, Knights and Gryphon Riders, and their civilization
 versions (Boar Rider, Camel Archer, Fyrdwell, Nyxkin, Hornguard, Bison Rider, Death Knight).
 Supplies can build it. Nothing else.
 
@@ -841,16 +842,16 @@ Fine Clothes, its main effect, is not, so elsewhere its value is 0 (Crafting is 
 tech, so before Writing `production::fallback` may still build it as the quickest building).
 
 ### Tavern (`BUILDING_TAVERN`)
-*City building · 250 hammers · Mercantilism · every civilization but the Grigori · +1 trade route, +1 Bard point*
+*City building · 250 hammers · Mercantilism · every civilization but the Grigori · +1 route from the city, +1 Bard point*
 
-**What it does.** +1 trade route, +25% trade route yield, +1 Great Bard point, +10% maintenance, +5
-crime, +1 happy with Consumption.
+**What it does.** The city can be the origin of 1 more route (docs/TRADE.md), +25% pay of the
+routes from it, +1 Great Bard point, +10% maintenance,
++1 happy with Consumption.
 
 **Playing it well.** A core-city commerce building, as its strategy text says: in the big trade
 cities near the capital, not in far cities whose maintenance is already high.
 
-**AI: Valued.** The trade route, the bard point and the maintenance cost are read; the trade route
-yield and the crime are not.
+**AI: Valued.** The route keys (`caravans::building_value`, docs/TRADE.md: one more route at what one of our routes pays now, and the pay percent of the routes from the city), the bard point and the maintenance cost are read.
 
 ### Tax Office (`BUILDING_TAX_OFFICE`)
 *City building · 200 hammers · Taxation · +25% gold, +1 unhappiness*
@@ -920,13 +921,12 @@ hammer for a food.
 into 2-food plots, and think twice in a plains-hill production site (hills stay hills). It also
 wipes the city's flood plains.
 
-**AI: Partial.** Valued as a Pagan Temple (culture, slot, incense); the terrain change, which can
-help or hurt the city a lot, is not seen.
+**AI: Valued.** Valued as a Pagan Temple (culture, slot, incense), and since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the snow within radius 2, valued by `code_effects::terrain_value` (it can help or hurt the city a lot).
 
 ### Temple of the Order (`BUILDING_TEMPLE_OF_THE_ORDER`)
 *Religious building, the Order · 120 hammers · Orders from Heaven, the Order in the city · every civilization but the Grigori*
 
-**What it does.** +20% culture, two Priest slots, +10% military production, -5 crime, +1 happy from
+**What it does.** +20% culture, two Priest slots, +10% military production, +1 happy from
 Incense, +1 happy with Religion; trains the Acolyte (missionary), the Confessor (Priesthood) and
 the Crusader (Fanaticism, a metal), the last two with the Order as state religion. Donal's Recruit
 raises twice as many units in a city with one.
@@ -1005,18 +1005,20 @@ when no city of ours can train a siege unit, and before Writing it can be
 `production::fallback`'s quickest building.
 
 ### Walls (`BUILDING_WALLS`)
-*City building · 120 hammers · Masonry · +25% defense, -25% bombard damage*
+*City building · 120 hammers · Masonry · +25% defense, -25% bombard damage, Wall Guards*
 
 **What it does.** +25% city defense and 25% less damage to it from bombardment (neither against
-gunpowder units). Defender leaders build it at double speed.
+gunpowder units). The city's guards become Wall Guards (rank 4, archers with the Archer's sheet and
+HP 60; docs/SIEGES.md). Defender leaders build it at double speed.
 
 **Playing it well.** For border cities and the capital before the first war, and in cities that
 barbarians reach; they make archers on a hill nearly untakeable without siege. Interior cities
 never need them.
 
-**AI: Valued.** The 25% defense is read, weakly: 12 points, 75 under threat
+**AI: Directed.** The 25% defense is read, weakly: 12 points, 75 under threat
 (`production::generic_building_value`), so a threatened city builds them quickly and a safe one
-late; the bombard defense is not read.
+late; the bombard defense is not read. The fortification demand (`fortify.rs`) puts them first in a
+city whose forecast against the hostile stacks in sight improves enough with Wall Guards.
 
 ### Warrens (`BUILDING_WARRENS`)
 *Unique building, Clan of Embers · 180 hammers · Masonry · doubles the units trained in the city*
@@ -1029,11 +1031,7 @@ workers too.
 everything there. Two Ogres for one, two settlers for one in the expansion phase. It makes the
 Clan's cheap units the best value in the game; heroes and siege get no copy.
 
-**AI: Directed.** Its effect lives in Python, so the generic value is 0;
-`ClanOfEmbers::building_value` (`civs/clan_of_embers.rs`) adds half the city's production as
-hammers (150 a hammer), so it is built in productive cities. Measured: 3.4 Warrens a game by turn
-300, 7.6 by the end; in the leave-one-out the Warrens cost share at turn 300 but paid later
-(docs/AI.md, "Clan of Embers"). The AI does not pick which units go through them.
+**AI: Valued.** Its effect lives in the rules' code; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code (`code_effects::building_value`, part of `production::building_value`): half the city's production as hammers (150 a hammer), so it is built in productive cities. Until then `ClanOfEmbers::building_value` (`civs/clan_of_embers.rs`) added the same. Measured then: 3.4 Warrens a game by turn 300, 7.6 by the end; in the leave-one-out the Warrens cost share at turn 300 but paid later (docs/AI.md, "Clan of Embers"). The AI does not pick which units go through them.
 
 ## World wonders
 
@@ -1121,8 +1119,7 @@ is worth building (`production::best_project`). It is filler for an idle product
 ### City of a Thousand Slums (`BUILDING_CITY_OF_A_THOUSAND_SLUMS`)
 *World wonder · 500 hammers · Engineering · every civilization*
 
-**What it does.** The city works a radius-3 area (37 plots instead of 21), and its crime rises by
-10 (crime only gates some random events in this game).
+**What it does.** The city works a radius-3 area (37 plots instead of 21).
 
 **Playing it well.** Build it in a capital or a high-food city with a lot of good land beyond its
 normal reach, especially under civics that reward huge cities; it effectively merges a city's
@@ -1258,9 +1255,7 @@ a unit can take it from the city (Take Infernal Grimoire) and carry it.
 **Playing it well.** A free tech for 400 hammers is good value if your Infernal Pact is early;
 have a strong garrison ready for the Balor. It is Hyborem's favourite, so expect the Infernals to compete for it.
 
-**AI: Incidental.** The generic value reads only the GPP (40) and Hyborem's favourite
-(+300); the free tech is not read. Taking it from the city is refused to AI players (neither Take
-spell allows the AI).
+**AI: Incidental.** The generic value reads only the GPP (40) and Hyborem's favourite (+300); the free tech is not read, and `code_effects.rs` counts the 20% Balor against it. ffh-ai never takes it from the city (neither Take spell allows the AI, `bAllowAI` 0, `casting::castable_spells`).
 
 ### Mercurian Gate (`BUILDING_MERCURIAN_GATE`)
 *World wonder · 600 hammers · Fanaticism, not in the capital, not with Ashen Veil as state
@@ -1276,12 +1271,7 @@ hammers: build it in a minor city you can spare, since Basium's Convert City spe
 city the Mercurians' own, and use Basium and the Angels in your wars. Do not let an evil rival
 build it.
 
-**AI: Partial.** Built through the generic value thanks to its `iAIWeight` of 300 (FfH's flat
-preference) plus culture and GPP, enough for it to be built often (the Mercurians appeared in 76
-of 120 full games measured for `civs/mercurians.rs`); the spawn itself is not valued. Basium then
-converts the gate city (Convert City, `iAIWeight` 1000, which FfH's terms cast at once).
-The FfH Python's ban for evil AI players is not applied (docs/AI_ONLY_RULES.md), so an evil AI can
-build it.
+**AI: Valued.** Built through the generic value: its `iAIWeight` of 300 (FfH's flat preference), culture and GPP, and since 2026-10-27 the units the Mercurians join with (`code_effects.rs`). It was built often before that (the Mercurians appeared in 76 of 120 full games measured for `civs/mercurians.rs`). Basium then converts the gate city (Convert City, `iAIWeight` 1000, which FfH's terms cast at once). The FfH Python's ban for evil AI players is not applied (docs/AI_ONLY_RULES.md), so an evil AI can build it.
 
 ### Mines of Gal-Dur (`BUILDING_MINES_OF_GALDUR`)
 *World wonder · 700 hammers · Arete, Runes of Kilmorph in the city and as state religion · every
@@ -1308,14 +1298,13 @@ spent. +2 culture.
 **Playing it well.** Build it in a frontier fortress city of an evil civilization: every defender
 lost there returns, which makes a siege of that city very expensive. It does nothing elsewhere.
 
-**AI: Incidental.** The generic value reads only the 2 culture (80); no leader favours it. It is
-built only as filler where Death mana is available.
+**AI: Valued.** The generic value reads the 2 culture (80), and since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: our fallen back as demons are worth 200 while the city is threatened, less near a rival or at war, a tenth elsewhere at peace. No leader favours it.
 
 ### Pillar of Chains (`BUILDING_PILLAR_OF_CHAINS`)
 *World wonder · 500 hammers · Taxation · every civilization · favourite of Flauros (Calabim)*
 
 **What it does.** Unhappy citizens in the city produce +1 hammer each, civic anger is cancelled
-for its owner's team, -10% war weariness in every city, -10 crime and +4 culture. While it stands the
+for its owner's team, -10% war weariness in every city and +4 culture. While it stands the
 Armageddon Counter is 4 higher.
 
 **Playing it well.** An evil empire's tool: switch to the civics you want without the anger, and
@@ -1382,9 +1371,7 @@ Engineer points.
 feeds production, and the Death mana opens Death spells and the Mokka's Cauldron. Good for evil
 civilizations that fight at home.
 
-**AI: Incidental.** The generic value reads the GPP and the -2 health (which can make it negative
-in a city at its health cap); the mana and the production from kills are not read. Its two
-favouring leaders build it for the +300.
+**AI: Valued.** The generic value reads the GPP and the -2 health (which can make it negative in a city at its health cap); the mana is not read. Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the production from kills is worth 300 while the city is threatened, less near a rival or at war, a tenth elsewhere at peace. Its two favouring leaders add +300.
 
 ### Syliven's Perfect Lyre (`BUILDING_SYLIVENS_PERFECT_LYRE`)
 *World wonder, equipment · 900 hammers · Drama · every civilization · favourite of Keelyn,
@@ -1420,16 +1407,12 @@ city) and the culture, which are the wonder.
 
 **What it does.** Each turn its owner gets every technology that at least three players it has
 open borders with know (except Arete, Mind Stapling, Hidden Paths, Infernal Pact and Seafaring).
-+10 crime.
 
 **Playing it well.** For a diplomat with open borders to most of the world: the technologies
 trickle in for free for the rest of the game, which lets research go into the techs nobody else
 has. Expensive; worth it only with three or more partners who are ahead of you.
 
-**AI: Incidental.** Nothing the generic value reads is on it; only the +400 favourite of its five
-leaders (Perpentach, Jonas Endain, Sheelba, Alexis, Flauros) gives it a value, and only they build it,
-once they have 5 Inns. The AI does sign open borders (`diplomacy.rs`), so the effect then works
-for it.
+**AI: Valued.** Nothing the generic value reads is on it, but since 2026-10-27 `code_effects.rs` values the effect the rules give it in code (the techs three of our open-borders partners know, `open_borders_techs_value`); its five favouring leaders (Perpentach, Jonas Endain, Sheelba, Alexis, Flauros) add +400. It needs 5 Inns. The AI does sign open borders (`diplomacy.rs`), so the effect then works for it.
 
 ### The Great Library (`BUILDING_GREAT_LIBRARY`)
 *World wonder · 350 hammers (double speed with Marble) · Writing, 3 Libraries and one in the city ·
@@ -1448,22 +1431,22 @@ by type, not `iFreeSpecialist`) and the specialist research are not read.
 *World wonder · 600 hammers · Sailing, a Lighthouse in a coastal city · every civilization ·
 favourite of Falamar and Hannah*
 
-**What it does.** +2 trade routes in every coastal city of its owner, +6 culture and 2 Great
-Merchant points.
+**What it does.** +2 routes for its owner that only a coastal city can be the origin of
+(docs/TRADE.md), +6 culture and 2 Great Merchant points.
 
-**Playing it well.** For an island or coastal empire, two extra trade routes per port is a large
+**Playing it well.** For an island or coastal empire, two more routes from its ports are a large
 commerce boost. Inland empires should skip it.
 
-**AI: Partial.** The generic value reads the culture and the GPP; the coastal trade routes (a
-different field from `iTradeRoutes`) are not read.
+**AI: Valued.** The generic value reads the culture and the GPP, and the coastal routes at what
+one of our routes pays (`caravans::building_value`).
 
 ### The Nexus (`BUILDING_THE_NEXUS`)
 *World wonder · 600 hammers · Pass Through the Ether · every civilization*
 
-**What it does.** A free Obsidian Gate (+1 trade route, airlift) in every city, and a Great Sage
+**What it does.** A free Obsidian Gate (1 more route from the city, airlift) in every city, and a Great Sage
 point.
 
-**Playing it well.** Trade routes everywhere and the ability to airlift units between cities make
+**Playing it well.** More route origins everywhere and the ability to airlift units between cities make
 it strong for a wide empire, both economically and for moving defenders.
 
 **AI: Incidental.** The generic value reads only the Great Sage point (40); the free gates are
@@ -1500,7 +1483,7 @@ the end of unhappiness, its main effect, is not read.
 *World wonder · 700 hammers · Optics · every civilization · favourite of Varn Gosam,
 Amelanchier and three more leaders*
 
-**What it does.** A free Dungeon in every city (-10 crime and -25% war weariness each), units
+**What it does.** A free Dungeon in every city (-25% war weariness each), units
 trained in its city get Sentry (+1 sight), +3 culture and a Great Commander point.
 
 **Playing it well.** A war-weariness wonder for a long war across many cities, and better sight for
@@ -1512,37 +1495,34 @@ Sentry are invisible. Its five favouring leaders build it for the bonus.
 ## National wonders and limited buildings
 
 ### Altar of the Luonnotar (final) (`BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL`)
-*National wonder, victory building · 4000 hammers · Omniscience, the Exalted altar in the city ·
+*National wonder, lifeboat wonder · 4000 hammers · Omniscience, the Exalted altar in the city ·
 good and neutral civilizations only · never captured*
 
 **What it does.** The seventh and last stage of the altar, built with hammers where the six stages
-made by Great Prophets stand; it replaces the Exalted altar and, when the Altar of the Luonnotar
-victory is on, wins the game. Its own effects: a golden age, +3 happiness in all cities, +3 hammers
+made by Great Prophets stand; it replaces the Exalted altar. Since 2026-12-06 it wins nothing
+(docs/ARMAGEDDON_ENDING.md): its completion raises the Armageddon counter by 20, and its city is a
+lifeboat once the counter reaches 100. Its own effects: a golden age, +3 happiness in all cities, +3 hammers
 from every Priest and Great Prophet specialist, three Priest slots, +14 experience for new
 disciple units and Blessed (+1 holy strength, +20% against demons, lost in combat) for units
 trained in or entering the city; +8 culture.
 
-**Playing it well.** The religious victory of a good or neutral civilization: it needs six Great
+**Playing it well.** A good or neutral civilization's lifeboat: it needs six Great
 Prophets spent on the stages (each after its tech: Mysticism, Philosophy, Priesthood, Fanaticism,
 Righteousness), then Omniscience and 4000 hammers in that one city. Pick a high-production holy or
-temple city for it early, run Priests there, and defend it: a captured altar is destroyed. Against
-a rival on this path, take or raze that city.
+temple city for it early, run Priests there, and defend it: a captured altar is destroyed.
 
-**AI: Unused.** `victory.rs` still estimates the race (`victory::altar_eta`, only once the Exalted
-stage stands) but never makes it the AI's own goal: `victory::plan_ours` drops the Tower of
-Mastery and the Altar (the owner's decision of 2026-10-21, commit `3041631`), so
-`victory::production` never asks for it, and the six stages need Great Prophets, which build only
-shrines (`units::great_person_build`). What the AI does do: a rival whose Altar estimate is short is
-named in `victory::plan`, and its altar city is worth +3000 as a campaign target
-(`victory::rival_city_bonus`).
+**AI: Unused.** With no Altar victory `victory::altar_eta` estimates nothing, so
+`victory::production` never asks for it and no rival's altar is a target for it; the six stages
+need Great Prophets, which build only shrines (`units::great_person_build`). Once the counter
+reaches 100, its city is a lifeboat like any other for `ending.rs`.
 
 ### Amurite Palace (`BUILDING_PALACE_AMURITES`)
 *Palace (national wonder) · given free to the first city; 160 hammers to build elsewhere with 4+
 cities · Amurites (replaces the Bannor Palace) · never captured*
 
 **What it does.** Every civilization's first city gets its palace free. It makes the city the
-capital: distance maintenance counts from it (as from any government centre), +1 hammer, +8
-commerce, +2 culture, +1 happiness and -10 crime, and three free resources, for the Amurites
+capital: distance maintenance counts from it (as from any government centre), +3 hammers, +8
+commerce, +2 culture, +1 happiness, Palace Guards for the city (rank 3; docs/SIEGES.md), and three free resources, for the Amurites
 Metamagic, Fire and Body mana. When the capital falls the rules move the palace to the best
 remaining city at once (`player_find_new_capital`); with four or more cities a player may also
 build it in another city to move the capital.
@@ -1581,8 +1561,7 @@ crusading army; Earth gives Wall of Stone for defense.
 ### Bazaar of Mammon (`BUILDING_BAZAAR_OF_MAMMON`)
 *National wonder · 600 hammers · Mathematics · every civilization · never captured*
 
-**What it does.** +100% gold in the city, three Merchant slots, 2 Great Merchant points, +10
-crime.
+**What it does.** +100% gold in the city, three Merchant slots, 2 Great Merchant points.
 
 **Playing it well.** The gold city: build it where the commerce is highest (the capital with
 cottages, a shrine city), run Merchants there, and it funds a high research slider or rushes.
@@ -1621,10 +1600,7 @@ experience.
 Build it in a river city with grain; a civilization with dwarven units also makes it their
 training city.
 
-**AI: Unused.** Nothing on it is a field the generic value reads (free resources and
-resource-based modifiers are not), so its value is 0 and no AI chooses it; only the pre-Writing
-fallback, which builds the quickest building whatever it does (`production::fallback`), could
-start it.
+**AI: Partial.** The free Ale and the resource-based yields are not read. Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: +2 experience for the dwarves trained there, on the generic scale; before, its value was 0.
 
 ### Doviello Palace (`BUILDING_PALACE_DOVIELLO`)
 *Palace · as the Amurite Palace · Doviello*
@@ -1808,7 +1784,7 @@ the palace.
 *National wonder · 300 hammers · 8 cities · every civilization · never captured*
 
 **What it does.** A second government centre: distance maintenance in the cities near it counts
-from it instead of the capital. +4 culture, -10 crime.
+from it instead of the capital. +4 culture.
 
 **Playing it well.** Build it in the middle of a distant cluster of cities (an overseas colony, a
 conquered region), where maintenance is highest.
@@ -1839,8 +1815,8 @@ rest.
 
 **AI: Unused.** Nothing the generic value reads is on it (value 0), and the Tower of Mastery is
 never the AI's goal any more (`victory::plan_ours`, commit `3041631`), so `victory::production`
-never builds it. A rival's tower cities are worth +3000 and +500 a tower as campaign targets when
-its Tower estimate is short (`victory::rival_city_bonus`); a captured tower is destroyed.
+never builds it. With no Tower of Mastery victory since 2026-12-06, `victory::tower_eta`
+estimates nothing and no rival's towers are targets for it; a captured tower is destroyed.
 
 ### Tower of Divination (`BUILDING_TOWER_OF_DIVINATION`)
 *National wonder, Tower of Mastery piece · 800 hammers · Divination; Law, Sun, Spirit and Mind
@@ -1855,20 +1831,21 @@ up, usually on the way to the Tower of Mastery.
 **AI: Unused.** As the Tower of Alteration: value 0, never a goal.
 
 ### Tower of Mastery (`BUILDING_TOWER_OF_MASTERY`)
-*National wonder, victory building · 4000 hammers · Strength of Will, the four lesser towers, the
-Tower of Mastery victory enabled · every civilization · never captured*
+*National wonder, lifeboat wonder · 4000 hammers · Strength of Will, the four lesser towers ·
+every civilization · never captured*
 
-**What it does.** Owning it together with the Towers of Alteration, Divination, Necromancy and the
-Elements wins the Tower of Mastery victory. It has no other effect.
+**What it does.** Since 2026-12-06 it wins nothing (docs/ARMAGEDDON_ENDING.md: there is no Tower
+of Mastery victory). Its completion raises the Armageddon counter by 20, and its city is a
+lifeboat once the counter reaches 100. It has no other effect (the brief's bonuses for it are not
+built yet).
 
-**Playing it well.** A magic empire's victory: sixteen manas for the four towers, 3200 hammers for
-them and 4000 for this one in the best city. Defend the tower cities and push research to Strength
-of Will; a rival on this path must lose one tower city to be stopped.
+**Playing it well.** A magic empire's lifeboat: sixteen manas for the four towers, 3200 hammers for
+them and 4000 for this one in the best city. It brings Armageddon 20 points nearer; build it when
+you can hold its city through the ending's timer.
 
-**AI: Unused.** Value 0, and `victory::plan_ours` never picks the Tower goal (the owner's decision
-of 2026-10-21: a solitaire victory). `victory::tower_eta` still estimates rivals, so a civilization
-close to it is named in `victory::plan` and its tower cities become campaign targets
-(`victory::rival_city_bonus`).
+**AI: Unused.** Value 0 (the lifeboat flag is not read), and with no Tower of Mastery victory
+`victory::tower_eta` estimates nothing, so no AI builds it or targets a rival's towers for it. Once
+the counter reaches 100, its city is a lifeboat like any other for `ending.rs`.
 
 ### Tower of Necromancy (`BUILDING_TOWER_OF_NECROMANCY`)
 *National wonder, Tower of Mastery piece · 800 hammers · Necromancy; Chaos, Death, Entropy and
@@ -1881,7 +1858,7 @@ skeletons; no rule in this game limits skeletons, so that line does nothing.)
 **Playing it well.** For an undead army (the Sheaim, the Calabim, death casters): +1 on every
 skeleton and spectre adds up.
 
-**AI: Unused.** As the Tower of Alteration: value 0, never a goal.
+**AI: Valued.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our undead (now and later). How often a tower is built now is not measured.
 
 ### Tower of the Elements (`BUILDING_TOWER_OF_THE_ELEMENTS`)
 *National wonder, Tower of Mastery piece · 800 hammers · Elementalism; Earth, Fire, Air and Water
@@ -1893,7 +1870,7 @@ strength and defense). One of the four towers.
 
 **Playing it well.** For an elementalist: stronger summoned elementals and a free guardian.
 
-**AI: Unused.** As the Tower of Alteration: value 0, never a goal.
+**AI: Valued.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our elementals (now and later) and its free elemental. How often a tower is built now is not measured.
 
 ### Winter Palace (`BUILDING_WINTER_PALACE`)
 *National wonder · 800 hammers (double speed with Marble) · Code of Laws, 12 cities · every
@@ -1930,7 +1907,7 @@ flat 300 gold (`events::building_value`, `SPECIAL_BUILDING_VALUE`), not by its r
 *Altar stage 1 of 7 · made by a Great Prophet · good and neutral civilizations · one per player ·
 never captured*
 
-**What it does.** The first stage of the Altar of the Luonnotar victory: a Great Prophet spends
+**What it does.** The first stage of the Altar of the Luonnotar (a lifeboat wonder since 2026-12-06, no longer a victory): a Great Prophet spends
 itself to found it in a city. +2 culture, a Priest slot, +2 experience for new disciple units. A
 later stage, built by another Great Prophet in the same city, replaces it, and once a later stage
 exists the earlier ones can no longer be built.
@@ -1988,15 +1965,15 @@ hammers now make the altar city a production city as well.
 experience for new disciples; it is what the final altar needs. **Playing it well.** The last
 prophet: from here it is Omniscience and 4000 hammers, so the city's production decides the race.
 
-**AI: Unused.** As the Altar of the Luonnotar; `victory::altar_eta` starts counting only once this
-stage stands, which no AI reaches.
+**AI: Unused.** As the Altar of the Luonnotar; with no Altar victory `victory::altar_eta`
+estimates nothing.
 
 ### Code of Junil (`BUILDING_CODE_OF_JUNIL`)
 *Shrine of the Order (world wonder) · made by a Great Prophet in the Order's holy city · every
 civilization*
 
 **What it does.** +1 gold for every city in the world that has the Order, a free Law mana, two
-Priest slots and a Merchant slot, +4 culture, 2 Great Engineer points and -10 crime; it spreads the
+Priest slots and a Merchant slot, +4 culture, and 2 Great Engineer points; it spreads the
 Order from its city.
 
 **Playing it well.** Every shrine is the main payoff of founding a religion: the gold grows with
@@ -2041,7 +2018,7 @@ food allows.
 *Shrine of the Empyrean (world wonder) · made by a Great Prophet in the Empyrean's holy city*
 
 **What it does.** As the Code of Junil, for the Empyrean: +1 gold per Empyrean city in the world,
-Sun mana, a Priest and a Sage slot, +2 experience for new disciples, -10 crime; it also reveals all
+Sun mana, a Priest and a Sage slot, +2 experience for new disciples; it also reveals all
 invisible units within its owner's borders and guarantees eligibility for diplomatic votes.
 
 **Playing it well.** Besides the gold, it exposes invisible enemies inside your borders, including an Esus
@@ -2209,7 +2186,7 @@ Inspiration a hundred times a game (docs/AI.md, "Spellcasting").
 Council's holy city*
 
 **What it does.** As the Code of Junil, for the Council of Esus: +1 gold per Esus city, Shadow mana,
-a Bard and a Merchant slot, +2 experience for new recon units, +10 crime; it makes all its owner's
+a Bard and a Merchant slot, +2 experience for new recon units; it makes all its owner's
 units invisible while they are inside its borders and outside cities (invisible units never
 defend, but can attack), and guarantees vote eligibility.
 
@@ -2317,7 +2294,7 @@ the Armageddon Counter is 3 higher.
 lost when no caster there can cast it · never captured*
 
 **What it does.** The cast ends the city's resistance (occupation) at once and cuts its hurry anger
-by 9 turns; the building then gives no unhappiness at all, -100% maintenance and -10 crime while
+by 9 turns; the building then gives no unhappiness at all, and -100% maintenance while
 the caster stays.
 
 **Playing it well.** The Order's tool for a freshly conquered city: no resistance, no unhappiness,
@@ -2332,7 +2309,8 @@ read, so the caster goes where it saves most upkeep, not to the city just taken.
 caster there can cast it · never captured*
 
 **What it does.** +25% city defense and -25% damage to defenses from bombardment (neither against
-gunpowder units), while a caster able to cast it stays in the city.
+gunpowder units), and Wall Guards for the city (docs/SIEGES.md), while a caster able to cast it
+stays in the city.
 
 **Playing it well.** An instant wall for a threatened city: send an Earth adept in before the
 siege and keep it there for as long as the wall should stand.
@@ -2351,6 +2329,10 @@ nothing else is worth casting.
 **AI: Unused.** As the Dancing Bear.
 
 ## Projects and rituals
+
+The 21 world rituals (`PROJECT_RITUAL_<NAME>`, since 2026-11-11) are entries of
+[spells.md](spells.md#world-spells), under the world spells they cast (the Luchuirp's Upgrade,
+which casts none, included).
 
 ### Ascension (`PROJECT_ASCENSION`)
 *Illian ritual, one per game · 1200 hammers · Omniscience, and someone must have completed The Draw*
@@ -2385,14 +2367,11 @@ the cost halves.
 dedicated logic"), and no dedicated logic exists, so it is never built.
 
 ### Birthright Regained (`PROJECT_BIRTHRIGHT_REGAINED`)
-*Ritual, one per game · 700 hammers · Omniscience · only after its builder has cast its world spell*
+*Ritual, one per game · 700 hammers · Omniscience · only after its builder has completed its world ritual*
 
-**What it does.** Lets the builder cast its civilization's world spell again (it clears the
-world-spell feat; the rules refuse it until that spell has been cast, `py_cannot_create`).
+**What it does.** Since world spells became repeatable rituals (2026-11-11, docs/CARDS.md, "World rituals"), it undoes one doubling of the cost of the builder's world ritual (`Player::world_ritual_refunds`; FFH2 let the world spell be cast again). The rules refuse it until the builder has completed its world ritual at least once, net of refunds (`ffh_core::ffh::world_rituals::create_refusal`).
 
-**Playing it well.** Worth it for the civilizations whose world spell wins wars or turns a game
-(Stasis, Wild Hunt, Rally, Raging Seas, Warcry, Into the Mist): time the second cast as carefully
-as the first.
+**Playing it well.** Worth it for a civilization that repeats its world ritual (Stasis, Wild Hunt, Rally, Raging Seas, Warcry, Into the Mist): after several completions one doubling is hundreds of hammers.
 
 **AI: Unused.** Its iAIWeight is 0, so `production::best_project` never takes it, and nothing else
 does.
@@ -2409,6 +2388,15 @@ every unit gets a second life. Units trained after it get nothing.
 **AI: Incidental.** Built only through `production::best_project` (iAIWeight 300, within 40
 turns), which runs only when the city has no building with a positive value left, so it comes
 whenever a productive city runs out of buildings, not when the army is large.
+
+### Hyborem's Contract (`PROJECT_HYBOREMS_CONTRACT`)
+*Ritual, one in the world · 800 hammers · the Ashen Veil as state religion, the Infernals alive · not for the Infernals*
+
+**What it does.** Its builder takes the demonic side of the Armageddon ending for good (2026-12-06, docs/ARMAGEDDON_ENDING.md): it can win only the demonic victory, never the mortal one, and it can raze its own cities. It cannot be captured or undone.
+
+**Playing it well.** For a Veil civilization that cannot hope to hold a lifeboat: it changes the ending from taking a lifeboat to razing the mortals' lifeboats alongside the Infernals.
+
+**AI: Unused.** It has no `iAIWeight`, so `production::best_project` never takes it, and nothing else names it (docs/ARMAGEDDON_ENDING.md: the AI never completes it). `ending.rs` plays a civilization that has completed it as the demonic side.
 
 ### Elegy of the Sheaim (`PROJECT_ELEGY_OF_THE_SHEAIM`)
 *Sheaim ritual, repeatable · 600 hammers · Way of the Wicked · +5 to the Armageddon counter*
@@ -2494,8 +2482,7 @@ buildings from the builder's cities; each city falls into disorder for a turn pe
 removed plus one more half the time, one less for an Order state, so even a city that loses
 nothing can riot for a turn (`ev_purge_the_unfaithful`).
 
-**Playing it well.** For a theocracy whose cities hold rival religions that cost happiness or feed
-an enemy's religious victory. Expect a turn or two of disorder everywhere; with only the state
+**Playing it well.** For a theocracy whose cities hold rival religions that cost happiness. Expect a turn or two of disorder everywhere; with only the state
 religion present it buys nothing but the riots.
 
 **AI: Unused.** Excluded from `production::best_project`; nothing else builds it.

@@ -4,8 +4,12 @@
 > docs/ENGAGEMENTS.md). The answers below about rounds, opening volleys, stances and their picks,
 > the shield and the role target orders, the assassin's and the flanker's targeting, withdrawal
 > below a share of HP, draws and the Fear rout no longer hold: units stand on a grid by lanes and
-> rows, act by row and speed for three rounds, take the units within a lane of them first, withdraw
-> in place of a killing hit, and the plot falls only when no defender is left. The answers about
+> rows, act by row and speed in one round of passes (three rounds until 2026-11-21, two until
+> 2026-11-29), take the units within a lane of them first, withdraw in place of a killing hit, and
+> the plot falls only when no defender is left. Later changes superseded more: a side's slots no
+> longer change with the ground (2026-11-21: one squad against one squad), so the river's slot loss
+> (Q9) is gone, and a river slows the units that do not cross rivers freely (wading, 2026-11-29);
+> the Guardsman's bodyguard (Q6) is not built (docs/ENGAGEMENTS.md, phase 7). The answers about
 > which abilities are kept (first strikes now as speed, collateral now as a splash, defensive
 > strikes, Fear's morale check, combat limits, withdrawal, medics, kill effects, immortality,
 > captures, poison, missiles) still hold as ENGAGEMENTS.md applies them.
@@ -13,6 +17,12 @@
 > **Roles are gone** (the owner's decision, 2026-11-06): each unit type has its own rows and rank
 > preference (docs/ENGAGEMENTS.md, "Each unit's own rows"), and Formation's `anti_flank` replaces
 > the Screen role. "Role" below means the role a unit had then.
+>
+> **Strength is gone from land units** (docs/UNIT_STATS.md): each land unit type has a stat sheet
+> (2026-11-05), promotions change it through `stat_changes` (the `iCombatPercent`,
+> `iCombatPercentDefense`, `iExtraCombatStr`, `iExtraCombatDefense` and `iSpellDamageModify` keys
+> named below are gone from the data), and land units have no `iCombat` since 2026-11-21. The
+> inventory below is the record of 2026-10-31, before any of it was built.
 
 The owner's design spec "FfH Culture Actions & Army Combat" (2026-10-29) replaces Civ4's one-on-one
 combat with engagements: each side commits up to S units, units have roles (frontline, screen,

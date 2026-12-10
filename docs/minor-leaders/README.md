@@ -2,7 +2,7 @@
 
 210 minor leaders for the original 21 Fall from Heaven civilizations, with ten per civilization. Each has a portrait, three or four sentences of backstory, an alignment, and traits from the game. Three Balseraph leaders are rival facets of the same living Perpentach; another is a demon who escaped a summoned performance.
 
-These leaders can enter play as Persons of Note or lead a breakaway faction. They take priority over major and legacy minor leaders when a faction forms. The game uses its seeded RNG to choose from the available preferred leaders.
+These leaders can lead a breakaway faction. They take priority over major and legacy minor leaders when a faction forms. The game uses its seeded RNG to choose from the available preferred leaders.
 
 [Open the searchable illustrated catalog](catalog.html).
 

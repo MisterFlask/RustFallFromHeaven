@@ -2,7 +2,8 @@
 
 **Status: design draft** (2026-11-07). Written against every verdict and principle in
 `docs/DECKS.md` (sections 7, 10, 11.3, 12-15), then put through adversarial review (results at
-the end of this file).
+the end of this file). Every card kept by the owner (C.7) is built, as docs/CARDS.md section 5
+lists, some changed since; five Armageddon cards were built and then cut (C.5).
 
 Conventions:
 - **national, N** = N at the normal cost, then 500% each; **hard** = a true limit.
@@ -778,7 +779,8 @@ Admiralty, Prize Courts and Leviathans Rise.
    feature. One shared helper.
 10. **"Gains a level"** means it gains the XP for its next level.
 11. **New civs:**
-    - They share 4 spare player slots with Hyborem and Basium.
+    - They share 4 spare player slots with Hyborem and Basium. (As built, each birth adds a
+      slot of its own, with no limit: docs/CARDS.md section 6.)
     - Vassal births need a fallback when the No Vassal States option is on.
     - Each new civ is a content project: data, leader, art, AI.
 
@@ -914,7 +916,7 @@ Rank: **A** strong, **B** solid, **C** marginal (keep only if the deck needs vol
 | A19 | The Gargoyles Wake | keep | C | a Gargoyle beside every walled city; no "lose a level" (Walls and Wall of Stone are the same) |
 | A20 | The Golem Rebellion | cut | | deletes the Luchuirp |
 | A21 | The Desert Wakes | cut | | trivial |
-| A22 | The Host of Nyx | keep | A | reworked: **The Infernal Gate Opens**. If the Infernals are not in play, they arrive as with the Infernal Pact, beside the evil civ with the most cities; otherwise the card is dealt again. It uses the Infernals that exist instead of copying them. |
+| A22 | The Host of Nyx | keep | A | reworked: **The Infernal Gate Opens**. If the Infernals are not in play, they arrive as with the Infernal Pact, beside the evil civ with the most cities; otherwise the card is dealt again. It uses the Infernals that exist instead of copying them. (Built so, bringing the Court of Mammon; replaced on 2026-12-05 by The Falling of the Wings, the Scorched Host: docs/CARDS.md.) |
 | A23 | The Shattering of Peaks | cut | | small and mixed |
 | A24 | The Burning Libraries | cut | | no tech order is kept; small |
 | A25 | The Iron Rain | cut | | obsolete by 60 |
@@ -992,7 +994,8 @@ A30, A32, A39, A48 and A50 were built, then cut by the owner on 2026-11-08 (docs
 - **Leviathans Rise, Unbound Elementals, the Gargoyles Wake, Orthus's Host:** "more barbs and
   animals" is mostly uninteresting and encourages defensive play.
 
-**Not yet ruled on:** Templar's Oath, Call the Leviathan, the Unconquered City.
+**Not yet ruled on:** Templar's Oath, Call the Leviathan, the Unconquered City. (All three were
+built: docs/CARDS.md section 5.)
 
 **Counts after this round:**
 - **Great-person cards:** 54 (16 A, 33 B, 5 C or open). Elemental Forge and the Siege Colossus

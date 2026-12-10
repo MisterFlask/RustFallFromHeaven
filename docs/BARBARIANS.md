@@ -3,8 +3,9 @@
 How the barbarian player gets its units, what a barbarian band is, and how the barbarian AI plays
 one. The bands are this game's rule (the owner's decision, 2026-11-29: "have barbs start arriving
 in groups tuned to the turn number"; the details decided by the lead in two rounds). Bands start
-at 4 units since 2026-11-30 (the owner's decision: "increase the squad size of barbarians, to
-perhaps 4 at the start"; 2 before), when every city got a guard squad of five (docs/SIEGES.md).
+at 3 units since 2026-12-01, when squads start at 3 places (docs/ENGAGEMENTS.md, "Squads"); they
+started at 4 on 2026-11-30 (the owner's decision: "increase the squad size of barbarians, to
+perhaps 4 at the start"; 2 before), when every city got a guard squad (docs/SIEGES.md).
 Everything else here is FFH2's.
 
 **The rule: barbarians set out in bands, whatever raised them.** The mass is FFH2's (no more
@@ -85,8 +86,9 @@ Hellfire's Champions) spawns `size` units of its unit type (`Game::plot_spawn_la
 chance divided by the band's size: `chance = lair_spawn_rate x 10000 / train_percent / size`, the
 same single "Spawn Unit" roll in the same place, so the same number of units in expectation. The
 gate (unowned plots per barbarian unit above `TILES_PER_SPAWN`, no other unit on the lair) is
-unchanged. Before the first barbarian turn the size is `BARBARIAN_BAND_SIZE`: lairs spawn fours
-at a quarter of the chance from turn 0 (intended; pairs at half the chance until 2026-11-30).
+unchanged. Before the first barbarian turn the size is `BARBARIAN_BAND_SIZE`: lairs spawn threes
+at a third of the chance from turn 0 (intended; pairs at half the chance until 2026-11-30, fours at
+a quarter on 2026-11-30).
 
 ### One group, one squad
 
@@ -111,15 +113,15 @@ fighters (not animals: they never group).
   defenders' is declined without a forecast. A lone barbarian decides on its head's duel odds, as
   in FFH2.
 - **A city: on the trade** (2026-12-01, with the city guards). A battle is one round, so a city's
-  five guards are never wiped out in one, and the test above would never send a band at a city
+  guards are never wiped out in one, and the test above would never send a band at a city
   again. On a city's plot a band also attacks when the forecast's trade favours it
   (`forecast::Est::trade_favours`): the defenders are expected to lose units, at least as many as
   the band, and the band less than half of its own. One attack a turn, as before: a band does not
   press on. It decides again each turn, and the city it stands next to is besieged, so its guards
   neither heal nor return (docs/SIEGES.md). A band's hunt now takes enemy cities as targets by the
   same test (before, the hunt skipped cities, and a band reached one only by walking past it)
-  **(default)**. Tests (`units::tests`): a band of four Skeletons attacks a city held by five Town
-  Guards, not one held by five Palisade Guards, and not one with four Axemen in it.
+  **(default)**. Tests (`units::tests`): a band of three Skeletons attacks a city held by three Town
+  Guards, not one held by three Palisade Guards, and not one with four Axemen in it.
 - **The muster (barbarian cities).** The barbarians' raiders (army-role groups of land units that
   fight: not animals, not garrisons) on one plot join into one group while they fit in a squad's
   places (a large unit counting two), lone units and bands alike; only units with their full moves
@@ -142,8 +144,11 @@ fighters (not animals: they never group).
 
 ## A band against a city's guards
 
-Every city has five guards from its founding (docs/SIEGES.md): a new city's Town Guards are what a
-band meets first. The battles lab (2026-12-01, `ffh battles`, the rules as built, 300 runs a line:
+Every city has a guard squad from its founding (docs/SIEGES.md): a new city's Town Guards are what
+a band meets first. Since 2026-12-01 a squad holds its owner's squad places (3 at the start, 4 with
+Warfare, 5 with Military Strategy; a barbarian city's, the band size), at most `CITY_GUARDS` (5)
+(`city_guard_cap`); the lab and games below were played with five guards and bands starting at 4.
+The battles lab (2026-12-01, `ffh battles`, the rules as built, 300 runs a line:
 a new city with no culture and no soldiers, `guards`), the band's squad fighting three battles;
 taken / repulsed / held, and the units lost on average:
 
@@ -175,9 +180,9 @@ of (2, 40, 5) and no guards; 18 before the band's city test was changed), and ci
 
 ## What the player is told
 
-- The keyword **Band** (data/json/keywords.jsonc `KEYWORD_BAND`): "Barbarian units that arrive
-  together and fight as one squad. 4 units from the first barbarian turn, +1 every 40 turns (Normal
-  speed), at most 5." The numbers are the defines' (a test in `crates/ffh-play/tests/keywords.rs`
+- The keyword **Band** (data/json/keywords.jsonc `KEYWORD_BAND`): "Barbarian units that spawn
+  together and fight as one squad. Starts at 3 units, +1 every 40 turns (Normal speed), up to 5."
+  The numbers are the defines' (a test in `crates/ffh-play/tests/keywords.rs`
   compares them).
 - A lair of non-animals says `Spawns a Band of Skeleton units until eliminated` in its
   tooltip and help (`view/improvement_help.rs`), with the Band reminder in the tooltip's side box;
@@ -295,7 +300,8 @@ barbarian unit made; per barbarian group at the end of the barbarian turn), not 
 
 ## Open points
 
-- **Bands of 4 from the start** (2026-11-30) are not measured in games yet (above, "Measured").
+- **Bands of 3 from the start** (2026-12-01; 4 on 2026-11-30) against guard squads of the
+  owner's squad places are not measured in games yet (above, "Measured").
 - **Mass** (measured with bands of 2): +29% (+46% with 25 turns) non-animal barbarian units at turn 200, part of it the
   muster's waiting units, part the overshoot of bands past the density gates (above).
 - **Musters wait long**: a barbarian city's raiders waited 26 turns on average (30 with 25), and

@@ -6,9 +6,13 @@ jobs (who fights, where each stands), for the defence as for the attack. Line's 
 stays, as the arrangement of Auto squads. This file is kept as the record of what was built and
 measured. Its measurements were made before one-round battles (2026-11-29: three rounds then,
 twice today's HP, a +100% first-round charge; docs/ENGAGEMENTS.md, "One round, half the HP"): the
-change is known to move what the Charge tactic gained from the charge.
+change is known to move what the Charge tactic gained from the charge. Nothing of the tactics is
+left in the code (status 2026-12-10): `Army::tactic`, `City::garrison_tactic` and the battle log's
+`tactics` went with save format 60, and `data/json/battle_tactics.jsonc`, the commands, the AI's
+`crates/ffh-ai/src/tactics.rs`, the lab's `tactic:` / `dtactic:` words and
+`battles_tactics.py` are gone; the paths and names below are as they were.
 
-**Status: built (2026-11-10): the rules, data and lab; the AI's rule (section 6, "AI as built");
+**Status: built (2026-11-10; retired 2026-11-21, above): the rules, data and lab; the AI's rule (section 6, "AI as built");
 the human client (docs/HUMAN.md: the Armies and city screens' selectors, the read-only battle
 plan).** This file was the spec for the implementation. Sections 1 to 6 are decided;
 section 7 is what the lab has to show before a tactic ships, section 8 what it showed, section 9
@@ -358,6 +362,10 @@ with the strongest first (Line 17.8% and 18.0% against each), the score against 
   is never the tactic that wins a close battle.
 
 ## 9. Open
+
+*Status 2026-12-10: closed with the tactics (retired 2026-11-21). A grid of the player's own is
+what a hand-set squad is (docs/ENGAGEMENTS.md, "Squads"); the other three points were about
+tactics and lapsed with them.*
 
 - **A grid of the player's own** for an army (the "grids" after the tactics): a saved custom
   formation an army uses instead of a tactic. Not in this change.

@@ -56,8 +56,9 @@ complete bodies.
 
 `pub struct Game`: every CvGame data member (see doc comments for the C++ name), plus
 replacements for state C++ keeps outside CvGame: `trophies` (Python `CvDataStorage`),
-`map_script` (Python map script module), the FAStar instances of `GC` (`path_finder`,
-`step_finder`, `route_finder`, `border_finder`, `area_finder`, `plot_group_finder`, `RefCell`).
+`map_script` (Python map script module), the FAStar instances of `GC` that rules use
+(`path_finder`, `step_finder`, `border_finder`, `RefCell`; scratch storage reached through
+`with_finder`, not saved; C++'s route, area and plot-group finders had no callers and are gone).
 Not ported members: `m_uiInitialTime`, `m_bDebugMode(Cache)`, `m_bPbemTurnSent`,
 `m_bHotPbemBetweenTurns`, `m_bPlayerOptionsSent`, `m_ePausePlayer`, `m_listReplayMessages`,
 `m_pReplayInfo`, `m_iNumSessions`; `m_eEventPlayer` and `m_apaiPlayerVote` are declared but never
@@ -71,7 +72,7 @@ used in the C++. `m_bScoreDirty` is kept (rank update timing feeds the FfH chall
 | `getGameTurn` | CvGame.cpp:3486-3489 | 4 | `game_turn` | ported |
 | `getMaxTurns` | CvGame.cpp:3540-3543 | 4 | `max_turns` | ported |
 | `getMaxCityElimination` | CvGame.cpp:3559-3562 | 4 | `max_city_elimination` | ported |
-| `getNumAdvancedStartPoints` | CvGame.cpp:3571-3574 | 4 | `num_advanced_start_points` | ported |
+| `getNumAdvancedStartPoints` | CvGame.cpp:3571-3574 | 4 | — | removed (advanced start removed, docs/PORTING.md) |
 | `getTargetScore` | CvGame.cpp:3742-3745 | 4 | `target_score` | ported |
 | `getGameSpeedType` | CvGame.cpp:4937-4940 | 4 | `game_speed_type` | ported |
 | `getStartEra` | CvGame.cpp:4943-4946 | 4 | -- | removed (no eras, docs/PORTING.md) |
@@ -128,7 +129,7 @@ used in the C++. `m_bScoreDirty` is kept (rank update timing feeds the FfH chall
 | `updatePlotGroups` | 2386-2399 | 14 | `update_plot_groups` | ported |
 | `updateBuildingCommerce` | 2402-2413 | 12 | `update_building_commerce` | ported |
 | `updateCitySight` | 2416-2429 | 14 | `update_city_sight` | ported |
-| `updateTradeRoutes` | 2432-2443 | 12 | `update_trade_routes` | ported |
+| `updateTradeRoutes` | 2432-2443 | 12 | — | removed (caravan trade routes replace Civ4's, docs/TRADE.md) |
 | `testExtendedGame` | 2446-2469 | 24 | `test_extended_game` | ported |
 | `implementDeal` | 2683-2698 | 16 | `implement_deal` | ported |
 | `verifyDeals` | 2701-2710 | 10 | `verify_deals` | ported |
@@ -163,7 +164,7 @@ used in the C++. `m_bScoreDirty` is kept (rank update timing feeds the FfH chall
 | `getBestLandUnitCombat` | 4829-4837 | 9 | `best_land_unit_rating` | ported (a rating since 2026-11-21, docs/UNIT_STATS.md section 10) |
 | `setWinner` | 4863-4894 | 32 | `set_winner` | ported |
 | `setGameState` | 4903-4934 | 32 | `set_game_state` | ported |
-| `isInAdvancedStart` | 5493-5504 | 12 | `is_in_advanced_start` | ported |
+| `isInAdvancedStart` | 5493-5504 | 12 | — | removed (advanced start removed, docs/PORTING.md) |
 | `doTurn` | 5830-6100 | 271 | `do_turn` | ported |
 | `doDeals` | 6103-6114 | 12 | `do_deals` | ported |
 | `doGlobalWarming` | 6117-6201 | 85 | `do_global_warming` | ported |
@@ -282,7 +283,7 @@ used in the C++. `m_bScoreDirty` is kept (rank update timing feeds the FfH chall
 |---|---|
 | `getElapsedGameTurns` / `incrementElapsedGameTurns` | `elapsed_game_turns` / `+= 1` |
 | `setMaxTurns` / `changeMaxTurns` | `setup.max_turns` |
-| `setMaxCityElimination`, `setNumAdvancedStartPoints`, `setTargetScore` | `setup.max_city_elimination`, `setup.num_advanced_start_points`, `setup.target_score` |
+| `setMaxCityElimination`, `setTargetScore` | `setup.max_city_elimination`, `setup.target_score` |
 | `get/setStartTurn`, `get/setStartYear`, `get/setEstimateEndTurn` | `start_turn`, `start_year`, `estimate_end_turn` |
 | `getTurnSlice` / `setTurnSlice` / `changeTurnSlice` | `turn_slice` |
 | `get/set/changeCutoffSlice` | `cutoff_slice` |
@@ -391,11 +392,11 @@ distance wrappers go through it, the plot lookups through `Map::plot_xy` / `Map:
 | `isLimitedProject` | 616-619 | 4 | `is_limited_project` | ported |
 | `getBinomialCoefficient` | 627-641 | 15 | `get_binomial_coefficient` | ported |
 | `getCombatOdds` | 647-874 | 228 | `combat_odds(&CombatOddsInput, ..)` + `Game::get_combat_odds` | ported (helper; tested vs C++ transcription) |
-| `getEspionageModifier` | 876-888 | 13 | `espionage_modifier` + `Game::get_espionage_modifier` | ported (helper) |
+| `getEspionageModifier` | 876-888 | 13 | — | removed (espionage removed, docs/PORTING.md) |
 | `setTradeItem` | 890-896 | 7 | `set_trade_item` | ported |
 | `isPlotEventTrigger` | 898-946 | 49 | `is_plot_event_trigger(d, ..)` | ported |
 | `getDiscoveryTech` | 948-973 | 26 | `Game::get_discovery_tech` | ported |
-| `PUF_*` (37 filters) | 1018-1251 | ~225 | `Game::puf_*` (`PlotUnitFunc`); the 5 composed ones ported | ported |
+| `PUF_*` (37 filters) | 1018-1251 | ~225 | closures passed to `plot_count_units` / `plot_find_unit` / `plot_any_unit`; the filters with logic are typed unit predicates (`unit_is_enemy_of`, `unit_is_visible_to`, `unit_is_other_team`, `unit_is_combat_team`, `unit_is_potential_enemy_of`, `unit_can_be_declared_war_on`, `unit_is_visible_enemy_defender`), the rest call one unit method or compare one field inline | ported |
 | `baseYieldToSymbol` | 1906-1917 | 12 | — | removed (no callers) |
 | `isPickableName` | 1920-1933 | 14 | `is_pickable_name` | ported |
 | `shuffle`, `shuffleArray` | 1937-1965 | 27 | `shuffle`, `shuffle_array` | ported |

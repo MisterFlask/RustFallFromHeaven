@@ -29,7 +29,7 @@ node tools/r3d-lab.mjs --serve             # open /lab/lab.html?scene=showcase
 * The game draws this renderer in its HD-2D mode only (the plain URL, docs/HD2D.md §1). Its own
   mode is drawn by the r3d lab (§10): `scene=` without `renderer=hd2d`.
 * The **3D** button at the map's top-left opens the tuning panel: the *painterly* and *plain* presets,
-  the light (afternoon or day: the map is always in daylight) and a switch or slider for every stage
+  the light (one, `daylight`: the map is always in daylight) and a switch or slider for every stage
   of the pipeline (§12), with
   the frame time and per-pass GPU times.
 * `?r3d=plain`, `?r3d=painterly` or `?r3d={"animate":false,"grain":0}` override the look for one page.
@@ -93,12 +93,15 @@ assets/app/
     dress.js      what stands where: trees, rocks, structures, settlements, unit figures
     hud.js        city plates, stack badges, far-zoom counters, yields, flashes (2D canvas)
     sealayer.js   the Sea layer in the world: names on the water, fog bank, bands, lanes (§5.3)
+    ritual.js     a city's ritual: the beam, the storm and its shadow (docs/HD2D.md §6b)
+    fields.js     a worked plot's fields, farmstead and fences, and the roads' links (§4)
     config.js     tunables, presets, lighting
     gl.js math.js noise.js mesh.js   WebGL2 plumbing, matrices, deterministic noise, mesh builder
     assets/       registry.js catalog.js palette.js basic.js fallbacks.js index.js
                   vegetation.js units.js architecture.js props.js fx.js  (the recipe modules)
-r3d-lab/          the lab: synthetic scenes for focused work (not shipped)
-tools/r3d-lab.mjs r3d-perf.mjs r3d-compare.mjs   lab screenshots, performance, comparisons
+r3d-lab/          the lab: synthetic scenes for focused work, compile.html, the GPU bench (not shipped)
+tools/r3d-lab.mjs r3d-perf.mjs r3d-compare.mjs r3d-huge.mjs r3d-bench.mjs   lab screenshots,
+                  performance, comparisons, the Huge-map check, the GPU bench (§10)
 ```
 
 Data flow per change: `S.map`/`S.view` change → `Map3D.sync()` rebuilds only what changed (the world
@@ -162,8 +165,8 @@ strokes; the lookup is warped up to most of a plot between plot centres and not 
 plot's centre always shows its own ground while grass, plains and desert meet in organic shapes.
 Each material is a three-tone painted mass (broad soft shapes, a lighter tone where they rise) with
 impressionist brush dabs at two sizes (oriented elliptical marks on a jittered lattice, one
-painter's hand: orientations within a 60° fan) -- now only on the coast's floor; every open ground
-lays marks instead (`lay`, `gmarks`): over its broad masses (on grass, prairie, desert and tundra
+painter's hand: orientations within a 60° fan) -- now only on the coast's floor. (Until 2026-10-18
+every open ground laid marks instead (`lay`, `gmarks`): over its broad masses (on grass, prairie, desert and tundra
 with a slow drift between a warm and a cool colour of their own), flat-toned marks at up to three
 sizes (4.5, 11 and 26 a plot), each one of four related colours, so the ground reads as strokes of
 broken colour while its value stays quiet round roads, rings and figures. Each ground has its own
@@ -180,8 +183,10 @@ perdition's pools. A mark's edge is about a pixel wide at any zoom; each size fa
 marks are a few render-target pixels and out before they would swell into blots, so at the gameplay
 zoom the 4.5 and 11 sizes are laid and from about 110 px a plot the finest (and the desert's
 ripples) join them. A ground holding only a sliver of a blend lays none (no muddy double layer at
-borders). Marked ground spares half of the paint filter (alpha keep 0.5; the ink pass ignores the
-keep of the ground and water), so close up its marks stay laid paint instead of being smeared. Over
+borders). Marked ground spared half of the Kuwahara paint filter, so close up its marks stayed
+laid paint. The mark lattice and its palettes were removed on 2026-10-18: every open ground now
+takes its fine detail from the baked materials, below; the paint filter and the ink pass went on
+2026-11-10, §12.) Over
 that: features' floors (forest litter, ice, flood silt, ash), beaches on the lowest rim of the land,
 rock with tilted strata on steep ground and high slopes (warm lit faces, cool shaded ones), snow on
 summits and gentle high ledges, wet banks, fields, trodden settlement ground and roads (from the
@@ -276,8 +281,10 @@ labels on the 2D canvas.
 
 ### 5.1 Brushwork on objects
 
-At the gameplay zoom the paint filter runs at a third of its strength (it would erase roads and
-units), so the painting on trees, buildings and rocks has to be on the surfaces themselves. The
+At the gameplay zoom the paint filter ran at a third of its strength (it would erase roads and
+units), so the painting on trees, buildings and rocks has to be on the surfaces themselves. (The
+paint filter and the ink outlines this section mentions were off in every preset since §16 and
+were removed 2026-11-10, §12.) The
 prop shader (`PROP_FS`) lays brush marks in each object's own space (`vObj`, scaled to the map but
 not posed or swayed, so the marks ride on swaying leaves and never swim under the camera):
 
@@ -692,7 +699,8 @@ A played game at turn 44 (visible land, remembered land under the mist, the clou
   `?renderer=hd2d` step checks the frame is drawn and not blank, that picking through the relief
   finds every in-view plot under its own screen point (or, where nearer ground such as a peak
   hides that point under the map's low camera, the ground that hides it), click-select, hover, the zoom steps, pan, the
-  political layer, switching back to the art, and a lost context's fallback to the isometric map;
+  political layer, the city screen, switching back to the flat map and to HD-2D again, and a lost
+  context's fallback to the isometric map;
   the plain URL's step, the default's start (or, under software GL, its fallback).
 * **Web test** (`tests/web.rs`): every module is embedded and reached (the on-demand import counts).
 * **Node tests** (`assets/test/r3d.test.mjs`, run by `tools/web-check.sh`): the ground is seamless
@@ -701,7 +709,9 @@ A played game at turn 44 (visible land, remembered land under the mist, the clou
   into continuous, carved lines; every recipe is deterministic, finite and simplifies for distance;
   every unit type of the game gets a figure that builds; a scene's dressing is deterministic, uses
   only registered recipes and places nothing on an unrevealed plot.
-* `tools/r3d-perf.mjs` (§11) and `tools/r3d-compare.mjs` (the same scene in every renderer).
+* `tools/r3d-perf.mjs` (§11) and `tools/r3d-compare.mjs` (the same plot on the isometric map and
+  on the HD-2D map at three zooms; the 2D art map and this renderer's own mode are retired from the
+  client).
 * **GPU bench** (`r3d-lab/bench.html` + `bench.js`, assembled by `tools/r3d-bench.mjs`): the real
   renderer on a real game's map (`--save`: an `ffh-play` save, e.g. `stage corrupt`; its data, map
   and view replies, the whole map revealed, are exported to `lab/game.json`) at two spots, three
@@ -717,7 +727,7 @@ A played game at turn 44 (visible land, remembered land under the mist, the clou
   rasteriser too; `globalThis.FFH_FORCE3D`, the page's form of `?force3d=1`).
 * **Software or GPU.** The lab, compare and perf tools render with SwiftShader by default (software:
   works anywhere, including GPU-less containers, but a 3D frame takes seconds). They pass `force3d=1`
-  so the software-GL guard (§1) lets them draw rather than falling back to the 2D map. On a machine
+  so the software-GL guard (§1) lets them draw rather than falling back to the isometric map. On a machine
   with a GPU, `--gpu` draws with it (Chromium's full headless mode); each tool prints the WebGL
   renderer it got first, so a silent fallback to software is visible. Real frame rates come only from
   a GPU run (`node tools/r3d-perf.mjs --gpu --save ...`) or from the panel in a browser.
@@ -727,7 +737,9 @@ A played game at turn 44 (visible land, remembered land under the mist, the clou
 
 Two scenes, the same renderer:
 
-* **A real game** (`ffh-play stage corrupt DIR`, `src/stage.rs`): seed 11, a standard map at low sea
+* **A real game** (`ffh-play stage corrupt DIR`, `src/stage.rs`): seed 11 (or, when an AI change
+  leaves seed 11 with no evil civilization holding a capital at turn 200, the first of seeds 12 to
+  30 that has one; the command reports the seed), a standard map at low sea
   level, the human as the Ljosalfar against six AI civilizations, 200 turns of AI autoplay. Then
   the heartland of the evil civilization with the most cities is corrupted by FfH2's own hell rule:
   every land plot it owns within two plots of its capital takes the plot counter an Infernal owner
@@ -839,7 +851,7 @@ The scene pass dominates and the Kuwahara paint filter is the clear second; the 
 full-screen-ish pass over the sea: refraction, a 20-step mirror march, glitter, surf) is a distant
 third, and FXAA (§5, F17) and the other post passes are cheap. The ground's laid marks (§4) cost
 next to nothing in themselves (the scene pass measures the same with `dabs` 0, `r3d-perf --configs
-no-dabs`); the larger terrain shader that carries every ground's hand costs SwiftShader about 13-15%
+no-dabs`, a configuration since removed from the tool); the larger terrain shader that carries every ground's hand costs SwiftShader about 13-15%
 of the scene pass (about 7% of the frame) against the earlier smooth ground. The quality ladder (§12 `autoQuality`) therefore drops the paint filter
 (now off by default anyway) and the water's reflection march first and the render scale (which scales
 the scene pass) second. With the paint filter off (the default since the look-target batch) a
@@ -1091,7 +1103,7 @@ does), a `Program` no longer waits for its link: the programs compile together o
 threads while the page stays live, and each reads its status and uniforms when done (`finish`, or on
 first use). `Map3D.ready()` (`gl.js` `whenCompiled`) polls them between frames, and the renderer
 draws only once they are done; `MapView.useR3d` awaits it. A start that takes over 1.5 s shows
-"Preparing the 3D map (compiling its shaders)…"; one that takes over `COMPILE_TIMEOUT_MS` (45 s)
+"Preparing the HD-2D map (compiling its shaders)…" (main.js `useHd2d`); one that takes over `COMPILE_TIMEOUT_MS` (45 s)
 gives up and the client falls back to the isometric map with a message (`slow-shaders`), as for a
 software renderer. The renderer given up leaves its compiling programs and its context alone
 (`Map3D.dispose`): ANGLE waits for a compile in progress before it deletes a program or a context,
@@ -1243,10 +1255,12 @@ delegation lines in `map.js`, `stage corrupt` in `src/stage.rs`/`src/main.rs`, a
 
 What is not there, or not good enough yet, as of this prototype:
 
-* **No GPU numbers.** Everything here was developed and measured in headless Chromium with
+* **Few GPU numbers.** This mode was developed and measured in headless Chromium with
   SwiftShader (a CPU rasteriser): frames there take seconds, and §11's absolute times say nothing
-  about a real GPU. The design is GPU-conventional (instancing, a depth pre-pass, half-resolution
-  occlusion and glow, full-screen passes), but it has not been profiled on one.
+  about a real GPU. The HD-2D map built on it has been measured on the owner's laptop GPUs (an RTX
+  4080 and an RTX 4060 laptop, an Intel UHD; docs/HD2D.md §8, and §11.1 here), and the GPU bench
+  (§10) collects runs on real cards; the quality ladder's thresholds are still tuned mostly against
+  those few machines.
 * **Motion.** Units glide between plots and idle (breathing, capes, wings, tails, wind); there are
   no attack, death or work animations, and combat shows only the 2D flashes.
 * **Always daylight, by choice.** There is one `daylight` light (a warm, high sun); no dusk,
@@ -1276,8 +1290,8 @@ What is not there, or not good enough yet, as of this prototype:
   the mallorn and jungle plate crowns stay uncut (their soft lighting normals do not track their true
   silhouette). The cut roughly doubled the shadow pass (still ~6% of a frame, §11).
 
-Next steps, roughly by value: profile on real GPUs (the quality ladder -- reflection march and paint
-filter off, then render scale -- is in, but its thresholds are tuned only against SwiftShader, and shadow-map size
+Next steps, roughly by value: profile on more real GPUs (the quality ladder -- the reflection march
+off, then render scale 0.75 and 0.5 -- is in and reads the GPU's own frame time, but shadow-map size
 is not yet a ladder step); spread the initial world sync over frames or a worker (about 2 s of
 JavaScript on a crowded map); combat and work animations; the
 sub-pixel ship geometry (rigging, floats) that FXAA cannot recover.

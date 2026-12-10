@@ -1,8 +1,9 @@
 # ffh2-rs
 
 A Rust port of **Fall from Heaven 2** (0.41), the Civilization IV: Beyond the Sword mod:
-the rules engine is ported function by function from the mod's C++ DLL and rules Python;
-the AI is new. Base mod only; no UI (headless runner).
+the rules engine was ported function by function from the mod's C++ DLL and rules Python and is
+now evolving into its own game; the AI is new. Base mod only (no scenarios). Headless runners for
+AI games, and a browser client for human play (HD-2D map; `docs/HUMAN.md`, `docs/HD2D.md`).
 
 Play in the browser, nothing to install (on a phone too): https://misterflask.github.io/RustFallFromHeaven/
 (the browser client with the engine compiled to WebAssembly, rebuilt from master by GitHub Actions; `docs/WEB.md`).
@@ -22,13 +23,17 @@ Play in the browser, nothing to install (on a phone too): https://misterflask.gi
 |---|---|
 | `data/json`, `data/text` | the game data as JSON with comments (converted from FFH2 0.41's XML and the stock BtS files it inherits; docs/DATA.md), English text |
 | `crates/ffh-data` | data/json -> typed info tables (port of `CvInfos`) |
+| `crates/ffh-battle` | the 3x3 formation battle resolver the engagements use (`docs/ENGAGEMENTS.md`) |
 | `crates/ffh-core` | rules engine: CvGame, CvPlayer, CvTeam, CvCity, CvUnit, CvPlot, CvSelectionGroup, CvMap, map generation, deals, and the rules Python (`src/ffh/`: spells, events, random events, custom functions, CvGameUtils hooks) |
-| `crates/ffh-ai` | the new AI (implements `ffh_core::Controller`) |
+| `crates/ffh-ai` | the new AI (implements `ffh_core::Controller`; `docs/AI.md`) |
+| `crates/ffh-cppai` | a port of the FFH2 0.41 C++ AI, kept only as a benchmark for `ffh-ai` (`docs/CPPAI.md`) |
 | `crates/ffh-cli` | `ffh` binary: data checks, AI-only autoplay, benchmarks |
 | `crates/ffh-harness` | what the game runners (`ffh-stress`, `ffh-play soak`) share: child processes with a timeout, a worker pool, panic capture, the rules' invariant checks |
 | `crates/ffh-stress` | `ffh-stress` binary: AI games over a matrix of game settings (speed, handicap, world size, civs, climate, sea level, options, teams, victories), crashes caught per game |
 | `crates/ffh-play` | `ffh-play` binary and library: human play (session core, JSONL agent, HTTP server with the browser client; see `docs/HUMAN.md`) |
-| `docs/` | `PORTING.md` (status, changes from FFH2), `AI.md`, `ENTITIES.md` (every unit, building and spell: what it does, how to play it, how far the AI uses it), `ARCHITECTURE.md`, `DATA.md`, `AGENTS.md` (parallel agents), `MUSIC.md` (the browser client's music), `porting/*.md` (C++ function maps) |
+| `crates/ffh-web` | the engine built to WebAssembly for the static browser site (`docs/WEB.md`) |
+| `docs/` | one design doc per area (the table in `CLAUDE.md` says which to read for what): `PORTING.md` (status, changes from FFH2), `AI.md`, `ENTITIES.md` (every unit, building and spell: what it does, how to play it, how far the AI uses it), `ARCHITECTURE.md`, `DATA.md`, `AGENTS.md` (parallel agents), `MUSIC.md` (the browser client's music), `porting/*.md` (C++ function maps), and the rules areas (engagements, armies, sieges, empire, cards, ...) |
+| `anim-sprint/` | unit sprite animations (its own project; `anim-sprint/ANIMATING_UNITS.md`) |
 | `tools/` | reference fetch, enum/define generators, the data reader for Python (`jsonc.py`), C++ parity harness; `tools/agents/`: infrastructure for parallel agents (shared incremental builds per revision or worktree, a run cache for deterministic games, machine-wide CPU slots, sparse agent worktrees; `docs/AGENTS.md`) |
 
 ## Build and run
@@ -87,24 +92,26 @@ printf '%s\n' '{"k":"q","q":"text"}' '{"k":"cmd","c":"end_turn","force":true}' |
 
 ## Relation to FFH2
 
-So far, rules code follows the C++ line by line, including its quirks (marked `// C++ quirk:`,
+The rules were first ported from the C++ line by line, including its quirks (marked `// C++ quirk:`,
 so they are easy to find when the rules change), with the same random-number calls in the same
-order (the C++ `CvRandom` and `CvFractal` are verified bit-exact against the original source).
-The rules Python is ported the same way. This is where the game starts, not something it must
-keep: rules changes are made deliberately and listed in `docs/PORTING.md`. The changes so far are
-the AI (new), the exe's closed-source A* (re-implemented over the DLL's own callbacks), the
-Python map scripts (native map types ship instead: Fractal, Erebus, Erebus Terra and this game's
-own Marches, `docs/MAPGEN.md`) and the game score (a share of the
-world, `docs/SCORE.md`).
+order (the C++ `CvRandom` and `CvFractal` were verified bit-exact against the original source),
+and the rules Python the same way. That was where the game started, not something it must keep:
+mirroring the C++ is no longer a goal, and ported code is restructured wherever that helps. Rules
+changes are made deliberately and listed in `docs/PORTING.md` ("Changes from FFH2"). Besides the
+AI (new), the exe's closed-source A* (re-implemented over the DLL's own callbacks), the native
+map types (Fractal, Erebus, Erebus Terra and this game's own Marches, `docs/MAPGEN.md`) and the
+game score (a share of the world, `docs/SCORE.md`), they now include new game systems: formation
+battles and armies (`docs/ENGAGEMENTS.md`, `docs/ARMIES.md`), sieges, raids, governors, vassals,
+trade, cards and more (the area docs listed in `CLAUDE.md`).
 
 ## Status
 
-The rules port is complete (no `todo!()` left in `ffh-core`) and audited line by line against
-the C++/Python, and stress-tested with about 1,400 AI games over all game settings. AI-only games
-play end to end; the AI itself is the main open work (`docs/AI.md`). Details, changes from
-FFH2 and next steps: `docs/PORTING.md`.
+The initial rules port is complete (no `todo!()` left in `ffh-core`), was audited line by line
+against the C++/Python, and is stress-tested over all game settings (`ffh-stress`, `ffh-play
+soak`). AI-only games play end to end; the AI is the main open work (`docs/AI.md`). Details and
+changes from FFH2: `docs/PORTING.md`; planned work: `TODO.md`.
 
-Breakaway factions prefer [105 minor leaders](docs/minor-leaders/README.md), five for each
+Breakaway factions prefer [210 minor leaders](docs/minor-leaders/README.md), ten for each
 original civilization, with portraits, backstories, alignments and traits. They are excluded
 from starting leader choices. The
 [searchable illustrated catalog](docs/minor-leaders/catalog.html) opens locally in a browser.

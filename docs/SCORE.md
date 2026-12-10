@@ -13,8 +13,9 @@ Code: `Game::world_score_shares` / `Game::world_scores` and the apportionment
 
 ## 1. Formula
 
-**Who is scored.** S = the alive, non-barbarian players at the moment of scoring, N = |S|.
-Joined Mercurians, split-off empires and Infernals are in S. Dead players and barbarians score 0.
+**Who is scored.** S = the alive, non-barbarian players at the moment of scoring, less the crusade
+Hosts (docs/CRUSADE.md), N = |S|. Joined Mercurians, split-off empires and Infernals are in S.
+Dead players, crusade Hosts and barbarians score 0.
 
 **Inputs** (all maintained by the rules already):
 
@@ -130,7 +131,7 @@ unit changes.
 | Ascension's Godslayer target, switch-civs event | follow the new ranks. |
 | Sync checksum (reads `player_score`) | values change once; no stored goldens. |
 | `score_history` | a history of world share. |
-| Saves | `save::FORMAT_VERSION` 2: same fields, new meaning. |
+| Saves | same fields, new meaning (the switch bumped `save::FORMAT_VERSION` to 2). |
 
 The C++ AI's uses (attitude, votes, tech trade -- gone with technology from deals -- surrender, FINAL_WAR at 90%) read ranks and ratios;
 they are not ported and would work unchanged. Hall of Fame and replay final scores are not ported;
@@ -218,7 +219,8 @@ techs, so team sums jumped when such members arrived.
   on demand, never stored or saved, read by no rule. The `max_*` / `init_*` counters stay for it.
 - `ffh stats`: top-level `score_version: 2`; per civ `score` (bp), the three shares and
   `legacy_score`. Output without `score_version` predates v2 (its `score` is FFH2's).
-- `ai_metrics.py`: instead of the mean of `score` (always 10000/N) it reports the leading team's
+- `crates/ffh-cli/scripts/ai_metrics.py`: instead of the mean of `score` (always 10000/N) it
+  reports the leading team's
   share, its ratio to the runner-up, the fair share 100/N %, and the legacy score for absolute
   progress. Pre-v2 results (e.g. `--compare old.json`) show only the legacy score, so results from
   before and after the switch are not mixed.

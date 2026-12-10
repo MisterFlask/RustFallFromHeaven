@@ -340,8 +340,9 @@ Choices made where this spec was silent (each open to change):
   rule). Civ4's Sea Patrol order (`MISSION_SEAPATROL`, a sentry for ships) is unchanged and still
   offered; it does nothing for control.
 - **Collected blockade gold** (Civ4's `collectBlockadeGold`: gold from the trade routes of cities
-  near a blockading ship) is gone with the range rule; the raiding gold of 4.4 point 5 is phase 4's
-  (a marked hook in `unit_collect_blockade_gold`).
+  near a blockading ship) is gone with the range rule (`unit_collect_blockade_gold` does nothing);
+  the raiding gold of 4.4 point 5 is paid at the outpost owner's turn start by
+  `player_update_lanes` (9.4).
 - **Messages** of a change go to the players of each team a sea closed or opened to, when the team
   has a port on it: `Lanun holds Bay of Ostrel (31 to 0). Vallus is blockaded.` /
   `Bay of Ostrel is no longer closed to you (7 to 0).`
@@ -419,7 +420,7 @@ fleet ("1st Fleet", numbered apart from the armies). It has what an army has tha
 sea: one group that moves as one, the sync with the groups, form / split / join / merge / rename /
 disband, upgrade all, and being a city's waypoint (a coastal city's only: the ships it trains
 sail to the fleet under an ordinary go-to, docs/ARMIES.md "Waypoints"). It has range and wear, no
-tactic, no garrison (a ship in no fleet is simply a ship), and it
+garrison (a ship in no fleet is simply a ship), and it
 fights the duel. A lone warship outside a city is a one-ship fleet, as a lone army unit is a
 one-unit army. Barbarian ships are in no fleet.
 
@@ -441,7 +442,9 @@ A move order ends the standing order.
 Where the code is:
 
 - `crates/ffh-core/src/army/fleet.rs`: `ArmyDomain` (`Land`, `Sea`), `Station` (`None`,
-  `Patrol(SeaId)`, `Escort(EscortTarget)`), `EscortTarget` (`Army`, `Group`); which units serve
+  `Patrol(SeaId)`, `Escort(EscortTarget)`; a land army's `Raid` and `Muster` since,
+  docs/RAIDS.md and docs/MUSTER.md), `EscortTarget` (`Army`, `Group`; `Caravan` since,
+  docs/TRADE.md); which units serve
   (`unit_type_is_fleet_unit`, `unit_is_fleet_unit`, `unit_army_domain`, `unit_type_army_domain`,
   `unit_type_fits_army`, `army_is_fleet`); `fleet_nearest_port`; the standing orders
   (`army_set_station`, `fleet_patrol_seas`, `escort_target_plot`, `escort_target_name`,
@@ -450,7 +453,7 @@ Where the code is:
   `group_order_ends_station` called at the start of `group_push_mission`).
 - `Army::domain`, `Army::station`, `Army::carried` (`army/mod.rs`); the sync, the names and the
   commands take the domain (`player_army_sync`, `army_create`, `army_units_plot`, `army_form`,
-  `army_join`, `army_to_garrison`, `army_set_tactic`, `army_disband`, `march_turns` over water for
+  `army_join`, `army_to_garrison`, `army_disband`, `march_turns` over water for
   a ship, `city_check_waypoint`: a fleet only for a coastal city); the landing
   (`player_army_regroup_landed`).
   `MOVE_SEA_RANGE` (`defs.rs`, honoured in `path.rs` for any ship group whose search carries it).
@@ -461,7 +464,7 @@ Where the code is:
   the Escort standing order of it (`escort_at_sea`, rule 3); an escort's order ends, and its fleet
   wakes, when the target carries no army or is gone, or the fleet is worn, out of range or hurt
   (`escort_ends`); a ship group of ours that decides again leaves its standing order first
-  (`clear_station`, from `units::play`). `armies.rs` and `tactics.rs` leave fleets out.
+  (`clear_station`, from `units::play`). `armies.rs` leaves fleets out.
   The AI places no ship orders for a fleet and sets no waypoints.
 - The client: `crates/ffh-play/src/view/armies.rs` (`fleet_json`, `station_view`, the screen's
   `fleets`, `seas`, `escort_targets`), the unit panel's fleet actions (`view/units.rs`,
@@ -492,9 +495,10 @@ Choices made where this spec was silent (each open to change):
   an army. A plot waypoint takes ships to a water plot, land units to a land plot. On arrival the
   ship joins the fleet; with no way there, or its fleet gone, it waits for orders where it is. The
   march estimate for a ship is the water steps in range, one move a plot.
-- **No tactic**: `army_set_tactic` refuses a fleet; its `tactic` fields stay unused. Battles never
-  include ships, so the engagement set-up and the commander auras never meet a fleet; the client's
-  `engage` refuses a fleet and the largest-army launcher skips fleets.
+- **No battles**: battles never include ships, so the engagement set-up never meets a fleet; the
+  client's `engage` refuses a fleet and the largest-army launcher skips fleets. (A fleet also took
+  no battle tactic, `army_set_tactic` refusing it, until tactics were retired for every army on
+  2026-11-21, and met no commander auras, removed with the Persons of Note.)
 - **Patrol**: the seas offered are those with a plot the team has revealed in its range. The fleet
   sails to the nearest of the four plots of the sea (outside a city, in range) nearest it by plot
   distance that it reaches, the fewest turns first, with a move order whose path stays in range,
@@ -530,8 +534,8 @@ A rules change is not gated on the AI (CLAUDE.md): it does something reasonable 
   (built, phase 1).
 - A land army does not use boats on its own initiative, except: to come home when stranded
   overseas (built, phase 1); to reach a war target it has no land path to, when the way is in
-  range and crosses no sea closed to it or patrolled by an enemy it sees; a settler or colonist
-  bound for a site across water, under the same test.
+  range and crosses no sea closed to it or patrolled by an enemy it sees; a settler bound for a
+  site across water, under the same test (these two not built).
 - Patrol (built, phase 2, in `warships.rs`): warships not carrying an invasion patrol, in this
   order of need: the sea of a coastal city one of its armies besieges; a sea one of its own ports
   stands on where an enemy patrols or has ships; a sea its outposts' lanes pass through (phase 4);
@@ -540,7 +544,8 @@ A rules change is not gated on the AI (CLAUDE.md): it does something reasonable 
   is outmatched two to one.
 - Transports are sent only at targets whose way is in range.
 - A Colonist (section 9) is built for an overseas site in range that has a resource, when no
-  settler is bound there.
+  settler is bound there. (Built in phase 4; dropped with the Colonist unit on 2026-11-29: the AI
+  founds no outposts now, it only raises them, 9.4.)
 
 ## 9. Phase 4: far shores, outposts, lanes -- status: built (rules, AI, client; 9.4)
 
@@ -617,13 +622,14 @@ Where the code is:
   `player_verify_alive`, `city_is_port` and the range field (a
   starved outpost is no port), `player_acquire_city` (the flag kept, the lane traced),
   `MISSION_FOUND` with data1 `FOUND_OUTPOST` (`group/missions.rs`).
-- Data: `UNIT_COLONIST`/`UNITCLASS_COLONIST` (the Settler's entry, cost 60, `found_outpost`, no
-  `found`, AI type `UNITAI_UNKNOWN`, the Settler's art by a manifest rule), a bonus's `far_shore`
-  (Gems, Silk, Incense), the defines of section 11. Save format 36: `City::outpost`,
+- Data: a unit's `found_outpost` (founds outposts only; no unit has it since the Colonist,
+  `UNIT_COLONIST`, was removed on 2026-11-29: the Settler, with `found`, founds both), a bonus's
+  `far_shore` (Gems, Silk, Incense), the defines of section 11. Save format 36: `City::outpost`,
   `lane_cut_turns`, `lane`.
-- The AI: `crates/ffh-ai/src/outposts.rs` (`site`, `production`, `colonist`, `turn`); the third
-  patrol need in `naval::patrol_target`. The C++ AI never builds a Colonist (no `unit_ais`, no
-  `found`).
+- The AI: `crates/ffh-ai/src/outposts.rs` (`turn`: an outpost at its full population with an
+  open lane is raised while at peace with every civilization and holding three times the cost,
+  one a turn; its site and Colonist logic went with the Colonist on 2026-11-29); the patrol need
+  of our outposts' lanes in `warships::guard`.
 - The client: `crates/ffh-play/src/view/outposts.rs` (the city panel's `outpost`, the cities'
   `outpost` field, the view's `outpost_lanes`, the plot's `bonus_note`), the command
   `raise_outpost`, the Found outpost action (`view/units.rs`), `app/lanes.js` (called from each
@@ -660,7 +666,7 @@ Choices made where this spec was silent (each open to change):
   strongest enemy team on Patrol there (shared as the cut's gold). Raid gold is new gold: the
   outpost's owner pays nothing.
 - **Wheeled City** (a card): an outpost cannot be packed up (`city_pack_up_refusal`: `An outpost
-  cannot be packed up.`). A Colonist serves in neither an army nor a fleet. A starved outpost is no port for a fleet either (its nearest port, the Patrol
+  cannot be packed up.`). A starved outpost is no port for a fleet either (its nearest port, the Patrol
   seas: both read the range field).
 - **Starving** from the turn start where the count passes `LANE_STARVE_TURNS`; the range fields are
   dropped when an outpost starts or stops starving. **Divergence**: a lane's "in range" also counts
@@ -838,7 +844,8 @@ small sizes as much as the large.
 "Stayed" are mostly Gems (hills or jungle, which small far shores often lack). No start loses a
 resource inside its own city radius (by construction); a starting landmass loses Incense, Silk or
 Gems entirely in 76 cases of 120 starting-landmass-and-type pairs: that is the pull the spec asks
-for. *Outposts in AI games* (4 games, standard, 6 civs, 300 turns, seeds 2-5): 13 Colonists
+for. *Outposts in AI games* (4 games, standard, 6 civs, 300 turns, seeds 2-5; with the Colonist
+and the AI's outpost founding, both removed on 2026-11-29): 13 Colonists
 trained, 10 outposts founded (turns 69-289; 1, 3, 4 and 2 a game), 1 raised to a city, 1 lane cut
 (8 gold of raids paid), 1 outpost left without a lane that starved (its home port lost) and opened
 again; no contested raiding. Few patrols in these games, so lanes are rarely cut.

@@ -234,9 +234,9 @@ the production put into the first).
   the city can no longer train when it is paid is dropped, with a message (`2nd Army: Ithralia
   cannot train Axeman. The order is dropped.`); the production stays for the next pick, and when
   it was the last pick the muster ends (`no orders left`).
-- **Within the commission's places.** A pick that would take the army's units and picks past 20
-  places is refused (`A commission covers 20 places. This army and its orders hold 19.`), and
-  with it the whole command (section 3).
+- **Within the commission's places.** A pick that would take the army's units and picks past the
+  commission's places (`player_commission_places`: 12 / 16 / 20) is refused (`A commission covers
+  20 places. This army and its orders hold 19.`), and with it the whole command (section 3).
 - **Turns shown** (`Game::army_muster_turns`, `army_muster_picks`): the picks' cost up to that
   one, less the progress, over what the cities give at 30%, rounded up; `-1` when they give
   nothing. An estimate: it leaves out what older musters take first.
@@ -268,15 +268,17 @@ commission is given and removed when it ends, with the squads' sync that follows
 `Game::squad_layouts_at`), one squad is dealt from its units on the plot. For a battle, only from
 those that can fight in it (the attackers that can attack the plot, the defender's candidates).
 
-1. The pool is dealt into squads as auto-sort deals (docs/ENGAGEMENTS.md, "Squads": guards first,
+1. The pool is dealt into squads as auto-sort deals (docs/ENGAGEMENTS.md, "Squads": front-line units, strikers and chargers, first,
    in snake order, then the other kinds in the auto formation's order). The first squad's share
    of each kind is the battle squad's.
 2. Within each kind the squad takes the units that fought the fewest battles this game turn
    (`Unit::fought`), then the healthiest, then the lower unit id, while its places last.
 3. Places left over go to the freshest units that fit.
-4. The auto formation arranges it, so it has a front row whenever the army has a guard.
+4. The auto formation arranges it, so it has a front row whenever the army has a striker or a
+   charger.
 
-So an army of 20 places fights four battles in a turn with four different squads.
+So an army of 20 places fights four battles in a turn with four different squads (squads of 5
+places).
 
 - **Heroes** and other units of no body on its plot (summons, animals) that hold no cell in
   another body's squad are dealt in by the same rule, with the first commissioned army on the
@@ -293,11 +295,12 @@ So an army of 20 places fights four battles in a turn with four different squads
 - Other armies and garrisons keep their squads, hand-set or Auto.
 
 **A raid war** (docs/RAIDS.md, 13.5) counts the units of a commissioned army by their places: the
-army is `places / 5` squads, rounded up.
+army is its places over its team's squad places (`team_squad_places`: 3, 4 or 5) squads, rounded
+up.
 
 **A raided city's sallies** (docs/RAIDS.md): a city sallies once against each squad of the
-raiders on a tile. A commissioned raiding army counts as `places / 5` squads there, rounded up
-**(default)**, so it faces as many sallies as an ordinary army of its size. The city's own guard
+raiders on a tile. A commissioned raiding army counts as its places over its owner's squad places
+squads there, rounded up (`engage_field_squad_battles`) **(default)**, so it faces as many sallies as an ordinary army of its size. The city's own guard
 deals a commissioned army's squad from its units that can sally.
 
 Code: `crates/ffh-core/src/army/squad.rs` (`squad_layouts_among`: the layouts with a battle's
@@ -314,7 +317,7 @@ A soldier of a commissioned army is promoted by the rules as soon as it has a pr
 the promotion its owner's controller chooses (`Controller::choose_promotion`, for the AI and for
 a human's advisor the AI's `best_promotion`), else the first it can take.
 
-- Not an arcane caster (`UNITCOMBAT_ADEPT`, the Apprentice included **(default)**) and not a
+- Not an arcane caster (`UNITCOMBAT_ADEPT`, the Mystic, `UNIT_APPRENTICE`, included **(default)**) and not a
   hero: they keep hand-picked promotions, in a commissioned army too.
 - It happens with every army sync (after every command and in the turn's processing) and when the
   commission is given.
@@ -328,7 +331,7 @@ Code: `Game::player_commission_promotions` in `army/commission.rs`; the AI's cho
 
 ## 9. AI
 
-A rules change, so not judged on results (CLAUDE.md, "How AI changes are checked").
+A rules change, so not judged on results (docs/AI.md, "How AI changes are checked").
 
 - Part a: when its main army is short of its target size and stands in one of its cities that
   may muster and can train the reinforcement unit (`armies::reinforcement_unit`), the unit it
@@ -348,14 +351,14 @@ A rules change, so not judged on results (CLAUDE.md, "How AI changes are checked
   down to one unit, a disbanding army or an army of city defenders goes back. Never a lone unit.
 - Part b, the pool (`armies::pool_muster`): a commissioned main army short of its target size,
   standing in one of its cities that may muster, musters every unit it lacks there in one go, up
-  to the commission's 20 places; the picks count as coming, so no empire orders are placed for
+  to the commission's places (`player_commission_places`); the picks count as coming, so no empire orders are placed for
   the same need. Standing elsewhere, idle (its war's operations do not commit it) with no enemy
   attacker within 3 tiles, it walks to its nearest city on its landmass that can train the
   reinforcement unit, within 6 turns (`armies::commissioned_move`), and it stays while its muster
   has picks left. Its war can still move it: the hold comes after the war's operations, and a
   move ends the muster by the rules.
 - A raid war's squad count (`raid_wars::army_squads`) takes a commissioned army as its places
-  / 5, rounded up, as the rules do.
+  over its owner's squad places, rounded up, as the rules do.
 
 A first look, not a verdict (12 AI games to turn 300 with this AI, 2026-12-01): no civilization
 held a commission at turn 100 or 200; 3 of 118 living civilizations did at turn 300, 9

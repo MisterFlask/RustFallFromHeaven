@@ -1,7 +1,7 @@
 # Decks: secret techs and the Armageddon deck
 
-**Status: design; the approved cards are built** (2026-11-08: 105 great-person cards and 15
-Armageddon cards; the religion batch of section 14 and Vendetta are not). The decks as built, and
+**Status: design; the approved cards are built** (2026-12-10: 104 great-person cards and 11 new
+Armageddon cards beside FFH2's five; the religion batch of section 14 and Vendetta are not). The decks as built, and
 each card's status: `docs/CARDS.md`. Ideas to choose from, not a spec. The
 numbers are placeholders. Each card and crisis carries an *Expert* line: how a strong player uses
 it. That line is the test for strategy relevance, and later the AI's brief (CLAUDE.md, "AI
@@ -26,7 +26,7 @@ Settled in discussion so far:
   must not rest chiefly on how other civs respond, since the AI may or may not respond
   reasonably.
 
-Proposed and not yet decided:
+Proposed then, and since built as docs/CARDS.md section 1 says:
 
 - One world deck. A card leaves the deck only when it is discovered. A card whose great person
   is used another way or dies goes back into the deck.
@@ -36,7 +36,8 @@ Proposed and not yet decided:
   birth then pulls research toward that tech.
 - A card is drawn from its suit, filtered by alignment and state religion where the card says
   so, from the lowest band (I, II, III) that still holds such cards. (As designed it was the
-  player's era band; eras went on 2026-11-10: docs/CARDS.md.)
+  player's era band; eras went on 2026-11-10: docs/CARDS.md. As built, a religion card is drawn
+  whatever the drawer's religion: section 14, the seventh round.)
 
 ---
 
@@ -53,7 +54,8 @@ exists. **(new)** marks a lever the engine does not have yet.
   - rows and actions per row (`engage_rows`, `engage_row_order`);
   - attack patterns: volley, pierce, sweep, cleave, trample;
   - damage multipliers against unit combats, large units and walls (`damage_vs`,
-    `damage_vs_large`, `damage_vs_walls`), and resistances (`resist_vs`);
+    `damage_vs_large`, `damage_vs_walls`; `damage_vs_guards` since the guards replaced the
+    Sentinels, 2026-11-30), and resistances (`resist_vs`);
   - armor and armor piercing; pursuit (no withdrawal from its hits);
   - target preference; damage by round (`round_percent`);
   - large (two cells, 150% HP); first strikes; defensive strikes (chance, damage); collateral
@@ -123,8 +125,8 @@ exists. **(new)** marks a lever the engine does not have yet.
 - Yields and commerce (flat, modifiers, per specialist, per resource); specialists (slots, free
   specialists); great-people rate and type.
 - Happiness and health: city, area and global; no unhappiness; no unhealthy population.
-- Defence: city defence, Sentinels (wall sections), bombard defence, all-city defence, magic
-  resistance.
+- Defence: city defence, Sentinels (wall sections; a city's guard squads since 2026-11-30:
+  docs/SIEGES.md), bombard defence, all-city defence, magic resistance.
 - Military: production modifiers (military, by domain, by resource); free XP by domain and unit
   combat; free promotion and free promotion pick for units trained; heal rate; see invisible;
   hide units.
@@ -171,7 +173,8 @@ exists. **(new)** marks a lever the engine does not have yet.
 - Councils: Overcouncil and Undercouncil votes (force war, the rings, the slave trade, ...).
 - Crusades: calls, pledges, the Host player, allied loans. A Host is a temporary AI player
   whose only goal is one war: the machinery to create one for any purpose exists.
-- Governors: the bench, profiles, traits, the four direct-rule slots, the replacement cost.
+- Governors: the bench, profiles, traits, the four direct-rule slots, the replacement cost (all
+  replaced on 2026-11-10 by civic-decided governance and city roles: docs/GOVERNORS.md).
 - Armies: requisition, target size, supply (within 3 plots of the trade network), marching
   recruits (all four since removed: docs/ARMIES.md, docs/SUPPLY.md).
 - National units' over-limit price.
@@ -198,7 +201,9 @@ exists. **(new)** marks a lever the engine does not have yet.
 ### 1.8 Battles as a lever set
 
 Slots by ground (open land 10; fewer on rough ground and against Sentinels). Rows and lanes.
-Reserves. Two rounds. Ground effects:
+Reserves. Two rounds. (As of 2026-12-10: the slots no longer change with the ground since
+2026-11-21, a battle is one round since 2026-11-29, and the Sentinels are a city's guards since
+2026-11-30: docs/ENGAGEMENTS.md, docs/SIEGES.md.) Ground effects:
 - a city halves the attacker's arrows;
 - forest and jungle halve arrows and stones and stop flanking;
 - hills weaken the attacker and strengthen the defender's arrows.
@@ -305,7 +310,8 @@ would open up. Some partial versions exist, and the entry says so.
 - **Hero relationships.** Rivalries and nemeses that remember who killed whom (Shadow of
   Mordor), loyalty to a leader, a hero who leaves when slighted.
 - **Governor ambitions.** A governor wants something (a building, a war, a post) and its
-  loyalty moves with whether it gets it. Governors have profiles and traits, but no wants.
+  loyalty moves with whether it gets it. Governors had profiles and traits, but no wants (since
+  2026-11-18 a governor has no name and no trait: docs/GOVERNORS.md).
 - **A leader on the field.** A leader unit whose death costs Unrest and succession, and whose
   presence lifts an army.
 
@@ -335,7 +341,8 @@ would open up. Some partial versions exist, and the entry says so.
   peace is an ordinary trade. Wars end for reasons, which helps expert play and the AI alike.
 - **Casus belli and claims.** Claims on plots and cities (from history, culture, marriage,
   religion) that lower the cost of a war over them. They tie into history counters and
-  secession.
+  secession. (A casus belli from raids exists since 2026-11-29, `casus_belli.rs`, docs/RAIDS.md;
+  there are no claims.)
 - **Ceasefires and demilitarized zones.** Pauses that are not peace; borders with rules.
 - **Prisoners and ransom.** Captured combat units and heroes held, exchanged, ransomed or
   executed. Today only non-combat units are captured.
@@ -380,7 +387,9 @@ would open up. Some partial versions exist, and the entry says so.
 - **Intelligence.** How much a civ knows about another: its army, gold, plans, cards, Unrest.
   Embassies, Informers and the Ledger buy it.
 - **Forecasts.** What is coming, shown in advance: the next Armageddon card, the heir's traits,
-  a famine. The roguelike principle's "warning" leg.
+  a famine. The roguelike principle's "warning" leg. (Built for the Armageddon deck: a card is
+  revealed within 5 of its slot, and the Orrery of Ceridwen shows two more: docs/CARDS.md
+  section 4.)
 
 **Magic**
 - **A mana pool.** Spells cost mana from a civ's or a city's pool, filled by nodes. Today a
@@ -398,7 +407,8 @@ would open up. Some partial versions exist, and the entry says so.
   many to a turn early on. A seasonal rule needs its own cycle (say four seasons of 5 turns)
   for winter attrition, the elven courts' reigns and harvests.
 - **Weather.** Area effects for a few turns: storm, fog, blizzard, drought (the Weather Engine,
-  the Ashen Sky).
+  the Ashen Sky). (Built for the Weather Engine's Blizzard, Storm and Fog: `Game::area_effects`,
+  docs/CARDS.md section 3.)
 - **Climate drift.** Temperature that moves terrain over time. The hell terrain's plot counter
   is one existing case.
 - **Plague as an entity.** A disease that spreads along trade routes and armies and is fought
@@ -1065,6 +1075,11 @@ Built on a road: +1 culture to the city that works it. Units passing heal 10%.
 ## 4. The Armageddon deck (36 new cards)
 
 ### 4.1 How it runs (proposal)
+
+*Status 2026-12-10:* built as docs/CARDS.md section 4 says: the slots, the deal on the first
+turn, the reveal within 5, the Orrery's sight and the firing. Not built: lingering cards,
+culpability, and Pestilence (FFH2's events are five cards: Blight, the Four Horsemen as one
+chain, Hellfire, Wrath, Apocalypse).
 
 - **Slots.** One every 10 points: 10, 20, ... 90, and 100 for the ending.
 - **The draw.** At game start, one card per slot is drawn face down from the cards allowed at
@@ -2068,6 +2083,11 @@ calculate, not modelling what other AIs will do.
 
 ## 8. Succession, the integrated version (draft)
 
+*Status 2026-12-10:* not built. Its heirs rest on governors as characters, which are gone:
+the bench, profiles and traits were replaced on 2026-11-10 and named governors removed on
+2026-11-18 (docs/GOVERNORS.md); a governor now has no name and no trait. Unrest (section 1.9)
+was not built either.
+
 The goal: succession that adds no new stats or screens. Its inputs are state the game already
 has (traits, governors, history counters, Unrest), and its outputs are levers it already has
 (trait changes, statuses, Unrest, secession).
@@ -2155,9 +2175,11 @@ All of it is the player's own governors and Unrest, so it passes the self-contai
 - **The AI's personality after a succession.** Today the leader's flavors, favourite civic and
   alignment steer the AI. The heir's governor profile has flavors, so the AI could follow the
   heir. Alignment stays the civilization's.
-- **The successor's name and portrait.** Governor names exist; leader portraits exist only for
-  the named leaders.
-- **The Balseraphs.** Every heir is named Perpentach.
+- **The successor's name and portrait.** Governors have no names (since 2026-11-18). Leader
+  portraits exist for the named leaders and for the 210 minor leaders of breakaway factions
+  (docs/minor-leaders/README.md).
+- **The Balseraphs.** Every heir is named Perpentach. (Three of the Balseraph minor leaders
+  are facets of Perpentach.)
 
 ---
 
@@ -2167,6 +2189,9 @@ Every card that meets the criteria: an expert line, a payoff that does not rest 
 respond (section 7), and visible before it bites. Where section 7 reworked a card, this is the
 reworked card. Cut cards are left out. The five flagged as depending on an AI are listed at the
 end. Band: I Ancient, II Classical, III Medieval.
+
+*Status 2026-12-10:* the pool as of the 2026-11-07 rounds, before round 8 (section 16); which
+cards were built, and how they changed, is docs/CARDS.md section 5.
 
 ### 9.1 Great-person cards (109)
 

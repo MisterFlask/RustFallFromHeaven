@@ -160,7 +160,7 @@ Numbers are first guesses. Entries marked *owner* are the owner's own examples.
 
 | # | Perk | Needs |
 |---|---|---|
-| 9 | Units in this city heal fully each turn. | |
+| 9 | Friendly units in this city heal fully each turn. | |
 | 10 | Friendly units move at double speed in this city's cultural radius. *(owner)* | |
 | 11 | This city gains +5 food each turn. *(owner)* | |
 

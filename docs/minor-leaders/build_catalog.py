@@ -73,7 +73,7 @@ def validate(civs, require_images):
 def render(civs):
     count = sum(len(civ["leaders"]) for civ in civs)
     intro = f"{count} minor leaders for the original {len(civs)} Fall from Heaven civilizations, with ten per civilization. Each has a portrait, three or four sentences of backstory, an alignment, and traits from the game. Three Balseraph leaders are rival facets of the same living Perpentach; another is a demon who escaped a summoned performance."
-    status = "These leaders can enter play as Persons of Note or lead a breakaway faction. They take priority over major and legacy minor leaders when a faction forms. The game uses its seeded RNG to choose from the available preferred leaders."
+    status = "These leaders can lead a breakaway faction. They take priority over major and legacy minor leaders when a faction forms. The game uses its seeded RNG to choose from the available preferred leaders."
     traits_note = "Personal traits are followed by inherited civilization traits. Alignment sets the faction's starting alignment; it does not remove civilization rules, races, unit restrictions, or inherited traits. Illian Agnostic and Infernal Barbarian, where listed, are personal traits matching their existing leaders. The Sundering retains its existing eligibility rules, including its Sheaim and Infernal exemptions; other city revolts and colonial releases use the same preferred leader pool."
     md = ["# Minor leaders", "", intro, "", status, "", "[Open the searchable illustrated catalog](catalog.html).", "", traits_note, "", "## Civilizations", ""]
     for c in civs:

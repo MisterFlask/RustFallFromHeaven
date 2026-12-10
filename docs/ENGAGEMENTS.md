@@ -121,13 +121,14 @@ group assault.
 
 Naval and air combat stay the duel.
 
-Code: `crates/ffh-core/src/engagement/` (`mod.rs` lists the modules): the pure resolver in
-`formation/` (`formation::resolve`, the auto formation `formation::auto_arrange`); on `Game` the
+Code: `crates/ffh-core/src/engagement/` (`mod.rs` lists the modules): the pure resolver is the
+`ffh-battle` crate (`crates/ffh-battle`, re-exported as `engagement::formation`:
+`formation::resolve`, the auto formation `formation::auto_arrange`); on `Game` the
 dispatch rule (`state.rs`), the units' rows, HP and A and Dv per hit (`stats.rs`),
 the slots (`slots.rs`), who can fight (`pick.rs`), where each side's units stand (`arrange.rs`),
 the engagement (`engage.rs`, `apply.rs`, `sink.rs`), the reports and the battle log
 (`report.rs`), and the attack preview (`preview.rs`). Tests: the resolver's in
-`formation/tests.rs`; scenarios in `crates/ffh-core/tests/engagements.rs`; slots, who fights and
+`crates/ffh-battle/src/tests.rs` (and `magic_tests.rs`); scenarios in `crates/ffh-core/tests/engagements.rs`; slots, who fights and
 the formations in `tests/engagement_pick.rs`; the preview in `tests/engagement_preview.rs`; the
 units' stats in `tests/engagement_stats.rs`; state and saves in `tests/engagement_state.rs`; the
 data in `crates/ffh-data/tests/engagement_data.rs` and `engagement_overrides.rs`.
@@ -506,7 +507,7 @@ penalty as a negative number; a report saved before 2026-11-29 keeps the old `{p
 true}`).
 
 **The great-person cards' battle effects** (docs/CARDS.md, section 2, "New data keys"; the set-up's
-`engagement/arms.rs`, the resolver's `formation/arms_cards.rs`): a defended city's buildings strike
+`engagement/arms.rs`, the resolver's `ffh-battle/src/arms_cards.rs`): a defended city's buildings strike
 the attacker's rear row before the battle (`pre_battle_damage`), hold its melee in the first pass
 of the first battle there each turn (`hold_melee_passes`, a `Held` note), give the defenders a last
 stand (`last_stand_damage`) or more damage while the city has never changed hands
@@ -518,7 +519,7 @@ after the first pass when the battle goes on (`heal_behind`, an event with pass 
 damage type (`attack_damage_type`). Each of these was tied to round 1 or to a round's end until
 2026-11-29 (above, "One round, half the HP"). None of them draws a random number.
 The battle kit of a unit type or promotion (`ffh_data::BattleKit`; `engagement/more_cards.rs`,
-`formation/more_cards.rs`): a shield bearer in the front row takes the SHOOT, BOMBARD and SPELL
+`ffh-battle/src/more_cards.rs`): a shield bearer in the front row takes the SHOOT, BOMBARD and SPELL
 aimed down its lanes at less damage (`battle_shield`); drums keep fear off their side and quicken it in the first pass (`battle_drums`);
 a charge reaches anywhere, whatever the ground (`charge_anywhere`); a unit immune to spell damage
 (expected 0: casters aim elsewhere), charms or hexes (`battle_immune`); and more defence for the
@@ -532,13 +533,14 @@ them draws a random number either. (Until 2026-11-30 arrows took a city's Sentin
 the dragons (Abashi, Acheron, Drifa, Eurabatres), every golem (Bone, Clockwork, Flesh, Iron,
 Mithril, Mud, Nullstone, Wood) and the Treant, and of that size class the giant heroes Gurid,
 Margalard and Wilboman (a frost giant), Barnaxus (a golem), the War Machine, the Earth Elemental (a
-golem of rock) and the War Tortoise. Demons (the Balor, the Pit Beast) and the great beasts (the
-Giant Spider, the Manticore) stay one cell.
+golem of rock) and the War Tortoise; the angels Basium, Herald, Ophanim, Repentant Angel, Seraph
+and Sphener (2026-11-27), and Hyborem and the Pit Beast (2026-12-08). The Balor and the great
+beasts (the Giant Spider, the Manticore) stay one cell.
 
 ## Summons
 
 The owner's decisions (2026-11-05), built 2026-11-09 (`engagement/summons.rs`; the resolver's
-`formation/spawn.rs`; tests in `crates/ffh-core/tests/engagement_summons.rs`). A caster's summon is
+`ffh-battle/src/spawn.rs`; tests in `crates/ffh-core/tests/engagement_summons.rs`). A caster's summon is
 an extra unit in its battles, not a swap for the caster, and has no duration: it is in the battle
 it is called to, not on the map for some turns.
 
@@ -573,7 +575,7 @@ it is called to, not on the map for some turns.
   stand in the squad's places like any unit (the owner's decision, 2026-12-08; until then a side
   called up to `ENGAGEMENT_SUMMON_EXTRA_SLOTS`, 2, beyond its squad). A side calls summons into the
   places its committed units leave (its squad's places, `Slots::max`, less theirs; a large summon,
-  the Earth Elemental, takes 2), the strongest summons first, then the caster's place in the
+  the Earth Elemental or the Pit Beast, takes 2), the strongest summons first, then the caster's place in the
   engagement's order; each in a free cell of its side's 3 x 3 grid, in the rows of its rank order,
   the lanes nearest its caster's first. One with no free place or cell is not called. No RNG; the
   defender's are planned on its auto formation.
@@ -614,7 +616,9 @@ it is called to, not on the map for some turns.
   the client's `summoner`, `on_kill`). A human attacker's frozen plan is made before the real
   summons, so it names the same units.
 - **The AI** uses them without deciding anything: its casters' summons appear in their battles. Its
-  attacks are still decided on the duel's odds (the AI is paused), which count no summon. The map
+  attacks are decided on the rules' battle forecast (ffh-ai `forecast.rs`, switch `FORECAST`;
+  docs/AI.md, "On the forecast"), whose battle plans make the summons as the preview does; the
+  barbarians' are decided on the duel's odds (`combat_sim.rs`), which count no summon. The map
   summon logic (`casting.rs`, `magic.rs`) still runs for Wonder's creatures, Hall of Mirrors and the
   lasting summons. Extension I and II, whose only effect was summons' moves on the map, are gone.
 
@@ -666,7 +670,7 @@ no squad (above, "Squads"); a battle otherwise fights each side's squad in its c
 
 ## Which attacks are engagements
 
-`Game::engage_applies(u, to)`: the option is on, the attacker is a land unit (one carried on a
+`Game::engage_applies(u, to)` (`state.rs`): the attacker is a land unit (one carried on a
 transport counts: an amphibious attack) and `to` is land. The rule is applied at each entry:
 
 - `group_attack_force(g, x, y, flags, squad)`, the one entry for every order of a group into an
@@ -674,12 +678,12 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
   benchmark); `group_attack(g, x, y, flags)` is it with no squad (the strongest). Today's preamble (the path
   step for `MOVE_THROUGH_ENEMY`, the AI's pre-attack spells and bombard-first), then for an
   engagement: no candidate defender there means today's attack (it captures non-combatants, if
-  any); Alertness for a human order without a formation; the AI's war declaration as today; the
+  any); Alertness for a human order without a squad; the AI's war declaration as today; the
   `doCombat` hook; then one engagement launched by the group, or for a group of missiles one
-  missile strike per missile. `formation`: where the attacker's units stand (checked), `None` the
-  auto formation; a call parameter, never saved. Each order into an enemy plot is one engagement; a
-  follow-up is a new order. The AI attacks through it with no formation (the auto formation) and
-  decides its attacks on the duel's odds as before (the AI is paused).
+  missile strike per missile. `squad`: the attacker's squad that fights (checked), `None` its
+  strongest ("Squads"); a call parameter, never saved. Each order into an enemy plot is one
+  engagement; a follow-up is a new order. The AI attacks through it with no squad (its strongest
+  fights) and decides its attacks on the rules' battle forecast (above, "Summons": "The AI").
 - `unit_attack(u, to)` (Taunt, the Shrine of Camulos, Gift of Kylorin): a one-unit engagement,
   forced (whatever the unit's moves and attacks this turn, as today's `attack`), in the auto
   formation, or a missile's strike; with only non-combatants there, today's attack.
@@ -767,7 +771,8 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
 It never sets the duel's combat state (`combat_unit`, the attack plot, combat timers), and nothing
 outlives the call. Every loop is bounded (`ENGAGEMENT_ROUNDS` rounds, passes by the most actions, finite lists),
 so every engagement ends; a turn holds at most `1 + Blitz` engagements per unit in a pool, since
-each spends an attack of every committed unit.
+each spends an attack of every committed unit, besides an assault's further battles against one
+city (at most `ENGAGEMENT_ASSAULT_BATTLES` a turn in all: "Pressing on at a city").
 
 **Missiles** (Q11): a missile (the dragons' Meteor; the Fireball missile, which only the Wonder
 spell summons since Fire II's Fireball became a battle spell) ordered into an enemy plot strikes instead:
@@ -784,7 +789,7 @@ choice reads that hit.
 
 **RNG**, in this order and nowhere else: the morale rolls ("Im afeared!", attackers then
 defenders); per committed attacker that did not sit out its defensive strike's roll and damage
-("Defensive Strike"); then the resolver's (`formation/mod.rs`'s module comment): per battle, each
+("Defensive Strike"); then the resolver's (`ffh-battle/src/lib.rs`'s module comment): per battle, each
 fighter with chance first strikes in fighter order ("Engagement first strikes", `0..=chance`); per
 pass each mover's coin in fighter order ("Engagement order"); per action a Wonder's outcome
 ("Engagement wonder"), a physical one's miss ("Engagement miss"), if it lands the crit roll of strike, charge, stab and shoot ("Engagement
@@ -799,7 +804,7 @@ ground, lanes, fighters, pair)` (each `Fighter`'s side, tag, lane, row, large, m
 speed, first strikes and chance first strikes, actions per row, A against nobody, accuracy, evasion, crit,
 anti-flank, flanker, withdrawal chance, combat limit, collateral limit, extra and protection,
 spell), `Formation::validate`
-(inside the grid, one unit a cell), `Params::from_defines`, `Ground` and `Ground::rules`;
+(inside the grid, one unit a cell), `Params` (from the defines: `formation::params_from_defines`), `Ground` and `Ground::rules`;
 `resolve(&formation, rng)` / `resolve_quiet` give an `Outcome`: each fighter's `End` (HP, final row,
 speed, the first strikes it rolled, its fate: standing, fell by whom in which round, withdrew in
 which round; damage dealt, taken, healed), the kills in order, the damage matrix (`dealt(h, t)`,
@@ -898,7 +903,7 @@ them.
 engagements through the rules' own entry: each line of FILE is a matchup (`name | ATTACKERS |
 DEFENDERS | GROUND`, units as `[N*]UNIT[+PROMOTION]..[@row]`, ground words `open`, `forest`,
 `hills`, `river` (the attackers cross a river onto the plot), `city`, `walls`, `palisade`,
-`guards`, `fort:N`, `dmg:N`, `waves:N`, `press:N` (the attacking squad presses on at a city, up to
+`guards`, `fort:N`, `dmg:N`, `imp:NAME` (the defended plot's improvement: a card's Cairn), `waves:N`, `press:N` (the attacking squad presses on at a city, up to
 N battles in the turn: "Pressing on at a city"), `bombard:N` (turns of siege before the assault;
 an AI stack with siege units then goes on bombarding while a guard of the city lives, up to 10
 turns); the module comment has the details), fought
@@ -948,10 +953,10 @@ squads, of which one order fights one each.
 **The opening level** (`battles_squads.py specs OUT opening [GROUNDS]`, open land by default):
 one squad a side of exactly 5 places, every multiset of the tier-1 unit types listed at the top of
 the level (`OPENING_UNITS`, default Warrior, Scout, Slinger, Apprentice, Acolyte: 126 squads; or
-`--units A,B,..`), in a full round robin in both roles, plus the reference squads `ref-3axe+2arch`
-(3 Axemen, 2 Archers) and `ref-3war+2skirm` (3 Warriors, 2 Skirmishers), which `battles_meta.py
-meta opening` shows, marked, but leaves out of the field, the equilibrium and the dominance.
-128 squads are 16,384 matchups.
+`--units A,B,..`), in a full round robin in both roles, plus the reference squad `ref-3axe+2arch`
+(3 Axemen, 2 Archers; `ref-3war+2skirm` went with the Skirmisher, 2026-11-29), which
+`battles_meta.py meta opening` shows, marked, but leaves out of the field, the equilibrium and the
+dominance. 127 squads are 16,129 matchups.
 
 **The balance target** (the owner's, 2026-11-06): every unit of every tier has a valuable place
 in some lineup, and every formation has a formation that beats it (docs/UNIT_ROLES.md proposes the
@@ -1118,9 +1123,6 @@ The spec (the owner's, revision 4) holds; these were left open and are decided s
   (docs/SIEGES.md, 2026-11-30), and how often a defending plot fields each squad; the defender's choice plays
   `ENGAGEMENT_DEFENSE_PICK_RUNS` battles per eligible squad (a cost in AI games to watch, docs/PERF.md).
 
-- The AI decides its attacks on the duel's odds and attacks in the auto formation (the AI is paused,
-  the owner's call). Standing formations per army are the battle tactics (docs/TACTICS.md): both
-  sides' auto formations are arranged by their tactics.
 - A city whose only defenders are ships in port is attacked with today's duel (ships never defend
   land in an engagement, but nothing else defends there).
 - **Mages and summons** (the owner's decisions, 2026-11-05): mages fight in person, in the line,
@@ -1132,9 +1134,10 @@ The spec (the owner's, revision 4) holds; these were left open and are decided s
   trait doubles a caster's summons, docs/PORTING.md "Spells without micromanagement").
 - The summons' open points: Wonder's creatures and the Black Mirror's and Hall of Mirrors' copies
   are still map summons with a duration; the plan's figures do not show the summons (the forecast
-  panel lists them); the AI's attack odds count none.
+  panel lists them); the barbarians' attack odds (the duel's) count none.
 - Phase 7: spells in combat phases, the Guardsman's bodyguard, commander auras
   (the hooks are in place: plan section 14). The three spell hooks, `engage_pre_battle`,
-  `engage_opening_spells` and `engage_post_battle_spells` (`engage.rs`), are called at their places
-  and return nothing yet; the first two return `BattleEffect`s (a modifier scales the pair table, a
+  `engage_opening_spells` and `engage_post_battle_spells` (`engage.rs`), are called at their places;
+  no spell is cast through them yet (`engage_pre_battle` returns only the starvation of units in an
+  invested city, docs/SIEGES.md; the other two return nothing); the first two return `BattleEffect`s (a modifier scales the pair table, a
   damage lowers HP before the battle), the third `Cast` records.

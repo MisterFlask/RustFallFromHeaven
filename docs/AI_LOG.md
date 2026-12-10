@@ -4,7 +4,7 @@ AI changes that were measured and did not hold -- no gain, a loss, or a gain on 
 that fresh seeds did not confirm -- with what the games showed, so a later attempt can start from
 it instead of repeating the idea. Until 2026-11-03 an entry was required before every revert; AI
 changes are now checked for their local effect over many simulated games, not by the win rate
-(CLAUDE.md, "AI changes"; the owner's decision), so this is a record, added to when an attempt is
+(CLAUDE.md, "AI changes"; docs/AI.md, "How AI changes are checked"; the owner's decision), so this is a record, added to when an attempt is
 worth remembering. Older failures from before this
 log are recorded where they were measured in docs/AI.md (in particular "Looked promising on
 development seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).

@@ -16,23 +16,27 @@ what is specific to these three classes.
 | Rust file | C++ lines | functions | ported |
 |---|---:|---:|---:|
 | `team/mod.rs` | 311 | 6 | 6 |
-| `team/diplomacy.rs` | 1895 | 43 | 43 |
+| `team/diplomacy.rs` | 1895 | 43 | 42 |
 | `team/tech.rs` | 1463 | 40 | 40 |
-| `team/misc.rs` | 1519 | 63 | 63 |
+| `team/misc.rs` | 1519 | 63 | 58 |
 | `group/mod.rs` | 77 | 6 | 6 |
-| `group/missions.rs` | 1549 | 18 | 18 |
-| `group/movement.rs` | 1348 | 26 | 26 |
-| `group/misc.rs` | 1464 | 60 | 60 |
+| `group/missions.rs` | 1549 | 18 | 16 |
+| `group/movement.rs` | 1348 | 26 | 23 |
+| `group/misc.rs` | 1464 | 60 | 58 |
 | `deal.rs` | 969 | 28 | 28 |
-| **total** | **10595** | **290** | **290** |
+| **total** | **10595** | **290** | **277** |
 
 "functions" counts C++ functions (a few map to the same Rust method, e.g. `area` and
-`getArea`). Rust side: 266 `impl Game` methods (team 147, group 104, deal 15), all ported,
-plus 14 associated functions (`Team::new`, `SelectionGroup::new`, `Deal::new` and the static
+`getArea`); "ported" leaves out the 13 rows since marked removed (no callers, espionage, no
+tech trading, permanent vassals, fresh path searches). Rust side at the audit: 266 `impl Game`
+methods (team 147, group 104, deal 15), all ported, plus 14 associated functions (`Team::new`, `SelectionGroup::new`, `Deal::new` and the static
 `CvDeal` helpers). 172 trivial C++ accessors map to fields (see
 [Accessors that are fields](#accessors-that-are-fields)).
 
-Structs: `Team` 72 fields (60 `CvTeam` + 12 `CvTeamAI`, prefixed `ai_`),
+Structs: `Team` 73 fields (52 `CvTeam` + 12 `CvTeamAI`, prefixed `ai_`, + 9 of this game's:
+`truce_until`, `raid_war`, `raid_quiet`, `casus_belli`, `war_standing`, `vassal_mandate`,
+`vassal_war_offense`, `vassal_raid_offense`, `vassal_waypoint`; the tech-trading, espionage and
+vassal/master power members are gone),
 `SelectionGroup` 18 fields (10 `CvSelectionGroup` + 8 `CvSelectionGroupAI`, prefixed `ai_`),
 `Deal` 6 fields.
 
@@ -67,15 +71,16 @@ Structs: `Team` 72 fields (60 `CvTeam` + 12 `CvTeamAI`, prefixed `ai_`),
   `AI_getBestGroupAttacker(.., int& iUnitOdds, ..)` -> `(Option<UnitId>, odds)`;
   `getBestBuildRoute(plot, BuildTypes*)` -> `(Option<RouteType>, Option<BuildType>)`;
   `splitGroup(.., CvSelectionGroup** ppOtherGroup)` -> `(split, other)`;
-  `generatePath(.., int* piPathTurns)` -> `Option<path_turns>` (None = no path).
+  `generatePath(.., int* piPathTurns)` -> `group_find_path(..) -> Option<GroupPath>` (None = no
+  path; `GroupPath` carries the turns, the first plot and the end-turn plot).
   UI-text out-parameters (`CvDeal::isCancelable(.., CvWString* pszReason)`) are dropped.
 - Constness follows what the C++ body does, not its declaration: read-only non-const C++
   functions take `&self` (`isBusy`, `canStartMission`, `canMoveInto`, `isCancelable`, ...);
   `const` C++ functions that mutate game state take `&mut self` (`CvTeam::assignVassal`,
-  `freeVassal`). The path methods (`group_generate_path`, `group_get_path_first_plot`,
-  `group_get_path_end_turn_plot`, `group_reset_path`) take `&self` because C++ calls
-  `generatePath` from const code (`CvUnit::getUpgradeCity`); the C++ global FAStar state
-  lives behind interior mutability in the path module (`RefCell<PathFinder>`).
+  `freeVassal`). `group_find_path` takes `&self` because C++ calls `generatePath` from const
+  code (`CvUnit::getUpgradeCity`); the finders are scratch storage behind interior mutability
+  (`Game::with_finder`, `RefCell<PathFinder>`), searched afresh each time (path.rs, "No
+  reuse"), so a path is returned as a value rather than read back from the global finder.
 - Linked-list node APIs are index-based: `deleteMissionQueueNode(pNode)` ->
   `group_delete_mission_queue_node(g, index)`, `deleteUnitNode(pNode)` ->
   `group_delete_unit_node(g, index)`; head/next/prev/tail node accessors are plain `Vec` access.
@@ -96,8 +101,8 @@ Structs: `Team` 72 fields (60 `CvTeam` + 12 `CvTeamAI`, prefixed `ai_`),
 
 **Game state owned elsewhere.**
 - Game options are read through `team::is_option` (private helper = `self.setup.option(o)`)
-  or `Game::is_option`. FFH's `CvGame::isOption` forces GAMEOPTION_NO_ESPIONAGE on; the helper
-  debug-asserts it is not used for that one.
+  or `Game::is_option`. (GAMEOPTION_NO_ESPIONAGE, which FFH's `CvGame::isOption` forced on, is
+  gone with espionage.)
 - `CvGame::getGameTurn()` is `GC.getInitCore().getGameTurn()` = `self.setup.game_turn`
   (used by `deal_init`, `deal_turns_to_cancel`).
 
@@ -303,9 +308,9 @@ C++ lines: **1519** total; 63 functions, all ported.
 | `CvTeam::getVictoryDelay` | CvTeam.cpp:4619-4640 | 22 | `team_get_victory_delay` | ported |
 | `CvTeam::getLaunchSuccessRate` | CvTeam.cpp:4652-4675 | 24 | `team_get_launch_success_rate` | ported |
 | `CvTeam::resetVictoryProgress` | CvTeam.cpp:4677-4714 | 38 | `team_reset_victory_progress` | ported |
-| `CvTeam::setEspionagePointsAgainstTeam` | CvTeam.cpp:5746-5758 | 13 | `team_set_espionage_points_against_team` | ported |
-| `CvTeam::changeEspionagePointsAgainstTeam` | CvTeam.cpp:5760-5766 | 7 | `team_change_espionage_points_against_team` | ported |
-| `CvTeam::verifySpyUnitsValidPlot` | CvTeam.cpp:5842-5874 | 33 | `team_verify_spy_units_valid_plot` | ported |
+| `CvTeam::setEspionagePointsAgainstTeam` | CvTeam.cpp:5746-5758 | 13 | — | removed (espionage removed, docs/PORTING.md) |
+| `CvTeam::changeEspionagePointsAgainstTeam` | CvTeam.cpp:5760-5766 | 7 | — | removed (espionage removed) |
+| `CvTeam::verifySpyUnitsValidPlot` | CvTeam.cpp:5842-5874 | 33 | — | removed (espionage removed) |
 | `CvTeam::setTurnActive` | CvTeam.cpp:5975-5987 | 13 | `team_set_turn_active` | ported |
 | `CvTeam::isTurnActive` | CvTeam.cpp:5989-6006 | 18 | `team_is_turn_active` | ported |
 | `CvTeam::hasShrine` | CvTeam.cpp:6213-6227 | 15 | `team_has_shrine` | ported |
@@ -371,10 +376,10 @@ C++ lines: **1348** total; 26 functions, all ported.
 | `CvSelectionGroup::setTransportUnit` | CvSelectionGroup.cpp:3499-3575 | 77 | `group_set_transport_unit` | ported |
 | `CvSelectionGroup::isAmphibPlot` | CvSelectionGroup.cpp:3578-3588 | 11 | `group_is_amphib_plot` | ported |
 | `CvSelectionGroup::groupAmphibMove` | CvSelectionGroup.cpp:3592-3661 | 70 | `group_amphib_move` | ported |
-| `CvSelectionGroup::getPathFirstPlot` | CvSelectionGroup.cpp:3936-3960 | 25 | `group_get_path_first_plot` | ported |
-| `CvSelectionGroup::getPathEndTurnPlot` | CvSelectionGroup.cpp:3963-3990 | 28 | `group_get_path_end_turn_plot` | ported |
-| `CvSelectionGroup::generatePath` | CvSelectionGroup.cpp:3993-4020 | 28 | `group_generate_path` | ported |
-| `CvSelectionGroup::resetPath` | CvSelectionGroup.cpp:4023-4026 | 4 | `group_reset_path` | ported |
+| `CvSelectionGroup::getPathFirstPlot` | CvSelectionGroup.cpp:3936-3960 | 25 | `GroupPath::first_plot` | ported (read from `group_find_path`'s result) |
+| `CvSelectionGroup::getPathEndTurnPlot` | CvSelectionGroup.cpp:3963-3990 | 28 | `GroupPath::end_turn_plot` | ported (read from `group_find_path`'s result) |
+| `CvSelectionGroup::generatePath` | CvSelectionGroup.cpp:3993-4020 | 28 | `group_find_path` | ported |
+| `CvSelectionGroup::resetPath` | CvSelectionGroup.cpp:4023-4026 | 4 | — | removed (searches are always fresh) |
 | `CvSelectionGroupAI::AI_getBestGroupAttacker` | CvSelectionGroupAI.cpp:308-417 | 110 | `group_ai_get_best_group_attacker` | ported |
 | `CvSelectionGroupAI::AI_getBestGroupSacrifice` | CvSelectionGroupAI.cpp:419-505 | 87 | `group_ai_get_best_group_sacrifice` | ported |
 | `CvSelectionGroupAI::AI_queueGroupAttack` | CvSelectionGroupAI.cpp:576-582 | 7 | `group_ai_queue_group_attack` | ported |
@@ -410,7 +415,7 @@ C++ lines: **1464** total; 60 functions, all ported.
 | `CvSelectionGroup::alwaysInvisible` | CvSelectionGroup.cpp:2696-2720 | 25 | `group_always_invisible` | ported |
 | `CvSelectionGroup::isInvisible` | CvSelectionGroup.cpp:2723-2744 | 22 | `group_is_invisible` | ported |
 | `CvSelectionGroup::countNumUnitAIType` | CvSelectionGroup.cpp:2747-2772 | 26 | `group_count_num_unit_ai_type` | ported |
-| `CvSelectionGroup::hasWorker` | CvSelectionGroup.cpp:2775-2778 | 4 | `group_has_worker` | ported |
+| `CvSelectionGroup::hasWorker` | CvSelectionGroup.cpp:2775-2778 | 4 | — | removed (no callers) |
 | `CvSelectionGroup::setBlockading` | CvSelectionGroup.cpp:2831-2840 | 10 | `group_set_blockading` | ported |
 | `CvSelectionGroup::getX` | CvSelectionGroup.cpp:2843-2857 | 15 | `group_get_x` | ported |
 | `CvSelectionGroup::getY` | CvSelectionGroup.cpp:2860-2874 | 15 | `group_get_y` | ported |
@@ -526,10 +531,8 @@ have no Rust method. Where the C++ setter also refreshes the UI or graphics the 
 | `getIgnoreIrrigationCount` (CvTeam.cpp:3118) | `ignore_irrigation_count` |
 | `changeIgnoreIrrigationCount` (CvTeam.cpp:3130) | `ignore_irrigation_count += n` |
 | `getWaterWorkCount` (CvTeam.cpp:3137) | `water_work_count` |
-| `getVassalPower` (CvTeam.cpp:3160) | `vassal_power` |
-| `setVassalPower` (CvTeam.cpp:3165) | `vassal_power = v` |
-| `getMasterPower` (CvTeam.cpp:3170) | `master_power` |
-| `setMasterPower` (CvTeam.cpp:3175) | `master_power = v` |
+| `getVassalPower`, `setVassalPower` (CvTeam.cpp:3160-3165) | removed (vassals are permanent, docs/VASSALS.md) |
+| `getMasterPower`, `setMasterPower` (CvTeam.cpp:3170-3175) | removed (vassals are permanent) |
 | `getEnemyWarWearinessModifier` (CvTeam.cpp:3180) | `enemy_war_weariness_modifier` |
 | `changeEnemyWarWearinessModifier` (CvTeam.cpp:3185) | `enemy_war_weariness_modifier += n` |
 | `isMapCentering` (CvTeam.cpp:3190) | `map_centering` |
@@ -572,16 +575,7 @@ have no Rust method. Where the C++ setter also refreshes the UI or graphics the 
 | `isNoTradeTech` (CvTeam.cpp:5252) | removed (technology is in no deal) |
 | `setNoTradeTech` (CvTeam.cpp:5260) | removed (technology is in no deal) |
 | `getImprovementYieldChange` (CvTeam.cpp:5268) | `improvement_yield_change[i][y.idx()]` |
-| `getEspionagePointsAgainstTeam` (CvTeam.cpp:5739) | `espionage_points_against_team[o]` |
-| `getEspionagePointsEver` (CvTeam.cpp:5768) | `espionage_points_ever` |
-| `setEspionagePointsEver` (CvTeam.cpp:5773) | `espionage_points_ever = v` |
-| `changeEspionagePointsEver` (CvTeam.cpp:5781) | `espionage_points_ever += n` |
-| `getCounterespionageTurnsLeftAgainstTeam` (CvTeam.cpp:5786) | `counterespionage_turns_left_against_team[o]` |
-| `setCounterespionageTurnsLeftAgainstTeam` (CvTeam.cpp:5793) | `counterespionage_turns_left_against_team[o] = v (C++ side effect is UI only)` |
-| `changeCounterespionageTurnsLeftAgainstTeam` (CvTeam.cpp:5806) | `counterespionage_turns_left_against_team[o] += n` |
-| `getCounterespionageModAgainstTeam` (CvTeam.cpp:5814) | `counterespionage_mod_against_team[o]` |
-| `setCounterespionageModAgainstTeam` (CvTeam.cpp:5821) | `counterespionage_mod_against_team[o] = v (C++ side effect is UI only)` |
-| `changeCounterespionageModAgainstTeam` (CvTeam.cpp:5834) | `counterespionage_mod_against_team[o] += n` |
+| `get/setEspionagePointsAgainstTeam`, `get/set/changeEspionagePointsEver`, `get/set/changeCounterespionageTurnsLeftAgainstTeam`, `get/set/changeCounterespionageModAgainstTeam` (CvTeam.cpp:5739-5834) | removed (espionage removed, docs/PORTING.md) |
 | `isBarbarianAlly` (CvTeam.cpp:6274) | `barbarian_ally` |
 | `setBarbarianAlly` (CvTeam.cpp:6279) | `barbarian_ally = v` |
 | `isNoCivicAnger` (CvTeam.cpp:6284) | `no_civic_anger` |

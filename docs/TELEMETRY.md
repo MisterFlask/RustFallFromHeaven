@@ -35,8 +35,9 @@ A 300-turn mixed game writes about 0.5 MB of events.
 
 ## What is recorded
 
-The autopsy's facts (`battle`, `city_fell`, `civ_died` events and the `army` census counts) are
-described in docs/AUTOPSY.md.
+The autopsy's facts (`battle`, `city_fell`, `civ_died` events and the `army` census counts) and
+the naval facts (the `sea*`, `ship_built*` and `hammers` counts; the `naval_first`, `sea_fight`,
+`unload`, `trip`, `sea_pillage`, `geo` and `coast` events) are described in docs/AUTOPSY.md.
 
 **Counts** (`players.<p>.counts.<category>.<key> = [count, sum]`):
 
@@ -86,6 +87,7 @@ described in docs/AUTOPSY.md.
 | `intent_changes` | intent kind | – |
 | `vassal` / `vassal_master` | `became`, `capitulated`, `freed`, `formed` (a vassal of one's own cities), `formed_capture` (of a city one captured), `formed_at` (on the new player), `given` (a captured city given to a vassal), `absorbed` (on the master: a civilization that capitulated passed whole to its puppet, docs/VASSALS.md 5.4), `absorbed_into` (on the puppet) / `gained`, `lost` | `formed`, `formed_capture`, `given`, `absorbed`, `absorbed_into`: the cities; `formed_at`: the turn |
 | `vote_passed` / `vote_failed` | council resolution (vote type), counted once, on the head councilor's leader (else the first voting member) | – |
+| `trade_route` / `trade_route_turn` / `trade_cargo_turn` / `trade_premium_turn` / `trade_caravan_lost_by` / `trade_caravan_lost_at` / `trade_plunder` | trade routes and caravans (docs/TRADE.md, section 10): a route established (`domestic` / `foreign`); each route-turn `open` or the closing reason; each delivering slot's cargo class and premium level (`new` / `cargo`) per turn; a caravan lost by cause (`war`, `hidden`, `barbarians`, `other`) and where (`own`, `foreign`, `unowned`, `water`, `other`); a plunder's `gold` | – / the premium percent / the gold |
 
 `ffh stats` (not telemetry) counts cities by the change of a plot's owner from turn to turn; a
 city passed to a vassal without a capture (a vassal of one's own cities, docs/VASSALS.md section 4;
@@ -103,6 +105,10 @@ The `died` causes are:
 - `disbanded`: the unit could not be paid for;
 - `killed`: killed by a player outside these causes;
 - `reborn`: an immortal reborn;
+- `dismissed`: a battle summon dismissed after its battle;
+- `sea_attrition`: lost to wear out of range at sea (docs/NAVAL.md, 3.4);
+- `intercept`: killed by a warship's interception (docs/NAVAL.md);
+- `trade`: a caravan lost (docs/TRADE.md);
 - `other`.
 
 Combat odds are the rules' `getCombatOdds` as the battle begins, after defensive strikes. That is
@@ -166,7 +172,10 @@ and **whys** (`whys.<kind>.<rule> = count`) record which rule made it.
 - `found`, `acquire` and `raze`;
 - `hurry` and `upgrade`;
 - `tech`, `civics`, `religion` and `project`;
-- `vassal` and `vote` (a council result: the vote type, its text and whether it passed);
+- `vassal`, `vassal_formed` (`new`, `cities`) and `vassal_count` (`key`, `n`: the `vassal` counts
+  `given`, `absorbed`, `absorbed_into`), and `vote` (a council result: the vote type, its text and
+  whether it passed);
+- `trade` (each trade count above: `cat`, `key`, `value`);
 - `waypoint` (`how` sent / arrived / ended; docs/ARMIES.md, "Waypoints");
 - `muster` (`how` ordered / delivered / withdrawn / dropped; docs/MUSTER.md);
 - `commission` (`how` given / ended; docs/MUSTER.md);
@@ -199,6 +208,7 @@ Missions, promotions, improvements and builds are only counted.
 | `stranded` | Armies stranded overseas (docs/AI.md "Armies stranded overseas"): `pickup_board` (`idle`), `pickup_request` (`overseas`), `to_port` (`overseas`), `no_port`. The transport sailing for a waiting army (`pickup_sail`) and an army walking home in boats (`boats_home`), both `naval.rs`, are logged under it too. (Until 2026-11-29: `supply_state`, each army-turn's supply counter, and the supply rules' decisions `supply`; supply lines are removed, docs/SUPPLY.md.) | – |
 | `army_job` | Each army group's turn by the job it ended in (`military::JobKind`: `DefendCity`, `Besiege`, `Heal`, `Idle`, ...; docs/AI_ARCHITECTURE.md, 3a), why `war` (its owner at war with a civilization) or `peace`, the value the group's units (0: the group is gone). Section 6.6's army-turns with no job at war: the `Idle` share of the `war` rows. The `military` decision `heal_split_kept` (value: the units) counts the healthy part of a heal split that stays in its stack's operation. | – |
 | `alloc` | The military allocator's defence job (`military_alloc.rs`; docs/AI_LOG.md, "The military allocator's defence job, bounded"): each struck city of ours whose `lost` reaches the alarm (with telemetry on, every struck city is priced, a group offered or not; the plan is the same). The choice `defend`, why `filled`, `short`, `no_gain` or `none_in_reach`, the value the units sent. The event's `alts` is an object: `city`, `x`, `y`, `eta`, `floor`, `ceiling`, `lost`, `lost_with_offered` (all the groups offered), `lost_with_chosen`, `lost_with_all` (every unit of ours in reach, offered or not), `offered_groups`, `chosen_groups`, `besieged`, `pop`, `by` (the units in reach and their defense power by where they stood: `field`, `op_gather`, `garrison_spare`, `op_moving`, `garrison_last`, `garrison_walking`, `in_struck_city`, `other`) and `chosen` (each group sent: its units, the turn it stands in the city, where it stood). The `military` decision `alloc_defend` (why `field` or `garrison`, the value the group's units) is each turn of a group the plan sent. | – |
+| Other decisions | Recorded with the module that decides, choices and whys as named there: `military` and `attack_rule` (`military.rs`, `campaign.rs`), `raid_war` (`campaign.rs`, `diplomacy.rs`, `units.rs`), `caravan` (`caravans.rs`), `warship` (`warships.rs`), `invasion` (`naval.rs`), `threat` and `oracle` (`predict.rs`), `commission`, `muster` and `empire_order` (`armies.rs`, `governor.rs`), `disband` (`finance.rs`), `outpost` (`outposts.rs`), `ending` (`ending.rs`), `caster_role` (`casters.rs`). | – |
 | War reasons | `territory (power ratio R, needed N)` or `victory plan (why)`, then at the declaration `army ready after N turns: army A of B` (or `waited long`). | `AI_doWar maximum war`, `limited war` or `dogpile`, each with its start value. |
 
 ## Adding telemetry

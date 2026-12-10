@@ -12,13 +12,24 @@ entries: flavors, contacts, directions, the automations' names, ...) and the def
 order, a later file's value replacing an earlier one's). `data/text/en.tsv` holds the English
 text the entries name by `TXT_KEY_*`.
 
+Two sources add entries to the tables after their own, so the tables' own types keep their ids
+(`crates/ffh-data/src/lib.rs`):
+- `building_variants.jsonc` (the building tiers' variants, docs/SUITABILITY.md; retired: cities
+  use only the Standard buildings since the city perks of 2026-11-15, docs/SPECIALTIES.md): each
+  entry is the building its `variant_of` names with the variant's keys in place of that
+  building's; appended to the buildings table.
+- `cards/*.jsonc` (the great-person deck, docs/DECKS.md and docs/CARDS.md): one file per card, an
+  object whose members are tables by file name without `.jsonc` (`techs`, `units`, `buildings`,
+  `spells`, ...) holding the entries the card adds, plus `text` (the card's English text,
+  TXT_KEY -> string). The files are read in name order.
+
 ```jsonc
 [
   {
     "type": "UNIT_AXEMAN",
     "class": "UNITCLASS_AXEMAN",
     "unit_combat": "UNITCOMBAT_MELEE",
-    "stats": {"hp": 120, "attack": 40, "defense": 40, ...},
+    "stats": {"hp": 60, "attack": 40, "defense": 40, ...},
     "unit_class_upgrades": {"UNITCLASS_CHAMPION": true, "UNITCLASS_CHARIOT": true},
     "prereq_tech": "TECH_BRONZE_WORKING",
     // only what differs from the defaults

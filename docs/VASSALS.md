@@ -88,6 +88,7 @@ costs", "three cities be the minimum".
   player (the liberation rule, `city_liberation_player`, reads it, unchanged); every tech of the
   player's team; the player's vassal (`team_assign_vassal`, `TRADE_VASSAL`: permanent, section 2);
   each city passes as a trade does with its culture, and `COLONY_NUM_FREE_DEFENDERS` conscripts;
+  each city's guard squad passes on as it stood (a hand-over, docs/SIEGES.md "A change of owner");
   the map the player has revealed. No gold (as built).
 - **What differs from the colony** (each a **(default)**, chosen where the brief was silent):
   - the plots' culture that goes is the chosen cities' own plots and the plots each works or would
@@ -188,7 +189,8 @@ acquisition it passes to a new vassal (`player_found_vassal`, shared with sectio
 - a new player slot (`add_player`), played by the conqueror's controller (an AI's) or the game's AI
   (a human's); `parent` the conqueror; the conqueror's permanent vassal (`team_assign_vassal`); the
   conqueror's revealed map; `COLONY_NUM_FREE_DEFENDERS` conscripts in the city; its first city takes
-  its civilization's palace;
+  its civilization's palace; the city's guard squad passes on as it stood (the conquest's weak
+  guards, docs/SIEGES.md "A change of owner");
 - its ruler: the old owner's civilization, the leader by the Sundering's chooser
   (`sundering::choose_faction_leader`: a random free preferred minor leader, then the first free
   major, then the first legacy minor). If none is free any more at that moment, the city stays the
@@ -211,8 +213,8 @@ For each living vassal of the conqueror's team whose civilization is the old own
 owner itself, at war, is not one), in player order: an option (`player_conquered_city_vassals`;
 none for a crusade Host or a barbarian old owner). Offered whatever Form's answer, a recapture
 included **(default)**. The city passes at once and intact (`city_pass_intact`: as a trade passes
-a city, no citizen lost, no building rolled, no occupation turns), with the old owner's culture
-in it as in 5.2. Message: `Vallus passes to Sabathiel of the Bannor, your vassal.` Telemetry:
+a city, no citizen lost, no building rolled, no occupation turns; its guard squad passes on as it
+stood), with the old owner's culture in it as in 5.2. Message: `Vallus passes to Sabathiel of the Bannor, your vassal.` Telemetry:
 `vassal` `given`.
 
 ### 5.4 A capitulation into the puppet

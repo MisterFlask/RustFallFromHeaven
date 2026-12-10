@@ -1,7 +1,7 @@
 # Autopsy: what goes wrong in AI games, counted
 
 The AI work list starts from what goes wrong in played games, counted and attributed to a cause
-(CLAUDE.md, "How AI changes are checked", step 1). The autopsy is the tool for that: the rules
+(docs/AI.md, "How AI changes are checked", step 1). The autopsy is the tool for that: the rules
 record facts at the moments a game goes wrong (telemetry, docs/TELEMETRY.md), and
 `crates/ffh-cli/scripts/autopsy.py` classifies them and counts them over many games.
 
@@ -14,7 +14,8 @@ fixed: strengths are the rules' own, the game's thirds are thirds of its length.
 
 ```
 python3 crates/ffh-cli/scripts/autopsy.py --bin $W --seeds 1-24 --turns 300 --out DIR \
-    [--civs 6] [--size WORLDSIZE_STANDARD] [--env FFH_X=1 ...] [--jobs N] [--by civ] [--json FILE]
+    [--civs 6] [--size WORLDSIZE_STANDARD] [--env FFH_X=1 ...] [--arg=--X ...] [--jobs N] \
+    [--by civ] [--sections falls,eliminations,census,losses,naval] [--json FILE]
 python3 crates/ffh-cli/scripts/autopsy.py --load DIR [--by civ] [--json FILE]
 ```
 
@@ -75,10 +76,11 @@ then the place: `city`, `home` (its territory outside cities), `enemy` (territor
 at war with), `other`; `_still` counts those that spent no movement that turn. The sum is
 unit-turns; the count is the player-turns in that war state.
 
-Military: a land unit on the map that can fight (the rules' `canFight`: some strength).
-Strength: the rules' contribution value of a unit (`crusade_unit_force`, docs/CRUSADE.md): the
-better of its attack and defense strengths x100, with its general combat bonus, scaled by its
-hit points. The report shows it /100.
+Military: a land unit on the map that can fight (the rules' `canFight`: some attack or defence
+rating). Strength: the rules' contribution value of a unit (`crusade_unit_force`, docs/CRUSADE.md):
+its rating (the better of its attack and defence ratings, docs/UNIT_STATS.md, section 10) with its
+general combat bonus, x10, scaled by its hit points (an Axeman at full health: 400). The report
+shows it /100.
 
 Combat odds: duels (ships, air) have the rules' odds in the existing `attack_odds` counts.
 Engagements have no single odds; the report buckets attacks by the attacker's share of the
@@ -114,13 +116,14 @@ of its defining ratio) with seed, turn, city and plot, to fork with `tools/ai-br
 
 ## Naval
 
-The sea game's facts, so the naval work starts from counts (CLAUDE.md, step 1). Recorded in the
-second half of `telemetry_autopsy.rs`, reported by `autopsy.py`'s `== Naval` section (`--sections
-naval` alone; `--json` has it under `naval`). Nothing names a ship: a sea unit's class is what the
-rules say of its type -- `transport` (room for land units), `warship` (some strength, no room),
-`other` -- whether it can enter every water terrain (no water terrain impassable to it), and the
-unit AI type the AI gave it. Most of the game's ships carry land units, so most are `transport`;
-the unit AI type tells what the AI uses them for.
+The sea game's facts, so the naval work starts from counts (docs/AI.md, "How AI changes are
+checked", step 1). Recorded in the second half of `telemetry_autopsy.rs`, reported by
+`autopsy.py`'s `== Naval` section (`--sections naval` alone; `--json` has it under `naval`).
+Nothing names a ship: a sea unit's class is what the rules say of its type -- `transport` (room
+for land units), `warship` (it can fight, no room), `other` -- whether it can enter every water
+terrain (no water terrain impassable to it), and the unit AI type the AI gave it. Most of the
+game's ships carry land units, so most are `transport`; the unit AI type tells what the AI uses
+them for.
 
 **What the rules record**, only when telemetry is on:
 

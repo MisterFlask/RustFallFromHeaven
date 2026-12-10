@@ -78,7 +78,7 @@ Each change alone against the base, D1, median of 3 interleaved rounds:
 | workers: AI build bans resolved once per search, build-independent parts of `build_value` memoized; casting: one castable-spell list per unit | `ffh-ai/src/workers.rs`, `casting.rs`, `magic.rs` | -7% |
 | plot groups: cheap tests before the per-plot heap arrays, flood fill on plot indices, buildings without an effect skipped in bonus processing | `plot/ownership.rs`, `plot_group.rs`, `city/buildings.rs` | -2% (H1: -13%) |
 | the first View of a turn is only its header (`View::header`; the analysis once, after diplomacy) | `ffh-ai/src/view.rs`, `lib.rs` | -0.3% (rounds 1.016 0.997 0.914: noise) |
-| XML element names interned; no per-player unit counts on empty plots in `plot_process_area` | `ffh-data/src/xml.rs`, `plot/geography.rs` | data load -23%, huge-map setup -13% |
+| XML element names interned; no per-player unit counts on empty plots in `plot_process_area` | `ffh-data/src/xml.rs` (since removed: the data is JSON, `data/json`, commit `4186a328`), `plot/geography.rs` | data load -23%, huge-map setup -13% |
 
 Checked: `perf-ab.sh same` IDENTICAL on D1-D4 and V1-V4 and the 3 soak games (save hashes too),
 the test suite, `ffh data` 0 warnings; each change reviewed for a state in which it could differ.
@@ -302,8 +302,7 @@ Rough shares of the CPU before the changes above; a share of what is left is lar
 - **Starting plots** (about a quarter of a 1-turn huge game): cache the per-plot inputs of
   `player_ai_found_value` that stay fixed during the search (fresh water, best yields per team).
 - Smaller: a registry hasher cheaper than SipHash (the remaining `d.ty` / `d.t` lookups);
-  `production::best_unit`'s candidates per role from data once; `allUpgradesAvailable` over a
-  precomputed class list; `Map::xy`'s division (3% self, but reading `Plot.x/y` instead measured
+  `production::best_unit`'s candidates per role from data once; `Map::xy`'s division (3% self, but reading `Plot.x/y` instead measured
   nothing); `plot_group_change_num_bonuses` clones the owner's unit list.
 
 ## Open: changes play

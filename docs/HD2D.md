@@ -146,6 +146,7 @@ assets/app/
   look.js, tools.js, main.js, map.js    the renderer choice "hd2d" (≈25 lines)
   iso.js                                unitSpriteKeys / civShortName exported (the unit's sprite as
                                         the isometric map chooses it; its behaviour is unchanged)
+  hd2d.css                              the interface's dress over the HD-2D map (§9)
   r3d/
     map3d.js     + mode hooks: loadCfg/saveCfg, light, presets and panel rows, dressEnv,
                    staticExtras, dressUnitsOf, setUnits, ringOf, resourceChips, beforeFrame
@@ -167,6 +168,7 @@ assets/app/
                   light beams, the Sea layer's buoys (docs/R3D.md §5.3); the claims
       mood.js     the per-plot mood channel and its particles
       sprites.js  the sprite atlas (a texture array) and the card instance buffers
+      civdye.js   the civilizations' dyes of shared unit figures (§5)
       passes.js   the pipeline extension
       shaders.js  the cards, their shadows and ghosts, the beams, the post passes
       art/        the mode's own art: gnd_*.png (the ground's tiles and the faces' strips, drawn
@@ -216,12 +218,14 @@ column of each sphere).
   layer at its top-left (the 2x2 city, 384 wide, at two thirds), premultiplied (so the mipmaps
   average colour and coverage together: no dark fringe) and mipmapped; the array doubles when full.
   Banners are drawn by code into the same array (the owner's colour stays a runtime choice).
-* **Idle figures**: a unit sprite with an anim-sprint idle (`sprites.js` `IDLE`: 129 of them, the
+* **Idle figures**: a unit sprite with an anim-sprint idle (`sprites.js` `IDLE`: 145 of them, the
   generic adept, axeman, champion, horseman, phalanx, settler, swordsman, warrior and worker, the
   goblin, lizardman, ogre, paladin and skeleton, the heroes Donal, Guybrush, Hyborem, Losha and
-  Maros, and all 110 of the civilizations' own variants: every warrior (19, the barbarians'
-  included), axeman (11), worker (21), settler (21), adept (18) and horseman (17), the Ljosalfar
-  archer, the Grigori medic and the Sheaim mage) is stored as its idle strip
+  Maros, the demons' and angels' units and heroes (the balor, basium, chaos marauder, eidolon,
+  hellhound, herald, imp, manes, mardero, ophanim, pit beast, repentant angel, seraph, sphener,
+  succubus and tar demon; 2026-12-08), and all 110 of the civilizations' own variants: every warrior
+  (19, the barbarians' included), axeman (11), worker (21), settler (21), adept (18) and horseman
+  (17), the Ljosalfar archer, the Grigori medic and the Sheaim mage) is stored as its idle strip
   (`assets/app/anim/<unit>_idle.png`: four 160 × 128 frames, the sprite's own pixels bent by a
   mesh warp, frame 0 the sprite itself; anim-sprint/ANIMATING_UNITS.md), two frames a layer, one
   above the other (the frames' empty rows round the seam keep the mipmaps apart). Its card is the
@@ -391,8 +395,8 @@ does for the isometric sprites. No unit art changed.
   pines and snowy pines in the cold, jungle trees, an ancient wood's one or two giants among oaks,
   dead trees in burnt woods and hell), thinned where a stack or an improvement holds the plot; **open
   ground** carries only what says what it is (since 2026-11-01, below): grass tufts, flowers,
-  reeds, pebbles, crystals on corrupted land and lava rocks on hell
-  ground. They keep off rivers, roads, a town's footprint and
+  reeds, crystals on corrupted land, and pebbles and lava rocks on a plot with an improvement
+  (2026-11-15: rocks, pebbles and lava rocks no longer stand on bare plots). They keep off rivers, roads, a town's footprint and
   the spot a stack stands on; they cast their outline into the sun's shadow map and a contact
   shadow, so a wood is dark beneath. What they replace is **claimed** from the 3D dressing
   (`claims.trees`, `.flora`, `.rocks`): no modelled tree, plant or rock stands in the mode.
@@ -402,7 +406,9 @@ does for the isometric sprites. No unit art changed.
   draws them well; anything with a design (a hut, a ruin) is left to the image model.
 * **Density** (batch 3): woods were five by five trees a plot (four by four before) at 0.58 of a
   lone prop's scale, with grass at their sunny edge; open ground's props gather round one or two
-  clumps a plot; farms, pastures, cottages and the land round a town add fences and haystacks.
+  clumps a plot; farms, pastures, cottages and the land round a town added fences and haystacks
+  (since 2026-11-15 only a plot with a farmed improvement, `FARMED`, carries them; bare land round
+  a town stays open).
 * **The woods' trees drawn by code** (`tools/hd2d/trees.py`, 2026-11-14; they replace the image
   model's oaks, pines and snowy pines: 150-pixel paintings shown at a fifth of their size read as
   a lumpy lime mass). The recipe is the owner's isometric tile sketch: a crown is a cluster of
@@ -436,7 +442,8 @@ does for the isometric sprites. No unit art changed.
   were hard to tell from woods, hills and each other). `clutterOf` keeps only the props that name
   the ground: small green tufts and flowers on grassland, small dry tufts on plains (`TUFT`, 0.7 of
   the other small props' scale: at full size they read as dark stumps), reeds on marsh, moss tufts
-  and pebbles on tundra, pebbles on desert and snow, and the regions' own
+  and pebbles on tundra, pebbles on desert and snow (the pebbles, as the lava rocks, only on a plot
+  with an improvement since 2026-11-15), and the regions' own
   things (lava rocks, bones and vents in hell, crystals, obelisks and altars on corrupted land,
   lanterns in the elven lands; since 2026-11-21 ice shards, frosted shrubs and cairns on frost,
   rune stones, glyph rings, obelisks, floating crystals and crystal pillars on the arcane, shrines,
@@ -459,7 +466,8 @@ does for the isometric sprites. No unit art changed.
   runes) and altars, hell's bones and smouldering vents, the elven lands' lanterns -- each region's
   own, by the moods (`clutterOf`); the ruins and shrines that once stood anywhere are gone
   (2026-11-01, above). What carries a light (`GLOWS`: runes,
-    lamps, embers, hut windows) feeds the bloom.
+    lamps, embers, hut windows) feeds the bloom. (The huts, the well and the gardens stood only
+  round towns, and went with the towns' spill, 2026-11-15, below: none stands now.)
 * **The moods' and civilizations' props** (2026-11-21): OpenAI's image model (`tools/hd2d/gen.py`,
   sheets `frost_arcane`, `holy_ash`, `folk`; two rolls each, both kept as variants `_1`, `_2`), cut
   by connected parts assigned to their grid cell (the sheets' objects cross the cells' lines, and
@@ -477,9 +485,10 @@ does for the isometric sprites. No unit art changed.
   three candidates a prop by default, a contact sheet (`target/hd2d-local/sheet.png`), then the
   chosen ones (`--pick hut_1=2,...`; `--cards` to re-card without generating) through `art.py prop`
   and `index`. Tested against a stand-in ComfyUI server only: the first real run is the owner's.
-* **Towns spill over their walls** (batch 4, `townRing`): on the open plots within two of a town,
-  houses (one or two a plot next to it, now and then one beyond), gardens, a well, fences and
-  haystacks, as the look target's towns spread into the land round them.
+* **Towns spilled over their walls** (batch 4, `townRing`; removed 2026-11-15, "Remove decorative
+  clutter from bare terrain": the plots round a town now stay open): on the open plots within two of
+  a town, houses (one or two a plot next to it, now and then one beyond), gardens, a well, fences
+  and haystacks, as the look target's towns spread into the land round them.
 * **Raised banks and waterfalls** (batch 4; the bank gave way to the land's face on 2026-11-16,
   §5f, the white water stays): the mode's world raised dry land 0.04 over its water
   (world.js `bank`, `MapHd2d.worldOpts`; the 3D renderer's is 0), all but a narrow strip over the
@@ -580,9 +589,9 @@ buildings drawn for this camera, each its own card.
     height (`SPRITE_VS`). Taken at its foot, a town's taller pieces behind would shade a whole house
     by its doorstep.
 * **Round the town.** The props keep out of its reach, and out of a lane before its middle: the
-  way to the gate, where the plate stands. The houses spilling onto the plots round it (`townRing`)
-  are the town's own houses (the low ones twice as often), in its owner's colour. Code-drawn huts
-  remain only round a town whose family has no kit.
+  way to the gate, where the plate stands. (The houses that spilled onto the plots round it,
+  `townRing`, the town's own in its owner's colour, were removed 2026-11-15: the plots round a town
+  carry no houses, huts, gardens or farm props unless they hold a farmed improvement.)
 * **Fallback.** A family with no cards stands as the isometric settlement, as before.
 * **Making it.**
   * `python3 tools/hd2d/gen.py town:<family> --quality high --size 1024x1024 --ref human.png`: a
@@ -632,9 +641,9 @@ isometric cards. Four ways to make them stand out were tried, each a switch in t
     times as bright and 30% wider, through a hook, `Map3D.cityLight`, that is 1 for the 3D
     renderer.
 * **Clearing** (`townClearing`, 0 to 1). What stands tall (trees, bushes, rocks) keeps up to 0.6 of
-  a plot further from a town; grass, flowers and the fields do not. Garden plots, haystacks and
-  fences lie on the plots next to it (`fields`), fewer one further out, so a town in a wood sits in
-  its own farmland.
+  a plot further from a town; grass, flowers and the fields do not. (It also laid garden plots,
+  haystacks and fences on the plots round it, `fields`, until 2026-11-15: a clearing adds no
+  farmland now.)
 * **Banners** (`townBanners`, 0 to 1). The owner's banner, drawn by code, flies from behind the
   landmark, higher than anything in the town (0.7 to 1.1 of the city banner's height), and a great
   city's (size 9+) towers fly smaller ones. Like all banners they ripple, take the figures' rim and
@@ -1090,23 +1099,30 @@ another).
   one's link and first-draw times, drawn into the targets the pipeline draws it into
   (`?only=terrain`). docs/R3D.md §11.1, "Measuring", says how to compare the compile-time switches
   (§11) on Direct3D.
-* `tools/r3d-compare.mjs` saves `hd2d.png`, `hd2d-close.png`, `hd2d-far.png` beside the art and
-  isometric shots; `tools/r3d-perf.mjs` measures the mode (configs: hd2d, no-tilt,
-  no-bloom, no-mood, no-hd2d-post, plain). Both drew the 3D renderer's own mode too, until it was
+* `tools/r3d-compare.mjs` saves `hd2d.png`, `hd2d-close.png`, `hd2d-far.png` beside the
+  isometric shot (`iso.png`); `tools/r3d-perf.mjs` measures the mode (configs: hd2d, no-tilt,
+  no-bloom, no-mood, no-beams, no-contact, no-border-glow, no-hd2d-post, plain; `--layer sea`,
+  `--seed N` for a new game at turn 0, `--no-reveal` for the player's own view, `--assets DIR` to
+  A/B another tree's client files). Both drew the 3D renderer's own mode too, until it was
   retired from the client (it was `--renderer hd2d` then).
 * `--gpu` on Windows: `FFH_CHROMIUM_CHANNEL=chrome` (Playwright's own Chromium may be refused:
   "spawn UNKNOWN") and `FFH_ANGLE=vulkan` (§8); `--gpu` now also passes
   `--force_high_performance_gpu`, without which a laptop's integrated GPU draws.
-* Browser smoke test (`tools/web-smoke.mjs`): a `?renderer=hd2d` step — the frame is drawn and not
-  blank, the sprites load and the units stand as cards, 3D → HD-2D → art.
+* Browser smoke test (`tools/web-smoke.mjs`): the default renderer is the HD-2D map (or, under
+  software WebGL2, its isometric fallback), and Options offers HD-2D and flat only; a
+  `?renderer=hd2d&force3d=1` step — the frame is drawn and not blank, the units stand as cards,
+  plots picked through the relief, click-select, hover, zoom, pan, the political layer, the city
+  screen, back to the flat map and to HD-2D again, and a lost WebGL context falls back to the
+  isometric map.
 * Node tests: `assets/test/hd2d.test.mjs` (every unit type has a sprite; a stack without squads is
   its head alone, one with squads its strongest squad with the units in no squad beside it (an
   escorted settler, selected or not), one figure per unit with its own sprite, the
   front row before the rows behind, no two on one spot, a large unit two cells wide, one banner,
   deterministic, on `scene=squads`; `squadSpots`' rows, stagger and file; cities, buildings and resources are claimed
   as cards, a city a town of the kit's cards at the props' density in its owner's colour; towns
-  grow with their size, walled ones have walls, a gate and towers, deterministic; the houses round
-  a town are its own; nothing stands on, and no mood comes from, an unrevealed plot).
+  grow with their size, walled ones have walls, a gate and towers, deterministic; no houses stand
+  round a town and bare plots carry no huts, hay or fences; nothing stands on, and no mood comes
+  from, an unrevealed plot).
 * **Art**: `tools/hd2d/draw.py` (the props drawn by code), `tools/hd2d/trees.py` (the woods' trees), `tools/hd2d/rocks.py` (stones and haystacks), `tools/hd2d/ground.py` (the ground's tiles, §5g; `--sheet OUT.png` for a look at them) and `tools/hd2d/cliffs.py` (the faces' strips, §5f), `tools/hd2d/local_props.py` (the image
   model's, through a local ComfyUI, §5b), `tools/hd2d/gen.py` (sheets from OpenAI's
   `gpt-image-2.5-sunburst`, pinned to its 2026-09-08 snapshot -- gpt-image-1 was shut down on
@@ -1250,7 +1266,7 @@ beside an Intel UHD integrated GPU, headless Chrome 156 (`FFH_CHROMIUM_CHANNEL=c
   performance, which gives the full map at the RTX's 3-5 ms. On the RTX nothing changes (level 0,
   30 frames a second at rest).
 * **The props' and the water's programs, compiled smaller** (2026-10-31; `MapHd2d`
-  `propDefines`, `waterDefines`, `riverSplit`, `LITE` in `hd2d/index.js`). After the terrain they
+  `propDefines`, `waterDefines`, `riverSplit`, `LITE_PROP` and `LITE_WATER` in `hd2d/index.js`). After the terrain they
   were the longest of Direct3D's first-draw compiles (docs/R3D.md §11.1). Instruction counts after
   inlining and optimisation (glslang, spirv-opt -O, about 0.95 of FXC's own count; FXC's time about
   2.6e-7 s × N² on the RTX 4060 laptop):
@@ -1439,7 +1455,7 @@ distance each closes:
    rivers are broader and braided, and a river's mouth over the land's face is a chute of white
    water, a waterfall only where it faces the camera.
 4. **Darker, moodier sprite variants and figures facing left or animated** (unit art; set aside by
-   the owner). The anim-sprint idles now play (§5, "Idle figures"), for the 129 sprites that have one.
+   the owner). The anim-sprint idles now play (§5, "Idle figures"), for the 145 sprites that have one.
 5. **The sky and the map's edge** (code): a small map's edge shows the 3D renderer's void.
 6. **On a real GPU**: batches 3 and 4 were judged on software renders; the palette's numbers should
    be re-measured on the owner's GPU (§6's table).
@@ -1478,14 +1494,19 @@ Delete `assets/app/r3d/hd2d/` (with its `art/`), `assets/test/hd2d.test.mjs` and
 `src/transport/http.rs`, `"hd2d"` and its option in `look.js`/`tools.js` (with another default
 there), `useHd2d` and the `"hd2d"` branches in `main.js` and `map.js`, `scene=hd2d`/`renderer=hd2d`
 in the lab, the `hd2d` shots in
-`r3d-compare.mjs` and `--renderer` in `r3d-perf.mjs`. The hooks left in the 3D renderer's files are
-its defaults and do no harm.
+`r3d-compare.mjs`, and `app/hd2d.css` (its `ASSETS` line and its link in `index.html`); `r3d-perf.mjs` measures only the
+mode and goes with it. The hooks left in the 3D renderer's files are
+its defaults and do no harm. Other screens import from the mode's folder now, so move these out of
+it first: `civdye.js` (the battle screens' sides, `battle_stage.js`) and `art/index.js` with the
+site and mana cards (the isometric map and its interface: `iso.js`, `isoui.js`, `mana-art.js`).
 
 ## 13. Limitations and next steps
 
-* **Windows' default browser backend** cannot compile the 3D renderer's terrain shader (§8): the
-  first fix the mode needs is the 3D renderer's, a terrain shader FXC can compile (fewer unrolled
-  loops), or the client detecting it and saying so.
+* **Windows' default browser backend** compiles the mode's programs slowly: the terrain shader
+  that once never finished compiling there now does (§8, "Direct3D 11 gets through now"; the lean
+  terrain and the smaller props' and water programs), and the client says it is compiling and falls
+  back to the isometric map when the shaders are too slow (`slow-shaders`, §1), but the lab's scene
+  still takes about 25 s to start on an RTX 4060 laptop (§1).
 * **Picking** is the 3D renderer's (the ground under the pointer): clicking a tall figure's head
   can pick the plot behind it; the cards' boxes could be picked first, as the isometric map does.
 * **The overlay stage** costs about 3 ms at 1080p against 0.3 in the 3D renderer (§8); not yet
@@ -1494,7 +1515,7 @@ its defaults and do no harm.
   event (Armageddon, a spreading hell) changes them only through the terrain and the owners. The
   Malakim's heat shimmer and the Lanun's coloured sea were suggested and not built (the shimmer needs
   a screen distortion the mood pass has not; the sea's colour a channel of its own).
-* **Many figures stand still**: 129 of the 373 unit sprites breathe (§5), among them the common
+* **Many figures stand still**: 145 of the 444 unit sprites breathe (§5), among them the common
   ones (warriors, axemen, workers, settlers, adepts and horsemen, generic and every
   civilization's). Next: the other riders and centaurs, whose unit files are on `anim-all` and
   breathe with its mounted rig as the horsemen do: the knight, horse archer, death knight,

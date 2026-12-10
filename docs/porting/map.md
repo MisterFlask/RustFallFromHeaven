@@ -32,7 +32,7 @@ it is `self.map.plot_xy(x + dx, y + dy)`.
 
 | Rust | C++ | fields | not ported |
 |---|---|---:|---|
-| `map::Map` | `CvMap` | 14 | none (all members; plus `pirate_cove_types`, the static `CvPlot::c_aePirateCoveTypes`) |
+| `map::Map` | `CvMap` | 14 | none (all members; plus `pirate_cove_types`, the static `CvPlot::c_aePirateCoveTypes`, and this game's `seas` (docs/NAVAL.md)) |
 | `plot::Plot` | `CvPlot` | 59 | `m_pPlotArea` (pointer cache), `m_iFeatureVariety` (art), `m_bShowCitySymbols`, `m_bFlagDirty`, `m_bPlotLayoutDirty`, `m_bLayoutStateWorked`, symbol/flag/route/river/feature entities, `m_pCenterUnit`, `m_pPlotBuilder`, `m_symbols` |
 | `area::Area` | `CvArea` | 29 | none |
 | `plot_group::PlotGroup` | `CvPlotGroup` | 4 | none |
@@ -40,7 +40,9 @@ it is `self.map.plot_xy(x + dx, y + dy)`.
 FFH2 members on `Plot`: `move_disabled_ai`, `move_disabled_human`, `build_disabled`,
 `found_disabled`, `python_active`, `min_level`, `plot_counter`, `portal_exit_x`,
 `portal_exit_y`, `temp_terrain_timer`, `real_terrain_type`. 0.41 has a temporary *terrain*
-timer only; there are no temporary feature/bonus timers in this version.
+timer only; there are no temporary feature/bonus timers in this version. Added by this game
+(not counted above): `sea` (docs/NAVAL.md), `sea_ice` (the Illians' Frozen Passage) and
+`grafted` (legacy Mana Grafting state kept in saves).
 
 AI bookkeeping: CvPlot/CvArea have no AI subclasses and non-AI code calls no `AI_*` method on
 them. The AI state that rules code maintains is already in the C++ members, ported as plain
@@ -90,7 +92,7 @@ front with the values the C++ getters return for a `NULL` array (0, false, `None
 - **Constness.** `&self` vs `&mut self` follows what the body does; CvMap/CvArea const-ness is
   unreliable (e.g. `findCity`, `getNumLandAreas` are non-const). `&mut self` despite C++ const:
   `plot_get_inland_corner` (map RNG). `&self` despite C++ non-const: `plot_is_best_adjacent_found`,
-  `map_find_city`, `map_find_selection_group`, `map_find_water`, all `Map` geometry.
+  `map_find_city`, `map_find_water`, all `Map` geometry.
   `plot_get_found_value` stays `&mut self` (fills the cache).
 - **Linked lists.** `CvPlot::m_units` -> `Plot::units: Vec<UnitId>` (`getNumUnits` = `len()`,
   `getUnitByIndex(i)` = `units.get(i)`, `head/next/prev/tailUnitNode` = index walks; copy the
@@ -187,7 +189,7 @@ are `impl Game` methods.
 | `CvMap::addArea` | 1176-1179 | 4 | `map_add_area` | ported |
 | `CvMap::deleteArea` | 1182-1185 | 4 | `map_delete_area` | ported |
 | `CvMap::recalculateAreas` | 1200-1214 | 15 | `map_recalculate_areas` | ported |
-| `CvMap::resetPathDistance` | 1217-1220 | 4 | `map_reset_path_distance` | ported |
+| `CvMap::resetPathDistance` | 1217-1220 | 4 | — | removed (path searches are always fresh; no finder cache to reset) |
 | `CvMap::calculatePathDistance` | 1223-1243 | 21 | `map_calculate_path_distance` | ported |
 | `CvMap::rebuild` | 1327-1339 | 13 | — | removed (no callers) |
 | `CvMap::calculateAreas` | 1346-1372 | 27 | `map_calculate_areas` | ported |
@@ -425,9 +427,9 @@ are `impl Game` methods.
 | `CvPlot::movementCost` | 2938-3019 | 82 | `plot_movement_cost` | ported |
 | `CvPlot::getExtraMovePathCost` | 3021-3024 | 4 | `plot_get_extra_move_path_cost` | ported |
 | `CvPlot::changeExtraMovePathCost` | 3027-3030 | 4 | `plot_change_extra_move_path_cost` | ported |
-| `CvPlot::plotAction` | 3268-3288 | 21 | `plot_plot_action` | ported |
-| `CvPlot::plotCount` | 3291-3322 | 32 | `plot_plot_count` | ported |
-| `CvPlot::plotCheck` | 3324-3352 | 29 | `plot_plot_check` | ported |
+| `CvPlot::plotAction` | 3268-3288 | 21 | — | removed (no callers) |
+| `CvPlot::plotCount` | 3291-3322 | 32 | `plot_count_units` (one unit predicate closure instead of owner, team and two `PUF_*` with integer data) | ported |
+| `CvPlot::plotCheck` | 3324-3352 | 29 | `plot_find_unit`; `plot_any_unit` for `plotCheck(..) != NULL` | ported |
 | `CvPlot::isFriendlyCity` | 3561-3601 | 41 | `plot_is_friendly_city` | ported |
 | `CvPlot::isEnemyCity` | 3604-3614 | 11 | `plot_is_enemy_city` | ported |
 | `CvPlot::isUnit` | 3647-3650 | 4 | `plot_is_unit` | ported |
@@ -453,7 +455,7 @@ are `impl Game` methods.
 | `CvPlot::canTrain` | 10171-10414 | 244 | `plot_can_train` | ported |
 | `CvPlot::countNumAirUnits` | 10436-10453 | 18 | `plot_count_num_air_units` | ported |
 | `CvPlot::airUnitSpaceAvailable` | 10455-10470 | 16 | `plot_air_unit_space_available` | ported |
-| `CvPlot::isEspionageCounterSpy` | 10473-10491 | 19 | `plot_is_espionage_counter_spy` | ported |
+| `CvPlot::isEspionageCounterSpy` | 10473-10491 | 19 | — | removed (espionage removed) |
 | `CvPlot::getNumAnimalUnits` | 10650-10666 | 17 | `plot_get_num_animal_units` | ported |
 | `CvPlot::getRangeDefense` | 10777-10833 | 57 | `plot_get_range_defense` | ported |
 

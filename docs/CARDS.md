@@ -101,8 +101,10 @@ bare rules text (CLAUDE.md, "Rules text and tooltips").
 ```
 
 **Rules code:** a card's callbacks (`py_result`, `py_requirement`, `py_targets`, promotion
-`py_per_turn`) go in `crates/ffh-core/src/ffh/cards/<suit>.rs`. Each module registers them by name
-in its `find_*` lookups. Rules that are not callbacks go where the rule they change lives, with a
+`py_per_turn`) go in `crates/ffh-core/src/ffh/cards/<batch>.rs`, one module per batch of cards
+(`map_rules.rs`, `world_spells.rs`, `battle_magic.rs`, ...; `deck.rs` is the deck's own, `world.rs`
+the shared helpers). Each module registers them by name in its `find_*` lookups and is listed in
+`cards::MODULES`. Rules that are not callbacks go where the rule they change lives, with a
 comment naming the card.
 
 **Tiers and counts:** a card's buildings have no tier variants (`building_variants.jsonc` is read
@@ -204,7 +206,7 @@ help):
 | buildings | `legion_cost_percent` | The Gilded Legion | once built, the city chooses a civilization it has met (`SPELL_GILDED_LEGION`, at a player: `City::legion_civ`); it then trains that civilization's unit of each class (not world units) as that civilization's city would, at this percent of its cost (`city_legion_unit_civ`) |
 
 The battle effects are in `crates/ffh-core/src/engagement/arms.rs` (the set-up, `Game`) and
-`engagement/formation/arms_cards.rs` (the resolver, a fighter's `Arms`); their AI in
+`crates/ffh-battle/src/arms_cards.rs` (the resolver, a fighter's `Arms`); their AI in
 `crates/ffh-ai/src/cards_battle_arms.rs`. `ext::end_turn` (`END_TURN`) runs a batch's AI once the
 player's units have moved (the Siege Colossus bombards then, so its stack is not held back).
 
@@ -216,7 +218,7 @@ entries only (`card_entry_count`): the cards' units, buildings and promotions fo
 **Battle magic** (the battle cards; `ffh_data::BattleMagic`, `crates/ffh-data/src/infos/battle_magic.rs`),
 read the same way on a unit type and a promotion; a unit has its type's and its promotions'
 (`GameData::unit_battle_magic`). The rules are `engagement/battle_magic.rs` (fighters, pairs,
-illusions, familiars, Contingency's post-battle steps) and the resolver's `formation/magic.rs`;
+illusions, familiars, Contingency's post-battle steps) and the resolver's `ffh-battle/src/magic.rs`;
 ffh-play's promotion and unit help describe every key (`magic_lines`).
 
 **Spells:** `battle_illusions` `{"count", "hp"}`: cast with the caster's first spell action, its
@@ -235,7 +237,7 @@ a fighter revived), each `{unit, lane, row, hp}`; the battle screens fold it
 read the same way on a unit type and a promotion; a unit has its type's and its promotions'
 (`GameData::unit_battle_kit`). The rules are `engagement/more_cards.rs` (the fighters' `Kit`, the Bastion's
 and the Cairn's defence, the drums at the morale check, the harpoons at sea) and the resolver's
-`formation/more_cards.rs` (reach, flanking, damage, charms and hexes, the drums' pass); their AI is
+`ffh-battle/src/more_cards.rs` (reach, flanking, damage, charms and hexes, the drums' pass); their AI is
 `crates/ffh-ai/src/cards_battle_more.rs`; ffh-play's help describes every key (`kit_lines`).
 
 **Field Sentinels** (the Bastion, the Cairn; removed 2026-11-30, the owner: "this replaces the
@@ -374,7 +376,7 @@ immediately"); at a completion the spell becomes the owner's pending cast
 - Queries: `Game::world_rituals() -> Vec<WorldRitual>` (each living player's: `project`, `spell`,
   `city`, `progress`, `cost`, `turns_left`, `charged`, `completed`, `next_cost`),
   `player_world_ritual(p)`, `project_is_world_ritual(project)`, `city_world_ritual_in_progress(c)`.
-  Tests give a player a charge with `player_grant_world_ritual_charge(p)`.
+  Tests make a player's world spell pending with `player_grant_world_ritual_pending(p)`.
 
 **Area effects:** `Game::area_effects` (saved) holds the timed effects over the plots within a
 radius of a plot (`AreaEffect`: its kind, owner, plot, radius and the first turn it no longer
@@ -395,8 +397,8 @@ fighter's `ranged_resist`, its `hold_shot_passes`: the Fog holds its shots in th
 (and a war on a vassal of the other), `team_declare_war` does nothing (so the declarations other
 wars drag in, defensive pacts and vassals, skip the pair; `team_wars_after_declaring` previews the
 same), False Colours do not reach them, and their always-hostile (hidden nationality) units are no
-enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `puf_is_enemy_with`,
-`puf_is_potential_enemy`). The AI's war planning sees it through `team_can_declare_war`.
+enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_of_with`,
+`unit_is_potential_enemy_of`). The AI's war planning sees it through `team_can_declare_war`.
 
 ## 4. The Armageddon deck
 
@@ -478,7 +480,7 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `puf_is_enemy_w
   (`TRAIT_ICONOCLAST`: `agnostic`, `+100%` pillaging gold, `-50%` upgrade cost) and Charismatic;
   every land unit bears Bhall's Brand (`PROMOTION_SCORCHED_WING`: Fire immune, `+15` Fire attack,
   `+35%` vs. Demons). Its cities grow normally (no Fallow or Manes; the Infernals keep all
-  evil-dead Manes). **The Pyre:** any razed city spawns `max(1, pop / 3)` Cinder Angels in its
+  evil-dead Manes). In the Armageddon ending it is on the demonic side only. **The Pyre:** any razed city spawns `max(1, pop / 3)` Cinder Angels in its
   capital (`+1` extra if razed by the Host, `+1` per destroyed holy city; `+2` counter per holy
   city razed by the Host), and killing a non-summoned Demon or Angel in battle spawns 1 Cinder
   Angel (`scorched_battle_pyre`, `scorched_after_battle`). **Scorched Earth & Iconoclasm:**
@@ -541,7 +543,9 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `puf_is_enemy_w
   have one city), and in 4 of 16 the parent, or once a neighbour, declared war and took the
   faction's city within 20-35 turns; the others lived on at peace.
 - **No card alters a victory condition** (the owner's rule, 2026-11-08): what a card produces
-  counts normally toward every victory.
+  counts normally toward every victory. The one exception since 2026-12-05 is the Scorched Host,
+  which wins the Armageddon ending the demonic way only, as the Infernals do (`player_sides`,
+  `crates/ffh-core/src/armageddon.rs`; docs/ARMAGEDDON_ENDING.md).
 - **The human's view:** `me.doom` (`view/cards.rs`) lists the slots with what the human knows:
   a revealed or fired card, or one it sees ahead, by key, name and effect; hidden slots say
   nothing of their card. The reveal and the firing are messages to every player (the log's fog
@@ -664,8 +668,7 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | A04 The Scaled Kingdom (30) | Armageddon | built (batch B8) |
 | A06 The Brood (30, 50) | Armageddon | built (batch B8; not played without barbarians) |
 | A22 The Falling of the Wings (60) | Armageddon | built (batch B8; replaced Court of Mammon 2026-12-05: the Scorched Host, beside the civilization with the most holy cities; no tie to the Infernal Pact) |
-| The Sundering (90) | Armageddon | built (the owner's design, 2026-11-08; `doom_sundering.jsonc`: six invented minor leaders, 18 of FFH2's scenario leaders repurposed; the card-born civilizations do not split) |
-
+| The Sundering (90) | Armageddon | built (the owner's design, 2026-11-08; `doom_sundering.jsonc`: the 210 preferred minor leaders first (section 4), then six invented minor leaders and 18 of FFH2's scenario leaders repurposed; the card-born civilizations do not split) |
 | P17 Sanctified Steel (`prophet_sanctified_steel`) | Prophet | built (no religion needed in the city) |
 | Shieldbearer (`engineer_shieldbearer`) | Engineer | built |
 | Fire Arrows (`engineer_fire_arrows`) | Engineer | built |
@@ -679,6 +682,7 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | Automatons (`engineer_automatons`) | Engineer | built (without the spec's supply part: the game has no supply rule) |
 | Bastion (`engineer_bastion`) | Engineer | built (+50% defence for the defenders when its plot is attacked, `battle_defender_defense`, not in its stack's attacks; two Sentinels until 2026-11-30) |
 | Lantern of Lugus (`prophet_lantern_of_lugus`: the Dawnbringer) | Prophet | built (no Glare; an archer's rows and levers, its shots holy) |
+
 ## 6. New civilizations
 
 `world::birth(g, &Birth)` gives a new civilization a player slot mid-game and returns it; the

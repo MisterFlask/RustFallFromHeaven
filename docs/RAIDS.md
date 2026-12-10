@@ -24,7 +24,7 @@ plays badly.
   `Game::city_countryside(c)`.
 - **Fields**: an improvement marked `field` in `improvements.jsonc` (Farm, Mine, Workshop,
   Lumbermill, Windmill, Plantation, Quarry, Pasture, Camp, Winery, Cottage) or one it grows into
-  (`improvement_upgrade`: Hamlet, Village, Town), standing on a plot of some city's countryside,
+  (`improvement_upgrade`: Hamlet, Village, Town, Enclave), standing on a plot of some city's countryside,
   whoever built it (docs/WORKS.md).
 - **Sally force** of a city: the squads on its plot that belong to its garrison or to an army of
   its owner (docs/ENGAGEMENTS.md, "Squads"). Loose squads (heroes, summons, animals on their own)
@@ -415,9 +415,10 @@ pub fn unit_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static 
 - **Every city of the player, every raid step** (so a modifier never outlives its raiders),
   barbarians' included (their cities cannot be raided; the step only resets them).
 - **Fields** are found once from the data and cached (`OnceLock`, as `city_defender_defense`):
-  builds with `city` and their improvement's `improvement_upgrade` chain (Farm, Mine, Workshop,
-  Lumbermill, Windmill, Plantation, Quarry, Pasture, Camp, Winery, Cottage to Enclave; the boats'
-  and the Pirate Cove's are on water, never a countryside). On a plot with fields and a road the
+  the improvements marked `field` and their `improvement_upgrade` chain (Farm, Mine, Workshop,
+  Lumbermill, Windmill, Plantation, Quarry, Pasture, Camp, Winery, Cottage to Enclave). (Until
+  2026-11-28 they were the improvements of the work crews' builds with `city`, docs/WORKS.md; the
+  boats' and the Pirate Cove's were on water, never a countryside.) On a plot with fields and a road the
   road can be pillaged (`unit_pillage` takes the road and leaves the field); `unit_pillage_refusal`
   gives `Fields are raided, not pillaged.` only when the fields rule is what refuses.
 - **Messages** (`log.msg_at` at the city): taken: `The 2nd Army raids Vallus.` (the raider) and
@@ -513,13 +514,15 @@ mid-move is wrong.
 
 `Game::team_raid_squads_abroad(t, other)` is the number of squads of `t`'s players that stand on
 land plots owned by a player of `other`. It does not follow the armies' bookkeeping: on each such
-plot, each player's units that stand in squads count `ENGAGEMENT_SQUAD_PLACES` (5) to a squad,
-`ceil(n / 5)`, whatever army, garrison or group they are in, and the counts are summed over the
-plots and the team's players **(default)**. A unit of a commissioned army counts its places (a
+plot, each player's units that stand in squads count the team's squad places
+(`team_squad_places`: 3 at the start, 4 with Warfare, 5 with Military Strategy; docs/ENGAGEMENTS.md,
+"Squads") to a squad, `ceil(n / places)`, whatever army, garrison or group they are in, and the
+counts are summed over the plots and the team's players **(default)**. (It counted
+`ENGAGEMENT_SQUAD_PLACES`, 5, until squads grew with techs on 2026-12-01.) A unit of a commissioned army counts its places (a
 large unit 2: docs/MUSTER.md, section 7). The reason: a sally that
 pushes a stack back unit by unit, or a move whose step is blocked, splits a stack into one-unit
-armies, and the raider would then be the one who declared war through no choice of its own. The
-count includes:
+armies, and the raider would then be the one who declared war through no choice of its own. At 5
+squad places the count includes:
 
 - 6 units on one plot as 2 squads, in one army or in six;
 - two armies of 2 units on one plot as 1 squad;
@@ -536,10 +539,15 @@ It leaves out:
 - units of hidden nationality, which fight under no flag;
 - ships and their cargo, since only land plots count; cargo counts once it lands.
 
-If the count is above `RAID_WAR_SQUADS` at the end of a turn of one of `t`'s players, the raid war
-becomes a war declared by `t` (13.4). The cap is the same for both sides, and the raided side's
-squads on the raider's land count against it too. Each pair is counted on its own: a master and
-its vassal may each have 2 squads on a third team's land **(default)**. The message to both teams
+The cap is counted per diplomatic bloc (docs/VASSALS.md, 6.1; 2026-12-01):
+`team_bloc_raid_squads_abroad(t, other)` sums `team_raid_squads_abroad` over every pair of `t`'s
+bloc (its master, or itself, and that one's living vassals) and `other`'s, and
+`player_raid_wars_over_cap(p)` checks it for a team that is no vassal against a team that is no
+vassal; a vassal never escalates a raid war on its own. If the count is above `RAID_WAR_SQUADS` at
+the end of a turn of one of `t`'s players, the raid war becomes a war declared by `t` (13.4). The
+cap is the same for both sides, and the raided side's squads on the raider's land count against it
+too. (Until 2026-12-01 each pair was counted on its own: a master and its vassal could each have 2
+squads on a third team's land.) The message to both teams
 is `The Doviello have 3 squads on the land of the Bannor (a raid allows 2). The raid war is now a
 war.`
 
@@ -654,7 +662,8 @@ impl Game {
     pub fn team_declare_raid_refusal(&self, t: TeamId, other: TeamId) -> Option<WarRefusal>;
     pub fn team_can_declare_raid(&self, t: TeamId, other: TeamId) -> bool;
     pub fn team_declare_raid(&mut self, t: TeamId, other: TeamId, new_diplo: bool);
-    pub fn team_raid_squads_abroad(&self, t: TeamId, other: TeamId) -> i32; // ceil(units / 5) per plot and player
+    pub fn team_raid_squads_abroad(&self, t: TeamId, other: TeamId) -> i32; // ceil(units / squad places) per plot and player
+    pub fn team_bloc_raid_squads_abroad(&self, t: TeamId, other: TeamId) -> i32; // over both blocs' pairs
     pub fn player_raid_wars_over_cap(&self, p: PlayerId) -> Vec<(TeamId, i32)>; // for an end-turn question
     pub fn team_raid_quiet_turns_left(&self, t: TeamId, other: TeamId) -> Option<i32>;
     pub fn player_raid_war_cap(&mut self, p: PlayerId);
@@ -704,12 +713,12 @@ protocol in docs/HUMAN.md, "Raid wars"; shots in `docs/shots/raid-war/`, made by
 `tools/raid-war-shots.mjs`; tests `crates/ffh-play/tests/raid_war.rs`,
 `crates/ffh-play/assets/test/raid_war.test.mjs`). Every text is bare; the numbers are the defines'.
 
-- **The keyword** `Raid war` (`KEYWORD_RAID_WAR`): `A limited war. Attacking, entering or
-  bombarding a city of the other side, or pillaging its land, declares war on it. At most 2 squads of
-  a side on the other side's land at the end of its turn; more makes it a war that side declared. No
-  war weariness. Ends by peace, or after 8 turns with no squad of either side on the other's land,
-  with a truce of 10 turns. Declared without a casus belli, it gives the side it is declared on one,
-  until 20 turns after it ends.` A test checks its numbers against the defines. Every place that names a raid war shows
+- **The keyword** `Raid war` (`KEYWORD_RAID_WAR`): `A limited border conflict with no war
+  weariness.` / `Escalates to full war if either side attacks, enters, or bombards the other's
+  city, pillages its land, or ends a turn with more than 2 squads in its territory.` / `Ends via
+  peace treaty, or automatically after 8 turns with no squads in each other's territory (followed
+  by a 10-turn truce).` / `Declaring without a Casus Belli grants the defender one until 20 turns
+  after the raid war ends.` (one bullet a line). A test checks its numbers against the defines. Every place that names a raid war shows
   the chip; no text restates the rule (docs/PLAY_DESIGN.md 4.8): the declaration's question shows
   the reminder in its own box.
 - **Declaring** (Foreign affairs, `declare_raid {team}`, refused with `war_refusal_text` of
@@ -924,11 +933,11 @@ docs/HUMAN.md, "Casus belli"; shots in `docs/shots/casus-belli/`, made by
 `crates/ffh-play/assets/test/casus_belli.test.mjs`). Every text is bare, and the percents come
 from the rules.
 
-- **The keyword** `Casus belli` (`KEYWORD_CASUS_BELLI`): `A reason for war held against a
-  civilization. A war declared with one: 50% war weariness, your defensive pacts stay, their pact
-  partners do not join. Without one: full war weariness, your defensive pacts end, their pact
-  partners join. The side a war is declared on has 50% war weariness.` A test checks its percent
-  against the define.
+- **The keyword** `Casus belli` (`KEYWORD_CASUS_BELLI`): `A justified cause for war against a
+  civilization.` / `With Casus Belli: 50% war weariness, your defensive pacts stay intact, and the
+  target's pact partners do not join.` / `Without Casus Belli: full war weariness, your defensive
+  pacts break, and the target's pact partners join.` / `The defending side always has 50% war
+  weariness.` (one bullet a line). A test checks its percent against the define.
 - **Foreign affairs' row**, under the relation, each casus belli line with the keyword's chip
   standing for its name:
   - `Casus belli: raided (while the raid war lasts)`, `Casus belli: raided (until turn 140)`:
