@@ -207,8 +207,6 @@ mod tests {
         let (mut g, _, _, theirs) = front();
         let p0 = PlayerId(0);
         let walls = g.d.t::<BuildingType>("BUILDING_WALLS");
-        let class = g.d.buildings[walls].building_class_type.unwrap();
-        g.cities[theirs].building_tiers[class] = BuildingTierType::STANDARD;
         g.city_set_num_real_building(theirs, walls, 1);
         let guards = crate::combat_sim::tests::set_guards(&mut g, theirs, "UNIT_WALL_GUARD", 2);
         let colossus = g.d.t::<UnitType>("UNIT_SIEGE_COLOSSUS");

@@ -253,9 +253,6 @@ fn a_bombard_hits_the_guards_whole_and_the_soldiers_by_half() {
     let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
     let c = w.city;
     let walls = w.g.d.t::<BuildingType>("BUILDING_WALLS");
-    if let Some(class) = w.g.d.buildings[walls].building_class_type {
-        w.g.cities[c].building_tiers[class] = BuildingTierType::STANDARD;
-    }
     w.g.city_set_num_real_building(c, walls, 1);
     let guards = w.guards("UNIT_WALL_GUARD", 2);
     let warrior = w.unit(p1, "UNIT_WARRIOR", to);

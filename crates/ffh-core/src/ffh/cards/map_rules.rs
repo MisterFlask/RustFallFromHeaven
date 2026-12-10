@@ -146,8 +146,6 @@ pub struct PackedCity {
     pub population: i32,
     /// Each real building.
     pub buildings: Vec<PackedBuilding>,
-    /// The city's building tiers (docs/SUITABILITY.md).
-    pub tiers: IdxVec<BuildingClassType, BuildingTierType>,
 }
 
 impl Game {
@@ -502,7 +500,7 @@ impl Game {
                 original_time: city.building_original_time[b],
             })
             .collect();
-        let packed = PackedCity { name: city.name.clone(), origin: plot, population: city.population, buildings, tiers: city.building_tiers.clone() };
+        let packed = PackedCity { name: city.name.clone(), origin: plot, population: city.population, buildings };
         self.city_kill(c, true);
         // The city moved away: no ruins.
         if self.map.plots[plot].improvement_type.is_some() && opt_to_i32(self.map.plots[plot].improvement_type) == d.defines.ruins_improvement {
@@ -527,7 +525,7 @@ impl Game {
     }
 
     /// Wheeled City, Unpack: caravan `u` refounds its city where it stands, with its population,
-    /// buildings (where they can stand) and tiers. Returns the city.
+    /// buildings (where they can stand). Returns the city.
     pub fn unit_unpack(&mut self, u: UnitId) -> Option<CityId> {
         if !self.unit_can_unpack(u) {
             return None;
@@ -535,7 +533,7 @@ impl Game {
         let pc = self.units[u].packed_city.take()?;
         let owner = self.units[u].owner;
         let (x, y) = (self.units[u].x, self.units[u].y);
-        let c = self.player_init_city_as(owner, x, y, true, true, Some(pc.tiers.clone()), false);
+        let c = self.player_init_city_as(owner, x, y, true, true, true, false);
         self.city_set_name(c, &pc.name, false);
         self.city_set_population(c, pc.population.max(1));
         for pb in &pc.buildings {

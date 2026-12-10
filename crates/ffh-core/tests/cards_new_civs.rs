@@ -363,7 +363,7 @@ fn a_city_released_by_the_charter_keeps_its_garrison_behind_stronger_walls() {
     for _ in 0..2 {
         w.g.player_init_unit(w.p0, warrior, x, y, None, None);
     }
-    let granary = w.g.city_building_variant(town, d.t::<BuildingType>("BUILDING_GRANARY"));
+    let granary = d.t::<BuildingType>("BUILDING_GRANARY");
     w.g.city_set_num_real_building(town, granary, 1);
     w.card("FREE_CITY_CHARTER");
     let spell = w.spell("SPELL_FREE_CITY_CHARTER");

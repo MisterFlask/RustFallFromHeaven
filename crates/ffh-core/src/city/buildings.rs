@@ -123,8 +123,7 @@ impl Game {
         self.city_change_bonus_good_happiness(c, good_value * change);
         self.city_change_bonus_bad_happiness(c, bad_value * change);
 
-        // This game's building suitability (docs/SUITABILITY.md): the buildings' yield for the
-        // bonus.
+        // This game's own (`bonus_yield_changes`): the buildings' yield for the bonus.
         for &building in &d.bonus_yield_buildings {
             let num = self.city_num_active_building(c, building);
             if num != 0 {
@@ -260,7 +259,7 @@ impl Game {
                 // changeFreePromotionCount
                 self.cities[c].free_promotion_count[promotion] += change;
             }
-            // This game's building suitability (docs/SUITABILITY.md).
+            // This game's own (`extra_free_promotion`).
             if let Some(promotion) = info.extra_free_promotion {
                 self.cities[c].free_promotion_count[promotion] += change;
             }
@@ -362,7 +361,7 @@ impl Game {
 
                     for j in 0..YieldType::NUM {
                         self.city_change_bonus_yield_rate_modifier(c, YieldType::from_usize(j), info.bonus_yield_modifier[bonus][j] * change);
-                        // This game's building suitability (docs/SUITABILITY.md).
+                        // This game's own (`bonus_yield_changes`).
                         self.city_change_base_yield_rate(c, YieldType::from_usize(j), info.bonus_yield_change[bonus][j] * change);
                     }
                 }
@@ -1158,10 +1157,7 @@ impl Game {
     /// religions, free techs (AI: `AI_chooseFreeTech` -> `Controller::choose_free_tech`),
     /// wonder messages, nukes, created counts, great wall graphics (omit).
     ///
-    /// This game's building suitability (docs/SUITABILITY.md): a building of another tier than
-    /// the city's is set at the city's tier (a city holds only its own tier's variant).
     pub fn city_set_num_real_building_timed(&mut self, c: CityId, building: BuildingType, new_value: i32, first: bool, original_owner: Option<PlayerId>, original_time: i32) {
-        let building = self.city_building_variant(c, building);
         let d = self.d;
         let info = &d.buildings[building];
         let building_class = building_class_of(d, building);
@@ -1289,9 +1285,7 @@ impl Game {
     }
 
     /// C++ `CvCity::setNumFreeBuilding` (CvCity.cpp:10659-10677).
-    /// (This game's building suitability: at the city's tier, as `city_set_num_real_building_timed`.)
     pub fn city_set_num_free_building(&mut self, c: CityId, building: BuildingType, new_value: i32) {
-        let building = self.city_building_variant(c, building);
         if self.cities[c].num_free_building[building] != new_value {
             let old_num_building = self.city_num_building(c, building);
             self.cities[c].num_free_building[building] = new_value;
@@ -1420,7 +1414,7 @@ impl Game {
                     self.cities[c].building_yield_change[i].change = change;
                 }
 
-                if let Some(building) = self.city_building_for_class(c, building_class) {
+                if let Some(building) = self.d.civ_building(self.city_civilization_type(c), building_class) {
                     if self.city_num_active_building(c, building) > 0 {
                         let num_active = self.city_num_active_building(c, building);
                         self.city_change_base_yield_rate(c, yield_type, (change - old_change) * num_active);
@@ -1434,7 +1428,7 @@ impl Game {
         if change != 0 {
             self.cities[c].building_yield_change.push(BuildingYieldChange { building_class, yield_type, change });
 
-            if let Some(building) = self.city_building_for_class(c, building_class) {
+            if let Some(building) = self.d.civ_building(self.city_civilization_type(c), building_class) {
                 if self.city_num_active_building(c, building) > 0 {
                     let num_active = self.city_num_active_building(c, building);
                     self.city_change_base_yield_rate(c, yield_type, change * num_active);
@@ -1502,7 +1496,7 @@ impl Game {
 
                 self.cities[c].building_happy_change.remove(i);
 
-                if let Some(building) = self.city_building_for_class(c, building_class) {
+                if let Some(building) = self.d.civ_building(self.city_civilization_type(c), building_class) {
                     if self.city_num_active_building(c, building) > 0 {
                         if old_change > 0 {
                             self.city_change_building_good_happiness(c, -old_change);
@@ -1526,7 +1520,7 @@ impl Game {
         }
 
         if change != 0 {
-            if let Some(building) = self.city_building_for_class(c, building_class) {
+            if let Some(building) = self.d.civ_building(self.city_civilization_type(c), building_class) {
                 if self.city_num_active_building(c, building) > 0 {
                     self.cities[c].building_happy_change.push((building_class, change));
 
@@ -1560,7 +1554,7 @@ impl Game {
 
                 self.cities[c].building_health_change.remove(i);
 
-                if let Some(building) = self.city_building_for_class(c, building_class) {
+                if let Some(building) = self.d.civ_building(self.city_civilization_type(c), building_class) {
                     if self.city_num_active_building(c, building) > 0 {
                         if old_change > 0 {
                             self.city_change_building_good_health(c, -old_change);
@@ -1584,7 +1578,7 @@ impl Game {
         }
 
         if change != 0 {
-            if let Some(building) = self.city_building_for_class(c, building_class) {
+            if let Some(building) = self.d.civ_building(self.city_civilization_type(c), building_class) {
                 if self.city_num_active_building(c, building) > 0 {
                     self.cities[c].building_health_change.push((building_class, change));
 
@@ -1614,6 +1608,34 @@ impl Game {
         }
 
         false
+    }
+
+    /// What the city's buildings give the units they unlock (`unlocked_unit_*`) when unit type
+    /// `u` is trained there: (experience, production modifier, promotions).
+    pub fn city_unlocked_unit_bonus(&self, c: CityId, u: UnitType) -> (i32, i32, Vec<PromotionType>) {
+        let d = self.d;
+        let (mut xp, mut production, mut promotions) = (0, 0, Vec::new());
+        for &b in &d.unlocking_buildings {
+            if self.city_num_active_building(c, b) > 0 && d.building_unlocks_unit(b, u) {
+                let info = &d.buildings[b];
+                xp += info.unlocked_unit_experience;
+                production += info.unlocked_unit_production_modifier;
+                promotions.extend(info.unlocked_unit_promotion);
+            }
+        }
+        (xp, production, promotions)
+    }
+
+    /// Percentage points the city's buildings add to its guards' muster (`guard_muster_change`,
+    /// docs/SIEGES.md).
+    pub fn city_guard_muster_change(&self, c: CityId) -> i32 {
+        let d = self.d;
+        d.guard_muster_buildings.iter().filter(|&&b| self.city_num_active_building(c, b) > 0).map(|&b| d.buildings[b].guard_muster_change).sum()
+    }
+
+    /// The city has a building with commerce per citizen (`population_commerce`).
+    pub fn city_has_population_commerce(&self, c: CityId) -> bool {
+        self.d.population_commerce_buildings.iter().any(|&b| self.city_num_building(c, b) > 0)
     }
 }
 

@@ -258,10 +258,6 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
                     j.set("wonder", wonder);
                 }
             }
-            // Building tiers (docs/SUITABILITY.md): its tier (`BuildingTierType` index) and the
-            // Standard building it is a tier of.
-            j.set("tier", Json::opt_idx(b.tier));
-            j.set("variant_of", Json::opt_idx(b.variant_of));
         }
         "TechType" => {
             let t = &d.techs[TechType::from_usize(i)];
@@ -395,11 +391,6 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
                 .map(|k| Json::Arr(vec![Json::idx(k), Json::opt_idx(d.civ_building(civ, k))]))
                 .collect();
             j.set("buildings", Json::Arr(own_b));
-        }
-        "BuildingTierType" => {
-            // The governors' help: a building's core effect at the tier, in percent of the
-            // Standard one (the city roles' suitability).
-            j.set("core_effect_percent", d.building_tiers[BuildingTierType::from_usize(i)].core_effect_percent);
         }
         "KeywordType" => {
             // A keyword's reminder text (keywords.jsonc), for a mark drawn on many screens.

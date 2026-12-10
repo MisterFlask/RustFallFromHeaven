@@ -182,9 +182,8 @@ pub fn empire_items(v: &Viewer) -> Result<Json, QueryErr> {
 /// `empire_cities {order, data}`: every governed city of the human's that can build the item
 /// (`city_check_empire_order`), each with `turns` (to finish it there, behind the orders ahead of
 /// it: `ahead` of them, `ahead_turns` turns), `own_turns` (the item's own), `displaces` (the
-/// governor's order it goes ahead of, with its turns; null: none) delayed by `own_turns`,
-/// `cost_percent` (a wonder's cost there, from its building tier) and one `suggested` (the fewest
-/// turns, ties to the first city).
+/// governor's order it goes ahead of, with its turns; null: none) delayed by `own_turns`, and one
+/// `suggested` (the fewest turns, ties to the first city).
 pub fn empire_cities(v: &Viewer, order: OrderType, data: i32) -> Result<Json, QueryErr> {
     let g = v.g;
     let d = g.d;
@@ -216,7 +215,7 @@ pub fn empire_cities(v: &Viewer, order: OrderType, data: i32) -> Result<Json, Qu
         let ahead_turns: i32 = (0..lead).map(|i| g.city_order_turns_left(c, i)).sum();
         let own = own_turns(c, lead as i32);
         let q = &g.cities[c].order_queue;
-        let mut j = crate::jobj! {
+        let j = crate::jobj! {
             "city" => c,
             "name" => city_name(g, c),
             "x" => g.cities[c].x,
@@ -227,13 +226,6 @@ pub fn empire_cities(v: &Viewer, order: OrderType, data: i32) -> Result<Json, Qu
             "ahead_turns" => ahead_turns,
             "displaces" => (lead < q.len()).then(|| order_json(g, c, lead)),
         };
-        if order == OrderType::ORDER_CONSTRUCT {
-            let b = BuildingType::from_usize(data as usize);
-            if g.city_wonder_cost_percent(c, b) != 100 {
-                j.set("cost_percent", g.city_wonder_cost_percent(c, b));
-                j.set("tier", Json::idx(g.city_building_tier(c, b)));
-            }
-        }
         rows.push((c, ahead_turns + own, j));
     }
     let best = rows.iter().enumerate().min_by_key(|(_, (c, turns, _))| (*turns, *c)).map(|(i, _)| i);

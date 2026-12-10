@@ -73,10 +73,10 @@ higher than the Rust method count.
 
 ## The `City` struct (`mod.rs`)
 
-195 fields: 160 of `CvCity`'s 179 data members (C++ order and names, `m_iFooBar` -> `foo_bar`),
-9 `CvCityAI` bookkeeping fields, and 26 fields of this game's own rules (`legion_civ`, the
+194 fields: 160 of `CvCity`'s 179 data members (C++ order and names, `m_iFooBar` -> `foo_bar`),
+9 `CvCityAI` bookkeeping fields, and 25 fields of this game's own rules (`legion_civ`, the
 siege and guard fields, and the block after the AI fields: waypoint, governors, specialties,
-building tiers, outposts, raids, ...). Omitted members that are pure graphics/UI:
+outposts, raids, ...). Omitted members that are pure graphics/UI:
 `m_bWallOverride`, `m_bInfoDirty`, `m_bLayoutDirty`, `m_kWallOverridePoints`,
 `m_iCitySizeBoost` (only used by `getVisibleBuildings`). Members gone with removed rules:
 crime, Civ4's trade routes (`trade_route`, `trade_cities`), espionage

@@ -148,7 +148,6 @@ pub fn construct_refusal_text(g: &Game, c: CityId, building: BuildingType, r: Co
     let _ = building;
     match r {
         ConstructRefusal::Outpost => "The city is an outpost.".to_string(),
-        ConstructRefusal::OtherTier => "Not this city's tier.".to_string(),
         ConstructRefusal::Player(r) => player_construct_text(g, c, r),
         ConstructRefusal::Built { have, max } => format!("Built already: {have} of {max}."),
         ConstructRefusal::ReligionPresent { have } => format!("Requires no religion in this city: {have} present."),

@@ -280,14 +280,12 @@ impl Game {
 
     /// C++ `CvPlayer::initCity(iX, iY, bBumpUnits, bUpdatePlotGroups)`: creates and inits a city.
     pub fn player_init_city(&mut self, p: PlayerId, x: i32, y: i32, bump_units: bool, update_plot_groups: bool) -> CityId {
-        self.player_init_city_as(p, x, y, bump_units, update_plot_groups, None, false)
+        self.player_init_city_as(p, x, y, bump_units, update_plot_groups, false, false)
     }
 
-    /// `player_init_city` for a new city (`acquired` `None`) or one changing hands (`acquired`:
-    /// its building tiers, docs/SUITABILITY.md); `outpost`: the city is an outpost (docs/NAVAL.md,
-    /// 9.2).
-    pub(crate) fn player_init_city_as(&mut self, p: PlayerId, x: i32, y: i32, bump_units: bool, update_plot_groups: bool, acquired: Option<IdxVec<BuildingClassType, BuildingTierType>>, outpost: bool) -> CityId {
-        let is_acquired = acquired.is_some();
+    /// `player_init_city` for a new city or one changing hands (`is_acquired`); `outpost`: the city
+    /// is an outpost (docs/NAVAL.md, 9.2).
+    pub(crate) fn player_init_city_as(&mut self, p: PlayerId, x: i32, y: i32, bump_units: bool, update_plot_groups: bool, is_acquired: bool, outpost: bool) -> CityId {
         // addCity(): the new slot holds a default (reset) city until `init` re-runs `reset`.
         let id = self.cities.next_id();
         let placeholder = City::new(self.d, self.num_players(), self.num_teams(), id, p, x, y);
@@ -299,7 +297,7 @@ impl Game {
             "No city is expected at this plot when initializing new city"
         );
 
-        self.city_init(city, p, x, y, bump_units, update_plot_groups, acquired, outpost);
+        self.city_init(city, p, x, y, bump_units, update_plot_groups, outpost);
         // This game's governors (docs/GOVERNORS.md): its owner's mode. A city that changed hands
         // goes to its governor once its state is restored (`city_governance_acquired`).
         self.city_governance_init(city, !is_acquired);
@@ -483,8 +481,6 @@ impl Game {
         let headquarters: Vec<bool> = d.corporations.keys().map(|corp| self.city_is_headquarters(old_city, corp)).collect();
 
         let num_real_building = self.cities[old_city].num_real_building.clone();
-        // This game's building suitability (docs/SUITABILITY.md): the city keeps its tiers.
-        let building_tiers = self.cities[old_city].building_tiers.clone();
         let specialty = (self.cities[old_city].specialty, self.cities[old_city].specialty_class, self.cities[old_city].specialty_options.clone(), self.cities[old_city].specialty_draft_turn, self.cities[old_city].specialty_mana);
         // This game's outposts (docs/NAVAL.md, 9.2): a taken outpost stays an outpost.
         let was_outpost = self.cities[old_city].outpost;
@@ -550,7 +546,7 @@ impl Game {
             }
         }
 
-        let new_city = self.player_init_city_as(p, city_x, city_y, !conquest, false, Some(building_tiers), was_outpost);
+        let new_city = self.player_init_city_as(p, city_x, city_y, !conquest, false, true, was_outpost);
         self.cities[new_city].specialty = specialty.0;
         self.cities[new_city].siege_turns = siege.0;
         self.cities[new_city].siege_relief_turns = siege.1;
@@ -592,8 +588,6 @@ impl Game {
                 let building_class = building_class_of(d, building);
                 let new_building =
                     if is_world_wonder_class(d, building_class) { Some(building) } else { d.civ_building(our_civ, building_class) };
-                // This game's building suitability (docs/SUITABILITY.md): at the city's tier.
-                let new_building = new_building.map(|b| self.city_building_variant(new_city, b));
 
                 if let Some(new_building) = new_building {
                     if trade || !d.buildings[building].never_capture {

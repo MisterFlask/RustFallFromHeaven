@@ -136,8 +136,8 @@ exists. **(new)** marks a lever the engine does not have yet.
 - Religion: holy city, religion change, state religion commerce, global religion commerce.
 - Moves the global counter (`modify_global_counter`); team share; never captured; conquest
   probability; equipment storage; requires a caster; unhappy production.
-- **Building tiers**: Lesser to Legendary, rolled per city at founding (docs/SUITABILITY.md).
-  Rerolling a tier would be new.
+- **Building tiers**: removed 2026-12-10 (every city had been Standard since the city perks of
+  2026-11-15, docs/SPECIALTIES.md); the tier-reroll ideas below are moot.
 - **Rituals** (projects): world-unique or not, prerequisite global counter, move the counter,
   scripted effects.
 
@@ -685,7 +685,7 @@ set. The city stays governed, so the four direct-rule slots are unchanged.
 *Expert:* the city that feeds your armies gets a Steward; that makes it a fifth directly ruled
 city in all but name.
 
-**Tierwright's Forge** · II · needs Smelting · building · [new: tier reroll]
+**Tierwright's Forge** · II · needs Smelting · building · [new: tier reroll; moot, building tiers removed 2026-12-10]
 Every 30 turns, reroll one building class's tier in this city. The new tier can be lower.
 *Expert:* reroll the Lesser tier of the class this city lives on; leave Grand and Legendary
 alone.
@@ -2274,7 +2274,7 @@ cards were built, and how they changed, is docs/CARDS.md section 5.
 - *Snares* (I): hidden traps on your plots.
 - *Tunnel Heads* (II): cities with Tunnel Heads are one move apart.
 - *Clockwork Steward* (II): a governor that builds from a list you set.
-- *Tierwright's Forge* (II): reroll a building tier every 30 turns.
+- *Tierwright's Forge* (II): reroll a building tier every 30 turns (moot: building tiers removed).
 - *Hollow Mountain* (II): a workable peak; a hidden garrison that strikes first in the first
   battle of each war.
 - *Burning Mirror* (II): siege that doubles against Sentinels in the open and burns buildings.

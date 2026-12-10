@@ -224,9 +224,6 @@ fn the_pre_battle_strike_lands_once_in_an_assault() {
         w.g.team_set_has_tech(t, tech, true, None, false, false);
     }
     let b = w.g.d.t::<BuildingType>("BUILDING_THUNDERHEAD_TOWER");
-    if let Some(class) = w.g.d.buildings[b].building_class_type {
-        w.g.cities[w.city].building_tiers[class] = BuildingTierType::STANDARD;
-    }
     w.g.city_set_num_real_building(w.city, b, 1);
     let strikes = |w: &mut World| {
         let o = w.order(w.to, None, true);

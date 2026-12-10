@@ -576,9 +576,6 @@ pub(crate) mod tests {
     pub(crate) fn walled_city() -> (Game, CityId, PlotIdx) {
         let (mut g, city, from) = culture_city();
         let b = g.d.t::<BuildingType>("BUILDING_WALLS");
-        if let Some(class) = g.d.buildings[b].building_class_type {
-            g.cities[city].building_tiers[class] = BuildingTierType::STANDARD;
-        }
         g.city_set_num_real_building(city, b, 1);
         set_guards(&mut g, city, "UNIT_WALL_GUARD", 2);
         (g, city, from)

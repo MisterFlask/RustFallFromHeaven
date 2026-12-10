@@ -307,9 +307,7 @@ went wrong", below.)
   **(default)**; the Siege Colossus's first pass is a plain BOMBARD; the Arcane Fortress's guards
   take 50% less from bombards, BOMBARD and SHOOT; the Living Walls make the city's guards Treant
   Guards; the Free City Charter's building has Wall Guards, +50 muster and +50% defence, and the
-  new Free City's guards are mustered at once **(default)**; the Legendary Palisade musters a
-  guard every turn (`guard_muster_change` 50) and the Legendary Walls have defence 60 and bombard
-  defence 60 **(default)**; the Halo, the Whisperer, the Last Stand Hymn, the Unconquered City and
+  new Free City's guards are mustered at once **(default)**; the Halo, the Whisperer, the Last Stand Hymn, the Unconquered City and
   the Font of Rebirth treat a guard as any unit.
 - **A unit that changes hands leaves a ship that does not** (a fix, 2026-11-29; `unit_convert`).
   FFH2's `CvUnit::convert` puts the new unit aboard the old unit's transport, whoever owns it.
@@ -1194,8 +1192,10 @@ flag.
   Mobility I, free-upkeep, reliable missionary and coastal trade entries, and added typed mana
   (type rolled and disclosed with the offer) and double growth capped by happiness. Drafting grants
   one extra draft every 10 turns without unhappiness; gold rushing needs no civic. Offers and trained-unit provenance are saved (format 41); older saves
-  are not converted. Tier data and family APIs remain as dormant implementation scaffolding;
-  new cities roll no tiers and receive none of the Grand or Legendary bonuses.
+  are not converted. The building tiers themselves (their data, the 276 tier variants of the
+  buildings, each city's tiers, the tier rules of the civilization buildings and the governors'
+  role suitability) were removed on 2026-12-10 (the owner: "we retired all suitability, delete
+  it"); play did not change, every city having been Standard since 2026-11-15.
 
 - **Battle spells** (docs/ENGAGEMENTS.md, "Battle spells"; the owner's decisions, 2026-11-05).
   Fire II's Fireball and Air II's Maelstrom are cast only in formation battles, by their caster's
@@ -1288,8 +1288,8 @@ flag.
     - *Ferries* (Engineer, I, Fishing): the holder's land units cross a one-plot strait (water
       with land on two opposite sides) as land.
     - *Wheeled City* (Engineer, III, Mithril Working; building): Pack Up turns a city (not the
-      capital or a holy city) into a City Caravan keeping its name, population, buildings and
-      tiers (its culture, religions and stores are lost); Unpack refounds it within 12 plots of
+      capital or a holy city) into a City Caravan keeping its name, population and buildings
+      (its culture, religions and stores are lost); Unpack refounds it within 12 plots of
       where it packed up. The caravan cannot fight and is destroyed when captured.
     - *Forest Paths* (Prophet, I, Way of the Forests): in the holder's borders its units cross
       forest and jungle as open ground; enemies that start their turn in such a plot there have a

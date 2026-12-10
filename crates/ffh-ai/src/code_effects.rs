@@ -126,11 +126,7 @@ fn by_type(d: &GameData) -> &'static ByType {
         let mut effects = IdxVec::from_elem(Vec::new(), d.buildings.len());
         for &(name, list) in &TABLE {
             if let Some(b) = d.ty::<BuildingType>(name) {
-                // Every tier of the building (docs/SUITABILITY.md; the rules scale the effect by
-                // the tier, valued here as at Standard).
-                for v in d.building_family_members(b) {
-                    effects[v] = list.to_vec();
-                }
+                effects[b] = list.to_vec();
             }
         }
         ByType { effects, gate: d.ty::<BuildingType>("BUILDING_PLANAR_GATE") }
@@ -142,7 +138,7 @@ fn by_type(d: &GameData) -> &'static ByType {
 /// Planar Gate already in the city would summon for `b`.
 pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 {
     let t = by_type(g.d);
-    let gate_here = t.gate.filter(|&gate| !g.d.same_building(gate, b) && g.city_num_real_family(c, gate) > 0);
+    let gate_here = t.gate.filter(|&gate| gate != b && g.cities[c].num_real_building[gate] > 0);
     if t.effects[b].is_empty() && gate_here.is_none() {
         return 0;
     }
@@ -308,7 +304,7 @@ fn summons_value(g: &Game, c: CityId, extra: Option<BuildingType>) -> i32 {
     let p = g.cities[c].owner;
     let Some(gate) = d.ty::<BuildingType>("BUILDING_PLANAR_GATE") else { return 0 };
     let (per_gate, _) = g.planar_gate_limits();
-    let gates = g.player_count_num_family(p, gate) + i32::from(g.city_num_real_family(c, gate) == 0);
+    let gates = g.players[p].cities.iter().map(|&o| g.cities[o].num_real_building[gate]).sum::<i32>() + i32::from(g.cities[c].num_real_building[gate] == 0);
     let max = per_gate * gates.max(1);
     let mut v = 0;
     for (building, class, unit) in PLANAR_GATE_SUMMONS {
@@ -317,10 +313,9 @@ fn summons_value(g: &Game, c: CityId, extra: Option<BuildingType>) -> i32 {
             continue;
         }
         let worth = unit_hammers(d, &d.units[ut]) * HAMMER / UNIT_LIFE;
-        let has = g.city_num_family(c, bt) > 0;
-        let bt = g.city_building_variant(c, bt);
+        let has = g.city_num_building(c, bt) > 0;
         v += match extra {
-            Some(x) => if d.same_building(x, bt) && !has { worth } else { 0 },
+            Some(x) => if x == bt && !has { worth } else { 0 },
             None if has => worth,
             None if g.city_can_construct(c, bt, false, false, false) => worth / 2,
             None => 0,

@@ -304,11 +304,6 @@ impl Game {
             return Some(ConstructRefusal::Outpost);
         }
 
-        // This game's building suitability (docs/SUITABILITY.md): only the city's own tier.
-        if !self.city_is_own_tier(c, building) {
-            return Some(ConstructRefusal::OtherTier);
-        }
-
         if defines.use_can_construct_callback != 0 && py_can_construct(self, c, building, cont, test_visible, ignore_cost) {
             return None;
         }
@@ -447,7 +442,7 @@ impl Game {
             for loop_class in d.building_classes.keys() {
                 if info.building_class_needed_in_city[loop_class] {
                     if let Some(prereq_building) = d.civ_building(self.city_civilization_type(c), loop_class) {
-                        if self.city_num_family(c, prereq_building) == 0 {
+                        if self.city_num_building(c, prereq_building) == 0 {
                             return Some(ConstructRefusal::Building(prereq_building));
                         }
                     }
@@ -471,7 +466,7 @@ impl Game {
             return Some(ConstructRefusal::PlotRadius(info.plot_radius));
         }
         let building_class = building_class_of(d, building);
-        if !d.civ_building(self.city_civilization_type(c), building_class).is_some_and(|b| d.same_building(b, building)) {
+        if !d.civ_building(self.city_civilization_type(c), building_class).is_some_and(|b| b == building) {
             return Some(ConstructRefusal::NotCivBuilding);
         }
         // FfH: End Add
@@ -613,7 +608,7 @@ impl Game {
 
             experience += city.specialist_free_experience;
 
-            // This game's building suitability (docs/SUITABILITY.md).
+            // This game's own: the units the city's buildings unlock (`unlocked_unit_*`).
             experience += self.city_unlocked_unit_bonus(c, unit).0;
         }
 
@@ -642,7 +637,7 @@ impl Game {
                 }
             }
         }
-        // This game's building suitability (docs/SUITABILITY.md): the promotions the city's
+        // This game's own (`unlocked_unit_promotion`): the promotions the city's
         // buildings give the units they unlock, where the promotion's unit combats allow.
         let unit_type = self.units[unit].unit_type;
         for promotion in self.city_unlocked_unit_bonus(c, unit_type).2 {
@@ -801,12 +796,6 @@ impl Game {
                 production_needed *= result;
                 production_needed /= 100;
             }
-        }
-
-        // This game's building suitability (docs/SUITABILITY.md): a wonder costs its tier's share.
-        let percent = self.city_wonder_cost_percent(c, building);
-        if percent != 100 {
-            production_needed = production_needed * percent / 100;
         }
 
         production_needed
@@ -969,10 +958,8 @@ impl Game {
         }
 
 
-        // This game's building suitability (docs/SUITABILITY.md): the units the city's buildings
-        // unlock, and the units a Lesser Warrens copies.
+        // This game's own: the units the city's buildings unlock (`unlocked_unit_*`).
         multiplier += self.city_unlocked_unit_bonus(c, unit).1;
-        multiplier += self.ev_warrens_production_modifier(c, unit);
 
         // FfH: Modified by Kael 02/11/2009 (was `std::max(0, iMultiplier)`)
         multiplier

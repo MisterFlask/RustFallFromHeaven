@@ -514,8 +514,6 @@ fn a_port_under_siege_heals_by_its_harbour() {
     let mut w = world();
     let c = w.port;
     let walls = w.g.d.t::<BuildingType>("BUILDING_WALLS");
-    let class = w.g.d.buildings[walls].building_class_type.unwrap();
-    w.g.cities[c].building_tiers[class] = BuildingTierType::STANDARD;
     w.g.city_set_num_real_building(c, walls, 1);
     let to = w.g.city_plot(c);
     let soldier = w.unit(w.p0, "UNIT_WARRIOR", 5, 2);

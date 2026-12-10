@@ -320,7 +320,6 @@ kinds! {
         EventTriggerType => event_triggers,
         // ---- This game's own rules ----
         CityRoleType => city_roles,
-        BuildingTierType => building_tiers,
         TechLaneType => tech_lanes,
         SeaNameType => sea_names,
         KeywordType => keywords,

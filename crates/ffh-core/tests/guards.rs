@@ -70,12 +70,9 @@ impl World {
         self.g.team_declare_war(t0, t1, false, None);
     }
 
-    /// Gives city `c` building `name` (its Standard tier).
+    /// Gives city `c` building `name`.
     fn build(&mut self, c: CityId, name: &str) -> BuildingType {
         let b = self.g.d.t::<BuildingType>(name);
-        if let Some(class) = self.g.d.buildings[b].building_class_type {
-            self.g.cities[c].building_tiers[class] = BuildingTierType::STANDARD;
-        }
         self.g.city_set_num_real_building(c, b, 1);
         b
     }
@@ -152,15 +149,6 @@ fn each_wall_building_sets_the_guard_type() {
     w.build(c2, "BUILDING_LIVING_WALLS");
     assert_eq!(w.g.city_guard_type(c2), w.g.d.t::<UnitType>("UNIT_TREANT_GUARD"));
     assert!(w.g.city_guard_units(c2).iter().all(|&u| w.g.units[u].unit_type == w.g.d.t::<UnitType>("UNIT_TREANT_GUARD")));
-    // A tier variant gives its Standard building's guards.
-    let c3 = w.g.player_init_city(w.p0, 20, 5, true, true);
-    let walls_std = w.g.d.t::<BuildingType>("BUILDING_WALLS");
-    let class = w.g.d.buildings[walls_std].building_class_type.unwrap();
-    w.g.cities[c3].building_tiers[class] = w.g.d.t::<BuildingTierType>("BUILDINGTIER_LEGENDARY");
-    let legendary = w.g.city_building_variant(c3, walls_std);
-    assert_ne!(legendary, walls_std);
-    w.g.city_set_num_real_building(c3, legendary, 1);
-    assert_eq!(w.g.city_guard_type(c3), w.g.d.t::<UnitType>("UNIT_WALL_GUARD"));
 }
 
 #[test]
@@ -252,15 +240,6 @@ fn the_muster_makes_a_guard_every_two_turns_and_stops_under_siege() {
     }
     assert_eq!((w.guards().len(), w.g.cities[c].guard_muster), (2, 0));
     w.g.unit_kill(enemy, false, None);
-    // A Legendary Palisade: a guard every turn.
-    let pal = w.g.d.t::<BuildingType>("BUILDING_PALISADE");
-    let class = w.g.d.buildings[pal].building_class_type.unwrap();
-    w.g.cities[c].building_tiers[class] = w.g.d.t::<BuildingTierType>("BUILDINGTIER_LEGENDARY");
-    let legendary = w.g.city_building_variant(c, pal);
-    w.g.city_set_num_real_building(c, legendary, 1);
-    assert_eq!(w.g.city_guard_muster_change(c), 50);
-    w.g.city_do_guards(c);
-    assert_eq!((w.guards().len(), w.g.cities[c].guard_muster), (3, 0));
 }
 
 #[test]

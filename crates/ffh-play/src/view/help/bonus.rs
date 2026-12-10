@@ -3,7 +3,7 @@
 //! provide it when no improvement does; for a mana sphere, only the technology from which it
 //! counts, with the Mana keyword), what it gives (C++ `CvGameTextMgr::setBonusHelp`: health,
 //! happiness, FfH's modifiers), what it does to units (a free promotion, weapons, mutation,
-//! affinity in one line) and to buildings (their yields with it, by building and not by tier;
+//! affinity in one line) and to buildings (their yields with it;
 //! what it builds faster).
 //!
 //! Left out on purpose (the owner's call, 2026-11-12): the plot's yields (the plot's totals are
@@ -15,11 +15,6 @@ use ffh_data::*;
 
 use super::{changes_help, color, finish, txt, Arg, NEWLINE, YIELD_ICONS};
 use crate::names::{self, display};
-
-/// The building `bl` is a tier of (docs/SUITABILITY.md), itself when it is no variant.
-fn standard(d: &GameData, bl: BuildingType) -> BuildingType {
-    d.buildings[bl].variant_of.unwrap_or(bl)
-}
 
 /// More names than this are counted, not listed.
 const LIST_MAX: usize = 4;
@@ -161,13 +156,13 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
         line(&mut b, format!("[ICON_BULLET]Turned into another resource by {}", convert_away.join(", ")));
     }
     // A resource no improvement connects: the buildings that provide it (C++ `getFreeBonus`, FfH
-    // `getFreeBonus2/3`), a building's tiers once.
+    // `getFreeBonus2/3`).
     if connect.is_empty() && tech_free.is_none() {
         let mut providers = Vec::new();
         for bl in d.buildings.keys() {
             let bi = &d.buildings[bl];
             if [bi.free_bonus, bi.free_bonus2, bi.free_bonus3].contains(&Some(bonus)) {
-                push_new(&mut providers, color("COLOR_BUILDING_TEXT", &display(d, standard(d, bl))));
+                push_new(&mut providers, color("COLOR_BUILDING_TEXT", &display(d, bl)));
             }
         }
         if !providers.is_empty() {
@@ -267,7 +262,7 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
         let bi = &d.buildings[bl];
         let (h, s) = (bi.bonus_happiness_changes[bonus], bi.bonus_health_changes[bonus]);
         for text in [(h != 0).then(|| happy(h)), (s != 0).then(|| healthy(s))].into_iter().flatten() {
-            let name = display(d, standard(d, bl)).into_owned();
+            let name = display(d, bl).into_owned();
             match moods.iter_mut().find(|(t, _)| *t == text) {
                 Some((_, list)) => push_new(list, name),
                 None => moods.push((text, vec![name])),
@@ -278,27 +273,14 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
         line(&mut b, format!("[ICON_BULLET]{text}{}", with(&list.join(", "))));
     }
 
-    // The buildings whose yields it raises (C++ `getBonusYieldModifier`): a building once, with
-    // the least and the most of its tiers.
-    let mut raised: Vec<(BuildingType, [(i32, i32); YieldType::NUM])> = Vec::new();
+    // The buildings whose yields it raises (C++ `getBonusYieldModifier`).
     for bl in d.buildings.keys() {
         let m = &d.buildings[bl].bonus_yield_modifier[bonus];
         if m.iter().all(|&n| n == 0) {
             continue;
         }
-        let of = standard(d, bl);
-        match raised.iter_mut().find(|(s, _)| *s == of) {
-            Some((_, r)) => {
-                for (r, &n) in r.iter_mut().zip(m.iter()) {
-                    *r = (r.0.min(n), r.1.max(n));
-                }
-            }
-            None => raised.push((of, std::array::from_fn(|y| (m[y], m[y])))),
-        }
-    }
-    for (bl, r) in &raised {
-        let parts: Vec<String> = r.iter().zip(YIELD_ICONS.iter()).filter(|((lo, hi), _)| *lo != 0 || *hi != 0).map(|((lo, hi), icon)| if lo == hi { format!("{lo:+}%{icon}") } else { format!("{lo:+}% to {hi:+}%{icon}") }).collect();
-        line(&mut b, format!("[ICON_BULLET]{}: {}", color("COLOR_BUILDING_TEXT", &display(d, *bl)), parts.join(", ")));
+        let parts: Vec<String> = m.iter().zip(YIELD_ICONS.iter()).filter(|(n, _)| **n != 0).map(|(n, icon)| format!("{n:+}%{icon}")).collect();
+        line(&mut b, format!("[ICON_BULLET]{}: {}", color("COLOR_BUILDING_TEXT", &display(d, bl)), parts.join(", ")));
     }
     // What it builds faster (`getBonusProductionModifier` of buildings, units and projects): the
     // names of a few, the count of many.
@@ -312,7 +294,7 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
         }
     };
     for bl in d.buildings.keys() {
-        add_faster(d.buildings[bl].bonus_production_modifier[bonus], color("COLOR_BUILDING_TEXT", &display(d, standard(d, bl))));
+        add_faster(d.buildings[bl].bonus_production_modifier[bonus], color("COLOR_BUILDING_TEXT", &display(d, bl)));
     }
     for u in d.units.keys() {
         add_faster(d.units[u].bonus_production_modifier[bonus], color("COLOR_UNIT_TEXT", &display(d, u)));
@@ -364,8 +346,7 @@ mod tests {
             "[ICON_BULLET]Can be connected once you know [COLOR_TECH_TEXT]Iron Working[COLOR_REVERT]",
             "[ICON_BULLET]Units able to use [COLOR_HIGHLIGHT_TEXT]Iron Weapons[COLOR_REVERT] get them",
             "Connected by [COLOR_HIGHLIGHT_TEXT]Mine[COLOR_REVERT] (+1[ICON_PRODUCTION])",
-            // A building's tiers are one line.
-            "[ICON_BULLET][COLOR_BUILDING_TEXT]Dwarven Smithy[COLOR_REVERT]: +5% to +20%[ICON_PRODUCTION]",
+            "[ICON_BULLET][COLOR_BUILDING_TEXT]Dwarven Smithy[COLOR_REVERT]: +10%[ICON_PRODUCTION]",
         ] {
             assert!(iron.contains(part), "{part}: {iron}");
         }

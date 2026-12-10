@@ -585,11 +585,11 @@ pub(crate) fn top_production_city(g: &Game, c: CityId, eligible: impl Fn(CityId)
     ahead < (n / 3).max(1)
 }
 
-/// [`top_production_city`] for wonder `b`: production weighed by each city's cost of it (its
-/// building tier, docs/SUITABILITY.md), so the wonder goes where it is finished soonest.
-pub(crate) fn top_wonder_city(g: &Game, c: CityId, b: BuildingType) -> bool {
+/// [`top_production_city`] for a wonder, among all the owner's cities (a negative production
+/// counted as 0), so the wonder goes where it is finished soonest.
+pub(crate) fn top_wonder_city(g: &Game, c: CityId) -> bool {
     let p = g.cities[c].owner;
-    let pace = |o: CityId| g.city_yield_rate(o, YieldType::YIELD_PRODUCTION).max(0) * 100 / g.city_wonder_cost_percent(o, b).max(1);
+    let pace = |o: CityId| g.city_yield_rate(o, YieldType::YIELD_PRODUCTION).max(0);
     let mine = pace(c);
     let n = g.players[p].cities.len() as i32;
     let ahead = g.players[p].cities.iter().filter(|&&o| o != c && (pace(o) > mine || pace(o) == mine && o < c)).count() as i32;
@@ -1029,7 +1029,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         if turns > max_turns {
             continue;
         }
-        if turns > quick_wonder && is_world_wonder(d, b) && !top_wonder_city(g, c, b) {
+        if turns > quick_wonder && is_world_wonder(d, b) && !top_wonder_city(g, c) {
             continue;
         }
         let score = value * 100 / (turns + 3);
@@ -1430,8 +1430,6 @@ pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<Build
     for u in d.units.keys() {
         let info = &d.units[u];
         let Some(b) = unit_building(d, civ, info) else { continue };
-        // The city's own tier of it (docs/SUITABILITY.md).
-        let b = g.city_building_variant(c, b);
         let Some(bc) = d.buildings[b].building_class_type else { continue };
         if info.domain_type != Some(DomainType::DOMAIN_LAND) || g.city_is_has_building_class(c, bc) {
             continue;
@@ -1484,7 +1482,6 @@ pub(crate) fn guard_upgrade(g: &Game, c: CityId) -> Option<(BuildingType, i32)> 
     let rank = d.units[g.city_guard_type(c)].city_guard;
     let mut best: Option<(i32, i32, BuildingType)> = None;
     for &b in &d.guard_unit_buildings {
-        let b = g.city_building_variant(c, b);
         let Some(u) = d.buildings[b].guard_unit else { continue };
         let r = d.units[u].city_guard;
         if r <= rank || !building_allowed(g, c, b) || g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) || !g.city_can_construct(c, b, true, false, false) {
@@ -1838,10 +1835,9 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     // Experience matters in cities that train units.
     let xp: i32 = info.free_experience + info.unit_combat_free_experience.iter().sum::<i32>().min(4) + info.domain_free_experience[DomainType::DOMAIN_LAND];
     v += xp * prod.min(15) * 4;
-    // Building tiers (docs/SUITABILITY.md): what a tier gives the units the building unlocks
-    // (about half the units a training city makes; the Lesser penalty is not counted against the
-    // unlock, which the unit-gate choice values), a second free promotion, yields from bonuses,
-    // commerce per citizen, a faster guard muster.
+    // This game's own building effects: what the building gives the units it unlocks (about half
+    // the units a training city makes), a second free promotion, yields from bonuses, commerce
+    // per citizen, a faster guard muster.
     v += info.unlocked_unit_experience * prod.min(15) * 2;
     v += info.unlocked_unit_production_modifier.max(0) * prod / 8;
     v += (i32::from(info.unlocked_unit_promotion.is_some()) * 3 + i32::from(info.extra_free_promotion.is_some()) * 6) * prod.min(15);

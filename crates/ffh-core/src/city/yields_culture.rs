@@ -781,7 +781,7 @@ impl Game {
                         total += (d.corporations[corporation].headquarter_commerce[i] * self.count_corporation_levels(corporation)) * num_active_building;
                     }
 
-                    // This game's building suitability (docs/SUITABILITY.md): commerce per citizen.
+                    // This game's own (`population_commerces`): commerce per citizen.
                     if kb.population_commerce[i] != 0 {
                         total += kb.population_commerce[i] * city.population * num_active_building / 100;
                     }

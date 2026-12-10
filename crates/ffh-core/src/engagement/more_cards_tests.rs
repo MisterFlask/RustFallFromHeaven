@@ -267,9 +267,6 @@ fn automatons_gain_no_xp_and_heal_at_a_forge() {
     let city = w.g.player_init_city(p0, x, y, true, true);
     assert_eq!(w.g.unit_heal_rate(auto, from), 0, "none in a city without a Forge");
     let forge = w.g.d.t::<BuildingType>("BUILDING_FORGE");
-    if let Some(class) = w.g.d.buildings[forge].building_class_type {
-        w.g.cities[city].building_tiers[class] = BuildingTierType::STANDARD;
-    }
     w.g.city_set_num_real_building(city, forge, 1);
     assert!(w.g.unit_heal_rate(auto, from) > 0, "it heals at a Forge");
     let axe = w.unit(p0, "UNIT_AXEMAN", from);

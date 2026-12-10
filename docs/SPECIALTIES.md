@@ -1,7 +1,7 @@
 # City perks: a permanent buff drawn at culture level 3
 
 **Status: built** (2026-11-15). The owner chooses one of **three random options**.
-Replaces building tiers: new cities use Standard buildings. The current pool has 16 entries; the implemented rules are in section 2.
+Replaced the building tiers (the tiers themselves were removed on 2026-12-10). The current pool has 16 entries; the implemented rules are in section 2.
 
 ## 0. The idea
 

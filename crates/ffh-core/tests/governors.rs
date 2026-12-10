@@ -338,7 +338,7 @@ fn empire_orders_are_units_wonders_palaces_and_projects() {
     assert!(d.projects.keys().all(|pr| g.order_may_be_empire(OrderType::ORDER_CREATE, pr.i())));
     assert!(d.projects.keys().any(|pr| g.city_check_empire_order(P0, c, OrderType::ORDER_CREATE, pr.i()).is_ok()), "a project");
     // An ordinary building, a process: refused.
-    let granary = g.city_building_for_class(c, d.t::<BuildingClassType>("BUILDINGCLASS_GRANARY")).unwrap();
+    let granary = g.d.civ_building(g.city_civilization_type(c), d.t::<BuildingClassType>("BUILDINGCLASS_GRANARY")).unwrap();
     assert!(g.city_check_empire_order(P0, c, OrderType::ORDER_CONSTRUCT, granary.i()).is_err());
     assert!(g.city_check_empire_order(P0, c, OrderType::ORDER_MAINTAIN, 0).is_err());
     // Not in a city run by hand.
@@ -399,7 +399,7 @@ fn a_city_handed_over_keeps_its_empire_orders_only() {
     let (mut g, cities) = game(2);
     let c = cities[1];
     let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
-    let granary = g.city_building_for_class(c, g.d.t::<BuildingClassType>("BUILDINGCLASS_GRANARY")).unwrap();
+    let granary = g.d.civ_building(g.city_civilization_type(c), g.d.t::<BuildingClassType>("BUILDINGCLASS_GRANARY")).unwrap();
     g.cities[c].order_queue.clear();
     g.city_push_order(c, OrderType::ORDER_CONSTRUCT, granary.i(), -1, false, false, true, true);
     g.city_push_order(c, OrderType::ORDER_TRAIN, warrior.i(), -1, true, false, true, true);

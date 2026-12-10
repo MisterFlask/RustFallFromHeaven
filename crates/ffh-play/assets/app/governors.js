@@ -45,12 +45,6 @@ addHelp({
   ],
 });
 
-/** The class that colours a building tier (`tier-0` Lesser .. `tier-4` Legendary; none for
- *  Standard), as the city screen shows tiers. */
-function tierSel(t) {
-  return t === null || t === undefined || t === 1 ? "" : `.tier-${t}`;
-}
-
 /** The first role ("Growth"): the proposal when no priority is set. */
 function firstRole() {
   return dname("CityRoleType", 0);
@@ -355,13 +349,12 @@ export async function orderEmpire({ order, data, beforeMap = null }) {
         h("td.num", turns(c.turns)),
         h("td", c.ahead ? h("span.dim", `${c.ahead} ahead (${turns(c.ahead_turns)})`) : h("span.dim", "-")),
         h("td", displaced(c)),
-        h("td", c.cost_percent !== undefined ? h(`span${tierSel(c.tier)}`, `Cost: ${c.cost_percent}%`) : null),
       ),
     );
     m.setBody(
       h(
         "table.governors.empire-cities",
-        h("thead", h("tr", h("th", ""), h("th", "City"), h("th", "Turns"), h("th", "Ahead"), h("th", "Delays"), h("th", ""))),
+        h("thead", h("tr", h("th", ""), h("th", "City"), h("th", "Turns"), h("th", "Ahead"), h("th", "Delays"))),
         h("tbody", rows),
       ),
     );

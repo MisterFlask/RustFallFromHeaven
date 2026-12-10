@@ -287,7 +287,7 @@ fn spell_free_city_charter(g: &mut Game, caster: UnitId, _call: &PyCall) {
     g.setup.players[np.idx()].civ_description = format!("Free City of {name}");
     let Some(&city) = g.players[np].cities.first() else { return };
     for building in ["BUILDING_WALL_OF_STONE", "BUILDING_FREE_CITY_CHARTER"] {
-        let building = g.city_building_variant(city, d.t::<BuildingType>(building));
+        let building = d.t::<BuildingType>(building);
         g.city_set_num_real_building(city, building, 1);
     }
     // City guards (docs/SIEGES.md): the peaceful change of owner gave the full squad, whole; the
@@ -327,7 +327,7 @@ fn spell_mirror_colony(g: &mut Game, caster: UnitId, _call: &PyCall) {
         }
     }
     for c in gates {
-        let gate = g.city_building_variant(c, mirror_gate(d));
+        let gate = mirror_gate(d);
         g.city_set_num_real_building(c, gate, 1);
     }
 }

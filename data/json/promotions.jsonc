@@ -3566,8 +3566,8 @@
     "unit_combats": {"UNITCOMBAT_BEAST": true, "UNITCOMBAT_RECON": true},
     "button": ",Art/Interface/Buttons/Promotions/Woodsman2.dds,Art/Interface/Buttons/Promotions_Atlas.dds,7,6"
   },
-  // Not in FFH2 (docs/SUITABILITY.md): the Legendary Reliquary's Spirit Guide, which passes on all
-  //     the unit's experience when it dies (ffh/events.rs, `ev_unit_killed`) instead of half.
+  // Not in FFH2: the Legendary Reliquary's Spirit Guide of the building tiers (removed
+  //     2026-12-10). Nothing grants it now; kept so the promotions after it keep their ids.
   {
     "type": "PROMOTION_SPIRIT_GUIDE2",
     "description": "TXT_KEY_PROMOTION_SPIRIT_GUIDE2",

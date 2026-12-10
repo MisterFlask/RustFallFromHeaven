@@ -310,11 +310,6 @@ export function iconEl(name, { title, cls, remap, u = look.u } = {}) {
 /** The icon of a game type through the art's mapping (religion, promotion, building,
  *  unitcombat, specialist, civ), 16 or 8 px; `type` is a type name or an index. */
 export function typeIcon(kind, type, size = 16, opts = {}) {
-  // A building's tier variant (docs/SUITABILITY.md) is drawn as its Standard building.
-  if (kind === "building" && typeof type === "number") {
-    const base = look.data?.tables?.BuildingType?.[type]?.variant_of;
-    if (base !== null && base !== undefined) type = base;
-  }
   // The skin draws a building with its own M7 icon (32 CSS px for the 16 size, 16 for the 8).
   if (kind === "building" && isoSkin()) {
     const name = typeof type === "number" ? look.data?.tables?.BuildingType?.[type]?.type : type;

@@ -202,8 +202,6 @@ fn a_powder_charge_kills_every_guard_of_the_city_next_to_it() {
     let [a, b, ..] = w.row;
     let city = w.city(p1, b);
     let walls = w.g.d.t::<BuildingType>("BUILDING_WALLS");
-    let class = w.g.d.buildings[walls].building_class_type.unwrap();
-    w.g.cities[city].building_tiers[class] = BuildingTierType::STANDARD;
     w.g.city_set_num_real_building(city, walls, 1);
     // Two Wall Guards, by hand (the guards the city had are removed).
     for u in w.g.city_guard_units(city) {
@@ -276,8 +274,6 @@ fn the_hall_of_judgment_keeps_a_conquered_citys_buildings_and_population() {
         }
         let target = w.city(p1, w.row[3]);
         w.g.city_set_population(target, 5);
-        let class = d.buildings[granary].building_class_type.unwrap();
-        w.g.cities[target].building_tiers[class] = BuildingTierType::STANDARD;
         w.g.city_set_num_real_building(target, granary, 1);
         w.war();
         w.g.player_acquire_city(p0, target, true, false, true);
@@ -451,8 +447,7 @@ fn a_wheeled_city_packs_up_and_refounds_with_its_people_and_buildings() {
     let c = w.g.unit_unpack(u).expect("it refounds");
     assert_eq!(w.g.cities[c].population, 6);
     let granary = w.g.d.t::<BuildingType>("BUILDING_GRANARY");
-    assert_eq!(w.g.city_num_family(c, granary), 1, "its buildings come with it (at its tier)");
-    assert_eq!(w.g.cities[c].building_tiers, pc.tiers, "and its tiers");
+    assert_eq!(w.g.city_num_building(c, granary), 1, "its buildings come with it");
 }
 
 #[test]

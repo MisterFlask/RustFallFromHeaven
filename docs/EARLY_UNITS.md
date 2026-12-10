@@ -252,8 +252,7 @@ route to large units.
 ### 3.2 Beasts
 
 - A city with a Hunting Lodge trains the beasts whose habitat is in its radius (default). The
-  Hunting Lodge already unlocks the recon units, and its tier acts on the units it unlocks (so a Grand
-  Hunting Lodge's beasts would start with +4 XP, docs/SUITABILITY.md).
+  Hunting Lodge already unlocks the recon units.
 - National, priced: 4 of each at the normal cost (default), then 500%.
 - FFH2's animals carry the barbarian-animal flag (they cannot enter borders and so on), so trained
   beasts are new unit types (unit combat BEAST) that reuse the animals' art.

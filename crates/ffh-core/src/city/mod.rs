@@ -35,7 +35,6 @@ pub mod citizens;
 pub mod guards;
 pub mod production;
 pub mod refusal;
-pub mod tiers;
 pub mod specialties;
 pub mod siege;
 pub mod turn;
@@ -290,8 +289,6 @@ pub struct City {
     /// Saved random offer: queries and loads never roll it again.
     pub specialty_options: Vec<(u8, Option<UnitCombatType>, Option<BonusType>)>,
     pub specialty_draft_turn: i32,
-    /// Retired tier scaffolding; all new cities use Standard buildings.
-    pub building_tiers: IdxVec<BuildingClassType, BuildingTierType>,
     /// This game's cards (docs/CARDS.md): the resource its owner chose for each building of the
     /// city with `free_bonus_choices` (Agares's Well), in the order they were built.
     pub free_bonus_choices: Vec<(BuildingType, BonusType)>,
@@ -535,7 +532,6 @@ impl City {
             specialty_mana: None,
             specialty_options: Vec::new(),
             specialty_draft_turn: -10,
-            building_tiers: IdxVec::from_elem(BuildingTierType::STANDARD, d.building_classes.len()),
             free_bonus_choices: Vec::new(),
             muster_production: 0,
             ritual_charges: Vec::new(),

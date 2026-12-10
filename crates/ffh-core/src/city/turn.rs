@@ -50,14 +50,10 @@ impl Game {
     /// e.g. an `ai_choose_production_dirty` set by `setPopulation` during init), then
     /// `AI_assignWorkingPlots` (governor) and AI-only caches (omitted).
     ///
-    /// This game's building suitability (docs/SUITABILITY.md): `tiers` are the building tiers of
-    /// a city changing hands (it keeps them); a new city (`None`) rolls its own, before any
-    /// building is given to it.
-    ///
     /// This game's outposts (docs/NAVAL.md, 9.2): `outpost` makes the city an outpost from the
     /// start: radius 1, no free buildings, never a settlement or a radius-3 city.
     #[allow(clippy::too_many_arguments)]
-    pub fn city_init(&mut self, c: CityId, owner: PlayerId, x: i32, y: i32, bump_units: bool, update_plot_groups: bool, tiers: Option<IdxVec<BuildingClassType, BuildingTierType>>, outpost: bool) {
+    pub fn city_init(&mut self, c: CityId, owner: PlayerId, x: i32, y: i32, bump_units: bool, update_plot_groups: bool, outpost: bool) {
         let d = self.d;
         let defines = &d.defines;
 
@@ -72,10 +68,6 @@ impl Game {
             self.cities[c].outpost = true;
             self.cities[c].plot_radius = 1;
             self.sea_range_invalidate();
-        }
-        match tiers {
-            Some(tiers) => self.cities[c].building_tiers = tiers,
-            None => self.city_roll_building_tiers(c),
         }
 
         // Init non-saved data: setupGraphical() (graphics).
@@ -421,7 +413,7 @@ impl Game {
                         for spell in d.spells.keys() {
                             // C++ tests `canCast` first; it is a pure query, so the cheap type
                             // test is done first here.
-                            if d.spells[spell].create_building_type.is_some_and(|b| d.same_building(b, building)) && self.unit_can_cast(unit, spell, true) {
+                            if d.spells[spell].create_building_type.is_some_and(|b| b == building) && self.unit_can_cast(unit, spell, true) {
                                 valid = true;
                             }
                         }
@@ -1320,7 +1312,7 @@ impl Game {
 
             for &building_class in &k_trigger.buildings_required {
                 if let Some(building) = d.civ_building(self.city_civilization_type(c), building_class) {
-                    if self.city_num_real_family(c, building) > 0 {
+                    if self.cities[c].num_real_building[building] > 0 {
                         found_valid = true;
                     }
                 }
@@ -1458,16 +1450,16 @@ impl Game {
 
             // FfH: Added by Kael 09/21/2008 (a building class without a change number makes
             // the event require that building in the city)
-            if k_event.building_change == 0 && self.city_num_real_family(c, building) == 0 {
+            if k_event.building_change == 0 && self.cities[c].num_real_building[building] == 0 {
                 return Some(CityEventRefusal::LacksBuilding(building));
             }
             // FfH: End Add
 
             if k_event.building_change > 0 {
-                if self.city_num_family(c, building) >= d.defines.city_max_num_buildings {
+                if self.city_num_building(c, building) >= d.defines.city_max_num_buildings {
                     return Some(CityEventRefusal::HasBuilding(building));
                 }
-            } else if k_event.building_change < 0 && self.city_num_real_family(c, building) + k_event.building_change < 0 {
+            } else if k_event.building_change < 0 && self.cities[c].num_real_building[building] + k_event.building_change < 0 {
                 return Some(CityEventRefusal::LacksBuilding(building));
             }
         }
@@ -1624,7 +1616,7 @@ impl Game {
         if let Some(building_class) = k_event.building_class {
             if let Some(building) = d.civ_building(self.city_civilization_type(c), building_class) {
                 if k_event.building_change != 0 {
-                    let num_real_building = self.city_num_real_family(c, building);
+                    let num_real_building = self.cities[c].num_real_building[building];
                     self.city_set_num_real_building(c, building, num_real_building + k_event.building_change);
                 }
             }

@@ -314,7 +314,7 @@ fn horde_production(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
 }
 
 /// Does building `b` make units faster or stronger: more production (yield, military production),
-/// experience or promotions for the units trained, or better units from its tiers?
+/// experience or promotions for the units trained?
 fn military_effect(info: &BuildingInfo) -> bool {
     let prod = YieldType::YIELD_PRODUCTION.idx();
     info.yield_change[prod] > 0

@@ -80,7 +80,7 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   late included.
 - **Their type** is the guard type of the highest rank among the Town Guard (the type of rank 1,
   found at load) and the `guard_unit` of each building the city has (`guard_unit` on
-  `buildings.jsonc`; a tier variant inherits its Standard building's, and a building class whose
+  `buildings.jsonc`; a building class whose
   default building sets `guard_unit`—every `BUILDINGCLASS_PALACE` building—inherits it). Palisade:
   Palisade Guard. Palace: Palace Guard. Walls and Wall of Stone: Wall Guard. The Living Walls:
   Treant Guard. The Free City Charter's building: Wall Guard.
@@ -153,8 +153,8 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   for every 100 reached one guard of the city's type is created at `GUARD_MUSTER_HP_PERCENT` (25)
   of its HP (the owner's decision, 2026-12-06: "town guards in general should respawn at low
   health and begin healing once the town is no longer under siege"; until then it came whole) and
-  the progress loses 100. So one guard every 2 turns, five in 10; the Legendary Palisade (+50) and
-  the Free City Charter's building (+50) give one every turn. A mustered guard heals by the usual
+  the progress loses 100. So one guard every 2 turns, five in 10; the Free City Charter's building
+  (+50) gives one every turn. A mustered guard heals by the usual
   rule: about 20% a turn in a city with no healing building, so whole in about 4 turns, and none
   while the city is besieged. A full squad has progress 0. A besieged port whose harbour is open
   musters at `PORT_SIEGE_HEAL_PERCENT` (50) of the rate. An occupied city musters none: a

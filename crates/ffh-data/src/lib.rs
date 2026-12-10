@@ -46,7 +46,7 @@ macro_rules! game_data {
             /// order. `CvUnit::maxCombatStr` only reads those, so it scans this short list
             /// instead of every promotion.
             pub combat_mod_promotions: Vec<PromotionType>,
-            /// Derived at load (docs/SUITABILITY.md): the buildings with an effect on the units
+            /// Derived at load: the buildings with an effect on the units
             /// they unlock (`unlocked_unit_*`), in id order.
             pub unlocking_buildings: Vec<BuildingType>,
             /// Derived at load: the buildings with `population_commerce`, in id order.
@@ -231,7 +231,6 @@ game_data! {
     event_triggers: EventTriggerType => EventTriggerInfo, event::read_event_trigger;
     // ---- This game's own rules (not FFH2's) ----
     city_roles: CityRoleType => CityRoleInfo, governor::read_city_role;
-    building_tiers: BuildingTierType => BuildingTierInfo, building::read_building_tier;
     tech_lanes: TechLaneType => TechLaneInfo, tech_lane::read_tech_lane;
     sea_names: SeaNameType => SeaNameInfo, sea::read_sea_names;
     // Presentation: the keywords and their reminder texts (docs/PLAY_DESIGN.md).
@@ -280,9 +279,6 @@ impl std::fmt::Display for LoadError {
 
 impl std::error::Error for LoadError {}
 
-/// This game's building tiers (docs/SUITABILITY.md; not FFH2's): the tier variants of buildings.
-pub const BUILDING_VARIANTS_FILE: &str = "building_variants.jsonc";
-
 /// Abstract read-only source of game data files (`json/*.jsonc`, `json/cards/*.jsonc`,
 /// `text/en.tsv`, `text/barks.md`). Paths use `/` separators relative to the data root.
 pub trait DataSource {
@@ -317,41 +313,6 @@ impl DataSource for DirSource<'_> {
             Err(_) => Vec::new(),
         }
     }
-}
-
-/// Appends the tier variants of `building_variants.jsonc` to the buildings table: each variant is
-/// the entry of the building its `variant_of` names, with the variant's keys in place of that
-/// entry's own (a key the variant leaves out keeps the Standard building's value). Appended
-/// after FFH2's buildings, which keep their ids.
-fn add_building_variants(docs: &mut [(String, Value)], src: &dyn DataSource) -> Result<(), LoadError> {
-    let file = BUILDING_VARIANTS_FILE;
-    let variants = read_doc(src, file)?;
-    let Some(list) = variants.as_arr() else {
-        return Err(LoadError(format!("{file}: expected a list of entries")));
-    };
-    let Some((_, Value::Arr(entries))) = docs.iter_mut().find(|(f, _)| f == "buildings.jsonc") else {
-        return Err(LoadError("buildings.jsonc: expected a list of entries".to_string()));
-    };
-    let mut added = Vec::new();
-    for v in list {
-        let (Value::Obj(members), Some(base_name)) = (v, v.get("variant_of").and_then(Value::as_str)) else {
-            return Err(LoadError(format!("{file}: an entry without variant_of")));
-        };
-        let base = entries.iter().find(|e| e.get("type").and_then(Value::as_str) == Some(base_name));
-        let Some(Value::Obj(base_members)) = base else {
-            return Err(LoadError(format!("{file}: variant_of {base_name:?} is no building")));
-        };
-        let mut merged = base_members.clone();
-        for (k, val) in members {
-            match merged.iter_mut().find(|(mk, _)| mk == k) {
-                Some(slot) => slot.1 = val.clone(),
-                None => merged.push((k.clone(), val.clone())),
-            }
-        }
-        added.push(Value::Obj(merged));
-    }
-    entries.extend(added);
-    Ok(())
 }
 
 /// The great-person deck's cards (docs/DECKS.md, "The deck as built"): one file per card, each an
@@ -436,7 +397,6 @@ impl GameData {
             }
             docs.push((file.to_string(), doc));
         }
-        add_building_variants(&mut docs, src)?;
         let own_improvements = docs.iter().find(|(f, _)| f == "improvements.jsonc").and_then(|(_, v)| v.as_arr().map(|a| a.len())).unwrap_or(0);
         let card_text = add_card_files(&mut docs, src)?;
         let docs = Docs { docs };
@@ -502,7 +462,7 @@ impl GameData {
                 self.tech_research_bonuses[t].push((i, info.tech_research_percent));
             }
         }
-        self.derive_building_tiers();
+        self.derive_buildings();
         self.check_keyword_marks();
     }
 
@@ -553,53 +513,9 @@ impl GameData {
         self.warnings.extend(bad);
     }
 
-    /// The building tiers' derived fields (docs/SUITABILITY.md): each family's buildings by tier,
-    /// the Standard building's own tier, and the classes a city rolls a tier for.
-    fn derive_building_tiers(&mut self) {
-        let mut families: Vec<(BuildingType, Vec<Option<BuildingType>>)> = Vec::new();
-        for b in self.buildings.keys() {
-            let info = &self.buildings[b];
-            let (Some(base), Some(tier)) = (info.variant_of, info.tier) else {
-                if info.variant_of.is_some() != info.tier.is_some() {
-                    self.warnings.push(format!("{}: variant_of and variant_tier go together", info.base.type_));
-                }
-                continue;
-            };
-            let i = match families.iter().position(|(f, _)| *f == base) {
-                Some(i) => i,
-                None => {
-                    let mut tiers = vec![None; BuildingTierType::NUM];
-                    tiers[BuildingTierType::STANDARD.idx()] = Some(base);
-                    families.push((base, tiers));
-                    families.len() - 1
-                }
-            };
-            if families[i].1[tier.idx()].replace(b).is_some() {
-                self.warnings.push(format!("{}: a second {:?} variant of {}", info.base.type_, tier, self.buildings[base].base.type_));
-            }
-        }
-        for (base, tiers) in families {
-            if tiers.iter().any(Option::is_none) {
-                self.warnings.push(format!("{}: not every tier has a variant", self.buildings[base].base.type_));
-                continue;
-            }
-            let list: Vec<BuildingType> = tiers.into_iter().flatten().collect();
-            self.buildings[base].tier = Some(BuildingTierType::STANDARD);
-            for &b in &list {
-                if self.buildings[b].building_class_type != self.buildings[base].building_class_type {
-                    self.warnings.push(format!("{}: a variant of another class", self.buildings[b].base.type_));
-                }
-                self.buildings[b].tier_variants = list.clone();
-            }
-        }
-        for class in self.building_classes.keys() {
-            let has_tiers = self.buildings.iter().any(|b| b.building_class_type == Some(class) && !b.tier_variants.is_empty());
-            let info = &self.building_classes[class];
-            let wonder = info.max_global_instances > 0 || info.max_team_instances > 0 || info.max_player_instances > 0;
-            let buildable = info.default_building_index.is_some_and(|b| self.buildings[b].production_cost > 0 && self.buildings[b].victory_prereq.is_none());
-            let victory = info.victory_threshold.iter().any(|&t| t > 0);
-            self.building_classes[class].rolls_tier = has_tiers || (wonder && buildable && !victory);
-        }
+    /// The buildings' derived fields: guard units passed on by class, and the lists of buildings
+    /// with each of this game's own effects.
+    fn derive_buildings(&mut self) {
         // A building class whose default building sets a guard_unit (Palaces) passes it to every
         // building of that class without one of its own.
         for b in self.buildings.keys() {
@@ -649,39 +565,12 @@ impl GameData {
         self.buildings[b].train_units.iter().find(|t| t.unit == u)
     }
 
-    /// The building `u` needs (`prereq_building`, `prereq_building_class`) is `b`, at any tier
-    /// (docs/SUITABILITY.md: `b` unlocks `u`).
+    /// The building `u` needs (`prereq_building`, `prereq_building_class`) is `b` (`b` unlocks
+    /// `u`).
     pub fn building_unlocks_unit(&self, b: BuildingType, u: UnitType) -> bool {
         let info = &self.units[u];
-        info.prereq_building.is_some_and(|p| self.same_building(p, b))
+        info.prereq_building == Some(b)
             || (info.prereq_building_class.is_some() && info.prereq_building_class == self.buildings[b].building_class_type)
-    }
-
-    /// This game's building tiers (docs/SUITABILITY.md): the building of `b`'s family at `tier`
-    /// (`b` itself for a building without tiers).
-    pub fn building_variant(&self, b: BuildingType, tier: BuildingTierType) -> BuildingType {
-        self.buildings[b].tier_variants.get(tier.idx()).copied().unwrap_or(b)
-    }
-
-    /// The Standard building of `b`'s family (`b` for a Standard building or one without tiers).
-    pub fn building_family(&self, b: BuildingType) -> BuildingType {
-        self.buildings[b].variant_of.unwrap_or(b)
-    }
-
-    /// The buildings of `b`'s family: its tier variants, or `b` alone for a building without
-    /// tiers.
-    pub fn building_family_members(&self, b: BuildingType) -> Vec<BuildingType> {
-        let v = &self.buildings[b].tier_variants;
-        if v.is_empty() {
-            vec![b]
-        } else {
-            v.clone()
-        }
-    }
-
-    /// `a` and `b` are the same building, at any tier.
-    pub fn same_building(&self, a: BuildingType, b: BuildingType) -> bool {
-        self.building_family(a) == self.building_family(b)
     }
 
     /// Engagement combat's checks the resolver relies on: every type that fights land battles has
@@ -1022,7 +911,6 @@ impl GameData {
         check(w, &self.reg, "ContactTypes", ContactType::NAMES);
         check(w, &self.reg, "DiplomacyPowerTypes", DiplomacyPowerType::NAMES);
         check(w, &self.reg, "CitySizeTypes", CitySizeType::NAMES);
-        check(w, &self.reg, "BuildingTierInfo", BuildingTierType::NAMES);
     }
 
     /// Typed lookup of a type name (C++ `GC.getInfoTypeForString` + cast).

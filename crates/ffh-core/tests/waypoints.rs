@@ -347,7 +347,7 @@ fn an_upgrade_on_the_way_keeps_the_waypoint_and_the_go_to() {
     w.start();
     assert_eq!(w.g.unit_plot(u), w.g.city_plot(w.home));
     let axe = w.g.d.t::<UnitType>("UNIT_AXEMAN");
-    let yard = w.g.city_building_for_class(w.home, w.g.d.t::<BuildingClassType>("BUILDINGCLASS_TRAINING_YARD")).expect("a training yard");
+    let yard = w.g.d.civ_building(w.g.city_civilization_type(w.home), w.g.d.t::<BuildingClassType>("BUILDINGCLASS_TRAINING_YARD")).expect("a training yard");
     w.g.city_set_num_real_building(w.home, yard, 1);
     assert!(w.g.unit_can_upgrade(u, Some(axe), false), "the upgrade is possible here");
     let grp = w.g.units[u].group.unwrap();

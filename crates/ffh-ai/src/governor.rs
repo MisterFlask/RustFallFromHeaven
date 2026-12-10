@@ -377,7 +377,7 @@ fn wonder_beside(g: &Game, c: CityId, best: BuildingType) -> Option<BuildingType
         if turns > 50 || s <= 0 || s < bar {
             continue;
         }
-        if turns > quick && prod::is_world_wonder(d, b) && !prod::top_wonder_city(g, c, b) {
+        if turns > quick && prod::is_world_wonder(d, b) && !prod::top_wonder_city(g, c) {
             continue;
         }
         if found.map_or(true, |(_, f)| s > f) {
@@ -802,7 +802,6 @@ mod tests {
         g.city_set_population(c, 3);
         let civ = g.player_get_civilization_type(P0).expect("a civilization");
         let yard = d.civ_building(civ, d.t::<BuildingClassType>("BUILDINGCLASS_TRAINING_YARD")).expect("the Bannor's Training Yard");
-        let yard = g.city_building_variant(c, yard);
         g.cities[c].building_production[yard] = g.city_production_needed_building(c, yard) - 1;
         g.player_init_unit(P0, d.t::<UnitType>("UNIT_SETTLER"), 8, 5, Some(UnitAIType::UNITAI_SETTLE), None);
         (g, c, yard)

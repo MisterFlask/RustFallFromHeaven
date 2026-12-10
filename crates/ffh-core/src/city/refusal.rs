@@ -223,8 +223,6 @@ pub enum PyConstructRefusal {
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum ConstructRefusal {
     Outpost,
-    /// Not the variant of the city's tier (docs/SUITABILITY.md).
-    OtherTier,
     Player(PlayerConstructRefusal),
     /// The city has `CITY_MAX_NUM_BUILDINGS` of it.
     Built { have: i32, max: i32 },

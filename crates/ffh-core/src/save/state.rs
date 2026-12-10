@@ -46,7 +46,6 @@ persist_newtype!(
     TerrainType, TradeableItem, TraitType, UnitAIType, UnitArtStyleType, UnitClassType,
     UnitCombatType, UnitType, UpkeepType, VictoryType, VoteSourceType, VoteType, WarPlanType,
     WorldSizeType, YieldType, CityRoleType,
-    BuildingTierType,
 );
 
 persist_enum!(ActionKind { 0 => None, 1 => Strike, 2 => Charge, 3 => Stab, 4 => Shoot, 5 => Spell, 6 => Bombard, 7 => Heal });
@@ -455,7 +454,7 @@ persist_struct!(Unit {
 
 use crate::ffh::cards::map_rules::{PackedBuilding, PackedCity};
 persist_struct!(PackedBuilding { building, count, original_owner, original_time });
-persist_struct!(PackedCity { name, origin, population, buildings, tiers });
+persist_struct!(PackedCity { name, origin, population, buildings });
 
 persist_struct!(Doom { dealt, slots });
 use crate::armageddon::{Armageddon, Lifeboat, LifeboatKind};
@@ -510,7 +509,7 @@ persist_struct!(City {
     ai_emphasize_commerce_count, ai_emphasize_avoid_angry_citizens_count,
     ai_emphasize_avoid_unhealthy_citizens_count, waypoint, direct_rule, role, role_overridden,
     specialty, specialty_class, specialty_mana, specialty_options, specialty_draft_turn,
-    building_tiers, free_bonus_choices, muster_production, ritual_charges,
+    free_bonus_choices, muster_production, ritual_charges,
     outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped,
 });
 use crate::raid::Sally;

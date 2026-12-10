@@ -85,9 +85,6 @@ impl World {
 
     fn build(&mut self, name: &str) {
         let b = self.g.d.t::<BuildingType>(name);
-        if let Some(class) = self.g.d.buildings[b].building_class_type {
-            self.g.cities[self.city].building_tiers[class] = BuildingTierType::STANDARD;
-        }
         self.g.city_set_num_real_building(self.city, b, 1);
     }
 

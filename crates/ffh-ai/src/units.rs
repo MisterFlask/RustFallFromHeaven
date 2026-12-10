@@ -1505,9 +1505,6 @@ mod tests {
         let c = g.player_init_city(PlayerId(0), 6, 5, true, true);
         if palisade {
             let b = g.d.t::<BuildingType>("BUILDING_PALISADE");
-            if let Some(class) = g.d.buildings[b].building_class_type {
-                g.cities[c].building_tiers[class] = BuildingTierType::STANDARD;
-            }
             g.city_set_num_real_building(c, b, 1);
             g.city_sync_guard_type(c);
         }

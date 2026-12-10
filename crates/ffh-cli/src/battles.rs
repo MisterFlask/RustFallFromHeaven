@@ -292,8 +292,6 @@ fn stage(s: &Spec) -> (Game, PlotIdx, PlotIdx, UnitId) {
         for (on, name) in [(s.palisade, "BUILDING_PALISADE"), (s.walls, "BUILDING_WALLS")] {
             if on {
                 let b = d.t::<BuildingType>(name);
-                let class = d.buildings[b].building_class_type.unwrap();
-                g.cities[c].building_tiers[class] = BuildingTierType::STANDARD;
                 g.city_set_num_real_building(c, b, 1);
             }
         }

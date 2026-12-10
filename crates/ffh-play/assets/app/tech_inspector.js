@@ -447,7 +447,6 @@ function entityStats(kind, id, techById) {
     if (e.cost > 0) stats.push(["Cost", `${e.cost}`]);
   } else if (kind === "BuildingType") {
     if (e.cost > 0) stats.push(["Cost", `${e.cost}`]);
-    if (has(e.tier)) stats.push(["Tier", dname("BuildingTierType", e.tier)]);
   } else if (kind === "CivicType") {
     if (has(e.option)) stats.push(["Category", dname("CivicOptionType", e.option)]);
     if (has(e.upkeep)) stats.push(["Upkeep", dname("UpkeepType", e.upkeep)]);

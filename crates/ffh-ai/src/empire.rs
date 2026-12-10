@@ -340,7 +340,7 @@ fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>
     if let Some(civ) = g.player_get_civilization_type(city.owner) {
         for (class, &h) in info.building_happiness_changes.iter_enumerated() {
             let hl = info.building_health_changes[class];
-            if (h != 0 || hl != 0) && d.civ_building(civ, class).is_some_and(|b| d.building_family_members(b).into_iter().any(|m| g.city_num_active_building(c, m) > 0)) {
+            if (h != 0 || hl != 0) && d.civ_building(civ, class).is_some_and(|b| g.city_num_active_building(c, b) > 0) {
                 happy += h;
                 health += hl;
             }

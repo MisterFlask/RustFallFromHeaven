@@ -101,8 +101,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   accuracy, evasion, crit, magic and magic defence, `LogPair`'s magic pair.
 /// - 16: culture actions, armies, governors and crusades always on: three game options fewer
 ///   (`GameSetup::options`), `CrusadeRules` without `enabled`.
-/// - 17: building suitability (docs/SUITABILITY.md): `City::building_tiers`; the tier variants
-///   and `PROMOTION_SPIRIT_GUIDE2` in the data.
+/// - 17: building suitability (the building tiers, removed in 91): `City::building_tiers`; the
+///   tier variants and `PROMOTION_SPIRIT_GUIDE2` in the data.
 /// - 18: no engagement roles (docs/ENGAGEMENTS.md): a battle report's fighters without `role`.
 /// - 19: the great-person deck (docs/DECKS.md): `Unit::card`, `Player::once_spells`, the
 ///   Armageddon deck (`Game::doom`).
@@ -256,7 +256,9 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   `Unit::summon_released`, `Unit::summon_lost`.
 /// - 89: GAMEOPTION_NO_HYBOREM_OR_BASIUM removed (game options renumbered).
 /// - 90: a battle event's `charmed` (the fighters a charm or hex landed on).
-pub const FORMAT_VERSION: u32 = 90;
+/// - 91: building tiers removed: `City::building_tiers` and `PackedCity::tiers` gone; the tier
+///   variants gone from the buildings table (the cards' buildings come right after FFH2's).
+pub const FORMAT_VERSION: u32 = 91;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

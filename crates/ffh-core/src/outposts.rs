@@ -267,7 +267,7 @@ impl Game {
         if !self.player_can_found_outpost(p, x, y, false) {
             return None;
         }
-        let city = self.player_init_city_as(p, x, y, true, true, None, true);
+        let city = self.player_init_city_as(p, x, y, true, true, false, true);
         if self.telemetry.on() {
             self.tel_found(p, city);
         }

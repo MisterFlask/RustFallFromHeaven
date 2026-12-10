@@ -197,8 +197,7 @@ fn guard_of(d: &GameData, u: UnitType) -> String {
     let mut with: Vec<String> = Vec::new();
     for &b in &d.guard_unit_buildings {
         let bi = &d.buildings[b];
-        // (A tier variant gives its Standard building's guards: named once, by the Standard.)
-        if bi.guard_unit != Some(u) || bi.variant_of.is_some() {
+        if bi.guard_unit != Some(u) {
             continue;
         }
         // When a class's default building sets `guard_unit` (Palace), every civ's palace inherits
@@ -208,7 +207,7 @@ fn guard_of(d: &GameData, u: UnitType) -> String {
             let multiple_in_class = d
                 .guard_unit_buildings
                 .iter()
-                .filter(|&&o| d.buildings[o].building_class_type == Some(cls) && d.buildings[o].guard_unit == Some(u) && d.buildings[o].variant_of.is_none())
+                .filter(|&&o| d.buildings[o].building_class_type == Some(cls) && d.buildings[o].guard_unit == Some(u))
                 .count()
                 > 1;
             if class_default_guard && multiple_in_class {

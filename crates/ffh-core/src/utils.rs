@@ -1778,7 +1778,7 @@ mod tests {
                 n += v as usize;
             }
         }
-        // (+208 pairs and +326 in all: this game's PROMOTION_SPIRIT_GUIDE2, docs/SUITABILITY.md;
+        // (+208 pairs and +326 in all: this game's PROMOTION_SPIRIT_GUIDE2 (the retired building tiers');
         // +326 in all and no pair: PROMOTION_SUMMONERS_BOND, which no unit combat allows (-326
         // since it was removed, docs/ENGAGEMENTS.md "Summons");
         // +1 pair: Formation, free on the Phalanx's class (docs/UNIT_ROLES.md), on the Nullstone

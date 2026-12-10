@@ -78,11 +78,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     let BuildingInfo {
         // The XML help (the name, pedia, strategy and button are the page's).
         base,
-        // ---- building tiers (docs/SUITABILITY.md) ----
-        tier,
-        variant_of,
-        // Derived: the family's buildings.
-        tier_variants: _,
+        // ---- this game's own ----
         unlocked_unit_experience,
         unlocked_unit_production_modifier,
         unlocked_unit_promotion,
@@ -477,7 +473,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     if let Some(p) = *extra_free_promotion {
         add(&mut h, "TXT_KEY_BUILDING_FREE_PROMOTION", &[Arg::S(&display(d, p))]);
     }
-    // Building tiers (docs/SUITABILITY.md): the units it unlocks, trained in its city.
+    // The units it unlocks, trained in its city.
     if *unlocked_unit_experience != 0 {
         h.push_str(NEWLINE);
         h.push_str(&format!("[ICON_BULLET]{:+} experience for the units it unlocks trained here", unlocked_unit_experience));
@@ -575,10 +571,6 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     if *reveals_sites {
         h.push_str(NEWLINE);
         h.push_str("[ICON_BULLET]When built: you see every mana node, unique feature, lair and goody hut on the map");
-    }
-    if let (Some(t), Some(of)) = (*tier, *variant_of) {
-        h.push_str(NEWLINE);
-        h.push_str(&format!("[ICON_BULLET]Tier: {} ({})", d.text.name(&d.building_tiers[t].base.description), display(d, of)));
     }
     if let Some(o) = *civic_option {
         add(&mut h, "TXT_KEY_BUILDING_ENABLES_CIVICS", &[Arg::S(&display(d, o))]);

@@ -52,7 +52,7 @@ fn table_sizes() {
     // classes in, the Sentinel and its class out (docs/SIEGES.md, docs/START.md).
     assert_eq!(own(d.units.len(), "units"), 334);
     assert_eq!(own(d.unit_classes.len(), "unit_classes"), 255);
-    // 261 and this game's PROMOTION_SPIRIT_GUIDE2 (docs/SUITABILITY.md) and
+    // 261 and this game's PROMOTION_SPIRIT_GUIDE2 (the retired building tiers') and
     // PROMOTION_SUMMONERS_BOND (the Summoner trait's, since removed: the trait doubles summons), less Extension I and II (docs/ENGAGEMENTS.md,
     // "Summons"), and this game's PROMOTION_WOUNDED (a hero's Wounds, docs/PORTING.md), and the
     // three caravan guards (docs/TRADE.md).

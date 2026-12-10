@@ -749,7 +749,7 @@ impl Game {
 
             self.city_update_maintenance(c);
 
-            // This game's building suitability (docs/SUITABILITY.md): commerce per citizen.
+            // This game's own (`population_commerces`): commerce per citizen.
             if self.city_has_population_commerce(c) {
                 self.city_update_building_commerce(c);
             }

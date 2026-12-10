@@ -107,9 +107,7 @@ the shared helpers). Each module registers them by name in its `find_*` lookups 
 `cards::MODULES`. Rules that are not callbacks go where the rule they change lives, with a
 comment naming the card.
 
-**Tiers and counts:** a card's buildings have no tier variants (`building_variants.jsonc` is read
-before the card files): an ordinary one is Standard everywhere, a national one rolls a tier for its
-cost only. Tests that count a table, or check every entry of it against FFH2's numbers, count the
+**Counts:** tests that count a table, or check every entry of it against FFH2's numbers, count the
 game's own entries: the first `len() - card_entry_count(table)` ids.
 
 **Records:** each card that changes the rules is listed in docs/PORTING.md ("Changes from
@@ -136,7 +134,7 @@ help):
 | buildings | `pre_battle_damage` `{row, percent, damage_type}` | Thunderhead Tower | at the start of every battle at its city but a later battle of an assault (docs/ENGAGEMENTS.md, "Pressing on at a city"), each attacking unit in `row` (`FRONT`, `MIDDLE`, `REAR`) loses `percent` of its max HP, cut by its resistance to `damage_type`, never below 1 HP; after the morale check and the defensive strikes, not on units that sat out; logged as `LogEvent::BuildingStrike` |
 | buildings | `guard_ranged_resist` | Arcane Fortress | percent less damage its city's guards take from bombards on the map and from BOMBARD and SHOOT in battle (`sentinel_ranged_resist`, of its Sentinels, until 2026-11-30) |
 | buildings | `guard_unit` | Living Walls | its city's guards are of this unit type when it is the highest rank among the city's buildings' (docs/SIEGES.md; the Living Walls': `UNIT_TREANT_GUARD`, HP 90, attack 100, defence 30, magic defence 30, defined in the card's file; until 2026-11-30 `sentinel_unit` gave its Sentinels the Treant's attack and HP) |
-| buildings | `guard_muster_change` | Free City Charter (and the Legendary Palisade) | percent more guard muster progress a turn for its city (docs/SIEGES.md; `sentinel_repair_change` until 2026-11-30) |
+| buildings | `guard_muster_change` | Free City Charter | percent more guard muster progress a turn for its city (docs/SIEGES.md; `sentinel_repair_change` until 2026-11-30) |
 | buildings | `hold_melee_passes` | Moat | in the first battle at its city each game turn (no battle report at the city this turn), the attacker's STRIKE, CHARGE and STAB actions in passes 1 to N are spent (`Note::Held`, nothing drawn); the Moat's 1: the first pass (`hold_melee_rounds`, round 1, until 2026-11-29) |
 | buildings | `last_stand_damage` | Last Stand Hymn | in a battle at its city, once half the defender's committed units (its guards counted as any unit) have fallen, the rest deal this percent more damage |
 | buildings | `never_lost_damage` | The Unconquered City | while its city has never changed hands (`never_lost` and its original owner owns it), its defenders (its guards among them) deal this percent more damage (the pairs' percentage) |

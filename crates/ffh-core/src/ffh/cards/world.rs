@@ -523,8 +523,6 @@ pub fn birth(g: &mut Game, b: &Birth) -> PlayerId {
     }
     for (nc, &c) in b.found.iter().zip(&cities) {
         for &building in &nc.buildings {
-            // At the city's tier (docs/SUITABILITY.md).
-            let building = g.city_building_variant(c, building);
             g.city_set_num_real_building(c, building, 1);
         }
         let (x, y) = g.map.xy(nc.plot);

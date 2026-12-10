@@ -66,11 +66,6 @@ fn the_wall_buildings_set_the_guard_type() {
     for b in d().buildings.keys().filter(|&b| d().buildings[b].building_class_type == Some(palace_class)) {
         assert_eq!(d().buildings[b].guard_unit, Some(unit("UNIT_PALACE_GUARD")), "{}", d().buildings[b].base.type_);
     }
-    // Every tier variant inherits its Standard building's.
-    for tier in ["LESSER", "FINE", "GRAND", "LEGENDARY"] {
-        assert_eq!(building(&format!("BUILDING_PALISADE_{tier}")).guard_unit, Some(unit("UNIT_PALISADE_GUARD")), "{tier}");
-        assert_eq!(building(&format!("BUILDING_WALLS_{tier}")).guard_unit, Some(unit("UNIT_WALL_GUARD")), "{tier}");
-    }
     // Every guard_unit is a guard type.
     for &b in &d().guard_unit_buildings {
         let u = d().buildings[b].guard_unit.unwrap();
@@ -91,15 +86,12 @@ fn the_wall_buildings_set_the_guard_type() {
 }
 
 #[test]
-fn the_tiers_and_the_muster() {
-    let legendary_walls = building("BUILDING_WALLS_LEGENDARY");
-    assert_eq!((legendary_walls.defense_modifier, legendary_walls.bombard_defense_modifier), (60, 60));
-    assert_eq!(building("BUILDING_PALISADE_LEGENDARY").guard_muster_change, 50);
+fn the_muster() {
     assert_eq!(building("BUILDING_FREE_CITY_CHARTER").guard_muster_change, 50);
     assert_eq!(building("BUILDING_FREE_CITY_CHARTER").defender_defense, 50);
     let mut muster: Vec<&str> = d().guard_muster_buildings.iter().map(|&b| d().buildings[b].base.type_.as_str()).collect();
     muster.sort();
-    assert_eq!(muster, ["BUILDING_FREE_CITY_CHARTER", "BUILDING_PALISADE_LEGENDARY"]);
+    assert_eq!(muster, ["BUILDING_FREE_CITY_CHARTER"]);
 }
 
 #[test]
