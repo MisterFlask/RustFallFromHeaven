@@ -1984,8 +1984,9 @@ lightbulb.
 **AI: Directed.** `units::great_person_build` sends a Great Prophet of ours to a holy city of ours
 it can reach within 20 turns and founds the shrine there, before any lightbulb (docs/AI.md: 65
 shrines in 24 full games, none before the rule). The AI takes any shrine it can construct; what
-the shrine yields is not weighed, and missionaries spread only the state religion in our own
-cities (`units::missionary`), never abroad where the shrine's gold would grow.
+the shrine yields is not weighed. Missionaries spread the state religion in our own cities
+(`units::missionary`), and abroad once its holy city is ours with the shrine
+(`units::abroad_religion`, since `e7e43789`), where the shrine's gold grows.
 
 ### Dancing Bear (`BUILDING_DANCING_BEAR`)
 *Animal building · made by a captured Bear or Polar Bear · every civilization · a quarter of
@@ -2371,7 +2372,7 @@ dedicated logic"), and no dedicated logic exists, so it is never built.
 
 **What it does.** Since world spells became repeatable rituals (2026-11-11, docs/CARDS.md, "World rituals"), it undoes one doubling of the cost of the builder's world ritual (`Player::world_ritual_refunds`; FFH2 let the world spell be cast again). The rules refuse it until the builder has completed its world ritual at least once, net of refunds (`ffh_core::ffh::world_rituals::create_refusal`).
 
-**Playing it well.** Worth it for a civilization that repeats its world ritual (Stasis, Wild Hunt, Rally, Raging Seas, Warcry, Into the Mist): after several completions one doubling is hundreds of hammers.
+**Playing it well.** Worth it for a civilization that repeats its world ritual (Frozen Passage, The Cull, Rally, Raging Seas, Warcry, Into the Mist): after several completions one doubling is hundreds of hammers.
 
 **AI: Unused.** Its iAIWeight is 0, so `production::best_project` never takes it, and nothing else
 does.

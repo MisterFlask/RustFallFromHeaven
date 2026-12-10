@@ -4,7 +4,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 
 | Section | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [Sphere spells (arcane)](#sphere-spells-arcane) | 72 | 1 | 35 | 16 | 6 | 4 | 10 |
+| [Sphere spells (arcane)](#sphere-spells-arcane) | 72 | 1 | 35 | 15 | 6 | 4 | 11 |
 | [Battle spells](#battle-spells) | 50 |  | 40 |  |  |  | 10 |
 | [World spells](#world-spells) | 24 | 22 |  | 2 |  |  |  |
 | [Unit, hero, religion and civilization spells](#unit-hero-religion-and-civilization-spells) | 48 | 7 | 11 | 6 | 6 | 18 |  |
@@ -19,9 +19,17 @@ Arena Battle, Kidnap, Wane, Sacrifice, Repair and Teach Spellcasting have AI log
 Also current: Bless, Blaze (Flesh Golem), Lichdom, Raise Skeleton, Summon Tiger and Summon
 Treant (sheets in place of strength; the duel-order strike that sends raised units in first runs
 only where `military::forecast_on` is off, the barbarians), and every backticked `ffh-ai` name in
-the file resolves. The table counts the grades as the entries give them. The prose and AI grades
-of the other entries were written at `dd4bd0f` (2026-10-22) and not re-verified against formation
-battles (docs/ENGAGEMENTS.md) or the Phase 8 AI; a "strength N" or an "N/N" in them is FFH2's.
+the file resolves. The table counts the grades as the entries give them. Then (2026-12-10, also
+at `cc57295`; `HEAD` has only doc commits since): the World spells, the Unit, hero, religion and
+civilization spells and the Abilities had their "N strength" and "N/N" figures replaced by the
+units' sheets and typed attack in points, the AI's unit values (`casting::unit_value`,
+`casting::summon_value`, `units::promotion_value`) and the rules' AI gates by rating
+(docs/PORTING.md) recomputed, Wild Hunt's wolves and the "no naval combat logic" notes replaced
+(The Cull, `warships.rs`), and the AI grades of the entries touched re-checked; Crown of Brilliance and Summon
+Kraken were corrected too (battle spells need a caster with magic; the warships play the Kraken).
+What remains as of `dd4bd0f`: the rest of the Sphere spells' prose, where FFH2's map effects are
+described and a "strength N" may still be FFH2's, and each entry's rules detail not touched by
+sheets, battles or the warships (not re-traced to the code).
 
 ## Sphere spells (arcane)
 
@@ -143,13 +151,13 @@ mounted, recon) that lacks it gains Courage: immune to fear, and it heals the un
 **AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; nothing walks a caster to the units it would help). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `iAIWeight` / 10, since it adds no strength.
 
 ### Crown of Brilliance (`SPELL_CROWN_OF_BRILLANCE`)
-*Sphere spell (divine), Channeling III and Divine, caster of the Empyrean · battle spell: holy damage, power 100, splash · cast only in a formation battle · Luridus, Chalid Astrakein*
+*Sphere spell (divine), Channeling III and Divine, caster of the Empyrean · battle spell: holy damage, power 100, splash · cast only in a formation battle · held by Luridus and Chalid Astrakein, both of magic 0, so never cast*
 
-**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): the caster's damage spell in a formation battle, holy damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, with each of its SPELL actions; never cast on the map, so FFH2's crown (a repeated area hit and sight of invisible units) no longer applies.
+**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): the caster's damage spell in a formation battle, holy damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, with each of its SPELL actions; never cast on the map, so FFH2's crown (a repeated area hit and sight of invisible units) no longer applies. Its two holders have magic 0 and so no SPELL actions (`engagement/stats.rs`; no promotion gives magic), so it is never cast at all: they fight with their strikes.
 
 **Playing it well.** Holy damage: strongest against undead (-50% holy resistance) and demons (-25%); angels are immune. Keep the priest in the middle or rear row of a strong squad.
 
-**AI: Valued.** Cast by the rules in its caster's battles; the AI values it at `magic::spell_worth`'s flat 80 for a battle spell. Its high priests are reached only by upgrade (`min_level` 6).
+**AI: Not an AI choice.** No unit that knows it casts it, so there is nothing to decide; `magic::spell_worth` still counts it at the flat 80 of a battle spell where a sphere promotion would open it. Its high priests are reached only by upgrade (`min_level` 6).
 
 ### Dance of Blades (`SPELL_DANCE_OF_BLADES`)
 *Sphere spell, Chaos I (with Channeling I) · Wonder's only, no unit casts it · +1 first strike to the caster's stack until the next turn · adepts with Chaos I, Loki, Gaelan*
@@ -780,11 +788,12 @@ the player has units able to cast it.
 fleets and transports, hold sea lanes and escort invasions. Losing it costs a high priest's whole
 investment, so do not throw it at cities.
 
-**AI: Partial.** `magic::understood` (a summon): worth its strength x 10 (170) at the end of the
-turn while at war or with an enemy near the caster (`magic::summon_value`), so a Speaker summons it.
-The Kraken is then a sea unit with an attack AI, which `units::role_of` puts in the Naval role,
-and that role holds (there is no naval combat logic): it waits where it was created.
-`spell_worth` 200.
+**AI: Valued.** `magic::understood` (a summon): worth its attack rating / 10 x 10 (170, a ship's
+strength 17) at the end of the turn while at war or with an enemy near the caster
+(`magic::summon_value`), so a Speaker summons it. The Kraken is then a sea unit, which
+`units::role_of` puts in the Naval role, played by the warships since 2026-11-11 (`warships::play`:
+it attacks ships it beats, escorts, blockades and guards with the fleet; docs/NAVAL.md); its
+stealth is not used. `spell_worth` 200.
 
 ### Summon Mistform (`SPELL_SUMMON_MISTFORM`)
 *Sphere spell, Shadow III · bound summon: one Mistform in each of the caster's battles · archmages with Shadow III*
@@ -1035,7 +1044,10 @@ never a second sphere's lower one). A percentage of damage dealt or taken multip
 before armor; accuracy, evasion, crit and speed are points (speed orders the passes). A caster
 with magic and no battle spell casts the magic bolt (60%, one target). The map spells that only
 dealt damage became battle spells too (Fireball, Maelstrom, Wither, Contagion, Crown of
-Brilliance; their entries are above and below); Snowfall and Ring of Flames stay map spells and
+Brilliance; their entries are above and below). Only a unit with SPELL actions, which needs magic
+above 0, casts any of them, charms and hexes included (`engagement/stats.rs`, `engage.rs`): the
+units of magic 0 that hold a sphere (Bambur's Enchantment I, Mardero's Entropy I, the Priests of
+Winter's Ice I, Luridus's and Chalid's Crown of Brilliance) cast nothing in a battle. Snowfall and Ring of Flames stay map spells and
 are their casters' damage spells in a battle. Wonder's outcomes (`SPELL_WONDER_*`) are battle-only
 spells no unit knows: each Wonder cast in a battle rolls one by weight.
 
@@ -1586,9 +1598,9 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### March of the Trees (`SPELL_MARCH_OF_THE_TREES`)
 *World spell, Ljosalfar · once a game · Way of the Forests · any Ljosalfar unit · AI weight 300*
 
-**What it does.** On every forest and ancient forest of Ljosalfar land with no visible enemy unit, a Treant (10/10, 1 move) appears for 5 turns. Every such plot becomes a New Forest, so the Ancient Forests are gone for good.
+**What it does.** On every forest and ancient forest of Ljosalfar land with no visible enemy unit, a Treant (HP 90, attack 100, defense 100, 1 move) appears for 5 turns. Every such plot becomes a New Forest, so the Ancient Forests are gone for good.
 
-**Playing it well.** A last stand. Dozens of 10-strength defenders in forest at once will break an invasion of your heartland. The price is permanent: Ancient Forests do not regrow, and the elves' forest economy suffers. Cast it only when cities would otherwise fall, never as part of an offensive: Treants move one plot a turn and vanish after five.
+**Playing it well.** A last stand. Dozens of defenders of defense 100 in forest at once will break an invasion of your heartland. The price is permanent: Ancient Forests do not regrow, and the elves' forest economy suffers. Cast it only when cities would otherwise fall, never as part of an offensive: Treants move one plot a turn and vanish after five.
 
 **AI: Directed.** Cast by the end-of-turn choice at its weight of 300 once FfH's condition holds: at war with two civilization teams (`world_spells::ready`). That came late, around turn 420, and in 19 of 64 games. A moment of its own (a city in peril with 6 or more of our forests near) fired during the elves' own offensives and lost: wins 37.5% -> 28.1% fresh (docs/AI_LOG.md, "World spells at moments of their own"). The Treants are army units (default AI `UNITAI_ATTACK`, `military::army`). Research does not value Way of the Forests for the spell.
 
@@ -1631,9 +1643,9 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Rally (`SPELL_RALLY`)
 *World spell, Bannor · once a game · requires the Crusade civic · any Bannor unit · AI weight 300*
 
-**What it does.** A Demagog (5/5 melee) appears in every Bannor city and on every Town of theirs that has no visible enemy unit. Each such Town is reduced to a Village.
+**What it does.** A Demagog (melee, attack 50, defense 50) appears in every Bannor city and on every Town of theirs that has no visible enemy unit. Each such Town is reduced to a Village.
 
-**Playing it well.** An instant army, one 5-strength unit per city and per Town, for a Crusade war, which the civic needs anyway. The price is the Towns' commerce, which takes years to grow back. Cast it when your cottages are still hamlets and villages, so you lose little, or when a war hangs in the balance. Demagogs need support like any unit.
+**Playing it well.** An instant army, one unit of attack and defense 50 per city and per Town, for a Crusade war, which the civic needs anyway. The price is the Towns' commerce, which takes years to grow back. Cast it when your cottages are still hamlets and villages, so you lose little, or when a war hangs in the balance. Demagogs need support like any unit.
 
 **AI: Directed.** Cast by the end-of-turn choice at its weight of 300 once FfH's condition holds: 5 cities (`world_spells::ready`). The rules add Crusade, which the generic civic choice adopts in any war through its `iAIWeight` (`civs/bannor.rs`'s comment), so Rally falls early in such a war. The Towns it costs are not weighed. The Demagogs (default AI `UNITAI_ATTACK`) join the army.
 
@@ -1694,7 +1706,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Veil of Night (`SPELL_VEIL_OF_NIGHT`)
 *World spell, Svartalfar · once a game · any Svartalfar unit · AI weight 300*
 
-**What it does.** Every Svartalfar unit with strength gets Hidden Nationality. Such a unit looks barbarian to everyone else, enters any territory, and is always hostile: it can attack, and be attacked, without a declaration of war. Summons it makes share the promotion. Declare Nationality ends it. A unit with hidden nationality cannot join a group, and no unit can join one led by such a unit (`unit_can_join_group`), so the stacks break up into single units.
+**What it does.** Every Svartalfar unit that can fight (attack or defense above 0, `unit_can_fight`) gets Hidden Nationality. Such a unit looks barbarian to everyone else, enters any territory, and is always hostile: it can attack, and be attacked, without a declaration of war. Summons it makes share the promotion. Declare Nationality ends it. A unit with hidden nationality cannot join a group, and no unit can join one led by such a unit (`unit_can_join_group`), so the stacks break up into single units.
 
 **Playing it well.** Use it for deniable war: raid, pillage and kill a rival's units and settlers without a declaration, its war weariness or diplomatic penalties, and choose when to declare. Because the units cannot stack, it suits raids and harassment more than sieges. Cast it when the army exists, since later units do not get it, and plan to declare nationality before a real conquest.
 
@@ -1703,7 +1715,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Warcry (`SPELL_WARCRY`)
 *World spell, Hippus · once a game · any Hippus unit · AI weight 300*
 
-**What it does.** Every Hippus unit with a unit combat type gets Warcry: +1 strength, +1 move and Blitz (it can attack several times a turn). The promotion has a 5% chance a turn to wear off, so it lasts about 20 turns on average.
+**What it does.** Every Hippus unit with a unit combat type gets Warcry: +10 attack and defense, +1 move and Blitz (it can attack several times a turn). The promotion has a 5% chance a turn to wear off, so it lasts about 20 turns on average.
 
 **Playing it well.** Cast it on the turn the big offensive starts. Horsemen and horse archers with an extra move and Blitz can each win two or three fights a turn and reach cities before defenders arrive. Cast it at peace, or for a war with no army ready, and it wears off for nothing.
 
@@ -1712,7 +1724,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### The Cull (`SPELL_THE_CULL`)
 *World spell, Doviello · with each completion of Ritual: The Cull (cost 60) · any Doviello unit · target: a plot*
 
-**What it does.** It replaced FFH2's Wild Hunt (2026-11-11, the owner's design). The target is a plot with 2 or more of the Doviello's land units with strength (heroes count, carried units do not). Ordered by base strength, then experience, then unit id, the weaker half (rounded down) is killed; the survivors divide the killed units' experience plus 5 for each unit killed, the remainder one each to the strongest (`world_ritual_spells/small.rs`).
+**What it does.** It replaced FFH2's Wild Hunt (2026-11-11, the owner's design). The target is a plot with 2 or more of the Doviello's land units that can fight (heroes count, carried units and battle summons do not). Ordered by rating, then experience, then unit id, the weaker half (rounded down) is killed; the survivors divide the killed units' experience plus 5 for each unit killed, the remainder one each to the strongest (`world_ritual_spells/small.rs`).
 
 **Playing it well.** Gather the obsolete warriors that cost upkeep and will never win a fight with the units that are to lead the next war: the old units' experience, and more, goes into the veterans.
 
@@ -1741,7 +1753,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Burning Blood (`SPELL_BURNING_BLOOD`)
 *Unit spell · Moroi (the Calabim Axeman) · caster only · not for the AI (`bAllowAI` 0)*
 
-**What it does.** The Moroi gains Burning Blood: +20% strength, +1 move, Blitz and immunity to fear. Each turn it has a 10% chance to wear off and a 20% chance to make the unit a barbarian.
+**What it does.** The Moroi gains Burning Blood: +20% attack, defense and magic defense, +1 move, Blitz and immunity to fear. Each turn it has a 10% chance to wear off and a 20% chance to make the unit a barbarian.
 
 **Playing it well.** Use it for a decisive turn of attacks, a Moroi with Blitz taking two or three fights against a weakened stack. Do not keep a blooded Moroi around after the fight, or it may turn barbarian inside your stack.
 
@@ -1775,7 +1787,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Call of the Grave (`SPELL_CALL_OF_THE_GRAVE`)
 *Horseman spell · Ars Moriendi (an Armageddon unit of the barbarians) · range 2 · AI weight 0*
 
-**What it does.** Within two plots, every unit of a team at war with the caster takes death damage (two draws of up to 40, less its resistance, up to 100%). Every wounded undead unit of a team not at war with the caster, of any owner, is fully healed. Each Graveyard on a plot holding a unit is removed and raises three Wraiths (6/6 undead) for the caster. The Ars Moriendi is the barbarians' world unit, spawned by an Armageddon event.
+**What it does.** Within two plots, every unit of a team at war with the caster takes death damage (two draws of up to 40, less its resistance, up to 100%). Every wounded undead unit of a team not at war with the caster, of any owner, is fully healed. Each Graveyard on a plot holding a unit is removed and raises three Wraiths (undead, attack 60 +30 death, defense 60) for the caster. The Ars Moriendi is the barbarians' world unit, spawned by an Armageddon event.
 
 **Playing it well.** For whoever holds the Ars Moriendi, the barbarians, it is a mass attack, a heal and a summon at once. For the civilizations it means keeping living stacks out of its two-plot reach, and fighting it with units immune to death damage.
 
@@ -1824,14 +1836,14 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** A siege tool: crush the stack in an enemy city or the doomstack next to your border before the attack, so the defenders fight hurt, at a quarter of their health at worst. It ignores neutral-occupied plots, so it is safe to cast in mixed crowds. Physical damage is not raised by spell-damage promotions.
 
-**AI: Valued.** `magic.rs` models its Python (`magic::py_kind`, `Py::Crush`): the plot with the most enemies and no one else, 50 damage on each unit there. It is cast before attacks, and at the end of the turn on enemies that can reach us. The limit is having Dwarven Druids. They need a Grove, Commune with Nature and a Neutral alignment, and production trains them only for the Attack role, where their 8 strength must win on strength squared per turn of production against cheaper units (`production::best_unit`); otherwise they come by upgrade.
+**AI: Valued.** `magic.rs` models its Python (`magic::py_kind`, `Py::Crush`): the plot with the most enemies and no one else, 50 damage on each unit there. It is cast before attacks, and at the end of the turn on enemies that can reach us. The limit is having Dwarven Druids. They need a Grove, Commune with Nature and a Neutral alignment, and production trains them only for the Attack role, where their attack of 80 must win on attack power squared per turn of production against cheaper units (`production::best_unit`); otherwise they come by upgrade.
 
 ### Cure Disease (`SPELL_CURE_DISEASE`)
 *Medic spell · any unit with Medic II · the caster's plot · AI weight 0*
 
-**What it does.** It removes Diseased (-30% strength), Plagued (-60%) and Withered (-10%, half experience) from the units on the caster's plot. Priests of the religions, the Grigori Medic and the healer heroes have Medic II.
+**What it does.** It removes Diseased (-30% attack, defense and magic defense), Plagued (-60%) and Withered (-10%, half experience) from the units on the caster's plot. Priests of the religions, the Grigori Medic and the healer heroes have Medic II.
 
-**Playing it well.** Keep a Medic II priest in every stack facing plague carriers (Mary Morbus, Plague Carrier units, Wither): one cast gives a stack back its strength before it attacks. Cast it before healing, since the curses also slow healing.
+**Playing it well.** Keep a Medic II priest in every stack facing plague carriers (Mary Morbus, Plague Carrier units, Wither): one cast gives a stack back its attack and defense before it attacks. Cast it before healing, since the curses also slow healing.
 
 **AI: Valued.** `magic.rs` values the removal on our units as the strength the curse took (`magic::reached_value`), so a medic casts it at the end of the turn, or before an attack, when its plot holds afflicted units. Medics are not moved to afflicted units, though: `magic::caster_target` sends casters to the operation's front, to lasting blessings, city spells and terraforming, not to curses to lift.
 
@@ -1847,7 +1859,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Drown (`SPELL_DROWN`)
 *Religious spell · a Warrior-class unit (Warrior, Bloodpet, the Doviello's) · Octopus Overlords state religion and a Temple of the Overlords in the city · 60 gold*
 
-**What it does.** For 60 gold (plus the player's upgrade cost modifier) the Warrior becomes a Drown: 3/3 with +1 unholy damage, undead, water walking, vulnerable to fire. The Drown cannot enter ocean, upgrades to the Stygian Guard, and keeps the Warrior's experience and promotions.
+**What it does.** For 60 gold (plus the player's upgrade cost modifier) the Warrior becomes a Drown: attack 30 +10 unholy, defense 30, undead, water walking, vulnerable to fire. The Drown cannot enter ocean, upgrades to the Stygian Guard, and keeps the Warrior's experience and promotions.
 
 **Playing it well.** It turns the obsolete Warriors of an Overlords empire into undead troops, cheaper than training a 90-hammer Drown, and onto the Stygian Guard line. Water walking lets them cross coast and lakes to raid. Do it in the city with the Temple of the Overlords, with spare gold.
 
@@ -1919,7 +1931,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Gift Vampirism (`SPELL_GIFT_VAMPIRISM`)
 *Vampire spell · a unit with Vampirism · living units of ours of level 6 or more (a Moroi at level 4) on its plot*
 
-**What it does.** Every qualifying unit on the plot gains Vampirism: +10% strength, +5% healing a turn, and the vampire spells (Feast, Feed, Gift Vampirism). The help's "6th level" is the general rule; Moroi need only level 4.
+**What it does.** Every qualifying unit on the plot gains Vampirism: +10% attack, defense and magic defense, +5% healing a turn, and the vampire spells (Feast, Feed, Gift Vampirism). The help's "6th level" is the general rule; Moroi need only level 4.
 
 **Playing it well.** Make your best veterans vampires, so they can Feast on surplus citizens and keep levelling. Gather level-6 units with a vampire once, and convert them all in one cast.
 
@@ -1964,9 +1976,9 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Ira Unleashed (`SPELL_IRA_UNLEASHED`)
 *Horseman spell · Avatar of Wrath (an Armageddon unit of the barbarians) · up to 4 Ira per player · AI weight 300*
 
-**What it does.** The caster's owner gets new Ira (8/8, +4 unholy damage, demon, water walking, Cannibalize) on the caster's plot, as many as it takes to have 4. The Avatar of Wrath is the barbarians' world unit, spawned by the Wrath Armageddon event, which also enrages some of the players' units.
+**What it does.** The caster's owner gets new Ira (attack 80 +40 unholy, defense 80, demon, water walking, Cannibalize) on the caster's plot, as many as it takes to have 4. The Avatar of Wrath is the barbarians' world unit, spawned by the Wrath Armageddon event, which also enrages some of the players' units.
 
-**Playing it well.** For the barbarians, four tier-4 demons whenever the Ira fall below four: the Avatar is an army factory, and killing him is worth more than killing his Ira. Civilizations facing him should strike at the Avatar first, with units that beat 33 strength, or bring Divine Retribution.
+**Playing it well.** For the barbarians, four tier-4 demons whenever the Ira fall below four: the Avatar is an army factory, and killing him is worth more than killing his Ira. Civilizations facing him should strike at the Avatar first, with units that can beat attack and defense 330, or bring Divine Retribution.
 
 **AI: Partial.** The barbarians cast by FfH's terms (`magic::enabled` is false for them): the Python effect is not valued, so the spell is worth its flat `iAIWeight` of 300, and the barbarians' end-of-turn choice (`casting::choose_spell`) casts it whenever they have fewer than four Ira. That is the right use, reached by the weight rather than by any reasoning; the Ira then fight with the barbarians' army (`military::army`).
 
@@ -1975,7 +1987,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **What it does.** The caster tries to steal a settled great person (a Great Prophet, Artist, Merchant, Engineer or Scientist specialist) from the city, with a chance of 8% per 10 points of its attack (FfH's 8% per point of strength), at most 95%. On success, the city loses that specialist and the caster's owner gets the great person as a unit. On failure, the caster is either sent to its capital (51%) or killed, and its owner declares war on the city's owner.
 
-**Playing it well.** Use strong recon units (Shadows, assassins at high strength) on rivals' great-person cities, the holy and wonder cities full of settled prophets and engineers. A success takes a rival's great person and gives it to you. A failure means war, so try it only on a rival you are ready to fight.
+**Playing it well.** Use strong recon units (Shadows, assassins with a high attack) on rivals' great-person cities, the holy and wonder cities full of settled prophets and engineers. A success takes a rival's great person and gives it to you. A failure means war, so try it only on a rival you are ready to fight.
 
 **AI: Directed.** `bAllowAI` 0 keeps it from the generic casting (`casting::castable_spells`); `civs/svartalfar.rs::kidnap` casts it as the opening of a prepared war. A lone recon unit with attack 40 or more walks (within 10 turns) into a city of the team we prepare war against that has settled great people, once the war is near (two thirds of the army the declaration waits for, or 25 turns of preparation). `kidnapper` trains the strongest such recon unit in our most productive city when we have none.
 
@@ -2009,11 +2021,11 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Morale (`SPELL_MORALE`)
 *Unit spell · Flagbearer (Bannor, Fanaticism, under Crusade) · range 1 · our living units*
 
-**What it does.** Every living unit of our team within one plot gains Morale: +10% strength and +10% city attack. Each turn it has a 10% chance to wear off.
+**What it does.** Every living unit of our team within one plot gains Morale: +10% attack, defense and magic defense and +10% city attack. Each turn it has a 10% chance to wear off.
 
 **Playing it well.** Keep a Flagbearer in every attacking stack under Crusade: one cast a turn lifts the whole stack by a tenth, and a little more against cities, for the price of one 120-hammer unit.
 
-**AI: Valued.** `magic.rs` models the promotion. Before an attack it is a Bless-phase cast on the attackers (`magic::bless`, +10% strength and city attack on each). At the end of the turn it is valued by the defense it adds through the enemies' turn (`magic::ours_worth`), since it can wear off. docs/AI.md ("Unique units in play") records that a Flagbearer in a stack casts it every turn, but the Bannor train one in only 18% of the games they could (it is trained only by the generic Defense and Attack roles, where it competes on strength).
+**AI: Valued.** `magic.rs` models the promotion. Before an attack it is a Bless-phase cast on the attackers (`magic::bless`, +10% attack, defense, magic defense and city attack on each). At the end of the turn it is valued by the defense it adds through the enemies' turn (`magic::ours_worth`), since it can wear off. docs/AI.md ("Unique units in play") records that a Flagbearer in a stack casts it every turn, but the Bannor train one in only 18% of the games they could (it is trained only by the generic Defense and Attack roles, where it competes on its ratings).
 
 ### Peace (`SPELL_PEACE`)
 *Hero spell · Corlindale (Elohim) · while at war with a civilization · the caster dies · AI weight 0*
@@ -2036,16 +2048,16 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Pillar of Fire (`SPELL_PILLAR_OF_FIRE`)
 *Hero spell · Chalid Astrakein (Empyrean hero) · range 2 · AI weight 0*
 
-**What it does.** Of the plots within two that hold only units at war with the caster, it picks the one where their base strength adds up highest. Every unit there takes fire damage: two draws of up to 50, raised by the caster's spell damage, less its resistance, to at most 75%. By a Python quirk, it may also set fire to the forest or jungle of the last plot scanned (the corner plot at x + 2, y + 2), not of the target.
+**What it does.** Of the plots within two that hold only units at war with the caster, it picks the one where half their ratings add up highest (FfH: 5 x strength, docs/PORTING.md). Every unit there takes fire damage: two draws of up to 50, raised by the caster's spell damage, less its resistance, to at most 75%. By a Python quirk, it may also set fire to the forest or jungle of the last plot scanned (the corner plot at x + 2, y + 2), not of the target.
 
 **Playing it well.** Chalid's siege strike: burn the strongest stack, the city garrison or the doomstack in reach, by up to three-quarters, before your army attacks. Fire resistance and neutral units on the plot make it pick another target.
 
-**AI: Valued.** `magic.rs` models its Python (`Py::PillarOfFire`, valued like Crush on the best enemy-only plot). It is cast before attacks and at the end of the turn on enemies that can reach us. Chalid is trained as a hero (`production::role_ok`, Hero role) and, with 7 strength, plays as an army unit (`units::role_of`), so he is often within two plots of a strike's target.
+**AI: Valued.** `magic.rs` models its Python (`Py::PillarOfFire`, valued like Crush on the best enemy-only plot). It is cast before attacks and at the end of the turn on enemies that can reach us. Chalid is trained as a hero (`production::role_ok`, Hero role) and, with attack 70, plays as an army unit (`units::role_of`), so he is often within two plots of a strike's target.
 
 ### Rage (`SPELL_RAGE`)
 *Horseman spell · Buboes (an Armageddon unit of the barbarians) · range 1 · resistable · living units*
 
-**What it does.** Every living unit within one plot, of any owner, that fails to resist gains Burning Blood: +20% strength, +1 move, Blitz and immunity to fear, a 10% chance a turn to wear off, and a 20% chance a turn to turn the unit barbarian.
+**What it does.** Every living unit within one plot, of any owner, that fails to resist gains Burning Blood: +20% attack, defense and magic defense, +1 move, Blitz and immunity to fear, a 10% chance a turn to wear off, and a 20% chance a turn to turn the unit barbarian.
 
 **Playing it well.** For the barbarians it is a recruiting drive: cast next to the civilizations' stacks, some of their units will defect each turn. Civilizations facing the Buboes should keep valuable units out of its reach and kill blooded units before they turn.
 
@@ -2081,11 +2093,11 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Sever Soul (`SPELL_SEVER`)
 *Unit spell · Divided Soul (the Sidar Hunter) · summons a Severed Soul until our next turn*
 
-**What it does.** It summons a Severed Soul: 0 strength, flying, an elemental that can only defend, gone at the start of our next turn. The Severed Soul can cast Call Form to pull its Divided Soul to itself.
+**What it does.** It summons a Severed Soul: attack 0, defense 0, flying, an elemental that can only defend, gone at the start of our next turn. The Severed Soul can cast Call Form to pull its Divided Soul to itself.
 
 **Playing it well.** Scout ahead with the flying Severed Soul, over water and mountains, then use Call Form to teleport the Divided Soul there: a two-step jump for a scout or raider.
 
-**AI: Unused.** `magic.rs` understands it as a summon (`magic::understood`), but a summon is worth the fight it would take, and a 0-strength unit takes none (`magic::summon_fight`), so its value is 0. FfH's summon value is its strength, 0 too. Call Form is `bAllowAI` 0 anyway. It is never cast.
+**AI: Unused.** `magic.rs` understands it as a summon (`magic::understood`), but a summon is worth the fight it would take, and a unit of attack 0 takes none (`magic::summon_fight`), so its value is 0. FfH's summon value is its attack rating (`casting::summon_value`), 0 too. Call Form is `bAllowAI` 0 anyway. It is never cast.
 
 ### Sirona's Touch (`SPELL_SIRONAS_TOUCH`)
 *Wonder spell · any living unit of the owner of the Shrine of Sirona · once a turn for the player · does not use the unit's cast*
@@ -2101,7 +2113,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **What it does.** Every unit not on our team within two plots (not on the caster's own plot) takes cold damage, about 80 on average (a roll of 40-119, raised by the caster's spell damage, then two draws of up to that), less its resistance, up to 100%, so it can kill. Every land plot in range that is not snow becomes snow for 6-17 turns, and flames and smoke there are put out.
 
-**Playing it well.** The god of winter's area strike: in a single cast it shatters a city's garrison or a field army within two plots, before the Auric (30 strength, +30 cold) walks in. Keep neutral units out of the blast, since damaging them can start a war.
+**Playing it well.** The god of winter's area strike: in a single cast it shatters a city's garrison or a field army within two plots, before Auric Ascended (attack 300 +300 cold) walks in. Keep neutral units out of the blast, since damaging them can start a war.
 
 **AI: Valued.** `magic.rs` models the damage (`magic::understood`), and rules the cast out when it would damage a neutral (`magic::reached_value`). Before an attack and at the end of the turn it is valued by the hit points it takes from the enemies in reach. The Auric comes from the Ascension project, which production reaches only through `production::best_project` when no building is worth building.
 
@@ -2144,7 +2156,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Wane (`SPELL_WANE`)
 *Unit spell, Sidar · a living Sidar unit of level 6 or more, not an animal, beast or immortal · up to 4 Shades · `bAllowAI` 0*
 
-**What it does.** The unit becomes a Shade (2/2, at most four per player). A Shade can join a city as a Great Bard, Sage, Merchant or Engineer specialist.
+**What it does.** The unit becomes a Shade (attack 20, defense 20; at most four per player). A Shade can join a city as a Great Bard, Sage, Merchant or Engineer specialist.
 
 **Playing it well.** Retire veterans that have outlived their usefulness into super specialists: four extra great-person specialists in your best cities. Defend those cities well, since the specialists are lost with them.
 
@@ -2162,11 +2174,11 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ## Abilities
 
 ### Add to City (`SPELL_ADD_TO_CITY`)
-*Ability · caster: a Manes (Infernal demon, 2/2 +1 unholy) · in a city of its own · sacrifices the caster · +1 population*
+*Ability · caster: a Manes (Infernal demon, attack 20 +10 unholy, defense 20) · in a city of its own · sacrifices the caster · +1 population*
 
 **What it does.** The Manes dies and its city gains one population. It needs a city the caster's owner holds (`bInCityOnly` + `bInBordersOnly`). Manes reach the Infernals as their starting units, as two gifts (each a chance) whenever a living unit of the Council of Esus, the Ashen Veil or the Octopus Overlords, or a Death or Entropy caster, is killed anywhere, and from razed evil cities (`ffh/events.rs`, `custom.rs::cf_gift_unit`); for an AI Infernal the rules turn a gifted Manes straight into population (100 - 5 x population)% of the time (docs/AI_ONLY_RULES.md A3k).
 
-**Playing it well.** Infernal cities ignore food (`ignore_food`) and never grow on their own, so Manes are their population. Keep a Manes or two per city as cheap garrison and upgrade fodder (they upgrade to Warrior, Scout or Adept), and add the rest where a citizen is worth most: cities with good mines and specialist slots, below their happy cap. A 2-strength unit is worth far less than a working citizen once the borders are safe.
+**Playing it well.** Infernal cities ignore food (`ignore_food`) and never grow on their own, so Manes are their population. Keep a Manes or two per city as cheap garrison and upgrade fodder (they upgrade to Warrior, Scout or Adept), and add the rest where a citizen is worth most: cities with good mines and specialist slots, below their happy cap. A unit of attack 20 is worth far less than a working citizen once the borders are safe.
 
 **AI: Directed.** FfH's terms would never cast it: +50 for the population against the caster's sacrifice (level x 450 for a Manes), -400 at level 1 (`casting::ffh_value`). The Infernal hooks do it instead (`civs/infernal.rs`): `Infernal::unit` walks a lone Manes outside our cities to the nearest city, and `Infernal::turn` casts Add to City for each Manes in one of our cities while the other defenders there still meet `units::garrison_quota` (1, 2 in the capital, more under threat), so the last defenders stay units. docs/AI_LOG.md ("Manes added to cities") records why: the first version, one defender kept, gave population +5.0 but cost a third of the army; the quota version is the one in the code.
 
@@ -2204,7 +2216,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** A Balseraph war economy: run Slavery, fight a neighbour of another race, and walk one slave of each race into every city, the cities at their happy cap first. Further slaves are 50%-work-rate workers, Arena fodder or Sell a Slave gold. A 60-hammer slave for a permanent happy face, a culture point and Great Bard points is a good trade in any city that lacks that cage.
 
-**AI: Partial.** No logic names it; FfH's terms value it at the end of the turn (`casting::end_turn`, ability, so `casting::ffh_value` also under `magic.rs`): the cage's building value (`production::building_value`: the happy face at 35-180 by the city's room, the culture point 40, the Great Bard point 40) + 30, minus the caster's sacrifice, which is 0 for a slave (no strength). So every Balseraph slave that ends a turn in a city of ours lacking its cage is caged. What it misses: the AI never takes a slave to a city for it (slaves are workers, `workers::worker`, and reach cities only on their way), the worker lost is not weighed, and nothing seeks the slaves (`civs/balseraphs.rs` handles only Loki).
+**AI: Partial.** No logic names it; FfH's terms value it at the end of the turn (`casting::end_turn`, ability, so `casting::ffh_value` also under `magic.rs`): the cage's building value (`production::building_value`: the happy face at 35-180 by the city's room, the culture point 40, the Great Bard point 40) + 30, minus the caster's sacrifice, which is 0 for a slave (attack and defense 0). So every Balseraph slave that ends a turn in a city of ours lacking its cage is caged. What it misses: the AI never takes a slave to a city for it (slaves are workers, `workers::worker`, and reach cities only on their way), the worker lost is not weighed, and nothing seeks the slaves (`civs/balseraphs.rs` handles only Loki).
 
 ### Add to Freak Show (`SPELL_ADD_TO_FREAK_SHOW_ORC`)
 *Ability · caster: a Balseraph Slave with the Orcish race · in a city of its own · sacrifices the caster · creates an Orc Cage · AI weight 30*
@@ -2216,13 +2228,13 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 **AI: Partial.** As Add to Freak Show (human), for the Orc Cage.
 
 ### Add to Wolf Pack (`SPELL_ADD_TO_WOLF_PACK`)
-*Ability · caster: a Doviello Wolf (2/2) · a Wolf Pack of its owner on the plot · sacrifices the caster · the pack gains the next Empower (+10%, up to five) · AI weight 100*
+*Ability · caster: a Doviello Wolf (attack 20, defense 20) · a Wolf Pack of its owner on the plot · sacrifices the caster · the pack gains the next Empower (+10%, up to five) · AI weight 100*
 
 **What it does.** The wolf dies and a Wolf Pack in its stack gains the lowest Empower promotion it lacks (Empower I to V, each +10% attack and defense; `spellAddToWolfPack`). It is refused once the pack has Empower V.
 
-**Playing it well.** Five wolves for +50% on one 3/3 pack is a poor trade in strength; it pays only for a pack with experience and promotions worth concentrating, or to cut the support of surplus wolves after a Wild Hunt. Usually keep wolves as separate units for screening, pillaging and finishing wounded units.
+**Playing it well.** Five wolves for +50% on one pack (attack 30) is a poor trade; it pays only for a pack with experience and promotions worth concentrating, or to cut the support of surplus wolves. Usually keep wolves as separate units for screening, pillaging and finishing wounded units.
 
-**AI: Unused.** FfH's terms give it 100 minus the sacrifice, level x 300 for a wolf (2 strength, 2 defense), so -200 at level 1 and worse with levels (`casting::ffh_value`); no civilization hook changes it (`civs/doviello.rs` values only the worker upgrades) and `magic.rs` finds nothing to value before attacks. It is never cast.
+**AI: Unused.** FfH's terms give it 100 minus the sacrifice, level x 300 for a wolf (`casting::unit_value`: its attack power 200 and half its defense power, 100), so -200 at level 1 and worse with levels (`casting::ffh_value`); no civilization hook changes it (`civs/doviello.rs` values only the worker upgrades) and `magic.rs` finds nothing to value before attacks. It is never cast.
 
 ### Arena Battle (`SPELL_ARENA_BATTLE`)
 *Ability · caster: a melee or recon unit, or a Slave · in a city with an Arena (the Balseraphs' Training Yard) · 50% death · AI weight 10, bAllowAI 0*
@@ -2236,11 +2248,11 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Breathe Fire (`SPELL_BREATH_FIRE`)
 *Ability · caster: a dragon (Dragon promotion: Abashi, Eurabatres, Drifa, Acheron) · summons a Meteor for one attack*
 
-**What it does.** Summons a Meteor (`UNIT_METEOR`) on the dragon's plot: 6 fire strength, flying, immune to first strikes, collateral damage on up to 4 more units (100, to 60% at most), and it explodes in its attack (suicide). Its death causes no war weariness. Any unit with the Dragon promotion can cast it once a turn: Abashi (Sheaim) and Eurabatres (Kuriotates), the Illians' Drifa (Stir from Slumber) and the barbarians' Acheron.
+**What it does.** Summons a Meteor (`UNIT_METEOR`) on the dragon's plot: attack 0 +60 fire, flying, immune to first strikes, collateral damage on up to 4 more units (100, to 60% at most), and it explodes in its attack (suicide). Its death causes no war weariness. Any unit with the Dragon promotion can cast it once a turn: Abashi (Sheaim) and Eurabatres (Kuriotates), the Illians' Drifa (Stir from Slumber) and the barbarians' Acheron.
 
 **Playing it well.** Free collateral every turn: breathe on the enemy stack or city before the dragon and the army attack, so every defender is softened; the Meteor ignores first strikes, so it is good against archers in cities. Against fire-immune or fire-resistant defenders it does little.
 
-**AI: Valued.** An ability, so FfH's terms value it in `casting::end_turn`: 600 (the Meteor's strength x 100) when an enemy is within the Meteor's moves of the dragon, else 0 (`casting::summon_value`); the Meteor then attacks at once the adjacent target where its odds are best, at 5% or better (`casting::summons_attack`). The barbarians' Acheron, a garrison held in his city, breathes on what stands next to it (`units::attack_adjacent`). It is never cast before an attack: `magic::cast_phases` takes abilities, but a caster there casts only what is worth more than its end-of-turn choice, and the Meteor's fight, in hit points (a few hundred at most, `magic::summon_fight`), never beats the 600 FfH points the same dragon holds next to an enemy. So the Meteor comes after the army's attacks, not before them. The dragons are trained as heroes (`production::role_ok`, Hero).
+**AI: Valued.** An ability, so FfH's terms value it in `casting::end_turn`: 600 (the Meteor's attack rating 60 / 10 x 100) when an enemy is within the Meteor's moves of the dragon, else 0 (`casting::summon_value`); the Meteor then attacks at once the adjacent target where its odds are best, at 5% or better (`casting::summons_attack`). The barbarians' Acheron, a garrison held in his city, breathes on what stands next to it (`units::attack_adjacent`). It is never cast before an attack: `magic::cast_phases` takes abilities, but a caster there casts only what is worth more than its end-of-turn choice, and the Meteor's fight, in hit points (a few hundred at most, `magic::summon_fight`), never beats the 600 FfH points the same dragon holds next to an enemy. So the Meteor comes after the army's attacks, not before them. The dragons are trained as heroes (`production::role_ok`, Hero).
 
 ### Buccaneer Crew (`SPELL_CREW_BUCCANEERS`)
 *Ability · caster: a naval unit with strength 1+ · in a city · swaps the crew: Buccaneers (+1 strength and defense, -1 move) · bAllowAI 0*
@@ -2249,7 +2261,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** For warships that fight rather than travel: a Frigate or Man-o'-War hunting pirates or holding a strait gains a sixth of its strength for one move. Change back in port before a long voyage.
 
-**AI: Unused.** `bAllowAI` 0 (`unit_can_cast`); the rules' AI-only clause (Frigates and Men-o'-War only) is dead code (docs/AI_ONLY_RULES.md A2). The AI has no naval combat logic either.
+**AI: Unused.** `bAllowAI` 0 (`unit_can_cast`); the rules' AI-only clause (Frigates and Men-o'-War only) is dead code (docs/AI_ONLY_RULES.md A2). The warships (`warships.rs`, since 2026-11-11) never change crews.
 
 ### Buy a Slave (`SPELL_SLAVE_TRADE_BUY`)
 *Ability · any unit · in a city of its own · 30 gold · needs the Undercouncil's Slave Trade resolution · bAllowAI 0*
@@ -2270,34 +2282,34 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 **AI: Valued.** No logic names it; FfH's weight decides (`casting::ffh_value`: no other term applies, + 1000) and the requirement allows it only where it is meant, so Basium casts it at the end of any Mercurian turn he ends in the gate city. Nothing holds him there (he is an army unit to `units::role_of`, and `civs/mercurians.rs` handles only their settler), but he starts in it, and the measured games show the Mercurians holding that one city (docs/AI.md, "Measured over the games they join").
 
 ### Convert City (`SPELL_CONVERT_CITY_RANTINE`)
-*Ability · caster: Rantine (Clan of Embers hero, 4 strength) · in a barbarian city whose barbarian units are no stronger than him · the city becomes his · AI weight 1000*
+*Ability · caster: Rantine (Clan of Embers hero, attack 40, defense 40) · in a barbarian city whose barbarian units are no stronger than him · the city becomes his · AI weight 1000*
 
-**What it does.** A barbarian city where no barbarian unit on the plot has a base strength above Rantine's becomes his owner's (`reqConvertCityRantine`, `player_acquire_city`), without a fight. The Clan is at peace with the barbarians (Barbarian trait), so Rantine walks in.
+**What it does.** A barbarian city where no barbarian unit on the plot has a rating above Rantine's becomes his owner's (`reqConvertCityRantine`, `player_acquire_city`), without a fight. The Clan is at peace with the barbarians (Barbarian trait), so Rantine walks in.
 
-**Playing it well.** The Clan's cheapest expansion: watch the barbarian towns near you and walk Rantine in while they hold warriors, archers and axemen, before they get stronger units; promotions that raise his base strength (Strong, Heroic Strength) widen what he can take. Keep him out of wars where he would die for little.
+**Playing it well.** The Clan's cheapest expansion: watch the barbarian towns near you and walk Rantine in while they hold warriors, archers and axemen, before they get stronger units; promotions that raise his rating (Strong, Heroic Strength) widen what he can take. Keep him out of wars where he would die for little.
 
 **AI: Directed.** `civs/clan_of_embers.rs::rantine` sends him, while no civilization is at war with us and he has 20 damage or less, to the nearest barbarian city within 15 turns whose visible barbarian units are no stronger than him, and casts on arrival (or at once when he already stands in one); the generic end-of-turn choice would also cast it there at 1000 (`casting::ffh_value`). docs/AI.md: +1.2 cities at turn 300 (t 3.2), share +93 in the leave-one-out.
 
 ### Create Battering Ram (`SPELL_CREATE_BATTERING_RAM`)
 *Ability · caster: a Khazad melee unit on a Forest · Engineering · takes 3 turns · clears the forest, a permanent Battering Ram · bAllowAI 0*
 
-**What it does.** After a 3-turn delay the forest is cut (`spellCreateBatteringRam`) and a Battering Ram (1/1 siege, 1 move, bombards city defenses by 25% a turn) joins for good; the rules keep the rams fewer than the player's units (`unit_can_create_unit`).
+**What it does.** After a 3-turn delay the forest is cut (`spellCreateBatteringRam`) and a Battering Ram (siege, HP 40, attack 10, defense 6, 1 move, bombards city defenses by 25% a turn) joins for good; the rules keep the rams fewer than the player's units (`unit_can_create_unit`).
 
 **Playing it well.** Khazad siege without hammers: before a war, have a few axemen in forests next to the front cut rams, then bombard the walls down and attack with the melee units. Use forests you meant to clear anyway.
 
 **AI: Unused.** `bAllowAI` 0 (`unit_can_cast`). The Khazad get siege engines from their Siege Workshop instead (docs/AI.md, "Unique units").
 
 ### Create Den (`SPELL_CREATE_DEN_BEAR`)
-*Ability · caster: a Bear (5/5 animal) · alone, undamaged, on unowned land with no improvement, no Bear Den within 4 · a Bear Den, the bear returns to the wild · AI weight 300*
+*Ability · caster: a Bear (animal, attack 50, defense 50) · alone, undamaged, on unowned land with no improvement, no Bear Den within 4 · a Bear Den, the bear returns to the wild · AI weight 300*
 
 **What it does.** The plot gets a Bear Den (a lair that spawns bears), and the caster is replaced by a barbarian Bear standing on it (`spellCreateDenBear`): its owner loses the unit. It needs the lairs option on (`reqCreateDenBear`).
 
-**Playing it well.** For the barbarians this is how animals spread lairs. A player who captured a bear (Subdue Animal) should almost never cast it: it gives away a 5-strength unit and puts a bear spawner on the map; keep the bear as a fighter or have it build its Dancing Bear in a city (the bear's build list) instead.
+**Playing it well.** For the barbarians this is how animals spread lairs. A player who captured a bear (Subdue Animal) should almost never cast it: it gives away a unit of attack and defense 50 and puts a bear spawner on the map; keep the bear as a fighter or have it build its Dancing Bear in a city (the bear's build list) instead.
 
 **AI: Partial.** FfH's weight alone values it (`casting::ffh_value`: 300), so any AI bear that meets the conditions at the end of its turn casts it (`casting::end_turn` runs for the barbarians too). For the barbarians that is the mechanic working as FfH meant. A civilization's captured bear is an animal-AI unit (`units::role_of`: `UNITAI_ANIMAL` roams like a barbarian's), so it soon stands alone on unowned land and releases itself; recon units take Subdue Animal readily (its AI weight 300 in `units::promotion_value`). Nothing in ffh-ai stops this.
 
 ### Create Den (`SPELL_CREATE_DEN_LION`)
-*Ability · caster: a Lion Pride (4/4 animal) · same conditions with a Lion Den · AI weight 300*
+*Ability · caster: a Lion Pride (animal, attack 40, defense 40) · same conditions with a Lion Den · AI weight 300*
 
 **What it does.** As Create Den (`SPELL_CREATE_DEN_BEAR`), with a Lion Den (spawning lions) and the pride replaced by a barbarian Lion on it.
 
@@ -2429,14 +2441,14 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **Playing it well.** A use for an early explorer ship between coasts: the good results (gold, a sea resource next to your coast) pay for the trip; a lone ship should not linger after a bad roll spawns sea monsters.
 
-**AI: Unused.** `bAllowAI` 0; with no spawn unit it is never cleared either (and the AI has no naval combat logic).
+**AI: Unused.** `bAllowAI` 0; with no spawn unit it is never cleared either (the warships, `warships.rs`, do not seek out wrecks).
 
 ### Form Wolf Pack (`SPELL_FORM_WOLF_PACK`)
-*Ability · caster: a Doviello Wolf (2/2) with another of its owner's wolves on the plot · both die, one Wolf Pack (3/3) with their combined experience · AI weight 100*
+*Ability · caster: a Doviello Wolf (attack 20, defense 20) with another of its owner's wolves on the plot · both die, one Wolf Pack (attack 30, defense 30) with their combined experience · AI weight 100*
 
-**What it does.** Two wolves of the same owner on one plot become a Wolf Pack: 3/3, 2 moves, with the sum of both wolves' experience (`spellFormWolfPack`). A pack can then take Empower promotions from more wolves (Add to Wolf Pack). Doviello wolves come mostly from Wild Hunt (a wolf for every unit), and a wolf that wins a fight sometimes becomes a pack (10%).
+**What it does.** Two wolves of the same owner on one plot become a Wolf Pack: attack 30, defense 30, 2 moves, with the sum of both wolves' experience (`spellFormWolfPack`). A pack can then take Empower promotions from more wolves (Add to Wolf Pack). Doviello wolves no longer come from Wild Hunt (The Cull replaced it, 2026-11-11): they are captured or bought, and a wolf that wins a fight sometimes becomes a pack (10%).
 
-**Playing it well.** Two wolves are four strength on two bodies, a pack is three on one: merge only to bank experience in one unit that will live, to cut unit support, or to get a defender that survives a stack fight. After a Wild Hunt, keep most wolves single for screening and pillaging, and merge the ones that collected experience.
+**Playing it well.** Two wolves are attack 20 on each of two bodies, a pack is 30 on one: merge only to bank experience in one unit that will live, to cut unit support, or to get a sturdier unit for a battle's front row. Keep most wolves single for screening and pillaging, and merge the ones that collected experience.
 
 **AI: Partial.** FfH's weight alone values it (`casting::ffh_value`: no term applies, + 100; the wolves' deaths happen in Python and are not counted as a sacrifice), so whenever two Doviello wolves share a plot at the end of the turn they merge, whatever the trade. A quirk of FfH's loop kept in `casting::end_turn`: the second wolf, already dying, still casts in its own turn and forms a further pack with a spent wolf, so two wolves can give two packs (docs/AI_LOG.md, "Skipping units that another unit's spell has just killed": skipping it cost the Doviello their packs).
 
@@ -2497,11 +2509,11 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Give Hammer to Craftsman (`SPELL_GIVE_HAMMER_TO_CRAFTSMAN`)
 *Ability · caster: a Golden Hammer (Luchuirp equipment, immobile) · in a city of its own · consumed · a free Engineer in the city · AI weight 20*
 
-**What it does.** The hammer is used up and its city gains one free Engineer specialist for good (+2 production, 3 Great Engineer points; `spellGiveHammerToCraftsman`). Gifts of Nantosuelta, the Luchuirp world spell, leaves a Golden Hammer in every Luchuirp city; the alternative is Take Golden Hammer (unit), +1 strength on the unit that takes it.
+**What it does.** The hammer is used up and its city gains one free Engineer specialist for good (+2 production, 3 Great Engineer points; `spellGiveHammerToCraftsman`). Gifts of Nantosuelta, the Luchuirp world spell, leaves a Golden Hammer in every Luchuirp city; the alternative is Take Golden Hammer (unit), +10 attack on the unit that takes it.
 
-**Playing it well.** Give it almost always: a permanent Engineer in every city is worth far more than +1 strength on one unit, and it brings Great Engineers for wonders. Cast Gifts of Nantosuelta once you have many cities, and take a hammer only for a hero or a key unit.
+**Playing it well.** Give it almost always: a permanent Engineer in every city is worth far more than +10 attack on one unit, and it brings Great Engineers for wonders. Cast Gifts of Nantosuelta once you have many cities, and take a hammer only for a hero or a key unit.
 
-**AI: Directed.** FfH's terms cast it at the end of the turn (20; the hammer has no strength, so its sacrifice costs nothing in `casting::ffh_value`), and `civs/luchuirp.rs` (`Luchuirp::spell_value`) makes it happen: units in our own cities value Take Golden Hammer at 0, so the garrisons no longer take the hammers first (seeds 1-16 of round 4: 59 takes and 13 gives before; with it, Luchuirp production +11.8% at turn 300, t 2.5, and great people +47%, docs/AI.md).
+**AI: Directed.** FfH's terms cast it at the end of the turn (20; the hammer has attack and defense 0, so its sacrifice costs nothing in `casting::ffh_value`), and `civs/luchuirp.rs` (`Luchuirp::spell_value`) makes it happen: units in our own cities value Take Golden Hammer at 0, so the garrisons no longer take the hammers first (seeds 1-16 of round 4: 59 takes and 13 gives before; with it, Luchuirp production +11.8% at turn 300, t 2.5, and great people +47%, docs/AI.md).
 
 ### Healing Salve (`SPELL_HEALING_SALVE`)
 *Ability · caster: a unit carrying a Healing Salve · consumed · heals the unit fully and cures disease, plague, poison and withering · AI weight 100*
@@ -2524,16 +2536,16 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Hire Archer (`SPELL_HIRE_ARCHER`)
 *Ability · any unit on a Goblin Fort, at peace with the barbarians · Archery · 60 gold · a Scorpion Clan Archer · bAllowAI 0*
 
-**What it does.** Creates a Scorpion Clan Archer at the fort (3/5, +1 poison, a first strike, +25% city defense, Orcish; `spellHireArcher`). The Scorpion Clan hire spells need the caster's team at peace with the barbarians (`reqHireScorpionClan`), which in practice means the Clan of Embers (Barbarian trait); one hire per unit and turn.
+**What it does.** Creates a Scorpion Clan Archer at the fort (HP 40, attack 30 +10 poison, defense 30, a first strike, +25% city defense, Orcish; `spellHireArcher`). The Scorpion Clan hire spells need the caster's team at peace with the barbarians (`reqHireScorpionClan`), which in practice means the Clan of Embers (Barbarian trait); one hire per unit and turn.
 
-**Playing it well.** For the Clan, a Goblin Fort near home is a gold-to-units converter: 60 gold for a 5-defense archer with a first strike, without hammers, in the turn you need it. Buy defenders when a war starts and hammers are committed elsewhere.
+**Playing it well.** For the Clan, a Goblin Fort near home is a gold-to-units converter: 60 gold for an archer (defense 30, +25% in a city) with a first strike, without hammers, in the turn you need it. Buy defenders when a war starts and hammers are committed elsewhere.
 
 **AI: Unused.** `bAllowAI` 0 (`unit_can_cast`). AI armies at war with the barbarians destroy Goblin Forts by walking in (`unit/lifecycle.rs`, `military::find_targets`); the Clan, at peace with them, leaves the forts standing but never hires.
 
 ### Hire Chariot (`SPELL_HIRE_CHARIOT`)
 *Ability · any unit on a Goblin Fort, at peace with the barbarians · Trade · 120 gold · a Scorpion Clan Chariot · bAllowAI 0*
 
-**What it does.** As Hire Archer, for a Scorpion Clan Chariot (5/3, 3 moves, +1 poison, 25% withdrawal).
+**What it does.** As Hire Archer, for a Scorpion Clan Chariot (attack 55 +10 poison, defense 24, 3 moves, 25% withdrawal).
 
 **Playing it well.** As Hire Archer; a fast raider bought on the spot, dear at 120 gold.
 
@@ -2542,7 +2554,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Hire Goblin (`SPELL_HIRE_GOBLIN`)
 *Ability · any unit on a Goblin Fort, at peace with the barbarians · 30 gold · a Scorpion Clan Goblin · bAllowAI 0*
 
-**What it does.** As Hire Archer, for a Goblin (2/2, +1 poison, Orcish; it replaces the Scout), with no tech needed.
+**What it does.** As Hire Archer, for a Goblin (attack 20 +10 poison, defense 20, Orcish; it replaces the Scout), with no tech needed.
 
 **Playing it well.** As Hire Archer; 30 gold for an early explorer or a worker escort.
 
@@ -2560,7 +2572,7 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 ### Hire Wolf Rider (`SPELL_HIRE_WOLF_RIDER`)
 *Ability · any unit on a Goblin Fort, at peace with the barbarians · Horseback Riding · 60 gold · a Scorpion Clan Wolf Rider · bAllowAI 0*
 
-**What it does.** As Hire Archer, for a Scorpion Clan Wolf Rider (4/4, 3 moves, +1 poison, 10% withdrawal, Orcish; it replaces the Horseman).
+**What it does.** As Hire Archer, for a Scorpion Clan Wolf Rider (attack 44 +10 poison, defense 32, 3 moves, 10% withdrawal, Orcish; it replaces the Horseman).
 
 **Playing it well.** As Hire Archer; a cheap mobile counter-raider.
 
@@ -2576,13 +2588,13 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 **AI: Unused.** No term of `casting::ffh_value` applies and its weight is 0, so its value is 0 and it is never cast; no hook names it. The Inquisitor promotion itself is worth only its weight (10) to `units::promotion_value`, since the spell it opens is an ability (`magic::spell_worth` 0).
 
 ### Join Commander (`SPELL_COMMANDER_JOIN`)
-*Ability · caster: a unit in a stack with its owner's Great Commander (who has not cast) · the caster gains the Great Commander promotion (+1 strength, +1 defense, +1 experience a fight); the Commander is consumed*
+*Ability · caster: a unit in a stack with its owner's Great Commander (who has not cast) · the caster gains the Great Commander promotion (+10 attack and defense, +1 experience a fight); the Commander is consumed*
 
 **What it does.** The caster takes the Great Commander promotion and the Great Commander unit is removed (`spellCommanderJoin`). A unit that already has it cannot join (`reqCommanderJoin`), and Commander Split gives the commander back. The Great Commander is a great person born from great-people points (Command Post, Heroic and National Epic, several wonders) or found in a goody; it can also start a golden age or build a Command Post.
 
-**Playing it well.** Join the hero or unit that fights most: +1 strength matters most on low-strength units, the extra experience on the unit that fights every turn, and a hero with it climbs levels fast. Commander Split takes the commander back out before a unit has to be risked.
+**Playing it well.** Join the hero or unit that fights most: +10 attack and defense matter most on weak units, the extra experience on the unit that fights every turn, and a hero with it climbs levels fast. Commander Split takes the commander back out before a unit has to be risked.
 
-**AI: Incidental.** FfH's terms value it for the joiner at the promotion's value, 55 (80 for a garrison: +1 strength at 40 and +1 defense at 15 or 40, `units::promotion_value`), but the rules' AI-only gate admits only casters of base strength 6 or more (`reqCommanderJoin`, docs/AI_ONLY_RULES.md A2). Nothing brings the two together: the Great Commander is a great person to the AI (`units::role_of`, `UNITAI_ENGINEER`), and `units::great_person` walks it to the capital to start a golden age. So it joins whichever unit of strength 6+ (in `players[p].units` order) ends a turn on its plot on the way or in the capital, not the army's best; the Split is `bAllowAI` 0.
+**AI: Incidental.** FfH's terms value it for the joiner at the promotion's value (`units::promotion_value`: its +10 attack and defense as percentages of the joiner's own, the defense twice for a garrison; about 33 for a field unit of rating 60, 40 for a garrison), but the rules' AI-only gate admits only casters of a rating above 50 (`reqCommanderJoin`, docs/AI_ONLY_RULES.md A2). Nothing brings the two together: the Great Commander is a great person to the AI (`units::role_of`, `UNITAI_ENGINEER`), and `units::great_person` walks it to the capital to start a golden age. So it joins whichever unit of rating above 50 (in `players[p].units` order) ends a turn on its plot on the way or in the capital, not the army's best; the Split is `bAllowAI` 0.
 
 ### Join Commander (`SPELL_COMMANDER_JOIN_DECIUS`)
 *Ability · caster: a unit in a stack with Decius · as Join Commander, remembering Decius for the Split*
@@ -2639,7 +2651,7 @@ long coast.
 without threat that works a valid cove plot trains a Work Boat while the Lanun have none
 (`cove_boat`), and a Lanun work boat with no unimproved sea resource of ours in reach sails to the
 best site, worked plots of big cities first, and casts there (`sea_worker`). FfH's end-of-turn choice also casts it,
-at 310 (the improvement's 10 and the weight 300; the sacrifice term is 0 for a strength-0 boat),
+at 310 (the improvement's 10 and the weight 300; the sacrifice term is 0 for a boat of attack and defense 0),
 wherever a Lanun boat ends its turn on a valid plot, including one on its way to a resource. Round 3
 measured it at +23% score in 23 games, the largest lever of its set (docs/AI.md, "Kept").
 
@@ -2745,7 +2757,7 @@ then attack is thinner. It competes with Breathe Fire for the dragon's single ca
 better choice against a strong city garrison, Breathe Fire against a stack in the open.
 
 **AI: Incidental.** FfH's terms give it only its weight, 30 (halving a 0 for resistance changes
-nothing). The dragons' Breathe Fire (a Meteor summon, 6 fire strength) is worth 600 whenever an enemy
+nothing). The dragons' Breathe Fire (a Meteor summon, 60 fire attack) is worth 600 whenever an enemy
 is within reach (`casting::summon_value`), which is nearly whenever Roar can be cast, so Roar comes
 almost only when the adjacent enemy is one the dragon cannot see. `magic::before_attack` does not use it
 (`magic::understood` excludes abilities).
@@ -2784,13 +2796,13 @@ small.
 *Ability · an Angel on the Pyre of the Seraphic · the unit dies for good · `bAllowAI` 0*
 
 **What it does.** The angel casts Ring of Flames from the Pyre (fire damage to the units around it),
-loses one immortality, and summons one permanent Fire Elemental (6/6, +3 fire, collateral damage),
+loses one immortality, and summons one permanent Fire Elemental (attack 60 +30 fire, defense 60, collateral damage),
 seven if it is a world unit (Basium, Brigit, Sphener); then it dies (`spellSacrificePyre`). The
 rules' help text ("Sacrifices the unit to gain research") is wrong: the Python gives no research.
 
 **Playing it well.** A world angel's sacrifice on the Pyre turns one hero into seven elementals, an
 army in one turn for a war about to start; an ordinary angel trades one unit for another, and is
-only worth it to move an angel's strength into an elemental's collateral damage.
+only worth it to trade an angel's attack for an elemental's collateral damage.
 
 **AI: Unused.** `bAllowAI` 0.
 
@@ -2830,7 +2842,7 @@ code (docs/AI_ONLY_RULES.md A2). The AI's transports (`naval::transport`) sail w
 ### Split Commander (`SPELL_COMMANDER_SPLIT`)
 *Ability · a unit with the Great Commander promotion · `bAllowAI` 0*
 
-**What it does.** The unit loses Great Commander (+1 strength, +1 XP per combat, given by Commander
+**What it does.** The unit loses Great Commander (+10 attack and defense, +1 XP per combat, given by Commander
 Join when it absorbed a Great Commander) and a Great Commander unit (Decius, if he was the one
 joined) appears on its plot (`spellCommanderSplit`).
 
@@ -2838,7 +2850,7 @@ joined) appears on its plot (`spellCommanderSplit`).
 it off a unit about to fight at bad odds: the promotion dies with its carrier.
 
 **AI: Unused.** `bAllowAI` 0: an AI's joined commander stays with its first carrier (Commander Join is
-AI-castable, gated to casters of base strength above 5, docs/AI_ONLY_RULES.md A2).
+AI-castable, gated to casters of a rating above 50, docs/AI_ONLY_RULES.md A2).
 
 ### Spreads the Council of Esus (`SPELL_SPREAD_THE_COUNCIL_OF_ESUS`)
 *Religion ability · any unit of the Council of Esus, in a city without it · 25 gold · `bAllowAI` 1,
@@ -2884,7 +2896,7 @@ Illusion and lacks that item; workers, settlers and summons qualify. When a carr
 (`unit_kill`); an enemy entering the plot captures them, as items are always captured, and at war an
 enemy's item counts as a goody (`plot_is_revealed_goody`). Items move to the new unit when their
 carrier upgrades or converts. The Athame itself is Yersinia's: the Horseman of the Apocalypse that
-Armageddon spawns drops it when killed, +3 poison strength and Plagued passed to its victims.
+Armageddon spawns drops it when killed, +30 poison attack and Plagued passed to its victims.
 
 **Playing it well.** Hand items to the unit that fights most and survives: a hero or a promoted
 shock unit, kept in a stack with a good defender; reshuffle them when a stronger unit arrives.
@@ -2893,8 +2905,8 @@ shock unit, kept in a stack with a good defender; reshuffle them when a stronger
 Python, not the XML), so its value is the weight, 0, and it is never cast. For the 17 items whose
 Take (promotion) has weight 50, the value is 50, and the rules' AI-only gate (docs/AI_ONLY_RULES.md
 A2) lets a caster take only from a unit whose type lacks the item as a free promotion and whose
-strength (damage types and promotions included, so the item's own bonus too) is at least 3 below
-its own. No AI code moves units to items or chooses a carrier: in `casting::end_turn`, the oldest
+rating (damage types and promotions included, so the item's own bonus too) is more than 20 below
+its own (FfH: a strength at least 3 below). No AI code moves units to items or chooses a carrier: in `casting::end_turn`, the oldest
 eligible unit of the stack whose best spell is the take picks an item up. Items reach AI units by
 the rules: a carrier dying in a stack that holds, an attacker advancing onto a fallen carrier's
 plot, the Golden Hammers and the Godslayer appearing in AI cities, and explorers, which score an
@@ -2903,13 +2915,13 @@ enemy's items at war as goodies (`units::explore_target`).
 ### Take Athame (`SPELL_TAKE_ATHAME_UNIT`)
 *Equipment ability (pick up) · an own Athame item unit in the stack · `bAllowAI` 1, `iAIWeight` 0*
 
-**What it does.** Picks up the Athame (+3 poison, Plagued to its victims) from the plot.
+**What it does.** Picks up the Athame (+30 poison, Plagued to its victims) from the plot.
 
 **Playing it well.** Kill Yersinia with a stack, so the attacker that advances captures the Athame
 and a strong unit takes it at once; poison is wasted on undead, golems and demons (immune).
 
 **AI: Partial.** FfH's terms give the promotion's value to the caster (`units::promotion_value`: the
-3 poison at 40 a point, 120; Plagued is not counted), so any AI unit ending its turn with an Athame of
+30 poison points x 4, 120; Plagued is not counted), so any AI unit ending its turn with an Athame of
 its own picks it up unless it has a better cast. Nothing brings a unit to an Athame lying elsewhere.
 
 ### Take Black Mirror (`SPELL_TAKE_BLACK_MIRROR_PROMOTION`)
@@ -3027,31 +3039,31 @@ building's value) puts it back; nothing takes it there.
 ### Take Empty Bier (`SPELL_TAKE_EMPTY_BIER_PROMOTION`)
 *Equipment ability (from a unit) · `bAllowAI` 1, `iAIWeight` 50*
 
-**What it does.** As Take Athame (promotion), for the Empty Bier, Donal Lugh's (Bannor hero): +2
+**What it does.** As Take Athame (promotion), for the Empty Bier, Donal Lugh's (Bannor hero): +20
 defense and double fortification bonus.
 
 **Playing it well.** It belongs on the city's best defender, not on an attacker.
 
-**AI: Incidental.** Value 50 (the weight), cast whenever the rules' gate allows: a unit at least 3
-stronger than the holder takes it, which moves this defensive item to the strongest unit of the
+**AI: Incidental.** Value 50 (the weight), cast whenever the rules' gate allows: a unit with a rating more than 20
+above the holder's takes it, which moves this defensive item to the strongest unit of the
 stack, attacker or not. Never from Donal himself (a free promotion).
 
 ### Take Empty Bier (`SPELL_TAKE_EMPTY_BIER_UNIT`)
 *Equipment ability (pick up) · `bAllowAI` 1, `iAIWeight` 50*
 
-**What it does.** Picks up the Empty Bier (+2 defense, double fortification).
+**What it does.** Picks up the Empty Bier (+20 defense, double fortification).
 
 **Playing it well.** Kill Donal in the open and take it to your capital's garrison.
 
-**AI: Partial.** Value 180 for a field unit, 230 for a garrison (`units::promotion_value`: weight 100
-and the +2 defense at 15 or 40 a point, plus the spell's 50); the double fortification is not
+**AI: Partial.** Value 150 plus the defense (`units::promotion_value`: weight 100
+and the +20 defense as a percentage of the unit's own, twice for a garrison, plus the spell's 50); the double fortification is not
 counted.
 
 ### Take Gela (`SPELL_TAKE_GELA_PROMOTION`)
 *Equipment ability (from a unit) · `bAllowAI` 1, `iAIWeight` 50*
 
-**What it does.** As Take Athame (promotion), for Gela, Hyborem's (the Infernal's hero): +2 unholy
-strength.
+**What it does.** As Take Athame (promotion), for Gela, Hyborem's (the Infernal's hero): +20 unholy
+attack.
 
 **Playing it well.** On a fast attacker; wasted on demons (immune to unholy), half wasted on undead.
 
@@ -3060,17 +3072,17 @@ strength.
 ### Take Gela (`SPELL_TAKE_GELA_UNIT`)
 *Equipment ability (pick up) · `bAllowAI` 1, `iAIWeight` 50*
 
-**What it does.** Picks up Gela (+2 unholy).
+**What it does.** Picks up Gela (+20 unholy).
 
 **Playing it well.** Killing Hyborem is a war goal in itself; take Gela with the unit that will keep
 fighting.
 
-**AI: Partial.** Value 230 (weight 100, the 2 unholy at 40 a point, the spell's 50).
+**AI: Partial.** Value 230 (weight 100, the 20 unholy points x 4, the spell's 50).
 
 ### Take Godslayer (`SPELL_TAKE_GODSLAYER_PROMOTION`)
 *Equipment ability (from a unit) · `bAllowAI` 1, `iAIWeight` 50*
 
-**What it does.** As Take Athame (promotion), for the Godslayer: +3 strength, immunity to all seven
+**What it does.** As Take Athame (promotion), for the Godslayer: +30 attack and defense, immunity to all seven
 damage types, +100% spell resistance and +1000% against an Avatar. It appears when Auric Ulvin
 ascends, for a player of another team (a human first, else mostly the leaders): for a human it is
 hidden on a remote plot, for an AI in its capital (docs/AI_ONLY_RULES.md A4).
@@ -3078,8 +3090,8 @@ hidden on a remote plot, for an AI in its capital (docs/AI_ONLY_RULES.md A4).
 **Playing it well.** The sword that kills the god: give it to a fast unit that can reach Auric's
 Avatar.
 
-**AI: Incidental.** Value 50, under the rules' gate, which compares the holder's strength with the
-sword's +3 included: the taker must be 6 stronger than the holder's own strength.
+**AI: Incidental.** Value 50, under the rules' gate, which compares the holder's rating with the
+sword's +30 included: the taker's rating must be more than 50 above the holder's own.
 
 ### Take Godslayer (`SPELL_TAKE_GODSLAYER_UNIT`)
 *Equipment ability (pick up) · `bAllowAI` 1, `iAIWeight` 50*
@@ -3088,18 +3100,18 @@ sword's +3 included: the taker must be 6 stronger than the holder's own strength
 
 **Playing it well.** Go and get it the turn it appears; for a human it is placed like a treasure.
 
-**AI: Partial.** Value 315 for a field unit, 390 for a garrison (weight 100, +3 strength at 40, +3
-defense at 15 or 40, the spell's 50; the immunities and the Avatar bonus are not counted). It
+**AI: Partial.** Value 150 plus the stats (weight 100, the +30 attack and defense as percentages of
+the unit's own, the defense twice for a garrison, the spell's 50; the immunities and the Avatar bonus are not counted). It
 appears in an AI's capital, so the oldest unit there, usually a garrison, takes it at the end of the
 turn; nothing aims it at the Avatar.
 
 ### Take Golden Hammer (`SPELL_TAKE_GOLDEN_HAMMER_PROMOTION`)
 *Equipment ability (from a unit) · `bAllowAI` 1, `iAIWeight` 50*
 
-**What it does.** As Take Athame (promotion), for a Golden Hammer (+1 attack strength), which Gifts of
+**What it does.** As Take Athame (promotion), for a Golden Hammer (+10 attack), which Gifts of
 Nantosuelta, the Luchuirp world spell, leaves in each of their cities.
 
-**Playing it well.** A hammer is worth more as a free Engineer (Give Hammer to Craftsman) than as +1
+**Playing it well.** A hammer is worth more as a free Engineer (Give Hammer to Craftsman) than as +10
 attack, except on a unit about to fight.
 
 **AI: Incidental.** Value 50, under the rules' gate; rarely in play, since the Luchuirp AI leaves its
@@ -3108,12 +3120,12 @@ hammers alone (below).
 ### Take Golden Hammer (`SPELL_TAKE_GOLDEN_HAMMER_UNIT`)
 *Equipment ability (pick up) · `bAllowAI` 1, `iAIWeight` 50*
 
-**What it does.** Picks up a Golden Hammer (+1 attack strength).
+**What it does.** Picks up a Golden Hammer (+10 attack).
 
 **Playing it well.** Leave them as Engineers in your cities; take one only for a hero's decisive
 fight.
 
-**AI: Directed.** FfH's end-of-turn choice valued the take (90: +1 strength at 40, the spell's 50)
+**AI: Directed.** FfH's end-of-turn choice valued the take (then 90: +1 strength at 40, the spell's 50; now 50 plus the +10 attack as a percentage of the unit's own)
 above the hammer's own Give Hammer to Craftsman (20), and garrison warriors took 59 hammers against
 13 Engineers on seeds 1-16.
 `civs/luchuirp.rs` sets it to 0 for a unit in a Luchuirp city of its own, so each hammer becomes an
@@ -3194,8 +3206,8 @@ resistance; from lairs and Treasure Chests).
 ### Take Nether Blade (`SPELL_TAKE_NETHER_BLADE_PROMOTION`)
 *Equipment ability (from a unit) · `bAllowAI` 1, `iAIWeight` 50*
 
-**What it does.** As Take Athame (promotion), for the Nether Blade, Rathus Denmora's (Sidar hero): +2
-death strength, +80% against heroes.
+**What it does.** As Take Athame (promotion), for the Nether Blade, Rathus Denmora's (Sidar hero): +20
+death attack, +80% against heroes.
 
 **Playing it well.** On the unit that hunts enemy heroes.
 
@@ -3208,13 +3220,13 @@ death strength, +80% against heroes.
 
 **Playing it well.** Kill Rathus and turn his blade on the Sidar's other heroes.
 
-**AI: Partial.** Value 130 (2 death at 40, the spell's 50; the bonus against heroes is not counted).
+**AI: Partial.** Value 130 (20 death points x 4, the spell's 50; the bonus against heroes is not counted).
 
 ### Take Orthus's Axe (`SPELL_TAKE_ORTHUSS_AXE_PROMOTION`)
 *Equipment ability (from a unit) · `bAllowAI` 1, `iAIWeight` 50*
 
 **What it does.** As Take Athame (promotion), for Orthus's Axe, the barbarian hero Orthus's: blitz
-(several attacks a turn) and +1 fire strength.
+(several attacks a turn) and +10 fire attack.
 
 **Playing it well.** Blitz is worth most on a strong attacker with high withdrawal or first strikes,
 which can attack two or three times a turn.
@@ -3224,12 +3236,12 @@ which can attack two or three times a turn.
 ### Take Orthus's Axe (`SPELL_TAKE_ORTHUSS_AXE_UNIT`)
 *Equipment ability (pick up) · `bAllowAI` 1, `iAIWeight` 50*
 
-**What it does.** Picks up Orthus's Axe (blitz, +1 fire).
+**What it does.** Picks up Orthus's Axe (blitz, +10 fire).
 
-**Playing it well.** Kill Orthus early (5 strength) with a stack and take the axe: an early blitz
+**Playing it well.** Kill Orthus early (attack and defense 50) with a stack and take the axe: an early blitz
 unit clears barbarians fast.
 
-**AI: Partial.** Value 90 (1 fire at 40, the spell's 50); blitz, the axe's real worth, is not
+**AI: Partial.** Value 90 (10 fire points x 4, the spell's 50); blitz, the axe's real worth, is not
 counted. An AI attacker that kills Orthus and moves onto his plot captures the axe and, if it is
 not a siege engine, takes it at the end of the turn.
 
@@ -3335,7 +3347,7 @@ an outcome of the Meteor event).
 *Equipment ability (from a unit) · `bAllowAI` 1, `iAIWeight` 50*
 
 **What it does.** As Take Athame (promotion), for the Staff of Souls, Ars Moriendi's (the Horseman of
-the Apocalypse): +3 death strength and +1 affinity for Death mana.
+the Apocalypse): +30 death attack and +1 affinity for Death mana.
 
 **Playing it well.** On a Death caster that also fights, or on a strong attacker.
 
@@ -3348,7 +3360,7 @@ the Apocalypse): +3 death strength and +1 affinity for Death mana.
 
 **Playing it well.** Kill Ars Moriendi in the open with a stack and take it with an attacker.
 
-**AI: Partial.** Value 170 (3 death at 40, the spell's 50; the affinity is not counted).
+**AI: Partial.** Value 170 (30 death points x 4, the spell's 50; the affinity is not counted).
 
 ### Take Syliven's Perfect Lyre (`SPELL_TAKE_SYLIVENS_PERFECT_LYRE_BUILDING`)
 *Equipment ability (from a building) · in an own city with Syliven's Perfect Lyre · `bAllowAI` 0*
@@ -3405,8 +3417,8 @@ scatter; immune to fear; from lairs and Treasure Chests).
 ### Take War (`SPELL_TAKE_WAR_PROMOTION`)
 *Equipment ability (from a unit) · `bAllowAI` 1, `iAIWeight` 50*
 
-**What it does.** As Take Athame (promotion), for War, Buboes's (the Horseman of the Apocalypse): +3
-unholy strength, and each living unit its carrier kills adds 1 to the Armageddon counter.
+**What it does.** As Take Athame (promotion), for War, Buboes's (the Horseman of the Apocalypse): +30
+unholy attack, and each living unit its carrier kills adds 1 to the Armageddon counter.
 
 **Playing it well.** Evil civilizations that want Armageddon carry it into every fight; good ones
 should leave it or keep it out of combat.
@@ -3418,13 +3430,13 @@ should leave it or keep it out of combat.
 
 **What it does.** Picks up War.
 
-**Playing it well.** See above: a good civilization gains 3 strength and speeds Armageddon.
+**Playing it well.** See above: a good civilization gains 30 unholy attack and speeds Armageddon.
 
-**AI: Partial.** Value 170 (3 unholy at 40, the spell's 50), taken whatever the AI's alignment; the
+**AI: Partial.** Value 170 (30 unholy points x 4, the spell's 50), taken whatever the AI's alignment; the
 Armageddon counter is not considered.
 
 ### Taunt (`SPELL_TAUNT`)
-*Unit ability · the Harlequin (Balseraphs' Ranger, 6/6, 2 moves, needs a Carnival) · range 1,
+*Unit ability · the Harlequin (Balseraphs' Ranger, attack 60, defense 60, 2 moves, needs a Carnival) · range 1,
 resistable (+40% to resist) · `bAllowAI` 0*
 
 **What it does.** Every enemy unit within one plot that is alive, can attack, shares the Harlequin's
@@ -3442,48 +3454,48 @@ attacks can still win, so taunt only with a defender that beats what is next to 
 *Barbarian ability · a Scorpion Clan Goblin becomes a Scorpion Clan Archer · the barbarians know
 Archery · free · `bAllowAI` 1, `iAIWeight` 300*
 
-**What it does.** The Goblin (2/2, +1 poison; Goblin Forts spawn them) becomes an Archer (3/5, +1
-poison, a first strike, +25% city defense), keeping its promotions and experience. Only the
+**What it does.** The Goblin (attack 20 +10 poison, defense 20; Goblin Forts spawn them) becomes an Archer (attack 30 +10
+poison, defense 30, a first strike, +25% city defense), keeping its promotions and experience. Only the
 barbarian player can cast it; the barbarians gain the techs the civilizations know.
 
 **Playing it well.** Against it: clear Goblin Forts before the barbarians know Archery, while they
-are guarded by 2-strength goblins rather than archers that hold them.
+are guarded by goblins (attack 20) rather than archers that hold them.
 
 **AI: Valued.** The barbarian player casts by FfH's choice (`casting::choose_spell`; `magic::enabled`
-excludes the barbarians): the conversion is worth 700 - 450 by this AI's unit value (attack plus half
-the defense), plus the weight 300, 550. With Horseback Riding also known, Upgrade Wolf Rider (600)
+excludes the barbarians): the conversion is worth 600 - 450 by this AI's unit value (attack power plus half
+the defense power, `casting::unit_value`), plus the weight 300, 450. With Horseback Riding also known, Upgrade Wolf Rider (600)
 wins, so a goblin then becomes a Wolf Rider instead.
 
 ### Upgrade Chariot (`SPELL_UPGRADE_CHARIOT`)
 *Barbarian ability · a Scorpion Clan Wolf Rider becomes a Scorpion Clan Chariot · the barbarians
 know Trade · free · `bAllowAI` 1, `iAIWeight` 300*
 
-**What it does.** The Wolf Rider (4/4, 3 moves, +1 poison) becomes a Chariot (5/3, 3 moves, +1
-poison, 25% withdrawal).
+**What it does.** The Wolf Rider (attack 44 +10 poison, defense 32, 3 moves) becomes a Chariot (attack 55 +10
+poison, defense 24, 3 moves, 25% withdrawal).
 
 **Playing it well.** Against it: the chariots strike harder but defend worse, so meet them with
 defenders on hills and counterattack the stack that hits you.
 
-**AI: Valued.** Barbarian FfH choice: 800 - 750 + 300 = 350, cast as soon as the tech is in.
+**AI: Valued.** Barbarian FfH choice: 820 - 750 + 300 = 370, cast as soon as the tech is in.
 
 ### Upgrade Spectre (`SPELL_UPGRADE_SPECTRE`)
 *Barbarian ability · a Skeleton of level 3+ becomes a Spectre · free · `bAllowAI` 1, `iAIWeight` 300*
 
-**What it does.** A barbarian Skeleton (2/2, +1 death) with three levels becomes a Spectre (3/3, 2
+**What it does.** A barbarian Skeleton (attack 20 +10 death, defense 20) with three levels becomes a Spectre (attack 30, defense 30, 2
 moves, Fear).
 
 **Playing it well.** Against it: kill barbarian skeletons before they gain levels on your units; a
 skeleton that has won a few fights is about to become a faster, fear-causing spectre.
 
 **AI: Valued.** Barbarian FfH choice: the conversion term sees no gain (450 against 450: the
-skeleton's death damage counts like the spectre's extra strength, and moves and Fear are not in the
+skeleton's death damage counts like the spectre's extra attack, and moves and Fear are not in the
 unit value), so the weight 300 alone casts it.
 
 ### Upgrade to Battlemaster (`SPELL_UPGRADE_DOVIELLO_CHAMPION`)
 *Doviello ability · an Axeman-class unit (their Sons of Asena) becomes a Battlemaster · Iron Working ·
 80 gold · `bAllowAI` 1, `iAIWeight` 100*
 
-**What it does.** Sons of Asena (4/4) become Battlemasters (6/6), anywhere on the map, keeping their
+**What it does.** Sons of Asena (attack 40, defense 40) become Battlemasters (attack 60, defense 60), anywhere on the map, keeping their
 promotions and experience. It is the Doviello's only way to get Battlemasters from older units: the
 Battlemaster has `bDisableUpgradeTo`, so no ordinary upgrade reaches it.
 
@@ -3500,13 +3512,13 @@ and was worse (docs/AI_LOG.md: "spending the treasury on the only upgrade path i
 *Doviello ability · a Warrior-class unit (their Beastman) becomes Sons of Asena · Bronze Working ·
 40 gold · `bAllowAI` 1, `iAIWeight` 50*
 
-**What it does.** A Beastman (3/3, +20% city attack, +25% city defense) becomes Sons of Asena (4/4,
+**What it does.** A Beastman (attack 30, defense 30, +20% city attack, +25% city defense) becomes Sons of Asena (attack 40, defense 40,
 +10% city attack), anywhere, keeping promotions and experience; Sons of Asena also have
 `bDisableUpgradeTo`, so this is the only upgrade into them.
 
 **Playing it well.** Upgrade every Beastman you can afford before a war: 40 gold is less than the 60
 hammers of a new Sons of Asena, and veterans keep their promotions. With Battlemaster next, a
-Beastman becomes a 6/6 veteran for 120 gold.
+Beastman becomes a veteran of attack and defense 60 for 120 gold.
 
 **AI: Valued.** FfH's terms: 600 - 450 for the conversion, 40 gold at -4, the weight 50: 40, positive,
 so it is cast for every Beastman the treasury allows at the end of the turn, with no reserve and
@@ -3516,7 +3528,7 @@ whatever the unit's level.
 *Doviello ability · a Worker becomes a Beastman · 20 gold · the rules' AI gate: at war, with at least
 as many workers as cities · `bAllowAI` 1, `iAIWeight` 25*
 
-**What it does.** A Worker becomes a Beastman (3/3, +20% city attack, +25% city defense).
+**What it does.** A Worker becomes a Beastman (attack 30, defense 30, +20% city attack, +25% city defense).
 
 **Playing it well.** An emergency levy: at war, turn the workers you can spare into fighters on the
 spot (20 gold instead of 25 hammers and a turn), and in peace keep them working; a worker costs 75
@@ -3548,22 +3560,22 @@ against the cities, so at war with few true workers the AI's slaves stay slaves.
 *Barbarian ability · a Scorpion Clan Goblin becomes a Scorpion Clan Wolf Rider · the barbarians know
 Horseback Riding · free · `bAllowAI` 1, `iAIWeight` 300*
 
-**What it does.** The Goblin (2/2) becomes a Wolf Rider (4/4, 3 moves, +1 poison, 10% withdrawal),
+**What it does.** The Goblin (attack 20 +10 poison, defense 20) becomes a Wolf Rider (attack 44 +10 poison, defense 32, 3 moves, 10% withdrawal),
 which can later become a Chariot (Upgrade Chariot).
 
 **Playing it well.** Against it: Goblin Forts become raiding bases once Horseback Riding spreads;
 guard workers and isolated cities near them, or take the forts first.
 
-**AI: Valued.** Barbarian FfH choice: 750 - 450 + 300 = 600, ahead of Upgrade Archer (550) when both
+**AI: Valued.** Barbarian FfH choice: 750 - 450 + 300 = 600, ahead of Upgrade Archer (450) when both
 are possible.
 
 ### Upgrade Wraith (`SPELL_UPGRADE_WRAITH`)
 *Barbarian ability · a Spectre of level 5+ becomes a Wraith · free · `bAllowAI` 1, `iAIWeight` 300*
 
-**What it does.** A barbarian Spectre (3/3) with five levels becomes a Wraith (6/6, +3 death, 2
+**What it does.** A barbarian Spectre (attack 30, defense 30) with five levels becomes a Wraith (attack 60 +30 death, defense 60, 2
 moves, Fear, Vile Touch).
 
-**Playing it well.** Against it: a barbarian spectre that keeps winning becomes a 9-strength wraith;
+**Playing it well.** Against it: a barbarian spectre that keeps winning becomes a wraith (attack 60 +30 death);
 kill veteran spectres before they reach level 5; holy damage hurts the undead most.
 
 **AI: Valued.** Barbarian FfH choice: 1350 - 450 + 300 = 1200, cast the turn the level is reached.

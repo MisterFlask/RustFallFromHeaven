@@ -31,7 +31,7 @@ round: the measurement below); the Trench's attacker hits 80% for the whole batt
 round 1); the Moat and the Fog hold melee and shots in the first pass (`hold_melee_passes`,
 `hold_shot_passes`), the Siege Colossus bombards in the first pass (`engage_first_pass`), war
 drums' speed and the Whisperer's madness last the first pass (each was round 1); every fighter
-casts one charm or hex as the battle opens, for no action, the Lullaby's too (one a SPELL action
+that casts (has a SPELL action) casts one charm or hex as the battle opens, for no action, the Lullaby's too (one a SPELL action
 from its first, never in the last round, before); the Abjurer ends the enemy's charms at the start of the second
 pass (round 2); `round_percent` is `pass_percent` (the same values, by pass); the Templar heals 10
 HP after the first pass (20 at each round's end); `ENGAGEMENT_MISSILE_PERCENT` 50 -> 25 and a
@@ -330,7 +330,8 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
     "damage", "taken", "accuracy", "evasion", "crit", "speed"}`) of a sphere tier no lower than
     its damage spell's (`GameData::spell_tier`: Fire III's Firestorm is 3, Law I's Hold the Line 1;
     the bolt is 0). As the battle opens (round 0, with the opening casts, the casters in their order
-    of speed) every fighter that knows one casts ONE charm or hex, for no action: the first of
+    of speed) every fighter that knows one and casts (a SPELL action in its rows, so magic above
+    0: `engage.rs` builds no charms or heal for any other) casts ONE charm or hex, for no action: the first of
     those by the highest tier (Earth III's before Earth II's before Earth I's), then by id (the
     owner's decision, 2026-11-29; before, it cast every one it knew with its first SPELL actions,
     one an action, none in the battle's last round). It draws nothing and lasts the battle, on the

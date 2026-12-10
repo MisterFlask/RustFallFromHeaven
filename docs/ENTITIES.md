@@ -16,10 +16,12 @@ The facts are as of commit `cc57295` (master, 2026-12-10) for the list of entrie
 unit's header stats, and the entries each file's "Currency" note names (the battle spells, bound
 summons, auras, Wonder-only spells, the `bAllowAI` 0 spells' AI, crime, routes, guards, lifeboat
 wonders, the buildings `code_effects.rs` values, the entries whose sheet showed a rules
-change, and in units.md the Settlers-to-Arcane sections, the battle summons and every unit that
-cast an aura or a Wonder-only spell); the prose and AI grades of the other entries are as of
-`dd4bd0f` (master, 2026-10-22) and predate formation battles, city guards, squads and the Phase 8
-AI. Rules and AI change; when an entry and
+change, all of units.md, and in spells.md the world, unit, hero, religion and civilization spells
+and the abilities; `HEAD` has only doc commits since `cc57295`). The prose and AI grades of the
+other entries (most of the Sphere spells and of buildings.md outside the entries its note names)
+are as of `dd4bd0f` (master, 2026-10-22) and predate formation battles, city guards, squads and
+the Phase 8 AI; and in the refreshed files a unit-specific rule that the battle, sheet and naval
+work did not touch was not re-traced to the code. Rules and AI change; when an entry and
 the game disagree, the game is right, and the entry is out of date. The live source for what an
 entity does is its help text (`ffh-play`, `crates/ffh-play/src/view/help/`, ports of C++
 `CvGameTextMgr`), which is built from the same tables; the live source for the AI is
@@ -48,10 +50,10 @@ code. The refresh to `cc57295` diffed the sheets of `dd4bd0f` (generated with th
 
 | File | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [units](entities/units.md) | 334 | 27 | 107 | 60 | 37 | 19 | 84 |
+| [units](entities/units.md) | 334 | 27 | 111 | 58 | 35 | 19 | 84 |
 | [buildings and projects](entities/buildings.md) | 188 | 14 | 65 | 32 | 15 | 32 | 30 |
-| [spells](entities/spells.md) | 321 | 38 | 96 | 55 | 37 | 75 | 20 |
-| all | 843 | 79 | 268 | 147 | 89 | 126 | 134 |
+| [spells](entities/spells.md) | 321 | 38 | 96 | 54 | 37 | 75 | 21 |
+| all | 843 | 79 | 272 | 144 | 87 | 126 | 135 |
 
 Each file opens with the same table by section. Read the grades as how much of an entity the code
 can use, not as how often it shows up in games: a Valued unit behind a tech the AI rarely
@@ -63,9 +65,10 @@ uses them.
 
 This inventory is the coverage report of docs/AI_ARCHITECTURE.md's R7: a report of the entities
 the AI's classifiers do not reach, not a failing test. Read from the summary above: 126 entities
-are Unused and 89 Incidental (215 of 843), and 147 Partial; the 79 Directed ones have logic that
-names them or their kind (counted as the entries give them at `cc57295`; most grades were not
-re-verified since `dd4bd0f`, see the as-of note above).
+are Unused and 87 Incidental (213 of 843), and 144 Partial; the 79 Directed ones have logic that
+names them or their kind (counted as the entries give them at `cc57295`; the grades of units.md
+and of the refreshed spells were re-checked then, the others not since `dd4bd0f`, see the as-of
+note above).
 
 Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) the content modules' logic
 enters the generic AI only through the extension points of `crates/ffh-ai/src/ext.rs` (docs/AI.md,
@@ -98,7 +101,12 @@ Elder Council; land units fight formation battles with stat sheets (docs/ENGAGEM
 sphere damage spells are battle spells (2026-11-05); summons are bound to their casters and join
 their battles, and the aura spells are never cast (2026-12-08); routes replaced trade routes
 (docs/TRADE.md); the Tower of Mastery and the Altar of the Luonnotar win nothing (2026-12-06,
-lifeboat wonders); crime is gone. The items below that those changes touch are history.
+lifeboat wonders); crime is gone; missionaries go abroad and the AIs vote in the councils
+(`e7e43789`, 2026-10-22, just after `dd4bd0f`); the warships play every ship that is not a
+transport, worker or explorer (2026-11-10/11, `warships.rs`, docs/NAVAL.md); and land units have
+no strength (2026-11-21, docs/UNIT_STATS.md): the AI's unit power reads attack and defense
+ratings, which count typed attack. The items below that those changes touch are history, each
+marked where it applies.
 
 **Most civilizations never get arcane casters.** Adepts need a Mage Guild in the training city.
 The guild has no field the building value reads (value 0), `production::enabler_building` takes
@@ -126,11 +134,15 @@ was tried and lost wins: docs/AI_LOG.md, "Casters through a Mage Guild".)
   in `magic.rs`): Wall of Stone is worth 3 and never draws a caster to a besieged city.
 - Summons are valued by their type's base strength: mana affinity (10 of the 24 summons), the Tower
   of the Elements' Strong and copied promotions are not seen; the Djinn (strength 1 plus one per
-  mana) looks worthless.
+  mana) looks worthless. Since: a summon is valued by its type's attack rating, typed attack
+  included (`casting::summon_value`, `magic::summon_value`); affinity and Strong are still unseen,
+  and the bound summons (2026-12-08) join their casters' battles with no valuation.
 - `magic::promo_pct` reads `iCombatPercentDefense` for defense, a field the rules never apply (they
   apply `iCombatPercent` to attack and defense): Shield of Faith, Withered, Enraged and Puppet are
-  misvalued.
-- Unit power counts strength, damage types, moves, first strikes, withdrawal, collateral and city
+  misvalued. Resolved by the stat sheets: `promo_pct` reads a promotion's defense percent
+  (`combat_percent_defense`, from `stat_changes`), which the rules now apply.
+- Unit power counts the attack and defense ratings (since 2026-11-21: the sheet plus typed attack;
+  before, strength and damage types), moves, first strikes, withdrawal, collateral and city
   bonuses, never free promotions, abilities or immortality, and the Defense role ignores
   `bNoDefensiveBonus` (the War Tortoise outranks the Crossbowman as a garrison). Units reached by
   upgrade at a minimum level (Immortal, Ogre Warchief, Vampire Lord, the high priests) come only
@@ -166,7 +178,10 @@ Buy a Slave, Sing, Taunt, Sprint, Hide, Split Commander, Promote Settlement, Ope
 animal cages and pens (so the Grand Menagerie) and the Freak Show are never built. No trade
 missions, no hurrying but a Great Engineer's wonder rush, no pillage, no great works but the Great
 Bard's for a cultural victory, no missionaries abroad, no voting (no Council resolution ever passes
-among AIs: the Smugglers' Port and the Gambling Ring never come).
+among AIs: the Smugglers' Port and the Gambling Ring never come). Since `e7e43789` (2026-10-22)
+missionaries go abroad (`units::abroad_religion`, `production::abroad_targets`) and the AIs vote
+and propose (`council.rs`); a leader with the Raiders trait (`traits.rs`), a crusade
+(`crusade.rs`) and barbarian ships (`warships::barbarian`) pillage.
 
 **Units the AI owns but does not command.** Units keep the AI type they were created with:
 summons are created on `UNITAI_ATTACK` (army units; at sea Naval, which holds: a summoned Kraken
@@ -175,9 +190,13 @@ Nilhorn's giants keep `UNITAI_ANIMAL` and roam like barbarian animals (an AI's c
 Lion Pride alone on unowned land casts Create Den and becomes a barbarian with a new lair);
 `units::role_of` ignores damage-type strength, so a Lightning Elemental (0 base strength) holds.
 Barbarian sea units hold too (Sea Serpent, Giant Tortoise, Leviathan, the Sailor's Dirge): there is
-no naval combat logic for anyone. Production trains 15 of the 23 recon units only as attackers
-(their default `UNITAI_EXPLORE` bars the Defense role and their `UnitAIs` lack `EXPLORE`), and the
-six tier-3 priests only as garrisons.
+no naval combat logic for anyone. Since: the warships (2026-11-10/11) play every sea unit of the
+Naval role, a summoned Kraken included (`warships::play`), and the barbarians' ships and sea
+animals (`warships::barbarian`); `UnitInfo::fights` counts typed attack (stat sheets), so the
+Lightning Elemental is an army unit. Owned animals still roam (Wild Hunt, gone since 2026-11-11,
+no longer makes wolves). Production trains 15 of the 23 recon units only as attackers (their
+default `UNITAI_EXPLORE` bars the Defense role and their `UnitAIs` lack `EXPLORE`), and the six
+tier-3 priests only as garrisons.
 
 **Victory goals the AI no longer pursues.** The Tower of Mastery and the Altar of the Luonnotar are
 never the AI's own goal (`victory::plan_ours`, `3041631`, the owner's decision): the five towers
@@ -192,7 +211,7 @@ that remain are mostly unique buildings and rituals: of 22 unique city buildings
 is valued by name, 5 are never built (the three Luchuirp golem workshops, the Cave of Ancestors,
 the Planar Gate) and 10 are built without their distinctive effect being seen; of the Illians' six
 rituals two are built on purpose; heroes are trained reliably but play as army units (only Loki
-and Corlindale move as casters, and caster heroes with strength fight in the stacks).
+and Corlindale move as casters, and caster heroes with an attack rating fight in the stacks).
 
 ## Worth a follow-up
 
@@ -204,7 +223,9 @@ the details; none of these was measured here, and docs/AI_LOG.md lists related a
 2. **Hidden nationality**: value Declare Nationality at 0 unless a reason holds (Veil of Night,
    Nightwatch, Shadowrider, the Black Wind), then use the deniable raids.
 3. **Units the AI owns**: put owned animals and sea summons on an army AI type (and stop owned
-   animals casting Create Den); count damage-type strength in `units::role_of`.
+   animals casting Create Den); count damage-type strength in `units::role_of`. Partly built:
+   `units::role_of` counts typed attack (`UnitInfo::fights`, stat sheets) and sea summons play as
+   warships (2026-11-11); owned animals still roam and cast Create Den.
 4. **`FreeBuilding` and one-shot effects** in the building value (Guild of Hammers, Catacomb
    Libralus, The Nexus, Tower of Eyes; golden ages, free techs, global experience).
 5. **Casters for every civilization**: a Mage Guild where casters are wanted (the earlier attempt
@@ -220,10 +241,14 @@ the details; none of these was measured here, and docs/AI_LOG.md lists related a
 10. **Unique buildings and rituals** valued by their effect (golem workshops, Cave of Ancestors,
     Samhain, The Deepening). Built for the buildings: `code_effects.rs` (2026-10-27).
 11. **City spells under threat** (Wall of Stone), **Earthquake** next to the target only,
-    **`promo_pct`'s defense field**, **Dispel Magic** that can undo our own mana node.
+    **`promo_pct`'s defense field** (resolved by the stat sheets), **Dispel Magic** that can undo
+    our own mana node.
 12. **Great people**: the Academy, trade missions, lightbulbing where they stand.
-13. **Naval combat**, then the Shipyard and its ships.
-14. **Votes** (`choose_election`, `diplo_vote` keep the controller defaults).
+13. **Naval combat**, then the Shipyard and its ships. Naval combat built: the warships
+    (2026-11-10/11, `warships.rs`, docs/NAVAL.md); the generic value still reads no sea
+    experience, so the Shipyard is worth 0 there.
+14. **Votes** (`choose_election`, `diplo_vote` keep the controller defaults). Built: `council.rs`
+    (`e7e43789`, 2026-10-22).
 
 ## Stale or wrong text found
 
@@ -296,20 +321,21 @@ civilization has for their class (`Game::city_offers_unit`) and that the rules l
 
 | Role | A unit qualifies when (`role_ok`) | Scored by (`best_unit`) |
 |---|---|---|
-| Defense | a *fighter* (strength > 0, does not found cities, not a hero, default AI not `UNITAI_MAGE`) whose `UnitAIs` list holds `CITY_DEFENSE`, `CITY_COUNTER`, `ATTACK` or `COUNTER`, default AI not `EXPLORE` | city defense: defense strength (or strength) + damage types, x city defense %, + first strikes |
-| Attack, CityAttack | a fighter, not `bOnlyDefensive`, with `ATTACK` or `ATTACK_CITY` in `UnitAIs`, and not a siege engine (default AI `ATTACK_CITY`/`COLLATERAL` with bombard or collateral) | strength + damage types, + moves, first strikes, withdrawal, collateral (CityAttack: x city attack %, collateral x2) |
+| Defense | a *fighter* (attack rating > 0: the sheet's attack plus typed attack, a ship's strength x10; does not found cities, not a hero, default AI not `UNITAI_MAGE`) whose `UnitAIs` list holds `CITY_DEFENSE`, `CITY_COUNTER`, `ATTACK` or `COUNTER`, default AI not `EXPLORE` | city defense (`type_city_defense`): defense rating (the attack rating if it is 0) x10, x city defense %, + first strikes |
+| Attack, CityAttack | a fighter, not `bOnlyDefensive`, with `ATTACK` or `ATTACK_CITY` in `UnitAIs` (or an animal, which only a building trains), and not a siege engine (default AI `ATTACK_CITY`/`COLLATERAL` with bombard or collateral) | attack rating x10 (`view::type_attack_power`), + moves, first strikes, withdrawal, collateral (CityAttack: x city attack %, collateral x2) |
 | Siege | a fighter with `ATTACK_CITY` or `COLLATERAL` in `UnitAIs` and bombard or collateral damage | attack power + bombard x20 + collateral x3 |
 | Settler | `SETTLE` in `UnitAIs` and `bFound` | per turn |
-| Hero / SeaHero | default AI `UNITAI_HERO` or the Hero promotion for free; strength > 0, or Channeling I for free (Corlindale) | as Attack |
+| Hero / SeaHero | default AI `UNITAI_HERO` or the Hero promotion for free; attack rating > 0, or a born caster (Corlindale; not at sea) | as Attack |
 | Mage | default AI `UNITAI_MAGE`, or `WARWIZARD` in `UnitAIs` | 100 + moves x10 + tier x50 |
-| Explore / SeaExplore | `EXPLORE` in `UnitAIs` (at sea: strength > 0 and `EXPLORE_SEA` or `ATTACK_SEA`) | moves, tier |
-| Transport | a ship with cargo space for land units and no special cargo | cargo x100 + moves x30 + strength x5 |
+| Explore / SeaExplore | `EXPLORE` in `UnitAIs` (at sea: attack rating > 0 and `EXPLORE_SEA` or `ATTACK_SEA`) | moves x10 + tier x50 (at sea: moves x60 + attack rating, + 50 for `EXPLORE_SEA`) |
+| Transport | a ship with cargo space for land units and no special cargo | cargo x100 + moves x30 + attack rating / 2 |
 | Missionary (`best_missionary`) | `MISSIONARY` in `UnitAIs` and it spreads the state religion | the first that qualifies |
 
 The unit's `iAIWeight` is added to the power. Military roles score power squared per turn of
 production (`power^2 / (turns + 4)`), so a stronger unit wins unless it is much dearer; free
-promotions, spells and abilities do not count in the power (only strength, damage types,
-moves, first strikes, withdrawal, collateral, bombard and city bonuses do). Units with
+promotions, spells and abilities do not count in the power (only the attack and defense ratings,
+typed attack included, moves, first strikes, withdrawal, collateral, bombard and city bonuses
+do). Units with
 `iMinLevel` above 0 cannot be trained (the rules: `city_can_train` refuses them to every player);
 they come by upgrade. Optional units
 are trained only while one more is affordable (`economy::can_afford_unit`). A unit that passes no
@@ -339,25 +365,28 @@ from the unit's AI type, set by production when it trains the unit, or its defau
 | Settler | `SETTLE`, or `bFound` | `expansion::settler`: to the best reachable site with an escort, overseas by transport |
 | Worker | `WORKER` (the Worker, the Mud Golem, the Pioneer, the Slave) | `workers::worker` (docs/WORKS.md; the workers' AI: docs/AI.md) |
 | Garrison | `CITY_DEFENSE`, `CITY_COUNTER`, `CITY_SPECIAL` | fills the city that most needs a defender, fortifies |
-| Army | any other unit with base strength or defense above 0 (the `_` branch: `ATTACK`, `ATTACK_CITY`, `COLLATERAL`, `COUNTER`, `RESERVE`, `PILLAGE`, `FEASTING`, ...); a unit whose strength is all damage types (Lightning Elemental) falls to Other | `military::army`: merge into stacks, attack what it can beat, heal, defend cities in peril, escort settlers, the siege operation (`campaign.rs`: gather, march, strike), hunt barbarians and animals |
+| Army | any other unit that fights (the `_` branch, `UnitInfo::fights`: an attack or defense rating above 0, typed attack included, so the Lightning Elemental is one; `ATTACK`, `ATTACK_CITY`, `COLLATERAL`, `COUNTER`, `RESERVE`, `PILLAGE`, `FEASTING`, ...) | `military::army`: merge into stacks, attack what it can beat, heal, defend cities in peril, escort settlers, the siege operation (`campaign.rs`: gather, march, strike), hunt barbarians and animals |
 | Explorer | `EXPLORE` | reveal the land and goody huts one safe turn at a time, then join the army |
 | Great person | `PROPHET`, `ARTIST`, `SCIENTIST`, `GENERAL`, `MERCHANT`, `ENGINEER` | a great work for a culture victory; a shrine in a holy city of ours; an Engineer rushes a wonder; else lightbulb (`MISSION_DISCOVER`), join as a specialist, start a golden age |
-| Missionary | `MISSIONARY` | spreads its religion in our cities that lack it (never abroad) |
+| Missionary | `MISSIONARY` | spreads its religion in our cities that lack it; abroad, once our holy city of it has its shrine, in a foreign city within reach (`units::abroad_religion`, `abroad_city`; `e7e43789`) |
 | Caster | `MAGE`, `WARWIZARD`, `TERRAFORMER`, `MANA_UPGRADE`, `MEDIC`; heroes that cannot attack | `magic::caster_target`: with the stack nearest the operation's target, to the units its lasting blessings are for, to the cities its city spells are for, to land to terraform; else the most threatened city (`MANA_UPGRADE`, the node builder's type until no unit built nodes, 2026-11-29, takes a caster role as any other: `casters::play`) |
 | Animal | `ANIMAL` | attacks what it can beat, else roams (barbarian and animal players) |
 | Transport, sea explorer | ships | `naval::transport` (settlers overseas, amphibious assaults), `naval::sea_explore` |
-| Naval, other | other ships (barbarian ones and sea summons included), units with nothing to do | hold (there is no naval combat logic) |
+| Naval | other sea units (warships, sea summons, idle transports and finished sea explorers; for the barbarians their ships and sea animals) | `warships::play`: heal, attack ships they beat, escort, attack together, blockade a besieged city's sea, guard, gather, close an enemy's seas, hold a guard post (docs/NAVAL.md); the barbarians' `warships::barbarian`: attack, hunt, pillage, wander |
+| Other | units with nothing to do (no attack or defense, no builds) | hold |
 
 The role comes from the unit's AI type: production sets it to the step's (Defense trains a
 `CITY_DEFENSE` garrison, Attack and Siege an `ATTACK`/`ATTACK_CITY` army unit, Explore an explorer,
-Mage a caster), upgrades keep it, summons are created on `UNITAI_ATTACK` (`unit_cast_create_unit`),
+Mage a caster), upgrades keep it, summons are created on `UNITAI_ATTACK` (`unit_cast_create_unit`; at sea the Naval role plays them),
 and units the rules create otherwise (captures, events, rituals, gifts) take their default AI: a
 captured animal stays `UNITAI_ANIMAL` and roams like a barbarian one.
 
-Missions the AI never issues: pillage, espionage, trade missions (Great Merchants lightbulb, join
-or start golden ages instead), air missions, blockades, ranged attacks. Every unit of the AI is
-promoted (`units::promotion_value`: strength, defense for garrisons, moves for field units, first
-strikes, healing, spell damage for casters, and the spells a sphere opens) and upgraded when gold
+Missions the AI never issues: espionage, trade missions (Great Merchants lightbulb, join
+or start golden ages instead), air missions, ranged attacks. It pillages only for a Raiders leader
+(`traits.rs`), in a crusade (`crusade.rs`) and with barbarian ships (`warships::barbarian`); its
+fleets blockade by holding and closing seas (`warships::play`, docs/NAVAL.md), not by a mission. Every unit of the AI is
+promoted (`units::promotion_value`: stat changes as a share of the unit's own stats, defense
+twice for garrisons, typed attack points x4, moves for field units, first strikes, healing, spell damage for casters, and the spells a sphere opens) and upgraded when gold
 allows (`units::upkeep`: the best upgrade by power, keeping a reserve of 20 + 3 per city, twice
 that for non-garrisons). A bankrupt empire scraps surplus garrisons and its weakest field units
 (`empire::disband`; heroes never).
@@ -430,7 +459,9 @@ Arena Battle; `civs/sidar.rs`: Wane; `civs/svartalfar.rs`: Kidnap; docs/PORTING.
 `bAllowAI` is the AIs' to apply").
 
 - **Battle spells** (2026-11-05; docs/ENGAGEMENTS.md, "Battle spells"): a caster's damage spell,
-  heal and charm are cast in its formation battles, never on the map; the AI values each it knows
+  heal and charm are cast in its formation battles, never on the map, and only by a unit with
+  SPELL actions, which needs magic above 0 (`engagement/stats.rs`): a unit of magic 0 that holds a
+  sphere (Bambur, Mardero, the Priests of Winter, Luridus, Chalid) casts none; the AI values each it knows
   at a flat 80 (`magic::spell_worth`) and `magic::combat_caster` sends a caster that knows one
   with the stack. Wonder's outcomes and the Wonder-only spells are worth 0 and refused on the map.
 - **Bound summons and auras** (2026-12-08; docs/PORTING.md, "Bound summons", "Spells without
@@ -445,9 +476,11 @@ Arena Battle; `civs/sidar.rs`: Wane; `civs/svartalfar.rs`: Kidnap; docs/PORTING.
   spell whose added promotions have the highest `iAIWeight`), then a summon (`casting::summon_cast`,
   when an enemy is within the summon's moves). Summons cast this way attack at once
   (`casting::summons_attack`).
-- **FfH's terms** (`casting::ffh_value`): summons by their strength when an enemy is near, damage x10
+- **FfH's terms** (`casting::ffh_value`): summons by their attack rating (/ 10, x100 a unit,
+  `casting::summon_value`) when an enemy is near, damage x10
   per enemy in range (minus own and neutral units), added promotions by the caster's promotion
-  value, removed ones minus, unit conversion (new type's power - old), created building (its
+  value, removed ones minus, unit conversion (new type's `casting::unit_value`, attack power + half
+  the defense power + `iAIWeight`, minus the old's), created building (its
   building value), feature or improvement +10, dispel, population x50, gold cost -4 a gold,
   immobility, the caster's sacrifice (minus level x power), halved when resistable, + `iAIWeight`.
   A spell none of whose terms apply and whose `iAIWeight` is 0 is worth 0 and is never cast by
