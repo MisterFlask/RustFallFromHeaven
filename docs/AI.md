@@ -5216,11 +5216,10 @@ its loan general is fighting. None of this runs in the default game, so it moves
   (Kuriotates settlements without the research collapse: +54 legacy score, t 2.3, over 80 games;
   possibly superseded by `civs/kuriotates.rs`). (Status 2026-12-10: neither branch is on origin
   any more; `odds.rs` exists on no branch the repository holds.)
-- Victories: nearly every decided game is a cultural victory. The Tower of Mastery needs 16
-  manas, which the AI neither seeks in trades nor conquers for (and it does not pursue the Tower
-  any more, the owner's decision); Great Prophets lightbulb instead of building the six altar
-  stages; domination needs two thirds of the land and the siege operations take about one city
-  per war; the religious victory (80% of the world's people) is not pursued.
+- Victories: nearly every decided game is a cultural victory. Domination needs two thirds of the
+  land and the siege operations take about one city per war. (Since 2026-12-06 the Tower of
+  Mastery, the Altar and the religious victory are no victories: the Armageddon ending replaced
+  them, docs/ARMAGEDDON_ENDING.md; the AI's part is "The Armageddon ending" above.)
 - Casters ("Spellcasting"): a small corps by role and mana nodes on our raw mana (round 7a).
   Magic leaders beeline Sorcery after the economy's tier 2, keep a caster for every four field
   units once they have it, and count their Mages in their wars ("Magic civilizations"); opening

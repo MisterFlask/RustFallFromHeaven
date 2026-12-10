@@ -189,8 +189,8 @@ went wrong", below.)
   nobody has summoned him. The Tower and the final Altar each add 20 to the counter when built.
   The Infernals, the Sheaim and the Contract's civilization can raze their own cities. The turn
   limit is the doom clock plus the timer (400 turns at Normal, 268 Quick; FFH2: 690 and 480),
-  and at it the Elohim win if in the game, else the highest score. The AI does not know the
-  ending yet: its Tower and Altar estimates are silent.
+  and at it the Elohim win if in the game, else the highest score. The AI plays the ending
+  since 2026-12-07 (`ffh-ai` `ending.rs`; docs/AI.md, "The Armageddon ending").
 - **Quick is the default game speed** (the owner's decision, 2026-12-04): a new game, the
   new-game screen, `ffh` (`stats`, `autoplay`, `bench`), `ffh-stress` and the soak start at
   `GAMESPEED_QUICK` (FFH2's default was Normal) unless a speed is given (`--speed`, the screen's

@@ -11,7 +11,7 @@ The owner's direction (2026-11-29): "game plan is to give them both in or out of
 functionality based on specific promotion, same with recon units". Decided and built with it:
 mages and recon units are army units (docs/ARMIES.md, "Army units"). Not designed yet: which promotions,
 what each gives in a battle and what on the map, and what a unit without them does (the
-Apprentice, docs/EARLY_UNITS.md "Tier-1 roots", is the mage with none: the magic bolt only). The
+Mystic (`UNIT_APPRENTICE`), docs/EARLY_UNITS.md "Tier-1 roots", is the mage with none: the magic bolt only). The
 Scout's bonus against adepts and disciples is on the unit type today; it may become one of those
 promotions.
 
