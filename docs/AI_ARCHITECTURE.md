@@ -556,6 +556,9 @@ Each is named in `valuation.rs`, stated in game terms, and listed here once buil
 - The civic hysteresis: the gain over the anarchy's cost required to switch.
 - The reserve turns below which gold's value starts to rise (Phase 4b, gold's function: the
   horizon, on the building and deal scales; `valuation::gold_points`).
+- `trade::GOLD_LAST_COIN_X` (4): the price of the last gold an AI gives in a deal before its
+  floor, in multiples of its spare gold's price (`trade::gold_give_cost`; docs/AI.md, "Resources
+  and gold").
 - A lasting food flow where the horizon cannot price it: an improvement's food (Phase 4b, workers)
   is the flat building weight, every turn, at a cap too. Priced by the growths it brings within
   the horizon, or only until today's caps stop the city, it lost a sixth to a third of the

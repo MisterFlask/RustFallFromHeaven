@@ -52,7 +52,10 @@
 //! - **Static points** (`values::StaticValues::building_value`, read by research): a building's
 //!   worth from its data alone ([`STATIC_YIELD_WEIGHTS`], [`STATIC_YIELD_MODIFIER_WEIGHTS`]).
 //! - **Deal points** (`trade::deal_val`, `prices.rs`): a gold in a deal, in percent of its face
-//!   value ([`gold_deal_percent`]: 200% for a gold worth a beaker).
+//!   value ([`gold_deal_percent`]: 200% for a gold worth a beaker). One-off gold a player gives
+//!   costs it that percentage for its spare gold and more for the gold it needs, up to
+//!   `trade::GOLD_LAST_COIN_X` times at its floor, below which none is given
+//!   (`trade::gold_give_cost`).
 //!
 //! # Judgment parameters that remain (section 5.5)
 //!

@@ -1781,11 +1781,16 @@ it gets, negative for what it gives, per piece for gold and gold per turn, null 
 `Controller::trade_value`) and, for a lease (resources, gold per turn), `value_turns`, the turns
 the value counts; `refusal`, on an item the AI gives, the rule by which it refuses it at any
 price (the screen greys it); `value_note`, how the value is made up (`Settler 220 + 100 turns x
-41 a turn (production 14, commerce 25, food surplus 2).`; for maps, the plots not seen).
+41 a turn (production 14, commerce 25, food surplus 2).`; for maps, the plots not seen; for
+the AI's gold, how it prices it: `Spare gold: 265, at 177% each. Their reserve: 35, at 177%
+rising to 708% at its last gold.`). The gold an AI gives is not worth the same per piece at
+every amount (docs/AI.md, "Resources and gold"); a gold row offers either side's whole gold.
 `trade_answer {with, give, get}` answers what `propose_deal` with those items
 would get now: `accept`, `margin` (what the AI gets minus what it gives, when value decides)
 and `why` (the rule, when one decides; a deal `propose_deal` refuses outright is refused with
-its error); `accept` is null for a human.
+its error); `accept` is null for a human. When the deal asks the AI for gold, `gold` is
+`{value, note}` for that amount (`-623`, `623: 265 spare at 177%, 35 of their reserve at
+177-708%.`), which the screen shows on the gold row and counts in the deal's total.
 
 ### Crusades
 

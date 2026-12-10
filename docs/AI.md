@@ -1918,13 +1918,13 @@ after it recovers. One vassal was released in the 24 fresh games; telemetry reco
 
 **Resources and gold (`trade.rs`).** The AI also trades resources (bonuses) and gold -- a port of
 the base game's `CvPlayerAI` trade valuation (`AI_bonusTradeVal`, `AI_bonusTrade`, `AI_dealVal`,
-`AI_goldTradeValuePercent`/`AI_goldPerTurnTradeVal`, `AI_maxGold(PerTurn)Trade`). The value of
+`AI_goldTradeValuePercent`/`AI_goldPerTurnTradeVal`). The value of
 *holding* a resource is ffh-core's already-ported `player_ai_bonus_val` (happiness/health,
 unit/building enablement, the FfH mana and evil-resource terms); `trade.rs` is the trade layer on
 top: a resource's trade value (scaled by the smaller of the two empires, the data
 `AITradeModifier`, over a treaty's length), a deal's total gold-equivalent value (`deal_val`, techs
 via the research-cost proxy since `AI_techTradeVal` is unported), gold valuation (worth more when
-broke) and the gold caps (a research buffer plus an already-traded-to limit), and the give-refusal
+broke), the price of the gold it gives (below), and the give-refusal
 (`bonus_trade_denial`: never to our worst enemy, nor a resource they already have, nor a strategic /
 happiness / health resource to a civ we do not like enough -- one step more generous toward a civ
 of our alignment or favourite religion). `consider_offer` (`judge_offer`) values a deal of
@@ -1960,6 +1960,28 @@ and the refusal its reason, the trade screen's `value_note` and `refusal`), or i
 - **Maps** (either side, in `deal_val`): 5 a land plot and 1 a water plot the receiver has not
   seen, over 10.
 - **Permanent alliance**: refused.
+
+**One-off gold it gives** costs what the gold costs it, when that is more than its worth to the
+receiver (`trade::give_val`, in every branch of `judge_offer` that values what it gives: a demand,
+a peace, a war bribe, any other deal; and `item_value`). Its treasury above its floor
+(`ext::gold_floor`, the Khazad's vault level) splits into a need band and spare gold. The need,
+`trade::gold_need`, is max(30 + 5 a city + deficit x horizon, gold target - floor): the spenders'
+reserve (`empire::hurry`, `cards_economy::reserve`) plus the deficit paid over the horizon (the
+reserve `valuation::gold_points_of` reads), or the gold it saves toward. Spare gold costs
+`gold_trade_value_percent` of face; a coin of the band costs more the deeper it lies, its price
+rising linearly from that percentage at the band's top to `GOLD_LAST_COIN_X` (4) times it at the
+floor (`trade::gold_give_cost`, integer: for coins from depth a to b of a band of n,
+`pct x ((b - a) + 3 x (b^2 - a^2) / 2n) / 100`). Gold below the floor is not for sale ("gold they
+keep"). Gold it receives is still priced at its own percentage (`deal_val`): the giver's needs are
+not the receiver's to price. Its own deals pay what that price affords (`trade::gold_affordable`,
+the most gold costing at most the budget, in multiples of `DIPLOMACY_VALUE_REMAINDER`): a peace
+tribute pays the gold worth the gap to the winner or the gold that costs the loser the gap (a
+human loser is asked for the gap, at most the gold it has: it answers for itself), a war
+bribe likewise for the bribee's price, and a resource is bought with gold only when the gold costs
+the buyer no more than the resource is worth to it (plus the rounding). This replaced the C++ cap
+`AI_maxGoldTrade` on 2026-12-10 (docs/AI_LOG.md, "The price of the gold an AI gives"); the
+trade screen offers the whole treasury of either side, and the AI's answer prices it. Gold per
+turn is unchanged: a flow, priced by `gold_deal_percent`, which already rises with the deficit.
 
 None of these kinds is paid with a lease (a resource, gold per turn: either side may cancel it
 after `peace_treaty_length` turns): a deal with one on the other side is refused ("no lease in
@@ -2057,8 +2079,10 @@ declarations flat (285 -> 286, so bribes organise dogpiles onto existing wars ra
 ones); and more games resolve with a genuine victory before the turn cap (8/16 -> 11/16, domination
 wins 1 -> 2). The audit refuted the two risks: the winning team is unchanged in 15/16 seeds and the
 most-bribed civ never snowballs (bribe + tribute income is too small to move outcomes -- leader
-world-share barely moves, 42.8% -> 43.7%), and bribers cannot bankrupt themselves (`max_gold_trade`
-caps the gold under treasury with a deficit buffer, payment is tech-first, and an offer is made only
+world-share barely moves, 42.8% -> 43.7%), and bribers cannot bankrupt themselves (then the cap
+`max_gold_trade` kept the gold under the treasury less a deficit buffer; since 2026-12-10 the
+briber pays only the gold whose price to it, rising through the gold it needs and closed below its
+floor, is within the bribe's price, `trade::gold_affordable`; payment was tech-first, and an offer is made only
 when the payment is worth over three quarters of the price) -- in practice the bribers are the
 *winners*, converting gold into a decisive second front (seed 5: the dogpile cuts the target from 13
 cities to 2 and the briber-side winner closes out by domination 64 turns early). No new saved state;

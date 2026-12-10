@@ -21,6 +21,7 @@ import { S, dname, tname, teamName, tradeItemLabel, tradeRefusal, DUAL_ITEMS, me
 import { h, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { infoTip, partsList } from "./infotips.js";
+import { tip } from "./tips.js";
 import { run } from "./commands.js";
 import { openTroops, troopsLabel } from "./crusade.js";
 import { openVassals } from "./vassals.js";
@@ -419,6 +420,9 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
     return null;
   };
   const summary = h("div.trade-summary", { hidden: true });
+  // The value shown for the gold they give: the answer replaces its per-gold value with the value
+  // of the amount asked (the leader's price of its gold rises with the amount).
+  let theirGold = null;
   // A gift's lines: what they recorded of your gifts, this gift, the relations after it, the tiers
   // (the engine's `steps`, `[threshold, relations]` increasing: the highest at or under the total
   // gives the relations).
@@ -450,12 +454,13 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
     // Only your side: a gift; only theirs: a demand (the trade query's `tribute`); else a trade.
     const mode = deal.troops ? "trade" : !get.length ? "gift" : !give.length ? "demand" : "trade";
     const tr = t.tribute;
-    const lines =
+    const linesOf = (requested) =>
       mode === "gift"
         ? giftLines(tr, offered)
         : mode === "demand"
           ? [h("div", `This would ask for: ${requested}.`)]
           : [h("div", `Total offered: ${offered}`), h("div", `Total requested: ${requested}`)];
+    let lines = linesOf(requested);
     summary.dataset.mode = mode;
     summary.replaceChildren(...lines);
     summary.hidden = false;
@@ -469,6 +474,17 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
       return;
     }
     if (ask !== asked || m.closed || r.accept === null || r.accept === undefined) return;
+    // The gold asked of them, at its value for the amount (the answer's `gold`).
+    const goldIt = t.they_give.find((it) => tname("TradeableItem", it.item) === "TRADE_GOLD" && deal.get.has(keyOf(it)));
+    if (r.gold && goldIt) {
+      const v = r.gold.value;
+      requested += points(goldIt, deal.get.get(keyOf(goldIt)).data) - (v ?? 0);
+      lines = linesOf(requested);
+      if (theirGold) {
+        theirGold.textContent = v === null || v === undefined ? "refused" : signed(v);
+        tip(theirGold, r.gold.note ?? (v === null || v === undefined ? "Refused." : null));
+      }
+    }
     const answer = h("div", { "data-answer": r.accept ? "accepted" : "refused" }, "This proposal will be ", h(r.accept ? "b.good" : "b.warn", r.accept ? "accepted" : "refused"), ".");
     const reason = r.why ? h("div.dim", `Reason: ${r.why}.`) : null;
     if (mode === "gift") summary.replaceChildren(...[...lines, answer, r.accept ? null : reason].filter(Boolean));
@@ -497,6 +513,7 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
               const why = it.refusal ? it.refusal : refusal ? `${refusal.twin ? "the other side refuses: " : ""}${dname("DenialType", refusal.denial)}` : "";
               const label = isGold(it) ? `${tradeItemLabel({ ...it, data: 0 })} (up to ${it.max})` : tradeItemLabel(it);
               const value = h("span.trade-value", { class: !hasValue(it) ? "none" : it.value > 0 ? "plus" : "minus", tip: valueTip(it) }, valueText(it, deal[mapKey].get(k)));
+              if (mapKey === "get" && tname("TradeableItem", it.item) === "TRADE_GOLD") theirGold = value;
               const row = h(
                 "div.trade-item",
                 { class: on ? "on" : "", "data-item": tname("TradeableItem", it.item), "data-data": it.data, tip: itemTip(it) },

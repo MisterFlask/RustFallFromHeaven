@@ -316,6 +316,10 @@ impl Controller for Ai {
     }
 
     fn trade_refusal(&self, g: &Game, p: PlayerId, other: PlayerId, item: &TradeData) -> Option<String> {
+        // Gold, all of it below our floor: none is for sale.
+        if item.item_type == TradeableItem::TRADE_GOLD {
+            return (g.players[p].gold > 0 && trade::gold_give_cost(g, p, 1).is_none()).then(|| trade::GOLD_KEPT.to_string());
+        }
         match prices::give_price(g, p, other, item)? {
             Err(why) => Some(why.to_string()),
             Ok(_) => None,
@@ -329,6 +333,9 @@ impl Controller for Ai {
         }
         if p_gets {
             return None;
+        }
+        if item.item_type == TradeableItem::TRADE_GOLD {
+            return trade::gold_give_note(g, p, other, item.data);
         }
         prices::give_note(g, p, other, item)
     }

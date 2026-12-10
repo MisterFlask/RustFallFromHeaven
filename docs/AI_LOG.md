@@ -32,6 +32,57 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The price of the gold an AI gives (2026-12-10; the owner's decision, kept)
+
+**Why.** `trade::max_gold_trade` (C++ `AI_maxGoldTrade`) was a hack: the AI priced gold in a deal
+at a flat percentage of the amount (`gold_trade_value_percent`), so the last coin of its treasury
+cost it what the first did, and a cap (population x turns known x the leader's percentage, less
+what it had already given that rival, less 12 turns of its deficit) patched that. The cap bound
+only the deals the AI built (a peace tribute, a war bribe, a resource bought with gold);
+`diplomacy::judge_offer`, which judges a human's proposal, took the flat price with no cap, so a
+human could buy an AI's whole treasury, its reserve included, at the price of its spare gold.
+
+**The rule** (docs/AI.md, "Resources and gold"; ffh-ai only, no saved state). The treasury above
+the floor (`ext::gold_floor`) splits into a need band, `trade::gold_need` = max(30 + 5 a city +
+deficit x horizon, gold target - floor), and spare gold above it. Spare gold costs the giver the
+flat percentage; a coin of the band costs more the deeper it lies, linearly up to
+`GOLD_LAST_COIN_X` = 4 times at the floor (`trade::gold_give_cost`); gold below the floor is not
+for sale ("gold they keep"). `trade::give_val` counts the gold the AI gives at the larger of its
+worth to the receiver and its cost to the giver, in all four branches of `judge_offer` that value
+what it gives (a demand, a peace, a war bribe, any other deal) and in `item_value` (the trade
+screen, which now shows the value of the amount on the table with its make-up). The cap is gone;
+the AI's own deals pay what that price affords (`trade::gold_affordable`): a tribute the gold
+worth the gap to the winner or the gold that costs the loser the gap (a human loser is asked
+for the gap, at most the gold it has), a bribe likewise, and a
+resource bought with gold only when that gold costs the buyer no more than the resource is worth
+to it. Gold per turn is unchanged (a flow priced by `gold_deal_percent`, which rises with the
+deficit). The trade screen keeps the legal maximum (the whole treasury); what an AI gives is its
+answer.
+
+**Measured at the firings** (the dev set of `perf_ab.py`, D1-D4, 8/12/6/10 civs, 300-400 turns;
+all eight games ended by victory at turns 227-232; base 17345930 with the same `gold_give`
+telemetry added at the cap, against this change; each payment the AI builds is a `gold_give`
+decision, `_full` when it pays what the deal asks, `_cut` when less, `_none` when nothing):
+
+| | base (cap) | new (price) |
+|---|---|---|
+| peace tributes built: full / cut / none | 13 / 134 / 28 | 6 / 167 / 21 |
+| resource buys built: full / cut / none | 82 / 304 / 105 | 71 / 0 / 495 |
+| war bribes built: full / cut / none | 3 / 434 / 63 | 1 / 511 / 30 |
+| gold in built bribes (cut) | 24,090 (55 a firing) | 37,880 (74 a firing) |
+| deals made: peace with gold | 9 (449 gold) | 12 (936 gold) |
+| deals made: resource bought with gold | 7 (630 gold) | 13 (1,270 gold) |
+| deals made: war bribe | 0 | 1 (230 gold) |
+| deals made: gold gifts and demands | 41 (1,786 gold) | 41 (1,736 gold) |
+| AI treasuries at 0 with a negative rate (10-turn snapshots) | 7 of 1,220 | 6 of 1,238 |
+
+The cap cut almost every bribe and tribute the AI built, and 304 resource offers, which went out
+short of the seller's price and were refused. Under the price the bribes and tributes are still
+mostly cut (a bribe's price is usually more than its spare gold buys), but less deeply; a
+resource offer is now made at the seller's price or not at all (495 not made), and twice as many
+were bought. Treasuries are no more often broke. No surprise to debug: the gold moved by deals is
+small against the treasuries (a few thousand gold over eight games). Kept on the owner's decision.
+
 ## Spells without micromanagement (2026-12-08; rules change, AI kept reasonable)
 
 Rules change (docs/PORTING.md, "Spells without micromanagement"); not gated on AI performance and

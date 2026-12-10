@@ -828,11 +828,14 @@ fn hire_war_ally(g: &mut Game, p: PlayerId, bribee: PlayerId, plan: &crate::vict
     }
     let Some((target, _)) = best else { return };
     let our_val = declare_war_trade_val(g, team, target, bribee_team) as i64;
-    // Payment: gold worth our price to the bribee, as much as we hand over.
+    // Payment: gold worth our price to the bribee, at most the gold that costs us that price
+    // (`trade::gold_affordable`).
     let pct = crate::trade::gold_trade_value_percent(g, p).max(1) as i64;
     let mut ours: Vec<TradeData> = Vec::new();
     let mut their_val: i64 = 0;
-    let gold = ((our_val * 100 / pct) as i32).min(crate::trade::max_gold_trade(g, p, bribee));
+    let wanted = (our_val * 100 / pct) as i32;
+    let gold = wanted.min(crate::trade::gold_affordable(g, p, our_val));
+    crate::trade::tel_gold_give(g, p, "war_bribe", wanted, gold);
     if gold > 0 {
         their_val += gold as i64 * pct / 100;
         ours.push(crate::trade::gold_item(gold));
@@ -1499,6 +1502,8 @@ pub fn consider_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeD
 /// embargo, peace with a third party) costs its price, added to our side of the deal; one it
 /// refuses at any price (a permanent alliance, a city it keeps, ...) refuses the deal with that
 /// reason. Outside the vassal branches, any other kind this function does not judge is refused.
+/// One-off gold we give counts at what it costs us when that is more than its worth to `from`
+/// ([`crate::trade::give_val`]); gold below our floor refuses the deal ("gold they keep").
 /// Items of any kind on `from`'s side are taken at what [`crate::trade::deal_val`] gives them (0
 /// for a city, a civic and the like: a gift of a city is still a gift; maps at their value). A
 /// city is not given on demand, one city a deal, none of these kinds for a lease; in a peace treaty
@@ -1595,7 +1600,10 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         if has(we_give, TradeableItem::TRADE_CITIES) {
             return no("cities are not given on demand");
         }
-        let asked = crate::trade::deal_val(g, from, p, we_give, false, 1) as i64 + extra;
+        let asked = match crate::trade::give_val(g, p, from, we_give) {
+            Ok(v) => v + extra,
+            Err(why) => return no(why),
+        };
         // A request that costs us nothing (a civic change without anarchy, ...) is no demand.
         if asked == 0 && we_give.iter().all(|t| crate::prices::is_give_kind(t.item_type)) {
             return OfferVerdict { accept: true, margin: Some(0), why: Some("no cost to them".into()) };
@@ -1733,7 +1741,11 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         // `AI_dealVal`/`AI_considerOffer`, CvPlayerAI.cpp:6815, 7057). A deal that pays us at least
         // what we give away -- a winner's reparations, or a loser sweetening the peace -- is taken.
         let their_v = end_war_val_seen(g, team, their_team) + crate::trade::deal_val(g, p, from, they_give, false, 1);
-        let our_v = end_war_val_seen(g, their_team, team) as i64 + crate::trade::deal_val(g, from, p, we_give, false, 1) as i64 + extra;
+        // What we give: gold at its price to us when that is more (`trade::give_val`).
+        let our_v = match crate::trade::give_val(g, p, from, we_give) {
+            Ok(v) => end_war_val_seen(g, their_team, team) as i64 + v + extra,
+            Err(why) => return no(why),
+        };
         let margin = their_v as i64 - our_v;
         // A city is ceded for peace itself: its price is set against what peace is worth to us
         // beyond what it is worth to them, never against their tribute (a treaty would then be a
@@ -1819,7 +1831,10 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         }
         // (Target nukes: FfH 0.41 has none, and the briber is at war with the target anyway.)
         let theirs = crate::trade::deal_val(g, p, from, they_give, false, 1);
-        let ours = crate::trade::deal_val(g, from, p, we_give, false, 1) as i64 + extra;
+        let ours = match crate::trade::give_val(g, p, from, we_give) {
+            Ok(v) => v + extra,
+            Err(why) => return no(why),
+        };
         return on_value(theirs as i64 - ours);
     }
     if all(they_give, TradeableItem::TRADE_DEFENSIVE_PACT) && all(we_give, TradeableItem::TRADE_DEFENSIVE_PACT) {
@@ -1841,8 +1856,10 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
             .any(|t| matches!(t.item_type, TradeableItem::TRADE_RESOURCES | TradeableItem::TRADE_GOLD | TradeableItem::TRADE_GOLD_PER_TURN))
     };
     let theirs = crate::trade::deal_val(g, p, from, they_give, false, 1) as i64;
-    let ours = crate::trade::deal_val(g, from, p, we_give, false, 1) as i64 + extra;
-    if theirs > 0 || ours > 0 || tradeable(they_give) || tradeable(we_give) {
+    // What we give: gold at its price to us when that is more (`trade::give_val`); gold we keep
+    // refuses the deal once the rules below have spoken.
+    let ours = crate::trade::give_val(g, p, from, we_give).map(|v| v + extra);
+    if theirs > 0 || ours.map_or(true, |v| v > 0) || tradeable(they_give) || tradeable(we_give) {
         if crate::trade::is_gold_deal(they_give) && crate::trade::is_gold_deal(we_give) {
             return no("gold for gold");
         }
@@ -1852,7 +1869,10 @@ pub fn judge_offer(g: &Game, p: PlayerId, from: PlayerId, they_give: &[TradeData
         if let Some(why) = refused_bonus() {
             return no(why);
         }
-        return on_value(theirs - ours);
+        return match ours {
+            Ok(ours) => on_value(theirs - ours),
+            Err(why) => no(why),
+        };
     }
     no("these items are not traded")
 }
@@ -2090,6 +2110,8 @@ mod tests {
         assert!(!v.accept && v.why.as_deref().is_some_and(|w| w.contains("1.5 times")), "{v:?}");
         g.players[them].power = 300;
         let tier = g.gift_tier();
+        // Spare gold beyond what is asked below: what it needs would be dearer.
+        g.players[us].gold = g.players[us].gold.max(8 * tier + 500);
         assert_eq!(max_extorted(&g, us, them), Ok(4 * tier), "twice its power beyond: four tiers");
         let asked = crate::trade::deal_val(&g, them, us, &gold(10), false, 1);
         let v = judge_offer(&g, us, them, &[], &gold(10), false);
@@ -2224,5 +2246,57 @@ mod tests {
         let bonus = g.d.t::<BonusType>("BONUS_WINE").i();
         let v = judge_offer(&g, us, them, &gold(400), &[td(TradeableItem::TRADE_RESOURCES, bonus)], false);
         assert!(v.accept, "{v:?}");
+    }
+
+    /// The gold the AI gives costs it what it needs it for (`trade::give_val`): asked for all its
+    /// gold for a resource worth that gold's flat price, it refuses; for its spare gold, it
+    /// accepts.
+    #[test]
+    fn gold_it_needs_costs_more_than_spare_gold() {
+        let (mut g, us, them) = neighbours(43);
+        g.players[them].alignment = g.players[us].alignment;
+        let wine = td(TradeableItem::TRADE_RESOURCES, g.d.t::<BonusType>("BONUS_WINE").i());
+        let worth = crate::trade::deal_val(&g, us, them, std::slice::from_ref(&wine), false, 1) as i64;
+        let pct = crate::trade::gold_trade_value_percent(&g, us) as i64;
+        // A treasury whose flat price is the resource's worth.
+        g.players[us].gold = (worth * 100 / pct) as i32;
+        let (all, need) = (g.players[us].gold, crate::trade::gold_need(&g, us));
+        assert!(need > 0 && all > need + 10, "a need band and spare gold: {all} {need}");
+        assert!(all as i64 * pct / 100 <= worth);
+        let v = judge_offer(&g, us, them, std::slice::from_ref(&wine), &gold(all), false);
+        assert!(!v.accept && v.margin.is_some_and(|m| m < 0), "all its gold: {v:?}");
+        let spare = all - need;
+        assert!(crate::trade::deal_val(&g, them, us, &gold(spare), false, 1) as i64 <= worth);
+        let v = judge_offer(&g, us, them, std::slice::from_ref(&wine), &gold(spare), false);
+        assert!(v.accept, "its spare gold: {v:?}");
+        // On demand too: the gold it needs is dearer.
+        assert!(crate::trade::give_val(&g, us, them, &gold(all)).unwrap() > crate::trade::deal_val(&g, them, us, &gold(all), false, 1) as i64);
+    }
+
+    /// Gold below a civilization's floor (the Khazad's vault level) is not for sale, whatever is
+    /// offered for it.
+    #[test]
+    fn the_khazad_keep_their_vault_gold() {
+        let mut g = crate::testkit::one_landmass_game_with(47, &["CIVILIZATION_KHAZAD"]);
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let (t0, t1) = (g.players[us].team, g.players[them].team);
+        g.team_meet(t0, t1, false);
+        g.player_init_city(us, 4, 5, true, true);
+        g.player_init_city(them, 12, 5, true, true);
+        for t in [t0, t1] {
+            g.teams[t].gold_trading_count += 1;
+        }
+        g.players[them].alignment = g.players[us].alignment;
+        g.players[us].gold = 520;
+        g.players[them].gold = 5000;
+        let floor = crate::ext::gold_floor(&g, us);
+        assert_eq!(floor, 500, "the top vault level: 500 a city");
+        let wine = td(TradeableItem::TRADE_RESOURCES, g.d.t::<BonusType>("BONUS_WINE").i());
+        let v = judge_offer(&g, us, them, std::slice::from_ref(&wine), &gold(30), false);
+        assert!(!v.accept && v.why.as_deref() == Some(crate::trade::GOLD_KEPT), "{v:?}");
+        let v = judge_offer(&g, us, them, std::slice::from_ref(&wine), &gold(20), false);
+        assert!(v.why.as_deref() != Some(crate::trade::GOLD_KEPT), "above the floor it is priced: {v:?}");
+        assert_eq!(crate::trade::item_value(&g, us, them, &gold(30)[0], false), None);
+        assert_eq!(crate::trade::gold_affordable(&g, us, 1_000_000), 20);
     }
 }

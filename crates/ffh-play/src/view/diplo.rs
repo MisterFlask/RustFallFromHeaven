@@ -5,9 +5,10 @@
 //! turn, maps, vassal, open borders, defensive pact, permanent alliance, at war a peace treaty
 //! and capitulation, then techs, resources, cities, and for an AI side peace, war and embargo
 //! with third teams, civics and religions), each item greyed when `getTradeDenial` refuses it.
-//! Gold and gold per turn are amounts up to the side's maximum (`AI_maxGoldTrade`,
-//! `AI_maxGoldPerTurnTrade`: for a human its gold and its gold rate; for an AI the C++ AI's own
-//! limits are not ported, so the same bounds apply). The C++ AI's denials are not ported either
+//! Gold and gold per turn are amounts up to the side's legal maximum (its gold; for gold per
+//! turn `AI_maxGoldPerTurnTrade`'s human formula), for an AI side too: what an AI gives is its
+//! accept or refuse (ffh-ai prices the gold it gives by what it costs it), never a limit of the
+//! screen. The C++ AI's denials are not ported either
 //! (ffh-core reads them as "no denial" except the rules-based ones); whether an AI accepts is its
 //! controller's `consider_offer`. Each item carries the points the AI puts on it
 //! (`Controller::trade_value`), and [`trade_answer`] tells what a deal would get before it is
@@ -81,7 +82,7 @@ pub fn trade_table(g: &Game, from: PlayerId, to: PlayerId) -> Vec<TradeData> {
     out
 }
 
-/// The most gold `from` can give `to` (`AI_maxGoldTrade`: a human's gold; see the module docs).
+/// The most gold `from` can give `to`: its gold (see the module docs).
 pub fn max_gold(g: &Game, from: PlayerId, _to: PlayerId) -> i32 {
     g.players[from].gold.max(0)
 }
@@ -295,7 +296,9 @@ fn tribute_json(g: &Game, ai: PlayerId, h: PlayerId) -> Json {
 /// `trade_answer {with, give, get}`: what `with` answers if the human proposes this deal now (the
 /// diplomacy screen shows it while the deal is put together): `accept`, and the `margin` and
 /// `why` of its judgement (`Controller::judge_offer`). A deal `propose_deal` refuses outright is
-/// refused with that refusal as `why`; a human's answer is not known (`accept` null).
+/// refused with that refusal as `why`; a human's answer is not known (`accept` null). When the
+/// deal asks `with` for gold, `gold` is its value for that amount and its make-up (`value`,
+/// `note`: the trade query gives gold's value for one gold).
 pub fn trade_answer(v: &Viewer, with: PlayerId, give: &[TradeData], get: &[TradeData]) -> Result<Json, QueryErr> {
     let g = v.g;
     if !g.is_civ_player_slot(with) || with == v.h || g.player_is_barbarian(with) || !v.player_met(with) {
@@ -308,7 +311,22 @@ pub fn trade_answer(v: &Viewer, with: PlayerId, give: &[TradeData], get: &[Trade
         Ok(()) => g.controller(with).judge_offer(g, with, v.h, give, get),
         Err(e) => ffh_core::controller::OfferVerdict { accept: false, margin: None, why: Some(e.detail()) },
     };
-    Ok(crate::jobj! { "accept" => verdict.accept, "margin" => verdict.margin, "why" => verdict.why })
+    let mut j = crate::jobj! { "accept" => verdict.accept, "margin" => verdict.margin, "why" => verdict.why };
+    // The gold the deal asks of `with`: its value for the amount on the table (an AI's price
+    // of its gold rises with the amount), negative as the trade query's values of what it gives.
+    let amount: i32 = get.iter().filter(|t| t.item_type == TradeableItem::TRADE_GOLD).map(|t| t.data).sum();
+    if amount > 0 {
+        let c = g.controller(with);
+        let item = item(TradeableItem::TRADE_GOLD, amount);
+        j.set(
+            "gold",
+            crate::jobj! {
+                "value" => c.trade_value(g, with, v.h, &item, false).map_or(Json::Null, |x| Json::from(-x)),
+                "note" => c.trade_note(g, with, v.h, &item, false),
+            },
+        );
+    }
+    Ok(j)
 }
 
 /// Troops (docs/CRUSADE.md, "Allied loans"), the crusades' item of the deal: a loan of

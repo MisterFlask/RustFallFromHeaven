@@ -91,6 +91,13 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **The AI prices the gold it gives instead of capping it** (the owner's decision, 2026-12-10;
+  ffh-ai, docs/AI.md "Resources and gold"): `AI_maxGoldTrade` is gone. The AI counts one-off gold
+  it gives at what it costs it: its spare gold at its deal percentage, the gold it needs dearer
+  the deeper the deal reaches into it (up to 4 times at its floor), none below its floor (the
+  Khazad's vault level). Its own tributes, war bribes and resource purchases pay what that price
+  affords, and a human's request for its gold is judged at that price. The trade screen offers
+  either side's whole treasury; gold per turn is unchanged. No rules change.
 - **The Battering Ram fights as a melee unit** (the owner's decision, 2026-12-09): in a formation
   battle it strikes twice from the front row and once from the middle or the rear, and prefers the
   front, as the melee units do; it used to bombard from the back (the siege engines' rows). It is

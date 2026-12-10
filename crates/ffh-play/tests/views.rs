@@ -678,6 +678,11 @@ theirs {theirs:?}");
             continue;
         }
         assert_eq!(accept, s.g.controller(ai).consider_offer(&s.g, ai, h, &give_items, &get_items), "{give_items:?} / {get_items:?}: {a}");
+        // The gold asked of the AI: its value for the amount (here 1, the table's per-gold value).
+        if let Some(g) = get.iter().find(|x| x.0.item_type == TradeableItem::TRADE_GOLD) {
+            let v = a.get("gold").and_then(|j| j.get("value")).and_then(Json::as_i64);
+            assert_eq!(v, g.1, "{a}");
+        }
         // (A demand's margin is the most the AI hands over less what is asked: not a sum.)
         match (a.get("margin").and_then(Json::as_i64).filter(|_| !give.is_empty()), &why) {
             (Some(margin), None) => {
