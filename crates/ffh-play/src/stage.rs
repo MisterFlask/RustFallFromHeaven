@@ -848,6 +848,21 @@ impl StagedEngagement {
 
 /// Writes a [`StagedEngagement`] into `dir` (a game directory).
 pub fn engagement(dir: &Path) -> Result<StagedEngagement, String> {
+    engagement_of(dir, "engagement", &[])
+}
+
+/// [`engagement`] with innate battle spells (docs/ENGAGEMENTS.md, "Battle spells"): the army's
+/// Archer holds Fire I and its first Axeman Enchantment I, so as the battle opens the Axeman casts
+/// Keen Edge and the Archer Firebolt, neither having a spell action. Saved as
+/// `engagement-innate`.
+pub fn engagement_innate(dir: &Path) -> Result<Json, String> {
+    let mut j = engagement_of(dir, "engagement-innate", &[(2, "PROMOTION_FIRE1"), (0, "PROMOTION_ENCHANTMENT1")])?.to_json();
+    j.set("stage", "engagement-innate");
+    Ok(j)
+}
+
+/// [`engagement`] saved as `kind`, the army's units (by index) holding the promotions `promote`.
+fn engagement_of(dir: &Path, kind: &str, promote: &[(usize, &str)]) -> Result<StagedEngagement, String> {
     use ffh_core::engagement::WarTest;
     let d = ffh_data::global();
     let mut s = duel_with(dir, 11, 4, None, &[])?;
@@ -875,12 +890,15 @@ pub fn engagement(dir: &Path) -> Result<StagedEngagement, String> {
         let (px, py) = (g.map.plots[p].x, g.map.plots[p].y);
         let units: Vec<UnitId> = kinds.iter().map(|n| g.player_init_unit(h, ty(n), px, py, None, None)).collect();
         if g.engage_attackers(h, p, city_plot, WarTest::AtWar).len() == units.len() && !g.engage_defenders(city_plot, h, &units, WarTest::AtWar).is_empty() {
+            for &(k, name) in promote {
+                g.unit_set_has_promotion(units[k], d.t::<PromotionType>(name), true);
+            }
             let army = g.army_form(h, &units)?;
             g.player_army_sync(h);
             // The scene's battle is the first of the save: the reports of the battles the starting
             // squads fought on the way here (docs/START.md) are not part of it.
             g.battle_reports.clear();
-            let paths = s.save("engagement").map_err(|e| format!("save: {e:?}"))?;
+            let paths = s.save(kind).map_err(|e| format!("save: {e:?}"))?;
             return Ok(StagedEngagement { save: paths.save, army, units, city, x: cx, y: cy, defenders, capital, turn: s.g.game_turn() });
         }
         for u in units {

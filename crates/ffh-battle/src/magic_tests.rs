@@ -293,3 +293,91 @@ fn an_opening_cast_comes_before_the_first_round() {
     assert_eq!((first.round, first.pass, first.actor, first.kind, first.spell), (0, 0, 2, K::Spell, Some(1)));
     assert_eq!(out.events.iter().filter(|e| e.round == 0).count(), 1);
 }
+
+/// An innate damage spell (a fighter that knows one but has no SPELL action): cast once, round 0,
+/// at its own magic in place of the pair's, then never again; its rows are its own.
+#[test]
+fn an_innate_damage_spell_is_cast_once_as_the_battle_opens() {
+    let mut bow = archer(Side::Attacker, 1, 2);
+    bow.innate = Some(Innate::Damage(Spell::battle(5, 120, Some(AttackPattern::Single)).at_magic(200)));
+    let f = battle(vec![bow, frontline(Side::Attacker, 1, 0), frontline(Side::Defender, 1, 0), archer(Side::Defender, 1, 2)]);
+    let out = run(&f, 4);
+    let casts: Vec<&Event> = out.events.iter().filter(|e| e.actor == 0 && e.kind == K::Spell).collect();
+    assert_eq!(casts.len(), 1, "{:?}", out.events);
+    let c = casts[0];
+    assert_eq!((c.round, c.pass, c.spell), (0, 0, Some(5)));
+    assert_eq!(out.events[0], *c, "the opening's first event");
+    // Its magic (200) against the target's magic defence (400), not the pair's magic (400).
+    let hit = &c.hits[0];
+    assert_eq!(hit.expected, f.expected_magic(0, hit.target as usize, K::Spell, 0, 0, Extra::Target, 120, Some(200)));
+    assert!(hit.expected < f.expected_at(0, hit.target as usize, K::Spell, 0, 0, Extra::Target, 120), "{hit:?}");
+    // After the opening it shoots, as its rows say.
+    assert!(out.events.iter().filter(|e| e.actor == 0 && e.round > 0).all(|e| e.kind == K::Shoot), "{:?}", out.events);
+}
+
+/// Both sides' innate damage spells fire at the opening, the faster first.
+#[test]
+fn both_sides_cast_their_innate_spells_the_faster_first() {
+    let innate = Some(Innate::Damage(Spell::battle(5, 100, Some(AttackPattern::Single)).at_magic(300)));
+    let mut att = archer(Side::Attacker, 1, 2);
+    att.innate = innate;
+    att.speed = 2;
+    let mut def = archer(Side::Defender, 1, 2);
+    def.innate = innate;
+    def.speed = 6;
+    let f = battle(vec![att, frontline(Side::Attacker, 1, 0), frontline(Side::Defender, 1, 0), def]);
+    let out = run(&f, 2);
+    let opening: Vec<(FighterIdx, K)> = out.events.iter().filter(|e| e.round == 0).map(|e| (e.actor, e.kind)).collect();
+    assert_eq!(opening, [(3, K::Spell), (0, K::Spell)]);
+}
+
+/// An innate charm or hex is cast with the casters' charms (round 0, at no action), once.
+#[test]
+fn an_innate_charm_is_cast_with_the_charms() {
+    let mut axe = frontline(Side::Attacker, 1, 0);
+    axe.innate = Some(Innate::Charm(9, BattleCharm { whole_side: true, damage: 20, ..BattleCharm::default() }));
+    let f = battle(vec![axe, frontline(Side::Attacker, 0, 0), frontline(Side::Defender, 1, 0)]);
+    let out = run(&f, 6);
+    let opening: Vec<&Event> = out.events.iter().filter(|e| e.round == 0).collect();
+    assert_eq!(opening.len(), 1, "{:?}", out.events);
+    assert_eq!((opening[0].actor, opening[0].kind, opening[0].spell), (0, K::Spell, Some(9)));
+    assert_eq!(opening[0].charmed, [0, 1]);
+    assert!(out.events.iter().filter(|e| e.actor == 0 && e.round > 0).all(|e| e.kind == K::Strike), "{:?}", out.events);
+}
+
+/// An innate heal heals the most hurt ally as the battle opens; with no ally hurt it does
+/// nothing (no event, no draw).
+#[test]
+fn an_innate_heal_heals_the_most_hurt_ally_or_does_nothing() {
+    let mut devout = frontline(Side::Defender, 1, 2);
+    devout.innate = Some(Innate::Heal(HealSpell { id: 11, pct: 60, pattern: AttackPattern::Single }));
+    let mut scratched = frontline(Side::Defender, 0, 0);
+    scratched.hp = 11_000;
+    let mut worst = frontline(Side::Defender, 1, 0);
+    worst.hp = 5_000;
+    let f = battle(vec![frontline(Side::Attacker, 1, 0), scratched.clone(), worst, devout.clone()]);
+    let out = run(&f, 8);
+    let opening: Vec<&Event> = out.events.iter().filter(|e| e.round == 0).collect();
+    assert_eq!(opening.len(), 1, "{:?}", out.events);
+    let e = opening[0];
+    assert_eq!((e.actor, e.kind, e.spell, e.target), (3, K::Heal, Some(11), Some(2)));
+    assert!(e.heal.is_some_and(|h| h.target == 2 && h.amount > 0), "{e:?}");
+    assert!(out.fighters[3].healed > 0);
+    // Nobody hurt: no event at the opening, and the battle draws as one without the heal.
+    let whole = battle(vec![frontline(Side::Attacker, 1, 0), frontline(Side::Defender, 0, 0), devout]);
+    let out = run(&whole, 8);
+    assert!(out.events.iter().all(|e| e.round > 0), "{:?}", out.events);
+    let mut plain = whole.clone();
+    plain.fighters[2].innate = None;
+    assert_eq!(run(&plain, 8).events, out.events);
+}
+
+/// A caster's own spell is unchanged: it has no innate spell, and its casts use the pair's magic.
+#[test]
+fn a_casters_spells_use_the_pairs_magic() {
+    let f = battle(vec![frontline(Side::Attacker, 1, 0), caster(Side::Attacker, 1, 2), frontline(Side::Defender, 1, 0), archer(Side::Defender, 1, 2)]);
+    let out = run(&f, 5);
+    assert!(out.events.iter().all(|e| e.round > 0), "no opening without charms or innate spells");
+    let hit = out.events.iter().find(|e| e.actor == 1 && e.kind == K::Spell).and_then(|e| e.hits.first()).unwrap();
+    assert_eq!(hit.expected, f.expected_at(1, hit.target as usize, K::Spell, 1, 1, Extra::Target, 100));
+}

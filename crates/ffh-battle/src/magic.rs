@@ -7,9 +7,11 @@
 //!   madness: the enemy fighter with the highest A, not a Sentinel nor an illusion, hits its own
 //!   side in the battle's first pass), unless the enemy side has a hex ward on the field (the
 //!   Abjurer); then the charms and hexes: each fighter on the field that knows one casts its first
-//!   (the highest tier, then the lower id), round 0, the faster first (ties: fighter order), at no
-//!   action, lasting the battle; then the opening casts (Contingency): each fighter with one casts
-//!   its damage spell once, round 0, in fighter order.
+//!   (the highest tier, then the lower id), or its innate charm or hex ([`Innate`]), round 0, the
+//!   faster first (ties: fighter order), at no action, lasting the battle; then the opening casts:
+//!   each fighter with an opening cast (Contingency) casts its damage spell once, and each with an
+//!   innate damage spell or heal casts it once (a heal on the most hurt ally, nothing when no ally
+//!   is hurt), round 0, the faster first (ties: fighter order).
 //! - **The battle's second pass** ([`Run::magic_pass`]): as it starts, a side with an Abjurer on
 //!   the field ends the enemy side's charms (they are not cast again), and the madness ends.
 //! - **An action** ([`Run::magic_skip`], [`Run::magic_kind`], [`Run::magic_summon`],
@@ -32,6 +34,7 @@
 //! is false while they are pending); they do not act and a side of illusions alone is down.
 
 use crate::types::{ActionKind, BattleCharm, Presence, RowActions, ROWS};
+use crate::Innate;
 
 use super::*;
 
@@ -210,13 +213,17 @@ impl<'a> Run<'a> {
                 self.s.mx.mad[foe.index()] = top;
             }
         }
-        // The charms and hexes, round 0: one a caster, the faster first, none in a battle that
-        // does not begin.
+        // The charms and hexes, round 0: one a caster (its first, else its innate one), the
+        // faster first, none in a battle that does not begin.
+        let charm_of = |i: usize| match f.fighters[i].innate {
+            Some(Innate::Charm(id, c)) => Some((id, c)),
+            _ => f.fighters[i].charms.first().copied(),
+        };
         if !f.side_down(&self.s, Side::Attacker) && !f.side_down(&self.s, Side::Defender) {
-            let mut casters: Vec<usize> = (0..f.len()).filter(|&i| self.s.on_field(i) && !f.fighters[i].charms.is_empty()).collect();
+            let mut casters: Vec<usize> = (0..f.len()).filter(|&i| self.s.on_field(i) && charm_of(i).is_some()).collect();
             casters.sort_by(|&x, &y| self.s.speed[y].cmp(&self.s.speed[x]).then(x.cmp(&y)));
             for h in casters {
-                let (id, c) = f.fighters[h].charms[0];
+                let Some((id, c)) = charm_of(h) else { continue };
                 let ev = Event {
                     round: 0,
                     pass: 0,
@@ -234,10 +241,43 @@ impl<'a> Run<'a> {
                 self.charm(h, id, c, ev);
             }
         }
-        // The opening casts, round 0.
-        for i in 0..f.len() {
-            if f.fighters[i].magic.opening_cast && self.s.on_field(i) && !f.side_down(&self.s, f.fighters[i].side.other()) {
-                self.act_kind(i, Some(ActionKind::Spell), rng);
+        // The opening casts, round 0, the faster first: Contingency's and the innate damage spells
+        // and heals.
+        let opens = |i: usize| f.fighters[i].magic.opening_cast || matches!(f.fighters[i].innate, Some(Innate::Damage(_) | Innate::Heal(_)));
+        let mut openers: Vec<usize> = (0..f.len()).filter(|&i| opens(i)).collect();
+        openers.sort_by(|&x, &y| self.s.speed[y].cmp(&self.s.speed[x]).then(x.cmp(&y)));
+        for i in openers {
+            if !self.s.on_field(i) {
+                continue;
+            }
+            match f.fighters[i].innate {
+                Some(Innate::Heal(hs)) => {
+                    // The most hurt ally; nothing when none is hurt.
+                    if let Some(t) = f.heal_target(&self.s, i) {
+                        let ev = Event {
+                            round: 0,
+                            pass: 0,
+                            actor: i as FighterIdx,
+                            kind: ActionKind::Heal,
+                            spell: Some(hs.id),
+                            target: None,
+                            hits: Vec::new(),
+                            heal: None,
+                            knocked: None,
+                            note: None,
+                            entered: Vec::new(),
+                            charmed: Vec::new(),
+                        };
+                        self.heal(i, t, hs.pct, hs.pattern, ev, rng);
+                    }
+                }
+                Some(Innate::Damage(sp)) if !f.side_down(&self.s, f.fighters[i].side.other()) => {
+                    self.act_cast(i, Some(ActionKind::Spell), Some(sp), rng);
+                }
+                _ if f.fighters[i].magic.opening_cast && !f.side_down(&self.s, f.fighters[i].side.other()) => {
+                    self.act_kind(i, Some(ActionKind::Spell), rng);
+                }
+                _ => {}
             }
         }
     }

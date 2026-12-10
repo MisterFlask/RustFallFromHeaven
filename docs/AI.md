@@ -2886,6 +2886,11 @@ turn, to move casters and to promote them:
   combat caster, which marches with the army, and one with a damage spell in battle
   (`Game::unit_engage_spell`) a damage caster, which the war gate counts ("War with Mages" below). The Arcane Barge's Fireball (the missile) is
   cast as FfH's AI casts summons.
+  Innate spells (2026-12-10; docs/ENGAGEMENTS.md, "Battle spells": a unit of magic 0 that knows a
+  battle spell casts one as the battle opens) need no AI decision and reach the AI's attack
+  decisions through the rules' forecast; no valuation counts them (a Firebow, a Radiant Guard or a
+  Fire II golem is valued as its rows; a unit with an innate spell is not a combat or damage caster,
+  `Game::unit_engage_battle_spells` and `unit_engage_spell` being empty without SPELL rows).
 - **Summons spent** (`casting::summon_target`, once switch `SUMMON_SPEND`; More Naval AI's
   `AI_summonAttackMove`, which attacks at any odds): a temporary summon that will be gone before it
   could act again (duration 1: every summon on the turn it is cast; an Einherjar or Pit Beast a

@@ -696,23 +696,12 @@ impl GameData {
     /// the strongest; its charms and hexes (`battle_charm`), all but those of a lower
     /// [`Self::spell_tier`] than its damage spell, the highest tier first, then by id.
     pub fn engage_battle_spells(&self, unit_type: UnitType, has_promotion: impl Fn(PromotionType) -> bool, religion: Option<ReligionType>) -> BattleSpells<SpellType> {
-        let info = &self.units[unit_type];
         let mut out = BattleSpells::default();
         // Its battle magic (docs/CARDS.md): the spells its promotions teach (`battle_spell`),
         // whatever their own prerequisites, and whether it casts damage spells only.
         let magic = self.unit_battle_magic(unit_type, &has_promotion);
-        // (Only the spells of a kind picked below: `battle_spells`, in id order like every spell.)
-        for &s in &self.battle_spells {
+        for s in self.known_battle_spells(unit_type, &has_promotion, religion) {
             let spell = &self.spells[s];
-            let meets = spell.promotion_prereq1.map_or(true, &has_promotion)
-                && spell.promotion_prereq2.map_or(true, &has_promotion)
-                && spell.unit_prereq.map_or(true, |t| t == unit_type)
-                && spell.unit_class_prereq.map_or(true, |c| info.unit_class_type == Some(c))
-                && spell.unit_combat_prereq.map_or(true, |c| info.unit_combat_type == Some(c))
-                && spell.religion_prereq.map_or(true, |r| religion == Some(r));
-            if !(meets || magic.spell == Some(s)) || spell.wonder_outcome {
-                continue;
-            }
             if spell.battle_illusions.is_some() {
                 let count = |x: SpellType| self.spells[x].battle_illusions.map_or(0, |i| i.count);
                 if out.illusions.map_or(true, |b| count(s) > count(b)) {
@@ -741,6 +730,53 @@ impl GameData {
             out.heal = None;
         }
         out
+    }
+
+    /// The battle spells a unit of type `unit_type` holding the promotions `has_promotion` accepts,
+    /// of religion `religion`, knows, in id order: those whose promotion, unit, unit class, unit
+    /// combat and religion prerequisites it meets, and the one its promotions teach
+    /// (`battle_spell`, docs/CARDS.md), whatever its own; never a Wonder's outcome (only of the
+    /// kinds [`Self::engage_battle_spells`] sorts: `battle_spells`).
+    fn known_battle_spells<'a>(&'a self, unit_type: UnitType, has_promotion: &'a impl Fn(PromotionType) -> bool, religion: Option<ReligionType>) -> impl Iterator<Item = SpellType> + 'a {
+        let info = &self.units[unit_type];
+        let taught = self.unit_battle_magic(unit_type, has_promotion).spell;
+        self.battle_spells.iter().copied().filter(move |&s| {
+            let spell = &self.spells[s];
+            let meets = spell.promotion_prereq1.map_or(true, has_promotion)
+                && spell.promotion_prereq2.map_or(true, has_promotion)
+                && spell.unit_prereq.map_or(true, |t| t == unit_type)
+                && spell.unit_class_prereq.map_or(true, |c| info.unit_class_type == Some(c))
+                && spell.unit_combat_prereq.map_or(true, |c| info.unit_combat_type == Some(c))
+                && spell.religion_prereq.map_or(true, |r| religion == Some(r));
+            (meets || taught == Some(s)) && !spell.wonder_outcome
+        })
+    }
+
+    /// The innate spell of a unit of type `unit_type` holding the promotions `has_promotion`
+    /// accepts, of religion `religion`, when it casts nothing with its actions (docs/ENGAGEMENTS.md,
+    /// "Battle spells": the caller checks that it has no SPELL action and no strike spell): of the
+    /// damage spells, heals, charms and hexes it knows ([`Self::known_battle_spells`]; not
+    /// illusions), the highest [`Self::spell_tier`]; within a tier a charm or hex, then a damage
+    /// spell (a Wonder among them), then a heal; then the lower id. A unit that casts damage spells
+    /// only (an Evoker's `damage_only`) has no charm, hex or heal. `None`: it knows none.
+    pub fn engage_innate_spell(&self, unit_type: UnitType, has_promotion: impl Fn(PromotionType) -> bool, religion: Option<ReligionType>) -> Option<SpellType> {
+        let damage_only = self.unit_battle_magic(unit_type, &has_promotion).damage_only;
+        self.known_battle_spells(unit_type, &has_promotion, religion)
+            .filter_map(|s| {
+                let x = &self.spells[s];
+                let rank = if x.battle_illusions.is_some() {
+                    return None;
+                } else if x.battle_charm.is_some() {
+                    0
+                } else if x.battle_heal > 0 {
+                    2
+                } else {
+                    1
+                };
+                (rank == 1 || !damage_only).then_some((std::cmp::Reverse(self.spell_tier(s)), rank, s))
+            })
+            .min()
+            .map(|(_, _, s)| s)
     }
 
     /// Whether promotion `p` has a value of [`Self::battle_promotions`]. Keep in step with the

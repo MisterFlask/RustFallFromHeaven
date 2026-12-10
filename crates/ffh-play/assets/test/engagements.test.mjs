@@ -152,6 +152,23 @@ test("the attack table: a caster's spell and magic bolt, its charms and its heal
   }
 });
 
+test("the attack table: a non-caster's innate spell, a damage spell with its magic and hit, or a charm", () => {
+  const saved = S.data;
+  try {
+    const d = cardData();
+    const rows = [{ kind: "Shoot", n: 2, hit: 80, dmg: [10, 6, 3] }, none, none];
+    const archer = cardRows({ engage_rows: rows, engage_innate: 0, engage_innate_magic: 300, engage_innate_calc: ["Magic: attack 60 × 50% = 30."], engage_innate_dmg: [24, 17, 11] }, d);
+    assert.deepEqual(archer.innate, { spell: "Fireball", magic: "30", calc: ["Magic: attack 60 × 50% = 30."], dmg: ["24", "17", "11"] });
+    assert.equal(archer.magic, false);
+    assert.deepEqual(archer.notes, []);
+    const blessed = cardRows({ engage_rows: rows, engage_innate: 2 }, d);
+    assert.deepEqual(blessed.innate, { spell: "Bless", magic: null, calc: [], dmg: null });
+    assert.equal(cardRows({ engage_rows: rows }, d).innate, null);
+  } finally {
+    setData(saved);
+  }
+});
+
 test("the attack table in a squad: the row it stands in, and the warning when it does less there", () => {
   const saved = S.data;
   try {

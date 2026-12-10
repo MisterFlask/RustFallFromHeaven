@@ -290,6 +290,7 @@ impl Setup {
 mod tests {
     use super::*;
     use crate::engagement::engage::EngageOrder;
+    use crate::engagement::formation::Innate;
     use crate::setup::GameSetup;
 
     /// Two flat plots side by side, players 0 and 1 at war and knowing every card; `att` units of
@@ -467,5 +468,94 @@ mod tests {
         let setup = g.engage_setup(ctx, slots, f, defenders, &[]).unwrap();
         let (i, j) = (setup.units.iter().position(|&u| u == fam).unwrap(), setup.units.iter().position(|&u| u == mage).unwrap());
         assert_eq!(setup.fighters[i].magic.guards, Some(j as u16));
+    }
+
+    /// The innate spell (docs/ENGAGEMENTS.md, "Battle spells") of the units that hold a sphere
+    /// but cast nothing, each as made (its free promotions, its religion) and with the named
+    /// promotions: the highest tier; within a tier a charm or hex, a damage spell, a heal; then
+    /// the lower id. A caster has none.
+    #[test]
+    fn the_innate_spell_of_each_non_caster() {
+        let d = ffh_data::global();
+        let cases: &[(&str, &[&str], Option<&str>)] = &[
+            ("UNIT_BAMBUR", &[], Some("SPELL_KEEN_EDGE")),
+            ("UNIT_VAMPIRE", &[], Some("SPELL_QUICKEN")),
+            ("UNIT_PRIEST_OF_WINTER", &[], Some("SPELL_CHILL")),
+            ("UNIT_MARDERO", &[], Some("SPELL_CORRODE")),
+            ("UNIT_LOKI", &[], Some("SPELL_DAZE")),
+            ("UNIT_FIREBOW", &[], Some("SPELL_FIREBOLT")),
+            ("UNIT_SERAPH", &[], Some("SPELL_FIREBOLT")),
+            ("UNIT_RADIANT_GUARD", &[], Some("SPELL_SUNBURST")),
+            ("UNIT_RATHA", &[], Some("SPELL_SUNBURST")),
+            // A golem built where a Blasting Workshop stands comes with Fire II.
+            ("UNIT_IRON_GOLEM", &["PROMOTION_FIRE2"], Some("SPELL_FIREBALL")),
+            ("UNIT_DEATH_KNIGHT", &[], Some("SPELL_GRAVE_TOUCH")),
+            ("UNIT_DRUID", &[], Some("SPELL_THORNLASH")),
+            ("UNIT_DEVOUT", &[], Some("SPELL_MEND")),
+            ("UNIT_SPHENER", &[], Some("SPELL_MEND")),
+            ("UNIT_ARTHENDAIN", &[], Some("SPELL_HEALING_LIGHT")),
+            ("UNIT_YVAIN", &[], Some("SPELL_THORNLASH")),
+            // The battle-only and map damage spells. Channeling III and II start no
+            // `promotion_prereq` line, so Crown of Brilliance is tier 1 like Chalid's Flare, which
+            // has the lower id.
+            ("UNIT_HIGH_PRIEST_OF_THE_EMPYREAN", &[], Some("SPELL_CROWN_OF_BRILLANCE")),
+            ("UNIT_CHALID", &[], Some("SPELL_FLARE")),
+            ("UNIT_PRIEST_OF_THE_VEIL", &[], Some("SPELL_RING_OF_FLAMES")),
+            ("UNIT_HIGH_PRIEST_OF_THE_VEIL", &[], Some("SPELL_RING_OF_FLAMES")),
+            ("UNIT_IRON_GOLEM", &[], None),
+            // A ship with Fire II never fights a land battle.
+            ("UNIT_ARCANE_BARGE", &[], None),
+            ("UNIT_AXEMAN", &[], None),
+            // Casters cast with their actions: no innate spell.
+            ("UNIT_MAGE", &["PROMOTION_FIRE1", "PROMOTION_ENCHANTMENT1"], None),
+        ];
+        let mut wrong = Vec::new();
+        for &(unit, extra, want) in cases {
+            let t = d.t::<UnitType>(unit);
+            let info = &d.units[t];
+            let has = |p: PromotionType| info.free_promotions[p] || extra.iter().any(|&n| d.t::<PromotionType>(n) == p);
+            let magic = crate::engagement::stats::stat_value(d, t, StatType::Magic, 0, 0);
+            let rows = crate::engagement::stats::engage_rows_of(d, t, has, info.religion_type, || magic);
+            let got = crate::engagement::stats::innate_spell_of(d, t, has, info.religion_type, &rows).map(|s| d.type_name(s));
+            if got != want {
+                wrong.push(format!("{unit} {extra:?}: {got:?}, want {want:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    /// A Firebow's fighter casts its innate Firebolt at its attack x ENGAGEMENT_INNATE_MAGIC_PERCENT
+    /// as its magic (its pair's magic and its card's magic unchanged); a Mage's fighter has no
+    /// innate spell and its charm as before.
+    #[test]
+    fn an_innate_casts_at_its_attack_as_magic() {
+        let (mut g, from, to, att, def) = world(&["UNIT_FIREBOW", "UNIT_MAGE"], &["UNIT_WARRIOR"]);
+        let (bow, mage) = (att[0], att[1]);
+        give(&mut g, mage, &["PROMOTION_FIRE1", "PROMOTION_ENCHANTMENT1"]);
+        let ctx = HitCtx::new(from, to);
+        let params = crate::engagement::formation::params_from_defines(&g.d.defines);
+        let d = g.d;
+        let firebolt = d.t::<SpellType>("SPELL_FIREBOLT");
+        let sheet = d.units[g.units[bow].unit_type].stats.unwrap()[StatType::Attack.idx()] + g.units[bow].stat_flat[StatType::Attack.idx()];
+        let want = apply_combat_modifier(sheet * 10 * d.defines.engagement_innate_magic_percent / 100, g.units[bow].stat_pct[StatType::Attack.idx()]).max(1);
+        assert_eq!(d.defines.engagement_innate_magic_percent, 15);
+        assert_eq!(g.engage_innate_magic_x100(bow), want);
+        let f = g.engage_fighter(bow, Side::Attacker, (0, 2), false, &ctx, &params);
+        let si = &d.spells[firebolt];
+        assert_eq!(f.innate, Some(Innate::Damage(Spell::battle(firebolt.idx() as u32, si.battle_power_or_default(), si.battle_pattern).at_magic(want))));
+        assert!(f.actions.iter().all(|r| r.kind != ActionKind::Spell), "its rows are its own");
+        assert!(f.charms.is_empty() && f.heal_spell.is_none());
+        // Its magic everywhere else is its sheet's.
+        let unit = &g.units[bow];
+        let sheet_magic = crate::engagement::stats::magic_terms_of(d, unit.unit_type, |p| unit.has_promotion[p], &unit.stat_flat, &unit.stat_pct, true).0.strength();
+        assert_eq!(g.engage_magic_x100(bow, true), sheet_magic);
+        // Fire resistance cuts its innate spell.
+        let warrior = def[0];
+        let fire = g.unit_get_damage_type_resist(warrior, DamageType::DAMAGE_FIRE);
+        assert_eq!(g.engage_spell_pct(bow, Some(warrior)), (100 - fire).max(0));
+        // A calculation line for people.
+        assert_eq!(g.unit_innate_magic_calc(bow).len(), 1);
+        let m = g.engage_fighter(mage, Side::Attacker, (1, 2), false, &ctx, &params);
+        assert_eq!((m.innate, m.charms.len()), (None, 1));
     }
 }

@@ -98,6 +98,20 @@ went wrong", below.)
   Khazad's vault level). Its own tributes, war bribes and resource purchases pay what that price
   affords, and a human's request for its gold is judged at that price. The trade screen offers
   either side's whole treasury; gold per turn is unchanged. No rules change.
+- **Innate battle spells** (the owner's decision, 2026-12-10; docs/ENGAGEMENTS.md, "Battle
+  spells"): a unit that knows a battle spell (damage, heal, charm or hex) but has no SPELL action
+  (magic 0: the Firebow, the Seraph, the Radiant Guard, Ratha, Bambur, the Vampires, the Death
+  Knight, Chalid, Corlindale, Loki, Mardero, the Priests of Winter, the Druids, Donal, the Royal
+  Guard, the Succubus, the Devout, the Sphener, Arthendain, Yvain, Luridus, the Ritualist, the
+  Profane, golems with the Blasting Workshop's Fire II, and any unit a promotion gives a sphere)
+  casts ONE spell once as each land formation battle opens, for no action, on either side: of what
+  it knows the highest tier; within a tier a charm or hex before a damage spell before a heal; then
+  the lower id. A damage spell is cast with the unit's attack at `ENGAGEMENT_INNATE_MAGIC_PERCENT`
+  (15, a new define; 50 at first, lowered in the battle lab the same day) standing in for its magic; a heal heals the most hurt ally (nothing when no
+  ally is hurt); a charm or hex is cast with the casters' charms. Before, these spheres did nothing
+  in a battle (since 2026-11-05 a unit cast battle spells only with SPELL actions, so with magic
+  above 0). The opening casts (Contingency's and the innate ones) go by speed, the faster first
+  (Contingency's went in fighter order). No saved state changes.
 - **The Battering Ram fights as a melee unit** (the owner's decision, 2026-12-09): in a formation
   battle it strikes twice from the front row and once from the middle or the rear, and prefers the
   front, as the melee units do; it used to bombard from the back (the siege engines' rows). It is

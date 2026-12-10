@@ -1123,6 +1123,8 @@ fn build(d: &GameData, u: UnitType) -> Built {
     let knows = d.engage_damage_spell(u, |p| free_promotions[p], *religion_type).is_some() && d.unit_stat(u, StatType::Magic) > 0;
     let rows = if knows { rows_with_battle_spell(rows) } else { rows };
     let casts_in_battle = rows.iter().any(|r| r.kind == ActionKind::Spell);
+    // A unit without spell actions casts its innate spell once (docs/ENGAGEMENTS.md, "Battle spells").
+    let innate = ffh_core::engagement::stats::innate_spell_of(d, u, |p| free_promotions[p], *religion_type, &rows);
     for s in d.spells.keys() {
         let si = &d.spells[s];
         let tied = si.promotion_prereq1.is_some_and(|p| free_promotions[p]) || si.unit_prereq == Some(u) || of_class(si);
@@ -1135,7 +1137,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
             && si.religion_prereq.is_none_or(|r| Some(r) == *religion_type)
             // An equipment casts only the spells of its class.
             && (equipment_promotion.is_none() || of_class(si))
-            && (!si.battle_only || casts_in_battle);
+            && (!si.battle_only || casts_in_battle || innate == Some(s));
         if tied && caster && !listed(si) {
             ability(&mut b, &mut abilities, s);
         }

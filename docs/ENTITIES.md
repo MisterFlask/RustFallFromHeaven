@@ -459,9 +459,11 @@ Arena Battle; `civs/sidar.rs`: Wane; `civs/svartalfar.rs`: Kidnap; docs/PORTING.
 `bAllowAI` is the AIs' to apply").
 
 - **Battle spells** (2026-11-05; docs/ENGAGEMENTS.md, "Battle spells"): a caster's damage spell,
-  heal and charm are cast in its formation battles, never on the map, and only by a unit with
-  SPELL actions, which needs magic above 0 (`engagement/stats.rs`): a unit of magic 0 that holds a
-  sphere (Bambur, Mardero, the Priests of Winter, Luridus, Chalid) casts none; the AI values each it knows
+  heal and charm are cast in its formation battles, never on the map, by a unit with SPELL
+  actions, which needs magic above 0 (`engagement/stats.rs`); since 2026-12-10 a unit of magic 0
+  that holds a sphere (Bambur, Mardero, the Priests of Winter, Luridus, Chalid, the Firebow, the
+  Radiant Guard, golems with Fire II) casts one of them once as its innate spell as the battle opens,
+  at half its attack as magic (docs/ENGAGEMENTS.md, "Battle spells"); the AI values each it knows
   at a flat 80 (`magic::spell_worth`) and `magic::combat_caster` sends a caster that knows one
   with the stack. Wonder's outcomes and the Wonder-only spells are worth 0 and refused on the map.
 - **Bound summons and auras** (2026-12-08; docs/PORTING.md, "Bound summons", "Spells without

@@ -1546,7 +1546,9 @@ cargo build --release
   `diplomacy`: an AI leader's first contact and war declaration, shown as leader moments on load;
   `engagement`: an army of two Axemen, an Archer, a Horseman and
   a Warrior next to an AI city at war held by two Warriors and an Archer: attacking it opens the
-  battle plan, and the battle takes the city; `cards`: the decks in play (docs/CARDS.md), the
+  battle plan, and the battle takes the city; `engagement-innate`: the same, the Archer holding
+  Fire I and an Axeman Enchantment I, so the battle opens with their innate Firebolt and Keen Edge
+  (docs/ENGAGEMENTS.md, "Battle spells"); `cards`: the decks in play (docs/CARDS.md), the
   Starmetal Meteor and Legacy of Kings cards known (their world spells in the top bar), a Great
   Bard holding the Anointed Champion card with its need missing, the Armageddon deck dealt with
   its slot 30 revealed; `rituals`, `rituals-pending` and `rituals-hurry`: the world rituals, above),

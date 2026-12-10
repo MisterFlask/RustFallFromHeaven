@@ -164,13 +164,13 @@ mounted, recon) that lacks it gains Courage: immune to fear, and it heals the un
 **AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `iAIWeight` / 10, since it adds no attack or defense.
 
 ### Crown of Brilliance (`SPELL_CROWN_OF_BRILLANCE`)
-*Sphere spell (divine), Channeling III and Divine, caster of the Empyrean · battle spell: holy damage, power 100, splash · cast only in a formation battle · held by Luridus and Chalid Astrakein, both of magic 0, so never cast*
+*Sphere spell (divine), Channeling III and Divine, caster of the Empyrean · battle spell: holy damage, power 100, splash · cast only in a formation battle · held by Luridus and Chalid Astrakein, both of magic 0: Luridus's innate spell*
 
-**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): the caster's damage spell in a formation battle, holy damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, with each of its SPELL actions; never cast on the map, so FFH2's crown (a repeated area hit and sight of invisible units) no longer applies. Its two holders have magic 0 and so no SPELL actions (`engagement/stats.rs`; no promotion gives magic), so it is never cast at all: they fight with their strikes.
+**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): the caster's damage spell in a formation battle, holy damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, with each of its SPELL actions; never cast on the map, so FFH2's crown (a repeated area hit and sight of invisible units) no longer applies. Its two holders have magic 0 and so no SPELL actions (`engagement/stats.rs`; no promotion gives magic): since 2026-12-10 Luridus casts it once as his innate spell as the battle opens (docs/ENGAGEMENTS.md, "Battle spells"), at 15% of his attack as magic, then fights with his strikes. Chalid's innate spell is Flare instead: `spell_tier` counts a promotion's `promotion_prereq` line, and Channeling III has none, so Crown and Flare are both tier 1 and Flare has the lower id.
 
 **Playing it well.** Holy damage: strongest against undead (-50% holy resistance) and demons (-25%); angels are immune. Keep the priest in the middle or rear row of a strong squad.
 
-**AI: Not an AI choice.** No unit that knows it casts it, so there is nothing to decide; `magic::spell_worth` still counts it at the flat 80 of a battle spell where a sphere promotion would open it. Its high priests are reached only by upgrade (`min_level` 6).
+**AI: Not an AI choice.** The rules cast it (innate) with no AI decision; `magic::spell_worth` counts it at the flat 80 of a battle spell where a sphere promotion would open it. Its high priests are reached only by upgrade (`min_level` 6).
 
 ### Dance of Blades (`SPELL_DANCE_OF_BLADES`)
 *Sphere spell, Chaos I (with Channeling I) · Wonder's only, no unit casts it · +1 first strike to the caster's stack until the next turn · adepts with Chaos I, Loki, Gaelan*
@@ -1053,12 +1053,14 @@ never a second sphere's lower one). A percentage of damage dealt or taken multip
 before armor; accuracy, evasion, crit and speed are points (speed orders the passes). A caster
 with magic and no battle spell casts the magic bolt (60%, one target). The map spells that only
 dealt damage became battle spells too (Fireball, Maelstrom, Wither, Contagion, Crown of
-Brilliance; their entries are above and below). Only a unit with SPELL actions, which needs magic
-above 0, casts any of them, charms and hexes included (`engagement/stats.rs`, `engage.rs`): the
-units of magic 0 that hold a sphere (Bambur's Enchantment I, Mardero's Entropy I, the Priests of
-Winter's Ice I, Luridus's and Chalid's Crown of Brilliance, the Ritualist's and the Profane's Ring of
-Flames) cast nothing in a battle. Snowfall and Ring of Flames stay map spells with battle damage
-too, but only Snowfall, an archmage's, is ever cast in a battle. Wonder's outcomes (`SPELL_WONDER_*`) are battle-only
+Brilliance; their entries are above and below). A unit with SPELL actions (magic above 0) casts
+them as above; since 2026-12-10 a unit of magic 0 that holds a sphere casts ONE of them once as its
+innate spell as the battle opens, for no action (docs/ENGAGEMENTS.md, "Battle spells"; the highest
+tier, a charm or hex before a damage spell before a heal, then the lower id), a damage spell at half
+its attack as its magic: Bambur's Keen Edge, Mardero's Corrode, the Priests of Winter's Chill,
+Luridus's Crown of Brilliance, Chalid's Flare, the Ritualist's and the Profane's Ring of Flames, the
+Firebow's Firebolt, the Radiant Guard's Sunburst. Snowfall and Ring of Flames stay map spells with
+battle damage too. Wonder's outcomes (`SPELL_WONDER_*`) are battle-only
 spells no unit knows: each Wonder cast in a battle rolls one by weight.
 
 How the AI uses them: there is nothing to decide in a battle; the rules cast them for every

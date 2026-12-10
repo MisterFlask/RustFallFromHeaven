@@ -58,7 +58,7 @@ use ffh_data::*;
 
 use super::apply::Post;
 use super::arrange::Place;
-use super::formation::{self, missile_hit, Fate, Fighter, Formation, Ground, HealSpell, Outcome, Pair, Params, Side, Spell, WonderOutcome};
+use super::formation::{self, missile_hit, Fate, Fighter, Formation, Ground, HealSpell, Innate, Outcome, Pair, Params, Side, Spell, WonderOutcome};
 use super::pick::WarTest;
 use super::report::{BattleLog, BattleReport, CitySnap, DecidedBy, EngageResult, LogFate, Outcome as ReportOutcome, PlotSnap, ReportSide};
 use super::sink::Sink;
@@ -555,6 +555,19 @@ impl Game {
             let bs = self.unit_battle_spells(u);
             f.heal_spell = bs.heal.map(|s| self.engage_heal_spell(s));
             f.charms = bs.charms.iter().filter_map(|&s| self.d.spells[s].battle_charm.map(|c| (s.idx() as u32, c))).collect();
+        }
+        // Its innate spell, when it knows one and casts nothing (docs/ENGAGEMENTS.md, "Battle
+        // spells"): cast once as the battle opens; a damage spell at its innate magic.
+        if let Some(s) = self.unit_innate_spell(u) {
+            let si = &self.d.spells[s];
+            f.innate = Some(if let Some(c) = si.battle_charm {
+                Innate::Charm(s.idx() as u32, c)
+            } else if si.battle_heal > 0 {
+                Innate::Heal(self.engage_heal_spell(s))
+            } else {
+                f.wonder = si.battle_wonder.iter().map(|&(o, w)| (w, self.engage_wonder_outcome(o))).collect();
+                Innate::Damage(super::stats::engage_spell_of(self.d, Some(s), params).at_magic(self.engage_innate_magic_x100(u)))
+            });
         }
         let ty = &self.d.units[self.units[u].unit_type];
         f.patterns = ty.engage_patterns;

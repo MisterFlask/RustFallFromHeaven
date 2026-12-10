@@ -124,6 +124,10 @@
   // BOLT_PERCENT: the power of a caster's magic bolt (one target), when it knows no damage spell
   //      (a damage spell has its battle_power, 100 when absent)
   "ENGAGEMENT_BOLT_PERCENT": 60,
+  // INNATE_MAGIC_PERCENT: a unit that knows a battle spell but casts none with its actions
+  //      casts one innate spell as the battle opens (docs/ENGAGEMENTS.md, "Battle spells"); its
+  //      attack, at this percent, stands in for its magic in that cast's damage
+  "ENGAGEMENT_INNATE_MAGIC_PERCENT": 15,
   // HEAL_PERCENT: a heal restores BASE_DAMAGE x this percent x r (a unit's own heal_percent
   //      takes its place)
   "ENGAGEMENT_HEAL_PERCENT": 50,

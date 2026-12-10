@@ -135,6 +135,13 @@
     "description": "TXT_KEY_KEYWORD_COMBAT_LIMIT",
     "reminder": "TXT_KEY_KEYWORD_COMBAT_LIMIT_REMINDER"
   },
+  // A unit that knows a battle spell but has no Spell action (docs/ENGAGEMENTS.md, "Battle
+  //     spells"): its card names the spell; the number is ENGAGEMENT_INNATE_MAGIC_PERCENT.
+  {
+    "type": "KEYWORD_INNATE",
+    "description": "TXT_KEY_KEYWORD_INNATE",
+    "reminder": "TXT_KEY_KEYWORD_INNATE_REMINDER"
+  },
   // The map's stack tags (docs/HD2D.md, section 9b): the plot tooltip's force and threat lines
   //     carry these (crates/ffh-play/assets/app/units.js forceLines).
   {

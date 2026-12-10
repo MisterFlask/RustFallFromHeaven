@@ -51,7 +51,7 @@ All values are integers on a x10 scale: an Axeman (strength 4) has Attack 40.
 | HP | HP | hit points in battle; the saved `damage` stays a % of it | `iHP`, else the role's (120 / 100 / 80 / 70 / 60), large units 150%; every sheet's halved, rounded half up, on 2026-11-29 (60 / 50 / 40 / 35 / 30; docs/ENGAGEMENTS.md, "One round, half the HP") |
 | Attack | ATK | the hitter's side of STRIKE, CHARGE, STAB, SHOOT, BOMBARD | `iCombat` x 10 x the role's A% |
 | Defense | DEF | the target's side of those actions | `iCombatDefense` x 10 x the role's Dv% |
-| Magic | MAG | the caster's side of SPELL; 0 means it casts nothing | casters (a row with SPELL): `iCombat` x 10 x A%; others 0 |
+| Magic | MAG | the caster's side of SPELL; 0 means no SPELL rows (a unit of magic 0 that knows a battle spell casts one innate spell as the battle opens, its attack at `ENGAGEMENT_INNATE_MAGIC_PERCENT` standing in for its magic: docs/ENGAGEMENTS.md, "Battle spells") | casters (a row with SPELL): `iCombat` x 10 x A%; others 0 |
 | Magic Defense | MDEF | the target's side of SPELL | equal to DEF |
 | Accuracy | ACC | the hitter's hit chance before the target's Evasion | 90 (the old 10% base miss) |
 | Evasion | EVA | subtracted from a physical hitter's chance to hit it | the role's dodge (Flanker 10, Assassin 15, else 0) |

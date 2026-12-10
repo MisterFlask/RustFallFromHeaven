@@ -529,6 +529,8 @@ html.iso .uc-td.uc-rn { color: var(--iso-dim); }
 html.iso .uc-td.none, html.iso .uc-sep { color: #6c7690; }
 html.iso .uc-td.uc-dmg.uc-say { color: var(--iso-dim); }
 html.iso .uc-notes, html.iso .uc-strategy { font-size: 16px; line-height: 20px; color: var(--iso-dim); }
+/* The innate line sits tight under the attack table: the tallest cards (Luridus, the Profane) fit 768 px. */
+html.iso .uc-notes.uc-innate { line-height: 17px; margin-top: -4px; }
 html.iso .uc-sections { font-size: 16px; line-height: 20px; }
 html.iso .uc-sections.multi { column-gap: 20px; }
 html.iso .uc-line { padding-left: 10px; text-indent: -10px; }

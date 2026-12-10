@@ -14746,6 +14746,8 @@ TXT_KEY_KEYWORD_WITHDRAWAL	Withdrawal
 TXT_KEY_KEYWORD_WITHDRAWAL_REMINDER	Before a fatal hit, rolls its withdrawal chance to negate the hit and retreat alive. Applies to attackers and defenders outside cities.
 TXT_KEY_KEYWORD_COMBAT_LIMIT	Combat limit
 TXT_KEY_KEYWORD_COMBAT_LIMIT_REMINDER	When attacking, cannot damage a target past the limit (e.g., a 75% limit leaves 25% HP) and will not target enemies already at or below that threshold.
+TXT_KEY_KEYWORD_INNATE	Innate
+TXT_KEY_KEYWORD_INNATE_REMINDER	Casts this spell once as the battle opens, for no action. Its damage uses 15% of the unit's Attack as Magic.
 TXT_KEY_KEYWORD_FORCE	Force
 TXT_KEY_KEYWORD_FORCE_REMINDER	A unit's Force equals max(base ATK, base DEF) × combat bonus × health. A stack's Force is the sum of its units.
 TXT_KEY_KEYWORD_THREAT	Threat

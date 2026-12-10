@@ -184,6 +184,39 @@ pub fn magic_terms_of(d: &GameData, t: UnitType, has: impl Fn(PromotionType) -> 
     (CombatTerms { base: base * 10, modifier: pct[s.idx()] }, s)
 }
 
+/// The innate spell of a unit of type `t` holding the promotions `has` accepts, of religion
+/// `religion`, that does `rows` (its rows with its extra actions; docs/ENGAGEMENTS.md, "Battle
+/// spells"): with no SPELL action and no strike spell (the Spellsword's), the one it casts as the
+/// battle opens (`GameData::engage_innate_spell`); `None` for a caster, a unit that knows none, or
+/// a type that never fights a land battle (`GameData::type_engages_on_land`: a ship).
+pub fn innate_spell_of(d: &GameData, t: UnitType, has: impl Fn(PromotionType) -> bool, religion: Option<ReligionType>, rows: &[RowActions; ROWS]) -> Option<SpellType> {
+    if !d.type_engages_on_land(t) || rows.iter().any(|r| r.kind == ActionKind::Spell) || d.unit_battle_magic(t, &has).strike_spell.is_some() {
+        return None;
+    }
+    d.engage_innate_spell(t, has, religion)
+}
+
+/// The magic of an innate cast (x100 terms) of a unit of type `t` with its own points `flat` and
+/// percentages `pct`: its attack (its sheet's plus its points) at `ENGAGEMENT_INNATE_MAGIC_PERCENT`,
+/// x10, under its own attack percentage (the shape of the Spellsword's half attack in
+/// [`magic_terms_of`]). Only the innate cast reads it.
+pub fn innate_magic_terms_of(d: &GameData, t: UnitType, flat: &StatSheet, pct: &StatSheet) -> CombatTerms {
+    let s = StatType::Attack;
+    let attack = d.units[t].stats.map_or(0, |sheet| sheet[s.idx()]) + flat[s.idx()];
+    CombatTerms { base: attack * 10 * d.defines.engagement_innate_magic_percent / 100, modifier: pct[s.idx()] }
+}
+
+/// [`innate_magic_terms_of`] for people, a line on the stat sheet's scale (the total rounded as
+/// the card shows a stat): `Magic: attack 60 × 50% = 30.`, with its own attack percentage after
+/// the define's when it has one (`× 110%`).
+pub fn innate_magic_calc(d: &GameData, t: UnitType, flat: &StatSheet, pct: &StatSheet) -> Vec<String> {
+    let s = StatType::Attack;
+    let attack = d.units[t].stats.map_or(0, |sheet| sheet[s.idx()]) + flat[s.idx()];
+    let terms = innate_magic_terms_of(d, t, flat, pct);
+    let own = if pct[s.idx()] != 0 { format!(" × {}%", 100 + pct[s.idx()]) } else { String::new() };
+    vec![format!("Magic: attack {attack} × {}%{own} = {}.", d.defines.engagement_innate_magic_percent, (terms.strength() + 5) / 10)]
+}
+
 impl Game {
     /// Whether unit `u` can take part in a land engagement (`GameData::type_engages_on_land`): a
     /// land or immobile type. Sea and air units never do. Whether it fights is its strength.
@@ -300,6 +333,25 @@ impl Game {
         self.unit_engage_battle_spells(u).attack
     }
 
+    /// Unit `u`'s innate spell ([`innate_spell_of`]): the battle spell it casts once as the battle
+    /// opens when it casts nothing with its actions; `None` for a caster or a unit that knows none.
+    pub fn unit_innate_spell(&self, u: UnitId) -> Option<SpellType> {
+        let unit = &self.units[u];
+        innate_spell_of(self.d, unit.unit_type, |p| unit.has_promotion[p], unit.religion, &self.unit_engage_actions(u))
+    }
+
+    /// Unit `u`'s magic in its innate cast, x100 ([`innate_magic_terms_of`]).
+    pub fn engage_innate_magic_x100(&self, u: UnitId) -> i32 {
+        let unit = &self.units[u];
+        innate_magic_terms_of(self.d, unit.unit_type, &unit.stat_flat, &unit.stat_pct).strength()
+    }
+
+    /// [`Self::engage_innate_magic_x100`] for people ([`innate_magic_calc`]).
+    pub fn unit_innate_magic_calc(&self, u: UnitId) -> Vec<String> {
+        let unit = &self.units[u];
+        innate_magic_calc(self.d, unit.unit_type, &unit.stat_flat, &unit.stat_pct)
+    }
+
     /// The battle spells unit `u` casts with its SPELL actions ([`Self::unit_battle_spells`]); none
     /// when no row of it has SPELL.
     pub fn unit_engage_battle_spells(&self, u: UnitId) -> BattleSpells<SpellType> {
@@ -414,8 +466,8 @@ impl Game {
     /// resistance to the damage type of the spell it casts (none for the magic bolt), at least 0.
     /// `None`: a target not known yet.
     pub fn engage_spell_pct(&self, hitter: UnitId, target: Option<UnitId>) -> i32 {
-        // Card: a Spellsword's strike spell (docs/CARDS.md).
-        let spell = self.unit_engage_spell(hitter).or_else(|| self.unit_battle_magic(hitter).strike_spell);
+        // Card: a Spellsword's strike spell (docs/CARDS.md); a non-caster's innate spell.
+        let spell = self.unit_engage_spell(hitter).or_else(|| self.unit_battle_magic(hitter).strike_spell).or_else(|| self.unit_innate_spell(hitter));
         let dt = spell.and_then(|sp| self.d.spells[sp].damage_type);
         match (dt, target) {
             (Some(dt), Some(t)) => (100 - self.unit_get_damage_type_resist(t, dt)).max(0),

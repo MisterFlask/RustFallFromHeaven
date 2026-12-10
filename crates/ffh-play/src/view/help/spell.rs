@@ -267,6 +267,13 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]Battle spell: cast by the caster's spell actions in a battle; each cast is one of: {}", each.join(", ")));
     }
+    // A unit that knows it but has no spell action casts it as its innate spell (docs/ENGAGEMENTS.md,
+    // "Battle spells"; `GameData::engage_innate_spell`).
+    let innate = !*wonder_outcome && battle_illusions.is_none() && (battle || !battle_wonder.is_empty() || *damage > 0);
+    if innate {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET][KW=KEYWORD_INNATE]Innate[\\KW] for a unit without spell actions (one spell: its highest tier's)");
+    }
     if *wonder_outcome {
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]Cast only as an outcome of Wonder");
@@ -451,13 +458,13 @@ mod tests {
         let fireball = of("SPELL_FIREBALL");
         assert_eq!(
             fireball,
-            "[ICON_BULLET]Requires the Fire II promotion[NEWLINE][ICON_BULLET]Battle spell: cast by the caster's spell actions in a battle; Fire damage, power 100%, 50% splash on adjacent units[NEWLINE][ICON_BULLET]Cannot be cast on the map"
+            "[ICON_BULLET]Requires the Fire II promotion[NEWLINE][ICON_BULLET]Battle spell: cast by the caster's spell actions in a battle; Fire damage, power 100%, 50% splash on adjacent units[NEWLINE][ICON_BULLET][KW=KEYWORD_INNATE]Innate[\\KW] for a unit without spell actions (one spell: its highest tier's)[NEWLINE][ICON_BULLET]Cannot be cast on the map"
         );
         // The sphere spells in battle: a damage spell's power and pattern, a charm, a heal.
         for (spell, line) in [
             ("SPELL_FIREBOLT", "[ICON_BULLET]Battle spell: cast by the caster's spell actions in a battle; Fire damage, power 120%, one target"),
-            ("SPELL_KEEN_EDGE", "[ICON_BULLET]Battle spell: own front row, for the battle: +20% damage dealt; cast as the battle opens, at no action (a caster casts one charm or hex: its highest tier's)"),
-            ("SPELL_CHILL", "[ICON_BULLET]Battle spell: enemy front row, for the battle: +5% damage taken, -15 evasion, -3 speed; cast as the battle opens, at no action (a caster casts one charm or hex: its highest tier's)"),
+            ("SPELL_KEEN_EDGE", "[ICON_BULLET]Battle spell: own front row, for the battle: +20% damage dealt; cast as the battle opens, at no action (a unit casts one charm or hex at most: its highest tier's)"),
+            ("SPELL_CHILL", "[ICON_BULLET]Battle spell: enemy front row, for the battle: +5% damage taken, -15 evasion, -3 speed; cast as the battle opens, at no action (a unit casts one charm or hex at most: its highest tier's)"),
             ("SPELL_HEALING_LIGHT", "[ICON_BULLET]Battle spell: [KW=KEYWORD_HEAL]heals[\\KW] 80% of a hit with [KW=KEYWORD_SWEEP]Sweep[\\KW]; cast in place of the caster's damage spell when an ally lacks half of it or more"),
         ] {
             let text = of(spell);
@@ -552,7 +559,7 @@ fn battle_line(d: &GameData, damage_type: &Option<DamageType>, power: i32, patte
         } else {
             "front row"
         };
-        return format!("[ICON_BULLET]Battle spell: {} {rows}, for the battle: {}; cast as the battle opens, at no action (a caster casts one charm or hex: its highest tier's)", side, parts.join(", "));
+        return format!("[ICON_BULLET]Battle spell: {} {rows}, for the battle: {}; cast as the battle opens, at no action (a unit casts one charm or hex at most: its highest tier's)", side, parts.join(", "));
     }
     if heal > 0 {
         // Whom it heals is the Heal keyword's reminder (and a sweep's, Sweep's): marked, not restated.

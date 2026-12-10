@@ -31,8 +31,9 @@ round: the measurement below); the Trench's attacker hits 80% for the whole batt
 round 1); the Moat and the Fog hold melee and shots in the first pass (`hold_melee_passes`,
 `hold_shot_passes`), the Siege Colossus bombards in the first pass (`engage_first_pass`), war
 drums' speed and the Whisperer's madness last the first pass (each was round 1); every fighter
-that casts (has a SPELL action) casts one charm or hex as the battle opens, for no action, the Lullaby's too (one a SPELL action
-from its first, never in the last round, before); the Abjurer ends the enemy's charms at the start of the second
+that knows one casts ONE charm or hex at the opening, for no action, the Lullaby's too (one a SPELL action
+from its first, never in the last round, before; a fighter with no SPELL action casts it as its innate
+spell, below); the Abjurer ends the enemy's charms at the start of the second
 pass (round 2); `round_percent` is `pass_percent` (the same values, by pass); the Templar heals 10
 HP after the first pass (20 at each round's end); `ENGAGEMENT_MISSILE_PERCENT` 50 -> 25 and a
 ship's shore fire half a SHOOT hit (the once-a-battle hits that scale with base damage; those that
@@ -330,15 +331,50 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
     "damage", "taken", "accuracy", "evasion", "crit", "speed"}`) of a sphere tier no lower than
     its damage spell's (`GameData::spell_tier`: Fire III's Firestorm is 3, Law I's Hold the Line 1;
     the bolt is 0). As the battle opens (round 0, with the opening casts, the casters in their order
-    of speed) every fighter that knows one and casts (a SPELL action in its rows, so magic above
-    0: `engage.rs` builds no charms or heal for any other) casts ONE charm or hex, for no action: the first of
+    of speed) every fighter that knows one casts ONE charm or hex at the opening, for no action: a
+    caster (a SPELL action in its rows) the first of
     those by the highest tier (Earth III's before Earth II's before Earth I's), then by id (the
     owner's decision, 2026-11-29; before, it cast every one it knew with its first SPELL actions,
-    one an action, none in the battle's last round). It draws nothing and lasts the battle, on the
+    one an action, none in the battle's last round); a fighter with no SPELL action casts it as its
+    innate spell (below). It draws nothing and lasts the battle, on the
     units of that side on the field as it is cast (the front row: row 0 then); the caster's SPELL
     actions are its damage spell or its heal. `damage` and `taken` are percent more damage dealt
     and taken (each hit times `(100 + dealt)(100 + taken)` before armor); accuracy, evasion, crit
     and speed are points (speed orders the passes).
+
+  * its **innate spell** (the owner's decision, 2026-12-10: "the spirit is: this unit is able to
+    do a thing that's themed in the related way"): a fighter that knows a battle spell (damage,
+    heal, charm or hex; not illusions) but has no SPELL action in its rows (no magic: about 27 unit
+    types hold a sphere without it, from the Firebow to the Sphener, and the golems a Blasting
+    Workshop gives Fire II) and casts no strike spell (the Spellsword's) casts ONE spell once as the
+    battle opens (round 0), for no action, on either side, every battle
+    (`GameData::engage_innate_spell`, `stats::innate_spell_of`, `Game::unit_innate_spell`;
+    `formation::Innate`): of everything it knows the highest tier; within a tier a charm or hex
+    before a damage spell (a Wonder and the battle-only spells among them: Fireball, Ring of Flames,
+    Crown of Brilliance) before a heal; then the lower id. So Bambur opens with Keen Edge, a Vampire
+    with Quicken, a Priest of Winter with Chill, Mardero with Corrode, Loki with Daze, a Firebow and
+    a Seraph with Firebolt, a Radiant Guard and Ratha with Sunburst, a Fire II golem with Fireball,
+    a Death Knight with Grave Touch, a Druid and Yvain with Thornlash, a Devout and a Sphener with
+    Mend, Arthendain with Healing Light. A charm or hex is cast with the casters' charms (by speed);
+    a damage spell or heal with the opening casts (after the charms, by speed, Contingency's with
+    them). Its damage spell is the caster's spell (its power, pattern or splash, the target's
+    resistance to its damage type, SPELL's reach) with the unit's attack standing in for its magic:
+    its sheet's attack plus its own points at `ENGAGEMENT_INNATE_MAGIC_PERCENT` (15), x10, under
+    its own attack percentage (the shape of the Spellsword's half attack; `stats::innate_magic_terms_of`,
+    the card's calculation `innate_magic_calc`); nothing else that reads its magic changes. A heal
+    heals the most hurt ally on the field (as HEAL, with no "half the heal" threshold) and does
+    nothing, with no event, when no ally is hurt; heals and charms do not scale with magic (no
+    battle heal or charm does), so neither does an innate one. It never becomes a caster: its rows,
+    its kind and the auto formation are unchanged. The unit card names it (`Innate: Firebolt`, the
+    **Innate** keyword, the magic with its calculation and the hit against the reference defences).
+    The percentage was set in the battle lab (`ffh battles`, 200 runs a line, open ground, squads
+    of 5; the attackers' wins): 5 Firebows on 5 Longbowmen 32% without the rule, 52% at 15, 72% at
+    25, 90% at 50, and 5 Longbowmen on 5 Firebows 51%, 31%, 18%; 5 Radiant Guards on 5 Swordsmen
+    49%, 59% at 15, 60% at 25, 98% at 50. An innate charm is the caster's charm at its full value,
+    and a charm that moves speed decides an even battle whoever casts it: 4 Champions and a Priest
+    of Winter on 5 Champions 56% -> 96% (Chill), 4 Champions and a Vampire 48% -> 72% (Quicken),
+    5 Vampires 8% -> 84% (five Quickens add up), against 4 Champions and a Body I Mage 88% before
+    and after (the same Quicken from a caster).
 
   So a caster of several spheres casts its first charm or hex of its damage spell's tier or above
   as the battle opens, then its damage spell with every SPELL action, the same at every target (its
@@ -440,7 +476,8 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
 
 **Order.** `ENGAGEMENT_ROUNDS` (1) round (3 until 2026-11-21, 2 until 2026-11-29, the owner's
 decisions; the resolver loops over rounds); in it, after the
-opening casts (round 0: the charms and hexes, above), pass k (k from 1 to the most actions any unit
+opening casts (round 0: the charms and hexes, then Contingency's casts and the innate damage
+spells and heals, above), pass k (k from 1 to the most actions any unit
 on the field has from its row at the round's start) lets every unit on the field with at least k
 actions from its current row act once. Within a pass the faster act first, equal speeds by a coin
 each mover draws at the pass's start (`0..65535`: the prototype's `2^20` does not fit the game's

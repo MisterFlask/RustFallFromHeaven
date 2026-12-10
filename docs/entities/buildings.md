@@ -168,9 +168,9 @@ and the commander point at 40 (`production::generic_building_value`).
 stat sheet's SPELL actions, and golems have none: the promotion gives a golem nothing in battle.
 
 **Playing it well.** In FFH2 the strongest of the three golem workshops (every golem its own
-artillery); here its Fire II does nothing for a golem's battles, so it is not worth building.
+artillery); here its Fire II gives each golem trained there an innate Fireball, cast once as each battle opens at 15% of the golem's attack as magic (docs/ENGAGEMENTS.md, "Battle spells", since 2026-12-10).
 
-**AI: Valued.** Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Fire II for the golems trained there, at 15% of their hammers, though Fire II does nothing in a golem's battle (above). Until then its value was 0 and it was never built (docs/AI.md: unused); how often it is built now is not measured.
+**AI: Valued.** Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Fire II for the golems trained there, at 15% of their hammers (their innate Fireball, above). Until then its value was 0 and it was never built (docs/AI.md: unused); how often it is built now is not measured.
 
 ### Breeding Pit (`BUILDING_BREEDING_PIT`)
 *Unique building, Calabim · 120 hammers · no tech · +2 food, 20% food kept, +1 unhealthiness*

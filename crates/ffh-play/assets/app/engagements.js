@@ -422,7 +422,11 @@ const titleCase = (s) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : ""
  *    (no miss) or "—"; `crit` "10%" or "—"; `dmg` the HP of one hit against each reference, else
  *    `damage` says it: "heals 12", "varies" or "—". A row without an action is `none`, "—" across;
  *  - `best`, `here`, `warn`: as `rowPlan`;
- *  - `notes`: the lines under the table ("Opens with: Haste.", "Heals with: Heal.").
+ *  - `notes`: the lines under the table ("Opens with: Haste.", "Heals with: Heal.");
+ *  - `innate`: its innate spell (`engage_innate`: it casts nothing with its actions and casts this
+ *    once as the battle opens), `{spell, magic, calc, dmg}`: the spell's name; for a damage spell
+ *    its magic as a stat ("30") with its calculation's lines, and its hit against each reference
+ *    (strings), else null for each; null without one.
  *  A unit type's `battle` reads the same (`{type, ...battle}`). */
 export function cardRows(u, d = {}) {
   const src = u?.engage_rows;
@@ -465,6 +469,15 @@ export function cardRows(u, d = {}) {
   // a caster casts one charm or hex as the battle opens: the first of those it would cast
   if (charms.length) notes.push(`Opens with: ${dname("SpellType", charms[0])}.`);
   if (has(u.engage_heal_spell) && u.engage_heal_spell >= 0) notes.push(`Heals with: ${dname("SpellType", u.engage_heal_spell)}.`);
+  const innate =
+    has(u.engage_innate) && u.engage_innate >= 0
+      ? {
+          spell: dname("SpellType", u.engage_innate),
+          magic: has(u.engage_innate_magic) ? String(Math.round(u.engage_innate_magic / 10)) : null,
+          calc: Array.isArray(u.engage_innate_calc) ? u.engage_innate_calc : [],
+          dmg: Array.isArray(u.engage_innate_dmg) && u.engage_innate_dmg.length ? u.engage_innate_dmg.map(String) : null,
+        }
+      : null;
   return {
     label: label.join(" · "),
     perHead: rounds === 1 ? "Per battle" : "Per round",
@@ -477,6 +490,7 @@ export function cardRows(u, d = {}) {
     here: plan.here,
     warn: plan.warn,
     notes,
+    innate,
   };
 }
 

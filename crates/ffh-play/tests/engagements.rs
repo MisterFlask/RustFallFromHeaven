@@ -525,7 +525,7 @@ fn a_unit_types_battle_sheet_is_a_fresh_units() {
         };
         let mut same = vec![
             "engage_row_order", "engage_max_hp", "engage_speed", "engage_actions", "engage_magic", "engage_magic_defense", "engage_accuracy", "engage_evasion", "engage_crit",
-            "engage_large", "engage_keywords", "engage_charms", "engage_heal_spell",
+            "engage_large", "engage_keywords", "engage_charms", "engage_heal_spell", "engage_innate", "engage_innate_magic", "engage_innate_calc", "engage_innate_dmg",
         ];
         if own_only(true) {
             same.extend(["engage_attack", "engage_rows"]);

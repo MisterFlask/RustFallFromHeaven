@@ -12,7 +12,8 @@
 //! first (speed: the unit's, plus `first_strike_speed` per first strike and per chance first
 //! strike rolled at the battle's start, less `wading_speed` for an attacker's unit wading a river);
 //! equal speeds by a coin each mover draws at the pass's start. Before the first round (round 0)
-//! every caster that knows a charm or hex casts its first, at no action. One unit acts at a time
+//! every caster that knows a charm or hex casts its first, at no action, and every fighter with an
+//! innate spell ([`Innate`]: it knows a battle spell but has no SPELL action) casts it once. One unit acts at a time
 //! and each hit lands at once: a unit killed (or withdrawn, or knocked back to a row with fewer
 //! actions) before its turn in a pass does not act in it. The battle ends after the last round,
 //! or at once when a side has no unit left on the field.
@@ -444,23 +445,45 @@ pub struct Spell {
     pub splash: bool,
     /// Its own attack pattern (`battle_pattern`), in place of the splash and the row's pattern.
     pub pattern: Option<AttackPattern>,
+    /// The caster's magic for this spell, x100, in place of the pair's ([`Pair::ma`]): an innate
+    /// cast's ([`Innate`]); `None`: the pair's.
+    pub magic: Option<i32>,
 }
 
 impl Spell {
     /// A damage spell the caster knows: power 100, with a splash.
     pub fn known(id: u32) -> Spell {
-        Spell { id: Some(id), power: 100, splash: true, pattern: None }
+        Spell { id: Some(id), power: 100, splash: true, pattern: None, magic: None }
     }
 
     /// A damage spell of `power` with its own `pattern` (`None`: a splash).
     pub fn battle(id: u32, power: i32, pattern: Option<AttackPattern>) -> Spell {
-        Spell { id: Some(id), power, splash: pattern.is_none(), pattern }
+        Spell { id: Some(id), power, splash: pattern.is_none(), pattern, magic: None }
     }
 
     /// The magic bolt: `bolt_pct`, one target (or its row's pattern).
     pub fn bolt(p: &Params) -> Spell {
-        Spell { id: None, power: p.bolt_pct, splash: false, pattern: None }
+        Spell { id: None, power: p.bolt_pct, splash: false, pattern: None, magic: None }
     }
+
+    /// This spell cast at `magic` (x100) in place of the pair's magic.
+    pub fn at_magic(self, magic: i32) -> Spell {
+        Spell { magic: Some(magic), ..self }
+    }
+}
+
+/// A fighter's innate spell (docs/ENGAGEMENTS.md, "Battle spells"): it knows a battle spell but has
+/// no SPELL action, so it casts this one once as the battle opens (round 0), at no action. A charm
+/// or hex is cast with the casters' charms; a damage spell (at its own magic: [`Spell::magic`]) and
+/// a heal with the opening casts. It never becomes a caster: its rows are its own.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Innate {
+    Charm(u32, BattleCharm),
+    /// A damage spell; a Wonder's (`Spell::known`) rolls its outcome from the fighter's
+    /// [`Fighter::wonder`].
+    Damage(Spell),
+    /// A heal: on the most hurt ally; nothing (no event) when no ally is hurt.
+    Heal(HealSpell),
 }
 
 /// One outcome of a Wonder's die roll (`battle_wonder`): a damage spell, a heal or a charm or hex,
@@ -546,6 +569,8 @@ pub struct Fighter {
     pub charms: Vec<(u32, BattleCharm)>,
     /// A Wonder in place of its damage spell: each cast rolls one of these outcomes by weight.
     pub wonder: Vec<(i32, WonderOutcome)>,
+    /// Its innate spell, cast once as the battle opens (a fighter without a SPELL action).
+    pub innate: Option<Innate>,
     /// A Sentinel of the defended city (docs/SIEGES.md): never knocked back, never healed; it
     /// takes the shots and spells aimed past it in its lanes, and BOMBARD takes it first.
     pub fixed: bool,
@@ -614,10 +639,11 @@ impl Fighter {
             collateral_limit: None,
             collateral_extra: 0,
             collateral_protection: 0,
-            spell: Spell { id: None, power: 60, splash: false, pattern: None },
+            spell: Spell { id: None, power: 60, splash: false, pattern: None, magic: None },
             heal_spell: None,
             charms: Vec::new(),
             wonder: Vec::new(),
+            innate: None,
             fixed: false,
             patterns: [AttackPattern::Single; ROWS],
             armor: 0,
@@ -812,10 +838,18 @@ impl Formation {
     /// the opening casts, as pass 1): also times `h`'s percentage for the pass ([`Fighter::pass_pct`]).
     #[allow(clippy::too_many_arguments)]
     pub fn expected_at(&self, h: usize, t: usize, kind: ActionKind, round: i32, pass: i32, extra: Extra, power: i32) -> i32 {
+        self.expected_magic(h, t, kind, round, pass, extra, power, None)
+    }
+
+    /// [`Formation::expected_at`] for a spell cast at `magic` (x100) in place of the pair's magic
+    /// (an innate cast: [`Spell::magic`]); `None`: the pair's.
+    #[allow(clippy::too_many_arguments)]
+    pub fn expected_magic(&self, h: usize, t: usize, kind: ActionKind, round: i32, pass: i32, extra: Extra, power: i32, magic: Option<i32>) -> i32 {
         let splash = extra == Extra::Splash;
         let p = self.pair(h, t);
+        let ma = magic.map_or(p.ma, |m| m.max(1));
         // A spell is the caster's magic against the target's magic defence (docs/UNIT_STATS.md).
-        let (a, dv) = if kind == ActionKind::Spell { (p.ma as i64, p.md as i64) } else { (p.a as i64, p.dv as i64) };
+        let (a, dv) = if kind == ActionKind::Spell { (ma as i64, p.md as i64) } else { (p.a as i64, p.dv as i64) };
         let mean = mean_damage(self.params.base_damage, a, dv);
         let mut x = Pcts { num: mean as i128, den: 1 };
         if kind == ActionKind::Spell {
@@ -1335,7 +1369,15 @@ impl Formation {
     /// `h`'s percentage for the pass).
     #[allow(clippy::too_many_arguments)]
     pub fn choose_at(&self, s: &State, h: usize, kind: ActionKind, round: i32, pass: i32, list: &[usize], missile: bool) -> Option<usize> {
+        self.choose_cast(s, h, kind, round, pass, list, missile, None)
+    }
+
+    /// [`Formation::choose_at`] for a cast of `cast` (an innate spell: its power and magic) in
+    /// place of `h`'s own spell; `None`: its own.
+    #[allow(clippy::too_many_arguments)]
+    fn choose_cast(&self, s: &State, h: usize, kind: ActionKind, round: i32, pass: i32, list: &[usize], missile: bool, cast: Option<Spell>) -> Option<usize> {
         use std::cmp::Ordering;
+        let (power, magic) = cast.map_or((self.fighters[h].spell.power, None), |sp| (sp.power, sp.magic));
         let mut pool: Vec<usize> = list.to_vec();
         if self.fighters[h].flanker && pool.iter().any(|&t| self.fighters[t].anti_flank) {
             pool.retain(|&t| self.fighters[t].anti_flank);
@@ -1363,7 +1405,7 @@ impl Formation {
             .iter()
             .map(|&t| {
                 let floor = self.floor(h, t);
-                let e = if missile { self.missile_expected(h, t) } else { self.expected_at(h, t, kind, round, pass, Extra::Target, self.fighters[h].spell.power) };
+                let e = if missile { self.missile_expected(h, t) } else { self.expected_magic(h, t, kind, round, pass, Extra::Target, power, magic) };
                 let e = (e as i64).min((s.hp[t] - floor).max(0) as i64);
                 (t, e, floor == 0 && e >= s.hp[t] as i64)
             })
@@ -1591,7 +1633,14 @@ impl<'a> Run<'a> {
     /// Fighter `h` acts once from its current row, or (`forced`, card: an opening cast) with an
     /// action of that kind, its damage spell for a SPELL.
     fn act_kind(&mut self, h: usize, forced: Option<ActionKind>, rng: &mut impl BattleRng) {
+        self.act_cast(h, forced, None, rng)
+    }
+
+    /// [`Run::act_kind`], or (`innate`) fighter `h`'s innate damage spell, cast as a SPELL at its
+    /// own magic (a Wonder rolls its outcome; a damage outcome at that magic too).
+    fn act_cast(&mut self, h: usize, forced: Option<ActionKind>, innate: Option<Spell>, rng: &mut impl BattleRng) {
         let f = self.f;
+        let forced = if innate.is_some() { Some(ActionKind::Spell) } else { forced };
         let round = self.round as i32;
         // Card: a fighter under the Lullaby skips the action.
         if forced.is_none() && self.magic_skip(h) {
@@ -1607,7 +1656,7 @@ impl<'a> Run<'a> {
             pass: self.pass,
             actor: h as FighterIdx,
             kind,
-            spell: if kind == ActionKind::Spell { f.fighters[h].spell.id } else { None },
+            spell: if kind == ActionKind::Spell { innate.map_or(f.fighters[h].spell.id, |sp| sp.id) } else { None },
             target: None,
             hits: Vec::new(),
             heal: None,
@@ -1616,7 +1665,7 @@ impl<'a> Run<'a> {
             entered: Vec::new(),
             charmed: Vec::new(),
         };
-        self.spell_now = None;
+        self.spell_now = innate;
         if f.arms_held(h, kind, round, self.pass) {
             ev.note = Some(Note::Held);
             self.push(ev);
@@ -1665,7 +1714,11 @@ impl<'a> Run<'a> {
                 }
                 Some(WonderOutcome::Damage(sp)) => {
                     ev.spell = sp.id;
-                    self.spell_now = Some(sp);
+                    // An innate Wonder's damage outcome is cast at the innate magic.
+                    self.spell_now = Some(match innate.and_then(|i| i.magic) {
+                        Some(m) => sp.at_magic(m),
+                        None => sp,
+                    });
                 }
                 None => {}
             }
@@ -1687,7 +1740,7 @@ impl<'a> Run<'a> {
             return;
         }
         let list = f.reach(&self.s, h, kind);
-        let Some(c) = f.choose_at(&self.s, h, kind, round, self.pass as i32, &list, false) else {
+        let Some(c) = f.choose_cast(&self.s, h, kind, round, self.pass as i32, &list, false, innate.and(self.spell_now)) else {
             ev.note = Some(Note::NoTarget);
             self.push(ev);
             return;
@@ -1802,7 +1855,9 @@ impl<'a> Run<'a> {
         let f = self.f;
         let p = &f.params;
         let power = self.spell_now.map_or(f.fighters[h].spell.power, |sp| sp.power);
-        let expected = f.expected_at(h, t, kind, self.round as i32, self.pass as i32, extra, power);
+        // An innate cast's own magic (`Spell::magic`), else the pair's.
+        let magic = self.spell_now.and_then(|sp| sp.magic);
+        let expected = f.expected_magic(h, t, kind, self.round as i32, self.pass as i32, extra, power, magic);
         let r = p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement hit");
         let pct = if crit { p.crit_damage_pct.max(0) as i64 } else { 100 };
         // The charms and hexes: percent more damage dealt by the hitter and taken by the target.

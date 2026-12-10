@@ -21,6 +21,7 @@ import { unitFigure } from "./isoui.js";
 import { remindersNode } from "./keywords.js";
 import { engageStats, battleHp, rowPlan, cardRows, squadLine, keywordReminders } from "./engagements.js";
 import { setUnitTypeCard, infoTip } from "./infotips.js";
+import { withCalc } from "./calc.js";
 
 /** A bar with its numbers: `label`, the fill (`num` of `den`), "num/den" after it. */
 function bar(kind, label, num, den, text = `${num}/${den}`) {
@@ -128,7 +129,18 @@ function attackTable(m) {
   const table = h("div.uc-table", cells);
   // the damage's columns: as many as the references (the grid's columns are style.css's)
   table.style.setProperty("--uc-refs", String(refs.length));
-  return [h("div.uc-label", m.label), table, m.warn ? h("div.uc-warn", m.warn) : null, m.notes.length ? h("div.uc-notes", m.notes.join(" ")) : null];
+  return [h("div.uc-label", m.label), table, m.warn ? h("div.uc-warn", m.warn) : null, m.notes.length ? h("div.uc-notes", m.notes.join(" ")) : null, innateLine(m.innate, m.refs)];
+}
+
+/** The innate spell's line under the attack table (engagements.js `cardRows`' `innate`): the
+ *  keyword, the spell, for a damage spell its magic (its calculation as the tooltip) and its hit
+ *  against the reference defenses `refs`. Null without one. */
+function innateLine(x, refs) {
+  if (!x) return null;
+  const parts = [h("span.kw", { "data-keyword": "KEYWORD_INNATE" }, "Innate"), `: ${x.spell}`];
+  if (x.magic !== null) parts.push(" · ", withCalc(h("span.uc-innate-magic", `magic ${x.magic}`), x.calc));
+  if (x.dmg) parts.push(` · ${x.dmg.join(" · ")}${refs.length ? ` vs MDEF ${refs.join(" · ")}` : ""}`);
+  return h("div.uc-notes.uc-innate", parts);
 }
 
 /** Front, Middle, Rear as three boxes from the view's `engage_actions` (an older server, without

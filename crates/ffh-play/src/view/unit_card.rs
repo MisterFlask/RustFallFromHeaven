@@ -15,7 +15,10 @@
 //! and `engage_magic_defense` (x100), `engage_accuracy`, `engage_evasion`, `engage_crit`,
 //! `engage_large`; `engage_rows` (per row `{kind, n, pattern?, splash?, spell?, bolt?, hit?, crit?,
 //! dmg?, heal?}`), `engage_keywords` (the rows' kinds, patterns and splash, then Large, each once),
-//! `engage_charms` and `engage_heal_spell` (spell indices; absent when none).
+//! `engage_charms` and `engage_heal_spell` (spell indices; absent when none); `engage_innate` (the
+//! spell index of its innate spell: docs/ENGAGEMENTS.md, "Battle spells"; absent when none) and, for
+//! an innate damage spell that is no Wonder, `engage_innate_magic` (x100), `engage_innate_calc`
+//! (its calculation's lines) and `engage_innate_dmg` (as a row's `dmg`).
 //!
 //! `dmg` is the expected HP of one hit against each of the reference defences
 //! ([`CARD_REF_DEFENSES`], on the stat sheet's scale), before the 80-120% roll, a crit, the
@@ -60,6 +63,11 @@ pub struct Sheet {
     pub patterns: [AttackPattern; ROWS],
     /// The battle spells it casts with its SPELL actions (none when no row casts).
     pub spells: BattleSpells<SpellType>,
+    /// Its innate spell (`stats::innate_spell_of`): cast once as the battle opens.
+    pub innate: Option<SpellType>,
+    /// Its magic in its innate cast, x100, and that number's calculation.
+    pub innate_magic: i32,
+    pub innate_calc: Vec<String>,
     /// It has collateral damage.
     pub collateral: bool,
     /// Its heal, in percent of a hit (`None`: the define's).
@@ -94,6 +102,9 @@ impl Sheet {
             large: g.unit_engage_large(u),
             patterns: g.d.engage_patterns(t),
             spells: g.unit_engage_battle_spells(u),
+            innate: g.unit_innate_spell(u),
+            innate_magic: g.engage_innate_magic_x100(u),
+            innate_calc: g.unit_innate_magic_calc(u),
             collateral: g.unit_collateral_damage(u) > 0,
             heal_pct: g.d.units[t].heal_percent,
             first_strike: g.unit_first_strikes(u) + g.unit_chance_first_strikes(u) > 0,
@@ -132,6 +143,7 @@ impl Sheet {
         let rows = stats::engage_rows_of(d, t, has, info.religion_type, || stat(StatType::Magic));
         let actions = rows_with_extra_actions(rows, d.engage_extra_actions(t, hero));
         let spells = if actions.iter().any(|r| r.kind == ActionKind::Spell) { d.engage_battle_spells(t, has, info.religion_type) } else { BattleSpells::default() };
+        let innate = stats::innate_spell_of(d, t, has, info.religion_type, &actions);
         // A and Dv against nobody, standing nowhere: the rating (sheet and typed points) plus the
         // promotions' points, x10, under the own percentage (`Game::engage_combat_terms` with no
         // place term).
@@ -158,6 +170,9 @@ impl Sheet {
             large: info.large,
             patterns: info.engage_patterns,
             spells,
+            innate,
+            innate_magic: stats::innate_magic_terms_of(d, t, &flat, &pct).strength(),
+            innate_calc: stats::innate_magic_calc(d, t, &flat, &pct),
             collateral: info.collateral_damage > 0,
             heal_pct: info.heal_percent,
             first_strike: first_strikes > 0,
@@ -306,6 +321,9 @@ fn keyword_names(s: &Sheet, rows: &[Row]) -> Vec<&'static str> {
             add("KEYWORD_SPLASH");
         }
     }
+    if s.innate.is_some() {
+        add("KEYWORD_INNATE");
+    }
     // Its properties: first strikes, withdrawal, a combat limit; then its size.
     for (has, name) in [(s.first_strike, "KEYWORD_FIRST_STRIKE"), (s.withdrawal, "KEYWORD_WITHDRAWAL"), (s.combat_limit, "KEYWORD_COMBAT_LIMIT"), (s.large, "KEYWORD_LARGE")] {
         if has {
@@ -379,6 +397,18 @@ pub fn write(d: &GameData, s: &Sheet, j: &mut Json) {
     }
     if let Some(h) = s.spells.heal {
         j.set("engage_heal_spell", Json::idx(h));
+    }
+    if let Some(x) = s.innate {
+        j.set("engage_innate", Json::idx(x));
+        // A damage spell: its magic, how it is made and its hit (as a SPELL row's `dmg`).
+        let si = &d.spells[x];
+        if si.battle_charm.is_none() && si.battle_heal <= 0 && si.battle_wonder.is_empty() {
+            let p = formation::params_from_defines(&d.defines);
+            let power = stats::engage_spell_of(d, Some(x), &p).power;
+            j.set("engage_innate_magic", s.innate_magic);
+            j.set("engage_innate_calc", Json::Arr(s.innate_calc.iter().map(|l| Json::from(l.as_str())).collect()));
+            j.set("engage_innate_dmg", Json::Arr(CARD_REF_DEFENSES.map(|r| round_hp(mean(&p, s.innate_magic, r * 10, power))).iter().map(|&v| Json::from(v)).collect()));
+        }
     }
 }
 
@@ -513,6 +543,7 @@ mod tests {
             ("KEYWORD_WITHDRAWAL", &[]),
             // An illustration, not a define: a 75% limit leaves 25%.
             ("KEYWORD_COMBAT_LIMIT", &[75, 25]),
+            ("KEYWORD_INNATE", &[x.engagement_innate_magic_percent]),
         ];
         for &(name, want) in cases {
             let k = d.ty::<KeywordType>(name).unwrap_or_else(|| panic!("{name}"));

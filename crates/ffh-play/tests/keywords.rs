@@ -48,6 +48,7 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     ("KEYWORD_FIRST_STRIKE", &["+2 speed per first strike", "rolled at the start of battle"]),
     ("KEYWORD_WITHDRAWAL", &["rolls its withdrawal chance", "retreat alive"]),
     ("KEYWORD_COMBAT_LIMIT", &["cannot damage a target past the limit", "will not target enemies already at or below"]),
+    ("KEYWORD_INNATE", &["once as the battle opens, for no action", "attack as magic"]),
     // The map's stack tags (docs/HD2D.md, section 9b).
     ("KEYWORD_FORCE", &["max(base atk, base def)", "sum of its units"]),
     ("KEYWORD_THREAT", &["undefended city counts as 0", "at least 2× yours"]),
