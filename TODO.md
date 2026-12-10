@@ -152,7 +152,7 @@ client (2026-11-20) found these without one, most looked at first (file:function
   `base` and `modifier` are sent and unused); build and production turns; turns to grow; the food
   grown; gold, research and espionage (`commerceView`: parts inline, the modifier never combined);
   upkeep and defence (`growthView`); great people progress and rate; hurry cost; build cost (the
-  tier and national percentages only as words); plot yields; work crews; outpost cost. The iso
+  national percentage only as words); plot yields; work crews; outpost cost. The iso
   city panel's rows (isoui.js `renderCityPanel`) and the plates' production turns (map.js
   `drawCities`, iso.js `drawCityLabels`).
 - **Units and combat** (units.js): a plot's yields, defence and move cost; path turns; the
@@ -163,8 +163,8 @@ client (2026-11-20) found these without one, most looked at first (file:function
 - **Civics and religion** (empire.js): each civic's upkeep, the total, anarchy turns.
 - **Diplomacy and trade** (diplo.js): the AI's value of techs, peace and war (`valueTip`, words
   only); total offered and requested.
-- **Armies, governors, crusades, naval, rituals, battles**: fleet wear; march, training and requisition turns; a role's suitability
-  (governors.js) and the empire-order picker's turns and cost; a crusade's obligation, lendable
+- **Armies, governors, crusades, naval, rituals, battles**: fleet wear; march, training and requisition turns; the
+  empire-order picker's turns and cost (governors.js); a crusade's obligation, lendable
   strength, credit and spoils (crusade.js); a sea's side strength and port range (seas.js, sea.js); a ritual's cost
   and next cost (ritual_rows.js); a battle's ATK and DEF and damage per hit (battle_plan.js,
   battle_log.js).

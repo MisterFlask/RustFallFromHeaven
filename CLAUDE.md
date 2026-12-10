@@ -38,7 +38,7 @@ anim-sprint/          M7 unit sprite animations (its own project; anim-sprint/AN
 | Porting status, FFH2 divergences & C++/Python conventions | `docs/PORTING.md` |
 | Combat, armies, muster, sieges, naval, raids | `docs/ENGAGEMENTS.md`, `docs/ARMIES.md`, `docs/MUSTER.md`, `docs/SIEGES.md`, `docs/NAVAL.md`, `docs/RAIDS.md`, `docs/TACTICS.md`, `docs/SUPPLY.md`, `docs/COMBAT_INVENTORY.md` |
 | Unit design: stats, roles, early units, perks | `docs/UNIT_STATS.md`, `docs/UNIT_ROLES.md`, `docs/EARLY_UNITS.md`, `docs/STATS_CONTENT.md`, `docs/ROLLED_PERKS.md` |
-| Empire, governors, vassals, trade, works, crusades, cards, barbarians, start, mapgen | `docs/EMPIRE.md`, `docs/GOVERNORS.md`, `docs/VASSALS.md`, `docs/TRADE.md`, `docs/WORKS.md`, `docs/CRUSADE.md`, `docs/CARDS.md`, `docs/BARBARIANS.md`, `docs/START.md`, `docs/MAPGEN.md`, `docs/SCORE.md`, `docs/SPECIALTIES.md`, `docs/SUITABILITY.md`, `docs/RESOURCE_TECHS.md` |
+| Empire, governors, vassals, trade, works, crusades, cards, barbarians, start, mapgen | `docs/EMPIRE.md`, `docs/GOVERNORS.md`, `docs/VASSALS.md`, `docs/TRADE.md`, `docs/WORKS.md`, `docs/CRUSADE.md`, `docs/CARDS.md`, `docs/BARBARIANS.md`, `docs/START.md`, `docs/MAPGEN.md`, `docs/SCORE.md`, `docs/SPECIALTIES.md`, `docs/RESOURCE_TECHS.md` |
 | Card decks and the Armageddon ending | `docs/CARDS.md`, `docs/DECKS.md`, `docs/DECKS_ROUND8.md`, `docs/ARMAGEDDON_ENDING.md` |
 | Entity inventory (every unit, building, spell: rules, play, AI use) | `docs/ENTITIES.md`, `docs/entities/` |
 | AI design, measurement loop, history, probes & telemetry | `docs/AI.md`, `docs/AI_ARCHITECTURE.md`, `docs/AI_LOG.md`, `docs/PROBES.md`, `docs/AUTOPSY.md`, `docs/CALIBRATION.md`, `docs/TELEMETRY.md`, `docs/AI_ONLY_RULES.md` |
