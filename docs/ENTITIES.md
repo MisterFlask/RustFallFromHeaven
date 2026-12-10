@@ -16,12 +16,12 @@ The facts are as of commit `cc57295` (master, 2026-12-10) for the list of entrie
 unit's header stats, and the entries each file's "Currency" note names (the battle spells, bound
 summons, auras, Wonder-only spells, the `bAllowAI` 0 spells' AI, crime, routes, guards, lifeboat
 wonders, the buildings `code_effects.rs` values, the entries whose sheet showed a rules
-change, all of units.md, and in spells.md the world, unit, hero, religion and civilization spells
-and the abilities; `HEAD` has only doc commits since `cc57295`). The prose and AI grades of the
-other entries (most of the Sphere spells and of buildings.md outside the entries its note names)
-are as of `dd4bd0f` (master, 2026-10-22) and predate formation battles, city guards, squads and
+change, all of units.md, and in spells.md every section; `HEAD` has only doc commits since
+`cc57295`). The prose and AI grades of the other entries (buildings.md outside the entries its
+note names) are as of `dd4bd0f` (master, 2026-10-22) and predate formation battles, city guards, squads and
 the Phase 8 AI; and in the refreshed files a unit-specific rule that the battle, sheet and naval
-work did not touch was not re-traced to the code. Rules and AI change; when an entry and
+work did not touch (in spells.md, a Python map effect as FFH2 described it) was not re-traced to
+the code. Rules and AI change; when an entry and
 the game disagree, the game is right, and the entry is out of date. The live source for what an
 entity does is its help text (`ffh-play`, `crates/ffh-play/src/view/help/`, ports of C++
 `CvGameTextMgr`), which is built from the same tables; the live source for the AI is
@@ -52,8 +52,8 @@ code. The refresh to `cc57295` diffed the sheets of `dd4bd0f` (generated with th
 |---|---|---|---|---|---|---|---|
 | [units](entities/units.md) | 334 | 27 | 111 | 58 | 35 | 19 | 84 |
 | [buildings and projects](entities/buildings.md) | 188 | 14 | 65 | 32 | 15 | 32 | 30 |
-| [spells](entities/spells.md) | 321 | 38 | 96 | 54 | 37 | 75 | 21 |
-| all | 843 | 79 | 272 | 144 | 87 | 126 | 135 |
+| [spells](entities/spells.md) | 321 | 38 | 97 | 53 | 37 | 75 | 21 |
+| all | 843 | 79 | 273 | 143 | 87 | 126 | 135 |
 
 Each file opens with the same table by section. Read the grades as how much of an entity the code
 can use, not as how often it shows up in games: a Valued unit behind a tech the AI rarely
@@ -65,9 +65,9 @@ uses them.
 
 This inventory is the coverage report of docs/AI_ARCHITECTURE.md's R7: a report of the entities
 the AI's classifiers do not reach, not a failing test. Read from the summary above: 126 entities
-are Unused and 87 Incidental (213 of 843), and 144 Partial; the 79 Directed ones have logic that
+are Unused and 87 Incidental (213 of 843), and 143 Partial; the 79 Directed ones have logic that
 names them or their kind (counted as the entries give them at `cc57295`; the grades of units.md
-and of the refreshed spells were re-checked then, the others not since `dd4bd0f`, see the as-of
+and of spells.md were re-checked then, the others not since `dd4bd0f`, see the as-of
 note above).
 
 Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) the content modules' logic
