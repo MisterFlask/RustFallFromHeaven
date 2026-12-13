@@ -1479,15 +1479,13 @@ async function stagedAttack(bin, saves) {
     mv.flashTile = function (...a) { window.__flashes++; return orig.apply(this, a); };
     window.__unflash = () => { if (own) mv.flashTile = orig; else delete mv.flashTile; };
   })()`);
-  // Shift+right-click: the attack at once, in the rules' formation (no plan).
-  await b.keyDown("Shift");
+  // A right-click: the attack at once, in the rules' formation (no plan).
   await b.mouse(e.x, e.y, "right");
-  await b.keyUp("Shift");
   await until2(`(() => { const S = window.ffh.S; const me = S.units.get(${st.unit}); return !S.units.has(${st.enemy}) || !me || me.hp < me.max_hp; })()`, "the combat");
   const flashed = await b.eval(`(() => { const n = window.__flashes || 0; window.__unflash(); return n; })()`);
   if (!flashed) throw new Error("no combat flash was shown on the attack");
   const won = await S(`!S.units.has(${st.enemy})`);
-  // An attack without the plan (Shift+right-click, a move) opens the battle screens by itself
+  // An attack without the plan (a right-click, a move) opens the battle screens by itself
   // (watched, the default).
   await battleScreen("watch", "the battle screens opened by the attack");
   await closeBattle();
@@ -1737,7 +1735,7 @@ async function stagedAutomate(bin, saves) {
   await until2(`window.ffh.S.sel && window.ffh.S.sel.units.includes(${st.worker})`, `unit ${st.worker} selected`);
   await until2(`!!document.querySelector("#unit-panel .badge.auto")`, "the automated badge");
   await shot("automated");
-  steps.push("automate buttons (stage automate): a worker (improve the land) and a scout (explore) automated with a click");
+  steps.push("automate buttons (stage automate): a worker (improve all cities) and a scout (explore) automated with a click");
 }
 
 /** Waypoints, `stage waypoints` (docs/ARMIES.md): the capital's waypoint set to the army with the
@@ -1831,7 +1829,7 @@ async function closeBattle() {
 
 /** Engagement combat, `stage engagement` (docs/ENGAGEMENTS.md, formation battles): the army next
  *  to the enemy city shows its role, A, Dv and HP in the unit panel; the tooltip over the city says
- *  it is a battle; a right-click opens the battle plan in the rules' auto formation (no
+ *  it is a battle; a Shift+right-click opens the battle plan in the rules' auto formation (no
  *  Auto-arrange; a click on a unit of the line moves nobody; a forecast); Enter
  *  attacks (Escape and Cancel do
  *  not close the plan while the attack is on its way; a keep/raze decision over the overlay
@@ -1855,8 +1853,11 @@ async function stagedEngagement(bin, saves) {
     mv.flashTile = function (...a) { window.__flashes++; return orig.apply(this, a); };
     window.__unflash = () => { if (own) mv.flashTile = orig; else delete mv.flashTile; };
   })()`);
-  // The plan: the rules' auto formation and its forecast.
+  // The plan (Shift+right-click; a right-click attacks at once): the rules' auto formation and
+  // its forecast.
+  await b.keyDown("Shift");
   await b.mouse(e.x, e.y, "right");
+  await b.keyUp("Shift");
   await battleScreen("plan");
   const placed = await b.eval(`window.ffh.battle.plan.formation.length`);
   if (!placed) throw new Error("the plan's auto formation puts nobody in the line");

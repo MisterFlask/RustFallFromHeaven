@@ -1015,14 +1015,15 @@ attack by land on a land plot is one formation battle: each side's line on a gri
 lanes. In the browser:
 - **Attacking.** The tooltip over an enemy plot next to the selection says it is a battle ("Battle:
   5 of yours can fight, against 3 defenders"; the odds beside it are the duel's of the strongest
-  pair, a rough guide). A right-click there (a second tap on a phone) with an army or a stack of
-  units that can attack opens **the battle plan**, each side in the formation its battle tactic
+  pair, a rough guide). A right-click there (a second tap on a phone, `A` on a gamepad) starts
+  the battle at once (a `move`, in the rules' formation; the owner's request, 2026-12-13: battles
+  start automatically). Shift+right-click there with an army or a stack of units that can attack
+  opens **the battle plan** instead, each side in the formation its battle tactic
   gives (docs/TACTICS.md: the tactic of the army or garrison most of the side's units belong to;
   Line for a side with none); Attack (or `Enter`) sends `engage` (an attack that declares war says
   so on the button), Cancel (`Esc`) leaves the map as it was (not once the attack is on its way:
-  the battle's screens take over from the plan). Shift+right-click on such a plot
-  attacks at once (a `move`); on any other plot it lays a waypoint as
-  before. Over a plot further away, or next to units that have used their moves or their attack,
+  the battle's screens take over from the plan). Shift+right-click on any other plot lays a
+  waypoint as before. Over a plot further away, or next to units that have used their moves or their attack,
   the tooltip says "Battle on arrival" ("once they can attack") with the selected units that could
   fight there, and the path's odds chip stays; a right-click sends the move, and the battle on
   arrival takes the tactics of whoever stands next to the plot then. A lone unit's
@@ -1399,9 +1400,9 @@ Workers (docs/WORKS.md; `src/view/units.rs`, `app/units.js`; shots in `docs/shot
 `tools/workers-shots.mjs`): a selected Worker, Mud Golem, Pioneer, Slave or Work Boat lists its
 builds in the unit panel's Build section, each with its turns and its gold cost when it has one
 (`Farm (5 turns)`, in the card's description box on the HD-2D and isometric maps); a land worker
-also Route To in its orders and in its Automation section **Automate: improve the land**,
-**Automate: build the trade network** and **Automate: improve this city** (a Work Boat: improve
-the land only). Under City States or Aristocracy a worker is automated and its
+also Route To in its orders and in its Automation section **Automate: improve all cities**,
+**Automate: build the trade network** and **Automate: improve this city** (a Work Boat: the first
+only). Under City States or Aristocracy a worker is automated and its
 orders, Go To, Route To, its automations and Stop automation are shown disabled, each with
 `City States: workers are automated.` first in its tooltip; Delete and its spells stay enabled,
 and the automated badge's title gives the rule. Such a worker never waits for orders (the group
@@ -2187,7 +2188,7 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   again after loading the same turn, the transport picker (`stage load`), Shift-right-click
   waypoints and go-to (`G`) Shift-click waypoints held until Shift is released (`stage
   automoves`), engagement combat (`stage engagement`: the army's role, A, Dv and HP in the unit
-  panel, the battle in the tooltip, a right-click opening the battle plan with both sides'
+  panel, the battle in the tooltip, a Shift+right-click opening the battle plan with both sides'
   tactics named (Line) and its forecast, no Auto-arrange, a click on a unit of the line moving
   nobody, `Enter` attacking and the keep/raze decision over the overlay, the combat
   flash from the battle's report, the watch screen and the report of the engine's log, the map's

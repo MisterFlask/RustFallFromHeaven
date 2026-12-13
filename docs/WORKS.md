@@ -68,7 +68,7 @@ section; the AI moves the unit until its owner gives it an order or Stop automat
 
 | Automation | Label | For |
 |---|---|---|
-| `AUTOMATE_BUILD` | Automate: improve the land | a land or sea worker |
+| `AUTOMATE_BUILD` | Automate: improve all cities | a land or sea worker |
 | `AUTOMATE_NETWORK` | Automate: build the trade network | a land worker that builds a route |
 | `AUTOMATE_CITY` | Automate: improve this city | a land worker |
 

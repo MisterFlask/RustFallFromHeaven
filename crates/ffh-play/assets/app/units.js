@@ -517,10 +517,10 @@ function selectAt(x, y) {
 }
 
 /** A right-click on (x, y): move the selection there (Shift: add a waypoint). Under engagement
- *  combat an attack of an army or a stack opens the battle plan first; Shift on a plot next to the
- *  selection where it would fight a battle now (the `combat` query says so), with no waypoints
- *  laid, attacks at once in the rules' formation. Shift clicks go in order (`shiftChain`): one that
- *  asks the engine first does not let a later waypoint overtake it. */
+ *  combat a move onto enemies attacks at once in the rules' formation; Shift on a plot next to the
+ *  selection where an army or a stack would fight a battle now (the `combat` query says so), with
+ *  no waypoints laid, opens the battle plan instead. Shift clicks go in order (`shiftChain`): one
+ *  that asks the engine first does not let a later waypoint overtake it. */
 export function rightClick(x, y, ev) {
   if (mode) {
     setMode(null);
@@ -533,7 +533,7 @@ export function rightClick(x, y, ev) {
     if (!S.sel || unitsKey(S.sel.units) !== unitsKey(units)) return;
     const laying = waypoints && unitsKey(waypoints.units) === unitsKey(units);
     // (The attack is not waited for: a war it asks to declare must not hold later clicks.)
-    if (!laying && (await battleNow(x, y))) moveTo(x, y, { direct: true });
+    if (!laying && (await battleNow(x, y))) moveTo(x, y, { plan: true });
     else addWaypoint(x, y);
   }).catch((e) => console.warn("right-click:", e));
 }
@@ -542,13 +542,14 @@ export function rightClick(x, y, ev) {
 let shiftChain = Promise.resolve();
 
 /** Moves the selection to (x, y) now, replacing its orders (waypoints not sent yet are
- *  dropped: the move replaces them). Under engagement combat an attack of an army or a stack
- *  opens the battle plan instead, unless `direct` (the move attacks in the rules' formation). */
-export async function moveTo(x, y, { direct = false } = {}) {
+ *  dropped: the move replaces them). Under engagement combat a move onto enemies starts the
+ *  battle at once, in the rules' formation; with `plan`, an attack of an army or a stack opens the
+ *  battle plan instead. */
+export async function moveTo(x, y, { plan = false } = {}) {
   if (!S.sel) return;
   if (waypoints && unitsKey(waypoints.units) === unitsKey(S.sel.units)) clearWaypoints();
   if (S.sel.x === x && S.sel.y === y) return;
-  if (!direct && (await planAttack(x, y))) return;
+  if (plan && (await planAttack(x, y))) return;
   if (!S.sel) return;
   await run({ c: "move", units: S.sel.units, x, y, append: false });
 }
@@ -1242,7 +1243,7 @@ export function combatLines(c, at = null) {
       box.append(h("div.dim.small", `${mapView?.pad ? "A" : mapView?.touch ? "Tap again" : "Right-click"}: ${next ? "attack when they can" : "go there and attack"}, in the rules' formation`));
     } else {
       box.append(h("div.battle", `Battle: ${c.pool} of yours can fight, against ${foes}`));
-      box.append(h("div.dim.small", mapView?.pad ? "A: the battle plan" : mapView?.touch ? "Tap again: the battle plan" : "Right-click: the battle plan · Shift+right-click: attack in the rules' formation"));
+      box.append(h("div.dim.small", mapView?.pad ? "A: attack" : mapView?.touch ? "Tap again: attack" : "Right-click: attack · Shift+right-click: the battle plan"));
     }
     if (c.odds === undefined || c.odds === null) {
       for (const t of c.plunder ?? []) box.append(h("div.tip-plunder", t));
@@ -1394,7 +1395,7 @@ const RELIGION = ["MISSION_SPREAD", "MISSION_SPREAD_CORPORATION"];
 const CARGO = ["COMMAND_LOAD", "COMMAND_LOAD_UNIT", "COMMAND_UNLOAD", "COMMAND_UNLOAD_ALL"];
 /** The automate buttons (Civ4's TXT_KEY_ACTION_AUTOMATE_*, not in FfH's text files). */
 const AUTOMATE_LABELS = {
-  AUTOMATE_BUILD: "Automate: improve the land",
+  AUTOMATE_BUILD: "Automate: improve all cities",
   AUTOMATE_NETWORK: "Automate: build the trade network",
   AUTOMATE_CITY: "Automate: improve this city",
   AUTOMATE_EXPLORE: "Explore (automated)",
