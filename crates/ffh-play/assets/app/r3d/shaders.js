@@ -630,7 +630,7 @@ const vec2 MIST_SHORE = vec2(0.03, 0.3);
 // (cloudLayOf: with the cloud's colour cc there already found, for a caller that uses it twice.)
 vec3 cloudLayOf(vec3 c, vec3 cc, vec4 bw, vec2 cr) {
   float cov = cr.x;
-  float rim = smoothstep(0.15, 0.5, cov) * (1.0 - smoothstep(0.5, 0.88, cov)) * mix(0.2, 0.38, smoothstep(0.25, 0.75, bw.z)) * cr.y;
+  float rim = smoothstep(0.15, 0.5, cov) * (1.0 - smoothstep(0.5, 0.88, cov)) * mix(0.1, 0.19, smoothstep(0.25, 0.75, bw.z)) * cr.y;
   return mix(mix(c, cc, cov), uCloudRim, rim);
 }
 vec3 cloudLay(vec3 c, vec2 m, vec4 bw, vec2 cr) {

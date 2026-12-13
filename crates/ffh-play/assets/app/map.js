@@ -2076,7 +2076,7 @@ function drawMiniRitual(g, cx, cy, r, dpr) {
 }
 
 /** The minimap's background (the unrevealed world): the HD-2D map's cloud sea (r3d/map3d.js
- *  CLOUD), its blue-grey body softly mottled toward its puffs and hollows -- a tile of value noise
+ *  CLOUD), its violet-grey body softly mottled toward its puffs and hollows -- a tile of value noise
  *  on a lattice that wraps, so the pattern repeats without a seam. */
 let unchartedPattern = null;
 function uncharted(g) {
@@ -2100,7 +2100,7 @@ function uncharted(g) {
     const b = hash(x, y + 1, P) + (hash(x + 1, y + 1, P) - hash(x, y + 1, P)) * fx;
     return a + (b - a) * fy;
   };
-  const lo = [0x4c, 0x63, 0x73], mid = [0x5f, 0x78, 0x88], hi = [0x7c, 0x93, 0xa1];
+  const lo = [0x5a, 0x52, 0x60], mid = [0x70, 0x67, 0x76], hi = [0x8c, 0x83, 0x91];
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       const u = (x / N) * L, v = (y / N) * L;
@@ -2114,7 +2114,7 @@ function uncharted(g) {
     }
   }
   tg.putImageData(img, 0, 0);
-  unchartedPattern = g.createPattern(t, "repeat") ?? "#5f7888";
+  unchartedPattern = g.createPattern(t, "repeat") ?? "#706776";
   return unchartedPattern;
 }
 

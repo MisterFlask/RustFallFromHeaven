@@ -62,7 +62,7 @@ function force3d() {
 /** The cloud sea over the unexplored (docs/R3D.md §9; shaders.js cloudOver): its display colours
  *  -- hollows, body, lit puffs, the pale rim of its edge. The minimap's unknown takes the same
  *  (map.js). */
-export const CLOUD = { lo: [0x3f, 0x55, 0x65], mid: [0x5f, 0x78, 0x88], hi: [0x93, 0xa7, 0xb3], rim: [0xd2, 0xdc, 0xe2] };
+export const CLOUD = { lo: [0x4a, 0x43, 0x50], mid: [0x70, 0x67, 0x76], hi: [0xa0, 0x97, 0xa4], rim: [0xcf, 0xc6, 0xcc] };
 
 /** A display colour (0..255 sRGB) as the scene's light: through the compose pass's filmic curve
  *  inverted (shaders.js invFilmic) and the exposure, so it comes out of the pipeline as itself. */
