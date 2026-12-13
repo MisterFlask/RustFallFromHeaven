@@ -806,7 +806,7 @@ function wire() {
     S.dismissed = new Set();
     runPopups();
   });
-  on("select-ready", () => units.selectNext());
+  on("select-ready", () => units.selectReady());
   // The end-turn gate's "Choose production": the first city with nothing to build, its build
   // list open (the popup "Later" set aside).
   on("open-idle-city", (id) => {

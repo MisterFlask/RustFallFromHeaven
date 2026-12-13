@@ -308,6 +308,21 @@ export function selectNext({ forward = true } = {}) {
   return true;
 }
 
+/** The end-turn gate's "Select a unit": a group the gate counted (`readyGroups`: some unit can
+ *  move). The cycle (`selectNext`) is tried first; it skips a stack in which one unit has used
+ *  its moves and the group already selected, so when it leaves no waiting group selected, the
+ *  first waiting group (after the current one, else the current one) is selected and centred.
+ *  The gate counted it, so the click must show it. */
+export function selectReady() {
+  const ready = readyGroups().filter((g) => S.groups.has(g));
+  if (selectNext() && ready.includes(currentGroup())) return true;
+  if (!ready.length) return false;
+  const cur = currentGroup();
+  const g = ready.find((x) => x !== cur) ?? ready[0];
+  selectGroup(g, { center: true });
+  return true;
+}
+
 /** C++ `CvGame::updateSelectionList` (after a command, P6): once the selected group no longer
  *  waits for orders (`readyToSelect(true)`: no unit can move, `readyGroups`), the next
  *  selectable group (`readyToSelect()`) on the plot it started from, then on its plot, then the
