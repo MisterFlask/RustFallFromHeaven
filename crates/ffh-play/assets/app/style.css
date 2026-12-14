@@ -588,6 +588,12 @@ button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-
 .doom-boats { margin: 3px 0; }
 .doom-boats-head, .doom-boat-kind { font-weight: bold; }
 .doom-boat.razed .doom-boat-kind { text-decoration: line-through; }
+.doom-races { margin: 3px 0; }
+.doom-races-head, .doom-race-label { font-weight: bold; }
+.doom-race-label .dim { font-weight: normal; }
+.doom-race { margin-top: 2px; }
+.doom-race-row { padding-left: 1.1em; }
+.doom-race-row.mine .doom-race-who { color: var(--em); font-weight: bold; }
 .doom-you { color: var(--em); }
 .doom-summary .kw-chips { margin-top: 4px; }
 .doom-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px; align-items: start; }

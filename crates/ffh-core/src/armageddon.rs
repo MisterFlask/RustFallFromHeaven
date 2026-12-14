@@ -111,6 +111,22 @@ fn civ(d: &GameData, name: &str) -> Option<CivilizationType> {
     d.ty::<CivilizationType>(name)
 }
 
+/// The Altar of the Luonnotar's stages, first to final, as building classes.
+pub fn altar_stages(d: &GameData) -> Vec<BuildingClassType> {
+    crate::ffh::cards::world_spells::ALTAR_STAGES.iter().filter_map(|n| d.ty::<BuildingClassType>(n)).collect()
+}
+
+/// The Tower of Mastery.
+pub fn mastery_building(d: &GameData) -> Option<BuildingType> {
+    d.ty::<BuildingType>("BUILDING_TOWER_OF_MASTERY")
+}
+
+/// The towers the Tower of Mastery needs (its prerequisite building classes), in class order.
+pub fn mastery_towers(d: &GameData) -> Vec<BuildingClassType> {
+    let Some(mastery) = mastery_building(d) else { return Vec::new() };
+    d.building_classes.keys().filter(|&bc| d.buildings[mastery].prereq_num_of_building_class[bc] > 0).collect()
+}
+
 impl Game {
     // ------------------------------------------------------------------ numbers
 
@@ -191,6 +207,30 @@ impl Game {
             return Some(team);
         }
         Some(self.team_master(team).unwrap_or(team))
+    }
+
+    /// The most cultured city now: among the cities at [`CULTURE_LIFEBOAT_LEVEL`] or higher, the
+    /// one with the most of its owner's culture (ties: the lower city id), the barbarians' aside.
+    /// It is locked as a lifeboat when the counter reaches 100 ([`Game::armageddon_begin`]);
+    /// `None` while no city is at that level.
+    pub fn most_cultured_city(&self) -> Option<CityId> {
+        let floor = self.d.ty::<CultureLevelType>(CULTURE_LIFEBOAT_LEVEL)?;
+        self.cities
+            .ids()
+            .into_iter()
+            .filter(|&c| self.cities[c].culture_level >= Some(floor) && !self.player_is_barbarian(self.cities[c].owner))
+            .max_by_key(|&c| (self.city_culture(c, self.cities[c].owner), std::cmp::Reverse(c)))
+    }
+
+    /// The stage of the Altar of the Luonnotar player `p` has, counted from 1 (each stage
+    /// replaces the one before; the last is a lifeboat wonder); `None` with no altar.
+    pub fn player_altar_stage(&self, p: PlayerId) -> Option<usize> {
+        altar_stages(self.d).iter().rposition(|&bc| self.players[p].building_class_count[bc] > 0).map(|i| i + 1)
+    }
+
+    /// The towers the Tower of Mastery needs that player `p` has, in [`mastery_towers`]' order.
+    pub fn player_mastery_towers(&self, p: PlayerId) -> Vec<BuildingClassType> {
+        mastery_towers(self.d).into_iter().filter(|&bc| self.players[p].building_class_count[bc] > 0).collect()
     }
 
     /// Is `p` a land bridge to Carcosa (land that ships may enter)?
@@ -402,21 +442,12 @@ impl Game {
         });
 
         // The most cultured city, locked now.
-        let d = self.d;
-        if let Some(floor) = d.ty::<CultureLevelType>(CULTURE_LIFEBOAT_LEVEL) {
-            let best = self
-                .cities
-                .ids()
-                .into_iter()
-                .filter(|&c| self.cities[c].culture_level >= Some(floor) && !self.player_is_barbarian(self.cities[c].owner))
-                .max_by_key(|&c| (self.city_culture(c, self.cities[c].owner), std::cmp::Reverse(c)));
-            if let Some(c) = best {
-                let plot = self.city_plot(c);
-                self.armageddon.lifeboats.push(Lifeboat { kind: LifeboatKind::Culture, building: None, plot, razed: false });
-                let name = self.cities[c].name.clone();
-                let at = (self.cities[c].x, self.cities[c].y);
-                self.log.msg_to_at(turn, Audience::Everyone, at, LogMark::Event, || format!("{name}, the most cultured city, is a lifeboat."));
-            }
+        if let Some(c) = self.most_cultured_city() {
+            let plot = self.city_plot(c);
+            self.armageddon.lifeboats.push(Lifeboat { kind: LifeboatKind::Culture, building: None, plot, razed: false });
+            let name = self.cities[c].name.clone();
+            let at = (self.cities[c].x, self.cities[c].y);
+            self.log.msg_to_at(turn, Audience::Everyone, at, LogMark::Event, || format!("{name}, the most cultured city, is a lifeboat."));
         }
 
         self.carcosa_rise();

@@ -1234,8 +1234,13 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    else it walks into a city of ours within two turns or onto our land within one, else it
    carries on; a loose stack heals where it stands for one unit over 35%, as before (walking it
    home let raiders run: Round 7b); never a stack about to strike;
-7. defend a city of ours: first the military allocator's job (`military_alloc.rs`), a city at
-   Layer 1's alarm that draws field stacks, gathering operations' groups and garrison spares
+7. defend a city of ours: first the military allocator's jobs (`military_alloc.rs`). A besieged
+   city (a besieger next to it) takes the stacks standing in it and the nearest groups offered
+   within 5 turns until its soldiers have twice the besiegers' force, and nothing when
+   everything in reach has less than that force (docs/AI_LOG.md, "Siege relief": where it fires
+   the city was lost 7.0% of the time against 12.7%; two barbarian falls in three are of a
+   city outmatched in reach). Then
+   a city at Layer 1's alarm that draws field stacks, gathering operations' groups and garrison spares
    standing in it within 2 turns, the fewest that bring its `lost_with` under the bar; its
    groups go there and are not asked again below. Then the peril rule for the other stacks: a
    city of ours in peril within 5 turns (not a stack marching on a siege). The allocator in

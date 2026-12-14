@@ -7,6 +7,16 @@
 //! single operation (`campaign.rs`): its stacks past gathering are not offered here (section 6.2,
 //! step 6), its gathering ones are, as today's `DefendCity` link takes them.
 //!
+//! Its second job is the siege ([`Job::RelieveSiege`], [`relieve`]; docs/AI_LOG.md, "Siege
+//! relief"): a city of ours with a besieger next to it (the rules' `city_besiegers`) takes the
+//! stacks standing in it and the nearest groups offered that stand in it within
+//! [`RELIEF_TURNS`], until our soldiers there have [`RELIEF_FORCE_PCT`] of the besiegers' force,
+//! and nothing when everything in reach has less than [`RELIEF_MIN_PCT`] of it. It is made
+//! before the alarm's jobs and lasts while a besieger stands: Layer 1's forecast looks
+//! `forecast::HOLD_STRIKE_TURNS` ahead and was silent on three siege turns in four, while a
+//! barbarian siege that takes a city lasts a median 5 turns. In the city the stacks attack out
+//! by the forecast of their plot's pool (`military::attack_adjacent`, one link before the job).
+//!
 //! The groups the plan sends go one link ahead of the peril rule (`military::defend_city`), which
 //! then sends the other stacks as before: the plan decides for its groups, and the peril rule does
 //! not decide for them again. It does not hold stacks back from a city on Layer 1's read: a
@@ -77,11 +87,33 @@ pub const SCREEN_PLOTS: i32 = 10;
 /// The groups a job's forecast takes at most (the nearest first).
 pub const MAX_GROUPS: usize = 6;
 
+/// A besieged city of ours draws the groups that can stand in it within this many turns (the
+/// barbarians' sieges that take a city last a median 6 turns: docs/AI_LOG.md, "Siege relief").
+pub const RELIEF_TURNS: i32 = 5;
+/// It draws them until our soldiers in it and on their way have this many percent of the
+/// besiegers' force (the rules' `crusade_unit_force` on both sides).
+pub const RELIEF_FORCE_PCT: i32 = 200;
+/// Below this many percent with everything in reach nothing is sent: at the forks of 212
+/// barbarian sieges, groups sent with less than the besiegers' force saved no city (19% lost
+/// without them, 21% with), and with it or more halved the falls (docs/AI_LOG.md, "Siege relief").
+pub const RELIEF_MIN_PCT: i32 = 100;
+
 /// A job of section 6.1 the allocator fills.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Job {
     /// A city of ours at Layer 1's alarm, defended with units from elsewhere.
     DefendCity(CityId),
+    /// A besieged city of ours (the rules' `city_besiegers`), relieved with units from elsewhere
+    /// until the besiegers are gone.
+    RelieveSiege(CityId),
+}
+
+impl Job {
+    pub fn city(self) -> CityId {
+        match self {
+            Job::DefendCity(c) | Job::RelieveSiege(c) => c,
+        }
+    }
 }
 
 /// Where a group in reach of a job stood when the plan was made: what it was doing.
@@ -208,6 +240,12 @@ pub fn plan(g: &Game, v: &mut View) {
     // The cities a hostile stack can strike within the forecast's turns: only their ceiling
     // reaches the bar (`LostWith::ceiling`).
     let struck: Vec<CityId> = cities.iter().copied().filter(|&c| crate::oracle::lost_bounds(g, &a, c).ceiling >= BAR).collect();
+    let mut taken: BTreeSet<GroupId> = BTreeSet::new();
+    // The soldiers the jobs before drew from each city of ours: its last soldier stays across the
+    // jobs too (each job's candidates counted only their own draws).
+    let mut sent: BTreeMap<CityId, i32> = BTreeMap::new();
+    // The sieges first: a besieger next to a city is a fact, the alarm an estimate.
+    relieve(g, v, &cities, &struck, &mut taken, &mut sent);
     if struck.is_empty() {
         return;
     }
@@ -219,7 +257,7 @@ pub fn plan(g: &Game, v: &mut View) {
     let mut alarms: Vec<(CityId, PlotIdx, LostWith, Vec<Cand>, Vec<GroupId>)> = Vec::new();
     for &c in &struck {
         let cp = g.city_plot(c);
-        let cands = candidates(g, p, &v.campaign, &mut v.flood, cp, &struck, tel);
+        let cands = candidates(g, p, &v.campaign, &mut v.flood, cp, &struck, tel, crate::forecast::HOLD_STRIKE_TURNS, false);
         let first: Vec<&Cand> = cands.iter().filter(|x| x.source.offered()).take(MAX_GROUPS).collect();
         if first.is_empty() && !tel {
             continue;
@@ -243,10 +281,6 @@ pub fn plan(g: &Game, v: &mut View) {
     }
     // The survival jobs, the city most likely lost first.
     alarms.sort_by_key(|(c, _, price, _, _)| (std::cmp::Reverse(price.lost), *c));
-    let mut taken: BTreeSet<GroupId> = BTreeSet::new();
-    // The soldiers the jobs before drew from each city of ours: its last soldier stays across the
-    // jobs too (each job's candidates counted only their own draws).
-    let mut sent: BTreeMap<CityId, i32> = BTreeMap::new();
     for (c, cp, price, cands, first) in alarms {
         let mut room: BTreeMap<CityId, i32> = BTreeMap::new();
         let mut offered: Vec<&Cand> = Vec::new();
@@ -352,6 +386,111 @@ pub fn plan(g: &Game, v: &mut View) {
     }
 }
 
+/// The rules' force of a unit (`crusade_unit_force`: its rating scaled by its hit points).
+fn force(g: &Game, units: &[UnitId]) -> i32 {
+    units.iter().map(|&u| g.crusade_unit_force(u)).sum()
+}
+
+/// The relief jobs ([`Job::RelieveSiege`]): each besieged city of ours, the one with the most
+/// besiegers first, takes the stacks standing in it and the nearest groups offered that stand in
+/// it within [`RELIEF_TURNS`], until our soldiers there have [`RELIEF_FORCE_PCT`] of the
+/// besiegers' force. A stack in the city attacks out when the forecast of its plot's pool says
+/// so (`military::attack_adjacent`, one link before the job), a soldier by its sortie; the job
+/// gathers the force that makes that forecast pass, and lasts while a besieger stands.
+fn relieve(g: &Game, v: &mut View, cities: &[CityId], struck: &[CityId], taken: &mut BTreeSet<GroupId>, sent: &mut BTreeMap<CityId, i32>) {
+    let p = v.p;
+    let mut sieges: Vec<(CityId, i32)> = cities.iter().filter_map(|&c| Some((c, force(g, &g.city_besiegers(c)))).filter(|&(_, f)| f > 0)).collect();
+    if sieges.is_empty() {
+        return;
+    }
+    sieges.sort_by_key(|&(c, f)| (std::cmp::Reverse(f), c));
+    // A group in another besieged or struck city is not offered: it has its own city to hold.
+    let mut held: Vec<CityId> = struck.to_vec();
+    held.extend(sieges.iter().map(|&(c, _)| c));
+    let tel = g.telemetry.on();
+    for &(c, enemy) in &sieges {
+        let cp = g.city_plot(c);
+        let others: Vec<CityId> = held.iter().copied().filter(|&o| o != c).collect();
+        let cands = candidates(g, p, &v.campaign, &mut v.flood, cp, &others, false, RELIEF_TURNS, true);
+        // Its soldiers that are not a stack's (a stack in the city is a candidate at 0 turns).
+        let in_stacks: BTreeSet<UnitId> = cands.iter().filter(|x| x.at == cp).flat_map(|x| x.units.iter().copied()).collect();
+        let inside: Vec<UnitId> = g.map.plots[cp].units.iter().copied().filter(|&u| g.units[u].owner == p && defender(g, u) && !in_stacks.contains(&u)).collect();
+        let need = enemy * RELIEF_FORCE_PCT / 100;
+        let mut have = force(g, &inside);
+        let mut room: BTreeMap<CityId, i32> = BTreeMap::new();
+        let mut offered: Vec<&Cand> = Vec::new();
+        for x in cands.iter().filter(|x| x.source.offered() && !taken.contains(&x.grp)) {
+            if let (Source::GarrisonSpare, Some((o, soldiers))) = (x.source, x.from) {
+                let r = room.entry(o).or_insert_with(|| soldiers - 1 - sent.get(&o).copied().unwrap_or(0));
+                if *r < x.units.len() as i32 {
+                    continue;
+                }
+                *r -= x.units.len() as i32;
+            }
+            offered.push(x);
+        }
+        let reach: i32 = have + offered.iter().map(|x| force(g, &x.units)).sum::<i32>();
+        let mut chosen: Vec<&Cand> = Vec::new();
+        let why = if have >= need {
+            "enough"
+        } else if offered.is_empty() {
+            "none_in_reach"
+        } else if reach < enemy * RELIEF_MIN_PCT / 100 {
+            "outmatched"
+        } else {
+            for x in &offered {
+                if have >= need {
+                    break;
+                }
+                have += force(g, &x.units);
+                chosen.push(x);
+            }
+            if have >= need {
+                "filled"
+            } else {
+                "short"
+            }
+        };
+        if tel {
+            let (n_units, far) = (chosen.iter().map(|x| x.units.len()).sum::<usize>(), chosen.iter().map(|x| x.turns).max().unwrap_or(0));
+            g.tel_decision(p, "alloc", "relieve", why, n_units as i64, || {
+                let (x, y) = (g.cities[c].x, g.cities[c].y);
+                Obj::new()
+                    .i("city", c.0 as i64)
+                    .i("x", x as i64)
+                    .i("y", y as i64)
+                    .i("enemy", enemy as i64)
+                    .b("barb", g.city_besiegers(c).iter().all(|&u| g.player_is_barbarian(g.units[u].owner)))
+                    .i("here", force(g, &g.map.plots[cp].units.iter().copied().filter(|&u| g.units[u].owner == p && defender(g, u)).collect::<Vec<_>>()) as i64)
+                    .i("inside", force(g, &inside) as i64)
+                    .i("have", have as i64)
+                    .i("reach", reach as i64)
+                    .i("offered_groups", offered.len() as i64)
+                    .i("chosen_groups", chosen.len() as i64)
+                    .i("far", far as i64)
+                    .b("invested", g.city_siege_counts(c))
+                    .raw("chosen", &format!("[{}]", chosen.iter().map(|x| { let (ax, ay) = g.map.xy(x.at); format!("[{},{},\"{}\",{ax},{ay}]", x.units.len(), x.turns, x.source.name()) }).collect::<Vec<_>>().join(",")))
+                    .end()
+            });
+        }
+        if chosen.is_empty() {
+            continue;
+        }
+        let units: Vec<UnitId> = chosen.iter().flat_map(|x| x.units.iter().copied()).collect();
+        taken.extend(chosen.iter().map(|x| x.grp));
+        for x in &chosen {
+            if let (Source::GarrisonSpare, Some((o, _))) = (x.source, x.from) {
+                *sent.entry(o).or_insert(0) += x.units.len() as i32;
+            }
+        }
+        let i = v.alloc.jobs.len();
+        for &u in &units {
+            v.alloc.of_unit.insert(u, i);
+        }
+        v.alloc.jobs.push(Filled { job: Job::RelieveSiege(c), plot: cp, price: LostWith::default(), units });
+    }
+}
+
 fn full_len(offered: &[&Cand]) -> usize {
     offered.iter().map(|x| x.units.len()).sum()
 }
@@ -360,7 +499,7 @@ fn full_len(offered: &[&Cand]) -> usize {
 /// stand ([`Source`]), the nearest first: the groups offered, or with `all` every group that
 /// fights (the instrument). `struck`: the cities a hostile stack can strike within the forecast's
 /// turns (whose price the units in them change).
-fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut crate::reach::Flood, cp: PlotIdx, struck: &[CityId], all: bool) -> Vec<Cand> {
+fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut crate::reach::Flood, cp: PlotIdx, struck: &[CityId], all: bool, max_turns: i32, with_here: bool) -> Vec<Cand> {
     let (cx, cy) = g.map.xy(cp);
     let area = g.map.plots[cp].area;
     let mut out: Vec<Cand> = Vec::new();
@@ -373,11 +512,16 @@ fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut cr
             continue;
         }
         let Some(at) = g.unit_plot_opt(head) else { continue };
-        if at == cp || g.map.plots[at].area != area {
+        if at == cp && !with_here || g.map.plots[at].area != area {
             continue;
         }
         let (x, y) = g.map.xy(at);
         if g.step_distance(x, y, cx, cy) > SCREEN_PLOTS {
+            continue;
+        }
+        // In the job's own city (`with_here`) only a stack is a candidate: its soldiers are its
+        // garrison.
+        if at == cp && !crate::units::plays_as_army(g, head) {
             continue;
         }
         let units: Vec<UnitId> = g.groups[grp].units.iter().copied().filter(|&u| defender(g, u)).collect();
@@ -406,7 +550,7 @@ fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut cr
         if !source.offered() && !all {
             continue;
         }
-        let Some(turns) = flood.arrival(g, slow, crate::forecast::HOLD_STRIKE_TURNS, cp) else { continue };
+        let Some(turns) = (if at == cp { Some(0) } else { flood.arrival(g, slow, max_turns, cp) }) else { continue };
         let mut from = None;
         let source = match (source, garrison_in) {
             (Source::GarrisonSpare, Some(o)) => {
@@ -434,7 +578,7 @@ fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut cr
 /// city, or holding in it. True when the stack's turn went to it.
 pub fn defend(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
     let Some(job) = v.alloc.job_of(g, grp) else { return false };
-    let Job::DefendCity(c) = job.job;
+    let c = job.job.city();
     let cp = job.plot;
     if !g.cities.contains(c) || g.cities[c].owner != v.p {
         return false;
@@ -447,7 +591,7 @@ pub fn defend(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
 /// the job city's garrison (`View::garrison`, and as arriving there while on its way).
 pub fn defend_garrison(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
     let Some(job) = v.alloc.job_of(g, grp) else { return false };
-    let Job::DefendCity(c) = job.job;
+    let c = job.job.city();
     let cp = job.plot;
     if !g.cities.contains(c) || g.cities[c].owner != v.p {
         return false;
@@ -482,10 +626,14 @@ fn go(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx, cp: PlotIdx, what: &'
 mod tests {
     use super::*;
 
-    /// Our city on (5, 5) without guards and one warrior in it, three enemy warriors next to it
-    /// at war; three warriors of ours in the field on its other side, and a lone defender in our
-    /// other city (10, 5).
+    /// Our city on (5, 5) without guards and one warrior in it, three enemy warriors two plots
+    /// from it at war (`ex`: 7; 6 puts them next to it, a siege); three warriors of ours in the
+    /// field on its other side, and a lone defender in our other city (10, 5).
     fn game() -> (Game, CityId, Vec<UnitId>, UnitId) {
+        game_at(7)
+    }
+
+    fn game_at(ex: i32) -> (Game, CityId, Vec<UnitId>, UnitId) {
         let mut g = crate::testkit::one_landmass_game(4);
         let (p0, p1) = (PlayerId(0), PlayerId(1));
         let a = g.player_init_city(p0, 5, 5, true, true);
@@ -497,7 +645,7 @@ mod tests {
         g.team_declare_war(t0, t1, false, None);
         let w = g.d.t::<UnitType>("UNIT_WARRIOR");
         for _ in 0..3 {
-            g.player_init_unit(p1, w, 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            g.player_init_unit(p1, w, ex, 5, Some(UnitAIType::UNITAI_ATTACK), None);
         }
         g.player_init_unit(p0, w, 5, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
         let ours: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(p0, w, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
@@ -569,7 +717,7 @@ mod tests {
         let mut v = crate::view::View::new(&g, p0);
         let spare = |v: &mut crate::view::View, c: CityId| -> Vec<UnitId> {
             let cp = g.city_plot(c);
-            candidates(&g, p0, &v.campaign, &mut v.flood, cp, &[a, b], false).into_iter().filter(|x| x.source == Source::GarrisonSpare).flat_map(|x| x.units).collect()
+            candidates(&g, p0, &v.campaign, &mut v.flood, cp, &[a, b], false, crate::forecast::HOLD_STRIKE_TURNS, false).into_iter().filter(|x| x.source == Source::GarrisonSpare).flat_map(|x| x.units).collect()
         };
         assert_eq!(spare(&mut v, a), vec![slow], "the warrior is spare for the first city");
         assert_eq!(spare(&mut v, b), vec![fast], "the horseman is spare for the second");
@@ -577,6 +725,35 @@ mod tests {
         plan(&g, &mut v);
         let drawn: Vec<UnitId> = [slow, fast].into_iter().filter(|u| v.alloc.of_unit.contains_key(u)).collect();
         assert_eq!(drawn.len(), 1, "one soldier of the city at {:?} drawn: {drawn:?}", (g.cities[x].x, g.cities[x].y));
+    }
+
+    /// A besieged city (the enemy stack next to it) takes the field stack in reach, whose force
+    /// with its soldier's matches the besiegers'; its own soldier is its garrison, not a group
+    /// sent, and the other city's last soldier stays.
+    #[test]
+    fn a_besieged_city_draws_the_stack_in_reach() {
+        let (g, a, ours, lone) = game_at(6);
+        let mut v = crate::view::View::new(&g, PlayerId(0));
+        plan(&g, &mut v);
+        let job = v.alloc.jobs.iter().find(|j| j.job == Job::RelieveSiege(a)).expect("a relief job for the city");
+        let mut sent = job.units.clone();
+        sent.sort();
+        assert_eq!(sent, ours, "the field stack goes");
+        assert!(!v.alloc.of_unit.contains_key(&lone), "a city's last soldier stays");
+        assert!(!v.alloc.jobs.iter().any(|j| j.job == Job::DefendCity(a)), "its groups are not decided twice");
+    }
+
+    /// With less than the besiegers' force in reach nothing is sent to the siege.
+    #[test]
+    fn an_outmatched_siege_is_not_fed() {
+        let (mut g, a, _ours, _lone) = game_at(6);
+        let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+        for _ in 0..3 {
+            g.player_init_unit(PlayerId(1), w, 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        let mut v = crate::view::View::new(&g, PlayerId(0));
+        plan(&g, &mut v);
+        assert!(!v.alloc.jobs.iter().any(|j| j.job == Job::RelieveSiege(a)), "{:?}", v.alloc.jobs);
     }
 
     /// Nothing hostile in reach: no job.

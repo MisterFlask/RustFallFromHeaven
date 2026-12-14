@@ -42,6 +42,26 @@ has the tables, Appendix B how each figure is computed):
   plus beyond (`other_cities`, `home_field`, `abroad`) against the captor's within 2 plots
   (`captor_near_str`), some of the owner's military near; by barbarian and civilization captor.
   Barbarian towns (the barbarian player's cities: no research and no gold) are counted apart.
+- [6] Sieges and where the force stood, from the `battle` and `city_fell` events (the split of
+  the falls between an owner too weak and force in the wrong place). A siege is a run of days on
+  which one attacker (the barbarians, or the civilizations) launched battles at a
+  civilization's city, at most 5 turns apart; a city taken with no battle is a siege of no
+  length. Sieges are counted, with those that ended in the city's fall, their length in turns
+  and the fall rate by the defenders' share of the strength in the fight on the first day (the
+  owner's military on the plot, without the guards, over itself plus the attackers committed that
+  day, summed over the day's battles). Each fall is then put where the owner's force that brings
+  that share to 30% stood (by battle day, a city the barbarians attack at 30% or more falls within
+  10 turns about one time in ten, against six in ten with no soldier): in the city when the siege began, within 5 plots (`near`), in the field (`home_field`,
+  `abroad`), in its other cities' garrisons (`other_cities`), or nowhere (too weak). The owner's
+  force is the snapshot at the fall, the attackers' the siege's first day; civilization captors
+  also by outclassed. The share reads the attackers committed on the first day, not the band:
+  the line after it reads the whole besieging force.
+- [6] Besieged cities by force, from the military allocator's `alloc` / `relieve` decisions (one a
+  turn for each city of a civilization with a besieger next to it; docs/AI_LOG.md, "Siege
+  relief"): the owner's force in reach (its soldiers in the city and the groups offered that
+  stand in it within 5 turns) over the besiegers' force at the first siege turn, with the falls
+  in each band, and the job's outcome by city-turn (`outmatched`: less than the besiegers' force
+  in reach, nothing sent; `none_in_reach`; `short` and `filled`: groups sent; `enough`).
 - [10] Calibration: yes/no gates (every answer 0 or 100) as alarms (yes rate, precision, the
   outcome's rate when no, recall); probabilities as reliability tables by tenth (n, mean
   predicted, observed), acted and declined apart, with the skill score beside them, labelled.
@@ -191,6 +211,176 @@ def short(name):
 
 def strength(pair):
     return pair[1] if isinstance(pair, list) and len(pair) >= 2 else 0
+
+
+# Sieges ([6]): battle days on one city at most this many turns apart are one siege.
+SIEGE_GAP = 5
+# The defenders' share of the strength in the fight that puts a fall "where enough force stood".
+SIEGE_SHARE = 0.30
+SIEGE_BINS = ((0.20, 'under 20%'), (0.40, '20-39%'), (2.0, '40% or more'))
+SIEGE_WHERE = ('start', 'near', 'field', 'garrisons', 'nowhere')
+SIEGE_WHERE_LABEL = {'start': 'in the city at the start', 'near': 'within 5 plots', 'field': 'in the field',
+                     'garrisons': "other cities' garrisons", 'nowhere': 'nowhere (too weak)'}
+
+
+def siege_new():
+    return {who: {'sieges': 0, 'fell': 0, 'lengths': [], 'by_share': {label: [0, 0] for _, label in SIEGE_BINS},
+                  'where': dict.fromkeys(SIEGE_WHERE, 0), 'where_outclassed': dict.fromkeys(SIEGE_WHERE, 0),
+                  'empty_at_start': 0}
+            for who in ('barb', 'civ')}
+
+
+def siege_share(d, a):
+    return d / (d + a) if d + a > 0 else 0.0
+
+
+def siege_facts(total, battles, falls, barb_pids):
+    """Add one game's sieges to `total` ([`siege_new`]): `battles` its `battle` events on a
+    civilization's city, `falls` the `city_fell` events the scorecard counts."""
+    days = defaultdict(dict)  # (owner, x, y, attacker) -> turn -> [the first battle's def_str, att_str summed]
+    for b in battles:
+        who = 'barb' if str(b.get('p')) in barb_pids else 'civ'
+        d = days[(str(b.get('vs')), b['x'], b['y'], who)].setdefault(b['t'], [b.get('def_str', 0), 0])
+        d[1] += b.get('att_str', 0)
+    used = set()
+
+    def where(row, f, d0, a0):
+        near = strength(f.get('near'))
+        field = strength(f.get('home_field')) + strength(f.get('abroad'))
+        garr = strength(f.get('other_cities'))
+        a0 = max(a0, 1)
+        for key, force in (('start', d0), ('near', d0 + near), ('field', d0 + near + field),
+                           ('garrisons', d0 + near + field + garr), ('nowhere', None)):
+            if force is None or siege_share(force, a0) >= SIEGE_SHARE:
+                row['where'][key] += 1
+                if f.get('captor_power', 0) > 0 and f.get('power', 0) < OUTCLASSED_POWER_RATIO * f['captor_power']:
+                    row['where_outclassed'][key] += 1
+                return
+
+    for (vs, x, y, who), dt in sorted(days.items()):
+        ts = sorted(dt)
+        runs = [[ts[0]]]
+        for t in ts[1:]:
+            if t - runs[-1][-1] <= SIEGE_GAP:
+                runs[-1].append(t)
+            else:
+                runs.append([t])
+        row = total[who]
+        for run in runs:
+            t0, t1 = run[0], run[-1]
+            d0, a0 = dt[t0]
+            fall = next((f for f in falls if id(f) not in used and str(f.get('p')) == vs and f.get('x') == x and f.get('y') == y
+                         and ('barb' if f.get('barb') else 'civ') == who and t0 <= f['t'] <= t1 + SIEGE_GAP), None)
+            row['sieges'] += 1
+            row['empty_at_start'] += int(d0 == 0)
+            label = next(lab for hi, lab in SIEGE_BINS if siege_share(d0, a0) < hi)
+            row['by_share'][label][0] += 1
+            if fall is not None:
+                used.add(id(fall))
+                row['fell'] += 1
+                row['by_share'][label][1] += 1
+                row['lengths'].append(fall['t'] - t0)
+                where(row, fall, d0, a0)
+    # A city taken with no battle since its last siege: walked into.
+    for f in falls:
+        if id(f) in used:
+            continue
+        row = total['barb' if f.get('barb') else 'civ']
+        row['sieges'] += 1
+        row['fell'] += 1
+        row['empty_at_start'] += 1
+        row['lengths'].append(0)
+        label = SIEGE_BINS[0][1]
+        row['by_share'][label][0] += 1
+        row['by_share'][label][1] += 1
+        where(row, f, 0, f.get('captor_near_str', 0))
+
+
+RELIEF_BINS = ((0.5, 'under 50%'), (1.0, '50-99%'), (2.0, '100-199%'), (1e9, '200% or more'))
+
+
+def relief_new():
+    return {who: {'sieges': 0, 'by_reach': {label: [0, 0] for _, label in RELIEF_BINS}, 'why': defaultdict(int), 'no_soldier': 0}
+            for who in ('barb', 'civ')}
+
+
+def relief_facts(total, decisions, falls):
+    """Add one game's besieged cities to `total` ([`relief_new`]) from the `alloc` / `relieve`
+    decisions (one a turn for each city of a civilization with an enemy soldier next to it): a
+    run of them at most `SIEGE_GAP` turns apart is one siege, read at its first turn. `barb`:
+    every besieger that turn was a barbarian."""
+    by_city = defaultdict(list)
+    for d in decisions:
+        a = d.get('alts') or {}
+        total['barb' if a.get('barb') else 'civ']['why'][d.get('why', '')] += 1
+        by_city[(str(d.get('p')), a.get('x'), a.get('y'))].append((d['t'], a))
+    for (p, x, y), rows in sorted(by_city.items()):
+        rows.sort(key=lambda r: r[0])
+        runs = [[rows[0]]]
+        for r in rows[1:]:
+            if r[0] - runs[-1][-1][0] <= SIEGE_GAP:
+                runs[-1].append(r)
+            else:
+                runs.append([r])
+        for run in runs:
+            t0, a = run[0]
+            t1 = run[-1][0]
+            fell = any(str(f.get('p')) == p and f.get('x') == x and f.get('y') == y and t0 <= f['t'] <= t1 + SIEGE_GAP for f in falls)
+            ratio = a.get('reach', 0) / max(1, a.get('enemy', 0))
+            label = next(lab for hi, lab in RELIEF_BINS if ratio < hi)
+            r = total['barb' if a.get('barb') else 'civ']
+            r['sieges'] += 1
+            r['no_soldier'] += int(a.get('here', a.get('inside', 0)) == 0)
+            r['by_reach'][label][0] += 1
+            r['by_reach'][label][1] += int(fell)
+
+
+def relief_lines(rl, ng):
+    """Besieged cities by the owner's force in reach over the besiegers' ([6])."""
+    if not rl or not any(rl[w]['sieges'] for w in rl):
+        return []
+    lines = ["  Cities with an enemy soldier next to them, by force (the military allocator's relief job, `alloc` / `relieve`;",
+             "  reach: the owner's soldiers in the city and its groups offered within 5 turns over the force of the enemy next",
+             "  to it, at the first turn; a run of turns at most 5 apart is one; under 100% the owner is the weaker in reach;",
+             "  the city's guards and walls are on neither side):"]
+    for who, label in (('barb', 'barbarians'), ('civ', 'civilizations')):
+        r = rl[who]
+        if not r['sieges']:
+            continue
+        under = [sum(v[i] for lab, v in r['by_reach'].items() if lab in ('under 50%', '50-99%')) for i in (0, 1)]
+        fell = sum(v[1] for v in r['by_reach'].values())
+        why = r['why']
+        tot = max(1, sum(why.values()))
+        lines.append(f"    {label:<14} {r['sieges']} ({r['sieges'] / max(1, ng):.1f}/game), fell {fell} ({pct(fell, r['sieges']):.0f}%), no soldier beyond the guards {r['no_soldier']}; "
+                     f"weaker in reach {under[0]} ({pct(under[0], r['sieges']):.0f}%), with {under[1]} of the {fell} falls ({pct(under[1], fell):.0f}%)")
+        lines.append("      fell by reach:  " + ", ".join(f"{lab} {v[1]}/{v[0]} ({pct(v[1], v[0]):.0f}%)" for lab, v in r['by_reach'].items() if v[0]))
+        lines.append("      city-turns:     " + ", ".join(f"{k} {v} ({pct(v, tot):.0f}%)" for k, v in sorted(why.items(), key=lambda kv: -kv[1])))
+    return lines
+
+
+def siege_lines(sg, ng):
+    """The sieges and where the force stood ([6])."""
+    if not sg or not any(sg[w]['sieges'] for w in sg):
+        return []
+    lines = ["  Sieges of a civilization's city (a run of battle days at most 5 turns apart; share: the owner's soldiers in the",
+             "  city over them plus the attackers committed on the first day; where: the owner's force that brings the share to",
+             f"  {SIEGE_SHARE:.0%} at the first day, by where it stood at the fall; no soldier: none in the city on the first day):"]
+    for who, label in (('barb', 'by barbarians'), ('civ', 'by civilizations')):
+        r = sg[who]
+        if not r['sieges']:
+            continue
+        ls = sorted(r['lengths'])
+        med = ls[len(ls) // 2] if ls else 0
+        lines.append(f"    {label:<17} {r['sieges']} ({r['sieges'] / max(1, ng):.1f}/game), fell {r['fell']} ({pct(r['fell'], r['sieges']):.0f}%), "
+                     f"median {med} turns to the fall ({sum(1 for v in ls if v >= 4)} of 4 or more), no soldier {r['empty_at_start']}")
+        lines.append("      fell by share:  " + ", ".join(f"{lab} {v[1]}/{v[0]} ({pct(v[1], v[0]):.0f}%)" for lab, v in r['by_share'].items() if v[0]))
+        w = r['where']
+        if who == 'barb':
+            lines.append("      enough force:   " + ", ".join(f"{SIEGE_WHERE_LABEL[k]} {w[k]}" for k in SIEGE_WHERE))
+        else:
+            o = r['where_outclassed']
+            lines.append("      enough force:   " + ", ".join(f"{SIEGE_WHERE_LABEL[k]} {w[k]} ({o[k]} outclassed)" for k in SIEGE_WHERE))
+    return lines
 
 
 def fall_facts(e):
@@ -474,6 +664,8 @@ def collect(directory):
     fall_rows = {k: dict.fromkeys(FALL_COLS, 0) for k in ('barb', 'barb_undefended', 'civ', 'civ_undefended')}
     barb_towns = 0
     host_falls = 0
+    sieges = siege_new()
+    relief = relief_new()
     # Raid wars, each with its cause and whether the party arrived
     raid_wars = []
     # The army census by the kind of war of the civ-game's war turns (rebuilt from the events):
@@ -565,6 +757,9 @@ def collect(directory):
         if os.path.exists(epath):
             events = []
             writes = []
+            city_battles = []
+            counted_falls = []
+            relief_decisions = []
             with open(epath) as ef:
                 for line in ef:
                     line = line.strip()
@@ -575,6 +770,10 @@ def collect(directory):
                     if et in ('war', 'peace', 'raid_war', 'raid_war_end', 'civ_died') or (
                             et == 'decision' and e.get('kind') == 'raid_war'):
                         events.append(e)
+                    if et == 'decision' and e.get('kind') == 'alloc' and e.get('choice') == 'relieve':
+                        if str(e.get('p')) in civ_pids:
+                            relief_decisions.append(e)
+                        continue
                     if et == 'decision' and e.get('kind') == 'order_write':
                         if str(e.get('p')) in civ_pids:
                             writes.append(e)
@@ -596,6 +795,7 @@ def collect(directory):
                             city_fell_barb += 1
                         else:
                             city_fell_civ += 1
+                        counted_falls.append(e)
                         f = fall_facts(e)
                         add_fall(fall_rows[who], f)
                         if f['undefended']:
@@ -610,6 +810,9 @@ def collect(directory):
                         else:
                             cls = 'thin'
                         city_fell_classes[who][cls] += 1
+                    elif et == 'battle':
+                        if e.get('city') and str(e.get('vs')) in civ_pids:
+                            city_battles.append(e)
                     elif et == 'sea_fight':
                         sea_fights += 1
                         drowned += e.get('drowned_att', 0) + e.get('drowned_def', 0)
@@ -618,6 +821,8 @@ def collect(directory):
                         if e.get('outcome') == 'landing':
                             landings += 1
             raid_wars.extend(raid_war_arrivals(events))
+            siege_facts(sieges, city_battles, counted_falls, barb_pids)
+            relief_facts(relief, relief_decisions, counted_falls)
             if writes:
                 order_games += 1
                 merge_order_conflicts(order_writes, order_conflicts(writes))
@@ -688,6 +893,8 @@ def collect(directory):
             'barb_towns': barb_towns,
             'host': host_falls,
         },
+        'sieges': sieges,
+        'relief': {who: {'sieges': r['sieges'], 'no_soldier': r['no_soldier'], 'by_reach': r['by_reach'], 'why': dict(r['why'])} for who, r in relief.items()},
         'raid_wars': {
             'declared': len(raid_wars),
             'arrived': sum(1 for w in raid_wars if w['arrived']),
@@ -1106,6 +1313,10 @@ def print_report(s, base=None):
             tot = sum(cl.values())
             print(f"    fell to {who:<4} classes:    " + ", ".join(f"{k} {v} ({pct(v, tot):.0f}%)" for k, v in sorted(cl.items(), key=lambda kv: -kv[1])))
     for line in fall_table_lines(cf, ng):
+        print(line)
+    for line in siege_lines(s.get('sieges'), ng):
+        print(line)
+    for line in relief_lines(s.get('relief'), ng):
         print(line)
     if cf['barb'] / ng > 2.5:
         flags.append(f"DEFENSE: high barbarian city captures ({cf['barb']/ng:.2f}/game, {cf['barb']} total)")

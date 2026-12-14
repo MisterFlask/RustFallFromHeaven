@@ -558,8 +558,8 @@ fn spell_transmutation_charter(g: &mut Game, caster: UnitId, _call: &PyCall) {
 // a victory threshold (the Tower of Mastery and the four towers it needs, the Altar of the
 // Luonnotar's final stage) nor an earlier stage of the Altar.
 
-/// The Altar of the Luonnotar's stages (the last one has the victory threshold).
-const ALTAR_STAGES: [&str; 3] = [
+/// The Altar of the Luonnotar's stages, first to final (the last one has the victory threshold).
+pub const ALTAR_STAGES: [&str; 3] = [
     "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR",
     "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR_CONSECRATED",
     "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR_FINAL",

@@ -339,6 +339,53 @@ fn no_city_below_the_floor_is_the_culture_lifeboat() {
 }
 
 #[test]
+fn the_most_cultured_city_before_100_is_the_one_100_would_lock() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    let d = g.d;
+    assert_eq!(g.most_cultured_city(), None, "no city is at the floor");
+    let level = d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL);
+    let floor = g.culture_threshold(level);
+    let (a, b) = (g.players[PlayerId(0)].cities[0], g.players[PlayerId(1)].cities[0]);
+    for (c, culture) in [(a, floor + 100), (b, floor + 500)] {
+        let owner = g.cities[c].owner;
+        g.city_set_culture(c, owner, culture, true, true);
+        g.city_set_culture_level(c, Some(level), true);
+    }
+    assert_eq!(g.most_cultured_city(), Some(b));
+    begin(&mut g);
+    assert!(g.city_is_lifeboat(b));
+}
+
+#[test]
+fn a_players_towers_and_altar_stage_are_counted_from_its_buildings() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    let d = g.d;
+    let (bannor, elves) = (PlayerId(0), PlayerId(1));
+    let towers = ffh_core::armageddon::mastery_towers(d);
+    assert_eq!(towers.len(), 4, "the Tower of Mastery needs four towers");
+    assert_eq!(ffh_core::armageddon::altar_stages(d).len(), 3);
+    assert!(g.player_mastery_towers(bannor).is_empty());
+    assert_eq!(g.player_altar_stage(bannor), None);
+
+    let city = g.players[bannor].cities[0];
+    for name in ["BUILDING_TOWER_OF_DIVINATION", "BUILDING_TOWER_OF_NECROMANCY"] {
+        g.city_set_num_real_building(city, d.t::<BuildingType>(name), 1);
+    }
+    let have: Vec<&str> = g.player_mastery_towers(bannor).iter().map(|&bc| d.building_classes[bc].base.type_.as_str()).collect();
+    assert_eq!(have, ["BUILDINGCLASS_TOWER_OF_DIVINATION", "BUILDINGCLASS_TOWER_OF_NECROMANCY"]);
+    assert!(g.player_mastery_towers(elves).is_empty(), "another player's towers are not counted");
+
+    // The altar: the stage standing (a later stage replaces the one before it).
+    let city = g.players[elves].cities[0];
+    g.city_set_num_real_building(city, d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR"), 1);
+    assert_eq!(g.player_altar_stage(elves), Some(1));
+    g.city_set_num_real_building(city, d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR"), 0);
+    g.city_set_num_real_building(city, d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED"), 1);
+    assert_eq!(g.player_altar_stage(elves), Some(2));
+    assert_eq!(g.player_altar_stage(bannor), None);
+}
+
+#[test]
 fn the_demonic_side_wins_when_no_mortal_holds_a_lifeboat_at_the_end() {
     let mut g = game(&[BANNOR, ELVES, SHEAIM], 2);
     begin(&mut g);

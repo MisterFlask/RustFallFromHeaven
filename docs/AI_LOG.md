@@ -32,6 +32,114 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Siege relief; the besiegers' force against what the owner has in reach, counted (2026-12-14; the relief job kept)
+
+Started from a review of the architecture work (docs/AI_ARCHITECTURE.md) and the question it
+left: do the AI's cities fall because its army is too weak or because it stands in the wrong
+place. Base: master `b8487f8`, seeds 1-12, six civilizations, Standard, Quick, the games ended by
+the Armageddon ending at turns 212-227.
+
+1. **Why it made sense.**
+   - *The sieges, counted* (`vital_signs.py` section 6, new: "Sieges of a civilization's city").
+     The barbarians besieged a civilization's city 218 times in the 12 games (a run of battle
+     days at most 5 turns apart) and took it in 70 (32%). A barbarian siege that takes its city
+     lasts a median 5 turns, 47 of the 70 four or more; a civilization's takes it the day of its
+     first battle (median 0; 83 of 106 sieges, 78%). Only 9 of the 70 cities had no soldier when
+     the siege began: the scorecard's "undefended" (51 of 70) is read on the day of the fall,
+     after the garrison was worn down.
+   - *The allocator's alarm is silent through most of a siege.* Over the lost sieges' 913
+     city-turns (from 2 turns before the first battle) the defence job recorded the city on 212:
+     Layer 1's `lost` reads the next `forecast::HOLD_STRIKE_TURNS` (2) turns' battles, and a
+     siege that grinds a garrison down over 5 to 12 turns is under its bar most days. On those
+     212, nothing offered stood within its 2 turns on 134.
+   - *A first estimate that did not hold.* Read against the attackers committed in the first
+     day's battles, the owner's force somewhere reached a 30% share of the fight in 62 of the 70
+     barbarian falls (27 of them within 5 plots), which read as placement. That denominator is
+     wrong: a band commits a part of itself a day. Against the force of every besieger next to
+     the city (the job's own record, below) the owner is outmatched at most sieges.
+2. **What the games showed.** The job (`military_alloc::relieve`, `Job::RelieveSiege`): a city
+   with a besieger next to it (the rules' `city_besiegers`) takes the stacks standing in it and
+   the nearest groups offered (field stacks, gathering operations' groups, other cities' soldiers
+   beyond their last) that stand in it within 5 turns, until its soldiers have twice the
+   besiegers' force (`crusade_unit_force` on both sides). In the city the stacks attack out by
+   the forecast of their plot's pool, as before. Measured with a throwaway switch `RELIEF` (one
+   binary; off plays the base's games), removed again.
+   - *The force, at the first turn* (the kept build, seeds 1-12; `vital_signs.py` section 6,
+     "Cities with an enemy soldier next to them, by force", from the job's own record). Every
+     run of turns with an enemy soldier next to a city, a battle fought or not; the reach is the
+     owner's soldiers in the city and the groups offered within 5 turns over the force of the
+     enemy next to it. The city's guards and walls are in neither side, nor is a neighbour's
+     last soldier.
+
+     | the enemy | runs | fell | the owner weaker in reach | of the falls | fell by reach: under 50% | 50-99% | 100-199% | 200% or more |
+     |---|---|---|---|---|---|---|---|---|
+     | barbarians | 597 | 52 (9%) | 228 (38%) | 35 of 52 (67%) | 27/152 (18%) | 8/76 (11%) | 13/128 (10%) | 4/241 (2%) |
+     | civilizations | 278 | 56 (20%) | 144 (52%) | 47 of 56 (84%) | 40/111 (36%) | 7/33 (21%) | 4/41 (10%) | 5/93 (5%) |
+
+     Two barbarian falls in three and five in six of the falls to a civilization are of a city
+     whose owner had less force in reach than the enemy next to it. The fall table agrees from
+     the other end: in 32 of the 50 barbarian captures the owner's soldiers everywhere outside
+     the city were under the captor's force at it on the day. 17 of the 52 barbarian falls had
+     the force in reach, with the job running: those are the ones left to handling. The
+     besiegers' force grows with the game (the first build's record of 201 battle sieges: median
+     900 before turn 80, 2,900 from turn 160; an Axeman at full health is 400) while the force
+     in reach stays near 1,000; the 42 sieges of 4,000 or more took the city 44% of the time.
+     (The fork table below is stratified by the first build's reach, which left the city's own
+     single soldiers out: its bins are about one unit low.)
+   - *At the forks* (each of the 212 base sieges saved 2 turns before its first battle and
+     played 15 turns, 3 rolls on and off, paired; `ffh resume --reseed --summary`). The first
+     build sent groups down to half the besiegers' force: where the reach was 50-99% the city
+     was lost 19.2% off and 20.8% on (40 sieges), so the build kept sends nothing under 100%
+     (`RELIEF_MIN_PCT`). With that build:
+
+     | the owner's force in reach over the besiegers' | sieges | city lost within 15 turns, off | on | paired t |
+     |---|---|---|---|---|
+     | under 100% (nothing sent) | 130 | 23.8% | 26.7% | +1.7 |
+     | 100-199% | 42 | 15.9% | 7.9% | -1.9 |
+     | 200% or more | 29 | 8.0% | 5.7% | -1.4 |
+     | 100% or more | 71 | 12.7% | 7.0% | -2.2 |
+     | all | 212 | 20.9% | 20.8% | -0.1 |
+
+     Where it acts the relieved city holds more often; over every siege the count is flat. The
+     rise under 100% is not the job taking force from those cities: in roll 1 of those 130 forks
+     the outcome differs in 12 (8 lost on and held off, 4 the reverse), and in the 8 the job had
+     done nothing for the city and drawn 5 unit-turns from within 5 plots of it to another siege.
+   - *Guardrail* (seeds 1-12, whole games, on against off): cities captured by the barbarians
+     69 -> 50 (4 seeds more, 6 fewer; heavy-tailed, not a result), taken from them 72 -> 50, by
+     civilizations 129 -> 131, eliminations 13 -> 14; turn 200 cities +4.3%, population +4.5%,
+     military +1.1%; turn 100 military -5.1%, techs -2.6%. CPU: median per-seed ratio 0.968.
+     The probes were not played.
+3. **What it implies.**
+   - **Kept.** The job does what it is meant to where it fires (12.7% -> 7.0% of the besieged
+     cities lost, 71 sieges), costs no CPU, and breaks nothing broad. It does not lower the
+     count over all sieges: two falls in three are of a city whose owner does not have the
+     force in reach.
+   - **The barbarian falls are a question of force, not of placement.** What decides them is
+     how many soldiers a city and its neighbours hold against bands that grow with the turn
+     (docs/BARBARIANS.md: `barbarian_band_size`, 3 to 5, and several bands converge late), while
+     the garrison quota (`units::garrison_quota`, `production::decide` steps 1 and 4) counts the
+     guards and adds soldiers under a threat in sight. Next: count the quota against the
+     band the rules send at that turn (a forecast of "a band of today's size attacks this city
+     as it stands", on the rules' code as `oracle::lost_with_building` is), then the defenders
+     it asks for in the cities a band can reach.
+   - **Against civilizations the falls are force too.** 67 of 85 cities lost to a civilization
+     were lost to one that outclassed the owner (power under 60% of the captor's). At the last
+     checkpoint before the first capture between a pair (30 pairs; checkpoints at 100 and 200
+     only), the loser had a median 0.56 of the captor's power, 0.66 of its production and 0.82 of
+     its cities with 1.06 of its techs and 1.15 of its research, and 2.7 soldiers a city against
+     4.6 for the captor and for all civilizations. 21 of the 30 losers were armed like the
+     captor for their production; 9 were under-armed for it. Coarse (two checkpoints): the next
+     count needs power by turn from the declaration back.
+   - **Found.**
+     - A share of strength read on the attackers of one day understates a band: read the
+       besiegers standing next to the city.
+     - `near` in `city_fell` (within 5 plots) includes the garrisons of neighbouring cities.
+     - The raid walk's gain (2026-12-05: the party on the land in 55% of raid wars, 25% quiet)
+       is not in these games: 25 of 67 (37%), 28 quiet (42%). Not traced.
+     - Government adoptions: City States 113 and Aristocracy 49 of 163; Republic 0 (26 of 115
+       on 2026-12-05, in games that ran to turn 300).
+     - 10 of the 12 games ended in the demonic victory.
+
 ## The price of the gold an AI gives (2026-12-10; the owner's decision, kept)
 
 **Why.** `trade::max_gold_trade` (C++ `AI_maxGoldTrade`) was a hack: the AI priced gold in a deal

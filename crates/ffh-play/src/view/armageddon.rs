@@ -1,6 +1,7 @@
 //! The Armageddon ending in the views (docs/ARMAGEDDON_ENDING.md): the counter tooltip's part
-//! ([`ending_json`]: the timer, the lifeboats and who holds them, how the human can win) and a
-//! city's ([`city_json`]: its lifeboat line and the razing of one's own city).
+//! ([`ending_json`]: the timer, the lifeboats and who holds them, the progress toward the
+//! lifeboats civilizations make, how the human can win) and a city's ([`city_json`]: its lifeboat
+//! line and the razing of one's own city).
 
 use ffh_core::armageddon::{LifeboatKind, RazeOwnRefusal, ARMAGEDDON_COUNTER, HYBOREM_COUNTER};
 use ffh_core::game::Game;
@@ -40,10 +41,164 @@ pub fn sides_text(g: &Game, p: PlayerId) -> String {
     .to_string()
 }
 
+/// A civilization as the human may name it: its player's name, or `Unknown civilization` for one
+/// the human's team has not met.
+fn who(v: &Viewer, p: PlayerId) -> String {
+    if v.g.player_is_barbarian(p) {
+        "Barbarians".to_string()
+    } else if v.player_met(p) {
+        crate::view::player_name(v.g, p)
+    } else {
+        "Unknown civilization".to_string()
+    }
+}
+
+/// One row of a race: `who` (the civilization), `text` (where it stands), `mine` (the human's),
+/// and `x`, `y` of the city to show on the map (null with none to show). `announced`: the row is
+/// a lifeboat site's (a completed wonder, the locked city), whose holder everyone knows, as in
+/// the lifeboats' list; any other row names only a civilization the human has met ([`who`]).
+fn race_row(v: &Viewer, p: PlayerId, text: String, city: Option<CityId>, announced: bool) -> Json {
+    let g = v.g;
+    crate::jobj! {
+        "who" => if announced && !g.player_is_barbarian(p) { crate::view::player_name(g, p) } else { who(v, p) },
+        "text" => text,
+        "mine" => p == v.h,
+        "x" => city.map(|c| g.cities[c].x),
+        "y" => city.map(|c| g.cities[c].y),
+    }
+}
+
+/// The living civilizations, the human first, then in player order.
+fn race_players(v: &Viewer) -> Vec<PlayerId> {
+    let g = v.g;
+    let mut out: Vec<PlayerId> = g.civ_player_ids().filter(|&p| g.players[p].alive).collect();
+    out.sort_by_key(|&p| (p != v.h, p));
+    out
+}
+
+/// The standing cities of the lifeboat sites wonder `b` made (a razed site is in `lifeboats`).
+fn wonder_cities(g: &Game, b: Option<BuildingType>) -> Vec<CityId> {
+    let sites = g.armageddon.lifeboats.iter().filter(|l| b.is_some() && l.kind == LifeboatKind::Wonder && l.building == b && !l.razed);
+    sites.filter_map(|l| g.map.plots[l.plot].plot_city.filter(|&c| g.cities.contains(c))).collect()
+}
+
+/// The most cultured city's race: before 100 the city 100 would lock now (its name and the Show
+/// button only when it is on the human's map) or, with none, the culture a city needs to count
+/// (the level `CULTURE_LIFEBOAT_LEVEL`); after, the city locked (announced to everyone), razed,
+/// or that none was.
+fn culture_race(v: &Viewer) -> Json {
+    let g = v.g;
+    let d = g.d;
+    let floor = d.ty::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL);
+    let level = floor.map_or("Influential".into(), |l| names::display(d, l));
+    let mut rows = Vec::new();
+    let mut none = String::new();
+    let mut note = String::new();
+    if g.armageddon_began() {
+        match g.armageddon.lifeboats.iter().find(|l| l.kind == LifeboatKind::Culture) {
+            Some(l) => match g.map.plots[l.plot].plot_city.filter(|&c| g.cities.contains(c) && !l.razed) {
+                Some(c) => rows.push(race_row(v, g.cities[c].owner, format!("{} · locked at {ARMAGEDDON_COUNTER}", crate::view::city_name(g, c)), Some(c), true)),
+                None => none = "Razed.".to_string(),
+            },
+            None => none = format!("No city was {level} at {ARMAGEDDON_COUNTER}."),
+        }
+    } else {
+        match g.most_cultured_city() {
+            Some(c) => {
+                let owner = g.cities[c].owner;
+                let culture = format!("{} culture", g.city_culture(c, owner));
+                let seen = v.city_revealed(c);
+                let text = if seen { format!("{} · {culture}", crate::view::city_name(g, c)) } else { culture };
+                rows.push(race_row(v, owner, text, seen.then_some(c), false));
+                note = format!("Locks at {ARMAGEDDON_COUNTER}.");
+            }
+            None => {
+                none = match floor.map(|l| g.culture_threshold(l)) {
+                    Some(n) => format!("No {level} city. A city is {level} at {n} culture."),
+                    None => format!("No {level} city."),
+                };
+            }
+        }
+    }
+    crate::jobj! { "key" => "culture", "label" => "Most cultured city", "rows" => Json::Arr(rows), "none" => none, "note" => note }
+}
+
+/// A tower's name without its `Tower of`: `Alteration`, `the Elements`.
+fn tower_short(d: &GameData, bc: BuildingClassType) -> String {
+    let name = names::display(d, bc);
+    name.strip_prefix("Tower of ").unwrap_or(&name).to_string()
+}
+
+/// The Tower of Mastery's race: each standing Tower of Mastery's city and holder, then every
+/// other civilization with one of the towers it needs (`2 of 4 towers: ..`), most towers first.
+fn tower_race(v: &Viewer) -> Json {
+    let g = v.g;
+    let d = g.d;
+    let mastery = ffh_core::armageddon::mastery_building(d);
+    let total = ffh_core::armageddon::mastery_towers(d).len();
+    let built = wonder_cities(g, mastery);
+    let mut rows: Vec<Json> = built.iter().map(|&c| race_row(v, g.cities[c].owner, format!("Built · {}", crate::view::city_name(g, c)), Some(c), true)).collect();
+    let mut partial: Vec<(usize, PlayerId, String)> = Vec::new();
+    for p in race_players(v) {
+        if built.iter().any(|&c| g.cities[c].owner == p) {
+            continue;
+        }
+        let have = g.player_mastery_towers(p);
+        if !have.is_empty() {
+            let list: Vec<String> = have.iter().map(|&bc| tower_short(d, bc)).collect();
+            partial.push((have.len(), p, format!("{} of {total} towers: {}", have.len(), list.join(", "))));
+        }
+    }
+    partial.sort_by_key(|&(n, ..)| std::cmp::Reverse(n));
+    rows.extend(partial.into_iter().map(|(_, p, text)| race_row(v, p, text, None, false)));
+    let label = mastery.map_or("Tower of Mastery".into(), |b| names::display(d, b));
+    crate::jobj! { "key" => "tower", "label" => label.to_string(), "rows" => Json::Arr(rows), "none" => "No towers built.", "note" => "" }
+}
+
+/// The Altar of the Luonnotar's race: each standing final altar's city and holder, then every
+/// other civilization with an altar by its stage (`Stage 2 of 3 (consecrated)`), highest first.
+fn altar_race(v: &Viewer) -> Json {
+    let g = v.g;
+    let d = g.d;
+    let stages = ffh_core::armageddon::altar_stages(d);
+    let total = stages.len();
+    let stage_building = |i: usize| stages.get(i).and_then(|&bc| d.building_classes[bc].default_building_index);
+    let stage_text = |n: usize| {
+        // The stage's word is the parenthesis of its building's name; the first stage has none.
+        let name = stage_building(n - 1).map(|b| names::display(d, b).to_string()).unwrap_or_default();
+        let word = name.rsplit_once('(').and_then(|(_, w)| w.strip_suffix(')')).map(|w| format!(" ({w})")).unwrap_or_default();
+        format!("Stage {n} of {total}{word}")
+    };
+    let built = wonder_cities(g, total.checked_sub(1).and_then(stage_building));
+    let mut rows: Vec<Json> = built.iter().map(|&c| race_row(v, g.cities[c].owner, format!("{} · {}", stage_text(total), crate::view::city_name(g, c)), Some(c), true)).collect();
+    let mut partial: Vec<(usize, PlayerId)> = Vec::new();
+    for p in race_players(v) {
+        if built.iter().any(|&c| g.cities[c].owner == p) {
+            continue;
+        }
+        if let Some(n) = g.player_altar_stage(p) {
+            partial.push((n, p));
+        }
+    }
+    partial.sort_by_key(|&(n, _)| std::cmp::Reverse(n));
+    rows.extend(partial.into_iter().map(|(n, p)| race_row(v, p, stage_text(n), None, false)));
+    let label = stage_building(0).map_or("Altar of the Luonnotar".into(), |b| names::display(d, b));
+    crate::jobj! { "key" => "altar", "label" => label.to_string(), "rows" => Json::Arr(rows), "none" => "No altar built.", "note" => "" }
+}
+
+/// The progress toward the lifeboats civilizations make (`me.doom.ending.races`), in order the
+/// most cultured city, the Tower of Mastery and the Altar of the Luonnotar: each `{key, label,
+/// rows, none, note}`, with `rows` of `{who, text, mine, x, y}` ([`race_row`]), `none` the line
+/// shown with no row and `note` a rule about the race (or empty).
+pub fn races_json(v: &Viewer) -> Json {
+    Json::Arr(vec![culture_race(v), tower_race(v), altar_race(v)])
+}
+
 /// The ending for the counter's tooltip (`me.doom.ending`): `began`, `turns_left` and `timer`
 /// (null before 100), `lines` (the state in order: the timer or what is to come), `lifeboats`
 /// (each `{kind, city, x, y, holder, razed, note}`: every site made so far; before 100 they are
-/// sites, not lifeboats yet), `you` (how the human wins), `reminders` (Armageddon, Lifeboat).
+/// sites, not lifeboats yet), `races` ([`races_json`]), `you` (how the human wins), `reminders`
+/// (Armageddon, Lifeboat).
 pub fn ending_json(v: &Viewer) -> Json {
     let g = v.g;
     let d = g.d;
@@ -99,6 +254,7 @@ pub fn ending_json(v: &Viewer) -> Json {
         "timer" => a.began.map(|_| a.timer),
         "lines" => Json::Arr(lines.into_iter().map(Json::from).collect()),
         "lifeboats" => Json::Arr(lifeboats.collect()),
+        "races" => races_json(v),
         "you" => sides_text(g, v.h),
         "reminders" => reminders,
     }
