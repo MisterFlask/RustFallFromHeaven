@@ -15,12 +15,14 @@
 //   the screen stays inside the window.
 // - deck-played.png: the screen after the counter is set to 25 and the turn ended: the cards at
 //   10 and 20 played.
-// `stage armageddon` (the Sheaim, the counter just at 100, the capital the most legendary city):
+// `stage armageddon` (the Sheaim, the counter just at 100, the capital the most cultured city):
 // - counter.png: the top bar's counter with the turns left, and its tooltip (the timer, the
 //   lifeboats standing, the next card);
 // - screen.png: the Armageddon screen (the timer, the lifeboats and their holders, the lifeboat
-//   progress with the locked legendary city and the rival's Tower of Mastery, every card played);
+//   progress with the locked most cultured city and the rival's Tower of Mastery, every card played);
 // - city.png: the capital's Armageddon section (its lifeboat line, Raze city);
+// - tower-mastery.png, tower-lesser.png: the production entries of the Tower of Mastery and of a
+//   lesser tower whose mana the city lacks, each with its tooltip;
 // - raze.png: the Raze city question;
 // - carcosa.png: Carcosa on the map with its bridges.
 
@@ -108,6 +110,45 @@ async function counterTip(page, re, name) {
   await sleep(800);
   await shoot(page, await boxOf(page, [".stat.armageddon", ".tooltip:not([hidden])", ".tip-side:not([hidden])"], 8), name);
   console.log(await tipText(page));
+  await page.mouse.move(2, 500);
+  await sleep(400);
+}
+
+/** The production entry named `label` in the open city screen and its tooltip, shot as `name`. */
+async function buildTip(page, label, name) {
+  const found = await page.evaluate((label) => {
+    document.querySelectorAll("[data-shot-build]").forEach((e) => e.removeAttribute("data-shot-build"));
+    const b = [...document.querySelectorAll(".modal.city-screen .builds button.build")].find((e) => [...e.querySelectorAll(":scope > span")].some((s) => s.textContent === label));
+    if (!b) return false;
+    b.setAttribute("data-shot-build", "");
+    b.scrollIntoView({ block: "center" });
+    return true;
+  }, label);
+  if (!found) throw new Error(`no production entry for ${label}`);
+  await sleep(600);
+  const at = () => page.evaluate(() => {
+    const e = document.querySelector("[data-shot-build]");
+    const r = e.getBoundingClientRect();
+    const p = { clientX: r.left + 8, clientY: r.top > innerHeight / 2 ? r.top + 4 : r.bottom - 6 };
+    return p;
+  });
+  await page.evaluate((p) => {
+    const e = document.querySelector("[data-shot-build]");
+    e.dispatchEvent(new MouseEvent("mouseenter", { ...p, bubbles: false }));
+    e.dispatchEvent(new MouseEvent("mouseover", { ...p, bubbles: true }));
+  }, await at());
+  await until(() => page.evaluate(() => !!document.querySelector(".tooltip.richtip:not([hidden])")), `the tooltip of ${label}`, 15000);
+  await sleep(400);
+  // Placed again once its text is laid out (it flips above the pointer when it does not fit under).
+  await page.evaluate((p) => document.querySelector("[data-shot-build]").dispatchEvent(new MouseEvent("mousemove", { ...p, bubbles: true })), await at());
+  await sleep(600);
+  await shoot(page, await boxOf(page, ["[data-shot-build]", ".tooltip.richtip:not([hidden])", ".tip-side:not([hidden])"], 8), name);
+  console.log(await tipText(page));
+  await page.evaluate(() => {
+    const e = document.querySelector("[data-shot-build]");
+    e.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false }));
+    e.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+  });
   await page.mouse.move(2, 500);
   await sleep(400);
 }
@@ -200,6 +241,15 @@ async function main() {
     await sleep(1200);
     await shoot(page, await boxOf(page, [".section.ending"], 10), "city.png");
     console.log(await page.evaluate(() => document.querySelector(".section.ending").innerText));
+    // The towers in the production list (docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach").
+    await buildTip(page, "Tower of Mastery", "tower-mastery.png");
+    const lesser = await page.evaluate(() => {
+      const names = ["Tower of Alteration", "Tower of Divination", "Tower of Necromancy", "Tower of the Elements"];
+      const off = [...document.querySelectorAll(".modal.city-screen .builds button.build:disabled")].flatMap((e) => [...e.querySelectorAll(":scope > span")].map((s) => s.textContent));
+      return names.find((n) => off.includes(n)) ?? null;
+    });
+    if (!lesser) throw new Error("every lesser tower can be built: none to show refused");
+    await buildTip(page, lesser, "tower-lesser.png");
     await page.evaluate(() => document.querySelector(".section.ending button.raze-city").click());
     await until(() => page.evaluate(() => [...document.querySelectorAll(".modal")].some((m) => /Raze .*\? The city is destroyed/.test(m.textContent))), "the Raze question", 15000);
     await sleep(600);

@@ -1,7 +1,7 @@
 // The Armageddon screen (docs/CARDS.md, docs/ARMAGEDDON_ENDING.md), opened by a click on the top
 // bar's Armageddon counter. At the top, the counter, its change a turn, what comes at 75 and 100
 // (or, once Armageddon has begun, the timer), the lifeboats, the progress toward the lifeboats
-// civilizations make (the most legendary city, the Tower of Mastery, the Altar of the Luonnotar)
+// civilizations make (the most cultured city, the Tower of Mastery, the Altar of the Luonnotar)
 // and how the player wins, with the keywords as chips; below, in two columns, the Armageddon
 // deck: the cards to come that the player knows (revealed, or seen ahead) and the slots still
 // face down, and the cards played. The dialog never grows past the window: its body scrolls
@@ -93,7 +93,7 @@ function showOnMap(x, y, close) {
 }
 
 /** The progress toward the lifeboats civilizations make (`ending.races`, view/armageddon.rs): for
- *  the most legendary city, the Tower of Mastery and the Altar of the Luonnotar, a line per
+ *  the most cultured city, the Tower of Mastery and the Altar of the Luonnotar, a line per
  *  civilization in the race (the player's own marked) or the line that says nobody is. */
 function races(e, close) {
   const list = e.races ?? [];

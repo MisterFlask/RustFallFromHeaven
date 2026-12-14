@@ -299,18 +299,21 @@ fn the_infernals_lifeboat_never_counts_for_a_master() {
 }
 
 #[test]
-fn the_most_legendary_city_is_locked_at_100() {
+fn the_most_cultured_city_is_locked_at_100() {
     let mut g = game(&[BANNOR, ELVES], 2);
     let d = g.d;
-    let legendary = d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY");
+    // The floor is Influential, a tenth of Legendary.
+    let floor = d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL);
+    assert_eq!(d.culture_levels[floor].base.type_, "CULTURELEVEL_INFLUENTIAL");
+    let at = g.culture_threshold(floor);
     let (a, b) = (g.players[PlayerId(0)].cities[0], g.players[PlayerId(1)].cities[0]);
-    for (c, culture) in [(a, 60_000), (b, 90_000)] {
+    for (c, culture) in [(a, at), (b, at + 1)] {
         let owner = g.cities[c].owner;
         g.city_set_culture(c, owner, culture, true, true);
-        g.city_set_culture_level(c, Some(legendary), true);
+        assert_eq!(g.cities[c].culture_level, Some(floor));
     }
     begin(&mut g);
-    let locked: Vec<PlotIdx> = g.armageddon.lifeboats.iter().filter(|l| l.kind == LifeboatKind::Legendary).map(|l| l.plot).collect();
+    let locked: Vec<PlotIdx> = g.armageddon.lifeboats.iter().filter(|l| l.kind == LifeboatKind::Culture).map(|l| l.plot).collect();
     assert_eq!(locked, vec![g.city_plot(b)]);
     // It never passes on: not when another overtakes it, not when it is razed.
     let owner = g.cities[a].owner;
@@ -319,22 +322,36 @@ fn the_most_legendary_city_is_locked_at_100() {
     let owner = g.cities[b].owner;
     g.player_disband(owner, b);
     assert!(!g.city_is_lifeboat(a));
-    assert!(g.armageddon.lifeboats.iter().all(|l| l.kind != LifeboatKind::Legendary || l.razed));
+    assert!(g.armageddon.lifeboats.iter().all(|l| l.kind != LifeboatKind::Culture || l.razed));
 }
 
 #[test]
-fn the_most_legendary_city_before_100_is_the_one_100_would_lock() {
+fn no_city_below_the_floor_is_the_culture_lifeboat() {
+    let mut g = game(&[BANNOR, ELVES], 2);
+    let floor = g.d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL);
+    let below = g.culture_threshold(floor) - 1;
+    let a = g.players[PlayerId(0)].cities[0];
+    let owner = g.cities[a].owner;
+    g.city_set_culture(a, owner, below, true, true);
+    begin(&mut g);
+    assert!(g.armageddon.lifeboats.iter().all(|l| l.kind != LifeboatKind::Culture));
+    assert!(!g.city_is_lifeboat(a));
+}
+
+#[test]
+fn the_most_cultured_city_before_100_is_the_one_100_would_lock() {
     let mut g = game(&[BANNOR, ELVES], 2);
     let d = g.d;
-    assert_eq!(g.most_legendary_city(), None, "no city is legendary");
-    let legendary = d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY");
+    assert_eq!(g.most_cultured_city(), None, "no city is at the floor");
+    let level = d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL);
+    let floor = g.culture_threshold(level);
     let (a, b) = (g.players[PlayerId(0)].cities[0], g.players[PlayerId(1)].cities[0]);
-    for (c, culture) in [(a, 60_000), (b, 90_000)] {
+    for (c, culture) in [(a, floor + 100), (b, floor + 500)] {
         let owner = g.cities[c].owner;
         g.city_set_culture(c, owner, culture, true, true);
-        g.city_set_culture_level(c, Some(legendary), true);
+        g.city_set_culture_level(c, Some(level), true);
     }
-    assert_eq!(g.most_legendary_city(), Some(b));
+    assert_eq!(g.most_cultured_city(), Some(b));
     begin(&mut g);
     assert!(g.city_is_lifeboat(b));
 }
@@ -346,7 +363,7 @@ fn a_players_towers_and_altar_stage_are_counted_from_its_buildings() {
     let (bannor, elves) = (PlayerId(0), PlayerId(1));
     let towers = ffh_core::armageddon::mastery_towers(d);
     assert_eq!(towers.len(), 4, "the Tower of Mastery needs four towers");
-    assert_eq!(ffh_core::armageddon::altar_stages(d).len(), 7);
+    assert_eq!(ffh_core::armageddon::altar_stages(d).len(), 3);
     assert!(g.player_mastery_towers(bannor).is_empty());
     assert_eq!(g.player_altar_stage(bannor), None);
 
@@ -364,7 +381,7 @@ fn a_players_towers_and_altar_stage_are_counted_from_its_buildings() {
     assert_eq!(g.player_altar_stage(elves), Some(1));
     g.city_set_num_real_building(city, d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR"), 0);
     g.city_set_num_real_building(city, d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED"), 1);
-    assert_eq!(g.player_altar_stage(elves), Some(4));
+    assert_eq!(g.player_altar_stage(elves), Some(2));
     assert_eq!(g.player_altar_stage(bannor), None);
 }
 
@@ -517,16 +534,11 @@ fn at_the_turn_limit_without_armageddon_the_elohim_win_or_else_the_highest_score
 fn after_100_only_conquest_is_left_of_the_other_victories() {
     let mut g = game(&[BANNOR, ELVES], 2);
     let d = g.d;
-    let (conquest, culture) = (d.t::<VictoryType>("VICTORY_CONQUEST"), d.t::<VictoryType>("VICTORY_CULTURAL"));
-    let legendary = d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY");
-    let mine = cities(&mut g, PlayerId(0), 1);
-    for c in g.players[PlayerId(0)].cities.clone() {
-        g.city_set_culture_level(c, Some(legendary), true);
-    }
-    let _ = mine;
-    assert!(g.test_victory_team(culture, team(&g, 0)).0, "three legendary cities win before 100");
+    let conquest = d.t::<VictoryType>("VICTORY_CONQUEST");
+    // No cultural victory, before 100 or after (docs/ARMAGEDDON_ENDING.md).
+    assert!(d.ty::<VictoryType>("VICTORY_CULTURAL").is_none());
+    assert!(d.victories.iter().all(|v| v.city_culture.is_none() && v.num_culture_cities == 0));
     begin(&mut g);
-    assert!(!g.test_victory_team(culture, team(&g, 0)).0);
     // Every other civilization a vassal, the Infernals who hold Carcosa too: conquest, timer or not.
     assert!(!g.test_victory_team(conquest, team(&g, 0)).0);
     let (master, vassal) = (team(&g, 0), team(&g, 1));
@@ -621,3 +633,94 @@ fn the_scorched_host_is_the_demonic_side_only_and_razes_its_own_cities() {
     assert!(raze_game.winners.contains(&raze_game.players[host].team));
 }
 
+
+// ---------------------------------------------------------------- the lifeboats within reach
+// (docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach")
+
+#[test]
+fn a_lesser_tower_needs_any_one_of_its_four_manas() {
+    use ffh_core::city::refusal::ConstructRefusal;
+    let mut g = game(&[BANNOR, ELVES], 1);
+    let d = g.d;
+    let p = PlayerId(0);
+    let c = g.players[p].cities[0];
+    let team = g.players[p].team;
+    let tower = d.t::<BuildingType>("BUILDING_TOWER_OF_NECROMANCY");
+    g.team_set_has_tech(team, d.t::<TechType>("TECH_NECROMANCY"), true, Some(p), false, false);
+    let spheres: Vec<BonusType> = d.buildings[tower].prereq_or_bonuses.iter().flatten().copied().collect();
+    assert_eq!(spheres.len(), 4);
+    assert!(spheres.iter().all(|&s| !g.city_has_bonus(c, s)), "the Bannor start with none of the Necromancy spheres");
+    assert_eq!(g.city_construct_refusal(c, tower, false, false, false), Some(ConstructRefusal::OrBonus));
+    // One is enough, whichever.
+    for &s in &spheres {
+        g.city_change_free_bonus(c, s, 1);
+        assert_eq!(g.city_construct_refusal(c, tower, false, false, false), None, "{}", d.bonuses[s].base.type_);
+        g.city_change_free_bonus(c, s, -1);
+    }
+    // The Tower of Mastery: Arcane Lore and 1,200 hammers at Normal.
+    let mastery = &d.buildings[d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY")];
+    assert_eq!((mastery.prereq_and_tech, mastery.production_cost), (Some(d.t::<TechType>("TECH_ARCANE_LORE")), 1200));
+    assert!(mastery.prereq_or_bonuses.iter().all(|b| b.is_none()));
+}
+
+#[test]
+fn the_altar_has_two_prophet_stages_and_the_final() {
+    let mut g = game(&[BANNOR, ELVES], 1);
+    let d = g.d;
+    let b = |n: &str| d.t::<BuildingType>(n);
+    let class = |n: &str| d.t::<BuildingClassType>(n);
+    let (first, second, last) = (b("BUILDING_ALTAR_OF_THE_LUONNOTAR"), b("BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED"), b("BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL"));
+    for gone in ["ANOINTED", "BLESSED", "DIVINE", "EXALTED"] {
+        assert!(d.ty::<BuildingType>(&format!("BUILDING_ALTAR_OF_THE_LUONNOTAR_{gone}")).is_none(), "{gone}");
+    }
+    // A Great Prophet makes the first two; the final one is built.
+    let prophet = &d.units[d.t::<UnitType>("UNIT_PROPHET")];
+    assert!(prophet.buildings[first] && prophet.buildings[second] && !prophet.buildings[last]);
+    assert!(d.buildings[first].production_cost < 0 && d.buildings[second].production_cost < 0);
+    assert!(d.buildings[second].building_class_needed_in_city[class("BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR")]);
+    assert!(d.buildings[last].building_class_needed_in_city[class("BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR_CONSECRATED")]);
+    assert_eq!((d.buildings[last].prereq_and_tech, d.buildings[last].production_cost), (Some(d.t::<TechType>("TECH_RIGHTEOUSNESS")), 1200));
+    assert!(d.buildings[last].lifeboat);
+
+    // Each stage replaces the one before, and the final one makes its city a lifeboat site.
+    let p = PlayerId(0);
+    let c = g.players[p].cities[0];
+    g.city_set_num_real_building(c, first, 1);
+    g.city_set_num_real_building(c, second, 1);
+    g.ev_building_built(c, second);
+    assert_eq!((g.city_num_building(c, first), g.city_num_building(c, second)), (0, 1));
+    // An earlier stage is refused once a later one stands.
+    assert!(g.city_construct_refusal(c, first, false, false, true).is_some());
+    let team = g.players[p].team;
+    g.team_set_has_tech(team, d.t::<TechType>("TECH_RIGHTEOUSNESS"), true, Some(p), false, false);
+    assert_eq!(g.city_construct_refusal(c, last, false, false, false), None);
+    let before = g.get_global_counter();
+    g.city_set_num_real_building(c, last, 1);
+    g.ev_building_built(c, last);
+    assert_eq!((g.city_num_building(c, second), g.city_num_building(c, last)), (0, 1));
+    assert_eq!(g.get_global_counter(), before + LIFEBOAT_COUNTER);
+    assert!(g.city_is_lifeboat_site(c));
+}
+
+#[test]
+fn the_tower_of_mastery_gives_one_of_every_mana_sphere() {
+    let mut g = game(&[BANNOR, ELVES], 1);
+    let d = g.d;
+    let p = PlayerId(0);
+    let c = g.players[p].cities[0];
+    let tower = d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY");
+    assert!(d.buildings[tower].free_mana_spheres && d.buildings[tower].never_capture);
+    let spheres: Vec<BonusType> = ffh_core::mana::mana_nodes(d).into_iter().map(|(b, _)| b).collect();
+    // The 17 spheres with a node: every sphere a lesser tower asks for and Metamagic, not Ice.
+    assert_eq!(spheres.len(), 17);
+    assert!(!spheres.contains(&d.t::<BonusType>("BONUS_MANA_ICE")));
+    let before: Vec<i32> = spheres.iter().map(|&s| g.city_num_bonuses(c, s)).collect();
+    assert!(before.iter().any(|&n| n == 0), "the Bannor do not start with every sphere");
+    g.city_set_num_real_building(c, tower, 1);
+    let with: Vec<i32> = spheres.iter().map(|&s| g.city_num_bonuses(c, s)).collect();
+    assert_eq!(with, before.iter().map(|n| n + 1).collect::<Vec<_>>());
+    assert!(spheres.iter().all(|&s| g.player_has_bonus(p, s)));
+    // Gone with the Tower (a captured Tower is destroyed).
+    g.city_set_num_real_building(c, tower, 0);
+    assert_eq!(spheres.iter().map(|&s| g.city_num_bonuses(c, s)).collect::<Vec<_>>(), before);
+}

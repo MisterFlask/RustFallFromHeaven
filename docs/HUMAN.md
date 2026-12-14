@@ -2347,22 +2347,23 @@ docs/ARMAGEDDON_ENDING.md; `view/armageddon.rs`, staged save `armageddon`, scree
   Armageddon and Lifeboat reminders.
 - **The Armageddon screen** (a click on the counter) adds **Lifeboat progress** under the
   lifeboats (`me.doom.ending.races`, each `{key, label, rows, none, note}` with rows of `{who,
-  text, mine, x, y}`): for the most legendary city, the Tower of Mastery and the Altar of the
+  text, mine, x, y}`): for the most cultured city, the Tower of Mastery and the Altar of the
   Luonnotar, a line per civilization in the race, the human's own name marked, or the line that
   says nobody is (`none`).
-  - *Most legendary city:* before 100 the city 100 would lock now (`Galveholm · 25400 culture`,
-    `Locks at 100.`) or `No legendary city. A city is legendary at 25000 culture.`; after, the
-    city locked (`Galveholm · locked at 100`), `Razed.` or `No city was legendary at 100.`
+  - *Most cultured city:* before 100 the city 100 would lock now, the most cultured one that is
+    Influential or higher (`Galveholm · 2540 culture`, `Locks at 100.`) or `No Influential city.
+    A city is Influential at 2500 culture.`; after, the city locked (`Galveholm · locked at
+    100`), `Razed.` or `No city was Influential at 100.`
   - *Tower of Mastery:* each standing Tower of Mastery (`Built · Cevedes`), then every other
     civilization with one of the four towers it needs (`2 of 4 towers: Divination, Necromancy`),
     most towers first; `No towers built.`
-  - *Altar of the Luonnotar:* each standing final altar (`Stage 7 of 7 (final) · Cevedes`), then
-    every other civilization with an altar by its stage (`Stage 4 of 7 (consecrated)`), highest
+  - *Altar of the Luonnotar:* each standing final altar (`Stage 3 of 3 (final) · Cevedes`), then
+    every other civilization with an altar by its stage (`Stage 2 of 3 (consecrated)`), highest
     first; `No altar built.`
   - A completed wonder and the locked city are lifeboat sites, announced to everyone: their
     rows name the city and its holder and have the Show button, as the lifeboats' list does.
     In any other row a civilization the human has not met is `Unknown civilization`, and the
-    leading legendary city before 100 is named and shown only when it is on the human's map.
+    leading city before 100 is named and shown only when it is on the human's map.
 - **The city screen** has an Armageddon section (`ending`: `{lifeboat, raze}`, null without
   either): the city's lifeboat line, and for a civilization that razes its own cities the
   button Raze city (`raze`: `{enabled, why}`), asked first, sending `raze_city`.

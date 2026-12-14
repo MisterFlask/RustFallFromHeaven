@@ -1904,7 +1904,7 @@ mod tests {
         assert_eq!(g.player_get_production_needed_unit(p, warrior), 32);
 
         let tower = d.t::<BuildingType>("BUILDING_TOWER_OF_ALTERATION");
-        assert_eq!(g.player_get_production_needed_building(p, tower), 800);
+        assert_eq!(g.player_get_production_needed_building(p, tower), 300);
 
         let project = d.projects.keys().find(|&j| d.projects[j].production_cost > 0).unwrap();
         assert_eq!(g.player_get_production_needed_project(p, project), d.projects[project].production_cost);
@@ -1912,7 +1912,7 @@ mod tests {
         // Quick speed (67%): integer division before the extra cost is added.
         g.setup.game_speed = d.t::<GameSpeedType>("GAMESPEED_QUICK");
         assert_eq!(g.player_get_production_needed_unit(p, warrior), 25 * 67 / 100 + 7);
-        assert_eq!(g.player_get_production_needed_building(p, tower), 800 * 67 / 100);
+        assert_eq!(g.player_get_production_needed_building(p, tower), 300 * 67 / 100);
     }
 
     #[test]

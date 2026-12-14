@@ -26,13 +26,6 @@
     "land_percent": 78,
     "min_land_percent": 51
   },
-  {
-    "type": "VICTORY_CULTURAL",
-    "description": "TXT_KEY_VICTORY_CULTURAL",
-    "civilopedia": "TXT_KEY_VICTORY_CULTURAL_PEDIA",
-    "city_culture": "CULTURELEVEL_LEGENDARY",
-    "num_culture_cities": 3
-  },
   // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): decided by the lifeboats, never by the
   // conditions above.
   {

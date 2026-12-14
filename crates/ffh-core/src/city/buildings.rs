@@ -235,6 +235,12 @@ impl Game {
                 let num_free_bonuses = self.num_free_bonuses(building);
                 self.city_change_free_bonus(c, bonus, num_free_bonuses * change);
             }
+            // The Tower of Mastery (docs/ARMAGEDDON_ENDING.md): one of every mana sphere.
+            if info.free_mana_spheres {
+                for (bonus, _) in crate::mana::mana_nodes(d) {
+                    self.city_change_free_bonus(c, bonus, change);
+                }
+            }
 
             // Not in C++ (2026-10-28): multiplied by `change`, so removing the building undoes it
             // (C++ moved the counter the same way again).

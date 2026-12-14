@@ -212,6 +212,25 @@ went wrong", below.)
   limit is the doom clock plus the timer (400 turns at Normal, 268 Quick; FFH2: 690 and 480),
   and at it the Elohim win if in the game, else the highest score. The AI plays the ending
   since 2026-12-07 (`ffh-ai` `ending.rs`; docs/AI.md, "The Armageddon ending").
+- **The lifeboat wonders are within reach, and there is no cultural victory** (the owner's
+  ruling, 2026-12-13; docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach", with the
+  measurements). FFH2 priced the Tower, the Altar and Legendary culture as game-winning feats of
+  a 690-turn game; here the counter reaches 100 by turn 300, and no AI game came near any of them.
+  - *A building's listed resources are "any one of"* (`BuildingInfo::prereq_or_bonuses`,
+    `ConstructRefusal::OrBonus`): FFH2 required every one. Only the four lesser towers list any,
+    so each needs one of its four mana spheres (FFH2: all four, 16 for the Tower of Mastery,
+    which "Fixed mana resources" below made impossible: a map's deposits hold 7-11 of the 16).
+  - *Costs.* The lesser towers 300 hammers (FFH2: 800); the Tower of Mastery 1,200 at Arcane
+    Lore (4,000 at Strength of Will); the final Altar 1,200 at Righteousness (4,000 at
+    Omniscience).
+  - *The Altar has three stages* (FFH2: seven): the Altar and the Consecrated altar (Priesthood,
+    with the effects FFH2's fourth stage had), each made by a Great Prophet, then the final
+    altar. The Anointed, Blessed, Divine and Exalted stages are removed.
+  - *The Tower of Mastery gives one of every mana sphere* (`BuildingInfo::free_mana_spheres`:
+    the 17 spheres with a node, not Ice). FFH2's Tower did nothing but win.
+  - *The culture lifeboat* is the most cultured city at 100 of those at Influential culture or
+    above (`armageddon::CULTURE_LIFEBOAT_LEVEL`; it was Legendary, ten times as much).
+  - *`VICTORY_CULTURAL` is removed* (FFH2: three Legendary cities).
 - **Quick is the default game speed** (the owner's decision, 2026-12-04): a new game, the
   new-game screen, `ffh` (`stats`, `autoplay`, `bench`), `ffh-stress` and the soak start at
   `GAMESPEED_QUICK` (FFH2's default was Normal) unless a speed is given (`--speed`, the screen's

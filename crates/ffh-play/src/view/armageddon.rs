@@ -12,13 +12,13 @@ use crate::json::Json;
 use crate::names;
 use crate::view::Viewer;
 
-/// What made a lifeboat, as its label: `Carcosa`, the wonder's name, `Most legendary city`.
+/// What made a lifeboat, as its label: `Carcosa`, the wonder's name, `Most cultured city`.
 fn kind_label(g: &Game, kind: LifeboatKind, building: Option<BuildingType>) -> String {
     match (kind, building) {
         (LifeboatKind::Carcosa, _) => "Carcosa".to_string(),
         (LifeboatKind::Wonder, Some(b)) => names::display(g.d, b).to_string(),
         (LifeboatKind::Wonder, None) => "Wonder".to_string(),
-        (LifeboatKind::Legendary, _) => "Most legendary city".to_string(),
+        (LifeboatKind::Culture, _) => "Most cultured city".to_string(),
     }
 }
 
@@ -82,25 +82,28 @@ fn wonder_cities(g: &Game, b: Option<BuildingType>) -> Vec<CityId> {
     sites.filter_map(|l| g.map.plots[l.plot].plot_city.filter(|&c| g.cities.contains(c))).collect()
 }
 
-/// The most legendary city's race: before 100 the city 100 would lock now (its name and the Show
-/// button only when it is on the human's map) or, with none, the culture a legendary city needs;
-/// after, the city locked (announced to everyone), razed, or that none was.
-fn legendary_race(v: &Viewer) -> Json {
+/// The most cultured city's race: before 100 the city 100 would lock now (its name and the Show
+/// button only when it is on the human's map) or, with none, the culture a city needs to count
+/// (the level `CULTURE_LIFEBOAT_LEVEL`); after, the city locked (announced to everyone), razed,
+/// or that none was.
+fn culture_race(v: &Viewer) -> Json {
     let g = v.g;
     let d = g.d;
+    let floor = d.ty::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL);
+    let level = floor.map_or("Influential".into(), |l| names::display(d, l));
     let mut rows = Vec::new();
     let mut none = String::new();
     let mut note = String::new();
     if g.armageddon_began() {
-        match g.armageddon.lifeboats.iter().find(|l| l.kind == LifeboatKind::Legendary) {
+        match g.armageddon.lifeboats.iter().find(|l| l.kind == LifeboatKind::Culture) {
             Some(l) => match g.map.plots[l.plot].plot_city.filter(|&c| g.cities.contains(c) && !l.razed) {
                 Some(c) => rows.push(race_row(v, g.cities[c].owner, format!("{} · locked at {ARMAGEDDON_COUNTER}", crate::view::city_name(g, c)), Some(c), true)),
                 None => none = "Razed.".to_string(),
             },
-            None => none = format!("No city was legendary at {ARMAGEDDON_COUNTER}."),
+            None => none = format!("No city was {level} at {ARMAGEDDON_COUNTER}."),
         }
     } else {
-        match g.most_legendary_city() {
+        match g.most_cultured_city() {
             Some(c) => {
                 let owner = g.cities[c].owner;
                 let culture = format!("{} culture", g.city_culture(c, owner));
@@ -110,15 +113,14 @@ fn legendary_race(v: &Viewer) -> Json {
                 note = format!("Locks at {ARMAGEDDON_COUNTER}.");
             }
             None => {
-                let need = d.ty::<CultureLevelType>("CULTURELEVEL_LEGENDARY").map(|l| g.culture_threshold(l));
-                none = match need {
-                    Some(n) => format!("No legendary city. A city is legendary at {n} culture."),
-                    None => "No legendary city.".to_string(),
+                none = match floor.map(|l| g.culture_threshold(l)) {
+                    Some(n) => format!("No {level} city. A city is {level} at {n} culture."),
+                    None => format!("No {level} city."),
                 };
             }
         }
     }
-    crate::jobj! { "key" => "legendary", "label" => "Most legendary city", "rows" => Json::Arr(rows), "none" => none, "note" => note }
+    crate::jobj! { "key" => "culture", "label" => "Most cultured city", "rows" => Json::Arr(rows), "none" => none, "note" => note }
 }
 
 /// A tower's name without its `Tower of`: `Alteration`, `the Elements`.
@@ -154,7 +156,7 @@ fn tower_race(v: &Viewer) -> Json {
 }
 
 /// The Altar of the Luonnotar's race: each standing final altar's city and holder, then every
-/// other civilization with an altar by its stage (`Stage 4 of 7 (consecrated)`), highest first.
+/// other civilization with an altar by its stage (`Stage 2 of 3 (consecrated)`), highest first.
 fn altar_race(v: &Viewer) -> Json {
     let g = v.g;
     let d = g.d;
@@ -185,11 +187,11 @@ fn altar_race(v: &Viewer) -> Json {
 }
 
 /// The progress toward the lifeboats civilizations make (`me.doom.ending.races`), in order the
-/// most legendary city, the Tower of Mastery and the Altar of the Luonnotar: each `{key, label,
+/// most cultured city, the Tower of Mastery and the Altar of the Luonnotar: each `{key, label,
 /// rows, none, note}`, with `rows` of `{who, text, mine, x, y}` ([`race_row`]), `none` the line
 /// shown with no row and `note` a rule about the race (or empty).
 pub fn races_json(v: &Viewer) -> Json {
-    Json::Arr(vec![legendary_race(v), tower_race(v), altar_race(v)])
+    Json::Arr(vec![culture_race(v), tower_race(v), altar_race(v)])
 }
 
 /// The ending for the counter's tooltip (`me.doom.ending`): `began`, `turns_left` and `timer`
