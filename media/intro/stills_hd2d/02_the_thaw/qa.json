@@ -1,0 +1,18 @@
+{
+  "ridge": {
+    "coverage_pct": 39.8,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 1.0,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 1.0,
+    "plate_changed_outside_pct": 3.0,
+    "plate_diff_inside": 39.3,
+    "flags": []
+  }
+}

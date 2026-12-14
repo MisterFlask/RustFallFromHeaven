@@ -1,0 +1,58 @@
+{
+  "comment": "The HD-2D set: the same eight stills repainted in the game's own close-up style (the leader portraits' HD pixel art over a softer painted backdrop) and shown the way the map is, as crisp pixel-art planes under a lens. 'grid' is the pixel-art resolution every plane is reduced to and 'cell' the size each art pixel is drawn at; 'dof' is the blur (px at the plane's size) of a plane one whole depth away from the still's 'focus' depth; 'bloom' is the glow's strength. Per still: 'scene', 'foreground' and 'background' are the words restyle.py gives the image model; 'particles' is the drifting layer.",
+  "grid": [480, 270],
+  "cell": 6,
+  "dof": 7.0,
+  "bloom": 0.5,
+  "stills": {
+    "01_the_transmission": {
+      "focus": 1.0, "particles": "dust",
+      "scene": "a close view of a desk in a stone cell at night: an old man's hand in a dark sleeve writes on a parchment page with a large feather quill; a lit candle in a brass holder stands at the left, an ink bottle and stacked books at the right; behind, an arched window whose glass is cracked by a glowing violet rift",
+      "foreground": "the hand, sleeve and quill, the candle, the parchment and the desk",
+      "background": "the stone wall and the arched window with the violet rift"
+    },
+    "02_the_thaw": {
+      "focus": 1.0, "particles": "snow",
+      "scene": "a line of fur-clad travellers with spears, staffs and pack mules walks away from the viewer down a snowy rock ledge at the left and bottom of the picture; beyond them a wide valley turning green with a winding river, between towering pale-blue glacier walls, under a stormy night sky with a full moon at the upper right; light snow falls",
+      "foreground": "the rock ledge and the travellers and mules on it",
+      "background": "the valley, the glaciers, the mountains and the moonlit sky"
+    },
+    "03_the_failure": {
+      "focus": 0.55, "particles": "embers",
+      "scene": "a battlefield after the fight, under a dark red sky: a large notched broadsword stands upright in the bloodied mud at the centre; a fallen knight's armour lies at the right, a torn banner and a spear lie on the ground, broken stakes and a tattered banner on a pole stand at the left; small embers glow",
+      "foreground": "the sword, the fallen armour, the stakes, the banner and the debris on the ground",
+      "background": "the far field with its distant weapons and smoke, and the red sky"
+    },
+    "04_the_descent": {
+      "focus": 0.8, "particles": "embers", "soft": ["city"],
+      "scene": "a black city of jagged gothic spires bursts up out of a stormy night sea, white spray breaking around its base and rock shards beside it; behind it a coastline of burning cities under an orange sky, and black smoke that forms huge skeletal hands reaching down",
+      "foreground": "the black city of spires with its spray, rock shards and the near waves",
+      "background": "the burning coastline, the orange sky, the smoke and the skeletal smoke hands"
+    },
+    "05_the_realization": {
+      "focus": 0.5, "particles": "dust",
+      "scene": "a crowd of cloaked and hooded people stands on a rocky clifftop promontory and along the coastal cliffs at the left, all seen from behind, staring out over a dark sea at a black city of spires on the horizon under a sickly yellow sky; the largest hooded and fur-cloaked figures stand closest to the viewer along the bottom edge; one figure points at the city",
+      "foreground": "the crowd of people and the rocky clifftop they stand on",
+      "background": "the dark sea, the yellow sky and the black city on the horizon"
+    },
+    "06_the_lifeboats": {
+      "focus": 0.6, "particles": "dust",
+      "scene": "three tall framed panels side by side on a parchment-coloured mount, each with a dark rough border. Left panel: a twisted spiral tower wrapped in rune-carved rings under a violet lightning storm. Centre panel: a tall blood-streaked stone monolith altar on steps, flanked by two burning braziers, with robed figures kneeling before it under a dark red rainy sky. Right panel: a golden walled city of towers on a cliff, glowing against darkness",
+      "foreground": "the tower, the altar with its kneeling figures, and the golden city",
+      "background": "each panel's own sky"
+    },
+    "07_the_pact": {
+      "focus": 0.8, "particles": "embers",
+      "scene": "a ruined throne hall of broken arches and pillars lit by firelight: a crowned king in a red cloak and armour kneels at the lower left with his hands raised toward a burning scroll that floats in the air before him; behind it a broken stone throne on a stepped dais; embers drift up",
+      "foreground": "the kneeling king, the burning scroll, the throne and the steps",
+      "background": "the pillars, the arches, the hanging banners and the smoke"
+    },
+    "08_title_screen": {
+      "focus": 0.5, "particles": "embers",
+      "scene": "a game title card on a black, smoky background with drifting embers: large cracked bone-white stone letters reading EREBUS, and beneath them smaller blood-red letters reading GOES TO HELL; above the words a burning crown ringed by thorns, below them a spiked thorn ornament",
+      "foreground": "the lettering, the burning crown and the thorns",
+      "background": "the smoky ember background",
+      "text": "The only text in the picture is the two lines EREBUS and GOES TO HELL, spelled exactly so."
+    }
+  }
+}

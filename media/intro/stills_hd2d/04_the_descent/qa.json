@@ -1,0 +1,18 @@
+{
+  "city": {
+    "coverage_pct": 37.1,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 3.7,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 2.0,
+    "plate_changed_outside_pct": 3.5,
+    "plate_diff_inside": 31.3,
+    "flags": []
+  }
+}

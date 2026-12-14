@@ -1,0 +1,34 @@
+{
+  "near_crowd": {
+    "coverage_pct": 17.7,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 3.0,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 3.0,
+    "plate_changed_outside_pct": 2.6,
+    "plate_diff_inside": 17.3,
+    "flags": []
+  },
+  "clifftop": {
+    "coverage_pct": 51.0,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 1.7,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 3.3,
+    "plate_changed_outside_pct": 7.7,
+    "plate_diff_inside": 17.3,
+    "flags": []
+  }
+}

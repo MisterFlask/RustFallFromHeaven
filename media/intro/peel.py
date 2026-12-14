@@ -6,6 +6,7 @@
   python3 media/intro/peel.py 05 --redo near_crowd          # ask the model again for one layer
   python3 media/intro/peel.py 05 --redo near_crowd:matte    # ... for only its matte (or :plate)
   python3 media/intro/peel.py --process       # no model calls: rebuild mattes, checks and review sheets
+  python3 media/intro/peel.py --set hd2d      # the repainted set (stills_hd2d/, made by restyle.py)
 
 For each layer of a still in layers.json, nearest first, the model is asked twice about the current
 picture: once for the layer alone on transparency (its alpha becomes the matte), once for the picture
@@ -20,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
+import render
 from render import HERE, fill_behind, load_spec, pick, still_dir
 
 IMGGEN = HERE.parents[1] / "tools" / "m7" / "lib" / "imggen.py"
@@ -37,7 +39,7 @@ PLATE_PROMPT = (
 
 
 def ask(image, prompt, out, transparent):
-    cmd = [sys.executable, str(IMGGEN), "edit", "--tag", "intro/peel", "--model", MODEL, "--size", "2K",
+    cmd = [sys.executable, str(IMGGEN), "edit", "--tag", f"intro/peel-{render.SET}", "--model", MODEL, "--size", "2K",
            "--aspect", "16:9", "--image", str(image), "--prompt", prompt, "--out", str(out)]
     if transparent:
         cmd += ["--background", "transparent"]
@@ -121,7 +123,8 @@ def review_sheet(tiles, path, tile=(900, 506)):
 
 
 def peel(still, args):
-    d, w = still_dir(still), HERE / "work" / still["id"]
+    d = still_dir(still)
+    w = HERE / "work" / (still["id"] if render.SET == "ink" else f"{render.SET}_{still['id']}")
     w.mkdir(parents=True, exist_ok=True)
     source = Image.open(d / "source.jpg").convert("RGB")
     base, spent, qa, tiles = source, 0.0, {}, [source]
@@ -165,7 +168,9 @@ def main():
     ap.add_argument("--redo", action="append", default=[], metavar="LAYER[:matte|:plate]",
                     help="ask the model again for this layer (give one still)")
     ap.add_argument("--process", action="store_true", help="no model calls; rebuild from work/")
+    ap.add_argument("--set", default="ink", choices=["ink", "hd2d"], help="which set of stills")
     args = ap.parse_args()
+    render.use_set(args.set)
     stills = pick(load_spec(), args.stills)
     if args.redo and len(stills) != 1:
         sys.exit("--redo needs exactly one still")
