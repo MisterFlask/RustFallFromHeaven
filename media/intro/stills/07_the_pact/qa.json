@@ -1,0 +1,34 @@
+{
+  "king": {
+    "coverage_pct": 6.6,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 5.0,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 1.3,
+    "plate_changed_outside_pct": 1.3,
+    "plate_diff_inside": 37.7,
+    "flags": []
+  },
+  "contract": {
+    "coverage_pct": 2.4,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 2.7,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 1.7,
+    "plate_changed_outside_pct": 0.8,
+    "plate_diff_inside": 111.3,
+    "flags": []
+  }
+}

@@ -28,6 +28,7 @@ crates/ffh-web        WebAssembly build of the engine + static site page side (d
 tools/                Checks, smoke tests, screenshot scripts, art/music pipelines, agents/ (docs/AGENTS.md)
 docs/                 Design, architecture, AI, UI, renderer, and per-system docs
 anim-sprint/          M7 unit sprite animations (its own project; anim-sprint/ANIMATING_UNITS.md)
+media/intro/          Intro cinematic working files: stills peeled into layers (media/intro/README.md)
 ```
 
 ## Area docs (read before touching an area)

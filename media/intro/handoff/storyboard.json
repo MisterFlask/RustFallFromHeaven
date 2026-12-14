@@ -1,0 +1,175 @@
+{
+  "project": "Erebus Goes to Hell - Intro Cinematic",
+  "style": "Darkest Dungeon 2.5D comic ink-and-wash parallax",
+  "resolution": {
+    "width": 1920,
+    "height": 1080
+  },
+  "fps": 30,
+  "target_duration_sec": 120,
+  "beats": [
+    {
+      "id": 1,
+      "name": "The Transmission",
+      "start_sec": 0.0,
+      "end_sec": 14.0,
+      "image_file": "assets/images/01_the_transmission.png",
+      "transition_in": "fade_from_black",
+      "camera_motion": {
+        "type": "zoom_in",
+        "start_scale": 1.0,
+        "end_scale": 1.08,
+        "focus": [
+          0.65,
+          0.65
+        ]
+      },
+      "particles": "subtle_dust_and_violet_flicker",
+      "sfx_music": "Low sub-bass drone, faint arcane static crackle, quill scratching parchment.",
+      "narration": "The Amurites say that as reality tears, a voice can bleed backward through time. I do not understand their craft\u2014only that my hour is spent, and this is all I have left.",
+      "delivery": "Hushed, urgent, slightly breathless. Short beat after 'through time.'"
+    },
+    {
+      "id": 2,
+      "name": "The Thaw",
+      "start_sec": 14.0,
+      "end_sec": 30.0,
+      "image_file": "assets/images/02_the_thaw.png",
+      "transition_in": "crossfade",
+      "camera_motion": {
+        "type": "pan_and_zoom",
+        "start_scale": 1.05,
+        "end_scale": 1.1,
+        "pan_x": [
+          0.0,
+          0.04
+        ],
+        "pan_y": [
+          0.0,
+          0.03
+        ]
+      },
+      "particles": "drifting_snow_left_to_right",
+      "sfx_music": "Drone swells into sparse mournful cello. Distant cold wind.",
+      "narration": "When the ice let go of the world, we came down from the hills and called it a beginning. For an age, Erebus could be won outright: by the sword, by the breadth of your borders, by a city so splendid the rest simply knelt.",
+      "delivery": "Wistful, almost warm\u2014the only soft moment in the intro."
+    },
+    {
+      "id": 3,
+      "name": "The Failure",
+      "start_sec": 30.0,
+      "end_sec": 40.0,
+      "image_file": "assets/images/03_the_failure.png",
+      "transition_in": "hard_cut",
+      "camera_motion": {
+        "type": "punch_in_then_drift",
+        "start_scale": 1.0,
+        "end_scale": 1.12,
+        "focus": [
+          0.5,
+          0.5
+        ]
+      },
+      "particles": "sparse_red_embers",
+      "sfx_music": "Heavy metallic sword impact ringing out into dead silence.",
+      "narration": "I tried the sword. I was good at it. Not good enough.",
+      "delivery": "Flat, bitter. Leave 1.2s silence after 'sword.' Drop pitch on 'Not good enough.'"
+    },
+    {
+      "id": 4,
+      "name": "The Descent",
+      "start_sec": 40.0,
+      "end_sec": 58.0,
+      "image_file": "assets/images/04_the_descent.png",
+      "transition_in": "slow_dissolve",
+      "camera_motion": {
+        "type": "tilt_up_zoom",
+        "start_scale": 1.08,
+        "end_scale": 1.02,
+        "pan_y": [
+          0.04,
+          -0.03
+        ]
+      },
+      "particles": "rising_ash_and_embers",
+      "sfx_music": "Crackling fire, distant muffled bells, deep tectonic rumble as Carcosa rises.",
+      "narration": "All the while, the world was going somewhere. Every city burned, every bargain struck in the dark, dragged it a little further into the arms of Hell. Then the sea gave up Carcosa\u2014the Black City, the one place the ending would not reach.",
+      "delivery": "Grim, inexorable cadence."
+    },
+    {
+      "id": 5,
+      "name": "The Realization",
+      "start_sec": 58.0,
+      "end_sec": 65.0,
+      "image_file": "assets/images/05_the_realization.png",
+      "transition_in": "hard_cut",
+      "camera_motion": {
+        "type": "zoom_out",
+        "start_scale": 1.08,
+        "end_scale": 1.0,
+        "focus": [
+          0.7,
+          0.25
+        ]
+      },
+      "particles": "subtle_mist",
+      "sfx_music": "Music drops out. Single slow heartbeat drum.",
+      "narration": "From that hour, every soul alive knew the world had one season left.",
+      "delivery": "Quiet, chillingly matter-of-fact."
+    },
+    {
+      "id": 6,
+      "name": "The Lifeboats",
+      "start_sec": 65.0,
+      "end_sec": 86.0,
+      "image_file": "assets/images/06_the_lifeboats.png",
+      "transition_in": "hard_cut",
+      "camera_motion": {
+        "type": "triptych_sequence",
+        "notes": "Crop/zoom sequentially to left third (Tower), center third (Altar), right third (City), then pull out to full triptych on 'We called them lifeboats...'"
+      },
+      "particles": "subtle_vignette_pulse",
+      "sfx_music": "Heavy war-drum hit on each panel reveal: arcane hum, low choral swell, detuned brass fanfare.",
+      "narration": "There were other refuges, for those with the foresight to build them. A tower raised to bend reality\u2014the wizards' answer, and like all their answers, ruinous. An altar to the gods who made us, mortared in the blood of prophets. A city so storied that even the end could not bear to erase it. We called them lifeboats. It was a joke, at first. Four at the most, and a world so full of crowns.",
+      "delivery": "Incantatory, rhythmic. Dry, dark chuckle on 'We called them lifeboats.'"
+    },
+    {
+      "id": 7,
+      "name": "The Pact",
+      "start_sec": 86.0,
+      "end_sec": 106.0,
+      "image_file": "assets/images/07_the_pact.png",
+      "transition_in": "hard_cut",
+      "camera_motion": {
+        "type": "zoom_in",
+        "start_scale": 1.0,
+        "end_scale": 1.1,
+        "focus": [
+          0.55,
+          0.42
+        ]
+      },
+      "particles": "fast_rising_orange_embers",
+      "sfx_music": "Parchment tearing, hiss of wax sealing, building hellfire roar.",
+      "narration": "My kingdom could not hold a lifeboat. We were too weak. I was too weak. So I signed. The terms are short: when the last hour falls, if no mortal hand holds a lifeboat, my people are claimed by Hell\u2014rather than unmade.",
+      "delivery": "Broken on 'I was too weak.' Pause, then harden into cold resolution on 'So I signed.'"
+    },
+    {
+      "id": 8,
+      "name": "The Warning & Title Screen",
+      "start_sec": 106.0,
+      "end_sec": 120.0,
+      "image_file": "assets/images/08_title_screen.png",
+      "transition_in": "hard_cut_with_shake",
+      "camera_motion": {
+        "type": "impact_shake_then_slow_zoom_out",
+        "start_scale": 1.06,
+        "end_scale": 1.0
+      },
+      "particles": "heavy_drifting_embers_and_smoke",
+      "sfx_music": "Total silence during final spoken line. Massive dissonant brass slam + tolling iron bell (4s decay) on title drop.",
+      "narration": "Be better than I was. Be faster. Or drag the rest of them down with you.",
+      "delivery": "Direct, gravelly, almost a snarl on the last line. Slam title card immediately after 'with you.'"
+    }
+  ]
+}

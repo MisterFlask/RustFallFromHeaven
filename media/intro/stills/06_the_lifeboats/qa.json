@@ -1,0 +1,18 @@
+{
+  "subjects": {
+    "coverage_pct": 32.0,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 5.0,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 2.7,
+    "plate_changed_outside_pct": 6.6,
+    "plate_diff_inside": 35.3,
+    "flags": []
+  }
+}

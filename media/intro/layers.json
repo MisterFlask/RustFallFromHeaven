@@ -1,0 +1,149 @@
+{
+  "comment": "Layer and camera spec for the intro stills. Layers are listed nearest first; depth is 0 (the background plane) to 1 (nearest). 'subject' and 'behind' are the words peel.py gives the image model. Camera keyframes: t is 0..1 over the clip, 'focus' is a point of the still (0..1), 'at' is where that point sits in the frame (default: the same place, so the zoom is about the focus), 'truck' slides the camera (fractions of the frame width; near layers slide more), 'spot' dims everything outside a rectangle of the still. Two keyframes with the same t make a cut.",
+  "output": { "width": 1920, "height": 1080, "fps": 30 },
+  "stills": [
+    {
+      "id": "01_the_transmission",
+      "seconds": 6,
+      "layers": [
+        {
+          "name": "hand", "depth": 1.0, "shadow": true,
+          "subject": "the hand, the sleeve and forearm, and the quill pen it holds",
+          "behind": "the parchment page with its handwriting continuing, the wooden desk, and the stone wall"
+        }
+      ],
+      "camera": [
+        { "t": 0, "focus": [0.65, 0.65], "zoom": 1.02, "truck": [0, 0] },
+        { "t": 1, "focus": [0.65, 0.65], "zoom": 1.09, "truck": [-0.012, -0.003] }
+      ]
+    },
+    {
+      "id": "02_the_thaw",
+      "seconds": 6,
+      "layers": [
+        {
+          "name": "ridge", "depth": 1.0,
+          "subject": "the dark foreground rock cliff and snowy ledge along the left side and the bottom of the picture, together with every traveller and pack animal walking on it and their spears and staffs",
+          "behind": "the thawing green valley and its river, the glacier walls, and the mountains, continuing where the cliff was"
+        }
+      ],
+      "camera": [
+        { "t": 0, "focus": [0.55, 0.6], "zoom": 1.05, "truck": [0, 0] },
+        { "t": 1, "focus": [0.55, 0.6], "zoom": 1.1, "truck": [-0.012, -0.004] }
+      ]
+    },
+    {
+      "id": "03_the_failure",
+      "seconds": 6,
+      "layers": [
+        {
+          "name": "spears", "depth": 1.0,
+          "subject": "the two upright broken wooden stakes in the near foreground (one at the far left, one right of centre) and the tattered banner on its thin pole at the left, but not the spear lying flat on the ground",
+          "behind": "the muddy, bloodied battlefield with its debris, and the dark red sky"
+        },
+        {
+          "name": "sword", "depth": 0.55, "shadow": true,
+          "subject": "the large broadsword standing upright in the ground at the centre of the picture",
+          "behind": "the muddy, bloodied battlefield and the dark red sky"
+        }
+      ],
+      "camera": [
+        { "t": 0, "focus": [0.5, 0.55], "zoom": 1.0, "truck": [0, 0] },
+        { "t": 0.08, "focus": [0.5, 0.55], "zoom": 1.09, "truck": [0, 0] },
+        { "t": 1, "focus": [0.5, 0.55], "zoom": 1.13, "truck": [0.006, 0] }
+      ]
+    },
+    {
+      "id": "04_the_descent",
+      "seconds": 6,
+      "layers": [
+        {
+          "name": "city", "depth": 0.8,
+          "subject": "the black city of spires rising out of the sea in the centre of the picture, together with the jagged black rock shards beside it and the white spray and breaking waves at its base",
+          "behind": "the open dark sea running to the horizon, the burning coastline, and the smoke and the skeletal smoke hands in the sky"
+        }
+      ],
+      "camera": [
+        { "t": 0, "focus": [0.5, 0.45], "zoom": 1.1, "truck": [0, -0.01] },
+        { "t": 1, "focus": [0.5, 0.45], "zoom": 1.04, "truck": [0, 0.006] }
+      ]
+    },
+    {
+      "id": "05_the_realization",
+      "seconds": 6,
+      "layers": [
+        {
+          "name": "near_crowd", "depth": 1.0,
+          "subject": "the large figures in the immediate foreground, closest to the viewer: the big hooded and fur-cloaked people along the bottom edge and in the bottom left and bottom right corners of the picture",
+          "behind": "the rocky clifftop and the smaller people standing further away on it"
+        },
+        {
+          "name": "clifftop", "depth": 0.5,
+          "subject": "the rocky clifftop promontory with every person standing or kneeling on it, and the coastal cliffs at the left with the crowd on them",
+          "behind": "the dark sea running to the horizon and the far coastline"
+        }
+      ],
+      "camera": [
+        { "t": 0, "focus": [0.7, 0.25], "zoom": 1.1, "truck": [0.006, 0] },
+        { "t": 1, "focus": [0.7, 0.25], "zoom": 1.02, "truck": [0, 0] }
+      ]
+    },
+    {
+      "id": "06_the_lifeboats",
+      "seconds": 9,
+      "overscan": true,
+      "layers": [
+        {
+          "name": "subjects", "depth": 0.6,
+          "subject": "the three main subjects, one in each framed panel: the spiral tower in the left panel, the stone monolith altar with its steps, braziers and kneeling figures in the centre panel, and the golden city on its cliff in the right panel",
+          "behind": "each panel's own sky and background (the violet lightning storm, the dark red rain, the golden glow); keep the three panel frames exactly as they are"
+        }
+      ],
+      "camera": [
+        { "t": 0, "focus": [0.169, 0.5], "at": [0.5, 0.5], "zoom": 1.0, "spot": [0.011, 0.018, 0.328, 0.983], "dim": 0.75 },
+        { "t": 0.25, "focus": [0.169, 0.5], "at": [0.5, 0.5], "zoom": 1.04, "spot": [0.011, 0.018, 0.328, 0.983], "dim": 0.75 },
+        { "t": 0.25, "focus": [0.5, 0.5], "at": [0.5, 0.5], "zoom": 1.0, "spot": [0.341, 0.018, 0.66, 0.983], "dim": 0.75 },
+        { "t": 0.5, "focus": [0.5, 0.5], "at": [0.5, 0.5], "zoom": 1.04, "spot": [0.341, 0.018, 0.66, 0.983], "dim": 0.75 },
+        { "t": 0.5, "focus": [0.831, 0.5], "at": [0.5, 0.5], "zoom": 1.0, "spot": [0.672, 0.018, 0.991, 0.983], "dim": 0.75 },
+        { "t": 0.75, "focus": [0.831, 0.5], "at": [0.5, 0.5], "zoom": 1.04, "spot": [0.672, 0.018, 0.991, 0.983], "dim": 0.75 },
+        { "t": 0.75, "focus": [0.5, 0.5], "at": [0.5, 0.5], "zoom": 1.06 },
+        { "t": 1, "focus": [0.5, 0.5], "at": [0.5, 0.5], "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "07_the_pact",
+      "seconds": 6,
+      "layers": [
+        {
+          "name": "king", "depth": 1.0, "shadow": true,
+          "subject": "the kneeling king with his crown, cloak and armour",
+          "behind": "the cracked stone floor, the steps, and the ruined hall"
+        },
+        {
+          "name": "contract", "depth": 0.6,
+          "subject": "the floating burning scroll and the flames on it",
+          "behind": "the dark ruined hall, the arches and the broken throne"
+        }
+      ],
+      "camera": [
+        { "t": 0, "focus": [0.55, 0.42], "zoom": 1.0, "truck": [0, 0] },
+        { "t": 1, "focus": [0.55, 0.42], "zoom": 1.09, "truck": [0.005, 0] }
+      ]
+    },
+    {
+      "id": "08_title_screen",
+      "seconds": 6,
+      "layers": [
+        {
+          "name": "logo", "depth": 0.5,
+          "subject": "the title lettering EREBUS GOES TO HELL, the burning crown emblem and thorns above it, and the spiked ornament below it",
+          "behind": "the black, smoky background with its drifting embers"
+        }
+      ],
+      "camera": [
+        { "t": 0, "focus": [0.5, 0.5], "zoom": 1.08, "truck": [0, 0] },
+        { "t": 1, "focus": [0.5, 0.5], "zoom": 1.0, "truck": [0, 0] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "spears": {
+    "coverage_pct": 3.8,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 2.7,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 1.3,
+    "plate_changed_outside_pct": 0.1,
+    "plate_diff_inside": 26.7,
+    "flags": []
+  },
+  "sword": {
+    "coverage_pct": 4.0,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 3.7,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 2.7,
+    "plate_changed_outside_pct": 0.3,
+    "plate_diff_inside": 49.7,
+    "flags": []
+  }
+}
