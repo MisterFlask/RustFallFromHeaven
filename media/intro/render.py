@@ -155,12 +155,20 @@ def spot_overlay(cam, src, out):
     return over
 
 
-def frame(still, planes, t, out):
-    cam = camera_at(still["camera"], t)
+def frame(still, planes, t, out, cam=None, opacity=None):
+    """One frame at t (0..1). `cam` overrides the keyframed camera; `opacity` maps layer names to
+    0..1 for planes that are fading in (a layer's shadow follows its layer)."""
+    cam = cam or camera_at(still["camera"], t)
     img = Image.new("RGBA", out, (0, 0, 0, 255))
-    for _, depth, plane, _ in planes:
+    for name, depth, plane, _ in planes:
+        a = (opacity or {}).get(name.split(".")[0], 1.0)
+        if a <= 0:
+            continue
         k, c, f = affine(cam, depth, plane.size, out)
-        img.alpha_composite(plane.transform(out, Image.AFFINE, (k, 0, c, 0, k, f), resample=Image.BICUBIC))
+        view = plane.transform(out, Image.AFFINE, (k, 0, c, 0, k, f), resample=Image.BICUBIC)
+        if a < 1:
+            view.putalpha(view.getchannel("A").point(lambda v: int(v * a)))
+        img.alpha_composite(view)
     over = spot_overlay(cam, planes[0][2].size, out)
     if over:
         img.alpha_composite(over)

@@ -9,6 +9,7 @@ handoff/             The script and storyboard as handed over (script.txt, story
 layers.json          Per still: its layers (nearest first, with depth) and a test camera move
 peel.py              Asks Nano Banana 3 for each layer's matte and plate; writes checks and review sheets
 render.py            Composites the layers under the camera into out/<id>.mp4
+demo.py              One video that builds each still up plane by plane, then moves it (out/peel_demo.mp4)
 stills/<id>/
   source.jpg         The still as handed over (2720x1530; they were JPEGs named .png)
   matte_<layer>.png  Where the layer is (8-bit alpha)
