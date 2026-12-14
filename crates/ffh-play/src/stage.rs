@@ -606,7 +606,8 @@ pub fn lair(dir: &Path, epic: bool) -> Result<Json, String> {
 /// `meteor` and `legacy`, the top bar's card spells, cast at a plot and at a choice) and Mithril
 /// Working (the meteor's Mithril shows); its Great Bard `bard`, in the capital, holds the Anointed
 /// Champion card with its need (Arete) missing; the Armageddon deck is dealt with its slot 30
-/// revealed.
+/// revealed; and for the Armageddon screen's lifeboat progress the capital has two of the Tower
+/// of Mastery's towers and the altar's first stage, the rival's capital the altar's fourth.
 pub struct StagedCards {
     pub save: PathBuf,
     pub bard: UnitId,
@@ -645,6 +646,14 @@ pub fn cards(dir: &Path) -> Result<StagedCards, String> {
     }
     let at30 = g.doom.slots.iter().position(|s| s.threshold == 30).ok_or("no slot 30")?;
     g.doom.slots[at30].revealed = true;
+    // The Armageddon screen's lifeboat progress: the human has two of the Tower of Mastery's
+    // towers and the altar's first stage; the rival, not met yet, the altar's fourth.
+    let capital = g.players[h].capital_city.ok_or("no capital")?;
+    for b in ["BUILDING_TOWER_OF_DIVINATION", "BUILDING_TOWER_OF_NECROMANCY", "BUILDING_ALTAR_OF_THE_LUONNOTAR"] {
+        g.city_set_num_real_building(capital, d.t::<BuildingType>(b), 1);
+    }
+    let rival = g.civ_player_ids().find(|&p| p != h && g.players[p].alive).and_then(|p| g.players[p].capital_city).ok_or("the rival has no capital")?;
+    g.city_set_num_real_building(rival, d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED"), 1);
     let paths = s.save("cards").map_err(|e| format!("save: {e:?}"))?;
     Ok(StagedCards {
         save: paths.save,
@@ -2084,8 +2093,9 @@ pub fn mana(dir: &Path) -> Result<Json, String> {
 
 /// `stage armageddon` (docs/ARMAGEDDON_ENDING.md): a duel (seed 11, turn 4, the Sheaim: the
 /// demonic side, so their cities show Raze city) where the human's capital is legendary and has
-/// a second city beside it, and the counter has just reached 100: Armageddon under way, Carcosa
-/// risen, the capital locked as the most legendary city. `capital` and `second` are the human's
+/// a second city beside it, the rival's capital has the Tower of Mastery, and the counter has
+/// just reached 100: Armageddon under way, Carcosa risen, the capital locked as the most
+/// legendary city. `capital` and `second` are the human's
 /// cities, `carcosa` Carcosa's tile.
 pub fn armageddon(dir: &Path) -> Result<Json, String> {
     let d = ffh_data::global();
@@ -2107,6 +2117,11 @@ pub fn armageddon(dir: &Path) -> Result<Json, String> {
     let second = g.player_init_city(h, sx, sy, true, true);
     let legendary = g.culture_threshold(d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY"));
     g.city_set_culture(capital, h, legendary, true, true);
+    // The rival completed the Tower of Mastery: its capital is a lifeboat site.
+    let mastery = d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY");
+    let rival = g.civ_player_ids().find(|&p| p != h && g.players[p].alive).and_then(|p| g.players[p].capital_city).ok_or("the rival has no capital")?;
+    g.city_set_num_real_building(rival, mastery, 1);
+    g.armageddon_building_built(rival, mastery);
     g.global_counter = g.global_counter_limit;
     g.armageddon_do_turn();
     if !g.armageddon_began() {

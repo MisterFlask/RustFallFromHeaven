@@ -253,6 +253,90 @@ fn the_armageddon_deck_shows_revealed_fired_and_hidden_slots() {
     assert!(s.messages().iter().any(|m| m.text == format!("Armageddon card revealed at 30: {name}.")), "{:?}", s.messages());
 }
 
+/// The Armageddon screen's lifeboat progress (`me.doom.ending.races`, docs/ARMAGEDDON_ENDING.md):
+/// the most legendary city, the Tower of Mastery and the Altar of the Luonnotar, each with the
+/// civilizations in the race, a civilization the human has not met unnamed.
+#[test]
+fn the_ending_lists_the_progress_toward_each_lifeboat() {
+    let mut s = duel(35);
+    let d = s.g.d;
+    let h = s.human;
+    let ht = s.g.players[h].team;
+    let rival = s.g.civ_player_ids().find(|&p| p != h && s.g.players[p].alive).unwrap();
+    let rt = s.g.players[rival].team;
+    let mine = s.g.players[h].capital_city.unwrap();
+    // The rival's city: founded here where its settler stands, and not on the human's map.
+    let settler = s.g.players[rival].units.iter().copied().find(|&u| d.units[s.g.units[u].unit_type].found).unwrap();
+    let (x, y) = (s.g.units[settler].x, s.g.units[settler].y);
+    let theirs = s.g.player_init_city(rival, x, y, true, true);
+    s.g.cities[theirs].revealed[ht] = false;
+    s.g.teams[ht].has_met[rt] = false;
+    if !s.g.doom.dealt {
+        s.g.doom_deal();
+    }
+    let races = |s: &Session| -> Vec<Json> {
+        let view = s.query(&Query::View).unwrap();
+        arr(view.get("me").unwrap().get("doom").unwrap().get("ending").unwrap(), "races").to_vec()
+    };
+    let text = |j: &Json, k: &str| j.get(k).and_then(Json::as_str).unwrap_or_default().to_string();
+    let rows = |r: &Json| -> Vec<(String, String, bool, bool)> { arr(r, "rows").iter().map(|x| (text(x, "who"), text(x, "text"), flag(x, "mine"), x.get("x").and_then(Json::as_i64).is_some())).collect() };
+    let name = |s: &Session, p: PlayerId| ffh_play::view::player_name(&s.g, p);
+    let city = |s: &Session, c: CityId| ffh_play::view::city_name(&s.g, c);
+    let build = |s: &mut Session, c: CityId, b: &str, n: i32| s.g.city_set_num_real_building(c, d.t::<BuildingType>(b), n);
+
+    // Nobody in any race.
+    let r = races(&s);
+    assert_eq!(r.iter().map(|x| text(x, "key")).collect::<Vec<_>>(), ["legendary", "tower", "altar"]);
+    assert_eq!(r.iter().map(|x| text(x, "label")).collect::<Vec<_>>(), ["Most legendary city", "Tower of Mastery", "Altar of the Luonnotar"]);
+    assert!(r.iter().all(|x| rows(x).is_empty()));
+    let legendary = d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY");
+    let need = s.g.culture_threshold(legendary);
+    assert_eq!(r.iter().map(|x| text(x, "none")).collect::<Vec<_>>(), [format!("No legendary city. A city is legendary at {need} culture."), "No towers built.".to_string(), "No altar built.".to_string()]);
+
+    // The towers: the human's two of the four; the altar: the rival's stage, unnamed while unmet,
+    // ahead of the human's first stage.
+    build(&mut s, mine, "BUILDING_TOWER_OF_DIVINATION", 1);
+    build(&mut s, mine, "BUILDING_TOWER_OF_NECROMANCY", 1);
+    build(&mut s, mine, "BUILDING_ALTAR_OF_THE_LUONNOTAR", 1);
+    build(&mut s, theirs, "BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED", 1);
+    let r = races(&s);
+    assert_eq!(rows(&r[1]), [(name(&s, h), "2 of 4 towers: Divination, Necromancy".to_string(), true, false)]);
+    assert_eq!(rows(&r[2]), [("Unknown civilization".to_string(), "Stage 4 of 7 (consecrated)".to_string(), false, false), (name(&s, h), "Stage 1 of 7".to_string(), true, false)]);
+    s.g.teams[ht].has_met[rt] = true;
+    assert_eq!(rows(&races(&s)[2])[0].0, name(&s, rival));
+
+    // The most legendary city before 100: the human's, named and shown; then the rival's with
+    // more culture, its name and place kept back while it is not on the human's map.
+    s.g.city_set_culture(mine, h, need, true, true);
+    s.g.city_set_culture_level(mine, Some(legendary), true);
+    let r = races(&s);
+    assert_eq!(rows(&r[0]), [(name(&s, h), format!("{} · {need} culture", city(&s, mine)), true, true)]);
+    assert_eq!(text(&r[0], "note"), "Locks at 100.");
+    s.g.city_set_culture(theirs, rival, need + 500, true, true);
+    s.g.city_set_culture_level(theirs, Some(legendary), true);
+    s.g.cities[theirs].revealed[ht] = false;
+    assert_eq!(rows(&races(&s)[0]), [(name(&s, rival), format!("{} culture", need + 500), false, false)]);
+
+    // The Tower of Mastery, completed by the rival: a lifeboat site, its city and holder known
+    // to everyone, met or not.
+    build(&mut s, theirs, "BUILDING_TOWER_OF_MASTERY", 1);
+    s.g.armageddon_building_built(theirs, d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY"));
+    for met in [false, true] {
+        s.g.teams[ht].has_met[rt] = met;
+        let r = races(&s);
+        assert_eq!(rows(&r[1]), [(name(&s, rival), format!("Built · {}", city(&s, theirs)), false, true), (name(&s, h), "2 of 4 towers: Divination, Necromancy".to_string(), true, false)]);
+    }
+
+    // At 100 the most legendary city is locked, and named for everyone.
+    s.g.global_counter_limit = 100;
+    s.g.global_counter = 100;
+    s.g.armageddon_do_turn();
+    assert!(s.g.armageddon_began());
+    let r = races(&s);
+    assert_eq!(rows(&r[0]), [(name(&s, rival), format!("{} · locked at 100", city(&s, theirs)), false, true)]);
+    assert_eq!(text(&r[0], "note"), "");
+}
+
 /// `ffh-play stage cards` (the browser smoke test's situation): the saved game loads with the two
 /// card spells offered in the top bar, the Great Bard holding its card and the slot 30 revealed.
 #[test]

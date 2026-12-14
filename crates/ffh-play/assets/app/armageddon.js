@@ -1,10 +1,11 @@
 // The Armageddon screen (docs/CARDS.md, docs/ARMAGEDDON_ENDING.md), opened by a click on the top
 // bar's Armageddon counter. At the top, the counter, its change a turn, what comes at 75 and 100
-// (or, once Armageddon has begun, the timer), the lifeboats and how the player wins, with the
-// keywords as chips; below, in two columns, the Armageddon deck: the cards to come that the player
-// knows (revealed, or seen ahead) and the slots still face down, and the cards played. The dialog
-// never grows past the window: its body scrolls (modals.js), and the columns fold into one on a
-// narrow window.
+// (or, once Armageddon has begun, the timer), the lifeboats, the progress toward the lifeboats
+// civilizations make (the most legendary city, the Tower of Mastery, the Altar of the Luonnotar)
+// and how the player wins, with the keywords as chips; below, in two columns, the Armageddon
+// deck: the cards to come that the player knows (revealed, or seen ahead) and the slots still
+// face down, and the cards played. The dialog never grows past the window: its body scrolls
+// (modals.js), and the columns fold into one on a narrow window.
 //
 // The words come from the server (`me.doom`, view/cards.rs and view/armageddon.rs); the slots are
 // sorted by armageddon_view.js.
@@ -43,6 +44,7 @@ export function armageddonBody(me, close = () => {}) {
     ),
     e ? (e.lines ?? []).map((l) => h("div.doom-line", l)) : null,
     e ? lifeboats(e, close) : null,
+    e ? races(e, close) : null,
     e?.you ? h("div.doom-you", e.you) : null,
     keywordChips([...(d.reminders ?? []), ...(e?.reminders ?? [])]),
   );
@@ -85,6 +87,40 @@ function entry(s) {
   );
 }
 
+/** A button that closes the screen and shows tile (x, y) on the map. */
+function showOnMap(x, y, close) {
+  return h("button.link.small", { title: "Show on the map", "aria-label": "Show on the map", onclick: () => (close(), emit("center", x, y), emit("flash", x, y)) }, "⌖");
+}
+
+/** The progress toward the lifeboats civilizations make (`ending.races`, view/armageddon.rs): for
+ *  the most legendary city, the Tower of Mastery and the Altar of the Luonnotar, a line per
+ *  civilization in the race (the player's own marked) or the line that says nobody is. */
+function races(e, close) {
+  const list = e.races ?? [];
+  if (!list.length) return null;
+  return h(
+    "div.doom-races",
+    h("div.doom-races-head", "Lifeboat progress"),
+    list.map((r) =>
+      h(
+        "div.doom-race",
+        { "data-race": r.key },
+        h("div.doom-race-label", r.label, r.note && r.rows.length ? h("span.dim", ` · ${r.note}`) : null),
+        r.rows.length
+          ? r.rows.map((row) =>
+              h(
+                `div.doom-race-row${row.mine ? ".mine" : ""}`,
+                h("span.doom-race-who", row.who),
+                h("span", ` · ${row.text}`),
+                row.x != null && row.y != null ? showOnMap(row.x, row.y, close) : null,
+              ),
+            )
+          : h("div.doom-race-row.dim", r.none),
+      ),
+    ),
+  );
+}
+
 /** The lifeboats (lifeboat sites before 100), one line each with its city and holder, and a
  *  button that closes the screen and shows the city on the map. */
 function lifeboats(e, close) {
@@ -99,7 +135,7 @@ function lifeboats(e, close) {
         h("span.doom-boat-kind", b.kind),
         b.razed ? h("span.warn", " · razed") : h("span", ` · ${b.city ?? "no city"}${b.holder ? ` · ${b.holder}` : ""}`),
         b.note ? h("span.dim", ` · ${b.note}`) : null,
-        b.razed ? null : h("button.link.small", { title: "Show on the map", "aria-label": "Show on the map", onclick: () => (close(), emit("center", b.x, b.y), emit("flash", b.x, b.y)) }, "⌖"),
+        b.razed ? null : showOnMap(b.x, b.y, close),
       ),
     ),
   );

@@ -9,7 +9,8 @@
 // `stage cards` (the Armageddon deck dealt, the card at 30 revealed):
 // - deck-tip.png: the top bar's counter and its tooltip (the change a turn, the next card);
 // - deck.png: the Armageddon screen a click on the counter opens (the cards to come, face down,
-//   played; the lifeboat sites, how the human wins, the keywords);
+//   played; the lifeboat sites, the lifeboat progress (the human's towers and altar stage, an
+//   unmet rival's altar stage), how the human wins, the keywords);
 // - deck-narrow.png: the same screen in a small window (700 x 560), its body scrolled to the end:
 //   the screen stays inside the window.
 // - deck-played.png: the screen after the counter is set to 25 and the turn ended: the cards at
@@ -17,7 +18,8 @@
 // `stage armageddon` (the Sheaim, the counter just at 100, the capital the most legendary city):
 // - counter.png: the top bar's counter with the turns left, and its tooltip (the timer, the
 //   lifeboats standing, the next card);
-// - screen.png: the Armageddon screen (the timer, the lifeboats and their holders, every card played);
+// - screen.png: the Armageddon screen (the timer, the lifeboats and their holders, the lifeboat
+//   progress with the locked legendary city and the rival's Tower of Mastery, every card played);
 // - city.png: the capital's Armageddon section (its lifeboat line, Raze city);
 // - raze.png: the Raze city question;
 // - carcosa.png: Carcosa on the map with its bridges.
@@ -113,7 +115,8 @@ async function counterTip(page, re, name) {
 /** The Armageddon screen, opened by a click on the counter, shot as `name`. */
 async function openScreen(page, name) {
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
-  await page.click("#empire button.stat.armageddon");
+  // A DOM click: Playwright's waits for a quiet frame, which a software-rendered map may not give in time.
+  await page.evaluate(() => document.querySelector("#empire button.stat.armageddon").click());
   await until(() => page.evaluate(() => !!document.querySelector(".modal.armageddon-screen .doom-cols")), "the Armageddon screen", 30000, 250);
   await page.mouse.move(2, 2);
   await sleep(800);

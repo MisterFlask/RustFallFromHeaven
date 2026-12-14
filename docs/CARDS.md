@@ -418,8 +418,9 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
   tooltip is short: the counter, its change a turn, worked out (`doom_clock_calc`, sent as
   `me.doom.calc`: `Per turn: 100 ÷ 300 turns = +0.33.`), the timer once Armageddon has begun,
   and the next card. A click on the counter opens the **Armageddon screen** (`armageddon.js`): the
-  counter and its change, what comes at 75 and 100 (or the timer), the lifeboats, how the human
-  wins; then the deck in two columns, *Coming up* (the cards the human knows, revealed or seen
+  counter and its change, what comes at 75 and 100 (or the timer), the lifeboats, the lifeboat
+  progress (who leads each race: docs/HUMAN.md, "The Armageddon ending"), how the human wins;
+  then the deck in two columns, *Coming up* (the cards the human knows, revealed or seen
   ahead, with their effects; the slots face down) and *Played* (the fired slots, with their
   effects). How the counter and the cards work is reminder text (keywords
   `KEYWORD_ARMAGEDDON_COUNTER` and `KEYWORD_ARMAGEDDON_CARD`, sent as `me.doom.reminders`), shown
