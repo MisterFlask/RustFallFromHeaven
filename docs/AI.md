@@ -4503,6 +4503,9 @@ mana with three cities in a war), three were the Amurites with 4 to 6 cities (se
 then lost cities), one took the culture lifeboat instead, and one (the
 Balseraphs of seed 21, 18 cities) held the goal at two snapshots only: its research swung from
 29 to 252 commerce a turn with its wars and the estimate with it (53 to 221 turns).
+With the Tower of the Elements giving four guardians (the same day; `code_effects.rs` values
+the four units): 10 civilizations built it, the Tower of Mastery was tried by 11 and built by 2,
+one of them losing its city before the end.
 
 What limits each, from the games:
 - **The Tower is an economy's wonder.** Its path is about 6600 beakers and its last step 1200
@@ -4534,6 +4537,7 @@ How it got there (same 24 games each):
 | + the bid with a margin, no process counted in a governed city (kept) | 11, 5 | 20, 4, 0 | 5, 2 | 8 |
 | the same on master, with the day's other AI changes | 10, 4 | 19, 4, 0 | 5, 2 | 9 |
 | the tower rules of 2026-12-14, the plan taking the two nearest lesser towers | 8, 1 | 19, 3, 0 | 4, 2 | 8 |
+| + the Tower of the Elements' four guardians (rules) | 11, 2 | 19, 4, 0 | 4, 2 | 7 |
 
 - In the first version the Tower of Mastery of a civilization with all four lesser towers and
   Arcane Lore by turn 156 got 9 hammers a turn in the city that happened to be best that turn,

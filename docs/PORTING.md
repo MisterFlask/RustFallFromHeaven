@@ -230,6 +230,10 @@ went wrong", below.)
   - *Costs.* The lesser towers 800 hammers, as in FFH2 (300 from 2026-12-13 to 2026-12-14);
     the Tower of Mastery 1,200 at Arcane Lore (4,000 at Strength of Will); the final Altar
     1,200 at Righteousness (4,000 at Omniscience).
+  - *The Tower of the Elements gives four guardians* (the owner, 2026-12-14): an Air, an Earth,
+    a Fire and a Water Elemental, each Held in its city (`ev_building_built`,
+    `TOWER_OF_THE_ELEMENTS_GUARDIANS`). FFH2: one of the four at random. At 800 hammers one
+    guardian and Strong for elementals were worth about 300.
   - *The Altar has three stages* (FFH2: seven): the Altar and the Consecrated altar (Priesthood,
     with the effects FFH2's fourth stage had), each made by a Great Prophet, then the final
     altar. The Anointed, Blessed, Divine and Exalted stages are removed.

@@ -65,15 +65,13 @@ enum Effect {
     Terrain(&'static str, i32),
     /// When built, our units with this promotion get Strong; so do those created later.
     StrongFor(&'static str),
-    /// When built, a free unit of one of these types (the rules pick one).
-    FreeUnit(&'static [&'static str]),
-    /// When built, all these units, for a new civilization on our team (the Mercurians).
+    /// When built, all these units: for a new civilization on our team (the Mercurians), or
+    /// ours, Held in the city (the Tower of the Elements' four guardians).
     FreeUnits(&'static [&'static str]),
     /// When built, a chance in percent of this unit appearing near the city for the barbarians.
     HostileSpawn(&'static str, i32),
 }
 
-const ELEMENTALS: [&str; 4] = ["UNIT_AIR_ELEMENTAL", "UNIT_EARTH_ELEMENTAL", "UNIT_FIRE_ELEMENTAL", "UNIT_WATER_ELEMENTAL"];
 
 /// Each building's effects in the rules' code (`ffh_core::ffh::events`).
 const TABLE: [(&str, &[Effect]); 19] = [
@@ -99,7 +97,7 @@ const TABLE: [(&str, &[Effect]); 19] = [
     ("BUILDING_MOKKAS_CAULDRON", &[Effect::Siege(200)]),
     // ev_building_built (and ev_unit_created for the towers' later units)
     ("BUILDING_TEMPLE_OF_THE_HAND", &[Effect::Terrain("TERRAIN_SNOW", 2)]),
-    ("BUILDING_TOWER_OF_THE_ELEMENTS", &[Effect::StrongFor("PROMOTION_ELEMENTAL"), Effect::FreeUnit(&ELEMENTALS)]),
+    ("BUILDING_TOWER_OF_THE_ELEMENTS", &[Effect::StrongFor("PROMOTION_ELEMENTAL"), Effect::FreeUnits(&ffh_core::ffh::events::TOWER_OF_THE_ELEMENTS_GUARDIANS)]),
     ("BUILDING_TOWER_OF_NECROMANCY", &[Effect::StrongFor("PROMOTION_UNDEAD")]),
     ("BUILDING_INFERNAL_GRIMOIRE", &[Effect::HostileSpawn("UNIT_BALOR", 20)]),
 ];
@@ -196,13 +194,6 @@ fn effect_value(g: &Game, c: CityId, b: BuildingType, e: Effect, threat: i32) ->
                 .map(|&u| unit_hammers(d, &d.units[g.units[u].unit_type]) * HAMMER / UNIT_LIFE * PROMOTION_WORTH / 100)
                 .sum();
             now + effect_value(g, c, b, Effect::Promotion(Units::Promotion(promotion), 100), threat)
-        }
-        Effect::FreeUnit(units) => {
-            let costs: Vec<i32> = units.iter().filter_map(|&n| d.ty::<UnitType>(n)).map(|u| unit_hammers(d, &d.units[u])).collect();
-            if costs.is_empty() {
-                return 0;
-            }
-            costs.iter().sum::<i32>() / costs.len() as i32 * HAMMER / UNIT_LIFE
         }
         Effect::FreeUnits(units) => units.iter().filter_map(|&n| d.ty::<UnitType>(n)).map(|u| unit_hammers(d, &d.units[u]) * HAMMER / UNIT_LIFE).sum(),
         // A barbarian of that strength near our city costs more than its hammers: twice them.
@@ -447,7 +438,7 @@ mod tests {
                     },
                     Effect::Terrain(t, _) => assert!(d.ty::<TerrainType>(t).is_some(), "{t}"),
                     Effect::StrongFor(n) => assert!(d.ty::<PromotionType>(n).is_some(), "{n}"),
-                    Effect::FreeUnit(us) | Effect::FreeUnits(us) => us.iter().for_each(|n| assert!(d.ty::<UnitType>(n).is_some(), "{n}")),
+                    Effect::FreeUnits(us) => us.iter().for_each(|n| assert!(d.ty::<UnitType>(n).is_some(), "{n}")),
                     Effect::HostileSpawn(n, _) => assert!(d.ty::<UnitType>(n).is_some(), "{n}"),
                     Effect::Copy | Effect::PlanarGate | Effect::Siege(_) | Effect::OpenBordersTechs => {}
                 }

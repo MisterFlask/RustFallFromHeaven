@@ -166,6 +166,9 @@ const VICTORY_TYPE_TROPHIES: [(&str, &str); 3] = [
     ("VICTORY_TIME", "TROPHY_VICTORY_TIME"),
 ];
 
+/// The guardians the Tower of the Elements gives when completed: one of each element.
+pub const TOWER_OF_THE_ELEMENTS_GUARDIANS: [&str; 4] = ["UNIT_AIR_ELEMENTAL", "UNIT_EARTH_ELEMENTAL", "UNIT_FIRE_ELEMENTAL", "UNIT_WATER_ELEMENTAL"];
+
 impl Game {
     /// `onGameStart` (`gameStart`; FfH also calls it at the end of `regenerateMap`):
     /// GAMEOPTION_THAW temporary terrain, unique improvements revealed to human Elohim, the
@@ -990,13 +993,13 @@ impl Game {
         }
 
         if is("BUILDING_TOWER_OF_THE_ELEMENTS") {
-            const ELEMENTALS: [&str; 4] =
-                ["UNIT_AIR_ELEMENTAL", "UNIT_EARTH_ELEMENTAL", "UNIT_FIRE_ELEMENTAL", "UNIT_WATER_ELEMENTAL"];
-            let roll = self.soren_rand_num(ELEMENTALS.len() as i32, "Pick Elemental");
-            let unit = d.t::<UnitType>(ELEMENTALS[py_list_index(roll, ELEMENTALS.len())]);
+            // One guardian of each element, Held in the city (FFH2: one of the four at random;
+            // docs/PORTING.md, "The lifeboat wonders are within reach").
             let (x, y) = (self.cities[c].x, self.cities[c].y);
-            let new_unit = self.player_init_unit(player, unit, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
-            self.unit_set_has_promotion(new_unit, d.t::<PromotionType>("PROMOTION_HELD"), true);
+            for name in TOWER_OF_THE_ELEMENTS_GUARDIANS {
+                let new_unit = self.player_init_unit(player, d.t::<UnitType>(name), x, y, None, Some(DirectionType::DIRECTION_SOUTH));
+                self.unit_set_has_promotion(new_unit, d.t::<PromotionType>("PROMOTION_HELD"), true);
+            }
             self.ev_msg(player, "TXT_KEY_MESSAGE_TOWER_OF_THE_ELEMENTS_SPAWN");
             let elemental = d.t::<PromotionType>("PROMOTION_ELEMENTAL");
             let strong = d.t::<PromotionType>("PROMOTION_STRONG");

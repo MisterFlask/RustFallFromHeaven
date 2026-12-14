@@ -1878,13 +1878,17 @@ skeleton and spectre adds up.
 *National wonder, Tower of Mastery piece · 800 hammers · Elementalism; two of Earth, Fire, Air,
 and Water mana in the city · every civilization · never captured*
 
-**What it does.** Summons one permanent elemental (air, earth, fire or water at random) in the
-city with the Held promotion, and every elemental of its owner, existing and new, gets Strong (+1
-strength and defense). One of the four lesser towers.
+**What it does.** When completed, an Air, an Earth, a Fire and a Water Elemental appear in the
+city, permanent and Held (since 2026-12-14; one of the four at random before), and every
+elemental of its owner, existing and new, gets Strong (+10 attack and defense). One of the four
+lesser towers.
 
-**Playing it well.** For an elementalist: stronger summoned elementals and a free guardian.
+**Playing it well.** Four tier-4 defenders that never leave make its city the hardest of yours
+to take: build it in the city that will hold the Tower of Mastery, or in the one the enemy
+wants. The guardians are not replaced when killed. For an elementalist, stronger summoned
+elementals besides.
 
-**AI: Directed.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our elementals (now and later) and its free elemental. Also built as a piece of the Tower of Mastery (as the Tower of Alteration).
+**AI: Directed.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our elementals (now and later) and its four free elementals (`Effect::FreeUnits`; one until 2026-12-14). Also built as a piece of the Tower of Mastery (as the Tower of Alteration).
 
 ### Winter Palace (`BUILDING_WINTER_PALACE`)
 *National wonder · 800 hammers (double speed with Marble) · Code of Laws, 12 cities · every

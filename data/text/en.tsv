@@ -2649,8 +2649,8 @@ TXT_KEY_BUILDING_TOWER_OF_NECROMANCY	Tower of Necromancy
 TXT_KEY_BUILDING_TOWER_OF_NECROMANCY_HELP	[ICON_BULLET]Increases the amount of skeletons its empire can summon by 5[NEWLINE][ICON_BULLET]Your Undead start with the [LINK=literal]Strong[\LINK] promotion
 TXT_KEY_BUILDING_TOWER_OF_NECROMANCY_STRATEGY	Increases the amount of skeletons its empire can summon by 5.
 TXT_KEY_BUILDING_TOWER_OF_THE_ELEMENTS	Tower of the Elements
-TXT_KEY_BUILDING_TOWER_OF_THE_ELEMENTS_HELP	[ICON_BULLET]Your Elementals start with the [LINK=literal]Strong[\LINK] promotion[NEWLINE]Summons a permanent elemental guardian.
-TXT_KEY_BUILDING_TOWER_OF_THE_ELEMENTS_STRATEGY	Increases the strength of all your Air, Earth, Fire, Nature and Water summons by 1.
+TXT_KEY_BUILDING_TOWER_OF_THE_ELEMENTS_HELP	[ICON_BULLET]Your Elementals start with the [LINK=literal]Strong[\LINK] promotion[NEWLINE][ICON_BULLET]On completion: a permanent Air, Earth, Fire, and Water Elemental, each with the [LINK=literal]Held[\LINK] promotion
+TXT_KEY_BUILDING_TOWER_OF_THE_ELEMENTS_STRATEGY	Build it in the city you most need to hold: its four elementals defend that city only.
 TXT_KEY_BUILDING_TRADE_ROUTES	[ICON_BULLET]%D1_Change Trade Routes
 TXT_KEY_BUILDING_TRADE_ROUTES_ALL_CITIES	[ICON_BULLET]%D1_Change Trade Routes in All Cities
 TXT_KEY_BUILDING_TRADE_ROUTE_MOD	[ICON_BULLET]%D1_Mod%% Trade Route Yield
@@ -9520,7 +9520,7 @@ TXT_KEY_MESSAGE_SPLIT	Your unit has split in two
 TXT_KEY_MESSAGE_START_PRODUCTION_ACHERON	Travellers speak of a mighty Dragon, who wants to make %s1_city his lair
 TXT_KEY_MESSAGE_STRENGTH_REDUCED	The burden of killing the living has weakened your Repentant Angel
 TXT_KEY_MESSAGE_TELEPORT	Your unit has been pulled through a dimensional flare
-TXT_KEY_MESSAGE_TOWER_OF_THE_ELEMENTS_SPAWN	An elemental has spawned to defend your Tower of the Elements
+TXT_KEY_MESSAGE_TOWER_OF_THE_ELEMENTS_SPAWN	An Air, Earth, Fire, and Water Elemental defend your Tower of the Elements
 TXT_KEY_MESSAGE_TRAP_FIRE	A fire trap engulfs your unit
 TXT_KEY_MESSAGE_TRAP_POISON	A poison needle trap is set off as you open the chest
 TXT_KEY_MESSAGE_TRAP_SPORES	A trap sets off a cloud of spores that paralyze your unit

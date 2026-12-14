@@ -161,6 +161,10 @@ What changed (first values, priced against Hyborem's Contract; none has been pla
 - **The Tower of Mastery** needs any two of the four lesser towers (was all four; the owner,
   2026-12-14), Arcane Lore (was Strength of Will) and 1,200 hammers (was 4,000): 2,800 hammers
   for the Tower and its two towers.
+- **The Tower of the Elements gives four guardians** (the owner, 2026-12-14): an Air, an Earth,
+  a Fire and a Water Elemental, Held in its city (it was one of them at random). With Strong
+  for elementals that was worth about 300 hammers of the tower's 800; four guardians are worth
+  the price, and they defend the city a Tower of Mastery is likely to stand in.
 - **The Altar has three stages** (was seven): the Altar and the Consecrated altar (Priesthood),
   each made by a Great Prophet, and the final altar, built with 1,200 hammers (was 4,000) at
   Righteousness (was Omniscience). The Anointed, Blessed, Divine and Exalted stages are gone.

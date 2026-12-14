@@ -65,6 +65,12 @@ that tried and did not finish: two lost the land of their second sphere, three (
 with 4 to 6 cities) never got the estimate inside the turns left, one took the culture lifeboat,
 one's estimate swung with its research (docs/AI.md, "Victory pursuit", the paragraph on these rules).
 
+**The Tower of the Elements' four guardians** (the owner's rule, the same day; it gave one of
+the four at random). `code_effects.rs` values the four free units (`Effect::FreeUnits`; the
+one-of-these effect is gone with its only user). Same 24 games: 10 civilizations built the
+Tower of the Elements (2 with one guardian at 800 hammers, 25 at 300), the Tower of Mastery
+was tried by 11 and built by 2 (8 and 1), one of the two losing its city before the end.
+
 **Open.** The AI does not trade for mana, and a second sphere is now what most civilizations
 lack for a tower. The Tower of Divination's free technology is still valued at 0 and chosen as
 ordinary research is.

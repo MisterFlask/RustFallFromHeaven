@@ -721,6 +721,32 @@ fn the_tower_of_mastery_needs_any_two_lesser_towers() {
 }
 
 #[test]
+fn the_tower_of_the_elements_gives_a_guardian_of_each_element() {
+    let mut g = game(&[BANNOR, ELVES], 1);
+    let d = g.d;
+    let p = PlayerId(0);
+    let c = g.players[p].cities[0];
+    let tower = d.t::<BuildingType>("BUILDING_TOWER_OF_THE_ELEMENTS");
+    let (held, strong) = (d.t::<PromotionType>("PROMOTION_HELD"), d.t::<PromotionType>("PROMOTION_STRONG"));
+    let guardians = |g: &Game| -> Vec<UnitId> {
+        let elementals: Vec<UnitType> = ffh_core::ffh::events::TOWER_OF_THE_ELEMENTS_GUARDIANS.iter().map(|n| d.t::<UnitType>(n)).collect();
+        g.players[p].units.iter().copied().filter(|&u| elementals.contains(&g.units[u].unit_type)).collect()
+    };
+    assert!(guardians(&g).is_empty());
+    g.city_set_num_real_building(c, tower, 1);
+    g.ev_building_built(c, tower);
+    // One of each of the four, in the city, Held and Strong.
+    let units = guardians(&g);
+    let mut types: Vec<&str> = units.iter().map(|&u| d.units[g.units[u].unit_type].base.type_.as_str()).collect();
+    types.sort_unstable();
+    assert_eq!(types, ["UNIT_AIR_ELEMENTAL", "UNIT_EARTH_ELEMENTAL", "UNIT_FIRE_ELEMENTAL", "UNIT_WATER_ELEMENTAL"]);
+    for &u in &units {
+        assert_eq!((g.units[u].x, g.units[u].y), (g.cities[c].x, g.cities[c].y));
+        assert!(g.units[u].has_promotion[held] && g.units[u].has_promotion[strong], "{:?}", d.units[g.units[u].unit_type].base.type_);
+    }
+}
+
+#[test]
 fn the_altar_has_two_prophet_stages_and_the_final() {
     let mut g = game(&[BANNOR, ELVES], 1);
     let d = g.d;

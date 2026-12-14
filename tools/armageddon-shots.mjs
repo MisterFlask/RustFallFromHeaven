@@ -21,9 +21,10 @@
 // - screen.png: the Armageddon screen (the timer, the lifeboats and their holders, the lifeboat
 //   progress with the locked most cultured city and the rival's Tower of Mastery, every card played);
 // - city.png: the capital's Armageddon section (its lifeboat line, Raze city);
-// - tower-mastery.png, tower-lesser.png, tower-divination.png: the production entries of the
-//   Tower of Mastery (it needs two lesser towers), of a lesser tower whose mana the city lacks
-//   (two of its four) and of the Tower of Divination (three of its four), each with its tooltip;
+// - tower-mastery.png, tower-lesser.png, tower-divination.png, tower-elements.png: the production
+//   entries of the Tower of Mastery (it needs two lesser towers), of a lesser tower whose mana
+//   the city lacks (two of its four), of the Tower of Divination (three of its four) and of the
+//   Tower of the Elements (its four guardians), each with its tooltip;
 // - raze.png: the Raze city question;
 // - carcosa.png: Carcosa on the map with its bridges.
 
@@ -252,6 +253,7 @@ async function main() {
     if (!lesser) throw new Error("every lesser tower can be built: none to show refused");
     await buildTip(page, lesser, "tower-lesser.png");
     if (lesser !== "Tower of Divination") await buildTip(page, "Tower of Divination", "tower-divination.png");
+    if (lesser !== "Tower of the Elements") await buildTip(page, "Tower of the Elements", "tower-elements.png");
     await page.evaluate(() => document.querySelector(".section.ending button.raze-city").click());
     await until(() => page.evaluate(() => [...document.querySelectorAll(".modal")].some((m) => /Raze .*\? The city is destroyed/.test(m.textContent))), "the Raze question", 15000);
     await sleep(600);
