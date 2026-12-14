@@ -101,7 +101,7 @@ Elder Council; land units fight formation battles with stat sheets (docs/ENGAGEM
 sphere damage spells are battle spells (2026-11-05); summons are bound to their casters and join
 their battles, and the aura spells are never cast (2026-12-08); routes replaced trade routes
 (docs/TRADE.md); the Tower of Mastery and the Altar of the Luonnotar win nothing (2026-12-06,
-lifeboat wonders; within reach since 2026-12-13: one mana for each lesser tower, three altar
+lifeboat wonders; within reach since 2026-12-13: two lesser towers of two manas each, three altar
 stages, no cultural victory, docs/ARMAGEDDON_ENDING.md); crime is gone; missionaries go abroad and the AIs vote in the councils
 (`e7e43789`, 2026-10-22, just after `dd4bd0f`); the warships play every ship that is not a
 transport, worker or explorer (2026-11-10/11, `warships.rs`, docs/NAVAL.md); and land units have
@@ -427,7 +427,7 @@ experience, promotions, summons, siege effects, terrain, free units). A building
 2. **Unit-gating buildings**: `production::enabler_building`, `campaign::siege_building`,
    `civs::unique_casters`, the Grigori's Infirmary (see Units: production).
 3. **Victory pursuit** (`victory::production`; docs/AI.md, "Victory pursuit"): a civilization
-   preparing a lifeboat of its own builds the lesser towers in its best cities and the Tower of
+   preparing a lifeboat of its own builds two lesser towers in its best cities and the Tower of
    Mastery in one; the final Altar of the Luonnotar where the Consecrated altar stands; for a
    culture bid, culture buildings and wonders in the bid's city (by `building_culture`: flat
    culture and culture % only), else the culture process. The Armageddon ending's lifeboats

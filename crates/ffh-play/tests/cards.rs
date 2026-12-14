@@ -293,14 +293,15 @@ fn the_ending_lists_the_progress_toward_each_lifeboat() {
     let need = s.g.culture_threshold(floor);
     assert_eq!(r.iter().map(|x| text(x, "none")).collect::<Vec<_>>(), [format!("No Influential city. A city is Influential at {need} culture."), "No towers built.".to_string(), "No altar built.".to_string()]);
 
-    // The towers: the human's two of the four; the altar: the rival's stage, unnamed while unmet,
-    // ahead of the human's first stage.
+    // The towers: the human's against the two the Tower of Mastery needs; the altar: the rival's
+    // stage, unnamed while unmet, ahead of the human's first stage.
     build(&mut s, mine, "BUILDING_TOWER_OF_DIVINATION", 1);
+    assert_eq!(rows(&races(&s)[1]), [(name(&s, h), "1 of 2 towers: Divination".to_string(), true, false)]);
     build(&mut s, mine, "BUILDING_TOWER_OF_NECROMANCY", 1);
     build(&mut s, mine, "BUILDING_ALTAR_OF_THE_LUONNOTAR", 1);
     build(&mut s, theirs, "BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED", 1);
     let r = races(&s);
-    assert_eq!(rows(&r[1]), [(name(&s, h), "2 of 4 towers: Divination, Necromancy".to_string(), true, false)]);
+    assert_eq!(rows(&r[1]), [(name(&s, h), "2 of 2 towers: Divination, Necromancy".to_string(), true, false)]);
     assert_eq!(rows(&r[2]), [("Unknown civilization".to_string(), "Stage 2 of 3 (consecrated)".to_string(), false, false), (name(&s, h), "Stage 1 of 3".to_string(), true, false)]);
     s.g.teams[ht].has_met[rt] = true;
     assert_eq!(rows(&races(&s)[2])[0].0, name(&s, rival));
@@ -324,7 +325,7 @@ fn the_ending_lists_the_progress_toward_each_lifeboat() {
     for met in [false, true] {
         s.g.teams[ht].has_met[rt] = met;
         let r = races(&s);
-        assert_eq!(rows(&r[1]), [(name(&s, rival), format!("Built · {}", city(&s, theirs)), false, true), (name(&s, h), "2 of 4 towers: Divination, Necromancy".to_string(), true, false)]);
+        assert_eq!(rows(&r[1]), [(name(&s, rival), format!("Built · {}", city(&s, theirs)), false, true), (name(&s, h), "2 of 2 towers: Divination, Necromancy".to_string(), true, false)]);
     }
 
     // At 100 the most cultured city is locked, and named for everyone.

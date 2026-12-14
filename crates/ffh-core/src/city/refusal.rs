@@ -175,6 +175,9 @@ pub enum PlayerConstructRefusal {
     UnitLevel { have: i32, need: i32 },
     /// Too few buildings of a class in the player's cities (`prereq_num_of_building_class`).
     BuildingCount { class: BuildingClassType, have: i32, need: i32 },
+    /// Too few of the building's `prereq_any_building_classes` in the player's cities
+    /// (`prereq_any_building_classes_needed`: the Tower of Mastery's two lesser towers).
+    AnyBuildingClasses { have: i32, need: i32 },
 }
 
 /// Why a building's location refuses it: [`crate::game::Game::city_building_location_refusal`]
@@ -253,8 +256,8 @@ pub enum ConstructRefusal {
     MaxLatitude { have: i32, max: i32 },
     /// The city's latitude is below the building's minimum.
     MinLatitude { have: i32, min: i32 },
-    /// None of the building's `prereq_or_bonuses` is in the city (any one is enough).
-    OrBonus,
+    /// Too few of the building's `prereq_or_bonuses` are in the city (`prereq_or_bonuses_needed`).
+    OrBonus { have: i32, need: i32 },
     /// The building required in the city is not there.
     Building(BuildingType),
     /// Another civilization's building (`prereq_civ`).

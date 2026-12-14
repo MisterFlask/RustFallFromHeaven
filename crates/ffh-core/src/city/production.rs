@@ -431,10 +431,13 @@ impl Game {
                 return Some(ConstructRefusal::MinLatitude { have: self.plot_get_latitude(plot), min: info.min_latitude });
             }
 
-            // Any one of `prereq_or_bonuses` is enough (FFH2 required them all: docs/PORTING.md,
-            // "The lifeboat wonders are within reach").
-            if info.prereq_or_bonuses.iter().flatten().next().is_some() && !info.prereq_or_bonuses.iter().flatten().any(|&bonus| self.city_has_bonus(c, bonus)) {
-                return Some(ConstructRefusal::OrBonus);
+            // `prereq_or_bonuses_needed` of `prereq_or_bonuses` (FFH2 required them all:
+            // docs/PORTING.md, "The lifeboat wonders are within reach").
+            if info.prereq_or_bonuses.iter().flatten().next().is_some() {
+                let have = info.prereq_or_bonuses.iter().flatten().filter(|&&bonus| self.city_has_bonus(c, bonus)).count() as i32;
+                if have < info.prereq_or_bonuses_needed {
+                    return Some(ConstructRefusal::OrBonus { have, need: info.prereq_or_bonuses_needed });
+                }
             }
 
             for loop_class in d.building_classes.keys() {

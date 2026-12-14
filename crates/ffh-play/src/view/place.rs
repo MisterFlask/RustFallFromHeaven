@@ -266,9 +266,10 @@ pub fn chips(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Vec<Json> {
         let mut tip = parts.buildings.clone();
         let mut new = Vec::new();
         if owned == 0 && after > 0 {
-            for (bl, others) in &parts.allows {
-                let met = others.iter().any(|&o| g.player_get_num_available_bonuses(v.h, o) > 0);
-                if !met {
+            // This node is the one that completes the count: the others held are one short.
+            for (bl, others, needed) in &parts.allows {
+                let held = others.iter().filter(|&&o| g.player_get_num_available_bonuses(v.h, o) > 0).count() as i32;
+                if held == *needed - 1 {
                     new.push(display(d, *bl).into_owned());
                 }
             }
@@ -277,7 +278,7 @@ pub fn chips(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Vec<Json> {
             tip.insert(0, format!("This node meets the mana requirement of {}.", and_list(&new, false)));
         }
         let mut j = chip("buildings", parts.buildings.len().to_string(), tip);
-        if let Some(&(bl, _)) = parts.allows.first() {
+        if let Some(&(bl, ..)) = parts.allows.first() {
             j.set("building", Json::idx(bl));
         } else if let Some(&bl) = parts.speeds.first() {
             j.set("building", Json::idx(bl));
@@ -303,7 +304,7 @@ pub struct PassiveParts {
     /// The buildings and projects of the human's civilization it allows or speeds.
     pub buildings: Vec<String>,
     /// The buildings whose mana requirement it meets, each with the other manas that would.
-    pub allows: Vec<(BuildingType, Vec<BonusType>)>,
+    pub allows: Vec<(BuildingType, Vec<BonusType>, i32)>,
     /// The buildings it changes otherwise (happiness, health, production).
     pub speeds: Vec<BuildingType>,
 }
@@ -369,13 +370,19 @@ pub fn passive_parts(v: &Viewer, b: BonusType) -> PassiveParts {
         let bi = &d.buildings[bl];
         if bi.prereq_and_bonus == Some(b) {
             buildings.push(format!("Required by {}.", display(d, bl)));
-            allows.push((bl, Vec::new()));
+            allows.push((bl, Vec::new(), 1));
         }
         if bi.prereq_or_bonuses.contains(&Some(b)) {
             let others: Vec<BonusType> = bi.prereq_or_bonuses.iter().flatten().copied().filter(|&o| o != b).collect();
-            let names: Vec<String> = others.iter().map(|&o| display(d, o).into_owned()).collect();
-            buildings.push(format!("Allows {} (or {}).", display(d, bl), and_list(&names, true)));
-            allows.push((bl, others));
+            let needed = bi.prereq_or_bonuses_needed;
+            if needed > 1 {
+                let all: Vec<String> = bi.prereq_or_bonuses.iter().flatten().map(|&o| display(d, o).into_owned()).collect();
+                buildings.push(format!("Counts toward {} ({needed} of {}).", display(d, bl), and_list(&all, false)));
+            } else {
+                let names: Vec<String> = others.iter().map(|&o| display(d, o).into_owned()).collect();
+                buildings.push(format!("Allows {} (or {}).", display(d, bl), and_list(&names, true)));
+            }
+            allows.push((bl, others, needed));
         }
         let mut other = false;
         if bi.bonus_happiness_changes[b] != 0 {

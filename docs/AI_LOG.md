@@ -32,6 +32,43 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The Tower of Mastery from two lesser towers (2026-12-14; rules change, AI kept reasonable)
+
+**The rules** (the owner; docs/PORTING.md, docs/ARMAGEDDON_ENDING.md): the Tower of Mastery
+needs any two of the four lesser towers (it was all four); a lesser tower costs 800 hammers (it
+was 300) and needs two of its four spheres, the Tower of Divination three (it was any one).
+
+**The AI** (`victory::tower_state`): of the lesser towers a civilization lacks, the plan takes
+as many as the Tower of Mastery still needs, the nearest first: those whose spheres it has or
+has a waiting deposit for, then one a city has put hammers into, then the least research, then
+the fewest hammers. Their techs (and those that make the deposits count) are the plan's
+research; the estimate builds them in as many of the best cities. Nothing else changed: the
+same margins, the same one city for the Tower of Mastery. The situation test builds the
+choice (`lifeboat_prep.rs`: three of Divination's spheres and two of the Elements' make those
+two the plan).
+
+**Measured** (24 Quick games of six, seeds 1-24, against the same games on master before the
+rules; not a keep-or-drop measure, the rules are the owner's):
+
+| | before | after |
+|---|---|---|
+| Tower: tried, built | 10, 4 | 8, 1 |
+| civilizations with the plan's spheres in reach at turn 125 | 26 of 144 | 30 of 144 |
+| civilizations that built the Tower of the Elements / Necromancy / Alteration / Divination | 25 / 11 / 8 / 8 | 2 / 1 / 1 / 0 |
+| lifeboats made by a civilization, all kinds | 6 | 3 |
+| mortal wins | 9 | 8 |
+
+The spheres are no scarcer for the plan than before; the lesser towers are. At 536 Quick
+hammers (455 for an AI) a tower is 60 turns of a median AI city, and the generic building value no longer buys
+the Tower of the Elements for its own effect (25 civilizations did at 201 hammers). The seven
+that tried and did not finish: two lost the land of their second sphere, three (the Amurites
+with 4 to 6 cities) never got the estimate inside the turns left, one took the culture lifeboat,
+one's estimate swung with its research (docs/AI.md, "Victory pursuit", the paragraph on these rules).
+
+**Open.** The AI does not trade for mana, and a second sphere is now what most civilizations
+lack for a tower. The Tower of Divination's free technology is still valued at 0 and chosen as
+ordinary research is.
+
 ## A lifeboat of its own: the Tower, the Altar, the most cultured city (2026-12-14; the owner's request, kept)
 
 The owner's request: have the AI pursue the relevant victories when opportunistically viable,

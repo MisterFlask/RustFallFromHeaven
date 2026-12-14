@@ -4398,18 +4398,21 @@ lifeboat wonder may be finished during the timer too, so it has those turns and 
 less 5 (`prep_turns`, `PREP_MARGIN`); the most cultured city is locked at 100.
 
 **Estimates** (pure functions of the game state, nothing cached):
-- *Tower of Mastery* (`tower_eta`): the Towers of Alteration, Divination, Necromancy and the
-  Elements (300 hammers each, any one of each tower's four spheres) and the Tower of Mastery
-  (1200, Arcane Lore): the research of the missing techs, each at its own rate
+- *Tower of Mastery* (`tower_state`, `tower_eta`): two of the Towers of Alteration, Divination,
+  Necromancy and the Elements (800 hammers each, two of a tower's four spheres, Divination
+  three; the rules of 2026-12-14) and the Tower of Mastery (1200, Arcane Lore). Of the lesser
+  towers we lack, the plan takes the nearest (`tower_state`): first those whose spheres we have
+  or have a deposit for, then one a city has put hammers into, then the least research, then
+  the fewest hammers. The estimate is the research of the missing techs, each at its own rate
   (`research_turns`: a technology other civilizations know is researched up to three times
   faster, and read off the technology being researched the rate and the plan swung with it),
-  the lesser towers built meanwhile in the four best cities, then the Tower of Mastery in one
+  the two lesser towers built meanwhile in the two best cities, then the Tower of Mastery in one
   city (`wonder_city`: the one that has put the most into it, else the best) at two thirds of
   its production of today (`WONDER_RATE`: at the best city's full production the estimate was 1.5
   to 2.3 times too short in the four builds followed, the muster pool's 30% and the production
   lost after 100). A lacking sphere comes from a deposit of ours whose mana does not count yet
-  (`mana::waiting_deposits`): its technology joins the research. Out of reach while a tower
-  lacks its spheres and no deposit of ours can give one (the AI does not trade for mana).
+  (`mana::waiting_deposits`): its technology joins the research. Out of reach while one of the
+  two towers lacks a sphere no deposit of ours can give (the AI does not trade for mana).
 - *Altar of the Luonnotar* (`altar_eta`): only once the Consecrated altar stands, the final
   altar's research (Righteousness) and its 1200 hammers in the altar's city, as for the Tower.
   The two stages before are Great Prophets' work (`altar_work`, below).
@@ -4443,7 +4446,7 @@ than our goal; nobody is a rival for preparing a lifeboat (from 100 on a lifeboa
   techs between two of the Tower's;
 - production (`victory::production`, after the garrison, the first army and the workers; before
   expansion when the goal is 30 turns away, and for the Tower and the Altar once the timer
-  runs): the lesser towers in the best cities, the Tower of Mastery in its one city; the final
+  runs): the plan's two lesser towers in the best cities, the Tower of Mastery in its one city; the final
   altar where the Consecrated altar stands; for a culture bid that needs building, culture
   buildings and wonders by culture per turn of production in the bid's city, else
   `PROCESS_CULTURE`. A city building a lifeboat wonder emphasizes production for the whole
@@ -4483,6 +4486,24 @@ on master with the day's other AI changes merged (the raid walk's tag, the war-s
 the Tower tried by 10 and built by 4, the Altar's stages 19, 4 and 0, the culture lifeboat 5
 and 2, six lifeboats made and all held, the mortals winning 9 of 24.
 
+**Under the tower rules of 2026-12-14** (any two lesser towers for the Tower of Mastery, 800
+hammers each, two of a tower's four spheres, three for Divination; same 24 games, against the
+run on master just above): the Tower tried by 8 (it was 10) and built by 1 (it was 4: the
+Balseraphs of seed 13, at turn 175, held to the end); the Altar's stages 19, 3 and 0; the
+culture lifeboat 4 and 2; three lifeboats made and all held; the mortals won 8 of 24. The two
+towers' spheres are in reach (held, or a deposit of ours waiting for its technology) for as many
+civilizations as the four towers' one sphere each was: 20% at turn 125 against 18%. What fell is
+the lesser towers themselves: 2 civilizations built the Tower of the Elements (25 before, most
+of them unprompted, for its Strong elementals at 201 Quick hammers), 1 each the Towers of
+Alteration and Necromancy (8 and 11), none the Tower of Divination (8). Of the seven that tried
+and did not finish, two lost the land their second sphere came from (the Ljosalfar of seed 9
+their only waiting deposit at turn 130, the Balseraphs of seed 15 Body, Enchantment and Water
+mana with three cities in a war), three were the Amurites with 4 to 6 cities (seeds 13, 18 and
+23), whose estimate stayed at 67 to 101 turns until the turns left were fewer (two of them
+then lost cities), one took the culture lifeboat instead, and one (the
+Balseraphs of seed 21, 18 cities) held the goal at two snapshots only: its research swung from
+29 to 252 commerce a turn with its wars and the estimate with it (53 to 221 turns).
+
 What limits each, from the games:
 - **The Tower is an economy's wonder.** Its path is about 6600 beakers and its last step 1200
   hammers in one city (804 at Quick, 683 for the Balseraphs followed). The median AI
@@ -4511,6 +4532,8 @@ How it got there (same 24 games each):
 | + only the path researched, each tech at its own rate, one city for the Tower at 2/3, urgent in the timer, Drama for the bid | 10, 3 | 23, 3, 0 | 28, 4 | 7 |
 | + half the clock, a Tower begun kept | 12, 6 | 18, 3, 0 | 8, 1 | 6 |
 | + the bid with a margin, no process counted in a governed city (kept) | 11, 5 | 20, 4, 0 | 5, 2 | 8 |
+| the same on master, with the day's other AI changes | 10, 4 | 19, 4, 0 | 5, 2 | 9 |
+| the tower rules of 2026-12-14, the plan taking the two nearest lesser towers | 8, 1 | 19, 3, 0 | 4, 2 | 8 |
 
 - In the first version the Tower of Mastery of a civilization with all four lesser towers and
   Arcane Lore by turn 156 got 9 hammers a turn in the city that happened to be best that turn,
@@ -4522,7 +4545,9 @@ How it got there (same 24 games each):
   the bids are few and hold more often. Whether more civilizations should bid at lower odds
   (four culture lifeboats against two) is not settled by 24 games.
 - Not done: steering great people toward prophets (priests in the Altar's city); the culture
-  build as an empire order in a governed city; trading for a tower's mana; a civilization on
+  build as an empire order in a governed city; trading for a tower's mana (since 2026-12-14 a
+  tower needs two spheres, and a second sphere is what a trade would bring); settling or
+  holding the land of a deposit the Tower needs; a civilization on
   the mortal and the demonic side both (the Sheaim prepare as mortals).
 
 **Flavor drive (the owner's decision, 2026-10-21; not implemented yet).** Conquest and domination

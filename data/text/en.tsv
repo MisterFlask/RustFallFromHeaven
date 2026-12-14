@@ -2644,7 +2644,7 @@ TXT_KEY_BUILDING_TOWER_OF_COMPLACENCY_PEDIA	[TAB]The Tower of Complacency exerts
 TXT_KEY_BUILDING_TOWER_OF_DIVINATION	Tower of Divination
 TXT_KEY_BUILDING_TOWER_OF_EYES	Tower of Eyes
 TXT_KEY_BUILDING_TOWER_OF_MASTERY	Tower of Mastery
-TXT_KEY_BUILDING_TOWER_OF_MASTERY_PEDIA	[TAB]The Tower of Mastery needs the four lesser towers: Alteration, Divination, Necromancy, and the Elements.
+TXT_KEY_BUILDING_TOWER_OF_MASTERY_PEDIA	[TAB]The Tower of Mastery needs two of the four lesser towers: Alteration, Divination, Necromancy, and the Elements.
 TXT_KEY_BUILDING_TOWER_OF_NECROMANCY	Tower of Necromancy
 TXT_KEY_BUILDING_TOWER_OF_NECROMANCY_HELP	[ICON_BULLET]Increases the amount of skeletons its empire can summon by 5[NEWLINE][ICON_BULLET]Your Undead start with the [LINK=literal]Strong[\LINK] promotion
 TXT_KEY_BUILDING_TOWER_OF_NECROMANCY_STRATEGY	Increases the amount of skeletons its empire can summon by 5.

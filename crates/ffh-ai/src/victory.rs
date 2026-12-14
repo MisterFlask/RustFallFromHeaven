@@ -7,9 +7,9 @@
 //!   25 points above the runner-up's) and **conquest** (no other civ team, not our vassal, has a
 //!   city). Score and time are not pursued.
 //! - **A lifeboat of our own** for the Armageddon ending (docs/ARMAGEDDON_ENDING.md), prepared
-//!   when it is within reach ([`prep_races`]): the **Tower of Mastery** (the Towers of
-//!   Alteration, Divination, Necromancy and the Elements, each needing one of its four mana
-//!   spheres, then the Tower itself at Arcane Lore); the final **Altar of the Luonnotar** (two
+//!   when it is within reach ([`prep_races`]): the **Tower of Mastery** (two of the Towers of
+//!   Alteration, Divination, Necromancy and the Elements, each needing two of its four mana
+//!   spheres -- Divination three --, then the Tower itself at Arcane Lore); the final **Altar of the Luonnotar** (two
 //!   stages a Great Prophet makes, [`altar_work`], then the final altar built at Righteousness);
 //!   the **most cultured city** when the counter reaches 100 ([`culture_bid`]). Only a
 //!   civilization that can win by holding a lifeboat prepares one, and one is enough.
@@ -68,10 +68,11 @@ impl Plan {
 pub struct Statics {
     pub domination: Option<VictoryType>,
     pub conquest: Option<VictoryType>,
-    /// The building classes the Tower of Mastery takes, and how many of each: the lesser towers
-    /// it requires, then its own.
-    pub tower_classes: Vec<(BuildingClassType, i32)>,
-    /// The class of the Tower of Mastery itself (it needs the others).
+    /// The lesser towers' building classes, then the Tower of Mastery's own.
+    pub tower_classes: Vec<BuildingClassType>,
+    /// How many of the lesser towers the Tower of Mastery needs (two of the four).
+    pub towers_needed: usize,
+    /// The class of the Tower of Mastery itself.
     pub mastery: Option<BuildingClassType>,
     /// The altar stages, first to final (the final one is the lifeboat wonder).
     pub altar_stages: Vec<BuildingClassType>,
@@ -87,10 +88,10 @@ pub struct Statics {
 
 fn build_statics(d: &GameData) -> Statics {
     let mastery = ffh_core::armageddon::mastery_building(d).and_then(|b| d.buildings[b].building_class_type);
-    let mut tower_classes: Vec<(BuildingClassType, i32)> = Vec::new();
-    if let (Some(m), Some(b)) = (mastery, ffh_core::armageddon::mastery_building(d)) {
-        tower_classes.extend(ffh_core::armageddon::mastery_towers(d).into_iter().map(|bc| (bc, d.buildings[b].prereq_num_of_building_class[bc])));
-        tower_classes.push((m, 1));
+    let mut tower_classes: Vec<BuildingClassType> = Vec::new();
+    if let Some(m) = mastery {
+        tower_classes.extend(ffh_core::armageddon::mastery_towers(d));
+        tower_classes.push(m);
     }
     let culture_process = d.ty::<ProcessType>("PROCESS_CULTURE");
     let mut culture_techs: Vec<TechType> = culture_process.and_then(|pr| d.processes[pr].tech_prereq).into_iter().collect();
@@ -101,6 +102,7 @@ fn build_statics(d: &GameData) -> Statics {
         domination: d.ty::<VictoryType>("VICTORY_DOMINATION"),
         conquest: d.ty::<VictoryType>("VICTORY_CONQUEST"),
         tower_classes,
+        towers_needed: ffh_core::armageddon::mastery_towers_needed(d),
         mastery,
         altar_stages: ffh_core::armageddon::altar_stages(d),
         lifeboat_level: d.ty::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL),
@@ -248,18 +250,21 @@ fn hammers_per_turn(g: &Game, p: PlayerId, n: usize) -> i64 {
 /// Progress toward the Tower of Mastery.
 #[derive(Clone, Debug, Default)]
 pub struct TowerState {
-    /// Towers the team still lacks (this civ's buildings), the Tower of Mastery last.
+    /// What is still to build (this civ's buildings): the lesser towers we go for -- the Tower
+    /// of Mastery needs two of the four, and we pick the nearest ([`tower_state`]) -- then the
+    /// Tower of Mastery. Empty when it stands.
     pub missing: Vec<BuildingType>,
     /// Techs still to research for them (prerequisites included), and for the mana below.
     pub techs: Vec<TechType>,
     pub beakers: i64,
-    /// Hammers still to put into the lesser towers and into the Tower of Mastery.
+    /// Hammers still to put into those lesser towers and into the Tower of Mastery.
     pub lesser_hammers: i64,
     pub mastery_hammers: i64,
     /// The Tower of Mastery, while it does not stand.
     pub mastery: Option<BuildingType>,
-    /// One mana for each missing lesser tower of whose spheres we have none (a tower needs any
-    /// one of its four: the Tower of the Elements Air, Earth, Fire or Water mana, and so on).
+    /// The manas those lesser towers still lack (a tower needs two of its four spheres, the
+    /// Tower of Divination three: the Tower of the Elements two of Air, Earth, Fire and Water
+    /// mana, and so on), those a deposit of ours can give first.
     pub mana: Vec<BonusType>,
     /// Plots of ours with a sphere's resource whose mana does not count yet
     /// (`mana::waiting_deposits`): each counts once we know its sphere's technology.
@@ -283,74 +288,109 @@ pub fn raw_mana_plots(g: &Game, p: PlayerId) -> Vec<PlotIdx> {
     out
 }
 
-/// `None` when this civ cannot build one of the towers.
+/// A lesser tower we lack, as a candidate for the two the Tower of Mastery needs.
+struct LesserTower {
+    b: BuildingType,
+    /// The spheres it still lacks, those a waiting deposit of ours gives first.
+    lack: Vec<BonusType>,
+    /// How many of `lack` no deposit of ours gives (the AI does not trade for mana).
+    without: usize,
+    /// Its technology and those that make the deposits of `lack` count.
+    techs: Vec<TechType>,
+    beakers: i64,
+    left: i64,
+    started: bool,
+}
+
+/// `None` when this civ cannot build the Tower of Mastery or enough of the lesser towers.
+///
+/// The Tower of Mastery needs any two of the four lesser towers. Of those we lack we go for the
+/// nearest: first those whose spheres we have or have a deposit for, then one a city has put
+/// hammers into, then the least research, then the fewest hammers.
 pub fn tower_state(g: &Game, p: PlayerId) -> Option<TowerState> {
     let d = g.d;
     let s = statics(d);
-    if s.tower_classes.is_empty() {
-        return None;
-    }
+    let mastery_class = s.mastery?;
     let team = g.players[p].team;
     let civ = g.player_get_civilization_type(p)?;
     let mut st = TowerState::default();
-    let mut needed: Vec<TechType> = Vec::new();
-    let mut mastery: Option<BuildingType> = None;
-    // Our deposits whose mana does not count yet, looked up once a tower lacks its spheres.
-    let mut waiting: Option<Vec<(PlotIdx, BonusType)>> = None;
-    for &(bc, threshold) in &s.tower_classes {
-        if g.teams[team].building_class_count[bc] >= threshold {
-            continue;
+    if g.players[p].building_class_count[mastery_class] > 0 {
+        return Some(st);
+    }
+    let mastery = d.civ_building(civ, mastery_class)?;
+    if d.buildings[mastery].production_cost <= 0 {
+        return None;
+    }
+    let left = |b: BuildingType| {
+        let progress = g.players[p].cities.iter().map(|&c| g.cities[c].building_production[b]).max().unwrap_or(0);
+        ((g.player_get_production_needed_building(p, b) - progress).max(0) as i64, progress > 0)
+    };
+    let mut needed: Vec<TechType> = building_techs(&d.buildings[mastery]);
+    let lesser: Vec<BuildingClassType> = s.tower_classes.iter().copied().filter(|&bc| bc != mastery_class).collect();
+    let held = lesser.iter().filter(|&&bc| g.players[p].building_class_count[bc] > 0).count();
+    let want = s.towers_needed.saturating_sub(held);
+    if want > 0 {
+        // Our deposits whose mana does not count yet.
+        let waiting = crate::mana::waiting_deposits(g, p);
+        let gives = |bn: BonusType| waiting.iter().any(|&(_, b)| b == bn);
+        let mut towers: Vec<LesserTower> = Vec::new();
+        for &bc in &lesser {
+            let Some(b) = d.civ_building(civ, bc) else { continue };
+            let info = &d.buildings[b];
+            if g.players[p].building_class_count[bc] > 0 || info.production_cost <= 0 {
+                continue;
+            }
+            let spheres: Vec<BonusType> = info.prereq_or_bonuses.iter().flatten().copied().collect();
+            let have = spheres.iter().filter(|&&bn| g.player_has_bonus(p, bn)).count();
+            let short = if spheres.is_empty() { 0 } else { (info.prereq_or_bonuses_needed.max(0) as usize).saturating_sub(have) };
+            let mut lack: Vec<BonusType> = spheres.iter().copied().filter(|&bn| !g.player_has_bonus(p, bn)).collect();
+            lack.sort_by_key(|&bn| !gives(bn));
+            lack.truncate(short);
+            if lack.len() < short {
+                continue;
+            }
+            // A lacking mana comes from a deposit of ours once we know its sphere's technology
+            // (and the technology that lets the sphere be traded: Fire and Death need Knowledge
+            // of the Ether).
+            let mut techs = building_techs(info);
+            for &bn in lack.iter().filter(|&&bn| gives(bn)) {
+                techs.extend(d.bonuses[bn].tech_free);
+                techs.extend(d.bonuses[bn].tech_city_trade);
+            }
+            let (left, started) = left(b);
+            let beakers = beakers(g, team, &tech_path(g, team, &techs));
+            towers.push(LesserTower { b, without: lack.iter().filter(|&&bn| !gives(bn)).count(), lack, techs, beakers, left, started });
         }
-        let b = d.civ_building(civ, bc)?;
-        let info = &d.buildings[b];
-        if info.production_cost <= 0 {
+        if towers.len() < want {
             return None;
         }
-        needed.extend(building_techs(info));
-        if Some(bc) != s.mastery {
-            // Any one of the tower's spheres is enough. With none of them: the one a deposit of
-            // ours can give, else the first.
-            let spheres: Vec<BonusType> = info.prereq_or_bonuses.iter().flatten().copied().collect();
-            if !spheres.is_empty() && !spheres.iter().any(|&bn| g.player_has_bonus(p, bn)) {
-                let waiting = waiting.get_or_insert_with(|| crate::mana::waiting_deposits(g, p));
-                let pick = spheres.iter().copied().find(|bn| waiting.iter().any(|&(_, b)| b == *bn)).unwrap_or(spheres[0]);
-                if !st.mana.contains(&pick) {
-                    st.mana.push(pick);
+        towers.sort_by_key(|t| (t.without, !t.started, t.beakers, t.left, t.b));
+        for t in towers.into_iter().take(want) {
+            st.missing.push(t.b);
+            st.lesser_hammers += t.left;
+            needed.extend(t.techs);
+            for bn in t.lack {
+                if !st.mana.contains(&bn) {
+                    st.mana.push(bn);
                 }
             }
         }
-        let progress = g.players[p].cities.iter().map(|&c| g.cities[c].building_production[b]).max().unwrap_or(0);
-        let left = (g.player_get_production_needed_building(p, b) - progress).max(0) as i64;
-        if Some(bc) == s.mastery {
-            st.mastery_hammers = left;
-            mastery = Some(b);
-        } else {
-            st.lesser_hammers += left;
-            st.missing.push(b);
+        if !st.mana.is_empty() {
+            st.deposits = waiting;
         }
     }
-    st.missing.extend(mastery);
-    st.mastery = mastery;
-    // A lacking mana comes from a deposit of ours once we know its sphere's technology (and the
-    // technology that lets the sphere be traded: Fire and Death need Knowledge of the Ether).
-    if !st.mana.is_empty() {
-        st.deposits = waiting.unwrap_or_default();
-        for &bn in &st.mana {
-            if st.deposits.iter().any(|&(_, b)| b == bn) {
-                needed.extend(d.bonuses[bn].tech_free);
-                needed.extend(d.bonuses[bn].tech_city_trade);
-            }
-        }
-    }
+    st.mastery_hammers = left(mastery).0;
+    st.missing.push(mastery);
+    st.mastery = Some(mastery);
     st.techs = tech_path(g, team, &needed);
     st.beakers = beakers(g, team, &st.techs);
     Some(st)
 }
 
 /// Turns until `p` could have the Tower of Mastery: research of the missing techs, those that
-/// make our mana deposits count included (the lesser towers are built meanwhile, in our best
-/// cities), then the Tower of Mastery in the best city. `None` when it stands, or when a lesser
-/// tower has none of its spheres and no deposit of ours can give one.
+/// make our mana deposits count included (the lesser towers we go for are built meanwhile, one
+/// in each of our best cities), then the Tower of Mastery in the best city. `None` when it
+/// stands, or when one of the two lesser towers lacks a sphere no deposit of ours can give.
 pub fn tower_eta(g: &Game, p: PlayerId) -> Option<i32> {
     let st = tower_state(g, p)?;
     if st.missing.is_empty() {
@@ -360,9 +400,9 @@ pub fn tower_eta(g: &Game, p: PlayerId) -> Option<i32> {
     if g.players[p].cities.is_empty() || st.mana.iter().any(|&bn| !st.deposits.iter().any(|&(_, b)| b == bn)) {
         return None;
     }
-    let top4 = hammers_per_turn(g, p, 4);
+    let builders = hammers_per_turn(g, p, st.missing.len().saturating_sub(1));
     let research = research_turns(g, p, &st.techs);
-    let lesser = st.lesser_hammers / top4;
+    let lesser = st.lesser_hammers / builders;
     let mastery = st.mastery.and_then(|b| wonder_city(g, p, b)).map_or(FAR as i64, |c| wonder_turns(g, c, st.mastery_hammers));
     Some((research.max(lesser) + mastery).min(FAR as i64) as i32)
 }
@@ -870,8 +910,8 @@ pub fn production(g: &Game, c: CityId, urgent_only: bool) -> Option<crate::produ
             let st = tower_state(g, p)?;
             let ranked = ranked_by_production(g, p);
             let rank = ranked.iter().position(|&o| o == c)?;
-            // The last entry is the Tower of Mastery: one city's ([`wonder_city`]; it needs the
-            // other four, so the rules refuse it until they stand).
+            // The last entry is the Tower of Mastery: one city's ([`wonder_city`]; it needs two
+            // lesser towers, so the rules refuse it until they stand).
             for &b in st.missing.iter().rev() {
                 let here = if Some(b) == st.mastery { wonder_city(g, p, b) == Some(c) } else { rank < st.missing.len() };
                 if here && g.city_can_construct(c, b, false, false, false) {
@@ -948,7 +988,7 @@ pub fn guard(g: &Game, c: CityId) -> i32 {
     let stands_or_built = |bc: BuildingClassType| d.civ_building(civ, bc).is_some_and(|b| g.cities[c].num_real_building[b] > 0 || g.city_production_building(c) == Some(b));
     let carries = match race.goal {
         Goal::Culture => culture_bid(g, p).is_some_and(|b| b.city == c),
-        Goal::Tower => statics(d).tower_classes.iter().any(|&(bc, _)| stands_or_built(bc)),
+        Goal::Tower => statics(d).tower_classes.iter().any(|&bc| stands_or_built(bc)),
         Goal::Altar => statics(d).altar_stages.iter().any(|&bc| stands_or_built(bc)),
         _ => false,
     };

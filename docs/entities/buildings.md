@@ -1804,37 +1804,43 @@ itself), and no code places it far from the capital.
 **AI: Not an AI choice.** As the Amurite Palace.
 
 ### Tower of Alteration (`BUILDING_TOWER_OF_ALTERATION`)
-*National wonder, Tower of Mastery piece · 300 hammers · Alteration; Body, Life, Enchantment, or
-Nature mana in the city · every civilization · never captured*
+*National wonder, Tower of Mastery piece · 800 hammers · Alteration; two of Body, Life,
+Enchantment, and Nature mana in the city · every civilization · never captured*
 
 **What it does.** Its owner's units resist spells 20% better, and enemy units resist its spells 20%
-less. One of the four towers the Tower of Mastery needs. Any one of its four manas is enough (since
-2026-12-13; FFH2 required all four, 16 for the four towers, which fixed spheres made impossible:
-docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach").
+less. One of the four lesser towers, of which the Tower of Mastery needs any two. Two of its four
+manas are enough (since 2026-12-14; one from 2026-12-13; FFH2 required all four, 16 for the four
+towers, which fixed spheres made impossible: docs/ARMAGEDDON_ENDING.md, "The lifeboats within
+reach").
 
 **Playing it well.** A must for a caster civilization fighting other casters, and a step toward the
-Tower of Mastery. A palace's mana covers two or three of the four towers; the rest takes a
-deposit, a trade or a conquest.
+Tower of Mastery. The Clan of Embers', Ljosalfar's and Luchuirp's palaces give its two manas; the
+others take a deposit, a trade or a conquest.
 
 **AI: Directed.** Nothing the generic value reads is on it (value 0); it is built as a piece of
-the Tower of Mastery by a civilization that has the Tower for its goal (docs/AI.md, "Victory
-pursuit": `victory::tower_eta`, `victory::production`), in one of its best production cities,
-its technology researched first. A captured tower is destroyed.
+the Tower of Mastery by a civilization that has the Tower for its goal and counts it among the
+two lesser towers nearest to it (docs/AI.md, "Victory pursuit": `victory::tower_state`,
+`victory::production`), in one of its best production cities, its technology researched first.
+A captured tower is destroyed.
 
 ### Tower of Divination (`BUILDING_TOWER_OF_DIVINATION`)
-*National wonder, Tower of Mastery piece · 300 hammers · Divination; Law, Sun, Spirit, or Mind
-mana in the city · every civilization · never captured*
+*National wonder, Tower of Mastery piece · 800 hammers · Divination; three of Law, Sun, Spirit,
+and Mind mana in the city · every civilization · never captured*
 
-**What it does.** One free technology when completed; one of the four towers the Tower of Mastery
-needs.
+**What it does.** One free technology when completed; one of the four lesser towers, of which the
+Tower of Mastery needs any two. It needs three of its four manas, one more than the other towers
+(the owner, 2026-12-14: the free technology is the strongest of the four effects).
 
-**Playing it well.** The free tech pays back more than its cost; build it as soon as one of its
-manas is in the city.
+**Playing it well.** The free tech pays back the 800 hammers when taken late (a technology of
+Arcane Lore's price or more). No palace gives its three manas: the Bannor, Kuriotates and Malakim
+start with two, everyone else with one or none.
 
-**AI: Directed.** As the Tower of Alteration: value 0, built for the Tower of Mastery.
+**AI: Directed.** As the Tower of Alteration: value 0, built for the Tower of Mastery when it is
+one of the two nearest. Needing three spheres, it is the last the AI picks unless its deposits
+favor it.
 
 ### Tower of Mastery (`BUILDING_TOWER_OF_MASTERY`)
-*National wonder, lifeboat wonder · 1200 hammers · Arcane Lore, the four lesser towers ·
+*National wonder, lifeboat wonder · 1200 hammers · Arcane Lore, two of the four lesser towers ·
 every civilization · never captured*
 
 **What it does.** Since 2026-12-06 it wins nothing (docs/ARMAGEDDON_ENDING.md: there is no Tower
@@ -1842,25 +1848,25 @@ of Mastery victory). Its completion raises the Armageddon counter by 20, and its
 lifeboat once the counter reaches 100. Since 2026-12-13 it gives its owner one of every mana
 sphere (the 17 with a node, not Ice), lost with the Tower.
 
-**Playing it well.** A magic empire's lifeboat: one mana of each tower's four, 1200 hammers for
-the four towers and 1200 for this one in the best city (until 2026-12-13: sixteen manas, 3200 and
-4000 hammers, Strength of Will). It brings Armageddon 20 points nearer; build it when you can
+**Playing it well.** A magic empire's lifeboat: any two lesser towers (two manas of a tower's
+four, three for Divination; 800 hammers each) and 1200 hammers for this one in the best city
+(until 2026-12-13: all four towers, sixteen manas, 3200 and 4000 hammers, Strength of Will). It brings Armageddon 20 points nearer; build it when you can
 hold its city through the ending's timer.
 
 **AI: Directed.** Value 0 from the generic fields (neither the lifeboat flag nor the free mana is
 read). It is the goal of a civilization that prepares a lifeboat of its own when its estimate
 fits the turns left (docs/AI.md, "Victory pursuit": `victory::tower_eta`): the towers' techs
-researched before anything else, the lesser towers in the best cities, the Tower of Mastery in
-one city with production emphasized, its city guarded. In 24 Quick games 11 of 144
-civilizations tried and 5 built it (turns 160 to 210), all five holding it when the timer ran
-out. Once the counter reaches 100, its city is a lifeboat like any other for `ending.rs`.
+researched before anything else, its two lesser towers in the best cities, the Tower of Mastery in
+one city with production emphasized, its city guarded. In 24 Quick games under the rules of
+2026-12-14, 8 of 144 civilizations tried and 1 built it (turn 175) and held it when the timer
+ran out (with four lesser towers of one sphere and 300 hammers each: 10 and 4). Once the counter reaches 100, its city is a lifeboat like any other for `ending.rs`.
 
 ### Tower of Necromancy (`BUILDING_TOWER_OF_NECROMANCY`)
-*National wonder, Tower of Mastery piece · 300 hammers · Necromancy; Chaos, Death, Entropy, or
-Shadow mana in the city · every civilization · never captured*
+*National wonder, Tower of Mastery piece · 800 hammers · Necromancy; two of Chaos, Death, Entropy,
+and Shadow mana in the city · every civilization · never captured*
 
 **What it does.** Provides one Death mana, and every undead unit of its owner, existing and new,
-gets Strong (+1 strength and defense). One of the four towers. (Its help also promises five more
+gets Strong (+1 strength and defense). One of the four lesser towers. (Its help also promises five more
 skeletons; no rule in this game limits skeletons, so that line does nothing.)
 
 **Playing it well.** For an undead army (the Sheaim, the Calabim, death casters): +1 on every
@@ -1869,12 +1875,12 @@ skeleton and spectre adds up.
 **AI: Directed.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our undead (now and later). Also built as a piece of the Tower of Mastery (as the Tower of Alteration).
 
 ### Tower of the Elements (`BUILDING_TOWER_OF_THE_ELEMENTS`)
-*National wonder, Tower of Mastery piece · 300 hammers · Elementalism; Earth, Fire, Air, or Water
-mana in the city · every civilization · never captured*
+*National wonder, Tower of Mastery piece · 800 hammers · Elementalism; two of Earth, Fire, Air,
+and Water mana in the city · every civilization · never captured*
 
 **What it does.** Summons one permanent elemental (air, earth, fire or water at random) in the
 city with the Held promotion, and every elemental of its owner, existing and new, gets Strong (+1
-strength and defense). One of the four towers.
+strength and defense). One of the four lesser towers.
 
 **Playing it well.** For an elementalist: stronger summoned elementals and a free guardian.
 

@@ -606,8 +606,9 @@ pub fn lair(dir: &Path, epic: bool) -> Result<Json, String> {
 /// `meteor` and `legacy`, the top bar's card spells, cast at a plot and at a choice) and Mithril
 /// Working (the meteor's Mithril shows); its Great Bard `bard`, in the capital, holds the Anointed
 /// Champion card with its need (Arete) missing; the Armageddon deck is dealt with its slot 30
-/// revealed; and for the Armageddon screen's lifeboat progress the capital has two of the Tower
-/// of Mastery's towers and the altar's first stage, the rival's capital the altar's second.
+/// revealed; and for the Armageddon screen's lifeboat progress the capital has one of the two
+/// lesser towers the Tower of Mastery needs and the altar's first stage, the rival's capital the
+/// altar's second.
 pub struct StagedCards {
     pub save: PathBuf,
     pub bard: UnitId,
@@ -646,10 +647,11 @@ pub fn cards(dir: &Path) -> Result<StagedCards, String> {
     }
     let at30 = g.doom.slots.iter().position(|s| s.threshold == 30).ok_or("no slot 30")?;
     g.doom.slots[at30].revealed = true;
-    // The Armageddon screen's lifeboat progress: the human has two of the Tower of Mastery's
-    // towers and the altar's first stage; the rival, not met yet, the altar's second.
+    // The Armageddon screen's lifeboat progress: the human has one of the two lesser towers the
+    // Tower of Mastery needs and the altar's first stage; the rival, not met yet, the altar's
+    // second.
     let capital = g.players[h].capital_city.ok_or("no capital")?;
-    for b in ["BUILDING_TOWER_OF_DIVINATION", "BUILDING_TOWER_OF_NECROMANCY", "BUILDING_ALTAR_OF_THE_LUONNOTAR"] {
+    for b in ["BUILDING_TOWER_OF_DIVINATION", "BUILDING_ALTAR_OF_THE_LUONNOTAR"] {
         g.city_set_num_real_building(capital, d.t::<BuildingType>(b), 1);
     }
     let rival = g.civ_player_ids().find(|&p| p != h && g.players[p].alive).and_then(|p| g.players[p].capital_city).ok_or("the rival has no capital")?;
@@ -2097,7 +2099,8 @@ pub fn mana(dir: &Path) -> Result<Json, String> {
 /// of Mastery, and the counter has just reached 100: Armageddon under way, Carcosa risen, the
 /// capital locked as the most cultured city. The human knows the techs of the Tower of Mastery
 /// and of the four lesser towers, so the capital's production list shows all five: the lesser
-/// towers whose mana it has, and the others and the Tower of Mastery refused.
+/// towers whose mana it has (two of a tower's four spheres, the Tower of Divination three), and
+/// the others and the Tower of Mastery (it needs two lesser towers) refused.
 /// `capital` and `second` are the human's cities, `carcosa` Carcosa's tile.
 pub fn armageddon(dir: &Path) -> Result<Json, String> {
     let d = ffh_data::global();

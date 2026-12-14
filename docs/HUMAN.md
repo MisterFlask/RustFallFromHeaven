@@ -2355,7 +2355,7 @@ docs/ARMAGEDDON_ENDING.md; `view/armageddon.rs`, staged save `armageddon`, scree
     A city is Influential at 2500 culture.`; after, the city locked (`Galveholm · locked at
     100`), `Razed.` or `No city was Influential at 100.`
   - *Tower of Mastery:* each standing Tower of Mastery (`Built · Cevedes`), then every other
-    civilization with one of the four towers it needs (`2 of 4 towers: Divination, Necromancy`),
+    civilization with a lesser tower, against the two it needs (`1 of 2 towers: Divination`),
     most towers first; `No towers built.`
   - *Altar of the Luonnotar:* each standing final altar (`Stage 3 of 3 (final) · Cevedes`), then
     every other civilization with an altar by its stage (`Stage 2 of 3 (consecrated)`), highest

@@ -36,6 +36,16 @@ fn highlight(name: &str) -> String {
 
 /// C++ writes a resource's icon (`getChar()`) in brackets after its name ("Provides 1 Mithril
 /// (icon)"); the page has no markup for it, so it is filled in empty and the brackets go.
+/// `A and B`, `A, B, and C`.
+fn and_names(names: &[String]) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.clone(),
+        [a, b] => format!("{a} and {b}"),
+        [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
+    }
+}
+
 fn without_icon(t: String) -> String {
     t.replace("[SPACE]()", "").replace(" ()", "")
 }
@@ -253,6 +263,9 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         victory_building: _,
         prereq_and_techs,
         prereq_or_bonuses,
+        prereq_or_bonuses_needed,
+        prereq_any_building_classes,
+        prereq_any_building_classes_needed,
         production_traits,
         happiness_traits,
         sea_plot_yield_change,
@@ -990,6 +1003,11 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
             add_req(&mut h, "TXT_KEY_BUILDING_REQUIRES_STRING", &[Arg::S(&name())]);
         }
     }
+    // ffh-play's: some of a list of classes (the Tower of Mastery: two of the four lesser towers).
+    if *prereq_any_building_classes_needed > 0 {
+        let names: Vec<String> = prereq_any_building_classes.iter().map(|&c| highlight(&civ_building(c).map_or_else(|| display(d, c), |x| display(d, x)))).collect();
+        h.push_str(&format!("{requires}{} of {}", prereq_any_building_classes_needed, and_names(&names)));
+    }
     if *is_state_religion {
         add_req(&mut h, "TXT_KEY_REQUIRES_STATE_RELIGION", &[]);
     }
@@ -1053,15 +1071,19 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     if let Some(x) = *prereq_and_bonus {
         add_req(&mut h, "TXT_KEY_UNIT_REQUIRES_STRING", &[Arg::S(&highlight(&display(d, x)))]);
     }
-    // Any one of these resources ("or"; FFH2 asked for every one). C++ builds the list aside
-    // and writes it after the trait.
+    // Any one of these resources ("or"), or `prereq_or_bonuses_needed` of them (FFH2 asked for
+    // every one). C++ builds the list aside and writes it after the trait.
     let mut bonuses = String::new();
     let names: Vec<String> = prereq_or_bonuses.iter().flatten().map(|&x| highlight(&display(d, x))).collect();
-    match names.as_slice() {
-        [] => {}
-        [one] => bonuses.push_str(&format!("{requires}{one}")),
-        [a, b] => bonuses.push_str(&format!("{requires}{a}{or}{b}")),
-        [rest @ .., last] => bonuses.push_str(&format!("{requires}{},{or}{last}", rest.join(", "))),
+    if *prereq_or_bonuses_needed > 1 && !names.is_empty() {
+        bonuses.push_str(&format!("{requires}{} of {}", prereq_or_bonuses_needed, and_names(&names)));
+    } else {
+        match names.as_slice() {
+            [] => {}
+            [one] => bonuses.push_str(&format!("{requires}{one}")),
+            [a, b] => bonuses.push_str(&format!("{requires}{a}{or}{b}")),
+            [rest @ .., last] => bonuses.push_str(&format!("{requires}{},{or}{last}", rest.join(", "))),
+        }
     }
     if let Some(t) = *prereq_trait {
         add_req(&mut h, "TXT_KEY_UNIT_REQUIRES_STRING", &[Arg::S(&highlight(&display(d, t)))]);
@@ -1180,9 +1202,18 @@ mod tests {
         says("BUILDING_DEMONS_ALTAR", &["Requires the Ashen Veil state religion", "Requires Temple of the Veil", "Allows you to sacrifice"]);
         // A coastal building, a lifeboat's, a civilization's own.
         says("BUILDING_HARBOR", &["+50% pay of the [KW=KEYWORD_ROUTE]route[\\KW] from this city.", "Requires a coastal city (water of at least 10 tiles)"]);
-        says("BUILDING_TOWER_OF_MASTERY", &["Its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\\KW]", "Requires Tower of Alteration (1 Total)", "Requires Arcane Lore", "Provides 1 of every mana sphere except Ice"]);
-        // A lesser tower: any one of its four manas.
-        says("BUILDING_TOWER_OF_NECROMANCY", &["Requires Chaos Mana, Death Mana, Entropy Mana, or Shadow Mana"]);
+        says(
+            "BUILDING_TOWER_OF_MASTERY",
+            &[
+                "Its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\\KW]",
+                "Requires 2 of Tower of Alteration, Tower of Divination, Tower of Necromancy, and Tower of the Elements",
+                "Requires Arcane Lore",
+                "Provides 1 of every mana sphere except Ice",
+            ],
+        );
+        // A lesser tower: two of its four manas (the Tower of Divination three).
+        says("BUILDING_TOWER_OF_NECROMANCY", &["Requires 2 of Chaos Mana, Death Mana, Entropy Mana, and Shadow Mana"]);
+        says("BUILDING_TOWER_OF_DIVINATION", &["Requires 3 of "]);
         says("BUILDING_ADVENTURERS_GUILD", &["Unique Building for Grigori"]);
         says("BUILDING_HARBOR_LANUN", &["Unique Building for Lanun", "Replaces Harbor"]);
         // A unique building's units are its civilization's: the Luchuirp's Training Yard trains

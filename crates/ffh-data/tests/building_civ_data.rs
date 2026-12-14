@@ -215,8 +215,9 @@ fn tower_of_alteration_prereq_or_bonuses() {
             None,
         ]
     );
+    assert_eq!(b.prereq_or_bonuses_needed, 2);
     assert_eq!(b.prereq_and_techs, vec![None, None, None]);
-    assert_eq!(b.production_cost, 300);
+    assert_eq!(b.production_cost, 800);
     assert_eq!(b.power_value, 8);
     assert_eq!(b.global_resist_enemy_modify, -20);
     assert_eq!(b.global_resist_modify, 20);

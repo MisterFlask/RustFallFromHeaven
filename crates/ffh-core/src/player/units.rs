@@ -1138,6 +1138,11 @@ impl Game {
                     });
                 }
             }
+
+            let have = self.player_any_building_classes(p, building).len() as i32;
+            if have < info.prereq_any_building_classes_needed {
+                return Some(PlayerConstructRefusal::AnyBuildingClasses { have, need: info.prereq_any_building_classes_needed });
+            }
         }
 
         None
@@ -1392,6 +1397,12 @@ impl Game {
         }
 
         multiplier
+    }
+
+    /// The classes among `building`'s `prereq_any_building_classes` of which player `p` has a
+    /// building, in the data's order (the Tower of Mastery needs two of its four lesser towers).
+    pub fn player_any_building_classes(&self, p: PlayerId, building: BuildingType) -> Vec<BuildingClassType> {
+        self.d.buildings[building].prereq_any_building_classes.iter().copied().filter(|&bc| self.players[p].building_class_count[bc] > 0).collect()
     }
 
     /// C++ `CvPlayer::getBuildingClassPrereqBuilding(eBuilding, ePrereqBuildingClass, iExtra = 0)`.
@@ -1904,7 +1915,7 @@ mod tests {
         assert_eq!(g.player_get_production_needed_unit(p, warrior), 32);
 
         let tower = d.t::<BuildingType>("BUILDING_TOWER_OF_ALTERATION");
-        assert_eq!(g.player_get_production_needed_building(p, tower), 300);
+        assert_eq!(g.player_get_production_needed_building(p, tower), 800);
 
         let project = d.projects.keys().find(|&j| d.projects[j].production_cost > 0).unwrap();
         assert_eq!(g.player_get_production_needed_project(p, project), d.projects[project].production_cost);
@@ -1912,7 +1923,7 @@ mod tests {
         // Quick speed (67%): integer division before the extra cost is added.
         g.setup.game_speed = d.t::<GameSpeedType>("GAMESPEED_QUICK");
         assert_eq!(g.player_get_production_needed_unit(p, warrior), 25 * 67 / 100 + 7);
-        assert_eq!(g.player_get_production_needed_building(p, tower), 300 * 67 / 100);
+        assert_eq!(g.player_get_production_needed_building(p, tower), 800 * 67 / 100);
     }
 
     #[test]

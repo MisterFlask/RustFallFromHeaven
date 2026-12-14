@@ -720,7 +720,7 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
         if !barbarian && pl.alive {
             use ffh_ai::victory;
             let vs = victory::statics(d);
-            let towers: i32 = vs.tower_classes.iter().filter(|&&(bc, n)| g.teams[team].building_class_count[bc] >= n).count() as i32;
+            let towers: i32 = vs.tower_classes.iter().filter(|&&bc| g.teams[team].building_class_count[bc] > 0).count() as i32;
             let plan = victory::plan(g, p);
             // The best city's culture as a share of the culture lifeboat's floor (per mille).
             let culture = pl.cities.iter().map(|&c| g.cities[c].culture[p] as i64 / 100).max().unwrap_or(0);

@@ -216,13 +216,20 @@ went wrong", below.)
   ruling, 2026-12-13; docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach", with the
   measurements). FFH2 priced the Tower, the Altar and Legendary culture as game-winning feats of
   a 690-turn game; here the counter reaches 100 by turn 300, and no AI game came near any of them.
-  - *A building's listed resources are "any one of"* (`BuildingInfo::prereq_or_bonuses`,
-    `ConstructRefusal::OrBonus`): FFH2 required every one. Only the four lesser towers list any,
-    so each needs one of its four mana spheres (FFH2: all four, 16 for the Tower of Mastery,
-    which "Fixed mana resources" below made impossible: a map's deposits hold 7-11 of the 16).
-  - *Costs.* The lesser towers 300 hammers (FFH2: 800); the Tower of Mastery 1,200 at Arcane
-    Lore (4,000 at Strength of Will); the final Altar 1,200 at Righteousness (4,000 at
-    Omniscience).
+  - *A building's listed resources are "some of"* (`BuildingInfo::prereq_or_bonuses` with
+    `prereq_or_bonuses_needed`, `ConstructRefusal::OrBonus`): FFH2 required every one. Only the
+    four lesser towers list any: each needs two of its four mana spheres, the Tower of
+    Divination three (the owner, 2026-12-14: its free technology is the strongest of the four
+    effects; from 2026-12-13 to then any one sphere was enough. FFH2: all four, 16 for the Tower
+    of Mastery, which "Fixed mana resources" below made impossible: a map's deposits hold 7-11
+    of the 16). No palace's mana gives the Tower of Divination its three, five give one of the
+    other towers its two, and none gives two towers theirs.
+  - *The Tower of Mastery needs any two of the four lesser towers*
+    (`BuildingInfo::prereq_any_building_classes` with `prereq_any_building_classes_needed`,
+    `PlayerConstructRefusal::AnyBuildingClasses`; the owner, 2026-12-14). FFH2: all four.
+  - *Costs.* The lesser towers 800 hammers, as in FFH2 (300 from 2026-12-13 to 2026-12-14);
+    the Tower of Mastery 1,200 at Arcane Lore (4,000 at Strength of Will); the final Altar
+    1,200 at Righteousness (4,000 at Omniscience).
   - *The Altar has three stages* (FFH2: seven): the Altar and the Consecrated altar (Priesthood,
     with the effects FFH2's fourth stage had), each made by a Great Prophet, then the final
     altar. The Anointed, Blessed, Divine and Exalted stages are removed.

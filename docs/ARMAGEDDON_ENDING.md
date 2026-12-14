@@ -149,11 +149,18 @@ turns 140 and 180, Carcosa was the only lifeboat in every game, and the demonic 
 
 What changed (first values, priced against Hyborem's Contract; none has been played):
 
-- **The lesser towers need any one of their four spheres,** not all four (FFH2's rule, which
-  fixed spheres made impossible: docs/PORTING.md, "Fixed mana resources"). A palace covers two
-  or three of the four towers, so the rest comes from a deposit, a trade or a conquest. 300
-  hammers each (was 800).
-- **The Tower of Mastery** needs Arcane Lore (was Strength of Will) and 1,200 hammers (was 4,000).
+- **The lesser towers need two of their four spheres, the Tower of Divination three,** not all
+  four (FFH2's rule, which fixed spheres made impossible: docs/PORTING.md, "Fixed mana
+  resources"). 800 hammers each, as in FFH2. (The owner, 2026-12-14: "the mana req seems
+  substantial enough", and three for Divination "bc the tech is bonkers". From 2026-12-13 to
+  then: any one sphere and 300 hammers.) No palace's mana gives the Tower of Divination its
+  three; five palaces give one of the other towers its two (the Clan of Embers, Ljosalfar and
+  Luchuirp the Tower of Alteration, the Lanun the Tower of the Elements, the Sheaim the Tower
+  of Necromancy), and none gives two towers theirs. So every Tower of Mastery takes at least
+  one sphere from a deposit, a trade or a conquest, and most take two or more.
+- **The Tower of Mastery** needs any two of the four lesser towers (was all four; the owner,
+  2026-12-14), Arcane Lore (was Strength of Will) and 1,200 hammers (was 4,000): 2,800 hammers
+  for the Tower and its two towers.
 - **The Altar has three stages** (was seven): the Altar and the Consecrated altar (Priesthood),
   each made by a Great Prophet, and the final altar, built with 1,200 hammers (was 4,000) at
   Righteousness (was Omniscience). The Anointed, Blessed, Divine and Exalted stages are gone.
@@ -246,9 +253,10 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
    2026-12-14, prepares a lifeboat of its own when one is within reach (docs/AI.md, "Victory
    pursuit": the towers and the Tower of Mastery, the Altar's stages with its Great Prophets and
    the final altar, a city's culture for the culture lifeboat). In 24 Quick games of six
-   civilizations: the Tower tried by 11 of 144 civilizations and built by 5; the culture
-   lifeboat bid for by 5 and won by 2; the Altar's first stage made by 20, its second by 4, the
-   final altar by none. What holds each back is in the numbers there and is the rules' as much
+   civilizations: the Tower tried by 11 of 144 civilizations and built by 5 (under the tower
+   rules of 2026-12-14, two lesser towers of 800 hammers and two spheres each: 8 and 1); the
+   culture lifeboat bid for by 5 and won by 2; the Altar's first stage made by 20, its second
+   by 4, the final altar by none. What holds each back is in the numbers there and is the rules' as much
    as the AI's: the Tower of Mastery and the final altar are a hundred turns of a median AI
    city's production against a timer of 67, a game sees two Great Prophets in all, and no city
    is Influential by 100 without effort in 23 games of 24. Not done: it never completes

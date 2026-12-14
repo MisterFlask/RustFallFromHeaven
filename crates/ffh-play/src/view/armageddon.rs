@@ -130,12 +130,13 @@ fn tower_short(d: &GameData, bc: BuildingClassType) -> String {
 }
 
 /// The Tower of Mastery's race: each standing Tower of Mastery's city and holder, then every
-/// other civilization with one of the towers it needs (`2 of 4 towers: ..`), most towers first.
+/// other civilization with a lesser tower, against the two the Tower of Mastery needs
+/// (`1 of 2 towers: Divination`), most towers first.
 fn tower_race(v: &Viewer) -> Json {
     let g = v.g;
     let d = g.d;
     let mastery = ffh_core::armageddon::mastery_building(d);
-    let total = ffh_core::armageddon::mastery_towers(d).len();
+    let needed = ffh_core::armageddon::mastery_towers_needed(d);
     let built = wonder_cities(g, mastery);
     let mut rows: Vec<Json> = built.iter().map(|&c| race_row(v, g.cities[c].owner, format!("Built · {}", crate::view::city_name(g, c)), Some(c), true)).collect();
     let mut partial: Vec<(usize, PlayerId, String)> = Vec::new();
@@ -146,7 +147,7 @@ fn tower_race(v: &Viewer) -> Json {
         let have = g.player_mastery_towers(p);
         if !have.is_empty() {
             let list: Vec<String> = have.iter().map(|&bc| tower_short(d, bc)).collect();
-            partial.push((have.len(), p, format!("{} of {total} towers: {}", have.len(), list.join(", "))));
+            partial.push((have.len(), p, format!("{} of {needed} towers: {}", have.len().min(needed), list.join(", "))));
         }
     }
     partial.sort_by_key(|&(n, ..)| std::cmp::Reverse(n));

@@ -362,7 +362,8 @@ fn a_players_towers_and_altar_stage_are_counted_from_its_buildings() {
     let d = g.d;
     let (bannor, elves) = (PlayerId(0), PlayerId(1));
     let towers = ffh_core::armageddon::mastery_towers(d);
-    assert_eq!(towers.len(), 4, "the Tower of Mastery needs four towers");
+    assert_eq!(towers.len(), 4, "the four lesser towers");
+    assert_eq!(ffh_core::armageddon::mastery_towers_needed(d), 2, "the Tower of Mastery needs two of them");
     assert_eq!(ffh_core::armageddon::altar_stages(d).len(), 3);
     assert!(g.player_mastery_towers(bannor).is_empty());
     assert_eq!(g.player_altar_stage(bannor), None);
@@ -638,29 +639,85 @@ fn the_scorched_host_is_the_demonic_side_only_and_razes_its_own_cities() {
 // (docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach")
 
 #[test]
-fn a_lesser_tower_needs_any_one_of_its_four_manas() {
+fn a_lesser_tower_needs_two_of_its_four_manas_and_divination_three() {
     use ffh_core::city::refusal::ConstructRefusal;
     let mut g = game(&[BANNOR, ELVES], 1);
     let d = g.d;
     let p = PlayerId(0);
     let c = g.players[p].cities[0];
     let team = g.players[p].team;
-    let tower = d.t::<BuildingType>("BUILDING_TOWER_OF_NECROMANCY");
-    g.team_set_has_tech(team, d.t::<TechType>("TECH_NECROMANCY"), true, Some(p), false, false);
-    let spheres: Vec<BonusType> = d.buildings[tower].prereq_or_bonuses.iter().flatten().copied().collect();
-    assert_eq!(spheres.len(), 4);
-    assert!(spheres.iter().all(|&s| !g.city_has_bonus(c, s)), "the Bannor start with none of the Necromancy spheres");
-    assert_eq!(g.city_construct_refusal(c, tower, false, false, false), Some(ConstructRefusal::OrBonus));
-    // One is enough, whichever.
-    for &s in &spheres {
-        g.city_change_free_bonus(c, s, 1);
-        assert_eq!(g.city_construct_refusal(c, tower, false, false, false), None, "{}", d.bonuses[s].base.type_);
-        g.city_change_free_bonus(c, s, -1);
+    for (name, tech, need) in [
+        ("BUILDING_TOWER_OF_NECROMANCY", "TECH_NECROMANCY", 2),
+        ("BUILDING_TOWER_OF_ALTERATION", "TECH_ALTERATION", 2),
+        ("BUILDING_TOWER_OF_THE_ELEMENTS", "TECH_ELEMENTALISM", 2),
+        ("BUILDING_TOWER_OF_DIVINATION", "TECH_DIVINATION", 3),
+    ] {
+        let tower = d.t::<BuildingType>(name);
+        assert_eq!((d.buildings[tower].prereq_or_bonuses_needed, d.buildings[tower].production_cost), (need, 800), "{name}");
+        g.team_set_has_tech(team, d.t::<TechType>(tech), true, Some(p), false, false);
+        let spheres: Vec<BonusType> = d.buildings[tower].prereq_or_bonuses.iter().flatten().copied().collect();
+        assert_eq!(spheres.len(), 4, "{name}");
+        // Start from none of its spheres (a palace gives some).
+        let palace: Vec<(BonusType, i32)> = spheres.iter().map(|&s| (s, g.city_num_bonuses(c, s))).filter(|&(_, n)| n > 0).collect();
+        for &(s, n) in &palace {
+            g.city_change_free_bonus(c, s, -n);
+        }
+        // Whichever they are, `need` of the four, and no fewer.
+        for skip in 0..spheres.len() {
+            let order: Vec<BonusType> = spheres.iter().cycle().skip(skip).take(need as usize).copied().collect();
+            for (have, &s) in order.iter().enumerate() {
+                assert_eq!(g.city_construct_refusal(c, tower, false, false, false), Some(ConstructRefusal::OrBonus { have: have as i32, need }), "{name}");
+                g.city_change_free_bonus(c, s, 1);
+            }
+            assert_eq!(g.city_construct_refusal(c, tower, false, false, false), None, "{name}");
+            for &s in &order {
+                g.city_change_free_bonus(c, s, -1);
+            }
+        }
+        // Two of one mana are one sphere.
+        g.city_change_free_bonus(c, spheres[0], 2);
+        assert_eq!(g.city_construct_refusal(c, tower, false, false, false), Some(ConstructRefusal::OrBonus { have: 1, need }), "{name}");
+        g.city_change_free_bonus(c, spheres[0], -2);
+        for &(s, n) in &palace {
+            g.city_change_free_bonus(c, s, n);
+        }
     }
-    // The Tower of Mastery: Arcane Lore and 1,200 hammers at Normal.
+    // The Tower of Mastery: Arcane Lore and 1,200 hammers at Normal, no mana of its own.
     let mastery = &d.buildings[d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY")];
     assert_eq!((mastery.prereq_and_tech, mastery.production_cost), (Some(d.t::<TechType>("TECH_ARCANE_LORE")), 1200));
     assert!(mastery.prereq_or_bonuses.iter().all(|b| b.is_none()));
+}
+
+#[test]
+fn the_tower_of_mastery_needs_any_two_lesser_towers() {
+    use ffh_core::city::refusal::{ConstructRefusal, PlayerConstructRefusal};
+    let d = game(&[BANNOR, ELVES], 1).d;
+    let mastery = d.t::<BuildingType>("BUILDING_TOWER_OF_MASTERY");
+    let lesser: Vec<BuildingType> = ffh_core::armageddon::mastery_towers(d).iter().map(|&bc| d.building_classes[bc].default_building_index.unwrap()).collect();
+    assert_eq!(lesser.len(), 4);
+    // Every pair of the four.
+    for i in 0..lesser.len() {
+        for j in i + 1..lesser.len() {
+            let mut g = game(&[BANNOR, ELVES], 1);
+            let p = PlayerId(0);
+            let c = g.players[p].cities[0];
+            let team = g.players[p].team;
+            g.team_set_has_tech(team, d.t::<TechType>("TECH_ARCANE_LORE"), true, Some(p), false, false);
+            let refused = |g: &Game, have: i32| {
+                assert_eq!(g.city_construct_refusal(c, mastery, false, false, false), Some(ConstructRefusal::Player(PlayerConstructRefusal::AnyBuildingClasses { have, need: 2 })));
+            };
+            refused(&g, 0);
+            g.city_set_num_real_building(c, lesser[i], 1);
+            refused(&g, 1);
+            g.city_set_num_real_building(c, lesser[j], 1);
+            assert_eq!(g.city_construct_refusal(c, mastery, false, false, false), None, "{i} and {j}");
+            // Another player's towers do not count.
+            let other = g.players[PlayerId(1)].cities[0];
+            let other_team = g.players[PlayerId(1)].team;
+            g.team_set_has_tech(other_team, d.t::<TechType>("TECH_ARCANE_LORE"), true, Some(PlayerId(1)), false, false);
+            assert_eq!(g.city_construct_refusal(other, mastery, false, false, false), Some(ConstructRefusal::Player(PlayerConstructRefusal::AnyBuildingClasses { have: 0, need: 2 })));
+        }
+    }
 }
 
 #[test]

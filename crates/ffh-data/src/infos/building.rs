@@ -355,8 +355,18 @@ pub struct BuildingInfo {
     /// slots, `None`-filled.
     pub prereq_and_techs: Vec<Option<TechType>>,
     /// C++ `getPrereqOrBonuses(i)`, XML `<PrereqBonuses>`: `NUM_BUILDING_PREREQ_OR_BONUSES`
-    /// (5) slots, `None`-filled. Any one of them in the city is enough (FFH2 required them all).
+    /// (5) slots, `None`-filled. The city needs [`Self::prereq_or_bonuses_needed`] of them (FFH2
+    /// required them all).
     pub prereq_or_bonuses: Vec<Option<BonusType>>,
+    /// How many of `prereq_or_bonuses` the city must have (`prereq_bonuses_needed`; 1 when the
+    /// data does not say: the lesser towers 2, the Tower of Divination 3).
+    pub prereq_or_bonuses_needed: i32,
+    /// Building classes of which the player must have `prereq_any_building_classes_needed` (one
+    /// building of a class counts it; `prereq_building_classes_any`): the Tower of Mastery's four
+    /// lesser towers, of which it needs two.
+    pub prereq_any_building_classes: Vec<BuildingClassType>,
+    /// `prereq_building_classes_any_needed`: how many of `prereq_any_building_classes`.
+    pub prereq_any_building_classes_needed: i32,
     /// C++ `getProductionTraits(i)`: production modifier (%) for players with the trait.
     pub production_traits: IdxVec<TraitType, i32>,
     /// C++ `getHappinessTraits(i)`: extra happiness for players with the trait.
@@ -448,6 +458,9 @@ pub fn read_building(rd: &Rd) -> BuildingInfo {
         prereq_and_techs: rd.ref_list_fixed("tech_types", NUM_BUILDING_AND_TECH_PREREQS),
         prereq_and_bonus: rd.rf("bonus"),
         prereq_or_bonuses: rd.ref_list_fixed("prereq_bonuses", NUM_BUILDING_PREREQ_OR_BONUSES),
+        prereq_or_bonuses_needed: rd.int("prereq_bonuses_needed").max(1),
+        prereq_any_building_classes: rd.ref_list::<BuildingClassType>("prereq_building_classes_any"),
+        prereq_any_building_classes_needed: rd.int("prereq_building_classes_any_needed"),
         production_traits: rd.pairs_int("production_traits", 0),
         happiness_traits: rd.pairs_int("happiness_traits", 0),
         no_bonus: rd.rf("no_bonus"),

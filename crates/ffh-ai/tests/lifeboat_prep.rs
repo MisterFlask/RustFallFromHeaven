@@ -70,39 +70,61 @@ const LESSER: [&str; 4] = ["BUILDING_TOWER_OF_ALTERATION", "BUILDING_TOWER_OF_DI
 const TOWER_TECHS: [&str; 5] = ["TECH_ARCANE_LORE", "TECH_ALTERATION", "TECH_DIVINATION", "TECH_NECROMANCY", "TECH_ELEMENTALISM"];
 
 #[test]
-fn the_tower_is_built_once_every_lesser_tower_has_a_sphere() {
+fn the_tower_is_built_with_the_two_lesser_towers_whose_spheres_we_have() {
     let mut g = game();
     let capital = g.player_get_capital_city(BANNOR).unwrap();
     give_techs(&mut g, BANNOR, &TOWER_TECHS);
     let mastery = building(&g, "BUILDING_TOWER_OF_MASTERY");
-    for b in LESSER.iter().map(|n| building(&g, n)).chain([mastery]).collect::<Vec<_>>() {
+    let lesser: Vec<BuildingType> = LESSER.iter().map(|n| building(&g, n)).collect();
+    for b in lesser.iter().copied().chain([mastery]).collect::<Vec<_>>() {
         nearly_built(&mut g, capital, b);
     }
+    let spheres = |g: &Game, b: BuildingType| -> Vec<BonusType> { g.d.buildings[b].prereq_or_bonuses.iter().flatten().copied().collect() };
+    // Without the palace's mana: none of any tower's spheres.
+    for &b in &lesser {
+        for s in spheres(&g, b) {
+            let have = g.city_num_bonuses(capital, s);
+            g.city_change_free_bonus(capital, s, -have);
+        }
+    }
 
-    // A palace's mana covers some of the four lesser towers, not all: no Tower while one of
-    // them has none of its spheres and no deposit of ours can give one.
+    // The Tower of Mastery needs two lesser towers, each two of its four spheres (the Tower of
+    // Divination three): no Tower while the two nearest lack one no deposit of ours can give.
     let st = victory::tower_state(&g, BANNOR).expect("the Bannor can build the towers");
-    assert_eq!(st.missing.len(), 5);
-    assert!(!st.mana.is_empty(), "a palace's mana does not cover all four towers");
+    assert_eq!(st.missing.len(), 3, "two lesser towers and the Tower of Mastery: {:?}", st.missing);
+    assert_eq!(st.mana.len(), 4, "two spheres for each of two towers: {:?}", st.mana);
     assert_eq!(victory::tower_eta(&g, BANNOR), None);
     assert_ne!(victory::plan_ours(&g, BANNOR).goal(), Some(Goal::Tower));
 
-    // One sphere for each tower that lacked one: the Tower is the goal, and the towers are built.
-    for bonus in st.mana {
-        g.city_change_free_bonus(capital, bonus, 1);
+    // Three of Divination's spheres and one of the Elements': those two towers are the nearest,
+    // one sphere short.
+    let (divination, elements) = (building(&g, "BUILDING_TOWER_OF_DIVINATION"), building(&g, "BUILDING_TOWER_OF_THE_ELEMENTS"));
+    let (of_divination, of_elements) = (spheres(&g, divination), spheres(&g, elements));
+    for &s in of_divination[..3].iter().chain([&of_elements[0]]) {
+        g.city_change_free_bonus(capital, s, 1);
     }
-    assert!(victory::tower_state(&g, BANNOR).unwrap().mana.is_empty());
+    let st = victory::tower_state(&g, BANNOR).unwrap();
+    assert_eq!(st.missing, [divination, elements, mastery]);
+    assert_eq!(st.mana.len(), 1, "{:?}", st.mana);
+    assert!(of_elements.contains(&st.mana[0]));
+    assert_eq!(victory::tower_eta(&g, BANNOR), None);
+
+    // The sphere it lacked: the Tower is the goal, and those two towers are built.
+    g.city_change_free_bonus(capital, st.mana[0], 1);
+    let st = victory::tower_state(&g, BANNOR).unwrap();
+    assert!(st.mana.is_empty());
+    assert_eq!(st.missing, [divination, elements, mastery]);
     assert!(victory::tower_eta(&g, BANNOR).is_some());
     assert_eq!(victory::plan_ours(&g, BANNOR).goal(), Some(Goal::Tower));
-    let lesser: Vec<BuildingType> = LESSER.iter().map(|n| building(&g, n)).collect();
     let builds = |g: &Game| g.players[BANNOR].cities.iter().filter_map(|&c| victory::production(g, c, false)).collect::<Vec<_>>();
     let first = builds(&g);
-    assert!(!first.is_empty() && first.iter().all(|ch| matches!(ch, Choice::Construct(b) if lesser.contains(b))), "the lesser towers first: {first:?}");
+    assert!(!first.is_empty() && first.iter().all(|ch| matches!(ch, Choice::Construct(b) if [divination, elements].contains(b))), "the two lesser towers first: {first:?}");
 
-    // The four lesser towers stand: the Tower of Mastery, in one city.
-    for &b in &lesser {
+    // The two lesser towers stand: the Tower of Mastery, in one city.
+    for b in [divination, elements] {
         g.city_set_num_real_building(capital, b, 1);
     }
+    assert_eq!(victory::tower_state(&g, BANNOR).unwrap().missing, [mastery]);
     let then = builds(&g);
     assert!(matches!(then[..], [Choice::Construct(b)] if b == mastery), "the Tower of Mastery in one city: {then:?}");
 

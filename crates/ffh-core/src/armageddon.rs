@@ -121,10 +121,15 @@ pub fn mastery_building(d: &GameData) -> Option<BuildingType> {
     d.ty::<BuildingType>("BUILDING_TOWER_OF_MASTERY")
 }
 
-/// The towers the Tower of Mastery needs (its prerequisite building classes), in class order.
+/// The lesser towers (the Tower of Mastery needs [`mastery_towers_needed`] of them), in the
+/// data's order.
 pub fn mastery_towers(d: &GameData) -> Vec<BuildingClassType> {
-    let Some(mastery) = mastery_building(d) else { return Vec::new() };
-    d.building_classes.keys().filter(|&bc| d.buildings[mastery].prereq_num_of_building_class[bc] > 0).collect()
+    mastery_building(d).map_or(Vec::new(), |mastery| d.buildings[mastery].prereq_any_building_classes.clone())
+}
+
+/// How many of [`mastery_towers`] a player needs before the Tower of Mastery (two).
+pub fn mastery_towers_needed(d: &GameData) -> usize {
+    mastery_building(d).map_or(0, |mastery| d.buildings[mastery].prereq_any_building_classes_needed.max(0) as usize)
 }
 
 impl Game {
@@ -228,7 +233,7 @@ impl Game {
         altar_stages(self.d).iter().rposition(|&bc| self.players[p].building_class_count[bc] > 0).map(|i| i + 1)
     }
 
-    /// The towers the Tower of Mastery needs that player `p` has, in [`mastery_towers`]' order.
+    /// The lesser towers player `p` has, in [`mastery_towers`]' order.
     pub fn player_mastery_towers(&self, p: PlayerId) -> Vec<BuildingClassType> {
         mastery_towers(self.d).into_iter().filter(|&bc| self.players[p].building_class_count[bc] > 0).collect()
     }

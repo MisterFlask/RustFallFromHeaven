@@ -25,6 +25,16 @@ fn class_building(g: &Game, c: CityId, k: BuildingClassType) -> String {
     }
 }
 
+/// `A`, `A or B`, `A, B, or C` (`word`: `or` / `and`).
+fn name_list(names: &[String], word: &str) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.clone(),
+        [a, b] => format!("{a} {word} {b}"),
+        [rest @ .., last] => format!("{}, {word} {last}", rest.join(", ")),
+    }
+}
+
 /// The name of city `c`'s owner's unit of class `k` (the class's own name without one).
 fn class_unit(g: &Game, c: CityId, k: UnitClassType) -> String {
     let unit = g.player_get_civilization_type(g.cities[c].owner).and_then(|civ| g.d.civ_unit(civ, k));
@@ -147,7 +157,7 @@ fn plot_train_text(g: &Game, c: CityId, unit: UnitType, r: PlotTrainRefusal) -> 
 pub fn construct_refusal_text(g: &Game, c: CityId, building: BuildingType, r: ConstructRefusal) -> String {
     match r {
         ConstructRefusal::Outpost => "The city is an outpost.".to_string(),
-        ConstructRefusal::Player(r) => player_construct_text(g, c, r),
+        ConstructRefusal::Player(r) => player_construct_text(g, c, building, r),
         ConstructRefusal::Built { have, max } => format!("Built already: {have} of {max}."),
         ConstructRefusal::ReligionPresent { have } => format!("Requires no religion in this city: {have} present."),
         ConstructRefusal::StateReligion(None) => "Requires a state religion.".to_string(),
@@ -169,15 +179,13 @@ pub fn construct_refusal_text(g: &Game, c: CityId, building: BuildingType, r: Co
         ConstructRefusal::Buildings { have, max } => format!("Buildings in this city: {have} of {max}."),
         ConstructRefusal::HolyCity(r) => format!("Only in the holy city of {}.", n(g, r)),
         ConstructRefusal::Bonus(b) => format!("Requires {} in this city.", n(g, b)),
-        ConstructRefusal::OrBonus => {
+        ConstructRefusal::OrBonus { have, need } => {
             let names: Vec<String> = g.d.buildings[building].prereq_or_bonuses.iter().flatten().map(|&b| n(g, b)).collect();
-            let list = match names.as_slice() {
-                [] => String::new(),
-                [one] => one.clone(),
-                [a, b] => format!("{a} or {b}"),
-                [rest @ .., last] => format!("{}, or {last}", rest.join(", ")),
-            };
-            format!("Requires {list} in this city.")
+            if need > 1 {
+                format!("Requires {need} of {} in this city: {have} of {need}.", name_list(&names, "and"))
+            } else {
+                format!("Requires {} in this city.", name_list(&names, "or"))
+            }
         }
         ConstructRefusal::MaxLatitude { have, max } => format!("Latitude: {have}; at most {max}."),
         ConstructRefusal::MinLatitude { have, min } => format!("Latitude: {have}; at least {min}."),
@@ -202,7 +210,7 @@ pub fn construct_refusal_text(g: &Game, c: CityId, building: BuildingType, r: Co
     }
 }
 
-fn player_construct_text(g: &Game, c: CityId, r: PlayerConstructRefusal) -> String {
+fn player_construct_text(g: &Game, c: CityId, building: BuildingType, r: PlayerConstructRefusal) -> String {
     match r {
         PlayerConstructRefusal::NoProductionCost => "No production cost: not built.".to_string(),
         PlayerConstructRefusal::Tech(t) | PlayerConstructRefusal::SpecialBuildingTech(t) => format!("Requires {}.", n(g, t)),
@@ -215,6 +223,10 @@ fn player_construct_text(g: &Game, c: CityId, r: PlayerConstructRefusal) -> Stri
         PlayerConstructRefusal::Limit(l) => limit_text(Item::Building, l),
         PlayerConstructRefusal::ObsoletePrereq { class, have, need } | PlayerConstructRefusal::BuildingCount { class, have, need } => {
             format!("Requires {}: {have} of {need}.", class_building(g, c, class))
+        }
+        PlayerConstructRefusal::AnyBuildingClasses { have, need } => {
+            let names: Vec<String> = g.d.buildings[building].prereq_any_building_classes.iter().map(|&k| class_building(g, c, k)).collect();
+            format!("Requires {need} of {}: {have} of {need}.", name_list(&names, "and"))
         }
         PlayerConstructRefusal::Nukes => "Nuclear weapons are off in this game.".to_string(),
         PlayerConstructRefusal::SpecialBuilding(s) => format!("Not enabled yet: {}.", n(g, s)),
