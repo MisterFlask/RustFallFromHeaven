@@ -1,11 +1,11 @@
 //! The Armageddon ending and the lifeboats (docs/ARMAGEDDON_ENDING.md; not in FFH2).
 //!
-//! - **Before the counter reaches 100:** conquest, domination and culture win as before. The
+//! - **Before the counter reaches 100:** conquest and domination win as before. The
 //!   Tower of Mastery and the final Altar of the Luonnotar win nothing: completing one adds
 //!   [`LIFEBOAT_COUNTER`] to the counter and makes its city a lifeboat site. Hyborem is summoned
 //!   at [`HYBOREM_COUNTER`] if nobody has summoned him.
 //! - **At 100** ([`Game::armageddon_begin`]): the ending is irreversible (the counter no longer
-//!   moves), a timer starts, the most legendary city is locked as a lifeboat, and Carcosa rises.
+//!   moves), a timer starts, the most cultured city is locked as a lifeboat, and Carcosa rises.
 //!   Only conquest stays of the other victories. Carcosa rises for the Infernals (created if none
 //!   live) and can never be razed.
 //! - **The end** ([`Game::armageddon_test_victory`]): when the timer runs out, the mortal victory
@@ -27,6 +27,9 @@ pub const ARMAGEDDON_COUNTER: i32 = 100;
 pub const HYBOREM_COUNTER: i32 = 75;
 /// The counter points completing a lifeboat wonder adds.
 pub const LIFEBOAT_COUNTER: i32 = 20;
+/// The culture level a city needs to be the culture lifeboat (FFH2's Legendary is ten times
+/// as much, and no city reaches it before the counter reaches 100).
+pub const CULTURE_LIFEBOAT_LEVEL: &str = "CULTURELEVEL_INFLUENTIAL";
 /// The timer is the doom clock's length divided by this (100 turns at Normal), and the turn
 /// limit the clock's length plus the timer (400 at Normal).
 pub const TIMER_DIVISOR: i32 = 3;
@@ -48,8 +51,9 @@ pub enum LifeboatKind {
     Carcosa,
     /// The city a lifeboat wonder was completed in ([`Lifeboat::building`]).
     Wonder,
-    /// The legendary city with the most culture on the turn the counter reached 100.
-    Legendary,
+    /// The city with the most culture on the turn the counter reached 100, of those at
+    /// [`CULTURE_LIFEBOAT_LEVEL`] or above.
+    Culture,
 }
 
 /// A lifeboat site.
@@ -386,7 +390,7 @@ impl Game {
         self.log.msg_to_at(turn, Audience::Everyone, (x, y), LogMark::Event, || format!("Armageddon {HYBOREM_COUNTER}: nobody summoned Hyborem, and he has come. The Infernals arrive."));
     }
 
-    /// The counter has reached 100: the timer starts, the most legendary city is locked, and
+    /// The counter has reached 100: the timer starts, the most cultured city is locked, and
     /// Carcosa rises. From now on nothing moves the counter (`change_global_counter`).
     pub fn armageddon_begin(&mut self) {
         let turn = self.game_turn();
@@ -397,21 +401,21 @@ impl Game {
             format!("Armageddon. The world ends in {timer} turns. Hold a lifeboat when the timer runs out to win; if nobody who can win that way holds one, the demonic side wins.")
         });
 
-        // The most legendary city, locked now.
+        // The most cultured city, locked now.
         let d = self.d;
-        if let Some(legendary) = d.ty::<CultureLevelType>("CULTURELEVEL_LEGENDARY") {
+        if let Some(floor) = d.ty::<CultureLevelType>(CULTURE_LIFEBOAT_LEVEL) {
             let best = self
                 .cities
                 .ids()
                 .into_iter()
-                .filter(|&c| self.cities[c].culture_level >= Some(legendary) && !self.player_is_barbarian(self.cities[c].owner))
+                .filter(|&c| self.cities[c].culture_level >= Some(floor) && !self.player_is_barbarian(self.cities[c].owner))
                 .max_by_key(|&c| (self.city_culture(c, self.cities[c].owner), std::cmp::Reverse(c)));
             if let Some(c) = best {
                 let plot = self.city_plot(c);
-                self.armageddon.lifeboats.push(Lifeboat { kind: LifeboatKind::Legendary, building: None, plot, razed: false });
+                self.armageddon.lifeboats.push(Lifeboat { kind: LifeboatKind::Culture, building: None, plot, razed: false });
                 let name = self.cities[c].name.clone();
                 let at = (self.cities[c].x, self.cities[c].y);
-                self.log.msg_to_at(turn, Audience::Everyone, at, LogMark::Event, || format!("{name}, the most legendary city, is a lifeboat."));
+                self.log.msg_to_at(turn, Audience::Everyone, at, LogMark::Event, || format!("{name}, the most cultured city, is a lifeboat."));
             }
         }
 

@@ -27,7 +27,7 @@ fn table_sizes() {
     assert_eq!(d.hurries.len() - ffh_data::card_entry_count("hurries"), 2);
     assert_eq!(d.upkeeps.len(), 3);
     assert_eq!(d.culture_levels.len(), 7);
-    assert_eq!(d.victories.len(), 6);
+    assert_eq!(d.victories.len(), 5);
     assert_eq!(d.processes.len() - ffh_data::card_entry_count("processes"), 3);
     assert_eq!(d.emphasizes.len(), 8);
 }
@@ -246,9 +246,8 @@ fn culture_level_thresholds() {
 fn victories() {
     let d = d();
     let v = |n: &str| &d.victories[d.t::<VictoryType>(n)];
-    let cultural = v("VICTORY_CULTURAL");
-    assert_eq!(cultural.city_culture, Some(d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY")));
-    assert_eq!(cultural.num_culture_cities, 3);
+    // No cultural victory (docs/ARMAGEDDON_ENDING.md): culture's route is the culture lifeboat.
+    assert!(d.ty::<VictoryType>("VICTORY_CULTURAL").is_none());
     let domination = v("VICTORY_DOMINATION");
     assert_eq!((domination.population_percent_lead, domination.land_percent, domination.min_land_percent), (25, 78, 51));
     assert_eq!(domination.city_culture, None, "<CityCulture>NONE</CityCulture>");

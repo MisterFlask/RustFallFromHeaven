@@ -431,12 +431,10 @@ impl Game {
                 return Some(ConstructRefusal::MinLatitude { have: self.plot_get_latitude(plot), min: info.min_latitude });
             }
 
-            // FfH: Modified by Kael 08/24/2007 (the buildings' OR bonus requirements are AND
-            // requirements)
-            for bonus in info.prereq_or_bonuses.iter().flatten() {
-                if !self.city_has_bonus(c, *bonus) {
-                    return Some(ConstructRefusal::OrBonus(*bonus));
-                }
+            // Any one of `prereq_or_bonuses` is enough (FFH2 required them all: docs/PORTING.md,
+            // "The lifeboat wonders are within reach").
+            if info.prereq_or_bonuses.iter().flatten().next().is_some() && !info.prereq_or_bonuses.iter().flatten().any(|&bonus| self.city_has_bonus(c, bonus)) {
+                return Some(ConstructRefusal::OrBonus);
             }
 
             for loop_class in d.building_classes.keys() {

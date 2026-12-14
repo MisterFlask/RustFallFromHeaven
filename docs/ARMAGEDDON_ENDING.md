@@ -2,7 +2,8 @@
 
 Status: built in the main game (2026-12-06); Carcosa held by the Infernals and the demonic
 victory at the timer's end since 2026-12-08 (the owner's ruling); the AI plays it since 2026-12-07 (docs/AI.md,
-"The Armageddon ending"; Open, 1 for what it does not do). The rules are in `crates/ffh-core/src/armageddon.rs` (tests:
+"The Armageddon ending"; Open, 1 for what it does not do); the Tower, the Altar and the culture
+lifeboat within reach and no cultural victory since 2026-12-13 ("The lifeboats within reach"). The rules are in `crates/ffh-core/src/armageddon.rs` (tests:
 `crates/ffh-core/tests/armageddon.rs`), the client's part in
 `crates/ffh-play/src/view/armageddon.rs` (docs/HUMAN.md, "The Armageddon ending"). This file
 records the purpose, the rules as ruled, what was considered and dropped, and what is still open.
@@ -26,11 +27,13 @@ each player needs, in place of everyone attacking whoever is ahead.
 
 ## Before the counter reaches 100
 
-- **Victories.** Conquest, domination and culture win the game as they do now. There is no
-  religious victory, no time victory and no score victory.
+- **Victories.** Conquest and domination win the game as they do now. There is no cultural
+  victory (the owner's ruling, 2026-12-13: see "The lifeboats within reach"), no religious
+  victory, no time victory and no score victory.
 - **The Tower of Mastery and the Altar of the Luonnotar** do not win the game. Each gives its
-  owner substantial military or economic bonuses (not built yet: Open, 2), and completing either
-  raises the Armageddon counter by 20. Their cities are lifeboats once the counter reaches 100 (below).
+  owner a bonus (the Tower one of every mana sphere, the owner's ruling, 2026-12-13; the final
+  Altar its own effects: "The lifeboats within reach"), and completing either raises the
+  Armageddon counter by 20. Their cities are lifeboats once the counter reaches 100 (below).
 - **The counter.** The doom clock stands (the owner's ruling, 2026-12-06; docs/PORTING.md,
   "The doom clock"): the clock alone brings the counter to 100 by turn 300 at Normal speed. It
   replaces this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. The
@@ -75,10 +78,11 @@ each player needs, in place of everyone attacking whoever is ahead.
 - Carcosa.
 - The city of the Tower of Mastery.
 - The city of the Altar of the Luonnotar.
-- The most legendary city: the legendary city with the most culture on the turn the counter
-  reaches 100, while it is still legendary. The title is locked then (the owner's ruling,
-  2026-12-06): it never passes to another city, whether that city later overtakes it or the
-  holder is razed. If no city is legendary on that turn, the game has no legendary lifeboat.
+- The most cultured city: the city with the most culture on the turn the counter reaches 100,
+  of those at Influential culture or above (the owner's ruling, 2026-12-13; until then
+  Legendary, ten times as much). The title is locked then (the owner's ruling, 2026-12-06): it
+  never passes to another city, whether that city later overtakes it or the holder is razed.
+  If no city is Influential on that turn, the game has no culture lifeboat.
 
 A lifeboat is a city like others: it can be captured, and anyone can raze one as they could
 raze any other city, except Carcosa, which nobody can raze.
@@ -121,13 +125,50 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
   cities. As built: one in the world, 800 production, requires the Ashen Veil as state religion
   and the Infernals in the game, not for the Infernals themselves.
 - **Conquest** (every other civilization eliminated or a vassal) wins at any time, during the
-  timer too. Domination and the cultural victory are off once the counter reaches 100.
+  timer too. Domination is off once the counter reaches 100.
 - **Nobody wins** if no mortal holds a lifeboat when the timer runs out and no civilization of
   the demonic side survives. This is deliberate.
 - There are no other victory conditions for angels or demons (no score comparison, no
   "kill Hyborem"). The reason to summon the angels is to fight the demons. Because players
   choose whether to play those civilizations, the design does not need to balance their
   chances of winning.
+
+## The lifeboats within reach
+
+The owner's ruling, 2026-12-13. The Tower, the Altar and the culture lifeboat were still priced
+as FFH2's game-winning feats in a 690-turn game. Measured before the change (24 AI games, six
+civilizations, Small map, Quick, seeds 1-24; the AI pursues none of the three, so this is what
+the economy supports, not what a committed player reaches): the counter reached 100 between
+turns 140 and 180, Carcosa was the only lifeboat in every game, and the demonic side won 20.
+
+| | Needed (Small, Quick) | Reached |
+|---|---|---|
+| Tower of Mastery | 16 mana spheres, 14,700 research, 4,800 hammers | the best civilization held 7 spheres at 100; the map's deposits (13-17 on 12 maps) hold 7-11 of the 16 |
+| Final Altar | 6 Great Prophets, 38,300 research, 2,680 hammers | the median civilization had made 2 great people of any kind at 100, and its whole research at the end was 19,600 |
+| Legendary city at 100 | 25,000 culture in one city | the world's best city was below 2,500 in 20 of 24 games |
+
+What changed (first values, priced against Hyborem's Contract; none has been played):
+
+- **The lesser towers need any one of their four spheres,** not all four (FFH2's rule, which
+  fixed spheres made impossible: docs/PORTING.md, "Fixed mana resources"). A palace covers two
+  or three of the four towers, so the rest comes from a deposit, a trade or a conquest. 300
+  hammers each (was 800).
+- **The Tower of Mastery** needs Arcane Lore (was Strength of Will) and 1,200 hammers (was 4,000).
+- **The Altar has three stages** (was seven): the Altar and the Consecrated altar (Priesthood),
+  each made by a Great Prophet, and the final altar, built with 1,200 hammers (was 4,000) at
+  Righteousness (was Omniscience). The Anointed, Blessed, Divine and Exalted stages are gone.
+- **The Tower of Mastery gives one of every mana sphere** (the 17 with a node: the towers' 16
+  and Metamagic, not Ice), as a building's free resource does: in its city, and so wherever the
+  city's trade network reaches. The owner: "decent, but not wildly op, still worth building as
+  a lifeboat you own." A captured Tower is destroyed, so the mana is its builder's only.
+- **The final Altar keeps its effects** (a golden age, +3 happiness in every city, +3 hammers
+  from every Priest and Great Prophet specialist, three Priest slots, +14 experience for new
+  disciples, Blessed, +8 culture), and the Consecrated altar those of FFH2's fourth stage.
+- **The culture lifeboat's floor is Influential** (was Legendary). Four of the 24 games had an
+  Influential city at 100 with nobody trying; with anyone trying the floor is met and the
+  lifeboat goes to the most cultured city. The floor is the value least sure: to be set after
+  games with a civilization on culture from the start.
+- **No cultural victory.**
 
 ## Vassals
 
@@ -146,8 +187,8 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
   suited to holding one city if they do not.
 - **The Illians.** Auric's ascension is a military event. It helps take a lifeboat and is not
   a lifeboat itself.
-- **Culture civilizations** (the Kuriotates, the Sidar and others) win outright before 100, or
-  hold the most legendary city after.
+- **Culture civilizations** (the Kuriotates, the Sidar and others) race for the most cultured
+  city at 100 and hold it after.
 - **Naval powers.** Carcosa rises from the sea, so it is coastal.
 - **Religion spreaders** have no route of their own: the religious victory is gone.
 - **Wide empires.** Owning much of the map wins by domination before 100. After 100 it is only
@@ -171,7 +212,10 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
   holders win.
 - **Holding a lifeboat for the last ten turns,** or a hidden end to the timer, against the
   last-turn capture.
-- **The legendary lifeboat passing to the next legendary city** when razed.
+- **The culture lifeboat passing to the next most cultured city** when razed.
+- **The cultural victory before 100** (three Legendary cities; dropped 2026-12-13): out of
+  reach by a factor of ten once the counter reached 100 by turn 300, and a solitary win of the
+  kind the lifeboats replaced.
 - **The Tower and the Altar as outright victories** before 100.
 - **A religious lifeboat** (a holy city whose faith reaches a share of the world).
 - **Special angel and demon conditions:** the Mercurians winning by killing Hyborem and
@@ -201,9 +245,15 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 1. **The AI** plays the ending after 100 (docs/AI.md, "The Armageddon ending"). Not done: it
    does not prepare before 100, does not build the Tower or the Altar for their lifeboats
    (docs/AI.md's rule that it does not pursue them was written when they were solitaire
-   victories and needs the owner's revision), never completes Hyborem's Contract, and does not
-   cross the sea for a lifeboat it has no land route to.
-2. **The bonuses of the Tower and the Altar:** what they are.
+   victories and needs the owner's revision), does not raise a city's culture for the culture
+   lifeboat (its culture pursuit was the cultural victory's and is silent without it), never
+   completes Hyborem's Contract, and does not cross the sea for a lifeboat it has no land route
+   to. Its Great Prophets build only shrines, never an Altar stage.
+2. **The bonuses of the Tower and the Altar:** ruled 2026-12-13 ("The lifeboats within
+   reach"). Still open: a wonder finished after 100 costs no +20 (the counter no longer moves),
+   so the bonus is the only reason to finish one earlier. Considered for the Tower and not
+   taken: a gate from its city to every mana deposit on the map; a strike on the enemy's rear
+   row before every battle of its owner's.
 3. **Hyborem's Contract:** ruled (see Winning). Its cost of 800 is a first value.
 4. **Carcosa's bridges:** built as up to four, one tile wide, to the nearest landmasses of 20
    tiles or more within 8 tiles; ships pass through a bridge tile. Narrow bridges favour the

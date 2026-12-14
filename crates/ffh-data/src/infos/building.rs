@@ -301,6 +301,10 @@ pub struct BuildingInfo {
     /// This game's (docs/ARMAGEDDON_ENDING.md): completing it adds to the Armageddon counter and
     /// makes its city a lifeboat (the Tower of Mastery, the final Altar of the Luonnotar).
     pub lifeboat: bool,
+    /// This game's (docs/ARMAGEDDON_ENDING.md, "The Tower's bonus"): gives its city one of every
+    /// mana sphere, as `free_bonus` gives one resource (the 17 spheres with a node, so not Ice:
+    /// `ffh_core::mana::mana_nodes`). The Tower of Mastery.
+    pub free_mana_spheres: bool,
     pub nuke_immune: bool,
     /// C++ `isPrereqReligion()` (named apart from the religion [`Self::prereq_religion`]).
     pub is_prereq_religion: bool,
@@ -351,7 +355,7 @@ pub struct BuildingInfo {
     /// slots, `None`-filled.
     pub prereq_and_techs: Vec<Option<TechType>>,
     /// C++ `getPrereqOrBonuses(i)`, XML `<PrereqBonuses>`: `NUM_BUILDING_PREREQ_OR_BONUSES`
-    /// (5) slots, `None`-filled.
+    /// (5) slots, `None`-filled. Any one of them in the city is enough (FFH2 required them all).
     pub prereq_or_bonuses: Vec<Option<BonusType>>,
     /// C++ `getProductionTraits(i)`: production modifier (%) for players with the trait.
     pub production_traits: IdxVec<TraitType, i32>,
@@ -478,6 +482,7 @@ pub fn read_building(rd: &Rd) -> BuildingInfo {
         building_only_healthy: rd.bool("building_only_healthy"),
         never_capture: rd.bool("never_capture"),
         lifeboat: rd.bool("lifeboat"),
+        free_mana_spheres: rd.bool("free_mana_spheres"),
         nuke_immune: rd.bool("nuke_immune"),
         is_prereq_religion: rd.bool("is_prereq_religion"),
         center_in_city: rd.bool("center_in_city"),

@@ -108,11 +108,7 @@ impl Game {
         }
         let altars: Vec<Option<BuildingType>> = [
             "BUILDING_ALTAR_OF_THE_LUONNOTAR",
-            "BUILDING_ALTAR_OF_THE_LUONNOTAR_ANOINTED",
-            "BUILDING_ALTAR_OF_THE_LUONNOTAR_BLESSED",
             "BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED",
-            "BUILDING_ALTAR_OF_THE_LUONNOTAR_DIVINE",
-            "BUILDING_ALTAR_OF_THE_LUONNOTAR_EXALTED",
             "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL",
         ]
         .iter()

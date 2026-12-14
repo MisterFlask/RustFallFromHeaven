@@ -458,7 +458,7 @@ persist_struct!(PackedCity { name, origin, population, buildings });
 
 persist_struct!(Doom { dealt, slots });
 use crate::armageddon::{Armageddon, Lifeboat, LifeboatKind};
-persist_enum!(LifeboatKind { 0 => Carcosa, 1 => Wonder, 2 => Legendary });
+persist_enum!(LifeboatKind { 0 => Carcosa, 1 => Wonder, 2 => Culture });
 persist_struct!(Lifeboat { kind, building, plot, razed });
 persist_struct!(Armageddon { lifeboats, began, timer, bridges, hyborem_done });
 persist_enum!(AreaEffectKind { 0 => Blizzard, 1 => Storm, 2 => Fog, 3 => PillarOfDawn, 4 => RagingSeas });

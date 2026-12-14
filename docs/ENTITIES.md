@@ -101,7 +101,8 @@ Elder Council; land units fight formation battles with stat sheets (docs/ENGAGEM
 sphere damage spells are battle spells (2026-11-05); summons are bound to their casters and join
 their battles, and the aura spells are never cast (2026-12-08); routes replaced trade routes
 (docs/TRADE.md); the Tower of Mastery and the Altar of the Luonnotar win nothing (2026-12-06,
-lifeboat wonders); crime is gone; missionaries go abroad and the AIs vote in the councils
+lifeboat wonders; within reach since 2026-12-13: one mana for each lesser tower, three altar
+stages, no cultural victory, docs/ARMAGEDDON_ENDING.md); crime is gone; missionaries go abroad and the AIs vote in the councils
 (`e7e43789`, 2026-10-22, just after `dd4bd0f`); the warships play every ship that is not a
 transport, worker or explorer (2026-11-10/11, `warships.rs`, docs/NAVAL.md); and land units have
 no strength (2026-11-21, docs/UNIT_STATS.md): the AI's unit power reads attack and defense
@@ -174,10 +175,10 @@ Buy a Slave, Sing, Taunt, Sprint, Hide, Split Commander, Promote Settlement, Ope
 (building) spells, the crews and Flesh Golem growth.
 
 **Missions the AI never issues.** The only construct order is a great person's shrine: the Academy
-(Great Sage), the Command Post, the six Altar of the Luonnotar stages before the final one, the
+(Great Sage), the Command Post, the two Altar of the Luonnotar stages before the final one, the
 animal cages and pens (so the Grand Menagerie) and the Freak Show are never built. No trade
-missions, no hurrying but a Great Engineer's wonder rush, no pillage, no great works but the Great
-Bard's for a cultural victory, no missionaries abroad, no voting (no Council resolution ever passes
+missions, no hurrying but a Great Engineer's wonder rush, no pillage, no great works (the Great
+Bard's was for the cultural victory, gone since 2026-12-13), no missionaries abroad, no voting (no Council resolution ever passes
 among AIs: the Smugglers' Port and the Gambling Ring never come). Since `e7e43789` (2026-10-22)
 missionaries go abroad (`units::abroad_religion`, `production::abroad_targets`) and the AIs vote
 and propose (`council.rs`); a leader with the Raiders trait (`traits.rs`), a crusade
@@ -427,7 +428,9 @@ experience, promotions, summons, siege effects, terrain, free units). A building
    `civs::unique_casters`, the Grigori's Infirmary (see Units: production).
 3. **Victory pursuit** (`victory::production`): for a cultural victory, culture buildings and
    wonders in the cities nearest legendary (by `building_culture`: flat culture and culture %
-   only), else the culture process. The code also has branches for the Tower of Mastery (the five
+   only), else the culture process; silent since 2026-12-13, when the cultural victory was
+   dropped (`culture_eta` estimates nothing), until the AI is taught to raise a city for the
+   culture lifeboat. The code also has branches for the Tower of Mastery (the five
    towers) and the Altar of the Luonnotar (the final altar); `victory::plan_ours` dropped them
    (`3041631`, the owner's decision, 2026-10-21: solitaire victories), and since 2026-12-06 neither
    is a victory (docs/ARMAGEDDON_ENDING.md: lifeboat wonders), so `tower_eta` and `altar_eta`

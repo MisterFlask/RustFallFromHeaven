@@ -1401,8 +1401,8 @@ impl Cai {
         let d = g.d;
         let mut enemy: Option<PlayerId> = None;
         let tower = d.t::<BuildingClassType>("BUILDINGCLASS_TOWER_OF_MASTERY");
-        let altar_divine = d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR_DIVINE");
-        let altar_exalted = d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR_EXALTED");
+        // FFH2's Divine and Exalted stages are gone: the last prophet stage stands for them.
+        let altar_consecrated = d.t::<BuildingType>("BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED");
         let evil = Some(d.t::<AlignmentType>("ALIGNMENT_EVIL"));
         let ashen_veil = Some(d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"));
         let civ_is = |g: &Game, pl: PlayerId, name: &str| g.player_get_civilization_type(pl) == Some(d.t::<CivilizationType>(name));
@@ -1426,7 +1426,7 @@ impl Cai {
                             g.cf_start_war(p, p2, WarPlanType::WARPLAN_TOTAL);
                         }
                     }
-                    if g.player_get_num_building(p2, altar_divine) > 0 || g.player_get_num_building(p2, altar_exalted) > 0 {
+                    if g.player_get_num_building(p2, altar_consecrated) > 0 {
                         if g.players[p].alignment == evil {
                             if g.team_get_at_war_count(team, true) == 0 {
                                 g.cf_start_war(p, p2, WarPlanType::WARPLAN_TOTAL);

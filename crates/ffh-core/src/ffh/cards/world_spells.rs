@@ -559,13 +559,9 @@ fn spell_transmutation_charter(g: &mut Game, caster: UnitId, _call: &PyCall) {
 // Luonnotar's final stage) nor an earlier stage of the Altar.
 
 /// The Altar of the Luonnotar's stages (the last one has the victory threshold).
-const ALTAR_STAGES: [&str; 7] = [
+const ALTAR_STAGES: [&str; 3] = [
     "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR",
-    "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR_ANOINTED",
-    "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR_BLESSED",
     "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR_CONSECRATED",
-    "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR_DIVINE",
-    "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR_EXALTED",
     "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR_FINAL",
 ];
 

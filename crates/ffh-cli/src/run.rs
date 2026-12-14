@@ -915,7 +915,7 @@ mod tests {
             r#"{"seed": 3, "opponents": 3, "world": "WORLDSIZE_TINY"}"#,
             r#"{"seed": 5, "opponents": 2, "world": "WORLDSIZE_DUEL", "civ": "CIVILIZATION_SHEAIM", "speed": "GAMESPEED_QUICK",
                 "handicap": "HANDICAP_MONARCH", "climate": "CLIMATE_ARID", "sea_level": "SEALEVEL_HIGH",
-                "options": ["GAMEOPTION_RAGING_BARBARIANS"], "disabled_victories": ["VICTORY_CULTURAL"], "max_turns": 300}"#,
+                "options": ["GAMEOPTION_RAGING_BARBARIANS"], "disabled_victories": ["VICTORY_DOMINATION"], "max_turns": 300}"#,
             r#"{"seed": 7, "opponents": 2, "world": "WORLDSIZE_DUEL", "leader": "LEADER_SABATHIEL"}"#,
         ];
         for setup in setups {

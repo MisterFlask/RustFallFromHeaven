@@ -2083,10 +2083,13 @@ pub fn mana(dir: &Path) -> Result<Json, String> {
 }
 
 /// `stage armageddon` (docs/ARMAGEDDON_ENDING.md): a duel (seed 11, turn 4, the Sheaim: the
-/// demonic side, so their cities show Raze city) where the human's capital is legendary and has
-/// a second city beside it, and the counter has just reached 100: Armageddon under way, Carcosa
-/// risen, the capital locked as the most legendary city. `capital` and `second` are the human's
-/// cities, `carcosa` Carcosa's tile.
+/// demonic side, so their cities show Raze city) where the human's capital has Influential culture
+/// (the culture lifeboat's floor) and a second city beside it, and the counter has just reached
+/// 100: Armageddon under way, Carcosa risen, the capital locked as the most cultured city. The
+/// human knows the techs of the Tower of Mastery and of the four lesser towers, so the capital's
+/// production list shows all five: the lesser towers whose mana it has, and the others and the
+/// Tower of Mastery refused.
+/// `capital` and `second` are the human's cities, `carcosa` Carcosa's tile.
 pub fn armageddon(dir: &Path) -> Result<Json, String> {
     let d = ffh_data::global();
     let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_SHEAIM"))?;
@@ -2094,6 +2097,10 @@ pub fn armageddon(dir: &Path) -> Result<Json, String> {
     let g = &mut s.g;
     let capital = g.players[h].capital_city.ok_or("no capital")?;
     let (cx, cy) = (g.cities[capital].x, g.cities[capital].y);
+    let team = g.players[h].team;
+    for t in ["TECH_ARCANE_LORE", "TECH_ALTERATION", "TECH_DIVINATION", "TECH_NECROMANCY", "TECH_ELEMENTALISM"] {
+        g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(h), false, false);
+    }
     let site = g
         .map
         .plot_ids()
@@ -2105,8 +2112,8 @@ pub fn armageddon(dir: &Path) -> Result<Json, String> {
         .ok_or("no site for a second city")?;
     let ((sx, sy), _) = site;
     let second = g.player_init_city(h, sx, sy, true, true);
-    let legendary = g.culture_threshold(d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY"));
-    g.city_set_culture(capital, h, legendary, true, true);
+    let floor = g.culture_threshold(d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));
+    g.city_set_culture(capital, h, floor, true, true);
     g.global_counter = g.global_counter_limit;
     g.armageddon_do_turn();
     if !g.armageddon_began() {
@@ -2114,7 +2121,7 @@ pub fn armageddon(dir: &Path) -> Result<Json, String> {
     }
     let carcosa = g.armageddon.lifeboats.iter().find(|l| l.kind == ffh_core::armageddon::LifeboatKind::Carcosa).map(|l| g.map.xy(l.plot)).ok_or("Carcosa did not rise")?;
     if !g.city_is_lifeboat(capital) {
-        return Err("the legendary capital is no lifeboat".into());
+        return Err("the most cultured city, the capital, is no lifeboat".into());
     }
     let paths = s.save("armageddon").map_err(|e| format!("save: {e:?}"))?;
     Ok(crate::jobj! { "stage" => "armageddon", "save" => paths.save.display().to_string(), "capital" => capital, "second" => second, "carcosa" => crate::jarr![carcosa.0, carcosa.1], "turn" => s.g.game_turn() })

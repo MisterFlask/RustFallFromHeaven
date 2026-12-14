@@ -7,7 +7,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | [City buildings](#city-buildings) | 68 | 3 | 50 | 12 | 2 | 1 |  |
 | [World wonders](#world-wonders) | 30 |  | 10 | 12 | 6 | 2 |  |
 | [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 |  | 5 | 3 | 1 | 4 | 21 |
-| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 38 | 9 |  | 5 | 2 | 13 | 9 |
+| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 9 |  | 5 | 2 | 9 | 9 |
 | [Projects and rituals](#projects-and-rituals) | 18 | 2 |  |  | 4 | 12 |  |
 
 **Currency (2026-12-10, `cc57295`).** Current at `cc57295`: the list of entries (Hyborem's
@@ -1495,24 +1495,24 @@ Sentry are invisible. Its five favouring leaders build it for the bonus.
 ## National wonders and limited buildings
 
 ### Altar of the Luonnotar (final) (`BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL`)
-*National wonder, lifeboat wonder · 4000 hammers · Omniscience, the Exalted altar in the city ·
-good and neutral civilizations only · never captured*
+*National wonder, lifeboat wonder · 1200 hammers · Righteousness, the Consecrated altar in the
+city · good and neutral civilizations only · never captured*
 
-**What it does.** The seventh and last stage of the altar, built with hammers where the six stages
-made by Great Prophets stand; it replaces the Exalted altar. Since 2026-12-06 it wins nothing
+**What it does.** The third and last stage of the altar, built with hammers where the two stages
+made by Great Prophets stand; it replaces the Consecrated altar. Since 2026-12-06 it wins nothing
 (docs/ARMAGEDDON_ENDING.md): its completion raises the Armageddon counter by 20, and its city is a
 lifeboat once the counter reaches 100. Its own effects: a golden age, +3 happiness in all cities, +3 hammers
 from every Priest and Great Prophet specialist, three Priest slots, +14 experience for new
 disciple units and Blessed (+1 holy strength, +20% against demons, lost in combat) for units
 trained in or entering the city; +8 culture.
 
-**Playing it well.** A good or neutral civilization's lifeboat: it needs six Great
-Prophets spent on the stages (each after its tech: Mysticism, Philosophy, Priesthood, Fanaticism,
-Righteousness), then Omniscience and 4000 hammers in that one city. Pick a high-production holy or
+**Playing it well.** A good or neutral civilization's lifeboat: it needs two Great
+Prophets spent on the stages (the second after Priesthood), then Righteousness and 1200 hammers in
+that one city (until 2026-12-13: six prophets, Omniscience and 4000 hammers). Pick a high-production holy or
 temple city for it early, run Priests there, and defend it: a captured altar is destroyed.
 
 **AI: Unused.** With no Altar victory `victory::altar_eta` estimates nothing, so
-`victory::production` never asks for it and no rival's altar is a target for it; the six stages
+`victory::production` never asks for it and no rival's altar is a target for it; the two stages
 need Great Prophets, which build only shrines (`units::great_person_build`). Once the counter
 reaches 100, its city is a lifeboat like any other for `ending.rs`.
 
@@ -1802,16 +1802,17 @@ itself), and no code places it far from the capital.
 **AI: Not an AI choice.** As the Amurite Palace.
 
 ### Tower of Alteration (`BUILDING_TOWER_OF_ALTERATION`)
-*National wonder, Tower of Mastery piece · 800 hammers · Alteration; Body, Life, Enchantment and
-Nature mana all connected to the city · every civilization · never captured*
+*National wonder, Tower of Mastery piece · 300 hammers · Alteration; Body, Life, Enchantment, or
+Nature mana in the city · every civilization · never captured*
 
 **What it does.** Its owner's units resist spells 20% better, and enemy units resist its spells 20%
-less. One of the four towers the Tower of Mastery needs. (The four are in Civ4's "any of" resource list, which
-FfH's rules read as "all of".)
+less. One of the four towers the Tower of Mastery needs. Any one of its four manas is enough (since
+2026-12-13; FFH2 required all four, 16 for the four towers, which fixed spheres made impossible:
+docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach").
 
 **Playing it well.** A must for a caster civilization fighting other casters, and a step toward the
-Tower of Mastery. The four manas are the work: convert raw nodes with adepts and trade for the
-rest.
+Tower of Mastery. A palace's mana covers two or three of the four towers; the rest takes a
+deposit, a trade or a conquest.
 
 **AI: Unused.** Nothing the generic value reads is on it (value 0), and the Tower of Mastery is
 never the AI's goal any more (`victory::plan_ours`, commit `3041631`), so `victory::production`
@@ -1819,37 +1820,38 @@ never builds it. With no Tower of Mastery victory since 2026-12-06, `victory::to
 estimates nothing and no rival's towers are targets for it; a captured tower is destroyed.
 
 ### Tower of Divination (`BUILDING_TOWER_OF_DIVINATION`)
-*National wonder, Tower of Mastery piece · 800 hammers · Divination; Law, Sun, Spirit and Mind
-mana all connected · every civilization · never captured*
+*National wonder, Tower of Mastery piece · 300 hammers · Divination; Law, Sun, Spirit, or Mind
+mana in the city · every civilization · never captured*
 
 **What it does.** One free technology when completed; one of the four towers the Tower of Mastery
 needs.
 
-**Playing it well.** The free tech pays back part of its cost; build it when the four manas line
-up, usually on the way to the Tower of Mastery.
+**Playing it well.** The free tech pays back more than its cost; build it as soon as one of its
+manas is in the city.
 
 **AI: Unused.** As the Tower of Alteration: value 0, never a goal.
 
 ### Tower of Mastery (`BUILDING_TOWER_OF_MASTERY`)
-*National wonder, lifeboat wonder · 4000 hammers · Strength of Will, the four lesser towers ·
+*National wonder, lifeboat wonder · 1200 hammers · Arcane Lore, the four lesser towers ·
 every civilization · never captured*
 
 **What it does.** Since 2026-12-06 it wins nothing (docs/ARMAGEDDON_ENDING.md: there is no Tower
 of Mastery victory). Its completion raises the Armageddon counter by 20, and its city is a
-lifeboat once the counter reaches 100. It has no other effect (the brief's bonuses for it are not
-built yet).
+lifeboat once the counter reaches 100. Since 2026-12-13 it gives its owner one of every mana
+sphere (the 17 with a node, not Ice), lost with the Tower.
 
-**Playing it well.** A magic empire's lifeboat: sixteen manas for the four towers, 3200 hammers for
-them and 4000 for this one in the best city. It brings Armageddon 20 points nearer; build it when
-you can hold its city through the ending's timer.
+**Playing it well.** A magic empire's lifeboat: one mana of each tower's four, 1200 hammers for
+the four towers and 1200 for this one in the best city (until 2026-12-13: sixteen manas, 3200 and
+4000 hammers, Strength of Will). It brings Armageddon 20 points nearer; build it when you can
+hold its city through the ending's timer.
 
-**AI: Unused.** Value 0 (the lifeboat flag is not read), and with no Tower of Mastery victory
+**AI: Unused.** Value 0 (neither the lifeboat flag nor the free mana is read), and with no Tower of Mastery victory
 `victory::tower_eta` estimates nothing, so no AI builds it or targets a rival's towers for it. Once
 the counter reaches 100, its city is a lifeboat like any other for `ending.rs`.
 
 ### Tower of Necromancy (`BUILDING_TOWER_OF_NECROMANCY`)
-*National wonder, Tower of Mastery piece · 800 hammers · Necromancy; Chaos, Death, Entropy and
-Shadow mana all connected · every civilization · never captured*
+*National wonder, Tower of Mastery piece · 300 hammers · Necromancy; Chaos, Death, Entropy, or
+Shadow mana in the city · every civilization · never captured*
 
 **What it does.** Provides one Death mana, and every undead unit of its owner, existing and new,
 gets Strong (+1 strength and defense). One of the four towers. (Its help also promises five more
@@ -1861,8 +1863,8 @@ skeleton and spectre adds up.
 **AI: Valued.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our undead (now and later). How often a tower is built now is not measured.
 
 ### Tower of the Elements (`BUILDING_TOWER_OF_THE_ELEMENTS`)
-*National wonder, Tower of Mastery piece · 800 hammers · Elementalism; Earth, Fire, Air and Water
-mana all connected · every civilization · never captured*
+*National wonder, Tower of Mastery piece · 300 hammers · Elementalism; Earth, Fire, Air, or Water
+mana in the city · every civilization · never captured*
 
 **What it does.** Summons one permanent elemental (air, earth, fire or water at random) in the
 city with the Held promotion, and every elemental of its owner, existing and new, gets Strong (+1
@@ -1904,7 +1906,7 @@ gets an Academy only from the event, whose choice values any building without a 
 flat 300 gold (`events::building_value`, `SPECIAL_BUILDING_VALUE`), not by its research.
 
 ### Altar of the Luonnotar (`BUILDING_ALTAR_OF_THE_LUONNOTAR`)
-*Altar stage 1 of 7 · made by a Great Prophet · good and neutral civilizations · one per player ·
+*Altar stage 1 of 3 · made by a Great Prophet · good and neutral civilizations · one per player ·
 never captured*
 
 **What it does.** The first stage of the Altar of the Luonnotar (a lifeboat wonder since 2026-12-06, no longer a victory): a Great Prophet spends
@@ -1912,8 +1914,8 @@ itself to found it in a city. +2 culture, a Priest slot, +2 experience for new d
 later stage, built by another Great Prophet in the same city, replaces it, and once a later stage
 exists the earlier ones can no longer be built.
 
-**Playing it well.** Only worth starting if you mean to finish: six Great Prophets and the final
-4000 hammers. Choose the city once (a high-production temple city that is safe), because each
+**Playing it well.** Only worth starting if you mean to finish: two Great Prophets and the final
+1200 hammers. Choose the city once (a high-production temple city that is safe), because each
 stage needs the one before in the same city. The stages themselves give modest culture and
 happiness along the way.
 
@@ -1921,49 +1923,16 @@ happiness along the way.
 `HolyCity` and `GlobalReligionCommerce`); the altar has neither, and `victory::plan_ours` no longer
 pursues the Altar victory (commit `3041631`). No AI ever founds it.
 
-### Altar of the Luonnotar (anointed) (`BUILDING_ALTAR_OF_THE_LUONNOTAR_ANOINTED`)
-*Altar stage 2 · made by a Great Prophet · Mysticism, the first altar in the city*
-
-**What it does.** As the first altar, one stage further: +3 culture, +1 happiness in the city, a
-Priest slot, +4 experience for new disciples. **Playing it well.** The second Great Prophet of the
-plan.
-
-**AI: Unused.** As the Altar of the Luonnotar.
-
-### Altar of the Luonnotar (blessed) (`BUILDING_ALTAR_OF_THE_LUONNOTAR_BLESSED`)
-*Altar stage 3 · made by a Great Prophet · Philosophy, the anointed altar in the city*
-
-**What it does.** +4 culture, +1 happiness in all cities, +1 hammer from Priests and Great
-Prophets in all cities, a Priest slot, +6 experience for new disciples, a Great Prophet point, and
-Blessed (+1 holy strength, +20% against demons, lost in combat) for units trained in or entering
-the city. **Playing it well.** From here the altar starts paying for itself: empire-wide happiness
-and Blessed troops from the altar city.
-
-**AI: Unused.** As the Altar of the Luonnotar.
-
 ### Altar of the Luonnotar (consecrated) (`BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED`)
-*Altar stage 4 · made by a Great Prophet · Priesthood, the blessed altar in the city*
+*Altar stage 2 of 3 · made by a Great Prophet · Priesthood, the first altar in the city*
 
-**What it does.** As the blessed altar with +5 culture, +2 happiness in all cities, two Priest
-slots and +8 experience for new disciples. **Playing it well.** Keep the Great Prophet flow going.
-
-**AI: Unused.** As the Altar of the Luonnotar.
-
-### Altar of the Luonnotar (divine) (`BUILDING_ALTAR_OF_THE_LUONNOTAR_DIVINE`)
-*Altar stage 5 · made by a Great Prophet · Fanaticism, the consecrated altar in the city*
-
-**What it does.** As the consecrated altar with +6 culture, +2 hammers from Priests and Great
-Prophets in all cities and +10 experience for new disciples. **Playing it well.** The Priests'
-hammers now make the altar city a production city as well.
-
-**AI: Unused.** As the Altar of the Luonnotar.
-
-### Altar of the Luonnotar (exalted) (`BUILDING_ALTAR_OF_THE_LUONNOTAR_EXALTED`)
-*Altar stage 6 · made by a Great Prophet · Righteousness, the divine altar in the city*
-
-**What it does.** As the divine altar with +7 culture, +3 happiness in all cities and +12
-experience for new disciples; it is what the final altar needs. **Playing it well.** The last
-prophet: from here it is Omniscience and 4000 hammers, so the city's production decides the race.
+**What it does.** Replaces the first altar: +5 culture, +2 happiness in all cities, +1 hammer from
+Priests and Great Prophets in all cities, two Priest slots, +8 experience for new disciples, a
+Great Prophet point, and Blessed (+1 holy strength, +20% against demons, lost in combat) for units
+trained in or entering the city. It is what the final altar needs. (Until 2026-12-13 it was the
+fourth of seven stages; the Anointed, Blessed, Divine and Exalted stages are gone.)
+**Playing it well.** The second and last prophet: from here it is Righteousness and 1200 hammers,
+and the altar already pays in happiness and Blessed troops.
 
 **AI: Unused.** As the Altar of the Luonnotar; with no Altar victory `victory::altar_eta`
 estimates nothing.

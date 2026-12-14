@@ -145,7 +145,6 @@ fn plot_train_text(g: &Game, c: CityId, unit: UnitType, r: PlotTrainRefusal) -> 
 
 /// Why city `c` cannot construct `building` ([`Game::city_construct_refusal`]).
 pub fn construct_refusal_text(g: &Game, c: CityId, building: BuildingType, r: ConstructRefusal) -> String {
-    let _ = building;
     match r {
         ConstructRefusal::Outpost => "The city is an outpost.".to_string(),
         ConstructRefusal::Player(r) => player_construct_text(g, c, r),
@@ -169,7 +168,17 @@ pub fn construct_refusal_text(g: &Game, c: CityId, building: BuildingType, r: Co
         ConstructRefusal::NationalWonders { have, max } => format!("National wonders in this city: {have} of {max}."),
         ConstructRefusal::Buildings { have, max } => format!("Buildings in this city: {have} of {max}."),
         ConstructRefusal::HolyCity(r) => format!("Only in the holy city of {}.", n(g, r)),
-        ConstructRefusal::Bonus(b) | ConstructRefusal::OrBonus(b) => format!("Requires {} in this city.", n(g, b)),
+        ConstructRefusal::Bonus(b) => format!("Requires {} in this city.", n(g, b)),
+        ConstructRefusal::OrBonus => {
+            let names: Vec<String> = g.d.buildings[building].prereq_or_bonuses.iter().flatten().map(|&b| n(g, b)).collect();
+            let list = match names.as_slice() {
+                [] => String::new(),
+                [one] => one.clone(),
+                [a, b] => format!("{a} or {b}"),
+                [rest @ .., last] => format!("{}, or {last}", rest.join(", ")),
+            };
+            format!("Requires {list} in this city.")
+        }
         ConstructRefusal::MaxLatitude { have, max } => format!("Latitude: {have}; at most {max}."),
         ConstructRefusal::MinLatitude { have, min } => format!("Latitude: {have}; at least {min}."),
         ConstructRefusal::Building(b) => format!("Requires {} in this city.", n(g, b)),

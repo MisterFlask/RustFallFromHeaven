@@ -95,6 +95,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         doom_sight,
         // ---- the Armageddon ending (docs/ARMAGEDDON_ENDING.md) ----
         lifeboat,
+        free_mana_spheres,
         // ---- the cards (docs/CARDS.md) ----
         train_units,
         free_bonus_choices,
@@ -520,6 +521,9 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
             h.push_str(NEWLINE);
             h.push_str(&format!("[ICON_BULLET]{:+}{} per 10 points of the Armageddon counter", v, COMMERCE_ICONS[i]));
         }
+    }
+    if *free_mana_spheres {
+        add(&mut h, "TXT_KEY_BUILDING_FREE_MANA_SPHERES", &[]);
     }
     // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): the rule is the keyword's reminder.
     if *lifeboat {
@@ -1049,13 +1053,15 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     if let Some(x) = *prereq_and_bonus {
         add_req(&mut h, "TXT_KEY_UNIT_REQUIRES_STRING", &[Arg::S(&highlight(&display(d, x)))]);
     }
-    // FfH: every one of these resources ("and"; BtS asks for one of them). C++ builds the list
-    // aside and writes it after the trait.
+    // Any one of these resources ("or"; FFH2 asked for every one). C++ builds the list aside
+    // and writes it after the trait.
     let mut bonuses = String::new();
-    let mut first = true;
-    for &x in prereq_or_bonuses.iter().flatten() {
-        list_help(&mut bonuses, &requires, &highlight(&display(d, x)), &and, first);
-        first = false;
+    let names: Vec<String> = prereq_or_bonuses.iter().flatten().map(|&x| highlight(&display(d, x))).collect();
+    match names.as_slice() {
+        [] => {}
+        [one] => bonuses.push_str(&format!("{requires}{one}")),
+        [a, b] => bonuses.push_str(&format!("{requires}{a}{or}{b}")),
+        [rest @ .., last] => bonuses.push_str(&format!("{requires}{},{or}{last}", rest.join(", "))),
     }
     if let Some(t) = *prereq_trait {
         add_req(&mut h, "TXT_KEY_UNIT_REQUIRES_STRING", &[Arg::S(&highlight(&display(d, t)))]);
@@ -1174,7 +1180,9 @@ mod tests {
         says("BUILDING_DEMONS_ALTAR", &["Requires the Ashen Veil state religion", "Requires Temple of the Veil", "Allows you to sacrifice"]);
         // A coastal building, a lifeboat's, a civilization's own.
         says("BUILDING_HARBOR", &["+50% pay of the [KW=KEYWORD_ROUTE]route[\\KW] from this city.", "Requires a coastal city (water of at least 10 tiles)"]);
-        says("BUILDING_TOWER_OF_MASTERY", &["Its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\\KW]", "Requires Tower of Alteration (1 Total)"]);
+        says("BUILDING_TOWER_OF_MASTERY", &["Its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\\KW]", "Requires Tower of Alteration (1 Total)", "Requires Arcane Lore", "Provides 1 of every mana sphere except Ice"]);
+        // A lesser tower: any one of its four manas.
+        says("BUILDING_TOWER_OF_NECROMANCY", &["Requires Chaos Mana, Death Mana, Entropy Mana, or Shadow Mana"]);
         says("BUILDING_ADVENTURERS_GUILD", &["Unique Building for Grigori"]);
         says("BUILDING_HARBOR_LANUN", &["Unique Building for Lanun", "Replaces Harbor"]);
         // A unique building's units are its civilization's: the Luchuirp's Training Yard trains
@@ -1284,8 +1292,8 @@ mod tests {
             "Requires a coastal city (water of at least 20 tiles) or a river",
             "Requires at least 2 Teams",
             "Requires Writing and Mathematics",
-            // C++ order: the trait, then the resources it built aside.
-            "Requires Industrious[NEWLINE]Requires Iron and Copper",
+            // C++ order: the trait, then the resources it built aside (any one of them).
+            "Requires Industrious[NEWLINE]Requires Iron or Copper",
             "Obsolete with Mathematics (Except defensive bonus)",
         ] {
             assert!(h.contains(part), "should say \"{part}\":\n{}", h.replace("[NEWLINE]", "\n"));

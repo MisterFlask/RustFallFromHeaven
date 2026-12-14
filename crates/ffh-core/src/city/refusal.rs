@@ -253,8 +253,8 @@ pub enum ConstructRefusal {
     MaxLatitude { have: i32, max: i32 },
     /// The city's latitude is below the building's minimum.
     MinLatitude { have: i32, min: i32 },
-    /// A resource of `prereq_or_bonuses` is not in the city (they are all required).
-    OrBonus(BonusType),
+    /// None of the building's `prereq_or_bonuses` is in the city (any one is enough).
+    OrBonus,
     /// The building required in the city is not there.
     Building(BuildingType),
     /// Another civilization's building (`prereq_civ`).

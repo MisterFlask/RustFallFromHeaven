@@ -5,8 +5,7 @@
 
 use std::sync::Arc;
 
-use ffh_ai::production::Choice;
-use ffh_ai::victory::{self, Goal};
+use ffh_ai::victory;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::mapscript::FractalMapScript;
@@ -72,81 +71,10 @@ fn late(g: &mut Game, turn: i32) {
     assert!(g.max_turns() > turn, "the game has a time limit after turn {turn}");
 }
 
-fn give_techs(g: &mut Game, p: PlayerId, targets: &[TechType]) {
-    let team = g.players[p].team;
-    // Prerequisites first (each target's path, cheapest first).
-    let mut path = victory::tech_path(g, team, targets);
-    path.sort_by_key(|&t| (g.d.techs[t].research_cost, t));
-    for t in path {
-        g.team_set_has_tech(team, t, true, Some(p), false, false);
-    }
-}
-
-/// The civ with the most cities (ties to the lower id).
-fn biggest(g: &Game) -> PlayerId {
-    g.civ_player_ids().filter(|&p| g.players[p].alive && !g.player_is_barbarian(p)).max_by_key(|&p| (g.players[p].cities.len(), std::cmp::Reverse(p))).unwrap()
-}
-
-// The Tower of Mastery and the Altar of the Luonnotar are no victories any more (lifeboats of the
-// Armageddon ending, docs/ARMAGEDDON_ENDING.md): the planner's tower and altar estimates find no
-// such victory and stay silent until the AI is taught the ending.
-
-#[test]
-fn culture_near_legendary_is_pursued() {
-    let mut g = founded(12, 120);
-    let p = biggest(&g);
-    assert!(g.players[p].cities.len() >= 3, "a civ with three cities (founded by hand)");
-    late(&mut g, 240);
-    // Drama: the culture slider can move.
-    let drama = g.d.t::<TechType>("TECH_DRAMA");
-    give_techs(&mut g, p, &[drama]);
-    assert!(g.player_is_commerce_flexible(p, CommerceType::COMMERCE_CULTURE));
-    let legendary = g.culture_threshold(g.d.t::<CultureLevelType>("CULTURELEVEL_LEGENDARY"));
-    let cities: Vec<CityId> = g.players[p].cities.iter().copied().take(3).collect();
-    for &c in &cities {
-        g.city_set_culture(c, p, legendary * 999 / 1000, false, false);
-    }
-    let plan = victory::plan(&g, p);
-    assert_eq!(plan.goal(), Some(Goal::Culture), "{}", victory::describe(&g, p, &plan));
-    // The cities nearest legendary make culture (a culture building, a wonder or the process).
-    for &c in &cities {
-        let choice = victory::production(&g, c, false).expect("culture production");
-        match choice {
-            Choice::Maintain(pr) => assert_eq!(g.d.processes[pr].base.type_, "PROCESS_CULTURE"),
-            Choice::Construct(b) => {
-                let info = &g.d.buildings[b];
-                let i = CommerceType::COMMERCE_CULTURE.idx();
-                assert!(info.commerce_change[i] + info.obsolete_safe_commerce_change[i] > 0 || info.commerce_modifier[i] > 0, "{}", info.base.type_);
-            }
-            other => panic!("{other:?}"),
-        }
-    }
-    // They keep two more defenders: the other civs will come for them.
-    for &c in &cities {
-        assert_eq!(victory::guard(&g, c), 2, "{}", g.cities[c].name);
-    }
-    for &c in &g.players[p].cities {
-        if !cities.contains(&c) {
-            assert_eq!(victory::guard(&g, c), 0);
-        }
-    }
-    // The empire puts commerce into culture, and the culture slider is not taken for a
-    // shortfall (research and culture count together: nothing is disbanded for it).
-    // (A treasury that pays for the slider: the empire the played turns leave may run a deficit
-    // that no slider pays, and then the culture slider rightly goes to the deficit.)
-    g.players[p].gold = 1000;
-    assert!(victory::culture_slider(&g, p) > 0);
-    ffh_ai::empire::manage(&mut g, p);
-    let culture = g.players[p].commerce_percent[CommerceType::COMMERCE_CULTURE.idx()];
-    assert!(culture > 0);
-    assert_eq!(ffh_ai::economy::spend_pct(&g, p), g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] + culture);
-    // Three legendary cities are the rules' victory.
-    for &c in &cities {
-        g.city_set_culture(c, p, legendary, false, false);
-    }
-    let v = g.d.t::<VictoryType>("VICTORY_CULTURAL");
-    assert_eq!(g.test_victory_team(v, g.players[p].team), (true, false));
-}
+// The Tower of Mastery, the Altar of the Luonnotar and the cultural victory are no victories any
+// more (the first two and the most cultured city are lifeboats of the Armageddon ending,
+// docs/ARMAGEDDON_ENDING.md): the planner's tower, altar and culture estimates find no such
+// victory and stay silent until the AI is taught to prepare for the ending.
 
 #[test]
 fn nothing_is_pursued_early_or_out_of_reach() {

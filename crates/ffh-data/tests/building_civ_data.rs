@@ -68,9 +68,9 @@ fn loads_without_warnings() {
 #[test]
 fn table_sizes() {
     assert_eq!(d().special_buildings.len(), 1);
-    assert_eq!(d().building_classes.len() - ffh_data::card_entry_count("building_classes"), 131);
-    // 170 FFH2 buildings.
-    assert_eq!(d().buildings.len() - ffh_data::card_entry_count("buildings"), 170);
+    assert_eq!(d().building_classes.len() - ffh_data::card_entry_count("building_classes"), 127);
+    // 170 FFH2 buildings, less four stages of the Altar of the Luonnotar.
+    assert_eq!(d().buildings.len() - ffh_data::card_entry_count("buildings"), 166);
     // 29 leader traits and 42 perk traits (docs/ROLLED_PERKS.md; applied by nothing).
     assert_eq!(d().traits.len() - ffh_data::card_entry_count("traits"), 29 + 42);
     assert_eq!(d().civilizations.len() - ffh_data::card_entry_count("civilizations"), 23);
@@ -216,7 +216,7 @@ fn tower_of_alteration_prereq_or_bonuses() {
         ]
     );
     assert_eq!(b.prereq_and_techs, vec![None, None, None]);
-    assert_eq!(b.production_cost, 800);
+    assert_eq!(b.production_cost, 300);
     assert_eq!(b.power_value, 8);
     assert_eq!(b.global_resist_enemy_modify, -20);
     assert_eq!(b.global_resist_modify, 20);

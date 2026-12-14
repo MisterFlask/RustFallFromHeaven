@@ -52,7 +52,10 @@ and the AI was only ever measured against itself.
   good/evil opposition, an attitude its leader's pride accepts), and agrees when asked. One being
   crushed in a war capitulates to the conqueror, whatever it thinks of it ("Vassal states" below).
 - **The AI does not pursue the Tower of Mastery or the Altar of the Luonnotar** (the owner's
-  decision, 2026-10-21: boring solitaire victories). It still stops a rival about to win one.
+  decision, 2026-10-21: boring solitaire victories; they are lifeboat wonders since 2026-12-06
+  and within reach since 2026-12-13, so the decision is due for the owner's revision:
+  docs/ARMAGEDDON_ENDING.md, Open, 1). Once the counter reaches 100 their cities are lifeboats
+  and it fights for them as for any other.
 - AI timing and AI-only restrictions belong in `ffh-ai`, not in the rules (docs/AI_ONLY_RULES.md
   lists the rules' remaining AI-only branches, each group moved by its own decision).
 
@@ -4367,6 +4370,17 @@ merged:
   above, not by a unit test (`tower_victory_makes_the_last_tower_tech_the_goal`).
 
 ## Victory pursuit (`victory.rs`)
+
+**Status, 2026-12-13.** The cultural victory is gone from the rules (docs/ARMAGEDDON_ENDING.md,
+"The lifeboats within reach"), as the Tower's and the Altar's went on 2026-12-06. The estimates
+and the pursuit below for those three find no such victory and are silent: `culture_eta`,
+`tower_eta` and `altar_eta` return nothing, so the planner picks domination, conquest or the
+ending's lifeboat only. In play this changes little: with the counter at 100 by turn 300 the
+planner (from turn 200) had stopped picking culture (no goal in 144 civilizations at the
+counter's 100, 24 Quick games, seeds 1-24). The code stays for the next step, which is the
+owner's to rule: the AI preparing before 100 (the towers and the Tower, the Altar's stages with
+its Great Prophets, one city's culture for the culture lifeboat). The measurements below are of
+the 690-turn game and its cultural victory.
 
 Without it the AI never aimed at a victory: 19 of 24 full games (seeds 1-24, 6 civs, standard
 map, normal speed, played to the rules' end at turn 690) ended on the time limit, the other five

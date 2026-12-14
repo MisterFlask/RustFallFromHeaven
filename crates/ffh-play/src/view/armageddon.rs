@@ -11,13 +11,13 @@ use crate::json::Json;
 use crate::names;
 use crate::view::Viewer;
 
-/// What made a lifeboat, as its label: `Carcosa`, the wonder's name, `Most legendary city`.
+/// What made a lifeboat, as its label: `Carcosa`, the wonder's name, `Most cultured city`.
 fn kind_label(g: &Game, kind: LifeboatKind, building: Option<BuildingType>) -> String {
     match (kind, building) {
         (LifeboatKind::Carcosa, _) => "Carcosa".to_string(),
         (LifeboatKind::Wonder, Some(b)) => names::display(g.d, b).to_string(),
         (LifeboatKind::Wonder, None) => "Wonder".to_string(),
-        (LifeboatKind::Legendary, _) => "Most legendary city".to_string(),
+        (LifeboatKind::Culture, _) => "Most cultured city".to_string(),
     }
 }
 
