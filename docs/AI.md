@@ -4478,7 +4478,10 @@ goal at a snapshot, for the Altar a prophet's first stage). The counter reached 
 
 Seven civilizations in six games made a lifeboat of their own, all seven held it when the timer
 ran out, and the mortals won 8 of the 24 games (3 of 24 with the planner silent, same rules and
-seeds; 4 of 24 before the rules of 2026-12-13). CPU per turn 57.7 ms against 56.7.
+seeds; 4 of 24 before the rules of 2026-12-13). CPU per turn 57.7 ms against 56.7. Played again
+on master with the day's other AI changes merged (the raid walk's tag, the war-strength count):
+the Tower tried by 10 and built by 4, the Altar's stages 19, 4 and 0, the culture lifeboat 5
+and 2, six lifeboats made and all held, the mortals winning 9 of 24.
 
 What limits each, from the games:
 - **The Tower is an economy's wonder.** Its path is about 6600 beakers and its last step 1200
