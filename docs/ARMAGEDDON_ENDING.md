@@ -242,13 +242,17 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
    have a natural ally in whoever leads. A vassal is never that player. With the doom clock, this result needs the counter lowered by more than the clock
    and every other source raise it, for the whole game; what in the game lowers it today is a
    few single effects, so the result needs a repeatable way to lower the counter.
-1. **The AI** plays the ending after 100 (docs/AI.md, "The Armageddon ending"). Not done: it
-   does not prepare before 100, does not build the Tower or the Altar for their lifeboats
-   (docs/AI.md's rule that it does not pursue them was written when they were solitaire
-   victories and needs the owner's revision), does not raise a city's culture for the culture
-   lifeboat (its culture pursuit was the cultural victory's and is silent without it), never
-   completes Hyborem's Contract, and does not cross the sea for a lifeboat it has no land route
-   to. Its Great Prophets build only shrines, never an Altar stage.
+1. **The AI** plays the ending after 100 (docs/AI.md, "The Armageddon ending") and, since
+   2026-12-14, prepares a lifeboat of its own when one is within reach (docs/AI.md, "Victory
+   pursuit": the towers and the Tower of Mastery, the Altar's stages with its Great Prophets and
+   the final altar, a city's culture for the culture lifeboat). In 24 Quick games of six
+   civilizations: the Tower tried by 11 of 144 civilizations and built by 5; the culture
+   lifeboat bid for by 5 and won by 2; the Altar's first stage made by 20, its second by 4, the
+   final altar by none. What holds each back is in the numbers there and is the rules' as much
+   as the AI's: the Tower of Mastery and the final altar are a hundred turns of a median AI
+   city's production against a timer of 67, a game sees two Great Prophets in all, and no city
+   is Influential by 100 without effort in 23 games of 24. Not done: it never completes
+   Hyborem's Contract, and does not cross the sea for a lifeboat it has no land route to.
 2. **The bonuses of the Tower and the Altar:** ruled 2026-12-13 ("The lifeboats within
    reach"). Still open: a wonder finished after 100 costs no +20 (the counter no longer moves),
    so the bonus is the only reason to finish one earlier. Considered for the Tower and not

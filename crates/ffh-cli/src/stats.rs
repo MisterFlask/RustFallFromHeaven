@@ -722,14 +722,28 @@ fn snapshot(g: &Game, civ_events: &BTreeMap<PlayerId, CivEvents>, detail: bool) 
             let vs = victory::statics(d);
             let towers: i32 = vs.tower_classes.iter().filter(|&&(bc, n)| g.teams[team].building_class_count[bc] >= n).count() as i32;
             let plan = victory::plan(g, p);
-            // The third-best city's culture as a share of legendary (per mille).
-            let mut culture: Vec<i64> = pl.cities.iter().map(|&c| g.cities[c].culture[p] as i64 / 100).collect();
-            culture.sort_unstable_by(|a, b| b.cmp(a));
-            let legend = legendary.map_or(1, |l| g.culture_threshold(l).max(1) as i64);
+            // The best city's culture as a share of the culture lifeboat's floor (per mille).
+            let culture = pl.cities.iter().map(|&c| g.cities[c].culture[p] as i64 / 100).max().unwrap_or(0);
+            let floor = vs.lifeboat_level.map_or(1, |l| g.culture_threshold(l).max(1) as i64);
+            // The lifeboat sites in this player's cities: a wonder's (before and after 100), and
+            // from 100 on the most cultured city and Carcosa.
+            let lifeboats: Vec<String> = g
+                .armageddon
+                .lifeboats
+                .iter()
+                .filter(|l| !l.razed && g.map.plots[l.plot].plot_city.is_some_and(|c| g.cities.contains(c) && g.cities[c].owner == p))
+                .map(|l| match l.building {
+                    Some(b) => short(&d.buildings[b].base.type_, "BUILDING_").to_string(),
+                    None => format!("{:?}", l.kind),
+                })
+                .collect();
+            let bid = victory::culture_bid(g, p);
             o.int("towers", towers)
                 .opt_int("tower_eta", victory::tower_eta(g, p))
-                .opt_int("culture_eta", victory::culture_eta(g, p))
-                .int("legend3_pm", culture.get(2).map_or(0, |&c| c * 1000 / legend))
+                .opt_int("altar_eta", victory::altar_eta(g, p))
+                .int("culture_floor_pm", culture * 1000 / floor)
+                .opt_int("culture_bid_slider", bid.map(|b| b.slider))
+                .str("lifeboats", &lifeboats.join(","))
                 .opt_int("domination_eta", victory::domination_eta(g, p))
                 .opt_int("conquest_eta", victory::conquest_eta(g, p))
                 .int("altar_stage", victory::altar_stage(g, team).map_or(-1, |s| s as i64))
@@ -756,6 +770,8 @@ fn world_snapshot(g: &Game) -> String {
         .int("team_pairs", civ_team_pairs(g).0)
         .int("open_border_pairs", civ_team_pairs(g).1)
         .int("armageddon", g.get_global_counter())
+        // Great Prophets born in the world so far (the Altar's first two stages take one each).
+        .int("prophets", g.d.ty::<UnitClassType>("UNITCLASS_PROPHET").map_or(0, |uc| g.unit_class_created_count[uc]))
         .int("religions", g.religion_game_turn_founded.iter().filter(|&&t| t != -1).count() as i64)
         .int("land_plots", g.map.land_plots)
         .int("estimate_end_turn", g.estimate_end_turn)

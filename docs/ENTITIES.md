@@ -51,9 +51,9 @@ code. The refresh to `cc57295` diffed the sheets of `dd4bd0f` (generated with th
 | File | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
 | [units](entities/units.md) | 334 | 27 | 111 | 58 | 35 | 19 | 84 |
-| [buildings and projects](entities/buildings.md) | 188 | 14 | 65 | 32 | 15 | 32 | 30 |
+| [buildings and projects](entities/buildings.md) | 188 | 22 | 63 | 32 | 15 | 26 | 30 |
 | [spells](entities/spells.md) | 321 | 38 | 97 | 53 | 37 | 75 | 21 |
-| all | 843 | 79 | 273 | 143 | 87 | 126 | 135 |
+| all | 843 | 87 | 271 | 143 | 87 | 120 | 135 |
 
 Each file opens with the same table by section. Read the grades as how much of an entity the code
 can use, not as how often it shows up in games: a Valued unit behind a tech the AI rarely
@@ -64,8 +64,8 @@ uses them.
 ## Coverage (R7)
 
 This inventory is the coverage report of docs/AI_ARCHITECTURE.md's R7: a report of the entities
-the AI's classifiers do not reach, not a failing test. Read from the summary above: 126 entities
-are Unused and 87 Incidental (213 of 843), and 143 Partial; the 79 Directed ones have logic that
+the AI's classifiers do not reach, not a failing test. Read from the summary above: 120 entities
+are Unused and 87 Incidental (207 of 843), and 143 Partial; the 87 Directed ones have logic that
 names them or their kind (counted as the entries give them at `cc57295`; the grades of units.md
 and of spells.md were re-checked then, the others not since `dd4bd0f`, see the as-of
 note above).
@@ -199,9 +199,9 @@ no longer makes wolves). Production trains 15 of the 23 recon units only as atta
 default `UNITAI_EXPLORE` bars the Defense role and their `UnitAIs` lack `EXPLORE`), and the six
 tier-3 priests only as garrisons.
 
-**Victory goals the AI no longer pursues.** The Tower of Mastery and the Altar of the Luonnotar are
-never the AI's own goal (`victory::plan_ours`, `3041631`, the owner's decision): the five towers
-and the altar stages are Unused. No unit builds a mana node (the owner's decision, 2026-11-29): a
+**The lifeboat wonders.** The Tower of Mastery and the Altar of the Luonnotar are the goal of a
+civilization that prepares a lifeboat of its own (docs/AI.md, "Victory pursuit"; the owner's
+decision, 2026-12-14): the five towers and the altar stages are Directed. No unit builds a mana node (the owner's decision, 2026-11-29): a
 sphere's resource on our land counts once its sphere's technology is known (the owner's decision;
 no route needed, the default), and a node the Wellspring places or a unique site counts at once
 (default), so the mana-gated wonders and spheres come with the land, a palace, a trade or the
@@ -426,16 +426,12 @@ experience, promotions, summons, siege effects, terrain, free units). A building
    builds the quickest building the city can construct, whatever its value).
 2. **Unit-gating buildings**: `production::enabler_building`, `campaign::siege_building`,
    `civs::unique_casters`, the Grigori's Infirmary (see Units: production).
-3. **Victory pursuit** (`victory::production`): for a cultural victory, culture buildings and
-   wonders in the cities nearest legendary (by `building_culture`: flat culture and culture %
-   only), else the culture process; silent since 2026-12-13, when the cultural victory was
-   dropped (`culture_eta` estimates nothing), until the AI is taught to raise a city for the
-   culture lifeboat. The code also has branches for the Tower of Mastery (the five
-   towers) and the Altar of the Luonnotar (the final altar); `victory::plan_ours` dropped them
-   (`3041631`, the owner's decision, 2026-10-21: solitaire victories), and since 2026-12-06 neither
-   is a victory (docs/ARMAGEDDON_ENDING.md: lifeboat wonders), so `tower_eta` and `altar_eta`
-   estimate nothing and no rival is a target for them. The Armageddon ending's lifeboats are
-   `ending.rs`'s (the `Lifeboat` goal).
+3. **Victory pursuit** (`victory::production`; docs/AI.md, "Victory pursuit"): a civilization
+   preparing a lifeboat of its own builds the lesser towers in its best cities and the Tower of
+   Mastery in one; the final Altar of the Luonnotar where the Consecrated altar stands; for a
+   culture bid, culture buildings and wonders in the bid's city (by `building_culture`: flat
+   culture and culture % only), else the culture process. The Armageddon ending's lifeboats
+   after 100 are `ending.rs`'s (the `Lifeboat` goal).
 4. **Civilization hooks** (`civs::building_value`): until 2026-10-27 the Clan of Embers' Warrens
    was the only building valued by name; `code_effects.rs` values it now.
    **Fortification** (`fortify.rs`, a demand): a city whose forecast against the hostile stacks

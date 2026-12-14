@@ -276,7 +276,19 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
     let trace_tech = crate::trace_on(p) && std::env::var("FFH_AI_TRACE_TECH").is_ok();
     let bonus = goal_bonus(g, p, &ctx, trace_tech);
     // victory-pursuit: the techs our victory goal needs (victory.rs), beelined on top of the plan.
-    let goal_techs = crate::victory::goal_techs(g, p, &crate::victory::plan_ours(g, p));
+    let victory_plan = crate::victory::plan_ours(g, p);
+    let goal_techs = crate::victory::goal_techs(g, p, &victory_plan);
+    // A lifeboat of our own has a date (the timer's end), and its estimate counts all our
+    // research on its path: nothing else is researched meanwhile but a defender for cities in
+    // danger, the cheapest technology of the path first.
+    if crate::victory::prepares(&victory_plan) && defense_goal(g, p, &ctx).is_none() {
+        let next = goal_techs.iter().copied().filter(|&t| g.player_can_research(p, t)).min_by_key(|&t| (crate::tech_plan::effective_left(g, p, t), t));
+        if let Some(t) = next {
+            crate::trace!(g, p, "research {} (our lifeboat's path)", g.d.techs[t].base.type_);
+            g.tel_decision(p, "research", &g.d.techs[t].base.type_, "victory_goal", 0, String::new);
+            return Some(t);
+        }
+    }
     let mut best: Option<TechType> = None;
     let mut best_score = i64::MIN;
     // Telemetry: every candidate's score, for the runner-ups.

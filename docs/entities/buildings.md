@@ -6,8 +6,8 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 |---|---|---|---|---|---|---|---|
 | [City buildings](#city-buildings) | 68 | 3 | 50 | 12 | 2 | 1 |  |
 | [World wonders](#world-wonders) | 30 |  | 10 | 12 | 6 | 2 |  |
-| [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 |  | 5 | 3 | 1 | 4 | 21 |
-| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 9 |  | 5 | 2 | 9 | 9 |
+| [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 | 6 | 3 | 3 | 1 |  | 21 |
+| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 11 |  | 5 | 2 | 7 | 9 |
 | [Projects and rituals](#projects-and-rituals) | 18 | 2 |  |  | 4 | 12 |  |
 
 **Currency (2026-12-10, `cc57295`).** Current at `cc57295`: the list of entries (Hyborem's
@@ -17,7 +17,7 @@ since `64585a09`), the route buildings (docs/TRADE.md: route origins and route p
 docs/SIEGES.md; the fortification demand, `fortify.rs`), the Tower of Mastery, the four towers and
 the Altar of the Luonnotar (lifeboat wonders, no victory, since 2026-12-06), Birthright Regained,
 the Stable, Elder Council and Herbalist, the Blasting Workshop and the Arena, and the AI of the 19
-buildings `code_effects.rs` values (since 2026-10-27). The table counts the grades as the entries
+buildings `code_effects.rs` values (since 2026-10-27); the towers and the altar stages were regraded on 2026-12-14, when the AI began to prepare a lifeboat of its own. The table counts the grades as the entries
 give them. The prose and AI grades of the other entries were written at `dd4bd0f` (2026-10-22)
 and not re-verified against the Phase 8 AI; claims there that a building is "never built" were
 not re-measured.
@@ -1511,10 +1511,12 @@ Prophets spent on the stages (the second after Priesthood), then Righteousness a
 that one city (until 2026-12-13: six prophets, Omniscience and 4000 hammers). Pick a high-production holy or
 temple city for it early, run Priests there, and defend it: a captured altar is destroyed.
 
-**AI: Unused.** With no Altar victory `victory::altar_eta` estimates nothing, so
-`victory::production` never asks for it and no rival's altar is a target for it; the two stages
-need Great Prophets, which build only shrines (`units::great_person_build`). Once the counter
-reaches 100, its city is a lifeboat like any other for `ending.rs`.
+**AI: Directed.** A civilization that prepares a lifeboat of its own (docs/AI.md, "Victory
+pursuit") makes it its goal once the Consecrated altar stands and Righteousness and the hammers
+fit the turns left (`victory::altar_eta`): it researches only Righteousness's path, builds the
+altar in the Consecrated altar's city (`victory::production`) with production emphasized, and
+guards the city. In 24 Quick games no AI got that far: 20 made the first stage, 4 the second.
+Once the counter reaches 100, its city is a lifeboat like any other for `ending.rs`.
 
 ### Amurite Palace (`BUILDING_PALACE_AMURITES`)
 *Palace (national wonder) · given free to the first city; 160 hammers to build elsewhere with 4+
@@ -1814,10 +1816,10 @@ docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach").
 Tower of Mastery. A palace's mana covers two or three of the four towers; the rest takes a
 deposit, a trade or a conquest.
 
-**AI: Unused.** Nothing the generic value reads is on it (value 0), and the Tower of Mastery is
-never the AI's goal any more (`victory::plan_ours`, commit `3041631`), so `victory::production`
-never builds it. With no Tower of Mastery victory since 2026-12-06, `victory::tower_eta`
-estimates nothing and no rival's towers are targets for it; a captured tower is destroyed.
+**AI: Directed.** Nothing the generic value reads is on it (value 0); it is built as a piece of
+the Tower of Mastery by a civilization that has the Tower for its goal (docs/AI.md, "Victory
+pursuit": `victory::tower_eta`, `victory::production`), in one of its best production cities,
+its technology researched first. A captured tower is destroyed.
 
 ### Tower of Divination (`BUILDING_TOWER_OF_DIVINATION`)
 *National wonder, Tower of Mastery piece · 300 hammers · Divination; Law, Sun, Spirit, or Mind
@@ -1829,7 +1831,7 @@ needs.
 **Playing it well.** The free tech pays back more than its cost; build it as soon as one of its
 manas is in the city.
 
-**AI: Unused.** As the Tower of Alteration: value 0, never a goal.
+**AI: Directed.** As the Tower of Alteration: value 0, built for the Tower of Mastery.
 
 ### Tower of Mastery (`BUILDING_TOWER_OF_MASTERY`)
 *National wonder, lifeboat wonder · 1200 hammers · Arcane Lore, the four lesser towers ·
@@ -1845,9 +1847,13 @@ the four towers and 1200 for this one in the best city (until 2026-12-13: sixtee
 4000 hammers, Strength of Will). It brings Armageddon 20 points nearer; build it when you can
 hold its city through the ending's timer.
 
-**AI: Unused.** Value 0 (neither the lifeboat flag nor the free mana is read), and with no Tower of Mastery victory
-`victory::tower_eta` estimates nothing, so no AI builds it or targets a rival's towers for it. Once
-the counter reaches 100, its city is a lifeboat like any other for `ending.rs`.
+**AI: Directed.** Value 0 from the generic fields (neither the lifeboat flag nor the free mana is
+read). It is the goal of a civilization that prepares a lifeboat of its own when its estimate
+fits the turns left (docs/AI.md, "Victory pursuit": `victory::tower_eta`): the towers' techs
+researched before anything else, the lesser towers in the best cities, the Tower of Mastery in
+one city with production emphasized, its city guarded. In 24 Quick games 11 of 144
+civilizations tried and 5 built it (turns 160 to 210), all five holding it when the timer ran
+out. Once the counter reaches 100, its city is a lifeboat like any other for `ending.rs`.
 
 ### Tower of Necromancy (`BUILDING_TOWER_OF_NECROMANCY`)
 *National wonder, Tower of Mastery piece · 300 hammers · Necromancy; Chaos, Death, Entropy, or
@@ -1860,7 +1866,7 @@ skeletons; no rule in this game limits skeletons, so that line does nothing.)
 **Playing it well.** For an undead army (the Sheaim, the Calabim, death casters): +1 on every
 skeleton and spectre adds up.
 
-**AI: Valued.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our undead (now and later). How often a tower is built now is not measured.
+**AI: Directed.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our undead (now and later). Also built as a piece of the Tower of Mastery (as the Tower of Alteration).
 
 ### Tower of the Elements (`BUILDING_TOWER_OF_THE_ELEMENTS`)
 *National wonder, Tower of Mastery piece · 300 hammers · Elementalism; Earth, Fire, Air, or Water
@@ -1872,7 +1878,7 @@ strength and defense). One of the four towers.
 
 **Playing it well.** For an elementalist: stronger summoned elementals and a free guardian.
 
-**AI: Valued.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our elementals (now and later) and its free elemental. How often a tower is built now is not measured.
+**AI: Directed.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our elementals (now and later) and its free elemental. Also built as a piece of the Tower of Mastery (as the Tower of Alteration).
 
 ### Winter Palace (`BUILDING_WINTER_PALACE`)
 *National wonder · 800 hammers (double speed with Marble) · Code of Laws, 12 cities · every
@@ -1919,9 +1925,9 @@ exists the earlier ones can no longer be built.
 stage needs the one before in the same city. The stages themselves give modest culture and
 happiness along the way.
 
-**AI: Unused.** Great Prophets build only shrines (`units::great_person_build`: a building with
-`HolyCity` and `GlobalReligionCommerce`); the altar has neither, and `victory::plan_ours` no longer
-pursues the Altar victory (commit `3041631`). No AI ever founds it.
+**AI: Directed.** A Great Prophet of a civilization that prepares a lifeboat of its own makes it
+in the capital before anything else it could do (`victory::altar_work`, `units::great_person`;
+docs/AI.md, "Victory pursuit"). In 24 Quick games 20 of 144 civilizations made it.
 
 ### Altar of the Luonnotar (consecrated) (`BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED`)
 *Altar stage 2 of 3 · made by a Great Prophet · Priesthood, the first altar in the city*
@@ -1934,8 +1940,9 @@ fourth of seven stages; the Anointed, Blessed, Divine and Exalted stages are gon
 **Playing it well.** The second and last prophet: from here it is Righteousness and 1200 hammers,
 and the altar already pays in happiness and Blessed troops.
 
-**AI: Unused.** As the Altar of the Luonnotar; with no Altar victory `victory::altar_eta`
-estimates nothing.
+**AI: Directed.** As the Altar of the Luonnotar: the next Great Prophet makes it where the Altar
+stands, once Priesthood is known. In 24 Quick games 4 of the 20 civilizations with the Altar
+got that second prophet.
 
 ### Code of Junil (`BUILDING_CODE_OF_JUNIL`)
 *Shrine of the Order (world wonder) · made by a Great Prophet in the Order's holy city · every

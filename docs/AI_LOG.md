@@ -32,6 +32,51 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## A lifeboat of its own: the Tower, the Altar, the most cultured city (2026-12-14; the owner's request, kept)
+
+The owner's request: have the AI pursue the relevant victories when opportunistically viable,
+and measure how often a civilization tries and, of those that try, how often it succeeds. The
+design, the estimates and the full table are in docs/AI.md, "Victory pursuit"; this is what the
+games showed along the way, so that the next round starts from it. 24 Quick games of six
+civilizations (seeds 1-24, `ffh stats --seed N --civs 6 --turns 268 --every 5 --detail`), 144
+civilizations that started a game, five builds on the same seeds.
+
+**Kept version**: the Tower of Mastery tried by 11 and built by 5 (45%), all five held to the
+end; the culture lifeboat bid for by 5 and won by 2 (40%), both held; the Altar's first stage
+made by 20, the second by 4, the final altar by none. The mortals won 8 games of 24, against 3
+with the planner silent (same rules, same seeds). Not judged on that: each change below was
+made on what its own tries did.
+
+1. **The first build tried and did not finish.** Tower: 18 tries, 4 built. Traced (the
+   Balseraphs of seed 9): the goal came and went four times, because the research estimate read
+   the rate off the technology being researched (a technology others know is researched up to
+   3.6 times faster: 885 beakers a turn at one snapshot, 246 of research commerce); between two
+   of the Tower's techs six others were researched, the goal's bonus (double plus 4000) losing
+   to them; and the Tower of Mastery, ordered in whichever city was best that turn, got 9
+   hammers a turn, so the plan was dropped 30 turns before the end with 418 to go. Fixed in
+   turn: each tech at its own rate, only the path researched, one city for the Tower at two
+   thirds of its production, urgent once the timer runs. The same civilization finishes at turn
+   185.
+2. **The counter reaches 100 in half the clock's turns, not three quarters** (measured over 48
+   games; docs/AI.md). At three quarters, 28 civilizations bid for the culture lifeboat and 24
+   came short, eleven of them within a third of the floor.
+3. **A bid at the least effort eases off too early.** The slider went 40, 20, 0 as the estimate
+   was met and the city came short at 100 (8 bids, 7 short, 3 of them by less than a fifth).
+   The bid now takes the least effort that is enough in three quarters of the turns.
+4. **What the AI's choices do not move.** A median AI civilization's cities make 7 to 8 hammers
+   a turn each (Quick, turns 100 to 200): the Tower of Mastery and the final altar (804 hammers
+   at Quick) are a hundred turns of such a city against a timer of 67, so only the largest
+   economies build one (four of the five builders were the Balseraphs with 8 to 15 cities). A
+   game sees 2 Great Prophets at the median, all civilizations together, and the Altar takes
+   two of one civilization's. Without effort the most cultured city stood at 30% to 80% of the
+   Influential floor at 100 in 23 games of 24. These are the rules' numbers (docs/
+   ARMAGEDDON_ENDING.md, Open, 1), reported to the owner with the measurements.
+
+Not tried: priests in the Altar's city for a second prophet; the culture build as an empire
+order in a governed city (most cities are governed by turn 100, and the bid counts no process
+there); a looser bar for trying (a failed try costs research and one city's production, a
+success is the game).
+
 ## Siege relief; the besiegers' force against what the owner has in reach, counted (2026-12-14; the relief job kept)
 
 Started from a review of the architecture work (docs/AI_ARCHITECTURE.md) and the question it

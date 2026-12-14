@@ -16,7 +16,7 @@ pub fn manage(g: &mut Game, p: PlayerId) {
 
 /// Hurry production where it matters (FfH allows it under some civics: gold under Arete,
 /// Caste System, Guilds, Military State; population under Slavery): a defender for a city
-/// under threat, a settler or worker; with gold well above the reserve, anything nearly done
+/// under threat, a settler or worker, a lifeboat wonder; with gold well above the reserve, anything nearly done
 /// buys its last turns. Population only from a city at its happy cap, one citizen at a time,
 /// once the anger from the last one has passed.
 fn hurry(g: &mut Game, p: PlayerId) {
@@ -50,7 +50,8 @@ fn hurry(g: &mut Game, p: PlayerId) {
                 let cheap = info.attack_rating() > 0 && info.tier >= 2 && (at_war || mercenary) && hurries.iter().any(|&h| g.city_unit_rush_gold(c, h).is_some());
                 info.found || info.work_rate > 0 && info.attack_rating() == 0 || threatened && info.attack_rating() > 0 || cheap
             }
-            None => false,
+            // A lifeboat wonder of our own (victory.rs) is bought as soon as the gold is there.
+            None => crate::victory::builds_lifeboat(g, c), // victory-pursuit
         };
         let turns = g.city_production_turns_left(c);
         if turns <= 1 {

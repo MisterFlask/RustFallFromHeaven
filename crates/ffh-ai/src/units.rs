@@ -1054,6 +1054,14 @@ pub(crate) fn barbarian(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
 
 fn great_person(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
+    // A lifeboat of our own (docs/ARMAGEDDON_ENDING.md): the next stage of the Altar of the
+    // Luonnotar comes before the card a Great Prophet holds, which would use it up.
+    if let Some((c, b)) = crate::victory::altar_work(g, p, u) { // victory-pursuit
+        crate::trace!(g, p, "great person goes to {} for the Altar ({})", g.cities[c].name, g.d.buildings[b].base.type_);
+        if great_person_goes(g, grp, u, c, MissionType::MISSION_CONSTRUCT, b.i()) {
+            return;
+        }
+    }
     // The deck (docs/DECKS.md): discover the card it holds, or keep it (in the capital) while
     // its needs are near.
     let card_plan = crate::ext::great_person(g, u);
@@ -1136,8 +1144,15 @@ fn great_person_build(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bo
         }
     }
     let Some((_, c, mission, data)) = best else { return false };
-    let target = g.city_plot(c);
     crate::trace!(g, p, "great person {} goes to {} for {:?}", info.base.type_, g.cities[c].name, mission);
+    great_person_goes(g, grp, u, c, mission, data)
+}
+
+/// Great person `u` does `mission` in city `c` of ours: now when it stands there, else on
+/// arriving. False when the rules find no path there (its orders cleared).
+fn great_person_goes(g: &mut Game, grp: GroupId, u: UnitId, c: CityId, mission: MissionType, data: i32) -> bool {
+    let here = g.unit_plot(u);
+    let target = g.city_plot(c);
     if target == here {
         push(g, grp, mission, data, -1, 0, false);
     } else {

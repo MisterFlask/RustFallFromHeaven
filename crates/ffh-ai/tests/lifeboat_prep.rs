@@ -1,0 +1,232 @@
+//! The AI prepares a lifeboat of its own (`victory.rs`, "A lifeboat of our own";
+//! docs/ARMAGEDDON_ENDING.md): the Tower of Mastery, the Altar of the Luonnotar, the most
+//! cultured city. Each test builds its civilizations by hand (two cities each on the best free
+//! sites of a generated map) and asks what a civilization would do. No turn is played.
+
+use ffh_ai::production::Choice;
+use ffh_ai::victory::{self, Goal};
+use ffh_core::ffh::cards::world;
+use ffh_core::game::Game;
+use ffh_core::ids::*;
+use ffh_core::setup::GameSetup;
+use ffh_data::*;
+
+const CIVS: [(&str, &str); 3] = [("CIVILIZATION_BANNOR", "LEADER_SABATHIEL"), ("CIVILIZATION_LJOSALFAR", "LEADER_ARENDEL"), ("CIVILIZATION_SHEAIM", "LEADER_TEBRYN")];
+const BANNOR: PlayerId = PlayerId(0);
+const ELVES: PlayerId = PlayerId(1);
+const SHEAIM: PlayerId = PlayerId(2);
+
+/// The three civilizations with two cities each, no barbarian spawns, no starting units, at a
+/// turn late enough for every civilization to plan (`victory::start_turn`).
+fn game() -> Game {
+    let d = ffh_data::global();
+    let mut setup = GameSetup::standard(d, CIVS.len(), "WORLDSIZE_SMALL", 11);
+    for (slot, (civ, leader)) in CIVS.iter().enumerate() {
+        setup.players[slot].civ = Some(d.t::<CivilizationType>(civ));
+        setup.players[slot].leader = Some(d.t::<LeaderHeadType>(leader));
+    }
+    let mut g = Game::new(d, setup);
+    g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
+    g.game_init();
+    for u in g.players.iter().flat_map(|pl| pl.units.clone()).collect::<Vec<_>>() {
+        if g.units.contains(u) {
+            g.unit_kill(u, false, None);
+        }
+    }
+    for i in 0..CIVS.len() {
+        for _ in 0..2 {
+            let taken: Vec<PlotIdx> = g.cities.ids().into_iter().map(|c| g.city_plot(c)).collect();
+            let land: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q)).collect();
+            let site = world::best_sites(&g, &land, 1, None, &taken)[0];
+            let (x, y) = g.map.xy(site);
+            g.player_init_city(PlayerId(i as u8), x, y, true, true);
+        }
+    }
+    let turn = victory::start_turn(&g) + 10;
+    g.elapsed_game_turns = turn;
+    g.setup.game_turn = turn;
+    assert!(victory::active(&g, BANNOR), "every civilization plans by turn {turn}");
+    g
+}
+
+fn give_techs(g: &mut Game, p: PlayerId, techs: &[&str]) {
+    let team = g.players[p].team;
+    for t in techs {
+        g.team_set_has_tech(team, g.d.t::<TechType>(t), true, Some(p), false, false);
+    }
+}
+
+fn building(g: &Game, name: &str) -> BuildingType {
+    g.d.t::<BuildingType>(name)
+}
+
+/// All but one hammer of `b` is in city `c` already: what is left takes a turn.
+fn nearly_built(g: &mut Game, c: CityId, b: BuildingType) {
+    let p = g.cities[c].owner;
+    g.cities[c].building_production[b] = g.player_get_production_needed_building(p, b) - 1;
+}
+
+const LESSER: [&str; 4] = ["BUILDING_TOWER_OF_ALTERATION", "BUILDING_TOWER_OF_DIVINATION", "BUILDING_TOWER_OF_NECROMANCY", "BUILDING_TOWER_OF_THE_ELEMENTS"];
+const TOWER_TECHS: [&str; 5] = ["TECH_ARCANE_LORE", "TECH_ALTERATION", "TECH_DIVINATION", "TECH_NECROMANCY", "TECH_ELEMENTALISM"];
+
+#[test]
+fn the_tower_is_built_once_every_lesser_tower_has_a_sphere() {
+    let mut g = game();
+    let capital = g.player_get_capital_city(BANNOR).unwrap();
+    give_techs(&mut g, BANNOR, &TOWER_TECHS);
+    let mastery = building(&g, "BUILDING_TOWER_OF_MASTERY");
+    for b in LESSER.iter().map(|n| building(&g, n)).chain([mastery]).collect::<Vec<_>>() {
+        nearly_built(&mut g, capital, b);
+    }
+
+    // A palace's mana covers some of the four lesser towers, not all: no Tower while one of
+    // them has none of its spheres and no deposit of ours can give one.
+    let st = victory::tower_state(&g, BANNOR).expect("the Bannor can build the towers");
+    assert_eq!(st.missing.len(), 5);
+    assert!(!st.mana.is_empty(), "a palace's mana does not cover all four towers");
+    assert_eq!(victory::tower_eta(&g, BANNOR), None);
+    assert_ne!(victory::plan_ours(&g, BANNOR).goal(), Some(Goal::Tower));
+
+    // One sphere for each tower that lacked one: the Tower is the goal, and the towers are built.
+    for bonus in st.mana {
+        g.city_change_free_bonus(capital, bonus, 1);
+    }
+    assert!(victory::tower_state(&g, BANNOR).unwrap().mana.is_empty());
+    assert!(victory::tower_eta(&g, BANNOR).is_some());
+    assert_eq!(victory::plan_ours(&g, BANNOR).goal(), Some(Goal::Tower));
+    let lesser: Vec<BuildingType> = LESSER.iter().map(|n| building(&g, n)).collect();
+    let builds = |g: &Game| g.players[BANNOR].cities.iter().filter_map(|&c| victory::production(g, c, false)).collect::<Vec<_>>();
+    let first = builds(&g);
+    assert!(!first.is_empty() && first.iter().all(|ch| matches!(ch, Choice::Construct(b) if lesser.contains(b))), "the lesser towers first: {first:?}");
+
+    // The four lesser towers stand: the Tower of Mastery, in one city.
+    for &b in &lesser {
+        g.city_set_num_real_building(capital, b, 1);
+    }
+    let then = builds(&g);
+    assert!(matches!(then[..], [Choice::Construct(b)] if b == mastery), "the Tower of Mastery in one city: {then:?}");
+
+    // It stands: one lifeboat is enough, and its city keeps two more defenders.
+    g.city_set_num_real_building(capital, mastery, 1);
+    g.armageddon_building_built(capital, mastery);
+    assert!(g.city_is_lifeboat_site(capital), "the Tower's city is a lifeboat site");
+    assert!(victory::has_lifeboat(&g, BANNOR));
+    assert!(victory::prep_races(&g, BANNOR).is_empty());
+    assert_eq!(victory::guard(&g, capital), 2);
+}
+
+#[test]
+fn a_great_prophet_makes_the_altars_stages_and_the_final_altar_is_built() {
+    let mut g = game();
+    let d = g.d;
+    let prophet = d.t::<UnitType>("UNIT_PROPHET");
+    let capital = g.player_get_capital_city(BANNOR).unwrap();
+    let (x, y) = (g.cities[capital].x, g.cities[capital].y);
+    let u = g.player_init_unit(BANNOR, prophet, x, y, None, None);
+    let altar = building(&g, "BUILDING_ALTAR_OF_THE_LUONNOTAR");
+    let consecrated = building(&g, "BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED");
+    let last = building(&g, "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL");
+
+    // The first stage in the capital; the second where the Altar stands, once Priesthood is
+    // known (the Consecrated altar's tech).
+    assert_eq!(victory::altar_work(&g, BANNOR, u), Some((capital, altar)));
+    g.city_set_num_real_building(capital, altar, 1);
+    assert_eq!(victory::altar_work(&g, BANNOR, u), None);
+    give_techs(&mut g, BANNOR, &["TECH_PRIESTHOOD"]);
+    assert_eq!(victory::altar_work(&g, BANNOR, u), Some((capital, consecrated)));
+
+    // An evil civilization builds no Altar.
+    let sheaim_capital = g.player_get_capital_city(SHEAIM).unwrap();
+    let (sx, sy) = (g.cities[sheaim_capital].x, g.cities[sheaim_capital].y);
+    let su = g.player_init_unit(SHEAIM, prophet, sx, sy, None, None);
+    assert_eq!(victory::altar_work(&g, SHEAIM, su), None);
+
+    // The Consecrated altar stands: no stage is a prophet's any more, and the final altar is
+    // the goal once its tech and hammers are within reach.
+    g.city_set_num_real_building(capital, altar, 0);
+    g.city_set_num_real_building(capital, consecrated, 1);
+    assert_eq!(victory::altar_work(&g, BANNOR, u), None);
+    give_techs(&mut g, BANNOR, &["TECH_RIGHTEOUSNESS"]);
+    nearly_built(&mut g, capital, last);
+    assert!(victory::altar_eta(&g, BANNOR).is_some());
+    assert_eq!(victory::plan_ours(&g, BANNOR).goal(), Some(Goal::Altar));
+    assert!(matches!(victory::production(&g, capital, false), Some(Choice::Construct(b)) if b == last));
+    assert_eq!(victory::guard(&g, capital), 2);
+}
+
+#[test]
+fn the_most_cultured_city_is_bid_for_until_the_counter_reaches_100() {
+    let mut g = game();
+    let d = g.d;
+    let floor = g.culture_threshold(d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));
+    // Nobody is near Influential.
+    for p in [BANNOR, ELVES, SHEAIM] {
+        assert_eq!(victory::culture_bid(&g, p), None, "{p:?}");
+    }
+
+    // The Elves' capital is Influential and far ahead: theirs without effort, and their goal.
+    let capital = g.player_get_capital_city(ELVES).unwrap();
+    g.city_set_culture(capital, ELVES, floor, true, true);
+    assert_eq!(victory::culture_bid(&g, ELVES), Some(victory::CultureBid { city: capital, build: false, slider: 0, techs: Vec::new() }));
+    assert_eq!(victory::plan_ours(&g, ELVES).goal(), Some(Goal::Culture));
+    assert_eq!(victory::culture_slider(&g, ELVES), 0);
+    assert!(!victory::culture_city(&g, capital), "nothing to build for it");
+    assert_eq!(victory::guard(&g, capital), if victory::turns_to_100(&g) <= victory::threat_horizon(&g) + 30 { 2 } else { 0 });
+    assert_eq!(victory::culture_bid(&g, BANNOR), None, "the Bannor cannot catch up");
+
+    // A little short of it at today's rate: production turned to culture and the culture slider
+    // make it up, once Drama is known -- researched first, and no slider is set before.
+    let drama = d.t::<TechType>("TECH_DRAMA");
+    // (Drama is a turn of research away: its prerequisites known, all but a beaker of it done.)
+    let team = g.players[ELVES].team;
+    for t in victory::tech_path(&g, team, &[drama]) {
+        if t != drama {
+            g.team_set_has_tech(team, t, true, Some(ELVES), false, false);
+        }
+    }
+    g.team_set_research_progress(team, drama, g.team_get_research_cost(team, drama) - 1, ELVES);
+    let short = (1..floor).rev().find(|&c| {
+        g.city_set_culture(capital, ELVES, c, true, true);
+        victory::culture_bid(&g, ELVES).map_or(true, |b| b.build)
+    });
+    let bid = victory::culture_bid(&g, ELVES).expect("a culture short enough to need the effort, not out of reach");
+    assert!(bid.build && bid.techs.contains(&drama), "at {short:?} culture: {bid:?}");
+    let plan = victory::plan_ours(&g, ELVES);
+    assert_eq!(plan.goal(), Some(Goal::Culture));
+    assert!(victory::goal_techs(&g, ELVES, &plan).contains(&drama));
+    assert_eq!(ffh_ai::research::choose(&g, ELVES), Some(drama), "Drama is researched first");
+    assert_eq!(victory::culture_slider(&g, ELVES), 0, "no culture slider before Drama");
+    give_techs(&mut g, ELVES, &["TECH_DRAMA"]);
+    let bid = victory::culture_bid(&g, ELVES).expect("still within reach with Drama known");
+    assert!(bid.techs.is_empty());
+    assert_eq!(victory::culture_slider(&g, ELVES), bid.slider);
+    g.city_set_culture(capital, ELVES, floor, true, true);
+
+    // A rival city twice as cultured: the Elves' is the lifeboat only with effort, or not at all.
+    let rival = g.player_get_capital_city(SHEAIM).unwrap();
+    g.city_set_culture(rival, SHEAIM, floor * 2, true, true);
+    assert!(victory::culture_bid(&g, ELVES).map_or(true, |b| b.build), "no free bid behind a rival");
+    assert_eq!(victory::culture_bid(&g, SHEAIM).map(|b| (b.city, b.build)), Some((rival, false)), "the Sheaim can win by a lifeboat too");
+
+    // The counter at 100: the city is locked, nothing to bid for.
+    g.global_counter = g.global_counter_limit;
+    g.armageddon_do_turn();
+    assert!(g.armageddon_began());
+    for p in [BANNOR, ELVES, SHEAIM] {
+        assert_eq!(victory::culture_bid(&g, p), None, "{p:?}");
+    }
+}
+
+#[test]
+fn the_demonic_side_prepares_no_lifeboat() {
+    let mut g = game();
+    for p in [BANNOR, ELVES, SHEAIM] {
+        assert!(victory::can_prepare(&g, p), "{p:?} can win by holding a lifeboat");
+    }
+    // Hyborem comes when the counter passes 75.
+    g.global_counter = g.global_counter_limit;
+    g.armageddon_do_turn();
+    let infernals = g.infernal_player().expect("Hyborem came");
+    assert!(!victory::can_prepare(&g, infernals));
+    assert!(victory::prep_races(&g, infernals).is_empty());
+}

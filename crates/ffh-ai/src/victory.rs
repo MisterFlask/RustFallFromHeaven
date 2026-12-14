@@ -1,25 +1,24 @@
-//! Victory planner (victory-pursuit): how close every civ is to each FFH2 victory condition,
-//! the one this player pursues, and a rival about to win.
+//! Victory planner (victory-pursuit): what this player works toward, and a rival about to win.
 //!
-//! The conditions are the rules' (`CvGame::testVictory`, `victories.jsonc`):
-//! - **Tower of Mastery**: the team owns one of each building class with a
-//!   `VICTORY_TOWER_OF_MASTERY` threshold -- the Towers of Alteration, Divination, Necromancy and
-//!   the Elements (800 hammers each, Alteration / Divination / Necromancy / Elementalism) and the
-//!   Tower of Mastery itself (4000 hammers, Strength of Will, needs the other four);
-//! - **Cultural**: `iNumCultureCities` (3) cities at `CULTURELEVEL_LEGENDARY` (50000 culture at
-//!   normal speed);
-//! - **Domination**: the team's share of the land at `getAdjustedLandPercent` (78% - 2 per civ
-//!   team ever alive, at least 51%) and of the people 25 points above the runner-up's;
-//! - **Conquest**: no other civ team (not our vassal) has a city;
-//! - **Altar of the Luonnotar**: the final altar (4000 hammers, Omniscience) after six stages
-//!   that only Great Prophets build (non-evil civs);
-//! - religious (80% of the world's people in a religion whose holy city we hold), score (target
-//!   score, 0 = off) and time (max turns) are not pursued.
+//! Two kinds of goal:
+//! - **Victories** the rules decide before the counter reaches 100 (`CvGame::testVictory`,
+//!   `victories.jsonc`): **domination** (the team's share of the land at
+//!   `getAdjustedLandPercent`, 78% - 2 per civ team ever alive, at least 51%, and of the people
+//!   25 points above the runner-up's) and **conquest** (no other civ team, not our vassal, has a
+//!   city). Score and time are not pursued.
+//! - **A lifeboat of our own** for the Armageddon ending (docs/ARMAGEDDON_ENDING.md), prepared
+//!   when it is within reach ([`prep_races`]): the **Tower of Mastery** (the Towers of
+//!   Alteration, Divination, Necromancy and the Elements, each needing one of its four mana
+//!   spheres, then the Tower itself at Arcane Lore); the final **Altar of the Luonnotar** (two
+//!   stages a Great Prophet makes, [`altar_work`], then the final altar built at Righteousness);
+//!   the **most cultured city** when the counter reaches 100 ([`culture_bid`]). Only a
+//!   civilization that can win by holding a lifeboat prepares one, and one is enough.
 //!
 //! Every estimate is a pure function of the game state (no cache, nothing remembered), cheap:
-//! O(cities + techs) per civ. [`plan`] picks, from turn ~200 (normal speed) or when we lead the
-//! world clearly, the condition with the fewest estimated turns left that fits in the turns the
-//! game has left; and names a rival whose own estimate is short (and shorter than ours).
+//! O(cities + techs) per civ. [`plan`] picks, from turn ~200 of 690 (scaled to the game's
+//! length) or when we lead the world clearly, the goal with the fewest estimated turns left that
+//! fits in the turns the game has left; and names a rival whose own victory is near (and nearer
+//! than ours).
 
 use std::sync::OnceLock;
 
@@ -53,56 +52,60 @@ pub struct Plan {
     pub rival: Option<(PlayerId, Race)>,
 }
 
+/// Is the plan a lifeboat of our own being prepared (the Tower, the Altar, the culture lifeboat)?
+pub fn prepares(plan: &Plan) -> bool {
+    matches!(plan.goal(), Some(Goal::Tower | Goal::Altar | Goal::Culture))
+}
+
 impl Plan {
     pub fn goal(&self) -> Option<Goal> {
         self.ours.map(|r| r.goal)
     }
 }
 
-/// Static data: victory types and the building classes they count.
+/// Static data: victory types, the towers' and the Altar's building classes, the culture
+/// lifeboat's level.
 pub struct Statics {
-    pub tower: Option<VictoryType>,
-    pub culture: Option<VictoryType>,
     pub domination: Option<VictoryType>,
     pub conquest: Option<VictoryType>,
-    pub altar: Option<VictoryType>,
-    /// Building classes with a Tower of Mastery threshold, and the threshold.
+    /// The building classes the Tower of Mastery takes, and how many of each: the lesser towers
+    /// it requires, then its own.
     pub tower_classes: Vec<(BuildingClassType, i32)>,
     /// The class of the Tower of Mastery itself (it needs the others).
     pub mastery: Option<BuildingClassType>,
-    /// The altar stages, first to final (the final one has the victory threshold).
+    /// The altar stages, first to final (the final one is the lifeboat wonder).
     pub altar_stages: Vec<BuildingClassType>,
-    pub legendary: Option<CultureLevelType>,
+    /// The culture level the culture lifeboat needs (`armageddon::CULTURE_LIFEBOAT_LEVEL`).
+    pub lifeboat_level: Option<CultureLevelType>,
     pub culture_process: Option<ProcessType>,
+    /// The technologies that let production be turned to culture and the culture slider be set
+    /// (Drama).
+    pub culture_techs: Vec<TechType>,
     /// The legacy placement template.
     pub raw_mana: Option<BonusType>,
 }
 
 fn build_statics(d: &GameData) -> Statics {
-    let tower = d.ty::<VictoryType>("VICTORY_TOWER_OF_MASTERY");
-    let tower_classes: Vec<(BuildingClassType, i32)> = match tower {
-        Some(v) => d.building_classes.keys().filter(|&bc| d.building_classes[bc].victory_threshold[v] > 0).map(|bc| (bc, d.building_classes[bc].victory_threshold[v])).collect(),
-        None => Vec::new(),
-    };
-    let altar_stages = [
-        "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR",
-        "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR_CONSECRATED",
-        "BUILDINGCLASS_ALTAR_OF_THE_LUONNOTAR_FINAL",
-    ]
-    .iter()
-    .filter_map(|n| d.ty::<BuildingClassType>(n))
-    .collect();
+    let mastery = ffh_core::armageddon::mastery_building(d).and_then(|b| d.buildings[b].building_class_type);
+    let mut tower_classes: Vec<(BuildingClassType, i32)> = Vec::new();
+    if let (Some(m), Some(b)) = (mastery, ffh_core::armageddon::mastery_building(d)) {
+        tower_classes.extend(ffh_core::armageddon::mastery_towers(d).into_iter().map(|bc| (bc, d.buildings[b].prereq_num_of_building_class[bc])));
+        tower_classes.push((m, 1));
+    }
+    let culture_process = d.ty::<ProcessType>("PROCESS_CULTURE");
+    let mut culture_techs: Vec<TechType> = culture_process.and_then(|pr| d.processes[pr].tech_prereq).into_iter().collect();
+    culture_techs.extend(d.techs.keys().filter(|&t| d.techs[t].commerce_flexible[CommerceType::COMMERCE_CULTURE.idx()]));
+    culture_techs.sort_unstable();
+    culture_techs.dedup();
     Statics {
-        tower,
-        culture: d.ty::<VictoryType>("VICTORY_CULTURAL"),
         domination: d.ty::<VictoryType>("VICTORY_DOMINATION"),
         conquest: d.ty::<VictoryType>("VICTORY_CONQUEST"),
-        altar: d.ty::<VictoryType>("VICTORY_ALTAR_OF_THE_LUONNOTAR"),
         tower_classes,
-        mastery: d.ty::<BuildingClassType>("BUILDINGCLASS_TOWER_OF_MASTERY"),
-        altar_stages,
-        legendary: d.ty::<CultureLevelType>("CULTURELEVEL_LEGENDARY"),
-        culture_process: d.ty::<ProcessType>("PROCESS_CULTURE"),
+        mastery,
+        altar_stages: ffh_core::armageddon::altar_stages(d),
+        lifeboat_level: d.ty::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL),
+        culture_process,
+        culture_techs,
         raw_mana: d.ty::<BonusType>("BONUS_MANA"),
     }
 }
@@ -131,6 +134,58 @@ pub fn turns_left(g: &Game) -> i32 {
 pub fn start_turn(g: &Game) -> i32 {
     let end = if g.max_turns() > 0 { g.max_turns() } else { g.estimate_end_turn };
     (end.max(1) * 200 / 690).max(1)
+}
+
+// ----------------------------------------------------------------------------
+// A lifeboat of our own: who prepares one, and by when
+// ----------------------------------------------------------------------------
+
+/// A lifeboat wonder must stand this many turns before the timer runs out.
+const PREP_MARGIN: i32 = 5;
+
+/// Turns until the counter reaches 100 by the doom clock alone: an upper bound, since cards,
+/// rituals and wonders raise it too. 0 once it has.
+pub fn turns_to_100(g: &Game) -> i32 {
+    if g.armageddon_began() {
+        return 0;
+    }
+    let limit = g.global_counter_limit.max(1) as i64;
+    ((limit - g.global_counter as i64).max(0) * g.doom_clock_turns() as i64 / limit) as i32
+}
+
+/// Turns we count on before the counter reaches 100: half the clock's (48 Quick games, seeds
+/// 1-24 twice, every fifth turn from 60 to 140: the turns it really took were 0.50 to 0.64 of
+/// the clock's at the median, 0.39 to 0.57 at the tenth percentile; counted at three quarters,
+/// a culture bid found itself 25 turns short).
+fn turns_to_100_likely(g: &Game) -> i32 {
+    turns_to_100(g) / 2
+}
+
+/// Turns left to finish a lifeboat wonder: the timer's once it runs, else the turns we count on
+/// before 100 and the whole timer (a wonder finished during the timer is a lifeboat at once).
+pub fn prep_turns(g: &Game) -> i32 {
+    g.armageddon_turns_left().unwrap_or_else(|| turns_to_100_likely(g) + g.armageddon_timer_turns())
+}
+
+/// Does `p`'s team have a lifeboat of its own already: a city of the team with a lifeboat
+/// wonder, or (once the counter is at 100) any lifeboat.
+pub fn has_lifeboat(g: &Game, p: PlayerId) -> bool {
+    let team = g.players[p].team;
+    g.civ_player_ids().filter(|&q| g.players[q].team == team).any(|q| g.players[q].cities.iter().any(|&c| g.city_is_lifeboat_site(c)))
+}
+
+/// Does `p` prepare a lifeboat of its own: it can win by holding one (not the demonic side
+/// alone, not a vassal), the counter can rise, and its team has none yet (one is enough: every
+/// further one is another city the others come for).
+pub fn can_prepare(g: &Game, p: PlayerId) -> bool {
+    let pl = &g.players[p];
+    pl.alive
+        && !g.player_is_barbarian(p)
+        && !pl.cities.is_empty()
+        && !g.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER)
+        && g.player_sides(p).mortal
+        && !g.team_is_a_vassal(pl.team)
+        && !has_lifeboat(g, p)
 }
 
 // ----------------------------------------------------------------------------
@@ -169,22 +224,28 @@ fn building_techs(info: &BuildingInfo) -> Vec<TechType> {
     v
 }
 
-fn research_rate(g: &Game, p: PlayerId) -> i64 {
-    g.player_calculate_research_rate(p, None).max(1) as i64
+/// Turns `p` takes to research `techs` one after the other at its research of today, each at
+/// its own rate (a technology other civilizations know is researched faster: read off the
+/// technology being researched now, the rate swung three to one from turn to turn, and the
+/// plan with it).
+fn research_turns(g: &Game, p: PlayerId, techs: &[TechType]) -> i64 {
+    let team = g.players[p].team;
+    let hundredths: i64 = techs.iter().map(|&t| g.team_get_research_left(team, t).max(0) as i64 * 100 / g.player_calculate_research_rate(p, Some(t)).max(1) as i64).sum();
+    (hundredths + 99) / 100
 }
 
-/// Hammers per turn of our best (and our `n` best summed) production cities.
-fn hammers_per_turn(g: &Game, p: PlayerId, n: usize) -> (i64, i64) {
+/// Hammers per turn of our `n` best production cities together.
+fn hammers_per_turn(g: &Game, p: PlayerId, n: usize) -> i64 {
     let mut prods: Vec<i64> = g.players[p].cities.iter().map(|&c| g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).max(1) as i64).collect();
     prods.sort_unstable_by(|a, b| b.cmp(a));
-    (prods.first().copied().unwrap_or(1), prods.iter().take(n.max(1)).sum::<i64>().max(1))
+    prods.iter().take(n.max(1)).sum::<i64>().max(1)
 }
 
 // ----------------------------------------------------------------------------
 // Tower of Mastery
 // ----------------------------------------------------------------------------
 
-/// Progress toward the Tower of Mastery victory.
+/// Progress toward the Tower of Mastery.
 #[derive(Clone, Debug, Default)]
 pub struct TowerState {
     /// Towers the team still lacks (this civ's buildings), the Tower of Mastery last.
@@ -195,9 +256,10 @@ pub struct TowerState {
     /// Hammers still to put into the lesser towers and into the Tower of Mastery.
     pub lesser_hammers: i64,
     pub mastery_hammers: i64,
-    /// Manas the missing lesser towers need that we lack. FfH makes a building's
-    /// `PrereqBonuses` AND requirements (`CvCity::canConstruct`): the Tower of the Elements
-    /// needs Air, Earth, Fire and Water mana, and so on, 16 manas for the four towers.
+    /// The Tower of Mastery, while it does not stand.
+    pub mastery: Option<BuildingType>,
+    /// One mana for each missing lesser tower of whose spheres we have none (a tower needs any
+    /// one of its four: the Tower of the Elements Air, Earth, Fire or Water mana, and so on).
     pub mana: Vec<BonusType>,
     /// Plots of ours with a sphere's resource whose mana does not count yet
     /// (`mana::waiting_deposits`): each counts once we know its sphere's technology.
@@ -221,12 +283,11 @@ pub fn raw_mana_plots(g: &Game, p: PlayerId) -> Vec<PlotIdx> {
     out
 }
 
-/// `None` when the victory is off or this civ cannot build one of the towers.
+/// `None` when this civ cannot build one of the towers.
 pub fn tower_state(g: &Game, p: PlayerId) -> Option<TowerState> {
     let d = g.d;
     let s = statics(d);
-    let v = s.tower?;
-    if !g.is_victory_valid(v) || s.tower_classes.is_empty() {
+    if s.tower_classes.is_empty() {
         return None;
     }
     let team = g.players[p].team;
@@ -234,6 +295,8 @@ pub fn tower_state(g: &Game, p: PlayerId) -> Option<TowerState> {
     let mut st = TowerState::default();
     let mut needed: Vec<TechType> = Vec::new();
     let mut mastery: Option<BuildingType> = None;
+    // Our deposits whose mana does not count yet, looked up once a tower lacks its spheres.
+    let mut waiting: Option<Vec<(PlotIdx, BonusType)>> = None;
     for &(bc, threshold) in &s.tower_classes {
         if g.teams[team].building_class_count[bc] >= threshold {
             continue;
@@ -245,9 +308,14 @@ pub fn tower_state(g: &Game, p: PlayerId) -> Option<TowerState> {
         }
         needed.extend(building_techs(info));
         if Some(bc) != s.mastery {
-            for &bn in info.prereq_or_bonuses.iter().flatten() {
-                if !st.mana.contains(&bn) && !g.player_has_bonus(p, bn) {
-                    st.mana.push(bn);
+            // Any one of the tower's spheres is enough. With none of them: the one a deposit of
+            // ours can give, else the first.
+            let spheres: Vec<BonusType> = info.prereq_or_bonuses.iter().flatten().copied().collect();
+            if !spheres.is_empty() && !spheres.iter().any(|&bn| g.player_has_bonus(p, bn)) {
+                let waiting = waiting.get_or_insert_with(|| crate::mana::waiting_deposits(g, p));
+                let pick = spheres.iter().copied().find(|bn| waiting.iter().any(|&(_, b)| b == *bn)).unwrap_or(spheres[0]);
+                if !st.mana.contains(&pick) {
+                    st.mana.push(pick);
                 }
             }
         }
@@ -262,10 +330,11 @@ pub fn tower_state(g: &Game, p: PlayerId) -> Option<TowerState> {
         }
     }
     st.missing.extend(mastery);
+    st.mastery = mastery;
     // A lacking mana comes from a deposit of ours once we know its sphere's technology (and the
     // technology that lets the sphere be traded: Fire and Death need Knowledge of the Ether).
     if !st.mana.is_empty() {
-        st.deposits = crate::mana::waiting_deposits(g, p);
+        st.deposits = waiting.unwrap_or_default();
         for &bn in &st.mana {
             if st.deposits.iter().any(|&(_, b)| b == bn) {
                 needed.extend(d.bonuses[bn].tech_free);
@@ -280,107 +349,163 @@ pub fn tower_state(g: &Game, p: PlayerId) -> Option<TowerState> {
 
 /// Turns until `p` could have the Tower of Mastery: research of the missing techs, those that
 /// make our mana deposits count included (the lesser towers are built meanwhile, in our best
-/// cities), then the Tower of Mastery in the best city.
+/// cities), then the Tower of Mastery in the best city. `None` when it stands, or when a lesser
+/// tower has none of its spheres and no deposit of ours can give one.
 pub fn tower_eta(g: &Game, p: PlayerId) -> Option<i32> {
     let st = tower_state(g, p)?;
     if st.missing.is_empty() {
-        return Some(0);
+        return None;
     }
     // Every missing sphere needs a deposit of ours (the AI does not trade for mana).
     if g.players[p].cities.is_empty() || st.mana.iter().any(|&bn| !st.deposits.iter().any(|&(_, b)| b == bn)) {
         return None;
     }
-    let (best, top4) = hammers_per_turn(g, p, 4);
-    let research = st.beakers / research_rate(g, p);
+    let top4 = hammers_per_turn(g, p, 4);
+    let research = research_turns(g, p, &st.techs);
     let lesser = st.lesser_hammers / top4;
-    let mastery = st.mastery_hammers / best;
+    let mastery = st.mastery.and_then(|b| wonder_city(g, p, b)).map_or(FAR as i64, |c| wonder_turns(g, c, st.mastery_hammers));
     Some((research.max(lesser) + mastery).min(FAR as i64) as i32)
 }
+
+/// Has `p` begun the Tower of Mastery: it researches a technology of the Tower's path, or a
+/// city of ours has put hammers into a tower we lack. (The estimate swings by a third from turn
+/// to turn with the research slider and the cities' production; without this the plan came and
+/// went with it, and the research between went elsewhere.)
+fn tower_begun(g: &Game, p: PlayerId) -> bool {
+    let Some(st) = tower_state(g, p) else { return false };
+    g.player_get_current_research(p).is_some_and(|t| st.techs.contains(&t)) || st.missing.iter().any(|&b| g.players[p].cities.iter().any(|&c| g.cities[c].building_production[b] > 0))
+}
+
+/// The city of `p` that builds lifeboat wonder `b` (one city builds it: the rules let no second
+/// city start it): the one that has put the most into it, else our best production city.
+pub fn wonder_city(g: &Game, p: PlayerId, b: BuildingType) -> Option<CityId> {
+    let started = g.players[p].cities.iter().copied().filter(|&c| g.cities[c].building_production[b] > 0).max_by_key(|&c| (g.cities[c].building_production[b], std::cmp::Reverse(c)));
+    started.or_else(|| ranked_by_production(g, p).first().copied())
+}
+
+/// Turns city `c` takes over `hammers` of a lifeboat wonder: at two thirds of its production
+/// of today (a city gives up to 30% to the muster pool, and loses production once the counter
+/// is at 100: [`WONDER_RATE`]).
+fn wonder_turns(g: &Game, c: CityId, hammers: i64) -> i64 {
+    let rate = (g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).max(1) as i64 * WONDER_RATE.0 / WONDER_RATE.1).max(1);
+    (hammers + rate - 1) / rate
+}
+
+/// The share of its production of today a city puts into a lifeboat wonder over the build
+/// (numerator, denominator).
+const WONDER_RATE: (i64, i64) = (2, 3);
 
 // ----------------------------------------------------------------------------
 // Culture
 // ----------------------------------------------------------------------------
 
-/// Culture slider steps a cultural victory may run (the lowest that finishes in time).
-pub const CULTURE_SLIDERS: [i32; 4] = [40, 60, 80, 100];
+/// Culture slider steps the culture lifeboat may take from research (the lowest that is enough).
+pub const CULTURE_SLIDERS: [i32; 2] = [20, 40];
 
-/// Per city of `p`: turns until legendary culture at the current culture rate, and with the
-/// culture slider at `boost` percent (replacing its current share) plus, when the city could
-/// run it, culture from production (`PROCESS_CULTURE`). Sorted by the boosted estimate, then
-/// by city id.
-pub fn culture_turns(g: &Game, p: PlayerId, boost: i32) -> Vec<(CityId, i32, i32)> {
+/// Our bid for the culture lifeboat (the most cultured city when the counter reaches 100, if
+/// it is Influential or higher): the city, and the least effort that gets it there.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CultureBid {
+    pub city: CityId,
+    /// The city builds for culture: culture buildings, else its production turned to culture.
+    pub build: bool,
+    /// The culture slider it takes.
+    pub slider: i32,
+    /// Technologies to research first: those that let production be turned to culture and the
+    /// slider be set (Drama), when the effort needs them and we lack them.
+    pub techs: Vec<TechType>,
+}
+
+/// City `c`'s culture a turn (x100) with its owner's culture slider at `slider` percent and,
+/// with `process`, its production turned to culture (`PROCESS_CULTURE`), whether or not its
+/// owner can do either yet: its rate of today, less what today's slider and culture process
+/// give, plus what these would.
+fn culture_rate(g: &Game, c: CityId, slider: i32, process: bool) -> i64 {
     let s = statics(g.d);
-    let Some(legendary) = s.legendary else { return Vec::new() };
-    let target = g.culture_threshold(legendary) as i64 * 100;
-    let current_pct = g.players[p].commerce_percent[CommerceType::COMMERCE_CULTURE.idx()];
-    let process = s.culture_process.map_or(0, |pr| g.d.processes[pr].production_to_commerce_modifier[CommerceType::COMMERCE_CULTURE.idx()]) as i64;
-    let mut out: Vec<(CityId, i32, i32)> = Vec::new();
-    for &c in &g.players[p].cities {
-        let have = g.cities[c].culture[p] as i64;
-        let left = (target - have).max(0);
-        let rate = g.city_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE).max(0) as i64;
-        let modifier = g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_CULTURE) as i64;
-        let extra_pct = (boost - current_pct) as i64;
-        let mut extra = g.city_yield_rate(c, YieldType::YIELD_COMMERCE).max(0) as i64 * extra_pct * modifier / 100;
-        if boost > 0 && s.culture_process.is_some_and(|pr| g.city_can_maintain(c, pr, false)) && !g.city_is_production_process(c) {
-            extra += g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).max(0) as i64 * process * modifier / 100;
+    let p = g.cities[c].owner;
+    let i = CommerceType::COMMERCE_CULTURE.idx();
+    let rate = g.city_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE) as i64;
+    let modifier = g.city_total_commerce_rate_modifier(c, CommerceType::COMMERCE_CULTURE) as i64;
+    let by_slider = g.city_yield_rate(c, YieldType::YIELD_COMMERCE).max(0) as i64 * (slider - g.players[p].commerce_percent[i]) as i64 * modifier / 100;
+    // (A governed city's governor chooses its builds: no process there on our word.)
+    let by_process = match s.culture_process {
+        Some(pr) if !g.city_is_governed(c) && process != (g.city_production_process(c) == Some(pr)) => {
+            let made = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).max(0) as i64 * g.d.processes[pr].production_to_commerce_modifier[i] as i64 * modifier / 100;
+            if process { made } else { -made }
         }
-        let turns = |r: i64| if left == 0 { 0 } else if r <= 0 { FAR } else { ((left + r - 1) / r).min(FAR as i64) as i32 };
-        out.push((c, turns(rate), turns((rate + extra).max(0))));
+        _ => 0,
+    };
+    (rate + by_slider + by_process).max(0)
+}
+
+/// City `c`'s culture (x100) in `turns` turns: at no effort until `from`, then at the effort
+/// given ([`culture_rate`]).
+fn culture_in(g: &Game, c: CityId, turns: i64, from: i64, slider: i32, process: bool) -> i64 {
+    let from = from.clamp(0, turns);
+    g.cities[c].culture[g.cities[c].owner] as i64 + from * culture_rate(g, c, 0, false) + (turns - from) * culture_rate(g, c, slider, process)
+}
+
+/// Our bid for the culture lifeboat, if one of our cities can be the most cultured in the world
+/// (a tenth above the best city of any other team, each at its rate of today) and Influential
+/// when the counter reaches 100 ([`turns_to_100_likely`]): the city, and the least effort that
+/// is enough in three quarters of those turns -- none, then building for culture, then the
+/// culture slider's steps -- else everything; production turned to culture and the slider count
+/// from the turn their technology (Drama) is known, researched first. `None` when even
+/// everything is not enough, the counter is at 100 (the city is locked), or we prepare no
+/// lifeboat ([`can_prepare`]).
+pub fn culture_bid(g: &Game, p: PlayerId) -> Option<CultureBid> {
+    if g.armageddon_began() || !can_prepare(g, p) {
+        return None;
     }
-    out.sort_by_key(|&(c, _, b)| (b, c));
-    out
-}
-
-/// Cities a cultural victory needs (`None` when it is off).
-fn culture_cities_needed(g: &Game) -> Option<usize> {
-    let v = statics(g.d).culture?;
-    g.is_victory_valid(v).then(|| g.d.victories[v].num_culture_cities.max(1) as usize)
-}
-
-/// Is city `c` one of the `need` cities of its owner nearest legendary culture (by
-/// [`culture_turns`] at the full slider): those a cultural victory counts on.
-fn culture_top(g: &Game, c: CityId, need: usize) -> bool {
-    culture_turns(g, g.cities[c].owner, 100).iter().take(need).any(|&(o, _, _)| o == c)
-}
-
-/// Is city `c` one its owner's cultural victory counts on: the plan is a cultural victory and `c`
-/// is among the cities it needs nearest legendary culture (where [`production`] builds culture).
-/// Read by `valuation::victory_culture_points`.
-pub fn culture_city(g: &Game, c: CityId) -> bool {
-    let Some(need) = culture_cities_needed(g) else { return false };
-    culture_top(g, c, need) && plan_ours(g, g.cities[c].owner).goal() == Some(Goal::Culture)
-}
-
-/// Turns until the cities a cultural victory needs reach legendary culture with the slider at
-/// `boost` (see [`culture_turns`]).
-fn culture_eta_at(g: &Game, p: PlayerId, need: usize, boost: i32) -> Option<i32> {
-    let turns = culture_turns(g, p, boost);
-    (turns.len() >= need).then(|| turns[need - 1].2)
-}
-
-/// Turns until `p` has the cities a cultural victory needs at legendary culture, all in: the
-/// culture slider at 100% and the culture process in those cities (once the slider can move,
-/// i.e. after Drama, whose research is added). `None` when the victory is off or we have too
-/// few cities.
-pub fn culture_eta(g: &Game, p: PlayerId) -> Option<i32> {
-    let need = culture_cities_needed(g)?;
-    if g.player_is_commerce_flexible(p, CommerceType::COMMERCE_CULTURE) {
-        return culture_eta_at(g, p, need, 100);
-    }
-    // Before Drama: its research first.
+    let s = statics(g.d);
+    let floor = g.culture_threshold(s.lifeboat_level?) as i64 * 100;
+    let turns = turns_to_100_likely(g).max(1) as i64;
     let team = g.players[p].team;
-    let culture = CommerceType::COMMERCE_CULTURE.idx();
-    let d = g.d;
-    let research = d
-        .techs
-        .keys()
-        .filter(|&t| d.techs[t].commerce_flexible[culture])
-        .map(|t| beakers(g, team, &tech_path(g, team, &[t])))
-        .min()?
-        / research_rate(g, p);
-    let eta = culture_eta_at(g, p, need, 0)?.min(culture_eta_at(g, p, need, 100)? + research as i32);
-    Some(eta.min(FAR))
+    let culture = CommerceType::COMMERCE_CULTURE;
+    let rival = g
+        .cities
+        .ids()
+        .into_iter()
+        .filter(|&c| {
+            let o = g.cities[c].owner;
+            !g.player_is_barbarian(o) && g.players[o].team != team
+        })
+        .map(|c| turns * g.city_commerce_rate_times100(c, culture).max(0) as i64 + g.cities[c].culture[g.cities[c].owner] as i64)
+        .max()
+        .unwrap_or(0);
+    let need = floor.max(rival * 11 / 10 + 1);
+    // The effort counts from the turn its technology is known (never, if it cannot be).
+    let techs = tech_path(g, team, &s.culture_techs);
+    let from = if techs.iter().all(|&t| g.player_can_ever_research(p, t)) { research_turns(g, p, &techs) } else { turns };
+    let reach = |turns: i64, build: bool, slider: i32| g.players[p].cities.iter().map(|&c| (culture_in(g, c, turns, from, slider, build), std::cmp::Reverse(c))).max();
+    let bid = |city: CityId, build: bool, slider: i32| CultureBid { city, build, slider, techs: if build { techs.clone() } else { Vec::new() } };
+    // Within reach at all: everything we can do, for all the turns we count on.
+    let all = *CULTURE_SLIDERS.last()?;
+    let (have, std::cmp::Reverse(city)) = reach(turns, true, all)?;
+    if have < need {
+        return None;
+    }
+    // The least effort that is enough in three quarters of them: a bid at the least effort
+    // for all of them eased off as soon as its estimate was met, and came short (8 bids, 7 short
+    // of the floor at 100, 3 of them by less than a fifth).
+    let mut efforts = vec![(false, 0), (true, 0)];
+    efforts.extend(CULTURE_SLIDERS.iter().map(|&s| (true, s)));
+    for (build, slider) in efforts {
+        if let Some((have, std::cmp::Reverse(city))) = reach(turns * 3 / 4, build, slider) {
+            if have >= need {
+                return Some(bid(city, build, slider));
+            }
+        }
+    }
+    Some(bid(city, true, all))
+}
+
+/// Is city `c` the one its owner builds culture in for the culture lifeboat: the plan is the
+/// culture lifeboat and `c` is the bid's city, with building needed ([`production`] builds
+/// culture there). Read by `valuation::victory_culture_points`.
+pub fn culture_city(g: &Game, c: CityId) -> bool {
+    let p = g.cities[c].owner;
+    plan_ours(g, p).goal() == Some(Goal::Culture) && culture_bid(g, p).is_some_and(|b| b.city == c && b.build)
 }
 
 // ----------------------------------------------------------------------------
@@ -460,38 +585,71 @@ pub fn altar_stage(g: &Game, team: TeamId) -> Option<usize> {
     s.altar_stages.iter().rposition(|&bc| g.teams[team].building_class_count[bc] > 0)
 }
 
-/// Altar of the Luonnotar: only once the sixth stage (Exalted) stands, the final altar's
-/// research and hammers. (The stages before are Great Prophets' work.)
+/// Our city with the altar's stage before the last (Consecrated): where the final altar is built.
+pub fn altar_city(g: &Game, p: PlayerId) -> Option<CityId> {
+    let s = statics(g.d);
+    let bc = *s.altar_stages.iter().rev().nth(1)?;
+    let b = g.d.civ_building(g.player_get_civilization_type(p)?, bc)?;
+    g.players[p].cities.iter().copied().find(|&c| g.cities[c].num_real_building[b] > 0)
+}
+
+/// The final Altar of the Luonnotar: only once the stage before it (Consecrated) stands, the
+/// final altar's research and hammers. (The stages before are Great Prophets' work:
+/// [`altar_work`].) `None` when it stands.
 pub fn altar_eta(g: &Game, p: PlayerId) -> Option<i32> {
     let d = g.d;
     let s = statics(d);
-    let v = s.altar?;
-    if !g.is_victory_valid(v) || s.altar_stages.len() < 2 {
+    if s.altar_stages.len() < 2 {
         return None;
     }
     let team = g.players[p].team;
     let stage = altar_stage(g, team)?;
     let last = s.altar_stages.len() - 1;
-    if stage == last {
-        return Some(0);
-    }
-    if stage + 1 < last {
+    if stage + 1 != last {
         return None;
     }
     let civ = g.player_get_civilization_type(p)?;
     let b = d.civ_building(civ, s.altar_stages[last])?;
+    if d.buildings[b].production_cost <= 0 {
+        return None;
+    }
     let techs = tech_path(g, team, &building_techs(&d.buildings[b]));
-    let (best, _) = hammers_per_turn(g, p, 1);
-    let research = beakers(g, team, &techs) / research_rate(g, p);
-    let hammers = g.player_get_production_needed_building(p, b).max(0) as i64 / best;
-    Some((research + hammers).min(FAR as i64) as i32)
+    let research = research_turns(g, p, &techs);
+    // (The final altar goes where the Consecrated altar stands.)
+    let city = altar_city(g, p)?;
+    let left = (g.player_get_production_needed_building(p, b) - g.cities[city].building_production[b]).max(0) as i64;
+    Some((research + wonder_turns(g, city, left)).min(FAR as i64) as i32)
+}
+
+/// The Altar stage great person `u` of `p` makes next, and the city: the first stage in the
+/// capital (else our best production city that can take it), a later one where the Altar
+/// stands. `None` when we prepare no lifeboat ([`can_prepare`]), fewer than 10 turns are left
+/// for the rest, `u` makes no such stage, or no city of ours can take it (an evil civilization).
+pub fn altar_work(g: &Game, p: PlayerId, u: UnitId) -> Option<(CityId, BuildingType)> {
+    if !can_prepare(g, p) || prep_turns(g) < 10 {
+        return None;
+    }
+    let d = g.d;
+    let s = statics(d);
+    let last = s.altar_stages.len().checked_sub(1)?;
+    let next = altar_stage(g, g.players[p].team).map_or(0, |i| i + 1);
+    if next >= last {
+        return None;
+    }
+    let b = d.civ_building(g.player_get_civilization_type(p)?, s.altar_stages[next])?;
+    if !d.units[g.units[u].unit_type].buildings[b] {
+        return None;
+    }
+    let capital = g.player_get_capital_city(p);
+    let mut cities = capital.into_iter().chain(ranked_by_production(g, p).into_iter().filter(|&c| Some(c) != capital));
+    cities.find(|&c| g.unit_can_construct(u, g.city_plot(c), Some(b), false)).map(|c| (c, b))
 }
 
 // ----------------------------------------------------------------------------
 // The plan
 // ----------------------------------------------------------------------------
 
-/// Every condition `p` could fulfil, with its estimate (unsorted).
+/// Every victory `p` could win before the counter reaches 100, with its estimate (unsorted).
 pub fn races(g: &Game, p: PlayerId) -> Vec<Race> {
     let mut out = Vec::new();
     let mut add = |goal: Goal, eta: Option<i32>| {
@@ -499,17 +657,38 @@ pub fn races(g: &Game, p: PlayerId) -> Vec<Race> {
             out.push(Race { goal, eta });
         }
     };
-    // Once the counter has reached 100 the cultural victory and domination are off.
+    // Once the counter has reached 100 domination is off.
     let before = !g.armageddon_began();
-    add(Goal::Tower, tower_eta(g, p));
-    add(Goal::Culture, culture_eta(g, p).filter(|_| before));
     add(Goal::Domination, domination_eta(g, p).filter(|_| before));
     add(Goal::Conquest, conquest_eta(g, p));
-    add(Goal::Altar, altar_eta(g, p));
     out
 }
 
-/// The condition `p` is nearest to (fewest turns, ties by goal order).
+/// The lifeboats of its own `p` could have in time, each with its estimate (unsorted; empty
+/// when it prepares none, [`can_prepare`]): the Tower of Mastery and the final Altar when they
+/// can stand [`PREP_MARGIN`] turns before the end ([`prep_turns`]; a Tower begun,
+/// [`tower_begun`], with half again as long), the culture lifeboat when a city of ours can be
+/// the one ([`culture_bid`]; due when the counter reaches 100).
+pub fn prep_races(g: &Game, p: PlayerId) -> Vec<Race> {
+    let mut out = Vec::new();
+    if !can_prepare(g, p) {
+        return out;
+    }
+    let deadline = prep_turns(g) - PREP_MARGIN;
+    // A Tower begun is kept while its estimate is within half again the turns left.
+    let tower = tower_eta(g, p).filter(|&e| e <= deadline || e * 2 <= deadline * 3 && tower_begun(g, p));
+    for (goal, eta) in [(Goal::Tower, tower), (Goal::Altar, altar_eta(g, p).filter(|&e| e <= deadline))] {
+        if let Some(eta) = eta {
+            out.push(Race { goal, eta });
+        }
+    }
+    if culture_bid(g, p).is_some() {
+        out.push(Race { goal: Goal::Culture, eta: turns_to_100(g) });
+    }
+    out
+}
+
+/// The victory `p` is nearest to (fewest turns, ties by goal order).
 pub fn best_race(g: &Game, p: PlayerId) -> Option<Race> {
     races(g, p).into_iter().min_by_key(|r| (r.eta, r.goal))
 }
@@ -571,24 +750,9 @@ pub fn plan_ours(g: &Game, p: PlayerId) -> Plan {
     if crate::ending::stance(g, p) == crate::ending::Stance::Hold {
         return Plan { ours: Some(Race { goal: Goal::Lifeboat, eta: left }), rival: None };
     }
-    // The Tower of Mastery and the Altar of the Luonnotar are never our goal (the owner's
-    // decision, 2026-10-21: solitaire victories); a rival close to one is still stopped (`plan`).
-    let ours = races(g, p)
-        .into_iter()
-        .filter(|r| !matches!(r.goal, Goal::Tower | Goal::Altar))
-        .filter(|r| r.eta <= left && (r.goal != Goal::Culture || culture_front_runner(g, p, r.eta)))
-        .min_by_key(|r| (r.eta, r.goal));
+    // A victory in the turns left, or a lifeboat of our own in time: the nearest.
+    let ours = races(g, p).into_iter().filter(|r| r.eta <= left).chain(prep_races(g, p)).min_by_key(|r| (r.eta, r.goal));
     Plan { ours, rival: None }
-}
-
-/// Is no other civ clearly ahead of us (an estimate under 4/5 of ours, 10 turns more) in the
-/// race for a cultural victory? Only one civ wins it: the others' culture is research lost.
-fn culture_front_runner(g: &Game, p: PlayerId, eta: i32) -> bool {
-    let team = g.players[p].team;
-    g.civ_player_ids().all(|q| {
-        let ql = &g.players[q];
-        q == p || !ql.alive || ql.team == team || g.player_is_barbarian(q) || ql.cities.is_empty() || culture_eta(g, q).map_or(true, |e| e * 5 >= (eta - 10) * 4)
-    })
 }
 
 /// The plan of player `p` now (see the module comment).
@@ -646,21 +810,13 @@ pub fn describe(g: &Game, p: PlayerId, plan: &Plan) -> String {
 // Pursuit: research, production, sliders
 // ----------------------------------------------------------------------------
 
-/// Technologies our goal still needs (research gives them a bonus): the towers' techs; Drama
-/// (the culture slider) for a cultural victory; the final altar's techs.
+/// Technologies our goal still needs (researched first, `research::choose`): the towers'
+/// techs, the final altar's, the culture bid's.
 pub fn goal_techs(g: &Game, p: PlayerId, plan: &Plan) -> Vec<TechType> {
     let d = g.d;
     let team = g.players[p].team;
     match plan.goal() {
         Some(Goal::Tower) => tower_state(g, p).map_or(Vec::new(), |s| s.techs),
-        Some(Goal::Culture) => {
-            let culture = CommerceType::COMMERCE_CULTURE.idx();
-            if g.player_is_commerce_flexible(p, CommerceType::COMMERCE_CULTURE) {
-                return Vec::new();
-            }
-            let flex: Vec<TechType> = d.techs.keys().filter(|&t| d.techs[t].commerce_flexible[culture]).collect();
-            flex.iter().map(|&t| tech_path(g, team, &[t])).min_by_key(|path| (beakers(g, team, path), path.len())).unwrap_or_default()
-        }
         Some(Goal::Altar) => {
             let s = statics(d);
             let Some(civ) = g.player_get_civilization_type(p) else { return Vec::new() };
@@ -669,6 +825,7 @@ pub fn goal_techs(g: &Game, p: PlayerId, plan: &Plan) -> Vec<TechType> {
                 None => Vec::new(),
             }
         }
+        Some(Goal::Culture) => culture_bid(g, p).map_or(Vec::new(), |b| b.techs),
         _ => Vec::new(),
     }
 }
@@ -695,15 +852,17 @@ pub const URGENT: i32 = 30;
 /// What city `c` builds for our goal, if anything (asked by production after the garrison, the
 /// first army and the workers; with `urgent_only`, before expansion, and only when the goal is
 /// [`URGENT`]): the towers in our best cities (the Tower of Mastery in the best one; the rules
-/// let only one city build each); for a cultural victory, in the cities nearest legendary,
-/// culture buildings and wonders, else culture from production (`PROCESS_CULTURE`); the final
-/// altar where the Exalted altar stands.
+/// let only one city build each); for the culture lifeboat, in the bid's city when it must
+/// build ([`culture_bid`]), culture buildings and wonders, else culture from production
+/// (`PROCESS_CULTURE`); the final altar where the Consecrated altar stands.
 pub fn production(g: &Game, c: CityId, urgent_only: bool) -> Option<crate::production::Choice> {
     use crate::production::Choice;
     let d = g.d;
     let p = g.cities[c].owner;
     let plan = plan_ours(g, p);
-    if urgent_only && plan.ours.map_or(true, |r| r.eta > URGENT) {
+    // (A lifeboat of our own is urgent once the timer runs: nothing else is left to win by.)
+    let timer = g.armageddon_began() && matches!(plan.goal(), Some(Goal::Tower | Goal::Altar));
+    if urgent_only && !timer && plan.ours.map_or(true, |r| r.eta > URGENT) {
         return None;
     }
     match plan.goal()? {
@@ -711,13 +870,11 @@ pub fn production(g: &Game, c: CityId, urgent_only: bool) -> Option<crate::produ
             let st = tower_state(g, p)?;
             let ranked = ranked_by_production(g, p);
             let rank = ranked.iter().position(|&o| o == c)?;
-            // The last entry is the Tower of Mastery: the best city (it needs the other four,
-            // so the rules refuse it until they stand).
-            let mastery = statics(d).mastery;
+            // The last entry is the Tower of Mastery: one city's ([`wonder_city`]; it needs the
+            // other four, so the rules refuse it until they stand).
             for &b in st.missing.iter().rev() {
-                let is_mastery = d.buildings[b].building_class_type == mastery;
-                let slots = if is_mastery { 1 } else { st.missing.len() };
-                if rank < slots && g.city_can_construct(c, b, false, false, false) {
+                let here = if Some(b) == st.mastery { wonder_city(g, p, b) == Some(c) } else { rank < st.missing.len() };
+                if here && g.city_can_construct(c, b, false, false, false) {
                     return Some(Choice::Construct(b));
                 }
             }
@@ -725,8 +882,7 @@ pub fn production(g: &Game, c: CityId, urgent_only: bool) -> Option<crate::produ
             None
         }
         Goal::Culture => {
-            let v = statics(d).culture?;
-            if !culture_top(g, c, d.victories[v].num_culture_cities.max(1) as usize) {
+            if !culture_bid(g, p).is_some_and(|b| b.city == c && b.build) {
                 return None;
             }
             let mut best: Option<(BuildingType, i64)> = None;
@@ -759,50 +915,41 @@ pub fn production(g: &Game, c: CityId, urgent_only: bool) -> Option<crate::produ
     }
 }
 
-/// A cultural victory aims to be won within this many turns (normal speed), or before the time
-/// limit if sooner.
-pub fn culture_horizon(g: &Game) -> i32 {
-    (start_turn(g) / 2).max(10)
+/// Is city `c` building a lifeboat wonder (the Tower of Mastery, the final Altar)? Its
+/// production is emphasized and hurried (`production::wonder_emphasis`, `empire::hurry`).
+pub fn builds_lifeboat(g: &Game, c: CityId) -> bool {
+    g.city_production_building(c).is_some_and(|b| g.d.buildings[b].lifeboat)
 }
 
-/// The culture slider our goal wants: 0 unless a cultural victory (and the slider can move);
-/// then the lowest of [`CULTURE_SLIDERS`] that brings the cities there within
-/// [`culture_horizon`] turns (and 10 turns before the time limit), else all of it.
+/// The culture slider our goal wants: 0 unless the culture lifeboat, then its bid's
+/// ([`culture_bid`]: the lowest of [`CULTURE_SLIDERS`] that is enough, 0 when none is needed).
 pub fn culture_slider(g: &Game, p: PlayerId) -> i32 {
     if plan_ours(g, p).goal() != Some(Goal::Culture) || !g.player_is_commerce_flexible(p, CommerceType::COMMERCE_CULTURE) {
         return 0;
     }
-    let Some(need) = culture_cities_needed(g) else { return 0 };
-    let left = (turns_left(g) - 10).min(culture_horizon(g));
-    for pct in CULTURE_SLIDERS {
-        if culture_eta_at(g, p, need, pct).is_some_and(|e| e <= left) {
-            return pct;
-        }
-    }
-    100
+    culture_bid(g, p).map_or(0, |b| b.slider)
 }
 
-/// Extra defenders city `c` keeps for our victory: once our goal is near enough for the other
-/// civs to come for it (within [`threat_horizon`] plus 30 turns), two in the cities that carry
-/// it -- those nearest legendary culture, those with or building a tower.
+/// Extra defenders city `c` keeps for our goal: two in a city with a lifeboat wonder before the
+/// counter reaches 100 (after it, `ending::guard`); and, once our goal is near enough for the
+/// other civs to come for it (within [`threat_horizon`] plus 30 turns), two in the cities that
+/// carry it -- the culture lifeboat's city, those with or building a tower, the Altar's.
 pub fn guard(g: &Game, c: CityId) -> i32 {
+    if !g.armageddon_began() && g.city_is_lifeboat_site(c) {
+        return 2;
+    }
     let p = g.cities[c].owner;
     let Some(race) = plan_ours(g, p).ours else { return 0 };
     if race.eta > threat_horizon(g) + 30 {
         return 0;
     }
     let d = g.d;
+    let civ = g.city_civilization_type(c);
+    let stands_or_built = |bc: BuildingClassType| d.civ_building(civ, bc).is_some_and(|b| g.cities[c].num_real_building[b] > 0 || g.city_production_building(c) == Some(b));
     let carries = match race.goal {
-        Goal::Culture => {
-            let need = culture_cities_needed(g).unwrap_or(3);
-            culture_turns(g, p, 100).iter().take(need).any(|&(o, _, _)| o == c)
-        }
-        Goal::Tower => {
-            let civ = g.city_civilization_type(c);
-            statics(d).tower_classes.iter().any(|&(bc, _)| {
-                d.civ_building(civ, bc).is_some_and(|b| g.cities[c].num_real_building[b] > 0 || g.city_production_building(c) == Some(b))
-            })
-        }
+        Goal::Culture => culture_bid(g, p).is_some_and(|b| b.city == c),
+        Goal::Tower => statics(d).tower_classes.iter().any(|&(bc, _)| stands_or_built(bc)),
+        Goal::Altar => statics(d).altar_stages.iter().any(|&bc| stands_or_built(bc)),
         _ => false,
     };
     if carries {
@@ -812,22 +959,18 @@ pub fn guard(g: &Game, c: CityId) -> i32 {
     }
 }
 
-/// A great person with a great work (the Great Bard: 4000 culture) pursuing a cultural victory
-/// performs it in the city among those nearest legendary that is furthest from it. Returns
-/// whether it got orders.
+/// A great person with a great work (the Great Bard: 4000 culture) of a civilization bidding
+/// for the culture lifeboat performs it in the bid's city. Returns whether it got orders.
 pub fn great_work(g: &mut Game, v: &mut crate::view::View, grp: GroupId, u: UnitId) -> bool {
     use crate::units::{alive, move_to, push, skip};
     let p = v.p;
     if g.d.units[g.units[u].unit_type].great_work_culture <= 0 || plan_ours(g, p).goal() != Some(Goal::Culture) {
         return false;
     }
-    let Some(need) = culture_cities_needed(g) else { return false };
-    let top = culture_turns(g, p, 100);
-    let Some(&(c, _, _)) = top.iter().take(need).filter(|&&(_, _, t)| t > 0).max_by_key(|&&(c, _, t)| (t, std::cmp::Reverse(c))) else {
-        return false;
-    };
+    let Some(bid) = culture_bid(g, p) else { return false };
+    let c = bid.city;
     let tp = g.city_plot(c);
-    crate::trace!(g, p, "great work in {} for a cultural victory", g.cities[c].name);
+    crate::trace!(g, p, "great work in {} for the culture lifeboat", g.cities[c].name);
     if g.unit_plot(u) != tp {
         move_to(g, grp, tp, ffh_core::defs::MOVE_SAFE_TERRITORY);
         if !alive(g, grp) {
@@ -857,34 +1000,17 @@ pub fn rival_team(g: &Game, plan: &Plan) -> Option<TeamId> {
     plan.rival.map(|(q, _)| g.players[q].team)
 }
 
-/// Extra campaign value of city `c` for us: a rival's cities that carry its victory (the
-/// culture cities nearest legendary, the cities with its towers).
+/// Extra campaign value of city `c` for us: the cities of a rival near domination or conquest.
 pub fn rival_city_bonus(g: &Game, plan: &Plan, c: CityId) -> i32 {
     let Some((q, race)) = plan.rival else { return 0 };
     if g.cities[c].owner != q {
         return 0;
     }
-    let d = g.d;
     match race.goal {
-        Goal::Culture => {
-            let need = culture_cities_needed(g).unwrap_or(3);
-            if culture_turns(g, q, 100).iter().take(need).any(|&(o, _, _)| o == c) {
-                3000
-            } else {
-                0
-            }
-        }
-        Goal::Tower => {
-            let towers = statics(d).tower_classes.iter().filter(|&&(bc, _)| d.civ_building(g.city_civilization_type(c), bc).is_some_and(|b| g.cities[c].num_real_building[b] > 0)).count() as i32;
-            3000 * towers.min(1) + 500 * towers
-        }
-        Goal::Altar => {
-            let stages = statics(d).altar_stages.iter().filter(|&&bc| d.civ_building(g.city_civilization_type(c), bc).is_some_and(|b| g.cities[c].num_real_building[b] > 0)).count() as i32;
-            3000 * stages.min(1)
-        }
         // Their land and people: every city counts, the big ones most (city_value already).
         Goal::Domination | Goal::Conquest => 500,
-        // Its lifeboat is valued for every lifeboat alike (`ending::city_bonus`, in the campaign).
-        Goal::Lifeboat => 0,
+        // Preparing a lifeboat makes nobody a rival before 100; from 100 on a lifeboat is valued
+        // for every lifeboat alike (`ending::city_bonus`, in the campaign).
+        Goal::Tower | Goal::Culture | Goal::Altar | Goal::Lifeboat => 0,
     }
 }

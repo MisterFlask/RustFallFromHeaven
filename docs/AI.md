@@ -51,11 +51,11 @@ and the AI was only ever measured against itself.
   become the vassal of a much stronger neighbour it is at least decently aligned with (no
   good/evil opposition, an attitude its leader's pride accepts), and agrees when asked. One being
   crushed in a war capitulates to the conqueror, whatever it thinks of it ("Vassal states" below).
-- **The AI does not pursue the Tower of Mastery or the Altar of the Luonnotar** (the owner's
-  decision, 2026-10-21: boring solitaire victories; they are lifeboat wonders since 2026-12-06
-  and within reach since 2026-12-13, so the decision is due for the owner's revision:
-  docs/ARMAGEDDON_ENDING.md, Open, 1). Once the counter reaches 100 their cities are lifeboats
-  and it fights for them as for any other.
+- **The AI prepares a lifeboat of its own when one is within reach** (the owner's decision,
+  2026-12-14, replacing that of 2026-10-21 that it pursue neither the Tower nor the Altar: they
+  were solitaire victories then, and are lifeboat wonders since 2026-12-06): the Tower of
+  Mastery, the Altar of the Luonnotar, the most cultured city ("Victory pursuit" below). Once
+  the counter reaches 100 it fights for the lifeboats as before ("The Armageddon ending").
 - AI timing and AI-only restrictions belong in `ffh-ai`, not in the rules (docs/AI_ONLY_RULES.md
   lists the rules' remaining AI-only branches, each group moved by its own decision).
 
@@ -4376,79 +4376,151 @@ merged:
 
 ## Victory pursuit (`victory.rs`)
 
-**Status, 2026-12-13.** The cultural victory is gone from the rules (docs/ARMAGEDDON_ENDING.md,
-"The lifeboats within reach"), as the Tower's and the Altar's went on 2026-12-06. The estimates
-and the pursuit below for those three find no such victory and are silent: `culture_eta`,
-`tower_eta` and `altar_eta` return nothing, so the planner picks domination, conquest or the
-ending's lifeboat only. In play this changes little: with the counter at 100 by turn 300 the
-planner (from turn 200) had stopped picking culture (no goal in 144 civilizations at the
-counter's 100, 24 Quick games, seeds 1-24). The code stays for the next step, which is the
-owner's to rule: the AI preparing before 100 (the towers and the Tower, the Altar's stages with
-its Great Prophets, one city's culture for the culture lifeboat). The measurements below are of
-the 690-turn game and its cultural victory.
+**Status, 2026-12-14.** The planner prepares a lifeboat of the civilization's own (the owner's
+request, 2026-12-14: "pursue relevant victories when opportunistically viable", and measure how
+often a civilization tries and how often a try succeeds). The victories it once pursued are
+gone from the rules: the Tower's and the Altar's on 2026-12-06, the cultural one on 2026-12-13
+(docs/ARMAGEDDON_ENDING.md). What is left to win by is a lifeboat held when the timer runs out,
+so the three old pursuits became three ways to have one: the Tower of Mastery and the final
+Altar (lifeboat wonders) and the most cultured city at the counter's 100. Domination and
+conquest are estimated as before. Tests: `crates/ffh-ai/tests/lifeboat_prep.rs`,
+`crates/ffh-ai/tests/victory.rs`. The tables at the end of this section are of the 690-turn
+game and its cultural victory, kept as history.
 
-Without it the AI never aimed at a victory: 19 of 24 full games (seeds 1-24, 6 civs, standard
-map, normal speed, played to the rules' end at turn 690) ended on the time limit, the other five
-were won by civs that got there by accident (3 cultural, 2 domination).
+**Who prepares** (`can_prepare`): a civilization that can win by holding a lifeboat (not the
+demonic side alone, not a vassal), in a game whose counter can rise, whose team has no lifeboat
+site yet (one is enough: every further one is another city the others come for).
 
-**Estimates** (pure functions of the game state, nothing cached; O(cities + techs) per civ): the
-turns each civ needs for each condition of `CvGame::testVictory` (`victories.jsonc`).
-- *Cultural*: three cities at legendary culture (50000 at normal speed). Per city, the culture
-  missing at its culture rate with the slider all in and the culture process (production to
-  culture at 50%); the third city's turns. Before Drama frees the culture slider, Drama's
-  research is added.
-- *Tower of Mastery*: the Towers of Alteration, Divination, Necromancy and the Elements (800
-  hammers each) and the Tower of Mastery (4000, Strength of Will): the missing techs'
-  research (prerequisites included, the lesser towers built meanwhile in the four best cities),
-  then the Tower of Mastery in the best city. FfH makes a building's `PrereqBonuses` AND
-  requirements (`CvCity::canConstruct`): each lesser tower needs all four of its manas, 16 in
-  all. A mana we lack comes from a deposit of ours anywhere in our borders whose mana does not
-  count yet (`mana::waiting_deposits`): its sphere's technology joins the research (a node on it
-  counts at once). The estimate is out of reach while a lacking mana has no such deposit (the AI
-  does not trade for mana).
+**By when.** The counter reaches 100 in about half the doom clock's turns
+(`turns_to_100_likely`: 48 Quick games, every fifth turn from 60 to 140, the turns it really took
+were 0.50 to 0.64 of the clock's at the median, 0.39 to 0.57 at the tenth percentile). A
+lifeboat wonder may be finished during the timer too, so it has those turns and the timer's,
+less 5 (`prep_turns`, `PREP_MARGIN`); the most cultured city is locked at 100.
+
+**Estimates** (pure functions of the game state, nothing cached):
+- *Tower of Mastery* (`tower_eta`): the Towers of Alteration, Divination, Necromancy and the
+  Elements (300 hammers each, any one of each tower's four spheres) and the Tower of Mastery
+  (1200, Arcane Lore): the research of the missing techs, each at its own rate
+  (`research_turns`: a technology other civilizations know is researched up to three times
+  faster, and read off the technology being researched the rate and the plan swung with it),
+  the lesser towers built meanwhile in the four best cities, then the Tower of Mastery in one
+  city (`wonder_city`: the one that has put the most into it, else the best) at two thirds of
+  its production of today (`WONDER_RATE`: at the best city's full production the estimate was 1.5
+  to 2.3 times too short in the four builds followed, the muster pool's 30% and the production
+  lost after 100). A lacking sphere comes from a deposit of ours whose mana does not count yet
+  (`mana::waiting_deposits`): its technology joins the research. Out of reach while a tower
+  lacks its spheres and no deposit of ours can give one (the AI does not trade for mana).
+- *Altar of the Luonnotar* (`altar_eta`): only once the Consecrated altar stands, the final
+  altar's research (Righteousness) and its 1200 hammers in the altar's city, as for the Tower.
+  The two stages before are Great Prophets' work (`altar_work`, below).
+- *Culture* (`culture_bid`): a city of ours that is Influential and a tenth above the best
+  city of any other team when the counter reaches 100, each at its rate of today, with all we
+  can do: production turned to culture (not in a governed city, whose governor chooses its
+  builds) and the culture slider at 40%, both from the turn Drama is known. The bid is the least
+  effort that is enough in three quarters of the turns -- none, building, the slider at 20 or
+  40% -- else everything.
 - *Domination*: land at 78% - 2 per civ team ever alive (66% with 6 civs) and people 25 points
   above the runner-up's share; once we hold half the land needed, the cities still to take at
-  30 turns each. *Conquest*: when our power is twice all the rivals' together, their cities at
-  30 turns each. *Altar of the Luonnotar*: only once the Exalted altar (six Great Prophet
-  stages) stands, the final altar's research and hammers.
-- Religious, score (no target score) and time victories are not pursued.
+  30 turns each; off once the counter is at 100. *Conquest*: when our power is twice all the
+  rivals' together, their cities at 30 turns each.
 
-**Not pursued** (the owner's decision, 2026-10-21): the Tower of Mastery and the Altar of the
-Luonnotar are never our goal -- boring solitaire victories, and the Tower needs a huge territory
-anyway. Their estimates stay, so a rival about to win one is still a *rival* (below) and gets
-stopped. Play is unchanged: 24 of 24 full games (seeds 1-24, 6 civs, standard map,
-`--until-supremacy`) identical to the build before it (same checksums), and the planner never
-picked either in 48 full games against the C++ AI.
-
-**Plan** (`plan`, `plan_ours`): from turn 200 (scaled to the game's length; from 100 when the team
-holds 1.5x the next team's share of the world) the condition with the fewest turns that fits
-before the time limit; a cultural victory only for the front-runner (no other civ's estimate
-under 4/5 of ours: only one civ wins it, the others' culture is research lost). A *rival* is
-another civ whose own best estimate is within 60 turns and shorter than ours.
+**Plan** (`plan`, `plan_ours`): from turn 200 of 690 (scaled to the game's length: 77 at Quick;
+from half of it when the team holds 1.5x the next team's share of the world) the nearest of:
+domination or conquest within the turns left; the Tower or the final Altar when its estimate
+fits the turns it has; the culture lifeboat when there is a bid. A Tower begun (a technology of
+its path is being researched, or a city has put hammers into a tower we lack: `tower_begun`) is
+kept while its estimate is within half again the turns it has: the estimate swings by a third
+with the research slider and the cities' production, and without this the plan came and went
+with it. A *rival* is another civ whose domination or conquest is within 60 turns and nearer
+than our goal; nobody is a rival for preparing a lifeboat (from 100 on a lifeboat's holder is,
+`ending.rs`).
 
 **Pursuit** (each hook tagged `victory-pursuit`):
-- research: the goal's techs (the towers', Drama, the final altar's) count double plus 4000 and
-  are charged at most 15 turns of research (a beeline);
+- research (`research::choose`): while a lifeboat is being prepared, only its path -- the
+  towers' techs with their mana's, Righteousness, Drama -- the cheapest first; nothing else but
+  a defender for cities in danger (`defense_goal`). As a bonus on the goal's techs (double plus
+  4000, as for a victory before) a civilization with the Tower for its goal researched six other
+  techs between two of the Tower's;
 - production (`victory::production`, after the garrison, the first army and the workers; before
-  expansion when the goal is 30 turns away): the towers in the best cities (the Tower of Mastery
-  in the best one; the rules let one city build each); for a cultural victory, in the three
-  cities nearest legendary, culture buildings and
-  wonders by culture per turn of production, else `PROCESS_CULTURE`; the final altar where the
-  Exalted altar stands;
-- culture slider (`empire::sliders`): the lowest of 40/60/80/100% that brings the cities to
-  legendary within 100 turns (and 10 turns before the time limit), else 100%, lowered in steps
-  only when the treasury runs short. The finance logic reads research and culture together
-  (`economy::spend_pct`): counting research alone, a civ going for culture took itself for
-  bankrupt and disbanded its army;
-- a Great Bard (great work, 4000 culture) goes to the one of those cities furthest from
-  legendary;
-- defense (`victory::guard`): once the goal is within 90 turns (the others will come for it), the
-  cities that carry it keep two more defenders;
-- wars (`diplomacy::victory_war`): against a rival about to win (defensive power below 1.5x ours,
-  reachable over land within 20 plots, a city we can take), and for a domination or conquest
-  goal against the weakest civ we can reach, prepared without the leader's roll or grudge; the
-  rival's victory cities (those nearest legendary, those with towers) are worth 3000 more to the
-  siege campaign; these wars end only when lost (or after 80 turns).
+  expansion when the goal is 30 turns away, and for the Tower and the Altar once the timer
+  runs): the lesser towers in the best cities, the Tower of Mastery in its one city; the final
+  altar where the Consecrated altar stands; for a culture bid that needs building, culture
+  buildings and wonders by culture per turn of production in the bid's city, else
+  `PROCESS_CULTURE`. A city building a lifeboat wonder emphasizes production for the whole
+  build (`production::wonder_emphasis`; a governed city keeps its role's emphasis) and is
+  hurried with gold or a citizen where the civics allow it (`empire::hurry`);
+- Great Prophets (`units::great_person`, `victory::altar_work`): the next Altar stage comes
+  before the card a prophet holds -- the Altar in the capital, the Consecrated altar (needs
+  Priesthood) where the Altar stands;
+- culture slider (`empire::sliders`): the bid's, once Drama allows one, lowered in steps only
+  when the treasury runs short. The finance logic reads research and culture together
+  (`economy::spend_pct`);
+- a Great Bard (great work, 4000 culture) goes to the bid's city;
+- defense (`victory::guard`): a city with a lifeboat wonder keeps two more defenders before
+  100 (three after, `ending::guard`); once the goal is within 53 turns at Quick (the others
+  will come for it), the bid's city, the cities with or building a tower and the Altar's keep
+  two more;
+- wars (`diplomacy::victory_war`): against a rival about to win by domination or conquest
+  (defensive power below 1.5x ours, reachable over land within 20 plots, a city we can take),
+  and for a domination or conquest goal of our own against the weakest civ we can reach; these
+  wars end only when lost (or after 80 turns).
+
+**Measured** (2026-12-14; 24 Quick games of six civilizations, seeds 1-24, `ffh stats --seed N
+--civs 6 --turns 268 --every 5 --detail`; 144 civilizations that started a game; a try is the
+goal at a snapshot, for the Altar a prophet's first stage). The counter reached 100 on turns
+150 to 170 and every game ran the timer out, to turn 212-237.
+
+| | tried | succeeded, of those | held at the end |
+|---|---|---|---|
+| Tower of Mastery | 11 (8%), in 7 games | 5 built (45%), turns 160-210 | 5 of 5 |
+| Altar of the Luonnotar | 20 first stages (14%), in 16 games | 4 second stages, 0 final altars | -- |
+| culture lifeboat | 5 (3%), in 5 games | 2 the most cultured city at 100 (40%) | 2 of 2 |
+
+Seven civilizations in six games made a lifeboat of their own, all seven held it when the timer
+ran out, and the mortals won 8 of the 24 games (3 of 24 with the planner silent, same rules and
+seeds; 4 of 24 before the rules of 2026-12-13). CPU per turn 57.7 ms against 56.7.
+
+What limits each, from the games:
+- **The Tower is an economy's wonder.** Its path is about 6600 beakers and its last step 1200
+  hammers in one city (804 at Quick, 683 for the Balseraphs followed). The median AI
+  civilization researches 32 to 58 beakers a turn from turn 100 to 200 and its cities make 7 to
+  8 hammers each (11 to 13 at the 90th percentile): a hundred turns for the Tower of Mastery in
+  such a city, against a timer of 67. Four of the five builders were the Balseraphs with 8 to 15
+  cities, the fifth the Sidar with 3 to 5. The six that tried and failed stood at 1 to 4 lesser
+  towers when the timer ran out.
+- **The Altar waits for a second Great Prophet.** Every prophet born to a civilization that
+  prepares makes a stage. A game sees 2 of them at the median, all civilizations together (0 to
+  5), and a civilization's great people are mostly not prophets (the Elohim of seed 19: one
+  prophet, at turn 49, among eight great people, the others scientists, a merchant and an
+  artist). 4 of 20 got a second one, at turns 140 to 205, with Righteousness and 1200 hammers
+  still to come.
+- **The culture lifeboat needs 2500 culture by turn 150 or so.** Without effort the most
+  cultured city of a game stood at 30% to 80% of it at 100 (one of 24 above it). The bids are
+  few because both efforts need Drama first and a governed city (most are governed by then)
+  cannot be told to build for culture.
+
+How it got there (same 24 games each):
+
+| version | Tower: tried, built | Altar: first, second, final | culture: tried, won | mortal wins |
+|---|---|---|---|---|
+| planner silent (the rules of 2026-12-13) | 0, 0 | 0, 0, 0 | 0, 0 | 3 |
+| first: bonus on the goal's techs, best city, 3/4 of the clock | 18, 4 | 20, 3, 0 | 1, 1 | 5 |
+| + only the path researched, each tech at its own rate, one city for the Tower at 2/3, urgent in the timer, Drama for the bid | 10, 3 | 23, 3, 0 | 28, 4 | 7 |
+| + half the clock, a Tower begun kept | 12, 6 | 18, 3, 0 | 8, 1 | 6 |
+| + the bid with a margin, no process counted in a governed city (kept) | 11, 5 | 20, 4, 0 | 5, 2 | 8 |
+
+- In the first version the Tower of Mastery of a civilization with all four lesser towers and
+  Arcane Lore by turn 156 got 9 hammers a turn in the city that happened to be best that turn,
+  and the plan was dropped 30 turns before the end with 418 hammers to go (the Balseraphs of
+  seed 9; they finish it at turn 185 now).
+- At three quarters of the clock 28 civilizations bid for the culture lifeboat and 24 fell
+  short: the counter was at 100 some 25 turns before they counted on it, and the least effort
+  that met the estimate was eased off as soon as it did. At half the clock and with the margin
+  the bids are few and hold more often. Whether more civilizations should bid at lower odds
+  (four culture lifeboats against two) is not settled by 24 games.
+- Not done: steering great people toward prophets (priests in the Altar's city); the culture
+  build as an empire order in a governed city; trading for a tower's mana; a civilization on
+  the mortal and the demonic side both (the Sheaim prepare as mortals).
 
 **Flavor drive (the owner's decision, 2026-10-21; not implemented yet).** Conquest and domination
 are a *drive* of the warlike, not a victory goal pursued once in reach: the Clan of Embers, the
@@ -4559,8 +4631,8 @@ the holder as their rival, and one to three of them prepared the war before the 
 ten or more turns after the capture. Those two (reaching a far Carcosa, and the slow war on
 the holder) are the first counted failures for the next round.
 
-Not done: preparing before 100; building the Tower or the Altar for their lifeboats; Hyborem's
-Contract; crossing the sea to a lifeboat with no land route (Carcosa with no landmass within
+Preparing a lifeboat before 100 and finishing one during the timer is the planner's
+("Victory pursuit" above, 2026-12-14). Not done: Hyborem's Contract; crossing the sea to a lifeboat with no land route (Carcosa with no landmass within
 its bridges' reach); the Sheaim choosing between their two victories (they play as mortals).
 
 ## Looked promising on development seeds, failed on fresh ones
@@ -4853,8 +4925,11 @@ only, against opponents without it, and reports that player's wins and share.
   Mercurian Gate; the Infernals and empires formed by events get a new team), so aggregate by
   `team`.
   - victory progress (alive civs): `towers` (Tower of Mastery classes owned), `tower_eta`,
-    `culture_eta`, `domination_eta`, `conquest_eta` (the planner's estimates, null when out of
-    reach), `legend3_pm` (the third-best city's culture, per mille of legendary), `altar_stage`,
+    `altar_eta`, `domination_eta`, `conquest_eta` (the planner's estimates, null when out of
+    reach), `culture_floor_pm` (the best city's culture, per mille of the culture lifeboat's
+    floor), `culture_bid_slider` (the culture bid's slider, null without a bid), `lifeboats`
+    (the lifeboat sites in the player's cities: a wonder's name, `Culture`, `Carcosa`),
+    `altar_stage`; in `world_at`, `prophets` (Great Prophets born so far),
     `mana_raw` (raw mana nodes in our cities' radius), `mana_types`, `culture_pct` (culture
     slider), `goal` and `goal_eta` (the planner's pick), `rival` (the player it would stop).
   `crates/ffh-cli/scripts/ai_metrics.py --seeds 1-12 [--every 10] [--out runs.json] [--compare

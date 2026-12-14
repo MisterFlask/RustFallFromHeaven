@@ -911,8 +911,8 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         }
     }
 
-    // Victory pursuit (victory.rs): the towers in our best cities, culture in the cities
-    // nearest legendary -- after the garrison, the first army and the workers.
+    // Victory pursuit (victory.rs): the towers in our best cities, culture in the culture
+    // lifeboat's city, the final altar -- after the garrison, the first army and the workers.
     if safe {
         if let Some(choice) = crate::victory::production(g, c, false).filter(|ch| !governor_builds(ch)) { return Some((choice, "victory")); } // victory-pursuit
     }
@@ -1196,8 +1196,9 @@ fn wonder_horizon(g: &Game, c: CityId) -> i32 {
 /// the wonder is done, switched or at war. On every world wonder for the whole build, as More
 /// Naval AI does, it cost growth and commerce for few hammers (seeds 1-48, 300 turns: population
 /// -1.3% and commerce -1.3% at turn 200, research -4.3% at turn 300, against -0.1%, -0.2% and
-/// -1.4% for the slot without it, about the same wonders). The AI sets this emphasis for nothing
-/// else.
+/// -1.4% for the slot without it, about the same wonders). A city building a lifeboat wonder
+/// (`victory::builds_lifeboat`) emphasizes production for the whole build, at war too. The AI
+/// sets this emphasis for nothing else.
 pub fn wonder_emphasis(g: &mut Game, p: PlayerId) {
     static EMPHASIZE: OnceLock<Option<EmphasizeType>> = OnceLock::new();
     let Some(e) = *EMPHASIZE.get_or_init(|| g.d.ty::<EmphasizeType>("EMPHASIZE_PRODUCTION")) else { return };
@@ -1207,10 +1208,11 @@ pub fn wonder_emphasis(g: &mut Game, p: PlayerId) {
         if g.city_is_governed(c) {
             continue;
         }
-        let want = peace
-            && g.city_production_building(c).is_some_and(|b| is_world_wonder(g.d, b))
-            && g.city_production_turns_left(c) <= wonder_horizon(g, c)
-            && top_production_city(g, c, |_| true);
+        let want = crate::victory::builds_lifeboat(g, c) // victory-pursuit
+            || peace
+                && g.city_production_building(c).is_some_and(|b| is_world_wonder(g.d, b))
+                && g.city_production_turns_left(c) <= wonder_horizon(g, c)
+                && top_production_city(g, c, |_| true);
         if g.cities[c].ai_emphasize[e] != want {
             crate::trace!(g, p, "{}: production emphasis {}", g.cities[c].name, if want { "on (wonder)" } else { "off" });
             g.city_ai_set_emphasize(c, e, want);

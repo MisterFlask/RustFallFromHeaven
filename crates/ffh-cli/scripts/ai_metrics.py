@@ -171,7 +171,7 @@ def summarize(results, at):
             'alone': stat('cities', [c for c in alive if c.get('area_civs') == 0]),
             'shared': stat('cities', [c for c in alive if c.get('area_civs', 0) > 0]),
             'goals': goal_counts(alive),
-            'towers': stat('towers'), 'legend3': stat('legend3_pm'), 'culture_pct': stat('culture_pct'),
+            'towers': stat('towers'), 'culture_floor': stat('culture_floor_pm'), 'culture_pct': stat('culture_pct'),
             'barb_units': '%.0f' % (sum(b['units'] - b.get('guards', 0) for b in barbs) / max(1, len(barbs))),
             'barb_cities': '%.1f' % (sum(b['cities'] for b in barbs) / max(1, len(barbs))),
             'religions': mean_range(religions, '%.1f'),
@@ -206,8 +206,8 @@ def print_report(results, at, label='', cached=()):
         print('          overseas %s | ships %s | cities alone %s, shared %s | religions founded %s' % (
             row['overseas'], row['ships'], row['alone'], row['shared'], row['religions']))
         if row['goals'] != '-':
-            print('          victory goals: %s | towers %s | 3rd city culture %s per mille of legendary | culture slider %s' % (
-                row['goals'], row['towers'], row['legend3'], row['culture_pct']))
+            print('          victory goals: %s | towers %s | best city culture %s per mille of the culture lifeboat's floor | culture slider %s' % (
+                row['goals'], row['towers'], row['culture_floor'], row['culture_pct']))
     tot = totals(results)
     print('events: captured civ<-civ %(captured_civ)d, civ<-barb %(captured_from_barb)d, barb<-civ %(captured_by_barb)d, '
           'handed to a vassal %(handed_over)d, destroyed %(destroyed)d, founded %(founded)d, wars %(wars_declared)d, peace %(peace_made)d, raid wars %(raids_declared)d, eliminated %(eliminated)d' % tot)
