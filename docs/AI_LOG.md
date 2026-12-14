@@ -32,6 +32,107 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The raiding party's tag (2026-12-14; the tag set again after the skip: kept; the party walking on at a refusal: not kept)
+
+The raid walk's arrival was under its record ("The raiding party's walk", 2026-12-05: a party on
+the land in 55% of raid wars, 25% quiet): on the base `b8487f8`, 25 of 67 on seeds 1-12 and 7 of
+27 on seeds 13-24 (34% of 94, 39% quiet). Traced on master `10fa287` (seeds 1-12, six
+civilizations, Standard, Quick; `FFH_AI_TRACE`, telemetry), where the same count reads 26 of 49
+(53%), 12 quiet: the two builds' games differ from the first siege on, and the count moves
+that much between games.
+
+1. **Why it made sense.** Of 42 raid wars the rule declared, the declared party stood on the land
+   in 26. By its walk at the declaration: 3-6 turns, 11 of 13 arrived; 7-9 turns, 15 of 29. The
+   16 that never arrived: 8 stopped walking before the end (7 ended quiet), 4 wars were over
+   within 3 turns (escalated), 4 walked to the last turn. In 5 of the 8 another army took up the
+   walk from home 2-4 turns in, and the first went back to hunt.
+2. **What the games showed.**
+   - *The cause.* The walk tags its group with the plot it set out for
+     (`traits::raid_set_out`, the group's mission AI), and `raid_wars::party` keeps the army
+     the party by that tag once it has left home. Every mission pushed clears a group's mission
+     AI (`Game::group_push_mission`), and the walk pushed a skip after setting the tag whenever
+     the group had moves left after its step: the tag was gone, the next small army ready at
+     home became the party, and the hunt took the first. Traced turn by turn on seed 11: at
+     turn 63 the party, three turns out, hunts a barbarian stack six plots back while a
+     one-squad army sets out from the capital. Of the other 7, one lost its turn when a unit of
+     no army had become its group's head (seed 2, turn 64; the 2026-12-05 entry's "led by a
+     hero of no army") and 2 found no plot at all on the turn after the declaration.
+   - *Counted.* The skip cleared the tag in 10 of the 46 raid wars that ended in the 12 games
+     (5 on the turn of the declaration, the others 3 to 9 turns in); 4 of the 10 ended quiet.
+   - *At the forks* (each of the 10 saved a turn before, 12 turns, 3 rolls, the tag set again
+     after the skip against not; every roll without it clears the tag on the base's turn): a
+     party on the land in 15 of 30 without and 21 of 30 with (paired t 1.5); ended quiet 6 and
+     3. Whole games, seeds 1-12: a party on the land in 26 of 49 and 27 of 55, quiet 12 and 14;
+     7 of the 12 games are the base's; the sums at turns 100 and 200 are within 3.2% but
+     research at turn 200 (-5.4%, t -1.0), no |t| over 1.4; captured by barbarians 50 -> 43;
+     CPU median per-seed ratio 1.02.
+   - *The party walking on at a refusal* (`raid_spot` finds no plot for a party on its way: it
+     walked on toward its plot where this turn's part of the way passed the walk's danger test,
+     else held, and stayed the party): the refusal comes in 4 of 49 raid wars. At their forks
+     (3 rolls) no party stood on the land either way (0 of 12 and 0 of 12); it held on 23 of its
+     33 turns, the same danger refusing the step.
+3. **What it implies.**
+   - **Kept: the tag is set again after the skip** (`traits::raid_set_out`, `raid_tag`), with a
+     test (`raid_wars::tests::a_party_with_moves_left_after_its_step_keeps_its_tag`). A defect
+     of the walk's own bookkeeping; ten firings do not show its size.
+   - **Not kept: walking on at a refusal.** Four firings, nothing gained at them; the code is
+     gone.
+   - **Left.** The 4 parties that walk to the last turn of an 8-turn window from 7-9 turns
+     away, and the declarations 9 turns out (10 of the 42, with a reach of 8: `reach::Flood`'s
+     count): half of those sent 7-9 turns arrive, and 2026-12-06 found a shorter reach dropped
+     arrivals. The head of no army (1 of 16).
+
+## A Cottage priced for its growth; a look-ahead for idle workers (2026-12-14; both measured, not kept)
+
+The item the workers entry left ("Worker jobs by what the citizens work", Next 1): turn-100
+research 16% under the old worker weights, improvements 18% fewer. Base: master `10fa287`, seeds
+1-12, six civilizations, Standard, Quick; sums are the six starting civilizations'; each build
+under a throwaway switch on one binary (off replays the base), removed again with its code.
+
+1. **Why it made sense.** The derived value reads an improvement over the horizon (20 turns at
+   Quick): a Cottage is a Cottage and a Hamlet, never the Town it is built for, and a plot no
+   citizen works within the horizon is worth nothing. Counted on the base (the worker trace,
+   decision-turns): before turn 100, Cottage 184, Farm 754, Mine 984, nothing to build 1,066
+   (17%); from turn 140 "nothing to build" is the largest entry (816, 1,559, 2,246 and 2,148 in
+   the four 20-turn spans).
+2. **What the games showed.**
+   - *The look-ahead* (a worker with nothing to build reads the values over three horizons):
+     the games are the base's to turn 40 on every seed and to turn 60 on 11 of 12. Turn 100
+     research +2.4% (t 0.9). Later the games diverge without a direction: captured by
+     barbarians 50 -> 64 (t 1.7), eliminations 14 -> 22 (t 1.7), turn-200 research -13%
+     (t -0.8). The idle workers before turn 100 are not the horizon's cut: no citizen works
+     another plot within 60 turns either (the caps). Not kept.
+   - *The Cottage read for its growth*, two derivations. (a) The lead: begun a window later,
+     every stage comes a window later, so the choice between now and later is worth the stages
+     over the last window of the game: the Town, while the turn limit is far. (b) The window:
+     which improvement a plot gets is read over the turns the improvement takes to grow and a
+     horizon more, a Cottage at about 0.7 of its Town. Against the base:
+
+     | | turn 100 research | techs | commerce | soldiers | turn 200 techs | production | population | captured by barbarians |
+     |---|---|---|---|---|---|---|---|---|
+     | (a) the lead | +24% (t 2.2) | +5.3% (t 3.3) | +15% (t 3.7) | -1.9% | +4.6% (t 1.7) | -20% (t -3.6; up on 0 of 12) | -12% (t -2.0) | 50 -> 57 |
+     | (b) the window | +18% (t 1.8) | +7.0% (t 5.6) | +16% (t 5.5) | -6.6% (t -2.0) | +4.4% (t 2.5) | -14% (t -3.9; up on 1) | -6.5% (t -1.2) | 50 -> 67 (t 1.4) |
+
+     With (b) the workers' decision-turns on seeds 1-4 go, base to new: Cottage 41 -> 217
+     (turns 60-99) and 123 -> 739 (100-159); Farm 150 -> 73 and 548 -> 320; Mine 202 -> 178
+     and 470 -> 381; Lumbermill 150 -> 71 and 202 -> 154; nothing to build 244 -> 73 and
+     535 -> 838. In the value's own prices (a hammer 150, a commerce 80, a food 200), new less
+     base a turn a civ-game: +112 at turn 60, +248 at 80, +358 at 100, +592 at 120, -80 at 140,
+     -1,884 at 160, -1,422 at 180, -2,109 at 200. From turn 160 food is 7-12% lower, the
+     population 6-10%, production 11-19%.
+3. **What it implies.**
+   - **The early dip is the Cottage's price: confirmed.** Either reading returns the turn-100
+     research and more (+18% and +24% against the 16% lost), with the techs ahead to the end.
+   - **Not kept.** The gain is spent by turn 140. The Cottages come off the Farms, the cities
+     end a tenth smaller, and their hills go unworked: production -14% at turn 200 (up on 1 of
+     12 seeds), soldiers -6.6% at turn 100, where the entry below finds the cities falling for
+     want of force. The Farm's food is the flat weight (200 a food a turn, a judgment): it does
+     not count the citizen the food feeds on a hill, so a Cottage priced for what it becomes
+     outbids every Farm. The two belong together: the food by what its citizen works, then the
+     Cottage by its growth. Until then the Cottage stays at its first stages.
+   - The game ends at turns 206-248 by the Armageddon ending while the turn limit the value
+     can read is 300: a growth read against the limit is too long from turn 150.
+
 ## Siege relief; the besiegers' force against what the owner has in reach, counted (2026-12-14; the relief job kept)
 
 Started from a review of the architecture work (docs/AI_ARCHITECTURE.md) and the question it
@@ -108,7 +209,9 @@ the Armageddon ending at turns 212-227.
      69 -> 50 (4 seeds more, 6 fewer; heavy-tailed, not a result), taken from them 72 -> 50, by
      civilizations 129 -> 131, eliminations 13 -> 14; turn 200 cities +4.3%, population +4.5%,
      military +1.1%; turn 100 military -5.1%, techs -2.6%. CPU: median per-seed ratio 0.968.
-     The probes were not played.
+     The probes were not played. Seeds 13-24 (the base `b8487f8` against the kept build, with
+     telemetry): captured by the barbarians 44 -> 56, by civilizations 78 -> 89. Over the 24
+     seeds 114 -> 106 and 161 -> 152: flat, as the forks said.
 3. **What it implies.**
    - **Kept.** The job does what it is meant to where it fires (12.7% -> 7.0% of the besieged
      cities lost, 71 sieges), costs no CPU, and breaks nothing broad. It does not lower the
@@ -122,20 +225,45 @@ the Armageddon ending at turns 212-227.
      band the rules send at that turn (a forecast of "a band of today's size attacks this city
      as it stands", on the rules' code as `oracle::lost_with_building` is), then the defenders
      it asks for in the cities a band can reach.
-   - **Against civilizations the falls are force too.** 67 of 85 cities lost to a civilization
-     were lost to one that outclassed the owner (power under 60% of the captor's). At the last
-     checkpoint before the first capture between a pair (30 pairs; checkpoints at 100 and 200
-     only), the loser had a median 0.56 of the captor's power, 0.66 of its production and 0.82 of
-     its cities with 1.06 of its techs and 1.15 of its research, and 2.7 soldiers a city against
-     4.6 for the captor and for all civilizations. 21 of the 30 losers were armed like the
-     captor for their production; 9 were under-armed for it. Coarse (two checkpoints): the next
-     count needs power by turn from the declaration back.
+   - **Against civilizations the falls are force too, and the gap opens in the last 20 turns.**
+     63 cities fell to a civilization on the kept build, 49 of them to one that outclassed the
+     owner (power under 60% of the captor's). Counted on the first capture between each pair
+     with a snapshot every 10 turns (`vital_signs.py --at 10,20,...`; 39 pairs, 32 with both on
+     the map 20 turns before; the war was declared at a median turn 160, the city taken a
+     median 6 turns later; the owner had declared it in 5):
+
+     | the checkpoint before the declaration, and earlier | loser's power over the captor's | soldiers | production | cities | loser's power over the median civilization's | the captor's |
+     |---|---|---|---|---|---|---|
+     | 40 turns before | 0.98 | 0.83 | 0.66 | 0.75 | 1.07 | 1.01 |
+     | 20 turns before | 0.79 | 0.78 | 0.72 | 0.67 | 1.01 | 1.20 |
+     | at it | 0.54 | 0.55 | 0.64 | 0.67 | 0.77 | 1.26 |
+
+     Forty turns before the war the loser matches its conqueror in power on two thirds of its
+     production. Over the last 20 turns the captor goes from a median 16.5 soldiers to 24, the
+     median civilization from 14.75 to 17.5, the loser from 13 to 13. Both order soldiers alike
+     in those turns (the one writer's `order_write` pushes: 469 of the losers' 863 orders, 445
+     of the captors' 846). The losers split in two:
+     - *Bled by the barbarians first* (10 of 32; 10 or more units lost to them in the window, a
+       median 29): equal economies (production 0.90 of the captor's, cities 0.96) and power 1.09
+       of it 40 turns before; their soldiers halve (a median 19 to 10) while the captor's go
+       18.5 to 22, and the war finds them at 0.50 of its power and 0.47 of the median
+       civilization's. 237 of the 286 units were lost defending a city. The barbarian sieges
+       are upstream of a third of the conquests: the garrison against the band is the same
+       work for both.
+     - *The smaller economy* (22 of 32; under 10 units lost to barbarians, 16 of them none):
+       production a median 0.51 of the captor's, cities 0.61, soldiers a city 3.2 against 3.9.
+       They hold 0.90 of the median civilization's power at the declaration and their soldiers
+       grow (11 to 13.5); the captor is the large one (1.23 of the median) and arms for its war
+       (16.5 to 24). 11 of the 22 are under 60% of its power at the declaration. A larger
+       neighbour taking a smaller one's city is the rules working; what the AI could add is
+       arming on the neighbour's build-up, on half its production. Not built.
    - **Found.**
      - A share of strength read on the attackers of one day understates a band: read the
        besiegers standing next to the city.
      - `near` in `city_fell` (within 5 plots) includes the garrisons of neighbouring cities.
      - The raid walk's gain (2026-12-05: the party on the land in 55% of raid wars, 25% quiet)
-       is not in these games: 25 of 67 (37%), 28 quiet (42%). Not traced.
+       is not in these games: 25 of 67 (37%), 28 quiet (42%). Traced: "The raiding party's
+       tag".
      - Government adoptions: City States 113 and Aristocracy 49 of 163; Republic 0 (26 of 115
        on 2026-12-05, in games that ran to turn 300).
      - 10 of the 12 games ended in the demonic victory.

@@ -340,13 +340,7 @@ pub(crate) fn raid_spot_tag(g: &Game, grp: GroupId) -> Option<PlotIdx> {
 pub(crate) fn raid_set_out(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, spot: RaidSpot) {
     crate::trace!(g, v.p, "raiders: stack {:?} goes to raid {} from {:?} (+{} gold a turn)", grp, g.d.text.name(&g.cities[spot.city].name), g.map.xy(spot.plot), spot.gold);
     move_to(g, grp, spot.plot, 0);
-    if alive(g, grp) {
-        let (x, y) = g.map.xy(spot.plot);
-        let gr = &mut g.groups[grp];
-        gr.ai_mission_ai_type = Some(RAID_TAG);
-        gr.ai_mission_ai_x = x;
-        gr.ai_mission_ai_y = y;
-    }
+    raid_tag(g, grp, spot.plot);
     // There this turn: the order now (the guard's forecast needs it standing there).
     if alive(g, grp) && g.units.contains(u) && g.unit_plot(u) == spot.plot && crate::raids::at_hold(g, v, grp, u) {
         return;
@@ -354,6 +348,21 @@ pub(crate) fn raid_set_out(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, 
     after_army(g, v, grp);
     if alive(g, grp) && g.group_ready_to_move(grp, true) {
         crate::units::skip(g, grp);
+        // Every mission pushed clears the group's mission AI, the skip's too: a party with moves
+        // left after its step lost its tag, the next army at home became the party, and the one
+        // on its way went back to hunt (docs/AI_LOG.md, "The raiding party's tag").
+        raid_tag(g, grp, spot.plot);
+    }
+}
+
+/// Tags group `grp` as walking to raid from `plot` ([`RAID_TAG`]).
+fn raid_tag(g: &mut Game, grp: GroupId, plot: PlotIdx) {
+    if alive(g, grp) {
+        let (x, y) = g.map.xy(plot);
+        let gr = &mut g.groups[grp];
+        gr.ai_mission_ai_type = Some(RAID_TAG);
+        gr.ai_mission_ai_x = x;
+        gr.ai_mission_ai_y = y;
     }
 }
 

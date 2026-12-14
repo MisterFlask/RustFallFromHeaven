@@ -377,6 +377,29 @@ mod tests {
     }
 
     #[test]
+    fn a_party_with_moves_left_after_its_step_keeps_its_tag() {
+        let mut g = raid_war_game();
+        let theirs = g.map.plot_xy(12, 5).and_then(|q| g.map.plots[q].plot_city).unwrap();
+        let t = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let units: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(PlayerId(0), t, 3, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        let grp = g.units[units[0]].group.unwrap();
+        g.unit_join_group(units[1], Some(grp), false);
+        let a = g.army_form(PlayerId(0), &units).unwrap();
+        g.player_army_sync(PlayerId(0));
+        let grp = g.armies[a].group.unwrap();
+        let u = g.group_get_head_unit(grp).unwrap();
+        let mut v = View::new(&g, PlayerId(0));
+        v.campaign.built = true;
+        // A step that spends no move (the spot is where it stands, no raid to take here): the
+        // walk skips the rest of the turn, and the skip's mission clears the group's mission AI.
+        let here = g.unit_plot(u);
+        let spot = crate::traits::RaidSpot { city: theirs, plot: here, gold: 1, turns: 0 };
+        crate::traits::raid_set_out(&mut g, &mut v, grp, u, spot);
+        assert!(alive(&g, grp));
+        assert_eq!(crate::traits::raid_spot_tag(&g, grp), Some(here), "the tag outlives the skip");
+    }
+
+    #[test]
     fn an_army_escorting_a_settler_is_no_party_until_it_leads_its_own_group() {
         let mut g = raid_war_game();
         let p0 = PlayerId(0);
